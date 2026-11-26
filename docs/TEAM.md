@@ -62,6 +62,7 @@ builder's work by lanes in `docs/WORKBOARD.md`; the roles above still apply to e
 | who | since | files or pages | what |
 |---|---|---|---|
 | builder (claude-f) | 2026-11-11 | claude-r's review rounds 1-2 of my lane (docs/handoffs/review-2026-11-11/claude-f.md): `modules/overview/{dashboard,plan,start,next-best-action,monthly-review,alerts,health-score,guesses}/**`, `modules/overview/guide/**` except `frame.js`, `modules/estate/documents/**`; every view.js touched is named in its commit | N1-N14 |
+| builder (claude-b) | 2026-11-26 | the owner's usability review (owner, 2026-11-26: "Get aggressive with UI/UX review and usability. Make it BETTER"): the shared pieces `core/ui/**`, `core/app.js`, `core/format.js`, `index.html`, `modules/overview/guide/frame.js`, `modules/retirement/charts.js`, and the `view.js` of usable pages outside claude-a's thirteen folders, batch by batch (each batch's pages are named under the workboard's Claims and in its commits) | a review of every page is running; fixes are built in separate worktrees; released when the last batch lands |
 
 ## Handoffs
 - Builder finished a page -> its catalog status says `usable`, its claim is gone, a
