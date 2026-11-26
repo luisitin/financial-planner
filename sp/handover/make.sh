@@ -86,6 +86,13 @@ mirror gap 1 '*.md'
 mirror gap/gc 1 '*.md'
 mirror handover 1 PROMPT.md STATE.md README.md make.sh verify.sh push.sh unpack.sh redact.py
 for w in rv/b-scn rv/b-ret rv/b-doc w1/build-place w1/build-taps w1/build-forms w1/integ w1/bp/combo wtouch opt/proto-inline opt/proto-dial opt/proto-stages st; do snap "$w"; done
+# a worktree that was removed after its work landed keeps the snapshot the last package had of it
+for w in rv/b-scn rv/b-ret rv/b-doc w1/build-place w1/build-taps w1/build-forms w1/integ w1/bp/combo wtouch opt/proto-inline opt/proto-dial opt/proto-stages st; do
+  [ -e "$SP/$w/.git" ] || { [ -d "$WT/code/$w" ] && mkdir -p "$ST/code/$(dirname "$w")" && cp -r "$WT/code/$w" "$ST/code/$w"; }; done
+# the usability review of 2026-11-26: its scripts, what the reviewers wrote, and each fix batch's notes and unlanded code
+mirror uxb 1 '*.js' '*.py'
+mirror uxr/r1 2 '*.md' result.json 'backlog*.json'
+for d in "$SP"/uxb/*/*/; do [ -d "$d" ] || continue; rel="${d#$SP/}"; rel="${rel%/}"; case "$rel" in */base|*/wt) continue;; esac; mirror "$rel" 1 '*.md'; snap "$rel/wt"; done
 for f in retirement-levers-build ux-touch-sweep-harness optional-complexity-design ux-wave1-design handover-cold-read buildlog-details buildlog-impact buildlog-wave2 buildlog-why-verify; do
   for p in "$PROJ"/workflows/scripts/$f-*.js; do [ -f "$p" ] && cpx "$p" "workflows/scripts/$(basename "$p")"; done; done
 for f in PROMPT.md STATE.md README.md unpack.sh; do cp "$ST/sp/handover/$f" "$ST/$f"; done

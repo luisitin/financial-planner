@@ -62,6 +62,7 @@ Later:
   (For you: the same holds. Work until 99% of the weekly usage, then refresh the hand-over and write me the prompt.)
 - 2026-11-15, to the third claude-b session: "You can boot up again at 9 PM CST and go until you reach the usage limit. However, real quick, can you create a pipeline artifact similar to other ones you made for [another project of mine; name left out here] but for the assets in this project with a pre-pipeline and the stuff merged in the past 6 hours ranked by importance?"
 - 2026-11-15: "Update the pipeline every 6 hours"
+- 2026-11-26, to the same claude-b session (it had stopped at the weekly limit on 2026-11-17; the week reset on 2026-11-22 and I wrote into it again): "Get aggressive with UI/UX review and usability. Make it BETTER do not stop"
   (The page is titled "Planner Pipeline" in my Claude account; its address is not written here because this file is
   public: find it with your artifact tool's list. A scheduled task, "Update the planner pipeline page", refreshes it
   every 6 hours, but it fires into the session that made it: take it over, see STATE.md section 000 FINAL.)
