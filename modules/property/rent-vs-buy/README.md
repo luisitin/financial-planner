@@ -29,7 +29,7 @@ typical Ohio home of $250,000, 20% down, against renting a similar one for ...";
 gray figure."), the answer reads "Example: renting ahead by", and the even-rent sentence says "this rent" for our typical rent
 ("your rent" only for a rent typed here or on Expenses; critic e9 P1, 2026-11-14: the empty plan read "Renting ahead by
 $101,610" as if it were about the person). Once saved the card names the guesses still in use ("Our guesses for now: the price, the rent, the rate, property tax and
-insurance.", House down payment's `guessedWords`); "The figures" says "5 our guesses" while shut. Without `params.previews`
+insurance.", House down payment's `guessedWords`); "The figures" says "5 we guessed" while shut. Without `params.previews`
 `compute` is exactly as before (module test; checked against the code before this change on nine invented households).
 
 | box | estimator | formula and table |
@@ -53,7 +53,7 @@ Choices made here:
 ## The page, simple first (2026-11-14)
 First view: the card with the comparison sentence (and the gray-figure line while nothing is saved, the guesses line after), the answer after the
 years, the chart, the first year a month, then "The figures" (a part: open with its five boxes until saved, then shut with
-"$400,000, $2,200 rent" or "5 our guesses" as its status; after "Compare" it stays open, R17), then "More on this" (`links()`:
+"$400,000, $2,200 rent" or "5 we guessed" as its status; after "Compare" it stays open, R17), then "More on this" (`links()`:
 "How much home can we afford?", "What is left on our mortgage?"). No hand-written `<details>` remain.
 
 ## Edge cases

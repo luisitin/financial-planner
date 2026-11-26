@@ -329,7 +329,7 @@ test("statuses: the person's state first, in four spellings, never longer than 2
   assert.equal(statusOf({ missing: true, set: 1 }), "not set yet");
   assert.equal(statusOf({ set: 4, guess: 2 }), "4 set by you");
   assert.equal(statusOf({ set: true }), "set by you", "one figure");
-  assert.equal(statusOf({ guess: 1 }), "our guess"); assert.equal(statusOf({ guess: true }), "our guess"); assert.equal(statusOf({ guess: 3 }), "3 our guesses");
+  assert.equal(statusOf({ guess: 1 }), "our guess"); assert.equal(statusOf({ guess: true }), "our guess"); assert.equal(statusOf({ guess: 3 }), "3 we guessed");
   assert.equal(statusOf({ says: "2026", set: 1 }), "1 set by you · 2026");
   assert.equal(statusOf({ says: "standard is better", set: 4 }), "4 set by you", "both do not fit: the person's state replaces the words");
   assert.equal(statusOf({ says: "11 steps" }), "11 steps"); assert.equal(statusOf({}), ""); assert.equal(statusOf(), "");
@@ -337,7 +337,7 @@ test("statuses: the person's state first, in four spellings, never longer than 2
   for (const st of [{ fix: 12 }, { missing: true }, { set: 99 }, { set: true }, { guess: 1 }, { guess: 14 }]) for (const says of ["", "2026", "11 steps", "$400,000", "standard is better", "x".repeat(STATUS_MAX)]) {
     const s = statusOf({ ...st, says });
     assert.ok(s.length <= STATUS_MAX, `${JSON.stringify(st)} ${says}: "${s}"`);
-    assert.match(s, /^(\d+ to fix|not set yet|(\d+ )?set by you|our guess|\d+ our guesses)( · .+)?$/);
+    assert.match(s, /^(\d+ to fix|not set yet|(\d+ )?set by you|our guess|\d+ we guessed)( · .+)?$/);
     assert.ok(!s.includes("…") && !s.includes("..."));
   }
 });

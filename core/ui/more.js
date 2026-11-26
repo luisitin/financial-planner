@@ -160,7 +160,7 @@ export function forgetAll() {
 const count = (x) => (x === true ? 1 : Number.isFinite(Number(x)) ? Number(x) : 0);
 /**
  * The one status of a part: the person's state first ("2 to fix", "not set yet", "4 set by you" / "set by you" for one
- * figure, "our guess" / "3 our guesses"), then what it holds in plain words (`says`: "11 steps", "$400,000") when both fit
+ * figure, "our guess" / "3 we guessed"), then what it holds in plain words (`says`: "11 steps", "$400,000") when both fit
  * in 20 characters; otherwise the person's state alone. Pure.
  */
 export function statusOf({ says = "", set = 0, guess = 0, missing = false, fix = 0 } = {}) {
@@ -170,7 +170,8 @@ export function statusOf({ says = "", set = 0, guess = 0, missing = false, fix =
   else if (set === true) state = "set by you";
   else if (count(set) > 0) state = `${count(set)} set by you`;
   else if (count(guess) === 1) state = "our guess";
-  else if (count(guess) > 1) state = `${count(guess)} our guesses`;
+  // ("4 our guesses" was not a sentence: a layperson asked "4 what?". F-037; three words, so no first view grows)
+  else if (count(guess) > 1) state = `${count(guess)} we guessed`;
   const s = String(says ?? "").replace(/\s+/g, " ").trim();
   if (!state) return s;
   if (!s) return state;

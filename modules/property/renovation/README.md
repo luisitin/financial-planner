@@ -74,7 +74,7 @@ Choices made here:
 - **The figures**: one form instead of two folds. The project (what, cost, value it adds) first; the offers' seven boxes under
   "More details (optional)" (docs/OPTIONAL.md R21), where the two gray rates sit too: they write nothing, and the ways to pay
   say "(our guess)" outside every fold (R9 #5). A part (`parts()`), open until a project is saved, then shut with the cost as
-  its status ("2 our guesses" while both rates are ours). After "Compare" it stays open and the green line names the answer
+  its status ("2 we guessed" while both rates are ours). After "Compare" it stays open and the green line names the answer
   ("Saved. The cheapest way to pay: home-equity line.", R7, R17). "More on this" is `links()` ("Is our emergency fund
   enough?", "What is left on our mortgage?"). No hand-written `<details>` remain.
 - Without a guess (another currency, outside the U.S., or a shell without `ctx.guess`) both boxes are empty with "Left empty,

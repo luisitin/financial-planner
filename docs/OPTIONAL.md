@@ -178,7 +178,9 @@ the person's own state comes first: "4 set by you" replaces "standard is better"
 fit it reads "1 set by you · 2026". **N**; **H** (`statusOf`)
 
 **R26. Four spellings for the person's state**: "N set by you" ("set by you" for a part with one figure; "N filled in"
-in a form's "More details (optional)"), "our guess" ("N our guesses"), "not set yet", "N to fix". **N**; **H**
+in a form's "More details (optional)"), "our guess" ("N we guessed" for more than one: "The figures  5 we guessed"; it
+read "5 our guesses" until 2026-11-26, which a layperson did not take for a sentence), "not set yet", "N to fix". Each is at
+most three words, so a status never adds to a page's first view. **N**; **H**
 
 ## 9. Memory and the switches
 

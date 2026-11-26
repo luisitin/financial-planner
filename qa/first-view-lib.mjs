@@ -331,7 +331,7 @@ export const PINNED_TITLES = ["Figures the plan cannot see", "Retirement setting
 ];
 const NEVER_TITLES = /^(more|details|other|more options|expert|simple mode|go deeper)$/i;
 const STATE_WORDS = /\b(set|guess|guesses|guessed|fix|filled)\b/i;
-const STATE_OK = /^(\d+ to fix|not set yet|set by you|\d+ set by you|our guess|\d+ our guesses|\d+ filled in)$/;
+const STATE_OK = /^(\d+ to fix|not set yet|set by you|\d+ set by you|our guess|\d+ we guessed|\d+ filled in)$/;
 const ORDER = { more: 0, own: 1, figures: 1, how: 2, item: 3, tech: 4, links: 5 };
 /**
  * structure(root, { key, moved }) -> [{ id, what }]: the checks one drawing can answer. Parts (drawn by core/ui/more.js:

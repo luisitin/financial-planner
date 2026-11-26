@@ -54,7 +54,7 @@ ever written, no `plan.guesses` entry), so the gray figure follows the plan (the
 figure is typed. Opening the page writes nothing. While nothing is saved the hero says it ("Leave a box empty and we count
 the gray figure, what is typical for Ohio."); once saved, one muted line under the answer names the guesses still in use
 ("Our guesses for now: the price, the rate, property tax and insurance."; `guessedWords`, one sentence each for one, two and
-more), and "The figures" says "4 our guesses" while shut (docs/OPTIONAL.md R9 #5: a reason to doubt a figure is never folded
+more), and "The figures" says "4 we guessed" while shut (docs/OPTIONAL.md R9 #5: a reason to doubt a figure is never folded
 away).
 **`compute` counts them itself** (`previewsOf`: the four estimators below run through `core/estimate`'s `estimate()`, exactly as
 the shell's `ctx.guess` runs them, with its gate: no U.S. figure for a plan in another currency or outside the U.S.), so every
