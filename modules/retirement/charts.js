@@ -3,21 +3,62 @@
 // with the median line. Colours come from the page's CSS variables so dark mode works.
 const NS = "http://www.w3.org/2000/svg";
 const el = (tag, attrs = {}, ...children) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) if (v !== null && v !== undefined) e.setAttribute(k, v); for (const c of children) e.append(c); return e; };
-const fmtShort = (v) => { const a = Math.abs(v); return a >= 1e6 ? `${(v / 1e6).toFixed(a >= 1e7 ? 0 : 1)}M` : a >= 1e3 ? `${Math.round(v / 1e3)}k` : String(Math.round(v)); };
+/** A figure along the side of a chart: "500k", "1M", "1.5M", "2.5k", "25". A figure of a thousand or more ends in k, M or
+ * B, which is what core/format.js maskAxisLabel hides when amounts are hidden. At most 5 characters for a round step. Pure. */
+export function tickLabel(v) {
+  const a = Math.abs(v), trim = (x) => String(Number(x.toFixed(2)));
+  return a >= 1e9 ? `${trim(v / 1e9)}B` : a >= 1e6 ? `${trim(v / 1e6)}M` : a >= 1e3 ? `${trim(v / 1e3)}k` : trim(v);
+}
+/**
+ * niceTicks(lo, hi, most = 5) -> the values to label along the side: round steps (1, 2, 2.5 or 5 times a power of ten, never
+ * under `minStep`, 1 by default: no "0.25" on a chart of dollars), the first at or under lo and the last at or over hi, so
+ * the highest point is never above the top label. The side was cut in quarters of the top value before ("789k, 1.6M, 2.4M,
+ * 3.2M"). Of the steps that give 3 to `most` labels, the one whose top label leaves the least room above the highest point
+ * (on a tie, 4 labels before 5 before 3);
+ * when even that leaves more than a quarter of the chart empty (2.06M under a 3M top), one label more is allowed if it
+ * fills the chart better ("0, 500k ... 2.5M"). Pure.
+ */
+export function niceTicks(lo, hi, most = 5, { minStep = 1 } = {}) {
+  if (!Number.isFinite(lo) || !Number.isFinite(hi)) return [0, 1];
+  if (!(hi > lo)) hi = lo + minStep;
+  const round = (x) => Number(x.toPrecision(12));
+  const range = hi - lo;
+  const options = [];
+  const e0 = Math.floor(Math.log10(range / (most + 1))) - 1;
+  for (let e = e0; e <= e0 + 3; e++) {
+    for (const m of [1, 2, 2.5, 5]) {
+      const step = round(m * 10 ** e);
+      if (step < minStep) continue;
+      const a = Math.floor(lo / step + 1e-9), b = Math.ceil(hi / step - 1e-9), n = b - a + 1;
+      if (n < 2 || n > most + 1) continue;
+      options.push({ n, fill: range / ((b - a) * step), ticks: Array.from({ length: n }, (_, k) => round((a + k) * step)) });
+    }
+  }
+  // the best fill; on a tie (the same top, cut finer or coarser), 4 labels, then 5, then 3, then 6
+  const pref = (n) => [4, 5, 3, 6].indexOf(n) + 1 || 9;
+  const best = (list) => list.reduce((x, o) => (!x || o.fill > x.fill + 1e-9 || (Math.abs(o.fill - x.fill) <= 1e-9 && pref(o.n) < pref(x.n)) ? o : x), null);
+  const usual = best(options.filter((o) => o.n >= 3 && o.n <= most));
+  if (usual && usual.fill >= 0.75) return usual.ticks;
+  const more = best(options.filter((o) => o.n >= 3));
+  return (more ?? usual ?? best(options))?.ticks ?? [lo, hi];
+}
 // Drawn at phone width so the 11 px labels stay 11 px on a 390 px screen; on desktop the svg
 // stops growing at 560 px (design log 2026-09-16, pass 4).
 const W = 360, padL = 40, padR = 8, padT = 12, padB = 24;
 
 function scales(years, values, height) {
   const all = values.filter((v) => Number.isFinite(v));
-  let lo = Math.min(0, ...all), hi = Math.max(1, ...all);
-  if (hi === lo) hi = lo + 1;
-  return { lo, hi, x: (i) => padL + (i / Math.max(1, years.length - 1)) * (W - padL - padR), y: (v) => padT + (1 - (v - lo) / (hi - lo)) * (height - padT - padB) };
+  // nothing to draw (every point 0, as tax on a year with no income): one line at 0, labelled "0", and room above it; the
+  // side read "0, 0.25, 0.5, 0.75, 1" (dollars) for a flat line (the print review a2-P6)
+  if (!all.some((v) => v !== 0)) return { lo: 0, hi: 1, ticks: [0], x: (i) => padL + (i / Math.max(1, years.length - 1)) * (W - padL - padR), y: (v) => padT + (1 - v) * (height - padT - padB) };
+  // the scale runs from the first round label to the last, so every point lies between two labelled lines
+  const ticks = niceTicks(Math.min(0, ...all), Math.max(...all));
+  const lo = ticks[0], hi = ticks.at(-1);
+  return { lo, hi, ticks, x: (i) => padL + (i / Math.max(1, years.length - 1)) * (W - padL - padR), y: (v) => padT + (1 - (v - lo) / (hi - lo)) * (height - padT - padB) };
 }
 function frame(years, sc, height, marks, label) {
   const svg = el("svg", { viewBox: `0 0 ${W} ${height}`, width: "100%", role: "img", "aria-label": label || "chart", style: "display:block; width:100%; max-width:560px; height:auto; margin:0 auto; font: 11px system-ui, sans-serif" });
-  const seen = new Set();
-  for (let k = 0; k <= 4; k++) { const v = sc.lo + (sc.hi - sc.lo) * (k / 4); const t = fmtShort(v); svg.append(el("line", { x1: padL, x2: W - padR, y1: sc.y(v), y2: sc.y(v), stroke: "var(--line)", "stroke-width": 1 })); if (!seen.has(t)) { seen.add(t); svg.append(el("text", { x: padL - 6, y: sc.y(v) + 4, "text-anchor": "end", fill: "var(--muted)" }, t)); } }
+  for (const v of sc.ticks) { svg.append(el("line", { x1: padL, x2: W - padR, y1: sc.y(v), y2: sc.y(v), stroke: "var(--line)", "stroke-width": 1 })); svg.append(el("text", { x: padL - 6, y: sc.y(v) + 4, "text-anchor": "end", fill: "var(--muted)" }, tickLabel(v))); }
   if (sc.lo < 0) svg.append(el("line", { x1: padL, x2: W - padR, y1: sc.y(0), y2: sc.y(0), stroke: "var(--bad)", "stroke-width": 1, "stroke-dasharray": "4 3" }));
   const step = Math.max(1, Math.round(years.length / 5));
   const last = years.length - 1;
@@ -41,7 +82,7 @@ export function lineChart({ years, series, marks = [], height = 220, label = "",
   const lo = Math.floor(Math.min(...all)), hi = Math.ceil(Math.max(...all));
   const sc = { lo, hi, x: (i) => padL + (i / Math.max(1, years.length - 1)) * (W - padL - padR), y: (v) => padT + (1 - (v - lo) / Math.max(1e-9, hi - lo)) * (height - padT - padB) };
   const svg = el("svg", { viewBox: `0 0 ${W} ${height}`, width: "100%", role: "img", "aria-label": label || "chart", style: "display:block; width:100%; max-width:560px; height:auto; margin:0 auto; font: 11px system-ui, sans-serif" });
-  for (let k = lo; k <= hi; k++) { svg.append(el("line", { x1: padL, x2: W - padR, y1: sc.y(k), y2: sc.y(k), stroke: "var(--line)", "stroke-width": 1 })); svg.append(el("text", { x: padL - 6, y: sc.y(k) + 4, "text-anchor": "end", fill: "var(--muted)" }, fmtShort(Math.pow(10, k)))); }
+  for (let k = lo; k <= hi; k++) { svg.append(el("line", { x1: padL, x2: W - padR, y1: sc.y(k), y2: sc.y(k), stroke: "var(--line)", "stroke-width": 1 })); svg.append(el("text", { x: padL - 6, y: sc.y(k) + 4, "text-anchor": "end", fill: "var(--muted)" }, tickLabel(Math.pow(10, k)))); }
   const step = Math.max(1, Math.round(years.length / 5));
   const last = years.length - 1;
   years.forEach((yr, i) => { if ((i % step === 0 && sc.x(i) < W - padR - 24) || i === last) svg.append(el("text", { x: sc.x(i), y: height - 8, "text-anchor": i === last ? "end" : i === 0 ? "start" : "middle", fill: "var(--muted)" }, String(yr))); });
