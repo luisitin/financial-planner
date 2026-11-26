@@ -474,6 +474,9 @@ async function show(route, { keepScroll = false, entry = null } = {}) {
   document.getElementById("page-title").textContent = title;
   document.title = `${title} - Planner`;
   root.setAttribute("aria-label", title);   // the page is a named region: a screen reader landing on it hears the name
+  // the name and the day on paper: printing hides the top bar that says the name (core/ui/base.css draws it for print only;
+  // the print review a2-P4: 29 pages printed with no title)
+  root.dataset.printTitle = fmt.printTitle(title);
   // a new page starts the menu afresh: the word searched for the last page is gone (B8)
   const word = document.querySelector("#sidebar > .nav-search");
   if (!keepScroll && word?.value) { word.value = ""; navStale = true; }

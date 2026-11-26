@@ -12,6 +12,8 @@ export const parseDate = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(S
 export const date = (iso, locale = "en-US") => { if (!iso) return "-"; const d = parseDate(iso); return Number.isNaN(d.getTime()) ? String(iso) : d.toLocaleDateString(locale); };
 export const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 export const today = () => isoDate(new Date());   // the local calendar day, not the UTC one
+/** "Net worth · November 27, 2026": the line a printed page starts with (the page's name and the day it was drawn). */
+export const printTitle = (title, day = new Date()) => `${title} \u00b7 ${day.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}`;
 export const signed = (n, currency) => (Number(n) < 0 ? "-" : "+") + money(Math.abs(Number(n)), currency);
 // Reading what someone typed into a money box (the inverse of money(), not math): "$4,500", "4500.50", "72k", "1.2m",
 // "-500" and " 950 " all read as numbers; blank or nonsense is null, so a blank box saves nothing and never becomes 0.

@@ -366,3 +366,57 @@ tr.clickable:hover { background: var(--panel-2); }
 .scroll-hint > pre { margin: 0; }
 .doc-foot { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); display: grid; gap: 12px; }
 @media (prefers-reduced-motion: reduce) { .fold .fold-chev, .scroll-hint::after { transition: none; } }
+
+/* ---- printing a page (F-035): the page alone, on white, in ink. The reports print through their own sheet
+   (modules/reports/report-kit.js), whose rules are !important and come later; nothing here is for the screen. */
+@media print {
+  /* light, whatever the phone or Settings > Screen asks: as specific as the two dark blocks at the top, and after them */
+  :root:not([data-theme="light"]), :root[data-theme] {
+    --bg: #ffffff; --panel: #ffffff; --panel-2: #f8f9fb; --text: #16181d; --text-2: #4b5563; --muted: #6b7280;
+    --line: #e5e7eb; --line-2: #d1d5db;
+    --accent: #2563eb; --accent-soft: #e8efff; --accent-ink: #1d4ed8; --on-accent: #ffffff;
+    --ok: #15803d; --ok-soft: #e6f4ea; --warn: #b45309; --warn-soft: #fdf1e0; --bad: #b91c1c; --bad-soft: #fde8e8;
+    --shadow: none; --shadow-lg: none;
+    color-scheme: light;
+  }
+  @page { margin: 14mm 12mm; }
+  html, body { background: #fff; }
+  /* the app around the page (top bar, menu, what the shell draws above and below the page: the step bar, the Next card,
+     the "Continue your plan" row; the gray "uses our guesses" row stays, a reason to doubt a figure) and everything a finger
+     would use: buttons that hold only their words, links drawn as buttons, chips, the marks that say a row opens. A button
+     that holds a row of the page (an account, a document: its name and figures in spans) prints. Nothing of the body but
+     the app: the 1 px line that speaks to a screen reader sat under the page and cost a blank second sheet */
+  body > :not(#app), #topbar, #sidebar, #scrim, #sync-bar, .nav-skip, .save-echo, .place-cue, .place-hint, .place-kept,
+  #content > :not([data-page]):not(.page-list),
+  .btn, .chips, .form-actions, .notice-actions, .fold-chev, .stat-chev { display: none !important; }
+  /* each of the next rules on its own, with one :has() level: a browser drops a whole rule over one selector it cannot read
+     (a :has() inside a :has() is one), and with it every other selector of that rule (the print review, a2-P2) */
+  button:not(:has(> *)) { display: none !important; }
+  /* a row of nothing but buttons */
+  .row:not(:has(> :not(button, .btn))) { display: none !important; }
+  /* a card that held only its title and such a row ("More on this", "Next"), or only such a row */
+  .card:has(> h2:first-child + .row:last-child):not(:has(> .row > :not(button, .btn))) { display: none !important; }
+  .card:has(> .row:only-child):not(:has(> .row > :not(button, .btn))) { display: none !important; }
+  /* the words that lead into chips or buttons, which do not print ("Add one:", "How many pretend futures to try:") */
+  p:has(+ .chips) { display: none !important; }
+  p:has(+ div > .chips:first-child) { display: none !important; }
+  /* a card of nothing but such words and chips (Money calendar's "Show" row) */
+  .card:has(> .chips:last-child):not(:has(> :not(p, .chips))) { display: none !important; }
+  /* rows still being worked out (gray bars) when the browser prints: the paper says nothing rather than gray boxes */
+  .records[aria-busy="true"] { display: none !important; }
+  /* the page's name and the day, drawn by the shell (core/app.js) on #content: the top bar that says the name does not print.
+     Not on a report, whose sheet has its own title and date */
+  #content[data-print-title]:not(:has(.rp-sheet))::before { content: attr(data-print-title); display: block; margin: 0 0 10px; font-size: var(--fs-sm); color: var(--text-2); }
+  #app { min-height: 0; }
+  #content { max-width: none; margin: 0; padding: 0; }
+  /* a card flows across sheets (one kept whole left most of a sheet empty: the print review, a2-P3); small things stay whole,
+     and a heading stays with what follows it */
+  .card, .stat, .notice, .action { box-shadow: none; }
+  .stat, .notice, .action, .grid { break-inside: avoid; }
+  .card.accent { background: none; border-color: var(--line); }
+  h1, h2, h3, summary { break-after: avoid; }
+  tr, .records li, .page-list li { break-inside: avoid; }
+  .table-wrap { overflow: visible; margin: 0; padding: 0; }
+  .chat { max-height: none; overflow: visible; }
+  a { color: inherit; }
+}
