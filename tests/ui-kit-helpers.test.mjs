@@ -40,6 +40,7 @@ class E extends N {
   get open() { return this.hasAttribute("open"); } set open(v) { if (v) this.setAttribute("open", ""); else this.removeAttribute("open"); }
   get value() { return this.attrs.value ?? ""; } set value(v) { this.attrs.value = String(v); }
   get children() { return this.childNodes.filter((c) => c instanceof E); }
+  get previousElementSibling() { const sib = this.parentNode?.children ?? []; return sib[sib.indexOf(this) - 1] ?? null; }
   get textContent() { return this.childNodes.map((c) => c.textContent).join(""); }
   set textContent(v) { for (const c of [...this.childNodes]) c.remove(); this.append(String(v)); }
   addEventListener(t, f) { (this.listeners[t] ??= []).push(f); }
@@ -184,6 +185,34 @@ test("fieldError: a page's own 'no' about one box is said under that box like th
   assert.equal(field.querySelectorAll(".field-error").length, 1, "a second 'no' replaces the words in place");
   assert.equal(field.querySelector(".field-error").textContent, "Use a year before 2100.");
 });
+test("a2-P7: the box at fault comes up with its form's title when both fit; a title far above stays where it is", () => {
+  // Net worth at 320 px: a card, its title "Add an account", then the form; "Add account" with nothing typed
+  fresh(0);
+  const card = onPage(new E("section")); card.className = "card";
+  const head = at(new E("h2"), 1400, 1430); head.append("Add an account");
+  const wrap = new E("div"), form = new E("form"); form.className = "form";
+  const field = at(new E("label"), 1440, 1520); field.className = "field";
+  const box = new E("input"); box.setAttribute("name", "name");
+  field.append(box); form.append(field); wrap.append(form); card.append(head, wrap);
+  assert.equal(ui.formHead(box), head, "the heading before the form in its card");
+  ui.fieldError(box, "Fill this in first.");
+  assert.deepEqual(log, ["planner:reveal", `scroll ${1400 - (BAR + MARGIN)}`], "the title lands under the top bar, not under it");
+  assert.equal(doc.activeElement, box);
+  // a title a screen and more above the box: the box alone comes up, as before
+  fresh(0);
+  const card2 = onPage(new E("section")); card2.className = "card";
+  const head2 = at(new E("h2"), 100, 130), form2 = new E("form"), field2 = at(new E("label"), 1500, 1580), box2 = new E("input");
+  field2.className = "field"; field2.append(box2); form2.append(field2); card2.append(head2, form2);
+  ui.fieldError(box2, "Fill this in first.");
+  assert.deepEqual(log, ["planner:reveal", `scroll ${1500 - (BAR + MARGIN)}`]);
+  // no card heading before the form inside its card: none (a heading of another card is never taken)
+  fresh(0);
+  const other = onPage(new E("section")); other.className = "card"; other.append(new E("h2"));
+  const card3 = onPage(new E("section")); card3.className = "card";
+  const form3 = new E("form"), box3 = new E("input"); form3.append(box3); card3.append(form3);
+  assert.equal(ui.formHead(box3), null);
+});
+
 test("numberBox: a text box the kit reads, with the number pad, its range written on it, a % inside a percent box", () => {
   fresh(0);
   const { box, input } = ui.numberBox({ name: "raise", value: 0.07, percent: true, min: 0, max: 100, label: "Yearly raise" });

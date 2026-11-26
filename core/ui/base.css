@@ -359,6 +359,12 @@ tr.clickable:hover { background: var(--panel-2); }
 .doc table { font-size: var(--fs-sm); }
 .doc td, .doc th { white-space: normal; min-width: 14ch; vertical-align: top; }
 .doc .table-wrap { margin: 0; padding: 0; }
+/* a link inside the text takes a 44 px tap without moving a line (F-027): padding on an inline box changes no line's
+   height. More below than above: links on lines that follow each other (a list of documents) then meet at the text's own
+   edges, instead of the later link lying over the lower third of the one above it */
+.doc a { padding: 5px 0 20px; }
+/* in a table the text is smaller (13 px, 16 px of line box): 3 px more below makes the same 44 px (a2-P11: 41 px) */
+.doc td a, .doc th a { padding-bottom: 23px; }
 /* a fade on the right edge of a box that scrolls sideways, while there is more to see */
 .scroll-hint { position: relative; margin: 10px 0; }
 .scroll-hint::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 36px; pointer-events: none; opacity: 0; transition: opacity .15s; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: linear-gradient(to right, transparent, var(--panel)); }

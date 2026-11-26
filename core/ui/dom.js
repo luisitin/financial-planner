@@ -532,8 +532,27 @@ export function reveal(el, { block = "start", margin = 8 } = {}) {
 /** The box at fault: its label and box on screen, the cursor in it (a fold it sits in opens: a hidden box cannot be fixed). */
 function bringTo(el) {
   for (let d = el.closest("details:not([open])"); d; d = d.parentElement?.closest("details:not([open])")) d.open = true;
-  reveal(el.closest(".field") ?? el.closest("label") ?? el);
+  const box = el.closest(".field") ?? el.closest("label") ?? el;
+  // the form's title comes along when it fits on the screen with the box: at 320 px "Add an account" was left cut through its
+  // letters under the top bar, the box just below it (the print and phone review a2-P7)
+  const head = formHead(el);
+  const room = (window.visualViewport?.height ?? window.innerHeight) - topbarBottom() - 16;
+  const fits = head && head.getBoundingClientRect().top <= box.getBoundingClientRect().top && box.getBoundingClientRect().bottom - head.getBoundingClientRect().top <= room;
+  reveal(fits ? spanOf(head, box) : box);
   try { el.focus({ preventScroll: true }); } catch { el.focus(); }
+}
+/** The title of the form a box is in: its own first heading, else the nearest heading or summary before it inside its
+ * card or fold ("Add an account" over Net worth's form). Null when there is none. */
+export function formHead(el) {
+  const f = el.closest("form");
+  if (!f) return null;
+  const own = [...f.children].find((c) => c.matches("h2, h3, legend"));
+  if (own) return own;
+  for (let n = f; n && n.id !== "content"; n = n.parentElement) {
+    if (n !== f && n.matches(".card, details")) break;
+    for (let p = n.previousElementSibling; p; p = p.previousElementSibling) if (p.matches("h2, h3, summary")) return p;
+  }
+  return null;
 }
 // ---- what opened a form (a button, a row), for a keyboard open and for Cancel
 let act = null;                     // the control just activated inside the page, for the rest of that task

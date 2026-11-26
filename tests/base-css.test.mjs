@@ -1,5 +1,6 @@
 // tests/base-css.test.mjs -- rules of core/ui/base.css that a browser check proved once and a later edit could lose:
-// printing only the page (F-035).
+// printing only the page (F-035), a 44 px tap on a link inside a rendered document (F-027), and the room an element
+// scrolled into view keeps under the sticky top bar.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -20,6 +21,27 @@ function braces(text, from) {
 const PRINT = braces(CSS, CSS.indexOf("@media print"));
 /** The declarations of the rule in the print block whose selector list holds `needle`. */
 const printRule = (needle) => { const m = [...PRINT.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find((x) => x[1].includes(needle)); assert.ok(m, `the print block has a rule for ${needle}`); return { selectors: m[1].replace(/\s+/g, " ").trim(), body: m[2] }; };
+
+test("an element scrolled into view lands under the sticky top bar, with room to spare", () => {
+  assert.match(CSS, /html \{ scroll-padding-top: calc\(var\(--topbar\) \+ 12px\); \}/);
+  assert.match(CSS, /#topbar \{ position: sticky; top: 0;[^}]*height: var\(--topbar\);/, "the bar is as tall as the token the padding uses");
+});
+
+test("F-027: a link inside a rendered document takes a 44 px tap and moves no line", () => {
+  const m = /\.doc a \{([^}]*)\}/.exec(CSS);
+  assert.ok(m, "core/ui/base.css has .doc a");
+  const pad = /padding:\s*(\d+)px 0 (\d+)px;/.exec(m[1]);
+  assert.ok(pad, "vertical padding only, in px");
+  // the link's own box is at least 19 px at the usual text size (15 px text): 19 + 25 = 44
+  assert.ok(Number(pad[1]) + Number(pad[2]) >= 25, "at least 25 px of padding around a 19 px line of text");
+  // links on lines that follow each other (24 px apart, 19 px of text): the room over a link is no more than the 5 px between
+  // the lines, so the later link never lies over the text of the one above it
+  assert.ok(Number(pad[1]) <= 5, "no more above the text than the gap between two lines");
+  assert.doesNotMatch(m[1], /display|line-height|min-height|margin/, "an inline box: its padding changes no line's height");
+  // a link in a table (13 px text): 41 px with the same padding, so 3 px more below (a2-P11)
+  const td = /\.doc td a, \.doc th a \{ padding-bottom: (\d+)px; \}/.exec(CSS);
+  assert.ok(td && Number(pad[1]) + Number(td[1]) >= 28, "a link inside a table cell takes 44 px too");
+});
 
 test("F-035: there is one print block, last in the file, and it is the only place that hides the shell", () => {
   assert.equal(CSS.split("@media print").length - 1, 1);
