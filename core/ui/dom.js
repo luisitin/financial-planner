@@ -178,8 +178,15 @@ const NOTE_PART = { owed: "balance", rate: "rate", payment: "payment" };
  * The names the page note gives the guesses a page rests on. entries: [{ k }] in the order to name them; labelOf(k): the
  * estimator's label. A debt's balance, rate and payment are one name in plain words, "your credit card's balance, rate and
  * payment" (C6 review round 2, P4: "credit card interest rate and credit card payment a month" read like a list of labels);
- * any other guess is its label in small letters. Each name once.
+ * any other guess is its label as written, its first letter lowered (it follows "our guesses: "), unless the label starts
+ * with a proper name, an acronym or a word with a digit in it: "Social Security at full retirement age", "HOA a month",
+ * "401(k) match" stay as they are (the whole label was lower-cased until 2026-11-26: "social security"). Each name once.
  */
+const PROPER_START = /^(Social Security|Medicare|Medicaid|Roth|Marketplace|Treasury|IRS)\b/;
+const noteName = (label) => {
+  const t = String(label).trim(), first = t.split(/\s/)[0];
+  return PROPER_START.test(t) || /^[A-Z]{2,}/.test(first) || /\d/.test(first) || first === "I" ? t : `${t.charAt(0).toLowerCase()}${t.slice(1)}`;
+};
 export function guessNoteNames(entries, labelOf = () => null) {
   const order = [], debts = new Map();
   for (const e of Array.isArray(entries) ? entries : []) {
@@ -187,7 +194,7 @@ export function guessNoteNames(entries, labelOf = () => null) {
     const m = /^debt\.([a-z-]+)\.(owed|rate|payment)$/.exec(k);
     if (m && NOTE_DEBT[m[1]]) { if (!debts.has(m[1])) { debts.set(m[1], new Set()); order.push({ debt: m[1] }); } debts.get(m[1]).add(m[2]); continue; }
     let label = null; try { label = labelOf(k); } catch { label = null; }
-    order.push({ name: String(typeof label === "string" && label.trim() ? label : "a figure we filled in").trim().toLowerCase() });
+    order.push({ name: typeof label === "string" && label.trim() ? noteName(label) : "a figure we filled in" });
   }
   const said = (kind) => { const p = ["owed", "rate", "payment"].filter((x) => debts.get(kind).has(x)).map((x) => NOTE_PART[x]); return `your ${NOTE_DEBT[kind]}'s ${p.length > 1 ? `${p.slice(0, -1).join(", ")} and ${p[p.length - 1]}` : p[0]}`; };
   return [...new Set(order.map((x) => x.name ?? said(x.debt)))];

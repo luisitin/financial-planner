@@ -248,5 +248,20 @@ test("round 2 P4: the note says a debt's guesses together in plain words, other 
   // anything else, or no label: as before
   assert.deepEqual(guessNoteNames([{ k: "home.value" }, { k: "x" }, null, { k: 5 }], (k) => (k === "home.value" ? "Home value" : null)), ["home value", "a figure we filled in"]);
   assert.deepEqual(guessNoteNames(null), []);
+  // a proper name is kept as written (it read "social security at full retirement age" on about ten pages); only the first
+  // letter of an ordinary label is lowered, and what follows is left as the label has it
+  const said = (label) => guessNoteNames([{ k: "x" }], () => label)[0];
+  assert.equal(said("Social Security at full retirement age"), "Social Security at full retirement age");
+  assert.equal(said("Social Security paid a month"), "Social Security paid a month");
+  assert.equal(said("Medicare premiums a month"), "Medicare premiums a month");
+  assert.equal(said("Roth savings"), "Roth savings");
+  assert.equal(said("HOA a month"), "HOA a month");
+  assert.equal(said("401(k) match"), "401(k) match");
+  assert.equal(said("Pay before tax"), "pay before tax");
+  assert.equal(said("What you put into your 401(k) a month"), "what you put into your 401(k) a month");
+  assert.equal(said("Rent, with a Roth beside it"), "rent, with a Roth beside it", "a proper name later in a label stays too");
+  assert.equal(said("  Home value  "), "home value");
+  assert.equal(guessNoteWords(guessNoteNames([{ k: "debt.credit.rate" }, { k: "ss" }], (k) => (k === "ss" ? "Social Security at full retirement age" : null))),
+    "Some of this uses our guesses: your credit card's rate and Social Security at full retirement age.");
   assert.deepEqual(guessNoteNames([{ k: "spend.groceries" }], () => { throw new Error("x"); }), ["a figure we filled in"]);
 });
