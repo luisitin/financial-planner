@@ -86,7 +86,7 @@ test("hb1: the steadiness status in plain words, one sentence per case", async (
   p.whatIfs = { ...(p.whatIfs ?? {}), humanCapital: { [bo.id]: "volatile" } };
   assert.equal(steadinessWords(compute(p, { today: TODAY }).people), "Ana: average, Bo: uneven");
   const view = fs.readFileSync(fileURLToPath(new URL("./view.js", import.meta.url)), "utf8");
-  assert.ok(view.includes('ui.h("span", { class: "fold-status" }, steadinessWords(d.people))'), "the view draws it");
+  assert.ok(view.includes("says: steadinessStatus(d.people)"), "the view draws it (the line that fits beside the title, from the same words)");
   assert.ok(!view.includes('d.people.map((p) => p.risk).join(", ")'), "never the stored keys");
 });
 
@@ -130,4 +130,111 @@ test("hb1 fix: the status, the choices and the page's sentences use the same wor
   const d1 = compute(p, { today: TODAY });
   assert.equal(d1.people.find((x) => x.id === bo.id).risk, "volatile");
   assert.ok(d1.people.find((x) => x.id === bo.id).value < bo.value);
+});
+
+// ---------------------------------------------------------------- the usability review of 2026-11-26 (track a2, item 7)
+async function livePage(plan0, today = TODAY) {
+  const { FakeElement, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const ui = await import("../../../core/ui/dom.js");
+  const fmt = await import("../../../core/format.js");
+  const { migrate } = await import("../../../core/schema/migrate.js");
+  const view = await import("./view.js");
+  view._reset();
+  let cur = migrate(structuredClone(plan0));
+  const page = { saves: 0, root: null };
+  const store = { get: () => cur, update: (fn) => { const d = structuredClone(cur); fn(d); cur = d; page.saves++; } };
+  page.draw = () => { page.root = new FakeElement("main"); view.render(page.root, { ui, fmt: { ...fmt, today: () => today }, plan: cur, route: { group: "career", id: "human-capital", rest: [], query: {} }, module: { group: "career", id: "human-capital" }, store }); return page; };
+  page.plan = () => cur;
+  page.part = (id) => page.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === id);
+  page.text = (el = page.root) => textOf(el).replace(/\s+/g, " ").trim();
+  page.open = () => Object.fromEntries(page.root.all().filter((e) => e.tagName === "DETAILS").map((e) => [e.dataset.part ?? "by hand", e.hasAttribute("open")]));
+  return page.draw();
+}
+const pick = (page, name, value) => { const box = page.root.querySelector(`[name="${name}"]`); box.value = value; box.dispatch("change"); return box; };
+const save = (page, name) => page.root.querySelector(`[name="${name}"]`).closest("form").dispatch("submit");
+
+test("ua a2: a typed name is said as typed; a partner is still 'Your spouse'; the unnamed one is still 'You'", async () => {
+  const { steadinessWords } = await import("./compute.js");
+  const P = (name, risk) => ({ name, risk });
+  assert.equal(steadinessWords([P("ana", "steady"), P("bo", "average")]), "ana: steady, bo: average", "it read 'Ana: steady, Bo: average' while the list above said 'ana, 36'");
+  assert.equal(steadinessWords([P("de la Cruz", "steady"), P("Bo", "average")]), "de la Cruz: steady, Bo: average");
+  assert.equal(steadinessWords([P("  Ana ", "steady"), P("Bo", "average")]), "Ana: steady, Bo: average", "without the spaces around it");
+  assert.equal(steadinessWords([P("Me", "steady"), P("My spouse", "volatile")]), "You: steady, Your spouse: uneven");
+  assert.equal(steadinessWords([P("me", "steady"), P("my partner", "volatile")]).startsWith("You: steady, "), true);
+});
+
+test("ua a2: the line beside the shut row is never over 20 characters: the words when they fit, else how many of each", async () => {
+  const { steadinessWords, steadinessStatus, STEADY_WORDS } = await import("./compute.js");
+  const P = (name, risk) => ({ name, risk });
+  assert.equal(steadinessStatus([]), "");
+  assert.equal(steadinessStatus([P("Ana", "average")]), "average");
+  assert.equal(steadinessStatus([P("Ana", "average"), P("Bo", "average")]), "both average");
+  assert.equal(steadinessStatus([P("Ana", "steady"), P("Bo", "steady"), P("Cy", "steady")]), "all steady");
+  // "Ana: steady, Bo: average" is 24 characters: it pushed the title onto two lines of a 320 px phone. The ones that are not
+  // average, by name, say whose job is which (a2-P9: "1 average, 1 uneven" did not)
+  assert.equal(steadinessStatus([P("Ana", "steady"), P("Bo", "average")]), "Ana: steady");
+  assert.equal(steadinessStatus([P("Ana", "average"), P("Bo", "volatile")]), "Bo: uneven");
+  assert.equal(steadinessStatus([P("Ana", "average"), P("", "volatile")]), "Person 2: uneven", "an unnamed second adult");
+  assert.equal(steadinessStatus([P("Ana", "average"), P("Bo", "average"), P("Cy", "steady")]), "Cy: steady");
+  // two that are not average and too long by name: how many of each
+  assert.equal(steadinessStatus([P("Ana", "volatile"), P("Bo", "steady")]), "1 steady, 1 uneven", "in the order of the choices, not of the people");
+  assert.equal(steadinessStatus([P("Ana", "volatile"), P("Bo", "steady"), P("Cy", "volatile")]), "1 steady, 2 uneven");
+  assert.equal(steadinessStatus([P("Ana", "volatile"), P("Bo", "steady"), P("Cy", "average")]), "they differ", "three kinds do not fit");
+  const kinds = Object.keys(STEADY_WORDS);
+  for (const a of kinds) for (const b of kinds) for (const c of [null, ...kinds]) for (const names of [["Ana", "Bo", "Cy"], ["Me", "My spouse", ""], ["Alexandria-Margarethe", "Bartholomew", "Constantine"]]) {
+    const people = [P(names[0], a), P(names[1], b), ...(c ? [P(names[2], c)] : [])];
+    const line = steadinessStatus(people);
+    assert.ok(line.length > 0 && line.length <= 20, `"${line}" for ${a}, ${b}, ${c}`);
+    if (steadinessWords(people).length <= 20) assert.equal(line, steadinessWords(people));
+  }
+});
+
+test("S11: after a save only the saved part changes: 'How steady is each job?' stays open with the new answer in its green line; nothing else moves", async () => {
+  const page = await livePage(familyPlan(TODAY));
+  // one quiet row, drawn by the helper: shut, its line beside the title, and no fold written by hand on the page
+  assert.deepEqual(page.open(), { steady: false });
+  const row = page.part("steady");
+  assert.equal(row.className, "card fold fold-card"); assert.equal(row.dataset.kind, "own");
+  assert.equal(page.text(row.querySelector("summary")), "How steady is each job? both average ›");
+  // R24's pin: the part holds picks from a list and its Save, no figure to type
+  const boxes = row.all().filter((e) => ["INPUT", "SELECT", "TEXTAREA"].includes(e.tagName));
+  assert.deepEqual(boxes.map((e) => e.tagName), ["SELECT", "SELECT"]);
+  assert.ok(!page.text().includes("Saved."), "nothing saved yet, nothing said");
+  const before = compute(page.plan(), { today: TODAY });
+  const bo = before.people.find((x) => x.name === "Bo");
+  // Bo's job is uneven: saved under plan.whatIfs.humanCapital as before, by one update
+  pick(page, bo.id, "volatile"); save(page, bo.id);
+  assert.equal(page.saves, 1);
+  assert.equal(page.plan().whatIfs.humanCapital[bo.id], "volatile");
+  page.draw();
+  const after = compute(page.plan(), { today: TODAY });
+  assert.ok(after.total < before.total, "uneven pay is worth less today");
+  const fmt = await import("../../../core/format.js");
+  assert.deepEqual(page.open(), { steady: true }, "the saved part stays open (R17)");
+  assert.equal(page.text(page.part("steady").querySelector(".notice.ok")), `Saved. Your future pay is now worth ${fmt.money(Math.round(after.total), "USD")} in today's dollars.`, "the green line names the new answer (R7)");
+  assert.equal(page.text(page.part("steady").querySelector("summary")), "How steady is each job? Bo: uneven ›");
+  assert.ok(page.text().includes(`${fmt.money(Math.round(after.total), "USD")}`), "and the tile above says the same figure");
+  // the next draw without a save: shut again, the line gone
+  page.draw();
+  assert.deepEqual(page.open(), { steady: false });
+  assert.ok(!page.text().includes("Saved."));
+  // a Save that changes nothing says only "Saved."
+  save(page, bo.id); page.draw();
+  assert.equal(page.text(page.part("steady").querySelector(".notice.ok")), "Saved.");
+  assert.deepEqual(page.open(), { steady: true });
+  // a plan with nothing to value: the hero, no part, and a line left over from another draw is not shown
+  const empty = await livePage(emptyPlan());
+  assert.deepEqual(empty.open(), {});
+  assert.ok(empty.text().includes("What your future pay is worth"));
+});
+
+test("a2-P9: an unnamed second earner's pick is labelled \"Person 2\", and the row says whose job is not average", async () => {
+  const plan = familyPlan(TODAY);
+  const bo = plan.household.people.find((p) => p.name === "Bo");
+  bo.name = "";
+  plan.whatIfs = { ...(plan.whatIfs ?? {}), humanCapital: { [bo.id]: "volatile" } };
+  const page = await livePage(plan);
+  const labels = page.part("steady").all().filter((e) => (e.className ?? "").split(" ").includes("field-label")).map((e) => page.text(e));
+  assert.deepEqual(labels, ["Ana", "Person 2"]);
+  assert.equal(page.text(page.part("steady").querySelector("summary")), "How steady is each job? Person 2: uneven ›");
 });

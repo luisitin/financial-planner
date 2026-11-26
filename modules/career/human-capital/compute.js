@@ -6,7 +6,7 @@ import { compute as computeIncome } from "../../cashflow/income/compute.js";
 import { compute as computeRetirement } from "../../retirement/projection/compute.js";
 import { compute as computeNext } from "../../overview/next-best-action/compute.js";
 import { compute as computeNetWorth } from "../../balance/net-worth/compute.js";
-import { isYou, NameIn } from "../../../core/words.js";
+import { isYou, nameIn, NameIn } from "../../../core/words.js";
 
 /** How steady the pay is sets the discount: a steady job like a bond (the plan's bond return), an average one two points more, an
  * uneven one (stored "volatile": commission, a start-up) like stocks. Each choice's label starts with the word the status line
@@ -22,7 +22,9 @@ export const STEADY_WORDS = { steady: "steady", average: "average", volatile: "u
 /**
  * steadinessWords(people) -> the fold's one-line status (hb1 smoke fix: it read "average, average", the stored keys joined):
  * one earner "average"; everyone the same "both average" (two) or "all average" (three or more); else each by name, "Ana: steady,
- * Bo: average". A typed name is said as the page says it in a sentence ("My spouse" is "Your spouse", core/words.js); the first
+ * Bo: average". A typed name is said as it was typed ("ana" stays "ana", as the list above the fold and the pick inside it say
+ * it; it read "Ana" here alone until 2026-11-26); only a word for a partner is said as a sentence says it ("My spouse" is
+ * "Your spouse", core/words.js); the first
  * one left unnamed ("Me", or no name) is "You", and any later unnamed one "Person 2", "Person 3" by its place in the list, so two
  * people never both read "You" (hb1 fix M1). "uneven" is the volatile choice (pay that swings a lot: commission, a start-up,
  * your own business). Nothing worked out here: `people` is compute()'s list.
@@ -31,13 +33,46 @@ export function steadinessWords(people = []) {
   const words = people.map((p) => STEADY_WORDS[p.risk] ?? STEADY_WORDS.average);
   if (!words.length) return "";
   if (words.every((w) => w === words[0])) return words.length === 1 ? words[0] : `${words.length === 2 ? "both" : "all"} ${words[0]}`;
+  const names = earnerNames(people);
+  return people.map((p, i) => `${names[i]}: ${words[i]}`).join(", ");
+}
+
+/**
+ * earnerNames(people) -> what each earner is called on the page: a typed name as typed, a word for a partner as a sentence says
+ * it ("Your spouse"), the first one left unnamed "You" and any later unnamed one "Person 2", "Person 3" by its place. The
+ * first one called "Me" or left unnamed in the first place is "You"; a name left empty after the first adult is "Person 2". The
+ * steadiness status and the label over each earner's pick use it, so an unnamed second adult's pick is not a bare list with
+ * no name (a2-P9). Pure.
+ */
+export function earnerNames(people = []) {
   let you = false;
-  const who = (p, i) => {
-    if (!isYou(p.name)) return NameIn(String(p.name).trim());
-    if (!you) { you = true; return "You"; }
+  return people.map((p, i) => {
+    if (!isYou(p.name)) { const typed = String(p.name).trim(); return nameIn(typed) === typed ? typed : NameIn(typed); }
+    // a name left empty after the first adult is not "you": the person using the app is the first one (a2-P9)
+    if (!you && (i === 0 || String(p.name ?? "").trim())) { you = true; return "You"; }
     return `Person ${i + 1}`;
-  };
-  return people.map((p, i) => `${who(p, i)}: ${words[i]}`).join(", ");
+  });
+}
+
+/**
+ * steadinessStatus(people, most = 20) -> the line beside the shut "How steady is each job?" row: at most 20 characters, so the
+ * title and the line share one row of a 320 px phone and nothing is cut (docs/OPTIONAL.md R25). steadinessWords when it fits
+ * ("average", "both average", "all steady"); when the jobs differ, the ones that are not average by name ("Bo: uneven"; the
+ * rest are average); when that is too long too, how many of each in the order of the choices ("1 steady, 1 uneven": "Ana:
+ * steady, Bo: uneven" is 23 characters); "they differ" when even that is too long. Who is which is one tap
+ * away, a pick under each name. Nothing worked out here.
+ */
+export function steadinessStatus(people = [], most = 20) {
+  const full = steadinessWords(people);
+  if (full.length <= most) return full;
+  const words = people.map((p) => STEADY_WORDS[p.risk] ?? STEADY_WORDS.average);
+  // the jobs that are not "average" (the usual pick), by name: "Bo: uneven" says whose job is which (a2-P9: "1 average,
+  // 1 uneven" did not); the rest are average
+  const names = earnerNames(people);
+  const odd = people.map((p, i) => (words[i] !== STEADY_WORDS.average ? `${names[i]}: ${words[i]}` : null)).filter(Boolean).join(", ");
+  if (odd && odd.length <= most) return odd;
+  const counts = Object.values(STEADY_WORDS).map((w) => [words.filter((x) => x === w).length, w]).filter(([n]) => n).map(([n, w]) => `${n} ${w}`).join(", ");
+  return counts.length <= most ? counts : "they differ";
 }
 
 /** Present value of pay `pay0` a year for `years` years, growing `g` a year, discounted at `r` (all real), paid at each year's end. */

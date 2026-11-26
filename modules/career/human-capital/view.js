@@ -1,11 +1,14 @@
 // modules/career/human-capital/view.js -- DOM only. What your future pay is worth today, per earner; the pay
 // still to come against your savings over the years (the two lines cross); what it means for insurance and
-// investing; how steady each job is in a fold.
-import { compute, RISK, steadinessWords } from "./compute.js";
+// investing; how steady each job is one quiet tap away (a part drawn by core/ui/more.js).
+import { compute, RISK, steadinessStatus, earnerNames } from "./compute.js";
+import { part } from "../../../core/ui/more.js";
 import { lineChart } from "../../retirement/charts.js";
 import { nameIn } from "../../../core/words.js";
 
-let pending = null;   // the confirmation shown on the next render
+let pending = null;   // after a save: { part, words }: the part to keep open on the next draw and its green line (R17, R7)
+/** For tests: forget what the last draw left. */
+export const _reset = () => { pending = null; };
 
 const STYLE = `
 .hc-root .hc-key { display: flex; gap: 16px; flex-wrap: wrap; font-size: var(--fs-sm); color: var(--text-2); margin-top: 6px; }
@@ -22,7 +25,7 @@ export function render(page, ctx) {
   const d = compute(plan, { today: fmt.today() });
   const root = ui.h("div", { class: "hc-root" }, ui.h("style", {}, STYLE));
   page.append(root);
-  if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
+  const saved = pending; pending = null;
 
   if (!d.ready) {
     root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "What your future pay is worth"),
@@ -56,11 +59,18 @@ export function render(page, ctx) {
     ui.h("li", {}, ui.h("b", {}, "Grow it. "), `Raises one percentage point bigger every year would add about ${money(d.raiseGain)} of pay over your careers, in today's dollars: skills and job moves are often your best investment.`)),
     ui.row(ui.h("a", { class: "btn secondary", href: "#/insurance/life-needs" }, "Life insurance"), ui.h("a", { class: "btn secondary", href: "#/insurance/disability" }, "Disability insurance"))));
 
+  // One quiet row: only picks from a list, no figure to type, so its title is its own question (pinned in the check's list).
+  // After its Save it stays open and the green line names the new answer when the answer moved.
   const s = plan.whatIfs?.humanCapital ?? {};
-  root.append(ui.h("details", { class: "card fold fold-card" }, ui.h("summary", {}, ui.h("h2", {}, "How steady is each job?"), ui.h("span", { class: "fold-status" }, steadinessWords(d.people)), ui.h("span", { class: "fold-chev" }, "›")),
-    ui.form(d.people.map((p) => ({ key: p.id, label: p.name, type: "select", options: Object.entries(RISK).map(([value, r]) => ({ value, label: r.label })) })), Object.fromEntries(d.people.map((p) => [p.id, s[p.id] ?? "average"])), (v) => {
-      pending = "Saved.";
-      store.update((p) => { p.whatIfs = p.whatIfs ?? {}; p.whatIfs.humanCapital = { ...(p.whatIfs.humanCapital ?? {}), ...v }; });
+  const put = (p, v) => { p.whatIfs = p.whatIfs ?? {}; p.whatIfs.humanCapital = { ...(p.whatIfs.humanCapital ?? {}), ...v }; };
+  root.append(part(ctx, { id: "steady", kind: "own", title: "How steady is each job?", card: true, says: steadinessStatus(d.people), open: saved?.part === "steady", holds: d.people.map((p) => p.id), body: [
+    saved?.part === "steady" ? ui.notice("ok", saved.words) : null,
+    ui.form(d.people.map((p, i) => ({ key: p.id, label: earnerNames(d.people)[i], type: "select", options: Object.entries(RISK).map(([value, r]) => ({ value, label: r.label })) })), Object.fromEntries(d.people.map((p) => [p.id, s[p.id] ?? "average"])), (v) => {
+      const next = structuredClone(plan); put(next, v);
+      const after = compute(next, { today: fmt.today() });
+      pending = { part: "steady", words: after.ready && Math.round(after.total) !== Math.round(d.total) ? `Saved. Your future pay is now worth ${money(after.total)} in today's dollars.` : "Saved." };
+      store.update((p) => put(p, v));
     }, { submitLabel: "Save" }),
-    ui.h("p", { class: "muted small" }, "The steadier the pay, the more it is worth today: steady pay is reduced at the plan's bond return, average pay at 2 percentage points more, pay that swings a lot at the stock return")));
+    ui.h("p", { class: "muted small" }, "The steadier the pay, the more it is worth today: steady pay is reduced at the plan's bond return, average pay at 2 percentage points more, pay that swings a lot at the stock return."),
+  ] }));
 }

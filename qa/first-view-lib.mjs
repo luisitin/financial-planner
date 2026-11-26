@@ -328,6 +328,11 @@ export const PINNED_TITLES = ["Figures the plan cannot see", "Retirement setting
   "One figure or item by item",    // balance/net-worth and cashflow/income (gap list, next 60, item 11): the brief's own words; a choice per kind of account or income (two chips each, no box), so not "Set my own numbers"
   "Try Roth conversions too",      // retirement/withdrawal-order (gap list, next 60, item 23): the five orders searched together with Roth conversions, the best three beside the plan as it is, each with "Use this mix"; a pick from a list and no box (its test), so not "Set my own numbers"; not how the page's answer is worked out
   "Who gets what",                 // estate/legacy (gap list, next 60, item 15): the brief's own words; who would receive what today, as bars, a question a person asks by name (Choices to take to a lawyer's row of the same name is an item); not how the page's answer is worked out, nor "N more ..."
+  // the usability review of 2026-11-26 (track a2): the last folds written by hand, drawn by the helper under the titles they had
+  "How steady is each job?",       // career/human-capital: an own part with no figure to type (a pick from a list per earner, its test), read with its status as question and answer ("How steady is each job? · both average"); the title the page has had since it was built
+  "Forms and records",             // career/side-income: the tax forms, the 1099 thresholds and what to keep, a list a person looks for by name; not how the page's sum is worked out, and no count to say ("N more ...")
+  "What this answer rests on",     // retirement/projection: every number behind the answer with a way to try each; guide steps, the notice above it and four test files name it; "How this is worked out" is the page's other part
+  "All the numbers",               // system/assumptions: the rest of the page's own numbers under its first four; the page is the household's numbers, so "Set my own numbers" would name the page, not this row
 ];
 const NEVER_TITLES = /^(more|details|other|more options|expert|simple mode|go deeper)$/i;
 const STATE_WORDS = /\b(set|guess|guesses|guessed|fix|filled)\b/i;

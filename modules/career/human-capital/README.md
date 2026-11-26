@@ -58,3 +58,23 @@ One word for each kind of job (critic F3): the status said "uneven" while the ch
 start-up, your own business)". The choices now read "Steady (...)", "Average" and "Uneven (commission, a start-up, your own
 business)", each starting with its status word (`STEADY_WORDS`, a test ties the two), and each earner's line and "What it means"
 say "an uneven job" and "Uneven pay behaves like a stock". The stored key stays `volatile` (no data change).
+
+## "How steady is each job?", one quiet row (usability review, 2026-11-26)
+The row is drawn by `core/ui/more.js` `part()` (id `steady`, kind `own`, a card of its own) and no longer written by hand,
+so it behaves like every other optional part of the app: found by `?show=steady`, opened for the printer, and checked by
+`qa/first-view-lib.mjs`. Its title is pinned in that check's list (`PINNED_TITLES`): it holds a pick from a list per earner
+and no figure to type, so "Set my own numbers" would be untrue (docs/OPTIONAL.md R24).
+- The line beside the title is `steadinessStatus(people)`: at most 20 characters, so title and line share one row of a
+  320 px phone (R25). "average"; "both average"; when the jobs differ, the ones that are not average by name: Ana's average
+  job and Bo's uneven one read "Bo: uneven" ("Ana: average, Bo: uneven" is 24 characters and took a second line; a count,
+  "1 average, 1 uneven", did not say whose job was which: a2-P9); when even that is too long, how many of each in the
+  order of the choices ("1 steady, 1 uneven"); three different kinds read "they differ". Inside: one pick under each name.
+- `earnerNames(people)` names each earner for the line and for the label over each pick: a typed name as typed, "My
+  spouse" as "Your spouse", the first adult left unnamed (or "Me") "You", an unnamed adult after the first "Person 2" (the
+  pick of an unnamed second adult had no label at all).
+- `steadinessWords` says a typed name as it was typed ("ana: steady"), as the "Each earner" list and the picks do; it
+  capitalized it here alone. "My spouse" still reads "Your spouse", an unnamed first earner "You".
+- After Save the row stays open (R17) and its green line names the new answer when it moved (R7): with Bo's job set to
+  uneven, "Saved. Your future pay is now worth $3,041,230 in today's dollars." (it was $3,157,155; the first tile then shows the same figure); a
+  Save that changes nothing says "Saved.". What is saved is unchanged: `plan.whatIfs.humanCapital[personId]`.
+- No figure moves: `tests/ua-a2-invariance.test.mjs` holds `compute()` to what it said before, for 48 invented households.
