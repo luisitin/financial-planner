@@ -286,3 +286,29 @@ test("j3-09: a save's line partly under the top bar comes down under it; else th
   assert.match(dec, /echo\(SAVED_SHORT, "ok", \[\], place\.tappedRect\(root\)\);/, "one word, not the sentence again");
   assert.ok(dec.indexOf("SAVED_SHORT") < dec.indexOf("const n0 = fresh.find"), "before the full copy, which stays for a line not on the screen at all");
 });
+
+// ---------------------------------------------------------------- 11. j4-01: the text size two taps away
+import { TEXT_ROW } from "../core/shell-words.js";
+import { WORDS as LOOK_WORDS } from "../modules/system/settings/looks.js";
+import { TEXTS } from "../core/look.js";
+test("j4-01: the menu's text size row offers Settings' own three sizes, in its words, and sets the same device setting", () => {
+  assert.deepEqual(TEXT_ROW.sizes.map(([t]) => t), [...TEXTS]);
+  for (const [t, label] of TEXT_ROW.sizes) { assert.equal(label, LOOK_WORDS.texts[t], "one name for each size everywhere"); assert.equal(TEXT_ROW.said[t], LOOK_WORDS.textSaid[t]); }
+  assert.equal(TEXT_ROW.title, LOOK_WORDS.text);
+  const nav = APP.slice(APP.indexOf("function buildNav("), APP.indexOf("function hideRow("));
+  assert.match(nav, /out\.push\(hideRow\(\)\);[^\n]*\n\s+out\.push\(textRow\(\)\);/, "right under Hide amounts, on the menu's first screen");
+  const row = APP.slice(APP.indexOf("function textRow("), APP.indexOf("function markActive("));
+  assert.match(row, /look\.set\(\{ text: t \}\);/);
+  assert.doesNotMatch(row, /store\.(update|replace)/, "never the plan");
+  assert.match(APP, /\.nav-text button \{ min-height: 44px; min-width: 44px;/, "44 px taps");
+  const st = APP.slice(APP.indexOf("const TEXT_STYLE"), APP.indexOf("function textRow("));
+  assert.doesNotMatch(st, /font-size: \d/, "sizes are --fs-* tokens");
+  // b2-P12: each button an "A" at the size it gives (was the three words at --fs-sm, on a second line)
+  assert.match(st, /button\[data-size="usual"\] \{ font-size: var\(--fs\); \}/);
+  assert.match(st, /button\[data-size="larger"\] \{ font-size: var\(--fs-md\); \}/);
+  assert.match(st, /button\[data-size="largest"\] \{ font-size: var\(--fs-lg\); \}/);
+  assert.match(row, /"aria-label": label, title: label, dataset: \{ size: t \}, onClick: \(\) => pick\(t\) \}, "A"\)/, "Settings' word is what a screen reader says");
+  // b2-G2: the style lives in the row, not in the document head
+  assert.doesNotMatch(APP, /document\.head\.append\(ui\.h\("style", \{ id: "nav-text-style" \}/);
+  assert.match(row, /ui\.h\("style", \{\}, TEXT_STYLE\)/);
+});

@@ -86,3 +86,14 @@ export function droppedWords(f) {
 export const UNSAVED_WAYS = Object.freeze({ back: "Go back and add it ›", backSave: "Go back and save it ›", drop: "Let it go", dropped: "Dropped. Nothing was added." });
 /** j3-09: the bottom note when the save's own line is partly on the screen: one word, not the same sentence twice. */
 export const SAVED_SHORT = "Saved.";
+/** j4-01: the menu's text size row, the same three sizes and words as Settings > Screen (modules/system/settings/looks.js
+ * WORDS: one name for each size everywhere; tests/ub-b2-shell.test.mjs keeps them the same). */
+export const TEXT_ROW = Object.freeze({
+  title: "Text size",
+  sizes: Object.freeze([["usual", "Usual"], ["larger", "Larger"], ["largest", "Largest"]]),
+  said: Object.freeze({
+    usual: "Done. Text is back to its usual size.",
+    larger: "Done. Text is now larger on this phone.",
+    largest: "Done. Text is now at its largest on this phone.",
+  }),
+});

@@ -25,7 +25,7 @@ import { detail } from "./ui/more.js";
 import { look, HIDE_WORDS } from "./look.js";
 import { showDemoBar, takeLeft } from "./demo/bar.js";
 import { leftWords } from "./demo/names.js";
-import { movedWords, unsavedWords, droppedWords, SAVES, UNSAVED_WAYS, SAVED_SHORT } from "./shell-words.js";
+import { movedWords, unsavedWords, droppedWords, SAVES, UNSAVED_WAYS, SAVED_SHORT, TEXT_ROW } from "./shell-words.js";
 
 const modules = new Map();          // "group/id" -> manifest
 const broken = [];                  // modules that failed to import (shown on the dashboard)
@@ -132,6 +132,7 @@ function buildNav(filter) {
 
   if (!q) {
     out.push(hideRow());   // first, right under Find a page: on the first screen of the menu on any phone
+    out.push(textRow());   // and the text size, beside it (j4-01: five taps and a long scroll away, in Settings > Screen)
     const ready = [...modules.values()].filter((m) => isReady(m) && features.enabled(m) && isShown(m)).sort((a, b) => GROUPS.findIndex((g) => g.id === a.group) - GROUPS.findIndex((g) => g.id === b.group) || (a.order ?? 100) - (b.order ?? 100));
     // "Recent": the 8 ready pages opened last on this device, Dashboard always first; before
     // anything has been opened, the first ready pages in topic order (design log 2026-09-15, pass 2).
@@ -214,6 +215,40 @@ function hideRow() {
   };
   return ui.h("div", { class: "nav-look" }, ui.h("button", { type: "button", class: "nav-look-btn", dataset: { look: "hide" }, onClick: tap },
     ui.h("span", { class: "ic", "aria-hidden": "true" }, on ? "👁" : "🙈"), ui.h("span", { class: "t" }, on ? "Show amounts" : "Hide amounts")));
+}
+// the row's own style lives inside the row (b2-G2: not a <style> added to the document head), every rule under .nav-text
+const TEXT_STYLE = `
+.nav-look:has(+ .nav-text) { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
+.nav-text { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; padding: 0 6px 6px 10px; }
+.nav-text .ic { width: 24px; text-align: center; font-weight: 700; color: var(--text-2); }
+.nav-text .t { margin-right: auto; padding-left: 4px; color: var(--text); }
+.nav-text .nav-text-sizes { display: flex; gap: 0 2px; }
+.nav-text button { min-height: 44px; min-width: 44px; padding: 0 4px; background: none; border: 0; border-radius: var(--radius-sm); color: var(--accent-ink); font: inherit; font-weight: 700; line-height: 1; cursor: pointer; }
+.nav-text button[data-size="usual"] { font-size: var(--fs); }
+.nav-text button[data-size="larger"] { font-size: var(--fs-md); }
+.nav-text button[data-size="largest"] { font-size: var(--fs-lg); }
+.nav-text button[aria-pressed="true"] { background: var(--accent-soft); color: var(--text); }
+`;
+/**
+ * The menu's second row, "Aa Text size  A A A" (j4-01, 2026-11-26: the person who needs larger print could not read the
+ * small menu to find it in Settings > Screen). Each button is an "A" drawn at the size it gives (b2-P12: the words Usual,
+ * Larger, Largest at the menu's smallest size took a second line); its name (Settings' own word) is what a screen reader
+ * says and what a long press shows. The same device setting as Settings' chips (core/look.js; never the plan); the size
+ * chosen is marked; the menu stays open, so the change is seen at once in the menu itself.
+ */
+function textRow() {
+  const now = look.now.text;
+  const pick = (t) => {
+    if (t === look.now.text) return;
+    look.set({ text: t });
+    buildNav();
+    if (current && `${current.group}/${current.id}` === "system/settings") show(current, { keepScroll: true });
+    announce(TEXT_ROW.said[t]);
+  };
+  return ui.h("div", { class: "nav-look nav-text", role: "group", "aria-label": TEXT_ROW.title, dataset: { look: "text" } },
+    ui.h("style", {}, TEXT_STYLE),
+    ui.h("span", { class: "ic", "aria-hidden": "true" }, "Aa"), ui.h("span", { class: "t", "aria-hidden": "true" }, TEXT_ROW.title),
+    ui.h("span", { class: "nav-text-sizes" }, TEXT_ROW.sizes.map(([t, label]) => ui.h("button", { type: "button", "aria-pressed": String(t === now), "aria-label": label, title: label, dataset: { size: t }, onClick: () => pick(t) }, "A"))));
 }
 function markActive() {
   for (const a of document.querySelectorAll("#sidebar .nav-link")) {
