@@ -151,3 +151,10 @@ Fix round (critic P2): that row now carries `add: { words: "Add it", href: "#/re
 leaves a figure out (Quick answers' `withoutSs`; no `add` key at all otherwise, so every other row is as it was), and the view
 draws "Add it ›" under the row, outside its link, 44 px tall: the sentence said the figure was not counted but the row only
 opened Will the money last?.
+
+## What to do next never hands back finished work (2026-11-26, j1-plan-next-already-done, track b3)
+setup/compute.js standing() leaves a focus guide out of the moves once it is done: its journey has `finishedAt`, or its plan
+is saved (debt: a saved extra on Pay off debts; home: a home worked out on Buy a home). In place of the debt guide comes the
+real-life act the saved plan asks, from Next best action's `debtPlan` and the Debts page's payments: "Pay $500 a month on
+Credit cards and Car loan: debt-free by March 2029" / "That is the $400 they ask for plus the $100 a month extra you chose."
+(opens Pay off debts). Your plan, the Dashboard and Get started read the same moves.

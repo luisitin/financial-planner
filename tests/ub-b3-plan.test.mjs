@@ -187,3 +187,27 @@ test("items 2-11: every invented household's figures are what they were at 43cb4
     assert.deepEqual(now[name], w, name);
   }
 });
+
+// ---------------------------------------------------------------- items 2-11
+import * as Personas from "../qa/fixtures/setup-personas.mjs";
+/** Sam (invented) finished the questions, picked paying off debt and an emergency fund, and saved $100 a month extra on Pay off debts. */
+export function samDebt() {
+  const p = Personas.finishSetup("sam", Personas.sam(T), T);
+  S.applyGoalPicks(p, ["debt", "cushion"]);
+  p.debtPlan = { ...(p.debtPlan ?? {}), extra: 100, order: "avalanche" };
+  return p;
+}
+
+test("item 2: a saved debt plan is never handed back as 'make a plan'; the real-life act takes its place", () => {
+  const p = samDebt();
+  const moves = S.standing(p, { today: T }).moves;
+  assert.ok(!moves.some((m) => m.id === "guide-debt"), "the debt guide is done: its plan is saved");
+  const act = moves.find((m) => m.id === "debt-plan");
+  assert.equal(act.title, "Pay $500 a month on Credit cards and Car loan: debt-free by March 2029");
+  assert.equal(act.detail, "That is the $400 they ask for plus the $100 a month extra you chose.");
+  assert.equal(act.href, "#/debt/payoff");
+  assert.ok(planOf(p, { today: T }).moves.some((m) => m.title === act.title), "Your plan quotes it");
+  // a finished guide is left out too
+  const r = samDebt(); delete r.debtPlan; r.guide.journeys = { ...(r.guide.journeys ?? {}), debt: { finishedAt: T } };
+  assert.ok(!S.standing(r, { today: T }).moves.some((m) => m.id === "guide-debt" || m.id === "debt-plan"));
+});

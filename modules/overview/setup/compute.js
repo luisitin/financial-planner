@@ -3030,7 +3030,21 @@ export function standing(plan, { today }) {
   const open = steps.map((s) => ({ id: s.id, ...revealWords({ ...s, spare }, plan, { today, retired: drawing }), href: s.id === "bills" && s.waits ? "#/overview/setup/spend?back=done" : `#/${s.go.join("/")}` }));
   const focus = [...(drawing ? ["retire"] : []), ...(setupOf(plan).focus ?? []), ...(picks(plan, "goals").includes("home") ? ["home"] : [])];
   const debtStep = open.slice(0, 1).some((m) => m.id === "high-debt" || m.id === "mid-debt");   // the debt guide would repeat it
-  const guides = focus.filter((f, i) => FOCUS_GUIDE[f] && focus.indexOf(f) === i && !(f === "debt" && debtStep)).map((f) => ({ id: `guide-${f}`, title: FOCUS_GUIDE[f].title, detail: null, href: FOCUS_GUIDE[f].href }));
+  // a guide whose work is done is never handed back as homework (j1-plan-next-already-done): finished (its journey's
+  // finishedAt), or its plan saved (debt: a saved extra on Pay off debts; home: a home worked out on Buy a home). In place of
+  // the debt guide, the real-life act the saved plan asks: "Pay $500 a month on Credit cards and Car loan: debt-free by March 2029"
+  const guideDone = (f) => !!plan?.guide?.journeys?.[f]?.finishedAt || (f === "debt" && !!nba?.debtPlan) || (f === "home" && !!plan?.whatIfs?.house);
+  const payAct = (() => {
+    const dp = nba?.debtPlan;
+    if (!dp || !(dp.extra > 0)) return null;
+    let rows = []; try { rows = computeLiabilities(plan, { today }).rows ?? []; } catch { rows = []; }
+    const asked = rows.filter((r) => dp.ids.includes(r.id)).reduce((t, r) => t + (Number(r.payment) || 0), 0);
+    const cur = plan?.meta?.currency ?? "USD", m = (n) => fmtMoney(Math.round(n), cur);
+    const on = dp.names.length && dp.names.length <= 2 ? dp.names.join(" and ") : "your debts";
+    const when = /^\d{4}-\d{2}/.test(String(dp.until ?? "")) ? `${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][Number(dp.until.slice(5, 7)) - 1]} ${dp.until.slice(0, 4)}` : null;
+    return { id: "debt-plan", title: `Pay ${m(asked + dp.extra)} a month on ${on}${when ? `: debt-free by ${when}` : ""}`, detail: asked > 0 ? `That is the ${m(asked)} they ask for plus the ${m(dp.extra)} a month extra you chose.` : null, href: "#/debt/payoff" };
+  })();
+  const guides = focus.filter((f, i) => FOCUS_GUIDE[f] && focus.indexOf(f) === i && !(f === "debt" && debtStep)).flatMap((f) => (!guideDone(f) ? [{ id: `guide-${f}`, title: FOCUS_GUIDE[f].title, detail: null, href: FOCUS_GUIDE[f].href }] : f === "debt" && payAct ? [payAct] : []));
   // the bank files show more going out than Expenses lists (bankVsPlan): every figure here is worked out from Expenses, so
   // putting the rest on Expenses comes first (round 4, 2026-11-02)
   // ...unless the gap is mostly payments to a card whose file isn't in: then its file comes first (re-check 4, 2026-11-02); two
