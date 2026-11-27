@@ -79,7 +79,9 @@ function planSays(d) {
   if (!r) return "none";
   if (r.status === "open") return /Social Security/.test(r.needs ?? "") ? "asks-ss" : "asks";
   if (r.value === "Not known yet") return "unknown";
-  return r.value === "The money lasts" ? "lasts" : r.value === "It lasts, just" ? "tight" : /^Runs out/.test(r.value) ? "short" : `? ${r.value}`;
+  // (track b3, j3-01, 2026-11-26: the value names the age it is about, "The money lasts if Ruth stops at 62 and Sam at 70")
+  // (track b3 fix round: "The money only just lasts if ..." is the tight verdict's words on Your plan)
+  return /^The money lasts\b/.test(r.value) ? "lasts" : /^(It lasts, just|The money only just lasts)\b/.test(r.value) ? "tight" : /^Runs out/.test(r.value) ? "short" : `? ${r.value}`;
 }
 /** Quick answers: "Will my money last?" under "answers" (with the plan's answer) or under "needs your numbers first". */
 function quickSays(d) {
@@ -266,6 +268,8 @@ test("Your plan and Quick answers quote the answer that stands, with the sentenc
   assert.deepEqual([a.headline, a.verdict, a.status, a.withoutSs], ["The money lasts", "on track", "ok", "Sam's Social Security"]);
   assert.equal(a.line, "You plan to spend $33,360 a year. If markets do as well as average, your plan can pay for $85,416 a year; less after a run of bad years (see the Will the money last? page). Sam's Social Security is not counted yet.");
   const row = yourPlan(retiredCouplePlan(T), { today: T }).groups.flatMap((g) => g.rows).find((x) => x.key === "retire");
+  // (track b3, j3-01: the row says the age its verdict is about, only for whoever is still to stop work; Ruth, 72, stopped at 62
+  // and Sam has no pay on the Income page, so no age: critic b3-P5)
   assert.deepEqual([row.value, row.status, row.short], ["The money lasts", "ok", "the money lasts"]);
   assert.equal(row.line, "You plan to spend $33,360 a year. If markets do as well as average, your plan can pay for $85,416 a year; less after a run of bad years. Sam's Social Security is not counted yet.");
   // a checked plan's answer has no such sentence and no withoutSs (the same answer, Sam's typed)

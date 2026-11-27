@@ -63,6 +63,9 @@ const nextBest = await imp("modules/overview/next-best-action/compute.js");
 // Plan health score's words of 452408a put back (ha2: one ask for a missing figure, the retirement part in plain words; a no-op on
 // the score's output before that change): only those words moved, tests/health-score-words.mjs says which
 const healthWords = await import("./health-score-words.mjs");
+// track b3 (2026-11-26): the match step's words put back, and Your plan's output left out (its figures are checked against
+// 43cb4f0 by tests/ub-b3-plan.test.mjs); tests/ub-b3-words-back.mjs says which words moved
+const { wordsBack, B3_WORDS_MOVED } = await import("./ub-b3-words-back.mjs");
 
 /** The left-overs typed into question 6 that the spending search is tried with (a month: none, a usual one, more than any pay). */
 const LEFTS = [0, 750, 100000];
@@ -167,7 +170,9 @@ if (process.env.PRINT) {
       const s = n?.ready ? n.spare : null;
       const listed = s ? taxesListedOf(expenses(structuredClone(plan), { today: T }).items, { tax: s.federalTax + s.payrollTax + s.stateTax, state: s.stateKnown ? s.stateTax : 0 }) : 0;
       assert.ok(Math.abs(listed - (Number(s?.taxesListed) || 0)) < 1e-9, `${name}: the search asks the same rule Next best action does`);
-      for (const [k, v] of Object.entries(now)) {
+      for (const [k, v0] of Object.entries(now)) {
+        if (B3_WORDS_MOVED.has(k)) continue;
+        const v = wordsBack(v0);
         const full = digest(v);
         if (full === was.full[k]) continue;
         if (stands && MAY_MOVE.includes(k)) { assert.equal(digest(STRIP[k](v)), was.stripped[k], `${name}: ${k} moved outside its retirement answer`); continue; }

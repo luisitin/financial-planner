@@ -399,10 +399,15 @@ test("F3: 'What to do next' starts with Type your pay while the month waits on o
   const mq = compute(q, { today: T }).moves;
   assert.equal(mq[0].title, "Type your pay");
   assert.ok(!mq.some((m) => m.title === "Type what you really spend"));
-  // the pay typed: the moves are Get started's, as before
+  // the pay typed: the moves are Get started's, those with an amount first (track b3 fix round, critic b3-P16: a real-life act
+  // with an amount before a guide), each in Get started's order otherwise
   const r = await everyBoxOurs({ pay: "52000" });
   const st = standing(r, { today: T });
-  assert.deepEqual(compute(r, { today: T }).moves.map((m) => m.title), st.moves.slice(0, 3).map((m) => m.title));
+  const mine = compute(r, { today: T }).moves;
+  const hasAmt = (m) => /\$\d/.test(`${m.title} ${m.help ?? ""}`);
+  assert.equal(mine.length, 3);
+  assert.ok(mine.every((m) => st.moves.some((x) => x.title === m.title)), "only Get started's own moves");
+  assert.ok(mine.findIndex((m) => !hasAmt(m)) === -1 || mine.slice(mine.findIndex((m) => !hasAmt(m))).every((m) => !hasAmt(m)), "amounts first");
   assert.ok(!compute(r, { today: T }).moves.some((m) => m.title === "Type your pay"));
   // Get started's own moves start with it too (its done card, Start and every moves[0] reader; F3 follow-on), once, never twice here
   const sp = standing(p, { today: T }).moves, sq = standing(q, { today: T }).moves;
@@ -541,4 +546,31 @@ test("z1 fix P2: the retirement row that leaves Sam's Social Security out has 'A
   assert.deepEqual(adds.map((a) => textOf(a)), ["Add it ›"]);
   assert.match(textOf(adds[0].parentNode), /Sam's Social Security is not counted yet\. › Add it ›$/, "under the row whose sentence says it is not counted");
   assert.deepEqual(drawn(typed), []);
+});
+
+test("S11: opening What we're counting on saves nothing; 'These sound fine' writes only the day it was looked over", async () => {
+  // (track b3, 2026-11-26: the fold is a core/ui/more.js part now; the page's one save is the counting-on check)
+  const { textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const L = await import("../../../qa/first-view-lib.mjs");
+  for (const who of ["family", "renterDebt", "retiredCouple"]) {
+    const r = await L.draw("overview/plan", who);
+    const part = r.root.all().find((e) => e.dataset?.part === "counting");
+    assert.ok(part && part.tagName === "DETAILS" && !part.hasAttribute("open"), `${who}: the fold is shut on the first view`);
+    part.setAttribute("open", ""); part.dispatch?.("toggle");
+    assert.equal(r.calls.saved.length, 0, `${who}: opening it changes nothing in the plan`);
+    const btn = r.root.all().find((e) => e.tagName === "BUTTON" && textOf(e).trim() === "These sound fine");
+    assert.ok(btn, who);
+    btn.click?.() ?? btn.dispatch?.("click");
+    assert.ok(r.calls.saved.length >= 1, `${who}: it saves`);
+    const was = L.planOf(who);
+    for (const s of r.calls.saved) {
+      const now = JSON.parse(s);
+      const moved = [...new Set([...Object.keys(was), ...Object.keys(now)])].filter((k) => JSON.stringify(was[k]) !== JSON.stringify(now[k]));
+      // (setup's applyGuesses makes sure the setup record exists first: an empty `guide.setup.picks`, nothing a person sees)
+      const bare = (g) => { const x = structuredClone(g ?? {}); if (x.setup && x.setup.picks && !Object.keys(x.setup.picks).length) delete x.setup.picks; if (x.setup && !Object.keys(x.setup).length) delete x.setup; return x; };
+      assert.deepEqual(moved.filter((k) => !(k === "guide" && JSON.stringify(bare(now.guide)) === JSON.stringify(bare(was.guide)))), ["assumptions"], `${who}: only the assumptions move`);
+      assert.deepEqual({ ...now.assumptions, reviewedAt: undefined }, { ...was.assumptions, reviewedAt: undefined }, `${who}: and in them only the day`);
+      assert.match(now.assumptions.reviewedAt, /^\d{4}-\d{2}-\d{2}$/);
+    }
+  }
 });
