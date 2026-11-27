@@ -1917,25 +1917,18 @@ test("C7 fix UX 1: a month with more than a tenth (or $50) of its money out file
 
 const tens = (v) => `$${(Math.round(v / 10) * 10).toLocaleString("en-US")}`;
 test("C7 fix UX 2 and 4: on the Dashboard the card sits right under where you stand, and the rows it decides wait on it and lead to it", async () => {
+  // (ub-b4 item 3, review p1-05, 2026-11-26: with only the spending skipped, the card's question is one decision inside where you
+  // stand: the headline names the figure, one line the typical one, and the rows that wait on it are not drawn; no card below,
+  // no green "On track" while spending is not counted. It was three "See below ›" rows above "Fill in what you skipped".)
   const pg = await drawDash(familyBefore()), root = pg.draw();
   const kids = root.kids.filter((n) => n?.tag === "section");
   const at = kids.findIndex((n) => /\bdb-now\b/.test(n.attrs.class ?? ""));
   assert.ok(at >= 0, "where you stand is drawn");
-  assert.equal(pg.text(kids[at + 1].kids.find((k) => k?.tag === "h2")).trim(), "Fill in what you skipped", "the card comes next, above the money tiles");
+  assert.match(pg.text(kids[at]), /What you spend is missing\. Typical for a household like yours, besides the mortgage: about \$5,550 a month\./);
+  assert.doesNotMatch(pg.text(root), /Fill in what you skipped|See below/);
   const row = (k) => pg.all(kids[at], (n) => n.tag === "a" && pg.text(n).trim().startsWith(k))[0];
-  assert.equal(pg.text(row("Left over each month")).trim(), "Left over each month Depends on your spending: not counted yet See below ›");
-  assert.equal(pg.text(row("Emergency fund")).trim(), "Emergency fund Needs your spending See below ›");
-  // (it said "Depends on the figures below", which never said which: dashboard/compute.js retireWaitRow, z1 fix round P1)
-  assert.equal(pg.text(row("Retirement")).trim(), "Retirement Depends on your spending: not counted yet See below ›", "no green 'On track' while spending is not counted");
-  for (const k of ["Left over each month", "Emergency fund", "Retirement"]) {
-    const a = row(k);
-    assert.equal(a.attrs.href, "#/overview/guesses", k);
-    assert.doesNotMatch(pg.all(a, (n) => /db-dot/.test(n.attrs.class ?? ""))[0].attrs.class, /\b(ok|warn|bad)\b/, k);
-    let stopped = false; a.attrs.onClick({ preventDefault() { stopped = true; } });
-    assert.ok(stopped && kids[at + 1].scrolled, `${k}: one way to fill in spending: the card`);
-  }
-  // one name for each figure: the card's day-to-day spending leaves the mortgage out
-  assert.match(pg.text(kids[at + 1]), /Day-to-day spending \(not the mortgage\) about \$5,550 a month/);
+  for (const k of ["Left over each month", "Emergency fund", "Retirement"]) assert.equal(row(k), undefined, `${k}: waits on the spending, not drawn`);
+  assert.ok(btnOf(pg, kids[at], "Use $5,550 for now"), "the outlined way to use the typical figure");
   // the list far too short ("Is something missing?"): the left-over row waits on it the same way
   const m = await drawDash(missing7({ transport: 700, insurance: 300, dining: 500, shopping: 300 })), r2 = m.draw();
   const k2 = r2.kids.filter((n) => n?.tag === "section"), a2 = k2.findIndex((n) => /\bdb-now\b/.test(n.attrs.class ?? ""));
