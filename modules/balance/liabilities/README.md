@@ -55,6 +55,24 @@ https://selling-guide.fanniemae.com/sel/b3-6-02/debt-income-ratios, read 2026-11
 loans checked by hand, up to 45% with the credit score and reserves its matrix asks for; through DU "the maximum allowable DTI
 ratio is 50%". Test: `module.test.mjs` ("round 8").
 
+## When each debt ends (F-024, 2026-11-26, claude-b) -- `core/ui/spark.js`
+One quiet row under the debts, "When each debt ends", shut; its status says the last month ("all by Jul 2030"), or
+"1 never ends" / "1 only on your plan" (a debt whose own payment never ends it: the last month holds only on the payoff
+plan, a1-P3) / "3 of 4 have a date". Drawn when there are two or more debts with an end to compare and the row holds
+more than the list says (`endsOf`: two debts the payoff plan does not shorten are not worth a tap).
+Inside: one record per debt still owed, soonest first: name, the month it ends, a bar, and "N years M months from now".
+- The bar's length is the debt's months (compute's `rows[].months`, at the payment kept up) on one scale (`endsOf().scale`):
+  the longest = the full width, no track; when some bar has a red end, the longest plus a seventh of it (the red end's
+  room), so every blue length is still its months (a1-P4). Where the payoff plan (debt/payoff `twoDates`) ends a debt
+  sooner, the bar has a faded end: the time the plan saves, and the record shows the plan's month. The key under the bars
+  names only what is drawn: "The faded end ..." when a bar has one, "A red end ..." when one is red (a1-P5).
+- A payment that does not cover the interest: if the payoff plan still ends that debt (`compute(...).chosen.debts`), the
+  bar ends in red ("never at this payment alone"); otherwise a full red bar, "never". A debt with no rate or payment yet:
+  no bar, "not known yet", "Add its rate and payment above."
+- The sentence "On your payoff plan, each debt's payment moves onto the next one ..." moves inside this row, under the
+  bars, word for word (it stays under the list when the row is not drawn). First view: about 20 words fewer.
+- Every bar says in words what it shows (`endsBarWords`). No compute output changes.
+
 ## Ideas / not yet
 - Snowball vs avalanche schedules with a fixed extra budget (phase 4 `debt/payoff`).
 - Amortisation tables and refinance comparison (phase 4 `debt/mortgage`, `debt/refinance`).

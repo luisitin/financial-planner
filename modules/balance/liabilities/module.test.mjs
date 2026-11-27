@@ -583,3 +583,224 @@ test("C6 round 2 F2: a payment of ours that rounds to $0 is no guess: the box is
   assert.ok(Number(String(big.box("minPayment").getAttribute("placeholder")).replace(/,/g, "")) > 0);
   assert.equal(big.box("minPayment").hasAttribute("required"), false);
 });
+
+// ---------------------------------------------------------------- the numbers drawn (F-024): "When each debt ends"
+// One quiet row under the list: a bar per debt on one scale, from the months compute already gives (and the payoff
+// plan's own date where the plan ends a debt sooner). Invented debts throughout. No compute output changes.
+const EV = await import("./view.js");
+const fmtE = await import("../../../core/format.js");
+const durE = fmtE.yearsMonthsWords;
+const debtRow = (id, name, months, extra = {}) => ({ id, name, owed: 1000, months, neverPaysOff: false, payoffDate: months ? `20${27 + Math.floor(months / 12)}-01-06` : null, ...extra });
+const monthShortE = (iso) => new Date(`${String(iso).slice(0, 10)}T12:00:00`).toLocaleDateString("en-US", { month: "short", year: "numeric" });
+async function debtsPage(plan, route = { rest: [], query: {} }, today = "2026-11-06") {
+  const { FakeElement } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const { migrate } = await import("../../../core/schema/migrate.js");
+  const P = { plan: migrate(structuredClone(plan)), saved: [] };
+  P.draw = () => { P.root = new FakeElement("main"); EV.render(P.root, { ui, fmt: { ...fmtE, today: () => today }, plan: P.plan, route, modules: new Map(), store: { get: () => P.plan, update: (fn) => { const d = structuredClone(P.plan); fn(d); P.saved.push(d); P.plan = d; P.draw(); } } }); return P; };
+  P.part = () => P.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "ends") ?? null;
+  P.summary = () => (P.part() ? textOf(P.part().querySelector("summary")) : null);
+  P.records = () => P.part().all().filter((e) => e.tagName === "LI").map((li) => ({ title: textOf(li.all().find((e) => e.className === "rec-title")), value: textOf(li.all().find((e) => e.className === "rec-value")), sub: textOf(li.all().find((e) => e.className === "rec-sub")), pic: li.all().find((e) => e.tagName === "SVG") ?? null }));
+  P.form = () => P.root.all().find((e) => e.tagName === "FORM");
+  P.box = (n) => P.form()?.all().find((e) => e.getAttribute("name") === n) ?? null;
+  return P.draw();
+}
+const renter = async () => (await import("../../../qa/fixtures/renter-debt-plan.mjs")).renterDebtPlan();
+const barOf = (pic) => ({ kind: pic.getAttribute("data-spark"), wide: pic.getAttribute("width"), says: pic.getAttribute("aria-label"), parts: pic.all().filter((e) => e.tagName === "RECT").map((r) => `${r.getAttribute("width")} ${r.getAttribute("fill")}`) });
+
+test("When each debt ends: nothing to compare, nothing drawn (no debt, one debt, two debts the plan does not shorten, nothing with a date)", () => {
+  assert.equal(EV.endsOf([]), null);
+  assert.equal(EV.endsOf(undefined), null);
+  assert.equal(EV.endsOf([debtRow("a", "Card", 20)]), null);
+  assert.equal(EV.endsOf([debtRow("a", "Card", 20), debtRow("b", "Car loan", 39)]), null, "two rows that already say their month: not worth a tap");
+  assert.equal(EV.endsOf([debtRow("a", "Card", 20), debtRow("b", "Paid", 0, { owed: 0 }), debtRow("c", "Old", 12, { owed: 0 })]), null, "a paid-off debt is left out");
+  assert.equal(EV.endsOf([debtRow("a", "Card", null), debtRow("b", "Loan", null), debtRow("c", "Third", null)]), null, "no rate or payment anywhere: no end to draw");
+  assert.equal(EV.endsOf([debtRow("a", "Card", null, { neverPaysOff: true }), debtRow("b", "Loan", null, { neverPaysOff: true })]), null, "nothing ends: the rows and the notice say so");
+});
+
+test("When each debt ends: soonest first on one scale; the plan's sooner month where the plan ends a debt sooner", () => {
+  const rows = [debtRow("m", "Mortgage", 230), debtRow("v", "Card", 20), debtRow("c", "Car loan", 39)];
+  const plain = EV.endsOf(rows);
+  assert.deepEqual(plain.list.map((x) => [x.name, x.months, x.plan, x.ends]), [["Card", 20, null, 20], ["Car loan", 39, null, 39], ["Mortgage", 230, null, 230]]);
+  assert.deepEqual(plain.list.map((x) => Math.round(x.share * 1000) / 1000), [0.087, 0.17, 1]);
+  assert.deepEqual([plain.longest, plain.dated, plain.shortened, plain.never, plain.unknown, plain.last.name], [230, 3, 0, 0, 0, "Mortgage"]);
+  // the plan ends the mortgage in 148 months; a plan month that is not sooner is not a saving
+  const plan = EV.endsOf(rows, (id) => (id === "m" ? { months: 148, date: "2039-03-06" } : id === "c" ? { months: 39, date: "2030-02-06" } : id === "v" ? { months: 25, date: "2028-12-06" } : null));
+  assert.deepEqual(plan.list.map((x) => [x.name, x.months, x.plan, x.ends, x.date]), [["Card", 20, null, 20, "2028-01-06"], ["Car loan", 39, null, 39, "2030-01-06"], ["Mortgage", 230, 148, 148, "2039-03-06"]]);
+  assert.equal(plan.shortened, 1);
+  assert.equal(plan.longest, 230, "the scale is the longest at the payments kept up: the lighter end is what the plan saves");
+  // two debts are worth the row once the plan shortens one
+  assert.equal(EV.endsOf(rows.slice(1), (id) => (id === "c" ? { months: 30, date: "2029-05-06" } : null)).list.length, 2);
+  // the order follows the plan's months
+  const swap = EV.endsOf([debtRow("a", "Big card", 55), debtRow("b", "Loan", 48), debtRow("c", "Small card", 47)], (id) => (id === "a" ? { months: 33, date: "2029-08-06" } : null));
+  assert.deepEqual(swap.list.map((x) => x.name), ["Big card", "Small card", "Loan"]);
+  assert.equal(swap.last.name, "Loan");
+});
+
+test("When each debt ends: a payment that does not cover the interest: the plan's month when the plan ends it, else never; no rate or payment yet: not known yet", () => {
+  const rows = [debtRow("v", "Card", 55), debtRow("s", "Store card", null, { neverPaysOff: true }), debtRow("c", "Car loan", 48), debtRow("x", "New card", null)];
+  // the plan ends the store card (the card's payment moves onto it)
+  const saved = EV.endsOf(rows, (id, r) => (id === "s" ? { months: 49, date: "2030-12-06" } : id === "v" ? { months: 33, date: "2029-08-06" } : null));
+  assert.deepEqual(saved.list.map((x) => [x.name, x.never, x.stuck, x.unknown, x.plan, x.date]), [["Card", false, false, false, 33, "2029-08-06"], ["Car loan", false, false, false, null, "2031-01-06"], ["Store card", true, false, false, 49, "2030-12-06"], ["New card", false, false, true, null, null]]);
+  assert.deepEqual([saved.never, saved.unknown, saved.dated, saved.shortened, saved.last.name, saved.longest], [0, 1, 3, 2, "Store card", 55]);
+  assert.equal(saved.list[2].months, Infinity);
+  // no plan for it: stuck, after the dated ones, a full bar
+  const stuck = EV.endsOf(rows);
+  assert.deepEqual(stuck.list.map((x) => [x.name, x.stuck, x.share === null ? null : Math.round(x.share * 100)]), [["Car loan", false, 87], ["Card", false, 100], ["Store card", true, 100], ["New card", false, null]]);
+  assert.deepEqual([stuck.never, stuck.unknown, stuck.dated, stuck.last.name], [1, 1, 2, "Card"]);
+  // one debt with a date and one that never ends are two bars
+  assert.equal(EV.endsOf([debtRow("v", "Card", 55), debtRow("s", "Store card", null, { neverPaysOff: true }), debtRow("x", "New card", null)]).list.length, 3);
+  // the callback is told which row it is asked about
+  const asked = []; EV.endsOf(rows, (id, r) => { asked.push([id, r.name]); return null; });
+  assert.deepEqual(asked, [["v", "Card"], ["s", "Store card"], ["c", "Car loan"]]);
+});
+
+test("When each debt ends: the row's status in 20 characters or fewer, one per case; the words of a bar and of its line, one per case", () => {
+  const rows = [debtRow("v", "Card", 55, { payoffDate: "2031-06-06" }), debtRow("s", "Store card", null, { neverPaysOff: true }), debtRow("c", "Car loan", 48, { payoffDate: "2030-11-06" }), debtRow("x", "New card", null)];
+  const st = (e) => EV.endsStatus(e, monthShortE);
+  assert.equal(st(EV.endsOf(rows.filter((r) => r.id !== "s" && r.id !== "x").concat(debtRow("m", "Mortgage", 230, { payoffDate: "2046-01-06" })))), "all by Jan 2046");
+  assert.equal(st(EV.endsOf(rows.filter((r) => r.id !== "s"), (id) => (id === "v" ? { months: 33, date: "2029-08-06" } : null))), "2 of 3 have a date");
+  assert.equal(st(EV.endsOf(rows)), "1 never ends");
+  assert.equal(st(EV.endsOf([...rows, debtRow("t", "Third card", null, { neverPaysOff: true })])), "2 never end");
+  assert.equal(st(EV.endsOf(rows, (id) => (id === "s" ? { months: 49, date: "2030-12-06" } : null))), "1 only on your plan", "ended by the plan: not 'never', and not a calm last month either (a1-P3)");
+  assert.equal(st(EV.endsOf(rows.filter((r) => r.id !== "x"), (id) => (id === "s" ? { months: 49, date: "2030-12-06" } : null))), "1 only on your plan");
+  for (const w of ["all by Sep 2046", "12 of 14 have a date", "11 never end", "12 only on your plan"]) assert.ok(w.length <= 20, w);
+  // a bar's words
+  const e = EV.endsOf(rows, (id) => (id === "s" ? { months: 49, date: "2030-12-06" } : id === "v" ? { months: 33, date: "2029-08-06" } : null));
+  const by = Object.fromEntries(e.list.map((x) => [x.name, x]));
+  assert.equal(EV.endsBarWords(by.Card, e, durE), "Card: 2 years 9 months on your payoff plan, 4 years 7 months without it");
+  assert.equal(EV.endsBarWords(by["Car loan"], e, durE), "Car loan: 4 years, 87% as long as your longest debt");
+  assert.equal(EV.endsBarWords(by["Store card"], e, durE), "Store card: 4 years 1 month on your payoff plan, never at this payment alone");
+  const plain = EV.endsOf(rows);
+  assert.equal(EV.endsBarWords(plain.list.find((x) => x.name === "Card"), plain, durE), "Card: 4 years 7 months, the longest of your debts");
+  assert.equal(EV.endsBarWords(plain.list.find((x) => x.name === "Store card"), plain, durE), "Store card: never ends at this payment");
+  // the line under a bar
+  assert.equal(EV.endsSubWords(by.Card, durE), "2 years 9 months from now; 4 years 7 months without your payoff plan");
+  assert.equal(EV.endsSubWords(by["Car loan"], durE), "4 years from now");
+  assert.equal(EV.endsSubWords(by["Store card"], durE), "4 years 1 month from now; never at this payment alone");
+  assert.equal(EV.endsSubWords(plain.list.find((x) => x.name === "Store card"), durE), "The payment does not cover the interest.");
+  assert.equal(EV.endsSubWords(by["New card"], durE), "Add its rate and payment above.");
+});
+
+test("When each debt ends, the page: one quiet row under the list, shut; inside, a record and a bar per debt, soonest first, on the payoff plan's dates", async () => {
+  const P = await debtsPage(await renter());
+  assert.equal(EV.ENDS_TITLE, "When each debt ends");
+  assert.equal(P.root.all().filter((e) => e.tagName === "DETAILS" && e.dataset.part).length, 1);
+  assert.equal(P.part().hasAttribute("open"), false, "shut on the first view");
+  assert.equal(P.part().dataset.kind, "more");
+  assert.equal(P.summary(), "When each debt ends all by Jul 2030 ›");
+  assert.equal(P.part().closest(".card").all().some((e) => e.tagName === "FORM"), false, "its own quiet card, after the debts and their form");
+  const recs = P.records();
+  // the same months the list above says: August 2029 on the payoff plan for the Visa card ($4,500 at 29%, $150 a month)
+  assert.deepEqual(recs.map((r) => [r.title, r.value, r.sub]), [
+    ["Visa card", "August 2029", "2 years 9 months from now; 4 years 7 months without your payoff plan"],
+    ["Store card", "November 2029", "3 years from now; 3 years 11 months without your payoff plan"],
+    ["Mastercard", "April 2030", "3 years 5 months from now; 4 years 7 months without your payoff plan"],
+    ["Car loan", "July 2030", "3 years 8 months from now; 4 years without your payoff plan"]]);
+  assert.match(textOf(P.root), /Visa card expensive 29\.0% · paid off by June 2031 if you keep paying \$150 a month, August 2029 on your payoff plan/);
+  assert.deepEqual(recs.map((r) => barOf(r.pic)), [
+    { kind: "shares", wide: "100%", says: "Visa card: 2 years 9 months on your payoff plan, 4 years 7 months without it", parts: ["60% var(--accent)", "40% var(--accent)"] },
+    { kind: "shares", wide: "85.5%", says: "Store card: 3 years on your payoff plan, 3 years 11 months without it", parts: ["76.6% var(--accent)", "23.4% var(--accent)"] },
+    { kind: "shares", wide: "100%", says: "Mastercard: 3 years 5 months on your payoff plan, 4 years 7 months without it", parts: ["74.55% var(--accent)", "25.45% var(--accent)"] },
+    { kind: "shares", wide: "87.3%", says: "Car loan: 3 years 8 months on your payoff plan, 4 years without it", parts: ["91.67% var(--accent)", "8.33% var(--accent)"] }]);
+  for (const r of recs) { assert.equal(r.pic.getAttribute("role"), "img"); assert.equal(textOf(r.pic), "", "no text in a bar"); }
+  // the months are compute's own, and the plan's are the payoff plan's
+  const d = compute(P.plan, { today: "2026-11-06" });
+  assert.deepEqual(d.rows.map((r) => [r.name, r.months]), [["Visa card", 55], ["Store card", 47], ["Mastercard", 55], ["Car loan", 48]]);
+  // why the plan's dates are sooner: said once, inside the row, under the picture (it stood under the list)
+  const all = textOf(P.root), inside = textOf(P.part());
+  assert.equal(all.split(EV.PLAN_WORDS).length - 1, 1);
+  assert.ok(inside.endsWith(`The faded end of a bar is the time your payoff plan saves. ${EV.PLAN_WORDS}`));
+  assert.ok(inside.includes("How long each debt takes on your payoff plan. The longer the bar, the longer it takes."));
+  assert.equal(EV.PLAN_WORDS, "On your payoff plan, each debt's payment moves onto the next one once it is paid off, so the later ones end sooner without paying more each month.");
+});
+
+test("When each debt ends, the page: the family's three debts (a plain bar where the plan changes nothing, a lighter end on the mortgage); no row with no debts, or with one", async () => {
+  const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
+  const { retiredCouplePlan } = await import("../../../qa/fixtures/retired-couple-plan.mjs");
+  const F = await debtsPage(familyPlan());
+  assert.equal(F.summary(), "When each debt ends all by Mar 2039 ›");
+  assert.deepEqual(F.records().map((r) => [r.title, r.value, r.sub]), [
+    ["Visa card", "July 2028", "1 year 8 months from now"],
+    ["Car loan", "February 2030", "3 years 3 months from now"],
+    ["Mortgage", "March 2039", "12 years 4 months from now; 19 years 2 months without your payoff plan"]]);
+  assert.deepEqual(F.records().map((r) => barOf(r.pic)), [
+    { kind: "progress", wide: "100%", says: "Visa card: 1 year 8 months, 9% as long as your longest debt", parts: ["8.7% var(--accent)"] },
+    { kind: "progress", wide: "100%", says: "Car loan: 3 years 3 months, 17% as long as your longest debt", parts: ["17% var(--accent)"] },
+    { kind: "shares", wide: "100%", says: "Mortgage: 12 years 4 months on your payoff plan, 19 years 2 months without it", parts: ["64.35% var(--accent)", "35.65% var(--accent)"] }]);
+  // no debts: no row, no picture
+  const R = await debtsPage(retiredCouplePlan());
+  assert.equal(R.part(), null);
+  assert.equal(R.root.all().filter((e) => e.tagName === "SVG").length, 0);
+  // one debt with a little extra: no row, and the sentence about the plan stays where it was, under the list
+  const one = await renter(); one.accounts = one.accounts.filter((a) => a.id === "setup-owe-credit" || !/credit|loan/.test(a.type)); one.debts = one.debts.filter((x) => x.accountId === "setup-owe-credit");
+  const O = await debtsPage(one);
+  assert.equal(O.part(), null);
+  assert.equal(textOf(O.root).split(EV.PLAN_WORDS).length - 1, 1);
+});
+
+test("When each debt ends, the page: a debt only the payoff plan ends has a red end and says so; one with no rate or payment has no bar", async () => {
+  // the store card at $20 a month does not cover its interest; on the payoff plan the Visa card's payment moves onto it
+  const nv = await renter(); nv.debts.find((x) => x.accountId === "store").minPayment = 20;
+  const N = await debtsPage(nv);
+  assert.equal(compute(N.plan, { today: "2026-11-06" }).rows.find((r) => r.id === "store").neverPaysOff, true);
+  assert.match(textOf(N.root), /Store card expensive 27\.0% · \$20 a month · never pays off at this payment/, "the list above says the same of its own payment");
+  // the shut row does not answer the page's own warning with a calm last month (a1-P3)
+  assert.equal(N.summary(), "When each debt ends 1 only on your plan ›");
+  const store = N.records().find((r) => r.title === "Store card");
+  assert.deepEqual([store.value, store.sub], ["December 2030", "4 years 1 month from now; never at this payment alone"]);
+  const sb = barOf(store.pic);
+  assert.equal(sb.says, "Store card: 4 years 1 month on your payoff plan, never at this payment alone");
+  assert.deepEqual(sb.parts.map((x) => x.split(" ")[1]), ["var(--accent)", "var(--bad)"]);
+  // the key names a faded end (two bars here have one) and the red end
+  assert.ok(textOf(N.part()).includes("The faded end of a bar is the time your payoff plan saves. A red end: at its own payment alone, that debt would never end. On your payoff plan,"));
+  assert.deepEqual(N.records().map((r) => r.title), ["Visa card", "Car loan", "Store card", "Mastercard"]);
+  // the Mastercard with no rate or payment on file
+  const un = await renter(); un.debts = un.debts.filter((x) => x.accountId !== "mc");
+  const U = await debtsPage(un);
+  assert.equal(U.summary(), "When each debt ends 3 of 4 have a date ›");
+  const mc = U.records().at(-1);
+  assert.deepEqual([mc.title, mc.value, mc.sub, mc.pic], ["Mastercard", "not known yet", "Add its rate and payment above.", null]);
+  assert.equal(U.part().all().filter((e) => e.tagName === "SVG").length, 3);
+});
+
+test("a1-P3/P4/P5: the Visa card at $50 a month (under its interest): the status says it ends only on the plan, every blue length is its months, the key names no faded end", async () => {
+  const nv = await renter(); nv.debts.find((x) => x.accountId === "setup-owe-credit").minPayment = 50;
+  const N = await debtsPage(nv);
+  assert.match(textOf(N.root), /Visa card: the payment does not even cover the interest, so it never pays off\. Raise the payment\./);
+  assert.equal(N.summary(), "When each debt ends 1 only on your plan ›", "not 'all by ...' right under the warning that it never pays off");
+  const e = EV.endsOf(compute(N.plan, { today: "2026-11-06" }).rows, () => null);
+  assert.ok(e === null || e.never >= 1, "without the plan the Visa card never ends");
+  // the blue part of each bar, as a share of the full width: months / the scale that leaves room for the red end
+  const blue = (pic) => { const b = barOf(pic); return (parseFloat(b.wide) * parseFloat(b.parts[0])) / 100; };
+  const recs = N.records();
+  assert.equal(recs.at(-1).title, "Visa card", "it ends last, on the plan");
+  const bl = recs.map((r) => [r.title, Math.round(blue(r.pic) * 10) / 10]);
+  for (let i = 1; i < bl.length; i++) assert.ok(bl[i][1] >= bl[i - 1][1], `a later debt's blue is not shorter: ${bl.map((x) => x.join(" ")).join(", ")}`);
+  const visa = barOf(recs.at(-1).pic);
+  assert.equal(visa.parts[1].split(" ")[1], "var(--bad)");
+  assert.ok(Math.abs(parseFloat(visa.wide) - 100) < 0.1, "the last debt and its red end fill the width");
+  assert.ok(blue(recs.at(-1).pic) < 90, "its blue leaves room for the red end");
+  // no bar has a faded end: the key does not name one
+  const inside = textOf(N.part());
+  assert.doesNotMatch(inside, /faded end|lighter end/, inside);
+  assert.ok(inside.includes("A red end: at its own payment alone, that debt would never end."));
+});
+
+test("S11: after a save only what was saved changes: a debt's new payment is one save of that debt, \"When each debt ends\" stays shut and follows the new month", async () => {
+  const P = await debtsPage(await renter(), { rest: ["setup-owe-credit"], query: {} });
+  const before = structuredClone(P.plan);
+  assert.equal(P.part().hasAttribute("open"), false);
+  assert.equal(P.summary(), "When each debt ends all by Jul 2030 ›");
+  assert.equal(P.box("minPayment").value, "150");
+  P.box("minPayment").value = "400";
+  P.form().dispatch("submit");
+  assert.equal(P.saved.length, 1);
+  const changed = Object.keys(P.plan).filter((k) => JSON.stringify(P.plan[k]) !== JSON.stringify(before[k]));
+  assert.deepEqual(changed.filter((k) => k !== "meta"), ["debts"]);
+  assert.deepEqual(P.plan.debts.map((x) => x.minPayment), before.debts.map((x) => (x.accountId === "setup-owe-credit" ? 400 : x.minPayment)));
+  assert.match(textOf(P.root), /Saved Visa card\./);
+  assert.equal(P.part().hasAttribute("open"), false, "the save opens nothing");
+  assert.equal(P.summary(), "When each debt ends all by May 2029 ›");
+  assert.equal(P.root.all().filter((e) => e.tagName === "DETAILS" && e.dataset.part).length, 1);
+  P.draw();   // (the green line is said once; no later test inherits it)
+});

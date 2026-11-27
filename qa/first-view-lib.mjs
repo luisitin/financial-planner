@@ -334,6 +334,7 @@ export const PINNED_TITLES = ["Figures the plan cannot see", "Retirement setting
   "Forms and records",             // career/side-income: the tax forms, the 1099 thresholds and what to keep, a list a person looks for by name; not how the page's sum is worked out, and no count to say ("N more ...")
   "What this answer rests on",     // retirement/projection: every number behind the answer with a way to try each; guide steps, the notice above it and four test files name it; "How this is worked out" is the page's other part
   "All the numbers",               // system/assumptions: the rest of the page's own numbers under its first four; the page is the household's numbers, so "Set my own numbers" would name the page, not this row
+  "When each debt ends",           // balance/liabilities (F-024, the numbers drawn): each debt's months as bars on one scale, a question a person asks by name; read with its status as a sentence ("When each debt ends · all by Mar 2039"); not the page's sum, nor "N more ..."
   "Saved totals",                  // balance/net-worth (F-024): the dated totals the line by the Net worth figure is drawn from, each with its Remove; the button beside it says "Save today's totals" and its green line "Today's totals saved", so the list is named the same; none of them is shown above it, so "N more saved totals" would be untrue
 ];
 const NEVER_TITLES = /^(more|details|other|more options|expert|simple mode|go deeper)$/i;

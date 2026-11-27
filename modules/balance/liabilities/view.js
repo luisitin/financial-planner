@@ -4,6 +4,9 @@ import { compute, HIGH_RATE, DTI_LINES, rentsHome, shownShare, renterLevel } fro
 import { isGuess, guessAt, same, saveField, applies, debtKind } from "../../../core/estimate/index.js";
 import { twoDates, compute as computePayoff } from "../../debt/payoff/compute.js";
 import { escrowBefore, escrowKept, answerEscrow, escrowSaid } from "../../overview/guesses/estimators/home.js";
+import { monthsBetween } from "../../../core/math/dates.js";
+import { parts } from "../../../core/ui/more.js";
+import { progress, shares } from "../../../core/ui/spark.js";
 
 // The shell re-renders after store.update, so a confirmation waits here for the next render.
 let pending = null;
@@ -40,6 +43,69 @@ const ESCROW_FIELDS = (guess) => [
   // (shown only under Yes: fix round 1, 2026-11-11; it sat under "No" with help that contradicted it, and a figure typed there was dropped)
   { key: "escrowMonthly", label: "Of that, tax and insurance a month (if you know it)", type: "money", min: 0, placeholder: guess ? `about ${Math.round(guess)}` : "", help: "On the statement as escrow. Blank: our guess of the usual amount." },
 ];
+
+/** The one quiet row under the debts (F-024, the numbers drawn): its title is pinned in qa/first-view-lib.mjs. */
+export const ENDS_TITLE = "When each debt ends";
+/** Why a later debt ends sooner on the payoff plan: said inside the row, under the picture (it stood under the list). */
+export const PLAN_WORDS = "On your payoff plan, each debt's payment moves onto the next one once it is paid off, so the later ones end sooner without paying more each month.";
+/**
+ * endsOf(rows, planMonths) -> what "When each debt ends" draws, or null when there is nothing to compare. Every debt still
+ * owed, soonest first: `months` is compute's own (at the payment kept up); `planMonths(id, row)` gives { months, date } on
+ * the payoff plan (debt/payoff), used when the plan ends the debt sooner, and for a debt whose own payment does not cover
+ * its interest (`never`): the plan may still end that one, with the payments that move onto it. A `never` debt the plan
+ * does not end either is `stuck` (a full red bar, after the dated ones); a debt with no rate or payment yet is `unknown`
+ * (no bar, last). A paid-off debt is left out. Null with no end to draw, with fewer than two bars, and when the row would
+ * hold too little to be worth a tap (two debts the plan does not shorten: their rows already say it; docs/OPTIONAL.md R14).
+ * -> { list: [{ id, name, months (its own payment; Infinity when it never ends), plan (months on the payoff plan when
+ *      sooner, else null), ends (the sooner of the two), date, share (of the longest bar), never, stuck, unknown }],
+ *      longest, dated, shortened, never (how many are stuck), unknown, last (the debt that ends last) }
+ */
+export function endsOf(rows, planMonths = () => null) {
+  const owed = (rows ?? []).filter((r) => r.owed > 0);
+  const unknown = owed.filter((r) => !r.neverPaysOff && r.months === null);
+  const drawn = owed.filter((r) => r.neverPaysOff || (Number.isFinite(r.months) && r.months > 0)).map((r) => {
+    const pm = planMonths(r.id, r), on = Number.isFinite(pm?.months) && pm.months > 0;
+    const base = { id: r.id, name: r.name, unknown: false };
+    if (r.neverPaysOff) return { ...base, months: Infinity, plan: on ? pm.months : null, ends: on ? pm.months : Infinity, date: on ? pm.date ?? null : null, never: true, stuck: !on };
+    const plan = on && pm.months < r.months ? pm.months : null;
+    return { ...base, months: r.months, plan, ends: plan ?? r.months, date: (plan ? pm.date : null) ?? r.payoffDate ?? null, never: false, stuck: false };
+  }).sort((a, b) => (a.ends === b.ends ? 0 : a.ends - b.ends));
+  const dated = drawn.filter((x) => !x.stuck), stuck = drawn.filter((x) => x.stuck);
+  if (!dated.length || drawn.length < 2) return null;
+  const longest = Math.max(...dated.map((x) => (x.never ? x.plan : x.months)));
+  const shortened = dated.filter((x) => x.plan !== null).length;
+  // a debt only the plan ends (`rescued`) draws a red end after its months: every bar then shares the scale that leaves
+  // room for that end (the longest plus a seventh of it), so each blue length is still its months (a1-P4)
+  const rescued = dated.filter((x) => x.never).length, faded = dated.filter((x) => !x.never && x.plan !== null).length;
+  const cap = rescued ? longest * 0.15 : 0, scale = longest + cap;
+  const list = [...drawn.map((x) => ({ ...x, share: x.stuck ? 1 : (x.never ? x.plan : x.months) / longest })),
+    ...unknown.map((r) => ({ id: r.id, name: r.name, months: null, plan: null, ends: null, date: null, never: false, stuck: false, unknown: true, share: null }))];
+  if (list.length < 3 && !shortened) return null;
+  return { list, longest, scale, cap, dated: dated.length, shortened, faded, rescued, never: stuck.length, unknown: unknown.length, last: dated[dated.length - 1] };
+}
+/** The row's status while it is shut, at most 20 characters: the last month ("all by Jun 2031"), or what stands in its way
+ * ("1 never ends", "1 only on your plan": a debt that ends only because other payments move onto it). */
+export function endsStatus(e, monthShort) {
+  if (e.never) return e.never === 1 ? "1 never ends" : `${e.never} never end`;
+  // a debt whose own payment never ends it: the last month holds only on the plan, so the status says that (a1-P3)
+  if (e.rescued) return `${e.rescued} only on your plan`;
+  if (e.unknown) return `${e.dated} of ${e.dated + e.unknown} have a date`;
+  return e.last.date ? `all by ${monthShort(e.last.date)}` : "";
+}
+/** The words of one bar for a screen reader: what its length, and its faded or red end, say. `dur`: months as words. */
+export function endsBarWords(x, e, dur) {
+  if (x.stuck) return `${x.name}: never ends at this payment`;
+  if (x.never) return `${x.name}: ${dur(x.plan)} on your payoff plan, never at this payment alone`;
+  if (x.plan !== null) return `${x.name}: ${dur(x.plan)} on your payoff plan, ${dur(x.months)} without it`;
+  return x.months === e.longest ? `${x.name}: ${dur(x.months)}, the longest of your debts` : `${x.name}: ${dur(x.months)}, ${Math.max(1, Math.round(x.share * 100))}% as long as your longest debt`;
+}
+/** The line under one bar. */
+export function endsSubWords(x, dur) {
+  if (x.stuck) return "The payment does not cover the interest.";
+  if (x.unknown) return "Add its rate and payment above.";
+  if (x.never) return `${dur(x.plan)} from now; never at this payment alone`;
+  return x.plan !== null ? `${dur(x.plan)} from now; ${dur(x.months)} without your payoff plan` : `${dur(x.months)} from now`;
+}
 
 /** The kind a debt's guesses are keyed by: Get started's own (setup-owe-<kind>, setup-debt-<kind>), else the account's type. */
 export const kindOf = (plan, r) => /^setup-owe-(.+)$/.exec(r?.id ?? "")?.[1] ?? debtKind(plan, r?.detail ?? { accountId: r?.id });
@@ -247,6 +313,16 @@ export function render(root, ctx) {
     else setTimeout(() => n.remove(), 4000);
     pending = null; pendingBack = null;
   }
+  // the numbers drawn (F-024): when each debt ends, as bars on one scale, one tap away under the list
+  // (the plan's own end of a debt whose payment does not cover its interest: twoDates leaves those out, so the plan is
+  // read for them, and only when there is one)
+  let chosen = null;
+  if (d.rows.some((r) => r.owed > 0 && r.neverPaysOff)) try { chosen = computePayoff(plan, { today: fmt.today() })?.chosen?.debts ?? null; } catch { chosen = null; }
+  const ends = endsOf(d.rows, (id, r) => {
+    if (two[id]) return { months: monthsBetween(fmt.today(), two[id].plan), date: two[id].plan };
+    const c = r?.neverPaysOff ? chosen?.find((x) => x.id === id) : null;
+    return c && Number.isFinite(c.months) && c.endDate ? { months: c.months, date: c.endDate } : null;
+  });
   root.append(ui.card("Your debts",
     ui.h("ul", { class: "page-list" }, d.rows.map((r) => ui.h("li", { role: "button", tabindex: "0", style: { cursor: "pointer" },
       onClick: () => { selected = r; drawForm(); formHost.scrollIntoView({ behavior: "smooth", block: "start" }); formHost.querySelector("h2")?.focus({ preventScroll: true }); },
@@ -256,13 +332,36 @@ export function render(root, ctx) {
       ui.h("span", { class: "st" }, ui.h("div", {}, fmt.money(r.owed, cur)), ui.h("div", { class: "muted small", style: { textAlign: "right" } }, "Edit ›")),
     ))),
     ui.h("p", { class: "muted small" }, d.order === "snowball" ? `Your payoff plan pays the smallest balance first.${dearer ? " Paying the highest interest rate first would save more in interest." : ""}` : d.order === "custom" ? `Your payoff plan pays in the order you chose.${dearer ? " Paying the highest interest rate first would save more in interest." : ""}` : "Highest interest rate first: that is the order that saves the most if you pay extra.", " Tap a debt to enter or change its rate and payments."),
-    Object.keys(two).length ? ui.h("p", { class: "small" }, "On your payoff plan, each debt's payment moves onto the next one once it is paid off, so the later ones end sooner without paying more each month.") : null,
+    // (why the plan's dates are sooner: said under the picture in "When each debt ends" when that row is drawn, F-024)
+    Object.keys(two).length && !ends ? ui.h("p", { class: "small" }, PLAN_WORDS) : null,
     // its own 44 px button (B8, FF8: a link broken over two lines, 19 px each); not twice when the costly notice has it
     Object.keys(two).length && d.costly.count < 1 ? ui.row(ui.h("a", { class: "btn secondary", href: "#/debt/payoff" }, "Open my payoff plan")) : null,
     // a loan or card not on the list: this page had no way to add one (D1)
     ui.row(ui.h("a", { class: "btn secondary", href: "#/balance/net-worth?add=debt&back=balance/liabilities" }, "+ Add a loan or card")),
     out, formHost,
   ));
+  if (ends) {
+    const monthShort = (iso) => { const x = new Date(`${String(iso).slice(0, 10)}T12:00:00`); return Number.isNaN(x.getTime()) ? String(iso) : x.toLocaleDateString(plan.meta.locale, { month: "short", year: "numeric" }); };
+    const dur = fmt.yearsMonthsWords;
+    // one bar per debt on one scale (the longest = the full width, no track: a length, not a part of a whole); a debt the
+    // payoff plan finishes sooner has a faded end: the time the plan saves
+    // (a debt that never ends at its own payment but does on the plan: its bar ends in red, never less than a seventh of it)
+    // (every bar on ends.scale: with a red end somewhere, the longest plus room for that end, so blue lengths stay months)
+    const bar = (x) => (x.unknown ? null : x.never && !x.stuck
+      ? shares([{ value: x.plan, tone: "accent" }, { value: ends.cap, tone: "bad" }], { of: ends.scale, label: endsBarWords(x, ends, dur) })
+      : x.plan !== null ? shares([{ value: x.plan }, { value: x.months - x.plan }], { of: ends.scale, label: endsBarWords(x, ends, dur) })
+        : progress(x.stuck ? 1 : x.months / ends.scale, { label: endsBarWords(x, ends, dur), track: false, tone: x.stuck ? "bad" : "accent" }));
+    const record = (x) => ui.h("li", {},
+      ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, x.name), ui.h("span", { class: "rec-value" }, x.stuck ? "never" : x.unknown ? "not known yet" : monthYear(x.date, plan.meta.locale))),
+      x.unknown ? null : ui.h("div", { style: { margin: "6px 0" } }, bar(x)),
+      ui.h("div", { class: "rec-sub" }, endsSubWords(x, dur)));
+    root.append(ui.h("div", {}, parts(ctx, { id: "ends", kind: "more", title: ENDS_TITLE, says: endsStatus(ends, monthShort), body: () => [
+      ui.h("p", { class: "muted small" }, `How long each debt takes ${ends.shortened ? "on your payoff plan" : "if you keep paying what you pay now"}. The longer the bar, the longer it takes.`),
+      ui.h("ul", { class: "records" }, ends.list.map(record)),
+      // the key says only what is drawn: a faded end only when a bar has one, a red end only when one is red (a1-P5)
+      ends.shortened ? ui.h("p", { class: "small" }, [ends.faded ? "The faded end of a bar is the time your payoff plan saves." : "", ends.rescued ? "A red end: at its own payment alone, that debt would never end." : "", PLAN_WORDS].filter(Boolean).join(" ")) : null,
+    ] })));
+  }
   drawForm();
   // opened at one debt (#/balance/liabilities/<id>, from Pay off debts, Mortgage or Net worth): its form in view
   if (landedOnForm) { formHost.scrollIntoView({ block: "start" }); formHost.querySelector("h2")?.focus({ preventScroll: true }); }
