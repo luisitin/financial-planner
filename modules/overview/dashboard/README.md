@@ -279,3 +279,11 @@ Two cases the same function settles: a row with no figure (the "October check-in
 "<name>: . <line>."; an empty line adds nothing. What is on screen does not change. An open row may carry its own spoken
 figure (`said`): the retirement row that lasts on what is listed says "Retirement: see below. The money lasts on what you
 listed.", never "not known yet" before an answer (fix round, P1).
+
+## The owner's usability review, 2026-11-26 (track ub-b4)
+Words and layout only; no figure changes (tests/ub-b4-dashboard-invariance.test.mjs digests the compute, the next step and the
+retirement row's figures over 52 invented plans against commit 43cb4f0). Tests: tests/ub-b4-dashboard.test.mjs.
+- Where the plan is kept (p1-21, j2-F04): the hero said "on your own computer" to a phone. It now says "Everything about your
+  money in one place. It stays on this device; nothing goes to the cloud." (`PRIVACY` in view.js, Get started's sentence).
+  A device connected to the PC (`store.backend()` "server", the pill "Saved on your computer") reads "It is kept on your own
+  computer; nothing goes to the cloud." (`PRIVACY_PC`, `privacyWords`; fix P4: "this device" was wrong there).

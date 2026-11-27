@@ -1,0 +1,422 @@
+{
+ "note": "digests of the Dashboard's compute() (plain and with a day and the guesses registry), homeNext() with the questions on and off, firstStep() and retireRow() without its sentence, at commit 43cb4f0, before the ub-b4 round; tests/ub-b4-dashboard-invariance.test.mjs says how to write them again",
+ "today": "2026-11-16",
+ "digests": {
+  "fixture card-gap-plan.mjs:cardGapPlan": {
+   "d": "K3CzRrPXmHo3-8-EbKORzf",
+   "dt": "K3CzRrPXmHo3-8-EbKORzf",
+   "nx": "nI9ghv15uB1K0EzwHtQEgD",
+   "off": "dCNOmK_nSY-12vHzasLXis",
+   "first": "dCNOmK_nSY-12vHzasLXis",
+   "retire": "g3FAPyUXda3gCTkOmTFNTu"
+  },
+  "fixture debt-plan.mjs:debtPlan": {
+   "d": "QZHJ97NBV9Pz-lDDJrjB0s",
+   "dt": "uCSsxMJ1v3XtKjs7zsUCa5",
+   "nx": "ffIg9b4XXYkmNkMKpcHp7t",
+   "off": "Rx3Q1k78sv-wXws2HYm53p",
+   "first": "jOmOQsZ9SIQ6ydGkXDlCmB",
+   "retire": "_ikbGdk_QK-o-J-bItaX6E"
+  },
+  "fixture family-plan.mjs:familyPlan": {
+   "d": "K3CzRrPXmHo3-8-EbKORzf",
+   "dt": "K3CzRrPXmHo3-8-EbKORzf",
+   "nx": "nI9ghv15uB1K0EzwHtQEgD",
+   "off": "dCNOmK_nSY-12vHzasLXis",
+   "first": "dCNOmK_nSY-12vHzasLXis",
+   "retire": "g3FAPyUXda3gCTkOmTFNTu"
+  },
+  "fixture guessed-plan.mjs:guessedPlan": {
+   "d": "ODBCDzoVtPtzPRc1tyuZDY",
+   "dt": "f53d0-Rm5Y_7J4KF2TKUJb",
+   "nx": "nI9ghv15uB1K0EzwHtQEgD",
+   "off": "M2JtVo_g5sg63TKwkhkY2m",
+   "first": "dCNOmK_nSY-12vHzasLXis",
+   "retire": "cP3iuR6aPRiZbsHPY4okje"
+  },
+  "fixture held-plan.mjs:heldPlan": {
+   "d": "K3CzRrPXmHo3-8-EbKORzf",
+   "dt": "K3CzRrPXmHo3-8-EbKORzf",
+   "nx": "nI9ghv15uB1K0EzwHtQEgD",
+   "off": "dCNOmK_nSY-12vHzasLXis",
+   "first": "dCNOmK_nSY-12vHzasLXis",
+   "retire": "g3FAPyUXda3gCTkOmTFNTu"
+  },
+  "fixture investments-plan.mjs:investmentsPlan": {
+   "d": "CkxW4gbUL5eNb7NOP3OdD4",
+   "dt": "CkxW4gbUL5eNb7NOP3OdD4",
+   "nx": "i6R1mFA0xze0yeWFZhNWZp",
+   "off": "Z18VFQyDjYw1X0ikB0_6pq",
+   "first": "azxsmo39VvWhODho5QdXmq",
+   "retire": "g3FAPyUXda3gCTkOmTFNTu"
+  },
+  "fixture renter-debt-plan.mjs:renterDebtPlan": {
+   "d": "iy5tHjxTFvDZjcgv5XsxSx",
+   "dt": "iy5tHjxTFvDZjcgv5XsxSx",
+   "nx": "X3pReHndLtc_d5puDomgzO",
+   "off": "dCNOmK_nSY-12vHzasLXis",
+   "first": "dCNOmK_nSY-12vHzasLXis",
+   "retire": "iHdXKmlkJqxXHuf_DpwKNm"
+  },
+  "fixture renter-debt-plan.mjs:renterPayingExtraPlan": {
+   "d": "iy5tHjxTFvDZjcgv5XsxSx",
+   "dt": "iy5tHjxTFvDZjcgv5XsxSx",
+   "nx": "X3pReHndLtc_d5puDomgzO",
+   "off": "dCNOmK_nSY-12vHzasLXis",
+   "first": "dCNOmK_nSY-12vHzasLXis",
+   "retire": "iHdXKmlkJqxXHuf_DpwKNm"
+  },
+  "fixture retired-couple-plan.mjs:retiredCouplePlan": {
+   "d": "CkxW4gbUL5eNb7NOP3OdD4",
+   "dt": "H_V3hvz5aENOvbF-Cc1U3A",
+   "nx": "i6R1mFA0xze0yeWFZhNWZp",
+   "off": "Z18VFQyDjYw1X0ikB0_6pq",
+   "first": "azxsmo39VvWhODho5QdXmq",
+   "retire": "g3FAPyUXda3gCTkOmTFNTu"
+  },
+  "fixture retirement-plan.mjs:retirementPlan": {
+   "d": "CkxW4gbUL5eNb7NOP3OdD4",
+   "dt": "CkxW4gbUL5eNb7NOP3OdD4",
+   "nx": "i6R1mFA0xze0yeWFZhNWZp",
+   "off": "Z18VFQyDjYw1X0ikB0_6pq",
+   "first": "azxsmo39VvWhODho5QdXmq",
+   "retire": "g3FAPyUXda3gCTkOmTFNTu"
+  },
+  "fixture sample-plan.mjs:samplePlan": {
+   "d": "TMHw8vgntFzGFk6dPLB5qm",
+   "dt": "TMHw8vgntFzGFk6dPLB5qm",
+   "nx": "ffIg9b4XXYkmNkMKpcHp7t",
+   "off": "Rx3Q1k78sv-wXws2HYm53p",
+   "first": "jOmOQsZ9SIQ6ydGkXDlCmB",
+   "retire": "_ikbGdk_QK-o-J-bItaX6E"
+  },
+  "fixture tax-plan.mjs:taxPlan": {
+   "d": "CkxW4gbUL5eNb7NOP3OdD4",
+   "dt": "CkxW4gbUL5eNb7NOP3OdD4",
+   "nx": "i6R1mFA0xze0yeWFZhNWZp",
+   "off": "Z18VFQyDjYw1X0ikB0_6pq",
+   "first": "azxsmo39VvWhODho5QdXmq",
+   "retire": "g3FAPyUXda3gCTkOmTFNTu"
+  },
+  "fixture widow-plan.mjs:widowPlan": {
+   "d": "CkxW4gbUL5eNb7NOP3OdD4",
+   "dt": "CkxW4gbUL5eNb7NOP3OdD4",
+   "nx": "i6R1mFA0xze0yeWFZhNWZp",
+   "off": "Z18VFQyDjYw1X0ikB0_6pq",
+   "first": "azxsmo39VvWhODho5QdXmq",
+   "retire": "g3FAPyUXda3gCTkOmTFNTu"
+  },
+  "01-single-adult/base": {
+   "d": "K3CzRrPXmHo3-8-EbKORzf",
+   "dt": "K3CzRrPXmHo3-8-EbKORzf",
+   "nx": "X3pReHndLtc_d5puDomgzO",
+   "off": "dCNOmK_nSY-12vHzasLXis",
+   "first": "dCNOmK_nSY-12vHzasLXis",
+   "retire": "_ikbGdk_QK-o-J-bItaX6E"
+  },
+  "02-couple-no-kids/base": {
+   "d": "K3CzRrPXmHo3-8-EbKORzf",
+   "dt": "K3CzRrPXmHo3-8-EbKORzf",
+   "nx": "X3pReHndLtc_d5puDomgzO",
+   "off": "dCNOmK_nSY-12vHzasLXis",
+   "first": "dCNOmK_nSY-12vHzasLXis",
+   "retire": "_ikbGdk_QK-o-J-bItaX6E"
+  },
+  "03-single-parent/base": {
+   "d": "K3CzRrPXmHo3-8-EbKORzf",
+   "dt": "K3CzRrPXmHo3-8-EbKORzf",
+   "nx": "nI9ghv15uB1K0EzwHtQEgD",
+   "off": "dCNOmK_nSY-12vHzasLXis",
+   "first": "dCNOmK_nSY-12vHzasLXis",
+   "retire": "_ikbGdk_QK-o-J-bItaX6E"
+  },
+  "04-two-parents/base": {
+   "d": "K3CzRrPXmHo3-8-EbKORzf",
+   "dt": "K3CzRrPXmHo3-8-EbKORzf",
+   "nx": "nI9ghv15uB1K0EzwHtQEgD",
+   "off": "dCNOmK_nSY-12vHzasLXis",
+   "first": "dCNOmK_nSY-12vHzasLXis",
+   "retire": "_ikbGdk_QK-o-J-bItaX6E"
+  },
+  "05-stay-at-home-parent/base": {
+   "d": "K3CzRrPXmHo3-8-EbKORzf",
+   "dt": "K3CzRrPXmHo3-8-EbKORzf",
+   "nx": "LmdZpeebWXCesjM0w5nkpQ",
+   "off": "dCNOmK_nSY-12vHzasLXis",
+   "first": "dCNOmK_nSY-12vHzasLXis",
+   "retire": "_ikbGdk_QK-o-J-bItaX6E"
+  },
+  "06-blended-family/base": {
+   "d": "K3CzRrPXmHo3-8-EbKORzf",
+   "dt": "K3CzRrPXmHo3-8-EbKORzf",
+   "nx": "LmdZpeebWXCesjM0w5nkpQ",
+   "off": "dCNOmK_nSY-12vHzasLXis",
+   "first": "dCNOmK_nSY-12vHzasLXis",
+   "retire": "_ikbGdk_QK-o-J-bItaX6E"
+  },
+  "07-multigenerational/base": {
+   "d": "K3CzRrPXmHo3-8-EbKORzf",
+   "dt": "K3CzRrPXmHo3-8-EbKORzf",
+   "nx": "nI9ghv15uB1K0EzwHtQEgD",
+   "off": "dCNOmK_nSY-12vHzasLXis",
+   "first": "dCNOmK_nSY-12vHzasLXis",
+   "retire": "_ikbGdk_QK-o-J-bItaX6E"
+  },
+  "08-retired/base": {
+   "d": "K3CzRrPXmHo3-8-EbKORzf",
+   "dt": "K3CzRrPXmHo3-8-EbKORzf",
+   "nx": "X3pReHndLtc_d5puDomgzO",
+   "off": "dCNOmK_nSY-12vHzasLXis",
+   "first": "dCNOmK_nSY-12vHzasLXis",
+   "retire": "g3FAPyUXda3gCTkOmTFNTu"
+  },
+  "09-near-retirement/base": {
+   "d": "K3CzRrPXmHo3-8-EbKORzf",
+   "dt": "K3CzRrPXmHo3-8-EbKORzf",
+   "nx": "LmdZpeebWXCesjM0w5nkpQ",
+   "off": "dCNOmK_nSY-12vHzasLXis",
+   "first": "dCNOmK_nSY-12vHzasLXis",
+   "retire": "_ikbGdk_QK-o-J-bItaX6E"
+  },
+  "10-student-and-starter/base": {
+   "d": "K3CzRrPXmHo3-8-EbKORzf",
+   "dt": "K3CzRrPXmHo3-8-EbKORzf",
+   "nx": "LmdZpeebWXCesjM0w5nkpQ",
+   "off": "dCNOmK_nSY-12vHzasLXis",
+   "first": "dCNOmK_nSY-12vHzasLXis",
+   "retire": "_ikbGdk_QK-o-J-bItaX6E"
+  },
+  "11-self-employed/base": {
+   "d": "K3CzRrPXmHo3-8-EbKORzf",
+   "dt": "K3CzRrPXmHo3-8-EbKORzf",
+   "nx": "LmdZpeebWXCesjM0w5nkpQ",
+   "off": "dCNOmK_nSY-12vHzasLXis",
+   "first": "dCNOmK_nSY-12vHzasLXis",
+   "retire": "_ikbGdk_QK-o-J-bItaX6E"
+  },
+  "12-high-net-worth/base": {
+   "d": "K3CzRrPXmHo3-8-EbKORzf",
+   "dt": "K3CzRrPXmHo3-8-EbKORzf",
+   "nx": "Xc8aK2QC23wo1ikxZMIyN5",
+   "off": "dCNOmK_nSY-12vHzasLXis",
+   "first": "dCNOmK_nSY-12vHzasLXis",
+   "retire": "_ikbGdk_QK-o-J-bItaX6E"
+  },
+  "13-in-crisis/base": {
+   "d": "K3CzRrPXmHo3-8-EbKORzf",
+   "dt": "K3CzRrPXmHo3-8-EbKORzf",
+   "nx": "LmdZpeebWXCesjM0w5nkpQ",
+   "off": "dCNOmK_nSY-12vHzasLXis",
+   "first": "dCNOmK_nSY-12vHzasLXis",
+   "retire": "_ikbGdk_QK-o-J-bItaX6E"
+  },
+  "14-unusual-structures/base": {
+   "d": "K3CzRrPXmHo3-8-EbKORzf",
+   "dt": "K3CzRrPXmHo3-8-EbKORzf",
+   "nx": "LmdZpeebWXCesjM0w5nkpQ",
+   "off": "dCNOmK_nSY-12vHzasLXis",
+   "first": "dCNOmK_nSY-12vHzasLXis",
+   "retire": "g3FAPyUXda3gCTkOmTFNTu"
+  },
+  "phone casey": {
+   "d": "ODBCDzoVtPtzPRc1tyuZDY",
+   "dt": "Li2YJ5qSJWqMUf_E_wkqxe",
+   "nx": "X3pReHndLtc_d5puDomgzO",
+   "off": "M2JtVo_g5sg63TKwkhkY2m",
+   "first": "dCNOmK_nSY-12vHzasLXis",
+   "retire": "mRyVcy6lflTu88WbXI1X4y"
+  },
+  "phone danaLee": {
+   "d": "ODBCDzoVtPtzPRc1tyuZDY",
+   "dt": "Li2YJ5qSJWqMUf_E_wkqxe",
+   "nx": "LmdZpeebWXCesjM0w5nkpQ",
+   "off": "M2JtVo_g5sg63TKwkhkY2m",
+   "first": "dCNOmK_nSY-12vHzasLXis",
+   "retire": "cP3iuR6aPRiZbsHPY4okje"
+  },
+  "phone jamie": {
+   "d": "ODBCDzoVtPtzPRc1tyuZDY",
+   "dt": "pjDhVF8Eap3bEQEhH4ewp-",
+   "nx": "LmdZpeebWXCesjM0w5nkpQ",
+   "off": "M2JtVo_g5sg63TKwkhkY2m",
+   "first": "dCNOmK_nSY-12vHzasLXis",
+   "retire": "03L6hvJ-aIApeYv0JcEDBK"
+  },
+  "phone morgan": {
+   "d": "ODBCDzoVtPtzPRc1tyuZDY",
+   "dt": "9kxw4sq0hMEMQctlalmKEY",
+   "nx": "X3pReHndLtc_d5puDomgzO",
+   "off": "M2JtVo_g5sg63TKwkhkY2m",
+   "first": "dCNOmK_nSY-12vHzasLXis",
+   "retire": "AjRJ4pj0KTGqp2p6Ap2_pE"
+  },
+  "phone robin": {
+   "d": "ODBCDzoVtPtzPRc1tyuZDY",
+   "dt": "Li2YJ5qSJWqMUf_E_wkqxe",
+   "nx": "X3pReHndLtc_d5puDomgzO",
+   "off": "M2JtVo_g5sg63TKwkhkY2m",
+   "first": "dCNOmK_nSY-12vHzasLXis",
+   "retire": "mU0W4q0HjaN_uWkujw4oAR"
+  },
+  "round8 earlyRetireePlan": {
+   "d": "FEd8REqKYpX5xeLEleBWTj",
+   "dt": "FEd8REqKYpX5xeLEleBWTj",
+   "nx": "iJ-cjH2hlYkOTx022aCSSb",
+   "off": "2xEROQYZMWyP3kfcnNKt-1",
+   "first": "rvrvB4YcgQJFsmT1JhuAya",
+   "retire": "_ikbGdk_QK-o-J-bItaX6E"
+  },
+  "round8 equityPlan": {
+   "d": "xKpDK3Miqv8FtZSZHZoHS2",
+   "dt": "rORKdolvgFyAnIn2qetifE",
+   "nx": "YihK0mdoljtx58TaR0RZNT",
+   "off": "cgzT_JSv-fa1pQwFGFINgF",
+   "first": "Z-SVWFXE5tVk9H5q2zlHHp",
+   "retire": "_ikbGdk_QK-o-J-bItaX6E"
+  },
+  "round8 firstRmdPlan": {
+   "d": "xKpDK3Miqv8FtZSZHZoHS2",
+   "dt": "z0SzzwdXAG5QNQ8xQOzNuT",
+   "nx": "YihK0mdoljtx58TaR0RZNT",
+   "off": "cgzT_JSv-fa1pQwFGFINgF",
+   "first": "Z-SVWFXE5tVk9H5q2zlHHp",
+   "retire": "cP3iuR6aPRiZbsHPY4okje"
+  },
+  "round8 freelancerPlan": {
+   "d": "xKpDK3Miqv8FtZSZHZoHS2",
+   "dt": "CW4VEPjANE-VkGc5npGDKx",
+   "nx": "YihK0mdoljtx58TaR0RZNT",
+   "off": "cgzT_JSv-fa1pQwFGFINgF",
+   "first": "Z-SVWFXE5tVk9H5q2zlHHp",
+   "retire": "_ikbGdk_QK-o-J-bItaX6E"
+  },
+  "round8 highFreelancerPlan": {
+   "d": "xKpDK3Miqv8FtZSZHZoHS2",
+   "dt": "1TQfNE30GvbVGuoJtnOAkI",
+   "nx": "YihK0mdoljtx58TaR0RZNT",
+   "off": "cgzT_JSv-fa1pQwFGFINgF",
+   "first": "Z-SVWFXE5tVk9H5q2zlHHp",
+   "retire": "_ikbGdk_QK-o-J-bItaX6E"
+  },
+  "round8 landlordBusinessPlan": {
+   "d": "xKpDK3Miqv8FtZSZHZoHS2",
+   "dt": "WSOn1MknEhXNir95I9eR85",
+   "nx": "YihK0mdoljtx58TaR0RZNT",
+   "off": "cgzT_JSv-fa1pQwFGFINgF",
+   "first": "Z-SVWFXE5tVk9H5q2zlHHp",
+   "retire": "_ikbGdk_QK-o-J-bItaX6E"
+  },
+  "round8 landlordPlan": {
+   "d": "xKpDK3Miqv8FtZSZHZoHS2",
+   "dt": "5faIIhAsYuHcUnXQG0KfHZ",
+   "nx": "YihK0mdoljtx58TaR0RZNT",
+   "off": "cgzT_JSv-fa1pQwFGFINgF",
+   "first": "Z-SVWFXE5tVk9H5q2zlHHp",
+   "retire": "_ikbGdk_QK-o-J-bItaX6E"
+  },
+  "round8 parentLoanPlan": {
+   "d": "xKpDK3Miqv8FtZSZHZoHS2",
+   "dt": "AC5VyOE98SlEiX_qNG1Lqr",
+   "nx": "YihK0mdoljtx58TaR0RZNT",
+   "off": "cgzT_JSv-fa1pQwFGFINgF",
+   "first": "Z-SVWFXE5tVk9H5q2zlHHp",
+   "retire": "NrRVwHKMjo0joijHSVbNOm"
+  },
+  "round8 stockAndBusinessPlan": {
+   "d": "xKpDK3Miqv8FtZSZHZoHS2",
+   "dt": "rUVExf6s7TtyqVXBqEf2Ee",
+   "nx": "YihK0mdoljtx58TaR0RZNT",
+   "off": "cgzT_JSv-fa1pQwFGFINgF",
+   "first": "Z-SVWFXE5tVk9H5q2zlHHp",
+   "retire": "_ikbGdk_QK-o-J-bItaX6E"
+  },
+  "round8 studentLoanPlan": {
+   "d": "xKpDK3Miqv8FtZSZHZoHS2",
+   "dt": "PkldJrvFhiWFY_v7qyCMRl",
+   "nx": "YihK0mdoljtx58TaR0RZNT",
+   "off": "cgzT_JSv-fa1pQwFGFINgF",
+   "first": "Z-SVWFXE5tVk9H5q2zlHHp",
+   "retire": "_ikbGdk_QK-o-J-bItaX6E"
+  },
+  "round8 widowPlan": {
+   "d": "xKpDK3Miqv8FtZSZHZoHS2",
+   "dt": "yqO3mt2vlL19QyBAhYUTAa",
+   "nx": "YihK0mdoljtx58TaR0RZNT",
+   "off": "cgzT_JSv-fa1pQwFGFINgF",
+   "first": "Z-SVWFXE5tVk9H5q2zlHHp",
+   "retire": "g3FAPyUXda3gCTkOmTFNTu"
+  },
+  "persona sam": {
+   "d": "hZ_TVzE6BnJVi403wHKsZe",
+   "dt": "hyLkIVTUM6R_NLrpnTlTJb",
+   "nx": "i6R1mFA0xze0yeWFZhNWZp",
+   "off": "Z18VFQyDjYw1X0ikB0_6pq",
+   "first": "azxsmo39VvWhODho5QdXmq",
+   "retire": "iHdXKmlkJqxXHuf_DpwKNm"
+  },
+  "persona sam half-way": {
+   "d": "cfUnCPOVTaV_FBgCj5fDZ-",
+   "dt": "iJH_DpseKWFXOyhh3-0lag",
+   "nx": "YihK0mdoljtx58TaR0RZNT",
+   "off": "cgzT_JSv-fa1pQwFGFINgF",
+   "first": "Z-SVWFXE5tVk9H5q2zlHHp",
+   "retire": "NrRVwHKMjo0joijHSVbNOm"
+  },
+  "persona jordan": {
+   "d": "hZ_TVzE6BnJVi403wHKsZe",
+   "dt": "FtNP1YEVc8OhGnYZosw59_",
+   "nx": "i6R1mFA0xze0yeWFZhNWZp",
+   "off": "Z18VFQyDjYw1X0ikB0_6pq",
+   "first": "azxsmo39VvWhODho5QdXmq",
+   "retire": "iHdXKmlkJqxXHuf_DpwKNm"
+  },
+  "persona jordan half-way": {
+   "d": "TQqUM4iW7b1Og09tVW9I7Y",
+   "dt": "LxgZ3uAe2jGeWcDAO-Ol93",
+   "nx": "a-uhTqA-bDdABICKHzHHIf",
+   "off": "zHrFXTJforIj-tuwgXZeq2",
+   "first": "8qEsAX2HCfLJSJLgJPEXbr",
+   "retire": "U22L-SdKbzPsQ50VGWntPi"
+  },
+  "persona patLee": {
+   "d": "hZ_TVzE6BnJVi403wHKsZe",
+   "dt": "xaa2pt2krsHK43g5BqG6hE",
+   "nx": "i6R1mFA0xze0yeWFZhNWZp",
+   "off": "Z18VFQyDjYw1X0ikB0_6pq",
+   "first": "azxsmo39VvWhODho5QdXmq",
+   "retire": "g3FAPyUXda3gCTkOmTFNTu"
+  },
+  "persona patLee half-way": {
+   "d": "cfUnCPOVTaV_FBgCj5fDZ-",
+   "dt": "9vq_Q7mb58mlu3z1oyZh2c",
+   "nx": "YihK0mdoljtx58TaR0RZNT",
+   "off": "cgzT_JSv-fa1pQwFGFINgF",
+   "first": "Z-SVWFXE5tVk9H5q2zlHHp",
+   "retire": "NrRVwHKMjo0joijHSVbNOm"
+  },
+  "persona ruth": {
+   "d": "CkxW4gbUL5eNb7NOP3OdD4",
+   "dt": "CkxW4gbUL5eNb7NOP3OdD4",
+   "nx": "i6R1mFA0xze0yeWFZhNWZp",
+   "off": "Z18VFQyDjYw1X0ikB0_6pq",
+   "first": "azxsmo39VvWhODho5QdXmq",
+   "retire": "g3FAPyUXda3gCTkOmTFNTu"
+  },
+  "persona ruth half-way": {
+   "d": "xKpDK3Miqv8FtZSZHZoHS2",
+   "dt": "VlJbwX6nhlrFkPyJEmt0UU",
+   "nx": "YihK0mdoljtx58TaR0RZNT",
+   "off": "cgzT_JSv-fa1pQwFGFINgF",
+   "first": "Z-SVWFXE5tVk9H5q2zlHHp",
+   "retire": "NrRVwHKMjo0joijHSVbNOm"
+  },
+  "empty plan": {
+   "d": "57C0wZNyEDxSAHEU3tDu5-",
+   "dt": "57C0wZNyEDxSAHEU3tDu5-",
+   "nx": "a-uhTqA-bDdABICKHzHHIf",
+   "off": "zHrFXTJforIj-tuwgXZeq2",
+   "first": "8qEsAX2HCfLJSJLgJPEXbr",
+   "retire": "_ikbGdk_QK-o-J-bItaX6E"
+  }
+ }
+}

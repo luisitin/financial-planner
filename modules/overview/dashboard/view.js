@@ -43,6 +43,13 @@ const STYLE = `
 @media (min-width: 720px) { .db-hero .db-go { width: auto; display: inline-flex; padding: 0 22px; } .db-now .db-go { width: auto; display: inline-flex; padding: 0 22px; } .db-now .db-all { display: inline-flex; margin: 0 0 0 16px; } }
 `;
 
+/** Where the plan is kept, in the words Get started uses (ub-b4 item 2): a device on its own keeps the plan itself. */
+export const PRIVACY = "It stays on this device; nothing goes to the cloud.";
+/** ... and a device connected to the PC (store.backend() "server": the pill says "Saved on your computer"; ub-b4 fix P4). */
+export const PRIVACY_PC = "It is kept on your own computer; nothing goes to the cloud.";
+/** privacyWords(backend) -> the hero's sentence for where the plan is kept: "server" the PC's, anything else this device's. */
+export const privacyWords = (backend) => (backend === "server" ? PRIVACY_PC : PRIVACY);
+
 // The green line a tap on one of our guesses' cards leaves, shown where the card was on the next render (the shell re-renders
 // after store.update).
 let pending = null;
@@ -92,7 +99,9 @@ export function render(root, ctx) {
       : "Start with a few easy questions: about five minutes for those, about 20 for your whole plan.";
     root.append(ui.h("section", { class: "card accent hero db-hero" },
       ui.h("h1", {}, "Your financial plan"),
-      ui.h("p", { class: "lede" }, "Everything about your money in one place, on your own computer. Nothing here goes to the cloud."),
+      // (a phone was told its plan was on a computer; ub-b4, p1-21 / j2-F04: the words Get started uses; a device connected to
+      // the PC is told the PC keeps it, as the pill above says; fix P4)
+      ui.h("p", { class: "lede" }, `Everything about your money in one place. ${privacyWords(store.backend?.())}`),
       ui.h("p", { class: "lede", style: { marginTop: "10px", fontWeight: "600" } }, bold),
       nx && nx.kind !== "checklist" ? ui.h("a", { class: "btn db-go", href: nx.href }, `${nx.label} ›`) : null,
       // a plan with nothing in it yet but the questions answered or skipped still has a page to see: Your plan says what is missing
