@@ -96,3 +96,13 @@ test("the menu draws Best matches before the topics, only while a word is typed"
   assert.match(nav, /if \(q\) \{\n\s+const offered = [\s\S]*bestMatches\(offered, q,/);
   assert.ok(nav.indexOf('"Best matches"') < nav.indexOf("for (const g of GROUPS)"), "before the topics");
 });
+
+// ---------------------------------------------------------------- 3. j2-F20: the topic Debt holds Debts
+test("j2-F20: the menu's Debt topic lists Debts first, and the topic of what you own says so in plain words", () => {
+  const debt = GROUPS.find((g) => g.id === "debt"), bal = GROUPS.find((g) => g.id === "balance");
+  assert.deepEqual(debt.also, ["balance/liabilities"]);
+  assert.equal(bal.title, "What you own and owe", "rule 14: 'what you own', not 'assets'");
+  for (const g of GROUPS) for (const k of g.also ?? []) assert.ok(offered.some((m) => `${m.group}/${m.id}` === k && m.group !== g.id), `${g.id} also lists ${k}, a page of another topic`);
+  const fn = APP.slice(APP.indexOf("function pagesInGroup("), APP.indexOf("// ---------------------------------------------------------------- sidebar"));
+  assert.match(fn, /return \[\.\.\.also, \.\.\.own\];/, "listed first");
+});

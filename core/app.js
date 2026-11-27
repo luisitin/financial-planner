@@ -80,7 +80,10 @@ async function loadModules() {
 }
 
 function pagesInGroup(groupId) {
-  return [...modules.values()].filter((m) => m.group === groupId && features.enabled(m) && isShown(m)).sort((a, b) => (a.order ?? 100) - (b.order ?? 100));
+  const own = [...modules.values()].filter((m) => m.group === groupId && features.enabled(m) && isShown(m)).sort((a, b) => (a.order ?? 100) - (b.order ?? 100));
+  // a page of another topic listed first here too (core/groups.js `also`: Debts under Debt, j2-F20)
+  const also = (GROUPS.find((g) => g.id === groupId)?.also ?? []).map((k) => modules.get(k)).filter((m) => m && m.group !== groupId && features.enabled(m) && isShown(m));
+  return [...also, ...own];
 }
 
 // ---------------------------------------------------------------- sidebar
