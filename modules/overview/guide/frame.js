@@ -27,6 +27,24 @@ export function namedBack({ page, query = {}, came = null, offered = () => true 
   return null;
 }
 
+/** Pure: the page an address opens, with its rest and without its query ("#/overview/setup/ages?x=1" -> "overview/setup/ages"). */
+export const pathOf = (href) => String(href ?? "").replace(/^#?\/?/, "").split("?")[0];
+/**
+ * Pure: the quiet way-on row on page `key` (the owner's usability review, 2026-11-26: p2 "Continue your plan: Enter what
+ * goes out ›" on Expenses was a link to Expenses itself, and did nothing). A link to the page it sits on is never drawn:
+ * the row then says where the person is, with no arrow ("line"). A link that draws this page as a step of the path
+ * (?guide=) is kept: it opens the step in place. Else "link".
+ */
+export function wayOn(c, key) {
+  if (!c) return null;
+  const here = pathOf(c.href).split("/").slice(0, 2).join("/") === key && !/[?&]guide=/.test(String(c.href));
+  if (!here) return { kind: "link" };
+  const t = String(c.text ?? "").replace(/\s*›\s*$/, "").replace(/^Continue your plan:\s*/i, "").trim();
+  return { kind: "line", text: t ? `You are on the next step of your plan: ${t.charAt(0).toLowerCase()}${t.slice(1)}.` : "You are on the next step of your plan." };
+}
+/** Pure: the page's own filled button goes where the way-on row goes (p1-28: "Set up my plan ›" twice on an empty page). */
+export const sameWay = (hrefs, href) => !!href && (hrefs ?? []).some((h) => h && pathOf(h) === pathOf(href));
+
 let pending = null;          // a green line for the top of the next render
 let ai = { on: false, at: 0 };   // the AI's last known state, checked at most once a minute
 const TRAIL = "planner.quickTrail", GTRAIL = "planner.guideTrail", RTRAIL = "planner.reviewTrail";
@@ -61,6 +79,8 @@ const STYLE = `
 .gb-compact > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gb-compact a { flex: none; display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 .gb-cont { margin: 14px 0 0; justify-content: flex-start; }
+.gb-compact[hidden] { display: none; }
+.gb-compact > span.gb-here { white-space: normal; overflow: visible; padding: 10px 0; line-height: 1.4; }
 .gb-foot-back { margin: 14px 0 0; padding: 0 4px; border: 0; background: none; }   /* a quiet line, not a second card: the page still ends with one way on */
 .gb-root .gb-line { margin: 8px 0 0; color: var(--text-2); font-size: var(--fs-sm); line-height: 1.4; }
 .gb-root .gb-line.gb-changed { color: var(--text); }
@@ -198,9 +218,20 @@ export function frame(ctx, page) {
     if (JSON.stringify(now) !== JSON.stringify(kept)) { try { history.replaceState({ ...(history.state ?? {}), ciTrail: now }, ""); } catch { /* Safari's rate limit: kept in this tab's trail only */ } }
   }
 
-  // the quiet row at the bottom of a page (Your plan's way on); it keeps the path going when it is tapped
-  const contRow = (c) => (c ? ui.h("nav", { class: "gb-compact gb-cont", "aria-label": "Your plan" },
-    ui.h("a", { href: c.href, onClick: () => { if (c.startPath) change(ctx, (q) => startGuide(q, PATH_ID, today)); } }, c.text, c.hidden ? ui.h("span", { class: "vh" }, c.hidden) : null)) : null);
+  // the quiet row at the bottom of a page (Your plan's way on); it keeps the path going when it is tapped. Never a link to
+  // the page it sits on (it says where the person is instead), and not drawn at all while the page's own filled button
+  // goes to the same place (one way on, not two: p1-28)
+  const contRow = (c) => {
+    const w = wayOn(c, key);
+    if (!w) return null;
+    const row = ui.h("nav", { class: "gb-compact gb-cont", "aria-label": "Your plan" }, w.kind === "line" ? ui.h("span", { class: "gb-here" }, w.text)
+      : ui.h("a", { href: c.href, onClick: () => { if (c.startPath) change(ctx, (q) => startGuide(q, PATH_ID, today)); } }, c.text, c.hidden ? ui.h("span", { class: "vh" }, c.hidden) : null));
+    if (w.kind === "link") {
+      const check = () => { row.hidden = sameWay([...page.querySelectorAll("a.btn[href]:not(.secondary)")].filter((a) => a.getClientRects().length > 0).map((a) => a.getAttribute("href")), c.href); };
+      try { requestAnimationFrame(check); new MutationObserver(() => requestAnimationFrame(check)).observe(page, { childList: true, subtree: true }); } catch { /* no DOM: drawn as it is */ }
+    }
+    return row;
+  };
 
   if (!real) {
     const isPath = gtrail?.journey === PATH_ID;

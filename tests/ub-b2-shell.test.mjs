@@ -106,3 +106,23 @@ test("j2-F20: the menu's Debt topic lists Debts first, and the topic of what you
   const fn = APP.slice(APP.indexOf("function pagesInGroup("), APP.indexOf("// ---------------------------------------------------------------- sidebar"));
   assert.match(fn, /return \[\.\.\.also, \.\.\.own\];/, "listed first");
 });
+
+// ---------------------------------------------------------------- 4. p2-way-on-links-to-itself, p1-28: one way on, never to itself
+import { wayOn, sameWay, pathOf } from "../modules/overview/guide/frame.js";
+test("p2: the way-on row never links to the page it sits on; it says where the person is", () => {
+  assert.deepEqual(wayOn({ text: "Continue your plan: Enter what goes out ›", href: "#/cashflow/expenses" }, "cashflow/expenses"),
+    { kind: "line", text: "You are on the next step of your plan: enter what goes out." });
+  assert.deepEqual(wayOn({ text: "Continue your plan: Enter what goes out ›", href: "#/cashflow/expenses" }, "cashflow/income"), { kind: "link" });
+  assert.deepEqual(wayOn({ text: "This is step 2 of 8 of your plan ›", href: "#/cashflow/expenses?guide=plan&step=month" }, "cashflow/expenses"), { kind: "link" }, "it opens the step in place");
+  assert.equal(wayOn(null, "x/y"), null);
+  assert.equal(pathOf("#/overview/setup/ages?x=1"), "overview/setup/ages");
+});
+test("p1-28: the row is not drawn while the page's own filled button goes to the same place", () => {
+  assert.equal(sameWay(["#/overview/setup"], "#/overview/setup"), true, "an empty Monthly check-in: 'Set up my plan ›' once");
+  assert.equal(sameWay(["#/overview/setup?from=x"], "#/overview/setup"), true);
+  assert.equal(sameWay(["#/household/people"], "#/overview/setup"), false);
+  assert.equal(sameWay([], "#/overview/setup"), false);
+  const f = read("../modules/overview/guide/frame.js");
+  assert.match(f, /row\.hidden = sameWay\(\[\.\.\.page\.querySelectorAll\("a\.btn\[href\]:not\(\.secondary\)"\)\]/);
+  assert.match(f, /\.gb-compact\[hidden\] \{ display: none; \}/);
+});
