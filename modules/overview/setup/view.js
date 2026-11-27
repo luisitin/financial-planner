@@ -689,6 +689,9 @@ export function render(page, ctx) {
     if (fromPlan) { ctx.go("overview", "plan"); return; }
     if (backDone) { history.back(); return; }
     const prev = prevScreen(plan, screenId);
+    // question 1 opened from the Dashboard's "Set up my plan" ("?from=home"): Back returns there, not to a second welcome
+    // (ub-b4 fix P13); else Get started, as before
+    if ((!prev || prev === "welcome") && ctx.route.query?.from === "home") { drafts = {}; try { if (history.length > 1) { history.back(); return; } } catch { /* no history */ } ctx.go("overview", "dashboard"); return; }
     if (!prev || prev === "welcome") { toStart(); return; }
     let from = null;
     try { from = history.state?.suFrom ?? null; } catch { from = null; }

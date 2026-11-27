@@ -1254,3 +1254,5 @@ Social Security" (`ssLeftOutWords`) and the first one's part opens (it is the op
 opening words and the order of its boxes are that page's, not changed here: the link lands below them, on Sam's part, where
 "the figure on your Social Security statement" is the third box. Quick answers', Your plan's and the Timeline's "Add it ›"
 still open the page at its top (their files, not this change).
+- Question 1 opened as `#/overview/setup/you?from=home` (the Dashboard's "Set up my plan"): its "‹ Back" returns to the
+  Dashboard (history back), not to Get started (ub-b4 fix P13). Opened any other way, Back on question 1 goes to Get started.

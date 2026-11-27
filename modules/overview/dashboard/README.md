@@ -38,7 +38,7 @@ The owner's words: "easy to know next step". The page has exactly one filled but
 
 | household | the one filled button | count shown |
 |---|---|---|
-| nothing answered | "Set up my plan" in the hero, on the first screen; the six basics listed with no row marked next | none |
+| nothing answered | "Set up my plan" in the hero, on the first screen, opening question 1 (`#/overview/setup/you`); under it a plain preview "Your plan will show" (four lines, no numbers, nothing to tap) | none |
 | part way through the questions (with or without an account) | "Continue your plan: question 3 of 7" (the welcome screen counts as question 1) | the question only |
 | questions done, no account ticked | "Continue your plan: Your month" in the hero, "See your plan so far" under it; tile "Change an answer" | "step 2 of 4" in the sentence |
 | a plan in use, path under way | "Continue your plan: <step>" | "Your plan: step N of M" |
@@ -287,3 +287,14 @@ retirement row's figures over 52 invented plans against commit 43cb4f0). Tests: 
   money in one place. It stays on this device; nothing goes to the cloud." (`PRIVACY` in view.js, Get started's sentence).
   A device connected to the PC (`store.backend()` "server", the pill "Saved on your computer") reads "It is kept on your own
   computer; nothing goes to the cloud." (`PRIVACY_PC`, `privacyWords`; fix P4: "this device" was wrong there).
+- One start on a new phone (j2-F05, p1-04): "Set up my plan ›" opens the first question directly (the link Get started's "Let's
+  go" uses), not the setup's own welcome, which repeated the hero. Under the button a plain preview, "Your plan will show": what
+  you own and what you owe; what's left each month, after tax, bills and saving; whether your money lasts once you stop working;
+  your next moves, in the order that helps most (`WILL_SHOW`), then one quiet line, "Rough numbers are fine. Stop any time."
+  (`WILL_NOTE`, the setup welcome's reassurance; fix P13). The link carries `?from=home`, so question 1's own "‹ Back" returns
+  to the Dashboard (setup view.js), not to Get started's welcome. A long filled label is balanced over two lines
+  (`text-wrap: balance`), so "›" is never left alone on the second (fix P14). The six numbered basics ("What your plan will hold", "What's in
+  your plan: N of 6 basics", "Set up your plan: all 6 steps done ✓") are no longer drawn while a filled button above names the
+  next thing, in any state: they were a second walk in another order than the questions. Only with the questions turned off
+  on this device does the checklist with its own "Do step N" stay. (Section 4 above and the "built by hand" row of the table
+  describe the page before this round.)

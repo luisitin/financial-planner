@@ -39,9 +39,22 @@ const STYLE = `
 @media (max-width: 359px) { .db-now { display: flex; flex-direction: column; } .db-now > * { order: 1; } .db-now > .db-later { order: 3; margin-top: 10px; } .db-now > .db-all { order: 2; } }
 @media (max-width: 359px) { .db-now .db-rows a { flex-wrap: wrap; row-gap: 2px; column-gap: 8px; } .db-now .db-k { display: contents; } .db-now .db-rows .db-s { order: 5; flex-basis: 100%; padding-left: 18px; margin-top: 0; } .db-now .db-v { margin-left: auto; } .db-now .db-go { font-size: var(--fs); } }
 .db-hero .db-go { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; margin-top: 14px; text-align: center; font-size: var(--fs-md); }
+.db-hero .db-will { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--line); }
+.db-hero .db-will-h { margin: 0 0 6px; font-weight: 600; color: var(--text); }
+.db-hero .db-will ul { list-style: none; margin: 0; padding: 0; }
+.db-hero .db-will li { position: relative; padding: 3px 0 3px 20px; color: var(--text); line-height: 1.4; }
+.db-hero .db-will li::before { content: ""; position: absolute; left: 4px; top: 0.75em; width: 7px; height: 7px; border-radius: 50%; background: var(--text-2); }
+.db-hero .db-will-note { margin: 10px 0 0; color: var(--text-2); }
+/* a long label never leaves its chevron alone on a second line ("Continue your plan: question 2 of 7" / "›"; fix P14) */
+.db-hero .db-go, .db-now .db-go { text-wrap: balance; }
 .db-hero .db-all { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 6px; font-weight: 600; }
 @media (min-width: 720px) { .db-hero .db-go { width: auto; display: inline-flex; padding: 0 22px; } .db-now .db-go { width: auto; display: inline-flex; padding: 0 22px; } .db-now .db-all { display: inline-flex; margin: 0 0 0 16px; } }
 `;
+
+/** A new phone's preview of what the plan will show (ub-b4 item 1): plain words, no numbers, nothing to tap. */
+/** ... and the one quiet line under it (the setup's welcome said both; ub-b4 fix P13). */
+export const WILL_NOTE = "Rough numbers are fine. Stop any time.";
+export const WILL_SHOW = Object.freeze(["What you own and what you owe", "What's left each month, after tax, bills and saving", "Whether your money lasts once you stop working", "Your next moves, in the order that helps most"]);
 
 /** Where the plan is kept, in the words Get started uses (ub-b4 item 2): a device on its own keeps the plan itself. */
 export const PRIVACY = "It stays on this device; nothing goes to the cloud.";
@@ -103,7 +116,16 @@ export function render(root, ctx) {
       // the PC is told the PC keeps it, as the pill above says; fix P4)
       ui.h("p", { class: "lede" }, `Everything about your money in one place. ${privacyWords(store.backend?.())}`),
       ui.h("p", { class: "lede", style: { marginTop: "10px", fontWeight: "600" } }, bold),
-      nx && nx.kind !== "checklist" ? ui.h("a", { class: "btn db-go", href: nx.href }, `${nx.label} ›`) : null,
+      // "Set up my plan" opens the first question, as Get started's "Let's go" does: the hero already said what the setup's own
+      // welcome would (j2-F05: two welcomes, "about five minutes" twice)
+      // ("?from=home": question 1's Back returns here, not to Get started's welcome; fix P13)
+      nx && nx.kind !== "checklist" ? ui.h("a", { class: "btn db-go", href: nx.kind === "setup" && sc?.state === "new" ? `${sc.href}?from=home` : nx.href }, `${nx.label} ›`) : null,
+      // a new phone, under the button (so it stays on a 320 px phone's first screen): what the plan will show, as plain words with no numbers and no links (review j2-F05, p1-04: six numbered
+      // rows that opened the raw pages competed with the one button and were a second walk)
+      nx?.kind === "setup" ? ui.h("div", { class: "db-will" }, ui.h("p", { class: "db-will-h" }, "Your plan will show"),
+        ui.h("ul", {}, WILL_SHOW.map((w) => ui.h("li", {}, w))),
+        // the old welcome's reassurance, kept in one quiet line (fix P13)
+        ui.h("p", { class: "db-will-note" }, WILL_NOTE)) : null,
       // a plan with nothing in it yet but the questions answered or skipped still has a page to see: Your plan says what is missing
       setupOn && pathStarted && nx?.kind !== "plan" ? ui.h("a", { class: "db-all", href: pathStarted.planHref }, way?.complete ? "See your plan ›" : "See your plan so far ›") : null,
     ));
@@ -261,11 +283,9 @@ export function render(root, ctx) {
   if (askTile) { if (aiSeen.st !== null) showAsk(aiSeen.st); aiAnswers(ctx.ai).then(showAsk); }
 
   // ---- setup steps (the six basics)
-  // Every step row is one tappable link with a chevron (design log 2026-09-15). While a filled button above already says
-  // the next thing (the path, the questions, or the next move), this card never adds a second next thing or a second count
-  // that says "step" (stress test 2026-11-11: F3, OV-2, OV-7): with nothing in the plan the list shows what a plan holds and
-  // marks no row; a plan built by hand keeps its open list (the filled button names the same row); otherwise the list folds
-  // to one line. With no filled button above (the questions turned off on this device), the list's own filled "Do step N".
+  // Every step row is one tappable link with a chevron (design log 2026-09-15). Drawn only while no filled button above names
+  // the next thing (the questions turned off on this device): the list's own filled "Do step N" (ub-b4: with a filled button
+  // above, the list is not drawn at all).
   const next = d.next;
   const nextIdx = next ? d.steps.indexOf(next) : -1;
   const filledAbove = !!shown && shown.kind !== "checklist";
@@ -287,21 +307,15 @@ export function render(root, ctx) {
       ui.h("div", { class: "steps-cta" }, ui.h("a", { href: resume.href, class: moveShown ? "btn secondary" : "btn" }, `Pick up at question ${resume.q}`))));
   } else if (resume) {
     // the filled button above already picks the questions up: nothing to repeat
-  } else if (!next || d.setupFinished) {
-    // All done, or "Set up my plan" finished: one folded line (design log 2026-09-15, pass 2). A step still open (the
-    // assumptions) stays inside and on Needs attention.
-    // "done ✓" only when every step is done; finished Set up my plan with only the assumptions look left (it lives in Needs
-    // attention too): done, not "5 of 6"
-    root.append(folded(!next ? `Set up your plan: all ${d.total} steps done \u2713` : d.setupFinished && next.key === "assumptions" && d.doneCount === d.total - 1 ? "Set up my plan: done \u2713" : `What's in your plan: ${d.doneCount} of ${d.total} basics`,
-      [stepsList(), d.setupFinished && setupOn && d.hasMoney ? ui.h("div", { class: "steps-cta" }, ui.h("a", { href: "#/overview/setup", class: "btn secondary" }, "Change an answer")) : null]));
-  } else if (filledAbove && d.doneCount === 0) {
-    // nothing in the plan yet: what a plan holds; the hero's "Set up my plan" fills the first five in one go
-    root.append(ui.card("What your plan will hold", stepsList(false)));
-  } else if (filledAbove && shown.kind === "basics") {
-    // built by hand: the list stays open, the filled button above names its next row
-    root.append(ui.card(`What's in your plan: ${d.doneCount} of ${d.total} basics`, stepsList()));
   } else if (filledAbove) {
-    root.append(folded(`What's in your plan: ${d.doneCount} of ${d.total} basics`, [stepsList(false)]));
+    // A filled button above already names the next thing (the questions, the path, the next move): the six basics are not
+    // drawn at all, in any state (owner's review 2026-11-26, j2-F05 and p1-04; design log 2026-11-06 "one path": the list was
+    // a second walk, numbered in another order than the questions, and a second count). A new phone sees the hero's plain
+    // preview instead; the steps live on Your plan and Get started.
+  } else if (!next || d.setupFinished) {
+    // the questions turned off on this device and every step done (or "Set up my plan" finished): one folded line
+    // (design log 2026-09-15, pass 2)
+    root.append(folded(!next ? `Set up your plan: all ${d.total} steps done \u2713` : `What's in your plan: ${d.doneCount} of ${d.total} basics`, [stepsList()]));
   } else {
     root.append(ui.card(`Set up your plan: ${d.doneCount} of ${d.total} done`, stepsList(),
       ui.h("div", { class: "steps-cta" }, ui.h("a", { href: `#/${next.go.join("/")}`, class: "btn" }, `Do step ${nextIdx + 1}: ${SHORT_LABEL[next.key] ?? next.label}`))));
