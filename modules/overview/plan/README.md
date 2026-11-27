@@ -174,3 +174,5 @@ Credit cards and Car loan: debt-free by March 2029" / "That is the $400 they ask
   `notStartedGoal`, in `goalsWords`, so the Dashboard's tile says it too) and the row is grey, never green; one goal is named
   with its figures ("Emergency fund: $1,000 of $14,500; ..."); with paying off debt picked and a debt plan saved, "Paying off
   debt: done by March 2029." follows.
+- Dots (j1-plan-dots): the row's own status, as the Dashboard colours it; a row partly on our guesses keeps it and shows
+  "(our guess)" after its title; a row mostly on our guesses is calm (grey) in compute, as before.

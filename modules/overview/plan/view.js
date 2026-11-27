@@ -52,6 +52,7 @@ const STYLE = `
 .pl-root .pl-end p { margin: 0 0 12px; line-height: 1.45; }
 .pl-root .pl-end .btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; font-size: var(--fs-md); }
 .pl-root .pl-t { display: block; }
+.pl-root .pl-g { font-weight: 400; font-size: var(--fs-sm); color: var(--text-2); }
 /* a phone (under 520 px): title and figure on the first line, the sentence full width beneath (p1-03) */
 @media (max-width: 519px) {
   .pl-root .pl-ans a { flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 2px; }
@@ -60,7 +61,7 @@ const STYLE = `
   .pl-root .pl-ans .pl-t { flex: 1 1 0; min-width: 0; }
   .pl-root .pl-ans .pl-v { order: 1; max-width: none; }
   .pl-root .pl-ans .pl-chev { order: 2; align-self: center; }
-  .pl-root .pl-ans .pl-s, .pl-root .pl-ans .pl-n { order: 5; flex: 0 0 100%; padding-left: 22px; margin-top: 0; }
+  .pl-root .pl-ans .pl-s, .pl-root .pl-ans .pl-n { order: 5; flex: 0 0 100%; padding-left: 20px; margin-top: 0; }
 }
 @media (min-width: 720px) { .pl-root .btn.pl-go, .pl-root .pl-end .btn { width: auto; display: inline-flex; padding: 0 22px; } }
 `;
@@ -103,7 +104,7 @@ export function render(root, ctx) {
     put(head, title("Your plan so far"),
       // the same count as the Dashboard and Get started: the step you are on, not how many count as done by your figures
       // (stress test 2026-11-11: "step 2 of 7" there and "done 3 of 7" here; j-first-retiree/x-3)
-      ui.h("p", { class: "pl-lede" }, `${inQuestions ? `You're part way through the questions: question ${sc.q} of ${sc.total} is next.` : basics?.kind === "start" ? "It starts with a few easy questions." : h.step ? `You're on step ${h.step} of ${h.total}.` : `${h.total} steps.`} Everything below is worked out already; the next steps go through it with you.`),
+      ui.h("p", { class: "pl-lede" }, `${inQuestions ? `You're part way through the questions: question ${sc.q} of ${sc.total} is next.` : basics?.kind === "start" ? "It starts with a few easy questions." : h.step ? `You're on step ${h.step} of ${h.total}.` : `${h.total} steps.`} ${h.gaps ? "What we can work out so far is below; the next steps fill in the rest." : "Everything below is worked out already; the next steps go through it with you."}`),
       ui.h("div", { class: "pl-bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(h.total), "aria-valuenow": String(Math.max(0, (h.step ?? 1) - 1)), "aria-label": "Steps behind you" },
         ui.h("span", { style: { width: `${h.total ? Math.max(4, Math.round(100 * Math.max(0, (h.step ?? 1) - 1) / h.total)) : 4}%` } })),
       h.inShort ? ui.h("p", { class: "pl-short" }, h.inShort) : null,
@@ -131,31 +132,43 @@ export function render(root, ctx) {
   wrap.append(ui.h("section", { class: "card", "aria-labelledby": "pl-m" },
     ui.h("h2", { id: "pl-m" }, "What to do next"),
     h.state === "complete" && !h.ready ? ui.h("p", { class: "pl-help" }, "First, fill in the gaps below. Then this list tells you what to do next.")
-      : d.moves.length ? [ui.h("p", { class: "pl-help" }, "In this order. Each one opens the page where you do it."),
+      : d.moves.length ? [ui.h("p", { class: "pl-help" }, "In this order; each opens its page."),
       ui.h("ol", { class: "pl-moves" }, d.moves.map((m, i) => ui.h("li", {}, ui.h("a", { href: m.href },
         ui.h("span", { class: "pl-num", "aria-hidden": "true" }, String(i + 1)),
-        ui.h("span", { class: "pl-k" }, m.title, m.detail ? ui.h("span", { class: "pl-s" }, firstSentence(m.detail)) : null),
+        ui.h("span", { class: "pl-k" }, m.title, m.help || m.detail ? ui.h("span", { class: "pl-s" }, m.help ?? firstSentence(m.detail)) : null),
         ui.h("span", { class: "pl-chev", "aria-hidden": "true" }, "›")))))]
-      : h.waiting ? [ui.h("p", { class: "pl-help" }, h.waiting.line), ui.h("a", { class: "btn secondary", href: h.waiting.href }, h.waiting.link)]
+      // (a filled button above already takes the next step: the card points at it, never a second button with other words; b3-P13)
+      : h.waiting ? (headBtn ? ui.h("p", { class: "pl-help" }, `${h.waiting.line} The button above is the next step.`) : [ui.h("p", { class: "pl-help" }, h.waiting.line), ui.h("a", { class: "btn secondary", href: h.waiting.href }, h.waiting.link)])
+      // nothing to do, but an answer is amber or red: that one, never "Nothing urgent" above it (b3-P8)
+      : h.attention ? [ui.h("p", { class: "pl-help" }, "Look at this first."), ui.h("ol", { class: "pl-moves" }, ui.h("li", {}, ui.h("a", { href: h.attention.href },
+        ui.h("span", { class: "pl-num", "aria-hidden": "true" }, "1"),
+        ui.h("span", { class: "pl-k" }, h.attention.title, h.attention.help ? ui.h("span", { class: "pl-s" }, h.attention.help) : null),
+        ui.h("span", { class: "pl-chev", "aria-hidden": "true" }, "›"))))]
       : ui.h("p", { class: "pl-help" }, "Nothing urgent. Keep going as you are.")));
 
   // ---- the answers, in three groups
   const rowLink = (r) => {
     const long = r.value && r.value.length > VALUE_MAX;
     const sentence = long ? `${r.value}. ${r.line}` : r.line;
-    const dot = r.guessed && r.status === "ok" ? "" : r.status === "ok" ? "ok" : r.status === "warn" ? "warn" : r.status === "bad" ? "bad" : "";
+    // the same colour as the Dashboard's row (j1-plan-dots): a row partly on our guesses keeps it and says so with a small
+    // "(our guess)"; a row mostly on our guesses is grey already (compute: never amber or red, calm)
+    const dot = r.status === "ok" ? "ok" : r.status === "warn" ? "warn" : r.status === "bad" ? "bad" : "";
     const open = r.status === "open";
-    return ui.h("li", {}, ui.h("a", { href: r.href, "aria-label": `${r.label}: ${sentence}` },
+    // the small "(our guess)" beside the title only when the sentence does not already say it (critic b3-P10)
+    const tag = r.guessed && !/our guess/i.test(sentence);
+    return ui.h("li", {}, ui.h("a", { href: r.href, "aria-label": `${r.label}${tag ? " (our guess)" : ""}: ${sentence}` },
       ui.h("span", { class: `pl-dot ${dot}`, "aria-hidden": "true" }),
-      ui.h("span", { class: "pl-k", "aria-hidden": "true" }, ui.h("span", { class: "pl-t" }, r.label), ui.h("span", { class: "pl-s" }, sentence), r.note ? ui.h("span", { class: "pl-n" }, r.note) : null),
+      ui.h("span", { class: "pl-k", "aria-hidden": "true" }, ui.h("span", { class: "pl-t" }, r.label, tag ? ui.h("span", { class: "pl-g" }, " (our guess)") : null), ui.h("span", { class: "pl-s" }, sentence), r.note ? ui.h("span", { class: "pl-n" }, r.note) : null),
       r.value && !long ? ui.h("span", { class: `pl-v${open ? " open" : ""}`, "aria-hidden": "true" }, r.value) : null,
       ui.h("span", { class: "pl-chev", "aria-hidden": "true" }, "›")),
     // (a row that leaves a figure out says so, and how to add it, under the row: "Sam's Social Security is not counted yet." /
     // "Add it ›"; plan/compute.js retire, z1 fix round P2)
     r.add ? ui.h("a", { class: "pl-add", href: r.add.href }, `${r.add.words} ›`) : null);
   };
-  d.groups.forEach((g, gi) => wrap.append(ui.h("section", { class: "card", "aria-labelledby": `pl-g-${gi}` },
-    ui.h("h2", { id: `pl-g-${gi}` }, g.title), ui.h("ul", { class: "pl-rows pl-ans" }, g.rows.map(rowLink)))));
+  // a group of one row has no heading of its own: "This year's tax" over "This year's tax" said it twice (critic b3-P15)
+  d.groups.forEach((g, gi) => wrap.append(g.rows.length > 1
+    ? ui.h("section", { class: "card", "aria-labelledby": `pl-g-${gi}` }, ui.h("h2", { id: `pl-g-${gi}` }, g.title), ui.h("ul", { class: "pl-rows pl-ans" }, g.rows.map(rowLink)))
+    : ui.h("section", { class: "card", "aria-label": g.title }, ui.h("ul", { class: "pl-rows pl-ans" }, g.rows.map(rowLink)))));
 
   // ---- make it fit you better
   const shown = d.guesses.slice(0, GUESSES_SHOWN);
@@ -172,7 +185,7 @@ export function render(root, ctx) {
 
   // ---- what we're counting on (folded)
   const a = d.assumptions;
-  wrap.append(part(ctx, { id: "counting", kind: "item", title: "What we're counting on", says: a.looked ? "checked" : "not checked yet", card: true, body: () => [
+  wrap.append(part(ctx, { id: "counting", kind: "item", title: "What we're counting on", says: a.looked ? "looked over" : "not looked over yet", card: true, body: () => [
     ui.h("ul", { class: "pl-lines" },
       [[`Prices rise about ${pc(a.inflation)} a year`, ""],
         [`Money in the stock market grows about ${pc(a.returnStocks)} a year, safer investments about ${pc(a.returnBonds)}`, "Before rising prices are taken off. Some years they go down."],

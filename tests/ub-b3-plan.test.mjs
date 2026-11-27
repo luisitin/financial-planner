@@ -251,3 +251,11 @@ test("item 4: a goal with no date and nothing going in is not started, never on 
   const row2 = planOf(p, { today: T }).groups.flatMap((g) => g.rows).find((r) => r.key === "goals");
   assert.match(row2.line, /^Emergency fund: \$1,000 of \$14,500; not started: no monthly amount yet\. Paying off debt: done by [A-Z][a-z]+ 20\d\d\.$/);
 });
+
+test("item 5: a row partly on our guesses keeps its colour and says '(our guess)'", () => {
+  const src = fs.readFileSync(new URL("../modules/overview/plan/view.js", import.meta.url), "utf8");
+  assert.match(src, /const dot = r\.status === "ok" \? "ok"/, "the dot is the row's own status, guessed or not");
+  assert.match(src, /r\.guessed \? ui\.h\("span", \{ class: "pl-g" \}, " \(our guess\)"\)/);
+  const debts = planOf(Personas.finishSetup("sam", Personas.sam(T), T), { today: T }).groups.flatMap((g) => g.rows).find((r) => r.key === "debts");
+  assert.deepEqual([debts.status, debts.guessed], ["ok", true], "green, with the tag (was a grey dot)");
+});
