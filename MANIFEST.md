@@ -1,6 +1,6 @@
-# Manifest (2026-11-27 00:42 UTC)
+# Manifest (2026-11-27 13:02 UTC)
 
-Shared branch tip when this was made: 5f87d16; main: d36c246
+Shared branch tip when this was made: eeddc13; main: eeddc13
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
@@ -17,42 +17,96 @@ tree: ac8d-96fc-8ee5-73bd-f167-0f36-4a18-edf0-8d3d-6c3c
 ### code/uxb/ua/a1/wt
 worktree: $SP/uxb/ua/a1/wt
 base (a commit on the shared branch): 43cb4f0
-head when packaged: 43cb4f0
-commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 13 (uncommitted.diff, on top, git apply --index)
-tree: 0a5b-2f3f-a7f4-b653-5515-b7c3-99d4-79d7-55dd-5f1d
+head when packaged: c9c91c6
+commits above base: 5 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 0b84-36d9-cd4e-e0d7-6b4f-47a8-b0df-258b-d0a9-41bf
+  c9c91c6 Goals: progress drawn with words, and the total in its tile
+  b9c9942 Expenses: each share of the month drawn as a bar
+  418c2e3 Debts: when each debt ends, drawn one tap away
+  d2759a2 Net worth: the change with its percent and a small line of the history
+  6f804c0 Small pictures of the numbers: a shared helper
 
 ### code/uxb/ua/a2/wt
 worktree: $SP/uxb/ua/a2/wt
 base (a commit on the shared branch): 43cb4f0
-head when packaged: 091b70f
-commits above base: 8 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 3 (uncommitted.diff, on top, git apply --index)
-tree: f7d5-b314-b7f5-d28a-20d6-e4d6-5110-6615-2b42-b48a
-  091b70f Rent or buy: the "Buying pulls ahead" tile says its answer once
-  47ec573 Side income: twelve empty boxes wait one tap away, the tax in one sentence
-  1e3f883 Future pay: "How steady is each job?" is a part like the others
-  cb9166e Charts label their side in round steps
-  ae76019 The gray guesses row keeps proper names as written
-  d4ca540 A folded part with our guesses says "5 we guessed"
-  8a55153 Links inside a document take a 44 px tap
-  a7bbb5c Printing a page prints the page alone
+head when packaged: 19bd615
+commits above base: 11 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 5cf2-40e1-4d9f-b88f-e65d-130c-2756-6eeb-98c9-20bb
+  19bd615 Life insurance: "More on this" is one shut row on a step of the path
+  47016fb Will the money last? and Assumptions: the last folds by hand are parts
+  9cb3d25 Social Security: lead with the statement's monthly figure
+  161d13a Rent or buy: the "Buying pulls ahead" tile says its answer once
+  b4885f3 Side income: twelve empty boxes wait one tap away, the tax in one sentence
+  96ae3d7 Future pay: "How steady is each job?" is a part like the others
+  0b87cb8 Charts label their side in round steps
+  679ce14 The gray guesses row keeps proper names as written
+  8fbe877 A folded part with our guesses says "5 we guessed"
+  dd383ee Links inside a document take a 44 px tap
+  33a3033 Printing a page prints the page alone
 
 ### code/uxb/ub/b1/wt
 worktree: $SP/uxb/ub/b1/wt
 base (a commit on the shared branch): 43cb4f0
-head when packaged: 43cb4f0
-commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 9981-a612-0fdf-c8e7-e55c-9ebc-3583-c639-ad69-20eb
+head when packaged: c6f059d
+commits above base: 2 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 7 (uncommitted.diff, on top, git apply --index)
+tree: 9484-7559-eb3a-cc14-87dd-095d-9ab5-f626-9a75-44e8
+  c6f059d Get started and the seven questions: shorter, forgiving, Continue in sight
+  15f5d09 Form kit: say when a money box holds a letter
 
 ### code/uxb/ub/b2/wt
 worktree: $SP/uxb/ub/b2/wt
 base (a commit on the shared branch): 43cb4f0
-head when packaged: 43cb4f0
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 9b13871
+commits above base: 10 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 9981-a612-0fdf-c8e7-e55c-9ebc-3583-c639-ad69-20eb
+tree: c1e5-3ad7-6c85-178e-cc3e-1211-93e9-287e-a866-a92e
+  9b13871 Menu: the topic of what you own is 'Own and owe'
+  ed1a643 Menu: 'Text size: Usual · Larger · Largest' under Hide amounts
+  41bdece A save's line is said once: brought under the bar, or 'Saved.'
+  2055390 Typing left behind is said on the next page
+  b29b779 Path steps: one name, a slim strip, one filled button, a short note
+  50a749d Saves name the guess that moved, or say nothing
+  2d418e2 Way on: never a link to the page itself, never twice
+  31ad389 Menu: Debts under the topic Debt; 'What you own and owe'
+  af72ec3 Search: Best matches first, and the plain words people type
+  7365a01 Shell: no blank screen after Add or Remove on a list page
+
+### code/uxb/ub/b3/wt
+worktree: $SP/uxb/ub/b3/wt
+base (a commit on the shared branch): 43cb4f0
+head when packaged: 7cd5861
+commits above base: 10 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: fa81-8570-97b5-6a0f-7307-1c83-03aa-35ea-497b-caef
+  7cd5861 Your plan's tests follow its new words and order
+  55e7dc7 The retirement-match step asks in plain words
+  d4f5ce6 Your plan says the move for goals and the age for retirement
+  00353cf Your month on Your plan: one figure, one rounding, an answer on our guesses
+  85c5806 Your plan's dots match the Dashboard, with "(our guess)" beside them
+  c9601ee A goal nobody pays into is "not started", never "on track"
+  dd2a4ea Your plan says what the gaps wait for instead of "Nothing urgent"
+  f730ef8 Your plan: what to do next first, rows that read on a phone
+  456eec7 What to do next says the act, not a plan already saved
+  28f181e Two partners who are not married get two tax returns, not one
+
+### code/uxb/ub/b4/wt
+worktree: $SP/uxb/ub/b4/wt
+base (a commit on the shared branch): 43cb4f0
+head when packaged: 76398b1
+commits above base: 8 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 795e-3991-6500-4fcf-c7d0-021c-7d89-f310-3574-6013
+  76398b1 Dashboard: the retirement answer names its age; You own says when it is mostly our guess
+  a9dece7 Tests: the guesses page's Dashboard check reads the one decision
+  e66abf3 Dashboard: tiles say empty figures in words, one short line each
+  272e7fd Dashboard: the left-over row says only what it is after
+  61e7556 Dashboard: rows read on every phone
+  d9e37b5 Dashboard: one decision when the spending is missing
+  be8b135 Dashboard: one start on a new phone, no second walk
+  c3cba29 Dashboard: a phone is told its plan stays on this device
 
 ### code/w1/build-forms
 worktree: $SP/w1/build-forms
@@ -106,7 +160,11 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/rv/b-doc/commits/0001-Document-reader-a-pay-stub-fills-and-checks-the-401-.patch
 - code/rv/b-doc/commits/0002-Import-the-bank-s-Quicken-or-QuickBooks-file-OFX-QFX.patch
 - code/uxb/ua/a1/wt/BASE.txt
-- code/uxb/ua/a1/wt/uncommitted.diff
+- code/uxb/ua/a1/wt/commits/0001-Small-pictures-of-the-numbers-a-shared-helper.patch
+- code/uxb/ua/a1/wt/commits/0002-Net-worth-the-change-with-its-percent-and-a-small-li.patch
+- code/uxb/ua/a1/wt/commits/0003-Debts-when-each-debt-ends-drawn-one-tap-away.patch
+- code/uxb/ua/a1/wt/commits/0004-Expenses-each-share-of-the-month-drawn-as-a-bar.patch
+- code/uxb/ua/a1/wt/commits/0005-Goals-progress-drawn-with-words-and-the-total-in-its.patch
 - code/uxb/ua/a2/wt/BASE.txt
 - code/uxb/ua/a2/wt/commits/0001-Printing-a-page-prints-the-page-alone.patch
 - code/uxb/ua/a2/wt/commits/0002-Links-inside-a-document-take-a-44-px-tap.patch
@@ -116,9 +174,44 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/ua/a2/wt/commits/0006-Future-pay-How-steady-is-each-job-is-a-part-like-the.patch
 - code/uxb/ua/a2/wt/commits/0007-Side-income-twelve-empty-boxes-wait-one-tap-away-the.patch
 - code/uxb/ua/a2/wt/commits/0008-Rent-or-buy-the-Buying-pulls-ahead-tile-says-its-ans.patch
-- code/uxb/ua/a2/wt/uncommitted.diff
+- code/uxb/ua/a2/wt/commits/0009-Social-Security-lead-with-the-statement-s-monthly-fi.patch
+- code/uxb/ua/a2/wt/commits/0010-Will-the-money-last-and-Assumptions-the-last-folds-b.patch
+- code/uxb/ua/a2/wt/commits/0011-Life-insurance-More-on-this-is-one-shut-row-on-a-ste.patch
 - code/uxb/ub/b1/wt/BASE.txt
+- code/uxb/ub/b1/wt/commits/0001-Form-kit-say-when-a-money-box-holds-a-letter.patch
+- code/uxb/ub/b1/wt/commits/0002-Get-started-and-the-seven-questions-shorter-forgivin.patch
+- code/uxb/ub/b1/wt/uncommitted.diff
 - code/uxb/ub/b2/wt/BASE.txt
+- code/uxb/ub/b2/wt/commits/0001-Shell-no-blank-screen-after-Add-or-Remove-on-a-list-.patch
+- code/uxb/ub/b2/wt/commits/0002-Search-Best-matches-first-and-the-plain-words-people.patch
+- code/uxb/ub/b2/wt/commits/0003-Menu-Debts-under-the-topic-Debt-What-you-own-and-owe.patch
+- code/uxb/ub/b2/wt/commits/0004-Way-on-never-a-link-to-the-page-itself-never-twice.patch
+- code/uxb/ub/b2/wt/commits/0005-Saves-name-the-guess-that-moved-or-say-nothing.patch
+- code/uxb/ub/b2/wt/commits/0006-Path-steps-one-name-a-slim-strip-one-filled-button-a.patch
+- code/uxb/ub/b2/wt/commits/0007-Typing-left-behind-is-said-on-the-next-page.patch
+- code/uxb/ub/b2/wt/commits/0008-A-save-s-line-is-said-once-brought-under-the-bar-or-.patch
+- code/uxb/ub/b2/wt/commits/0009-Menu-Text-size-Usual-Larger-Largest-under-Hide-amoun.patch
+- code/uxb/ub/b2/wt/commits/0010-Menu-the-topic-of-what-you-own-is-Own-and-owe.patch
+- code/uxb/ub/b3/wt/BASE.txt
+- code/uxb/ub/b3/wt/commits/0001-Two-partners-who-are-not-married-get-two-tax-returns.patch
+- code/uxb/ub/b3/wt/commits/0002-What-to-do-next-says-the-act-not-a-plan-already-save.patch
+- code/uxb/ub/b3/wt/commits/0003-Your-plan-what-to-do-next-first-rows-that-read-on-a-.patch
+- code/uxb/ub/b3/wt/commits/0004-Your-plan-says-what-the-gaps-wait-for-instead-of-Not.patch
+- code/uxb/ub/b3/wt/commits/0005-A-goal-nobody-pays-into-is-not-started-never-on-trac.patch
+- code/uxb/ub/b3/wt/commits/0006-Your-plan-s-dots-match-the-Dashboard-with-our-guess-.patch
+- code/uxb/ub/b3/wt/commits/0007-Your-month-on-Your-plan-one-figure-one-rounding-an-a.patch
+- code/uxb/ub/b3/wt/commits/0008-Your-plan-says-the-move-for-goals-and-the-age-for-re.patch
+- code/uxb/ub/b3/wt/commits/0009-The-retirement-match-step-asks-in-plain-words.patch
+- code/uxb/ub/b3/wt/commits/0010-Your-plan-s-tests-follow-its-new-words-and-order.patch
+- code/uxb/ub/b4/wt/BASE.txt
+- code/uxb/ub/b4/wt/commits/0001-Dashboard-a-phone-is-told-its-plan-stays-on-this-dev.patch
+- code/uxb/ub/b4/wt/commits/0002-Dashboard-one-start-on-a-new-phone-no-second-walk.patch
+- code/uxb/ub/b4/wt/commits/0003-Dashboard-one-decision-when-the-spending-is-missing.patch
+- code/uxb/ub/b4/wt/commits/0004-Dashboard-rows-read-on-every-phone.patch
+- code/uxb/ub/b4/wt/commits/0005-Dashboard-the-left-over-row-says-only-what-it-is-aft.patch
+- code/uxb/ub/b4/wt/commits/0006-Dashboard-tiles-say-empty-figures-in-words-one-short.patch
+- code/uxb/ub/b4/wt/commits/0007-Tests-the-guesses-page-s-Dashboard-check-reads-the-o.patch
+- code/uxb/ub/b4/wt/commits/0008-Dashboard-the-retirement-answer-names-its-age-You-ow.patch
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
 - code/w1/build-place/BASE.txt
@@ -324,15 +417,43 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/claim-ub.py
 - sp/uxb/claim-ux.py
 - sp/uxb/ua/a1/build.md
+- sp/uxb/ua/a1/critic-guard.md
+- sp/uxb/ua/a1/critic-person.md
+- sp/uxb/ua/a1/design-log.md
 - sp/uxb/ua/a1/design.md
+- sp/uxb/ua/a1/fix.md
+- sp/uxb/ua/a1/recheck.md
 - sp/uxb/ua/a2/build.md
+- sp/uxb/ua/a2/critic-guard.md
+- sp/uxb/ua/a2/critic-person.md
+- sp/uxb/ua/a2/design-log.md
 - sp/uxb/ua/a2/design.md
+- sp/uxb/ua/a2/fix.md
+- sp/uxb/ua/a2/recheck.md
+- sp/uxb/ub/b1/build.md
+- sp/uxb/ub/b1/critic-guard.md
+- sp/uxb/ub/b1/critic-person.md
+- sp/uxb/ub/b1/design-log.md
+- sp/uxb/ub/b1/design.md
+- sp/uxb/ub/b2/build.md
+- sp/uxb/ub/b2/critic-guard.md
+- sp/uxb/ub/b2/design-log.md
+- sp/uxb/ub/b2/design.md
+- sp/uxb/ub/b3/build.md
+- sp/uxb/ub/b3/design-log.md
+- sp/uxb/ub/b3/design.md
+- sp/uxb/ub/b4/build.md
+- sp/uxb/ub/b4/design-log.md
+- sp/uxb/ub/b4/design.md
 - sp/uxb/ux-fix-batch-2.js
+- sp/uxb/ux-fix-batch-ua.js
+- sp/uxb/ux-fix-batch-ub.js
 - sp/uxb/ux-fix-batch-wf_4823a96a-aa7.js
 - sp/uxb/ux-review-lean.js
 - sp/uxb/ux-review-wave-1-wf_9fafe5bd-37b.js
 - sp/uxb/ux-review-wave-2-wf_f8af071d-d08.js
 - sp/uxr/r1/backlog.md
+- sp/uxr/r1/digest-lean.md
 - sp/uxr/r1/digest.md
 - sp/uxr/r1/j1/findings.asfound.md
 - sp/uxr/r1/j1/findings.md
@@ -347,6 +468,14 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxr/r1/j4/walk.md
 - sp/uxr/r1/p1/findings.md
 - sp/uxr/r1/p1/result.json
+- sp/uxr/r1/p10/findings.md
+- sp/uxr/r1/p10/result.json
+- sp/uxr/r1/p11/findings.md
+- sp/uxr/r1/p11/result.json
+- sp/uxr/r1/p12/findings.md
+- sp/uxr/r1/p12/result.json
+- sp/uxr/r1/p13/findings.md
+- sp/uxr/r1/p13/result.json
 - sp/uxr/r1/p2/findings.md
 - sp/uxr/r1/p2/result.json
 - sp/uxr/r1/p3/findings.md
@@ -354,6 +483,13 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxr/r1/p5/findings.md
 - sp/uxr/r1/p5/result.json
 - sp/uxr/r1/p6/findings.md
+- sp/uxr/r1/p6/result.json
+- sp/uxr/r1/p7/findings.md
+- sp/uxr/r1/p7/result.json
+- sp/uxr/r1/p8/findings.md
+- sp/uxr/r1/p8/result.json
+- sp/uxr/r1/p9/findings.md
+- sp/uxr/r1/p9/result.json
 - sp/w1/accept-forms/B1.mjs
 - sp/w1/accept-forms/B10.mjs
 - sp/w1/accept-forms/B11.mjs

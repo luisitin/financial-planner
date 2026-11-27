@@ -1,0 +1,465 @@
+{
+ "findings": [
+  {
+   "id": "p13-help-redesign",
+   "severity": 4,
+   "reach": "one",
+   "title": "Help opens with a progress checklist and a wall of 14 topic cards; the questions people ask are 2,600 px down",
+   "evidence": "Help (family, 390 px): first view is a hero 'How this app works' (6 lines of 20 px text) then 'Your plan has the basics' with seven 'Done.' rows. Page is 3231 px high; 14 topic cards at 84 px each come before 'Questions people ask' ($SP/uxr/r1/p13/shots/fam-help-1.png, help-m.png, help-b.png). A person who taps Help has a question; the answer to 'Where is my plan kept?' is the last block.",
+   "fix": "Make the first view the question: title 'Help', one line 'Pick a question, or a topic.', then 'Questions people ask' as the first card (8 rows, one tap opens the answer), then one quiet row 'What each page is for' (folds the 14 topic cards, summary '14 topics'), then 'Your first steps: 1 of 7 done' folded with the count in its summary (it duplicates Get started). Shorten the hero to one sentence: 'Each page answers one question from what you have typed in.' Drop 'Numbers come from formulas, never from the AI' to Methods.",
+   "effort": "M",
+   "ownerDecision": false,
+   "lens": "settings-help",
+   "files": [
+    "modules/system/help/view.js"
+   ],
+   "routes": [
+    "system/help"
+   ]
+  },
+  {
+   "id": "p13-where-kept",
+   "severity": 4,
+   "reach": "few",
+   "title": "Three pages say three different things about where the plan lives",
+   "evidence": "Help hero: 'kept on your own computer'. Help FAQ 'Where is my plan kept?': 'On this device, in this browser.' Backups hero: 'your computer first keeps a copy'; Diagnostics 'Your PC answers'. On a phone the owner cannot tell whether the phone, the PC or both hold the plan, and Backups are only on the PC.",
+   "fix": "One sentence, reused from one shared string: 'Your plan is kept on this phone. If you also run the app on your computer, a second copy is kept there.' Use it in Help hero, FAQ, Backups intro and Settings 'Your data'. Replace 'your computer' by 'the PC copy' only where the PC is truly meant.",
+   "effort": "S",
+   "ownerDecision": false,
+   "lens": "settings-help",
+   "files": [
+    "modules/system/help/view.js",
+    "modules/system/backups/view.js",
+    "modules/system/settings/view.js"
+   ],
+   "routes": [
+    "system/help",
+    "system/backups",
+    "system/settings"
+   ]
+  },
+  {
+   "id": "p13-help-done-false",
+   "severity": 3,
+   "reach": "one",
+   "title": "Help checklist shows 'Each debt's rate and payment: Done' on an empty plan",
+   "evidence": "H.empty()/null plan: '1 of 7 done' with a green tick on 'Each debt's rate and payment - Done. So payoff dates and interest are real.' although no debt exists ($SP/uxr/r1/p13/shots/null-help.png). A tick for nothing misleads.",
+   "fix": "Treat 'no debts' as 'Nothing to do' with a grey dash and the text 'No debts to fill in', and count it neither done nor open; or hide the row until a debt exists.",
+   "effort": "S",
+   "ownerDecision": false,
+   "lens": "settings-help",
+   "files": [
+    "modules/system/help/view.js"
+   ],
+   "routes": [
+    "system/help"
+   ]
+  },
+  {
+   "id": "p13-assump-banner",
+   "severity": 4,
+   "reach": "one",
+   "title": "Assumptions opens with a confusing amber warning and a stat that is a zero",
+   "evidence": "Family and empty plan, first view: amber notice 'You have not looked the other numbers over yet. They are under \"All the numbers\"; saving with that open marks them as reviewed.' (25 words, describes a hidden side effect), then a stat '0 Changed from defaults / all defaults' ($SP/uxr/r1/p13/shots/fam-assumptions-1.png). Amber means attention, but nothing is wrong with a plan that uses defaults.",
+   "fix": "Remove the amber notice. In the hero add one quiet line under the figures: 'Using our standard numbers. Open \"All the numbers\" to check the rest.' Replace the '0 Changed from defaults' stat by a sentence-stat 'Standard numbers' / 'You have changed none' (or hide it until something is changed). Mark reviewed on opening the fold, not on Save, and say nothing about it.",
+   "effort": "M",
+   "ownerDecision": false,
+   "lens": "settings-help",
+   "files": [
+    "modules/system/assumptions/view.js"
+   ],
+   "routes": [
+    "system/assumptions"
+   ]
+  },
+  {
+   "id": "p13-assump-answer",
+   "severity": 4,
+   "reach": "one",
+   "title": "Assumptions does not lead with the answer a layperson can repeat",
+   "evidence": "First view starts with a hero, the notice, then 'Stocks after inflation 3.9% / bonds 1.0%, cash -1.0%' (a negative 'real' return, no word for it) and only then 'Inflation each year' ($SP/uxr/r1/p13/shots/fam-assumptions-1.png, ass-320d.png).",
+   "fix": "First view in words: 'The plan assumes prices rise 3% a year and your stocks grow 7% a year.' with one outlined 'Change these' that scrolls to the two chip rows. Rewrite the stat sub-line 'bonds 1.0%, cash -1.0%' as 'after inflation: bonds +1%, cash loses 1% a year'. Reword the hero 'change any that your advisor set differently' to 'change any you want to test'.",
+   "effort": "M",
+   "ownerDecision": false,
+   "lens": "settings-help",
+   "files": [
+    "modules/system/assumptions/view.js"
+   ],
+   "routes": [
+    "system/assumptions"
+   ]
+  },
+  {
+   "id": "p13-assump-pct-hint",
+   "severity": 2,
+   "reach": "one",
+   "title": "Percent hint contradicts the box",
+   "evidence": "Hero small print 'Percentages are typed as plain numbers: 7 means 7% a year.' while every box already shows a '%' suffix and the value '7'. Both 'Stocks after inflation 3.9%' and 'Default: 3.0%' use different decimals from the box '3'.",
+   "fix": "Delete the hero line (the % suffix says it). Show defaults the same way as the box: 'Default: 3%'.",
+   "effort": "S",
+   "ownerDecision": false,
+   "lens": "settings-help",
+   "files": [
+    "modules/system/assumptions/view.js"
+   ],
+   "routes": [
+    "system/assumptions"
+   ]
+  },
+  {
+   "id": "p13-assump-fold-label",
+   "severity": 3,
+   "reach": "one",
+   "title": "'All the numbers' fold is honest about count but the shut row hides changes and carries an odd note inside",
+   "evidence": "Shut row: 'All the numbers - 8 more'. Opened (dark, ass-all-d.png): inputs are stacked with the help text of one box touching the label of the next (no gap: 'Before inflation. Default: 4.0%.' directly above 'Cash and savings earn each year'). Below the fold, 'Save keeps these two numbers. To look the rest over and mark them all as reviewed, open \"All the numbers\" first.' is a leftover explanation of the banner. The shut row does not say if one of the 8 is changed.",
+   "fix": "Add vertical spacing (margin-top on each .field after a hint) in the fold; delete the 'Save keeps these two numbers' note; summary text '8 more' becomes '8 more, 1 changed' when so. Rename to 'More numbers' (the first two are not 'the numbers' either: card is 'The numbers').",
+   "effort": "S",
+   "ownerDecision": false,
+   "lens": "settings-help",
+   "files": [
+    "modules/system/assumptions/view.js"
+   ],
+   "routes": [
+    "system/assumptions"
+   ]
+  },
+  {
+   "id": "p13-settings-order",
+   "severity": 3,
+   "reach": "one",
+   "title": "Settings leads with a filled Save for rarely changed currency and format",
+   "evidence": "First view: 'Plan basics' with Plan name, Currency 'USD' and 'Number and date format' selects and the page's only filled button 'Save' ($SP/uxr/r1/p13/shots/fam-settings-1.png); the things people actually come for (text size, dark mode, hide amounts, Download a copy) are under a bare 'Screen' fold and 1,600 px down. Pages card prints 18 rows in the open (about 1,600 px).",
+   "fix": "Order: 'Your data' (Download a copy, filled) first; then 'Screen' opened by default with a summary like 'Usual text, light'; then 'Plan basics' folded with summary 'Ana and Bo - USD - English (US)'; then 'Pages' folded with summary '147 pages, all on'; 'Advanced' last. Give the bare 'Screen' summary a status ('Usual text, follows the phone').",
+   "effort": "M",
+   "ownerDecision": false,
+   "lens": "settings-help",
+   "files": [
+    "modules/system/settings/view.js"
+   ],
+   "routes": [
+    "system/settings"
+   ]
+  },
+  {
+   "id": "p13-settings-pages-list",
+   "severity": 3,
+   "reach": "one",
+   "title": "Pages list toggles pages that are not on the phone, with identical icons",
+   "evidence": "Settings > Pages > Helpers lists 'Explain a page', 'Categorizer', 'Plan critic' (need the AI helper) and System lists 'Backups' and 'Change log' (need the PC); on this phone none show. Counts disagree: Settings 'System 6 of 6 on', Help 'System 4 pages'. Settings, Backups, Change log and Help all use the same gear icon.",
+   "fix": "List only pages the phone can show, or grey the others with 'needs the PC' / 'needs the helper'; count the same way in Help and Settings (share one helper). Give Backups a disc icon and Change log a list icon.",
+   "effort": "M",
+   "ownerDecision": false,
+   "lens": "settings-help",
+   "files": [
+    "modules/system/settings/view.js",
+    "modules/system/help/view.js"
+   ],
+   "routes": [
+    "system/settings",
+    "system/help"
+   ]
+  },
+  {
+   "id": "p13-pages-fold",
+   "severity": 2,
+   "reach": "one",
+   "title": "18 topic rows sit open in the middle of Settings",
+   "evidence": "'Pages' is an always-open card with 18 rows of 90 px; 'Your data' is pushed under them (fam-settings-1.png, set-b.png). Against the rule 'detail one quiet tap away'.",
+   "fix": "Wrap the Pages card in one fold 'Choose which pages show' with summary 'all 147 on' (turns '3 off' when some are off).",
+   "effort": "S",
+   "ownerDecision": false,
+   "lens": "settings-help",
+   "files": [
+    "modules/system/settings/view.js"
+   ],
+   "routes": [
+    "system/settings"
+   ]
+  },
+  {
+   "id": "p13-data-line",
+   "severity": 2,
+   "reach": "one",
+   "title": "'Your data' status line reads like a database dump",
+   "evidence": "'Last changed 11/27/2026 - 10 accounts, 1 net-worth snapshot, 3 income sources, 13 expenses, 3 debts, 4 goals (6.8 KB).' wraps 'net-/worth' mid word, 28 words, 'snapshot' and 'KB' are jargon (fam-erase.png).",
+   "fix": "'Saved today. 10 accounts, 3 incomes, 13 bills, 3 debts, 4 goals.' Drop the size. Use a relative date ('today') like the rest of the app.",
+   "effort": "S",
+   "ownerDecision": false,
+   "lens": "settings-help",
+   "files": [
+    "modules/system/settings/view.js"
+   ],
+   "routes": [
+    "system/settings"
+   ]
+  },
+  {
+   "id": "p13-erase-copy",
+   "severity": 3,
+   "reach": "one",
+   "title": "'Erase the copy on this device' is easy to misread and sits next to Download",
+   "evidence": "Three stacked buttons: 'Download a copy', 'Restore from a copy', red 'Erase the copy on this device' (fam-erase.png). On a phone with no PC, the 'copy on this device' IS the only plan, so 'erase the copy' sounds harmless. The confirm is a native dialog (ui.confirm) and nothing in-page shows afterwards that it was cancelled or done.",
+   "fix": "Rename 'Erase my plan from this phone'. Move it into a fold 'Start over' at the bottom of Advanced. Keep the confirm text that says 'Download a copy first'; show 'Your plan was erased. Undo' with a 10 s Undo where the store allows.",
+   "effort": "M",
+   "ownerDecision": false,
+   "lens": "settings-help",
+   "files": [
+    "modules/system/settings/view.js"
+   ],
+   "routes": [
+    "system/settings"
+   ]
+  },
+  {
+   "id": "p13-hero-size",
+   "severity": 2,
+   "reach": "app",
+   "title": "Hero paragraphs on system pages are as large as body text on a phone and run 6-7 lines",
+   "evidence": "Help hero 6 lines + 3 small lines; Assumptions 4 + 2; Methods 4 + 2; Backups 'Earlier copies of your plan' 6 lines in a plain white card (not the tinted hero used by Help/Assumptions/Methods) ($SP/uxr/r1/p13/shots/null-backups.png vs fam-help-1.png). Inconsistent card style and length.",
+   "fix": "Cap system-page intros at 2 lines at 390 px (max ~25 words) and move the second sentence behind a quiet 'More' toggle; use the same hero component on Backups and Change log.",
+   "effort": "M",
+   "ownerDecision": false,
+   "lens": "settings-help",
+   "files": [
+    "core/ui/base.css",
+    "core/ui/dom.js",
+    "modules/system/backups/view.js",
+    "modules/system/audit/view.js"
+   ],
+   "routes": [
+    "system/help",
+    "system/assumptions",
+    "system/methods",
+    "system/backups",
+    "system/audit"
+   ]
+  },
+  {
+   "id": "p13-sandbox-words",
+   "severity": 3,
+   "reach": "few",
+   "title": "Backups and Change log explain the sandbox in a way a layperson cannot follow",
+   "evidence": "Backups/Change log notice: 'You are in the sandbox (a pretend plan). The copies listed are your real plan's; putting one back changes only the pretend plan.' - the list is of the real plan but the action touches another, in 24 words, amber ($SP/uxr/r1/p13/shots/null-backups.png).",
+   "fix": "'You are trying things out on a pretend plan. These are copies of your real plan. Putting one back changes the pretend plan only.' Put it below the list, not above, since it matters only when they tap Put back.",
+   "effort": "S",
+   "ownerDecision": false,
+   "lens": "settings-help",
+   "files": [
+    "modules/system/backups/view.js",
+    "modules/system/audit/view.js"
+   ],
+   "routes": [
+    "system/backups",
+    "system/audit"
+   ]
+  },
+  {
+   "id": "p13-backups-empty-next",
+   "severity": 2,
+   "reach": "few",
+   "title": "Backups and Change log empty states hand on to 'Set up my plan' with no reason",
+   "evidence": "Empty Backups ends 'No copies yet. The first one is made the next time your plan is saved after a change.' then a link 'Set up my plan' (null-backups.png); Change log says 'Nothing recorded yet... after your plan is saved twice'. The next row does not say why setting up helps and nothing shows the person what a copy looks like.",
+   "fix": "Next row text: 'Next: add what you own (your first copy is made as soon as you save)'. Shorten Change log: 'Nothing yet. Change something on any page and it appears here.'",
+   "effort": "S",
+   "ownerDecision": false,
+   "lens": "settings-help",
+   "files": [
+    "modules/system/backups/view.js",
+    "modules/system/audit/view.js"
+   ],
+   "routes": [
+    "system/backups",
+    "system/audit"
+   ]
+  },
+  {
+   "id": "p13-methods-title",
+   "severity": 2,
+   "reach": "one",
+   "title": "Methods topbar title wraps to two lines and repeats the hero heading",
+   "evidence": "Topbar 'How we work / out the answers' (two lines) and then h1 'How we work out the answers' (two lines) again in the hero ($SP/uxr/r1/p13/shots/fam-methods-1.png). Other pages have a one-line topbar and a different hero heading.",
+   "fix": "Set module title to 'How answers are worked out' and the hero heading to 'Where the numbers come from'; or shorten both: topbar 'Methods'.",
+   "effort": "S",
+   "ownerDecision": false,
+   "lens": "settings-help",
+   "files": [
+    "modules/system/methods/module.js",
+    "modules/system/methods/view.js"
+   ],
+   "routes": [
+    "system/methods"
+   ]
+  },
+  {
+   "id": "p13-methods-rows",
+   "severity": 2,
+   "reach": "one",
+   "title": "Methods topic rows read as mixed jargon and 'More on this' links use a different style",
+   "evidence": "Right-hand hints 'history since 1928', 'lenders' own rules', 'public surveys', 'IRS tables for 2026' are sources, not answers; 'More on this' links are blue text with a chevron while 'Pick a topic' rows are black with grey hints (meth-b.png). 'Our guesses' beside 'Which figures are guesses?' says the same thing twice.",
+   "fix": "Hints become the question answered: Retirement 'will the money last', Taxes 'how tax is counted', Debt 'how payoff is counted'. Make 'More on this' rows the same black row style; merge 'Our guesses' with 'Which figures are guesses?'.",
+   "effort": "S",
+   "ownerDecision": false,
+   "lens": "settings-help",
+   "files": [
+    "modules/system/methods/view.js"
+   ],
+   "routes": [
+    "system/methods"
+   ]
+  },
+  {
+   "id": "p13-dev-pages-reachable",
+   "severity": 3,
+   "reach": "few",
+   "title": "Builder pages show developer wording if a household opens their link",
+   "evidence": "system/docs opens for a household: 'one HTML shell, one folder per page ... AGENTS.md ... docs/PLAN.md ... Ollama' and 4 inline links of 82x19 px (census). system/diagnostics shows 'Every page's sums: All 147 work' and 'The PC / The AI helper' ($SP/uxr/r1/p13/shots/docs.png, diag.png). They are builderOnly (not in the menu) but the route renders anyway; Settings and Help do not list them.",
+   "fix": "In the router, send a builderOnly page to 'This page is for the people who build the app' with a Back link unless the builder switch ('What is still being built') is on. Wording on Diagnostics: 'Every page's sums' becomes 'Every page works' and '147' goes.",
+   "effort": "M",
+   "ownerDecision": false,
+   "lens": "settings-help",
+   "files": [
+    "core/app.js",
+    "modules/system/docs/view.js",
+    "modules/system/diagnostics/view.js"
+   ],
+   "routes": [
+    "system/docs",
+    "system/diagnostics"
+   ]
+  },
+  {
+   "id": "p13-how-much-show",
+   "severity": 2,
+   "reach": "one",
+   "title": "'How much to show' checkboxes are vague and a device setting hides inside a card about the plan",
+   "evidence": "'Show how answers are worked out' and 'Show every box in forms' with 'On this phone only; your plan stays the same.' (fam-settings-1.png). A layperson cannot tell what changes; checkboxes give no result.",
+   "fix": "Rename card 'Detail level' with two toggles each with a one-line example: 'Show the working under each answer (the sums and sources)'; 'Show all the boxes in forms (not just the main ones)'. Put it in the 'Screen' fold.",
+   "effort": "S",
+   "ownerDecision": false,
+   "lens": "settings-help",
+   "files": [
+    "modules/system/settings/view.js"
+   ],
+   "routes": [
+    "system/settings"
+   ]
+  },
+  {
+   "id": "p13-saved-notice",
+   "severity": 1,
+   "reach": "one",
+   "title": "'Saved.' is bare",
+   "evidence": "Settings Save shows a green 'Saved.' in the card (fam-saved.png): works well and is where the eye is.",
+   "fix": "Say what: 'Saved. Your plan is now called Ana and Bo 2.' Optional.",
+   "effort": "S",
+   "ownerDecision": false,
+   "lens": "settings-help",
+   "files": [
+    "modules/system/settings/view.js"
+   ],
+   "routes": [
+    "system/settings"
+   ]
+  },
+  {
+   "id": "p13-continue-wording",
+   "severity": 2,
+   "reach": "many",
+   "title": "The way on from system pages says 'Continue your plan: step 2 of 8' after Settings, Help, Assumptions and Methods",
+   "evidence": "All four pages (family) end 'Continue your plan: step 2 of 8 >' (set-b.png, help-b.png, ass-b.png, meth-b.png); empty plan 'Set up my plan >'. A person who just changed text size or read Help gets sent to 'step 2' with no name of what step 2 is; the Help page being 'step 2' is not meaningful.",
+   "fix": "Name the destination: 'Next: What you own and owe' (the actual page) in the same quiet row, for System pages that sit off the path; keep step counts for path pages only.",
+   "effort": "S",
+   "ownerDecision": false,
+   "lens": "settings-help",
+   "files": [
+    "core/app.js",
+    "core/ui/more.js"
+   ],
+   "routes": [
+    "system/settings",
+    "system/help",
+    "system/assumptions",
+    "system/methods"
+   ]
+  },
+  {
+   "id": "p13-assump-help-links",
+   "severity": 2,
+   "reach": "one",
+   "title": "Assumptions hand-offs are below two long fold rows with no hint of what is inside",
+   "evidence": "Bottom: 'Health costs rise - with prices' and 'Where these numbers come from' are two full-height (77 px) cards, each a fold with one short sentence inside; they look like pages, not folds (ass-b.png).",
+   "fix": "Fold both into 'All the numbers' ('Health costs rise' becomes its own box there) and make 'Where these numbers come from' a plain row link to Methods > Our guesses.",
+   "effort": "S",
+   "ownerDecision": false,
+   "lens": "settings-help",
+   "files": [
+    "modules/system/assumptions/view.js"
+   ],
+   "routes": [
+    "system/assumptions"
+   ]
+  }
+ ],
+ "pageScores": [
+  {
+   "route": "system/settings",
+   "score": 3,
+   "why": "Clear and fast to save with a green 'Saved.', but leads with a filled Save for currency, buries screen options and prints 18 page rows open."
+  },
+  {
+   "route": "system/help",
+   "score": 2,
+   "why": "Opens with a long hero and a progress checklist instead of answers; FAQ is last; contradicts itself on where the plan is kept."
+  },
+  {
+   "route": "system/methods",
+   "score": 3,
+   "why": "Calm list of topics, one clear path in; title wraps and hints are source names not answers."
+  },
+  {
+   "route": "system/assumptions",
+   "score": 2,
+   "why": "Amber warning on defaults, zero stat, negative cash 'return' and an advisor mention make a calm page feel like an error."
+  },
+  {
+   "route": "system/backups",
+   "score": 3,
+   "why": "Plain and short, but only on the PC, with a confusing sandbox sentence and an empty state that hands on to 'Set up my plan'."
+  },
+  {
+   "route": "system/audit",
+   "score": 3,
+   "why": "Same shape as Backups; fine empty state, 'Putting the copies in order shows...' is wordy."
+  },
+  {
+   "route": "system/docs",
+   "score": 2,
+   "why": "Builder page: developer wording (AGENTS.md, Ollama, git-ignored) and 19 px links render for anyone with the link."
+  },
+  {
+   "route": "system/diagnostics",
+   "score": 3,
+   "why": "Good plain 'Is everything working?' status pills, but numbers like 'All 147 work' and 'The PC' are builder talk."
+  }
+ ],
+ "keep": [
+  "Green 'Saved.' notice inside the form card right under Save (Settings)",
+  "Preset chips (2.5% / 3% (ours) / 4%) before an exact box on Assumptions",
+  "Persistent 'Sandbox' pill in the topbar",
+  "Every control on these pages is at least 44 px tall and nothing scrolls sideways at 390 or 320 px (scrollWidth equals viewport)",
+  "Diagnostics status pills with plain verdicts"
+ ],
+ "ideas": [
+  {
+   "title": "One 'Ask a question' box on Help",
+   "why": "Laypeople arrive with a question, not a topic; a single search over FAQ, glossary and page purposes would replace 14 topic cards",
+   "how": "Filter existing FAQ and Methods topics client-side; show 3 best matches"
+  },
+  {
+   "title": "Assumptions as three sentences",
+   "why": "'Prices rise 3%, stocks grow 7%, you plan to age 95' with Change on each replaces a form of 10 percent boxes",
+   "how": "Sentence rows from the existing 10 fields; each opens its chips and box inline"
+  }
+ ],
+ "coverage": "Reviewed settings, help, methods, assumptions, backups, audit (shown on the phone with plan null/empty and family, although flagged requires pc: they render an empty state), docs and diagnostics (builderOnly, reached by URL). Light 390 px for all; dark on assumptions, docs, diagnostics; 320 px on assumptions and help (no horizontal scroll). Main task: Settings plan rename + Save, Erase, Assumptions folds opened. Not covered: Assumptions Save of a changed number, Backups with real copies, Download/Restore flows, Help topic cards drill-in."
+}

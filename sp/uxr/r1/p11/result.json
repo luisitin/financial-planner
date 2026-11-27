@@ -1,0 +1,470 @@
+{
+ "findings": [
+  {
+   "id": "p11-import-account-guess",
+   "severity": 4,
+   "reach": "few",
+   "title": "Import (and Check a statement, Read a statement) preselect the first account and list accounts that cannot have a bank file",
+   "evidence": "Import with a file chosen shows 'Which account is this file from?' already set to 'Chase checking', with Ana's 401(k), Bo's Roth IRA, Brokerage, Mortgage and Car loan in the same list. A card file imported with one tap lands on checking and every amount is attributed to the wrong account. Same list on ledger edit and Check a statement ('Ally savings (0 transactions)', \"Ana's 401(k) (0 transactions)\"). Screens: $SP/uxr/r1/p11/shots/imp-1.png, $SP/uxr/r1/p11/shots/data-transactions-reconcile.png",
+   "fix": "List only checking, savings and card accounts. If more than one, start on 'Pick the account...' and keep 'Import 10 transactions' disabled with 'Pick the account first' until chosen. Guess from the file name or header and say it: 'This looks like your Visa card file. Right?' (Change). In Reconcile list only accounts that have transactions.",
+   "files": [
+    "modules/transactions/import/view.js",
+    "modules/transactions/reconcile/view.js",
+    "modules/transactions/statements/view.js"
+   ],
+   "routes": [
+    "transactions/import",
+    "transactions/reconcile",
+    "transactions/statements"
+   ],
+   "effort": "S"
+  },
+  {
+   "id": "p11-categorize-no-undo",
+   "severity": 4,
+   "reach": "one",
+   "title": "Filing a payee writes a lasting rule, says nothing about it and cannot be undone",
+   "evidence": "After tapping OK the only feedback is 'Kroger Dayton filed under Groceries (2 transactions).' Rules then shows '1 rule' (\"kroger\" -> Groceries) that nobody was told about; a wrong tap changes future imports too. No Undo, unlike Ledger comments and Rules merges. The notice is at the top of the page while the filed row (lower down) vanishes and the list jumps. Screen: $SP/uxr/r1/p11/shots/cat-2.png",
+   "fix": "Notice: 'Kroger Dayton filed under Groceries (2 transactions). Future ones go there too.' with an Undo (ui.undoable, as ledger/view.js does) that removes the rule and restores the lines. Keep the next row in the same place (scroll anchor) rather than reflowing.",
+   "files": [
+    "modules/transactions/categorize/view.js"
+   ],
+   "routes": [
+    "transactions/categorize"
+   ],
+   "effort": "M"
+  },
+  {
+   "id": "p11-native-confirm",
+   "severity": 3,
+   "reach": "app",
+   "title": "Deletes and bulk actions use the browser's own confirm box, and deleting a transaction has no Undo",
+   "evidence": "Ledger 'Delete this transaction', Categorize 'File all 8 suggested' and Rules remove all call ui.confirm = window.confirm (core/ui/dom.js:427): a grey system box with different wording per phone, no app styling, and (in a home-screen app) sometimes suppressed. After a delete the notice offers no Undo. Playwright's auto-dismiss left the row in place on my tap.",
+   "fix": "Replace with an in-page two-step: the button turns into 'Delete? Yes, delete / Keep it' in place, or delete at once and show 'Deleted Green Cart Grocery, $129.12. Undo' (the pattern already used elsewhere). One shared ui.confirm replacement fixes every page.",
+   "files": [
+    "core/ui/dom.js",
+    "modules/transactions/ledger/view.js"
+   ],
+   "routes": [
+    "transactions/ledger",
+    "transactions/categorize",
+    "transactions/rules"
+   ],
+   "effort": "M"
+  },
+  {
+   "id": "p11-categorize-filled-ok",
+   "severity": 3,
+   "reach": "one",
+   "title": "Categorize shows nine filled buttons at once: one per payee plus 'File all'",
+   "evidence": "With 8 payees the first two screens carry 'File all 8 suggested' and eight blue 'OK' buttons (census: 9 filled). The one filled button per screen rule is broken exactly where the eye needs to find the main action, and 'OK' does not say what it does. Screens: $SP/uxr/r1/p11/shots/data-transactions-categorize.png, $SP/uxr/r1/p11/shots/cat-2.png",
+   "fix": "Row button outlined and worded 'Use' (or 'Save'); only 'File all N suggested' stays filled. Better: show the suggestion as a tappable chip row (suggested one first, 2 likely others, 'More...') instead of a 31-option select plus OK.",
+   "files": [
+    "modules/transactions/categorize/view.js"
+   ],
+   "routes": [
+    "transactions/categorize"
+   ],
+   "effort": "S"
+  },
+  {
+   "id": "p11-path-next-wrong",
+   "severity": 4,
+   "reach": "many",
+   "title": "The way on at the end of every page is the generic 'Continue your plan: step 2 of 8', not the next part of what the person is doing",
+   "evidence": "Seen on Import, Ledger, Categorize, Categories, Rules, Transfers, Duplicates, Reconcile, Statements, Notes, Reader, Assistant, Critic, Categorizer: the same row 'Continue your plan: step 2 of 8 >' (and 'Set up my plan >' on an empty plan). After Import -> Categorize -> Rules -> Transfers -> Duplicates -> Check a statement there is no neighbour link; a person on 'Ask the plan' or Rules is told they are on step 2. It names no destination.",
+   "fix": "Keep the one quiet row (decision stands) but name the place and make the group a chain: Import 'Next: sort the 12 waiting (Categorize) >', Categorize (all done) 'Next: see where the money goes >', Rules 'Next: Transfers >', Transfers 'Next: Duplicates >', Duplicates 'Next: Check a statement >'. For helper pages use 'More on this': Ask the plan -> Plan health, Critic -> Needs attention. Put a 'next' id in module.js and let the shell build the row.",
+   "files": [
+    "core/app.js",
+    "modules/transactions/*/module.js"
+   ],
+   "routes": [
+    "transactions/import",
+    "transactions/ledger",
+    "transactions/categorize",
+    "transactions/rules",
+    "transactions/transfers",
+    "transactions/duplicates",
+    "transactions/reconcile",
+    "ai/assistant",
+    "ai/critic"
+   ],
+   "effort": "M"
+  },
+  {
+   "id": "p11-file-word",
+   "severity": 3,
+   "reach": "few",
+   "title": "'File' as a verb for choosing a category is ambiguous, and Categorize is the only verb-named page in its group",
+   "evidence": "'12 to file', 'File them in a few taps', 'File all 8 suggested', '120 of 132 filed so far', 'Not filed yet (8)'. A layperson reads 'file' as submit or archive. Siblings are nouns (Import, Ledger, Categories, Rules).",
+   "fix": "'12 need a category', 'Give them a category in a few taps', 'Use all 8 suggestions', '120 of 132 have a category'. Rename the page 'Sort transactions' in the menu and top bar.",
+   "files": [
+    "modules/transactions/categorize/view.js",
+    "modules/transactions/ledger/view.js",
+    "modules/ai/categorizer/view.js"
+   ],
+   "routes": [
+    "transactions/categorize",
+    "transactions/ledger",
+    "ai/categorizer"
+   ],
+   "effort": "S"
+  },
+  {
+   "id": "p11-two-sorters",
+   "severity": 3,
+   "reach": "few",
+   "title": "Two pages do the same job, and the AI one has two filled buttons and mixed counts",
+   "evidence": "ai/categorizer ('Categorizer' in the bar, 'Sort many transactions at once' on the page) repeats Categorize's job. Its first view has 'Not filed yet (8)' as a filled pill beside 'Recheck everything (10)', then 'Ask the AI about 8 payees' filled: two filled. Counts mix units: (8) payees, '12 transactions have no category yet, from 8 payees', (10). Screen: $SP/uxr/r1/p11/shots/data-ai-categorizer.png",
+   "fix": "Make it one row on Categorize ('Let the AI suggest the rest'), shown only when the helper answers; the suggestions land as the pre-filled chips on Categorize. If the page stays: toggle chips outlined with a tick when on, one filled 'Ask the AI about 8 payees', and 'Recheck everything (132 transactions)'.",
+   "routes": [
+    "ai/categorizer",
+    "transactions/categorize"
+   ],
+   "effort": "M"
+  },
+  {
+   "id": "p11-reconcile-form",
+   "severity": 3,
+   "reach": "one",
+   "title": "Check a statement opens as a full eight-box form with the overdrawn question twice and redundant help",
+   "evidence": "First view: intro of 45 words, Account, two dates, two balances, and two unticked boxes each reading 'This balance was below zero (overdrawn)' with the label above a lone checkbox (misaligned from every other form), plus help 'often called \"Ending balance\"' under a box already labelled Ending balance. Screen: $SP/uxr/r1/p11/shots/data-transactions-reconcile.png",
+   "fix": "Intro one sentence: 'Type four things from your statement and I will check them against your transactions.' Allow a minus sign in the balance and fold the overdrawn tick inside 'More options'; delete the self-echo help line; put the checkbox inline left of its label. Result line first: 'Matches' or 'Off by $X'.",
+   "files": [
+    "modules/transactions/reconcile/view.js"
+   ],
+   "routes": [
+    "transactions/reconcile"
+   ],
+   "effort": "S"
+  },
+  {
+   "id": "p11-statements-nohelper",
+   "severity": 3,
+   "reach": "one",
+   "title": "Read a statement shows two warnings and a full form on a phone that cannot use it, and overflows at 320 px",
+   "evidence": "Hero pill 'AI unreachable: only PDFs with real text can be read', amber box 'This page needs your computer: the pill at the top should say Saved on your computer...', then steps 1 to 3 anyway (empty plan: 'Add the account the statement belongs to first: Net worth', link measured 70x19 px). At 320 px width scrollWidth is 353 (horizontal scroll); the only page of mine that overflows.",
+   "fix": "No computer: one amber notice 'This needs your computer. Use a bank file instead' with a filled 'Import a bank file' and nothing else. Fix the 320 px overflow (the select or file row); make the add-account link a 44 px outlined button.",
+   "files": [
+    "modules/transactions/statements/view.js"
+   ],
+   "routes": [
+    "transactions/statements"
+   ],
+   "effort": "S"
+  },
+  {
+   "id": "p11-titles-mismatch",
+   "severity": 2,
+   "reach": "few",
+   "title": "Top-bar names, on-page titles and near-identical page names disagree",
+   "evidence": "Bar vs page: Ledger / 'Your transactions'; Import / 'Import a bank file'; Categorizer / 'Sort many transactions at once'; Statement reader / 'Read a statement'; Glossary / 'Money words, in plain English'; Duplicates / 'No duplicates'; Check a statement / 'Your statement'. Three 'read' pages (Read a statement, Read a document, 'Read my note') and two 'statement' pages (Check a statement vs Read a statement) are easy to confuse.",
+   "fix": "One name per page, used in menu, bar and h1. Suggested: 'Import a bank file', 'Your transactions', 'Sort transactions', 'Statement from a PDF or photo', 'Check a statement against my records', 'Money words', 'Check for double entries'. Distinguish the two statement pages in the first words of their purpose lines.",
+   "routes": [
+    "transactions/ledger",
+    "transactions/import",
+    "ai/categorizer",
+    "transactions/statements",
+    "transactions/reconcile",
+    "ai/glossary",
+    "transactions/duplicates"
+   ],
+   "effort": "S"
+  },
+  {
+   "id": "p11-ledger-tiles",
+   "severity": 3,
+   "reach": "one",
+   "title": "Ledger's first screen is three tiles of half-sentences, and the uncategorized count is told three times",
+   "evidence": "Tiles: '$27,426 Money in all time', '$13,948 Money out transfers between your accounts not counted' (unequal tile heights, the note wraps to 3 lines), '$13,478 Kept 132 transactions, 12 uncategorized'; then 'Showing all months . all accounts . all categories'; then an info box '12 transactions have no category yet. File them in a few taps'; plus 'Uncategorized (12)' in the filter. 'all time' for six months of lines. Screen: $SP/uxr/r1/p11/shots/data-transactions-ledger.png",
+   "fix": "One sentence answer: 'Since May you took in $27,426, spent $13,948 and kept $13,478.' Footnote under the tiles: 'Moves between your own accounts are left out.' Drop the 12 from the tile; keep the one info box as the only mention. Date range replaces 'all time'.",
+   "files": [
+    "modules/transactions/ledger/view.js"
+   ],
+   "routes": [
+    "transactions/ledger"
+   ],
+   "effort": "S"
+  },
+  {
+   "id": "p11-cents-mixed",
+   "severity": 2,
+   "reach": "few",
+   "title": "Cents appear and disappear within one section",
+   "evidence": "Ledger tiles '$27,426', rows '-$129.12'; Transfers '$338.00 from Chase checking to Visa card'; Categorize '-$106 in total'; Categories 'must pay'. Same transaction type shows whole dollars on one page and cents on the next.",
+   "fix": "Rows that are single transactions show cents; totals and headings whole dollars; Transfers headline '$338 from Chase checking to Visa card'.",
+   "routes": [
+    "transactions/ledger",
+    "transactions/transfers",
+    "transactions/categorize"
+   ],
+   "effort": "S"
+  },
+  {
+   "id": "p11-transfers-wall",
+   "severity": 2,
+   "reach": "one",
+   "title": "Transfers lists six identical sentences with a large Unlink button each when there is nothing to do",
+   "evidence": "'$338.00 from Chase checking to Visa card ... out: Card Payment . in: Payment Thank You' repeated six times (about 200 px each) plus six outlined 44 px 'Unlink' buttons. The hero already says '6 transfers linked, 0 likely pairs waiting', which is the answer. Screen: $SP/uxr/r1/p11/shots/data-transactions-transfers.png",
+   "fix": "When 0 pairs wait: 'All 6 card payments are linked. Nothing to do.' and the list folds behind 'See the 6 linked transfers' (summary says 'Chase checking to Visa card'). Unlink becomes a quiet text row inside each item.",
+   "files": [
+    "modules/transactions/transfers/view.js"
+   ],
+   "routes": [
+    "transactions/transfers"
+   ],
+   "effort": "S"
+  },
+  {
+   "id": "p11-import-empty-roundtrip",
+   "severity": 3,
+   "reach": "few",
+   "title": "Empty Import sends the person away with a instruction to remember",
+   "evidence": "'First, add the account this file comes from' + 'Add the account', then 'After saving it, tap \"Now import the bank file\" to come back here.' The person must leave, add an account somewhere, then find a button. Same on Ledger ('Add your checking account or card') and Reader. Screen: $SP/uxr/r1/p11/shots/emp-transactions-import.png",
+   "fix": "Ask for the account inline on Import: two boxes (name, what kind: checking, savings, card) and 'Add and choose my file'. No round trip.",
+   "files": [
+    "modules/transactions/import/view.js"
+   ],
+   "routes": [
+    "transactions/import",
+    "transactions/ledger"
+   ],
+   "effort": "M"
+  },
+  {
+   "id": "p11-import-after-file",
+   "severity": 2,
+   "reach": "one",
+   "title": "After a file is chosen, Import still shows the how-to text above the real step",
+   "evidence": "With chase-checking.csv chosen the hero keeps 'If your bank offers \"Quicken\" ... Files from older Quicken (.qif), European banks (.xml), YNAB, Monarch or Mint work too' (44 words) and the privacy line before 'Check and import'; the fold reads 'Columns worked out for you. Change them' (wraps two lines, looks like a sentence). Screen: $SP/uxr/r1/p11/shots/imp-1.png",
+   "fix": "Once a file is chosen, shrink the hero to 'chase-checking.csv - Choose another file' and put 'Check and import' first. Fold label 'Columns' with status 'worked out for you'.",
+   "files": [
+    "modules/transactions/import/view.js"
+   ],
+   "routes": [
+    "transactions/import"
+   ],
+   "effort": "S"
+  },
+  {
+   "id": "p11-assistant-down",
+   "severity": 3,
+   "reach": "few",
+   "title": "Ask the plan opens on an error and its filled button leads away; 'Ollama' is developer wording",
+   "evidence": "With no helper the first view is an amber box 'The AI helper on your computer is not answering right now. On your computer, open Ollama and leave it running, then try again.' Filled button 'See your plan's own answers', outlined 'Try again', fold 'Show details'. No box to type in. Screen: $SP/uxr/r1/p11/shots/fam-ai-assistant.png",
+   "fix": "Say it once: 'Your AI helper is switched off.' (one line), filled 'Try again', outlined 'See your plan's own answers', and the 'open Ollama and leave it running' step inside 'How to switch it on'. Same treatment on Critic, Explain, Categorizer.",
+   "files": [
+    "modules/ai/assistant/view.js"
+   ],
+   "routes": [
+    "ai/assistant",
+    "ai/critic",
+    "ai/explain"
+   ],
+   "effort": "S"
+  },
+  {
+   "id": "p11-glossary-first-view",
+   "severity": 3,
+   "reach": "one",
+   "title": "Glossary spends its first one and a half screens on two chip clusters before any word",
+   "evidence": "Search box, 'Words for your plan' (10 chips wrapping to 5 lines), 'Browse by topic' (7 chips on 3 lines), then 222 rows: page height 11,775 px with no way back up and no Next. Screen: $SP/uxr/r1/p11/shots/fam-ai-glossary.png",
+   "fix": "Search, then 'Words for your plan' limited to 5 chips with 'More' ; fold 'Browse by topic' as one quiet row; add a 'Back to top' link after each letter block and a 'More on this' row at the foot.",
+   "files": [
+    "modules/ai/glossary/view.js"
+   ],
+   "routes": [
+    "ai/glossary"
+   ],
+   "effort": "S"
+  },
+  {
+   "id": "p11-notes-hero",
+   "severity": 2,
+   "reach": "one",
+   "title": "Voice notes opens with its longest hero, in a different style, and the button name is jargon",
+   "evidence": "62 words with four quoted examples in straight quotes, plain white card instead of the tinted hero siblings use, title 'Voice notes' though typing is the default, primary button 'Read my note'. Screen: $SP/uxr/r1/p11/shots/fam-ai-notes.png",
+   "fix": "Hero: 'Tell the plan what happened.' The four examples become tappable chips that fill the box ('I spent 42 dollars at Corner Market yesterday'). Buttons 'Check my note' (filled) and 'Speak instead'. Use the standard hero.",
+   "files": [
+    "modules/ai/notes/view.js"
+   ],
+   "routes": [
+    "ai/notes"
+   ],
+   "effort": "S"
+  },
+  {
+   "id": "p11-rules-empty",
+   "severity": 2,
+   "reach": "one",
+   "title": "With no rules, Rules shows an empty add form and the explanation, not the rule the app is about to write for you",
+   "evidence": "Hero 53 words; '0 rules. 12 transactions still uncategorized.'; then 'Add a rule' form with 'e.g. netflix' and a 31-item category list. The text itself says people rarely type rules. Screen: $SP/uxr/r1/p11/shots/data-transactions-rules.png",
+   "fix": "Owner chose forms open while a list is empty (2026-09-15): if kept, shorten the hero to 'Rules sort future imports for you. They appear here as you sort payees.' and make the filled action 'Sort the 12 waiting' (link to Categorize) with the form as the outlined '+ Add a rule' fold.",
+   "ownerDecision": true,
+   "files": [
+    "modules/transactions/rules/view.js"
+   ],
+   "routes": [
+    "transactions/rules"
+   ],
+   "effort": "S"
+  },
+  {
+   "id": "p11-categories-long",
+   "severity": 2,
+   "reach": "one",
+   "title": "Categories is a 1,650 px list of 27 rows, each with 'Edit >', for a page most people never need",
+   "evidence": "Six spending rows, '13 more categories', six income rows, '3 more categories', a card named 'Transfer between my accounts' holding one row of the same name ('12 transactions, $0' once data exists). Screen: $SP/uxr/r1/p11/shots/fam-transactions-categories.png",
+   "fix": "Open on 'The usual 27 categories are set up. Most people change nothing.' with two quiet rows 'Spending (19)' and 'Income (8)' and the filled '+ Add a category'; list inside the folds.",
+   "files": [
+    "modules/transactions/categories/view.js"
+   ],
+   "routes": [
+    "transactions/categories"
+   ],
+   "effort": "S"
+  },
+  {
+   "id": "p11-explain-picker",
+   "severity": 2,
+   "reach": "one",
+   "title": "Explain a page asks for one choice from a flat list of over 100 pages",
+   "evidence": "'Which page?' select runs from Dashboard to Required withdrawals; 'Emergency fund' appears twice and bar names differ from page names. A person starting from a page must hunt for it.",
+   "fix": "Preselect the page the person came from ('Explain Net worth' button as now), add a search or group the list by menu section, and disambiguate duplicates ('Emergency fund (money now)').",
+   "files": [
+    "modules/ai/explain/view.js"
+   ],
+   "routes": [
+    "ai/explain"
+   ],
+   "effort": "S"
+  },
+  {
+   "id": "p11-duplicates-dead-end",
+   "severity": 2,
+   "reach": "one",
+   "title": "Duplicates is a page whose whole content is 'No duplicates'",
+   "evidence": "The h1 states the answer as the title ('No duplicates'), the empty body says 'Nothing on file yet. Import a bank file first.' with no button; with data it is one sentence and nothing to do.",
+   "fix": "Title 'Double entries'; empty body gets one outlined 'Import a bank file'; with a clean result show 'Checked 132 transactions: no double entries.' and fold the page into a line on Import after each import.",
+   "files": [
+    "modules/transactions/duplicates/view.js"
+   ],
+   "routes": [
+    "transactions/duplicates"
+   ],
+   "effort": "S"
+  }
+ ],
+ "pageScores": [
+  {
+   "route": "transactions/import",
+   "score": 3,
+   "why": "Clean one-button first view, but silently picks the account and the empty plan sends you away and back."
+  },
+  {
+   "route": "transactions/ledger",
+   "score": 3,
+   "why": "Real data reads well but the tiles are half-sentences and the same uncategorized count is told three times."
+  },
+  {
+   "route": "transactions/categorize",
+   "score": 3,
+   "why": "Progress bar and File all are good; nine filled buttons, 'file' wording and no Undo on a rule-writing tap."
+  },
+  {
+   "route": "transactions/categories",
+   "score": 3,
+   "why": "Fine and calm, but a long list for a rarely used page."
+  },
+  {
+   "route": "transactions/rules",
+   "score": 3,
+   "why": "Plain, but opens on an empty form when the real work is on Categorize."
+  },
+  {
+   "route": "transactions/transfers",
+   "score": 3,
+   "why": "Hero answer is right; six repeated sentences and Unlink buttons bury it."
+  },
+  {
+   "route": "transactions/duplicates",
+   "score": 3,
+   "why": "Honest but a dead end with the answer used as the title."
+  },
+  {
+   "route": "transactions/reconcile",
+   "score": 2,
+   "why": "A full form with a duplicated overdrawn question and misaligned checkboxes; result line not first."
+  },
+  {
+   "route": "transactions/statements",
+   "score": 2,
+   "why": "Two warnings plus a form that cannot work on a phone alone; overflows sideways at 320 px."
+  },
+  {
+   "route": "ai/glossary",
+   "score": 3,
+   "why": "Search box is lovely; two chip clusters and an 11,000 px list with no way back up."
+  },
+  {
+   "route": "ai/notes",
+   "score": 3,
+   "why": "Useful idea, heaviest hero in the group and jargon button."
+  },
+  {
+   "route": "ai/reader",
+   "score": 4,
+   "why": "Short, one button, text stays private; names a document type picker clearly."
+  },
+  {
+   "route": "ai/assistant",
+   "score": 2,
+   "why": "Opens on an error with the filled button leading away, and 'Ollama'."
+  },
+  {
+   "route": "ai/explain",
+   "score": 3,
+   "why": "Good empty state ('Nothing to explain yet'); flat 100-item picker."
+  },
+  {
+   "route": "ai/critic",
+   "score": 4,
+   "why": "One sentence, one filled button, a quiet 'What the AI will read' fold."
+  },
+  {
+   "route": "ai/categorizer",
+   "score": 2,
+   "why": "Duplicate of Categorize with two filled buttons and counts in two units."
+  }
+ ],
+ "ideas": [
+  {
+   "title": "Sort cards: one payee at a time",
+   "why": "A select of 31 categories plus OK is the slowest way to sort 8 payees.",
+   "how": "Card per payee showing the shop, total and dates; three big category buttons (best guess, two likely) and 'Something else'. Swipe or tap; progress bar stays on top; ends on 'Done: see where the money goes' (Next)."
+  },
+  {
+   "title": "One trail: Import, Sort, Done",
+   "why": "Owner asked for a next part after every part; this group is the busiest chain and has none.",
+   "how": "A three-dot quiet trail under the hero (Pick file, Sort 12, See your money) on Import, Categorize and Ledger, each dot a link; the Next row follows it."
+  },
+  {
+   "title": "Payoff line after sorting",
+   "why": "The reward for sorting is an answer, not an empty list.",
+   "how": "When the last payee is sorted show 'Eating out is your biggest cost this month: $412' with a Next to Where the money goes."
+  },
+  {
+   "title": "Merge Categorize, Categorizer and Rules into 'Sort transactions'",
+   "why": "Three pages, one job, and the filled-button and wording problems all come from the split.",
+   "how": "One page: list of payees; 'Let the AI suggest' row when the helper answers; 'My rules (3)' fold for edits."
+  }
+ ],
+ "keep": [
+  "Ledger empty hero: one sentence on what to do first and a single filled 'Import a bank file', 'Add a transaction by hand' outlined",
+  "Categorize progress bar ('120 of 132 filed so far') and the filled 'File all 8 suggested' with the plain explanation of where suggestions come from",
+  "Import preview: button carries the count ('Import 10 transactions') and the notice 'Added 10 transactions from chase-checking.csv. Now give them a category.' lands where the eye is",
+  "Reconcile's reassurance 'Pressing Check doesn't change your plan.' and Glossary's 'Type a word, like Roth' search",
+  "Edit form for a transaction: 'Money out (I paid)' / 'Money in (I received)' and 'Just the amount; the choice above says which way.'"
+ ],
+ "coverage": "All 16 pages seen on a 390 px phone with H.family(), H.empty() and family plus invented bank lines (qa/fixtures/bank-lines.mjs); the Import flow run with qa/fixtures/chase-checking.csv; Categorize filed one payee; Ledger edit form opened and Delete tapped (native confirm); Check a statement run once; dark at 320 px for all 16 (overflow scan: only statements overflows, 353 px) plus screenshots of Categorize and Ledger; folds opened: Ledger Showing, Add category. Pages with requires ai (assistant, explain, critic, categorizer) or pc (statements) are hidden on a phone without a helper; I reviewed them as shown in the sandbox. Not reviewed in depth: ai/reader and ai/critic beyond text and first view; Duplicates with real duplicates; Transfers with waiting pairs; Rules with several rules; the 'Show more' ledger paging. About 31 tool calls and 24 images used."
+}

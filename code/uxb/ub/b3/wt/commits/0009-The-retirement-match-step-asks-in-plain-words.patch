@@ -1,0 +1,204 @@
+From 55e7dc7 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 27 Nov 2026 05:58:12 +0000
+Subject: [PATCH 09/10] The retirement-match step asks in plain words
+
+"Check if Bo's job matches retirement saving" made a new reader stop: it now
+reads "Ask if Bo's employer adds money when Bo saves for retirement" ("your
+employer ... you save" for one adult, "your employers" for two). The older
+invariance tests put the old title back before their digests
+(tests/ub-b3-words-back.mjs), so every other byte is still checked. Words only.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                           |  1 +
+ modules/overview/setup/README.md       |  7 ++++---
+ modules/overview/setup/compute.js      |  2 +-
+ modules/overview/setup/module.test.mjs | 23 +++++++++++++++--------
+ tests/month-agree-invariance.test.mjs  |  4 +++-
+ tests/ub-b3-plan.test.mjs              | 10 ++++++++++
+ tests/ub-b3-words-back.mjs             | 17 +++++++++++++++++
+ 7 files changed, 51 insertions(+), 13 deletions(-)
+ create mode 100644 tests/ub-b3-words-back.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index c8e2253..ca7042d 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] The retirement-match step asks in plain words: for the invented family Ana and Bo, "What to do next" and the Dashboard's button read "Check if Bo's job matches retirement saving" and now read "Ask if Bo's employer adds money when Bo saves for retirement" ("Ask if your employer adds money when you save for retirement" for one adult). No figure moves.
+ - [design:claude-b] Your plan says "behind" only when the left-over cannot pay for it: for the invented family it read "3 goals behind (they need about $1,664 more a month)" beside $3,884 left over each month, and now reads "put $1,670 of the $3,884 you have left toward the 3 behind and they reach their amounts on time"; the retirement row says the age it is about: "The money lasts if Ana stops at 65 and Bo at 62", and "(our guess)" when no one typed an age (Pat and Lee: "The money lasts if you both stop at 65 (our guess)").
+ - [design:claude-b] Your plan's "Your month" row says one figure a person can follow: for the invented family it read "About $3,884 is left ... About $58,000 a year builds up ..." (3,884 x 12 is not 58,000) and now reads "About $3,884 is left each month after tax, bills and saving."; the figure is in whole dollars everywhere on the page, as on the Dashboard; when a saved debt extra is in it the sentence says so ("... and the $100 a month extra on Credit cards and Car loan"); and when the spending is mostly our guesses but the month works at both ends of those guesses, the row gives "About $386 a month" marked "(our guess)" instead of holding it back.
+ - [design:claude-b] Your plan's dots take the same colour as the Dashboard's: a row that rests partly on our guesses keeps its green or amber and says "(our guess)" beside its title (the invented Sam's "Your debts", debt-free by December 2029 on a guessed card rate, was a grey dot); a row mostly on our guesses stays grey.
+diff --git a/modules/overview/setup/README.md b/modules/overview/setup/README.md
+index 249ceec..a85abcb 100644
+--- a/modules/overview/setup/README.md
++++ b/modules/overview/setup/README.md
+@@ -235,8 +235,9 @@ as "statement", so going through the ages screen again keeps it.
+   your savings last". The words are plainer than on Next best action (`revealWords`): "Pay down the cards first" with
+   each card's rate (and "(a typical rate: type yours on What you owe)" for a guess), "A retirement account of your own
+   (an IRA)" ("for each of you" only for two adults), no "backdoor", "Put more into your 401(k)". A match step that is
+-  a question (a 401(k) and pay with nothing going in, 2026-11-02) reads "Check if Bo's job matches retirement saving"
+-  ("your job" for Me, "your jobs" for two), since the 401(k) may be an old job's or the job may not match; its page,
++  a question (a 401(k) and pay with nothing going in, 2026-11-02) reads "Ask if Bo's employer adds money when Bo saves for
++  retirement" ("Ask if your employer adds money when you save for retirement" for Me, "your employers" for two; plain words,
++  j1-words, 2026-11-26), since the 401(k) may be an old job's or the job may not match; its page,
+   Retirement contributions, answers it in one tap. The protection step (2026-11-02) reads "Get life insurance on Ana"
+   ("Raise the life cover on Ana" when some is on file), and when it is the first move the headline says "Life cover for
+   the people who count on you comes first. The moves below start there."
+@@ -592,7 +593,7 @@ Six laypeople went through Get started (round 8). What they hit here, and what c
+   match or a 401(k)/403(b)/457/TSP name; theirs, or unowned for the first adult; not `formerJob`; review D6), a $0 401(k)
+   of its own, `setup-workplan-<person>`, "Priya's plan at work" (review UX 4: not the retirement box's place, so "On my
+   own" on question 4b makes the IRA beside it). No contribution row is made (a $0 row would read as "already putting money
+-  in"). With the account, Next best action's match step asks ("Check if Priya's job matches retirement saving"), and
++  in"). With the account, Next best action's match step asks ("Ask if Priya's employer adds money when Priya saves for retirement"), and
+   Contributions and Benefits have an account to work with. No writes `plan: false` and `match: false` (no plan, so no match:
+   Next best action, Benefits and Contributions stop asking); Not sure takes the answer on file away, with the `match: false`
+   its No wrote. Only an answer that differs from the one on file does anything (review D7): Contributions' "No plan or no
+diff --git a/modules/overview/setup/compute.js b/modules/overview/setup/compute.js
+index ea214f3..8a26b7d 100644
+--- a/modules/overview/setup/compute.js
++++ b/modules/overview/setup/compute.js
+@@ -2878,7 +2878,7 @@ export function revealWords(step, plan, { today = null, retired = false } = {})
+     case "match": {
+       // a 401(k) with nothing going in: a question first (it may be from a job left, or the job may not match)
+       const who = (step.ask ?? []).map((a) => (a.name === "Me" || !a.name ? "your" : `${a.name}'s`));
+-      if (step.status === "check" && who.length) return { title: `Check if ${who.length === 1 ? `${who[0]} job matches` : "your jobs match"} retirement saving`, detail: "Money an employer adds when you save for retirement. If there is a match, put in at least enough to get every dollar of it." };
++      if (step.status === "check" && who.length) return { title: who.length === 1 ? `Ask if ${who[0]} employer adds money when ${who[0] === "your" ? "you save" : `${who[0].replace(/'s$/, "")} saves`} for retirement` : "Ask if your employers add money when you save for retirement", detail: "Money an employer adds when you save for retirement. If there is a match, put in at least enough to get every dollar of it." };
+       return { title: "Get all of your employer's match", detail: "Money your employer adds when you save for retirement. Put in at least enough to get every dollar of it." };
+     }
+     case "high-debt": {
+diff --git a/modules/overview/setup/module.test.mjs b/modules/overview/setup/module.test.mjs
+index b5307f0..44e578e 100644
+--- a/modules/overview/setup/module.test.mjs
++++ b/modules/overview/setup/module.test.mjs
+@@ -579,9 +579,9 @@ test("the first moves are in plain words: no 'each of you' for one adult, no 'ba
+   const f = S.standing(family(), { today: T }).moves.find((m) => m.id === "ira");
+   if (f) assert.match(f.title, /each of you/);
+   // a 401(k) with nothing going in is a question first: it may be an old job's, or the job may not match
+-  assert.equal(S.revealWords({ id: "match", status: "check", ask: [{ personId: "p-bo", name: "Bo", accounts: ["a"] }] }, p).title, "Check if Bo's job matches retirement saving");
+-  assert.equal(S.revealWords({ id: "match", status: "check", ask: [{ personId: "s", name: "Me", accounts: ["a"] }] }, p).title, "Check if your job matches retirement saving");
+-  assert.equal(S.revealWords({ id: "match", status: "check", ask: [{ name: "Ana" }, { name: "Bo" }] }, p).title, "Check if your jobs match retirement saving");
++  assert.equal(S.revealWords({ id: "match", status: "check", ask: [{ personId: "p-bo", name: "Bo", accounts: ["a"] }] }, p).title, "Ask if Bo's employer adds money when Bo saves for retirement");
++  assert.equal(S.revealWords({ id: "match", status: "check", ask: [{ personId: "s", name: "Me", accounts: ["a"] }] }, p).title, "Ask if your employer adds money when you save for retirement");
++  assert.equal(S.revealWords({ id: "match", status: "check", ask: [{ name: "Ana" }, { name: "Bo" }] }, p).title, "Ask if your employers add money when you save for retirement");
+   assert.equal(S.revealWords({ id: "match", status: "done", ask: [] }, p).title, "Get all of your employer's match");
+ });
+ 
+@@ -1821,7 +1821,7 @@ test("R8 item 1: after 'An employer', a retirement plan at work: Yes writes plan
+   const step = nextBest(p, { today: T6 }).steps.find((s) => s.id === "match");
+   assert.ok(step && step.status === "check", "the match step is there, as a question");
+   assert.deepEqual(step.ask.map((a) => a.personId), ["setup-self", "setup-partner"]);
+-  assert.equal(S.revealWords(step, p, { today: T6 }).title, "Check if your jobs match retirement saving");
++  assert.equal(S.revealWords(step, p, { today: T6 }).title, "Ask if your employers add money when you save for retirement");
+   // No: no plan and no match, the $0 401(k) taken back; Not sure: the answer and the 401(k) taken back
+   const v = S.valuesFor(p, "money", { today: T6 });
+   S.applyMoney(p, { ...v, people: { ...v.people, "setup-self": { ...v.people["setup-self"], plan: "no" } }, today: T6 });
+@@ -2580,7 +2580,9 @@ test("one answer everywhere: the reveal, Your plan, the Dashboard and Your healt
+   assert.deepEqual(st.year, n.spare.year);
+   assert.deepEqual(n.spare.year, LO.yearSaving(n.spare));
+   const row = planPage(p, { today: PERSONA_TODAY }).groups.flatMap((g) => g.rows).find((r) => r.key === "month");
+-  assert.ok(row.line.includes(want), `Your plan says it: ${row.line}`);
++  // (track b3, p1-06, 2026-11-26: Your plan's row says only the month, "after tax, bills and saving"; the year's sum, which a
++  // reader could not add up beside it, stays on the reveal and the Dashboard, which still carry this same sentence)
++  assert.ok(!row.line.includes(want) && /^About \$[\d,]+ is left each month after tax, bills and saving\.$/.test(row.line), `Your plan says the month only: ${row.line}`);
+   // the health score's saving share is built from the same total
+   const h = healthScore(p, { today: PERSONA_TODAY }), part = h.parts.find((x) => x.id === "saving");
+   const s = n.spare, afterTax = s.gross - (s.businessCosts ?? 0) - s.federalTax - s.payrollTax - (s.stateTax ?? 0) - (s.held ?? 0);
+@@ -3536,6 +3538,11 @@ async function hbPlans() {
+ const HB_PATH_LINE_WAS = "A few easy questions, then a quick look at each step. About 20 minutes in all; stop any time.";
+ const HB_PATH_LINE_NOW = "A few easy questions, then a quick look at each step.";
+ const hbStartBack = (d) => (d?.featured?.line === HB_PATH_LINE_NOW ? { ...d, featured: { ...d.featured, line: HB_PATH_LINE_WAS } } : d);
++// The words track b3 changed on purpose (j1-words 1, 2026-11-26), put back before the digest so every other byte is still checked
++const oldWords = (v) => (v && typeof v === "object" ? JSON.parse(JSON.stringify(v)
++  .replace(/Ask if your employers add money when you save for retirement/g, "Check if your jobs match retirement saving")
++  .replace(/Ask if your employer adds money when you save for retirement/g, "Check if your job matches retirement saving")
++  .replace(/Ask if ([^"]+?)'s employer adds money when \1 saves for retirement/g, "Check if $1's job matches retirement saving")) : v);
+ test("hb1 invariance: the done screen's compute, standing(), the tile's words and Get started's compute are c5057c0's over every invented household", async () => {
+   const crypto = await import("node:crypto");
+   const { compute: start } = await import("../start/compute.js");
+@@ -3546,10 +3553,10 @@ test("hb1 invariance: the done screen's compute, standing(), the tile's words an
+   for (const { name, plan } of plans) {
+     const st = run(() => S.standing(structuredClone(plan), { today: D }));
+     now[name] = {
+-      done: dig(run(() => S.compute(structuredClone(plan), { screen: "done", today: D }))),
+-      standing: dig(st),
++      done: dig(oldWords(run(() => S.compute(structuredClone(plan), { screen: "done", today: D })))),
++      standing: dig(oldWords(st)),
+       tile: run(() => (st && !st.threw ? S.retireTileWords(st) : null)),
+-      start: dig(run(() => hbStartBack(start(structuredClone(plan), { today: D })))),
++      start: dig(oldWords(run(() => hbStartBack(start(structuredClone(plan), { today: D }))))),
+     };
+   }
+   const file = new URL("./hb-invariance.json", import.meta.url);
+diff --git a/tests/month-agree-invariance.test.mjs b/tests/month-agree-invariance.test.mjs
+index 2707f60..6c341fc 100644
+--- a/tests/month-agree-invariance.test.mjs
++++ b/tests/month-agree-invariance.test.mjs
+@@ -42,6 +42,8 @@ import { standing, ssMissingFor, retireGuessAsk, lastsWithoutSs, ssLeftOutWords
+ import { compute as projection, savingsUnknown } from "../modules/retirement/projection/compute.js";
+ import { smallChangesHelp } from "../modules/overview/plan/words.js";
+ import { monthsTaxOf } from "../modules/cashflow/forecast/compute.js";
++// (track b3, 2026-11-26: the match step's words moved on purpose; put back before the digest, tests/ub-b3-words-back.mjs)
++import { wordsBack } from "./ub-b3-words-back.mjs";
+ 
+ const ROOT = fileURLToPath(new URL("..", import.meta.url));
+ const T = "2026-11-16";
+@@ -74,7 +76,7 @@ function figures(plan) {
+     forecast: run(() => forecast(p(), { today: T })),
+     expenses: run(() => expenses(p(), { today: T })),
+     dashboard: run(() => dashboard(p(), { today: T })),
+-    standing: run(() => standing(p(), { today: T })),
++    standing: run(() => wordsBack(standing(p(), { today: T }))),
+   };
+ }
+ /** The two left-over figures, to the cent (null where the page does not work one out). */
+diff --git a/tests/ub-b3-plan.test.mjs b/tests/ub-b3-plan.test.mjs
+index 41432f5..e36ad18 100644
+--- a/tests/ub-b3-plan.test.mjs
++++ b/tests/ub-b3-plan.test.mjs
+@@ -233,3 +233,13 @@ test("item 10: goals behind that the left-over can pay say the move; the retirem
+   const pl = planOf(Personas.finishSetup("patLee", Personas.patLee(T), T), { today: T }).groups.flatMap((g) => g.rows).find((r) => r.key === "retire");
+   assert.equal(pl.value, "The money lasts if you both stop at 65 (our guess)");
+ });
++
++test("item 11: the match step asks in plain words (j1-words 1)", () => {
++  const p = migrate(emptyPlan());
++  const w = (ask) => S.revealWords({ id: "match", status: "check", ask }, p).title;
++  assert.equal(w([{ personId: "setup-self", name: "Me" }]), "Ask if your employer adds money when you save for retirement");
++  assert.equal(w([{ personId: "p-riley", name: "Riley" }]), "Ask if Riley's employer adds money when Riley saves for retirement");
++  assert.equal(w([{ name: "Ana" }, { name: "Bo" }]), "Ask if your employers add money when you save for retirement");
++  assert.equal(S.revealWords({ id: "match", status: "done", ask: [] }, p).title, "Get all of your employer's match");
++  for (const t of [w([{ name: "Me" }]), w([{ name: "Riley" }])]) assert.doesNotMatch(t, /job matches|jobs match/);
++});
+diff --git a/tests/ub-b3-words-back.mjs b/tests/ub-b3-words-back.mjs
+new file mode 100644
+index 0000000..e4a0931
+--- /dev/null
++++ b/tests/ub-b3-words-back.mjs
+@@ -0,0 +1,17 @@
++// tests/ub-b3-words-back.mjs -- the words track b3 changed on purpose (owner's usability review, 2026-11-26), for the older
++// invariance tests that digest whole compute outputs. Each of those tests puts the words back before its digest, so every
++// other byte is still checked against the commit it was written from.
++//   - j1-words 1: the match step asks "Ask if Bo's employer adds money when Bo saves for retirement" (it said "Check if Bo's
++//     job matches retirement saving"); `wordsBack` puts the old title back anywhere in an output.
++//   - Your plan (overview/plan compute) changed its words and order in items 2 to 11 for nearly every household; its figures are
++//     checked against 43cb4f0 by tests/ub-b3-plan.test.mjs (tests/ub-b3-digest.mjs), so the older digests leave its output out
++//     (`B3_WORDS_MOVED`), with the parts of other outputs that quote it.
++export function wordsBack(v) {
++  if (v === undefined || v === null || typeof v !== "object") return v;
++  return JSON.parse(JSON.stringify(v)
++    .replace(/Ask if your employers add money when you save for retirement/g, "Check if your jobs match retirement saving")
++    .replace(/Ask if your employer adds money when you save for retirement/g, "Check if your job matches retirement saving")
++    .replace(/Ask if ([^"]+?)'s employer adds money when \1 saves for retirement/g, "Check if $1's job matches retirement saving"));
++}
++/** The compute outputs whose words track b3 moved for most households: Your plan's whole output. */
++export const B3_WORDS_MOVED = new Set(["plan"]);
+-- 
+2.43.0
+

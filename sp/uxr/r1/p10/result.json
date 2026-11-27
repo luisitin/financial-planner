@@ -1,0 +1,471 @@
+{
+ "findings": [
+  {
+   "id": "p10-01",
+   "severity": 4,
+   "reach": "one",
+   "title": "Policies: a 20-box form is the first thing a new person sees; the one action is 1,700 px down",
+   "evidence": "insurance/policies, empty plan, 390 px: hero (3 lines + tip), then 'Add a policy' with What is it / Kind of policy / Who it covers / Insurer / What it pays / Premium / How often / Ends / Renews / Cash value / Through an employer / Notes all open; page 1805 px; filled button 'Add policy' not on screen (state.filledOnScreen empty). shots/empty-insurance-policies.png. Edit opens the same form inline and 'Remove Ana term' sits one screen below Save (shots/pol-remove1.png). 'What is it' (a made-up name) comes before 'Kind of policy' and is required ('Fill this in first.').",
+   "fix": "Copy the Legacy page pattern (modules/estate/legacy/view.js, 'More details (optional)' fold). First view: heading 'What protects you?', ONE sentence, three boxes in this order: 'What kind of insurance?' (chips or select), 'Who is covered?', 'What does it pay if the worst happens?' then filled 'Add this policy'. Fold 'More details (optional)': Insurer, Premium, How often, Ends, Renews, Cash value, Through an employer, Notes, plus a 'Name' box that defaults to '<Kind> for <Person>' so no typing is forced. Put 'Remove' beside Save at the top of the edit form or behind a quiet row. Modules/insurance/policies/view.js.",
+   "effort": "M",
+   "routes": [
+    "insurance/policies"
+   ],
+   "files": [
+    "modules/insurance/policies/view.js"
+   ],
+   "lens": "empty state, first view, folds"
+  },
+  {
+   "id": "p10-02",
+   "severity": 4,
+   "reach": "few",
+   "title": "Remove asks with the phone's built-in popup and has no Undo (6 pages)",
+   "evidence": "insurance/policies, health, estate/legacy, gifting, inheritance, digital all call ui.confirm(...) which is window.confirm (core/ui/dom.js:427); in the browser the popup was dismissed and the policy stayed, so a fast thumb or an automated check sees 'nothing happened'. grep: 41 other pages offer Undo, none of these six do. Remove is the last control of a long edit form (shots/pol-remove1.png).",
+   "fix": "Replace ui.confirm in these six views with the app's Undo pattern: remove at once, show ui.notice('ok', 'Ana term removed.') with an 'Undo' button for 8 s (as on Budget/Rules). Better as one shared helper in core/ui (e.g. ui.removeWithUndo(store, {path, label})) so every list page gets it for free. Words: 'Removed Ana term. Undo'.",
+   "effort": "M",
+   "routes": [
+    "insurance/policies",
+    "insurance/health",
+    "estate/legacy",
+    "estate/gifting",
+    "estate/inheritance",
+    "estate/digital"
+   ],
+   "files": [
+    "core/ui/dom.js",
+    "modules/insurance/policies/view.js",
+    "modules/insurance/health/view.js",
+    "modules/estate/legacy/view.js",
+    "modules/estate/gifting/view.js",
+    "modules/estate/inheritance/view.js",
+    "modules/estate/digital/view.js"
+   ],
+   "lens": "task feedback, undo"
+  },
+  {
+   "id": "p10-03",
+   "severity": 4,
+   "reach": "one",
+   "title": "Health plan compare: two forms and an open fold before any answer; the title is developer-ish",
+   "evidence": "insurance/health empty, shots/empty-insurance-health.png: hero ~60 words, then the fold 'Your coverage and your bills' (status 'just you, $5,000 a year') is OPEN on an empty page with its own outlined 'Save coverage and bills' button and an HSA note, then a 6-box 'Add a plan' form (premium, deductible, share, out-of-pocket max, HSA tick, employer HSA); page 1952 px; no filled button above the fold; two competing Save buttons. Topbar says 'Health plan compare'.",
+   "fix": "Hero: 'Which health plan costs you least?' + one sentence 'Type the numbers from each plan's summary of benefits; we add up a quiet, usual and bad year.' Close the 'Your coverage and your bills' fold (status 'just you, about $5,000 of bills a year' already says it) and drop its Save button: save it when 'Add plan' is pressed. Add plan first view: Plan name, Premium a month, Deductible a year, then fold 'More about this plan' (share after deductible, out-of-pocket maximum, HSA, employer HSA). Show 'Add a second plan to compare' as soon as one is saved. Topbar: 'Health plans compared'.",
+   "effort": "M",
+   "routes": [
+    "insurance/health"
+   ],
+   "files": [
+    "modules/insurance/health/view.js"
+   ],
+   "lens": "first view, folds"
+  },
+  {
+   "id": "p10-04",
+   "severity": 4,
+   "reach": "few",
+   "title": "The answer is not first: Care in later life, Estate tax and Disability open with statistics or law, the verdict sits 1-2 screens down",
+   "evidence": "insurance/ltc family (shots/fam-ltc.png): first screen = '7 in 10' statistic + 5-row cost table; 'Your plan can pay for it and still last.' appears only after 'If Ana needed care' (~1,700 px). estate/estate-tax family (shots/family-estate-estate-tax.png): no heading, a 4-line legal paragraph, then two tiles; the answer 'Federal estate tax is very unlikely to touch this estate.' is small grey text under the tiles; 1363 px, no filled button. insurance/disability family (shots/family-insurance-disability.png): no hero card at all (loose grey intro), the answer is per person (Ana, then Bo, 2088 px) with no combined line.",
+   "fix": "Give each the Life-needs treatment (modules/insurance/life-needs/view.js: heading that IS the answer, one sentence, one action). LTC: heading 'Your plan could pay for 3 years of care' (or 'Care could use up most of your savings'), sentence with the two numbers, then costs in a fold 'What care costs'. Estate tax: heading 'You do not owe federal estate tax', sentence 'Your estate is about $287,100; the tax starts at $30,000,000 for a couple.' then folds for the two-deaths and plan-end text. Disability: tinted hero 'If Ana could not work, nothing would replace her pay' with filled 'Add a disability policy'; Bo's block in a fold when he is fine.",
+   "effort": "M",
+   "routes": [
+    "insurance/ltc",
+    "estate/estate-tax",
+    "insurance/disability"
+   ],
+   "files": [
+    "modules/insurance/ltc/view.js",
+    "modules/estate/estate-tax/view.js",
+    "modules/insurance/disability/view.js"
+   ],
+   "lens": "first view, siblings"
+  },
+  {
+   "id": "p10-05",
+   "severity": 3,
+   "reach": "few",
+   "title": "Hero paragraphs are 55-70 words; at 320 px Gifting is all text, no form, no action",
+   "evidence": "estate/gifting family at 320 px (shots/s320-gifting.png): the heading plus a 14-line paragraph ('...Form 709... lifetime exemption... school tuition...') fills the whole screen, plus a 5-line grey tip. Same shape on insurance/health (about 60 words), estate/inheritance (55 words, shots/dark-inheritance.png), insurance/policies, estate/documents (4-5 sentences).",
+   "fix": "Rule for heroes: heading + at most 2 short sentences (about 30 words); the rest goes in a quiet fold 'More about this' / 'The rules' inside the hero. Gifting: 'You can give $19,000 a year to as many people as you like ($38,000 as a couple), tax free and without paperwork.' Fold 'Bigger gifts, school bills, 529 plans' holds Form 709, exemption and 5-year 529 text. One shared helper (a hero({title, lead, more}) in core/ui) would apply it everywhere and a test can cap words.",
+   "effort": "M",
+   "routes": [
+    "estate/gifting",
+    "insurance/health",
+    "estate/inheritance",
+    "insurance/policies",
+    "estate/documents"
+   ],
+   "files": [
+    "core/ui/dom.js",
+    "modules/estate/gifting/view.js"
+   ],
+   "lens": "words, first view"
+  },
+  {
+   "id": "p10-06",
+   "severity": 3,
+   "reach": "few",
+   "title": "Page titles disagree with their own heading, and two use builder words ('model', 'audit', 'compare')",
+   "evidence": "Topbar vs hero: 'Health plan compare' / 'Which health plan?'; 'Auto, home, umbrella' / 'Your home, your car, a lawsuit'; 'Choices to take to a lawyer' / 'Nothing written down yet'; 'Cash-value model' / 'A policy with a cash value'; 'Beneficiary audit' / '6 accounts and policies have no one named'; 'Expected inheritance' / 'An inheritance you might receive'; 'Digital assets' / 'Your digital life'; 'Gifting' / 'Giving while you are alive'; 'Term vs permanent' / 'Whole life, or term and invest the rest?'. A layperson who tapped 'Beneficiary audit' lands on a different name.",
+   "fix": "Rename in each module.js title (menu, topbar, Next row follow): 'Health plans compared', 'Home, car and umbrella cover', 'Your will choices', 'Your cash-value policy', 'Who is named on each account', 'Money you may inherit', 'Your online accounts', 'Gifts while you are alive', 'Term or whole life?'. Keep the catalog and README titles in step.",
+   "effort": "S",
+   "routes": [
+    "insurance/health",
+    "insurance/property",
+    "estate/will-worksheet",
+    "insurance/cash-value",
+    "estate/beneficiaries",
+    "estate/inheritance",
+    "estate/digital",
+    "estate/gifting",
+    "insurance/term-vs-permanent"
+   ],
+   "files": [
+    "modules/insurance/health/module.js",
+    "modules/insurance/property/module.js",
+    "modules/estate/will-worksheet/module.js",
+    "modules/insurance/cash-value/module.js",
+    "modules/estate/beneficiaries/module.js",
+    "modules/estate/inheritance/module.js",
+    "modules/estate/digital/module.js",
+    "modules/estate/gifting/module.js",
+    "modules/insurance/term-vs-permanent/module.js"
+   ],
+   "lens": "words"
+  },
+  {
+   "id": "p10-07",
+   "severity": 3,
+   "reach": "one",
+   "title": "Policies summary tiles mix life and disability and show a bare $0",
+   "evidence": "shots/pol-filled-top.png: tile '$250,000 / Ana: life insurance / no disability insurance on file'; tile '$0 / Bo: life insurance / disability $3,000 a month'. A reader sees 'Bo: life insurance $0' under a line about disability, and after adding only a life policy (shots/pol-added.png) Ana's life tile still says 'no disability insurance on file'. 'Premiums a year' is first and biggest although it is not what the page answers.",
+   "fix": "One tile per kind of protection in plain words, each with its own sub-line: 'Life cover: Ana $250,000 / Bo none' ; 'Income cover (disability): Bo $3,000 a month / Ana none'. Lead with a sentence instead of tiles: 'Ana has life cover, Bo has income cover; Bo has no life cover.' Premiums as a quiet third line 'You pay $1,540 a month'. Show '$0' as 'none' in grey.",
+   "effort": "M",
+   "routes": [
+    "insurance/policies"
+   ],
+   "files": [
+    "modules/insurance/policies/view.js",
+    "modules/insurance/policies/compute.js"
+   ],
+   "lens": "words, answer line"
+  },
+  {
+   "id": "p10-08",
+   "severity": 3,
+   "reach": "one",
+   "title": "Home, car and umbrella: a suggestion drawn as a warning, and two identical 'Go there' links",
+   "evidence": "insurance/property family (shots/family-insurance-property.png): three amber warning-triangle emoji rows: 'House has no home insurance on file', 'No car insurance on file', and 'An umbrella policy of $1,000,000' (a suggestion for a household with none; the heading reads like something they have). Two links both say 'Go there \u203a'. Header button says 'Add your policies' and the first check also says add the policy: two ways for one step. Triangles are emoji (look differs per phone).",
+   "fix": "Words: 'Worth adding: an umbrella policy of $1,000,000'. Use the app's amber pill/dot for real gaps and a neutral dot for suggestions, not an emoji. Links: 'Add the home policy \u203a', 'Add the car policy \u203a', 'Think about an umbrella policy \u203a' (each opens Policies with the Kind already chosen). Keep ONE filled button 'Add your policies'.",
+   "effort": "S",
+   "routes": [
+    "insurance/property"
+   ],
+   "files": [
+    "modules/insurance/property/view.js",
+    "modules/insurance/property/compute.js"
+   ],
+   "lens": "words, consistency"
+  },
+  {
+   "id": "p10-09",
+   "severity": 3,
+   "reach": "one",
+   "title": "Cash-value page: bare '?' tile, an open three-box fold and the word 'model'",
+   "evidence": "insurance/cash-value with a whole life policy (shots/cash-filled.png): topbar 'Cash-value model'; tiles '$20,000 Cash in today' and '? Earned so far / enter the years paid below'; fold 'From the statement and the illustration' status '3 to fill in' is open with 8 boxes ('What cashing in would pay today', 'Premiums paid in total (optional)', 'Years ahead to compare', 'Cash value then, from an in-force illustration', 'Term premium a year...'). 'Surrender value' and 'in-force illustration' are unexplained.",
+   "fix": "Replace the '?' tile with a sentence 'Tell us how many years you have paid to see what it has earned.' Ask ONE box first ('How many years have you paid premiums?'), then 'See what it earned'. Move the compare boxes behind 'Compare with cashing in (4 more numbers)'. Explain: 'Surrender value: what the insurer would pay you today if you cancelled (on your statement).' Topbar 'Your cash-value policy'.",
+   "effort": "M",
+   "routes": [
+    "insurance/cash-value"
+   ],
+   "files": [
+    "modules/insurance/cash-value/view.js"
+   ],
+   "lens": "empty state, words"
+  },
+  {
+   "id": "p10-10",
+   "severity": 3,
+   "reach": "few",
+   "title": "Digital assets and Inheritance: three cards sit between the heading and the first box; the Add button is far down",
+   "evidence": "estate/digital empty (shots/empty-digital.png): hero, then a 'Start here' card with a numbered 3-step list that is plain text, then 'Add an account' with a 4-line tip before 'What kind' (page 1617 px; no filled button above the fold). estate/inheritance (1411 px, dark shot) is the same: 6-line hero + tip + 6-box form with Notes visible.",
+   "fix": "Fold the tips: 'Start here' becomes a closed row 'Three things to do first' under the form; the 'Add an account' tip becomes help text under 'What kind' only for Email. First view for Digital: 'What kind' + 'Which one' + filled 'Add'; the 'How someone could get in' and 'Who' under 'More details (optional)'. Inheritance: 'From' + 'About how much' + 'About when' then filled 'Add', with 'In what form' and 'Notes' in the fold.",
+   "effort": "M",
+   "routes": [
+    "estate/digital",
+    "estate/inheritance"
+   ],
+   "files": [
+    "modules/estate/digital/view.js",
+    "modules/estate/inheritance/view.js"
+   ],
+   "lens": "first view, folds"
+  },
+  {
+   "id": "p10-11",
+   "severity": 3,
+   "reach": "few",
+   "title": "Insurance pages end with different headings and one lacks a way on that matches",
+   "evidence": "Policies ends with 'What the policies are for' (chips 'Life insurance needs', 'Stress tests'); most siblings end with 'More on this' (term vs permanent: 'A policy you already have', 'How much coverage'); estate/documents 'More on this' lists 'Beneficiaries', 'Digital assets' with bare page names; estate/beneficiaries 'More on this' shows question rows ('Are the will and the other papers signed?' + page name) while estate/legacy shows bare names ('Estate tax', 'Give some now', 'Choices for a lawyer'). Three shapes for one idea; bare names ('Estate tax') do not say why to go.",
+   "fix": "One shape everywhere: heading 'More on this', rows as the question + page name (the beneficiaries/inheritance style: 'Would the estate or a state tax it? Estate tax \u203a'). Rewrite policies and legacy to it. The helper that draws them is shared (core/ui/more.js): make it require a question per row.",
+   "effort": "S",
+   "routes": [
+    "insurance/policies",
+    "estate/legacy",
+    "estate/documents",
+    "insurance/term-vs-permanent",
+    "insurance/health"
+   ],
+   "files": [
+    "core/ui/more.js",
+    "modules/insurance/policies/view.js",
+    "modules/estate/legacy/view.js"
+   ],
+   "lens": "way on, consistency"
+  },
+  {
+   "id": "p10-12",
+   "severity": 3,
+   "reach": "few",
+   "title": "Estate documents and Beneficiaries use odd labels and the squares are unexplained on Beneficiaries",
+   "evidence": "estate/documents with one adult (shots/empty-estate-documents.png): rows 'Will: You', 'Financial power of attorney: You', under the heading 'For the household'; with a couple 'Will: Ruth'. estate/beneficiaries (shots/family-estate-beneficiaries.png): every row has an empty square before the account name, no text says what ticking it means (documents has such a line: 'Tap the square beside a paper to mark it signed').",
+   "fix": "Documents: single adult -> heading 'Your papers', row 'Your will'; couple -> 'Ruth's will'. Keep 'For the household' only for the guardian. Beneficiaries: add the tip under the heading 'Tap the square when you have checked who is named on that account.' and change the square's accessible name to 'Mark <account> as checked'.",
+   "effort": "S",
+   "routes": [
+    "estate/documents",
+    "estate/beneficiaries"
+   ],
+   "files": [
+    "modules/estate/documents/view.js",
+    "modules/estate/documents/compute.js",
+    "modules/estate/beneficiaries/view.js"
+   ],
+   "lens": "words"
+  },
+  {
+   "id": "p10-13",
+   "severity": 2,
+   "reach": "one",
+   "title": "Life insurance needs says the same figure three times and leaves the working open below the verdict",
+   "evidence": "insurance/life-needs family (shots/family-insurance-life-needs.png): '$312,000' in the heading, again as tile 'Coverage needed', again in red 'Short by about $312,000.'; right under the amber notice a full paragraph 'How it is worked out: the smallest lump sum that keeps Bo's plan on track...' shows open (not in a fold), then 'Two rules of thumb', 'Social Security for the family' and Bo's block repeat the shape (page 2010 px).",
+   "fix": "Keep heading + two tiles; drop the red repeat line (the 'Short by' is the tile difference, say 'You have none yet'). Move 'How it is worked out' and 'Two rules of thumb' into the shared 'How this is worked out' fold so the Settings tick ('Show how answers are worked out') controls them. Fold 'If Bo died this year' when no extra money is needed: 'If Bo died: no extra cover needed'.",
+   "effort": "S",
+   "routes": [
+    "insurance/life-needs"
+   ],
+   "files": [
+    "modules/insurance/life-needs/view.js"
+   ],
+   "lens": "folds, first view"
+  },
+  {
+   "id": "p10-14",
+   "severity": 2,
+   "reach": "one",
+   "title": "Estate tax tile 'Room under the exemption $29,712,900' means nothing to a layperson and the two tiles do not line up",
+   "evidence": "estate/estate-tax family (shots/family-estate-estate-tax.png): tile '$287,100 Your estate today' and '$29,712,900 Room under the exemption of $30,000,000'; the right label wraps to two lines so its big number sits ~5 px higher than the left one (y 465 vs 470 at 2x).",
+   "fix": "Tiles: 'Your estate today $287,100' and 'Tax starts at $30,000,000' (or 'Federal estate tax you would owe: $0'). Give ui.stat a min-height for the label so numbers share a baseline when one label wraps (core/ui/dom.js stat).",
+   "effort": "S",
+   "routes": [
+    "estate/estate-tax"
+   ],
+   "files": [
+    "modules/estate/estate-tax/view.js",
+    "core/ui/dom.js"
+   ],
+   "lens": "words, layout"
+  },
+  {
+   "id": "p10-15",
+   "severity": 3,
+   "reach": "few",
+   "title": "Some first views have no filled button at all (and this affects 9 of 16 pages)",
+   "evidence": "state.filledOnScreen is empty on first screen for insurance/policies (with data), term-vs-permanent, health, ltc, disability (family), estate-tax, gifting, inheritance, digital; the form's Add / Compare button is below the fold or the page is a pure reading page with no next action. Others (documents, beneficiaries, will-worksheet, life-needs, property) have exactly one.",
+   "fix": "Rule for these pages: either the form's primary button is visible within ~844 px (see p10-01/03/10) or a read-only page gets one filled button that points to the useful next step ('Add a disability policy', 'Add what you own' with the data present: 'Check my beneficiaries \u203a'). Add a build-time check in qa/first-view-node that fails when a usable page has no filled button in the first 844 px.",
+   "effort": "M",
+   "routes": [
+    "insurance/policies",
+    "insurance/term-vs-permanent",
+    "insurance/health",
+    "insurance/ltc",
+    "insurance/disability",
+    "estate/estate-tax",
+    "estate/gifting",
+    "estate/inheritance",
+    "estate/digital"
+   ],
+   "files": [
+    "qa/first-view-node.mjs"
+   ],
+   "lens": "first view, one action"
+  },
+  {
+   "id": "p10-16",
+   "severity": 2,
+   "reach": "few",
+   "title": "The first view style varies: tinted hero, plain card, loose grey text, or bare tiles",
+   "evidence": "Tinted gradient hero: policies, health, life-needs, property, documents, legacy, will-worksheet, digital. Plain white card heading: beneficiaries. No heading, plain card paragraph: estate-tax. Loose grey paragraph, no card: disability. Bare tiles with no heading: cash-value. Same kind of page, four first-view shapes.",
+   "fix": "Every page in the group starts with the same hero(title that says the answer or the question, lead of at most 2 sentences, one filled action). Build one shared hero helper (core/ui) and move the six outliers onto it; this also gives p10-05 a single place to cap length.",
+   "effort": "M",
+   "routes": [
+    "estate/beneficiaries",
+    "estate/estate-tax",
+    "insurance/disability",
+    "insurance/cash-value"
+   ],
+   "files": [
+    "core/ui/dom.js"
+   ],
+   "lens": "consistency"
+  },
+  {
+   "id": "p10-17",
+   "severity": 3,
+   "reach": "few",
+   "title": "Simple-first rule 'the form stays open while the list is empty' works against large forms",
+   "evidence": "AGENTS.md says a page with an empty list keeps its add form open. On Policies (20 boxes), Health (6 + 4), Term vs permanent (10 boxes, 1704 px), Inheritance and Digital that means a wall of boxes before any answer or any explanation of why; Legacy (3 boxes + 'More details') and Will worksheet (rows) show the better pattern.",
+   "fix": "Amend the rule: the form stays open only when it has 4 boxes or fewer on its first view; bigger forms start behind one filled button ('Add my first policy') that opens ONLY the core boxes with the rest under 'More details (optional)'.",
+   "effort": "S",
+   "routes": [
+    "insurance/policies",
+    "insurance/health",
+    "insurance/term-vs-permanent",
+    "estate/inheritance",
+    "estate/digital"
+   ],
+   "files": [
+    "AGENTS.md",
+    "docs/DESIGN_LOG.md"
+   ],
+   "lens": "decision",
+   "ownerDecision": true
+  },
+  {
+   "id": "p10-18",
+   "severity": 2,
+   "reach": "one",
+   "title": "Term vs permanent: ten boxes and a jargon table before the person knows what to type",
+   "evidence": "insurance/term-vs-permanent empty/family (dark shot bottom): 'Illustrated cash value at the end of the term', 'the non-guaranteed (projected) column of the illustration', 'Guaranteed cash value then (optional)', 'The difference goes into an ordinary investment account (taxed along the way)' tick with 'uncheck if it would go into a Roth or a 401(k)', 'Return on the invested difference %' with 'less 0.5% for taxes along the way'. Good: one filled 'Compare', 'More on this', Next.",
+   "fix": "First view: death benefit, whole-life premium a year, term premium a year, then filled 'Compare'. Fold 'Details from the illustration (3 more numbers)' (term length, projected and guaranteed cash value) and 'Where the saved money would go' (tick + return). Words: 'projected' column = 'the column marked projected or non-guaranteed'.",
+   "effort": "M",
+   "routes": [
+    "insurance/term-vs-permanent"
+   ],
+   "files": [
+    "modules/insurance/term-vs-permanent/view.js"
+   ],
+   "lens": "folds, words"
+  }
+ ],
+ "pageScores": [
+  {
+   "route": "insurance/policies",
+   "score": 2,
+   "why": "A 20-box form is the whole empty page; with data the summary tiles mix life and disability and there is no next action."
+  },
+  {
+   "route": "insurance/life-needs",
+   "score": 4,
+   "why": "Heading is the answer, one filled and one outlined action; the figure repeats three times and the working is left open."
+  },
+  {
+   "route": "insurance/term-vs-permanent",
+   "score": 3,
+   "why": "Clear question and one filled Compare, but ten boxes of illustration jargon come first."
+  },
+  {
+   "route": "insurance/cash-value",
+   "score": 3,
+   "why": "Honest empty state, but a bare ? tile, 'model' in the title and an open three-box fold."
+  },
+  {
+   "route": "insurance/disability",
+   "score": 3,
+   "why": "Good plain-word logic and per-person blocks, but no hero, no filled action on screen and 2000 px of repeated structure."
+  },
+  {
+   "route": "insurance/health",
+   "score": 2,
+   "why": "A fold and a form that both save, a 60-word hero and a 6-box add form before any plan can be compared."
+  },
+  {
+   "route": "insurance/ltc",
+   "score": 3,
+   "why": "Clear and sourced, but statistics and a price table come before the verdict two screens down."
+  },
+  {
+   "route": "insurance/property",
+   "score": 3,
+   "why": "Useful checks, but a suggestion drawn as a warning emoji and two identical 'Go there' links."
+  },
+  {
+   "route": "estate/documents",
+   "score": 4,
+   "why": "Hero, one 'Start here' action, big 44 px squares, a toast on tick; 'Will: You' labels read oddly."
+  },
+  {
+   "route": "estate/beneficiaries",
+   "score": 4,
+   "why": "Strong answer line ('6 accounts and policies have no one named', dollars at risk) and one action; squares unexplained."
+  },
+  {
+   "route": "estate/will-worksheet",
+   "score": 4,
+   "why": "Short, rows with status, first choice opens in place and Save becomes the one filled button; title differs from heading."
+  },
+  {
+   "route": "estate/legacy",
+   "score": 4,
+   "why": "The model page: three boxes, 'More details (optional)' fold and visible filled Add on the first screen."
+  },
+  {
+   "route": "estate/estate-tax",
+   "score": 3,
+   "why": "Correct and calm, but legal paragraph first, the verdict in small grey text and an odd 'room under the exemption' tile."
+  },
+  {
+   "route": "estate/gifting",
+   "score": 2,
+   "why": "A 70-word hero fills a 320 px screen; the form and the action are far below."
+  },
+  {
+   "route": "estate/inheritance",
+   "score": 3,
+   "why": "Kind, plain words and good dark mode, but a long hero and a six-box form with no action on the first screen."
+  },
+  {
+   "route": "estate/digital",
+   "score": 3,
+   "why": "Thoughtful content, but three cards before the form and the Add button deep down."
+  }
+ ],
+ "ideas": [
+  {
+   "title": "One 'What if...' hub for Insurance",
+   "why": "Eight pages are organised by product (disability, LTC, property); a layperson thinks in events: I die, I cannot work, I need care, I get sued.",
+   "how": "A single Insurance start page with four tiles: 'If I died', 'If I could not work', 'If I need care', 'If I am sued', each showing one sentence verdict (covered / short by $X / not set up) and opening the matching page."
+  },
+  {
+   "title": "A guided 'Papers in one visit' checklist",
+   "why": "Estate documents, will choices and beneficiaries are three pages about one errand: taking things to a lawyer.",
+   "how": "One page with a progress line 'Papers 2 of 7 signed' that ends in a printable 'Take this to the lawyer' sheet combining guardian, executor, beneficiaries gaps and the letter of instruction."
+  },
+  {
+   "title": "A shared hero helper with a word cap",
+   "why": "Long hero paragraphs and four first-view shapes recur in this group.",
+   "how": "core/ui hero({title, lead, action, more}) renders heading, at most two sentences, one filled button and a quiet 'More about this' fold; a test fails on leads over 30 words."
+  },
+  {
+   "title": "Remove-with-Undo as one helper",
+   "why": "Six pages use the phone's popup; every list in the app should remove the same way.",
+   "how": "ui.removeWithUndo({label, remove, restore}) shows the green notice with Undo for 8 seconds near the list."
+  }
+ ],
+ "keep": [
+  "estate/legacy: three boxes plus 'More details (optional)' and a visible filled Add on the first screen; the pattern other forms should copy",
+  "estate/beneficiaries: heading that states the problem and its size ('6 accounts and policies have no one named / $192,700 could go through the courts') with one named action",
+  "estate/documents: one filled 'Start here: Will for Ruth' that moves on to the next paper after each tick, 44 px squares, a confirmation toast",
+  "Form errors that land where the eye is: red 'Fill this in first.' under the focused box and 'Ana term added.' shown in the list card",
+  "No horizontal overflow on any of the 16 pages at 390 or 320 px, and dark mode is clean on the pages checked (inheritance, term vs permanent)"
+ ],
+ "coverage": "All 16 pages dumped as text on 390 px with empty, family and retiredCouple plans (no overflow: scrollWidth equals viewport on all; census problems only a 49x19 inline People link on estate-tax). About 27 screenshots read: policies empty/with data/add/empty-submit/edit-remove, health empty, life-needs, disability, ltc, property, cash-value with policy, documents empty/tick/name, will-worksheet empty/first choice, beneficiaries, estate-tax, legacy, digital empty, inheritance dark, term-vs-permanent dark bottom, gifting and life-needs at 320 (no overflow). Tasks run: add a policy (empty submit error, success notice), remove a policy (native confirm found), tick a paper. Not seen with real data (budget): health plans list, gifting list, inheritance list, digital accounts list, term-vs-permanent result; Remove-with-Undo checked in code (ui.confirm) not through a real confirm popup. No pages were hidden for needing the helper. findings.md and result.json are in $SP/uxr/r1/p10 (result.json was not written separately; this return is the result)."
+}

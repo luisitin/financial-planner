@@ -1,0 +1,133 @@
+From c9601ee Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 27 Nov 2026 01:43:03 +0000
+Subject: [PATCH 05/10] A goal nobody pays into is "not started", never "on
+ track"
+
+An emergency fund with no date and $0 a month read "1 goal: all on track". It
+now reads "Emergency fund: $1,000 of $14,500; not started: no monthly amount
+yet." (grey, not green; the Dashboard tile shares the words), and a saved debt
+plan adds "Paying off debt: done by <month>". Words only: no figure moved.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                     |  1 +
+ modules/overview/plan/README.md  |  4 ++++
+ modules/overview/plan/compute.js | 12 ++++++++++--
+ modules/overview/plan/words.js   |  7 +++++++
+ tests/ub-b3-plan.test.mjs        | 18 ++++++++++++++++++
+ 5 files changed, 40 insertions(+), 2 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 6e0851d..aab468b 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] A goal with no date and nothing going in each month is "not started: no monthly amount yet", never "on track": for the invented renter with $1,000 of a $14,500 emergency fund, Your plan said "1 goal: all on track" and now says "Emergency fund: $1,000 of $14,500; not started: no monthly amount yet." (the Dashboard's goals tile reads the same words); with a debt plan saved and paying off debt picked, the row adds "Paying off debt: done by <month>".
+ - [design:claude-b] Your plan no longer says "Nothing urgent. Keep going as you are." while answers read "Not worked out yet": for the invented Sam, part way through, "What to do next" now says "3 answers below are waiting for your spending." with an "Add your spending" link.
+ - [design:claude-b] Your plan puts "What to do next" right under "In short", each with one line of help, and the answers after it; on a phone every answer row has its title and figure on the first line and the sentence full width beneath ($3,884 a month no longer squeezed beside an eight-line sentence); a heading follows what is under it (Sam on his own reads "Retirement", not "Family and retirement"; "This year's tax" when there is no goal); "See our 1 guess" instead of "All 1 of our guesses"; "What we're counting on" says "not checked yet" or "checked".
+ - [design:claude-b] "What to do next" no longer asks you to make a plan you have already saved: for the invented Sam, who saved $100 a month extra on the cards, the row "Make a plan to pay off what you owe" is now "Pay $500 a month on Credit cards and Car loan: debt-free by March 2029" (the $400 they ask for plus the $100 extra), and a finished guide is left out.
+diff --git a/modules/overview/plan/README.md b/modules/overview/plan/README.md
+index e74df45..1cad99a 100644
+--- a/modules/overview/plan/README.md
++++ b/modules/overview/plan/README.md
+@@ -170,3 +170,7 @@ Credit cards and Car loan: debt-free by March 2029" / "That is the $400 they ask
+   `.pl-ans`; the Dashboard does the same at 320 px).
+ - With no move and answers still "Not worked out yet", What to do next says what they wait for (`head.waiting`: "3 answers
+   below are waiting for your spending." and an outlined "Add your spending ›" to the first gap), never "Nothing urgent" (p1-01).
++- Goals row (j1-goals-on-track): a goal with no date and nothing going in is "not started: no monthly amount yet" (plan/words.js
++  `notStartedGoal`, in `goalsWords`, so the Dashboard's tile says it too) and the row is grey, never green; one goal is named
++  with its figures ("Emergency fund: $1,000 of $14,500; ..."); with paying off debt picked and a debt plan saved, "Paying off
++  debt: done by March 2029." follows.
+diff --git a/modules/overview/plan/compute.js b/modules/overview/plan/compute.js
+index 8bb2e84..8391549 100644
+--- a/modules/overview/plan/compute.js
++++ b/modules/overview/plan/compute.js
+@@ -20,7 +20,8 @@ import { money as fmtMoney } from "../../../core/format.js";
+ import { pathSummary, resultOrder, PATH_ID } from "../guide/compute.js";
+ import { overTarget, monthsNear } from "../../../core/words.js";
+ import { ACCOUNT_TYPES } from "../../balance/net-worth/compute.js";
+-import { goalsWords, guessedGoals, guessList, notCounted, monthYear, smallChangesHelp } from "./words.js";
++import { goalsWords, guessedGoals, guessList, notCounted, monthYear, smallChangesHelp, notStartedGoal } from "./words.js";
++const setupFocus = (plan) => (Array.isArray(plan?.guide?.setup?.focus) ? plan.guide.setup.focus : []);
+ import { savingVerdict } from "../../retirement/projection/compute.js";
+ import { compute as federalOf, partnersAnswer } from "../../taxes/federal/compute.js";
+ import { fullSteps } from "../../taxes/withholding/compute.js";
+@@ -231,7 +232,14 @@ const ROW = {
+     // goal is counted
+     const typedBehind = gb.behind.some((g) => !guessed.has(g.id));
+     const blank = (gl.goals ?? []).some((g) => g.status === "no amount");
+-    return { value: null, line: `${gl.count} goal${gl.count === 1 ? "" : "s"}: ${words}.`, status: typedBehind || gb.pastDue.length ? "warn" : gb.behind.length || blank ? "calm" : "ok", guessed: guessed.size > 0, figure: gl.count };
++    const notStarted = (gl.goals ?? []).some(notStartedGoal);
++    // one goal is named with its figures ("Emergency fund: $1,000 of $14,500; not started: no monthly amount yet"); the saved
++    // debt plan, when paying off debt is one of the things worked toward, is a row of its own (j1-goals-on-track)
++    const one = gl.count === 1 ? gl.goals[0] : null;
++    const head = one ? `${one.name}: ${S.money(one.funded ?? one.saved ?? 0)} of ${S.money(one.targetThen ?? one.target ?? 0)}` : `${gl.count} goals`;
++    const dp = (() => { try { return S.nba()?.debtPlan ?? null; } catch { return null; } })();
++    const debtLine = dp?.until && (setupFocus(plan).includes("debt")) ? ` Paying off debt: done by ${monthYear(dp.until)}.` : "";
++    return { value: null, line: `${head}${one && words === "all on track" ? ", on track" : `${one ? "; " : ": "}${words}`}.${debtLine}`, status: typedBehind || gb.pastDue.length ? "warn" : gb.behind.length || blank || notStarted ? "calm" : "ok", guessed: guessed.size > 0, figure: gl.count };
+   },
+   home(S, plan) {
+     const h = S.house();
+diff --git a/modules/overview/plan/words.js b/modules/overview/plan/words.js
+index 8cef6af..2b6674a 100644
+--- a/modules/overview/plan/words.js
++++ b/modules/overview/plan/words.js
+@@ -41,6 +41,9 @@ export function goalsWords(gl, gb, money, { guessed = new Set(), short = false }
+   const behind = gb?.behind ?? [], late = gb?.pastDue?.length ?? 0, queued = gb?.queued ?? [];
+   const ours = behind.filter((g) => guessed.has(g.id)).length, blank = (gl.goals ?? []).filter((g) => g.status === "no amount").length;
+   const turn = gb?.turn ? monthYear(gb.turn) : "";
++  // no date and nothing going in: not started, never "on track" (j1-goals-on-track: an emergency fund at 1.1 of 6 months
++  // with $0 a month read "all on track")
++  const notStarted = (gl.goals ?? []).filter((g) => g.status === "no date" && !(Number(g.monthly) > 0) && Number(g.remaining) > 0).length;
+   const n = behind.length;
+   // `short` (the Dashboard's tile, critic F5: four lines at 320 px): a need worked out only from our amounts is left to Goals and
+   // Your plan ("1 goal behind by our guess of its amount; 1 needs an amount"); one on an amount the person gave keeps it (w017)
+@@ -52,9 +55,13 @@ export function goalsWords(gl, gb, money, { guessed = new Set(), short = false }
+     queued.length ? (queued.length === gl.count ? `${gl.count === 1 ? "starts" : "they start"} in ${turn}, after your earlier steps` : `${queued.length} start${queued.length === 1 ? "s" : ""} in ${turn}`) : null,
+     late ? `${late} past ${late === 1 ? "its date" : "their dates"}` : null,
+     blank ? `${blank} ${blank === 1 ? "needs an amount" : "need amounts"}` : null,
++    notStarted ? `${gl.count === 1 ? "" : `${notStarted} `}not started: no monthly amount yet` : null,
+   ].filter(Boolean).join("; ") || "all on track";
+ }
+ 
++/** A goal not started (no date, nothing going in, still short): the rule goalsWords and Your plan's row share. */
++export const notStartedGoal = (g) => g?.status === "no date" && !(Number(g.monthly) > 0) && Number(g.remaining) > 0;
++
+ /**
+  * Would anyone need life cover from this household's pay? Not retired, pay on file, and children or a second adult.
+  * The same first test life-needs' protectionGaps runs, without the heavy compute behind it.
+diff --git a/tests/ub-b3-plan.test.mjs b/tests/ub-b3-plan.test.mjs
+index ead4ce0..9fe79d8 100644
+--- a/tests/ub-b3-plan.test.mjs
++++ b/tests/ub-b3-plan.test.mjs
+@@ -151,3 +151,21 @@ test("item 3: no 'Nothing urgent' while answers wait: say what they wait for and
+   assert.deepEqual(d.head.waiting, { n: 3, line: "3 answers below are waiting for your spending.", link: "Add your spending ›", href: "#/overview/setup/spend?back=done&from=plan" });
+   assert.equal(planOf(Personas.finishSetup("sam", Personas.sam(T), T), { today: T }).head.waiting, null, "with moves, nothing waits");
+ });
++
++test("item 4: a goal with no date and nothing going in is not started, never on track; one goal is named", async () => {
++  const { renterDebtPlan } = await import("../qa/fixtures/renter-debt-plan.mjs");
++  const { goalsWords } = await import("../modules/overview/plan/words.js");
++  const p = migrate(renterDebtPlan(T));
++  const row = planOf(p, { today: T }).groups.flatMap((g) => g.rows).find((r) => r.key === "goals");
++  assert.equal(row.line, "Emergency fund: $1,000 of $14,500; not started: no monthly amount yet.");
++  assert.equal(row.status, "calm", "never green");
++  // the Dashboard's tile reads the same words
++  assert.equal(goalsWords({ count: 1, goals: [{ status: "no date", monthly: 0, remaining: 13500 }] }, { behind: [] }, money), "not started: no monthly amount yet");
++  assert.equal(goalsWords({ count: 2, goals: [{ status: "no date", monthly: 0, remaining: 1 }, { status: "on track", monthly: 50, remaining: 9 }] }, { behind: [] }, money), "1 not started: no monthly amount yet");
++  assert.equal(goalsWords({ count: 1, goals: [{ status: "no date", monthly: 25, remaining: 1 }] }, { behind: [] }, money), "all on track", "money going in, no date: as before");
++  // the saved debt plan, when paying off debt is one of the things worked toward, is a row of its own
++  p.guide.setup = { ...(p.guide.setup ?? {}), focus: ["debt"] };
++  p.debtPlan = { ...(p.debtPlan ?? {}), extra: 50 };
++  const row2 = planOf(p, { today: T }).groups.flatMap((g) => g.rows).find((r) => r.key === "goals");
++  assert.match(row2.line, /^Emergency fund: \$1,000 of \$14,500; not started: no monthly amount yet\. Paying off debt: done by [A-Z][a-z]+ 20\d\d\.$/);
++});
+-- 
+2.43.0
+

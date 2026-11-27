@@ -1,0 +1,179 @@
+From 2055390 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 27 Nov 2026 01:08:53 +0000
+Subject: [PATCH 07/10] Typing left behind is said on the next page
+
+Leaving a page forward with a form typed in and not saved, the next page
+opens with one amber line naming it ('Piano lessons ($90) on Your month
+was not added.') with 'Go back and add it' and 'Let it go'. core/place.js
+gains unsavedOn, typedSummary and forgetPage. Finding j2-F40.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md               |  1 +
+ core/app.js                | 26 +++++++++++++++++++++++---
+ core/place.js              | 19 +++++++++++++++++++
+ core/shell-words.js        | 17 +++++++++++++++++
+ tests/ub-b2-shell.test.mjs | 20 ++++++++++++++++++++
+ 5 files changed, 80 insertions(+), 3 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 25375d3..00f2b88 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Leaving a page by Next, "Continue your plan" or the menu with an add form half typed now says so at the top of the next page: for the invented family Ana and Bo, typing "Piano lessons" and 90 on Your month and going on to Your debts showed nothing and the $90 was simply not in the plan; Your debts now opens with the amber line "Piano lessons ($90) on Your month was not added." and two buttons, "Go back and add it ›" (the typing is still there) and "Let it go". Back, Forward and a reload never show it.
+ - [design:claude-b] Each step of Your plan has one name and a slim strip: for the invented family Ana and Bo on step 2 the card at the top (about 250 px: "Your plan · Step 2 of 8", a three-line instruction, "You can leave any time...", two links on two baselines) is now one line "Step 2 of 8 · Your month" with its track (about 76 px with "Done? Go to Next ↓"), so the $3,884 left over each month starts 180 px higher; the top bar reads "Your month" (it read "Expenses") and the card at the foot "Step 2 of 8 · Your month" (it read "See what's left each month"). Next is outlined while an add form is open (one filled button, "Add expense"), and "Show me where" appears only when the place is below the first screen, with a short note under the top bar ("Tap Save plan to keep this payoff order.") that goes after 5 seconds or at the first scroll (it was the whole instruction again, pinned to the bottom with an OK button).
+ - [design:claude-b] A save's green line no longer ends "1 of our guesses moved with it.": for the invented typed-in family Ana and Bo, "Weekend tutoring added. 1 of our guesses moved with it." now reads "Weekend tutoring added." (the guess that moved, Social Security at full age, $2,910 to $3,006 a month, is shown on another page and on Our guesses for you); a guess shown on the page being saved is named with its old and new figure, as in "Our guess for groceries went from $620 a month to $640 a month."
+ - [design:claude-b] The quiet "Continue your plan" row at the foot of a page never links to the page it sits on: for the invented freelancer on Expenses it read "Continue your plan: Enter what goes out ›" and did nothing; it now says "You are on the next step of your plan: enter what goes out." And an empty page whose own filled button is "Set up my plan ›" (Monthly check-in, Next best action, Plan health score, Our guesses for you) no longer shows the same link a second time under it.
+diff --git a/core/app.js b/core/app.js
+index e9e0912..0890fd0 100644
+--- a/core/app.js
++++ b/core/app.js
+@@ -25,7 +25,7 @@ import { detail } from "./ui/more.js";
+ import { look, HIDE_WORDS } from "./look.js";
+ import { showDemoBar, takeLeft } from "./demo/bar.js";
+ import { leftWords } from "./demo/names.js";
+-import { movedWords } from "./shell-words.js";
++import { movedWords, unsavedWords, UNSAVED_WAYS } from "./shell-words.js";
+ 
+ const modules = new Map();          // "group/id" -> manifest
+ const broken = [];                  // modules that failed to import (shown on the dashboard)
+@@ -458,10 +458,17 @@ async function show(route, { keepScroll = false, entry = null } = {}) {
+   addEventListener("planner:reveal", onReveal);
+   try {
+   const snap = keepScroll ? place.before() : null;
+-  let rec = null;
++  let rec = null, carried = null;
+   if (!keepScroll) {
+     document.querySelector(".save-echo")?.remove();   // a note belongs to the page it was said on
+-    if (entry?.from && drawnSeq === seq - 1) { place.leave(entry.from.n, entry.from.href); keepWays(entry.from.n, document.getElementById("content")); }   // the entry left, with its address (and a one-tap change's way back)
++    if (entry?.from && drawnSeq === seq - 1) {
++      const leftTitle = document.getElementById("page-title")?.textContent ?? "";
++      place.leave(entry.from.n, entry.from.href); keepWays(entry.from.n, document.getElementById("content"));   // the entry left, with its address (and a one-tap change's way back)
++      // left forward (Next, Continue your plan, a menu pick) with a form typed in and not saved: the next page says so at its
++      // top, with the way back to it (j2-F40); Back, Forward and a reload never do
++      const fromKey = place.pageKeyOf(entry.from.href);
++      if (entry.kind === "new" && fromKey !== place.pageKeyOf(location.hash)) { const left = place.unsavedOn(fromKey); if (left.length) carried = { key: fromKey, href: entry.from.href, title: leftTitle, left }; }
++    }
+     if (entry?.kind === "new" && !entry.replaced && !entry.away) place.forgetAfter(entry.from?.n ?? entry.n - 1);   // Forward can no longer reach those (a Back onto another visit's entry: it still can)
+     place.visit(entry, place.pageKeyOf(location.hash));
+     // Back, Forward, Reload: the record of this entry (not while the "changed in two places" bar asks to be seen)
+@@ -518,6 +525,7 @@ async function show(route, { keepScroll = false, entry = null } = {}) {
+   // a page shown as a step of the path is called by the step's name in the top bar ("Your month", not "Expenses"), the
+   // name the Next that led here used (j2-F32, j1-step-names); off the path the page keeps its own name
+   if (frame?.title) { document.getElementById("page-title").textContent = frame.title; document.title = `${frame.title} - Planner`; root.setAttribute("aria-label", frame.title); }
++  if (carried) root.append(unsavedLine(carried));
+   if (frame?.before) root.append(frame.before);
+   const note = guessNote(m, ctx.plan);
+   if (note) root.append(note);
+@@ -610,6 +618,18 @@ async function show(route, { keepScroll = false, entry = null } = {}) {
+   }
+   } finally { place.idle(seq); removeEventListener("planner:reveal", onReveal); }
+ }
++/** The amber line for typing left behind on the page before (j2-F40): what, where, and two ways on. */
++function unsavedLine(c) {
++  const words = unsavedWords(c.left, c.title, store.get()?.meta?.currency || "USD");
++  const n = ui.notice("warn", words);
++  n.setAttribute("role", "status"); n.style.marginBottom = "18px";
++  const added = /was not added\.$/.test(words);
++  const back = ui.h("a", { href: (() => { const h = String(c.href ?? ""); const i = h.indexOf("#"); return i < 0 ? h : h.slice(i); })(), class: "btn secondary", dataset: { back: "" } }, added ? UNSAVED_WAYS.back : UNSAVED_WAYS.backSave);
++  const drop = ui.button(UNSAVED_WAYS.drop, () => { place.forgetPage(c.key); n.replaceChildren(UNSAVED_WAYS.dropped); n.className = "notice ok"; announce(UNSAVED_WAYS.dropped); }, { class: "secondary" });
++  n.append(ui.h("div", { class: "notice-actions" }, back, drop));
++  announce(words);
++  return n;
++}
+ /**
+  * A one-tap change's way back stays with its history entry (forms2 new problem 1). A green line with its own button
+  * ("Monthly amounts set on 4 goals." + "Put back my amounts", the kit's Undo, "Put it back: ...") is drawn once by its
+diff --git a/core/place.js b/core/place.js
+index 06e674c..7d13c7f 100644
+--- a/core/place.js
++++ b/core/place.js
+@@ -653,6 +653,25 @@ function whenStill(fn) {
+   const id = setInterval(() => { if (Math.abs(scrollY - y) > 1) { y = scrollY; at = now(); } if ((now() - at >= 200 && !holdingNow) || now() - t0 > 2500) { clearInterval(id); fn(); } }, 50);
+ }
+ export const hasTyping = () => !!typing[shownKey];
++/** What a person typed in a form and did not save, read from one form's kept record (pure): its title, the first box of
++ * words (a name) and the first amount ({ title, name, amount }: amount a number, or null). */
++export function typedSummary(rec) {
++  const boxes = Array.isArray(rec?.boxes) ? rec.boxes : [];
++  const typed = boxes.filter((b) => typeof b?.v === "string" && b.v.trim() && b.v !== b.d);
++  const isAmount = (v) => AMOUNT_SHAPE.test(v) && !/^\s*[$€£]?0\d/.test(v);
++  const amt = typed.find((b) => isAmount(b.v) && /^C\|INPUT\|(text|number|)\|/.test(String(b.k)));
++  const name = typed.find((b) => b !== amt && /^C\|INPUT\|(text|)\|/.test(String(b.k)) && !isAmount(b.v));
++  return { title: String(rec?.title ?? ""), name: name ? name.v.trim().slice(0, 60) : null, amount: amt ? readAmount(amt.v) : null };
++}
++/** The forms typed in and not saved on page `key` (a pageKeyOf address), newest first, as typedSummary (ub-b2 item 9,
++ * j2-F40: leaving by Next with a half-typed form said nothing, and the entry was simply not in the plan). */
++export function unsavedOn(key) {
++  const rec = typing[key];
++  if (!rec) return [];
++  return Object.values(rec.forms).sort((a, b) => (b.at ?? 0) - (a.at ?? 0)).map(typedSummary).filter((x) => x.name || x.amount !== null);
++}
++/** "Let it go": the typing kept for page `key` is forgotten (its forms and its loose boxes). */
++export function forgetPage(key) { if (!typing[key]) return; delete typing[key]; saveTyping(); }
+ 
+ // ---------------------------------------------------------------- open sections
+ export function foldsOf(root = pageRoot()) {
+diff --git a/core/shell-words.js b/core/shell-words.js
+index 1064f4d..98f9c50 100644
+--- a/core/shell-words.js
++++ b/core/shell-words.js
+@@ -28,3 +28,20 @@ export function movedWords(changed, { estimators = {}, page = "", currency = "US
+   const [f] = here, more = here.length - 1;
+   return `Our guess for ${lowerFirst(f.label)} went from ${f.a} to ${f.b}.${more ? ` ${more} more of our guesses here moved too.` : ""}`;
+ }
++/**
++ * j2-F40: the amber line at the top of the next page when the person left a page with a form typed in and not saved.
++ * `left`: place.unsavedOn() ([{ title, name, amount }], newest first); `page`: the name the page had in the top bar
++ * ("Your month"). "Piano lessons ($90) on Your month was not added." A form whose heading does not start with "Add" (an
++ * edit) "was not saved". More than one: "... and 1 more". "" when there is nothing to say.
++ */
++export function unsavedWords(left, page = "", currency = "USD") {
++  const f = (left ?? [])[0];
++  if (!f || (!f.name && (f.amount === null || f.amount === undefined))) return "";
++  const amt = typeof f.amount === "number" && Number.isFinite(f.amount) ? money(f.amount, currency) : null;
++  const what = f.name ? (amt ? `${f.name} (${amt})` : f.name) : amt;
++  const verb = /^add\b/i.test(f.title ?? "") || !f.title ? "added" : "saved";
++  const more = left.length > 1 ? ` (and ${left.length - 1} more)` : "";
++  return `${what}${more}${page ? ` on ${page}` : ""} was not ${verb}.`;
++}
++/** The two ways on from that line. */
++export const UNSAVED_WAYS = Object.freeze({ back: "Go back and add it ›", backSave: "Go back and save it ›", drop: "Let it go", dropped: "Let go. Nothing was added." });
+diff --git a/tests/ub-b2-shell.test.mjs b/tests/ub-b2-shell.test.mjs
+index 315e2ce..f80c9f2 100644
+--- a/tests/ub-b2-shell.test.mjs
++++ b/tests/ub-b2-shell.test.mjs
+@@ -147,3 +147,23 @@ test("j1-guide-toast: the note says only what to do there, in 12 words or fewer,
+   assert.match(show, /const evs = \["scroll", "touchstart", "pointerdown", "keydown", "wheel"\];/, "the first scroll, tap or key");
+   assert.doesNotMatch(FRAME, /showTarget\(t, (step\.)?ask, ui\)/, "never the whole task again");
+ });
++
++// ---------------------------------------------------------------- 9. j2-F40: a half-typed form left behind is said on the next page
++import { unsavedWords, UNSAVED_WAYS } from "../core/shell-words.js";
++import { typedSummary } from "../core/place.js";
++test("j2-F40: the next page names what was typed and not added, and where", () => {
++  const rec = { title: "Add an expense", boxes: [{ k: "C|INPUT|text|name|what is it", j: 0, v: "Piano lessons", d: "" }, { k: "C|INPUT|text|amount|amount", j: 0, v: "90", d: "" }, { k: "C|SELECT||period|how often", j: 0, v: "monthly", d: "monthly" }] };
++  const sum = typedSummary(rec);
++  assert.deepEqual(sum, { title: "Add an expense", name: "Piano lessons", amount: 90 });
++  assert.equal(unsavedWords([sum], "Your month"), "Piano lessons ($90) on Your month was not added.");
++  assert.equal(unsavedWords([{ title: "Edit Groceries", name: null, amount: 700 }], "Expenses"), "$700 on Expenses was not saved.");
++  assert.equal(unsavedWords([sum, sum], "Your month"), "Piano lessons ($90) (and 1 more) on Your month was not added.");
++  assert.equal(unsavedWords([], "x"), "");
++  assert.equal(typedSummary({ title: "x", boxes: [{ k: "C|INPUT|text|name|what is it", v: "", d: "" }] }).name, null);
++  assert.equal(UNSAVED_WAYS.back, "Go back and add it ›");
++  const show = APP.slice(APP.indexOf("async function show("), APP.indexOf("function keepWays("));
++  assert.match(show, /if \(entry\.kind === "new" && fromKey !== place\.pageKeyOf\(location\.hash\)\) \{ const left = place\.unsavedOn\(fromKey\);/, "only a forward move to another page");
++  assert.match(show, /if \(carried\) root\.append\(unsavedLine\(carried\)\);/, "at the top of the next page");
++  assert.match(APP, /dataset: \{ back: "" \} \}, added \? UNSAVED_WAYS\.back : UNSAVED_WAYS\.backSave\)/, "the way back is the phone's Back when that page is just behind");
++  assert.match(APP, /place\.forgetPage\(c\.key\)/, "Let it go forgets that typing");
++});
+-- 
+2.43.0
+

@@ -1,6 +1,16 @@
 worktree: $SP/uxb/ub/b2/wt
 base (a commit on the shared branch): 43cb4f0
-head when packaged: 43cb4f0
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 9b13871
+commits above base: 10 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 9981-a612-0fdf-c8e7-e55c-9ebc-3583-c639-ad69-20eb
+tree: c1e5-3ad7-6c85-178e-cc3e-1211-93e9-287e-a866-a92e
+  9b13871 Menu: the topic of what you own is 'Own and owe'
+  ed1a643 Menu: 'Text size: Usual · Larger · Largest' under Hide amounts
+  41bdece A save's line is said once: brought under the bar, or 'Saved.'
+  2055390 Typing left behind is said on the next page
+  b29b779 Path steps: one name, a slim strip, one filled button, a short note
+  50a749d Saves name the guess that moved, or say nothing
+  2d418e2 Way on: never a link to the page itself, never twice
+  31ad389 Menu: Debts under the topic Debt; 'What you own and owe'
+  af72ec3 Search: Best matches first, and the plain words people type
+  7365a01 Shell: no blank screen after Add or Remove on a list page

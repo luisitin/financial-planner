@@ -1,6 +1,11 @@
 worktree: $SP/uxb/ua/a1/wt
 base (a commit on the shared branch): 43cb4f0
-head when packaged: 43cb4f0
-commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 13 (uncommitted.diff, on top, git apply --index)
-tree: 0a5b-2f3f-a7f4-b653-5515-b7c3-99d4-79d7-55dd-5f1d
+head when packaged: c9c91c6
+commits above base: 5 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 0b84-36d9-cd4e-e0d7-6b4f-47a8-b0df-258b-d0a9-41bf
+  c9c91c6 Goals: progress drawn with words, and the total in its tile
+  b9c9942 Expenses: each share of the month drawn as a bar
+  418c2e3 Debts: when each debt ends, drawn one tap away
+  d2759a2 Net worth: the change with its percent and a small line of the history
+  6f804c0 Small pictures of the numbers: a shared helper

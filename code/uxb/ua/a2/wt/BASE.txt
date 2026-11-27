@@ -1,14 +1,17 @@
 worktree: $SP/uxb/ua/a2/wt
 base (a commit on the shared branch): 43cb4f0
-head when packaged: 091b70f
-commits above base: 8 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 3 (uncommitted.diff, on top, git apply --index)
-tree: f7d5-b314-b7f5-d28a-20d6-e4d6-5110-6615-2b42-b48a
-  091b70f Rent or buy: the "Buying pulls ahead" tile says its answer once
-  47ec573 Side income: twelve empty boxes wait one tap away, the tax in one sentence
-  1e3f883 Future pay: "How steady is each job?" is a part like the others
-  cb9166e Charts label their side in round steps
-  ae76019 The gray guesses row keeps proper names as written
-  d4ca540 A folded part with our guesses says "5 we guessed"
-  8a55153 Links inside a document take a 44 px tap
-  a7bbb5c Printing a page prints the page alone
+head when packaged: 19bd615
+commits above base: 11 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 5cf2-40e1-4d9f-b88f-e65d-130c-2756-6eeb-98c9-20bb
+  19bd615 Life insurance: "More on this" is one shut row on a step of the path
+  47016fb Will the money last? and Assumptions: the last folds by hand are parts
+  9cb3d25 Social Security: lead with the statement's monthly figure
+  161d13a Rent or buy: the "Buying pulls ahead" tile says its answer once
+  b4885f3 Side income: twelve empty boxes wait one tap away, the tax in one sentence
+  96ae3d7 Future pay: "How steady is each job?" is a part like the others
+  0b87cb8 Charts label their side in round steps
+  679ce14 The gray guesses row keeps proper names as written
+  8fbe877 A folded part with our guesses says "5 we guessed"
+  dd383ee Links inside a document take a 44 px tap
+  33a3033 Printing a page prints the page alone

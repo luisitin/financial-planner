@@ -1,0 +1,411 @@
+{
+ "findings": [
+  {
+   "id": "p7-annuities-form-first",
+   "severity": 4,
+   "reach": "one",
+   "title": "Annuities opens on a blank 8-box form for a household with a full plan; no answer, and the first required box is a free-text name",
+   "evidence": "patLee annuities (h 1641 px): hero, then 'Add a quote / Quote [e.g. Income at 65] / Insurer / On whose life / You pay / It pays a month / From age ...'. Tapping 'Add quote' empty gives 'Fill this in first.' under Quote, and 'Fill this in first.' stays after the amounts are typed (the name is required). Shot $SP/uxr/r1/p7/shots/ann-empty-submit.png. The sentence 'Enter a quote and see what it would do to your plan' promises a result the page never shows before the form.",
+   "fix": "Redesign: first view = one sentence answer line ('An income of $1,100 a month would use $200,000 of savings and lift the chance the money lasts from X to Y' once a quote exists; before that 'Got a quote from an insurer? Type two numbers and see.'). Ask only 'You pay' and 'It pays a month'; fold 'Insurer', name, 'From age', joint life, rises with prices under 'More about this quote'. Make the name optional (default 'Quote 1'). Error text: 'Type a name, or leave it and we will call it Quote 1.'",
+   "effort": "M",
+   "routes": [
+    "retirement/annuities"
+   ],
+   "files": [
+    "modules/retirement/annuities/view.js"
+   ]
+  },
+  {
+   "id": "p7-empty-prereq-wall",
+   "severity": 4,
+   "reach": "many",
+   "title": "Every unfinished retirement page opens with the same 40-word 'needs three things' paragraph and three buttons",
+   "evidence": "empty/annuities, buckets, cash-flow, early-access, historical, healthcare: 'a birth date on the People page, your accounts on the Net worth page, and what you will spend in retirement (on the Expenses page, or on the Will the money last? page)' (one 35-word sentence with nested brackets) + 'Add people \u203a', 'Add what you own \u203a', 'Type what you'll spend \u203a' + 'Set up my plan \u203a'. Shot $SP/uxr/r1/p7/shots/m-empty-1.png. Three equal-weight asks, the person cannot tell which is first or what they get after.",
+   "fix": "One shared empty-state helper: 'This page needs 3 things. Start with: Add the people in your home \u203a' (one filled button for the first missing item only), then a checklist of three short lines with ticks ('Who lives here', 'What you own', 'What you spend') where done ones are ticked and the next one is the only button. Drop the extra 'Set up my plan \u203a' row when a button already leads there. Same words on every page.",
+   "effort": "M",
+   "routes": [
+    "retirement/annuities",
+    "retirement/buckets",
+    "retirement/cash-flow",
+    "retirement/early-access",
+    "retirement/historical",
+    "retirement/healthcare",
+    "retirement/fire",
+    "retirement/contributions",
+    "retirement/claiming"
+   ],
+   "files": [
+    "modules/retirement/needs.js"
+   ]
+  },
+  {
+   "id": "p7-empty-cta-words",
+   "severity": 2,
+   "reach": "few",
+   "title": "The same step has different button words from page to page",
+   "evidence": "annuities empty: 'People \u203a' and 'What you'll spend \u203a'; buckets/cash-flow/early-access/historical: 'Add people \u203a', 'Type what you'll spend \u203a'; claiming: 'Add the people in your home \u203a'; fire: 'Expenses'.",
+   "fix": "One vocabulary in needs.js: 'Add the people in your home', 'Add what you own', 'Add what you spend'.",
+   "effort": "S",
+   "routes": [
+    "retirement/annuities",
+    "retirement/buckets",
+    "retirement/cash-flow",
+    "retirement/claiming",
+    "retirement/fire"
+   ],
+   "files": [
+    "modules/retirement/needs.js"
+   ]
+  },
+  {
+   "id": "p7-titles-two-names",
+   "severity": 3,
+   "reach": "few",
+   "title": "Top bar and page title name the page two different ways, and several titles do not say what the page answers",
+   "evidence": "Bar 'Annuities' / title 'An income for life'; 'Bucket strategy' / 'Three buckets'; 'Year by year' (hero is a stats dump, not the question); 'Financial independence' / 'Pat could stop work now'; 'Retirement contributions' repeated; 'How long to plan for' / 'How long might the money need to last?'; 'Money before 59\u00bd' / 'No extra tax: past 59\u00bd'.",
+   "fix": "Make the bar the plain name of the page and the hero the answer to it, in a pattern: bar 'Spread savings in three buckets' hero 'Three buckets for your savings'; cash-flow bar 'Your money, year by year'. Keep annuities hero as 'An income for life'. Avoid the word 'strategy'.",
+   "effort": "S",
+   "routes": [
+    "retirement/annuities",
+    "retirement/buckets",
+    "retirement/cash-flow",
+    "retirement/fire",
+    "retirement/longevity",
+    "retirement/early-access"
+   ]
+  },
+  {
+   "id": "p7-buckets-zeros",
+   "severity": 4,
+   "reach": "one",
+   "title": "Three buckets shows $0 cash, $0 bonds and a ten-row list of mostly $0, and a headline that is not an answer",
+   "evidence": "patLee: 'When you retire (2030): $602,700' then 'Cash ... $0 0%', 'Bonds ... $5,500 1%', 'Stocks ... $597,200 99%', 'The buckets leave 99% in stocks; your plan assumes 50% in retirement.' Then 10 rows '2030 age 65 $0 ... 2039 $0'. retiredCouple: Cash $0 0%, Bonds $0 0%, Stocks 100%; withdrawals all $0. Reads as a broken page: the answer to 'do I need buckets?' is 'not yet, your income covers spending', which is nowhere.",
+   "fix": "When the next ten years of withdrawals are under a few thousand dollars, say it as the first line: 'Social Security and your pay cover your spending until 2032, so you need almost nothing in cash or bonds.' Hide the zero rows; fold 'The withdrawals it covers' behind '10 years of withdrawals' and show only non-zero years. Explain the 99% vs 50% sentence in one plain line ('Your plan holds 50% stocks; this layout would hold 99%. Pick one on Withdrawal order').",
+   "effort": "M",
+   "routes": [
+    "retirement/buckets"
+   ],
+   "files": [
+    "modules/retirement/buckets/view.js"
+   ]
+  },
+  {
+   "id": "p7-buckets-sam-lowbalance",
+   "severity": 3,
+   "reach": "one",
+   "title": "Three buckets for a small balance leads with a long intro and an amber notice below the fold",
+   "evidence": "sam 320 dark: after a 9-line intro paragraph the amber box 'At retirement the savings (about $1,381) would not fill the cash and ...' is cut by the fold. Shot $SP/uxr/r1/p7/shots/m-misc.png.",
+   "fix": "Put the notice first and fold the intro under 'What are buckets?'.",
+   "effort": "S",
+   "routes": [
+    "retirement/buckets"
+   ]
+  },
+  {
+   "id": "p7-cashflow-wall",
+   "severity": 4,
+   "reach": "one",
+   "title": "Year by year opens with a hero of three dollar totals and then a 37-row wall of text rows",
+   "evidence": "patLee cash-flow height 4793 px (12 screens). Hero: '37 years, from 2026 to 2062. The money lasts to the end. Over the whole plan: $2,014,080 of guaranteed income, $761,923 taken from savings, $113,446 of tax on withdrawals.' Two selects ('Show amounts in', 'Years') come before any year. Each row is one run-on line: '$34,729 spent ($5,231 health insurance) \u00b7 $40,000 guaranteed income (Lee's pay) \u00b7 $0 from savings \u00b7 $0 tax'. The header says 37 years from 2026 but the default 'from retirement on' list starts at 2030.",
+   "fix": "Hero: 'The money lasts to 2062, age 99 for Pat.' + one sentence 'You take $761,923 from savings in all.' Put the two selects behind 'Change the view'. Rows: line 1 year and 'left' amount, line 2 'Spending $34,729 \u00b7 Income $40,000 \u00b7 From savings $0'; drop '$0 tax' pieces; add a '5 years' / 'All years' chip so first view is about 8 rows. Make header count match the list ('33 years, from 2030').",
+   "effort": "M",
+   "routes": [
+    "retirement/cash-flow"
+   ],
+   "files": [
+    "modules/retirement/cash-flow/view.js"
+   ]
+  },
+  {
+   "id": "p7-cashflow-tap-affordance",
+   "severity": 2,
+   "reach": "one",
+   "title": "Tapped year opens its change menu inline and pushes the list; 'Tap a year to change it.' is sandwiched in the legend",
+   "evidence": "After tapping 2032: 'Change this year: Spend more / Spend less / Money coming in once / A big cost once / Close' inserted under the row; the instruction sits above a grey legend paragraph, easy to miss.",
+   "fix": "Move 'Tap a year to change it.' to just under the hero in normal-size text; label the four choices as chips.",
+   "effort": "S",
+   "routes": [
+    "retirement/cash-flow"
+   ]
+  },
+  {
+   "id": "p7-fire-patlee-headline",
+   "severity": 4,
+   "reach": "one",
+   "title": "'Pat could stop work now' beside 'with Lee stopping at 65' and 'would have ... at retirement in 2026' reads wrong and has a blank gap",
+   "evidence": "patLee fire (shot $SP/uxr/r1/p7/shots/m-patLee-2.png): hero title 'Pat could stop work now', then about 100 px of empty hero, then 'The household would have about $556,100 at retirement in 2026'. Pat is 61 and the plan retires 2030; the paragraph then has 80 words incl. 'Worked out year by year from your plan: what you have and keep putting in, returns after inflation ...'. Two buttons ('Will the money last?' filled, 'What would change it' outlined) inside a hero for a question the person did not ask.",
+   "fix": "Title: 'You could stop work now' only when true for both; else 'You could stop at 61 if Lee works until 65'. Remove the blank band. Replace the long paragraph with two lines: 'You would have about $556,100 today.' / 'Social Security would pay about $58,700 a year, more than the $30,600 you plan to spend.' Move 'Worked out year by year...' to the 'How this is worked out' fold.",
+   "effort": "M",
+   "routes": [
+    "retirement/fire"
+   ],
+   "files": [
+    "modules/retirement/fire/view.js"
+   ]
+  },
+  {
+   "id": "p7-fire-term",
+   "severity": 3,
+   "reach": "few",
+   "title": "'Financial independence' and 'A quick rule of thumb / 25 times spending' are jargon in the bar and fold",
+   "evidence": "Top bar 'Financial independence'; fold 'A quick rule of thumb 25 times spending'; 'Years to independence at each saving rate'. retired household: fire page appears at all although the person 'has stopped work' ('The money lasts').",
+   "fix": "Bar 'When you could stop work'; fold 'A quick check: 25 years of spending'; for a household already retired show 'Not needed: you have stopped work' and point to Will the money last?",
+   "effort": "S",
+   "routes": [
+    "retirement/fire"
+   ]
+  },
+  {
+   "id": "p7-longevity-contradict",
+   "severity": 4,
+   "reach": "one",
+   "title": "Longevity contradicts itself between the sentence and the numbers",
+   "evidence": "retiredCouple longevity: 'Plan for at least one of you being alive to about 100 (Ruth's age): that is when the chance drops under 1 in 10.' yet Ruth's card shows '96 1 in 10 reach' with 'the plan runs to 100', and Sam's card says 'the plan runs to 90'. Also Ruth is 72, Sam 69: '(Ruth's age)' means 'when Ruth is 100'.",
+   "fix": "Make one sentence true to the numbers: 'Plan until Ruth is about 100 (2054). One of you has a 1 in 10 chance of getting there.' Show the plan end once at the top ('Your plan runs to 2054') instead of per person with different ages.",
+   "effort": "S",
+   "routes": [
+    "retirement/longevity"
+   ],
+   "files": [
+    "modules/retirement/longevity/view.js"
+   ]
+  },
+  {
+   "id": "p7-longevity-jargon-length",
+   "severity": 3,
+   "reach": "one",
+   "title": "Longevity is 2488 px long, with 'Life expectancy', 'Sex: not said' and a repeated card per person before the answer",
+   "evidence": "patLee: two person cards each with two stat tiles ('83 Life expectancy the average; half live longer', '95 1 in 10 reach the plan runs to 95'), five bars, 'Sex not said / female / male', 'Health better than most (fit, non-smoker, long-lived family)'. Combined 'At least one of Pat and Lee' list is last, though it is the figure the plan uses.",
+   "fix": "Put the couple answer first ('There is a 1 in 5 chance one of you reaches 95'), then a 'See each person' fold. Rename 'Life expectancy' to 'Average lifespan'; put Sex and Health in a 'Change my health or sex' fold, wording 'Tables differ for men and women; leave unset for the average'. Change the offered button 'Plan to 2064 instead of 2062' to filled and put it directly under the answer.",
+   "effort": "M",
+   "routes": [
+    "retirement/longevity"
+   ]
+  },
+  {
+   "id": "p7-historical-notice-above-title",
+   "severity": 3,
+   "reach": "one",
+   "title": "Historical shows an amber 'Sam's Social Security is not counted' notice above the page title and the answer",
+   "evidence": "retiredCouple historical: first text on screen is 'Sam's Social Security is not counted yet, so this page looks worse than it is. Add an estimate ...' with two buttons, and only then 'If history repeated itself 70 of 70'. The notice says the page looks worse yet it shows 70 of 70 Strong.",
+   "fix": "Title and answer first; put the notice right under the answer as 'This leaves out Sam's Social Security. Add it \u203a'. Only call it worse when the answer is not already 'Strong'.",
+   "effort": "S",
+   "routes": [
+    "retirement/historical"
+   ]
+  },
+  {
+   "id": "p7-historical-chart-axis",
+   "severity": 2,
+   "reach": "one",
+   "title": "Chart y axis ticks are odd numbers and the x axis stops at 1989",
+   "evidence": "patLee chart ticks '0 1.4M 2.8M 4.3M 5.7M'; retired '0 948k 1.9M 2.8M 3.8M'; x labels end '1989' / '1997' though the line runs further. Hero tile 'start years since 1928 in which the money lasts to the end' (a label under '62 of 62').",
+   "fix": "Round the top of the axis to 1, 2, 5 steps (0, 2M, 4M, 6M) and label the last start year. Reword tile: '62 of 62 start years worked' + 'Since 1928 the money lasted from every starting year.' Shared chart helper charts.js.",
+   "effort": "S",
+   "routes": [
+    "retirement/historical"
+   ],
+   "files": [
+    "modules/retirement/charts.js"
+   ]
+  },
+  {
+   "id": "p7-claiming-good",
+   "severity": 2,
+   "reach": "one",
+   "title": "Claiming is the best page of the set but its first line can be less like a formula",
+   "evidence": "patLee: 'Pat at 70, Lee at 62' hero, 'about $73,000 more than the ages in your plan (Pat at 67, Lee at 67)', one filled 'Use these ages'. Title '80 more pairs' is vague; the retired case 'No age left to choose' is a dead end beyond 'More on this'.",
+   "fix": "Rename '80 more pairs' to 'Other age pairs'; when nothing to choose, say what to do next ('Your next step: check the plan lasts') as the one quiet way on. Use this page's hero pattern as the model for the others.",
+   "effort": "S",
+   "routes": [
+    "retirement/claiming"
+   ]
+  },
+  {
+   "id": "p7-contributions-ask",
+   "severity": 3,
+   "reach": "one",
+   "title": "Contributions page opens on a three-way question with a filled 'Yes, it matches' button rather than the person's state",
+   "evidence": "patLee: 'Does Pat's job add money when Pat saves for retirement?' + paragraph 'Pat earns a paycheck and has a 401(k) (Pat's retirement), but nothing goes into it in this plan.' + three buttons, then '+ Add a contribution'. The filled button assumes 'Yes'. The page is 977 lines of view code for a screen whose first view says nothing is saved. retired: the add form is open with 8 fields for a household that has stopped work.",
+   "fix": "Lead with what the plan has: 'Nothing is going into Pat's 401(k) in this plan.' then primary 'Add what Pat puts in', outlined 'No, my job has no match' (record and move on). For retired people fold the whole form under '+ Add a contribution' with 'Not saving anymore? You can leave this.'. Add a Next into Will the money last?",
+   "effort": "M",
+   "routes": [
+    "retirement/contributions"
+   ],
+   "files": [
+    "modules/retirement/contributions/view.js"
+   ]
+  },
+  {
+   "id": "p7-early-access-dead-end",
+   "severity": 2,
+   "reach": "one",
+   "title": "Early-access page for people past 59\u00bd is a two-line stub with no way on that fits it",
+   "evidence": "patLee and retiredCouple: 'No extra tax: past 59\u00bd Everyone here who owns a 401(k) or IRA is past 59\u00bd...' then only 'Continue your plan: Set your first goal \u203a'. Nothing says where they might care next. 'No extra tax' is also not strictly true (income tax still applies).",
+   "fix": "'You can take money from your 401(k) and IRAs without the extra 10% penalty.' + one quiet link 'See which account to use first \u203a' (Withdrawal order). Consider hiding the page from the menu for households where it never applies.",
+   "effort": "S",
+   "routes": [
+    "retirement/early-access"
+   ]
+  },
+  {
+   "id": "p7-healthcare-intro",
+   "severity": 3,
+   "reach": "one",
+   "title": "Healthcare starts with 90 words about the marketplace to a household that does not need it",
+   "evidence": "patLee/retired: hero is 'Before Medicare' + 3-sentence marketplace explainer + 'Under the law as it stands, a household of 2 with income over $84,600 (four times the poverty line) gets no credit at all: a dollar over can cost thousands.' and only below it, 'In your plan no one needs marketplace coverage'. Retired: 'Ruth and Sam are 65 or over, so Medicare is the health insurance'.",
+   "fix": "Answer first in the hero: 'No one in your plan needs marketplace insurance.' Move the explainer into 'Premium and rules' fold. Title 'Before Medicare' -> 'Health insurance before 65'.",
+   "effort": "S",
+   "routes": [
+    "retirement/healthcare"
+   ]
+  },
+  {
+   "id": "p7-way-on-generic",
+   "severity": 3,
+   "reach": "many",
+   "title": "Every page ends with 'Continue your plan: Set your first goal \u203a' whatever the page or how much is filled in",
+   "evidence": "All 10 pages for patLee (a household with a full plan) and retiredCouple end with the identical row; for retired people 'Set your first goal' is odd after Annuities or Longevity. 'More on this' links on some pages (claiming 3, healthcare 2, buckets 2) are absent on annuities, contributions, early-access, longevity. Different shapes: row of blue links on claiming, chips on healthcare, none elsewhere.",
+   "fix": "Make 'Continue' name the next retirement page in order (annuities -> Pensions, buckets -> Order of returns...). Same 'More on this' component (one list of up to 3 rows) on every retirement page. Keep the owner's one-way-on rule.",
+   "effort": "M",
+   "routes": [
+    "retirement/annuities",
+    "retirement/buckets",
+    "retirement/cash-flow",
+    "retirement/claiming",
+    "retirement/contributions",
+    "retirement/early-access",
+    "retirement/fire",
+    "retirement/healthcare",
+    "retirement/historical",
+    "retirement/longevity"
+   ],
+   "files": [
+    "core/ui/more.js",
+    "core/app.js"
+   ]
+  },
+  {
+   "id": "p7-empty-hero-duplication",
+   "severity": 2,
+   "reach": "one",
+   "title": "Annuities repeats its intro: grey sentence in the hero and the same need in a second card",
+   "evidence": "empty/annuities: hero text, 'Quotes come free from insurers...' and a separate card 'To check a quote against your plan, it needs three things...' with 'People \u203a' primary. Annuities empty page height 845.",
+   "fix": "Merge into one hero: one sentence, one filled button.",
+   "effort": "S",
+   "routes": [
+    "retirement/annuities"
+   ]
+  },
+  {
+   "id": "p7-hero-longtext",
+   "severity": 2,
+   "reach": "many",
+   "title": "Hero paragraphs run 50 to 90 words on buckets, annuities, healthcare, fire, longevity",
+   "evidence": "buckets hero 9 lines at 390 px (shot m-empty-1.png): 'A simple way to hold savings in retirement: ... top the buckets up from stocks.' (58 words); healthcare hero 12 lines plus grey legal paragraph.",
+   "fix": "Rule for page heroes: at most 25 words; the rest under a 'What is this?' fold. Could be one more.js part used by every hero.",
+   "effort": "M",
+   "routes": [
+    "retirement/buckets",
+    "retirement/annuities",
+    "retirement/healthcare",
+    "retirement/fire",
+    "retirement/longevity"
+   ],
+   "files": [
+    "core/ui/dom.js"
+   ]
+  },
+  {
+   "id": "p7-fire-tapsize",
+   "severity": 1,
+   "reach": "few",
+   "title": "Inline link 'Income page' is 80x16 px in the fire text",
+   "evidence": "census retired/fire: 'Income page' small target 80x16 (inline link).",
+   "fix": "Give inline links 44 px tall tap area (padding with negative margin) in base.css, or move the link to a button row.",
+   "effort": "S",
+   "routes": [
+    "retirement/fire"
+   ],
+   "files": [
+    "core/ui/base.css"
+   ]
+  }
+ ],
+ "pageScores": [
+  {
+   "route": "retirement/annuities",
+   "score": 2,
+   "why": "The first thing a person sees is an 8-box form; no answer and a hidden-name validation."
+  },
+  {
+   "route": "retirement/buckets",
+   "score": 2,
+   "why": "Zeros, unexplained 99% vs 50% and ten zero rows make a working page look broken."
+  },
+  {
+   "route": "retirement/cash-flow",
+   "score": 3,
+   "why": "Complete and tappable, but a 12-screen wall of run-on lines with no short answer."
+  },
+  {
+   "route": "retirement/claiming",
+   "score": 4,
+   "why": "One answer, one filled button, folds named in plain words; the model page."
+  },
+  {
+   "route": "retirement/contributions",
+   "score": 3,
+   "why": "Plain 'does your job match' question works, but filled button assumes Yes and retired people see an open 8-box form."
+  },
+  {
+   "route": "retirement/early-access",
+   "score": 3,
+   "why": "Short and true, but a stub with a generic way on."
+  },
+  {
+   "route": "retirement/fire",
+   "score": 2,
+   "why": "Headline 'Pat could stop work now' beside 'Lee stopping at 65' and a blank band plus 80-word paragraph confuse."
+  },
+  {
+   "route": "retirement/healthcare",
+   "score": 3,
+   "why": "Right answer sits under 90 words of marketplace explainer."
+  },
+  {
+   "route": "retirement/historical",
+   "score": 4,
+   "why": "'62 of 62' with a chart and plain verdict is clear; notice above title and odd axis ticks are polish."
+  },
+  {
+   "route": "retirement/longevity",
+   "score": 3,
+   "why": "Numbers are rich but the answer the plan uses is last, contradictory plan-end ages, and jargon tiles."
+  }
+ ],
+ "keep": [
+  "Claiming's hero: one sentence answer, a single filled 'Use these ages', folds named '80 more pairs', 'Set my own numbers', 'How this is worked out'.",
+  "Historical's '62 of 62' tile with 'Strong: it lasted from every start year since 1928' verdict.",
+  "Cash-flow row tap opens 'Change this year' choices inline (Spend more, Spend less, Money coming in once, A big cost once).",
+  "Empty states with named next buttons and sentences, exactly one filled button, and no zeros or NaN on any of the 10 pages in 3 households.",
+  "No sideways scroll: scrollWidth 390 on all 30 page/household pairs and 320 on four pages in dark."
+ ],
+ "ideas": [
+  {
+   "title": "One answer sentence on every retirement page",
+   "why": "Claiming, Historical and Fire's good cases already open with a sentence a person can repeat; the others open with a lesson.",
+   "how": "A shared answer-line helper in retirement/*: compute returns {text, tone}; view draws it first, everything else under folds."
+  },
+  {
+   "title": "A single 'what this page needs' checklist",
+   "why": "Replaces the 40-word paragraph repeated in nine pages.",
+   "how": "needs.js renders 3 ticked lines, one filled button for the first missing one."
+  },
+  {
+   "title": "Year-by-year as a short story then a chart",
+   "why": "37 rows is a spreadsheet; a person wants 'when does it get tight?'",
+   "how": "Hero 'Tightest year: 2041, cash falls to $12,000'; stacked bar of income vs spending; rows behind 'All years'."
+  }
+ ]
+}

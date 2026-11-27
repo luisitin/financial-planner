@@ -1,0 +1,193 @@
+From d4f5ce6 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 27 Nov 2026 01:47:47 +0000
+Subject: [PATCH 08/10] Your plan says the move for goals and the age for
+ retirement
+
+"3 goals behind" stood beside $3,884 left over each month; when the left-over
+can pay what the goals need, the row now says "put $1,670 of the $3,884 you
+have left toward the 3 behind and they reach their amounts on time". The
+retirement verdict names the age it is about ("The money lasts if Ana stops at
+65 and Bo at 62"; "(our guess)" when no age is on file). Words only.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                     |  1 +
+ modules/overview/plan/README.md  |  6 ++++++
+ modules/overview/plan/compute.js | 34 +++++++++++++++++++++++++++-----
+ modules/overview/plan/words.js   | 18 +++++++++++++++--
+ tests/ub-b3-plan.test.mjs        | 18 +++++++++++++++++
+ 5 files changed, 70 insertions(+), 7 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index cd06cd6..c8e2253 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Your plan says "behind" only when the left-over cannot pay for it: for the invented family it read "3 goals behind (they need about $1,664 more a month)" beside $3,884 left over each month, and now reads "put $1,670 of the $3,884 you have left toward the 3 behind and they reach their amounts on time"; the retirement row says the age it is about: "The money lasts if Ana stops at 65 and Bo at 62", and "(our guess)" when no one typed an age (Pat and Lee: "The money lasts if you both stop at 65 (our guess)").
+ - [design:claude-b] Your plan's "Your month" row says one figure a person can follow: for the invented family it read "About $3,884 is left ... About $58,000 a year builds up ..." (3,884 x 12 is not 58,000) and now reads "About $3,884 is left each month after tax, bills and saving."; the figure is in whole dollars everywhere on the page, as on the Dashboard; when a saved debt extra is in it the sentence says so ("... and the $100 a month extra on Credit cards and Car loan"); and when the spending is mostly our guesses but the month works at both ends of those guesses, the row gives "About $386 a month" marked "(our guess)" instead of holding it back.
+ - [design:claude-b] Your plan's dots take the same colour as the Dashboard's: a row that rests partly on our guesses keeps its green or amber and says "(our guess)" beside its title (the invented Sam's "Your debts", debt-free by December 2029 on a guessed card rate, was a grey dot); a row mostly on our guesses stays grey.
+ - [design:claude-b] A goal with no date and nothing going in each month is "not started: no monthly amount yet", never "on track": for the invented renter with $1,000 of a $14,500 emergency fund, Your plan said "1 goal: all on track" and now says "Emergency fund: $1,000 of $14,500; not started: no monthly amount yet." (the Dashboard's goals tile reads the same words); with a debt plan saved and paying off debt picked, the row adds "Paying off debt: done by <month>".
+diff --git a/modules/overview/plan/README.md b/modules/overview/plan/README.md
+index 82956ef..3ff548d 100644
+--- a/modules/overview/plan/README.md
++++ b/modules/overview/plan/README.md
+@@ -181,3 +181,9 @@ Credit cards and Car loan: debt-free by March 2029" / "That is the $400 they ask
+   $196 spare"); a saved debt extra is named ("after tax, bills, saving and the $100 a month extra on Credit cards"). While the
+   spending is mostly our guesses, Next best action's `spareRange` (our guesses at their usual ends) decides: when the month
+   stays above $0 at both ends the row gives "About $386 a month", green, "(our guess)"; when the range crosses $0 it waits as before.
++- Goals behind (j2-F38): when what is left over each month (not waiting on our guesses) covers what the goals behind need
++  (rounded up to $10), the row says the move instead of the grade, grey not amber: "put $1,050 of the $1,245 you have left
++  toward next home and you reach $60,000 by November 2031" (`coverWords`); "behind" only when it cannot.
++- Retirement (j3-01): the verdict carries the age it is about (`stopWords`): "The money lasts if you stop at 65", "... if you
++  both stop at 65", "... if Ana stops at 65 and Bo at 62"; "(our guess)" when no working adult has an age on file. Get
++  started stores the plan's usual age as no age, so 65 picked there also reads "(our guess)": said, not hidden.
+diff --git a/modules/overview/plan/compute.js b/modules/overview/plan/compute.js
+index 209f225..d3802fc 100644
+--- a/modules/overview/plan/compute.js
++++ b/modules/overview/plan/compute.js
+@@ -105,6 +105,24 @@ export function missingFor(plan, want, fallback) {
+   return { what: words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}` : words[0], href: WORDS[gone[0]][1] };
+ }
+ 
++/**
++ * When work stops, for the retirement verdict (j3-01): -> { words: "if you stop at 65" | "if you both stop at 65" | "if Pat
++ * stops at 62 and Lee at 60", age, guessed (no age on file for anyone still working: the plan's usual age, ours) } | null when
++ * everyone has stopped already or no birth date is on file.
++ */
++export function stopWords(plan) {
++  const planAge = Number(plan?.assumptions?.retirementAge ?? 65), status = plan?.guide?.setup?.status ?? {};
++  const working = (plan?.household?.people ?? []).filter((p) => p && p.role !== "dependent" && p.birthDate && status[p.id] !== "retired" && !p.retired);
++  if (!working.length) return null;
++  const ageOf = (p) => (Number(p.retirementAge) > 0 ? Number(p.retirementAge) : planAge);
++  const guessed = working.every((p) => !(Number(p.retirementAge) > 0));
++  const ages = working.map(ageOf), same = ages.every((x) => x === ages[0]);
++  const nm = (p) => (p.name && p.name !== "Me" ? p.name : null);
++  const words = working.length === 1 ? `if you stop at ${ages[0]}` : same ? `if you both stop at ${ages[0]}`
++    : working.every(nm) ? `if ${nm(working[0])} stops at ${ages[0]} and ${nm(working[1])} at ${ages[1]}` : `if you stop at ${ages[0]} and ${ages[1]}`;
++  return { words, age: same ? ages[0] : null, guessed };
++}
++
+ const open = (what, href) => ({ status: "open", value: "Not yet", line: `Not worked out yet: needs ${what}.`, needs: what, fixHref: href ?? null, figure: null });
+ 
+ /** One builder per row key: -> { value, line, short?, status, guessed?, mostlyGuessed?, figure, note?, needs?, fixHref?, href? }. */
+@@ -191,15 +209,18 @@ const ROW = {
+     // no retirement savings on file: calm and "not known yet", never "runs out"; it is not a gap that holds the plan unfinished
+     if (a.verdict === "unknown") return { value: "Not known yet", line: a.line, status: "calm", figure: a.headline, fixHref: "#/balance/net-worth" };
+     const g = !!st?.retireGuessed;
+-    const value = a.verdict === "on track" ? "The money lasts" : a.verdict === "tight" ? "It lasts, just" : `Runs out at ${a.shortAge}`;
++    // the age the verdict is about (j3-01): "The money lasts if you stop at 65", "(our guess)" while no age is on file (Get
++    // started stores the plan's usual age as no age, so 65 picked there reads as ours too: said in the README)
++    const stop = stopWords(S.plan);
++    const value = (a.verdict === "on track" ? "The money lasts" : a.verdict === "tight" ? "It lasts, just" : `Runs out at ${a.shortAge}`) + (stop ? ` ${stop.words}` : "");
+     // "the money only just lasts", never "the money lasts, just and you owe ..." inside the In short list (final check, 2026-11-07)
+-    const short = a.verdict === "on track" ? "the money lasts" : a.verdict === "tight" ? "the money only just lasts" : `the money runs out at ${a.shortAge}`;
++    const short = (a.verdict === "on track" ? "the money lasts" : a.verdict === "tight" ? "the money only just lasts" : `the money runs out at ${a.shortAge}`) + (stop ? ` ${stop.words}` : "");
+     // the page's sentence, without its "(Will the money last? shows how much less)" pointer: that is a page title, not plain words
+     const base = String(a.line).replace(/\s*\([^()]*(?:shows how much less|see the Will the money last\? page)\)/, "");
+     const line = g ? `${base} ${retireGuessAsk(st).line}` : base;
+     // (an answer that stands without the Social Security not in yet, whose line ends "Sam's Social Security is not counted yet.":
+     // a way to add it beside the row, which opens Will the money last?; z1 fix round, critic P2)
+-    return { value, line, status: g ? "calm" : a.verdict === "on track" ? "ok" : a.verdict === "tight" ? "warn" : "bad", short, guessed: g, mostlyGuessed: g, figure: a.headline, ...(a.withoutSs ? { add: { words: "Add it", href: "#/retirement/social-security" } } : {}) };
++    return { value: stop?.guessed ? `${value} (our guess)` : value, line, status: g ? "calm" : a.verdict === "on track" ? "ok" : a.verdict === "tight" ? "warn" : "bad", short, guessed: g, mostlyGuessed: g, figure: a.headline, ...(a.withoutSs ? { add: { words: "Add it", href: "#/retirement/social-security" } } : {}) };
+   },
+   "fix-retire"(S) {
+     // no retirement savings on file: there is nothing to improve yet, so the way forward is to add them (path review UX 2)
+@@ -235,7 +256,10 @@ const ROW = {
+     if (!gl?.count) return { value: null, line: "No goals set yet.", status: "calm", figure: 0 };
+     const gb = goalsBehind(gl, { nba: S.nba(), today: S.today });
+     const guessed = guessedGoals(plan);
+-    const words = goalsWords(gl, gb, S.money, { guessed });
++    // the left-over covers what the goals behind need: say the move, not "behind" (j2-F38)
++    const st = S.st(), left = st && st.spare !== null && !st.spareWaits && st.spare > 0 ? Math.round(st.spare) : null;
++    const covered = left !== null && gb.behind.length > 0 && (gb.need ?? 0) >= 1 && Math.ceil(gb.need / 10) * 10 <= left;
++    const words = goalsWords(gl, gb, S.money, { guessed, ...(covered ? { cover: { left } } : {}) });
+     // amber only for a goal behind on an amount the person gave, or past its date; behind on our guess of the amount, or a goal
+     // with no amount yet, is calm (P7: our own blank never turns anything amber; C5 hand-off H1, N1); green only when every
+     // goal is counted
+@@ -248,7 +272,7 @@ const ROW = {
+     const head = one ? `${one.name}: ${S.money(one.funded ?? one.saved ?? 0)} of ${S.money(one.targetThen ?? one.target ?? 0)}` : `${gl.count} goals`;
+     const dp = (() => { try { return S.nba()?.debtPlan ?? null; } catch { return null; } })();
+     const debtLine = dp?.until && (setupFocus(plan).includes("debt")) ? ` Paying off debt: done by ${monthYear(dp.until)}.` : "";
+-    return { value: null, line: `${head}${one && words === "all on track" ? ", on track" : `${one ? "; " : ": "}${words}`}.${debtLine}`, status: typedBehind || gb.pastDue.length ? "warn" : gb.behind.length || blank || notStarted ? "calm" : "ok", guessed: guessed.size > 0, figure: gl.count };
++    return { value: null, line: `${head}${one && words === "all on track" ? ", on track" : `${one ? "; " : ": "}${words}`}.${debtLine}`, status: (typedBehind && !covered) || gb.pastDue.length ? "warn" : gb.behind.length || blank || notStarted ? "calm" : "ok", guessed: guessed.size > 0, figure: gl.count };
+   },
+   home(S, plan) {
+     const h = S.house();
+diff --git a/modules/overview/plan/words.js b/modules/overview/plan/words.js
+index 2b6674a..cd2bdc2 100644
+--- a/modules/overview/plan/words.js
++++ b/modules/overview/plan/words.js
+@@ -36,7 +36,7 @@ export const guessedGoals = (plan) => new Set((plan?.goals ?? []).filter((g) =>
+  * about $1,302 more a month)"; C5 hand-off N1). A goal with no amount is never counted as on track: "1 needs an amount" (H1).
+  * `short`: the Dashboard's tile, which leaves out a need that rests only on our amounts.
+  */
+-export function goalsWords(gl, gb, money, { guessed = new Set(), short = false } = {}) {
++export function goalsWords(gl, gb, money, { guessed = new Set(), short = false, cover = null } = {}) {
+   if (!gl?.count) return "none set yet";
+   const behind = gb?.behind ?? [], late = gb?.pastDue?.length ?? 0, queued = gb?.queued ?? [];
+   const ours = behind.filter((g) => guessed.has(g.id)).length, blank = (gl.goals ?? []).filter((g) => g.status === "no amount").length;
+@@ -51,7 +51,10 @@ export function goalsWords(gl, gb, money, { guessed = new Set(), short = false }
+   const byOurs = !ours ? "" : ours === n ? ` by our guess of ${n === 1 ? "its amount" : "their amounts"}` : "";
+   return [
+     gl.done ? `${gl.done} reached` : null,
+-    n ? `${n} ${n === 1 ? "goal" : "goals"} behind${byOurs}${needs}${ours && ours < n ? `, ${ours} by our guess of ${ours === 1 ? "its amount" : "their amounts"}` : ""}` : null,
++    // `cover` ({ left }: what is left over each month, Your plan's row): the left-over pays what they need, so the move, not
++    // the grade (j2-F38): "put $1,050 of the $1,245 you have left toward Next home and you reach $60,000 by November 2031"
++    n && cover ? coverWords(behind, gb.need, cover.left, money) : null,
++    n && !cover ? `${n} ${n === 1 ? "goal" : "goals"} behind${byOurs}${needs}${ours && ours < n ? `, ${ours} by our guess of ${ours === 1 ? "its amount" : "their amounts"}` : ""}` : null,
+     queued.length ? (queued.length === gl.count ? `${gl.count === 1 ? "starts" : "they start"} in ${turn}, after your earlier steps` : `${queued.length} start${queued.length === 1 ? "s" : ""} in ${turn}`) : null,
+     late ? `${late} past ${late === 1 ? "its date" : "their dates"}` : null,
+     blank ? `${blank} ${blank === 1 ? "needs an amount" : "need amounts"}` : null,
+@@ -59,6 +62,17 @@ export function goalsWords(gl, gb, money, { guessed = new Set(), short = false }
+   ].filter(Boolean).join("; ") || "all on track";
+ }
+ 
++/** The move for goals behind that the left-over can pay: "put $1,050 of the $1,245 you have left toward Next home and you reach $60,000 by November 2031". */
++export function coverWords(behind, need, left, money) {
++  const put = `put ${money(Math.ceil(need / 10) * 10)} of the ${money(left)} you have left`;
++  if (behind.length === 1) {
++    const g = behind[0], by = g.targetDate ? monthYear(String(g.targetDate).slice(0, 7)) : "";
++    return `${put} toward ${g.name ? lowerName(g.name) : "it"} and you reach ${money(Math.round(Number(g.targetThen ?? g.target) || 0))}${by ? ` by ${by}` : ""}`;
++  }
++  return `${put} toward the ${behind.length} behind and they reach their amounts on time`;
++}
++const lowerName = (t) => (/^[A-Z][a-z]/.test(t) && !/^[A-Z][a-z]+'s /.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
++
+ /** A goal not started (no date, nothing going in, still short): the rule goalsWords and Your plan's row share. */
+ export const notStartedGoal = (g) => g?.status === "no date" && !(Number(g.monthly) > 0) && Number(g.remaining) > 0;
+ 
+diff --git a/tests/ub-b3-plan.test.mjs b/tests/ub-b3-plan.test.mjs
+index 243f122..41432f5 100644
+--- a/tests/ub-b3-plan.test.mjs
++++ b/tests/ub-b3-plan.test.mjs
+@@ -215,3 +215,21 @@ test("item 8: the left-over is given as an 'about' figure when it holds at both
+   const q = monthRow(samSpending({}));
+   assert.deepEqual([q.status, q.value], ["calm", null]);
+ });
++
++test("item 10: goals behind that the left-over can pay say the move; the retirement verdict says its age", async () => {
++  const { coverWords } = await import("../modules/overview/plan/words.js");
++  assert.equal(coverWords([{ name: "Next home", target: 60000, targetThen: 60000, targetDate: "2031-11-01" }], 1049, 1245, money),
++    "put $1,050 of the $1,245 you have left toward next home and you reach $60,000 by November 2031");
++  assert.equal(coverWords([{}, {}, {}], 1664, 3884, money), "put $1,670 of the $3,884 you have left toward the 3 behind and they reach their amounts on time");
++  const { familyPlan } = await import("../qa/fixtures/family-plan.mjs");
++  const d = planOf(migrate(familyPlan(T)), { today: T });
++  const goals = d.groups.flatMap((g) => g.rows).find((r) => r.key === "goals");
++  assert.match(goals.line, /^4 goals: put \$1,670 of the \$3,884 you have left toward the 3 behind and they reach their amounts on time; /);
++  assert.equal(goals.status, "calm", "not amber: the money is there");
++  const retire = d.groups.flatMap((g) => g.rows).find((r) => r.key === "retire");
++  assert.equal(retire.value, "The money lasts if Ana stops at 65 and Bo at 62");
++  const { stopWords } = await import("../modules/overview/plan/compute.js");
++  assert.deepEqual(stopWords(Personas.patLee(T)), { words: "if you both stop at 65", age: 65, guessed: true });
++  const pl = planOf(Personas.finishSetup("patLee", Personas.patLee(T), T), { today: T }).groups.flatMap((g) => g.rows).find((r) => r.key === "retire");
++  assert.equal(pl.value, "The money lasts if you both stop at 65 (our guess)");
++});
+-- 
+2.43.0
+

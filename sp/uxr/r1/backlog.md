@@ -58,3 +58,29 @@ One full reviewer or builder on the session's model is about 500k tokens = about
 0.25%. Builders and fixers now run on the middle tier, the guard and recheck critics and the lean audits on the cheapest; the
 person critic stays on the session's model. Three workflows on the session's model at once used the whole 5-hour window in 40
 minutes: do not do that again.
+
+## Added 2026-11-27 01:05 UTC: the nine lean audits p5..p13 (digest-lean.md = one line per finding and score)
+39 pages scored 2 of 5 across the app. Themes that reach many pages, in the order to build them (this replaces the order of
+"Next batches" above where they differ; uc starts when ua and ub's b2 have landed, since they hold the shared files):
+1. uc/c1 shared look and forms (core/ui/base.css, dom.js, checks.js, undo.js, and every page that calls the browser's confirm
+   for a removal): Remove with Undo everywhere (j2-F14, p2, p3, p5-remove-native-confirm, p10-02, p11-native-confirm); chosen
+   chip is not a filled button; button gaps; tick rows; information boxes that read as alarms (p8-pill-and-notice-colours);
+   hero text size and length on a phone (p13-hero-size); slipped-zero check; notice scroll margin.
+2. uc/c2 the way on (core/app.js, modules/overview/guide/compute.js, core/ui/more.js links): every Investments, Retirement,
+   Taxes, Reports, Helpers and System page ends with the same "Continue your plan: Set your first goal" (p6-next-sibling,
+   p7-way-on-generic, p8-next-leaves-retirement, p9-next-island, p11-path-next-wrong, p12-05, p13-continue-wording,
+   p5-nowhere-next, p2-no-more-on-this). The owner's own words: "at the end of it, there should be a way to go to the next
+   part and the next part". Keep the path's Next (decided 2026-11-06) and add the next page of the same topic.
+3. uc/c3 empty and half-empty pages: no confident answer built on nothing (p5-empty-confident-answers, p6-limits-blank,
+   p9-overdue-on-nothing, p12-01, p12-02, p2-forecast-alarm-on-nothing, p1-02); one plain first step instead of a form
+   (p5-form-first-empty, p7-annuities-form-first, p8-pension-form-first, p10-01, p9-cg-zeros); retirement's 40-word "needs
+   three things" wall and four equal chips (p7-empty-prereq-wall, p8-empty-four-chips); three taps to the first box (p6-empty-hops).
+4. uc/c4 Will the money last? (see above) with p8-projection-top-notice-above-answer.
+5. Then: Your month; Debts in one place; a words pass per topic for heroes of 40 to 110 words (p5-hero-long, p7-hero-longtext,
+   p9-hero-density-everywhere); titles that differ between menu, top bar and heading (p5-title-vs-hero, p8-hero-title-repeats,
+   p12-07); and the single-page sev-4s: p8-seq-contradicts, p7-longevity-contradict, p7-fire-patlee-headline, p6-perf-headline,
+   p6-rebalance-first-view, p5-prioritizer-on-time, p11-categorize-no-undo, p11-import-account-guess, p13-where-kept,
+   p13-help-redesign, p9-withholding-hero-wall, p9-cg-after-add, p12-04.
+For claude-a (post with the ua landing note): goals/travel prints the word "null" under its Add button and opens on a nine-box
+form (p5-null-travel, p5-travel-form-first); taxes/filing-status has no sentence answer and two identical tiles
+(p9-filing-status-first-view); goals/vehicle and goals/charitable show an example as the answer on an empty plan.

@@ -1,13 +1,14 @@
-From 1e3f883 Mon Sep 17 00:00:00 2001
+From 96ae3d7 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 26 Nov 2026 17:54:19 +0000
-Subject: [PATCH 6/8] Future pay: "How steady is each job?" is a part like the
- others
+Subject: [PATCH 06/11] Future pay: "How steady is each job?" is a part like
+ the others
 
 The fold was written by hand. It is drawn by the helper now (kind own,
 its title pinned with the reason: picks from a list, no figure to type).
-Its status fits 20 characters ("1 steady, 1 average"), a typed name is
-said as typed, and after Save the row stays open with a green line that
+Its status fits 20 characters and names the jobs that are not average
+("Bo: uneven"; a2-P9), a typed name is said as typed, an unnamed adult
+after the first is "Person 2" (also over the pick), and after Save the row stays open with a green line that
 names the new answer when it moved.
 
 tests/ua-a2-invariance.test.mjs holds compute() of the ten pages this
@@ -18,34 +19,34 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
  CHANGELOG.md                                 |   1 +
- modules/career/human-capital/README.md       |  16 +
- modules/career/human-capital/compute.js      |  23 +-
- modules/career/human-capital/module.test.mjs |  93 ++-
- modules/career/human-capital/view.js         |  26 +-
+ modules/career/human-capital/README.md       |  20 +
+ modules/career/human-capital/compute.js      |  49 +-
+ modules/career/human-capital/module.test.mjs | 109 +++-
+ modules/career/human-capital/view.js         |  28 +-
  qa/first-view-lib.mjs                        |   5 +
  tests/ua-a2-invariance.json                  | 582 +++++++++++++++++++
  tests/ua-a2-invariance.test.mjs              |  79 +++
- 8 files changed, 813 insertions(+), 12 deletions(-)
+ 8 files changed, 856 insertions(+), 17 deletions(-)
  create mode 100644 tests/ua-a2-invariance.json
  create mode 100644 tests/ua-a2-invariance.test.mjs
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 8a9709f..64c3dda 100644
+index e767b24..f21021a 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
  # Changelog
  
  ## Unreleased
-+- [design:claude-b] What your future pay is worth: "How steady is each job?" is one quiet row drawn like every other optional part of the app. Its line now fits beside the title on a small phone: "both average", or "1 steady, 1 average" when the jobs differ (it read "Ana: steady, Bo: average" over two lines). A name typed in small letters is said as typed ("ana"), as the list above says it. After Save the row stays open and says what changed: for the invented family, setting Bo's job to uneven reads "Saved. Your future pay is now worth $3,041,230 in today's dollars." (it was $3,157,155). Nothing saved or worked out changes: `tests/ua-a2-invariance.test.mjs` holds the page's figures, and those of nine more pages this review touches, to what they were for 48 invented households. `modules/career/human-capital`, `qa/first-view-lib.mjs` (the title is pinned with its reason).
- - [design:claude-b] The numbers up the side of every line chart are round steps now: 1, 2, 2.5 or 5 times a power of ten, at most five of them, the top one at or above the highest point. The invented family (Ana and Bo) read "789k, 1.6M, 2.4M, 3.2M" beside their future pay and "308k, 617k, 925k, 1.2M" beside their retirement savings; they now read "1M, 2M, 3M, 4M" and "500k, 1M, 1.5M". A share of stocks reads "25, 50, 75, 100" (was "23, 45, 68, 90"), "1.0M" reads "1M", and 2,500 is "2.5k" where it was rounded to "3k". No line or figure moved: only where the gray lines are drawn and what they say. A hidden amount stays hidden. `modules/retirement/charts.js` (`niceTicks`, `tickLabel`), used by twelve pages and the two charts with a shaded band; `tests/charts.test.mjs`.
++- [design:claude-b] What your future pay is worth: "How steady is each job?" is one quiet row drawn like every other optional part of the app. Its line now fits beside the title on a small phone: "both average", or, when the jobs differ, the ones that are not average by name: "Bo: uneven" (it read "Ana: average, Bo: uneven" over two lines). An adult left unnamed after the first is "Person 2", over the pick too. A name typed in small letters is said as typed ("ana"), as the list above says it. After Save the row stays open and says what changed: for the invented family, setting Bo's job to uneven reads "Saved. Your future pay is now worth $3,041,230 in today's dollars." (it was $3,157,155). Nothing saved or worked out changes: `tests/ua-a2-invariance.test.mjs` holds the page's figures, and those of nine more pages this review touches, to what they were for 48 invented households. `modules/career/human-capital`, `qa/first-view-lib.mjs` (the title is pinned with its reason).
+ - [design:claude-b] The numbers up the side of every line chart are round steps now: 1, 2, 2.5 or 5 times a power of ten (never under 1), the top one at or above the highest point, usually four or five of them, a sixth when five would leave more than a quarter of the chart empty (Rent vs buy reads "0, 500k, 1M, 1.5M, 2M, 2.5M" under a $2.06M line, not "0, 1M, 2M, 3M"). A chart with nothing to draw says only "0". The invented family (Ana and Bo) read "789k, 1.6M, 2.4M, 3.2M" beside their future pay and "308k, 617k, 925k, 1.2M" beside their retirement savings; they now read "0, 1M, 2M, 3M, 4M" and "0, 500k, 1M, 1.5M". A share of stocks reads "25, 50, 75, 100" (was "23, 45, 68, 90"), "1.0M" reads "1M", and 2,500 is "2.5k" where it was rounded to "3k". No line or figure moved: only where the gray lines are drawn and what they say. A hidden amount stays hidden. `modules/retirement/charts.js` (`niceTicks`, `tickLabel`), used by twelve pages and the two charts with a shaded band; `tests/charts.test.mjs`.
  - [design:claude-b] The gray row under a page that rests on our guesses keeps a proper name as written: "Some of this uses our guesses: Social Security at full retirement age." It read "social security at full retirement age" on about ten pages (the whole label was put in small letters). Only an ordinary first letter is lowered now ("pay before tax"); Social Security, Medicare, Medicaid, Roth, an acronym or a word with a digit in it ("401(k)") stay as they are. `core/ui/dom.js` guessNoteNames; `tests/ui-form-guess.test.mjs`.
  - [design:claude-b] A folded part that holds our gray guesses now says so in a sentence (tester item F-037): on Rent vs buy for the invented family Ana and Bo the row read "The figures  5 our guesses" and now reads "The figures  5 we guessed", as beside "4 set by you"; a part with one guess still says "our guess". Three words like the old ones, so no page's first view grows (the nine pages that show it count the same before and after).
 diff --git a/modules/career/human-capital/README.md b/modules/career/human-capital/README.md
-index 8ff9fcc..f3102a9 100644
+index 8ff9fcc..95a6241 100644
 --- a/modules/career/human-capital/README.md
 +++ b/modules/career/human-capital/README.md
-@@ -58,3 +58,19 @@ One word for each kind of job (critic F3): the status said "uneven" while the ch
+@@ -58,3 +58,23 @@ One word for each kind of job (critic F3): the status said "uneven" while the ch
  start-up, your own business)". The choices now read "Steady (...)", "Average" and "Uneven (commission, a start-up, your own
  business)", each starting with its status word (`STEADY_WORDS`, a test ties the two), and each earner's line and "What it means"
  say "an uneven job" and "Uneven pay behaves like a stock". The stored key stays `volatile` (no data change).
@@ -56,9 +57,13 @@ index 8ff9fcc..f3102a9 100644
 +`qa/first-view-lib.mjs`. Its title is pinned in that check's list (`PINNED_TITLES`): it holds a pick from a list per earner
 +and no figure to type, so "Set my own numbers" would be untrue (docs/OPTIONAL.md R24).
 +- The line beside the title is `steadinessStatus(people)`: at most 20 characters, so title and line share one row of a
-+  320 px phone (R25). "average"; "both average"; when the jobs differ, how many of each in the order of the choices: Ana's
-+  steady job and Bo's average one read "1 steady, 1 average" ("Ana: steady, Bo: average" is 24 characters and took a second
-+  line); three different kinds read "they differ". Who is which is inside: one pick under each name.
++  320 px phone (R25). "average"; "both average"; when the jobs differ, the ones that are not average by name: Ana's average
++  job and Bo's uneven one read "Bo: uneven" ("Ana: average, Bo: uneven" is 24 characters and took a second line; a count,
++  "1 average, 1 uneven", did not say whose job was which: a2-P9); when even that is too long, how many of each in the
++  order of the choices ("1 steady, 1 uneven"); three different kinds read "they differ". Inside: one pick under each name.
++- `earnerNames(people)` names each earner for the line and for the label over each pick: a typed name as typed, "My
++  spouse" as "Your spouse", the first adult left unnamed (or "Me") "You", an unnamed adult after the first "Person 2" (the
++  pick of an unnamed second adult had no label at all).
 +- `steadinessWords` says a typed name as it was typed ("ana: steady"), as the "Each earner" list and the picks do; it
 +  capitalized it here alone. "My spouse" still reads "Your spouse", an unnamed first earner "You".
 +- After Save the row stays open (R17) and its green line names the new answer when it moved (R7): with Bo's job set to
@@ -66,7 +71,7 @@ index 8ff9fcc..f3102a9 100644
 +  Save that changes nothing says "Saved.". What is saved is unchanged: `plan.whatIfs.humanCapital[personId]`.
 +- No figure moves: `tests/ua-a2-invariance.test.mjs` holds `compute()` to what it said before, for 48 invented households.
 diff --git a/modules/career/human-capital/compute.js b/modules/career/human-capital/compute.js
-index 2f17f83..d63f73d 100644
+index 2f17f83..7c8be39 100644
 --- a/modules/career/human-capital/compute.js
 +++ b/modules/career/human-capital/compute.js
 @@ -6,7 +6,7 @@ import { compute as computeIncome } from "../../cashflow/income/compute.js";
@@ -89,38 +94,60 @@ index 2f17f83..d63f73d 100644
   * one left unnamed ("Me", or no name) is "You", and any later unnamed one "Person 2", "Person 3" by its place in the list, so two
   * people never both read "You" (hb1 fix M1). "uneven" is the volatile choice (pay that swings a lot: commission, a start-up,
   * your own business). Nothing worked out here: `people` is compute()'s list.
-@@ -33,13 +35,28 @@ export function steadinessWords(people = []) {
+@@ -31,13 +33,46 @@ export function steadinessWords(people = []) {
+   const words = people.map((p) => STEADY_WORDS[p.risk] ?? STEADY_WORDS.average);
+   if (!words.length) return "";
    if (words.every((w) => w === words[0])) return words.length === 1 ? words[0] : `${words.length === 2 ? "both" : "all"} ${words[0]}`;
++  const names = earnerNames(people);
++  return people.map((p, i) => `${names[i]}: ${words[i]}`).join(", ");
++}
++
++/**
++ * earnerNames(people) -> what each earner is called on the page: a typed name as typed, a word for a partner as a sentence says
++ * it ("Your spouse"), the first one left unnamed "You" and any later unnamed one "Person 2", "Person 3" by its place. The
++ * first one called "Me" or left unnamed in the first place is "You"; a name left empty after the first adult is "Person 2". The
++ * steadiness status and the label over each earner's pick use it, so an unnamed second adult's pick is not a bare list with
++ * no name (a2-P9). Pure.
++ */
++export function earnerNames(people = []) {
    let you = false;
-   const who = (p, i) => {
+-  const who = (p, i) => {
 -    if (!isYou(p.name)) return NameIn(String(p.name).trim());
+-    if (!you) { you = true; return "You"; }
++  return people.map((p, i) => {
 +    if (!isYou(p.name)) { const typed = String(p.name).trim(); return nameIn(typed) === typed ? typed : NameIn(typed); }
-     if (!you) { you = true; return "You"; }
++    // a name left empty after the first adult is not "you": the person using the app is the first one (a2-P9)
++    if (!you && (i === 0 || String(p.name ?? "").trim())) { you = true; return "You"; }
      return `Person ${i + 1}`;
-   };
-   return people.map((p, i) => `${who(p, i)}: ${words[i]}`).join(", ");
- }
- 
+-  };
+-  return people.map((p, i) => `${who(p, i)}: ${words[i]}`).join(", ");
++  });
++}
++
 +/**
 + * steadinessStatus(people, most = 20) -> the line beside the shut "How steady is each job?" row: at most 20 characters, so the
 + * title and the line share one row of a 320 px phone and nothing is cut (docs/OPTIONAL.md R25). steadinessWords when it fits
-+ * ("average", "both average", "all steady"); when the jobs differ, how many of each in the order of the choices ("1 steady,
-+ * 1 uneven": "Ana: steady, Bo: uneven" is 23 characters); "they differ" when even that is too long. Who is which is one tap
++ * ("average", "both average", "all steady"); when the jobs differ, the ones that are not average by name ("Bo: uneven"; the
++ * rest are average); when that is too long too, how many of each in the order of the choices ("1 steady, 1 uneven": "Ana:
++ * steady, Bo: uneven" is 23 characters); "they differ" when even that is too long. Who is which is one tap
 + * away, a pick under each name. Nothing worked out here.
 + */
 +export function steadinessStatus(people = [], most = 20) {
 +  const full = steadinessWords(people);
 +  if (full.length <= most) return full;
 +  const words = people.map((p) => STEADY_WORDS[p.risk] ?? STEADY_WORDS.average);
++  // the jobs that are not "average" (the usual pick), by name: "Bo: uneven" says whose job is which (a2-P9: "1 average,
++  // 1 uneven" did not); the rest are average
++  const names = earnerNames(people);
++  const odd = people.map((p, i) => (words[i] !== STEADY_WORDS.average ? `${names[i]}: ${words[i]}` : null)).filter(Boolean).join(", ");
++  if (odd && odd.length <= most) return odd;
 +  const counts = Object.values(STEADY_WORDS).map((w) => [words.filter((x) => x === w).length, w]).filter(([n]) => n).map(([n, w]) => `${n} ${w}`).join(", ");
 +  return counts.length <= most ? counts : "they differ";
-+}
-+
+ }
+ 
  /** Present value of pay `pay0` a year for `years` years, growing `g` a year, discounted at `r` (all real), paid at each year's end. */
- export function presentValue(pay0, years, g, r) {
-   let pv = 0;
 diff --git a/modules/career/human-capital/module.test.mjs b/modules/career/human-capital/module.test.mjs
-index f90caab..b397a06 100644
+index f90caab..0fa3e88 100644
 --- a/modules/career/human-capital/module.test.mjs
 +++ b/modules/career/human-capital/module.test.mjs
 @@ -86,7 +86,7 @@ test("hb1: the steadiness status in plain words, one sentence per case", async (
@@ -132,7 +159,7 @@ index f90caab..b397a06 100644
    assert.ok(!view.includes('d.people.map((p) => p.risk).join(", ")'), "never the stored keys");
  });
  
-@@ -131,3 +131,94 @@ test("hb1 fix: the status, the choices and the page's sentences use the same wor
+@@ -131,3 +131,110 @@ test("hb1 fix: the status, the choices and the page's sentences use the same wor
    assert.equal(d1.people.find((x) => x.id === bo.id).risk, "volatile");
    assert.ok(d1.people.find((x) => x.id === bo.id).value < bo.value);
  });
@@ -175,8 +202,13 @@ index f90caab..b397a06 100644
 +  assert.equal(steadinessStatus([P("Ana", "average")]), "average");
 +  assert.equal(steadinessStatus([P("Ana", "average"), P("Bo", "average")]), "both average");
 +  assert.equal(steadinessStatus([P("Ana", "steady"), P("Bo", "steady"), P("Cy", "steady")]), "all steady");
-+  // "Ana: steady, Bo: average" is 24 characters: it pushed the title onto two lines of a 320 px phone
-+  assert.equal(steadinessStatus([P("Ana", "steady"), P("Bo", "average")]), "1 steady, 1 average");
++  // "Ana: steady, Bo: average" is 24 characters: it pushed the title onto two lines of a 320 px phone. The ones that are not
++  // average, by name, say whose job is which (a2-P9: "1 average, 1 uneven" did not)
++  assert.equal(steadinessStatus([P("Ana", "steady"), P("Bo", "average")]), "Ana: steady");
++  assert.equal(steadinessStatus([P("Ana", "average"), P("Bo", "volatile")]), "Bo: uneven");
++  assert.equal(steadinessStatus([P("Ana", "average"), P("", "volatile")]), "Person 2: uneven", "an unnamed second adult");
++  assert.equal(steadinessStatus([P("Ana", "average"), P("Bo", "average"), P("Cy", "steady")]), "Cy: steady");
++  // two that are not average and too long by name: how many of each
 +  assert.equal(steadinessStatus([P("Ana", "volatile"), P("Bo", "steady")]), "1 steady, 1 uneven", "in the order of the choices, not of the people");
 +  assert.equal(steadinessStatus([P("Ana", "volatile"), P("Bo", "steady"), P("Cy", "volatile")]), "1 steady, 2 uneven");
 +  assert.equal(steadinessStatus([P("Ana", "volatile"), P("Bo", "steady"), P("Cy", "average")]), "they differ", "three kinds do not fit");
@@ -212,7 +244,7 @@ index f90caab..b397a06 100644
 +  const fmt = await import("../../../core/format.js");
 +  assert.deepEqual(page.open(), { steady: true }, "the saved part stays open (R17)");
 +  assert.equal(page.text(page.part("steady").querySelector(".notice.ok")), `Saved. Your future pay is now worth ${fmt.money(Math.round(after.total), "USD")} in today's dollars.`, "the green line names the new answer (R7)");
-+  assert.equal(page.text(page.part("steady").querySelector("summary")), "How steady is each job? 1 average, 1 uneven ›");
++  assert.equal(page.text(page.part("steady").querySelector("summary")), "How steady is each job? Bo: uneven ›");
 +  assert.ok(page.text().includes(`${fmt.money(Math.round(after.total), "USD")}`), "and the tile above says the same figure");
 +  // the next draw without a save: shut again, the line gone
 +  page.draw();
@@ -227,8 +259,19 @@ index f90caab..b397a06 100644
 +  assert.deepEqual(empty.open(), {});
 +  assert.ok(empty.text().includes("What your future pay is worth"));
 +});
++
++test("a2-P9: an unnamed second earner's pick is labelled \"Person 2\", and the row says whose job is not average", async () => {
++  const plan = familyPlan(TODAY);
++  const bo = plan.household.people.find((p) => p.name === "Bo");
++  bo.name = "";
++  plan.whatIfs = { ...(plan.whatIfs ?? {}), humanCapital: { [bo.id]: "volatile" } };
++  const page = await livePage(plan);
++  const labels = page.part("steady").all().filter((e) => (e.className ?? "").split(" ").includes("field-label")).map((e) => page.text(e));
++  assert.deepEqual(labels, ["Ana", "Person 2"]);
++  assert.equal(page.text(page.part("steady").querySelector("summary")), "How steady is each job? Person 2: uneven ›");
++});
 diff --git a/modules/career/human-capital/view.js b/modules/career/human-capital/view.js
-index c4548a9..b1ae592 100644
+index c4548a9..80da419 100644
 --- a/modules/career/human-capital/view.js
 +++ b/modules/career/human-capital/view.js
 @@ -1,11 +1,14 @@
@@ -237,7 +280,7 @@ index c4548a9..b1ae592 100644
 -// investing; how steady each job is in a fold.
 -import { compute, RISK, steadinessWords } from "./compute.js";
 +// investing; how steady each job is one quiet tap away (a part drawn by core/ui/more.js).
-+import { compute, RISK, steadinessStatus } from "./compute.js";
++import { compute, RISK, steadinessStatus, earnerNames } from "./compute.js";
 +import { part } from "../../../core/ui/more.js";
  import { lineChart } from "../../retirement/charts.js";
  import { nameIn } from "../../../core/words.js";
@@ -266,12 +309,13 @@ index c4548a9..b1ae592 100644
 +  // After its Save it stays open and the green line names the new answer when the answer moved.
    const s = plan.whatIfs?.humanCapital ?? {};
 -  root.append(ui.h("details", { class: "card fold fold-card" }, ui.h("summary", {}, ui.h("h2", {}, "How steady is each job?"), ui.h("span", { class: "fold-status" }, steadinessWords(d.people)), ui.h("span", { class: "fold-chev" }, "›")),
+-    ui.form(d.people.map((p) => ({ key: p.id, label: p.name, type: "select", options: Object.entries(RISK).map(([value, r]) => ({ value, label: r.label })) })), Object.fromEntries(d.people.map((p) => [p.id, s[p.id] ?? "average"])), (v) => {
+-      pending = "Saved.";
+-      store.update((p) => { p.whatIfs = p.whatIfs ?? {}; p.whatIfs.humanCapital = { ...(p.whatIfs.humanCapital ?? {}), ...v }; });
 +  const put = (p, v) => { p.whatIfs = p.whatIfs ?? {}; p.whatIfs.humanCapital = { ...(p.whatIfs.humanCapital ?? {}), ...v }; };
 +  root.append(part(ctx, { id: "steady", kind: "own", title: "How steady is each job?", card: true, says: steadinessStatus(d.people), open: saved?.part === "steady", holds: d.people.map((p) => p.id), body: [
 +    saved?.part === "steady" ? ui.notice("ok", saved.words) : null,
-     ui.form(d.people.map((p) => ({ key: p.id, label: p.name, type: "select", options: Object.entries(RISK).map(([value, r]) => ({ value, label: r.label })) })), Object.fromEntries(d.people.map((p) => [p.id, s[p.id] ?? "average"])), (v) => {
--      pending = "Saved.";
--      store.update((p) => { p.whatIfs = p.whatIfs ?? {}; p.whatIfs.humanCapital = { ...(p.whatIfs.humanCapital ?? {}), ...v }; });
++    ui.form(d.people.map((p, i) => ({ key: p.id, label: earnerNames(d.people)[i], type: "select", options: Object.entries(RISK).map(([value, r]) => ({ value, label: r.label })) })), Object.fromEntries(d.people.map((p) => [p.id, s[p.id] ?? "average"])), (v) => {
 +      const next = structuredClone(plan); put(next, v);
 +      const after = compute(next, { today: fmt.today() });
 +      pending = { part: "steady", words: after.ready && Math.round(after.total) !== Math.round(d.total) ? `Saved. Your future pay is now worth ${money(after.total)} in today's dollars.` : "Saved." };

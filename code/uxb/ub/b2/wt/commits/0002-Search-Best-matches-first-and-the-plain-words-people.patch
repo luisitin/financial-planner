@@ -1,0 +1,203 @@
+From af72ec3 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 27 Nov 2026 00:55:13 +0000
+Subject: [PATCH 02/10] Search: Best matches first, and the plain words people
+ type
+
+While a word is typed the menu first lists up to five pages named for it
+(the title is the word, a plain phrase is the word, the title holds it),
+the path's pages first, then the topics ranked as before. Plain phrases
+added for debts, a death in the family, moving house, larger print and
+'am I ok'. Findings j1-search-rank and j2-F41 of the usability review.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md               |  1 +
+ core/app.js                |  9 ++++++-
+ core/search.js             | 50 ++++++++++++++++++++++++++++++++------
+ tests/ub-b2-shell.test.mjs | 34 ++++++++++++++++++++++++++
+ 4 files changed, 86 insertions(+), 8 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 913effd..87cbd4f 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Find a page lists first, under "Best matches", up to five pages named for the word, then the topics as before: "debt" now opens with Pay off debts and Debts (Pay off debts was 9th, under every page of "Assets and debts"), "spend" with Expenses (it was 6th, after four retirement pages), "tax" with Federal estimate; and plain words people type now find their page: "car loan", "my debts", "what I owe" and "credit card debt" find Debts and Pay off debts, "died", "widow" and "if my partner died" find Life insurance needs, "move house" and "bigger house" find House down payment, "large print", "font" and "hard to read" find Settings, "am I ok" finds Your plan and the Dashboard.
+ - [design:claude-b] After Add or Remove on a list page the screen no longer goes blank: for the invented typed-in family Ana and Bo, removing "Weekend tutoring" on Income left an empty gray screen with only the green line at the foot for most of a second (about five with a real finger on the glass); the redrawn page now shows the list and "Weekend tutoring removed." at once (about 0.1 s), adding "Piano lessons" on Expenses brings the new row under the top bar, and an earlier save's bottom note ("Piano lessons added.") no longer stays over the list after the remove. No figure changes.
+ - [builder:claude-b] Human capital's "How steady is each job?" row says it in plain words: for the invented family Ana and Bo it read "average, average" and now reads "both average"; with Bo's job set to the swinging kind it reads "Ana: average, Bo: uneven", and that choice itself now reads "Uneven (commission, a start-up, your own business)" (it said "Volatile"); a second adult with no name reads "Person 2", never a second "You". No figure moves.
+ - [builder:claude-b] Step by step says how long "Build my plan" takes once: for the invented family Ana and Bo the row read "... About 20 minutes in all; stop any time." and then "About 20 minutes. 1 of 8 steps is already in your plan."; it now reads "A few easy questions, then a quick look at each step." and "About 20 minutes. 1 of 8 steps is already in your plan.", and the guide's own page says the minutes and "stop any time" once.
+diff --git a/core/app.js b/core/app.js
+index 6ae74f0..368d64c 100644
+--- a/core/app.js
++++ b/core/app.js
+@@ -14,7 +14,7 @@ import { router } from "./router.js";
+ import { features } from "./features.js";
+ import * as ui from "./ui/dom.js";
+ import * as fmt from "./format.js";
+-import { matchScore, closeShare, cleanQuery, words as queryWords, hasWords } from "./search.js";
++import { matchScore, closeShare, cleanQuery, words as queryWords, hasWords, bestMatches } from "./search.js";
+ import { install as installTaps } from "./taps.js";
+ import { missing, fixCase } from "./address.js";
+ import { estimate, settle, mergeEstimators, guessesTouching } from "./estimate/index.js";
+@@ -144,6 +144,13 @@ function buildNav(filter) {
+     const toggle = userView() ? null : ui.h("button", { type: "button", class: "nav-soon-toggle", onClick: () => { nav.showSoon = !nav.showSoon; saveNav(); buildNav(); } }, nav.showSoon ? "Hide coming soon" : "Show coming soon");
+     out.push(ui.h("div", { class: "nav-section nav-section-row" }, ui.h("span", {}, "By topic"), toggle));
+   }
++  // the pages named for the word, from every topic, first (j1-search-rank, 2026-11-26): "debt" opens with Pay off debts and
++  // Debts, not with every page of a topic whose name holds the word; then the topics, ranked as before
++  if (q) {
++    const offered = [...modules.values()].filter((m) => isReady(m) && features.enabled(m) && isShown(m));
++    const best = bestMatches(offered, q, { ignore, groupTitle: (m) => GROUPS.find((g) => g.id === m.group)?.title ?? "" });
++    if (best.length) { out.push(ui.h("div", { class: "nav-section" }, "Best matches")); for (const m of best) out.push(link(m, " ready-link")); out.push(ui.h("div", { class: "nav-section" }, "By topic")); }
++  }
+   const groups = [];
+   for (const g of GROUPS) {
+     let pages = pagesInGroup(g.id).map((m) => ({ m, r: rank(m, g) })).filter((x) => x.r >= 0);
+diff --git a/core/search.js b/core/search.js
+index 5842c25..45f3e6b 100644
+--- a/core/search.js
++++ b/core/search.js
+@@ -41,21 +41,21 @@ export const PLAIN = {
+   "balance/liquidity": ["safety cushion", "cushion", "cash I can reach", "how long could we last", "lose my job", "job loss", "laid off"],
+   "goals/emergency-fund": ["safety cushion", "cushion", "rainy day", "emergency savings", "how much cash should I keep", "lose my job", "job loss", "laid off"],
+   "overview/next-best-action": ["next move", "what next", "what should I do next", "what to do with my money", "spare money", "extra money", "where should my money go", "what to do with a bonus", "what do I do first", "where do I start", "what first"],
+-  "overview/dashboard": ["where I stand", "left over each month"],
+-  "goals/house": ["afford a house", "afford a home", "buy a house", "buy a home", "how much house", "how much home", "down payment", "first home", "bigger house", "bigger home", "move up", "sell and buy"],
++  "overview/dashboard": ["where I stand", "left over each month", "am I ok", "am I okay", "are we ok", "how am I doing", "how are we doing"],
++  "goals/house": ["afford a house", "afford a home", "buy a house", "buy a home", "how much house", "how much home", "down payment", "first home", "bigger house", "bigger home", "move up", "sell and buy", "move house", "moving house", "move home", "moving home", "new house", "bigger place"],
+   "property/rent-vs-buy": ["rent or buy", "renting or buying", "buy a house", "buy a home", "should I buy"],
+   "property/home": ["my house", "home value", "what my home is worth", "sell my house", "sell the house"],
+   "retirement/projection": ["will the money last", "money last", "saving enough", "enough to retire", "can I retire", "run out of money", "on track for retirement", "retire at", "when can I stop working"],
+   "retirement/monte-carlo": ["will the money last", "money last", "run out of money", "chance of success"],
+   "overview/benchmarks": ["how am I doing", "on track", "saving enough", "compared to others", "am I behind"],
+   "retirement/fire": ["retire early", "stop working", "never work again"],
+-  "cashflow/expenses": ["left over", "how much is left", "what is left each month", "money left"],
++  "cashflow/expenses": ["left over", "how much is left", "what is left each month", "money left", "spend", "my spending", "what we spend", "your month"],
+   "cashflow/budget": ["afford to spend", "spending money", "make a budget", "start a budget", "set a budget"],
+   "property/purchase": ["afford", "can I afford", "big purchase", "buy something", "save up for", "pay cash or finance"],
+   "goals/vehicle": ["new car", "buy a car", "afford a car", "next car"],
+   "property/vehicles": ["car costs", "lease or buy", "keep my car", "my car"],
+   "insurance/disability": ["can't work", "cannot work", "injured", "too sick to work", "lose my income"],
+-  "insurance/life-needs": ["if I die", "if something happens to me", "protect my family", "how much life insurance", "enough insurance", "enough life insurance"],
++  "insurance/life-needs": ["if I die", "if something happens to me", "protect my family", "how much life insurance", "enough insurance", "enough life insurance", "die", "died", "dies", "death", "dead", "widow", "widowed", "widower", "if my partner died", "if my husband died", "if my wife died", "if my partner dies", "if one of us dies", "if one of us died"],
+   "career/equity": ["stock from work", "company stock", "shares from work", "stock options", "vesting"],
+   "investments/employer-stock": ["stock from work", "company stock", "too much company stock"],
+   "retirement/medicare": ["medicare at 65", "health insurance at 65", "irmaa", "health care"],
+@@ -65,7 +65,7 @@ export const PLAIN = {
+   "scenarios/goal-seek": ["what would it take", "how much more should I save", "what do I need to change"],
+   "scenarios/stress-tests": ["what if the market crashes", "market crash", "recession", "lose my job", "job loss"],
+   "scenarios/compare": ["what if", "what happens if", "try a change"],
+-  "taxes/federal": ["how much tax", "tax bill", "what will I owe", "tax refund"],
++  "taxes/federal": ["how much tax", "tax bill", "what will I owe", "tax refund", "tax", "taxes", "this year's tax", "refund"],
+   // a freelancer's question (round 4, 2026-11-02: "how much should I set aside for taxes" found only Irregular expenses)
+   "taxes/estimated": ["set aside for taxes", "set aside for tax", "tax savings", "save for taxes", "how much tax to save", "put aside for taxes", "taxes self employed", "pay my taxes myself"],
+   "career/side-income": ["set aside for taxes", "uneven income", "income goes up and down", "count on"],
+@@ -82,7 +82,10 @@ export const PLAIN = {
+   "cashflow/paycheck": ["take home pay", "net pay", "pay stub", "what comes out of my paycheck"],
+   "cashflow/income": ["how much do we make", "household income"],
+   "retirement/social-security": ["when to claim", "social security"],
+-  "debt/payoff": ["pay off debt", "pay off my loans", "which debt first", "paid off", "card paid off", "debt paid off", "debt payoff", "payoff"],
++  "debt/payoff": ["pay off debt", "pay off my loans", "which debt first", "paid off", "card paid off", "debt paid off", "debt payoff", "payoff", "car loan", "my debts", "debts", "debt", "credit card debt", "what I owe", "your debts", "when am I debt free"],
++  // 2026-11-26 (the owner's usability review, j2-F41: "car loan" found Rental analysis, Renovation and Vehicle; "my debts" listed Net worth first)
++  "balance/liabilities": ["car loan", "my debts", "debt", "credit card debt", "loan", "owe", "card", "my loans", "student loan", "what we owe"],
++  "overview/plan": ["am I ok", "how am I doing", "my whole plan", "all my results"],
+   "investments/fees": ["am I paying too much", "hidden fees"],
+   // 2026-11-02, from the third phone walk-through: whole questions as people type them
+   "balance/net-worth": ["how much do we have", "how much money do we have", "what are we worth", "how much we have"],
+@@ -94,7 +97,7 @@ export const PLAIN = {
+   // 2026-11-11 (wave 1, the touch stress test x-3: a page's own heading and the plain word found nothing)
+   "household/contacts": ["who to call", "phone numbers", "phone number", "lawyer", "emergency contact", "contacts"],
+   "household/documents": ["where your papers are", "papers", "paperwork", "passport", "birth certificate"],
+-  "system/settings": ["erase", "delete my plan", "start over", "reset", "currency", "download a copy", "language"],
++  "system/settings": ["erase", "delete my plan", "start over", "reset", "currency", "download a copy", "language", "font", "large print", "big print", "bigger letters", "larger text", "letters", "small print", "hard to read", "zoom", "magnify", "night mode", "too small"],
+   "household/calendar": ["reminder", "reminders", "due dates", "when things are due"],
+ };
+ 
+@@ -197,3 +200,36 @@ export function closeShare(m, groupTitle, query, opts = {}) {
+   for (const w of qs) got += strong.includes(` ${w}`) ? 2 : weak.includes(` ${w}`) ? 1 : 0;
+   return qs.some((w) => strong.includes(` ${w}`)) ? got / (2 * qs.length) : 0;   // at least one word in the page name or a phrase
+ }
++
++// ---------------------------------------------------------------- Best matches (2026-11-26, the owner's usability review)
++// j1-search-rank: "debt" listed Pay off debts 9th, under every page of the topic "Assets and debts"; "spend" listed four
++// retirement pages above Expenses. While a word is typed the menu first draws up to five pages named for it, from every
++// topic, then the topics as before (design log 2026-09-15 ranks inside them).
++/** The path's pages (Your plan, the Dashboard, then the step pages in order): the same list as
++ * modules/overview/guide/journeys.js PATH_STEPS (tests/ub-b2-shell.test.mjs keeps the two the same). */
++export const PATH_PAGES = Object.freeze(["overview/plan", "overview/dashboard", "overview/setup", "cashflow/expenses", "debt/payoff", "balance/liquidity", "insurance/life-needs", "retirement/projection", "scenarios/goal-seek", "retirement/withdrawal-strategy", "retirement/rmd", "goals/house", "goals/education", "taxes/federal"]);
++/** The page's own title holds the query: 0 it is the query, 1 holds it as words, 2 a word starts with it; else -1. */
++export function titleHit(m, query, opts = {}) {
++  const q = cleanQuery(query, opts.ignore) || normalize(query), t = normalize(m?.title);
++  if (!q || !t) return -1;
++  return t === q ? 0 : whole(t, q) ? 1 : starts(t, q) ? 2 : -1;
++}
++/**
++ * The menu's "Best matches" for a typed word: up to `max` pages named for it, from every topic. In this order: a page
++ * whose title is the word ("Budget"); a page one of whose plain phrases is the word ("car loan" -> Debts, Pay off debts;
++ * "budget" -> Expenses); a title that holds the word ("Pay off debts" for "debt"); a title that starts with it or a
++ * phrase that holds it. Inside each, the path's pages first, then the page's own order. `pages`: offered manifests;
++ * `groupTitle(m)`: its topic's name. Pure.
++ */
++export function bestMatches(pages, query, { groupTitle = () => "", ignore = [], max = 5 } = {}) {
++  if (!normalize(query)) return [];
++  const pathAt = (m) => { const i = PATH_PAGES.indexOf(`${m.group}/${m.id}`); return i < 0 ? 99 : i; };
++  const hits = [];
++  for (const m of pages ?? []) {
++    const t = titleHit(m, query, { ignore }), s = matchScore(m, groupTitle(m), query, { ignore });
++    const tier = t === 0 ? 0 : s === 0.1 ? 1 : t === 1 ? 2 : t === 2 || (s >= 0 && s <= 0.25) ? 3 : -1;
++    if (tier >= 0) hits.push({ m, tier });
++  }
++  hits.sort((a, b) => a.tier - b.tier || pathAt(a.m) - pathAt(b.m) || (a.m.order ?? 100) - (b.m.order ?? 100));
++  return hits.slice(0, max).map((h) => h.m);
++}
+diff --git a/tests/ub-b2-shell.test.mjs b/tests/ub-b2-shell.test.mjs
+index 74cebb1..cbe5ac8 100644
+--- a/tests/ub-b2-shell.test.mjs
++++ b/tests/ub-b2-shell.test.mjs
+@@ -34,3 +34,37 @@ test("j2-F25: afterSave lets the room go at once and brings the changed row unde
+   // the bottom note of an earlier save goes when this save's own line can be read (no "added" note after a remove)
+   assert.match(APP, /if \(fresh\.some\(readable\)\) \{ document\.querySelector\("\.save-echo:not\(\.info\)"\)\?\.remove\(\); return; \}/);
+ });
++
++// ---------------------------------------------------------------- 2. j1-search-rank, j2-F41: Best matches and plain words
++import { bestMatches, PATH_PAGES, titleHit } from "../core/search.js";
++import { PATH_STEPS } from "../modules/overview/guide/journeys.js";
++import { GROUPS } from "../core/groups.js";
++import registry from "../modules/registry.js";
++const offered = [];
++for (const r of registry) { const m = (await r.load()).default; if (m.status !== "planned" && !m.placeholder && !m.builderOnly) offered.push(m); }
++const best = (q) => bestMatches(offered, q, { groupTitle: (m) => GROUPS.find((g) => g.id === m.group)?.title ?? "" }).map((m) => m.title);
++test("j1-search-rank: the pages named for the word come first, the path's pages first among them", () => {
++  assert.deepEqual(best("debt").slice(0, 2), ["Pay off debts", "Debts"], "was 9th and 1st under 'Assets and debts'");
++  assert.equal(best("spend")[0], "Expenses", "was 6th, after four retirement pages");
++  assert.deepEqual(best("budget").slice(0, 2), ["Budget", "Expenses"], "the page whose title is the word, then the one whose plain words are");
++  assert.equal(best("tax")[0], "Federal estimate");
++  assert.ok(best("am i ok").includes("Your plan") && best("am i ok").includes("Dashboard"), "found nothing");
++  assert.ok(best("debt").length <= 5);
++  assert.deepEqual(best(""), []);
++  assert.equal(titleHit({ title: "Pay off debts" }, "debt"), 1, "a title holding the word, by its stem");
++});
++test("j2-F41: plain words find the pages that answer them", () => {
++  for (const q of ["car loan", "my debts", "what I owe", "credit card debt"]) assert.ok(best(q).includes("Debts") && best(q).includes("Pay off debts"), `${q}: ${best(q)}`);
++  for (const q of ["died", "die", "if my partner died", "widow", "death"]) assert.equal(best(q)[0], "Life insurance needs", q);
++  for (const q of ["move house", "bigger house", "moving house"]) assert.equal(best(q)[0], "House down payment", q);
++  for (const q of ["bigger text", "font", "large print", "hard to read"]) assert.equal(best(q)[0], "Settings", q);
++});
++test("the search's path pages are Your plan, the Dashboard and the guide's path steps, in order", () => {
++  assert.deepEqual(PATH_PAGES.slice(0, 2), ["overview/plan", "overview/dashboard"]);
++  assert.deepEqual(PATH_PAGES.slice(2), PATH_STEPS.map((s) => s.page));
++});
++test("the menu draws Best matches before the topics, only while a word is typed", () => {
++  const nav = APP.slice(APP.indexOf("function buildNav("), APP.indexOf("function hideRow("));
++  assert.match(nav, /if \(q\) \{\n\s+const offered = [\s\S]*bestMatches\(offered, q,/);
++  assert.ok(nav.indexOf('"Best matches"') < nav.indexOf("for (const g of GROUPS)"), "before the topics");
++});
+-- 
+2.43.0
+

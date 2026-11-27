@@ -1,0 +1,633 @@
+From c3cba29 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 27 Nov 2026 01:44:34 +0000
+Subject: [PATCH 1/8] Dashboard: a phone is told its plan stays on this device
+
+The first screen said "on your own computer" to a person holding a phone (review p1-21, j2-F04). It now says what Get started says: It stays on this device; nothing goes to the cloud. Adds the round's test file and an invariance test whose digests were written from the code before the round (43cb4f0).
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                              |   1 +
+ modules/overview/dashboard/README.md      |   6 +
+ modules/overview/dashboard/view.js        |   6 +-
+ tests/ub-b4-dashboard-invariance.json     | 422 ++++++++++++++++++++++
+ tests/ub-b4-dashboard-invariance.test.mjs |  72 ++++
+ tests/ub-b4-dashboard.test.mjs            |  46 +++
+ 6 files changed, 552 insertions(+), 1 deletion(-)
+ create mode 100644 tests/ub-b4-dashboard-invariance.json
+ create mode 100644 tests/ub-b4-dashboard-invariance.test.mjs
+ create mode 100644 tests/ub-b4-dashboard.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 60f92aa..6cf60b1 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] The Dashboard no longer tells a phone its plan is "on your own computer": the first screen now says "Everything about your money in one place. It stays on this device; nothing goes to the cloud."
+ - [builder:claude-b] Human capital's "How steady is each job?" row says it in plain words: for the invented family Ana and Bo it read "average, average" and now reads "both average"; with Bo's job set to the swinging kind it reads "Ana: average, Bo: uneven", and that choice itself now reads "Uneven (commission, a start-up, your own business)" (it said "Volatile"); a second adult with no name reads "Person 2", never a second "You". No figure moves.
+ - [builder:claude-b] Step by step says how long "Build my plan" takes once: for the invented family Ana and Bo the row read "... About 20 minutes in all; stop any time." and then "About 20 minutes. 1 of 8 steps is already in your plan."; it now reads "A few easy questions, then a quick look at each step." and "About 20 minutes. 1 of 8 steps is already in your plan.", and the guide's own page says the minutes and "stop any time" once.
+ - [builder:claude-b] Set up my plan's last screen now offers a way to add a missing Social Security figure, as Quick answers, Your plan and the Timeline do: for the invented retired couple Ruth and Sam, the Retirement tile still reads "On track", "If nothing changes, even without Sam's Social Security.", "The money lasts", and right under it a quiet "Add Sam's Social Security ›" opens the Social Security page on Sam's part, open (it was shut under the page's opening); Back returns, and once Sam's figure is saved the tile reads "If nothing changes." with no link. Nothing else on the screen moves for any invented household.
+diff --git a/modules/overview/dashboard/README.md b/modules/overview/dashboard/README.md
+index 6a0ac8f..04bd449 100644
+--- a/modules/overview/dashboard/README.md
++++ b/modules/overview/dashboard/README.md
+@@ -279,3 +279,9 @@ Two cases the same function settles: a row with no figure (the "October check-in
+ "<name>: . <line>."; an empty line adds nothing. What is on screen does not change. An open row may carry its own spoken
+ figure (`said`): the retirement row that lasts on what is listed says "Retirement: see below. The money lasts on what you
+ listed.", never "not known yet" before an answer (fix round, P1).
++
++## The owner's usability review, 2026-11-26 (track ub-b4)
++Words and layout only; no figure changes (tests/ub-b4-dashboard-invariance.test.mjs digests the compute, the next step and the
++retirement row's figures over 52 invented plans against commit 43cb4f0). Tests: tests/ub-b4-dashboard.test.mjs.
++- Where the plan is kept (p1-21, j2-F04): the hero said "on your own computer" to a phone. It now says "Everything about your
++  money in one place. It stays on this device; nothing goes to the cloud." (`PRIVACY` in view.js, Get started's sentence).
+diff --git a/modules/overview/dashboard/view.js b/modules/overview/dashboard/view.js
+index 9eb13c2..06a9a86 100644
+--- a/modules/overview/dashboard/view.js
++++ b/modules/overview/dashboard/view.js
+@@ -43,6 +43,9 @@ const STYLE = `
+ @media (min-width: 720px) { .db-hero .db-go { width: auto; display: inline-flex; padding: 0 22px; } .db-now .db-go { width: auto; display: inline-flex; padding: 0 22px; } .db-now .db-all { display: inline-flex; margin: 0 0 0 16px; } }
+ `;
+ 
++/** Where the plan is kept, in the words Get started uses (ub-b4 item 2): true on a phone and on a computer alike. */
++export const PRIVACY = "It stays on this device; nothing goes to the cloud.";
++
+ // The green line a tap on one of our guesses' cards leaves, shown where the card was on the next render (the shell re-renders
+ // after store.update).
+ let pending = null;
+@@ -92,7 +95,8 @@ export function render(root, ctx) {
+       : "Start with a few easy questions: about five minutes for those, about 20 for your whole plan.";
+     root.append(ui.h("section", { class: "card accent hero db-hero" },
+       ui.h("h1", {}, "Your financial plan"),
+-      ui.h("p", { class: "lede" }, "Everything about your money in one place, on your own computer. Nothing here goes to the cloud."),
++      // (a phone was told its plan was on a computer; ub-b4, p1-21 / j2-F04: the words Get started uses, true on any device)
++      ui.h("p", { class: "lede" }, `Everything about your money in one place. ${PRIVACY}`),
+       ui.h("p", { class: "lede", style: { marginTop: "10px", fontWeight: "600" } }, bold),
+       nx && nx.kind !== "checklist" ? ui.h("a", { class: "btn db-go", href: nx.href }, `${nx.label} ›`) : null,
+       // a plan with nothing in it yet but the questions answered or skipped still has a page to see: Your plan says what is missing
+diff --git a/tests/ub-b4-dashboard-invariance.json b/tests/ub-b4-dashboard-invariance.json
+new file mode 100644
+index 0000000..2678107
+--- /dev/null
++++ b/tests/ub-b4-dashboard-invariance.json
+@@ -0,0 +1,422 @@
++{
++ "note": "digests of the Dashboard's compute() (plain and with a day and the guesses registry), homeNext() with the questions on and off, firstStep() and retireRow() without its sentence, at commit 43cb4f0, before the ub-b4 round; tests/ub-b4-dashboard-invariance.test.mjs says how to write them again",
++ "today": "2026-11-16",
++ "digests": {
++  "fixture card-gap-plan.mjs:cardGapPlan": {
++   "d": "K3CzRrPXmHo3-8-EbKORzf",
++   "dt": "K3CzRrPXmHo3-8-EbKORzf",
++   "nx": "nI9ghv15uB1K0EzwHtQEgD",
++   "off": "dCNOmK_nSY-12vHzasLXis",
++   "first": "dCNOmK_nSY-12vHzasLXis",
++   "retire": "g3FAPyUXda3gCTkOmTFNTu"
++  },
++  "fixture debt-plan.mjs:debtPlan": {
++   "d": "QZHJ97NBV9Pz-lDDJrjB0s",
++   "dt": "uCSsxMJ1v3XtKjs7zsUCa5",
++   "nx": "ffIg9b4XXYkmNkMKpcHp7t",
++   "off": "Rx3Q1k78sv-wXws2HYm53p",
++   "first": "jOmOQsZ9SIQ6ydGkXDlCmB",
++   "retire": "_ikbGdk_QK-o-J-bItaX6E"
++  },
++  "fixture family-plan.mjs:familyPlan": {
++   "d": "K3CzRrPXmHo3-8-EbKORzf",
++   "dt": "K3CzRrPXmHo3-8-EbKORzf",
++   "nx": "nI9ghv15uB1K0EzwHtQEgD",
++   "off": "dCNOmK_nSY-12vHzasLXis",
++   "first": "dCNOmK_nSY-12vHzasLXis",
++   "retire": "g3FAPyUXda3gCTkOmTFNTu"
++  },
++  "fixture guessed-plan.mjs:guessedPlan": {
++   "d": "ODBCDzoVtPtzPRc1tyuZDY",
++   "dt": "f53d0-Rm5Y_7J4KF2TKUJb",
++   "nx": "nI9ghv15uB1K0EzwHtQEgD",
++   "off": "M2JtVo_g5sg63TKwkhkY2m",
++   "first": "dCNOmK_nSY-12vHzasLXis",
++   "retire": "cP3iuR6aPRiZbsHPY4okje"
++  },
++  "fixture held-plan.mjs:heldPlan": {
++   "d": "K3CzRrPXmHo3-8-EbKORzf",
++   "dt": "K3CzRrPXmHo3-8-EbKORzf",
++   "nx": "nI9ghv15uB1K0EzwHtQEgD",
++   "off": "dCNOmK_nSY-12vHzasLXis",
++   "first": "dCNOmK_nSY-12vHzasLXis",
++   "retire": "g3FAPyUXda3gCTkOmTFNTu"
++  },
++  "fixture investments-plan.mjs:investmentsPlan": {
++   "d": "CkxW4gbUL5eNb7NOP3OdD4",
++   "dt": "CkxW4gbUL5eNb7NOP3OdD4",
++   "nx": "i6R1mFA0xze0yeWFZhNWZp",
++   "off": "Z18VFQyDjYw1X0ikB0_6pq",
++   "first": "azxsmo39VvWhODho5QdXmq",
++   "retire": "g3FAPyUXda3gCTkOmTFNTu"
++  },
++  "fixture renter-debt-plan.mjs:renterDebtPlan": {
++   "d": "iy5tHjxTFvDZjcgv5XsxSx",
++   "dt": "iy5tHjxTFvDZjcgv5XsxSx",
++   "nx": "X3pReHndLtc_d5puDomgzO",
++   "off": "dCNOmK_nSY-12vHzasLXis",
++   "first": "dCNOmK_nSY-12vHzasLXis",
++   "retire": "iHdXKmlkJqxXHuf_DpwKNm"
++  },
++  "fixture renter-debt-plan.mjs:renterPayingExtraPlan": {
++   "d": "iy5tHjxTFvDZjcgv5XsxSx",
++   "dt": "iy5tHjxTFvDZjcgv5XsxSx",
++   "nx": "X3pReHndLtc_d5puDomgzO",
++   "off": "dCNOmK_nSY-12vHzasLXis",
++   "first": "dCNOmK_nSY-12vHzasLXis",
++   "retire": "iHdXKmlkJqxXHuf_DpwKNm"
++  },
++  "fixture retired-couple-plan.mjs:retiredCouplePlan": {
++   "d": "CkxW4gbUL5eNb7NOP3OdD4",
++   "dt": "H_V3hvz5aENOvbF-Cc1U3A",
++   "nx": "i6R1mFA0xze0yeWFZhNWZp",
++   "off": "Z18VFQyDjYw1X0ikB0_6pq",
++   "first": "azxsmo39VvWhODho5QdXmq",
++   "retire": "g3FAPyUXda3gCTkOmTFNTu"
++  },
++  "fixture retirement-plan.mjs:retirementPlan": {
++   "d": "CkxW4gbUL5eNb7NOP3OdD4",
++   "dt": "CkxW4gbUL5eNb7NOP3OdD4",
++   "nx": "i6R1mFA0xze0yeWFZhNWZp",
++   "off": "Z18VFQyDjYw1X0ikB0_6pq",
++   "first": "azxsmo39VvWhODho5QdXmq",
++   "retire": "g3FAPyUXda3gCTkOmTFNTu"
++  },
++  "fixture sample-plan.mjs:samplePlan": {
++   "d": "TMHw8vgntFzGFk6dPLB5qm",
++   "dt": "TMHw8vgntFzGFk6dPLB5qm",
++   "nx": "ffIg9b4XXYkmNkMKpcHp7t",
++   "off": "Rx3Q1k78sv-wXws2HYm53p",
++   "first": "jOmOQsZ9SIQ6ydGkXDlCmB",
++   "retire": "_ikbGdk_QK-o-J-bItaX6E"
++  },
++  "fixture tax-plan.mjs:taxPlan": {
++   "d": "CkxW4gbUL5eNb7NOP3OdD4",
++   "dt": "CkxW4gbUL5eNb7NOP3OdD4",
++   "nx": "i6R1mFA0xze0yeWFZhNWZp",
++   "off": "Z18VFQyDjYw1X0ikB0_6pq",
++   "first": "azxsmo39VvWhODho5QdXmq",
++   "retire": "g3FAPyUXda3gCTkOmTFNTu"
++  },
++  "fixture widow-plan.mjs:widowPlan": {
++   "d": "CkxW4gbUL5eNb7NOP3OdD4",
++   "dt": "CkxW4gbUL5eNb7NOP3OdD4",
++   "nx": "i6R1mFA0xze0yeWFZhNWZp",
++   "off": "Z18VFQyDjYw1X0ikB0_6pq",
++   "first": "azxsmo39VvWhODho5QdXmq",
++   "retire": "g3FAPyUXda3gCTkOmTFNTu"
++  },
++  "01-single-adult/base": {
++   "d": "K3CzRrPXmHo3-8-EbKORzf",
++   "dt": "K3CzRrPXmHo3-8-EbKORzf",
++   "nx": "X3pReHndLtc_d5puDomgzO",
++   "off": "dCNOmK_nSY-12vHzasLXis",
++   "first": "dCNOmK_nSY-12vHzasLXis",
++   "retire": "_ikbGdk_QK-o-J-bItaX6E"
++  },
++  "02-couple-no-kids/base": {
++   "d": "K3CzRrPXmHo3-8-EbKORzf",
++   "dt": "K3CzRrPXmHo3-8-EbKORzf",
++   "nx": "X3pReHndLtc_d5puDomgzO",
++   "off": "dCNOmK_nSY-12vHzasLXis",
++   "first": "dCNOmK_nSY-12vHzasLXis",
++   "retire": "_ikbGdk_QK-o-J-bItaX6E"
++  },
++  "03-single-parent/base": {
++   "d": "K3CzRrPXmHo3-8-EbKORzf",
++   "dt": "K3CzRrPXmHo3-8-EbKORzf",
++   "nx": "nI9ghv15uB1K0EzwHtQEgD",
++   "off": "dCNOmK_nSY-12vHzasLXis",
++   "first": "dCNOmK_nSY-12vHzasLXis",
++   "retire": "_ikbGdk_QK-o-J-bItaX6E"
++  },
++  "04-two-parents/base": {
++   "d": "K3CzRrPXmHo3-8-EbKORzf",
++   "dt": "K3CzRrPXmHo3-8-EbKORzf",
++   "nx": "nI9ghv15uB1K0EzwHtQEgD",
++   "off": "dCNOmK_nSY-12vHzasLXis",
++   "first": "dCNOmK_nSY-12vHzasLXis",
++   "retire": "_ikbGdk_QK-o-J-bItaX6E"
++  },
++  "05-stay-at-home-parent/base": {
++   "d": "K3CzRrPXmHo3-8-EbKORzf",
++   "dt": "K3CzRrPXmHo3-8-EbKORzf",
++   "nx": "LmdZpeebWXCesjM0w5nkpQ",
++   "off": "dCNOmK_nSY-12vHzasLXis",
++   "first": "dCNOmK_nSY-12vHzasLXis",
++   "retire": "_ikbGdk_QK-o-J-bItaX6E"
++  },
++  "06-blended-family/base": {
++   "d": "K3CzRrPXmHo3-8-EbKORzf",
++   "dt": "K3CzRrPXmHo3-8-EbKORzf",
++   "nx": "LmdZpeebWXCesjM0w5nkpQ",
++   "off": "dCNOmK_nSY-12vHzasLXis",
++   "first": "dCNOmK_nSY-12vHzasLXis",
++   "retire": "_ikbGdk_QK-o-J-bItaX6E"
++  },
++  "07-multigenerational/base": {
++   "d": "K3CzRrPXmHo3-8-EbKORzf",
++   "dt": "K3CzRrPXmHo3-8-EbKORzf",
++   "nx": "nI9ghv15uB1K0EzwHtQEgD",
++   "off": "dCNOmK_nSY-12vHzasLXis",
++   "first": "dCNOmK_nSY-12vHzasLXis",
++   "retire": "_ikbGdk_QK-o-J-bItaX6E"
++  },
++  "08-retired/base": {
++   "d": "K3CzRrPXmHo3-8-EbKORzf",
++   "dt": "K3CzRrPXmHo3-8-EbKORzf",
++   "nx": "X3pReHndLtc_d5puDomgzO",
++   "off": "dCNOmK_nSY-12vHzasLXis",
++   "first": "dCNOmK_nSY-12vHzasLXis",
++   "retire": "g3FAPyUXda3gCTkOmTFNTu"
++  },
++  "09-near-retirement/base": {
++   "d": "K3CzRrPXmHo3-8-EbKORzf",
++   "dt": "K3CzRrPXmHo3-8-EbKORzf",
++   "nx": "LmdZpeebWXCesjM0w5nkpQ",
++   "off": "dCNOmK_nSY-12vHzasLXis",
++   "first": "dCNOmK_nSY-12vHzasLXis",
++   "retire": "_ikbGdk_QK-o-J-bItaX6E"
++  },
++  "10-student-and-starter/base": {
++   "d": "K3CzRrPXmHo3-8-EbKORzf",
++   "dt": "K3CzRrPXmHo3-8-EbKORzf",
++   "nx": "LmdZpeebWXCesjM0w5nkpQ",
++   "off": "dCNOmK_nSY-12vHzasLXis",
++   "first": "dCNOmK_nSY-12vHzasLXis",
++   "retire": "_ikbGdk_QK-o-J-bItaX6E"
++  },
++  "11-self-employed/base": {
++   "d": "K3CzRrPXmHo3-8-EbKORzf",
++   "dt": "K3CzRrPXmHo3-8-EbKORzf",
++   "nx": "LmdZpeebWXCesjM0w5nkpQ",
++   "off": "dCNOmK_nSY-12vHzasLXis",
++   "first": "dCNOmK_nSY-12vHzasLXis",
++   "retire": "_ikbGdk_QK-o-J-bItaX6E"
++  },
++  "12-high-net-worth/base": {
++   "d": "K3CzRrPXmHo3-8-EbKORzf",
++   "dt": "K3CzRrPXmHo3-8-EbKORzf",
++   "nx": "Xc8aK2QC23wo1ikxZMIyN5",
++   "off": "dCNOmK_nSY-12vHzasLXis",
++   "first": "dCNOmK_nSY-12vHzasLXis",
++   "retire": "_ikbGdk_QK-o-J-bItaX6E"
++  },
++  "13-in-crisis/base": {
++   "d": "K3CzRrPXmHo3-8-EbKORzf",
++   "dt": "K3CzRrPXmHo3-8-EbKORzf",
++   "nx": "LmdZpeebWXCesjM0w5nkpQ",
++   "off": "dCNOmK_nSY-12vHzasLXis",
++   "first": "dCNOmK_nSY-12vHzasLXis",
++   "retire": "_ikbGdk_QK-o-J-bItaX6E"
++  },
++  "14-unusual-structures/base": {
++   "d": "K3CzRrPXmHo3-8-EbKORzf",
++   "dt": "K3CzRrPXmHo3-8-EbKORzf",
++   "nx": "LmdZpeebWXCesjM0w5nkpQ",
++   "off": "dCNOmK_nSY-12vHzasLXis",
++   "first": "dCNOmK_nSY-12vHzasLXis",
++   "retire": "g3FAPyUXda3gCTkOmTFNTu"
++  },
++  "phone casey": {
++   "d": "ODBCDzoVtPtzPRc1tyuZDY",
++   "dt": "Li2YJ5qSJWqMUf_E_wkqxe",
++   "nx": "X3pReHndLtc_d5puDomgzO",
++   "off": "M2JtVo_g5sg63TKwkhkY2m",
++   "first": "dCNOmK_nSY-12vHzasLXis",
++   "retire": "mRyVcy6lflTu88WbXI1X4y"
++  },
++  "phone danaLee": {
++   "d": "ODBCDzoVtPtzPRc1tyuZDY",
++   "dt": "Li2YJ5qSJWqMUf_E_wkqxe",
++   "nx": "LmdZpeebWXCesjM0w5nkpQ",
++   "off": "M2JtVo_g5sg63TKwkhkY2m",
++   "first": "dCNOmK_nSY-12vHzasLXis",
++   "retire": "cP3iuR6aPRiZbsHPY4okje"
++  },
++  "phone jamie": {
++   "d": "ODBCDzoVtPtzPRc1tyuZDY",
++   "dt": "pjDhVF8Eap3bEQEhH4ewp-",
++   "nx": "LmdZpeebWXCesjM0w5nkpQ",
++   "off": "M2JtVo_g5sg63TKwkhkY2m",
++   "first": "dCNOmK_nSY-12vHzasLXis",
++   "retire": "03L6hvJ-aIApeYv0JcEDBK"
++  },
++  "phone morgan": {
++   "d": "ODBCDzoVtPtzPRc1tyuZDY",
++   "dt": "9kxw4sq0hMEMQctlalmKEY",
++   "nx": "X3pReHndLtc_d5puDomgzO",
++   "off": "M2JtVo_g5sg63TKwkhkY2m",
++   "first": "dCNOmK_nSY-12vHzasLXis",
++   "retire": "AjRJ4pj0KTGqp2p6Ap2_pE"
++  },
++  "phone robin": {
++   "d": "ODBCDzoVtPtzPRc1tyuZDY",
++   "dt": "Li2YJ5qSJWqMUf_E_wkqxe",
++   "nx": "X3pReHndLtc_d5puDomgzO",
++   "off": "M2JtVo_g5sg63TKwkhkY2m",
++   "first": "dCNOmK_nSY-12vHzasLXis",
++   "retire": "mU0W4q0HjaN_uWkujw4oAR"
++  },
++  "round8 earlyRetireePlan": {
++   "d": "FEd8REqKYpX5xeLEleBWTj",
++   "dt": "FEd8REqKYpX5xeLEleBWTj",
++   "nx": "iJ-cjH2hlYkOTx022aCSSb",
++   "off": "2xEROQYZMWyP3kfcnNKt-1",
++   "first": "rvrvB4YcgQJFsmT1JhuAya",
++   "retire": "_ikbGdk_QK-o-J-bItaX6E"
++  },
++  "round8 equityPlan": {
++   "d": "xKpDK3Miqv8FtZSZHZoHS2",
++   "dt": "rORKdolvgFyAnIn2qetifE",
++   "nx": "YihK0mdoljtx58TaR0RZNT",
++   "off": "cgzT_JSv-fa1pQwFGFINgF",
++   "first": "Z-SVWFXE5tVk9H5q2zlHHp",
++   "retire": "_ikbGdk_QK-o-J-bItaX6E"
++  },
++  "round8 firstRmdPlan": {
++   "d": "xKpDK3Miqv8FtZSZHZoHS2",
++   "dt": "z0SzzwdXAG5QNQ8xQOzNuT",
++   "nx": "YihK0mdoljtx58TaR0RZNT",
++   "off": "cgzT_JSv-fa1pQwFGFINgF",
++   "first": "Z-SVWFXE5tVk9H5q2zlHHp",
++   "retire": "cP3iuR6aPRiZbsHPY4okje"
++  },
++  "round8 freelancerPlan": {
++   "d": "xKpDK3Miqv8FtZSZHZoHS2",
++   "dt": "CW4VEPjANE-VkGc5npGDKx",
++   "nx": "YihK0mdoljtx58TaR0RZNT",
++   "off": "cgzT_JSv-fa1pQwFGFINgF",
++   "first": "Z-SVWFXE5tVk9H5q2zlHHp",
++   "retire": "_ikbGdk_QK-o-J-bItaX6E"
++  },
++  "round8 highFreelancerPlan": {
++   "d": "xKpDK3Miqv8FtZSZHZoHS2",
++   "dt": "1TQfNE30GvbVGuoJtnOAkI",
++   "nx": "YihK0mdoljtx58TaR0RZNT",
++   "off": "cgzT_JSv-fa1pQwFGFINgF",
++   "first": "Z-SVWFXE5tVk9H5q2zlHHp",
++   "retire": "_ikbGdk_QK-o-J-bItaX6E"
++  },
++  "round8 landlordBusinessPlan": {
++   "d": "xKpDK3Miqv8FtZSZHZoHS2",
++   "dt": "WSOn1MknEhXNir95I9eR85",
++   "nx": "YihK0mdoljtx58TaR0RZNT",
++   "off": "cgzT_JSv-fa1pQwFGFINgF",
++   "first": "Z-SVWFXE5tVk9H5q2zlHHp",
++   "retire": "_ikbGdk_QK-o-J-bItaX6E"
++  },
++  "round8 landlordPlan": {
++   "d": "xKpDK3Miqv8FtZSZHZoHS2",
++   "dt": "5faIIhAsYuHcUnXQG0KfHZ",
++   "nx": "YihK0mdoljtx58TaR0RZNT",
++   "off": "cgzT_JSv-fa1pQwFGFINgF",
++   "first": "Z-SVWFXE5tVk9H5q2zlHHp",
++   "retire": "_ikbGdk_QK-o-J-bItaX6E"
++  },
++  "round8 parentLoanPlan": {
++   "d": "xKpDK3Miqv8FtZSZHZoHS2",
++   "dt": "AC5VyOE98SlEiX_qNG1Lqr",
++   "nx": "YihK0mdoljtx58TaR0RZNT",
++   "off": "cgzT_JSv-fa1pQwFGFINgF",
++   "first": "Z-SVWFXE5tVk9H5q2zlHHp",
++   "retire": "NrRVwHKMjo0joijHSVbNOm"
++  },
++  "round8 stockAndBusinessPlan": {
++   "d": "xKpDK3Miqv8FtZSZHZoHS2",
++   "dt": "rUVExf6s7TtyqVXBqEf2Ee",
++   "nx": "YihK0mdoljtx58TaR0RZNT",
++   "off": "cgzT_JSv-fa1pQwFGFINgF",
++   "first": "Z-SVWFXE5tVk9H5q2zlHHp",
++   "retire": "_ikbGdk_QK-o-J-bItaX6E"
++  },
++  "round8 studentLoanPlan": {
++   "d": "xKpDK3Miqv8FtZSZHZoHS2",
++   "dt": "PkldJrvFhiWFY_v7qyCMRl",
++   "nx": "YihK0mdoljtx58TaR0RZNT",
++   "off": "cgzT_JSv-fa1pQwFGFINgF",
++   "first": "Z-SVWFXE5tVk9H5q2zlHHp",
++   "retire": "_ikbGdk_QK-o-J-bItaX6E"
++  },
++  "round8 widowPlan": {
++   "d": "xKpDK3Miqv8FtZSZHZoHS2",
++   "dt": "yqO3mt2vlL19QyBAhYUTAa",
++   "nx": "YihK0mdoljtx58TaR0RZNT",
++   "off": "cgzT_JSv-fa1pQwFGFINgF",
++   "first": "Z-SVWFXE5tVk9H5q2zlHHp",
++   "retire": "g3FAPyUXda3gCTkOmTFNTu"
++  },
++  "persona sam": {
++   "d": "hZ_TVzE6BnJVi403wHKsZe",
++   "dt": "hyLkIVTUM6R_NLrpnTlTJb",
++   "nx": "i6R1mFA0xze0yeWFZhNWZp",
++   "off": "Z18VFQyDjYw1X0ikB0_6pq",
++   "first": "azxsmo39VvWhODho5QdXmq",
++   "retire": "iHdXKmlkJqxXHuf_DpwKNm"
++  },
++  "persona sam half-way": {
++   "d": "cfUnCPOVTaV_FBgCj5fDZ-",
++   "dt": "iJH_DpseKWFXOyhh3-0lag",
++   "nx": "YihK0mdoljtx58TaR0RZNT",
++   "off": "cgzT_JSv-fa1pQwFGFINgF",
++   "first": "Z-SVWFXE5tVk9H5q2zlHHp",
++   "retire": "NrRVwHKMjo0joijHSVbNOm"
++  },
++  "persona jordan": {
++   "d": "hZ_TVzE6BnJVi403wHKsZe",
++   "dt": "FtNP1YEVc8OhGnYZosw59_",
++   "nx": "i6R1mFA0xze0yeWFZhNWZp",
++   "off": "Z18VFQyDjYw1X0ikB0_6pq",
++   "first": "azxsmo39VvWhODho5QdXmq",
++   "retire": "iHdXKmlkJqxXHuf_DpwKNm"
++  },
++  "persona jordan half-way": {
++   "d": "TQqUM4iW7b1Og09tVW9I7Y",
++   "dt": "LxgZ3uAe2jGeWcDAO-Ol93",
++   "nx": "a-uhTqA-bDdABICKHzHHIf",
++   "off": "zHrFXTJforIj-tuwgXZeq2",
++   "first": "8qEsAX2HCfLJSJLgJPEXbr",
++   "retire": "U22L-SdKbzPsQ50VGWntPi"
++  },
++  "persona patLee": {
++   "d": "hZ_TVzE6BnJVi403wHKsZe",
++   "dt": "xaa2pt2krsHK43g5BqG6hE",
++   "nx": "i6R1mFA0xze0yeWFZhNWZp",
++   "off": "Z18VFQyDjYw1X0ikB0_6pq",
++   "first": "azxsmo39VvWhODho5QdXmq",
++   "retire": "g3FAPyUXda3gCTkOmTFNTu"
++  },
++  "persona patLee half-way": {
++   "d": "cfUnCPOVTaV_FBgCj5fDZ-",
++   "dt": "9vq_Q7mb58mlu3z1oyZh2c",
++   "nx": "YihK0mdoljtx58TaR0RZNT",
++   "off": "cgzT_JSv-fa1pQwFGFINgF",
++   "first": "Z-SVWFXE5tVk9H5q2zlHHp",
++   "retire": "NrRVwHKMjo0joijHSVbNOm"
++  },
++  "persona ruth": {
++   "d": "CkxW4gbUL5eNb7NOP3OdD4",
++   "dt": "CkxW4gbUL5eNb7NOP3OdD4",
++   "nx": "i6R1mFA0xze0yeWFZhNWZp",
++   "off": "Z18VFQyDjYw1X0ikB0_6pq",
++   "first": "azxsmo39VvWhODho5QdXmq",
++   "retire": "g3FAPyUXda3gCTkOmTFNTu"
++  },
++  "persona ruth half-way": {
++   "d": "xKpDK3Miqv8FtZSZHZoHS2",
++   "dt": "VlJbwX6nhlrFkPyJEmt0UU",
++   "nx": "YihK0mdoljtx58TaR0RZNT",
++   "off": "cgzT_JSv-fa1pQwFGFINgF",
++   "first": "Z-SVWFXE5tVk9H5q2zlHHp",
++   "retire": "NrRVwHKMjo0joijHSVbNOm"
++  },
++  "empty plan": {
++   "d": "57C0wZNyEDxSAHEU3tDu5-",
++   "dt": "57C0wZNyEDxSAHEU3tDu5-",
++   "nx": "a-uhTqA-bDdABICKHzHHIf",
++   "off": "zHrFXTJforIj-tuwgXZeq2",
++   "first": "8qEsAX2HCfLJSJLgJPEXbr",
++   "retire": "_ikbGdk_QK-o-J-bItaX6E"
++  }
++ }
++}
+diff --git a/tests/ub-b4-dashboard-invariance.test.mjs b/tests/ub-b4-dashboard-invariance.test.mjs
+new file mode 100644
+index 0000000..d345f3d
+--- /dev/null
++++ b/tests/ub-b4-dashboard-invariance.test.mjs
+@@ -0,0 +1,72 @@
++// tests/ub-b4-dashboard-invariance.test.mjs -- the Dashboard's usability round (ub-b4, 2026-11-26) changed words and layout
++// only: over every qa/fixtures/*-plan.mjs plan, the 14 households' base plans, the phone-built ones, the round 8 households,
++// the four Get started personas (finished and stopped half-way) and the empty plan, the Dashboard's compute() (with and
++// without a day and the guesses registry), homeNext(), firstStep() and the retirement row's dot, figure and link give, byte
++// for byte, what they gave before the round (commit 43cb4f0). The retirement row's sentence changed on purpose (j3-01: the
++// age it is about) and is left out of its digest.
++//
++// To write the digests down again after a deliberate change: PRINT=1 node --test tests/ub-b4-dashboard-invariance.test.mjs
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import fs from "node:fs";
++import path from "node:path";
++import crypto from "node:crypto";
++import { fileURLToPath, pathToFileURL } from "node:url";
++import { emptyPlan, migrate } from "../core/schema/migrate.js";
++import { ARCHETYPES } from "../qa/households/lib/catalog.mjs";
++import * as phone from "../qa/fixtures/phone-households.mjs";
++import * as round8 from "../qa/fixtures/round8-households.mjs";
++import * as personas from "../qa/fixtures/setup-personas.mjs";
++import { compute, homeNext, firstStep, retireRow } from "../modules/overview/dashboard/compute.js";
++import { pathSummary } from "../modules/overview/guide/compute.js";
++import { setupCard } from "../modules/overview/start/compute.js";
++import { standing, estimators as SETUP_EST } from "../modules/overview/setup/compute.js";
++import { estimators as GUESS_EST, TABLES } from "../modules/overview/guesses/compute.js";
++import { mergeEstimators } from "../core/estimate/index.js";
++
++const ROOT = fileURLToPath(new URL("..", import.meta.url));
++const T = "2026-11-16";
++const FILE = new URL("./ub-b4-dashboard-invariance.json", import.meta.url);
++const REG = mergeEstimators([{ from: "overview/guesses", estimators: GUESS_EST, tables: TABLES }, { from: "overview/setup", estimators: SETUP_EST }]);
++async function plans() {
++  const out = [];
++  const dir = path.join(ROOT, "qa", "fixtures");
++  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith("-plan.mjs")).sort()) {
++    const m = await import(pathToFileURL(path.join(dir, f)).href);
++    for (const [name, fn] of Object.entries(m)) if (typeof fn === "function" && /Plan$/.test(name)) out.push({ name: `fixture ${f}:${name}`, plan: fn(T) });
++  }
++  for (const a of ARCHETYPES) out.push({ name: `${a.id}/base`, plan: a.build() });
++  for (const [name, fn] of Object.entries(phone)) if (typeof fn === "function") out.push({ name: `phone ${name}`, plan: fn() });
++  for (const [name, fn] of Object.entries(round8)) if (typeof fn === "function" && /Plan$/.test(name)) out.push({ name: `round8 ${name}`, plan: fn() });
++  for (const n of ["sam", "jordan", "patLee", "ruth"]) {
++    out.push({ name: `persona ${n}`, plan: personas.finishSetup(n, personas[n](T), T) });
++    out.push({ name: `persona ${n} half-way`, plan: personas[n](T) });
++  }
++  out.push({ name: "empty plan", plan: emptyPlan() });
++  return out;
++}
++const ALL = (await plans()).map((x) => ({ ...x, plan: migrate(structuredClone(x.plan)) }));
++const digest = (v) => crypto.createHash("sha256").update(JSON.stringify(v) ?? "undefined").digest("base64url").slice(0, 22);
++const run = (fn) => { try { return fn(); } catch (e) { return { threw: e.message }; } };
++
++function outputs(plan) {
++  const d = run(() => compute(plan));
++  const dt = run(() => compute(plan, { today: T, estimators: REG.estimators, tables: REG.tables }));
++  const way = run(() => pathSummary(plan, { today: T }));
++  const sc = run(() => setupCard(plan, { today: T }));
++  const st = run(() => standing(plan, { today: T }));
++  const nx = run(() => homeNext({ setupOn: true, hasMoney: d.hasMoney, path: way, setup: sc, steps: d, move: st?.moves?.[0] ?? null }));
++  const off = run(() => homeNext({ setupOn: false, hasMoney: d.hasMoney, steps: d }));
++  const fs1 = run(() => firstStep(plan));
++  const rr = run(() => { const r = retireRow(st, { plan, today: T }); const { s, ...rest } = r ?? {}; return rest; });
++  return { d: digest(d), dt: digest(dt), nx: digest(nx), off: digest(off), first: digest(fs1), retire: digest(rr) };
++}
++
++test("ub-b4: the Dashboard's compute, its next step and the retirement row's figures are what they were before the round", () => {
++  const now = Object.fromEntries(ALL.map((x) => [x.name, outputs(x.plan)]));
++  if (process.env.PRINT) { fs.writeFileSync(FILE, `${JSON.stringify({ note: "digests of the Dashboard's compute() (plain and with a day and the guesses registry), homeNext() with the questions on and off, firstStep() and retireRow() without its sentence, at commit 43cb4f0, before the ub-b4 round; tests/ub-b4-dashboard-invariance.test.mjs says how to write them again", today: T, digests: now }, null, 1)}\n`); return; }
++  const was = JSON.parse(fs.readFileSync(FILE, "utf8")).digests;
++  assert.ok(Object.keys(was).length >= 40, `${Object.keys(was).length} plans`);
++  assert.deepEqual(Object.keys(now).sort(), Object.keys(was).sort(), "the same households");
++  for (const [name, d] of Object.entries(was)) assert.deepEqual(now[name], d, name);
++});
+diff --git a/tests/ub-b4-dashboard.test.mjs b/tests/ub-b4-dashboard.test.mjs
+new file mode 100644
+index 0000000..93f9175
+--- /dev/null
++++ b/tests/ub-b4-dashboard.test.mjs
+@@ -0,0 +1,46 @@
++// tests/ub-b4-dashboard.test.mjs -- the Dashboard after the owner's usability review (2026-11-26, track ub-b4): one start on a
++// new phone, one decision when a figure is missing, rows that read on a phone, words instead of zeros. The page is drawn with
++// the real UI kit on qa/fixtures/fake-dom.mjs, as modules/overview/dashboard/module.test.mjs draws it; every household is
++// invented (qa/fixtures). No figure changes here: tests/ub-b4-dashboard-invariance.test.mjs proves that.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import fs from "node:fs";
++import { FakeElement, textOf } from "../qa/fixtures/fake-dom.mjs";
++import * as ui from "../core/ui/dom.js";
++import * as fmt from "../core/format.js";
++import { emptyPlan, migrate } from "../core/schema/migrate.js";
++import registry from "../modules/registry.js";
++import { render, PRIVACY } from "../modules/overview/dashboard/view.js";
++
++const ALL = new Map();
++for (const r of registry) { const m = (await r.load()).default; ALL.set(`${m.group}/${m.id}`, m); }
++const VIEW_SRC = fs.readFileSync(new URL("../modules/overview/dashboard/view.js", import.meta.url), "utf8");
++
++/** drawDashboard(plan, today) -> { root, text, rows, row(k), links, buttons, saved, store } */
++export async function drawDashboard(plan, today, { view = { build: false } } = {}) {
++  let p = migrate(structuredClone(plan ?? emptyPlan()));
++  const computeOf = (key, params = {}) => ALL.get(key)?.compute?.(p, params ?? {}) ?? null;
++  const root = new FakeElement("main"), saved = [];
++  const store = { get: () => p, update(fn) { const d = structuredClone(p); fn(d); saved.push(d); p = d; } };
++  render(root, { ui, fmt: { ...fmt, today: () => today }, plan: p, modules: ALL, isReady: (m) => m.status !== "planned", features: { enabled: () => true }, ai: {}, go() {}, announce() {},
++    derived: ALL.get("overview/dashboard").compute(p), computeOf, store, view, live: { ai: false, pc: false } });
++  await new Promise((r) => setTimeout(r, 0));
++  const rows = root.querySelectorAll("a").filter((a) => a.closest(".db-rows")).map((a) => {
++    const spans = a.children; const k = spans.find((s) => s.className === "db-k");
++    return { k: k ? textOf({ childNodes: [k.childNodes[0]], hidden: false }) : "", s: textOf(k?.querySelector(".db-s")), v: textOf(spans.find((s) => /db-v/.test(s.className))), href: a.getAttribute("href"), label: a.getAttribute("aria-label") };
++  });
++  const links = root.querySelectorAll("a").map((a) => ({ text: textOf(a), href: a.getAttribute("href"), cls: a.className ?? "" }));
++  const buttons = root.querySelectorAll("button").map((b) => ({ text: textOf(b), cls: b.className ?? "", el: b }));
++  return { root, text: textOf(root), rows, row: (k) => rows.find((r) => r.k === k) ?? null, links, buttons, saved, plan: () => p };
++}
++export const filled = (d) => [...d.links.filter((l) => /\bbtn\b/.test(l.cls) && !/secondary/.test(l.cls)), ...d.buttons.filter((b) => !/secondary/.test(b.cls) && !/chip/.test(b.cls))];
++
++const D = "2026-11-26";
++
++test("item 2 (p1-21, j2-F04): a new phone is told the plan stays on this device, never 'on your own computer'", async () => {
++  assert.equal(PRIVACY, "It stays on this device; nothing goes to the cloud.");
++  const d = await drawDashboard(null, D);
++  assert.match(d.text, /Everything about your money in one place\. It stays on this device; nothing goes to the cloud\./);
++  assert.doesNotMatch(d.text, /your own computer/);
++  assert.doesNotMatch(VIEW_SRC, /on your own computer/);
++});
+-- 
+2.43.0
+

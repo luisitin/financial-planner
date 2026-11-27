@@ -1,0 +1,14 @@
+worktree: $SP/uxb/ub/b4/wt
+base (a commit on the shared branch): 43cb4f0
+head when packaged: 76398b1
+commits above base: 8 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 795e-3991-6500-4fcf-c7d0-021c-7d89-f310-3574-6013
+  76398b1 Dashboard: the retirement answer names its age; You own says when it is mostly our guess
+  a9dece7 Tests: the guesses page's Dashboard check reads the one decision
+  e66abf3 Dashboard: tiles say empty figures in words, one short line each
+  272e7fd Dashboard: the left-over row says only what it is after
+  61e7556 Dashboard: rows read on every phone
+  d9e37b5 Dashboard: one decision when the spending is missing
+  be8b135 Dashboard: one start on a new phone, no second walk
+  c3cba29 Dashboard: a phone is told its plan stays on this device

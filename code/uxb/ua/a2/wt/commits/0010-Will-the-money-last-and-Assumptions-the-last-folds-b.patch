@@ -1,0 +1,369 @@
+From 47016fb Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 27 Nov 2026 00:53:41 +0000
+Subject: [PATCH 10/11] Will the money last? and Assumptions: the last folds by
+ hand are parts
+
+"What this answer rests on" (kind how), "More settings (stocks, tax, how
+much to take out)" and its inner "N more numbers" (kind item) on Will the
+money last?, and "All the numbers" (kind own) on Assumptions are drawn by
+core/ui/more.js like every other fold: the helper's status line, the
+Settings tick "Show how answers are worked out" opens the reading card, a
+person's own tap is kept on this phone. Same words, same figures; the tests
+that read the raw summary text gain the helper's space before the status.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                  |  1 +
+ modules/retirement/projection/README.md       | 12 ++++++
+ modules/retirement/projection/module.test.mjs |  2 +-
+ modules/retirement/projection/view.js         | 30 ++++++++------
+ modules/system/assumptions/README.md          |  6 +++
+ modules/system/assumptions/module.test.mjs    | 21 +++++-----
+ modules/system/assumptions/view.js            | 11 ++++--
+ tests/first-view.known.json                   |  3 +-
+ tests/levers-before.test.mjs                  |  2 +-
+ tests/levers-leftover.test.mjs                |  2 +-
+ tests/levers.test.mjs                         | 39 +++++++++++++++++--
+ 11 files changed, 95 insertions(+), 34 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index a15fc96..76e0556 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] The last folds written by hand now behave like every other: "What this answer rests on" on Will the money last? opens with the Settings tick "Show how answers are worked out" and stays as you left it on this phone; "More settings" there and "All the numbers" on Assumptions are drawn the same way. Same words, same figures.
+ - [design:claude-b] Social Security leads with the simplest way: type the monthly amount from your statement and pick the age to start; pasting the ssa.gov earnings record is one tap away under "More details (optional)" (and opens by itself once a record is on file). If an earnings record is on file, the amount box now says it is not counted and how to use it instead; Save with nothing typed saves nothing and says what to type; a plan with no adults yet says only what the page is for, over "Add the people in your home". No figure changes.
+ - [design:claude-b] Rent or buy: the tile "Buying pulls ahead" says "not in 40 years" once; the line under it that said the same again ("renting stays cheaper") is gone.
+ - [design:claude-b] Side income opens simply: with no month typed, "The last 12 months" is one shut row instead of twelve empty boxes, opened by the one filled button "Type the last 12 months", which puts the cursor in the first box (the row opens after its Save and while a few months wait for more), and the tax card says the year in one sentence: "This income adds about $2,225 of tax a year: set aside about $185 a month." (the family household, $600 a month from weekend photography). Nothing saved changes.
+diff --git a/modules/retirement/projection/README.md b/modules/retirement/projection/README.md
+index c093601..b00461a 100644
+--- a/modules/retirement/projection/README.md
++++ b/modules/retirement/projection/README.md
+@@ -2041,3 +2041,15 @@ the same filled "Add Social Security" and outlined "Sam won't get Social Securit
+ the other retirement pages (which hand in no answer: their chances and years still look worse without it), the words are as
+ before (test "z1 fix P3"). The inline links (`.pj-link`) also get 4 px each side, taken back by the margin so no word moves:
+ "Ages ›" alone was 40 px wide, now 48 (test in tests/wording-review.test.mjs).
++
++## The last folds by hand, drawn by the helper (usability review, 2026-11-26, track a2)
++- **"What this answer rests on"** is a part of `core/ui/more.js` (id `levers`, kind `how`, a card of its own, title pinned
++  in `qa/first-view-lib.mjs`), with the same line ("1 not counted" / "12 numbers") and the same rows. Like every "how"
++  part: the Settings tick "Show how answers are worked out" opens it, a person's own tap is kept on this phone, and its
++  last line is "All our methods and sources ›" when that page is offered. Drawn open, its rows are worked out at once.
++  Its inner "N more numbers, M you gave us" is a row of the helper's (kind `item`), same words.
++- **"More settings (stocks, tax, how much to take out)"** inside Retirement settings is a row of the helper's (id
++  `more-settings`, kind `item`), same title and line ("as usual", "2 changed", "1 to save"); no switch opens it.
++- No figure moved (no compute in the change). The raw summary text gains the helper's space between title and line
++  ("What this answer rests on 1 not counted"); the tests that read it were updated. Test: `tests/levers.test.mjs`
++  "ua a2 item 11".
+diff --git a/modules/retirement/projection/module.test.mjs b/modules/retirement/projection/module.test.mjs
+index 2ea9529..a9486b4 100644
+--- a/modules/retirement/projection/module.test.mjs
++++ b/modules/retirement/projection/module.test.mjs
+@@ -1835,7 +1835,7 @@ test("simple first: the family's line of what it rests on names the money left o
+   // the card the filled button opens: a fold that says what it holds not counted yet; on track, worked out when first opened
+   const card = r.root.querySelector(".lv");
+   assert.equal(card.tagName, "DETAILS"); assert.equal(card.open, false);
+-  assert.equal(card.querySelector("summary").textContent, "What this answer rests on1 not counted›");
++  assert.equal(card.querySelector("summary").textContent, "What this answer rests on 1 not counted›");
+   assert.equal(card.querySelector(".lv-rows").getAttribute("aria-busy"), "true", "not worked out before it is opened");
+   r.root.all().find((e) => e.tagName === "BUTTON" && e.textContent === "Check the numbers behind this ↓").click();
+   assert.equal(card.open, true, "the filled button opens it");
+diff --git a/modules/retirement/projection/view.js b/modules/retirement/projection/view.js
+index 1cf175a..6bc32f0 100644
+--- a/modules/retirement/projection/view.js
++++ b/modules/retirement/projection/view.js
+@@ -948,12 +948,12 @@ function settingsCard(ctx, d) {
+   // (a form without querySelector is a test's stand-in: the boxes then stay where the form put them)
+   const actions = typeof form.querySelector === "function" ? form.querySelector(".form-actions") : null;
+   if (actions?.before) {
+-    const moreBody = ui.h("div", { class: "fold-body" });
+-    for (const k of Object.keys(USUAL)) { const lab = form.querySelector(`[name="${k}"]`)?.closest?.("label"); if (lab) moreBody.append(lab); }
+-    const status = ui.h("span", { class: "fold-status" });
+-    const more = ui.h("details", { class: "fold pj-more" },
+-      ui.h("summary", {}, ui.h("span", { class: "fold-title" }, "More settings (stocks, tax, how much to take out)"), status, ui.h("span", { class: "fold-chev" }, "›")),
+-      moreBody);
++    const labs = Object.keys(USUAL).map((k) => form.querySelector(`[name="${k}"]`)?.closest?.("label")).filter(Boolean);
++    // a row of the helper's (core/ui/more.js, kind "item": a row inside the settings part), like every other fold (usability
++    // review 2026-11-26: it was written by hand); its line is the helper's status, kept up to date below as boxes are typed in
++    const more = part(ctx, { id: "more-settings", kind: "item", title: "More settings (stocks, tax, how much to take out)", says: changedN ? `${changedN} changed` : "as usual", holds: Object.keys(USUAL), body: labs });
++    more.classList?.add("pj-more");
++    const status = more.querySelector(".fold-status") ?? { textContent: "" };
+     actions.before(more);
+     if (easeRow) { more.before?.(easeRow); form.addEventListener?.("change", () => { const w = form.querySelector('[name="strategy"]')?.value; if (w) showEase(SPEND_RULES.includes(w)); }); }
+     // the line says when a box under it holds a figure typed or picked since the page was drawn, which Save keeps: "1 to save"
+@@ -1068,7 +1068,6 @@ function leversCard(ctx, d, list, { unknownYet, money, notice = null, leftJust =
+   // button opens the card). Under an answer that is short or tight (or not known yet) the rows are worked out at once, so they are
+   // ready when it opens, as when the card was open there; under one on track, when it is first opened
+   const lazy = !unknownYet && d.verdict === "on track";
+-  const head = ui.h("span", { class: "fold-title", id: "lv-head", tabindex: "-1" }, "What this answer rests on");
+   const intro = ui.h("p", { class: "muted small" }, unknownYet
+     ? "Nothing saved for retirement is on file, so the plan cannot say yet. These are the things it does not count:"
+     : "The numbers this answer uses, whose each one is, and what one change would do if markets do as well as average.");
+@@ -1085,10 +1084,15 @@ function leversCard(ctx, d, list, { unknownYet, money, notice = null, leftJust =
+   const alsoLine = also.length ? ui.h("p", { class: "small lv-also" }, also.join(" ")) : null;
+   const body = [intro, notice, alsoLine, busy, rowsEl, tail].filter(Boolean);
+   // its line names a number it holds that is not counted yet (the final review F4: the family's left-over, "If it's invested: lasts
+-  // to the end, with about $4,455,000 more left", sat under "12 numbers"). Drawn by hand, not by core/ui/more.js: its title and
+-  // line are pinned as they are by tests/levers-leftover.test.mjs (F4), and its title is not one of the vocabulary's
++  // to the end, with about $4,455,000 more left", sat under "12 numbers"). A part of the helper's (core/ui/more.js, kind "how",
++  // its title pinned in the check's list), so it behaves like every other fold (usability review 2026-11-26): the Settings tick
++  // "Show how answers are worked out" opens it, a person's own tap is kept on this phone, its line is the helper's status
+   const notCounted = list.rows.filter((r) => r.tag === "missing").length;
+-  const card = ui.h("details", { class: "card fold fold-card lv" }, ui.h("summary", {}, head, ui.h("span", { class: "fold-status" }, notCounted ? `${notCounted} not counted` : `${list.rows.length} numbers`), ui.h("span", { class: "fold-chev" }, "›")), ui.h("div", { class: "fold-body" }, ...body));
++  const card = part(ctx, { id: "levers", kind: "how", title: "What this answer rests on", card: true, says: notCounted ? `${notCounted} not counted` : `${list.rows.length} numbers`, body });
++  card.classList?.add("lv");
++  // the heading the hero's button and ?check=1 bring the focus to
++  const head = card.querySelector?.(".fold-title") ?? null;
++  head?.setAttribute?.("id", "lv-head"); head?.setAttribute?.("tabindex", "-1");
+   card.append(ui.h("style", {}, ".lv .rec-head { flex-wrap: wrap; justify-content: flex-start; gap: 4px 8px; } .lv .rec-head .pill { margin-left: 0; } .lv .lv-eff { margin: 6px 0 0; } .lv .lv-eff p { margin: 2px 0; } .lv .rec-foot { justify-content: flex-start; } .lv-before { margin: 4px 0 8px; } .lv .lv-ans { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); } .lv .lv-ans .chips { flex-wrap: wrap; margin: 8px 0 12px; } .lv .lv-try-line { margin: 0 0 4px; } .lv .lv-try .rec-foot { margin-top: 8px; }"));
+   let started = false;
+   const start = () => {
+@@ -1192,7 +1196,8 @@ function leversCard(ctx, d, list, { unknownYet, money, notice = null, leftJust =
+     // 4; the final review F4: "6 more numbers" held "How fast investments grow, Yours, stocks 6%" and "How fast prices rise,
+     // Yours, 3.5%" without a word)
+     const yoursIn = folded.filter((x) => x.tag === "yours").length;
+-    if (folded.length) tail.append(ui.h("details", { class: "fold" }, ui.h("summary", {}, ui.h("span", { class: "fold-title" }, `${folded.length} more number${folded.length === 1 ? "" : "s"}${yoursIn ? `, ${yoursIn} you gave us` : ""}`), ui.h("span", { class: "fold-chev" }, "›")), ui.h("ul", { class: "records" }, folded.map((x) => record(x)))));
++    // (a row inside the card, drawn by the helper: kind "item", the same words)
++    if (folded.length) tail.append(part(ctx, { id: "levers-more", kind: "item", title: `${folded.length} more number${folded.length === 1 ? "" : "s"}${yoursIn ? `, ${yoursIn} you gave us` : ""}`, body: ui.h("ul", { class: "records" }, folded.map((x) => record(x))) }));
+     // the rest are named, so the count in the answer adds up: each moves it by less than a year (D-A2's hidden rows)
+     if (hidden.length) tail.append(ui.h("p", { class: "muted small" }, `Also counted (the change we tried on each moves the answer by less than a year): ${listWords(hidden.map((x) => `${x.name} (${x.short})`))}.`));
+   }
+@@ -1238,7 +1243,8 @@ function leversCard(ctx, d, list, { unknownYet, money, notice = null, leftJust =
+     return li;
+   }
+   if (lazy) card.addEventListener?.("toggle", () => { if (card.open) start(); });
+-  else start();
++  // drawn open (the Settings tick, or the person opened it last time on this phone): its rows are worked out now
++  if (!lazy || card.open || card.hasAttribute?.("open")) start();
+   // opened on this arrival (its row, or the hero's filled button, which the shell's place memory does not see as a tap on the
+   // row), it stays open when a save on this page draws the page again: after a save no other part opens or shuts (R17)
+   card.addEventListener?.("toggle", () => { lvOpenFor = card.open ? ctx.route ?? null : null; });
+diff --git a/modules/system/assumptions/README.md b/modules/system/assumptions/README.md
+index d4bf50c..d84aa21 100644
+--- a/modules/system/assumptions/README.md
++++ b/modules/system/assumptions/README.md
+@@ -202,3 +202,9 @@ does not count in "Changed from defaults", is not part of the form's Save, and c
+   Test "S11": after a chip only that row is open; the form's Save opens no part. The design said to put the
+   choice under "Set my own numbers"; this page has no such part (the whole page is the household's own numbers), so the row
+   carries the choice's own name, which reads as a sentence with its status: "Health costs rise · 1 point faster".
++
++## "All the numbers" drawn by the helper (usability review, 2026-11-26, track a2)
++- The form's fold "All the numbers" is a part of `core/ui/more.js` (id `all`, kind `own`, a row inside the form, pinned
++  title) with the same line ("8 more", "8 more, 1 to save", "8 more, 1 changed"), kept up to date as boxes are typed in.
++  Kind `own`: it holds boxes and opening it turns Save into "Save and mark as reviewed", so no switch opens it; the shell
++  keeps it for the visit. Nothing else changed; no figure moved. Test: `module.test.mjs` "S11: ...".
+diff --git a/modules/system/assumptions/module.test.mjs b/modules/system/assumptions/module.test.mjs
+index 036a425..62ac8c7 100644
+--- a/modules/system/assumptions/module.test.mjs
++++ b/modules/system/assumptions/module.test.mjs
+@@ -104,7 +104,7 @@ test("P4: ?show=returnStocks opens the stock figure alone with its chips, the fo
+   const form = r.root.querySelector("form");
+   const fold = form.querySelectorAll("details").find((x) => /as-more/.test(x.className));
+   assert.ok(fold, "the other numbers in a fold");
+-  assert.match(fold.textContent, /^All the numbers9 more›/);
++  assert.match(fold.textContent, /^All the numbers 9 more›/);
+   assert.equal(fold.querySelector('[name="returnStocks"]'), null, "the stock box is not folded");
+   for (const x of ASSUMPTIONS.filter((y) => y.key !== "returnStocks")) assert.ok(fold.querySelector(`[name="${x.key}"]`), `${x.key} in the fold`);
+   const save = form.querySelectorAll("button").find((b) => b.getAttribute("type") === "submit" || b.textContent === "Save");
+@@ -130,7 +130,7 @@ test("P4: ?show=returnStocks opens the stock figure alone with its chips, the fo
+   const plain = await renderPage(view, emptyPlan(), "2026-11-11", { route: { rest: [], query: {} } });
+   const pf = plain.root.querySelector("form");
+   const pfold = pf.querySelectorAll("details").find((x) => /as-more/.test(x.className));
+-  assert.match(pfold.textContent, /^All the numbers8 more›/);
++  assert.match(pfold.textContent, /^All the numbers 8 more›/);
+   for (const k of ["inflation", "returnStocks"]) assert.equal(pfold.querySelector(`[name="${k}"]`), null, `${k} is not folded`);
+   for (const x of ASSUMPTIONS.filter((y) => !["inflation", "returnStocks"].includes(y.key))) assert.ok(pfold.querySelector(`[name="${x.key}"]`), `${x.key} in the fold`);
+   assert.match(plain.text(), /Careful 6%.*Middle 7%.*Hopeful 8%/);
+@@ -157,11 +157,11 @@ test("F3 (review 2026-11-13): a figure changed under the closed \"All the number
+   const r = await renderPage(view, migrate(jamie()), "2026-11-13", { route: { rest: [], query: { show: "returnStocks" } } });
+   const form = r.root.querySelector("form");
+   const fold = form.querySelectorAll("details").find((x) => /as-more/.test(x.className));
+-  assert.match(fold.textContent, /^All the numbers9 more›/);
++  assert.match(fold.textContent, /^All the numbers 9 more›/);
+   // what the inflation chip "4%" does: the box says 4 and an input event goes up to the form
+   form.querySelector('[name="inflation"]').value = "4";
+   form.dispatch("input");
+-  assert.match(fold.textContent, /^All the numbers9 more, 1 to save›/);
++  assert.match(fold.textContent, /^All the numbers 9 more, 1 to save›/);
+   assert.match(r.text(), /Save keeps this number and what you changed under "All the numbers"\./);
+   // opening and closing changes nothing in the plan
+   fold.open = true; fold.dispatch("toggle"); fold.open = false; fold.dispatch("toggle");
+@@ -169,7 +169,7 @@ test("F3 (review 2026-11-13): a figure changed under the closed \"All the number
+   // put back, the line goes back
+   form.querySelector('[name="inflation"]').value = "3";
+   form.dispatch("change");
+-  assert.match(fold.textContent, /^All the numbers9 more›/);
++  assert.match(fold.textContent, /^All the numbers 9 more›/);
+   form.querySelector('[name="inflation"]').value = "4";
+   form.dispatch("input");
+   form.reset = () => {};
+@@ -396,15 +396,18 @@ test("S11: after a save only the saved part changes: a chip opens 'Health costs
+   const openOf = (r) => Object.fromEntries(r.root.querySelectorAll("details").filter((e) => e.dataset.part).map((e) => [e.dataset.part, e.hasAttribute("open")]));
+   // every fold of the page but the form's own line is a part of the helper, shut on the first view
+   const first = await renderPage(view, plan, T);
+-  assert.deepEqual(openOf(first), { health: false, sources: false });
+-  assert.deepEqual(first.root.querySelectorAll("details").filter((e) => !e.dataset.part).map((e) => e.className), ["fold as-more"], "the one fold by hand is the form's own line, All the numbers");
++  assert.deepEqual(openOf(first), { all: false, health: false, sources: false });
++  // (ua a2 item 11) no fold by hand is left: the form's own line "All the numbers" is a part of the helper too
++  assert.deepEqual(first.root.querySelectorAll("details").filter((e) => !e.dataset.part).map((e) => e.className), [], "no fold by hand");
++  const all = first.root.querySelectorAll("details").find((e) => e.dataset.part === "all");
++  assert.deepEqual([all.className, all.dataset.kind, all.closest("form") !== null], ["fold as-more", "own", true], "a row inside the form, as before");
+   assert.match(first.root.querySelectorAll("details").find((e) => e.dataset.part === "sources").textContent, /^Where these numbers come from›/);
+   // a chip in the row: on the next draw that row is open and the other part is as it was
+   const r = await renderPage(view, plan, T, { route: { rest: [], query: { show: "health" } } });
+   r.root.querySelectorAll("button").find((b) => b.textContent === "2 points faster").click();
+   assert.equal(r.saved.at(-1).assumptions.healthGrowth, 0.02);
+   const after = await renderPage(view, r.saved.at(-1), T);
+-  assert.deepEqual(openOf(after), { health: true, sources: false }, "only the part saved in differs");
++  assert.deepEqual(openOf(after), { all: false, health: true, sources: false }, "only the part saved in differs");
+   // the form's Save (outside every part): no part opens
+   const f = await renderPage(view, r.saved.at(-1), T);
+   const form = f.root.querySelector("form");
+@@ -412,5 +415,5 @@ test("S11: after a save only the saved part changes: a chip opens 'Health costs
+   form.dispatch("submit");
+   assert.equal(f.saved.at(-1).assumptions.returnStocks, 0.06);
+   assert.equal(f.saved.at(-1).assumptions.healthGrowth, 0.02, "the form's Save leaves the choice alone");
+-  assert.deepEqual(openOf(await renderPage(view, f.saved.at(-1), T)), { health: false, sources: false });
++  assert.deepEqual(openOf(await renderPage(view, f.saved.at(-1), T)), { all: false, health: false, sources: false });
+ });
+diff --git a/modules/system/assumptions/view.js b/modules/system/assumptions/view.js
+index 502b97f..efd4620 100644
+--- a/modules/system/assumptions/view.js
++++ b/modules/system/assumptions/view.js
+@@ -136,10 +136,13 @@ export function render(root, ctx) {
+     const rest = ASSUMPTIONS.filter((x) => !shownKeys.includes(x.key));
+     const changedRest = d.rows.filter((r) => !shownKeys.includes(r.key) && r.changed).length;
+     if (firsts.length && actions) {
+-      const status = ui.h("span", { class: "fold-status" });
+-      moreFold = ui.h("details", { class: "fold as-more" },
+-        ui.h("summary", {}, ui.h("span", { class: "fold-title" }, "All the numbers"), status, ui.h("span", { class: "fold-chev", "aria-hidden": "true" }, "›")),
+-        ui.h("div", { class: "fold-body" }, rest.map((x) => labelOf(x.key)).filter(Boolean)));
++      // a part drawn by core/ui/more.js like every other fold (usability review 2026-11-26: it was written by hand): kind "own"
++      // (it holds boxes, and opening it changes what Save does, so no switch opens it; core/place.js keeps it for the visit).
++      // Its line is the helper's status, kept up to date below as boxes are typed in
++      moreFold = part(ctx, { id: "all", kind: "own", title: "All the numbers", says: `${rest.length} more${changedRest ? `, ${changedRest} changed` : ""}`, holds: rest.map((x) => x.key),
++        body: rest.map((x) => labelOf(x.key)).filter(Boolean) });
++      moreFold.classList?.add("as-more");
++      const status = moreFold.querySelector(".fold-status") ?? { textContent: "" };
+       form.prepend(...firsts);
+       firsts.at(-1).after(actions);
+       form.append(moreFold);
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index e14820a..c284a5a 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -67,7 +67,6 @@
+   "retirement/longevity": {"plan":{"words":250,"figs":15,"boxes":4}},
+   "retirement/medicare": {"plan":{"words":390,"figs":23},"empty":{"words":110,"figs":2}},
+   "retirement/pensions": {"plan":{"boxes":8},"empty":{"words":160,"boxes":8}},
+-  "retirement/projection": {"checks":{"S10":7}},
+   "retirement/roth-conversions": {"plan":{"words":310,"figs":22}},
+   "retirement/sequence-risk": {"plan":{"words":170,"figs":13}},
+   "retirement/social-security": {"plan":{"words":230,"figs":19,"boxes":2}},
+@@ -77,7 +76,7 @@
+   "scenarios/goal-seek": {"plan":{"words":300,"figs":17}},
+   "scenarios/sensitivity": {"plan":{"words":180,"figs":19}},
+   "scenarios/stress-tests": {"plan":{"words":210,"parts":13}},
+-  "system/assumptions": {"plan":{"words":240,"figs":26,"boxes":4},"empty":{"words":240,"figs":26,"tiles":2},"checks":{"S10":4}},
++  "system/assumptions": {"plan":{"words":240,"figs":26,"boxes":4},"empty":{"words":240,"figs":26,"tiles":2}},
+   "system/backups": {"empty":{"words":130}},
+   "system/diagnostics": {"empty":{"words":210}},
+   "system/help": {"plan":{"words":310},"empty":{"words":310}},
+diff --git a/tests/levers-before.test.mjs b/tests/levers-before.test.mjs
+index 179dd9e..dc7f42a 100644
+--- a/tests/levers-before.test.mjs
++++ b/tests/levers-before.test.mjs
+@@ -187,7 +187,7 @@ test("P7: Retirement settings: the spending box and Save first, the six other se
+   const r = await renderPage0(p);
+   const settings = r.root.querySelectorAll("details").find((x) => /pj-settings/.test(x.className));
+   const more = settings.querySelectorAll("details").find((x) => /pj-more/.test(x.className));
+-  assert.match(more.textContent, /^More settings \(stocks, tax, how much to take out\)as usual›/);
++  assert.match(more.textContent, /^More settings \(stocks, tax, how much to take out\) as usual›/);
+   for (const k of ["stocksNow", "stocksRetired", "taxMode", "taxRate", "strategy", "withdrawalRate"]) assert.ok(more.querySelector(`[name="${k}"]`), `${k} in the fold`);
+   const form = settings.querySelector("form");
+   assert.ok(form.querySelector('[name="spendingMonthly"]').closest("details") === settings, "the spending box is not folded");
+diff --git a/tests/levers-leftover.test.mjs b/tests/levers-leftover.test.mjs
+index 0668f1e..21fb75b 100644
+--- a/tests/levers-leftover.test.mjs
++++ b/tests/levers-leftover.test.mjs
+@@ -207,5 +207,5 @@ test("F4: the card's \"N more numbers\" fold counts the person's own numbers in
+   const rf = await renderPage(view, f, T, { computeOf: cOf });
+   const card = rf.root.querySelector(".lv");
+   assert.equal(card.tagName, "DETAILS", "folded on track");
+-  assert.equal(card.querySelector("summary").textContent, `What this answer rests on${missing} not counted›`);
++  assert.equal(card.querySelector("summary").textContent, `What this answer rests on ${missing} not counted›`);
+ });
+diff --git a/tests/levers.test.mjs b/tests/levers.test.mjs
+index aa84189..0a2a817 100644
+--- a/tests/levers.test.mjs
++++ b/tests/levers.test.mjs
+@@ -459,21 +459,21 @@ test("F3 (the final review, 2026-11-13): \"More settings\" says when a box under
+   const more = settings.querySelectorAll("details").find((x) => /pj-more/.test(x.className));
+   const line = () => more.querySelector("summary").textContent;
+   const form = settings.querySelector("form");
+-  assert.equal(line(), "More settings (stocks, tax, how much to take out)as usual›");
++  assert.equal(line(), "More settings (stocks, tax, how much to take out) as usual›");
+   more.open = true; more.dispatch("toggle"); more.open = false; more.dispatch("toggle");
+   assert.equal(r.saved.length, 0, "opening and closing saves nothing");
+   // 85 typed in "Share in stocks now" (an input event goes up to the form), the fold closed again
+   form.querySelector('[name="stocksNow"]').value = "85";
+   form.dispatch("input");
+-  assert.equal(line(), "More settings (stocks, tax, how much to take out)1 to save›");
++  assert.equal(line(), "More settings (stocks, tax, how much to take out) 1 to save›");
+   form.querySelector('[name="taxMode"]').value = "brackets";
+   form.dispatch("change");
+-  assert.equal(line(), "More settings (stocks, tax, how much to take out)2 to save›");
++  assert.equal(line(), "More settings (stocks, tax, how much to take out) 2 to save›");
+   // both put back: the line goes back
+   form.querySelector('[name="stocksNow"]').value = "70";
+   form.querySelector('[name="taxMode"]').value = "flat";
+   form.dispatch("change");
+-  assert.equal(line(), "More settings (stocks, tax, how much to take out)as usual›");
++  assert.equal(line(), "More settings (stocks, tax, how much to take out) as usual›");
+   // a setting already away from the usual figure: "1 changed" until another box is typed in
+   const q = migrate(jamie()); q.retirement.stocksRetired = 0.3;
+   const r2 = await renderPage(url, q, T, { computeOf: { "overview/next-best-action": nbaCompute } });
+@@ -484,3 +484,34 @@ test("F3 (the final review, 2026-11-13): \"More settings\" says when a box under
+   f2.dispatch("input");
+   assert.match(more2.querySelector("summary").textContent, /1 to save›$/);
+ });
++
++test("ua a2 item 11: the last folds written by hand are parts of the helper: the Settings tick opens 'What this answer rests on', a person's own tap is kept, the settings rows are not opened by it", async () => {
++  const { renderPage } = await import("../qa/fixtures/fake-dom.mjs");
++  const more = await import(pathToFileURL(path.join(ROOT, "core/ui/more.js")).href);
++  const url = pathToFileURL(path.join(ROOT, "modules/retirement/projection/view.js")).href;
++  const draw = () => renderPage(url, migrate(jamie()), T, { computeOf: { "overview/next-best-action": nbaCompute }, route: { group: "retirement", id: "projection", rest: [], query: {} } });
++  const partsOf = (r) => Object.fromEntries(r.root.querySelectorAll("details").filter((x) => x.dataset.part).map((x) => [x.dataset.part, [x.dataset.kind, x.hasAttribute("open")]]));
++  more._test.reset(); more.forgetAll();
++  try {
++    await draw();   // a green line left by an earlier test's save opens the card once: let it go first
++    const r = await draw();
++    assert.equal(r.root.querySelectorAll("details").filter((x) => !x.dataset.part && !/form-more/.test(x.className)).length, 0, "no fold by hand is left");
++    const card = r.root.querySelectorAll("details").find((x) => x.dataset.part === "levers");
++    assert.deepEqual([card.dataset.kind, /\blv\b/.test(card.className), /fold-card/.test(card.className)], ["how", true, true]);
++    assert.equal(card.querySelector(".fold-title").getAttribute("id"), "lv-head", "the heading the hero's button focuses");
++    assert.deepEqual(partsOf(r)["more-settings"], ["item", false]);
++    const shutOnTrack = partsOf(r).levers[1];
++    // the Settings tick "Show how answers are worked out": the card opens; the settings rows (boxes and a Save) do not
++    more.detail.set({ working: true });
++    const w = await draw();
++    assert.equal(partsOf(w).levers[1], true);
++    assert.equal(partsOf(w).settings[1], false);
++    assert.equal(partsOf(w)["more-settings"][1], false);
++    more.detail.set({ working: false });
++    // a person's own tap, kept on this phone: the card is drawn as they left it
++    more.kept.set("retirement/projection", "levers", true, false);
++    assert.equal(partsOf(await draw()).levers[1], true);
++    more.kept.clear("all");
++    assert.equal(partsOf(await draw()).levers[1], shutOnTrack);
++  } finally { more.forgetAll(); more._test.reset(); }
++});
+-- 
+2.43.0
+

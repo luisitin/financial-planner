@@ -1,0 +1,1039 @@
+diff --git a/modules/overview/setup/README.md b/modules/overview/setup/README.md
+index 4c3968c..1c00d4f 100644
+--- a/modules/overview/setup/README.md
++++ b/modules/overview/setup/README.md
+@@ -51,18 +51,27 @@ bar. An address whose screen no longer applies (5b after "debt-free") moves on t
+ ## The first ten minutes (ub-b1, 2026-11-26)
+ - Each question is meant to fit a 390 x 844 phone with Continue on the first screen: the count sits on the progress row, no
+   emoji under 430 px, a chosen trio shrinks to one line with "Change", and optional asks are quiet rows (`core/ui/more.js`
+-  parts): "Retirement plan at work?" and "Any other money coming in?" (open while they hold an answer), the young worker's
+-  Social Security ("We'll estimate it: about $X a month from 67", ssQuietWords), the spending way ("I know roughly what I
+-  spend"). Measured with the invented Riley and Ana and Bo: 7 of 39 screens before, 29 of 39 after.
++  parts): "Retirement plan at work?", "Any other money coming in?" and "Already sent tax to the IRS this year?" (open while
++  they hold an answer, their status following it), a loan's "N more numbers" (what is owed, the rate, the year), Social
++  Security for anyone under 55 not retired ("We'll estimate it: about $X a month from 67", ssQuietWords), and one quiet link
++  to the left-over way of answering spending. Measured with the invented Riley and Ana and Bo, the whole Continue button
++  in view at 390 x 844: 7 of 41 before, 34 of 41 after (critics' fixes, 2026-11-27).
+ - Pay typed at $12,000 or more with no How often turns "A year" on by itself (autoPeriod); under $12,000 it is asked.
+-- A money box holding a letter keeps the text and says "Type an amount in numbers, like 80,000." (core/ui/checks.js moneyTypo);
+-  Continue stops on it; Finish later reads it as blank.
+-- Finish later always leaves; the screen's taps and typing are kept for this tab, and Get started says what is left (setupHeld).
+-- Cards ask "Still owed" first, then "The minimum" (our guess's figure) or "Type my own" (more.js choice), the rate last.
++- A money box holding a letter (or a minus where none can go) keeps the text and says "Type an amount in numbers, like
++  80,000." with an example of the box's own size (moneySlip over core/ui/checks.js moneyTypo); a rate box says "Type the rate
++  in numbers, like 22." (pctTypo). Continue brings the box to the middle with the cursor in it; Finish later saves nothing
++  on that screen (the text would read as blank and our guess would be saved) and keeps it for the way back.
++- Finish later always leaves; the screen's taps and typing are kept for this tab, and Get started says what is left
++  (setupHeld: "Question 2 has one thing left to tap.") or what was saved ("Saved: about $4,000 a month before tax.").
++- Cards ask "Still owed" first, then two pills, "Minimum, about $X" or "Type my own"; the own box opens empty with our figure
++  in gray and the cursor in it (cardOwnStart); the rate last.
+ - The mortgage's tax-and-insurance question, shown and untapped, is "unsure" (escrowShown): the only change to what is saved.
+-- The spending help names the loans already counted (spendHelpWords, loanKinds); a renter is asked the rent first.
+-- The emergency fund beside a debt at 10% or more (next-best-action HIGH_RATE): cushionDebtWords.
+-- The first answer screen: rows, one guess note, Next under them, the steps folded; "No state tax yet" with "Add your state".
++- The spending help names the loans already counted (spendHelpWords, loanKinds); a renter is asked the rent first, and a
++  whole month under the rent is asked about in place ("Is $1,000 what you spend on top of rent?", Yes, add them).
++- The emergency fund beside a debt at 10% or more (next-best-action HIGH_RATE): cushionDebtWords, after the target and
++  what is had; a rate we guessed says "(our guess)"; cash already at the target is not told to "build to" it.
++- The first answer screen: rows, one guess note, Next under them, the steps folded; a waiting row has one form ("Not yet.
++  Needs ...", "Add it ›"); "No state tax yet." with "Add your state ›" in the same row, opening question 1 on the state box.
+ 
+ ## What the setup writes (the rules)
+ 1. **Its own ids.** Every record it makes has an id starting `setup-`, so going back and changing an answer updates the
+diff --git a/modules/overview/setup/module.test.mjs b/modules/overview/setup/module.test.mjs
+index a2f46d5..23d892a 100644
+--- a/modules/overview/setup/module.test.mjs
++++ b/modules/overview/setup/module.test.mjs
+@@ -2733,7 +2733,7 @@ test("D10: passing through the question again changes nothing, not even the day;
+ test("D3 and UX 1: Continue works the answer out then and there, and a left-over that cannot be worked out never falls back to our guesses", () => {
+   const view = fs.readFileSync(fileURLToPath(new URL("./view.js", import.meta.url)), "utf8");
+   assert.equal((view.match(/lw\.flush\(\); return lw\.conflict\(\)/g) ?? []).length, 2, "both screens solve before they judge");
+-  assert.equal((view.match(/lw\?\.touch\(\)/g) ?? []).length, 2, "a group typed after the left-over asks again");
++  assert.equal((view.match(/lw\?\.touch\(\)/g) ?? []).length, 3, "a group typed after the left-over asks again (the renter's rent box too, ub-b1 fix P3)");
+   assert.ok(!/applyLeftOver\([^)]*\)\.ok\) return;\s*\n?\s*applySpend/.test(view), "no silent fall back to guesses");
+   // the held Continue says the reason beside the button, never "below" (it sits above Continue; FL-SETUP OP-3 follow-up)
+   assert.equal((view.match(/lw\.conflict\(\) \? leftStop\(lw\.result\(\), money\)/g) ?? []).length, 2, "both screens say the reason");
+@@ -3028,11 +3028,12 @@ test("C5 Q2 view: 'Our guess' is said under the gray box only, and goes once a f
+   const view = fs.readFileSync(`${HERE}view.js`, "utf8");
+   // the screen's line no longer promises a gray figure (a pension box, or the bank box, has none)
+   // (ub-b1: the tiles say what to tap; the line keeps only what they do not)
+-  assert.ok(view.includes('head("💵", ad.length > 1 ? "What comes in for each of you?" : "What comes in?", "Amounts are before tax.");'));
++  // (no head line since ub-b1 fix P16: each box says "before tax" itself)
++  assert.ok(view.includes('head("💵", ad.length > 1 ? "What comes in for each of you?" : "What comes in?", null);'));
+   assert.doesNotMatch(view, /Leave the pay empty and we'll use the gray figure/);
+   // under the gray box: the rule in one line, and it goes (with the box's spoken "leave blank" part) while a figure is typed
+   // (ub-b1, j2-F02: the why-line ends in one full stop, never "U.S..")
+-  assert.ok(view.includes("`Our guess: ${whyText(g.why)}. Leave it empty to use it, or type yours: it matters most.`"));
++  assert.ok(view.includes("`Our guess: ${whyText(g.why)}. Leave it empty to use it, or type yours.`"));
+   assert.ok(view.includes('payBox.setAttribute("aria-label", blank ? blankGuessLabel(label0, gv) : label0);'));
+   assert.ok(view.includes("whyEl.textContent = [blank ? ourWhy : null, by === \"self\" ? SELF_HELP : null].filter(Boolean).join(\" \"); whyEl.hidden = !whyEl.textContent;"));
+ });
+@@ -3653,8 +3654,9 @@ test("hb1: the done screen draws the link under the Retirement tile, from retire
+ // to the next screen, so no other part of this screen is redrawn open or shut.
+ test("S11: after a save only the saved part changes: the questions' parts open for what they hold, never for a save", () => {
+   const view = fs.readFileSync(`${HERE}view.js`, "utf8");
+-  assert.ok(view.includes('title: "Retirement plan at work?", says: x.plan ? WORK_PLAN.find((o) => o.value === x.plan)?.label ?? "" : "optional", open: !!x.plan,'), "open while it holds an answer");
+-  assert.ok(view.includes('title: "Any other money coming in?", says: otherSet ? `${money(parseMoney(o.amount))} a month` : "optional", open: otherSet,'), "open while it holds a figure");
++  assert.ok(view.includes('title: "Retirement plan at work?", says: planSays(), open: !!x.plan,'), "open while it holds an answer");
++  assert.ok(view.includes('title: "Any other money coming in?", says: otherSays(), open: otherSet,'), "open while it holds a figure");
++  assert.ok(view.includes('title: "Already sent tax to the IRS this year?", says: taxSays(), open: parseMoney(v.taxPaid) !== null,'), "open while it holds a figure (ub-b1 fix P2)");
+   assert.ok(view.includes('part(ctx, { id: "whats-next", kind: "more", n: left,'), "the steps list: shut, a reading part the person opens");
+-  assert.equal((view.match(/part\(ctx, \{/g) ?? []).length, 3, "three parts, no more");
++  assert.equal((view.match(/part\(ctx, \{/g) ?? []).length, 5, "five parts, no more (the estimated tax row and a loan's other numbers since ub-b1 fix P2, P7)");
+ });
+diff --git a/modules/overview/setup/view.js b/modules/overview/setup/view.js
+index c502d16..6fa3c20 100644
+--- a/modules/overview/setup/view.js
++++ b/modules/overview/setup/view.js
+@@ -15,7 +15,7 @@ import {
+   applyLeftOver, solveSpend, leftOverGuess, yearSavingWords, leftMarker, leftReading, spendAnswered, leftFromWords, spareLabel, leftGoalsWords,
+   WORK_PLAN, workPlanAcct, workPlanLine, workPlanAdded, goalFundChoices, cushionHave, monthsWords, cushionHeldWords, cushionHeldAsk, IRA_KINDS, iraKindHelp,
+   retireGuessAsk, retireTileWords, retireTileAdd, retireKindsFor, ssGettingHelp, ssBlankGuess, fullAgeWords, goalAmountHelp, eduChildren, GOAL_FUNDS_HELP, goalWords, startAsk,
+-  payGuesses, payStateLeftOut, payForAge, PAY_GUESS_STORED,
++  payGuesses, payStateLeftOut, payForAge, PAY_GUESS_STORED, rateIsGuess,
+ } from "./compute.js";
+ import { overTarget, monthsNear } from "../../../core/words.js";
+ import { typoCheck } from "../../../core/math/estimate.js";
+@@ -28,7 +28,7 @@ import { fullRetirementAge } from "../../retirement/social-security/compute.js";
+ import { perYear } from "../../../core/math/periods.js";
+ import { ageOn } from "../../../core/math/dates.js";
+ import { smallChangesHelp } from "../plan/words.js";
+-import { part, choice } from "../../../core/ui/more.js";
++import { part } from "../../../core/ui/more.js";
+ import { moneyTypo, MONEY_TYPO_WORDS } from "../../../core/ui/checks.js";
+ 
+ /**
+@@ -72,7 +72,13 @@ const HELD_KEY = "planner.setup.held";
+ export function setupHeld() { try { const raw = globalThis.sessionStorage?.getItem(HELD_KEY); const h = raw ? JSON.parse(raw) : null; return h && Number(h.q) > 0 ? h : null; } catch { return null; } }
+ const heldSet = (h) => { try { if (h) globalThis.sessionStorage?.setItem(HELD_KEY, JSON.stringify(h)); else globalThis.sessionStorage?.removeItem(HELD_KEY); } catch { /* storage blocked */ } };
+ /** Get started's line for a question left half-answered by Finish later. Pure. */
+-export const heldWords = (h) => (h ? (h.fix ? "One amount left to fix on it." : "One thing left to tap on it.") : null);
++// (the question named, never "it": "it" read as "Build my plan"; b1-P12)
++export const heldWords = (h) => (h ? (h.fix ? `Question ${h.q} has an amount to fix.` : `Question ${h.q} has one thing left to tap.`) : null);
++// what Finish later saved, said once on Get started ("Saved: about $4,000 a month before tax."; b1-P12): in memory only
++let savedNote = null;
++export function takeSetupSaved() { const n = savedNote; savedNote = null; return n; }
++/** Finish later's word for Get started from the screen's own "Got it: ..." line. Pure. */
++export const savedWords = (said) => { const t = String(said ?? "").trim(); return t ? `Saved${t.replace(/^Got it[:.]?\s*/i, ": ").replace(/^: $/, ".")}` : null; };
+ let keepDraft = null;    // { id, v }: the screen Finish later left, kept as it stands for the way back
+ let cameFrom = null;     // the screen a Continue just left: stamped on the next screen's history entry, so Back can go back
+ let warnedPay = null;    // the low-pay question already asked once for these figures
+@@ -94,6 +100,8 @@ const STYLE = `
+ .su-root .su-later:hover { color: var(--accent-ink); filter: none; }
+ .su-count { flex: none; color: var(--text-2); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
+ @media (max-width: 379px) { .su-count .su-cw { display: none; } }
++/* larger text on a phone: the bar keeps its room by dropping the word "Question" (b1-P15: it was a dot at Largest) */
++@media (max-width: 479px) { :root[data-text="larger"] .su-count .su-cw, :root[data-text="largest"] .su-count .su-cw { display: none; } }
+ /* a chosen trio, shrunk to one line (ub-b1, 2026-11-26): the answer and a quiet Change */
+ .su-chosen { display: flex; align-items: center; gap: 10px; min-height: 52px; margin: 0 0 16px; padding: 4px 4px 4px 12px; border: 1.5px solid var(--accent); border-radius: var(--radius); background: var(--accent-soft); }
+ .su-chosen .su-cv { flex: 1; min-width: 0; font-weight: 650; display: flex; align-items: center; gap: 10px; }
+@@ -123,7 +131,7 @@ const STYLE = `
+ .su-help { color: var(--text-2); margin: 0 0 20px; font-size: var(--fs); line-height: 1.5; }
+ .su-card .notice { margin: 0 0 16px; }
+ .su-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 20px; }
+-.su-tiles.three { grid-template-columns: 1fr; gap: 8px; }
++.su-tiles.three { grid-template-columns: 1fr; gap: 6px; }
+ .su-root .su-tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 4px; min-height: 96px; padding: 12px; text-align: left; font-weight: 400;
+   background: var(--panel-2); color: var(--text); border: 1.5px solid var(--line-2); border-radius: var(--radius); transition: border-color .15s, background .15s, transform .1s; }
+ .su-root .su-tile:hover { filter: none; border-color: var(--accent); }
+@@ -146,6 +154,8 @@ const STYLE = `
+ .su-field > label { display: block; }
+ .su-label { display: block; font-weight: 600; margin: 0 0 6px; }
+ .su-sub { display: block; color: var(--text-2); font-size: var(--fs); line-height: 1.45; margin: 6px 0 0; }
++.su-root .su-sub[hidden] { display: none; }
++.su-own { margin: 10px 0 0; }
+ .su-in { width: 100%; min-height: 52px; font: inherit; font-size: var(--fs-lg); padding: 10px 14px; border: 1.5px solid var(--line-2); border-radius: var(--radius-sm); background: var(--panel); color: var(--text); }
+ .su-in:focus { border-color: var(--accent); outline: 3px solid var(--accent-soft); outline-offset: 0; }
+ select.su-in { font-size: var(--fs-md); }
+@@ -273,6 +283,9 @@ select.su-in { font-size: var(--fs-md); }
+ .su-rows .su-v { flex: none; max-width: 46%; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
+ .su-rows .su-v.open { font-weight: 600; color: var(--accent-ink); white-space: nowrap; }
+ .su-guessnote { color: var(--text-2); font-size: var(--fs-sm); margin: 0 0 12px; }
++.su-rows .su-inl { display: flex; width: fit-content; align-items: center; min-height: 44px; margin-bottom: -8px; font-weight: 600; color: var(--accent-ink); }
++.su-next .su-opt { margin-top: 10px; }
++.su-root .su-live + .su-quiets { margin-top: 4px; }
+ .su-done-head { text-align: left; }
+ .su-moves { list-style: none; padding: 0; margin: 0 0 24px; display: grid; gap: 10px; }
+ .su-moves a { display: flex; gap: 12px; align-items: center; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); color: var(--text); text-decoration: none; min-height: 64px; }
+@@ -415,24 +428,37 @@ export const whyText = (why) => String(why ?? "").trim().replace(/\.+$/, "");
+  * mortgage, said from the start: "With a card at about 22%, one month of bills is enough for now. Pay the card first, then
+  * build to 6." The same line the next moves follow (next-best-action cushionLater). `months` the target. Pure; null when none.
+  */
+-export function cushionDebtWords(plan, months) {
++export function cushionDebtWords(plan, months, { covered = false, guessed = null } = {}) {
+   const acct = new Map((plan?.accounts ?? []).map((a) => [a.id, a]));
+   let top = null;
+   for (const d of plan?.debts ?? []) {
+     const a = acct.get(d?.accountId), type = a?.type ?? d?.type ?? "";
+     let r = Number(d?.rate); if (!Number.isFinite(r)) continue; if (r > 1) r /= 100;
+     if (type === "mortgage" || r < HIGH_RATE || !(Math.abs(Number(a?.balance ?? d?.balance) || 0) > 0 || Number(d?.minPayment) > 0)) continue;
+-    if (!top || r > top.r) top = { r, type, name: `${a?.name ?? ""} ${d?.name ?? ""}` };
++    if (!top || r > top.r) top = { r, type, name: `${a?.name ?? ""} ${d?.name ?? ""}`, ours: !!guessed?.(d) };
+   }
+   if (!top) return null;
+   const what = top.type === "credit" ? "card" : top.type === "student_loan" ? "student loan" : /car|vehicle|auto/i.test(top.name) ? "car loan" : "loan";
+-  return `With a ${what} at about ${Math.round(top.r * 100)}%, one month of bills is enough for now. Pay the ${what} first, then build to ${months}.`;
++  // a rate we guessed says so; cash that already covers the target is not told to "build to" it (b1-P4)
++  return `With a ${what} at about ${Math.round(top.r * 100)}%${top.ours ? " (our guess)" : ""}, one month of bills is enough for now. Pay the ${what} first${covered ? "" : `, then build to ${months}`}.`;
+ }
+ /** The quiet Social Security line for a young worker (j1-ss-young). `est` a month in today's dollars or null; `fra` fullRetirementAge. Pure. */
+-export function ssQuietWords(est, fra, money) {
+-  if (!(est > 0) || !fra) return "We'll estimate it from your pay";
++export function ssQuietWords(est, fra, money, { works = true } = {}) {
++  if (!(est > 0) || !fra) return works ? "We'll estimate it from your pay" : "We'll estimate it";
+   return `We'll estimate it: about ${money(est)} a month from ${fra.years}${fra.months ? ` and ${fra.months} months` : ""}`;
+ }
++/** The card's "What you pay a month": "Type my own" is on when a payment is in the box (a figure or a slip), else "The minimum". Pure. */
++export const cardOwnStart = (x) => (typeof x?.payOwn === "boolean" ? x.payOwn : String(x?.payment ?? "").trim() !== "");
++/** A rate box's text that cannot be read as typed ("2o", "1.2.5"); a trailing % is fine. Pure (b1-P6: "2o" became 2% unseen). */
++export const pctTypo = (raw) => { const t = String(raw ?? "").trim().replace(/\s*%$/, ""); return !!t && (/[^0-9.\s]/.test(t) || (t.match(/\./g) ?? []).length > 1); };
++export const PCT_TYPO_WORDS = "Type the rate in numbers, like 22.";
++/** The words under a money box: a letter, or a minus sign where none can go ("-500" was read as 500 unseen; b1-P9). Pure. */
++export function moneySlip(raw, { signed = false, like = "1,200" } = {}) {
++  const t = String(raw ?? "");
++  if (moneyTypo(t)) return MONEY_TYPO_WORDS(like);
++  if (!signed && /^\s*[-\u2212]/.test(t) && /\d/.test(t)) return `Type the amount without a minus sign, like ${like}.`;
++  return null;
++}
+ /** "1234567.5" -> "1,234,567.5" as you type (k and m kept at the end). */
+ function groupDigits(raw, signed = false) {
+   const neg = signed && /^\s*[-\u2212]/.test(String(raw ?? ""));   // a leading minus, only where a figure may go below zero (the left-over)
+@@ -516,7 +542,9 @@ export function render(page, ctx) {
+   // the questions were finished before this screen's save (read before it: the save itself may reach "done")
+   const wasDone = !!plan.guide?.setup?.finishedAt;
+   draftsLoad(); draftsHook();
+-  const draft = (make) => { const d = drafts[screenId]; const v0 = d && d.at === stamp ? d.v : undefined;
++  // (a screen Finish later left half-answered is kept although Get started's own tap changed the plan since: `held`, while Get
++  // started still names this question; b1-G1)
++  const draft = (make) => { const d = drafts[screenId]; const v0 = d && (d.at === stamp || (d.held && setupHeld()?.screen === screenId)) ? d.v : undefined;
+     // a kept draft is used only when it has the shape a fresh one has (a Set for a Set, an object for an object): a draft from an
+     // older version of this page, or a damaged entry, is dropped, never a blank screen (breaker 2026-11-11)
+     if (v0 !== undefined) { const fresh = make(); if (v0 !== null && (fresh instanceof Set ? v0 instanceof Set : typeof v0 === typeof fresh && !(v0 instanceof Set) && Array.isArray(v0) === Array.isArray(fresh))) return v0; drafts[screenId] = { v: fresh, at: stamp }; return fresh; }
+@@ -525,7 +553,7 @@ export function render(page, ctx) {
+   /** The answers on screen as a writer; Continue and Finish later save through it. */
+   let current = null;
+   const toStart = () => {
+-    drafts = keepDraft ? { [keepDraft.id]: { v: keepDraft.v, at: store.get()?.meta?.updatedAt ?? "" } } : {};
++    drafts = keepDraft ? { [keepDraft.id]: { v: keepDraft.v, at: store.get()?.meta?.updatedAt ?? "", held: true } } : {};
+     keepDraft = null; draftsSave();
+     ctx.go("overview", "start");
+   };
+@@ -533,7 +561,10 @@ export function render(page, ctx) {
+     if (!current) { then(nextScreen(plan, screenId)); return; }
+     let kept = [];
+     // opened from a tile before the questions are finished: a Save never marks them finished on the way back (breaker 2026-11-11)
+-    const fn = (d) => { kept = current.apply(d) || []; const to = nextScreen(d, screenId); atScreen(d, then === toStart || (backDone && !wasDone && to === "done") ? screenId : to, today); };
++    // (Finish later with nothing left on this question goes on to the next one, so Get started says what really comes next;
++    // b1-P12: it said "Next: what comes in." just after that was saved)
++    const stay = then === toStart && (!!keepDraft || !finishDone);
++    const fn = (d) => { kept = current.apply(d) || []; const to = nextScreen(d, screenId); atScreen(d, stay || (backDone && !wasDone && to === "done") ? screenId : to, today); };
+     const changed = wouldChange(plan, fn);
+     if (changed) store.update(fn);
+     delete drafts[screenId];
+@@ -554,6 +585,7 @@ export function render(page, ctx) {
+         return;
+       }
+       warnedKept = null;
++      savedNote = !keepDraft ? savedWords(said) : null;
+       pending = [];
+     }
+     then(nextScreen(after, screenId));
+@@ -568,7 +600,7 @@ export function render(page, ctx) {
+     const el = ui.notice("warn", text); el.classList.add("su-ask"); el.setAttribute("role", "alert"); el.tabIndex = -1;
+     // the box it is about can be a screen above: a button takes you there and puts the cursor in it. A tap is the person's own
+     // choice, so the keyboard opening then is fine (round 2, N4)
+-    const goBox = focus ? [{ label: fix ?? "Show me ↑", run: () => { try { focus.scrollIntoView({ block: "center", behavior: reduced() ? "auto" : "smooth" }); focus.focus({ preventScroll: true }); if (focus.matches?.("input")) focus.select(); } catch { /* a nicety */ } } }] : [];
++    const goBox = focus ? [{ label: fix ?? "Show me ↑", run: () => { try { const shut = focus.closest?.("details:not([open])"); if (shut) shut.open = true; focus.scrollIntoView({ block: "center", behavior: reduced() ? "auto" : "smooth" }); focus.focus({ preventScroll: true }); if (focus.matches?.("input")) focus.select(); } catch { /* a nicety */ } } }] : [];
+     const btns = [...goBox, ...choices];
+     // a choice the ask has just put under the thumb is not taken in the first ASK_HOLD_MS either: a double tap on Continue
+     // picked "It is $3,200 a month" unread (breaker round 2, A)
+@@ -590,10 +622,15 @@ export function render(page, ctx) {
+   // "Finish later" leaves at once (ub-b1, j1-finish-later: it used to ask first and scroll its own button away). What can be saved
+   // is saved, as Continue would save it (pay with no How often left out, a box holding a letter read as blank); the screen's
+   // taps and typing are kept as they stand for the way back, and Get started says what is left
++  // A box holding a letter saves nothing on this screen (its text would read as blank and our guess would be saved in its place;
++  // b1-G1): the screen is kept as typed, and Get started says "Question 2 has an amount to fix."
++  let finishDone = false;
+   const finishLater = () => {
+     const stop = current?.block?.(), typo = !!card.querySelector("input[data-bad]");
++    finishDone = !stop && !typo && !!current;
+     if (stop || typo) { keepDraft = drafts[screenId] ? { id: screenId, v: drafts[screenId].v } : null; heldSet({ screen: screenId, q: screen.q, fix: typo }); }
+     else if (setupHeld()?.screen === screenId) heldSet(null);
++    if (typo) { savedNote = null; toStart(); return; }
+     save(toStart);
+   };
+   const askText = (ask) => (typeof ask === "string" ? ask : ask?.text ?? null);
+@@ -605,8 +642,17 @@ export function render(page, ctx) {
+     // a answer that cannot be saved as it stands (a left-over the typed bills leave no room for, a birth year that is not a
+     // year): said, and Continue waits until it is changed
+     // a money box holding a letter: said at the box already; Continue takes you to it (as a year we cannot use does)
++    // (the box itself, with its red line under it, is brought to the middle of the screen with the cursor in it: no amber notice
++    // at the foot of the screen, away from the box; b1-G2)
+     const typo = [...card.querySelectorAll("input[data-bad]")][0];
+-    if (typo) { const shut = typo.closest("details:not([open])"); if (shut) shut.open = true; askHere({ text: MONEY_TYPO_WORDS(), focus: typo, fix: "Fix it ↑" }); return; }
++    if (typo) {
++      const shut = typo.closest("details:not([open])"); if (shut) shut.open = true;
++      card.querySelector(".su-ask")?.remove();
++      try { typo.scrollIntoView({ block: "center", behavior: reduced() ? "auto" : "smooth" }); typo.focus({ preventScroll: true }); } catch { /* a nicety */ }
++      ctx.announce?.(typo.dataset.bad);
++      askedAt = Date.now();
++      return;
++    }
+     const stop = current?.block?.();
+     if (stop) { askHere(stop); return; }
+     // every ask said on this screen is remembered: a second Continue passes it, and the next one still behind it is asked
+@@ -713,7 +759,7 @@ export function render(page, ctx) {
+   // one line, "✓ I work   Change"; Change opens them again (ub-b1, 2026-11-26: Continue under the first screen, j2-F42)
+   const tileGroup = (label, opts, { cls = "", radio = false, isOn, onPick, isHave = () => false, shrink = null }) => {
+     const box = ui.h("div", { class: `su-tiles${cls}`, role: radio ? "radiogroup" : "group", "aria-label": label });
+-    let btns = [];
++    let btns = [], wrapEl = null;
+     let shut = !!shrink?.shut && opts.some((o) => isOn(o));
+     const lineText = ui.h("span", { class: "su-cv" });
+     const changeBtn = ui.h("button", { type: "button", class: "su-quiet", onClick: () => { shut = false; refresh(); try { (btns.find((b) => b.classList.contains("on")) ?? btns[0])?.focus({ preventScroll: true }); } catch { /* a nicety */ } } }, "Change");
+@@ -730,23 +776,33 @@ export function render(page, ctx) {
+         const o = opts.find((x) => isOn(x));
+         const fold = shut && !!o;
+         line.hidden = !fold; box.hidden = fold;
+-        if (o) { lineText.textContent = o.label; changeBtn.setAttribute("aria-label", `Change: ${label}, ${o.label}`); }
++        if (o) { const t = shrink.line?.(o) ?? o.label; lineText.textContent = t; changeBtn.setAttribute("aria-label", `Change: ${label}, ${t}`); }
+       }
+     };
+     btns = opts.map((o) => {
+       const have = isHave(o);
+       return ui.h("button", {
+         type: "button", class: `su-tile${o.wide ? " wide" : ""}${have ? " have" : ""}`, "data-key": o.key, role: radio ? "radio" : null, "aria-disabled": have ? "true" : null,
+-        onClick: have ? null : () => { onPick(o); if (shrink) shut = true; refresh(); if (shrink) { try { changeBtn.focus({ preventScroll: true }); } catch { /* a nicety */ } } },
++        onClick: have ? null : () => {
++          // (the trio keeps its height for a moment as it folds, so what comes up from below is not under the thumb for a second
++          // tap; b1-P16: after "Not working now" a second tap opened "Any other money coming in?")
++          const tall = shrink && !shut ? wrapEl?.offsetHeight ?? 0 : 0;
++          onPick(o); if (shrink) shut = true; refresh();
++          if (tall > 0 && wrapEl) { wrapEl.style.minHeight = `${tall}px`; setTimeout(() => { wrapEl.style.minHeight = ""; }, 450); }
++          if (shrink) { try { changeBtn.focus({ preventScroll: true }); } catch { /* a nicety */ } } },
+       }, ui.h("span", { class: "su-ti", "aria-hidden": "true" }, o.icon), ui.h("span", { class: "su-tx" }, ui.h("span", { class: "su-tl" }, o.label), have ? ui.h("span", { class: "su-ts" }, "Already in your plan") : o.line ? ui.h("span", { class: "su-ts" }, o.line) : null));
+     });
+     add(box, btns);
+     if (radio) arrows(box, btns);
+     if (!line) { refresh(); return box; }
+     const wrap = ui.h("div", { class: "su-trio" }, box, line);
++    wrapEl = wrap;
++    wrap.refreshLine = refresh;
+     refresh();
+     return wrap;
+   };
++  /** A shut quiet row's status, as its answer changes ("$500 a month", "Yes"): never "optional" over an answer (b1-P10). */
++  const liveSays = (el, t) => { const st = el?.querySelector?.(".fold-status"); if (st) st.textContent = t; };
+   /** Help under a box, read out with it (aria-describedby) and kept out of its name. */
+   const describe = (control, sub) => {
+     if (!sub) return null;
+@@ -756,17 +812,19 @@ export function render(page, ctx) {
+     return ui.h("span", { class: "su-sub", id }, sub);
+   };
+   // no grey figure by default: a grey figure in a box is what the plan counts (smart guesses, rule P1), never an example
+-  const moneyIn = (value, onValue, { label = null, placeholder = "", signed = false } = {}) => {
++  const moneyIn = (value, onValue, { label = null, placeholder = "", signed = false, like = "1,200" } = {}) => {
+     // (signed: a figure that may go below zero takes a minus sign, and the phone keyboard that has one: the left-over)
+-    // a letter typed ("8o000"): the text stays as typed and one red line says what to type; Continue stops on it (j2-F01)
++    // a letter typed ("8o000"), or a minus where none can go: the text stays as typed and one red line says what to type, with
++    // an example of the box's own size (`like`); Continue stops on it (j2-F01, b1-P9)
+     const raw0 = value === null || value === undefined ? "" : String(value);
+-    const input = ui.h("input", { class: "su-in", inputmode: signed ? "text" : "decimal", enterkeyhint: "next", autocomplete: "off", value: moneyTypo(raw0) ? raw0 : groupDigits(raw0, signed), placeholder, "aria-label": label });
++    const input = ui.h("input", { class: "su-in", inputmode: signed ? "text" : "decimal", enterkeyhint: "next", autocomplete: "off", value: moneySlip(raw0, { signed }) ? raw0 : groupDigits(raw0, signed), placeholder, "aria-label": label });
+     const bad = ui.h("span", { class: "field-error", "aria-live": "polite" });
+-    const mark = (on) => { bad.textContent = on ? MONEY_TYPO_WORDS() : ""; if (on) { input.dataset.bad = "1"; input.setAttribute("aria-invalid", "true"); } else { delete input.dataset.bad; input.removeAttribute("aria-invalid"); } };
+-    mark(moneyTypo(raw0));
++    const mark = (words) => { bad.textContent = words ?? ""; if (words) { input.dataset.bad = words; input.setAttribute("aria-invalid", "true"); } else { delete input.dataset.bad; input.removeAttribute("aria-invalid"); } };
++    mark(moneySlip(raw0, { signed, like }));
+     input.addEventListener("input", () => {
+-      if (moneyTypo(input.value)) { mark(true); onValue(input.value); return; }
+-      if (input.dataset.bad) mark(false);
++      const slip = moneySlip(input.value, { signed, like });
++      if (slip) { mark(slip); onValue(input.value); return; }
++      if (input.dataset.bad) mark(null);
+       const at = input.selectionStart ?? input.value.length;
+       const before = input.value.slice(0, at).replace(/[^0-9.kKmM]/g, "").length;
+       input.value = groupDigits(input.value, signed);
+@@ -776,7 +834,20 @@ export function render(page, ctx) {
+     });
+     return ui.h("div", { class: "su-mbox" }, ui.h("div", { class: "su-money" }, ui.h("span", { "aria-hidden": "true" }, symbol), input), bad);
+   };
+-  const pctIn = (value, onValue, label, placeholder) => ui.h("div", { class: "su-pct" }, ui.h("input", { class: "su-in", inputmode: "decimal", enterkeyhint: "next", value: value === "" || value === null || value === undefined ? "" : String(value), placeholder, "aria-label": label, onInput: (e) => { e.target.value = e.target.value.replace(/[^0-9.]/g, ""); onValue(e.target.value); } }), ui.h("span", { "aria-hidden": "true" }, "%"));
++  // `typo`: a letter is kept as typed and said in red, as in a money box, and Continue stops on it (b1-P6: "2o" became 2%)
++  const pctIn = (value, onValue, label, placeholder, { typo = false } = {}) => {
++    const v0 = value === "" || value === null || value === undefined ? "" : String(value);
++    const input = ui.h("input", { class: "su-in", inputmode: "decimal", enterkeyhint: "next", value: v0, placeholder, "aria-label": label });
++    const bad = typo ? ui.h("span", { class: "field-error", "aria-live": "polite" }) : null;
++    const mark = (on) => { if (!bad) return; bad.textContent = on ? PCT_TYPO_WORDS : ""; if (on) { input.dataset.bad = PCT_TYPO_WORDS; input.setAttribute("aria-invalid", "true"); } else { delete input.dataset.bad; input.removeAttribute("aria-invalid"); } };
++    mark(typo && pctTypo(v0));
++    input.addEventListener("input", () => {
++      if (typo && pctTypo(input.value)) { mark(true); onValue(input.value); return; }
++      mark(false); input.value = input.value.replace(/[^0-9.]/g, ""); onValue(input.value);
++    });
++    const box = ui.h("div", { class: "su-pct" }, input, ui.h("span", { "aria-hidden": "true" }, "%"));
++    return bad ? ui.h("div", { class: "su-mbox" }, box, bad) : box;
++  };
+   // a four-digit year ("Year you bought it"): digits only, a number keypad on a phone
+   const yearIn = (value, onValue, label, onLeave = null) => ui.h("div", { class: "su-year" }, ui.h("input", { class: "su-in", inputmode: "numeric", enterkeyhint: "next", autocomplete: "off", maxlength: "4", value: value === "" || value === null || value === undefined ? "" : String(value), placeholder: "", "aria-label": label, onInput: (e) => { e.target.value = e.target.value.replace(/[^0-9]/g, "").slice(0, 4); onValue(e.target.value); }, onBlur: onLeave ? () => onLeave() : null }));
+   // a year we cannot use: 2027, or two or three digits once the box is left; the same plain words for both (2026-11-07)
+@@ -945,6 +1016,8 @@ export function render(page, ctx) {
+       const applyQ1 = (d) => { gone = v.state === "outside" ? Object.keys(d.guesses && typeof d.guesses === "object" ? d.guesses : {}).filter((path) => isGuess(d, path)).length : 0; return applyYou(d, v); };
+       const q1Words = () => (gone ? "Saved. You live outside the U.S., so the typical U.S. figures we had filled in are taken out; type yours when you have them." : null);
+       const stateSel = ui.h("select", { class: "su-in", onChange: (e) => { v.state = e.target.value; } }, ui.h("option", { value: "" }, "Choose…"), STATES.map((s) => ui.h("option", { value: s.value, selected: s.value === v.state }, s.label)), ui.h("option", { value: "outside", selected: v.state === "outside" }, "I live outside the U.S."));
++      // "Add your state" on the first answer screen opens this question on the state box, its help in view (b1-P13)
++      if (ctx.route.query?.at === "state") { try { requestAnimationFrame(() => requestAnimationFrame(() => { if (!stateSel.isConnected) return; stateSel.scrollIntoView({ block: "center" }); stateSel.focus({ preventScroll: true }); })); } catch { /* a nicety */ } }
+       if (v.own.length) {
+         head("👋", "Who is this plan for?", null);
+         add(card, haveNote(v.own), field("Which state do you live in?", stateSel, "For state income tax."), ui.h("a", { class: "su-skip", href: "#/household/people" }, "Change the people on People"));
+@@ -971,7 +1044,8 @@ export function render(page, ctx) {
+       if (!ad.length) return needYou("💵", "What comes in?");
+       // a pay box left blank is our guess (E33, spec P1): said once on the screen, where the guessing applies (C5)
+       // (the rule is said under the gray box itself, only where there is one: a pension box or the bank box has none; critic person 8)
+-      head("💵", ad.length > 1 ? "What comes in for each of you?" : "What comes in?", "Amounts are before tax.");
++      // (no "Amounts are before tax." line: each box says it, and the screen opens with no box at all; b1-P16, b1-P7)
++      head("💵", ad.length > 1 ? "What comes in for each of you?" : "What comes in?", null);
+       // How often starts on no choice while no pay is typed: "A year" left on turned a month's $3,200 into $3,200 a year, and
+       // which is commonest depends on the person; Continue asks for it once an amount is typed (older walks, claude-b's batch)
+       const SELF_HELP = "If it changes month to month, give a typical year. Business costs come later, on Small business.";
+@@ -980,9 +1054,13 @@ export function render(page, ctx) {
+       const oftenEls = {};  // person id -> their How often buttons, for the ask   // person id -> their three tiles, for the "nothing picked" question
+       // someone paid by their own business: what they already sent the IRS this year, so no page starts from "$0 paid"
+       const taxHost = ui.h("div");
+-      const drawTax = () => swap(taxHost, ad.some((q) => v.people[q.id]?.status === "work" && v.people[q.id]?.by === "self" && !existingPay(plan, q.id).filter((i) => i.id !== `setup-pay-${q.id}`).length)
+-        ? group("Tax on your own work", field("Estimated tax paid so far this year", moneyIn(v.taxPaid, (val) => { v.taxPaid = val; }, { label: "Estimated tax paid so far this year" }), "The quarterly payments sent to the IRS for this year. Type 0 if none; leave it blank if you are not sure."))
+-        : "");
++      // (one quiet row, shut until tapped, open while it holds a figure: the most technical ask of the screen; b1-P2)
++      const taxSays = () => (parseMoney(v.taxPaid) !== null ? `${money(parseMoney(v.taxPaid))} so far` : "optional");
++      const drawTax = () => { const want = ad.some((q) => v.people[q.id]?.status === "work" && v.people[q.id]?.by === "self" && !existingPay(plan, q.id).filter((i) => i.id !== `setup-pay-${q.id}`).length);
++        if (!want) { swap(taxHost); return; }
++        const el = part(ctx, { id: "tax-sent", kind: "item", title: "Already sent tax to the IRS this year?", says: taxSays(), open: parseMoney(v.taxPaid) !== null,
++          body: [field("Estimated tax paid so far this year", moneyIn(v.taxPaid, (val) => { v.taxPaid = val; liveSays(el, taxSays()); }, { label: "Estimated tax paid so far this year", like: "2,000" }), "The quarterly payments sent to the IRS for this year. Type 0 if none; leave it blank if you are not sure.")] });
++        swap(taxHost, ui.h("div", { class: "su-opt" }, el)); };
+       for (const p of ad) {
+         const x = v.people[p.id];
+         const own = existingPay(plan, p.id);
+@@ -994,8 +1072,11 @@ export function render(page, ctx) {
+         // (the bank line's figure counts what goes into the plan at work, so a tap here redraws it: afterPlan)
+         let afterPlan = () => {};
+         // (a quiet row, shut until tapped: an answer here is optional, and Not sure saves nothing; ub-b1, p1-20)
+-        const planQ = () => ui.h("div", { class: "su-opt" }, part(ctx, { id: `work-plan-${p.id}`, kind: "item", title: "Retirement plan at work?", says: x.plan ? WORK_PLAN.find((o) => o.value === x.plan)?.label ?? "" : "optional", open: !!x.plan,
+-          body: [seg(WORK_PLAN, x.plan ?? null, (val) => { x.plan = val; afterPlan(); }, named(p, "retirement plan at work") ?? "Retirement plan at work?"), ui.h("p", { class: "su-sub" }, "Like a 401(k) or 403(b). Many employers add money when you save in one.")] }));
++        // (the shut row says the answer as it is tapped, never "optional" over an answer; b1-P10)
++        const planSays = () => (x.plan ? WORK_PLAN.find((o) => o.value === x.plan)?.label ?? "" : "optional");
++        const planQ = () => { const el = part(ctx, { id: `work-plan-${p.id}`, kind: "item", title: "Retirement plan at work?", says: planSays(), open: !!x.plan,
++          body: [seg(WORK_PLAN, x.plan ?? null, (val) => { x.plan = val; liveSays(el, planSays()); afterPlan(); }, named(p, "retirement plan at work") ?? "Retirement plan at work?"), ui.h("p", { class: "su-sub" }, "Like a 401(k) or 403(b). Many employers add money when you save in one.")] });
++          return ui.h("div", { class: "su-opt" }, el); };
+         const drawBody = () => {
+           if (x.status === "work" && own.length) { swap(body, haveNote(own.map((i) => `${i.name} ${money(i.amount)} ${PAY_PERIODS.find((o) => o.value === i.period)?.label.toLowerCase() ?? ""}`.trim())), own.some((i) => i.type === "salary") ? planQ() : null); return; }
+           if (x.status === "work") {
+@@ -1025,20 +1106,21 @@ export function render(page, ctx) {
+               if (payBox && PAY_GUESS_STORED && !bank) payBox.setAttribute("aria-label", blank ? blankGuessLabel(label0, gv) : label0);
+               if (whyEl && ourWhy) { whyEl.textContent = [blank ? ourWhy : null, by === "self" ? SELF_HELP : null].filter(Boolean).join(" "); whyEl.hidden = !whyEl.textContent; }
+               // (a graduated state's income tax is not in the figure, which then reads low: said, critic M8)
+-              if (bank) { const w = worked(n), left = payStateLeftOut(plan); live.textContent = n > 0 && !x.period ? "Tap how often it comes." : w ? `That's about ${money(w.value)} a year before tax.${left ? ` ${left}'s income tax is not counted in it, so your pay is likely a little higher.` : ""}` : n > 0 ? "" : "Type what reaches your bank, or tap \"I know my pay before tax\" to use our figure."; return; }
++              // (a year taken by itself says so here too, under help that speaks of one paycheck; b1-P11)
++              if (bank) { const w = worked(n), left = payStateLeftOut(plan); live.textContent = n > 0 && !x.period ? "Tap how often it comes." : w ? `${x.autoYear ? `We took ${money(n)} as a year: ` : "That's "}about ${money(w.value)} a year before tax.${x.autoYear ? " One paycheck? Tap how often." : ""}${left ? ` ${left}'s income tax is not counted in it, so your pay is likely a little higher.` : ""}` : n > 0 ? "" : "Type what reaches your bank, or tap \"I know my pay before tax\" to use our figure."; return; }
+               // a box holding a letter: its red line says what to do; no word about our figure under it (j2-F01)
+               if (moneyTypo(x.amount)) { live.textContent = ""; if (whyEl) whyEl.hidden = true; return; }
+               live.classList.toggle("su-warn", n > 0 && !x.period);
+-              live.textContent = n > 0 && !x.period ? "Tap how often it comes." : n > 0 ? (x.period === "annual" ? `That's about ${money(perYear(n, x.period) / 12)} a month.${x.autoYear ? " Paid some other way? Tap how often." : ""}` : `That's about ${money(perYear(n, x.period))} a year.`)
++              live.textContent = n > 0 && !x.period ? "Tap how often it comes." : n > 0 ? (x.period === "annual" ? `That's about ${money(perYear(n, x.period) / 12)} a month.${x.autoYear ? " Not a year's pay? Tap how often it comes." : ""}` : `That's about ${money(perYear(n, x.period))} a year.`)
+                 : blank && gv && PAY_GUESS_STORED ? (x.period && x.period !== "annual" ? `That's about ${money(gv)} a year.` : `That's about ${money(gv / 12)} a month.`) : "";
+             };
+             const label0 = named(p, by === "self" ? "what the work brings in" : bank ? "what reaches the bank" : "pay before tax") ?? (by === "self" ? "What your work brings in, before tax" : bank ? "What reaches your bank" : "Pay before tax");
+             // (typed $12,000 or more with no How often: "A year" goes on by itself, and off again if the figure drops; j1-howoften-drop)
+-            const box = moneyIn(x.amount, (val) => { x.amount = val; const was = x.period; Object.assign(x, autoPeriod(val, x.period, !!x.autoYear)); if (x.period !== was) drawOften(); showMo(); }, { label: PAY_GUESS_STORED && !bank ? blankGuessLabel(label0, gv) : label0 });
++            const box = moneyIn(x.amount, (val) => { x.amount = val; const was = x.period; Object.assign(x, autoPeriod(val, x.period, !!x.autoYear)); if (x.period !== was) drawOften(); showMo(); }, { label: PAY_GUESS_STORED && !bank ? blankGuessLabel(label0, gv) : label0, like: "80,000" });
+             payBox = box.querySelector("input");
+             afterPlan = showMo;
+             // one why-line under the box (P4); with the switch off, the same figure as an example only (P3)
+-            const ourWhy = !bank && gv && PAY_GUESS_STORED ? `Our guess: ${whyText(g.why)}. Leave it empty to use it, or type yours: it matters most.` : null;
++            const ourWhy = !bank && gv && PAY_GUESS_STORED ? `Our guess: ${whyText(g.why)}. Leave it empty to use it, or type yours.` : null;
+             const why = bank ? "What one paycheck puts in your bank, after tax, retirement saving and health insurance come out." : !gv ? null : ourWhy ?? `For example, ${whyText(g.why)} is about ${money(gv)} a year.`;
+             // (each side keeps what was typed in it, and gets it back on the way back: a flip there and back threw typed pay away and
+             // saved our figure instead; critic person 6)
+@@ -1052,7 +1134,9 @@ export function render(page, ctx) {
+               : field(bank ? "What reaches your bank" : "Pay before tax", box, why);
+             whyEl = amountField.querySelector(".su-sub");
+             // who pays: one quiet row in place of the two chips (the usual answer, an employer, is the start; ub-b1, p1-20)
+-            const selfBtn = ui.h("button", { type: "button", class: "su-quiet", onClick: () => { x.by = by === "self" ? "employer" : "self"; if (x.by === "self") x.mode = "before"; drawBody(); drawTax(); } }, by === "self" ? "I'm paid by an employer" : "I work for myself");
++            // chosen, the trio's line reads "I work for myself", and the way back is worded as an action (b1-P2: the row read "I'm
++            // paid by an employer" as if the app said so)
++            const selfBtn = ui.h("button", { type: "button", class: "su-quiet", onClick: () => { x.by = by === "self" ? "employer" : "self"; if (x.by === "self") x.mode = "before"; drawBody(); drawTax(); trioLine(); } }, by === "self" ? "Switch to: an employer pays me" : "I work for myself");
+             // a How often tapped answers the low-pay question: it goes (F8)
+             const oftenHost = ui.h("div", {});
+             const drawOften = () => { oftenEls[p.id] = fieldset("How often", seg(PAY_PERIODS, x.period, (val) => { x.period = val; x.autoYear = false; showMo(); card.querySelector(".su-ask")?.remove(); warnedPay = null; }, named(p, "how often") ?? "How often")); swap(oftenHost, oftenEls[p.id]); };
+@@ -1062,10 +1146,11 @@ export function render(page, ctx) {
+             showMo();
+             return;
+           }
+-          swap(body, x.status === "retired" ? field("A pension a month, if any", moneyIn(x.pension, (val) => { x.pension = val; }, { label: named(p, "pension a month") }), "Social Security comes on the next question. Leave this blank if there is no pension.")
++          swap(body, x.status === "retired" ? field("A pension a month, if any", moneyIn(x.pension, (val) => { x.pension = val; }, { label: named(p, "pension a month"), like: "1,500" }), "Before tax. Social Security comes on the next question. Leave this blank if there is no pension.")
+             : x.status === "none" ? ui.h("p", { class: "su-sub" }, "Nothing counted for now. You can add pay any time on Income.") : "");
+         };
+-        const tilesEl = tileGroup(named(p, "work") ?? "Work", STATUS, { cls: " three", radio: true, isOn: (o) => x.status === o.key, onPick: (o) => { const first = !x.status; x.status = o.key; drawBody(); drawTax(); if (first && o.key === "work") { try { body.querySelector("input.su-in")?.scrollIntoView({ block: "nearest", behavior: reduced() ? "auto" : "smooth" }); } catch { /* a nicety */ } } }, shrink: { shut: !!x.status } });
++        const tilesEl = tileGroup(named(p, "work") ?? "Work", STATUS, { cls: " three", radio: true, isOn: (o) => x.status === o.key, onPick: (o) => { const first = !x.status; x.status = o.key; drawBody(); drawTax(); if (first && o.key === "work") { try { body.querySelector("input.su-in")?.scrollIntoView({ block: "nearest", behavior: reduced() ? "auto" : "smooth" }); } catch { /* a nicety */ } } }, shrink: { shut: !!x.status, line: (o) => (o.key === "work" && x.by === "self" ? (mine ? "I work for myself" : "Works for themselves") : o.label) } });
++        function trioLine() { tilesEl.refreshLine?.(); }
+         tileEls[p.id] = tilesEl;
+         drawBody();
+         add(card, group(who(p), tilesEl, body));
+@@ -1074,9 +1159,11 @@ export function render(page, ctx) {
+       const o = v.other;
+       // other money: one quiet row under the pay answers, shut until tapped, open while it holds a figure (ub-b1, j1-q2-other-money)
+       const otherSet = parseMoney(o.amount) !== null;
+-      add(card, ui.h("div", { class: "su-opt" }, part(ctx, { id: "other-money", kind: "item", title: "Any other money coming in?", says: otherSet ? `${money(parseMoney(o.amount))} a month` : "optional", open: otherSet,
+-        body: [field("A month", moneyIn(o.amount, (val) => { o.amount = val; }, { label: "Other money a month" }), "Leave it blank if there is none."),
+-          fieldset("What kind", seg(OTHER_KINDS, o.kind, (val) => { o.kind = val; }, "Other money: what kind"))] })));
++      const otherSays = () => (parseMoney(o.amount) !== null ? `${money(parseMoney(o.amount))} a month` : "optional");
++      const otherEl = part(ctx, { id: "other-money", kind: "item", title: "Any other money coming in?", says: otherSays(), open: otherSet,
++        body: [field("A month", moneyIn(o.amount, (val) => { o.amount = val; liveSays(otherEl, otherSays()); }, { label: "Other money a month", like: "500" }), "Before tax. Leave it blank if there is none."),
++          fieldset("What kind", seg(OTHER_KINDS, o.kind, (val) => { o.kind = val; }, "Other money: what kind"))] });
++      add(card, ui.h("div", { class: "su-opt" }, otherEl));
+       firstGroup();
+       // a yearly figure under $15,000 for a job is most often a month's pay with "A year" left on: ask once
+       // nothing picked at all: asked once, so a retired person is not asked next when she would like to stop working (R2)
+@@ -1164,9 +1251,11 @@ export function render(page, ctx) {
+         // someone who said "I work" on question 2 is not offered "Already retired" (ub-b1, j1-ss-young)
+         const worksNow = plan.guide?.setup?.status?.[p.id] === "work";
+         const tog = retiredNow || (worksNow && !x.retired) ? null : toggle("Already retired", x.retired, (on) => { x.retired = on; drawStop(); drawSS(); });
+-        // a worker under 55 (or no year yet) with "Estimate it for me" untouched: one quiet line, the four chips behind Change
++        const togHost = ui.h("div", {}, tog);
++        // anyone under 55 (or no year yet) who has not said they are retired, with "Estimate it for me" untouched: one quiet line,
++        // the four chips (and "Already retired") behind Change (j1-ss-young; b1-P14: Lee, 35 and not working, still had them all)
+         let ssOpen = false;
+-        const ssQuietNow = () => { const a0 = ageOf(x); return !ssOpen && worksNow && !x.retired && x.ss.mode === "estimate" && !x.ss.touched && !modeSaved && (a0 === null || a0 < 55); };
++        const ssQuietNow = () => { const a0 = ageOf(x); return !ssOpen && !retiredNow && !x.retired && (x.ss.mode === "estimate" || x.ss.mode === "unsure") && !x.ss.touched && !modeSaved && (a0 === null || a0 < 55); };
+         function drawStop() {
+           const a = ageOf(x);
+           if (x.retired) { swap(stopBox, ui.h("p", { class: "su-sub" }, "Already retired.")); return; }
+@@ -1192,12 +1281,14 @@ export function render(page, ctx) {
+             ? (young ? [{ value: "statement", label: "Not yet: I have my statement figure" }, { value: "getting", label: "I get it now" }, { value: "none", label: SS.none }] : ["getting", "statement", "none"].map((k) => ({ value: k, label: SS[k] })))
+             : ["estimate", "statement", "getting", "none"].map((k) => ({ value: k, label: SS[k] }));
+           const quiet = ssQuietNow();
++          togHost.hidden = quiet;
+           const key = quiet ? "quiet" : opts.map((o) => o.label).join("|");
+           if (quiet) {
+-            const est = by >= 1900 ? ssLiveEstimate(plan, p.id, { birthYear: by, age: a, retired: x.retired, stopAge: x.stopAge }, today, { payMoved: payForAge(plan, p.id, { year: by, month: x.month }, today, guessing ? ctx.guess : null) }) : null;
++            // ("unsure", the start for someone not working now, saves our usual figure: said without a number)
++            const est = by >= 1900 && x.ss.mode === "estimate" ? ssLiveEstimate(plan, p.id, { birthYear: by, age: a, retired: x.retired, stopAge: x.stopAge }, today, { payMoved: payForAge(plan, p.id, { year: by, month: x.month }, today, guessing ? ctx.guess : null) }) : null;
+             const fra = by >= 1900 ? fullRetirementAge(by) : null;
+             pickKey = key;
+-            swap(ssPick, ui.h("div", { class: "su-chosen" }, ui.h("span", { class: "su-cv" }, ssQuietWords(est, fra, money)),
++            swap(ssPick, ui.h("div", { class: "su-chosen" }, ui.h("span", { class: "su-cv" }, ssQuietWords(est, fra, money, { works: worksNow && x.ss.mode === "estimate" })),
+               ui.h("button", { type: "button", class: "su-quiet", "aria-label": `Change: ${named(p, "Social Security") ?? "Social Security"}`, onClick: () => { ssOpen = true; pickKey = null; drawSS(); drawStop(); } }, "Change")));
+             swap(ssBody);
+             return;
+@@ -1231,7 +1322,7 @@ export function render(page, ctx) {
+         showAge(); drawStop(); drawSS();
+         add(card, group(who(p),
+           ui.h("div", { class: "su-field" }, ui.h("span", { class: "su-label" }, "Born"), ui.h("div", { class: "su-born" }, monthSel, yearIn), liveAge),
+-          fieldset(retiredNow ? "Work" : "Stop working at", ui.h("div", {}, stopBox, tog)),
++          fieldset(retiredNow ? "Work" : "Stop working at", ui.h("div", {}, stopBox, togHost)),
+           ui.h("div", { class: "su-field" }, ui.h("span", { class: "su-label" }, "Social Security"), ssPick), ssBody));
+       }
+       const kids = dependents(plan);
+@@ -1573,7 +1664,7 @@ export function render(page, ctx) {
+             b.sub.textContent = shown ? [k === "bought" ? `Our guess: ${shown}. ${g.why}` : `Our guess: ${whyText(g.why)}.`, helpOf[k]].filter(Boolean).join(" ") : helpOf[k] ?? "";
+           }
+           // the card's "The minimum" chip says the figure our guess would use, as the boxes say theirs (j1-card-question)
+-          if (minChip) { let gm = null; if (guessing && args.payment === null) { try { gm = ctx.guess(keyOf.payment, { path: pathOf.payment, args }); } catch { gm = null; } } minChip.textContent = gm && gm.value > 0 ? `The minimum (about ${money(gm.value)})` : "The minimum"; }
++          if (minChip) { let gm = null; if (guessing && (args.payment === null || !x.payOwn)) { try { gm = ctx.guess(keyOf.payment, { path: pathOf.payment, args: { ...args, payment: null } }); } catch { gm = null; } } minChip.textContent = gm && gm.value > 0 ? `Minimum, about ${money(gm.value)}` : "The minimum"; }   // (short enough to sit beside "Type my own" at 390 px)
+           if (tapOn === o.key) {
+             const g = guessing ? ctx.guess(keyOf.owed, { path: pathOf.owed, args }) : null;
+             const want = !!((g?.ask && args.owed === null) || args.start);
+@@ -1586,7 +1677,8 @@ export function render(page, ctx) {
+             tapWrap.hidden = !(want && tapBuilt);
+           }
+         };
+-        const moneyBox = (k, label) => moneyIn(x[k], (val) => { x[k] = val; refresh(); }, { label, placeholder: "" });
++        const LIKE = { payment: o.key === "mortgage" ? "1,800" : "300", owed: o.key === "mortgage" ? "250,000" : o.key === "credit" ? "3,000" : "12,000", home: "350,000", escrowAmount: "400" };
++        const moneyBox = (k, label, like = LIKE[k]) => moneyIn(x[k], (val) => { x[k] = val; refresh(); }, { label, placeholder: "", like });
+         let yearOpen = false;
+         // the year was asked at question 4 when the home was picked there: say what is counted instead of asking again
+         const q4Asked = o.key === "mortgage" && haveKeys(plan).includes("home");
+@@ -1595,12 +1687,35 @@ export function render(page, ctx) {
+         let minChip = null;
+         // cards: what is owed first (the figure people know), then what is paid as two chips, "The minimum" or "Type my own"
+         // (more.js choice); the rate last (ub-b1, j1-card-question)
++        // Two pills the size of "Yes / No, I carry a balance"; "Type my own" opens the screen's own money box under them, empty
++        // with our figure in gray and the cursor in it, so a letter is said in red and Continue stops on it (b1-P1: the more.js
++        // box opened holding "min", "min150" was dropped in silence and our $90 was saved)
+         const cardPay = () => {
+-          const n = parseMoney(x.payment);
+-          const el = choice(ctx, { id: "card-pay", label: "What you pay a month", presets: [{ value: "min", label: "The minimum" }], value: n === null ? "min" : n,
+-            own: { type: "money", label: labels.payment, name: "card-pay" }, onPick: (val) => { x.payment = val === "min" ? "" : String(val); draw(); } });
+-          minChip = el.querySelector?.("button") ?? null;
+-          return ui.h("div", { class: "su-field" }, ui.h("span", { class: "su-label" }, "What you pay a month"), el, ui.h("span", { class: "su-sub" }, helpOf.payment));
++          x.payOwn = cardOwnStart(x);
++          const ownHost = ui.h("div", {});
++          const drawOwn = () => {
++            delete boxes.payment;
++            if (!x.payOwn) { swap(ownHost); return; }
++            const c = moneyBox("payment", labels.payment, "300"); box("payment", c);
++            const el = sub("payment"); el.id = `su-h-${++uid}`; boxes.payment.input.setAttribute("aria-describedby", el.id);
++            swap(ownHost, ui.h("div", { class: "su-own" }, c, el));
++          };
++          const pills = seg([{ value: "min", label: "The minimum" }, { value: "own", label: "Type my own" }], x.payOwn ? "own" : "min", (val) => {
++            x.payOwn = val === "own"; if (!x.payOwn) x.payment = "";
++            drawOwn(); refresh();
++            if (x.payOwn) { try { boxes.payment?.input.focus({ preventScroll: true }); boxes.payment?.input.scrollIntoView({ block: "nearest" }); } catch { /* a nicety */ } }
++          }, "Credit cards: what you pay a month");
++          minChip = pills.querySelector("button");
++          drawOwn();
++          return ui.h("div", { class: "su-field" }, ui.h("span", { class: "su-label" }, "What you pay a month"), pills, ownHost);
++        };
++        // (typed: a figure in one of its boxes, or the start tapped; then it opens, and its status says how many are the person's)
++        const loanMore = (kids) => {
++          const items = kids.filter(Boolean), boxesIn = items.filter((k) => k.matches?.(".su-field") && k.querySelector("input, select")).length;
++          const typed = ["owed", "rate", ...(o.key === "mortgage" && askHome ? ["home"] : [])].filter((k) => String(x[k] ?? "").trim() !== "").length + (parseYear(x.bought, thisYear) !== null && !q4Asked ? 1 : 0);
++          const open = typed > 0 || !!x.start;
++          const el = part(ctx, { id: `loan-more-${o.key}`, kind: "item", title: `${boxesIn} more numbers`, says: typed ? `${typed} set by you` : "our guesses", open, body: items });
++          return ui.h("div", { class: "su-opt" }, el);
+         };
+         const draw = () => {
+           for (const k of Object.keys(boxes)) delete boxes[k];
+@@ -1608,14 +1723,17 @@ export function render(page, ctx) {
+           swap(body, ...(o.key === "credit" && x.paidInFull ? [ui.h("p", { class: "su-sub" }, "Then your cards cost you nothing in interest. Nothing to add.")] : o.key === "credit" ? [
+             fieldWith("Still owed", "owed", moneyBox("owed", labels.owed)),
+             cardPay(),
+-            fieldWith("Interest rate a year", "rate", pctIn(x.rate, (val) => { x.rate = val; refresh(); }, labels.rate, "")),
++            fieldWith("Interest rate a year", "rate", pctIn(x.rate, (val) => { x.rate = val; refresh(); }, labels.rate, "", { typo: true })),
+           ] : [
+             fieldWith("Paid a month", "payment", moneyBox("payment", labels.payment)),
+             escWrap,
++            // the rest of a loan is one quiet row, shut until tapped, open while it holds an answer: what is still owed, the rate and
++            // the year are guessed from the payment (b1-P7: a mortgage and a car loan ran to 2.7 screens, seven boxes)
++            loanMore([
+             fieldWith("Still owed", "owed", moneyBox("owed", labels.owed)),
+             // the one tap sits under the figure it sharpens
+             tapOn === o.key ? tapWrap : null,
+-            fieldWith("Interest rate a year", "rate", pctIn(x.rate, (val) => { x.rate = val; refresh(); }, labels.rate, "")),
++            fieldWith("Interest rate a year", "rate", pctIn(x.rate, (val) => { x.rate = val; refresh(); }, labels.rate, "", { typo: true })),
+             o.key === "mortgage" && askHome ? fieldWith("🏡 What would your home sell for today?", "home", moneyBox("home", labels.home)) : null,
+             // the year the home was bought: the mortgage is worked from it when the payment and balance are blank
+             // asked once: a year already given at question 4 is said, with a way to change it
+@@ -1626,6 +1744,7 @@ export function render(page, ctx) {
+             o.key === "mortgage" && homeAcct ? ui.h("div", { class: "su-field" },
+               ui.h("p", { class: "su-sub" }, `Your home: about ${fmt.money(Math.round(Number(homeAcct.balance) || 0), cur)}, ${homeAcct.id === "setup-have-home" ? "from question 4" : "on Net worth"}.`),
+               ui.h("p", { class: "su-sub" }, ui.h("a", { href: homeAcct.id === "setup-have-home" ? setupHref("have-amounts") : "#/balance/net-worth", class: "btn secondary small" }, "Change the home's value"))) : null,
++            ]),
+           ]));
+           drawEsc();
+           // a tap or a payment moves the grey figure under Still owed: it is announced (screen readers)
+@@ -1774,16 +1893,16 @@ export function render(page, ctx) {
+       v.sum0 = v.sum0 ?? v.sum ?? "";   // (the figure on file when the screen opened: kept when the left-over way is left empty)
+       const spendPart = ui.h("div", { class: "su-way-spend" });
+       let lw = null;
+-      const showWay = () => { spendPart.hidden = v.way === "left"; lw.part.hidden = v.way !== "left"; if (v.way === "left") lw.show(); refresh(); };
+-      // (one line once chosen, "✓ I know roughly what I spend   Change": the other way is one tap away; ub-b1, j1-spend-question)
+-      const wayTiles = tileGroup("How to answer", [{ key: "spend", icon: "🧾", label: "I know roughly what I spend", line: "Add up what you pay" }, { key: "left", icon: "💰", label: "I know what's left over", line: "What stays in checking" }],
+-        { radio: true, isOn: (o) => o.key === v.way, onPick: (o) => { v.way = o.key; showWay(); }, shrink: { shut: true } });
++      // the other way to answer is one quiet link under the boxes, in words that say what it is: no ticked line over an answer
++      // nobody gave ("✓ I know roughly what I spend  Change"; b1-P8)
++      const wayLink = ui.h("button", { type: "button", class: "su-quiet su-way", onClick: () => { v.way = v.way === "left" ? "spend" : "left"; showWay(); try { (v.way === "left" ? lw.part : spendPart).querySelector("input.su-in")?.focus({ preventScroll: true }); } catch { /* a nicety */ } } });
++      const showWay = () => { spendPart.hidden = v.way === "left"; lw.part.hidden = v.way !== "left"; if (v.way === "left") lw.show(); wayLink.textContent = v.way === "left" ? "Easier to say what you spend?" : "Easier to say what's left over each month?"; refresh(); };
+       lw = leftWay(v, {
+         guess: ctx.guess, onChange: () => refresh(),
+-        onKeepSpend: () => { wayTiles.querySelector('[data-key="spend"]')?.click(); },
++        onKeepSpend: () => { v.way = "spend"; showWay(); },
+         onClearTyped: () => { for (const s of rows) { v.rows[s.key] = ""; if (boxes[s.key]?.input) boxes[s.key].input.value = ""; } },
+       });
+-      add(card, wayTiles, lw.part, spendPart);
++      add(card, lw.part, spendPart, wayLink);
+       const basis = ui.h("p", { class: "su-sub su-basis" });
+       const first = ui.h("p", { class: "su-sub su-first", hidden: true }, "Type your rent first: it's the biggest one.");
+       const renting = housingWords(plan).kind === "rent";
+@@ -1860,7 +1979,7 @@ export function render(page, ctx) {
+         if (totalInput) {
+           const t = Math.round(typedSum + rows.reduce((x, s) => x + (grey[s.key] ?? 0), 0));
+           totalInput.placeholder = t > 0 ? groupDigits(String(t)) : "";
+-          totalInput.setAttribute("aria-label", `Your best guess for a normal month${t > 0 ? `, leave blank to use our guess of about ${symbol}${groupDigits(String(t))}` : ""}`);
++          totalInput.setAttribute("aria-label", `${sumLabel}${t > 0 ? `, leave blank to use our guess of about ${symbol}${groupDigits(String(t))}` : ""}`);
+         }
+         totalEl.textContent = money(own + ours + base.existing + base.loanPayments);
+         partsEl.textContent = ours > 0 || split || base.loanPayments > 0 || base.existing > 0
+@@ -1869,7 +1988,11 @@ export function render(page, ctx) {
+         if (leftOk) { totalEl.textContent = money(leftRes.month); partsEl.textContent = `worked out from ${leftFromWords(parseMoney(v.left), money)}`; }   // the "about" figure is said once, on the card (left2 fix round 1, L-7)
+         const clash = !!leftRes && !leftRes.ok;   // two answers at odds: no total (and no talk of changed guesses) until one is chosen
+         totalEl.parentElement.hidden = partsEl.hidden = clash;
+-        overNote.hidden = !(split && typedSum > sumTyped);
++        // the whole month under the rent typed above it: asked in place, never "the groups below" when none are on screen (b1-P3)
++        const rentOnly = rentFirst && rows.every((s) => s.key === "housing" || !(typedOf(s) > 0));
++        const under = rentOnly && split && typedOf({ key: "housing" }) > sumTyped && sumTyped > 0;
++        overNote.hidden = !(split && typedSum > sumTyped) || under;
++        if (rentAsk) { rentAsk.hidden = !under; if (under) rentAskWords.textContent = `That is less than your rent. Is ${money(sumTyped)} what you spend on top of rent?`; }
+         if (sums.must) sums.must.textContent = money(rows.filter((s) => s.group === "must").reduce((t, s) => t + rowFig(s), 0) + base.loanPayments);
+         if (sums.else) sums.else.textContent = money(rows.filter((s) => s.group === "else").reduce((t, s) => t + rowFig(s), 0));
+         // the one basis line (spec 5.6), and the rent first while rent is ours
+@@ -1908,6 +2031,14 @@ export function render(page, ctx) {
+         boxes[s.key] = { input, name, tap, tapKey, tapBuilt: false, ask: null };
+         return [ui.h("div", { class: "su-row" }, ui.h("span", {}, ui.h("label", { class: "su-label", for: id }, name), describe(input, help)), box), tap];
+       };
++      // the renter's rent, asked first above the whole month: a field like the one under it, its tap (an HOA fee) kept beside it
++      const rentField = (s) => {
++        const name = housingWords(plan).label;
++        const box = moneyIn(v.rows[s.key], (val) => { v.rows[s.key] = val; lw?.touch(); refresh(); }, { like: "1,200" });
++        const tap = ui.h("div", { class: "su-tap", hidden: true });
++        boxes[s.key] = { input: box.querySelector("input"), name, tap, tapKey: "hoa", tapBuilt: false, ask: null };
++        return [field(name, box, null), tap];
++      };
+       const drawBody = () => {
+         for (const k of Object.keys(boxes)) if (!(rentFirst && k === "housing")) delete boxes[k];
+         sums.must = ui.h("span", { class: "sum" }); sums.else = ui.h("span", { class: "sum" });
+@@ -1920,16 +2051,24 @@ export function render(page, ctx) {
+         refresh();
+       };
+       // the one box: your best guess for a normal month, with the grey guess in it; the groups are optional, in the fold below
+-      const sumBox = moneyIn(v.sum, (val) => { v.sum = val; refresh(); });
++      const sumBox = moneyIn(v.sum, (val) => { v.sum = val; refresh(); }, { like: "2,500" });
+       totalInput = sumBox.querySelector("input");
+       const overNote = ui.h("p", { class: "su-sub su-over", hidden: true, "aria-live": "polite" }, "The groups below add up to more than this, so we use the groups. Clear a box below to use your figure.");
++      // "Yes, add them": the whole month is the rent plus what was typed; "No, I'll fix it": the cursor goes back in the box
++      const rentAskWords = ui.h("span", {});
++      const rentAsk = rentFirst ? ui.h("div", { class: "su-left-out su-over", hidden: true, role: "status" }, ui.h("b", {}, rentAskWords),
++        ui.h("div", { class: "su-pair" },
++          ui.h("button", { type: "button", class: "secondary", onClick: () => { const n = Math.round(num(v.sum) + num(v.rows.housing)); v.sum = String(n); totalInput.value = groupDigits(String(n)); refresh(); try { totalInput.focus({ preventScroll: true }); } catch { /* a nicety */ } } }, "Yes, add them"),
++          ui.h("button", { type: "button", class: "secondary", onClick: () => { try { totalInput.focus(); totalInput.select(); } catch { /* a nicety */ } } }, "No, I'll fix it"))) : null;
+       const helpWords = spendHelpWords({ loans: loanKinds(plan), paid: base.loanPayments, owner: !renting, money });
+-      if (rentFirst) add(spendPart, ...row(rows.find((s) => s.key === "housing")));
+-      add(spendPart, field(rentFirst ? "The whole month, rent included" : "Your best guess for a normal month", sumBox, helpWords), overNote);
++      // the rent, drawn as the box under it is (label over a full-width box; b1-P8)
++      if (rentFirst) add(spendPart, rentField(rows.find((s) => s.key === "housing")));
++      const sumLabel = rentFirst ? "The whole month, rent included" : "Your best guess for a normal month";
++      add(spendPart, field(sumLabel, sumBox, helpWords), overNote, rentAsk);
+       add(card, ui.h("div", { class: "su-total" }, ui.h("span", {}, "A month, in all"), totalEl), partsEl, adjustEl);
+       // "Split it up (optional)": the groups, the health cover question (it sits under its group) and what you'll spend once you stop working
+       const fold = ui.h("details", { class: "fold su-fold" },
+-        ui.h("summary", {}, ui.h("span", { class: "fold-title" }, "Split it up (optional)"), ui.h("span", { class: "fold-status" }, renting ? "rent, food, car…" : "home costs, food, car…"), ui.h("span", { class: "fold-chev", "aria-hidden": "true" }, "\u203a")),
++        ui.h("summary", {}, ui.h("span", { class: "fold-title" }, "Split it up (optional)"), ui.h("span", { class: "fold-status" }, renting ? "rent, food, car…" : "home, food, car…"), ui.h("span", { class: "fold-chev", "aria-hidden": "true" }, "\u203a")),
+         ui.h("div", { class: "fold-body" }, basis, first, body));
+       const typedRows = rows.some((s) => num(v.rows[s.key]) > 0 || v.rows[s.key] === 0) || base.existingCount > 0;
+       fold.open = typedRows;
+@@ -2080,11 +2219,13 @@ export function render(page, ctx) {
+             const pv = preview(), c = cushion(pv, x.months, today);
+             // Emergency fund's own target (months x bills you have to pay), and why the cash it counts is less than the accounts hold
+             const share = c.exact > 0 ? Math.min(1, c.now / c.exact) : 0;
+-            const dear = cushionDebtWords(pv, x.months);
+-            swap(live, dear ? ui.h("p", { class: "su-live" }, ui.h("b", {}, dear)) : null, c.essential > 0
++            // (after "That's ..." and what is had, so "That's" reads as the target; a rate we guessed says so; b1-P4)
++            const dear = cushionDebtWords(pv, x.months, { covered: c.exact > 0 && c.now >= c.exact, guessed: (d) => rateIsGuess(d) || isGuess(pv, `debts[${d.id}].rate`) });
++            swap(live, c.essential > 0
+               ? ui.h("p", { class: "su-live" }, "That's ", ui.h("b", {}, money(c.exact)), `: ${x.months} month${x.months === 1 ? "" : "s"} of the ${money(c.essential)} in bills you have to pay${loans ? " and loan payments" : ""}.`)
+               : ui.h("p", { class: "su-live" }, "The bills you have to pay (question 6) set the amount."),
+               c.essential > 0 ? ui.h("p", { class: "su-live" }, cushionHave(pv, c)) : null,
++              dear ? ui.h("p", { class: "su-live" }, ui.h("b", {}, dear)) : null,
+               c.essential > 0 ? ui.h("div", { class: "su-meter", role: "img", "aria-label": `${Math.round(share * 100)}% of the emergency fund` }, ui.h("span", { style: { width: `${Math.round(share * 100)}%` } })) : null);
+           };
+           drawC();
+@@ -2195,18 +2336,25 @@ export function render(page, ctx) {
+         : st.homeMissing ? fig("calm", "What you own, minus what you owe", st.netWorth, "Your home's value is not in yet, so only the mortgage counts.", "Add your home ›", setupHref("owe-amounts"))
+           : fig("calm", "What you own, minus what you owe", st.netWorth, "Common while loans or cards are being paid off. It grows as you pay them down.", "● Grows as the loans shrink");
+     const spareOne = hasSpend !== hasPay;
++    // (a left-over that waits on our guesses has the one form of a waiting row: "Not yet. Needs your spending. With our guesses:
++    // about $100 short.", "Add it ›"; b1-P5: "Depends on your spending" in the figure's place squeezed its name to two lines)
++    // (SPARE_WAITS stays word for word the Dashboard's own, dashboard/compute.js; the row's "Needs ..." line beside it)
+     const SPARE_WAITS = { spending: { value: "Depends on your spending", with: "With our spending guesses", type: "Type yours ›", at: "spend" }, pay: { value: "Depends on your pay", with: "With our pay guess", type: "Type your pay ›", at: "money" }, both: { value: "Depends on your pay and spending", with: "With our guesses of your pay and spending", type: "Type your pay ›", at: "money" } };
++    const WAIT_NEEDS = { spending: "Needs your spending.", pay: "Needs your pay.", both: "Needs your pay and spending." };
+     const waitWords = SPARE_WAITS[st.spareWaitsOn ?? "spending"];
+     const spareFig = st.spare === null ? fig("open", "Left over each month", "Not yet", why.spare ?? "Needs your pay and spending.", spareOne ? "Add it ›" : "Add them ›", setupHref((plan.income ?? []).length ? "spend" : "money"))
+       // most of the spending is our guesses (spec 8.1): no verdict, no green or amber; what our guesses say, and where to type
+       // (it waits on our pay guess too, or only: standing().spareWaitsOn names it, and the link opens that question; critic M1)
+-      : st.spareWaits ? fig("calm", "Left over each month", waitWords.value, `${waitWords.with}: about ${money(about(Math.abs(st.spare)))} ${st.spare < 0 ? "short" : "spare"}.${st.childcareMissing ? " Childcare is not counted yet." : ""} ${waitWords.type}`, "● Our guesses for now", setupHref(waitWords.at))
++      : st.spareWaits ? fig("open", "Left over each month", "Not yet", `${WAIT_NEEDS[st.spareWaitsOn ?? "spending"]} ${waitWords.with}: about ${money(about(Math.abs(st.spare)))} ${st.spare < 0 ? "short" : "spare"}.${st.childcareMissing ? " Childcare is not counted yet." : ""}`, "Add it ›", setupHref(waitWords.at))
+       : st.drawing ? fig("calm", "Drawn from savings each month", -st.spare, "What your pension and Social Security don't cover.", "● Living on savings")
+         : st.bank ? fig("warn", "Left over each month", st.spare, `By your plan. Your bank shows about ${money(Math.round(st.bank.gap / 10) * 10)} a month more going out.`, "Check Expenses ›", "#/cashflow/expenses")
+         : fig(st.spare >= 0 ? "ok" : "warn", spareLabel(st.spare).label, spareLabel(st.spare).value,   // below zero: "Short each month $550" (left2 fix round 1, L-3)
+            `After ${st.stateTaxCounted ? "tax" : "federal tax"}, bills and saving${st.debtExtra > 0 ? `, and the ${money(st.debtExtra)} a month extra on ${st.debtOn ?? "debts"}` : ""}.${st.lean ? ` That is a lean month: when all your uneven pay comes in, ${st.lean.kind === "ahead" ? `about ${money(st.lean.about)} is left` : st.lean.kind === "even" ? "it only just about breaks even" : `it is still about ${money(-st.lean.about)} short`}.` : ""}${st.spare >= 0 && st.yearWords ? ` ${st.yearWords}` : ""}${st.leftFrom?.spending > 0 ? ` That means about ${money(Math.round(st.leftFrom.spending / 10) * 10)} a month goes on bills and spending.` : ""}${st.leftFrom?.left > 0 && st.leftFrom?.goals >= 1 ? ` Of the ${money(st.leftFrom.left)} you said is left over, your goals take ${money(st.leftFrom.goals)} a month.` : ""}${st.leftFrom ? leftGoalsWords(st.leftFrom.left, st.leftFrom.goals, money) : ""}${noState && !st.stateTaxCounted ? " No state tax yet." : ""}`,
+           // short only in a lean month (Side income's "count on"; review 2026-11-02, round 5)
+           st.spare >= 0 ? "● Money to put to work" : st.lean?.kind === "ahead" ? "● Short in a lean month" : "● More goes out than comes in");
++    // the way to add the state sits in that sentence, and opens question 1 on the state box (b1-P13: it was under the fourth row)
++    const stateLink = noState && !st.stateTaxCounted && hasPay ? ui.h("a", { class: "su-inl", href: `${setupHref("you")}&at=state` }, "Add your state", ui.h("span", { "aria-hidden": "true" }, "\u00a0›")) : null;
++    if (stateLink && !spareFig.href && /No state tax yet\./.test(spareFig.line)) spareFig.extra = stateLink;
+     // cash set aside for a goal, or this year's tax not paid yet, is not cushion: said, so the months read right (round 8)
+     const held = cushionHeldWords(st, plan);
+     // the cash is held for the owner's own "Emergency fund" goal, not ticked as the cushion: where to say it is (F-034)
+@@ -2247,13 +2395,13 @@ export function render(page, ctx) {
+     add(card, ui.h("ul", { class: "su-rows", "aria-label": "Where you stand" }, figs.map((f) => ui.h("li", {},
+       ui.h(f.href ? "a" : "div", { class: "su-rw", href: f.href ?? null },
+         ui.h("span", { class: `su-dot ${f.cls}`, "aria-hidden": "true" }),
+-        ui.h("span", { class: "su-k" }, f.label, f.line ? ui.h("span", { class: "su-s" }, f.line) : null),
++        ui.h("span", { class: "su-k" }, f.label, f.line ? ui.h("span", { class: "su-s" }, f.line, f.extra ?? null) : null),
+         ui.h("span", { class: `su-v${f.open ? " open" : ""}` }, f.shown))))));
+     const anyGuess = figs.some((f) => f.guess);
+     if (anyGuess) add(card, ui.h("p", { class: "su-guessnote" }, "Some of these are our guesses for now: type yours to make them yours."));
+     // the quiet ways to mend an answer, right under the rows: Social Security not in yet (hb1), the state left blank (j2-F12)
+     const mend = [ssAdd ? ui.h("a", { class: "su-add", href: ssAdd.href }, ssAdd.words, ui.h("span", { "aria-hidden": "true" }, "\u00a0›")) : null,
+-      noState && !st.stateTaxCounted && hasPay ? ui.h("a", { class: "su-add", href: setupHref("you") }, "Add your state", ui.h("span", { "aria-hidden": "true" }, "\u00a0›")) : null].filter(Boolean);
++      stateLink && !spareFig.extra ? ui.h("a", { class: "su-add", href: `${setupHref("you")}&at=state` }, "Add your state", ui.h("span", { "aria-hidden": "true" }, "\u00a0›")) : null].filter(Boolean);
+     if (mend.length) add(card, ui.h("div", { class: "su-add-wrap" }, mend));
+     // (the figures are shown as they are at once: they used to count up from $0, so a look at the screen while they ran read
+     // $380 and -$10,085 where the next screens say $384 and -$10,200; follow-up B4)
+diff --git a/modules/overview/start/module.test.mjs b/modules/overview/start/module.test.mjs
+index 5f5f22f..a08158f 100644
+--- a/modules/overview/start/module.test.mjs
++++ b/modules/overview/start/module.test.mjs
+@@ -185,6 +185,6 @@ test("N12 (review 2026-11-11): each guide tile carries the guide's own title", a
+ // only save here (setChosen) redraws the page and the part keeps the person's own last tap, never opened by the save.
+ test("S11: after a save only the saved part changes: One quick answer opens only by the person's tap", () => {
+   const view = fs.readFileSync(new URL("./view.js", import.meta.url), "utf8");
+-  assert.ok(view.includes('part(ctx, { id: "one-answer", kind: "item", title: "One quick answer", card: true, body: [tileList] })'), "no open: reason, so a save never opens it");
++  assert.ok(view.includes('part(ctx, { id: "one-answer", kind: "item", title: "Or jump straight to one topic", card: true, body: [tileList] })'), "no open: reason, so a save never opens it");
+   assert.equal((view.match(/part\(ctx, \{/g) ?? []).length, 1);
+ });
+diff --git a/modules/overview/start/view.js b/modules/overview/start/view.js
+index 2009394..2211910 100644
+--- a/modules/overview/start/view.js
++++ b/modules/overview/start/view.js
+@@ -1,7 +1,7 @@
+ // modules/overview/start/view.js -- DOM only. "What would you like to do?": one big card, "Build my plan" (the path: new:
+ // Let's go; the questions started: the bar and where to pick up; under way: the step and Continue; complete: two figures and
+ // "See your plan"), then "Or jump straight to" as a grid of tiles (a quick answer, six guides, a big life change; folded
+-// behind "One quick answer" on the first visit), and one quiet way out ("See an example plan first").
++// behind "Or jump straight to one topic" on the first visit), and one quiet way out ("See an example plan first").
+ // Every choice is a real link; tapping it remembers the choice (plan.guide.chosen) and lets the link navigate.
+ import { compute, setChosen } from "./compute.js";
+ import { startGuide, PATH_ID } from "../guide/compute.js";
+@@ -9,7 +9,7 @@ import { firstStep } from "../dashboard/compute.js";
+ import { offKeys, usable, change } from "../guide/act.js";
+ import { demoHref } from "../../../core/demo/names.js";
+ import { part } from "../../../core/ui/more.js";
+-import { setupHeld, heldWords } from "../setup/view.js";
++import { setupHeld, heldWords, takeSetupSaved } from "../setup/view.js";
+ import { QUESTIONS } from "../setup/compute.js";
+ 
+ const STYLE = `
+@@ -88,6 +88,9 @@ export function render(root, ctx) {
+   const first = d.firstRun;
+   const h1 = ui.h("h1", { tabindex: "-1" }, first ? "Let's build your plan" : name ? `Hi ${name}. What would you like to do?` : "What would you like to do?");
+   wrap.append(h1);
++  // what Finish later just saved, said once where the eye lands (b1-P12: nothing said it was kept)
++  const saved = takeSetupSaved();
++  if (saved) { const n = ui.notice("ok", saved); n.setAttribute("role", "status"); wrap.append(n); ctx.announce?.(saved); }
+ 
+   // the big card: Build my plan
+   const btnClass = r ? "btn secondary" : "btn";
+@@ -134,7 +137,8 @@ export function render(root, ctx) {
+     wrap.append(hero);
+   }
+ 
+-  // or jump straight to: folded behind "One quick answer" on the first visit (eight tiles under "Start here" asked a near-retirement walker "which one is me?")
++  // or jump straight to: folded behind "Or jump straight to one topic" on the first visit (eight tiles under "Start here" asked a
++  // near-retirement walker "which one is me?"; "One quick answer" over seven guides of 10 to 30 minutes misled, b1-P12)
+   const tiles = d.tiles.filter((t) => usable(ctx, t.page));
+   const tileList = ui.h("ul", { class: "go-tiles" }, tiles.map((t) => ui.h("li", {},
+       ui.h("a", { href: t.href, onClick: () => choose(t.id), "aria-label": t.status ? `${t.title}: ${t.status === "Done" ? "done" : `${t.status} steps done`}` : null },
+@@ -144,7 +148,7 @@ export function render(root, ctx) {
+         // a guide says it is a few short steps, and how long (stress test A2)
+         t.steps ? ui.h("span", { class: "d", style: { fontWeight: "600" } }, t.steps) : null,
+         t.status ? ui.h("span", { class: `st${t.status === "Done" ? " done" : ""}`, "aria-hidden": "true" }, t.status === "Done" ? "✓ Done" : t.status) : null))));
+-  if (first) wrap.append(ui.h("div", { class: "go-fold" }, part(ctx, { id: "one-answer", kind: "item", title: "One quick answer", card: true, body: [tileList] })));
++  if (first) wrap.append(ui.h("div", { class: "go-fold" }, part(ctx, { id: "one-answer", kind: "item", title: "Or jump straight to one topic", card: true, body: [tileList] })));
+   else wrap.append(ui.h("h2", { class: "go-h" }, "Or jump straight to"), tileList);
+ 
+   // the hero already says "Go to my dashboard" once the setup is done and has no next move: no second link
+diff --git a/tests/ub-b1-fix.test.mjs b/tests/ub-b1-fix.test.mjs
+new file mode 100644
+index 0000000..e611a70
+--- /dev/null
++++ b/tests/ub-b1-fix.test.mjs
+@@ -0,0 +1,119 @@
++// tests/ub-b1-fix.test.mjs -- the first ten minutes, after the two critics (track ub-b1, 2026-11-27): what each fix
++// changed, as pure helpers of the setup view and the words on screen. Each test names the finding it would have caught.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import fs from "node:fs";
++import * as V from "../modules/overview/setup/view.js";
++import * as S from "../modules/overview/setup/compute.js";
++
++const ROOT = new URL("../", import.meta.url);
++const read = (p) => fs.readFileSync(new URL(p, ROOT), "utf8");
++const VIEW = read("modules/overview/setup/view.js");
++const START = read("modules/overview/start/view.js");
++const money = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
++
++test("b1-P1: the card's own box opens empty, so 150 typed without clearing it reads as $150 (never 'min150')", () => {
++  assert.equal(V.cardOwnStart({ payment: "" }), false, "no payment: The minimum is on, no box");
++  assert.equal(V.cardOwnStart({ payment: "150" }), true, "a payment typed: Type my own, the box holds it");
++  assert.equal(V.cardOwnStart({ payment: "1o0" }), true, "a slip is kept in the box too");
++  assert.equal(V.cardOwnStart({ payment: "", payOwn: true }), true, "Type my own tapped: stays open, empty");
++  // the box starts from x.payment, which is "" while The minimum is on: typing into it key by key gives the figure
++  const typed = V.typeKeys(["1", "5", "0"]);
++  assert.equal(typed, "150");
++  assert.equal(S.parseMoney(typed), 150);
++  assert.ok(!VIEW.includes('value: n === null ? "min" : n'), "the preset's value is never handed to a box");
++  assert.ok(VIEW.includes('const c = moneyBox("payment", labels.payment, "300")'), "the screen's own money box: a letter is said in red and Continue stops");
++  assert.ok(VIEW.includes("boxes.payment?.input.focus({ preventScroll: true })"), "the cursor goes into the box");
++});
++
++test("b1-P6: a letter in the rate box is kept and said, never dropped (\"2o\" was read as 2%)", () => {
++  for (const t of ["2o", "1.2.5", "abc", "2 o"]) assert.equal(V.pctTypo(t), true, t);
++  for (const t of ["", "22", "22.4", "22%", " 6.5 % "]) assert.equal(V.pctTypo(t), false, t);
++  assert.equal(V.PCT_TYPO_WORDS, "Type the rate in numbers, like 22.");
++  assert.equal((VIEW.match(/labels\.rate, "", \{ typo: true \}\)/g) ?? []).length, 2, "both debt rate boxes");
++});
++
++test("b1-P9: the money box's own words, with an example of its size; a minus where none can go is said", () => {
++  assert.equal(V.moneySlip("8o000", { like: "80,000" }), "Type an amount in numbers, like 80,000.");
++  assert.equal(V.moneySlip("12o0", { like: "1,200" }), "Type an amount in numbers, like 1,200.");
++  assert.equal(V.moneySlip("-500", { like: "1,200" }), "Type the amount without a minus sign, like 1,200.");
++  assert.equal(V.moneySlip("-500", { signed: true }), null, "the left-over box takes a minus");
++  assert.equal(V.moneySlip("4,500"), null);
++  assert.equal(V.moneySlip(""), null);
++  assert.ok(VIEW.includes(".su-root .su-sub[hidden] { display: none; }"), "a hidden guess line is not drawn under the red line");
++  assert.ok(VIEW.includes('like: "80,000"') && VIEW.includes('like: "1,200"') && VIEW.includes('like: "2,500"'), "pay, rent and the month each have their own example");
++});
++
++test("b1-G1, b1-G2: Finish later with a letter saves nothing on the screen; Continue goes to the box itself", () => {
++  assert.ok(VIEW.includes("if (typo) { savedNote = null; toStart(); return; }"), "no save: the letter's box would read as blank and our pay guess would be saved");
++  assert.ok(VIEW.includes("d.held && setupHeld()?.screen === screenId"), "the kept screen survives Get started's own tap");
++  assert.ok(VIEW.includes('typo.scrollIntoView({ block: "center"'), "the box, not an amber notice at the foot");
++  assert.ok(!VIEW.includes("askHere({ text: MONEY_TYPO_WORDS()"), "no amber notice for a slip");
++});
++
++test("b1-P12: Finish later says what it saved on Get started, and the held line names the question", () => {
++  assert.equal(V.savedWords("Got it: about $4,000 a month before tax."), "Saved: about $4,000 a month before tax.");
++  assert.equal(V.savedWords(null), null);
++  assert.equal(V.heldWords({ q: 2 }), "Question 2 has one thing left to tap.");
++  assert.equal(V.takeSetupSaved(), null, "said once, then gone");
++  assert.ok(START.includes("const saved = takeSetupSaved();"));
++  assert.ok(START.includes('title: "Or jump straight to one topic"'));
++  assert.ok(VIEW.includes('" Not a year\'s pay? Tap how often it comes."'));
++});
++
++test("b1-P11: a year taken in 'what reaches my bank' is said, with how to change it", () => {
++  assert.ok(VIEW.includes("`We took ${money(n)} as a year: `"));
++  assert.ok(VIEW.includes('" One paycheck? Tap how often."'));
++});
++
++test("b1-P4: the emergency fund beside a costly debt: our guessed rate says so; cash at the target is not told to build to it", () => {
++  const plan = { accounts: [{ id: "l", type: "loan", name: "Car loan", balance: -16000 }], debts: [{ id: "d", accountId: "l", rate: 0.112, minPayment: 450 }] };
++  assert.equal(V.cushionDebtWords(plan, 3, { guessed: () => true, covered: true }), "With a car loan at about 11% (our guess), one month of bills is enough for now. Pay the car loan first.");
++  assert.equal(V.cushionDebtWords(plan, 3, { guessed: () => false }), "With a car loan at about 11%, one month of bills is enough for now. Pay the car loan first, then build to 3.");
++  // the line comes after "That's ..." and what is had, so "That's" reads as the target
++  const at = VIEW.indexOf("cushionHave(pv, c)) : null,");
++  assert.ok(at > 0 && VIEW.indexOf('dear ? ui.h("p", { class: "su-live" }, ui.h("b", {}, dear)) : null', at) > at);
++});
++
++test("b1-P14: anyone under 55 who has not said they are retired gets the quiet Social Security line", () => {
++  assert.ok(VIEW.includes('!ssOpen && !retiredNow && !x.retired && (x.ss.mode === "estimate" || x.ss.mode === "unsure")'));
++  assert.equal(V.ssQuietWords(null, null, money, { works: false }), "We'll estimate it");
++  assert.ok(VIEW.includes("togHost.hidden = quiet;"), "no Already retired beside the quiet line");
++});
++
++test("b1-P2, b1-P10: self-employed reads as the chosen answer; a shut row says its answer as it changes", () => {
++  assert.ok(VIEW.includes('mine ? "I work for myself" : "Works for themselves"'));
++  assert.ok(VIEW.includes('"Switch to: an employer pays me"'));
++  assert.ok(VIEW.includes('title: "Already sent tax to the IRS this year?"'), "the estimated tax is one quiet row");
++  assert.ok(VIEW.includes("liveSays(otherEl, otherSays())") && VIEW.includes("liveSays(el, planSays())") && VIEW.includes("liveSays(el, taxSays())"));
++});
++
++test("b1-P3, b1-P8: the renter's spending asks in place when the whole month is under the rent; one quiet way to the left-over", () => {
++  assert.ok(VIEW.includes("`That is less than your rent. Is ${money(sumTyped)} what you spend on top of rent?`"));
++  assert.ok(VIEW.includes('"Yes, add them"') && VIEW.includes('"No, I\'ll fix it"'));
++  assert.ok(VIEW.includes("`${sumLabel}${t > 0 ?"), "the spoken name is the label on screen");
++  assert.ok(VIEW.includes('"Easier to say what\'s left over each month?"'));
++  assert.ok(!VIEW.includes('onPick: (o) => { v.way = o.key; showWay(); }, shrink: { shut: true } }'), "no ticked line over an answer nobody gave");
++  assert.ok(VIEW.includes("const rentField = (s) =>"), "the rent drawn as the box under it");
++});
++
++test("b1-P5, b1-P13: the first answer screen's waiting left-over has the one form; Add your state sits in its sentence and opens on the box", () => {
++  assert.ok(VIEW.includes('st.spareWaits ? fig("open", "Left over each month", "Not yet", `${WAIT_NEEDS[st.spareWaitsOn ?? "spending"]} ${waitWords.with}'));
++  assert.ok(VIEW.includes('`${setupHref("you")}&at=state`'));
++  assert.ok(VIEW.includes('if (ctx.route.query?.at === "state")'));
++});
++
++test("b1-P15, b1-P16: small things", () => {
++  assert.ok(VIEW.includes(':root[data-text="largest"] .su-count .su-cw'), "no 'Question' at the larger text sizes on a phone");
++  assert.ok(VIEW.includes('renting ? "rent, food, car…" : "home, food, car…"'));
++  assert.ok(VIEW.includes("wrapEl.style.minHeight = `${tall}px`"), "a folding trio keeps its height for a moment");
++  assert.ok(VIEW.includes('"What comes in?", null);'), "no 'Amounts are before tax.' over a screen with no amount");
++});
++
++test("b1-P7: a loan shows its payment; what is owed, the rate and the year are one quiet row, open while one is typed", () => {
++  assert.ok(VIEW.includes("const loanMore = (kids) =>"));
++  assert.ok(VIEW.includes('title: `${boxesIn} more numbers`, says: typed ? `${typed} set by you` : "our guesses", open'));
++  const at = VIEW.indexOf('fieldWith("Paid a month", "payment"');
++  assert.ok(at > 0 && VIEW.indexOf("loanMore([", at) > at && VIEW.indexOf("loanMore([", at) < VIEW.indexOf('fieldWith("Still owed", "owed"', at), "the payment first, the rest folded");
++  assert.ok(VIEW.includes('const shut = focus.closest?.("details:not([open])"); if (shut) shut.open = true;'), "an ask about a folded box opens its row");
++});
+diff --git a/tests/ub-b1-questions.test.mjs b/tests/ub-b1-questions.test.mjs
+index dca9792..3557a79 100644
+--- a/tests/ub-b1-questions.test.mjs
++++ b/tests/ub-b1-questions.test.mjs
+@@ -27,7 +27,7 @@ test("item 2 (j1-howoften-drop): $12,000 or more typed with no How often turns A
+   assert.deepEqual(V.autoPeriod("3,200", "monthly", false), { period: "monthly", autoYear: false }, "a chip the person tapped stays");
+   assert.deepEqual(V.autoPeriod("48,000", "monthly", false), { period: "monthly", autoYear: false });
+   assert.deepEqual(V.autoPeriod("", null, false), { period: null, autoYear: false });
+-  assert.ok(VIEW.includes('" Paid some other way? Tap how often."'), "the line says what that is a month and how to change it");
++  assert.ok(VIEW.includes('" Not a year\'s pay? Tap how often it comes."'), "the line says what that is a month and how to change it (words: ub-b1 fix P12)");
+ });
+ 
+ // ---- item 4: a letter in a money box
+@@ -37,8 +37,8 @@ test("item 4 (j2-F01): a letter or two decimal points is a slip, kept as typed a
+   assert.equal(MONEY_TYPO_WORDS(), "Type an amount in numbers, like 80,000.");
+   assert.equal(boxWords({ kind: "money" }, "8o000"), "Type an amount in numbers, like 4,500.", "the form kit's own sentence is unchanged");
+   assert.equal(S.parseMoney("8o000"), null, "the text kept as typed reads as no figure, never $8,000");
+-  assert.ok(VIEW.includes('if (moneyTypo(input.value)) { mark(true); onValue(input.value); return; }'), "the box keeps the text");
+-  assert.ok(VIEW.includes('askHere({ text: MONEY_TYPO_WORDS(), focus: typo, fix: "Fix it ↑" })'), "Continue takes you to it");
++  assert.ok(VIEW.includes("if (slip) { mark(slip); onValue(input.value); return; }"), "the box keeps the text");
++  assert.ok(VIEW.includes('typo.scrollIntoView({ block: "center"') && VIEW.includes("typo.focus({ preventScroll: true })"), "Continue takes you to the box itself (ub-b1 fix G2)");
+ });
+ 
+ // ---- item 9: the one saved-answer change, with its invariance
+@@ -105,7 +105,7 @@ test("item 8 (j1-spend-question, j2-F09): the spending help names the loans alre
+   assert.deepEqual(V.loanKinds(plan), ["mortgage", "car loan"]);
+   assert.ok(!VIEW.includes("Leave out loan and card payments: we already have them"), "said once, in the box's help");
+   assert.ok(VIEW.includes('rentFirst ? "The whole month, rent included" : "Your best guess for a normal month"'), "a renter is asked the rent first");
+-  assert.ok(VIEW.includes('renting ? "rent, food, car…" : "home costs, food, car…"'));
++  assert.ok(VIEW.includes('renting ? "rent, food, car…" : "home, food, car…"'));
+ });
+ test("item 13 (j1-cushion-vs-debt): the emergency fund says so beside a costly debt", () => {
+   const plan = { accounts: [{ id: "c", type: "credit", name: "Credit cards", balance: -3000 }, { id: "m", type: "mortgage", balance: -200000 }], debts: [{ accountId: "c", rate: 0.2236, minPayment: 90 }, { accountId: "m", rate: 0.12, minPayment: 1500 }] };
+@@ -122,8 +122,9 @@ test("item 6 (j1-ss-young): a young worker's Social Security is one quiet line",
+ });
+ test("item 7 (j1-finish-later): Get started says what was left", () => {
+   // (under the hero's own "Question 2 of 7", so the line does not say it again)
+-  assert.equal(V.heldWords({ q: 2 }), "One thing left to tap on it.");
+-  assert.equal(V.heldWords({ q: 4, fix: true }), "One amount left to fix on it.");
++  // (the question named, never "it": ub-b1 fix P12)
++  assert.equal(V.heldWords({ q: 2 }), "Question 2 has one thing left to tap.");
++  assert.equal(V.heldWords({ q: 4, fix: true }), "Question 4 has an amount to fix.");
+   assert.equal(V.heldWords(null), null);
+   assert.equal(V.setupHeld(), null, "no tab storage in Node: nothing held");
+   assert.ok(START.includes("heldWords(setupHeld())"));
+@@ -136,22 +137,22 @@ test("item 1 (j1-continue-below-fold, p1-20, j2-F42): the progress row holds the
+   assert.ok(VIEW.includes("@media (max-width: 429px) { .su-emoji { display: none; } }"));
+   assert.ok(VIEW.includes('const line = shrink ? ui.h("div", { class: "su-chosen", hidden: true }, lineText, changeBtn) : null;'));
+   assert.ok(VIEW.includes('"Change")'));
+-  assert.ok(VIEW.includes('by === "self" ? "I\'m paid by an employer" : "I work for myself"'), "who pays is one quiet row");
++  assert.ok(VIEW.includes('by === "self" ? "Switch to: an employer pays me" : "I work for myself"'), "who pays is one quiet row; the way back is an action (ub-b1 fix P2)");
+   assert.ok(!VIEW.includes('fieldset("Who pays you"'));
+   assert.ok(VIEW.includes('title: "Retirement plan at work?"'), "a quiet part, shut until tapped");
+   assert.ok(VIEW.includes("const jointAsked = v.joint !== undefined && v.joint !== null;"), "no 'alone or both' while each person has a box");
+   assert.ok(!/<details|"details"/.test(VIEW.split("putFold")[0].slice(-200)), "the new folds are more.js parts");
+ });
+ test("item 3 (j1-q2-other-money): other money is one quiet row under the pay answers", () => {
+-  assert.ok(VIEW.includes('title: "Any other money coming in?", says: otherSet ?'));
++  assert.ok(VIEW.includes('title: "Any other money coming in?", says: otherSays()'));
+   assert.ok(!VIEW.includes('group("Any other money coming in each month?"'));
+ });
+ test("item 5 (j1-card-question): cards ask what is owed first, then The minimum or Type my own, the rate last", () => {
+   const at = VIEW.indexOf('o.key === "credit" ? [');
+   const block = VIEW.slice(at, at + 400);
+   assert.ok(block.indexOf('"Still owed"') < block.indexOf("cardPay()") && block.indexOf("cardPay()") < block.indexOf('"Interest rate a year"'));
+-  assert.ok(VIEW.includes('presets: [{ value: "min", label: "The minimum" }]'));
+-  assert.ok(VIEW.includes("`The minimum (about ${money(gm.value)})`"));
++  assert.ok(VIEW.includes('seg([{ value: "min", label: "The minimum" }, { value: "own", label: "Type my own" }]'), "two pills of one size (ub-b1 fix P1)");
++  assert.ok(VIEW.includes("`Minimum, about ${money(gm.value)}`"));
+   assert.ok(VIEW.includes('"Not sure? Leave it: we use a usual minimum."'));
+ });
+ test("items 10 and 11 (j2-F12, j1-reveal-layout, j2-F11, p1-32): the first answer screen", () => {
+@@ -168,7 +169,7 @@ test("items 10 and 11 (j2-F12, j1-reveal-layout, j2-F11, p1-32): the first answe
+ test("item 12 (j1-start-promise, p1-31): Get started says when the first answer comes, and has one quiet exit", () => {
+   assert.ok(START.includes("`${QUESTIONS} quick questions, a few minutes, and you see where you stand. Then a short look at each part of your plan if you want it (about 10 minutes more). Stop any time.`"));
+   assert.ok(!START.includes("About 20 minutes in all"));
+-  assert.ok(START.includes('title: "One quick answer"'));
++  assert.ok(START.includes('title: "Or jump straight to one topic"'), "words: ub-b1 fix P12");
+   assert.ok(!START.includes("Just want one answer?") && !START.includes("Just exploring?") && !START.includes("Just looking?"));
+   assert.ok(START.includes('heroDash || (d.empty && !store.demo?.()) ? null'), "the dashboard link waits until something is in the plan");
+   assert.ok(START.includes('"See an example plan first ›"'));

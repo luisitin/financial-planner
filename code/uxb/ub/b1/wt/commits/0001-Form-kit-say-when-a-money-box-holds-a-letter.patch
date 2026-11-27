@@ -1,0 +1,44 @@
+From 15f5d09 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 27 Nov 2026 01:19:24 +0000
+Subject: [PATCH 1/2] Form kit: say when a money box holds a letter
+
+moneyTypo and MONEY_TYPO_WORDS beside boxWords: a letter (other than a
+trailing k or m) or two decimal points is a slip the setup questions keep
+as typed and say in red, instead of dropping the letter in silence.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ core/ui/checks.js | 14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
+
+diff --git a/core/ui/checks.js b/core/ui/checks.js
+index c499cd0..1c08314 100644
+--- a/core/ui/checks.js
++++ b/core/ui/checks.js
+@@ -49,6 +49,20 @@ export function boxWords(spec = {}, raw) {
+   return "";
+ }
+ 
++/**
++ * A money box's text that cannot be read as typed: a letter (other than a trailing k or m, "72k"), or two decimal points
++ * ("8o000", "4,5.00.0"). Blank is not a slip. Pure; the setup questions keep such text as typed and say MONEY_TYPO_WORDS under
++ * the box instead of dropping the letter in silence (ub-b1, j2-F01: "8o000" became $8,000 unseen).
++ */
++export function moneyTypo(raw) {
++  let s = String(raw ?? "").trim();
++  if (!s) return false;
++  s = s.replace(/^[-\u2212]/, "").replace(/[\s,$€£¥]/g, "").replace(/[kKmM]$/, "");
++  return /[^0-9.]/.test(s) || (s.match(/\./g) ?? []).length > 1;
++}
++/** The words under a money box whose text is a slip (moneyTypo): what to type, with an example of the screen's size. */
++export const MONEY_TYPO_WORDS = (like = "80,000") => `Type an amount in numbers, like ${like}.`;
++
+ const dayText = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso ?? ""); if (!m) return String(iso); return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }); };
+ /**
+  * The words for a box the browser holds back, from a plain record of its state (dom.js builds it from the element):
+-- 
+2.43.0
+

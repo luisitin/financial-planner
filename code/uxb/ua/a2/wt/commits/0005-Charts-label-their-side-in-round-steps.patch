@@ -1,12 +1,15 @@
-From cb9166e Mon Sep 17 00:00:00 2001
+From 0b87cb8 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 26 Nov 2026 17:50:35 +0000
-Subject: [PATCH 5/8] Charts label their side in round steps
+Subject: [PATCH 05/11] Charts label their side in round steps
 
 The side of every line chart was cut in quarters of the highest value:
 "789k, 1.6M, 2.4M, 3.2M". It is now cut in steps of 1, 2, 2.5 or 5 times
-a power of ten, at most five labels, the top one at or above the highest
-point: "1M, 2M, 3M, 4M". "1.0M" reads "1M" and 2,500 reads "2.5k".
+a power of ten (never under 1), the top one at or above the highest
+point: "1M, 2M, 3M, 4M". Of the steps giving 3 to 5 labels, the one that
+leaves least room above the line (ties: 4, 5, 3 labels); a sixth label
+only when five would leave more than a quarter of the chart empty
+(a2-P13). A chart with nothing to draw labels only "0" (a2-P6). "1.0M" reads "1M" and 2,500 reads "2.5k".
 niceTicks and tickLabel are pure and tested; no series value changes.
 
 Agent: claude-b
@@ -14,28 +17,28 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
  CHANGELOG.md                 |  1 +
- modules/retirement/charts.js | 37 +++++++++++++++++----
- tests/charts.test.mjs        | 64 ++++++++++++++++++++++++++++++++++++
- 3 files changed, 95 insertions(+), 7 deletions(-)
+ modules/retirement/charts.js | 55 +++++++++++++++++++++----
+ tests/charts.test.mjs        | 80 ++++++++++++++++++++++++++++++++++++
+ 3 files changed, 129 insertions(+), 7 deletions(-)
  create mode 100644 tests/charts.test.mjs
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 202facd..8a9709f 100644
+index 6d43830..e767b24 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
  # Changelog
  
  ## Unreleased
-+- [design:claude-b] The numbers up the side of every line chart are round steps now: 1, 2, 2.5 or 5 times a power of ten, at most five of them, the top one at or above the highest point. The invented family (Ana and Bo) read "789k, 1.6M, 2.4M, 3.2M" beside their future pay and "308k, 617k, 925k, 1.2M" beside their retirement savings; they now read "1M, 2M, 3M, 4M" and "500k, 1M, 1.5M". A share of stocks reads "25, 50, 75, 100" (was "23, 45, 68, 90"), "1.0M" reads "1M", and 2,500 is "2.5k" where it was rounded to "3k". No line or figure moved: only where the gray lines are drawn and what they say. A hidden amount stays hidden. `modules/retirement/charts.js` (`niceTicks`, `tickLabel`), used by twelve pages and the two charts with a shaded band; `tests/charts.test.mjs`.
++- [design:claude-b] The numbers up the side of every line chart are round steps now: 1, 2, 2.5 or 5 times a power of ten (never under 1), the top one at or above the highest point, usually four or five of them, a sixth when five would leave more than a quarter of the chart empty (Rent vs buy reads "0, 500k, 1M, 1.5M, 2M, 2.5M" under a $2.06M line, not "0, 1M, 2M, 3M"). A chart with nothing to draw says only "0". The invented family (Ana and Bo) read "789k, 1.6M, 2.4M, 3.2M" beside their future pay and "308k, 617k, 925k, 1.2M" beside their retirement savings; they now read "0, 1M, 2M, 3M, 4M" and "0, 500k, 1M, 1.5M". A share of stocks reads "25, 50, 75, 100" (was "23, 45, 68, 90"), "1.0M" reads "1M", and 2,500 is "2.5k" where it was rounded to "3k". No line or figure moved: only where the gray lines are drawn and what they say. A hidden amount stays hidden. `modules/retirement/charts.js` (`niceTicks`, `tickLabel`), used by twelve pages and the two charts with a shaded band; `tests/charts.test.mjs`.
  - [design:claude-b] The gray row under a page that rests on our guesses keeps a proper name as written: "Some of this uses our guesses: Social Security at full retirement age." It read "social security at full retirement age" on about ten pages (the whole label was put in small letters). Only an ordinary first letter is lowered now ("pay before tax"); Social Security, Medicare, Medicaid, Roth, an acronym or a word with a digit in it ("401(k)") stay as they are. `core/ui/dom.js` guessNoteNames; `tests/ui-form-guess.test.mjs`.
  - [design:claude-b] A folded part that holds our gray guesses now says so in a sentence (tester item F-037): on Rent vs buy for the invented family Ana and Bo the row read "The figures  5 our guesses" and now reads "The figures  5 we guessed", as beside "4 set by you"; a part with one guess still says "our guess". Three words like the old ones, so no page's first view grows (the nine pages that show it count the same before and after).
- - [design:claude-b] On the builders' Docs page a link inside the text now takes a full 44 px tap (tester item F-027): "MIT license", "AGENTS.md" and "docs/PLAN.md" were 19 px tall; the text itself does not move by a pixel. A test now also holds the room an element scrolled into view keeps under the top bar (68 px), checked at 320 px on Net worth: nothing a tap brings up is covered.
+ - [design:claude-b] On the builders' Docs page a link inside the text now takes a full 44 px tap (tester item F-027): "MIT license", "AGENTS.md" and "docs/PLAN.md" were 19 px tall; the text itself does not move by a pixel. Links inside a table there are 44 px too. And when Save brings the first box to fix into view, the form's title now comes with it when both fit: on Net worth at 320 px with the largest text, "Add an account" was cut through its letters under the top bar.
 diff --git a/modules/retirement/charts.js b/modules/retirement/charts.js
-index c680460..e18ebdf 100644
+index c680460..652f57b 100644
 --- a/modules/retirement/charts.js
 +++ b/modules/retirement/charts.js
-@@ -3,21 +3,44 @@
+@@ -3,21 +3,62 @@
  // with the median line. Colours come from the page's CSS variables so dark mode works.
  const NS = "http://www.w3.org/2000/svg";
  const el = (tag, attrs = {}, ...children) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) if (v !== null && v !== undefined) e.setAttribute(k, v); for (const c of children) e.append(c); return e; };
@@ -47,22 +50,37 @@ index c680460..e18ebdf 100644
 +  return a >= 1e9 ? `${trim(v / 1e9)}B` : a >= 1e6 ? `${trim(v / 1e6)}M` : a >= 1e3 ? `${trim(v / 1e3)}k` : trim(v);
 +}
 +/**
-+ * niceTicks(lo, hi, most = 5) -> the values to label along the side: round steps (1, 2, 2.5 or 5 times a power of ten), at
-+ * most `most` of them, the first at or under lo and the last at or over hi, so the highest point is never above the top
-+ * label. The side was cut in quarters of the top value before ("789k, 1.6M, 2.4M, 3.2M"). Pure.
++ * niceTicks(lo, hi, most = 5) -> the values to label along the side: round steps (1, 2, 2.5 or 5 times a power of ten, never
++ * under `minStep`, 1 by default: no "0.25" on a chart of dollars), the first at or under lo and the last at or over hi, so
++ * the highest point is never above the top label. The side was cut in quarters of the top value before ("789k, 1.6M, 2.4M,
++ * 3.2M"). Of the steps that give 3 to `most` labels, the one whose top label leaves the least room above the highest point
++ * (on a tie, 4 labels before 5 before 3);
++ * when even that leaves more than a quarter of the chart empty (2.06M under a 3M top), one label more is allowed if it
++ * fills the chart better ("0, 500k ... 2.5M"). Pure.
 + */
-+export function niceTicks(lo, hi, most = 5) {
++export function niceTicks(lo, hi, most = 5, { minStep = 1 } = {}) {
 +  if (!Number.isFinite(lo) || !Number.isFinite(hi)) return [0, 1];
-+  if (!(hi > lo)) hi = lo + 1;
++  if (!(hi > lo)) hi = lo + minStep;
 +  const round = (x) => Number(x.toPrecision(12));
-+  let p = Math.pow(10, Math.floor(Math.log10((hi - lo) / Math.max(1, most - 1))));
-+  for (let i = 0; i < 4; i++, p *= 10) {
++  const range = hi - lo;
++  const options = [];
++  const e0 = Math.floor(Math.log10(range / (most + 1))) - 1;
++  for (let e = e0; e <= e0 + 3; e++) {
 +    for (const m of [1, 2, 2.5, 5]) {
-+      const step = m * p, a = Math.floor(lo / step + 1e-9), b = Math.ceil(hi / step - 1e-9);
-+      if (b - a + 1 <= most) return Array.from({ length: b - a + 1 }, (_, k) => round((a + k) * step));
++      const step = round(m * 10 ** e);
++      if (step < minStep) continue;
++      const a = Math.floor(lo / step + 1e-9), b = Math.ceil(hi / step - 1e-9), n = b - a + 1;
++      if (n < 2 || n > most + 1) continue;
++      options.push({ n, fill: range / ((b - a) * step), ticks: Array.from({ length: n }, (_, k) => round((a + k) * step)) });
 +    }
 +  }
-+  return [lo, hi];
++  // the best fill; on a tie (the same top, cut finer or coarser), 4 labels, then 5, then 3, then 6
++  const pref = (n) => [4, 5, 3, 6].indexOf(n) + 1 || 9;
++  const best = (list) => list.reduce((x, o) => (!x || o.fill > x.fill + 1e-9 || (Math.abs(o.fill - x.fill) <= 1e-9 && pref(o.n) < pref(x.n)) ? o : x), null);
++  const usual = best(options.filter((o) => o.n >= 3 && o.n <= most));
++  if (usual && usual.fill >= 0.75) return usual.ticks;
++  const more = best(options.filter((o) => o.n >= 3));
++  return (more ?? usual ?? best(options))?.ticks ?? [lo, hi];
 +}
  // Drawn at phone width so the 11 px labels stay 11 px on a 390 px screen; on desktop the svg
  // stops growing at 560 px (design log 2026-09-16, pass 4).
@@ -73,8 +91,11 @@ index c680460..e18ebdf 100644
 -  let lo = Math.min(0, ...all), hi = Math.max(1, ...all);
 -  if (hi === lo) hi = lo + 1;
 -  return { lo, hi, x: (i) => padL + (i / Math.max(1, years.length - 1)) * (W - padL - padR), y: (v) => padT + (1 - (v - lo) / (hi - lo)) * (height - padT - padB) };
++  // nothing to draw (every point 0, as tax on a year with no income): one line at 0, labelled "0", and room above it; the
++  // side read "0, 0.25, 0.5, 0.75, 1" (dollars) for a flat line (the print review a2-P6)
++  if (!all.some((v) => v !== 0)) return { lo: 0, hi: 1, ticks: [0], x: (i) => padL + (i / Math.max(1, years.length - 1)) * (W - padL - padR), y: (v) => padT + (1 - v) * (height - padT - padB) };
 +  // the scale runs from the first round label to the last, so every point lies between two labelled lines
-+  const ticks = niceTicks(Math.min(0, ...all), Math.max(1, ...all));
++  const ticks = niceTicks(Math.min(0, ...all), Math.max(...all));
 +  const lo = ticks[0], hi = ticks.at(-1);
 +  return { lo, hi, ticks, x: (i) => padL + (i / Math.max(1, years.length - 1)) * (W - padL - padR), y: (v) => padT + (1 - (v - lo) / (hi - lo)) * (height - padT - padB) };
  }
@@ -86,7 +107,7 @@ index c680460..e18ebdf 100644
    if (sc.lo < 0) svg.append(el("line", { x1: padL, x2: W - padR, y1: sc.y(0), y2: sc.y(0), stroke: "var(--bad)", "stroke-width": 1, "stroke-dasharray": "4 3" }));
    const step = Math.max(1, Math.round(years.length / 5));
    const last = years.length - 1;
-@@ -41,7 +64,7 @@ export function lineChart({ years, series, marks = [], height = 220, label = "",
+@@ -41,7 +82,7 @@ export function lineChart({ years, series, marks = [], height = 220, label = "",
    const lo = Math.floor(Math.min(...all)), hi = Math.ceil(Math.max(...all));
    const sc = { lo, hi, x: (i) => padL + (i / Math.max(1, years.length - 1)) * (W - padL - padR), y: (v) => padT + (1 - (v - lo) / Math.max(1e-9, hi - lo)) * (height - padT - padB) };
    const svg = el("svg", { viewBox: `0 0 ${W} ${height}`, width: "100%", role: "img", "aria-label": label || "chart", style: "display:block; width:100%; max-width:560px; height:auto; margin:0 auto; font: 11px system-ui, sans-serif" });
@@ -97,16 +118,17 @@ index c680460..e18ebdf 100644
    years.forEach((yr, i) => { if ((i % step === 0 && sc.x(i) < W - padR - 24) || i === last) svg.append(el("text", { x: sc.x(i), y: height - 8, "text-anchor": i === last ? "end" : i === 0 ? "start" : "middle", fill: "var(--muted)" }, String(yr))); });
 diff --git a/tests/charts.test.mjs b/tests/charts.test.mjs
 new file mode 100644
-index 0000000..681249f
+index 0000000..4a901a1
 --- /dev/null
 +++ b/tests/charts.test.mjs
-@@ -0,0 +1,64 @@
+@@ -0,0 +1,80 @@
 +// tests/charts.test.mjs -- the side of the shared line chart (modules/retirement/charts.js): round steps, at most five
 +// labels, the top one at or above the highest point, short labels, and amounts that stay hidden when the person hides them.
 +import test from "node:test";
 +import assert from "node:assert/strict";
 +import { niceTicks, tickLabel } from "../modules/retirement/charts.js";
 +import { maskAxisLabel } from "../core/format.js";
++import fs from "node:fs";
 +
 +const labels = (lo, hi) => niceTicks(lo, hi).map(tickLabel);
 +
@@ -117,12 +139,13 @@ index 0000000..681249f
 +  assert.deepEqual(labels(0, 1_233_000), ["0", "500k", "1M", "1.5M"]);
 +  // the retired couple (top 967k): "242k, 483k, 725k, 967k" before
 +  assert.deepEqual(labels(0, 967_000), ["0", "250k", "500k", "750k", "1M"]);
-+  // Rent vs buy (top 2.06M), Net worth over time (1.67M), Historical (7.25M), Salary (101k), Taxes over time (6.9k)
-+  assert.deepEqual(labels(0, 2_060_000), ["0", "1M", "2M", "3M"]);
++  // Rent vs buy (top 2.06M): "0, 1M, 2M, 3M" left a third of the chart empty (the print review a2-P13); one label more fills it
++  assert.deepEqual(labels(0, 2_060_000), ["0", "500k", "1M", "1.5M", "2M", "2.5M"]);
++  // Net worth over time (1.67M), Historical (7.25M), Salary (101k), Taxes over time (6.9k)
 +  assert.deepEqual(labels(0, 1_670_000), ["0", "500k", "1M", "1.5M", "2M"]);
-+  assert.deepEqual(labels(0, 7_250_000), ["0", "2M", "4M", "6M", "8M"]);
-+  assert.deepEqual(labels(0, 101_000), ["0", "50k", "100k", "150k"]);
-+  assert.deepEqual(labels(0, 6_900), ["0", "2k", "4k", "6k", "8k"]);
++  assert.deepEqual(labels(0, 7_250_000), ["0", "2.5M", "5M", "7.5M"]);
++  assert.deepEqual(labels(0, 101_000), ["0", "25k", "50k", "75k", "100k", "125k"]);
++  assert.deepEqual(labels(0, 6_900), ["0", "2.5k", "5k", "7.5k"]);
 +  // a share of stocks in percent (top 90): "23, 45, 68, 90" before
 +  assert.deepEqual(labels(0, 90), ["0", "25", "50", "75", "100"]);
 +  // money that runs below zero keeps a line at 0
@@ -131,14 +154,19 @@ index 0000000..681249f
 +  assert.deepEqual(labels(0, 9_000), ["0", "2.5k", "5k", "7.5k", "10k"], "2.5k is not rounded to 3k");
 +});
 +
-+test("every scale: a step of 1, 2, 2.5 or 5 times a power of ten, at most five labels, the top at or above the highest point", () => {
++test("every scale: a step of 1, 2, 2.5 or 5 times a power of ten, at most six labels, the top at or above the highest point", () => {
 +  const tops = [];
 +  for (let e = 0; e <= 9; e++) for (const m of [1, 1.01, 1.2, 1.5, 1.99, 2, 2.4, 2.5, 3.15, 4, 4.99, 5, 6.2, 7.5, 8, 9.67, 9.99]) tops.push(m * 10 ** e);
 +  for (const hi of tops) for (const lo of [0, -hi / 3, -hi]) {
 +    const t = niceTicks(lo, hi);
-+    assert.ok(t.length >= 2 && t.length <= 5, `${lo}..${hi}: ${t.length} labels`);
++    assert.ok(t.length >= 2 && t.length <= 6, `${lo}..${hi}: ${t.length} labels`);
++    // a sixth label only where five or fewer would leave more than a quarter of the chart empty, and then fills it better
++    const fill = (hi - lo) / (t.at(-1) - t[0]);
++    if (t.length === 6) assert.ok(fill > 0.75 || niceTicks(lo, hi, 4).length <= 5, `${lo}..${hi}: six labels fill ${fill}`);
++    if (hi >= 10 && lo === 0) assert.ok(fill >= 0.6, `${lo}..${hi}: the lines use ${Math.round(fill * 100)}% of the chart`);
 +    assert.ok(t[0] <= lo + 1e-6 && t.at(-1) >= hi - 1e-6, `${lo}..${hi}: ${t[0]}..${t.at(-1)} holds every point`);
 +    const step = t[1] - t[0], mant = step / 10 ** Math.floor(Math.log10(step) + 1e-9);
++    assert.ok(step >= 1, `${lo}..${hi}: no step under 1 (a chart of dollars never reads 0.25)`);
 +    assert.ok([1, 2, 2.5, 5].some((m) => Math.abs(mant - m) < 1e-6), `${lo}..${hi}: a step of ${step}`);
 +    for (let i = 2; i < t.length; i++) assert.ok(Math.abs(t[i] - t[i - 1] - step) < step * 1e-6, "even steps");
 +    if (lo === 0) assert.equal(t[0], 0, "money that starts at nothing starts at 0");
@@ -149,10 +177,19 @@ index 0000000..681249f
 +  }
 +});
 +
-+test("a flat or empty series still gets a scale", () => {
-+  assert.deepEqual(niceTicks(0, 0), [0, 0.25, 0.5, 0.75, 1]);
-+  assert.deepEqual(niceTicks(0, 1), [0, 0.25, 0.5, 0.75, 1]);
++test("a flat or empty series still gets a scale, never in steps under 1", () => {
++  // the print review a2-P6: Sam's "Tax each year", flat at 0, read "0, 0.25, 0.5, 0.75, 1" (dollars)
++  assert.deepEqual(niceTicks(0, 0), [0, 1]);
++  assert.deepEqual(niceTicks(0, 1), [0, 1]);
++  assert.deepEqual(niceTicks(0, 0.3), [0, 1]);
 +  assert.deepEqual(niceTicks(NaN, 5), [0, 1]);
++  assert.deepEqual(niceTicks(0, 0.3, 5, { minStep: 0.1 }), [0, 0.1, 0.2, 0.3], "a caller may allow finer steps");
++});
++
++test("a chart with nothing to draw labels its side 0 only", () => {
++  const src = fs.readFileSync(new URL("../modules/retirement/charts.js", import.meta.url), "utf8");
++  // scales(): every point 0 -> one labelled line at 0 (the svg is drawn in a browser; the rule is read from the source)
++  assert.match(src, /if \(!all\.some\(\(v\) => v !== 0\)\) return \{ lo: 0, hi: 1, ticks: \[0\]/);
 +});
 +
 +test("the labels: no needless .0, a letter from a thousand up, and hidden amounts stay hidden", () => {

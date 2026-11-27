@@ -1,0 +1,90 @@
+From 85c5806 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 27 Nov 2026 01:43:58 +0000
+Subject: [PATCH 06/10] Your plan's dots match the Dashboard, with "(our
+ guess)" beside them
+
+A row resting partly on our guesses lost its colour (grey) while the Dashboard
+showed it green or amber. It now keeps its colour and carries a small
+"(our guess)" tag; rows mostly on guesses stay grey. No figure moved.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                    | 1 +
+ modules/overview/plan/README.md | 2 ++
+ modules/overview/plan/view.js   | 9 ++++++---
+ tests/ub-b3-plan.test.mjs       | 8 ++++++++
+ 4 files changed, 17 insertions(+), 3 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index aab468b..9f236ac 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Your plan's dots take the same colour as the Dashboard's: a row that rests partly on our guesses keeps its green or amber and says "(our guess)" beside its title (the invented Sam's "Your debts", debt-free by December 2029 on a guessed card rate, was a grey dot); a row mostly on our guesses stays grey.
+ - [design:claude-b] A goal with no date and nothing going in each month is "not started: no monthly amount yet", never "on track": for the invented renter with $1,000 of a $14,500 emergency fund, Your plan said "1 goal: all on track" and now says "Emergency fund: $1,000 of $14,500; not started: no monthly amount yet." (the Dashboard's goals tile reads the same words); with a debt plan saved and paying off debt picked, the row adds "Paying off debt: done by <month>".
+ - [design:claude-b] Your plan no longer says "Nothing urgent. Keep going as you are." while answers read "Not worked out yet": for the invented Sam, part way through, "What to do next" now says "3 answers below are waiting for your spending." with an "Add your spending" link.
+ - [design:claude-b] Your plan puts "What to do next" right under "In short", each with one line of help, and the answers after it; on a phone every answer row has its title and figure on the first line and the sentence full width beneath ($3,884 a month no longer squeezed beside an eight-line sentence); a heading follows what is under it (Sam on his own reads "Retirement", not "Family and retirement"; "This year's tax" when there is no goal); "See our 1 guess" instead of "All 1 of our guesses"; "What we're counting on" says "not checked yet" or "checked".
+diff --git a/modules/overview/plan/README.md b/modules/overview/plan/README.md
+index 1cad99a..12553dd 100644
+--- a/modules/overview/plan/README.md
++++ b/modules/overview/plan/README.md
+@@ -174,3 +174,5 @@ Credit cards and Car loan: debt-free by March 2029" / "That is the $400 they ask
+   `notStartedGoal`, in `goalsWords`, so the Dashboard's tile says it too) and the row is grey, never green; one goal is named
+   with its figures ("Emergency fund: $1,000 of $14,500; ..."); with paying off debt picked and a debt plan saved, "Paying off
+   debt: done by March 2029." follows.
++- Dots (j1-plan-dots): the row's own status, as the Dashboard colours it; a row partly on our guesses keeps it and shows
++  "(our guess)" after its title; a row mostly on our guesses is calm (grey) in compute, as before.
+diff --git a/modules/overview/plan/view.js b/modules/overview/plan/view.js
+index 66b3bd4..201bbce 100644
+--- a/modules/overview/plan/view.js
++++ b/modules/overview/plan/view.js
+@@ -52,6 +52,7 @@ const STYLE = `
+ .pl-root .pl-end p { margin: 0 0 12px; line-height: 1.45; }
+ .pl-root .pl-end .btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; font-size: var(--fs-md); }
+ .pl-root .pl-t { display: block; }
++.pl-root .pl-g { font-weight: 400; font-size: var(--fs-sm); color: var(--text-2); }
+ /* a phone (under 520 px): title and figure on the first line, the sentence full width beneath (p1-03) */
+ @media (max-width: 519px) {
+   .pl-root .pl-ans a { flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 2px; }
+@@ -143,11 +144,13 @@ export function render(root, ctx) {
+   const rowLink = (r) => {
+     const long = r.value && r.value.length > VALUE_MAX;
+     const sentence = long ? `${r.value}. ${r.line}` : r.line;
+-    const dot = r.guessed && r.status === "ok" ? "" : r.status === "ok" ? "ok" : r.status === "warn" ? "warn" : r.status === "bad" ? "bad" : "";
++    // the same colour as the Dashboard's row (j1-plan-dots): a row partly on our guesses keeps it and says so with a small
++    // "(our guess)"; a row mostly on our guesses is grey already (compute: never amber or red, calm)
++    const dot = r.status === "ok" ? "ok" : r.status === "warn" ? "warn" : r.status === "bad" ? "bad" : "";
+     const open = r.status === "open";
+-    return ui.h("li", {}, ui.h("a", { href: r.href, "aria-label": `${r.label}: ${sentence}` },
++    return ui.h("li", {}, ui.h("a", { href: r.href, "aria-label": `${r.label}${r.guessed ? " (our guess)" : ""}: ${sentence}` },
+       ui.h("span", { class: `pl-dot ${dot}`, "aria-hidden": "true" }),
+-      ui.h("span", { class: "pl-k", "aria-hidden": "true" }, ui.h("span", { class: "pl-t" }, r.label), ui.h("span", { class: "pl-s" }, sentence), r.note ? ui.h("span", { class: "pl-n" }, r.note) : null),
++      ui.h("span", { class: "pl-k", "aria-hidden": "true" }, ui.h("span", { class: "pl-t" }, r.label, r.guessed ? ui.h("span", { class: "pl-g" }, " (our guess)") : null), ui.h("span", { class: "pl-s" }, sentence), r.note ? ui.h("span", { class: "pl-n" }, r.note) : null),
+       r.value && !long ? ui.h("span", { class: `pl-v${open ? " open" : ""}`, "aria-hidden": "true" }, r.value) : null,
+       ui.h("span", { class: "pl-chev", "aria-hidden": "true" }, "›")),
+     // (a row that leaves a figure out says so, and how to add it, under the row: "Sam's Social Security is not counted yet." /
+diff --git a/tests/ub-b3-plan.test.mjs b/tests/ub-b3-plan.test.mjs
+index 9fe79d8..b49b4d0 100644
+--- a/tests/ub-b3-plan.test.mjs
++++ b/tests/ub-b3-plan.test.mjs
+@@ -169,3 +169,11 @@ test("item 4: a goal with no date and nothing going in is not started, never on
+   const row2 = planOf(p, { today: T }).groups.flatMap((g) => g.rows).find((r) => r.key === "goals");
+   assert.match(row2.line, /^Emergency fund: \$1,000 of \$14,500; not started: no monthly amount yet\. Paying off debt: done by [A-Z][a-z]+ 20\d\d\.$/);
+ });
++
++test("item 5: a row partly on our guesses keeps its colour and says '(our guess)'", () => {
++  const src = fs.readFileSync(new URL("../modules/overview/plan/view.js", import.meta.url), "utf8");
++  assert.match(src, /const dot = r\.status === "ok" \? "ok"/, "the dot is the row's own status, guessed or not");
++  assert.match(src, /r\.guessed \? ui\.h\("span", \{ class: "pl-g" \}, " \(our guess\)"\)/);
++  const debts = planOf(Personas.finishSetup("sam", Personas.sam(T), T), { today: T }).groups.flatMap((g) => g.rows).find((r) => r.key === "debts");
++  assert.deepEqual([debts.status, debts.guessed], ["ok", true], "green, with the tag (was a grey dot)");
++});
+-- 
+2.43.0
+

@@ -1,0 +1,360 @@
+{
+ "findings": [
+  {
+   "id": "p8-seq-contradicts",
+   "severity": 4,
+   "reach": "one",
+   "title": "Order of returns shows the 'worst years first' run ending HIGHER than the real and best-first runs",
+   "evidence": "retiredCouple: 'Worst years first $980,116' beats 'As it happened from 1956 $898,517' and 'Best years first $887,834'; patLee: worst-first $1,200,219 vs best-first $1,197,931. The intro says 'Same average; very different endings.' The plan's income already pays the spending, so nothing is drawn from savings and order barely matters, but the page never says so. Shot: shots/retiredCouple-sequence-risk.png",
+   "fix": "When no year needs a withdrawal (or endings differ under ~3%), replace the intro with: 'Your income pays your spending, so the order of good and bad years hardly changes your ending. It matters for people who must draw from savings.' Hide the four-run list in a fold 'Show the four runs'. Otherwise sort rows worst to best and lead with the LOWEST POINT ('In the worst order your savings dip to $297,011'), which is the honest lesson. modules/retirement/sequence-risk/view.js + compute.js (flag 'drawsFromSavings').",
+   "routes": [
+    "retirement/sequence-risk"
+   ],
+   "effort": "M"
+  },
+  {
+   "id": "p8-roth-first-view-dense",
+   "severity": 4,
+   "reach": "one",
+   "title": "Roth conversions first view stacks jargon, two grey notices and a 30-word sentence before any choice",
+   "evidence": "Hero: 'Each move is taxed at no more than 22%, or a little more in years it also raises the tax on your investment earnings, and leaves about $18,261 more at the end, after tax.' Filled button 'Move money up to the 22% tax rate' says nothing about the dollar result. Then two info boxes ('Retirement spending is set to what you spend today...', 'Social Security already paid, from the Income page...') and a card 'How much to convert' with a 4-line explainer. The five choices start below the fold at ~1,700px. Shot: shots/retiredCouple-roth-conversions.png",
+   "fix": "First view = answer + action only: H1 'Roth conversions' stays; answer 'Moving about $183,600 to a Roth in 2026 would leave you about $18,261 better off at the end.' One filled button 'Use this plan'. Move both info boxes into a quiet fold 'What this assumes (2)'. Shorten the extra-tax clause into the fold. Put the 'A Roth conversion moves money...' definition in a fold 'What is a Roth conversion?'. Show choices right after the hero as stacked records.",
+   "routes": [
+    "retirement/roth-conversions"
+   ],
+   "effort": "M",
+   "ownerDecision": false
+  },
+  {
+   "id": "p8-roth-use-this-one-labels",
+   "severity": 3,
+   "reach": "one",
+   "title": "Roth choice rows: 'Use this one' repeated, 'yours' pill is amber, the best row has no action",
+   "evidence": "Roth page rows 'At the 10% rate [yours, orange]', '12% rate [Use this one]', '22% rate [best]' (no button, because the filled hero button does it), '24% [Use this one]'. Amber means 'attention' in the design rules, yet 'yours' is amber here and blue on How much to take out. After tapping, the confirmation is a 28-word toast that covers the rows. Shot: shots/roth-use.png",
+   "fix": "Make 'yours' the same blue pill on every page (core/ui pill helper). Button text 'Switch to 12%' and 'Switch to 24%' so it says which. Toast: 'Now converting up to the 10% rate. Undo' (under 12 words; move the 'real tax rates' note into the page).",
+   "routes": [
+    "retirement/roth-conversions",
+    "retirement/withdrawal-strategy",
+    "retirement/withdrawal-order"
+   ],
+   "effort": "S"
+  },
+  {
+   "id": "p8-pension-form-first",
+   "severity": 4,
+   "reach": "one",
+   "title": "Pensions opens on a 9-field form, with a blank 'Whose' list when nobody is in the plan",
+   "evidence": "empty household: page is 1,615px tall; first view = 'A pension' + two paragraphs, then 'Add a pension' with Pension, Whose (blank select, no choices), Monthly amount, Starts at age 65, Rises with prices, Stops at age (optional), Lump sum (optional), Monthly with a survivor option (optional), The survivor gets. No 'is a pension even relevant to you?' step. Shot: shots/empty-pensions.png. retiredCouple: 'Starts at age' defaults to 65 even though Sam is 69, so the saved record says 'Sam: $1,500 a month from 65 (2026)'.",
+   "fix": "Per 'simple first': show Pension name, Whose, Monthly amount, Starts at age only; fold 'Choices at retirement (lump sum, survivor)' for the other five. With no people, replace the form with the standard empty state: 'Add who is in your home first' + one filled 'Add people'. Default 'Starts at age' to the person's current age if older than 65, and when the pension is already paid show 'has paid since 20XX'. Hero H1 'Pensions' not 'A pension'.",
+   "routes": [
+    "retirement/pensions"
+   ],
+   "effort": "M"
+  },
+  {
+   "id": "p8-pension-double-count",
+   "severity": 3,
+   "reach": "one",
+   "title": "Pensions: adding Sam's pension that is 'Already counted from the Income page' looks like it may be counted twice",
+   "evidence": "retiredCouple notice: 'Already counted from the Income page: Sam's pension ($1,500 a month). Add it here too to see the choices.' After adding 'County plan' the record shows and the confirmation is only 'County plan added.' with no word on whether the plan now counts it twice. Shot: shots/pen-added.png",
+   "fix": "Say after saving: 'Added. The plan still counts this pension once: it replaces the one from the Income page.' (or change compute so it truly does). Offer 'Use the Income page pension' as a one-tap prefill of name, whose and amount.",
+   "routes": [
+    "retirement/pensions"
+   ],
+   "effort": "S"
+  },
+  {
+   "id": "p8-projection-filled-button-scroll",
+   "severity": 3,
+   "reach": "one",
+   "title": "Will the money last? first view: the one filled button is a scroll link, and the real next step is a plain sentence",
+   "evidence": "patLee: filled blue 'Check the numbers behind this ↓' sits directly against the next paragraph (no margin) and only scrolls to a fold; the answer sentence is grey and light ('If markets do as well as average, it can pay for $74,604 a year on top of health insurance; you plan to spend $30,600 (our estimate).'); the two things that matter ('2 things are not counted yet: what goes into Pat's 401(k) and the $5,990 left over each month') are buried in a 4-line grey paragraph. Shot: shots/patLee-projection.png",
+   "fix": "Answer line in full-strength text as the H2 itself: 'Yes: your money lasts to 95.' then one line 'It could pay for $74,604 a year; you plan to spend $30,600.' Make 'Check the numbers behind this' an outlined button (or a fold row) and make the filled button the first uncounted thing: 'Count Pat's 401(k)'. Add 12px margin below the button. Page: modules/retirement/projection/view.js.",
+   "routes": [
+    "retirement/projection"
+   ],
+   "effort": "M"
+  },
+  {
+   "id": "p8-projection-top-notice-above-answer",
+   "severity": 3,
+   "reach": "many",
+   "title": "The missing-Social-Security notice with its own filled button sits ABOVE the answer on four pages",
+   "evidence": "retiredCouple: projection, monte-carlo, withdrawal-strategy open with a card 'Sam's Social Security is not counted yet...' + filled 'Add Social Security' + outlined 'Sam won't get Social Security', pushing 'The money lasts' / 'Chance the money lasts' to ~700px. Colour differs: blue info on projection ('The money lasts even without it'), amber warn on the other two ('so this page looks worse than it is'). Shots: retiredCouple-projection.png, retiredCouple-monte-carlo.png",
+   "fix": "Render the answer first, then the notice directly beneath it as a single-line row: 'Sam's Social Security is not counted yet. Add it ›' with 'Sam won't get it' as a quiet link. Use one tone (amber, only when the answer would change, blue otherwise) from the shared piece that draws this card (grep 'is not counted yet' in modules/retirement/*/view.js, likely a shared helper).",
+   "routes": [
+    "retirement/projection",
+    "retirement/monte-carlo",
+    "retirement/withdrawal-strategy",
+    "retirement/roth-conversions"
+   ],
+   "effort": "M"
+  },
+  {
+   "id": "p8-withdrawal-order-three-notices",
+   "severity": 3,
+   "reach": "one",
+   "title": "Withdrawal order: three blue boxes between the answer and the list, and the headline contradicts the second one",
+   "evidence": "H1 'Your order is the best one at the real tax rates' and then a box 'Your plan works out tax at one flat rate, so the order changes nothing yet.' plus two other boxes ('The plan assumes you will spend...', 'Social Security already paid...'). The highlighted row 'Taxable, then pre-tax, then Roth' has no inner padding: text touches the blue edge; the 'your plan, the best' pill wraps under the title. Shot: shots/retiredCouple-withdrawal-order.png",
+   "fix": "H1: 'The order you draw from barely matters for you' (when the gap is under 1%). Fold the two assumption boxes into 'What this assumes'. Keep one box with the filled button 'Work out tax at the real rates'. Add 12px padding to the highlighted row in the module's scoped CSS and put the pill on the same line as the amount column or below the description.",
+   "routes": [
+    "retirement/withdrawal-order"
+   ],
+   "effort": "S"
+  },
+  {
+   "id": "p8-hero-title-repeats",
+   "severity": 2,
+   "reach": "many",
+   "title": "The page H1 repeats the top-bar title, and several H1s do not match the menu name",
+   "evidence": "Top bar vs H1: 'Roth conversions' / 'Roth conversions'; 'Required withdrawals' twice; 'Medicare and IRMAA' (bar, jargon) vs 'Medicare at 65'; 'Pensions' vs 'A pension'; 'Order of returns' vs 'Why the order of returns matters'; 'Social Security' vs '$58,656 a year from Social Security'. Shots: shots/retiredCouple-roth-conversions.png, shots/retiredCouple-medicare.png",
+   "fix": "When the H1 equals the bar title, drop the H1 and start with the answer sentence as the heading (core/app.js hero). Rename the Medicare menu item 'Medicare costs' (spell IRMAA only in the text), 'Pensions' consistently.",
+   "routes": [
+    "retirement/medicare",
+    "retirement/pensions",
+    "retirement/roth-conversions",
+    "retirement/rmd"
+   ],
+   "effort": "S"
+  },
+  {
+   "id": "p8-next-leaves-retirement",
+   "severity": 3,
+   "reach": "many",
+   "title": "Every retirement page ends with 'Continue your plan: Set your first goal', so the person never reaches the pages that explain the answer",
+   "evidence": "social-security, monte-carlo, rmd, medicare, roth, sequence-risk, withdrawal-order, withdrawal-strategy all end 'Continue your plan: Set your first goal ›'. Only Medicare ('Roth conversions', 'Before 65'), Pensions and withdrawal-order ('Try Roth conversions too') offer sibling links. A person reading 'Chance the money lasts' is not handed 'Why the order of returns matters' or 'How much to take out'. Shots: retiredCouple-monte-carlo.png, patLee-rmd.png",
+   "fix": "Within the Retirement group give each page a 'Next: <next retirement page>' ('Chance the money lasts' -> 'Order of returns' -> 'How much to take out' -> 'Which account first' -> 'Roth conversions' -> 'Required withdrawals' -> 'Medicare'), and only the last one says 'Continue your plan: Set your first goal'. A shared 'retirementNext(id)' list beside the Next helper. If this contradicts the DESIGN_LOG one-path rule, say so to the owner: the path jumps out of the topic after one page.",
+   "routes": [
+    "retirement/monte-carlo",
+    "retirement/sequence-risk",
+    "retirement/withdrawal-strategy",
+    "retirement/withdrawal-order",
+    "retirement/roth-conversions",
+    "retirement/rmd",
+    "retirement/medicare",
+    "retirement/social-security"
+   ],
+   "effort": "M",
+   "ownerDecision": true
+  },
+  {
+   "id": "p8-empty-four-chips",
+   "severity": 3,
+   "reach": "many",
+   "title": "Empty retirement pages offer four equal outlined chips and a fifth row, with one of them filled at random",
+   "evidence": "empty household on projection: 'Add people ›' (filled), 'Add what you own ›', 'Type what you'll spend ↓', 'Expenses ›' then 'Set up my plan ›'. 'Type what you'll spend ↓' and 'Expenses ›' are two ways to the same thing. monte-carlo, roth, withdrawal-order, sequence-risk repeat all of it, and the intro text 'It needs these first: ...' is long on projection. Shot: shots/empty-projection.png",
+   "fix": "One filled button for the first missing item only ('Add people'); list the other two as a plain checklist with status ('Add what you own: not yet', 'What you will spend: not yet') each a quiet link, and drop the 'Expenses' chip (mention it inside the spend row). Use one shared 'needs' block so all 10 pages stay identical (grep the 'needs' helper used by these views).",
+   "routes": [
+    "retirement/projection",
+    "retirement/monte-carlo",
+    "retirement/roth-conversions",
+    "retirement/sequence-risk",
+    "retirement/withdrawal-order",
+    "retirement/withdrawal-strategy"
+   ],
+   "effort": "M"
+  },
+  {
+   "id": "p8-empty-wordy-hero",
+   "severity": 2,
+   "reach": "few",
+   "title": "Empty pages explain the topic before saying what to do",
+   "evidence": "empty social-security: two paragraphs plus an ssa.gov instruction ('ssa.gov > my Social Security > Earnings Record: copy the year and earnings columns and paste them below. Nothing is sent anywhere; this device does the math with the Social Security Administration's own formula.') before 'First add the adults in your home'. empty monte-carlo/withdrawal-order lead with a bulleted need list. The line about ssa.gov is shown even when no person exists.",
+   "fix": "Empty state = one sentence of why + the one button. Hide the ssa.gov paragraph until a person exists, then fold it as 'Where do I find my earnings record?'.",
+   "routes": [
+    "retirement/social-security",
+    "retirement/medicare",
+    "retirement/rmd"
+   ],
+   "effort": "S"
+  },
+  {
+   "id": "p8-ss-editor-first-view",
+   "severity": 3,
+   "reach": "one",
+   "title": "Social Security with people keeps a long editor open: 8-line hero, claim table, textarea and a truncated select",
+   "evidence": "patLee: page 2,107px tall; H1 '$58,656 a year from Social Security' then a 7-line paragraph including the survivor sentence; the first person's row is open with 5 claim-age rows, a paste box for earnings and a select showing 'keep earning about the same until I re' (cut off). Dark shot: shots/dark-ss-mid.png. Sam in retiredCouple 'nothing yet' is a closed fold with no hint that it is missing money.",
+   "fix": "Hero: '$58,656 a year from Social Security' + 'Pat $3,044 a month, Lee $1,844 a month' only; move the survivor sentence to a row 'If one of you dies ›'. Collapse every person row by default; closed row shows 'nothing yet: add' in amber when empty. Let the select option text wrap (core/ui form kit select: white-space normal) or shorten to 'Keep earning the same until I retire'.",
+   "routes": [
+    "retirement/social-security"
+   ],
+   "effort": "M"
+  },
+  {
+   "id": "p8-medicare-flat-year-list",
+   "severity": 2,
+   "reach": "one",
+   "title": "Medicare: year by year lists six identical rows then '23 more years'",
+   "evidence": "retiredCouple: 2026..2031 each '$10,461 a year' with the sub-line '2 on Medicare; 2026 income $61,450' repeating; hero is a 7-line paragraph plus two bullets before 'What it costs'. Shots: shots/retiredCouple-medicare.png, shots/320-medicare-mid.png",
+   "fix": "Group equal years: '2026 to 2054: $10,461 a year (no extra charge)'. Show a row only where the amount changes. Shorten the hero to 'Medicare costs about $436 a month each' and fold the Part A/B/D explanation as 'What the parts are'. Reword the two person bullets as 'Ruth and Sam are already on Medicare.'",
+   "routes": [
+    "retirement/medicare"
+   ],
+   "effort": "S"
+  },
+  {
+   "id": "p8-monte-carlo-bare",
+   "severity": 3,
+   "reach": "one",
+   "title": "Chance the money lasts shows '100 of 100' with no caveat and four cryptic fold rows",
+   "evidence": "Card: '100 of 100 pretend futures where the money lasts to 2054', 'Strong: the money lasted in every pretend future.' Folds: '7 more numbers', 'How the pretend futures end', 'Set my own numbers 9 in 10', 'How this is done: with a spreadsheet'. '9 in 10' and 'with a spreadsheet' mean nothing to a layperson. Shot: shots/retiredCouple-monte-carlo.png",
+   "fix": "Answer: 'Your money lasted in all 100 tries. That is a good sign, not a promise.' Fold labels: 'More detail (7 numbers)', 'What the tries looked like', 'Change the assumptions (success level: 9 in 10 tries)', 'How this works (the method)'. 'With a spreadsheet' -> 'Method and sources'.",
+   "routes": [
+    "retirement/monte-carlo"
+   ],
+   "effort": "S"
+  },
+  {
+   "id": "p8-strategy-rows-crowd-320",
+   "severity": 2,
+   "reach": "one",
+   "title": "How much to take out: option name and amount fight for the row at 320 px; 'Use this one' repeats three times",
+   "evidence": "At 320 px 'Same spending every year' wraps to three lines beside 'about $2,780 a month' and the 'yours' pill drops under it (shots/320-wstrat-mid.png). At 390 'Spend what the years left can afford' wraps beside the amount (shots/strat-use.png). Three outlined 'Use this one' buttons make the screen look like three decisions. Also one tap on the first 'Use this one' produced no visible confirmation in my run (no ok notice, 'yours' stayed on 'Same spending every year'): please verify.",
+   "fix": "Stack on phones: name on line 1, amount on line 2 in bold, description below. Button 'Use this way' with the name in the aria-label; confirm with 'Now using: A share of what is left. Undo'.",
+   "routes": [
+    "retirement/withdrawal-strategy"
+   ],
+   "effort": "S"
+  },
+  {
+   "id": "p8-strategy-big-number-trap",
+   "severity": 3,
+   "reach": "one",
+   "title": "A confident '$7,410 a month' for a couple who plans $2,780 is shown while Social Security is still missing",
+   "evidence": "retiredCouple strategy page: warn 'Sam's Social Security is not counted yet', yet the rows say 'A share of what is left about $7,410 a month', 'Spend what the years left can afford about $7,740 a month', and the lead 'You could spend up to about $6,500 a month'. Projection says 'it can pay for $85,416 a year; you plan to spend $33,360'. A layperson can read this as permission to spend 2.5 times as much.",
+   "fix": "Next to any 'could spend' figure that is more than 1.5 times the plan, add 'This is the most it could be, not a target. Keep some room for surprises.' Show the plan's own figure first and the bigger options under 'What you could spend at most'.",
+   "routes": [
+    "retirement/withdrawal-strategy",
+    "retirement/projection"
+   ],
+   "effort": "S"
+  },
+  {
+   "id": "p8-rmd-wording",
+   "severity": 2,
+   "reach": "one",
+   "title": "Required withdrawals: 'Making them smaller' and 'in today's dollars' leave a layperson guessing",
+   "evidence": "patLee: 'Nothing is required yet. Required withdrawals from Pat's retirement account start in 2040, when Pat turns 75.' then 'They grow to about $35,148 a year and come to about $756,308 in all, in today's dollars.' 'Making them smaller' (what is 'them'?). Button 'Move some to a tax-free account' leads to Roth conversions without saying so. Shot: shots/patLee-rmd.png. The abbreviation RMD is spelled correctly in the page, good.",
+   "fix": "'Making the amounts smaller'. Button 'See Roth conversions' (the name of the page it opens). 'In today's dollars' -> 'in today's money' on the first use and explain once in the fold.",
+   "routes": [
+    "retirement/rmd"
+   ],
+   "effort": "S"
+  },
+  {
+   "id": "p8-projection-fold-blank-sentence",
+   "severity": 2,
+   "reach": "one",
+   "title": "A fold on Will the money last? reads 'At the $30,600 you plan, it lasts .' with the answer missing",
+   "evidence": "patLee, fold '5 more numbers', opened immediately: 'At the $30,600 you plan, it lasts .  / $616,372 At retirement'. Also '115% Paid by income / of the first retirement year's spending and health insurance, from a partner's pay' is hard to read as a percentage over 100. May be a loading state (a ... follows) but the dark first view also caught the hero on 'Checking your plan against bad years...' with grey blocks where '$67,900' and '$5,600' belong (shots/dark-projection.png), so the answer arrives in stages.",
+   "fix": "Never show a sentence with a hole: keep the skeleton until the figure exists. Reserve the hero height so it does not jump, and show 'Checking...' as a small caption under a stable 'The money lasts' heading. Reword '115% Paid by income' as 'Your income covers all of it, with room to spare'.",
+   "routes": [
+    "retirement/projection"
+   ],
+   "effort": "S"
+  },
+  {
+   "id": "p8-pill-and-notice-colours",
+   "severity": 2,
+   "reach": "many",
+   "title": "Information boxes are blue and bordered like errors; stacked they read as alarms",
+   "evidence": "roth, withdrawal-order and projection show 2-3 blue bordered boxes in a row (shots/retiredCouple-withdrawal-order.png). The same blue also means 'selected'. Under design rules, only green/amber/red carry meaning; these neutral facts need no box.",
+   "fix": "Add a quiet 'assumption' style in base.css (no border, small grey text with a leading 'i') for 'The plan assumes...' lines, and group them into one fold 'What this assumes' where there are more than one.",
+   "routes": [
+    "retirement/roth-conversions",
+    "retirement/withdrawal-order",
+    "retirement/projection"
+   ],
+   "effort": "S"
+  },
+  {
+   "id": "p8-add-feedback-position",
+   "severity": 2,
+   "reach": "one",
+   "title": "Pensions: after 'Add pension' the green notice appears below the new record, near the 'Add a pension' button, not at the record",
+   "evidence": "After saving: record card, then (below) 'County plan added.' in a separate card with '+ Add a pension'. scrollY after save 224, the notice was in view but the new record's title was cut off at the top. No Undo for the add. Shot: shots/pen-added.png. Empty submit was good: red outlines, 'Fill this in first.' and 'Type an amount first.' under the fields and the page scrolled to them.",
+   "fix": "Show the notice at the top of the new record: 'County plan added. Undo' and scroll so the record's title is visible.",
+   "routes": [
+    "retirement/pensions"
+   ],
+   "effort": "S"
+  }
+ ],
+ "pageScores": [
+  {
+   "route": "retirement/projection",
+   "score": 3,
+   "why": "Honest answer with sources, but the grey answer line, a scroll-only filled button and a notice above the answer make the first view busy."
+  },
+  {
+   "route": "retirement/social-security",
+   "score": 3,
+   "why": "Good claim-age table and survivor insight, but the open editor, 8-line hero and cut-off select make it long for someone who just wants one number."
+  },
+  {
+   "route": "retirement/monte-carlo",
+   "score": 3,
+   "why": "Clean and short, but '100 of 100' has no 'not a promise' and the fold labels ('9 in 10', 'with a spreadsheet') mean nothing to a layperson."
+  },
+  {
+   "route": "retirement/medicare",
+   "score": 3,
+   "why": "Useful dates and costs, but a long hero paragraph and six identical year rows hide the single number."
+  },
+  {
+   "route": "retirement/pensions",
+   "score": 2,
+   "why": "Opens on a nine-field form (blank 'Whose' on an empty plan); the add and error feedback is good but the page feels like a data-entry screen."
+  },
+  {
+   "route": "retirement/rmd",
+   "score": 4,
+   "why": "Short and clear: when, how much, one way to shrink it; only a couple of vague phrases."
+  },
+  {
+   "route": "retirement/roth-conversions",
+   "score": 2,
+   "why": "Right content but jargon rates, two notices and a long hero before the first choice; confirmation toast covers the rows."
+  },
+  {
+   "route": "retirement/sequence-risk",
+   "score": 2,
+   "why": "The teaching example contradicts itself when no withdrawals are needed: worst-first ends higher than best-first."
+  },
+  {
+   "route": "retirement/withdrawal-order",
+   "score": 3,
+   "why": "Plain-spoken headline, but three blue boxes and a headline that is then qualified as 'changes nothing yet'."
+  },
+  {
+   "route": "retirement/withdrawal-strategy",
+   "score": 3,
+   "why": "Good plain answer to 'this year', but big option amounts and three repeated buttons, crowded at 320 px."
+  }
+ ],
+ "ideas": [
+  {
+   "title": "Retirement path strip",
+   "why": "The ten retirement pages are islands; a one-line 'Step 3 of 7' with the next page by name would give the layperson 'the next part and the next part'.",
+   "how": "Shared helper after the Next card: 'Next: Order of returns' with a dotted progress line."
+  },
+  {
+   "title": "One sentence answer on every page",
+   "why": "Each page should open with a sentence the person can repeat to a spouse ('Your money lasts to 95 with room to spare').",
+   "how": "Each compute returns headline(); view renders it as the H2."
+  },
+  {
+   "title": "'Not enough to matter' state",
+   "why": "Order of returns, withdrawal order and RMD can say 'this barely changes your plan' and fold themselves.",
+   "how": "Add a materiality flag to compute and render a one-line card with a 'Show anyway' fold."
+  }
+ ],
+ "keep": [
+  "The 'Fill this in first.' / 'Type an amount first.' field-level errors on the pension form with scroll to first error.",
+  "Plain-language answer headline on Withdrawal order and 'This year, nothing needs to come out of savings.' on How much to take out.",
+  "Required withdrawals page: short, three cards, one outlined action.",
+  "The 'What this answer rests on: N numbers' honesty line and (our estimate) marks on Will the money last?.",
+  "Folds that report state in the shut row ('2 not counted', 'none yet', 'off')."
+ ],
+ "coverage": "Reviewed all 10 pages at 390 px light with H.empty (empty state), H.retiredCouple, H.patLee and H.ruth (text dump of all, screenshots of about 18); dark on projection and social-security; 320 px on medicare, roth, withdrawal-strategy, social-security (no horizontal overflow, census found no taps under 44 px, no console problems); tasks: pension add with empty and valid submit, Roth 'Use this one', strategy 'Use this one', folds opened by script on four pages. No requires ai/pc pages in this set. Not verified: reload persistence in sandbox (page stayed on 'Opening your plan...' after reload during my check), Undo after removal, strategy 'Use this one' result."
+}

@@ -1,7 +1,7 @@
-From 8a55153 Mon Sep 17 00:00:00 2001
+From dd383ee Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 26 Nov 2026 17:44:41 +0000
-Subject: [PATCH 2/8] Links inside a document take a 44 px tap
+Subject: [PATCH 02/11] Links inside a document take a 44 px tap
 
 On the Docs page the links inside the text were 19 px tall (tester
 item F-027). Padding on the inline link gives each a 44 px tap and
@@ -9,38 +9,45 @@ moves no line: 5 px above and 20 px below, so links on lines that
 follow each other meet at the text's own edges instead of the later
 one lying over the lower third of the one above it.
 
-The sticky top bar covering what a tap scrolls to at 320 px was
-looked for on Net worth with five invented households and not found:
-html has had scroll-padding-top of the bar plus 12 px since 5fc5273,
-and the kit's reveal and the shell's place memory stop under the bar.
-A test now pins that rule.
+Links in a table (13 px text) get 3 px more below, so they are 44 px
+too (a2-P11).
+
+The sticky top bar at 320 px: html has had scroll-padding-top of the
+bar plus 12 px since 5fc5273 (a test now pins it), but a Save with
+boxes to fix brought the first box up with its form's title cut under
+the bar ("Add an account" on Net worth, largest text; a2-P7). The
+form kit's bringTo now brings the title along when title and box fit
+on the screen (formHead in core/ui/dom.js, tested in
+tests/ui-kit-helpers.test.mjs).
 
 Agent: claude-b
 Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
- CHANGELOG.md            |  1 +
- core/ui/base.css        |  4 ++++
- tests/base-css.test.mjs | 21 ++++++++++++++++++++-
- 3 files changed, 25 insertions(+), 1 deletion(-)
+ CHANGELOG.md                  |  1 +
+ core/ui/base.css              |  6 ++++++
+ core/ui/dom.js                | 21 ++++++++++++++++++++-
+ tests/base-css.test.mjs       | 24 +++++++++++++++++++++++-
+ tests/ui-kit-helpers.test.mjs | 29 +++++++++++++++++++++++++++++
+ 5 files changed, 79 insertions(+), 2 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index dd0e55d..5aed703 100644
+index b974d19..9f35060 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
  # Changelog
  
  ## Unreleased
-+- [design:claude-b] On the builders' Docs page a link inside the text now takes a full 44 px tap (tester item F-027): "MIT license", "AGENTS.md" and "docs/PLAN.md" were 19 px tall; the text itself does not move by a pixel. A test now also holds the room an element scrolled into view keeps under the top bar (68 px), checked at 320 px on Net worth: nothing a tap brings up is covered.
- - [design:claude-b] Printing a page from the browser now prints the page alone (tester item F-035): Net worth for the invented family Ana and Bo came out on two sheets with the top bar, the whole menu on a computer, every Edit and Delete button cut off at the paper's edge and gray paper; it is now one sheet with the four tiles ($287,100 net worth, $572,700 owned, $285,600 owed, $177,000 invested for later), the accounts and the history, on white, also from a phone set to dark. No top bar, menu, buttons, chips or Next card; cards have no shadow and stay whole on a sheet when they fit; the gray "Some of this uses our guesses" row stays. The reports print through their own sheet as before (Plan summary 4 sheets, Retirement report 3, the same amounts).
++- [design:claude-b] On the builders' Docs page a link inside the text now takes a full 44 px tap (tester item F-027): "MIT license", "AGENTS.md" and "docs/PLAN.md" were 19 px tall; the text itself does not move by a pixel. Links inside a table there are 44 px too. And when Save brings the first box to fix into view, the form's title now comes with it when both fit: on Net worth at 320 px with the largest text, "Add an account" was cut through its letters under the top bar.
+ - [design:claude-b] Printing a page from the browser now prints the page alone (tester item F-035): Net worth for the invented family Ana and Bo came out on two sheets with the top bar, the whole menu on a computer, every Edit and Delete button cut off at the paper's edge and gray paper; it now starts with "Net worth · " and the day, then the four tiles ($287,100 net worth, $572,700 owned, $285,600 owed, $177,000 invested for later), the accounts and the history, on white, also from a phone set to dark. No top bar, menu, buttons, chips or Next card, and no empty box where they were (a "More on this" card of buttons, words leading into chips, rows still being worked out); a button that holds an account or a document prints; cards have no shadow and flow across sheets (only tiles, notices and rows stay whole), so Social Security, Will the money last? and Rent vs buy take no more sheets than before; the gray "Some of this uses our guesses" row stays. The reports print through their own sheet as before (Plan summary 4 sheets, Retirement report 3, the same amounts).
  - [builder:claude-b] Human capital's "How steady is each job?" row says it in plain words: for the invented family Ana and Bo it read "average, average" and now reads "both average"; with Bo's job set to the swinging kind it reads "Ana: average, Bo: uneven", and that choice itself now reads "Uneven (commission, a start-up, your own business)" (it said "Volatile"); a second adult with no name reads "Person 2", never a second "You". No figure moves.
  - [builder:claude-b] Step by step says how long "Build my plan" takes once: for the invented family Ana and Bo the row read "... About 20 minutes in all; stop any time." and then "About 20 minutes. 1 of 8 steps is already in your plan."; it now reads "A few easy questions, then a quick look at each step." and "About 20 minutes. 1 of 8 steps is already in your plan.", and the guide's own page says the minutes and "stop any time" once.
 diff --git a/core/ui/base.css b/core/ui/base.css
-index 185f1a5..d95a661 100644
+index 17877da..5b614c5 100644
 --- a/core/ui/base.css
 +++ b/core/ui/base.css
-@@ -359,6 +359,10 @@ tr.clickable:hover { background: var(--panel-2); }
+@@ -359,6 +359,12 @@ tr.clickable:hover { background: var(--panel-2); }
  .doc table { font-size: var(--fs-sm); }
  .doc td, .doc th { white-space: normal; min-width: 14ch; vertical-align: top; }
  .doc .table-wrap { margin: 0; padding: 0; }
@@ -48,11 +55,47 @@ index 185f1a5..d95a661 100644
 +   height. More below than above: links on lines that follow each other (a list of documents) then meet at the text's own
 +   edges, instead of the later link lying over the lower third of the one above it */
 +.doc a { padding: 5px 0 20px; }
++/* in a table the text is smaller (13 px, 16 px of line box): 3 px more below makes the same 44 px (a2-P11: 41 px) */
++.doc td a, .doc th a { padding-bottom: 23px; }
  /* a fade on the right edge of a box that scrolls sideways, while there is more to see */
  .scroll-hint { position: relative; margin: 10px 0; }
  .scroll-hint::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 36px; pointer-events: none; opacity: 0; transition: opacity .15s; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: linear-gradient(to right, transparent, var(--panel)); }
+diff --git a/core/ui/dom.js b/core/ui/dom.js
+index e49bfbd..244ea7f 100644
+--- a/core/ui/dom.js
++++ b/core/ui/dom.js
+@@ -532,9 +532,28 @@ export function reveal(el, { block = "start", margin = 8 } = {}) {
+ /** The box at fault: its label and box on screen, the cursor in it (a fold it sits in opens: a hidden box cannot be fixed). */
+ function bringTo(el) {
+   for (let d = el.closest("details:not([open])"); d; d = d.parentElement?.closest("details:not([open])")) d.open = true;
+-  reveal(el.closest(".field") ?? el.closest("label") ?? el);
++  const box = el.closest(".field") ?? el.closest("label") ?? el;
++  // the form's title comes along when it fits on the screen with the box: at 320 px "Add an account" was left cut through its
++  // letters under the top bar, the box just below it (the print and phone review a2-P7)
++  const head = formHead(el);
++  const room = (window.visualViewport?.height ?? window.innerHeight) - topbarBottom() - 16;
++  const fits = head && head.getBoundingClientRect().top <= box.getBoundingClientRect().top && box.getBoundingClientRect().bottom - head.getBoundingClientRect().top <= room;
++  reveal(fits ? spanOf(head, box) : box);
+   try { el.focus({ preventScroll: true }); } catch { el.focus(); }
+ }
++/** The title of the form a box is in: its own first heading, else the nearest heading or summary before it inside its
++ * card or fold ("Add an account" over Net worth's form). Null when there is none. */
++export function formHead(el) {
++  const f = el.closest("form");
++  if (!f) return null;
++  const own = [...f.children].find((c) => c.matches("h2, h3, legend"));
++  if (own) return own;
++  for (let n = f; n && n.id !== "content"; n = n.parentElement) {
++    if (n !== f && n.matches(".card, details")) break;
++    for (let p = n.previousElementSibling; p; p = p.previousElementSibling) if (p.matches("h2, h3, summary")) return p;
++  }
++  return null;
++}
+ // ---- what opened a form (a button, a row), for a keyboard open and for Cancel
+ let act = null;                     // the control just activated inside the page, for the rest of that task
+ const OPENER = new WeakMap();       // a form -> the note of what opened it
 diff --git a/tests/base-css.test.mjs b/tests/base-css.test.mjs
-index 3344b84..8453636 100644
+index 30026e0..cc8036d 100644
 --- a/tests/base-css.test.mjs
 +++ b/tests/base-css.test.mjs
 @@ -1,5 +1,6 @@
@@ -63,7 +106,7 @@ index 3344b84..8453636 100644
  import test from "node:test";
  import assert from "node:assert/strict";
  import fs from "node:fs";
-@@ -20,6 +21,24 @@ const PRINT = braces(CSS, CSS.indexOf("@media print"));
+@@ -21,6 +22,27 @@ const PRINT = braces(CSS, CSS.indexOf("@media print"));
  /** The declarations of the rule in the print block whose selector list holds `needle`. */
  const printRule = (needle) => { const m = [...PRINT.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find((x) => x[1].includes(needle)); assert.ok(m, `the print block has a rule for ${needle}`); return { selectors: m[1].replace(/\s+/g, " ").trim(), body: m[2] }; };
  
@@ -83,11 +126,61 @@ index 3344b84..8453636 100644
 +  // the lines, so the later link never lies over the text of the one above it
 +  assert.ok(Number(pad[1]) <= 5, "no more above the text than the gap between two lines");
 +  assert.doesNotMatch(m[1], /display|line-height|min-height|margin/, "an inline box: its padding changes no line's height");
++  // a link in a table (13 px text): 41 px with the same padding, so 3 px more below (a2-P11)
++  const td = /\.doc td a, \.doc th a \{ padding-bottom: (\d+)px; \}/.exec(CSS);
++  assert.ok(td && Number(pad[1]) + Number(td[1]) >= 28, "a link inside a table cell takes 44 px too");
 +});
 +
  test("F-035: there is one print block, last in the file, and it is the only place that hides the shell", () => {
    assert.equal(CSS.split("@media print").length - 1, 1);
    const start = CSS.indexOf("@media print"), end = CSS.indexOf("{", start) + 1 + PRINT.length + 1;
+diff --git a/tests/ui-kit-helpers.test.mjs b/tests/ui-kit-helpers.test.mjs
+index 88cb146..6602c06 100644
+--- a/tests/ui-kit-helpers.test.mjs
++++ b/tests/ui-kit-helpers.test.mjs
+@@ -40,6 +40,7 @@ class E extends N {
+   get open() { return this.hasAttribute("open"); } set open(v) { if (v) this.setAttribute("open", ""); else this.removeAttribute("open"); }
+   get value() { return this.attrs.value ?? ""; } set value(v) { this.attrs.value = String(v); }
+   get children() { return this.childNodes.filter((c) => c instanceof E); }
++  get previousElementSibling() { const sib = this.parentNode?.children ?? []; return sib[sib.indexOf(this) - 1] ?? null; }
+   get textContent() { return this.childNodes.map((c) => c.textContent).join(""); }
+   set textContent(v) { for (const c of [...this.childNodes]) c.remove(); this.append(String(v)); }
+   addEventListener(t, f) { (this.listeners[t] ??= []).push(f); }
+@@ -184,6 +185,34 @@ test("fieldError: a page's own 'no' about one box is said under that box like th
+   assert.equal(field.querySelectorAll(".field-error").length, 1, "a second 'no' replaces the words in place");
+   assert.equal(field.querySelector(".field-error").textContent, "Use a year before 2100.");
+ });
++test("a2-P7: the box at fault comes up with its form's title when both fit; a title far above stays where it is", () => {
++  // Net worth at 320 px: a card, its title "Add an account", then the form; "Add account" with nothing typed
++  fresh(0);
++  const card = onPage(new E("section")); card.className = "card";
++  const head = at(new E("h2"), 1400, 1430); head.append("Add an account");
++  const wrap = new E("div"), form = new E("form"); form.className = "form";
++  const field = at(new E("label"), 1440, 1520); field.className = "field";
++  const box = new E("input"); box.setAttribute("name", "name");
++  field.append(box); form.append(field); wrap.append(form); card.append(head, wrap);
++  assert.equal(ui.formHead(box), head, "the heading before the form in its card");
++  ui.fieldError(box, "Fill this in first.");
++  assert.deepEqual(log, ["planner:reveal", `scroll ${1400 - (BAR + MARGIN)}`], "the title lands under the top bar, not under it");
++  assert.equal(doc.activeElement, box);
++  // a title a screen and more above the box: the box alone comes up, as before
++  fresh(0);
++  const card2 = onPage(new E("section")); card2.className = "card";
++  const head2 = at(new E("h2"), 100, 130), form2 = new E("form"), field2 = at(new E("label"), 1500, 1580), box2 = new E("input");
++  field2.className = "field"; field2.append(box2); form2.append(field2); card2.append(head2, form2);
++  ui.fieldError(box2, "Fill this in first.");
++  assert.deepEqual(log, ["planner:reveal", `scroll ${1500 - (BAR + MARGIN)}`]);
++  // no card heading before the form inside its card: none (a heading of another card is never taken)
++  fresh(0);
++  const other = onPage(new E("section")); other.className = "card"; other.append(new E("h2"));
++  const card3 = onPage(new E("section")); card3.className = "card";
++  const form3 = new E("form"), box3 = new E("input"); form3.append(box3); card3.append(form3);
++  assert.equal(ui.formHead(box3), null);
++});
++
+ test("numberBox: a text box the kit reads, with the number pad, its range written on it, a % inside a percent box", () => {
+   fresh(0);
+   const { box, input } = ui.numberBox({ name: "raise", value: 0.07, percent: true, min: 0, max: 100, label: "Yearly raise" });
 -- 
 2.43.0
 

@@ -36,6 +36,31 @@ So the same session carries on as builder and designer; nothing of the 000 FINAL
 - Workboard: batch ub claimed at 5f87d16 (branch only; main is still d36c246), with the notes for claude-a.
 - Landing order: ua first (it holds base.css, dom.js, more.js), then ub's tracks as each passes its recheck; then claim uc.
 
+### Update 2026-11-27 13:05 UTC: batch ua is LIVE; batch ub half-way; the week is nearly spent
+- LIVE: main = branch = eeddc13 since Fri 27 Nov 06:55 CST (12:55 UTC); live-check OK on 169 pages. Batch ua = 16 commits
+  (a1 the numbers drawn, a2 twelve small things) + 3f361c9 (six stored page digests, proved cell by cell) + eeddc13 (notes:
+  DESIGN_LOG entries, FEEDBACK F-024/F-027/F-035/F-037 fixed, workboard claim of ua released, notes for claude-a).
+  Full test run before it: 192,295 tests, 1 fail = tests/worked-balance-invariance.json (intended), rewritten.
+- Landing is now three scripts (run from anywhere; they work in sp/land): (1) pick the commits with pick2.sh onto the branch
+  tip, run registry/check/leak guard and the full `npm test` (about 40 minutes) and look at every failure; (2)
+  `land-go.sh <note.py> "<subject>"` writes the notes, commits, runs the gate and pushes the BRANCH, then primes the live
+  check and stops if GitHub Pages answers 503 (it did once); (3) `land-main.sh` retries the prime, pushes MAIN and runs the
+  live check. Write a `land-<batch>-note.py` like land-ua-note.py first.
+- Batch ub (run wf_08b9c641-82c, script sp/uxb/ux-fix-batch-ub.js with its args baked in; resume with
+  Workflow({scriptPath, resumeFromRunId}) and no args). Worktrees sp/uxb/ub/<b1..b4>/wt on base 43cb4f0, NOT rebased on ua
+  (no file overlap except CHANGELOG, qa/first-view-lib.mjs and tests/first-view.known.json, which pick2.sh unions; check
+  known.json by hand). State at 13:05 UTC: b1 (the questions, 2 commits) built, both critics done, fix running; b2 (the
+  shell, 10 commits) built, guard done, person critic running; b3 (Your plan + partners' April answer, 10 commits) and b4
+  (the Dashboard, 8 commits) built, critics not started. Land a track only after its recheck says readyToLand.
+- USAGE: the main weekly meter (seven_day) is at 56%, but a second one in the same events
+  (seven_day_overage_included, status allowed_warning) is at 87% and rises about 0.22 points per 1% of a 5-hour window:
+  treat IT as the week. Both reset Sun 29 Nov 08:00 UTC. The 5-hour window in force resets 17:30 UTC Fri.
+  Plan with what is left: finish and land b1 and b2; b3 and b4 wait for the reset if the meter passes about 95%.
+- The lead's own turn costs about 1% of a 5-hour window (0.2 points of the week): script everything, few turns.
+- Pipeline page: version 44 (ua live, ranked list of its eight changes). Next refresh by the 6-hourly task.
+- Next batches after ub: see sp/uxr/r1/backlog.md ("Added 2026-11-27": c1 shared look and Remove with Undo, c2 the way on,
+  c3 empty pages, c4 Will the money last?).
+
 ## 000. The NEW claude-b session, 2026-11-13 (newest; read first, it supersedes 00 where they differ)
 
 - **16:55 UTC.** Stress tests simple first is LANDED and LIVE: `16ecb10` + `d996b42` (the old `5c23874`, `bb55767`), then

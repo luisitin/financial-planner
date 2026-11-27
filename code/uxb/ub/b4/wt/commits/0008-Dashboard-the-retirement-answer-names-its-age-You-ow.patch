@@ -1,0 +1,264 @@
+From 76398b1 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 27 Nov 2026 05:45:49 +0000
+Subject: [PATCH 8/8] Dashboard: the retirement answer names its age; You own
+ says when it is mostly our guess
+
+Review j3-01: the row said The money lasts without the age it is about; it now reads The money lasts if you both stop at 65 (our guess), from the plan's own ages (retireAgeWords, withRetireAge; retireRow unchanged). Review j1-reveal-headline-guess, the Dashboard's part: when our guesses are more than half of what you own, the You own tile's small line names the largest (ownGuessLine). Words only; no figure changes. The first-view counts for the Dashboard are lowered to what the page now shows (150 words, 10 figures). module.test.mjs's retired-couple row pinned the old words; updated on purpose.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                               |  2 +
+ modules/overview/dashboard/README.md       | 11 ++++
+ modules/overview/dashboard/compute.js      | 65 +++++++++++++++++++++-
+ modules/overview/dashboard/module.test.mjs |  3 +-
+ modules/overview/dashboard/view.js         |  7 ++-
+ tests/first-view.known.json                |  2 +-
+ tests/ub-b4-dashboard.test.mjs             | 61 ++++++++++++++++++++
+ 7 files changed, 145 insertions(+), 6 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 9bcaff8..e48ee78 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,8 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] The Dashboard's You own tile says when most of it is our guess: for the invented renter Riley ($900 checking, $1,500 savings, a car left blank) it read "$2,400 in cash or easy to sell" under $13,400 and now reads "Mostly your car, which we guessed at $11,000".
++- [design:claude-b] The Dashboard's retirement row says the age its answer is about: for the invented couple Pat and Lee "The money lasts" now reads "The money lasts if you both stop at 65 (our guess)", and for the invented family Ana and Bo "The money lasts if you stop at 65 and Bo at 62".
+ - [design:claude-b] The Dashboard's four tiles say an empty figure in words and keep to one short line: for the invented renter Sam half-way through setup "$0 / You owe / nothing on file" and "0 / Goals / none set yet" now read "Nothing / You owe" and "None yet / Goals / Set one"; for the invented family Ana and Bo the Goals tile's five lines ("3 goals behind (they need about $1,664 more a month); 1 starts in December 2026") now read "3 behind".
+ - [design:claude-b] The Dashboard's "Left over each month" now says only "After tax, bills and saving." beside the figure: for the invented family Ana and Bo it also said "About $58,000 a year builds up in checking, savings and your goals, and $15,800 more goes into retirement.", which cannot be added up from $3,884 a month (the $950 a month for goals is in one and not the other).
+ - [design:claude-b] On a phone, each Dashboard row now reads title and figure on the first line with its sentence full width beneath (it was squeezed into a narrow column beside the figure on any phone wider than 360 px: five lines for the invented family's "Left over each month").
+diff --git a/modules/overview/dashboard/README.md b/modules/overview/dashboard/README.md
+index 05ba349..c6422ee 100644
+--- a/modules/overview/dashboard/README.md
++++ b/modules/overview/dashboard/README.md
+@@ -308,3 +308,14 @@ retirement row's figures over 52 invented plans against commit 43cb4f0). Tests:
+   one clause of plan/words.js goalsWords, shortened by `goalsTileLine()` in compute.js ("3 behind", "1 behind (our guess)",
+   "1 past its date", "Starts in December 2026", "All on track"); Net worth's default line is "Owned minus owed"; You own says
+   "$33,700 in cash or easy to sell"; You owe "Loans, cards, mortgage". The figures are unchanged.
++- The age the retirement answer is about (j3-01): "The money lasts" says it, from the plan's own ages (a person's retirementAge,
++  else Assumptions', else 65) of the adults still working: "The money lasts if you both stop at 65 (our guess)" (Pat and Lee),
++  "The money lasts if you stop at 65 and Bo at 62" (Ana and Bo), "... if Sam stops at 70, even without Sam's Social Security".
++  "(our guess)" while none of them typed an age and Assumptions still holds 65; nobody still working (Ruth): no age.
++  `retireAgeWords()` and `withRetireAge()` in compute.js; `retireRow()` itself is unchanged, so every page that compares its
++  sentence (one-answer tests) still reads the same answer. Other answers ("Small changes help", "Short at 82") keep their words.
++- What you own, mostly our guesses (j1-reveal-headline-guess, the Dashboard's part): when our guessed balances are more than half
++  of what you own (net worth compute's `guessedAssets`), the You own tile's small line names it: "Mostly your car, which we
++  guessed at $11,000" (the largest guess that alone is over half: a vehicle reads your car, a home or land your home, anything
++  else its own name), else "Mostly our guesses". `ownGuessLine()` in compute.js. Moving the tile after the month (the review's
++  (b)), the liquidity page's mark (c) and a way to leave the car out (d) are not part of this page's change.
+diff --git a/modules/overview/dashboard/compute.js b/modules/overview/dashboard/compute.js
+index c8e9cb8..dd883f4 100644
+--- a/modules/overview/dashboard/compute.js
++++ b/modules/overview/dashboard/compute.js
+@@ -8,7 +8,8 @@ import { guessCards, estimators as GUESS_ESTIMATORS, compute as guessesPage, new
+ import { progress as setupProgress, QUESTIONS, SCREENS as SETUP_SCREENS, estimators as SETUP_ESTIMATORS, retireGuessAsk } from "../setup/compute.js";
+ import { compute as projection } from "../../retirement/projection/compute.js";
+ import { smallChangesHelp } from "../plan/words.js";
+-import { guessesInUse, mergeEstimators } from "../../../core/estimate/index.js";
++import { guessesInUse, mergeEstimators, isGuess } from "../../../core/estimate/index.js";
++import { countedBalance, isLiability } from "../../balance/net-worth/compute.js";
+ 
+ // the two modules that make guesses today; the view passes the registry merged from every module when it has it
+ const OWN = mergeEstimators([{ from: "overview/guesses", estimators: GUESS_ESTIMATORS }, { from: "overview/setup", estimators: SETUP_ESTIMATORS }]).estimators;
+@@ -270,3 +271,65 @@ export function goalsTileLine(full) {
+   if (reached) return cap(reached);
+   return parts.length ? cap(parts[0]) : "";
+ }
++
++// ---------------------------------------------------------------- the age the retirement answer is about (ub-b4, review j3-01)
++/**
++ * retireAgeWords(plan, today) -> the clause that says which stopping age the retirement answer is about, from the plan's own
++ * figures (the ages Will the money last? uses: a person's retirementAge, else Assumptions' retirementAge, else 65):
++ * " if you stop at 65", " if you both stop at 65", " if you stop at 65 and Bo at 62", " if Bo stops at 62". Only the adults
++ * still working count (not called retired on Get started, and younger than their stopping age when the birth date is known);
++ * nobody still working -> "" (Ruth: the answer is about money already being drawn). " (our guess)" follows while none of them
++ * typed an age of their own and Assumptions still holds 65 (the app's default: nobody chose it). Words only.
++ */
++export function retireAgeWords(plan, today = null) {
++  const planAge = Number(plan?.assumptions?.retirementAge ?? 65);
++  const status = plan?.guide?.setup?.status ?? {};
++  const own = (p) => Number(p.retirementAge) > 0;
++  const ra = (p) => (own(p) ? Number(p.retirementAge) : planAge);
++  const ageNow = (p) => {
++    if (!today || !p.birthDate) return null;
++    const [by, bm, bd] = String(p.birthDate).split("-").map(Number), [ty, tm, td] = String(today).split("-").map(Number);
++    if (!Number.isFinite(by)) return null;
++    return ty - by - (tm < (bm || 1) || (tm === (bm || 1) && td < (bd || 1)) ? 1 : 0);
++  };
++  const adults = (plan?.household?.people ?? []).filter((p) => p && p.role !== "dependent");
++  const working = adults.filter((p) => status[p.id] !== "retired" && !(ageNow(p) !== null && ageNow(p) >= ra(p)));
++  if (!working.length || !Number.isFinite(planAge)) return "";
++  const guess = !working.some(own) && planAge === 65 ? " (our guess)" : "";
++  const self = working.find((p) => p.role === "self");
++  const others = working.filter((p) => p !== self);
++  const nameOf = (p) => String(p.name ?? "").trim() || (p.role === "partner" ? "your partner" : "the other adult");
++  let words;
++  if (self && !others.length) words = `if you stop at ${ra(self)}`;
++  else if (self && others.length === 1 && ra(others[0]) === ra(self)) words = `if you both stop at ${ra(self)}`;
++  else if (self) words = `if you stop at ${ra(self)} and ${others.map((p) => `${nameOf(p)} at ${ra(p)}`).join(" and ")}`;
++  else if (others.length === 1) words = `if ${nameOf(others[0])} stops at ${ra(others[0])}`;
++  else words = others.every((p) => ra(p) === ra(others[0])) ? `if they both stop at ${ra(others[0])}` : `if ${others.map((p) => `${nameOf(p)} stops at ${ra(p)}`).join(" and ")}`;
++  return ` ${words}${guess}`;
++}
++/** withRetireAge(s, plan, today) -> the retirement row's "The money lasts..." sentence with the age it is about (retireAgeWords)
++ * after "The money lasts"; any other sentence as it was. "The money lasts, even without Sam's Social Security" ->
++ * "The money lasts if you stop at 65 (our guess), even without Sam's Social Security". */
++export function withRetireAge(s, plan, today = null) {
++  if (typeof s !== "string" || !/^The money lasts(,|$)/.test(s)) return s;
++  return s.replace(/^The money lasts/, `The money lasts${retireAgeWords(plan, today)}`);
++}
++
++// ---------------------------------------------------------------- what you own, mostly our guesses (ub-b4, j1-reveal-headline-guess)
++/**
++ * ownGuessLine(plan, nw, money) -> the You own tile's small line while our guesses are more than half of what you own
++ * (net worth compute's guessedAssets > assets / 2), else null. The largest guessed balance that alone is more than half is
++ * named: "Mostly your car, which we guessed at $12,000" (a vehicle: your car; a home or land: your home; anything else its own
++ * name); several guesses, none over half alone: "Mostly our guesses". Reads the ledger net worth reads (isGuess on
++ * accounts[id].balance); no figure changes.
++ */
++export function ownGuessLine(plan, nw, money = (n) => `$${Math.round(n).toLocaleString("en-US")}`) {
++  const assets = Number(nw?.assets) || 0, guessed = Number(nw?.guessedAssets) || 0;
++  if (!(assets > 0) || !(guessed * 2 > assets)) return null;
++  const ledger = plan?.guesses && typeof plan.guesses === "object" && Object.keys(plan.guesses).length > 0;
++  const mine = (plan?.accounts ?? []).filter((a) => ledger && typeof a.id === "string" && !isLiability(a.type) && isGuess(plan, `accounts[${a.id}].balance`));
++  const top = mine.sort((x, y) => countedBalance(y) - countedBalance(x))[0];
++  if (!top || !(countedBalance(top) * 2 > assets)) return "Mostly our guesses";
++  const what = top.type === "vehicle" ? "your car" : top.type === "property" ? "your home" : String(top.name ?? "").trim() || "one figure";
++  return `Mostly ${what}, which we guessed at ${money(countedBalance(top))}`;
++}
+diff --git a/modules/overview/dashboard/module.test.mjs b/modules/overview/dashboard/module.test.mjs
+index ec892f7..2aa781d 100644
+--- a/modules/overview/dashboard/module.test.mjs
++++ b/modules/overview/dashboard/module.test.mjs
+@@ -367,7 +367,8 @@ test("z1 fix P1: while a card below waits on the spending, the retirement row sa
+   assert.doesNotMatch(d.text, /Depends on the figures below/);
+   const all = retiredCouplePlan(D); all.guide = { ...(all.guide ?? {}), spendComplete: D };
+   const e = await drawDashboard(all, D);
+-  assert.deepEqual([e.row("Retirement").s, e.row("Retirement").v], ["The money lasts, even without Sam's Social Security", "On track"]);
++  // (ub-b4 item 7, j3-01: the row says the age its answer is about; Sam has 70 of his own, so no "(our guess)")
++  assert.deepEqual([e.row("Retirement").s, e.row("Retirement").v], ["The money lasts if Sam stops at 70, even without Sam's Social Security", "On track"]);
+ });
+ 
+ test("gy1: the retirement row says what Will the money last? says while Social Security alone is missing", async () => {
+diff --git a/modules/overview/dashboard/view.js b/modules/overview/dashboard/view.js
+index 664aaca..ffd8550 100644
+--- a/modules/overview/dashboard/view.js
++++ b/modules/overview/dashboard/view.js
+@@ -9,7 +9,7 @@ import { checkInDue } from "../monthly-review/compute.js";
+ import { setupCard } from "../start/compute.js";
+ import { monthsNear } from "../../../core/words.js";
+ import { spareLabel, leftGoalsWords } from "../../../core/math/leftover.js";
+-import { homeNext, calmHeadline, SHORT_LABEL, spareWaitsRow, rowWords, retireRow, rowLabel, goalsTileLine } from "./compute.js";
++import { homeNext, calmHeadline, SHORT_LABEL, spareWaitsRow, rowWords, retireRow, rowLabel, goalsTileLine, withRetireAge, ownGuessLine } from "./compute.js";
+ import { lookNext } from "../../../core/demo/names.js";
+ import { goalsWords, guessedGoals } from "../plan/words.js";
+ import { aiHealth } from "../../ai/health.js";
+@@ -189,7 +189,8 @@ export function render(root, ctx) {
+       else rows.push({ dot: st.runwayStatus === "ok" ? "ok" : st.cushionLater ? "warn" : st.runwayStatus === "bad" ? "bad" : "warn", k: "Emergency fund", s: st.runwayStatus === "ok" ? "Covered" : st.cushionLater ? `Enough for now; ${st.runwayTarget ?? 6} months after the costly debt` : `Aim for ${st.runwayTarget ?? 6} months`, v: monthsNear(st.runway, st.runwayTarget ?? 6), href: "#/balance/liquidity" });
+       // the retirement row (dashboard/compute.js retireRow: the branches that were here, and the answer Will the money last? gives
+       // while Social Security is the only thing missing and the money lasts without it; gy1, 2026-11-16)
+-      rows.push(retireRow(st, { plan, today, back }));
++      // (the age the answer is about, j3-01: "The money lasts if you stop at 65 (our guess)"; words only)
++      { const rr = retireRow(st, { plan, today, back }); rows.push(rr && !rr.open ? { ...rr, s: withRetireAge(rr.s, plan, today) } : rr); }
+       // time for the monthly update: the oldest balance is 25 days old or more (or one has no date)
+       const oldDays = bu?.rows?.length ? Math.max(...bu.rows.map((r) => (r.days === null ? Infinity : r.days))) : 0;
+       // the month just ended and not checked in on: one row inviting the check-in, all month (not only the first ten days:
+@@ -267,7 +268,7 @@ export function render(root, ctx) {
+     const tile = (href, label, value, sub) => { const t = ui.stat(label, value, sub, { link: true }); t.append(ui.h("span", { class: "stat-chev", "aria-hidden": "true" }, "\u203a")); return ui.h("a", { href, class: "stat-link" }, t); };
+     root.append(ui.card(null, ui.row(
+       tile("#/balance/net-worth", "Net worth", fmt.money(nw.netWorth, cur), nw.partlyGuessed ? "Partly our guesses" : nw.change ? `${Math.abs(nw.change.sinceLast) < 0.5 ? "No change" : fmt.signed(nw.change.sinceLast, cur)} since ${fmt.date(nw.change.since)}${savedToday ? ", saved today" : ""}` : savedToday ? "saved today" : "Owned minus owed"),
+-      tile("#/balance/net-worth", "You own", fmt.money(nw.assets, cur), `${fmt.money(nw.liquid, cur)} in cash or easy to sell`),
++      tile("#/balance/net-worth", "You own", fmt.money(nw.assets, cur), ownGuessLine(plan, nw, (n) => fmt.money(n, cur)) ?? `${fmt.money(nw.liquid, cur)} in cash or easy to sell`),
+       // an empty figure is a word, not "$0" (review p1-34)
+       tile("#/balance/liabilities", "You owe", nw.liabilities ? fmt.money(nw.liabilities, cur) : "Nothing", nw.liabilities ? "Loans, cards, mortgage" : null),
+       // no goal: "None yet" and "Set one", never "0" and "none set yet"; with goals, one short line ("3 behind"), the rest on Goals
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 5c261b2..5045af8 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -47,7 +47,7 @@
+   "investments/risk": {"plan":{"words":200,"figs":15},"empty":{"words":170,"figs":11,"tiles":4}},
+   "overview/alerts": {"plan":{"words":270},"empty":{"words":120}},
+   "overview/benchmarks": {"plan":{"words":340,"figs":28}},
+-  "overview/dashboard": {"plan":{"words":200,"figs":11}},
++  "overview/dashboard": {"plan":{"words":150,"figs":10}},
+   "overview/guide": {"plan":{"words":310},"empty":{"words":240}},
+   "overview/monthly-review": {"plan":{"words":210}},
+   "overview/next-best-action": {"plan":{"words":700,"figs":37}},
+diff --git a/tests/ub-b4-dashboard.test.mjs b/tests/ub-b4-dashboard.test.mjs
+index 71ff28e..8eed5cf 100644
+--- a/tests/ub-b4-dashboard.test.mjs
++++ b/tests/ub-b4-dashboard.test.mjs
+@@ -160,3 +160,64 @@ test("item 3 (p1-05): half-way through setup, one decision about the missing spe
+   assert.equal(spendWords({ total: 1800, mortgage: true }, { money: m, others: true }).line, "Typical for a household like yours, besides the mortgage: about $1,800 a month.");
+   assert.equal(spendWords({ total: 1800 }, { money: m, others: true }).head, "What you spend is missing.");
+ });
++
++test("item 7 (j3-01): the retirement row says the age its answer is about, and '(our guess)' while nobody typed one", async () => {
++  const { retireAgeWords, withRetireAge } = await import("../modules/overview/dashboard/compute.js");
++  const P = await import("../qa/fixtures/setup-personas.mjs");
++  const { familyPlan } = await import("../qa/fixtures/family-plan.mjs");
++  // Pat and Lee: neither typed an age, Assumptions still has 65
++  const pl = await drawDashboard(P.finishSetup("patLee", P.patLee(D), D), D);
++  assert.equal(pl.row("Retirement")?.s, "The money lasts if you both stop at 65 (our guess)");
++  // Ana and Bo: Bo typed 62
++  const fam = await drawDashboard(familyPlan(D), D);
++  assert.equal(fam.row("Retirement")?.s, "The money lasts if you stop at 65 and Bo at 62");
++  // nobody still working (Ruth): no age
++  const ruth = migrate(P.finishSetup("ruth", P.ruth(D), D));
++  assert.equal(retireAgeWords(ruth, D), "");
++  // one adult; an age of one's own; the plan's own age chosen on Assumptions; only the partner still working
++  const one = migrate(emptyPlan());
++  one.household.people = [{ id: "a", role: "self", name: "Sam", birthDate: "1990-05-01" }];
++  assert.equal(retireAgeWords(one, D), " if you stop at 65 (our guess)");
++  one.household.people[0].retirementAge = 60;
++  assert.equal(retireAgeWords(one, D), " if you stop at 60");
++  one.household.people[0].retirementAge = null; one.assumptions.retirementAge = 67;
++  assert.equal(retireAgeWords(one, D), " if you stop at 67");
++  const two = migrate(emptyPlan());
++  two.household.people = [{ id: "a", role: "self", name: "Ann", birthDate: "1950-01-01" }, { id: "b", role: "partner", name: "Bo", birthDate: "1975-01-01", retirementAge: 62 }];
++  assert.equal(retireAgeWords(two, D), " if Bo stops at 62");
++  // only "The money lasts..." takes the age; other sentences are left as they were
++  assert.equal(withRetireAge("The money lasts, even without Sam's Social Security", one, D), "The money lasts if you stop at 67, even without Sam's Social Security");
++  assert.equal(withRetireAge("The money lasts on what you listed", one, D), "The money lasts on what you listed");
++  assert.equal(withRetireAge("Small changes help", one, D), "Small changes help");
++});
++
++test("item 8 (j1-reveal-headline-guess): when our guesses are more than half of what you own, the You own tile names it", async () => {
++  const { ownGuessLine } = await import("../modules/overview/dashboard/compute.js");
++  const S = await import("../modules/overview/setup/compute.js");
++  const G = await import("../modules/overview/guesses/compute.js");
++  const { estimate, mergeEstimators } = await import("../core/estimate/index.js");
++  const REG = mergeEstimators([{ from: "overview/guesses", estimators: G.estimators, tables: G.TABLES }, { from: "overview/setup", estimators: S.estimators }]);
++  const gx = (plan) => { const b = structuredClone(plan); return (k, o = {}) => estimate(b, k, { estimators: REG.estimators, tables: REG.tables, today: D, ...o }); };
++  // Riley (invented): $900 checking, $1,500 savings, a car left blank (our guess), $1,400 on cards
++  const p = migrate(emptyPlan());
++  S.applyYou(p, { name: "Riley", who: "me", kids: 0, state: "OH" });
++  S.applyMoney(p, { people: { "setup-self": { status: "work", amount: "42000", period: "annual" } } });
++  S.applyAges(p, { people: { "setup-self": { month: 4, year: 2002, stopAge: 65, ss: { mode: "estimate" } } } }, D);
++  S.applyHavePicks(p, ["checking", "savings", "car"]);
++  S.applyHaveAmounts(p, { checking: 900, savings: 1500 }, D, { guess: gx(p) });
++  S.applyOwePicks(p, ["credit"]);
++  S.applyOweAmounts(p, { credit: 1400 }, D, { guess: gx(p) });
++  const car = p.accounts.find((a) => a.type === "vehicle")?.balance;
++  assert.ok(car > (900 + 1500 + car) / 2, `the car (${car}) is more than half`);
++  const m = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
++  const d = await drawDashboard(p, D);
++  const own = tilesOf(d).find((t) => t[0] === "You own");
++  assert.deepEqual(own, ["You own", m(900 + 1500 + car), `Mostly your car, which we guessed at ${m(car)}`]);
++  // half or less: the line it had
++  assert.equal(ownGuessLine(p, { assets: 20000, guessedAssets: 10000 }), null);
++  // more than half, but no one guess alone over half
++  assert.equal(ownGuessLine(p, { assets: car * 3, guessedAssets: car * 2 }), "Mostly our guesses");
++  // a plan with nothing guessed keeps "in cash or easy to sell"
++  const P = await import("../qa/fixtures/setup-personas.mjs");
++  assert.match(tilesOf(await drawDashboard(P.sam(D), D)).find((t) => t[0] === "You own")[2], /in cash or easy to sell$/);
++});
+-- 
+2.43.0
+

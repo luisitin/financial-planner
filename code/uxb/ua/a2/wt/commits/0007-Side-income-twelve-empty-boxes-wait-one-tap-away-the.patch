@@ -1,12 +1,14 @@
-From 47ec573 Mon Sep 17 00:00:00 2001
+From b4885f3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 27 Nov 2026 00:39:45 +0000
-Subject: [PATCH 7/8] Side income: twelve empty boxes wait one tap away, the
+Subject: [PATCH 07/11] Side income: twelve empty boxes wait one tap away, the
  tax in one sentence
 
 With no month typed, "The last 12 months" is one shut row (a part drawn by
 core/ui/more.js) instead of twelve empty boxes; it opens after its Save and
-while a few months wait for more. The tax card has one tile (the share to set
+while a few months wait for more. One filled button, "Type the last 12
+months", opens it and puts the cursor in the first box (a2-P8); the hero
+no longer repeats the instruction. The tax card has one tile (the share to set
 aside) and says the year's tax in one plain sentence. "Forms and records" is a
 reading part. What Save writes is unchanged (the S11 test compares the plan).
 
@@ -15,27 +17,27 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
  CHANGELOG.md                               |  1 +
- modules/career/side-income/README.md       | 14 +++++-
- modules/career/side-income/module.test.mjs | 57 +++++++++++++++++++++-
- modules/career/side-income/view.js         | 46 ++++++++++-------
+ modules/career/side-income/README.md       | 19 +++++-
+ modules/career/side-income/module.test.mjs | 68 +++++++++++++++++++++-
+ modules/career/side-income/view.js         | 63 ++++++++++++++------
  qa/first-view-lib.mjs                      |  1 +
  tests/first-view.known.json                |  2 +-
- 6 files changed, 99 insertions(+), 22 deletions(-)
+ 6 files changed, 131 insertions(+), 23 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 64c3dda..831fe87 100644
+index f21021a..9fbbc28 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
  # Changelog
  
  ## Unreleased
-+- [design:claude-b] Side income opens simply: with no month typed, "The last 12 months" is one shut row instead of twelve empty boxes (it opens after its Save and while a few months wait for more), and the tax card says the year in one sentence: "This income adds about $2,225 of tax a year: set aside about $185 a month." (the family household, $600 a month from weekend photography). Nothing saved changes.
- - [design:claude-b] What your future pay is worth: "How steady is each job?" is one quiet row drawn like every other optional part of the app. Its line now fits beside the title on a small phone: "both average", or "1 steady, 1 average" when the jobs differ (it read "Ana: steady, Bo: average" over two lines). A name typed in small letters is said as typed ("ana"), as the list above says it. After Save the row stays open and says what changed: for the invented family, setting Bo's job to uneven reads "Saved. Your future pay is now worth $3,041,230 in today's dollars." (it was $3,157,155). Nothing saved or worked out changes: `tests/ua-a2-invariance.test.mjs` holds the page's figures, and those of nine more pages this review touches, to what they were for 48 invented households. `modules/career/human-capital`, `qa/first-view-lib.mjs` (the title is pinned with its reason).
- - [design:claude-b] The numbers up the side of every line chart are round steps now: 1, 2, 2.5 or 5 times a power of ten, at most five of them, the top one at or above the highest point. The invented family (Ana and Bo) read "789k, 1.6M, 2.4M, 3.2M" beside their future pay and "308k, 617k, 925k, 1.2M" beside their retirement savings; they now read "1M, 2M, 3M, 4M" and "500k, 1M, 1.5M". A share of stocks reads "25, 50, 75, 100" (was "23, 45, 68, 90"), "1.0M" reads "1M", and 2,500 is "2.5k" where it was rounded to "3k". No line or figure moved: only where the gray lines are drawn and what they say. A hidden amount stays hidden. `modules/retirement/charts.js` (`niceTicks`, `tickLabel`), used by twelve pages and the two charts with a shaded band; `tests/charts.test.mjs`.
++- [design:claude-b] Side income opens simply: with no month typed, "The last 12 months" is one shut row instead of twelve empty boxes, opened by the one filled button "Type the last 12 months", which puts the cursor in the first box (the row opens after its Save and while a few months wait for more), and the tax card says the year in one sentence: "This income adds about $2,225 of tax a year: set aside about $185 a month." (the family household, $600 a month from weekend photography). Nothing saved changes.
+ - [design:claude-b] What your future pay is worth: "How steady is each job?" is one quiet row drawn like every other optional part of the app. Its line now fits beside the title on a small phone: "both average", or, when the jobs differ, the ones that are not average by name: "Bo: uneven" (it read "Ana: average, Bo: uneven" over two lines). An adult left unnamed after the first is "Person 2", over the pick too. A name typed in small letters is said as typed ("ana"), as the list above says it. After Save the row stays open and says what changed: for the invented family, setting Bo's job to uneven reads "Saved. Your future pay is now worth $3,041,230 in today's dollars." (it was $3,157,155). Nothing saved or worked out changes: `tests/ua-a2-invariance.test.mjs` holds the page's figures, and those of nine more pages this review touches, to what they were for 48 invented households. `modules/career/human-capital`, `qa/first-view-lib.mjs` (the title is pinned with its reason).
+ - [design:claude-b] The numbers up the side of every line chart are round steps now: 1, 2, 2.5 or 5 times a power of ten (never under 1), the top one at or above the highest point, usually four or five of them, a sixth when five would leave more than a quarter of the chart empty (Rent vs buy reads "0, 500k, 1M, 1.5M, 2M, 2.5M" under a $2.06M line, not "0, 1M, 2M, 3M"). A chart with nothing to draw says only "0". The invented family (Ana and Bo) read "789k, 1.6M, 2.4M, 3.2M" beside their future pay and "308k, 617k, 925k, 1.2M" beside their retirement savings; they now read "0, 1M, 2M, 3M, 4M" and "0, 500k, 1M, 1.5M". A share of stocks reads "25, 50, 75, 100" (was "23, 45, 68, 90"), "1.0M" reads "1M", and 2,500 is "2.5k" where it was rounded to "3k". No line or figure moved: only where the gray lines are drawn and what they say. A hidden amount stays hidden. `modules/retirement/charts.js` (`niceTicks`, `tickLabel`), used by twelve pages and the two charts with a shaded band; `tests/charts.test.mjs`.
  - [design:claude-b] The gray row under a page that rests on our guesses keeps a proper name as written: "Some of this uses our guesses: Social Security at full retirement age." It read "social security at full retirement age" on about ten pages (the whole label was put in small letters). Only an ordinary first letter is lowered now ("pay before tax"); Social Security, Medicare, Medicaid, Roth, an acronym or a word with a digit in it ("401(k)") stay as they are. `core/ui/dom.js` guessNoteNames; `tests/ui-form-guess.test.mjs`.
 diff --git a/modules/career/side-income/README.md b/modules/career/side-income/README.md
-index fd0e4ea..ac58aa7 100644
+index fd0e4ea..ea909f9 100644
 --- a/modules/career/side-income/README.md
 +++ b/modules/career/side-income/README.md
 @@ -35,7 +35,7 @@
@@ -47,7 +49,7 @@ index fd0e4ea..ac58aa7 100644
    line cannot make a $100 step look like the rate). A quarter = ÷ 4. The state part is an average when it comes from
    last year's return (a note says so).
  - **Quarterly payments**: whether the whole return needs them, what is behind and the next one come from the Estimated
-@@ -101,3 +101,15 @@ Test: `module.test.mjs` ("one record for both halves").
+@@ -101,3 +101,20 @@ Test: `module.test.mjs` ("one record for both halves").
  
  ## Wording follow-up (2026-11-07, claude-b lane B)
  - On screen the buffer for lean months is the "savings buffer" (not "cushion", which is the emergency fund's old name).
@@ -57,6 +59,11 @@ index fd0e4ea..ac58aa7 100644
 +  shut with "none typed" while no month is typed (the first view used to open on twelve empty boxes); open after its
 +  own Save and while 1 to `MIN_MONTHS - 1` months are typed (the answer waits on these boxes); shut once there is an
 +  answer, as before. What Save writes is unchanged (`saveMonths`, its test compares the plan).
++- While no month is typed the card says "Type what came in each of the last 12 months (your bank or the app that pays
++  you shows it) to see how much a month you can safely count on." over one filled button, "Type the last 12 months", which
++  opens the row and puts the cursor in its first box (a2-P8: the way on was only the quiet row, and the hero said the same
++  instruction a second time; the hero now says only why). With more than one side income, only the first card's button is
++  filled; the button goes while the row is open (its own Save is then the way on).
 +- **Tax to set aside** has one tile, "Set aside from every payment" (the share), and the year's tax in one sentence
 +  under it: "This income adds about $2,225 of tax a year: set aside about $185 a month." (the family household). As a
 +  tile it read in three pieces ("$2,225 / This income adds / of tax a year: ...").
@@ -64,7 +71,7 @@ index fd0e4ea..ac58aa7 100644
 +  or "2026 rules (latest)" when the tables are a year behind (the old "2026 rules, the latest known" was 28 characters).
 +- Tests: `module.test.mjs` "S11: ...".
 diff --git a/modules/career/side-income/module.test.mjs b/modules/career/side-income/module.test.mjs
-index 0f415b7..5ef3171 100644
+index 0f415b7..50a90d2 100644
 --- a/modules/career/side-income/module.test.mjs
 +++ b/modules/career/side-income/module.test.mjs
 @@ -1,11 +1,11 @@
@@ -81,7 +88,7 @@ index 0f415b7..5ef3171 100644
  
  const TODAY = "2026-10-30";
  const near = (a, b, tol = 1e-6) => assert.ok(Math.abs(a - b) <= tol, `${a} vs ${b}`);
-@@ -269,3 +269,56 @@ test("round 8 item 11: Side income and Estimated payments say the same 6,731 beh
+@@ -269,3 +269,67 @@ test("round 8 item 11: Side income and Estimated payments say the same 6,731 beh
    // the months typed (70,000 a year on average) still shape the share to set aside
    assert.ok(compute(typed, T8).setAside.yearly < compute(p, T8).setAside.yearly);
  });
@@ -112,7 +119,18 @@ index 0f415b7..5ef3171 100644
 +  assert.deepEqual(page.open(), { "months-i-side": false, forms: false }, "nothing typed: the twelve boxes wait one tap away");
 +  assert.equal(page.text(page.part("months-i-side").querySelector("summary")), "The last 12 months none typed ›");
 +  assert.equal(page.part("months-i-side").dataset.kind, "own");
-+  assert.ok(page.text().includes(`The Income page counts ${fmt.money(600, "USD")} a month. Open "The last 12 months" and type what came in, to see how much a month you can safely count on.`));
++  assert.ok(page.text().includes(`The Income page counts ${fmt.money(600, "USD")} a month. Type what came in each of the last 12 months (your bank or the app that pays you shows it) to see how much a month you can safely count on.`));
++  // (a2-P8) the page's one job is a filled button, which opens the row; the hero does not say it a second time
++  const ask = page.root.all().find((e) => e.tagName === "BUTTON" && page.text(e) === "Type the last 12 months");
++  assert.ok(ask, "a button says the way on");
++  assert.ok(!(ask.className ?? "").split(" ").includes("secondary"), "filled: the one filled button on the screen");
++  assert.equal(page.root.all().filter((e) => e.tagName === "BUTTON" && !(e.className ?? "").split(" ").some((c) => ["secondary", "chip", "link"].includes(c)) && !e.closest?.("details:not([open])") && e.getAttribute?.("type") !== "submit").length, 1);
++  assert.ok(!page.text(page.root.all().find((e) => (e.className ?? "").includes("hero"))).includes("type the last 12"), "the hero says it no more");
++  ask.click?.() ?? ask.dispatch?.("click");
++  assert.equal(page.part("months-i-side").open, true, "the button opens the row");
++  page.part("months-i-side").dispatch?.("toggle");
++  assert.equal(ask.closest(".row").style.display, "none", "once the row is open its own Save is the one filled button");
++  page.draw();
 +  // the tile is one: the share; the year's tax is one plain sentence under it
 +  const d = compute(page.plan(), { today: TODAY });
 +  const tax = page.root.all().find((e) => e.tagName === "SECTION" && page.text(e).startsWith("Tax to set aside"));
@@ -139,7 +157,7 @@ index 0f415b7..5ef3171 100644
 +  assert.ok(full.text().includes("Count on"));
 +});
 diff --git a/modules/career/side-income/view.js b/modules/career/side-income/view.js
-index f12f705..f5ca4f4 100644
+index f12f705..15924f8 100644
 --- a/modules/career/side-income/view.js
 +++ b/modules/career/side-income/view.js
 @@ -1,12 +1,15 @@
@@ -159,16 +177,21 @@ index f12f705..f5ca4f4 100644
  
  const STYLE = `
  .si-root .si-bars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; align-items: end; height: 110px; margin: 10px 0 2px; position: relative; }
-@@ -45,7 +48,7 @@ export function render(page, ctx) {
+@@ -44,10 +47,11 @@ export function render(page, ctx) {
+   }
    const anySaved = d.items.some((it) => it.stats.n > 0);
    if (!anySaved) root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Side income"),
-     ui.h("p", { class: "lede" }, "When pay changes from month to month, it is safest to plan on an ordinary, lower month and keep a savings buffer for the lean ones."),
+-    ui.h("p", { class: "lede" }, "When pay changes from month to month, it is safest to plan on an ordinary, lower month and keep a savings buffer for the lean ones."),
 -    ui.h("p", { class: "muted small" }, "Type what came in each of the last 12 months (your bank or the app that pays you shows it) under each side income below.")));
-+    ui.h("p", { class: "muted small" }, "Your bank or the app that pays you shows what came in each month: type the last 12 under each side income below.")));
++    // (the way on is the filled button in the side income's card below, which says it: the hero no longer says it too, a2-P8)
++    ui.h("p", { class: "lede" }, "When pay changes from month to month, it is safest to plan on an ordinary, lower month and keep a savings buffer for the lean ones.")));
    for (const n of d.notes) root.append(ui.notice("info", n));
  
++  let firstAsked = false;   // the first card that asks for the months has the filled button
    for (const it of d.items) root.append(itemCard(it));
-@@ -55,12 +58,14 @@ export function render(page, ctx) {
+ 
+   // the tax to set aside
+@@ -55,12 +59,14 @@ export function render(page, ctx) {
      const s = d.setAside;
      const e = d.estimates;
      root.append(ui.card("Tax to set aside", ui.row(
@@ -189,12 +212,12 @@ index f12f705..f5ca4f4 100644
        : e.overdue ? `You need to pay the IRS every quarter, and ${money(e.overdue.amount)} of the payments due since ${longDate(e.overdue.due)} is not marked as paid: pay it now${e.nextDue ? `, then ${money(e.nextDue.amount)} by ${longDate(e.nextDue.due)}` : ""}.`
          : `You need to pay the IRS every quarter: the next payment is ${money(e.nextDue.amount)} by ${longDate(e.nextDue.due)}.`),
      e.needed && (e.nextDue || e.overdue) ? ui.h("p", { class: "muted small" }, `These come from the Estimated payments page, worked out from the Income page's ${money(d.items.reduce((t, it) => t + it.monthly, 0))} a month: the safe amount is ${e.harbour === "90% of this year's" || !e.harbour ? "90% of this year's tax" : e.harbour}, paid in four parts, and the rest is due in April.`) : null,
-@@ -106,19 +111,23 @@ export function render(page, ctx) {
+@@ -106,19 +112,37 @@ export function render(page, ctx) {
        if (s.cushion > 0.5) card.append(ui.h("p", {}, `To pay yourself the average, ${money(s.average)}, every month, you would have needed ${money(s.cushion)} saved at the worst point (${monthName(s.deepest)}). Keep a buffer like that in savings for this income.`));
        if (s.zeros) card.append(ui.h("p", { class: "muted small" }, `${s.zeros} of the months brought nothing.`));
      } else {
 -      card.append(ui.h("p", {}, `The Income page counts ${money(it.monthly)} a month. ${s.n ? `With only ${s.n} month${s.n === 1 ? "" : "s"} typed, there is not enough to say what to count on: type at least ${MIN_MONTHS}.` : "Type what came in each of the last months below to see how much a month you can safely count on."}`));
-+      card.append(ui.h("p", {}, `The Income page counts ${money(it.monthly)} a month. ${s.n ? `With only ${s.n} month${s.n === 1 ? "" : "s"} typed, there is not enough to say what to count on: type at least ${MIN_MONTHS}.` : "Open \"The last 12 months\" and type what came in, to see how much a month you can safely count on."}`));
++      card.append(ui.h("p", {}, `The Income page counts ${money(it.monthly)} a month. ${s.n ? `With only ${s.n} month${s.n === 1 ? "" : "s"} typed, there is not enough to say what to count on: type at least ${MIN_MONTHS}.` : "Type what came in each of the last 12 months (your bank or the app that pays you shows it) to see how much a month you can safely count on."}`));
        if (it.counted !== null) card.append(...countedSay(it));
      }
      // the months
@@ -210,18 +233,32 @@ index f12f705..f5ca4f4 100644
 +    // Twelve boxes are one quiet row while none is typed (usability review 2026-11-26: the first view opened on twelve
 +    // empty boxes). Open after its own Save, and while a few months are typed but not enough for an answer: the answer
 +    // waits on these boxes. Shut once there is an answer, as before.
-+    card.append(part(ctx, { id: `months-${it.id}`, kind: "own", title: "The last 12 months", says: s.n ? `${s.n} typed` : "none typed",
++    const months = part(ctx, { id: `months-${it.id}`, kind: "own", title: "The last 12 months", says: s.n ? `${s.n} typed` : "none typed",
 +      open: openId === it.id || (s.n > 0 && !it.enough), holds: d.months, body: [
 +        ui.h("p", { class: "muted small" }, "What came in each month, before tax and before expenses; leave a month empty if you do not know it, type 0 if nothing came."),
 +        ui.form(fields, values, (v) => {
 +          openId = it.id; pending = "Months saved.";
 +          // kept by the chain (it.key), so months typed before a raise's start date are still there after it (round 5)
 +          store.update((p) => { saveMonths(p, it, Object.fromEntries(d.months.map((m) => [m, v[m]]))); });
-+        }, { submitLabel: "Save the months" })] }));
++        }, { submitLabel: "Save the months" })] });
++    // nothing typed yet: the page's one job, said by a button that opens the row and puts the cursor in its first box (a2-P8:
++    // the way on was only a quiet gray row). Filled on the first such card only: one filled button on the screen
++    if (!s.n && !months.open && !months.hasAttribute?.("open")) {
++      const first = !firstAsked; firstAsked = true;
++      // once the row is open its own Save is the way on: the button goes (one filled button), and comes back if the row is shut
++      const ask = ui.row(ui.button("Type the last 12 months", () => {
++        months.open = true;
++        months.scrollIntoView?.({ behavior: "smooth", block: "start" });
++        months.querySelector?.("input")?.focus?.({ preventScroll: true });
++      }, { ...(first ? {} : { class: "secondary" }), dataset: { typeMonths: it.id } }));
++      months.addEventListener?.("toggle", () => { ask.style.display = months.open ? "none" : ""; });
++      card.append(ask);
++    }
++    card.append(months);
      return card;
    }
    function bars(it) {
-@@ -131,13 +140,14 @@ export function render(page, ctx) {
+@@ -131,13 +155,14 @@ export function render(page, ctx) {
    }
    function rulesCard() {
      const r = d.rules;

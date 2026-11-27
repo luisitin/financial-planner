@@ -1,0 +1,151 @@
+From 7cd5861 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 27 Nov 2026 05:58:23 +0000
+Subject: [PATCH 10/10] Your plan's tests follow its new words and order
+
+Items 2 to 10 changed Your plan's words and order for nearly every household.
+The older digest tests leave its output to tests/ub-b3-plan.test.mjs, which
+checks its figures against 43cb4f0; the retirement verdict's tests read the age
+it now names; the counting-on fold, a core/ui/more.js part, has its S11 test;
+the first-view count for Your plan goes down from 270 to 230.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                          |  1 +
+ modules/overview/plan/module.test.mjs | 27 +++++++++++++++++++++++++++
+ tests/first-view.known.json           |  2 +-
+ tests/one-answer-invariance.test.mjs  |  7 ++++++-
+ tests/one-answer.test.mjs             |  6 ++++--
+ tests/wording-verify.test.mjs         |  5 +++--
+ 6 files changed, 42 insertions(+), 6 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index ca7042d..2421c74 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Your plan's checks follow its new words: the tests that compared its whole output with older code now leave it to the figure check against the code before this review (every invented household, no figure moved), the "What we're counting on" fold has its save test (opening it writes nothing; "These sound fine" writes only the day), and its first view is counted lower (230 words for the invented family, from 266).
+ - [design:claude-b] The retirement-match step asks in plain words: for the invented family Ana and Bo, "What to do next" and the Dashboard's button read "Check if Bo's job matches retirement saving" and now read "Ask if Bo's employer adds money when Bo saves for retirement" ("Ask if your employer adds money when you save for retirement" for one adult). No figure moves.
+ - [design:claude-b] Your plan says "behind" only when the left-over cannot pay for it: for the invented family it read "3 goals behind (they need about $1,664 more a month)" beside $3,884 left over each month, and now reads "put $1,670 of the $3,884 you have left toward the 3 behind and they reach their amounts on time"; the retirement row says the age it is about: "The money lasts if Ana stops at 65 and Bo at 62", and "(our guess)" when no one typed an age (Pat and Lee: "The money lasts if you both stop at 65 (our guess)").
+ - [design:claude-b] Your plan's "Your month" row says one figure a person can follow: for the invented family it read "About $3,884 is left ... About $58,000 a year builds up ..." (3,884 x 12 is not 58,000) and now reads "About $3,884 is left each month after tax, bills and saving."; the figure is in whole dollars everywhere on the page, as on the Dashboard; when a saved debt extra is in it the sentence says so ("... and the $100 a month extra on Credit cards and Car loan"); and when the spending is mostly our guesses but the month works at both ends of those guesses, the row gives "About $386 a month" marked "(our guess)" instead of holding it back.
+diff --git a/modules/overview/plan/module.test.mjs b/modules/overview/plan/module.test.mjs
+index 9765829..45d2681 100644
+--- a/modules/overview/plan/module.test.mjs
++++ b/modules/overview/plan/module.test.mjs
+@@ -542,3 +542,30 @@ test("z1 fix P2: the retirement row that leaves Sam's Social Security out has 'A
+   assert.match(textOf(adds[0].parentNode), /Sam's Social Security is not counted yet\. › Add it ›$/, "under the row whose sentence says it is not counted");
+   assert.deepEqual(drawn(typed), []);
+ });
++
++test("S11: opening What we're counting on saves nothing; 'These sound fine' writes only the day it was looked over", async () => {
++  // (track b3, 2026-11-26: the fold is a core/ui/more.js part now; the page's one save is the counting-on check)
++  const { textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
++  const L = await import("../../../qa/first-view-lib.mjs");
++  for (const who of ["family", "renterDebt", "retiredCouple"]) {
++    const r = await L.draw("overview/plan", who);
++    const part = r.root.all().find((e) => e.dataset?.part === "counting");
++    assert.ok(part && part.tagName === "DETAILS" && !part.hasAttribute("open"), `${who}: the fold is shut on the first view`);
++    part.setAttribute("open", ""); part.dispatch?.("toggle");
++    assert.equal(r.calls.saved.length, 0, `${who}: opening it changes nothing in the plan`);
++    const btn = r.root.all().find((e) => e.tagName === "BUTTON" && textOf(e).trim() === "These sound fine");
++    assert.ok(btn, who);
++    btn.click?.() ?? btn.dispatch?.("click");
++    assert.ok(r.calls.saved.length >= 1, `${who}: it saves`);
++    const was = L.planOf(who);
++    for (const s of r.calls.saved) {
++      const now = JSON.parse(s);
++      const moved = [...new Set([...Object.keys(was), ...Object.keys(now)])].filter((k) => JSON.stringify(was[k]) !== JSON.stringify(now[k]));
++      // (setup's applyGuesses makes sure the setup record exists first: an empty `guide.setup.picks`, nothing a person sees)
++      const bare = (g) => { const x = structuredClone(g ?? {}); if (x.setup && x.setup.picks && !Object.keys(x.setup.picks).length) delete x.setup.picks; if (x.setup && !Object.keys(x.setup).length) delete x.setup; return x; };
++      assert.deepEqual(moved.filter((k) => !(k === "guide" && JSON.stringify(bare(now.guide)) === JSON.stringify(bare(was.guide)))), ["assumptions"], `${who}: only the assumptions move`);
++      assert.deepEqual({ ...now.assumptions, reviewedAt: undefined }, { ...was.assumptions, reviewedAt: undefined }, `${who}: and in them only the day`);
++      assert.match(now.assumptions.reviewedAt, /^\d{4}-\d{2}-\d{2}$/);
++    }
++  }
++});
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 5c261b2..c88aa3f 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -52,7 +52,7 @@
+   "overview/monthly-review": {"plan":{"words":210}},
+   "overview/next-best-action": {"plan":{"words":700,"figs":37}},
+   "overview/pages": {"empty":{"words":3970,"figs":4}},
+-  "overview/plan": {"plan":{"words":270}},
++  "overview/plan": {"plan":{"words":230}},
+   "overview/quick": {"plan":{"words":420,"figs":12},"empty":{"words":340}},
+   "property/home": {"plan":{"words":310,"figs":26,"boxes":10}},
+   "property/purchase": {"plan":{"words":200,"figs":11,"boxes":5},"empty":{"words":200,"figs":9,"tiles":2}},
+diff --git a/tests/one-answer-invariance.test.mjs b/tests/one-answer-invariance.test.mjs
+index 7d05155..4a1cfc8 100644
+--- a/tests/one-answer-invariance.test.mjs
++++ b/tests/one-answer-invariance.test.mjs
+@@ -63,6 +63,9 @@ const nextBest = await imp("modules/overview/next-best-action/compute.js");
+ // Plan health score's words of 452408a put back (ha2: one ask for a missing figure, the retirement part in plain words; a no-op on
+ // the score's output before that change): only those words moved, tests/health-score-words.mjs says which
+ const healthWords = await import("./health-score-words.mjs");
++// track b3 (2026-11-26): the match step's words put back, and Your plan's output left out (its figures are checked against
++// 43cb4f0 by tests/ub-b3-plan.test.mjs); tests/ub-b3-words-back.mjs says which words moved
++const { wordsBack, B3_WORDS_MOVED } = await import("./ub-b3-words-back.mjs");
+ 
+ /** The left-overs typed into question 6 that the spending search is tried with (a month: none, a usual one, more than any pay). */
+ const LEFTS = [0, 750, 100000];
+@@ -167,7 +170,9 @@ if (process.env.PRINT) {
+       const s = n?.ready ? n.spare : null;
+       const listed = s ? taxesListedOf(expenses(structuredClone(plan), { today: T }).items, { tax: s.federalTax + s.payrollTax + s.stateTax, state: s.stateKnown ? s.stateTax : 0 }) : 0;
+       assert.ok(Math.abs(listed - (Number(s?.taxesListed) || 0)) < 1e-9, `${name}: the search asks the same rule Next best action does`);
+-      for (const [k, v] of Object.entries(now)) {
++      for (const [k, v0] of Object.entries(now)) {
++        if (B3_WORDS_MOVED.has(k)) continue;
++        const v = wordsBack(v0);
+         const full = digest(v);
+         if (full === was.full[k]) continue;
+         if (stands && MAY_MOVE.includes(k)) { assert.equal(digest(STRIP[k](v)), was.stripped[k], `${name}: ${k} moved outside its retirement answer`); continue; }
+diff --git a/tests/one-answer.test.mjs b/tests/one-answer.test.mjs
+index d7f28ab..2ffe40f 100644
+--- a/tests/one-answer.test.mjs
++++ b/tests/one-answer.test.mjs
+@@ -79,7 +79,8 @@ function planSays(d) {
+   if (!r) return "none";
+   if (r.status === "open") return /Social Security/.test(r.needs ?? "") ? "asks-ss" : "asks";
+   if (r.value === "Not known yet") return "unknown";
+-  return r.value === "The money lasts" ? "lasts" : r.value === "It lasts, just" ? "tight" : /^Runs out/.test(r.value) ? "short" : `? ${r.value}`;
++  // (track b3, j3-01, 2026-11-26: the value names the age it is about, "The money lasts if Ruth stops at 62 and Sam at 70")
++  return /^The money lasts\b/.test(r.value) ? "lasts" : /^It lasts, just\b/.test(r.value) ? "tight" : /^Runs out/.test(r.value) ? "short" : `? ${r.value}`;
+ }
+ /** Quick answers: "Will my money last?" under "answers" (with the plan's answer) or under "needs your numbers first". */
+ function quickSays(d) {
+@@ -266,7 +267,8 @@ test("Your plan and Quick answers quote the answer that stands, with the sentenc
+   assert.deepEqual([a.headline, a.verdict, a.status, a.withoutSs], ["The money lasts", "on track", "ok", "Sam's Social Security"]);
+   assert.equal(a.line, "You plan to spend $33,360 a year. If markets do as well as average, your plan can pay for $85,416 a year; less after a run of bad years (see the Will the money last? page). Sam's Social Security is not counted yet.");
+   const row = yourPlan(retiredCouplePlan(T), { today: T }).groups.flatMap((g) => g.rows).find((x) => x.key === "retire");
+-  assert.deepEqual([row.value, row.status, row.short], ["The money lasts", "ok", "the money lasts"]);
++  // (track b3, j3-01: the row says the age its verdict is about)
++  assert.deepEqual([row.value, row.status, row.short], ["The money lasts if Ruth stops at 62 and Sam at 70", "ok", "the money lasts if Ruth stops at 62 and Sam at 70"]);
+   assert.equal(row.line, "You plan to spend $33,360 a year. If markets do as well as average, your plan can pay for $85,416 a year; less after a run of bad years. Sam's Social Security is not counted yet.");
+   // a checked plan's answer has no such sentence and no withoutSs (the same answer, Sam's typed)
+   const typed = retiredCouplePlan(T); typed.retirement.socialSecurity = { "p-sam": { monthlyAtFRA: 1500 } };
+diff --git a/tests/wording-verify.test.mjs b/tests/wording-verify.test.mjs
+index c7b6d09..68f2cf3 100644
+--- a/tests/wording-verify.test.mjs
++++ b/tests/wording-verify.test.mjs
+@@ -95,8 +95,9 @@ test("Plan summary asks the retirement question as Will the money last? does, an
+ 
+ test("Your plan: a money that only just lasts reads as one phrase inside In short", () => {
+   const a = planOf(migrate(bridgeCouple(T)), { today: T }).head.inShort;
+-  assert.match(a, /, the money only just lasts and you owe about \$[\d,]+ in April\./, a);
+-  assert.match(planOf(migrate(guardRetiree(T)), { today: T }).head.inShort, /and the money only just lasts\.$/);
++  // (track b3, j3-01, 2026-11-26: the phrase names the age it is about, "the money only just lasts if you both stop at 62")
++  assert.match(a, /, the money only just lasts(?: if [^,.]+?)? and you owe about \$[\d,]+ in April\./, a);
++  assert.match(planOf(migrate(guardRetiree(T)), { today: T }).head.inShort, /and the money only just lasts(?: if [^,.]+?)?\.$/);
+   assert.ok(!/lasts, just/.test(a));
+ });
+ 
+-- 
+2.43.0
+

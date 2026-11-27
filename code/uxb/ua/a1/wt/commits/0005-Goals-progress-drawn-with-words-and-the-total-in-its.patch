@@ -1,0 +1,132 @@
+From c9c91c6 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 27 Nov 2026 00:46:18 +0000
+Subject: [PATCH 5/5] Goals: progress drawn with words, and the total in its
+ tile
+
+Each goal's bar comes from the shared helper with its words, green once
+reached, none for a goal with no amount; the Saved so far tile gets a bar of
+the total. No compute change, no words change.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                        |  1 +
+ modules/goals/goals/README.md       |  7 +++++++
+ modules/goals/goals/module.test.mjs | 31 +++++++++++++++++++++++++++++
+ modules/goals/goals/view.js         | 13 ++++++++++--
+ 4 files changed, 50 insertions(+), 2 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 5acd6a3..d4178f6 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Goals draws progress with words: for the invented family Ana and Bo each goal's bar now tells a screen reader "Emergency fund: 57% saved", the "Saved so far" tile ($20,200 of $181,780) has its own bar (11%), a reached goal's bar is green, and a goal with no amount yet no longer shows an empty bar. No words on the page and no figure change.
+ - [design:claude-b] Expenses draws each share of the month: for the invented family Ana and Bo every bill in the list now has a bar under its line, as long as its amount beside the biggest bill's (the mortgage payment, $1,980, is the full width; to a screen reader "Mortgage payment: 34% of your monthly spending"), and each of the two tiles "Bills you have to pay" $4,768 and "Could be cut" $1,058 has a bar of its own share of the month inside it (82% and 18%). Where two bills share a kind, "Where it goes" carries the bars by kind instead (never both). Each bar says its share in words to a screen reader. No figure changes.
+ - [design:claude-b] Debts shows when each debt ends as a picture, one tap away: under the list a quiet row "When each debt ends" says "all by Jul 2030" for the invented Riley (24, three cards and a car loan); open, each debt has its month and a bar on one scale, soonest first (Visa card August 2029, "2 years 9 months from now; 4 years 7 months without your payoff plan"), the bar's faded end being the time the payoff plan saves, every bar on one scale so each length is its months. A payment that does not cover the interest ends in red, and when only the payoff plan ends that debt the shut row says "1 only on your plan" instead of a last month; a debt with no rate yet says "not known yet". The sentence about the payoff plan moved inside the row, so the first view has 20 fewer words. No figure changes.
+ - [design:claude-b] Net worth draws its history: for the invented family Ana and Bo the tile read "+$1,500 since 11/1/2026" and now reads "+$1,500 since 11/1/2026 (+0.5%)" with a small line of every saved total up to today under it, its first date ("1/1/2026") under its left end and "today" under its right (only once there are two points, never while the figure is mostly our guesses); a change of more than 100% (mostly accounts added since) is said in dollars only. Over time's list of dated totals, each with its Remove, now waits one tap away in the quiet row "Saved totals", which says how many and the last day ("6, last 11/1/2026"). No figure changes.
+diff --git a/modules/goals/goals/README.md b/modules/goals/goals/README.md
+index d32f4ee..504acc5 100644
+--- a/modules/goals/goals/README.md
++++ b/modules/goals/goals/README.md
+@@ -58,6 +58,13 @@ No date: needed/projected are null, status "no date". Date in the past and not d
+ ## Tests
+ `module.test.mjs`: cash vs bond rate by horizon, inflation of the target, pmtToReach and fv agreement, linked accounts, done/past due/no amount, totals.
+ 
++## Progress drawn (F-024, 2026-11-26, claude-b) -- `core/ui/spark.js`
++- Each goal's bar is drawn by the shared helper and says in words what it shows (`progressWords`: "57% saved", never
++  "100%" before it is reached, "reached" at the full bar, "under 1% saved" for a sliver); green once the goal is reached.
++- A goal with no amount yet has no bar (it had an empty track).
++- The "Saved so far" tile has one bar of the total ("All goals together: 11% saved").
++- No words on the page change; no compute output changes.
++
+ ## Ideas / not yet
+ - Several funding accounts per goal in the form (the data shape already allows it).
+ - Goal-seek ("what date can I afford?") and priority-based allocation of a fixed monthly amount (phase 9 `scenarios/goal-seek`).
+diff --git a/modules/goals/goals/module.test.mjs b/modules/goals/goals/module.test.mjs
+index efc2b45..d294a41 100644
+--- a/modules/goals/goals/module.test.mjs
++++ b/modules/goals/goals/module.test.mjs
+@@ -701,3 +701,34 @@ test("the add form: three boxes first, the other seven under the kit's More deta
+   const edit = s.root.all().find((e) => e.tagName === "FORM");
+   assert.equal(edit.all().find((e) => e.tagName === "DETAILS").hasAttribute("open"), true);
+ });
++
++// ---- the numbers drawn (F-024): progress as a bar on every goal with an amount, and the total in its tile ----------------------
++test("F-024 words: a goal's bar says how much is saved in whole percent; 'reached' only at the full bar", async () => {
++  const { progressWords } = await import("./view.js");
++  assert.equal(progressWords(0.574), "57% saved");
++  assert.equal(progressWords(0.996), "99% saved", "not '100% saved' before it is reached");
++  assert.equal(progressWords(1), "reached");
++  assert.equal(progressWords(1.4), "reached");
++  assert.equal(progressWords(0.002), "under 1% saved");
++  assert.equal(progressWords(0), "0% saved");
++});
++
++test("F-024 page: the invented family's goals each have a bar with its words, the total has one in its tile; green once reached; none without an amount", async () => {
++  const { textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
++  const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
++  const s = await drawGoals(familyPlan(V_TODAY));
++  const pics = () => s.root.all().filter((e) => e.tagName === "SVG");
++  assert.deepEqual(pics().map((e) => e.getAttribute("aria-label")), ["All goals together: 11% saved", "Emergency fund: 57% saved", "Replace Bo's car: 13% saved", "Cy's college: 3% saved", "Japan trip: 15% saved"]);
++  for (const e of pics()) { assert.equal(e.getAttribute("role"), "img"); assert.equal(textOf(e), ""); }
++  assert.equal(s.root.all().filter((e) => /\bprogress\b/.test(e.className ?? "")).length, 0, "the old hand-drawn bars are gone");
++  // a goal reached is green; a goal with no amount yet has no empty track
++  const p = familyPlan(V_TODAY);
++  p.goals[0].saved = p.goals[0].target;
++  p.goals.push({ id: "g-new", name: "Someday boat", target: 0, saved: 0, monthly: 0 });
++  const t = await drawGoals(p);
++  const labels = t.root.all().filter((e) => e.tagName === "SVG").map((e) => e.getAttribute("aria-label"));
++  assert.ok(labels.includes(`${p.goals[0].name}: reached`), labels.join(" | "));
++  assert.ok(!labels.some((w) => /Someday boat/.test(w)), "no bar on a goal with no amount");
++  const done = t.root.all().find((e) => e.tagName === "SVG" && e.getAttribute("aria-label") === `${p.goals[0].name}: reached`);
++  assert.equal(done.all().filter((e) => e.tagName === "RECT").at(-1).getAttribute("fill"), "var(--ok)");
++});
+diff --git a/modules/goals/goals/view.js b/modules/goals/goals/view.js
+index f7d2a0f..34919f3 100644
+--- a/modules/goals/goals/view.js
++++ b/modules/goals/goals/view.js
+@@ -4,6 +4,10 @@ import { compute, PRIORITIES, GOAL_ICONS, plannerFor, plannerFigure, plannerDiff
+ import { goalsBehind } from "../../overview/alerts/compute.js";
+ import { isGuess } from "../../../core/estimate/index.js";
+ import { parts } from "../../../core/ui/more.js";
++import { progress } from "../../../core/ui/spark.js";
++
++/** The words of a goal's bar for a screen reader: "58% saved", and "reached" at the full bar. */
++export const progressWords = (share) => (share >= 1 ? "reached" : share > 0 && share < 0.005 ? "under 1% saved" : `${Math.min(99, Math.round(share * 100))}% saved`);
+ 
+ /** The one quiet row under the goals (gap list, next 60, item 12): its title is pinned in qa/first-view-lib.mjs. */
+ export const CHANCE_TITLE = "Chance of reaching each goal";
+@@ -81,9 +85,13 @@ export function render(root, ctx) {
+       ui.h("p", { class: "muted small" }, "A good first goal is an emergency fund: three to six months of the bills you must pay."),
+     ));
+   } else {
++    // the numbers drawn (F-024): "saved so far, of the total" as one bar in its tile; nothing while no goal has an amount
++    const savedTile = ui.stat("Saved so far", fmt.money(d.totalFunded, cur), `of ${fmt.money(d.totalTarget, cur)} in total`);
++    const savedBar = d.totalTarget > 0 ? progress(d.totalFunded / d.totalTarget, { label: `All goals together: ${progressWords(d.totalFunded / d.totalTarget)}` }) : null;
++    if (savedBar) savedTile.append(ui.h("div", { style: { marginTop: "8px" } }, savedBar));
+     root.append(ui.card(null, ui.row(
+       ui.stat("Goals", String(d.count), d.done ? `${d.done} reached` : "none reached yet"),
+-      ui.stat("Saved so far", fmt.money(d.totalFunded, cur), `of ${fmt.money(d.totalTarget, cur)} in total`),
++      savedTile,
+       ui.stat("Needed each month", fmt.money(Math.max(0, d.neededMonthly - cashMonthly), cur), [
+         d.dueNow > 0 ? (dueNowSaid > 0 ? `for the goals still ahead; ${fmt.money(dueNowSaid, cur)} is due now on goals whose date has passed` : "for the goals still ahead; a goal's date has passed (below)") : d.contributing ? `you are putting in ${fmt.money(d.contributing, cur)}` : "to reach every dated goal on time",
+         fromCash.size ? `; bills due soon (${fmt.money([...fromCash.values()].reduce((t, x) => t + x.amount, 0), cur)}) come from savings` : ""].join("")),
+@@ -182,7 +190,8 @@ export function render(root, ctx) {
+         ui.h("span", { class: "body" },
+           ui.h("div", { class: "t" }, g.name, " ", ui.h("span", { class: `pill ${k}` }, t), g.priority === 1 ? ui.h("span", { class: "pill" }, "must have") : null, broken.has(g.id) ? ui.h("span", { class: "pill warn" }, "check account") : null),
+           ui.h("div", { class: "d" }, sub(g)),
+-          ui.h("div", { class: "progress", style: { margin: "6px 0 0" } }, ui.h("span", { style: { width: `${Math.round(g.progress * 100)}%` } })),
++          // its progress as a bar, said in words for a screen reader; green once reached; none for a goal with no amount yet
++          g.status === "no amount" || !(g.targetThen > 0) ? null : ui.h("div", { style: { margin: "6px 0 0" } }, progress(g.progress, { label: `${g.name}: ${progressWords(g.progress)}`, tone: g.status === "done" ? "ok" : "accent" })),
+           // the costing page is the row's last line, under the bar with clear space above it: in the middle of the row a tap
+           // meant for the goal went to the link (F4)
+           (() => { const pl = plannerFor(g); if (!pl) return null; const f = figureOf(plans.get(g.id) ?? g, g); const say = differs(plans.get(g.id) ?? g, f) ? `The ${pl.label} page puts it at ${fmt.money(f.shown ?? f.amount, cur)} ${f.words} ›` : `What it costs: ${pl.label} ›`;
+-- 
+2.43.0
+
