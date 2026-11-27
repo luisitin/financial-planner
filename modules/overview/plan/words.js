@@ -41,6 +41,9 @@ export function goalsWords(gl, gb, money, { guessed = new Set(), short = false }
   const behind = gb?.behind ?? [], late = gb?.pastDue?.length ?? 0, queued = gb?.queued ?? [];
   const ours = behind.filter((g) => guessed.has(g.id)).length, blank = (gl.goals ?? []).filter((g) => g.status === "no amount").length;
   const turn = gb?.turn ? monthYear(gb.turn) : "";
+  // no date and nothing going in: not started, never "on track" (j1-goals-on-track: an emergency fund at 1.1 of 6 months
+  // with $0 a month read "all on track")
+  const notStarted = (gl.goals ?? []).filter((g) => g.status === "no date" && !(Number(g.monthly) > 0) && Number(g.remaining) > 0).length;
   const n = behind.length;
   // `short` (the Dashboard's tile, critic F5: four lines at 320 px): a need worked out only from our amounts is left to Goals and
   // Your plan ("1 goal behind by our guess of its amount; 1 needs an amount"); one on an amount the person gave keeps it (w017)
@@ -52,8 +55,12 @@ export function goalsWords(gl, gb, money, { guessed = new Set(), short = false }
     queued.length ? (queued.length === gl.count ? `${gl.count === 1 ? "starts" : "they start"} in ${turn}, after your earlier steps` : `${queued.length} start${queued.length === 1 ? "s" : ""} in ${turn}`) : null,
     late ? `${late} past ${late === 1 ? "its date" : "their dates"}` : null,
     blank ? `${blank} ${blank === 1 ? "needs an amount" : "need amounts"}` : null,
+    notStarted ? `${gl.count === 1 ? "" : `${notStarted} `}not started: no monthly amount yet` : null,
   ].filter(Boolean).join("; ") || "all on track";
 }
+
+/** A goal not started (no date, nothing going in, still short): the rule goalsWords and Your plan's row share. */
+export const notStartedGoal = (g) => g?.status === "no date" && !(Number(g.monthly) > 0) && Number(g.remaining) > 0;
 
 /**
  * Would anyone need life cover from this household's pay? Not retired, pay on file, and children or a second adult.

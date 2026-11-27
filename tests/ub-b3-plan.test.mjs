@@ -233,3 +233,21 @@ test("item 3: no 'Nothing urgent' while answers wait: say what they wait for and
   assert.deepEqual(d.head.waiting, { n: 3, line: "3 answers below are waiting for your spending.", link: "Add your spending ›", href: "#/overview/setup/spend?back=done&from=plan" });
   assert.equal(planOf(Personas.finishSetup("sam", Personas.sam(T), T), { today: T }).head.waiting, null, "with moves, nothing waits");
 });
+
+test("item 4: a goal with no date and nothing going in is not started, never on track; one goal is named", async () => {
+  const { renterDebtPlan } = await import("../qa/fixtures/renter-debt-plan.mjs");
+  const { goalsWords } = await import("../modules/overview/plan/words.js");
+  const p = migrate(renterDebtPlan(T));
+  const row = planOf(p, { today: T }).groups.flatMap((g) => g.rows).find((r) => r.key === "goals");
+  assert.equal(row.line, "Emergency fund: $1,000 of $14,500; not started: no monthly amount yet.");
+  assert.equal(row.status, "calm", "never green");
+  // the Dashboard's tile reads the same words
+  assert.equal(goalsWords({ count: 1, goals: [{ status: "no date", monthly: 0, remaining: 13500 }] }, { behind: [] }, money), "not started: no monthly amount yet");
+  assert.equal(goalsWords({ count: 2, goals: [{ status: "no date", monthly: 0, remaining: 1 }, { status: "on track", monthly: 50, remaining: 9 }] }, { behind: [] }, money), "1 not started: no monthly amount yet");
+  assert.equal(goalsWords({ count: 1, goals: [{ status: "no date", monthly: 25, remaining: 1 }] }, { behind: [] }, money), "all on track", "money going in, no date: as before");
+  // the saved debt plan, when paying off debt is one of the things worked toward, is a row of its own
+  p.guide.setup = { ...(p.guide.setup ?? {}), focus: ["debt"] };
+  p.debtPlan = { ...(p.debtPlan ?? {}), extra: 50 };
+  const row2 = planOf(p, { today: T }).groups.flatMap((g) => g.rows).find((r) => r.key === "goals");
+  assert.match(row2.line, /^Emergency fund: \$1,000 of \$14,500; not started: no monthly amount yet\. Paying off debt: done by [A-Z][a-z]+ 20\d\d\.$/);
+});

@@ -170,3 +170,7 @@ Credit cards and Car loan: debt-free by March 2029" / "That is the $400 they ask
   `.pl-ans`; the Dashboard does the same at 320 px).
 - With no move and answers still "Not worked out yet", What to do next says what they wait for (`head.waiting`: "3 answers
   below are waiting for your spending." and an outlined "Add your spending ›" to the first gap), never "Nothing urgent" (p1-01).
+- Goals row (j1-goals-on-track): a goal with no date and nothing going in is "not started: no monthly amount yet" (plan/words.js
+  `notStartedGoal`, in `goalsWords`, so the Dashboard's tile says it too) and the row is grey, never green; one goal is named
+  with its figures ("Emergency fund: $1,000 of $14,500; ..."); with paying off debt picked and a debt plan saved, "Paying off
+  debt: done by March 2029." follows.

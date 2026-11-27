@@ -20,7 +20,8 @@ import { money as fmtMoney } from "../../../core/format.js";
 import { pathSummary, resultOrder, PATH_ID } from "../guide/compute.js";
 import { overTarget, monthsNear } from "../../../core/words.js";
 import { ACCOUNT_TYPES } from "../../balance/net-worth/compute.js";
-import { goalsWords, guessedGoals, guessList, notCounted, monthYear, smallChangesHelp } from "./words.js";
+import { goalsWords, guessedGoals, guessList, notCounted, monthYear, smallChangesHelp, notStartedGoal } from "./words.js";
+const setupFocus = (plan) => (Array.isArray(plan?.guide?.setup?.focus) ? plan.guide.setup.focus : []);
 import { savingVerdict } from "../../retirement/projection/compute.js";
 import { compute as federalOf, partnersAnswer } from "../../taxes/federal/compute.js";
 import { fullSteps } from "../../taxes/withholding/compute.js";
@@ -231,7 +232,14 @@ const ROW = {
     // goal is counted
     const typedBehind = gb.behind.some((g) => !guessed.has(g.id));
     const blank = (gl.goals ?? []).some((g) => g.status === "no amount");
-    return { value: null, line: `${gl.count} goal${gl.count === 1 ? "" : "s"}: ${words}.`, status: typedBehind || gb.pastDue.length ? "warn" : gb.behind.length || blank ? "calm" : "ok", guessed: guessed.size > 0, figure: gl.count };
+    const notStarted = (gl.goals ?? []).some(notStartedGoal);
+    // one goal is named with its figures ("Emergency fund: $1,000 of $14,500; not started: no monthly amount yet"); the saved
+    // debt plan, when paying off debt is one of the things worked toward, is a row of its own (j1-goals-on-track)
+    const one = gl.count === 1 ? gl.goals[0] : null;
+    const head = one ? `${one.name}: ${S.money(one.funded ?? one.saved ?? 0)} of ${S.money(one.targetThen ?? one.target ?? 0)}` : `${gl.count} goals`;
+    const dp = (() => { try { return S.nba()?.debtPlan ?? null; } catch { return null; } })();
+    const debtLine = dp?.until && (setupFocus(plan).includes("debt")) ? ` Paying off debt: done by ${monthYear(dp.until)}.` : "";
+    return { value: null, line: `${head}${one && words === "all on track" ? ", on track" : `${one ? "; " : ": "}${words}`}.${debtLine}`, status: typedBehind || gb.pastDue.length ? "warn" : gb.behind.length || blank || notStarted ? "calm" : "ok", guessed: guessed.size > 0, figure: gl.count };
   },
   home(S, plan) {
     const h = S.house();
