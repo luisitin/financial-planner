@@ -57,7 +57,9 @@ export function compute(plan, params = {}) {
   const warnings = [];
   if (people.length && !people.some((p) => p.role === "self")) warnings.push('Nobody is marked as "Me". Pick yourself so the plan knows whose retirement age to use.');
   if (people.filter((p) => p.role === "self").length > 1) warnings.push('More than one person is marked as "Me". Only one should be.');
-  if (adults.length >= 2 && (plan.household?.filingStatus ?? "single") === "single") warnings.push("Two adults but the tax filing status is Single. Change it if you file together.");
+  // two unmarried partners (an adult whose relation is "partner") each file their own return as a single person: nothing to
+  // change (IRS Pub. 501; track b3, j2-F35: Needs attention told them to change their filing status)
+  if (adults.length >= 2 && (plan.household?.filingStatus ?? "single") === "single" && !adults.some((p) => p.relation === "partner")) warnings.push("Two adults but the tax filing status is Single. Change it if you file together.");
   if (adults.length === 1 && MARRIED.includes(plan.household?.filingStatus)) warnings.push(`One adult but the tax filing status is ${FILING_STATUSES[plan.household.filingStatus]}. Change it if you no longer file as a married couple.`);
   for (const p of people) {
     // a name in a sentence: "You" for the unnamed first adult ("Me"), "Your spouse", the name, or "Someone" with none

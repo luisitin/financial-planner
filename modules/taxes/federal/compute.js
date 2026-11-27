@@ -584,8 +584,17 @@ export function taxInputs(plan, params = {}) {
   // "Me"; the children on the higher earner's return (the Which way to file page's convention). The engine adds the two
   // returns up (core/math/tax.js separateTax); `separate` holds each spouse's inputs.
   let separate = null;
-  if (filingStatus === "married_separate" && adults.length >= 2) {
-    const two = adults.slice(0, 2);
+  // unmarried partners (Get started's "Me and my partner": the second adult's relation "partner", filing Single) are two
+  // people who each file their own return (IRS Pub. 501: an unmarried person files as single, or head of household, on their
+  // own income; each claims their own standard deduction). Where every pay and business line names one of the two, the
+  // household is worked as two Single returns by the same builder as filing separately (each partner's own pay and saving,
+  // income in neither name split in half, the children on the higher earner's return as a Single return: head of household
+  // is not assumed). Where a pay line names no one, the plan cannot tell whose pay is whose: one return as before, and the
+  // pages print no April verdict (`partners.separate` false). Married households and one adult never get here (j2-F35)
+  const partnerOf = filingStatus === "single" && me && adults.length >= 2 ? adults.find((p) => p !== me && p.relation === "partner") ?? null : null;
+  const partners = partnerOf ? { names: [me.name ?? null, partnerOf.name ?? null], ids: [me.id, partnerOf.id], separate: [...payItems, ...businessItems].every((x) => x.personId === me.id || x.personId === partnerOf.id) } : null;
+  if ((filingStatus === "married_separate" && adults.length >= 2) || partners?.separate) {
+    const two = partners ? [me, partnerOf] : adults.slice(0, 2);
     // a row named for someone on neither return (a third adult) is treated as in neither name, as a joint return would count it
     const shareOf = (x, p, payLike) => { const o = adultOf(x.personId); const own = o && two.includes(o) ? o : null; return own ? (own === p ? 1 : 0) : payLike ? (p === me ? 1 : 0) : 0.5; };
     const sumFor = (p, types, payLike = false) => active.filter((x) => types.includes(x.type)).reduce((s, x) => s + x.yearly * shareOf(x, p, payLike), 0);
@@ -634,16 +643,18 @@ export function taxInputs(plan, params = {}) {
     if (gains.netLong > 0) sources.push({ key: "longGains", label: "Long-term gains", amount: gains.netLong, from: "plan", detail: "Capital gains page, each return's own" });
     if (gains.netLoss < 0) sources.push({ key: "loss", label: "Capital loss allowed", amount: gains.lossAllowed, from: "plan", detail: "Capital gains page, each return's own" });
     const sums = Object.fromEntries(SEPARATE_FIELDS.map((f) => [f, separate.reduce((s, x) => s + (Number(x[f]) || 0), 0)]));
-    inputs = { ...inputs, ...sums, separate, separateTo: me ? me.id : separate[0].personId };   // an amount another page adds lands on Me's return
-    notes.push(`Filing separately is two returns: ${separate.map((x) => (W.isYou(x.name) ? "yours" : W.nameOf(x.name))).join(" and ")}, each with their own pay, saving and income; income in neither name and the figures typed here are split in half${dependentsUnder17 + otherDependents > 0 ? `, and ${dependentsUnder17 + otherDependents === 1 ? "the child is" : "the children are"} on ${W.nameOf(carrier.name)} return` : ""}.`);
+    inputs = { ...inputs, ...sums, separate, separateTo: me ? me.id : separate[0].personId, ...(partners ? { partners: true } : {}) };   // an amount another page adds lands on Me's return
+    if (partners) notes.push(`Worked out as two returns, each with its own pay and standard deduction${dependentsUnder17 + otherDependents > 0 ? `; ${dependentsUnder17 + otherDependents === 1 ? "the child is" : "the children are"} on ${W.nameOf(carrier.name)} return` : ""}. Income in neither name is split in half.`);
+    else notes.push(`Filing separately is two returns: ${separate.map((x) => (W.isYou(x.name) ? "yours" : W.nameOf(x.name))).join(" and ")}, each with their own pay, saving and income; income in neither name and the figures typed here are split in half${dependentsUnder17 + otherDependents > 0 ? `, and ${dependentsUnder17 + otherDependents === 1 ? "the child is" : "the children are"} on ${W.nameOf(carrier.name)} return` : ""}.`);
   }
   // income on the page that is not counted this year (ended, not started, one-time) is not "nothing on the Income page"
   // (Review 2026-11-06, verifier follow-up: H-0221 and H-0228, whose pay ended this year)
   if (nothingCounted) notes.push(uncounted.length ? `Nothing on the Income page is counted for ${year}.${uncountedWords(uncounted) ? ` ${uncountedWords(uncounted)}` : ""} The estimate is built from what you type below.` : "Nothing on the Income page yet: the estimate is built from what you type below.");
-  if (adults.length >= 2 && filingStatus === "single") notes.push("Two adults but the filing status is Single (People page). Married couples usually file together.");
+  if (adults.length >= 2 && filingStatus === "single" && !partners) notes.push("Two adults but the filing status is Single (People page). Married couples usually file together.");
+  if (partners && !partners.separate) notes.push("Each of you files your own return, but some pay on the Income page names neither of you, so this works it out as one return for both for now, and it reads high.");
   if (filingStatus === "married_separate" && socialSecurity > 0 && !livedApart) notes.push("Filing separately while living together, up to 85% of Social Security is taxed from the first dollar. If you and your spouse lived apart all year, check that box under Year and people.");
   return {
-    year, params: P, filingStatus, livedApart, inputs, sources, notes, itemized, people: { ages65plus, dependentsUnder17, otherDependents, adults: adults.length }, pretax401k, gains, separate,
+    year, params: P, filingStatus, livedApart, inputs, sources, notes, ...(partners ? { partners } : {}), itemized, people: { ages65plus, dependentsUnder17, otherDependents, adults: adults.length }, pretax401k, gains, separate,
     standard: separate ? separate.reduce((s, x) => s + standardDeduction(filingStatus, P, { ages65plus: x.ages65plus, blind: x.blind }), 0) : standardDeduction(filingStatus, P, { ages65plus, blind: inputs.blind }),
     k401: { people: k401People, excluded: pretax401k, inIncome: k401Over, year: L.kindYear["401k"] },
     ira: { people: iraPeople, deductible: iraDeductible, over: iraOver, year: L.kindYear.ira },
@@ -655,6 +666,34 @@ export function taxInputs(plan, params = {}) {
     ...(rothMatch > 0 ? { rothMatch } : {}),
     care,   // last: the AI explain digest sends the figures breadth first, and this detail must not crowd out the result
   };
+}
+
+/**
+ * The answer for two unmarried partners (taxInputs `partners`), said the same on the Federal estimate and Your plan (j2-F35):
+ * each one files their own return, so there is never one tax figure or one April figure for the two of them.
+ *   each: [{ name, tax }] (each return's federal tax, the adult marked "Me" first), or null when the plan cannot tell whose
+ *     pay is whose (a pay line names neither of them);
+ *   rets: [{ name, tax, withheld, balance, verdict }] (withholding byReturn: each return's own paychecks, IRC 31(a)), or null
+ *     when what the paychecks take out is not known.
+ * -> { case, head, now, lede }. With `rets`: each one's own April ("Dee would owe about $2,590 in April; Kim would get about
+ * $2,590 back") and the figures under it, person by person ("Kim: about $5,260 of federal tax for 2026; Kim's paychecks take
+ * out about $7,850. ..."). Without: each return's tax and "We can't yet say what each of you owes or gets back in April."
+ * Unnamed pay: no figure at all (one return for both reads high).
+ */
+export function partnersAnswer(each, { year, money, rets = null }) {
+  const head = "You each file your own tax return", cannot = "We can't yet say what each of you owes or gets back in April";
+  if (!Array.isArray(each) || each.length < 2) return { case: "partners-unnamed", head, now: head, lede: `${cannot}: some pay on the Income page names neither of you, so it is not known whose return it is on.` };
+  const you = (x) => W.isYou(x.name);
+  const Who = (x) => (you(x) ? "You" : x.name || "Your partner"), whose = (x) => (you(x) ? "your" : `${x.name || "your partner"}'s`);
+  const taxOf = (x) => (x.tax < 0.5 ? `no federal tax for ${year}` : `about ${money(x.tax)} of federal tax for ${year}`);
+  if (Array.isArray(rets) && rets.length > 1) {
+    const one = (x) => (x.verdict === "owe" ? `${Who(x)} would owe about ${money(x.balance)} in April` : x.verdict === "refund" ? `${Who(x)} would get about ${money(-x.balance)} back` : null);
+    const said = rets.map(one).filter(Boolean);
+    const h = said.length ? said.join("; ") : "About right for each of you: no big bill or refund";
+    const lede = `${rets.map((x) => `${Who(x)}: ${taxOf(x)}; ${whose(x)} paychecks take out about ${money(x.withheld)}.`).join(" ")} You each file your own return, so one's refund cannot pay the other's bill.`;
+    return { case: "partners", head: h, now: said.length ? `Now ${said.map((s, i) => (i ? s : s.replace(/^You /, "you "))).join("; ")}` : `Now about right for each of you`, lede };
+  }
+  return { case: "partners", head, now: head, lede: `${each.map((x) => `${Who(x)}: ${taxOf(x)}.`).join(" ")} ${cannot}: type what each paycheck takes out on the Withholding check.` };
 }
 
 /**

@@ -206,3 +206,10 @@ not the whole year's: the widow who had taken her required $16,078 and spends mo
 - With nothing earned on file: a filled "Add your income"; no $0 tiles or $0 quarters (T3).
 - A save's green line is drawn at the foot of the page (the shell repeats it at the bottom of the screen): drawn above the form it moved "Save payments" 76 px under the thumb (T4, its estimated part).
 - With nothing earned on file the form below is folded, so "Add your income" is the one filled button.
+
+## Unmarried partners (2026-11-29, owner's usability review j2-F35, track b3)
+Two adults who are partners, not married, each file their own Single return (IRS Pub. 501). Where every pay names one of
+them, this page takes each return's own answer from `taxes/withholding` byReturn (`splitStatus` "single": each one's own
+paychecks pay their own return, IRC 31(a)) and says "You each file your own return", never "filing separately" (a married
+status) and never the two returns' tax added up as the answer. Where a pay names neither of them (`partners.separate` false)
+it gives no April figure. Formulas and hand-worked figures: `modules/taxes/federal/README.md` "Unmarried partners".

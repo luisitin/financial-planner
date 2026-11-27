@@ -8,7 +8,7 @@
 //   MT_LEAD, sentence, pushSentence, rowsOf, returnRows, howSays, heroLine, optionsLine   the words, one written sentence
 //                   per case (docs/OPTIONAL.md R5); on screen it is "a second tax check (the alternative minimum tax)".
 // README "The other way the tax is worked out (minimum tax)".
-import { federalTax, minimumTaxOn } from "../../../core/math/tax.js";
+import { federalTax, minimumTaxOn, isSeparateReturns } from "../../../core/math/tax.js";
 import { itemizedTotal } from "./compute.js";
 import { amtTableFor } from "./data/amt.js";
 import * as W from "../../../core/words.js";
@@ -69,7 +69,7 @@ export function minimumTaxStep({ plan, fed, inputs }) {
   if (!table) return { inputs };
   const spread = isoSpreadOf(plan, fed.year), P = fed.params, salts = saltOf(plan, fed);
   let next;
-  if (inputs.filingStatus === "married_separate" && Array.isArray(inputs.separate) && inputs.separate.length) {
+  if (isSeparateReturns(inputs)) {
     const who = spreadReturn(plan, inputs);
     next = { ...inputs, separate: inputs.separate.map((part, i) => ({ ...part, amt: { table, salt: salts[i] ?? 0, preference: part.personId === who ? spread : 0 } })) };
   } else next = { ...inputs, amt: { table, salt: salts[0] ?? 0, preference: spread } };

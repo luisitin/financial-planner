@@ -22,6 +22,8 @@ import { overTarget, monthsNear } from "../../../core/words.js";
 import { ACCOUNT_TYPES } from "../../balance/net-worth/compute.js";
 import { goalsWords, guessedGoals, guessList, notCounted, monthYear, smallChangesHelp } from "./words.js";
 import { savingVerdict } from "../../retirement/projection/compute.js";
+import { compute as federalOf, partnersAnswer } from "../../taxes/federal/compute.js";
+import { fullSteps } from "../../taxes/withholding/compute.js";
 
 export const GROUP_TITLES = ["Right now", "Family and retirement", "Goals and this year's tax"];
 /** How many of our guesses Your plan lists before pointing at the page with all of them. */
@@ -58,6 +60,13 @@ function sources(plan, today, passedKeys = []) {
     house: once("house", () => houseOf(plan, { today })),
     college: once("college", () => educationOf(plan, { today })),
     gap: once("gap", () => retirementGap(plan)),
+    // two unmarried partners (taxes/federal taxInputs `partners`): each one's own return, never one April figure (j2-F35)
+    partners: once("partners", () => {
+      const f = federalOf(plan, { today });
+      if (!f.partners) return null;
+      const rets = f.partners.separate ? fullSteps(plan, f, { today }).returns : null;
+      return { year: f.year, each: Array.isArray(rets) && rets.length > 1 ? rets.map((x) => ({ name: x.name, tax: Number(x.total) || 0 })) : null };
+    }),
   };
 }
 
@@ -235,6 +244,14 @@ const ROW = {
   taxes(S, plan) {
     const a = S.taxes();
     if (!a) return open("your pay", "#/cashflow/income");
+    // unmarried partners: each files their own return (j2-F35). Each pay named: each one's own April, person by person, the
+    // same words as Quick answers and the Withholding check (withholding byReturn on two Single returns), never a sum; a pay
+    // that names neither of them: no April answer, and the row opens Income to say whose pay is whose. No tax clause in
+    // "In short" either way
+    const pt = S.partners();
+    if (pt) return pt.each
+      ? { value: null, line: `${a.headline}. ${a.line}`, status: a.status === "warn" ? "warn" : "ok", short: null, guessed: plan?.taxes?.thisYear?.withheldTyped !== true, figure: null }
+      : { value: null, line: `${a.headline}. ${partnersAnswer(null, { year: pt.year, money: S.money }).lede}`, status: "calm", short: null, guessed: false, figure: null, href: "#/cashflow/income?from=plan" };
     return { value: a.headline.length <= VALUE_MAX ? a.headline : null, line: a.headline.length <= VALUE_MAX ? a.line : `${a.headline}. ${a.line}`, status: a.status === "warn" ? "warn" : "ok", short: /^About right/.test(a.headline) ? "no big tax bill or refund" : /^Owe /.test(a.headline) ? `you ${lower(a.headline)}` : startsWithName(a.headline, plan) ? a.headline : lower(a.headline), guessed: plan?.taxes?.thisYear?.withheldTyped !== true, figure: a.headline };
   },
 };

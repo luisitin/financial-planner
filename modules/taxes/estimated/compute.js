@@ -120,7 +120,10 @@ export function compute(plan, params = {}) {
     const sch = schedule({ year: fed.year, today, needsEstimates: r.needsEstimates, toPayByEstimates: r.toPayByEstimates, paidList: paidList.map((x) => x * share) });
     return { ...r, ...sch, balanceAtFiling: r.balance, penaltyRisk: r.needsEstimates && r.paid + 1 < r.toPayByEstimates && !!sch.lateQuarter };
   }) ?? null;
-  return { year: fed.year, filingStatus: fed.filingStatus, totalTax, creditsBack: yt.back, seTax: yt.se, withholding: wh.projected, withholdingFrom, withholdingDetail: wh, harbour, toPayByEstimates, perQuarter, quarters, paid, remaining, behind, overdue, nextDue, balanceAtFiling, lateQuarter, penaltyRisk: needsEstimates && paid + 1 < toPayByEstimates && !!lateQuarter, needsEstimates, paidTyped: !!t.estimated?.typedAt || paid > 0, hasPrior: harbour.prior !== null, priorTax: t.priorYear?.tax ?? null, priorAgi: t.priorYear?.agi ?? null, notes, hasIncome, balanceAfterWithholding, returns, ...(holdBack ? { holdBack } : {}) };
+  return { year: fed.year, filingStatus: fed.filingStatus, totalTax, creditsBack: yt.back, seTax: yt.se, withholding: wh.projected, withholdingFrom, withholdingDetail: wh, harbour, toPayByEstimates, perQuarter, quarters, paid, remaining, behind, overdue, nextDue, balanceAtFiling, lateQuarter, penaltyRisk: needsEstimates && paid + 1 < toPayByEstimates && !!lateQuarter, needsEstimates, paidTyped: !!t.estimated?.typedAt || paid > 0, hasPrior: harbour.prior !== null, priorTax: t.priorYear?.tax ?? null, priorAgi: t.priorYear?.agi ?? null, notes, hasIncome, balanceAfterWithholding, returns, ...(holdBack ? { holdBack } : {}),
+    // two unmarried partners (taxes/federal `partners`): `separate` false when the plan cannot tell whose pay is whose, and the
+    // page then says no April answer (j2-F35); absent for everyone else
+    ...(fed.partners ? { partners: { separate: !!fed.partners.separate } } : {}) };
 }
 
 /**

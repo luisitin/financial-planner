@@ -197,8 +197,15 @@ export function careCredit(care, agi, status, params) {
  *   (minimumTaxOn) and added before the credits, Form 1040 line 17; absent = none, and the result is what it always was)
  * }
  */
+/**
+ * Whether `inputs` are two returns added up: married filing separately with `inputs.separate`, or two unmarried partners each
+ * on a Single return (`filingStatus` "single", `partners: true` and `inputs.separate`; IRS Pub. 501). -> boolean
+ */
+export const isSeparateReturns = (inputs) => Array.isArray(inputs?.separate) && inputs.separate.length > 0
+  && (inputs.filingStatus === "married_separate" || (inputs.filingStatus === "single" && inputs.partners === true));
+
 export function federalTax(inputs, params) {
-  if (inputs.filingStatus === "married_separate" && Array.isArray(inputs.separate) && inputs.separate.length) return separateTax(inputs, params);
+  if (isSeparateReturns(inputs)) return separateTax(inputs, params);
   const status = params.status[inputs.filingStatus] ? inputs.filingStatus : "single";
   const wages = pos(inputs.wages), otherOrdinary = pos(inputs.otherOrdinary), qualified = pos(inputs.qualifiedIncome), ss = pos(inputs.socialSecurity);
   const exempt = pos(inputs.taxExemptInterest), adjustments = pos(inputs.adjustments), itemized = pos(inputs.itemized);
@@ -367,7 +374,9 @@ export const SEPARATE_FIELDS = ["wages", "medicareWages", "otherOrdinary", "qual
  * each; the bracket figures (bracketRate, roomInBracket, nextRate, layers) are that one spouse's.
  */
 function separateTax(inputs, params) {
-  const parts = inputs.separate.map((x) => ({ ...x, filingStatus: "married_separate", separate: undefined }));
+  // two unmarried partners: each return is Single, and the married-only rules (63(c)(6)(A): itemize if the spouse does) do not apply
+  const status = inputs.filingStatus === "single" && inputs.partners === true ? "single" : "married_separate";
+  const parts = inputs.separate.map((x) => ({ ...x, filingStatus: status, separate: undefined, partners: undefined }));
   const target = Math.max(0, parts.findIndex((x) => x.personId != null && x.personId === inputs.separateTo));
   for (const k of SEPARATE_FIELDS) {
     if (inputs[k] === undefined || inputs[k] === null) continue;
@@ -375,7 +384,7 @@ function separateTax(inputs, params) {
     if (Math.abs(delta) > 1e-9) parts[target] = { ...parts[target], [k]: (Number(parts[target][k]) || 0) + delta };
   }
   let results = parts.map((x) => federalTax(x, params));
-  if (results.some((r) => r.deduction.used === "itemized") && results.some((r) => r.deduction.used !== "itemized"))
+  if (status === "married_separate" && results.some((r) => r.deduction.used === "itemized") && results.some((r) => r.deduction.used !== "itemized"))
     results = parts.map((x, i) => results[i].deduction.used === "itemized" ? results[i] : federalTax({ ...x, forceItemize: true }, params));
   const sum = (f) => results.reduce((s, r) => s + (Number(f(r)) || 0), 0);
   const me = results[target];
@@ -384,7 +393,7 @@ function separateTax(inputs, params) {
   // part asked for it, so a result without it keeps the shape it had
   const amtParts = results.some((r) => r.minimumTax) ? { minimumTax: { amt: sum((r) => r.minimumTax?.amt), tentative: sum((r) => r.minimumTax?.tentative), regular: sum((r) => r.incomeTax), amti: sum((r) => r.minimumTax?.amti), separate: true } } : {};
   return {
-    year: params.year ?? null, filingStatus: "married_separate",
+    year: params.year ?? null, filingStatus: status, ...(status === "single" ? { partners: true } : {}),
     income: Object.fromEntries(Object.keys(me.income).map((k) => [k, sum((r) => r.income[k])])),
     agi: sum((r) => r.agi), adjustments: sum((r) => r.adjustments), ...(results.some((r) => r.studentLoanInterest > 0) ? { studentLoanInterest: sum((r) => r.studentLoanInterest || 0) } : {}),
     deduction: { standard: sum((r) => r.deduction.standard), itemized: sum((r) => r.deduction.itemized), itemizedBeforeLimit: sum((r) => r.deduction.itemizedBeforeLimit), itemizedLimit: sum((r) => r.deduction.itemizedLimit), charity: sum((r) => r.deduction.charity), used: results.some((r) => r.deduction.used === "itemized") ? "itemized" : "standard", senior: sum((r) => r.deduction.senior), amount: sum((r) => r.deduction.amount), qbi: sum((r) => r.deduction.qbi) },

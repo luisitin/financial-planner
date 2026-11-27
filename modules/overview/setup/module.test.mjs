@@ -594,7 +594,11 @@ test("what is not counted yet names only what is missing, an unmarried couple's 
   assert.equal(S.retirementMissing(q), "your birth date");
   const c = empty(); S.applyYou(c, { who: "partner", partnerName: "Sam" });
   S.applyMoney(c, { people: { "setup-self": { status: "work", amount: 65000 }, "setup-partner": { status: "work", amount: 65000 } } });
-  assert.ok(S.standing(c, { today: T }).later.some((l) => l.key === "couple"));
+  // each pay names one of them: the two Single returns are worked out (j2-F35, track b3), so nothing reads low; a pay that
+  // names no one keeps the row, now asking whose pay it is
+  assert.ok(!S.standing(c, { today: T }).later.some((l) => l.key === "couple"));
+  for (const x of c.income) x.personId = null;
+  assert.match(S.standing(c, { today: T }).later.find((l) => l.key === "couple")?.label ?? "", /^Say whose pay is whose: until then your tax is worked out as one return/);
   assert.ok(!S.standing(family(), { today: T }).later.some((l) => l.key === "couple"), "spouses file together");
   const f = family();
   assert.ok(S.standing(f, { today: T }).later.some((l) => l.key === "ss-estimate" && /Ana's pay/.test(l.label)));

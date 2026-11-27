@@ -728,3 +728,48 @@ for another year kept; the button that opens the box). `tests/minimum-tax-invari
 compute that reaches the step (66 modules) are byte for byte the code before (`MINIMUM_TAX.on = false`). At build time, against
 a worktree at 7d9ca39: every module's compute on the 33 base plans and 37 tax pages on 1,419 household variants, none
 different (system/audit and system/backups stamp the time and differ between any two runs).
+
+## Unmarried partners: two returns (2026-11-26, owner's usability review j2-F35, track b3)
+Two adults who said "Me and my partner" (not married: the second adult's `relation` is "partner", filing status Single) are
+two people who each file their own return. Before this change the estimate put both pays on ONE Single return with ONE
+standard deduction: the invented Ana ($80,000) and Bo ($55,000), one child, read "Owe about $5,744 in April" on $18,934 of
+tax, and the left-over figure was about $660 a month too low.
+- **Rule** (IRS Publication 501, "Filing Status": an unmarried person files as single or head of household; each person's
+  return holds their own income and their own standard deduction; a qualifying child is claimed on one return). taxInputs
+  sets `partners` and, when every pay and business line names one of the two partners, works the household as two Single
+  returns with the same builder as married filing separately (each partner's own pay, 401(k), IRA and HSA money; income in
+  neither name split in half; the children on the higher earner's return). `inputs.partners: true` with `filingStatus`
+  "single"; core/math/tax.js `isSeparateReturns` routes these to `separateTax`, which keeps each part Single and skips the
+  married-only rule that one spouse itemizing makes the other itemize (IRC 63(c)(6)(A)). The minimum tax step reads the same test.
+- **Figures** (2026, irs.gov newsroom "IRS releases tax inflation adjustments for tax year 2026, including amendments from the
+  One Big Beautiful Bill", read 2026-11-27): single standard deduction $16,100; single brackets 10% to $12,400, 12% to
+  $50,400, 22% to $105,700, 24% to $201,775. Child tax credit up to $2,200 per qualifying child, full below $200,000 single
+  (irs.gov/credits-deductions/individuals/child-tax-credit, read 2026-11-27). The tables in `data/federal.js` already held
+  these; no table changed.
+- **Hand-worked** (tests/ub-b3-plan.test.mjs): Ana 80,000 - 16,100 = 63,900 taxable: 1,240 + 4,560 + 2,970 = 8,770, less
+  the 2,200 child credit = 6,570. Bo 55,000 - 16,100 = 38,900: 1,240 + 3,180 = 4,420. Together 10,990 (one return for both
+  gave 18,934). Married, the same two: one joint return, 9,840, as before.
+- **April** (fix round, critic b3-P1/G1): tax withheld is a credit on the return of the person it was withheld from (IRC 31(a);
+  Pub. 505), so each partner's own paychecks pay their own return and one's refund cannot pay the other's bill, exactly as
+  filing separately. `withholding/compute.js` `splitStatus(fed)` is "single" for partners with every pay named, and byReturn,
+  separateBusiness and the safe amount work each return on the Single lines (the 110% line at $150,000 of last year's income,
+  IRC 6654(d)(1)(C); IRS Publication 505 (2026), "Higher income taxpayers": "If your AGI for 2025 was more than $150,000
+  ($75,000 if your filing status for 2026 is Married filing separately)", read 2026-11-29; the 0.9% extra Medicare from
+  $200,000 for a single filer, $125,000 married filing separately, IRC 3101(b)(2), irs.gov Topic 560, read 2026-11-29). This page, Withholding check, Quick answers,
+  Estimated payments, Needs attention, the Tax report and Your plan then give each one's own April, person by person
+  (`partnersAnswer` with `rets`: "Kim would get about $2,592 back; Dee would owe about $2,592 in April", then each one's tax
+  and what their paychecks take out), with "You each file your own return" in place of "filing separately" (a married
+  status). No page adds the two returns' tax up as the answer; the walk under "How this is worked out" and the Tax report's
+  step-by-step are headed "the two returns added up, for your household budget only". Hand-worked (tests/ub-b3-plan.test.mjs):
+  Kim $62,000 - $16,100 = $45,900: $1,240 + 12% of $33,500 = $5,260; Dee $48,000 - $16,100 = $31,900: $1,240 + 12% of
+  $19,500 = $3,580; stubs $302 and $38 every two weeks: $7,852 and $988 withheld; $2,592 back and $2,592 to pay; Dee's safe
+  amount 90% of $3,580 = $3,222.
+- **Where the plan cannot tell whose pay is whose** (a pay line with no person): one return as before (it reads high), the note
+  "Each of you files your own return, but some pay on the Income page names neither of you ..." and no April figure on any
+  page: "We can't yet say what each of you owes or gets back in April", with one filled button "Say whose pay is whose" to the
+  Income page (this page, Withholding check, Estimated payments); Needs attention raises no tax bill; the Tax report says its
+  figures are one return for both.
+- **Not counted** (said here, not guessed): head of household for the partner who has the child (it needs a qualifying person
+  the plan does not ask about); the 0.9% extra Medicare tax is still worked on the household's pay against the Single line.
+- Married couples, married filing separately and one adult: the same figures as before, for every invented household
+  (tests/ub-b3-plan.test.mjs, digests against 43cb4f0).

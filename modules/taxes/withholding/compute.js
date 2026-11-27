@@ -144,6 +144,18 @@ export function withBusiness(plan, inputs, { today = null, year = null } = {}) {
 }
 
 /**
+ * The filing status of each of two returns that settle on their own, or null for one return: "married_separate" (filing
+ * separately), or "single" for two unmarried partners each on their own Single return (taxes/federal taxInputs `partners`
+ * with every pay named: IRS Pub. 501; track b3, j2-F35). Each return's withholding is its own earner's (IRC 31(a)), so a
+ * partner's refund cannot pay the other's bill, exactly as filing separately. Partners whose pay is not all named are one
+ * return here (`fed.partners.separate` false): the pages say they cannot work out April (`partnersUnsplit`).
+ */
+export const splitStatus = (fed) => fed?.filingStatus === "married_separate" ? "married_separate"
+  : fed?.filingStatus === "single" && fed?.inputs?.partners === true && Array.isArray(fed?.inputs?.separate) && fed.inputs.separate.length ? "single" : null;
+/** Two unmarried partners whose pay the plan cannot split by person (a pay line names neither): no April answer anywhere. */
+export const partnersUnsplit = (fed) => !!fed?.partners && !fed.partners.separate;
+
+/**
  * separateBusiness(plan, fed, params) -> the Self-employment page's figures (computeSelfEmployment) worked on separate
  * returns, each owner's business on their own return (IRS Pub. 501): the profit (the page's expenses shared by gross),
  * half its self-employment tax off that return's income (IRC 164(f)) and its 20% deduction after that return's AGI (IRC
@@ -156,9 +168,10 @@ export function withBusiness(plan, inputs, { today = null, year = null } = {}) {
 export function separateBusiness(plan, fed, params = {}) {
   const s = computeSelfEmployment(plan, params);
   const parts = fed?.inputs?.separate;
-  if (!s.ready || fed?.filingStatus !== "married_separate" || !Array.isArray(parts) || !parts.length) return s;
+  const st = splitStatus(fed);
+  if (!s.ready || !st || !Array.isArray(parts) || !parts.length) return s;
   const P = fed.params;
-  const th = P.additionalMedicareThreshold?.married_separate ?? 125000;
+  const th = P.additionalMedicareThreshold?.[st] ?? (st === "single" ? 200000 : 125000);
   const ids = parts.map((x) => x.personId);
   const to = Math.max(0, parts.findIndex((x) => x.personId != null && x.personId === fed.inputs.separateTo));
   const at = (id) => (ids.includes(id) ? ids.indexOf(id) : to);
@@ -298,7 +311,8 @@ export const addJanuaryWords = (january, year, n = (v) => `$${Math.round(v).toLo
  *   money back (takeHomeMore on its own over-withholding), { kind: "estimates" } owing with no paycheck left, else "none".
  */
 export function byReturn(plan, fed, est, { paid = 0, priorTax = null, priorAgi = null, hasSetup = true, params = {}, k = null } = {}) {
-  if (fed?.filingStatus !== "married_separate" || !est) return null;
+  const st = splitStatus(fed);
+  if (!st || !est) return null;
   const rets = fullSteps(plan, fed, params, k).returns;
   if (!Array.isArray(rets) || rets.length < 2) return null;
   const ids = rets.map((r) => r.personId);
@@ -326,7 +340,7 @@ export function byReturn(plan, fed, est, { paid = 0, priorTax = null, priorAgi =
   return rets.map((r, i) => {
     const tax = Number(r.total) || 0, owed = owedOf[i];
     const balance = tax - withheld[i] - pay[i];
-    const harbour = safeHarbour(owed, prior === null ? null : prior * (owedAll > 0 ? owed / owedAll : 1 / rets.length), priorAgi, "married_separate");
+    const harbour = safeHarbour(owed, prior === null ? null : prior * (owedAll > 0 ? owed / owedAll : 1 / rets.length), priorAgi, st);
     const toPayByEstimates = Math.max(0, harbour.required - withheld[i]);
     const mine = people.filter((p) => at(p.personId) === i);
     const lead = [...mine].filter((p) => p.left > 0).sort((a, b) => b.yearly - a.yearly)[0] ?? null;
@@ -411,7 +425,10 @@ export function compute(plan, params = {}) {
   return { year: fed.year, totalTax, creditsBack: yt.back, incomeTax: yt.income, seTax: yt.se, seOwn: yt.seOwn, withholding: wh, estimatedPaid, balance, verdict, harbour, penaltyRisk, suggestion, notes, hasIncome,
     // the share of income the year's tax is, as the Federal estimate says it (known.js `rate`: with what the plan knows, the
     // self-employment tax in it), not the answer keys' return (round 8 review: the widow's "1.1% of income" beside 6.0%)
-    effectiveRate: yt.known.rate, wages: yt.known.result.income.wages, estimate, ...(estimates.length ? { estimates } : {}) };
+    effectiveRate: yt.known.rate, wages: yt.known.result.income.wages, estimate, ...(estimates.length ? { estimates } : {}),
+    // two unmarried partners: `separate` true when each pay names one of them (two Single returns, `estimate.returns`), false
+    // when the plan cannot tell whose pay is whose (no April answer: partnersUnsplit). Absent for everyone else (j2-F35)
+    ...(fed.partners ? { partners: { separate: !!fed.partners.separate } } : {}) };
 }
 
 /**
@@ -452,7 +469,7 @@ export function fullSteps(plan, fed, params = {}, k = null) {
 export function taxAnswer(plan, params = {}) {
   const d = compute(plan, params);
   if (!d.hasIncome) return null;
-  return { year: d.year, totalTax: d.totalTax, creditsBack: d.creditsBack, seTax: d.seTax, seOwn: d.seOwn, projected: d.estimate.projected, from: d.estimate.from, paid: d.estimatedPaid + d.estimate.otherPaid, balance: d.estimate.balance, verdict: d.estimate.verdict, effectiveRate: d.effectiveRate, people: d.estimate.people, returns: d.estimate.returns ?? null,
+  return { year: d.year, totalTax: d.totalTax, creditsBack: d.creditsBack, seTax: d.seTax, seOwn: d.seOwn, projected: d.estimate.projected, from: d.estimate.from, paid: d.estimatedPaid + d.estimate.otherPaid, balance: d.estimate.balance, verdict: d.estimate.verdict, effectiveRate: d.effectiveRate, people: d.estimate.people, returns: d.estimate.returns ?? null, ...(d.partners ? { partners: d.partners } : {}),
     // stock vesting this year: what the employer holds back from it, inside `projected` (withholdingEstimate; round 8)
     ...(d.estimate.stock > 0 ? { stock: d.estimate.stock } : {}) };
 }

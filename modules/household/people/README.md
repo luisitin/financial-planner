@@ -63,3 +63,11 @@ Review 2026-11-06 (round 7): the retirement tile ("Years until you retire", "You
 - The open add or edit form is kept across a save elsewhere on the page (the Taxes choices save at once); a new address starts
   closed (p-career-household-system x-1, the page's part; keeping what was typed is wave 1's).
 - What was typed in the open form is kept (on this page) across a save elsewhere on it, so the open form is never shown empty (tester 2026-11-11).
+
+## Unmarried partners (2026-11-29, owner's usability review j2-F35, track b3)
+Two adults who are partners, not married, each file their own Single return (IRS Pub. 501). Where every pay names one of
+them, this page takes each return's own answer from `taxes/withholding` byReturn (`splitStatus` "single": each one's own
+paychecks pay their own return, IRC 31(a)) and says "You each file your own return", never "filing separately" (a married
+status) and never the two returns' tax added up as the answer. Where a pay names neither of them (`partners.separate` false)
+it gives no April figure. Formulas and hand-worked figures: `modules/taxes/federal/README.md` "Unmarried partners".
+The "Two adults but the tax filing status is Single" check is not shown when an adult's relation is "partner".

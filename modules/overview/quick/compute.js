@@ -114,6 +114,10 @@ export function answerFor(guide, plan, params = {}) {
     const back = Number(a.creditsBack) || 0;
     const yearTax = (tail) => (a.totalTax >= 0.5 ? `About ${m(a.totalTax)} of federal tax for ${a.year}${tail}`
       : back >= 0.5 ? `No federal income tax for ${a.year}: the credits are about ${m(back)} more than the tax` : `No federal income tax for ${a.year}: the credits cover it`);
+    // two unmarried partners whose pay the plan cannot split by person: no April answer, never one bill for the two of them
+    // (taxes/federal `partners`, j2-F35: one return for both reads high)
+    if (a.partners && !a.partners.separate) return { headline: "You each file your own tax return",
+      line: "We can't yet say what each of you owes or gets back in April: some pay on the Income page names neither of you. Say whose pay is whose there.", status: "ok" };
     if (a.from === "none") {
       // no pay with tax taken out (retired, self-employed): the tax is paid by quarterly estimates
       let e = null;
@@ -134,9 +138,13 @@ export function answerFor(guide, plan, params = {}) {
       const owe = rets.filter((x) => x.verdict === "owe"), back = rets.filter((x) => x.verdict === "refund");
       const sum = (xs) => xs.reduce((t, x) => t + x.balance, 0);
       return {
-        headline: owe.length && back.length ? `${owe[0].name} owes about ${m(owe[0].balance)}; ${back[0].name} gets about ${m(-back[0].balance)} back`
-          : owe.length ? `${owe.length > 1 ? "Owe" : `${owe[0].name} owes`} about ${m(sum(owe))} in April` : back.length ? `${back.length > 1 ? "About" : `${back[0].name} gets about`} ${m(-sum(back))} back in April` : "About right: no big bill or refund",
-        line: `Filing separately, each return settles on its own. ${yearTax(` in all (${a.seTax >= 1 ? `self-employment tax included` : rate})`)}; your paychecks take out about ${m(a.projected)}, ${from}${a.paid > 0 ? `, and ${m(a.paid)} is already paid` : ""}.`,
+        // partners: each one's own, never two bills added up (j2-F35)
+        headline: a.partners && (owe.length || back.length) ? rets.map((x) => (x.verdict === "owe" ? `${x.name} owes about ${m(x.balance)} in April` : x.verdict === "refund" ? `${x.name} gets about ${m(-x.balance)} back` : null)).filter(Boolean).join("; ")
+          : owe.length && back.length ? `${owe[0].name} owes about ${m(owe[0].balance)}; ${back[0].name} gets about ${m(-back[0].balance)} back`
+          : owe.length ? `${owe.length > 1 ? "Owe" : `${owe[0].name} owes`} about ${m(sum(owe))} in April` : back.length ? `${back.length > 1 ? "About" : `${back[0].name} gets about`} ${m(-sum(back))} back in April` : a.partners ? "About right for each of you: no big bill or refund" : "About right: no big bill or refund",
+        // unmarried partners: each one's own return and paychecks, never the two added up (j2-F35)
+        line: a.partners ? `You each file your own return, so one's refund cannot pay the other's bill. ${rets.map((x) => `${x.name}: about ${m(Math.max(0, x.tax))} of federal tax for ${a.year}, about ${m(x.withheld)} taken out of ${x.name}'s pay`).join(". ")}, ${from}.`
+          : `Filing separately, each return settles on its own. ${yearTax(` in all (${a.seTax >= 1 ? `self-employment tax included` : rate})`)}; your paychecks take out about ${m(a.projected)}, ${from}${a.paid > 0 ? `, and ${m(a.paid)} is already paid` : ""}.`,
         status: owe.length ? "warn" : "ok",
       };
     }

@@ -7,7 +7,7 @@
 // so in one line. Empty boxes (smart guesses C11): "Federal tax withheld so far" shows in gray what an empty box already counts
 // (the paychecks so far); the itemized boxes name the plan's own figures in their help, and when itemizing those would pay,
 // the first view says how much (blanks.js).
-import { compute, ratePct } from "./compute.js";
+import { compute, ratePct, partnersAnswer } from "./compute.js";
 import { withheldSoFar, fromPlan as planFigures, planSentence, hintSentence, helpFor } from "./blanks.js";
 import { known } from "./known.js";
 import { taxAnswer, fullSteps } from "../withholding/compute.js";
@@ -47,6 +47,9 @@ export function answerFor(a, { money, date }) {
   const andPaid = total < -0.5 ? `${taxWords}. ${paidBy}.` : `${taxWords}, and ${lowFirst(paidBy)}.`;
   if (!a.hasIncome) return { case: "start", head: `Federal tax for ${year}`, now: `Federal tax for ${year}`,
     lede: "Add what you earn first, then this page works out your tax. Type your pay here, or add all your income on the Income page." };
+  // two unmarried partners (Pub. 501: each files their own return): each one's own April and figures, person by person, or each
+  // return's tax when the paychecks are not known; never a figure for the two of them together (j2-F35)
+  if (a.partners) { const w = partnersAnswer(a.partners.each, { year, money, rets: a.partners.rets }); return { case: w.case, head: w.head, now: w.now, lede: w.lede }; }
   if (a.retWords) return { case: "split", head: upFirst(a.retWords), now: `Now ${a.retWords}`,
     lede: `${taxWords}, the two returns added up. ${paidBy}. Filing separately, each return settles on its own: one return's refund cannot pay the other's bill.` };
   if (owes === null) return total < -0.5
@@ -85,7 +88,9 @@ export function render(root, ctx) {
   const k = known(plan, { today: fmt.today() }, d);
   const r = k.result;
   const money = (n) => fmt.money(n, cur);
-  const statusLabel = FILING_STATUSES.find((s) => s.id === d.filingStatus)?.label ?? "Single";
+  // two unmarried partners on two Single returns: "Your own returns", never "Single" for the two of them (critic b3-P9)
+  const twoOwn = !!d.partners?.separate;
+  const statusLabel = twoOwn ? "Your own returns" : FILING_STATUSES.find((s) => s.id === d.filingStatus)?.label ?? "Single";
   // refund or owe: the year's tax against what the paychecks take out by December (typed on Withholding check, else
   // estimated from pay) and the estimated payments: the same answer as Withholding check, Estimated payments and Quick answers
   // any income counted, the plan's withdrawals included (known.js hasIncome), not the Income page alone (round 8 review: a
@@ -121,7 +126,11 @@ export function render(root, ctx) {
   const noneHeld = full.se ? "No tax is taken out of your pay" : "You have not entered any tax withheld";
   const paidBy = !ans ? "" : ans.from === "none" ? (ans.paid > 0 ? `${noneHeld}. You have paid ${money(ans.paid)} in estimates so far` : full.se ? `${noneHeld}, and you have not entered any estimated payments yet` : `${noneHeld} or any estimated payments yet`)
     : `${ans.from === "typed" ? "The paychecks take out" : "Your paychecks take out about"} ${money(ans.projected)} by December${ans.from === "paycheck" ? ` (estimated from your pay${stockHeld >= 0.5 ? `, with about ${money(stockHeld)} held back from the stock as it vests` : ""})` : ans.from === "mixed" ? " (partly estimated from pay)" : stockHeld >= 0.5 ? `, with about ${money(stockHeld)} held back from the stock as it vests` : ""}${ans.paid > 0 ? ` and ${money(ans.paid)} is already paid` : ""}`;
-  const answer = answerFor({ year: d.year, hasIncome, total, owes, gross: r.income.gross, paidBy, retWords,
+  // unmarried partners: each one's own return (full.returns: a business's self-employment tax on its owner's) and, with the
+  // paychecks known, each one's own April (withholding byReturn on the two Single returns)
+  const pt = hasIncome && d.partners ? d.partners : null;
+  const ptRets = pt?.separate ? (Array.isArray(full.returns) && full.returns.length > 1 ? full.returns.map((x) => ({ name: x.name, tax: Number(x.total) || 0 })) : (r.separate ?? []).map((x) => ({ name: x.name, tax: x.totalTax }))) : null;
+  const answer = answerFor({ year: d.year, hasIncome, total, owes, gross: r.income.gross, paidBy, retWords, partners: pt ? { each: ptRets?.length > 1 ? ptRets : null, rets: rets ? rets.map((x) => ({ name: x.name, tax: Number(x.tax) || 0, withheld: Number(x.withheld) || 0, balance: x.balance, verdict: verdictOf(x) })) : null } : null,
     sched: sched ? { behind: sched.behind, next: sched.nextDue ? { amount: sched.nextDue.amount, due: sched.nextDue.due } : null, later: laterQuarters > 0 } : null,
     holdBack: es?.holdBack ? { amount: es.holdBack.amount, whole: es.holdBack.whole } : null }, { money, date: fmt.date });
   const head = answer.head;
@@ -156,9 +165,12 @@ export function render(root, ctx) {
   // the page's one action: the paychecks (Withholding check) or, with no pay, Estimated payments; filled when there is a
   // bill to fix, outlined when it is about right; nothing to plan with no pay and no bill (opt spec 6.1: no "See the
   // estimated payments" when nothing is owed)
-  const action = owes === null ? null : noPay
+  // partners: each paycheck is checked on the Withholding check (their own returns); a pay that names neither of them, say
+  // whose it is first (critic b3-P3: the page had no way on)
+  const action = pt && !pt.separate ? ui.h("a", { class: "btn", href: "#/cashflow/income?from=federal" }, "Say whose pay is whose ›")
+    : owes === null || (pt && !rets) ? null : noPay
     ? (oweMost >= 500 ? ui.h("a", { class: "btn", href: "#/taxes/estimated" }, es?.holdBack ? "How to have tax held back" : "Plan the estimated payments") : null)
-    : ui.h("a", { class: oweMost >= 500 ? "btn" : "btn secondary", href: "#/taxes/withholding" }, oweMost >= 500 ? "Fix it in your paychecks" : "Check your paychecks");
+    : ui.h("a", { class: oweMost >= 500 ? "btn" : "btn secondary", href: "#/taxes/withholding" }, oweMost >= 500 ? "Fix it in your paychecks" : pt ? "Check each paycheck" : "Check your paychecks");
   root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, head),
     ui.h("p", { class: "lede" }, answer.lede),
@@ -209,15 +221,15 @@ export function render(root, ctx) {
         : k.careSets === "falls" || k.careFalls ? `the ${fmt.pct(r.bracketRate, 0)} rate, and a smaller child care credit`
         : mtRate ? `the second tax check's rate, not the ${fmt.pct(r.bracketRate, 0)} bracket`
         : k.nextDollar > r.bracketRate + 0.005 ? `more than the ${fmt.pct(r.bracketRate, 0)} rate: benefits or gains get pulled along` : `the ${fmt.pct(r.bracketRate, 0)} rate`),
-    ui.stat("Taxable income", money(r.taxableIncome), `after ${money(r.deduction.amount + (Number(r.deduction.qbi) || 0))} of deductions${Number(r.deduction.qbi) >= 0.5 ? ", the business one included" : ""}`),
+    ui.stat(twoOwn ? "Taxable income, both returns" : "Taxable income", money(r.taxableIncome), `after ${money(r.deduction.amount + (Number(r.deduction.qbi) || 0))} of deductions${Number(r.deduction.qbi) >= 0.5 ? ", the business one included" : ""}`),
     full.se ? ui.stat("Self-employment tax", money(full.se.tax), "Social Security and Medicare on the business, in the tax above") : null,
   ].filter(Boolean) : [];
   // the alternative minimum tax, after the rates: the page's five parts are full (R12); the row's status names it only when it
   // adds to the tax, so every other household's first view is as it was
   const numbers = hasIncome && tiles.length ? { id: "numbers", kind: "more", n: tiles.length, noun: "numbers", one: "number", says: howSays(mt, money) ?? "", body: () => [ui.row(...tiles),
-    ui.h("p", { class: "muted small", style: { margin: "0" } }, `${statusLabel}, ${money(r.income.gross)} of income. ${negative ? "The credits are more than the tax, so the rest comes back with the refund" : `That is ${ratePct(full.rate)} of it overall`}; ${noPay && full.se ? `the next dollar the business makes costs ${Math.round(full.se.nextDollar * 100)} cents (the ${fmt.pct(r.bracketRate, 0)} rate and self-employment tax, less its deductions)` : `the next dollar ${r.separate ? earnsWords(r) : "you earn"} costs ${cents} cents (${why})`}.${full.se ? ` It includes ${money(full.se.tax)} of self-employment tax on the business.` : ""}`),
+    ui.h("p", { class: "muted small", style: { margin: "0" } }, `${statusLabel}, ${money(r.income.gross)} of income${twoOwn ? " between you" : ""}. ${negative ? "The credits are more than the tax, so the rest comes back with the refund" : `That is ${ratePct(full.rate)} of it overall`}; ${noPay && full.se ? `the next dollar the business makes costs ${Math.round(full.se.nextDollar * 100)} cents (the ${fmt.pct(r.bracketRate, 0)} rate and self-employment tax, less its deductions)` : `the next dollar ${r.separate ? earnsWords(r) : "you earn"} costs ${cents} cents (${why})`}.${full.se ? ` It includes ${money(full.se.tax)} of self-employment tax on the business.` : ""}`),
     ...(mt ? minimumTaxBody(ctx, mt, money, { year: d.year, toBox: () => toIsoBox(root, ui) }) : [])] } : null;
-  const figures = figuresPart(ctx, { year: d.year, owes, hasIncome, open: just?.part === "figures", green: saved("figures"), remember, known: hasIncome ? knownBody(ctx, { d, k, statusLabel, money }) : null });
+  const figures = figuresPart(ctx, { year: d.year, owes, hasIncome, open: just?.part === "figures", green: saved("figures"), remember, known: hasIncome ? knownBody(ctx, { d, k, statusLabel: twoOwn ? "single, each of you" : statusLabel, money }) : null });
   const itemized = deductionsPart(ctx, d, r, { open: just?.part === "itemized", green: saved("itemized"), remember, own });
   const year = yearPart(ctx, d, { open: just?.part === "year", green: saved("year"), remember });
   const how = { id: "how", kind: "how", says: hasIncome ? `${full.steps.length} steps` : "sources", body: () => howBody(ctx, { d, full, rets: r.separate, hasIncome, money }) };
@@ -308,7 +320,7 @@ function howBody(ctx, { d, full, rets, hasIncome, money }) {
   if (rets) {
     const own = (x) => full.returns?.find((y) => y.personId === x.personId) ?? null;
     out.push(ui.h("h3", {}, "Two returns"),
-      ui.h("p", { class: "muted small" }, "Filing separately, each of you files your own return. The tax above is the two added up."),
+      ui.h("p", { class: "muted small" }, d.partners ? "You each file your own return. Here is each one; the walk below adds the two up, for your household budget only." : "Filing separately, each of you files your own return. The tax above is the two added up."),
       // a return with a business: its own income, taxable income and bracket with the business at its profit and its
       // deductions (separateBusiness), not the engine's with the business counted in full (Review 2026-11-06: Bo's read
       // "$50,500 taxed ... the 22% bracket" where his return taxes 48,653 in the 12%)
@@ -319,7 +331,7 @@ function howBody(ctx, { d, full, rets, hasIncome, money }) {
           ui.h("div", { class: "rec-sub" }, `${money(gross)} of income, ${money(taxable)} taxed after ${money(ded.amount + (ded.qbi || 0) + half)} of deductions${ded.used === "itemized" ? " (itemized)" : ""}${[ded.qbi >= 0.5 ? `the 20% business deduction (${money(ded.qbi)})` : null, half >= 0.5 ? `half the self-employment tax (${money(half)})` : null].filter(Boolean).map((t, i) => `${i ? " and " : ", including "}${t}`).join("")}; the ${fmt.pct(bracket, 0)} bracket${se >= 0.5 ? `; with the business on this return: ${money(o.incomeTax)} of income tax and ${money(se)} of self-employment tax` : ""}`)); })));
   }
   if (hasIncome) {
-    out.push(ui.h("h3", {}, "From income to tax"), records(ui, money, full.steps, "Federal tax"));
+    out.push(ui.h("h3", {}, rets && d.partners ? "From income to tax, the two returns added up" : "From income to tax"), records(ui, money, full.steps, "Federal tax"));
   }
   out.push(ui.h("h3", {}, "What this leaves out"),
     ui.h("p", { class: "muted small" }, `An estimate laid out like Form 1040, not tax advice. It counts the child tax credit, the alternative minimum tax and ${d.filingStatus === "married_separate" ? "no child care credit (a separate return gets none, unless you lived apart from your spouse for the last six months of the year)" : "the child care credit"}. It leaves out ${full.se ? "" : "the business deduction, "}the earned income and education credits, the credit for caring for an adult who cannot look after themselves, and state tax.`),
@@ -421,7 +433,7 @@ function deductionsPart(ctx, d, r, { open, green, remember, own = null }) {
   const used = r.deduction.used;
   const typed = Object.values(values).filter((v) => v !== null).length;
   return { id: "itemized", kind: "own", title: "Itemized deductions", holds: FIELDS.map((f) => f.key), set: typed, says: used === "itemized" ? `itemizing ${fmt.money(d.itemized.total, cur)}` : "standard is better", open,
-    body: [ui.h("p", { class: "muted small", style: { margin: "0" } }, `You get the larger of the standard deduction (${fmt.money(r.deduction.standard, cur)} for you) and these added up (${fmt.money(d.itemized.total, cur)} now). Most households take the standard one.`),
+    body: [ui.h("p", { class: "muted small", style: { margin: "0" } }, `You get the larger of the standard deduction (${fmt.money(r.deduction.standard, cur)} ${d.partners?.separate ? "between your two returns: each of you has your own" : "for you"}) and these added up (${fmt.money(d.itemized.total, cur)} now). Most households take the standard one.`),
       planSentence(own, money) ? ui.h("p", { class: "muted small", style: { margin: "0" } }, planSentence(own, money)) : null,
       d.itemized.lines.length ? ui.h("ul", { class: "records" }, d.itemized.lines.map((l) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, l.label), ui.h("span", { class: "rec-value" }, fmt.money(l.amount, cur))), l.note ? ui.h("div", { class: "rec-sub" }, l.note) : null))) : null,
       form, green] };

@@ -1,0 +1,189 @@
+// tests/ub-b3-plan.test.mjs -- track b3 of the owner's usability review (2026-11-26): "Your plan tells the truth".
+// Item 1 (j2-F35): two unmarried partners are two Single returns, never one; hand-worked 2026 figures (irs.gov, see
+// modules/taxes/federal/README.md "Unmarried partners"). Items 2-11 change words and order only: every invented household's
+// figures are what they were at 43cb4f0 (tests/ub-b3-digest.mjs, tests/ub-b3-plan.json).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { fileURLToPath } from "node:url";
+import * as S from "../modules/overview/setup/compute.js";
+import { emptyPlan, migrate } from "../core/schema/migrate.js";
+import { taxInputs, partnersAnswer } from "../modules/taxes/federal/compute.js";
+import { federalTax, isSeparateReturns } from "../core/math/tax.js";
+import { compute as planOf } from "../modules/overview/plan/compute.js";
+import { digests, T } from "./ub-b3-digest.mjs";
+
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const money = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
+
+/** Ana and Bo (invented): $80,000 and $55,000 of pay, Texas, one child born 2019 unless `kids` is 0. */
+export function anaBo(who, kids = 1) {
+  const p = migrate(emptyPlan());
+  S.applyYou(p, { name: "Ana", who, partnerName: "Bo", kids, state: "TX" });
+  S.applyMoney(p, { people: { "setup-self": { status: "work", amount: "80000", period: "annual" }, "setup-partner": { status: "work", amount: "55000", period: "annual" } } });
+  S.applyAges(p, { people: { "setup-self": { month: 4, year: 1988, stopAge: 65, ss: { mode: "estimate" } }, "setup-partner": { month: 9, year: 1986, stopAge: 65, ss: { mode: "estimate" } } }, ...(kids ? { kids: { "setup-kid-1": 2019 } } : {}) }, T);
+  S.applyHavePicks(p, ["checking", "savings"]);
+  S.applyHaveAmounts(p, { checking: 6000, savings: 14000 }, T);
+  S.applyOwePicks(p, ["none"]);
+  S.applySpend(p, { mode: "rows", rows: { housing: 1900, utilities: 300, groceries: 800, transport: 500, insurance: 300, dining: 250, shopping: 200 } }, T);
+  S.applyGoalPicks(p, ["cushion", "retire"]);
+  return p;
+}
+const taxOf = (p) => { const ti = taxInputs(p, { today: T }); return { ti, r: federalTax(ti.inputs, ti.params) }; };
+
+test("item 1: unmarried partners are two Single returns (hand-worked, 2026)", () => {
+  // Ana: 80,000 - 16,100 standard deduction = 63,900 taxable: 10% of 12,400 (1,240) + 12% of 38,000 (4,560) + 22% of
+  // 13,500 (2,970) = 8,770; the child on her return (the higher earner): - 2,200 child tax credit = 6,570.
+  // Bo: 55,000 - 16,100 = 38,900: 1,240 + 12% of 26,500 (3,180) = 4,420. Together 10,990 (one return for both: 18,934).
+  const { ti, r } = taxOf(anaBo("partner"));
+  assert.equal(ti.filingStatus, "single");
+  assert.equal(ti.inputs.partners, true);
+  assert.equal(isSeparateReturns(ti.inputs), true);
+  assert.deepEqual(r.separate.map((x) => [x.name, x.filingStatus, x.deduction.standard, x.totalTax]), [["Ana", "single", 16100, 6570], ["Bo", "single", 16100, 4420]]);
+  assert.equal(r.totalTax, 10990);
+  assert.equal(r.filingStatus, "single");
+  const none = taxOf(anaBo("partner", 0)).r;
+  assert.deepEqual(none.separate.map((x) => x.totalTax), [8770, 4420]);
+  assert.equal(none.totalTax, 13190);
+  assert.ok(ti.notes.some((n) => /^Worked out as two returns, each with its own pay and standard deduction; the child is on Ana's return\. /.test(n)));
+  assert.ok(!ti.notes.some((n) => /Married couples usually file together/.test(n)), "no 'married' note for people who said they are not married");
+});
+
+test("item 1: married Ana and Bo keep their one joint return (hand-worked)", () => {
+  // 135,000 - 32,200 = 102,800: 10% of 24,800 (2,480) + 12% of 76,000 (9,120) + 22% of 2,000 (440) = 12,040 - 2,200 = 9,840
+  const { ti, r } = taxOf(anaBo("spouse"));
+  assert.equal(ti.filingStatus, "married_joint");
+  assert.equal(ti.inputs.partners, undefined);
+  assert.equal(r.separate, undefined);
+  assert.equal(r.totalTax, 9840);
+});
+
+test("item 1: partners whose pay names no one stay one return, and no page says April", () => {
+  const p = anaBo("partner");
+  for (const x of p.income) if (x.type === "salary") x.personId = null;
+  const { ti, r } = taxOf(p);
+  assert.equal(ti.inputs.partners, undefined);
+  assert.equal(r.totalTax, 18934, "one Single return: 135,000 - 16,100 = 118,900 taxed, less 2,200 for the child");
+  assert.equal(ti.partners.separate, false);
+  assert.ok(ti.notes.some((n) => /names neither of you/.test(n)));
+  const d = planOf(p, { today: T });
+  const tax = d.groups.flatMap((g) => g.rows).find((x) => x.key === "taxes");
+  assert.equal(tax.line, "You each file your own tax return. We can't yet say what each of you owes or gets back in April: some pay on the Income page names neither of you, so it is not known whose return it is on.");
+  assert.equal(tax.href, "#/cashflow/income?from=plan", "the row opens Income to say whose pay is whose (critic b3-P3)");
+  assert.equal(tax.value, null);
+  assert.doesNotMatch(d.head.inShort, /April/);
+  assert.ok(S.standing(p, { today: T }).later.some((l) => l.key === "couple"), "the left-over still reads low: said under Not counted yet");
+});
+
+test("item 1: Your plan gives each partner's return and no April verdict; the left-over counts two returns", () => {
+  const p = anaBo("partner");
+  const d = planOf(p, { today: T });
+  const tax = d.groups.flatMap((g) => g.rows).find((x) => x.key === "taxes");
+  // each one's own April from each one's own paychecks (estimated from pay: Ana's withholds about 6,570 less the child credit
+  // payroll does not see, so Ana gets the 2,200 credit back; critic b3-P1)
+  assert.match(tax.line, /^Ana gets about \$[\d,]+ back\. You each file your own return, so one's refund cannot pay the other's bill\. Ana: about \$6,570 of federal tax for 2026, about \$[\d,]+ taken out of Ana's pay\. Bo: about \$4,420 of federal tax for 2026, about \$[\d,]+ taken out of Bo's pay, estimated from your pay\.$/);
+  assert.equal(tax.value, null);
+  assert.doesNotMatch(d.head.inShort, /April|owe/);
+  // the month: 7,943.75 less than the one-return tax a year = 662 a month more left over
+  const st = S.standing(p, { today: T });
+  const married = S.standing(anaBo("spouse"), { today: T });
+  assert.ok(Math.abs(st.spare - married.spare) < 200, `partners ${st.spare} and spouses ${married.spare} are near each other, not $750 apart`);
+  assert.ok(!st.later.some((l) => l.key === "couple"), "two returns are worked out: nothing about one return under Not counted yet");
+});
+
+test("item 1: the Federal estimate's words for partners: each one's own April, figures first, never a sum", () => {
+  const each = [{ name: "Kim", tax: 5260 }, { name: "Dee", tax: 3580 }];
+  const rets = [{ name: "Kim", tax: 5260, withheld: 7852, balance: -2592, verdict: "refund" }, { name: "Dee", tax: 3580, withheld: 988, balance: 2592, verdict: "owe" }];
+  assert.deepEqual(partnersAnswer(each, { year: 2026, money, rets }), { case: "partners",
+    head: "Kim would get about $2,592 back; Dee would owe about $2,592 in April", now: "Now Kim would get about $2,592 back; Dee would owe about $2,592 in April",
+    lede: "Kim: about $5,260 of federal tax for 2026; Kim's paychecks take out about $7,852. Dee: about $3,580 of federal tax for 2026; Dee's paychecks take out about $988. You each file your own return, so one's refund cannot pay the other's bill." });
+  assert.equal(partnersAnswer(each, { year: 2026, money, rets: rets.map((x) => ({ ...x, balance: 0, verdict: "about right" })) }).head, "About right for each of you: no big bill or refund");
+  assert.equal(partnersAnswer([{ name: "Me", tax: 0 }, { name: "Bo", tax: 300 }], { year: 2026, money }).lede, "You: no federal tax for 2026. Bo: about $300 of federal tax for 2026. We can't yet say what each of you owes or gets back in April: type what each paycheck takes out on the Withholding check.");
+  assert.deepEqual(partnersAnswer(null, { year: 2026, money }), { case: "partners-unnamed", head: "You each file your own tax return", now: "You each file your own tax return", lede: "We can't yet say what each of you owes or gets back in April: some pay on the Income page names neither of you, so it is not known whose return it is on." });
+  for (const w of [partnersAnswer(each, { year: 2026, money, rets }), partnersAnswer(each, { year: 2026, money })]) assert.doesNotMatch(`${w.head} ${w.lede}`, /\$8,840|filing separately|together/i, "never the two added up, never the married words");
+});
+
+// ---------------------------------------------------------------- item 1 on every page that says April (critic b3-P1, b3-G1)
+import { taxAnswer, byReturn, splitStatus } from "../modules/taxes/withholding/compute.js";
+import { compute as estimatedOf } from "../modules/taxes/estimated/compute.js";
+import { answerFor as quickAnswer } from "../modules/overview/quick/compute.js";
+import { compute as alertsOf } from "../modules/overview/alerts/compute.js";
+import { compute as reportOf } from "../modules/reports/tax/compute.js";
+import { compute as peopleOf } from "../modules/household/people/compute.js";
+/** Kim and Dee (invented): $62,000 and $48,000 of pay, Colorado, no child; partners or spouses. `stubs`: what each paycheck
+ * withholds, typed from a pay stub (every two weeks). `unnamed`: Dee's pay names no one. */
+export function kimDee(who, { stubs = null, unnamed = false } = {}) {
+  const p = migrate(emptyPlan());
+  S.applyYou(p, { name: "Kim", who, partnerName: "Dee", kids: 0, state: "CO" });
+  S.applyMoney(p, { people: { "setup-self": { status: "work", amount: "62000", period: "annual" }, "setup-partner": { status: "work", amount: "48000", period: "annual" } } });
+  S.applyAges(p, { people: { "setup-self": { month: 5, year: 1990, stopAge: 65, ss: { mode: "estimate" } }, "setup-partner": { month: 10, year: 1991, stopAge: 65, ss: { mode: "estimate" } } } }, T);
+  S.applyHavePicks(p, ["checking", "savings"]);
+  S.applyHaveAmounts(p, { checking: 4000, savings: 9000 }, T);
+  S.applyOwePicks(p, ["none"]);
+  S.applySpend(p, { mode: "rows", rows: { housing: 1800, utilities: 250, groceries: 700, transport: 450, insurance: 280, dining: 220, shopping: 180 } }, T);
+  if (stubs) p.taxes = { ...(p.taxes ?? {}), withholding: { self: { perPaycheck: stubs[0], period: "biweekly" }, partner: { perPaycheck: stubs[1], period: "biweekly" } } };
+  if (unnamed) delete p.income.find((x) => x.personId === "setup-partner").personId;
+  return p;
+}
+
+test("item 1, every page: partners with uneven paychecks get each one's own April (hand-worked, 2026)", () => {
+  // Kim: 62,000 - 16,100 = 45,900 taxable: 1,240 + 12% of 33,500 (4,020) = 5,260. Dee: 48,000 - 16,100 = 31,900: 1,240 +
+  // 12% of 19,500 (2,340) = 3,580. Paychecks typed: Kim 302 x 26 = 7,852 withheld, 2,592 back; Dee 38 x 26 = 988, 2,592 to
+  // pay. Added up they are "about right" (8,840 against 8,840): the old pages said so, and Dee's bill was hidden.
+  // Dee's safe amount is her own: 90% of 3,580 = 3,222 (IRC 6654(d)(1)(B), Single: the 110% line is 150,000).
+  const p = kimDee("partner", { stubs: [302, 38] });
+  const a = taxAnswer(p, { today: T });
+  assert.deepEqual(a.partners, { separate: true });
+  assert.deepEqual(a.returns.map((x) => [x.name, Math.round(x.tax), Math.round(x.withheld), Math.round(x.balance), x.verdict]), [["Kim", 5260, 7852, -2592, "refund"], ["Dee", 3580, 988, 2592, "owe"]]);
+  assert.equal(Math.round(a.returns[1].harbour.required), 3222);
+  const q = quickAnswer("taxes", p, { today: T });
+  assert.equal(q.headline, "Kim gets about $2,592 back; Dee owes about $2,592 in April");
+  assert.equal(q.line, "You each file your own return, so one's refund cannot pay the other's bill. Kim: about $5,260 of federal tax for 2026, about $7,852 taken out of Kim's pay. Dee: about $3,580 of federal tax for 2026, about $988 taken out of Dee's pay, from your pay stubs.");
+  const e = estimatedOf(p, { today: T });
+  assert.deepEqual(e.returns.map((x) => [x.name, x.needsEstimates, Math.round(x.balanceAtFiling)]), [["Kim", false, -2592], ["Dee", true, 2592]]);
+  const al = alertsOf(p, { today: T }).alerts;
+  const bill = al.find((x) => x.id === "tax-bill");
+  assert.equal(bill.title, "About $2,592 of tax to pay in April on Dee's return");
+  assert.match(bill.detail, /^You each file your own return, so each one settles on its own, and one's refund cannot pay the other's bill\. Dee's return has about \$3,580 of federal tax and Dee's pay takes out about \$988\./);
+  assert.ok(!al.some((x) => /^people/.test(x.id)), "no 'change your filing status' for people who are not married (critic b3-P17)");
+  assert.deepEqual(peopleOf(p, { today: T }).warnings, []);
+  const rp = reportOf(p, { today: T });
+  assert.deepEqual(rp.partners, { separate: true });
+  assert.deepEqual(rp.thisYear.returns.map((x) => [x.name, Math.round(x.total)]), [["Kim", 5260], ["Dee", 3580]]);
+  assert.deepEqual(rp.paying.returns.map((x) => [x.name, x.verdict]), [["Kim", "refund"], ["Dee", "owe"]]);
+});
+
+test("item 1, every page: partners whose pay names no one get no April answer anywhere, never the one-return bill", () => {
+  // one Single return for both would be 110,000 - 16,100 = 93,900: 15,370 of tax, "owe about $10,110" (the old bill)
+  const p = kimDee("partner", { unnamed: true });
+  const a = taxAnswer(p, { today: T });
+  assert.deepEqual(a.partners, { separate: false });
+  assert.equal(a.returns, null);
+  const q = quickAnswer("taxes", p, { today: T });
+  assert.deepEqual(q, { headline: "You each file your own tax return", line: "We can't yet say what each of you owes or gets back in April: some pay on the Income page names neither of you. Say whose pay is whose there.", status: "ok" });
+  assert.ok(!alertsOf(p, { today: T }).alerts.some((x) => x.id === "tax-bill"), "no $10,110 bill");
+  assert.deepEqual(estimatedOf(p, { today: T }).partners, { separate: false });
+  assert.deepEqual(reportOf(p, { today: T }).partners, { separate: false });
+  assert.equal(S.standing(p, { today: T }).later.find((l) => l.key === "couple")?.label, "Say whose pay is whose: until then your tax is worked out as one return, so the left-over reads low");
+});
+
+test("item 1, every page: spouses and one adult keep the household's one answer (no partners flag, no returns)", () => {
+  const sp = kimDee("spouse");
+  const fed = taxInputs(sp, { today: T });
+  assert.equal(splitStatus({ filingStatus: fed.filingStatus, inputs: fed.inputs }), null);
+  const a = taxAnswer(sp, { today: T });
+  assert.equal(a.partners, undefined);
+  assert.equal(a.returns, null);
+  assert.match(quickAnswer("taxes", sp, { today: T }).headline, /^Owe about \$[\d,]+ in April$/);
+  assert.equal(byReturn(sp, { filingStatus: "married_joint" }, {}), null);
+});
+
+test("items 2-11: every invented household's figures are what they were at 43cb4f0", async () => {
+  const was = JSON.parse(fs.readFileSync(new URL("./ub-b3-plan.json", import.meta.url), "utf8"));
+  const now = await digests(ROOT);
+  assert.deepEqual(Object.keys(now).sort(), Object.keys(was).sort());
+  for (const [name, w] of Object.entries(was)) {
+    if (w.partners) continue;   // (none of the invented households is two unmarried partners today)
+    assert.deepEqual(now[name], w, name);
+  }
+});

@@ -84,7 +84,10 @@ export function render(root, ctx) {
   // year (IRC 6654(g)), so the easier fix is to have it held back from the withdrawal still to come (compute `holdBack`;
   // round 8, widow-2)
   const hb = !rets && !viaPay ? d.holdBack ?? null : null;
-  const head = rets ? (!needing.length ? "No estimated payments needed"
+  // two unmarried partners: each files their own return (j2-F35); when a pay names neither of them, no April answer and no
+  // payments for the two of them together (the household figures would be one return for both)
+  const pt = d.partners ?? null, unsplit = !!pt && !pt.separate && d.hasIncome;
+  const head = unsplit ? "You each file your own tax return" : rets ? (!needing.length ? "No estimated payments needed"
       : needing.length > 1 ? "Both returns need estimated payments"
       : viaPay ? `${S.name}: about ${money(S.remaining)} more withheld this year` : S.behind > 0 ? `${S.name}'s return: ${money(S.behind)} behind, pay it now` : S.nextDue ? `${S.name}'s return: ${money(S.nextDue.amount)} due by ${fmt.date(S.nextDue.due)}` : `All four payments on ${S.name}'s return are in`)
     : !d.hasIncome ? "Quarterly estimated payments" : !d.needsEstimates ? "No estimated payments needed" : hb ? `Have about ${money(hb.amount)} of tax held back from your IRA withdrawal` : viaPay ? `Raise your withholding: about ${money(d.remaining)} more this year` : d.behind > 0 ? `${money(d.behind)} behind: pay it now` : d.nextDue ? `${money(d.nextDue.amount)} due by ${fmt.date(d.nextDue.due)}` : `All four payments for ${d.year} are in`;
@@ -96,7 +99,9 @@ export function render(root, ctx) {
       : `${x.balanceAfterWithholding < 1000 ? "Under $1,000 is left at filing time" : "The withholding reaches this return's safe amount"}, so no installments are required: ${x.balanceAtFiling >= 0.5 ? `about ${money(x.balanceAtFiling)} to pay in April` : x.balanceAtFiling <= -0.5 ? `about ${money(-x.balanceAtFiling)} back` : "nothing to pay in April"}.`));
   root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, head),
-    rets ? ui.h("p", { class: "lede" }, `${d.year}: filing separately, each of you pays the tax on your own return, and one return's refund cannot pay the other's bill.${viaPay ? ` The IRS treats tax taken from pay as paid evenly through the year, so having about ${money(S.remaining)} more withheld from ${S.name}'s pay before December keeps ${S.name}'s return clear of the penalty, earlier quarters included${S.balanceAtFiling > S.remaining + 50 ? ` (about ${money(S.balanceAtFiling)} more clears its April bill too)` : ""}. The Withholding check page works out the W-4 change; paying the quarterly amounts below works too.` : ""}`) : null,
+    unsplit ? ui.h("p", { class: "lede" }, "We can't yet say what each of you owes or needs to pay ahead: some pay on the Income page names neither of you, so whose return it is on is not known.") : null,
+    unsplit ? ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income?from=estimated" }, "Say whose pay is whose ›")) : null,
+    rets ? ui.h("p", { class: "lede" }, `${d.year}: ${pt ? "you each file your own return, so one's refund cannot pay the other's bill" : "filing separately, each of you pays the tax on your own return, and one return's refund cannot pay the other's bill"}.${viaPay ? ` The IRS treats tax taken from pay as paid evenly through the year, so having about ${money(S.remaining)} more withheld from ${S.name}'s pay before December keeps ${S.name}'s return clear of the penalty, earlier quarters included${S.balanceAtFiling > S.remaining + 50 ? ` (about ${money(S.balanceAtFiling)} more clears its April bill too)` : ""}. The Withholding check page works out the W-4 change; paying the quarterly amounts below works too.` : ""}`) : null,
     rets && viaPay ? ui.row(ui.h("a", { class: "btn", href: "#/taxes/withholding" }, "Work out the W-4 change")) : null,
     rets && S.penaltyRisk && !viaPay ? ui.h("p", { class: "muted small" }, S.overdue ? `${who ? `${who}payments are` : "You are"} behind starting with the ${S.overdue.label} (due ${fmt.date(S.overdue.due)}). The penalty grows like interest from each due date, so paying now costs less than waiting.` : `The ${S.lateQuarter.label}'s payment came after its due date (${fmt.date(S.lateQuarter.due)}): the IRS charges a small penalty, like interest, from that date until the day it was paid.`) : null,
     hb ? ui.h("p", { class: "lede" }, `${d.year}: about ${money(d.totalTax)} of federal tax, most of it on the ${money(hb.withdrawal)} you take out of your retirement account this year, and ${d.withholding > 0.5 ? `only ${money(d.withholding)}` : "nothing"} held back so far. Tax held back from a withdrawal counts as paid evenly through the year, so asking the firm that holds your IRA to hold back about ${money(hb.amount)} from a withdrawal before December 31 keeps you clear of the penalty, the quarters already past included${hb.whole > hb.amount + 50 ? `; about ${money(hb.whole)} leaves nothing to pay in April` : ""}.`) : null,
@@ -104,20 +109,20 @@ export function render(root, ctx) {
     // the button names what that page shows: this year's required withdrawal, or (none required yet, a draw for spending)
     // the withdrawals themselves (round 8 review: "required" at 50)
     hb ? ui.row(ui.h("a", { class: "btn secondary", href: hb.required > 0.5 ? "#/retirement/rmd" : "#/retirement/withdrawal-strategy" }, hb.required > 0.5 ? "This year's required withdrawal" : "Your IRA withdrawals")) : null,
-    rets || hb ? null : viaPay ? ui.h("p", { class: "lede" }, `The IRS treats tax taken from pay as paid evenly through the year, so having about ${money(d.remaining)} more withheld before December avoids the penalty, even for the earlier quarters${d.balanceAtFiling > d.remaining + 50 ? ` (about ${money(d.balanceAtFiling)} more clears the April bill too)` : ""}. The Withholding check page works out the W-4 change; paying the quarterly amounts below works too.`) : null,
-    !rets && viaPay ? ui.row(ui.h("a", { class: "btn", href: "#/taxes/withholding" }, "Work out the W-4 change")) : null,
-    rets || hb ? null : ui.h("p", { class: viaPay ? "muted small" : "lede" }, !d.hasIncome
+    rets || hb || unsplit ? null : viaPay ? ui.h("p", { class: "lede" }, `The IRS treats tax taken from pay as paid evenly through the year, so having about ${money(d.remaining)} more withheld before December avoids the penalty, even for the earlier quarters${d.balanceAtFiling > d.remaining + 50 ? ` (about ${money(d.balanceAtFiling)} more clears the April bill too)` : ""}. The Withholding check page works out the W-4 change; paying the quarterly amounts below works too.`) : null,
+    !rets && !unsplit && viaPay ? ui.row(ui.h("a", { class: "btn", href: "#/taxes/withholding" }, "Work out the W-4 change")) : null,
+    rets || hb || unsplit ? null : ui.h("p", { class: viaPay ? "muted small" : "lede" }, !d.hasIncome
       ? "When money comes in with no tax taken out (self-employment, pensions, IRA withdrawals, investment income, a Roth conversion), you pay the tax yourself in four installments through the year, or the IRS charges interest. Add income first."
       : !d.needsEstimates
         ? `${d.year}: ${d.creditsBack > 0.5 ? `no federal tax, and about ${money(d.creditsBack)} of credits come back on top of the ${money(d.withholding)} withheld from pay` : `about ${money(d.totalTax)} of federal tax${d.seTax >= 1 ? ` (self-employment tax included)` : ""}, ${money(d.withholding)} of it withheld from pay`}${d.paid > 0 ? ` and ${money(d.paid)} already paid in estimates` : ""}. ${d.balanceAfterWithholding < 1000 ? "You would owe less than $1,000 when you file, so you do not need to pay quarterly." : "Withholding alone reaches the safe-harbor amount, so no installments are required."}`
         : `${d.year}: about ${money(d.totalTax)} of federal tax${d.seTax >= 1 ? ` (self-employment tax included)` : ""} and ${d.withholdingFrom === "paycheck" ? `about ${money(d.withholding)} withheld from pay (estimated from your paychecks)` : d.withholdingFrom === "mixed" ? `about ${money(d.withholding)} withheld from pay (partly estimated)` : `only ${money(d.withholding)} withheld`}. To stay clear of the penalty you need ${money(d.harbour.required)} paid in during the year (${d.harbour.label}), so ${money(d.toPayByEstimates)} in four payments of ${money(d.perQuarter)}. ${money(d.paid)} paid so far, ${money(d.remaining)} to go.`),
-    !rets && !hb && d.behind > 0 && d.nextDue ? ui.h("p", { class: viaPay ? "muted small" : null }, viaPay ? `To pay by quarter instead: ${money(d.behind)} now for the quarters already past, then ${money(d.nextDue.amount)} by ${fmt.date(d.nextDue.due)}.` : `Then ${money(d.nextDue.amount)} by ${fmt.date(d.nextDue.due)}.`) : null,
-    !rets && !hb && d.penaltyRisk && !viaPay ? ui.h("p", { class: "muted small" }, d.overdue ? `You are behind starting with the ${d.overdue.label} (due ${fmt.date(d.overdue.due)}). The penalty grows like interest from each due date, so paying now costs less than waiting.` : `The ${d.lateQuarter.label}'s payment came after its due date (${fmt.date(d.lateQuarter.due)}): the IRS charges a small penalty, like interest, from that date until the day it was paid. Paying the rest on time keeps it there.`) : null,
+    !rets && !hb && !unsplit && d.behind > 0 && d.nextDue ? ui.h("p", { class: viaPay ? "muted small" : null }, viaPay ? `To pay by quarter instead: ${money(d.behind)} now for the quarters already past, then ${money(d.nextDue.amount)} by ${fmt.date(d.nextDue.due)}.` : `Then ${money(d.nextDue.amount)} by ${fmt.date(d.nextDue.due)}.`) : null,
+    !rets && !hb && !unsplit && d.penaltyRisk && !viaPay ? ui.h("p", { class: "muted small" }, d.overdue ? `You are behind starting with the ${d.overdue.label} (due ${fmt.date(d.overdue.due)}). The penalty grows like interest from each due date, so paying now costs less than waiting.` : `The ${d.lateQuarter.label}'s payment came after its due date (${fmt.date(d.lateQuarter.due)}): the IRS charges a small penalty, like interest, from that date until the day it was paid. Paying the rest on time keeps it there.`) : null,
     // nothing earned on file: one button, no $0 tiles (stress test T3)
     !d.hasIncome && !rets && !hb ? ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income" }, "Add your income")) : null,
   ));
   if (rets) root.append(ui.card("Each return", ui.h("ul", { class: "records" }, rets.map(retLine)),
-    ui.h("p", { class: "muted small" }, `Your tax for the year in all: about ${money(d.totalTax)}${d.seTax >= 1 ? " (self-employment tax included)" : ""}. The payments typed below go to the return that needs them; you choose how to split them between your returns (IRS Publication 505).`)));
+    ui.h("p", { class: "muted small" }, `${pt ? "" : `Your tax for the year in all: about ${money(d.totalTax)}${d.seTax >= 1 ? " (self-employment tax included)" : ""}. `}The payments typed below go to the return that needs them; you choose how to split them between your returns (IRS Publication 505).`)));
   for (const n of d.notes) if (d.hasIncome || !/^(No income on file|Type last year)/.test(n)) root.append(ui.notice("info", n));
 
   // the payments: the next one's row on the first view (with any that is behind or due now: a deadline is never folded),
@@ -130,7 +135,7 @@ export function render(root, ctx) {
   const qRow = (q) => ui.h("li", {},
     ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, q.label, " ", badge(q)), ui.h("span", { class: "rec-value" }, money(q.share))),
     ui.h("div", { class: "rec-sub" }, `due ${fmt.date(q.due)} · covers ${q.covers}${d.quarters[q.n - 1].paid > 0 ? ` · ${money(d.quarters[q.n - 1].paid)} paid` : ""}`));
-  if ((d.hasIncome || rets) && Q.needsEstimates) {
+  if ((d.hasIncome || rets) && Q.needsEstimates && !unsplit) {
     // paying through withholding or a withdrawal instead, a past quarter "not paid" is no deadline: it waits with the others
     const keep = (q) => (q.status === "short" && !viaPay && !hb) || q.status === "due" || (!!Q.nextDue && q.due === Q.nextDue.due);
     const rows = Q.quarters.some(keep) ? rest(ctx, { id: "payments", items: Q.quarters, row: qRow, first: 0, noun: "payments", one: "payment", keep }) : [ui.h("ul", { class: "records" }, Q.quarters.map(qRow))];
@@ -170,7 +175,7 @@ export function render(root, ctx) {
   const L = lateCosts(Q, { today: fmt.today(), via: viaPay ? "pay" : hb ? "withdrawal" : null });
   const lw = L ? lateWords(L, { money, money2: (n) => fmt.money(n, cur, "en-US", 2), date: fmt.date }) : null;
   const more = parts(ctx,
-    (d.hasIncome || rets) && { id: "numbers", kind: "more", n: tiles.length, noun: "numbers", one: "number", body: () => ui.row(tiles) },
+    (d.hasIncome || rets) && !unsplit && { id: "numbers", kind: "more", n: tiles.length, noun: "numbers", one: "number", body: () => ui.row(tiles) },
     (d.hasIncome || rets) && { id: "paid", kind: "own", title: "What you paid", says: d.paidTyped ? `${money(d.paid)} paid` : "", missing: !d.paidTyped,
       holds: FIELDS.map((f) => f.key), open: just?.part === "paid" || askPaid, body: [ui.h("p", { class: "muted small" }, "What you have sent the IRS for this year, each in the box of the quarter you paid it for. The Federal estimate page counts it."), form] },
     { id: "prior", kind: "own", title: "Last year's return", says: d.hasPrior ? `tax ${money(d.priorTax)}` : "", missing: !d.hasPrior, holds: ["tax", "agi"], open: just?.part === "prior",

@@ -1,0 +1,366 @@
+{
+ "fixture card-gap-plan.mjs:cardGapPlan": {
+  "partners": false,
+  "tax": "iu6W5NXve5KRUPa664oEuo",
+  "standing": "sqTXAPRK6ldaWSweTpMh0z",
+  "rows": "M0TJgd3skSmo5aG-zImhP5",
+  "pages": "T07WnDVk3tNO4XBKRF_ylO"
+ },
+ "fixture debt-plan.mjs:debtPlan": {
+  "partners": false,
+  "tax": "Mdw8hfNsLbnWv6aDNAUDHi",
+  "standing": "giNOCsy1IoLNp5f2_c2FA4",
+  "rows": "H3va0fQ-9NiRsMSnDEKHsJ",
+  "pages": "3PzqpUzNdD-vhljFxUO3f3"
+ },
+ "fixture family-plan.mjs:familyPlan": {
+  "partners": false,
+  "tax": "iu6W5NXve5KRUPa664oEuo",
+  "standing": "sqTXAPRK6ldaWSweTpMh0z",
+  "rows": "M0TJgd3skSmo5aG-zImhP5",
+  "pages": "T07WnDVk3tNO4XBKRF_ylO"
+ },
+ "fixture guessed-plan.mjs:guessedPlan": {
+  "partners": false,
+  "tax": "ZVgaMBcZnkHljZd8SYcO9h",
+  "standing": "axTtlhiRCFDAGV1GkNZHmV",
+  "rows": "5TtWyXw8MvWKEzLEJvWEOq",
+  "pages": "qg10IWggoc1t15FNwi08Eo"
+ },
+ "fixture held-plan.mjs:heldPlan": {
+  "partners": false,
+  "tax": "iu6W5NXve5KRUPa664oEuo",
+  "standing": "Vwi7KagbffR9p8my6Yuygz",
+  "rows": "ez6ZFuZGp_hNEf_EY1UmIZ",
+  "pages": "T07WnDVk3tNO4XBKRF_ylO"
+ },
+ "fixture investments-plan.mjs:investmentsPlan": {
+  "partners": false,
+  "tax": "MCgUlmKf78CilTwY8QBm_U",
+  "standing": "-CrHCk94taJw1HXTeCt8PT",
+  "rows": "80y7xMQDf34AHqXAB9_5hs",
+  "pages": "Z0X-oBSrdT25tFPMElBCbI"
+ },
+ "fixture renter-debt-plan.mjs:renterDebtPlan": {
+  "partners": false,
+  "tax": "GxbtjQqdWRYX_oLsq52kSy",
+  "standing": "S1EXzw5L3SerfWIuB6YkbU",
+  "rows": "D7IChD_G3zJQm3kf82TlUR",
+  "pages": "YTVDCIZkkEm65NGNezPq7N"
+ },
+ "fixture renter-debt-plan.mjs:renterPayingExtraPlan": {
+  "partners": false,
+  "tax": "GxbtjQqdWRYX_oLsq52kSy",
+  "standing": "aejALHa4jcdDeBDRL2AJYY",
+  "rows": "vmJr9OdeRDmjc91d9sVbvh",
+  "pages": "YTVDCIZkkEm65NGNezPq7N"
+ },
+ "fixture retired-couple-plan.mjs:retiredCouplePlan": {
+  "partners": false,
+  "tax": "fGKk_AieG2Nm8MwLHZ9BfC",
+  "standing": "1BV6fKaGWW4Hw3BYB90T5O",
+  "rows": "jwuW_nCK3pjxJO4JwZ3loH",
+  "pages": "ybWX2GysI2wFFf3RfFJjAG"
+ },
+ "fixture retirement-plan.mjs:retirementPlan": {
+  "partners": false,
+  "tax": "vOysQme5MHdJ_blEH0MTuo",
+  "standing": "SxRm9LYLWVCizxLqmG7sjm",
+  "rows": "PSu7_UMrhRwV0tkB60zJ0T",
+  "pages": "-h4q8yX-BJkYKODoKGef3c"
+ },
+ "fixture sample-plan.mjs:samplePlan": {
+  "partners": false,
+  "tax": "a_xfDR1K4rLz8O5bKrDdG9",
+  "standing": "U4H6eSzp3RXTu0bV_BBVuz",
+  "rows": "syl44iDlUSDWCW9zRTys6F",
+  "pages": "82BqKTNMDewKEwI7np--aR"
+ },
+ "fixture tax-plan.mjs:taxPlan": {
+  "partners": false,
+  "tax": "MCgUlmKf78CilTwY8QBm_U",
+  "standing": "QtalCju5jYd_USomkzCmvS",
+  "rows": "Xi2w21f3J8sijlU8s2wnCc",
+  "pages": "Z0X-oBSrdT25tFPMElBCbI"
+ },
+ "fixture widow-plan.mjs:widowPlan": {
+  "partners": false,
+  "tax": "Ga2RyVGmlt-G0jBL-Vdv8C",
+  "standing": "aqYM9SKYhDz6dx6LQFwfA6",
+  "rows": "mnfBDMB6Xzny9LJS3b_yDZ",
+  "pages": "uTEcXgqG9jiIwzYoy0Np2T"
+ },
+ "01-single-adult/base": {
+  "partners": false,
+  "tax": "YO793TzT26eDgQzlDVpYuT",
+  "standing": "0afScG4iMfOtDBP0AQMDPw",
+  "rows": "ULxwCu4wQw6ObjKyzZFtml",
+  "pages": "AOl-9X01u90we3k2FkeZ9w"
+ },
+ "02-couple-no-kids/base": {
+  "partners": false,
+  "tax": "eK_V1t9k2BdiA4JCjgv7mJ",
+  "standing": "TMx-tyiog0ogDR-A5zqslJ",
+  "rows": "6FqvPI7RnO-D109v6Be-ZF",
+  "pages": "DZcYroZg3QjahQJNnzvl8H"
+ },
+ "03-single-parent/base": {
+  "partners": false,
+  "tax": "e9L8GXKh88tQSfk5IDQe9u",
+  "standing": "mkjyx4CD_lEBUZRSIwQReP",
+  "rows": "jPSxdqIW0CirWtkTsXjwey",
+  "pages": "FWg2RRwn623II1EDW3d_Nd"
+ },
+ "04-two-parents/base": {
+  "partners": false,
+  "tax": "6mbPV0uhs_bmakadPgybXF",
+  "standing": "7OWJcVm97p44e3snTgcC9o",
+  "rows": "sB2YrfBRjRl6CtDV-G98DJ",
+  "pages": "xP5x1Ysb1lFA5HpvZUmRmV"
+ },
+ "05-stay-at-home-parent/base": {
+  "partners": false,
+  "tax": "oseQt9FSLEAURmQzufLUlo",
+  "standing": "fzBS_tZfGIvUD6OFgoSHRm",
+  "rows": "8IItt8CtbJXHHo2oDu7jD3",
+  "pages": "G_G1ZWGOuBBJNa1GYQ1yNe"
+ },
+ "06-blended-family/base": {
+  "partners": false,
+  "tax": "7GNSlEwmfFF2Sx3I38-TTd",
+  "standing": "OnRaIOPi5Oh53GLWg8F804",
+  "rows": "4kNMzPZ4RxG_SM7sybny7K",
+  "pages": "bfV8IifhY7jRjkbDpE0X7Y"
+ },
+ "07-multigenerational/base": {
+  "partners": false,
+  "tax": "rKu2vkBw9Qo3w7NhResey7",
+  "standing": "t3EGeK5FiXceMZBtz3vxgw",
+  "rows": "ckfi4CF3PzEO_IEeTnV5eM",
+  "pages": "hlI8NRbJo-Stx1X7IjTkZb"
+ },
+ "08-retired/base": {
+  "partners": false,
+  "tax": "fGKk_AieG2Nm8MwLHZ9BfC",
+  "standing": "by0wFTfBsKHBZhq5mVkqhp",
+  "rows": "CbSbbc5ANCKYsxnDCQxtD1",
+  "pages": "ybWX2GysI2wFFf3RfFJjAG"
+ },
+ "09-near-retirement/base": {
+  "partners": false,
+  "tax": "ooplHSboPGzEfTkpx3Rxe5",
+  "standing": "bhcJttJNeKlG-kuOqzA6Rt",
+  "rows": "_oKmsN1gunOeMbF4DDLCCj",
+  "pages": "hf9kfbde6K--YhBs14QKBh"
+ },
+ "10-student-and-starter/base": {
+  "partners": false,
+  "tax": "lCikLoRvz7K4xvj0z8lMGP",
+  "standing": "LtAqZfJjBVLIJ1vxDiyzDH",
+  "rows": "ktjEh3aYeM8E76_uEE7Bj6",
+  "pages": "VWubrebhOqlwjdVuktSyL-"
+ },
+ "11-self-employed/base": {
+  "partners": false,
+  "tax": "phOwmnuM_qv8-GekRWkRDT",
+  "standing": "F6PuTdrkbnP46kq_02ALqQ",
+  "rows": "lNpibtOSFRUJoiIMjiVsON",
+  "pages": "MdOQTvjD7WLGV6TKl05RuZ"
+ },
+ "12-high-net-worth/base": {
+  "partners": false,
+  "tax": "8r8XvvxJtnWaZGz2SP-UUT",
+  "standing": "UshUYib2mjvibV_LGjtErh",
+  "rows": "OVYxBBPgOrb3dFBhs3IBgn",
+  "pages": "b9DP_eaVQWJsogr68OsIp9"
+ },
+ "13-in-crisis/base": {
+  "partners": false,
+  "tax": "r5s7UtteEpQyN4MBJ-2ccc",
+  "standing": "p0egcnVrIc9vot8CDrfqMx",
+  "rows": "1-36ueE6t12z2j4X4KNhnS",
+  "pages": "51RnZkI2a7SWy9ZzfQm25N"
+ },
+ "14-unusual-structures/base": {
+  "partners": false,
+  "tax": "tWc-nM6ztX0wdthp-01xiY",
+  "standing": "H4qZmjGMin3LExYtvQ7C5h",
+  "rows": "a83mzog-FQxTH0muc5ohS7",
+  "pages": "RxOvv641-6512TJuY4_e76"
+ },
+ "phone casey": {
+  "partners": false,
+  "tax": "2NFJukoroXY9LnIwWCgnPD",
+  "standing": "Dgofrc_LLwJDyiB2W2SQcd",
+  "rows": "M5nw8xGgW3xnlpCMWE7Nmp",
+  "pages": "J1DsHGjNmtegRu627myZN5"
+ },
+ "phone danaLee": {
+  "partners": false,
+  "tax": "Rj3_cyH68e60WUylKBWRSB",
+  "standing": "RgQdWjDiZsfPPo4btZRoed",
+  "rows": "Q6EKXTf7Ya7n1C2VgdzaDt",
+  "pages": "TNFJ2RWGVfOdu3qDfqy_In"
+ },
+ "phone jamie": {
+  "partners": false,
+  "tax": "tIyps5jKhqfSLEPRDgezSa",
+  "standing": "SBzNA2n3kre3cCyP9MnU43",
+  "rows": "PUi5zHhk3MHX-hdhI6Nhnc",
+  "pages": "Bagap2T4HJVP6cNR6W2Cut"
+ },
+ "phone morgan": {
+  "partners": false,
+  "tax": "MGWtBAk5j7IkuFjCAMC7xR",
+  "standing": "MxEJBMS50CaJDgAMt7C2V3",
+  "rows": "1WXpgzA1N1wYFSHzqpR9eQ",
+  "pages": "CgKJEsKGldUfsCfFib0ZER"
+ },
+ "phone robin": {
+  "partners": false,
+  "tax": "WtMwOkM6uFQW8u_D6Lz_7S",
+  "standing": "0lq-HLQhbVl8P_o26BeRW6",
+  "rows": "ma8UPLyGtZXPAm1h11O6LB",
+  "pages": "XL_2kzx1IFb33jGCELAL4E"
+ },
+ "round8 earlyRetireePlan": {
+  "partners": false,
+  "tax": "a_xfDR1K4rLz8O5bKrDdG9",
+  "standing": "VZqUttohk9e7Z3Ax67DXTs",
+  "rows": "OXcFWfP9UD0AhQY_EZG4In",
+  "pages": "Mn8YgkQcDPWGpLA3dR6i1r"
+ },
+ "round8 equityPlan": {
+  "partners": false,
+  "tax": "8G9ebVCdBlBmumwHp1RocB",
+  "standing": "6rgdWfGn_kZBmuDfdrfjNm",
+  "rows": "fAsjKkrHGt0kNLOp_veIhB",
+  "pages": "nuvSpz8_maiWAIdd-jbsvU"
+ },
+ "round8 firstRmdPlan": {
+  "partners": false,
+  "tax": "40AdIBFhhcs3YXXRde0ERI",
+  "standing": "XXSRwnet2kXqbQWyaT9mkd",
+  "rows": "lHoIDpTi3YAgyAsZkkheD1",
+  "pages": "KDmOCVbKazZ-wTpV_NTHFO"
+ },
+ "round8 freelancerPlan": {
+  "partners": false,
+  "tax": "4KbG2qh5kqL5bV7ObLQ9hH",
+  "standing": "NZs7e-qZ_sALV7WfQkxdly",
+  "rows": "uR_LDBng4eLnc_wESMChdO",
+  "pages": "s3Q9ZrYYmFKuCt3KO7jej7"
+ },
+ "round8 highFreelancerPlan": {
+  "partners": false,
+  "tax": "NQJOSZSGOya3O2lHfmvHNP",
+  "standing": "8qhjG7bHIqcjdun-1Ey-lH",
+  "rows": "8STVRyaR4r8Wppg3ijQq4w",
+  "pages": "ktL_pv5cMq7fxSXpxqieT6"
+ },
+ "round8 landlordBusinessPlan": {
+  "partners": false,
+  "tax": "Hcq0s1W9KltvE8e5rI5VMh",
+  "standing": "VC3NstLYE5y0L-omQWKGTV",
+  "rows": "qWuG8V6Tb9D0pWCgEI1LP-",
+  "pages": "JBl3UDCdPB4fXv-LmpvM2E"
+ },
+ "round8 landlordPlan": {
+  "partners": false,
+  "tax": "Aa5bddjfPsKvhrKOxEIedN",
+  "standing": "c1npsQ28dbuHy8DosQZZXC",
+  "rows": "i9S-nSY7jU04z30TlYygJv",
+  "pages": "o3atLV45tpINzWFplolrtB"
+ },
+ "round8 parentLoanPlan": {
+  "partners": false,
+  "tax": "Le1pzXEWJu5d-0oWxi1x8a",
+  "standing": "UQrOjUo0k2HmEdyaJiItMY",
+  "rows": "4lkI0B3xe4KtbbxwFci54D",
+  "pages": "oTfL-omjiGDYRZ0tnyFZMM"
+ },
+ "round8 stockAndBusinessPlan": {
+  "partners": false,
+  "tax": "0w2kkf8kcb-AfNsSMwE46q",
+  "standing": "3Ej_0cZlcMvpo7PDYeYxnX",
+  "rows": "L_-c0oNS1uzHgsEck7rJaV",
+  "pages": "p_kipGhFgGYewEkOpioKXd"
+ },
+ "round8 studentLoanPlan": {
+  "partners": false,
+  "tax": "P9XKDFp3eH4RrwxFPRspOD",
+  "standing": "LoTjWGwzLKWPVtunievG2_",
+  "rows": "KXm_avXc5dQuXgvLKDRv9Q",
+  "pages": "oLJoWsXKWXKe6sxuCVWlZO"
+ },
+ "round8 widowPlan": {
+  "partners": false,
+  "tax": "Ga2RyVGmlt-G0jBL-Vdv8C",
+  "standing": "AGDWNntIGhWSDYiXm2OLcN",
+  "rows": "g3NJ_dWjyiaeOUrJwVtdYU",
+  "pages": "uTEcXgqG9jiIwzYoy0Np2T"
+ },
+ "persona sam mid": {
+  "partners": false,
+  "tax": "0nTX2r4Zgiu85keClaMuDV",
+  "standing": "SdnnKrHpSjiHiyhbPRCMsP",
+  "rows": "J-uQQC_I0zd616g_0GPpX3",
+  "pages": "Eq29dzhgUWRQ4Wqeb9XwVT"
+ },
+ "persona sam": {
+  "partners": false,
+  "tax": "0nTX2r4Zgiu85keClaMuDV",
+  "standing": "nl8yswM6w8NAFOEwr8y6LP",
+  "rows": "l3kqw_Xu7yMv6vuTz9XDx6",
+  "pages": "Eq29dzhgUWRQ4Wqeb9XwVT"
+ },
+ "persona jordan mid": {
+  "partners": false,
+  "tax": "3XRAlOhfowrt66vqmd7WMT",
+  "standing": "q8Ijch1-JWeTqHcTYq8ZGY",
+  "rows": "lloExTM0j3sIaSCC4BAz1l",
+  "pages": "IX5cGQ2_rAwZpSxp_8Z3gO"
+ },
+ "persona jordan": {
+  "partners": false,
+  "tax": "3XRAlOhfowrt66vqmd7WMT",
+  "standing": "rOx-sVjse-wR7qyvRh0uLB",
+  "rows": "BVdDY4mz5vjU3uzxw_53nt",
+  "pages": "IX5cGQ2_rAwZpSxp_8Z3gO"
+ },
+ "persona patLee mid": {
+  "partners": false,
+  "tax": "nBm9ODB7bbAZvBnDrt9yWU",
+  "standing": "WArwFcD7Jb7NM-pGZ6vTl2",
+  "rows": "4EmAZV-K9Jwbcxy4jWrEXC",
+  "pages": "Z8levKbA2ZULyYGytio40a"
+ },
+ "persona patLee": {
+  "partners": false,
+  "tax": "nBm9ODB7bbAZvBnDrt9yWU",
+  "standing": "RyvAjEAfZBcbM8Fr3k2yYl",
+  "rows": "aXwmeWtzk2IjZegBwW6Ylx",
+  "pages": "Z8levKbA2ZULyYGytio40a"
+ },
+ "persona ruth mid": {
+  "partners": false,
+  "tax": "-ygHv9lNvxx0aHgXy7ygyk",
+  "standing": "YEDEm4Aw62SoNRimlA7CSM",
+  "rows": "ufS0ccZHXEwGcW2gIE6NW8",
+  "pages": "VwxxdrSwyn30Rmn04fj4OK"
+ },
+ "persona ruth": {
+  "partners": false,
+  "tax": "-ygHv9lNvxx0aHgXy7ygyk",
+  "standing": "Ec63M4Ft80pfNE9aRwEuLJ",
+  "rows": "XV8OpUGgJ8g_yU7XNrsoWM",
+  "pages": "VwxxdrSwyn30Rmn04fj4OK"
+ },
+ "empty plan": {
+  "partners": false,
+  "tax": "a_xfDR1K4rLz8O5bKrDdG9",
+  "standing": "q8Ijch1-JWeTqHcTYq8ZGY",
+  "rows": "aTrTu2IAM5GfkiD-xwTSsj",
+  "pages": "82BqKTNMDewKEwI7np--aR"
+ }
+}

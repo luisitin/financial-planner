@@ -386,7 +386,8 @@ export function businessStep({ plan, fed, inputs, params = {}, out = {} }) {
   const seTotal = owners.reduce((t, o) => t + o.se.total, 0), half = owners.reduce((t, o) => t + o.half, 0);
   let addl = 0, returns = null;
   if (Array.isArray(next.separate) && next.separate.length) {
-    const th = P.additionalMedicareThreshold?.married_separate ?? 125000;
+    // two unmarried partners are each on a Single return: the Single line (taxes/federal `partners`, j2-F35)
+    const th = next.filingStatus === "single" && next.partners === true ? (P.additionalMedicareThreshold?.single ?? 200000) : (P.additionalMedicareThreshold?.married_separate ?? 125000);
     const ids = next.separate.map((x) => x.personId);
     const to = Math.max(0, ids.findIndex((x) => x != null && x === next.separateTo));
     const at = (id) => (ids.includes(id) ? ids.indexOf(id) : to);

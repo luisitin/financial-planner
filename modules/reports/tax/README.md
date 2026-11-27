@@ -107,3 +107,10 @@ Review fixes (2026-11-07): filing separately says "on Ana's return the next doll
 A figure this report prints that rests on our guesses is marked "(our guess)", "(partly our guesses)" or "(our estimate)"
 (`../guess-marks.js`, report-kit `marked`; the rules and words are in reports/plan-summary/README.md, "Our guesses, marked").
 The compute's `ours` key (the export's "Our guesses" file) is there only while one is, so a plan with no guess is unchanged.
+
+## Unmarried partners (2026-11-29, owner's usability review j2-F35, track b3)
+Two adults who are partners, not married, each file their own Single return (IRS Pub. 501). Where every pay names one of
+them, this page takes each return's own answer from `taxes/withholding` byReturn (`splitStatus` "single": each one's own
+paychecks pay their own return, IRC 31(a)) and says "You each file your own return", never "filing separately" (a married
+status) and never the two returns' tax added up as the answer. Where a pay names neither of them (`partners.separate` false)
+it gives no April figure. Formulas and hand-worked figures: `modules/taxes/federal/README.md` "Unmarried partners".

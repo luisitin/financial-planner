@@ -238,3 +238,10 @@ Fix round (critic P2): the row said the figure was not counted but gave no way t
 last?). Under the row, one more link, "Add it ›", opens the Social Security page, only while the answer leaves a figure out
 (`withoutSs`); it sits outside the row's link (a link inside a link is not allowed) and is 44 px tall. Ruth and Sam's first
 view: 417 words to 419 (the page's entry is 420).
+
+## Unmarried partners (2026-11-29, owner's usability review j2-F35, track b3)
+Two adults who are partners, not married, each file their own Single return (IRS Pub. 501). Where every pay names one of
+them, this page takes each return's own answer from `taxes/withholding` byReturn (`splitStatus` "single": each one's own
+paychecks pay their own return, IRC 31(a)) and says "You each file your own return", never "filing separately" (a married
+status) and never the two returns' tax added up as the answer. Where a pay names neither of them (`partners.separate` false)
+it gives no April figure. Formulas and hand-worked figures: `modules/taxes/federal/README.md` "Unmarried partners".

@@ -3071,7 +3071,10 @@ export function standing(plan, { today }) {
   const noAmount = L(plan, "goals").filter((g) => typeof g.id === "string" && g.id.startsWith("setup-goal-") && g.id !== "setup-goal-cushion" && !(Number(g.target) > 0));
   if (noAmount.length) { const w = noAmount.map(goalWords); later.push({ label: `${cap(w.length === 1 ? w[0] : `${w.slice(0, -1).join(", ")} and ${w[w.length - 1]}`)}: add ${w.length === 1 ? "an amount" : "amounts"} on Goals, so ${w.length === 1 ? "it can be" : "they can be"} counted`, href: "#/goals/goals", key: "goal-amount" }); }
   const couple = adults(plan).length >= 2 && (plan?.household?.filingStatus ?? "single") === "single" && adults(plan).some((p) => p.relation === "partner");
-  if (couple && L(plan, "income").length) later.push({ label: "Federal tax as two returns: the leftover figure works out one return for both of you, so it reads a little low", href: "#/taxes/federal", key: "couple" });
+  // (two returns are worked out once every pay line names one of you: taxes/federal taxInputs `partners`, j2-F35; until then
+  // the tax is one return for both, so the left-over reads low)
+  const payNamed = couple && L(plan, "income").filter((x) => ["salary", "bonus", "business"].includes(x.type)).every((x) => adults(plan).some((p) => p.id === x.personId && (p.role === "self" || p.relation === "partner")));
+  if (couple && L(plan, "income").length && !payNamed) later.push({ label: "Say whose pay is whose: until then your tax is worked out as one return, so the leftover reads low", href: "#/cashflow/income?from=plan", key: "couple" });
   const wrote = setupOf(plan).ssWrote ?? {}, ssAll = plan?.retirement?.socialSecurity ?? {};
   const estimated = adults(plan).filter((p) => wrote[p.id] !== undefined && Number(ssAll[p.id]?.monthlyAtFRA) === wrote[p.id] && !(ssAll[p.id]?.record ?? []).length);
   // worked out from pay, or (no pay: work has stopped) the average for retired workers that age; one already paid (our guess on

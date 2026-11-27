@@ -33,12 +33,17 @@ export function render(page, ctx) {
     const Whose = (x) => (x.name == null ? "one spouse's" : NameOf(x.name));                                // a heading
     const theirs = (x) => (x.name == null ? "one spouse's" : isYou(x.name) ? "yours" : nameOf(x.name));     // standing alone
     const Theirs = (x) => (x.name == null ? "one spouse's" : isYou(x.name) ? "Yours" : NameOf(x.name));
+    // two unmarried partners (j2-F35): each one's own return, never "filing separately" (a married status) or the two added up;
+    // a pay that names neither of them: the figures below are one return for both, said so
+    const partnersLead = () => (sepRets
+      ? `You each file your own return: ${sepRets.map((x, i) => `about ${money(Math.max(0, x.total ?? x.totalTax))}${i ? "" : ` of federal tax for ${d.year}`} on ${who(x)} return`).join(" and ")}. Each return has its own brackets: ${sepRets.map((x, i) => (i ? `on ${theirs(x)}, the next dollar is taxed at ${pct(x.nextDollar, 0)}, and ${roomWords(x, true)}` : `on ${who(x)} return the next dollar of regular income is taxed at ${pct(x.nextDollar, 0)}, and ${roomWords(x)}`)).join("; ")}.`
+      : "You each file your own return, but some pay on the Income page names neither of you, so the figures below are one return for both and read high. Say whose each pay is on the Income page for each one's own return.");
     const roomWords = (x, short = false) => (Number.isFinite(x.roomInBracket) ? `${money(x.roomInBracket)} more ${short ? "" : "taxable income "}fits in the ${pct(x.bracketRate, 0)} bracket before ${pct(x.nextRate, 0)} starts` : `that is the top bracket`);
     sheet.append(ui.h("h1", {}, `Tax report, ${d.year}`), ui.h("p", { class: "rp-sub" }, `${plan.meta?.name ? `${plan.meta.name} · ` : ""}federal income tax${d.isIndexed ? " (this year's tables are estimated from the latest published)" : ""} · prepared ${longDate(d.today)}`),
-      ui.h("p", { class: "rp-lead" }, `${t.totalTax < -0.5 ? `No federal tax for ${d.year}: the credits are about ${money(-t.totalTax)} more than the tax, and that comes back with the refund.` : `Federal tax for ${d.year} comes to about ${money(t.totalTax)}${t.seTax >= 1 ? ` (${money(t.seTax)} of it self-employment tax)` : ""}: ${ratePct(t.effectiveRate)} of income.`} ${sepRets
+      ui.h("p", { class: "rp-lead" }, d.partners ? partnersLead() : `${t.totalTax < -0.5 ? `No federal tax for ${d.year}: the credits are about ${money(-t.totalTax)} more than the tax, and that comes back with the refund.` : `Federal tax for ${d.year} comes to about ${money(t.totalTax)}${t.seTax >= 1 ? ` (${money(t.seTax)} of it self-employment tax)` : ""}: ${ratePct(t.effectiveRate)} of income.`} ${sepRets
         ? `Filing separately, each return has its own brackets: ${sepRets.map((x, i) => (i ? `on ${theirs(x)}, the next dollar is taxed at ${pct(x.nextDollar, 0)}, and ${roomWords(x, true)}` : `on ${who(x)} return the next dollar of regular income is taxed at ${pct(x.nextDollar, 0)}, and ${roomWords(x)}`)).join("; ")}.`
         : `Your next dollar of regular income is taxed at ${pct(t.nextDollar ?? t.marginal, 0)}; ${roomWords(t)}.`}`));
-    sheet.append(section(ui, `${d.year}, step by step`,
+    sheet.append(section(ui, d.partners ? `${d.year}, step by step (${sepRets ? "your two returns added up, for the household budget only" : "one return for both, so it reads high"})` : `${d.year}, step by step`,
       rtable(ui, [{ label: "", get: (s) => ui.h("span", {}, ui.h("b", {}, s.label), s.sub ? ui.h("span", { class: "rp-sub" }, ` · ${s.sub}`) : null) }, { label: "Amount", num: true, get: (s) => money(s.amount) }], d.thisYear.steps)));
     const head = [t.totalTax < -0.5 ? ["Credits back", money(-t.totalTax)] : ["Federal tax", money(t.totalTax)], t.totalTax < -0.5 ? null : ["Of all income", ratePct(t.effectiveRate)]];
     // filing separately: the household's tax and rate, then a row a figure (the next dollar, the bracket, the room) with a
@@ -46,13 +51,13 @@ export function render(page, ctx) {
     // 320 px section, and scrolled sideways at 360 px)
     const perReturn = [["The next dollar", (x) => pct(x.nextDollar, 0)], ["Bracket", (x) => pct(x.bracketRate, 0)], ["Room left in it", (x) => (Number.isFinite(x.roomInBracket) ? money(x.roomInBracket) : "top rate")]];
     sheet.append(sepRets
-      ? section(ui, "The rates", figs(ui, head),
+      ? section(ui, "The rates", d.partners ? null : figs(ui, head),
         rtable(ui, [{ label: "", get: ([label]) => ui.h("b", {}, label) }, ...sepRets.map((x) => ({ label: Theirs(x), num: true, get: ([, f]) => f(x) }))], perReturn))
       : section(ui, "The rates",
         figs(ui, [...head, ["The next dollar", pct(t.nextDollar ?? t.marginal, 0)], ["Your bracket", pct(t.bracketRate, 0)], Number.isFinite(t.roomInBracket) ? ["Room left in it", big(t.roomInBracket)] : null])));
     const ladderTable = (rows, mine) => rtable(ui, [{ label: "Rate", get: (l) => ui.h("span", { class: l.current ? "rp-ok" : null }, pct(l.rate, 0)) }, { label: "Taxable income", get: (l) => (Number.isFinite(l.to) ? `${money(l.from)} to ${money(l.to)}` : `over ${money(l.from)}`) }, { label: mine, num: true, get: (l) => (l.filled > 0 ? money(l.filled) : "-") }, { label: "Tax", num: true, get: (l) => (l.tax > 0 ? money(l.tax) : "-") }], rows);
     sheet.append(sepRets
-      ? section(ui, "The brackets", ui.h("p", {}, "Filing separately, each of you has your own brackets: the ones for a separate return."),
+      ? section(ui, "The brackets", ui.h("p", {}, d.partners ? "You each file your own return, so each of you has your own brackets: the ones for a single person." : "Filing separately, each of you has your own brackets: the ones for a separate return."),
         ...sepRets.flatMap((x) => [ui.h("h3", {}, `${Whose(x)} return: ${money(x.ordinaryTaxable)} of taxable income (not counting long-term gains)`), ladderTable(x.ladder, `${Theirs(x)} in it`)]))
       : section(ui, "The brackets", ladderTable(d.ladder, "Yours in it")));
     const payLines = [];
@@ -64,8 +69,9 @@ export function render(page, ctx) {
       : `${pay.from === "typed" ? "Paychecks take out" : "Paychecks take out about"} ${money(pay.withheld)} by December${pay.from === "paycheck" ? " (our estimate, worked out from pay)" : pay.from === "mixed" ? " (partly our estimate, worked out from pay)" : ""}${pay.estimatesPaid > 0 ? ` and ${money(pay.estimatesPaid)} is paid in estimates` : ""}`;
     // filing separately: each return's own bill or refund, and its own estimated payments (compute `paying.returns`)
     const rets = Array.isArray(pay.returns) && pay.returns.length > 1 ? pay.returns : null;
-    if (rets) {
-      payLines.push(`About ${money(pay.totalTax)} of tax on the two returns. ${took}. Filing separately, each return settles on its own, and one return's refund cannot pay the other's bill.`);
+    if (d.partners && !d.partners.separate) payLines.push("What each of you owes or gets back in April is not worked out yet: some pay on the Income page names neither of you, so whose paychecks pay whose tax is not known.");
+    else if (rets) {
+      payLines.push(d.partners ? "You each file your own return, so each return settles on its own, and one's refund cannot pay the other's bill." : `About ${money(pay.totalTax)} of tax on the two returns. ${took}. Filing separately, each return settles on its own, and one return's refund cannot pay the other's bill.`);
       for (const x of rets) payLines.push(`${Whose(x)} return: ${x.verdict === "owe" ? `about ${money(x.balance)} left to pay at filing${x.penaltyRisk ? ", enough to risk the underpayment penalty" : ""}` : x.verdict === "refund" ? `a refund of about ${money(-x.balance)} next spring` : `about right (${x.balance >= 0 ? `${money(x.balance)} to pay` : `${money(-x.balance)} back`} at filing)`}.`);
       for (const x of rets.filter((y) => y.needsEstimates)) {
         if (x.overdue) payLines.push(`Estimated payments on ${who(x)} return: ${money(x.overdue.amount)} of the payments due since ${longDate(x.overdue.due)} is not marked as paid.`);
@@ -76,10 +82,10 @@ export function render(page, ctx) {
     else if (pay.verdict === "refund") payLines.push(`About ${money(pay.totalTax)} of tax. ${took}${pay.from === "none" && !(pay.estimatesPaid > 0) ? "; " : ", so "}you can expect a refund of about ${money(-pay.balance)} next spring.`);
     else if (pay.verdict === "owe") payLines.push(`About ${money(pay.totalTax)} of tax. ${took}, so about ${money(pay.balance)} is left to pay at filing${pay.penaltyRisk ? ", enough to risk the underpayment penalty" : ""}.`);
     else payLines.push(`About ${money(pay.totalTax)} of tax. ${took}. That is about right (${pay.balance >= 0 ? `${money(pay.balance)} to pay` : `${money(-pay.balance)} back`} at filing).`);
-    if (!rets && hb) payLines.push(`Have about ${money(hb.amount)} of tax held back from your IRA withdrawal before December 31: tax held back counts as paid through the whole year, so the quarters already past are covered too${hb.whole > hb.amount + 50 ? ` (about ${money(hb.whole)} leaves nothing to pay in April)` : ""}.`);
-    if (!rets && hb && pay.needsEstimates && (pay.overdue || pay.nextDue)) payLines.push(`Or pay by quarters instead: ${pay.overdue ? `${money(pay.overdue.amount)} now for the quarters past` : ""}${pay.overdue && pay.nextDue ? ", then " : ""}${pay.nextDue ? `${money(pay.nextDue.amount)} by ${longDate(pay.nextDue.due)}` : ""}.`);
-    if (!rets && !hb && pay.verdict !== "unknown" && pay.needsEstimates && pay.overdue) payLines.push(`Estimated payments: ${money(pay.overdue.amount)} of the payments due since ${longDate(pay.overdue.due)} is not marked as paid.`);
-    if (!rets && !hb && pay.verdict !== "unknown" && pay.needsEstimates && pay.nextDue) payLines.push(`Estimated payments: the ${pay.nextDue.label} payment of ${money(pay.nextDue.amount)} is due ${longDate(pay.nextDue.due)}.`);
+    if (!(d.partners && !d.partners.separate) && !rets && hb) payLines.push(`Have about ${money(hb.amount)} of tax held back from your IRA withdrawal before December 31: tax held back counts as paid through the whole year, so the quarters already past are covered too${hb.whole > hb.amount + 50 ? ` (about ${money(hb.whole)} leaves nothing to pay in April)` : ""}.`);
+    if (!(d.partners && !d.partners.separate) && !rets && hb && pay.needsEstimates && (pay.overdue || pay.nextDue)) payLines.push(`Or pay by quarters instead: ${pay.overdue ? `${money(pay.overdue.amount)} now for the quarters past` : ""}${pay.overdue && pay.nextDue ? ", then " : ""}${pay.nextDue ? `${money(pay.nextDue.amount)} by ${longDate(pay.nextDue.due)}` : ""}.`);
+    if (!(d.partners && !d.partners.separate) && !rets && !hb && pay.verdict !== "unknown" && pay.needsEstimates && pay.overdue) payLines.push(`Estimated payments: ${money(pay.overdue.amount)} of the payments due since ${longDate(pay.overdue.due)} is not marked as paid.`);
+    if (!(d.partners && !d.partners.separate) && !rets && !hb && pay.verdict !== "unknown" && pay.needsEstimates && pay.nextDue) payLines.push(`Estimated payments: the ${pay.nextDue.label} payment of ${money(pay.nextDue.amount)} is due ${longDate(pay.nextDue.due)}.`);
     sheet.append(section(ui, "Paying it", list(ui, payLines)));
     const more = [];
     if (d.gains.hasSales) more.push(`Sales this year add about ${money(d.gains.taxOnGains)} of tax.${d.gains.carryForward < 0 ? ` ${money(-d.gains.carryForward)} of loss carries to next year.` : ""}`);

@@ -68,9 +68,14 @@ export function compute(plan, params = {}) {
     personId: x.personId, name: x.name, taxableIncome: x.taxableIncome, ordinaryTaxable: x.ordinaryTaxable, bracketRate: x.bracketRate, roomInBracket: x.roomInBracket, nextRate: x.nextRate, totalTax: x.totalTax,
     nextDollar: x.personId === r.separateTo ? k.nextDollar : nextDollarOf({ ...k.inputs, separateTo: x.personId }, fed.params),
     ladder: ladderOf(x.ordinaryTaxable), shown: x.personId === r.separateTo,
+    // two unmarried partners: each return's whole federal tax (a business's self-employment tax on its owner's), the figure
+    // the report leads with in place of the two added up (j2-F35)
+    ...(fed.partners ? { total: Number(full.returns?.find((y) => y.personId === x.personId)?.total ?? x.totalTax) || 0 } : {}),
   })) : null;
   return {
     ready: true, missing: [], today, year: fed.year, filing: fed.filingStatus, isIndexed: fed.isIndexed,
+    // two unmarried partners (taxes/federal `partners`): `separate` false when a pay names neither of them (j2-F35)
+    ...(fed.partners ? { partners: { separate: !!fed.partners.separate } } : {}),
     // the next dollar is the Federal estimate's own (nextDollar: over whole steps of the child care credit), the figure its
     // walk says, not the 1,000 probe (care fourth pass: the report said 12% where its walk said 14 cents)
     thisYear: { steps: full.steps, totalTax: full.total, seTax: full.se?.tax ?? 0, incomeTax: r.totalTax, agi: r.agi, taxableIncome: r.taxableIncome, effectiveRate: full.rate, marginal: k.nextDollar, nextDollar: k.nextDollar, bracketRate: r.bracketRate, roomInBracket: r.roomInBracket, nextRate: r.nextRate, returns: sepReturns },
