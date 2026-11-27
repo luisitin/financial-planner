@@ -105,6 +105,57 @@ export function missingFor(plan, want, fallback) {
   return { what: words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}` : words[0], href: WORDS[gone[0]][1] };
 }
 
+/**
+ * When work stops, for the retirement verdict (j3-01): -> { words: "if you stop at 65" | "if you both stop at 65" | "if Pat
+ * stops at 62 and Lee at 60" | "if Sam stops at 70", age, guessed (no age on file for anyone still to stop: the plan's usual
+ * age) } | null when nobody is still to stop. Someone is still to stop when they have a birth date, are not marked retired,
+ * have pay on the Income page (a salary, bonus or business in their name; an unnamed one is the adult marked "Me"), and are
+ * younger than their stop age on `today` (critic b3-P5: "if Ruth stops at 62" was said of a 72-year-old). With two adults
+ * and only one still to stop, that one is named.
+ */
+export function stopWords(plan, today = null) {
+  const planAge = Number(plan?.assumptions?.retirementAge ?? 65), status = plan?.guide?.setup?.status ?? {};
+  const adults = (plan?.household?.people ?? []).filter((p) => p && p.role !== "dependent");
+  const ageOf = (p) => (Number(p.retirementAge) > 0 ? Number(p.retirementAge) : planAge);
+  const pay = (Array.isArray(plan?.income) ? plan.income : []).filter((x) => ["salary", "bonus", "business"].includes(x?.type) && Number(x.amount) > 0 && (!today || !x.endDate || String(x.endDate) >= today));
+  const hasPay = (p) => pay.some((x) => x.personId === p.id || (x.personId == null && p.role === "self"));
+  const yearsOn = (p) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(p.birthDate ?? "")), t = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(today ?? "")); if (!m || !t) return null; return Number(t[1]) - Number(m[1]) - (t[2] + t[3] < m[2] + m[3] ? 1 : 0); };
+  const working = adults.filter((p) => p.birthDate && status[p.id] !== "retired" && !p.retired && hasPay(p) && !((yearsOn(p) ?? -1) >= ageOf(p)));
+  if (!working.length) return null;
+  const guessed = working.every((p) => !(Number(p.retirementAge) > 0));
+  const ages = working.map(ageOf), same = ages.every((x) => x === ages[0]);
+  const nm = (p) => (p.name && p.name !== "Me" ? p.name : null);
+  const words = working.length === 1 ? (adults.length > 1 && nm(working[0]) ? `if ${nm(working[0])} stops at ${ages[0]}` : `if you stop at ${ages[0]}`) : same ? `if you both stop at ${ages[0]}`
+    : working.every(nm) ? `if ${nm(working[0])} stops at ${ages[0]} and ${nm(working[1])} at ${ages[1]}` : `if you stop at ${ages[0]} and ${ages[1]}`;
+  return { words, age: same ? ages[0] : null, guessed };
+}
+
+/**
+ * One short line under a move on Your plan, written for it (critic b3-P7: the first sentence cut off Bea's withdrawal and Jo's
+ * life insurance, and repeated the match title). -> string | null. A required withdrawal for two people: both amounts; life
+ * insurance on two people: both shortfalls; the employer match: what to do if there is one; the left-over that holds across our
+ * guesses (`holds`): that it does; else the first sentence of Get started's own words.
+ */
+export function moveHelp(m, { holds = false } = {}) {
+  const t = String(m?.detail ?? "").trim();
+  if (!t) return null;
+  const sentences = t.split(/(?<=[.!?])\s+(?=[A-Z])/);
+  if (/employers? adds? money when/.test(m.title ?? "")) return "If they do, put in enough to get every dollar of it.";
+  if (/^Get all of your employer's match/.test(m.title ?? "")) return "Put in at least enough to get every dollar of it.";
+  if (/^Type what you really spend/.test(m.title ?? "") && holds && /our guesses/.test(t)) {
+    const amt = /about (\$[\d,]+) spare/.exec(t)?.[1];
+    return `${amt ? `About ${amt} is left by our guesses, and` : "By our guesses"} some is still left even if you spend a good deal more. Type yours to make it exact.`;
+  }
+  // two people's required withdrawals: "Al: at least $16,260. Bea: at least $16,260. Both by December 31."
+  const rmd = sentences.map((s) => /^([A-Z][\w' -]*?): take at least (\$[\d,]+)[^.]* by ([A-Z][a-z]+ \d+)\.$/.exec(s)).filter(Boolean);
+  if (rmd.length > 1) return `${rmd.map((x) => `${x[1]}: at least ${x[2]}`).join(". ")}. ${rmd.every((x) => x[3] === rmd[0][3]) ? `Both by ${rmd[0][3]}.` : ""}`.trim();
+  // life insurance: each person's shortfall ("If Sam died this year, ... about $140,000 short"), said short
+  const life = sentences.map((s) => /^If ([A-Z][\w' -]*?) died (this year|today|in \d{4}), (.+?) would (?:be|need) about (\$\d[\d,]*\d)/.exec(s)).filter(Boolean);
+  if (life.length > 1) return `About ${life[0][4]} short if ${life[0][1]} died this year, about ${life[1][4]} if ${life[1][1]} did.`;
+  if (life.length === 1 && /would need about/.test(sentences[0]) && /most in any year/.test(sentences[0])) return `If ${life[0][1]} died, ${life[0][3]} could be up to about ${life[0][4]} short.`;
+  return sentences[0];
+}
+
 const open = (what, href) => ({ status: "open", value: "Not yet", line: `Not worked out yet: needs ${what}.`, needs: what, fixHref: href ?? null, figure: null });
 
 /** One builder per row key: -> { value, line, short?, status, guessed?, mostlyGuessed?, figure, note?, needs?, fixHref?, href? }. */
@@ -132,7 +183,10 @@ const ROW = {
     // what it waits for, by setup's standing().spareWaitsOn (critic M1; hand-off C2): the spending, the pay, or both; with the
     // pay ours, the row opens the pay question
     if (st.spareWaits) {
-      const on = st.spareWaitsOn ?? "spending", about = `about ${S.money(amt)} ${word}`;
+      // resting on our guesses, the figure is to the nearest $10, as the Dashboard, Get started's done page and Next best action
+      // say it ("about $600 spare"; critic b3-P4: $604 here and $600 on the next page)
+      const amt10 = Math.round(amt / 10) * 10;
+      const on = st.spareWaitsOn ?? "spending", about = `about ${S.money(amt10)} ${word}`;
       const line = on === "pay" ? `Your pay is our guess for now, so this waits for yours. With our guess, ${about}.`
         : on === "both" ? `Your pay and most of your spending are our guesses for now, so this waits for yours. With our guesses, ${about}.`
         : `Most of your spending is our guesses, so this waits for yours. With our guesses, ${about}.`;
@@ -141,7 +195,7 @@ const ROW = {
       // cross the line gives the verdict)
       let holds = false;
       if (on === "spending" && st.spare > 5) { try { const r = spareRange(S.plan, S.today, true); holds = !!r && !r.crosses && r.low > 5; } catch { holds = false; } }
-      if (holds) return { value: `About ${S.money(amt)} a month`, line: `About ${S.money(amt)} is left each month after ${after}, by our guesses of your spending. It stays above $0 even at the ends of those guesses. Type what you really spend to make it yours.`, status: "ok", short: `about ${S.money(amt)} left each month`, guessed: true, figure: st.spare };
+      if (holds) return { value: `${S.money(amt10)} a month`, line: `About ${S.money(amt10)} is left each month after ${after}, by our guesses of your spending. Even if you spend a good deal more than we guessed, some is still left.`, status: "ok", short: `about ${S.money(amt10)} left each month`, guessed: true, holds: true, figure: st.spare };
       return { value: null, line, status: "calm", guessed: true, mostlyGuessed: true, figure: st.spare, ...(on === "spending" ? {} : { href: SETUP("money") }) };
     }
     if (st.drawing) return { value: `${S.money(-st.spare)} a month`, line: `About ${S.money(-st.spare)} a month comes from your savings, as planned.`, status: "calm", guessed: !!st.spendGuessed, figure: st.spare };
@@ -191,14 +245,27 @@ const ROW = {
     // no retirement savings on file: calm and "not known yet", never "runs out"; it is not a gap that holds the plan unfinished
     if (a.verdict === "unknown") return { value: "Not known yet", line: a.line, status: "calm", figure: a.headline, fixHref: "#/balance/net-worth" };
     const g = !!st?.retireGuessed;
-    const value = a.verdict === "on track" ? "The money lasts" : a.verdict === "tight" ? "It lasts, just" : `Runs out at ${a.shortAge}`;
+    // the age the verdict is about (j3-01): "The money lasts if you stop at 65", "(our guess)" while no age is on file (Get
+    // started stores the plan's usual age as no age, so 65 picked there reads as ours too: said in the README)
+    const stop = stopWords(S.plan, S.today);
+    // one wording for the row and "In short" (critic b3-P6, b3-G3): "The money only just lasts if you both stop at 65", never
+    // "It lasts, just if"; running out: "Runs out at 67 (you stop at 65)", and when the ages are the same, "Runs out the year you
+    // stop, at 65", never "Runs out at 65 if you stop at 65"
+    const stopAt = stop?.age ?? null;
+    // an age nobody typed is the plan's usual one, said in the words (critic b3-P10: "(our guess)" on an age Get started showed)
+    if (stop?.guessed) stop.words = `${stop.words}, the usual age`;
+    const runs = !stop ? `runs out at ${a.shortAge}` : stopAt !== null && Number(a.shortAge) === stopAt ? `runs out the year ${stop.words.replace(/^if /, "").replace(/ stops? at \d+(, the usual age)?$/, (m) => (/stops/.test(m) ? " stops" : " stop"))}, at ${stopAt}`
+      : `runs out at ${a.shortAge} (${stop.words.replace(/^if /, "")})`;
+    const verdict = a.verdict === "on track" ? `the money lasts${stop ? ` ${stop.words}` : ""}` : a.verdict === "tight" ? `the money only just lasts${stop ? ` ${stop.words}` : ""}` : runs;
+    const value = verdict.charAt(0).toUpperCase() + verdict.slice(1);
     // "the money only just lasts", never "the money lasts, just and you owe ..." inside the In short list (final check, 2026-11-07)
-    const short = a.verdict === "on track" ? "the money lasts" : a.verdict === "tight" ? "the money only just lasts" : `the money runs out at ${a.shortAge}`;
+    const short = verdict;
     // the page's sentence, without its "(Will the money last? shows how much less)" pointer: that is a page title, not plain words
     const base = String(a.line).replace(/\s*\([^()]*(?:shows how much less|see the Will the money last\? page)\)/, "");
     const line = g ? `${base} ${retireGuessAsk(st).line}` : base;
     // (an answer that stands without the Social Security not in yet, whose line ends "Sam's Social Security is not counted yet.":
     // a way to add it beside the row, which opens Will the money last?; z1 fix round, critic P2)
+    // an age nobody typed is the plan's usual one: said as that, not as a guess of ours (critic b3-P10)
     return { value, line, status: g ? "calm" : a.verdict === "on track" ? "ok" : a.verdict === "tight" ? "warn" : "bad", short, guessed: g, mostlyGuessed: g, figure: a.headline, ...(a.withoutSs ? { add: { words: "Add it", href: "#/retirement/social-security" } } : {}) };
   },
   "fix-retire"(S) {
@@ -235,7 +302,10 @@ const ROW = {
     if (!gl?.count) return { value: null, line: "No goals set yet.", status: "calm", figure: 0 };
     const gb = goalsBehind(gl, { nba: S.nba(), today: S.today });
     const guessed = guessedGoals(plan);
-    const words = goalsWords(gl, gb, S.money, { guessed });
+    // the left-over covers what the goals behind need: say the move, not "behind" (j2-F38)
+    const st = S.st(), left = st && st.spare !== null && !st.spareWaits && st.spare > 0 ? Math.round(st.spare) : null;
+    const covered = left !== null && gb.behind.length > 0 && (gb.need ?? 0) >= 1 && Math.ceil(gb.need / 10) * 10 <= left;
+    const words = goalsWords(gl, gb, S.money, { guessed, ...(covered ? { cover: { left } } : {}) });
     // amber only for a goal behind on an amount the person gave, or past its date; behind on our guess of the amount, or a goal
     // with no amount yet, is calm (P7: our own blank never turns anything amber; C5 hand-off H1, N1); green only when every
     // goal is counted
@@ -248,7 +318,7 @@ const ROW = {
     const head = one ? `${one.name}: ${S.money(one.funded ?? one.saved ?? 0)} of ${S.money(one.targetThen ?? one.target ?? 0)}` : `${gl.count} goals`;
     const dp = (() => { try { return S.nba()?.debtPlan ?? null; } catch { return null; } })();
     const debtLine = dp?.until && (setupFocus(plan).includes("debt")) ? ` Paying off debt: done by ${monthYear(dp.until)}.` : "";
-    return { value: null, line: `${head}${one && words === "all on track" ? ", on track" : `${one ? "; " : ": "}${words}`}.${debtLine}`, status: typedBehind || gb.pastDue.length ? "warn" : gb.behind.length || blank || notStarted ? "calm" : "ok", guessed: guessed.size > 0, figure: gl.count };
+    return { value: null, line: `${head}${one && words === "all on track" ? ", on track" : `${one ? "; " : ": "}${words}`}.${debtLine}`, status: (typedBehind && !covered) || gb.pastDue.length ? "warn" : gb.behind.length || blank || notStarted ? "calm" : "ok", guessed: guessed.size > 0, figure: gl.count };
   },
   home(S, plan) {
     const h = S.house();
@@ -304,7 +374,7 @@ export function compute(plan, params = {}) {
     // a row that rests mostly on guesses is never red or amber
     if (b.mostlyGuessed && (b.status === "warn" || b.status === "bad")) b = { ...b, status: "calm" };
     // (a row may open somewhere else than its page: the left-over waiting on our pay guess opens the pay question)
-    return { key: r.key, label: r.name, group: r.group, value: b.value ?? null, line: b.line, short: b.short ?? null, status: b.status, guessed: !!b.guessed, href: b.href ?? `#/${r.page}?from=plan`, figure: b.figure ?? null, note: b.note ?? null, needs: b.needs ?? null, fixHref: b.fixHref ?? null, ...(b.add ? { add: b.add } : {}) };
+    return { key: r.key, label: r.name, group: r.group, value: b.value ?? null, line: b.line, short: b.short ?? null, status: b.status, guessed: !!b.guessed, href: b.href ?? `#/${r.page}?from=plan`, figure: b.figure ?? null, note: b.note ?? null, needs: b.needs ?? null, fixHref: b.fixHref ?? null, ...(b.add ? { add: b.add } : {}), ...(b.holds ? { holds: true } : {}) };
   });
   const groups = GROUP_TITLES.map((title, gi) => ({ title, rows: rows.filter((r) => r.group === gi) })).filter((g) => g.rows.length).map((g) => ({ ...g, title: groupTitle(g.title, g.rows) }));
   // "In short": the worst answers first (red, then amber, then green), at most three, each in its own words
@@ -326,12 +396,24 @@ export function compute(plan, params = {}) {
     try {
       const st = S.st();
       // (Get started's own moves start with it now, as id "pay"; its link is given Your plan's way back here)
-      return (st?.moves ?? []).map((m) => ({ title: m.title, detail: m.detail ?? null, href: m.id === "pay" ? SETUP("money") : m.href })).slice(0, 3);
+      const holds = rows.some((x) => x.key === "month" && x.holds);
+      const all = (st?.moves ?? []).map((m) => ({ title: m.title, detail: m.detail ?? null, help: moveHelp(m, { holds, money: S.money }), ...(m.id === "pay" ? { first: true } : {}), href: m.id === "pay" ? SETUP("money") : m.href }));
+      // a real-life act with an amount first, a guide to go through after (the brief's item 6; critic b3-P16), each kept in
+      // Get started's order otherwise
+      // (typing our pay guess stays first: the month waits on it, critic F3)
+      const amount = (m) => m.first || /\$\d/.test(`${m.title} ${m.help ?? ""}`);
+      return [...all.filter(amount), ...all.filter((m) => !amount(m))].slice(0, 3).map(({ first, ...m }) => m);
     } catch { return []; }
   })();
+  // nothing to do and nothing waiting, but an answer is amber or red: name the worst and open it, never "Nothing urgent" above a
+  // past-due tax payment (critic b3-P8)
+  const worst = rows.find((r) => r.status === "bad") ?? rows.find((r) => r.status === "warn") ?? null;
+  const pastDue = worst ? /(\$[\d,]+) of it is past due/.exec(String(worst.line))?.[1] ?? null : null;
+  const attention = !moves.length && !gapRows.length && worst ? { title: worst.label, help: `${worst.short ? `${worst.short.charAt(0).toUpperCase()}${worst.short.slice(1)}` : String(worst.line).split(/(?<=\.)\s/)[0].replace(/\.$/, "")}${pastDue ? `: ${pastDue} of it is past due` : ""}.`, href: worst.href } : null;
   // nothing to do yet while answers wait for a figure: never "Nothing urgent" over "Not worked out yet" (p1-01). What they
   // wait for: one figure when they all need the same ("3 answers below are waiting for your spending."), else the first
   const waiting = !moves.length && gapRows.length ? (() => {
+    // (with a filled button above that already takes the next step, the card says so instead of a second button: b3-P13)
     const needs = [...new Set(gapRows.map((r) => r.needs).filter(Boolean))], first = gapRows.find((r) => r.needs) ?? gapRows[0];
     const n = gapRows.length, are = n === 1 ? "One answer below is" : `${n} answers below are`;
     return { n, line: needs.length === 1 ? `${are} waiting for ${needs[0]}.` : `${are} waiting for a few figures. The first is ${first.needs ?? "one more answer"}.`, link: `Add ${first.needs ?? "it"} ›`, href: first.fixHref ?? first.href };
@@ -343,7 +425,7 @@ export function compute(plan, params = {}) {
   const due = (() => { try { return today ? checkInDue(plan, today) : null; } catch { return null; } })();
   const nextYm = today ? nextMonth(today.slice(0, 7)) : null;
   return {
-    head: { state, ready, title, lede, step: ps.step, total: ps.total, doneCount: ps.doneCount, next: ps.next, name, inShort, gaps: gapN, waiting, firstGap: gapRows[0] ? { what: gapRows[0].needs, href: gapRows[0].fixHref } : null },
+    head: { state, ready, title, lede, step: ps.step, attention, total: ps.total, doneCount: ps.doneCount, next: ps.next, name, inShort, gaps: gapN, waiting, firstGap: gapRows[0] ? { what: gapRows[0].needs, href: gapRows[0].fixHref } : null },
     groups, moves, guesses: gl, guessCount: count, notCounted: nc,
     assumptions: { inflation: a.inflation ?? 0.03, returnStocks: a.returnStocks ?? 0.07, returnBonds: a.returnBonds ?? 0.04, planEndAge: a.planEndAge ?? 95, emergencyMonths: a.emergencyMonths ?? 6, looked: !!a.reviewedAt },
     checkIn: { due, next: nextYm, nextName: nextYm ? monthLabel(nextYm).split(" ")[0] : null },

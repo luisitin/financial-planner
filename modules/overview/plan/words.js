@@ -36,28 +36,46 @@ export const guessedGoals = (plan) => new Set((plan?.goals ?? []).filter((g) => 
  * about $1,302 more a month)"; C5 hand-off N1). A goal with no amount is never counted as on track: "1 needs an amount" (H1).
  * `short`: the Dashboard's tile, which leaves out a need that rests only on our amounts.
  */
-export function goalsWords(gl, gb, money, { guessed = new Set(), short = false } = {}) {
+export function goalsWords(gl, gb, money, { guessed = new Set(), short = false, cover = null } = {}) {
   if (!gl?.count) return "none set yet";
   const behind = gb?.behind ?? [], late = gb?.pastDue?.length ?? 0, queued = gb?.queued ?? [];
   const ours = behind.filter((g) => guessed.has(g.id)).length, blank = (gl.goals ?? []).filter((g) => g.status === "no amount").length;
   const turn = gb?.turn ? monthYear(gb.turn) : "";
   // no date and nothing going in: not started, never "on track" (j1-goals-on-track: an emergency fund at 1.1 of 6 months
   // with $0 a month read "all on track")
-  const notStarted = (gl.goals ?? []).filter((g) => g.status === "no date" && !(Number(g.monthly) > 0) && Number(g.remaining) > 0).length;
+  const notStartedList = (gl.goals ?? []).filter((g) => g.status === "no date" && !(Number(g.monthly) > 0) && Number(g.remaining) > 0);
+  const notStarted = notStartedList.length;
+  // money already in it but nothing going in each month: never "not started" beside $11,500 saved (critic b3-P14)
+  const someSaved = notStarted > 0 && notStartedList.every((g) => Number(g.funded ?? g.saved) > 0);
   const n = behind.length;
   // `short` (the Dashboard's tile, critic F5: four lines at 320 px): a need worked out only from our amounts is left to Goals and
   // Your plan ("1 goal behind by our guess of its amount; 1 needs an amount"); one on an amount the person gave keeps it (w017)
   const needs = (gb?.need ?? 0) >= 1 && !(short && ours === n) ? ` (${n === 1 ? "it needs" : "they need"} about ${money(gb.need)} more a month)` : "";
   const byOurs = !ours ? "" : ours === n ? ` by our guess of ${n === 1 ? "its amount" : "their amounts"}` : "";
   return [
-    gl.done ? `${gl.done} reached` : null,
-    n ? `${n} ${n === 1 ? "goal" : "goals"} behind${byOurs}${needs}${ours && ours < n ? `, ${ours} by our guess of ${ours === 1 ? "its amount" : "their amounts"}` : ""}` : null,
+    gl.done ? (gl.count === 1 ? "reached" : `${gl.done} reached`) : null,
+    // `cover` ({ left }: what is left over each month, Your plan's row): the left-over pays what they need, so the move, not
+    // the grade (j2-F38): "put $1,050 of the $1,245 you have left toward Next home and you reach $60,000 by November 2031"
+    n && cover ? coverWords(behind, gb.need, cover.left, money) : null,
+    n && !cover ? `${n} ${n === 1 ? "goal" : "goals"} behind${byOurs}${needs}${ours && ours < n ? `, ${ours} by our guess of ${ours === 1 ? "its amount" : "their amounts"}` : ""}` : null,
     queued.length ? (queued.length === gl.count ? `${gl.count === 1 ? "starts" : "they start"} in ${turn}, after your earlier steps` : `${queued.length} start${queued.length === 1 ? "s" : ""} in ${turn}`) : null,
     late ? `${late} past ${late === 1 ? "its date" : "their dates"}` : null,
     blank ? `${blank} ${blank === 1 ? "needs an amount" : "need amounts"}` : null,
-    notStarted ? `${gl.count === 1 ? "" : `${notStarted} `}not started: no monthly amount yet` : null,
+    notStarted ? (someSaved ? `${gl.count === 1 ? "" : `${notStarted} with `}nothing going in each month yet` : `${gl.count === 1 ? "" : `${notStarted} `}not started: no monthly amount yet`) : null,
   ].filter(Boolean).join("; ") || "all on track";
 }
+
+/** The move for goals behind that the left-over can pay: "put $1,050 of the $1,245 you have left toward Next home and you reach $60,000 by November 2031". */
+export function coverWords(behind, need, left, money) {
+  const put = `put ${money(Math.ceil(need / 10) * 10)} of the ${money(left)} you have left`;
+  if (behind.length === 1) {
+    const g = behind[0], by = g.targetDate ? monthYear(String(g.targetDate).slice(0, 7)) : "";
+    return `${put} toward ${g.name ? lowerName(g.name) : "it"} and you reach ${money(Math.round(Number(g.targetThen ?? g.target) || 0))}${by ? ` by ${by}` : ""}`;
+  }
+  // several: the need as the Dashboard's tile says it, and no "behind" (critic b3-P11: $1,670 here, $1,664 there)
+  return `the ${behind.length} with dates need about ${money(need)} more a month between them, and the ${money(left)} you have left covers it (Goals shows each one's amount)`;
+}
+const lowerName = (t) => (/^[A-Z][a-z]/.test(t) && !/^[A-Z][a-z]+'s /.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
 
 /** A goal not started (no date, nothing going in, still short): the rule goalsWords and Your plan's row share. */
 export const notStartedGoal = (g) => g?.status === "no date" && !(Number(g.monthly) > 0) && Number(g.remaining) > 0;

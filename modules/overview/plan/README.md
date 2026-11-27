@@ -181,3 +181,35 @@ Credit cards and Car loan: debt-free by March 2029" / "That is the $400 they ask
   $196 spare"); a saved debt extra is named ("after tax, bills, saving and the $100 a month extra on Credit cards"). While the
   spending is mostly our guesses, Next best action's `spareRange` (our guesses at their usual ends) decides: when the month
   stays above $0 at both ends the row gives "About $386 a month", green, "(our guess)"; when the range crosses $0 it waits as before.
+- Goals behind (j2-F38): when what is left over each month (not waiting on our guesses) covers what the goals behind need
+  (rounded up to $10), the row says the move instead of the grade, grey not amber: "put $1,050 of the $1,245 you have left
+  toward next home and you reach $60,000 by November 2031" (`coverWords`); "behind" only when it cannot.
+- Retirement (j3-01): the verdict carries the age it is about (`stopWords`): "The money lasts if you stop at 65", "... if you
+  both stop at 65", "... if Ana stops at 65 and Bo at 62"; "(our guess)" when no working adult has an age on file. Get
+  started stores the plan's usual age as no age, so 65 picked there also reads "(our guess)": said, not hidden.
+
+## Fix round (2026-11-29, critics of track b3)
+- **Who the stop age is about** (`stopWords(plan, today)`): only adults still to stop: a birth date, not marked retired, pay
+  on the Income page in their name (an unnamed pay is the adult marked "Me"), and younger than their stop age today. Nobody
+  left: no clause ("The money lasts", never "if Ruth stops at 62" for a 72-year-old). With two adults and one still working,
+  that one is named ("if Sam stops at 70"). An age nobody typed is the plan's usual one, said in the words: "if you both stop
+  at 65, the usual age".
+- **One wording for the verdict** (row and "In short"): "The money lasts if ...", "The money only just lasts if ...",
+  "Runs out at 67 (you stop at 65)", and "Runs out the year you stop, at 65" when the two ages are the same.
+- **What to do next**: each move carries one short line written for it (`moveHelp`): two people's required withdrawals give
+  both amounts, two people's life insurance both shortfalls, the employer-match ask says "If they do, put in enough to get every
+  dollar of it."; a move with an amount comes before a guide (Get started's order kept otherwise; typing our pay guess stays
+  first). With no move and nothing waiting, the worst amber or red answer is named and linked (`head.attention`: "This year's
+  tax: About $1,655 left to pay in estimates for 2026: $1,241 of it is past due."); "Nothing urgent" only when none is.
+- **The left-over on our guesses** is to the nearest $10, as the Dashboard, Get started's done page and Next best action say
+  it; when it stays above $0 at both ends of our guesses the row says "$600 a month" and "Even if you spend a good deal more
+  than we guessed, some is still left.", and the "Type what you really spend" move no longer says it "is not known yet".
+- **Goals**: a goal with money in it but nothing going in each month reads "nothing going in each month yet" ("not started"
+  only with nothing saved); several goals with dates that the left-over covers read "the 3 with dates need about $1,664 more a
+  month between them, and the $3,884 you have left covers it (Goals shows each one's amount)", the Dashboard's figure.
+- **Layout**: a group of one row has no heading of its own; "(our guess)" beside a title only when its sentence does not
+  already say so; the lede says "What we can work out so far is below; the next steps fill in the rest." while answers wait,
+  and the waiting card points at the filled button above instead of a second one.
+- **Partners' tax row**: each one's own April, from Quick answers' words (taxes/federal README "Unmarried partners").
+- Figures: none moved (tests/ub-b3-plan.test.mjs digests every invented household's tax, standing, every row's figure, and the
+  pages that say April, against 43cb4f0).

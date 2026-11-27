@@ -297,3 +297,21 @@ test("item 8: the left-over is given as an 'about' figure when it holds at both 
   const q = monthRow(samSpending({}));
   assert.deepEqual([q.status, q.value], ["calm", null]);
 });
+
+test("item 10: goals behind that the left-over can pay say the move; the retirement verdict says its age", async () => {
+  const { coverWords } = await import("../modules/overview/plan/words.js");
+  assert.equal(coverWords([{ name: "Next home", target: 60000, targetThen: 60000, targetDate: "2031-11-01" }], 1049, 1245, money),
+    "put $1,050 of the $1,245 you have left toward next home and you reach $60,000 by November 2031");
+  assert.equal(coverWords([{}, {}, {}], 1664, 3884, money), "put $1,670 of the $3,884 you have left toward the 3 behind and they reach their amounts on time");
+  const { familyPlan } = await import("../qa/fixtures/family-plan.mjs");
+  const d = planOf(migrate(familyPlan(T)), { today: T });
+  const goals = d.groups.flatMap((g) => g.rows).find((r) => r.key === "goals");
+  assert.match(goals.line, /^4 goals: put \$1,670 of the \$3,884 you have left toward the 3 behind and they reach their amounts on time; /);
+  assert.equal(goals.status, "calm", "not amber: the money is there");
+  const retire = d.groups.flatMap((g) => g.rows).find((r) => r.key === "retire");
+  assert.equal(retire.value, "The money lasts if Ana stops at 65 and Bo at 62");
+  const { stopWords } = await import("../modules/overview/plan/compute.js");
+  assert.deepEqual(stopWords(Personas.patLee(T)), { words: "if you both stop at 65", age: 65, guessed: true });
+  const pl = planOf(Personas.finishSetup("patLee", Personas.patLee(T), T), { today: T }).groups.flatMap((g) => g.rows).find((r) => r.key === "retire");
+  assert.equal(pl.value, "The money lasts if you both stop at 65 (our guess)");
+});
