@@ -459,21 +459,21 @@ test("F3 (the final review, 2026-11-13): \"More settings\" says when a box under
   const more = settings.querySelectorAll("details").find((x) => /pj-more/.test(x.className));
   const line = () => more.querySelector("summary").textContent;
   const form = settings.querySelector("form");
-  assert.equal(line(), "More settings (stocks, tax, how much to take out)as usual›");
+  assert.equal(line(), "More settings (stocks, tax, how much to take out) as usual›");
   more.open = true; more.dispatch("toggle"); more.open = false; more.dispatch("toggle");
   assert.equal(r.saved.length, 0, "opening and closing saves nothing");
   // 85 typed in "Share in stocks now" (an input event goes up to the form), the fold closed again
   form.querySelector('[name="stocksNow"]').value = "85";
   form.dispatch("input");
-  assert.equal(line(), "More settings (stocks, tax, how much to take out)1 to save›");
+  assert.equal(line(), "More settings (stocks, tax, how much to take out) 1 to save›");
   form.querySelector('[name="taxMode"]').value = "brackets";
   form.dispatch("change");
-  assert.equal(line(), "More settings (stocks, tax, how much to take out)2 to save›");
+  assert.equal(line(), "More settings (stocks, tax, how much to take out) 2 to save›");
   // both put back: the line goes back
   form.querySelector('[name="stocksNow"]').value = "70";
   form.querySelector('[name="taxMode"]').value = "flat";
   form.dispatch("change");
-  assert.equal(line(), "More settings (stocks, tax, how much to take out)as usual›");
+  assert.equal(line(), "More settings (stocks, tax, how much to take out) as usual›");
   // a setting already away from the usual figure: "1 changed" until another box is typed in
   const q = migrate(jamie()); q.retirement.stocksRetired = 0.3;
   const r2 = await renderPage(url, q, T, { computeOf: { "overview/next-best-action": nbaCompute } });
@@ -483,4 +483,35 @@ test("F3 (the final review, 2026-11-13): \"More settings\" says when a box under
   f2.querySelector('[name="withdrawalRate"]').value = "5";
   f2.dispatch("input");
   assert.match(more2.querySelector("summary").textContent, /1 to save›$/);
+});
+
+test("ua a2 item 11: the last folds written by hand are parts of the helper: the Settings tick opens 'What this answer rests on', a person's own tap is kept, the settings rows are not opened by it", async () => {
+  const { renderPage } = await import("../qa/fixtures/fake-dom.mjs");
+  const more = await import(pathToFileURL(path.join(ROOT, "core/ui/more.js")).href);
+  const url = pathToFileURL(path.join(ROOT, "modules/retirement/projection/view.js")).href;
+  const draw = () => renderPage(url, migrate(jamie()), T, { computeOf: { "overview/next-best-action": nbaCompute }, route: { group: "retirement", id: "projection", rest: [], query: {} } });
+  const partsOf = (r) => Object.fromEntries(r.root.querySelectorAll("details").filter((x) => x.dataset.part).map((x) => [x.dataset.part, [x.dataset.kind, x.hasAttribute("open")]]));
+  more._test.reset(); more.forgetAll();
+  try {
+    await draw();   // a green line left by an earlier test's save opens the card once: let it go first
+    const r = await draw();
+    assert.equal(r.root.querySelectorAll("details").filter((x) => !x.dataset.part && !/form-more/.test(x.className)).length, 0, "no fold by hand is left");
+    const card = r.root.querySelectorAll("details").find((x) => x.dataset.part === "levers");
+    assert.deepEqual([card.dataset.kind, /\blv\b/.test(card.className), /fold-card/.test(card.className)], ["how", true, true]);
+    assert.equal(card.querySelector(".fold-title").getAttribute("id"), "lv-head", "the heading the hero's button focuses");
+    assert.deepEqual(partsOf(r)["more-settings"], ["item", false]);
+    const shutOnTrack = partsOf(r).levers[1];
+    // the Settings tick "Show how answers are worked out": the card opens; the settings rows (boxes and a Save) do not
+    more.detail.set({ working: true });
+    const w = await draw();
+    assert.equal(partsOf(w).levers[1], true);
+    assert.equal(partsOf(w).settings[1], false);
+    assert.equal(partsOf(w)["more-settings"][1], false);
+    more.detail.set({ working: false });
+    // a person's own tap, kept on this phone: the card is drawn as they left it
+    more.kept.set("retirement/projection", "levers", true, false);
+    assert.equal(partsOf(await draw()).levers[1], true);
+    more.kept.clear("all");
+    assert.equal(partsOf(await draw()).levers[1], shutOnTrack);
+  } finally { more.forgetAll(); more._test.reset(); }
 });

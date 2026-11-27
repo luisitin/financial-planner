@@ -2041,3 +2041,15 @@ the same filled "Add Social Security" and outlined "Sam won't get Social Securit
 the other retirement pages (which hand in no answer: their chances and years still look worse without it), the words are as
 before (test "z1 fix P3"). The inline links (`.pj-link`) also get 4 px each side, taken back by the margin so no word moves:
 "Ages ›" alone was 40 px wide, now 48 (test in tests/wording-review.test.mjs).
+
+## The last folds by hand, drawn by the helper (usability review, 2026-11-26, track a2)
+- **"What this answer rests on"** is a part of `core/ui/more.js` (id `levers`, kind `how`, a card of its own, title pinned
+  in `qa/first-view-lib.mjs`), with the same line ("1 not counted" / "12 numbers") and the same rows. Like every "how"
+  part: the Settings tick "Show how answers are worked out" opens it, a person's own tap is kept on this phone, and its
+  last line is "All our methods and sources ›" when that page is offered. Drawn open, its rows are worked out at once.
+  Its inner "N more numbers, M you gave us" is a row of the helper's (kind `item`), same words.
+- **"More settings (stocks, tax, how much to take out)"** inside Retirement settings is a row of the helper's (id
+  `more-settings`, kind `item`), same title and line ("as usual", "2 changed", "1 to save"); no switch opens it.
+- No figure moved (no compute in the change). The raw summary text gains the helper's space between title and line
+  ("What this answer rests on 1 not counted"); the tests that read it were updated. Test: `tests/levers.test.mjs`
+  "ua a2 item 11".

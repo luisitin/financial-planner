@@ -202,3 +202,9 @@ does not count in "Changed from defaults", is not part of the form's Save, and c
   Test "S11": after a chip only that row is open; the form's Save opens no part. The design said to put the
   choice under "Set my own numbers"; this page has no such part (the whole page is the household's own numbers), so the row
   carries the choice's own name, which reads as a sentence with its status: "Health costs rise · 1 point faster".
+
+## "All the numbers" drawn by the helper (usability review, 2026-11-26, track a2)
+- The form's fold "All the numbers" is a part of `core/ui/more.js` (id `all`, kind `own`, a row inside the form, pinned
+  title) with the same line ("8 more", "8 more, 1 to save", "8 more, 1 changed"), kept up to date as boxes are typed in.
+  Kind `own`: it holds boxes and opening it turns Save into "Save and mark as reviewed", so no switch opens it; the shell
+  keeps it for the visit. Nothing else changed; no figure moved. Test: `module.test.mjs` "S11: ...".

@@ -1835,7 +1835,7 @@ test("simple first: the family's line of what it rests on names the money left o
   // the card the filled button opens: a fold that says what it holds not counted yet; on track, worked out when first opened
   const card = r.root.querySelector(".lv");
   assert.equal(card.tagName, "DETAILS"); assert.equal(card.open, false);
-  assert.equal(card.querySelector("summary").textContent, "What this answer rests on1 not counted›");
+  assert.equal(card.querySelector("summary").textContent, "What this answer rests on 1 not counted›");
   assert.equal(card.querySelector(".lv-rows").getAttribute("aria-busy"), "true", "not worked out before it is opened");
   r.root.all().find((e) => e.tagName === "BUTTON" && e.textContent === "Check the numbers behind this ↓").click();
   assert.equal(card.open, true, "the filled button opens it");

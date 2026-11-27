@@ -136,10 +136,13 @@ export function render(root, ctx) {
     const rest = ASSUMPTIONS.filter((x) => !shownKeys.includes(x.key));
     const changedRest = d.rows.filter((r) => !shownKeys.includes(r.key) && r.changed).length;
     if (firsts.length && actions) {
-      const status = ui.h("span", { class: "fold-status" });
-      moreFold = ui.h("details", { class: "fold as-more" },
-        ui.h("summary", {}, ui.h("span", { class: "fold-title" }, "All the numbers"), status, ui.h("span", { class: "fold-chev", "aria-hidden": "true" }, "›")),
-        ui.h("div", { class: "fold-body" }, rest.map((x) => labelOf(x.key)).filter(Boolean)));
+      // a part drawn by core/ui/more.js like every other fold (usability review 2026-11-26: it was written by hand): kind "own"
+      // (it holds boxes, and opening it changes what Save does, so no switch opens it; core/place.js keeps it for the visit).
+      // Its line is the helper's status, kept up to date below as boxes are typed in
+      moreFold = part(ctx, { id: "all", kind: "own", title: "All the numbers", says: `${rest.length} more${changedRest ? `, ${changedRest} changed` : ""}`, holds: rest.map((x) => x.key),
+        body: rest.map((x) => labelOf(x.key)).filter(Boolean) });
+      moreFold.classList?.add("as-more");
+      const status = moreFold.querySelector(".fold-status") ?? { textContent: "" };
       form.prepend(...firsts);
       firsts.at(-1).after(actions);
       form.append(moreFold);

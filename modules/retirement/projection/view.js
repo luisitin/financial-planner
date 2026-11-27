@@ -948,12 +948,12 @@ function settingsCard(ctx, d) {
   // (a form without querySelector is a test's stand-in: the boxes then stay where the form put them)
   const actions = typeof form.querySelector === "function" ? form.querySelector(".form-actions") : null;
   if (actions?.before) {
-    const moreBody = ui.h("div", { class: "fold-body" });
-    for (const k of Object.keys(USUAL)) { const lab = form.querySelector(`[name="${k}"]`)?.closest?.("label"); if (lab) moreBody.append(lab); }
-    const status = ui.h("span", { class: "fold-status" });
-    const more = ui.h("details", { class: "fold pj-more" },
-      ui.h("summary", {}, ui.h("span", { class: "fold-title" }, "More settings (stocks, tax, how much to take out)"), status, ui.h("span", { class: "fold-chev" }, "›")),
-      moreBody);
+    const labs = Object.keys(USUAL).map((k) => form.querySelector(`[name="${k}"]`)?.closest?.("label")).filter(Boolean);
+    // a row of the helper's (core/ui/more.js, kind "item": a row inside the settings part), like every other fold (usability
+    // review 2026-11-26: it was written by hand); its line is the helper's status, kept up to date below as boxes are typed in
+    const more = part(ctx, { id: "more-settings", kind: "item", title: "More settings (stocks, tax, how much to take out)", says: changedN ? `${changedN} changed` : "as usual", holds: Object.keys(USUAL), body: labs });
+    more.classList?.add("pj-more");
+    const status = more.querySelector(".fold-status") ?? { textContent: "" };
     actions.before(more);
     if (easeRow) { more.before?.(easeRow); form.addEventListener?.("change", () => { const w = form.querySelector('[name="strategy"]')?.value; if (w) showEase(SPEND_RULES.includes(w)); }); }
     // the line says when a box under it holds a figure typed or picked since the page was drawn, which Save keeps: "1 to save"
@@ -1068,7 +1068,6 @@ function leversCard(ctx, d, list, { unknownYet, money, notice = null, leftJust =
   // button opens the card). Under an answer that is short or tight (or not known yet) the rows are worked out at once, so they are
   // ready when it opens, as when the card was open there; under one on track, when it is first opened
   const lazy = !unknownYet && d.verdict === "on track";
-  const head = ui.h("span", { class: "fold-title", id: "lv-head", tabindex: "-1" }, "What this answer rests on");
   const intro = ui.h("p", { class: "muted small" }, unknownYet
     ? "Nothing saved for retirement is on file, so the plan cannot say yet. These are the things it does not count:"
     : "The numbers this answer uses, whose each one is, and what one change would do if markets do as well as average.");
@@ -1085,10 +1084,15 @@ function leversCard(ctx, d, list, { unknownYet, money, notice = null, leftJust =
   const alsoLine = also.length ? ui.h("p", { class: "small lv-also" }, also.join(" ")) : null;
   const body = [intro, notice, alsoLine, busy, rowsEl, tail].filter(Boolean);
   // its line names a number it holds that is not counted yet (the final review F4: the family's left-over, "If it's invested: lasts
-  // to the end, with about $4,455,000 more left", sat under "12 numbers"). Drawn by hand, not by core/ui/more.js: its title and
-  // line are pinned as they are by tests/levers-leftover.test.mjs (F4), and its title is not one of the vocabulary's
+  // to the end, with about $4,455,000 more left", sat under "12 numbers"). A part of the helper's (core/ui/more.js, kind "how",
+  // its title pinned in the check's list), so it behaves like every other fold (usability review 2026-11-26): the Settings tick
+  // "Show how answers are worked out" opens it, a person's own tap is kept on this phone, its line is the helper's status
   const notCounted = list.rows.filter((r) => r.tag === "missing").length;
-  const card = ui.h("details", { class: "card fold fold-card lv" }, ui.h("summary", {}, head, ui.h("span", { class: "fold-status" }, notCounted ? `${notCounted} not counted` : `${list.rows.length} numbers`), ui.h("span", { class: "fold-chev" }, "›")), ui.h("div", { class: "fold-body" }, ...body));
+  const card = part(ctx, { id: "levers", kind: "how", title: "What this answer rests on", card: true, says: notCounted ? `${notCounted} not counted` : `${list.rows.length} numbers`, body });
+  card.classList?.add("lv");
+  // the heading the hero's button and ?check=1 bring the focus to
+  const head = card.querySelector?.(".fold-title") ?? null;
+  head?.setAttribute?.("id", "lv-head"); head?.setAttribute?.("tabindex", "-1");
   card.append(ui.h("style", {}, ".lv .rec-head { flex-wrap: wrap; justify-content: flex-start; gap: 4px 8px; } .lv .rec-head .pill { margin-left: 0; } .lv .lv-eff { margin: 6px 0 0; } .lv .lv-eff p { margin: 2px 0; } .lv .rec-foot { justify-content: flex-start; } .lv-before { margin: 4px 0 8px; } .lv .lv-ans { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); } .lv .lv-ans .chips { flex-wrap: wrap; margin: 8px 0 12px; } .lv .lv-try-line { margin: 0 0 4px; } .lv .lv-try .rec-foot { margin-top: 8px; }"));
   let started = false;
   const start = () => {
@@ -1192,7 +1196,8 @@ function leversCard(ctx, d, list, { unknownYet, money, notice = null, leftJust =
     // 4; the final review F4: "6 more numbers" held "How fast investments grow, Yours, stocks 6%" and "How fast prices rise,
     // Yours, 3.5%" without a word)
     const yoursIn = folded.filter((x) => x.tag === "yours").length;
-    if (folded.length) tail.append(ui.h("details", { class: "fold" }, ui.h("summary", {}, ui.h("span", { class: "fold-title" }, `${folded.length} more number${folded.length === 1 ? "" : "s"}${yoursIn ? `, ${yoursIn} you gave us` : ""}`), ui.h("span", { class: "fold-chev" }, "›")), ui.h("ul", { class: "records" }, folded.map((x) => record(x)))));
+    // (a row inside the card, drawn by the helper: kind "item", the same words)
+    if (folded.length) tail.append(part(ctx, { id: "levers-more", kind: "item", title: `${folded.length} more number${folded.length === 1 ? "" : "s"}${yoursIn ? `, ${yoursIn} you gave us` : ""}`, body: ui.h("ul", { class: "records" }, folded.map((x) => record(x))) }));
     // the rest are named, so the count in the answer adds up: each moves it by less than a year (D-A2's hidden rows)
     if (hidden.length) tail.append(ui.h("p", { class: "muted small" }, `Also counted (the change we tried on each moves the answer by less than a year): ${listWords(hidden.map((x) => `${x.name} (${x.short})`))}.`));
   }
@@ -1238,7 +1243,8 @@ function leversCard(ctx, d, list, { unknownYet, money, notice = null, leftJust =
     return li;
   }
   if (lazy) card.addEventListener?.("toggle", () => { if (card.open) start(); });
-  else start();
+  // drawn open (the Settings tick, or the person opened it last time on this phone): its rows are worked out now
+  if (!lazy || card.open || card.hasAttribute?.("open")) start();
   // opened on this arrival (its row, or the hero's filled button, which the shell's place memory does not see as a tap on the
   // row), it stays open when a save on this page draws the page again: after a save no other part opens or shuts (R17)
   card.addEventListener?.("toggle", () => { lvOpenFor = card.open ? ctx.route ?? null : null; });

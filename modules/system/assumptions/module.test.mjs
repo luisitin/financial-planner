@@ -104,7 +104,7 @@ test("P4: ?show=returnStocks opens the stock figure alone with its chips, the fo
   const form = r.root.querySelector("form");
   const fold = form.querySelectorAll("details").find((x) => /as-more/.test(x.className));
   assert.ok(fold, "the other numbers in a fold");
-  assert.match(fold.textContent, /^All the numbers9 more›/);
+  assert.match(fold.textContent, /^All the numbers 9 more›/);
   assert.equal(fold.querySelector('[name="returnStocks"]'), null, "the stock box is not folded");
   for (const x of ASSUMPTIONS.filter((y) => y.key !== "returnStocks")) assert.ok(fold.querySelector(`[name="${x.key}"]`), `${x.key} in the fold`);
   const save = form.querySelectorAll("button").find((b) => b.getAttribute("type") === "submit" || b.textContent === "Save");
@@ -130,7 +130,7 @@ test("P4: ?show=returnStocks opens the stock figure alone with its chips, the fo
   const plain = await renderPage(view, emptyPlan(), "2026-11-11", { route: { rest: [], query: {} } });
   const pf = plain.root.querySelector("form");
   const pfold = pf.querySelectorAll("details").find((x) => /as-more/.test(x.className));
-  assert.match(pfold.textContent, /^All the numbers8 more›/);
+  assert.match(pfold.textContent, /^All the numbers 8 more›/);
   for (const k of ["inflation", "returnStocks"]) assert.equal(pfold.querySelector(`[name="${k}"]`), null, `${k} is not folded`);
   for (const x of ASSUMPTIONS.filter((y) => !["inflation", "returnStocks"].includes(y.key))) assert.ok(pfold.querySelector(`[name="${x.key}"]`), `${x.key} in the fold`);
   assert.match(plain.text(), /Careful 6%.*Middle 7%.*Hopeful 8%/);
@@ -157,11 +157,11 @@ test("F3 (review 2026-11-13): a figure changed under the closed \"All the number
   const r = await renderPage(view, migrate(jamie()), "2026-11-13", { route: { rest: [], query: { show: "returnStocks" } } });
   const form = r.root.querySelector("form");
   const fold = form.querySelectorAll("details").find((x) => /as-more/.test(x.className));
-  assert.match(fold.textContent, /^All the numbers9 more›/);
+  assert.match(fold.textContent, /^All the numbers 9 more›/);
   // what the inflation chip "4%" does: the box says 4 and an input event goes up to the form
   form.querySelector('[name="inflation"]').value = "4";
   form.dispatch("input");
-  assert.match(fold.textContent, /^All the numbers9 more, 1 to save›/);
+  assert.match(fold.textContent, /^All the numbers 9 more, 1 to save›/);
   assert.match(r.text(), /Save keeps this number and what you changed under "All the numbers"\./);
   // opening and closing changes nothing in the plan
   fold.open = true; fold.dispatch("toggle"); fold.open = false; fold.dispatch("toggle");
@@ -169,7 +169,7 @@ test("F3 (review 2026-11-13): a figure changed under the closed \"All the number
   // put back, the line goes back
   form.querySelector('[name="inflation"]').value = "3";
   form.dispatch("change");
-  assert.match(fold.textContent, /^All the numbers9 more›/);
+  assert.match(fold.textContent, /^All the numbers 9 more›/);
   form.querySelector('[name="inflation"]').value = "4";
   form.dispatch("input");
   form.reset = () => {};
@@ -396,15 +396,18 @@ test("S11: after a save only the saved part changes: a chip opens 'Health costs 
   const openOf = (r) => Object.fromEntries(r.root.querySelectorAll("details").filter((e) => e.dataset.part).map((e) => [e.dataset.part, e.hasAttribute("open")]));
   // every fold of the page but the form's own line is a part of the helper, shut on the first view
   const first = await renderPage(view, plan, T);
-  assert.deepEqual(openOf(first), { health: false, sources: false });
-  assert.deepEqual(first.root.querySelectorAll("details").filter((e) => !e.dataset.part).map((e) => e.className), ["fold as-more"], "the one fold by hand is the form's own line, All the numbers");
+  assert.deepEqual(openOf(first), { all: false, health: false, sources: false });
+  // (ua a2 item 11) no fold by hand is left: the form's own line "All the numbers" is a part of the helper too
+  assert.deepEqual(first.root.querySelectorAll("details").filter((e) => !e.dataset.part).map((e) => e.className), [], "no fold by hand");
+  const all = first.root.querySelectorAll("details").find((e) => e.dataset.part === "all");
+  assert.deepEqual([all.className, all.dataset.kind, all.closest("form") !== null], ["fold as-more", "own", true], "a row inside the form, as before");
   assert.match(first.root.querySelectorAll("details").find((e) => e.dataset.part === "sources").textContent, /^Where these numbers come from›/);
   // a chip in the row: on the next draw that row is open and the other part is as it was
   const r = await renderPage(view, plan, T, { route: { rest: [], query: { show: "health" } } });
   r.root.querySelectorAll("button").find((b) => b.textContent === "2 points faster").click();
   assert.equal(r.saved.at(-1).assumptions.healthGrowth, 0.02);
   const after = await renderPage(view, r.saved.at(-1), T);
-  assert.deepEqual(openOf(after), { health: true, sources: false }, "only the part saved in differs");
+  assert.deepEqual(openOf(after), { all: false, health: true, sources: false }, "only the part saved in differs");
   // the form's Save (outside every part): no part opens
   const f = await renderPage(view, r.saved.at(-1), T);
   const form = f.root.querySelector("form");
@@ -412,5 +415,5 @@ test("S11: after a save only the saved part changes: a chip opens 'Health costs 
   form.dispatch("submit");
   assert.equal(f.saved.at(-1).assumptions.returnStocks, 0.06);
   assert.equal(f.saved.at(-1).assumptions.healthGrowth, 0.02, "the form's Save leaves the choice alone");
-  assert.deepEqual(openOf(await renderPage(view, f.saved.at(-1), T)), { health: false, sources: false });
+  assert.deepEqual(openOf(await renderPage(view, f.saved.at(-1), T)), { all: false, health: false, sources: false });
 });

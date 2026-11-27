@@ -207,5 +207,5 @@ test("F4: the card's \"N more numbers\" fold counts the person's own numbers in 
   const rf = await renderPage(view, f, T, { computeOf: cOf });
   const card = rf.root.querySelector(".lv");
   assert.equal(card.tagName, "DETAILS", "folded on track");
-  assert.equal(card.querySelector("summary").textContent, `What this answer rests on${missing} not counted›`);
+  assert.equal(card.querySelector("summary").textContent, `What this answer rests on ${missing} not counted›`);
 });

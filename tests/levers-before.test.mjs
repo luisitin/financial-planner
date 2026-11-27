@@ -187,7 +187,7 @@ test("P7: Retirement settings: the spending box and Save first, the six other se
   const r = await renderPage0(p);
   const settings = r.root.querySelectorAll("details").find((x) => /pj-settings/.test(x.className));
   const more = settings.querySelectorAll("details").find((x) => /pj-more/.test(x.className));
-  assert.match(more.textContent, /^More settings \(stocks, tax, how much to take out\)as usual›/);
+  assert.match(more.textContent, /^More settings \(stocks, tax, how much to take out\) as usual›/);
   for (const k of ["stocksNow", "stocksRetired", "taxMode", "taxRate", "strategy", "withdrawalRate"]) assert.ok(more.querySelector(`[name="${k}"]`), `${k} in the fold`);
   const form = settings.querySelector("form");
   assert.ok(form.querySelector('[name="spendingMonthly"]').closest("details") === settings, "the spending box is not folded");
