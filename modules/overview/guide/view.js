@@ -116,11 +116,14 @@ function renderOne(wrap, ctx, id) {
     const cls = [st.state === "done" ? "done" : st.state === "none" ? "skip" : st.state === "later" ? "later" : "", isNext ? "next" : "", st.optional ? "extra" : ""].filter(Boolean).join(" ");
     const num = st.state === "done" ? "✓" : st.state === "none" ? "–" : st.optional ? "+" : String(st.index);
     const status = st.state === "none" ? "Does not apply" : st.state === "later" ? "Skipped for now" : st.blockedBy && st.state === "todo" ? (st.blockedBy.index ? `Needs step ${st.blockedBy.index}` : "Needs an earlier step") : null;
-    const hint = st.optional && st.why ? st.why : null;
+    // b2-P4: on the path a step is called by its one name ("Your month"), as the strip, the top bar and the foot card call
+    // it; the longer line ("See what's left each month") stays under the next step's name only
+    const named = id === PATH_ID && st.name;
+    const hint = st.optional && st.why ? st.why : named && isNext && st.title !== st.name ? st.title : null;
     return ui.h("li", { class: cls },
       ui.h("a", { href: st.href, class: "step-link", "aria-current": isNext ? "step" : null, onClick: () => follow() },
         ui.h("span", { class: "num", "aria-hidden": "true" }, num),
-        ui.h("span", { class: "lbl" }, st.title, ui.h("span", { class: "vh" }, ` ${isNext ? "Next step." : status ? "" : STATE_WORDS[st.state]}`), hint ? ui.h("span", { class: "hint" }, hint) : null),
+        ui.h("span", { class: "lbl" }, named ? st.name : st.title, ui.h("span", { class: "vh" }, ` ${isNext ? "Next step." : status ? "" : STATE_WORDS[st.state]}`), hint ? ui.h("span", { class: "hint" }, hint) : null),
         status ? ui.h("span", { class: "st" }, status) : null,
         ui.h("span", { class: "chev", "aria-hidden": "true" }, "›")));
   };

@@ -43,6 +43,14 @@ export function wayOn(c, key) {
   return { kind: "line", text: t ? `You are on the next step of your plan: ${t.charAt(0).toLowerCase()}${t.slice(1)}.` : "You are on the next step of your plan." };
 }
 /** Pure: the page's own filled button goes where the way-on row goes (p1-28: "Set up my plan ›" twice on an empty page). */
+/**
+ * Pure: Next is outlined while it is on the screen together with another filled button of the page (j2-F46, b2-P2,
+ * b2-P13): one filled button on any screen. Rects are { top, bottom, height }; `top`/`bottom` the screen under the top bar.
+ */
+export function outlineNext(next, others, top, bottom) {
+  const on = (r) => !!r && r.height > 0 && r.bottom > top && r.top < bottom;
+  return on(next) && (others ?? []).some(on);
+}
 export const sameWay = (hrefs, href) => !!href && (hrefs ?? []).some((h) => h && pathOf(h) === pathOf(href));
 
 let pending = null;          // a green line for the top of the next render
@@ -56,6 +64,17 @@ const STYLE = `
 .gb-root .gb-all, .gb-root .gb-back, .gn-root .gn-links a, .gb-root .gb-next a, .gb-root .gb-first a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 .gb-root .gb-all { flex: none; }
 .gb-root .gb-sub { font-size: var(--fs-sm); color: var(--text-2); font-variant-numeric: tabular-nums; margin-top: -4px; }
+.gb-strip { margin: -6px 0 14px; padding: 0 2px; }
+.gb-strip .gb-strip-name { margin: 0; font-weight: 650; color: var(--text); line-height: 1.35; }
+.gb-strip .gb-strip-where { font-weight: 500; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.gb-strip .gb-track { height: 4px; border-radius: 999px; background: var(--line); overflow: hidden; margin: 6px 0 0; }
+.gb-strip .gb-track > span { display: block; height: 100%; background: var(--accent); }
+.gb-strip .gb-line { margin: 6px 0 0; color: var(--text-2); font-size: var(--fs-sm); line-height: 1.4; }
+.gb-strip .gb-line a { font-weight: 600; }
+.gb-strip .gb-line.gb-changed { color: var(--text); }
+.gb-strip .gb-links { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; margin: 2px -4px 0; }
+.gb-strip .gb-links[hidden], .gb-strip .gb-links > [hidden] { display: none; }
+.gn-root .gn-line { margin: -6px 0 12px; color: var(--text-2); font-size: var(--fs-sm); }
 .gb-root .gb-track { height: 4px; border-radius: 999px; background: var(--line); overflow: hidden; margin: 8px 0 0; }
 .gb-root .gb-track > span { display: block; height: 100%; background: var(--accent); }
 .gb-root .gb-task { margin: 12px 0 0; color: var(--text); }
@@ -67,9 +86,8 @@ const STYLE = `
 .gb-ring { outline: 3px solid var(--accent) !important; outline-offset: 4px; border-radius: var(--radius-sm); animation: gb-ring 2s ease-out forwards; }
 @keyframes gb-ring { 0%, 75% { outline-color: var(--accent); } 100% { outline-color: transparent; } }
 @media (prefers-reduced-motion: reduce) { .gb-ring { animation: none; } }
-.gb-toast { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 40; max-width: 560px; margin: 0 auto; display: flex; gap: 12px; align-items: center; padding: 10px 12px 10px 16px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--accent); box-shadow: var(--shadow); }
-.gb-toast p { flex: 1; margin: 0; color: var(--text); font-size: var(--fs-sm); line-height: 1.4; }
-.gb-toast button { flex: none; min-height: 44px; min-width: 56px; }
+.gb-toast { position: fixed; left: 12px; right: 12px; z-index: 40; max-width: 560px; margin: 0 auto; padding: 10px 16px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--accent); box-shadow: var(--shadow); pointer-events: none; }
+.gb-toast p { margin: 0; color: var(--text); font-size: var(--fs-sm); line-height: 1.4; }
 .gb-root .gb-first { margin-top: 2px; }
 .gb-root .gb-state { margin: 12px 0 8px; color: var(--text); }
 .gb-root .gb-next { display: flex; justify-content: flex-end; margin-top: 4px; }
@@ -141,7 +159,9 @@ function openFold(page, title) {
  * The first element on the page a step's labels name, drawn or inside a closed fold: a button, link or fold whose text
  * starts with the label, or a form box whose label is exactly it ("Type": the box itself, so the ring is on it).
  */
-function findTarget(page, labels) {
+function findTarget(page, labels) { return findTargetAt(page, labels)?.el ?? null; }
+/** The same, with the label that found it ({ el, label } or null). */
+function findTargetAt(page, labels) {
   const norm = (x) => String(x ?? "").replace(/\s+/g, " ").trim().toLowerCase();
   const shown = (e) => e.getClientRects().length > 0 || e.closest("details:not([open])");
   const els = [...page.querySelectorAll("button, a, summary, [role=button], input[type=submit]")];
@@ -149,16 +169,38 @@ function findTarget(page, labels) {
   for (const l of labels) {
     const want = norm(l);
     const hit = els.find((e) => norm(e.textContent || e.value).startsWith(want) && shown(e)) ?? boxes.find((x) => x.name === want && shown(x.box))?.box;
-    if (hit) return hit;
+    if (hit) return { el: hit, label: l };
   }
   return null;
 }
 /**
- * Scroll to it (opening any fold around it), focus it (a form's Add button: the form's first box), ring it for two
- * seconds; then the step's instruction stays in a strip at the bottom of the screen for a while (`ask`), since the
- * scroll moved the bar off screen.
+ * What "Show me where" says at the place it shows, by the label it found there: at most 12 words, only what to do there
+ * (j1-guide-toast, 2026-11-26: the note repeated the whole task, "at the top" after moving the person away from the top).
+ * A place with no words here gets no note: the blue ring shows where.
  */
-function showTarget(el, ask = null, ui = null) {
+/** b2-P10: said instead when the place shown carries the mark ("our guess" on a row). */
+export const SAY_GUESS = Object.freeze({ "See or change each bill": "These are your bills. Tap one marked our guess to type yours." });
+/** What the note says at the place found ({ el, label }): the mark's sentence only where a row is marked our guess. */
+export function sayAt(t) {
+  const g = SAY_GUESS[t?.label];
+  const fold = t?.el?.closest?.("details") ?? null;
+  if (g && fold && /\bour guess\b/i.test(String(fold.textContent ?? "").replace(String(t.el.textContent ?? ""), ""))) return g;
+  return SAY_AT[t?.label] ?? null;
+}
+export const SAY_AT = Object.freeze({
+  "See or change each bill": "These are your bills. Tap one to change it.",
+  "Add expense": "Type a bill here, then tap Add expense.",
+  "Save plan": "Tap Save plan to keep this payoff order.",
+  "Add what you own": "Tap Add what you own to add your savings.",
+  "Work it out": "Type your own figures here, then tap Work it out.",
+});
+/**
+ * Scroll to it (opening any fold around it), focus it (a form's Add button: the form's first box), ring it for two
+ * seconds; then a short note just under the top bar says what to do there (`say`, SAY_AT). It is never fixed to the
+ * bottom, has no button of its own, and leaves after 5 seconds or at the person's first scroll, tap or key once the
+ * screen has come to rest.
+ */
+function showTarget(el, say = null, ui = null) {
   for (let d = el.closest("details:not([open])"); d; d = d.parentElement?.closest("details:not([open])")) d.open = true;
   const submit = el.form && (el.type === "submit");
   const box = el.matches("input, select, textarea");
@@ -166,19 +208,24 @@ function showTarget(el, ask = null, ui = null) {
   const focusEl = submit ? el.form.querySelector("input:not([type=hidden]):not([type=checkbox]), select, textarea") ?? el : el;
   let still = false;
   try { still = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { }
-  ring.style.scrollMarginTop = "88px";
+  ring.style.scrollMarginTop = say ? "150px" : "88px";   // room for the note under the top bar
   ring.scrollIntoView({ block: submit ? "start" : "center", behavior: still ? "auto" : "smooth" });
   try { focusEl.focus({ preventScroll: true }); } catch { }
   ring.classList.remove("gb-ring"); void ring.offsetWidth; ring.classList.add("gb-ring");
   setTimeout(() => ring.classList.remove("gb-ring"), 2200);
-  if (ask && ui) {
-    document.querySelector(".gb-toast")?.remove();
-    const close = () => toast.remove();
-    const toast = ui.h("div", { class: "gb-toast", role: "status" }, ui.h("p", {}, ask), ui.h("button", { type: "button", class: "secondary small", onClick: close }, "OK"));
-    document.body.append(toast);
-    setTimeout(() => { if (toast.isConnected) close(); }, 9000);
-    window.addEventListener("hashchange", close, { once: true });
-  }
+  document.querySelector(".gb-toast")?.remove();
+  if (!say || !ui) return;
+  const bar = document.getElementById("topbar")?.getBoundingClientRect().bottom ?? 0;
+  const toast = ui.h("div", { class: "gb-toast", role: "status" }, ui.h("p", {}, say));
+  toast.style.top = `${Math.round(bar) + 8}px`;
+  document.body.append(toast);
+  const evs = ["scroll", "touchstart", "pointerdown", "keydown", "wheel"];
+  const close = () => { toast.remove(); for (const ev of evs) removeEventListener(ev, close, true); window.removeEventListener("hashchange", close); };
+  // the scroll that brought the place into view is not the person's: listen once the screen has been still for 200 ms
+  let y = window.scrollY, at = performance.now();
+  const wait = setInterval(() => { if (!toast.isConnected) { clearInterval(wait); return; } if (Math.abs(window.scrollY - y) > 1) { y = window.scrollY; at = performance.now(); } else if (performance.now() - at > 200) { clearInterval(wait); for (const ev of evs) addEventListener(ev, close, { capture: true, passive: true }); } }, 50);
+  setTimeout(close, 5000);
+  window.addEventListener("hashchange", close, { once: true });
 }
 
 function checkAi(ctx) {
@@ -344,7 +391,7 @@ export function frame(ctx, page) {
   const labels = targetsOf(ask, { target: bar.viaAlt ? step.alt?.target : step.target, opens });
   let showBtn = null;
   if (labels.length && !blocked && step.state !== "none") {
-    showBtn = ui.h("button", { type: "button", class: "secondary small gb-show", hidden: true, onClick: () => { const t = findTarget(page, labels); if (t) showTarget(t, ask, ui); } }, "Show me where");
+    showBtn = ui.h("button", { type: "button", class: "secondary small gb-show", hidden: true, onClick: () => { const t = findTargetAt(page, labels); if (t) showTarget(t.el, sayAt(t), ui); } }, "Show me where");
     let queued = false;
     const check = () => { queued = false; showBtn.hidden = !findTarget(page, labels); };
     const later = () => { if (!queued) { queued = true; requestAnimationFrame(check); } };
@@ -417,13 +464,15 @@ export function frame(ctx, page) {
     // the bar says where you are: step 4 of 4 is a full bar (steps done may be fewer: a skipped one is still to do)
     const pct = bar.total ? Math.round(100 * Math.max(bar.doneCount, bar.index ?? 0) / bar.total) : 0;
 
-    // "Show me where": drawn once the page shows a button, link or fold the instruction names
+    // "Show me where": drawn once the page shows a button, link or fold the instruction names, and only while that place is
+    // below the first screen (on it, the person sees it already: j2-F31)
     const labels = targetsOf(step.ask, { target: step.target, opens: step.opens });
     let showBtn = null;
     if (labels.length && step.state !== "none") {
-      showBtn = ui.h("button", { type: "button", class: "gb-textbtn gb-show", hidden: true, onClick: () => { const t = findTarget(page, labels); if (t) showTarget(t, step.ask, ui); } }, "Show me where");
+      showBtn = ui.h("button", { type: "button", class: "gb-textbtn gb-show", hidden: true, onClick: () => { const t = findTargetAt(page, labels); if (t) showTarget(t.el, sayAt(t), ui); } }, "Show me where");
       let queued = false;
-      const check = () => { queued = false; showBtn.hidden = !findTarget(page, labels); };
+      const below = (el) => { const at = el.closest("details:not([open])")?.querySelector(":scope > summary") ?? el; const r = at.getBoundingClientRect(); return r.top + window.scrollY > window.innerHeight - 60; };
+      const check = () => { queued = false; const t = findTarget(page, labels); showBtn.hidden = !t || !below(t); };
       const later = () => { if (!queued) { queued = true; requestAnimationFrame(check); } };
       later();
       try { new MutationObserver(later).observe(page, { childList: true, subtree: true }); } catch { }
@@ -437,19 +486,21 @@ export function frame(ctx, page) {
       afterEl.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" });
       try { afterEl.querySelector(".gn-main .btn")?.focus({ preventScroll: true }); } catch { }
     } }, "Done? Go to Next ↓");
+    const links = ui.h("div", { class: "gb-links", hidden: true }, showBtn, goDown);
     let tall = false;
-    const measure = () => { tall = false; try { tall = document.documentElement.scrollHeight > window.innerHeight * 1.5; } catch { } goDown.hidden = !tall; };
+    const measure = () => { tall = false; try { tall = document.documentElement.scrollHeight > window.innerHeight * 1.5; } catch { } goDown.hidden = !tall; links.hidden = goDown.hidden && (!showBtn || showBtn.hidden); };
     try { requestAnimationFrame(measure); new MutationObserver(() => requestAnimationFrame(measure)).observe(page, { childList: true, subtree: true }); } catch { }
 
     const ch = bar.changed;
     const changed = ch ? [ch.added.length ? `We added a step because of what you told us: ${ch.added.join(", ")}.` : null, ch.removed.length ? `One step is no longer needed: ${ch.removed.join(", ")}.` : null].filter(Boolean) : [];
-    const barEl = ui.h("nav", { class: "card gb-root", "aria-label": "Your plan" },
-      ui.h("div", { class: "gb-head" }, ui.h("span", { class: "gb-name" }, `Your plan · ${where}`)),
+    // one slim strip (j2-F31, j1-step-names, p1-23): the step's one name and the track; the two text links on one row only
+    // when one is wanted. What to do is said once, in the card at the bottom with Next; the top bar says the step's name too
+    const name = bar.name ?? step.name ?? step.short ?? step.title;
+    const barEl = ui.h("nav", { class: "gb-strip", "aria-label": "Your plan" },
+      ui.h("p", { class: "gb-strip-name" }, ui.h("span", { class: "gb-strip-where" }, `${where} · `), name),
       ui.h("div", { class: "gb-track", "aria-hidden": "true" }, ui.h("span", { style: { width: `${pct}%` } })),
-      step.state === "none" ? null : ui.h("p", { class: "gb-task" }, step.ask),
-      bar.index === 2 ? ui.h("p", { class: "gb-line" }, "You can leave any time. Your place is saved.") : null,
       changed.map((t) => ui.h("p", { class: "gb-line gb-changed" }, t)),
-      showBtn || goDown ? ui.h("div", { class: "gb-links" }, showBtn, goDown) : null,
+      showBtn || goDown ? links : null,
       slot());
 
     // the card at the bottom
@@ -465,19 +516,43 @@ export function frame(ctx, page) {
       : step.state === "none" ? [noneSaid, " ", undo()]
         : doneNow ? [ui.h("span", { class: "gb-tick", "aria-hidden": "true" }, "✓ "), step.byData ? "Done." : "Looked at."]
           : [todoText];
-    const main = [navP(nx.href, nextLabel, own ? "btn secondary" : "btn", tick)];
+    const nextEl = navP(nx.href, nextLabel, own ? "btn secondary" : "btn", tick);
+    // one filled button on the screen (j2-F46): while the page shows an open form with its own button (Add expense), that
+    // button is the one to press, so Next is outlined; filled again once the form closes
+    if (!own) {
+      // b2-P2, b2-G1, b2-P13: only a filled button on the screen together with Next counts (a form the page always shows
+      // 1,500 px higher, "Save the new balance", leaves Next filled; "Check the numbers behind this ↓" just above it does not)
+      const filledOf = () => {
+        let acc = "";
+        try { const pr = document.createElement("span"); pr.style.color = "var(--accent)"; document.body.append(pr); acc = getComputedStyle(pr).color; pr.remove(); } catch { }
+        return [...page.querySelectorAll("a.btn, button, input[type=submit]")].filter((b) => b !== nextEl && !afterEl?.contains(b) && !b.closest(".gb-strip, details:not([open])") && b.getClientRects().length > 0
+          && !b.classList.contains("secondary") && getComputedStyle(b).backgroundColor === acc);
+      };
+      let queued = false, drawn = false;
+      const look = () => {
+        queued = false;
+        if (!nextEl.isConnected) { if (drawn) removeEventListener("scroll", later); return; }   // not yet on the page, or gone with it
+        drawn = true;
+        const top = document.getElementById("topbar")?.getBoundingClientRect().bottom ?? 0;
+        nextEl.classList.toggle("secondary", outlineNext(nextEl.getBoundingClientRect(), filledOf().map((b) => b.getBoundingClientRect()), top, window.innerHeight));
+      };
+      const later = () => { if (!queued) { queued = true; requestAnimationFrame(look); } };
+      try { later(); addEventListener("scroll", later, { passive: true }); new MutationObserver(later).observe(page, { childList: true, subtree: true, attributes: true, attributeFilter: ["open", "hidden", "class"] }); } catch { }
+    }
+    const main = [nextEl];
     if (step.none && (step.state === "todo" || step.state === "later")) {
       main.push(ui.h("button", { type: "button", class: "secondary", onClick: () => { pending = `Noted: ${lowerFirst(noneSaid)}`; change(ctx, (q) => markNone(q, j.id, step.key, today)); } }, step.none));
     }
     const back = bar.back;
     afterEl = ui.h("section", { class: "card gn-root", "aria-labelledby": "gn-h" },
-      ui.h("h2", { class: "gn-k", id: "gn-h" }, `${where} · ${step.title}`),
+      ui.h("h2", { class: "gn-k", id: "gn-h" }, `${where} · ${name}`),
       slot(),
       ui.h("p", { class: "gn-state" }, stateLine),
+      bar.index === 2 ? ui.h("p", { class: "gn-line" }, "You can leave any time. Your place is saved.") : null,
       ui.h("div", { class: "gn-main" }, main),
       ui.h("div", { class: "gn-links" },
         navP(back.href, "‹ Back", "gn-back", touchP, back.index ? `Back to step ${back.index}: ${back.label}` : "Back to all steps"),
         navP(bar.guideHref, "All steps ›", null, touchP)));
-    return { before: ui.h("div", {}, style, noteEl, barEl), after: afterEl };
+    return { before: ui.h("div", {}, style, noteEl, barEl), after: afterEl, title: name };
   }
 }

@@ -157,3 +157,63 @@ test("b2-P1: with the app's own merged estimators (page is a function), a guess 
   assert.equal(movedWords([{ k: "overview/setup:ss", from: 2910, to: 3006 }], { estimators: real, page: "cashflow/income" }), "", "shown on another page: not said");
   assert.equal(guessPage({ page: () => { throw new Error("x"); } }), "");
 });
+
+// ---------------------------------------------------------------- 6-8. the path's step: one name, a slim strip, one filled button, a short note
+import { SAY_AT } from "../modules/overview/guide/frame.js";
+const FRAME = read("../modules/overview/guide/frame.js");
+const PATH = FRAME.slice(FRAME.indexOf("function pathMode()"));
+test("j2-F31, j1-step-names, p1-23, j2-F32: one slim strip with the step's one name; the same name at the foot and in the top bar", () => {
+  assert.match(PATH, /ui\.h\("nav", \{ class: "gb-strip", "aria-label": "Your plan" \}/, "a strip, not a card");
+  assert.doesNotMatch(PATH, /class: "card gb-root"|gb-task/, "no card and no long instruction at the top");
+  assert.match(PATH, /`\$\{where\} · `\), name\)/, "Step 2 of 8 · Your month");
+  assert.match(PATH, /ui\.h\("h2", \{ class: "gn-k", id: "gn-h" \}, `\$\{where\} · \$\{name\}`\)/, "the foot card says the same name (was the step's title, a third name)");
+  assert.match(PATH, /after: afterEl, title: name \}/, "the frame hands the shell the step's name");
+  assert.match(APP, /if \(frame\?\.title\) \{ document\.getElementById\("page-title"\)\.textContent = frame\.title;/, "the top bar says it");
+  assert.match(PATH, /bar\.index === 2 \? ui\.h\("p", \{ class: "gn-line" \}, "You can leave any time\. Your place is saved\."\)/, "said once, at the foot of step 2");
+  assert.match(FRAME, /\.gb-strip \.gb-links \{ display: flex; flex-wrap: wrap; align-items: baseline;/, "the two text links on one baseline");
+  assert.match(PATH, /showBtn\.hidden = !t \|\| !below\(t\)/, "Show me where only while the place is below the first screen");
+});
+import { outlineNext, sayAt, SAY_GUESS } from "../modules/overview/guide/frame.js";
+test("j2-F46, b2-P2, b2-G1, b2-P13: Next is outlined only while another filled button is on the screen with it", () => {
+  const r = (top, h = 44) => ({ top, bottom: top + h, height: h });
+  const TOP = 56, BOT = 844;
+  assert.equal(outlineNext(r(700), [r(600)], TOP, BOT), true, "Your month with the add form open: Add expense just above Next");
+  assert.equal(outlineNext(r(700), [r(-900)], TOP, BOT), false, "Emergency fund: 'Save the new balance' 1,500 px higher leaves Next filled");
+  assert.equal(outlineNext(r(700), [r(30, 20)], TOP, BOT), false, "a button under the top bar is not on the screen");
+  assert.equal(outlineNext(r(700), [r(500, 0)], TOP, BOT), false, "a button not drawn");
+  assert.equal(outlineNext(r(1200), [r(600)], TOP, BOT), false, "Next not on the screen: nothing to choose between");
+  assert.equal(outlineNext(r(700), [], TOP, BOT), false);
+  assert.match(PATH, /nextEl\.classList\.toggle\("secondary", outlineNext\(nextEl\.getBoundingClientRect\(\), filledOf\(\)\.map/, "measured on the screen");
+  assert.match(PATH, /addEventListener\("scroll", later, \{ passive: true \}\)/, "again as the person scrolls");
+  assert.match(PATH, /getComputedStyle\(b\)\.backgroundColor === acc/, "a button counts by its look: filled with the accent");
+  assert.doesNotMatch(PATH, /formOpen/, "an open form far above no longer outlines Next");
+});
+test("b2-P3: a waiting step says what it needs once, in the foot card with its 44 px 'Add it', not again in the strip", () => {
+  const strip = PATH.slice(PATH.indexOf("const barEl = "), PATH.indexOf("// the card at the bottom"));
+  assert.doesNotMatch(strip, /bar\.waiting|Add it/, "was a 45 x 16 px 'Add it ›' in the strip, the same sentence as the foot card's");
+  assert.match(PATH, /const stateLine = bar\.waiting \? \["This step needs ", bar\.waiting\.what, " first\. ", bar\.waiting\.href \? navP\(bar\.waiting\.href, "Add it ›", null\)/);
+  assert.match(FRAME, /\.gn-root \.gn-state a \{ font-weight: 600; display: inline-flex; align-items: center; min-height: 44px;/, "44 px there");
+});
+test("b2-P10: the bills note speaks of the 'our guess' mark only where a bill carries it", () => {
+  const fold = (text) => ({ textContent: `See or change each bill${text}` });
+  const at = (text) => ({ label: "See or change each bill", el: { textContent: "See or change each bill", closest: () => fold(text) } });
+  assert.equal(sayAt(at("Rent $1,900 Groceries $700")), "These are your bills. Tap one to change it.", "the family: 0 of 13 bills marked");
+  assert.equal(sayAt(at("Groceries $620 our guess")), SAY_GUESS["See or change each bill"]);
+  assert.equal(sayAt({ label: "Save plan", el: { closest: () => null } }), SAY_AT["Save plan"]);
+  assert.equal(sayAt({ label: "nothing here", el: { closest: () => null } }), null);
+});
+});
+test("j1-guide-toast: the note says only what to do there, in 12 words or fewer, under the top bar, and goes by itself", () => {
+  for (const [label, words] of Object.entries(SAY_AT)) {
+    assert.ok(words.split(/\s+/).length <= 12, `${label}: ${words}`);
+    assert.ok(words.includes(label) || label === "See or change each bill", `${label}: names the button it shows`);
+    assert.doesNotMatch(words, /our guess/, `${label}: the mark is said only where a row carries it (SAY_GUESS)`);
+  }
+  const style = FRAME.slice(FRAME.indexOf(".gb-toast {"), FRAME.indexOf("\n", FRAME.indexOf(".gb-toast {")));
+  assert.doesNotMatch(style, /bottom:/, "never fixed to the bottom");
+  assert.match(style, /pointer-events: none/, "no button of its own; taps go through");
+  const show = FRAME.slice(FRAME.indexOf("function showTarget("), FRAME.indexOf("function checkAi("));
+  assert.match(show, /setTimeout\(close, 5000\)/);
+  assert.match(show, /const evs = \["scroll", "touchstart", "pointerdown", "keydown", "wheel"\];/, "the first scroll, tap or key");
+  assert.doesNotMatch(FRAME, /showTarget\(t, (step\.)?ask, ui\)/, "never the whole task again");
+});

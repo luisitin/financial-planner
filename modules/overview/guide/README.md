@@ -301,3 +301,27 @@ The whole-app phone smoke (`qa/smoke-all.mjs`, the sample household Ana and Bo) 
 what you have saved stays in your plan."). The path's line in `journeys.js` is now "A few easy questions, then a quick look at
 each step.", like every other guide's line: the minutes and "stop any time" come from the status line and the page's own line,
 once. Get started's `featured().line` (kept for compatibility, not drawn) quotes it. No figure, nothing in the plan.
+
+## The owner's usability review, 2026-11-26 (batch ub, track b2: the shell)
+- **One slim strip** on a step of the path (frame.js `pathMode`, class `gb-strip`): "Step 2 of 8 · Your month" and the track,
+  about 30 px alone and about 76 px with its row of links at 390 px (126 px at 320 px with Largest text, where the two links
+  wrap to two lines: b2-G6; the old card was about 250 px); one row of two text links on one baseline under it only when one is wanted ("Show me where" while the place
+  the step names is below the first screen; "Done? Go to Next ↓" on a long page). The step's instruction (`pathAsk`) is no
+  longer drawn at the top: the card at the bottom says what to do (its state line), and "You can leave any time. Your place
+  is saved." is said there on step 2. A step that waits says "This step needs <what> first." with its 44 px "Add it ›" once, in the bottom card (b2-P3:
+  the strip's copy was a 16 px link and the same sentence twice on a short page).
+  (j2-F31, p1-23)
+- **One name**: the strip, the bottom card's heading and the top bar all say the step's `name` ("Your month"); the frame
+  returns `{ before, after, title }` and the shell puts `title` in the top bar while the page is shown as a step. Off the path
+  the page keeps its own title. (j1-step-names, j2-F32)
+- **One filled button** (`outlineNext`): Next is outlined while another filled button of the page is on the screen with it
+  (an open add form's "Add expense", "Check the numbers behind this ↓"), measured again as the person scrolls; filled when
+  that button closes or scrolls away. A form the page always shows far above (Emergency fund's "Save the new balance")
+  leaves Next filled. (j2-F46, b2-P2, b2-G1, b2-P13)
+- **Show me where's note** (`SAY_AT`, by the label found): at most 12 words, only what to do at the place shown ("Tap Save
+  plan to keep this payoff order."; the bills: "Tap one to change it.", and "Tap one marked our guess to type yours." only
+  where a bill carries the mark, `SAY_GUESS`, b2-P10), just under the top bar, no button, gone after 5 s or at the first scroll, tap or key
+  once the screen is still. A place with no words gets the blue ring only. The same for the other guides. (j1-guide-toast)
+- **The continue row** is never a link to the page it sits on (`wayOn`: "You are on the next step of your plan: enter what
+  goes out."), and is hidden while the page's own filled button goes to the same address (`sameWay`: "Set up my plan ›"
+  once on the empty Overview pages). (p2, p1-28)

@@ -522,6 +522,9 @@ async function show(route, { keepScroll = false, entry = null } = {}) {
   const gm = modules.get("overview/guide");
   let frame = null;
   if (gm?.frame && isReady(gm) && features.enabled(gm)) { try { frame = gm.frame(ctx, page); } catch (e) { console.warn("[planner] guide frame failed", e); } }
+  // a page shown as a step of the path is called by the step's name in the top bar ("Your month", not "Expenses"), the
+  // name the Next that led here used (j2-F32, j1-step-names); off the path the page keeps its own name
+  if (frame?.title) { document.getElementById("page-title").textContent = frame.title; document.title = `${frame.title} - Planner`; root.setAttribute("aria-label", frame.title); }
   if (frame?.before) root.append(frame.before);
   const note = guessNote(m, ctx.plan);
   if (note) root.append(note);

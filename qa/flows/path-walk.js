@@ -42,7 +42,7 @@ const audit = () => {
   const small = [...c.querySelectorAll("button, a, summary, input:not([type=checkbox]):not([type=hidden]), select")].filter(vis).map((e) => ({ t: (e.textContent || e.value || "").trim().slice(0, 30), h: Math.round(e.getBoundingClientRect().height) })).filter((x) => x.h > 0 && x.h < 44);
   const filled = [...c.querySelectorAll("a.btn:not(.secondary), button:not(.secondary):not(.small):not(.gb-textbtn):not(.gd-textbtn):not(.su-skip)")].filter(vis).map((e) => e.textContent.trim().slice(0, 30));
   return {
-    hash: location.hash.replace(/\?.*$/, ""), step: document.querySelector(".gb-root .gb-name")?.textContent ?? null,
+    hash: location.hash.replace(/\?.*$/, ""), step: document.querySelector(".gb-strip .gb-strip-name, .gb-root .gb-name")?.textContent ?? null,
     main: [...document.querySelectorAll(".gn-main > a.btn")].filter(vis).map((e) => e.textContent.trim()),
     filled, small, banned, overflow: document.documentElement.scrollWidth > innerWidth + 1,
   };
