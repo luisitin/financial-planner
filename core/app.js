@@ -25,7 +25,7 @@ import { detail } from "./ui/more.js";
 import { look, HIDE_WORDS } from "./look.js";
 import { showDemoBar, takeLeft } from "./demo/bar.js";
 import { leftWords } from "./demo/names.js";
-import { movedWords, unsavedWords, droppedWords, SAVES, UNSAVED_WAYS } from "./shell-words.js";
+import { movedWords, unsavedWords, droppedWords, SAVES, UNSAVED_WAYS, SAVED_SHORT } from "./shell-words.js";
 
 const modules = new Map();          // "group/id" -> manifest
 const broken = [];                  // modules that failed to import (shown on the dashboard)
@@ -588,6 +588,16 @@ async function show(route, { keepScroll = false, entry = null } = {}) {
       // this save's own line is on the screen: an earlier save's bottom note still showing is old news ("Piano lessons
       // added." over the list just after "Piano lessons removed.": ub-b2 item 1)
       if (fresh.some(readable)) { document.querySelector(".save-echo:not(.info)")?.remove(); return; }
+      // the save's line is partly on the screen, its first line under the top bar (j3-09): it comes down to 12 px under the bar
+      // when it fits, and is then read where it is; a line too tall for that leaves the bottom note one word, "Saved."
+      const bar = topbarH();
+      const partly = fresh.find((n) => n.isConnected && !place.inShutFold(n) && n.getClientRects().length > 0 && (() => { const r = n.getBoundingClientRect(); return r.bottom > bar + 8 && r.top < window.innerHeight; })());
+      if (partly && partly.classList.contains("ok")) {
+        const r = partly.getBoundingClientRect();
+        if (r.top < bar + 12 && r.height <= window.innerHeight - bar - 24) { place.cancelHold(); place.scrollTo(0, Math.max(0, Math.round(window.scrollY - (bar + 12 - r.top)))); document.querySelector(".save-echo:not(.info)")?.remove(); return; }
+        echo(SAVED_SHORT, "ok", [], place.tappedRect(root));
+        return;
+      }
       const n0 = fresh.find((n) => n.isConnected) ?? fresh[0];
       const copy = n0.cloneNode(true); copy.querySelectorAll("a, button, .notice-actions").forEach((x) => x.remove());
       const own = n0.isConnected ? n0.querySelector("button.notice-action") ?? n0.querySelector("a[href], button") : null;

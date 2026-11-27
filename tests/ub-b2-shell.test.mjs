@@ -276,3 +276,13 @@ test("b2-P14: a long name is cut at a word and ends with …", () => {
   assert.equal(unsavedWords([long], "Expenses"), "Private violin and piano lessons for both of the children… ($1,234,568) on Expenses was not added.");
 });
 
+
+// ---------------------------------------------------------------- 10. j3-09: the same long sentence never twice
+import { SAVED_SHORT } from "../core/shell-words.js";
+test("j3-09: a save's line partly under the top bar comes down under it; else the bottom note says only 'Saved.'", () => {
+  assert.equal(SAVED_SHORT, "Saved.");
+  const dec = APP.slice(APP.indexOf("const decide = () => {"), APP.indexOf("const s1 = place.scrolls();"));
+  assert.match(dec, /if \(r\.top < bar \+ 12 && r\.height <= window\.innerHeight - bar - 24\) \{ place\.cancelHold\(\); place\.scrollTo\(0, Math\.max\(0, Math\.round\(window\.scrollY - \(bar \+ 12 - r\.top\)\)\)\);/, "12 px under the bar");
+  assert.match(dec, /echo\(SAVED_SHORT, "ok", \[\], place\.tappedRect\(root\)\);/, "one word, not the sentence again");
+  assert.ok(dec.indexOf("SAVED_SHORT") < dec.indexOf("const n0 = fresh.find"), "before the full copy, which stays for a line not on the screen at all");
+});

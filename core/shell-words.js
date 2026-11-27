@@ -84,3 +84,5 @@ export function droppedWords(f) {
 }
 /** The two ways on from that line. */
 export const UNSAVED_WAYS = Object.freeze({ back: "Go back and add it ›", backSave: "Go back and save it ›", drop: "Let it go", dropped: "Dropped. Nothing was added." });
+/** j3-09: the bottom note when the save's own line is partly on the screen: one word, not the same sentence twice. */
+export const SAVED_SHORT = "Saved.";
