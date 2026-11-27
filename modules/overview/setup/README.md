@@ -48,6 +48,31 @@ bar. An address whose screen no longer applies (5b after "debt-free") moves on t
 - **A low pay** (a working adult's pay under $15,000 a year) is asked about once before moving on: "$4,500 a year is low
   for a job. If that's what comes in each month, tap A month." Continue again keeps it.
 
+## The first ten minutes (ub-b1, 2026-11-26)
+- Each question is meant to fit a 390 x 844 phone with Continue on the first screen: the count sits on the progress row, no
+  emoji under 430 px, a chosen trio shrinks to one line with "Change", and optional asks are quiet rows (`core/ui/more.js`
+  parts): "Retirement plan at work?", "Any other money coming in?" and "Already sent tax to the IRS this year?" (open while
+  they hold an answer, their status following it), a loan's "N more numbers" (what is owed, the rate, the year), Social
+  Security for anyone under 55 not retired ("We'll estimate it: about $X a month from 67", ssQuietWords), and one quiet link
+  to the left-over way of answering spending. Measured with the invented Riley and Ana and Bo, the whole Continue button
+  in view at 390 x 844: 7 of 41 before, 34 of 41 after (critics' fixes, 2026-11-27).
+- Pay typed at $12,000 or more with no How often turns "A year" on by itself (autoPeriod); under $12,000 it is asked.
+- A money box holding a letter (or a minus where none can go) keeps the text and says "Type an amount in numbers, like
+  80,000." with an example of the box's own size (moneySlip over core/ui/checks.js moneyTypo); a rate box says "Type the rate
+  in numbers, like 22." (pctTypo). Continue brings the box to the middle with the cursor in it; Finish later saves nothing
+  on that screen (the text would read as blank and our guess would be saved) and keeps it for the way back.
+- Finish later always leaves; the screen's taps and typing are kept for this tab, and Get started says what is left
+  (setupHeld: "Question 2 has one thing left to tap.") or what was saved ("Saved: about $4,000 a month before tax.").
+- Cards ask "Still owed" first, then two pills, "Minimum, about $X" or "Type my own"; the own box opens empty with our figure
+  in gray and the cursor in it (cardOwnStart); the rate last.
+- The mortgage's tax-and-insurance question, shown and untapped, is "unsure" (escrowShown): the only change to what is saved.
+- The spending help names the loans already counted (spendHelpWords, loanKinds); a renter is asked the rent first, and a
+  whole month under the rent is asked about in place ("Is $1,000 what you spend on top of rent?", Yes, add them).
+- The emergency fund beside a debt at 10% or more (next-best-action HIGH_RATE): cushionDebtWords, after the target and
+  what is had; a rate we guessed says "(our guess)"; cash already at the target is not told to "build to" it.
+- The first answer screen: rows, one guess note, Next under them, the steps folded; a waiting row has one form ("Not yet.
+  Needs ...", "Add it ›"); "No state tax yet." with "Add your state ›" in the same row, opening question 1 on the state box.
+
 ## What the setup writes (the rules)
 1. **Its own ids.** Every record it makes has an id starting `setup-`, so going back and changing an answer updates the
    same record and never adds a second one.

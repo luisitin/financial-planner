@@ -454,6 +454,6 @@ test("P3: the Dashboard's button inside a pretend family looks, it does not cont
 
 test("P1: the row on Get started -- on an empty plan, never inside a pretend family, opening the family with children", () => {
   const view = fs.readFileSync(path.join(ROOT, "modules/overview/start/view.js"), "utf8");
-  assert.match(view, /d\.empty && !store\.demo\?\.\(\) \? [^\n]*demoHref\("family"[^\n]*"Just looking\? See a pretend family's plan ›"/);
+  assert.match(view, /d\.empty && !store\.demo\?\.\(\) \? [^\n]*demoHref\("family"[^\n]*"See an example plan first ›"/);   // (words: ub-b1, j1-words 8)
   assert.equal(demoHref("family", { pathname: "/financial-planner/", search: "" }), "/financial-planner/?sandbox=1&demo=family#/overview/dashboard");
 });

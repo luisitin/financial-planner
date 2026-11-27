@@ -1,13 +1,16 @@
 // modules/overview/start/view.js -- DOM only. "What would you like to do?": one big card, "Build my plan" (the path: new:
 // Let's go; the questions started: the bar and where to pick up; under way: the step and Continue; complete: two figures and
 // "See your plan"), then "Or jump straight to" as a grid of tiles (a quick answer, six guides, a big life change; folded
-// behind "Just want one answer?" on the first visit), and a quiet way to just look around.
+// behind "Or jump straight to one topic" on the first visit), and one quiet way out ("See an example plan first").
 // Every choice is a real link; tapping it remembers the choice (plan.guide.chosen) and lets the link navigate.
 import { compute, setChosen } from "./compute.js";
 import { startGuide, PATH_ID } from "../guide/compute.js";
 import { firstStep } from "../dashboard/compute.js";
 import { offKeys, usable, change } from "../guide/act.js";
 import { demoHref } from "../../../core/demo/names.js";
+import { part } from "../../../core/ui/more.js";
+import { setupHeld, heldWords, takeSetupSaved } from "../setup/view.js";
+import { QUESTIONS } from "../setup/compute.js";
 
 const STYLE = `
 .go-root { max-width: 640px; margin: 0 auto; }
@@ -28,6 +31,7 @@ const STYLE = `
 .go-hero .go-figs .stat { background: var(--panel); }
 .go-hero .go-figs > :only-child { grid-column: 1 / -1; }
 .go-root h1:focus { outline: none; }
+.go-hero .go-vh { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .go-hero .go-more { position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; font-weight: 600; }
 .go-root h2.go-h { font-size: var(--fs-md); margin: 0 0 12px; }
 .go-tiles { list-style: none; padding: 0; margin: 0 0 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -84,16 +88,21 @@ export function render(root, ctx) {
   const first = d.firstRun;
   const h1 = ui.h("h1", { tabindex: "-1" }, first ? "Let's build your plan" : name ? `Hi ${name}. What would you like to do?` : "What would you like to do?");
   wrap.append(h1);
+  // what Finish later just saved, said once where the eye lands (b1-P12: nothing said it was kept)
+  const saved = takeSetupSaved();
+  if (saved) { const n = ui.notice("ok", saved); n.setAttribute("role", "status"); wrap.append(n); ctx.announce?.(saved); }
 
   // the big card: Build my plan
   const btnClass = r ? "btn secondary" : "btn";
   if (usable(ctx, "overview/setup")) {
     const hero = ui.h("section", { class: "go-hero", "aria-labelledby": "go-s-t" });
     const put = (...xs) => hero.append(...xs.filter(Boolean));   // (Element.append turns a null into the text "null")
+    // the first open says how soon the first answer comes, and "build your plan" once, in the heading (ub-b1, j1-start-promise,
+    // p1-31); the card's own title is for screen readers only
     if (hero$ === "new") put(
       ui.h("p", { class: "go-k" }, "Start here"),
-      ui.h("h2", { class: "go-t", id: "go-s-t" }, "Build my plan"),
-      ui.h("p", { class: "go-d" }, "A few easy questions, then a quick look at each step. About 20 minutes in all; stop any time. At the end: your whole plan on one page."),
+      ui.h("h2", { class: first ? "go-t go-vh" : "go-t", id: "go-s-t" }, "Build my plan"),
+      ui.h("p", { class: "go-d" }, `${QUESTIONS} quick questions, a few minutes, and you see where you stand. Then a short look at each part of your plan if you want it (about 10 minutes more). Stop any time.`),
       ui.h("ul", {}, ui.h("li", {}, "Rough numbers are fine"), ui.h("li", {}, "Don't know something? We fill it in"), ui.h("li", {}, "No bank logins or account numbers")),
       // "Let's go" on a first open; once something is in the plan (pay, a person), the words the Dashboard and Your plan use
       // for the same step (attack on review N5: "Let's go" here, "Set up my plan" there)
@@ -102,7 +111,8 @@ export function render(root, ctx) {
       ui.h("p", { class: "go-k" }, `Question ${s.q} of ${s.total}`),
       ui.h("h2", { class: "go-t", id: "go-s-t" }, "Build my plan"),
       ui.h("div", { class: "go-bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(Math.round(s.share * 100)), "aria-label": "Questions answered" }, ui.h("span", { style: { width: `${Math.max(4, Math.round(s.share * 100))}%` } })),
-      ui.h("p", { class: "go-d" }, s.next ? `Next: ${s.next}.` : "Pick up where you stopped."),
+      // a question Finish later left half-answered says so (ub-b1, j1-finish-later)
+      ui.h("p", { class: "go-d" }, (setupHeld()?.q === s.q ? heldWords(setupHeld()) : null) ?? (s.next ? `Next: ${s.next}.` : "Pick up where you stopped.")),
       ui.h("a", { class: btnClass, href: s.href, onClick: () => choose("plan") }, "Pick up where you left off"));
     else if (hero$ === "basics") put(
       ui.h("p", { class: "go-k" }, `Step 1 of ${p.total}`),
@@ -127,7 +137,8 @@ export function render(root, ctx) {
     wrap.append(hero);
   }
 
-  // or jump straight to: folded behind "Just want one answer?" on the first visit (eight tiles under "Start here" asked a near-retirement walker "which one is me?")
+  // or jump straight to: folded behind "Or jump straight to one topic" on the first visit (eight tiles under "Start here" asked a
+  // near-retirement walker "which one is me?"; "One quick answer" over seven guides of 10 to 30 minutes misled, b1-P12)
   const tiles = d.tiles.filter((t) => usable(ctx, t.page));
   const tileList = ui.h("ul", { class: "go-tiles" }, tiles.map((t) => ui.h("li", {},
       ui.h("a", { href: t.href, onClick: () => choose(t.id), "aria-label": t.status ? `${t.title}: ${t.status === "Done" ? "done" : `${t.status} steps done`}` : null },
@@ -137,18 +148,17 @@ export function render(root, ctx) {
         // a guide says it is a few short steps, and how long (stress test A2)
         t.steps ? ui.h("span", { class: "d", style: { fontWeight: "600" } }, t.steps) : null,
         t.status ? ui.h("span", { class: `st${t.status === "Done" ? " done" : ""}`, "aria-hidden": "true" }, t.status === "Done" ? "✓ Done" : t.status) : null))));
-  if (first) wrap.append(ui.h("details", { class: "card fold fold-card go-fold" },
-    ui.h("summary", {}, ui.h("h2", {}, "Just want one answer?"), ui.h("span", { class: "fold-chev", "aria-hidden": "true" }, "›")),
-    ui.h("div", { class: "fold-body" }, ui.h("h2", { class: "go-h" }, "Or jump straight to"), tileList)));
+  if (first) wrap.append(ui.h("div", { class: "go-fold" }, part(ctx, { id: "one-answer", kind: "item", title: "Or jump straight to one topic", card: true, body: [tileList] })));
   else wrap.append(ui.h("h2", { class: "go-h" }, "Or jump straight to"), tileList);
 
   // the hero already says "Go to my dashboard" once the setup is done and has no next move: no second link
   const heroDash = false;
   wrap.append(ui.h("div", { class: "go-foot" },
-    heroDash ? null : ui.h("a", { href: "#/overview/dashboard", class: "go-look", onClick: () => choose("look") }, d.empty ? "Just exploring? Go to the dashboard ›" : "Go to my dashboard ›"),
+    // one quiet way out on a first open: the example plan (the menu has the Dashboard, and an empty one only repeats the start)
+    heroDash || (d.empty && !store.demo?.()) ? null : ui.h("a", { href: "#/overview/dashboard", class: "go-look", onClick: () => choose("look") }, d.empty ? "Skip the questions: open the app ›" : "Go to my dashboard ›"),
     // just looking (gap design #20, core/demo/README.md): on a plan with nothing in it, a pretend family to tap around in.
     // A plain link that opens the app again inside the sandbox; this plan is not touched. Never inside a pretend family.
-    d.empty && !store.demo?.() ? ui.h("div", {}, ui.h("a", { href: demoHref("family", { pathname: globalThis.location?.pathname ?? "", search: globalThis.location?.search ?? "" }), class: "go-look go-pretend" }, "Just looking? See a pretend family's plan ›")) : null,
+    d.empty && !store.demo?.() ? ui.h("div", {}, ui.h("a", { href: demoHref("family", { pathname: globalThis.location?.pathname ?? "", search: globalThis.location?.search ?? "" }), class: "go-look go-pretend" }, "See an example plan first ›")) : null,
     ui.h("p", {}, "🔒 Everything stays on your own devices. No bank logins or account numbers, ever.")));
   // the first page people see: start on its heading, not behind the menu's links
   try { h1.focus({ preventScroll: true }); } catch { /* focus is a nicety */ }

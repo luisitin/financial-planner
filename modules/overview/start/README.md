@@ -33,6 +33,12 @@ around" stops the first-visit opening: a quick answer or a guide chosen on an em
 person should land back here (with "Pick up where you left off") rather than on a dashboard that does not mention
 their choice. The page never hides topics and never stores a "type of person".
 
+## The first open (ub-b1, 2026-11-26)
+"Let's build your plan", then "7 quick questions, a few minutes, and you see where you stand. Then a short look at each part
+of your plan if you want it (about 10 minutes more). Stop any time.", the three ticks and "Let's go". The tiles fold behind
+"One quick answer" (a more.js part); one quiet way out, "See an example plan first ›" (the Dashboard link comes back once
+something is in the plan). A question left by Finish later says "One thing left to tap on it." under "Question N of 7".
+
 ## Inputs
 `needs`: accounts, household, income, expenses, goals, transactions, assumptions (through the dashboard's six steps),
 guide. `compute(plan, { today, off })`.

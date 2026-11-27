@@ -180,3 +180,11 @@ test("setupCard: started and left on the welcome screen counts as question 1, so
 test("N12 (review 2026-11-11): each guide tile carries the guide's own title", async () => {
   for (const t of compute(empty()).tiles) { const j = journeyById(t.id); if (j) assert.equal(t.title, j.title, t.id); }
 });
+
+// ---- S11 (ub-b1, 2026-11-26: "One quick answer" is a core/ui/more.js part). Choosing a tile is a link away from the page; the
+// only save here (setChosen) redraws the page and the part keeps the person's own last tap, never opened by the save.
+test("S11: after a save only the saved part changes: One quick answer opens only by the person's tap", () => {
+  const view = fs.readFileSync(new URL("./view.js", import.meta.url), "utf8");
+  assert.ok(view.includes('part(ctx, { id: "one-answer", kind: "item", title: "Or jump straight to one topic", card: true, body: [tileList] })'), "no open: reason, so a save never opens it");
+  assert.equal((view.match(/part\(ctx, \{/g) ?? []).length, 1);
+});

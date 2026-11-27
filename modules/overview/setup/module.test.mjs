@@ -2733,7 +2733,7 @@ test("D10: passing through the question again changes nothing, not even the day;
 test("D3 and UX 1: Continue works the answer out then and there, and a left-over that cannot be worked out never falls back to our guesses", () => {
   const view = fs.readFileSync(fileURLToPath(new URL("./view.js", import.meta.url)), "utf8");
   assert.equal((view.match(/lw\.flush\(\); return lw\.conflict\(\)/g) ?? []).length, 2, "both screens solve before they judge");
-  assert.equal((view.match(/lw\?\.touch\(\)/g) ?? []).length, 2, "a group typed after the left-over asks again");
+  assert.equal((view.match(/lw\?\.touch\(\)/g) ?? []).length, 3, "a group typed after the left-over asks again (the renter's rent box too, ub-b1 fix P3)");
   assert.ok(!/applyLeftOver\([^)]*\)\.ok\) return;\s*\n?\s*applySpend/.test(view), "no silent fall back to guesses");
   // the held Continue says the reason beside the button, never "below" (it sits above Continue; FL-SETUP OP-3 follow-up)
   assert.equal((view.match(/lw\.conflict\(\) \? leftStop\(lw\.result\(\), money\)/g) ?? []).length, 2, "both screens say the reason");
@@ -2894,7 +2894,8 @@ test("review round 2 (N4-N7): a way to the box, no slow double tap past an ask, 
   assert.ok(view.includes("askedAt = Date.now();"));
   assert.ok(view.includes('x.period = "monthly"; warnedPay = null; forward({ chosen: true });'), "\"It is $X a month\" is read, so it goes on");
   // N5: nothing in the plan and spending typed: no verdict on savings never given
-  assert.ok(view.includes('!any && spendTyped ? "A few more answers will fill this in. Each part below says what it needs." : cushionOpen'));
+  // (ub-b1: the answers are rows now, so "Each row says what it needs")
+  assert.ok(view.includes('!any && spendTyped ? "A few more answers will fill this in. Each row says what it needs." : cushionOpen'));
   // N7: the reveal by address part way through goes back to the question reached; a plan never started still opens it
   assert.ok(view.includes('if (!su?.finishedAt && su?.at && su.at !== "welcome" && su.at !== "done" && SCREENS.some((x) => x.id === su.at)) {'));
   assert.ok(view.includes("(ctx.replace ?? ((h) => location.replace(h)))(`#/overview/setup/${su.at}`);"), "through the router's replace (Safari keeps the old entry's state otherwise)");
@@ -2939,12 +2940,13 @@ test("review round 3 (N8, N9): no emergency fund verdict with no cash, and Enoug
   assert.ok(view.includes(': st.cushionLater && st.runwayStatus !== "ok" ? fig("calm", "Emergency fund", monthsNear(st.runway, target), `of the bills you have to pay, in cash. Enough for now; build it to ${target} months once the costly debt is paid.`, "● Enough for now", null)'));
 });
 
-test("walk 2: Finish later says once what it would leave out", () => {
+test("walk 2, changed by ub-b1 (j1-finish-later): Finish later leaves at once and keeps the half-answered screen", () => {
   const view = fs.readFileSync(fileURLToPath(new URL("./view.js", import.meta.url)), "utf8");
   assert.ok(view.includes('onClick: finishLater }, "Finish later")'));
-  assert.ok(view.includes("Or tap Finish later again to leave it out for now."));
-  // a fast double tap: the second tap within 0.8 s of the words is held, so they are always seen (breaker)
-  assert.ok(view.includes("if (words && (finishStop !== words || Date.now() - askedAt < ASK_HOLD_MS)) return;"));
+  // no ask first any more: it asked, scrolled its own button away, and needed a second tap
+  assert.ok(!view.includes("Or tap Finish later again to leave it out for now."));
+  assert.ok(view.includes("keepDraft = drafts[screenId] ? { id: screenId, v: drafts[screenId].v } : null;"), "the screen's taps and typing are kept for the way back");
+  assert.ok(view.includes("save(toStart);"));
 });
 
 test("claude-f: the reveal's covered emergency fund uses monthsNear, so '6 months' never sits beside 'a bit over the 6 you want'", async () => {
@@ -3025,10 +3027,13 @@ test("C5 Q2: a month and a retirement verdict that rest on our pay guess wait, c
 test("C5 Q2 view: 'Our guess' is said under the gray box only, and goes once a figure is typed (critics person 5 and 8)", () => {
   const view = fs.readFileSync(`${HERE}view.js`, "utf8");
   // the screen's line no longer promises a gray figure (a pension box, or the bank box, has none)
-  assert.ok(view.includes('head("💵", ad.length > 1 ? "What comes in for each of you?" : "What comes in?", "Tap the one that fits you. Amounts are before tax.");'));
+  // (ub-b1: the tiles say what to tap; the line keeps only what they do not)
+  // (no head line since ub-b1 fix P16: each box says "before tax" itself)
+  assert.ok(view.includes('head("💵", ad.length > 1 ? "What comes in for each of you?" : "What comes in?", null);'));
   assert.doesNotMatch(view, /Leave the pay empty and we'll use the gray figure/);
   // under the gray box: the rule in one line, and it goes (with the box's spoken "leave blank" part) while a figure is typed
-  assert.ok(view.includes("`Our guess: ${g.why}. Leave it empty to use it, or type yours: it matters most.`"));
+  // (ub-b1, j2-F02: the why-line ends in one full stop, never "U.S..")
+  assert.ok(view.includes("`Our guess: ${whyText(g.why)}. Leave it empty to use it, or type yours.`"));
   assert.ok(view.includes('payBox.setAttribute("aria-label", blank ? blankGuessLabel(label0, gv) : label0);'));
   assert.ok(view.includes("whyEl.textContent = [blank ? ourWhy : null, by === \"self\" ? SELF_HELP : null].filter(Boolean).join(\" \"); whyEl.hidden = !whyEl.textContent;"));
 });
@@ -3200,7 +3205,7 @@ test("C5 Q7b: without `guess` (or outside the U.S.) a blank amount saves 0 as be
 test("C5 Q7b view: the gray figure and its why-line, and the guess passed on save", () => {
   const view = fs.readFileSync(new URL("./view.js", import.meta.url), "utf8");
   assert.match(view, /placeholder: gq \? groupDigits\(String\(gq\.value\)\) : ""/);
-  assert.match(view, /gWhy = gq \? `Our guess: \$\{gq\.why\}\.` : null/);
+  assert.match(view, /gWhy = gq \? `Our guess: \$\{whyText\(gq\.why\)\}\.` : null/);
   assert.match(view, /current = \{ apply: \(d\) => applyGoalDetails\(d, v, today, null, guessing \? \{ guess: ctx\.guess \} : \{\}\) \}/);
 });
 test("C5 Q7b: two children, Education left blank: one goal for each child with its own figure and start, as the Education page makes them (critics M2, person 2)", async () => {
@@ -3634,11 +3639,24 @@ test("hb1: the done screen draws the link under the Retirement tile, from retire
   // the setup view cannot be drawn in the fake DOM: the source says where the link is and that nothing else changes
   const view = fs.readFileSync(fileURLToPath(new URL("./view.js", import.meta.url)), "utf8");
   assert.ok(view.includes("const ssAdd = retireTileAdd(st, plan);"), "with the plan, so it opens the person's part");
-  assert.ok(view.includes('add(card, ui.h("div", { class: ssAdd ? "su-stand su-stand-add" : "su-stand" }, nwFig, spareFig, cushionFig, retireFig));'), "the four tiles as before, in the same order");
+  // (ub-b1, j1-reveal-layout: the four answers are rows now, in the same order, and the link sits right under them)
+  assert.ok(view.includes("const figs = [nwFig, spareFig, cushionFig, retireFig];"), "the four answers as before, in the same order");
   // the words on screen are the whole accessible name: no aria-label that could say something else, the arrow not read (M2)
-  assert.ok(view.includes('if (ssAdd) add(card, ui.h("div", { class: "su-add-wrap" }, ui.h("a", { class: "su-add", href: ssAdd.href }, ssAdd.words, ui.h("span", { "aria-hidden": "true" }, "\\u00a0›"))));'), "a plain link right after them");
+  assert.ok(view.includes('ssAdd ? ui.h("a", { class: "su-add", href: ssAdd.href }, ssAdd.words, ui.h("span", { "aria-hidden": "true" }, "\\u00a0›")) : null'), "a plain link right after them");
   assert.ok(!/su-add[^\n]*aria-label/.test(view), "no separate accessible name");
   assert.ok(/\.su-root \.su-add-wrap \.su-add \{[^}]*min-height: 44px/.test(view), "44 px to tap");
   assert.ok(!/su-add[^\n]*class: "btn/.test(view), "a quiet link, never a second filled button");
   assert.equal((view.match(/retireTileAdd\(/g) ?? []).length, 1, "called once");
+});
+
+// ---- S11 (ub-b1, 2026-11-26: the questions now use core/ui/more.js parts). The setup view cannot be drawn in the fake DOM
+// (above), so the source says it: each part opens only for what it holds, never because a save happened, and a save moves on
+// to the next screen, so no other part of this screen is redrawn open or shut.
+test("S11: after a save only the saved part changes: the questions' parts open for what they hold, never for a save", () => {
+  const view = fs.readFileSync(`${HERE}view.js`, "utf8");
+  assert.ok(view.includes('title: "Retirement plan at work?", says: planSays(), open: !!x.plan,'), "open while it holds an answer");
+  assert.ok(view.includes('title: "Any other money coming in?", says: otherSays(), open: otherSet,'), "open while it holds a figure");
+  assert.ok(view.includes('title: "Already sent tax to the IRS this year?", says: taxSays(), open: parseMoney(v.taxPaid) !== null,'), "open while it holds a figure (ub-b1 fix P2)");
+  assert.ok(view.includes('part(ctx, { id: "whats-next", kind: "more", n: left,'), "the steps list: shut, a reading part the person opens");
+  assert.equal((view.match(/part\(ctx, \{/g) ?? []).length, 5, "five parts, no more (the estimated tax row and a loan's other numbers since ub-b1 fix P2, P7)");
 });
