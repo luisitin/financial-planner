@@ -35,7 +35,7 @@
 - **The tax**, worked on what comes in on average (the months typed), so that counting on the careful figure does not
   shrink it: this income adds = the Self-employment page's `businessTax` (self-employment tax on 92.35% of profit,
   federal income tax with half of it and the 20% business deduction off, the 0.9% extra Medicare tax) + the state's
-  rate × the profit. **Of every payment** = that ÷ what comes in before expenses (so expenses lower it, and the $400
+  rate × the profit. **Set aside from every payment** (the tile) = that ÷ what comes in before expenses (so expenses lower it, and the $400
   line cannot make a $100 step look like the rate). A quarter = ÷ 4. The state part is an average when it comes from
   last year's return (a note says so).
 - **Quarterly payments**: whether the whole return needs them, what is behind and the next one come from the Estimated
@@ -101,3 +101,20 @@ Test: `module.test.mjs` ("one record for both halves").
 
 ## Wording follow-up (2026-11-07, claude-b lane B)
 - On screen the buffer for lean months is the "savings buffer" (not "cushion", which is the emergency fund's old name).
+
+## Simple first (usability review, 2026-11-26, track a2)
+- **The last 12 months** is a part drawn by `core/ui/more.js` (kind `own`, one per side income, id `months-<income id>`):
+  shut with "none typed" while no month is typed (the first view used to open on twelve empty boxes); open after its
+  own Save and while 1 to `MIN_MONTHS - 1` months are typed (the answer waits on these boxes); shut once there is an
+  answer, as before. What Save writes is unchanged (`saveMonths`, its test compares the plan).
+- While no month is typed the card says "Type what came in each of the last 12 months (your bank or the app that pays
+  you shows it) to see how much a month you can safely count on." over one filled button, "Type the last 12 months", which
+  opens the row and puts the cursor in its first box (a2-P8: the way on was only the quiet row, and the hero said the same
+  instruction a second time; the hero now says only why). With more than one side income, only the first card's button is
+  filled; the button goes while the row is open (its own Save is then the way on).
+- **Tax to set aside** has one tile, "Set aside from every payment" (the share), and the year's tax in one sentence
+  under it: "This income adds about $2,225 of tax a year: set aside about $185 a month." (the family household). As a
+  tile it read in three pieces ("$2,225 / This income adds / of tax a year: ...").
+- **Forms and records** is a reading part (kind `more`, a card of its own, pinned title); its status is "2026 rules",
+  or "2026 rules (latest)" when the tables are a year behind (the old "2026 rules, the latest known" was 28 characters).
+- Tests: `module.test.mjs` "S11: ...".

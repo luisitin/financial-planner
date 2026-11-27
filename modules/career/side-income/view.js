@@ -1,12 +1,15 @@
 // modules/career/side-income/view.js -- DOM only. Each side income: the month the plan can count on against the Income
 // page's figure (and a button to use it), the last twelve months as bars, the cushion that smooths them; the share of
 // each payment to set aside for tax and the next quarterly payment; the forms and the mileage rate; the months typed in
-// a fold per side income.
+// a part per side income (core/ui/more.js: shut while nothing is typed, open while a few months wait for more).
 import { compute, MIN_MONTHS, setCountOn, saveMonths } from "./compute.js";
+import { part } from "../../../core/ui/more.js";
 import { THRESHOLDS } from "./data/rules.js";
 
 let pending = null;   // the confirmation shown on the next render
 let openId = null;    // the side income whose months were just saved stays open
+/** For tests: forget what the last draw left. */
+export const _reset = () => { pending = null; openId = null; };
 
 const STYLE = `
 .si-root .si-bars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; align-items: end; height: 110px; margin: 10px 0 2px; position: relative; }
@@ -44,10 +47,11 @@ export function render(page, ctx) {
   }
   const anySaved = d.items.some((it) => it.stats.n > 0);
   if (!anySaved) root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Side income"),
-    ui.h("p", { class: "lede" }, "When pay changes from month to month, it is safest to plan on an ordinary, lower month and keep a savings buffer for the lean ones."),
-    ui.h("p", { class: "muted small" }, "Type what came in each of the last 12 months (your bank or the app that pays you shows it) under each side income below.")));
+    // (the way on is the filled button in the side income's card below, which says it: the hero no longer says it too, a2-P8)
+    ui.h("p", { class: "lede" }, "When pay changes from month to month, it is safest to plan on an ordinary, lower month and keep a savings buffer for the lean ones.")));
   for (const n of d.notes) root.append(ui.notice("info", n));
 
+  let firstAsked = false;   // the first card that asks for the months has the filled button
   for (const it of d.items) root.append(itemCard(it));
 
   // the tax to set aside
@@ -55,12 +59,14 @@ export function render(page, ctx) {
     const s = d.setAside;
     const e = d.estimates;
     root.append(ui.card("Tax to set aside", ui.row(
-      ui.stat("Of every payment", pct(s.rate), `what comes in, before expenses: self-employment and federal income tax${s.state ? ", and state tax" : ""}`),
-      // a share to put aside as the money comes in, not a quarterly figure: what to send the IRS and when is the Estimated
-      // payments page's one answer, said in the sentence below (round 8 review: "$3,514 a quarter to the IRS" sat above
-      // "$3,577 by January 15" on one card)
-      ui.stat("This income adds", money(s.yearly), `of tax a year: set aside about ${money(s.yearly / 12)} a month`),
-    ), ui.h("p", {}, !e.needed || (!e.nextDue && !e.overdue) ? "Your whole return does not need quarterly payments now: what is already withheld covers enough (the Estimated payments page checks)."
+      ui.stat("Set aside from every payment", pct(s.rate), `self-employment and federal income tax${s.state ? ", and state tax" : ""}, on what comes in before expenses`),
+    ),
+    // a share to put aside as the money comes in, not a quarterly figure: what to send the IRS and when is the Estimated
+    // payments page's one answer, said in the sentence below (round 8 review: "$3,514 a quarter to the IRS" sat above
+    // "$3,577 by January 15" on one card). The year's tax is one sentence: as a tile it read in three pieces
+    // ("$2,225 / This income adds / of tax a year: ...", usability review 2026-11-26)
+    ui.h("p", { dataset: { year: "" } }, `This income adds about ${money(s.yearly)} of tax a year: set aside about ${money(s.yearly / 12)} a month.`),
+    ui.h("p", {}, !e.needed || (!e.nextDue && !e.overdue) ? "Your whole return does not need quarterly payments now: what is already withheld covers enough (the Estimated payments page checks)."
       : e.overdue ? `You need to pay the IRS every quarter, and ${money(e.overdue.amount)} of the payments due since ${longDate(e.overdue.due)} is not marked as paid: pay it now${e.nextDue ? `, then ${money(e.nextDue.amount)} by ${longDate(e.nextDue.due)}` : ""}.`
         : `You need to pay the IRS every quarter: the next payment is ${money(e.nextDue.amount)} by ${longDate(e.nextDue.due)}.`),
     e.needed && (e.nextDue || e.overdue) ? ui.h("p", { class: "muted small" }, `These come from the Estimated payments page, worked out from the Income page's ${money(d.items.reduce((t, it) => t + it.monthly, 0))} a month: the safe amount is ${e.harbour === "90% of this year's" || !e.harbour ? "90% of this year's tax" : e.harbour}, paid in four parts, and the rest is due in April.`) : null,
@@ -106,19 +112,37 @@ export function render(page, ctx) {
       if (s.cushion > 0.5) card.append(ui.h("p", {}, `To pay yourself the average, ${money(s.average)}, every month, you would have needed ${money(s.cushion)} saved at the worst point (${monthName(s.deepest)}). Keep a buffer like that in savings for this income.`));
       if (s.zeros) card.append(ui.h("p", { class: "muted small" }, `${s.zeros} of the months brought nothing.`));
     } else {
-      card.append(ui.h("p", {}, `The Income page counts ${money(it.monthly)} a month. ${s.n ? `With only ${s.n} month${s.n === 1 ? "" : "s"} typed, there is not enough to say what to count on: type at least ${MIN_MONTHS}.` : "Type what came in each of the last months below to see how much a month you can safely count on."}`));
+      card.append(ui.h("p", {}, `The Income page counts ${money(it.monthly)} a month. ${s.n ? `With only ${s.n} month${s.n === 1 ? "" : "s"} typed, there is not enough to say what to count on: type at least ${MIN_MONTHS}.` : "Type what came in each of the last 12 months (your bank or the app that pays you shows it) to see how much a month you can safely count on."}`));
       if (it.counted !== null) card.append(...countedSay(it));
     }
     // the months
     const fields = d.months.map((m) => ({ key: m, label: monthName(m), type: "money", min: 0 }));
     const values = Object.fromEntries(d.months.map((m, i) => [m, it.typedMonths[i]]));
-    card.append(ui.h("details", { class: "fold", open: openId === it.id || (!s.n && d.items.length === 1) || null }, ui.h("summary", {}, ui.h("span", { class: "fold-title" }, "The last 12 months"), ui.h("span", { class: "fold-status" }, s.n ? `${s.n} typed` : "none typed"), ui.h("span", { class: "fold-chev" }, "›")),
-      ui.h("p", { class: "muted small" }, "What came in each month, before tax and before expenses; leave a month empty if you do not know it, type 0 if nothing came."),
-      ui.form(fields, values, (v) => {
-        openId = it.id; pending = "Months saved.";
-        // kept by the chain (it.key), so months typed before a raise's start date are still there after it (round 5)
-        store.update((p) => { saveMonths(p, it, Object.fromEntries(d.months.map((m) => [m, v[m]]))); });
-      }, { submitLabel: "Save the months" })));
+    // Twelve boxes are one quiet row while none is typed (usability review 2026-11-26: the first view opened on twelve
+    // empty boxes). Open after its own Save, and while a few months are typed but not enough for an answer: the answer
+    // waits on these boxes. Shut once there is an answer, as before.
+    const months = part(ctx, { id: `months-${it.id}`, kind: "own", title: "The last 12 months", says: s.n ? `${s.n} typed` : "none typed",
+      open: openId === it.id || (s.n > 0 && !it.enough), holds: d.months, body: [
+        ui.h("p", { class: "muted small" }, "What came in each month, before tax and before expenses; leave a month empty if you do not know it, type 0 if nothing came."),
+        ui.form(fields, values, (v) => {
+          openId = it.id; pending = "Months saved.";
+          // kept by the chain (it.key), so months typed before a raise's start date are still there after it (round 5)
+          store.update((p) => { saveMonths(p, it, Object.fromEntries(d.months.map((m) => [m, v[m]]))); });
+        }, { submitLabel: "Save the months" })] });
+    // nothing typed yet: the page's one job, said by a button that opens the row and puts the cursor in its first box (a2-P8:
+    // the way on was only a quiet gray row). Filled on the first such card only: one filled button on the screen
+    if (!s.n && !months.open && !months.hasAttribute?.("open")) {
+      const first = !firstAsked; firstAsked = true;
+      // once the row is open its own Save is the way on: the button goes (one filled button), and comes back if the row is shut
+      const ask = ui.row(ui.button("Type the last 12 months", () => {
+        months.open = true;
+        months.scrollIntoView?.({ behavior: "smooth", block: "start" });
+        months.querySelector?.("input")?.focus?.({ preventScroll: true });
+      }, { ...(first ? {} : { class: "secondary" }), dataset: { typeMonths: it.id } }));
+      months.addEventListener?.("toggle", () => { ask.style.display = months.open ? "none" : ""; });
+      card.append(ask);
+    }
+    card.append(months);
     return card;
   }
   function bars(it) {
@@ -131,13 +155,14 @@ export function render(page, ctx) {
   }
   function rulesCard() {
     const r = d.rules;
-    root.append(ui.h("details", { class: "card fold fold-card" }, ui.h("summary", {}, ui.h("h2", {}, "Forms and records"), ui.h("span", { class: "fold-status" }, r.stale ? `${r.year} rules, the latest known` : `${r.year} rules`), ui.h("span", { class: "fold-chev" }, "›")),
+    // a reading part of its own (core/ui/more.js); "2026 rules, the latest known" was 28 characters (R25: at most 20)
+    root.append(part(ctx, { id: "forms", kind: "more", title: "Forms and records", card: true, says: r.stale ? `${r.year} rules (latest)` : `${r.year} rules`, body: [
       ui.h("ul", { class: "records" },
         ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, "Clients who pay you"), ui.h("span", { class: "rec-value" }, `from ${money(r.form1099NEC)}`)), ui.h("div", { class: "rec-sub" }, `send a Form 1099-NEC when they paid you ${money(r.form1099NEC)} or more in the year.`)),
         ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, "Payment apps and marketplaces"), ui.h("span", { class: "rec-value" }, `over ${money(r.form1099K.apps.amount)}`)), ui.h("div", { class: "rec-sub" }, `send a Form 1099-K over ${money(r.form1099K.apps.amount)} and more than ${r.form1099K.apps.payments} payments in the year.`)),
         ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, "Card readers and card processors"), ui.h("span", { class: "rec-value" }, "any amount")), ui.h("div", { class: "rec-sub" }, "send a Form 1099-K for card sales of any size.")),
         ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, "Taxed either way"), ui.h("span", { class: "rec-value" }, "all of it")), ui.h("div", { class: "rec-sub" }, `with or without a form, the profit is income; self-employment tax starts once ${Math.round(THRESHOLDS.seBase * 10000) / 100}% of the year's profit reaches ${money(THRESHOLDS.seTax)} (about ${money(THRESHOLDS.seTax / THRESHOLDS.seBase)} of profit).`)),
         ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, "Driving for it"), ui.h("span", { class: "rec-value" }, `${Math.round(r.mileage * 1000) / 10}¢ a mile`)), ui.h("div", { class: "rec-sub" }, `comes off the profit: keep a log of the date, the trip and the miles.${r.mileageSteps.length > 1 && !r.stale ? ` In ${r.year} the rate was ${r.mileageSteps.map((m, i) => `${m.cents}¢ ${i === 0 ? "from January" : `from ${new Date(`${m.from}T12:00:00`).toLocaleDateString("en-US", { month: "long" })}`}`).join(", then ")}.` : ""}`))),
-      ui.h("p", { class: "muted small" }, "Expenses (supplies, a share of the phone, miles) go on the Self-employment page and lower the tax.")));
+      ui.h("p", { class: "muted small" }, "Expenses (supplies, a share of the phone, miles) go on the Self-employment page and lower the tax.")] }));
   }
 }

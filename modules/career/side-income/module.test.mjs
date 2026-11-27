@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { compute, lastMonths, monthStats, RELIABLE, MIN_MONTHS } from "./compute.js";
+import { compute, lastMonths, monthStats, RELIABLE, MIN_MONTHS, saveMonths } from "./compute.js";
 import { rulesFor, mileageOn, THRESHOLDS } from "./data/rules.js";
 import { compute as computeSelfEmployment } from "../../taxes/self-employment/compute.js";
 import { compute as computeEstimated } from "../../taxes/estimated/compute.js";
 import { familyPlan } from "../../../qa/fixtures/family-plan.mjs";
-import { emptyPlan } from "../../../core/schema/migrate.js";
+import { emptyPlan, migrate } from "../../../core/schema/migrate.js";
 
 const TODAY = "2026-10-30";
 const near = (a, b, tol = 1e-6) => assert.ok(Math.abs(a - b) <= tol, `${a} vs ${b}`);
@@ -268,4 +268,68 @@ test("round 8 item 11: Side income and Estimated payments say the same 6,731 beh
   }
   // the months typed (70,000 a year on average) still shape the share to set aside
   assert.ok(compute(typed, T8).setAside.yearly < compute(p, T8).setAside.yearly);
+});
+
+// ---------------------------------------------------------------- the usability review of 2026-11-26 (track a2, item 8)
+async function livePage(plan0, today = TODAY) {
+  const { FakeElement, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const ui = await import("../../../core/ui/dom.js");
+  const fmt = await import("../../../core/format.js");
+  const { migrate } = await import("../../../core/schema/migrate.js");
+  const view = await import("./view.js");
+  view._reset();
+  let cur = migrate(structuredClone(plan0));
+  const page = { saves: 0, root: null };
+  const store = { get: () => cur, update: (fn) => { const d = structuredClone(cur); fn(d); cur = d; page.saves++; } };
+  page.draw = () => { page.root = new FakeElement("main"); view.render(page.root, { ui, fmt: { ...fmt, today: () => today }, plan: cur, route: { group: "career", id: "side-income", rest: [], query: {} }, module: { group: "career", id: "side-income" }, store }); return page; };
+  page.plan = () => cur;
+  page.part = (id) => page.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === id);
+  page.text = (el = page.root) => textOf(el).replace(/\s+/g, " ").trim();
+  page.open = () => Object.fromEntries(page.root.all().filter((e) => e.tagName === "DETAILS" && !e.closest(".form")).map((e) => [e.dataset.part ?? "by hand", e.hasAttribute("open")]));
+  page.type = (vals) => { const ms = lastMonths(today); ms.forEach((m, i) => { const b = page.root.querySelector(`[name="${m}"]`); b.value = vals[i] === null ? "" : String(vals[i]); b.dispatch("input"); b.dispatch("change"); }); page.root.querySelector(`[name="${ms[0]}"]`).closest("form").dispatch("submit"); };
+  return page.draw();
+}
+
+test("S11: with no month typed the twelve boxes are one shut row; a Save keeps it open; once there is an answer it is shut; what is saved is as before", async () => {
+  const fmt = await import("../../../core/format.js");
+  const page = await livePage(familyPlan(TODAY));
+  assert.deepEqual(page.open(), { "months-i-side": false, forms: false }, "nothing typed: the twelve boxes wait one tap away");
+  assert.equal(page.text(page.part("months-i-side").querySelector("summary")), "The last 12 months none typed ›");
+  assert.equal(page.part("months-i-side").dataset.kind, "own");
+  assert.ok(page.text().includes(`The Income page counts ${fmt.money(600, "USD")} a month. Type what came in each of the last 12 months (your bank or the app that pays you shows it) to see how much a month you can safely count on.`));
+  // (a2-P8) the page's one job is a filled button, which opens the row; the hero does not say it a second time
+  const ask = page.root.all().find((e) => e.tagName === "BUTTON" && page.text(e) === "Type the last 12 months");
+  assert.ok(ask, "a button says the way on");
+  assert.ok(!(ask.className ?? "").split(" ").includes("secondary"), "filled: the one filled button on the screen");
+  assert.equal(page.root.all().filter((e) => e.tagName === "BUTTON" && !(e.className ?? "").split(" ").some((c) => ["secondary", "chip", "link"].includes(c)) && !e.closest?.("details:not([open])") && e.getAttribute?.("type") !== "submit").length, 1);
+  assert.ok(!page.text(page.root.all().find((e) => (e.className ?? "").includes("hero"))).includes("type the last 12"), "the hero says it no more");
+  ask.click?.() ?? ask.dispatch?.("click");
+  assert.equal(page.part("months-i-side").open, true, "the button opens the row");
+  page.part("months-i-side").dispatch?.("toggle");
+  assert.equal(ask.closest(".row").style.display, "none", "once the row is open its own Save is the one filled button");
+  page.draw();
+  // the tile is one: the share; the year's tax is one plain sentence under it
+  const d = compute(page.plan(), { today: TODAY });
+  const tax = page.root.all().find((e) => e.tagName === "SECTION" && page.text(e).startsWith("Tax to set aside"));
+  assert.equal(tax.all().filter((e) => (e.className ?? "").split(" ").includes("stat")).length, 1);
+  assert.ok(page.text(tax).includes(`${Math.round(d.setAside.rate * 100)}% Set aside from every payment self-employment and federal income tax, on what comes in before expenses`));
+  assert.ok(page.text(tax).includes(`This income adds about ${fmt.money(Math.round(d.setAside.yearly), "USD")} of tax a year: set aside about ${fmt.money(Math.round(d.setAside.yearly / 12), "USD")} a month.`));
+  assert.ok(!page.text(tax).includes("This income adds $"), "the old tile's three pieces are gone");
+  assert.equal(page.text(page.part("forms").querySelector("summary")), `Forms and records ${d.rules.year} rules ›`);
+  // two months typed: saved by one update, exactly what saveMonths writes; the row stays open (its Save, then the wait)
+  const two = [null, null, null, null, null, null, null, null, null, null, 400, 800];
+  page.type(two); assert.equal(page.saves, 1);
+  const want = migrate(familyPlan(TODAY)); saveMonths(want, d.items[0], Object.fromEntries(lastMonths(TODAY).map((m, i) => [m, two[i]])));
+  assert.deepEqual(page.plan().whatIfs.sideIncome, want.whatIfs.sideIncome, "what is saved is unchanged");
+  page.draw();
+  assert.equal(page.open()["months-i-side"], true);
+  assert.ok(page.text().includes("Months saved."));
+  // a later visit with two months on file: open, the answer waits on these boxes
+  const again = await livePage(page.plan());
+  assert.equal(again.open()["months-i-side"], true);
+  assert.equal(again.text(again.part("months-i-side").querySelector("summary")), "The last 12 months 2 typed ›");
+  // twelve months on file: there is an answer, the row is shut, the forms row did not move
+  const full = await livePage(withMonths(VALS));
+  assert.deepEqual(full.open(), { "months-i-side": false, forms: false });
+  assert.ok(full.text().includes("Count on"));
 });
