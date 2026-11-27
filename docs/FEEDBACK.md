@@ -258,7 +258,7 @@ the fixer changes the status line in place and adds a CHANGELOG line):
 - expected: a "+$77,700 since 6/1/2026 (+7.8%)" line under the Net worth tile; a small line of the history; bars where shares and progress are shown; a payoff timeline on Debts.
 - suggestion: a tiny inline-SVG helper in `core/ui/` (line, bars), no library; the computes already provide everything.
 - evidence: (see F-021)
-- status: open
+- status: fixed (2026-11-27, claude-b as designer, usability review batch ua) — Net worth shows the change with its percent and a small line of the saved totals; Debts has "When each debt ends" as bars one tap away; Expenses draws each bill's share and Goals each goal's progress, all through the new core/ui/spark.js (docs/DESIGN_LOG.md 2026-11-26).
 
 ### F-025  Ask the plan: the assistant points to pages that do not exist (filed by the designer)
 - when: 2026-09-15 23:30   page: ai/assistant   severity: confusing
@@ -287,7 +287,7 @@ the fixer changes the status line in place and adds a CHANGELOG line):
 - expected: either a real button/row for the Emergency fund link, and for docs either bigger line-height on links or leave them (prose links are a known exception: decide and note the rule).
 - suggestion: Emergency fund: make "Update balances on Net worth" a secondary button in a `ui.row`. Docs: `.doc a` with `padding: 12px 0; display: inline-block` or an explicit rule in AGENTS.md that prose links are exempt.
 - evidence: run `node qa/smoke-all.mjs` (4 minutes) or look at shots/qa-smoke-balance-liquidity-phone.png
-- status: open
+- status: fixed (2026-11-27, claude-b as designer, usability review batch ua) — links inside rendered documents take a 44 px tap (table links too); the Emergency fund half was fixed earlier.
 
 ### F-028  Retirement: a pension typed on the Income page never reaches "Will the money last?" (found by the lead)
 - when: 2026-10-26 15:22   page: retirement/projection, cashflow/income   severity: wrong number
@@ -369,7 +369,7 @@ the fixer changes the status line in place and adds a CHANGELOG line):
 - for: designer
 - what happened: there are no print styles, so the browser's Print on any page prints the top bar and, on a wide screen, the sidebar. The reports print through their own button (`modules/reports/report-kit.js` opens the sheet as a document of its own), so they are fine; every other page is not.
 - suggestion: in `core/ui/base.css`, `@media print { #topbar, #sidebar, #scrim, .chips, button { display: none } #content { max-width: none; padding: 0 } .card { box-shadow: none; break-inside: avoid } }`, light colours forced (`color-scheme: light`).
-- status: open
+- status: fixed (2026-11-27, claude-b as designer, usability review batch ua) — one print block in core/ui/base.css: only the page prints, under its name and the day, in ink on white; reports keep their own sheet. Known leftover: Chance the money lasts takes 5 sheets where it took 4.
 
 ### F-036  Our guesses: check that every gray figure is what saving the empty box counts (filed by the builder)
 - when: 2026-11-15 00:01   page: balance/liabilities, balance/net-worth, overview/setup, goals/house, property/rent-vs-buy, goals/education, career/benefits, property/purchase, property/renovation, property/vehicles   severity: idea
@@ -386,7 +386,7 @@ the fixer changes the status line in place and adds a CHANGELOG line):
 - what happened: a fold that holds boxes showing our gray guesses reads "4 our guesses" in its status line (docs/OPTIONAL.md R26 sets "our guess" / "N our guesses" for every page; qa/first-view-lib.mjs checks it). On the calculators a critic found "4 our guesses" unclear to a layperson.
 - expected: a status a person reads at a glance.
 - suggestion: A) "4 boxes use our guess"; B) keep R26 as it is. A change is one line in core/ui/more.js, R26 in docs/OPTIONAL.md and the STATE_OK check in qa/first-view-lib.mjs.
-- status: open
+- status: fixed (2026-11-27, claude-b as designer, usability review batch ua) — the status reads "our guess" for one figure and "N we guessed" for more ("4 boxes use our guess" was too long for a 320 px status); OPTIONAL.md R25 and R26 follow.
 
 ## Closed
 
