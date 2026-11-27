@@ -1,0 +1,169 @@
+From d4ca540 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 26 Nov 2026 17:45:16 +0000
+Subject: [PATCH 3/8] A folded part with our guesses says "5 we guessed"
+
+"The figures  5 our guesses" was not a sentence, and a critic's
+layperson asked "5 what?" (tester item F-037). The plural now reads
+"N we guessed", beside "N set by you"; one guess is still "our guess".
+
+"4 boxes use our guess" was tried first: 21 characters where a status
+holds 20, and two words more on every page that shows it (Big purchase
+is at its 200 words, Rent vs buy at 269 of 270). "4 we guessed" is
+three words like the old spelling, so no first view grows: the nine
+pages that pass a guess count to a part measure the same before and
+after.
+
+docs/OPTIONAL.md R26, core/ui/more.js statusOf and the first-view
+check's spellings change together; three READMEs quote the new words.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                           | 1 +
+ core/ui/more.js                        | 5 +++--
+ docs/OPTIONAL.md                       | 4 +++-
+ modules/goals/house/README.md          | 2 +-
+ modules/property/renovation/README.md  | 2 +-
+ modules/property/rent-vs-buy/README.md | 4 ++--
+ qa/first-view-lib.mjs                  | 2 +-
+ tests/more.test.mjs                    | 4 ++--
+ 8 files changed, 14 insertions(+), 10 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 5aed703..6522787 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] A folded part that holds our gray guesses now says so in a sentence (tester item F-037): on Rent vs buy for the invented family Ana and Bo the row read "The figures  5 our guesses" and now reads "The figures  5 we guessed", as beside "4 set by you"; a part with one guess still says "our guess". Three words like the old ones, so no page's first view grows (the nine pages that show it count the same before and after).
+ - [design:claude-b] On the builders' Docs page a link inside the text now takes a full 44 px tap (tester item F-027): "MIT license", "AGENTS.md" and "docs/PLAN.md" were 19 px tall; the text itself does not move by a pixel. A test now also holds the room an element scrolled into view keeps under the top bar (68 px), checked at 320 px on Net worth: nothing a tap brings up is covered.
+ - [design:claude-b] Printing a page from the browser now prints the page alone (tester item F-035): Net worth for the invented family Ana and Bo came out on two sheets with the top bar, the whole menu on a computer, every Edit and Delete button cut off at the paper's edge and gray paper; it is now one sheet with the four tiles ($287,100 net worth, $572,700 owned, $285,600 owed, $177,000 invested for later), the accounts and the history, on white, also from a phone set to dark. No top bar, menu, buttons, chips or Next card; cards have no shadow and stay whole on a sheet when they fit; the gray "Some of this uses our guesses" row stays. The reports print through their own sheet as before (Plan summary 4 sheets, Retirement report 3, the same amounts).
+ - [builder:claude-b] Human capital's "How steady is each job?" row says it in plain words: for the invented family Ana and Bo it read "average, average" and now reads "both average"; with Bo's job set to the swinging kind it reads "Ana: average, Bo: uneven", and that choice itself now reads "Uneven (commission, a start-up, your own business)" (it said "Volatile"); a second adult with no name reads "Person 2", never a second "You". No figure moves.
+diff --git a/core/ui/more.js b/core/ui/more.js
+index 86643d6..e34c174 100644
+--- a/core/ui/more.js
++++ b/core/ui/more.js
+@@ -160,7 +160,7 @@ export function forgetAll() {
+ const count = (x) => (x === true ? 1 : Number.isFinite(Number(x)) ? Number(x) : 0);
+ /**
+  * The one status of a part: the person's state first ("2 to fix", "not set yet", "4 set by you" / "set by you" for one
+- * figure, "our guess" / "3 our guesses"), then what it holds in plain words (`says`: "11 steps", "$400,000") when both fit
++ * figure, "our guess" / "3 we guessed"), then what it holds in plain words (`says`: "11 steps", "$400,000") when both fit
+  * in 20 characters; otherwise the person's state alone. Pure.
+  */
+ export function statusOf({ says = "", set = 0, guess = 0, missing = false, fix = 0 } = {}) {
+@@ -170,7 +170,8 @@ export function statusOf({ says = "", set = 0, guess = 0, missing = false, fix =
+   else if (set === true) state = "set by you";
+   else if (count(set) > 0) state = `${count(set)} set by you`;
+   else if (count(guess) === 1) state = "our guess";
+-  else if (count(guess) > 1) state = `${count(guess)} our guesses`;
++  // ("4 our guesses" was not a sentence: a layperson asked "4 what?". F-037; three words, so no first view grows)
++  else if (count(guess) > 1) state = `${count(guess)} we guessed`;
+   const s = String(says ?? "").replace(/\s+/g, " ").trim();
+   if (!state) return s;
+   if (!s) return state;
+diff --git a/docs/OPTIONAL.md b/docs/OPTIONAL.md
+index 6aadee3..fc64137 100644
+--- a/docs/OPTIONAL.md
++++ b/docs/OPTIONAL.md
+@@ -178,7 +178,9 @@ the person's own state comes first: "4 set by you" replaces "standard is better"
+ fit it reads "1 set by you · 2026". **N**; **H** (`statusOf`)
+ 
+ **R26. Four spellings for the person's state**: "N set by you" ("set by you" for a part with one figure; "N filled in"
+-in a form's "More details (optional)"), "our guess" ("N our guesses"), "not set yet", "N to fix". **N**; **H**
++in a form's "More details (optional)"), "our guess" ("N we guessed" for more than one: "The figures  5 we guessed"; it
++read "5 our guesses" until 2026-11-26, which a layperson did not take for a sentence), "not set yet", "N to fix". Each is at
++most three words, so a status never adds to a page's first view. **N**; **H**
+ 
+ ## 9. Memory and the switches
+ 
+diff --git a/modules/goals/house/README.md b/modules/goals/house/README.md
+index eee759e..2236534 100644
+--- a/modules/goals/house/README.md
++++ b/modules/goals/house/README.md
+@@ -54,7 +54,7 @@ ever written, no `plan.guesses` entry), so the gray figure follows the plan (the
+ figure is typed. Opening the page writes nothing. While nothing is saved the hero says it ("Leave a box empty and we count
+ the gray figure, what is typical for Ohio."); once saved, one muted line under the answer names the guesses still in use
+ ("Our guesses for now: the price, the rate, property tax and insurance."; `guessedWords`, one sentence each for one, two and
+-more), and "The figures" says "4 our guesses" while shut (docs/OPTIONAL.md R9 #5: a reason to doubt a figure is never folded
++more), and "The figures" says "4 we guessed" while shut (docs/OPTIONAL.md R9 #5: a reason to doubt a figure is never folded
+ away).
+ **`compute` counts them itself** (`previewsOf`: the four estimators below run through `core/estimate`'s `estimate()`, exactly as
+ the shell's `ctx.guess` runs them, with its gate: no U.S. figure for a plan in another currency or outside the U.S.), so every
+diff --git a/modules/property/renovation/README.md b/modules/property/renovation/README.md
+index 2a88f6b..96ba4d3 100644
+--- a/modules/property/renovation/README.md
++++ b/modules/property/renovation/README.md
+@@ -74,7 +74,7 @@ Choices made here:
+ - **The figures**: one form instead of two folds. The project (what, cost, value it adds) first; the offers' seven boxes under
+   "More details (optional)" (docs/OPTIONAL.md R21), where the two gray rates sit too: they write nothing, and the ways to pay
+   say "(our guess)" outside every fold (R9 #5). A part (`parts()`), open until a project is saved, then shut with the cost as
+-  its status ("2 our guesses" while both rates are ours). After "Compare" it stays open and the green line names the answer
++  its status ("2 we guessed" while both rates are ours). After "Compare" it stays open and the green line names the answer
+   ("Saved. The cheapest way to pay: home-equity line.", R7, R17). "More on this" is `links()` ("Is our emergency fund
+   enough?", "What is left on our mortgage?"). No hand-written `<details>` remain.
+ - Without a guess (another currency, outside the U.S., or a shell without `ctx.guess`) both boxes are empty with "Left empty,
+diff --git a/modules/property/rent-vs-buy/README.md b/modules/property/rent-vs-buy/README.md
+index 92ee124..f686726 100644
+--- a/modules/property/rent-vs-buy/README.md
++++ b/modules/property/rent-vs-buy/README.md
+@@ -29,7 +29,7 @@ typical Ohio home of $250,000, 20% down, against renting a similar one for ...";
+ gray figure."), the answer reads "Example: renting ahead by", and the even-rent sentence says "this rent" for our typical rent
+ ("your rent" only for a rent typed here or on Expenses; critic e9 P1, 2026-11-14: the empty plan read "Renting ahead by
+ $101,610" as if it were about the person). Once saved the card names the guesses still in use ("Our guesses for now: the price, the rent, the rate, property tax and
+-insurance.", House down payment's `guessedWords`); "The figures" says "5 our guesses" while shut. Without `params.previews`
++insurance.", House down payment's `guessedWords`); "The figures" says "5 we guessed" while shut. Without `params.previews`
+ `compute` is exactly as before (module test; checked against the code before this change on nine invented households).
+ 
+ | box | estimator | formula and table |
+@@ -53,7 +53,7 @@ Choices made here:
+ ## The page, simple first (2026-11-14)
+ First view: the card with the comparison sentence (and the gray-figure line while nothing is saved, the guesses line after), the answer after the
+ years, the chart, the first year a month, then "The figures" (a part: open with its five boxes until saved, then shut with
+-"$400,000, $2,200 rent" or "5 our guesses" as its status; after "Compare" it stays open, R17), then "More on this" (`links()`:
++"$400,000, $2,200 rent" or "5 we guessed" as its status; after "Compare" it stays open, R17), then "More on this" (`links()`:
+ "How much home can we afford?", "What is left on our mortgage?"). No hand-written `<details>` remain.
+ 
+ ## Edge cases
+diff --git a/qa/first-view-lib.mjs b/qa/first-view-lib.mjs
+index dd976b9..104ce1a 100644
+--- a/qa/first-view-lib.mjs
++++ b/qa/first-view-lib.mjs
+@@ -331,7 +331,7 @@ export const PINNED_TITLES = ["Figures the plan cannot see", "Retirement setting
+ ];
+ const NEVER_TITLES = /^(more|details|other|more options|expert|simple mode|go deeper)$/i;
+ const STATE_WORDS = /\b(set|guess|guesses|guessed|fix|filled)\b/i;
+-const STATE_OK = /^(\d+ to fix|not set yet|set by you|\d+ set by you|our guess|\d+ our guesses|\d+ filled in)$/;
++const STATE_OK = /^(\d+ to fix|not set yet|set by you|\d+ set by you|our guess|\d+ we guessed|\d+ filled in)$/;
+ const ORDER = { more: 0, own: 1, figures: 1, how: 2, item: 3, tech: 4, links: 5 };
+ /**
+  * structure(root, { key, moved }) -> [{ id, what }]: the checks one drawing can answer. Parts (drawn by core/ui/more.js:
+diff --git a/tests/more.test.mjs b/tests/more.test.mjs
+index 1b1dfbf..bd74962 100644
+--- a/tests/more.test.mjs
++++ b/tests/more.test.mjs
+@@ -329,7 +329,7 @@ test("statuses: the person's state first, in four spellings, never longer than 2
+   assert.equal(statusOf({ missing: true, set: 1 }), "not set yet");
+   assert.equal(statusOf({ set: 4, guess: 2 }), "4 set by you");
+   assert.equal(statusOf({ set: true }), "set by you", "one figure");
+-  assert.equal(statusOf({ guess: 1 }), "our guess"); assert.equal(statusOf({ guess: true }), "our guess"); assert.equal(statusOf({ guess: 3 }), "3 our guesses");
++  assert.equal(statusOf({ guess: 1 }), "our guess"); assert.equal(statusOf({ guess: true }), "our guess"); assert.equal(statusOf({ guess: 3 }), "3 we guessed");
+   assert.equal(statusOf({ says: "2026", set: 1 }), "1 set by you · 2026");
+   assert.equal(statusOf({ says: "standard is better", set: 4 }), "4 set by you", "both do not fit: the person's state replaces the words");
+   assert.equal(statusOf({ says: "11 steps" }), "11 steps"); assert.equal(statusOf({}), ""); assert.equal(statusOf(), "");
+@@ -337,7 +337,7 @@ test("statuses: the person's state first, in four spellings, never longer than 2
+   for (const st of [{ fix: 12 }, { missing: true }, { set: 99 }, { set: true }, { guess: 1 }, { guess: 14 }]) for (const says of ["", "2026", "11 steps", "$400,000", "standard is better", "x".repeat(STATUS_MAX)]) {
+     const s = statusOf({ ...st, says });
+     assert.ok(s.length <= STATUS_MAX, `${JSON.stringify(st)} ${says}: "${s}"`);
+-    assert.match(s, /^(\d+ to fix|not set yet|(\d+ )?set by you|our guess|\d+ our guesses)( · .+)?$/);
++    assert.match(s, /^(\d+ to fix|not set yet|(\d+ )?set by you|our guess|\d+ we guessed)( · .+)?$/);
+     assert.ok(!s.includes("…") && !s.includes("..."));
+   }
+ });
+-- 
+2.43.0
+

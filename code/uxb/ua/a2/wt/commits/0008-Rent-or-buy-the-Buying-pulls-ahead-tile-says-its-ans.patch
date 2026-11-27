@@ -1,0 +1,84 @@
+From 091b70f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 27 Nov 2026 00:40:47 +0000
+Subject: [PATCH 8/8] Rent or buy: the "Buying pulls ahead" tile says its
+ answer once
+
+With no year in 40 the tile read "not in 40 years / Buying pulls ahead /
+renting stays cheaper": the third line repeated the first. It is gone; with a
+year the tile is as before. A test draws both cases.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                 |  1 +
+ modules/property/rent-vs-buy/README.md       |  5 +++++
+ modules/property/rent-vs-buy/module.test.mjs | 14 ++++++++++++++
+ modules/property/rent-vs-buy/view.js         |  3 ++-
+ 4 files changed, 22 insertions(+), 1 deletion(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 831fe87..5e8d3bd 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Rent or buy: the tile "Buying pulls ahead" says "not in 40 years" once; the line under it that said the same again ("renting stays cheaper") is gone.
+ - [design:claude-b] Side income opens simply: with no month typed, "The last 12 months" is one shut row instead of twelve empty boxes (it opens after its Save and while a few months wait for more), and the tax card says the year in one sentence: "This income adds about $2,225 of tax a year: set aside about $185 a month." (the family household, $600 a month from weekend photography). Nothing saved changes.
+ - [design:claude-b] What your future pay is worth: "How steady is each job?" is one quiet row drawn like every other optional part of the app. Its line now fits beside the title on a small phone: "both average", or "1 steady, 1 average" when the jobs differ (it read "Ana: steady, Bo: average" over two lines). A name typed in small letters is said as typed ("ana"), as the list above says it. After Save the row stays open and says what changed: for the invented family, setting Bo's job to uneven reads "Saved. Your future pay is now worth $3,041,230 in today's dollars." (it was $3,157,155). Nothing saved or worked out changes: `tests/ua-a2-invariance.test.mjs` holds the page's figures, and those of nine more pages this review touches, to what they were for 48 invented households. `modules/career/human-capital`, `qa/first-view-lib.mjs` (the title is pinned with its reason).
+ - [design:claude-b] The numbers up the side of every line chart are round steps now: 1, 2, 2.5 or 5 times a power of ten, at most five of them, the top one at or above the highest point. The invented family (Ana and Bo) read "789k, 1.6M, 2.4M, 3.2M" beside their future pay and "308k, 617k, 925k, 1.2M" beside their retirement savings; they now read "1M, 2M, 3M, 4M" and "500k, 1M, 1.5M". A share of stocks reads "25, 50, 75, 100" (was "23, 45, 68, 90"), "1.0M" reads "1M", and 2,500 is "2.5k" where it was rounded to "3k". No line or figure moved: only where the gray lines are drawn and what they say. A hidden amount stays hidden. `modules/retirement/charts.js` (`niceTicks`, `tickLabel`), used by twelve pages and the two charts with a shaded band; `tests/charts.test.mjs`.
+diff --git a/modules/property/rent-vs-buy/README.md b/modules/property/rent-vs-buy/README.md
+index f686726..7c1d9ba 100644
+--- a/modules/property/rent-vs-buy/README.md
++++ b/modules/property/rent-vs-buy/README.md
+@@ -115,3 +115,8 @@ every invented household.
+ 
+ ## Ideas / not yet
+ - Prefill from the home on Accounts and the rent on Expenses; mortgage insurance; a Monte Carlo of home prices.
++
++## Said once (usability review, 2026-11-26, track a2)
++- The tile "Buying pulls ahead" with no year in 40 reads "not in 40 years / Buying pulls ahead": the line under it,
++  "renting stays cheaper", said the value again and is gone. With a year it is as before: "after 7 years / Buying pulls
++  ahead / if you stay that long". Test: "ua a2 item 9".
+diff --git a/modules/property/rent-vs-buy/module.test.mjs b/modules/property/rent-vs-buy/module.test.mjs
+index 9ee1110..ae169ec 100644
+--- a/modules/property/rent-vs-buy/module.test.mjs
++++ b/modules/property/rent-vs-buy/module.test.mjs
+@@ -398,3 +398,17 @@ test("share invariance: with no link the page is as before for every invented ho
+     assert.equal(b.text(), a.text());
+   }
+ });
++
++test("ua a2 item 9: the tile 'Buying pulls ahead' says its answer once: no line under it that repeats it", async () => {
++  const seen = { never: 0, after: 0 };
++  for (const plan of [familyPlan(T13), renterDebtPlan(), retiredCouplePlan(T13), emptyPlan(), withInputs({ rentMonthly: 4000 })]) {
++    const { root, textOf } = await drawRvb(plan);
++    const tile = root.all().find((e) => (e.className ?? "").split(" ").includes("stat") && textOf(e).includes("Buying pulls ahead"));
++    if (!tile) continue;
++    const t = textOf(tile).replace(/\s+/g, " ").trim();
++    assert.doesNotMatch(t, /renting stays cheaper/, "the old line said the value again");
++    if (/not in 40 years/.test(t)) { seen.never++; assert.equal(t, "not in 40 years Buying pulls ahead"); }
++    else { seen.after++; assert.match(t, /^after \d+ years? Buying pulls ahead if you stay that long$/); }
++  }
++  assert.ok(seen.never > 0 && seen.after > 0, `both cases drawn: ${JSON.stringify(seen)}`);
++});
+diff --git a/modules/property/rent-vs-buy/view.js b/modules/property/rent-vs-buy/view.js
+index 7332f93..383228b 100644
+--- a/modules/property/rent-vs-buy/view.js
++++ b/modules/property/rent-vs-buy/view.js
+@@ -106,7 +106,8 @@ export function render(page, ctx) {
+   const e = d.atEnd;
+   root.append(ui.card(`After ${e.year} years`, ui.row(
+     ui.stat(`${example ? "Example: " : ""}${e.winner === "buy" ? (example ? "buying" : "Buying") : example ? "renting" : "Renting"} ahead by`, money(Math.abs(e.ahead)), `buyer ${money(e.buyerWealth)}, renter ${money(e.renterWealth)}`),
+-    ui.stat("Buying pulls ahead", d.breakevenYear ? `after ${d.breakevenYear} year${d.breakevenYear === 1 ? "" : "s"}` : "not in 40 years", d.breakevenYear ? "if you stay that long" : "renting stays cheaper"),
++    // said once: "not in 40 years / Buying pulls ahead / renting stays cheaper" said it twice (usability review 2026-11-26)
++    ui.stat("Buying pulls ahead", d.breakevenYear ? `after ${d.breakevenYear} year${d.breakevenYear === 1 ? "" : "s"}` : "not in 40 years", d.breakevenYear ? "if you stay that long" : null),
+   ), ui.h("p", { class: "rb-verdict" }, d.rentEven !== null ? `Over ${e.year} years the two come out even at a rent of about ${money(d.rentEven)} a month: ${theirRent ? "your" : "this"} rent is ${x.rentMonthly > d.rentEven ? "higher, so buying wins" : "lower, so renting wins"}.` : ""),
+   ui.h("p", { class: "muted small" }, "If the home were sold that year: the buyer has its value less selling costs and the loan, plus investments; the renter, the investments. Dollars of each year, not adjusted for inflation.")));
+ 
+-- 
+2.43.0
+

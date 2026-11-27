@@ -1,0 +1,975 @@
+From 1e3f883 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 26 Nov 2026 17:54:19 +0000
+Subject: [PATCH 6/8] Future pay: "How steady is each job?" is a part like the
+ others
+
+The fold was written by hand. It is drawn by the helper now (kind own,
+its title pinned with the reason: picks from a list, no figure to type).
+Its status fits 20 characters ("1 steady, 1 average"), a typed name is
+said as typed, and after Save the row stays open with a green line that
+names the new answer when it moved.
+
+tests/ua-a2-invariance.test.mjs holds compute() of the ten pages this
+review touches to commit 43cb4f0 for 48 invented households.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                 |   1 +
+ modules/career/human-capital/README.md       |  16 +
+ modules/career/human-capital/compute.js      |  23 +-
+ modules/career/human-capital/module.test.mjs |  93 ++-
+ modules/career/human-capital/view.js         |  26 +-
+ qa/first-view-lib.mjs                        |   5 +
+ tests/ua-a2-invariance.json                  | 582 +++++++++++++++++++
+ tests/ua-a2-invariance.test.mjs              |  79 +++
+ 8 files changed, 813 insertions(+), 12 deletions(-)
+ create mode 100644 tests/ua-a2-invariance.json
+ create mode 100644 tests/ua-a2-invariance.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 8a9709f..64c3dda 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] What your future pay is worth: "How steady is each job?" is one quiet row drawn like every other optional part of the app. Its line now fits beside the title on a small phone: "both average", or "1 steady, 1 average" when the jobs differ (it read "Ana: steady, Bo: average" over two lines). A name typed in small letters is said as typed ("ana"), as the list above says it. After Save the row stays open and says what changed: for the invented family, setting Bo's job to uneven reads "Saved. Your future pay is now worth $3,041,230 in today's dollars." (it was $3,157,155). Nothing saved or worked out changes: `tests/ua-a2-invariance.test.mjs` holds the page's figures, and those of nine more pages this review touches, to what they were for 48 invented households. `modules/career/human-capital`, `qa/first-view-lib.mjs` (the title is pinned with its reason).
+ - [design:claude-b] The numbers up the side of every line chart are round steps now: 1, 2, 2.5 or 5 times a power of ten, at most five of them, the top one at or above the highest point. The invented family (Ana and Bo) read "789k, 1.6M, 2.4M, 3.2M" beside their future pay and "308k, 617k, 925k, 1.2M" beside their retirement savings; they now read "1M, 2M, 3M, 4M" and "500k, 1M, 1.5M". A share of stocks reads "25, 50, 75, 100" (was "23, 45, 68, 90"), "1.0M" reads "1M", and 2,500 is "2.5k" where it was rounded to "3k". No line or figure moved: only where the gray lines are drawn and what they say. A hidden amount stays hidden. `modules/retirement/charts.js` (`niceTicks`, `tickLabel`), used by twelve pages and the two charts with a shaded band; `tests/charts.test.mjs`.
+ - [design:claude-b] The gray row under a page that rests on our guesses keeps a proper name as written: "Some of this uses our guesses: Social Security at full retirement age." It read "social security at full retirement age" on about ten pages (the whole label was put in small letters). Only an ordinary first letter is lowered now ("pay before tax"); Social Security, Medicare, Medicaid, Roth, an acronym or a word with a digit in it ("401(k)") stay as they are. `core/ui/dom.js` guessNoteNames; `tests/ui-form-guess.test.mjs`.
+ - [design:claude-b] A folded part that holds our gray guesses now says so in a sentence (tester item F-037): on Rent vs buy for the invented family Ana and Bo the row read "The figures  5 our guesses" and now reads "The figures  5 we guessed", as beside "4 set by you"; a part with one guess still says "our guess". Three words like the old ones, so no page's first view grows (the nine pages that show it count the same before and after).
+diff --git a/modules/career/human-capital/README.md b/modules/career/human-capital/README.md
+index 8ff9fcc..f3102a9 100644
+--- a/modules/career/human-capital/README.md
++++ b/modules/career/human-capital/README.md
+@@ -58,3 +58,19 @@ One word for each kind of job (critic F3): the status said "uneven" while the ch
+ start-up, your own business)". The choices now read "Steady (...)", "Average" and "Uneven (commission, a start-up, your own
+ business)", each starting with its status word (`STEADY_WORDS`, a test ties the two), and each earner's line and "What it means"
+ say "an uneven job" and "Uneven pay behaves like a stock". The stored key stays `volatile` (no data change).
++
++## "How steady is each job?", one quiet row (usability review, 2026-11-26)
++The row is drawn by `core/ui/more.js` `part()` (id `steady`, kind `own`, a card of its own) and no longer written by hand,
++so it behaves like every other optional part of the app: found by `?show=steady`, opened for the printer, and checked by
++`qa/first-view-lib.mjs`. Its title is pinned in that check's list (`PINNED_TITLES`): it holds a pick from a list per earner
++and no figure to type, so "Set my own numbers" would be untrue (docs/OPTIONAL.md R24).
++- The line beside the title is `steadinessStatus(people)`: at most 20 characters, so title and line share one row of a
++  320 px phone (R25). "average"; "both average"; when the jobs differ, how many of each in the order of the choices: Ana's
++  steady job and Bo's average one read "1 steady, 1 average" ("Ana: steady, Bo: average" is 24 characters and took a second
++  line); three different kinds read "they differ". Who is which is inside: one pick under each name.
++- `steadinessWords` says a typed name as it was typed ("ana: steady"), as the "Each earner" list and the picks do; it
++  capitalized it here alone. "My spouse" still reads "Your spouse", an unnamed first earner "You".
++- After Save the row stays open (R17) and its green line names the new answer when it moved (R7): with Bo's job set to
++  uneven, "Saved. Your future pay is now worth $3,041,230 in today's dollars." (it was $3,157,155; the first tile then shows the same figure); a
++  Save that changes nothing says "Saved.". What is saved is unchanged: `plan.whatIfs.humanCapital[personId]`.
++- No figure moves: `tests/ua-a2-invariance.test.mjs` holds `compute()` to what it said before, for 48 invented households.
+diff --git a/modules/career/human-capital/compute.js b/modules/career/human-capital/compute.js
+index 2f17f83..d63f73d 100644
+--- a/modules/career/human-capital/compute.js
++++ b/modules/career/human-capital/compute.js
+@@ -6,7 +6,7 @@ import { compute as computeIncome } from "../../cashflow/income/compute.js";
+ import { compute as computeRetirement } from "../../retirement/projection/compute.js";
+ import { compute as computeNext } from "../../overview/next-best-action/compute.js";
+ import { compute as computeNetWorth } from "../../balance/net-worth/compute.js";
+-import { isYou, NameIn } from "../../../core/words.js";
++import { isYou, nameIn, NameIn } from "../../../core/words.js";
+ 
+ /** How steady the pay is sets the discount: a steady job like a bond (the plan's bond return), an average one two points more, an
+  * uneven one (stored "volatile": commission, a start-up) like stocks. Each choice's label starts with the word the status line
+@@ -22,7 +22,9 @@ export const STEADY_WORDS = { steady: "steady", average: "average", volatile: "u
+ /**
+  * steadinessWords(people) -> the fold's one-line status (hb1 smoke fix: it read "average, average", the stored keys joined):
+  * one earner "average"; everyone the same "both average" (two) or "all average" (three or more); else each by name, "Ana: steady,
+- * Bo: average". A typed name is said as the page says it in a sentence ("My spouse" is "Your spouse", core/words.js); the first
++ * Bo: average". A typed name is said as it was typed ("ana" stays "ana", as the list above the fold and the pick inside it say
++ * it; it read "Ana" here alone until 2026-11-26); only a word for a partner is said as a sentence says it ("My spouse" is
++ * "Your spouse", core/words.js); the first
+  * one left unnamed ("Me", or no name) is "You", and any later unnamed one "Person 2", "Person 3" by its place in the list, so two
+  * people never both read "You" (hb1 fix M1). "uneven" is the volatile choice (pay that swings a lot: commission, a start-up,
+  * your own business). Nothing worked out here: `people` is compute()'s list.
+@@ -33,13 +35,28 @@ export function steadinessWords(people = []) {
+   if (words.every((w) => w === words[0])) return words.length === 1 ? words[0] : `${words.length === 2 ? "both" : "all"} ${words[0]}`;
+   let you = false;
+   const who = (p, i) => {
+-    if (!isYou(p.name)) return NameIn(String(p.name).trim());
++    if (!isYou(p.name)) { const typed = String(p.name).trim(); return nameIn(typed) === typed ? typed : NameIn(typed); }
+     if (!you) { you = true; return "You"; }
+     return `Person ${i + 1}`;
+   };
+   return people.map((p, i) => `${who(p, i)}: ${words[i]}`).join(", ");
+ }
+ 
++/**
++ * steadinessStatus(people, most = 20) -> the line beside the shut "How steady is each job?" row: at most 20 characters, so the
++ * title and the line share one row of a 320 px phone and nothing is cut (docs/OPTIONAL.md R25). steadinessWords when it fits
++ * ("average", "both average", "all steady"); when the jobs differ, how many of each in the order of the choices ("1 steady,
++ * 1 uneven": "Ana: steady, Bo: uneven" is 23 characters); "they differ" when even that is too long. Who is which is one tap
++ * away, a pick under each name. Nothing worked out here.
++ */
++export function steadinessStatus(people = [], most = 20) {
++  const full = steadinessWords(people);
++  if (full.length <= most) return full;
++  const words = people.map((p) => STEADY_WORDS[p.risk] ?? STEADY_WORDS.average);
++  const counts = Object.values(STEADY_WORDS).map((w) => [words.filter((x) => x === w).length, w]).filter(([n]) => n).map(([n, w]) => `${n} ${w}`).join(", ");
++  return counts.length <= most ? counts : "they differ";
++}
++
+ /** Present value of pay `pay0` a year for `years` years, growing `g` a year, discounted at `r` (all real), paid at each year's end. */
+ export function presentValue(pay0, years, g, r) {
+   let pv = 0;
+diff --git a/modules/career/human-capital/module.test.mjs b/modules/career/human-capital/module.test.mjs
+index f90caab..b397a06 100644
+--- a/modules/career/human-capital/module.test.mjs
++++ b/modules/career/human-capital/module.test.mjs
+@@ -86,7 +86,7 @@ test("hb1: the steadiness status in plain words, one sentence per case", async (
+   p.whatIfs = { ...(p.whatIfs ?? {}), humanCapital: { [bo.id]: "volatile" } };
+   assert.equal(steadinessWords(compute(p, { today: TODAY }).people), "Ana: average, Bo: uneven");
+   const view = fs.readFileSync(fileURLToPath(new URL("./view.js", import.meta.url)), "utf8");
+-  assert.ok(view.includes('ui.h("span", { class: "fold-status" }, steadinessWords(d.people))'), "the view draws it");
++  assert.ok(view.includes("says: steadinessStatus(d.people)"), "the view draws it (the line that fits beside the title, from the same words)");
+   assert.ok(!view.includes('d.people.map((p) => p.risk).join(", ")'), "never the stored keys");
+ });
+ 
+@@ -131,3 +131,94 @@ test("hb1 fix: the status, the choices and the page's sentences use the same wor
+   assert.equal(d1.people.find((x) => x.id === bo.id).risk, "volatile");
+   assert.ok(d1.people.find((x) => x.id === bo.id).value < bo.value);
+ });
++
++// ---------------------------------------------------------------- the usability review of 2026-11-26 (track a2, item 7)
++async function livePage(plan0, today = TODAY) {
++  const { FakeElement, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
++  const ui = await import("../../../core/ui/dom.js");
++  const fmt = await import("../../../core/format.js");
++  const { migrate } = await import("../../../core/schema/migrate.js");
++  const view = await import("./view.js");
++  view._reset();
++  let cur = migrate(structuredClone(plan0));
++  const page = { saves: 0, root: null };
++  const store = { get: () => cur, update: (fn) => { const d = structuredClone(cur); fn(d); cur = d; page.saves++; } };
++  page.draw = () => { page.root = new FakeElement("main"); view.render(page.root, { ui, fmt: { ...fmt, today: () => today }, plan: cur, route: { group: "career", id: "human-capital", rest: [], query: {} }, module: { group: "career", id: "human-capital" }, store }); return page; };
++  page.plan = () => cur;
++  page.part = (id) => page.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === id);
++  page.text = (el = page.root) => textOf(el).replace(/\s+/g, " ").trim();
++  page.open = () => Object.fromEntries(page.root.all().filter((e) => e.tagName === "DETAILS").map((e) => [e.dataset.part ?? "by hand", e.hasAttribute("open")]));
++  return page.draw();
++}
++const pick = (page, name, value) => { const box = page.root.querySelector(`[name="${name}"]`); box.value = value; box.dispatch("change"); return box; };
++const save = (page, name) => page.root.querySelector(`[name="${name}"]`).closest("form").dispatch("submit");
++
++test("ua a2: a typed name is said as typed; a partner is still 'Your spouse'; the unnamed one is still 'You'", async () => {
++  const { steadinessWords } = await import("./compute.js");
++  const P = (name, risk) => ({ name, risk });
++  assert.equal(steadinessWords([P("ana", "steady"), P("bo", "average")]), "ana: steady, bo: average", "it read 'Ana: steady, Bo: average' while the list above said 'ana, 36'");
++  assert.equal(steadinessWords([P("de la Cruz", "steady"), P("Bo", "average")]), "de la Cruz: steady, Bo: average");
++  assert.equal(steadinessWords([P("  Ana ", "steady"), P("Bo", "average")]), "Ana: steady, Bo: average", "without the spaces around it");
++  assert.equal(steadinessWords([P("Me", "steady"), P("My spouse", "volatile")]), "You: steady, Your spouse: uneven");
++  assert.equal(steadinessWords([P("me", "steady"), P("my partner", "volatile")]).startsWith("You: steady, "), true);
++});
++
++test("ua a2: the line beside the shut row is never over 20 characters: the words when they fit, else how many of each", async () => {
++  const { steadinessWords, steadinessStatus, STEADY_WORDS } = await import("./compute.js");
++  const P = (name, risk) => ({ name, risk });
++  assert.equal(steadinessStatus([]), "");
++  assert.equal(steadinessStatus([P("Ana", "average")]), "average");
++  assert.equal(steadinessStatus([P("Ana", "average"), P("Bo", "average")]), "both average");
++  assert.equal(steadinessStatus([P("Ana", "steady"), P("Bo", "steady"), P("Cy", "steady")]), "all steady");
++  // "Ana: steady, Bo: average" is 24 characters: it pushed the title onto two lines of a 320 px phone
++  assert.equal(steadinessStatus([P("Ana", "steady"), P("Bo", "average")]), "1 steady, 1 average");
++  assert.equal(steadinessStatus([P("Ana", "volatile"), P("Bo", "steady")]), "1 steady, 1 uneven", "in the order of the choices, not of the people");
++  assert.equal(steadinessStatus([P("Ana", "volatile"), P("Bo", "steady"), P("Cy", "volatile")]), "1 steady, 2 uneven");
++  assert.equal(steadinessStatus([P("Ana", "volatile"), P("Bo", "steady"), P("Cy", "average")]), "they differ", "three kinds do not fit");
++  const kinds = Object.keys(STEADY_WORDS);
++  for (const a of kinds) for (const b of kinds) for (const c of [null, ...kinds]) for (const names of [["Ana", "Bo", "Cy"], ["Me", "My spouse", ""], ["Alexandria-Margarethe", "Bartholomew", "Constantine"]]) {
++    const people = [P(names[0], a), P(names[1], b), ...(c ? [P(names[2], c)] : [])];
++    const line = steadinessStatus(people);
++    assert.ok(line.length > 0 && line.length <= 20, `"${line}" for ${a}, ${b}, ${c}`);
++    if (steadinessWords(people).length <= 20) assert.equal(line, steadinessWords(people));
++  }
++});
++
++test("S11: after a save only the saved part changes: 'How steady is each job?' stays open with the new answer in its green line; nothing else moves", async () => {
++  const page = await livePage(familyPlan(TODAY));
++  // one quiet row, drawn by the helper: shut, its line beside the title, and no fold written by hand on the page
++  assert.deepEqual(page.open(), { steady: false });
++  const row = page.part("steady");
++  assert.equal(row.className, "card fold fold-card"); assert.equal(row.dataset.kind, "own");
++  assert.equal(page.text(row.querySelector("summary")), "How steady is each job? both average ›");
++  // R24's pin: the part holds picks from a list and its Save, no figure to type
++  const boxes = row.all().filter((e) => ["INPUT", "SELECT", "TEXTAREA"].includes(e.tagName));
++  assert.deepEqual(boxes.map((e) => e.tagName), ["SELECT", "SELECT"]);
++  assert.ok(!page.text().includes("Saved."), "nothing saved yet, nothing said");
++  const before = compute(page.plan(), { today: TODAY });
++  const bo = before.people.find((x) => x.name === "Bo");
++  // Bo's job is uneven: saved under plan.whatIfs.humanCapital as before, by one update
++  pick(page, bo.id, "volatile"); save(page, bo.id);
++  assert.equal(page.saves, 1);
++  assert.equal(page.plan().whatIfs.humanCapital[bo.id], "volatile");
++  page.draw();
++  const after = compute(page.plan(), { today: TODAY });
++  assert.ok(after.total < before.total, "uneven pay is worth less today");
++  const fmt = await import("../../../core/format.js");
++  assert.deepEqual(page.open(), { steady: true }, "the saved part stays open (R17)");
++  assert.equal(page.text(page.part("steady").querySelector(".notice.ok")), `Saved. Your future pay is now worth ${fmt.money(Math.round(after.total), "USD")} in today's dollars.`, "the green line names the new answer (R7)");
++  assert.equal(page.text(page.part("steady").querySelector("summary")), "How steady is each job? 1 average, 1 uneven ›");
++  assert.ok(page.text().includes(`${fmt.money(Math.round(after.total), "USD")}`), "and the tile above says the same figure");
++  // the next draw without a save: shut again, the line gone
++  page.draw();
++  assert.deepEqual(page.open(), { steady: false });
++  assert.ok(!page.text().includes("Saved."));
++  // a Save that changes nothing says only "Saved."
++  save(page, bo.id); page.draw();
++  assert.equal(page.text(page.part("steady").querySelector(".notice.ok")), "Saved.");
++  assert.deepEqual(page.open(), { steady: true });
++  // a plan with nothing to value: the hero, no part, and a line left over from another draw is not shown
++  const empty = await livePage(emptyPlan());
++  assert.deepEqual(empty.open(), {});
++  assert.ok(empty.text().includes("What your future pay is worth"));
++});
+diff --git a/modules/career/human-capital/view.js b/modules/career/human-capital/view.js
+index c4548a9..b1ae592 100644
+--- a/modules/career/human-capital/view.js
++++ b/modules/career/human-capital/view.js
+@@ -1,11 +1,14 @@
+ // modules/career/human-capital/view.js -- DOM only. What your future pay is worth today, per earner; the pay
+ // still to come against your savings over the years (the two lines cross); what it means for insurance and
+-// investing; how steady each job is in a fold.
+-import { compute, RISK, steadinessWords } from "./compute.js";
++// investing; how steady each job is one quiet tap away (a part drawn by core/ui/more.js).
++import { compute, RISK, steadinessStatus } from "./compute.js";
++import { part } from "../../../core/ui/more.js";
+ import { lineChart } from "../../retirement/charts.js";
+ import { nameIn } from "../../../core/words.js";
+ 
+-let pending = null;   // the confirmation shown on the next render
++let pending = null;   // after a save: { part, words }: the part to keep open on the next draw and its green line (R17, R7)
++/** For tests: forget what the last draw left. */
++export const _reset = () => { pending = null; };
+ 
+ const STYLE = `
+ .hc-root .hc-key { display: flex; gap: 16px; flex-wrap: wrap; font-size: var(--fs-sm); color: var(--text-2); margin-top: 6px; }
+@@ -22,7 +25,7 @@ export function render(page, ctx) {
+   const d = compute(plan, { today: fmt.today() });
+   const root = ui.h("div", { class: "hc-root" }, ui.h("style", {}, STYLE));
+   page.append(root);
+-  if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
++  const saved = pending; pending = null;
+ 
+   if (!d.ready) {
+     root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "What your future pay is worth"),
+@@ -56,11 +59,18 @@ export function render(page, ctx) {
+     ui.h("li", {}, ui.h("b", {}, "Grow it. "), `Raises one percentage point bigger every year would add about ${money(d.raiseGain)} of pay over your careers, in today's dollars: skills and job moves are often your best investment.`)),
+     ui.row(ui.h("a", { class: "btn secondary", href: "#/insurance/life-needs" }, "Life insurance"), ui.h("a", { class: "btn secondary", href: "#/insurance/disability" }, "Disability insurance"))));
+ 
++  // One quiet row: only picks from a list, no figure to type, so its title is its own question (pinned in the check's list).
++  // After its Save it stays open and the green line names the new answer when the answer moved.
+   const s = plan.whatIfs?.humanCapital ?? {};
+-  root.append(ui.h("details", { class: "card fold fold-card" }, ui.h("summary", {}, ui.h("h2", {}, "How steady is each job?"), ui.h("span", { class: "fold-status" }, steadinessWords(d.people)), ui.h("span", { class: "fold-chev" }, "›")),
++  const put = (p, v) => { p.whatIfs = p.whatIfs ?? {}; p.whatIfs.humanCapital = { ...(p.whatIfs.humanCapital ?? {}), ...v }; };
++  root.append(part(ctx, { id: "steady", kind: "own", title: "How steady is each job?", card: true, says: steadinessStatus(d.people), open: saved?.part === "steady", holds: d.people.map((p) => p.id), body: [
++    saved?.part === "steady" ? ui.notice("ok", saved.words) : null,
+     ui.form(d.people.map((p) => ({ key: p.id, label: p.name, type: "select", options: Object.entries(RISK).map(([value, r]) => ({ value, label: r.label })) })), Object.fromEntries(d.people.map((p) => [p.id, s[p.id] ?? "average"])), (v) => {
+-      pending = "Saved.";
+-      store.update((p) => { p.whatIfs = p.whatIfs ?? {}; p.whatIfs.humanCapital = { ...(p.whatIfs.humanCapital ?? {}), ...v }; });
++      const next = structuredClone(plan); put(next, v);
++      const after = compute(next, { today: fmt.today() });
++      pending = { part: "steady", words: after.ready && Math.round(after.total) !== Math.round(d.total) ? `Saved. Your future pay is now worth ${money(after.total)} in today's dollars.` : "Saved." };
++      store.update((p) => put(p, v));
+     }, { submitLabel: "Save" }),
+-    ui.h("p", { class: "muted small" }, "The steadier the pay, the more it is worth today: steady pay is reduced at the plan's bond return, average pay at 2 percentage points more, pay that swings a lot at the stock return")));
++    ui.h("p", { class: "muted small" }, "The steadier the pay, the more it is worth today: steady pay is reduced at the plan's bond return, average pay at 2 percentage points more, pay that swings a lot at the stock return."),
++  ] }));
+ }
+diff --git a/qa/first-view-lib.mjs b/qa/first-view-lib.mjs
+index 104ce1a..b3f5f66 100644
+--- a/qa/first-view-lib.mjs
++++ b/qa/first-view-lib.mjs
+@@ -328,6 +328,11 @@ export const PINNED_TITLES = ["Figures the plan cannot see", "Retirement setting
+   "One figure or item by item",    // balance/net-worth and cashflow/income (gap list, next 60, item 11): the brief's own words; a choice per kind of account or income (two chips each, no box), so not "Set my own numbers"
+   "Try Roth conversions too",      // retirement/withdrawal-order (gap list, next 60, item 23): the five orders searched together with Roth conversions, the best three beside the plan as it is, each with "Use this mix"; a pick from a list and no box (its test), so not "Set my own numbers"; not how the page's answer is worked out
+   "Who gets what",                 // estate/legacy (gap list, next 60, item 15): the brief's own words; who would receive what today, as bars, a question a person asks by name (Choices to take to a lawyer's row of the same name is an item); not how the page's answer is worked out, nor "N more ..."
++  // the usability review of 2026-11-26 (track a2): the last folds written by hand, drawn by the helper under the titles they had
++  "How steady is each job?",       // career/human-capital: an own part with no figure to type (a pick from a list per earner, its test), read with its status as question and answer ("How steady is each job? · both average"); the title the page has had since it was built
++  "Forms and records",             // career/side-income: the tax forms, the 1099 thresholds and what to keep, a list a person looks for by name; not how the page's sum is worked out, and no count to say ("N more ...")
++  "What this answer rests on",     // retirement/projection: every number behind the answer with a way to try each; guide steps, the notice above it and four test files name it; "How this is worked out" is the page's other part
++  "All the numbers",               // system/assumptions: the rest of the page's own numbers under its first four; the page is the household's numbers, so "Set my own numbers" would name the page, not this row
+ ];
+ const NEVER_TITLES = /^(more|details|other|more options|expert|simple mode|go deeper)$/i;
+ const STATE_WORDS = /\b(set|guess|guesses|guessed|fix|filled)\b/i;
+diff --git a/tests/ua-a2-invariance.json b/tests/ua-a2-invariance.json
+new file mode 100644
+index 0000000..6eaf752
+--- /dev/null
++++ b/tests/ua-a2-invariance.json
+@@ -0,0 +1,582 @@
++{
++ "note": "digests of the touched pages' compute() before the usability review's track a2 (commit 43cb4f0); tests/ua-a2-invariance.test.mjs says how to write them again",
++ "today": "2026-11-26",
++ "plans": {
++  "fixture card-gap-plan.mjs:cardGapPlan": {
++   "career/human-capital": "PIAC_VkCMmu14ZDo2AE2LR",
++   "career/side-income": "5nW1OiE8vxLthmCJg1HDNl",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "ytqPWBCh5Hbi6HMMdAJX9F",
++   "retirement/projection": "xU7XB8Eg9sALNzd4yvebU3",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "3vLjbOoi_N1BIp15IytXby",
++   "career/salary": "MR7o-M54oFXf9R0ksjY5nm",
++   "overview/timeline": "J15fOAK7qaS0xZQcl5_jxS",
++   "investments/glide-path": "1MieMGmgh1lOG3xZRGRCPy"
++  },
++  "fixture debt-plan.mjs:debtPlan": {
++   "career/human-capital": "NBP07DcNCj9dnkccQJouCu",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "W3jhU0mUajMjFqvNR1hoMg",
++   "retirement/projection": "4g8YFP90pQ0T8Oy2EipMlE",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "MZiv7M5qFlGfmZAnBC72hp",
++   "career/salary": "DfCpoPJy-EOdPzGF6klhzJ",
++   "overview/timeline": "rjqP5NMGHee5JGuxPoZEpn",
++   "investments/glide-path": "3NvJyhpBADJyDut4THqpDg"
++  },
++  "fixture family-plan.mjs:familyPlan": {
++   "career/human-capital": "PIAC_VkCMmu14ZDo2AE2LR",
++   "career/side-income": "5nW1OiE8vxLthmCJg1HDNl",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "ytqPWBCh5Hbi6HMMdAJX9F",
++   "retirement/projection": "xU7XB8Eg9sALNzd4yvebU3",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "3vLjbOoi_N1BIp15IytXby",
++   "career/salary": "MR7o-M54oFXf9R0ksjY5nm",
++   "overview/timeline": "J15fOAK7qaS0xZQcl5_jxS",
++   "investments/glide-path": "1MieMGmgh1lOG3xZRGRCPy"
++  },
++  "fixture guessed-plan.mjs:guessedPlan": {
++   "career/human-capital": "JKA5l6y3n5I-lDtIfBdQIX",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "2yD8uYtEVZeXyLRhqKsKS9",
++   "retirement/projection": "CzL-TOWRLOm_xF4KloDSFi",
++   "system/assumptions": "27g61En4vurRZ9spQ9qihe",
++   "insurance/life-needs": "sUMlk7UkBOtloZNkk8HcGA",
++   "career/salary": "Ewl5pT_v96aQmrvOxRqLOR",
++   "overview/timeline": "PtHvVjjdPnbQ3wq__8rsGM",
++   "investments/glide-path": "5jDPCcbjer3zltHSBGB9rm"
++  },
++  "fixture held-plan.mjs:heldPlan": {
++   "career/human-capital": "37y7R_RDpOtPxVloq51s2z",
++   "career/side-income": "5nW1OiE8vxLthmCJg1HDNl",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "ytqPWBCh5Hbi6HMMdAJX9F",
++   "retirement/projection": "bWRpJJJw0lF7VJaHsWxADk",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "wZUBUOR_MSEa4HAXGcj1cC",
++   "career/salary": "MR7o-M54oFXf9R0ksjY5nm",
++   "overview/timeline": "hPS3vTvpG6LNjBwB6NLcjL",
++   "investments/glide-path": "9EDBHzt2CHSbKLn5uoO0xt"
++  },
++  "fixture investments-plan.mjs:investmentsPlan": {
++   "career/human-capital": "JyT8rw6MRx2AdWaSKmh7vs",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "fL1_OvCKtgttZVxjM3bb9R",
++   "retirement/projection": "a3mMiwMHUMKL96etY6JbKG",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "rkqOug_HFpM75NnWt6icz3",
++   "career/salary": "T2RoRXIxnb1y1QYmLWebcm",
++   "overview/timeline": "ch5Ljx2W7tHhYORNqpi4mD",
++   "investments/glide-path": "aXM0Os-jc4glAYhBdQbmqK"
++  },
++  "fixture renter-debt-plan.mjs:renterDebtPlan": {
++   "career/human-capital": "uWAxoTYxw4X8kOZCT8JD0N",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "jcc366HEJ0tJq7-C27NBnc",
++   "retirement/projection": "2NXzhajaRPTPa2lT_wM8Hs",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "8dbKZ-y2dAWzk3We9o1Cqm",
++   "career/salary": "JJ3LLTdO7H7yO_Cw4yEySY",
++   "overview/timeline": "yb4HyhZ19A0M1jaxEL_5gV",
++   "investments/glide-path": "ATewK58fQZZ1Zvkj6sXfV0"
++  },
++  "fixture renter-debt-plan.mjs:renterPayingExtraPlan": {
++   "career/human-capital": "uWAxoTYxw4X8kOZCT8JD0N",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "jcc366HEJ0tJq7-C27NBnc",
++   "retirement/projection": "2NXzhajaRPTPa2lT_wM8Hs",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "f3QodZwPoGtv4qtlT5cDWP",
++   "career/salary": "JJ3LLTdO7H7yO_Cw4yEySY",
++   "overview/timeline": "gfOga-9Ij7DAtVPgtLY4Tv",
++   "investments/glide-path": "ATewK58fQZZ1Zvkj6sXfV0"
++  },
++  "fixture retired-couple-plan.mjs:retiredCouplePlan": {
++   "career/human-capital": "NBP07DcNCj9dnkccQJouCu",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "hj92uoljzCuBY-NX1OT1nw",
++   "retirement/projection": "X9YTISX6zoIDCx6KQgZVKW",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "dntXSsTD_vpioZEqgdFR11",
++   "career/salary": "CKfCYp0y6UD48FNd9uwdZK",
++   "overview/timeline": "_ElqmcDcCPZffrG6WDu_pF",
++   "investments/glide-path": "VRYLc0E9CQ5UEAExXEvOl6"
++  },
++  "fixture retirement-plan.mjs:retirementPlan": {
++   "career/human-capital": "UBU8r7OMDdnB_0bDYICnpd",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "fL1_OvCKtgttZVxjM3bb9R",
++   "retirement/projection": "SpHaB6tpE1xM_UUgoc7wOD",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "nfizVDfHqn_dnAhLzR7udB",
++   "career/salary": "_h_JE-uXkglD7njdEUiRJE",
++   "overview/timeline": "fYwnuS6sWPBKPEcb8IFGim",
++   "investments/glide-path": "HS3eFzfOWYmzOYAcnaNab_"
++  },
++  "fixture sample-plan.mjs:samplePlan": {
++   "career/human-capital": "NBP07DcNCj9dnkccQJouCu",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "W3jhU0mUajMjFqvNR1hoMg",
++   "retirement/projection": "4g8YFP90pQ0T8Oy2EipMlE",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "MZiv7M5qFlGfmZAnBC72hp",
++   "career/salary": "CKfCYp0y6UD48FNd9uwdZK",
++   "overview/timeline": "rjqP5NMGHee5JGuxPoZEpn",
++   "investments/glide-path": "3NvJyhpBADJyDut4THqpDg"
++  },
++  "fixture tax-plan.mjs:taxPlan": {
++   "career/human-capital": "TFfvhytRszX78SG4gRfYIc",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "fL1_OvCKtgttZVxjM3bb9R",
++   "retirement/projection": "sOxE1V6Rvy3iw49XBIUZnA",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "HVv0hwZGUBeL4dlGMTCj6f",
++   "career/salary": "T2RoRXIxnb1y1QYmLWebcm",
++   "overview/timeline": "XHpuDdmwju5vfH8Fhx1p3u",
++   "investments/glide-path": "HS3eFzfOWYmzOYAcnaNab_"
++  },
++  "fixture widow-plan.mjs:widowPlan": {
++   "career/human-capital": "NBP07DcNCj9dnkccQJouCu",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "6IOJuRt9IbcgJ64LFZf-Mv",
++   "retirement/projection": "z-JrWdzpE2p85x0hIMIpfd",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "Wt2GR5IOkTvWHIN6pnIiCs",
++   "career/salary": "CKfCYp0y6UD48FNd9uwdZK",
++   "overview/timeline": "EG8ahbc5vfqCsRkqjpzw7u",
++   "investments/glide-path": "YCRGkXGRmeHcKujlKj5lYy"
++  },
++  "01-single-adult/base": {
++   "career/human-capital": "FOyFgRlVGc071Z3BIoRtFW",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "NLS_8x-5Z5krctoekWrQLC",
++   "retirement/projection": "fktnOurdDzlToEJcr-JACG",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "LeDTlbLIsF5uEkaA3Mt0Pz",
++   "career/salary": "_b5aogNJP8jEwjuQvEXPSK",
++   "overview/timeline": "PXalJhwpE_mj14wD2zxG5N",
++   "investments/glide-path": "W4zbVYxniB3rGGOmPsOKHe"
++  },
++  "02-couple-no-kids/base": {
++   "career/human-capital": "UalL-9hNlGxse7F4cejW2A",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "Qp8LIO_TkPWY-4E9D60l6o",
++   "retirement/projection": "iUipSPIbAUgi5gu1ZObB-W",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "y9ZlbbcMGAAqMVlqjOVnqH",
++   "career/salary": "fyiag_jl8qGpBxuvjJrQ3o",
++   "overview/timeline": "2hvvCkLgM7Gx3BaYV4GCkQ",
++   "investments/glide-path": "8dLgDNFgJBzjh4dekD2WC3"
++  },
++  "03-single-parent/base": {
++   "career/human-capital": "AITISILS-Tcr3OXo5KGDRM",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "R-OX3qydZr2BadlVIxyQX2",
++   "retirement/projection": "gSeuGyfABhMiPFf9bREMzD",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "_w0vx83Pkj_64zwOk5TQmt",
++   "career/salary": "l8s0upA0FBn3xbyH1fJfKU",
++   "overview/timeline": "t8BBi2KiMjaCxZM4_l5FOl",
++   "investments/glide-path": "Cv2KX7zbsOmBG4shNnZCQk"
++  },
++  "04-two-parents/base": {
++   "career/human-capital": "wmSMECUrhhDT_7GtT6BVjr",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "LXJOCxQcTvEZSJHzGHsKSj",
++   "retirement/projection": "2pAYfNXVtoanylv52b6kV2",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "cmQGDXTuZlJMi1peu7Zykw",
++   "career/salary": "Y4gSyTNnKSLrmJCEZSYCnP",
++   "overview/timeline": "P8UTO6IrZ-w9wwj9WCaBfF",
++   "investments/glide-path": "CFjcmykfsaTWk53tNBMuh2"
++  },
++  "05-stay-at-home-parent/base": {
++   "career/human-capital": "rSUmlN4FOu6i0fJO3Zftrb",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "_GiytKA_Kao1JlUdTSfMNw",
++   "retirement/projection": "FlMw8Jtrf9J-0Kf18TiXQh",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "AOIBTGMG5-QM36pTkLB-xE",
++   "career/salary": "Vc3iNCtCz_cscliDCPpqBM",
++   "overview/timeline": "wdT2-0F86ymEW0JMbX2g20",
++   "investments/glide-path": "OheJ9dTCRjGnX8N_TIFasq"
++  },
++  "06-blended-family/base": {
++   "career/human-capital": "6y7VmYzY_w_i-VIFB-G-Lt",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "vnhxRl_IfqRqRgu-ltLx89",
++   "retirement/projection": "pW8Bp_Kzf2movaVmX5MOBx",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "qcLkwM0T3blKasUXx_o7lc",
++   "career/salary": "xJEjFlHoCqg5pn_0jE-5fR",
++   "overview/timeline": "Rdrrh5bmqqkf3FJo3MCexf",
++   "investments/glide-path": "slLhByMgu9o_QnKuhS4Qri"
++  },
++  "07-multigenerational/base": {
++   "career/human-capital": "935U5cfylQXgbP0ehCo5Ny",
++   "career/side-income": "yiF00LsjnnU7VFz7Ip3Ih_",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "1hHGUUNG9LLvc1TdbBaHCO",
++   "retirement/projection": "WN4zWib-l18TGv_cy8WKzK",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "1g7vTuXnSAIEtsHNCuS971",
++   "career/salary": "-TBu-pneMJWrwo4wiqvzsV",
++   "overview/timeline": "BVyS8Yth9LF1fRoRaObfWG",
++   "investments/glide-path": "-b9GrNnAczzfcZN6ftJ0uf"
++  },
++  "08-retired/base": {
++   "career/human-capital": "NBP07DcNCj9dnkccQJouCu",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "hj92uoljzCuBY-NX1OT1nw",
++   "retirement/projection": "_EPfwcHVc_RjXFRAe3rwTq",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "5l71T3PV1Xk95Bo1o4Cwaf",
++   "career/salary": "CKfCYp0y6UD48FNd9uwdZK",
++   "overview/timeline": "M0OHkji3wUd5yfCdBh8luc",
++   "investments/glide-path": "VRYLc0E9CQ5UEAExXEvOl6"
++  },
++  "09-near-retirement/base": {
++   "career/human-capital": "u2P2CHGrq0OB4O5VJcW-Ku",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "jRo8l_1qAOP17dUPyw9YNm",
++   "retirement/projection": "j_bJyPHkf2Fi5N7pP87wBH",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "cfEMepL9YJ0VGQAeqYkprv",
++   "career/salary": "-Ff7-u0cFF1aBFa4qnahgB",
++   "overview/timeline": "scD3wnF0Ah7POpDNf2BK3m",
++   "investments/glide-path": "asFURyK7AtZATaXsfk7YWw"
++  },
++  "10-student-and-starter/base": {
++   "career/human-capital": "lYiiinvVqHSiLFfrG2Uo-Z",
++   "career/side-income": "LPWOHzCsDxV1Ju5t1MuApN",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "mSg4BCR-921Oi9AFAcUssy",
++   "retirement/projection": "K4et2D5GKCloFSMJGXQ0fb",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "8NvEoLOG0YfB1gT6AUu3b3",
++   "career/salary": "V8nibTy2M0BfL60vsXdZmF",
++   "overview/timeline": "ulWllKOXfTxtFUh5tHCoko",
++   "investments/glide-path": "HaJzAnr_wkhBRO1oXtPnn-"
++  },
++  "11-self-employed/base": {
++   "career/human-capital": "EecbdoMp9NziQ7nAx9rAn3",
++   "career/side-income": "2H2LZvDB_1jIaIglRlPqSn",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "rD95TWYe6R7dWQc9v-dOv3",
++   "retirement/projection": "_6iZYVig4q5SqgBMqCFLGE",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "VC_jEg76oskaLp3it9yaAd",
++   "career/salary": "AUbYrMLRG15VwhAWcCr7c5",
++   "overview/timeline": "97SEfWHo97UDuurIOWp8zK",
++   "investments/glide-path": "XUTNiD87e65DSt7lQcoZ-n"
++  },
++  "12-high-net-worth/base": {
++   "career/human-capital": "63DuJ7epDoK3oZ2C6N7lLk",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "KoRiD-0W7FBVTrZBnZl4qy",
++   "retirement/projection": "VXiAK-CUhqdHDRYhJTSDq6",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "valU8fW0CuoI_rcmxvweoo",
++   "career/salary": "PIK4BclWGv494jpjz4Eu0U",
++   "overview/timeline": "GlRnT2FnUer4qls7_kgCgU",
++   "investments/glide-path": "95G7dN7OFvMWIGlloXFjLc"
++  },
++  "13-in-crisis/base": {
++   "career/human-capital": "k8tbEpMMkqjTNBIUzoO435",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "s8i8v8ep_dqGWtfLmUA8rN",
++   "retirement/projection": "d29szkJ9igj4wPtlYgxouF",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "8udxcZITXNEXOeAJbi3bHq",
++   "career/salary": "3pj9g5fjecdnVqT7kH07FQ",
++   "overview/timeline": "x6loxP64mtr-eI4oabMiim",
++   "investments/glide-path": "8X6uwvWmr6DqAyscQALBRH"
++  },
++  "14-unusual-structures/base": {
++   "career/human-capital": "10Rn8WwkZhLUMIKZfmWDgS",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "h21VDw--laOO2k8_4eNcbd",
++   "retirement/projection": "s-S8gx-s0D5p_npz-2ILK-",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "_6D6Ez4bJHJxB3armQ6Ejf",
++   "career/salary": "vzjzp1BSJwhnZflLCEA1_8",
++   "overview/timeline": "j1sigEppsN2GJS6kwRA6I2",
++   "investments/glide-path": "bye9gwrbQjJX5tkOc08hQj"
++  },
++  "phone casey": {
++   "career/human-capital": "mqMUth9YzvfdlT9LstNQFC",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "eGdsCksOrAWei_MkD1VcXG",
++   "retirement/projection": "yRiujhdP59tZN8noCAAZOM",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "q0UPocHQ2wxP2HB2L_Et5y",
++   "career/salary": "HSWMurep5_ITqAdGlVVgyY",
++   "overview/timeline": "iwbwR7ucQoheOWqSHsbG-w",
++   "investments/glide-path": "Lxg2f7m3PmrQzTVUfISOGg"
++  },
++  "phone danaLee": {
++   "career/human-capital": "oGYcmN8NtZiDWDHXa0wH47",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "uhEKQTEyXdADpvg4te2oFu",
++   "retirement/projection": "hH9Q9CmNV_6Zxu3XiHX11T",
++   "system/assumptions": "0ipKf9_zUaj4Z0q7fwHZ4Q",
++   "insurance/life-needs": "gvkKTVlI3n2v7QE3gP0RqM",
++   "career/salary": "jHPOuqJDoQ5Fph4Vs2OL3w",
++   "overview/timeline": "CPdAJd-dngqYiM1_acgoJw",
++   "investments/glide-path": "VQpgY5bW94krwRndaA494V"
++  },
++  "phone jamie": {
++   "career/human-capital": "tjWV85wHmXCTS-YvyQsaDV",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "MtS6XIagLjkYjr1FgwQM9s",
++   "retirement/projection": "hqg--sscVsyAzWjEgcBLN0",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "9uLFi5Eddjgk-fjmJ1YuqJ",
++   "career/salary": "fg1nBAtRYGsp-CWSr8T-Vj",
++   "overview/timeline": "pSvncqNUCTYboE0CDapJ15",
++   "investments/glide-path": "75-L04oHQGna7KZlD7-eql"
++  },
++  "phone morgan": {
++   "career/human-capital": "lQD1iyDbfn9swGZplBulUU",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "K8o-yaSHtbmBrUgJhzUh99",
++   "retirement/projection": "KF0x0brmvc_Kcg0BAQTQLU",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "UkKYjrW4KK16BTZBc4kYwF",
++   "career/salary": "TWw_uteZS3XG3IXp7BPTeK",
++   "overview/timeline": "p-usPLmWV2SsQQWBvb-BY_",
++   "investments/glide-path": "wg9v6la9Xt9ys0HcRwA5ex"
++  },
++  "phone robin": {
++   "career/human-capital": "gAZKqKVYeZ4jN5-H2MURWZ",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "wrgdZ7XSrGagZdle8yyAPF",
++   "retirement/projection": "Y9yz0l1l2-NwDXl_25UPZ8",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "ZRN0l6-hbfYtJcW6X9qShu",
++   "career/salary": "XL91PJ1WMrAZs12w4eWqli",
++   "overview/timeline": "vCqNfCzE_T9uObHEwDsU-4",
++   "investments/glide-path": "TIYJfD2aYRYNzv9L8FbU4O"
++  },
++  "round8 earlyRetireePlan": {
++   "career/human-capital": "NBP07DcNCj9dnkccQJouCu",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "1eREul_Gw_2Dg-QiW_6LB6",
++   "retirement/projection": "HRobfvCOPO3pZMnXLub-39",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "evQesDO5xBsh0Bb3uoFbjG",
++   "career/salary": "CKfCYp0y6UD48FNd9uwdZK",
++   "overview/timeline": "W2N8Fm3T_q0Xr3ObinHW9G",
++   "investments/glide-path": "VVKnhXVdq_rLUt2p-IUC5g"
++  },
++  "round8 equityPlan": {
++   "career/human-capital": "8fHNqbocdkZgZjEHS8PTv9",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "qEoh1sOAof-w4n4EimGbFH",
++   "retirement/projection": "XZn26JSf4AWXKiyQ2GwQ9S",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "FM0mMF7yk94OCFQHfwG4LS",
++   "career/salary": "COvOk51vp7F79YmByMg_jm",
++   "overview/timeline": "O7YobqqRjIZHqqFWUjJbri",
++   "investments/glide-path": "UxgPQanpCRUN9WmUENE_f6"
++  },
++  "round8 firstRmdPlan": {
++   "career/human-capital": "NBP07DcNCj9dnkccQJouCu",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "mBi9eSryFYCguxJ2HV7L8z",
++   "retirement/projection": "FLqyHd6ROxvA_1_8JWOkpL",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "feg0epF2Vx0YTVz5Gxu5WY",
++   "career/salary": "CKfCYp0y6UD48FNd9uwdZK",
++   "overview/timeline": "skZAUaaLxfePTz9anhXBAE",
++   "investments/glide-path": "WOHlBhduM3GbI8zQHyWYlm"
++  },
++  "round8 freelancerPlan": {
++   "career/human-capital": "1AOKEZiOdaTVR-pCxsOmXZ",
++   "career/side-income": "RLToilPfvWgIm9H-mZd9id",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "QLq_TZYMM8XBEC3IluZTeJ",
++   "retirement/projection": "tb7kRFJnnYCcaItziPf4SK",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "FM0mMF7yk94OCFQHfwG4LS",
++   "career/salary": "CKfCYp0y6UD48FNd9uwdZK",
++   "overview/timeline": "5qE740jM6cUmc7peFPBLDu",
++   "investments/glide-path": "Ux3mvW71Q7pMNFOXQGU53Y"
++  },
++  "round8 highFreelancerPlan": {
++   "career/human-capital": "V5CcNhtKNiDeGxNvoDmVGz",
++   "career/side-income": "2WAEIV-_Io-copICeKJeO5",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "HC-4qS_a9DGbHsI65OQfmC",
++   "retirement/projection": "EAVfA9vINGMcjPFCBrYVBl",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "FM0mMF7yk94OCFQHfwG4LS",
++   "career/salary": "CKfCYp0y6UD48FNd9uwdZK",
++   "overview/timeline": "MbMjzcsBOV_VyJ6bFKMGru",
++   "investments/glide-path": "5BibHM2rG0oZOHrZ8DmBGa"
++  },
++  "round8 landlordBusinessPlan": {
++   "career/human-capital": "exDjn_DsECt7zOnTLk_PpA",
++   "career/side-income": "8ScZSRx8FS21e1hZTLUPth",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "Y7nOPqeL890or-9nNHoXjD",
++   "retirement/projection": "upUdiMMtTAzNinM0wkEYTT",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "FM0mMF7yk94OCFQHfwG4LS",
++   "career/salary": "CKfCYp0y6UD48FNd9uwdZK",
++   "overview/timeline": "YzxVmcPJRCEeNiDWOOOEbr",
++   "investments/glide-path": "XUU6TomHf2350mJVWTeTRk"
++  },
++  "round8 landlordPlan": {
++   "career/human-capital": "eU1bGYMuSxMl1It8TH6C7-",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "JaXu4t9OT5mvujqkrP55VS",
++   "retirement/projection": "EYnLibcOnfJrOhAv8KDCb_",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "FM0mMF7yk94OCFQHfwG4LS",
++   "career/salary": "v6fFnHMIentEoF7A28M5JW",
++   "overview/timeline": "ng-1CkKGHJiqckDhBSmSe3",
++   "investments/glide-path": "k6IXhCeVAnXTGibHZHomTx"
++  },
++  "round8 parentLoanPlan": {
++   "career/human-capital": "NBP07DcNCj9dnkccQJouCu",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "_Ub6LH7uYGBmn6ZuHtXyXp",
++   "retirement/projection": "hNeVLGagVKtFAtoqEyrPhd",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "FM0mMF7yk94OCFQHfwG4LS",
++   "career/salary": "CKfCYp0y6UD48FNd9uwdZK",
++   "overview/timeline": "XNgiYNbLkn76w879tfNuwu",
++   "investments/glide-path": "vQa1ksXtWRLsl8SZ7QAQ80"
++  },
++  "round8 stockAndBusinessPlan": {
++   "career/human-capital": "bXGQTn5JA6nrODI68z5rtY",
++   "career/side-income": "TA3QjaMnOSMVQLLqegysgx",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "TsCFgQkJciq358a7EC970Y",
++   "retirement/projection": "tMUYs4tdJl1H5fmjOg5hqH",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "FM0mMF7yk94OCFQHfwG4LS",
++   "career/salary": "jQCS6kiiKWaWmmA5gQJg9c",
++   "overview/timeline": "6Dde19NYutz-2AsVLxNimV",
++   "investments/glide-path": "GM1FwMMX6Zw8KIxU86TZjH"
++  },
++  "round8 studentLoanPlan": {
++   "career/human-capital": "kw7uplowN7Gr1mvgWOPDx9",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "Ax6s0pnfMu70rwDuThgGff",
++   "retirement/projection": "jDrFcGAJY8vx4BnjIJetQ9",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "FM0mMF7yk94OCFQHfwG4LS",
++   "career/salary": "tvftTyZvYOOBr6nTTzWA4V",
++   "overview/timeline": "t2q7cITGhav3_pMPp0FHgI",
++   "investments/glide-path": "H82fCWRjJo_SQwxNdKB3MB"
++  },
++  "round8 widowPlan": {
++   "career/human-capital": "NBP07DcNCj9dnkccQJouCu",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "XNkhun9d2OSaw1L-hO1QPQ",
++   "retirement/projection": "3EDSBSvkZPu9tp5KpFOvM7",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "dvbAkOZcHtpiIjvGvw2Dwi",
++   "career/salary": "CKfCYp0y6UD48FNd9uwdZK",
++   "overview/timeline": "ic1-EGuHnDJs1wZZIYVPUK",
++   "investments/glide-path": "YCRGkXGRmeHcKujlKj5lYy"
++  },
++  "persona sam": {
++   "career/human-capital": "gEphdunAfKAmC6hIaqIonS",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "bkSqizDISH-FVrC-pU_2oS",
++   "retirement/projection": "jjePFbQt-AoIdWucG2O0XS",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "XOWAykZ-6g-DA4PrgzmZzs",
++   "career/salary": "5BL9TZ14FlZ3sswVsH3Ezz",
++   "overview/timeline": "ikUnti65Rt-Db-rwf3fChA",
++   "investments/glide-path": "2sLaSMoiOAFPGEc2D9U0qc"
++  },
++  "persona jordan": {
++   "career/human-capital": "XMHZXjVe3aNc-8V1mTjWPV",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "1IZX12ck6twmfC0eHotfsg",
++   "retirement/projection": "cfnRBCJkoIaQKipZdUF3H6",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "IrQpKkZqt7wCck7dULx4X-",
++   "career/salary": "rSGpuEd6TQ2Jiz49496FKH",
++   "overview/timeline": "jeLep1xokfuQ4otKI4gaK3",
++   "investments/glide-path": "in0R4V4liOgB0ZBs83ZeDy"
++  },
++  "persona patLee": {
++   "career/human-capital": "0n52rGtSt14t64lFQjW5do",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "yA63EloR6v7I9P_B5kaLvc",
++   "retirement/projection": "XTcRojnIh7swF21U2xKNjD",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "T51bW2H03vWU9GKDLeER9z",
++   "career/salary": "1t5FjAo99GrkMYiS1EIRGU",
++   "overview/timeline": "6W3WiVXMDXCSMxbVM-QnQN",
++   "investments/glide-path": "b6bP7e3FFxMdrUTL6WkZ1P"
++  },
++  "persona ruth": {
++   "career/human-capital": "NBP07DcNCj9dnkccQJouCu",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "IgLQDndEJs7QB-p5JLxkAN",
++   "retirement/projection": "FX4Nmwb3gGsdI9yRGRyvMr",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "YFBTREtirTVb0wipZZ-ses",
++   "career/salary": "CKfCYp0y6UD48FNd9uwdZK",
++   "overview/timeline": "d4F178ILPCylRML_xemxsh",
++   "investments/glide-path": "sGiavX9psqh7DVJw5vRG9c"
++  },
++  "empty plan": {
++   "career/human-capital": "NBP07DcNCj9dnkccQJouCu",
++   "career/side-income": "vzwJtufbaJ-L82X9ZAQF7H",
++   "property/rent-vs-buy": "imZKJdE2pPGjOGvWCL15Jk",
++   "retirement/social-security": "W3jhU0mUajMjFqvNR1hoMg",
++   "retirement/projection": "4HFngKILSNyKfIGxtV5Gbd",
++   "system/assumptions": "m-8PHRgg5iCCPa2cAEPBO8",
++   "insurance/life-needs": "yL3jhXybNonmsEcWH37p5J",
++   "career/salary": "CKfCYp0y6UD48FNd9uwdZK",
++   "overview/timeline": "rjqP5NMGHee5JGuxPoZEpn",
++   "investments/glide-path": "3NvJyhpBADJyDut4THqpDg"
++  }
++ }
++}
+diff --git a/tests/ua-a2-invariance.test.mjs b/tests/ua-a2-invariance.test.mjs
+new file mode 100644
+index 0000000..3aabe7e
+--- /dev/null
++++ b/tests/ua-a2-invariance.test.mjs
+@@ -0,0 +1,79 @@
++// tests/ua-a2-invariance.test.mjs -- the usability review's twelve small things (track a2, 2026-11-26) move no figure. Over every
++// qa/fixtures/*-plan.mjs plan, the 14 households' base plans, the phone-built ones, the round 8 households, the Get started
++// personas and the empty plan, the whole compute() output of each page the track touched is checked against a digest written
++// down from the code before it (commit 43cb4f0). The track changes views, words and one words helper (career/human-capital
++// steadinessWords, which compute() does not call), so nothing here is allowed to move.
++// To write the digests down again from another copy of the code (the commit before a deliberate change):
++//   UA_A2_ROOT=<that checkout> PRINT=1 node --test tests/ua-a2-invariance.test.mjs
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import fs from "node:fs";
++import path from "node:path";
++import crypto from "node:crypto";
++import { fileURLToPath, pathToFileURL } from "node:url";
++import { emptyPlan, migrate } from "../core/schema/migrate.js";
++import { ARCHETYPES } from "../qa/households/lib/catalog.mjs";
++import * as phone from "../qa/fixtures/phone-households.mjs";
++import * as round8 from "../qa/fixtures/round8-households.mjs";
++import * as personas from "../qa/fixtures/setup-personas.mjs";
++
++const HERE = fileURLToPath(new URL("..", import.meta.url));
++const ROOT = process.env.PRINT && process.env.UA_A2_ROOT ? process.env.UA_A2_ROOT : HERE;
++const T = "2026-11-26";
++const FILE = new URL("./ua-a2-invariance.json", import.meta.url);
++const imp = (rel) => import(pathToFileURL(path.join(ROOT, rel)).href);
++
++async function plans() {
++  const out = [];
++  const dir = path.join(HERE, "qa", "fixtures");
++  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith("-plan.mjs")).sort()) {
++    const m = await import(pathToFileURL(path.join(dir, f)).href);
++    for (const [name, fn] of Object.entries(m)) if (typeof fn === "function" && /Plan$/.test(name)) out.push({ name: `fixture ${f}:${name}`, plan: fn(T) });
++  }
++  for (const a of ARCHETYPES) out.push({ name: `${a.id}/base`, plan: a.build() });
++  for (const [name, fn] of Object.entries(phone)) if (typeof fn === "function") out.push({ name: `phone ${name}`, plan: fn() });
++  for (const [name, fn] of Object.entries(round8)) if (typeof fn === "function" && /Plan$/.test(name)) out.push({ name: `round8 ${name}`, plan: fn() });
++  for (const n of ["sam", "jordan", "patLee", "ruth"]) out.push({ name: `persona ${n}`, plan: personas.finishSetup(n, personas[n](T), T) });
++  out.push({ name: "empty plan", plan: emptyPlan() });
++  return out.map((x) => ({ ...x, plan: migrate(structuredClone(x.plan)) }));
++}
++
++// every page whose folder the track changed, and the pages that draw the shared chart with figures of their own
++const PAGES = ["career/human-capital", "career/side-income", "property/rent-vs-buy", "retirement/social-security", "retirement/projection",
++  "system/assumptions", "insurance/life-needs", "career/salary", "overview/timeline", "investments/glide-path"];
++
++const digest = (v) => crypto.createHash("sha256").update(JSON.stringify(v) ?? "undefined").digest("base64url").slice(0, 22);
++const run = (fn) => { try { return fn(); } catch (e) { return { threw: String(e.message) }; } };
++const mods = {};
++for (const key of PAGES) mods[key] = await imp(`modules/${key}/compute.js`);
++const figures = (plan) => Object.fromEntries(PAGES.map((key) => [key, run(() => mods[key].compute(structuredClone(plan), { today: T }))]));
++const ALL = await plans();
++
++if (process.env.PRINT) {
++  const json = { note: "digests of the touched pages' compute() before the usability review's track a2 (commit 43cb4f0); tests/ua-a2-invariance.test.mjs says how to write them again", today: T, plans: {} };
++  for (const { name, plan } of ALL) json.plans[name] = Object.fromEntries(Object.entries(figures(plan)).map(([k, v]) => [k, digest(v)]));
++  fs.writeFileSync(FILE, JSON.stringify(json, null, 1) + "\n");
++  test("digests written", () => {});
++} else {
++  const before = JSON.parse(fs.readFileSync(FILE, "utf8"));
++  test("the plans are the ones the digests were written for", () => {
++    assert.deepEqual(ALL.map((x) => x.name), Object.keys(before.plans));
++    assert.ok(ALL.length >= 40, `${ALL.length} plans`);
++  });
++  test("every touched page's compute() says what it said before, for every invented household", () => {
++    let checked = 0, answered = 0;
++    for (const { name, plan } of ALL) {
++      const now = figures(plan);
++      for (const key of PAGES) {
++        assert.equal(digest(now[key]), before.plans[name][key], `${name}: ${key} moved`);
++        checked++;
++        if (now[key] && !now[key].threw && (now[key].ready ?? now[key].hasData ?? true)) answered++;
++      }
++    }
++    assert.equal(checked, ALL.length * PAGES.length);
++    assert.ok(answered >= ALL.length * 3, `${answered} outputs with an answer in them`);
++  });
++  test("no page throws for any household (a digest of an error would hide a broken page)", () => {
++    for (const { name, plan } of ALL) for (const [key, v] of Object.entries(figures(plan))) assert.ok(!v?.threw, `${name}: ${key} threw ${v?.threw}`);
++  });
++}
+-- 
+2.43.0
+

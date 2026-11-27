@@ -1,0 +1,623 @@
+{
+ "findings": [
+  {
+   "id": "j2-F35",
+   "severity": 5,
+   "reach": "few",
+   "effort": "M",
+   "lens": "task walk (Ana, new phone)",
+   "title": "Unmarried partners are taxed as ONE single person: \"you owe about $5,281 in April\" and a leftover about $700 a month too low",
+   "routes": [
+    "taxes/federal",
+    "overview/plan",
+    "overview/setup",
+    "cashflow/expenses",
+    "overview/dashboard"
+   ],
+   "evidence": "Chose \"Me and my partner / Not married\", pays $80,000 and $55,000. Step 8: \"You would owe about $5,281 in April. About $16,976 of federal tax for 2026, and your paychecks take out about $11,695 by December\" with the filled button \"Fix it in your paychecks\" and the note \"Two adults but the filing status is Single (People page). Married couples usually file together.\" Your plan's first sentence: \"...and you owe about $5,281 in April.\" $16,976 is one Single return on the combined $135,000. Same household switched to \"Me and my spouse\": \"$8,661 of federal tax ... owe about $2,060\" and leftover \"$1,938\" instead of \"$1,245\" a month. The only hints: \"(worked out as one return for now)\" on the result tile and, last on Your plan under \"Not counted yet\", \"Federal tax as two returns: ... so it reads a little low\".",
+   "fix": "(1) Now, S: when the second adult's relation is partner, print no April verdict: step 8 and Your plan say \"Each of you files your own tax return. We cannot work out April for the two of you together yet.\" and \"In short\" drops the tax clause; never show the \"Married couples usually file together\" note to a couple who said not married. (2) M: core/math/tax.js: for partners work out two returns (each person's pay and own standard deduction; the child with the higher earner as head of household), sum them for the leftover figure, and show step 8 as two short lines, one per person. (3) Result tile wording: \"After federal tax (each of you on your own return)\".",
+   "files": [
+    "core/math/tax.js",
+    "modules/taxes/federal/compute.js",
+    "modules/taxes/federal/view.js",
+    "modules/overview/setup/compute.js",
+    "modules/overview/plan/view.js"
+   ]
+  },
+  {
+   "id": "j2-F25",
+   "severity": 4,
+   "reach": "many",
+   "effort": "M",
+   "lens": "task walk (Ana, new phone)",
+   "title": "After Add or Remove the screen goes blank for about five seconds: only the green note at the foot",
+   "routes": [
+    "shell",
+    "cashflow/income",
+    "cashflow/expenses",
+    "balance/net-worth"
+   ],
+   "evidence": "Income > edit \"Weekend tutoring\" > Remove: the whole 390 x 844 screen is empty gray with only \"Weekend tutoring removed. 1 of our guesses moved with it.\" at the bottom (shots/40-income-removed.png). Measured: scrollY 1140 while the page's real content is 982 px tall; #content carries min-height 1927px; about 5 s later it snaps to scrollY 138. After \"Add income\" the screen shows only \"+ Add another income\", \"Continue your plan\" and the note. It looks as if the income list vanished.",
+   "fix": "core/place.js hold() / core/app.js line 465 (root.style.minHeight kept as \"room\"): after a save, add or remove re-render, when the new content is shorter than scrollY + viewport, drop the room at once and scroll the changed row (after a remove: the notice where it was) to about a third down the screen (scrollIntoView({block:\"center\"})). Never leave the viewport below the last real element. One shell fix reaches every list page whose form sits under its list.",
+   "files": [
+    "core/place.js",
+    "core/app.js"
+   ]
+  },
+  {
+   "id": "j2-F20",
+   "severity": 3,
+   "reach": "app",
+   "effort": "S",
+   "lens": "task walk (Ana, new phone)",
+   "title": "The menu topic \"Debt\" does not contain \"Debts\"; the debts step has no way to see or change a debt",
+   "routes": [
+    "shell",
+    "debt/payoff",
+    "balance/liabilities"
+   ],
+   "evidence": "Wanting to add a credit card from step 3: menu > \"Debt (8)\": Pay off debts, Mortgage, Credit cards, What lenders see, Student loans, Your credit score, Refinance, Consolidation. The list page \"Debts\" is under \"Assets and debts (8)\". Step 3 says \"...the date on the Debts page\" as plain text, no link.",
+   "fix": "List \"Debts\" first under the topic \"Debt\" (group or a second listing in the manifest), rename the topic \"Assets and debts\" to \"What you own and owe\" (AGENTS rule 14). On debt/payoff add the quiet row \"See or change each debt · 2 debts >\" in the same place and words as Your month's \"See or change each bill\".",
+   "files": [
+    "core/groups.js",
+    "modules/balance/liabilities/module.js",
+    "modules/debt/payoff/view.js"
+   ]
+  },
+  {
+   "id": "j2-F44",
+   "severity": 3,
+   "reach": "many",
+   "effort": "S",
+   "lens": "task walk (Ana, new phone)",
+   "title": "Save notices do not repeat the figure, so a mistyped amount is confirmed unseen; \"5,00\" is saved as $500 without a word",
+   "routes": [
+    "balance/net-worth",
+    "cashflow/expenses",
+    "cashflow/income",
+    "balance/liabilities"
+   ],
+   "evidence": "Net worth > Add account, balance typed \"5,00\" (meant 5,000): notice \"College fund added.\"; the row says $500. Expenses: \"Swim lessons added.\", \"Changes saved.\" Income already does it right: \"Changes saved: Weekend tutoring, $350 every month.\"",
+   "fix": "One wording for every add and save on list pages: \"<name> added: $500.\" / \"<name> saved: $350 a month.\" (small helper in core/ui used for each view's pending text). In the shared money box, a comma followed by fewer than three digits (\"5,00\", \"1,50\") gets an amber line under the box: \"Read as $500. Did you mean $5,000?\"",
+   "files": [
+    "core/ui/checks.js",
+    "core/ui/dom.js",
+    "modules/balance/net-worth/view.js",
+    "modules/cashflow/expenses/view.js"
+   ]
+  },
+  {
+   "id": "j2-F39",
+   "severity": 4,
+   "reach": "one",
+   "effort": "S",
+   "lens": "task walk (Ana, new phone)",
+   "title": "The mortgage's tax-and-insurance question, left untapped, silently counts as \"No\": the payoff date moves eight years",
+   "routes": [
+    "overview/setup",
+    "balance/liabilities",
+    "debt/payoff"
+   ],
+   "evidence": "Question 5 amounts: after typing \"Mortgage: paid a month 2100\" a follow-up appears under it: \"Does this payment include property tax and home insurance?\" [Yes] [No, I pay them myself] [Not sure], no chip on, help \"Most mortgages do ... Not sure? We'll count the usual amount, as our guess.\" I filled the other boxes and tapped Continue. Result: \"Mortgage · paid off by June 2043 if you keep paying $2,100 a month\", step 3 \"Debt-free by June 2040\". Back, tapped Yes: \"paid off by June 2051 ... $489 of the payment is property tax and home insurance (our guess); the other $1,611 pays the loan\", payoff plan January 2045.",
+   "fix": "When nothing is tapped store \"unsure\" (the promised default: count the usual amount as our guess) and draw the \"Not sure\" chip as on, so the screen says what will happen. The Debts row then always says how much of the payment is tax and insurance.",
+   "files": [
+    "modules/overview/setup/view.js",
+    "modules/overview/guesses/estimators/home.js"
+   ]
+  },
+  {
+   "id": "j2-F19",
+   "severity": 4,
+   "reach": "few",
+   "effort": "M",
+   "lens": "task walk (Ana, new phone)",
+   "title": "One debt lives in two forms on two pages; \"+ Add a loan or card\" on Debts throws you onto Net worth, into a form with no rate and no payment",
+   "routes": [
+    "balance/liabilities",
+    "balance/net-worth"
+   ],
+   "evidence": "Debts > \"+ Add a loan or card\": the top bar becomes \"Net worth\", the screen is 1,362 px down a list of nine accounts, and the form asks What to call it, Type (19 choices starting \"College savings (529), Checking ... Crypto\"), Lender (optional), What you owe now, Owed that on (date), Whose it is, More details (currency, share, trust, labels). No interest rate, no monthly payment. After \"Add it\": \"Visa card added. [Next: its rate and payment >]\" leads back to Debts and a second form; that form says \"The balance itself is edited on the Net worth page.\" Remove exists only on Net worth. One credit card = 7 taps, 4 boxes, 3 page changes (shots/32-add-debt.png, shots/33-debt-added.png).",
+   "fix": "One short debt form on the Debts page itself, the same three boxes the questions ask: \"What you owe\", \"Paid a month\", \"Interest rate a year\", with name and kind as chips (Credit card / Car loan / Mortgage / Student loan / Other). It writes the account and the debt in one store.update. \"More details (optional)\" holds lender, date, whose, limit, extra. Edit opens the same form, with Remove. Net worth's debt rows link here.",
+   "files": [
+    "modules/balance/liabilities/view.js",
+    "modules/balance/net-worth/view.js"
+   ]
+  },
+  {
+   "id": "j2-F28",
+   "severity": 4,
+   "reach": "one",
+   "effort": "M",
+   "lens": "task walk (Ana, new phone)",
+   "title": "The home step answers a first-time buyer: an owner who wants a bigger house is told \"$60,000 buys a home of about $247,000\", and two different homes share one row of tiles",
+   "routes": [
+    "goals/house",
+    "overview/setup",
+    "goals/goals"
+   ],
+   "evidence": "Step 7 (top bar \"House down payment\"): \"Saving for a home: Your \"House down payment\" goal of $60,000 buys a home of about $247,000 ...\". Next card \"What your income supports\": tile \"$506,850 Up to about, with 20% down at 6.50%\" beside tile \"$1,540 This home a month\" (that is the $247,000 home): read across, a $506,850 home seems to cost $1,540 a month. The plan holds a home worth $420,000 with $310,000 owed; the money that selling it frees is never mentioned, here or in the goal question, whose help is 43 words about \"VA and USDA loans\", \"closing costs\", \"mortgage insurance\" (shots/50-home.png).",
+   "fix": "When the plan has a home, lead with the move: \"Moving house: selling yours frees about $85,000 (worth $420,000, owe $310,000, about 6% to sell). With the $60,000 you plan to save: $145,000 to put down. That buys up to about $X; your pay supports up to $506,850.\" Never mix two homes in one tile row: one card per home (\"The home your savings buy: $247,000 · $1,540 a month\" / \"The most your pay supports: $506,850 · $3,150 a month\"). In the questions call the tile \"Your next home\" when a home is on file, and move the loan-type sentence into a quiet row \"About down payments\".",
+   "files": [
+    "modules/goals/house/view.js",
+    "modules/goals/house/compute.js",
+    "modules/overview/setup/view.js"
+   ]
+  },
+  {
+   "id": "j2-F18",
+   "severity": 4,
+   "reach": "one",
+   "effort": "M",
+   "lens": "task walk (Ana, new phone)",
+   "title": "Your month's list of bills leaves out the mortgage and car loan that are in its total; the only home row reads \"Home costs · $95 · Rent or mortgage\"",
+   "routes": [
+    "cashflow/expenses"
+   ],
+   "evidence": "Step 2: \"$7,050 Per month\"; fold \"See or change each bill  7 bills\": the seven rows add up to $4,500. The other $2,550 (mortgage 2,100 + car loan 450) is inside the total and inside \"Bills you have to pay $5,149\" but is no row and no line says so. The housing row: \"Home costs / $95 every month · Rent or mortgage · a bill you have to pay\". In the invented family plan the same list does show \"Mortgage payment $1,980\" and \"Car payment $410\" (shots/21-bills-open-b.png).",
+   "fix": "Add read-only rows at the top of the list for each debt payment, drawn like the others with a small \"from Your debts\" tag: \"Mortgage · $2,100 a month · change it on Your debts >\", \"Car loan · $450 a month\"; count them in the fold (\"9 bills\"). Show the seeded row's category as \"Home costs besides the mortgage\", as the questions call it.",
+   "files": [
+    "modules/cashflow/expenses/view.js",
+    "modules/cashflow/expenses/compute.js"
+   ]
+  },
+  {
+   "id": "j2-F14",
+   "severity": 3,
+   "reach": "many",
+   "effort": "M",
+   "lens": "task walk (Ana, new phone)",
+   "title": "Remove uses the browser's own pop-up and has no Undo",
+   "routes": [
+    "shell",
+    "cashflow/expenses",
+    "cashflow/income",
+    "balance/net-worth"
+   ],
+   "evidence": "Expenses: \"Remove Swim lessons\" opens a native confirm \"Remove Swim lessons?\" (on a phone: the system sheet titled with the web address), then \"Swim lessons removed.\" with no Undo. Income: \"Remove Weekend tutoring?\". Net worth: \"Delete Visa card?\" (a third word). ui.confirm is called from 55 module files. Newer pages already offer Undo after a change.",
+   "fix": "core/ui/dom.js line 427 is `export const confirm = (text) => window.confirm(text)`. Replace it for removals with one shared helper (for example ui.removeWithUndo(label, remove, restore)): remove at once, show \"Swim lessons removed. [Undo]\" for about 10 seconds where the row was, restore on Undo. No window.confirm in a household page. One word everywhere: \"Remove\".",
+   "files": [
+    "core/ui/dom.js",
+    "modules/cashflow/expenses/view.js",
+    "modules/cashflow/income/view.js",
+    "modules/balance/net-worth/view.js"
+   ]
+  },
+  {
+   "id": "j2-F31",
+   "severity": 3,
+   "reach": "many",
+   "effort": "M",
+   "lens": "task walk (Ana, new phone)",
+   "title": "The step card at the top of every step takes a quarter of the first screen and sends the eye the wrong way",
+   "routes": [
+    "shell",
+    "cashflow/expenses",
+    "debt/payoff",
+    "balance/liquidity",
+    "insurance/life-needs",
+    "goals/house",
+    "taxes/federal"
+   ],
+   "evidence": "Step 2: \"Your plan · Step 2 of 8 / Your month. Read what is left each month at the top. To change a bill, open See or change each bill. / You can leave any time. Your place is saved. / Show me where\" is 250 px tall; \"at the top\" is the card itself and the $1,245 starts 300 px down; \"Show me where\" scrolls away from that figure to the bill list. Steps 4 to 7: 210 to 235 px; on step 5 the answer's heading starts at y 320 of 844 (shots/20-your-month.png, shots/44-life.png).",
+   "fix": "modules/overview/guide/frame.js: one slim strip (about 64 px): \"Step 2 of 8 · Your month\", the track, and \"Go to Next\" as a small link at the right. The instruction sentence becomes the answer card's own first line where it is needed; \"You can leave any time. Your place is saved.\" shows once and never again; drop \"Show me where\" unless its target is off the first screen, and then name it (\"Jump to your bills\").",
+   "files": [
+    "modules/overview/guide/frame.js",
+    "modules/overview/guide/compute.js"
+   ]
+  },
+  {
+   "id": "j2-F06",
+   "severity": 3,
+   "reach": "many",
+   "effort": "M",
+   "lens": "task walk (Ana, new phone)",
+   "title": "A slipped zero on a big figure goes through unasked ($42,000 home beside a gray guess of $350,000)",
+   "routes": [
+    "overview/setup",
+    "balance/net-worth",
+    "balance/liabilities"
+   ],
+   "evidence": "Question 4 amounts, \"Your home\" (gray guess \"$ 350,000\"): typed 42000, meant 420,000. Continue answered \"Got it: about $103,000 saved and invested in all.\" and moved on. Net worth already has the right idea on edit: \"$500 on file, $5,000 typed. Did it change, or was $500 a typing slip?\" [It changed] [$500 was a mistake] [Let me fix what I typed].",
+   "fix": "In the shared guess box (form kit guess / guessLine): on blur, when the typed figure is under a fifth or over five times the guess, show one amber line under the box, no block: \"$42,000: is a zero missing? Typical here is about $350,000.\" Every box that already carries a guess (the questions, Net worth, Debts) gets it at once. Bolder: one \"Here is what we heard\" screen before the result (see ideas).",
+   "files": [
+    "core/ui/checks.js",
+    "core/ui/dom.js",
+    "modules/overview/setup/view.js"
+   ]
+  },
+  {
+   "id": "j2-F01",
+   "severity": 3,
+   "reach": "few",
+   "effort": "S",
+   "lens": "task walk (Ana, new phone)",
+   "title": "The questions drop a letter from a money box in silence: \"8o000\" becomes $8,000",
+   "routes": [
+    "overview/setup"
+   ],
+   "evidence": "Question 2 \"Pay before tax\": typed 8o000 (o for 0, meant 80,000). The box showed \"8,000\"; Continue asked \"Ana: how often does $8,000 come?\". The list pages' form kit handles the same slip well: Expenses amount \"12o\" keeps my typing, red border, \"Type an amount in numbers, like 4,500.\" (shots/24-expense-added.png).",
+   "fix": "Use the form kit's money box (or its check) for the questions' boxes: keep what was typed, red line \"Type an amount in numbers, like 80,000.\", Continue scrolls to it with \"Fix Ana's pay\" as it already does for a bad year.",
+   "files": [
+    "modules/overview/setup/view.js",
+    "core/ui/checks.js"
+   ]
+  },
+  {
+   "id": "j2-F36",
+   "severity": 3,
+   "reach": "few",
+   "effort": "S",
+   "lens": "task walk (Ana, new phone)",
+   "title": "Steps 3 and 7 ask for a Save I do not need, then the finished plan hands the step back as homework",
+   "routes": [
+    "debt/payoff",
+    "goals/house",
+    "overview/plan"
+   ],
+   "evidence": "Step 3: the only filled button is \"Save plan\" with nothing changed (Extra $0, default order); footer \"Tap Save plan to keep it, or go on: nothing is lost.\"; Next is outlined. Step 7: filled \"Work it out\", footer \"Tap Work it out to keep them, or type yours first, or go on: nothing is lost.\" I went on. Your plan then says \"You've done all 8 steps.\" and, under \"What to do next\": \"2 Work out the home you can afford >\".",
+   "fix": "While nothing on the step was changed, its footer says \"Done.\" and Next is the filled button; \"Save plan\" / \"Work it out\" turn filled (and Next outlined) only once a box or choice changes. A step passed with Next counts as done with the typical figures; \"What to do next\" lists it only when its answer asks for an action.",
+   "files": [
+    "modules/overview/guide/frame.js",
+    "modules/debt/payoff/view.js",
+    "modules/goals/house/view.js",
+    "modules/overview/plan/view.js"
+   ]
+  },
+  {
+   "id": "j2-F38",
+   "severity": 3,
+   "reach": "few",
+   "effort": "S",
+   "lens": "task walk (Ana, new phone)",
+   "title": "\"1 goal behind (it needs about $1,049 more a month)\" while $1,245 is left over every month",
+   "routes": [
+    "overview/plan",
+    "overview/dashboard",
+    "goals/goals"
+   ],
+   "evidence": "Your plan: \"Your goals: 1 goal: 1 goal behind (it needs about $1,049 more a month).\" Dashboard tile: \"1 Goal · 1 goal behind ...\". Goals: \"House down payment behind ... needs $1,049 a month\" and \"Chance of reaching each goal: Under 1 in 10\". Your month: \"$1,245 left over each month\". The two facts are never joined; the goal's own \"Putting in each month\" box sits in \"More details (optional)\".",
+   "fix": "Say the move, not the grade: \"Your next home: put $1,050 of the $1,245 you have left each month toward it and you reach $60,000 by November 2031. [Do that]\" (one tap sets the goal's monthly amount, with Undo). \"Behind\" only when the leftover cannot cover it. In the goal form show \"Putting in each month\" and \"Already set aside\" on the first view.",
+   "files": [
+    "modules/goals/goals/view.js",
+    "modules/overview/plan/view.js",
+    "modules/overview/dashboard/view.js"
+   ]
+  },
+  {
+   "id": "j2-F12",
+   "severity": 3,
+   "reach": "few",
+   "effort": "S",
+   "lens": "task walk (Ana, new phone)",
+   "title": "Leaving the state blank passes in silence; the result then says \"After federal tax (worked out as one return for now)\"",
+   "routes": [
+    "overview/setup",
+    "overview/plan",
+    "cashflow/expenses"
+   ],
+   "evidence": "Question 1: \"Which state do you live in? Choose…\" left alone; Continue said nothing. Result tile: \"$1,245 Left over each month. After federal tax (worked out as one return for now), bills and saving.\" The missing state surfaces only at the foot of Your plan: \"Not counted yet: Your state: pick it on the State tax page ...\". \"One return\" and \"for now\" are builder's words.",
+   "fix": "On Continue with no state, a quiet line on the next screen: \"No state yet: state income tax is left out for now. [Pick it]\". Result tile and Your month: \"After federal tax. No state tax yet: [Add your state]\" (chips open the list in place). Replace \"(worked out as one return for now)\" by plain words (see j2-F35).",
+   "files": [
+    "modules/overview/setup/view.js",
+    "modules/overview/setup/compute.js"
+   ]
+  },
+  {
+   "id": "j2-F40",
+   "severity": 3,
+   "reach": "many",
+   "effort": "M",
+   "lens": "task walk (Ana, new phone)",
+   "title": "Leaving by Next with a half-typed form says nothing; the entry is simply not in the plan",
+   "routes": [
+    "shell",
+    "cashflow/expenses"
+   ],
+   "evidence": "Expenses > Add: typed \"Piano lessons\", 90, then tapped \"Next result: Your debts >\" as someone would who thinks Next saves. The next page opened with no notice; the $90 is not in the plan. Coming Back, the form still held the typing with \"Not saved yet. Undo my typing\" (good), but nothing ever told me to come back.",
+   "fix": "core/place.js already knows a page holds unsaved typing: when the person leaves by Next, \"Continue your plan\" or the menu, carry one amber line to the top of the next page: \"Piano lessons ($90) on Your month was not added. [Go back and add it] [Let it go]\".",
+   "files": [
+    "core/place.js",
+    "core/app.js"
+   ]
+  },
+  {
+   "id": "j2-F43",
+   "severity": 3,
+   "reach": "app",
+   "effort": "M",
+   "lens": "task walk (Ana, new phone)",
+   "title": "The menu shows \"All 158 pages\" and 18 topics but not the eight steps the person is walking",
+   "routes": [
+    "shell"
+   ],
+   "evidence": "Menu opened on step 3: Find a page, Hide amounts, RECENT (Dashboard, Pay off debts, Expenses, Set up my plan, Your plan, All pages, Get started, Our guesses for you: three of them never opened), \"All 158 pages >\", BY TOPIC x 18 (\"Assets and debts\", \"Cash flow and budget\" ...). The step names (Your month, Your debts ...) appear nowhere (shots/30-menu.png). The design log says not to add a second menu or a stepper beyond the track; this keeps the one drawer and re-orders it, so it is the owner's call.",
+   "fix": "Same drawer, re-ordered around the one path: first group \"Your plan · step 3 of 8\" listing the eight steps by their step names with ticks and the current one marked; then Recent (only pages really opened); then one folded row \"Everything else · 158 pages\" holding the topics.",
+   "files": [
+    "core/app.js"
+   ],
+   "ownerDecision": true
+  },
+  {
+   "id": "j2-F41",
+   "severity": 2,
+   "reach": "app",
+   "effort": "S",
+   "lens": "task walk (Ana, new phone)",
+   "title": "Search misses plain words: \"car loan\" finds \"Rental analysis, Renovation, Vehicle\"; \"died\" finds nothing",
+   "routes": [
+    "shell"
+   ],
+   "evidence": "Menu > Find a page: \"if I die\" > Life insurance needs (good); \"died\" > \"browse All pages\"; \"car loan\" > Rental analysis | Renovation | Vehicle (not Debts, not Pay off debts); \"my debts\" > Net worth first, Debts sixth; \"move house\" > Life events first.",
+   "fix": "core/search.js, the PLAIN table: add \"car loan\", \"my loans\", \"what I owe\", \"my debts\", \"credit card debt\" to balance/liabilities and debt/payoff; \"died\", \"if my partner died\", \"death\", \"widow\" to insurance/life-needs; \"move house\", \"moving\", \"bigger house\" to goals/house. Rank a page whose title holds the word above pages that only mention it.",
+   "files": [
+    "core/search.js"
+   ]
+  },
+  {
+   "id": "j2-F32",
+   "severity": 2,
+   "reach": "many",
+   "effort": "S",
+   "lens": "task walk (Ana, new phone)",
+   "title": "The top bar names a different page from the step on six of seven steps",
+   "routes": [
+    "shell",
+    "cashflow/expenses",
+    "debt/payoff",
+    "insurance/life-needs",
+    "retirement/projection",
+    "goals/house",
+    "taxes/federal"
+   ],
+   "evidence": "Step name / top bar: \"Your month\" / \"Expenses\"; \"Your debts\" / \"Pay off debts\"; \"Life insurance for your family\" / \"Life insurance needs\"; \"Your retirement\" / \"Will the money last?\"; \"The home you can afford\" / \"House down payment\"; \"This year's tax\" / \"Federal estimate\". The menu lists only the top-bar names, so \"Your month\" cannot be found there.",
+   "fix": "While a page is shown as a step (guide=plan) the top bar shows the step's name; the menu lists the steps by those names (j2-F43).",
+   "files": [
+    "core/app.js",
+    "modules/overview/guide/frame.js"
+   ]
+  },
+  {
+   "id": "j2-F26",
+   "severity": 2,
+   "reach": "many",
+   "effort": "S",
+   "lens": "task walk (Ana, new phone)",
+   "title": "\"1 of our guesses moved with it.\" after every add, save and remove",
+   "routes": [
+    "cashflow/income",
+    "shell"
+   ],
+   "evidence": "\"Weekend tutoring added. 1 of our guesses moved with it.\"; \"Changes saved: Weekend tutoring, $350 every month. 1 of our guesses moved with it.\"; \"Weekend tutoring removed. 1 of our guesses moved with it.\" Which guess, moved where? It reads as if something of mine was changed behind my back.",
+   "fix": "Name it or drop it (the words are built in core/app.js): \"Our guess for what you put into your plan at work went from $430 to $445, because it follows your pay. [See our guesses]\". When the guess is not shown on this page, say nothing here.",
+   "files": [
+    "core/app.js"
+   ]
+  },
+  {
+   "id": "j2-F33",
+   "severity": 2,
+   "reach": "many",
+   "effort": "S",
+   "lens": "task walk (Ana, new phone)",
+   "title": "\"Some of this uses our guesses: retirement savings at work.\" sits above answers that do not use it",
+   "routes": [
+    "balance/liquidity",
+    "overview/dashboard",
+    "balance/net-worth"
+   ],
+   "evidence": "Step 4 Emergency fund opens with the gray line \"Some of this uses our guesses: retirement savings at work. >\" although the answer counts only the $19,000 in checking and savings, both typed by me. Same line at the top of the Dashboard.",
+   "fix": "The shared line (core/ui/dom.js) is switched on by any guess in a section the page lists under needs (here: accounts, so a guessed retirement balance counts). Narrow it to the guesses the page's answer reads (for Emergency fund: cash accounts and the must-pay bills) and draw nothing when none apply.",
+   "files": [
+    "core/ui/dom.js",
+    "modules/balance/liquidity/module.js"
+   ]
+  },
+  {
+   "id": "j2-F46",
+   "severity": 2,
+   "reach": "many",
+   "effort": "S",
+   "lens": "task walk (Ana, new phone)",
+   "title": "Two filled buttons on a step page whenever its form is open",
+   "routes": [
+    "shell",
+    "cashflow/expenses"
+   ],
+   "evidence": "Step 2 with the add form open: filled \"Add expense\" and filled \"Next: Your debts >\" in one screen (shots/24-expense-added.png). On step 3 the frame already steps Next down beside \"Save plan\".",
+   "fix": "modules/overview/guide/frame.js: draw Next outlined whenever the page shows an open form with a submit button; filled again when the form closes.",
+   "files": [
+    "modules/overview/guide/frame.js"
+   ]
+  },
+  {
+   "id": "j2-F29",
+   "severity": 3,
+   "reach": "one",
+   "effort": "M",
+   "lens": "task walk (Ana, new phone)",
+   "title": "The life insurance answer is right but arrives as a ten-line paragraph that says everything twice, and never asks about cover from work",
+   "routes": [
+    "insurance/life-needs",
+    "insurance/policies",
+    "overview/setup"
+   ],
+   "evidence": "Step 5 hero: \"Ana and Bo need more life insurance\" + one paragraph: \"If Ana died this year, Bo and Child 1 would need about $278,000 to stay on track; no life insurance is on file. Term life insurance until about 2040 (Child 1 turns 22) is the usual way to buy it. If Bo died this year, Ana and Child 1 would need about $64,000 ...; no life insurance is on file. Term life insurance until about 2040 (Child 1 turns 22) is the usual way to buy it.\" Page 2,886 px, both \"How it is worked out\" paragraphs open. Telling the app about cover from work: \"Add a policy you have\" > another page, a 12-box form. With $80,000 on file the hero still says \"would need about $278,000 ...; $80,000 of coverage is on file\": the gap ($198,000) is left to subtract. The child is \"Child 1\" because the questions never ask a name (shots/44-life.png).",
+   "fix": "Hero = heading + two rows: \"If Ana died: about $198,000 short\" / \"If Bo died: about $64,000 short\", then one line \"Term life insurance until about 2040 (when your child is 22) is the usual way to cover it.\" Under it one question per person as chips: \"Life insurance Ana has now: [None] [1 year's pay from work] [2 years' pay] [Type the amount]\", saved as a minimal policy; the answer redraws at once. Fold \"How it is worked out\", \"Social Security for the family\", \"For how long\" as parts (core/ui/more.js). Question 3: optional first name beside each child's birth year; without one, write \"your child\", never \"Child 1\".",
+   "files": [
+    "modules/insurance/life-needs/view.js",
+    "modules/overview/setup/view.js"
+   ]
+  },
+  {
+   "id": "j2-F15",
+   "severity": 3,
+   "reach": "few",
+   "effort": "M",
+   "lens": "task walk (Ana, new phone)",
+   "title": "Add forms show eight or nine boxes at once, and each list page draws its rows a different way",
+   "routes": [
+    "cashflow/expenses",
+    "cashflow/income",
+    "balance/net-worth",
+    "goals/goals"
+   ],
+   "evidence": "Expenses \"+ Add another expense\": What is it, Category (starts on \"Rent or mortgage\" for anything), Amount, How often, \"I must pay this (not optional)\" with a lone tick on its own line under the words, \"Goes up with prices over the years\" (same), Starts mm/dd/yyyy, Ends mm/dd/yyyy: 1,090 px for \"swim lessons, 120 a month\". Income: 9 controls. Rows: Expenses says the amount and the name twice (\"Car, gas and transit / $763 every month · Car, gas, transit · a bill you have to pay / $763 a month / Edit >\", 85 px a row); Net worth has [Edit] and a red [Delete] on each of nine rows and \"as of 11/26/2026\" on every one; the edit form opens under the whole list, away from the tapped row.",
+   "fix": "Form kit: first view = name, amount, how often (chips), the submit button; everything else behind the kit's \"More details (optional)\" fold (so Settings' \"Show every box in forms\" still opens it), whose line shows what it holds (\"Childcare and school · must pay\"). Category guessed from the name, else \"Choose…\", never the first of the list. A tick is one 44 px row, box left of its words. One shared record: title and amount on line one, one quiet word under (\"must pay\" / \"could be cut\"), tap opens the form in place with Remove inside; Net worth adopts it and drops the red buttons.",
+   "files": [
+    "core/ui/dom.js",
+    "core/ui/base.css",
+    "modules/cashflow/expenses/view.js",
+    "modules/cashflow/income/view.js",
+    "modules/balance/net-worth/view.js"
+   ]
+  },
+  {
+   "id": "j2-F11",
+   "severity": 3,
+   "reach": "one",
+   "effort": "S",
+   "lens": "task walk (Ana, new phone)",
+   "title": "The result's first sentence is a fright with no number and no link; its main tile holds nine lines of small print",
+   "routes": [
+    "overview/setup"
+   ],
+   "evidence": "After the questions: \"You did it, Ana. Here is your money so far.\" and directly under it only: \"The people who count on you would be short if an earner died.\" No amount, not tappable; the matching step is 1.5 screens down. Tile \"$1,245 Left over each month\" is 157 px wide and holds \"After federal tax (worked out as one return for now), bills and saving. About $14,900 a year builds up in checking and savings, and $8,200 more goes into retirement.\" beside a nearly empty \"4 months\" tile (shots/19-reveal.png).",
+   "fix": "Keep the heading's own line neutral (\"Four numbers to start with. Rough is fine: you can correct any of them.\"). Show the warning as a fifth tile like the others, with its figure and its way on: \"If one of you died · about $278,000 short · See what would cover it >\". One short line per tile; longer sentences behind the tile's tap.",
+   "files": [
+    "modules/overview/setup/view.js"
+   ]
+  },
+  {
+   "id": "j2-F09",
+   "severity": 3,
+   "reach": "one",
+   "effort": "S",
+   "lens": "task walk (Ana, new phone)",
+   "title": "The spending question asks a mortgage payer to subtract in their head: \"Home, food, car, fun: everything except the loan and card payments\"",
+   "routes": [
+    "overview/setup"
+   ],
+   "evidence": "Question 6: \"Leave out loan and card payments: we already have them ($2,550 a month) ...\" then under the box \"Home, food, car, fun: everything except the loan and card payments we already have.\" Home is the mortgage and car is the car loan. The fold's hint says \"rent, food, car...\" to a home owner (shots/16-q6.png).",
+   "fix": "Write the help from the plan: \"Food, power and phone, petrol, insurance, fun: everything except your mortgage and car loan payments ($2,550, already counted).\" Offer the other way round as a chip under the box: [My number includes the loan payments] which subtracts the $2,550. Fold hint for owners: \"home costs, food, car...\".",
+   "files": [
+    "modules/overview/setup/view.js"
+   ]
+  },
+  {
+   "id": "j2-F21",
+   "severity": 3,
+   "reach": "one",
+   "effort": "S",
+   "lens": "task walk (Ana, new phone)",
+   "title": "\"Debt-free by June 2040\" assumes the car's $450 keeps going onto the mortgage for ten more years, and says so only in small print; the rate I typed as 3.75% shows as 3.8%",
+   "routes": [
+    "debt/payoff",
+    "balance/liabilities"
+   ],
+   "evidence": "Step 3 hero: \"Debt-free by June 2040 / $2,550 a month (the required payments), highest interest rate first: 13 years 7 months and $90,419 of interest.\" Further down: \"Mortgage: June 2040 here because, as the other debts are paid off, their payments move to it. If you keep paying just its own payment, it ends June 2043 ...\". Debts: \"Mortgage 3.8% ...\", \"average rate 3.9%\".",
+   "fix": "Headline the plain case and offer the better one as the move: \"Car loan gone by October 2029. Mortgage gone by June 2043.\" then \"Keep paying the car's $450 onto the mortgage afterwards: done by June 2040, $X less interest. [Do this]\". Fold \"Order\" behind \"More options\". Rates a person typed show up to two decimals (3.75%).",
+   "files": [
+    "modules/debt/payoff/view.js",
+    "core/format.js"
+   ]
+  },
+  {
+   "id": "j2-F05",
+   "severity": 3,
+   "reach": "one",
+   "effort": "S",
+   "lens": "task walk (Ana, new phone)",
+   "title": "First open: six numbered, tappable rows compete with the one button and lead out of the questions; then a second welcome screen",
+   "routes": [
+    "overview/dashboard",
+    "overview/setup"
+   ],
+   "evidence": "Dashboard on a new phone: filled \"Set up my plan >\" and a card \"What your plan will hold\" with rows \"1 Add your accounts and balances\" ... \"6 Look over our guesses\", each a link to a list page (row 1 opens Net worth with an 8-box account form), in a different order from the questions (people come first there). After the button comes a second welcome (\"Let's build your plan ... About 5 minutes ... Let's go\") repeating the promise. The hero says \"on your own computer\" to someone holding a phone (shots/01-first-open.png, shots/02-setup-q1.png).",
+   "fix": "On an empty plan: make the card a plain preview with no numbers and no links (\"people, what comes in, what goes out, what you own and owe, a goal\"), or send every row to its question. \"Set up my plan\" opens Question 1 directly (or the Dashboard of an empty plan is the \"Let's build your plan\" card itself). Hero: \"kept on this phone\".",
+   "files": [
+    "modules/overview/dashboard/view.js",
+    "modules/overview/setup/view.js"
+   ]
+  },
+  {
+   "id": "j2-F42",
+   "severity": 3,
+   "reach": "few",
+   "effort": "M",
+   "lens": "task walk (Ana, new phone)",
+   "title": "\"One question at a time\" is two to 3.3 screens on five of the nine question screens, padded with questions the answers already settle",
+   "routes": [
+    "overview/setup"
+   ],
+   "evidence": "Heights at 390 x 844: Question 2 with two earners 2,771 px (Continue 2.2 screens under the last tap); Question 4 amounts 2,419; Question 3 1,936 to 1,993; Question 5 amounts 1,848. The unchosen tiles stay full size; a 38-year-old sees four Social Security chips and \"Already retired\" one screen after tapping \"I work\"; under \"Ana's retirement savings\" a new question appears: \"Is the $60,000 Ana's alone, or both of yours?\" although Bo has his own box below (shots/13-q4b-match.png); every box carries a two-line \"Our guess: ...\" sentence (one says \"someone aged 40\" to a 38-year-old).",
+   "fix": "After a tile is chosen shrink the trio to one line (\"Ana: I work · Change\"). Question 3: one quiet row \"Social Security: we'll estimate it · Change\" under age 60; no \"Already retired\" for someone who works. Drop \"alone or both\" when each person has a box. One sentence at the top replaces the per-box guess lines (the source behind a small \"why this figure?\"). Two earners: one screen each inside the same question number.",
+   "files": [
+    "modules/overview/setup/view.js"
+   ]
+  },
+  {
+   "id": "j2-F02",
+   "severity": 2,
+   "reach": "few",
+   "effort": "S",
+   "lens": "task walk (Ana, new phone)",
+   "title": "Small word slips a reader notices",
+   "routes": [
+    "overview/setup",
+    "cashflow/expenses",
+    "overview/plan",
+    "household/people"
+   ],
+   "evidence": "\"Our guess: typical full-time pay in the U.S.. Leave it empty\" (two full stops); \"1 of the 4 are our guesses for now.\"; Your month tile \"$7,050 / Per month\" with no noun and the row \"Set your month in one number  leftover or spending\"; Your plan lists \"What you put into your 401(k) a month: about $430\" and the same label again with \"$250\" (whose?); the People page lists states as \"AL, AK, AZ\" while the questions list full names.",
+   "fix": "Trim a trailing full stop from a guess's source before the sentence end (guessLine); \"1 of the 4 is our guess\"; tile label \"Going out each month\" and row \"Give one total instead of bill by bill\"; name the person in a household of two (\"What Ana puts into her plan at work a month\"); full state names on People.",
+   "files": [
+    "core/ui/dom.js",
+    "modules/overview/setup/view.js",
+    "modules/cashflow/expenses/view.js",
+    "modules/overview/guesses/compute.js",
+    "modules/household/people/view.js"
+   ]
+  }
+ ],
+ "ideas": [
+  {
+   "title": "The menu becomes the path",
+   "why": "The person is doing one thing, eight steps, and the drawer offers 158 pages in 18 topics without naming those steps. Putting the steps first makes the app feel like a guided plan instead of a library.",
+   "how": "Same drawer: \"Your plan · step 3 of 8\" with the eight step names and ticks; Recent; one folded row \"Everything else · 158 pages\". Top bar shows the step name while on a step (j2-F43, j2-F32)."
+  },
+  {
+   "title": "\"Here is what we heard\": one receipt screen before the result",
+   "why": "Three of my five honest slips (a dropped letter, a missing zero, a misplaced comma) went through unseen. One screen of 12 plain lines catches them before every answer is built on them.",
+   "how": "After Question 7: \"Ana 38, Bo 40, one child · Pay $80,000 + $55,000 a year · Home $420,000, owe $310,000 at 3.75% ...\", each line tappable back to its question, figures far from typical marked amber, one filled \"Looks right\"."
+  },
+  {
+   "title": "One list-and-form pattern for everything a household keeps",
+   "why": "Income, Expenses, Net worth, Debts, Goals and Policies each draw rows, add forms and removal their own way (9 boxes, red Delete buttons, browser pop-ups, forms a screen away from the tapped row).",
+   "how": "One shared record + sheet in core/ui: row = title, amount, one quiet word; tap opens a 3-box form in place; \"More details (optional)\"; Remove inside with a 10-second Undo; the save note repeats the figure. Seven pages get shorter and alike in one change."
+  },
+  {
+   "title": "\"Moving house\" as its own goal",
+   "why": "A family that owns and wants a bigger home is the commonest home goal after the first purchase, and today it is answered as if they owned nothing.",
+   "how": "When a home is on file the goal tile reads \"Your next home\": sale proceeds after the mortgage and selling costs, plus savings, minus the old payment, gives the price they can move to and the new monthly cost next to today's."
+  },
+  {
+   "title": "Every worry travels with its number and its one move",
+   "why": "\"The people who count on you would be short if an earner died.\", \"1 goal behind\", \"You would owe about $5,281\" each alarm without the next tap. The best moments in the app already do it (\"Visa card costs about $40 a month in interest at 19.9%. Paying it down first saves the most. See my payoff plan\").",
+   "how": "A shared headline shape for Dashboard, result and Your plan: what · how much · one action (\"If one of you died · $198,000 short · See what would cover it\"; \"Next home · $1,050 a month gets you there · Do that\")."
+  },
+  {
+   "title": "Ask the three facts that swing the answers, as chips, where the answer is",
+   "why": "Cover from work, whether the mortgage payment includes tax and insurance, and married or not each moved an answer by thousands of dollars or by years, and each was unasked, skippable in silence, or hidden in a 12-box form.",
+   "how": "A small chip question drawn directly under the answer it changes (life step, debts step, tax step), preselected with what the plan assumes, redrawing the answer on tap."
+  }
+ ],
+ "keep": [
+  "The questions: one filled Continue, the progress bar, and the green echo on the next screen of what was understood (\"Got it: about $11,250 a month before tax. We added Ana's plan at work.\", \"Got it: $324,000 owed in all.\"), plus live feedback while typing (\"38 years old\", \"in 27 years (2053)\").",
+  "Errors that name the fix and take you to it: \"We can't use 198. Type the year as four digits, like 1985.\" with \"Fix Ana's year\"; \"Ana: how often does $8,000 come?\" with \"Show me\"; the list forms' red box that keeps the typing (\"Type an amount in numbers, like 4,500.\").",
+  "Typing is kept across Back, Next and reload, marked \"Not saved yet\" with \"Undo my typing\", and the scroll position comes back.",
+  "Net worth's catch on an edit: \"$500 on file, $5,000 typed. Did it change, or was $500 a typing slip?\" [It changed] [$500 was a mistake] [Let me fix what I typed].",
+  "Gray guesses with \"Skip: use our guesses\": a newcomer can finish every screen with blanks and still get a plan, and \"Make it fit you better\" lists them at the end.",
+  "The path itself: Next at the foot of every step, \"Continue your plan: <step>\" on the Dashboard and off-path pages, \"Back to your plan\", no dead end in 21 screens; and the basics hold everywhere I looked: no sideways scroll at 390 or 320 px, clean dark mode, 44 px targets, 16 px boxes, number pads on money boxes."
+ ],
+ "coverage": "Walked as Ana on a new phone (plan: null), 390 x 844 touch, sandbox, commit d36c246: Dashboard > Set up my plan > all 7 questions (9 screens) > result > steps 2 to 8 > Your plan: 21 screens, 40 taps, 21 typed boxes, 0 dead ends, 12 screens with the action more than a screen down. Reached the goal: household, both incomes, spending, accounts, mortgage and car loan, one goal, and the life-insurance check (clear, believable, actionable; the home and tax answers are not). Add, edit and remove done on Expenses, Income, Net worth (accounts) and Debts; five honest mistakes made (letter in a money box twice, 3-digit year, missing zero, misplaced comma); half-typed form + Back and + Next tested; menu and search tried with plain words; compared with H.family() on 8 pages; 8 key screens re-measured at 320 px and in dark mode (no overflow, no small targets). Read 29 screenshots. Not done: desktop widths, slow CPU, helper (AI / PC) pages, People edit form, Goals add/remove (only its edit form), retirement step folds, printing. All files are under $SP/uxr/r1/j2/ : walk.md (the log with counts), findings.md (47 findings as found, F01 to F47), result.json, shots/ (the \"shots/...\" paths in the evidence are relative to that folder)."
+}

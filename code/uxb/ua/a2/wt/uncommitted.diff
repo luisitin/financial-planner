@@ -1,0 +1,93 @@
+diff --git a/modules/retirement/social-security/module.test.mjs b/modules/retirement/social-security/module.test.mjs
+index fd1af6d..e7da605 100644
+--- a/modules/retirement/social-security/module.test.mjs
++++ b/modules/retirement/social-security/module.test.mjs
+@@ -1183,7 +1183,7 @@ test("#27 view: nothing new in sight by default; the boxes wait under More detai
+   assert.match(textOf(foldOf(r.root)[0]), /Their statement is private, so a best guess is fine: Social Security works out the real amount when asked\. Leave empty if it does not apply\./);
+   // (P5) each box's own name is its visible label, word for word
+   for (const lab of foldOf(r.root)[0].all().filter((e) => e.tagName === "LABEL")) {
+-    const box = lab.all().find((e) => e.tagName === "INPUT");
++    const box = lab.all().find((e) => ["INPUT", "TEXTAREA", "SELECT"].includes(e.tagName));   // the record box and Future earnings wait here too (ua a2 item 10)
+     assert.equal(box.getAttribute("aria-label"), textOf(lab.all().find((e) => e.classList.contains("field-label"))));
+   }
+   assert.match(textOf(foldOf(r.root)[0]), /Still working after you start\? Pay a year/);
+diff --git a/modules/retirement/social-security/view.js b/modules/retirement/social-security/view.js
+index 748adb1..52f7d43 100644
+--- a/modules/retirement/social-security/view.js
++++ b/modules/retirement/social-security/view.js
+@@ -49,8 +49,11 @@ export function render(root, ctx) {
+ 
+   root.append(ui.h("section", { class: "card accent hero" },
+     ui.h("h1", {}, d.hasData ? `${fmt.money(d.householdYearly, cur)} a year from Social Security` : "Social Security"),
+-    ui.h("p", { class: "lede" }, d.hasData ? `In today's dollars, at the claiming ages chosen below. The projection counts it from those ages, rising with inflation.${topUpWords ? ` ${topUpWords}` : ""}${together ? ` ${together}` : ""}` : "Your benefit depends on your best 35 years of earnings and the age you claim. Paste the earnings table from your ssa.gov account, or type the monthly figure your Social Security statement shows at full retirement age."),
+-    ui.h("p", { class: "muted small" }, "ssa.gov > my Social Security > Earnings Record: copy the year and earnings columns and paste them below. Nothing is sent anywhere; this device does the math with the Social Security Administration's own formula."),
++    ui.h("p", { class: "lede" }, d.hasData ? `In today's dollars, at the claiming ages chosen below. The projection counts it from those ages, rising with inflation.${topUpWords ? ` ${topUpWords}` : ""}${together ? ` ${together}` : ""}` : "Type the monthly amount your Social Security statement shows at full retirement age, and pick the age you plan to start."),
++    // the simplest way first (usability review 2026-11-26: the hero led with pasting the ssa.gov earnings table); the record
++    // is one tap away under the form's "More details (optional)"
++    ui.h("p", { class: "muted small" }, d.hasData ? "Nothing is sent anywhere: this device does the math with the Social Security Administration's own formula."
++      : "No statement? Sign in at ssa.gov to see it. To have it worked out from your earnings instead, open \"More details (optional)\" and paste your earnings record. Nothing is sent anywhere."),
+   ));
+   root.append(out);
+   // the way on is a 44 px button, not a word inside a sentence (stress test 2026-11-11, R-A9)
+@@ -81,7 +84,7 @@ export function render(root, ctx) {
+     const ages = p.claimed ? [p.claimAge] : p.ageNow !== null && p.ageNow > 62 ? p.options.map((o) => o.claimAge) : [62, 63, 64, 65, 66, 67, 68, 69, 70];
+     const nearest = ages.reduce((a, b) => (Math.abs(b - p.claimAge) < Math.abs(a - p.claimAge) ? b : a), ages[0]);
+     const claimSel = ui.select(ages.map((a, i) => ({ value: String(a), label: !p.claimed && p.ageNow > 62 && i === 0 && !Number.isInteger(a) ? `now (${ageWords(a)})` : a === (p.fra?.years ?? 67) && !(p.fra?.months) ? `${a} (full retirement age)` : ageWords(a) })), String(nearest), { "aria-label": "Claiming age" });
+-    const recordBox = ui.h("textarea", { rows: 5, placeholder: "2024\t$69,000\n2023\t$66,500\n...", "aria-label": "Earnings record" }, (p.record ?? []).map((r) => `${r.year}\t${r.earnings}`).join("\n"));
++    const recordBox = ui.h("textarea", { rows: 5, placeholder: "2024\t$69,000\n2023\t$66,500\n...", "aria-label": "Earnings record from ssa.gov" }, (p.record ?? []).map((r) => `${r.year}\t${r.earnings}`).join("\n"));
+     const typedIn = ui.input({ type: "number", value: p.claimed && p.source !== "none" ? Math.round(p.monthly * 100) / 100 : p.monthlyAtFRA ?? "", min: 0, step: "10", inputmode: "decimal", placeholder: "e.g. 2800", "aria-label": p.claimed ? `What ${who} ${gets} a month now` : "Monthly benefit at full retirement age" });
+     const futureSel = ui.select([{ value: "same", label: "keep earning about the same until I retire" }, { value: "none", label: "no more earnings from now" }], p.futureEarnings, { "aria-label": "Future earnings" });
+     const saidHere = ui.h("div");   // a word under the Save button when there was nothing to save
+@@ -118,7 +121,14 @@ export function render(root, ctx) {
+       ui.field(L.workPay, workPay.box, "from a job or a business, before tax; leave empty if not"),
+     ];
+     const casesHeld = [...EX, "workingEarnings"].some(holds);
+-    const moreLine = ui.moreFold(caseFields, { label: p.claimed ? (askEx ? "Divorced, or still working?" : "Still working?") : undefined, submitLabel: `Save ${whose} Social Security`, held: casesHeld });
++    // someone not yet paid: the amount from the statement and the age first; the earnings record and future earnings wait
++    // in "More details (optional)", open by itself when a record is on file (usability review 2026-11-26). Someone already
++    // paid: the boxes as before, inside "Correct these, ..."
++    const simple = !p.claimed;
++    const recordField = ui.field("Earnings record from ssa.gov", recordBox, simple ? "sign in at ssa.gov, open Earnings Record, copy the year and earnings columns and paste them here: one year per line" : "one year per line: year and earnings");
++    const futureField = p.claimed || (p.ageNow !== null && p.ageNow >= 70) ? null : ui.field("Future earnings", futureSel);
++    const recordHeld = (p.record ?? []).length > 0 || p.futureEarnings === "none";
++    const moreLine = ui.moreFold(simple ? [recordField, futureField, ...caseFields].filter(Boolean) : caseFields, { label: p.claimed ? (askEx ? "Divorced, or still working?" : "Still working?") : undefined, submitLabel: `Save ${whose} Social Security`, held: casesHeld || (simple && recordHeld) });
+     const save = () => {
+       // what to store is decided in compute.js (saveFigures, tested there): for someone already paid, an unchanged amount
+       // changes nothing and the claim age on file stays; a different amount goes on the Income line that pays it when it
+@@ -171,7 +181,7 @@ export function render(root, ctx) {
+       // a corrected amount says where it went, and a record set aside says so and how to bring it back
+       const onIncome = r.addLine !== null ? `, added to the Income page as "${possessive(p)} Social Security"` : r.line ? ", on the Income page too" : "";
+       pending = r.recordRemoved || r.recordPasted || r.line || r.addLine !== null
+-        ? `Saved: ${who} ${gets} ${amount} a month${onIncome}.${r.recordRemoved ? ` The earnings record was removed, so this amount is the one the plan counts. To use the record again, paste it back under "Earnings record from ssa.gov" and tap Save.`
++        ? `Saved: ${who} ${gets} ${amount} a month${onIncome}.${r.recordRemoved ? ` The earnings record was removed, so this amount is the one the plan counts. To use the record again, paste it back under "Earnings record from ssa.gov" (in "More details (optional)") and tap Save.`
+           : r.recordPasted ? ` The earnings record you pasted was not kept, so this amount is the one the plan counts. To use the record instead, paste it again, leave the amount as it is, and tap Save.` : ""}`
+         : r.removed ? `Removed: the plan now counts no Social Security for ${who}. To put it back, paste the earnings record or type the monthly figure and tap Save.`
+         : read.read ? `${NameOf(p.name)} Social Security saved, from ${read.read} ${read.read === 1 ? "year" : "years"} of earnings.`
+@@ -204,10 +214,11 @@ export function render(root, ctx) {
+         const submit = ui.h("button", { type: "submit" }, `Save ${whose} Social Security`);
+         const form = [
+           ui.h("form", { class: "form", noValidate: true, onSubmit: (e) => { e.preventDefault(); save(); } },
++            simple ? ui.field("Monthly benefit at full retirement age", typedIn, "the figure on your Social Security statement") : null,
+             p.claimed || old70 ? null : ui.field("Claim at age", claimSel, p.ageNow !== null && p.ageNow > 62 ? `From now to 70; each year of waiting adds about 8%` : "62 is the earliest, 70 the latest; each year of waiting adds about 6-8%"),
+-            ui.field("Earnings record from ssa.gov", recordBox, "one year per line: year and earnings"),
+-            ui.field(p.claimed ? `What ${who} ${gets} a month now` : "If you have no record: monthly benefit at full retirement age", typedIn, p.claimed ? "before Medicare is taken out, as on the yearly benefit letter" : "the figure on your Social Security statement"),
+-            p.claimed || (p.ageNow !== null && p.ageNow >= 70) ? null : ui.field("Future earnings", futureSel),
++            simple ? null : recordField,
++            simple ? null : ui.field(`What ${who} ${gets} a month now`, typedIn, "before Medicare is taken out, as on the yearly benefit letter"),
++            simple ? null : futureField,
+             moreLine,
+             ui.row(submit,
+               none ? ui.button(`Undo: ${who} may get it`, () => setNone(false), { class: "secondary" }) : missing.has(p.id) ? ui.button(`${Who} won't get Social Security`, () => setNone(true), { class: "secondary" }) : null),
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index b19bf3b..e14820a 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -70,7 +70,7 @@
+   "retirement/projection": {"checks":{"S10":7}},
+   "retirement/roth-conversions": {"plan":{"words":310,"figs":22}},
+   "retirement/sequence-risk": {"plan":{"words":170,"figs":13}},
+-  "retirement/social-security": {"plan":{"words":260,"figs":19,"boxes":4}},
++  "retirement/social-security": {"plan":{"words":230,"figs":19,"boxes":2}},
+   "retirement/withdrawal-order": {"plan":{"words":180,"figs":10}},
+   "retirement/withdrawal-strategy": {"plan":{"words":310,"figs":13}},
+   "scenarios/advisor-plan": {"plan":{"words":210,"boxes":16},"empty":{"words":140}},

@@ -1,0 +1,164 @@
+From a7bbb5c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 26 Nov 2026 17:44:22 +0000
+Subject: [PATCH 1/8] Printing a page prints the page alone
+
+The browser's Print on any page printed the app around it: the top
+bar, on a wide screen the menu, every button, gray paper, cards cut in
+two (tester item F-035). One print block at the end of
+core/ui/base.css: the shell, what it draws above and below the page,
+buttons, chips and the marks that say a row opens are not printed; a
+card that held only a title and buttons leaves no empty box; the
+colours are the light ones whatever the phone or Settings asks; cards
+have no shadow and stay whole when they fit. The 1 px line that speaks
+to a screen reader sat under the page and cost a blank second sheet:
+nothing of the body but the app is printed.
+
+Checked with page.pdf and print emulation on the invented family: Net
+worth 2 sheets to 1, the same 22 amounts; Plan summary and the
+Retirement report, which print through their own sheet, keep their 4
+and 3 sheets and every amount.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md            |  1 +
+ core/ui/base.css        | 35 +++++++++++++++++++++
+ tests/base-css.test.mjs | 69 +++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 105 insertions(+)
+ create mode 100644 tests/base-css.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 60f92aa..dd0e55d 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Printing a page from the browser now prints the page alone (tester item F-035): Net worth for the invented family Ana and Bo came out on two sheets with the top bar, the whole menu on a computer, every Edit and Delete button cut off at the paper's edge and gray paper; it is now one sheet with the four tiles ($287,100 net worth, $572,700 owned, $285,600 owed, $177,000 invested for later), the accounts and the history, on white, also from a phone set to dark. No top bar, menu, buttons, chips or Next card; cards have no shadow and stay whole on a sheet when they fit; the gray "Some of this uses our guesses" row stays. The reports print through their own sheet as before (Plan summary 4 sheets, Retirement report 3, the same amounts).
+ - [builder:claude-b] Human capital's "How steady is each job?" row says it in plain words: for the invented family Ana and Bo it read "average, average" and now reads "both average"; with Bo's job set to the swinging kind it reads "Ana: average, Bo: uneven", and that choice itself now reads "Uneven (commission, a start-up, your own business)" (it said "Volatile"); a second adult with no name reads "Person 2", never a second "You". No figure moves.
+ - [builder:claude-b] Step by step says how long "Build my plan" takes once: for the invented family Ana and Bo the row read "... About 20 minutes in all; stop any time." and then "About 20 minutes. 1 of 8 steps is already in your plan."; it now reads "A few easy questions, then a quick look at each step." and "About 20 minutes. 1 of 8 steps is already in your plan.", and the guide's own page says the minutes and "stop any time" once.
+ - [builder:claude-b] Set up my plan's last screen now offers a way to add a missing Social Security figure, as Quick answers, Your plan and the Timeline do: for the invented retired couple Ruth and Sam, the Retirement tile still reads "On track", "If nothing changes, even without Sam's Social Security.", "The money lasts", and right under it a quiet "Add Sam's Social Security ›" opens the Social Security page on Sam's part, open (it was shut under the page's opening); Back returns, and once Sam's figure is saved the tile reads "If nothing changes." with no link. Nothing else on the screen moves for any invented household.
+diff --git a/core/ui/base.css b/core/ui/base.css
+index c7e96b1..185f1a5 100644
+--- a/core/ui/base.css
++++ b/core/ui/base.css
+@@ -366,3 +366,38 @@ tr.clickable:hover { background: var(--panel-2); }
+ .scroll-hint > pre { margin: 0; }
+ .doc-foot { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); display: grid; gap: 12px; }
+ @media (prefers-reduced-motion: reduce) { .fold .fold-chev, .scroll-hint::after { transition: none; } }
++
++/* ---- printing a page (F-035): the page alone, on white, in ink. The reports print through their own sheet
++   (modules/reports/report-kit.js), whose rules are !important and come later; nothing here is for the screen. */
++@media print {
++  /* light, whatever the phone or Settings > Screen asks: as specific as the two dark blocks at the top, and after them */
++  :root:not([data-theme="light"]), :root[data-theme] {
++    --bg: #ffffff; --panel: #ffffff; --panel-2: #f8f9fb; --text: #16181d; --text-2: #4b5563; --muted: #6b7280;
++    --line: #e5e7eb; --line-2: #d1d5db;
++    --accent: #2563eb; --accent-soft: #e8efff; --accent-ink: #1d4ed8; --on-accent: #ffffff;
++    --ok: #15803d; --ok-soft: #e6f4ea; --warn: #b45309; --warn-soft: #fdf1e0; --bad: #b91c1c; --bad-soft: #fde8e8;
++    --shadow: none; --shadow-lg: none;
++    color-scheme: light;
++  }
++  @page { margin: 14mm 12mm; }
++  html, body { background: #fff; }
++  /* the app around the page (top bar, menu, what the shell draws above and below the page: the step bar, the Next card,
++     the "Continue your plan" row; the gray "uses our guesses" row stays, a reason to doubt a figure) and everything a finger
++     would use: buttons, chips, the marks that say a row opens. Nothing of the body but the app: the 1 px line that speaks to
++     a screen reader sat under the page and cost a blank second sheet */
++  body > :not(#app), #topbar, #sidebar, #scrim, #sync-bar, .nav-skip, .save-echo, .place-cue, .place-hint, .place-kept,
++  #content > :not([data-page]):not(.page-list),
++  button, .btn, .chips, .form-actions, .notice-actions, .fold-chev, .stat-chev { display: none !important; }
++  /* a row of nothing but buttons, and a card that held only its title and such rows ("More on this") */
++  .row:not(:has(> :not(button):not(.btn))),
++  .card:has(> h2):has(> .row):not(:has(> :not(h2):not(.row:not(:has(> :not(button):not(.btn)))))) { display: none; }
++  #app { min-height: 0; }
++  #content { max-width: none; margin: 0; padding: 0; }
++  .card, .stat, .notice, .action { box-shadow: none; break-inside: avoid; }
++  .card.accent { background: none; border-color: var(--line); }
++  h1, h2, h3 { break-after: avoid; }
++  tr, .records li, .page-list li { break-inside: avoid; }
++  .table-wrap { overflow: visible; margin: 0; padding: 0; }
++  .chat { max-height: none; overflow: visible; }
++  a { color: inherit; }
++}
+diff --git a/tests/base-css.test.mjs b/tests/base-css.test.mjs
+new file mode 100644
+index 0000000..3344b84
+--- /dev/null
++++ b/tests/base-css.test.mjs
+@@ -0,0 +1,69 @@
++// tests/base-css.test.mjs -- rules of core/ui/base.css that a browser check proved once and a later edit could lose:
++// printing only the page (F-035).
++import test from "node:test";
++import assert from "node:assert/strict";
++import fs from "node:fs";
++
++const CSS = fs.readFileSync(new URL("../core/ui/base.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
++const tokens = (block) => Object.fromEntries([...block.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
++/** The text between the braces that open at `from` (nested braces counted). */
++function braces(text, from) {
++  const open = text.indexOf("{", from);
++  let depth = 0;
++  for (let i = open; i < text.length; i++) {
++    if (text[i] === "{") depth++;
++    else if (text[i] === "}" && --depth === 0) return text.slice(open + 1, i);
++  }
++  throw new Error("unbalanced braces");
++}
++const PRINT = braces(CSS, CSS.indexOf("@media print"));
++/** The declarations of the rule in the print block whose selector list holds `needle`. */
++const printRule = (needle) => { const m = [...PRINT.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find((x) => x[1].includes(needle)); assert.ok(m, `the print block has a rule for ${needle}`); return { selectors: m[1].replace(/\s+/g, " ").trim(), body: m[2] }; };
++
++test("F-035: there is one print block, last in the file, and it is the only place that hides the shell", () => {
++  assert.equal(CSS.split("@media print").length - 1, 1);
++  const start = CSS.indexOf("@media print"), end = CSS.indexOf("{", start) + 1 + PRINT.length + 1;
++  assert.equal(CSS.slice(end).trim(), "", "nothing follows the print block: it wins over every rule of equal weight above it");
++  assert.doesNotMatch(CSS.slice(0, CSS.indexOf("@media print")), /#topbar[^{]*\{[^}]*display: none/, "on screen the top bar is never hidden");
++});
++
++test("F-035: printing hides the app around the page and everything a finger would use", () => {
++  const hide = printRule("#topbar");
++  assert.match(hide.body, /display: none !important;/);
++  for (const s of ["body > :not(#app)", "#topbar", "#sidebar", "#scrim", "#sync-bar", ".nav-skip", ".save-echo", "button", ".btn", ".chips", ".form-actions", ".fold-chev", ".stat-chev"]) {
++    assert.ok(hide.selectors.split(",").map((x) => x.trim()).includes(s), `${s} is not printed`);
++  }
++  // what the shell draws above and below the page (the step bar, the Next card, "Continue your plan") goes; the page and the
++  // gray "Some of this uses our guesses" row (a .page-list, a reason to doubt a figure) stay
++  assert.ok(hide.selectors.includes("#content > :not([data-page]):not(.page-list)"));
++  assert.doesNotMatch(hide.selectors, /\.card|\.notice(?!-actions)|\.stat(?!-chev)|\.records|table|input|svg/, "no card, notice, tile, row, table, box or chart is hidden");
++  // a row of buttons only, and a card that held only its title and such rows, leave no empty box on the paper
++  const empty = printRule(".row:not(:has(> :not(button):not(.btn)))");
++  assert.match(empty.body, /display: none;/);
++  assert.ok(empty.selectors.includes(".card:has(> h2):has(> .row):not(:has("), "only a card with a title and a row of buttons, never one with other content");
++});
++
++test("F-035: a printout is light whatever the phone or Settings > Screen asks, with every colour of the light palette", () => {
++  const light = tokens(CSS.slice(CSS.indexOf(":root {"), CSS.indexOf("}", CSS.indexOf(":root {"))));
++  const rule = printRule(":root[data-theme]");
++  // as specific as the two dark blocks (one attribute or :not() on :root) and after them, so it wins in both
++  assert.equal(rule.selectors, ':root:not([data-theme="light"]), :root[data-theme]');
++  const printed = tokens(rule.body);
++  const dark = tokens(CSS.slice(CSS.indexOf(':root[data-theme="dark"] {'), CSS.indexOf("}", CSS.indexOf(':root[data-theme="dark"] {'))));
++  for (const k of Object.keys(dark)) {
++    assert.ok(k in printed, `${k} (set in dark mode) is set back for print`);
++    if (!k.startsWith("--shadow") && k !== "--bg") assert.equal(printed[k].toLowerCase(), light[k].toLowerCase(), `${k} prints as in light mode`);
++  }
++  assert.equal(printed["--bg"], "#ffffff", "the paper is white, not the screen's gray");
++  assert.equal(printed["--shadow"], "none"); assert.equal(printed["--shadow-lg"], "none");
++  assert.match(rule.body, /color-scheme: light;/);
++  assert.match(printRule("html, body").body, /background: #fff;/);
++});
++
++test("F-035: cards print without a shadow and whole when they fit; the page uses the paper's width", () => {
++  const card = printRule(".card, .stat");
++  assert.match(card.body, /box-shadow: none;/); assert.match(card.body, /break-inside: avoid;/);
++  assert.match(PRINT, /\n\s*#content \{ max-width: none; margin: 0; padding: 0; \}/);
++  assert.match(printRule(".table-wrap").body, /overflow: visible;/, "a wide table is not cut at a scroll box's edge");
++  assert.match(PRINT, /@page \{ margin: 14mm 12mm; \}/);
++});
+-- 
+2.43.0
+

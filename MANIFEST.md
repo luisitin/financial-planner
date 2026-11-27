@@ -1,6 +1,6 @@
-# Manifest (2026-11-26 17:21 UTC)
+# Manifest (2026-11-27 00:42 UTC)
 
-Shared branch tip when this was made: 43cb4f0; main: d36c246
+Shared branch tip when this was made: 5f87d16; main: d36c246
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
@@ -19,11 +19,35 @@ worktree: $SP/uxb/ua/a1/wt
 base (a commit on the shared branch): 43cb4f0
 head when packaged: 43cb4f0
 commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 9981-a612-0fdf-c8e7-e55c-9ebc-3583-c639-ad69-20eb
+files with unsaved edits: 13 (uncommitted.diff, on top, git apply --index)
+tree: 0a5b-2f3f-a7f4-b653-5515-b7c3-99d4-79d7-55dd-5f1d
 
 ### code/uxb/ua/a2/wt
 worktree: $SP/uxb/ua/a2/wt
+base (a commit on the shared branch): 43cb4f0
+head when packaged: 091b70f
+commits above base: 8 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 3 (uncommitted.diff, on top, git apply --index)
+tree: f7d5-b314-b7f5-d28a-20d6-e4d6-5110-6615-2b42-b48a
+  091b70f Rent or buy: the "Buying pulls ahead" tile says its answer once
+  47ec573 Side income: twelve empty boxes wait one tap away, the tax in one sentence
+  1e3f883 Future pay: "How steady is each job?" is a part like the others
+  cb9166e Charts label their side in round steps
+  ae76019 The gray guesses row keeps proper names as written
+  d4ca540 A folded part with our guesses says "5 we guessed"
+  8a55153 Links inside a document take a 44 px tap
+  a7bbb5c Printing a page prints the page alone
+
+### code/uxb/ub/b1/wt
+worktree: $SP/uxb/ub/b1/wt
+base (a commit on the shared branch): 43cb4f0
+head when packaged: 43cb4f0
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 9981-a612-0fdf-c8e7-e55c-9ebc-3583-c639-ad69-20eb
+
+### code/uxb/ub/b2/wt
+worktree: $SP/uxb/ub/b2/wt
 base (a commit on the shared branch): 43cb4f0
 head when packaged: 43cb4f0
 commits above base: 0 (commits/*.patch, in order, git am -3)
@@ -82,7 +106,19 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/rv/b-doc/commits/0001-Document-reader-a-pay-stub-fills-and-checks-the-401-.patch
 - code/rv/b-doc/commits/0002-Import-the-bank-s-Quicken-or-QuickBooks-file-OFX-QFX.patch
 - code/uxb/ua/a1/wt/BASE.txt
+- code/uxb/ua/a1/wt/uncommitted.diff
 - code/uxb/ua/a2/wt/BASE.txt
+- code/uxb/ua/a2/wt/commits/0001-Printing-a-page-prints-the-page-alone.patch
+- code/uxb/ua/a2/wt/commits/0002-Links-inside-a-document-take-a-44-px-tap.patch
+- code/uxb/ua/a2/wt/commits/0003-A-folded-part-with-our-guesses-says-5-we-guessed.patch
+- code/uxb/ua/a2/wt/commits/0004-The-gray-guesses-row-keeps-proper-names-as-written.patch
+- code/uxb/ua/a2/wt/commits/0005-Charts-label-their-side-in-round-steps.patch
+- code/uxb/ua/a2/wt/commits/0006-Future-pay-How-steady-is-each-job-is-a-part-like-the.patch
+- code/uxb/ua/a2/wt/commits/0007-Side-income-twelve-empty-boxes-wait-one-tap-away-the.patch
+- code/uxb/ua/a2/wt/commits/0008-Rent-or-buy-the-Buying-pulls-ahead-tile-says-its-ans.patch
+- code/uxb/ua/a2/wt/uncommitted.diff
+- code/uxb/ub/b1/wt/BASE.txt
+- code/uxb/ub/b2/wt/BASE.txt
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
 - code/w1/build-place/BASE.txt
@@ -285,15 +321,39 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/ux/synth/themes/UI-TARGET.md
 - sp/ux/synth/themes/UI-UNDO.md
 - sp/ux/walk-wf.js
+- sp/uxb/claim-ub.py
 - sp/uxb/claim-ux.py
+- sp/uxb/ua/a1/build.md
+- sp/uxb/ua/a1/design.md
+- sp/uxb/ua/a2/build.md
+- sp/uxb/ua/a2/design.md
+- sp/uxb/ux-fix-batch-2.js
 - sp/uxb/ux-fix-batch-wf_4823a96a-aa7.js
+- sp/uxb/ux-review-lean.js
 - sp/uxb/ux-review-wave-1-wf_9fafe5bd-37b.js
 - sp/uxb/ux-review-wave-2-wf_f8af071d-d08.js
+- sp/uxr/r1/backlog.md
+- sp/uxr/r1/digest.md
+- sp/uxr/r1/j1/findings.asfound.md
+- sp/uxr/r1/j1/findings.md
+- sp/uxr/r1/j1/result.json
 - sp/uxr/r1/j1/walk.md
 - sp/uxr/r1/j2/findings.md
+- sp/uxr/r1/j2/result.json
 - sp/uxr/r1/j2/walk.md
+- sp/uxr/r1/j3/findings.md
+- sp/uxr/r1/j3/walk.md
+- sp/uxr/r1/j4/findings.md
+- sp/uxr/r1/j4/walk.md
 - sp/uxr/r1/p1/findings.md
+- sp/uxr/r1/p1/result.json
 - sp/uxr/r1/p2/findings.md
+- sp/uxr/r1/p2/result.json
+- sp/uxr/r1/p3/findings.md
+- sp/uxr/r1/p4/findings.md
+- sp/uxr/r1/p5/findings.md
+- sp/uxr/r1/p5/result.json
+- sp/uxr/r1/p6/findings.md
 - sp/w1/accept-forms/B1.mjs
 - sp/w1/accept-forms/B10.mjs
 - sp/w1/accept-forms/B11.mjs

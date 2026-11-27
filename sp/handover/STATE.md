@@ -22,6 +22,20 @@ So the same session carries on as builder and designer; nothing of the 000 FINAL
   - Next: batches from backlog.json (the shared pieces first, then the main path, the monthly routine, the deep pages), then the per-topic tracks of backlog-pages.json by value. Land each batch the usual way (section 000x and PROMPT.md section 6), mark F-024/F-027/F-035/F-037 fixed in docs/FEEDBACK.md at the landing of ua, add the design-log entries, release the Claims line and claim the next batch.
 - The scheduled task "Update the planner pipeline page" still fires into this session every 6 hours; the page now has a rail for batch ua and the review under "Before the line".
 
+### Update 2026-11-27 00:55 UTC (after the 5-hour limit cut the first run)
+- The first run of the review and of batch ua hit the 5-hour usage limit after 40 minutes (26% of the week gone). Finished:
+  walks j1, j2 and audits p1, p2. Half done (findings.md only): j3, j4, p3, p4. The other reviewers never started and are NOT
+  being re-run in full: the lead wrote the backlog by hand: `sp/uxr/r1/backlog.md` (read it first; `digest.md` is one line per
+  finding).
+- Running since 00:37 UTC: batch ua resumed (run wf_705e6dd9-d66, script `sp/uxb/ux-fix-batch-2.js`, args in
+  `sp/uxb/ua/args2.json`, builders continue in their worktrees); batch ub, four tracks b1..b4 (run wf_08b9c641-82c, same
+  script; briefs are that run's args); nine lean audits p5..p13 (run wf_00c63eb3-7a2, script `sp/uxb/ux-review-lean.js`).
+  To resume any of them after a cut: Workflow({scriptPath, resumeFromRunId, args: the same}); builders and reviewers read
+  their own build.md / findings.md and continue.
+- The script takes `buildModel` (builders and fixers) and `criticModel`; ua and ub run with buildModel "opus".
+- Workboard: batch ub claimed at 5f87d16 (branch only; main is still d36c246), with the notes for claude-a.
+- Landing order: ua first (it holds base.css, dom.js, more.js), then ub's tracks as each passes its recheck; then claim uc.
+
 ## 000. The NEW claude-b session, 2026-11-13 (newest; read first, it supersedes 00 where they differ)
 
 - **16:55 UTC.** Stress tests simple first is LANDED and LIVE: `16ecb10` + `d996b42` (the old `5c23874`, `bb55767`), then

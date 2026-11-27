@@ -1,0 +1,93 @@
+From 8a55153 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 26 Nov 2026 17:44:41 +0000
+Subject: [PATCH 2/8] Links inside a document take a 44 px tap
+
+On the Docs page the links inside the text were 19 px tall (tester
+item F-027). Padding on the inline link gives each a 44 px tap and
+moves no line: 5 px above and 20 px below, so links on lines that
+follow each other meet at the text's own edges instead of the later
+one lying over the lower third of the one above it.
+
+The sticky top bar covering what a tap scrolls to at 320 px was
+looked for on Net worth with five invented households and not found:
+html has had scroll-padding-top of the bar plus 12 px since 5fc5273,
+and the kit's reveal and the shell's place memory stop under the bar.
+A test now pins that rule.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md            |  1 +
+ core/ui/base.css        |  4 ++++
+ tests/base-css.test.mjs | 21 ++++++++++++++++++++-
+ 3 files changed, 25 insertions(+), 1 deletion(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index dd0e55d..5aed703 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] On the builders' Docs page a link inside the text now takes a full 44 px tap (tester item F-027): "MIT license", "AGENTS.md" and "docs/PLAN.md" were 19 px tall; the text itself does not move by a pixel. A test now also holds the room an element scrolled into view keeps under the top bar (68 px), checked at 320 px on Net worth: nothing a tap brings up is covered.
+ - [design:claude-b] Printing a page from the browser now prints the page alone (tester item F-035): Net worth for the invented family Ana and Bo came out on two sheets with the top bar, the whole menu on a computer, every Edit and Delete button cut off at the paper's edge and gray paper; it is now one sheet with the four tiles ($287,100 net worth, $572,700 owned, $285,600 owed, $177,000 invested for later), the accounts and the history, on white, also from a phone set to dark. No top bar, menu, buttons, chips or Next card; cards have no shadow and stay whole on a sheet when they fit; the gray "Some of this uses our guesses" row stays. The reports print through their own sheet as before (Plan summary 4 sheets, Retirement report 3, the same amounts).
+ - [builder:claude-b] Human capital's "How steady is each job?" row says it in plain words: for the invented family Ana and Bo it read "average, average" and now reads "both average"; with Bo's job set to the swinging kind it reads "Ana: average, Bo: uneven", and that choice itself now reads "Uneven (commission, a start-up, your own business)" (it said "Volatile"); a second adult with no name reads "Person 2", never a second "You". No figure moves.
+ - [builder:claude-b] Step by step says how long "Build my plan" takes once: for the invented family Ana and Bo the row read "... About 20 minutes in all; stop any time." and then "About 20 minutes. 1 of 8 steps is already in your plan."; it now reads "A few easy questions, then a quick look at each step." and "About 20 minutes. 1 of 8 steps is already in your plan.", and the guide's own page says the minutes and "stop any time" once.
+diff --git a/core/ui/base.css b/core/ui/base.css
+index 185f1a5..d95a661 100644
+--- a/core/ui/base.css
++++ b/core/ui/base.css
+@@ -359,6 +359,10 @@ tr.clickable:hover { background: var(--panel-2); }
+ .doc table { font-size: var(--fs-sm); }
+ .doc td, .doc th { white-space: normal; min-width: 14ch; vertical-align: top; }
+ .doc .table-wrap { margin: 0; padding: 0; }
++/* a link inside the text takes a 44 px tap without moving a line (F-027): padding on an inline box changes no line's
++   height. More below than above: links on lines that follow each other (a list of documents) then meet at the text's own
++   edges, instead of the later link lying over the lower third of the one above it */
++.doc a { padding: 5px 0 20px; }
+ /* a fade on the right edge of a box that scrolls sideways, while there is more to see */
+ .scroll-hint { position: relative; margin: 10px 0; }
+ .scroll-hint::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 36px; pointer-events: none; opacity: 0; transition: opacity .15s; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: linear-gradient(to right, transparent, var(--panel)); }
+diff --git a/tests/base-css.test.mjs b/tests/base-css.test.mjs
+index 3344b84..8453636 100644
+--- a/tests/base-css.test.mjs
++++ b/tests/base-css.test.mjs
+@@ -1,5 +1,6 @@
+ // tests/base-css.test.mjs -- rules of core/ui/base.css that a browser check proved once and a later edit could lose:
+-// printing only the page (F-035).
++// printing only the page (F-035), a 44 px tap on a link inside a rendered document (F-027), and the room an element
++// scrolled into view keeps under the sticky top bar.
+ import test from "node:test";
+ import assert from "node:assert/strict";
+ import fs from "node:fs";
+@@ -20,6 +21,24 @@ const PRINT = braces(CSS, CSS.indexOf("@media print"));
+ /** The declarations of the rule in the print block whose selector list holds `needle`. */
+ const printRule = (needle) => { const m = [...PRINT.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find((x) => x[1].includes(needle)); assert.ok(m, `the print block has a rule for ${needle}`); return { selectors: m[1].replace(/\s+/g, " ").trim(), body: m[2] }; };
+ 
++test("an element scrolled into view lands under the sticky top bar, with room to spare", () => {
++  assert.match(CSS, /html \{ scroll-padding-top: calc\(var\(--topbar\) \+ 12px\); \}/);
++  assert.match(CSS, /#topbar \{ position: sticky; top: 0;[^}]*height: var\(--topbar\);/, "the bar is as tall as the token the padding uses");
++});
++
++test("F-027: a link inside a rendered document takes a 44 px tap and moves no line", () => {
++  const m = /\.doc a \{([^}]*)\}/.exec(CSS);
++  assert.ok(m, "core/ui/base.css has .doc a");
++  const pad = /padding:\s*(\d+)px 0 (\d+)px;/.exec(m[1]);
++  assert.ok(pad, "vertical padding only, in px");
++  // the link's own box is at least 19 px at the usual text size (15 px text): 19 + 25 = 44
++  assert.ok(Number(pad[1]) + Number(pad[2]) >= 25, "at least 25 px of padding around a 19 px line of text");
++  // links on lines that follow each other (24 px apart, 19 px of text): the room over a link is no more than the 5 px between
++  // the lines, so the later link never lies over the text of the one above it
++  assert.ok(Number(pad[1]) <= 5, "no more above the text than the gap between two lines");
++  assert.doesNotMatch(m[1], /display|line-height|min-height|margin/, "an inline box: its padding changes no line's height");
++});
++
+ test("F-035: there is one print block, last in the file, and it is the only place that hides the shell", () => {
+   assert.equal(CSS.split("@media print").length - 1, 1);
+   const start = CSS.indexOf("@media print"), end = CSS.indexOf("{", start) + 1 + PRINT.length + 1;
+-- 
+2.43.0
+

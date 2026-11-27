@@ -1,6 +1,14 @@
 worktree: $SP/uxb/ua/a2/wt
 base (a commit on the shared branch): 43cb4f0
-head when packaged: 43cb4f0
-commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 9981-a612-0fdf-c8e7-e55c-9ebc-3583-c639-ad69-20eb
+head when packaged: 091b70f
+commits above base: 8 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 3 (uncommitted.diff, on top, git apply --index)
+tree: f7d5-b314-b7f5-d28a-20d6-e4d6-5110-6615-2b42-b48a
+  091b70f Rent or buy: the "Buying pulls ahead" tile says its answer once
+  47ec573 Side income: twelve empty boxes wait one tap away, the tax in one sentence
+  1e3f883 Future pay: "How steady is each job?" is a part like the others
+  cb9166e Charts label their side in round steps
+  ae76019 The gray guesses row keeps proper names as written
+  d4ca540 A folded part with our guesses says "5 we guessed"
+  8a55153 Links inside a document take a 44 px tap
+  a7bbb5c Printing a page prints the page alone

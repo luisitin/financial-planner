@@ -1,0 +1,726 @@
+{
+ "findings": [
+  {
+   "id": "p2-bills-headline-shrinks",
+   "severity": 4,
+   "reach": "one",
+   "effort": "M",
+   "lens": "trust in the number",
+   "routes": [
+    "cashflow/recurring"
+   ],
+   "files": [
+    "modules/cashflow/recurring/view.js",
+    "modules/cashflow/recurring/compute.js"
+   ],
+   "title": "Bills headline drops from $5,426 to $117 a month the moment a bank file is in",
+   "evidence": "Family, no bank file: H1 \"$5,426 a month in regular bills and payments\" (\"These are the bills you typed on Expenses\"). Same family with bank lines that hold three repeating charges: H1 \"$117 a month in regular bills and payments\" / \"Your bank files show 3 bills that come back, and $5,031 a month coming in.\" The $1,980 mortgage and 11 other typed bills are now only inside the shut row \"See or change each bill / 3 not on Expenses\". After \"Add to Expenses\" the H1 still said $117. $SP/uxr/r1/p2/shots/bank-recurring-1.png",
+   "fix": "One headline for both states: every regular bill the plan knows, typed and found, counted once. \"$5,543 a month in regular bills\" and under it \"12 you typed and 3 found in your bank files. 3 of those are not in your plan yet.\" The first list is the biggest of all of them, bank-found rows marked \"from your bank\". The shut row keeps only what needs a decision."
+  },
+  {
+   "id": "p2-forecast-alarm-on-nothing",
+   "severity": 4,
+   "reach": "one",
+   "effort": "M",
+   "lens": "empty and thin plans",
+   "routes": [
+    "cashflow/forecast"
+   ],
+   "files": [
+    "modules/cashflow/forecast/view.js",
+    "modules/cashflow/forecast/compute.js"
+   ],
+   "title": "Forecast shouts \"Short on 11/26/2026\" (today) for a plan with no bills and no payday",
+   "evidence": "Freelancer (one yearly income, no expenses typed, $3,500 in checking): H1 \"Short on 11/26/2026\", \"At this pace the everyday accounts go below zero on 11/26/2026. Move money in before then, or push back a bill.\", tiles \"-$6,809 Lowest point\" and \"$0 in, $10,309 out\". The footnote admits \"0 regular payments found in the transactions, 0 from the Expenses and Income pages\". The whole forecast is two estimated-tax lines (\"-$6,731 Estimated tax past due (Estimated payments)\"). The alarm hero is the same calm blue as the all-clear one. $SP/uxr/r1/p2/shots/free-forecast-dark-1.png",
+   "fix": "When the forecast has no money coming in on a known day, or fewer than three dated items, the headline is \"Not enough to go on yet\" with two tap rows: \"When are you paid? ›\" (Income) and \"Add your bills ›\" (Expenses). The tax line becomes its own amber notice: \"The plan thinks $6,731 of estimated tax is overdue. Already paid? ›\". A real shortfall keeps the alarm, in an amber or red hero, with the day written out (\"Thursday, November 26\")."
+  },
+  {
+   "id": "p2-expenses-one-number-trap",
+   "severity": 4,
+   "reach": "one",
+   "effort": "M",
+   "lens": "main task, undo",
+   "routes": [
+    "cashflow/expenses"
+   ],
+   "files": [
+    "modules/cashflow/expenses/view.js"
+   ],
+   "title": "\"Set your month in one number\" rewrites an itemised plan: no warning, no Undo, two different \"left over\" figures",
+   "evidence": "Family with 13 bills on file. I opened the row, typed 1,000 in \"How much does your checking go up in a normal month?\" and tapped \"Save my month\". The plan gained a made-up row \"Shopping and everything else $3,834 every month\"; spending went from $5,826 to $9,660; the headline tile read \"$50 Left over\" directly above my own \"$1,000 left over a month\". No Undo button (counted 0). After I removed Eating out the tile said \"$400 Left over\" and the row still said \"$1,000 left over a month\". $SP/uxr/r1/p2/shots/family-expenses-onenumber-saved.png",
+   "fix": "Keep the shortcut (owner's request of 2026-11-07) and make it safe on a plan that has bills: (1) before saving, say what will happen: \"Your bills add up to $5,826. To leave $1,000, we add one line, Everything else, of $3,834 a month.\" with the outlined button \"Add that line\"; (2) the green line carries Undo (ui.undoable); (3) one word per figure: tile \"Left after goals $50\", row status \"$1,000 left before goals\"; (4) clear or recompute the row's status when any bill changes; (5) on an itemised plan the row sits under the list, last (placement is the owner's call)."
+  },
+  {
+   "id": "p2-remove-browser-dialog-no-undo",
+   "severity": 4,
+   "reach": "many",
+   "effort": "M",
+   "lens": "main task, undo",
+   "routes": [
+    "cashflow/income",
+    "cashflow/expenses",
+    "cashflow/recurring",
+    "cashflow/subscriptions",
+    "cashflow/shared-costs"
+   ],
+   "files": [
+    "core/ui/dom.js",
+    "core/ui/undo.js",
+    "modules/cashflow/income/view.js",
+    "modules/cashflow/expenses/view.js",
+    "modules/cashflow/recurring/view.js"
+   ],
+   "title": "Removing an income or expense asks through the browser's own dialog, then offers no Undo",
+   "evidence": "\"Remove Eating out\" opens the system dialog (\"127.0.0.1 says: Remove Eating out?\"; on the phone it will name the github.io address). After OK: \"Eating out removed.\" for 4 seconds, 0 Undo buttons, and the in-page green line landed off screen (only the small echo was in view). \"Not a bill\" uses the same dialog with a 35-word message (\"Take Tidewater Power off the list? It is hidden on Bills and regular payments and on Subscriptions. Your transactions stay as they are, and...\"). ui.confirm is window.confirm (core/ui/dom.js:427) and is called 67 times across the app's pages (54 page views use a confirm); Budget and Bills already use ui.undoable.",
+   "fix": "Shared fix: make remove undoable instead of confirmed. Remove at once and show ui.notice(\"ok\", \"Eating out removed.\", { undo }) that stays until the next action (the pattern Budget's \"Start over\" uses). Do it first in income/view.js:122 and expenses/view.js:379; then retire ui.confirm page by page. Where a confirm must stay (settling a shared bill), draw it in the page: the row turns into \"Remove Eating out?  [Remove] [Keep]\"."
+  },
+  {
+   "id": "p2-statement-confident-on-gaps",
+   "severity": 4,
+   "reach": "one",
+   "effort": "S",
+   "lens": "empty and thin plans",
+   "routes": [
+    "cashflow/statement"
+   ],
+   "files": [
+    "modules/cashflow/statement/view.js"
+   ],
+   "title": "Cash-flow statement says \"$72,408 Left in cash\" for a plan with no spending typed and no tax on business income",
+   "evidence": "Freelancer: tiles \"$75,408 From living, after tax\", \"$72,408 Left in cash\"; rows \"Self-employment / business $78,000\", \"Colorado income tax ($2,592)\", \"Cash from living $75,408\". No living costs (none typed), no federal or self-employment tax row, and a filled \"Print or save as PDF\" on top as if the report were finished. The same plan's Forecast says $6,731 of estimated tax is overdue. out/free-statement.txt",
+   "fix": "While Expenses is empty, or business income has no tax line, lead with an amber notice above the tiles: \"Not complete yet. No spending is typed, and tax on your business income is not counted here, so 'Left in cash' is too high.\" with the button \"Add what goes out\". Mark the tiles \"so far\" and make Print outlined until the notice is gone."
+  },
+  {
+   "id": "p2-budget-suggestions-taps-lost",
+   "severity": 4,
+   "reach": "one",
+   "effort": "M",
+   "lens": "main task",
+   "routes": [
+    "cashflow/budget"
+   ],
+   "files": [
+    "modules/cashflow/budget/view.js",
+    "core/taps.js"
+   ],
+   "title": "Building a budget from the bank's suggestions is 17 single taps, and quick taps are silently dropped",
+   "evidence": "\"Suggested from your last months\" lists 17 rows with \"Use it\". Each tap removes its row, the next one slides under the thumb, and a second tap within about 0.8 s does nothing. Measured with five thumb taps on the first \"Use it\": 300 ms apart 1 of 5 envelopes added; 600 ms 1 of 5; 1,000 ms 5 of 5 (s11.mjs). The shell's tap guard (core/taps.js \"repeat\", SEE_MS 800) is doing its job; here the same spot is exactly where the person aims next. Without a bank file the page has one tap (\"Use these as my budget\"); with one there is no \"use all\". $SP/uxr/r1/p2/shots/bank-budget-useit.png",
+   "fix": "(1) One filled button at the top of the card: \"Use all 17 as my budget\" (then change any). (2) An accepted row stays where it is and becomes \"Car, gas, transit · $1,257 a month · added   Undo\" until the next visit, so nothing slides under the thumb. (3) If rows must collapse, mark these buttons data-taps=\"repeat\" as core/taps.js allows. The same row-stays pattern suits Bills' \"Add to Expenses\"."
+  },
+  {
+   "id": "p2-expenses-total-not-list",
+   "severity": 3,
+   "reach": "one",
+   "effort": "S",
+   "lens": "trust in the number",
+   "routes": [
+    "cashflow/expenses"
+   ],
+   "files": [
+    "modules/cashflow/expenses/view.js"
+   ],
+   "title": "Expenses headline ($5,826) is $400 more than the rows under it, and nothing says why",
+   "evidence": "Family: tile \"$5,826 Per month\"; the 12 live rows add to $5,426. The $400 is the Visa payment taken from the Debts page. The one sentence that explains it (\"Counted from the Debts page, as no expense here is its payment\") lives inside the \"Where it goes\" card, which is not drawn when every bill has its own kind (view.js:331-338). Searching the page text for \"Debt\" finds nothing.",
+   "fix": "Show the payment as a row of the list whenever it is counted: \"Visa card payment · from your Debts page · $400 a month · Change on Debts ›\" (no Edit form), and end the list with a total line \"13 lines, $5,826 a month\" so headline and list visibly agree."
+  },
+  {
+   "id": "p2-paycheck-redesign",
+   "severity": 3,
+   "reach": "one",
+   "effort": "L",
+   "lens": "first view (redesign)",
+   "routes": [
+    "cashflow/paycheck"
+   ],
+   "files": [
+    "modules/cashflow/paycheck/view.js"
+   ],
+   "title": "Paycheck opens with a 52-word W-4 warning, then a pay stub with cents; the fold is 16 boxes (redesign)",
+   "evidence": "First thing on screen (family): \"These paychecks assume both W-4s say \"Married filing jointly\" with the box in Step 2 empty. If so, each employer withholds as if that job were the household's only pay, which usually leaves too little withheld for the year: the Withholding check page checks it. Set each W-4 in its section below.\" Then per earner a stub to the cent, a 41-word method note (\"IRS Publication 15-T\"), a two-line outlined button \"Use $243.91 on the Withholding check page\", and \"Ana: W-4 and deductions / from the plan\" which opens to 1,726 px and 16 boxes (\"W-4 Step 4(b): deductions, a year\"). 2,341 px shut. \"More on this\" is three bare page names. $SP/uxr/r1/p2/shots/family-paycheck-1.png",
+   "fix": "First view becomes: H1 \"Ana takes home $2,888 every two weeks. Bo takes home $4,542 a month.\" Lede: \"Together about $10,799 a month reaches your bank.\" Then one card per earner with three rows only: \"Pay $3,900\", \"Taken out $1,012 (tax $542, 401(k) $470)\", \"Take-home $2,888\", and \"Of every $100: $14 tax, $12 savings, $74 to you\". Quiet rows: \"See the whole pay stub\" (the table with cents), \"Make it match my real pay stub\" (first box \"Federal income tax on your pay stub\"; then insurance, Roth 401(k); the W-4 steps behind \"More details (optional)\"), \"How this is worked out\". The W-4 warning becomes one amber line under the answer only when two jobs make it matter: \"Two jobs: your employers may take too little tax. Check it ›\". Drop the \"Use $243.91 on the Withholding check page\" button: that page should read this estimate by itself and mark it \"our estimate\". \"More on this\" asks questions: \"Will my paychecks cover my tax bill? ›\", \"Am I getting everything from my benefits? ›\"."
+  },
+  {
+   "id": "p2-spending-redesign",
+   "severity": 3,
+   "reach": "one",
+   "effort": "M",
+   "lens": "first view (redesign)",
+   "routes": [
+    "cashflow/spending"
+   ],
+   "files": [
+    "modules/cashflow/spending/view.js"
+   ],
+   "title": "Where the money goes has no answer sentence: a Month select, three tiles, then 3,200 px of rows (redesign)",
+   "evidence": "With bank lines the page opens with a lone \"Month\" select in its own card, then \"$2,577 Spent in Oct 2026 / 21 transactions\", \"21% More than last month\", \"$83 A day on average\", then 15 category rows, 10 shops, 5 \"Biggest single lines\": docH 3,223 px, no \"N more\" cut, no \"More on this\". Row captions wrap and carry noise: \"4% · 1 transaction · up 2676% from Sep 2026\". \"Uncategorized\" with a pill \"unfiled\" has no action. $SP/uxr/r1/p2/shots/bank-spending-1.png",
+   "fix": "First view becomes: H1 \"You spent $2,577 in October, $449 more than September.\" Lede: \"Half of it went to Car, gas, transit ($1,312).\" Month as chips under it: \"October · September · August · More\". Then \"Where it went\": the top five kinds with a bar and one fact each (\"$1,312 · $120 more than September\"), then \"10 more kinds\". Percent changes only between -90% and +300%; otherwise dollars (\"$108 more\") or \"new this month\". Quiet rows: \"Shops that got the most\", \"Biggest single purchases\", \"Watch a shop or category\". If anything is unsorted: amber row \"$129 is not sorted yet. Sort it ›\" (to Categorize). End with \"More on this\": \"Am I inside my budget this month? ›\", \"Which bills come back every month? ›\"."
+  },
+  {
+   "id": "p2-budget-percent-redesign",
+   "severity": 3,
+   "reach": "one",
+   "effort": "M",
+   "lens": "first view (redesign)",
+   "routes": [
+    "cashflow/budget-percent"
+   ],
+   "files": [
+    "modules/cashflow/budget-percent/view.js"
+   ],
+   "title": "Budget (50/30/20) leads with taxes; the verdict comes last on the first screen and calls unplaced money \"saved\" (redesign)",
+   "evidence": "No H1. First card \"Your month after tax\" with \"$2,271 Taxes\" and \"Federal income tax $1,142, Social Security and Medicare $1,129, no state income tax, a month.\" The verdict is the last thing on the first screen, under three bars (about 710 px down): \"Within your split: needs 40%, wants 7%, savings 53%.\" The 53% includes \"$3,884 a month is neither on the Expenses page nor sent to savings, so it counts as saved.\" Sam's page has a useful verdict (\"Bills you have to pay take 71% of your take-home pay: $702 a month more than the 50% guideline\") but also under the bars. \"The split to aim for\" is a select plus three % boxes that show while 50/30/20 is chosen; saving it says only \"Saved.\" $SP/uxr/r1/p2/shots/family-budget-percent-1.png",
+   "fix": "First view becomes: H1, one written sentence per case: \"Your must-pay bills take 40% of your take-home pay. The usual limit is 50%, so you have room.\" / \"Your must-pay bills take 71% of your take-home pay: $702 a month over the usual 50%.\" Then three bars (Needs, Wants, Saved) with one line each. Unplaced money is its own grey part of the Saved bar, named: \"$3,884 a month has no job yet\" with the row \"Give it a job ›\" (Goals or Expenses), never counted as a met target. Quiet rows: \"Your month after tax\" (the tax figures), \"Needs: the bills you must pay\", \"Wants: everything else\", \"The split to aim for\" as chips \"50 / 30 / 20 · 60 / 20 / 20 · 70 / 20 / 10 · My own\" (boxes open only for My own; the green line names the new verdict), \"How this is worked out\"."
+  },
+  {
+   "id": "p2-forecast-first-view",
+   "severity": 3,
+   "reach": "one",
+   "effort": "M",
+   "lens": "first view",
+   "routes": [
+    "cashflow/forecast"
+   ],
+   "files": [
+    "modules/cashflow/forecast/view.js"
+   ],
+   "title": "Forecast: the title is the headline, two select boxes sit between the answer and its tiles, and the footnote is builder talk",
+   "evidence": "Bar \"Cash-flow forecast\", H1 \"Cash-flow forecast\"; the answer is the grey lede \"The lowest point in the next 90 days is $13,705 on 12/6/2026. No shortfall expected.\" Then a card with two full-width select boxes (\"Account\", \"How far ahead\", about 180 px), then three tiles. Under the chart: \"0 regular payments found in the transactions, 14 from the Expenses and Income pages, 1 from the Debts page.\" and \"Right column: the balance after that day. Typed items land on the 1st (bills) or the 15th (pay) unless they have a start date; a quarterly bill for your estimated tax lands on the IRS due dates (January 15, April 15, June 15, September 15).\" (that sentence is 38 words). $SP/uxr/r1/p2/shots/family-forecast-1.png",
+   "fix": "H1 is the verdict: \"No shortfall in the next 90 days.\" Lede: \"Your lowest day is Sunday, December 6, with $13,705.\" Then the tiles, then the chart. The two choices become chips under the chart (\"30 days · 60 days · 90 days\"; accounts only when there is more than one: \"All · Chase checking · Ally savings\"). Footnote becomes the quiet row \"How this is worked out\" (count of items, the 1st and 15th rule); drop \"Right column:\" by putting \"balance after\" as a small label over the figures."
+  },
+  {
+   "id": "p2-income-statement-first-view",
+   "severity": 3,
+   "reach": "one",
+   "effort": "M",
+   "lens": "first view",
+   "routes": [
+    "cashflow/income-statement"
+   ],
+   "files": [
+    "modules/cashflow/income-statement/view.js"
+   ],
+   "title": "Income statement: four tiles and no sentence; minus signs flip meaning; red bars for ordinary spending",
+   "evidence": "Tiles \"$32,120 Came in / over 7 months\", \"$16,914 Went out / transfers not counted\", \"$15,206 Kept\", \"$2,125 A typical month\": the usable figure is fourth. \"Plan versus real\": \"Money in -$6,827\" in red, \"Money out -$3,381\" in black: a minus is bad in one row and good in the next. Month rows draw money out as a red bar (\"Green bar: money in. Red bar: money out.\") though red is reserved for bad. Pills \"so far\", \"2 unfiled\". $SP/uxr/r1/p2/shots/bank-income-statement-1.png",
+   "fix": "H1: \"In a typical month you keep $2,125.\" Lede: \"$4,571 comes in and $2,446 goes out, from your last 6 full months of bank files.\" Plan versus real in words, no signs: \"Your bank shows $6,827 a month less coming in than your plan says.\" / \"You spend $3,381 a month less than your plan says. A bill may be missing from Expenses, or paid from another account.\" Bars: accent for money in, grey for money out; red only for a month that ends below zero. \"2 unfiled\" becomes \"2 not sorted\" and links to Categorize."
+  },
+  {
+   "id": "p2-three-meanings-of-bills",
+   "severity": 3,
+   "reach": "few",
+   "effort": "M",
+   "lens": "consistency",
+   "routes": [
+    "cashflow/expenses",
+    "cashflow/recurring",
+    "cashflow/budget",
+    "cashflow/sinking-funds",
+    "cashflow/subscriptions"
+   ],
+   "files": [
+    "modules/cashflow/expenses/view.js",
+    "modules/cashflow/recurring/view.js"
+   ],
+   "title": "\"Bills\" means three different totals on sibling pages, and the month is \"Per month\", \"per month\" and \"a month\"",
+   "evidence": "Expenses: \"See or change each bill / 13 bills\" (includes Eating out, Weekend stuff and an ended Daycare) under \"$5,826 Per month\"; same page \"$4,768 Bills you have to pay\". Bills page: \"$5,426 a month in regular bills and payments\" with Groceries and Eating out under a receipt icon. Expenses tiles say \"Per month\" and \"per month, the bills that cannot wait\"; every other page says \"a month\". Row actions: \"Edit ›\" (Income, Expenses, Budget), \"Set aside ›\" (Irregular expenses), a button \"Not a subscription\" (Subscriptions).",
+   "fix": "One vocabulary for the group, written once in the form kit's words file: \"spending\" = everything that goes out ($5,826); \"must-pay bills\" = the ones marked must pay ($4,768); \"regular bills\" = the ones that come back on a schedule. Expenses: tile \"$5,826 goes out a month\", row \"See or change what you spend / 12 lines, 1 ended\". Bills: \"regular bills\" never counts Groceries or Eating out typed as weekly spending unless marked a bill. Always \"a month\". Row action always \"Edit ›\" or \"Change ›\"."
+  },
+  {
+   "id": "p2-edit-form-far-and-long",
+   "severity": 3,
+   "reach": "few",
+   "effort": "M",
+   "lens": "main task",
+   "routes": [
+    "cashflow/income",
+    "cashflow/expenses"
+   ],
+   "files": [
+    "modules/cashflow/expenses/view.js",
+    "modules/cashflow/income/view.js",
+    "core/ui/dom.js"
+   ],
+   "title": "Tapping a row opens its edit form a screen away, with eight or nine boxes at once",
+   "evidence": "Expenses: tapping \"Eating out\" (row 5) scrolled the page 1,145 px (scrollY 502 to 1647) to \"Edit Eating out\" under the last row \"Daycare ended\"; saving flies back. The form shows What is it, Category, Amount, How often, \"I must pay this\", \"Goes up with prices over the years\", Starts, Ends (Income adds Kind, Whose, Yearly raise, \"Income tax applies to it\": nine). The empty add form is 1,393 px with \"Add income\" at y=1211 (second screen). Help text: \"leave blank if it has already started; for a raise from a later date, that date: the old amount runs until then\". \"What is it\" is required though Kind and Whose already say it. $SP/uxr/r1/p2/shots/family-expenses-edit.png",
+   "fix": "Open the form in place under the tapped row. First view of the form: Amount, How often, and the name (pre-filled; when left blank on add, use \"Ana's pay\" from Kind + Whose). On Expenses add the tick \"I must pay this\". Everything else behind the form kit's \"More details (optional)\" with a status when it holds something (\"raise 3% a year\", \"ends 8/31\"). Rewrite the Starts hint: \"Leave empty if it has already started.\""
+  },
+  {
+   "id": "p2-way-on-links-to-itself",
+   "severity": 3,
+   "reach": "app",
+   "effort": "S",
+   "lens": "the way on",
+   "routes": [
+    "cashflow/expenses"
+   ],
+   "files": [
+    "core/app.js",
+    "modules/overview/guide/frame.js"
+   ],
+   "title": "The way-on row can point at the page it sits on: \"Continue your plan: Enter what goes out ›\" on Expenses does nothing",
+   "evidence": "Freelancer on cashflow/expenses: the only way on reads \"Continue your plan: Enter what goes out ›\" with href \"#/cashflow/expenses\". Tapping it: no navigation, the page only scrolled 374 px. The family on the same page gets the better \"This is step 2 of 8 of your plan ›\" (which opens the step frame).",
+   "fix": "In the shell's way-on row: when the next step's page is the current page, never draw a link to it. Either open the step frame in place (add ?guide=plan&step=...) with the words \"This is the next step of your plan ›\", or say without an arrow \"You are on the next step: add what goes out above.\""
+  },
+  {
+   "id": "p2-no-more-on-this",
+   "severity": 3,
+   "reach": "few",
+   "effort": "M",
+   "lens": "the way on",
+   "routes": [
+    "cashflow/income",
+    "cashflow/expenses",
+    "cashflow/forecast",
+    "cashflow/spending",
+    "cashflow/subscriptions",
+    "cashflow/sinking-funds",
+    "cashflow/income-statement",
+    "cashflow/statement",
+    "cashflow/paycheck"
+   ],
+   "files": [
+    "core/ui/more.js"
+   ],
+   "title": "Eight of the 13 pages end with nothing but the same \"Continue your plan\" row; the group has no order to follow",
+   "evidence": "Income, Expenses, Forecast, Where the money goes, Subscriptions, Irregular expenses, Income statement and Cash-flow statement have no \"More on this\" card. On all 13 pages the shell's row is \"Continue your plan: step 2 of 8 › Your month\" and leads to the same place (Expenses as a step). Budget, Budget (50/30/20), Bills, Sharing costs have question rows; Paycheck's card is three bare names (\"Withholding check\", \"Benefits elections\", \"Budget\").",
+   "fix": "Add links() from core/ui/more.js to each, two or three questions that follow from the page: Income: \"What does each paycheck keep after tax? ›\", \"What goes out each month? ›\". Expenses: \"Which bills come back every month? ›\", \"Can I set a limit for each kind of spending? ›\". Forecast: \"Which bills are due next? ›\", \"What do my yearly bills need each month? ›\". Spending: \"Am I inside my budget this month? ›\". Subscriptions: \"What other bills come back? ›\". Irregular expenses: \"Will my checking account run low before payday? ›\". The two statements: each other, and \"Where did the money go? ›\". Paycheck: turn the three names into questions."
+  },
+  {
+   "id": "p2-forecast-pay-twice",
+   "severity": 3,
+   "reach": "one",
+   "effort": "M",
+   "lens": "trust in the number",
+   "routes": [
+    "cashflow/forecast",
+    "cashflow/recurring"
+   ],
+   "files": [
+    "modules/cashflow/forecast/compute.js",
+    "modules/cashflow/recurring/view.js"
+   ],
+   "title": "With a bank file and typed pay, the same payday is listed twice and nobody asks whether it is one paycheck",
+   "evidence": "Family plus bank lines, \"What is expected\": \"11/29/2026  +$2,322.00 Payroll Deposit · from your bank  /  -$220 Groceries  /  +$2,888 Ana's salary, take-home ($3,900 before tax)\", again on 12/13. Tile \"In 90 days $37,668 / $38,268 in, $16,300 out\". Found bills get the question \"Maybe part of \"Streaming\" on Expenses\"; found pay only gets a button \"Not regular\". (The invented deposit differs from the typed pay by 20%; a builder should check what happens when they are close.) $SP/uxr/r1/p2/shots/bank-forecast-dec.png",
+   "fix": "Treat found pay like found bills: when a regular deposit lands in an account and Income holds pay with the same rhythm, ask once on Bills and on the forecast: \"Is 'Payroll Deposit' Ana's salary?  [Yes, count it once]  [No, it is extra]\". Until answered, count it once and say so under the tiles: \"One paycheck may be listed twice. Check ›\"."
+  },
+  {
+   "id": "p2-income-first-view",
+   "severity": 3,
+   "reach": "one",
+   "effort": "S",
+   "lens": "first view",
+   "routes": [
+    "cashflow/income"
+   ],
+   "files": [
+    "modules/cashflow/income/view.js"
+   ],
+   "title": "Income: the take-home figure is grey small print in a cramped tile beside an empty, equally loud \"Next year\" tile",
+   "evidence": "At 390 px two tiles side by side: left \"$14,250 A month, before tax\" with a 31-word caption on nine lines (\"$171,000 a year. About $11,398 a month reaches the bank: your pay after tax, plus the $600 of business income before its tax (you pay that tax four times a year)\"); right \"$175,914 Next year / after the raises you entered\". With no raise typed the right tile repeats the left: \"$54,600 Next year / no raises entered\" beside \"$54,600 a year\". At 320 px the tiles stack and read better. $SP/uxr/r1/p2/shots/family-income-1.png $SP/uxr/r1/p2/shots/blank-income-added.png",
+   "fix": "One headline sentence in a hero: \"$14,250 a month comes in before tax. About $11,398 reaches your bank.\" Then \"Who brings in what\" and the list. \"Next year: $175,914 after the raises you typed\" is one quiet line under the hero, shown only when a raise exists. The business-tax clause moves into \"How this is worked out\". (ui.stat: when a caption runs past about 60 characters, give the tile the full row.)"
+  },
+  {
+   "id": "p2-expenses-empty-four-starts",
+   "severity": 3,
+   "reach": "one",
+   "effort": "M",
+   "lens": "empty state",
+   "routes": [
+    "cashflow/expenses"
+   ],
+   "files": [
+    "modules/cashflow/expenses/view.js"
+   ],
+   "title": "Empty Expenses offers four ways to start on one screen",
+   "evidence": "Mid-setup Sam and the freelancer: hero \"What goes out?\" (two paragraphs, 44 words), then the row \"Set your month in one number / leftover or spending\", then the card \"Not sure what you spend?\" with a guess, a health-insurance question (four chips), \"How it adds up\", \"Nothing changes until you tap...\", filled \"Use these guesses\", outlined \"I'll type mine\", and below the card another outlined \"+ Add an expense\" (same form as \"I'll type mine\"). Also \"Once you stop working: about $2,910 a month\" (a retirement figure) in the middle. $SP/uxr/r1/p2/shots/sammid-expenses-1.png $SP/uxr/r1/p2/shots/free-expenses-dark-2.png",
+   "fix": "First view: H1 \"What goes out each month?\" Lede: \"People like you (one adult renting in Texas on about $48,000) spend about $2,910 a month.\" Filled \"Start with $2,910\", outlined \"I'll type my own bills\". One quiet row: \"I only know what is left over\" (the one-number part). The health-insurance chips and \"How it adds up\" appear after \"Start with $2,910\" as the refine step (\"Make this guess closer: how do you get health insurance?\"). Drop \"+ Add an expense\" and the retirement line from this state."
+  },
+  {
+   "id": "p2-sinking-add-handoff",
+   "severity": 3,
+   "reach": "one",
+   "effort": "M",
+   "lens": "empty state",
+   "routes": [
+    "cashflow/sinking-funds"
+   ],
+   "files": [
+    "modules/cashflow/sinking-funds/view.js",
+    "modules/cashflow/expenses/view.js"
+   ],
+   "title": "\"Add an irregular expense\" drops the person on the generic Expenses page and never brings them back",
+   "evidence": "Blank plan: the one filled button \"Add an irregular expense\" navigates to #/cashflow/expenses, which opens \"What goes out? Add your regular expenses: rent or mortgage, utilities, groceries...\" with \"How often\" on \"Every month\". Nothing says where the person came from, and after \"Add expense\" there is no link back. On a full plan each row also says \"no date yet: tap to add one\".",
+   "fix": "Add in place: four boxes on Irregular expenses (What is it; Amount; How often as chips \"Once a year · Every three months · One time\"; When is it due), saved to Expenses. Or open Expenses with the form preset (?add=yearly&back=cashflow/sinking-funds, as Subscriptions already does with ?edit=...&back=...) and put \"Back to Irregular expenses ›\" in the green line."
+  },
+  {
+   "id": "p2-budget-first-view",
+   "severity": 3,
+   "reach": "one",
+   "effort": "M",
+   "lens": "first view",
+   "routes": [
+    "cashflow/budget"
+   ],
+   "files": [
+    "modules/cashflow/budget/view.js"
+   ],
+   "title": "Budget without a bank file is a title and two explanations; with one, a lone Month select splits the answer from the list",
+   "evidence": "Family, no bank file: bar \"Budget\", H1 \"Budget\", then 33 + 20 words (\"Give each kind of spending an envelope: an amount for the month. The page shows what you have spent so far (from your transactions), what is left, and whether you are on pace.\"), then a second card \"Start from your expenses\" that says it again; the button is at y=521. With bank lines the H1 is a real answer, then a \"Month\" select alone in its own card (about 100 px), and the envelope explanation sits under the heading \"Spent this month with no envelope\". $SP/uxr/r1/p2/shots/family-budget-1.png $SP/uxr/r1/p2/shots/bank-budget-0.png",
+   "fix": "No bank file: H1 \"Give each kind of spending a limit.\" Lede: \"Your Expenses page has 12 kinds, $5,826 a month. Start from those and change any.\" Filled \"Use these as my budget\"; outlined \"Import a bank file instead\"; the six rows. Say \"limit (an envelope)\" once, then \"limit\". With bank lines: the month becomes chips in the hero (\"November · October · More\"), and the explanation moves to \"How this is worked out\"."
+  },
+  {
+   "id": "p2-count-as-want-silent",
+   "severity": 3,
+   "reach": "one",
+   "effort": "S",
+   "lens": "main task, undo",
+   "routes": [
+    "cashflow/budget-percent"
+   ],
+   "files": [
+    "modules/cashflow/budget-percent/view.js"
+   ],
+   "title": "\"Count as a want\" changes a bill's must-pay mark for the whole plan with one tap and no Undo",
+   "evidence": "Budget (50/30/20) > \"Needs: the bills you must pay\" > Mortgage payment > \"Count as a want\": green line \"Mortgage payment now counts as a want.\", 0 Undo buttons, and the in-page line was off screen (echo only). Expenses says of that mark: \"That split is what the emergency-fund and retirement pages use.\"",
+   "fix": "Green line with Undo and the consequence: \"Mortgage payment now counts as a want here and on your emergency fund target.  Undo\". Rename the action \"Not a must-pay bill\"."
+  },
+  {
+   "id": "p2-recurring-fold-length",
+   "severity": 2,
+   "reach": "one",
+   "effort": "M",
+   "lens": "folds",
+   "routes": [
+    "cashflow/recurring"
+   ],
+   "files": [
+    "modules/cashflow/recurring/view.js"
+   ],
+   "title": "Bills' two quiet rows open to 2,215 px and 1,030 px",
+   "evidence": "\"See or change each bill\" opens to 2,215 px: found bills with two buttons each, then every typed expense again, then every income. \"How this is worked out\" is 1,030 px of matching rules (\"every week is 5 to 9 days apart, every two weeks 12 to 16... the same payee in the same account at least three times\"). Buttons differ for the same idea: \"Not a bill\" and, for pay, \"Not regular\".",
+   "fix": "The row holds only what needs a decision: \"3 found in your bank files\" (Add to Expenses / Not a bill). Typed bills become one link: \"Your 12 typed bills are on Expenses ›\". Cut the method to three sentences and keep \"All our methods and sources ›\" for the rest. One button word: \"Not a regular payment\"."
+  },
+  {
+   "id": "p2-page-names",
+   "severity": 3,
+   "reach": "few",
+   "effort": "S",
+   "lens": "words",
+   "ownerDecision": true,
+   "routes": [
+    "cashflow/forecast",
+    "cashflow/statement",
+    "cashflow/income-statement",
+    "cashflow/budget-percent",
+    "cashflow/sinking-funds",
+    "cashflow/shared-costs"
+   ],
+   "files": [
+    "modules/cashflow/forecast/module.js",
+    "modules/cashflow/statement/module.js",
+    "modules/cashflow/income-statement/module.js",
+    "modules/cashflow/budget-percent/module.js",
+    "docs/MODULE_CATALOG.md"
+   ],
+   "title": "Four page names are accountant's words and three of them look alike in the menu",
+   "evidence": "Menu and bar titles: \"Cash-flow forecast\", \"Cash-flow statement\", \"Income statement\" (plus \"Statement reader\" under Transactions), \"Budget (50/30/20)\" beside \"Budget\", \"Irregular expenses\", \"Sharing costs as a couple\" (shown to a single person too). On eight screens the bar title is repeated as the H1 (\"Budget / Budget\", \"Cash-flow forecast / Cash-flow forecast\", every empty state).",
+   "fix": "Names that say what the page answers (owner to choose): \"Will I run short?\" (forecast), \"What I kept each month\" (income statement), \"My year on one page\" (cash-flow statement, or move both statements under Reports), \"Needs, wants and savings\" (50/30/20), \"Bills that come once in a while\" (irregular), \"Sharing costs\" (shared). The H1 is always the answer or the question, never the bar title again."
+  },
+  {
+   "id": "p2-selected-chip-is-a-filled-button",
+   "severity": 2,
+   "reach": "app",
+   "effort": "S",
+   "lens": "one filled button",
+   "routes": [
+    "cashflow/shared-costs",
+    "cashflow/budget",
+    "cashflow/expenses"
+   ],
+   "files": [
+    "core/ui/base.css"
+   ],
+   "title": "A chosen chip is painted exactly like the primary button, so screens show two or three filled things",
+   "evidence": ".chip.on is solid accent with on-accent text (core/ui/base.css:344), the same as the primary button. Expenses' one-number part shows filled \"I know what's left over\" directly over filled \"Save my month\"; Budget's hero shows filled \"This week\"; Sharing costs shows filled \"By income\". The census counts them as filled buttons. $SP/uxr/r1/p2/shots/family-expenses-onenumber.png",
+   "fix": "Chosen chip: accent border, a light accent tint behind, accent text and a check mark; keep the solid fill for the one action. One rule in base.css fixes every page."
+  },
+  {
+   "id": "p2-form-kit-tick-and-heading",
+   "severity": 2,
+   "reach": "app",
+   "effort": "S",
+   "lens": "layout",
+   "routes": [
+    "cashflow/income",
+    "cashflow/expenses",
+    "cashflow/budget"
+   ],
+   "files": [
+    "core/ui/dom.js",
+    "core/ui/base.css"
+   ],
+   "title": "Form kit: a tick box sits alone under its label, and a form's heading touches its first label",
+   "evidence": "\"I must pay this (not optional)\", \"Goes up with prices over the years\", \"Income tax applies to it\", \"Unspent money rolls into next month\": label on one line, a 20 px box alone on the next. \"Edit Eating out\" and \"Add an envelope\" sit directly on \"What is it\" / \"Category\" with no gap. The edit form for \"Eating out\" still hints \"for example, rent\". $SP/uxr/r1/p2/shots/family-expenses-edit.png $SP/uxr/r1/p2/shots/blank-budget-1.png",
+   "fix": "In ui.form (core/ui/dom.js, type \"checkbox\"): draw [box] label on one row, the whole row a 44 px tap target. Give a form's heading 12 px below it. Hide example hints when the box already holds a value."
+  },
+  {
+   "id": "p2-dates-and-cents",
+   "severity": 2,
+   "reach": "many",
+   "effort": "S",
+   "lens": "consistency",
+   "routes": [
+    "cashflow/forecast",
+    "cashflow/subscriptions",
+    "cashflow/recurring",
+    "cashflow/expenses",
+    "cashflow/spending",
+    "cashflow/paycheck"
+   ],
+   "files": [
+    "core/format.js",
+    "modules/cashflow/subscriptions/view.js",
+    "modules/cashflow/forecast/view.js"
+   ],
+   "title": "Dates and cents change from page to page",
+   "evidence": "Forecast \"on 12/6/2026\", \"Short on 11/26/2026\"; Subscriptions \"next 12/12/2026\"; Expenses \"ended 8/31/2026\"; but Bills \"next December 18\", \"ended August 31\" and the statement \"November 26, 2026\". Typed amounts show cents on Subscriptions (\"$48.00 every month\") though the 2026-09-16 decision was whole numbers for typed amounts; the forecast list mixes \"$2,322.00\", \"$39.00\" and \"$220\".",
+   "fix": "One short date for people in fmt (core/format.js): \"Dec 6\" within a year, \"Dec 6, 2027\" beyond, weekday added in alarms (\"Sunday, Dec 6\"). Cents only when a bank amount is not whole (\"$15.99\", never \"$39.00\" or \"$48.00\")."
+  },
+  {
+   "id": "p2-expenses-folds-look",
+   "severity": 2,
+   "reach": "one",
+   "effort": "S",
+   "lens": "layout",
+   "routes": [
+    "cashflow/expenses"
+   ],
+   "files": [
+    "modules/cashflow/expenses/view.js",
+    "core/ui/more.js"
+   ],
+   "title": "Expenses' two rows look like blue links, and their opened contents sit on the bare page with a different left edge",
+   "evidence": "\"Set your month in one number\" (bold blue, wraps to two lines) and \"See or change each bill\" are boxed blue rows unlike the quiet black rows of Bills, Budget and Sharing costs. Opened, the one-number text and boxes start 14 px from the screen edge on the grey page while every card's content starts at 31 px; the tiles \"$4,768 Bills you have to pay / $1,058 Could be cut\" float between two cards. In the step frame the hint says \"open See or change each bill\" while it is already open. $SP/uxr/r1/p2/shots/family-expenses-onenumber.png",
+   "fix": "Draw both with part() from core/ui/more.js as rows of one card under the answer (black title, grey status, body inside the card). Shorter title: \"Just one number\" with status \"left over or spending\"."
+  },
+  {
+   "id": "p2-budget-over-wording",
+   "severity": 2,
+   "reach": "one",
+   "effort": "S",
+   "lens": "words, colour",
+   "routes": [
+    "cashflow/budget"
+   ],
+   "files": [
+    "modules/cashflow/budget/view.js"
+   ],
+   "title": "An overspent envelope reads \"-$55 left\" in red beside an amber pill \"over\"",
+   "evidence": "\"Car, gas, transit [over] ... -$55 left\" with a red bar; the pill is amber-outlined. \"Uncategorized $129 so far\" is the only row with no action. Footnote: \"Day 26 of 30. \"Spending fast\" means more than the share of the month that has passed.\" though no row says \"Spending fast\". $SP/uxr/r1/p2/shots/bank-budget-full-1.png",
+   "fix": "\"$55 over\" in red, pill and bar the same red. \"Not sorted yet $129 · Sort it ›\" (to Categorize). Show the \"Spending fast\" note only when a row carries that pill."
+  },
+  {
+   "id": "p2-forecast-chart-labels",
+   "severity": 2,
+   "reach": "one",
+   "effort": "S",
+   "lens": "layout",
+   "routes": [
+    "cashflow/forecast"
+   ],
+   "files": [
+    "modules/cashflow/forecast/view.js"
+   ],
+   "title": "Forecast chart: month labels collide, the \"lowest\" label crosses the line and can lose its last digit",
+   "evidence": "Family plus bank lines: \"Nov\" and \"Dec\" overlap at the left edge (\"NoDec\"); \"lowest: $15,700 on 11/26/2026\" is drawn across the balance line. Freelancer: the label \"lowest: -$6,809 on 1/15/2027\" ends 4 px past the chart (text right 363, chart right 359) and shows \"1/15/202\". $SP/uxr/r1/p2/shots/bank-forecast-2.png $SP/uxr/r1/p2/shots/free-forecast-dark-1.png",
+   "fix": "In balanceChart: skip a month label when it would start within 30 px of the previous one (today is Nov 26: draw only \"Dec\"); place the lowest label on the side with room, above or below the line by its slope, and clamp it inside the chart width; shorten it to \"lowest $15,700, Nov 26\"."
+  },
+  {
+   "id": "p2-subscriptions-polish",
+   "severity": 2,
+   "reach": "one",
+   "effort": "S",
+   "lens": "polish",
+   "routes": [
+    "cashflow/subscriptions"
+   ],
+   "files": [
+    "modules/cashflow/subscriptions/view.js"
+   ],
+   "title": "Subscriptions: a bare money headline, a \"typed\" pill, and a button heavier than the price",
+   "evidence": "H1 \"$1,236 a year\" (a bare figure; the words are in the lede). Row \"Streaming [typed] $48.00 every month\". Found rows carry a large outlined button \"Not a subscription\" under the amount, and the line breaks as \"$39.00 every month / · next 12/12/2026\" with the dot leading the second line. \"Change these on Expenses\" though two of three are not on Expenses. $SP/uxr/r1/p2/shots/bank-subscriptions-1.png",
+   "fix": "H1 \"Your subscriptions cost $1,236 a year.\" Drop the \"typed\" pill (say \"from your bank\" on the found ones instead). \"Not a subscription\" becomes a quiet text link at the row's foot. \"$48 every month · next Dec 12\" on one line."
+  },
+  {
+   "id": "p2-empty-states-bank-first",
+   "severity": 2,
+   "reach": "few",
+   "effort": "S",
+   "lens": "empty state",
+   "routes": [
+    "cashflow/recurring",
+    "cashflow/subscriptions",
+    "cashflow/budget",
+    "cashflow/forecast",
+    "cashflow/spending",
+    "cashflow/income-statement"
+   ],
+   "files": [
+    "modules/cashflow/recurring/view.js",
+    "modules/cashflow/subscriptions/view.js"
+   ],
+   "title": "Empty Bills and Subscriptions make \"Import a bank file\" the filled action and call bank lines \"transactions\"",
+   "evidence": "Bills (blank): \"Once transactions are on file, this page finds the payments that come back every week, month or year, says when the next one is due and warns when one looks missed.\" (31 words), filled \"Import a bank file\", outlined \"Or type your bills on Expenses\". Subscriptions: \"The page finds them in your transactions (same payee, same amount, every month)\". Budget: \"(from your transactions)\". On a phone, typing two bills is the easy start; a bank file is the hard one.",
+   "fix": "Where typing works (Bills, Subscriptions): filled \"Type your bills\" / \"Type a subscription\", outlined \"Import a bank file\". Say \"your bank files\" or \"what your bank shows\", never \"transactions\" or \"payee\" (\"the same shop, the same amount, every month\")."
+  },
+  {
+   "id": "p2-shared-costs-title",
+   "severity": 2,
+   "reach": "one",
+   "effort": "S",
+   "lens": "words",
+   "routes": [
+    "cashflow/shared-costs"
+   ],
+   "files": [
+    "modules/cashflow/shared-costs/view.js",
+    "modules/cashflow/shared-costs/module.js"
+   ],
+   "title": "\"Sharing costs as a couple\" shows a roommates page to a single person; two rows have no status",
+   "evidence": "Sam (one adult) and the blank plan: bar \"Sharing costs as a couple\", H1 \"Split a bill with friends or roommates\". For the family, the rows \"4 more numbers\" and \"Bills split with others\" have no status while \"Which costs are shared / all 13 shared\" and \"How this is worked out / 5 steps\" do. $SP/uxr/r1/p2/shots/blank-shared-1.png",
+   "fix": "Title \"Sharing costs\". Statuses: \"4 more numbers / what each keeps\", \"Bills split with others / none yet\" (or \"2 open, Robin owes $40\")."
+  },
+  {
+   "id": "p2-fold-labels-and-statuses",
+   "severity": 2,
+   "reach": "few",
+   "effort": "S",
+   "lens": "folds",
+   "routes": [
+    "cashflow/budget",
+    "cashflow/paycheck",
+    "cashflow/sinking-funds"
+   ],
+   "files": [
+    "modules/cashflow/budget/view.js",
+    "modules/cashflow/paycheck/view.js",
+    "modules/cashflow/sinking-funds/view.js"
+   ],
+   "title": "A fold named \"Set my own numbers\" holds no numbers; statuses use four spellings; two pages explain their own layout",
+   "evidence": "Budget: \"Set my own numbers / Envelopes\" opens to \"How you budget: Envelopes · Every dollar a job · Three numbers\" and \"When an envelope goes over\": a method choice. Statuses: Paycheck \"from the plan\" / \"yours\"; Irregular expenses \"1 set by you\"; Budget \"from your plan\" / \"from envelopes\". Irregular expenses: \"Right column: what to put aside each month.\" and \"Tap a bill that comes yearly or every three months to note what is already set aside for it.\"; Forecast: \"Right column: the balance after that day.\"",
+   "fix": "Budget: \"How I budget / Envelopes\". One status spelling (OPTIONAL R26): \"set by you\" / \"N set by you\", nothing when untouched. Replace \"Right column:\" lines with a small label over the column (\"to set aside\", \"balance after\")."
+  },
+  {
+   "id": "p2-statement-words",
+   "severity": 2,
+   "reach": "one",
+   "effort": "S",
+   "lens": "words",
+   "routes": [
+    "cashflow/statement"
+   ],
+   "files": [
+    "modules/cashflow/statement/view.js"
+   ],
+   "title": "Cash-flow statement speaks in brackets and \"Cash from living\"; Print is the first and only filled button on a phone",
+   "evidence": "\"Print or save as PDF\" is the first thing on the page. Tiles \"$107,311 From living, after tax\", \"$58,011 Left in cash\" (Expenses says \"$3,884 Left over each month\", $46,608 a year; the $11,400 for goals that explains the gap is the first of five footnotes). Rows \"Federal income tax ($13,705)\", \"Cash into investing ($15,820)\", \"Cash from living\"; \"categorised\" here, \"Uncategorized\" elsewhere. $SP/uxr/r1/p2/shots/family-statement-1.png",
+   "fix": "Lead with one sentence: \"Over a year about $58,000 stays in your accounts: $46,600 with no job yet and $11,400 set aside for goals.\" Minus signs or the word \"out\" instead of brackets; \"Left after living costs\" for \"Cash from living\". Print moves to the end, outlined, on a phone."
+  }
+ ],
+ "pageScores": [
+  {
+   "route": "cashflow/income",
+   "score": 3,
+   "why": "Short and clear list, but the take-home figure a person can repeat is small print in a cramped tile and the add and edit forms are nine boxes long."
+  },
+  {
+   "route": "cashflow/expenses",
+   "score": 2,
+   "why": "The path's step-2 page: a headline that does not add up to its list, link-styled folds on bare background, a one-number shortcut that rewrites an itemised plan without Undo, and an edit form a screen away."
+  },
+  {
+   "route": "cashflow/budget",
+   "score": 3,
+   "why": "With bank lines it has the best headline of the group (\"About $3,200 is free to spend until Sunday.\"), but building it takes 17 taps with silent tap loss, and without bank lines it is a title and two explanations."
+  },
+  {
+   "route": "cashflow/budget-percent",
+   "score": 2,
+   "why": "No headline, taxes first, a weak verdict under three bars at the foot of the first screen, and a rosy \"53% saved\" built on money the plan has not placed."
+  },
+  {
+   "route": "cashflow/forecast",
+   "score": 2,
+   "why": "The title stands where the answer should, two select boxes come before the tiles, a thin plan gets a false alarm, and the chart labels collide."
+  },
+  {
+   "route": "cashflow/spending",
+   "score": 2,
+   "why": "No answer sentence: a Month box, three tiles and 3,200 px of rows with percent noise, and no way on."
+  },
+  {
+   "route": "cashflow/recurring",
+   "score": 2,
+   "why": "Fine from typed bills, but the headline changes meaning (from $5,426 to $117) once a bank file is in, and its two folds open to 2,215 and 1,030 px."
+  },
+  {
+   "route": "cashflow/subscriptions",
+   "score": 4,
+   "why": "One idea, one short list and a useful question to ask of each row; only polish is missing."
+  },
+  {
+   "route": "cashflow/sinking-funds",
+   "score": 4,
+   "why": "The headline is the action (\"Set aside $430 a month\") and each row opens two boxes in place; the empty state hands off badly."
+  },
+  {
+   "route": "cashflow/shared-costs",
+   "score": 4,
+   "why": "An answer sentence, three chips that change it at once and a green line that names the new answer; the title and two statuses need care."
+  },
+  {
+   "route": "cashflow/paycheck",
+   "score": 2,
+   "why": "Opens with a 52-word W-4 warning, then a pay stub to the cent per earner, and a fold of 16 boxes; no sentence says what the household takes home."
+  },
+  {
+   "route": "cashflow/income-statement",
+   "score": 2,
+   "why": "An accountant's title, four tiles and no sentence, minus signs that mean bad in one row and good in the next."
+  },
+  {
+   "route": "cashflow/statement",
+   "score": 2,
+   "why": "A business-style report with brackets that also states \"$72,408 Left in cash\" for a plan with no spending typed."
+  }
+ ],
+ "ideas": [
+  {
+   "title": "One month sentence, the same on every cash flow page",
+   "why": "The same household reads $5,826, $5,426, $4,768, $9,660, $3,884, $50 and $58,011 on sibling pages and has to work out how they fit. One shared line removes most of the mistrust findings at once.",
+   "how": "A helper in core/ui (monthLine(plan)) draws: \"$11,979 comes in after tax · $5,826 goes out · $2,268 is saved · $3,884 has no job yet\". Each page bolds its own part and links the others. Every headline on the 13 pages must be a part of that line or say how it differs."
+  },
+  {
+   "title": "\"Not enough to go on yet\" as a shared state",
+   "why": "Forecast, the statement and 50/30/20 all gave a confident answer (an alarm, $72,408 left, 53% saved) from a plan missing its bills or its payday.",
+   "how": "Each answer page declares what it needs (needs.js already exists for empty states). Add a middle state: when the plan has the minimum but not enough for the verdict, the hero says \"Not enough to go on yet\" and lists what is missing as tap rows, and any figure shown is marked \"so far\"."
+  },
+  {
+   "title": "Fold the 13 pages into a five-stop \"Your month\" walk",
+   "why": "The group has no order: all 13 pages end on the same \"Continue your plan\" row. A layperson wants: what comes in, what goes out, what is left, am I on track this month, what is coming.",
+   "how": "Stops: Income, Expenses (Bills, Subscriptions and Irregular expenses become filters of its list: \"comes back\", \"renews by itself\", \"once in a while\"), What is left (the 50/30/20 check as a quiet row), Budget (this month, with Where the money goes inside it), Will I run short (forecast). The two statements move to Reports. Each stop ends with \"Next: ...\". Owner's call."
+  },
+  {
+   "title": "The row is the editor",
+   "why": "Income, Expenses, envelopes and bills each open a different form in a different place; two of them fly the page a screen away and remove through a browser dialog.",
+   "how": "One shared list-row piece in core/ui: tap a row and it opens in place with three boxes (amount, how often, name), \"More details (optional)\", Save, and a quiet \"Remove\" that acts at once with Undo in the green line. Irregular expenses already works this way."
+  }
+ ],
+ "keep": [
+  "Sharing costs: the answer as one sentence in the H1 (\"Splitting by income: Ana puts in $3,198 a month, Bo $2,628.\"), three chips that change it at once, and a green line that names the new answer.",
+  "Budget with bank lines: the headline \"About $3,200 is free to spend until Sunday.\" with the Today / This week chips, and \"Start the budget over\", which previews every change (\"was $1,257\"), says what is kept and has Cancel.",
+  "Irregular expenses: the headline is the instruction (\"Set aside $430 a month\") and a row opens its two boxes in place, with \"Saved. Summer trip: $600 of $3,000 is set aside.\"",
+  "Form behaviour: an empty submit puts red words at the box (\"Type an amount first.\"), scrolls to and focuses the first one; half-typed words survive leaving the page and Back; the plan survives reload; the echo keeps a confirmation in view when the green line lands off screen.",
+  "The mechanical floor: on all 13 pages at 390 and 320 px the census found no control under 44 px, no unnamed control, no box under 16 px and no sideways scroll; dark mode reads well."
+ ],
+ "coverage": "All 13 Cash flow pages on a 390 px phone, light: family (full), blank (nothing typed), freelancer (income only), plus family with invented bank lines (qa/fixtures/bank-lines.mjs and three repeating charges I added in the sandbox), because no stock household carries bank lines and Spending, Income statement and the bank parts of Bills, Subscriptions and Budget stay empty without them. Also Sam (single), Sam mid-setup and a brand-new phone on some pages. Dark: the freelancer's Forecast, Expenses, Income, Statement, 50/30/20 and Paycheck (two screenshots read). 320 px: all 13 measured, two read. Main task done once on Income (add, empty submit, edit, save, remove), Expenses (one number, edit, remove), Budget (use a suggestion, edit, start over), Bills (add, not a bill), Irregular expenses (set aside), Sharing costs (chips, own split), Paycheck (pay stub figure) and 50/30/20 (split, count as a want); every quiet row opened once. 37 screenshots read. None of the 13 pages requires the helper or the computer and none is builder-only, so all show on a phone. Not covered: desktop widths, larger text sizes, Hide amounts, printing, the forecast chart's touch readout, and the bank-file import itself (it belongs to Transactions). The forecast pay-twice finding rests on invented deposits that differ from the typed pay by 20%: a builder should check the close-match case. Notes written as I went: $SP/uxr/r1/p2/findings.md"
+}
