@@ -260,8 +260,9 @@ as "statement", so going through the ages screen again keeps it.
   your savings last". The words are plainer than on Next best action (`revealWords`): "Pay down the cards first" with
   each card's rate (and "(a typical rate: type yours on What you owe)" for a guess), "A retirement account of your own
   (an IRA)" ("for each of you" only for two adults), no "backdoor", "Put more into your 401(k)". A match step that is
-  a question (a 401(k) and pay with nothing going in, 2026-11-02) reads "Check if Bo's job matches retirement saving"
-  ("your job" for Me, "your jobs" for two), since the 401(k) may be an old job's or the job may not match; its page,
+  a question (a 401(k) and pay with nothing going in, 2026-11-02) reads "Ask if Bo's employer adds money when Bo saves for
+  retirement" ("Ask if your employer adds money when you save for retirement" for Me, "your employers" for two; plain words,
+  j1-words, 2026-11-26), since the 401(k) may be an old job's or the job may not match; its page,
   Retirement contributions, answers it in one tap. The protection step (2026-11-02) reads "Get life insurance on Ana"
   ("Raise the life cover on Ana" when some is on file), and when it is the first move the headline says "Life cover for
   the people who count on you comes first. The moves below start there."
@@ -617,7 +618,7 @@ Six laypeople went through Get started (round 8). What they hit here, and what c
   match or a 401(k)/403(b)/457/TSP name; theirs, or unowned for the first adult; not `formerJob`; review D6), a $0 401(k)
   of its own, `setup-workplan-<person>`, "Priya's plan at work" (review UX 4: not the retirement box's place, so "On my
   own" on question 4b makes the IRA beside it). No contribution row is made (a $0 row would read as "already putting money
-  in"). With the account, Next best action's match step asks ("Check if Priya's job matches retirement saving"), and
+  in"). With the account, Next best action's match step asks ("Ask if Priya's employer adds money when Priya saves for retirement"), and
   Contributions and Benefits have an account to work with. No writes `plan: false` and `match: false` (no plan, so no match:
   Next best action, Benefits and Contributions stop asking); Not sure takes the answer on file away, with the `match: false`
   its No wrote. Only an answer that differs from the one on file does anything (review D7): Contributions' "No plan or no

@@ -2878,7 +2878,7 @@ export function revealWords(step, plan, { today = null, retired = false } = {}) 
     case "match": {
       // a 401(k) with nothing going in: a question first (it may be from a job left, or the job may not match)
       const who = (step.ask ?? []).map((a) => (a.name === "Me" || !a.name ? "your" : `${a.name}'s`));
-      if (step.status === "check" && who.length) return { title: `Check if ${who.length === 1 ? `${who[0]} job matches` : "your jobs match"} retirement saving`, detail: "Money an employer adds when you save for retirement. If there is a match, put in at least enough to get every dollar of it." };
+      if (step.status === "check" && who.length) return { title: who.length === 1 ? `Ask if ${who[0]} employer adds money when ${who[0] === "your" ? "you save" : `${who[0].replace(/'s$/, "")} saves`} for retirement` : "Ask if your employers add money when you save for retirement", detail: "Money an employer adds when you save for retirement. If there is a match, put in at least enough to get every dollar of it." };
       return { title: "Get all of your employer's match", detail: "Money your employer adds when you save for retirement. Put in at least enough to get every dollar of it." };
     }
     case "high-debt": {

@@ -579,9 +579,9 @@ test("the first moves are in plain words: no 'each of you' for one adult, no 'ba
   const f = S.standing(family(), { today: T }).moves.find((m) => m.id === "ira");
   if (f) assert.match(f.title, /each of you/);
   // a 401(k) with nothing going in is a question first: it may be an old job's, or the job may not match
-  assert.equal(S.revealWords({ id: "match", status: "check", ask: [{ personId: "p-bo", name: "Bo", accounts: ["a"] }] }, p).title, "Check if Bo's job matches retirement saving");
-  assert.equal(S.revealWords({ id: "match", status: "check", ask: [{ personId: "s", name: "Me", accounts: ["a"] }] }, p).title, "Check if your job matches retirement saving");
-  assert.equal(S.revealWords({ id: "match", status: "check", ask: [{ name: "Ana" }, { name: "Bo" }] }, p).title, "Check if your jobs match retirement saving");
+  assert.equal(S.revealWords({ id: "match", status: "check", ask: [{ personId: "p-bo", name: "Bo", accounts: ["a"] }] }, p).title, "Ask if Bo's employer adds money when Bo saves for retirement");
+  assert.equal(S.revealWords({ id: "match", status: "check", ask: [{ personId: "s", name: "Me", accounts: ["a"] }] }, p).title, "Ask if your employer adds money when you save for retirement");
+  assert.equal(S.revealWords({ id: "match", status: "check", ask: [{ name: "Ana" }, { name: "Bo" }] }, p).title, "Ask if your employers add money when you save for retirement");
   assert.equal(S.revealWords({ id: "match", status: "done", ask: [] }, p).title, "Get all of your employer's match");
 });
 
@@ -1821,7 +1821,7 @@ test("R8 item 1: after 'An employer', a retirement plan at work: Yes writes plan
   const step = nextBest(p, { today: T6 }).steps.find((s) => s.id === "match");
   assert.ok(step && step.status === "check", "the match step is there, as a question");
   assert.deepEqual(step.ask.map((a) => a.personId), ["setup-self", "setup-partner"]);
-  assert.equal(S.revealWords(step, p, { today: T6 }).title, "Check if your jobs match retirement saving");
+  assert.equal(S.revealWords(step, p, { today: T6 }).title, "Ask if your employers add money when you save for retirement");
   // No: no plan and no match, the $0 401(k) taken back; Not sure: the answer and the 401(k) taken back
   const v = S.valuesFor(p, "money", { today: T6 });
   S.applyMoney(p, { ...v, people: { ...v.people, "setup-self": { ...v.people["setup-self"], plan: "no" } }, today: T6 });
@@ -2580,7 +2580,9 @@ test("one answer everywhere: the reveal, Your plan, the Dashboard and Your healt
   assert.deepEqual(st.year, n.spare.year);
   assert.deepEqual(n.spare.year, LO.yearSaving(n.spare));
   const row = planPage(p, { today: PERSONA_TODAY }).groups.flatMap((g) => g.rows).find((r) => r.key === "month");
-  assert.ok(row.line.includes(want), `Your plan says it: ${row.line}`);
+  // (track b3, p1-06, 2026-11-26: Your plan's row says only the month, "after tax, bills and saving"; the year's sum, which a
+  // reader could not add up beside it, stays on the reveal and the Dashboard, which still carry this same sentence)
+  assert.ok(!row.line.includes(want) && /^About \$[\d,]+ is left each month after tax, bills and saving\.$/.test(row.line), `Your plan says the month only: ${row.line}`);
   // the health score's saving share is built from the same total
   const h = healthScore(p, { today: PERSONA_TODAY }), part = h.parts.find((x) => x.id === "saving");
   const s = n.spare, afterTax = s.gross - (s.businessCosts ?? 0) - s.federalTax - s.payrollTax - (s.stateTax ?? 0) - (s.held ?? 0);
@@ -3541,6 +3543,11 @@ async function hbPlans() {
 const HB_PATH_LINE_WAS = "A few easy questions, then a quick look at each step. About 20 minutes in all; stop any time.";
 const HB_PATH_LINE_NOW = "A few easy questions, then a quick look at each step.";
 const hbStartBack = (d) => (d?.featured?.line === HB_PATH_LINE_NOW ? { ...d, featured: { ...d.featured, line: HB_PATH_LINE_WAS } } : d);
+// The words track b3 changed on purpose (j1-words 1, 2026-11-26), put back before the digest so every other byte is still checked
+const oldWords = (v) => (v && typeof v === "object" ? JSON.parse(JSON.stringify(v)
+  .replace(/Ask if your employers add money when you save for retirement/g, "Check if your jobs match retirement saving")
+  .replace(/Ask if your employer adds money when you save for retirement/g, "Check if your job matches retirement saving")
+  .replace(/Ask if ([^"]+?)'s employer adds money when \1 saves for retirement/g, "Check if $1's job matches retirement saving")) : v);
 test("hb1 invariance: the done screen's compute, standing(), the tile's words and Get started's compute are c5057c0's over every invented household", async () => {
   const crypto = await import("node:crypto");
   const { compute: start } = await import("../start/compute.js");
@@ -3551,10 +3558,10 @@ test("hb1 invariance: the done screen's compute, standing(), the tile's words an
   for (const { name, plan } of plans) {
     const st = run(() => S.standing(structuredClone(plan), { today: D }));
     now[name] = {
-      done: dig(run(() => S.compute(structuredClone(plan), { screen: "done", today: D }))),
-      standing: dig(st),
+      done: dig(oldWords(run(() => S.compute(structuredClone(plan), { screen: "done", today: D })))),
+      standing: dig(oldWords(st)),
       tile: run(() => (st && !st.threw ? S.retireTileWords(st) : null)),
-      start: dig(run(() => hbStartBack(start(structuredClone(plan), { today: D })))),
+      start: dig(oldWords(run(() => hbStartBack(start(structuredClone(plan), { today: D }))))),
     };
   }
   const file = new URL("./hb-invariance.json", import.meta.url);
