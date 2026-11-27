@@ -319,7 +319,8 @@ test("H1/N1: the Goals tile is Your plan's line: a blank amount is said, and beh
   const d = await drawDashboard(p, D);
   const tile = d.root.querySelectorAll("a").find((a) => a.getAttribute("href") === "#/goals/goals");
   // the short form (critic F5): the need worked out from our amount is left to Goals and Your plan, which still say it
-  assert.match(tile.textContent, /1 goal behind by our guess of its amount; 1 needs an amount/);
+  // (ub-b4, p1-34: the tile keeps to one short clause of that line, goalsTileLine; Goals and Your plan say it all)
+  assert.match(tile.textContent, /1 behind \(our guess\)/);
   assert.doesNotMatch(tile.textContent, /it needs about/);
   const view = (await import("node:fs")).readFileSync(new URL("./view.js", import.meta.url), "utf8");
   assert.ok(view.includes("goalsWords(gl, gb,") && view.includes("short: true") && !view.includes('"all on track"'), "the line is plan/words.js goalsWords, said once");

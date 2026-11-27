@@ -246,3 +246,27 @@ export function retireWaitRow(row, wait) {
   const s = lasts ? "The money lasts on what you listed" : wait === "missing" ? "Depends on your spending list. Check it below" : wait === "spend" ? "Depends on your spending: not counted yet" : "Depends on what you owe: not all counted yet";
   return { dot: "", s, v: "See below ›", open: true, ...(lasts ? { said: "see below" } : {}) };
 }
+
+// ---------------------------------------------------------------- the Goals tile in one short line (ub-b4, review p1-34)
+/**
+ * goalsTileLine(full) -> the Goals tile's small line: the one clause of plan/words.js goalsWords (the line Your plan shows in full)
+ * that matters most, shortened, so the tile keeps to one or two small lines: "3 behind", "1 behind (our guess)", "1 past its
+ * date", "2 need amounts", "Starts in December 2026", "1 reached", "All on track". Words only; the full line is on Goals and
+ * Your plan. Order: behind, past its date, needs an amount, starts later, reached, all on track.
+ */
+export function goalsTileLine(full) {
+  const parts = String(full ?? "").split("; ").map((x) => x.trim()).filter(Boolean);
+  const cap = (x) => (x ? x[0].toUpperCase() + x.slice(1) : x);
+  const behind = parts.find((x) => /\bbehind\b/.test(x));
+  if (behind) {
+    const n = /^(\d+)/.exec(behind)?.[1] ?? "";
+    return `${n} behind${/^\d+ goals? behind by our guess/.test(behind) ? " (our guess)" : ""}`.trim();
+  }
+  const pick = parts.find((x) => /\bpast (its|their) date/.test(x)) ?? parts.find((x) => /needs? (an )?amounts?$/.test(x));
+  if (pick) return cap(pick);
+  const starts = parts.find((x) => /\bstarts? in\b/.test(x));
+  if (starts) return cap(starts.replace(/^they start/, "Starts").replace(/, after your earlier steps$/, ""));
+  const reached = parts.find((x) => /\breached$/.test(x));
+  if (reached) return cap(reached);
+  return parts.length ? cap(parts[0]) : "";
+}

@@ -316,3 +316,9 @@ retirement row's figures over 52 invented plans against commit 43cb4f0). Tests: 
   row (fix P15).
 - The left-over row (p1-06): "After tax, bills and saving" only (the debt-extra wording stays when extra goes on a debt). The
   year's building-up sentence (`standing().yearWords`) is no longer drawn here; Next best action keeps the full sum.
+- Tiles (p1-34): nothing owed is "Nothing" (no small line); no goal is "None yet" with "Set one"; the Goals tile's small line is
+  one clause of plan/words.js goalsWords, shortened by `goalsTileLine()` in compute.js ("3 behind", "1 behind (our guess)",
+  "1 past its date", "Starts in December 2026", "All on track"); Net worth's default line is "Owned minus owed"; You own says
+  "$33,700 in cash or easy to sell"; You owe "Loans, cards, mortgage". The figures are unchanged. A word in place of a figure
+  takes the stepped-down size (`long`, as a six-figure amount), so "Nothing" is never the loudest tile and matches "None yet"
+  (fix P7). No cash at all: the emergency fund row's figure is "None yet", never "0 months" (fix P9).

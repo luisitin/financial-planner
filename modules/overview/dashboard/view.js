@@ -9,7 +9,7 @@ import { checkInDue } from "../monthly-review/compute.js";
 import { setupCard } from "../start/compute.js";
 import { monthsNear } from "../../../core/words.js";
 import { spareLabel, leftGoalsWords } from "../../../core/math/leftover.js";
-import { homeNext, calmHeadline, SHORT_LABEL, spareWaitsRow, rowWords, retireRow, rowLabel } from "./compute.js";
+import { homeNext, calmHeadline, SHORT_LABEL, spareWaitsRow, rowWords, retireRow, rowLabel, goalsTileLine } from "./compute.js";
 import { lookNext } from "../../../core/demo/names.js";
 import { goalsWords, guessedGoals } from "../plan/words.js";
 import { aiHealth } from "../../ai/health.js";
@@ -202,7 +202,7 @@ export function render(root, ctx) {
       else rows.push({ dot: st.spare >= 0 ? "ok" : "warn", k: spareLabel(st.spare).label, s: st.spare >= 0 ? `${st.debtExtra > 0 ? `After tax, bills, saving and ${money(st.debtExtra)} extra on ${st.debtOn ?? "debts"}` : "After tax, bills and saving"}` : lean ? `In a lean month. When all your uneven pay comes in, ${lean.kind === "ahead" ? `about ${money(lean.about)} is left` : lean.kind === "even" ? "it only just about breaks even" : `it is still about ${money(-lean.about)} short`}` : `More goes out than comes in${st.leftFrom && leftGoalsWords(st.leftFrom.left, st.leftFrom.goals, money) ? `.${leftGoalsWords(st.leftFrom.left, st.leftFrom.goals, money).replace(/\.$/, "")}` : ""}`, v: money(spareLabel(st.spare).value), href: "#/overview/next-best-action" });
       if (st.runway === null) { const hasSpend = (plan.expenses ?? []).length > 0, hasCash = (plan.accounts ?? []).some((a) => ["checking", "savings", "cash"].includes(a.type)); rows.push({ dot: "", k: "Emergency fund", s: rowWords(why.cushion) || (hasSpend ? "Needs your savings" : hasCash ? "Needs what you spend each month" : "Needs your spending and savings"), v: "Add ›", open: true, href: back(hasSpend ? "have" : "spend") }); }
       else if (st.runwayWaits) rows.push({ dot: "", k: "Emergency fund", s: `By our guesses of your bills. Aim for ${st.runwayTarget ?? 6} months`, v: `About ${monthsNear(st.runway, st.runwayTarget ?? 6)}`, href: "#/balance/liquidity" });
-      else rows.push({ dot: st.runwayStatus === "ok" ? "ok" : st.cushionLater ? "warn" : st.runwayStatus === "bad" ? "bad" : "warn", k: "Emergency fund", s: st.runwayStatus === "ok" ? "Covered" : st.cushionLater ? `Enough for now; ${st.runwayTarget ?? 6} months after the costly debt` : `Aim for ${st.runwayTarget ?? 6} months`, v: monthsNear(st.runway, st.runwayTarget ?? 6), href: "#/balance/liquidity" });
+      else rows.push({ dot: st.runwayStatus === "ok" ? "ok" : st.cushionLater ? "warn" : st.runwayStatus === "bad" ? "bad" : "warn", k: "Emergency fund", s: st.runwayStatus === "ok" ? "Covered" : st.cushionLater ? `Enough for now; ${st.runwayTarget ?? 6} months after the costly debt` : `Aim for ${st.runwayTarget ?? 6} months`, v: st.runway > 0 ? monthsNear(st.runway, st.runwayTarget ?? 6) : "None yet", href: "#/balance/liquidity" });
       // the retirement row (dashboard/compute.js retireRow: the branches that were here, and the answer Will the money last? gives
       // while Social Security is the only thing missing and the money lasts without it; gy1, 2026-11-16)
       rows.push(retireRow(st, { plan, today, back }));
@@ -283,12 +283,17 @@ export function render(root, ctx) {
     // (`short`: a need worked out only from our amounts is left to Goals and Your plan, critic F5: the tile ran to four lines)
     const goalsLine = goalsWords(gl, gb, (n) => fmt.money(n, cur), { guessed: guessedGoals(plan), short: true });
     // Each tile is a link to its page (design log 2026-09-15, pass 2).
-    const tile = (href, label, value, sub) => { const t = ui.stat(label, value, sub, { link: true }); t.append(ui.h("span", { class: "stat-chev", "aria-hidden": "true" }, "\u203a")); return ui.h("a", { href, class: "stat-link" }, t); };
+    // (`word`: a word in place of a figure, "Nothing" or "None yet", takes the stepped-down size a six-figure amount takes, so it
+    // is never the loudest thing in the grid and both words are one size; fix P7)
+    const tile = (href, label, value, sub, { word = false } = {}) => { const t = ui.stat(label, value, sub, { link: true }); if (word) t.querySelector(".stat-value")?.classList.add("long"); t.append(ui.h("span", { class: "stat-chev", "aria-hidden": "true" }, "\u203a")); return ui.h("a", { href, class: "stat-link" }, t); };
     root.append(ui.card(null, ui.row(
-      tile("#/balance/net-worth", "Net worth", fmt.money(nw.netWorth, cur), nw.partlyGuessed ? "Partly our guesses" : nw.change ? `${Math.abs(nw.change.sinceLast) < 0.5 ? "No change" : fmt.signed(nw.change.sinceLast, cur)} since ${fmt.date(nw.change.since)}${savedToday ? ", saved today" : ""}` : savedToday ? "saved today" : "what you own minus what you owe"),
-      tile("#/balance/net-worth", "You own", fmt.money(nw.assets, cur), `${fmt.money(nw.liquid, cur)} of it is cash or easy to sell`),
-      tile("#/balance/liabilities", "You owe", fmt.money(nw.liabilities, cur), nw.liabilities ? "loans, cards, mortgage" : "nothing on file"),
-      tile("#/goals/goals", (gl.count ?? plan.goals?.length ?? 0) === 1 ? "Goal" : "Goals", String(gl.count ?? plan.goals?.length ?? 0), goalsLine),
+      tile("#/balance/net-worth", "Net worth", fmt.money(nw.netWorth, cur), nw.partlyGuessed ? "Partly our guesses" : nw.change ? `${Math.abs(nw.change.sinceLast) < 0.5 ? "No change" : fmt.signed(nw.change.sinceLast, cur)} since ${fmt.date(nw.change.since)}${savedToday ? ", saved today" : ""}` : savedToday ? "saved today" : "Owned minus owed"),
+      tile("#/balance/net-worth", "You own", fmt.money(nw.assets, cur), `${fmt.money(nw.liquid, cur)} in cash or easy to sell`),
+      // an empty figure is a word, not "$0" (review p1-34)
+      tile("#/balance/liabilities", "You owe", nw.liabilities ? fmt.money(nw.liabilities, cur) : "Nothing", nw.liabilities ? "Loans, cards, mortgage" : null, { word: !nw.liabilities }),
+      // no goal: "None yet" and "Set one", never "0" and "none set yet"; with goals, one short line ("3 behind"), the rest on Goals
+      (gl.count ?? plan.goals?.length ?? 0) ? tile("#/goals/goals", (gl.count ?? plan.goals?.length ?? 0) === 1 ? "Goal" : "Goals", String(gl.count ?? plan.goals?.length ?? 0), goalsTileLine(goalsLine))
+        : tile("#/goals/goals", "Goals", "None yet", "Set one", { word: true }),
     )));
     // goal amounts left blank (a home or education goal at $0, C5): after the money tiles, quiet; nothing in the month waits on
     // them. Its tap writes the goal amounts alone (`only`), so the spending and debt cases keep their own answers (C3)

@@ -115,6 +115,46 @@ test("item 6 (p1-06): the left-over row says only what the figure is after, neve
   assert.equal(pl.row("Left over each month").s, "After tax, bills and saving");
 });
 
+/** The four tiles as drawn: [label, value, small line] */
+const tilesOf = (d) => d.root.querySelectorAll(".stat").map((t) => [textOf(t.querySelector(".stat-label")), textOf(t.querySelector(".stat-value")).replace(/​/g, ""), textOf(t.querySelector(".stat-sub"))]);
+
+test("item 5 (p1-34): an empty figure is a word, and every tile keeps to one short small line", async () => {
+  const { goalsTileLine } = await import("../modules/overview/dashboard/compute.js");
+  // the Goals tile's line: the clause that matters most of Your plan's line, shortened
+  assert.equal(goalsTileLine("3 goals behind (they need about $1,664 more a month); 1 starts in December 2026"), "3 behind");
+  assert.equal(goalsTileLine("1 goal behind by our guess of its amount; 1 needs an amount"), "1 behind (our guess)");
+  assert.equal(goalsTileLine("2 reached; 1 past its date"), "1 past its date");
+  assert.equal(goalsTileLine("2 need amounts"), "2 need amounts");
+  assert.equal(goalsTileLine("they start in March 2027, after your earlier steps"), "Starts in March 2027");
+  assert.equal(goalsTileLine("1 starts in March 2027"), "1 starts in March 2027");
+  assert.equal(goalsTileLine("1 reached"), "1 reached");
+  assert.equal(goalsTileLine("all on track"), "All on track");
+  // Sam half-way: nothing owed and no goal are words
+  const P = await import("../qa/fixtures/setup-personas.mjs");
+  const sam = tilesOf(await drawDashboard(P.sam(D), D));
+  assert.deepEqual(sam.find((t) => t[0] === "You owe"), ["You owe", "Nothing", ""]);
+  assert.deepEqual(sam.find((t) => t[0] === "Goals"), ["Goals", "None yet", "Set one"]);
+  assert.deepEqual(sam.find((t) => t[0] === "Net worth"), ["Net worth", "$2,000", "Owned minus owed"]);
+  assert.deepEqual(sam.find((t) => t[0] === "You own"), ["You own", "$2,000", "$2,000 in cash or easy to sell"]);
+  assert.ok(!sam.some((t) => /^\$?0$/.test(t[1])), "no zero figure");
+  // Ana and Bo: four goals, one short line; no small line over 40 characters
+  const { familyPlan } = await import("../qa/fixtures/family-plan.mjs");
+  const fam = tilesOf(await drawDashboard(familyPlan(D), D));
+  assert.deepEqual(fam.find((t) => t[0] === "Goals"), ["Goals", "4", "3 behind"]);
+  assert.deepEqual(fam.find((t) => t[0] === "You owe"), ["You owe", "$285,600", "Loans, cards, mortgage"]);
+  for (const t of [...fam, ...sam]) assert.ok(t[2].length <= 40, t.join(" / "));
+  // a word in place of a figure is drawn one size down, as a six-figure amount is: never the loudest tile (fix P7)
+  const samD = await drawDashboard(P.sam(D), D);
+  const val = (label) => samD.root.querySelectorAll(".stat").find((t) => textOf(t.querySelector(".stat-label")) === label).querySelector(".stat-value");
+  for (const l of ["You owe", "Goals"]) assert.ok(/\blong\b/.test(val(l).className), `${l}: ${val(l).className}`);
+  assert.doesNotMatch(val("Net worth").className, /long/, "a short figure keeps its size");
+  // no cash at all: the emergency fund row says "None yet", never "0 months" (fix P9)
+  const { jordan, finishSetup } = P;
+  const j = await drawDashboard(finishSetup("jordan", jordan(D), D), D);
+  const ef = j.row("Emergency fund");
+  assert.ok(ef && ef.v !== "0 months", JSON.stringify(ef));
+});
+
 test("item 3 (p1-05): half-way through setup, one decision about the missing spending inside the card; the outlined button uses the card's own figure, with Undo", async () => {
   const { spendWords } = await import("../modules/overview/dashboard/view.js");
   const { sam } = await import("../qa/fixtures/setup-personas.mjs");
