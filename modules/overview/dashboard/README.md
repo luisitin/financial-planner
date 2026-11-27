@@ -322,3 +322,19 @@ retirement row's figures over 52 invented plans against commit 43cb4f0). Tests: 
   "$33,700 in cash or easy to sell"; You owe "Loans, cards, mortgage". The figures are unchanged. A word in place of a figure
   takes the stepped-down size (`long`, as a six-figure amount), so "Nothing" is never the loudest tile and matches "None yet"
   (fix P7). No cash at all: the emergency fund row's figure is "None yet", never "0 months" (fix P9).
+- The age the retirement answer is about (j3-01): the row says it, from the plan's own ages (a person's retirementAge, else
+  Assumptions', else 65) of the adults still working: "The money lasts if you both stop at 65" (Pat and Lee), "The money lasts
+  if you stop at 65 and Bo at 62" (Ana and Bo), "... if Sam stops at 70, even without Sam's Social Security", and before a
+  verdict that is not good: "If you stop at 65: check the numbers first" (Morgan, beside "Short at 65"), "If you stop at 67:
+  small changes help" (Robin; fix P3). "(our guess)", with no-break spaces so it never splits (fix P11), only while none of them
+  typed an age, none answered Get started's ages question (`guide.setup.ss[person]`: an answer of 65 is stored as no age of
+  one's own; fix P2) and Assumptions still holds 65; nobody still working (Ruth): no age. `retireAgeWords()` and
+  `withRetireAge()` in compute.js; `retireRow()` itself is unchanged, so every page that compares its sentence (one-answer
+  tests) still reads the same answer. The figure ("Short at 82", "Tight") keeps its words.
+- What you own, mostly our guesses (j1-reveal-headline-guess, the Dashboard's part): when our guessed balances are more than half
+  of what you own (net worth compute's `guessedAssets`), the You own tile's small line names it: "Mostly your car: our guess,
+  $11,000" (two small lines at most at 390 px; fix P8: the longer words ran three), the largest guess that alone is over half:
+  a vehicle reads your car, a home or land your home, anything else its own name up to 14 letters; else "Mostly our guesses".
+  Net worth beside it then says "Mostly our guesses", not "Partly" (fix P8). `ownGuessLine()` in compute.js. Nothing owned
+  reads "Nothing"; none of it in cash reads "None of it in cash or easy to sell", never "$0 in cash ..." (fix P9). Moving the tile after the month (the review's
+  (b)), the liquidity page's mark (c) and a way to leave the car out (d) are not part of this page's change.

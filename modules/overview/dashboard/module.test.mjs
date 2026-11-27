@@ -332,16 +332,17 @@ test("L12: the retirement row says 'Small changes help' only when they would, el
   const D = "2026-11-13";
   // Morgan: the plan carries about a quarter of the spending (the walk's gap 6 read "Small changes help" here)
   const m = (await drawDashboard(H.morgan(), D)).row("Retirement");
-  assert.deepEqual([m.s, m.v, m.href], ["Check the numbers first", "Short at 65", "#/retirement/projection?check=1"]);
+  // (ub-b4 fix P3: every verdict says the stopping age it is about, "If you stop at 65: ...")
+  assert.deepEqual([m.s, m.v, m.href], ["If you stop at 65: check the numbers first", "Short at 65", "#/retirement/projection?check=1"]);
   const j = (await drawDashboard(H.jamie(), D)).row("Retirement");
-  assert.deepEqual([j.s, j.v], ["Check the numbers first", "Short at 70"], "72% of it");
+  assert.deepEqual([j.s, j.v], ["If you stop at 65: check the numbers first", "Short at 70"], "72% of it");
   // Robin: short at 94, 99% of it carried; Dana and Lee: it lasts, just
   const rd = await drawDashboard(H.robin(), D), r = rd.row("Retirement");
-  assert.deepEqual([r.s, r.v, r.href], ["Small changes help", "Short at 94", "#/retirement/projection"]);
+  assert.deepEqual([r.s, r.v, r.href], ["If you stop at 67: small changes help", "Short at 94", "#/retirement/projection"]);
   // ...and nothing turns Needs attention from calm for it: its item is "fine for now", not counted (critic F2)
   assert.match(rd.text, /Nothing needs your attention right now\./);
   const t = (await drawDashboard(H.danaLee(), D)).row("Retirement");
-  assert.deepEqual([t.s, t.v], ["Small changes help", "Tight"]);
+  assert.deepEqual([t.s, t.v], ["If you both stop at 65: small changes help", "Tight"]);
 });
 
 test("z1 fix P1: while a card below waits on the spending, the retirement row says what it waits on, and an answer that lasts on what is listed", async () => {
@@ -367,7 +368,8 @@ test("z1 fix P1: while a card below waits on the spending, the retirement row sa
   assert.doesNotMatch(d.text, /Depends on the figures below/);
   const all = retiredCouplePlan(D); all.guide = { ...(all.guide ?? {}), spendComplete: D };
   const e = await drawDashboard(all, D);
-  assert.deepEqual([e.row("Retirement").s, e.row("Retirement").v], ["The money lasts, even without Sam's Social Security", "On track"]);
+  // (ub-b4 item 7, j3-01: the row says the age its answer is about; Sam has 70 of his own, so no "(our guess)")
+  assert.deepEqual([e.row("Retirement").s, e.row("Retirement").v], ["The money lasts if Sam stops at 70, even without Sam's Social Security", "On track"]);
 });
 
 test("gy1: the retirement row says what Will the money last? says while Social Security alone is missing", async () => {

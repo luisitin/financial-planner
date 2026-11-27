@@ -207,6 +207,89 @@ test("fix P5: the decision's two buttons sit right under its line; rows about ot
   assert.equal(filled(d).length, 1);
 });
 
+test("item 7 (j3-01): the retirement row says the age its answer is about, and '(our guess)' while nobody chose one", async () => {
+  const { retireAgeWords, withRetireAge } = await import("../modules/overview/dashboard/compute.js");
+  const P = await import("../qa/fixtures/setup-personas.mjs");
+  const { familyPlan } = await import("../qa/fixtures/family-plan.mjs");
+  // Pat and Lee answered the ages question with 65 each (stored as no age of their own): their choice, not our guess (fix P2)
+  const pl = await drawDashboard(P.finishSetup("patLee", P.patLee(D), D), D);
+  assert.equal(pl.row("Retirement")?.s, "The money lasts if you both stop at 65");
+  // the same plan with the question never answered: our guess, kept on one line (fix P11)
+  const un = migrate(P.finishSetup("patLee", P.patLee(D), D)); delete un.guide.setup.ss;
+  assert.equal(retireAgeWords(un, D), " if you both stop at 65 (our guess)");
+  // Ana and Bo: Bo typed 62
+  const fam = await drawDashboard(familyPlan(D), D);
+  assert.equal(fam.row("Retirement")?.s, "The money lasts if you stop at 65 and Bo at 62");
+  // nobody still working (Ruth): no age
+  const ruth = migrate(P.finishSetup("ruth", P.ruth(D), D));
+  assert.equal(retireAgeWords(ruth, D), "");
+  // one adult; an age of one's own; the plan's own age chosen on Assumptions; only the partner still working
+  const one = migrate(emptyPlan());
+  one.household.people = [{ id: "a", role: "self", name: "Sam", birthDate: "1990-05-01" }];
+  assert.equal(retireAgeWords(one, D), " if you stop at 65 (our guess)");
+  // answered on Get started (65 there is stored as no age of one's own): no "(our guess)"
+  one.guide = { setup: { ss: { a: "estimate" } } };
+  assert.equal(retireAgeWords(one, D), " if you stop at 65");
+  delete one.guide;
+  one.household.people[0].retirementAge = 60;
+  assert.equal(retireAgeWords(one, D), " if you stop at 60");
+  one.household.people[0].retirementAge = null; one.assumptions.retirementAge = 67;
+  assert.equal(retireAgeWords(one, D), " if you stop at 67");
+  const two = migrate(emptyPlan());
+  two.household.people = [{ id: "a", role: "self", name: "Ann", birthDate: "1950-01-01" }, { id: "b", role: "partner", name: "Bo", birthDate: "1975-01-01", retirementAge: 62 }];
+  assert.equal(retireAgeWords(two, D), " if Bo stops at 62");
+  // only "The money lasts..." takes the age; other sentences are left as they were
+  assert.equal(withRetireAge("The money lasts, even without Sam's Social Security", one, D), "The money lasts if you stop at 67, even without Sam's Social Security");
+  assert.equal(withRetireAge("The money lasts on what you listed", one, D), "The money lasts on what you listed");
+  // a verdict that is not good says the age too (fix P3); with nobody still working it is left as it was
+  assert.equal(withRetireAge("Small changes help", one, D), "If you stop at 67: small changes help");
+  assert.equal(withRetireAge("Check the numbers first", one, D), "If you stop at 67: check the numbers first");
+  assert.equal(withRetireAge("Check the numbers first", ruth, D), "Check the numbers first");
+  assert.equal(withRetireAge("Add your retirement savings to see", one, D), "Add your retirement savings to see");
+  const phone = await import("../qa/fixtures/phone-households.mjs");
+  const morgan = await drawDashboard(phone.morgan(), D);
+  assert.deepEqual([morgan.row("Retirement")?.s, morgan.row("Retirement")?.v], ["If you stop at 65: check the numbers first", "Short at 65"]);
+  const robin = await drawDashboard(phone.robin(), D);
+  assert.equal(robin.row("Retirement")?.s, "If you stop at 67: small changes help");
+});
+
+test("item 8 (j1-reveal-headline-guess): when our guesses are more than half of what you own, the You own tile names it", async () => {
+  const { ownGuessLine } = await import("../modules/overview/dashboard/compute.js");
+  const S = await import("../modules/overview/setup/compute.js");
+  const G = await import("../modules/overview/guesses/compute.js");
+  const { estimate, mergeEstimators } = await import("../core/estimate/index.js");
+  const REG = mergeEstimators([{ from: "overview/guesses", estimators: G.estimators, tables: G.TABLES }, { from: "overview/setup", estimators: S.estimators }]);
+  const gx = (plan) => { const b = structuredClone(plan); return (k, o = {}) => estimate(b, k, { estimators: REG.estimators, tables: REG.tables, today: D, ...o }); };
+  // Riley (invented): $900 checking, $1,500 savings, a car left blank (our guess), $1,400 on cards
+  const p = migrate(emptyPlan());
+  S.applyYou(p, { name: "Riley", who: "me", kids: 0, state: "OH" });
+  S.applyMoney(p, { people: { "setup-self": { status: "work", amount: "42000", period: "annual" } } });
+  S.applyAges(p, { people: { "setup-self": { month: 4, year: 2002, stopAge: 65, ss: { mode: "estimate" } } } }, D);
+  S.applyHavePicks(p, ["checking", "savings", "car"]);
+  S.applyHaveAmounts(p, { checking: 900, savings: 1500 }, D, { guess: gx(p) });
+  S.applyOwePicks(p, ["credit"]);
+  S.applyOweAmounts(p, { credit: 1400 }, D, { guess: gx(p) });
+  const car = p.accounts.find((a) => a.type === "vehicle")?.balance;
+  assert.ok(car > (900 + 1500 + car) / 2, `the car (${car}) is more than half`);
+  const m = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
+  const d = await drawDashboard(p, D);
+  const own = tilesOf(d).find((t) => t[0] === "You own");
+  // short enough for two small lines on a 390 px phone; Net worth beside it says "Mostly" too (fix P8)
+  assert.deepEqual(own, ["You own", m(900 + 1500 + car), `Mostly your car: our guess, ${m(car)}`]);
+  assert.ok(own[2].length <= 36, own[2]);
+  assert.equal(tilesOf(d).find((t) => t[0] === "Net worth")[2], "Mostly our guesses");
+  // half or less: the line it had
+  assert.equal(ownGuessLine(p, { assets: 20000, guessedAssets: 10000 }), null);
+  // more than half, but no one guess alone over half
+  assert.equal(ownGuessLine(p, { assets: car * 3, guessedAssets: car * 2 }), "Mostly our guesses");
+  // a plan with nothing guessed keeps "in cash or easy to sell"
+  const P = await import("../qa/fixtures/setup-personas.mjs");
+  assert.match(tilesOf(await drawDashboard(P.sam(D), D)).find((t) => t[0] === "You own")[2], /in cash or easy to sell$/);
+  // none of it in cash: words, never "$0 in cash or easy to sell" (fix P9)
+  const { debtPlan } = await import("../qa/fixtures/debt-plan.mjs");
+  assert.equal(tilesOf(await drawDashboard(debtPlan(D), D)).find((t) => t[0] === "You own")[2], "None of it in cash or easy to sell");
+});
+
 test("fix P13: question 1 opened from the Dashboard's 'Set up my plan' goes Back to the Dashboard, not to a second welcome", async () => {
   const { render: renderSetup } = await import("../modules/overview/setup/view.js");
   const had = globalThis.requestAnimationFrame;

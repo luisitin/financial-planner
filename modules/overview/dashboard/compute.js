@@ -8,7 +8,8 @@ import { guessCards, estimators as GUESS_ESTIMATORS, compute as guessesPage, new
 import { progress as setupProgress, QUESTIONS, SCREENS as SETUP_SCREENS, estimators as SETUP_ESTIMATORS, retireGuessAsk } from "../setup/compute.js";
 import { compute as projection } from "../../retirement/projection/compute.js";
 import { smallChangesHelp } from "../plan/words.js";
-import { guessesInUse, mergeEstimators } from "../../../core/estimate/index.js";
+import { guessesInUse, mergeEstimators, isGuess } from "../../../core/estimate/index.js";
+import { countedBalance, isLiability } from "../../balance/net-worth/compute.js";
 
 // the two modules that make guesses today; the view passes the registry merged from every module when it has it
 const OWN = mergeEstimators([{ from: "overview/guesses", estimators: GUESS_ESTIMATORS }, { from: "overview/setup", estimators: SETUP_ESTIMATORS }]).estimators;
@@ -269,4 +270,78 @@ export function goalsTileLine(full) {
   const reached = parts.find((x) => /\breached$/.test(x));
   if (reached) return cap(reached);
   return parts.length ? cap(parts[0]) : "";
+}
+
+// ---------------------------------------------------------------- the age the retirement answer is about (ub-b4, review j3-01)
+/**
+ * retireAgeWords(plan, today) -> the clause that says which stopping age the retirement answer is about, from the plan's own
+ * figures (the ages Will the money last? uses: a person's retirementAge, else Assumptions' retirementAge, else 65):
+ * " if you stop at 65", " if you both stop at 65", " if you stop at 65 and Bo at 62", " if Bo stops at 62". Only the adults
+ * still working count (not called retired on Get started, and younger than their stopping age when the birth date is known);
+ * nobody still working -> "" (Ruth: the answer is about money already being drawn). " (our guess)" follows while none of them
+ * typed an age of their own, none answered Get started's ages question (guide.setup.ss[person], written when they did: an answer
+ * of 65 is stored as no age of one's own, so 65 chosen there read "our guess"; fix P2) and Assumptions still holds 65 (the
+ * app's default: nobody chose it). No-break spaces keep "65 (our guess)" on one line (fix P11). Words only.
+ */
+export function retireAgeWords(plan, today = null) {
+  const planAge = Number(plan?.assumptions?.retirementAge ?? 65);
+  const status = plan?.guide?.setup?.status ?? {};
+  const answered = plan?.guide?.setup?.ss ?? {};
+  const own = (p) => Number(p.retirementAge) > 0;
+  const ra = (p) => (own(p) ? Number(p.retirementAge) : planAge);
+  const ageNow = (p) => {
+    if (!today || !p.birthDate) return null;
+    const [by, bm, bd] = String(p.birthDate).split("-").map(Number), [ty, tm, td] = String(today).split("-").map(Number);
+    if (!Number.isFinite(by)) return null;
+    return ty - by - (tm < (bm || 1) || (tm === (bm || 1) && td < (bd || 1)) ? 1 : 0);
+  };
+  const adults = (plan?.household?.people ?? []).filter((p) => p && p.role !== "dependent");
+  const working = adults.filter((p) => status[p.id] !== "retired" && !(ageNow(p) !== null && ageNow(p) >= ra(p)));
+  if (!working.length || !Number.isFinite(planAge)) return "";
+  const guess = !working.some(own) && !working.some((p) => answered[p.id]) && planAge === 65 ? "\u00a0(our\u00a0guess)" : "";
+  const self = working.find((p) => p.role === "self");
+  const others = working.filter((p) => p !== self);
+  const nameOf = (p) => String(p.name ?? "").trim() || (p.role === "partner" ? "your partner" : "the other adult");
+  let words;
+  if (self && !others.length) words = `if you stop at ${ra(self)}`;
+  else if (self && others.length === 1 && ra(others[0]) === ra(self)) words = `if you both stop at ${ra(self)}`;
+  else if (self) words = `if you stop at ${ra(self)} and ${others.map((p) => `${nameOf(p)} at ${ra(p)}`).join(" and ")}`;
+  else if (others.length === 1) words = `if ${nameOf(others[0])} stops at ${ra(others[0])}`;
+  else words = others.every((p) => ra(p) === ra(others[0])) ? `if they both stop at ${ra(others[0])}` : `if ${others.map((p) => `${nameOf(p)} stops at ${ra(p)}`).join(" and ")}`;
+  return ` ${words}${guess}`;
+}
+/** withRetireAge(s, plan, today) -> the retirement row's sentence with the age it is about (retireAgeWords): after "The money
+ * lasts" ("The money lasts, even without Sam's Social Security" -> "The money lasts if you stop at 65, even without Sam's Social
+ * Security"), and before a verdict that is not good ("Check the numbers first" -> "If you stop at 65: check the numbers first",
+ * "Small changes help" -> "If you stop at 67: small changes help"; fix P3: the age was said only when the news was good). Any
+ * other sentence as it was. */
+export function withRetireAge(s, plan, today = null) {
+  if (typeof s !== "string") return s;
+  if (/^The money lasts(,|$)/.test(s)) return s.replace(/^The money lasts/, `The money lasts${retireAgeWords(plan, today)}`);
+  if (/^(Check the numbers first|Small changes help)$/.test(s)) {
+    const w = retireAgeWords(plan, today).trim();
+    return w ? `${w[0].toUpperCase()}${w.slice(1)}: ${s[0].toLowerCase()}${s.slice(1)}` : s;
+  }
+  return s;
+}
+
+// ---------------------------------------------------------------- what you own, mostly our guesses (ub-b4, j1-reveal-headline-guess)
+/**
+ * ownGuessLine(plan, nw, money) -> the You own tile's small line while our guesses are more than half of what you own
+ * (net worth compute's guessedAssets > assets / 2), else null. The largest guessed balance that alone is more than half is
+ * named: "Mostly your car: our guess, $12,000" (a vehicle: your car; a home or land: your home; anything else its own name
+ * when short); several guesses, none over half alone, or a long name: "Mostly our guesses". Two small lines at most on a 390 px
+ * phone ("Mostly your car, which we guessed at $11,000" ran three; fix P8). Reads the ledger net worth reads (isGuess on
+ * accounts[id].balance); no figure changes.
+ */
+export function ownGuessLine(plan, nw, money = (n) => `$${Math.round(n).toLocaleString("en-US")}`) {
+  const assets = Number(nw?.assets) || 0, guessed = Number(nw?.guessedAssets) || 0;
+  if (!(assets > 0) || !(guessed * 2 > assets)) return null;
+  const ledger = plan?.guesses && typeof plan.guesses === "object" && Object.keys(plan.guesses).length > 0;
+  const mine = (plan?.accounts ?? []).filter((a) => ledger && typeof a.id === "string" && !isLiability(a.type) && isGuess(plan, `accounts[${a.id}].balance`));
+  const top = mine.sort((x, y) => countedBalance(y) - countedBalance(x))[0];
+  if (!top || !(countedBalance(top) * 2 > assets)) return "Mostly our guesses";
+  const name = String(top.name ?? "").trim();
+  const what = top.type === "vehicle" ? "your car" : top.type === "property" ? "your home" : name && name.length <= 14 ? name : null;
+  return what ? `Mostly ${what}: our guess, ${money(countedBalance(top))}` : "Mostly our guesses";
 }

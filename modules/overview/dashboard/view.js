@@ -9,7 +9,7 @@ import { checkInDue } from "../monthly-review/compute.js";
 import { setupCard } from "../start/compute.js";
 import { monthsNear } from "../../../core/words.js";
 import { spareLabel, leftGoalsWords } from "../../../core/math/leftover.js";
-import { homeNext, calmHeadline, SHORT_LABEL, spareWaitsRow, rowWords, retireRow, rowLabel, goalsTileLine } from "./compute.js";
+import { homeNext, calmHeadline, SHORT_LABEL, spareWaitsRow, rowWords, retireRow, rowLabel, goalsTileLine, withRetireAge, ownGuessLine } from "./compute.js";
 import { lookNext } from "../../../core/demo/names.js";
 import { goalsWords, guessedGoals } from "../plan/words.js";
 import { aiHealth } from "../../ai/health.js";
@@ -205,7 +205,8 @@ export function render(root, ctx) {
       else rows.push({ dot: st.runwayStatus === "ok" ? "ok" : st.cushionLater ? "warn" : st.runwayStatus === "bad" ? "bad" : "warn", k: "Emergency fund", s: st.runwayStatus === "ok" ? "Covered" : st.cushionLater ? `Enough for now; ${st.runwayTarget ?? 6} months after the costly debt` : `Aim for ${st.runwayTarget ?? 6} months`, v: st.runway > 0 ? monthsNear(st.runway, st.runwayTarget ?? 6) : "None yet", href: "#/balance/liquidity" });
       // the retirement row (dashboard/compute.js retireRow: the branches that were here, and the answer Will the money last? gives
       // while Social Security is the only thing missing and the money lasts without it; gy1, 2026-11-16)
-      rows.push(retireRow(st, { plan, today, back }));
+      // (the age the answer is about, j3-01: "The money lasts if you stop at 65 (our guess)"; words only)
+      { const rr = retireRow(st, { plan, today, back }); rows.push(rr && !rr.open ? { ...rr, s: withRetireAge(rr.s, plan, today) } : rr); }
       // time for the monthly update: the oldest balance is 25 days old or more (or one has no date)
       const oldDays = bu?.rows?.length ? Math.max(...bu.rows.map((r) => (r.days === null ? Infinity : r.days))) : 0;
       // the month just ended and not checked in on: one row inviting the check-in, all month (not only the first ten days:
@@ -286,9 +287,13 @@ export function render(root, ctx) {
     // (`word`: a word in place of a figure, "Nothing" or "None yet", takes the stepped-down size a six-figure amount takes, so it
     // is never the loudest thing in the grid and both words are one size; fix P7)
     const tile = (href, label, value, sub, { word = false } = {}) => { const t = ui.stat(label, value, sub, { link: true }); if (word) t.querySelector(".stat-value")?.classList.add("long"); t.append(ui.h("span", { class: "stat-chev", "aria-hidden": "true" }, "\u203a")); return ui.h("a", { href, class: "stat-link" }, t); };
+    const ownLine = ownGuessLine(plan, nw, (n) => fmt.money(n, cur));
     root.append(ui.card(null, ui.row(
-      tile("#/balance/net-worth", "Net worth", fmt.money(nw.netWorth, cur), nw.partlyGuessed ? "Partly our guesses" : nw.change ? `${Math.abs(nw.change.sinceLast) < 0.5 ? "No change" : fmt.signed(nw.change.sinceLast, cur)} since ${fmt.date(nw.change.since)}${savedToday ? ", saved today" : ""}` : savedToday ? "saved today" : "Owned minus owed"),
-      tile("#/balance/net-worth", "You own", fmt.money(nw.assets, cur), `${fmt.money(nw.liquid, cur)} in cash or easy to sell`),
+      // (when You own says "Mostly ...", Net worth beside it says "Mostly our guesses", not "Partly"; fix P8)
+      tile("#/balance/net-worth", "Net worth", fmt.money(nw.netWorth, cur), nw.partlyGuessed ? (ownLine ? "Mostly our guesses" : "Partly our guesses") : nw.change ? `${Math.abs(nw.change.sinceLast) < 0.5 ? "No change" : fmt.signed(nw.change.sinceLast, cur)} since ${fmt.date(nw.change.since)}${savedToday ? ", saved today" : ""}` : savedToday ? "saved today" : "Owned minus owed"),
+      // (nothing owned is a word; none of it in cash says so, never "$0 in cash or easy to sell"; fix P9)
+      nw.assets ? tile("#/balance/net-worth", "You own", fmt.money(nw.assets, cur), ownLine ?? (nw.liquid ? `${fmt.money(nw.liquid, cur)} in cash or easy to sell` : "None of it in cash or easy to sell"))
+        : tile("#/balance/net-worth", "You own", "Nothing", null, { word: true }),
       // an empty figure is a word, not "$0" (review p1-34)
       tile("#/balance/liabilities", "You owe", nw.liabilities ? fmt.money(nw.liabilities, cur) : "Nothing", nw.liabilities ? "Loans, cards, mortgage" : null, { word: !nw.liabilities }),
       // no goal: "None yet" and "Set one", never "0" and "none set yet"; with goals, one short line ("3 behind"), the rest on Goals
