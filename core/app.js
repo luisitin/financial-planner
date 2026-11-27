@@ -554,7 +554,10 @@ async function show(route, { keepScroll = false, entry = null } = {}) {
     // the bottom note: decided one frame after the draw (a page that brings its line into view in its next frame wins),
     // and again once a scroll the page made has stopped
     const decide = () => {
-      if (seq !== renderSeq || !fresh.length || fresh.some(readable)) return;
+      if (seq !== renderSeq || !fresh.length) return;
+      // this save's own line is on the screen: an earlier save's bottom note still showing is old news ("Piano lessons
+      // added." over the list just after "Piano lessons removed.": ub-b2 item 1)
+      if (fresh.some(readable)) { document.querySelector(".save-echo:not(.info)")?.remove(); return; }
       const n0 = fresh.find((n) => n.isConnected) ?? fresh[0];
       const copy = n0.cloneNode(true); copy.querySelectorAll("a, button, .notice-actions").forEach((x) => x.remove());
       const own = n0.isConnected ? n0.querySelector("button.notice-action") ?? n0.querySelector("a[href], button") : null;

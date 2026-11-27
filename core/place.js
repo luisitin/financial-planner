@@ -813,7 +813,38 @@ export function before(root = pageRoot()) {
     ? { loc: locOf(root, a), a: a.selectionStart ?? null, b: a.selectionEnd ?? null } : null;
   const hadFocus = !!(a && a !== document.body && has(root, a));
   const tap = lastTap && now() - lastTap.at < 5000 && lastTap.el.isConnected ? lastTap.chain : focus ? [{ loc: focus.loc, top: Math.round(rectOf(a).top) }] : null;
-  return { folds: foldsOf(root), focus, hadFocus, tap };
+  return { folds: foldsOf(root), focus, hadFocus, tap, rows: new Set(rowsOf(root).map(rowWords)), notes: new Set(notesOf(root).map(rowWords)) };
+}
+// ub-b2 item 1 (j2-F25): the rows of the page's lists and its green or red lines, as drawn, so the redraw after a save
+// can tell the row it added or changed, and its own new line
+const ROWS = "li, tr, .rec";
+const rowWords = (el) => norm(textOf(el), 160);
+const rowsOf = (root) => $$(root, ROWS).filter((e) => !inPlace(e) && !up(e, ".notice") && drawn(e));
+const notesOf = (root) => $$(root, ".notice.ok, .notice.error").filter((e) => !inPlace(e) && drawn(e));
+/** The words of a green line that name a thing ("Weekend tutoring added." -> weekend, tutoring), 3 letters or more. */
+export const nameWords = (t) => norm(t, 200).replace(/[^a-z0-9 ]+/g, " ").split(" ").filter((w) => w.length >= 3 && !/^(added|saved|removed|changes|your|our|the|and|with|now|was|from|for|this|that|guesses|guess|moved|went)$/.test(w));
+/** Which of the new rows a save's line names: the one sharing the most of its words (at least one), else null. */
+export function namedRow(rows, line) {
+  const want = new Set(nameWords(line));
+  let best = null, n = 0;
+  for (const [i, t] of rows.entries()) { const k = nameWords(t).filter((w) => want.has(w)).length; if (k > n) { n = k; best = i; } }
+  return best;
+}
+/** The page drawn again after a save is shorter than the place the person stood (the form under the list went with the
+ * save): pure. `y` the place to stand, `maxY` the page's own last place (its height less the screen). */
+export const shortAfterSave = (y, maxY) => y > maxY + 1;
+/** What to bring under the top bar when the redrawn page is short: the row the save added or changed (with its line just
+ * above it when both fit), else the save's own line (a remove: the line sits where the list is), else nothing. */
+function changedThing(root, snap) {
+  const bar = Math.round(topbarH()) + 12, room = innerHeight - bar - 12;
+  const notes = notesOf(root).filter((n) => !snap.notes?.has(rowWords(n)));
+  const rows = rowsOf(root).filter((r) => !snap.rows?.has(rowWords(r)));
+  const line = notes.find((n) => n.classList.contains("ok")) ?? notes[0] ?? null;
+  let row = null;
+  if (rows.length) { const i = line ? namedRow(rows.map(rowWords), textOf(line)) : 0; row = i === null ? null : rows[i]; }
+  if (row && line) { const a = rectOf(line), b = rectOf(row); if (a.top < b.top && b.bottom - a.top <= room) return { el: line, at: bar }; }
+  if (row) return { el: row, at: bar };
+  return line ? { el: line, at: bar } : null;
 }
 /** After the page has drawn again: folds, typing and focus back; then, unless the page brought something into view
  * itself (`scroll: false`), the thing tapped stays where it was on the screen if it is still drawn. A section the page
@@ -841,6 +872,16 @@ export function afterSave(root, snap, { scroll = true } = {}) {
   const late = working(root);
   let pick = find();
   const want = () => { if (!pick?.el.isConnected && late) pick = find(); return pick?.el.isConnected ? Math.max(0, Math.round(scrollY + rectOf(pick.el).top - pick.at)) : scrollY; };
+  // the page drawn again is shorter than where the person stands (an add or remove under a list took the form away):
+  // the room lent under it goes at once, never a blank screen for the room's time, and the row the save added or changed
+  // (after a remove, the save's own line) comes under the top bar (ub-b2 item 1, j2-F25). A page still working out its
+  // answer keeps the hold as it was; a page long enough keeps the thing tapped where it was.
+  if (!late && root.style.minHeight) {
+    const room = root.style.minHeight; root.style.minHeight = "";
+    const maxY = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+    if (shortAfterSave(want(), maxY)) { const t = changedThing(root, snap); if (t) pick = t; }
+    else root.style.minHeight = room;
+  }
   hold(root, want, { pageWins: true, onGrow: late ? () => { applyFolds(root, snap.folds); refill(root); sayLetGo(); } : null });
   return out;
 }
