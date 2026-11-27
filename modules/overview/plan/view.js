@@ -8,6 +8,7 @@ import { applyGuesses } from "../setup/compute.js";
 import { startGuide, PATH_ID } from "../guide/compute.js";
 import { offKeys, usable, change } from "../guide/act.js";
 import { MONTH_NAMES } from "./words.js";
+import { part } from "../../../core/ui/more.js";
 
 let pending = null;   // a green line for the top of the next render (the shell re-renders after every save)
 
@@ -50,9 +51,24 @@ const STYLE = `
 .pl-root .pl-end { margin-top: 24px; }
 .pl-root .pl-end p { margin: 0 0 12px; line-height: 1.45; }
 .pl-root .pl-end .btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; font-size: var(--fs-md); }
+.pl-root .pl-t { display: block; }
+/* a phone (under 520 px): title and figure on the first line, the sentence full width beneath (p1-03) */
+@media (max-width: 519px) {
+  .pl-root .pl-ans a { flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 2px; }
+  .pl-root .pl-ans .pl-dot { align-self: center; }
+  .pl-root .pl-ans .pl-k { display: contents; }
+  .pl-root .pl-ans .pl-t { flex: 1 1 0; min-width: 0; }
+  .pl-root .pl-ans .pl-v { order: 1; max-width: none; }
+  .pl-root .pl-ans .pl-chev { order: 2; align-self: center; }
+  .pl-root .pl-ans .pl-s, .pl-root .pl-ans .pl-n { order: 5; flex: 0 0 100%; padding-left: 22px; margin-top: 0; }
+}
 @media (min-width: 720px) { .pl-root .btn.pl-go, .pl-root .pl-end .btn { width: auto; display: inline-flex; padding: 0 22px; } }
 `;
 
+// one line of help under a move: its first sentence ("What to do next" rows carried up to 47 words; j1-plan-layout)
+const firstSentence = (t) => { const m = /^.*?[.!?](?=\s+[A-Z]|$)/.exec(String(t ?? "").trim()); return m ? m[0] : String(t ?? ""); };
+// "See our 1 guess ›", "See all 9 of our guesses ›" (never "All 1 of our guesses"; p1-30)
+export const guessLink = (n) => (n === 1 ? "See our 1 guess ›" : `See all ${n} of our guesses ›`);
 const pc = (x) => `${Math.round(Number(x) * 1000) / 10}%`;
 const dateWords = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso ?? "")); return m ? `${MONTH_NAMES[Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}` : ""; };
 
@@ -111,6 +127,17 @@ export function render(root, ctx) {
   // nothing answered yet: the intro and Let's go are the whole page (a list of "Not yet" rows would only be noise)
   if (h.state === "empty") { try { head.querySelector("h1")?.focus({ preventScroll: true }); } catch { /* focus is a nicety */ } return; }
 
+  // ---- what to do next
+  wrap.append(ui.h("section", { class: "card", "aria-labelledby": "pl-m" },
+    ui.h("h2", { id: "pl-m" }, "What to do next"),
+    h.state === "complete" && !h.ready ? ui.h("p", { class: "pl-help" }, "First, fill in the gaps below. Then this list tells you what to do next.")
+      : d.moves.length ? [ui.h("p", { class: "pl-help" }, "In this order. Each one opens the page where you do it."),
+      ui.h("ol", { class: "pl-moves" }, d.moves.map((m, i) => ui.h("li", {}, ui.h("a", { href: m.href },
+        ui.h("span", { class: "pl-num", "aria-hidden": "true" }, String(i + 1)),
+        ui.h("span", { class: "pl-k" }, m.title, m.detail ? ui.h("span", { class: "pl-s" }, firstSentence(m.detail)) : null),
+        ui.h("span", { class: "pl-chev", "aria-hidden": "true" }, "›")))))]
+      : ui.h("p", { class: "pl-help" }, "Nothing urgent. Keep going as you are.")));
+
   // ---- the answers, in three groups
   const rowLink = (r) => {
     const long = r.value && r.value.length > VALUE_MAX;
@@ -119,26 +146,15 @@ export function render(root, ctx) {
     const open = r.status === "open";
     return ui.h("li", {}, ui.h("a", { href: r.href, "aria-label": `${r.label}: ${sentence}` },
       ui.h("span", { class: `pl-dot ${dot}`, "aria-hidden": "true" }),
-      ui.h("span", { class: "pl-k", "aria-hidden": "true" }, r.label, ui.h("span", { class: "pl-s" }, sentence), r.note ? ui.h("span", { class: "pl-n" }, r.note) : null),
+      ui.h("span", { class: "pl-k", "aria-hidden": "true" }, ui.h("span", { class: "pl-t" }, r.label), ui.h("span", { class: "pl-s" }, sentence), r.note ? ui.h("span", { class: "pl-n" }, r.note) : null),
       r.value && !long ? ui.h("span", { class: `pl-v${open ? " open" : ""}`, "aria-hidden": "true" }, r.value) : null,
       ui.h("span", { class: "pl-chev", "aria-hidden": "true" }, "›")),
     // (a row that leaves a figure out says so, and how to add it, under the row: "Sam's Social Security is not counted yet." /
     // "Add it ›"; plan/compute.js retire, z1 fix round P2)
     r.add ? ui.h("a", { class: "pl-add", href: r.add.href }, `${r.add.words} ›`) : null);
   };
-  for (const g of d.groups) wrap.append(ui.h("section", { class: "card", "aria-labelledby": `pl-g-${g.title.length}` },
-    ui.h("h2", { id: `pl-g-${g.title.length}` }, g.title), ui.h("ul", { class: "pl-rows" }, g.rows.map(rowLink))));
-
-  // ---- what to do next
-  wrap.append(ui.h("section", { class: "card", "aria-labelledby": "pl-m" },
-    ui.h("h2", { id: "pl-m" }, "What to do next"),
-    h.state === "complete" && !h.ready ? ui.h("p", { class: "pl-help" }, "First, fill in the gaps above. Then this list tells you what to do next.")
-      : d.moves.length ? [ui.h("p", { class: "pl-help" }, "In this order. Each one opens the page where you do it."),
-      ui.h("ol", { class: "pl-moves" }, d.moves.map((m, i) => ui.h("li", {}, ui.h("a", { href: m.href },
-        ui.h("span", { class: "pl-num", "aria-hidden": "true" }, String(i + 1)),
-        ui.h("span", { class: "pl-k" }, m.title, m.detail ? ui.h("span", { class: "pl-s" }, m.detail) : null),
-        ui.h("span", { class: "pl-chev", "aria-hidden": "true" }, "›")))))]
-      : ui.h("p", { class: "pl-help" }, "Nothing urgent. Keep going as you are.")));
+  d.groups.forEach((g, gi) => wrap.append(ui.h("section", { class: "card", "aria-labelledby": `pl-g-${gi}` },
+    ui.h("h2", { id: `pl-g-${gi}` }, g.title), ui.h("ul", { class: "pl-rows pl-ans" }, g.rows.map(rowLink)))));
 
   // ---- make it fit you better
   const shown = d.guesses.slice(0, GUESSES_SHOWN);
@@ -146,7 +162,7 @@ export function render(root, ctx) {
     ui.h("h2", { id: "pl-f" }, "Make it fit you better"),
     shown.length ? [ui.h("p", { class: "pl-help" }, "We filled these in where you didn't know. They're typical for a household like yours. Type the real figure when you have it, and every page updates."),
       ui.h("ul", { class: "pl-rows" }, shown.map((g) => ui.h("li", {}, ui.h("a", { href: g.href }, ui.h("span", { class: "pl-dot", "aria-hidden": "true" }), ui.h("span", { class: "pl-k" }, g.label), ui.h("span", { class: "pl-chev", "aria-hidden": "true" }, "›"))))),
-      ui.h("a", { class: "pl-link", href: "#/overview/guesses" }, `All ${Math.max(d.guessCount, d.guesses.length)} of our guesses ›`)]
+      ui.h("a", { class: "pl-link", href: "#/overview/guesses" }, guessLink(Math.max(d.guessCount, d.guesses.length)))]
       // (never "every figure is yours" above a line that says some of it rests on our guesses: stress test retest)
       : d.someGuessed || /our guesses/.test(h.inShort ?? "") ? [ui.h("p", { class: "pl-help" }, "Some figures are typical ones we filled in."), ui.h("a", { class: "pl-link", href: "#/overview/guesses" }, "See our guesses ›")]
       : ui.h("p", { class: "pl-help" }, "Every figure here is one you gave us."),
@@ -155,18 +171,16 @@ export function render(root, ctx) {
 
   // ---- what we're counting on (folded)
   const a = d.assumptions;
-  wrap.append(ui.h("details", { class: "card fold fold-card" },
-    ui.h("summary", {}, ui.h("h2", {}, "What we're counting on"), ui.h("span", { class: "fold-status" }, a.looked ? "✓ Looked over" : "Worth a look"), ui.h("span", { class: "fold-chev", "aria-hidden": "true" }, "›")),
-    ui.h("div", { class: "fold-body" },
-      ui.h("ul", { class: "pl-lines" },
-        [[`Prices rise about ${pc(a.inflation)} a year`, ""],
-          [`Money in the stock market grows about ${pc(a.returnStocks)} a year, safer investments about ${pc(a.returnBonds)}`, "Before rising prices are taken off. Some years they go down."],
-          [`The plan runs to age ${a.planEndAge}`, "So the money is planned to last"],
-          [`An emergency fund of ${a.emergencyMonths} months of the bills you have to pay`, "For a lost job or a big repair"]]
-          .map(([b, m]) => ui.h("li", {}, ui.h("b", {}, b), m ? ui.h("span", {}, m) : null))),
-      ui.h("div", { class: "pl-btns" },
-        a.looked ? null : ui.h("button", { type: "button", class: "secondary", onClick: () => { pending = "Saved: you've looked over what we're counting on."; ctx.store.update((q) => applyGuesses(q, today)); } }, "These sound fine"),
-        ui.h("a", { class: "btn secondary", href: "#/system/assumptions" }, "Change them ›")))));
+  wrap.append(part(ctx, { id: "counting", kind: "item", title: "What we're counting on", says: a.looked ? "checked" : "not checked yet", card: true, body: () => [
+    ui.h("ul", { class: "pl-lines" },
+      [[`Prices rise about ${pc(a.inflation)} a year`, ""],
+        [`Money in the stock market grows about ${pc(a.returnStocks)} a year, safer investments about ${pc(a.returnBonds)}`, "Before rising prices are taken off. Some years they go down."],
+        [`The plan runs to age ${a.planEndAge}`, "So the money is planned to last"],
+        [`An emergency fund of ${a.emergencyMonths} months of the bills you have to pay`, "For a lost job or a big repair"]]
+        .map(([b, m]) => ui.h("li", {}, ui.h("b", {}, b), m ? ui.h("span", {}, m) : null))),
+    ui.h("div", { class: "pl-btns" },
+      a.looked ? null : ui.h("button", { type: "button", class: "secondary", onClick: () => { pending = "Saved: you've looked over what we're counting on."; ctx.store.update((q) => applyGuesses(q, today)); } }, "These sound fine"),
+      ui.h("a", { class: "btn secondary", href: "#/system/assumptions" }, "Change them ›"))] }));
 
   // ---- keep it up to date
   // due: the month just ended, not checked in on yet (any day of the month); done: checked in (stress test MR-2)

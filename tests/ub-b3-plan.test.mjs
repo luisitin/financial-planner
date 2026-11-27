@@ -211,3 +211,18 @@ test("item 2: a saved debt plan is never handed back as 'make a plan'; the real-
   const r = samDebt(); delete r.debtPlan; r.guide.journeys = { ...(r.guide.journeys ?? {}), debt: { finishedAt: T } };
   assert.ok(!S.standing(r, { today: T }).moves.some((m) => m.id === "guide-debt" || m.id === "debt-plan"));
 });
+
+test("item 6: headings follow their rows; 'See our 1 guess'; What to do next comes before the answers", async () => {
+  const { groupTitle, GROUP_TITLES } = await import("../modules/overview/plan/compute.js");
+  const { guessLink } = await import("../modules/overview/plan/view.js");
+  assert.equal(groupTitle(GROUP_TITLES[1], [{ key: "retire" }]), "Retirement", "one adult, no life insurance row (j1-words 5)");
+  assert.equal(groupTitle(GROUP_TITLES[1], [{ key: "protect" }, { key: "retire" }]), "Family and retirement");
+  assert.equal(groupTitle(GROUP_TITLES[2], [{ key: "taxes" }]), "This year's tax", "no goal under it (p1-30)");
+  assert.equal(groupTitle(GROUP_TITLES[2], [{ key: "goals" }]), "Goals");
+  assert.equal(guessLink(1), "See our 1 guess ›");
+  assert.equal(guessLink(9), "See all 9 of our guesses ›");
+  assert.deepEqual(planOf(samDebt(), { today: T }).groups.map((g) => g.title), ["Right now", "Retirement", "This year's tax"]);
+  const src = fs.readFileSync(new URL("../modules/overview/plan/view.js", import.meta.url), "utf8");
+  assert.ok(src.indexOf("// ---- what to do next") < src.indexOf("// ---- the answers"), "What to do next is drawn before the answers");
+  assert.doesNotMatch(src, /ui\.h\("details"/, "folds come from core/ui/more.js");
+});

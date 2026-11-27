@@ -261,7 +261,7 @@ test("the head says 'ready' and shows the check only when no answer is missing",
   assert.doesNotMatch(`${d.head.title} ${d.head.lede}`, /ready/i);
   const v = src("view.js");
   assert.match(v, /else if \(!h\.ready\)/, "no check mark and no 'ready' on the head while a gap is open");
-  assert.match(v, /First, fill in the gaps above/, "'What to do next' waits for the gaps");
+  assert.match(v, /First, fill in the gaps below/, "'What to do next' waits for the gaps (now above them: track b3)");
   assert.match(v, /h\.ready \? \[ui\.h\("p", \{\}, "Nothing else is needed/, "the closing 'you're done' lines only when ready");
 });
 

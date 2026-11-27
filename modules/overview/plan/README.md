@@ -158,3 +158,13 @@ is saved (debt: a saved extra on Pay off debts; home: a home worked out on Buy a
 real-life act the saved plan asks, from Next best action's `debtPlan` and the Debts page's payments: "Pay $500 a month on
 Credit cards and Car loan: debt-free by March 2029" / "That is the $400 they ask for plus the $100 a month extra you chose."
 (opens Pay off debts). Your plan, the Dashboard and Get started read the same moves.
+
+## The page's order and rows (2026-11-26, j1-plan-layout, p1-30, p1-03, track b3)
+- Order: the head with "In short" and the one filled button, then **What to do next** (three rows, each title with only the
+  first sentence of its help), then the answers (Right now, ...), then Make it fit you better, What we're counting on (a
+  `core/ui/more.js` part, status "not checked yet" / "checked"), Keep it up to date, the end.
+- A group's heading follows its rows (`groupTitle`): "Family and retirement" without a life insurance row is "Retirement";
+  "Goals and this year's tax" without a goal is "This year's tax", without the tax row "Goals".
+- The link to every guess: "See our 1 guess ›" / "See all 9 of our guesses ›" (`guessLink`).
+- Under 520 px every answer row is title and figure on the first line, the sentence full width beneath (scoped CSS on
+  `.pl-ans`; the Dashboard does the same at 320 px).

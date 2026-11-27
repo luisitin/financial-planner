@@ -26,6 +26,16 @@ import { compute as federalOf, partnersAnswer } from "../../taxes/federal/comput
 import { fullSteps } from "../../taxes/withholding/compute.js";
 
 export const GROUP_TITLES = ["Right now", "Family and retirement", "Goals and this year's tax"];
+/**
+ * A group's heading follows the rows under it (p1-30, j1-words 5): "Family and retirement" for one adult with no life
+ * insurance row is "Retirement"; "Goals and this year's tax" with no goal is "This year's tax", with no tax row "Goals".
+ */
+export function groupTitle(title, rows) {
+  const has = (keys) => rows.some((r) => keys.includes(r.key));
+  if (title === GROUP_TITLES[1]) return has(["protect"]) ? (rows.some((r) => r.key !== "protect") ? title : "Family") : "Retirement";
+  if (title === GROUP_TITLES[2]) return has(["goals", "home", "college"]) ? (has(["taxes"]) ? title : "Goals") : "This year's tax";
+  return title;
+}
 /** How many of our guesses Your plan lists before pointing at the page with all of them. */
 export const GUESSES_SHOWN = 3;
 /** A value longer than this goes into the sentence, and the right side of the row shows only the chevron. */
@@ -279,7 +289,7 @@ export function compute(plan, params = {}) {
     // (a row may open somewhere else than its page: the left-over waiting on our pay guess opens the pay question)
     return { key: r.key, label: r.name, group: r.group, value: b.value ?? null, line: b.line, short: b.short ?? null, status: b.status, guessed: !!b.guessed, href: b.href ?? `#/${r.page}?from=plan`, figure: b.figure ?? null, note: b.note ?? null, needs: b.needs ?? null, fixHref: b.fixHref ?? null, ...(b.add ? { add: b.add } : {}) };
   });
-  const groups = GROUP_TITLES.map((title, gi) => ({ title, rows: rows.filter((r) => r.group === gi) })).filter((g) => g.rows.length);
+  const groups = GROUP_TITLES.map((title, gi) => ({ title, rows: rows.filter((r) => r.group === gi) })).filter((g) => g.rows.length).map((g) => ({ ...g, title: groupTitle(g.title, g.rows) }));
   // "In short": the worst answers first (red, then amber, then green), at most three, each in its own words
   const used = ["bad", "warn", "ok"].flatMap((s) => rows.filter((r) => r.status === s && r.short)).slice(0, 3);
   const shorts = used.map((r) => r.short);
