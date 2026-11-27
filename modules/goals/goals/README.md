@@ -58,6 +58,13 @@ No date: needed/projected are null, status "no date". Date in the past and not d
 ## Tests
 `module.test.mjs`: cash vs bond rate by horizon, inflation of the target, pmtToReach and fv agreement, linked accounts, done/past due/no amount, totals.
 
+## Progress drawn (F-024, 2026-11-26, claude-b) -- `core/ui/spark.js`
+- Each goal's bar is drawn by the shared helper and says in words what it shows (`progressWords`: "57% saved", never
+  "100%" before it is reached, "reached" at the full bar, "under 1% saved" for a sliver); green once the goal is reached.
+- A goal with no amount yet has no bar (it had an empty track).
+- The "Saved so far" tile has one bar of the total ("All goals together: 11% saved").
+- No words on the page change; no compute output changes.
+
 ## Ideas / not yet
 - Several funding accounts per goal in the form (the data shape already allows it).
 - Goal-seek ("what date can I afford?") and priority-based allocation of a fixed monthly amount (phase 9 `scenarios/goal-seek`).

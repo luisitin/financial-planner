@@ -4,6 +4,10 @@ import { compute, PRIORITIES, GOAL_ICONS, plannerFor, plannerFigure, plannerDiff
 import { goalsBehind } from "../../overview/alerts/compute.js";
 import { isGuess } from "../../../core/estimate/index.js";
 import { parts } from "../../../core/ui/more.js";
+import { progress } from "../../../core/ui/spark.js";
+
+/** The words of a goal's bar for a screen reader: "58% saved", and "reached" at the full bar. */
+export const progressWords = (share) => (share >= 1 ? "reached" : share > 0 && share < 0.005 ? "under 1% saved" : `${Math.min(99, Math.round(share * 100))}% saved`);
 
 /** The one quiet row under the goals (gap list, next 60, item 12): its title is pinned in qa/first-view-lib.mjs. */
 export const CHANCE_TITLE = "Chance of reaching each goal";
@@ -81,9 +85,13 @@ export function render(root, ctx) {
       ui.h("p", { class: "muted small" }, "A good first goal is an emergency fund: three to six months of the bills you must pay."),
     ));
   } else {
+    // the numbers drawn (F-024): "saved so far, of the total" as one bar in its tile; nothing while no goal has an amount
+    const savedTile = ui.stat("Saved so far", fmt.money(d.totalFunded, cur), `of ${fmt.money(d.totalTarget, cur)} in total`);
+    const savedBar = d.totalTarget > 0 ? progress(d.totalFunded / d.totalTarget, { label: `All goals together: ${progressWords(d.totalFunded / d.totalTarget)}` }) : null;
+    if (savedBar) savedTile.append(ui.h("div", { style: { marginTop: "8px" } }, savedBar));
     root.append(ui.card(null, ui.row(
       ui.stat("Goals", String(d.count), d.done ? `${d.done} reached` : "none reached yet"),
-      ui.stat("Saved so far", fmt.money(d.totalFunded, cur), `of ${fmt.money(d.totalTarget, cur)} in total`),
+      savedTile,
       ui.stat("Needed each month", fmt.money(Math.max(0, d.neededMonthly - cashMonthly), cur), [
         d.dueNow > 0 ? (dueNowSaid > 0 ? `for the goals still ahead; ${fmt.money(dueNowSaid, cur)} is due now on goals whose date has passed` : "for the goals still ahead; a goal's date has passed (below)") : d.contributing ? `you are putting in ${fmt.money(d.contributing, cur)}` : "to reach every dated goal on time",
         fromCash.size ? `; bills due soon (${fmt.money([...fromCash.values()].reduce((t, x) => t + x.amount, 0), cur)}) come from savings` : ""].join("")),
@@ -182,7 +190,8 @@ export function render(root, ctx) {
         ui.h("span", { class: "body" },
           ui.h("div", { class: "t" }, g.name, " ", ui.h("span", { class: `pill ${k}` }, t), g.priority === 1 ? ui.h("span", { class: "pill" }, "must have") : null, broken.has(g.id) ? ui.h("span", { class: "pill warn" }, "check account") : null),
           ui.h("div", { class: "d" }, sub(g)),
-          ui.h("div", { class: "progress", style: { margin: "6px 0 0" } }, ui.h("span", { style: { width: `${Math.round(g.progress * 100)}%` } })),
+          // its progress as a bar, said in words for a screen reader; green once reached; none for a goal with no amount yet
+          g.status === "no amount" || !(g.targetThen > 0) ? null : ui.h("div", { style: { margin: "6px 0 0" } }, progress(g.progress, { label: `${g.name}: ${progressWords(g.progress)}`, tone: g.status === "done" ? "ok" : "accent" })),
           // the costing page is the row's last line, under the bar with clear space above it: in the middle of the row a tap
           // meant for the goal went to the link (F4)
           (() => { const pl = plannerFor(g); if (!pl) return null; const f = figureOf(plans.get(g.id) ?? g, g); const say = differs(plans.get(g.id) ?? g, f) ? `The ${pl.label} page puts it at ${fmt.money(f.shown ?? f.amount, cur)} ${f.words} ›` : `What it costs: ${pl.label} ›`;

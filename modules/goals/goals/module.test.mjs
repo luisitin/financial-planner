@@ -701,3 +701,34 @@ test("the add form: three boxes first, the other seven under the kit's More deta
   const edit = s.root.all().find((e) => e.tagName === "FORM");
   assert.equal(edit.all().find((e) => e.tagName === "DETAILS").hasAttribute("open"), true);
 });
+
+// ---- the numbers drawn (F-024): progress as a bar on every goal with an amount, and the total in its tile ----------------------
+test("F-024 words: a goal's bar says how much is saved in whole percent; 'reached' only at the full bar", async () => {
+  const { progressWords } = await import("./view.js");
+  assert.equal(progressWords(0.574), "57% saved");
+  assert.equal(progressWords(0.996), "99% saved", "not '100% saved' before it is reached");
+  assert.equal(progressWords(1), "reached");
+  assert.equal(progressWords(1.4), "reached");
+  assert.equal(progressWords(0.002), "under 1% saved");
+  assert.equal(progressWords(0), "0% saved");
+});
+
+test("F-024 page: the invented family's goals each have a bar with its words, the total has one in its tile; green once reached; none without an amount", async () => {
+  const { textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
+  const s = await drawGoals(familyPlan(V_TODAY));
+  const pics = () => s.root.all().filter((e) => e.tagName === "SVG");
+  assert.deepEqual(pics().map((e) => e.getAttribute("aria-label")), ["All goals together: 11% saved", "Emergency fund: 57% saved", "Replace Bo's car: 13% saved", "Cy's college: 3% saved", "Japan trip: 15% saved"]);
+  for (const e of pics()) { assert.equal(e.getAttribute("role"), "img"); assert.equal(textOf(e), ""); }
+  assert.equal(s.root.all().filter((e) => /\bprogress\b/.test(e.className ?? "")).length, 0, "the old hand-drawn bars are gone");
+  // a goal reached is green; a goal with no amount yet has no empty track
+  const p = familyPlan(V_TODAY);
+  p.goals[0].saved = p.goals[0].target;
+  p.goals.push({ id: "g-new", name: "Someday boat", target: 0, saved: 0, monthly: 0 });
+  const t = await drawGoals(p);
+  const labels = t.root.all().filter((e) => e.tagName === "SVG").map((e) => e.getAttribute("aria-label"));
+  assert.ok(labels.includes(`${p.goals[0].name}: reached`), labels.join(" | "));
+  assert.ok(!labels.some((w) => /Someday boat/.test(w)), "no bar on a goal with no amount");
+  const done = t.root.all().find((e) => e.tagName === "SVG" && e.getAttribute("aria-label") === `${p.goals[0].name}: reached`);
+  assert.equal(done.all().filter((e) => e.tagName === "RECT").at(-1).getAttribute("fill"), "var(--ok)");
+});
