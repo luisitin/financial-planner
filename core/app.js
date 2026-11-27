@@ -25,6 +25,7 @@ import { detail } from "./ui/more.js";
 import { look, HIDE_WORDS } from "./look.js";
 import { showDemoBar, takeLeft } from "./demo/bar.js";
 import { leftWords } from "./demo/names.js";
+import { movedWords } from "./shell-words.js";
 
 const modules = new Map();          // "group/id" -> manifest
 const broken = [];                  // modules that failed to import (shown on the dashboard)
@@ -39,7 +40,7 @@ const saveNav = () => { try { localStorage.setItem(NAV_KEY, JSON.stringify(nav))
 // Guesses (docs/CONVENTIONS.md "Guesses"): every loaded manifest's `estimators` and `guessTables`, merged once at boot
 // whatever the per-device page toggles, so a guess keeps following the answers even when its page is switched off.
 let GUESS = { estimators: {}, tables: {}, weights: {} };
-let moved = 0;                      // how many guesses the last save moved (store.takeSettled), said once with its notice
+let moved = [];                     // the guesses the last save moved (store.takeSettled().changed), said once with its notice
 // wave 1 (taps): the tap guard (core/taps.js). A second tap on a spot whose screen just changed does nothing, and a tap
 // made while a page was being worked out is not carried out later on whatever it drew; taps on the top bar always land.
 let planRev = 0;                    // counts plan changes (store.subscribe): the guard asks whether a tap changed the plan
@@ -550,8 +551,11 @@ async function show(route, { keepScroll = false, entry = null } = {}) {
     const pageScrolled = place.pageMoved(scrolls0) || revealed;   // the page or the form kit brought something into view: it wins
     const put = place.afterSave(root, snap, { scroll: !pageScrolled });
     // guesses that followed this save (core/estimate settle) are said on its green notice, or on their own at the bottom
-    const followed = moved; moved = 0;
-    const words = followed ? ` ${followed} of our guesses moved with it.` : "";
+    // named, with the old and new figure, only when that guess is shown on this page; else not said (j2-F26: "1 of our
+    // guesses moved with it." named nothing and read like something changed behind the person's back)
+    const said = movedWords(moved, { estimators: GUESS.estimators, page: `${m.group}/${m.id}`, currency: store.get()?.meta?.currency || "USD" }); moved = [];
+    const followed = !!said;
+    const words = said ? ` ${said}` : "";
     const firstOk = followed ? [...root.querySelectorAll(".notice.ok")].find((n) => !noticesBefore.has(n.textContent) || lastFresh.has(n.textContent)) ?? null : null;
     if (firstOk) firstOk.append(words);
     else if (followed) echo(words.trim());
@@ -594,7 +598,7 @@ async function show(route, { keepScroll = false, entry = null } = {}) {
       addEventListener("scroll", quiet, { passive: true }); quiet();
     }, 0)));
   } else {
-    lastFresh = new Set(); moved = 0;   // a new page: an earlier save's moved guesses are old news
+    lastFresh = new Set(); moved = [];   // a new page: an earlier save's moved guesses are old news
     const guessed = entry && entry.kind !== "new" ? putWaysBack(entry.n, page) : [];   // before the place is put back: the page as it was left
     place.afterArrive(root, rec);
     // a line that could not go back where it was (the page is drawn another way) went to the top of the page: when it
@@ -815,7 +819,7 @@ async function boot() {
   $("nav-back")?.addEventListener("click", () => { const e = entryNow(); if (e && e.n > e.first) history.back(); });
   store.subscribe(() => { planRev++; });   // first, before the redraw below: the guard knows the plan changed
   store.subscribe(() => {
-    moved += store.takeSettled()?.changed?.length ?? 0;
+    moved = [...moved, ...(store.takeSettled()?.changed ?? [])];
     clearTimeout(rerender); rerender = setTimeout(() => { if (current) show(current, { keepScroll: true }); }, 50);
   });
   // place (core/place.js): what the last act saved is no longer "typed and not saved" (only when the plan really changed)
