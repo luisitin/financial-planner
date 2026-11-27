@@ -1,4 +1,4 @@
-From ed1a643 Mon Sep 17 00:00:00 2001
+From 34e76ab Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 27 Nov 2026 01:12:08 +0000
 Subject: [PATCH 09/10] =?UTF-8?q?Menu:=20'Text=20size:=20Usual=20=C2=B7=20?=
@@ -23,7 +23,7 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  4 files changed, 59 insertions(+), 1 deletion(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 0f34093..b993ea8 100644
+index 5cd5446..4b29919 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
@@ -35,7 +35,7 @@ index 0f34093..b993ea8 100644
  - [design:claude-b] Leaving a page by Next, "Continue your plan" or the menu with an add form half typed now says so at the top of the next page: for the invented family Ana and Bo, typing "Piano lessons" and 90 on Your month and going on to Your debts showed nothing and the $90 was simply not in the plan; Your debts now opens with the amber line "Piano lessons ($90) on Your month was not added." and two buttons, "Go back and add it ›" (the typing is still there) and "Let it go". Back, Forward and a reload never show it.
  - [design:claude-b] Each step of Your plan has one name and a slim strip: for the invented family Ana and Bo on step 2 the card at the top (about 250 px: "Your plan · Step 2 of 8", a three-line instruction, "You can leave any time...", two links on two baselines) is now one line "Step 2 of 8 · Your month" with its track (about 76 px with "Done? Go to Next ↓"), so the $3,884 left over each month starts 180 px higher; the top bar reads "Your month" (it read "Expenses") and the card at the foot "Step 2 of 8 · Your month" (it read "See what's left each month"). Next is outlined while an add form is open (one filled button, "Add expense"), and "Show me where" appears only when the place is below the first screen, with a short note under the top bar ("Tap Save plan to keep this payoff order.") that goes after 5 seconds or at the first scroll (it was the whole instruction again, pinned to the bottom with an OK button).
 diff --git a/core/app.js b/core/app.js
-index 732075e..3d8d63e 100644
+index 531b226..23557f4 100644
 --- a/core/app.js
 +++ b/core/app.js
 @@ -25,7 +25,7 @@ import { detail } from "./ui/more.js";
@@ -55,7 +55,7 @@ index 732075e..3d8d63e 100644
      const ready = [...modules.values()].filter((m) => isReady(m) && features.enabled(m) && isShown(m)).sort((a, b) => GROUPS.findIndex((g) => g.id === a.group) - GROUPS.findIndex((g) => g.id === b.group) || (a.order ?? 100) - (b.order ?? 100));
      // "Recent": the 8 ready pages opened last on this device, Dashboard always first; before
      // anything has been opened, the first ready pages in topic order (design log 2026-09-15, pass 2).
-@@ -211,6 +212,34 @@ function hideRow() {
+@@ -215,6 +216,34 @@ function hideRow() {
    return ui.h("div", { class: "nav-look" }, ui.h("button", { type: "button", class: "nav-look-btn", dataset: { look: "hide" }, onClick: tap },
      ui.h("span", { class: "ic", "aria-hidden": "true" }, on ? "👁" : "🙈"), ui.h("span", { class: "t" }, on ? "Show amounts" : "Hide amounts")));
  }
@@ -91,10 +91,10 @@ index 732075e..3d8d63e 100644
    for (const a of document.querySelectorAll("#sidebar .nav-link")) {
      const on = !!current && a.dataset.key === `${current.group}/${current.id}`;
 diff --git a/core/shell-words.js b/core/shell-words.js
-index 08169fa..c31ab5b 100644
+index f06d827..e72c736 100644
 --- a/core/shell-words.js
 +++ b/core/shell-words.js
-@@ -47,3 +47,14 @@ export function unsavedWords(left, page = "", currency = "USD") {
+@@ -61,3 +61,14 @@ export function unsavedWords(left, page = "", currency = "USD") {
  export const UNSAVED_WAYS = Object.freeze({ back: "Go back and add it ›", backSave: "Go back and save it ›", drop: "Let it go", dropped: "Let go. Nothing was added." });
  /** j3-09: the bottom note when the save's own line is partly on the screen: one word, not the same sentence twice. */
  export const SAVED_SHORT = "Saved.";
@@ -110,10 +110,10 @@ index 08169fa..c31ab5b 100644
 +  }),
 +});
 diff --git a/tests/ub-b2-shell.test.mjs b/tests/ub-b2-shell.test.mjs
-index 15a3932..2c5c531 100644
+index 2efc90b..a71be85 100644
 --- a/tests/ub-b2-shell.test.mjs
 +++ b/tests/ub-b2-shell.test.mjs
-@@ -177,3 +177,20 @@ test("j3-09: a save's line partly under the top bar comes down under it; else th
+@@ -229,3 +229,20 @@ test("j3-09: a save's line partly under the top bar comes down under it; else th
    assert.match(dec, /echo\(SAVED_SHORT, "ok", \[\], place\.tappedRect\(root\)\);/, "one word, not the sentence again");
    assert.ok(dec.indexOf("SAVED_SHORT") < dec.indexOf("const n0 = fresh.find"), "before the full copy, which stays for a line not on the screen at all");
  });

@@ -1,4 +1,4 @@
-From 41bdece Mon Sep 17 00:00:00 2001
+From 96648e8 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 27 Nov 2026 01:10:23 +0000
 Subject: [PATCH 08/10] A save's line is said once: brought under the bar, or
@@ -21,7 +21,7 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  4 files changed, 24 insertions(+), 1 deletion(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 00f2b88..0f34093 100644
+index c88f887..5cd5446 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
@@ -33,7 +33,7 @@ index 00f2b88..0f34093 100644
  - [design:claude-b] Each step of Your plan has one name and a slim strip: for the invented family Ana and Bo on step 2 the card at the top (about 250 px: "Your plan · Step 2 of 8", a three-line instruction, "You can leave any time...", two links on two baselines) is now one line "Step 2 of 8 · Your month" with its track (about 76 px with "Done? Go to Next ↓"), so the $3,884 left over each month starts 180 px higher; the top bar reads "Your month" (it read "Expenses") and the card at the foot "Step 2 of 8 · Your month" (it read "See what's left each month"). Next is outlined while an add form is open (one filled button, "Add expense"), and "Show me where" appears only when the place is below the first screen, with a short note under the top bar ("Tap Save plan to keep this payoff order.") that goes after 5 seconds or at the first scroll (it was the whole instruction again, pinned to the bottom with an OK button).
  - [design:claude-b] A save's green line no longer ends "1 of our guesses moved with it.": for the invented typed-in family Ana and Bo, "Weekend tutoring added. 1 of our guesses moved with it." now reads "Weekend tutoring added." (the guess that moved, Social Security at full age, $2,910 to $3,006 a month, is shown on another page and on Our guesses for you); a guess shown on the page being saved is named with its old and new figure, as in "Our guess for groceries went from $620 a month to $640 a month."
 diff --git a/core/app.js b/core/app.js
-index 0890fd0..732075e 100644
+index f8bf32c..531b226 100644
 --- a/core/app.js
 +++ b/core/app.js
 @@ -25,7 +25,7 @@ import { detail } from "./ui/more.js";
@@ -45,7 +45,7 @@ index 0890fd0..732075e 100644
  
  const modules = new Map();          // "group/id" -> manifest
  const broken = [];                  // modules that failed to import (shown on the dashboard)
-@@ -580,6 +580,16 @@ async function show(route, { keepScroll = false, entry = null } = {}) {
+@@ -584,6 +584,16 @@ async function show(route, { keepScroll = false, entry = null } = {}) {
        // this save's own line is on the screen: an earlier save's bottom note still showing is old news ("Piano lessons
        // added." over the list just after "Piano lessons removed.": ub-b2 item 1)
        if (fresh.some(readable)) { document.querySelector(".save-echo:not(.info)")?.remove(); return; }
@@ -63,20 +63,20 @@ index 0890fd0..732075e 100644
        const copy = n0.cloneNode(true); copy.querySelectorAll("a, button, .notice-actions").forEach((x) => x.remove());
        const own = n0.isConnected ? n0.querySelector("button.notice-action") ?? n0.querySelector("a[href], button") : null;
 diff --git a/core/shell-words.js b/core/shell-words.js
-index 98f9c50..08169fa 100644
+index c02b4dc..f06d827 100644
 --- a/core/shell-words.js
 +++ b/core/shell-words.js
-@@ -45,3 +45,5 @@ export function unsavedWords(left, page = "", currency = "USD") {
+@@ -59,3 +59,5 @@ export function unsavedWords(left, page = "", currency = "USD") {
  }
  /** The two ways on from that line. */
  export const UNSAVED_WAYS = Object.freeze({ back: "Go back and add it ›", backSave: "Go back and save it ›", drop: "Let it go", dropped: "Let go. Nothing was added." });
 +/** j3-09: the bottom note when the save's own line is partly on the screen: one word, not the same sentence twice. */
 +export const SAVED_SHORT = "Saved.";
 diff --git a/tests/ub-b2-shell.test.mjs b/tests/ub-b2-shell.test.mjs
-index f80c9f2..15a3932 100644
+index 81c6f3b..2efc90b 100644
 --- a/tests/ub-b2-shell.test.mjs
 +++ b/tests/ub-b2-shell.test.mjs
-@@ -167,3 +167,13 @@ test("j2-F40: the next page names what was typed and not added, and where", () =
+@@ -219,3 +219,13 @@ test("j2-F40: the next page names what was typed and not added, and where", () =
    assert.match(APP, /dataset: \{ back: "" \} \}, added \? UNSAVED_WAYS\.back : UNSAVED_WAYS\.backSave\)/, "the way back is the phone's Back when that page is just behind");
    assert.match(APP, /place\.forgetPage\(c\.key\)/, "Let it go forgets that typing");
  });

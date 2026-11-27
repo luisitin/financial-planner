@@ -1,4 +1,4 @@
-# Manifest (2026-11-27 13:02 UTC)
+# Manifest (2026-11-27 14:00 UTC)
 
 Shared branch tip when this was made: eeddc13; main: eeddc13
 
@@ -49,29 +49,29 @@ tree: 5cf2-40e1-4d9f-b88f-e65d-130c-2756-6eeb-98c9-20bb
 ### code/uxb/ub/b1/wt
 worktree: $SP/uxb/ub/b1/wt
 base (a commit on the shared branch): 43cb4f0
-head when packaged: c6f059d
+head when packaged: 74dfbc9
 commits above base: 2 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 7 (uncommitted.diff, on top, git apply --index)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
 tree: 9484-7559-eb3a-cc14-87dd-095d-9ab5-f626-9a75-44e8
-  c6f059d Get started and the seven questions: shorter, forgiving, Continue in sight
+  74dfbc9 Get started and the seven questions: shorter, forgiving, Continue in sight
   15f5d09 Form kit: say when a money box holds a letter
 
 ### code/uxb/ub/b2/wt
 worktree: $SP/uxb/ub/b2/wt
 base (a commit on the shared branch): 43cb4f0
-head when packaged: 9b13871
+head when packaged: 8fbba9a
 commits above base: 10 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: c1e5-3ad7-6c85-178e-cc3e-1211-93e9-287e-a866-a92e
-  9b13871 Menu: the topic of what you own is 'Own and owe'
-  ed1a643 Menu: 'Text size: Usual · Larger · Largest' under Hide amounts
-  41bdece A save's line is said once: brought under the bar, or 'Saved.'
-  2055390 Typing left behind is said on the next page
-  b29b779 Path steps: one name, a slim strip, one filled button, a short note
-  50a749d Saves name the guess that moved, or say nothing
-  2d418e2 Way on: never a link to the page itself, never twice
-  31ad389 Menu: Debts under the topic Debt; 'What you own and owe'
-  af72ec3 Search: Best matches first, and the plain words people type
+tree: 926b-e5aa-0b10-047d-de8e-da2c-a208-2e46-f32a-efcb
+  8fbba9a Menu: the topic of what you own is 'Own and owe'
+  34e76ab Menu: 'Text size: Usual · Larger · Largest' under Hide amounts
+  96648e8 A save's line is said once: brought under the bar, or 'Saved.'
+  d23d69f Typing left behind is said on the next page
+  71c068d Path steps: one name, a slim strip, one filled button, a short note
+  15722e0 Saves name the guess that moved, or say nothing
+  11111cd Way on: never a link to the page itself, never twice
+  c7cf444 Menu: Debts under the topic Debt; 'What you own and owe'
+  0c59045 Search: Best matches first, and the plain words people type
   7365a01 Shell: no blank screen after Add or Remove on a list page
 
 ### code/uxb/ub/b3/wt
@@ -180,7 +180,6 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/ub/b1/wt/BASE.txt
 - code/uxb/ub/b1/wt/commits/0001-Form-kit-say-when-a-money-box-holds-a-letter.patch
 - code/uxb/ub/b1/wt/commits/0002-Get-started-and-the-seven-questions-shorter-forgivin.patch
-- code/uxb/ub/b1/wt/uncommitted.diff
 - code/uxb/ub/b2/wt/BASE.txt
 - code/uxb/ub/b2/wt/commits/0001-Shell-no-blank-screen-after-Add-or-Remove-on-a-list-.patch
 - code/uxb/ub/b2/wt/commits/0002-Search-Best-matches-first-and-the-plain-words-people.patch
@@ -435,16 +434,26 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ub/b1/critic-person.md
 - sp/uxb/ub/b1/design-log.md
 - sp/uxb/ub/b1/design.md
+- sp/uxb/ub/b1/fix.md
+- sp/uxb/ub/b1/recheck.md
 - sp/uxb/ub/b2/build.md
 - sp/uxb/ub/b2/critic-guard.md
+- sp/uxb/ub/b2/critic-person.md
 - sp/uxb/ub/b2/design-log.md
 - sp/uxb/ub/b2/design.md
+- sp/uxb/ub/b2/state-at-stop.md
 - sp/uxb/ub/b3/build.md
+- sp/uxb/ub/b3/critic-guard.md
+- sp/uxb/ub/b3/critic-person.md
 - sp/uxb/ub/b3/design-log.md
 - sp/uxb/ub/b3/design.md
+- sp/uxb/ub/b3/state-at-stop.md
 - sp/uxb/ub/b4/build.md
+- sp/uxb/ub/b4/critic-guard.md
+- sp/uxb/ub/b4/critic-person.md
 - sp/uxb/ub/b4/design-log.md
 - sp/uxb/ub/b4/design.md
+- sp/uxb/ub/b4/state-at-stop.md
 - sp/uxb/ux-fix-batch-2.js
 - sp/uxb/ux-fix-batch-ua.js
 - sp/uxb/ux-fix-batch-ub.js

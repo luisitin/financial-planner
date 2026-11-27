@@ -1,4 +1,4 @@
-From 2d418e2 Mon Sep 17 00:00:00 2001
+From 11111cd Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 27 Nov 2026 00:58:07 +0000
 Subject: [PATCH 04/10] Way on: never a link to the page itself, never twice
@@ -18,7 +18,7 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  3 files changed, 55 insertions(+), 3 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 23b78aa..cfe4707 100644
+index a64478a..0ed0edb 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
@@ -26,7 +26,7 @@ index 23b78aa..cfe4707 100644
  
  ## Unreleased
 +- [design:claude-b] The quiet "Continue your plan" row at the foot of a page never links to the page it sits on: for the invented freelancer on Expenses it read "Continue your plan: Enter what goes out ›" and did nothing; it now says "You are on the next step of your plan: enter what goes out." And an empty page whose own filled button is "Set up my plan ›" (Monthly check-in, Next best action, Plan health score, Our guesses for you) no longer shows the same link a second time under it.
- - [design:claude-b] The menu's topic "Debt" now lists Debts first (the list of what you owe was only under "Assets and debts", so for the invented family Ana and Bo the mortgage and car loan were not where they looked), and that topic is now called "What you own and owe".
+ - [design:claude-b] The menu's topic "Debt" (and the same topic on All pages and in Help) now lists Debts first (the list of what you owe was only under "Assets and debts", so for the invented family Ana and Bo the mortgage and car loan were not where they looked), and that topic is now called "What you own and owe".
  - [design:claude-b] Find a page lists first, under "Best matches", up to five pages named for the word, then the topics as before: "debt" now opens with Pay off debts and Debts (Pay off debts was 9th, under every page of "Assets and debts"), "spend" with Expenses (it was 6th, after four retirement pages), "tax" with Federal estimate; and plain words people type now find their page: "car loan", "my debts", "what I owe" and "credit card debt" find Debts and Pay off debts, "died", "widow" and "if my partner died" find Life insurance needs, "move house" and "bigger house" find House down payment, "large print", "font" and "hard to read" find Settings, "am I ok" finds Your plan and the Dashboard.
  - [design:claude-b] After Add or Remove on a list page the screen no longer goes blank: for the invented typed-in family Ana and Bo, removing "Weekend tutoring" on Income left an empty gray screen with only the green line at the foot for most of a second (about five with a real finger on the glass); the redrawn page now shows the list and "Weekend tutoring removed." at once (about 0.1 s), adding "Piano lessons" on Expenses brings the new row under the top bar, and an earlier save's bottom note ("Piano lessons added.") no longer stays over the list after the remove. No figure changes.
 diff --git a/modules/overview/guide/frame.js b/modules/overview/guide/frame.js
@@ -92,12 +92,12 @@ index 2ef99bf..76e29b5 100644
    if (!real) {
      const isPath = gtrail?.journey === PATH_ID;
 diff --git a/tests/ub-b2-shell.test.mjs b/tests/ub-b2-shell.test.mjs
-index 44f7ec9..7668ca3 100644
+index da4d95d..7291478 100644
 --- a/tests/ub-b2-shell.test.mjs
 +++ b/tests/ub-b2-shell.test.mjs
-@@ -78,3 +78,23 @@ test("j2-F20: the menu's Debt topic lists Debts first, and the topic of what you
-   const fn = APP.slice(APP.indexOf("function pagesInGroup("), APP.indexOf("// ---------------------------------------------------------------- sidebar"));
-   assert.match(fn, /return \[\.\.\.also, \.\.\.own\];/, "listed first");
+@@ -115,3 +115,23 @@ test("b2-P14: Help and All pages list Debts under Debt too, first", async () =>
+   assert.match(PAGES, /const also = qq \? \[\] : \(g\.also \?\? \[\]\)/, "All pages too, not while searching");
+   assert.match(PAGES, /shown \+= pages\.filter\(\(m\) => m\.group === g\.id\)\.length;/, "counted once");
  });
 +
 +// ---------------------------------------------------------------- 4. p2-way-on-links-to-itself, p1-28: one way on, never to itself

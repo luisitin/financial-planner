@@ -1,16 +1,16 @@
 worktree: $SP/uxb/ub/b2/wt
 base (a commit on the shared branch): 43cb4f0
-head when packaged: 9b13871
+head when packaged: 8fbba9a
 commits above base: 10 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: c1e5-3ad7-6c85-178e-cc3e-1211-93e9-287e-a866-a92e
-  9b13871 Menu: the topic of what you own is 'Own and owe'
-  ed1a643 Menu: 'Text size: Usual · Larger · Largest' under Hide amounts
-  41bdece A save's line is said once: brought under the bar, or 'Saved.'
-  2055390 Typing left behind is said on the next page
-  b29b779 Path steps: one name, a slim strip, one filled button, a short note
-  50a749d Saves name the guess that moved, or say nothing
-  2d418e2 Way on: never a link to the page itself, never twice
-  31ad389 Menu: Debts under the topic Debt; 'What you own and owe'
-  af72ec3 Search: Best matches first, and the plain words people type
+tree: 926b-e5aa-0b10-047d-de8e-da2c-a208-2e46-f32a-efcb
+  8fbba9a Menu: the topic of what you own is 'Own and owe'
+  34e76ab Menu: 'Text size: Usual · Larger · Largest' under Hide amounts
+  96648e8 A save's line is said once: brought under the bar, or 'Saved.'
+  d23d69f Typing left behind is said on the next page
+  71c068d Path steps: one name, a slim strip, one filled button, a short note
+  15722e0 Saves name the guess that moved, or say nothing
+  11111cd Way on: never a link to the page itself, never twice
+  c7cf444 Menu: Debts under the topic Debt; 'What you own and owe'
+  0c59045 Search: Best matches first, and the plain words people type
   7365a01 Shell: no blank screen after Add or Remove on a list page

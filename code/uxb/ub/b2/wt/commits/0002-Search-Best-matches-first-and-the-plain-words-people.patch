@@ -1,4 +1,4 @@
-From af72ec3 Mon Sep 17 00:00:00 2001
+From 0c59045 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 27 Nov 2026 00:55:13 +0000
 Subject: [PATCH 02/10] Search: Best matches first, and the plain words people
@@ -15,10 +15,10 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
  CHANGELOG.md               |  1 +
- core/app.js                |  9 ++++++-
- core/search.js             | 50 ++++++++++++++++++++++++++++++++------
- tests/ub-b2-shell.test.mjs | 34 ++++++++++++++++++++++++++
- 4 files changed, 86 insertions(+), 8 deletions(-)
+ core/app.js                | 17 ++++++++--
+ core/search.js             | 69 +++++++++++++++++++++++++++++++-------
+ tests/ub-b2-shell.test.mjs | 62 ++++++++++++++++++++++++++++++++++
+ 4 files changed, 133 insertions(+), 16 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
 index 913effd..87cbd4f 100644
@@ -33,7 +33,7 @@ index 913effd..87cbd4f 100644
  - [builder:claude-b] Human capital's "How steady is each job?" row says it in plain words: for the invented family Ana and Bo it read "average, average" and now reads "both average"; with Bo's job set to the swinging kind it reads "Ana: average, Bo: uneven", and that choice itself now reads "Uneven (commission, a start-up, your own business)" (it said "Volatile"); a second adult with no name reads "Person 2", never a second "You". No figure moves.
  - [builder:claude-b] Step by step says how long "Build my plan" takes once: for the invented family Ana and Bo the row read "... About 20 minutes in all; stop any time." and then "About 20 minutes. 1 of 8 steps is already in your plan."; it now reads "A few easy questions, then a quick look at each step." and "About 20 minutes. 1 of 8 steps is already in your plan.", and the guide's own page says the minutes and "stop any time" once.
 diff --git a/core/app.js b/core/app.js
-index 6ae74f0..368d64c 100644
+index 6ae74f0..8c61b6d 100644
 --- a/core/app.js
 +++ b/core/app.js
 @@ -14,7 +14,7 @@ import { router } from "./router.js";
@@ -45,35 +45,63 @@ index 6ae74f0..368d64c 100644
  import { install as installTaps } from "./taps.js";
  import { missing, fixCase } from "./address.js";
  import { estimate, settle, mergeEstimators, guessesTouching } from "./estimate/index.js";
-@@ -144,6 +144,13 @@ function buildNav(filter) {
+@@ -144,15 +144,26 @@ function buildNav(filter) {
      const toggle = userView() ? null : ui.h("button", { type: "button", class: "nav-soon-toggle", onClick: () => { nav.showSoon = !nav.showSoon; saveNav(); buildNav(); } }, nav.showSoon ? "Hide coming soon" : "Show coming soon");
      out.push(ui.h("div", { class: "nav-section nav-section-row" }, ui.h("span", {}, "By topic"), toggle));
    }
 +  // the pages named for the word, from every topic, first (j1-search-rank, 2026-11-26): "debt" opens with Pay off debts and
 +  // Debts, not with every page of a topic whose name holds the word; then the topics, ranked as before
++  // b2-P9: a page is listed once per search: a Best match is left out of the topics, and a topic's `also` copy (Debts under
++  // Debt) is not drawn while a word is typed (the page stays in its own topic)
++  let best = [];
 +  if (q) {
 +    const offered = [...modules.values()].filter((m) => isReady(m) && features.enabled(m) && isShown(m));
-+    const best = bestMatches(offered, q, { ignore, groupTitle: (m) => GROUPS.find((g) => g.id === m.group)?.title ?? "" });
-+    if (best.length) { out.push(ui.h("div", { class: "nav-section" }, "Best matches")); for (const m of best) out.push(link(m, " ready-link")); out.push(ui.h("div", { class: "nav-section" }, "By topic")); }
++    best = bestMatches(offered, q, { ignore, groupTitle: (m) => GROUPS.find((g) => g.id === m.group)?.title ?? "", groupAt: (m) => GROUPS.findIndex((g) => g.id === m.group) });
++    if (best.length) { out.push(ui.h("div", { class: "nav-section" }, "Best matches")); for (const m of best) out.push(link(m, " ready-link")); }
 +  }
    const groups = [];
    for (const g of GROUPS) {
-     let pages = pagesInGroup(g.id).map((m) => ({ m, r: rank(m, g) })).filter((x) => x.r >= 0);
+-    let pages = pagesInGroup(g.id).map((m) => ({ m, r: rank(m, g) })).filter((x) => x.r >= 0);
++    let pages = pagesInGroup(g.id).filter((m) => !q || (m.group === g.id && !best.includes(m))).map((m) => ({ m, r: rank(m, g) })).filter((x) => x.r >= 0);
+     if (!nav.showSoon && !q && !userView()) pages = pages.filter((x) => isReady(x.m));
+     if (!pages.length) continue;
+     if (q) pages.sort((a, b) => a.r - b.r);
+     groups.push({ g, pages: pages.map((x) => x.m), best: Math.min(...pages.map((x) => x.r)), hits: pages.length, named: q && hasWords(g.title, q) ? 0 : 1, total: pagesInGroup(g.id).length });
+   }
+   if (q) groups.sort((a, b) => a.best - b.best || a.named - b.named || b.hits - a.hits);
++  if (q && best.length && groups.length) out.push(ui.h("div", { class: "nav-section" }, "By topic"));
+   for (const { g, pages, total } of groups) {
+     const readyN = pages.filter(isReady).length;
+     const open = q ? true : !!nav.open[g.id];
+@@ -166,7 +177,7 @@ function buildNav(filter) {
+     out.push(grp);
+   }
+   let closest = false;
+-  if (q && !groups.length) {
++  if (q && !groups.length && !best.length) {
+     // no page has every word: the closest few (two or more meaningful words, at least half of them found), ready pages first
+     if (queryWords(cleanQuery(q, ignore)).length >= 2) {
+       const close = [...modules.values()].filter((m) => features.enabled(m) && isReady(m) && isShown(m))
 diff --git a/core/search.js b/core/search.js
-index 5842c25..45f3e6b 100644
+index 5842c25..80b3380 100644
 --- a/core/search.js
 +++ b/core/search.js
-@@ -41,21 +41,21 @@ export const PLAIN = {
-   "balance/liquidity": ["safety cushion", "cushion", "cash I can reach", "how long could we last", "lose my job", "job loss", "laid off"],
+@@ -38,51 +38,54 @@ export const words = (s) => normalize(s).split(" ").filter((w) => w && !STOPWORD
+ 
+ /** The phrases people use for a page, beyond its name and its manifest's aliases (page key -> phrases). */
+ export const PLAIN = {
+-  "balance/liquidity": ["safety cushion", "cushion", "cash I can reach", "how long could we last", "lose my job", "job loss", "laid off"],
++  "balance/liquidity": ["emergency fund", "safety cushion", "cushion", "cash I can reach", "how long could we last", "lose my job", "job loss", "laid off"],
    "goals/emergency-fund": ["safety cushion", "cushion", "rainy day", "emergency savings", "how much cash should I keep", "lose my job", "job loss", "laid off"],
    "overview/next-best-action": ["next move", "what next", "what should I do next", "what to do with my money", "spare money", "extra money", "where should my money go", "what to do with a bonus", "what do I do first", "where do I start", "what first"],
 -  "overview/dashboard": ["where I stand", "left over each month"],
 -  "goals/house": ["afford a house", "afford a home", "buy a house", "buy a home", "how much house", "how much home", "down payment", "first home", "bigger house", "bigger home", "move up", "sell and buy"],
 +  "overview/dashboard": ["where I stand", "left over each month", "am I ok", "am I okay", "are we ok", "how am I doing", "how are we doing"],
-+  "goals/house": ["afford a house", "afford a home", "buy a house", "buy a home", "how much house", "how much home", "down payment", "first home", "bigger house", "bigger home", "move up", "sell and buy", "move house", "moving house", "move home", "moving home", "new house", "bigger place"],
++  "goals/house": ["the home you can afford", "afford a house", "afford a home", "buy a house", "buy a home", "how much house", "how much home", "down payment", "first home", "bigger house", "bigger home", "move up", "sell and buy", "move house", "moving house", "move home", "moving home", "new house", "bigger place"],
    "property/rent-vs-buy": ["rent or buy", "renting or buying", "buy a house", "buy a home", "should I buy"],
    "property/home": ["my house", "home value", "what my home is worth", "sell my house", "sell the house"],
-   "retirement/projection": ["will the money last", "money last", "saving enough", "enough to retire", "can I retire", "run out of money", "on track for retirement", "retire at", "when can I stop working"],
+-  "retirement/projection": ["will the money last", "money last", "saving enough", "enough to retire", "can I retire", "run out of money", "on track for retirement", "retire at", "when can I stop working"],
++  "retirement/projection": ["your retirement", "will the money last", "money last", "saving enough", "enough to retire", "can I retire", "run out of money", "on track for retirement", "retire at", "when can I stop working"],
    "retirement/monte-carlo": ["will the money last", "money last", "run out of money", "chance of success"],
    "overview/benchmarks": ["how am I doing", "on track", "saving enough", "compared to others", "am I behind"],
    "retirement/fire": ["retire early", "stop working", "never work again"],
@@ -85,12 +113,15 @@ index 5842c25..45f3e6b 100644
    "property/vehicles": ["car costs", "lease or buy", "keep my car", "my car"],
    "insurance/disability": ["can't work", "cannot work", "injured", "too sick to work", "lose my income"],
 -  "insurance/life-needs": ["if I die", "if something happens to me", "protect my family", "how much life insurance", "enough insurance", "enough life insurance"],
-+  "insurance/life-needs": ["if I die", "if something happens to me", "protect my family", "how much life insurance", "enough insurance", "enough life insurance", "die", "died", "dies", "death", "dead", "widow", "widowed", "widower", "if my partner died", "if my husband died", "if my wife died", "if my partner dies", "if one of us dies", "if one of us died"],
++  "insurance/life-needs": ["life insurance for your family", "if I die", "if something happens to me", "protect my family", "how much life insurance", "enough insurance", "enough life insurance", "die", "died", "dies", "death", "dead", "widow", "widowed", "widower", "if my partner died", "if my husband died", "if my wife died", "if my partner dies", "if one of us dies", "if one of us died"],
    "career/equity": ["stock from work", "company stock", "shares from work", "stock options", "vesting"],
    "investments/employer-stock": ["stock from work", "company stock", "too much company stock"],
    "retirement/medicare": ["medicare at 65", "health insurance at 65", "irmaa", "health care"],
-@@ -65,7 +65,7 @@ export const PLAIN = {
-   "scenarios/goal-seek": ["what would it take", "how much more should I save", "what do I need to change"],
+   "retirement/healthcare": ["health insurance before 65", "retire before 65", "marketplace", "obamacare", "aca", "health care"],
+   "investments/asset-location": ["what goes where", "which account should hold"],
+   "investments/glide-path": ["stocks by age", "how much in stocks at my age"],
+-  "scenarios/goal-seek": ["what would it take", "how much more should I save", "what do I need to change"],
++  "scenarios/goal-seek": ["what would help", "what would it take", "how much more should I save", "what do I need to change"],
    "scenarios/stress-tests": ["what if the market crashes", "market crash", "recession", "lose my job", "job loss"],
    "scenarios/compare": ["what if", "what happens if", "try a change"],
 -  "taxes/federal": ["how much tax", "tax bill", "what will I owe", "tax refund"],
@@ -98,7 +129,19 @@ index 5842c25..45f3e6b 100644
    // a freelancer's question (round 4, 2026-11-02: "how much should I set aside for taxes" found only Irregular expenses)
    "taxes/estimated": ["set aside for taxes", "set aside for tax", "tax savings", "save for taxes", "how much tax to save", "put aside for taxes", "taxes self employed", "pay my taxes myself"],
    "career/side-income": ["set aside for taxes", "uneven income", "income goes up and down", "count on"],
-@@ -82,7 +82,10 @@ export const PLAIN = {
+-  "retirement/withdrawal-strategy": ["how much to take out", "how much can we spend in retirement", "safe withdrawal", "4% rule", "withdraw from savings"],
+-  "retirement/rmd": ["required withdrawal", "required minimum distribution", "rmd", "must take out"],
++  "retirement/withdrawal-strategy": ["where to take money from", "how much to take out", "how much can we spend in retirement", "safe withdrawal", "4% rule", "withdraw from savings"],
++  "retirement/rmd": ["the yearly amount the law requires", "required withdrawal", "required minimum distribution", "rmd", "must take out"],
+   "overview/monthly-review": ["monthly check in", "check in", "once a month", "review the month", "monthly routine"],
+   "overview/alerts": ["what is wrong", "needs attention", "anything to fix", "what needs fixing"],
+   "overview/health-score": ["how healthy", "financial health", "grade my finances", "score"],
+   "household/people": ["add my partner", "add a child", "new baby", "my family"],
+   "household/life-events": ["having a baby", "getting married", "divorce", "moving house", "new job", "inheritance", "second child", "another baby", "another child", "afford a baby"],
+   "estate/documents": ["will", "power of attorney", "living will", "guardian for my kids", "our will", "a will", "will up to date", "my will"],
+-  "goals/education": ["college", "university", "school fees", "529", "save for college", "college cost", "cost of college", "pay for college"],
++  "goals/education": ["college costs", "college", "university", "school fees", "529", "save for college", "college cost", "cost of college", "pay for college"],
+   "estate/beneficiaries": ["beneficiary", "who gets my accounts"],
    "cashflow/paycheck": ["take home pay", "net pay", "pay stub", "what comes out of my paycheck"],
    "cashflow/income": ["how much do we make", "household income"],
    "retirement/social-security": ["when to claim", "social security"],
@@ -110,16 +153,18 @@ index 5842c25..45f3e6b 100644
    "investments/fees": ["am I paying too much", "hidden fees"],
    // 2026-11-02, from the third phone walk-through: whole questions as people type them
    "balance/net-worth": ["how much do we have", "how much money do we have", "what are we worth", "how much we have"],
-@@ -94,7 +97,7 @@ export const PLAIN = {
+@@ -94,7 +97,9 @@ export const PLAIN = {
    // 2026-11-11 (wave 1, the touch stress test x-3: a page's own heading and the plain word found nothing)
    "household/contacts": ["who to call", "phone numbers", "phone number", "lawyer", "emergency contact", "contacts"],
    "household/documents": ["where your papers are", "papers", "paperwork", "passport", "birth certificate"],
 -  "system/settings": ["erase", "delete my plan", "start over", "reset", "currency", "download a copy", "language"],
-+  "system/settings": ["erase", "delete my plan", "start over", "reset", "currency", "download a copy", "language", "font", "large print", "big print", "bigger letters", "larger text", "letters", "small print", "hard to read", "zoom", "magnify", "night mode", "too small"],
++  "system/settings": ["erase", "delete my plan", "start over", "reset", "currency", "download a copy", "language", "font", "large print", "big print", "bigger letters", "larger text", "small print", "hard to read", "zoom", "magnify", "night mode", "too small"],
++  // b2-P5: the step's name, as the top bar shows it on the path (journeys.js PATH_STEPS `name`)
++  "overview/setup": ["the questions"],
    "household/calendar": ["reminder", "reminders", "due dates", "when things are due"],
  };
  
-@@ -197,3 +200,36 @@ export function closeShare(m, groupTitle, query, opts = {}) {
+@@ -197,3 +202,41 @@ export function closeShare(m, groupTitle, query, opts = {}) {
    for (const w of qs) got += strong.includes(` ${w}`) ? 2 : weak.includes(` ${w}`) ? 1 : 0;
    return qs.some((w) => strong.includes(` ${w}`)) ? got / (2 * qs.length) : 0;   // at least one word in the page name or a phrase
  }
@@ -138,41 +183,46 @@ index 5842c25..45f3e6b 100644
 +  return t === q ? 0 : whole(t, q) ? 1 : starts(t, q) ? 2 : -1;
 +}
 +/**
-+ * The menu's "Best matches" for a typed word: up to `max` pages named for it, from every topic. In this order: a page
-+ * whose title is the word ("Budget"); a page one of whose plain phrases is the word ("car loan" -> Debts, Pay off debts;
-+ * "budget" -> Expenses); a title that holds the word ("Pay off debts" for "debt"); a title that starts with it or a
-+ * phrase that holds it. Inside each, the path's pages first, then the page's own order. `pages`: offered manifests;
-+ * `groupTitle(m)`: its topic's name. Pure.
++ * The menu's "Best matches" for a typed word: up to `max` pages named for it, from every topic. Only strong hits (b2-P8:
++ * prefix and phrase-holds-the-word hits filled the block with weak pages, "Mortgage" for "insurance", "Settings" for
++ * "print"): a page whose title is the word ("Budget"); a page one of whose plain phrases is the word ("car loan" -> Debts,
++ * Pay off debts; "budget" -> Expenses); a title that holds the word as a whole word ("Pay off debts" for "debt"). The
++ * path's pages first only among title hits; else the page's own order. Two pages with one title are listed once (b2-G3).
++ * `pages`: offered manifests; `groupTitle(m)`: its topic's name. Pure.
 + */
-+export function bestMatches(pages, query, { groupTitle = () => "", ignore = [], max = 5 } = {}) {
++export function bestMatches(pages, query, { groupTitle = () => "", groupAt = () => 0, ignore = [], max = 5 } = {}) {
 +  if (!normalize(query)) return [];
 +  const pathAt = (m) => { const i = PATH_PAGES.indexOf(`${m.group}/${m.id}`); return i < 0 ? 99 : i; };
++  const q = cleanQuery(query, ignore) || normalize(query);
 +  const hits = [];
 +  for (const m of pages ?? []) {
 +    const t = titleHit(m, query, { ignore }), s = matchScore(m, groupTitle(m), query, { ignore });
-+    const tier = t === 0 ? 0 : s === 0.1 ? 1 : t === 1 ? 2 : t === 2 || (s >= 0 && s <= 0.25) ? 3 : -1;
-+    if (tier >= 0) hits.push({ m, tier });
++    const tier = t === 0 ? 0 : s === 0.1 ? 1 : t === 1 ? 2 : -1;
++    // then: the page's topic is named for the word too ("tax": the Taxes pages before Estate tax), the menu's topic order
++    if (tier >= 0) hits.push({ m, tier, topic: whole(normalize(groupTitle(m)), q) ? 0 : 1, g: groupAt(m) });
 +  }
-+  hits.sort((a, b) => a.tier - b.tier || pathAt(a.m) - pathAt(b.m) || (a.m.order ?? 100) - (b.m.order ?? 100));
-+  return hits.slice(0, max).map((h) => h.m);
++  hits.sort((a, b) => a.tier - b.tier || (a.tier !== 1 ? pathAt(a.m) - pathAt(b.m) : 0) || a.topic - b.topic || a.g - b.g || (a.m.order ?? 100) - (b.m.order ?? 100));
++  const seen = new Set(), out = [];
++  for (const { m } of hits) { const k = normalize(m.title); if (seen.has(k)) continue; seen.add(k); out.push(m); if (out.length >= max) break; }
++  return out;
 +}
 diff --git a/tests/ub-b2-shell.test.mjs b/tests/ub-b2-shell.test.mjs
-index 74cebb1..cbe5ac8 100644
+index 74cebb1..6c2c833 100644
 --- a/tests/ub-b2-shell.test.mjs
 +++ b/tests/ub-b2-shell.test.mjs
-@@ -34,3 +34,37 @@ test("j2-F25: afterSave lets the room go at once and brings the changed row unde
+@@ -34,3 +34,65 @@ test("j2-F25: afterSave lets the room go at once and brings the changed row unde
    // the bottom note of an earlier save goes when this save's own line can be read (no "added" note after a remove)
    assert.match(APP, /if \(fresh\.some\(readable\)\) \{ document\.querySelector\("\.save-echo:not\(\.info\)"\)\?\.remove\(\); return; \}/);
  });
 +
 +// ---------------------------------------------------------------- 2. j1-search-rank, j2-F41: Best matches and plain words
-+import { bestMatches, PATH_PAGES, titleHit } from "../core/search.js";
++import { bestMatches, PATH_PAGES, titleHit, PLAIN } from "../core/search.js";
 +import { PATH_STEPS } from "../modules/overview/guide/journeys.js";
 +import { GROUPS } from "../core/groups.js";
 +import registry from "../modules/registry.js";
 +const offered = [];
 +for (const r of registry) { const m = (await r.load()).default; if (m.status !== "planned" && !m.placeholder && !m.builderOnly) offered.push(m); }
-+const best = (q) => bestMatches(offered, q, { groupTitle: (m) => GROUPS.find((g) => g.id === m.group)?.title ?? "" }).map((m) => m.title);
++const best = (q) => bestMatches(offered, q, { groupTitle: (m) => GROUPS.find((g) => g.id === m.group)?.title ?? "", groupAt: (m) => GROUPS.findIndex((g) => g.id === m.group) }).map((m) => m.title);
 +test("j1-search-rank: the pages named for the word come first, the path's pages first among them", () => {
 +  assert.deepEqual(best("debt").slice(0, 2), ["Pay off debts", "Debts"], "was 9th and 1st under 'Assets and debts'");
 +  assert.equal(best("spend")[0], "Expenses", "was 6th, after four retirement pages");
@@ -186,8 +236,36 @@ index 74cebb1..cbe5ac8 100644
 +test("j2-F41: plain words find the pages that answer them", () => {
 +  for (const q of ["car loan", "my debts", "what I owe", "credit card debt"]) assert.ok(best(q).includes("Debts") && best(q).includes("Pay off debts"), `${q}: ${best(q)}`);
 +  for (const q of ["died", "die", "if my partner died", "widow", "death"]) assert.equal(best(q)[0], "Life insurance needs", q);
-+  for (const q of ["move house", "bigger house", "moving house"]) assert.equal(best(q)[0], "House down payment", q);
++  for (const q of ["move house", "bigger house"]) assert.equal(best(q)[0], "House down payment", q);
++  assert.ok(best("moving house").slice(0, 2).includes("House down payment"), "with Life events, whose own phrase it is");
 +  for (const q of ["bigger text", "font", "large print", "hard to read"]) assert.equal(best(q)[0], "Settings", q);
++});
++test("b2-P8, b2-G4: Best matches holds only strong hits: a title that is or holds the word, or a plain phrase that is it", () => {
++  assert.deepEqual(best("insurance"), ["Life insurance needs"], "was Mortgage, Healthcare before 65, Medicare (phrases holding the word)");
++  assert.equal(best("print").length, 0, "was Settings alone, above the pages that print");
++  assert.equal(best("read").length, 0, "was Settings above Document reader");
++  assert.ok(!best("car").includes("Credit cards"), "a word start is not a best match");
++  assert.ok(!best("savings").includes("How much to take out"));
++  assert.equal(best("save")[0] !== "Goal seek", true);
++  assert.notEqual(best("tax")[1], "Estate tax", "the Taxes topic's pages before Estate tax");
++  assert.equal(best("owe")[0], "Debts", "was Federal estimate");
++  assert.ok(!PLAIN["system/settings"].includes("letters"), "a bare word that pulled Settings into every search for letters");
++});
++test("b2-G3, b2-P9: one page and one title are listed once", () => {
++  for (const q of ["emergency", "job", "car", "debt", "car loan"]) { const b = best(q); assert.equal(new Set(b).size, b.length, `${q}: ${b}`); }
++  const nav = APP.slice(APP.indexOf("function buildNav("), APP.indexOf("function hideRow("));
++  assert.match(nav, /pagesInGroup\(g\.id\)\.filter\(\(m\) => !q \|\| \(m\.group === g\.id && !best\.includes\(m\)\)\)/, "a best match is not again under a topic; the `also` copy is not drawn while typing");
++  assert.match(nav, /if \(q && !groups\.length && !best\.length\) \{/, "no 'No page matches' under best matches");
++});
++test("b2-P5: every step's name finds its page first", () => {
++  for (const st of PATH_STEPS) {
++    const page = offered.find((m) => `${m.group}/${m.id}` === st.page);
++    if (!page) continue;
++    const pick = bestMatches(offered, st.name, { groupTitle: (m) => GROUPS.find((g) => g.id === m.group)?.title ?? "", groupAt: (m) => GROUPS.findIndex((g) => g.id === m.group) });
++    assert.ok(pick.slice(0, 2).includes(page), `${st.name}: ${pick.map((m) => m.title)}`);
++    const said = [...(page.aliases ?? []), ...(PLAIN[st.page] ?? [])].map((a) => a.toLowerCase());
++    assert.ok(said.includes(st.name.toLowerCase()) || page.title.toLowerCase() === st.name.toLowerCase(), `${st.name} is one of ${st.page}'s plain words`);
++  }
 +});
 +test("the search's path pages are Your plan, the Dashboard and the guide's path steps, in order", () => {
 +  assert.deepEqual(PATH_PAGES.slice(0, 2), ["overview/plan", "overview/dashboard"]);

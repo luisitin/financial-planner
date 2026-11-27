@@ -1,4 +1,4 @@
-From 2055390 Mon Sep 17 00:00:00 2001
+From d23d69f Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 27 Nov 2026 01:08:53 +0000
 Subject: [PATCH 07/10] Typing left behind is said on the next page
@@ -20,7 +20,7 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  5 files changed, 80 insertions(+), 3 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 25375d3..00f2b88 100644
+index dcc3d9f..c88f887 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
@@ -32,7 +32,7 @@ index 25375d3..00f2b88 100644
  - [design:claude-b] A save's green line no longer ends "1 of our guesses moved with it.": for the invented typed-in family Ana and Bo, "Weekend tutoring added. 1 of our guesses moved with it." now reads "Weekend tutoring added." (the guess that moved, Social Security at full age, $2,910 to $3,006 a month, is shown on another page and on Our guesses for you); a guess shown on the page being saved is named with its old and new figure, as in "Our guess for groceries went from $620 a month to $640 a month."
  - [design:claude-b] The quiet "Continue your plan" row at the foot of a page never links to the page it sits on: for the invented freelancer on Expenses it read "Continue your plan: Enter what goes out ›" and did nothing; it now says "You are on the next step of your plan: enter what goes out." And an empty page whose own filled button is "Set up my plan ›" (Monthly check-in, Next best action, Plan health score, Our guesses for you) no longer shows the same link a second time under it.
 diff --git a/core/app.js b/core/app.js
-index e9e0912..0890fd0 100644
+index f5d47a6..f8bf32c 100644
 --- a/core/app.js
 +++ b/core/app.js
 @@ -25,7 +25,7 @@ import { detail } from "./ui/more.js";
@@ -44,7 +44,7 @@ index e9e0912..0890fd0 100644
  
  const modules = new Map();          // "group/id" -> manifest
  const broken = [];                  // modules that failed to import (shown on the dashboard)
-@@ -458,10 +458,17 @@ async function show(route, { keepScroll = false, entry = null } = {}) {
+@@ -462,10 +462,17 @@ async function show(route, { keepScroll = false, entry = null } = {}) {
    addEventListener("planner:reveal", onReveal);
    try {
    const snap = keepScroll ? place.before() : null;
@@ -64,7 +64,7 @@ index e9e0912..0890fd0 100644
      if (entry?.kind === "new" && !entry.replaced && !entry.away) place.forgetAfter(entry.from?.n ?? entry.n - 1);   // Forward can no longer reach those (a Back onto another visit's entry: it still can)
      place.visit(entry, place.pageKeyOf(location.hash));
      // Back, Forward, Reload: the record of this entry (not while the "changed in two places" bar asks to be seen)
-@@ -518,6 +525,7 @@ async function show(route, { keepScroll = false, entry = null } = {}) {
+@@ -522,6 +529,7 @@ async function show(route, { keepScroll = false, entry = null } = {}) {
    // a page shown as a step of the path is called by the step's name in the top bar ("Your month", not "Expenses"), the
    // name the Next that led here used (j2-F32, j1-step-names); off the path the page keeps its own name
    if (frame?.title) { document.getElementById("page-title").textContent = frame.title; document.title = `${frame.title} - Planner`; root.setAttribute("aria-label", frame.title); }
@@ -72,7 +72,7 @@ index e9e0912..0890fd0 100644
    if (frame?.before) root.append(frame.before);
    const note = guessNote(m, ctx.plan);
    if (note) root.append(note);
-@@ -610,6 +618,18 @@ async function show(route, { keepScroll = false, entry = null } = {}) {
+@@ -614,6 +622,18 @@ async function show(route, { keepScroll = false, entry = null } = {}) {
    }
    } finally { place.idle(seq); removeEventListener("planner:reveal", onReveal); }
  }
@@ -122,10 +122,10 @@ index 06e674c..7d13c7f 100644
  // ---------------------------------------------------------------- open sections
  export function foldsOf(root = pageRoot()) {
 diff --git a/core/shell-words.js b/core/shell-words.js
-index 1064f4d..98f9c50 100644
+index 2381d93..c02b4dc 100644
 --- a/core/shell-words.js
 +++ b/core/shell-words.js
-@@ -28,3 +28,20 @@ export function movedWords(changed, { estimators = {}, page = "", currency = "US
+@@ -42,3 +42,20 @@ export function movedWords(changed, { estimators = {}, page = "", currency = "US
    const [f] = here, more = here.length - 1;
    return `Our guess for ${lowerFirst(f.label)} went from ${f.a} to ${f.b}.${more ? ` ${more} more of our guesses here moved too.` : ""}`;
  }
@@ -147,10 +147,10 @@ index 1064f4d..98f9c50 100644
 +/** The two ways on from that line. */
 +export const UNSAVED_WAYS = Object.freeze({ back: "Go back and add it ›", backSave: "Go back and save it ›", drop: "Let it go", dropped: "Let go. Nothing was added." });
 diff --git a/tests/ub-b2-shell.test.mjs b/tests/ub-b2-shell.test.mjs
-index 315e2ce..f80c9f2 100644
+index b8130b6..81c6f3b 100644
 --- a/tests/ub-b2-shell.test.mjs
 +++ b/tests/ub-b2-shell.test.mjs
-@@ -147,3 +147,23 @@ test("j1-guide-toast: the note says only what to do there, in 12 words or fewer,
+@@ -199,3 +199,23 @@ test("j1-guide-toast: the note says only what to do there, in 12 words or fewer,
    assert.match(show, /const evs = \["scroll", "touchstart", "pointerdown", "keydown", "wheel"\];/, "the first scroll, tap or key");
    assert.doesNotMatch(FRAME, /showTarget\(t, (step\.)?ask, ui\)/, "never the whole task again");
  });

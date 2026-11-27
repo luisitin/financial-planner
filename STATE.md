@@ -61,6 +61,33 @@ So the same session carries on as builder and designer; nothing of the 000 FINAL
 - Next batches after ub: see sp/uxr/r1/backlog.md ("Added 2026-11-27": c1 shared look and Remove with Undo, c2 the way on,
   c3 empty pages, c4 Will the money last?).
 
+### Update 2026-11-27 14:05 UTC: STOPPED at 99% of the week (second meter); read this one first
+- The second weekly meter (seven_day_overage_included) reached 99% at 13:58 UTC; the main one is at 62%. Both reset
+  Sun 29 Nov 08:00 UTC. Per the owner's rule the work stops here until then. A one-time wake-up is set in this session for
+  Sun 29 Nov 08:10 UTC ("Resume the usability batches after the weekly reset"); if this session's machine is gone by then,
+  a new session starts from this package.
+- Batch ub's workflow (run wf_08b9c641-82c) was stopped by hand at 13:59 UTC. Per track:
+  - b1 (the questions): built, both critics (20 findings, one at 5: a typed own payment was lost), fixed, re-checked:
+    readyToLand, head 74dfbc9 (2 commits). An UNATTENDED landing was started at 13:59 UTC: `sp/land-auto.sh`, log
+    `sp/land-ub1.log`, tests `sp/land-ub1-test.log`. It picks the 2 commits onto eeddc13, runs every check and the full test
+    suite, and only then writes the notes (sp/land-ub1-note.py), passes the gate, pushes branch and main and checks the live
+    site; it stops before any push on a failure. FIRST THING next session: read that log, compare `git ls-remote origin main`
+    with it, and if main moved run the live check once more; if it stopped, find out why and land b1 by hand.
+  - b2 (the shell): built (10 commits), both critics done (21 findings, one at 4), its FIX was running when stopped: the
+    worktree may be mid-rebase or hold uncommitted work: read sp/uxb/ub/b2/state-at-stop.md (status and reflog) before
+    resuming; the fixer continues from fix.md if it wrote one, else from the critics' files.
+  - b3 (Your plan + the partners' April answer): built (10 commits), both critics done (23 findings: one at 5 from the
+    person critic, one at 4 from the guard: READ critic-person.md and critic-guard.md first), fix not started.
+  - b4 (the Dashboard): built (8 commits), both critics done (18 findings, none above 3), fix not started.
+  Resume: Workflow({scriptPath: "sp/uxb/ux-fix-batch-ub.js", resumeFromRunId: "wf_08b9c641-82c"}): finished calls replay
+  from the journal (4 builds, 8 critics, b1's fix and re-check); the fixes and re-checks of b2, b3, b4 run. Then land each
+  track that is readyToLand (b2 touches core/app.js and core/format.js printTitle from batch ua: expect a conflict or two
+  when picking; the worktrees are on 43cb4f0, not on ua).
+- After ub: batch uc from sp/uxr/r1/backlog.md ("Added 2026-11-27").
+- Cost learned this week: the second meter moves about 0.22 points per 1% of a 5-hour window; a full fix track
+  (build, two critics, fix, re-check) costs about 4 to 5 points of it; the lead's turn about 0.2. A week holds about 15 tracks
+  if nothing else is spent: do the review once (done), then spend on fixes.
+
 ## 000. The NEW claude-b session, 2026-11-13 (newest; read first, it supersedes 00 where they differ)
 
 - **16:55 UTC.** Stress tests simple first is LANDED and LIVE: `16ecb10` + `d996b42` (the old `5c23874`, `bb55767`), then

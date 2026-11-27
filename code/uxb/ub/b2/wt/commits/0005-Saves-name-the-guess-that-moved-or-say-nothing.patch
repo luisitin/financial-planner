@@ -1,4 +1,4 @@
-From 50a749d Mon Sep 17 00:00:00 2001
+From 15722e0 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 27 Nov 2026 01:01:38 +0000
 Subject: [PATCH 05/10] Saves name the guess that moved, or say nothing
@@ -14,15 +14,15 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
  CHANGELOG.md               |  1 +
- core/app.js                | 14 +++++++++-----
- core/shell-words.js        | 30 ++++++++++++++++++++++++++++++
+ core/app.js                | 14 +++++++-----
+ core/shell-words.js        | 44 ++++++++++++++++++++++++++++++++++++++
  docs/CONVENTIONS.md        |  3 ++-
- tests/ub-b2-shell.test.mjs | 16 ++++++++++++++++
- 5 files changed, 58 insertions(+), 6 deletions(-)
+ tests/ub-b2-shell.test.mjs | 31 +++++++++++++++++++++++++++
+ 5 files changed, 87 insertions(+), 6 deletions(-)
  create mode 100644 core/shell-words.js
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index cfe4707..4f6436d 100644
+index 0ed0edb..f73861e 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
@@ -31,10 +31,10 @@ index cfe4707..4f6436d 100644
  ## Unreleased
 +- [design:claude-b] A save's green line no longer ends "1 of our guesses moved with it.": for the invented typed-in family Ana and Bo, "Weekend tutoring added. 1 of our guesses moved with it." now reads "Weekend tutoring added." (the guess that moved, Social Security at full age, $2,910 to $3,006 a month, is shown on another page and on Our guesses for you); a guess shown on the page being saved is named with its old and new figure, as in "Our guess for groceries went from $620 a month to $640 a month."
  - [design:claude-b] The quiet "Continue your plan" row at the foot of a page never links to the page it sits on: for the invented freelancer on Expenses it read "Continue your plan: Enter what goes out ›" and did nothing; it now says "You are on the next step of your plan: enter what goes out." And an empty page whose own filled button is "Set up my plan ›" (Monthly check-in, Next best action, Plan health score, Our guesses for you) no longer shows the same link a second time under it.
- - [design:claude-b] The menu's topic "Debt" now lists Debts first (the list of what you owe was only under "Assets and debts", so for the invented family Ana and Bo the mortgage and car loan were not where they looked), and that topic is now called "What you own and owe".
+ - [design:claude-b] The menu's topic "Debt" (and the same topic on All pages and in Help) now lists Debts first (the list of what you owe was only under "Assets and debts", so for the invented family Ana and Bo the mortgage and car loan were not where they looked), and that topic is now called "What you own and owe".
  - [design:claude-b] Find a page lists first, under "Best matches", up to five pages named for the word, then the topics as before: "debt" now opens with Pay off debts and Debts (Pay off debts was 9th, under every page of "Assets and debts"), "spend" with Expenses (it was 6th, after four retirement pages), "tax" with Federal estimate; and plain words people type now find their page: "car loan", "my debts", "what I owe" and "credit card debt" find Debts and Pay off debts, "died", "widow" and "if my partner died" find Life insurance needs, "move house" and "bigger house" find House down payment, "large print", "font" and "hard to read" find Settings, "am I ok" finds Your plan and the Dashboard.
 diff --git a/core/app.js b/core/app.js
-index 17dfd61..0049d85 100644
+index e89379e..b0570fe 100644
 --- a/core/app.js
 +++ b/core/app.js
 @@ -25,6 +25,7 @@ import { detail } from "./ui/more.js";
@@ -54,7 +54,7 @@ index 17dfd61..0049d85 100644
  // wave 1 (taps): the tap guard (core/taps.js). A second tap on a spot whose screen just changed does nothing, and a tap
  // made while a page was being worked out is not carried out later on whatever it drew; taps on the top bar always land.
  let planRev = 0;                    // counts plan changes (store.subscribe): the guard asks whether a tap changed the plan
-@@ -543,8 +544,11 @@ async function show(route, { keepScroll = false, entry = null } = {}) {
+@@ -547,8 +548,11 @@ async function show(route, { keepScroll = false, entry = null } = {}) {
      const pageScrolled = place.pageMoved(scrolls0) || revealed;   // the page or the form kit brought something into view: it wins
      const put = place.afterSave(root, snap, { scroll: !pageScrolled });
      // guesses that followed this save (core/estimate settle) are said on its green notice, or on their own at the bottom
@@ -68,7 +68,7 @@ index 17dfd61..0049d85 100644
      const firstOk = followed ? [...root.querySelectorAll(".notice.ok")].find((n) => !noticesBefore.has(n.textContent) || lastFresh.has(n.textContent)) ?? null : null;
      if (firstOk) firstOk.append(words);
      else if (followed) echo(words.trim());
-@@ -587,7 +591,7 @@ async function show(route, { keepScroll = false, entry = null } = {}) {
+@@ -591,7 +595,7 @@ async function show(route, { keepScroll = false, entry = null } = {}) {
        addEventListener("scroll", quiet, { passive: true }); quiet();
      }, 0)));
    } else {
@@ -77,7 +77,7 @@ index 17dfd61..0049d85 100644
      const guessed = entry && entry.kind !== "new" ? putWaysBack(entry.n, page) : [];   // before the place is put back: the page as it was left
      place.afterArrive(root, rec);
      // a line that could not go back where it was (the page is drawn another way) went to the top of the page: when it
-@@ -808,7 +812,7 @@ async function boot() {
+@@ -812,7 +816,7 @@ async function boot() {
    $("nav-back")?.addEventListener("click", () => { const e = entryNow(); if (e && e.n > e.first) history.back(); });
    store.subscribe(() => { planRev++; });   // first, before the redraw below: the guard knows the plan changed
    store.subscribe(() => {
@@ -88,10 +88,10 @@ index 17dfd61..0049d85 100644
    // place (core/place.js): what the last act saved is no longer "typed and not saved" (only when the plan really changed)
 diff --git a/core/shell-words.js b/core/shell-words.js
 new file mode 100644
-index 0000000..1064f4d
+index 0000000..2381d93
 --- /dev/null
 +++ b/core/shell-words.js
-@@ -0,0 +1,30 @@
+@@ -0,0 +1,44 @@
 +// core/shell-words.js -- what the shell (core/app.js) says in its own words, as pure functions, so tests can read them
 +// without the shell's boot. PURE: no document, no window, no storage. (The owner's usability review, 2026-11-26.)
 +import { money } from "./format.js";
@@ -107,16 +107,30 @@ index 0000000..1064f4d
 +  if (unit === "rate" || unit === "percent" || unit === "share") return `${Number((Math.abs(v) <= 1.5 ? v * 100 : v).toFixed(2))}%`;
 +  return null;
 +}
++/** The page ("group/id") an estimator's guess is shown on: its `page` read the way the guesses page reads it (b2-P1). */
++export function guessPage(e) {
++  let p = e?.page;
++  if (typeof p === "function") { try { p = p(); } catch { p = null; } }   // every real estimator: page: () => "#/balance/liabilities"
++  if (typeof p !== "string") return "";
++  return p.replace(/^#?\/?/, "").split(/[?#]/)[0].split("/").filter(Boolean).slice(0, 2).join("/");
++}
 +/**
 + * j2-F26: the words a save's green line adds about the guesses that moved with it ("1 of our guesses moved with it." named
 + * nothing). Only a guess shown on this page is said, with its old and new figure: "Our guess for groceries went from $620
 + * a month to $640 a month."; a second one on this page adds "1 more of our guesses here moved too."; a guess shown on
 + * another page is not said (Our guesses for you carries it). `changed`: store.takeSettled().changed ([{ path, k, from, to }]);
-+ * `estimators`: the merged estimators ({ [k]: { label, unit, page } }); `page`: "group/id". Returns "" or a sentence.
++ * `estimators`: the merged estimators ({ [k]: { label, unit, page } }, `page` a function returning "#/group/id?..." as every
++ * real estimator has it, or a string); `page`: "group/id". Returns "" or a sentence.
 + */
 +export function movedWords(changed, { estimators = {}, page = "", currency = "USD" } = {}) {
-+  const here = (changed ?? []).filter((c) => { const e = estimators[c?.k]; return e && String(e.page ?? "").replace(/^#?\/?/, "") === page; })
-+    .map((c) => { const e = estimators[c.k]; const a = guessFigure(c.from, e.unit, e.label, currency), b = guessFigure(c.to, e.unit, e.label, currency); return a && b && a !== b && e.label ? { label: e.label, a, b } : null; })
++  const here = (changed ?? []).filter((c) => { const e = estimators[c?.k]; return e && guessPage(e) === page; })
++    .map((c) => {
++      const e = estimators[c.k];
++      // "Credit card payment a month": the "a month" goes with the figures ("from $70 a month to $40 a month")
++      const label = String(e.label ?? "").replace(/,?\s+(a|per|each) (month|year)$/i, "");
++      const a = guessFigure(c.from, e.unit, label, currency), b = guessFigure(c.to, e.unit, label, currency);
++      return a && b && a !== b && label ? { label, a, b } : null;
++    })
 +    .filter(Boolean);
 +  if (!here.length) return "";
 +  const [f] = here, more = here.length - 1;
@@ -137,16 +151,16 @@ index 7734935..9cae45b 100644
  registry, and validates `modules/overview/guesses/coverage.js` (every input a layperson may not know, and how a blank
  is handled).
 diff --git a/tests/ub-b2-shell.test.mjs b/tests/ub-b2-shell.test.mjs
-index 7668ca3..f0fd8e1 100644
+index 7291478..6aaaefd 100644
 --- a/tests/ub-b2-shell.test.mjs
 +++ b/tests/ub-b2-shell.test.mjs
-@@ -98,3 +98,19 @@ test("p1-28: the row is not drawn while the page's own filled button goes to the
+@@ -135,3 +135,34 @@ test("p1-28: the row is not drawn while the page's own filled button goes to the
    assert.match(f, /row\.hidden = sameWay\(\[\.\.\.page\.querySelectorAll\("a\.btn\[href\]:not\(\.secondary\)"\)\]/);
    assert.match(f, /\.gb-compact\[hidden\] \{ display: none; \}/);
  });
 +
 +// ---------------------------------------------------------------- 5. j2-F26: a moved guess is named, or not said
-+import { movedWords, guessFigure } from "../core/shell-words.js";
++import { movedWords, guessFigure, guessPage } from "../core/shell-words.js";
 +test("j2-F26: only a guess shown on this page is said, by name, with its old and new figure", () => {
 +  const est = { "spend:groceries": { label: "Groceries", unit: "month", page: "cashflow/expenses" }, "overview/setup:ss": { label: "Social Security at full age", unit: "month", page: "retirement/social-security" }, "debt.mortgage.rate": { label: "Mortgage interest rate", unit: "rate", page: "balance/liabilities" }, "x": { label: "Pay a month", unit: "month", page: "#/cashflow/income" } };
 +  // j2's typed-in family: adding Weekend tutoring on Income moved the Social Security guess, shown on another page
@@ -154,11 +168,26 @@ index 7668ca3..f0fd8e1 100644
 +  assert.equal(movedWords([{ k: "spend:groceries", from: 620, to: 640 }], { estimators: est, page: "cashflow/expenses" }), "Our guess for groceries went from $620 a month to $640 a month.");
 +  assert.equal(movedWords([{ k: "spend:groceries", from: 620, to: 640 }, { k: "spend:groceries", from: 100, to: 110 }], { estimators: est, page: "cashflow/expenses" }), "Our guess for groceries went from $620 a month to $640 a month. 1 more of our guesses here moved too.");
 +  assert.equal(movedWords([{ k: "debt.mortgage.rate", from: 0.065, to: 0.0625 }], { estimators: est, page: "balance/liabilities" }), "Our guess for mortgage interest rate went from 6.5% to 6.25%.");
-+  assert.equal(movedWords([{ k: "x", from: 10, to: 20 }], { estimators: est, page: "cashflow/income" }), "Our guess for pay a month went from $10 to $20.", "a page written '#/...' is the same page; 'a month' said once");
++  assert.equal(movedWords([{ k: "x", from: 10, to: 20 }], { estimators: est, page: "cashflow/income" }), "Our guess for pay went from $10 a month to $20 a month.", "a page written '#/...' is the same page; 'a month' said once, with the figures");
 +  assert.equal(movedWords([{ k: "unknown", from: 1, to: 2 }], { estimators: est, page: "cashflow/expenses" }), "");
 +  assert.equal(guessFigure(3, "age"), null, "an age is not said as money");
 +  assert.doesNotMatch(APP, /of our guesses moved with it/, "the old words are gone");
 +  assert.match(APP, /movedWords\(moved, \{ estimators: GUESS\.estimators, page: `\$\{m\.group\}\/\$\{m\.id\}`/);
++});
++test("b2-P1: with the app's own merged estimators (page is a function), a guess shown on the page saved is named", async () => {
++  const { default: registry } = await import("../modules/registry.js");
++  const { mergeEstimators } = await import("../core/estimate/index.js");
++  const mods = [];
++  for (const e of registry) { const m = (await e.load()).default; mods.push({ from: `${e.group}/${e.id}`, estimators: m.estimators, tables: m.guessTables }); }
++  const real = mergeEstimators(mods).estimators;
++  assert.ok(Object.keys(real).length > 20);
++  for (const [k, e] of Object.entries(real)) assert.match(guessPage(e), /^[a-z-]+\/[a-z0-9-]+$/, `${k}: its page is read as group/id`);
++  assert.equal(movedWords([{ k: "debt.credit.payment", from: 70, to: 40 }], { estimators: real, page: "balance/liabilities" }), "Our guess for credit card payment went from $70 a month to $40 a month.");
++  assert.equal(movedWords([{ k: "spend.groceries", from: 620, to: 640 }], { estimators: real, page: "cashflow/expenses" }), "Our guess for groceries went from $620 a month to $640 a month.");
++  assert.equal(movedWords([{ k: "account.retire.balance", from: 24000, to: 26000 }], { estimators: real, page: "balance/net-worth" }), "Our guess for retirement savings at work went from $24,000 to $26,000.");
++  assert.equal(movedWords([{ k: "taxes/federal:withheld", from: 5000, to: 5200 }], { estimators: real, page: "taxes/federal" }).startsWith("Our guess for federal tax withheld"), true, "an address with ?show= is the same page");
++  assert.equal(movedWords([{ k: "overview/setup:ss", from: 2910, to: 3006 }], { estimators: real, page: "cashflow/income" }), "", "shown on another page: not said");
++  assert.equal(guessPage({ page: () => { throw new Error("x"); } }), "");
 +});
 -- 
 2.43.0

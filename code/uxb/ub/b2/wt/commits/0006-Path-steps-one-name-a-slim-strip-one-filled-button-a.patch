@@ -1,4 +1,4 @@
-From b29b779 Mon Sep 17 00:00:00 2001
+From 71c068d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 27 Nov 2026 01:06:37 +0000
 Subject: [PATCH 06/10] Path steps: one name, a slim strip, one filled button,
@@ -28,7 +28,7 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  6 files changed, 131 insertions(+), 31 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 4f6436d..25375d3 100644
+index f73861e..dcc3d9f 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
@@ -38,12 +38,12 @@ index 4f6436d..25375d3 100644
 +- [design:claude-b] Each step of Your plan has one name and a slim strip: for the invented family Ana and Bo on step 2 the card at the top (about 250 px: "Your plan · Step 2 of 8", a three-line instruction, "You can leave any time...", two links on two baselines) is now one line "Step 2 of 8 · Your month" with its track (about 76 px with "Done? Go to Next ↓"), so the $3,884 left over each month starts 180 px higher; the top bar reads "Your month" (it read "Expenses") and the card at the foot "Step 2 of 8 · Your month" (it read "See what's left each month"). Next is outlined while an add form is open (one filled button, "Add expense"), and "Show me where" appears only when the place is below the first screen, with a short note under the top bar ("Tap Save plan to keep this payoff order.") that goes after 5 seconds or at the first scroll (it was the whole instruction again, pinned to the bottom with an OK button).
  - [design:claude-b] A save's green line no longer ends "1 of our guesses moved with it.": for the invented typed-in family Ana and Bo, "Weekend tutoring added. 1 of our guesses moved with it." now reads "Weekend tutoring added." (the guess that moved, Social Security at full age, $2,910 to $3,006 a month, is shown on another page and on Our guesses for you); a guess shown on the page being saved is named with its old and new figure, as in "Our guess for groceries went from $620 a month to $640 a month."
  - [design:claude-b] The quiet "Continue your plan" row at the foot of a page never links to the page it sits on: for the invented freelancer on Expenses it read "Continue your plan: Enter what goes out ›" and did nothing; it now says "You are on the next step of your plan: enter what goes out." And an empty page whose own filled button is "Set up my plan ›" (Monthly check-in, Next best action, Plan health score, Our guesses for you) no longer shows the same link a second time under it.
- - [design:claude-b] The menu's topic "Debt" now lists Debts first (the list of what you owe was only under "Assets and debts", so for the invented family Ana and Bo the mortgage and car loan were not where they looked), and that topic is now called "What you own and owe".
+ - [design:claude-b] The menu's topic "Debt" (and the same topic on All pages and in Help) now lists Debts first (the list of what you owe was only under "Assets and debts", so for the invented family Ana and Bo the mortgage and car loan were not where they looked), and that topic is now called "What you own and owe".
 diff --git a/core/app.js b/core/app.js
-index 0049d85..e9e0912 100644
+index b0570fe..f5d47a6 100644
 --- a/core/app.js
 +++ b/core/app.js
-@@ -515,6 +515,9 @@ async function show(route, { keepScroll = false, entry = null } = {}) {
+@@ -519,6 +519,9 @@ async function show(route, { keepScroll = false, entry = null } = {}) {
    const gm = modules.get("overview/guide");
    let frame = null;
    if (gm?.frame && isReady(gm) && features.enabled(gm)) { try { frame = gm.frame(ctx, page); } catch (e) { console.warn("[planner] guide frame failed", e); } }
@@ -296,12 +296,12 @@ index 0da93cc..4a009da 100644
      filled, small, banned, overflow: document.documentElement.scrollWidth > innerWidth + 1,
    };
 diff --git a/tests/ub-b2-shell.test.mjs b/tests/ub-b2-shell.test.mjs
-index f0fd8e1..315e2ce 100644
+index 6aaaefd..b8130b6 100644
 --- a/tests/ub-b2-shell.test.mjs
 +++ b/tests/ub-b2-shell.test.mjs
-@@ -114,3 +114,36 @@ test("j2-F26: only a guess shown on this page is said, by name, with its old and
-   assert.doesNotMatch(APP, /of our guesses moved with it/, "the old words are gone");
-   assert.match(APP, /movedWords\(moved, \{ estimators: GUESS\.estimators, page: `\$\{m\.group\}\/\$\{m\.id\}`/);
+@@ -166,3 +166,36 @@ test("b2-P1: with the app's own merged estimators (page is a function), a guess
+   assert.equal(movedWords([{ k: "overview/setup:ss", from: 2910, to: 3006 }], { estimators: real, page: "cashflow/income" }), "", "shown on another page: not said");
+   assert.equal(guessPage({ page: () => { throw new Error("x"); } }), "");
  });
 +
 +// ---------------------------------------------------------------- 6-8. the path's step: one name, a slim strip, one filled button, a short note
