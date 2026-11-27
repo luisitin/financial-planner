@@ -115,3 +115,8 @@ every invented household.
 
 ## Ideas / not yet
 - Prefill from the home on Accounts and the rent on Expenses; mortgage insurance; a Monte Carlo of home prices.
+
+## Said once (usability review, 2026-11-26, track a2)
+- The tile "Buying pulls ahead" with no year in 40 reads "not in 40 years / Buying pulls ahead": the line under it,
+  "renting stays cheaper", said the value again and is gone. With a year it is as before: "after 7 years / Buying pulls
+  ahead / if you stay that long". Test: "ua a2 item 9".

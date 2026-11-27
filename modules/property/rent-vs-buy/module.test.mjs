@@ -398,3 +398,17 @@ test("share invariance: with no link the page is as before for every invented ho
     assert.equal(b.text(), a.text());
   }
 });
+
+test("ua a2 item 9: the tile 'Buying pulls ahead' says its answer once: no line under it that repeats it", async () => {
+  const seen = { never: 0, after: 0 };
+  for (const plan of [familyPlan(T13), renterDebtPlan(), retiredCouplePlan(T13), emptyPlan(), withInputs({ rentMonthly: 4000 })]) {
+    const { root, textOf } = await drawRvb(plan);
+    const tile = root.all().find((e) => (e.className ?? "").split(" ").includes("stat") && textOf(e).includes("Buying pulls ahead"));
+    if (!tile) continue;
+    const t = textOf(tile).replace(/\s+/g, " ").trim();
+    assert.doesNotMatch(t, /renting stays cheaper/, "the old line said the value again");
+    if (/not in 40 years/.test(t)) { seen.never++; assert.equal(t, "not in 40 years Buying pulls ahead"); }
+    else { seen.after++; assert.match(t, /^after \d+ years? Buying pulls ahead if you stay that long$/); }
+  }
+  assert.ok(seen.never > 0 && seen.after > 0, `both cases drawn: ${JSON.stringify(seen)}`);
+});
