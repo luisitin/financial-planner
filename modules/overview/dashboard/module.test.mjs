@@ -38,7 +38,8 @@ test("where you stand: a lean month is worded once, by setup's standing(), for t
   // the card shows that sentence and the row's figure from it; it no longer works out a sentence or a held amount of its own
   const view = fs.readFileSync(new URL("./view.js", import.meta.url), "utf8");
   // (only the "moves below" endings are trimmed, by calmHeadline: the sentence itself is setup's)
-  assert.ok(view.includes('ui.h("p", { class: "db-head" }, calmHeadline(st.headline, { underWay }))'));
+  // (ub-b4: while only the spending is missing, the one decision's headline takes its place: spendWords)
+  assert.ok(view.includes(': calmHeadline(st.headline, { underWay })),') && view.includes('ui.h("p", { class: "db-head" }, decide ? sw.head'));
   assert.ok(view.includes("const lean = st.lean ?? null;") && view.includes("money(lean.about)"));
   assert.ok(!view.includes("heldNow") && !view.includes("Counting your uneven pay"), "no held amount or sentence of its own");
 });

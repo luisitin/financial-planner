@@ -89,6 +89,58 @@ test("item 1 (j2-F05, p1-04): a new phone sees a plain preview and one 'Set up m
   assert.equal(root.querySelectorAll(".db-will").length, 0);
 });
 
+test("item 3 (p1-05): half-way through setup, one decision about the missing spending inside the card; the outlined button uses the card's own figure, with Undo", async () => {
+  const { spendWords } = await import("../modules/overview/dashboard/view.js");
+  const { sam } = await import("../qa/fixtures/setup-personas.mjs");
+  const d = await drawDashboard(sam(D), D);
+  const now = d.root.querySelector(".db-now");
+  assert.match(textOf(now), /^Hi Sam\. What you spend is missing\. Typical for a household like yours: about \$2,910 a month\./);
+  // no row asks for the spending a second or third way, and no separate card asks it again
+  assert.doesNotMatch(d.text, /See below|Fill in what you skipped|How do you get health insurance/);
+  assert.equal(d.rows.length, 0, d.rows.map((r) => r.k).join(", "));
+  // the filled button: Get started's own spending question, one box (fix P1: Expenses offered the same guess again); the
+  // outlined one: the figure
+  assert.deepEqual(filled(d).map((x) => [x.text, x.href]), [["Type what you spend ›", "#/overview/setup/spend?back=done"]]);
+  const use = d.buttons.find((b) => b.text === "Use $2,910 for now");
+  assert.ok(use && /secondary/.test(use.cls), "one outlined 'Use $2,910 for now'");
+  // the tap writes the spending alone through the guesses page's writer: about $2,910 a month, no account or debt
+  use.el.click();
+  const after = d.saved.at(-1);
+  assert.ok(after, "the tap wrote the plan");
+  const monthly = (after.expenses ?? []).reduce((t, x) => t + (x.period === "yearly" ? x.amount / 12 : x.amount), 0);
+  assert.ok(Math.abs(monthly - 2910) < 10, `${monthly}`);
+  // what "Use these guesses" wrote, the answer included (fix G2)
+  assert.deepEqual(after.guide.fillSkipped, { at: D, choice: "used" });
+  assert.deepEqual((after.accounts ?? []).map((a) => a.id), (migrate(sam(D)).accounts ?? []).map((a) => a.id), "no debt or account written");
+  // the next render: the green line, with Undo, and the month row is back
+  const e = await drawDashboard(after, D);
+  assert.match(e.text, /Saved: about \$2,910 a month of spending is counted now\. Type the real figures on Expenses when you have them\./);
+  assert.ok(e.buttons.some((b) => b.text === "Undo"));
+  assert.ok(e.row("Left over each month"), "the month row is back");
+  // the words: one figure, or more than one missing; a mortgage's payment counted apart
+  const m = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
+  // (never "One figure is missing": a row that waits on the spending is not drawn, so the count is not known; fix P6)
+  assert.deepEqual(spendWords({ total: 2910 }, { money: m }), { head: "What you spend is missing.", line: "Typical for a household like yours: about $2,910 a month.", use: "Use $2,910 for now" });
+  assert.equal(spendWords({ total: 1800, mortgage: true }, { money: m }).line, "Typical for a household like yours, besides the mortgage: about $1,800 a month.");
+  // amounts hidden on this device: the button never asks to accept "$•••" (fix P12)
+  assert.equal(spendWords({ total: 1800 }, { money: m, hidden: true }).use, "Use the typical figure for now");
+  assert.doesNotMatch(VIEW_SRC, /One figure is missing/);
+});
+
+test("fix P5: the decision's two buttons sit right under its line; rows about other things follow them", async () => {
+  const { freelancerPlan } = await import("../qa/fixtures/round8-households.mjs");
+  const d = await drawDashboard(freelancerPlan(), D);
+  const now = d.root.querySelector(".db-now");
+  const kids = now.children.map((c) => c.className || c.tagName);
+  const at = (cls) => kids.findIndex((k) => String(k).split(" ").includes(cls));
+  assert.ok(at("db-line") >= 0, kids.join(", "));
+  assert.equal(at("db-go"), at("db-line") + 1, kids.join(", "));
+  assert.equal(at("db-use"), at("db-go") + 1, kids.join(", "));
+  assert.ok(at("db-rows") > at("db-use"), "the other rows come after the buttons");
+  assert.ok(d.row("Retirement"), "the row that does not wait on the spending is still there");
+  assert.equal(filled(d).length, 1);
+});
+
 test("fix P13: question 1 opened from the Dashboard's 'Set up my plan' goes Back to the Dashboard, not to a second welcome", async () => {
   const { render: renderSetup } = await import("../modules/overview/setup/view.js");
   const had = globalThis.requestAnimationFrame;

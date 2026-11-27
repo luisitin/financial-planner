@@ -13,7 +13,8 @@ import { homeNext, calmHeadline, SHORT_LABEL, spareWaitsRow, rowWords, retireRow
 import { lookNext } from "../../../core/demo/names.js";
 import { goalsWords, guessedGoals } from "../plan/words.js";
 import { aiHealth } from "../../ai/health.js";
-import { fillCard, missingCard, upgradeCard, registryOf, sayNotice, rankedFor } from "../guesses/view.js";
+import { fillCard, missingCard, upgradeCard, registryOf, sayNotice, rankedFor, undoOf } from "../guesses/view.js";
+import { useFillGuesses } from "../guesses/compute.js";
 import { retireWaitRow } from "./compute.js";
 
 // scoped to the where-you-stand card (no new global CSS)
@@ -32,6 +33,8 @@ const STYLE = `
 .db-now .db-v { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
 .db-now .db-v.open { font-weight: 600; color: var(--accent-ink); }
 .db-now .db-chev { flex: none; color: var(--text-2); font-size: 20px; line-height: 1; }
+.db-now .db-line { color: var(--text-2); margin: -6px 0 14px; line-height: 1.45; }
+.db-now .db-use { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin-top: 10px; }
 .db-now .db-go { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; text-align: center; font-size: var(--fs-md); }
 .db-now .db-all { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 6px; font-weight: 600; }
 /* a 320 px phone: the row's explanation goes under its figure, so the filled button stays on the first screen (stress test 2026-11-11) */
@@ -50,6 +53,21 @@ const STYLE = `
 .db-hero .db-all { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 6px; font-weight: 600; }
 @media (min-width: 720px) { .db-hero .db-go { width: auto; display: inline-flex; padding: 0 22px; } .db-now .db-go { width: auto; display: inline-flex; padding: 0 22px; } .db-now .db-all { display: inline-flex; margin: 0 0 0 16px; } }
 `;
+
+/**
+ * The one decision while only the spending is missing (ub-b4 item 3, review p1-05): { head, line, use } from the fill card's
+ * spending item (guesses guessCards: `total`, `mortgage`). The head never counts the missing figures (a count of one
+ * was followed by "Add your retirement savings" once the spending was in: a row that waits on the spending is not drawn, so the
+ * count could not be known; fix P6). `hidden`: amounts are hidden on this device, so the outlined button does not ask to accept
+ * "$•••" (fix P12). Words only; the figure is the card's own.
+ */
+export function spendWords(item, { money = (n) => `$${Math.round(n)}`, hidden = false } = {}) {
+  return {
+    head: "What you spend is missing.",
+    line: `Typical for a household like yours${item?.mortgage ? ", besides the mortgage" : ""}: about ${money(item?.total ?? 0)} a month.`,
+    use: hidden ? "Use the typical figure for now" : `Use ${money(item?.total ?? 0)} for now`,
+  };
+}
 
 /** A new phone's preview of what the plan will show (ub-b4 item 1): plain words, no numbers, nothing to tap. */
 /** ... and the one quiet line under it (the setup's welcome said both; ub-b4 fix P13). */
@@ -143,11 +161,14 @@ export function render(root, ctx) {
     // the rows wait; a card holding only goal amounts (gc.first "goals") never does: a goal's amount is not in the month (C3)
     const waits = !!gc?.waitsMonth;
     const fillSpend = waits && gc.first === "fill" ? gc.fill.find((x) => x.case === "spend") ?? null : null;
-    const guessCard = !waits ? null : gc.first === "fill" ? fillCard(ctx, gc.fill, { reg, today, say, compact: true, quiet: setupOn }) : gc.first === "missing" ? missingCard(ctx, gc.missing, { reg, today, say, quiet: setupOn }) : null;
-    // while the card is up, the rows it decides go calm and lead to it: one way to fill in spending, not two (UX review 4)
-    const toCard = guessCard ? { onClick: (e) => { e.preventDefault(); guessCard.scrollIntoView?.({ behavior: "smooth", block: "start" }); } } : {};
     // ---- where you stand: the setup's end screen, kept up to date, so every return starts with it
     const st = setupOn ? computeOf("overview/setup", { today, screen: "done" })?.standing ?? null : null;
+    // only the spending is missing (the fill card would hold the spending and nothing else): one decision inside the card
+    // below, not rows that say "See below" and a separate card asking the same thing a third way (review p1-05)
+    const decide = !!fillSpend && gc.fill.every((x) => x.case === "spend") && !!st && !st.error;
+    const guessCard = decide || !waits ? null : gc.first === "fill" ? fillCard(ctx, gc.fill, { reg, today, say, compact: true, quiet: setupOn }) : gc.first === "missing" ? missingCard(ctx, gc.missing, { reg, today, say, quiet: setupOn }) : null;
+    // while the card is up, the rows it decides go calm and lead to it: one way to fill in spending, not two (UX review 4)
+    const toCard = guessCard ? { onClick: (e) => { e.preventDefault(); guessCard.scrollIntoView?.({ behavior: "smooth", block: "start" }); } } : {};
     // balances more than a month old: one line here (not another card under What to do now, the owner's three)
     const bu = usable(ctx, "balance/update") ? computeOf("balance/update", { today }) : null;
     if (st && !st.error) {
@@ -200,21 +221,47 @@ export function render(root, ctx) {
           else if (r.k === "Retirement" && !r.open) Object.assign(r, retireWaitRow(r, gc.first === "missing" ? "missing" : fillSpend ? "spend" : "debts"), { href: "#/overview/guesses", ...toCard });
         }
       }
+      // one decision (p1-05): the rows that wait on the spending are not drawn; a row that does not wait on it stays
+      if (decide) {
+        const waitsOnSpend = (r) => r.k === "Left over each month" || r.k === "Short each month" || (r.k === "Emergency fund" && r.open) || (r.k === "Retirement" && (!r.open || /spend/i.test(r.s)));
+        const keep = rows.filter((r) => !waitsOnSpend(r));
+        rows.length = 0; rows.push(...keep);
+      }
       const move = st.moves[0] ?? null;
       // the path (Your plan) under way: the page's one filled button continues it, and the next move waits on Your plan;
       // complete: the next move, else "See your plan" (homeNext)
       const nx = nextOf(move);
       moveShown = !!nx; shown = nx;
+      // the decision's two buttons: the filled one opens Get started's own spending question (one box, "Your best guess for a
+      // normal month", Save returns here; fix P1: Expenses offered the same guess again and an eight-box form), or picks the
+      // questions up where they stopped (back()); the outlined one uses our typical figure for now through the guesses page's
+      // own writer (the spending alone, `only: "spend"`), with the card's green line and Undo on the next render. It writes
+      // what "Use these guesses" wrote, guide.fillSkipped "used" included (the card held the spending alone; fix G2)
+      const sw = decide ? spendWords(fillSpend, { money, hidden: !!fmt.hidden?.() }) : null;
+      function decideButtons() {
+        const figure = money(fillSpend.total);
+        return [
+          ui.h("a", { class: "btn db-go", href: back("spend") }, "Type what you spend \u203a"),
+          ui.button(sw.use, () => {
+            say("ok", `Saved: about ${figure} a month of spending is counted now. Type the real figures on Expenses when you have them.`, undoOf(ctx.plan));
+            store.update((draft) => { useFillGuesses(draft, { estimators: reg.estimators, tables: reg.tables, today, only: "spend" }); draft.guide = draft.guide ?? {}; draft.guide.fillSkipped = { at: today ?? null, choice: "used" }; });
+          }, { class: "secondary db-use" }),
+        ];
+      }
+      // the decision first, its two buttons right under its line; the rows that do not wait on the spending follow them (fix
+      // P5: "Retirement ... Add" and "Your balances ... Update" stood between the line and the buttons)
+      const rowLists = () => [rows.filter((r) => !r.late), rows.filter((r) => r.late)].filter((list) => list.length).map((list, i) => ui.h("ul", { class: `db-rows${i ? " db-later" : ""}` }, list.map((r) => ui.h("li", {}, ui.h("a", { href: r.href, "aria-label": rowLabel(r), ...(r.onClick ? { onClick: r.onClick } : {}) },
+        ui.h("span", { class: `db-dot ${r.dot}`, "aria-hidden": "true" }),
+        ui.h("span", { class: "db-k", "aria-hidden": "true" }, r.k, ui.h("span", { class: "db-s" }, r.s)),
+        ui.h("span", { class: `db-v${r.open ? " open" : ""}`, "aria-hidden": "true" }, r.v),
+        r.open ? null : ui.h("span", { class: "db-chev", "aria-hidden": "true" }, "›"))))));
       root.append(ui.h("section", { class: "card db-now", "aria-labelledby": "db-now-h" },
         ui.h("h1", { id: "db-now-h" }, name ? `Hi ${name}.` : "Where you stand"),
-        ui.h("p", { class: "db-head" }, calmHeadline(st.headline, { underWay })),
-        ...[rows.filter((r) => !r.late), rows.filter((r) => r.late)].filter((list) => list.length).map((list, i) => ui.h("ul", { class: `db-rows${i ? " db-later" : ""}` }, list.map((r) => ui.h("li", {}, ui.h("a", { href: r.href, "aria-label": rowLabel(r), ...(r.onClick ? { onClick: r.onClick } : {}) },
-          ui.h("span", { class: `db-dot ${r.dot}`, "aria-hidden": "true" }),
-          ui.h("span", { class: "db-k", "aria-hidden": "true" }, r.k, ui.h("span", { class: "db-s" }, r.s)),
-          ui.h("span", { class: `db-v${r.open ? " open" : ""}`, "aria-hidden": "true" }, r.v),
-          r.open ? null : ui.h("span", { class: "db-chev", "aria-hidden": "true" }, "›")))))),
-        nx?.line ? ui.h("p", { class: "db-s", style: { margin: "0 0 8px" } }, nx.line) : null,
-        nx ? ui.h("a", { class: "btn db-go", href: nx.href }, `${nx.label} ›`) : null,
+        ui.h("p", { class: "db-head" }, decide ? sw.head : calmHeadline(st.headline, { underWay })),
+        ...(decide ? [ui.h("p", { class: "db-line" }, sw.line), ...decideButtons(), ...rowLists()] : [
+          ...rowLists(),
+          nx?.line ? ui.h("p", { class: "db-s", style: { margin: "0 0 8px" } }, nx.line) : null,
+          nx ? ui.h("a", { class: "btn db-go", href: nx.href }, `${nx.label} ›`) : null]),
         nx?.kind === "plan" ? null : ui.h("a", { class: "db-all", href: way?.started ? way.planHref : "#/overview/setup/done" }, underWay ? "See your plan so far ›" : way?.complete ? "See your plan ›" : move ? "See all your moves ›" : "See where you stand ›")));
     }
     if (said) root.append(said);

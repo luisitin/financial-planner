@@ -298,3 +298,15 @@ retirement row's figures over 52 invented plans against commit 43cb4f0). Tests: 
   next thing, in any state: they were a second walk in another order than the questions. Only with the questions turned off
   on this device does the checklist with its own "Do step N" stay. (Section 4 above and the "built by hand" row of the table
   describe the page before this round.)
+- One decision when only the spending is missing (p1-05): while the guesses card would hold the spending and nothing else, the
+  where-you-stand card says "What you spend is missing." (never a count of missing figures: the rows that wait on the spending
+  are not drawn, so "one figure" was not always true; fix P6), "Typical for a household like yours: about $2,910 a month."
+  (", besides the mortgage" when its payment is counted apart), drops the rows that wait on the spending, and right under that
+  line offers a filled "Type what you spend ›" and an outlined "Use $2,910 for now" ("Use the typical figure for now" while
+  amounts are hidden; fix P12). The filled one opens Get started's own spending question, one box ("Your best guess for a
+  normal month"), whose Save returns here (`back("spend")`: `#/overview/setup/spend?back=done`, or the questions picked up
+  where they stopped; fix P1: Expenses offered the same guess again before its form). The outlined one runs the guesses page's
+  own `useFillGuesses(draft, { only: "spend" })` and writes `guide.fillSkipped` "used" as "Use these guesses" did (fix G2),
+  then says the card's green line with Undo. The rows that do not wait on the spending ("Retirement ... Add", "Your balances")
+  come after the two buttons (fix P5). No separate card then; the health-insurance question stays on Our guesses and Expenses.
+  A card that also holds a debt or a goal amount is unchanged.
