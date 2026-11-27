@@ -101,7 +101,7 @@ test("the menu draws Best matches before the topics, only while a word is typed"
 test("j2-F20: the menu's Debt topic lists Debts first, and the topic of what you own says so in plain words", () => {
   const debt = GROUPS.find((g) => g.id === "debt"), bal = GROUPS.find((g) => g.id === "balance");
   assert.deepEqual(debt.also, ["balance/liabilities"]);
-  assert.equal(bal.title, "What you own and owe", "rule 14: 'what you own', not 'assets'");
+  assert.equal(bal.title, "Own and owe", "rule 14: 'what you own', not 'assets'; three words, as before, so Settings and Help stay at their counts");
   for (const g of GROUPS) for (const k of g.also ?? []) assert.ok(offered.some((m) => `${m.group}/${m.id}` === k && m.group !== g.id), `${g.id} also lists ${k}, a page of another topic`);
   const fn = APP.slice(APP.indexOf("function pagesInGroup("), APP.indexOf("// ---------------------------------------------------------------- sidebar"));
   assert.match(fn, /return \[\.\.\.also, \.\.\.own\];/, "listed first");
@@ -275,7 +275,6 @@ test("b2-P14: a long name is cut at a word and ends with …", () => {
   assert.equal(long.name, "Private violin and piano lessons for both of the children…");
   assert.equal(unsavedWords([long], "Expenses"), "Private violin and piano lessons for both of the children… ($1,234,568) on Expenses was not added.");
 });
-
 
 // ---------------------------------------------------------------- 10. j3-09: the same long sentence never twice
 import { SAVED_SHORT } from "../core/shell-words.js";

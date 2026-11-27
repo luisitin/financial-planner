@@ -6,7 +6,7 @@
 export const GROUPS = [
   { id: "overview",     title: "Overview",                 icon: "🏠" },
   { id: "household",    title: "Household",                icon: "👪" },
-  { id: "balance",      title: "What you own and owe",     icon: "⚖️" },
+  { id: "balance",      title: "Own and owe",              icon: "⚖️" },
   { id: "cashflow",     title: "Cash flow and budget",     icon: "💵" },
   { id: "transactions", title: "Transactions",             icon: "🧾" },
   { id: "debt",         title: "Debt",                     icon: "💳", also: ["balance/liabilities"] },
