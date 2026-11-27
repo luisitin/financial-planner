@@ -226,3 +226,10 @@ test("item 6: headings follow their rows; 'See our 1 guess'; What to do next com
   assert.ok(src.indexOf("// ---- what to do next") < src.indexOf("// ---- the answers"), "What to do next is drawn before the answers");
   assert.doesNotMatch(src, /ui\.h\("details"/, "folds come from core/ui/more.js");
 });
+
+test("item 3: no 'Nothing urgent' while answers wait: say what they wait for and link to it", () => {
+  const d = planOf(Personas.sam(T), { today: T });
+  assert.equal(d.moves.length, 0);
+  assert.deepEqual(d.head.waiting, { n: 3, line: "3 answers below are waiting for your spending.", link: "Add your spending ›", href: "#/overview/setup/spend?back=done&from=plan" });
+  assert.equal(planOf(Personas.finishSetup("sam", Personas.sam(T), T), { today: T }).head.waiting, null, "with moves, nothing waits");
+});

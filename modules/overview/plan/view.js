@@ -136,6 +136,7 @@ export function render(root, ctx) {
         ui.h("span", { class: "pl-num", "aria-hidden": "true" }, String(i + 1)),
         ui.h("span", { class: "pl-k" }, m.title, m.detail ? ui.h("span", { class: "pl-s" }, firstSentence(m.detail)) : null),
         ui.h("span", { class: "pl-chev", "aria-hidden": "true" }, "›")))))]
+      : h.waiting ? [ui.h("p", { class: "pl-help" }, h.waiting.line), ui.h("a", { class: "btn secondary", href: h.waiting.href }, h.waiting.link)]
       : ui.h("p", { class: "pl-help" }, "Nothing urgent. Keep going as you are.")));
 
   // ---- the answers, in three groups

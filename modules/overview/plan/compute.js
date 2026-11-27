@@ -312,6 +312,13 @@ export function compute(plan, params = {}) {
       return (st?.moves ?? []).map((m) => ({ title: m.title, detail: m.detail ?? null, href: m.id === "pay" ? SETUP("money") : m.href })).slice(0, 3);
     } catch { return []; }
   })();
+  // nothing to do yet while answers wait for a figure: never "Nothing urgent" over "Not worked out yet" (p1-01). What they
+  // wait for: one figure when they all need the same ("3 answers below are waiting for your spending."), else the first
+  const waiting = !moves.length && gapRows.length ? (() => {
+    const needs = [...new Set(gapRows.map((r) => r.needs).filter(Boolean))], first = gapRows.find((r) => r.needs) ?? gapRows[0];
+    const n = gapRows.length, are = n === 1 ? "One answer below is" : `${n} answers below are`;
+    return { n, line: needs.length === 1 ? `${are} waiting for ${needs[0]}.` : `${are} waiting for a few figures. The first is ${first.needs ?? "one more answer"}.`, link: `Add ${first.needs ?? "it"} ›`, href: first.fixHref ?? first.href };
+  })() : null;
   const gl = (() => { try { return guessList(plan, { today, st: S.st() }); } catch { return []; } })();
   const nc = (() => { try { return notCounted(plan, { today, st: S.st() }); } catch { return []; } })();
   const count = (() => { try { return guessesInUse(plan).length; } catch { return 0; } })();
@@ -319,7 +326,7 @@ export function compute(plan, params = {}) {
   const due = (() => { try { return today ? checkInDue(plan, today) : null; } catch { return null; } })();
   const nextYm = today ? nextMonth(today.slice(0, 7)) : null;
   return {
-    head: { state, ready, title, lede, step: ps.step, total: ps.total, doneCount: ps.doneCount, next: ps.next, name, inShort, gaps: gapN, firstGap: gapRows[0] ? { what: gapRows[0].needs, href: gapRows[0].fixHref } : null },
+    head: { state, ready, title, lede, step: ps.step, total: ps.total, doneCount: ps.doneCount, next: ps.next, name, inShort, gaps: gapN, waiting, firstGap: gapRows[0] ? { what: gapRows[0].needs, href: gapRows[0].fixHref } : null },
     groups, moves, guesses: gl, guessCount: count, notCounted: nc,
     assumptions: { inflation: a.inflation ?? 0.03, returnStocks: a.returnStocks ?? 0.07, returnBonds: a.returnBonds ?? 0.04, planEndAge: a.planEndAge ?? 95, emergencyMonths: a.emergencyMonths ?? 6, looked: !!a.reviewedAt },
     checkIn: { due, next: nextYm, nextName: nextYm ? monthLabel(nextYm).split(" ")[0] : null },

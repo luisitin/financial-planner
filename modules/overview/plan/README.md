@@ -168,3 +168,5 @@ Credit cards and Car loan: debt-free by March 2029" / "That is the $400 they ask
 - The link to every guess: "See our 1 guess ›" / "See all 9 of our guesses ›" (`guessLink`).
 - Under 520 px every answer row is title and figure on the first line, the sentence full width beneath (scoped CSS on
   `.pl-ans`; the Dashboard does the same at 320 px).
+- With no move and answers still "Not worked out yet", What to do next says what they wait for (`head.waiting`: "3 answers
+  below are waiting for your spending." and an outlined "Add your spending ›" to the first gap), never "Nothing urgent" (p1-01).
