@@ -134,6 +134,27 @@ const CONTROL = "input, select, textarea";
 const SKIP_TYPE = /^(hidden|file|password|submit|button|reset|image|search)$/;
 /** A box's own name: its visible label first (pages rewrite aria-label as you type), then aria-label, then placeholder. */
 export const boxName = (visible, aria, placeholder) => norm(visible || aria || placeholder);
+/** A box's short name as a person reads it (b2-P7: "Checking", "Amount"): the label's own first words, in its own case,
+ * without the help under it; after a "Question: " the part after it; at most 48 letters, cut at a word with "…". */
+export function shortName(text) {
+  let t = String(text ?? "").replace(/\s+/g, " ").trim();
+  if (/: /.test(t)) t = t.slice(t.lastIndexOf(": ") + 2);
+  t = t.replace(/[$€£]\s*$/, "").trim();
+  if (t.length > 48) { const cut = t.slice(0, 48); t = `${cut.slice(0, Math.max(cut.lastIndexOf(" "), 20)).replace(/[,;:\s]+$/, "")}…`; }
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : "";
+}
+function nameOf(c) {
+  const l = c.labels?.[0] ?? up(c, "label");
+  const fl = l ? $1(l, ".field-label") : null;
+  let first = "";
+  if (fl) first = textOf(fl);
+  else if (l) {
+    // the label's first words of its own (Update my balances: "Checking", not "Checkingupdated 2 days ago")
+    const walk = document.createTreeWalker(l, 4);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) { const t = textOf(n).trim(); if (t && !up(n.parentElement, "input, select, textarea, .help, small, [data-place]")) { first = t; break; } }
+  }
+  return shortName(first || attr(c, "aria-label") || attr(c, "placeholder"));
+}
 function labelOf(c) {
   const l = c.labels?.[0] ?? up(c, "label");
   let v = "";
@@ -653,6 +674,42 @@ function whenStill(fn) {
   const id = setInterval(() => { if (Math.abs(scrollY - y) > 1) { y = scrollY; at = now(); } if ((now() - at >= 200 && !holdingNow) || now() - t0 > 2500) { clearInterval(id); fn(); } }, 50);
 }
 export const hasTyping = () => !!typing[shownKey];
+/** What a person typed in a form and did not save, read from one form's kept record (pure): its title, its button's words
+ * (b2-P6: a calculator's "See the answer" saves nothing), the first box of words (a name, cut at 60 letters with "…"),
+ * the first amount, and the key of the box it read (`boxKey`; `box`, that box's own name, "Checking", is filled by
+ * unsavedOn while the page is still drawn: b2-P7). { title, button, name, amount, box, boxKey }. */
+export function typedSummary(rec) {
+  const boxes = Array.isArray(rec?.boxes) ? rec.boxes : [];
+  const typed = boxes.filter((b) => typeof b?.v === "string" && b.v.trim() && b.v !== b.d);
+  const isAmount = (v) => AMOUNT_SHAPE.test(v) && !/^\s*[$€£]?0\d/.test(v);
+  const amt = typed.find((b) => isAmount(b.v) && /^C\|INPUT\|(text|number|)\|/.test(String(b.k)));
+  const name = typed.find((b) => b !== amt && /^C\|INPUT\|(text|)\|/.test(String(b.k)) && !isAmount(b.v));
+  const cut = (t) => (t.length > 60 ? `${t.slice(0, 60).replace(/\s+\S*$/, "")}…` : t);
+  const button = String(rec?.fk ?? "").split("§")[2] ?? "";
+  const used = amt ?? name ?? null;
+  return { title: String(rec?.title ?? ""), button, name: name ? cut(name.v.trim()) : null, amount: amt ? readAmount(amt.v) : null, box: null, boxKey: used ? String(used.k) : null };
+}
+/** The forms typed in and not saved on page `key` (a pageKeyOf address), newest first, as typedSummary (ub-b2 item 9,
+ * j2-F40: leaving by Next with a half-typed form said nothing, and the entry was simply not in the plan). */
+export function unsavedOn(key) {
+  const rec = typing[key];
+  if (!rec) return [];
+  // the page left is still drawn while the next one is being worked out: each box is named as the person reads it
+  // ("Checking", b2-P7), from the form drawn under the record's identity (the kept record itself is unchanged)
+  const root = key === shownKey ? pageRoot() : null;
+  const forms = root ? formsOn(root) : [];
+  return Object.values(rec.forms).sort((a, b) => (b.at ?? 0) - (a.at ?? 0)).map((r) => {
+    const sum = typedSummary(r);
+    try {
+      const f = sum.boxKey ? forms.filter((x) => fkOf(x) === r.fk)[r.i ?? 0] : null;
+      const c = f ? formControls(f).find((x) => keyOf(x) === sum.boxKey) : null;
+      if (c) sum.box = nameOf(c) || null;
+    } catch { /* not drawn: no name */ }
+    return sum;
+  }).filter((x) => x.name || x.amount !== null);
+}
+/** "Let it go": the typing kept for page `key` is forgotten (its forms and its loose boxes). */
+export function forgetPage(key) { if (!typing[key]) return; delete typing[key]; saveTyping(); }
 
 // ---------------------------------------------------------------- open sections
 export function foldsOf(root = pageRoot()) {

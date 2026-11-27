@@ -42,3 +42,45 @@ export function movedWords(changed, { estimators = {}, page = "", currency = "US
   const [f] = here, more = here.length - 1;
   return `Our guess for ${lowerFirst(f.label)} went from ${f.a} to ${f.b}.${more ? ` ${more} more of our guesses here moved too.` : ""}`;
 }
+/** b2-P6: the words of a form's button that put something into the plan ("Add expense", "Save changes", "Save all
+ * balances"); a calculator's "See the answer", "Compare" or "Work it out" saves nothing, so leaving it is not said. */
+export const SAVES = /^(add|save|update|keep|record|log|set|change|apply|create|put|submit|done)\b/i;
+/** What the form was: an add form ("Add an expense", "Add expense"), else an edit ({ add, row }: "Edit Mortgage payment"
+ * names its row, "Mortgage payment"). */
+export function formKind(f) {
+  const t = String(f?.title ?? "").trim(), b = String(f?.button ?? "").trim();
+  const add = /^add\b/i.test(t) || /^add\b/i.test(b) || (!t && !b);
+  const row = !add && /^(edit|change)\s+\S/i.test(t) ? t.replace(/^(edit|change)\s+/i, "").trim() : null;
+  return { add, row };
+}
+/**
+ * j2-F40: the amber line at the top of the next page when the person left a page with a form typed in and not saved.
+ * `left`: place.unsavedOn() ([{ title, button, name, amount, box }], newest first); `page`: the name the page had in the
+ * top bar ("Your month"). Only forms whose button saves are said (b2-P6). An add form: "Piano lessons ($90) on Your month
+ * was not added."; an edit names its row or its box (b2-P7): "Mortgage payment: your change to $55 was not saved.",
+ * "Checking: your change to $77 on Update my balances was not saved.". More than one: "(and 1 more)". "" when there is
+ * nothing to say.
+ */
+export function unsavedWords(left, page = "", currency = "USD") {
+  const saving = (left ?? []).filter((f) => f && !(f.button && !SAVES.test(f.button)) && (f.name || (typeof f.amount === "number" && Number.isFinite(f.amount))));
+  const f = saving[0];
+  if (!f) return "";
+  const amt = typeof f.amount === "number" && Number.isFinite(f.amount) ? money(f.amount, currency) : null;
+  const more = saving.length > 1 ? ` (and ${saving.length - 1} more)` : "";
+  const on = page ? ` on ${page}` : "";
+  const { add, row } = formKind(f);
+  if (add) return `${f.name ? (amt ? `${f.name} (${amt})` : f.name) : amt}${more}${on} was not added.`;
+  if (row) return `${row}: your change${amt ? ` to ${amt}` : ""} was not saved${more ? `${more}` : ""}.`;
+  if (f.box) return `${f.box}: your change${amt ? ` to ${amt}` : f.name ? ` to ${f.name}` : ""}${on} was not saved${more}.`;
+  return `${f.name ? (amt ? `${f.name} (${amt})` : f.name) : amt}${more}${on} was not saved.`;
+}
+/** What "Let it go" says once the typing is dropped (b2-P7, b2-P14): the row or box that stays as it was, after an edit. */
+export function droppedWords(f) {
+  if (!f) return UNSAVED_WAYS.dropped;
+  const { add, row } = formKind(f);
+  if (add) return UNSAVED_WAYS.dropped;
+  const what = row ?? f.box;
+  return what ? `Dropped. ${what} stays as it was.` : "Dropped. Nothing was changed.";
+}
+/** The two ways on from that line. */
+export const UNSAVED_WAYS = Object.freeze({ back: "Go back and add it ›", backSave: "Go back and save it ›", drop: "Let it go", dropped: "Dropped. Nothing was added." });

@@ -346,7 +346,9 @@ export function frame(ctx, page) {
   const WARN = "You typed something on this page that is not saved yet. Tap the page's own button (Save, Add, Compare...) first, or tap again to leave without it.";
   /** Leaving with typing that was not saved: the first tap warns, a second tap goes. */
   const guard = (e) => {
-    if (warned || !isDirty(page.querySelectorAll("input, select, textarea"), starts)) return true;
+    // b2-P11: typing inside a form is said on the next page by the shell (the amber line, with its way back), so it is not
+    // warned about here too; boxes with no form (Payoff, Social Security, Beneficiaries) still warn, as nothing carries them
+    if (warned || !isDirty([...page.querySelectorAll("input, select, textarea")].filter((c) => !c.form), starts)) return true;
     e.preventDefault(); warned = true;
     for (const s of warnSlots) s.replaceChildren(ui.notice("error", WARN));
     ctx.announce?.(WARN);

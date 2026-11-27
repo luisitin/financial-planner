@@ -50,7 +50,9 @@ own `<div data-page>`, so pages that clear and redraw themselves keep it.
 - **Quick mode** (`?from=quick`): "‹ Quick answers" and the question on top, "Another question?" at the bottom; on the next page in the same tab "‹ Back to: <the
   question>" (session storage, wrapped in try/catch).
 - Typing that is not saved: tapping Next, Skip or All steps first warns ("Tap the page's own button (Save, Add,
-  Compare...) first, or tap again to leave without it"); a second tap goes. A box counts when it is typed into, still on
+  Compare...) first, or tap again to leave without it"); a second tap goes. Only boxes outside a `<form>` warn (b2-P11,
+  2026-11-27): typing in a form is said once, at the top of the next page, by the shell's amber line with its way back,
+  so one tap on Next leaves. A box counts when it is typed into, still on
   the page, and its value differs from the one it had when first focused (`act.js` `isDirty`), inside a `<form>` or
   not (Payoff, Social Security and Beneficiaries build theirs without one). A box that saves on change makes the shell
   redraw the page, which replaces it; a cancelled form is gone too. Choice lists and tick boxes never count (pages use

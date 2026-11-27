@@ -25,7 +25,7 @@ import { detail } from "./ui/more.js";
 import { look, HIDE_WORDS } from "./look.js";
 import { showDemoBar, takeLeft } from "./demo/bar.js";
 import { leftWords } from "./demo/names.js";
-import { movedWords } from "./shell-words.js";
+import { movedWords, unsavedWords, droppedWords, SAVES, UNSAVED_WAYS } from "./shell-words.js";
 
 const modules = new Map();          // "group/id" -> manifest
 const broken = [];                  // modules that failed to import (shown on the dashboard)
@@ -462,10 +462,17 @@ async function show(route, { keepScroll = false, entry = null } = {}) {
   addEventListener("planner:reveal", onReveal);
   try {
   const snap = keepScroll ? place.before() : null;
-  let rec = null;
+  let rec = null, carried = null;
   if (!keepScroll) {
     document.querySelector(".save-echo")?.remove();   // a note belongs to the page it was said on
-    if (entry?.from && drawnSeq === seq - 1) { place.leave(entry.from.n, entry.from.href); keepWays(entry.from.n, document.getElementById("content")); }   // the entry left, with its address (and a one-tap change's way back)
+    if (entry?.from && drawnSeq === seq - 1) {
+      const leftTitle = document.getElementById("page-title")?.textContent ?? "";
+      place.leave(entry.from.n, entry.from.href); keepWays(entry.from.n, document.getElementById("content"));   // the entry left, with its address (and a one-tap change's way back)
+      // left forward (Next, Continue your plan, a menu pick) with a form typed in and not saved: the next page says so at its
+      // top, with the way back to it (j2-F40); Back, Forward and a reload never do
+      const fromKey = place.pageKeyOf(entry.from.href);
+      if (entry.kind === "new" && fromKey !== place.pageKeyOf(location.hash)) { const left = place.unsavedOn(fromKey); if (left.length) carried = { key: fromKey, href: entry.from.href, title: leftTitle, left }; }
+    }
     if (entry?.kind === "new" && !entry.replaced && !entry.away) place.forgetAfter(entry.from?.n ?? entry.n - 1);   // Forward can no longer reach those (a Back onto another visit's entry: it still can)
     place.visit(entry, place.pageKeyOf(location.hash));
     // Back, Forward, Reload: the record of this entry (not while the "changed in two places" bar asks to be seen)
@@ -525,6 +532,8 @@ async function show(route, { keepScroll = false, entry = null } = {}) {
   // a page shown as a step of the path is called by the step's name in the top bar ("Your month", not "Expenses"), the
   // name the Next that led here used (j2-F32, j1-step-names); off the path the page keeps its own name
   if (frame?.title) { document.getElementById("page-title").textContent = frame.title; document.title = `${frame.title} - Planner`; root.setAttribute("aria-label", frame.title); }
+  const leftLine = carried ? unsavedLine(carried) : null;   // "" for a calculator left typed (b2-P6): nothing is said
+  if (leftLine) root.append(leftLine);
   if (frame?.before) root.append(frame.before);
   const note = guessNote(m, ctx.plan);
   if (note) root.append(note);
@@ -616,6 +625,21 @@ async function show(route, { keepScroll = false, entry = null } = {}) {
     if (entry) place.note(entry.n);
   }
   } finally { place.idle(seq); removeEventListener("planner:reveal", onReveal); }
+}
+/** The amber line for typing left behind on the page before (j2-F40): what, where, and two ways on. */
+function unsavedLine(c) {
+  const words = unsavedWords(c.left, c.title, store.get()?.meta?.currency || "USD");
+  if (!words) return null;
+  const first = c.left.find((f) => !(f.button && !SAVES.test(f.button)) && (f.name || typeof f.amount === "number"));
+  const dropped = droppedWords(first);
+  const n = ui.notice("warn", words);
+  n.setAttribute("role", "status"); n.style.marginBottom = "18px";
+  const added = /was not added\.$/.test(words);
+  const back = ui.h("a", { href: (() => { const h = String(c.href ?? ""); const i = h.indexOf("#"); return i < 0 ? h : h.slice(i); })(), class: "btn secondary", dataset: { back: "" } }, added ? UNSAVED_WAYS.back : UNSAVED_WAYS.backSave);
+  const drop = ui.button(UNSAVED_WAYS.drop, () => { place.forgetPage(c.key); n.replaceChildren(dropped); n.className = "notice ok"; announce(dropped); }, { class: "secondary" });
+  n.append(ui.h("div", { class: "notice-actions" }, back, drop));
+  announce(words);
+  return n;
 }
 /**
  * A one-tap change's way back stays with its history entry (forms2 new problem 1). A green line with its own button

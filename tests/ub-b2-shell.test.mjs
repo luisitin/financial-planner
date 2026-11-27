@@ -202,6 +202,8 @@ test("b2-P10: the bills note speaks of the 'our guess' mark only where a bill ca
   assert.equal(sayAt({ label: "Save plan", el: { closest: () => null } }), SAY_AT["Save plan"]);
   assert.equal(sayAt({ label: "nothing here", el: { closest: () => null } }), null);
 });
+test("b2-P11: typing in a form is said once, on the next page; only boxes with no form warn before leaving", () => {
+  assert.match(FRAME, /isDirty\(\[\.\.\.page\.querySelectorAll\("input, select, textarea"\)\]\.filter\(\(c\) => !c\.form\), starts\)/);
 });
 test("j1-guide-toast: the note says only what to do there, in 12 words or fewer, under the top bar, and goes by itself", () => {
   for (const [label, words] of Object.entries(SAY_AT)) {
@@ -217,3 +219,60 @@ test("j1-guide-toast: the note says only what to do there, in 12 words or fewer,
   assert.match(show, /const evs = \["scroll", "touchstart", "pointerdown", "keydown", "wheel"\];/, "the first scroll, tap or key");
   assert.doesNotMatch(FRAME, /showTarget\(t, (step\.)?ask, ui\)/, "never the whole task again");
 });
+
+// ---------------------------------------------------------------- 9. j2-F40: a half-typed form left behind is said on the next page
+import { unsavedWords, UNSAVED_WAYS } from "../core/shell-words.js";
+import { typedSummary } from "../core/place.js";
+test("j2-F40: the next page names what was typed and not added, and where", () => {
+  const rec = { title: "Add an expense", boxes: [{ k: "C|INPUT|text|name|what is it", j: 0, v: "Piano lessons", d: "" }, { k: "C|INPUT|text|amount|amount", j: 0, v: "90", d: "" }, { k: "C|SELECT||period|how often", j: 0, v: "monthly", d: "monthly" }] };
+  const sum = typedSummary(rec);
+  assert.deepEqual(sum, { title: "Add an expense", button: "", name: "Piano lessons", amount: 90, box: null, boxKey: "C|INPUT|text|amount|amount" });
+  assert.equal(unsavedWords([sum], "Your month"), "Piano lessons ($90) on Your month was not added.");
+  assert.equal(unsavedWords([{ title: "Edit Groceries", button: "save changes", name: null, amount: 700, box: "Amount" }], "Expenses"), "Groceries: your change to $700 was not saved.", "b2-P7: the row is named");
+  assert.equal(unsavedWords([sum, sum], "Your month"), "Piano lessons ($90) (and 1 more) on Your month was not added.");
+  assert.equal(unsavedWords([], "x"), "");
+  assert.equal(typedSummary({ title: "x", boxes: [{ k: "C|INPUT|text|name|what is it", v: "", d: "" }] }).name, null);
+  assert.equal(UNSAVED_WAYS.back, "Go back and add it ›");
+  assert.equal(UNSAVED_WAYS.dropped, "Dropped. Nothing was added.", "b2-P14: was 'Let go. Nothing was added.'");
+  const show = APP.slice(APP.indexOf("async function show("), APP.indexOf("function keepWays("));
+  assert.match(show, /if \(entry\.kind === "new" && fromKey !== place\.pageKeyOf\(location\.hash\)\) \{ const left = place\.unsavedOn\(fromKey\);/, "only a forward move to another page");
+  assert.match(show, /if \(leftLine\) root\.append\(leftLine\);/, "at the top of the next page");
+  assert.match(APP, /dataset: \{ back: "" \} \}, added \? UNSAVED_WAYS\.back : UNSAVED_WAYS\.backSave\)/, "the way back is the phone's Back when that page is just behind");
+  assert.match(APP, /place\.forgetPage\(c\.key\)/, "Let it go forgets that typing");
+});
+import { droppedWords, formKind } from "../core/shell-words.js";
+import { shortName } from "../core/place.js";
+// the records as the app keeps them (b2 fix: read from the browser's session storage after typing on each page)
+const rec = (fk, title, boxes) => ({ fk, title, boxes });
+const named = (box, sum) => ({ ...sum, box });
+test("b2-P6: a calculator left typed is not said ('See the answer', 'Compare', 'Work it out' save nothing)", () => {
+  const quick = typedSummary(rec("will my savings last?§c:will my savings last?§see the answer§C|INPUT|text|saved|saved for retirement", "Will my savings last?", [{ k: "C|INPUT|text|saved|saved for retirement", j: 0, v: "77", d: "" }]));
+  assert.equal(unsavedWords([quick], "Quick answers"), "", "was '$77 on Quick answers was not saved.'");
+  const purchase = typedSummary(rec("the figures§f:the figures§compare§C|INPUT|text|price|price", "The figures", [{ k: "C|INPUT|text|price|price", j: 0, v: "77", d: "" }]));
+  assert.equal(unsavedWords([purchase], "Big purchase planner"), "");
+  const house = typedSummary(rec("the figures§f:the figures§work it out§C|INPUT|text|price|home price", "The figures", [{ k: "C|INPUT|text|price|home price", j: 0, v: "450000", d: "" }]));
+  assert.equal(unsavedWords([house], "House down payment"), "");
+  assert.equal(unsavedWords([house, typedSummary(rec("add an expense§c:expenses§add expense§x", "Add an expense", [{ k: "C|INPUT|text|name|what is it", j: 0, v: "Piano lessons", d: "" }]))], "Expenses"), "Piano lessons on Expenses was not added.", "the form that saves is the one said");
+  const show = APP.slice(APP.indexOf("async function show("), APP.indexOf("function keepWays("));
+  assert.match(show, /const leftLine = carried \? unsavedLine\(carried\) : null;[^\n]*\n\s+if \(leftLine\) root\.append\(leftLine\);/, "no empty amber line");
+});
+test("b2-P7: an unsaved edit names its row or its box, and letting it go says what stays", () => {
+  const edit = typedSummary(rec("edit mortgage payment§c:expenses§save changes§C|INPUT|text|amount|amount", "Edit Mortgage payment", [{ k: "C|INPUT|text|amount|amount", j: 0, v: "55", d: "1,980" }]));
+  assert.equal(unsavedWords([edit], "Expenses"), "Mortgage payment: your change to $55 was not saved.", "was '$55 on Expenses was not saved.'");
+  assert.equal(droppedWords(edit), "Dropped. Mortgage payment stays as it was.", "was 'Let go. Nothing was added.'");
+  const bal = named("Checking", typedSummary(rec("what you own§§save all balances§C|INPUT|text|setup-have-checking|checking", "What you own", [{ k: "C|INPUT|text|setup-have-checking|checkingupdated 2 days ago$checking", j: 0, v: "77", d: "1,200" }])));
+  assert.equal(unsavedWords([bal], "Update my balances"), "Checking: your change to $77 on Update my balances was not saved.");
+  assert.equal(droppedWords(bal), "Dropped. Checking stays as it was.");
+  assert.equal(droppedWords(typedSummary(rec("add an expense§c:expenses§add expense§x", "Add an expense", [{ k: "C|INPUT|text|name|what is it", j: 0, v: "Piano", d: "" }]))), "Dropped. Nothing was added.");
+  assert.deepEqual(formKind({ title: "Edit Groceries", button: "save changes" }), { add: false, row: "Groceries" });
+  assert.equal(shortName("If you have no record: monthly benefit at full retirement age"), "Monthly benefit at full retirement age");
+  assert.equal(shortName("Checking"), "Checking");
+  assert.ok(shortName("a".repeat(10) + " " + "b".repeat(50)).endsWith("…"));
+  assert.match(PLACE, /if \(c\) sum\.box = nameOf\(c\) \|\| null;/, "the box is named from the page still drawn; the kept record is unchanged (tests/place.test.mjs ha (a) invariance)");
+});
+test("b2-P14: a long name is cut at a word and ends with …", () => {
+  const long = typedSummary({ title: "Add an expense", boxes: [{ k: "C|INPUT|text|name|what is it", v: "Private violin and piano lessons for both of the children on Saturdays", d: "" }, { k: "C|INPUT|text|amount|amount", v: "1234568", d: "" }] });
+  assert.equal(long.name, "Private violin and piano lessons for both of the children…");
+  assert.equal(unsavedWords([long], "Expenses"), "Private violin and piano lessons for both of the children… ($1,234,568) on Expenses was not added.");
+});
+
