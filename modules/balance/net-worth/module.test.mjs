@@ -519,8 +519,10 @@ test("#35 invariance: with `pathSnapshots` absent the pages give the output of b
     // the Net worth page: no part; a path kept less than six months ago adds its one line (from which day) and nothing else
     const [a, b] = [await renderPage(view, q, T, { computeOf }), await renderPage(view, young(q), T, { computeOf })];
     assert.equal(b.text().replace(/\s*From February 1, 2027, this page also says[^.]*\./, ""), a.text());
-    assert.equal(a.root.querySelectorAll("details").length, 0);
-    assert.equal(b.root.querySelectorAll("details").length, 0);
+    // (a plan with a saved total has its one quiet row, "Saved totals", F-024: no other row)
+    const rows = (r) => r.root.querySelectorAll("details").map((x) => x.dataset.part);
+    assert.deepEqual(rows(a), (q.netWorthHistory ?? []).length ? ["totals"] : []);
+    assert.deepEqual(rows(b), rows(a));
   }
   assert.ok(said >= 10, "the households with a projection do get the key once a path is old enough");
   // no code outside these two pages reads the section (the heavy pages included, which are not run below)
@@ -1375,14 +1377,17 @@ test("invariance: with no gold or silver by weight and no private investment, Ne
   for (const n of ["sam", "jordan", "patLee", "ruth"]) plans.push([`persona ${n}`, personas.finishSetup(n, personas[n](TI), TI)]);
   plans.push(["empty plan", emptyPlan()]);
   const safe = async (f) => { try { return await f(); } catch (e) { return `THROW ${e.message}`; } };
+  const asBefore = (t) => (typeof t === "string" ? t.replace(/( since \d+\/\d+\/\d+)(?: \([+-][\d,.]+%\))?(?: \d+\/\d+\/\d+ today)?/, "$1").replace(/ Saved totals \d+(?:, last \d+\/\d+\/\d+)? \u203a/, "") : t);
   const now = { today: TI, plans: {} };
   for (const [name, raw] of plans) {
     const p = migrate(structuredClone(raw));
     now.plans[name] = {
       netWorth: digest(await safe(() => compute(structuredClone(p), { today: TI }))),
-      page: digest(await safe(async () => (await renderPage(view, p, TI, { computeOf })).text())),
+      // (the percent beside the change since the last saved total, the two dates under the line and the row "Saved totals"
+      // that now holds them, F-024, are taken out: they came later; every other word and figure is in the place it had)
+      page: digest(await safe(async () => asBefore((await renderPage(view, p, TI, { computeOf })).text()))),
       // (the add form's boxes for another currency, a share and a trust, gap next-60 #18 and #19, are taken out: they came later)
-      addForm: digest(await safe(async () => { const r = await renderPage(view, p, TI, { computeOf, route: { rest: [], query: { add: "checking" } } }); for (const e of r.root.all().filter((x) => ["currency", "rate", "rateOn", "shareOf", "sharePct", "trust"].includes(x.getAttribute?.("name")))) (e.closest("label") ?? e).remove(); return r.text(); })),
+      addForm: digest(await safe(async () => { const r = await renderPage(view, p, TI, { computeOf, route: { rest: [], query: { add: "checking" } } }); for (const e of r.root.all().filter((x) => ["currency", "rate", "rateOn", "shareOf", "sharePct", "trust"].includes(x.getAttribute?.("name")))) (e.closest("label") ?? e).remove(); return asBefore(r.text()); })),
     };
   }
   if (process.env.PRINT) { fs.writeFileSync(file, `${JSON.stringify({ note: "digests at dca545e, before gold and silver by weight and the private investment; module.test.mjs says how to write them again", ...now }, null, 1)}\n`); return; }
@@ -2217,4 +2222,159 @@ test("critic P5: the trust is said on a line of its own under the row's sum", as
   const subs = rec.all().filter((e) => String(e.className) === "rec-sub").map((e) => nbsp(P.textOf(e)));
   assert.deepEqual(subs.slice(-2), ["EUR 12,000 at $1.08 = $12,960, rate of 11/15/2026", "Owned by Rivera Family Trust"]);
   assert.ok(!subs.some((t) => t.includes("· Owned by")), "no longer joined with a dot");
+});
+
+// ---------------------------------------------------------------- the numbers drawn (F-024): the change in words, the line, Saved totals
+// Invented figures throughout. The percent is compute's own `sinceLastPct`; the view only decides when it is worth saying.
+const DR = await import("./view.js");
+const fmtD = await import("../../../core/format.js");
+const said1 = (was, now, extra = {}) => ({ netWorth: now, history: [{ date: "2026-01-01", netWorth: was }], change: { since: "2026-01-01", sinceLast: now - was, sinceLastPct: was ? (now - was) / Math.abs(was) : null }, ...extra });
+const wordsOf = (d, savedToday = false) => DR.changeWords(d, { fmt: fmtD, cur: "USD", savedToday });
+const saver = (history = [{ date: "2026-01-01", assets: 20000, liabilities: 0, netWorth: 20000 }, { date: "2026-06-01", assets: 24000, liabilities: 0, netWorth: 24000 }]) => {
+  const p = emptyPlan();
+  p.household.people = [{ id: "p1", name: "Sam", role: "self", birthDate: "1990-01-01" }];
+  p.accounts.push({ id: "c", name: "Checking", type: "checking", balance: 5000, asOf: TW, history: [] }, { id: "s", name: "Savings", type: "savings", balance: 23000, asOf: TW, history: [] });
+  p.netWorthHistory = history;
+  return p;
+};
+const pictures = (P) => P.root.all().filter((e) => e.tagName === "SVG");
+
+test("the numbers drawn: the line under the Net worth figure, one sentence per case", () => {
+  // up and down since the last saved total, with the percent, and said again on the day of a save
+  assert.equal(wordsOf(said1(257000, 287100)), "+$30,100 since 1/1/2026 (+11.7%)");
+  assert.equal(wordsOf(said1(257000, 287100), true), "+$30,100 since 1/1/2026 (+11.7%), saved today");
+  assert.equal(wordsOf(said1(257000, 253000)), "-$4,000 since 1/1/2026 (-1.6%)");
+  assert.equal(wordsOf(said1(100000, 100100)), "+$100 since 1/1/2026 (+0.1%)");
+  // the percent is left out when it would tell nothing or read wrong
+  assert.equal(wordsOf(said1(0, 5000)), "+$5,000 since 1/1/2026", "a percent of nothing");
+  assert.equal(wordsOf(said1(-2000, 3000)), "+$5,000 since 1/1/2026", "a percent of a debt");
+  assert.equal(wordsOf(said1(257000, 257100)), "+$100 since 1/1/2026", "rounds under 0.1%");
+  assert.equal(wordsOf(said1(10, 20000)), "+$19,990 since 1/1/2026", "a first few dollars grown many times over");
+  assert.equal(wordsOf(said1(100000, 1100000)), "+$1,000,000 since 1/1/2026", "1,000% or more");
+  // more than doubled is mostly accounts added since, not growth: the dollars say it, the percent is left out (a1-P7)
+  assert.equal(wordsOf(said1(19000, 118700)), "+$99,700 since 9/1/2026".replace("9/1", "1/1"), "+524.7% read as growth");
+  assert.equal(wordsOf(said1(50000, 100100)), "+$50,100 since 1/1/2026", "just over 100%");
+  assert.equal(wordsOf(said1(50000, 100000)), "+$50,000 since 1/1/2026 (+100.0%)", "doubled exactly is still said");
+  assert.equal(wordsOf(said1(100000, 40000)), "-$60,000 since 1/1/2026 (-60.0%)", "a fall is at most 100%: said");
+  // the cases that were there before, word for word
+  assert.equal(wordsOf(said1(257000, 257000.2)), "No change since 1/1/2026");
+  assert.equal(wordsOf(said1(257000, 257000.2), true), "No change since 1/1/2026, saved today");
+  assert.equal(wordsOf({ netWorth: 5000, history: [], change: null }), "what you own minus what you owe");
+  assert.equal(wordsOf({ netWorth: 5000, history: [], change: null }, true), "saved today");
+  assert.equal(wordsOf(said1(257000, 287100, { partlyGuessed: true, assets: 300000, liabilities: 12900, guessedAssets: 200000, guessedLiabilities: 0 })), "Partly our guesses. Type the real balances below.");
+  assert.equal(wordsOf(said1(257000, 287100, { partlyGuessed: true, assets: 300000, liabilities: 12900, guessedAssets: 300000, guessedLiabilities: 12900 })), "A rough start, from our guesses. Type the real balances below.");
+});
+
+test("the numbers drawn: the percent is the one compute works out, against the saved total it names", () => {
+  const d = compute(saver(), { today: TW });
+  assert.equal(d.change.since, "2026-06-01");
+  assert.equal(d.change.sinceLastPct, 4000 / 24000);
+  assert.equal(DR.changePercent(d, fmtD), "+16.7%");
+  assert.equal(wordsOf(d), "+$4,000 since 6/1/2026 (+16.7%)");
+  assert.equal(DR.changePercent({ change: null, history: [] }, fmtD), "");
+  assert.equal(DR.changePercent({ change: { since: "2026-06-01", sinceLast: 5, sinceLastPct: 0.5 }, history: [] }, fmtD), "", "the earlier total is not on file: no percent");
+  assert.equal(DR.changePercent({ change: { since: "2026-06-01", sinceLast: 5, sinceLastPct: NaN }, history: [{ date: "2026-06-01", netWorth: 10 }] }, fmtD), "");
+});
+
+test("the numbers drawn: the line's points are the totals saved before today, by their day, then today's figure", () => {
+  const d = compute(saver(), { today: TW });
+  const pts = DR.historyPoints(d, TW);
+  assert.deepEqual(pts.map((p) => [p.date, p.y]), [["2026-01-01", 20000], ["2026-06-01", 24000], [TW, 28000]]);
+  assert.equal(pts[1].x - pts[0].x, 151, "January 1 to June 1 is 151 days: the line keeps the real time between two saves");
+  assert.equal(pts[2].x - pts[1].x, 168);
+  assert.equal(DR.historyWords(pts, { fmt: fmtD, cur: "USD" }), "Line of your net worth: from $20,000 on 1/1/2026 to $28,000 today.");
+  // a total saved today is today's point, not a second one; a total dated later, or with no date or figure, is left out
+  const odd = { netWorth: 28000, history: [{ date: "2026-06-01", netWorth: 24000 }, { date: TW, netWorth: 27000 }, { date: "2027-01-01", netWorth: 1 }, { date: "soon", netWorth: 2 }, { date: "2026-03-01", netWorth: "x" }] };
+  assert.deepEqual(DR.historyPoints(odd, TW).map((p) => [p.date, p.y]), [["2026-06-01", 24000], [TW, 28000]]);
+  assert.deepEqual(DR.historyPoints({ netWorth: 28000, history: [] }, TW).map((p) => p.date), [TW], "nothing saved before today: one point, and the page draws nothing");
+  assert.deepEqual(DR.historyPoints({ netWorth: NaN, history: [] }, TW), []);
+});
+
+test("the numbers drawn: the picture sits in the Net worth tile, says itself in words, adds no words, and is drawn only with a history", async () => {
+  const P = await nwPage(saver());
+  const pics = pictures(P);
+  assert.equal(pics.length, 1);
+  const pic = pics[0];
+  assert.equal(pic.getAttribute("role"), "img");
+  assert.equal(pic.getAttribute("aria-label"), "Line of your net worth: from $20,000 on 1/1/2026 to $28,000 today.");
+  assert.equal(pic.getAttribute("data-spark"), "line");
+  assert.equal(P.textOf(pic), "", "no text inside: nothing to resize, to cut at 320 px, or to cover when amounts are hidden");
+  const tile = pic.closest(".stat");
+  // under the ends of the line, where it starts and "today": the line covers more than the sentence's stretch (a1-P1)
+  assert.match(P.textOf(tile).replace(/​/g, ""), /^\$28,000 Net worth \+\$4,000 since 6\/1\/2026 \(\+16\.7%\) 1\/1\/2026 today$/);
+  const ends = tile.all().find((e) => e.dataset?.spark === "ends");
+  assert.ok(ends, "the two dates under the line");
+  assert.deepEqual(ends.all().filter((e) => e.tagName === "SPAN").map((e) => P.textOf(e)), ["1/1/2026", "today"]);
+  assert.equal(ends.closest("[data-spark='ends']") === ends && !ends.closest("svg"), true, "page text, not inside the picture");
+  assert.equal(ends.style.fontSize, "var(--fs-xs)", "a text-size token: the text-size choice grows them");
+  const pts = pic.all().find((e) => e.tagName === "POLYLINE").getAttribute("points").split(" ");
+  assert.equal(pts.length, 3, "two saved totals and today");
+  assert.deepEqual([pts[0], pts[2]], ["4,28", "116,4"], "from the lowest, bottom left, to today, top right");
+  // nothing saved before today (or only today): the figure and its words, no picture
+  for (const history of [[], [{ date: TW, assets: 27000, liabilities: 0, netWorth: 27000 }]]) assert.equal(pictures(await nwPage(saver(history))).length, 0);
+  // a figure that is partly our guesses is not drawn as a line of facts
+  const guessed = saver(); guessed.accounts[1].guessed = true;
+  const G = await nwPage(guessed);
+  if (compute(G.plan, { today: TW }).partlyGuessed) assert.equal(pictures(G).length, 0);
+  // an empty plan: the hero, no picture
+  assert.equal(pictures(await nwPage(emptyPlan())).length, 0);
+});
+
+test("the numbers drawn: every saved total waits one tap away in \"Saved totals\"; Remove keeps the row open and says so outside it (R17)", async () => {
+  const had = globalThis.window.confirm, asked = [];
+  try {
+    globalThis.window.confirm = (t) => { asked.push(t); return true; };
+    const P = await nwPage(saver());
+    const row = () => P.part("totals");
+    assert.equal(DR.TOTALS_TITLE, "Saved totals");
+    assert.equal(row().hasAttribute("open"), false, "shut on the first view");
+    // how many, and the day of the last one: under the button, for a person deciding whether to save this month (a1-P8)
+    assert.equal(P.textOf(row().querySelector("summary")), "Saved totals 2, last 6/1/2026 ›");
+    assert.equal(DR.savedStatus([{ date: "2026-11-01" }, { date: "2026-03-01" }], fmtD), "2, last 11/1/2026");
+    assert.equal(DR.savedStatus([], fmtD), "0");
+    assert.ok("36, last 12/31/2026".length <= 20);
+    const inside = P.textOf(row());
+    for (const w of ["6/1/2026", "$24,000", "1/1/2026", "$20,000", "Remove"]) assert.ok(inside.includes(w), w);
+    // the card around it: the hint, the one button, the row; no list outside the row any more
+    const card = row().closest(".card");
+    assert.match(P.textOf(card), /^Over time Save today's totals now and then/);
+    assert.equal(card.all().filter((e) => e.tagName === "BUTTON" && P.textOf(e) === "Remove").every((b) => b.closest("details") === row()), true);
+    // Remove the older total: asked first, one save, the row open on the redraw, the green line beside it and not in it
+    // (the list is drawn twice, as every list is: a table for a wide screen, stacked records for a phone)
+    const removes = row().all().filter((e) => e.tagName === "BUTTON" && P.textOf(e) === "Remove" && e.closest(".only-narrow"));
+    assert.equal(removes.length, 2, "newest first");
+    removes[1].click();
+    assert.deepEqual(asked, ["Remove the totals saved on 1/1/2026? Your accounts are not changed."]);
+    assert.equal(P.saved.length, 1);
+    assert.deepEqual(P.plan.netWorthHistory.map((h) => h.date), ["2026-06-01"]);
+    assert.equal(row().hasAttribute("open"), true, "the row a person was working in stays open");
+    assert.equal(P.textOf(row().querySelector("summary")), "Saved totals 1, last 6/1/2026 ›");
+    const green = P.root.all().filter((e) => String(e.className).split(/\s+/).includes("notice") && P.textOf(e).includes("The totals of 1/1/2026 are removed."));
+    assert.equal(green.length, 1);
+    assert.equal(green[0].closest("details"), null, "said in the card, where it is seen whether the row is open or shut");
+    // the picture follows: one saved total and today are still two points
+    assert.equal(pictures(P).length, 1);
+    assert.equal(pictures(P)[0].getAttribute("aria-label"), "Line of your net worth: from $24,000 on 6/1/2026 to $28,000 today.");
+    // the last one removed: no row left, no picture, the tile back to what the figure is
+    row().all().find((e) => e.tagName === "BUTTON" && P.textOf(e) === "Remove").click();
+    assert.deepEqual(P.plan.netWorthHistory, []);
+    assert.equal(row(), undefined);
+    assert.equal(pictures(P).length, 0);
+    assert.ok(P.text().includes("what you own minus what you owe"));
+    assert.ok(P.text().includes("The totals of 6/1/2026 are removed."));
+    P.draw();   // (the green line is said once; no later test inherits it)
+  } finally { globalThis.window.confirm = had; }
+});
+
+test("the numbers drawn: Save today's totals leaves the row as it was, and a plain redraw never opens it", async () => {
+  const P = await nwPage(saver());
+  P.button("Save today's totals").click();
+  assert.equal(P.saved.length, 1);
+  assert.equal(P.part("totals").hasAttribute("open"), false);
+  assert.equal(P.textOf(P.part("totals").querySelector("summary")), "Saved totals 3, last 11/16/2026 ›");
+  assert.equal(pictures(P).length, 1, "today's save is today's point: still one line");
+  assert.equal(pictures(P)[0].all().find((e) => e.tagName === "POLYLINE").getAttribute("points").split(" ").length, 3);
+  assert.match(P.textOf(pictures(P)[0].closest(".stat")).replace(/​/g, ""), /\+\$4,000 since 6\/1\/2026 \(\+16\.7%\), saved today 1\/1\/2026 today$/);
+  P.draw();
+  assert.equal(P.part("totals").hasAttribute("open"), false);
 });

@@ -8,6 +8,7 @@ import { escrowBefore, escrowKept } from "../../overview/guesses/estimators/home
 import { guessTwins } from "../../overview/guesses/compute.js";
 import { snapshotOf, keepSnapshot, dropSnapshot, against, sentenceOf, statusWords, staleWords, comingOn, comingWords, savedWords, wouldKeep, tooSmall } from "./path.js";
 import { part, parts, choice } from "../../../core/ui/more.js";
+import { line } from "../../../core/ui/spark.js";
 import { isMetal, metalOf, metalValue, metalLine, metalSaid, NEED_WEIGHT, NEED_PRICE } from "./metals.js";
 import { isPrivate, privateOf, privatesOf, promisedOf, flowsOf, planFlow, addFlow, removeFlow, privateSentence, staleLine, keepReadyLine, keepReadyAll, rowRate, rowPromised,
   privateStatus, flowTitle, flowAsk, flowAddedSaid, flowRemovedSaid, FLOW_UNDONE, HOW } from "./private-fund.js";
@@ -144,6 +145,51 @@ export function labelLine(t, money) {
 /** Every balance counted is our guess (the hero says "A rough start", not "Partly", P1: a first account saved empty). */
 const allOurs = (d) => (d.guessedAssets ?? 0) + (d.guessedLiabilities ?? 0) > 0 && Math.abs((d.guessedAssets ?? 0) - (d.assets ?? 0)) < 0.5 && Math.abs((d.guessedLiabilities ?? 0) - (d.liabilities ?? 0)) < 0.5;
 
+/** The row in Over time that holds every saved total (pinned in qa/first-view-lib.mjs PINNED_TITLES, with its reason). */
+export const TOTALS_TITLE = "Saved totals";
+/**
+ * The percent beside the change since the last saved total ("+11.7%"), or "": said only when it tells something. Not when
+ * the earlier total was zero or below (a percent of nothing, or of a debt, reads wrong), not when it rounds under 0.1%, and
+ * not above 100% (more than doubled is mostly accounts added since, not growth: the dollars say it, a1-P7). The figure is
+ * compute's own `sinceLastPct`.
+ */
+export function changePercent(d, fmt) {
+  const x = d.change?.sinceLastPct, was = (d.history ?? []).filter((h) => h.date === d.change?.since).pop()?.netWorth;
+  if (typeof x !== "number" || !Number.isFinite(x) || !(Number(was) > 0)) return "";
+  const shown = Math.round(Math.abs(x) * 1000) / 10;
+  return shown < 0.1 || shown > 100 ? "" : `${x < 0 ? "-" : "+"}${fmt.pct(Math.abs(x), 1)}`;
+}
+/**
+ * The line under the Net worth figure, one sentence per case (README "The numbers drawn"): our guesses first (never said as
+ * settled fact), then the change since the last saved total with its percent, "No change", and with nothing saved before
+ * today what the figure is.
+ */
+export function changeWords(d, { fmt, cur, savedToday = false }) {
+  if (d.partlyGuessed) return allOurs(d) ? "A rough start, from our guesses. Type the real balances below." : "Partly our guesses. Type the real balances below.";
+  if (!d.change) return savedToday ? "saved today" : "what you own minus what you owe";
+  const tail = savedToday ? ", saved today" : "";
+  if (Math.abs(d.change.sinceLast) < 0.5) return `No change since ${fmt.date(d.change.since)}${tail}`;
+  const pc = changePercent(d, fmt);
+  return `${fmt.signed(d.change.sinceLast, cur)} since ${fmt.date(d.change.since)}${pc ? ` (${pc})` : ""}${tail}`;
+}
+/**
+ * What the small line by the Net worth figure draws: every total saved before today, oldest first, then today's figure:
+ * [{ date, x (a day number, so the line keeps the real time between two saves), y }]. Fewer than two: nothing is drawn.
+ */
+export function historyPoints(d, today) {
+  const day = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso ?? "")); return m ? Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) / 864e5 : null; };
+  const pts = (d.history ?? []).filter((h) => String(h.date) < String(today)).map((h) => ({ date: h.date, x: day(h.date), y: Number(h.netWorth) })).filter((p) => p.x !== null && Number.isFinite(p.y));
+  return day(today) !== null && Number.isFinite(d.netWorth) ? [...pts, { date: today, x: day(today), y: d.netWorth }] : pts;
+}
+/** The status of the shut "Saved totals" row: how many, and the day of the last one ("6, last 11/1/2026"), so a person
+ * deciding whether to save this month sees it under the button (a1-P8). */
+export function savedStatus(history, fmt) {
+  const list = history ?? [], last = list.map((h) => String(h.date ?? "")).filter(Boolean).sort().pop();
+  return last ? `${list.length}, last ${fmt.date(last)}` : String(list.length);
+}
+/** The picture's words for a screen reader (and what "Hide amounts" covers): where the line starts and where it ends. */
+export const historyWords = (pts, { fmt, cur }) => `Line of your net worth: from ${fmt.money(pts[0].y, cur)} on ${fmt.date(pts[0].date)} to ${fmt.money(pts[pts.length - 1].y, cur)} today.`;
+
 export function render(root, ctx) {
   const { ui, fmt, store, derived, plan } = ctx;
   // worked out with today's date: "since" is the last point before today, and a point saved today says so as well
@@ -175,9 +221,19 @@ export function render(root, ctx) {
       ui.h("p", { class: "muted small" }, "Start with the big ones: checking, savings, retirement accounts, the mortgage, credit cards. You can add the rest later."),
     ));
   } else {
+    // smart guesses C2 (spec 8.1): a guessed balance that is half or more of either side says so, never as settled fact
+    const worth = ui.stat("Net worth", fmt.money(d.netWorth, cur), changeWords(d, { fmt, cur, savedToday }));
+    // the numbers drawn (F-024): the saved totals and today as one small line under the sentence, only with a history to
+    // draw (two points) and never from our guesses. A change under a twentieth of the figure stays nearly level.
+    const pts = d.partlyGuessed ? [] : historyPoints(d, fmt.today());
+    const pic = pts.length >= 2 ? line(pts, { label: historyWords(pts, { fmt, cur }), minSpan: 0.05 }) : null;
+    // under the ends of the line, where it starts and "today": the stretch it covers is not the sentence's (a1-P1). Dates,
+    // not amounts: Hide amounts leaves them, and the text-size choice grows them (--fs-xs)
+    if (pic) worth.append(ui.h("div", { style: { marginTop: "8px", maxWidth: "200px" } }, pic,
+      ui.h("div", { class: "muted", dataset: { spark: "ends" }, style: { display: "flex", justifyContent: "space-between", gap: "8px", fontSize: "var(--fs-xs)", marginTop: "2px" } },
+        ui.h("span", {}, fmt.date(pts[0].date)), ui.h("span", {}, "today"))));
     root.append(ui.card(null, ui.row(
-      // smart guesses C2 (spec 8.1): a guessed balance that is half or more of either side says so, never as settled fact
-      ui.stat("Net worth", fmt.money(d.netWorth, cur), d.partlyGuessed ? (allOurs(d) ? "A rough start, from our guesses. Type the real balances below." : "Partly our guesses. Type the real balances below.") : d.change ? `${Math.abs(d.change.sinceLast) < 0.5 ? "No change" : fmt.signed(d.change.sinceLast, cur)} since ${fmt.date(d.change.since)}${savedToday ? ", saved today" : ""}` : savedToday ? "saved today" : "what you own minus what you owe"),
+      worth,
       ui.stat("You own", fmt.money(d.assets, cur), `${fmt.money(d.liquid, cur)} is cash or easy to sell`),
       ui.stat("You owe", fmt.money(d.liabilities, cur), d.liabilities ? "loans, cards, mortgage" : "nothing on file"),
       ui.stat("Invested for later", fmt.money(d.investable, cur), investedLine(d, fmt, cur)),
@@ -873,7 +929,7 @@ export function render(root, ctx) {
     if (!a) { const on = comingOn(plan, fmt.today()); return on ? ui.h("p", { class: "muted small", dataset: { path: "coming" } }, comingWords(on, longDay)) : null; }
     const m = (n) => fmt.money(Math.round(n), cur);
     const day = longDay(a.at);
-    return ui.h("div", { class: "folds", style: { marginTop: "8px" } }, part(ctx, { id: "path", kind: "how", title: "Your earlier plan", says: statusWords(a, m), body: () => [
+    return part(ctx, { id: "path", kind: "how", title: "Your earlier plan", says: statusWords(a, m), body: () => [
       ui.h("p", {}, sentenceOf(a, fmt.today(), m)),
       a.staleFrom ? ui.h("p", {}, staleWords(a, longDay)) : null,
       a.staleFrom ? ui.row(ui.h("a", { href: "#/balance/update", class: "btn secondary" }, "Update my balances")) : null,
@@ -882,11 +938,17 @@ export function render(root, ctx) {
         ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, a.staleFrom ? "Your savings on file" : "Your savings today"), ui.h("span", { class: "rec-value" }, m(a.now))))),
       ui.h("p", { class: "muted small" }, `Both are in today's dollars. Savings here are the money your retirement plan draws on: bank accounts, investments and retirement accounts. A home or a car is not counted.`),
       ui.h("p", { class: "muted small" }, `The earlier plan is the one this page kept when you saved your totals on ${day}. It assumed steady saving and steady growth, so a good or a bad stretch for investments moves this as much as your own saving does.`),
-    ] }));
+    ] });
   }
   const histOut = ui.h("div");
+  // a saved total just removed: its row stays open on the redraw that follows (R17); read before the green line takes `pending`
+  const keepTotals = pending?.card === "history" && pending.part === "totals";
   const histSaid = said("history");
   if (histSaid) { histOut.append(histSaid); setTimeout(() => histSaid.remove(), 4000); }
+  const against0 = empty ? null : againstPart();
+  const comingLine = against0?.dataset?.path === "coming" ? against0 : null, earlier = against0 && !comingLine ? against0 : null;
+  const totalsPart = empty || d.history.length === 0 ? null : part(ctx, { id: "totals", kind: "more", title: TOTALS_TITLE, says: savedStatus(d.history, fmt),
+    open: keepTotals || undefined, body: () => snapshots([...d.history].reverse()) });
   const overTime = empty ? null : ui.card("Over time",
     ui.h("p", { class: "muted small" }, "Save today's totals now and then (monthly is plenty). Each save becomes a point on your history; saving twice in one day just updates that day."),
     // one filled button on the screen: while the green line offers its filled way on, this one is outlined (review N3)
@@ -904,8 +966,10 @@ export function render(root, ctx) {
       for (const a of p.accounts ?? []) { a.history = (a.history ?? []).filter((h) => h.date !== fmt.today()); a.history.push({ date: fmt.today(), balance: Number(a.balance) || 0 }); }   // per-account points feed investments/performance
     }); }, shownNote?.querySelector("a.btn:not(.secondary)") ? { class: "secondary" } : {})),
     histOut,
-    againstPart(),
-    d.history.length === 0 ? null : snapshots([...d.history].reverse()),
+    comingLine,
+    // the numbers drawn (F-024): the line by the Net worth figure shows the saved totals, so their dated figures and
+    // Remove wait one tap away in a quiet row; "Your earlier plan" is the same card's other row
+    totalsPart || earlier ? ui.h("div", { class: "folds", style: { marginTop: "8px" } }, totalsPart, earlier) : null,
   );
   if (overTime) root.append(overTime);
   // the check-in's "save today's totals" step (#/balance/net-worth?at=history, MR-5): the Over time card in view, once per address
@@ -914,7 +978,7 @@ export function render(root, ctx) {
   function snapshots(list) {
     const drop = (h) => {
       if (!ui.confirm(`Remove the totals saved on ${fmt.date(h.date)}? Your accounts are not changed.`)) return;
-      pending = { card: "history", text: `The totals of ${fmt.date(h.date)} are removed.` };
+      pending = { card: "history", part: "totals", text: `The totals of ${fmt.date(h.date)} are removed.` };
       store.update((p) => { p.netWorthHistory = (p.netWorthHistory ?? []).filter((x) => x.date !== h.date); dropSnapshot(p, h.date); });
     };
     return ui.h("div", {},

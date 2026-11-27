@@ -180,6 +180,25 @@ opens, the page with the add form open, 48 plans).
 'Add an account'" after the save, already at dca545e (a box hidden by a Type change seems to change the form's identity
 for core/place.js, so the save does not forget its typing). Reported in the build log.
 
+## The numbers drawn (F-024, 2026-11-26, claude-b) -- `core/ui/spark.js`
+- The Net worth tile's line says the change since the last saved total with its percent: `changeWords(d, { fmt, cur, savedToday })`,
+  one sentence per case: our guesses first ("Partly our guesses. ..." / "A rough start, ..."), then
+  "+$X since <date> (+p%)" (", saved today" when a total was saved today), "No change since <date>", "saved today",
+  "what you own minus what you owe". The percent is compute's own `change.sinceLastPct` (`changePercent`): left out when
+  the earlier total was zero or below, when it rounds under 0.1%, or above 100% (more than doubled is mostly accounts
+  added since, not growth; the dollars say it, a1-P7).
+- Under that line, inside the tile: a small line of every total saved before today plus today's figure (`historyPoints`,
+  x = the day, so uneven gaps between saves stay uneven). Drawn only with two points or more and never while the figure is
+  partly our guesses. `minSpan: 0.05`: a change under a twentieth of the figure stays nearly level. Its words
+  (`historyWords`): "Line of your net worth: from $A on <date> to $B today." (Hide amounts covers them, core/look.js).
+  Under the two ends of the line, as page text in `--fs-xs` (not inside the picture): the first date on the left and
+  "today" on the right, because the line covers more time than the sentence above it (a1-P1). Dates, so Hide amounts
+  leaves them.
+- Over time: the dated totals and their Remove now sit one tap away in the quiet row "Saved totals" (status: how many
+  and the last day, `savedStatus`: "6, last 11/1/2026", a1-P8),
+  beside "Your earlier plan"; a Remove keeps the row open on the redraw (R17). The line by the figure shows them.
+- No compute output changes (no compute.js in the change).
+
 ## Ideas / not yet
 - One price box for all of a person's gold (or silver) at once, in a quiet row (each item is edited on its own now).
 - Per-account balance history from imported statements (feed from transactions/import).
