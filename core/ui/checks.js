@@ -49,6 +49,20 @@ export function boxWords(spec = {}, raw) {
   return "";
 }
 
+/**
+ * A money box's text that cannot be read as typed: a letter (other than a trailing k or m, "72k"), or two decimal points
+ * ("8o000", "4,5.00.0"). Blank is not a slip. Pure; the setup questions keep such text as typed and say MONEY_TYPO_WORDS under
+ * the box instead of dropping the letter in silence (ub-b1, j2-F01: "8o000" became $8,000 unseen).
+ */
+export function moneyTypo(raw) {
+  let s = String(raw ?? "").trim();
+  if (!s) return false;
+  s = s.replace(/^[-\u2212]/, "").replace(/[\s,$€£¥]/g, "").replace(/[kKmM]$/, "");
+  return /[^0-9.]/.test(s) || (s.match(/\./g) ?? []).length > 1;
+}
+/** The words under a money box whose text is a slip (moneyTypo): what to type, with an example of the screen's size. */
+export const MONEY_TYPO_WORDS = (like = "80,000") => `Type an amount in numbers, like ${like}.`;
+
 const dayText = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso ?? ""); if (!m) return String(iso); return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }); };
 /**
  * The words for a box the browser holds back, from a plain record of its state (dom.js builds it from the element):
