@@ -176,3 +176,8 @@ Credit cards and Car loan: debt-free by March 2029" / "That is the $400 they ask
   debt: done by March 2029." follows.
 - Dots (j1-plan-dots): the row's own status, as the Dashboard colours it; a row partly on our guesses keeps it and shows
   "(our guess)" after its title; a row mostly on our guesses is calm (grey) in compute, as before.
+- Your month (p1-06, j1-leftover-figures, j1-verdict-gate): "About $3,884 is left each month after tax, bills and saving." (the
+  year sum that did not add up is gone from this page); whole dollars, the Dashboard's rounding, also while it waits ("about
+  $196 spare"); a saved debt extra is named ("after tax, bills, saving and the $100 a month extra on Credit cards"). While the
+  spending is mostly our guesses, Next best action's `spareRange` (our guesses at their usual ends) decides: when the month
+  stays above $0 at both ends the row gives "About $386 a month", green, "(our guess)"; when the range crosses $0 it waits as before.

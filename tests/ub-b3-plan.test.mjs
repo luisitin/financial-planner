@@ -259,3 +259,41 @@ test("item 5: a row partly on our guesses keeps its colour and says '(our guess)
   const debts = planOf(Personas.finishSetup("sam", Personas.sam(T), T), { today: T }).groups.flatMap((g) => g.rows).find((r) => r.key === "debts");
   assert.deepEqual([debts.status, debts.guessed], ["ok", true], "green, with the tag (was a grey dot)");
 });
+
+// Sam (invented) part way: the debts typed, the spending left to our guesses except the boxes in `rows`
+import { estimate, mergeEstimators, settle as settleGuesses } from "../core/estimate/index.js";
+import { estimators as guessEstimators, TABLES as GUESS_TABLES } from "../modules/overview/guesses/compute.js";
+const REG = mergeEstimators([{ from: "overview/guesses", estimators: guessEstimators, tables: GUESS_TABLES }, { from: "overview/setup", estimators: S.estimators }]);
+const PT = "2026-11-02";
+function samSpending(rows) {
+  const GO = { estimators: REG.estimators, tables: REG.tables, today: PT };
+  const p = Personas.sam(PT);
+  S.applyOweAmounts(p, { credit: { owed: 3200, payment: 90 }, "car-loan": { owed: 9000, payment: 310 } }, PT);
+  const before = structuredClone(p);
+  S.applySpend(p, { mode: "rows", rows }, PT, { guess: (k, o = {}) => estimate(before, k, { ...GO, ...o }) });
+  settleGuesses(p, GO);
+  return p;
+}
+const monthRow = (p, today = PT) => planOf(p, { today }).groups.flatMap((g) => g.rows).find((r) => r.key === "month");
+
+test("items 7 and 9: the month row says one figure, one rounding, and why it moved", () => {
+  const fam = monthRow((Personas.finishSetup("sam", Personas.sam(T), T)), T);
+  assert.match(fam.line, /^About \$\d[\d,]* is left each month after tax, bills and saving\.$/, "no year sum that cannot be added up (p1-06)");
+  const d = monthRow(samDebt(), T);
+  assert.equal(d.line, `About ${money(S.standing(samDebt(), { today: T }).spare)} is left each month after tax, bills, saving and the $100 a month extra on Credit cards and Car loan.`);
+  // whole dollars, as the Dashboard says it, also while it waits on our guesses (was "about $200")
+  const w = monthRow(samSpending({}));
+  assert.equal(w.line, `Most of your spending is our guesses, so this waits for yours. With our guesses, about ${money(S.standing(samSpending({}), { today: PT }).spare)} spare.`);
+});
+
+test("item 8: the left-over is given as an 'about' figure when it holds at both ends of our guesses", () => {
+  const p = samSpending({ housing: 900 });
+  assert.equal(S.standing(p, { today: PT }).spareWaits, true, "most of the spending is still ours");
+  const r = monthRow(p);
+  const amt = money(S.standing(p, { today: PT }).spare);
+  assert.deepEqual([r.status, r.guessed, r.value], ["ok", true, `About ${amt} a month`]);
+  assert.equal(r.line, `About ${amt} is left each month after tax, bills and saving, by our guesses of your spending. It stays above $0 even at the ends of those guesses. Type what you really spend to make it yours.`);
+  // nothing typed: our guesses' range crosses $0, so it still waits
+  const q = monthRow(samSpending({}));
+  assert.deepEqual([q.status, q.value], ["calm", null]);
+});

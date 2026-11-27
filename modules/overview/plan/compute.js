@@ -10,7 +10,7 @@ import { firstYear } from "../../retirement/withdrawal-strategy/compute.js";
 import { thisYear as rmdThisYear } from "../../retirement/rmd/compute.js";
 import { rmdStartYear } from "../../../core/math/rmd.js";
 import { compute as goalsOf } from "../../goals/goals/compute.js";
-import { compute as nextBest } from "../next-best-action/compute.js";
+import { compute as nextBest, spareRange } from "../next-best-action/compute.js";
 import { goalsBehind } from "../alerts/compute.js";
 import { compute as houseOf } from "../../goals/house/compute.js";
 import { compute as educationOf } from "../../goals/education/compute.js";
@@ -126,18 +126,27 @@ const ROW = {
     if (!st || st.spare === null) { const m = missingFor(S.plan, ["pay", "spending"], { what: "your pay and spending", href: SETUP("money") }); return open(m.what, m.href); }
     const amt = Math.abs(Math.round(st.spare));
     const word = st.spare < 0 ? "short" : "spare";
+    // one rounding for this figure on Your plan: whole dollars, as the Dashboard shows it (j1-leftover-figures: "$345" on one
+    // page and "about $350" on the next); what the person chose that the figure already takes off is named once, in the sentence
+    const after = st.debtExtra > 0 ? `tax, bills, saving and the ${S.money(st.debtExtra)} a month extra on ${st.debtOn ?? "your debts"}` : "tax, bills and saving";
     // what it waits for, by setup's standing().spareWaitsOn (critic M1; hand-off C2): the spending, the pay, or both; with the
     // pay ours, the row opens the pay question
     if (st.spareWaits) {
-      const on = st.spareWaitsOn ?? "spending", about = `about ${S.money(Math.round(amt / 10) * 10)} ${word}`;
+      const on = st.spareWaitsOn ?? "spending", about = `about ${S.money(amt)} ${word}`;
       const line = on === "pay" ? `Your pay is our guess for now, so this waits for yours. With our guess, ${about}.`
         : on === "both" ? `Your pay and most of your spending are our guesses for now, so this waits for yours. With our guesses, ${about}.`
         : `Most of your spending is our guesses, so this waits for yours. With our guesses, ${about}.`;
+      // the answer is the same at both ends of our guesses' usual range (spec 8.2's measure, Next best action's spareRange): say it
+      // as an "about" figure resting on our guesses, never held back (j1-verdict-gate; docs/OPTIONAL.md: a range that does not
+      // cross the line gives the verdict)
+      let holds = false;
+      if (on === "spending" && st.spare > 5) { try { const r = spareRange(S.plan, S.today, true); holds = !!r && !r.crosses && r.low > 5; } catch { holds = false; } }
+      if (holds) return { value: `About ${S.money(amt)} a month`, line: `About ${S.money(amt)} is left each month after ${after}, by our guesses of your spending. It stays above $0 even at the ends of those guesses. Type what you really spend to make it yours.`, status: "ok", short: `about ${S.money(amt)} left each month`, guessed: true, figure: st.spare };
       return { value: null, line, status: "calm", guessed: true, mostlyGuessed: true, figure: st.spare, ...(on === "spending" ? {} : { href: SETUP("money") }) };
     }
     if (st.drawing) return { value: `${S.money(-st.spare)} a month`, line: `About ${S.money(-st.spare)} a month comes from your savings, as planned.`, status: "calm", guessed: !!st.spendGuessed, figure: st.spare };
     if (st.bank) return { value: null, line: `By your plan, about ${S.money(amt)} is left each month. Your bank shows about ${S.money(Math.round(st.bank.gap / 10) * 10)} a month more going out.`, status: "warn", short: "your bank shows more going out than your plan lists", guessed: !!st.spendGuessed, figure: st.spare };
-    if (st.spare >= 0) return { value: `${S.money(amt)} a month`, line: `About ${S.money(amt)} is left each month after tax, bills and saving.${st.yearWords ? ` ${st.yearWords}` : ""}`, status: "ok", short: `about ${S.money(amt)} left each month`, guessed: !!st.spendGuessed, figure: st.spare };
+    if (st.spare >= 0) return { value: `${S.money(amt)} a month`, line: `About ${S.money(amt)} is left each month after ${after}.`, status: "ok", short: `about ${S.money(amt)} left each month`, guessed: !!st.spendGuessed, figure: st.spare };
     return { value: `${S.money(amt)} short`, line: `About ${S.money(amt)} more goes out than comes in each month.`, status: "warn", short: `about ${S.money(amt)} short each month`, guessed: !!st.spendGuessed, figure: st.spare };
   },
   debts(S) {
