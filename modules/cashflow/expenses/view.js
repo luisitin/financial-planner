@@ -21,6 +21,19 @@ export function groupNamesWords(names, max = 4) {
   return `${list.slice(0, -1).join(sep)}${list.length > 2 && sep === "; " ? ";" : ""} and ${list[list.length - 1]}`;
 }
 import { missingCard, fillCard, registryOf, sayNotice } from "../../overview/guesses/view.js";
+import { progress } from "../../../core/ui/spark.js";
+
+/** A share of the month as whole percent in words: "34%", and "under 1%" for a sliver (never "0%" for something paid). */
+export const shareWords = (share) => (share > 0 && share < 0.005 ? "under 1%" : `${Math.round(share * 100)}%`);
+/** The words of a share bar for a screen reader: "Groceries: 16% of your monthly spending". */
+export const shareBarWords = (name, share) => `${name}: ${shareWords(share)} of your monthly spending`;
+/** Each tile's own share of the month, in whole percent that add up to 100 ([82, 18]); never 100 and 0 while both are drawn. */
+export function splitShares(mustPay, couldCut) {
+  const a = Math.min(99, Math.max(1, Math.round((mustPay / (mustPay + couldCut)) * 100)));
+  return [a, 100 - a];
+}
+/** The words of a tile's bar for a screen reader: "82% of your month". */
+export const tileShareWords = (pct) => `${pct}% of your month`;
 
 const FIELDS = [
   // (no grey example in the box, smart guesses C6: grey means counted; the example is the help line)
@@ -156,6 +169,8 @@ export function render(root, ctx) {
     return details;
   };
   let editing = null;
+  // "Where it goes" is drawn (two bills share a kind): its rows carry the share bars, so the bills below carry none
+  let whereShown = false;
   // short each month: say by how much, then the fewest nice-to-haves that close it (tap one to change it), the biggest
   // must-pays when that is not enough, and the goal saving that could pause; Next best action's first step lands here
   const gapCard = () => {
@@ -322,16 +337,24 @@ export function render(root, ctx) {
       const xs = c.virtual ? [] : ofKind(c), setupOnly = xs.length > 0 && xs.every((x) => String(x.id ?? "").startsWith("setup-x-"));
       return { label: setupOnly ? xs.map((x) => x.name).join(", ") : c.label, ours: xs.length > 0 && xs.every(isOurs), bank: xs.length > 0 && xs.every(isBank) };
     };
-    foldBody.append(ui.row(
-      ui.stat("Bills you have to pay", fmt.money(d.essentialMonthly, cur), "per month, the bills that cannot wait"),
-      ui.stat("Could be cut", fmt.money(d.optionalMonthly, cur), "per month, nice to have but not needed")));
+    // the numbers drawn (F-024): each tile carries a bar of its own share of the month, inside the tile, so it reads the
+    // same side by side or stacked at 320 px (a1-P2: one bar under both tiles read as a progress bar with no key);
+    // nothing when one of them is zero
+    const mustTile = ui.stat("Bills you have to pay", fmt.money(d.essentialMonthly, cur), "per month, the bills that cannot wait");
+    const cutTile = ui.stat("Could be cut", fmt.money(d.optionalMonthly, cur), "per month, nice to have but not needed");
+    if (d.essentialMonthly > 0 && d.optionalMonthly > 0) {
+      const [a, b] = splitShares(d.essentialMonthly, d.optionalMonthly);
+      for (const [tile, pct] of [[mustTile, a], [cutTile, b]]) { const bar = progress(pct / 100, { label: tileShareWords(pct) }); if (bar) tile.append(ui.h("div", { style: { marginTop: "8px" } }, bar)); }
+    }
+    foldBody.append(ui.row(mustTile, cutTile));
     root.append(out, fold);
     const activeCount = d.items.filter((x) => x.active).length;
     // one row per kind (Get started's seven rows): "Where it goes" would only repeat the list below it
-    if (d.byCategory.length && d.byCategory.length < activeCount) foldBody.append(ui.card("Where it goes",
+    whereShown = d.byCategory.length > 0 && d.byCategory.length < activeCount;
+    if (whereShown) foldBody.append(ui.card("Where it goes",
       ui.h("ul", { class: "page-list" }, d.byCategory.map((c) => { const b = barOf(c); return ui.h("li", {},
         ui.h("span", { class: "ic" }, c.icon),
-        ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, b.label), ui.h("div", { class: "progress", style: { margin: "6px 0 0" } }, ui.h("span", { style: { width: `${Math.round(c.share * 100)}%`, ...(b.ours ? { background: "var(--muted)" } : {}) } }))),
+        ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, b.label), ui.h("div", { style: { margin: "6px 0 0" } }, progress(c.share, { label: shareBarWords(b.label, c.share), tone: b.ours ? "muted" : "accent" }))),
         ui.h("span", { class: "st amount" }, ui.h("div", {}, fmt.money(c.monthly, cur)), ui.h("div", { class: "muted small" }, b.ours ? `a month \u00b7 our guess` : b.bank ? `a month \u00b7 from your bank` : `a month \u00b7 ${c.percent}%`)),
       ); })),
       // a payment kept only on the Debts page is counted, and said by name, so the total is never short of it
@@ -398,12 +421,23 @@ export function render(root, ctx) {
       return bits.join(" · ");
     };
     const rows = [...d.items].sort((a, b) => Number(b.active) - Number(a.active) || b.monthly - a.monthly);
+    // the numbers drawn (F-024): with one bill per kind there is no "Where it goes", so each bill counted in the month has
+    // its share of the month as a bar under its line (the same bar; a figure of ours in the calm colour). Never both sets.
+    // (a length with no track, the biggest bill the full width: a bar chart beside the amounts, never read as how much of a
+    // bill is paid, a1-P6; its share of the month is said in words to a screen reader. No figure is added to the first view.)
+    const biggest = Math.max(0, ...d.items.filter((x) => x.active && x.monthly > 0).map((x) => x.monthly));
+    const shareBar = (x) => {
+      if (whereShown || !x.active || !(x.monthly > 0) || !(d.monthly > 0) || !(biggest > 0)) return null;
+      const share = x.monthly / d.monthly, ours = typeof x.id === "string" && isGuess(plan, `expenses[${x.id}].amount`) && !isBank(x);
+      const bar = progress(x.monthly / biggest, { label: shareBarWords(x.name, share), tone: ours ? "muted" : "accent", track: false });
+      return bar ? ui.h("div", { style: { margin: "6px 0 0" } }, bar) : null;
+    };
     foldBody.append(ui.card("Expenses",
       ui.h("ul", { class: "page-list" }, rows.map((x) => ui.h("li", { role: "button", tabindex: "0", style: { cursor: "pointer", opacity: x.active ? 1 : 0.6 },
         onClick: () => { editing = plan.expenses.find((y) => y.id === x.id); showForm = true; openFold(); drawForm(); formHost.scrollIntoView({ behavior: "smooth", block: "start" }); },
         onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } } },
         ui.h("span", { class: "ic" }, x.icon),
-        ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, x.name, x.active ? null : ui.h("span", { class: "pill" }, x.upcoming ? "not yet" : "ended")), ui.h("div", { class: "d" }, sub(x))),
+        ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, x.name, x.active ? null : ui.h("span", { class: "pill" }, x.upcoming ? "not yet" : "ended")), ui.h("div", { class: "d" }, sub(x)), shareBar(x)),
         ui.h("span", { class: "st amount" }, !x.active ? ui.h("div", { class: "muted" }, x.upcoming ? "not yet" : "ended") : ui.h("div", {}, x.period === "once" ? fmt.money(x.amount, cur) : fmt.money(x.monthly, cur)), !x.active ? null : ui.h("div", { class: "muted small" }, x.period === "once" ? "one time" : "a month"), ui.h("div", { class: "muted small" }, "Edit \u203a")),
       ))),
       ui.h("p", { class: "muted small" }, d.guessedMonthly > 0 ? "Tap an expense to change it. Our guesses fill in what you haven't typed; as you type yours, the rest may adjust so the month stays near what households like yours spend in all." : "Tap an expense to change it."),

@@ -87,6 +87,20 @@ Known limit (not changed here): a car payment typed under "Car, gas and transit"
 Debts (`matchDebts` matches only "Loan and card payments" bills), so it counts twice; the guesses no longer add a car
 loan beside one (overview/guesses M5).
 
+## Shares drawn (F-024, 2026-11-26, claude-b) -- `core/ui/spark.js`
+- "Where it goes" (drawn when two bills share a kind): the same bar per kind, now drawn by the shared helper, with its
+  words ("Groceries: 30% of your monthly spending"); a kind that is our guess is in the calm colour.
+- When "Where it goes" is not drawn (one bill per kind, as for most households), each bill counted in the month carries
+  a bar under its line: a length with no track, the biggest bill the full width (`monthly / biggest`), so the list reads
+  as a bar chart beside its amounts and never as how much of a bill is paid (a1-P6: a bar on a track with no figure read
+  as a progress bar). Its share of the month (`monthly / d.monthly`) is said in words to a screen reader ("Groceries:
+  16% of your monthly spending"); no figure is added on screen (the first view's count may only go down). Never both
+  sets at once. An ended, not-yet or zero bill: no bar.
+- Inside each of the two tiles "Bills you have to pay" and "Could be cut": a bar of that tile's own share of the month,
+  with its track ("82% of your month", `splitShares`, never 100/0), so it reads the same side by side or stacked at
+  320 px (a1-P2: one two-tone bar under both tiles had no key and read as a progress bar); nothing when one is zero.
+- No compute output changes.
+
 ## Ideas / not yet
 - Fill amounts from imported transactions (phase 3): average of the last 3 months per category.
 - Per-person expenses for the survivor scenario (phase 8).

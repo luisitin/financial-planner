@@ -490,3 +490,82 @@ test("C6 round 2 P8: on a blank plan the Amount box is not bare: no grey figure 
   assert.equal(help, "what you pay each time, for example 1,200");
   assert.doesNotMatch(textOf(root), /we'll suggest|our guess/i, "it promises no guess it does not make");
 });
+
+// ---- the numbers drawn (F-024): each kind's or each bill's share of the month as a bar, and the two tiles as one bar ----------
+async function drawSpending(plan0, today = "2026-11-15") {
+  const { FakeElement, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
+  FakeElement.prototype.reset ??= function () {};
+  const ui = await import("../../../core/ui/dom.js");
+  const { migrate } = await import("../../../core/schema/migrate.js");
+  const { render } = await import("./view.js");
+  const p = migrate(structuredClone(plan0)), root = new FakeElement("main");
+  render(root, { ui, fmt: { ...fmt, today: () => today }, plan: p, modules: new Map(), route: { query: {}, rest: [] }, go() {}, announce() {}, computeOf: () => null, store: { get: () => p, update() {} } });
+  const pics = root.all().filter((e) => e.tagName === "SVG");
+  const card = (t) => root.querySelectorAll("section").find((s) => s.querySelectorAll("h2").some((h) => textOf(h).trim() === t)) ?? null;
+  return { root, plan: p, pics, said: pics.map((s) => [s.getAttribute("data-spark"), s.getAttribute("aria-label")]), card, textOf };
+}
+
+test("F-024 words: a share in whole percent (a sliver is 'under 1%', never 0%); the two tiles' split always adds up to 100", async () => {
+  const V = await import("./view.js");
+  assert.equal(V.shareWords(0.3412), "34%");
+  assert.equal(V.shareWords(0.004), "under 1%");
+  assert.equal(V.shareWords(0.005), "1%");
+  assert.equal(V.shareWords(1), "100%");
+  assert.equal(V.shareBarWords("Groceries", 0.16), "Groceries: 16% of your monthly spending");
+  assert.deepEqual(V.splitShares(4768, 1058), [82, 18]);
+  assert.deepEqual(V.splitShares(999, 1), [99, 1], "never 100% and 0% while both are drawn");
+  assert.deepEqual(V.splitShares(1, 999), [1, 99]);
+  assert.equal(V.tileShareWords(82), "82% of your month");
+});
+
+test("F-024 page: one bill per kind (the invented family): each bill counted in the month has its share as a bar and in words, and each tile its own share", async () => {
+  const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
+  const S = await drawSpending(familyPlan("2026-11-15"));
+  assert.equal(S.card("Where it goes"), null, "twelve bills in twelve kinds: no 'Where it goes'");
+  assert.deepEqual(S.said.slice(0, 5), [["progress", "82% of your month"], ["progress", "18% of your month"], ["progress", "Mortgage payment: 34% of your monthly spending"], ["progress", "Groceries: 16% of your monthly spending"], ["progress", "After-school care: 8% of your monthly spending"]]);
+  assert.equal(S.said.filter(([k]) => k === "shares").length, 0, "no two-tone bar under both tiles (a1-P2)");
+  // each tile's bar sits inside its own tile, with its track: it reads the same side by side or stacked at 320 px (a1-P2)
+  for (const [title, pct] of [["Bills you have to pay", "82%"], ["Could be cut", "18%"]]) {
+    const tile = S.root.all().find((e) => e.classList?.contains?.("stat") && S.textOf(e).includes(title));
+    const bar = tile.all().find((e) => e.tagName === "SVG");
+    assert.ok(bar, title);
+    assert.equal(bar.all().filter((e) => e.tagName === "RECT").at(-1).getAttribute("width"), pct);
+  }
+  // a bill's bar is a length with no track (the biggest bill the full width): never read as how much of the bill is paid
+  // (a1-P6), and no figure added beside it (the first view's count of figures may only go down)
+  const billBars = S.card("Expenses").all().filter((e) => e.tagName === "SVG");
+  for (const b of billBars) assert.equal(b.all().filter((e) => e.tagName === "RECT").length, 1, "no track behind a bill's bar");
+  assert.equal(billBars[0].all().find((e) => e.tagName === "RECT").getAttribute("width"), "100%", "the biggest bill is the full width");
+  assert.doesNotMatch(S.textOf(S.card("Expenses")), /a month · \d/);
+  assert.equal(S.said.filter(([k]) => k === "progress").length, 14, "one bar per bill counted, and one in each tile");
+  for (const pic of S.pics) { assert.equal(pic.getAttribute("role"), "img"); assert.equal(S.textOf(pic), "", "no text in a picture"); }
+  // the bars sit inside the bills' list, under each bill's own line
+  const list = S.card("Expenses");
+  assert.equal(list.all().filter((e) => e.tagName === "SVG").length, 12);
+  // each bar's length is the bill's share of compute's month (no compute output changes)
+  const d = compute(S.plan, { today: "2026-11-15" });
+  const mort = d.items.find((x) => x.name === "Mortgage payment");
+  const bar = S.pics.find((p) => /^Mortgage payment/.test(p.getAttribute("aria-label")));
+  assert.equal(bar.getAttribute("aria-label"), `Mortgage payment: ${Math.round((mort.monthly / d.monthly) * 100)}% of your monthly spending`);
+  const groc = d.items.find((x) => x.name === "Groceries");
+  const gbar = S.pics.find((p) => /^Groceries/.test(p.getAttribute("aria-label"))).all().filter((e) => e.tagName === "RECT").at(-1).getAttribute("width");
+  assert.equal(gbar, `${Math.round((groc.monthly / mort.monthly) * 1000) / 10}%`, "a length beside the biggest bill's");
+});
+
+test("F-024 page: two bills in one kind: 'Where it goes' carries the bars by kind and the bills carry none; an ended bill has no bar; one side at zero has no split bar", async () => {
+  const p = emptyPlan();
+  p.expenses.push(
+    { id: "e1", name: "Rent", category: "housing", amount: 1800, period: "monthly", essential: true },
+    { id: "e2", name: "Groceries", category: "groceries", amount: 600, period: "monthly", essential: true },
+    { id: "e3", name: "Market", category: "groceries", amount: 200, period: "monthly", essential: true },
+    { id: "e4", name: "Old gym", category: "fun", amount: 50, period: "monthly", essential: false, endDate: "2026-01-01" });
+  const S = await drawSpending(p);
+  const where = S.card("Where it goes");
+  assert.ok(where, "two bills share a kind: 'Where it goes' is drawn");
+  const byKind = where.all().filter((e) => e.tagName === "SVG").map((s) => s.getAttribute("aria-label"));
+  assert.equal(byKind.length, 2, byKind.join(" | "));
+  assert.ok(byKind.every((w) => / of your monthly spending$/.test(w)), byKind.join(" | "));
+  assert.equal(S.card("Expenses").all().filter((e) => e.tagName === "SVG").length, 0, "never both sets of bars");
+  assert.equal(S.said.filter(([, w]) => / of your month$/.test(w)).length, 0, "nothing could be cut: no bar in the tiles");
+  assert.doesNotMatch(S.said.map((x) => x[1]).join(" "), /Old gym/, "an ended bill has no bar");
+});
