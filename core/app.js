@@ -14,7 +14,7 @@ import { router } from "./router.js";
 import { features } from "./features.js";
 import * as ui from "./ui/dom.js";
 import * as fmt from "./format.js";
-import { matchScore, closeShare, cleanQuery, words as queryWords, hasWords } from "./search.js";
+import { matchScore, closeShare, cleanQuery, words as queryWords, hasWords, bestMatches } from "./search.js";
 import { install as installTaps } from "./taps.js";
 import { missing, fixCase } from "./address.js";
 import { estimate, settle, mergeEstimators, guessesTouching } from "./estimate/index.js";
@@ -144,15 +144,26 @@ function buildNav(filter) {
     const toggle = userView() ? null : ui.h("button", { type: "button", class: "nav-soon-toggle", onClick: () => { nav.showSoon = !nav.showSoon; saveNav(); buildNav(); } }, nav.showSoon ? "Hide coming soon" : "Show coming soon");
     out.push(ui.h("div", { class: "nav-section nav-section-row" }, ui.h("span", {}, "By topic"), toggle));
   }
+  // the pages named for the word, from every topic, first (j1-search-rank, 2026-11-26): "debt" opens with Pay off debts and
+  // Debts, not with every page of a topic whose name holds the word; then the topics, ranked as before
+  // b2-P9: a page is listed once per search: a Best match is left out of the topics, and a topic's `also` copy (Debts under
+  // Debt) is not drawn while a word is typed (the page stays in its own topic)
+  let best = [];
+  if (q) {
+    const offered = [...modules.values()].filter((m) => isReady(m) && features.enabled(m) && isShown(m));
+    best = bestMatches(offered, q, { ignore, groupTitle: (m) => GROUPS.find((g) => g.id === m.group)?.title ?? "", groupAt: (m) => GROUPS.findIndex((g) => g.id === m.group) });
+    if (best.length) { out.push(ui.h("div", { class: "nav-section" }, "Best matches")); for (const m of best) out.push(link(m, " ready-link")); }
+  }
   const groups = [];
   for (const g of GROUPS) {
-    let pages = pagesInGroup(g.id).map((m) => ({ m, r: rank(m, g) })).filter((x) => x.r >= 0);
+    let pages = pagesInGroup(g.id).filter((m) => !q || (m.group === g.id && !best.includes(m))).map((m) => ({ m, r: rank(m, g) })).filter((x) => x.r >= 0);
     if (!nav.showSoon && !q && !userView()) pages = pages.filter((x) => isReady(x.m));
     if (!pages.length) continue;
     if (q) pages.sort((a, b) => a.r - b.r);
     groups.push({ g, pages: pages.map((x) => x.m), best: Math.min(...pages.map((x) => x.r)), hits: pages.length, named: q && hasWords(g.title, q) ? 0 : 1, total: pagesInGroup(g.id).length });
   }
   if (q) groups.sort((a, b) => a.best - b.best || a.named - b.named || b.hits - a.hits);
+  if (q && best.length && groups.length) out.push(ui.h("div", { class: "nav-section" }, "By topic"));
   for (const { g, pages, total } of groups) {
     const readyN = pages.filter(isReady).length;
     const open = q ? true : !!nav.open[g.id];
@@ -166,7 +177,7 @@ function buildNav(filter) {
     out.push(grp);
   }
   let closest = false;
-  if (q && !groups.length) {
+  if (q && !groups.length && !best.length) {
     // no page has every word: the closest few (two or more meaningful words, at least half of them found), ready pages first
     if (queryWords(cleanQuery(q, ignore)).length >= 2) {
       const close = [...modules.values()].filter((m) => features.enabled(m) && isReady(m) && isShown(m))

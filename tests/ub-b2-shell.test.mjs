@@ -34,3 +34,65 @@ test("j2-F25: afterSave lets the room go at once and brings the changed row unde
   // the bottom note of an earlier save goes when this save's own line can be read (no "added" note after a remove)
   assert.match(APP, /if \(fresh\.some\(readable\)\) \{ document\.querySelector\("\.save-echo:not\(\.info\)"\)\?\.remove\(\); return; \}/);
 });
+
+// ---------------------------------------------------------------- 2. j1-search-rank, j2-F41: Best matches and plain words
+import { bestMatches, PATH_PAGES, titleHit, PLAIN } from "../core/search.js";
+import { PATH_STEPS } from "../modules/overview/guide/journeys.js";
+import { GROUPS } from "../core/groups.js";
+import registry from "../modules/registry.js";
+const offered = [];
+for (const r of registry) { const m = (await r.load()).default; if (m.status !== "planned" && !m.placeholder && !m.builderOnly) offered.push(m); }
+const best = (q) => bestMatches(offered, q, { groupTitle: (m) => GROUPS.find((g) => g.id === m.group)?.title ?? "", groupAt: (m) => GROUPS.findIndex((g) => g.id === m.group) }).map((m) => m.title);
+test("j1-search-rank: the pages named for the word come first, the path's pages first among them", () => {
+  assert.deepEqual(best("debt").slice(0, 2), ["Pay off debts", "Debts"], "was 9th and 1st under 'Assets and debts'");
+  assert.equal(best("spend")[0], "Expenses", "was 6th, after four retirement pages");
+  assert.deepEqual(best("budget").slice(0, 2), ["Budget", "Expenses"], "the page whose title is the word, then the one whose plain words are");
+  assert.equal(best("tax")[0], "Federal estimate");
+  assert.ok(best("am i ok").includes("Your plan") && best("am i ok").includes("Dashboard"), "found nothing");
+  assert.ok(best("debt").length <= 5);
+  assert.deepEqual(best(""), []);
+  assert.equal(titleHit({ title: "Pay off debts" }, "debt"), 1, "a title holding the word, by its stem");
+});
+test("j2-F41: plain words find the pages that answer them", () => {
+  for (const q of ["car loan", "my debts", "what I owe", "credit card debt"]) assert.ok(best(q).includes("Debts") && best(q).includes("Pay off debts"), `${q}: ${best(q)}`);
+  for (const q of ["died", "die", "if my partner died", "widow", "death"]) assert.equal(best(q)[0], "Life insurance needs", q);
+  for (const q of ["move house", "bigger house"]) assert.equal(best(q)[0], "House down payment", q);
+  assert.ok(best("moving house").slice(0, 2).includes("House down payment"), "with Life events, whose own phrase it is");
+  for (const q of ["bigger text", "font", "large print", "hard to read"]) assert.equal(best(q)[0], "Settings", q);
+});
+test("b2-P8, b2-G4: Best matches holds only strong hits: a title that is or holds the word, or a plain phrase that is it", () => {
+  assert.deepEqual(best("insurance"), ["Life insurance needs"], "was Mortgage, Healthcare before 65, Medicare (phrases holding the word)");
+  assert.equal(best("print").length, 0, "was Settings alone, above the pages that print");
+  assert.equal(best("read").length, 0, "was Settings above Document reader");
+  assert.ok(!best("car").includes("Credit cards"), "a word start is not a best match");
+  assert.ok(!best("savings").includes("How much to take out"));
+  assert.equal(best("save")[0] !== "Goal seek", true);
+  assert.notEqual(best("tax")[1], "Estate tax", "the Taxes topic's pages before Estate tax");
+  assert.equal(best("owe")[0], "Debts", "was Federal estimate");
+  assert.ok(!PLAIN["system/settings"].includes("letters"), "a bare word that pulled Settings into every search for letters");
+});
+test("b2-G3, b2-P9: one page and one title are listed once", () => {
+  for (const q of ["emergency", "job", "car", "debt", "car loan"]) { const b = best(q); assert.equal(new Set(b).size, b.length, `${q}: ${b}`); }
+  const nav = APP.slice(APP.indexOf("function buildNav("), APP.indexOf("function hideRow("));
+  assert.match(nav, /pagesInGroup\(g\.id\)\.filter\(\(m\) => !q \|\| \(m\.group === g\.id && !best\.includes\(m\)\)\)/, "a best match is not again under a topic; the `also` copy is not drawn while typing");
+  assert.match(nav, /if \(q && !groups\.length && !best\.length\) \{/, "no 'No page matches' under best matches");
+});
+test("b2-P5: every step's name finds its page first", () => {
+  for (const st of PATH_STEPS) {
+    const page = offered.find((m) => `${m.group}/${m.id}` === st.page);
+    if (!page) continue;
+    const pick = bestMatches(offered, st.name, { groupTitle: (m) => GROUPS.find((g) => g.id === m.group)?.title ?? "", groupAt: (m) => GROUPS.findIndex((g) => g.id === m.group) });
+    assert.ok(pick.slice(0, 2).includes(page), `${st.name}: ${pick.map((m) => m.title)}`);
+    const said = [...(page.aliases ?? []), ...(PLAIN[st.page] ?? [])].map((a) => a.toLowerCase());
+    assert.ok(said.includes(st.name.toLowerCase()) || page.title.toLowerCase() === st.name.toLowerCase(), `${st.name} is one of ${st.page}'s plain words`);
+  }
+});
+test("the search's path pages are Your plan, the Dashboard and the guide's path steps, in order", () => {
+  assert.deepEqual(PATH_PAGES.slice(0, 2), ["overview/plan", "overview/dashboard"]);
+  assert.deepEqual(PATH_PAGES.slice(2), PATH_STEPS.map((s) => s.page));
+});
+test("the menu draws Best matches before the topics, only while a word is typed", () => {
+  const nav = APP.slice(APP.indexOf("function buildNav("), APP.indexOf("function hideRow("));
+  assert.match(nav, /if \(q\) \{\n\s+const offered = [\s\S]*bestMatches\(offered, q,/);
+  assert.ok(nav.indexOf('"Best matches"') < nav.indexOf("for (const g of GROUPS)"), "before the topics");
+});

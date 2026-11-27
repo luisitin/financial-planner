@@ -38,51 +38,54 @@ export const words = (s) => normalize(s).split(" ").filter((w) => w && !STOPWORD
 
 /** The phrases people use for a page, beyond its name and its manifest's aliases (page key -> phrases). */
 export const PLAIN = {
-  "balance/liquidity": ["safety cushion", "cushion", "cash I can reach", "how long could we last", "lose my job", "job loss", "laid off"],
+  "balance/liquidity": ["emergency fund", "safety cushion", "cushion", "cash I can reach", "how long could we last", "lose my job", "job loss", "laid off"],
   "goals/emergency-fund": ["safety cushion", "cushion", "rainy day", "emergency savings", "how much cash should I keep", "lose my job", "job loss", "laid off"],
   "overview/next-best-action": ["next move", "what next", "what should I do next", "what to do with my money", "spare money", "extra money", "where should my money go", "what to do with a bonus", "what do I do first", "where do I start", "what first"],
-  "overview/dashboard": ["where I stand", "left over each month"],
-  "goals/house": ["afford a house", "afford a home", "buy a house", "buy a home", "how much house", "how much home", "down payment", "first home", "bigger house", "bigger home", "move up", "sell and buy"],
+  "overview/dashboard": ["where I stand", "left over each month", "am I ok", "am I okay", "are we ok", "how am I doing", "how are we doing"],
+  "goals/house": ["the home you can afford", "afford a house", "afford a home", "buy a house", "buy a home", "how much house", "how much home", "down payment", "first home", "bigger house", "bigger home", "move up", "sell and buy", "move house", "moving house", "move home", "moving home", "new house", "bigger place"],
   "property/rent-vs-buy": ["rent or buy", "renting or buying", "buy a house", "buy a home", "should I buy"],
   "property/home": ["my house", "home value", "what my home is worth", "sell my house", "sell the house"],
-  "retirement/projection": ["will the money last", "money last", "saving enough", "enough to retire", "can I retire", "run out of money", "on track for retirement", "retire at", "when can I stop working"],
+  "retirement/projection": ["your retirement", "will the money last", "money last", "saving enough", "enough to retire", "can I retire", "run out of money", "on track for retirement", "retire at", "when can I stop working"],
   "retirement/monte-carlo": ["will the money last", "money last", "run out of money", "chance of success"],
   "overview/benchmarks": ["how am I doing", "on track", "saving enough", "compared to others", "am I behind"],
   "retirement/fire": ["retire early", "stop working", "never work again"],
-  "cashflow/expenses": ["left over", "how much is left", "what is left each month", "money left"],
+  "cashflow/expenses": ["left over", "how much is left", "what is left each month", "money left", "spend", "my spending", "what we spend", "your month"],
   "cashflow/budget": ["afford to spend", "spending money", "make a budget", "start a budget", "set a budget"],
   "property/purchase": ["afford", "can I afford", "big purchase", "buy something", "save up for", "pay cash or finance"],
   "goals/vehicle": ["new car", "buy a car", "afford a car", "next car"],
   "property/vehicles": ["car costs", "lease or buy", "keep my car", "my car"],
   "insurance/disability": ["can't work", "cannot work", "injured", "too sick to work", "lose my income"],
-  "insurance/life-needs": ["if I die", "if something happens to me", "protect my family", "how much life insurance", "enough insurance", "enough life insurance"],
+  "insurance/life-needs": ["life insurance for your family", "if I die", "if something happens to me", "protect my family", "how much life insurance", "enough insurance", "enough life insurance", "die", "died", "dies", "death", "dead", "widow", "widowed", "widower", "if my partner died", "if my husband died", "if my wife died", "if my partner dies", "if one of us dies", "if one of us died"],
   "career/equity": ["stock from work", "company stock", "shares from work", "stock options", "vesting"],
   "investments/employer-stock": ["stock from work", "company stock", "too much company stock"],
   "retirement/medicare": ["medicare at 65", "health insurance at 65", "irmaa", "health care"],
   "retirement/healthcare": ["health insurance before 65", "retire before 65", "marketplace", "obamacare", "aca", "health care"],
   "investments/asset-location": ["what goes where", "which account should hold"],
   "investments/glide-path": ["stocks by age", "how much in stocks at my age"],
-  "scenarios/goal-seek": ["what would it take", "how much more should I save", "what do I need to change"],
+  "scenarios/goal-seek": ["what would help", "what would it take", "how much more should I save", "what do I need to change"],
   "scenarios/stress-tests": ["what if the market crashes", "market crash", "recession", "lose my job", "job loss"],
   "scenarios/compare": ["what if", "what happens if", "try a change"],
-  "taxes/federal": ["how much tax", "tax bill", "what will I owe", "tax refund"],
+  "taxes/federal": ["how much tax", "tax bill", "what will I owe", "tax refund", "tax", "taxes", "this year's tax", "refund"],
   // a freelancer's question (round 4, 2026-11-02: "how much should I set aside for taxes" found only Irregular expenses)
   "taxes/estimated": ["set aside for taxes", "set aside for tax", "tax savings", "save for taxes", "how much tax to save", "put aside for taxes", "taxes self employed", "pay my taxes myself"],
   "career/side-income": ["set aside for taxes", "uneven income", "income goes up and down", "count on"],
-  "retirement/withdrawal-strategy": ["how much to take out", "how much can we spend in retirement", "safe withdrawal", "4% rule", "withdraw from savings"],
-  "retirement/rmd": ["required withdrawal", "required minimum distribution", "rmd", "must take out"],
+  "retirement/withdrawal-strategy": ["where to take money from", "how much to take out", "how much can we spend in retirement", "safe withdrawal", "4% rule", "withdraw from savings"],
+  "retirement/rmd": ["the yearly amount the law requires", "required withdrawal", "required minimum distribution", "rmd", "must take out"],
   "overview/monthly-review": ["monthly check in", "check in", "once a month", "review the month", "monthly routine"],
   "overview/alerts": ["what is wrong", "needs attention", "anything to fix", "what needs fixing"],
   "overview/health-score": ["how healthy", "financial health", "grade my finances", "score"],
   "household/people": ["add my partner", "add a child", "new baby", "my family"],
   "household/life-events": ["having a baby", "getting married", "divorce", "moving house", "new job", "inheritance", "second child", "another baby", "another child", "afford a baby"],
   "estate/documents": ["will", "power of attorney", "living will", "guardian for my kids", "our will", "a will", "will up to date", "my will"],
-  "goals/education": ["college", "university", "school fees", "529", "save for college", "college cost", "cost of college", "pay for college"],
+  "goals/education": ["college costs", "college", "university", "school fees", "529", "save for college", "college cost", "cost of college", "pay for college"],
   "estate/beneficiaries": ["beneficiary", "who gets my accounts"],
   "cashflow/paycheck": ["take home pay", "net pay", "pay stub", "what comes out of my paycheck"],
   "cashflow/income": ["how much do we make", "household income"],
   "retirement/social-security": ["when to claim", "social security"],
-  "debt/payoff": ["pay off debt", "pay off my loans", "which debt first", "paid off", "card paid off", "debt paid off", "debt payoff", "payoff"],
+  "debt/payoff": ["pay off debt", "pay off my loans", "which debt first", "paid off", "card paid off", "debt paid off", "debt payoff", "payoff", "car loan", "my debts", "debts", "debt", "credit card debt", "what I owe", "your debts", "when am I debt free"],
+  // 2026-11-26 (the owner's usability review, j2-F41: "car loan" found Rental analysis, Renovation and Vehicle; "my debts" listed Net worth first)
+  "balance/liabilities": ["car loan", "my debts", "debt", "credit card debt", "loan", "owe", "card", "my loans", "student loan", "what we owe"],
+  "overview/plan": ["am I ok", "how am I doing", "my whole plan", "all my results"],
   "investments/fees": ["am I paying too much", "hidden fees"],
   // 2026-11-02, from the third phone walk-through: whole questions as people type them
   "balance/net-worth": ["how much do we have", "how much money do we have", "what are we worth", "how much we have"],
@@ -94,7 +97,9 @@ export const PLAIN = {
   // 2026-11-11 (wave 1, the touch stress test x-3: a page's own heading and the plain word found nothing)
   "household/contacts": ["who to call", "phone numbers", "phone number", "lawyer", "emergency contact", "contacts"],
   "household/documents": ["where your papers are", "papers", "paperwork", "passport", "birth certificate"],
-  "system/settings": ["erase", "delete my plan", "start over", "reset", "currency", "download a copy", "language"],
+  "system/settings": ["erase", "delete my plan", "start over", "reset", "currency", "download a copy", "language", "font", "large print", "big print", "bigger letters", "larger text", "small print", "hard to read", "zoom", "magnify", "night mode", "too small"],
+  // b2-P5: the step's name, as the top bar shows it on the path (journeys.js PATH_STEPS `name`)
+  "overview/setup": ["the questions"],
   "household/calendar": ["reminder", "reminders", "due dates", "when things are due"],
 };
 
@@ -196,4 +201,42 @@ export function closeShare(m, groupTitle, query, opts = {}) {
   let got = 0;
   for (const w of qs) got += strong.includes(` ${w}`) ? 2 : weak.includes(` ${w}`) ? 1 : 0;
   return qs.some((w) => strong.includes(` ${w}`)) ? got / (2 * qs.length) : 0;   // at least one word in the page name or a phrase
+}
+
+// ---------------------------------------------------------------- Best matches (2026-11-26, the owner's usability review)
+// j1-search-rank: "debt" listed Pay off debts 9th, under every page of the topic "Assets and debts"; "spend" listed four
+// retirement pages above Expenses. While a word is typed the menu first draws up to five pages named for it, from every
+// topic, then the topics as before (design log 2026-09-15 ranks inside them).
+/** The path's pages (Your plan, the Dashboard, then the step pages in order): the same list as
+ * modules/overview/guide/journeys.js PATH_STEPS (tests/ub-b2-shell.test.mjs keeps the two the same). */
+export const PATH_PAGES = Object.freeze(["overview/plan", "overview/dashboard", "overview/setup", "cashflow/expenses", "debt/payoff", "balance/liquidity", "insurance/life-needs", "retirement/projection", "scenarios/goal-seek", "retirement/withdrawal-strategy", "retirement/rmd", "goals/house", "goals/education", "taxes/federal"]);
+/** The page's own title holds the query: 0 it is the query, 1 holds it as words, 2 a word starts with it; else -1. */
+export function titleHit(m, query, opts = {}) {
+  const q = cleanQuery(query, opts.ignore) || normalize(query), t = normalize(m?.title);
+  if (!q || !t) return -1;
+  return t === q ? 0 : whole(t, q) ? 1 : starts(t, q) ? 2 : -1;
+}
+/**
+ * The menu's "Best matches" for a typed word: up to `max` pages named for it, from every topic. Only strong hits (b2-P8:
+ * prefix and phrase-holds-the-word hits filled the block with weak pages, "Mortgage" for "insurance", "Settings" for
+ * "print"): a page whose title is the word ("Budget"); a page one of whose plain phrases is the word ("car loan" -> Debts,
+ * Pay off debts; "budget" -> Expenses); a title that holds the word as a whole word ("Pay off debts" for "debt"). The
+ * path's pages first only among title hits; else the page's own order. Two pages with one title are listed once (b2-G3).
+ * `pages`: offered manifests; `groupTitle(m)`: its topic's name. Pure.
+ */
+export function bestMatches(pages, query, { groupTitle = () => "", groupAt = () => 0, ignore = [], max = 5 } = {}) {
+  if (!normalize(query)) return [];
+  const pathAt = (m) => { const i = PATH_PAGES.indexOf(`${m.group}/${m.id}`); return i < 0 ? 99 : i; };
+  const q = cleanQuery(query, ignore) || normalize(query);
+  const hits = [];
+  for (const m of pages ?? []) {
+    const t = titleHit(m, query, { ignore }), s = matchScore(m, groupTitle(m), query, { ignore });
+    const tier = t === 0 ? 0 : s === 0.1 ? 1 : t === 1 ? 2 : -1;
+    // then: the page's topic is named for the word too ("tax": the Taxes pages before Estate tax), the menu's topic order
+    if (tier >= 0) hits.push({ m, tier, topic: whole(normalize(groupTitle(m)), q) ? 0 : 1, g: groupAt(m) });
+  }
+  hits.sort((a, b) => a.tier - b.tier || (a.tier !== 1 ? pathAt(a.m) - pathAt(b.m) : 0) || a.topic - b.topic || a.g - b.g || (a.m.order ?? 100) - (b.m.order ?? 100));
+  const seen = new Set(), out = [];
+  for (const { m } of hits) { const k = normalize(m.title); if (seen.has(k)) continue; seen.add(k); out.push(m); if (out.length >= max) break; }
+  return out;
 }
