@@ -61,6 +61,12 @@ So the same session carries on as builder and designer; nothing of the 000 FINAL
 - Next batches after ub: see sp/uxr/r1/backlog.md ("Added 2026-11-27": c1 shared look and Remove with Undo, c2 the way on,
   c3 empty pages, c4 Will the money last?).
 
+### Update 2026-11-27 14:30 UTC: ub/b1 LANDED by the unattended script (newest; then read the 14:05 update below)
+- main = branch = 0ab3d75 since Fri 27 Nov 08:19 CST (14:19 UTC): the two b1 commits on eeddc13 plus the notes commit.
+  Full tests: 192,325, 0 failed. Gate OK, live check OK on 169 pages x 2 profiles at 08:23 CST. Log: sp/land-ub1.log.
+  So "FIRST THING" in the 14:05 update is done: start with resuming b2, b3, b4.
+- Pipeline page: version 46.
+
 ### Update 2026-11-27 14:05 UTC: STOPPED at 99% of the week (second meter); read this one first
 - The second weekly meter (seven_day_overage_included) reached 99% at 13:58 UTC; the main one is at 62%. Both reset
   Sun 29 Nov 08:00 UTC. Per the owner's rule the work stops here until then. A one-time wake-up is set in this session for

@@ -1,6 +1,6 @@
-# Manifest (2026-11-27 14:00 UTC)
+# Manifest (2026-11-27 14:24 UTC)
 
-Shared branch tip when this was made: eeddc13; main: eeddc13
+Shared branch tip when this was made: 0ab3d75; main: 0ab3d75
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
