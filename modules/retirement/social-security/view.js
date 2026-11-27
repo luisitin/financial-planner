@@ -15,6 +15,10 @@ let pending = null;
 /** "$24,480 in 2026 and $25,560 in 2027": a table of yearly limits, said with their years */
 const limitsWords = (table, money) => Object.keys(table).sort().map((y) => `${money(table[y])} in ${y}`).join(" and ");
 /** 2055 / 2055 and 2056 / 2055, 2056 and 2057 */
+/** Save with nothing to save (a2-P5). */
+export const EMPTY_SAVE = "Type the monthly amount first, or paste your earnings record under \"More details (optional)\".";
+/** The line under the amount box while an earnings record is on file (a2-P1): the plan uses the record, not the box. */
+export const recordWords = (amount, age) => `Not counted now: the plan works it out from your earnings record (${amount} a month at ${age}). To use this amount instead, clear the record under "More details (optional)" and tap Save.`;
 const listYears = (ys) => (ys.length < 2 ? String(ys[0]) : `${ys.slice(0, -1).join(", ")} and ${ys.at(-1)}`);
 let openFor = null;   // the person whose part stays open after a save (the first person's is open anyway)
 let saidFor = null;    // the person whose "More details (optional)" boxes a Save changed: the green line names their new answers (R7)
@@ -49,8 +53,15 @@ export function render(root, ctx) {
 
   root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, d.hasData ? `${fmt.money(d.householdYearly, cur)} a year from Social Security` : "Social Security"),
-    ui.h("p", { class: "lede" }, d.hasData ? `In today's dollars, at the claiming ages chosen below. The projection counts it from those ages, rising with inflation.${topUpWords ? ` ${topUpWords}` : ""}${together ? ` ${together}` : ""}` : "Your benefit depends on your best 35 years of earnings and the age you claim. Paste the earnings table from your ssa.gov account, or type the monthly figure your Social Security statement shows at full retirement age."),
-    ui.h("p", { class: "muted small" }, "ssa.gov > my Social Security > Earnings Record: copy the year and earnings columns and paste them below. Nothing is sent anywhere; this device does the math with the Social Security Administration's own formula."),
+    ui.h("p", { class: "lede" }, d.hasData ? `In today's dollars, at the claiming ages chosen below. The projection counts it from those ages, rising with inflation.${topUpWords ? ` ${topUpWords}` : ""}${together ? ` ${together}` : ""}`
+      // nobody on file yet: what the page is for, and the card under it says the one step (a2-P10: the hero told the person to
+      // type into a box the page does not show until the adults are added)
+      : !d.people.length ? "What Social Security will pay each adult in your home, and from what age."
+      : "Type the monthly amount your Social Security statement shows at full retirement age, and pick the age you plan to start."),
+    // the simplest way first (usability review 2026-11-26: the hero led with pasting the ssa.gov earnings table); the record
+    // is one tap away under the form's "More details (optional)"
+    !d.people.length ? null : ui.h("p", { class: "muted small" }, d.hasData ? "Nothing is sent anywhere: this device does the math with the Social Security Administration's own formula."
+      : "No statement? Sign in at ssa.gov to see it. To have it worked out from your earnings instead, open \"More details (optional)\" and paste your earnings record. Nothing is sent anywhere."),
   ));
   root.append(out);
   // the way on is a 44 px button, not a word inside a sentence (stress test 2026-11-11, R-A9)
@@ -81,7 +92,7 @@ export function render(root, ctx) {
     const ages = p.claimed ? [p.claimAge] : p.ageNow !== null && p.ageNow > 62 ? p.options.map((o) => o.claimAge) : [62, 63, 64, 65, 66, 67, 68, 69, 70];
     const nearest = ages.reduce((a, b) => (Math.abs(b - p.claimAge) < Math.abs(a - p.claimAge) ? b : a), ages[0]);
     const claimSel = ui.select(ages.map((a, i) => ({ value: String(a), label: !p.claimed && p.ageNow > 62 && i === 0 && !Number.isInteger(a) ? `now (${ageWords(a)})` : a === (p.fra?.years ?? 67) && !(p.fra?.months) ? `${a} (full retirement age)` : ageWords(a) })), String(nearest), { "aria-label": "Claiming age" });
-    const recordBox = ui.h("textarea", { rows: 5, placeholder: "2024\t$69,000\n2023\t$66,500\n...", "aria-label": "Earnings record" }, (p.record ?? []).map((r) => `${r.year}\t${r.earnings}`).join("\n"));
+    const recordBox = ui.h("textarea", { rows: 5, placeholder: "2024\t$69,000\n2023\t$66,500\n...", "aria-label": "Earnings record from ssa.gov" }, (p.record ?? []).map((r) => `${r.year}\t${r.earnings}`).join("\n"));
     const typedIn = ui.input({ type: "number", value: p.claimed && p.source !== "none" ? Math.round(p.monthly * 100) / 100 : p.monthlyAtFRA ?? "", min: 0, step: "10", inputmode: "decimal", placeholder: "e.g. 2800", "aria-label": p.claimed ? `What ${who} ${gets} a month now` : "Monthly benefit at full retirement age" });
     const futureSel = ui.select([{ value: "same", label: "keep earning about the same until I retire" }, { value: "none", label: "no more earnings from now" }], p.futureEarnings, { "aria-label": "Future earnings" });
     const saidHere = ui.h("div");   // a word under the Save button when there was nothing to save
@@ -118,7 +129,14 @@ export function render(root, ctx) {
       ui.field(L.workPay, workPay.box, "from a job or a business, before tax; leave empty if not"),
     ];
     const casesHeld = [...EX, "workingEarnings"].some(holds);
-    const moreLine = ui.moreFold(caseFields, { label: p.claimed ? (askEx ? "Divorced, or still working?" : "Still working?") : undefined, submitLabel: `Save ${whose} Social Security`, held: casesHeld });
+    // someone not yet paid: the amount from the statement and the age first; the earnings record and future earnings wait
+    // in "More details (optional)", open by itself when a record is on file (usability review 2026-11-26). Someone already
+    // paid: the boxes as before, inside "Correct these, ..."
+    const simple = !p.claimed;
+    const recordField = ui.field("Earnings record from ssa.gov", recordBox, simple ? "sign in at ssa.gov, open Earnings Record, copy the year and earnings columns and paste them here: one year per line" : "one year per line: year and earnings");
+    const futureField = p.claimed || (p.ageNow !== null && p.ageNow >= 70) ? null : ui.field("Future earnings", futureSel);
+    const recordHeld = (p.record ?? []).length > 0 || p.futureEarnings === "none";
+    const moreLine = ui.moreFold(simple ? [recordField, futureField, ...caseFields].filter(Boolean) : caseFields, { label: p.claimed ? (askEx ? "Divorced, or still working?" : "Still working?") : undefined, submitLabel: `Save ${whose} Social Security`, held: casesHeld || (simple && recordHeld) });
     const save = () => {
       // what to store is decided in compute.js (saveFigures, tested there): for someone already paid, an unchanged amount
       // changes nothing and the claim age on file stays; a different amount goes on the Income line that pays it when it
@@ -140,6 +158,10 @@ export function render(root, ctx) {
       const typedRaw = String(typedIn.value).trim();
       const typedNum = typedRaw === "" ? null : Number(typedRaw);
       if (typedRaw !== "" && !(Number.isFinite(typedNum) && typedNum >= 0)) return refuse(typedIn, "Type the monthly amount as a number of dollars, like 2,650. Leave it empty if there is none.");
+      // nothing typed, nothing pasted and nothing on file: there is nothing to save, and "saved" over "nothing yet" read as a
+      // mistake (a2-P5). Said under the button; the plan is not touched
+      if (!p.claimed && typedNum === null && read.empty && !(p.record ?? []).length && p.source !== "typed" && p.source !== "record"
+        && [exPia.input, exYears.input, exBorn.input, exDivorced, workPay.input].every((b) => String(b.value ?? "").trim() === "")) return refuse(typedIn, EMPTY_SAVE);
       // a slip of extra digits (R-A10): nobody is paid this much a month by Social Security
       if (typedNum !== null && typedNum > SS_MONTHLY_CEILING) return refuse(typedIn, `${fmt.money(typedNum, cur)} a month is more than Social Security pays anyone. Check the figure on the statement (it is a monthly amount, usually between $1,000 and $4,000) and tap Save again.`);
       // the optional boxes: empty is fine; what is typed has to read as what the box asks for. A box held back opens its line (R9)
@@ -171,7 +193,7 @@ export function render(root, ctx) {
       // a corrected amount says where it went, and a record set aside says so and how to bring it back
       const onIncome = r.addLine !== null ? `, added to the Income page as "${possessive(p)} Social Security"` : r.line ? ", on the Income page too" : "";
       pending = r.recordRemoved || r.recordPasted || r.line || r.addLine !== null
-        ? `Saved: ${who} ${gets} ${amount} a month${onIncome}.${r.recordRemoved ? ` The earnings record was removed, so this amount is the one the plan counts. To use the record again, paste it back under "Earnings record from ssa.gov" and tap Save.`
+        ? `Saved: ${who} ${gets} ${amount} a month${onIncome}.${r.recordRemoved ? ` The earnings record was removed, so this amount is the one the plan counts. To use the record again, paste it back under "Earnings record from ssa.gov" (in "More details (optional)") and tap Save.`
           : r.recordPasted ? ` The earnings record you pasted was not kept, so this amount is the one the plan counts. To use the record instead, paste it again, leave the amount as it is, and tap Save.` : ""}`
         : r.removed ? `Removed: the plan now counts no Social Security for ${who}. To put it back, paste the earnings record or type the monthly figure and tap Save.`
         : read.read ? `${NameOf(p.name)} Social Security saved, from ${read.read} ${read.read === 1 ? "year" : "years"} of earnings.`
@@ -204,10 +226,13 @@ export function render(root, ctx) {
         const submit = ui.h("button", { type: "submit" }, `Save ${whose} Social Security`);
         const form = [
           ui.h("form", { class: "form", noValidate: true, onSubmit: (e) => { e.preventDefault(); save(); } },
+            // while an earnings record is on file the plan works the amount out from it, and a typed one is not counted: said at
+            // the box (a2-P1: 3000 typed here was ignored without a word, the row still reading the record's figure)
+            simple ? ui.field("Monthly benefit at full retirement age", typedIn, (p.record ?? []).length ? recordWords(fmt.money(p.monthly, cur), ageWords(p.claimAge)) : "the figure on your Social Security statement") : null,
             p.claimed || old70 ? null : ui.field("Claim at age", claimSel, p.ageNow !== null && p.ageNow > 62 ? `From now to 70; each year of waiting adds about 8%` : "62 is the earliest, 70 the latest; each year of waiting adds about 6-8%"),
-            ui.field("Earnings record from ssa.gov", recordBox, "one year per line: year and earnings"),
-            ui.field(p.claimed ? `What ${who} ${gets} a month now` : "If you have no record: monthly benefit at full retirement age", typedIn, p.claimed ? "before Medicare is taken out, as on the yearly benefit letter" : "the figure on your Social Security statement"),
-            p.claimed || (p.ageNow !== null && p.ageNow >= 70) ? null : ui.field("Future earnings", futureSel),
+            simple ? null : recordField,
+            simple ? null : ui.field(`What ${who} ${gets} a month now`, typedIn, "before Medicare is taken out, as on the yearly benefit letter"),
+            simple ? null : futureField,
             moreLine,
             ui.row(submit,
               none ? ui.button(`Undo: ${who} may get it`, () => setNone(false), { class: "secondary" }) : missing.has(p.id) ? ui.button(`${Who} won't get Social Security`, () => setNone(true), { class: "secondary" }) : null),

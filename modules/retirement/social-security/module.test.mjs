@@ -1183,7 +1183,7 @@ test("#27 view: nothing new in sight by default; the boxes wait under More detai
   assert.match(textOf(foldOf(r.root)[0]), /Their statement is private, so a best guess is fine: Social Security works out the real amount when asked\. Leave empty if it does not apply\./);
   // (P5) each box's own name is its visible label, word for word
   for (const lab of foldOf(r.root)[0].all().filter((e) => e.tagName === "LABEL")) {
-    const box = lab.all().find((e) => e.tagName === "INPUT");
+    const box = lab.all().find((e) => ["INPUT", "TEXTAREA", "SELECT"].includes(e.tagName));   // the record box and Future earnings wait here too (ua a2 item 10)
     assert.equal(box.getAttribute("aria-label"), textOf(lab.all().find((e) => e.classList.contains("field-label"))));
   }
   assert.match(textOf(foldOf(r.root)[0]), /Still working after you start\? Pay a year/);
@@ -1320,4 +1320,79 @@ test("#27 view: a married couple is not asked about a divorce; already paid on I
   assert.equal(textOf(line), "Check what your ex gets a month: the figure saved is more than Social Security pays anyone, so nothing is worked out from it. Type it again below.");
   assert.equal(line.dataset.worth, undefined);
   assert.doesNotMatch(textOf(sl.root.all().find((e) => e.dataset?.part === "person-a")).replace(/Divorced after 10\+ years/, ""), /\$\d{1,3}(,\d{3}){3,}/);
+});
+
+test("ua a2 item 10: the hero leads with typing the statement's monthly figure; the earnings record waits under More details (optional), open when one is on file; Save reads it either way", async () => {
+  const { renderPage, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const VIEW = new URL("./view.js", import.meta.url).href;
+  const t = (e) => textOf(e).replace(/\s+/g, " ").trim();
+  const foldOf = (root) => root.all().find((e) => e.tagName === "DETAILS" && e.classList.contains("form-more"));
+  const labels = (root) => root.all().find((e) => e.tagName === "FORM").all().filter((e) => e.classList.contains("field-label") && !foldOf(root).all().includes(e)).map(t);
+  // nobody has a figure yet
+  const none = soloPlan(); none.retirement.socialSecurity = {};
+  const r = await renderPage(VIEW, none, T27);
+  const hero = r.root.all().find((e) => e.classList.contains("hero"));
+  assert.equal(t(hero.querySelector(".lede")), "Type the monthly amount your Social Security statement shows at full retirement age, and pick the age you plan to start.");
+  assert.equal(t(hero.querySelector(".small")), "No statement? Sign in at ssa.gov to see it. To have it worked out from your earnings instead, open \"More details (optional)\" and paste your earnings record. Nothing is sent anywhere.");
+  assert.doesNotMatch(t(hero), /Paste the earnings table/);
+  assert.deepEqual(labels(r.root), ["Monthly benefit at full retirement age", "Claim at age"], "the amount first, the age second, nothing else in sight");
+  const fold = foldOf(r.root);
+  assert.equal(fold.hasAttribute("open"), false);
+  assert.ok(fold.all().some((e) => e.tagName === "TEXTAREA"), "the earnings record is one tap away");
+  assert.match(t(fold), /^More details \(optional\) › Earnings record from ssa\.gov sign in at ssa\.gov, open Earnings Record, copy the year and earnings columns and paste them here: one year per line Future earnings/);
+  // a figure on file: the hero's small line says only that nothing is sent
+  const r2 = await renderPage(VIEW, soloPlan(), T27);
+  assert.equal(t(r2.root.all().find((e) => e.classList.contains("hero")).querySelector(".small")), "Nothing is sent anywhere: this device does the math with the Social Security Administration's own formula.");
+  assert.equal(foldOf(r2.root).hasAttribute("open"), false);
+  // a record pasted in the shut line is saved as before (the record is read whether the line is open or shut)
+  const box = foldOf(r2.root).all().find((e) => e.tagName === "TEXTAREA");
+  box.value = "2024\t60,000\n2023\t58,000"; r2.root.all().find((e) => e.tagName === "FORM").dispatch("submit");
+  assert.equal(r2.saved.length, 1);
+  assert.deepEqual([...r2.saved[0].retirement.socialSecurity.a.record].sort((a, b) => a.year - b.year), [{ year: 2023, earnings: 58000 }, { year: 2024, earnings: 60000 }]);
+  // with the record on file the line opens by itself
+  const r3 = await renderPage(VIEW, r2.saved[0], T27);
+  assert.equal(foldOf(r3.root).hasAttribute("open"), true);
+});
+
+test("ua a2 fix: an empty Save saves nothing and says what to do; a record on file is said at the amount box; no adults: the hero says what the page is for", async () => {
+  const { renderPage, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const VIEW = new URL("./view.js", import.meta.url).href;
+  const { EMPTY_SAVE, recordWords } = await import("./view.js");
+  const t = (e) => textOf(e).replace(/\s+/g, " ").trim();
+  const formOf = (root) => root.all().find((e) => e.tagName === "FORM");
+  const amountField = (root) => formOf(root).all().find((e) => e.tagName === "LABEL" && /^Monthly benefit at full retirement age/.test(t(e)));
+  // (a2-P5) nothing typed, nothing pasted, nothing on file: Save writes nothing and says what to do under the button
+  const none = soloPlan(); none.retirement.socialSecurity = {};
+  const r = await renderPage(VIEW, none, T27);
+  formOf(r.root).dispatch("submit");
+  assert.equal(r.saved.length, 0, "nothing saved");
+  assert.match(t(r.root), new RegExp(EMPTY_SAVE.replace(/[()".]/g, "\\$&")));
+  assert.doesNotMatch(t(r.root), /Social Security saved/);
+  // a typed amount still saves
+  formOf(r.root).all().find((e) => e.getAttribute?.("aria-label") === "Monthly benefit at full retirement age").value = "2650";
+  formOf(r.root).dispatch("submit");
+  assert.equal(r.saved.length, 1);
+  assert.equal(r.saved[0].retirement.socialSecurity.a.monthlyAtFRA, 2650);
+  // (a2-P1) with an earnings record on file, the amount box says it is not counted and how to use it instead
+  const box = r.root.all().find((e) => e.tagName === "TEXTAREA");
+  const r2 = await renderPage(VIEW, r.saved[0], T27);
+  assert.match(t(amountField(r2.root)), /the figure on your Social Security statement/, "no record: the usual line");
+  const fold = r2.root.all().find((e) => e.tagName === "DETAILS" && e.classList.contains("form-more"));
+  fold.all().find((e) => e.tagName === "TEXTAREA").value = "2024\t60,000\n2023\t58,000";
+  formOf(r2.root).all().find((e) => e.getAttribute?.("aria-label") === "Monthly benefit at full retirement age").value = "";
+  formOf(r2.root).dispatch("submit");
+  const withRecord = r2.saved.at(-1);
+  assert.ok((withRecord.retirement.socialSecurity.a.record ?? []).length, "the record is on file");
+  const r3 = await renderPage(VIEW, withRecord, T27);
+  const line = t(amountField(r3.root));
+  assert.match(line, /^Monthly benefit at full retirement age Not counted now: the plan works it out from your earnings record \(\$[\d,]+ a month at \d+\)\. To use this amount instead, clear the record under "More details \(optional\)" and tap Save\.$/);
+  assert.equal(recordWords("$2,793", "67"), 'Not counted now: the plan works it out from your earnings record ($2,793 a month at 67). To use this amount instead, clear the record under "More details (optional)" and tap Save.');
+  void box;
+  // (a2-P10) no adults on file: the hero says what the page is for; the filled button under it is the one step
+  const blank = soloPlan(); blank.household.people = []; blank.retirement.socialSecurity = {};
+  const r4 = await renderPage(VIEW, blank, T27);
+  const hero = r4.root.all().find((e) => e.classList.contains("hero"));
+  assert.equal(t(hero), "Social Security What Social Security will pay each adult in your home, and from what age.");
+  assert.doesNotMatch(t(r4.root), /Type the monthly amount|More details/);
+  assert.ok(r4.root.all().some((e) => e.tagName === "A" && e.classList.contains("btn") && /Add the people in your home/.test(t(e))));
 });

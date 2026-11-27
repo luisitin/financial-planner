@@ -429,3 +429,27 @@ chosen. Left as designed: the children's line shows without a tap (a hint worth 
 **Not done.** The projection does not count any of the three (by design). A divorced spouse's *survivor* benefit (the ex
 has died) is not worked out. The limits are a table in code, not an input: see the note on sources above.
 
+
+## The simplest way first (usability review, 2026-11-26, track a2)
+- With no figure yet the hero says: "Type the monthly amount your Social Security statement shows at full retirement
+  age, and pick the age you plan to start." and under it "No statement? Sign in at ssa.gov to see it. To have it worked
+  out from your earnings instead, open "More details (optional)" and paste your earnings record. Nothing is sent
+  anywhere." (it led with pasting the earnings table). With a figure, the small line is only "Nothing is sent anywhere:
+  this device does the math with the Social Security Administration's own formula."
+- The form of someone not yet paid: "Monthly benefit at full retirement age" first, "Claim at age" second; the earnings
+  record ("Earnings record from ssa.gov", its help says where to copy it from) and "Future earnings" wait in the kit's
+  "More details (optional)" with the divorce and still-working boxes. The line opens by itself when a record is on file,
+  when "no more earnings" is chosen, or when one of its boxes holds something. Someone already paid: as before.
+- The record box's spoken name is its visible label, "Earnings record from ssa.gov" (it was "Earnings record").
+- No arithmetic changed: `saveFigures`, `readRecord` and `compute` are untouched; Save reads every box, open or shut.
+  Test: "ua a2 item 10".
+- With no adults on file the hero says only what the page is for ("What Social Security will pay each adult in your
+  home, and from what age.") over the filled "Add the people in your home ›" (a2-P10: it told the person to type into a
+  box the page does not show yet).
+- Save with nothing typed, nothing pasted and nothing on file saves nothing and says under the button: "Type the monthly
+  amount first, or paste your earnings record under "More details (optional)"." (a2-P5: a green "saved" sat over "nothing
+  yet").
+- While an earnings record is on file, the amount box says it is not counted: "Not counted now: the plan works it out
+  from your earnings record ($2,793 a month at 67). To use this amount instead, clear the record under "More details
+  (optional)" and tap Save." (a2-P1: a typed amount was ignored without a word; the old label began "If you have no
+  record:"). No arithmetic changed. Test: "ua a2 fix".
