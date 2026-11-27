@@ -4,6 +4,7 @@
 // family, and how long the cover should last. Runs on the PC when connected.
 import { FUNERAL, SURVIVOR_SPENDING, TAKE_HOME, earningsTestExempt, sayName, sayWhose, termYears, collegeWords, shownChild, inDollars } from "./compute.js";
 import { isYou, nameIn, NameIn, nameOf, NameOf, verbFor, selfOf, NamesIn, needItem } from "../../../core/words.js";
+import { part, links } from "../../../core/ui/more.js";
 
 const STYLE = `
 .ln-root .ln-ways { list-style: none; margin: 4px 0 0; padding: 0; }
@@ -15,8 +16,7 @@ const STYLE = `
 .ln-root .ln-ways li.ln-main .ln-v { color: var(--accent-ink, var(--accent)); }
 .ln-root .ln-verdict { font-weight: 650; }
 .ln-root .ln-verdict.ok { color: var(--ok); } .ln-root .ln-verdict.bad { color: var(--bad); }
-.ln-root .ln-more { margin-top: 12px; border-top: 1px solid var(--line); }
-.ln-root .ln-more > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--accent-ink, var(--accent)); font-weight: 600; }
+.ln-root .ln-folds { margin-top: 12px; }
 .ln-root .ln-ways li.ln-total { border-top: 2px solid var(--line-2); border-bottom: 0; }
 .ln-root .ln-how[hidden] { display: none; }
 .ln-root .ln-how p { margin: 0 0 10px; }
@@ -210,7 +210,11 @@ export function render(page, ctx) {
     if (d.unassignedCover > 0) host.append(ui.notice("warn", `A ${money(d.unassignedCover)} life policy on Policies names nobody, so it is not counted for anyone. Pick who it covers on Policies.`));
     for (const p of d.people) host.append(personCard(p, d));
     for (const u of d.unplanned ?? []) host.append(unplannedCard(u));
-    host.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/scenarios/stress-tests" }, "Stress tests: other things that could go wrong"))));
+    // the helper's "More on this" (usability review 2026-11-26): a question with its answer under it, and on a step of the
+    // path one shut row, so the way on stays near the top (first-view rule S16)
+    // (the question alone: an answer line under it would add words to a first view already over its budget)
+    const more = links(ctx, [{ href: "#/scenarios/stress-tests", ask: "What else could go wrong?" }]);
+    if (more) host.append(more);
   }
 
   // a single parent with nothing to buy: what pays for what ("Social Security covers Child 1's costs until 18 and college, and
@@ -342,9 +346,10 @@ export function render(page, ctx) {
     ways.append(way(dimeTitle.charAt(0).toUpperCase() + dimeTitle.slice(1), money(di.total), `${dimeParts.join(" + ")}.${di.incomeYears > 0 ? " Pay counts until the youngest child turns 18." : d.children.length ? " No child is under 18, so no pay is counted." : " With no children, no pay is counted."}`));
     if (p.lifetime.years > 0) ways.append(way("Lifetime earnings", money(p.lifetime.total), `The family's share of ${nameOf(p.name)} take-home pay (taken as ${Math.round(TAKE_HOME * 100)}% of pay, a rough share for a whole working life) for ${p.lifetime.years} more working year${p.lifetime.years === 1 ? "" : "s"} (about ${money(p.lifetime.yearly)} a year, after taking out ${nameOf(p.name)} own spending), in today's dollars.`));
     const rules = p.lifetime.years > 0 ? 2 : 1;
-    card.append(ui.h("details", { class: "ln-more" }, ui.h("summary", {}, rules === 2 ? "Two rules of thumb, for comparison" : "A rule of thumb, for comparison"), ways,
+    // a row of the helper's inside the person's card (kind "item", core/ui/more.js), the same words as the fold it replaces
+    card.append(ui.h("div", { class: "folds ln-folds" }, part(ctx, { id: `rules-${p.id}`, kind: "item", title: rules === 2 ? "Two rules of thumb, for comparison" : "A rule of thumb, for comparison", body: [ways,
       p.plan && p.plan.need !== null ? ui.h("p", { class: "muted small" }, `${rules === 2 ? "Both leave" : "It leaves"} out ${nameOf(p.survivorName)} own pay, Social Security for the family and the savings you already have, so ${rules === 2 ? "they come" : "it comes"} out higher. ${rules === 2 ? "They are quick checks" : "It is a quick check"}; the figure above is the one built from your numbers.`)
-      : p.method === "child" ? ui.h("p", { class: "muted small" }, rulesNote(p, rules)) : null));
+      : p.method === "child" ? ui.h("p", { class: "muted small" }, rulesNote(p, rules)) : null] })));
 
     // Social Security for the family
     const b = p.plan?.benefits;
@@ -408,8 +413,8 @@ export function render(page, ctx) {
         if (!(top && dollarsBigger)) li.querySelector(".ln-d")?.remove();
         ul.append(li);
       }
-      out.push(ui.h("details", { class: "ln-more" }, ui.h("summary", {}, `The need year by year, to ${ys.at(-1).year}`),
-        ui.h("p", { class: "muted small" }, `What ${kw} would need if ${nm(p)} died at the start of each year, in today's dollars: ${many ? "the children" : sayName(c.children[0])} that much older, the debts and savings as your plan projects them, everything else as today.`), ul));
+      out.push(ui.h("div", { class: "folds ln-folds" }, part(ctx, { id: `years-${p.id}`, kind: "item", title: `The need year by year, to ${ys.at(-1).year}`, body: [
+        ui.h("p", { class: "muted small" }, `What ${kw} would need if ${nm(p)} died at the start of each year, in today's dollars: ${many ? "the children" : sayName(c.children[0])} that much older, the debts and savings as your plan projects them, everything else as today.`), ul] })));
     }
     return out;
   }

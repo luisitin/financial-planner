@@ -1518,3 +1518,28 @@ test("lifetime earnings says on screen that its take-home is a rough 75% of pay,
   const text = await pageText(new URL("./view.js", import.meta.url), familyPlan(TODAY), TODAY, { computeRemote: { "insurance/life-needs": compute } });
   assert.match(text, /The family's share of Ana's take-home pay \(taken as 75% of pay, a rough share for a whole working life\) for \d+ more working years/);
 });
+
+// ---------------------------------------------------------------- the usability review of 2026-11-26 (track a2, item 12)
+test("S11: the page saves nothing and its parts are the helper's: two shut rows per person; 'More on this' is a card off the path and one shut row on a step of it", async () => {
+  const { renderPage, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const VIEW = new URL("./view.js", import.meta.url).href;
+  const T = "2026-11-26";
+  const draw = (query = {}) => renderPage(VIEW, familyPlan(T), T, { computeRemote: { "insurance/life-needs": compute }, route: { group: "insurance", id: "life-needs", rest: [], query } });
+  const t = (e) => textOf(e).replace(/\s+/g, " ").trim();
+  const r = await draw();
+  assert.equal(r.saved.length, 0, "opening the page writes nothing");
+  const folds = r.root.querySelectorAll("details");
+  assert.equal(folds.filter((e) => !e.dataset.part).length, 0, "no fold written by hand");
+  const rows = folds.filter((e) => e.dataset.kind === "item");
+  assert.ok(rows.length >= 2 && rows.every((e) => !e.hasAttribute("open")), "the rules of thumb and the year-by-year need wait shut");
+  assert.ok(rows.some((e) => /^(Two rules|A rule) of thumb, for comparison ›$/.test(t(e.querySelector("summary")))));
+  // off the path: the card, its row the question
+  const card = r.root.querySelectorAll("section").find((e) => e.dataset.links !== undefined);
+  assert.equal(t(card), "More on this What else could go wrong? ›");
+  assert.equal(card.querySelector("a").getAttribute("href"), "#/scenarios/stress-tests");
+  // on a step of the path: one shut row, the way on near the top (S16)
+  const g = await draw({ guide: "plan", step: "protect" });
+  assert.equal(g.root.querySelectorAll("section").filter((e) => e.dataset.links !== undefined).length, 0);
+  const row = g.root.querySelectorAll("details").find((e) => e.dataset.part === "links");
+  assert.deepEqual([row.dataset.kind, row.hasAttribute("open"), t(row.querySelector("summary"))], ["links", false, "More on this ›"]);
+});

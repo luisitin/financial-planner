@@ -534,3 +534,11 @@ survivor's own answer takes their retirement saving off separately (Paycheck's t
 using it here would take that off twice). The lifetime-earnings line now says so on screen: "The family's share of Ana's take-home
 pay (taken as 75% of pay, a rough share for a whole working life) for ..." (`module.test.mjs` pins the words). No figure moved.
 
+
+## Drawn by the helper (usability review, 2026-11-26, track a2)
+- "More on this" is `links()` from `core/ui/more.js`: off the path a card whose one row asks "What else could go wrong?"
+  (to Stress tests); on a step of the path ("Check life insurance") one shut row, so the way on stays near the top
+  (first-view rule S16). It was an open card with a button there.
+- The two folds by hand, "Two rules of thumb, for comparison" (or "A rule of thumb, ...") and "The need year by year, to
+  2046", are rows of the helper's (kind `item`, ids `rules-<person>` and `years-<person>`), same words, shut.
+- No figure moved (no compute in the change). Test: `module.test.mjs` "S11: ...".

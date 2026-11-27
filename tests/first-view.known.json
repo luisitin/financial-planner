@@ -35,7 +35,7 @@
   "household/people": {"empty":{"words":120,"boxes":7}},
   "insurance/disability": {"plan":{"words":420,"figs":26}},
   "insurance/health": {"plan":{"words":260,"boxes":8},"empty":{"words":260,"figs":5,"boxes":8}},
-  "insurance/life-needs": {"plan":{"words":400,"figs":15},"checks":{"S16":1}},
+  "insurance/life-needs": {"plan":{"words":390,"figs":15}},
   "insurance/ltc": {"plan":{"words":310,"figs":11},"empty":{"words":120}},
   "insurance/policies": {"plan":{"boxes":11},"empty":{"words":180,"boxes":11}},
   "insurance/property": {"plan":{"words":170},"empty":{"words":110}},
