@@ -314,3 +314,5 @@ retirement row's figures over 52 invented plans against commit 43cb4f0). Tests: 
   layout that began only under 360 px). The 320 px rules that move the check-in row under the button stay at 359 px. The
   title is its own box (`.db-t`, `flex: 1 1 0`) that wraps, so at the largest text the figure stays on the first line in every
   row (fix P15).
+- The left-over row (p1-06): "After tax, bills and saving" only (the debt-extra wording stays when extra goes on a debt). The
+  year's building-up sentence (`standing().yearWords`) is no longer drawn here; Next best action keeps the full sum.

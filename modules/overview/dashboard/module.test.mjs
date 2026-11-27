@@ -454,7 +454,8 @@ test("z1 (c): on the drawn Dashboard no row's screen-reader label says '..', for
     }
     if (name === "Ruth and Sam") {
       const left = links.map((a) => a.getAttribute("aria-label")).find((l) => l.startsWith("Left over each month: "));
-      assert.equal(left, "Left over each month: $3,003. After tax, bills and saving. About $36,000 a year builds up in checking and savings.");
+      // (ub-b4, p1-06: the row says only "After tax, bills and saving"; the year's sum is on Next best action)
+      assert.equal(left, "Left over each month: $3,003. After tax, bills and saving.");
     }
   }
 });

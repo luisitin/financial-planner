@@ -2587,8 +2587,9 @@ test("one answer everywhere: the reveal, Your plan, the Dashboard and Your healt
   const h = healthScore(p, { today: PERSONA_TODAY }), part = h.parts.find((x) => x.id === "saving");
   const s = n.spare, afterTax = s.gross - (s.businessCosts ?? 0) - s.federalTax - s.payrollTax - (s.stateTax ?? 0) - (s.held ?? 0);
   assert.ok(part.detail.includes(`${Math.round((n.spare.year.total / 12 / afterTax) * 100)}%`), part.detail);
-  // views carry the sentence
-  for (const f of ["../dashboard/view.js", "./view.js"]) assert.ok(fs.readFileSync(fileURLToPath(new URL(f, import.meta.url)), "utf8").includes("yearWords"), `${f} says the year's saving`);
+  // views carry the sentence (the Dashboard's left-over row no longer does: "After tax, bills and saving" alone beside the figure,
+  // ub-b4 item 6, review p1-06; Next best action keeps the year's sum)
+  for (const f of ["./view.js"]) assert.ok(fs.readFileSync(fileURLToPath(new URL(f, import.meta.url)), "utf8").includes("yearWords"), `${f} says the year's saving`);
 });
 
 test("the question's screen: two ways to answer, a minus sign allowed, a clear stop when the answer cannot be saved", () => {

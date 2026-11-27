@@ -103,6 +103,18 @@ test("item 4 (p1-03): on every phone (under 520 px) a row is title and figure on
   for (const m of src.matchAll(/@media \(max-width: 359px\) \{([^\n]*)\}/g)) assert.doesNotMatch(m[1], /db-rows a|db-k \{ display: contents/);
 });
 
+test("item 6 (p1-06): the left-over row says only what the figure is after, never a year's sum beside it that cannot be added up", async () => {
+  const { familyPlan } = await import("../qa/fixtures/family-plan.mjs");
+  const P = await import("../qa/fixtures/setup-personas.mjs");
+  const d = await drawDashboard(familyPlan(D), D);
+  const r = d.row("Left over each month");
+  assert.deepEqual([r.v, r.s], ["$3,884", "After tax, bills and saving"]);
+  assert.equal(r.label, "Left over each month: $3,884. After tax, bills and saving.");
+  assert.doesNotMatch(d.text, /a year builds up|more goes into retirement/);
+  const pl = await drawDashboard(P.finishSetup("patLee", P.patLee(D), D), D);
+  assert.equal(pl.row("Left over each month").s, "After tax, bills and saving");
+});
+
 test("item 3 (p1-05): half-way through setup, one decision about the missing spending inside the card; the outlined button uses the card's own figure, with Undo", async () => {
   const { spendWords } = await import("../modules/overview/dashboard/view.js");
   const { sam } = await import("../qa/fixtures/setup-personas.mjs");
