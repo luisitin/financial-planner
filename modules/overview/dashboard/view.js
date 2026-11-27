@@ -40,7 +40,10 @@ const STYLE = `
 /* a 320 px phone: the row's explanation goes under its figure, so the filled button stays on the first screen (stress test 2026-11-11) */
 /* ... and the check-in row goes under the filled button there (review 2026-11-11 N10: it pushed the button off a 568 px screen) */
 @media (max-width: 359px) { .db-now { display: flex; flex-direction: column; } .db-now > * { order: 1; } .db-now > .db-later { order: 3; margin-top: 10px; } .db-now > .db-all { order: 2; } }
-@media (max-width: 359px) { .db-now .db-rows a { flex-wrap: wrap; row-gap: 2px; column-gap: 8px; } .db-now .db-k { display: contents; } .db-now .db-rows .db-s { order: 5; flex-basis: 100%; padding-left: 18px; margin-top: 0; } .db-now .db-v { margin-left: auto; } .db-now .db-go { font-size: var(--fs); } }
+/* every phone (under 520 px): title and figure on the first line, the row's sentence full width beneath (review p1-03: at 390 px
+   a 28-word sentence was squeezed into a 218 px column beside the figure; this layout began only under 360 px) */
+@media (max-width: 519px) { .db-now .db-rows a { flex-wrap: wrap; row-gap: 2px; column-gap: 8px; } .db-now .db-k { display: contents; } .db-now .db-rows .db-s { order: 5; flex-basis: 100%; padding-left: 18px; margin-top: 0; } .db-now .db-v { margin-left: auto; } .db-now .db-t { flex: 1 1 0; min-width: 0; } }
+@media (max-width: 359px) { .db-now .db-go { font-size: var(--fs); } }
 .db-hero .db-go { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; margin-top: 14px; text-align: center; font-size: var(--fs-md); }
 .db-hero .db-will { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--line); }
 .db-hero .db-will-h { margin: 0 0 6px; font-weight: 600; color: var(--text); }
@@ -252,7 +255,7 @@ export function render(root, ctx) {
       // P5: "Retirement ... Add" and "Your balances ... Update" stood between the line and the buttons)
       const rowLists = () => [rows.filter((r) => !r.late), rows.filter((r) => r.late)].filter((list) => list.length).map((list, i) => ui.h("ul", { class: `db-rows${i ? " db-later" : ""}` }, list.map((r) => ui.h("li", {}, ui.h("a", { href: r.href, "aria-label": rowLabel(r), ...(r.onClick ? { onClick: r.onClick } : {}) },
         ui.h("span", { class: `db-dot ${r.dot}`, "aria-hidden": "true" }),
-        ui.h("span", { class: "db-k", "aria-hidden": "true" }, r.k, ui.h("span", { class: "db-s" }, r.s)),
+        ui.h("span", { class: "db-k", "aria-hidden": "true" }, ui.h("span", { class: "db-t" }, r.k), ui.h("span", { class: "db-s" }, r.s)),
         ui.h("span", { class: `db-v${r.open ? " open" : ""}`, "aria-hidden": "true" }, r.v),
         r.open ? null : ui.h("span", { class: "db-chev", "aria-hidden": "true" }, "›"))))));
       root.append(ui.h("section", { class: "card db-now", "aria-labelledby": "db-now-h" },

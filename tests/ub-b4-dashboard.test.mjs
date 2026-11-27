@@ -89,6 +89,20 @@ test("item 1 (j2-F05, p1-04): a new phone sees a plain preview and one 'Set up m
   assert.equal(root.querySelectorAll(".db-will").length, 0);
 });
 
+test("item 4 (p1-03): on every phone (under 520 px) a row is title and figure on one line with its sentence full width beneath", async () => {
+  const src = fs.readFileSync(new URL("../modules/overview/dashboard/view.js", import.meta.url), "utf8");
+  const rule = /@media \(max-width: 519px\) \{([^\n]*)\}\n/.exec(src)?.[1] ?? "";
+  for (const bit of [".db-now .db-rows a { flex-wrap: wrap;", ".db-now .db-k { display: contents; }", ".db-now .db-rows .db-s { order: 5; flex-basis: 100%;", ".db-now .db-v { margin-left: auto; }"]) assert.ok(rule.includes(bit), bit);
+  // the title is its own box that wraps, so the figure stays on the first line at the largest text (fix P15)
+  assert.ok(rule.includes(".db-now .db-t { flex: 1 1 0; min-width: 0; }"));
+  const { familyPlan } = await import("../qa/fixtures/family-plan.mjs");
+  const d = await drawDashboard(familyPlan(D), D);
+  const a = d.root.querySelectorAll("a").filter((x) => x.closest(".db-rows"))[0];
+  assert.equal(textOf(a.querySelector(".db-t")), d.rows[0].k);
+  // the narrow column beside the figure is gone below 520 px: no row rule is left under 360 px only
+  for (const m of src.matchAll(/@media \(max-width: 359px\) \{([^\n]*)\}/g)) assert.doesNotMatch(m[1], /db-rows a|db-k \{ display: contents/);
+});
+
 test("item 3 (p1-05): half-way through setup, one decision about the missing spending inside the card; the outlined button uses the card's own figure, with Undo", async () => {
   const { spendWords } = await import("../modules/overview/dashboard/view.js");
   const { sam } = await import("../qa/fixtures/setup-personas.mjs");

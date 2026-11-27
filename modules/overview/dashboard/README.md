@@ -310,3 +310,7 @@ retirement row's figures over 52 invented plans against commit 43cb4f0). Tests: 
   then says the card's green line with Undo. The rows that do not wait on the spending ("Retirement ... Add", "Your balances")
   come after the two buttons (fix P5). No separate card then; the health-insurance question stays on Our guesses and Expenses.
   A card that also holds a debt or a goal amount is unchanged.
+- Rows on a phone (p1-03): below 520 px every row is title and figure on the first line and the sentence full width beneath (the
+  layout that began only under 360 px). The 320 px rules that move the check-in row under the button stay at 359 px. The
+  title is its own box (`.db-t`, `flex: 1 1 0`) that wraps, so at the largest text the figure stays on the first line in every
+  row (fix P15).
