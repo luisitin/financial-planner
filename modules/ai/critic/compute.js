@@ -302,7 +302,8 @@ export function factSheet(plan, { today } = {}) {
   const safe = (f) => { try { return f(); } catch { return null; } };
   const h = safe(() => computeHealth(m, { today }));
   if (h?.ready) {
-    lines.push(`Plan health score: ${h.score} of 100 (${h.band}).`);
+    // the page shows no score yet: neither does the fact sheet, so the helper never quotes one (c3 fix G1)
+    lines.push(h.notYet || h.scored === false ? `Plan health score: not worked out yet (${h.notYet?.spending ? "the plan has no spending" : h.notYet ? "two of its parts cannot be measured yet" : "the plan lacks its basics"}).` : `Plan health score: ${h.score} of 100 (${h.band}).`);
     for (const p of h.parts) { lines.push(partLine(p)); link(p.go); }
   }
   const n = safe(() => computeNext(m, { today }));

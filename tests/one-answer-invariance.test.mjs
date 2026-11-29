@@ -91,7 +91,8 @@ function figures(plan) {
     plan: run(() => yourPlan.compute(p(), { today: T })),
     timeline: run(() => timeline.compute(p(), { today: T })),
     alerts: run(() => alerts.compute(p(), { today: T })),
-    health: run(() => healthWords.healthBack(health.compute(p(), { today: T }), plan, T)),
+    // (notYet, added 2026-11-26 for p1-02, left out: it is a new field, no figure moved)
+    health: run(() => { const { notYet, ...h } = health.compute(p(), { today: T }); void notYet; return healthWords.healthBack(h, plan, T); }),
     quick: run(() => quick.compute(p(), { today: T })),
     path: run(() => guide.pathSummary(p(), { today: T })),
     guide: run(() => pathLineBack(guide.compute(p(), { today: T }))),

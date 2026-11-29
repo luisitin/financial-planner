@@ -177,3 +177,10 @@ beside a goal the sheet lists (the z2 fix round's M2 and P4 stand):
   on exactly the households whose score could not judge Goals and whose sheet lists no goal with a date, in the score's words, the
   step only where Next steps do not hold it; tests/chance-draws-invariance.test.mjs takes them off the same way.
 
+
+## No score yet (usability review 2026-11-26, c3 fix P1)
+The sheet never prints a score the Plan health score page withholds. `compute` passes `health.notYet` ("spending": no
+spending in the plan; "parts": two parts not measured; "basics": the page's "No score yet" before people, accounts and income
+or spending). The lead then says "Plan health: no score yet (it needs what you spend)." and the section is "Plan health: no
+score yet" with one line; with two parts not measured the parts' table stays (as the page keeps "The 7 parts" one tap away)
+under the same heading, with no total. The new field is left out of the invariance digests (tests/uc-c3-invariance.mjs).

@@ -620,7 +620,8 @@ test("invariance: with 452408a's words put back, the score's output is 452408a's
   const now = {}, scores = {};
   for (const { name, plan: raw } of plans) {
     const plan = migrate(structuredClone(raw));
-    const h = run(() => compute(structuredClone(plan), { today: T }));
+    // (the notYet field, added 2026-11-26 for p1-02, is left out: every other figure and word is as at 452408a)
+    const h = run(() => { const { notYet, ...x } = compute(structuredClone(plan), { today: T }); void notYet; return x; });
     const steps = run(() => annual(structuredClone(plan), { today: T, year: 2026 }).ahead?.steps ?? null);
     now[name] = { health: dig(back.healthBack(h, plan, T)), annualSteps: dig(back.stepsBack(steps, plan, T)) };
     scores[name] = h?.ready ? [h.score, h.band, h.parts.map((p) => `${p.id} ${p.points}`).join(", ")] : null;

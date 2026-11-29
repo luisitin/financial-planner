@@ -152,3 +152,30 @@ test("Forecast: a full plan keeps its answer; thinForecast reads compute's own o
   assert.deepEqual(thinForecast({ hasData: true, sources: { found: 1, planned: 1 }, days: [day(900)] }), { noPay: false, items: 2 });
   assert.equal(thinForecast({ hasData: true, sources: { found: 2, planned: 1, fromDebts: 0 }, days: [day(900), day(-50)] }), null);
 });
+
+// ---- 5. p1-02: no grade for a plan with no spending, or two parts that cannot be measured ----------------------------------------
+import { compute as healthOf } from "../modules/overview/health-score/compute.js";
+import { notYetWords } from "../modules/overview/health-score/view.js";
+test("Plan health: Sam half way through (no spending) has no score; the line and the one button lead to Expenses", () => {
+  const d = healthOf(samMid(), { today: T });
+  assert.equal(d.scored, true, "scored stays what it was: the parts are worked out");
+  assert.deepEqual(d.notYet, { spending: true, parts: ["cushion", "saving", "retirement"] });
+  assert.deepEqual(notYetWords(d), { line: "Your score appears once the plan knows what you spend. One figure does it.", href: "#/cashflow/expenses", go: "Add what goes out ›" });
+});
+test("Plan health: a full plan and one missing figure keep their score (one cause is counted once)", () => {
+  for (const p of [fam(), migrate(retiredCouplePlan(T)), migrate(P.finishSetup("sam", P.sam(T), T)), migrate(P.finishSetup("patLee", P.patLee(T), T))]) assert.equal(healthOf(p, { today: T }).notYet, undefined);
+});
+test("Plan health: two parts that cannot be measured, with spending in the plan -> they are named, with the first one's step", () => {
+  const d = { notYet: { spending: false, parts: ["cushion", "debt"] }, parts: [
+    { id: "cushion", title: "Emergency fund", fix: "Mark the bills you cannot skip.", go: ["cashflow", "expenses"] },
+    { id: "debt", title: "Debt", fix: "Add what comes in.", go: ["cashflow", "income"] }] };
+  const w = notYetWords(d);
+  assert.equal(w.line, 'Your score appears once "Emergency fund" and "Debt" can be worked out. Mark the bills you cannot skip.');
+  assert.equal(w.href, "#/cashflow/expenses");
+});
+test("Plan health page: Sam half way through reads 'No score yet', no ring, no 'Needs work'", async () => {
+  const r = await drawn("overview/health-score", samMid());
+  assert.match(r.text, /No score yet Your score appears once the plan knows what you spend\. One figure does it\. Add what goes out ›/);
+  assert.doesNotMatch(r.text, /out of 100|Needs work/);
+  assert.deepEqual(r.filled, ["Add what goes out ›"]);
+});

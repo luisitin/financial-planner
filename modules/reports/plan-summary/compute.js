@@ -62,7 +62,7 @@ export const whyHolds = { goals: (goals) => !goals.some((g) => g.targetDate) };
 /**
  * compute(plan, { today }) -> {
  *   ready, missing, today, household: { name, people: [{ name, role, age }], filing, state },
- *   netWorth, cashflow (next-best-action's spare) | null, health: { score, band, parts: [{ title, points, max, status, notKnown? (under "not known yet": a part waiting for the same answer), why? (WHY_PARTS the score could not judge, while whyHolds: its own reason), step? (with why: the score's fix, unless nextSteps hold it) }] } | null,
+ *   netWorth, cashflow (next-best-action's spare) | null, health: { score, band, notYet? ("spending" | "parts" | "basics": Plan health shows no score yet, and why: then no score is printed), parts: [{ title, points, max, status, notKnown? (under "not known yet": a part waiting for the same answer), why? (WHY_PARTS the score could not judge, while whyHolds: its own reason), step? (with why: the score's fix, unless nextSteps hold it) }] } | null,
  *   retirement: { ready, unknown (Will the money last?'s "We don't know yet"), nothingSaved? (with unknown: told us nothing is saved), verdict, retireYear, atRetirementReal, success, lastsTo, shortYear, shortAge, affordableMonthly, spendingMonthly, chance, medianEndReal, socialSecurityMonthly, hint } ,
  *   protection: { passed, total, failing: [{ title, failAge, failYear }] } | null,
  *   goals: [...], debts: [...], milestones: [timeline events, next MILESTONE_YEARS], nextSteps: [{ title, detail }], assumptions,
@@ -125,7 +125,9 @@ export function compute(plan, params = {}) {
     household: { name: plan.meta?.name || "", people: ppl.people.map((p) => ({ name: p.name, role: p.role, age: p.age, retirementAge: p.role === "dependent" ? null : p.retirementAge })), filing: ppl.filingLabel, state: ppl.state },
     netWorth: { assets: nw.assets, liabilities: nw.liabilities, netWorth: nw.netWorth, cash: nw.cash, investable: nw.investable, byTaxBucket: nw.byTaxBucket, change: nw.change },
     cashflow: nb.ready ? nb.spare : null,
-    health: health.ready ? { score: health.score, band: health.band, parts: health.parts.map((p) => ({ title: unknown && p.id === "retirement" ? UNKNOWN_PART : p.title, points: p.points, max: p.max, status: p.status, ...(unknown && p.status === "unknown" && NOT_KNOWN_PARTS.includes(p.id) ? { notKnown: true } : {}), ...whyOf(p) })) } : null,
+    // notYet: the Plan health page shows "No score yet" (no spending, two parts not measured, or not scored at all), so the
+    // summary prints no score either (c3 fix P1/G1): "spending" | "parts" | "basics"
+    health: health.ready ? { score: health.score, band: health.band, ...(health.notYet ? { notYet: health.notYet.spending ? "spending" : "parts" } : health.scored === false ? { notYet: "basics" } : {}), parts: health.parts.map((p) => ({ title: unknown && p.id === "retirement" ? UNKNOWN_PART : p.title, points: p.points, max: p.max, status: p.status, ...(unknown && p.status === "unknown" && NOT_KNOWN_PARTS.includes(p.id) ? { notKnown: true } : {}), ...whyOf(p) })) } : null,
     retirement,
     protection: st?.ready ? { passed: st.passed, total: st.total, failing: st.scenarios.filter((s) => !s.success).map((s) => ({ title: s.title, failAge: s.failAge, failYear: s.failYear, roomMonthly: s.roomMonthly })) } : null,
     // a goal waiting its turn on Next best action reads "starts later", as on Goals and the Timeline (review 2026-11-02)

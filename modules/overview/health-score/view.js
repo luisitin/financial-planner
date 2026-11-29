@@ -107,6 +107,21 @@ export function render(page, ctx) {
       host.append(parts(ctx, { id: "how", kind: "how", body: () => how(false) }));
       return;
     }
+    // a plan with no spending, or two or more parts that cannot be measured yet: no grade either (review 2026-11-26, p1-02:
+    // "Needs work: 21 out of 100" beside "We can't tell yet whether your money lasts"). One line says what is missing, one
+    // filled button goes to it; the parts are one quiet row away as before.
+    if (d.notYet) {
+      const w = notYetWords(d);
+      host.append(ui.h("section", { class: "card accent hero" },
+        ui.h("h1", {}, "No score yet"),
+        ui.h("p", { class: "lede" }, w.line),
+        ui.h("a", { class: "btn", href: w.href ?? "#/cashflow/expenses", style: { marginTop: "6px" } }, w.go ?? opens(w.part))));
+      host.append(parts(ctx,
+        // "The 7 parts", not "7 more parts": none is shown above it (c3 fix P18)
+        { id: "parts", kind: "item", title: `The ${d.parts.length} parts`, body: () => ui.h("ul", { class: "hs-parts" }, d.parts.map(partRow)) },
+        { id: "how", kind: "how", says: `${d.parts.length} parts`, body: () => how(true) }));
+      return;
+    }
     const tone = d.score >= 85 ? "var(--ok)" : d.score >= 50 ? "var(--accent)" : "var(--warn)";
     host.append(ui.h("section", { class: "card accent hero" },
       ui.h("div", { class: "hs-hero" }, ring(d.score, d.band, tone),
@@ -141,6 +156,21 @@ function ring(score, band, tone) {
   s.append(e("text", { x: 66, y: 74, "text-anchor": "middle", fill: "var(--text)" }, String(score)));
   s.append(e("text", { x: 66, y: 94, "text-anchor": "middle", fill: "var(--muted)", class: "sub" }, "out of 100"));
   return s;
+}
+/**
+ * notYetWords(d) -> { line, href?, go?, part? }: what the "No score yet" hero says for compute's `notYet` (p1-02). No spending:
+ * "Your score appears once the plan knows what you spend. One figure does it." and "Add what goes out ›" to Expenses.
+ * Otherwise the parts not measured yet by name, the first one's step, and the button opens its page (`part`).
+ */
+export function notYetWords(d) {
+  const n = d?.notYet;
+  if (!n) return null;
+  if (n.spending) return { line: "Your score appears once the plan knows what you spend. One figure does it.", href: "#/cashflow/expenses", go: "Add what goes out \u203a" };
+  const ps = n.parts.map((id) => d.parts.find((p) => p.id === id)).filter(Boolean);
+  const names = ps.map((p) => `"${p.title}"`);
+  const list = names.length <= 2 ? names.join(" and ") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  const first = ps[0];
+  return { line: `Your score appears once ${list} can be worked out.${first?.fix ? ` ${first.fix}` : ""}`, href: first ? hrefOf(first) : null, part: first };
 }
 /** A part's page, with the target it was worked out for when it has one (round 8 review: Goal seek opened on "Just last"). */
 const hrefOf = (p) => `#/${p.go[0]}/${p.go[1]}${p.query ? `?${Object.entries(p.query).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join("&")}` : ""}`;

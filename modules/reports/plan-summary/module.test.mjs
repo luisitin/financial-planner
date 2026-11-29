@@ -178,7 +178,7 @@ test("z2 invariance: the plan summary is e223a42's for every household, but the 
   const { compute: health } = await import("../../overview/health-score/compute.js");
   const healthWords = await import("../../../tests/health-score-words.mjs");
   const sheetSteps = Object.values(UNKNOWN_STEPS).map((x) => x.title);
-  const whys = [], steps = [], noWhy = (d) => (d?.health ? { ...d, health: { ...d.health, parts: d.health.parts.map(({ why: _w, step: _s, ...x }) => x) } } : d);
+  const whys = [], steps = [], noWhy = (d) => (d?.health ? { ...d, health: { ...d.health, notYet: undefined, parts: d.health.parts.map(({ why: _w, step: _s, ...x }) => x) } } : d);   // (notYet: c3 fix P1, a field of its own)
   const putBack = (d0, plan) => {
     const d = noWhy(d0);
     if (!d?.retirement?.unknown) return d;
@@ -365,6 +365,8 @@ test("ha (b) fix P1: the score's next step under the reason, unless Next steps a
     assert.equal(r.nextSteps.some((s) => s.detail === FIX), inSteps, `${name}: the step among Next steps`);
     assert.deepEqual([g.why, g.step], ["No goals with a date yet.", inSteps ? undefined : FIX], name);
     const t = await z2Draw(plan, T);
+    // (c3 fix P1, on purpose: the freelancer has no spending, so Plan health shows no score and the sheet no parts table)
+    if (name === "freelancer") { assert.match(t, /Plan health: no score yet The score appears once the plan knows what you spend\./); assert.equal(t.split(FIX).length - 1, 0); continue; }
     assert.equal(t.split(FIX).length - 1, 1, `${name}: the step said once on the sheet`);
     assert.match(t, inSteps ? /Goals No goals with a date yet\. 0 out of 5 / : /Goals No goals with a date yet\. Add what you are saving for, with a date, on the Goals page\. 0 out of 5 /, name);
   }

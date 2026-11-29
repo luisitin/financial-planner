@@ -43,6 +43,8 @@ const clamp01 = (x) => Math.min(1, Math.max(0, x));
  *            its link opens that person's row on the Social Security page, where "won't get it" is }],
  *   gains: parts sorted by points missing (largest first),
  *   scored: false until the plan holds people, accounts and income or spending (the view then says "No score yet")
+ *   notYet?: { spending (true: no spending in the plan), parts: [ids of parts not measured yet, goals left out] }, only on a
+ *           scored plan with no spending or two or more parts not measured: the score is not shown yet (p1-02, 2026-11-26)
  * }
  * A part the plan cannot judge yet scores 0 with status "unknown" and a fix that says what to add.
  */
@@ -241,7 +243,17 @@ export function compute(plan, params = {}) {
   // instead of a failing grade for a plan not started (OV-4); the parts are still worked out, for the fold below.
   const P = (k) => (Array.isArray(plan?.[k]) ? plan[k].length : 0);
   const scored = (plan?.household?.people ?? []).length > 0 && P("accounts") > 0 && (P("expenses") > 0 || P("income") > 0 || P("transactions") > 0);
-  return { ready: true, missing: [], score, band, parts, gains, scored };
+  // notYet: a scored plan whose score would still rest on too little (review 2026-11-26, p1-02: "Needs work: 21 out of 100"
+  // beside "We can't tell yet whether your money lasts" for a plan with no spending). No spending in the plan (pay alone is
+  // not enough), or two or more parts that cannot be measured yet, each cause counted once (goals left out: a plan may have none on purpose). The
+  // score and every part are worked out as before; the page and the yearly review say "No score yet" while it is set.
+  // The parts are counted as the person reads them: every row that says "Not scored yet" counts, Protection waiting on
+  // Retirement too (c3 fix P2: "Needs work: 43 out of 100" above two "Not scored yet" rows worth 40 points). A part whose
+  // points wait on another part's ask (`askedIn`) is not a row of its own (ha2), so it is not counted twice.
+  const unmeasured = parts.filter((p) => p.status === "unknown" && p.id !== "goals" && !p.askedIn).map((p) => p.id);
+  const noSpending = !(P("expenses") > 0 || P("transactions") > 0);
+  const notYet = scored && (noSpending || unmeasured.length >= 2) ? { spending: noSpending, parts: unmeasured } : null;
+  return { ready: true, missing: [], score, band, parts, gains, scored, ...(notYet ? { notYet } : {}) };
 }
 
 /**

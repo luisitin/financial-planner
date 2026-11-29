@@ -11,6 +11,10 @@ import { unknownParts } from "../../retirement/projection/compute.js";
 // a typed name as typed; someone else left without a name stays as they are (round 7, 2026-11-06)
 const said = (p) => (p.role === "self" || !isYou(p.name) ? nameIn(p.name) : p.name);
 
+/** Why the Plan health page shows no score yet, in the summary's words (c3 fix P1/G1; the yearly review says the same). */
+const NOT_YET = { spending: "it needs what you spend", parts: "it needs two of its parts worked out first", basics: "it needs who you are, what you own and what you spend" };
+const NOT_YET_LINE = { spending: "The score appears once the plan knows what you spend.", parts: "The score appears once more of its parts can be worked out.", basics: "The score appears once the plan knows who you are, what you own and what you spend." };
+
 export function render(page, ctx) {
   const { ui, fmt, plan } = ctx;
   const cur = plan.meta.currency;
@@ -50,7 +54,7 @@ export function render(page, ctx) {
       // not known yet: Will the money last?'s own words for its two cases (told us nothing, or told us nothing is saved; z2)
       r.ready && r.unknown ? `Retirement: not known yet. ${unknownParts({ nothingSaved: !!r.nothingSaved }, "whether the money will last").sentence}` : null,
       r.ready && !r.unknown ? (r.success ? `At the plan's own assumptions the money lasts to ${r.lastsTo}, leaving about ${big(r.endReal)} in today's dollars` : `At the plan's own assumptions the money runs out in ${r.shortYear}${r.shortAge ? `, at ${r.shortAge}` : ""}`) + (r.chance !== null ? `; in ${pct(r.chance)} of ${r.paths.toLocaleString("en-US")} pretend futures it lasts.` : ".") : null,
-      d.health ? `Plan health: ${d.health.score} out of 100 (${d.health.band.toLowerCase()}).` : null,
+      d.health ? (d.health.notYet ? `Plan health: no score yet (${NOT_YET[d.health.notYet]}).` : `Plan health: ${d.health.score} out of 100 (${d.health.band.toLowerCase()}).`) : null,
     ].filter(Boolean).join(" ");
     sheet.append(
       ui.h("h1", {}, "Financial plan summary"),
@@ -119,7 +123,10 @@ export function render(page, ctx) {
     // health page says it, not "0 out of 25"; every other part keeps its points, as on every sheet; z2 and its fix round, M2)
     // (a part the score could not judge for its own reason, Goals with no dated goal, says that reason under its name in the
     // score's words, as a guess mark sits under a figure, and the score's next step for it when Next steps above do not; ha (b))
-    if (d.health) sheet.append(section(ui, `Plan health: ${d.health.score} out of 100`,
+    // no score yet on the Plan health page: one line, no score and no points table (c3 fix P1/G1)
+    // (two parts not measured: the parts' table stays, as the Plan health page keeps "The 7 parts" one tap away; no total)
+    if (d.health?.notYet && d.health.notYet !== "parts") sheet.append(section(ui, "Plan health: no score yet", NOT_YET_LINE[d.health.notYet]));
+    else if (d.health) sheet.append(section(ui, d.health.notYet ? "Plan health: no score yet" : `Plan health: ${d.health.score} out of 100`, d.health.notYet ? NOT_YET_LINE.parts : null,
       rtable(ui, [{ label: "Part", get: (p) => (p.why ? ui.h("span", {}, p.title, ui.h("span", { class: "rp-sub", style: { display: "block" } }, p.step ? `${p.why} ${p.step}` : p.why)) : p.title) }, { label: "Points", num: true, get: (p) => (p.notKnown ? "not known yet" : `${Number.isInteger(p.points) ? p.points : p.points.toFixed(1)} out of ${p.max}`) }], d.health.parts)));
 
     const as = d.assumptions;

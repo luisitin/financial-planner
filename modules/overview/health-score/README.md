@@ -287,3 +287,22 @@ yearly review's steps, with 452408a's words put back (`tests/health-score-words.
 (`invariance.json`), and every score, band and part's points are the same without putting anything back. The three digest
 tests that read the score's words (`tests/one-answer-invariance.test.mjs`, `tests/chance-draws-invariance.test.mjs`, Plan
 summary's z2) put the same words back.
+
+## No score yet on too little (usability review 2026-11-26, p1-02)
+
+`compute` adds `notYet: { spending, parts }` (and nothing else changes: score, band and parts are worked out as before)
+when a scored plan has no spending in it (no Expenses row and no bank file; pay alone is not enough), or two or more parts
+that cannot be measured yet. Each cause counts once: a part whose points wait on another part's ask (`askedIn`) and
+Protection while Retirement is not known count with the part they wait on; Goals is left out (a plan may have none on
+purpose). The page then reads "No score yet", one line (`notYetWords`: "Your score appears once the plan knows what you
+spend. One figure does it." or the parts by name and the first one's step) and one filled button ("Add what goes out ›"
+or "Open <page> ›"); the seven parts are "7 more parts" and "How this is worked out". Sam half way through the questions
+(21 points, no spending) reads "No score yet"; the Garcia family (76), Pat and Lee (92) and the retired couple (76) keep
+theirs. The yearly review says "not yet" too. Plan summary and the plan critic still print the number (not this track's
+files).
+
+Fix round (c3 P2, P18): the parts are counted as the person reads them. Every part reading "Not scored yet" counts,
+Protection waiting on Retirement too (a grade "Needs work: 43 out of 100" sat above two such rows worth 40 points); a part
+whose points wait on another part's ask (`askedIn`) is not a row of its own and is not counted twice. Sam at the end of the
+questions now has no score until Retirement can be worked out. The fold under "No score yet" is "The 7 parts", not "7 more
+parts" (none is shown above it).
