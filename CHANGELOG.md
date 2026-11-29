@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- [design:claude-b] Expenses: "Set your month in one number" and "See or change each bill" are now two quiet rows of one card under the answer, with their contents inside the card; the first is called "Just one number".
 - [design:claude-b] Life insurance: on a step of the plan path "More on this" is one shut row, so the way on stays near the top; off the path it asks "What else could go wrong?" and leads to Stress tests. Its two folds are drawn like every other.
 - [design:claude-b] The last folds written by hand now behave like every other: "What this answer rests on" on Will the money last? opens with the Settings tick "Show how answers are worked out" and stays as you left it on this phone; "More settings" there and "All the numbers" on Assumptions are drawn the same way. Same words, same figures.
 - [design:claude-b] Social Security leads with the simplest way: type the monthly amount from your statement and pick the age to start; pasting the ssa.gov earnings record is one tap away under "More details (optional)" (and opens by itself once a record is on file). If an earnings record is on file, the amount box now says it is not counted and how to use it instead; Save with nothing typed saves nothing and says what to type; a plan with no adults yet says only what the page is for, over "Add the people in your home". No figure changes.

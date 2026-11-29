@@ -336,47 +336,39 @@ test("part 3 review: the tiles say bills you have to pay and could be cut; a too
 });
 
 // verify 2026-11-06: with the bill list folded (many bills, most our guesses), a save re-draws the page: the list must stay open and the
-// confirmation must sit outside the fold, or the person sees the fold shut and no word that the bill was added
+// confirmation must sit outside the fold, or the person sees the fold shut and no word that the bill was added.
+// (uc-c2 item 9, 2026-11-26: the list is the part "See or change each bill" of the card of parts, drawn by core/ui/more.js; the
+// test draws the page with the real kit on the fake DOM)
 test("verify: adding a bill with the list folded keeps it open and shows the confirmation above the fold", async () => {
+  const { FakeElement, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
+  FakeElement.prototype.reset ??= function () {};
+  const ui = await import("../../../core/ui/dom.js");
   const { render } = await import("./view.js");
   const { markGuess } = await import("../../../core/estimate/index.js");
-  const mkNode = (tag, kids = []) => {
-    const n = { tag, kids: [], style: {}, append(...k) { for (const c of k.flat(Infinity)) if (c !== null && c !== undefined && c !== false) n.kids.push(c); },
-      replaceChildren(...k) { n.kids = []; n.append(...k); }, remove() {}, scrollIntoView() {}, querySelector() { return null; }, set innerHTML(v) { n.kids = []; void v; },
-      get textContent() { return n.kids.map((c) => (typeof c === "object" ? c.textContent : String(c))).join(" "); } };
-    n.append(...kids); return n;
-  };
-  const isAttrs = (a) => a && typeof a === "object" && !Array.isArray(a) && !("kids" in a);
   const T = "2026-11-02";
   const plan = emptyPlan();
   plan.meta.currency = plan.meta.currency ?? "USD";
   plan.expenses = ["housing", "utilities", "groceries", "transport", "insurance", "dining", "shopping"].map((k) => ({ id: `setup-x-${k}`, name: k, category: k, amount: 100, period: "monthly", essential: true }));
   for (const x of plan.expenses) markGuess(plan, `expenses[${x.id}].amount`, { key: `spend.${x.category}`, value: 100, unit: "month", sigma: 0.25, dataAsOf: T }, T);
-  let submit = null, addClick = null;
-  const ui = { h: (tag, a, ...k) => mkNode(tag, isAttrs(a) ? k : [a, ...k]), card: (t, ...k) => mkNode("card", [t, ...k]),
-    button: (l, onClick) => { if (/Add another expense/.test(l)) addClick = onClick; return mkNode("button", [l]); }, notice: (lv, t) => mkNode("notice", [t]),
-    row: (...k) => mkNode("row", k), stat: (l, v, s) => mkNode("stat", [l, v, s]), form: (f, v, onSubmit) => { submit = onSubmit; return mkNode("form"); },
-    field: (l, c) => mkNode("field", [l, c]), select: () => mkNode("select"), uid: () => "u1", confirm: () => false };
-  const draw = (p, update) => { const root = mkNode("root"); render(root, { ui, fmt: { ...fmt, today: () => T }, plan: p, store: { update }, computeOf: () => null, route: { query: {} } }); return root; };
-  const fold = (root) => root.kids.find((c) => c && c.tag === "details");
-  const first = draw(plan, () => {});
+  let updated = null;
+  const draw = (p) => { const root = new FakeElement("main"); render(root, { ui, fmt: { ...fmt, today: () => T }, plan: p, modules: new Map(), store: { get: () => p, update: (fn) => { updated = structuredClone(p); fn(updated); } }, computeOf: () => null, route: { query: {}, rest: [] } }); return root; };
+  const fold = (root) => root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "bills");
+  const first = draw(plan);
   assert.equal(fold(first).open, false, "7 bills, all our guesses: the list starts folded");
   // the Add button lives inside the fold; open the form, then save through the form's own handler
-  addClick();
-  let next = null;
-  submit({ name: "Gym", category: "fun", amount: 40, period: "monthly", essential: false, inflates: true, startDate: "", endDate: "" });
-  // the store mock hands back the new plan; the shell then draws the page again
-  const saved = structuredClone(plan); saved.expenses.push({ id: "u1", name: "Gym", category: "fun", amount: 40, period: "monthly", essential: false });
-  // (the real handler called store.update with a draft function; run it on a copy to be sure it adds one row)
-  const probe = structuredClone(plan); let ran = false;
-  const second = draw(saved, () => { ran = true; });
+  first.all().find((e) => e.tagName === "BUTTON" && /Add another expense/.test(textOf(e))).click();
+  const f = fold(first).all().find((e) => e.tagName === "FORM");
+  f.querySelector("input").value = "Gym";
+  f.all().find((e) => e.getAttribute("name") === "amount").value = "40";
+  f.dispatch("submit");
+  assert.ok(updated.expenses.some((x) => x.name === "Gym" && x.amount === 40), "the form's own Save added the bill");
+  const second = draw(updated);
   assert.equal(fold(second).open, true, "after a save the list stays open");
-  const outside = second.kids.filter((c) => c && c.tag === "div" && /Gym added\./.test(c.textContent));
-  assert.equal(outside.length, 1, "the confirmation is a child of the page, not of the fold");
-  assert.ok(!/Gym added\./.test(fold(second).textContent), "and not hidden inside the fold");
-  void next; void probe; void ran;
+  const said = second.all().filter((e) => e.classList.contains("notice") && /Gym added/.test(textOf(e)));
+  assert.equal(said.length, 1, "one confirmation");
+  assert.ok(!fold(second).all().includes(said[0]), "and not hidden inside the fold");
   // the notice shows once: the next draw has no pending word and the list folds again
-  assert.equal(fold(draw(plan, () => {})).open, false);
+  assert.equal(fold(draw(plan)).open, false);
 });
 
 // ---- round 8 batch 6 review (money 1 and 2): which Debts payments the month carries, and how much of each ----------------
@@ -501,7 +493,9 @@ async function drawSpending(plan0, today = "2026-11-15") {
   const p = migrate(structuredClone(plan0)), root = new FakeElement("main");
   render(root, { ui, fmt: { ...fmt, today: () => today }, plan: p, modules: new Map(), route: { query: {}, rest: [] }, go() {}, announce() {}, computeOf: () => null, store: { get: () => p, update() {} } });
   const pics = root.all().filter((e) => e.tagName === "SVG");
-  const card = (t) => root.querySelectorAll("section").find((s) => s.querySelectorAll("h2").some((h) => textOf(h).trim() === t)) ?? null;
+  // (uc-c2 item 9: the list and "Where it goes" are sections inside the bills part, not cards of their own: the list is .ex-list,
+  // "Where it goes" has a small h3)
+  const card = (t) => (t === "Expenses" ? root.querySelector(".ex-list") : root.querySelectorAll("section").find((s) => s.querySelectorAll("h2").concat(s.querySelectorAll("h3")).some((h) => textOf(h).trim() === t)) ?? null);
   return { root, plan: p, pics, said: pics.map((s) => [s.getAttribute("data-spark"), s.getAttribute("aria-label")]), card, textOf };
 }
 

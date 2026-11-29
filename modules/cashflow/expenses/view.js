@@ -22,6 +22,7 @@ export function groupNamesWords(names, max = 4) {
 }
 import { missingCard, fillCard, registryOf, sayNotice } from "../../overview/guesses/view.js";
 import { progress } from "../../../core/ui/spark.js";
+import { part, parts } from "../../../core/ui/more.js";
 
 /** A share of the month as whole percent in words: "34%", and "under 1%" for a sliver (never "0%" for something paid). */
 export const shareWords = (share) => (share > 0 && share < 0.005 ? "under 1%" : `${Math.round(share * 100)}%`);
@@ -94,7 +95,8 @@ export function render(root, ctx) {
   // "Set your month in one number" (owner, 2026-11-07): the month said as what is left over in checking, or as one spending
   // figure; the other is worked out and written into the same rows Get started's spending question writes (setup compute.js
   // applyLeftOver / applyMonthTotal). The bills typed on this page stay; the rows are what is not listed here.
-  const monthCard = () => {
+  // (p2-expenses-folds-look, 2026-11-26: a part of the one card under the answer, drawn by more.js, not a blue hand-written fold)
+  const monthPart = () => {
     if (!d.income) return null;
     const m = (v) => fmt.money(Math.round(v), cur);
     const note = nba?.ready ? nba.spare.fromLeft : null;
@@ -158,15 +160,12 @@ export function render(root, ctx) {
       ui.h("button", { type: "button", class: `chip${know === k ? " on" : ""}`, role: "radio", "aria-checked": String(know === k), onClick: () => { know = k; host.replaceChildren(); drawChoice(); drawForm(); } }, label)));
     drawChoice(); drawForm();
     const moved = note ? nba.spare.leftOver - note.left : 0;
-    const details = ui.h("details", { class: "fold ex-fold" },
-      ui.h("summary", {}, ui.h("span", { class: "fold-title" }, "Set your month in one number"), ui.h("span", { class: "fold-status" }, note ? (note.left < 0 ? `checking down ${m(-note.left)} a month` : `${m(note.left)} left over a month`) : "leftover or spending"), ui.h("span", { class: "fold-chev", "aria-hidden": "true" }, "›")),
-      ui.h("div", { class: "fold-body" },
-        ui.h("p", { class: "muted small" }, "Not sure of every bill? Tell us what is left over in a normal month, or what you spend in all, and we work out the other."),
+    return { id: "month", kind: "own", title: "Just one number", says: note ? (note.left < 0 ? `checking down ${m(-note.left)}` : `${m(note.left)} left over`) : "instead of each bill", open: !!note,
+      body: [
+        ui.h("p", { class: "muted small" }, "Give one total instead of bill by bill: tell us what is left over in a normal month, or what you spend in all, and we work out the other."),
         // below zero with goals, what makes the shortfall is said too ("Your goals take another $300 ...": left2 fix round 1, L-3)
         note ? ui.h("p", { class: "small" }, `Your spending was worked out on ${dayWords(note.on)} from ${leftFromWords(note.left, m)}${nba.spare.goalSaving >= 1 && note.left > 0 ? `, of which your goals take ${m(nba.spare.goalSaving)} a month` : ""}.${Math.abs(nba.spare.leftOver - note.left) < 10 ? leftGoalsWords(note.left, nba.spare.goalSaving, m) : ""}`, Math.abs(moved) >= 10 ? ` Your pay, tax, bills or saving have changed since, so what is left over now reads ${nba.spare.leftOver < 0 ? `checking going down ${m(-nba.spare.leftOver)} a month` : m(nba.spare.leftOver)}. The spending stays as we worked it out. If ${note.left < 0 ? "that" : m(note.left)} is still right, type it again below and we will update your spending.` : "") : null,
-        choice, formHost, host));
-    details.open = !!note;
-    return details;
+        choice, formHost, host] };
   };
   let editing = null;
   // "Where it goes" is drawn (two bills share a kind): its rows carry the share bars, so the bills below carry none
@@ -215,12 +214,12 @@ export function render(root, ctx) {
   // short lists and lists the person has mostly typed stay open. Every action that needs the list or the form opens it.
   // (billsFoldOpen in compute.js: counted by bills, so a plan fresh from Get started opens short)
   const shortOpen = billsFoldOpen(plan, d.items);
-  const foldBody = ui.h("div", { class: "fold-body" });
-  const fold = ui.h("details", { class: "fold ex-fold" }, ui.h("summary", {}, ui.h("span", { class: "fold-title" }, "See or change each bill"), ui.h("span", { class: "fold-status" }, `${d.count} ${d.count === 1 ? "bill" : "bills"}`), ui.h("span", { class: "fold-chev", "aria-hidden": "true" }, "\u203a")), foldBody);
+  const foldBody = ui.h("div", { style: { display: "grid", gap: "12px" } });
   // a save, edit or remove just happened inside the list: keep it open after the re-render, and show the confirmation above the
   // fold (inside a closed fold it was hidden: verify 2026-11-06)
-  fold.open = shortOpen || !!pending;
-  const openFold = () => { fold.open = true; };
+  const billsOpen = shortOpen || !!pending;
+  let fold = null;   // the bills part, once drawn
+  const openFold = () => { if (fold) fold.open = true; };
   const backKey = /^[a-z0-9-]+\/[a-z0-9-]+$/.test(ctx.route?.query?.back ?? "") ? ctx.route.query.back : null;
   const backMod = backKey ? ctx.modules?.get?.(backKey) : null;
   landedHere = !!backMod;
@@ -253,7 +252,7 @@ export function render(root, ctx) {
     // Our guesses for you (C5 hand-off N4, C4). Without one, the Dashboard's card as before (C7 UX review 8)
     if (offer?.some((x) => x.case === "goal")) { try { offer = fillOffers(plan, { ...gOpts, ignoreLater: true, only: "spend" }); } catch { offer = null; } if (!offer?.length) offer = null; }
     if (missingSaid) { root.append(sayNotice(ctx, missingSaid, (kind, text, undo = null) => { missingSaid = { kind, text, undo }; })); missingSaid = null; }
-    { const mc = monthCard(); if (mc) root.append(mc); }
+    { const mp = monthPart(); if (mp) root.append(part(ctx, { ...mp, card: true })); }
     const spendOnly = offer?.length === 1;
     offered = !!offer;
     if (offer) root.append(fillCard(ctx, offer, { reg, today: fmt.today(), only: spendOnly ? "spend" : null, ignoreLater: true, title: spendOnly ? "Not sure what you spend?" : null,
@@ -269,7 +268,6 @@ export function render(root, ctx) {
       `Next year about ${fmt.money(d.guessedMonthly > 0 ? Number(d.nextYear.toPrecision(3)) : d.nextYear, cur)} once prices rise.` +
       (d.oneTime ? ` One-time costs coming up: ${fmt.money(d.oneTime, cur)}, not in the monthly total.` : "")),
     ));
-    { const mc = monthCard(); if (mc) root.append(mc); }
     // "Is something missing?" (spec 11.6): the list typed here is far below what households like this spend; one question with
     // our guesses for the rows not listed (overview/guesses spendMissing; nothing is written before a tap)
     const sayMissing = (kind, text, undo = null) => { missingSaid = { kind, text, undo }; };
@@ -347,11 +345,10 @@ export function render(root, ctx) {
       for (const [tile, pct] of [[mustTile, a], [cutTile, b]]) { const bar = progress(pct / 100, { label: tileShareWords(pct) }); if (bar) tile.append(ui.h("div", { style: { marginTop: "8px" } }, bar)); }
     }
     foldBody.append(ui.row(mustTile, cutTile));
-    root.append(out, fold);
     const activeCount = d.items.filter((x) => x.active).length;
     // one row per kind (Get started's seven rows): "Where it goes" would only repeat the list below it
     whereShown = d.byCategory.length > 0 && d.byCategory.length < activeCount;
-    if (whereShown) foldBody.append(ui.card("Where it goes",
+    if (whereShown) foldBody.append(ui.h("section", { class: "ex-sec" }, ui.h("h3", {}, "Where it goes"),
       ui.h("ul", { class: "page-list" }, d.byCategory.map((c) => { const b = barOf(c); return ui.h("li", {},
         ui.h("span", { class: "ic" }, c.icon),
         ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, b.label), ui.h("div", { style: { margin: "6px 0 0" } }, progress(c.share, { label: shareBarWords(b.label, c.share), tone: b.ours ? "muted" : "accent" }))),
@@ -432,7 +429,7 @@ export function render(root, ctx) {
       const bar = progress(x.monthly / biggest, { label: shareBarWords(x.name, share), tone: ours ? "muted" : "accent", track: false });
       return bar ? ui.h("div", { style: { margin: "6px 0 0" } }, bar) : null;
     };
-    foldBody.append(ui.card("Expenses",
+    foldBody.append(ui.h("section", { class: "ex-sec ex-list" },
       ui.h("ul", { class: "page-list" }, rows.map((x) => ui.h("li", { role: "button", tabindex: "0", style: { cursor: "pointer", opacity: x.active ? 1 : 0.6 },
         onClick: () => { editing = plan.expenses.find((y) => y.id === x.id); showForm = true; openFold(); drawForm(); formHost.scrollIntoView({ behavior: "smooth", block: "start" }); },
         onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } } },
@@ -443,11 +440,16 @@ export function render(root, ctx) {
       ui.h("p", { class: "muted small" }, d.guessedMonthly > 0 ? "Tap an expense to change it. Our guesses fill in what you haven't typed; as you type yours, the rest may adjust so the month stays near what households like yours spend in all." : "Tap an expense to change it."),
       formHost,
     ));
+    // the answer's parts, as rows of one card under it (p2-expenses-folds-look): "Just one number", then the list
+    const mp = monthPart();
+    const card = parts(ctx, mp, { id: "bills", kind: "item", title: "See or change each bill", says: `${d.count} ${d.count === 1 ? "bill" : "bills"}`, open: billsOpen, body: foldBody });
+    fold = card?.querySelector?.('[data-part="bills"]') ?? [...(card?.querySelectorAll?.("details") ?? [])].at(-1) ?? null;
+    root.append(out, card);
   } else {
     formCard.append(out, formHost);
     root.append(formCard);
   }
-  root.append(ui.h("style", {}, ".st.amount { text-align: right; } .ex-fold { margin: 0 0 14px; } .ex-fold > summary { border: 1px solid var(--line-2); border-radius: var(--radius-sm); padding: 6px 14px; background: var(--panel); } .ex-fold[open] > summary { margin-bottom: 12px; } .ex-fold .fold-body { padding-top: 12px; } .ex-fold .fold-body > .row { margin-bottom: 12px; } .ex-fold .fold-title { color: var(--accent-ink); } .ex-link { display: inline; padding: 14px 4px; margin: -14px 0; }"));
+  root.append(ui.h("style", {}, "[data-page='cashflow/expenses'] .st.amount { text-align: right; } [data-page='cashflow/expenses'] .ex-sec h3 { margin: 4px 0 0; font-size: var(--fs); } [data-page='cashflow/expenses'] .ex-link { display: inline; padding: 14px 4px; margin: -14px 0; }"));
   // opened at one expense: its form open and in view (the page scrolls itself, so the shell's "start at the top" gives way)
   if (askedEdit) { editing = askedEdit; showForm = true; openFold(); drawForm(); formHost.scrollIntoView({ block: "start" }); }
 }
