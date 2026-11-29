@@ -2,7 +2,7 @@
 // person's limits with a bar, what each adult may put in a Roth IRA directly, and the deadlines.
 import { compute, afterTaxRoom, afterTaxWords, setAfterTaxAnswer } from "./compute.js";
 import { nameIn, NameIn, nameOf, verbFor } from "../../../core/words.js";
-import { parts, choice } from "../../../core/ui/more.js";
+import { part, parts, choice } from "../../../core/ui/more.js";
 
 /** The after-tax part's id and its title (pinned in qa/first-view-lib.mjs PINNED_TITLES, with its reason). */
 export const AFTER_TAX_PART = "aftertax";
@@ -37,15 +37,41 @@ export function render(root, ctx) {
   const yearNote = hsaYear > d.limitsYear
     ? `IRS limits for ${d.limitsYear}, and the HSA limits already published for ${hsaYear}; the others stay at ${d.limitsYear}'s until the IRS publishes ${d.year}'s.`
     : `IRS limits for ${d.limitsYear}.`;
-  root.append(ui.h("section", { class: "card accent hero" },
-    ui.h("h1", {}, d.hasContributions ? (room > 0 ? `${money(room)} of tax-advantaged room left this year` : "Every account is filled to its limit") : `${d.year} contribution limits`),
-    ui.h("p", { class: "lede" }, d.hasContributions
+  // the limits this year, the FSA, 529 and gift figures: one quiet row under the answer (review 2026-11-26, p6-limits-blank:
+  // two seven-line paragraphs stood above everything)
+  const generalLimits = () => [
+    ui.h("p", { class: "small" }, `This year each person may put ${money(d.base["401k"])} into a 401(k), ${money(d.base.ira)} into IRAs (traditional and Roth together) and ${money(d.base.hsa)} into an HSA (${money(d.base.hsaFamily)} with family coverage). From age 50 you can put in more (from 55 for the HSA).`),
+    ui.h("p", { class: "small" }, `${yearNote} Employer matches do not count against the 401(k) limit; employer HSA money does count against the HSA limit.`),
+    ui.h("p", { class: "small" }, `Health FSA ${money(d.fsa.limit)}; 529 college plans have no yearly limit, but a gift of more than ${money(d.gift.exclusion)} a year to one child from one giver needs a gift tax return (or up to ${money(d.gift.superfund)} at once, counted over five years).`)];
+  const LIMITS_PART = { id: "limits", kind: "more", n: 3, noun: "limits", body: generalLimits };
+  // with no limit shown above it the row is "This year's limits", not "3 more limits" (c3 fix P18)
+  const otherLimits = () => ui.h("div", {}, parts(ctx, { id: "limits", kind: "item", title: "This year's limits", body: generalLimits }));
+  // no adult, or no income on file: the room cannot be said yet, so no verdict and no limits per person (p6-limits-blank: "You
+  // can put up to $7,500 in a Roth IRA directly" for a plan with nobody in it)
+  // (money already going in is an answer of its own: the room is worked from the dollar limits)
+  const noAdults = !d.people.length, noIncome = !noAdults && !d.hasContributions && !((d.roth?.magi ?? 0) > 0);
+  if (noAdults || noIncome) {
+    root.append(ui.h("section", { class: "card accent hero" },
+      // the heading says what its one button does (c3 fix P18: "Add who earns the money" over "Add your pay")
+      ui.h("h1", {}, noAdults ? "Add who earns the money to see your room" : "Add your pay to see your room"),
+      ui.h("p", { class: "lede" }, "Limits are per person, and the Roth one depends on income."),
+      ui.row(noAdults ? ui.h("a", { class: "btn", href: "#/household/people" }, "Add the people in your home ›") : ui.h("a", { class: "btn", href: "#/cashflow/income" }, "Add your pay ›"))));
+    root.append(otherLimits());
+    return;
+  }
+  const many = d.people.length > 1;
+  const head = d.totals.limit <= 0
+    ? `${many ? "Each of you can" : "You can"} put up to ${money(d.base.ira)} in an IRA this year`
+    : room > 0 ? `You have ${money(room)} of room left this year` : "Every account is filled to its limit";
+  const lede = d.totals.limit <= 0
+    ? "There is no 401(k), IRA or HSA on file yet. Add one on Net worth, or type what goes in on Retirement contributions."
+    : d.hasContributions
       ? `${money(d.totals.used)} a year is going into 401(k)s, IRAs and HSAs against ${money(d.totals.limit)} of limits for the accounts you have. ${room > 0 ? "Room in a tax-advantaged account is the cheapest place for the next dollar you save." : "Anything more goes to a taxable brokerage account."}`
-      : `This year each person may put ${money(d.base["401k"])} into a 401(k), ${money(d.base.ira)} into IRAs (traditional and Roth together) and ${money(d.base.hsa)} into an HSA (${money(d.base.hsaFamily)} with family coverage). From age 50 you can put in more (from 55 for the HSA). Enter what goes in on the Retirement contributions page to see the room left.`),
-    ui.h("p", { class: "muted small" }, `${yearNote} Employer matches do not count against the 401(k) limit; employer HSA money does count against the HSA limit. Health FSA ${money(d.fsa.limit)}; 529 college plans have no yearly limit, but a gift of more than ${money(d.gift.exclusion)} a year to one child from one giver needs a gift tax return (or up to ${money(d.gift.superfund)} at once, counted over five years).`),
-  ));
+      : "Nothing is going in yet, so all of it is open. Type what goes in on Retirement contributions to see what is left.";
+  root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, head), ui.h("p", { class: "lede" }, lede)));
   for (const w of d.warnings) root.append(ui.notice("warn", w));
-  for (const n of d.notes) root.append(ui.notice("info", n));
+  // (the "nothing on Retirement contributions yet" note is the hero's own line now)
+  for (const n of d.notes) if (d.hasContributions || !/^Nothing on the Retirement contributions page/.test(n)) root.append(ui.notice("info", n));
 
   const others = (p) => d.people.filter((q) => q !== p).map((q) => nameIn(q.name)).join(" and ");
   const noHsaWhy = (p) => d.hsa.coverage === "none"
@@ -117,10 +143,12 @@ export function render(root, ctx) {
         ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, title, x.over > 0 ? ui.h("span", { class: "pill warn" }, "over") : null)),
         ui.h("div", { class: "rec-sub" }, why.join(" ")));
     };
+    // the answer for each adult first; the income-limit rules one quiet row under it (p6-limits-blank)
     root.append(ui.card("Roth IRA: how much can go in directly",
-      ui.h("p", { class: "small" }, "A Roth IRA has an income limit. Under it, each adult can put in the full IRA amount; across a band of income the amount shrinks; above it nothing can go in directly. The income that counts is the total on the tax return before the standard deduction, with any traditional IRA deduction added back."),
-      ui.h("p", { class: "small" }, how),
       ui.h("ul", { class: "records" }, r.people.map(line)),
+      ui.h("div", { class: "folds" }, part(ctx, { id: "roth-how", kind: "how", body: () => [
+        ui.h("p", { class: "small" }, "A Roth IRA has an income limit. Under it, each adult can put in the full IRA amount; across a band of income the amount shrinks; above it nothing can go in directly. The income that counts is the total on the tax return before the standard deduction, with any traditional IRA deduction added back."),
+        ui.h("p", { class: "small" }, how)] })),
     ));
   }
   // after-tax money into Roth, the "mega backdoor" (gap list, next 60, item 28): one quiet row, only for a household with
@@ -128,12 +156,14 @@ export function render(root, ctx) {
   const at = afterTaxRoom(plan, { today: fmt.today() }, d);
   const saved = pending?.part === AFTER_TAX_PART ? pending : null;
   pending = null;
+  // the quiet rows of the page, one card: the other limits, then after-tax money into Roth (only with a 401(k) or 403(b) at work)
+  let afterTax = null;
   if (at.people.length) {
     const open = at.people.filter((x) => x.verdict === "ok" || x.verdict === "ask");
     const says = at.total > 0 ? roomSays(money, at.total, open.map((x) => x.verdict)) : at.people.every((x) => x.verdict === "full") ? "no room left" : "not possible";
-    root.append(ui.h("div", {}, parts(ctx, { id: AFTER_TAX_PART, kind: "own", title: AFTER_TAX_TITLE, set: at.set, says, open: !!saved,
-      body: () => afterTaxBody(ctx, at, { money, saved }) })));
+    afterTax = { id: AFTER_TAX_PART, kind: "own", title: AFTER_TAX_TITLE, set: at.set, says, open: !!saved, body: () => afterTaxBody(ctx, at, { money, saved }) };
   }
+  root.append(ui.h("div", {}, parts(ctx, LIMITS_PART, afterTax)));
   const hsaOff = d.people.some((p) => p.rows.some((r) => r.kind === "hsa" && !r.eligible));
   root.append(ui.card("Deadlines",
     ui.h("ul", { class: "records" }, d.deadlines.map((x) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, x.label), ui.h("span", { class: "rec-value" }, fmt.date(x.date))), ui.h("div", { class: "rec-sub" }, x.note)))),

@@ -73,3 +73,23 @@ test("needButtons: quiet makes the one button outlined; a list nothing is typed 
   assert.ok(!q.querySelectorAll("a").some((a) => a.className === "btn"));
   assert.equal(needButtons(ui, ["the plan is longer than the history on file"]), null);
 });
+
+// ---- 2. p6-limits-blank: no verdict for a plan with nobody in it or no pay ---------------------------------------------------
+test("Contribution limits: an empty plan asks for the people, one filled button, no Roth verdict; a plan with an adult and no pay asks for the pay", async () => {
+  const e = await drawn("investments/limits", null);
+  assert.match(e.text, /^Add who earns the money to see your room Limits are per person, and the Roth one depends on income\. Add the people in your home › 3 more limits/);
+  assert.deepEqual(e.filled, ["Add the people in your home ›"]);
+  assert.doesNotMatch(e.text, /Roth IRA directly|Under the income limit/);
+  const noPay = migrate(emptyPlan()); noPay.household.people = [{ id: "a", name: "Riley", role: "self", birthDate: "1995-04-02" }];
+  const n2 = await drawn("investments/limits", noPay);
+  assert.deepEqual(n2.filled, ["Add your pay ›"]);
+  assert.doesNotMatch(n2.text, /Roth IRA directly/);
+});
+test("Contribution limits with a plan: the hero is the answer; the 529, FSA and gift text and the Roth rules are one quiet row each", async () => {
+  const r = await drawn("investments/limits", fam());
+  assert.match(r.text, /^You have \$40,680 of room left this year /);
+  const shut = r.root.all().filter((e) => e.tagName === "DETAILS").map((e) => [e.dataset.part, e.hasAttribute("open")]);
+  assert.deepEqual(shut.filter(([id]) => id === "limits" || id === "roth-how"), [["roth-how", false], ["limits", false]]);
+  const sam = await drawn("investments/limits", samMid());
+  assert.match(sam.text, /^You can put up to \$7,500 in an IRA this year There is no 401\(k\), IRA or HSA on file yet\./);
+});

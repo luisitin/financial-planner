@@ -543,12 +543,14 @@ test("a tap on an answer saves it at once, the green line names the new answer, 
 test("S11: after a save only the saved part changes: a tap opens After-tax money into Roth on the redraw, and no other part opens or shuts", async () => {
   await fresh();
   const page = await livePage(await familyOf());
-  assert.deepEqual(page.open(), { aftertax: false });
+  // (review 2026-11-26, p6-limits-blank: the other limits and the Roth income rules are quiet rows too)
+  const shut = { "roth-how": false, limits: false, aftertax: false };
+  assert.deepEqual(page.open(), shut);
   page.tap("afterTax", "Yes");
-  assert.deepEqual(page.open(), { aftertax: true }, "the saved part stays open (R17)");
+  assert.deepEqual(page.open(), { ...shut, aftertax: true }, "the saved part stays open (R17)");
   // the next draw that is not after a save draws it as the page does
   page.draw();
-  assert.deepEqual(page.open(), { aftertax: false });
+  assert.deepEqual(page.open(), shut);
 });
 
 test("the page for an unnamed first adult says you and your; a full plan shows no questions; two adults at work each have their row", async () => {

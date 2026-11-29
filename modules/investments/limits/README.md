@@ -227,3 +227,16 @@ a date before the table, a malformed entry, no pay, "stuck" with the first answe
 (no row without a plan at work, shut on arrival, the title and status, no number box, a tap saves and names the answer,
 the plan changes only there); S11; invariance: compute() here and on Retirement contributions byte-identical to 461df76 over the fixtures, the
 empty plan and the 1,400 households (digests), and with the answers saved every page's compute() is unchanged.
+
+## First view (usability review 2026-11-26, p6-limits-blank)
+
+- No adult on People, or an adult with no pay and nothing going in: the hero is "Add who earns the money to see your room",
+  one line ("Limits are per person, and the Roth one depends on income.") and one filled button ("Add the people in your
+  home ›" or "Add your pay ›"); no limits per person and no Roth verdict. The general limits wait in "3 more limits".
+- Otherwise the hero is the answer: "You have $40,680 of room left this year" (the Garcia family), "You can put up to $7,500
+  in an IRA this year" when no 401(k), IRA or HSA is on file, or "Every account is filled to its limit".
+- The limits sentence, the employer-money notes and the FSA, 529 and gift figures are the quiet row "3 more limits"; the Roth
+  income-limit rules are "How this is worked out" under the Roth verdicts. No figure changed (compute.js untouched).
+
+Fix round (c3 P18): with no limit shown above it the row is "This year's limits"; with an adult and no pay the heading says
+what its button does, "Add your pay to see your room".
