@@ -4,7 +4,7 @@ import { compute, INCOME_TYPES, looksYearly, changeFrom, rentAfterCostsOf } from
 import { PERIOD_OPTIONS, periodLabel, payRhythm } from "../../../core/math/periods.js";
 import { takeHome } from "../paycheck/compute.js";
 import { part, choice } from "../../../core/ui/more.js";
-import { periodChips, foldStatus, incomeMoreWords } from "../expenses/short-form.js";
+import { periodChips, foldStatus, incomeMoreWords, savedWords, removeWithUndo, placeNote } from "../expenses/short-form.js";
 import { sectionsOf, sectionKey, asOne, itemize, unmarkOnAdd, rowLine, statusWords, sectionLine, holdWords, askWords, doneWords, itemizeWords, undoneWords, addWords, INTRO, PART_TITLE } from "./one-figure.js";
 
 // The shell re-renders after store.update, so a confirmation waits here for the next render.
@@ -77,10 +77,13 @@ export function render(root, ctx) {
     if (ch?.split) {
       const diff = ch.change;
       pending = `From ${fmt.date(clean.startDate)} ${clean.name} is ${each(clean)}${Math.abs(diff) >= 1 ? ` (${diff > 0 ? "+" : "-"}${fmt.money(Math.abs(diff), cur)} a month before tax)` : ""}. Until then it stays ${each(was)}. Both are on this page.`;
-    } else pending = was ? `Changes saved: ${clean.name}, ${each(clean)}.` : `${clean.name} added.`;
+    // the figure said back (j2-F44): "Weekend tutoring saved: $350 a month."
+    } else pending = savedWords(clean.name, was ? "saved" : "added", clean.amount, clean.period, (v) => fmt.money(v, cur));
+    const newId = ui.uid();
     // another line of a kind kept as one figure lists that kind item by item again (gap next-60 #11)
     const unmark = !was ? sectionsOf(plan).find((s) => s.mode === "one" && s.key === sectionKey(clean)) : null;
     if (unmark) pending = `${pending} ${addWords(unmark.name)}`;
+    pending = { text: pending, at: { after: was ? was.id : newId } };
     store.update((p) => {
       p.income = p.income ?? [];
       if (was) {
@@ -94,7 +97,7 @@ export function render(root, ctx) {
           // Side income's careful figure is for uneven pay that repeats: a line changed to another kind or to one time drops it
           if (clean.type !== "business" || clean.period === "once") delete p.income[i].countOn;
         }
-      } else { p.income.push({ id: ui.uid(), ...clean }); if (unmark) unmarkOnAdd(p, p.income.at(-1)); }
+      } else { p.income.push({ id: newId, ...clean }); if (unmark) unmarkOnAdd(p, p.income.at(-1)); }
     });
   };
   // one form: the add form under the list, or an income's own form right under its row (ui.openUnder), never both open
@@ -124,11 +127,12 @@ export function render(root, ctx) {
       x ? null : ui.h("h2", {}, "Add an income"),
       ask,
       f,
+      // removed at once, the green line with an outlined Undo where the row stood (p2-remove-browser-dialog-no-undo, j2-F14)
       x ? ui.h("p", { style: { marginTop: "12px" } }, ui.button(`Remove ${x.name}`, () => {
-        if (!ui.confirm(`Remove ${x.name}?`)) return;
         editing = null;
-        pending = `${x.name} removed.`;
-        store.update((p) => { p.income = (p.income ?? []).filter((y) => y.id !== x.id); });
+        const before = shownOrder[shownOrder.indexOf(x.id) - 1] ?? null;
+        const undo = removeWithUndo(ui, store, "income", x.id);
+        if (undo) pending = { text: `${x.name} removed.`, undo, name: x.name, id: x.id, at: { after: before } };
       }, { class: "danger" })) : null);
   };
   const drawForm = () => {
@@ -141,6 +145,7 @@ export function render(root, ctx) {
   };
   // an income's own form, in place under its row (p2-edit-form-far-and-long)
   const rowEls = new Map();
+  const shownOrder = [];   // the rows' ids in the order drawn: where a removed row stood
   let closeEdit = null;
   const editRow = (id) => {
     const x = (plan.income ?? []).find((y) => y.id === id), li = rowEls.get(id);
@@ -152,7 +157,16 @@ export function render(root, ctx) {
   drawForm();
 
   const out = ui.h("div");
-  if (pending) { const n = ui.notice("ok", pending); out.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
+  // the green line where the change was (under the saved row, or where a removed row stood, with its Undo); in the list it
+  // stays until the next change (c2-P4); elsewhere one with no Undo goes after 4 seconds, as before
+  let rowNote = null;
+  if (pending) {
+    const said = typeof pending === "string" ? { text: pending } : pending;
+    const n = ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: (r) => { pending = { text: ui.undoneWords(r, `${said.name} is back.`), at: { after: said.id } }; } } : {});
+    if (said.at && d.count > 0) rowNote = { n, after: said.at.after ?? null };
+    else { out.append(n); if (!said.undo) setTimeout(() => n.remove(), 4000); }
+    pending = null;
+  }
   if (d.count > 0) {
     const sub = (x) => {
       // a salary typed as a yearly figure is paid in paychecks: say how often (set on Paycheck), not "once a year"
@@ -183,12 +197,12 @@ export function render(root, ctx) {
       return ui.h("div", { class: "d" }, "Before the place's running costs (tax, insurance, upkeep): add it on ", link, " to count them.");
     };
     const rowLi = (x, attrs, ...kids) => { const li = ui.h("li", attrs, ...kids); rowEls.set(x.id, li); return li; };
-    const rows = [...d.items].sort((a, b) => Number(b.active) - Number(a.active) || b.monthly - a.monthly);
+    const rows0 = [...d.items].sort((a, b) => Number(b.active) - Number(a.active) || b.monthly - a.monthly);
+    const rows = rows0; shownOrder.push(...rows.map((x) => x.id));
     // a line that holds its kind as one figure says so ("One figure for your dividends and interest"; gap next-60 #11)
     const kinds = sectionsOf(plan);
     const oneLine = (x) => { const w = rowLine(plan, x, kinds); return w ? ui.h("div", { class: "d" }, w) : null; };
-    root.append(ui.card("Income sources",
-      ui.h("ul", { class: "page-list" }, rows.map((x) => rowLi(x, { role: "button", tabindex: "0", style: { cursor: "pointer", opacity: x.active ? 1 : 0.6 },
+    const listEl = ui.h("ul", { class: "page-list" }, rows.map((x) => rowLi(x, { role: "button", tabindex: "0", style: { cursor: "pointer", opacity: x.active ? 1 : 0.6 },
         onClick: () => editRow(x.id),
         onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } } },
         ui.h("span", { class: "ic" }, x.icon),
@@ -196,7 +210,10 @@ export function render(root, ctx) {
           // our guess (Get started left the amount blank; fixer round 1, ssg-L-6), as Net worth marks a guessed balance
           x.guessed ? ui.h("div", { class: "d" }, "Our guess for now: tap to type what arrives") : null),
         ui.h("span", { class: "st amount" }, !x.active ? ui.h("div", { class: "muted" }, x.upcoming ? "not yet" : "ended") : ui.h("div", {}, x.period === "once" ? fmt.money(x.amount, cur) : fmt.money(x.monthly, cur)), !x.active ? null : ui.h("div", { class: "muted small" }, x.period === "once" ? "one time" : "a month"), ui.h("div", { class: "muted small" }, "Edit \u203a")),
-      ))),
+      )));
+    if (rowNote && !placeNote(ui, listEl, rowEls, rowNote.n, rowNote.after)) out.append(rowNote.n);
+    root.append(ui.card("Income sources",
+      listEl,
       ui.h("p", { class: "muted small" }, "Tap an income to change it."),
       onePart(),
       out, formHost,

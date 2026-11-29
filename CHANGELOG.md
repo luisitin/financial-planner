@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- [design:claude-b] Expenses and Income: Remove takes a line off at once, without the browser's pop-up, and the green line where it stood ("Eating out removed.") has an Undo that puts it back exactly where it was. Every save or add says the figure back right under the line ("Eating out saved: $300 a month."), so a slip like "5,00" is seen.
 - [design:claude-b] Expenses and Income: tapping a line opens its form right under it, not a screen away, and the form is short: what it is, how much, how often as taps ("A month", "A week", "Every two weeks", "A year", "Other"), plus its kind and "I must pay this" on Expenses; the dates, the yearly raise and the rest wait under "More details (optional)", whose line says when they hold something ("Ana, raise 3% a year").
 - [design:claude-b] Expenses speaks one language: the top tile is "Going out each month", the must-pay tile "Must-pay bills", and every figure is "a month" (never "per month").
 - [design:claude-b] Expenses: each bill reads as its name and its amount a month, with one quiet line only when there is something new ("our guess: tap to type yours", "$220 every week", "ended 8/31/2026"); "Next year about $70,992 once prices rise" moved into "How this is worked out".

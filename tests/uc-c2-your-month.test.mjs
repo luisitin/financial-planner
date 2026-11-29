@@ -128,3 +128,61 @@ test("item 5: Income opens Ana's salary under its row with name, kind, amount an
   assert.deepEqual(shown(f).map((e) => e.getAttribute("name")), ["name", "type", "amount"]);
   assert.match(textOf(f.querySelector(".form-more")), /More details \(optional\).*Ana, raise 3(\.0)?% a year/);
 });
+
+// ---- items 3 and 8 (p2-remove-browser-dialog-no-undo, j2-F14, j2-F44): Remove at once with an Undo; the figure said back ------
+import { savedWords } from "../modules/cashflow/expenses/short-form.js";
+/** A page over a live store: every update replaces the plan, and draw() draws the page as the shell would after it. */
+function live(viewMod, plan0) {
+  const st = { plan: migrate(structuredClone(plan0)) };
+  const store = { get: () => st.plan, update: (fn) => { const c = structuredClone(st.plan); fn(c); st.plan = c; } };
+  let root = null;
+  const draw = () => { root = new FakeElement("main"); viewMod.render(root, { ui, fmt: { ...fmt, today: () => T }, plan: st.plan, modules: new Map(), route: { query: {}, rest: [] }, go() {}, announce() {}, computeOf: () => null, store }); return root; };
+  return { st, draw, root: () => root };
+}
+const button = (root, text) => root.all().find((e) => e.tagName === "BUTTON" && textOf(e).trim() === text);
+test("item 8: the green line says the figure back", () => {
+  assert.equal(savedWords("Eating out", "added", 150, "monthly", money), "Eating out added: $150 a month.");
+  assert.equal(savedWords("Rent", "saved", 1200, "monthly", money), "Rent saved: $1,200 a month.");
+  assert.equal(savedWords("Car insurance", "saved", 540, "quarterly", money), "Car insurance saved: $540 every three months.");
+  assert.equal(savedWords("Swim lessons", "added", 500, "once", money), "Swim lessons added: $500 one time.");
+});
+for (const [page, list, name] of [["expenses", "expenses", "Eating out"], ["income", "income", "Weekend photography"]]) {
+  test(`item 3: on ${page}, Remove ${name} takes it off at once (no pop-up); the green line where it stood has an Undo that puts it back exactly`, async () => {
+    FakeElement.prototype.reset ??= function () {};
+    if (!("parentElement" in FakeElement.prototype)) Object.defineProperty(FakeElement.prototype, "parentElement", { get() { return this.parentNode instanceof FakeElement ? this.parentNode : null; } });
+    const V = await import(`../modules/cashflow/${page}/view.js`);
+    const L = live(V, familyPlan(T));
+    const before = structuredClone(L.st.plan[list]);
+    const at = before.findIndex((x) => x.name === name);
+    let root = L.draw();
+    const row = root.all().find((e) => e.tagName === "LI" && e.getAttribute("role") === "button" && textOf(e).includes(name));
+    row.click();
+    const asked = []; globalThis.confirm = (q) => { asked.push(q); return true; };
+    button(root, `Remove ${name}`).click();
+    assert.equal(asked.length, 0, "no browser pop-up");
+    assert.ok(!L.st.plan[list].some((x) => x.name === name), "removed at once");
+    root = L.draw();
+    const note = root.all().find((e) => e.classList.contains("notice") && textOf(e).startsWith(`${name} removed.`));
+    assert.ok(note, "the green line");
+    assert.ok(note.closest(".ex-note"), "drawn in the list, where the row stood");
+    button(note, "Undo").click();
+    assert.deepEqual(L.st.plan[list], before, "the row is back: same id, same place, same fields");
+    assert.equal(L.st.plan[list][at].name, name);
+    root = L.draw();
+    assert.ok(textOf(root).includes(`${name} is back.`));
+  });
+}
+test("item 8: saving Eating out at $300 says 'Eating out saved: $300 a month.' right under its row", async () => {
+  const V = await import("../modules/cashflow/expenses/view.js");
+  const L = live(V, familyPlan(T));
+  let root = L.draw();
+  root.all().find((e) => e.tagName === "LI" && e.getAttribute("role") === "button" && textOf(e).includes("Eating out")).click();
+  const f = root.querySelector(".rec-form").querySelector("form");
+  f.all().find((e) => e.getAttribute("name") === "amount").value = "300";
+  f.dispatch("submit");
+  root = L.draw();
+  const note = root.all().find((e) => e.classList.contains("notice") && /Eating out saved: \$300 a month\./.test(textOf(e)));
+  assert.ok(note && note.closest(".ex-note"));
+  const li = note.closest(".ex-note"), ul = li.parentNode;
+  assert.match(textOf(ul.childNodes[ul.childNodes.indexOf(li) - 1]), /Eating out/);
+});

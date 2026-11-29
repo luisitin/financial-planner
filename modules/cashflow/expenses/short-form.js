@@ -114,3 +114,37 @@ export function guessCategory(name) {
   for (const [re, kind] of KIND_WORDS) if (re.test(t)) return kind;
   return null;
 }
+
+// ---------------------------------------------------------------- a note that repeats the figure (j2-F44)
+const EACH = { weekly: "a week", biweekly: "every two weeks", semimonthly: "twice a month", monthly: "a month", quarterly: "every three months", annual: "a year", once: "one time" };
+/** "Eating out added: $150 a month." / "Rent saved: $1,200 a month." -- the figure said back, so a slip ("5,00") is seen. */
+export const savedWords = (name, verb, amount, period, money) => `${name} ${verb}: ${money(Number(amount) || 0)} ${EACH[period] ?? "a month"}.`;
+
+// ---------------------------------------------------------------- Remove at once, with Undo (p2-remove-browser-dialog-no-undo, j2-F14)
+/**
+ * Take one row off a list of the plan at once (no browser pop-up) and return the Undo for its green line, or null when nothing
+ * was removed. The Undo (ui.undoable, core/ui/undo.js) puts the row back exactly: the same id, at the same place. The shape a
+ * later batch can lift as ui.removeWithUndo(store, list, id).
+ */
+export function removeWithUndo(ui, store, list, id) {
+  return ui.undoable(store, (dr) => { if (Array.isArray(dr[list])) dr[list] = dr[list].filter((x) => x?.id !== id); });
+}
+/**
+ * The green line drawn where the change was: as a list item right after the row `after` (its id), or at the top of the list
+ * (`after: null`), inside `ul`. rowEls maps a row's id to its <li>. -> true when placed. It stays until the page is drawn
+ * again (the next change): a line that went by itself after a few seconds moved the list under the thumb (c2-P4). It is
+ * brought below the top bar once drawn (c2-P14: a row added near the top of a long list landed under it).
+ */
+export function placeNote(ui, ul, rowEls, note, after) {
+  if (!ul) return false;
+  const li = ui.h("li", { class: "ex-note" }, note);
+  const prev = after ? rowEls.get(after) : null;
+  if (prev && prev.parentNode === ul) prev.after(li);
+  else if (after) return false;
+  else {
+    const first = [...rowEls.values()].find((e) => e.parentNode === ul);   // the top row (rowEls keeps the list's order)
+    if (first) first.before(li); else ul.append(li);
+  }
+  if (typeof document !== "undefined") ui.reveal?.(li, { block: "nearest" });
+  return true;
+}

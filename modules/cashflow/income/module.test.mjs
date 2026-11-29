@@ -418,7 +418,8 @@ test("one figure, the page: Item by item keeps the one line; adding another line
   assert.equal(a.updates, 1);
   assert.equal(a.plan.income.some((x) => x.oneFigure), false);
   a.draw();
-  assert.match(a.text(), /Bank bonus added\. Dividends and interest is item by item again: each source is on the list\./);
+  // (uc-c2 item 8, 2026-11-26: the green line says the figure back: "Bank bonus added: $25 every three months.")
+  assert.match(a.text(), /Bank bonus added: \$25 every three months\. Dividends and interest is item by item again: each source is on the list\./);
 });
 
 test("one figure: a support or other line whose name the retirement plan reads stays on its own (child support, money from your own accounts, a pension's name)", () => {

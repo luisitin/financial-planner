@@ -340,7 +340,8 @@ test("part 3 review: the tiles say bills you have to pay and could be cut; a too
 // confirmation must sit outside the fold, or the person sees the fold shut and no word that the bill was added.
 // (uc-c2 item 9, 2026-11-26: the list is the part "See or change each bill" of the card of parts, drawn by core/ui/more.js; the
 // test draws the page with the real kit on the fake DOM)
-test("verify: adding a bill with the list folded keeps it open and shows the confirmation above the fold", async () => {
+// (uc-c2 items 3 and 8, 2026-11-26: the green line now sits in the open list right under the row it is about, and says the figure)
+test("verify: adding a bill with the list folded keeps it open and shows the confirmation under the new row", async () => {
   const { FakeElement, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
   FakeElement.prototype.reset ??= function () {};
   const ui = await import("../../../core/ui/dom.js");
@@ -365,9 +366,10 @@ test("verify: adding a bill with the list folded keeps it open and shows the con
   assert.ok(updated.expenses.some((x) => x.name === "Gym" && x.amount === 40), "the form's own Save added the bill");
   const second = draw(updated);
   assert.equal(fold(second).open, true, "after a save the list stays open");
-  const said = second.all().filter((e) => e.classList.contains("notice") && /Gym added/.test(textOf(e)));
-  assert.equal(said.length, 1, "one confirmation");
-  assert.ok(!fold(second).all().includes(said[0]), "and not hidden inside the fold");
+  const said = second.all().filter((e) => e.classList.contains("notice") && /Gym added: \$40 a month\./.test(textOf(e)));
+  assert.equal(said.length, 1, "one confirmation, with the figure");
+  const li = said[0].parentNode, ul = li.parentNode;
+  assert.match(textOf(ul.childNodes[ul.childNodes.indexOf(li) - 1]), /Gym/, "right under the new row, in the open list");
   // the notice shows once: the next draw has no pending word and the list folds again
   assert.equal(fold(draw(plan)).open, false);
 });

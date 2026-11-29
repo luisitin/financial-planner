@@ -23,7 +23,7 @@ export function groupNamesWords(names, max = 4) {
 import { missingCard, fillCard, registryOf, sayNotice } from "../../overview/guesses/view.js";
 import { progress } from "../../../core/ui/spark.js";
 import { part, parts } from "../../../core/ui/more.js";
-import { periodChips, foldStatus, expenseMoreWords, guessCategory } from "./short-form.js";
+import { periodChips, foldStatus, expenseMoreWords, guessCategory, savedWords, removeWithUndo, placeNote } from "./short-form.js";
 
 /** A share of the month as whole percent in words: "34%", and "under 1%" for a sliver (never "0%" for something paid). */
 export const shareWords = (share) => (share > 0 && share < 0.005 ? "under 1%" : `${Math.round(share * 100)}%`);
@@ -275,10 +275,15 @@ export function render(root, ctx) {
   landedHere = !!backMod;
   // with a way back the line stays (its button must not leave under the thumb) and is drawn where the form was; without, as before
   let backNote = null;
+  // the green line: where the change was (under the saved row, or where a removed row stood, with its Undo: j2-F14) when the
+  // list is drawn, else above the parts card; in the list it stays until the next change (c2-P4); above the card one with no Undo goes after 4 seconds, as before
+  let rowNote = null;
   if (pending) {
-    const n = ui.notice("ok", pending);
+    const said = typeof pending === "string" ? { text: pending } : pending;
+    const n = ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: (r) => { pending = { text: ui.undoneWords(r, `${said.name} is back.`), at: { after: said.id } }; } } : {});
     if (backMod) { n.append(ui.h("div", { class: "row", style: { marginTop: "8px" } }, ui.h("a", { class: "btn", href: `#/${backKey}` }, `Back to ${backMod.title} ›`))); backNote = n; }
-    else { out.append(n); setTimeout(() => n.remove(), 4000); }
+    else if (said.at && d.count > 0) rowNote = { n, after: said.at.after ?? null };
+    else { out.append(n); if (!said.undo) setTimeout(() => n.remove(), 4000); }
     pending = null;
   }
 
@@ -415,12 +420,15 @@ export function render(root, ctx) {
       if (!clean.name) return;
       // our guess typed over: the person's now (said, since the box opened with our figure in it)
       const wasOurs = x && typeof x.id === "string" && isGuess(plan, `expenses[${x.id}].amount`);
-      pending = x ? (wasOurs ? `Changes saved: ${clean.name} is your figure now.` : "Changes saved.") : `${clean.name} added.`;
+      // the figure said back (j2-F44): "Eating out saved: $300 a month."
+      const id = x ? x.id : ui.uid();
+      const said = savedWords(clean.name, x ? "saved" : "added", clean.amount, clean.period, (v) => fmt.money(v, cur));
+      pending = { text: wasOurs ? `${said} It is your figure now.` : said, at: { after: id } };
       store.update((p) => {
         p.expenses = p.expenses ?? [];
         // saving the form makes its amount the person's, even when it is the figure we guessed (it stops being ours)
         if (x) { const i = p.expenses.findIndex((y) => y.id === x.id); if (i >= 0) { p.expenses[i] = { ...p.expenses[i], ...clean }; clearGuess(p, `expenses[${x.id}].amount`); } }
-        else p.expenses.push({ id: ui.uid(), ...clean });
+        else p.expenses.push({ id, ...clean });
       });
     }, { submitLabel: x ? "Save changes" : "Add expense", resetAfter: !x, onCancel });
     periodChips(ui, f);
@@ -440,10 +448,11 @@ export function render(root, ctx) {
         backMod ? ui.h("a", { href: `#/${backKey}`, style: { display: "inline-flex", alignItems: "center", minHeight: "44px" } }, `Back to ${backMod.title} \u203a`) : null) : null,
       ours ? ui.h("p", { class: "muted" }, isBank(x) ? "This amount is what your bank files show going out on it, a month. It follows them until you type your own figure and save." : "This amount is our guess for now: what a household like yours usually spends. Type what you really pay and save, and it is yours.") : null,
       f,
+      // removed at once, the green line with an outlined Undo where the row stood (p2-remove-browser-dialog-no-undo, j2-F14)
       x ? ui.h("p", { style: { marginTop: "12px" } }, ui.button(`Remove ${x.name}`, () => {
-        if (!ui.confirm(`Remove ${x.name}?`)) return;
-        pending = `${x.name} removed.`;
-        store.update((p) => { p.expenses = (p.expenses ?? []).filter((y) => y.id !== x.id); });
+        const before = shownOrder[shownOrder.indexOf(x.id) - 1] ?? null;
+        const undo = removeWithUndo(ui, store, "expenses", x.id);
+        if (undo) pending = { text: `${x.name} removed.`, undo, name: x.name, id: x.id, at: { after: before } };
       }, { class: "danger" })) : null);
   };
   const drawForm = () => {
@@ -459,6 +468,7 @@ export function render(root, ctx) {
   };
   // a bill's own form, in place under its row (p2-edit-form-far-and-long): the page does not jump a screen away
   const rowEls = new Map();
+  const shownOrder = [];   // the rows' ids in the order drawn: where a removed row stood
   let closeEdit = null;
   // under: the row tapped in another card ("Close the gap"); landed: opened from another page (?edit=): the row goes to the top of
   // the screen with a one-line heading, so the form is not cut off at the foot (c2-P5)
@@ -497,6 +507,7 @@ export function render(root, ctx) {
     };
     const rowLi = (x, attrs, ...kids) => { const li = ui.h("li", attrs, ...kids); rowEls.set(x.id, li); return li; };
     const rows = [...d.items].sort((a, b) => Number(b.active) - Number(a.active) || b.monthly - a.monthly);
+    shownOrder.push(...rows.map((x) => x.id));
     // the numbers drawn (F-024): with one bill per kind there is no "Where it goes", so each bill counted in the month has
     // its share of the month as a bar under its line (the same bar; a figure of ours in the calm colour). Never both sets.
     // (a length with no track, the biggest bill the full width: a bar chart beside the amounts, never read as how much of a
@@ -520,6 +531,7 @@ export function render(root, ctx) {
       ui.h("p", { class: "muted small" }, d.guessedMonthly > 0 ? "Tap an expense to change it. Our guesses fill in what you haven't typed; as you type yours, the rest may adjust so the month stays near what households like yours spend in all." : "Tap an expense to change it."),
       formHost,
     ));
+    if (rowNote && !placeNote(ui, foldBody.querySelector?.(".ex-list")?.querySelector?.("ul"), rowEls, rowNote.n, rowNote.after)) out.append(rowNote.n);
     // the answer's parts, as rows of one card under it (p2-expenses-folds-look): "Just one number", then the list
     const mp = monthPart();
     const card = parts(ctx, mp, howPart(), { id: "bills", kind: "item", title: "See or change each bill", says: linesWords(linesTotal(d, debtLines(plan, d)).lines), open: billsOpen, body: foldBody });
