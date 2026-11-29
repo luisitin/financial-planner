@@ -6,6 +6,7 @@
 import { compute, useNewGuesses, keepOldGuesses, lookedOver, sameLoan, twoLoans, useFillGuesses, fillLater, addSpendGuesses, spendIsComplete, fillOffers, fillEffect, escrowBefore, escrowKept, typeWhere } from "./compute.js";
 import { mergeEstimators, saveField, confirmGuess } from "../../../core/estimate/index.js";
 import { rankGuesses, rankWords, figuresKey } from "./rank.js";
+import { part } from "../../../core/ui/more.js";
 
 const STYLE = `
 .gs-root input::placeholder { color: var(--muted); opacity: 1; }
@@ -152,6 +153,13 @@ const UNDO_KEYS = ["accounts", "debts", "expenses", "goals", "income", "househol
 export const undoOf = (plan) => Object.fromEntries(UNDO_KEYS.map((k) => [k, plan?.[k] === undefined ? { gone: true } : { v: structuredClone(plan[k]) }]));
 function putBack(draft, undo) { for (const [k, x] of Object.entries(undo ?? {})) { if (x.gone) delete draft[k]; else draft[k] = structuredClone(x.v); } }
 /** A card's notice: the green line, and after a tap that wrote figures an outlined Undo (the next render only). */
+/** A rate typed as a number the box refuses only for its size (1350 for 13.5): say the range, not "type a number" (p1-16). */
+export const RATE_MAX = { interest: 60, any: 100 };
+const isInterest = (label) => /interest rate/i.test(String(label ?? ""));
+export const tooHigh = (kind, raw, label = "") => { const n = Number(String(raw ?? "").replace(/[%\s,]/g, "")); return kind === "percent" && Number.isFinite(n) && n > (isInterest(label) ? RATE_MAX.interest : RATE_MAX.any); };
+export const tooHighWords = (label) => (isInterest(label) ? "That looks too high for an interest rate. Type a rate between 0 and 60, like 6.5." : "That looks too high for a rate. Type a number between 0 and 100, like 6.5.");
+/** A guess filled in after the person's last look (its ledger entry's `at` is later than that day): the look is no longer done. */
+export const newerGuess = (plan, lookedAt) => Object.values(plan?.guesses ?? {}).some((g) => g && typeof g === "object" && g.at && String(g.at).slice(0, 10) > String(lookedAt).slice(0, 10));
 export function sayNotice(ctx, said, say) {
   const { ui, store } = ctx;
   const n = ui.notice(said.kind, said.text);
@@ -339,6 +347,8 @@ export function render(page, ctx) {
   for (const r of [...d.big, ...d.small]) ordOf(r.path);
   const onHome = (home) => (home ? ` Change it any time on ${home.name}${/[?.!]$/.test(home.name) ? "" : "."}` : "");
   const left = d.big.length + d.small.length;
+  // after "These look fine" the hero says what is left (p1-27): "Looked over on Nov 26. 2 figures are still our guesses."
+  const lookedLine = (n) => d.lookedAt ? `Looked over on ${new Date(`${String(d.lookedAt).slice(0, 10)}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })}. ${n === 1 ? "1 figure is" : `${n} figures are`} still our guesses.` : `${n} to look over`;
   visit.hadBig ??= d.big.length > 0;
 
   root.append(ui.h("section", { class: "card accent hero" },
@@ -349,7 +359,7 @@ export function render(page, ctx) {
       ? "We filled in what you skipped with typical figures, so your plan works before you know every number. The first few change your answers the most. Type the real figure when you have it."
       : "When you leave a box empty, we fill in a typical figure so your plan still works. Every figure we fill in shows up here."),
     // how much is left, counting down in view (F1)
-    left || visit.done.size ? ui.h("p", { class: "lede", style: { fontWeight: "600", marginTop: "8px" } }, left ? `${left} to look over` : "All looked over") : null));
+    left || visit.done.size ? ui.h("p", { class: "lede", style: { fontWeight: "600", marginTop: "8px" } }, left ? lookedLine(left) : "All looked over") : null));
   if (pending) { root.append(sayNotice(ctx, pending, say)); ctx.announce?.(pending.text); pending = null; }
 
   // "Is this the same loan?" (C2 review D2): a debt or home Get started guessed beside one of its kind added later;
@@ -387,7 +397,7 @@ export function render(page, ctx) {
     // the card was here this visit and its figure was just settled: a short line keeps its height, so the rows below do not
     // move up under the thumb (attack2: Credit cards' "That's about right" slid under a tap meant for the car loan)
     visit.upGone ||= Date.now();
-    root.append(holdHeight(ui.h("section", { class: "card" }, ui.h("h2", {}, "Better guesses"), ui.h("p", { class: "muted" }, "Nothing left to change here.")), visit.upH, visit.upGone));
+    // (p1-27: the emptied "Better guesses" card is not drawn; the rows below move up once)
   }
   if (listed.length) visit.upGone = 0;
   // a card above the rows with a filled button of its own (the same loan, fill in what you skipped, better guesses)
@@ -479,7 +489,7 @@ export function render(page, ctx) {
         const t = String(input.value).replace(/[%\s,]/g, "");
         if (!t) return null;
         const n = Number(t);
-        if (!Number.isFinite(n) || n < 0 || (r.kind === "percent" && n > 100)) return NaN;
+        if (!Number.isFinite(n) || n < 0 || tooHigh(r.kind, t, r.label)) return NaN;
         return r.kind === "percent" ? Math.round(n * 1000) / 100000 : n;
       };
     }
@@ -487,7 +497,7 @@ export function render(page, ctx) {
       e.preventDefault();
       const v = read();
       if (v === null || Number.isNaN(v)) {
-        err.replaceChildren(ui.notice("error", v === null ? "Type the real figure first, or tap “That's about right” to keep ours." : r.kind === "percent" ? "Type the rate as a number, like 6.5 for 6.5%." : "Type an amount in numbers, like 4,500."));
+        err.replaceChildren(ui.notice("error", v === null ? "Type the real figure first, or tap “That's about right” to keep ours." : tooHigh(r.kind, input.value, r.label) ? tooHighWords(r.label) : r.kind === "percent" ? "Type the rate as a number, like 6.5 for 6.5%." : "Type an amount in numbers, like 4,500."));
         input.focus();
         return;
       }
@@ -508,7 +518,8 @@ export function render(page, ctx) {
       store.update((draft) => { saveField(draft, r.path, { value: v, guessed: false }, null, today); escrowKept(draft, held, today); });
     } }, box, ui.h("button", { type: "submit", class: "secondary" }, "Save"));
     // outlined until something is typed in its box: three filled Saves beside empty boxes competed for the eye (F1)
-    input.addEventListener?.("input", () => { form.querySelector?.("button[type=submit]")?.classList.toggle("secondary", !String(input.value).trim()); });
+    // (and stays outlined while "Use the new guesses" is the page's filled button: p1-16, two filled buttons on one screen)
+    input.addEventListener?.("input", () => { form.querySelector?.("button[type=submit]")?.classList.toggle("secondary", !String(input.value).trim() || listed.length > 0); });
     li.append(form);
     if (!bank) li.append(ui.h("div", { class: "gs-foot" }, ui.button("That's about right", keep, { class: "secondary small" })));
     return li;
@@ -560,9 +571,14 @@ export function render(page, ctx) {
     moreFold.addEventListener?.("toggle", () => { visit.moreOpen = moreFold.open; });
     root.append(moreFold);
   }
-  root.append(ui.h("section", { class: "card flat" },
-    ui.h("p", { class: "muted" }, d.lookedAt ? `You looked these over on ${fmt.date(d.lookedAt)}. Type a real figure whenever you have one.` : "Looked them over? Say so here. You can type a real figure any time."),
-    ui.h("div", { class: "row" }, ui.button("These look fine", () => { say("ok", "Thanks. Our guesses stay as they are until you type the real figures."); store.update((draft) => { lookedOver(draft, today); }); }, { class: "secondary" }))));
+  // the look stays said beside its button, done, until a guess newer than the look appears (ud/d3 P8: the confirmation had moved
+  // to the hero, 1,000 px above, and the card read as unanswered once the green line went)
+  const lookedDay = d.lookedAt ? new Date(`${String(d.lookedAt).slice(0, 10)}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
+  const looked = !!d.lookedAt && !newerGuess(plan, d.lookedAt);
+  root.append(ui.h("section", { class: "card flat", dataset: { looked: looked ? "done" : "" } },
+    looked ? ui.h("p", {}, ui.h("span", { style: { color: "var(--ok)", fontWeight: "700" }, "aria-hidden": "true" }, "✓ "), `Looked over on ${lookedDay}.`) : null,
+    ui.h("p", { class: "muted" }, looked ? "Type a real figure whenever you have one." : d.lookedAt ? `You looked these over on ${lookedDay}; we have filled in more since. Looked them over again? Say so here.` : "Looked them over? Say so here. You can type a real figure any time."),
+    looked ? null : ui.h("div", { class: "row" }, ui.button("These look fine", () => { say("ok", "Thanks. Our guesses stay as they are until you type the real figures."); store.update((draft) => { lookedOver(draft, today); }); }, { class: "secondary" }))));
 
   const reviewed = plan?.assumptions?.reviewedAt;
   root.append(ui.h("details", { class: "card fold fold-card" },
@@ -580,20 +596,31 @@ export function render(page, ctx) {
     const used = new Set(d.sources.used.map((s) => s.id));
     const item = (s) => ui.h("li", {},
       ui.h("div", { class: "rec-title" }, s.title),
-      ui.h("div", { class: "rec-sub" }, `${s.shownBy ?? s.publisher}${s.industry ? " (an industry survey)" : ""}${s.derived ? " (worked out from the published data)" : ""}`),
+      // (inside a publisher's own row its name is not said again under each table: ud/d3 P15)
+      s.publisherShown || (s.shownBy && s.shownBy !== (s.org ?? s.publisher)) ? ui.h("div", { class: "rec-sub" }, s.shownBy ?? s.publisher) : null,
       s.tableShown ? ui.h("div", { class: "rec-sub" }, s.tableShown) : null,
-      ui.h("div", { class: "rec-sub" }, `${s.asOf ?? s.vintage}. Read ${fmt.date(s.readOn)}.`),
+      ui.h("div", { class: "rec-sub" }, `${s.asOf ?? s.vintage}. Read ${fmt.date(s.readOn)}.${s.industry ? " An industry survey." : ""}${s.derived ? " Worked out from the published data." : ""}`),
       s.url ? ui.h("a", { class: "btn secondary small", href: s.url, target: "_blank", rel: "noopener" }, "The table ›") : null);
-    const others = d.sources.all.filter((s) => !used.has(s.id));
-    const status = d.applies ? `${d.sources.all.length} tables from ${d.sources.orgs} publishers` : "Not used for your plan";
-    return ui.h("details", { class: "card fold fold-card" },
-      ui.h("summary", {}, ui.h("h2", {}, "Where our guesses come from"), ui.h("span", { class: "fold-status" }, status), ui.h("span", { class: "fold-chev" }, "›")),
+    // one row a publisher, each opening its tables (p1-17: the part opened into 70 tables, 20 screens; docs/OPTIONAL.md R11
+    // lets a part hold a list whose rows open); the publishers behind the guesses above come first
+    const byOrg = new Map();
+    for (const s of [...d.sources.used, ...d.sources.all.filter((x) => !used.has(x.id))]) {
+      const org = s.org ?? s.publisher;
+      if (!byOrg.has(org)) byOrg.set(org, []);
+      byOrg.get(org).push(s);
+    }
+    // a publisher with one table is not worth a tap of its own (docs/OPTIONAL.md R14): those share one row, "Others"
+    const rows = [...byOrg.entries()].filter(([, list]) => list.length > 1);
+    const ones = [...byOrg.entries()].filter(([, list]) => list.length === 1);
+    if (ones.length) rows.push([ones.length === 1 ? ones[0][0] : "Others", ones.flatMap(([org, list]) => list.map((x) => ({ ...x, shownBy: x.shownBy ?? org, publisherShown: ones.length > 1 })))]);
+    // (the status counts publishers, the five in "Others" among them: a status is 20 characters at most, S3; ud/d3 P15)
+    const status = d.applies ? `${d.sources.orgs} publishers` : "not used for you";
+    return part(ctx, { id: "sources", kind: "more", title: "Where these numbers come from", says: status, card: true, body: () => [
       d.applies
         ? ui.h("p", { class: "muted small" }, "Public figures from government surveys, plus a few industry surveys where no public one exists. Some guesses are worked out from your own answers instead, and say so.")
         : ui.h("p", {}, `We fill in typical figures only for households in the U.S. that count in dollars, so none of these tables is used for your plan.${d.count ? " The figures above were filled in when a box was left blank: type the real ones when you have them." : ""}`),
-      d.applies && d.sources.used.length ? ui.h("div", { class: "gs-group" }, "Behind the guesses above") : null,
-      d.applies && d.sources.used.length ? ui.h("ul", { class: "records gs-src" }, d.sources.used.map(item)) : null,
-      d.applies && others.length ? ui.h("div", { class: "gs-group" }, d.sources.used.length ? "On hand for other guesses" : "On hand for when we fill in a figure") : null,
-      d.applies && others.length ? ui.h("ul", { class: "records gs-src" }, others.map(item)) : null);
+      d.applies ? ui.h("div", { class: "folds gs-orgs" }, rows.map(([org, list]) => part(ctx, { id: `org-${org.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`, kind: "item", title: org,
+        says: `${list.length} ${list.length === 1 ? "table" : "tables"}`, body: () => ui.h("ul", { class: "records gs-src" }, list.map(item)) }))) : null,
+    ] });
   }
 }

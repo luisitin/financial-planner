@@ -1594,3 +1594,15 @@ reports), as no spending page counts it. With none marked the lines read are the
 (transactions/categories `rollUpInto`): "Cafes" inside Eating out is the dining row, not "Shopping and everything else",
 and one inside Loan and card payments is a debt line. One of Expenses' own kinds stays itself. With no category inside
 another the output is what it was at ce79d70 (modules/transactions/categories/invariance.json).
+
+## Sources, what is left, and a rate too high (ud/d3, p1-16, p1-17, p1-27, 2026-11-26)
+- "Where these numbers come from" (the page's one card part, core/ui/more.js, status "18 publishers") holds one row a publisher
+  ("U.S. Bureau of Labor Statistics · 13 tables"), each opening its tables (docs/OPTIONAL.md R11: a part may hold a list whose
+  rows open). Publishers with one table share the last row, "Others" (R14). Each table: our name for it, the publisher's table,
+  the as-of line and the day read, and "The table ›". Opened, the part is about 1,070 px at 390 (it was 16,864 px).
+- After "These look fine" the hero line reads "Looked over on Nov 26. 2 figures are still our guesses." and the card under
+  the rows only "Type a real figure whenever you have one." The "Better guesses" card emptied by "That's about right" is not
+  drawn (the rows under it move up once).
+- A rate the box refuses for its size says the range: "That looks too high for an interest rate. Type a rate between 0 and
+  60, like 6.5." (an interest rate above 60 is refused; another rate above 100: "That looks too high for a rate. Type a number
+  between 0 and 100, like 6.5."). A row's Save stays outlined while "Use the new guesses" is the page's filled button.

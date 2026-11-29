@@ -588,9 +588,15 @@ test("the page on a phone: the source links are 44 px buttons, rates keep a thou
   assert.equal(links.length, 70, "one link per table");
   assert.ok(links.every((a) => /\bbtn\b/.test(a.attrs.class) && /\bsmall\b/.test(a.attrs.class)), "every source link is a .btn.small");
   // data 7: "70 tables from 18 publishers", and each table's publisher, table name, as-of line and read date
-  const fold = pg.text(pg.all(root, (n) => n.tag === "details").pop());
-  assert.match(fold, /Where our guesses come from 70 tables from 18 publishers/);
-  assert.match(fold, /Rate on a new 30-year fixed mortgage, latest week Freddie Mac Primary Mortgage Market Survey, weekly history The week of October 29, 2026\. Read /);
+  // (ud/d3 p1-17: one row a publisher, each opening its tables; the publisher is the row's title, not repeated on each table)
+  const foldNode = pg.all(root, (n) => n.tag === "details" && n.attrs.dataset?.part === "sources")[0];
+  const fold = pg.text(foldNode);
+  assert.match(fold, /^ ?Where these numbers come from 18 publishers/);
+  // one row a publisher with two tables or more; the publishers with one table share the row "Others" (R14: worth a tap)
+  const orgs = pg.all(foldNode, (n) => n.tag === "details" && /^org-/.test(n.attrs.dataset?.part ?? ""));
+  assert.ok(orgs.length >= 10 && orgs.length <= 18, `${orgs.length} rows`);
+  assert.match(pg.text(orgs[orgs.length - 1]), /^ ?Others \d+ tables/);
+  assert.match(fold, /Freddie Mac \d+ tables? › Rate on a new 30-year fixed mortgage, latest week Primary Mortgage Market Survey, weekly history The week of October 29, 2026\. Read /);
   assert.doesNotMatch(fold, /file source line|\(see |\.csv|\.xlsx|Flourish|sourceRef/);
   // plumbing 7: 6.125% is said as 6.125%, not 6.13%; plumbing 1: the payment worked out at the old rate is named
   const rate = pg.all(pg.listed(root)[0], (n) => n.tag === "li" && /Mortgage: interest rate/.test(n.textContent))[0];
@@ -2482,4 +2488,44 @@ test("C5 Fill in what you skipped: a goal amount alone never makes the month wai
   C3.markAt(q, "done", T0);
   const gq = G7.guessCards(q, OPTS);
   if (G7.fillOffers(q, OPTS).some((x) => x.case === "spend")) { assert.equal(gq.first, "fill"); assert.equal(gq.waitsMonth, true); }
+});
+
+// ---- ud/d3 (2026-11-26): p1-16, p1-17, p1-27 ----
+test("S11: opening 'Where these numbers come from' and a publisher's row writes nothing to the plan", async () => {
+  const pg = await drawPage(guessedPlan());
+  const before = JSON.stringify(pg.plan());
+  const root = pg.draw();
+  for (const d of pg.all(root, (n) => n.tag === "details")) d.attrs.open = true;
+  pg.draw();
+  assert.equal(JSON.stringify(pg.plan()), before);
+});
+
+test("ud/d3 p1-16: a rate of 1350 is answered with the range, not 'type a number'", async () => {
+  const { tooHigh, tooHighWords } = await import("./view.js");
+  assert.equal(tooHigh("percent", "1350", "Car loan: interest rate"), true);
+  assert.equal(tooHigh("percent", "6.5", "Car loan: interest rate"), false);
+  assert.equal(tooHigh("percent", "75", "Car loan: interest rate"), true);
+  assert.equal(tooHigh("percent", "75", "Raise each year"), false);
+  assert.equal(tooHigh("money", "1350", "Rent"), false);
+  assert.equal(tooHighWords("Car loan: interest rate"), "That looks too high for an interest rate. Type a rate between 0 and 60, like 6.5.");
+  const pg = await drawPage(guessedPlan());
+  const root = pg.draw();
+  const rate = pg.all(pg.listed(root)[0], (n) => n.tag === "li" && /Mortgage: interest rate/.test(n.textContent))[0];
+  const input = pg.all(rate, (n) => n.tag === "input")[0];
+  input.value = "1350";
+  const before = JSON.stringify(pg.plan());
+  pg.all(rate, (n) => n.tag === "form")[0].attrs.onSubmit({ preventDefault() {} });
+  assert.match(pg.text(rate), /That looks too high for an interest rate\. Type a rate between 0 and 60, like 6\.5\./);
+  assert.equal(JSON.stringify(pg.plan()), before, "nothing saved");
+});
+
+test("ud/d3 p1-27: after 'These look fine' the hero says what is left; no empty 'Better guesses' card", async () => {
+  const fs = await import("node:fs");
+  const view = fs.readFileSync(new URL("./view.js", import.meta.url), "utf8");
+  assert.ok(!view.includes("Nothing left to change here."), "the empty card is gone");
+  const p = guessedPlan(); p.guide = { ...(p.guide ?? {}), guessesLookedAt: T0 };
+  const pg = await drawPage(p);
+  const t = pg.text(pg.draw());
+  assert.match(t, /Looked over on [A-Z][a-z]{2} \d{1,2}\. \d+ figures? (are|is) still our guesses\./);
+  assert.doesNotMatch(t, /You looked these over on/);
 });
