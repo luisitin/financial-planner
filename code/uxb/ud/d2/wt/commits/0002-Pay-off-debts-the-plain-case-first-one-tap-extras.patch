@@ -1,7 +1,7 @@
-From 18aa30c Mon Sep 17 00:00:00 2001
+From 8fdade8 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 18:32:01 +0000
-Subject: [PATCH 2/8] Pay off debts: the plain case first, one-tap extras
+Subject: [PATCH 2/9] Pay off debts: the plain case first, one-tap extras
 
 The headline says each debt on its own payment until a plan is saved;
 rolling finished payments on is offered as the move with its saving.
@@ -15,13 +15,13 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  CHANGELOG.md                                |   1 +
  modules/balance/liabilities/module.test.mjs |   8 +-
  modules/balance/liabilities/view.js         |   4 +-
- modules/debt/payoff/README.md               |  18 +++
- modules/debt/payoff/compute.js              |  32 +++++
- modules/debt/payoff/module.test.mjs         |  44 +++---
- modules/debt/payoff/view.js                 | 151 +++++++++++++-------
+ modules/debt/payoff/README.md               |  31 +++
+ modules/debt/payoff/compute.js              |  32 +++
+ modules/debt/payoff/module.test.mjs         |  52 ++---
+ modules/debt/payoff/view.js                 | 210 ++++++++++++++------
  tests/first-view.known.json                 |   1 -
- tests/ud-d2-debts.test.mjs                  |  66 +++++++++
- 9 files changed, 244 insertions(+), 81 deletions(-)
+ tests/ud-d2-debts.test.mjs                  |  66 ++++++
+ 9 files changed, 316 insertions(+), 89 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
 index 4b3fce0..78c7d32 100644
@@ -36,7 +36,7 @@ index 4b3fce0..78c7d32 100644
  - [design:claude-b] The plan's insurance step names the Policies button as it now reads ("Add this policy"), and the older invariance tests follow the words batch uc changed on purpose: each stored digest that moved was written again only after its old and new text were compared word by word (157 cells; no figure moved).
  - [design:claude-b] Expenses and Income first views are shorter (the invented family's Expenses: 214 words and 24 figures, was 291 and 31; an empty Expenses page: 60 words and 3 boxes, was 99 and 6), and an empty Expenses page that cannot count a mortgage yet says so with "Add it on Debts".
 diff --git a/modules/balance/liabilities/module.test.mjs b/modules/balance/liabilities/module.test.mjs
-index f2a123c..e85b8d9 100644
+index 2376cbf..459003b 100644
 --- a/modules/balance/liabilities/module.test.mjs
 +++ b/modules/balance/liabilities/module.test.mjs
 @@ -86,8 +86,8 @@ test("round 8: a debt's own date says it holds only at the same payment ('if you
@@ -59,7 +59,7 @@ index f2a123c..e85b8d9 100644
    assert.deepEqual(recs.map((r) => barOf(r.pic)), [
      { kind: "shares", wide: "100%", says: "Visa card: 2 years 9 months on your payoff plan, 4 years 7 months without it", parts: ["60% var(--accent)", "40% var(--accent)"] },
      { kind: "shares", wide: "85.5%", says: "Store card: 3 years on your payoff plan, 3 years 11 months without it", parts: ["76.6% var(--accent)", "23.4% var(--accent)"] },
-@@ -743,7 +743,7 @@ test("When each debt ends, the page: a debt only the payoff plan ends has a red
+@@ -748,7 +748,7 @@ test("When each debt ends, the page: a debt only the payoff plan ends has a red
    const nv = await renter(); nv.debts.find((x) => x.accountId === "store").minPayment = 20;
    const N = await debtsPage(nv);
    assert.equal(compute(N.plan, { today: "2026-11-06" }).rows.find((r) => r.id === "store").neverPaysOff, true);
@@ -69,10 +69,10 @@ index f2a123c..e85b8d9 100644
    assert.equal(N.summary(), "When each debt ends 1 only on your plan ›");
    const store = N.records().find((r) => r.title === "Store card");
 diff --git a/modules/balance/liabilities/view.js b/modules/balance/liabilities/view.js
-index e20b160..2b9dc9d 100644
+index 611449b..91fa5cd 100644
 --- a/modules/balance/liabilities/view.js
 +++ b/modules/balance/liabilities/view.js
-@@ -137,6 +137,8 @@ export function savedGuessWords(name, guessed) {
+@@ -153,6 +153,8 @@ export function savedGuessWords(name, guessed) {
  }
  
  export function render(root, ctx) {
@@ -81,7 +81,7 @@ index e20b160..2b9dc9d 100644
    const { ui, fmt, store, plan } = ctx;
    const cur = plan.meta.currency;
    const renterTile = (d) => {
-@@ -364,7 +366,7 @@ export function render(root, ctx) {
+@@ -418,7 +420,7 @@ export function render(root, ctx) {
      // a date holds only while the same payment is kept up (round 8, 2026-11-06: a card's bank minimum shrinks with the
      // balance, so "on its own payment" read as "paying the minimum"); the payment is said once, in the date
      const dated = !r.paidOff && !r.neverPaysOff && r.months !== 0 && !!r.payoffDate;
@@ -91,10 +91,10 @@ index e20b160..2b9dc9d 100644
      if (r.neverPaysOff) bits.push("never pays off at this payment");
      else if (r.months === 0) bits.push("paid off");
 diff --git a/modules/debt/payoff/README.md b/modules/debt/payoff/README.md
-index 0cb02a2..8cbad56 100644
+index 0cb02a2..a7df5ce 100644
 --- a/modules/debt/payoff/README.md
 +++ b/modules/debt/payoff/README.md
-@@ -251,3 +251,21 @@ stays in (its newer balance is $0). A month is the least gap worth a row.
+@@ -251,3 +251,34 @@ stays in (its newer balance is $0). A month is the least gap worth a row.
  
  Tests: `module.test.mjs`, "gap #29" (on track, ahead and behind by hand, owe more, waiting, no row, a one-time payment in the
  path, the start day stamped once and again only on request, the page's row, its words and its button).
@@ -116,6 +116,19 @@ index 0cb02a2..8cbad56 100644
 +  one debt has none. The live preview while typing is gone (each chip says its answer before the tap).
 +- The hero keeps to three figures ("$720 a month: 3 years 8 months and $7,799 of interest."); the extra set on Debts is said
 +  once, under the chips; a debt still owed has a calendar mark, never a green tick; a rate is shown as typed ("29%", "3.75%").
++
++### After the critics (d2 fix, 2026-11-29)
++- "Save plan" only until a plan is saved (the chips and the box save at once); it reads the "Type my own" box at the tap and
++  refuses a box it cannot read with the box's own words (it wrote the 0 it was drawn with over a typed 60).
++- "None" always in the chip row, lit at no extra (and under the plain case); "Yours: $N" only for an amount typed.
++- Under the plain case a normal line before the chips says each one also keeps the finished payments going; the green line
++  names both parts and the saving against what is paid now ("$50 more a month and the Car loan's $450 kept going ... $13,988
++  less interest than now"); an Undo that leaves no plan says the plain case ("Undone: back to what you pay now. ...").
++  Under the plain case the chips say their month only (their saving would mix two moves; the first view keeps eight figures).
++- The move card reads "Pay them off sooner without paying more than today" (its button stays "Save plan": the path's own ask names it).
++- "When each debt ends" numbers its rows (the calendar picture read "JUL 17"); one debt: no orders anywhere (status "the sums").
++- With amounts hidden a preset stays readable ("+50 dollars: ..., saves $•••"). The empty page: two short sentences and one
++  button to the short debt form with the way back here.
 diff --git a/modules/debt/payoff/compute.js b/modules/debt/payoff/compute.js
 index 39af0f7..c33230b 100644
 --- a/modules/debt/payoff/compute.js
@@ -160,7 +173,7 @@ index 39af0f7..c33230b 100644
  /** A dollar or less either way is "on track": balances are typed to the cent, the plan rounds to the cent. Ours. */
  export const ON_TRACK_DOLLARS = 1;
 diff --git a/modules/debt/payoff/module.test.mjs b/modules/debt/payoff/module.test.mjs
-index 1abf68a..70f6e2b 100644
+index 1abf68a..93f0bce 100644
 --- a/modules/debt/payoff/module.test.mjs
 +++ b/modules/debt/payoff/module.test.mjs
 @@ -127,31 +127,31 @@ test("savedPlan: the saved extra, the debts it goes to and when the last is gone
@@ -200,7 +213,7 @@ index 1abf68a..70f6e2b 100644
 -  const sel = page.root.querySelector('[aria-label="Order"]');
 -  sel.value = "snowball"; sel.dispatch("change");
 -  assert.match(textOf(card("The three orders, same money")), /Smallest balance first chosen 3 years 1 month, by December 2029 \$6,058 interest/);
-+  assert.match(textOf(c2("When each debt ends")), /📅 Visa card June 2028 📅 Store card October 2028 📅 Mastercard April 2029 📅 Car loan December 2029/);
++  assert.match(textOf(c2("When each debt ends")), /1 Visa card June 2028 2 Store card October 2028 3 Mastercard April 2029 4 Car loan December 2029/);
 +  assert.match(textOf(c2("how")), /Each debt Visa card \$4,500 at 29% · \$150 a month required · \$[\d,]+ interest to come · gone in 1 year 7 months/);
 +  assert.match(textOf(c2("how")), /Highest interest rate first chosen least interest 3 years 1 month, by December 2029 \$5,865 interest/);
 +  // the order, one tap away inside "How this is worked out", is saved at once too: smallest balance first, $6,058
@@ -211,15 +224,16 @@ index 1abf68a..70f6e2b 100644
  });
  
  // --- round 8 review (2026-11-06): "required payments only" read as a fixed minimum; say what it is ----------------------------
-@@ -431,14 +431,15 @@ test("gap #3 page: the first view is the answer, the box and each debt's month (
+@@ -431,18 +431,21 @@ test("gap #3 page: the first view is the answer, the box and each debt's month (
    const { renterDebtPlan } = await import("../../../qa/fixtures/renter-debt-plan.mjs");
    const page = await livePage(renterDebtPlan(), "2026-11-06");
    const first = page.first();
 -  assert.match(first, /^Debt-free by July 2030 \$720 a month \(\$670 required, \$50 more from this plan\), highest interest rate first: 3 years 8 months and \$7,799 of interest\./);
 -  assert.match(first, /When each debt ends ✅ Visa card August 2029 ✅ Store card November 2029 ✅ Mastercard April 2030 ✅ Car loan July 2030/);
-+  // d2 items 3 and 8: three figures in the hero; a calendar mark, never a green tick, beside a debt still owed; the order under "More options"
++  // d2 items 3 and 8: three figures in the hero; the row's number (d2-P12: a calendar picture read "JUL 17"), never a green
++  // tick, beside a debt still owed; the order under "How this is worked out"
 +  assert.match(first, /^Debt-free by July 2030 \$720 a month: 3 years 8 months and \$7,799 of interest\./);
-+  assert.match(first, /When each debt ends 📅 Visa card August 2029 📅 Store card November 2029 📅 Mastercard April 2030 📅 Car loan July 2030/);
++  assert.match(first, /When each debt ends 1 Visa card August 2029 2 Store card November 2029 3 Mastercard April 2030 4 Car loan July 2030/);
    assert.match(first, /One-time payments none yet › How this is worked out 3 orders ›/);
    // moved, not deleted: the three orders, each debt's figures and the baseline are inside "How this is worked out"
    assert.ok(!/The three orders, same money|interest to come|If you pay nothing more/.test(first));
@@ -230,7 +244,13 @@ index 1abf68a..70f6e2b 100644
    assert.match(how, /If you pay nothing more than today's required amounts \(each finished debt's payment moving to the next\): 4 years 2 months and \$9,623 of interest\./);
    assert.ok(page.button("Print the month-by-month plan", page.part("how")).className.includes("secondary"));
    assert.equal(page.part("lumps").hasAttribute("open"), false); assert.equal(page.part("how").hasAttribute("open"), false);
-@@ -491,9 +492,8 @@ test("S11: after a save only the saved part changes: a lump sum opens One-time p
+-  assert.deepEqual(page.filled(), ["Save plan"], "one filled button");
++  // a plan already saved: nothing left for Save plan to do (d2-P5, d2-G4), so no filled button; on the path, Next is the one
++  assert.deepEqual(page.filled(), [], "no filled button once a plan is saved");
+   const words = first.split(" ").filter((w) => /[A-Za-z0-9]/.test(w)).length;
+   assert.ok(words <= 160, `${words} words`);   // 239 before (the select's three choices are counted here; a phone shows one)
+   // More on this: two questions that fit these debts
+@@ -491,9 +494,8 @@ test("S11: after a save only the saved part changes: a lump sum opens One-time p
    // the plan's own Save (outside every part): no part opens or shuts
    const plain = await livePage(oneCard());
    const was = openOf(plain);
@@ -242,8 +262,20 @@ index 1abf68a..70f6e2b 100644
    plain.draw();
    assert.deepEqual(openOf(plain), was);
    // the one-time amount is asked only by its own optional form: not a required box inside a shut part (R9 item 9);
+@@ -681,8 +683,10 @@ test("gap #29: the start day is set the first time the plan is saved, and again
+   stampStart(d, "2026-11-13"); assert.equal(d.debtPlan.startedAt, "2026-11-13");
+   stampStart(d, "2026-12-13"); assert.equal(d.debtPlan.startedAt, "2026-11-13", "kept");
+   stampStart(d, "2026-12-13", { again: true }); assert.equal(d.debtPlan.startedAt, "2026-12-13");
++  // (d2-P5: a saved plan has no Save plan any more; its one-tap extras save, and stamp the start the first time)
+   const page = await livePage(oneCard(null, 0));
+-  page.button("Save plan").click();
++  assert.equal(page.button("Save plan"), undefined);
++  page.root.all().find((e) => e.tagName === "BUTTON" && /^\+\$50: /.test(textOf(e))).click();
+   assert.equal(page.plan().debtPlan.startedAt, T13);
+ });
+ test("gap #29 page: no row by default; once a month has gone by, 'Against your plan' with its few words, and Start counting from today", async () => {
 diff --git a/modules/debt/payoff/view.js b/modules/debt/payoff/view.js
-index 4d06614..836171b 100644
+index 4d06614..192cf79 100644
 --- a/modules/debt/payoff/view.js
 +++ b/modules/debt/payoff/view.js
 @@ -1,7 +1,8 @@
@@ -264,7 +296,7 @@ index 4d06614..836171b 100644
  let lumpShow = null;      // which of its two forms is out ("lump" | "skip"); null: the lump form while there is no line, else neither
  const lumpAt = { lump: 1, skip: 1 };   // the month picked in each form, in months from now (1 = next month)
  const ordinal = (n) => { const t = n % 100, u = n % 10; return `${n}${t >= 11 && t <= 13 ? "th" : u === 1 ? "st" : u === 2 ? "nd" : u === 3 ? "rd" : "th"}`; };
-@@ -52,6 +54,28 @@ export function lumpSaved(l) {
+@@ -52,6 +54,46 @@ export function lumpSaved(l) {
  }
  /** The answer now, for the green line after a remove or an Undo (R7). */
  const answerNow = (x) => (Number.isFinite(x.chosen.months) && x.chosen.endDate ? `Debt-free by ${monthYear(x.chosen.endDate)} now.` : "At these payments the debts are never paid off.");
@@ -280,20 +312,38 @@ index 4d06614..836171b 100644
 +  return `Once a debt is paid off, keep paying its payment onto the next one: ${tail}`;
 +}
 +/** A one-tap extra's chip (d2 item 3): "+$100: Jul 2038, saves $7,433". */
-+export function chipWords(e, money, { saves = true } = {}) {
++export function chipWords(e, money, { saves = true, hide = false } = {}) {
 +  const m = new Date(`${String(e.endDate).slice(0, 10)}T12:00:00`).toLocaleDateString("en-US", { month: "short", year: "numeric" });
-+  return `+${money(e.amount)}: ${m}${saves && e.saves >= 1 ? `, saves ${money(e.saves)}` : ""}`;
++  return `${presetWords(e.amount, money, hide)}: ${m}${saves && e.saves >= 1 ? `, saves ${money(e.saves)}` : ""}`;
 +}
++/** A preset's own amount ("+$50"): a choice, not a balance, so with amounts hidden it stays readable ("+50 dollars") while
++ * the saving beside it is covered (d2-P15: three chips read "+$•••" and could not be told apart). */
++export const presetWords = (amount, money, hide = false) => (hide ? `+${Math.round(amount).toLocaleString("en-US")} dollars` : `+${money(amount)}`);
 +/** The green line after a one-tap extra is saved (R7: the new answer). */
-+export function extraSaved(e, money) {
++export function extraSaved(e, money, own = null) {
 +  if (!e) return "Saved. At these payments the debts are never paid off.";
 +  if (!(e.amount > 0)) return `Saved: no extra. Debt-free by ${monthYear(e.endDate)}.`;
++  // under the plain case the tap also keeps each finished payment going: both parts named, and the saving against what is
++  // paid now (d2-P2: "$50 more a month ... $1,878 less interest" while the interest fell by $13,988)
++  if (own) {
++    const kept = own.debts.length === 2 ? `the ${own.debts[0].name}'s ${money(own.debts[0].payment)} kept going` : "each finished payment kept going";
++    const less = Math.round((own.interest - e.interest) * 100) / 100;
++    return `Saved: ${money(e.amount)} more a month and ${kept}. Debt-free by ${monthYear(e.endDate)}${less >= 1 ? `, ${money(less)} less interest than now` : ""}.`;
++  }
 +  return `Saved: ${money(e.amount)} more a month. Debt-free by ${monthYear(e.endDate)}${e.saves >= 1 ? `, ${money(e.saves)} less interest` : ""}.`;
++}
++/** The words after an Undo (d2-P4): with no plan left saved, the plain case, as the headline says it. */
++export function undoneAnswer(p, today) {
++  if (!p?.debtPlan?.order) {
++    const o = ownWay(p, { today });
++    if (o) { const t = plainTitle(o); return `Undone: back to what you pay now. ${t}${/[.]$/.test(t) ? "" : "."}`; }
++  }
++  return `Undone: ${answerNow(compute(p, { today }))}`;
 +}
  /** The month chips: next month, March (most tax refunds are paid by the end of March) and December (a bonus), soonest first. */
  export function monthPresets(today) {
    const m = Number(String(today).slice(5, 7)) || 1;
-@@ -61,6 +85,8 @@ export function monthPresets(today) {
+@@ -61,17 +103,20 @@ export function monthPresets(today) {
  }
  
  export function render(root, ctx) {
@@ -302,7 +352,22 @@ index 4d06614..836171b 100644
    const { ui, fmt, store, plan } = ctx;
    const cur = plan.meta.currency;
    const d = compute(plan, { today: fmt.today() });
-@@ -87,35 +113,33 @@ export function render(root, ctx) {
+   const monthsText = (m) => !Number.isFinite(m) ? "never" : m < 12 ? `${m} month${m === 1 ? "" : "s"}` : `${Math.floor(m / 12)} year${Math.floor(m / 12) === 1 ? "" : "s"}${m % 12 ? ` ${m % 12} month${m % 12 === 1 ? "" : "s"}` : ""}`;
+ 
+   if (!d.hasData) {
++    // two short sentences and one button to the short debt form, with the way back here (d2-P19, as its sister pages)
++    const first = d.missingRows?.[0];
+     root.append(ui.h("section", { class: "card accent hero" },
+       ui.h("h1", {}, "Pay off your debts"),
+-      ui.h("p", { class: "lede" }, "Put every loan and card on one plan: the same money each month, the smallest balance or the highest rate first, and the date each one is gone. It needs each debt's interest rate and required payment."),
+-      d.missing.length ? ui.h("p", { class: "muted small" }, `Missing rate or payment: ${d.missing.join(", ")}.`) : null,
+-      ui.row(ui.h("a", { class: "btn", href: "#/balance/liabilities" }, d.missing.length ? "Add the rates and payments" : "Add your debts"))));
++      ui.h("p", { class: "lede" }, d.missing.length ? `Add what you pay a month and the rate for ${d.missing.length === 1 ? `the ${d.missing[0]}` : "each debt"}. Then you see the month each one is gone.` : "Add the cards and loans you owe. You see the month each one is gone, and how to get there sooner."),
++      ui.row(ui.h("a", { class: "btn", href: first ? `#/balance/liabilities/${encodeURIComponent(first.id)}?back=debt/payoff` : "#/balance/liabilities?add=credit&back=debt/payoff" }, d.missing.length ? "Add the rate and payment" : "Add your debts"))));
+     return;
+   }
+   // The Dashboard's next move sends people here with an amount already worked out (Next best action's left-over after tax,
+@@ -87,35 +132,33 @@ export function render(root, ctx) {
    // what the month's payment is made of: the minimums, extras already set on the Debts page, and the extra chosen here
    const extraPart = (x) => x.targets.length ? `${fmt.money(x.extra, cur)} more on ${aimedNames(x)}${aimedEnd(x) ? ` until about ${monthYear(aimedEnd(x))}` : ""}` : `${fmt.money(x.extra, cur)} more from this plan`;
    const paySplit = (x) => x.alreadyExtra > 0 || x.extra > 0 ? `(${[`${fmt.money(x.required, cur)} required`, x.alreadyExtra > 0 ? `${fmt.money(x.alreadyExtra, cur)} extra set on the Debts page` : null, x.extra > 0 ? extraPart(x) : null].filter(Boolean).join(", ")})` : "(the required payments)";
@@ -346,13 +411,13 @@ index 4d06614..836171b 100644
 -  if (pending) { const n = ui.notice("ok", pending); out.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
 +  if (pending) {
 +    const u = pendingUndo;
-+    const n = ui.notice("ok", pending, u ? { undo: u, undone: (r) => { pending = ui.undoneWords(r, `Undone: ${answerNow(compute(store.get?.() ?? plan, { today: fmt.today() }))}`); pendingUndo = null; } } : {});
++    const n = ui.notice("ok", pending, u ? { undo: u, undone: (r) => { pending = ui.undoneWords(r, undoneAnswer(store.get?.() ?? plan, fmt.today())); pendingUndo = null; } } : {});
 +    out.append(n); if (!u) setTimeout(() => n.remove(), 4000); pending = null; pendingUndo = null;
 +  }
  
    // savings above a full cushion can pay the costly debt today (Next best action's `fromSavings`): say so first, with the
    // cushion that is left, and where to record it once the money is moved
-@@ -133,41 +157,55 @@ export function render(root, ctx) {
+@@ -133,41 +176,81 @@ export function render(root, ctx) {
        ui.h("h2", {}, `Put ${fmt.money(of.amount, cur)} a month on ${of.targets.length === 1 ? "it" : "them"}`),
        ui.h("p", {}, `You have about ${fmt.money(of.amount, cur)} left over each month after tax, bills and saving (Next best action). Paid on top of the required payments until ${of.targets.length === 1 ? "it is" : "they are"} paid off, ${names} ${of.targets.length === 1 ? "is" : "are"} gone by about ${monthYear(of.soon)}${of.now ? ` instead of ${monthYear(of.now)}` : ""}${of.interestSaved >= 1 ? `, with ${fmt.money(of.interestSaved, cur)} less interest` : ""}. Then the ${fmt.money(of.amount, cur)} is free again for your next step.`),
        ui.row(ui.button(`Use ${fmt.money(of.amount, cur)} a month`, () => { pending = `Plan saved: ${fmt.money(of.amount, cur)} a month on ${names} until ${of.targets.length === 1 ? "it is" : "they are"} paid off.`; store.update((p) => { p.debtPlan = { ...(p.debtPlan ?? {}), extra: of.amount, order: d.order, targets: of.targets.map((x) => x.id) }; stampStart(p, fmt.today()); }); })),
@@ -374,13 +439,31 @@ index 4d06614..836171b 100644
 -    drawHero(x, x.extra !== d.extra || x.order !== d.order);
 -    drawLists(x);
 +  // Save plan: the path's own action (the guide's step "Your debts"), the one filled button unless paying from savings or the
-+  // offer holds it; under the plain case it is the move's button
++  // offer holds it; under the plain case it is the move's button. Only until a plan is saved (d2-P5, d2-G4): the chips and
++  // the box save at once, so once saved there is nothing left for it to do and the path's Next is the filled way on.
++  const planSaved = !!plan.debtPlan?.order;
++  let chipsEl = null;   // the extra's chips, with "Type my own"'s box when it is open (read at the tap, d2-P1)
++  const orderWords = (o) => (d.debts.length > 1 ? `, ${ORDERS[o].toLowerCase()}` : "");   // one debt has no order (d2-P13)
 +  const savePlan = () => ui.button("Save plan", () => {
-+    pending = own ? `Plan saved: each finished debt's payment moves on to the next. Debt-free by ${monthYear(own.planEnd)}.` : d.extra > 0 ? `Plan saved: ${fmt.money(d.extra, cur)} a month on top of the required payments, ${ORDERS[d.order].toLowerCase()}.` : `Plan saved: the required payments only, ${ORDERS[d.order].toLowerCase()}.`;
-+    store.update((p) => { p.debtPlan = { ...(p.debtPlan ?? {}), extra: d.extra, order: d.order }; stampStart(p, fmt.today()); });
++    // the amount comes from the box when it is open (d2-P1: leaving the box saved its 60, then this tap wrote the 0 it had
++    // been drawn with): a box that cannot be read is refused at the box with its own words, and its typing kept
++    const live = store.get?.() ?? plan;
++    const box = chipsEl?.querySelector?.('[name="extra"]') ?? null;
++    let extra = d.extra;
++    if (box && String(box.value ?? "").trim() !== "") {
++      if (box.checkValidity && !box.checkValidity()) { box.reportValidity?.(); return; }
++      const n = ui.moneyValue(box);
++      if (n === null || n === undefined || !Number.isFinite(Number(n))) { ui.fieldError(box, "Type an amount a month, like 100."); return; }
++      extra = Math.min(EXTRA_MAX, Math.max(0, Math.round(Number(n) * 100) / 100));
++    }
++    // the box's own save got there first (the tap left the box): nothing more to write, its green line stands
++    if (live?.debtPlan?.order && Math.abs((Number(live.debtPlan.extra) || 0) - extra) < 0.005) return;
++    pending = own && !(extra > 0) ? `Plan saved: each finished debt's payment moves on to the next. Debt-free by ${monthYear(own.planEnd)}.` : extra > 0 ? `Plan saved: ${fmt.money(extra, cur)} a month on top of the required payments${orderWords(d.order)}.` : `Plan saved: the required payments only${orderWords(d.order)}.`;
++    pendingUndo = null;
++    store.update((p) => { p.debtPlan = { ...(p.debtPlan ?? {}), extra, order: d.order }; stampStart(p, fmt.today()); });
 +  }, fromSav || of ? { class: "secondary" } : {});
 +  if (own) root.append(ui.h("section", { class: "card", dataset: { move: "" } },
-+    ui.h("h2", {}, "Pay them off sooner, for the same money"),
++    ui.h("h2", {}, "Pay them off sooner without paying more than today"),
 +    ui.h("p", {}, rollWords(own, (n) => fmt.money(n, cur))),
 +    ui.row(savePlan())));
 +
@@ -388,15 +471,19 @@ index 4d06614..836171b 100644
 +  // saves at once with the green line and an Undo
 +  const money = (n) => fmt.money(n, cur);
 +  const effectOf = (amount) => extraEffect(plan, { today: fmt.today(), amount });
-+  const presets = [50, 100, 200].map((amount) => { const e = effectOf(amount); return { value: amount, label: e ? chipWords(e, money, { saves: !own }) : `+${money(amount)}` }; });
-+  // (under the plain case a chip says its month only: its saving would be against the plan the move offers, and the first
-+  // view keeps to its eight figures, R4; the green line after the tap says the saving)
-+  if (d.extra > 0) presets.unshift({ value: 0, label: "None" });
++  const hide = !!fmt.hidden?.();
++  const presets = [50, 100, 200].map((amount) => { const e = effectOf(amount); return { value: amount, label: e ? chipWords(e, money, { saves: !own, hide }) : presetWords(amount, money, hide) }; });
++  // (under the plain case a chip says its month only: its saving would mix two moves, the extra and the payments kept going,
++  // and the first view keeps to its eight figures, R4; the line above the chips says it in normal text and the green line
++  // after the tap names both parts with the saving against what is paid now, d2-P2)
++  // "None" is always in the row and lit at no extra (d2-P6: a lit "Yours: $0" took its place); under the plain case it is
++  // what is paid now, so it is the one lit
++  presets.unshift({ value: 0, label: "None" });
 +  const pickExtra = (v) => {
 +    const amount = Math.min(EXTRA_MAX, Math.max(0, Math.round(Number(v) * 100) / 100 || 0));
 +    // the words come from the plan as it will be saved (its order, aim and one-time payments)
 +    const after = structuredClone(plan); after.debtPlan = { ...(after.debtPlan ?? {}), extra: amount, order: d.order };
-+    pending = extraSaved(extraEffect(after, { today: fmt.today(), amount }), money);
++    pending = extraSaved(extraEffect(after, { today: fmt.today(), amount }), money, amount > 0 ? own : null);
 +    let undo = null; pendingUndo = () => undo?.();
 +    undo = ui.undoable(store, (p) => { p.debtPlan = { ...(p.debtPlan ?? {}), extra: amount, order: d.order }; stampStart(p, fmt.today()); });
    };
@@ -413,18 +500,22 @@ index 4d06614..836171b 100644
 -      pending = amount > 0 ? `Plan saved: ${fmt.money(amount, cur)} a month on top of the required payments, ${ORDERS[orderSel.value].toLowerCase()}.` : `Plan saved: the required payments only, ${ORDERS[orderSel.value].toLowerCase()}.`;
 -      store.update((p) => { p.debtPlan = { ...(p.debtPlan ?? {}), extra: amount, order: orderSel.value }; stampStart(p, fmt.today()); });
 -    }, fromSav || of ? { class: "secondary" } : {}),
-+  const chips = choice(ctx, { id: "extra", label: "Extra each month", presets, value: d.extra || (d.extraSaved ? 0 : null),
++  const chips = choice(ctx, { id: "extra", label: "Extra each month", presets, value: d.extra || (d.extraSaved || planSaved || own ? 0 : null),
 +    own: { type: "money", name: "extra", label: "Extra each month", min: 0, max: EXTRA_MAX }, onPick: pickExtra });
 +  // a box being typed in again takes the last green line away (p4-payoff-stale-ok: it stayed beside a red box)
++  chipsEl = chips;
 +  chips.addEventListener?.("input", () => { for (const n of out.querySelectorAll?.(".notice.ok") ?? []) n.remove(); });
 +  // one place says the extra (p4-payoff-two-extras): what is paid now, and the part already set on Debts
 +  const now = d.alreadyExtra > 0 ? "The extra you set on Debts stays; this is on top of it." : null;
-+  const help = d.targets.length ? `Goes to ${aimedNames(d)} until ${d.targets.length === 1 ? "it is" : "they are"} paid off, then stops.` : d.debts.length > 1 ? "Each finished debt's payment then moves onto the next." : "Any amount helps.";
-+  root.append(ui.card("Pay more each month", now ? ui.h("p", { class: "muted small" }, now) : null, chips, ui.h("p", { class: "muted small" }, help),
-+    !own ? ui.row(savePlan(),
++  const help = d.targets.length ? `Goes to ${aimedNames(d)} until ${d.targets.length === 1 ? "it is" : "they are"} paid off, then stops.` : own ? null : d.debts.length > 1 ? "Each finished debt's payment then moves onto the next." : "Any amount helps.";
++  // under the plain case, said before the chips in normal text: a chip also keeps the finished payments going (d2-P2)
++  const alsoKept = own ? ui.h("p", {}, own.debts.length === 2 ? `Each of these also keeps the ${own.debts[0].name}'s payment going onto the ${own.debts[1].name}, as above.` : "Each of these also keeps each finished payment going onto the next debt, as above.") : null;
++  const ownRow = !own && (!planSaved || d.targets.length || d.targetsDone) ? ui.row(!planSaved ? savePlan() : null,
        // an aimed extra can be kept going to every debt; once its debts are paid off it can be put on the rest
 -      d.targets.length || d.targetsDone ? ui.button(d.targetsDone ? `Put ${fmt.money(d.extraTyped, cur)} a month on the other debts` : "Keep it going to the next debts", () => { pending = d.targetsDone ? `Plan saved: ${fmt.money(d.extraTyped, cur)} a month on the other debts.` : "Plan saved: the extra moves on to the next debt when these are paid off."; store.update((p) => { const { targets, ...others } = p.debtPlan ?? {}; void targets; p.debtPlan = others; }); }, { class: "secondary" }) : null),
-+      d.targets.length || d.targetsDone ? ui.button(d.targetsDone ? `Put ${fmt.money(d.extraTyped, cur)} a month on the other debts` : "Keep it going to the next debts", () => { pending = d.targetsDone ? `Plan saved: ${fmt.money(d.extraTyped, cur)} a month on the other debts.` : "Plan saved: the extra moves on to the next debt when these are paid off."; store.update((p) => { const { targets, ...others } = p.debtPlan ?? {}; void targets; p.debtPlan = others; }); }, { class: "secondary" }) : null) : null,
++      d.targets.length || d.targetsDone ? ui.button(d.targetsDone ? `Put ${fmt.money(d.extraTyped, cur)} a month on the other debts` : "Keep it going to the next debts", () => { pending = d.targetsDone ? `Plan saved: ${fmt.money(d.extraTyped, cur)} a month on the other debts.` : "Plan saved: the extra moves on to the next debt when these are paid off."; store.update((p) => { const { targets, ...others } = p.debtPlan ?? {}; void targets; p.debtPlan = others; }); }, { class: "secondary" }) : null) : null;
++  root.append(ui.card("Pay more each month", now ? ui.h("p", { class: "muted small" }, now) : null, alsoKept, chips, help ? ui.h("p", { class: "muted small" }, help) : null,
++    ownRow,
      d.targetsDone ? ui.h("p", { class: "muted small" }, `The debts the extra was aimed at are paid off, so the ${fmt.money(d.extraTyped, cur)} a month has stopped and is free for your next step.`) : null,
      out,
    ));
@@ -436,7 +527,7 @@ index 4d06614..836171b 100644
    // "My own order", "When each debt ends" and "The three orders" follow what is typed above, as the headline does (round 8,
    // 2026-11-06: typing $150 moved only the headline to December 2029 while the list and the orders stayed on the saved $50)
    // "Each debt" (its figures) and the three orders now sit in "How this is worked out" (simple first, opt C9): they follow
-@@ -184,26 +222,29 @@ export function render(root, ctx) {
+@@ -184,26 +267,31 @@ export function render(root, ctx) {
        ui.h("ul", { class: "page-list" }, c.debts.map((y, i) => ui.h("li", { dataset: { debt: y.id } },
          ui.h("span", { class: "ic" }, String(i + 1)), ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, y.name, moved?.id === y.id ? ui.h("span", { class: "pill ok" }, "moved") : null)),
          ui.h("span", { class: "st" }, i > 0 ? ui.button("Up", (ev) => {
@@ -449,11 +540,14 @@ index 4d06614..836171b 100644
        // under the list, so the rows do not slide down under the thumb
        moved ? ui.notice("ok", moved.text) : null) : null].filter(Boolean));
      // the first view keeps one line per debt with the month it ends (six, then "N more debts"); its figures are in "Each debt"
+-    const endRow = (y) => ui.h("li", {},
+-      ui.h("span", { class: "ic" }, Number.isFinite(y.months) ? "✅" : "⚠️"),
 +    // a calendar mark for a debt still owed, never a green tick (p4-payoff-ticks); in the plain case each debt's own month
 +    const ownEnd = (y) => own?.debts.find((z) => z.id === y.id)?.endDate ?? null;
-     const endRow = (y) => ui.h("li", {},
--      ui.h("span", { class: "ic" }, Number.isFinite(y.months) ? "✅" : "⚠️"),
-+      ui.h("span", { class: "ic", "aria-hidden": "true" }, Number.isFinite(y.months) ? "📅" : "⚠️"),
++    // the row's number (soonest first under the plain case, else the order paid), never a picture (d2-P12: the calendar
++    // mark drew "JUL 17" beside every month)
++    const endRow = (y, i) => ui.h("li", {},
++      ui.h("span", { class: "ic", "aria-hidden": "true" }, Number.isFinite(y.months) ? String(i + 1) : "⚠️"),
        ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, y.name)),
 -      ui.h("span", { class: "st", style: { textAlign: "right", fontWeight: "600" } }, y.endDate ? monthYear(y.endDate) : monthsText(y.months)));
 +      ui.h("span", { class: "st", style: { textAlign: "right", fontWeight: "600" } }, ownEnd(y) ? monthYear(ownEnd(y)) : y.endDate ? monthYear(y.endDate) : monthsText(y.months)));
@@ -473,7 +567,7 @@ index 4d06614..836171b 100644
      // every order within a dollar of the least interest is "least interest"; the trophy only when one order alone wins
      const least = ["avalanche", "snowball", "custom"].filter((k) => x.plans[k].totalInterest - x.plans[x.best].totalInterest < 1);
      const rowFor = (k) => { const p = x.plans[k]; return ui.h("li", {},
-@@ -222,7 +263,7 @@ export function render(root, ctx) {
+@@ -222,7 +310,7 @@ export function render(root, ctx) {
    drawLists(d);
  
    // ---- the optional parts: one-time payments, and how it is worked out (with the printed month-by-month plan)
@@ -482,10 +576,19 @@ index 4d06614..836171b 100644
    const lines = d.lumpLines ?? [];
    const lumpHost = ui.h("div", { style: { display: "grid", gap: "12px" } });
    drawLumps(ctx, { d, lines, host: lumpHost, today, money });
-@@ -281,6 +322,10 @@ export function render(root, ctx) {
+@@ -274,13 +362,17 @@ export function render(root, ctx) {
+   root.append(parts(ctx,
+     { id: "lumps", kind: "own", title: "One-time payments", ...(lines.length ? { set: lines.length } : { says: "none yet" }), open: lumpsOpen, holds: ["lumpAmount", "skipAmount", "lumpDebt"], body: [lumpHost] },
+     ag && { id: "against", kind: "item", title: "Against your plan", says: againstSays(ag), body: againstBody() },
+-    { id: "how", kind: "how", says: "3 orders", body: [
++    { id: "how", kind: "how", says: d.debts.length > 1 ? "3 orders" : "the sums", body: [
+       ui.h("ol", { style: { margin: "0", paddingLeft: "20px", display: "grid", gap: "6px" } },
+         ui.h("li", {}, "Each month every debt is charged its balance × its yearly rate ÷ 12."),
+         ui.h("li", {}, "Every debt gets its own payment."),
          ui.h("li", {}, "The rest (the extra, and the payment of each debt already paid off) goes to the first debt in your order."),
          ui.h("li", {}, "A one-time payment goes to the debt you picked, or the first in your order; a month you pay less holds back only what is above the debts' own payments.")),
-       eachHost, ordersHost,
+-      eachHost, ordersHost,
++      eachHost, d.debts.length > 1 ? ordersHost : null,
 +      // the order is chosen here, beside what each one costs (d2 item 2: one tap away; one debt has none to choose)
 +      d.debts.length > 1 ? ui.h("div", { class: "field" }, ui.h("span", { class: "field-label" }, "Pay in this order"),
 +        choice(ctx, { id: "order", label: "Pay in this order", presets: Object.entries(ORDERS).map(([value, label]) => ({ value, label })), value: d.order, onPick: pickOrder }),

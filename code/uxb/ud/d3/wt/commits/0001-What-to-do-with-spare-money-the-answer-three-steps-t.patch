@@ -1,4 +1,4 @@
-From f12b445 Mon Sep 17 00:00:00 2001
+From c47e32b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 18:57:29 +0000
 Subject: [PATCH 01/11] What to do with spare money: the answer, three steps,
@@ -13,12 +13,18 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
  CHANGELOG.md                                  |   1 +
+ modules/ai/critic/view.js                     |   8 +-
+ modules/debt/payoff/view.js                   |   2 +-
+ modules/goals/goals/module.test.mjs           |   3 +-
+ modules/goals/goals/view.js                   |  12 +-
+ modules/goals/prioritizer/view.js             |   6 +-
  modules/overview/next-best-action/README.md   |   9 ++
- modules/overview/next-best-action/module.js   |   2 +-
- .../overview/next-best-action/module.test.mjs |  58 +++++++-
+ modules/overview/next-best-action/module.js   |   4 +-
+ .../overview/next-best-action/module.test.mjs |  59 +++++++-
  modules/overview/next-best-action/view.js     | 132 ++++++++++++------
+ modules/retirement/contributions/view.js      |   2 +-
  tests/first-view.known.json                   |   2 +-
- 6 files changed, 152 insertions(+), 52 deletions(-)
+ 12 files changed, 175 insertions(+), 65 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
 index 6e16234..a9fe8b0 100644
@@ -32,6 +38,129 @@ index 6e16234..a9fe8b0 100644
  - [design:claude-b] The plan's insurance step names the Policies button as it now reads ("Add this policy"), and the older invariance tests follow the words batch uc changed on purpose: each stored digest that moved was written again only after its old and new text were compared word by word (157 cells; no figure moved).
  - [design:claude-b] Expenses and Income first views are shorter (the invented family's Expenses: 214 words and 24 figures, was 291 and 31; an empty Expenses page: 60 words and 3 boxes, was 99 and 6), and an empty Expenses page that cannot count a mortgage yet says so with "Add it on Debts".
  - [design:claude-b] Income leads with one sentence: "$14,250 a month comes in before tax. About $11,398 reaches your bank." (the invented family of Ana and Bo), then who brings in what and the list; "Next year: $175,914 for the year, after the raises you typed" is one quiet line shown only when a raise is typed, and the yearly figure and the business-tax note are in "How this is worked out". Each line now reads "a month", never "every month".
+diff --git a/modules/ai/critic/view.js b/modules/ai/critic/view.js
+index d4acee2..302fe3b 100644
+--- a/modules/ai/critic/view.js
++++ b/modules/ai/critic/view.js
+@@ -117,7 +117,7 @@ export function render(page, ctx) {
+     redrawWhenDone();
+   }
+ 
+-  if (pending) { status.append(message(ui, pending)); pending = null; }
++  if (pending) { status.append(message(ui, pending, ctx.modules?.get?.("overview/next-best-action")?.title ?? "What to do with spare money")); pending = null; }
+   if (!result) return leave;
+   const n = result.points.length;
+   const list = ui.h("ul", { class: "records" }, result.points.map((x) => ui.h("li", {},
+@@ -134,12 +134,12 @@ export function render(page, ctx) {
+ }
+ 
+ /** The notice for a question that got no list back, in plain words, with the buttons that help. */
+-function message(ui, m) {
++function message(ui, m, nbaTitle = "What to do with spare money") {
+   const btn = (href, label) => ui.h("a", { class: "btn secondary small", href }, label);
+   const settings = btn("#/system/settings", "Open Settings");
+-  const without = [settings, btn("#/overview/health-score", "Open Plan health score"), btn("#/overview/next-best-action", "Open Next best action")];
++  const without = [settings, btn("#/overview/health-score", "Open Plan health score"), btn("#/overview/next-best-action", `Open ${nbaTitle}`)];
+   const box = (kind, text, buttons, extra) => ui.h("div", { class: `notice ${kind}` }, ui.h("p", {}, text), buttons ? ui.row(...buttons) : null, extra ?? null);
+-  if (m.kind === "off") return box("warn", "The AI helper is turned off. Turn it on in Settings, then come back. Until then, the Plan health score and Next best action pages check your plan without it.", without);
++  if (m.kind === "off") return box("warn", `The AI helper is turned off. Turn it on in Settings, then come back. Until then, the Plan health score and ${nbaTitle} pages check your plan without it.`, without);
+   if (m.kind === "no models") return box("warn", "The AI helper is running but has no AI model to use yet. One has to be downloaded on your computer first. In Settings, 'Show available models' tells you when it is there.", [settings]);
+   if (m.kind === "unreachable") return box("warn", "The AI helper did not answer. If it runs on your computer, check that your computer is on and the helper is running. Settings shows how it is set up.", without);
+   if (m.kind === "unreadable") return box("info", result
+diff --git a/modules/debt/payoff/view.js b/modules/debt/payoff/view.js
+index 4d06614..3faf447 100644
+--- a/modules/debt/payoff/view.js
++++ b/modules/debt/payoff/view.js
+@@ -131,7 +131,7 @@ export function render(root, ctx) {
+     const names = namesOf(of.targets);
+     root.append(ui.h("section", { class: "card" },
+       ui.h("h2", {}, `Put ${fmt.money(of.amount, cur)} a month on ${of.targets.length === 1 ? "it" : "them"}`),
+-      ui.h("p", {}, `You have about ${fmt.money(of.amount, cur)} left over each month after tax, bills and saving (Next best action). Paid on top of the required payments until ${of.targets.length === 1 ? "it is" : "they are"} paid off, ${names} ${of.targets.length === 1 ? "is" : "are"} gone by about ${monthYear(of.soon)}${of.now ? ` instead of ${monthYear(of.now)}` : ""}${of.interestSaved >= 1 ? `, with ${fmt.money(of.interestSaved, cur)} less interest` : ""}. Then the ${fmt.money(of.amount, cur)} is free again for your next step.`),
++      ui.h("p", {}, `You have about ${fmt.money(of.amount, cur)} left over each month after tax, bills and saving (${ctx.modules?.get?.("overview/next-best-action")?.title ?? "What to do with spare money"}). Paid on top of the required payments until ${of.targets.length === 1 ? "it is" : "they are"} paid off, ${names} ${of.targets.length === 1 ? "is" : "are"} gone by about ${monthYear(of.soon)}${of.now ? ` instead of ${monthYear(of.now)}` : ""}${of.interestSaved >= 1 ? `, with ${fmt.money(of.interestSaved, cur)} less interest` : ""}. Then the ${fmt.money(of.amount, cur)} is free again for your next step.`),
+       ui.row(ui.button(`Use ${fmt.money(of.amount, cur)} a month`, () => { pending = `Plan saved: ${fmt.money(of.amount, cur)} a month on ${names} until ${of.targets.length === 1 ? "it is" : "they are"} paid off.`; store.update((p) => { p.debtPlan = { ...(p.debtPlan ?? {}), extra: of.amount, order: d.order, targets: of.targets.map((x) => x.id) }; stampStart(p, fmt.today()); }); })),
+       ui.h("p", { class: "muted small" }, "Or type your own amount below; the date at the top follows what you type.")));
+   }
+diff --git a/modules/goals/goals/module.test.mjs b/modules/goals/goals/module.test.mjs
+index d294a41..96acc79 100644
+--- a/modules/goals/goals/module.test.mjs
++++ b/modules/goals/goals/module.test.mjs
+@@ -181,7 +181,8 @@ test("round 8 review UX 1: a bill paid from savings is out of 'Needed each month
+   render(root, { ui, fmt: { ...fmt, today: () => T8 }, plan: p, store: { update() {} }, computeOf: (key, prm) => (key === "overview/next-best-action" ? nba(p, prm) : null) });
+   const text = root.textContent.replace(/\s+/g, " ");
+   assert.match(text, new RegExp(`Needed each month ${fmt.money(car, "USD").replace(/[$.]/g, "\\$&")}`));
+-  assert.match(text, /\$0 of \$12,930 · by [\d/]+ · paid from savings when it is due \(Next best action\)/);
++  // (ud/d3 P1: no page named by the old title "Next best action"; the row says the fact alone)
++  assert.match(text, /\$0 of \$12,930 · by [\d/]+ · paid from savings when it is due(?! \()/);
+   assert.doesNotMatch(text, /needs \$6,4\d\d a month/);
+ });
+ 
+diff --git a/modules/goals/goals/view.js b/modules/goals/goals/view.js
+index 34919f3..f2c9f64 100644
+--- a/modules/goals/goals/view.js
++++ b/modules/goals/goals/view.js
+@@ -2,6 +2,7 @@
+ // bars, one form to add or edit.
+ import { compute, PRIORITIES, GOAL_ICONS, plannerFor, plannerFigure, plannerDiffers, chances, chanceWords, chanceStatus, CHANCE } from "./compute.js";
+ import { goalsBehind } from "../../overview/alerts/compute.js";
++import { monthOnly, onceWords } from "../../overview/timeline/compute.js";
+ import { isGuess } from "../../../core/estimate/index.js";
+ import { parts } from "../../../core/ui/more.js";
+ import { progress } from "../../../core/ui/spark.js";
+@@ -158,9 +159,12 @@ export function render(root, ctx) {
+ 
+   if (d.count > 0) {
+     // a goal with nothing going in whose turn Next best action gives later is waiting, not behind (alerts' goalsBehind)
+-    const gb = goalsBehind(d, { nba: ctx.computeOf?.("overview/next-best-action", { today: fmt.today() }) ?? null, today: fmt.today() });
++    const nba = ctx.computeOf?.("overview/next-best-action", { today: fmt.today() }) ?? null;
++    const gb = goalsBehind(d, { nba, today: fmt.today() });
+     const waiting = new Set(gb.queued.map((g) => g.id));
+-    const turn = gb.turn ? new Date(`${gb.turn}T12:00:00`).toLocaleDateString("en-US", { month: "long", year: "numeric" }) : "";
++    // (ud/d3 P1: the Timeline's and the check-in's words, why it waits: "saving starts in December, once the emergency fund has
++    // one month in it"; it named "the steps before it on Next best action", a page that is now called What to do with spare money)
++    const turn = gb.turn ? `saving starts in ${monthOnly(gb.turn, fmt.today())}, once ${onceWords(nba, gb.turn)}` : "";
+     // an amount that is our guess (Get started's home or education goal left blank, C5): said, gray, and never amber, as the other
+     // pages mark theirs; a goal with no amount asks for one, calmly (P7: our own blank never turns anything amber; hand-off N2, H6)
+     const ours = (g) => typeof g.id === "string" && isGuess(plan, `goals[${g.id}].target`);
+@@ -171,8 +175,8 @@ export function render(root, ctx) {
+       // (our amount: the words Expenses and Income use for a row of ours, first, and "about" before the figure)
+       const bits = ours(g) ? ["Our guess for now: tap to type yours", `${fmt.money(g.funded, cur)} of about ${fmt.money(g.target, cur)}`] : [g.status === "no amount" ? "No amount yet: tap to add one" : `${fmt.money(g.funded, cur)} of ${fmt.money(g.target, cur)}`];
+       if (g.targetDate) bits.push(grown ? `about ${fmt.money(Math.round(g.targetThen / 100) * 100, cur)} by ${fmt.date(g.targetDate)} with rising prices` : `by ${fmt.date(g.targetDate)}`);
+-      if (waiting.has(g.id)) bits.push(`its turn comes in ${turn}, after the steps before it on Next best action`);
+-      else if (fromCash.has(g.id)) bits.push("paid from savings when it is due (Next best action)");
++      if (waiting.has(g.id) && turn) bits.push(turn);
++      else if (fromCash.has(g.id)) bits.push("paid from savings when it is due");
+       else if (g.status === "behind" || g.status === "on track") bits.push(`needs ${fmt.money(g.neededMonthly, cur)} a month${g.status === "behind" && g.monthly > 0 ? `; you put in ${fmt.money(g.monthly, cur)}` : ""}`);
+       // a date that has passed: what is left is due now, not a month's saving (round 8 item 18)
+       else if (g.status === "past due" && g.dueNow > 0 && !lateFigure(g)) bits.push(`due now: ${fmt.money(g.dueNow, cur)}`);
+diff --git a/modules/goals/prioritizer/view.js b/modules/goals/prioritizer/view.js
+index 4995743..c2035a3 100644
+--- a/modules/goals/prioritizer/view.js
++++ b/modules/goals/prioritizer/view.js
+@@ -22,6 +22,8 @@ const STYLE = `
+ 
+ export function render(page, ctx) {
+   const { ui, fmt, plan, store } = ctx;
++  // the page the spare money goes to, by its own name in the menu (ud/d3 P1: it said "Next best action", a name that finds nothing)
++  const nbaTitle = ctx.modules?.get?.("overview/next-best-action")?.title ?? "What to do with spare money";
+   const cur = plan.meta.currency;
+   const money = (n) => fmt.money(Math.round(n), cur);
+   const d = compute(plan, { today: fmt.today() });
+@@ -73,7 +75,7 @@ export function render(page, ctx) {
+         store.update((p) => { for (const r of d.rows) { const g = (p.goals ?? []).find((y) => y.id === r.id); if (g) g.monthly = Math.round(r.allocated); } });
+       }), ui.h("a", { class: "btn secondary", href: "#/goals/goals" }, "Goals")));
+     })(),
+-    d.leftover > 0 ? ui.h("p", { class: "muted small" }, `${money(d.leftover)} a month is left after every goal: Next best action says where it does the most good.`) : null,
++    d.leftover > 0 ? ui.h("p", { class: "muted small" }, `${money(d.leftover)} a month is left after every goal. ${nbaTitle} (below) says where it does the most good.`) : null,
+     // a date that has passed: due now, not shared out (round 8 item 18)
+     // (review UX 4: "mark it done" was said where no button does it)
+     ...(d.pastDue ?? []).map((x) => ui.h("p", { class: "small" }, `${x.name}: its date has passed, with ${money(x.dueNow)} still to go. Set a new date for it on Goals, or lower its amount if less is needed.`))));
+@@ -84,5 +86,5 @@ export function render(page, ctx) {
+       pending = "Saved.";
+       store.update((p) => { p.whatIfs = p.whatIfs ?? {}; p.whatIfs.prioritizer = { available: v.available ?? null }; });
+     }, { submitLabel: "Save" })));
+-  root.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/overview/next-best-action" }, "Next best action"), ui.h("a", { class: "btn secondary", href: "#/cashflow/expenses" }, "Expenses"))));
++  root.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/overview/next-best-action" }, nbaTitle), ui.h("a", { class: "btn secondary", href: "#/cashflow/expenses" }, "Expenses"))));
+ }
 diff --git a/modules/overview/next-best-action/README.md b/modules/overview/next-best-action/README.md
 index 902ce56..ecbee44 100644
 --- a/modules/overview/next-best-action/README.md
@@ -53,7 +182,7 @@ index 902ce56..ecbee44 100644
  
  ## Edge cases
 diff --git a/modules/overview/next-best-action/module.js b/modules/overview/next-best-action/module.js
-index 375e172..64c69aa 100644
+index 375e172..fb8b0d7 100644
 --- a/modules/overview/next-best-action/module.js
 +++ b/modules/overview/next-best-action/module.js
 @@ -5,7 +5,7 @@ import { render } from "./view.js";
@@ -65,8 +194,17 @@ index 375e172..64c69aa 100644
    icon: "🧭",
    order: 40,
    version: 1,
+@@ -14,6 +14,8 @@ export default {
+   enabledByDefault: true,
+   needs: ["household", "accounts", "income", "expenses", "debts", "goals", "retirement", "taxes", "assumptions"],
+   // the one muted row "Some of this uses our guesses: ..." when a big guess in these sections is in use (smart guesses C6, spec 9.5)
++  // the page's name until ud/d3 (p1-09), so "next best" still finds it (critic d3-P1)
++  aliases: ["next best action", "best next step"],
+   restsOn: ["expenses", "accounts", "debts", "income", "retirement"],
+   writes: [],
+   heavy: false,
 diff --git a/modules/overview/next-best-action/module.test.mjs b/modules/overview/next-best-action/module.test.mjs
-index f692ca1..28d49a4 100644
+index f692ca1..4d88e57 100644
 --- a/modules/overview/next-best-action/module.test.mjs
 +++ b/modules/overview/next-best-action/module.test.mjs
 @@ -747,8 +747,10 @@ test("round 8 item 3: a step after the goals says it gets what is left once the
@@ -82,7 +220,7 @@ index f692ca1..28d49a4 100644
    assert.match(text, /reaches one month of the bills you have to pay \(\$[\d,]+\)\. Done by about \w+ 20\d\d at \$[\d,]+ a month\./, "a step before the goals keeps its words");
  });
  
-@@ -1107,14 +1109,60 @@ test("z1 (d): the 'may be missing' line has the quiet look of the note under it
+@@ -1107,14 +1109,61 @@ test("z1 (d): the 'may be missing' line has the quiet look of the note under it
    const root = node("root");
    render(root, { ui, fmt: { ...fmt, today: () => T }, plan: retiredCouplePlan(T), store: { update() {} }, modules: new Map([["overview/guesses", gm]]), isReady: () => true, features: { enabled: () => true } });
    // the section that holds the line: find it and the note right under it
@@ -130,7 +268,8 @@ index f692ca1..28d49a4 100644
 +  const mod = (await import("./module.js")).default;
 +  assert.equal(mod.title, "What to do with spare money");
 +  const { root, text } = await drawPage(familyPlan(TODAY), TODAY);
-+  assert.match(text, /The order ✓ Spend less than you bring in Done › 2 Now: A starter emergency fund \$[\d,]+ to go, done by about \w+ 20\d\d › 3 Then: Protect the people who count on you If Ana died this year, Bo and Cy would be about \$[\d,]+ short\. ›/);
++  // (ud/d3 P7: no numerals on the rows, only the tick; P2: the life-insurance row is its own short line)
++  assert.match(text, /The order ✓ Spend less than you bring in Done › Now: A starter emergency fund \$[\d,]+ to go, done by about \w+ 20\d\d › Then: Protect the people who count on you No life insurance on Ana: Bo and Cy would be about \$[\d,]+ short ›/);
 +  // the employer match not taken (a hint worth money) stays in view with its pill
 +  assert.match(text, /Get the whole employer match check Bo has a 401\(k\)/);
 +  const shut = partsOf(root).map((p) => p.textContent.replace(/\s+/g, " ").trim().slice(0, 40));
@@ -343,6 +482,19 @@ index af188f7..5f2bab6 100644
  }
  
  // The page a step opens, by its own title ("Open Emergency fund ›"; stress test OV-5: "Open the page" did not say where).
+diff --git a/modules/retirement/contributions/view.js b/modules/retirement/contributions/view.js
+index 37d884a..d34767a 100644
+--- a/modules/retirement/contributions/view.js
++++ b/modules/retirement/contributions/view.js
+@@ -295,7 +295,7 @@ export function render(root, ctx) {
+           else p.retirement.workPlans = { ...(p.retirement.workPlans ?? {}), [a.personId]: { ...(p.retirement.workPlans?.[a.personId] ?? {}), match: true } };
+         });
+       };
+-      const help = ui.h("p", { class: "muted small", style: { marginTop: "10px" }, hidden: true }, `Ask human resources at work, or look on ${whose} job's benefits site or pay stub for "401(k)" or "403(b)". The question stays on Next best action until it is answered.`);
++      const help = ui.h("p", { class: "muted small", style: { marginTop: "10px" }, hidden: true }, `Ask human resources at work, or look on ${whose} job's benefits site or pay stub for "401(k)" or "403(b)". The question stays on ${ctx.modules?.get?.("overview/next-best-action")?.title ?? "What to do with spare money"} until it is answered.`);
+       root.append(ui.h("section", { class: "card" },
+         ui.h("h2", {}, known ? `Start ${whose} 401(k) and get the whole match` : a.kind === "plan" ? `Start ${whose} 401(k) at work` : `Does ${whose} job have a retirement plan with a match?`),
+         ui.h("p", {}, known ? `${NameOf(a.name)} employer adds ${m.tiers.map((t, i) => `${pctOf(t.rate)}${i ? "" : ` of what ${who} ${verb("puts", "put")} in`}, up to ${pctOf(t.upTo)} of pay`).join(", then ")}. Putting in ${pctOf(m.pct)} of pay (${money(m.perCheck)} a paycheck, about ${money(m.take)} less take-home pay) gets ${money(m.match)} a year from the employer.`
 diff --git a/tests/first-view.known.json b/tests/first-view.known.json
 index d486be9..62a7c5d 100644
 --- a/tests/first-view.known.json

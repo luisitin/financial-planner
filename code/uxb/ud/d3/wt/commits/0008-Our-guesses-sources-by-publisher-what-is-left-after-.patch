@@ -1,4 +1,4 @@
-From 406daa3 Mon Sep 17 00:00:00 2001
+From faf6ea8 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 19:13:13 +0000
 Subject: [PATCH 08/11] Our guesses: sources by publisher, what is left after a
@@ -14,10 +14,10 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
  CHANGELOG.md                             |  1 +
- modules/overview/guesses/README.md       | 12 ++++++
- modules/overview/guesses/module.test.mjs | 52 ++++++++++++++++++++++--
- modules/overview/guesses/view.js         | 50 +++++++++++++++--------
- 4 files changed, 96 insertions(+), 19 deletions(-)
+ modules/overview/guesses/README.md       | 12 +++++
+ modules/overview/guesses/module.test.mjs | 52 +++++++++++++++++--
+ modules/overview/guesses/view.js         | 63 +++++++++++++++++-------
+ 4 files changed, 107 insertions(+), 21 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
 index 0b046bc..5f05579 100644
@@ -119,7 +119,7 @@ index 68f78f3..3c20f7a 100644
 +  assert.doesNotMatch(t, /You looked these over on/);
 +});
 diff --git a/modules/overview/guesses/view.js b/modules/overview/guesses/view.js
-index eada507..ae5420e 100644
+index eada507..d134bf5 100644
 --- a/modules/overview/guesses/view.js
 +++ b/modules/overview/guesses/view.js
 @@ -6,6 +6,7 @@
@@ -130,7 +130,7 @@ index eada507..ae5420e 100644
  
  const STYLE = `
  .gs-root input::placeholder { color: var(--muted); opacity: 1; }
-@@ -152,6 +153,11 @@ const UNDO_KEYS = ["accounts", "debts", "expenses", "goals", "income", "househol
+@@ -152,6 +153,13 @@ const UNDO_KEYS = ["accounts", "debts", "expenses", "goals", "income", "househol
  export const undoOf = (plan) => Object.fromEntries(UNDO_KEYS.map((k) => [k, plan?.[k] === undefined ? { gone: true } : { v: structuredClone(plan[k]) }]));
  function putBack(draft, undo) { for (const [k, x] of Object.entries(undo ?? {})) { if (x.gone) delete draft[k]; else draft[k] = structuredClone(x.v); } }
  /** A card's notice: the green line, and after a tap that wrote figures an outlined Undo (the next render only). */
@@ -139,10 +139,12 @@ index eada507..ae5420e 100644
 +const isInterest = (label) => /interest rate/i.test(String(label ?? ""));
 +export const tooHigh = (kind, raw, label = "") => { const n = Number(String(raw ?? "").replace(/[%\s,]/g, "")); return kind === "percent" && Number.isFinite(n) && n > (isInterest(label) ? RATE_MAX.interest : RATE_MAX.any); };
 +export const tooHighWords = (label) => (isInterest(label) ? "That looks too high for an interest rate. Type a rate between 0 and 60, like 6.5." : "That looks too high for a rate. Type a number between 0 and 100, like 6.5.");
++/** A guess filled in after the person's last look (its ledger entry's `at` is later than that day): the look is no longer done. */
++export const newerGuess = (plan, lookedAt) => Object.values(plan?.guesses ?? {}).some((g) => g && typeof g === "object" && g.at && String(g.at).slice(0, 10) > String(lookedAt).slice(0, 10));
  export function sayNotice(ctx, said, say) {
    const { ui, store } = ctx;
    const n = ui.notice(said.kind, said.text);
-@@ -339,6 +345,8 @@ export function render(page, ctx) {
+@@ -339,6 +347,8 @@ export function render(page, ctx) {
    for (const r of [...d.big, ...d.small]) ordOf(r.path);
    const onHome = (home) => (home ? ` Change it any time on ${home.name}${/[?.!]$/.test(home.name) ? "" : "."}` : "");
    const left = d.big.length + d.small.length;
@@ -151,7 +153,7 @@ index eada507..ae5420e 100644
    visit.hadBig ??= d.big.length > 0;
  
    root.append(ui.h("section", { class: "card accent hero" },
-@@ -349,7 +357,7 @@ export function render(page, ctx) {
+@@ -349,7 +359,7 @@ export function render(page, ctx) {
        ? "We filled in what you skipped with typical figures, so your plan works before you know every number. The first few change your answers the most. Type the real figure when you have it."
        : "When you leave a box empty, we fill in a typical figure so your plan still works. Every figure we fill in shows up here."),
      // how much is left, counting down in view (F1)
@@ -160,7 +162,7 @@ index eada507..ae5420e 100644
    if (pending) { root.append(sayNotice(ctx, pending, say)); ctx.announce?.(pending.text); pending = null; }
  
    // "Is this the same loan?" (C2 review D2): a debt or home Get started guessed beside one of its kind added later;
-@@ -387,7 +395,7 @@ export function render(page, ctx) {
+@@ -387,7 +397,7 @@ export function render(page, ctx) {
      // the card was here this visit and its figure was just settled: a short line keeps its height, so the rows below do not
      // move up under the thumb (attack2: Credit cards' "That's about right" slid under a tap meant for the car loan)
      visit.upGone ||= Date.now();
@@ -169,7 +171,7 @@ index eada507..ae5420e 100644
    }
    if (listed.length) visit.upGone = 0;
    // a card above the rows with a filled button of its own (the same loan, fill in what you skipped, better guesses)
-@@ -479,7 +487,7 @@ export function render(page, ctx) {
+@@ -479,7 +489,7 @@ export function render(page, ctx) {
          const t = String(input.value).replace(/[%\s,]/g, "");
          if (!t) return null;
          const n = Number(t);
@@ -178,7 +180,7 @@ index eada507..ae5420e 100644
          return r.kind === "percent" ? Math.round(n * 1000) / 100000 : n;
        };
      }
-@@ -487,7 +495,7 @@ export function render(page, ctx) {
+@@ -487,7 +497,7 @@ export function render(page, ctx) {
        e.preventDefault();
        const v = read();
        if (v === null || Number.isNaN(v)) {
@@ -187,7 +189,7 @@ index eada507..ae5420e 100644
          input.focus();
          return;
        }
-@@ -508,7 +516,8 @@ export function render(page, ctx) {
+@@ -508,7 +518,8 @@ export function render(page, ctx) {
        store.update((draft) => { saveField(draft, r.path, { value: v, guessed: false }, null, today); escrowKept(draft, held, today); });
      } }, box, ui.h("button", { type: "submit", class: "secondary" }, "Save"));
      // outlined until something is typed in its box: three filled Saves beside empty boxes competed for the eye (F1)
@@ -197,21 +199,31 @@ index eada507..ae5420e 100644
      li.append(form);
      if (!bank) li.append(ui.h("div", { class: "gs-foot" }, ui.button("That's about right", keep, { class: "secondary small" })));
      return li;
-@@ -561,7 +570,7 @@ export function render(page, ctx) {
+@@ -560,9 +571,14 @@ export function render(page, ctx) {
+     moreFold.addEventListener?.("toggle", () => { visit.moreOpen = moreFold.open; });
      root.append(moreFold);
    }
-   root.append(ui.h("section", { class: "card flat" },
+-  root.append(ui.h("section", { class: "card flat" },
 -    ui.h("p", { class: "muted" }, d.lookedAt ? `You looked these over on ${fmt.date(d.lookedAt)}. Type a real figure whenever you have one.` : "Looked them over? Say so here. You can type a real figure any time."),
-+    ui.h("p", { class: "muted" }, d.lookedAt ? "Type a real figure whenever you have one." : "Looked them over? Say so here. You can type a real figure any time."),
-     ui.h("div", { class: "row" }, ui.button("These look fine", () => { say("ok", "Thanks. Our guesses stay as they are until you type the real figures."); store.update((draft) => { lookedOver(draft, today); }); }, { class: "secondary" }))));
+-    ui.h("div", { class: "row" }, ui.button("These look fine", () => { say("ok", "Thanks. Our guesses stay as they are until you type the real figures."); store.update((draft) => { lookedOver(draft, today); }); }, { class: "secondary" }))));
++  // the look stays said beside its button, done, until a guess newer than the look appears (ud/d3 P8: the confirmation had moved
++  // to the hero, 1,000 px above, and the card read as unanswered once the green line went)
++  const lookedDay = d.lookedAt ? new Date(`${String(d.lookedAt).slice(0, 10)}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
++  const looked = !!d.lookedAt && !newerGuess(plan, d.lookedAt);
++  root.append(ui.h("section", { class: "card flat", dataset: { looked: looked ? "done" : "" } },
++    looked ? ui.h("p", {}, ui.h("span", { style: { color: "var(--ok)", fontWeight: "700" }, "aria-hidden": "true" }, "✓ "), `Looked over on ${lookedDay}.`) : null,
++    ui.h("p", { class: "muted" }, looked ? "Type a real figure whenever you have one." : d.lookedAt ? `You looked these over on ${lookedDay}; we have filled in more since. Looked them over again? Say so here.` : "Looked them over? Say so here. You can type a real figure any time."),
++    looked ? null : ui.h("div", { class: "row" }, ui.button("These look fine", () => { say("ok", "Thanks. Our guesses stay as they are until you type the real figures."); store.update((draft) => { lookedOver(draft, today); }); }, { class: "secondary" }))));
  
    const reviewed = plan?.assumptions?.reviewedAt;
-@@ -580,20 +589,29 @@ export function render(page, ctx) {
+   root.append(ui.h("details", { class: "card fold fold-card" },
+@@ -580,20 +596,31 @@ export function render(page, ctx) {
      const used = new Set(d.sources.used.map((s) => s.id));
      const item = (s) => ui.h("li", {},
        ui.h("div", { class: "rec-title" }, s.title),
 -      ui.h("div", { class: "rec-sub" }, `${s.shownBy ?? s.publisher}${s.industry ? " (an industry survey)" : ""}${s.derived ? " (worked out from the published data)" : ""}`),
-+      s.publisherShown || (s.shownBy && s.shownBy !== s.publisher) ? ui.h("div", { class: "rec-sub" }, s.shownBy ?? s.publisher) : null,
++      // (inside a publisher's own row its name is not said again under each table: ud/d3 P15)
++      s.publisherShown || (s.shownBy && s.shownBy !== (s.org ?? s.publisher)) ? ui.h("div", { class: "rec-sub" }, s.shownBy ?? s.publisher) : null,
        s.tableShown ? ui.h("div", { class: "rec-sub" }, s.tableShown) : null,
 -      ui.h("div", { class: "rec-sub" }, `${s.asOf ?? s.vintage}. Read ${fmt.date(s.readOn)}.`),
 +      ui.h("div", { class: "rec-sub" }, `${s.asOf ?? s.vintage}. Read ${fmt.date(s.readOn)}.${s.industry ? " An industry survey." : ""}${s.derived ? " Worked out from the published data." : ""}`),
@@ -220,7 +232,6 @@ index eada507..ae5420e 100644
 -    const status = d.applies ? `${d.sources.all.length} tables from ${d.sources.orgs} publishers` : "Not used for your plan";
 -    return ui.h("details", { class: "card fold fold-card" },
 -      ui.h("summary", {}, ui.h("h2", {}, "Where our guesses come from"), ui.h("span", { class: "fold-status" }, status), ui.h("span", { class: "fold-chev" }, "›")),
-+    const status = d.applies ? `${d.sources.orgs} publishers` : "not used for you";
 +    // one row a publisher, each opening its tables (p1-17: the part opened into 70 tables, 20 screens; docs/OPTIONAL.md R11
 +    // lets a part hold a list whose rows open); the publishers behind the guesses above come first
 +    const byOrg = new Map();
@@ -232,7 +243,9 @@ index eada507..ae5420e 100644
 +    // a publisher with one table is not worth a tap of its own (docs/OPTIONAL.md R14): those share one row, "Others"
 +    const rows = [...byOrg.entries()].filter(([, list]) => list.length > 1);
 +    const ones = [...byOrg.entries()].filter(([, list]) => list.length === 1);
-+    if (ones.length) rows.push([ones.length === 1 ? ones[0][0] : "Others", ones.flatMap(([org, list]) => list.map((x) => ({ ...x, shownBy: x.shownBy ?? org, publisherShown: true })))]);
++    if (ones.length) rows.push([ones.length === 1 ? ones[0][0] : "Others", ones.flatMap(([org, list]) => list.map((x) => ({ ...x, shownBy: x.shownBy ?? org, publisherShown: ones.length > 1 })))]);
++    // (the status counts publishers, the five in "Others" among them: a status is 20 characters at most, S3; ud/d3 P15)
++    const status = d.applies ? `${d.sources.orgs} publishers` : "not used for you";
 +    return part(ctx, { id: "sources", kind: "more", title: "Where these numbers come from", says: status, card: true, body: () => [
        d.applies
          ? ui.h("p", { class: "muted small" }, "Public figures from government surveys, plus a few industry surveys where no public one exists. Some guesses are worked out from your own answers instead, and say so.")

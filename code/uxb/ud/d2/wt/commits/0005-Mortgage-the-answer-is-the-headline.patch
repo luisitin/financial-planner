@@ -1,7 +1,7 @@
-From d260495 Mon Sep 17 00:00:00 2001
+From f0bb0e3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 18:38:01 +0000
-Subject: [PATCH 5/8] Mortgage: the answer is the headline
+Subject: [PATCH 5/9] Mortgage: the answer is the headline
 
 Paid off in <month> with the interest still to come; no tile before an
 extra is typed; the years of the schedule behind one shut row.
@@ -11,12 +11,12 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
  CHANGELOG.md                          |  1 +
- modules/debt/mortgage/README.md       |  7 ++++++
- modules/debt/mortgage/module.test.mjs |  7 +++---
- modules/debt/mortgage/view.js         | 32 +++++++++++++++++----------
+ modules/debt/mortgage/README.md       | 20 ++++++++++++++
+ modules/debt/mortgage/module.test.mjs |  7 ++---
+ modules/debt/mortgage/view.js         | 40 +++++++++++++++++----------
  tests/first-view.known.json           |  2 +-
- tests/ud-d2-debts.test.mjs            | 11 +++++++++
- 6 files changed, 43 insertions(+), 17 deletions(-)
+ tests/ud-d2-debts.test.mjs            | 11 ++++++++
+ 6 files changed, 62 insertions(+), 19 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
 index 32811a6..77ef94f 100644
@@ -31,10 +31,10 @@ index 32811a6..77ef94f 100644
  - [design:claude-b] Refinance says both sides of an offer at the top, amber when the long run costs more: the invented family's 5.5% over 30 years reads "$475 less a month, but $86,476 more interest and 10 years 10 months longer." (it was in the small print of the fourth tile), and the green line after Compare names the offer instead of repeating the sentence under it.
  - [design:claude-b] Pay off debts leads with what is true today: the invented family reads "All paid off by January 2046" at the payments they make now, and the better way is offered under it with its saving ("Once a debt is paid off, keep paying its payment onto the next one: debt-free by March 2039 and $67,514 less interest." and Save plan). Paying more is one tap: "+$50", "+$100", "+$200" each say their month and what they save (the invented renter: "+$100: Mar 2030, saves $2,961"), save at once with an Undo; the order waits inside "How this is worked out"; no green ticks beside debts years from paid; the headline keeps to three figures; rates show as typed (3.75%, not 3.8%).
 diff --git a/modules/debt/mortgage/README.md b/modules/debt/mortgage/README.md
-index 40b8bd3..5d6c656 100644
+index 40b8bd3..32fa3c4 100644
 --- a/modules/debt/mortgage/README.md
 +++ b/modules/debt/mortgage/README.md
-@@ -136,3 +136,10 @@ Test: `module.test.mjs` ("C10 plain words").
+@@ -136,3 +136,23 @@ Test: `module.test.mjs` ("C10 plain words").
  (`rest` from core/ui/more.js, docs/OPTIONAL.md R19). A 30-year loan used to put 30 rows on the first view: the family's
  first view went from 357 words and 66 figures to 220 and 24 (`tests/first-view.known.json` lowered to match). The figures
  are unchanged. Test: `module.test.mjs` "S11" (six years, then the row; saving the year you bought opens or shuts no part).
@@ -45,6 +45,19 @@ index 40b8bd3..5d6c656 100644
 +when there is something to explain (the years worked out from a year bought); the "Extra $0 a month / no change" tile waits until an
 +extra is typed; every year of the schedule is behind one shut row, "Year by year · 20 years" (records: year, what is left, paid off
 +and interest).
++## No mortgage on file (d2 item 7, 2026-11-29, claude-b)
++`homeLoanEmpty` (modules/debt/mortgage/view.js, shared with Refinance): someone who rents (no mortgage or home on file and a rent
++among the bills: `renting(plan)`) reads "This page is for a home loan. You rent, so there is nothing to work out here yet." with one
++outlined way to "Saving to buy a home ›" (goals/house), and no filled button; anyone else gets one filled "Add your mortgage" that
++opens the short debt form on Debts set to Mortgage and comes back here (`#/balance/liabilities?add=mortgage&back=debt/...`).
++
++## More on this (d2 item 11, 2026-11-29, claude-b)
++The page ends with the "More on this" card its sister pages have (links() from core/ui/more.js; one shut row on a step of the path):
++"Would a new loan cost less?" (Refinance) and "When will all my debts be gone?" (Pay off debts).
++
++### After the critics (d2 fix, 2026-11-29)
++"On your payoff plan it ends in ..." only once a plan is saved on Pay off debts. The biweekly tile alone (before an extra is
++typed) sits in a card titled "Another way".
 diff --git a/modules/debt/mortgage/module.test.mjs b/modules/debt/mortgage/module.test.mjs
 index 822f5f5..5d5e49e 100644
 --- a/modules/debt/mortgage/module.test.mjs
@@ -71,7 +84,7 @@ index 822f5f5..5d5e49e 100644
    assert.equal(before.years, false);
    const box = a.root.querySelector('[name="year"]');
 diff --git a/modules/debt/mortgage/view.js b/modules/debt/mortgage/view.js
-index 462a568..2114b6d 100644
+index 462a568..3ccf21b 100644
 --- a/modules/debt/mortgage/view.js
 +++ b/modules/debt/mortgage/view.js
 @@ -2,8 +2,9 @@
@@ -95,10 +108,14 @@ index 462a568..2114b6d 100644
  export function render(root, ctx) {
    const { ui, fmt, plan } = ctx;
    const cur = plan.meta.currency;
-@@ -36,11 +40,13 @@ export function render(root, ctx) {
+@@ -35,12 +39,16 @@ export function render(root, ctx) {
+   const m = d.mortgage;
    const monthYear = (iso) => { const t = new Date(`${String(iso).slice(0, 10)}T12:00:00`); return Number.isNaN(t.getTime()) ? String(iso) : t.toLocaleDateString(plan.meta.locale, { month: "long", year: "numeric" }); };
    let rolled = null;
-   try { rolled = twoDates(plan, { today: fmt.today() })[m.id] ?? null; } catch { rolled = null; }
+-  try { rolled = twoDates(plan, { today: fmt.today() })[m.id] ?? null; } catch { rolled = null; }
++  // only once a plan is saved on Pay off debts (d2-P7: "On your payoff plan it ends in March 2039" stood here while Pay off
++  // debts, with no plan saved, said "Mortgage gone by January 2046")
++  if (plan.debtPlan?.order) try { rolled = twoDates(plan, { today: fmt.today() })[m.id] ?? null; } catch { rolled = null; }
 +  // the headline is the answer (d2 item 6, p4-mortgage-headline): when it is paid off and the interest still to come
    root.append(ui.h("section", { class: "card accent hero" },
 -    ui.h("h1", {}, m.name),
@@ -111,7 +128,7 @@ index 462a568..2114b6d 100644
      // the payoff plan's date, which the Timeline and the Plan summary show: said here with the reason (round 4, 2026-11-02)
      pick,
      rolled ? ui.h("p", {}, `On your payoff plan it ends in ${monthYear(rolled.plan)} instead: ${rolled.from.length ? `once the ${listWords(rolled.from)} ${rolled.from.length > 1 ? "are" : "is"} paid off, ${rolled.from.length > 1 ? "their payments move" : "its payment moves"} onto ${d.others?.length ? "this loan" : "the mortgage"}` : "the plan's payments move onto it"}${rolled.extra > 0 ? `, with the ${fmt.money(rolled.extra, cur)} extra a month` : ""}.`) : null,
-@@ -67,14 +73,15 @@ export function render(root, ctx) {
+@@ -67,14 +75,15 @@ export function render(root, ctx) {
      } else {
        const who = st.via === "typed" ? `the year you told us you bought, ${st.year}` : st.via === "tap" ? `when you said you took out the loan, about ${st.year}` : st.via === "loan" ? `the loan's start on Debts, ${st.year}` : `the year we guess you bought, ${st.year}`;
        const loanWords = st.term && st.term !== 360 ? `a ${Math.round(st.term / 12)}-year loan` : "a usual 30-year loan";
@@ -129,17 +146,21 @@ index 462a568..2114b6d 100644
      }
      // the year bought: on this home's Home page entry (a rental's loan has its own on Rental analysis); the box and its label show
      // the year typed for the home, also when a refinance answered is what the loan is counted from (verify 2026-11-07)
-@@ -111,7 +118,8 @@ export function render(root, ctx) {
+@@ -110,8 +119,11 @@ export function render(root, ctx) {
+   const answers = ui.h("div");
    root.append(answers);
    const drawAnswers = (x) => {
-     answers.replaceChildren(ui.card(null, ui.h("div", { "aria-live": "polite" }, ui.row(
+-    answers.replaceChildren(ui.card(null, ui.h("div", { "aria-live": "polite" }, ui.row(
 -      ui.stat(`Extra ${fmt.money(x.withExtra.extra, cur)} a month`, x.withExtra.monthsSaved ? `${monthsText(x.withExtra.monthsSaved)} sooner` : "no change", x.withExtra.interestSaved ? `saves ${fmt.money(x.withExtra.interestSaved, cur)} of interest; ends ${x.withExtra.endDate ? monthYear(x.withExtra.endDate) : `in ${monthsText(x.withExtra.months)}`}` : x.withExtra.extra > 0 ? "too small to change the end date" : "type an extra amount above"),
++    // a tile alone gets a title (d2-P20: "Half a payment every two weeks" sat in an untitled card under "What if")
++    const alone = !(x.withExtra.extra > 0) && !x.recast && !x.pmi?.rental && !x.pmi?.applies;
++    answers.replaceChildren(ui.card(alone ? "Another way" : null, ui.h("div", { "aria-live": "polite" }, ui.row(
 +      // no "no change" tile before an extra is typed (p4-mortgage-nochange-tile)
 +      !(x.withExtra.extra > 0) ? null : ui.stat(`Extra ${fmt.money(x.withExtra.extra, cur)} a month`, x.withExtra.monthsSaved ? `${monthsText(x.withExtra.monthsSaved)} sooner` : "no change", x.withExtra.interestSaved ? `saves ${fmt.money(x.withExtra.interestSaved, cur)} of interest; ends ${x.withExtra.endDate ? monthYear(x.withExtra.endDate) : `in ${monthsText(x.withExtra.months)}`}` : x.withExtra.extra > 0 ? "too small to change the end date" : "type an extra amount above"),
        ui.stat("Half a payment every two weeks", x.biweekly.monthsSaved ? `${monthsText(x.biweekly.monthsSaved)} sooner` : "-", `26 half-payments a year is one extra payment; saves ${fmt.money(x.biweekly.interestSaved, cur)}`),
        x.recast ? ui.stat(`After a ${fmt.money(x.recast.lump, cur)} lump sum`, `${fmt.money(x.recast.newPayment, cur)} a month`, `${fmt.money(x.recast.monthlySaving, cur)} a month less, same end date`) : null,
        x.pmi?.rental ? ui.stat("Owed against its value", fmt.pct(x.pmi.ltv, 0), `of ${x.pmi.homeName}'s ${fmt.money(x.pmi.homeValue, cur)} today`)
-@@ -120,12 +128,12 @@ export function render(root, ctx) {
+@@ -120,12 +132,12 @@ export function render(root, ctx) {
          : `Extra insurance the lender charges until you owe 80% or less of the home's price. You owe ${fmt.pct(x.pmi.ltv, 0)} of its ${fmt.money(x.pmi.homeValue, cur)} value now. Enter what you paid on Your home to see the dates`) : null,
      ))));
      // the first six years, then "N more years" (docs/OPTIONAL.md R19): a 30-year loan used to put 30 rows on the first view

@@ -1,4 +1,4 @@
-From 6e81c9a Mon Sep 17 00:00:00 2001
+From 5cd147b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 19:07:17 +0000
 Subject: [PATCH 06/11] How am I doing?: one plain sentence, figures in words,
@@ -13,13 +13,14 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
  CHANGELOG.md                                |  1 +
- modules/overview/benchmarks/README.md       | 11 ++++++-
+ modules/overview/benchmarks/README.md       | 11 +++-
  modules/overview/benchmarks/module.js       |  2 +-
- modules/overview/benchmarks/module.test.mjs | 36 ++++++++++++++++++++-
- modules/overview/benchmarks/view.js         | 27 ++++++++++------
+ modules/overview/benchmarks/module.test.mjs | 39 ++++++++++++-
+ modules/overview/benchmarks/view.js         | 63 +++++++++++++++------
  tests/first-view.known.json                 |  2 +-
- tests/wording-review.test.mjs               |  4 ++-
- 7 files changed, 69 insertions(+), 14 deletions(-)
+ tests/wording-left.test.mjs                 |  2 +-
+ tests/wording-review.test.mjs               |  4 +-
+ 8 files changed, 100 insertions(+), 24 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
 index e4c08f1..0b046bc 100644
@@ -70,7 +71,7 @@ index 39d3207..fd6aef6 100644
    order: 50,
    version: 1,
 diff --git a/modules/overview/benchmarks/module.test.mjs b/modules/overview/benchmarks/module.test.mjs
-index 0dab257..075558f 100644
+index 0dab257..c185d77 100644
 --- a/modules/overview/benchmarks/module.test.mjs
 +++ b/modules/overview/benchmarks/module.test.mjs
 @@ -184,7 +184,7 @@ test("C10 plain words: housing and debt rows lead with what they are, then the s
@@ -82,7 +83,7 @@ index 0dab257..075558f 100644
  });
  
  // --- critic C10 #3 (2026-11-13): the homeowner's grey line under Debt payments says which line ("usual line" alone did not) -----------
-@@ -200,3 +200,37 @@ test("critic C10 #3: the debt row's grey line names the 36% line, for a family a
+@@ -200,3 +200,40 @@ test("critic C10 #3: the debt row's grey line names the 36% line, for a family a
    assert.match(dt.sentence, /^Loan and card payments \(\$[\d,]+ a month\) are \d+% of income before tax; under 36% is comfortable\.$/);
    for (const x of rc.items) assert.doesNotMatch(x.source, /usual line\b/, x.id);
  });
@@ -105,8 +106,11 @@ index 0dab257..075558f 100644
 +  const t = r.text();
 +  assert.match(t, /Compared with households your age and the usual rules of thumb\. A compass, not a grade\./);
 +  assert.doesNotMatch(t, /Against families whose head is|\d\.\dx pay\b/);
-+  assert.match(t, /typical household your age: \$155,600/);
-+  assert.match(t, /aim 2\.2 years of pay/);
++  assert.match(t, /Typical household your age: \$155,600/);
++  // (ud/d3 P12: the sentence in the same words, the bar's labels in text that follows Text size)
++  assert.match(t, /About 1\.8 times what a typical household your age has \(\$155,600\): half have less, half more\./);
++  assert.doesNotMatch(t, /the median for families whose head/);
++  assert.match(t, /Aim 2\.2 years of pay/);
 +  const parts = r.root.querySelectorAll("details");
 +  assert.equal(parts.length, 1);
 +  assert.match(textOfPart(parts[0]), /^Where these numbers come from/);
@@ -121,7 +125,7 @@ index 0dab257..075558f 100644
 +  assert.ok(view.includes('"you: nothing saved yet"') && view.includes('"you: nothing going in yet"'));
 +});
 diff --git a/modules/overview/benchmarks/view.js b/modules/overview/benchmarks/view.js
-index fc8d99e..bafad42 100644
+index fc8d99e..df2e2f4 100644
 --- a/modules/overview/benchmarks/view.js
 +++ b/modules/overview/benchmarks/view.js
 @@ -2,6 +2,7 @@
@@ -132,9 +136,16 @@ index fc8d99e..bafad42 100644
  
  const STYLE = `
  .bm-root .bm-items { list-style: none; margin: 0; padding: 0; }
-@@ -13,7 +14,8 @@ const STYLE = `
+@@ -11,9 +12,14 @@ const STYLE = `
+ .bm-root .bm-head:hover .bm-t { text-decoration: underline; }
+ .bm-root .bm-t { font-weight: 650; flex: 1; min-width: 0; color: var(--accent-ink); }
  .bm-root .bm-chev { color: var(--muted); font-size: 22px; line-height: 1; }
- .bm-root .bm-item svg { display: block; width: 100%; max-width: 640px; height: auto; margin: 8px 0 4px; font: 11px system-ui, sans-serif; }
+-.bm-root .bm-item svg { display: block; width: 100%; max-width: 640px; height: auto; margin: 8px 0 4px; font: 11px system-ui, sans-serif; }
++.bm-root .bm-item svg { display: block; width: 100%; max-width: 640px; height: auto; margin: 8px 0 4px; }
++/* the bar's two labels in the page's own text sizes, so they grow with "Text size" (ud/d3 P12: 11 px inside the picture) */
++.bm-root .bm-key { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; font-size: var(--fs-sm); color: var(--text-2); margin: 0 0 6px; max-width: 640px; }
++.bm-root .bm-key .you { color: var(--text); font-weight: 700; }
++.bm-root .bm-key .dash { display: inline-block; width: 0; height: 0.9em; border-left: 2px dashed var(--text); margin-right: 6px; vertical-align: -0.1em; }
  .bm-root .bm-s { color: var(--text-2); font-size: var(--fs-sm); }
 -.bm-root .bm-src { color: var(--muted); font-size: var(--fs-xs); margin-top: 4px; }
 +.bm-root .bm-src { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; color: var(--text-2); font-size: var(--fs-sm); }
@@ -142,7 +153,7 @@ index fc8d99e..bafad42 100644
  `;
  // "lasts": retired and the plan's own answer is that the money lasts, counted as ahead (round 8 review, 2026-11-06)
  const PILL = { ahead: ["ok", "ahead"], "on par": ["accent", "on par"], behind: ["warn", "behind"], rule: ["", "your plan lasts"], lasts: ["ok", "your plan lasts"], unknown: ["", "not yet"] };
-@@ -27,21 +29,26 @@ export function render(page, ctx) {
+@@ -27,38 +33,59 @@ export function render(page, ctx) {
    if (!d.ready) {
      root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "How am I doing?"),
        ui.h("p", { class: "lede" }, "Your net worth against families of your age, your retirement savings against the usual guideline for your age, and the rules of thumb most planners use. It starts from your age:"),
@@ -162,10 +173,11 @@ index fc8d99e..bafad42 100644
      const [tone, word] = PILL[x.verdict];
      return ui.h("li", { class: "bm-item" },
        ui.h("a", { class: "bm-head", href: `#/${x.go[0]}/${x.go[1]}` }, ui.h("span", { class: "bm-t" }, x.title), ui.h("span", { class: `pill ${tone}` }, word), ui.h("span", { class: "bm-chev", "aria-hidden": "true" }, "›")),
-       x.you !== null && x.benchmark !== null ? ruler(x, show) : null,
+-      x.you !== null && x.benchmark !== null ? ruler(x, show) : null,
 -      ui.h("div", { class: "bm-s" }, x.sentence),
 -      ui.h("div", { class: "bm-src" }, x.source));
-+      ui.h("div", { class: "bm-s" }, x.sentence));
++      x.you !== null && x.benchmark !== null ? ruler(x, show, ui) : null,
++      ui.h("div", { class: "bm-s" }, plainSentence(x)));
    }))));
 +  // the sources once, at the foot, one quiet tap away (p1-19: a source line stood under every card)
 +  const seen = new Set(), sources = d.items.filter((x) => x.source && !seen.has(x.source) && seen.add(x.source));
@@ -173,26 +185,49 @@ index fc8d99e..bafad42 100644
 +    body: ui.h("ul", { class: "bm-src" }, sources.map((x) => ui.h("li", {}, ui.h("b", {}, `${x.title}: `), x.id === "net-worth" ? `${x.source}; households whose head is ${d.group.label}` : x.source))) }));
  }
  
- function ruler(x, show) {
-@@ -51,14 +58,16 @@ function ruler(x, show) {
+-function ruler(x, show) {
++/**
++ * The card's sentence as a person says it (ud/d3 P12): the survey's words ("the median for families whose head is 35 to 44")
++ * become "what a typical household your age has", and nothing saved is never "0.0 times a year's pay". The compute's
++ * sentence is left as it is (other pages and the invariance digests read it); only these two shapes are said again here.
++ */
++export function plainSentence(x) {
++  const t = String(x?.sentence ?? "");
++  const nw = /^(About [\d.]+ times|About the same as|About \d+% of|Below zero, under) the median for families whose head is [^:]+: half of them have less than (\S+), half more\.$/.exec(t);
++  if (nw) return `${nw[1]} what a typical household your age has (${nw[2]}): half have less, half more.`;
++  const none = /^\S+ in retirement accounts is 0\.0 times a year's pay \((\S+)\); the guideline at (\d+) is about ([\d.]+) times\.$/.exec(t);
++  if (none && x.you === 0) return `Nothing in retirement accounts yet. The guideline at ${none[2]} is about ${none[3]} times a year's pay (${none[1]}).`;
++  return t;
++}
++
++function ruler(x, show, ui) {
+   const NS = "http://www.w3.org/2000/svg";
+   const e = (t, a, txt) => { const n = document.createElementNS(NS, t); for (const [k, v] of Object.entries(a)) n.setAttribute(k, v); if (txt !== undefined) n.textContent = txt; return n; };
+   const W = 360, pad = 10;
    const max = Math.max(x.you, x.benchmark, 0) * 1.3 || 1, min = Math.min(0, x.you);
    const px = (v) => pad + ((v - min) / (max - min)) * (W - 2 * pad);
    // what the dashed line is called, said the same under the bar and to a screen reader ("benchmark" was a word for builders)
 -  const mark = `${x.better === "lower" ? "under " : x.id === "net-worth" ? "median " : "aim "}${show(x, x.benchmark)}`;
 -  const s = e("svg", { viewBox: `0 0 ${W} 46`, role: "img", "aria-label": `${x.title}: you ${show(x, x.you)}, ${mark}` });
+-  s.append(e("rect", { x: pad, y: 18, width: W - 2 * pad, height: 8, rx: 4, fill: "var(--line)" }));
 +  const mark = `${x.better === "lower" ? "under " : x.id === "net-worth" ? "typical household your age: " : "aim "}${show(x, x.benchmark)}`;
 +  // nothing in words (p1-19: "you 0.0x pay")
-+  const youWords = x.you === 0 && x.unit === "multiple" ? "you: nothing saved yet" : x.you === 0 && x.id === "saving-rate" ? "you: nothing going in yet" : `you ${show(x, x.you)}`;
-+  const s = e("svg", { viewBox: `0 0 ${W} 46`, role: "img", "aria-label": `${x.title}: ${youWords}, ${mark}` });
-   s.append(e("rect", { x: pad, y: 18, width: W - 2 * pad, height: 8, rx: 4, fill: "var(--line)" }));
++  const youWords = x.you === 0 && x.unit === "multiple" ? "you: nothing saved yet" : x.you === 0 && x.id === "saving-rate" ? "you: nothing going in yet" : `you: ${show(x, x.you)}`;
++  const s = e("svg", { viewBox: `0 0 ${W} 24`, role: "img", "aria-label": `${x.title}: ${youWords}, ${mark}` });
++  s.append(e("rect", { x: pad, y: 8, width: W - 2 * pad, height: 8, rx: 4, fill: "var(--line)" }));
    const good = x.verdict === "ahead" ? "var(--ok)" : x.verdict === "behind" ? "var(--warn)" : "var(--accent)";
-   s.append(e("rect", { x: px(Math.min(0, x.you)), y: 18, width: Math.max(2, Math.abs(px(x.you) - px(0))), height: 8, rx: 4, fill: good }));
-   s.append(e("line", { x1: px(x.benchmark), x2: px(x.benchmark), y1: 12, y2: 32, stroke: "var(--text)", "stroke-width": 2, "stroke-dasharray": "3 2" }));
-   const bx = px(x.benchmark), yx = px(x.you);
-   s.append(e("text", { x: Math.min(W - pad, Math.max(pad, bx)), y: 44, "text-anchor": bx > W * 0.7 ? "end" : bx < W * 0.3 ? "start" : "middle", fill: "var(--muted)" }, mark));
+-  s.append(e("rect", { x: px(Math.min(0, x.you)), y: 18, width: Math.max(2, Math.abs(px(x.you) - px(0))), height: 8, rx: 4, fill: good }));
+-  s.append(e("line", { x1: px(x.benchmark), x2: px(x.benchmark), y1: 12, y2: 32, stroke: "var(--text)", "stroke-width": 2, "stroke-dasharray": "3 2" }));
+-  const bx = px(x.benchmark), yx = px(x.you);
+-  s.append(e("text", { x: Math.min(W - pad, Math.max(pad, bx)), y: 44, "text-anchor": bx > W * 0.7 ? "end" : bx < W * 0.3 ? "start" : "middle", fill: "var(--muted)" }, mark));
 -  s.append(e("text", { x: Math.min(W - pad, Math.max(pad, yx)), y: 10, "text-anchor": yx > W * 0.7 ? "end" : yx < W * 0.3 ? "start" : "middle", fill: "var(--text)", "font-weight": "700" }, `you ${show(x, x.you)}`));
-+  s.append(e("text", { x: Math.min(W - pad, Math.max(pad, yx)), y: 10, "text-anchor": yx > W * 0.7 ? "end" : yx < W * 0.3 ? "start" : "middle", fill: "var(--text)", "font-weight": "700" }, youWords));
-   return s;
+-  return s;
++  s.append(e("rect", { x: px(Math.min(0, x.you)), y: 8, width: Math.max(2, Math.abs(px(x.you) - px(0))), height: 8, rx: 4, fill: good }));
++  s.append(e("line", { x1: px(x.benchmark), x2: px(x.benchmark), y1: 2, y2: 22, stroke: "var(--text)", "stroke-width": 2, "stroke-dasharray": "3 2" }));
++  // the labels under the bar, in text (aria-hidden: the picture's label says both)
++  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
++  const key = ui.h("div", { class: "bm-key", "aria-hidden": "true" }, ui.h("span", { class: "you" }, cap(youWords)), ui.h("span", {}, ui.h("i", { class: "dash" }), cap(mark)));
++  return ui.h("div", {}, s, key);
  }
 diff --git a/tests/first-view.known.json b/tests/first-view.known.json
 index 595dc4d..ac2e0f9 100644
@@ -207,6 +242,19 @@ index 595dc4d..ac2e0f9 100644
    "overview/dashboard": {"plan":{"words":150,"figs":10}},
    "overview/guide": {"plan":{"words":310},"empty":{"words":240}},
    "overview/monthly-review": {"plan":{"words":210}},
+diff --git a/tests/wording-left.test.mjs b/tests/wording-left.test.mjs
+index a4fd36d..32b7a48 100644
+--- a/tests/wording-left.test.mjs
++++ b/tests/wording-left.test.mjs
+@@ -47,7 +47,7 @@ test("n04: months are whole numbers (one decimal only under 2), never '11.0' or
+   assert.equal(monthsText(11.04), "11"); assert.equal(monthsText(6), "6"); assert.equal(monthsText(0.9), "0.9"); assert.equal(monthsText(1.96), "2"); assert.equal(monthsText(120), "100+");
+   assert.equal(monthsWords(1), "1 month"); assert.equal(monthsWords(6.0), "6 months"); assert.equal(monthsWords(0.86), "0.9 months");
+   const t = await text("overview/benchmarks");
+-  assert.match(t, /aim 6 months/);
++  assert.match(t, /aim 6 months/i);   // (ud/d3 P12: the bar's label under it, a capital first)
+   assert.doesNotMatch(t, /\b\d+\.0 months?\b/);
+ });
+ 
 diff --git a/tests/wording-review.test.mjs b/tests/wording-review.test.mjs
 index 75ab0ab..01db805 100644
 --- a/tests/wording-review.test.mjs

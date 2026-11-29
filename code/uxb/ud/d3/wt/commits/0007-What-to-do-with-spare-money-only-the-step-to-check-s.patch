@@ -1,4 +1,4 @@
-From 26d9afb Mon Sep 17 00:00:00 2001
+From e7212d3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 19:10:30 +0000
 Subject: [PATCH 07/11] What to do with spare money: only the step to check
@@ -12,15 +12,88 @@ Agent: claude-b
 Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
- modules/overview/next-best-action/view.js | 8 +++++---
- tests/guess-verdicts.test.mjs             | 7 +++++--
- 2 files changed, 10 insertions(+), 5 deletions(-)
+ modules/overview/next-best-action/view.js | 90 ++++++++++++++++-------
+ tests/guess-verdicts.test.mjs             | 10 ++-
+ 2 files changed, 71 insertions(+), 29 deletions(-)
 
 diff --git a/modules/overview/next-best-action/view.js b/modules/overview/next-best-action/view.js
-index 5f2bab6..c310171 100644
+index 5f2bab6..7e10986 100644
 --- a/modules/overview/next-best-action/view.js
 +++ b/modules/overview/next-best-action/view.js
-@@ -148,7 +148,7 @@ export function render(page, ctx) {
+@@ -19,11 +19,16 @@ const STYLE = `
+ .nb-root .nb-steps { list-style: none; margin: 0; padding: 0; }
+ .nb-root .nb-step > a, .nb-root .nb-step > div { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; min-height: 44px; }
+ .nb-root .nb-step:last-child > a, .nb-root .nb-step:last-child > div { border-bottom: 0; }
+-.nb-root .nb-num { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: var(--fs-sm); font-weight: 700; background: var(--panel-2); color: var(--muted); border: 1px solid var(--line-2); }
+-.nb-root .done .nb-num { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+-.nb-root .now .nb-num { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+-.nb-root .check .nb-num { background: var(--warn-soft); color: var(--warn); border-color: var(--warn); }
+-.nb-root .underway .nb-num { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); border-style: dashed; }
++.nb-root .nb-num { flex: none; width: 30px; height: 30px; display: grid; place-items: center; font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }
++/* (ud/d3 P7: no step numbers, so nothing reads 3 then 6: a tick when done, a filled dot for now, an open dot for the rest) */
++.nb-root .nb-num::before { content: ""; width: 14px; height: 14px; border-radius: 50%; box-sizing: border-box; border: 2px solid var(--line-2); background: var(--panel); }
++.nb-root .done .nb-num { border-radius: 50%; background: var(--ok-soft); color: var(--ok); border: 1px solid var(--ok); }
++.nb-root .done .nb-num::before { content: none; }
++.nb-root .now .nb-num::before { background: var(--accent); border-color: var(--accent); }
++.nb-root .check .nb-num::before { background: var(--warn-soft); border-color: var(--warn); }
++.nb-root .underway .nb-num::before { background: var(--ok-soft); border-color: var(--ok); border-style: dashed; }
++.nb-root .nb-pill { margin-top: 2px; }
++.nb-root .nb-pill .pill { margin-left: 0; }
+ .nb-root .nb-body { flex: 1; min-width: 0; }
+ .nb-root .nb-t { font-weight: 650; }
+ .nb-root .nb-d { color: var(--text-2); font-size: var(--fs-sm); margin-top: 2px; }
+@@ -80,6 +85,41 @@ export function waitWords(s) {
+   return { says: null, too: { says: `${cap(s.range.decisive.label)} is our guess too, and it decides it most.`, ask: dm.ask, href: dm.href }, ...spend };
+ }
+ 
++/** The other guess's line on this page, saying what "it" is (ud/d3 P6): "Jo's pay is our guess too, and it changes what is left
++ * each month the most." (waitWords keeps its words: Emergency fund says the same line about its own figure). */
++export const tooWords = (t) => String(t ?? "").replace(/, and it decides it most\.$/, ", and it changes what is left each month the most.");
++
++/**
++ * The one line under a step's title in "The order" (ud/d3 P2): what is left and about when, in the person's words, or the
++ * step's own short sentence; never more than about 20 words or two amounts (a 60-word, six-figure sentence was one row).
++ * f: { mo (to the dollar), money (to the $10), month (iso -> "March 2027") }. -> a line, or null (the title says enough).
++ */
++export function stepLine(st, f) {
++  const { mo, money, month } = f;
++  if (st.id === "protect") {
++    // the life-insurance step: the first person's own short title from Life insurance needs ("No life insurance on Jordan:
++    // Child 1 and Child 2 would need up to about $338,000"); with more than one earner, who it is for
++    const ppl = st.people ?? [];
++    if (ppl.length === 1 && short(ppl[0].title)) return ppl[0].title;
++    if (ppl.length > 1) return `Life insurance on ${ppl.map((x) => x.who).join(" and ")}`;
++  }
++  if (st.fromSavings > 0 && !st.gap) return "From savings, today.";
++  if (st.id === "tax" && !st.gap && st.doneDate) return "From the cash kept apart for tax, today.";
++  if (st.id !== "match") {
++    // (to the dollar, as the step's own sentence in the hero says it: "$727 more in usable cash")
++    if (st.gap > 0 && st.doneDate) return `${mo(st.gap)} to go, done by about ${month(st.doneDate)}`;
++    if (st.gap > 0) return `${mo(st.gap)} to go`;
++    if (st.startDate && st.monthly > 0) return `From ${month(st.startDate)}: about ${money(st.monthly)} a month`;
++  }
++  // the detail's first sentence; too long, its first clause (before ";" or ":"); still too long, none
++  const first = String(st.detail ?? "").split(/(?<=[.!?])\s+/)[0];
++  if (short(first)) return first;
++  const clause = first.split(/[;:]\s/)[0];
++  return short(clause) && clause.split(/\s+/).length >= 4 ? clause.replace(/[,]$/, "") : null;
++}
++/** A row's line is short: at most 20 words and two amounts. */
++export const short = (t) => !!t && String(t).trim().split(/\s+/).length <= 20 && (String(t).match(/\$[\d,.]+/g) ?? []).length <= 2;
++
+ /** The page's name, in the menu, the top bar and the empty page (p1-09: "Next best action" was a consultant's title). */
+ export const TITLE = "What to do with spare money";
+ 
+@@ -115,7 +155,7 @@ export function render(page, ctx) {
+     ui.h("p", { class: "muted small", style: { margin: "0 0 4px" } }, n ? "Next, for your spare money" : "Everything on this list is done"),
+     ui.h("h1", {}, n ? n.title : d.drawing ? "Living on your savings, as planned" : "Your choice from here"),
+     // retired and drawing as planned: say that, not "the tax-sheltered accounts full"
+-    ui.h("p", { class: "lede" }, n ? n.detail : d.drawing ? `About ${mo(-d.spare.monthly)} a month comes from savings. If markets do as well as average, the plan can pay for about ${money(d.drawing.affordableMonthly)} a month of spending and the money lasts; less in a bad run of years (Will the money last? shows how much less). Check it once a year, or after a big fall in the markets.` : "Bills covered, emergency fund full, debt handled, the retirement accounts that save tax full. From here it is priorities, not rules."),
++    ui.h("p", { class: "lede" }, n ? n.detail : d.drawing ? `About ${mo(-d.spare.monthly)} a month comes from savings. If markets do as well as average, the plan can pay for about ${money(d.drawing.affordableMonthly)} a month of spending and the money lasts; less in a bad run of years (Will the money last? shows how much less). Check it once a year, or after a big fall in the markets.` : "Bills covered, emergency fund full, debt handled, and your tax-saving retirement accounts are full. From here it is priorities, not rules."),
+     n && when(n) ? ui.h("p", {}, when(n)) : null,
+     n ? ui.row(ui.h("a", { class: "btn", href: `#/${n.go[0]}/${n.go[1]}` }, `Open ${titleOf(ctx, n.go)} \u203a`)) : null));
+ 
+@@ -148,7 +188,7 @@ export function render(page, ctx) {
  
    // the order: the step just done, the one now and the one after it; the rest behind "N more steps" (p1-09). A row is its title
    // and one line; its reason is on the page it opens. A step to check (an employer match not taken: R9, a hint worth money)
@@ -29,7 +102,39 @@ index 5f2bab6..c310171 100644
    const idx = n ? d.steps.indexOf(n) : d.steps.length - 1;
    const ticked = (st) => st.status === "done" && !st.waits;
    let prev = -1, then = -1;
-@@ -182,7 +182,7 @@ export function render(page, ctx) {
+@@ -156,19 +196,7 @@ export function render(page, ctx) {
+   // "Then": the next step still to do (a step already done after the one now is not what comes next)
+   for (let i = idx + 1; i < d.steps.length; i++) if (!ticked(d.steps[i])) { then = i; break; }
+   const shownAt = new Set([prev, idx, then].filter((i) => i >= 0 && i < d.steps.length));
+-  const firstLine = (t) => String(t ?? "").split(/(?<=[.!?])\s+/)[0];
+-  // the one line under a step's title: what is left and about when, in the person's words
+-  const lineOf = (st) => {
+-    if (ticked(st)) return null;
+-    if (st.id === "match") return firstLine(st.detail);
+-    if (st.fromSavings > 0 && !st.gap) return "From savings, today.";
+-    if (st.id === "tax" && !st.gap && st.doneDate) return "From the cash kept apart for tax, today.";
+-    // (to the dollar, as the step's own sentence in the hero says it: "$727 more in usable cash")
+-    if (st.gap > 0 && st.doneDate) return `${mo(st.gap)} to go, done by about ${month(st.doneDate)}`;
+-    if (st.gap > 0) return `${mo(st.gap)} to go`;
+-    if (st.startDate && st.monthly > 0) return `From ${month(st.startDate)}: about ${money(st.monthly)} a month`;
+-    return firstLine(st.detail);
+-  };
++  const lineOf = (st) => (ticked(st) ? null : stepLine(st, { mo, money, month }));
+   const row = (st) => {
+     const i = d.steps.indexOf(st), on = ticked(st);
+     const lead = st === n ? "Now: " : i === then && n && !/^Then\b/.test(st.title) ? "Then: " : "";
+@@ -176,22 +204,28 @@ export function render(page, ctx) {
+     const line = lineOf(st);
+     return ui.h("li", { class: `nb-step ${st === n ? "now" : st.status === "done" && !on ? "waits" : st.status}` }, ui.h("a", { href: `#/${st.go[0]}/${st.go[1]}` },
+       // (a done step: the green tick and the small word "Done", never gray or struck through: p1-24)
+-      ui.h("span", { class: "nb-num", "aria-hidden": "true" }, on ? "✓" : String(i + 1)),
++      // (no numeral: the rows shown are not one after another, so "3" then "6" sent the eye looking for 4 and 5; ud/d3 P7)
++      ui.h("span", { class: "nb-num", "aria-hidden": "true" }, on ? "✓" : ""),
+       ui.h("span", { class: "nb-body" },
+-        ui.h("div", { class: "nb-t" }, lead ? ui.h("span", { class: "nb-lead" }, lead) : null, st.title, pill ? " " : null, pill),
++        ui.h("div", { class: "nb-t" }, lead ? ui.h("span", { class: "nb-lead" }, lead) : null, st.title),
++        // the pill in a block of its own, flush left under the title, as Needs attention draws it (ud/d3 P16)
++        pill ? ui.h("div", { class: "nb-pill" }, pill) : null,
          on ? ui.h("div", { class: "nb-doneword" }, "Done") : line ? ui.h("div", { class: st === n ? "nb-when" : "nb-d" }, line) : null),
        ui.h("span", { class: "nb-chev", "aria-hidden": "true" }, "›")));
    };
@@ -38,7 +143,22 @@ index 5f2bab6..c310171 100644
    root.append(ui.h("section", { class: "card" }, ui.h("h2", {}, "The order"),
      ...rest(ctx, { id: "steps", items: d.steps, row, first: 0, keep: keepRow, noun: "steps", one: "step", list: "nb-steps" })));
  
-@@ -218,7 +218,9 @@ export function render(page, ctx) {
+   // what the month waits on (spec 8.2, stage 2; waitWords): the spending, as the hero asks, or the one guess that decides it,
+   // named, with its box one tap away; another guess that decides it most while the spending is ours is one quiet line
++  // (ud/d3 P6: while the hero's own step is this wait it already says it, with the figure and the button: the card says only
++  // the other guess, with what "it" is, never a third control to the same box)
++  const heroAsks = !!n?.waits;
+   const doubts = [
+-    ww?.says ? ui.h("p", {}, ww.says) : null,
+-    ww?.too ? ui.h("p", { class: "muted small", "data-decides": "month" }, `${ww.too.says} `, ui.h("a", { href: ww.too.href, style: { display: "inline-flex", alignItems: "center", minHeight: "44px" } }, `${ww.too.ask} ›`)) : null,
+-    ww ? ui.row(ui.h("a", { class: "btn secondary", href: ww.href }, `${ww.ask} ›`)) : null,
++    ww?.says && !heroAsks ? ui.h("p", {}, ww.says) : null,
++    ww?.too ? ui.h("p", { class: "muted small", "data-decides": "month" }, `${tooWords(ww.too.says)} `, ui.h("a", { href: ww.too.href, style: { display: "inline-flex", alignItems: "center", minHeight: "44px" } }, `${ww.too.ask} ›`)) : null,
++    ww && !heroAsks ? ui.row(ui.h("a", { class: "btn secondary", href: ww.href }, `${ww.ask} ›`)) : null,
+     // not waiting (a left-over the person gave), but a guess could still turn the month short (or not): one quiet line, never a
+     // colour (P7)
+     !waits && dm && s.range?.crosses ? ui.h("p", { class: "muted small", "data-decides": "month" }, `${dm.whether}: it is our guess for now. `, ui.h("a", { href: dm.href, style: { display: "inline-flex", alignItems: "center", minHeight: "44px" } }, `${dm.ask} ›`)) : null,
+@@ -218,7 +252,9 @@ export function render(page, ctx) {
      ui.h("li", {}, `Expensive debt is anything at ${Math.round(HIGH_RATE * 100)}% or more; middling debt ${Math.round(MODERATE_RATE * 100)}% up to that. The mortgage is left to the last step: paying it early is a fine choice, not a must.`),
      ui.h("li", {}, "The dates assume every spare dollar goes to the steps in order, one-time amounts first, then this year's room in each account; interest on the debts and next year's new limits are left out, so they are about right, not exact."),
      ui.h("li", {}, "Spare money is pay after federal income tax (the Federal estimate page), Social Security and Medicare tax (7.65% of pay; about 14% of profit for the self-employed), spending, and the saving already set up."))];
@@ -50,16 +170,18 @@ index 5f2bab6..c310171 100644
  }
  
 diff --git a/tests/guess-verdicts.test.mjs b/tests/guess-verdicts.test.mjs
-index d5dfe82..cd2e955 100644
+index d5dfe82..b43386b 100644
 --- a/tests/guess-verdicts.test.mjs
 +++ b/tests/guess-verdicts.test.mjs
-@@ -256,13 +256,16 @@ test("pages: Next best action names the guess that decides the month, waiting or
+@@ -256,13 +256,19 @@ test("pages: Next best action names the guess that decides the month, waiting or
    const root = await drawn("overview/next-best-action", rivera());
    const waits = textOf(root);
    assert.match(waits, /^ ?Next, for your spare money Type what you really spend /);
 -  assert.match(waits, /With our guesses about \$1,960 spare Jo's pay is our guess too, and it decides it most\. Type Jo's pay › Type what you spend ›/);
 +  // (ud/d3 p1-09: what the month waits on is said under the order; the month's lines are in "How this is worked out")
-+  assert.match(waits, /Jo's pay is our guess too, and it decides it most\. Type Jo's pay › Type what you spend ›/);
++  // (ud/d3 P6: the line says what "it" is, and no third control asks for the spending the hero and row 1 already ask for)
++  assert.match(waits, /Jo's pay is our guess too, and it changes what is left each month the most\. Type Jo's pay › How this is worked out/);
++  assert.doesNotMatch(waits, /Type what you spend ›/);
 +  assert.match(waits, /With our guesses about \$1,960 spare/);
    assert.doesNotMatch(waits, /Jo's pay decides it\. Type it and this becomes your real figure/);
    assert.doesNotMatch(waits, /\$1,964/, "about: to the $10, as the hero says it (critic F2)");
@@ -67,7 +189,8 @@ index d5dfe82..cd2e955 100644
    const typed = textOf(await drawn("overview/next-best-action", typedBills(rivera())));
    assert.match(typed, /^ ?Next, for your spare money Type Jo's pay Jo's pay is our guess for now, so whether your month comes out short is not known yet\. With our guesses it would be about \$1,960 spare\. Type it to see what's really left\. Open Our guesses for you ›/);
 -  assert.match(typed, /Spending - \$7,930 .* With our guesses about \$1,960 spare Jo's pay is our guess for now, so whether your month comes out short isn't known yet\. Type Jo's pay ›/);
-+  assert.match(typed, /Jo's pay is our guess for now, so whether your month comes out short isn't known yet\. Type Jo's pay ›/);
++  // (ud/d3 P6: the hero says it and has the button; the card under the order does not say it twice)
++  assert.doesNotMatch(typed, /Jo's pay is our guess for now, so whether your month comes out short isn't known yet\. Type Jo's pay ›/);
 +  assert.match(typed, /Spending - \$7,930 .* With our guesses about \$1,960 spare/);
    assert.doesNotMatch(typed, /Left over each month/);
    const plain = textOf(await drawn("overview/next-best-action", familyPlan(T)));

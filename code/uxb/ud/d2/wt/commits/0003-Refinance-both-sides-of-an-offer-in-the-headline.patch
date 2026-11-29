@@ -1,7 +1,7 @@
-From df1a179 Mon Sep 17 00:00:00 2001
+From 8ae9b02 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 18:34:11 +0000
-Subject: [PATCH 3/8] Refinance: both sides of an offer in the headline
+Subject: [PATCH 3/9] Refinance: both sides of an offer in the headline
 
 The month and the whole loan in one sentence under the verdict, amber
 when the long run costs more; the green line names the offer compared.
@@ -13,13 +13,13 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
  CHANGELOG.md                           |   1 +
- modules/debt/refinance/README.md       |   7 +
- modules/debt/refinance/module.test.mjs |   7 +-
- modules/debt/refinance/view.js         |  28 +-
+ modules/debt/refinance/README.md       |  11 +
+ modules/debt/refinance/module.test.mjs |  13 +-
+ modules/debt/refinance/view.js         |  35 ++-
  tests/ud-d2-debts.test.mjs             |  15 ++
  tests/ud-d2-invariance.json            | 338 +++++++++++++++++++++++++
  tests/ud-d2-invariance.test.mjs        |  50 ++++
- 7 files changed, 441 insertions(+), 5 deletions(-)
+ 7 files changed, 454 insertions(+), 9 deletions(-)
  create mode 100644 tests/ud-d2-invariance.json
  create mode 100644 tests/ud-d2-invariance.test.mjs
 
@@ -36,10 +36,10 @@ index 78c7d32..f156891 100644
  - [design:claude-b] Debts has its own short form: pick the kind (Credit card, Car loan, Mortgage, Student loan, Other), type what you owe, what you pay a month and the rate, and tap Add it; the name is optional. A first card no longer takes three pages (the invented renter: "Visa card added: $2,400 owed, $75 a month at 22.9%." with an Undo, right where the list is), and Credit cards' "Add your first card" opens the same form and comes back. It saves exactly what the old two forms saved.
  - [design:claude-b] The plan's insurance step names the Policies button as it now reads ("Add this policy"), and the older invariance tests follow the words batch uc changed on purpose: each stored digest that moved was written again only after its old and new text were compared word by word (157 cells; no figure moved).
 diff --git a/modules/debt/refinance/README.md b/modules/debt/refinance/README.md
-index 8d91fa7..b80d0af 100644
+index 8d91fa7..eb42e06 100644
 --- a/modules/debt/refinance/README.md
 +++ b/modules/debt/refinance/README.md
-@@ -286,3 +286,10 @@ taken or left alone.
+@@ -286,3 +286,14 @@ taken or left alone.
  - "Add the mortgage" opens Net worth's add form set to Mortgage, with "Back to Refinance" after the save (DP-3).
  - Follow-ups (2026-11-11): after Compare the answer card is brought up under the top bar; "Add its rate and payment" opens the
    mortgage's own form (`mortgageId` from compute) with a way back; "ends 13 years 10 months sooner", not "13.8 years".
@@ -50,30 +50,50 @@ index 8d91fa7..b80d0af 100644
 +$86,476 more interest and 10 years 10 months longer." (the invented family, 5.5% over 30 years), drawn amber when the whole
 +loan costs more, plain when it costs less ("... and $14,195 less interest over the whole loan."). The green line after Compare
 +names what was compared ("Compared: 5.5% over 30 years."), so the result is said once, in the sentence under it.
++
++### After the critics (d2 fix, 2026-11-29)
++When the whole loan costs more, the both-sides sentence is the headline, the verdict ("Pays for itself if ...", "A close call")
++is the line under it, and the same sentence is the first line of "What this offer does", amber, where the page lands after Compare.
 diff --git a/modules/debt/refinance/module.test.mjs b/modules/debt/refinance/module.test.mjs
-index 658de96..6c1ba77 100644
+index 658de96..3c17973 100644
 --- a/modules/debt/refinance/module.test.mjs
 +++ b/modules/debt/refinance/module.test.mjs
-@@ -504,7 +504,8 @@ test("R8: once an offer is compared the answer leads; its four boxes fold into T
+@@ -504,7 +504,10 @@ test("R8: once an offer is compared the answer leads; its four boxes fold into T
    const p = await family(); p.debtPlan = { ...(p.debtPlan ?? {}), refinance: { rate: 0.055, termYears: 30, closingCosts: 6000, yearsStaying: 7 } };
    const page = await livePage(p);
    const first = page.first();
 -  assert.match(first, /^A close call Your mortgage: \$265,000 at 6\.25%, \$1,980 a month\. What this offer does /);
-+  // d2 item 4: both sides in one sentence under the verdict, amber here (the whole loan costs more)
-+  assert.match(first, /^A close call \$475 less a month, but \$86,476 more interest and 10 years 10 months longer\. Your mortgage: \$265,000 at 6\.25%, \$1,980 a month\. What this offer does /);
++  // d2 item 4, d2-P3: when the whole loan costs more, both sides in one sentence are the headline, the verdict under it,
++  // and the same sentence in amber first in "What this offer does" (where the page lands after Compare)
++  assert.match(first, /^\$475 less a month, but \$86,476 more interest and 10 years 10 months longer\. A close call\. Your mortgage: \$265,000 at 6\.25%, \$1,980 a month\. What this offer does /);
++  assert.match(page.text(), /What this offer does (These figures are for the offer you last compared\. Tap Compare to see the one typed below\. )?\$475 less a month, but \$86,476 more interest and 10 years 10 months longer\. \$265,000 at 5\.50%/);
    assert.ok(!/Offered rate per year|Type an offer below|under the boxes/.test(first), "no boxes on the first view");
    assert.match(first, /The figures 5\.5%, 30 years › Compare two offers ›/);
    const fig = page.part("figures");
-@@ -633,7 +634,7 @@ test("r2 the page: a blank box is saved blank and said in words; a typed 0 is sa
+@@ -633,7 +636,7 @@ test("r2 the page: a blank box is saved blank and said in words; a typed 0 is sa
    submitOf(page, "rate"); page.draw();
    assert.equal(page.plan().debtPlan.refinance.closingCosts, null, "blank stays blank");
    const first = page.first();
 -  assert.match(first, /^Pays for itself if the closing costs are under \$6,567 Your mortgage: \$265,000 at 6\.25%, \$1,980 a month\./);
-+  assert.match(first, /^Pays for itself if the closing costs are under \$6,567 \$475 less a month, but \$86,476 more interest and 10 years 10 months longer\. Your mortgage: \$265,000 at 6\.25%, \$1,980 a month\./);
++  assert.match(first, /^\$475 less a month, but \$86,476 more interest and 10 years 10 months longer\. Pays for itself if the closing costs are under \$6,567\. Your mortgage: \$265,000 at 6\.25%, \$1,980 a month\./);
    assert.match(first, /Over the 7 years you plan to stay you pay \$6,567 less interest, so it pays for itself if the closing costs come to less than that\./);
    assert.match(first, /Not known yet Costs paid back in Type the closing costs under \u201cThe figures\u201d to see when they are paid back\./);
    // the box itself says a blank is fine (a person critic's P5)
-@@ -840,7 +841,7 @@ test("share: nothing is saved without Keep; Keep asks, writes the offer once, na
+@@ -643,11 +646,11 @@ test("r2 the page: a blank box is saved blank and said in words; a typed 0 is sa
+   assert.ok(page.part("figures").querySelector('[name="closingCosts"]'));
+   typeIn(page, "closingCosts", "6,000"); submitOf(page, "rate"); page.draw();
+   assert.equal(page.plan().debtPlan.refinance.closingCosts, 6000);
+-  assert.match(page.first(), /^A close call .*13 months Costs paid back in \$6,000 of closing costs/);
++  assert.match(page.first(), /^\$475 less a month, but .* A close call\. .*13 months Costs paid back in \$6,000 of closing costs/);
+   // a typed 0 is no costs
+   typeIn(page, "closingCosts", "0"); submitOf(page, "rate"); page.draw();
+   assert.equal(page.plan().debtPlan.refinance.closingCosts, 0);
+-  assert.match(page.first(), /^Worth it .*0 months Costs paid back in \$0 of closing costs/);
++  assert.match(page.first(), /^\$475 less a month, but .* Worth it\. .*0 months Costs paid back in \$0 of closing costs/);
+   assert.ok(!/Not known yet/.test(page.first()));
+   // still one filled button, and nothing new folded by hand
+   assert.ok(page.filled().length <= 1, page.filled().join(", "));
+@@ -840,7 +843,7 @@ test("share: nothing is saved without Keep; Keep asks, writes the offer once, na
    b.root.querySelector('[name="rate"]').closest("form").dispatch("submit");
    assert.equal(b.saves.length, 0);
    assert.deepEqual(b.replaced, ["#/debt/refinance?share=rate:5.25,term:20,costs:6000,stay:7"]);
@@ -83,24 +103,27 @@ index 658de96..6c1ba77 100644
    c.button("Keep these").click();
    assert.deepEqual(c.asked, [keepAsk(SHARE_SPEC, readShare(SHARE_SPEC, query.share))]);
 diff --git a/modules/debt/refinance/view.js b/modules/debt/refinance/view.js
-index 9f46ea0..6b7c0e2 100644
+index 9f46ea0..9172064 100644
 --- a/modules/debt/refinance/view.js
 +++ b/modules/debt/refinance/view.js
-@@ -72,9 +72,12 @@ export function render(root, ctx) {
+@@ -72,9 +72,14 @@ export function render(root, ctx) {
    // below." (a person critic's P2: the page asked for an offer while two sat saved behind a shut row)
    const savedTwo = d.needsOffer && !sv.live ? twoOffers(plan, { today: fmt.today() }) : null;
    const savedLine = savedTwo && savedTwo.case !== "none" ? ` ${savedLede(savedTwo, fmt, cur)}` : null;
 +  // once compared, the hero says both sides in one sentence, amber when the whole loan costs more (d2 item 4, p4-refi-buried-cost)
 +  const both = d.needsOffer ? null : bothSides(d, fmt, cur);
++  // when the whole loan costs more, that sentence is the headline and the verdict is the line under it (d2-P3: the $86,476
++  // sat under "Pays for itself if the closing costs are under $6,567", and off the screen after Compare)
    root.append(ui.h("section", { class: "card accent hero" },
-     ui.h("h1", {}, d.needsOffer ? "Refinance" : headline(d, fmt, cur)),
+-    ui.h("h1", {}, d.needsOffer ? "Refinance" : headline(d, fmt, cur)),
 -    ui.h("p", { class: "lede" }, `Your mortgage: ${fmt.money(d.current.balance, cur)} at ${fmt.pct(d.current.rate, 2)}, ${fmt.money(d.current.payment, cur)} a month.${d.needsOffer ? savedLine ?? " Type an offer below." : ""}`),
-+    both ? (both.costsMore ? ui.notice("warn", both.text) : ui.h("p", { class: "lede" }, both.text)) : null,
++    ui.h("h1", {}, d.needsOffer ? "Refinance" : both?.costsMore ? both.text : headline(d, fmt, cur)),
++    both ? ui.h("p", { class: "lede" }, both.costsMore ? `${headline(d, fmt, cur)}.` : both.text) : null,
 +    ui.h("p", { class: both ? "muted small" : "lede" }, `Your mortgage: ${fmt.money(d.current.balance, cur)} at ${fmt.pct(d.current.rate, 2)}, ${fmt.money(d.current.payment, cur)} a month.${d.needsOffer ? savedLine ?? " Type an offer below." : ""}`),
    ));
    const offerForm = ui.form(FIELDS, { rate: rf.rate ?? null, termYears: rf.termYears ?? 30, closingCosts: rf.closingCosts ?? null, yearsStaying: rf.yearsStaying ?? 7 }, (v) => {
      // a shared link: compared for this visit (the offer goes into the address), never saved
-@@ -89,7 +92,8 @@ export function render(root, ctx) {
+@@ -89,11 +94,13 @@ export function render(root, ctx) {
    // the whole answer sits in one card: the verdict in words, a green line for each compare, then the figures (D5: a second
    // compare looked like nothing); after Compare the page brings it up under the top bar, and "The figures" stays open
    const compared = pending;
@@ -110,7 +133,13 @@ index 9f46ea0..6b7c0e2 100644
    pending = false;
    const stale = ui.h("p", { class: "muted small", hidden: true }, "These figures are for the offer you last compared. Tap Compare to see the one typed below.");
    offerForm.addEventListener("input", () => { stale.hidden = false; said?.remove(); });
-@@ -126,6 +130,26 @@ export function render(root, ctx) {
+-  const answer = d.needsOffer ? null : ui.card("What this offer does", said, stale,
++  // the both-sides sentence first in the answer too, amber, where the page lands after Compare (d2-P3)
++  const answer = d.needsOffer ? null : ui.card("What this offer does", said, stale, both?.costsMore ? ui.notice("warn", both.text) : null,
+     ui.h("p", {}, `${fmt.money(d.current.balance, cur)} at ${fmt.pct(d.offer.rate, 2)} over ${d.offer.termYears} years: ${fmt.money(d.offer.payment, cur)} a month, ${d.monthlySaving > 0 ? `${fmt.money(d.monthlySaving, cur)} less than now` : `${fmt.money(-d.monthlySaving, cur)} more than now`}. ${stayWords(d, fmt, cur)}`),
+     ui.row(
+     ui.stat("New payment", fmt.money(d.offer.payment, cur), `now ${fmt.money(d.current.payment, cur)}`),
+@@ -126,6 +133,26 @@ export function render(root, ctx) {
  }
  
  // ---------------------------------------------------------------- the single offer's words (one per case, R5)

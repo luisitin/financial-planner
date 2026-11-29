@@ -1,4 +1,4 @@
-From e630221 Mon Sep 17 00:00:00 2001
+From 1aa9220 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 19:04:43 +0000
 Subject: [PATCH 05/11] Quick answer: the answer plainly first, green only for
@@ -14,10 +14,10 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
  CHANGELOG.md                           |  1 +
  modules/overview/quick/README.md       | 25 ++++++++--------
- modules/overview/quick/compute.js      | 27 ++++++++++-------
- modules/overview/quick/module.test.mjs | 40 ++++++++++++++------------
- modules/overview/quick/view.js         |  9 +++---
- 5 files changed, 56 insertions(+), 46 deletions(-)
+ modules/overview/quick/compute.js      | 36 +++++++++++++++-------
+ modules/overview/quick/module.test.mjs | 41 ++++++++++++++------------
+ modules/overview/quick/view.js         | 24 ++++++++++-----
+ 5 files changed, 78 insertions(+), 49 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
 index af037d7..e4c08f1 100644
@@ -74,15 +74,31 @@ index c985e44..fcf91d2 100644
    shut until the person opens it; it stays open after a save made inside it (R17). Its S11 tests compare every part after
    each save (See the answer, a years chip, a mix chip): only The figures (and "More details (optional)" for the mix)
 diff --git a/modules/overview/quick/compute.js b/modules/overview/quick/compute.js
-index 1bc16f8..b797244 100644
+index 1bc16f8..3f76071 100644
 --- a/modules/overview/quick/compute.js
 +++ b/modules/overview/quick/compute.js
-@@ -285,25 +285,30 @@ const yearsWord = (n) => `${n} year${n === 1 ? "" : "s"}`;
+@@ -276,6 +276,14 @@ export function savingsLast({ saved, monthly, years, stocks = LAST_DEFAULTS.stoc
+ 
+ /** A figure that is an estimate, said without false precision: to the nearest $1,000 from $10,000, else to $10. */
+ export const roughly = (n) => (Math.abs(n) >= 10000 ? Math.round(n / 1000) * 1000 : Math.round(n / 10) * 10);
++const ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
++const TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
++/** A whole number of years in words, for "thirty-year periods" (1 to 99; anything else as digits). */
++export function yearsInWords(n) {
++  const k = Math.round(Number(n));
++  if (!Number.isFinite(k) || k < 1 || k > 99) return String(n);
++  return k < 20 ? ONES[k] : `${TENS[Math.floor(k / 10)]}${k % 10 ? `-${ONES[k % 10]}` : ""}`;
++}
+ const yearsWord = (n) => `${n} year${n === 1 ? "" : "s"}`;
+ /**
+  * The words for an answer (README "Will my savings last?": one written sentence per case, tested):
+@@ -285,25 +293,31 @@ const yearsWord = (n) => `${n} year${n === 1 ? "" : "s"}`;
  export function lastWords(a, cur = "USD") {
    const m = (n) => fmtMoney(n, cur);
    const { saved, monthly, years: n, windows, lasted, from } = a;
 +  // the answer said plainly first (p1-15: "Probably not. ..."), and "periods" of years, never "stretches"
-+  const span = `${n}-year period${windows === 1 ? "" : "s"}`;
++  // the span in words ("thirty-year periods"; ud/d3 P10: "68 of the 69 30-year periods" was a pile of digits)
++  const span = `${yearsInWords(n)}-year period${windows === 1 ? "" : "s"}`;
 +  const allOf = windows === 1 ? "the one" : `all ${windows}`;
    const sentence = {
 -    all: `In every ${n}-year stretch since ${from}, ${m(monthly)} a month from ${m(saved)} lasted.`,
@@ -120,7 +136,7 @@ index 1bc16f8..b797244 100644
 +  return { sentence, second, saved: saidSaved, good, more, figures: both.length <= 20 ? both : m(saved) };
  }
 diff --git a/modules/overview/quick/module.test.mjs b/modules/overview/quick/module.test.mjs
-index 2b08b1e..d779240 100644
+index 2b08b1e..ae22de3 100644
 --- a/modules/overview/quick/module.test.mjs
 +++ b/modules/overview/quick/module.test.mjs
 @@ -206,35 +206,37 @@ test("gap #2, test 7: one written sentence per case, and the line under it", ()
@@ -128,40 +144,40 @@ index 2b08b1e..d779240 100644
    // all lasted
    let a = w({ lasted: 69, case: "all", hardest: { start: 1966, end: 312345.6, failYear: null, yearsPaid: 30 } });
 -  assert.equal(a.sentence, "In every 30-year stretch since 1928, $4,000 a month from $1,000,000 lasted.");
-+  assert.equal(a.sentence, "Yes. In all 69 30-year periods since 1928, $4,000 a month from $1,000,000 lasted.");
++  assert.equal(a.sentence, "Yes. In all 69 thirty-year periods since 1928, $4,000 a month from $1,000,000 lasted.");
    assert.equal(a.second, "Even starting in 1966, the hardest year, $312,000 was left.");
 -  assert.equal(a.saved, "Saved. It lasted in all 69 stretches.");
 +  assert.equal(a.saved, "Saved. It lasted in all 69 periods."); assert.equal(a.good, true);
    // at least 90%
    a = w({ lasted: 64, case: "most", hardest: { start: 1966, end: 0, failYear: 25, yearsPaid: 24 } });
 -  assert.equal(a.sentence, "In 64 of 69 stretches of 30 years since 1928, $4,000 a month from $1,000,000 lasted.");
-+  assert.equal(a.sentence, "Very likely. $4,000 a month from $1,000,000 lasted in 64 of the 69 30-year periods since 1928.");
++  assert.equal(a.sentence, "Very likely. $4,000 a month from $1,000,000 lasted in 64 of the 69 thirty-year periods since 1928.");
    assert.equal(a.second, "The hardest start was 1966: it ran out after 24 years.");
 -  assert.equal(a.saved, "Saved. It lasted in 64 of 69 stretches.");
 +  assert.equal(a.saved, "Saved. It lasted in 64 of 69 periods.");
    // 50 to 90%
    a = w({ lasted: 48, case: "often", hardest: { start: 1966, end: 0, failYear: 22, yearsPaid: 21 } });
 -  assert.equal(a.sentence, "It lasted in 48 of 69 stretches since 1928; in the rest it ran out early.");
-+  assert.equal(a.sentence, "Maybe. $4,000 a month lasted in 48 of the 69 30-year periods since 1928; in the rest it ran out early.");
++  assert.equal(a.sentence, "Maybe. $4,000 a month lasted in 48 of the 69 thirty-year periods since 1928; in the rest it ran out early.");
 +  assert.equal(a.saved, "Worked out from your numbers."); assert.equal(a.good, false);
    // under 50%
    a = w({ lasted: 20, case: "seldom", hardest: { start: 1929, end: 0, failYear: 2, yearsPaid: 1 } });
 -  assert.equal(a.sentence, "In most stretches since 1928, $4,000 a month ran out before 30 years.");
 +  // (ud/d3 p1-15: the answer said plainly, as the reviewer's own case: $2,500 a month ran out in 51 of 69)
-+  assert.equal(a.sentence, "Probably not. $4,000 a month ran out before 30 years in 49 of the 69 30-year periods since 1928.");
++  assert.equal(a.sentence, "Probably not. $4,000 a month ran out before 30 years in 49 of the 69 thirty-year periods since 1928.");
    assert.equal(a.second, "The hardest start was 1929: it ran out after 1 year.");
    // none
    a = w({ lasted: 0, case: "never", hardest: { start: 1928, end: 0, failYear: 1, yearsPaid: 0 } });
 -  assert.equal(a.sentence, "In every stretch since 1928, $4,000 a month ran out before 30 years.");
-+  assert.equal(a.sentence, "No. $4,000 a month ran out before 30 years in all 69 30-year periods since 1928.");
++  assert.equal(a.sentence, "No. $4,000 a month ran out before 30 years in all 69 thirty-year periods since 1928.");
    assert.equal(a.second, "The hardest start was 1928: it ran out in the first year.");
 -  assert.equal(a.saved, "Saved. It ran out in all 69 stretches.");
 +  assert.equal(a.saved, "Worked out from your numbers.");
    // one year, one stretch
 -  assert.equal(w({ years: 1, windows: 98, lasted: 98, case: "all", hardest: { start: 1931, end: 5, failYear: null } }).sentence, "In every 1-year stretch since 1928, $4,000 a month from $1,000,000 lasted.");
 -  assert.equal(w({ years: 1, lasted: 0, case: "never", hardest: { start: 1928, end: 0, failYear: 1, yearsPaid: 0 } }).sentence, "In every stretch since 1928, $4,000 a month ran out before 1 year.");
-+  assert.equal(w({ years: 1, windows: 98, lasted: 98, case: "all", hardest: { start: 1931, end: 5, failYear: null } }).sentence, "Yes. In all 98 1-year periods since 1928, $4,000 a month from $1,000,000 lasted.");
-+  assert.equal(w({ years: 1, lasted: 0, case: "never", hardest: { start: 1928, end: 0, failYear: 1, yearsPaid: 0 } }).sentence, "No. $4,000 a month ran out before 1 year in all 69 1-year periods since 1928.");
++  assert.equal(w({ years: 1, windows: 98, lasted: 98, case: "all", hardest: { start: 1931, end: 5, failYear: null } }).sentence, "Yes. In all 98 one-year periods since 1928, $4,000 a month from $1,000,000 lasted.");
++  assert.equal(w({ years: 1, lasted: 0, case: "never", hardest: { start: 1928, end: 0, failYear: 1, yearsPaid: 0 } }).sentence, "No. $4,000 a month ran out before 1 year in all 69 one-year periods since 1928.");
    assert.equal(w({ lasted: 69, case: "all", hardest: { start: 1966, end: 0.2, failYear: null } }).second, "Even starting in 1966, the hardest year, it lasted with nothing left.");
    // the three more numbers
    a = w({ lasted: 64, case: "most", hardest: { start: 1966, end: 0, failYear: 25, yearsPaid: 24 } });
@@ -174,12 +190,13 @@ index 2b08b1e..d779240 100644
    // the status of "The figures": the two amounts, never past 20 characters
    assert.equal(a.figures, "$1,000,000, $4,000");
    assert.equal(w({ saved: 12500000, monthly: 45000, lasted: 69, case: "all", hardest: { start: 1966, end: 1, failYear: null } }).figures, "$12,500,000, $45,000");
-@@ -368,12 +370,12 @@ test("gap #2, R7 and R8: See the answer saves only whatIfs.quickLast; the answer
+@@ -368,12 +370,13 @@ test("gap #2, R7 and R8: See the answer saves only whatIfs.quickLast; the answer
    delete now.whatIfs.quickLast; delete was.meta; delete now.meta;
    assert.deepEqual(now, { ...was, whatIfs: { ...(was.whatIfs ?? {}) } }, "nothing else in the plan changed");
    const card = lastCard(s.root);
 -  assert.equal(seen(card), "Saved. It lasted in 52 of 69 stretches. Will my savings last? It lasted in 52 of 69 stretches since 1928; in the rest it ran out early. The hardest start was 1966: it ran out after 19 years. This leaves out Social Security, pensions and taxes. Your plan counts them: Set up my plan ›");
-+  assert.equal(seen(card), "Worked out from your numbers. Will my savings last? Maybe. $4,000 a month lasted in 52 of the 69 30-year periods since 1928; in the rest it ran out early. The hardest start was 1966: it ran out after 19 years. This leaves out Social Security, pensions and taxes. Your plan counts them: Set up my plan ›");
++  // (ud/d3 P9: no grey line over an answer that is not good news; the answer itself takes the focus)
++  assert.equal(seen(card), "Will my savings last? Maybe. $4,000 a month lasted in 52 of the 69 thirty-year periods since 1928; in the rest it ran out early. The hardest start was 1966: it ran out after 19 years. This leaves out Social Security, pensions and taxes. Your plan counts them: Set up my plan ›");
    const ps = parts(s.root).filter((p) => p.dataset.part !== "questions" && p.dataset.part !== "options");
    assert.deepEqual(ps.map((p) => [p.dataset.part, p.querySelector(".fold-title").textContent, p.querySelector(".fold-status")?.textContent ?? "", opened(p)]),
      [["numbers", "3 more numbers", "", false], ["figures", "The figures", "$1,000,000, $4,000", false], ["how", "How this is worked out", "4 steps", false]]);
@@ -189,12 +206,12 @@ index 2b08b1e..d779240 100644
    assert.match(textOf(partOf(s.root, "how")), /At the start of each year, \$48,000 comes out \(\$4,000 a month\)\..*60% stocks and 40% bonds.*Aswath Damodaran/);
    // no second filled button outside the shut parts
    assert.equal(all(s.root).filter((e) => e.tagName === "BUTTON" && !/secondary|chip/.test(e.className) && !e.closest("details")).length, 0);
-@@ -391,14 +393,14 @@ test("gap #2, R17, S11: saving inside The figures keeps it open, no other part m
+@@ -391,14 +394,14 @@ test("gap #2, R17, S11: saving inside The figures keeps it open, no other part m
    answer(s, "1,000,000", "3,000");
    assert.equal(s.saved.length, 1);
    onlyMoved("figures");
 -  assert.match(seen(lastCard(s.root)), /^Saved\. It lasted in all 69 stretches\. Will my savings last\? In every 30-year stretch since 1928, \$3,000 a month from \$1,000,000 lasted\. Even starting in 1966, the hardest year, \$117,000 was left\./);
-+  assert.match(seen(lastCard(s.root)), /^Saved\. It lasted in all 69 periods\. Will my savings last\? Yes\. In all 69 30-year periods since 1928, \$3,000 a month from \$1,000,000 lasted\. Even starting in 1966, the hardest year, \$117,000 was left\./);
++  assert.match(seen(lastCard(s.root)), /^Saved\. It lasted in all 69 periods\. Will my savings last\? Yes\. In all 69 thirty-year periods since 1928, \$3,000 a month from \$1,000,000 lasted\. Even starting in 1966, the hardest year, \$117,000 was left\./);
    // a chip there saves at once (the answer always matches the chips) and keeps the part open; nothing else moves
    const c25 = chipsOf(partOf(s.root, "figures"), "quickYears").find((b) => b.textContent === "25 years");
    c25.click();
@@ -202,11 +219,11 @@ index 2b08b1e..d779240 100644
    assert.equal(s.plan().whatIfs.quickLast.years, 25);
    onlyMoved("figures");
 -  assert.match(seen(lastCard(s.root)), /^Saved\. It lasted in all 74 stretches\..*In every 25-year stretch since 1928/);
-+  assert.match(seen(lastCard(s.root)), /^Saved\. It lasted in all 74 periods\..*Yes\. In all 74 25-year periods since 1928/);
++  assert.match(seen(lastCard(s.root)), /^Saved\. It lasted in all 74 periods\..*Yes\. In all 74 twenty-five-year periods since 1928/);
    // the mix: More details (optional) (inside The figures) opens on its own once a figure in it is not the page's own, and
    // says so; the answer's own parts beside it stay shut
    const c80 = chipsOf(partOf(s.root, "options"), "quickStocks").find((b) => b.textContent === "80%");
-@@ -496,10 +498,10 @@ test("critic g12 F2: the middle stretch that lasted with nothing left is not sai
+@@ -496,10 +499,10 @@ test("critic g12 F2: the middle stretch that lasted with nothing left is not sai
    assert.equal(a.case, "all"); assert.equal(a.medianEnd, 0);
    const w = lastWords(a, "USD");
    assert.equal(w.second, "Even starting in 1928, the hardest year, it lasted with nothing left.");
@@ -220,20 +237,48 @@ index 2b08b1e..d779240 100644
  
  test("critic g12 F1: a box that \"Type my own\" opens is not kept as typing, so the form keeps one name for it (core/place.js)", () => {
 diff --git a/modules/overview/quick/view.js b/modules/overview/quick/view.js
-index 2840cf4..aa04c4d 100644
+index 2840cf4..ee09fab 100644
 --- a/modules/overview/quick/view.js
 +++ b/modules/overview/quick/view.js
-@@ -175,7 +175,8 @@ function lastPart(ctx, last, way, again) {
+@@ -18,7 +18,6 @@ const STYLE = `
+ .qk-root .qk-chev { flex: none; color: var(--muted); font-size: 22px; line-height: 1; padding-left: 4px; }
+ .qk-root .qk-search { width: 100%; margin-top: 12px; }
+ .qk-root .qk-answers .row-link { min-height: 56px; }
+-.qk-root .qk-answers .row-link .t { font-weight: 600; color: var(--text-2); }
+ .qk-root .qk-answers .qk-a { display: block; color: var(--text); font-weight: 700; margin-top: 2px; }
+ .qk-root .qk-answers .qk-add { display: inline-flex; align-items: center; min-height: 44px; margin: -8px 0 2px 56px; font-weight: 600; font-size: var(--fs-sm); }
+ .qk-root .qk-last h2 { margin: 0 0 10px; }
+@@ -69,7 +68,10 @@ export function render(root, ctx) {
+     d.answers.length ? [
+       h("h2", {}, "Your plan already answers"),
+       // a row is the question as its title and the answer as one bold line under it; the detail is on the page it opens
+-      // (p1-14: the answer stood above its question, with three to six lines under it); a long list keeps its first rows
++      // (p1-14: the answer stood above its question, with three to six lines under it); a long list keeps its first rows (five
++      // show all five: the kit folds no fewer than three, and a fold of its own here would be a third part outside the parts
++      // card, docs/OPTIONAL.md S2; ud/d3 P13, recorded in the track's design log). The question reads as the other list's
++      // titles do, the answer bold under it: one emphasis for both lists
+       ...rest(ctx, { id: "answers", items: d.answers, first: 3, noun: "answers", one: "answer", list: "page-list qk-answers", keep: (a) => !!a.withoutSs, row: (a) => h("li", {}, h("a", { href: a.href, class: "row-link" },
+         h("span", { class: "ic", "aria-hidden": "true" }, a.icon),
+         h("span", { class: "body" }, h("div", { class: "t" }, a.title), h("div", { class: "d" }, h("span", { class: "qk-a" }, a.headline))),
+@@ -175,18 +177,26 @@ function lastPart(ctx, last, way, again) {
    if (!answered) return [cardOf(h("h2", {}, "Will my savings last?"), form, note)];
    // the answer leads: its sentence, the hardest start, then what it leaves out; the green line after a save names it
    const w = last.words;
 -  const card = cardOf(said?.say ? ui.notice("ok", w.saved) : null, h("h2", {}, "Will my savings last?"),
-+  // (green only over a good answer: p1-15, a green "Saved." sat over money that ran out in 51 of 69 periods)
-+  const card = cardOf(said?.say ? ui.notice(w.good ? "ok" : "plain", w.saved) : null, h("h2", {}, "Will my savings last?"),
-     h("p", { class: "qk-answer" }, w.sentence), h("p", { class: "qk-second" }, w.second), note);
+-    h("p", { class: "qk-answer" }, w.sentence), h("p", { class: "qk-second" }, w.second), note);
++  // (green only over a good answer: p1-15, a green "Saved." sat over money that ran out in 51 of 69 periods; any other answer
++  // has no line over it, the answer itself takes the focus and is read out: ud/d3 P9)
++  const answerP = h("p", { class: "qk-answer" }, w.sentence);
++  const card = cardOf(said?.say && w.good ? ui.notice("ok", w.saved) : null, h("h2", {}, "Will my savings last?"),
++    answerP, h("p", { class: "qk-second" }, w.second), note);
++  if (said?.say && !w.good) {
++    ctx.announce?.(w.sentence);
++    answerP.setAttribute?.("tabindex", "-1");
++    setTimeout(() => { try { if (answerP.isConnected) answerP.focus({ preventScroll: true }); } catch { /* a nicety */ } }, 0);
++  }
    const mix = `${pct(last.stocks)} stocks and ${pct(1 - last.stocks)} bonds`;
    return [card, parts(ctx,
-@@ -183,10 +184,10 @@ function lastPart(ctx, last, way, again) {
+     { id: "numbers", kind: "more", n: 3, noun: "numbers", body: () => h("ul", { class: "qk-lines" }, w.more.map((x) => h("li", {}, x))) },
      { id: "figures", kind: "figures", says: w.figures, holds: ["saved", "monthly"], open: keepOpen.has("figures"), body: form },
      { id: "how", kind: "how", says: "4 steps", body: () => h("div", { class: "qk-how", style: { display: "grid", gap: "10px" } },
        h("ol", { class: "qk-lines" },

@@ -1,6 +1,6 @@
-# Manifest (2026-11-29 19:35 UTC)
+# Manifest (2026-11-29 21:45 UTC)
 
-Shared branch tip when this was made: 38c3fd8; main: 38c3fd8
+Shared branch tip when this was made: 521adb8; main: 521adb8
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
@@ -183,37 +183,38 @@ tree: c9de-c549-4f15-823f-bbc4-d6bd-6275-84c9-fb8a-ca1a
 ### code/uxb/ud/d2/wt
 worktree: $SP/uxb/ud/d2/wt
 base (a commit on the shared branch): c4e226f
-head when packaged: 56f35ac
-commits above base: 8 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 1 (uncommitted.diff, on top, git apply --index)
-tree: f889-fbc8-59da-cc91-8ac4-20dc-29a7-0d0b-8273-8dcf
-  56f35ac Credit cards: the instruction first, the 0% example named
-  0bd6ce6 Mortgage and Refinance: More on this, each row a question
-  a7f569d Empty debt pages: one way in plain words; renters told what the page is for
-  d260495 Mortgage: the answer is the headline
-  c874366 What lenders see: the verdicts are the first view
-  df1a179 Refinance: both sides of an offer in the headline
-  18aa30c Pay off debts: the plain case first, one-tap extras
-  deb4d09 Debts: one short debt form on the page itself
+head when packaged: ddc04c5
+commits above base: 9 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 8f14-df07-2dfe-1ad8-2d16-42ce-a9be-69a5-b147-0816
+  ddc04c5 Credit score: plain words, change or remove a score, freeze ticks in a row
+  9055c33 Credit cards: the instruction first, the 0% example named
+  5e97844 Mortgage and Refinance: More on this, each row a question
+  9a756ef Empty debt pages: one way in plain words; renters told what the page is for
+  f0bb0e3 Mortgage: the answer is the headline
+  1023fb0 What lenders see: the verdicts are the first view
+  8ae9b02 Refinance: both sides of an offer in the headline
+  8fdade8 Pay off debts: the plain case first, one-tap extras
+  aaa2343 Debts: one short debt form on the page itself
 
 ### code/uxb/ud/d3/wt
 worktree: $SP/uxb/ud/d3/wt
 base (a commit on the shared branch): c4e226f
-head when packaged: c94b800
+head when packaged: 2efd19b
 commits above base: 11 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 3a26-7817-d76d-f357-a32a-5c1f-5241-c70c-9608-dbc8
-  c94b800 Catalog names two Overview pages as their menu does
-  d51b223 Goals say by when and why they wait
-  cf1a7f4 Needs attention: one start on a new phone, pills under the title
-  406daa3 Our guesses: sources by publisher, what is left after a look, the range for a rate
-  26d9afb What to do with spare money: only the step to check stays beside the three
-  6e81c9a How am I doing?: one plain sentence, figures in words, sources once
-  e630221 Quick answer: the answer plainly first, green only for good news
-  52c50da Quick answers: the question first, the answer in one bold line
-  047c006 Monthly check-in in plain words
-  4fada14 Monthly check-in: save today's totals in place
-  f12b445 What to do with spare money: the answer, three steps, the rest one tap away
+tree: 8663-470f-3a26-dccb-e8be-15ac-b4ad-05f5-86cd-3aa1
+  2efd19b Catalog names two Overview pages as their menu does
+  76653cb Goals say by when and why they wait
+  a12cb52 Needs attention: one start on a new phone, pills under the title
+  faf6ea8 Our guesses: sources by publisher, what is left after a look, the range for a rate
+  e7212d3 What to do with spare money: only the step to check stays beside the three
+  5cd147b How am I doing?: one plain sentence, figures in words, sources once
+  1aa9220 Quick answer: the answer plainly first, green only for good news
+  71301b3 Quick answers: the question first, the answer in one bold line
+  24427f6 Monthly check-in in plain words
+  5d9b7eb Monthly check-in: save today's totals in place
+  c47e32b What to do with spare money: the answer, three steps, the rest one tap away
 
 ### code/w1/build-forms
 worktree: $SP/w1/build-forms
@@ -365,7 +366,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/ud/d2/wt/commits/0006-Empty-debt-pages-one-way-in-plain-words-renters-told.patch
 - code/uxb/ud/d2/wt/commits/0007-Mortgage-and-Refinance-More-on-this-each-row-a-quest.patch
 - code/uxb/ud/d2/wt/commits/0008-Credit-cards-the-instruction-first-the-0-example-nam.patch
-- code/uxb/ud/d2/wt/uncommitted.diff
+- code/uxb/ud/d2/wt/commits/0009-Credit-score-plain-words-change-or-remove-a-score-fr.patch
 - code/uxb/ud/d3/wt/BASE.txt
 - code/uxb/ud/d3/wt/commits/0001-What-to-do-with-spare-money-the-answer-three-steps-t.patch
 - code/uxb/ud/d3/wt/commits/0002-Monthly-check-in-save-today-s-totals-in-place.patch
@@ -495,6 +496,12 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/land-uc2-note.py
 - sp/land-uc2-run.sh
 - sp/land-uc23-note.py
+- sp/land-ud2-chain.sh
+- sp/land-ud2-note.py
+- sp/land-ud23-all.sh
+- sp/land-ud23-note.py
+- sp/land-ud3-note.py
+- sp/land-ud3-run.sh
 - sp/mg/union-conflict.py
 - sp/opt/c1-smoke.mjs
 - sp/opt/c1.md
@@ -701,9 +708,14 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ud/d2/critic-person.md
 - sp/uxb/ud/d2/design-log.md
 - sp/uxb/ud/d2/design.md
+- sp/uxb/ud/d2/fix.md
+- sp/uxb/ud/d2/recheck.md
 - sp/uxb/ud/d3/build.md
+- sp/uxb/ud/d3/critic-guard.md
+- sp/uxb/ud/d3/critic-person.md
 - sp/uxb/ud/d3/design-log.md
 - sp/uxb/ud/d3/design.md
+- sp/uxb/ud/d3/fix.md
 - sp/uxb/ux-fix-batch-2.js
 - sp/uxb/ux-fix-batch-ua.js
 - sp/uxb/ux-fix-batch-ub.js

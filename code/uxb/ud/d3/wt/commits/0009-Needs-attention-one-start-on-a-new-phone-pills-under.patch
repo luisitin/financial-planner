@@ -1,4 +1,4 @@
-From cf1a7f4 Mon Sep 17 00:00:00 2001
+From a12cb52 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 19:14:42 +0000
 Subject: [PATCH 09/11] Needs attention: one start on a new phone, pills under
@@ -12,13 +12,14 @@ Agent: claude-b
 Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
- CHANGELOG.md                       |  1 +
- modules/overview/alerts/README.md  |  8 ++++++++
- modules/overview/alerts/compute.js |  4 ++--
- modules/overview/alerts/view.js    | 30 ++++++++++++++++++++++++++----
- tests/first-view.known.json        |  2 +-
- tests/ud-d3-overview.test.mjs      | 22 ++++++++++++++++++++++
- 6 files changed, 60 insertions(+), 7 deletions(-)
+ CHANGELOG.md                            |  1 +
+ modules/overview/alerts/README.md       |  8 +++++
+ modules/overview/alerts/compute.js      |  4 +--
+ modules/overview/alerts/module.test.mjs |  3 +-
+ modules/overview/alerts/view.js         | 44 +++++++++++++++++++++----
+ tests/first-view.known.json             |  2 +-
+ tests/ud-d3-overview.test.mjs           | 22 +++++++++++++
+ 7 files changed, 74 insertions(+), 10 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
 index 5f05579..7dfa1cb 100644
@@ -63,14 +64,29 @@ index e032d8c..46ee957 100644
    if (exp.count === 0) add("no-expenses", "info", "Enter what goes out", "Expenses set the emergency-fund target and what retirement has to cover.", ["cashflow", "expenses"]);
    // the assumptions (how fast prices rise, what investments earn, the age the plan runs to) are planning choices looked at once
    // a year: a chore, never a to-do or a "check". A new plan's look is the checklist's "Look over our guesses", whose page holds
+diff --git a/modules/overview/alerts/module.test.mjs b/modules/overview/alerts/module.test.mjs
+index 333ff4b..4da223c 100644
+--- a/modules/overview/alerts/module.test.mjs
++++ b/modules/overview/alerts/module.test.mjs
+@@ -571,7 +571,8 @@ test("C5 follow-ups F3: our pay guess is named and asked for first, calm, on the
+   assert.deepEqual(one(real).map((x) => [x.id, x.level]), [["overspend", "bad"]]);
+   // the view opens the screen inside the page (`rest`), so the link lands on the pay question
+   const view = (await import("node:fs")).readFileSync(new URL("./view.js", import.meta.url), "utf8");
+-  assert.ok(view.includes("ctx.go(a.go[0], a.go[1], a.rest ?? [], a.query ?? {})"));
++  // (ud/d3 P3: the same call; Housekeeping's "Save today's totals" adds at=history to its query)
++  assert.ok(view.includes("ctx.go(a.go[0], a.go[1], a.rest ?? [], "));
+ });
+ 
+ test("C3 a thin cushion measured against guessed must-pay bills is said by our guesses, never red", async () => {
 diff --git a/modules/overview/alerts/view.js b/modules/overview/alerts/view.js
-index d93b760..50f3ec4 100644
+index d93b760..53ce585 100644
 --- a/modules/overview/alerts/view.js
 +++ b/modules/overview/alerts/view.js
-@@ -1,19 +1,40 @@
+@@ -1,19 +1,49 @@
  // modules/overview/alerts/view.js -- DOM only. The list of what needs attention, worst first,
  // each row opening the page where it is fixed.
- import { compute, LEVELS } from "./compute.js";
+-import { compute, LEVELS } from "./compute.js";
++import { compute } from "./compute.js";
 +import { setupCard } from "../start/compute.js";
  
 -export function render(root, ctx) {
@@ -79,6 +95,11 @@ index d93b760..50f3ec4 100644
 +.al-root .al-pill .pill { margin-left: 0; }
 +.al-root .pill.bad { color: var(--bad); border-color: var(--bad); background: var(--bad-soft); }
 +`;
++
++/** The words of the three kinds, as the hero's line says them (ud/d3 P11). */
++const PILL = { bad: "fix now", warn: "check", info: "can wait" };
++/** The set-up rows: what the plan waits on, counted apart from what can wait (ud/d3 P11). */
++const SETUP = new Set(["no-people", "no-accounts", "no-income", "no-expenses"]);
 +
 +export function render(page, ctx) {
    const { ui, fmt, plan } = ctx;
@@ -99,25 +120,33 @@ index d93b760..50f3ec4 100644
 -  const pillClass = { bad: "pill warn", warn: "pill warn", info: "pill" };
 +  // "fix" in the red of its dot, "check" amber, "to do" quiet (p1-25: the fix pill was amber beside a red dot)
 +  const pillClass = { bad: "pill bad", warn: "pill warn", info: "pill" };
++  // the pill says what the hero's line says (ud/d3 P11: "fix", "to do" under "to fix now", "for when you have time"): "fix now",
++  // "check", "can wait"; a set-up step is "to set up", never "can wait": the plan waits on it
++  const pillWord = (a) => (SETUP.has(a.id) ? "to set up" : PILL[a.level]);
    const dot = { bad: "var(--bad)", warn: "var(--warn)", info: "var(--muted)" };
    const rows = (list, pills) => ui.h("ul", { class: "page-list" }, list.map((a) => ui.h("li", { role: "button", tabindex: "0", style: { cursor: "pointer" },
      // (`rest`: a screen inside the page, as Get started's pay question: ["money"])
-     onClick: () => ctx.go(a.go[0], a.go[1], a.rest ?? [], a.query ?? {}),
+-    onClick: () => ctx.go(a.go[0], a.go[1], a.rest ?? [], a.query ?? {}),
++    // (Housekeeping's "Save today's totals" opens Net worth at its Over time card, where that button is: ud/d3 P3)
++    onClick: () => ctx.go(a.go[0], a.go[1], a.rest ?? [], a.id === "history" ? { ...(a.query ?? {}), at: "history" } : a.query ?? {}),
      onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } } },
      ui.h("span", { class: "ic", style: { background: "transparent" } }, ui.h("span", { style: { display: "inline-block", width: "12px", height: "12px", borderRadius: "50%", background: dot[a.level] } })),
 -    ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, a.title, pills ? [" ", ui.h("span", { class: pillClass[a.level] }, LEVELS[a.level].label)] : null), ui.h("div", { class: "muted small", style: { lineHeight: "1.35" } }, a.detail),
 +    // the pill under the title, flush left (p1-25: inline, it dropped to a line of its own, indented further than the title)
-+    ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, a.title), pills ? ui.h("div", { class: "al-pill" }, ui.h("span", { class: pillClass[a.level] }, LEVELS[a.level].label)) : null, ui.h("div", { class: "muted small", style: { lineHeight: "1.35" } }, a.detail),
++    ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, a.title), pills ? ui.h("div", { class: "al-pill" }, ui.h("span", { class: pillClass[a.level] }, pillWord(a))) : null, ui.h("div", { class: "muted small", style: { lineHeight: "1.35" } }, a.detail),
        // what the person does there, in words (stress test 2026-11-11, MR-7: every row said "Open")
        ui.h("div", { class: "small", style: { color: "var(--accent-ink)", fontWeight: "600", marginTop: "6px" } }, `${a.act ?? `Open ${ctx.modules?.get?.(a.go.join("/"))?.title ?? "the page"}`} \u203a`)),
      ui.h("span", { class: "st muted", "aria-hidden": "true", style: { fontSize: "20px" } }, "\u203a"),
-@@ -41,7 +62,8 @@ export function render(root, ctx) {
+@@ -39,9 +69,11 @@ export function render(root, ctx) {
+   }
+ 
    const n = d.total;
++  const setupN = d.alerts.filter((a) => !a.chore && !a.fine && SETUP.has(a.id)).length;
    root.append(ui.h("section", { class: "card accent hero" },
      ui.h("h1", {}, `${n} ${n === 1 ? "thing" : "things"} to look at`),
 -    ui.h("p", { class: "lede" }, [d.counts.bad ? `${d.counts.bad} to fix` : null, d.counts.warn ? `${d.counts.warn} to check` : null, d.counts.info ? `${d.counts.info} to do` : null].filter(Boolean).join(", ") + ". Worst first; tap one to open the page where it is handled."),
 +    // the three kinds said once, in plain words (p1-25)
-+    ui.h("p", { class: "lede" }, [d.counts.bad ? `${d.counts.bad} to fix now` : null, d.counts.warn ? `${d.counts.warn} to check` : null, d.counts.info ? `${d.counts.info} for when you have time` : null].filter(Boolean).join(", ") + ". Worst first; tap one to open the page where it is handled."),
++    ui.h("p", { class: "lede" }, [d.counts.bad ? `${d.counts.bad} to fix now` : null, d.counts.warn ? `${d.counts.warn} to check` : null, setupN ? `${setupN} to set up` : null, d.counts.info - setupN > 0 ? `${d.counts.info - setupN} can wait` : null].filter(Boolean).join(", ") + ". Worst first; tap one to open the page where it is handled."),
    ));
  
    root.append(ui.card(null, rows(d.alerts.filter((a) => !a.chore && !a.fine), true)));

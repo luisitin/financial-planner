@@ -1,14 +1,15 @@
 worktree: $SP/uxb/ud/d2/wt
 base (a commit on the shared branch): c4e226f
-head when packaged: 56f35ac
-commits above base: 8 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 1 (uncommitted.diff, on top, git apply --index)
-tree: f889-fbc8-59da-cc91-8ac4-20dc-29a7-0d0b-8273-8dcf
-  56f35ac Credit cards: the instruction first, the 0% example named
-  0bd6ce6 Mortgage and Refinance: More on this, each row a question
-  a7f569d Empty debt pages: one way in plain words; renters told what the page is for
-  d260495 Mortgage: the answer is the headline
-  c874366 What lenders see: the verdicts are the first view
-  df1a179 Refinance: both sides of an offer in the headline
-  18aa30c Pay off debts: the plain case first, one-tap extras
-  deb4d09 Debts: one short debt form on the page itself
+head when packaged: ddc04c5
+commits above base: 9 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 8f14-df07-2dfe-1ad8-2d16-42ce-a9be-69a5-b147-0816
+  ddc04c5 Credit score: plain words, change or remove a score, freeze ticks in a row
+  9055c33 Credit cards: the instruction first, the 0% example named
+  5e97844 Mortgage and Refinance: More on this, each row a question
+  9a756ef Empty debt pages: one way in plain words; renters told what the page is for
+  f0bb0e3 Mortgage: the answer is the headline
+  1023fb0 What lenders see: the verdicts are the first view
+  8ae9b02 Refinance: both sides of an offer in the headline
+  8fdade8 Pay off debts: the plain case first, one-tap extras
+  aaa2343 Debts: one short debt form on the page itself

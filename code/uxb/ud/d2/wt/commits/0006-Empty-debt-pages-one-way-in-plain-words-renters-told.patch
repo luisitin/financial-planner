@@ -1,7 +1,7 @@
-From a7f569d Mon Sep 17 00:00:00 2001
+From 9a756ef Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 18:39:46 +0000
-Subject: [PATCH 6/8] Empty debt pages: one way in plain words; renters told
+Subject: [PATCH 6/9] Empty debt pages: one way in plain words; renters told
  what the page is for
 
 Mortgage and Refinance tell a renter they are for a home loan, with one
@@ -13,15 +13,14 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
  CHANGELOG.md                           |  1 +
- modules/debt/mortgage/README.md        |  6 ++++++
  modules/debt/mortgage/module.test.mjs  |  2 +-
  modules/debt/mortgage/view.js          | 23 +++++++++++++++++++++--
  modules/debt/ratios/view.js            |  4 ++--
- modules/debt/refinance/README.md       |  6 ++++++
+ modules/debt/refinance/README.md       |  5 +++++
  modules/debt/refinance/module.test.mjs |  2 +-
  modules/debt/refinance/view.js         |  4 +++-
  tests/ud-d2-debts.test.mjs             | 16 ++++++++++++++++
- 9 files changed, 57 insertions(+), 7 deletions(-)
+ 8 files changed, 50 insertions(+), 7 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
 index 77ef94f..b8eb592 100644
@@ -35,20 +34,6 @@ index 77ef94f..b8eb592 100644
  - [design:claude-b] Mortgage opens with the answer: "Paid off in January 2046" and "$190,195 of interest still to come." (the invented family); no "no change" tile before you type an extra, no one-line card nobody asked for, and the twenty years of the schedule wait behind one row, "Year by year".
  - [design:claude-b] What lenders see shows its verdicts at once, worst first, each with its figure and a word (the invented renter: "Card limits in use 85%: hurts a lot", then "Debt payments out of income 21%: over the guideline for renters", then "Housing out of income 29%: on the high side"); they were hidden in "How this is worked out". "Under 30%" now says "of your card limits".
  - [design:claude-b] Refinance says both sides of an offer at the top, amber when the long run costs more: the invented family's 5.5% over 30 years reads "$475 less a month, but $86,476 more interest and 10 years 10 months longer." (it was in the small print of the fourth tile), and the green line after Compare names the offer instead of repeating the sentence under it.
-diff --git a/modules/debt/mortgage/README.md b/modules/debt/mortgage/README.md
-index 5d6c656..35e6acd 100644
---- a/modules/debt/mortgage/README.md
-+++ b/modules/debt/mortgage/README.md
-@@ -143,3 +143,9 @@ family); the loan's figures follow in one quiet line, the rate as typed. The car
- when there is something to explain (the years worked out from a year bought); the "Extra $0 a month / no change" tile waits until an
- extra is typed; every year of the schedule is behind one shut row, "Year by year · 20 years" (records: year, what is left, paid off
- and interest).
-+
-+## No mortgage on file (d2 item 7, 2026-11-29, claude-b)
-+`homeLoanEmpty` (modules/debt/mortgage/view.js, shared with Refinance): someone who rents (no mortgage or home on file and a rent
-+among the bills: `renting(plan)`) reads "This page is for a home loan. You rent, so there is nothing to work out here yet." with one
-+outlined way to "Saving to buy a home ›" (goals/house), and no filled button; anyone else gets one filled "Add your mortgage" that
-+opens the short debt form on Debts set to Mortgage and comes back here (`#/balance/liabilities?add=mortgage&back=debt/...`).
 diff --git a/modules/debt/mortgage/module.test.mjs b/modules/debt/mortgage/module.test.mjs
 index 5d5e49e..9801961 100644
 --- a/modules/debt/mortgage/module.test.mjs
@@ -63,7 +48,7 @@ index 5d5e49e..9801961 100644
    const view = fs.readFileSync(new URL("./view.js", import.meta.url), "utf8");
    assert.ok(view.includes("`After a ${fmt.money(x.recast.lump, cur)} lump sum`") && !view.includes("Recast with"));
 diff --git a/modules/debt/mortgage/view.js b/modules/debt/mortgage/view.js
-index 2114b6d..f2ccaaf 100644
+index 3ccf21b..cbb56d3 100644
 --- a/modules/debt/mortgage/view.js
 +++ b/modules/debt/mortgage/view.js
 @@ -12,6 +12,24 @@ const listWords = (xs) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).joi
@@ -108,12 +93,12 @@ index 2114b6d..f2ccaaf 100644
    }
    const m = d.mortgage;
 diff --git a/modules/debt/ratios/view.js b/modules/debt/ratios/view.js
-index 155ae5d..0cf1141 100644
+index 6b8fcb5..5a50369 100644
 --- a/modules/debt/ratios/view.js
 +++ b/modules/debt/ratios/view.js
-@@ -49,8 +49,8 @@ export function render(root, ctx) {
+@@ -64,8 +64,8 @@ export function render(root, ctx) {
      ui.h("h1", {}, headlineOf(d, fmt.pct)),
-     ui.h("p", { class: d.hasIncome && d.hasDebts ? "lede" : null }, sentenceOf(d)),
+     ui.h("p", { class: d.hasIncome && d.hasDebts ? "lede" : null }, sentenceOf(d, fmt.pct)),
      // with no income there is nothing to work out yet: what to do first, as buttons, and no $0 tiles or dashes (DP-7)
 -    !d.hasIncome ? ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income" }, "Add your income"), !d.hasDebts ? ui.h("a", { class: "btn secondary", href: "#/balance/net-worth?add=debt&back=debt/ratios" }, "Add your debts") : null) : null,
 -    d.hasIncome && !d.hasDebts ? ui.row(ui.h("a", { class: "btn secondary", href: "#/balance/net-worth?add=debt&back=debt/ratios" }, "Add your debts")) : null,
@@ -123,24 +108,23 @@ index 155ae5d..0cf1141 100644
      cardsLine ? ui.h("p", {}, cardsLine) : null,
      // its own 44 px button under the sentence (FF8: a 16 px link)
 diff --git a/modules/debt/refinance/README.md b/modules/debt/refinance/README.md
-index b80d0af..bd0ec62 100644
+index eb42e06..2fcf015 100644
 --- a/modules/debt/refinance/README.md
 +++ b/modules/debt/refinance/README.md
-@@ -293,3 +293,9 @@ compute's own `monthlySaving`, `offer.totalInterest`, `current.totalInterest` an
- $86,476 more interest and 10 years 10 months longer." (the invented family, 5.5% over 30 years), drawn amber when the whole
- loan costs more, plain when it costs less ("... and $14,195 less interest over the whole loan."). The green line after Compare
- names what was compared ("Compared: 5.5% over 30 years."), so the result is said once, in the sentence under it.
-+
+@@ -297,3 +297,8 @@ names what was compared ("Compared: 5.5% over 30 years."), so the result is said
+ ### After the critics (d2 fix, 2026-11-29)
+ When the whole loan costs more, the both-sides sentence is the headline, the verdict ("Pays for itself if ...", "A close call")
+ is the line under it, and the same sentence is the first line of "What this offer does", amber, where the page lands after Compare.
 +## No mortgage on file (d2 item 7, 2026-11-29, claude-b)
 +`homeLoanEmpty` (modules/debt/mortgage/view.js, shared with Refinance): someone who rents (no mortgage or home on file and a rent
 +among the bills: `renting(plan)`) reads "This page is for a home loan. You rent, so there is nothing to work out here yet." with one
 +outlined way to "Saving to buy a home ›" (goals/house), and no filled button; anyone else gets one filled "Add your mortgage" that
 +opens the short debt form on Debts set to Mortgage and comes back here (`#/balance/liabilities?add=mortgage&back=debt/...`).
 diff --git a/modules/debt/refinance/module.test.mjs b/modules/debt/refinance/module.test.mjs
-index 6c1ba77..f3b94a8 100644
+index 3c17973..31b6358 100644
 --- a/modules/debt/refinance/module.test.mjs
 +++ b/modules/debt/refinance/module.test.mjs
-@@ -864,7 +864,7 @@ test("share: nothing is saved without Keep; Keep asks, writes the offer once, na
+@@ -866,7 +866,7 @@ test("share: nothing is saved without Keep; Keep asks, writes the offer once, na
    // no mortgage on this phone: the banner, the page's own way to add one, and Keep still keeps the offer for later
    const e = await sharePage(renterOf(), { query });
    assert.ok(e.banner());
@@ -150,7 +134,7 @@ index 6c1ba77..f3b94a8 100644
    assert.equal(e.saves.length, 1);
    assert.deepEqual(e.plan().debtPlan.refinance, SHARED_OFFER);
 diff --git a/modules/debt/refinance/view.js b/modules/debt/refinance/view.js
-index 6b7c0e2..6d187d6 100644
+index 9172064..935d837 100644
 --- a/modules/debt/refinance/view.js
 +++ b/modules/debt/refinance/view.js
 @@ -5,6 +5,7 @@

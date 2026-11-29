@@ -1,7 +1,7 @@
-From c874366 Mon Sep 17 00:00:00 2001
+From 1023fb0 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 18:36:36 +0000
-Subject: [PATCH 4/8] What lenders see: the verdicts are the first view
+Subject: [PATCH 4/9] What lenders see: the verdicts are the first view
 
 Each graded ratio as one record, worst first, with its figure and its
 grade in a word; the card-use line says 30% of your card limits.
@@ -11,11 +11,11 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
  CHANGELOG.md                        |  1 +
- modules/debt/ratios/README.md       |  8 ++++++++
- modules/debt/ratios/module.test.mjs |  6 ++++--
- modules/debt/ratios/view.js         | 24 +++++++++++++++++++-----
- tests/ud-d2-debts.test.mjs          | 13 +++++++++++++
- 5 files changed, 45 insertions(+), 7 deletions(-)
+ modules/debt/ratios/README.md       | 14 ++++++++
+ modules/debt/ratios/module.test.mjs | 14 +++++---
+ modules/debt/ratios/view.js         | 51 ++++++++++++++++++++++-------
+ tests/ud-d2-debts.test.mjs          | 13 ++++++++
+ 5 files changed, 77 insertions(+), 16 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
 index f156891..32811a6 100644
@@ -30,10 +30,10 @@ index f156891..32811a6 100644
  - [design:claude-b] Pay off debts leads with what is true today: the invented family reads "All paid off by January 2046" at the payments they make now, and the better way is offered under it with its saving ("Once a debt is paid off, keep paying its payment onto the next one: debt-free by March 2039 and $67,514 less interest." and Save plan). Paying more is one tap: "+$50", "+$100", "+$200" each say their month and what they save (the invented renter: "+$100: Mar 2030, saves $2,961"), save at once with an Undo; the order waits inside "How this is worked out"; no green ticks beside debts years from paid; the headline keeps to three figures; rates show as typed (3.75%, not 3.8%).
  - [design:claude-b] Debts has its own short form: pick the kind (Credit card, Car loan, Mortgage, Student loan, Other), type what you owe, what you pay a month and the rate, and tap Add it; the name is optional. A first card no longer takes three pages (the invented renter: "Visa card added: $2,400 owed, $75 a month at 22.9%." with an Undo, right where the list is), and Credit cards' "Add your first card" opens the same form and comes back. It saves exactly what the old two forms saved.
 diff --git a/modules/debt/ratios/README.md b/modules/debt/ratios/README.md
-index 5efc8f4..ff1e006 100644
+index 5efc8f4..407785e 100644
 --- a/modules/debt/ratios/README.md
 +++ b/modules/debt/ratios/README.md
-@@ -83,3 +83,11 @@ it counts a payment the borrower chooses on top. `dti` (payments with the extra)
+@@ -83,3 +83,17 @@ it counts a payment the borrower chooses on top. `dti` (payments with the extra)
    note).
  - **More on this.** "What is my credit score?" (Your credit score, gap design #18).
  - Tests: `module.test.mjs` "simple first" (three tests; they failed on the view before this change).
@@ -45,28 +45,86 @@ index 5efc8f4..ff1e006 100644
 +stays in "3 more numbers"; how each is worked out (and a renter's home-lender sentence) stays one tap away; the first view keeps to its
 +eight figures. The card-use line says of what: "$6,350 less on the cards gets you under 30% of your card limits: about March 2030 at
 +what you pay now."
++
++### After the critics (d2 fix, 2026-11-29)
++The headline leads with the worst verdict, in its row's words ("Lenders would see 85% of your card limits in use: hurts a
++lot"), and the line under it then says the debt payments in full ("Your debt payments, not counting rent, are 21% of your
++income: over the guideline for renters."). The fold's status is "what each one means". No debts: "You have no debts here.
++Nothing for a lender to worry about."
 diff --git a/modules/debt/ratios/module.test.mjs b/modules/debt/ratios/module.test.mjs
-index 35069d9..a1cc199 100644
+index 35069d9..e9bd2a1 100644
 --- a/modules/debt/ratios/module.test.mjs
 +++ b/modules/debt/ratios/module.test.mjs
-@@ -138,8 +138,10 @@ test("simple first: one headline and one written sentence per case (homeowner, r
+@@ -125,22 +125,26 @@ test("simple first: one headline and one written sentence per case (homeowner, r
+   assert.equal(sentenceOf(rent("warn", 0.21)), "Your debt payments, not counting rent, are over the 15 to 20% guideline for renters.");
+   assert.equal(sentenceOf(rent("bad", 0.4)), "Your debt payments alone, not counting rent, are more than the 36% lenders like for everything, a home payment included.");
+   assert.equal(headlineOf({ hasIncome: true, hasDebts: false }, pct), "Lenders would see no debts on your income");
+-  assert.equal(sentenceOf({ hasIncome: true, hasDebts: false }), "No debts on file. If you have any, add them; if not, every ratio here is zero, which is the best it gets.");
++  assert.equal(sentenceOf({ hasIncome: true, hasDebts: false }), "You have no debts here. Nothing for a lender to worry about.");
+   assert.equal(headlineOf({ hasIncome: false, hasDebts: true }, pct), "What lenders see");
+   assert.equal(sentenceOf({ hasIncome: false, hasDebts: true }), "Most of these need your income.");
+   assert.equal(sentenceOf({ hasIncome: false, hasDebts: false }), "Most of these need your income first, then your debts.");
+   // the real households read the same way
+   const { renterDebtPlan } = await import("../../../qa/fixtures/renter-debt-plan.mjs");
+   const r = compute(renterDebtPlan(), { today: "2026-11-06" });
+-  assert.equal(headlineOf(r, pct), "Lenders would see 21% of your income going to debts: on the high side");
++  // (d2-P16) the worst verdict leads, in its row's words; the debt payments follow in theirs
++  assert.equal(headlineOf(r, pct), "Lenders would see 85% of your card limits in use: hurts a lot");
++  assert.equal(sentenceOf(r, pct), "Your debt payments, not counting rent, are 21% of your income: over the guideline for renters.");
+ });
+ 
  test("simple first: the family's first view is the answer, the card-use line and its way on; the numbers and the ratios are one tap away", async () => {
    const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
    const { first, parts, root } = await firstView(familyPlan("2026-11-13"));
 -  assert.match(first, /^Lenders would see 20% of your income going to debts: usually fine That is under the 36% most lenders like to see\. \$1,900 less on the cards gets you under 30%: about June 2027 at what you pay now\. Open my payoff plan/);
 -  assert.ok(!/Income a month|Debt payments out of income|rules of thumb/.test(first), first);
-+  assert.match(first, /^Lenders would see 20% of your income going to debts: usually fine That is under the 36% most lenders like to see\. \$1,900 less on the cards gets you under 30% of your card limits: about June 2027 at what you pay now\. Open my payoff plan/);
+-  assert.deepEqual(parts.map((x) => [x.id, x.kind, x.title, x.status, x.open]), [["numbers", "more", "3 more numbers", "", false], ["how", "how", "How this is worked out", "4 ratios", false]]);
++  assert.match(first, /^Lenders would see 43% of your card limits in use: hurts your score Your debt payments are 20% of your income: comfortable\. \$1,900 less on the cards gets you under 30% of your card limits: about June 2027 at what you pay now\. Open my payoff plan/);
 +  // d2 item 5: the four verdicts are the first view, worst first, each with its figure and plain meaning
 +  assert.match(first, /What a lender would see Card limits in use 43% hurts your score Debt payments out of income 20% comfortable Housing out of income 14% comfortable 3 more numbers/);
 +  assert.ok(!/Income a month|rules of thumb/.test(first), first);
-   assert.deepEqual(parts.map((x) => [x.id, x.kind, x.title, x.status, x.open]), [["numbers", "more", "3 more numbers", "", false], ["how", "how", "How this is worked out", "4 ratios", false]]);
++  assert.deepEqual(parts.map((x) => [x.id, x.kind, x.title, x.status, x.open]), [["numbers", "more", "3 more numbers", "", false], ["how", "how", "How this is worked out", "what each one means", false]]);
    assert.match(parts[0].text, /Income a month/); assert.match(parts[0].text, /You owe in total/);
    assert.match(parts[1].text, /Card limits in use/); assert.match(parts[1].text, /rules of thumb from US lending/);
+   // no filled button once there is an answer; "More on this" asks the credit score question
 diff --git a/modules/debt/ratios/view.js b/modules/debt/ratios/view.js
-index aa8c694..155ae5d 100644
+index aa8c694..6b8fcb5 100644
 --- a/modules/debt/ratios/view.js
 +++ b/modules/debt/ratios/view.js
-@@ -25,6 +25,15 @@ export function sentenceOf(d) {
+@@ -9,13 +9,28 @@ import { parts, links } from "../../../core/ui/more.js";
+ export function headlineOf(d, pct) {
+   if (!d.hasIncome) return "What lenders see";
+   if (!d.hasDebts) return "Lenders would see no debts on your income";
+-  const level = d.grades.dti?.level ?? "ok";
+-  return `Lenders would see ${pct(d.renter ? d.dtiRequired : d.dti, 0)} of your income going to debts: ${level === "ok" ? "usually fine" : level === "warn" ? "on the high side" : "high"}`;
++  // the worst verdict leads, as the list under it does, in the same words as its row (d2-P16: the headline called 21% "on the
++  // high side" while its row said "over the guideline for renters", and led with 21% while the list led with 85%)
++  const worst = worstFirst(d);
++  if (worst?.key === "utilisation") return `Lenders would see ${pct(worst.value, 0)} of your card limits in use: ${worst.grade.label}`;
++  if (worst?.key === "housing") return `Lenders would see ${pct(worst.value, 0)} of your income going to housing: ${worst.grade.label}`;
++  return `Lenders would see ${pct(d.renter ? d.dtiRequired : d.dti, 0)} of your income going to debts: ${dtiLabel(d)}`;
++}
++/** The debt payments' grade in the words of its row ("over the guideline for renters"); "usually fine" / "on the high side" /
++ * "high" when a grade carries no words. */
++const dtiLabel = (d) => d.grades?.dti?.label ?? (d.grades?.dti?.level === "ok" ? "usually fine" : d.grades?.dti?.level === "warn" ? "on the high side" : "high");
++/** The row that leads the headline when it is worse than the debt payments' own grade (card limits in use, housing); else null. */
++function worstFirst(d) {
++  const worst = verdictOrder(d.rows ?? [])[0];
++  const rank = (g) => (g?.level === "bad" ? 0 : g?.level === "warn" ? 1 : 2);
++  return worst && worst.key !== "dti" && rank(worst.grade) < rank(d.grades?.dti) ? worst : null;
+ }
+ /** The one sentence under it, written out for every case (R5). Exported for the test. */
+-export function sentenceOf(d) {
++export function sentenceOf(d, pct = null) {
++  // a headline led by another figure: the debt payments said in full, so "That is ..." never points at the wrong figure
++  if (pct && d.hasIncome && d.hasDebts && worstFirst(d)) return `Your debt payments${d.renter ? ", not counting rent," : ""} are ${pct(d.renter ? d.dtiRequired : d.dti, 0)} of your income: ${dtiLabel(d)}.`;
+   if (!d.hasIncome) return d.hasDebts ? "Most of these need your income." : "Most of these need your income first, then your debts.";
+-  if (!d.hasDebts) return "No debts on file. If you have any, add them; if not, every ratio here is zero, which is the best it gets.";
++  if (!d.hasDebts) return "You have no debts here. Nothing for a lender to worry about.";
+   const level = d.grades.dti?.level ?? "ok";
+   if (d.renter) return level === "ok" ? "Your debt payments, not counting rent, are within the 15 to 20% guideline for renters."
+     : level === "warn" ? "Your debt payments, not counting rent, are over the 15 to 20% guideline for renters."
+@@ -25,6 +40,15 @@ export function sentenceOf(d) {
      : "That is more than most lenders accept: some go to 45 or 50%, and only with a strong credit score and savings.";
  }
  
@@ -82,7 +140,7 @@ index aa8c694..155ae5d 100644
  export function render(root, ctx) {
    const { ui, fmt, plan } = ctx;
    const cur = plan.meta.currency;
-@@ -32,7 +41,7 @@ export function render(root, ctx) {
+@@ -32,13 +56,13 @@ export function render(root, ctx) {
    const d = compute(plan, { today: fmt.today() });
  
    // card use over 30%: how much less, and about when at what you pay now (Credit cards' own answer; round 4, 2026-11-02)
@@ -91,7 +149,14 @@ index aa8c694..155ae5d 100644
    // housing over the line lenders call high: an alarm, never folded
    const housing = d.rows.find((r) => r.key === "housing");
    const housingLine = d.hasIncome && housing?.grade?.level === "bad" ? `Housing takes ${fmt.pct(housing.value, 0)} of your income before tax: more than the 35% lenders call high.` : null;
-@@ -54,12 +63,17 @@ export function render(root, ctx) {
+   root.append(ui.h("section", { class: "card accent hero" },
+     ui.h("h1", {}, headlineOf(d, fmt.pct)),
+-    ui.h("p", { class: d.hasIncome && d.hasDebts ? "lede" : null }, sentenceOf(d)),
++    ui.h("p", { class: d.hasIncome && d.hasDebts ? "lede" : null }, sentenceOf(d, fmt.pct)),
+     // with no income there is nothing to work out yet: what to do first, as buttons, and no $0 tiles or dashes (DP-7)
+     !d.hasIncome ? ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income" }, "Add your income"), !d.hasDebts ? ui.h("a", { class: "btn secondary", href: "#/balance/net-worth?add=debt&back=debt/ratios" }, "Add your debts") : null) : null,
+     d.hasIncome && !d.hasDebts ? ui.row(ui.h("a", { class: "btn secondary", href: "#/balance/net-worth?add=debt&back=debt/ratios" }, "Add your debts")) : null,
+@@ -54,15 +78,20 @@ export function render(root, ctx) {
      ui.stat("Debt payments a month", fmt.money(d.payments, cur), d.minimums !== null && d.payments > d.minimums + 0.5 ? `what you pay, from the Debts page; ${fmt.money(d.minimums, cur)} of it is required` : "required payments, from the Debts page"),
      ui.stat("You owe in total", fmt.money(d.owed, cur), d.monthsOfIncomeOwed !== null ? `${fmt.monthsWords(d.monthsOfIncomeOwed)} of income` : null),
    ];
@@ -112,7 +177,11 @@ index aa8c694..155ae5d 100644
 +      r.note ? ui.h("div", { class: "d", style: { color: "var(--text)" } }, r.note) : null))));
    const more = parts(ctx,
      { id: "numbers", kind: "more", n: tiles.length, noun: "numbers", body: () => ui.row(...tiles) },
-     { id: "how", kind: "how", says: `${d.rows.length} ratios`, body: () => [ratios,
+-    { id: "how", kind: "how", says: `${d.rows.length} ratios`, body: () => [ratios,
++    { id: "how", kind: "how", says: "what each one means", body: () => [ratios,
+       ui.h("p", { class: "muted small" }, "These are rules of thumb from US lending, not a decision. A lender also looks at your credit history and what you have saved.")] });
+   if (more) root.append(more);
+   const deeper = links(ctx, [{ href: "#/debt/credit-score", ask: "What is my credit score?", says: "Your credit score" }]);
 diff --git a/tests/ud-d2-debts.test.mjs b/tests/ud-d2-debts.test.mjs
 index e8f1828..b2c35fd 100644
 --- a/tests/ud-d2-debts.test.mjs
