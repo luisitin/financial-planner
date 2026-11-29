@@ -11,9 +11,11 @@ let opened = null;    // the policy a link opened for editing (#/insurance/polic
 // else under "More details (optional)", the name too (left empty it is "<kind> for <person>"; review 2026-11-26, p10-01:
 // a twenty-box form with a required made-up name first and the one button 1,700 px down)
 const FIELDS = (people, homes) => [
-  { key: "kind", label: "What kind of insurance?", type: "select", options: Object.entries(KINDS).map(([value, k]) => ({ value, label: k.label })), help: "a home you rent to others needs a landlord policy, not a homeowners one" },
+  // the kind is picked with the chips drawn above the form (KIND_CHIPS); this list shows only after "Other" (c3 fix P10)
+  { key: "kind", label: "Other kinds", type: "select", options: Object.entries(KINDS).map(([value, k]) => ({ value, label: k.label })) },
   { key: "personId", label: "Who is covered?", type: "select", options: [{ value: "", label: "Household / everyone" }, ...people.map((p) => ({ value: p.id, label: p.name }))] },
-  { key: "benefit", label: "What does it pay if the worst happens?", type: "money", min: 0, help: "life: the death benefit; disability and care: the monthly benefit; home and landlord: the dwelling coverage; auto and umbrella: the liability limit; health: the out-of-pocket maximum" },
+  // worded per kind once drawn (BENEFIT_ASK), and needed only where it is the figure every page reads (PAYS_NEEDED; c3 fix P3)
+  { key: "benefit", label: "What does it pay if you die?", type: "money", min: 0, missing: "Type what it pays; the policy's papers say it." },
   { key: "name", label: "Name", type: "text", placeholder: "e.g. Ana's 20-year term", help: "left empty, it is called by its kind and who it covers", more: true },
   // which home a home or landlord policy insures (round 8 batch 6, landlord-2 and landlord-7: the pages paired them by list order)
   homes.length ? { key: "accountId", label: "Which home", type: "select", options: [{ value: "", label: "Not tied to one home" }, ...homes.map((a) => ({ value: a.id, label: a.name || "Home" }))], help: "the home on Net worth this policy insures", more: true } : null,
@@ -26,6 +28,21 @@ const FIELDS = (people, homes) => [
   { key: "throughWork", label: "Through an employer (ends with the job)", type: "checkbox", more: true },
   { key: "notes", label: "Notes", type: "textarea", rows: 2, more: true },
 ].filter(Boolean);
+
+/** The kinds as chips, the common ones first; "Other" opens the full list (c3 fix P10: a list showing "Term life" hid car and
+ * health insurance). */
+export const KIND_CHIPS = [["term", "Life"], ["disability", "Disability"], ["health", "Health"], ["home", "Home or renters"], ["auto", "Car"]];
+/** The third box, in the words of each kind (c3 fix P3: "What does it pay if the worst happens?" asked a health policy for
+ * its out-of-pocket maximum, which is what the person pays). */
+export const BENEFIT_ASK = {
+  term: "What does it pay if you die?", whole: "What does it pay if you die?", disability: "What does it pay a month if you cannot work?",
+  ltc: "What does it pay a month for care?", health: "Most you would pay in a year (out-of-pocket maximum)", home: "How much it covers",
+  landlord: "How much the building is covered for", auto: "Liability limit, per accident", umbrella: "Liability limit", other: "What it pays",
+};
+/** The kinds whose pay-out is needed to add them: the figure Life insurance needs and Disability read. Every other kind saves
+ * with a premium alone, or with nothing but its kind, as before (c3 fix P3). */
+export const PAYS_NEEDED = ["term", "whole", "disability", "ltc"];
+export const benefitAsk = (kind) => `${BENEFIT_ASK[kind] ?? BENEFIT_ASK.other}${PAYS_NEEDED.includes(kind) ? "" : " (optional)"}`;
 
 export function render(root, ctx) {
   const { ui, fmt, store, plan } = ctx;
@@ -43,7 +60,8 @@ export function render(root, ctx) {
     ));
   } else {
     root.append(ui.card(null, ui.row(
-      ui.stat("Premiums a year", money(d.premiumYearly), `${money(d.premiumMonthly)} a month`),
+      // no premium typed yet: no "$0 Premiums a year" tile (c3 fix P11)
+      d.premiumYearly > 0 ? ui.stat("Premiums a year", money(d.premiumYearly), `${money(d.premiumMonthly)} a month`) : null,
       ...d.byPerson.filter((p) => p.life > 0 || p.disabilityMonthly > 0).map((p) => ui.stat(isYou(p.name) ? "Your life insurance" : `${p.name}: life insurance`, money(p.life), p.disabilityMonthly ? `disability ${money(p.disabilityMonthly)} a month` : "no disability insurance on file")),
     )));
   }
@@ -60,6 +78,9 @@ export function render(root, ctx) {
     formHost.append(ui.h("div", {},
       ui.h("h2", {}, editing ? `Edit ${editing.name}` : "Add a policy"),
       (() => { const f = ui.form(FIELDS(people, homes), { accountId: "", ...values }, (v) => {
+        // a new life, disability or care policy needs what it pays (the figure Life insurance needs reads); any other kind
+        // saves without it; a policy already on file keeps what it has (c3 fix P3)
+        if (!editing && PAYS_NEEDED.includes(v.kind) && !(v.benefit > 0)) return ui.fieldError?.(f.querySelector('[name="benefit"]'), "Type what it pays; the policy's papers say it.") ?? false;
         const who = people.find((p) => p.id === v.personId)?.name;
         const autoName = `${KINDS[v.kind]?.label ?? "Policy"}${who ? ` for ${who}` : ""}`;
         const clean = { name: String(v.name ?? "").trim() || (editing?.name ?? autoName), kind: v.kind, personId: v.personId || "", insurer: (v.insurer ?? "").trim(), benefit: v.benefit ?? 0, premium: v.premium ?? 0, period: v.period || "monthly", endDate: v.endDate || "", renewalDate: v.renewalDate || "", cashValue: v.kind === "whole" ? (v.cashValue ?? 0) : null, throughWork: !!v.throughWork, notes: v.notes ?? "" };
@@ -75,11 +96,29 @@ export function render(root, ctx) {
           else p.insurance.policies.push(put({ id: ui.uid() }));
         });
         editing = null;
-      }, { moreOpen: editing ? undefined : false, submitLabel: editing ? "Save changes" : "Add this policy", resetAfter: !editing, onCancel: (editing || d.count > 0) ? () => { editing = null; showForm = false; drawForm(); } : null });
-        // "Which home" shows only for a home or landlord policy
+      }, { moreHeld: editing ? undefined : false, submitLabel: editing ? "Save changes" : "Add this policy", resetAfter: !editing, onCancel: (editing || d.count > 0) ? () => { editing = null; showForm = false; drawForm(); } : null });
+        // "Which home" shows only for a home or landlord policy; the third box is worded for the kind and needed only for
+        // life, disability and care; the kind is picked with chips, the full list only after "Other" (c3 fixes P3, P10)
         const kind = f.querySelector('[name="kind"]'), which = f.querySelector('[name="accountId"]')?.closest("label");
-        const show = () => { if (which) which.style.display = HOME_KINDS.includes(kind?.value) ? "" : "none"; };
-        kind?.addEventListener("change", show); show();
+        const kindLab = kind?.closest("label"), pays = f.querySelector('[name="benefit"]'), paysLab = pays?.closest("label")?.querySelector(".field-label");
+        const landlordLine = ui.h("p", { class: "muted small", style: { margin: "4px 0 0" } }, "A home you rent to others needs a landlord policy, not a homeowners one.");
+        let showList = !!editing && !KIND_CHIPS.some(([k]) => k === editing.kind);
+        const chipFor = ([k, label]) => ui.h("button", { type: "button", class: "chip", "data-kind": k, onClick: () => { if (kind) kind.value = k; showList = false; show(); } }, label);
+        const chips = ui.h("div", { class: "chips", role: "group", "aria-label": "What kind of insurance?" }, ...KIND_CHIPS.map(chipFor),
+          ui.h("button", { type: "button", class: "chip", "data-kind": "other", onClick: () => { showList = true; show(); kind?.focus?.(); } }, "Other"));
+        const show = () => {
+          const k = kind?.value ?? "term";
+          if (which) which.style.display = HOME_KINDS.includes(k) ? "" : "none";
+          if (kindLab) kindLab.style.display = showList ? "" : "none";
+          landlordLine.style.display = k === "home" ? "" : "none";
+          if (paysLab) paysLab.textContent = benefitAsk(k);
+          if (pays) { if (PAYS_NEEDED.includes(k)) pays.setAttribute("required", ""); else pays.removeAttribute("required"); }
+          const picked = showList ? "other" : KIND_CHIPS.some(([c]) => c === k) ? k : "other";
+          for (const c of chips.childNodes ?? []) { const on = c.dataset?.kind === picked; c.classList?.toggle("on", on); c.setAttribute?.("aria-pressed", on ? "true" : "false"); }
+        };
+        kind?.addEventListener("change", show);
+        f.prepend?.(ui.h("div", { class: "field" }, ui.h("span", { class: "field-label" }, "What kind of insurance?"), chips, landlordLine));
+        show();
         return f; })(),
       editing ? ui.h("p", { style: { marginTop: "12px" } }, ui.button(`Remove ${editing.name}`, () => {
         if (!ui.confirm(`Remove ${editing.name}?`)) return;
@@ -112,7 +151,7 @@ export function render(root, ctx) {
           ui.h("div", { class: "t" }, x.name, x.ended ? ui.h("span", { class: "pill" }, "ended") : x.renewsSoon ? ui.h("span", { class: "pill warn" }, "renews soon") : null),
           ui.h("div", { class: "d" }, [x.kindLabel, x.accountId && homes.some((a) => a.id === x.accountId) ? `insures ${homes.find((a) => a.id === x.accountId).name}` : x.personName, x.insurer, Number(x.benefit) > 0 ? `${x.benefitLabel.toLowerCase()} ${money(x.benefit)}` : null, x.cashValue ? `cash value ${money(x.cashValue)}` : null].filter(Boolean).join(" · ")),
           x.flags.length ? ui.h("div", { class: "d", style: { color: "var(--warn)" } }, x.flags.join("; ")) : null),
-        ui.h("span", { class: "st amount" }, ...(x.premiumYearly > 0 ? [ui.h("div", {}, money(x.premiumYearly)), ui.h("div", { class: "muted small" }, "a year")] : [ui.h("div", { class: "muted small" }, x.throughWork ? "paid by work" : "no premium")]), ui.h("div", { class: "muted small" }, "Edit ›"))))));
+        ui.h("span", { class: "st amount" }, ...(x.premiumYearly > 0 ? [ui.h("div", {}, money(x.premiumYearly)), ui.h("div", { class: "muted small" }, "a year")] : [ui.h("div", { class: "muted small" }, x.throughWork ? "paid by work" : "Add what it costs")]), ui.h("div", { class: "muted small" }, "Edit ›"))))));
     }
     card.append(ui.h("p", { class: "muted small" }, "Tap a policy to change it."), out, formHost);
     root.append(card);

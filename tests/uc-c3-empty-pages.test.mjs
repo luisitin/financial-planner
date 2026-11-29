@@ -25,24 +25,24 @@ const filledOf = (L, root) => {
 };
 let L = null, n = 0;
 /** A page drawn as the first-view check draws it (its compute, run here; heavy pages too), for a plan. */
-async function drawn(key, plan) {
+async function drawn(key, plan, opts = {}) {
   L = L ?? await import("../qa/first-view-lib.mjs");
   const app = await L.loadApp();
   const who = `c3_${++n}`;
   app.plans[who] = plan ? migrate(structuredClone(plan)) : migrate(emptyPlan());
-  const d = await L.draw(key, who);
+  const d = await L.draw(key, who, opts);
   assert.ok(!d.error, `${key}: ${d.error}`);
   return { root: d.root, text: textOf(d.root), filled: filledOf(L, d.root) };
 }
 
 // ---- 1. p7-empty-prereq-wall, p8-empty-four-chips: one block on every retirement page that cannot answer yet -----------------
 import { needButtons, needsHead, needKey, NEEDS } from "../modules/retirement/needs.js";
-const NEED_PAGES = ["retirement/cash-flow", "retirement/withdrawal-order", "retirement/roth-conversions", "retirement/withdrawal-strategy", "retirement/sequence-risk", "retirement/buckets", "retirement/early-access", "retirement/monte-carlo", "retirement/historical", "retirement/annuities", "scenarios/advisor-plan"];
+const NEED_PAGES = ["retirement/cash-flow", "retirement/withdrawal-order", "retirement/roth-conversions", "retirement/withdrawal-strategy", "retirement/sequence-risk", "retirement/buckets", "retirement/early-access", "retirement/monte-carlo", "retirement/historical", "retirement/annuities", "scenarios/advisor-plan", "scenarios/stress-tests", "scenarios/goal-seek"];
 
 test("needs.js: the heading counts what is left; the three lines in the order a newcomer types them", () => {
-  assert.equal(needsHead(3), "First, 3 things");
-  assert.equal(needsHead(2), "2 things to go");
-  assert.equal(needsHead(1), "1 thing to go");
+  assert.equal(needsHead(3), "This page needs 3 things first");
+  assert.equal(needsHead(2), "1 of 3 done");
+  assert.equal(needsHead(1), "2 of 3 done");
   assert.deepEqual(NEEDS.map((x) => x.line), ["Who lives here", "What you own", "What you spend"]);
   assert.equal(needKey("the plan is longer than the history on file"), null);
 });
@@ -51,21 +51,35 @@ test("an empty plan: every retirement page shows one filled 'Add the people in y
   for (const key of NEED_PAGES) {
     const r = await drawn(key, null);
     assert.deepEqual(r.filled, ["Add the people in your home ›"], `${key}: ${r.filled}`);
-    for (const w of ["First, 3 things", "Who lives here", "What you own", "What you spend"]) assert.ok(r.text.includes(w), `${key}: "${w}" missing in ${r.text.slice(0, 300)}`);
+    for (const w of ["This page needs 3 things first", "Who lives here", "What you own", "What you spend"]) assert.ok(r.text.includes(w), `${key}: "${w}" missing in ${r.text.slice(0, 300)}`);
     assert.doesNotMatch(r.text, /a birth date on the People page|It needs the same answers|Type what you'll spend|Expenses ›/, key);
   }
 });
 
-test("Sam half way through the questions: '1 thing to go', the one button is what is left, the done lines are ticked", async () => {
+test("Sam half way through the questions: '2 of 3 done' and the one button, no checklist for one ask (c3 fix P15)", async () => {
   for (const key of ["retirement/cash-flow", "retirement/buckets", "retirement/sequence-risk"]) {
     const r = await drawn(key, samMid());
     assert.deepEqual(r.filled, ["Add what you'll spend ›"], key);
-    assert.match(r.text, /1 thing to go/, key);
-    const done = r.root.all().filter((e) => e.tagName === "LI" && e.classList.contains("done")).map((e) => textOf(e));
-    assert.deepEqual(done.map((t) => t.replace(/\W*done$/, "").replace(/^\W+/, "").trim()), ["Who lives here", "What you own"], key);
+    assert.match(r.text, /2 of 3 done Add what you'll spend ›/, key);
+    assert.ok(!r.root.all().some((e) => e.tagName === "OL" && e.getAttribute("aria-label") === "What this page needs"), `${key}: no checklist for one thing left`);
   }
 });
+test("needButtons: every line still to do is a link, the highlighted first one too; done lines are ticked (c3 fix P15)", async () => {
+  const ui = await import("../core/ui/dom.js");
+  const b = needButtons(ui, ["your accounts on the Net worth page", "what you plan to spend in retirement"]);
+  const lis = b.querySelectorAll("li");
+  assert.equal(lis[0].className, "done");
+  assert.equal(lis[1].className, "next");
+  assert.equal(lis[1].querySelector("a")?.getAttribute("href"), "#/balance/net-worth", "the highlighted row is a link, not dead");
+  assert.ok(lis[2].querySelector("a"));
+  assert.equal(b.querySelector("p").textContent, "1 of 3 done");
+});
 
+test("Financial independence with no spending: one sentence and one filled 'Add what you spend', no list (c3 fix P6)", async () => {
+  const r = await drawn("retirement/fire", null);
+  assert.match(r.text, /Financial independence The savings that could pay your living costs without a paycheck\. It needs what you spend first\. Add what you spend ›/);
+  assert.deepEqual(r.filled, ["Add what you spend ›"]);
+});
 test("needButtons: quiet makes the one button outlined; a list nothing is typed for gives no block", async () => {
   const ui = await import("../core/ui/dom.js");
   const q = needButtons(ui, ["your accounts on the Net worth page"], { quiet: true });
@@ -77,12 +91,13 @@ test("needButtons: quiet makes the one button outlined; a list nothing is typed 
 // ---- 2. p6-limits-blank: no verdict for a plan with nobody in it or no pay ---------------------------------------------------
 test("Contribution limits: an empty plan asks for the people, one filled button, no Roth verdict; a plan with an adult and no pay asks for the pay", async () => {
   const e = await drawn("investments/limits", null);
-  assert.match(e.text, /^Add who earns the money to see your room Limits are per person, and the Roth one depends on income\. Add the people in your home › 3 more limits/);
+  assert.match(e.text, /^Add who earns the money to see your room Limits are per person, and the Roth one depends on income\. Add the people in your home › This year's limits/);
   assert.deepEqual(e.filled, ["Add the people in your home ›"]);
   assert.doesNotMatch(e.text, /Roth IRA directly|Under the income limit/);
   const noPay = migrate(emptyPlan()); noPay.household.people = [{ id: "a", name: "Riley", role: "self", birthDate: "1995-04-02" }];
   const n2 = await drawn("investments/limits", noPay);
   assert.deepEqual(n2.filled, ["Add your pay ›"]);
+  assert.match(n2.text, /^Add your pay to see your room /);
   assert.doesNotMatch(n2.text, /Roth IRA directly/);
 });
 test("Contribution limits with a plan: the hero is the answer; the 529, FSA and gift text and the Roth rules are one quiet row each", async () => {
@@ -110,7 +125,7 @@ test("Estimated payments: nothing withheld or paid typed -> the question and two
 test("Estimated payments: after 'No, none' (withheld 0, typed) the page says behind, and 'nothing withheld yet', never '$0 withheld'", async () => {
   const p = migrate(retiredCouplePlan(T)); p.taxes.thisYear = { ...(p.taxes.thisYear ?? {}), withheld: 0, withheldTyped: true };
   const r = await drawn("taxes/estimated", p);
-  assert.match(r.text, /^\$1,241 behind: pay it now 2026: about \$1,839 of federal tax and nothing withheld yet\./);
+  assert.match(r.text, /^\$1,241 behind: pay it now You said no tax was taken out\. Change 2026: about \$1,839 of federal tax and nothing withheld yet\./);
   const f = await drawn("taxes/estimated", migrate(freelancerPlan()));
   assert.doesNotMatch(f.text, /only \$0 withheld/);
 });
@@ -133,24 +148,39 @@ test("Withholding check: a year with nothing withheld says 'nothing withheld yet
 
 // ---- 4. p2-forecast-alarm-on-nothing: no "Short on" built on two tax lines -------------------------------------------------------
 import { thinForecast, THIN_HEAD } from "../modules/cashflow/forecast/view.js";
-test("Forecast: no payday on a known day or fewer than three dated items -> 'Not enough to go on yet' with two rows; the figures one tap away", async () => {
+test("Forecast (freelancer: pay, no bills but the app's tax lines) -> 'Not enough to go on yet', one row for what is missing; the figures one tap away without their headline", async () => {
   const r = await drawn("cashflow/forecast", migrate(freelancerPlan()));
   assert.equal(THIN_HEAD, "Not enough to go on yet");
-  assert.match(r.text, /^Not enough to go on yet The forecast needs your payday and your bills to see ahead\. When are you paid\? (Nothing comes in on a known day yet )?› Add your bills ›/);
+  assert.match(r.text, /^Not enough to go on yet (Your pay is in\. Add your bills to see the lows\. Add your bills|The forecast needs your payday and your bills to see ahead\. When are you paid\? › Add your bills) ›/);
   assert.doesNotMatch(r.text, /Short on/);
-  const hrefs = r.root.all().filter((e) => e.tagName === "A" && e.classList.contains("row-link")).map((e) => e.getAttribute("href"));
-  assert.deepEqual(hrefs.slice(0, 2), ["#/cashflow/income", "#/cashflow/expenses"]);
+  const hrefs = r.root.all().filter((e) => e.tagName === "A" && e.classList.contains("step-link")).map((e) => e.getAttribute("href"));
+  assert.ok(hrefs.includes("#/cashflow/expenses"));
   const fig = r.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "figures");
   assert.ok(fig && !fig.hasAttribute("open"));
+});
+test("Forecast: pay on file and no bills -> only 'Add your bills' (c3 fix P5); pay and one bill -> the calm forecast", async () => {
+  const sam = await drawn("cashflow/forecast", samMid());
+  assert.match(sam.text, /^Not enough to go on yet Your pay is in\. Add your bills to see the lows\. Add your bills ›/);
+  assert.doesNotMatch(sam.text, /When are you paid/);
+  const p = samMid(); p.expenses = [{ id: "rent", name: "Rent", amount: 900, period: "monthly", category: "housing", essential: true }];
+  const one = await drawn("cashflow/forecast", p);
+  assert.match(one.text, /^Cash-flow forecast The lowest point in the next 90 days is /);
 });
 test("Forecast: a full plan keeps its answer; thinForecast reads compute's own output", async () => {
   const r = await drawn("cashflow/forecast", fam());
   assert.match(r.text, /^Cash-flow forecast The lowest point in the next 90 days is /);
   assert.equal(thinForecast({ hasData: false }), null);
   const day = (amount) => ({ events: [{ amount }] });
-  assert.deepEqual(thinForecast({ hasData: true, sources: { found: 0, planned: 5 }, days: [day(-100)] }), { noPay: true, items: 5 });
-  assert.deepEqual(thinForecast({ hasData: true, sources: { found: 1, planned: 1 }, days: [day(900)] }), { noPay: false, items: 2 });
-  assert.equal(thinForecast({ hasData: true, sources: { found: 2, planned: 1, fromDebts: 0 }, days: [day(900), day(-50)] }), null);
+  assert.deepEqual(thinForecast({ hasData: true, days: [day(-100)] }), { noPay: true, noBills: false });
+  assert.deepEqual(thinForecast({ hasData: true, days: [day(900)] }), { noPay: false, noBills: true });
+  assert.deepEqual(thinForecast({ hasData: true, days: [day(900), { events: [{ amount: -300, tax: true }] }] }), { noPay: false, noBills: true }, "the app's own tax lines are not bills");
+  assert.equal(thinForecast({ hasData: true, days: [day(900), day(-50)] }), null);
+});
+test("Forecast: inside 'The figures' no second headline (c3 fix P16) and no bare px size in the view (G4)", async () => {
+  const fs = await import("node:fs");
+  const src = fs.readFileSync(new URL("../modules/cashflow/forecast/view.js", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /fontSize: "\d+px"/);
+  assert.match(src, /drawFull\(holder, false\)/);
 });
 
 // ---- 5. p1-02: no grade for a plan with no spending, or two parts that cannot be measured ----------------------------------------
@@ -159,11 +189,13 @@ import { notYetWords } from "../modules/overview/health-score/view.js";
 test("Plan health: Sam half way through (no spending) has no score; the line and the one button lead to Expenses", () => {
   const d = healthOf(samMid(), { today: T });
   assert.equal(d.scored, true, "scored stays what it was: the parts are worked out");
-  assert.deepEqual(d.notYet, { spending: true, parts: ["cushion", "saving", "retirement"] });
+  assert.deepEqual(d.notYet, { spending: true, parts: ["cushion", "saving", "retirement", "protection"] });
   assert.deepEqual(notYetWords(d), { line: "Your score appears once the plan knows what you spend. One figure does it.", href: "#/cashflow/expenses", go: "Add what goes out ›" });
 });
-test("Plan health: a full plan and one missing figure keep their score (one cause is counted once)", () => {
-  for (const p of [fam(), migrate(retiredCouplePlan(T)), migrate(P.finishSetup("sam", P.sam(T), T)), migrate(P.finishSetup("patLee", P.patLee(T), T))]) assert.equal(healthOf(p, { today: T }).notYet, undefined);
+test("Plan health: a full plan and one part not measured keep their score", () => {
+  for (const p of [fam(), migrate(retiredCouplePlan(T)), migrate(P.finishSetup("patLee", P.patLee(T), T))]) assert.equal(healthOf(p, { today: T }).notYet, undefined);
+  // (c3 fix P2, on purpose: Sam at the end of the questions has Retirement and Protection both "Not scored yet", so no score)
+  assert.deepEqual(healthOf(migrate(P.finishSetup("sam", P.sam(T), T)), { today: T }).notYet, { spending: false, parts: ["retirement", "protection"] });
 });
 test("Plan health: two parts that cannot be measured, with spending in the plan -> they are named, with the first one's step", () => {
   const d = { notYet: { spending: false, parts: ["cushion", "debt"] }, parts: [
@@ -185,8 +217,8 @@ import { GATE } from "../modules/reports/annual-review/view.js";
 import { compute as annualOf } from "../modules/reports/annual-review/compute.js";
 test("Year in review: an empty plan gets the reports' gate, one button, no print, no score", async () => {
   const r = await drawn("reports/annual-review", null);
-  assert.equal(GATE, "Your yearly review needs the basics first: your accounts on the Net worth page.");
-  assert.match(r.text, /^Your year in review Your yearly review needs the basics first: your accounts on the Net worth page\. Add what you own ›/);
+  assert.equal(GATE, "This review needs the basics first: your accounts on the Net worth page.");
+  assert.match(r.text, /^Annual review pack This review needs the basics first: your accounts on the Net worth page\. Add what you own ›/);
   assert.doesNotMatch(r.text, /out of 100|Print/);
   assert.deepEqual(r.filled, ["Add what you own ›"]);
 });
@@ -217,14 +249,17 @@ test("Capital gains with a sale: the answer, the four figures and the what-if as
 });
 
 // ---- 8. p6-empty-hops: the first step is chosen by what is missing ----------------------------------------------------------------
-import { firstAct, FIRST_LINE } from "../modules/investments/holdings/first.js";
+import { firstAct, firstLine, FIRST_LINE, NEXT_LINE } from "../modules/investments/holdings/first.js";
 test("Investments: no investment account -> 'Add an investment account' to Net worth's add form; an account but no fund -> 'Type your first fund'", async () => {
   assert.equal(FIRST_LINE, "Start with the account you invest in; then the funds inside it.");
   assert.deepEqual(firstAct(migrate(emptyPlan())), { href: "#/balance/net-worth?add=investment", label: "Add an investment account ›" });
   assert.deepEqual(firstAct(samMid()), { href: "#/balance/net-worth?add=investment", label: "Add an investment account ›" }, "a checking account is not one you invest in");
   const f = fam(); f.holdings = [];
   assert.deepEqual(firstAct(f), { href: "#/investments/holdings", label: "Type your first fund ›" });
-  for (const key of ["investments/allocation", "investments/dividends", "investments/tax-lots", "investments/holdings"]) {
+  assert.equal(firstLine(f), NEXT_LINE, "an account in: the sentence says the funds come next (c3 fix P14)");
+  assert.equal(NEXT_LINE, "Your accounts are in. Now the funds inside them.");
+  // (c3 fix P14: the siblings ask the same way)
+  for (const key of ["investments/allocation", "investments/dividends", "investments/tax-lots", "investments/holdings", "investments/fees", "investments/asset-location", "investments/rebalance"]) {
     const r = await drawn(key, null);
     assert.ok(r.text.includes(FIRST_LINE), key);
     assert.deepEqual(r.filled, ["Add an investment account ›"], key);
@@ -233,17 +268,19 @@ test("Investments: no investment account -> 'Add an investment account' to Net w
 });
 
 // ---- 9. p8-pension-form-first: people first; four boxes, the rest behind "More details (optional)" ---------------------------
-test("Pensions: nobody in the plan -> 'Pensions', one line, one filled 'Add who is in your home first', no form", async () => {
+test("Pensions: nobody in the plan -> 'Pensions', one line, one filled 'Add the people in your home' (the label every page uses), no form", async () => {
   const r = await drawn("retirement/pensions", null);
-  assert.match(r.text, /\} Pensions A pension is paid to a person in your home, so start there\. Add who is in your home first ›/);
-  assert.deepEqual(r.filled, ["Add who is in your home first ›"]);
+  assert.match(r.text, /\} Pensions A pension is paid to a person in your home, so start there\. Add the people in your home ›/);
+  assert.deepEqual(r.filled, ["Add the people in your home ›"]);
   assert.equal(r.root.all().filter((e) => e.tagName === "INPUT" || e.tagName === "SELECT").length, 0);
 });
-test("Pensions with people: four boxes on the first view, five behind 'More details (optional)'; a person past 65 starts at their age", async () => {
+test("Pensions with people: one line, four boxes on the first view, five behind a fold named for them; a person past 65 starts at their age", async () => {
   const r = await drawn("retirement/pensions", migrate(retiredCouplePlan(T)));
+  // (c3 fix P9: one line in the hero, the fold named for what it holds)
+  assert.match(r.text, /Pensions Type the monthly amount from the pension's yearly statement; the plan counts it from the age it starts\. /);
   const more = r.root.all().find((e) => e.tagName === "DETAILS" && e.classList.contains("form-more"));
   assert.ok(more && !more.hasAttribute("open"));
-  assert.match(textOf(more), /More details \(optional\)/);
+  assert.match(textOf(more), /Lump sum, survivor and raises \(optional\)/);
   const outside = (e) => { for (let p = e.parentNode; p; p = p.parentNode) if (p === more) return false; return true; };
   const boxes = r.root.all().filter((e) => (e.tagName === "INPUT" || e.tagName === "SELECT") && outside(e) && e.getAttribute("type") !== "hidden");
   assert.equal(boxes.length, 4, boxes.map((b) => b.getAttribute("name")).join(","));
@@ -275,30 +312,143 @@ test("Policies, none yet: 'What protects you?', one sentence, three boxes, the f
   assert.deepEqual(r.filled, ["Add this policy"]);
 });
 
+// ---- c3 fixes P3, P10, P11, P4: Policies picks the kind with chips, asks what it pays in the kind's words, needs it only for
+// life, disability and care, shows no $0 premium; "Show every box in forms" opens Policies' and Annuities' folds -------------
+test("Policies: the kind as chips (Other opens the list); a car policy saves with a premium alone; a life policy still needs what it pays", async () => {
+  const { renderPage } = await import("../qa/fixtures/fake-dom.mjs");
+  const url = new URL("../modules/insurance/policies/view.js", import.meta.url).href;
+  const plan = fam(); plan.insurance = { policies: [] };
+  const r = await renderPage(url, plan, T);
+  const chips = r.root.all().filter((e) => e.tagName === "BUTTON" && e.classList.contains("chip")).map((e) => textOf(e));
+  assert.deepEqual(chips, ["Life", "Disability", "Health", "Home or renters", "Car", "Other"]);
+  const kind = r.root.all().find((e) => e.tagName === "SELECT" && e.getAttribute("name") === "kind");
+  assert.equal(kind.closest("label").style.display, "none", "the full list waits behind Other");
+  const label = () => textOf(r.root.all().find((e) => e.tagName === "INPUT" && e.getAttribute("name") === "benefit").closest("label").querySelector(".field-label"));
+  assert.equal(label(), "What does it pay if you die?");
+  r.root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Health").click();
+  assert.equal(label(), "Most you would pay in a year (out-of-pocket maximum) (optional)");
+  r.root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Car").click();
+  assert.equal(kind.value, "auto");
+  r.root.all().find((e) => e.tagName === "INPUT" && e.getAttribute("name") === "premium").value = "120";
+  kind.closest("form").reset = () => {};   // (the stand-in document has no form reset)
+  kind.closest("form").dispatch("submit");
+  assert.equal(r.saved.length, 1, "a car policy with a premium and no pay-out figure is added");
+  assert.deepEqual([r.saved[0].insurance.policies[0].kind, r.saved[0].insurance.policies[0].premium, r.saved[0].insurance.policies[0].benefit], ["auto", 120, 0]);
+  const t = await renderPage(url, plan, T);
+  t.root.all().find((e) => e.tagName === "SELECT" && e.getAttribute("name") === "kind").closest("form").dispatch("submit");
+  assert.equal(t.saved.length, 0, "term life with no pay-out is not added");
+  r.root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Other").click();
+  assert.equal(kind.closest("label").style.display, "");
+});
+test("Policies after a quick add: no '$0 Premiums a year' tile; the row says 'Add what it costs'", async () => {
+  const plan = fam(); plan.insurance = { policies: [{ id: "q1", name: "Term life for Ana", kind: "term", personId: plan.household.people[0].id, benefit: 500000, premium: 0, period: "monthly" }] };
+  const r = await drawn("insurance/policies", plan);
+  assert.doesNotMatch(r.text, /Premiums a year/);
+  assert.match(r.text, /Add what it costs/);
+});
+test("'Show every box in forms' opens the folds of Policies and Annuities for a new item (c3 fix P4)", async () => {
+  // (the first-view check's own switch: draw(..., { boxes }) turns "Show every box in forms" on for that drawing)
+  const fold = async (key, plan, on) => (await drawn(key, plan, { boxes: on })).root.all().find((e) => e.tagName === "DETAILS" && e.classList.contains("form-more"));
+  const pol = fam(); pol.insurance = { policies: [] };
+  assert.ok((await fold("insurance/policies", pol, true)).hasAttribute("open"));
+  assert.ok(!(await fold("insurance/policies", pol, false)).hasAttribute("open"));
+  const ann = migrate(P.finishSetup("patLee", P.patLee(T), T));
+  assert.ok((await fold("retirement/annuities", ann, true)).hasAttribute("open"));
+  assert.ok(!(await fold("retirement/annuities", ann, false)).hasAttribute("open"), "shut by default although its boxes hold the page's own defaults");
+});
+
 // ---- 12. p12-01: no literal dots inside a sentence while Goal seek works -----------------------------------------------------------
 test("Goal seek: while the bad-run figure is worked out, one calm line and 'being worked out', never 'about ... a month'", async () => {
   const { readFileSync } = await import("node:fs");
   const { WAITING } = await import("../modules/scenarios/goal-seek/view.js");
-  assert.equal(WAITING, "Working out how far each change can go... a few seconds.");
+  assert.equal(WAITING, "Working out how far each change can go");
+  assert.doesNotMatch(WAITING, /\.\.\.|…/, "no dots in the headline (c3 fix P13)");
   const src = readFileSync(new URL("../modules/scenarios/goal-seek/view.js", import.meta.url), "utf8");
   assert.doesNotMatch(src, /words\("\.\.\."\)|\}, "Checking your plan against bad years/);
   assert.match(src, /"Even in a bad run of years:"\), " being worked out"/);
 });
 
 // ---- 13. p5-empty-confident-answers (goals/house): the invented home is called an example, one box makes it yours --------------
-test("Home: an empty plan reads 'Example, not yours: a $370,000 home' under one box 'Price of the home you have in mind'; no '$0 set aside'", async () => {
+test("Home: an empty plan reads 'Example, not yours: a $370,000 home' under the price box, the monthly saving one tap away; no '$0 set aside'", async () => {
   const r = await drawn("goals/house", null);
-  assert.match(r.text, /Price of the home you have in mind \$ Type it and leave the box; the figures below follow\. Example, not yours: a \$[\d,]+ home/);
-  assert.match(r.text, /When you get there Type what you can save a month to see when you get there\./);
-  assert.doesNotMatch(r.text, /\$0 set aside/);
+  // (c3 fix P12: the monthly box beside the price, one button, the tile says it is an example, no stale "figures below" line)
+  assert.match(r.text, /Price of the home you have in mind \$ What you can save a month \(optional\) › Saved toward it a month \$ Work it out Example, not yours: a \$[\d,]+ home/);
+  assert.match(r.text, /When you get there Open “What you can save a month” above to see when you get there\./);
+  assert.doesNotMatch(r.text, /\$0 set aside|Put the home you have in mind in the figures below|leave the box/);
+  assert.deepEqual(r.filled, ["Work it out"]);
   const fig = r.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "figures");
   assert.ok(fig && !fig.hasAttribute("open"), "the other boxes wait one tap away");
+  const f = await drawn("goals/house", fam());
+  if (/What your income supports/.test(f.text)) assert.match(f.text, /An example home a month|This home a month/);
 });
-test("Home: leaving the price box saves the price as the figures' Work it out would", async () => {
+test("Home: 'Work it out' under the two boxes saves the price and the monthly saving", async () => {
   const { renderPage } = await import("../qa/fixtures/fake-dom.mjs");
   const r = await renderPage(new URL("../modules/goals/house/view.js", import.meta.url).href, emptyPlan(), T);
-  const box = r.root.all().find((e) => e.tagName === "INPUT" && e.getAttribute("name") === "price-first");
-  box.value = "410,000"; box.dispatch("change");
+  const box = (n) => r.root.all().find((e) => e.tagName === "INPUT" && e.getAttribute("name") === n);
+  box("firstPrice").value = "410,000"; box("firstMonthly").value = "900";
+  const form = box("firstPrice").closest("form");
+  form.dispatch("submit");
   assert.equal(r.saved.length, 1);
   assert.equal(r.saved[0].whatIfs.house.price, 410000);
+  assert.equal(r.saved[0].whatIfs.house.monthly, 900);
+});
+
+// ---- no figure moved ------------------------------------------------------------------------------------------------------------
+// The track changed three compute.js files, each only to add a field (Plan health score's notYet, Year in review's and Plan summary's health.notYet).
+// With those fields left out, both computes give byte-identical output to 0ab3d75 over every fixture plan, archetype and persona.
+// Every other page the track touched changed its view.js only.
+test("invariance: Plan health score, Year in review and Plan summary, without the new fields, are those of 0ab3d75 over 36 plans", async () => {
+  const fs = await import("node:fs");
+  const { digests } = await import("./uc-c3-invariance.mjs");
+  const was = JSON.parse(fs.readFileSync(new URL("./uc-c3-invariance.json", import.meta.url), "utf8")).plans;
+  const now = await digests(new URL("..", import.meta.url).pathname);
+  assert.ok(Object.keys(was).length >= 36);
+  assert.deepEqual(Object.keys(now), Object.keys(was));
+  for (const k of Object.keys(was)) assert.deepEqual(now[k], was[k], k);
+});
+
+// ---- c3 fix P1/G1: no page prints the score Plan health withholds ---------------------------------------------------------------
+import { compute as summaryOf } from "../modules/reports/plan-summary/compute.js";
+import { factSheet as criticSheet } from "../modules/ai/critic/compute.js";
+test("Plan summary and the AI helper's fact sheet: no score while Plan health shows 'No score yet'; a scored plan keeps it", async () => {
+  const s = summaryOf(samMid(), { today: T });
+  assert.equal(s.health.notYet, "spending");
+  const r = await drawn("reports/plan-summary", samMid());
+  assert.match(r.text, /Plan health: no score yet \(it needs what you spend\)\./);
+  assert.match(r.text, /Plan health: no score yet The score appears once the plan knows what you spend\./);
+  assert.doesNotMatch(r.text, /out of 100|Part Points/);
+  assert.match(criticSheet(samMid(), { today: T }).lines.join("\n"), /Plan health score: not worked out yet \(the plan has no spending\)\./);
+  assert.doesNotMatch(criticSheet(samMid(), { today: T }).lines.join("\n"), /\d+ of 100/);
+  const f = await drawn("reports/plan-summary", fam());
+  assert.match(f.text, /Plan health: \d+ out of 100 Part Points/);
+  assert.equal(summaryOf(fam(), { today: T }).health.notYet, undefined);
+});
+// ---- c3 fix P2: a grade never shows over two "Not scored yet" rows ------------------------------------------------------------------
+import { compute as healthOf2 } from "../modules/overview/health-score/compute.js";
+test("Plan health: spending in the plan but Retirement and Protection both 'Not scored yet' -> no score yet, both named", () => {
+  const p = samMid(); p.expenses = [{ id: "rent", name: "Rent", amount: 900, period: "monthly", category: "housing", essential: true }];
+  const d = healthOf2(p, { today: T });
+  assert.equal(d.parts.filter((x) => x.status === "unknown" && x.id !== "goals").length, 2);
+  assert.deepEqual(d.notYet, { spending: false, parts: ["retirement", "protection"] });
+  assert.equal(healthOf2(migrate(retiredCouplePlan(T)), { today: T }).notYet, undefined, "one part not measured keeps the score");
+});
+
+// ---- c3 fix P7, P17: "No, none" can be taken back on the page; the penalty hint waits for the answer ----------------------------
+test("Estimated payments: after 'No, none' a quiet 'Change' and an Undo in the green line put the question back", async () => {
+  const { renderPage } = await import("../qa/fixtures/fake-dom.mjs");
+  const url = new URL("../modules/taxes/estimated/view.js", import.meta.url).href;
+  const plan = migrate(retiredCouplePlan(T));
+  const r = await renderPage(url, plan, T);
+  assert.doesNotMatch(textOf(r.root), /Type last year's total tax/, "no penalty hint under the question");
+  r.root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "No, none").click();
+  const after = await renderPage(url, r.saved[0], T);
+  const t = textOf(after.root);
+  assert.match(t, /behind: pay it now You said no tax was taken out\. Change/);
+  assert.match(t, /Saved: nothing withheld this year\. .* Undo/);
+  after.root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Undo").click();
+  assert.deepEqual(after.saved.at(-1), plan, "Undo puts the plan back as it was");
+  const again = await renderPage(url, r.saved[0], T);
+  again.root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Change").click();
+  assert.equal(again.saved.at(-1).taxes.thisYear.withheldTyped, undefined);
+  assert.ok(textOf((await renderPage(url, again.saved.at(-1), T)).root).startsWith(ASK), "Change asks the question again");
 });

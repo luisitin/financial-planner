@@ -55,10 +55,11 @@ spending holds is no longer an income from the year after its payoff ("loan back
 ## Before the plan can run (usability review 2026-11-26)
 
 While the plan lacks a person, an account or a spending figure, the page shows the shared block of
-`modules/retirement/needs.js` (`needsFirst` / `needButtons`): a short heading ("First, 3 things", "2 things to go",
-"1 thing to go"), one button for the first thing missing ("Add the people in your home ›", "Add what you own ›",
+`modules/retirement/needs.js` (`needsFirst` / `needButtons`): a short heading ("This page needs 3 things first", "1 of 3 done",
+"2 of 3 done"), one button for the first thing missing ("Add the people in your home ›", "Add what you own ›",
 "Add what you'll spend ›"), and the checklist "Who lives here", "What you own", "What you spend" with the done lines
-ticked and the others quiet links. The old list of what is missing is not drawn beside it.
+ticked and the others links (the first one highlighted; with one thing left no checklist, only "2 of 3 done" and its
+button: c3 fix P15). The old list of what is missing is not drawn beside it.
 
 ## First view (usability review 2026-11-26, p7-annuities-form-first)
 
@@ -67,3 +68,6 @@ only "You pay" and "It pays a month", with "See what it does" as its button. The
 ...), the insurer, whose life, from what age, joint life and rising with prices are under "More details (optional)",
 shut for a new quote. What an annuity is moved into "Good to know". Once a quote exists the first view is its answer card
 and the form waits behind "+ Add another quote".
+
+Fix round (c3 P4): a new quote passes `moreHeld: false` to the form kit (the boxes under "More details (optional)" hold only
+the page's own defaults), so "Show every box in forms" and the person's own tap open the fold, and it stays shut otherwise.

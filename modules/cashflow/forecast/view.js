@@ -29,22 +29,23 @@ export function render(root, ctx) {
   // one tap away under "The figures".
   const thin = thinForecast(d);
   if (thin) {
-    const row = (href, t, sub) => ui.h("li", {}, ui.h("a", { href, class: "row-link" },
-      ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, t), sub ? ui.h("div", { class: "d" }, sub) : null),
-      ui.h("span", { "aria-hidden": "true", style: { color: "var(--muted)", fontSize: "22px", lineHeight: "1", alignSelf: "center" } }, "\u203a")));
+    // one row for each thing missing, the kit's .steps rows (c3 fix P5: Sam, whose pay is typed, was asked "When are you
+    // paid?"; G4: the chevron is the kit's .chev, no size of its own)
+    const row = (href, t) => ui.h("li", {}, ui.h("a", { href, class: "step-link" }, ui.h("span", { class: "lbl" }, t), ui.h("span", { class: "chev", "aria-hidden": "true" }, "\u203a")));
     root.append(ui.h("section", { class: "card accent hero" },
       ui.h("h1", {}, THIN_HEAD),
-      ui.h("p", { class: "lede" }, "The forecast needs your payday and your bills to see ahead."),
-      ui.h("ul", { class: "page-list" },
-        row("#/cashflow/income", "When are you paid?", thin.noPay ? "Nothing comes in on a known day yet" : null),
-        row("#/cashflow/expenses", "Add your bills", null))));
+      ui.h("p", { class: "lede" }, thinLede(thin)),
+      ui.h("ol", { class: "steps" },
+        thin.noPay ? row("#/cashflow/income", "When are you paid?") : null,
+        thin.noBills ? row("#/cashflow/expenses", "Add your bills") : null)));
+    // what is worked out so far, without its own headline (c3 fix P16: "Short on ..." came back inside the fold)
     const holder = ui.h("div");
-    root.append(ui.h("div", { class: "card" }, part(ctx, { id: "figures", kind: "figures", lazy: true, open: state.touched, body: () => { drawFull(holder); return [holder]; } })));
+    root.append(ui.h("div", { class: "card" }, part(ctx, { id: "figures", kind: "figures", lazy: true, open: state.touched, body: () => { drawFull(holder, false); return [holder]; } })));
     return;
   }
-  drawFull(root);
-  function drawFull(root) {
-  root.append(ui.h("section", { class: "card accent hero" },
+  drawFull(root, true);
+  function drawFull(root, hero) {
+  if (hero) root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, d.shortfallDate ? `Short on ${fmt.date(d.shortfallDate)}` : "Cash-flow forecast"),
     ui.h("p", { class: "lede" }, d.shortfallDate ? `At this pace the everyday accounts go below zero on ${fmt.date(d.shortfallDate)}. Move money in before then, or push back a bill.` : `The lowest point in the next ${state.days} days is ${fmt.money(d.lowest.balance, cur)} on ${fmt.date(d.lowest.date)}. No shortfall expected${drifts ? `, but the everyday accounts end ${fmt.money(d.start - d.end, cur)} lower than today` : ""}.`),
   ));
@@ -76,9 +77,8 @@ export function render(root, ctx) {
     ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, fmt.date(x.date)), ...x.events.map((e) => ui.h("div", { class: "d" }, `${money(e.amount, e.source === "planned")} ${e.name}${e.beforeTax !== undefined ? `, take-home (${fmt.money(e.beforeTax, cur)}\u00a0before\u00a0tax)` : e.payBeforeTax ? ", before tax" : e.fromDebts ? " \u00b7 from Debts" : e.source === "planned" ? "" : " \u00b7 from your bank"}`))),
     ui.h("span", { class: "st", style: { fontWeight: "600", color: x.balance < 0 ? "var(--bad)" : "inherit" } }, fmt.money(x.balance, cur)))));
   root.append(ui.card("What is expected",
-    months.map((m, k) => ui.h("details", { class: "fold", open: k === 0 ? true : null },
-      ui.h("summary", {}, ui.h("span", { class: "fold-title" }, m.label), ui.h("span", { class: "fold-status" }, `ends at ${fmt.money(m.days[m.days.length - 1].balance, cur)}`), ui.h("span", { class: "fold-chev", "aria-hidden": "true" }, "\u203a")),
-      ui.h("div", { class: "fold-body" }, dayRows(m.days)))),
+    // each month one row of the helper (no fold written by hand), the first open
+    ui.h("div", { class: "folds" }, months.map((m, k) => part(ctx, { id: `month-${m.ym}`, kind: "item", title: m.label, says: `ends at ${fmt.money(m.days[m.days.length - 1].balance, cur)}`, open: k === 0, body: () => dayRows(m.days) }))),
     ui.h("p", { class: "muted small" }, "Right column: the balance after that day. Typed items land on the 1st (bills) or the 15th (pay) unless they have a start date; a quarterly bill for your estimated tax lands on the IRS due dates (January 15, April 15, June 15, September 15)."),
   ));
   }
@@ -87,15 +87,24 @@ export function render(root, ctx) {
 /** The headline while the forecast has too little to go on (p2-forecast-alarm-on-nothing). */
 export const THIN_HEAD = "Not enough to go on yet";
 /**
- * thinForecast(d) -> null, or { noPay, items } when compute's answer rests on too little to say "Short on": no money comes
- * in on a known day in the window, or fewer than three dated items (regular payments found in the bank, typed on Expenses
- * and Income, or from Debts). Reads compute's own output only; nothing is worked out again.
+ * thinForecast(d) -> null, or { noPay, noBills } when compute's answer rests on too little to say "Short on" or "the lowest
+ * point": no money comes in on a known day in the window, or no bill goes out on one (c3 fix P5: it was "fewer than three
+ * dated items", which hid a calm forecast for pay and two bills and asked a person whose pay is typed when they are paid).
+ * Reads compute's own output only; nothing is worked out again.
  */
 export function thinForecast(d) {
   if (!d?.hasData) return null;
-  const items = (d.sources?.found ?? 0) + (d.sources?.planned ?? 0) + (d.sources?.fromDebts ?? 0);
-  const noPay = !(d.days ?? []).some((x) => (x.events ?? []).some((e) => e.amount > 0));
-  return noPay || items < 3 ? { noPay, items } : null;
+  const events = (d.days ?? []).flatMap((x) => x.events ?? []);
+  // (the estimated-tax lines the app works out itself, `tax`, are not bills the person gave: on their own they made the
+  // freelancer's "Short on 11/29/2026")
+  const noPay = !events.some((e) => e.amount > 0), noBills = !events.some((e) => e.amount < 0 && !e.tax);
+  return noPay || noBills ? { noPay, noBills } : null;
+}
+/** The one sentence under the headline: what is missing, and only that. */
+export function thinLede(t) {
+  if (t.noPay && t.noBills) return "The forecast needs your payday and your bills to see ahead.";
+  if (t.noPay) return "Nothing comes in on a known day yet. Add when your pay comes in to see the lows.";
+  return "Your pay is in. Add your bills to see the lows.";
 }
 
 function monthName(iso) { const dt = new Date(`${String(iso).slice(0, 10)}T12:00:00`); return dt.toLocaleDateString(undefined, { month: "long", year: "numeric" }); }

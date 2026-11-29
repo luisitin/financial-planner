@@ -1,0 +1,185 @@
+{
+ "note": "compute() digests of Plan health score, Year in review and Plan summary at 0ab3d75 (before track uc/c3), written by node tests/uc-c3-invariance.mjs <a checkout of 0ab3d75>",
+ "plans": {
+  "fixture card-gap-plan.mjs:cardGapPlan": {
+   "health": "6mtDstnDnuaK2CrMi4d4pu",
+   "annual": "3IIeXdCdAgKpNAfZ7iNaYz",
+   "summary": "8_JtGJbWc0cgvfMd4iEM3H"
+  },
+  "fixture debt-plan.mjs:debtPlan": {
+   "health": "6R03OpOiTRXuaq2AT6-eRC",
+   "annual": "r0dSGkqdpbzhbKLny8GzNS",
+   "summary": "BUNPs0xF4gZLFIQN4W-mbm"
+  },
+  "fixture family-plan.mjs:familyPlan": {
+   "health": "6mtDstnDnuaK2CrMi4d4pu",
+   "annual": "JE840e4CTC-vmL1nvsRTNe",
+   "summary": "8_JtGJbWc0cgvfMd4iEM3H"
+  },
+  "fixture guessed-plan.mjs:guessedPlan": {
+   "health": "RWK35jgs0PBOKA2ySrTJuH",
+   "annual": "N52fIqu5KxSyt1rEqoAmbt",
+   "summary": "m5aV6-YU_wqoQ4ALlmIPcb"
+  },
+  "fixture held-plan.mjs:heldPlan": {
+   "health": "s0uDSdAt1qiKXt09L72OTp",
+   "annual": "PtPoWSmWw9MU3TCDGK7fPg",
+   "summary": "92pUszpnKmRUK-yd1Ptwgf"
+  },
+  "fixture investments-plan.mjs:investmentsPlan": {
+   "health": "Aiy5C8oEcblkfvOeVV3Tcr",
+   "annual": "wMYgYBKjuOOfGpVYHzEh-t",
+   "summary": "Ud7WIZepPyy5F6objehCQP"
+  },
+  "fixture renter-debt-plan.mjs:renterDebtPlan": {
+   "health": "RXTlkhzcCnbnsStXbYGOgn",
+   "annual": "9vNGxq4vlR19FNLRaykLu7",
+   "summary": "vsqvayLzhV2MzuUMssyl4N"
+  },
+  "fixture renter-debt-plan.mjs:renterPayingExtraPlan": {
+   "health": "zxMjjCWCJszfNAGUeRXJ_c",
+   "annual": "g5fi4UVDwY6yAzkIJRRv3e",
+   "summary": "zyCaBLJcBbz3xpwSF0dUtt"
+  },
+  "fixture retired-couple-plan.mjs:retiredCouplePlan": {
+   "health": "kC4H6VgOkVmJAezU1NxW_E",
+   "annual": "pt7LHsr_bWQ1ZSx_ptxaRL",
+   "summary": "P1Pft3nFgCTaNii_pnClQA"
+  },
+  "fixture retirement-plan.mjs:retirementPlan": {
+   "health": "O_OQSxZDdoaE7hAOxMj5ji",
+   "annual": "_Nyam_PNPvrQ84vKrAkppY",
+   "summary": "oWfm-TJMjUwe1CL7O0u77m"
+  },
+  "fixture sample-plan.mjs:samplePlan": {
+   "health": "-OIwwXIg6lYrwAoyZnuQxC",
+   "annual": "kMhwNOSGYYGuqn944sxhBG",
+   "summary": "BUNPs0xF4gZLFIQN4W-mbm"
+  },
+  "fixture tax-plan.mjs:taxPlan": {
+   "health": "TI_Ba7eq0IMWS97se5jzaV",
+   "annual": "_Nyam_PNPvrQ84vKrAkppY",
+   "summary": "dc6qPygP4SZDG5ldkd5utE"
+  },
+  "fixture widow-plan.mjs:widowPlan": {
+   "health": "-mrC_4bJhWKwkKQTftrqIb",
+   "annual": "_FB8qwtNLSpNfzZ6OpJ9pu",
+   "summary": "u-S1EzF1ob3eJbZ9FPP6Fo"
+  },
+  "01-single-adult/base": {
+   "health": "I38_-1fqCgnFEY-ymiDRsc",
+   "annual": "sLIYHy1JJxrswF3Dtrx1ph",
+   "summary": "YeYm4hbSChhPupH_Vk3jVu"
+  },
+  "02-couple-no-kids/base": {
+   "health": "OSGlOcELstjCxcSddBRQIX",
+   "annual": "LBB6mrI3mKYQYpjZA7WXkb",
+   "summary": "v6k_wWx6eEpbERVg0dER4R"
+  },
+  "03-single-parent/base": {
+   "health": "QGzD1Q7ZjARPqZ1WsWB1-D",
+   "annual": "k37PMgAkh6iMwMZ7rArJmG",
+   "summary": "hVA_nyfv6x8uGfkLMn8z0T"
+  },
+  "04-two-parents/base": {
+   "health": "ISa5f6xZSUWXfhZrCQiYIj",
+   "annual": "yJZb7JQRDpF-OXfJ6QrbCy",
+   "summary": "kDy_G92xhxJADGdKgM-G8Y"
+  },
+  "05-stay-at-home-parent/base": {
+   "health": "BV8C-cwR3W-jM2l8lNZtU5",
+   "annual": "bVTucPfGRl1zZMwz7CIY1g",
+   "summary": "KOJvXp3MBBE-AnhqGrv5u7"
+  },
+  "06-blended-family/base": {
+   "health": "TWwmpOZjkGdSxNd2nfIwTF",
+   "annual": "FrMSO5aBd2n7MkYGbNqaCF",
+   "summary": "GdxGg_B93x8YnqRZjxBAF5"
+  },
+  "07-multigenerational/base": {
+   "health": "X-4z3jSAJlr9wpVtTHEZ5v",
+   "annual": "zAVF4X3H-5maVTPJOgj9OY",
+   "summary": "_xdijj-qUk71ZVutjNmt41"
+  },
+  "08-retired/base": {
+   "health": "nNnrhvTjuiyL-6Cr-CSX1f",
+   "annual": "vOcQOEeB3IAVWLoLuRAnD6",
+   "summary": "BAZnXHSWURV8s5nTIFLJl_"
+  },
+  "09-near-retirement/base": {
+   "health": "eZr_CzN_WfEI7iuQ-b2f6i",
+   "annual": "l1mtp-7AaNNjCUreSbUdZI",
+   "summary": "BGF6B_EnKXIsey77OdtQY_"
+  },
+  "10-student-and-starter/base": {
+   "health": "tGEuldpQnYFyLeDKd_h_eA",
+   "annual": "WXlPeEiH0BONKOcU8I0NA4",
+   "summary": "X2DpRTz1abMz13ZtZxwpPr"
+  },
+  "11-self-employed/base": {
+   "health": "GX-TyX10WyE8GknoWo3_9h",
+   "annual": "ezZksQefKWqP4YiiXeGw6A",
+   "summary": "-XUvJEuEIne24_SAdLuwts"
+  },
+  "12-high-net-worth/base": {
+   "health": "z6XpFshjazqIIJLNGcGNUQ",
+   "annual": "b9_HWVMyBfPfq49qz0T_AG",
+   "summary": "KXAVN3s6sKOMeb1qXgUWr4"
+  },
+  "13-in-crisis/base": {
+   "health": "Hh7ikHXsmj-LouvtRY7G4g",
+   "annual": "rsF_Fomynaxwa-kgs7o3s_",
+   "summary": "fKOmKFobS-JwD1qbWe8i1_"
+  },
+  "14-unusual-structures/base": {
+   "health": "MA1_fy24ORC47vmCgeibCi",
+   "annual": "laharVYZ0BSTYAFtfsQLtd",
+   "summary": "CQ7ByPKB0pFZe3fSnWB90_"
+  },
+  "persona sam": {
+   "health": "QKh-K3SESvpztMs4yZ0zNv",
+   "annual": "ASx0T4US8NOOx8Ovwsi6MM",
+   "summary": "_ZBHej2dqxH-0kmJccGZUl"
+  },
+  "persona sam half way": {
+   "health": "DsGIy0jg63HvEDqRmEw8II",
+   "annual": "lnVFgz_bTgpOm5uPGbSwr_",
+   "summary": "2xzT9t2EfzZEHn96ZvWcA0"
+  },
+  "persona jordan": {
+   "health": "A3hUtsG0KVC7ry1AhNLJJA",
+   "annual": "40Tby82RZ6R3lZgZgNtEE0",
+   "summary": "rwcAFZdoWb1SGa7qVWVJC1"
+  },
+  "persona jordan half way": {
+   "health": "JHrG3gxnWTWlVgrRq4ZK2X",
+   "annual": "KLCA0ZfCPvSCNQ4s90EMK7",
+   "summary": "QxV7FJ38PTR2EIMjjlxdfV"
+  },
+  "persona patLee": {
+   "health": "UREEvHvXmYvLSaJPxACUB8",
+   "annual": "FbK0D5VpDjXYq5WugLmDAy",
+   "summary": "oEitdgmLp1gu7B6qbl8ymZ"
+  },
+  "persona patLee half way": {
+   "health": "K0R2RFjuB4O-Y75BQgicor",
+   "annual": "fTunAMhzQs4rbfGU7rVzTn",
+   "summary": "x4qxOHf9pYuXOXMIaNLR-Q"
+  },
+  "persona ruth": {
+   "health": "6AL9ljo0F9y2o_svQHN5cR",
+   "annual": "PAC60-6Dan3FZqGJIuCUo8",
+   "summary": "2pxUGHZJgRurR85SSDzs1n"
+  },
+  "persona ruth half way": {
+   "health": "LD1ITER0uoHu1HxfjJK-dE",
+   "annual": "CsOfepZo3CofKecMfSby41",
+   "summary": "hFkH4ZX5n7cwlrg9gZPEfe"
+  },
+  "empty plan": {
+   "health": "Wxv2EADcDKZdX2MaYZmusa",
+   "annual": "xcGjUGtiaUEWh-h62ww2ll",
+   "summary": "BUNPs0xF4gZLFIQN4W-mbm"
+  }
+ }
+}

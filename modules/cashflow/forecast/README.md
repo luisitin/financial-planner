@@ -252,3 +252,11 @@ the hero is "Not enough to go on yet", one line ("The forecast needs your payday
 rows: "When are you paid? ›" (Income) and "Add your bills ›" (Expenses). Everything worked out so far (the selectors,
 the three tiles, the chart, the dated list) waits under "The figures", built when opened. A forecast with enough to go
 on keeps its headline ("Short on ..." or "Cash-flow forecast"). No figure changed (compute.js untouched).
+The months of "What is expected" are rows of `core/ui/more.js` (kind "item", the first open), no longer folds written by
+hand.
+
+Fix round (c3 P5, P16, G4): too little to go on is now "no money in on a known day, or no bill out on one" (the estimated-tax
+lines the app works out itself, `tax`, are not bills). Only what is missing gets a row: with pay on file, "Your pay is in.
+Add your bills to see the lows." and one row; pay and one bill give the calm forecast. Inside "The figures" the figures are
+drawn without their own headline (a second "Short on ..." came back there). The rows are the kit's `.steps` rows with its
+`.chev` (no font size of the page's own).

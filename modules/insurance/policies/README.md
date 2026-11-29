@@ -70,7 +70,14 @@ Review 2026-11-06 (round 7): the cover tile for the unnamed first adult ("Me") r
 ## First view (usability review 2026-11-26, p10-01)
 
 With no policy the hero is "What protects you?" and one sentence; the add form shows three boxes, "What kind of
-insurance?", "Who is covered?" and "What does it pay if the worst happens?", then the filled "Add this policy" (on the first
+insurance?", "Who is covered?" and "What does it pay if the worst happens?" (worded per kind since the fix round, below), then the filled "Add this policy" (on the first
 screen at 390 px). The name (optional: left empty it is "<kind> for <person>", e.g. "Term life for Sam"), which home,
 insurer, premium, how often, ends, renews, cash value, through work and notes are under "More details (optional)", shut for
 a new policy, as on Legacy. The kind is a list, not chips (ten kinds do not fit chips on a phone).
+
+Fix round (c3 P3, P4, P10, P11): the kind is picked with chips (Life, Disability, Health, Home or renters, Car, Other; Other
+shows the full list). The third box is worded for the kind (`BENEFIT_ASK`: "What does it pay if you die?", "Most you would pay
+in a year (out-of-pocket maximum) (optional)", "Liability limit, per accident (optional)" ...) and needed only for life,
+disability and care (`PAYS_NEEDED`); every other kind saves with a premium alone, as before the review. The landlord line
+shows only for Home. No "Premiums a year" tile until a premium is typed; a row with none says "Add what it costs". A new
+policy passes `moreHeld: false`, so "Show every box in forms" opens the fold.

@@ -292,7 +292,9 @@ const isWhole = (fd) => !!fd.whole || (fd.step !== undefined && fd.step !== null
  * values: initial values (null for a box that shows our guess).  onSubmit(values, meta) is called with typed values and
  * meta = { guessed: Set<key> (blank boxes that showed our guess: their values are null), guess: { [key]: Estimate } };
  * return false to keep the form as typed. A page that ignores meta saves null for a blank box, as before.
- * opts: { submitLabel, onCancel, resetAfter, opener, moreLabel, moreOpen (true | false: the page decides) }
+ * opts: { submitLabel, onCancel, resetAfter, opener, moreLabel, moreOpen (true | false: the page decides), moreHeld (false: the
+ *   optional boxes hold only the page's own defaults for a new item, so they do not open the fold; "Show every box in forms"
+ *   and the person's own tap still do; c3 fix P4) }
  */
 export function form(fields, values = {}, onSubmit, opts = {}) {
   const controls = {};
@@ -356,7 +358,7 @@ export function form(fields, values = {}, onSubmit, opts = {}) {
   }
   FORMS.set(f, rec);
   // less first: the optional boxes wait under one line just above the buttons (moreFold below)
-  if (extra.length) f.append(moreFold(extra.map((x) => x.lab), { label: opts.moreLabel, submitLabel: opts.submitLabel, open: opts.moreOpen, held: extra.some((x) => holdsSomething(x.fd, values[x.fd.key])) }));
+  if (extra.length) f.append(moreFold(extra.map((x) => x.lab), { label: opts.moreLabel, submitLabel: opts.submitLabel, open: opts.moreOpen, held: opts.moreHeld ?? extra.some((x) => holdsSomething(x.fd, values[x.fd.key])) }));
   // A money box followed by a "how often" choice says what that comes to, live: "That's $864,000 a year ($72,000 a month)."
   // (a yearly salary typed under the default "Every month" was saved as $864,000 a year with a green "added")
   fields.forEach((fd, i) => {

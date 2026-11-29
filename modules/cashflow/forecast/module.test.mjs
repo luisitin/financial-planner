@@ -764,3 +764,20 @@ test("monthsTaxOf: as much of a tax filed on Expenses as the month's tax holds, 
   assert.equal(taxNamesWords(["A", "B", "C"]), "your 3 tax lines");
   assert.equal(taxNamesWords([]), "the tax listed");
 });
+
+// review 2026-11-26 (p2-forecast-alarm-on-nothing): the page draws its folds with core/ui/more.js now (each month, and "The
+// figures" while there is too little to go on); it saves nothing, so after any tap no part but the one tapped changes
+test("S11: the page saves nothing; opening a month or The figures writes nothing and moves no other part", async () => {
+  const { renderPage } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
+  const { freelancerPlan } = await import("../../../qa/fixtures/round8-households.mjs");
+  for (const plan of [familyPlan("2026-11-26"), freelancerPlan()]) {
+    const r = await renderPage(new URL("./view.js", import.meta.url).href, plan, "2026-11-26");
+    const parts = r.root.all().filter((e) => e.tagName === "DETAILS" && e.dataset.part);
+    assert.ok(parts.length >= 1);
+    const before = parts.map((p) => p.hasAttribute("open"));
+    parts[parts.length - 1].open = !parts[parts.length - 1].open;
+    assert.deepEqual(parts.slice(0, -1).map((p) => p.hasAttribute("open")), before.slice(0, -1));
+    assert.equal(r.saved.length, 0);
+  }
+});

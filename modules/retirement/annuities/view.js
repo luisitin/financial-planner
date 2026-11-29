@@ -98,6 +98,8 @@ export function render(page, ctx) {
       formHost.innerHTML = "";
       if (!open && !editing) { formHost.append(ui.button("+ Add another quote", () => drawForm(true), { class: "secondary" })); return; }
       formHost.append(...[ui.h("h2", {}, editing ? `Change ${editing.name}` : "Add a quote"), ui.form(fields, editing ? { ...editing } : { personId: people.find((p) => p.role === "self")?.id ?? "", startAge: 65 }, (v) => {
+        // the two figures make a quote; without them nothing is saved (the kit holds the form at the empty box)
+        if (!(v.premium > 0) || !(v.monthly > 0)) return false;
         const clean = { name: String(v.name ?? "").trim() || (editing ? editing.name : nextName()), insurer: (v.insurer ?? "").trim(), personId: v.personId, premium: v.premium ?? 0, monthly: v.monthly ?? 0, startAge: v.startAge ?? 65, joint: !!v.joint, cola: !!v.cola };
         if (!clean.name) return;
         pending = editing ? "Changes saved." : `${clean.name} added.`;
@@ -107,7 +109,7 @@ export function render(page, ctx) {
           if (id) { const i = p.retirement.annuities.findIndex((y) => y.id === id); if (i >= 0) p.retirement.annuities[i] = { ...p.retirement.annuities[i], ...clean }; }
           else p.retirement.annuities.push({ id: ui.uid(), ...clean });
         });
-      }, { moreOpen: editing ? undefined : false, submitLabel: editing ? "Save changes" : "See what it does", resetAfter: !editing, onCancel: (editing || d.quotes.length) ? () => { editing = null; drawForm(false); } : null }),
+      }, { moreHeld: editing ? undefined : false, submitLabel: editing ? "Save changes" : "See what it does", resetAfter: !editing, onCancel: (editing || d.quotes.length) ? () => { editing = null; drawForm(false); } : null }),
       editing ? ui.h("p", { style: { marginTop: "12px" } }, ui.button(`Remove ${editing.name}`, () => {
         if (!ui.confirm(`Remove ${editing.name}?`)) return;
         const id = editing.id, name = editing.name; editing = null;

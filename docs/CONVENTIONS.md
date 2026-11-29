@@ -270,7 +270,9 @@ The form kit (`core/ui/dom.js`, its words and decisions pure in `core/ui/checks.
   them is held back at Save (the fold opens and the words are at the box), or the person opened this form's line
   earlier on this visit (their choice is kept until they shut it again). `opts.moreOpen: true | false` lets the page
   decide instead: pass `true` or nothing, never `false` (`moreOpen: editing || undefined`, not `!!editing`): a `false`
-  would beat the forms switch and a box that already holds something. A `required` box is never folded away (`more`
+  would beat the forms switch and a box that already holds something. For a new item whose folded boxes start on the
+  page's own defaults (a prefilled age, a "monthly" choice), pass `opts.moreHeld: false`: those defaults do not count as
+  "holds something", while the switch and the person's own tap still open the line. A `required` box is never folded away (`more`
   is ignored on it), Return walks only the boxes on screen, and a folded box is read and saved like any other. Mark the boxes most people leave
   blank (a raise, an end date, notes); keep in the short form what every answer needs. Nothing changes for a form
   with no `more` field. For someone who wants every box on screen, `ui.setMoreOpen(true)` opens every such line from
