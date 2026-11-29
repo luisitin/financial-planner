@@ -62,7 +62,9 @@ function frame(years, sc, height, marks, label) {
   if (sc.lo < 0) svg.append(el("line", { x1: padL, x2: W - padR, y1: sc.y(0), y2: sc.y(0), stroke: "var(--bad)", "stroke-width": 1, "stroke-dasharray": "4 3" }));
   const step = Math.max(1, Math.round(years.length / 5));
   const last = years.length - 1;
-  years.forEach((yr, i) => { if ((i % step === 0 && sc.x(i) < W - padR - 24) || i === last) svg.append(el("text", { x: sc.x(i), y: height - 8, "text-anchor": i === last ? "end" : i === 0 ? "start" : "middle", fill: "var(--muted)" }, String(yr))); });
+  // a year label keeps clear of the last one: a middle label is about 26 units wide at 11 px, half of it left and right of its
+  // point, so it stops 42 units before the right edge where the last label ends ("20462049" for a short plan; critic of uc/c1 P11)
+  years.forEach((yr, i) => { if ((i % step === 0 && sc.x(i) < W - padR - 42) || i === last) svg.append(el("text", { x: sc.x(i), y: height - 8, "text-anchor": i === last ? "end" : i === 0 ? "start" : "middle", fill: "var(--muted)" }, String(yr))); });
   for (const m of marks) { const i = years.indexOf(m.year); if (i < 0) continue; svg.append(el("line", { x1: sc.x(i), x2: sc.x(i), y1: padT, y2: height - padB, stroke: "var(--accent)", "stroke-width": 1, "stroke-dasharray": "3 3" })); svg.append(el("text", { x: sc.x(i) + 4, y: padT + 10, fill: "var(--accent)" }, m.label)); }
   return svg;
 }
@@ -85,7 +87,9 @@ export function lineChart({ years, series, marks = [], height = 220, label = "",
   for (let k = lo; k <= hi; k++) { svg.append(el("line", { x1: padL, x2: W - padR, y1: sc.y(k), y2: sc.y(k), stroke: "var(--line)", "stroke-width": 1 })); svg.append(el("text", { x: padL - 6, y: sc.y(k) + 4, "text-anchor": "end", fill: "var(--muted)" }, tickLabel(Math.pow(10, k)))); }
   const step = Math.max(1, Math.round(years.length / 5));
   const last = years.length - 1;
-  years.forEach((yr, i) => { if ((i % step === 0 && sc.x(i) < W - padR - 24) || i === last) svg.append(el("text", { x: sc.x(i), y: height - 8, "text-anchor": i === last ? "end" : i === 0 ? "start" : "middle", fill: "var(--muted)" }, String(yr))); });
+  // a year label keeps clear of the last one: a middle label is about 26 units wide at 11 px, half of it left and right of its
+  // point, so it stops 42 units before the right edge where the last label ends ("20462049" for a short plan; critic of uc/c1 P11)
+  years.forEach((yr, i) => { if ((i % step === 0 && sc.x(i) < W - padR - 42) || i === last) svg.append(el("text", { x: sc.x(i), y: height - 8, "text-anchor": i === last ? "end" : i === 0 ? "start" : "middle", fill: "var(--muted)" }, String(yr))); });
   for (const m of marks) { const i = years.indexOf(m.year); if (i < 0) continue; svg.append(el("line", { x1: sc.x(i), x2: sc.x(i), y1: padT, y2: height - padB, stroke: "var(--accent)", "stroke-width": 1, "stroke-dasharray": "3 3" })); svg.append(el("text", { x: sc.x(i) + 4, y: padT + 10, fill: "var(--accent)" }, m.label)); }
   for (const s of logSeries) svg.append(line(sc, s.values, s));
   return svg;

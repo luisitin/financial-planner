@@ -311,7 +311,7 @@ export function rest(ctx, { id, items = [], row, first = FIRST_ROWS, noun, one, 
 // ---------------------------------------------------------------- a simple choice before an exact figure
 const sameValue = (a, b) => shown(a) && shown(b) && a !== "" && b !== "" && (typeof a === "number" || typeof b === "number" ? Math.abs(Number(a) - Number(b)) < 1e-9 : String(a) === String(b));
 /**
- * choice(ctx, { id, label, presets: [{ value, label }], value, own: { type: "money" | "percent" | "number", label, min?, max?, whole?, show? }, onPick })
+ * choice(ctx, { id, label, presets: [{ value, label }], value, own: { type: "money" | "percent" | "number", label, min?, max?, whole?, show?, blank?, placeholder? }, onPick })
  * Three or four chips from real reference points, low to high; the chip that is on comes from the plan (`value`), also
  * when it is none of the presets ("Yours: 5.5%"). "Type my own" shows one box in place, built by the kit (moneyBox or
  * numberBox). onPick(value) runs on a chip tap or on the box's change, never per keystroke: the page commits it through
@@ -333,8 +333,10 @@ export function choice(ctx, { id, label, presets = [], value, own = null, onPick
   const openBox = (e) => {
     if (box) { box.remove?.(); box = null; typeBtn?.setAttribute?.("aria-expanded", "false"); return; }
     const name = own.name ?? id;
-    const made = kind === "money" ? ui.moneyBox?.({ name, value: value ?? "", min: own.min, max: own.max, label: own.label })
-      : ui.numberBox?.({ name, value: value ?? "", min: own.min, max: own.max, whole: own.whole, percent: kind === "percent", label: own.label });
+    // own.blank: the box opens empty, with own.placeholder grey in it (a chip's value may be a word, never typed into a box)
+    const start = own.blank ? "" : value ?? "";
+    const made = kind === "money" ? ui.moneyBox?.({ name, value: start, min: own.min, max: own.max, label: own.label, placeholder: own.placeholder })
+      : ui.numberBox?.({ name, value: start, min: own.min, max: own.max, whole: own.whole, percent: kind === "percent", label: own.label, placeholder: own.placeholder });
     if (!made) return;
     const input = made.input;
     input.addEventListener?.("change", () => {

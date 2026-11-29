@@ -104,7 +104,8 @@ test("F5: a headline that turned is said first, in its own words, once checked",
   const r1 = await renderPage0(p);
   await settled(r1, { head: true });
   const h1 = r1.root.all().find((e) => e.tagName === "H1").textContent;
-  assert.equal(h1, "It lasts in most cases, not all");
+  // (usability review 2026-11-26, j3-01: the headline says the age it is about; "Before your change" compares the verdicts alone)
+  assert.equal(h1, "It lasts in most cases, not all, if Dana and Lee stop at 65 (our guess)");
   // $1,820 a month more into an account of Dana's: tight turns to on track
   const q = structuredClone(p);
   q.accounts.push({ id: "n-inv", name: "Investments for later", type: "brokerage", balance: 0, ownerId: "setup-self", history: [] });
@@ -140,29 +141,33 @@ test("simple first: the card shows three rows and folds the rest, but never a nu
     const missing = list.rows.filter((x) => x.tag === "missing").length;
     assert.equal(rows.length, Math.max(3, missing), `${mk.name}: three rows, or every row not counted yet`);
     for (const x of list.rows.filter((y) => y.tag === "missing")) assert.ok(rows.some((li) => li.getAttribute("data-lever") === x.key), `${mk.name}: ${x.key} is not folded`);
-    assert.match(card.textContent, /The numbers this answer uses, whose each one is, and what one change would do if markets do as well as average\./);
+    assert.match(card.textContent, /The numbers behind this answer, and what changing one would do\. "Usual figure" means we filled it in; you can make it yours\. All figures are in today's dollars\./);
     assert.match(card.textContent, /\d+ more numbers?(, \d+ you gave us)?›/, `${mk.name}: the rest one quiet tap away`);
   }
 });
 
-test("P21: the line of what the answer rests on and the one filled button come right after the answer's own words, before the bad-run lines", async () => {
+test("P21 (usability review 2026-11-26, j3-04; uc/c1 fix P4): the answer's sentence, the picture, the one filled button with room round it, then the chips that try a figure", async () => {
   const r = await renderPage0(migrate(jamie()));
   const hero = r.root.querySelector(".hero");
-  const kids = hero.children.map((e) => e.textContent);
-  const lede = kids.findIndex((t) => /^Short\. If markets do as well as average/.test(t));
-  const rests = kids.findIndex((t) => /^This answer rests on \d+ numbers/.test(t));
-  const buttons = kids.findIndex((t) => /Check the numbers behind this ↓/.test(t));
-  const bad = kids.findIndex((t) => /bad run of years/.test(t));
-  assert.ok(lede >= 0 && rests === lede + 1 && buttons === rests + 1 && bad > buttons, JSON.stringify([lede, rests, buttons, bad]));
+  const t = hero.textContent;
+  const at = (re) => t.search(re);
+  const lede = at(/You plan to spend about \$[\d,]+ a month/), plan = at(/We plan to age \d+/), stop = at(/Stop work at/), spend = at(/Try other spending/), btn = at(/Check the numbers behind this ↓/);
+  assert.ok(lede >= 0 && lede < plan && plan < btn && btn < stop && stop < spend, JSON.stringify([lede, plan, btn, stop, spend]));
+  assert.doesNotMatch(t, /This answer rests on/, "the line went into the card's own status");
+  assert.ok(hero.querySelector(".pj-chart"), "the money over the years, small, on the first view");
+  const row = hero.all().find((e) => e.tagName === "BUTTON" && e.textContent === "Check the numbers behind this ↓").parentNode;
+  assert.equal(row.style.marginBottom, "12px");
+  assert.equal(row.style.marginTop, "12px");
 });
 
 test("P19: no Go deeper while the answer is 'We don't know yet'", async () => {
   const { finishSetup, sam } = await import("../qa/fixtures/setup-personas.mjs");
   const s = migrate(finishSetup("sam", sam(T), T));
   const r = await renderPage0(s);
-  assert.match(r.text(), /We don't know yet|You haven't told us about retirement savings/);
-  assert.doesNotMatch(r.text(), /Go deeper/);
-  assert.match((await renderPage0(migrate(jamie()))).text(), /Go deeper/);
+  // (usability review 2026-11-26, j1: said as what it is, with what starting would do; the deeper pages are "More on this")
+  assert.match(r.text(), /Nothing saved for retirement yet/);
+  assert.doesNotMatch(r.text(), /More on this|Go deeper/);
+  assert.match((await renderPage0(migrate(jamie()))).text(), /More on this/);
 });
 
 test("N4: the spending row's 'Change ›' opens the settings in place (a button, never a link to this page's own address)", async () => {

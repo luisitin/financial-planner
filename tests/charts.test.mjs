@@ -78,3 +78,16 @@ test("the labels: no needless .0, a letter from a thousand up, and hidden amount
   }
   assert.equal(maskAxisLabel("2055"), "2055", "a year along the bottom is not an amount");
 });
+
+test("the year along the bottom never touches the last one (critic of uc/c1, P11: Ruth's read \"20462049\")", async () => {
+  await import("../qa/fixtures/fake-dom.mjs");
+  const { lineChart } = await import("../modules/retirement/charts.js");
+  for (const n of [12, 18, 24, 29, 36, 40]) {
+    const years = Array.from({ length: n }, (_, i) => 2026 + i);
+    const svg = lineChart({ years, series: [{ values: years.map((_, i) => 1000 * (n - i)) }], height: 120 });
+    const xs = svg.all().filter((e) => e.tagName === "TEXT" && /^\d{4}$/.test(e.textContent)).map((e) => Number(e.getAttribute("x")));
+    const [a, b] = xs.slice(-2);
+    // the last label ends at its x, the one before is centred on its own: 26 units of text at 11 px, and a gap
+    assert.ok(b - a >= 13 + 26 + 3, `${n} years: ${a} and ${b}`);
+  }
+});

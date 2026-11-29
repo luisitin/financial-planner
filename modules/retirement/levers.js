@@ -35,6 +35,9 @@ import { nameIn, NameIn, nameOf, NameOf, verbFor } from "../../core/words.js";
 
 /** The tags, in the order the card lists them (D-A2): not counted, our guess, the usual figure, yours. */
 export const TAGS = { missing: "Not counted", guess: "Our guess", usual: "Usual figure", yours: "Yours" };
+/** What a row's link does, said (usability review 2026-11-26, j4-03: "Check ›" did not say what it checks): the person's own
+ * number "Change it ›"; a usual figure or our guess "See where this comes from ›". */
+export const checkLabel = (tag) => (tag === "yours" ? "Change it ›" : "See where this comes from ›");
 const GROUP = { missing: 0, guess: 1, usual: 2, yours: 3 };
 /** Rows shown before the fold (D-A2). */
 export const SHOWN = 5;
@@ -727,8 +730,9 @@ export function leverList(plan, { today, spare = null, money = dollars, d = null
     const gTag = assumptionTag(plan, "returnStocks", today) === "usual" && assumptionTag(plan, "returnBonds", today) === "usual" ? "usual" : "yours";
     rows.push({
       key: "growth", name: "how fast investments grow", label: "How fast investments grow", value: `stocks ${pctWords(stocks)} a year (bonds ${pctWords(bonds)}), before prices rise`, short: pctWords(stocks), tag: gTag, always: true,
-      alts: growthAlts, note: "Nobody can choose this. Fix the plan with what you control: saving, when you stop, spending.",
-      acts: [{ label: "Check ›", href: "#/system/assumptions?show=returnStocks" }],
+      // (usability review 2026-11-26, j4-03: "when you stop" and "saving" meant nothing to a household where nobody works)
+      alts: growthAlts, note: I.people.some((q) => q.birthYear + q.retireAge > I.startYear) ? "Nobody can choose this. Fix the plan with what you control: saving, when you stop, spending." : "Nobody can choose this. What you control is how much you spend.",
+      acts: [{ label: checkLabel(gTag), href: "#/system/assumptions?show=returnStocks" }],
     });
 
     // how fast prices rise
@@ -740,7 +744,7 @@ export function leverList(plan, { today, spare = null, money = dollars, d = null
       tries: TRY_PRICES.filter((x) => Math.abs(x - infl) > 1e-9).map((x) => ({ id: `prices-${x}`, label: `${pctWords(x)} a year`, say: `With prices rising ${pctWords(x)} a year`, kept: `prices rise ${pctWords(x)} a year`,
         scenario: { inflation: x }, write: (draft) => { draft.assumptions = { ...(draft.assumptions ?? {}), inflation: x }; } })),
       tryAsk: "What if prices rise",
-      acts: [{ label: "Check ›", href: "#/system/assumptions?show=inflation" }],
+      acts: [{ label: checkLabel(assumptionTag(plan, "inflation", today)), href: "#/system/assumptions?show=inflation" }],
     });
 
     // how long the money must last
@@ -753,7 +757,7 @@ export function leverList(plan, { today, spare = null, money = dollars, d = null
         if (!ownEnd) { draft.assumptions.planEndAge = Number(draft.assumptions.planEndAge ?? 95) + PLAN_TO_STEP; return; }
         for (const q of I.people) { const r = L(draft.household, "people").find((x) => x.id === q.id); if (r) r.lifeExpectancy = q.endAge + PLAN_TO_STEP; }
       } }],
-      acts: [{ label: "Check ›", href: ownEnd ? "#/retirement/longevity" : "#/system/assumptions?show=planEndAge" }],
+      acts: [{ label: checkLabel(ownEnd ? "yours" : assumptionTag(plan, "planEndAge", today)), href: ownEnd ? "#/retirement/longevity" : "#/system/assumptions?show=planEndAge" }],
     });
 
     // the share in stocks (in the fold only)

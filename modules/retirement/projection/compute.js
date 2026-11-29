@@ -1835,3 +1835,161 @@ export function unknownParts(unknown, what) {
     ? { sentence: `Nothing is saved for retirement, so we can't say ${what} yet.`, next: "Once you start saving, add it and we can answer." }
     : { sentence: `You haven't told us about retirement savings, so we can't say ${what} yet.`, next: "Add what you own and we can answer." };
 }
+
+// ---- the answer's words on Will the money last? (usability review 2026-11-26, uc/c1). Words only: no figure above moves -------
+
+/**
+ * roundShown(n) -> a projected figure as the page shows it: to the nearest $100 under $100,000, to the nearest $1,000 from
+ * there (the rounding the bad-run figure already had; review j3-05: "$78,189" beside "$69,300" read as a different kind of
+ * number). Screen only: compute and the spreadsheet keep the exact figure.
+ */
+export function roundShown(n) {
+  const v = Number(n);
+  if (!Number.isFinite(v)) return 0;
+  const step = Math.abs(v) < 100000 ? 100 : 1000;
+  return Math.round(v / step) * step || 0;
+}
+
+/** A month of spending as said in a sentence: to the nearest $10 ("about $2,550"). */
+export const monthShown = (yearly) => Math.round((Number(yearly) || 0) / 120) * 10;
+
+/**
+ * Who stops work, and at what age, for the headline (review j3-01): the adults still working now (birth year + retire age after
+ * this year), in the plan's order. -> { nobody, people: [{ id, name, age, year, guessed }], tail, guessed }
+ * tail: " if you stop at 65" (one adult, or the first adult unnamed), " if Pat stops at 62 and Lee at 60", " if Pat and Lee
+ * stop at 65" (the same age), "" when nobody works. guessed: an adult's age is the plan's own 65, not typed (`typed(id)`).
+ */
+export function stopWho(people = [], nowYear, typed = () => true) {
+  const working = (people ?? []).filter((p) => Number.isFinite(p?.birthYear) && p.birthYear + p.retireAge > nowYear)
+    .map((p) => ({ id: p.id, name: p.name, age: p.retireAge, year: p.birthYear + p.retireAge, guessed: !typed(p.id) }));
+  if (!working.length) return { nobody: true, people: [], tail: "", guessed: false };
+  const guessed = working.some((w) => w.guessed);
+  if (working.length === 1) {
+    const w = working[0];
+    // one adult in the home is "you"; one of two still working is named
+    const who = people.length === 1 || isYou(w.name) ? "you" : nameIn(w.name);
+    return { nobody: false, people: working, tail: ` if ${who} ${verbFor(who === "you" ? undefined : w.name, "stops", "stop")} at ${w.age}`, guessed };
+  }
+  const [a, b] = working;
+  const tail = a.age === b.age ? ` if ${nameIn(a.name)} and ${nameIn(b.name)} stop at ${a.age}`
+    : ` if ${nameIn(a.name)} ${verbFor(a.name, "stops", "stop")} at ${a.age} and ${nameIn(b.name)} at ${b.age}`;
+  return { nobody: false, people: working, tail, guessed };
+}
+
+/**
+ * The headline with the age it is about (review j3-01, j4-02). `core` is the verdict as the page has always worked it out
+ * ("The money lasts", "It lasts, just", "Runs out in 2051", "It lasts in most cases, not all", "Lasts in about 5 of 10
+ * pretend futures", "Your spending moves with markets", "Nothing saved for retirement yet"); `stop` is stopWho(); d the answer.
+ * Working: the core with " if you stop at 65", a run-out year said as an age ("Runs out at 88 if you stop at 65"; two people:
+ * "Runs out when Pat is 88, if Pat stops at 62 and Lee at 60").
+ * Nobody working: "Your money lasts past age 95" (two people: "Your money lasts until Ruth is 100"), "It lasts, just, to age 95",
+ * "Runs short at 88" ("Runs short when Ruth is 88"); the chance verdicts as they are.
+ */
+export function headWords(core, d, stop) {
+  const c = String(core ?? "");
+  if (/^Nothing saved/.test(c) || /^Checking/.test(c)) return c;
+  const first = d?.people?.[0] ?? null, two = (d?.people?.length ?? 0) > 1;
+  const end = d?.atEnd?.age, short = d?.shortAge;
+  const whose = (age, verb) => (two && first ? `${verb} ${nameIn(first.name) === "you" ? "you are" : `${nameIn(first.name)} is`} ${age}` : null);
+  if (!stop || stop.nobody) {
+    if (/^Runs out in \d{4}$/.test(c) && Number.isFinite(short)) return whose(short, "when") ? `Runs short ${whose(short, "when")}` : `Runs short at ${short}`;
+    if (c === "The money lasts" && Number.isFinite(end)) return whose(end, "until") ? `Your money lasts ${whose(end, "until")}` : `Your money lasts past age ${end}`;
+    if (c === "It lasts, just" && Number.isFinite(end)) return whose(end, "until") ? `It lasts, just, ${whose(end, "until")}` : `It lasts, just, to age ${end}`;
+    return c;
+  }
+  const head = /^Runs out in \d{4}$/.test(c) && Number.isFinite(short) ? (whose(short, "when") ? `Runs out ${whose(short, "when")},` : `Runs out at ${short}`) : c;
+  // ("It lasts in most cases, not all, if ...": a verdict with a comma of its own takes one before the age)
+  return `${head}${/,/.test(head) && !/,$/.test(head) ? "," : ""}${stop.tail}`;
+}
+
+/**
+ * The one sentence a person can repeat, its first half (review j3-04, j4-02 last part): what is spent a month, in the words of
+ * where that figure comes from. retired: nobody works now; from: "typed" | "today" (taken from today's spending) | "list"
+ * (the Expenses list said to be everything).
+ *   "You plan to spend about $2,550 a month."              (a figure typed)
+ *   "You plan to spend about $2,550 a month, what you spend today."
+ *   "You spend about $2,550 a month today."                (retired, from today's spending)
+ */
+export function spendWords(monthly, { retired = false, from = "typed", money = (n) => `$${Math.round(n).toLocaleString("en-US")}` } = {}) {
+  const m = money(monthly);
+  if (retired && from !== "typed") return `You spend about ${m} a month today.`;
+  if (from === "today") return `You plan to spend about ${m} a month, what you spend today.`;
+  if (from === "list") return `You plan to spend about ${m} a month, from your Expenses list.`;
+  return `You plan to spend about ${m} a month.`;
+}
+/**
+ * Its second half: the most the money pays a month even in a bad run of years (monthly null: it does not last even then).
+ * `planned`: the month the first half said; when the bad-run figure is below it the sentence warns instead of reassuring
+ * (critic of uc/c1, P9: "Even ... could pay about $6,600" under a plan of $7,000 read as good news):
+ *   "In a bad run of years your money could pay only about $6,600 a month, $400 less than you plan."
+ * The shortfall is the difference of the two figures as shown, so a person who subtracts them gets the same number.
+ */
+export const badRunWords = (monthly, money = (n) => `$${Math.round(n).toLocaleString("en-US")}`, planned = null) => {
+  if (!(Number(monthly) > 0)) return "Even in a bad run of years the money does not last to the end of the plan.";
+  const gap = Number(planned) > 0 ? Math.round(Number(planned)) - Math.round(Number(monthly)) : 0;
+  return gap > 0
+    ? `In a bad run of years your money could pay only about ${money(monthly)} a month, ${money(gap)} less than you plan.`
+    : `Even in a bad run of years your money could pay about ${money(monthly)} a month.`;
+};
+
+/**
+ * Health insurance said once, as its own line (review j3-06: "on top of health insurance" three times on one screen):
+ * "Health insurance is counted separately (about $480 a month before 65)." / "(Medicare, about $240 a month from 65)." / ""
+ * when the plan adds none (included in the spending, or nothing to add). Months rounded to $10, the first part's range.
+ */
+export function healthOnceWords(h, money = (n) => `$${Math.round(n).toLocaleString("en-US")}`) {
+  if (!healthAdded(h)) return "";
+  const around = (n) => money(Math.round(n / 10) * 10);
+  // a wide range is said by its top ("up to about $2,730"): "about $90 to $2,730" told a person nothing (critic of uc/c1, P15a)
+  const range = (lo, hi) => (hi > lo * 1.25 ? `up to about ${around(hi)}` : `about ${around(lo)}`);
+  const b = h.bridge?.parts?.[0] ?? h.bridge ?? null, m = h.medicare ?? null;
+  if (b && Number.isFinite(b.monthlyLow)) return `Health insurance is counted separately (${range(b.monthlyLow, b.monthlyHigh)} a month before 65).`;
+  if (m && Number.isFinite(m.monthlyLow)) return `Health insurance is counted separately (Medicare, ${range(m.monthlyLow, m.monthlyHigh)} a month from 65).`;
+  return "Health insurance is counted separately.";
+}
+
+/** How long the plan runs, in ages (review j4-02): "We plan to age 95 (the year 2049)."
+ * (the year 2062)." / two people: "We plan until Pat is 97, Lee 95 (2062)." from the last row's ages. */
+export function planToWords(d) {
+  const last = d?.rows?.at?.(-1);
+  if (!last) return "";
+  const ages = last.ages ?? [], ppl = d.people ?? [];
+  if (ppl.length < 2) return `We plan to age ${ages[0]} (the year ${last.year}).`;
+  const a = nameIn(ppl[0].name), b = nameIn(ppl[1].name);
+  return `We plan until ${a === "you" ? "you are" : `${a} is`} ${ages[0]}, ${b} ${ages[1]} (${last.year}).`;
+}
+
+/**
+ * What starting to save would grow to (review j1-retire-nonanswer), in today's dollars: `monthly` set aside every month from now
+ * until retirement, `years` from now, growing at the plan's own mix of stocks and bonds after prices rise.
+ *   real rate r = (1 + s * stocks + (1 - s) * bonds) / (1 + inflation) - 1   (s: the plan's share in stocks now)
+ *   value = 12 * monthly * ((1 + r)^years - 1) / r                       (a year's saving put in at each year's end)
+ * The ordinary future value of an annuity (any finance text; e.g. Brealey, Myers and Allen, "Principles of Corporate Finance",
+ * chapter 2). -> dollars, rounded as the page shows a projected figure (roundShown); 0 for no years.
+ */
+export function startSaving({ monthly = 100, years = 0, stocks = 0.07, bonds = 0.04, inflation = 0.03, share = 0.7 } = {}) {
+  const n = Math.max(0, Math.floor(Number(years) || 0));
+  const yearly = 12 * (Number(monthly) || 0);
+  if (!n || !(yearly > 0)) return 0;
+  const nominal = share * stocks + (1 - share) * bonds;
+  const r = (1 + nominal) / (1 + inflation) - 1;
+  const value = Math.abs(r) < 1e-12 ? yearly * n : yearly * (Math.pow(1 + r, n) - 1) / r;
+  return roundShown(value);
+}
+/** The sentence for a plan with nothing saved for retirement: "At 24 that is common. $100 a month from now would be about
+ * $X at 65 in today's dollars." (the first part only under 35). */
+export function startWords({ age, stopAge, monthly, value, money = (n) => `$${Math.round(n).toLocaleString("en-US")}` }) {
+  const common = Number.isFinite(age) && age < 35 ? `At ${age} that is common. ` : "";
+  return `${common}${money(monthly)} a month from now would be about ${money(value)} at ${stopAge} in today's dollars.`;
+}
+/** The chips under that sentence: $50, $100 and $200 a month. */
+export const START_CHIPS = Object.freeze([50, 100, 200]);
+/** The ages "Stop work at" offers (review j3-02): 60, 62, 65 and 67 with the age the plan uses now, each after the person's age
+ * now, low to high. -> [{ value, label }] ("65 (now)"). */
+export function stopChips(now, ageNow) {
+  let list = [...new Set([60, 62, 65, 67, now].filter((a) => Number.isFinite(a) && a > ageNow))].sort((x, y) => x - y);
+  // past 67 the usual ages are gone: the years after the plan's own instead, so there is something to try (critic G3: "70 (now)"
+  // stood alone beside "Type my own")
+  if (list.length < 3 && Number.isFinite(now)) list = [...new Set([...list, now + 1, now + 2, now + 3])].filter((a) => a > ageNow && a <= 80).sort((x, y) => x - y).slice(0, 4);
+  return list.map((a) => ({ value: a, label: a === now ? `${a} (now)` : String(a) }));
+}

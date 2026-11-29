@@ -1,0 +1,225 @@
+{
+ "note": "digests of the projection's compute() (as the page and as other pages ask it) and of levers.js leverList's figures before the uc/c1 usability redraw (commit 0ab3d75); tests/uc-c1-invariance.test.mjs says how to write them again",
+ "plans": {
+  "fixture card-gap-plan.mjs:cardGapPlan": {
+   "page": "xU7XB8Eg9sALNzd4yvebU3",
+   "plain": "xU7XB8Eg9sALNzd4yvebU3",
+   "levers": "Ht06JwYCyL5SSioJVszc_z"
+  },
+  "fixture debt-plan.mjs:debtPlan": {
+   "page": "4g8YFP90pQ0T8Oy2EipMlE",
+   "plain": "4g8YFP90pQ0T8Oy2EipMlE",
+   "levers": "QPodeLqgvhMAaVVgOjVC1C"
+  },
+  "fixture family-plan.mjs:familyPlan": {
+   "page": "xU7XB8Eg9sALNzd4yvebU3",
+   "plain": "xU7XB8Eg9sALNzd4yvebU3",
+   "levers": "Ht06JwYCyL5SSioJVszc_z"
+  },
+  "fixture guessed-plan.mjs:guessedPlan": {
+   "page": "CzL-TOWRLOm_xF4KloDSFi",
+   "plain": "CzL-TOWRLOm_xF4KloDSFi",
+   "levers": "rAIaKrjxLOXtxFcTM3iB5M"
+  },
+  "fixture held-plan.mjs:heldPlan": {
+   "page": "bWRpJJJw0lF7VJaHsWxADk",
+   "plain": "bWRpJJJw0lF7VJaHsWxADk",
+   "levers": "Ht06JwYCyL5SSioJVszc_z"
+  },
+  "fixture investments-plan.mjs:investmentsPlan": {
+   "page": "a3mMiwMHUMKL96etY6JbKG",
+   "plain": "a3mMiwMHUMKL96etY6JbKG",
+   "levers": "IK6gY0hNOs76c9f6ieGtr4"
+  },
+  "fixture renter-debt-plan.mjs:renterDebtPlan": {
+   "page": "2NXzhajaRPTPa2lT_wM8Hs",
+   "plain": "2NXzhajaRPTPa2lT_wM8Hs",
+   "levers": "6ak435-QBZwuKlKe938l3y"
+  },
+  "fixture renter-debt-plan.mjs:renterPayingExtraPlan": {
+   "page": "2NXzhajaRPTPa2lT_wM8Hs",
+   "plain": "2NXzhajaRPTPa2lT_wM8Hs",
+   "levers": "6ak435-QBZwuKlKe938l3y"
+  },
+  "fixture retired-couple-plan.mjs:retiredCouplePlan": {
+   "page": "QQ0k7-dORcPMOACdlpQ4FR",
+   "plain": "X9YTISX6zoIDCx6KQgZVKW",
+   "levers": "g_bHfdkIuoE-q8o38ArJmf"
+  },
+  "fixture retirement-plan.mjs:retirementPlan": {
+   "page": "SpHaB6tpE1xM_UUgoc7wOD",
+   "plain": "SpHaB6tpE1xM_UUgoc7wOD",
+   "levers": "IK6gY0hNOs76c9f6ieGtr4"
+  },
+  "fixture sample-plan.mjs:samplePlan": {
+   "page": "4g8YFP90pQ0T8Oy2EipMlE",
+   "plain": "4g8YFP90pQ0T8Oy2EipMlE",
+   "levers": "QPodeLqgvhMAaVVgOjVC1C"
+  },
+  "fixture tax-plan.mjs:taxPlan": {
+   "page": "sOxE1V6Rvy3iw49XBIUZnA",
+   "plain": "sOxE1V6Rvy3iw49XBIUZnA",
+   "levers": "IK6gY0hNOs76c9f6ieGtr4"
+  },
+  "fixture widow-plan.mjs:widowPlan": {
+   "page": "S96L0tV1HJC_qcW6bTBFRd",
+   "plain": "z-JrWdzpE2p85x0hIMIpfd",
+   "levers": "lOGNWIDKyKiXU4xskaP0pi"
+  },
+  "01-single-adult/base": {
+   "page": "OmiY0so3Pxb4zECNmpEZqZ",
+   "plain": "fktnOurdDzlToEJcr-JACG",
+   "levers": "Kz0ivmrM03B-lgVBgZBQX0"
+  },
+  "02-couple-no-kids/base": {
+   "page": "5zLG7Wkwr6cTJXemxW_GWU",
+   "plain": "iUipSPIbAUgi5gu1ZObB-W",
+   "levers": "BU6RSNaqK2qECz0UvapxVm"
+  },
+  "03-single-parent/base": {
+   "page": "tpSbBYrSxy_ztSRgG1hsDN",
+   "plain": "gSeuGyfABhMiPFf9bREMzD",
+   "levers": "HesN_LLOvlFAa4xwNomsQu"
+  },
+  "04-two-parents/base": {
+   "page": "iAnKvqdziD39s3ODGHZaNG",
+   "plain": "2pAYfNXVtoanylv52b6kV2",
+   "levers": "RdkXiMPSRvHCS6MJ3jez5K"
+  },
+  "05-stay-at-home-parent/base": {
+   "page": "svmgY39Aertt26f8Dmnvhw",
+   "plain": "FlMw8Jtrf9J-0Kf18TiXQh",
+   "levers": "8PxzEbFt78_i6RubLOZtZ9"
+  },
+  "06-blended-family/base": {
+   "page": "6JKnqk41Gi0YmuaDHyuqGm",
+   "plain": "pW8Bp_Kzf2movaVmX5MOBx",
+   "levers": "-f74yElaRfiSiPUZ3mWl72"
+  },
+  "07-multigenerational/base": {
+   "page": "tdR5rBPVqT74FAVzNyJ51o",
+   "plain": "WN4zWib-l18TGv_cy8WKzK",
+   "levers": "LdK1KEQ8D9HIqzNNK67eNI"
+  },
+  "08-retired/base": {
+   "page": "-5XQeJ0spOPiFN2Dh3XwVx",
+   "plain": "_EPfwcHVc_RjXFRAe3rwTq",
+   "levers": "bQZgFZDpS7RuO_ETdlGqDa"
+  },
+  "09-near-retirement/base": {
+   "page": "1ZigJoWXrvDZ2amOX6nD7K",
+   "plain": "j_bJyPHkf2Fi5N7pP87wBH",
+   "levers": "FZvpbcDirn0fTrGyfaZdzz"
+  },
+  "10-student-and-starter/base": {
+   "page": "GDNHN7VtjxU15rx_LJWWiR",
+   "plain": "K4et2D5GKCloFSMJGXQ0fb",
+   "levers": "RuLfP0LKNT1iRILFY8AHgs"
+  },
+  "11-self-employed/base": {
+   "page": "IwqgoLZiR7tbzrqh2MpLrR",
+   "plain": "_6iZYVig4q5SqgBMqCFLGE",
+   "levers": "nwrfYr_d_NxWby2L92pFYl"
+  },
+  "12-high-net-worth/base": {
+   "page": "P6uBwSa6EitBxUO1MG-GJ9",
+   "plain": "VXiAK-CUhqdHDRYhJTSDq6",
+   "levers": "owahdWlvMU9-RIS21909_H"
+  },
+  "13-in-crisis/base": {
+   "page": "tBms92-N2ZgTU4bJwjvJKe",
+   "plain": "d29szkJ9igj4wPtlYgxouF",
+   "levers": "qZVIJikTR2iM2nE3-V26lZ"
+  },
+  "14-unusual-structures/base": {
+   "page": "0sin-QVr4rmVY2vFi_ZDGP",
+   "plain": "s-S8gx-s0D5p_npz-2ILK-",
+   "levers": "Xq1mE4tQ15nA1wg9icftZU"
+  },
+  "phone casey": {
+   "page": "yRiujhdP59tZN8noCAAZOM",
+   "plain": "yRiujhdP59tZN8noCAAZOM",
+   "levers": "mfxPqTH5g63kXAqP3yYyL7"
+  },
+  "phone danaLee": {
+   "page": "hH9Q9CmNV_6Zxu3XiHX11T",
+   "plain": "hH9Q9CmNV_6Zxu3XiHX11T",
+   "levers": "IF-5Mx_Z4IbTDCDdwuaE_t"
+  },
+  "phone jamie": {
+   "page": "hqg--sscVsyAzWjEgcBLN0",
+   "plain": "hqg--sscVsyAzWjEgcBLN0",
+   "levers": "QvsJ11w5FJbIOXLvneBhv7"
+  },
+  "phone morgan": {
+   "page": "KF0x0brmvc_Kcg0BAQTQLU",
+   "plain": "KF0x0brmvc_Kcg0BAQTQLU",
+   "levers": "GcQBIKPP76xoMDU0UJqvaK"
+  },
+  "phone robin": {
+   "page": "Y9yz0l1l2-NwDXl_25UPZ8",
+   "plain": "Y9yz0l1l2-NwDXl_25UPZ8",
+   "levers": "MdWlIbGQ7rSwRBfm9ryTsB"
+  },
+  "round8 earlyRetireePlan": {
+   "page": "HRobfvCOPO3pZMnXLub-39",
+   "plain": "HRobfvCOPO3pZMnXLub-39",
+   "levers": "_tK5G-iPqrcyscLoFG5LID"
+  },
+  "round8 equityPlan": {
+   "page": "XZn26JSf4AWXKiyQ2GwQ9S",
+   "plain": "XZn26JSf4AWXKiyQ2GwQ9S",
+   "levers": "QPodeLqgvhMAaVVgOjVC1C"
+  },
+  "round8 firstRmdPlan": {
+   "page": "FLqyHd6ROxvA_1_8JWOkpL",
+   "plain": "FLqyHd6ROxvA_1_8JWOkpL",
+   "levers": "4Sz_3g2SltAp9iFZEMl1rD"
+  },
+  "round8 freelancerPlan": {
+   "page": "tb7kRFJnnYCcaItziPf4SK",
+   "plain": "tb7kRFJnnYCcaItziPf4SK",
+   "levers": "QPodeLqgvhMAaVVgOjVC1C"
+  },
+  "round8 highFreelancerPlan": {
+   "page": "EAVfA9vINGMcjPFCBrYVBl",
+   "plain": "EAVfA9vINGMcjPFCBrYVBl",
+   "levers": "QPodeLqgvhMAaVVgOjVC1C"
+  },
+  "round8 landlordBusinessPlan": {
+   "page": "upUdiMMtTAzNinM0wkEYTT",
+   "plain": "upUdiMMtTAzNinM0wkEYTT",
+   "levers": "QPodeLqgvhMAaVVgOjVC1C"
+  },
+  "round8 landlordPlan": {
+   "page": "EYnLibcOnfJrOhAv8KDCb_",
+   "plain": "EYnLibcOnfJrOhAv8KDCb_",
+   "levers": "QPodeLqgvhMAaVVgOjVC1C"
+  },
+  "round8 parentLoanPlan": {
+   "page": "hNeVLGagVKtFAtoqEyrPhd",
+   "plain": "hNeVLGagVKtFAtoqEyrPhd",
+   "levers": "QPodeLqgvhMAaVVgOjVC1C"
+  },
+  "round8 stockAndBusinessPlan": {
+   "page": "tMUYs4tdJl1H5fmjOg5hqH",
+   "plain": "tMUYs4tdJl1H5fmjOg5hqH",
+   "levers": "QPodeLqgvhMAaVVgOjVC1C"
+  },
+  "round8 studentLoanPlan": {
+   "page": "jDrFcGAJY8vx4BnjIJetQ9",
+   "plain": "jDrFcGAJY8vx4BnjIJetQ9",
+   "levers": "QPodeLqgvhMAaVVgOjVC1C"
+  },
+  "round8 widowPlan": {
+   "page": "3EDSBSvkZPu9tp5KpFOvM7",
+   "plain": "3EDSBSvkZPu9tp5KpFOvM7",
+   "levers": "ofMEdRS5c3E-UARmGZjNCK"
+  },
+  "empty plan": {
+   "page": "4HFngKILSNyKfIGxtV5Gbd",
+   "plain": "4HFngKILSNyKfIGxtV5Gbd",
+   "levers": "QPodeLqgvhMAaVVgOjVC1C"
+  }
+ }
+}

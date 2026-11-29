@@ -1787,50 +1787,46 @@ const inOrder = (text, words) => { let at = -1; for (const w of words) { const i
 const filledIn = (root, first) => root.all().filter((e) => (e.tagName === "BUTTON" || /\bbtn\b/.test(e.className)) && !/\bsecondary\b/.test(e.className) && e.getAttribute("type") !== "submit" && !/\bchip\b/.test(e.className))
   .filter((e) => first.includes(e.textContent)).map((e) => e.textContent);
 
-test("simple first: the retired couple's first view is the answer, the line it rests on, the most it can pay a month and one filled button", async () => {
+test("simple first (usability review 2026-11-26): the retired couple's first view is the answer with its age, one sentence in months, the picture, the Social Security row, the chips and one filled button", async () => {
   const { retiredCouplePlan } = await import("../../../qa/fixtures/retired-couple-plan.mjs");
   const r = await sfDraw(retiredCouplePlan());
   const first = await firstViewOf(r.root);
-  inOrder(first, ["Sam's Social Security is not counted yet", "The money lasts", "If markets do as well as average, it can pay for $85,416 a year; you plan to spend $33,360 (our estimate).",
-    "This answer rests on 5 numbers: 2 you gave us, 3 usual figures.", "Check the numbers behind this ↓", "Even in a bad run of years (only 1 in 10 is worse), the money can pay for about", "$6,500", "a month",
-    "Retirement has already begun (Ruth at 72); the plan runs to 2054.", "Retirement spending is set to what you spend today; change it under Retirement settings below.",
-    "What this answer rests on", "5 more numbers", "Things that will happen", "none yet", "How this is worked out", "Retirement settings"]);
-  // five rows that open, the kind's budget (docs/OPTIONAL.md R1): "Things that will happen" took the place of the row "More on
-  // this", whose deeper pages now close "5 more numbers" (gap design #1; tests/first-view.known.json holds no raised count for it)
+  inOrder(first, ["The money lasts if Sam stops at 70", "You plan to spend about $2,780 a month, what you spend today.", "Even in a bad run of years your money could pay about", "$6,500", "a month.",
+    "We plan until Ruth is 100, Sam 97 (2054).", "Plan to a different age ›", "Sam's Social Security is not counted yet.", "Add it ›", "Sam won't get it",
+    "Check the numbers behind this ↓", "Stop work at", "Try other spending",
+    "What this answer rests on", "4 more numbers", "Things that will happen", "none yet", "How this is worked out", "Retirement settings", "More on this", "Could you stop sooner?"]);
+  // five rows that open, the kind's budget (docs/OPTIONAL.md R1); "More on this" is a card of links off the path, never a fold
   assert.deepEqual(r.root.querySelectorAll("details").filter((x) => !/form-more|pj-more/.test(x.className) && !x.parentNode?.closest?.("details")).map((x) => x.querySelector(".fold-title")?.textContent ?? x.querySelector("summary").textContent).length, 5);
-  assert.ok(!first.includes("More on this"));
-  // the Social Security notice asks first: its "Add Social Security" is the one filled button, the hero's check is outlined
-  assert.deepEqual(filledIn(r.root, first), ["Add Social Security"]);
-  assert.match(r.root.all().find((e) => e.tagName === "BUTTON" && e.textContent === "Check the numbers behind this ↓").className, /secondary/);
-  // one tap away, nothing removed: the chance at the plan's figure, the four figures and the years; the notes said for the record,
-  // the split by kind of account and what goes in; the deeper pages (when it starts, and the spending taken as today's, stay in
-  // sight: the critic of 2026-11-13)
-  for (const w of ["At the $33,360 you plan", "At retirement", "Paid by income", "Left in 2054", "Money over the years", "Social Security you already get (from the Income page)",
-    "$53,000 in cash, $120,000 in regular savings", "Income counted", "Go deeper", "What matters most? ›"]) assert.ok(!first.includes(w), `${w} is folded`);
-  inOrder(partOf(r.root, "numbers").textContent, ["At the $33,360 you plan, it lasts", "At retirement", "Paid by income", "Left in 2054", "Money over the years, in today's dollars",
-    "Go deeper into your own answer: each question has a page of its own.", "What would change it ›", "Chance the money lasts ›", "What matters most? ›", "Try two plans side by side ›", "What if history repeated? ›"]);
+  // the Social Security row under the answer has no filled button of its own (p8): the hero's check is the one
+  assert.deepEqual(filledIn(r.root, first), ["Check the numbers behind this ↓"]);
+  assert.ok(!first.includes("Add Social Security"));
+  // the words that left the first view are one tap away, nothing removed
+  for (const w of ["If markets do as well as average", "on top of health insurance", "(our estimate)", "This answer rests on", "At the $2,780 a month you plan", "At retirement", "Paid by income", "Left in 2054",
+    "Social Security you already get (from the Income page)", "$53,000 in cash, $120,000 in regular savings", "Income counted", "Retirement starts in", "the plan runs to"]) assert.ok(!first.includes(w), `${w} is not on the first view`);
+  inOrder(partOf(r.root, "numbers").textContent, ["If markets do as well as average, it could pay about $7,100 a month ($85,400 a year).", "At the $2,780 a month you plan, it lasts", "At retirement", "Paid by income", "Left in 2054"]);
   inOrder(partOf(r.root, "how").textContent, ["Social Security you already get (from the Income page): Ruth's Social Security $25,200 a year.", "Dividends and interest, $4,800 a year, are not added",
     "Retirement money today", "$543,000: $53,000 in cash, $120,000 in regular savings, $310,000 in retirement accounts you pay tax on later, $60,000 you already paid tax on", "Health insurance", "Taxes"]);
-  assert.equal(partOf(r.root, "links"), null, "no row of its own for the deeper pages");
-  // the parts are rows of one card in the order more (the deeper pages close it), the person's own (things that will happen), how;
-  // the settings a part of its own at the foot
+  assert.equal(partOf(r.root, "links"), null, "off the path the deeper pages are a card, not a fold");
+  const links = r.root.all().find((e) => e.dataset?.links !== undefined);
+  assert.deepEqual(links.querySelectorAll("a").map((a) => [a.getAttribute("href"), a.querySelector(".t").textContent]), [["#/scenarios/goal-seek", "Could you stop sooner?"], ["#/retirement/monte-carlo", "How likely is it to last?"],
+    ["#/scenarios/sensitivity", "What matters most?"], ["#/scenarios/compare", "How do two plans compare?"], ["#/retirement/historical", "What if history repeated?"]]);
   const card = r.root.all().find((e) => e.dataset?.parts !== undefined);
   assert.deepEqual(card.querySelectorAll("details").map((d) => d.dataset.part), ["numbers", "happenings", "how"]);
   const settings = r.root.querySelectorAll("details").find((x) => /pj-settings/.test(x.className));
   assert.equal(settings.dataset.part, "settings");
-  assert.equal(r.root.children.at(-1).tagName === "STYLE" ? r.root.children.at(-2) : r.root.children.at(-1), settings, "Retirement settings at the foot (the guide says near the bottom)");
+  const kids = r.root.children.filter((k) => k.tagName !== "STYLE");
+  assert.deepEqual([kids.at(-2), kids.at(-1)], [settings, links], "Retirement settings at the foot, then More on this");
   assert.equal(settings.querySelector(".fold-status").textContent, "as you spend today");
   for (const d of r.root.querySelectorAll("details")) assert.equal(d.hasAttribute("open"), false, `${d.querySelector(".fold-title")?.textContent} opens with a tap`);
 });
 
-test("simple first: the family's line of what it rests on names the money left over, and stays in sight as a hint worth money", async () => {
+test("simple first (usability review 2026-11-26): the family's line of what it rests on is the card's own line, and the filled button opens the card", async () => {
   const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
   const r = await sfDraw(familyPlan(SF));
   const first = await firstViewOf(r.root);
-  inOrder(first, ["If markets do as well as average, it can pay for $101,203 a year on top of health insurance; you plan to spend $84,000.",
-    "This answer rests on 11 numbers: 7 you gave us, 4 usual figures. 1 thing is not counted yet: the $3,884 left over each month.", "Check the numbers behind this ↓", "Even in a bad run of years"]);
-  const rests = r.root.all().find((e) => e.tagName === "P" && /^This answer rests on/.test(e.textContent));
-  assert.equal(rests.dataset.worth, "", "a hint worth money carries data-worth (docs/OPTIONAL.md R9 item 6)");
+  inOrder(first, ["It lasts in most cases, not all, if Ana stops at 65 and Bo at 62", "You plan to spend about $7,000 a month.", "Health insurance is counted separately (Medicare, about $870 a month from 65).",
+    "Check the numbers behind this ↓", "What this answer rests on", "1 not counted"]);
+  assert.ok(!first.includes("This answer rests on"), "the hero's line went into the card's status");
   assert.deepEqual(filledIn(r.root, first), ["Check the numbers behind this ↓"]);
   // the card the filled button opens: a fold that says what it holds not counted yet; on track, worked out when first opened
   const card = r.root.querySelector(".lv");
@@ -1843,17 +1839,21 @@ test("simple first: the family's line of what it rests on names the money left o
   assert.equal(partOf(r.root, "settings").querySelector(".fold-status").textContent, "$7,000 a month");
 });
 
-test("simple first: with nothing saved on file the first view is what to do; only what goes into it is folded, no deeper pages", async () => {
+test("simple first (usability review 2026-11-26, j1): with nothing saved on file the first view says so, with what starting would do; no deeper pages", async () => {
   const { renterDebtPlan } = await import("../../../qa/fixtures/renter-debt-plan.mjs");
   const r = await sfDraw(renterDebtPlan());
   const first = await firstViewOf(r.root);
-  // Riley's empty Work 401(k) says it: nothing is saved (whole-app sweep x3, 2026-11-16: it read "You haven't told us")
-  inOrder(first, ["We don't know yet", "Nothing is saved for retirement, so we can't say whether the money will last yet.", "1 thing is not counted yet: retirement saving.", "Add what you own ›", "Check the numbers behind this ↓",
-    "Retirement starts in 2067 (Riley at 65); the plan runs to 2097.", "What this answer rests on", "How this is worked out", "Retirement settings"]);
-  assert.deepEqual(filledIn(r.root, first), ["Add what you own ›"]);
+  inOrder(first, ["Nothing saved for retirement yet", "$100 a month from now would be about", "at 65 in today's dollars.", "$50 a month", "$100 a month", "$200 a month", "If you have some saved: Add what you own ›", "Start saving ›",
+    "What this answer rests on", "1 not counted", "How this is worked out", "Retirement settings"]);
+  assert.doesNotMatch(first, /We don't know yet|You haven't told us|can't say/);
+  assert.deepEqual(filledIn(r.root, first), ["Start saving ›"]);
+  assert.equal(r.root.all().find((e) => e.tagName === "A" && e.textContent === "Start saving ›").getAttribute("href"), "#/retirement/contributions");
   assert.equal(partOf(r.root, "numbers"), null); assert.equal(partOf(r.root, "links"), null);
   assert.doesNotMatch(r.text(), /Go deeper|More on this/);
   assert.match(partOf(r.root, "how").textContent, /^How this is worked out›You have not entered any retirement saving/);
+  // on the path the shell's Next is the one filled button: the page draws none
+  const g = await sfDraw(renterDebtPlan(), { route: { rest: [], query: { guide: "plan" } } });
+  assert.deepEqual(filledIn(g.root, await firstViewOf(g.root)), []);
 });
 
 test("simple first: the card that lists the numbers is a fold under a short answer too, its rows ready when it opens", async () => {
@@ -1864,7 +1864,8 @@ test("simple first: the card that lists the numbers is a fold under a short answ
   assert.equal(card.tagName, "DETAILS"); assert.equal(card.open, false);
   assert.ok(card.querySelectorAll("li").some((li) => li.getAttribute("data-lever")), "worked out at once under a short answer");
   const first = await firstViewOf(r.root);
-  assert.match(first, /^Runs out in \d{4} Short\. If markets do as well as average/);
+  // (usability review 2026-11-26: the run-out year said as an age with the age work stops, then the sentence in months)
+  assert.match(first, /^Runs out at \d+ if you stop at \d+ \(our guess\) You plan to spend about \$[\d,]+ a month, what you spend today\. If markets do as well as average, the money runs out in \d{4}/);
   assert.doesNotMatch(first, /The numbers this answer uses/);
 });
 
@@ -1949,20 +1950,20 @@ test("simple first: another household drawn on the same visit is never 'Before y
 /** The shut <details> around el (a summary is seen), or null: what a person meets before any tap. */
 const shutAround = (el) => { for (let p = el.parentNode; p; p = p.parentNode) if (p.tagName === "DETAILS" && !p.hasAttribute("open") && !(el.closest("summary") && el.closest("summary").parentNode === p)) return p; return null; };
 
-test("critic 2: when retirement starts and how long the plan runs are in the first view, with the way to change the age", async () => {
+test("critic 2 (usability review 2026-11-26): the age work stops is in the headline, how long the plan runs in ages under the picture, with the way to change each", async () => {
   const { retiredCouplePlan } = await import("../../../qa/fixtures/retired-couple-plan.mjs");
   const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
   const { renterDebtPlan } = await import("../../../qa/fixtures/renter-debt-plan.mjs");
   const rc = await sfDraw(retiredCouplePlan());
-  inOrder(await firstViewOf(rc.root), ["The money lasts", "Check the numbers behind this ↓", "a month", "Retirement has already begun (Ruth at 72); the plan runs to 2054.", "Ages ›", "What this answer rests on"]);
+  inOrder(await firstViewOf(rc.root), ["The money lasts if Sam stops at 70", "a month", "We plan until Ruth is 100, Sam 97 (2054).", "Plan to a different age ›", "Check the numbers behind this ↓", "Stop work at", "What this answer rests on"]);
   const fam = await sfDraw(familyPlan(SF));
-  inOrder(await firstViewOf(fam.root), ["It lasts", "Check the numbers behind this ↓", "a month", "Retirement starts in 2055 (Ana at 65); the plan runs to 2085.", "Change the age ›", "What this answer rests on"]);
-  const age = fam.root.all().find((e) => e.tagName === "A" && e.textContent === "Change the age ›");
-  assert.equal(age.getAttribute("href"), "#/household/people");
+  inOrder(await firstViewOf(fam.root), ["if Ana stops at 65 and Bo at 62", "a month", "We plan until Ana is 95, Bo 97 (2085).", "Plan to a different age ›", "Check the numbers behind this ↓", "Ana stops work at", "What this answer rests on"]);
+  const age = fam.root.all().find((e) => e.tagName === "A" && e.textContent === "Plan to a different age ›");
+  assert.equal(age.getAttribute("href"), "#/retirement/longevity");
   assert.equal(shutAround(age), null, "the way to the age is not under a title that does not say so");
-  assert.doesNotMatch(partOf(fam.root, "how").textContent, /Change the age|Retirement starts in/);
+  assert.doesNotMatch(fam.text(), /Retirement starts in|the plan runs to|Change the age/);
   const rd = await sfDraw(renterDebtPlan());
-  inOrder(await firstViewOf(rd.root), ["We don't know yet", "Add what you own ›", "Retirement starts in 2067 (Riley at 65); the plan runs to 2097.", "Change the age ›", "What this answer rests on"]);
+  assert.match(await firstViewOf(rd.root), /^Nothing saved for retirement yet/);
 });
 
 test("critic 3: a line naming our guess or something not counted yet stays in sight and is marked for the check; what the sum leaves out by design is in How this is worked out", async () => {
@@ -1975,10 +1976,12 @@ test("critic 3: a line naming our guess or something not counted yet stays in si
   // the retired couple: spending in retirement taken as today's spending is the plan's guess for them
   const rc = await sfDraw(retiredCouplePlan());
   const f1 = await firstViewOf(rc.root);
-  assert.ok(f1.includes("Retirement spending is set to what you spend today; change it under Retirement settings below."), f1);
+  // (usability review 2026-11-26, j4-02: the answer's own sentence says it, "what you spend today", and carries the mark)
+  assert.ok(f1.includes("You plan to spend about $2,780 a month, what you spend today."), f1);
+  assert.ok(!f1.includes("Retirement spending is set to what you spend today"), "said once");
   const guess = marked(rc.root).filter((e) => e.dataset.guess !== undefined);
   assert.equal(guess.length, 1);
-  assert.match(guess[0].textContent, /^Retirement spending is set to what you spend today/);
+  assert.match(guess[0].textContent, /^You plan to spend about \$2,780 a month, what you spend today\./);
   noneShut(rc.root, "retired couple");
   // counted another way, or only said: one tap away, in How this is worked out
   for (const w of ["Social Security you already get (from the Income page): Ruth's Social Security $25,200 a year.", "Dividends and interest, $4,800 a year, are not added: your accounts' growth already includes them."]) {
@@ -1998,7 +2001,8 @@ test("critic 3: a line naming our guess or something not counted yet stays in si
   // sight, the projection's own sentence one tap away
   const rd = await sfDraw(renterDebtPlan());
   const f3 = await firstViewOf(rd.root);
-  assert.ok(f3.includes("1 thing is not counted yet: retirement saving."));
+  // (usability review 2026-11-26: the line moved into the card's own status, "1 not counted")
+  assert.ok(f3.includes("What this answer rests on 1 not counted"), f3);
   assert.ok(!f3.includes("You have not entered any retirement saving"), f3);
   assert.match(partOf(rd.root, "how").textContent, /You have not entered any retirement saving/);
   noneShut(rd.root, "renter with debt");
@@ -2413,7 +2417,7 @@ test("things that will happen: adding one saves it, the green line names the new
   const after = await sfDraw(r.saved[0], { route });
   const part = partOf(after.root, "happenings");
   assert.equal(part.open, true, "the part just saved stays open"); assert.equal(part.querySelector(".fold-status").textContent, "1 set by you");
-  assert.match(part.querySelector(".notice").textContent, /^Added: An inheritance in 2035: \$100,000 into savings\. Your retirement answer: lasts to the end, with about \$[\d,]+ more left at 95 \(today's dollars\)\.$/);
+  assert.match(part.querySelector(".notice").textContent, /^Added: An inheritance in 2035: \$100,000 into savings\. Your retirement answer: lasts to the end, with about \$[\d,]+ more left at 95 \(today's dollars\)\.Undo$/, "an add carries the kit's Undo (j3-10)");
   for (const id of ["numbers", "how", "settings"]) assert.equal(partOf(after.root, id).open, false, `${id} stays shut`);
   inOrder(part.textContent, ["The answer above counts these. Each line says what it alone does, in today's dollars.", "An inheritance in 2035: $100,000 into savings", "more left at 95.", "Edit", "Remove", "Add one:"]);
   assert.match(partOf(after.root, "how").textContent, /Things that will happenAn inheritance in 2035: \$100,000 into savings\. Money in or out once is in today's dollars/);
@@ -2527,7 +2531,7 @@ test("things that will happen: goals with a date are left out until asked; the c
   const on = await sfDraw(r.saved[0], { route });
   const part = partOf(on.root, "happenings");
   assert.equal(part.open, true); assert.equal(part.querySelector(".fold-status").textContent, "goals counted");
-  assert.match(part.querySelector(".notice").textContent, /^Saved\. Goals with a date now come out of savings when due\. Your retirement answer: lasts to the end, with about \$[\d,]+ less left at 95 \(today's dollars\)\.$/);
+  assert.match(part.querySelector(".notice").textContent, /^Saved\. Goals with a date now come out of savings when due\. Your retirement answer: lasts to the end, with about \$[\d,]+ less left at 95 \(today's dollars\)\.Undo$/);
   inOrder(part.textContent, ["Counted: Replace Bo's car, $", "Cy's college, $", "Japan trip, $", "less left at 95."]);
   assert.ok(!/Emergency fund/.test(part.textContent), "the emergency fund is kept, not spent");
   chip(on.root, "Leave them out").click();
@@ -2571,7 +2575,7 @@ test("first view: at most five rows that open for every invented household, also
     if (who === "family") {
       assert.match(back.root.querySelector(".lv-before").textContent, /^If markets do as well as average, before your change: .+\. Now: .+\.$/);
       assert.match(back.root.querySelector(".hero").querySelector(".lv-what").textContent, /^You changed .+\.$/);
-      assert.deepEqual(rows, ["What this answer rests on", "5 more numbers", "Things that will happen", "How this is worked out", "Retirement settings"]);
+      assert.deepEqual(rows, ["What this answer rests on", "4 more numbers", "Things that will happen", "How this is worked out", "Retirement settings"]);
     }
   }
 });
@@ -2631,14 +2635,14 @@ test("spending as you age: 'Stays the same' by default; a chip changes nothing u
   const after = await sfDraw(r.saved[0], { route });
   const s2 = partOf(after.root, "settings");
   assert.equal(s2.open, true, "the part just saved stays open");
-  assert.match(s2.querySelector(".notice").textContent, /^Retirement settings saved: spending eases 1% a year as you age\. Your retirement answer: lasts to the end, with about \$[\d,]+ more left at 95 \(today's dollars\)\.$/);
+  assert.match(s2.querySelector(".notice").textContent, /^Retirement settings saved: spending eases 1% a year as you age\. Your retirement answer: lasts to the end, with about \$[\d,]+ more left at 95 \(today's dollars\)\.Undo$/);
   for (const id of ["numbers", "how", "happenings"]) assert.equal(partOf(after.root, id).open, false, `${id} stays shut`);
   // the answer says where spending starts and how far it eases; the list of what goes in says it too
   const first = await firstViewOf(after.root);
-  inOrder(first, ["Retirement starts in 2055 (Ana at 65); the plan runs to 2085.", "Your spending eases 1% a year after 2055 (age 65), in today's dollars: about 26% lower by 2085. The yearly figures here are where it starts.", "What this answer rests on"]);
+  inOrder(first, ["We plan until Ana is 95, Bo 97 (2085).", "Your spending eases 1% a year after 2055 (age 65), in today's dollars: about 26% lower by 2085. The yearly figures here are where it starts.", "What this answer rests on"]);
   assert.match(partOf(after.root, "how").textContent, /It eases 1% a year after 2055, in today's dollars \(Retirement settings\)\./);
   // on a new arrival: the same five rows that open, no more
-  assert.deepEqual(rowsThatOpen((await sfDraw(r.saved[0])).root), ["What this answer rests on", "5 more numbers", "Things that will happen", "How this is worked out", "Retirement settings"]);
+  assert.deepEqual(rowsThatOpen((await sfDraw(r.saved[0])).root), ["What this answer rests on", "4 more numbers", "Things that will happen", "How this is worked out", "Retirement settings"]);
   assert.equal(chipIn(easeRowOf(after.root), "1% less each year").getAttribute("aria-pressed"), "true");
   // the age, then back to "Stays the same": both keys go
   const f2 = s2.querySelector("form");
@@ -3186,7 +3190,7 @@ test("move money between accounts: adding one saves it, the green line names the
   const after = await sfDraw(r.saved[0], { route });
   const part = partOf(after.root, "happenings");
   assert.equal(part.open, true); assert.equal(part.querySelector(".fold-status").textContent, "1 set by you");
-  assert.match(part.querySelector(".notice").textContent, new RegExp(`^Added: Move \\$8,000 from ${sav} to Brokerage in 2031\\. Your retirement answer: lasts to the end, with about \\$[\\d,]+ more left at 95 \\(today's dollars\\)\\.$`));
+  assert.match(part.querySelector(".notice").textContent, new RegExp(`^Added: Move \\$8,000 from ${sav} to Brokerage in 2031\\. Your retirement answer: lasts to the end, with about \\$[\\d,]+ more left at 95 \\(today's dollars\\)\\.Undo$`));
   // (P6) the gain says where it comes from
   inOrder(part.textContent, [`Move $8,000 from ${sav} to Brokerage in 2031: no tax`, "more left at 95, because investments are assumed to grow more than savings.", "Edit", "Remove"]);
   assert.equal(part.all().some((e) => e.tagName === "BUTTON" && /Choose tax brackets/.test(e.textContent)), false, "bank money: no tax left out");
@@ -3255,29 +3259,39 @@ test("gy1 fix P3: once the person says their Expenses list is everything, the pl
   const { retiredCouplePlan } = await import("../../../qa/fixtures/retired-couple-plan.mjs");
   const p = retiredCouplePlan(); p.guide = { ...(p.guide ?? {}), spendComplete: "2026-11-16" };
   const first = await firstViewOf((await sfDraw(p)).root);
-  assert.ok(first.includes("you plan to spend $33,360 (from your Expenses list)."), first.slice(0, 600));
+  assert.ok(first.includes("You plan to spend about $2,780 a month, from your Expenses list."), first.slice(0, 600));
   assert.ok(!first.includes("(our estimate)"));
 });
 
 // ---- z1 fix round, critic P3: the Social Security notice above an answer that stands without the figure
-test("z1 fix P3: the money lasts without Sam's Social Security: the notice says so, calm, never 'looks worse than it is' above 'The money lasts'", async () => {
+test("z1 fix P3, p8 (usability review 2026-11-26): the Social Security not counted yet is one row under the answer; calm while the money lasts without it, amber when it would change", async () => {
   const { retiredCouplePlan } = await import("../../../qa/fixtures/retired-couple-plan.mjs");
   const { textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
-  const notice = (root) => root.querySelectorAll("div").find((e) => /^notice /.test(e.className ?? "") && /Social Security is not counted yet/.test(textOf(e))) ?? null;
   const r = await sfDraw(retiredCouplePlan());
-  const n = notice(r.root);
-  assert.equal(n.className, "notice info");
-  assert.equal(textOf(n), "Sam's Social Security is not counted yet. The money lasts even without it. Add an estimate (ssa.gov shows theirs), or say Sam will not get it.");
-  assert.match(textOf(r.root), /The money lasts/);
-  // the same two answers under it: the filled "Add Social Security" and "Sam won't get Social Security"
-  assert.ok(r.root.querySelectorAll("a").some((a) => a.getAttribute("href") === "#/retirement/social-security" && textOf(a) === "Add Social Security"));
-  assert.ok(r.root.querySelectorAll("button").some((b) => textOf(b) === "Sam won't get Social Security"));
-  // short without it (spending three times as high): the page does look worse than it is, and says so, as before
+  const row = r.root.all().find((e) => e.dataset?.ss !== undefined);
+  assert.equal(row.tagName, "DIV", "a plain row, not a notice: the money lasts even without it");
+  assert.doesNotMatch(row.className, /notice/);
+  assert.equal(textOf(row), "Sam's Social Security is not counted yet. Add it › Sam won't get it");
+  const text = textOf(r.root);
+  assert.ok(text.indexOf("The money lasts") < text.indexOf("Sam's Social Security is not counted yet"), "the answer first, the row under it");
+  assert.ok(row.querySelectorAll("a").some((a) => a.getAttribute("href") === "#/retirement/social-security" && textOf(a) === "Add it ›"));
+  assert.ok(!r.root.all().some((e) => /\bbtn\b/.test(e.className ?? "") && /Social Security/.test(textOf(e))), "no button of its own");
+  // short without it (spending three times as high): amber, the same words
   const high = retiredCouplePlan(); for (const x of high.expenses) x.amount *= 3;
-  const h = notice((await sfDraw(high)).root);
-  assert.equal(h.className, "notice warn");
-  assert.match(textOf(h), /^Sam's Social Security is not counted yet, so this page looks worse than it is\. Add an estimate/);
-  // the other retirement pages hand in no answer: their chances and years still look worse without it
+  const h = (await sfDraw(high)).root.querySelectorAll("div").find((e) => /^notice /.test(e.className ?? "") && /Social Security is not counted yet/.test(textOf(e)));
+  assert.match(h.className, /^notice warn/);
+  assert.match(textOf(h), /^Sam's Social Security is not counted yet\. Add it › Sam won't get it$/);
+  // "Sam won't get it" saves Get started's own "none", with the kit's Undo on the next drawing
+  const route = { rest: [], query: {} };
+  const r2 = await sfDraw(retiredCouplePlan(), { route });
+  r2.root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Sam won't get it").click();
+  assert.equal(r2.saved.length, 1);
+  const sam = (r2.saved[0].household.people ?? []).find((p) => p.name === "Sam");
+  assert.equal(r2.saved[0].guide.setup.ss[sam.id], "none");
+  const after = await sfDraw(r2.saved[0], { route });
+  const n = after.root.querySelectorAll("div").find((e) => /^notice ok/.test(e.className ?? "") && /no Social Security for Sam/.test(textOf(e)));
+  assert.ok(n, "the green line"); assert.match(textOf(n), /Undo$/);
+  // the other retirement pages keep ss-notice.js as it is (not this track's file)
   const ui = await import("../../../core/ui/dom.js"), fmt = await import("../../../core/format.js");
   const { ssNotice } = await import("../ss-notice.js");
   const card = ssNotice({ ui, fmt: { ...fmt, today: () => SF }, plan: retiredCouplePlan(), store: { update() {} } });

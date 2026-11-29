@@ -299,11 +299,15 @@ test("Retirement report under 'we can't say yet': no red 'short' years, no 'Left
 });
 
 test("Will the money last? and Quick answers: an empty 401(k) on file reads 'Nothing is saved for retirement', as Goal seek does; told nothing still reads 'You haven't told us'", async () => {
-  const r = await drawn("retirement/projection", rd());
-  assert.ok(r.text.includes(unknownWords({ nothingSaved: true }, "whether the money will last")), r.text.slice(0, 400));
-  assert.doesNotMatch(r.text, /You haven't told us about retirement savings/);
-  const s = await drawn("retirement/projection", sam());
-  assert.match(s.text, /You haven't told us about retirement savings, so we can't say whether the money will last\. Add what you own to see\./);
+  // (usability review 2026-11-26, j1-retire-nonanswer: Will the money last? says it as what it is, with what starting would do,
+  // for both; "If you have some saved: Add what you own" is the way for a person who has savings not entered yet. Quick answers keeps its words)
+  for (const plan of [rd(), sam()]) {
+    const r = await drawn("retirement/projection", plan);
+    assert.match(r.text, /Nothing saved for retirement yet/);
+    assert.match(r.text, /\$100 a month from now would be about \$[\d,]+ at \d+ in today's dollars\./);
+    assert.match(r.text, /If you have some saved: Add what you own ›/);
+    assert.doesNotMatch(r.text, /You haven't told us about retirement savings|can't say/);
+  }
   const { compute: quick } = await import("../modules/overview/quick/compute.js");
   const retireLine = (p) => quick(p, { today: T }).answers.find((a) => a.guide === "retire")?.line ?? null;
   assert.equal(retireLine(rd()), "Nothing is saved for retirement, so we can't say whether the money will last yet.");

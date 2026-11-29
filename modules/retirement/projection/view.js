@@ -2,13 +2,17 @@
 // plan assumes, and the settings that every retirement page shares (folded, saved with a green line).
 // Simple first (owner, 2026-11-12 and 2026-11-13; docs/OPTIONAL.md): the first view is the answer, the one line of what it rests
 // on, the most it can pay a month and one filled button; the rest is one quiet tap away, in parts drawn by core/ui/more.js.
-import { part, parts, rest, choice } from "../../../core/ui/more.js";
+import { part, parts, rest, choice, links } from "../../../core/ui/more.js";
 import { listOf as happeningsOf, effects as happeningEffects, lineWords, effectSay, noteWords, howWords, check as checkHappening, saveHappening, removeHappening, nextId, homeFacts, datedGoals, whoWords, clean as cleanHappening, AMOUNT_CEILING, MONTHLY_CEILING, MOVE_FROM, MOVE_INTO, MOVE_BUCKET, moveTail, wantsBrackets, moveHolds } from "../happenings.js";
-import { buildInputs, compute, earlyNote, earlyTaxWords, savingsUnknown, nothingSaved, unknownWords, healthAdded, healthSummary, incomeWords, onJobWords, spouseWords, saveSpendingFigure, spendingLoanWords, middleWords, SPEND_RULES, easeWords, easeSaveWords, easeAgeCheck, EASE_CHIPS } from "./compute.js";
+import { buildInputs, compute, earlyNote, earlyTaxWords, savingsUnknown, nothingSaved, unknownWords, healthAdded, healthSummary, incomeWords, onJobWords, spouseWords, saveSpendingFigure, spendingLoanWords, middleWords, SPEND_RULES, easeWords, easeSaveWords, easeAgeCheck, EASE_CHIPS,
+  roundShown, monthShown, stopWho, headWords, spendWords as spendSay, badRunWords, healthOnceWords, planToWords, startSaving, startWords, START_CHIPS, stopChips } from "./compute.js";
 import { twoDates } from "../../debt/payoff/compute.js";
 import { STRATEGIES, EASE_MAX } from "../../../core/math/retirement.js";
 import { lineChart } from "../charts.js";
-import { ssNotice } from "../ss-notice.js";
+// the Social Security not in yet, said under the answer as one row (usability review 2026-11-26, p8): the same rule and the
+// same save as ss-notice.js, which the other retirement pages still draw above their answer
+import { ssMissingFor, lastsWithoutSs } from "../../overview/setup/compute.js";
+import { carefulSettled } from "../monte-carlo/compute.js";
 import { afterPaint, whenCareful, whenWorked, carefulKey, knownAnswer, keyOf, slot as barOf, monthlyOf, CAREFUL_CHANCE, busyWords, leftWords, leftWhy, chanceWords, BAD_RUN, BAD_RUN_NOTE } from "../careful.js";
 import { leverList, leverSteps, restsOnWords, valuesOf, changedKeys, changedWords, answerWords, outcomeOf, TAGS, answerOf, answerChangeWords, applyLeftover, lowerLeftover, leftoverAnswer, leftoverAccounts, trialAnswer, trialWords } from "../levers.js";
 import { isYou, nameIn, NameIn, nameOf, verbFor } from "../../../core/words.js";
@@ -46,6 +50,15 @@ let hapPending = null;
 // "Try a change" on the card (gap design #19): what "Keep this" just saved and the answer before it, said on the next drawing.
 // The trial itself is never here: it lives in the card that drew it and goes with it (a redraw, another page, Back)
 let tryPending = null;
+// "Stop work at" and "Spend a month" under the answer (usability review 2026-11-26, j3-02, j3-08): a figure tried here is a try,
+// drawn in place and never saved: { route, ages: { [personId]: age }, split, spend: number | "today" | null }. It goes with a
+// new arrival (another page, Back); "Keep" writes it through ui.undoable and keptPending says so on the next drawing
+let trial = null;
+let keptPending = null;
+// "Won't get Social Security" from the row under the answer: its green line, with the kit's Undo, on the next drawing
+let ssPending = null;
+// nothing saved for retirement: the monthly figure the chips under the sentence try ($100 until one is tapped; never saved)
+let startMonthly = 100;
 // Next best action's month (`spare`, the money left over each month), worked out once per plan as it stands: it is a whole
 // ladder of steps (about 80 ms on a PC), and a redraw that changed nothing else needs none of it again
 const spareMemo = new Map();
@@ -120,14 +133,21 @@ export function render(root, ctx) {
   // its "Add Social Security" is the page's one filled button (the page looks worse than it is until then): the hero's are outlined
   // (it hands in its own answer: when that answer stands without the figure, the notice says the money lasts even so, never "this
   // page looks worse than it is" above "The money lasts"; z1 fix round, critic P3)
-  const ss = d.ready ? ssNotice(ctx, { proj: d }) : null;
-  if (ss) root.append(ss);
+  // (usability review 2026-11-26, p8: the notice and its own filled button stood above the answer; it is now one row under it,
+  // ssRow below, and the hero's button stays the page's one filled button)
+  const ssMissing = d.ready ? ssMissingFor(plan) : [];
+  const ss = ssMissing.length > 0;
+  // a try from "Stop work at" or "Spend a month" lives for this arrival only (another page, Back: gone)
+  if (trial && trial.route !== ctx.route) trial = null;
+  // a figure just kept from the chips (or its Undo): its green line says the change once, so the hero's "before your change"
+  // and "You changed" lines stay out of this drawing (critic of uc/c1, P13)
+  const keptNow = !!keptPending;
   const rt = plan.retirement ?? {};
   // (a chip that is on under "Things that will happen" is a tint with a tick, not a solid fill: the solid fill is for the one
   // action on the screen, "Add it" or "Save"; critic of gap design #1, F5)
   // (an inline link is 44 px tall and at least 44 px wide: "Ages ›" alone was 40 px wide; the padding is taken back by the margin,
   // so the words do not move; z1 fix round, critic P5)
-  root.append(ui.h("style", {}, ".pj-link { display: inline; padding: 14px 4px; margin: -14px -4px; } [data-part=\"happenings\"] .chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--text); } [data-part=\"happenings\"] .chip.on::before { content: \"\\2713\\00a0\"; color: var(--accent-ink); }"));
+  root.append(ui.h("style", {}, ".pj-link { display: inline; padding: 14px 4px; margin: -14px -4px; } [data-part=\"happenings\"] .chip.on, .pj-tries .chip.on, .pj-start .chip.on, .pj-settings .chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--text); } [data-part=\"happenings\"] .chip.on::before, .pj-tries .chip.on::before, .pj-start .chip.on::before, .pj-settings .chip.on::before { content: \"\\2713\\00a0\"; color: var(--accent-ink); } .pj-tries { margin-top: 16px; } .pj-tries .field { margin-bottom: 4px; } .pj-real h1 .muted, .pj-trybox h1 .muted { white-space: nowrap; } .pj-chart { margin: 8px 0; } .pj-chart-cap { margin: 0 0 2px; } button.pj-quiet { background: none; border: 0; color: var(--accent-ink); font-weight: 400; padding: 0; min-height: 44px; vertical-align: middle; text-decoration: none; text-align: left; } .pj-ss { margin-top: 12px; } .pj-ss .pj-ss-say { display: block; } .pj-ss button.pj-ss-wont { display: block; color: var(--muted); } .pj-result { margin: 4px 0; } .pj-result-box { margin-bottom: 8px; }"));
   const money = (n) => fmt.money(n, cur);
   // taps let go just after one that scrolled the page (B4): the second of a double tap lands on whatever slid under the finger
   // (the press too: it would move the focus to the link under the finger)
@@ -168,7 +188,10 @@ export function render(root, ctx) {
   // about 4 of 10 markets, and every page called it the most you could spend)
   // health cover (marketplace to 65, then Medicare) is added on top of the spending figure unless it already includes it (2026-11-02)
   const healthOn = healthAdded(d.health);
-  const onTop = healthOn ? " on top of health insurance" : "";
+  // said once, as its own line under the answer (healthOnceWords; usability review 2026-11-26, j3-06): never again inside a sentence
+  const onTop = "";
+  // a projected figure on screen: to the nearest $100, or $1,000 from $100,000 (roundShown; j3-05); compute keeps the exact one
+  const moneyR = (n) => money(roundShown(n));
   // what the plan spends in its first retirement year: with a way that sets its own withdrawal that is the way's figure, not the
   // one in the settings, and "Paid by income" below is against it (round 8, Batch 5b: "you plan on $36,000" sat beside "Paid by
   // income 299%" of the $16,880 the way then planned)
@@ -185,10 +208,21 @@ export function render(root, ctx) {
   // the spending is taken from today's expenses, no figure set (compute's `estimates`, spec 8.4; critic F3: worked out and never
   // shown): the answer marks that figure "(our estimate)", once; once the person has said their Expenses list is everything
   // ("That's everything", guide.spendComplete), it is their list's figure: "(from your Expenses list)" (gy1 fix P3)
+  // (usability review 2026-11-26, j3-04 and j4-02: the answer is ONE sentence in months a person can repeat, and where the
+  // spending figure comes from is said in it: "what you spend today", never "(our estimate)" to a person who lives on it now)
   const ourEstimate = spendingMark(d, plan);
-  const planOn = `you plan to spend ${money(d.spendingYearly)}${ourEstimate}`;
+  const typedAge = (id) => Number((plan.household?.people ?? []).find((p) => p.id === id)?.retirementAge) > 0;
+  // who stops work and at what age: the headline says it (j3-01), "(our guess)" while nobody typed it
+  const stop = stopWho(d.people, d.inputs?.startYear ?? thisYear, typedAge);
+  const spendKind = ourEstimate ? (plan.guide?.spendComplete ? "list" : "today") : d.health?.fromSetup ? "today" : "typed";
+  const spendS = spendSay(monthShown(d.spendingYearly), { retired: stop.nobody, from: spendKind, money });
   const decides = decidesRetire(d.range);
-  const verdictText = moving && d.verdict !== "short" ? movingText : { "on track": `If markets do as well as average, it can pay for ${money(d.affordable)} a year${onTop}; ${planOn}.`, tight: `If markets do as well as average, it can pay for about ${money(d.affordable)} a year${onTop}; ${planOn}.`, short: `Short. If markets do as well as average, ${moving ? `this way runs out` : `${money(d.spendingYearly)} a year${onTop}${ourEstimate} runs out`} in ${d.shortYear} (age ${d.shortAge}), ${d.affordable >= 1 ? `and the most the plan can pay for is about ${money(d.affordable)} a year` : "and even spending nothing it would not last to the end"}.` }[d.verdict];
+  // the average-markets answer: in the fold "4 more numbers" (j3-04), a month first
+  const avgText = d.affordable >= 1 ? `If markets do as well as average, it could pay about ${moneyR(d.affordable / 12)} a month (${moneyR(d.affordable)} a year).` : "";
+  // the hero's sentence when it is not the bad-run line: a way that moves with markets, or a plan that runs out
+  const verdictText = moving && d.verdict !== "short" ? movingText : d.verdict === "short" ? (moving
+    ? `If markets do as well as average, this way runs out in ${d.shortYear} (age ${d.shortAge}).`
+    : `${spendS} If markets do as well as average, the money runs out in ${d.shortYear}, ${d.affordable >= 1 ? `and the most it can pay is about ${moneyR(d.affordable / 12)} a month` : "and even spending nothing it would not last to the end"}.`) : null;
   // the careful line, drawn first with grey bars where its figures go (the same words, so the same height: nothing jumps when
   // they arrive), then filled in after the first paint (careful.js: on the PC, or here a slice at a time)
   const steady = d.strategy === "fixed-real";
@@ -198,11 +232,15 @@ export function render(root, ctx) {
   // the chance in the words How much to take out uses (UX review 7); the page it comes from is a button below, not a link (UX 17)
   // two short paragraphs, not one of five lines on a phone: what lasts even in a bad run of years, then how often the plan's own
   // figure does (path part 3: "Even in a bad run of years (only 1 in 10 is worse)" on this first screen; odds.js says it everywhere)
+  // steady spending: the hero's one sentence, the spending a month and the most the money pays a month in a bad run of years
+  // (badRunWords; j3-04: "You plan to spend about $2,550 a month. Even in a bad run of years your money could pay about $5,700 a
+  // month."); the bad-run figure is the 9-in-10 one, BAD_RUN_NOTE's "(only 1 in 10 is worse)" said in the fold's chance line
   const careWords = (y, mo) => steady
-    ? [`Even in a bad run of years ${BAD_RUN_NOTE}, the money can pay for about `, y, " a year ", ui.h("span", { style: { whiteSpace: "nowrap" } }, "(", mo), ` a month)${onTop}.`]
+    ? [`${spendS} Even in a bad run of years your money could pay about `, mo, " a month."]
     : ["Spent the same every year instead, about ", mo, ` a month${onTop} would last ${BAD_RUN} ${BAD_RUN_NOTE}.`];
   // the amber pill follows the full stop with a space ("lasts 7 in 10. short in a bad run"), never ".short in a bad run"
-  const shareWords = (share, shareN = null) => { const f = fewer(shareN); return [`At the ${money(d.spendingYearly)} you plan, it lasts `, share, ".", f ? " " : null, f]; };
+  // (a month, as the hero says it: usability review 2026-11-26, j3-04)
+  const shareWords = (share, shareN = null) => { const f = fewer(shareN); return [`At the ${money(monthShown(d.spendingYearly))} a month you plan, it lasts `, share, ".", f ? " " : null, f]; };
   // a soft grey bar as wide as the figure that will take its place (the average figure's own length), so the lines break the same
   // (careful.js's own bar, never wider than its line: stress test 2026-11-11, x-3 and A9)
   const slot = (like) => barOf(ui, like);
@@ -210,62 +248,64 @@ export function render(root, ctx) {
   const heightOf = (el) => el.getBoundingClientRect?.().height ?? 0;
   // nothing lasts to the end even at $0 (affordable 0): no careful search, no placeholder; the average figure, named as such
   const noCare = !(d.affordable >= 1);
-  const careLine = noCare ? null : ui.h("p", { "aria-live": "polite", "aria-busy": "true", style: { color: "var(--muted)" } }, busyWords(ui, "Working out the spending that lasts even in a bad run of years. "), ...careWords(slot(money(d.affordable)), slot(money(d.affordable / 12))));
+  // (the hero's lede while the spending is steady and lasts if markets are average; else a line of its own)
+  const careLine = noCare ? null : ui.h("p", { class: steady && d.verdict !== "short" ? "lede" : null, "aria-live": "polite", "aria-busy": "true", style: { color: "var(--muted)" } }, busyWords(ui, "Working out the spending that lasts even in a bad run of years. "), ...careWords(slot(money(d.affordable)), slot(money(d.affordable / 12))));
   // the placeholder keeps room for the amber pill too, and the line holds its height when filled: the pill used to arrive half a
   // second later on a line of its own and push the buttons below down 22 px (review round 1 N3)
   const careLine2 = noCare || !steady ? null : ui.h("p", { style: { color: "var(--muted)" } }, ...shareWords(slot("in most pretend futures (93 of 100)")), " ", ui.h("span", { class: "pill warn", "aria-hidden": "true", style: { visibility: "hidden" } }, "short in a bad run"));
-  const careSub = `a year${onTop}, today's dollars; ${money(d.affordable)} if markets do as well as average`;
-  const careStat = ui.h("div", { style: { display: "contents" } }, noCare ? ui.stat("Spending it can pay for", money(d.affordable), `a year${onTop}, today's dollars, if markets do as well as average`) : ui.stat("Spending that lasts, even in a bad run of years", "...", careSub));
+  const careSub = `a year, today's dollars; ${moneyR(d.affordable)} if markets do as well as average`;
+  const careStat = ui.h("div", { style: { display: "contents" } }, noCare ? ui.stat("Spending it can pay for", moneyR(d.affordable), "a year, today's dollars, if markets do as well as average") : ui.stat("Spending that lasts, even in a bad run of years", "...", careSub));
   // nothing saved for retirement is on file and the income alone does not carry the spending: the page cannot say the money
   // runs out, only that it does not know yet (review UX 3: a 26-year-old who never mentioned savings read "Runs out in 2065")
   const unknownYet = savingsUnknown(d);
-  const averageHead = unknownYet ? "We don't know yet" : d.verdict === "short" ? `Runs out in ${d.shortYear}` : moving ? "Your spending moves with markets" : d.verdict === "on track" ? "The money lasts" : "It lasts, just";
+  // (nothing saved for retirement: said as what it is, with what starting would do under it; j1-retire-nonanswer)
+  const averageHead = unknownYet ? "Nothing saved for retirement yet" : d.verdict === "short" ? `Runs out in ${d.shortYear}` : moving ? "Your spending moves with markets" : d.verdict === "on track" ? "The money lasts" : "It lasts, just";
   // the headline the bad-run answer can still change (steady spending that lasts if markets are average): under 6 in 10 it says
   // so in the same words (UX review 7: "It lasts, just" over 47%); between 6 and 9 in 10 "The money lasts" over a line saying it
   // fails in a third of them contradicted itself (money review UX 1): "just" is for 9 in 10 or more
   const canTurn = !noCare && !unknownYet && steady && d.verdict !== "short";
-  const finalHead = (c) => (!canTurn || !c || !(c.yearly > 0) || !Number.isFinite(c.planned) ? averageHead
-    : c.planned < 0.6 ? `Lasts ${chanceWords(c.planned, { exact: false })}` : c.planned < 0.9 ? "It lasts in most cases, not all" : averageHead);
+  // (turnedHead: the same rule a try's headline uses, critic of uc/c1 P1)
+  const finalHead = (c) => (!canTurn ? averageHead : turnedHead(averageHead, c));
   // a verdict is never shown before it is known (stress test 2026-11-11, HC-2, R-A1, W5): "The money lasts" stood for one to three
   // seconds and then turned into "It lasts in most cases, not all". Until the bad-run answer is in, the headline says it is being
   // checked, two lines tall (the longest verdict's height); an answer already worked out for this plan is used at once
   const known = canTurn ? knownAnswer(carefulKey(ctx)) : null;
   const waiting = canTurn && known === undefined;
+  // the headline says the age it is about (headWords; j3-01, j4-02): "The money lasts if you stop at 65", "Your money lasts past
+  // age 95"; "(our guess)" after it while the age is the plan's own 65, not typed. Kept apart from the verdict's own words (the
+  // "Before your change" line compares those: a new age is not a new verdict)
+  const guessMark = () => (stop.guessed && !unknownYet ? [" ", ui.h("span", { class: "muted", dataset: { guess: "" }, style: { fontSize: "var(--fs-md)", fontWeight: "400" } }, "(our guess)")] : []);
+  const setHead = (el, core) => el.replaceChildren(headWords(core, d, stop), ...guessMark());
   const headline = waiting
     ? ui.h("h1", { "aria-busy": "true", style: { minHeight: "2.5em", color: "var(--muted)" } }, "Checking your plan against bad years...")
-    : ui.h("h1", {}, canTurn ? finalHead(known) : averageHead);
+    : ui.h("h1", {}, headWords(canTurn ? finalHead(known) : averageHead, d, stop), ...guessMark());
   // what waits for the headline's own words while they are being checked (the "Before your change" line, review 2026-11-12, F5)
   const onHead = [];
   if (!noCare) whenCareful(ctx, careLine, (c) => {
-    if (waiting) { headline.style.minHeight = `${heightOf(headline)}px`; headline.textContent = finalHead(c); headline.removeAttribute("aria-busy"); headline.style.color = ""; for (const f of onHead) f(finalHead(c)); }   // the two lines stay held: a one-line verdict must not pull the page up 32 px (review of this change)
+    if (waiting) { headline.style.minHeight = `${heightOf(headline)}px`; setHead(headline, finalHead(c)); headline.removeAttribute("aria-busy"); headline.style.color = ""; for (const f of onHead) f(finalHead(c)); }   // the two lines stay held: a one-line verdict must not pull the page up 32 px (review of this change)
     // nothing worked out, or nothing lasts even in a bad run of years, even at $0: no careful line, the average figure named as such
     // the lines stay, in words, at the placeholder's height: removing them pulled the page up 174 px under the thumb (breaker on N3)
     if (!c || !(c.yearly > 0)) {
       for (const el of [careLine, careLine2]) if (el) { el.style.minHeight = `${heightOf(el)}px`; el.style.color = ""; el.removeAttribute("aria-busy"); }
-      careLine.replaceChildren(c ? `Even in a bad run of years ${BAD_RUN_NOTE}, the money does not last to the end of the plan.` : "The spending that lasts in a bad run of years could not be worked out; the figure below is if markets do as well as average.");
+      careLine.replaceChildren(`${steady ? `${spendS} ` : ""}${c ? badRunWords(null) : "The spending that lasts in a bad run of years could not be worked out."}`);
       careLine2?.replaceChildren(...(c && Number.isFinite(c.planned) ? shareWords(chanceWords(c.planned), c.planned).filter((x) => x !== null) : []));
-      careStat.replaceChildren(ui.stat("Spending it can pay for", money(d.affordable), `a year${onTop}, today's dollars, if markets do as well as average`));
+      careStat.replaceChildren(ui.stat("Spending it can pay for", moneyR(d.affordable), "a year, today's dollars, if markets do as well as average"));
       return;
     }
     careLine.style.minHeight = `${heightOf(careLine)}px`;   // never shorter than the placeholder it replaces (exact: offsetHeight rounds 67.9 up and moved the page 1 px)
     careLine.style.color = "";
     careLine.removeAttribute("aria-busy");
     // the share rounded down, so a figure just under 9 in 10 never reads "90%" (review 2026-11-05), in the shared words (UX review 7)
-    careLine.replaceChildren(...careWords(money(c.yearly), money(monthlyOf(c.yearly))));
+    // (steady: the one sentence warns when the bad-run figure is below the planned one, critic of uc/c1 P9)
+    careLine.replaceChildren(...(steady ? [`${spendS} ${badRunWords(monthlyOf(c.yearly), money, monthShown(d.spendingYearly))}`] : careWords(money(c.yearly), money(monthlyOf(c.yearly)))));
     if (careLine2) { careLine2.style.minHeight = `${heightOf(careLine2)}px`; careLine2.style.color = ""; careLine2.replaceChildren(...shareWords(chanceWords(c.planned), c.planned).filter((x) => x !== null)); }   // replaceChildren writes a null as the text "null"
-    careStat.replaceChildren(ui.stat("Spending that lasts, even in a bad run of years", money(c.yearly), careSub));
+    careStat.replaceChildren(ui.stat("Spending that lasts, even in a bad run of years", money(monthlyOf(c.yearly)), `a month (${moneyR(c.yearly)} a year), today's dollars; ${moneyR(d.affordable)} a year if markets do as well as average`));
   });
   // who starts retirement (fifth pass): the first adult, or the last working adult when Get started says the first does not work,
   // or nobody ("nobody in the plan works now")
   // the projection's own note about the spending figure, said where it can be changed (UX review 18: "on this page")
   const noteWords = (n) => n.replace("Social Security already paid, from the Income page:", "Social Security you already get (from the Income page):").replace("The plan assumes you will spend in retirement what you spend today; set your own figure on this page if it will differ.", "Retirement spending is set to what you spend today; change it under Retirement settings below.");
   const rb = d.retireBy ?? { name: d.people[0].name, age: d.atRetirement.age, first: true };
-  // the first adult has stopped while a partner with pay works on (seventh pass): retirement starts now, the pay counted as income
-  // "you" and "your" for the first adult Get started left unnamed ("you at 65", "your spouse's pay"; round 7)
-  const paidOn = rb.stopped && rb.working?.length ? `${nameIn(rb.name)} ${rb.notWorking ? `${verbFor(rb.name, "is", "are")} not working` : `${verbFor(rb.name, "has", "have")} stopped work`}; ${listOf(rb.working.map((w) => `${nameOf(w.name)} pay comes in until ${w.untilYear}`))}` : null;
-  // the person who starts it is past their retirement age already: it has begun, it does not "start in" this year
-  const starter = d.people.find((p) => p.id === rb.id), alreadyRetired = !!starter && !rb.nobody && !rb.stopped && thisYear - starter.birthYear > starter.retireAge;
-  const startWho = paidOn ?? (rb.nobody ? "nobody in the plan works now" : rb.first ? `${nameIn(rb.name)} at ${rb.age}` : `when ${nameIn(rb.name)} ${verbFor(rb.name, "stops", "stop")} work at ${rb.age}`);
   // what the answer rests on (owner's request 2026-11-11, spec part A): the numbers, whose each is, worked out at once (no
   // projections: levers.js leverList); the card under the hero says what one change to each would do
   const today = fmt.today();
@@ -311,7 +351,7 @@ export function render(root, ctx) {
   // the budget is five (docs/OPTIONAL.md R1). What was changed is one short sentence and is said in sight; the longer rest, the
   // average-market answer under a headline that turned and the note on tax, opens the card "What this answer rests on")
   // (nor after "Keep this" on a figure tried in the card: the card's green line, where the person is, says it)
-  const beforeSay = before && !hapPending && !tryPending ? changeSay(true, { split: true }) : null;
+  const beforeSay = before && !hapPending && !tryPending && !keptNow ? changeSay(true, { split: true }) : null;
   const beforeLine = beforeSay ? ui.h("p", { class: "lv-before" }, beforeSay.first) : null;
   const youLine = beforeSay?.you ? ui.h("p", { class: "small lv-what" }, beforeSay.you) : null;
   const restsLine = list?.ready && !unknownYet ? restsOnWords(list) : list?.ready && list.missing.length ? restsOnWords({ counts: {}, missing: list.missing }) : "";
@@ -320,7 +360,9 @@ export function render(root, ctx) {
   const leftNotice = leftPending ? (() => {
     const w = answerChangeWords(leftPending.before, nowAnswer, money, { unknown: !!leftPending.unknown });
     const turn = headTurned && prev && !leftPending.unknown ? [" ", headTurnNode(ui, { was: prev.head, now: nowHead, onHead, lead: "Before" })] : [];
-    const n = ui.notice("ok", [leftPending.text, ...turn, w ? ` Your retirement answer: ${w}.` : ""]);
+    const lp = leftPending;
+    // (with the kit's Undo: it puts back only what that answer wrote; j3-10)
+    const n = lp.putBack ? ui.notice("ok", lp.text) : ui.notice("ok", [lp.text, ...turn, w ? ` Your retirement answer: ${w}.` : ""], lp.undo ? { undo: lp.undo, undone: (r) => { leftPending = { text: ui.undoneWords ? ui.undoneWords(r, "Put back: your answer about the money left over, as before.") : "Put back.", before: nowAnswer, putBack: true }; } } : {});
     leftPending = null;
     return n;
   })() : null;
@@ -342,11 +384,13 @@ export function render(root, ctx) {
   const cardLazy = !unknownYet && d.verdict === "on track";
   const backNotice = before && arrival && !leftNotice && !tryNotice && !cardLazy ? ui.notice("ok", changeSay()) : null;
   const changed = Object.fromEntries(moved.filter((x) => x.to !== "now counted").map((x) => [x.key, `${x.from} → ${x.to}`]));
-  const lvCard = list?.ready && list.rows.length ? leversCard(ctx, d, list, { unknownYet, money, notice: leftNotice ?? tryNotice ?? backNotice, leftJust: !!leftNotice, keptJust: !!tryNotice, changed: before ? changed : {}, heroLine: beforeLine, also: backNotice ? [] : beforeSay?.rest ?? [], openSpending: () => { const s = root.querySelector("details.pj-settings"); if (s) typeInto(s); } }) : null;
+  const lvCard = list?.ready && list.rows.length ? leversCard(ctx, d, list, { unknownYet, money, notice: leftNotice ?? tryNotice ?? backNotice, leftJust: !!leftNotice, keptJust: !!tryNotice, changed: before && !keptNow ? changed : {}, heroLine: beforeLine, also: backNotice ? [] : beforeSay?.rest ?? [], openSpending: () => { const s = root.querySelector("details.pj-settings"); if (s) typeInto(s); } }) : null;
   const early = unknownYet ? null : earlyNote(d);
   const earlyLine = early?.tax > 0 ? ui.h("p", { class: "small", dataset: { worth: "" } }, `${earlyTaxWords(early, money)} `, ui.h("a", { href: "#/retirement/early-access", class: "pj-link" }, "Ways around it ›")) : null;
-  // the page's one filled button; outlined while the Social Security notice above asks for its own first
-  const checkButton = lvCard ? ui.h("button", { type: "button", class: unknownYet || ss ? "btn secondary" : "btn", onClick: (e) => { holdTaps(e); openLevers(lvCard, { smooth: true }); } }, "Check the numbers behind this ↓") : null;
+  // the page's one filled button (the Social Security row under the answer has none of its own now: p8); with nothing saved on
+  // file the card is one quiet row below and the button is "Start saving" (off the path) or the path's own Next (on it)
+  const onPath = !!ctx.route?.query?.guide;
+  const checkButton = lvCard && !unknownYet ? ui.h("button", { type: "button", class: "btn", onClick: (e) => { holdTaps(e); openLevers(lvCard, { smooth: true }); } }, "Check the numbers behind this ↓") : null;
   // a stock return typed above the hopeful one (8%): the answer says it rests on it, in amber, with the way to check it (spec L5)
   const stocksNow = Number(plan.assumptions?.returnStocks ?? 0.07);
   const hopefulTag = !unknownYet && hopefulReturn(plan) ? ui.h("p", { class: "small" }, ui.h("span", { class: "pill warn" }, "on your hopeful return"), ` Stocks grow ${Number((stocksNow * 100).toFixed(2))}% a year in this answer: higher than any forecast we know. `, ui.h("a", { href: "#/system/assumptions?show=returnStocks", class: "pj-link" }, "Check it ›")) : null;
@@ -357,7 +401,9 @@ export function render(root, ctx) {
   // when retirement starts and how long the plan runs: the years the answer is about, in sight with the way to the age (stress test
   // 2026-11-11, A6: "Can I retire at 62?" had no way to the age; the critic of simple first, 2026-11-13: folded under "How this is
   // worked out", the first view no longer said what years "lasts" covers)
-  const startsLine = ui.h("p", { class: "small" }, `${alreadyRetired ? "Retirement has already begun" : `Retirement starts in ${d.atRetirement.year}`} (${startWho}); the plan runs to ${d.atEnd.year}. `, ui.h("a", { href: "#/household/people", class: "pj-link" }, alreadyRetired ? "Ages ›" : "Change the age ›"));
+  // how long the plan runs, in ages (j4-02: "the plan runs to 2049" said nothing to a person who counts in ages), with the way
+  // to change it; when work stops is the headline's and the chips' under it (j3-01, j3-02)
+  const planToLine = unknownYet ? null : ui.h("p", { class: "small" }, `${planToWords(d)} `, ui.h("a", { href: "#/retirement/longevity", class: "pj-link" }, "Plan to a different age ›"));
   // the projection's own notes and the income not counted after work stops (recheck 2026-11-05; UX review 17, 18). A note that
   // names a guess the plan makes for the person or something not counted yet stays in sight, marked for the check (docs/OPTIONAL.md
   // R9 items 5 and 6, S5; the critic of 2026-11-13): spending in retirement taken as today's, no Social Security estimate, no
@@ -369,7 +415,8 @@ export function render(root, ctx) {
   const easeSay = unknownYet ? "" : easeWords(d.inputs.ease, { endYear: d.inputs.endYear, nowYear: d.inputs.startYear });
   const easeLine = easeSay ? ui.h("p", { class: "small", dataset: { ease: "" } }, easeSay) : null;
   const DOUBT = [
-    [/^The plan assumes you will spend in retirement what you spend today/, "guess", true],
+    // (the hero's sentence says it now: "what you spend today", j4-02; the note is one tap away in "How this is worked out")
+    [/^The plan assumes you will spend in retirement what you spend today/, "guess", false],
     [/^No Social Security estimate yet/, "guess", !ss],
     [/^You have not entered any retirement saving/, "worth", !/not counted yet: .*(retirement saving|what goes into)/.test(restsLine)],
     [/^You said about \$[\d,]+ a month is left over/, "worth", !/left over each month/.test(restsLine)],
@@ -381,12 +428,18 @@ export function render(root, ctx) {
   const seenNotes = d.notes.filter((n) => doubtOf(n)), seenLeft = (d.otherLeft ?? []).filter((x) => x.why === "work");
   const doubtLine = notesP(seenNotes, seenLeft, { ...(seenNotes.some((n) => doubtOf(n) === "guess") ? { guess: "" } : {}), ...(seenLeft.length || seenNotes.some((n) => doubtOf(n) === "worth") ? { worth: "" } : {}) });
   const notesLine = notesP(d.notes.filter((n) => !doubtOf(n)), (d.otherLeft ?? []).filter((x) => x.why !== "work"), null);
-  // simple first (owner, 2026-11-12 and 2026-11-13; docs/OPTIONAL.md): the hero is the answer, the one sentence for its case, the
-  // line of what it rests on, the page's one filled button, the most the money can pay even in a bad run of years, a month, the
-  // years it covers and what it guesses or does not count yet. The chance at the plan's own figure, the four figures, the chart,
-  // what goes into the answer and the deeper pages are one quiet tap away in the parts under it; the numbers it rests on are the
-  // card the filled button opens
-  root.append(ui.h("section", { class: "card accent hero" },
+  // simple first (owner, 2026-11-12 and 2026-11-13; docs/OPTIONAL.md), redrawn by the usability review of 2026-11-26 (j3-04,
+  // j3-07): the headline with its age, ONE sentence in months, health insurance said once, the money over the years as a small
+  // picture, how long the plan runs; then the Social Security row, the doubts and hints never folded, the chips that try a
+  // figure without saving, and the one filled button with room under it. The average-markets answer and the four figures are in
+  // "4 more numbers"; the deeper pages are "More on this" at the foot; what the answer rests on is the card under the hero
+  const healthSay = unknownYet ? "" : healthOnceWords(d.health, money);
+  const healthLine = healthSay ? ui.h("p", { class: "small" }, healthSay) : null;
+  const heroLede = unknownYet ? startBlock(ctx, d, { money, onPath })
+    : steady && d.verdict !== "short" && careLine ? careLine
+    : ui.h("p", { class: "lede" }, verdictText);
+  if (ourEstimate && heroLede?.dataset) heroLede.dataset.guess = "";
+  const realBox = ui.h("div", { class: "pj-real" },
     headline,
     hopefulTag,
     // L10's words stay in sight: an answer that a hopeful return holds up is a reason to doubt it (docs/OPTIONAL.md R9 item 5)
@@ -395,64 +448,60 @@ export function render(root, ctx) {
     youLine,
     // with no card under the answer to hold it, the rest is said here
     !lvCard && beforeSay?.rest.length ? ui.h("p", { class: "small lv-also" }, beforeSay.rest.join(" ")) : null,
-    // no retirement savings on file (stress test 2026-11-11, F4): what to do, as the one filled button below; no chart of a line
-    // falling to $0 under "we don't know"
-    // told rather than untold (whole-app sweep x3, 2026-11-16): an empty 401(k) on file or "None" in Get started reads "Nothing is
-    // saved for retirement yet", as on Goal seek and the twelve pages that now ask this page's rule (retirementUnknown)
-    unknownYet ? ui.h("p", { class: "lede" }, nothingSaved(plan) ? unknownWords({ nothingSaved: true }, "whether the money will last") : "You haven't told us about retirement savings, so we can't say whether the money will last. Add what you own to see. If you have no retirement savings yet, that is common; you can go on and come back.") : ui.h("p", { class: "lede" }, verdictText),
+    heroLede,
+    // a way that moves with markets: what would last spent the same every year, under its own sentence
+    !unknownYet && !steady && careLine ? careLine : null,
+    healthLine,
+    unknownYet ? null : chartBox(ui, d, moneyR),
+    planToLine);
+  // a figure tried with the chips is drawn here, in place of the answer above, until it is kept or let go
+  const tryBox = ui.h("div", { class: "pj-trybox", hidden: true, style: { display: "none" } });
+  const tries = unknownYet ? null : triesArea(ctx, d, { money, moneyR, stop, spendNow: d.figureMonthly ?? (Number(rt.spendingMonthly) > 0 ? Number(rt.spendingMonthly) : null), realBox, tryBox, nowAnswer, spendFrom: spendKind, nowHead, onHead });
+  const actions = unknownYet ? (onPath ? null : ui.row(ui.h("a", { class: "btn", href: "#/retirement/contributions" }, "Start saving ›"))) : checkButton ? ui.row(checkButton) : null;
+  // (12 px above and under the filled button: the next line touched its bottom edge, j3-04; the link above "Start saving" overlapped
+  // it, critic of uc/c1 P12)
+  if (actions?.style) { actions.style.marginTop = "12px"; actions.style.marginBottom = "12px"; }
+  root.append(ui.h("section", { class: "card accent hero" },
+    realBox,
+    tryBox,
+    // Social Security not counted yet: one row under the answer (p8), amber only when the answer would change with it
+    ssRow(ctx, d, ssMissing),
     // stage 2 (spec 8.2): a guess that could turn the verdict is named, with its box one tap away; a reason to doubt, never folded
     !unknownYet && decides ? ui.h("p", { class: "small", dataset: { guess: "", decides: "retire" } }, `${decides.text} `, ui.h("a", { href: decides.href, class: "pj-link" }, `${decides.ask} \u203a`)) : null,
     spentDown && d.verdict !== "short" && !unknownYet ? ui.h("p", {}, spentDown) : null,
-    // (simple first, review P21: at 320 px the filled button was under three paragraphs and off the first screen. The answer, then
-    // what it rests on and the one action; the bad-run line follows)
-    // what the answer rests on, in one line, and the page's one filled button to the card under the hero (owner's request
-    // 2026-11-11: check the numbers before changing the plan); with nothing saved on file "Add what you own" stays the filled one.
-    // A line that names a number not counted yet (the money left over, a match missed) is a hint worth money: never folded (R9 6)
-    restsLine ? ui.h("p", { class: "small", dataset: /not counted yet/.test(restsLine) ? { worth: "" } : null }, restsLine) : null,
     // money taken out of a 401(k) or IRA before 59½ (gap design #38): the extra 10% the answer already holds, and the page with
     // the ways around it; a hint worth money, so never folded
     earlyLine,
-    // (simple first, round 2: one action under the answer; the deeper pages are rows of "More on this" under the parts)
-    ui.row(unknownYet ? ui.h("a", { class: ss ? "btn secondary" : "btn", href: "#/balance/net-worth" }, "Add what you own ›") : checkButton,
-      unknownYet ? checkButton : null),
-    // the most it can pay a month even in a bad run of years (or, spent the same every year, what would last), filled in after
-    // the first paint; with nothing saved on file there is no such figure to show
-    unknownYet ? null : careLine,
-    // the years the answer covers, then what it guesses or does not count yet (see above)
-    startsLine,
     // spending that eases with age, when the person set it (gap design #4): the figures above are where spending starts
     easeLine,
     doubtLine,
+    // the one filled button before the tries (critic of uc/c1, P4: under them it fell off the first screen for a couple)
+    actions,
+    tries,
   ));
   // the card directly under the answer, folded: the filled button opens it (spec part D: two levels at most)
   if (lvCard) root.append(lvCard);
   // (with nothing saved on file the four figures would all read $0 or 0%: left out until there is something to measure)
   const tiles = unknownYet ? null : ui.row(
-    ui.stat("At retirement", money(d.atRetirement.totalReal), `${d.atRetirement.year}, in today's dollars`),
+    ui.stat("At retirement", moneyR(d.atRetirement.totalReal), `${d.atRetirement.year}, in today's dollars`),
     careStat,
     // all the income that comes in that year, named by what it is (recheck 2026-11-05: "Guaranteed income ... Social Security,
     // pensions, a partner's pay" read 203% for a couple whose rent and dividends were in it), against that year's spending and
     // health cover (the health line is spending too)
     ui.stat("Paid by income", d.coverage !== null ? fmt.pct(d.coverage, 0) : "-", `of the first retirement year's spending${healthOn ? " and health insurance" : ""}${d.coverageFrom?.length ? `, from ${listOf(d.coverageFrom)}` : ": nothing comes in that year but savings"}`),
-    ui.stat(`Left in ${d.atEnd.year}`, money(Math.max(0, d.atEnd.totalReal)), d.atEnd.totalReal > 0 ? "today's dollars" : "nothing"),
+    ui.stat(`Left in ${d.atEnd.year}`, moneyR(Math.max(0, d.atEnd.totalReal)), d.atEnd.totalReal > 0 ? "today's dollars" : "nothing"),
   );
-  const years = d.rows.map((r) => r.year);
-  const chart = unknownYet ? null : [
-    ui.h("h3", {}, "Money over the years, in today's dollars"),
-    lineChart({ years, series: [{ values: d.rows.map((r) => r.totalReal) }], marks: [{ year: d.atRetirement.year, label: "retire" }], label: "balance over the years" }),
-    // (R-A8: a page title in the middle of a sentence read as a question); the two pages as outlined links (spec part D)
-    // the deeper pages, each a question, close this part (gap design #1: the page keeps to five rows that open, so the row "More
-    // on this" made way for "Things that will happen"; its two links to the range around the line were here already)
-    ui.h("p", { class: "muted small" }, "One line, at expected returns. Go deeper into your own answer: each question has a page of its own."),
-    ui.h("div", { class: "row lv-deeper" },
-      ui.h("a", { class: "btn secondary", href: "#/scenarios/goal-seek" }, alreadyRetired ? "What would change it ›" : "Could you stop sooner? What would change it ›"),
-      noCare ? null : steady ? ui.h("a", { class: "btn secondary", href: "#/retirement/monte-carlo" }, "Chance the money lasts ›") : ui.h("a", { class: "btn secondary", href: "#/retirement/withdrawal-strategy" }, "How much to take out ›"),
-      ui.h("a", { class: "btn secondary", href: "#/scenarios/sensitivity" }, "What matters most? ›"),
-      ui.h("a", { class: "btn secondary", href: "#/scenarios/compare" }, "Try two plans side by side ›"),
-      ui.h("a", { class: "btn secondary", href: "#/retirement/historical" }, "What if history repeated? ›"),
-      // only when retirement starts before someone who owns a 401(k) or IRA is 59½ (gap design #38)
-      early?.before ? ui.h("a", { class: "btn secondary", href: "#/retirement/early-access" }, "Money before 59½ ›") : null),
-  ];
+  // the average-markets answer, and the chance at the plan's own figure: in the fold with the four figures (j3-04)
+  const avgLine = avgText && !(d.verdict === "short") ? ui.h("p", {}, avgText) : null;
+  // the deeper pages, each the question it answers (docs/OPTIONAL.md "More on this"; j3-07: they sat inside "5 more numbers"):
+  // at most five; "Money before 59½" takes the place of "two plans side by side" when retirement starts before 59½
+  const deeper = unknownYet ? [] : [
+    { href: "#/scenarios/goal-seek", ask: stop.nobody ? "What would change it?" : "Could you stop sooner?" },
+    noCare ? null : steady ? { href: "#/retirement/monte-carlo", ask: "How likely is it to last?" } : { href: "#/retirement/withdrawal-strategy", ask: "How much to take out?" },
+    { href: "#/scenarios/sensitivity", ask: "What matters most?" },
+    early?.before ? { href: "#/retirement/early-access", ask: "Money before 59½?" } : { href: "#/scenarios/compare", ask: "How do two plans compare?" },
+    { href: "#/retirement/historical", ask: "What if history repeated?" },
+  ].filter(Boolean);
   // the loans the spending holds (buildInputs `loans`): each paid as a fixed amount until Debts' payoff, then gone; the tax and
   // insurance inside a mortgage's payment stay. Said in plain sentences after the figure (compute spendingLoanWords; fix round 1,
   // 2026-11-11: one sentence with brackets inside brackets, and a loan-only figure no other page shows). A rental's loan is said
@@ -462,7 +511,7 @@ export function render(root, ctx) {
   const loanLines = spendingLoanWords(d.inputs, money, { planEnds });
   const typedHolds = d.spendingSource === "typed" && !d.health?.fromSetup && loanLines.length > 0;
   const spendFrom = d.health?.fromSetup ? "the figure from Set up my plan" : d.spendingSource === "expenses" ? "today's expenses" : typedHolds ? "the figure you typed" : "";
-  const spendWords = `${money(d.spendingYearly)} a year in today's dollars${spendFrom ? `, ${spendFrom}` : ""}${spendFrom && d.health?.removedMonthly > 0 ? ` less ${money(d.health.removedMonthly)} a month of health insurance` : ""}${healthOn ? ", on top of health insurance" : d.health?.included ? ", health insurance included" : ""}${loanLines.length ? `. ${loanLines.join(" ")}` : ""}${d.inputs.ease ? `${loanLines.length ? " " : ". "}${easeWords(d.inputs.ease, { endYear: d.inputs.endYear, nowYear: d.inputs.startYear, short: true })}` : ""}`;
+  const spendWords = `${money(d.spendingYearly)} a year in today's dollars${spendFrom ? `, ${spendFrom}` : ""}${spendFrom && d.health?.removedMonthly > 0 ? ` less ${money(d.health.removedMonthly)} a month of health insurance` : ""}${healthOn ? ", health insurance counted separately" : d.health?.included ? ", health insurance included" : ""}${loanLines.length ? `. ${loanLines.join(" ")}` : ""}${d.inputs.ease ? `${loanLines.length ? " " : ". "}${easeWords(d.inputs.ease, { endYear: d.inputs.endYear, nowYear: d.inputs.startYear, short: true })}` : ""}`;
   const intoList = ui.h("ul", { class: "records" }, [
       // the first adult who has stopped while a partner's pay comes in (seventh pass): their age on file is not when it starts
       // "You: retire at 65, plan to 95; your spouse: retires at 62, ..." (the first adult unnamed; round 7)
@@ -489,7 +538,7 @@ export function render(root, ctx) {
   const hap = happeningsPart(ctx, d, { money, unknownYet, nowAnswer, retireYear: d.atRetirement?.year ?? null, openSettingsAt: (name, e) => openSettingsAt(root, name, e) });
   if (hap?.how) intoList.append(hap.how);
   root.append(parts(ctx,
-    unknownYet ? null : { id: "numbers", kind: "more", n: careLine2 ? 5 : 4, noun: "numbers", one: "number", body: [careLine2, tiles, chart] },
+    unknownYet ? null : { id: "numbers", kind: "more", n: 4, noun: "numbers", one: "number", body: [avgLine, steady && d.verdict === "short" ? careLine : null, careLine2, tiles].filter(Boolean) },
     hap?.part ?? null,
     { id: "how", kind: "how", body: [notesLine, intoList] }));
   // a line just saved, added or removed under "Things that will happen": its green line is brought into view in this drawing, so
@@ -503,6 +552,323 @@ export function render(root, ctx) {
   const settings = settingsCard(ctx, d);
   root.append(settings);
   openAsked(ctx, settings);
+  // "More on this" at the foot: a card off the path, one shut row on a step of it (links(); R6, S16)
+  const more = deeper.length ? links(ctx, deeper) : null;
+  if (more) root.append(more);
+}
+
+// ---- the answer's picture, the chips that try a figure, nothing saved, Social Security (usability review 2026-11-26, uc/c1) --------
+/** The money over the years, small (about 120 px on a phone: j3-04, j3-07), with the year work stops marked. */
+function smallChart(d, moneyR) {
+  const rows = d.rows ?? [];
+  const r = d.atRetirement;
+  return lineChart({ years: rows.map((x) => x.year), series: [{ values: rows.map((x) => x.totalReal) }], height: 120,
+    marks: r && r.year > (d.inputs?.startYear ?? 0) ? [{ year: r.year, label: "retire" }] : [],
+    label: `Money over the years, in today's dollars: ${moneyR(rows[0]?.totalReal ?? 0)} now${r ? `, ${moneyR(r.totalReal)} in ${r.year}` : ""}, ${moneyR(Math.max(0, d.atEnd?.totalReal ?? 0))} in ${d.atEnd?.year}` });
+}
+/** The picture with words that say what it is (critic of uc/c1, P11: a line under "500k, 1M" and nothing else on screen). */
+const chartBox = (ui, d, moneyR) => ui.h("div", { class: "pj-chart" }, ui.h("p", { class: "small muted pj-chart-cap", "aria-hidden": "true" }, "Your savings each year, in today's dollars"), smallChart(d, moneyR));
+
+/**
+ * Nothing saved for retirement (j1-retire-nonanswer): what starting would do, in one sentence with a real figure (startSaving,
+ * the plan's own growth), and chips "$50 / $100 / $200 a month" that redraw it; nothing is saved. A quiet way to say there is
+ * something after all.
+ */
+function startBlock(ctx, d, { money }) {
+  const { ui } = ctx;
+  const I = d.inputs ?? {};
+  const first = d.retireBy && !d.retireBy.nobody ? d.people.find((p) => p.id === d.retireBy.id) ?? d.people[0] : d.people[0];
+  const ageNow = (I.startYear ?? 0) - (first?.birthYear ?? 0), stopAge = first?.retireAge ?? 65;
+  const years = (first?.birthYear ?? 0) + stopAge - (I.startYear ?? 0);
+  const box = ui.h("div", { class: "pj-start" });
+  const line = ui.h("p", { class: "lede", "aria-live": "polite" });
+  const say = () => line.replaceChildren(startWords({ age: ageNow, stopAge, monthly: startMonthly, money,
+    value: startSaving({ monthly: startMonthly, years, stocks: I.returns?.stocks, bonds: I.returns?.bonds, inflation: I.rates?.inflation, share: I.rates?.stocksNow }) }));
+  const chips = ui.h("div", { "data-not-money": "" });   // the app's own presets: readable with amounts hidden (P7)
+  const draw = () => chips.replaceChildren(choice(ctx, { id: "start-monthly", label: "Try a monthly amount", value: startMonthly,
+    presets: START_CHIPS.map((v) => ({ value: v, label: `${money(v)} a month` })), onPick: (v) => { startMonthly = v; say(); draw(); } }));
+  say(); draw();
+  box.append(line, chips, ui.h("p", { class: "small" }, "If you have some saved: ", ui.h("a", { href: "#/balance/net-worth", class: "pj-link" }, "Add what you own ›")));
+  return box;
+}
+
+/**
+ * The Social Security not counted yet, as one row under the answer (p8-projection-top-notice-above-answer): "Sam's Social
+ * Security is not counted yet. Add it ›" on its first line and a quiet "Sam won't get it" under it, both at the text's left
+ * edge (critic of uc/c1, P10, G1). "Won't get it" is saved as Get started's own "none", as ss-notice.js saves it, with the
+ * kit's Undo. Amber only when the headline would change with it (lastsWithoutSs: not standing, and an answer to change: never
+ * under "Nothing saved for retirement yet"); otherwise a plain row. Its green line, after the save, is drawn here next time.
+ */
+function ssRow(ctx, d, missing) {
+  const { ui, store, plan, fmt } = ctx;
+  if (ssPending) {
+    const p = ssPending;
+    ssPending = null;
+    return p.putBack ? ui.notice("ok", p.text) : ui.notice("ok", p.text, p.undo ? { undo: p.undo, undone: (r) => { ssPending = { text: ui.undoneWords ? ui.undoneWords(r, "Put back: Social Security is not counted yet, as before.") : "Put back.", putBack: true }; } } : {});
+  }
+  if (!missing.length) return null;
+  const adults = (plan.household?.people ?? []).filter((p) => p.role !== "dependent");
+  const one = missing.length === 1 && adults.length > 1 ? missing[0] : null;
+  const who = one ? `${nameOf(one.name)} Social Security is` : missing.length === 1 && isYou(missing[0].name) ? "Your Social Security is" : "Social Security is";
+  const wont = one ? `${isYou(one.name) ? "I" : one.name} won't get it` : missing.length > 1 ? "We won't get it" : "I won't get it";
+  let stands = null;
+  try { stands = savingsUnknown(d) ? true : lastsWithoutSs(plan, { today: fmt.today(), proj: d }); } catch { stands = null; }
+  const names = missing.map((m) => m.name).filter(Boolean).join(" and ");
+  const save = () => {
+    const pend = { text: `Saved: no Social Security for ${names || "you"}. Change it on the Social Security page.` };
+    ssPending = pend;
+    const write = (p) => { p.guide = p.guide ?? {}; p.guide.setup = p.guide.setup ?? {}; p.guide.setup.ss = p.guide.setup.ss ?? {}; for (const m of missing) p.guide.setup.ss[m.id] = "none"; };
+    if (ui.undoable) { const u = ui.undoable(store, write); if (u) pend.undo = u; } else store.update(write);
+  };
+  const words = [ui.h("span", { class: "pj-ss-say" }, `${who} not counted yet. `, ui.h("a", { href: "#/retirement/social-security", class: "pj-link" }, "Add it ›")),
+    ui.h("button", { type: "button", class: "secondary pj-quiet pj-ss-wont", onClick: save }, wont)];
+  if (stands) return ui.h("div", { class: "small pj-ss", dataset: { ss: "" } }, ...words);
+  const n = ui.notice("warn", words);
+  n.classList?.add?.("pj-ss");
+  return n;
+}
+
+/** The headline's verdict once the bad-run check is in (`c`: careful.js's answer, its `planned` the chance at the plan's own
+ * spending): under 6 in 10 it says so, between 6 and 9 in 10 "It lasts in most cases, not all", else the average-markets
+ * verdict. The page's own headline and a try's use the same rule (critic of uc/c1, P1: a try read "It lasts, just" where the
+ * page, once it was kept, read "Lasts in about 4 of 10 pretend futures"). */
+function turnedHead(average, c) {
+  if (!c || !(c.yearly > 0) || !Number.isFinite(c.planned)) return average;
+  return c.planned < 0.6 ? `Lasts ${chanceWords(c.planned, { exact: false })}` : c.planned < 0.9 ? "It lasts in most cases, not all" : average;
+}
+const lcFirst = (t) => String(t ?? "").replace(/^./, (x) => x.toLowerCase());
+
+/**
+ * "Stop work at" and "Spend each month" under the answer (j3-02, j3-08, j3-10): chips that try a figure on a copy of the plan
+ * and draw that answer in place of the real one (realBox hidden, tryBox shown); nothing is saved. Under the row just tapped one
+ * live line says what the try does ("The money lasts if Pat stops at 62 and Lee at 65. In a bad run of years ...") with an
+ * outlined "Keep Pat 62" (naming everything it writes) and "Back to my plan" directly under it (critic P5). Keep writes the tried
+ * figures through ui.undoable and the next drawing says so in the headline's own words with the kit's Undo.
+ * Two adults still working: when the plan has them stopping the same year and the partner's age is our guess, one row moves both
+ * ("Both stop in 2031 (Pat 62, Lee 60). Different years"); otherwise each row moves only the person it names, and "Both in the
+ * same year" is the one tap (critic P2). A "(now)" chip puts back the plan's own age (P3). Nobody working: only the spending
+ * row. Working: the spending row is one quiet tap away ("Try other spending"), so the card stays short (P4).
+ */
+function triesArea(ctx, d, { money, moneyR, stop, spendNow, realBox, tryBox, nowAnswer, spendFrom, nowHead = null, onHead = [] }) {
+  const { ui, fmt, plan } = ctx;
+  const today = fmt.today();
+  const nowYear = d.inputs?.startYear ?? Number(String(today).slice(0, 4));
+  const area = ui.h("div", { class: "pj-tries" });
+  const byId = Object.fromEntries((d.people ?? []).map((p) => [p.id, p]));
+  const lead = stop.nobody ? null : stop.people[0], partner = stop.nobody ? null : stop.people[1] ?? null;
+  const leadP = lead ? byId[lead.id] : null, partP = partner ? byId[partner.id] : null;
+  const ageNow = (p) => nowYear - p.birthYear;
+  // the figure a month the box holds now (before health insurance), and the chips' first one
+  const base = Math.round(Number(spendNow) > 0 ? Number(spendNow) : (d.spendingYearly ?? 0) / 12);
+  const fromToday = spendFrom === "today" || spendFrom === "list";
+  // one row moves both only where the plan already has them stopping the same year and the partner's age is our guess (P2)
+  const together0 = !!partner && lead.year === partner.year && partner.guessed;
+  const t = () => (trial && trial.route === ctx.route ? trial : (trial = { route: ctx.route, ages: {}, split: !together0, spend: null, last: null, spendOpen: false }));
+  const split = () => (trial && trial.route === ctx.route ? trial.split : !together0);
+  const ageOf = (w) => trial?.ages?.[w.id] ?? w.age;
+  const agesMoved = () => !!trial && stop.people.some((w) => trial.ages[w.id] !== undefined && trial.ages[w.id] !== w.age);
+  const spendMoved = () => !!trial && trial.spend !== null && trial.spend !== undefined && Math.round(trial.spend) !== base;
+  const changed = () => agesMoved() || spendMoved();
+  const setAge = (x, w, a) => { if (a === w.age) delete x.ages[w.id]; else x.ages[w.id] = a; };
+  // the partner in the same year as the lead's (tried) age, never before they are a year older
+  const align = (x) => { if (partner) setAge(x, partner, Math.max(ageNow(partP) + 1, leadP.birthYear + ageOf(lead) - partP.birthYear)); };
+  const writeTry = (draft, x) => {
+    for (const [id, age] of Object.entries(x.ages ?? {})) { const q = (draft.household?.people ?? []).find((p) => p.id === id); if (q && age !== stop.people.find((w) => w.id === id)?.age) q.retirementAge = age; }
+    if (x.spend !== null && x.spend !== undefined && Math.round(x.spend) !== base) saveSpendingFigure(draft, x.spend, spendNow);
+  };
+  const who = (w) => NameIn(w.name);
+  const reading = () => {
+    if (!lead || !partner) return "";
+    const ya = leadP.birthYear + ageOf(lead), yb = partP.birthYear + ageOf(partner);
+    if (!split()) return agesMoved() ? `Both stop in ${ya} (${who(lead)} ${ageOf(lead)}, ${nameIn(partner.name)} ${ageOf(partner)}).` : `${NameIn(partner.name)} stops the same year.`;
+    return agesMoved() ? `${who(lead)} ${verbFor(lead.name, "stops", "stop")} in ${ya} (${ageOf(lead)}), ${nameIn(partner.name)} in ${yb} (${ageOf(partner)}).` : "";
+  };
+  const movedPeople = () => stop.people.filter((w) => trial.ages[w.id] !== undefined && trial.ages[w.id] !== w.age);
+  const keepWords = () => {
+    const parts = [];
+    const ages = movedPeople();
+    if (ages.length) parts.push(ages.map((w, i) => (i ? `${nameIn(w.name)} at ${trial.ages[w.id]}` : `${who(w)} ${verbFor(w.name, "stops", "stop")} at ${trial.ages[w.id]}`)).join(" and "));
+    if (spendMoved()) parts.push(`spending in retirement ${money(trial.spend)} a month`);
+    return parts;
+  };
+  // the button names everything it writes (P2, G4): "Keep 62" for one adult, "Keep Pat 62, Lee 60", "Keep $3,050 a month"
+  const keepLabel = () => {
+    const parts = movedPeople().map((w) => (stop.people.length > 1 || (d.people?.length ?? 1) > 1 ? `${NameIn(w.name)} ${trial.ages[w.id]}` : String(trial.ages[w.id])));
+    if (spendMoved()) parts.push(`${money(trial.spend)} a month`);
+    return `Keep ${parts.join(", ")}`;
+  };
+  const wasWords = () => {
+    const parts = [];
+    const ages = movedPeople();
+    if (ages.length) parts.push(ages.map((w) => `${nameIn(w.name)} at ${w.age}`).join(" and "));
+    if (spendMoved()) parts.push(fromToday ? "spending as you spend today" : `spending ${money(base)} a month`);
+    return parts.join("; ");
+  };
+  const keep = () => {
+    if (!changed()) return;
+    const x = trial, said = keepWords(), was = wasWords();
+    trial = null;
+    const pend = { text: `Saved: ${said.join("; ")}.`, before: nowAnswer, was };
+    keptPending = pend;
+    if (ui.undoable) { const u = ui.undoable(ctx.store, (draft) => writeTry(draft, x)); if (u) pend.undo = u; } else ctx.store.update((draft) => writeTry(draft, x));
+  };
+  // the live line under the row just tapped, filled by drawTry
+  let resultLine = null;
+  const letGo = () => { trial = null; draw("back"); drawTry(); };
+  /** The tried answer, drawn like the real one: headline with its age (checked against bad years first, as the page's own is),
+   * the sentence, health once, the picture, how long; and the same answer said in the live line under the chips. */
+  const drawTry = () => {
+    const on = changed();
+    realBox.hidden = on; realBox.style.display = on ? "none" : "";
+    tryBox.hidden = !on; tryBox.style.display = on ? "" : "none";
+    if (!on) { tryBox.replaceChildren(); return; }
+    const copy = structuredClone(plan);
+    writeTry(copy, trial);
+    let dt = null;
+    try { dt = compute(copy, { today, showHealth: true, estimates: true }); } catch { dt = null; }
+    if (!dt?.ready) { tryBox.replaceChildren(ui.h("p", {}, "That could not be worked out. Try another figure.")); resultLine?.replaceChildren("That could not be worked out. Try another figure."); return; }
+    const st = stopWho(dt.people, dt.inputs.startYear, () => true);
+    const core = dt.verdict === "short" ? `Runs out in ${dt.shortYear}` : dt.strategy !== "fixed-real" ? "Your spending moves with markets" : dt.verdict === "on track" ? "The money lasts" : "It lasts, just";
+    const sp = spendSay(monthShown(dt.spendingYearly), { retired: st.nobody, from: dt.spendingSource === "expenses" ? "today" : "typed", money });
+    const planned = monthShown(dt.spendingYearly);
+    const lede = ui.h("p", { class: "lede", "aria-live": "polite" });
+    const head = ui.h("h1", {});
+    const steadyT = dt.strategy === "fixed-real" && dt.verdict !== "short" && dt.affordable >= 1;
+    const line = resultLine;
+    if (steadyT) {
+      // the same chance check as the page's own headline, with the same waiting words (P1)
+      head.setAttribute?.("aria-busy", "true"); head.style.color = "var(--muted)";
+      head.append("Checking your plan against bad years...");
+      lede.append(`${sp} Even in a bad run of years your money could pay about `, barOf(ui, "$5,700"), " a month.");
+      line?.replaceChildren(busyWords(ui, "Working it out. "), barOf(ui, "The money lasts if Pat stops at 62"));
+      let inputs = null;
+      try { inputs = buildInputs(copy, { today }).inputs ?? null; } catch { inputs = null; }
+      whenWorked(ctx, lede, { key: keyOf(["careful", today, 0, inputs]), steps: () => (inputs ? carefulSettled(copy, (q) => buildInputs(q, { today }).inputs ?? null, { legacy: 0, chance: CAREFUL_CHANCE }) : null) },
+        (c) => {
+          const words = headWords(turnedHead(core, c), dt, st);
+          const bad = badRunWords(c && c.yearly > 0 ? monthlyOf(c.yearly) : null, money, planned);
+          head.replaceChildren(words); head.removeAttribute?.("aria-busy"); head.style.color = "";
+          lede.replaceChildren(`${sp} ${bad}`);
+          line?.replaceChildren(`${words}. ${bad}`);
+        });
+    } else {
+      const words = headWords(core, dt, st);
+      head.append(words);
+      const say = dt.verdict === "short" ? `If markets do as well as average, the money runs out in ${dt.shortYear}${dt.affordable >= 1 ? `, and the most it can pay is about ${moneyR(dt.affordable / 12)} a month` : ""}.` : `If markets do as well as average, it could pay about ${moneyR(dt.affordable / 12)} a month.`;
+      lede.append(`${sp} ${say}`);
+      line?.replaceChildren(`${words}. ${say}`);
+    }
+    const hs = healthOnceWords(dt.health, money);
+    tryBox.replaceChildren(...[
+      ui.h("p", { class: "small", dataset: { trying: "" } }, ui.h("strong", {}, "Trying: "), `${keepWords().join("; ")}. Nothing is saved unless you keep it.`),
+      head,
+      lede,
+      hs ? ui.h("p", { class: "small" }, hs) : null,
+      chartBox(ui, dt, moneyR),
+      ui.h("p", { class: "small" }, planToWords(dt)),
+    ].filter(Boolean));
+  };
+  // the green line after "Keep", in the headline's own words, with the kit's Undo (j3-10; P1: "lasts to the end" stood under
+  // "Lasts in about 4 of 10 pretend futures")
+  let kept = null;
+  if (keptPending) {
+    const p = keptPending;
+    keptPending = null;
+    if (p.putBack) kept = ui.notice("ok", p.text);
+    else {
+      const headSpan = ui.h("span", {}, nowHead ? `Now: ${lcFirst(headWords(nowHead, d, stop))}.` : "");
+      if (!nowHead) onHead.push((h) => headSpan.replaceChildren(`Now: ${lcFirst(headWords(h, d, stop))}.`));
+      const b = p.before, a = nowAnswer;
+      const diff = b?.lasts && a?.lasts ? (a.endReal ?? 0) - (b.endReal ?? 0) : 0;
+      const left = Math.abs(diff) >= 100 ? ` About ${moneyR(Math.abs(diff))} ${diff > 0 ? "more" : "less"} left at ${a.endAge} than before, if markets do as well as average.` : "";
+      kept = ui.notice("ok", [`${p.text} `, headSpan, left], p.undo ? { undo: p.undo, undone: (r) => { keptPending = { text: ui.undoneWords ? ui.undoneWords(r, `Put back: ${p.was}, as before.`) : `Put back: ${p.was}, as before.`, putBack: true }; } } : {});
+    }
+  }
+  // after a redraw the tapped control has the focus again (P16): a keyboard or screen reader goes on from where it was
+  const refocus = (sel) => { const el = sel ? area.querySelector?.(sel) : null; el?.focus?.(); };
+  const pressedIn = (id) => `[data-choice="${id}"] [aria-pressed="true"]`;
+  const plainChips = (node, labels) => { for (const b of node.querySelectorAll?.("button") ?? []) if (labels.includes(b.textContent)) b.setAttribute("data-not-money", ""); return node; };
+  const resultBlock = () => {
+    resultLine = ui.h("p", { class: "pj-result", "aria-live": "polite" });
+    return ui.h("div", { class: "pj-result-box" }, resultLine,
+      ui.h("div", { class: "row pj-keep" }, ui.h("button", { type: "button", class: "btn secondary", onClick: keep }, keepLabel()), ui.h("button", { type: "button", class: "btn secondary", onClick: letGo }, "Back to my plan")));
+  };
+  const draw = (focus = null) => {
+    const rows = [];
+    resultLine = null;
+    const after = (where) => (changed() && (trial.last ?? "lead") === where ? resultBlock() : null);
+    const put = (where) => { const r = after(where); if (r) rows.push(r); };
+    if (lead) {
+      const presets = stopChips(lead.age, ageNow(leadP));
+      if (presets.length > 1) {
+        const lab = partner ? `${who(lead)} ${verbFor(lead.name, "stops", "stop")} work at` : "Stop work at";
+        rows.push(ui.h("div", { class: "field", dataset: { stopAt: "" } }, ui.h("span", { class: "field-label" }, lab),
+          choice(ctx, { id: "stop-at", label: lab, value: ageOf(lead), presets,
+            own: { type: "number", label: "Stop at age", min: ageNow(leadP) + 1, max: 80, whole: true },
+            onPick: (a) => {
+              const x = t();
+              x.last = "lead";
+              // "(now)" puts back the plan's own ages (P3); one row moves both only in the same-year reading (P2)
+              if (a === lead.age && !x.split) x.ages = {};
+              else { setAge(x, lead, a); if (!x.split) align(x); }
+              draw(pressedIn("stop-at")); drawTry();
+            } })));
+        put("lead");   // the result right under the row tapped (P5)
+        // the partner's own row is one quiet tap away until it is wanted (simple first: two rows of chips stood open for every
+        // couple, and the first view went over its budget)
+        const partnerOpen = !!trial?.partnerOpen || (trial?.ages?.[partner?.id] !== undefined);
+        if (partner && split() && !partnerOpen) {
+          rows.push(ui.h("p", { class: "small pj-reading", dataset: { partnerOpen: "" } }, ui.h("button", { type: "button", class: "secondary pj-quiet", dataset: { openPartner: "" }, "aria-expanded": "false",
+            onClick: () => { t().partnerOpen = true; draw(pressedIn("stop-partner")); } }, `Change ${nameOf(partner.name)} age too`)));
+        }
+        if (partner && split() && partnerOpen) {
+          const lab2 = `${NameIn(partner.name)} ${verbFor(partner.name, "stops", "stop")} work at`;
+          rows.push(ui.h("div", { class: "field", dataset: { stopPartner: "" } }, ui.h("span", { class: "field-label" }, lab2),
+            choice(ctx, { id: "stop-partner", label: lab2, value: ageOf(partner), presets: stopChips(partner.age, ageNow(partP)),
+              own: { type: "number", label: "Stop at age", min: ageNow(partP) + 1, max: 80, whole: true },
+              onPick: (a) => { const x = t(); x.last = "partner"; setAge(x, partner, a); draw(pressedIn("stop-partner")); drawTry(); } })));
+          put("partner");
+        }
+        // the reading of both years, and the one tap to the other way of trying: "Different years" / "Both in the same year"
+        // (split: only once an age is tried; the same year: always, so "Different years" can be found)
+        if (partner && (!split() || agesMoved())) {
+          const toggle = ui.h("button", { type: "button", class: "secondary pj-quiet", dataset: { split: "" }, "aria-pressed": split() ? "true" : "false",
+            onClick: () => {
+              const x = t();
+              x.split = !x.split;
+              x.last = "lead";
+              // Different years: the partner goes back to their own age; the same year: lined up with the lead, and said so (P14)
+              if (x.split) { delete x.ages[partner.id]; x.partnerOpen = true; } else { align(x); x.partnerOpen = false; }
+              draw("[data-split]"); drawTry();
+            } }, split() ? "Both in the same year" : "Different years");
+          const r = reading();
+          rows.push(ui.h("p", { class: "small muted pj-reading" }, r ? `${r} ` : null, toggle));
+        }
+      }
+    }
+    // the spending row: open for a household where nobody works (the one thing to try), else one quiet tap away
+    const spendOpen = stop.nobody || !lead || !!trial?.spendOpen || spendMoved();
+    if (spendOpen) {
+      const v = trial?.spend ?? base;
+      const ch = choice(ctx, { id: "spend-month", label: "Spend each month", value: v,
+        presets: [{ value: base, label: fromToday ? "As today" : `${money(base)} (now)` }, { value: base + 500, label: "+$500" }, { value: base + 1000, label: "+$1,000" }],
+        own: { type: "money", label: "Spend each month", min: 0, max: SPEND_MONTHLY_CEILING, blank: true, placeholder: Math.round(base).toLocaleString("en-US") },
+        onPick: (val) => { const x = t(); x.last = "spend"; x.spend = Math.round(val) === base ? null : val; draw(pressedIn("spend-month")); drawTry(); } });
+      rows.push(ui.h("div", { class: "field", dataset: { spendTry: "" } }, ui.h("span", { class: "field-label" }, "Spend each month"), plainChips(ch, ["+$500", "+$1,000"])));
+    } else {
+      rows.push(ui.h("p", { class: "small pj-reading" }, ui.h("button", { type: "button", class: "secondary pj-quiet", dataset: { spendOpen: "" }, "aria-expanded": "false",
+        onClick: () => { t().spendOpen = true; draw(pressedIn("spend-month")); } }, "Try other spending")));
+    }
+    const res = after("spend");
+    if (res) rows.push(res);
+    area.replaceChildren(...[kept, ...rows].filter(Boolean));
+    if (focus === "back") refocus(area.querySelector?.(pressedIn("stop-at")) ? pressedIn("stop-at") : pressedIn("spend-month"));
+    else if (focus) refocus(focus);
+  };
+  draw();
+  drawTry();
+  if (kept) afterPaint(() => { if (kept.isConnected) kept.scrollIntoView?.({ block: "center" }); });
+  return area;
 }
 
 // ---- Things that will happen (gap design #1; modules/retirement/happenings.js holds the sums and the words) --------------------
@@ -569,7 +935,7 @@ function happeningsPart(ctx, d, { money, unknownYet, nowAnswer, retireYear = nul
     const p = hapPending;
     const words = w ? `${p.text} Your retirement answer: ${w}.` : p.text;
     notice = p.putBack ? ui.notice("ok", ui.undoneWords ? ui.undoneWords(p.putBack, words) : words)
-      : ui.notice("ok", words, p.undo ? { undo: p.undo, undone: (r) => { hapPending = { text: `Put back: ${p.said}.`, before: nowAnswer, putBack: r }; } } : {});
+      : ui.notice("ok", words, p.undo ? { undo: p.undo, undone: (r) => { hapPending = { text: p.back ?? `Put back: ${p.said}.`, before: nowAnswer, putBack: r }; } } : {});
     hapPending = null;
   }
   // the green line of the last save goes once the person moves on to another form, or a save is refused: next to a red line it
@@ -631,8 +997,8 @@ function happeningsPart(ctx, d, { money, unknownYet, nowAnswer, retireYear = nul
         form.append(ui.notice("error", no.words));
         return false;
       }
-      hapPending = { text: `${was ? "Saved" : "Added"}: ${sayAfter(rec)}.`, before: before() };
-      store.update((p) => { saveHappening(p, rec); });
+      hapPending = { text: `${was ? "Saved" : "Added"}: ${sayAfter(rec)}.`, before: before(), back: was ? `Put back: ${sayOf(was)}, as before.` : `Taken out again: ${sayAfter(rec)}.` };
+      saveWithUndo(ctx, hapPending, (p) => { saveHappening(p, rec); });
     }, { submitLabel: was ? "Save" : "Add it", onCancel: close });
     if (kind === "less") {
       // the pay kept while working less: two chips, or a share typed (docs/OPTIONAL.md R23); kept here until the form is saved
@@ -722,8 +1088,8 @@ function happeningsPart(ctx, d, { money, unknownYet, nowAnswer, retireYear = nul
     choice(ctx, { id: "countGoals", label: "Goals with a date", value: rt.countGoals === true ? "in" : "out",
       presets: [{ value: "out", label: "Leave them out" }, { value: "in", label: `Take them from savings when due · ${goalsN} goal${goalsN === 1 ? "" : "s"}` }],
       onPick: (v) => {
-        hapPending = { text: v === "in" ? "Saved. Goals with a date now come out of savings when due." : "Saved. Goals with a date are left out again.", before: before() };
-        store.update((p) => { p.retirement = p.retirement ?? {}; if (v === "in") p.retirement.countGoals = true; else delete p.retirement.countGoals; });
+        hapPending = { text: v === "in" ? "Saved. Goals with a date now come out of savings when due." : "Saved. Goals with a date are left out again.", before: before(), back: v === "in" ? "Put back: goals with a date are left out, as before." : "Put back: goals with a date come out of savings, as before." };
+        saveWithUndo(ctx, hapPending, (p) => { p.retirement = p.retirement ?? {}; if (v === "in") p.retirement.countGoals = true; else delete p.retirement.countGoals; });
       } }),
     goalsLine ? ui.h("p", { class: "muted small" }, goalsLine) : null) : null;
   const skippedN = fx?.items.filter((x) => x.skipped).length ?? 0;
@@ -850,22 +1216,40 @@ function settingsCard(ctx, d) {
     // "Retirement settings saved." showed, 4,000 px under the answer); a plain "saved" goes after 4 seconds, one with the answer stays
     let w = "";
     try { w = settingsBefore ? answerChangeWords(settingsBefore, answerOf(plan, { today: fmt.today() }), (n) => fmt.money(n, plan.meta.currency), { still: false }) : ""; } catch { w = ""; }
-    const n = ui.notice("ok", w ? `${pending} Your retirement answer: ${w}.` : pending);
+    // (an object since the usability review of 2026-11-26, j3-10: the save carries the kit's Undo, so its line stays until the
+    // person moves on; a plain "Put back" goes after 4 seconds)
+    const p = typeof pending === "string" ? { text: pending } : pending;
+    const words = w && !p.putBack ? `${p.text} Your retirement answer: ${w}.` : p.text;
+    const n = p.undo && !p.putBack ? ui.notice("ok", words, { undo: p.undo, undone: (r) => { pending = { text: ui.undoneWords ? ui.undoneWords(r, "Put back: the retirement settings as before.") : "Put back.", putBack: true }; settingsBefore = null; } }) : ui.notice("ok", words);
     out.append(n);
-    if (!w) setTimeout(() => n.remove(), 4000);
+    if (!w && !p.undo) setTimeout(() => n.remove(), 4000);
     pending = null; settingsBefore = null;
   }
   // the box shows what the plan counts before health cover (figureMonthly; fourth pass, 2026-11-02): a typed figure as it is,
   // or Get started's own less the health insurance among today's bills that the health line replaces
   const spendNow = d.figureMonthly ?? (Number(rt.spendingMonthly) > 0 ? Number(rt.spendingMonthly) : null);
-  const less = d.health?.fromSetup && d.health.removedMonthly > 0 ? `: Get started's figure from today's bills, less ${fmt.money(Math.round(d.health.removedMonthly), plan.meta.currency)} a month of health insurance` : "";
+  // the month a person spends now, said first under the box: "$2,550, what you spend today: about $2,550 a month ($30,600 a year)."
+  const todayMonthly = d.ready ? monthShown(d.spendingYearly) : 0;
+  const amountWords = (n) => Math.round(n).toLocaleString("en-US");
+  const monthYear = todayMonthly > 0 && spendNow ? `Now: about ${fmt.money(todayMonthly, plan.meta.currency)} a month (${fmt.money(roundShown(d.spendingYearly), plan.meta.currency)} a year). ` : "";
+  const less = d.health?.fromSetup && d.health.removedMonthly > 0 ? ` (today's bills less ${fmt.money(Math.round(d.health.removedMonthly), plan.meta.currency)} a month of health insurance)` : "";
   // each way judged on its own run (review D2), as How much to take out does
   const ways = d.ready ? wayOptions(plan, { today: fmt.today() }, { inputs: d.inputs }) : wayOptionsFor(null, rt.strategy ?? "fixed-real");
   // (the four ways only: a plan on one of How much to take out's two named rules has it listed too)
   const waysLeft = Object.keys(STRATEGIES).length - ways.filter((w) => STRATEGIES[w.value]).length;
   const FIELDS = [
     // the help follows the box under Health cover: before cover (the plan adds it), or cover included (you said so)
-    { key: "spendingMonthly", label: "Spending in retirement, a month", type: "money", min: 0, max: SPEND_MONTHLY_CEILING, help: rt.healthIncluded === true ? "today's dollars, health insurance included (you said so just below); leave blank to use today's expenses" : `today's dollars, before health insurance (the plan adds it)${less}; leave blank to use today's expenses${(d.inputs?.loans ?? []).length ? ". A loan payment in this figure still stops when the loan is paid off, whatever you type" : ""}` },
+    // (usability review 2026-11-26, j3-08: the box stood empty while the answer spoke in years; today's figure shows grey in it, the
+    // month said first. Grey as a placeholder, not the kit's `guess`: a blank box saves blank, today's spending, as before)
+    { key: "spendingMonthly", label: "Spending in retirement, a month", type: "money", min: 0, max: SPEND_MONTHLY_CEILING, placeholder: !spendNow && todayMonthly > 0 ? amountWords(todayMonthly) : undefined,
+      // (blank: one sentence with the figure once, "Blank means what you spend today: about $2,550 a month ($30,600 a year), before
+      // health insurance."; critic of uc/c1, P15b: 45 words with the figure twice)
+      help: (() => {
+        const loan = (d.inputs?.loans ?? []).length ? " A loan payment in this figure still stops when the loan is paid off, whatever you type." : "";
+        const hi = rt.healthIncluded === true ? "health insurance included (you said so just below)" : `before health insurance${less}`;
+        if (!spendNow && todayMonthly > 0) return `Blank means what you spend today: about ${fmt.money(todayMonthly, plan.meta.currency)} a month (${fmt.money(roundShown(d.spendingYearly), plan.meta.currency)} a year), ${hi}.${loan}`;
+        return `${monthYear}Today's dollars, ${hi}; leave blank to use what you spend today.${loan}`;
+      })() },
     // the box that says what the figure above holds, right under it and saved with it (it sat in the list of what goes in, saved on
     // a tap; simple first, 2026-11-13). Only where the health line is drawn, as before
     healthShown(d) ? { key: "healthIncluded", label: "My spending figure already includes health insurance", type: "checkbox" } : null,
@@ -898,9 +1282,9 @@ function settingsCard(ctx, d) {
       const said = easeSaveWords({ rate: easeWas, age: ageWas }, easeSave);
       if (said) named.push(said);
     }
-    pending = `Retirement settings saved${named.length ? `: ${named.join("; ")}` : ""}.`;
+    pending = { text: `Retirement settings saved${named.length ? `: ${named.join("; ")}` : ""}.` };
     try { settingsBefore = d.ready && !savingsUnknown(d) ? answerOf(plan, { today: fmt.today() }) : null; } catch { settingsBefore = null; }
-    store.update((p) => {
+    saveWithUndo(ctx, pending, (p) => {
       // a figure typed here, other than the one shown, is the household's own: no longer Get started's (retireAuto), taken as typed
       saveSpendingFigure(p, v.spendingMonthly ?? null, spendNow);
       p.retirement = { ...(p.retirement ?? {}), ...kept };
@@ -1070,7 +1454,8 @@ function leversCard(ctx, d, list, { unknownYet, money, notice = null, leftJust =
   const lazy = !unknownYet && d.verdict === "on track";
   const intro = ui.h("p", { class: "muted small" }, unknownYet
     ? "Nothing saved for retirement is on file, so the plan cannot say yet. These are the things it does not count:"
-    : "The numbers this answer uses, whose each one is, and what one change would do if markets do as well as average.");
+    // (usability review 2026-11-26, j4-03: "whose each one is" was not English; "(today's dollars)" stood on every line)
+    : "The numbers behind this answer, and what changing one would do. \"Usual figure\" means we filled it in; you can make it yours. All figures are in today's dollars.");
   // a grey record as tall as a filled one, for each row that will show (at most five)
   const bar = (w, h = "0.8em") => ui.h("span", { "aria-hidden": "true", style: { display: "block", width: w, maxWidth: "100%", height: h, borderRadius: "4px", background: "var(--line-2)", margin: "6px 0" } });
   // three rows (simple first, owner 2026-11-12), but never a number that is not counted yet (a match missed, the money left over:
@@ -1088,7 +1473,9 @@ function leversCard(ctx, d, list, { unknownYet, money, notice = null, leftJust =
   // its title pinned in the check's list), so it behaves like every other fold (usability review 2026-11-26): the Settings tick
   // "Show how answers are worked out" opens it, a person's own tap is kept on this phone, its line is the helper's status
   const notCounted = list.rows.filter((r) => r.tag === "missing").length;
-  const card = part(ctx, { id: "levers", kind: "how", title: "What this answer rests on", card: true, says: notCounted ? `${notCounted} not counted` : `${list.rows.length} numbers`, body });
+  // its line holds what the hero's "This answer rests on 9 numbers ..." said (usability review 2026-11-26, j3-04): our guesses and
+  // what is not counted, both when they fit the 20 characters a line may hold ("2 guesses, 2 missing"), else what is not counted
+  const card = part(ctx, { id: "levers", kind: "how", title: "What this answer rests on", card: true, says: restsStatus(list), body });
   card.classList?.add("lv");
   // the heading the hero's button and ?check=1 bring the focus to
   const head = card.querySelector?.(".fold-title") ?? null;
@@ -1237,7 +1624,8 @@ function leversCard(ctx, d, list, { unknownYet, money, notice = null, leftJust =
       ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, x.label), ui.h("span", { class: "pill" }, TAGS[x.tag])),
       ui.h("div", { class: "rec-sub" }, x.value),
       changed[x.key] ? ui.h("p", { class: "small", style: { margin: "4px 0 0" } }, ui.h("strong", {}, "You just changed this: "), changed[x.key], ".") : null,
-      x.effects?.length ? ui.h("div", { class: "lv-eff small" }, x.effects.map((t) => ui.h("p", {}, t))) : null,
+      // (the intro says "in today's dollars" once: j4-03)
+      x.effects?.length ? ui.h("div", { class: "lv-eff small" }, x.effects.map((t) => ui.h("p", {}, String(t).replace(/ \(today's dollars\)/g, "")))) : null,
       x.note ? ui.h("p", { class: "muted small", style: { margin: "4px 0 0" } }, x.note) : null,
       acts.length ? ui.h("div", { class: "rec-foot" }, ...acts) : null].filter(Boolean));
     return li;
@@ -1264,6 +1652,19 @@ function leversCard(ctx, d, list, { unknownYet, money, notice = null, leftJust =
   return card;
 }
 const SHOWN_ROWS = 3;
+/**
+ * The line of "What this answer rests on" (usability review 2026-11-26, j3-04): what is not counted ("2 not counted", the word the
+ * card's own tags use: "2 missing" beside rows marked "Not counted" was two words for one thing, critic of uc/c1 G2, P15c), else
+ * our guesses ("2 we guessed", "our guess"), or how many numbers it holds ("6 numbers"). One count, so it stays one short line
+ * beside the title (R25: "2 guesses, 2 not counted" is longer than 20 characters and wrapped the title at 390 px).
+ */
+export function restsStatus(list) {
+  const rows = list?.rows ?? [];
+  const missing = rows.filter((r) => r.tag === "missing").length, guess = rows.filter((r) => r.tag === "guess").length;
+  if (missing) return `${missing} not counted`;
+  if (guess) return guess === 1 ? "our guess" : `${guess} we guessed`;
+  return `${rows.length} numbers`;
+}
 // under a figure tried on the card: what the line assumes, and what waits for "Keep this" (the simulated markets are not run
 // for a trial)
 const TRY_NOTE = "This assumes markets do about average. The answer at the top, and the chance of getting through bad years, are worked out again once you keep this.";
@@ -1298,7 +1699,7 @@ function leftoverPanel(ctx, x, money, close, { unknown = false } = {}) {
     const total = Math.round(x.total * 100) / 100;
     if (choice === "spend") {
       leftPending = { text: "Saved: the money left over each month is counted as spent, as before.", before, unknown };
-      ctx.store.update((draft) => applyLeftover(draft, { answer: "spend", monthly: total, today, personId: x.leadId }));
+      saveWithUndo(ctx, leftPending, (draft) => applyLeftover(draft, { answer: "spend", monthly: total, today, personId: x.leadId }));
       return;
     }
     const amount = Number(v.amount);
@@ -1309,7 +1710,7 @@ function leftoverPanel(ctx, x, money, close, { unknown = false } = {}) {
     // (in the bank it is not saving out of pay: the month's left-over stays as it is, and the money is counted for later; M3)
     leftPending = { text: choice === "bank" ? `Saved: ${fmt.money(amount, plan.meta.currency)} a month stays in ${acct?.name ?? fresh.name}${acct ? "" : " (a new account at $0, on Net worth)"}, counted for later.`
       : `Saved: ${fmt.money(amount, plan.meta.currency)} a month into ${acct?.name ?? fresh.name}${acct ? "" : " (a new account at $0, on Net worth)"}.`, before, unknown };
-    ctx.store.update((draft) => applyLeftover(draft, { answer: choice, monthly: total, amount, accountId: acct?.id ?? null, newAccount: acct ? null : { id: ui.uid(), ...fresh }, personId: x.leadId, today }));
+    saveWithUndo(ctx, leftPending, (draft) => applyLeftover(draft, { answer: choice, monthly: total, amount, accountId: acct?.id ?? null, newAccount: acct ? null : { id: ui.uid(), ...fresh }, personId: x.leadId, today }));
   };
   const draw = () => {
     const kids = [
@@ -1345,16 +1746,22 @@ function keepLeftover(ctx, x, money) {
   if ((x.rowMonthly ?? 0) > x.total + 0.5) return;
   const before = (() => { try { return answerOf(plan, { today: fmt.today() }); } catch { return null; } })();
   leftPending = { text: `Saved: still right. We will ask again in a year, or when the ${money(x.total)} left over changes by a lot.`, before };
-  ctx.store.update((draft) => { if (draft.retirement?.leftover) { draft.retirement.leftover.on = fmt.today(); draft.retirement.leftover.monthly = Math.round(x.total * 100) / 100; } });
+  saveWithUndo(ctx, leftPending, (draft) => { if (draft.retirement?.leftover) { draft.retirement.leftover.on = fmt.today(); draft.retirement.leftover.monthly = Math.round(x.total * 100) / 100; } });
 }
 /** "Lower it to $1,120" / "Stop counting it": the answered row brought down to what is left over now, or taken out (B3, B7). */
 function lowerNow(ctx, x, to, money) {
   const { fmt, plan } = ctx;
   const before = (() => { try { return answerOf(plan, { today: fmt.today() }); } catch { return null; } })();
   leftPending = { text: to > 0 ? `Saved: ${money(to)} a month is counted now (it was ${money(x.rowMonthly ?? 0)}).` : `Saved: the ${money(x.rowMonthly ?? 0)} a month is no longer counted.`, before };
-  ctx.store.update((draft) => lowerLeftover(draft, to, { today: fmt.today(), total: x.total }));
+  saveWithUndo(ctx, leftPending, (draft) => lowerLeftover(draft, to, { today: fmt.today(), total: x.total }));
 }
 const listWords = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+/** One save that moves the answer, made so one tap takes it back (usability review 2026-11-26, j3-10): through ui.undoable when the
+ * kit has it (Goal seek's "Use age N" does the same), its Undo kept on `pend` for the green line the next drawing shows. */
+function saveWithUndo(ctx, pend, write) {
+  if (typeof ctx.ui.undoable === "function") { const u = ctx.ui.undoable(ctx.store, write); if (u) pend.undo = u; }
+  else ctx.store.update(write);
+}
 
 /** The card opened (a fold under an answer on track), brought to the top of the screen and its heading focused. */
 function openLevers(card, { smooth = false } = {}) {

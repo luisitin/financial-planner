@@ -137,7 +137,9 @@ test("UX 1: Plan summary says 'not known yet' when retirement savings were not e
   const plan = renterDebtPlan();
   const proj = await text("retirement/projection", plan);
   const sum = await text("reports/plan-summary", plan);
-  if (/We don't know yet/.test(proj)) {
+  // (usability review 2026-11-26: the page's heading for it is "Nothing saved for retirement yet")
+  assert.match(proj, /Nothing saved for retirement yet/);
+  {
     assert.match(sum, /Retirement: not known yet/);
     assert.ok(!/the money runs out in|Chance it lasts/.test(sum), sum.slice(0, 600));
   }
@@ -147,10 +149,12 @@ test("UX 2, 3: Will the money last? links read as part of the sentence; a past r
   const p = src("modules/retirement/projection/view.js");
   // with no savings on file the way on is one filled "Add what you own ›" button now (stress test 2026-11-11, F4)
   // (the inline links stay inline, 44 px tall and, with 4 px a side, 44 px wide even for "Ages ›": z1 fix round, critic P5)
-  assert.ok(p.includes('"Add what you own ›"') && p.includes(".pj-link { display: inline; padding: 14px 4px; margin: -14px -4px; }"));
+  // (usability review 2026-11-26: with nothing saved the filled way on is "Start saving ›", and "Add what you own ›" an inline
+  // link; the years the plan covers are said in ages, "We plan until Ruth is 100, Sam 97 (2054).")
+  assert.ok(p.includes('"Start saving ›"') && p.includes('"Add what you own ›"') && p.includes(".pj-link { display: inline; padding: 14px 4px; margin: -14px -4px; }"));
   assert.ok(p.includes('["(on the ", ui.h("a"') && p.includes('" page)"'));
   const t = await text("retirement/projection", retiredCouplePlan());
-  assert.ok(/Retirement has already begun \(Ruth at 72\)/.test(t) && !/Social Security already paid/.test(t), t.slice(0, 500));
+  assert.ok(/We plan until Ruth is 100, Sam 97 \(2054\)\./.test(t) && !/Social Security already paid/.test(t), t.slice(0, 500));
 });
 
 test("UX 4, 5: the Dashboard names who still needs Social Security, and one goal is 'Goal'", async () => {

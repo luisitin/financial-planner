@@ -80,9 +80,15 @@ const SAID_SEL = SAID_ATTRS.map((a) => `[${a}]`).join(",");
 const covered = new WeakMap();     // a text node -> { was, now }: what it said, and the dots put in its place
 const coveredSaid = new WeakMap(); // an element -> { [attribute]: { was, now } }: the same for its spoken words
 let watcher = null, printing = false;
-/** Inside a box a person types in or picks from: left as it is (a form opened on purpose shows its own boxes). */
+/** Inside a box a person types in or picks from: left as it is (a form opened on purpose shows its own boxes). Also an
+ * amount the app offers as a preset, not the person's money ("+$500", "$100 a month"), marked data-not-money: masked, three
+ * chips read "$•••" alike and could not be told apart (critic of uc/c1, P7). */
 function inBox(node) {
-  for (let p = node.parentNode; p && p.nodeType === 1; p = p.parentNode) if (SKIP.has(String(p.tagName).toUpperCase()) || p.isContentEditable) return true;
+  for (let p = node.parentNode; p && p.nodeType === 1; p = p.parentNode) {
+    if (SKIP.has(String(p.tagName).toUpperCase()) || p.isContentEditable) return true;
+    const own = typeof p.getAttribute === "function" ? p.getAttribute("data-not-money") : null;
+    if (own !== null && own !== undefined) return true;
+  }
   return false;
 }
 function cover(node) {

@@ -198,6 +198,14 @@ test("the pass over the screen covers $1,234, €12.50 and $2.4M, leaves 2026 an
   assert.deepEqual(texts(body), ["You own $9,999", ...before.slice(1)]);
 });
 
+test("an amount the app offers as a preset (data-not-money) stays readable; the person's own amounts beside it are covered (uc/c1, P7)", () => {
+  fresh();
+  const { el } = tree();
+  const body = el("BODY", el("DIV", { "data-not-money": "" }, el("BUTTON", "+$500"), el("BUTTON", "$100 a month")), el("BUTTON", "$7,000 (now)"), el("P", "about $94,600 at 65"));
+  L.coverAll(body);
+  assert.deepEqual(texts(body), ["+$500", "$100 a month", "$••• (now)", "about $••• at 65"]);
+});
+
 test("what a screen reader says for a thing (aria-label, title) is covered too, follows a later change, and is put back", () => {
   fresh();
   const { el } = tree();

@@ -72,7 +72,7 @@ test("Withholding check's page says the estimate in its headline and how it is w
   assert.doesNotMatch(await draw(p), /our estimate/i);
 });
 
-test("Will the money last?: the answer marks retirement spending taken from today's expenses \"(our estimate)\", once (critic F3)", async () => {
+test("Will the money last?: the answer says retirement spending taken from today's expenses is \"what you spend today\", once (critic F3; usability review 2026-11-26)", async () => {
   const L = await import("../qa/first-view-lib.mjs");
   const app = await L.loadApp();
   const textOf = (el) => (el.data !== undefined && !el.tagName ? el.data : el.tagName === "STYLE" ? "" : (el.childNodes ?? []).map(textOf).join(" ")).replace(/\s+/g, " ");
@@ -81,6 +81,8 @@ test("Will the money last?: the answer marks retirement spending taken from toda
   assert.doesNotMatch(await draw(p), /our estimate/, "a figure is set: nothing is ours");
   p.retirement.spendingMonthly = 0;
   const t = await draw(p);
-  assert.match(t, /(you plan to spend \$[\d,]+ \(our estimate\)\.|\$[\d,]+ a year( on top of health insurance)? \(our estimate\) runs out in \d{4})/);
-  assert.equal(t.match(/our estimate/g).length, 1, "said once, beside the figure");
+  // (usability review 2026-11-26, j4-02: the answer's sentence says where the figure comes from, in a month: "what you spend today")
+  assert.match(t, /You plan to spend about \$[\d,]+ a month, what you spend today\./);
+  assert.equal(t.match(/a month, what you spend today\./g).length, 1, "said once, in the answer's sentence");
+  assert.doesNotMatch(t, /our estimate/);
 });

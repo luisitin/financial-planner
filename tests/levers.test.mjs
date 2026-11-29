@@ -161,7 +161,8 @@ test("returns are never offered as a fix: the growth row checks, shows both ways
     for (const x of all(r)) for (const a of x.acts) assert.doesNotMatch(a.label, /raise|higher return|more return/i);
     const g = row(r, "growth");
     if (!g) continue;
-    assert.deepEqual(g.acts.map((a) => a.label), ["Check ›"]);
+    // (usability review 2026-11-26, j4-03: the link says what it does)
+    assert.deepEqual(g.acts.map((a) => a.label), [g.tag === "yours" ? "Change it ›" : "See where this comes from ›"]);
     assert.deepEqual(g.alts.map((a) => a.say), ["Careful 6%", "Hopeful 8%"]);
     assert.match(g.note, /Nobody can choose this/);
   }
@@ -245,7 +246,8 @@ test("?check=1 lands on the card once per arrival: open, scrolled to, its headin
     assert.ok(card, "the card is on the page");
     assert.equal(calls.filter(([k, el]) => k === "scroll" && el === card).length, 1, "brought into view once");
     assert.equal(calls.filter(([k, el]) => k === "focus" && el === card.__head).length, 1, "its heading focused");
-    assert.match(r.text(), /This answer rests on 9 numbers/);
+    // (usability review 2026-11-26, j3-04: the hero's "This answer rests on 9 numbers ..." is the card's own line now)
+    assert.match(card.querySelector(".fold-status").textContent, /^(\d+ guesses?, \d+ missing|\d+ not counted)$/);
     assert.match(r.text(), /Check the numbers behind this ↓/);
     // the same arrival drawn again (a save on this page): not brought back
     calls.length = 0;
@@ -259,7 +261,7 @@ test("?check=1 lands on the card once per arrival: open, scrolled to, its headin
   } finally { Object.assign(FakeElement.prototype, { scrollIntoView: was.scroll, focus: was.focus }); }
 });
 
-test("the page's one filled button is 'Check the numbers behind this'; with nothing saved, 'Add what you own' stays the filled one", async () => {
+test("the page's one filled button is 'Check the numbers behind this'; with nothing saved, 'Start saving' (usability review 2026-11-26, j1)", async () => {
   const { renderPage } = await import("../qa/fixtures/fake-dom.mjs");
   const url = pathToFileURL(path.join(ROOT, "modules/retirement/projection/view.js")).href;
   // (a chip is outlined: the ways to add one under "Things that will happen", gap design #1, are chips inside a shut part)
@@ -268,10 +270,11 @@ test("the page's one filled button is 'Check the numbers behind this'; with noth
   assert.deepEqual(filled(j.root), ["Check the numbers behind this ↓"]);
   const sam = personas.finishSetup("sam", personas.sam(T), T);
   const s = await renderPage(url, sam, T, { computeOf: { "overview/next-best-action": nbaCompute } });
-  assert.deepEqual(filled(s.root), ["Add what you own ›"]);
-  assert.match(s.text(), /Check the numbers behind this ↓/);
-  // the go-deeper questions (the two range pages among them) are links, outlined
-  for (const t of ["What matters most? ›", "Try two plans side by side ›", "What if history repeated? ›", "Chance the money lasts ›"]) assert.ok(j.root.all().some((e) => e.tagName === "A" && e.textContent === t && /secondary/.test(e.className)), t);
+  assert.deepEqual(filled(s.root), ["Start saving ›"]);
+  assert.match(s.text(), /If you have some saved: Add what you own ›/);
+  // the deeper pages are "More on this" at the foot, each row the question it answers (j3-07)
+  const more = j.root.all().find((e) => e.dataset?.links !== undefined);
+  for (const t of ["What matters most?", "How do two plans compare?", "What if history repeated?", "How likely is it to last?"]) assert.ok(more.all().some((e) => e.tagName === "A" && e.textContent.startsWith(t)), t);
   assert.doesNotMatch(j.text(), /Two more pages, Chance the money lasts and If history repeated, show/);
 });
 
