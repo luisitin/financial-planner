@@ -1,6 +1,6 @@
-# Manifest (2026-11-29 21:45 UTC)
+# Manifest (2026-11-29 23:20 UTC)
 
-Shared branch tip when this was made: 521adb8; main: 521adb8
+Shared branch tip when this was made: 440d728; main: 521adb8
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
@@ -216,6 +216,35 @@ tree: 8663-470f-3a26-dccb-e8be-15ac-b4ad-05f5-86cd-3aa1
   5d9b7eb Monthly check-in: save today's totals in place
   c47e32b What to do with spare money: the answer, three steps, the rest one tap away
 
+### code/uxb/ud2/d1/wt
+worktree: $SP/uxb/ud2/d1/wt
+base (a commit on the shared branch): 521adb8
+head when packaged: 63e14cc
+commits above base: 5 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 329b-c932-3b30-2190-4201-5b7d-d37e-256f-9876-4798
+  63e14cc Invariance of track ud-d1 against c4e226f
+  fbfca50 One short step name, twin page names told apart, a what-if's kept typing
+  d3634ab Debts is listed under Debt on All pages and in Help, as in the menu
+  5ecc4a9 A guess the page itself moved in a save is said on that page
+  60ef050 The way on leads to the next page of the topic, then back to the plan by name
+
+### code/uxb/ue/e1/wt
+worktree: $SP/uxb/ue/e1/wt
+base (a commit on the shared branch): 521adb8
+head when packaged: 521adb8
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: e26b-b76e-3ee7-21bc-0aa2-854c-18dc-d07f-8467-551d
+
+### code/uxb/ue/e2/wt
+worktree: $SP/uxb/ue/e2/wt
+base (a commit on the shared branch): 521adb8
+head when packaged: 521adb8
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: e26b-b76e-3ee7-21bc-0aa2-854c-18dc-d07f-8467-551d
+
 ### code/w1/build-forms
 worktree: $SP/w1/build-forms
 base (a commit on the shared branch): ee09f6e
@@ -379,6 +408,14 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/ud/d3/wt/commits/0009-Needs-attention-one-start-on-a-new-phone-pills-under.patch
 - code/uxb/ud/d3/wt/commits/0010-Goals-say-by-when-and-why-they-wait.patch
 - code/uxb/ud/d3/wt/commits/0011-Catalog-names-two-Overview-pages-as-their-menu-does.patch
+- code/uxb/ud2/d1/wt/BASE.txt
+- code/uxb/ud2/d1/wt/commits/0001-The-way-on-leads-to-the-next-page-of-the-topic-then-.patch
+- code/uxb/ud2/d1/wt/commits/0002-A-guess-the-page-itself-moved-in-a-save-is-said-on-t.patch
+- code/uxb/ud2/d1/wt/commits/0003-Debts-is-listed-under-Debt-on-All-pages-and-in-Help-.patch
+- code/uxb/ud2/d1/wt/commits/0004-One-short-step-name-twin-page-names-told-apart-a-wha.patch
+- code/uxb/ud2/d1/wt/commits/0005-Invariance-of-track-ud-d1-against-c4e226f.patch
+- code/uxb/ue/e1/wt/BASE.txt
+- code/uxb/ue/e2/wt/BASE.txt
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
 - code/w1/build-place/BASE.txt
@@ -618,10 +655,14 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/ux/synth/themes/UI-UNDO.md
 - sp/ux/walk-wf.js
 - sp/uxb/claim-ub.py
+- sp/uxb/claim-ue.py
 - sp/uxb/claim-ux.py
 - sp/uxb/mk-uc2.py
 - sp/uxb/mk-ud.py
+- sp/uxb/mk-ud2.py
+- sp/uxb/mk-ue.py
 - sp/uxb/prep-uc2.sh
+- sp/uxb/prep-ud2.sh
 - sp/uxb/ua-args.json
 - sp/uxb/ua/a1/build.md
 - sp/uxb/ua/a1/critic-guard.md
@@ -716,12 +757,19 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ud/d3/design-log.md
 - sp/uxb/ud/d3/design.md
 - sp/uxb/ud/d3/fix.md
+- sp/uxb/ud2-args.json
+- sp/uxb/ud2/d1/build.md
+- sp/uxb/ud2/d1/design-log.md
+- sp/uxb/ud2/d1/design.md
+- sp/uxb/ue-args.json
 - sp/uxb/ux-fix-batch-2.js
 - sp/uxb/ux-fix-batch-ua.js
 - sp/uxb/ux-fix-batch-ub.js
 - sp/uxb/ux-fix-batch-uc.js
 - sp/uxb/ux-fix-batch-uc2.js
 - sp/uxb/ux-fix-batch-ud.js
+- sp/uxb/ux-fix-batch-ud2.js
+- sp/uxb/ux-fix-batch-ue.js
 - sp/uxb/ux-fix-batch-wf_4823a96a-aa7.js
 - sp/uxb/ux-review-lean.js
 - sp/uxb/ux-review-wave-1-wf_9fafe5bd-37b.js

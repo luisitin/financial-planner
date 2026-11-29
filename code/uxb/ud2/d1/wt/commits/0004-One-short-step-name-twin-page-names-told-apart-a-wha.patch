@@ -1,0 +1,282 @@
+From fbfca50 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 18:39:15 +0000
+Subject: [PATCH 4/5] One short step name, twin page names told apart, a
+ what-if's kept typing
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+The path's step for the yearly required amount is 'Required withdrawals' everywhere
+(journeys.js, Your plan's rows, search), one line in the top bar at 390 px. Two offered
+pages with one title say after it what each is in the menu ('Emergency fund · how long
+it lasts', '· your goal'; core/search.js TWINS). Typing put back where nothing can be
+saved says 'Still here from last time. Clear it' (core/place.js, words in shell-words
+KEPT); a saving form keeps 'Not saved yet. Undo my typing'.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                       |  1 +
+ core/app.js                        |  7 +++--
+ core/place.js                      | 22 +++++++++++-----
+ core/search.js                     | 17 ++++++++++++-
+ core/shell-words.js                |  3 +++
+ modules/overview/guide/README.md   |  4 +--
+ modules/overview/guide/compute.js  |  2 +-
+ modules/overview/guide/journeys.js |  2 +-
+ modules/overview/plan/README.md    |  2 +-
+ tests/ud-d1-way-on.test.mjs        | 41 ++++++++++++++++++++++++++++++
+ 10 files changed, 87 insertions(+), 14 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 6908200..4015b39 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -20,6 +20,7 @@
+ - [design:claude-b] Refinance says both sides of an offer at the top, amber when the long run costs more: the invented family's 5.5% over 30 years reads "$475 less a month, but $86,476 more interest and 10 years 10 months longer." (it was in the small print of the fourth tile), and the green line after Compare names the offer instead of repeating the sentence under it.
+ - [design:claude-b] Pay off debts leads with what is true today: the invented family reads "All paid off by January 2046" at the payments they make now, and the better way is offered under it with its saving ("Once a debt is paid off, keep paying its payment onto the next one: debt-free by March 2039 and $67,514 less interest." and Save plan). Paying more is one tap: "+$50", "+$100", "+$200" each say their month and what they save (the invented renter: "+$100: Mar 2030, saves $2,961"), save at once with an Undo; the order waits inside "How this is worked out"; no green ticks beside debts years from paid; the headline keeps to three figures; rates show as typed (3.75%, not 3.8%).
+ - [design:claude-b] Debts has its own short form: pick the kind (Credit card, Car loan, Mortgage, Student loan, Other), type what you owe, what you pay a month and the rate, and tap Add it; the name is optional. A first card no longer takes three pages (the invented renter: "Visa card added: $2,400 owed, $75 a month at 22.9%." with an Undo, right where the list is), and Credit cards' "Add your first card" opens the same form and comes back. It saves exactly what the old two forms saved.
++- [design:claude-b] Three small ones: the plan's step for the yearly amount retirees must take out is called "Required withdrawals" everywhere (it was "The yearly amount the law requires", two to three lines in the top bar of a small phone); the two pages called "Emergency fund" say which is which in the menu ("· how long it lasts", "· your goal"); and a what-if box that comes back after a reload (the Mortgage page's "Extra each month: $300") says "Still here from last time. Clear it" instead of "Not saved yet. Undo my typing" on a page with nothing to save.
+ - [design:claude-b] Debts is now under Debt on All pages and in Help too, first, as the menu has it (it stays under Own and owe as well); All pages' top line reads "158 pages, by topic." so the first screen says no more than before.
+ - [design:claude-b] A save that moves one of our guesses on the page you are on now says so even when the page itself wrote the new guess: changing a store card's rate on Debts from 29.9% to 9.9% adds "Our guess for credit card payment went from $70 a month to $40 a month." to the green line (the invented family of Ana and Bo).
+ - [design:claude-b] The quiet row at the foot of a page now leads on inside the topic you are in: Holdings ends "Next in Investments: Allocation ›", Annuities "Next in Retirement: How much to take out ›", Import with 12 lines to sort "Next: sort the 12 waiting ›"; the last page of a topic leads back by name ("Back to your plan: Your month ›" for the invented family of Ana and Bo, "Back to your plan ›" once the plan is done), and "step 2 of 8" is said only on a step. On an empty plan a page offers the next page only when it can show something (Settings to Assumptions), else the one "Set up my plan ›".
+diff --git a/core/app.js b/core/app.js
+index 7e24f78..6dfe01d 100644
+--- a/core/app.js
++++ b/core/app.js
+@@ -14,7 +14,7 @@ import { router } from "./router.js";
+ import { features } from "./features.js";
+ import * as ui from "./ui/dom.js";
+ import * as fmt from "./format.js";
+-import { matchScore, closeShare, cleanQuery, words as queryWords, hasWords, bestMatches } from "./search.js";
++import { matchScore, closeShare, cleanQuery, words as queryWords, hasWords, bestMatches, twinWords } from "./search.js";
+ import { install as installTaps } from "./taps.js";
+ import { missing, fixCase } from "./address.js";
+ import { estimate, settle, mergeEstimators, guessesTouching } from "./estimate/index.js";
+@@ -118,8 +118,11 @@ function buildNav(filter) {
+   const q = filter.trim().toLowerCase();
+ 
+   // a row picked in the menu (data-via): it takes the open menu's place in the history (core/router.js)
++  // two offered pages with one title (Emergency fund) say after it what each is (b2-G3): never two rows that read the same
++  const offeredNow = [...modules.values()].filter((m) => isReady(m) && features.enabled(m) && isShown(m));
++  const twin = (m) => { const w = twinWords(m, offeredNow, (x) => GROUPS.find((g) => g.id === x.group)?.title ?? ""); return w ? ui.h("span", { class: "muted" }, ` · ${w}`) : null; };
+   const link = (m, extraClass = "") => ui.h("a", { href: `#/${m.group}/${m.id}`, class: `nav-link${isReady(m) ? "" : " planned"}${extraClass}`, dataset: { key: `${m.group}/${m.id}`, via: "menu" } },
+-    extraClass ? ui.h("span", { class: "ic" }, m.icon ?? "") : null, ui.h("span", {}, m.title), isReady(m) ? null : ui.h("span", { class: "soon" }, "soon"));
++    extraClass ? ui.h("span", { class: "ic" }, m.icon ?? "") : null, ui.h("span", {}, m.title, twin(m)), isReady(m) ? null : ui.h("span", { class: "soon" }, "soon"));
+ 
+   // Search ranking (design log 2026-09-15): page name hit = 0, topic name hit = 1,
+   // description-only hit = 2. Topics are ordered by their best hit, pages inside a topic too.
+diff --git a/core/place.js b/core/place.js
+index 6d1678d..1411bd2 100644
+--- a/core/place.js
++++ b/core/place.js
+@@ -7,6 +7,7 @@
+ // method or property off a form element (a box named `contains` or `target` shadows it): use the helpers below.
+ import { parse, hashOf, router } from "./router.js";
+ import { readAmount } from "./format.js";
++import { SAVES, KEPT } from "./shell-words.js";
+ 
+ // ---------------------------------------------------------------- pure rules (tests/place.test.mjs)
+ export const DAY = 24 * 3600 * 1000;
+@@ -496,22 +497,31 @@ let covered = null;   // { key, ks: Set of box keys, mark }
+  * leftover y2 (f), 2026-11-16: after every entry of a note was added, the note came back in the box with "Not saved yet"). */
+ let cleared = null;   // { key, ks: Set of box keys, mark }
+ // ---------------------------------------------------------------- cues: "Not saved yet"
+-function undoBtn(run) { const b = document.createElement("button"); b.type = "button"; b.className = "place-undo"; b.dataset.place = "undo"; b.textContent = "Undo my typing"; b.addEventListener("click", run); return b; }
++function undoBtn(run, words = KEPT.undo) { const b = document.createElement("button"); b.type = "button"; b.className = "place-undo"; b.dataset.place = "undo"; b.textContent = words; b.addEventListener("click", run); return b; }
++/** p4-notsaved-no-save (2026-11-26): typing put back on a page where nothing can be saved (a what-if: the Mortgage page's extra
++ * a month, Refinance's offer while it is only compared) is not "Not saved yet": there is no Save to press. Such a box or form
++ * says "Still here from last time." with "Clear it". A form saves when its own button's words do (shell-words SAVES: Add,
++ * Save, Update...); a box in no form saves when a button of its card does. */
++const savesBy = (b) => SAVES.test(textOf(b).replace(/^[\s+]+/, "").trim());
++const formSaves = (f) => { const b = submitOf(f); return !b || savesBy(b); };
++const boxSaves = (c) => { const card = up(c, ".card, section") ?? pageRoot(); return !card || $$(card, "button, input[type=submit]").some((b) => attr(b, "data-place") !== "undo" && savesBy(b)); };
+ function cueBox(c, undo) {
+   const host = up(c, "label") ?? parentOf(c);
+   if (!host || $1(host, ":scope > .place-cue")) return;
+-  const s = document.createElement("small"); s.className = "help place-cue"; s.dataset.place = "cue"; s.textContent = "Not saved yet";
++  const keeps = undo ? boxSaves(c) : !c.form || formSaves(c.form);
++  const s = document.createElement("small"); s.className = "help place-cue"; s.dataset.place = "cue"; s.textContent = keeps ? KEPT.cue : KEPT.here;
+   if (undo) {   // a box in no form (a note, a what-if box): its own way to put back what the page showed
+-    s.className = "help place-hint place-cue"; s.textContent = "Not saved yet. ";
+-    s.append(undoBtn(() => { quietly(() => { if (base.has(c)) { setVal(c, base.get(c)); c.dispatchEvent(new Event("input", { bubbles: true })); } }); s.remove(); remember(); dirty.delete(c); }));
++    s.className = "help place-hint place-cue"; s.textContent = `${keeps ? `${KEPT.cue}.` : KEPT.here} `;
++    s.append(undoBtn(() => { quietly(() => { if (base.has(c)) { setVal(c, base.get(c)); c.dispatchEvent(new Event("input", { bubbles: true })); } }); s.remove(); remember(); dirty.delete(c); }, keeps ? KEPT.undo : KEPT.clear));
+   }
+   Element.prototype.append.call(host, s);
+ }
+ function hint(f) {
+   if ($1(f, "[data-place=hint]")) return;
+   const host = $1(f, ".form-actions") ?? f;
+-  const s = document.createElement("small"); s.className = "help place-hint"; s.dataset.place = "hint"; s.textContent = "Not saved yet. ";
+-  s.append(undoBtn(() => undoTyping(f))); Element.prototype.append.call(host, s);
++  const keeps = formSaves(f);
++  const s = document.createElement("small"); s.className = "help place-hint"; s.dataset.place = "hint"; s.textContent = `${keeps ? `${KEPT.cue}.` : KEPT.here} `;
++  s.append(undoBtn(() => undoTyping(f), keeps ? KEPT.undo : KEPT.clear)); Element.prototype.append.call(host, s);
+ }
+ const quietly = (fn) => { restoring = true; try { fn(); } finally { restoring = false; } };
+ const fire = (c) => { c.dispatchEvent(new Event("input", { bubbles: true })); if (c.tagName === "SELECT" || c.type === "checkbox" || c.type === "radio") c.dispatchEvent(new Event("change", { bubbles: true })); };
+diff --git a/core/search.js b/core/search.js
+index 80b3380..2f1a6e8 100644
+--- a/core/search.js
++++ b/core/search.js
+@@ -36,6 +36,21 @@ export function normalize(s) {
+ export const STOPWORDS = new Set(["a", "an", "the", "of", "to", "in", "on", "for", "and", "or", "is", "are", "am", "be", "do", "does", "did", "have", "has", "had", "can", "could", "should", "would", "will", "what", "which", "where", "when", "how", "much", "many", "you", "your", "yours", "yourself", "it", "its", "this", "that", "there", "with", "about", "from", "page", "pages", "see", "show", "find", "look", "at", "up", "all", "get", "my", "me", "i"]);
+ export const words = (s) => normalize(s).split(" ").filter((w) => w && !STOPWORDS.has(w));
+ 
++/**
++ * Two pages share a title ("Emergency fund": how long your cash lasts, and the fund you are saving up): the menu says after
++ * each what it is, in a few words taken from its own purpose (b2-G3, 2026-11-26). A page not named here that shares its title
++ * with another offered page is told apart by its topic.
++ */
++export const TWINS = { "balance/liquidity": "how long it lasts", "goals/emergency-fund": "your goal" };
++/** The few words after a page's title in a list where another offered page has the same title, else "". `pages`: the
++ * offered pages ({ group, id, title }); `topicTitle(m)`: the topic's name. */
++export function twinWords(m, pages = [], topicTitle = () => "") {
++  if (!m) return "";
++  const same = pages.filter((x) => x && x !== m && x.title === m.title && `${x.group}/${x.id}` !== `${m.group}/${m.id}`);
++  if (!same.length) return "";
++  return TWINS[`${m.group}/${m.id}`] ?? String(topicTitle(m) ?? "").toLowerCase();
++}
++
+ /** The phrases people use for a page, beyond its name and its manifest's aliases (page key -> phrases). */
+ export const PLAIN = {
+   "balance/liquidity": ["emergency fund", "safety cushion", "cushion", "cash I can reach", "how long could we last", "lose my job", "job loss", "laid off"],
+@@ -70,7 +85,7 @@ export const PLAIN = {
+   "taxes/estimated": ["set aside for taxes", "set aside for tax", "tax savings", "save for taxes", "how much tax to save", "put aside for taxes", "taxes self employed", "pay my taxes myself"],
+   "career/side-income": ["set aside for taxes", "uneven income", "income goes up and down", "count on"],
+   "retirement/withdrawal-strategy": ["where to take money from", "how much to take out", "how much can we spend in retirement", "safe withdrawal", "4% rule", "withdraw from savings"],
+-  "retirement/rmd": ["the yearly amount the law requires", "required withdrawal", "required minimum distribution", "rmd", "must take out"],
++  "retirement/rmd": ["required withdrawals", "required withdrawal", "the yearly amount the law requires", "required minimum distribution", "rmd", "must take out"],
+   "overview/monthly-review": ["monthly check in", "check in", "once a month", "review the month", "monthly routine"],
+   "overview/alerts": ["what is wrong", "needs attention", "anything to fix", "what needs fixing"],
+   "overview/health-score": ["how healthy", "financial health", "grade my finances", "score"],
+diff --git a/core/shell-words.js b/core/shell-words.js
+index 4542a97..0dfcc77 100644
+--- a/core/shell-words.js
++++ b/core/shell-words.js
+@@ -109,6 +109,9 @@ export function droppedWords(f) {
+   const what = row ?? f.box;
+   return what ? `Dropped. ${what} stays as it was.` : "Dropped. Nothing was changed.";
+ }
++/** core/place.js: typing put back after a reload or Back. On a form or card that saves: "Not saved yet." and "Undo my typing";
++ * where nothing can be saved (a what-if: p4-notsaved-no-save): "Still here from last time." and "Clear it". */
++export const KEPT = Object.freeze({ cue: "Not saved yet", undo: "Undo my typing", here: "Still here from last time.", clear: "Clear it" });
+ /** The two ways on from that line. */
+ export const UNSAVED_WAYS = Object.freeze({ back: "Go back and add it ›", backSave: "Go back and save it ›", drop: "Let it go", dropped: "Dropped. Nothing was added." });
+ /** j3-09: the bottom note when the save's own line is partly on the screen: one word, not the same sentence twice. */
+diff --git a/modules/overview/guide/README.md b/modules/overview/guide/README.md
+index 5ccae74..3d62d81 100644
+--- a/modules/overview/guide/README.md
++++ b/modules/overview/guide/README.md
+@@ -111,7 +111,7 @@ Done checks in words (`journeys.js`):
+ 
+ | Guide | Steps (extras in brackets) | Done when |
+ |---|---|---|
+-| Build my plan (`plan`, "Your plan") | the questions, month, debts, cushion, cover, retirement, what would help, where to take money from, the yearly amount the law requires, home, college, tax: only those that apply to the household | `variant`/`partsFor` leave out the steps that do not apply; see "The path" |
++| Build my plan (`plan`, "Your plan") | the questions, month, debts, cushion, cover, retirement, what would help, where to take money from, required withdrawals, home, college, tax: only those that apply to the household | `variant`/`partsFor` leave out the steps that do not apply; see "The path" |
+ | Pay off what I owe | add, rates, order, [cards, student, one-loan] | a liability account; every loan and card with a balance has its details saved, a 0% one too (Liabilities' own `detail`); a payoff order saved; [looked, once rates are in; saved or looked; saved or looked, once rates are in, and shown only when Consolidation has two cards or loans it can roll together (not a mortgage or student loan) with one at 10% or more: its own pick] |
+ | Spend less, save more | income, accounts, spending, budget, cushion, [sort] | an income; a checking, savings, cash or card account; an expense or a bank row; an envelope or a 50/30/20 split; a goal named emergency / rainy day / cushion or with the 🛟 icon (Emergency fund's own test); [90% of bank rows sorted, or looked] |
+ | Buy a home | pay, afford, goal, [lenders, rent-buy, fit] | an income (first, so Home affordability can show a price range at once); its inputs saved; the house goal by Home affordability's own test (`goals/house` `isHouseGoal`: a down payment, the 🏠 icon or a home to buy, never repairs, paying it off or a trip home); [looked, shown only with loans or cards (Debt ratios works from today's debts, not the home just priced); saved or looked; looked] |
+@@ -216,7 +216,7 @@ is the `plan` journey (never `whole-plan`: a stored `journeys["whole-plan"].fini
+ one guide whose steps come and go with the household (`pathVariant` in journeys.js, cached by `partsFor` in compute.js).
+ - **Steps** (12 defined, 4 to 9 apply): answer the questions, your month, your debts (any card or loan but the mortgage), your
+   cash cushion, cover for your family (children or a second adult, pay on file, not retired), your retirement, what would help
+-  (the projection is tight or short), where to take money from (retired), the yearly amount the law requires (an adult is within
++  (the projection is tight or short), where to take money from (retired), required withdrawals (an adult is within
+   a year of the start age), the home you can afford (picked in the questions, or a home goal), college costs (children and a
+   college goal), this year's tax (pay or business income). Every step is look-only and passable: Next ticks it.
+ - **done / passed / complete**: done = a passing check, a Next tick or "does not apply"; passed = the person tapped Next on it (or
+diff --git a/modules/overview/guide/compute.js b/modules/overview/guide/compute.js
+index 8b72b01..f27af76 100644
+--- a/modules/overview/guide/compute.js
++++ b/modules/overview/guide/compute.js
+@@ -232,7 +232,7 @@ export const RESULT_ROWS = [
+   { key: "retire", group: 1, step: "retire", name: "Your retirement", page: "retirement/projection" },
+   { key: "fix-retire", group: 1, step: "fix-retire", name: "What would help", page: "scenarios/goal-seek" },
+   { key: "take-out", group: 1, step: "take-out", name: "Where to take money from", page: "retirement/withdrawal-strategy" },
+-  { key: "rmd", group: 1, step: "rmd", name: "The yearly amount the law requires", page: "retirement/rmd" },
++  { key: "rmd", group: 1, step: "rmd", name: "Required withdrawals", page: "retirement/rmd" },
+   { key: "goals", group: 2, name: "Your goals", page: "goals/goals", data: (p) => (p?.goals ?? []).length > 0 },
+   { key: "home", group: 2, step: "home", name: "The home you can afford", page: "goals/house" },
+   { key: "college", group: 2, step: "college", name: "College costs", page: "goals/education" },
+diff --git a/modules/overview/guide/journeys.js b/modules/overview/guide/journeys.js
+index 07baba9..6fc2a66 100644
+--- a/modules/overview/guide/journeys.js
++++ b/modules/overview/guide/journeys.js
+@@ -206,7 +206,7 @@ export const PATH_STEPS = [
+   { key: "retire", name: "Your retirement", page: "retirement/projection", title: "See if your money lasts", short: "See if money lasts", ask: "Read the answer at the top, then check the numbers it rests on, just under it.", doneWhen: "it is done once you go on.", looked: true, waits: retireWaits },
+   { key: "fix-retire", name: "What would help", page: "scenarios/goal-seek", title: "See what would make it last", short: "See what would help", ask: "Each card is one change that would make the money last, like stopping work later or spending less.", doneWhen: "it is done once you go on.", looked: true },
+   { key: "take-out", name: "Where to take money from", page: "retirement/withdrawal-strategy", title: "See where to take money from each year", short: "See what to take out", ask: "Read the first line: how much to take from savings this year, and from which accounts.", doneWhen: "it is done once you go on.", looked: true },
+-  { key: "rmd", name: "The yearly amount the law requires", page: "retirement/rmd", title: "Check what the law says you must take out", short: "Check required amount", ask: "See how much the law says you must take out this year, from which accounts and by when.", doneWhen: "it is done once you mark it taken, or you go on.", check: rmdTaken, looked: true },
++  { key: "rmd", name: "Required withdrawals", page: "retirement/rmd", title: "Check what the law says you must take out", short: "Check required amount", ask: "See how much the law says you must take out this year, from which accounts and by when.", doneWhen: "it is done once you mark it taken, or you go on.", check: rmdTaken, looked: true },
+   { key: "home", name: "The home you can afford", page: "goals/house", title: "See the home you can afford", short: "See your price range", ask: "See the price your pay supports at the top; the rate and down payment are typical figures until you type yours.", doneWhen: "it is done once you tap Work it out, or you go on.", check: (p) => !!p?.whatIfs?.house, looked: true, ownAction: "Work it out" },
+   { key: "college", name: "College costs", page: "goals/education", title: "See what college could cost", short: "See college costs", ask: "See what college could cost for each child, and how much to save a month.", doneWhen: "it is done once you go on.", looked: true },
+   { key: "taxes", name: "This year's tax", page: "taxes/federal", title: "See this year's tax: refund or bill", short: "See this year's tax", ask: "Read the answer at the top: what comes back, or what you owe, in April.", doneWhen: "it is done once you go on.", check: (p) => p?.taxes?.thisYear?.withheldTyped === true, looked: true },
+diff --git a/modules/overview/plan/README.md b/modules/overview/plan/README.md
+index c923c7a..4aec4df 100644
+--- a/modules/overview/plan/README.md
++++ b/modules/overview/plan/README.md
+@@ -28,7 +28,7 @@ Each row's figure and words come from the function the result page uses for its
+ | Your retirement | retirement/projection | `answerFor("retire")` (headline, line, verdict, shortAge); `standing().retireGuessed` |
+ | What would help | scenarios/goal-seek | no figure: goal seek is heavy and stays on its own page |
+ | Where to take money from | retirement/withdrawal-strategy | `firstYear()` |
+-| The yearly amount the law requires | retirement/rmd | `thisYear()` |
++| Required withdrawals | retirement/rmd | `thisYear()` |
+ | Your goals | goals/goals | goals compute and `goalsBehind`, worded by `goalsWords` (words.js) |
+ | The home you can afford | goals/house | `maxPrice` |
+ | College costs | goals/education | the children's totals |
+diff --git a/tests/ud-d1-way-on.test.mjs b/tests/ud-d1-way-on.test.mjs
+index 1d6a892..bf35ecc 100644
+--- a/tests/ud-d1-way-on.test.mjs
++++ b/tests/ud-d1-way-on.test.mjs
+@@ -171,3 +171,44 @@ test("All pages: the Debt card lists Debts first by name, only while no word is
+   assert.match(src, /const also = qq \|\|/);
+   assert.match(src, /pages, by topic\./, "the head line lost two words so the first view's count does not rise");
+ });
++
++// ---------------------------------------------------------------- b2-G3 and b2-P15
++import { twinWords, TWINS, PLAIN, bestMatches } from "../core/search.js";
++import { JOURNEYS } from "../modules/overview/guide/journeys.js";
++import { RESULT_ROWS } from "../modules/overview/guide/compute.js";
++test("two pages titled Emergency fund say what each is in the menu; a title of its own says nothing more", () => {
++  const offered = MODS.filter((m) => m.status !== "planned");
++  const liq = offered.find((m) => m.group === "balance" && m.id === "liquidity"), goal = offered.find((m) => m.group === "goals" && m.id === "emergency-fund");
++  assert.equal(liq.title, goal.title);
++  const topicOf = (m) => GROUPS.find((g) => g.id === m.group).title;
++  assert.equal(twinWords(liq, offered, topicOf), "how long it lasts");
++  assert.equal(twinWords(goal, offered, topicOf), "your goal");
++  assert.equal(twinWords(liq, offered.filter((m) => m !== goal), topicOf), "", "the goal page off: no words needed");
++  assert.equal(twinWords(offered.find((m) => m.id === "holdings"), offered, topicOf), "");
++  // every pair of offered pages with one title is told apart
++  const seen = new Map();
++  for (const m of offered) { const w = twinWords(m, offered, topicOf); const k = `${m.title} ${w}`; assert.ok(!seen.has(k), `${k} twice`); seen.set(k, m); }
++  assert.ok(Object.keys(TWINS).every((k) => offered.some((m) => `${m.group}/${m.id}` === k)));
++});
++test("the yearly required withdrawal step has one short name everywhere it is written", () => {
++  const step = JOURNEYS.find((j) => j.id === PATH_ID).steps.find((s) => s.key === "rmd");
++  assert.equal(step.name, "Required withdrawals");
++  assert.equal(RESULT_ROWS.find((r) => r.key === "rmd").name, "Required withdrawals");
++  assert.ok(PLAIN["retirement/rmd"].includes("required withdrawals"));
++  const offered = MODS.filter((m) => m.status !== "planned");
++  const best = bestMatches(offered, "required withdrawals", { groupTitle: (m) => GROUPS.find((g) => g.id === m.group).title, groupAt: (m) => GROUPS.findIndex((g) => g.id === m.group) });
++  assert.equal(`${best[0].group}/${best[0].id}`, "retirement/rmd");
++});
++
++// ---------------------------------------------------------------- p4-notsaved-no-save
++import { KEPT, SAVES } from "../core/shell-words.js";
++test("typing put back where nothing can be saved says 'Still here from last time.' and 'Clear it'; a saving form keeps its words", () => {
++  assert.deepEqual({ ...KEPT }, { cue: "Not saved yet", undo: "Undo my typing", here: "Still here from last time.", clear: "Clear it" });
++  // the buttons that decide it: a what-if's own buttons save nothing, a form's Add or Save does
++  for (const b of ["See the answer", "Compare", "Work it out", "Open my payoff plan"]) assert.ok(!SAVES.test(b), b);
++  for (const b of ["Add income", "Save changes", "Save these offers", "Update"]) assert.ok(SAVES.test(b), b);
++  const src = fs.readFileSync(new URL("../core/place.js", import.meta.url), "utf8");
++  assert.match(src, /keeps \? KEPT\.undo : KEPT\.clear/);
++  assert.match(src, /const formSaves = \(f\) =>/);
++  assert.doesNotMatch(src, /"Not saved yet\. "/, "the words live in core/shell-words.js KEPT");
++});
+-- 
+2.43.0
+

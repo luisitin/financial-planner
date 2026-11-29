@@ -1,0 +1,146 @@
+From 5ecc4a9 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 18:32:22 +0000
+Subject: [PATCH 2/5] A guess the page itself moved in a save is said on that
+ page
+
+Debts writes our guess for a card's payment again when its rate changes, so the settle
+step's list of moved guesses was empty and the promised sentence never showed. The shell
+now compares the guess ledger before and after each update (pure ledgerMoves and
+mergeMoves in core/shell-words.js): 'Our guess for credit card payment went from $70 a
+month to $40 a month.' Walked on Debts with the typed-in family.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                |  1 +
+ core/app.js                 | 10 ++++++++--
+ core/shell-words.js         | 27 +++++++++++++++++++++++++++
+ docs/CONVENTIONS.md         |  2 +-
+ tests/ud-d1-way-on.test.mjs | 20 ++++++++++++++++++++
+ 5 files changed, 57 insertions(+), 3 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 7b5105e..e6a29d3 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -20,6 +20,7 @@
+ - [design:claude-b] Refinance says both sides of an offer at the top, amber when the long run costs more: the invented family's 5.5% over 30 years reads "$475 less a month, but $86,476 more interest and 10 years 10 months longer." (it was in the small print of the fourth tile), and the green line after Compare names the offer instead of repeating the sentence under it.
+ - [design:claude-b] Pay off debts leads with what is true today: the invented family reads "All paid off by January 2046" at the payments they make now, and the better way is offered under it with its saving ("Once a debt is paid off, keep paying its payment onto the next one: debt-free by March 2039 and $67,514 less interest." and Save plan). Paying more is one tap: "+$50", "+$100", "+$200" each say their month and what they save (the invented renter: "+$100: Mar 2030, saves $2,961"), save at once with an Undo; the order waits inside "How this is worked out"; no green ticks beside debts years from paid; the headline keeps to three figures; rates show as typed (3.75%, not 3.8%).
+ - [design:claude-b] Debts has its own short form: pick the kind (Credit card, Car loan, Mortgage, Student loan, Other), type what you owe, what you pay a month and the rate, and tap Add it; the name is optional. A first card no longer takes three pages (the invented renter: "Visa card added: $2,400 owed, $75 a month at 22.9%." with an Undo, right where the list is), and Credit cards' "Add your first card" opens the same form and comes back. It saves exactly what the old two forms saved.
++- [design:claude-b] A save that moves one of our guesses on the page you are on now says so even when the page itself wrote the new guess: changing a store card's rate on Debts from 29.9% to 9.9% adds "Our guess for credit card payment went from $70 a month to $40 a month." to the green line (the invented family of Ana and Bo).
+ - [design:claude-b] The quiet row at the foot of a page now leads on inside the topic you are in: Holdings ends "Next in Investments: Allocation ›", Annuities "Next in Retirement: How much to take out ›", Import with 12 lines to sort "Next: sort the 12 waiting ›"; the last page of a topic leads back by name ("Back to your plan: Your month ›" for the invented family of Ana and Bo, "Back to your plan ›" once the plan is done), and "step 2 of 8" is said only on a step. On an empty plan a page offers the next page only when it can show something (Settings to Assumptions), else the one "Set up my plan ›".
+ - [design:claude-b] The plan's insurance step names the Policies button as it now reads ("Add this policy"), and the older invariance tests follow the words batch uc changed on purpose: each stored digest that moved was written again only after its old and new text were compared word by word (157 cells; no figure moved).
+ - [design:claude-b] Expenses and Income first views are shorter (the invented family's Expenses: 214 words and 24 figures, was 291 and 31; an empty Expenses page: 60 words and 3 boxes, was 99 and 6), and an empty Expenses page that cannot count a mortgage yet says so with "Add it on Debts".
+diff --git a/core/app.js b/core/app.js
+index 817fc0f..7e24f78 100644
+--- a/core/app.js
++++ b/core/app.js
+@@ -25,7 +25,7 @@ import { detail } from "./ui/more.js";
+ import { look, HIDE_WORDS } from "./look.js";
+ import { showDemoBar, takeLeft } from "./demo/bar.js";
+ import { leftWords } from "./demo/names.js";
+-import { movedWords, unsavedWords, droppedWords, SAVES, UNSAVED_WAYS, SAVED_SHORT, TEXT_ROW } from "./shell-words.js";
++import { movedWords, ledgerMoves, mergeMoves, unsavedWords, droppedWords, SAVES, UNSAVED_WAYS, SAVED_SHORT, TEXT_ROW } from "./shell-words.js";
+ 
+ const modules = new Map();          // "group/id" -> manifest
+ const broken = [];                  // modules that failed to import (shown on the dashboard)
+@@ -890,8 +890,14 @@ async function boot() {
+   document.querySelector("#topbar .nav-skip")?.addEventListener("click", () => focusQuietly($("content")));
+   $("nav-back")?.addEventListener("click", () => { const e = entryNow(); if (e && e.n > e.first) history.back(); });
+   store.subscribe(() => { planRev++; });   // first, before the redraw below: the guard knows the plan changed
++  // the guesses a save moved: settle's own, and those the page itself wrote again in the same save (b2-N1: Debts writes our
++  // guess for a card's payment when its rate changes, so settle has nothing to say); read from the ledger before and after.
++  // Only an update has a settle; a plan put back, loaded or saved in another tab moves nothing to say
++  let ledger = store.get()?.guesses ?? null;
+   store.subscribe(() => {
+-    moved = [...moved, ...(store.takeSettled()?.changed ?? [])];
++    const s = store.takeSettled(), now = store.get()?.guesses ?? null;
++    if (s) moved = mergeMoves(moved, s.changed ?? [], ledgerMoves(ledger, now));
++    ledger = now;
+     clearTimeout(rerender); rerender = setTimeout(() => { if (current) show(current, { keepScroll: true }); }, 50);
+   });
+   // place (core/place.js): what the last act saved is no longer "typed and not saved" (only when the plan really changed)
+diff --git a/core/shell-words.js b/core/shell-words.js
+index d340ffb..4542a97 100644
+--- a/core/shell-words.js
++++ b/core/shell-words.js
+@@ -42,6 +42,33 @@ export function movedWords(changed, { estimators = {}, page = "", currency = "US
+   const [f] = here, more = here.length - 1;
+   return `Our guess for ${lowerFirst(f.label)} went from ${f.a} to ${f.b}.${more ? ` ${more} more of our guesses here moved too.` : ""}`;
+ }
++/**
++ * b2-N1: the guesses a save moved, read from the guess ledger before and after it (`plan.guesses`: { [path]: { k, v, ... } }).
++ * A page that writes its own guess in the same save (Debts: a card's new rate moves our guess for its payment, the page's own
++ * markGuess) leaves settle's list empty; the ledger still shows the move. Only an entry that is there before and after, with the
++ * same key and another figure, is a move (a new guess, a guess dropped or typed over, or one that changed what it guesses is
++ * not). -> [{ path, k, from, to }]
++ */
++export function ledgerMoves(before, after) {
++  const entry = (e) => e && typeof e === "object" && !Array.isArray(e) && typeof e.k === "string" && typeof e.v === "number" && Number.isFinite(e.v);
++  const was = before && typeof before === "object" ? before : {}, now = after && typeof after === "object" ? after : {};
++  const out = [];
++  for (const [path, a] of Object.entries(now)) {
++    const b = Object.prototype.hasOwnProperty.call(was, path) ? was[path] : null;
++    if (entry(a) && entry(b) && a.k === b.k && Math.abs(a.v - b.v) > 1e-9) out.push({ path, k: a.k, from: b.v, to: a.v });
++  }
++  return out;
++}
++/** The moves so far and this save's (settle's own and the ledger's), each path once: from its first figure to its last. */
++export function mergeMoves(...lists) {
++  const at = new Map();
++  for (const c of lists.flat()) {
++    if (!c?.path) continue;
++    const was = at.get(c.path);
++    at.set(c.path, was ? { ...was, to: c.to } : { ...c });
++  }
++  return [...at.values()];
++}
+ /** b2-P6: the words of a form's button that put something into the plan ("Add expense", "Save changes", "Save all
+  * balances"); a calculator's "See the answer", "Compare" or "Work it out" saves nothing, so leaving it is not said. */
+ export const SAVES = /^(add|save|update|keep|record|log|set|change|apply|create|put|submit|done)\b/i;
+diff --git a/docs/CONVENTIONS.md b/docs/CONVENTIONS.md
+index 81ee72a..7056290 100644
+--- a/docs/CONVENTIONS.md
++++ b/docs/CONVENTIONS.md
+@@ -415,7 +415,7 @@ ui.form(fields, { rate: isGuess(ctx.plan, path) ? null : d.rate }, (values, meta
+ A page whose figures rest on guessed sections opts in to the grey note with `restsOn: ["expenses", "accounts"]` in its
+ manifest; the shell then draws one muted row ("Some of this uses our guesses: ... ›") linking to the guesses page.
+ When a save moves a guess shown on that page (its estimator's `page`), the shell adds "Our guess for <label> went from
+-<old> to <new>." to the page's green notice (core/shell-words.js `movedWords`); a guess shown on another page is not said. A page that rewrites its own guess in the same save (Debts, Income, Expenses today) leaves the shell nothing to name, so its line stays the plain one.
++<old> to <new>." to the page's green notice (core/shell-words.js `movedWords`); a guess shown on another page is not said. A page that rewrites its own guess in the same save (Debts: a card's new rate moves our guess for its payment) is said too: the shell compares the guess ledger before and after the save (`ledgerMoves`), so "Our guess for credit card payment went from $70 a month to $40 a month." follows Debts' own line.
+ `npm run check` also greps `core/estimate`, `core/math` and every `estimators/` folder for purity, checks the merged
+ registry, and validates `modules/overview/guesses/coverage.js` (every input a layperson may not know, and how a blank
+ is handled).
+diff --git a/tests/ud-d1-way-on.test.mjs b/tests/ud-d1-way-on.test.mjs
+index 23f57b9..1840649 100644
+--- a/tests/ud-d1-way-on.test.mjs
++++ b/tests/ud-d1-way-on.test.mjs
+@@ -131,3 +131,23 @@ test("every usable page of every topic, four households: one row at most, never
+     }
+   }
+ });
++
++// ---------------------------------------------------------------- b2-N1: a guess the page itself moved is said
++import { ledgerMoves, mergeMoves, movedWords } from "../core/shell-words.js";
++test("ledgerMoves: a guess the page wrote again in the same save is a move; new, dropped or re-keyed ones are not", () => {
++  const before = { "debts[a].minPayment": { k: "debt.credit.payment", v: 70, u: "month" }, "expenses[g].amount": { k: "spend.groceries", v: 620, u: "month" }, "debts[b].rate": { k: "debt.credit.rate", v: 0.22 } };
++  const after = { "debts[a].minPayment": { k: "debt.credit.payment", v: 40, u: "month" }, "expenses[g].amount": { k: "spend.groceries", v: 620, u: "month" }, "debts[b].rate": { k: "debt.other.rate", v: 0.1 }, "debts[c].minPayment": { k: "debt.credit.payment", v: 25 } };
++  assert.deepEqual(ledgerMoves(before, after), [{ path: "debts[a].minPayment", k: "debt.credit.payment", from: 70, to: 40 }]);
++  assert.deepEqual(ledgerMoves(null, after), []);
++  assert.deepEqual(ledgerMoves(before, undefined), []);
++  assert.deepEqual(ledgerMoves({ x: "bad" }, { x: { k: "a", v: 1 } }), []);
++});
++test("mergeMoves: settle's move and the ledger's are one; two saves of one guess say its first and last figure", () => {
++  const m = { path: "p", k: "debt.credit.payment", from: 70, to: 40 };
++  assert.deepEqual(mergeMoves([m], [{ ...m }]), [m]);
++  assert.deepEqual(mergeMoves([m], [{ path: "p", k: "debt.credit.payment", from: 40, to: 60 }]), [{ path: "p", k: "debt.credit.payment", from: 70, to: 60 }]);
++  // and the sentence the green line adds on the page that shows it
++  const est = { "debt.credit.payment": { label: "Credit card payment a month", unit: "month", page: () => "#/balance/liabilities" } };
++  assert.equal(movedWords(ledgerMoves({ p: { k: "debt.credit.payment", v: 70 } }, { p: { k: "debt.credit.payment", v: 40 } }), { estimators: est, page: "balance/liabilities" }),
++    "Our guess for credit card payment went from $70 a month to $40 a month.");
++});
+-- 
+2.43.0
+
