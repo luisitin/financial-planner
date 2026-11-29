@@ -93,6 +93,8 @@ for w in rv/b-scn rv/b-ret rv/b-doc w1/build-place w1/build-taps w1/build-forms 
 mirror uxb 1 '*.js' '*.py'
 mirror uxb 1 '*-args.json'
 mirror . 1 'land-*.sh' 'land-*.py' pick.sh pick2.sh
+mirror dg 1 hook.mjs cells.py run.sh cmp.py
+mirror uxb 1 'mk-*.py' 'prep-*.sh'
 mirror mg 1 union-conflict.py
 mirror uxr/r1 2 '*.md' result.json 'backlog*.json'
 for d in "$SP"/uxb/*/*/; do [ -d "$d" ] || continue; rel="${d#$SP/}"; rel="${rel%/}"; case "$rel" in */base|*/wt) continue;; esac; mirror "$rel" 1 '*.md'; snap "$rel/wt"; done

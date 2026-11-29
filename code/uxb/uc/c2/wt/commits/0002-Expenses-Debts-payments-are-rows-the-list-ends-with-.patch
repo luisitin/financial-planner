@@ -1,0 +1,190 @@
+From 1aa76e4 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 08:29:58 +0000
+Subject: [PATCH 02/10] Expenses: Debts payments are rows; the list ends with
+ its total
+
+j2-F18, p2-expenses-total-not-list: compute's own fromDebts (or one 'Other loan payments' row for an unnamed rest) are read-only rows at the top of the list linking to Debts; a total line closes the list; the part's status counts lines. No compute change.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                              |  1 +
+ modules/cashflow/expenses/module.test.mjs |  2 +-
+ modules/cashflow/expenses/view.js         | 45 +++++++++++++++++++++--
+ tests/uc-c2-your-month.test.mjs           | 43 ++++++++++++++++++++++
+ 4 files changed, 86 insertions(+), 5 deletions(-)
+ create mode 100644 tests/uc-c2-your-month.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 7c2b388..1da6275 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Expenses: the list now adds up to the figure at the top. Each loan payment counted from your Debts page is a row of its own ("Car loan · from your Debts page · $350 a month · Change on Debts"), and the list ends "11 lines, $2,710 a month" (the invented renter with card debt: four Debts rows now explain the $670 the rows used to leave out).
+ - [design:claude-b] Expenses: "Set your month in one number" and "See or change each bill" are now two quiet rows of one card under the answer, with their contents inside the card; the first is called "Just one number".
+ - [design:claude-b] Life insurance: on a step of the plan path "More on this" is one shut row, so the way on stays near the top; off the path it asks "What else could go wrong?" and leads to Stress tests. Its two folds are drawn like every other.
+ - [design:claude-b] The last folds written by hand now behave like every other: "What this answer rests on" on Will the money last? opens with the Settings tick "Show how answers are worked out" and stays as you left it on this phone; "More settings" there and "All the numbers" on Assumptions are drawn the same way. Same words, same figures.
+diff --git a/modules/cashflow/expenses/module.test.mjs b/modules/cashflow/expenses/module.test.mjs
+index 64562d4..8f58e7e 100644
+--- a/modules/cashflow/expenses/module.test.mjs
++++ b/modules/cashflow/expenses/module.test.mjs
+@@ -311,7 +311,7 @@ test("C3 verify: the bank card's notice names what was written (one row, a new b
+ test("part 3: plain words on the first screen: no hard word in this page's view or compute strings", () => {
+   const strip = (t) => t.replace(/^\s*\/\/.*$/gm, "").replace(/\/\*[^]*?\*\//g, "");
+   const view = strip(fs.readFileSync(fileURLToPath(new URL("./view.js", import.meta.url)), "utf8"));
+-  for (const w of ['once prices rise', 'See or change each bill', 'ex-link']) assert.ok(view.includes(w), w);
++  for (const w of ['once prices rise', 'See or change each bill', 'ex-row-link']) assert.ok(view.includes(w), w);
+   for (const w of ['after inflation']) assert.ok(!view.includes(w), w);
+ });
+ 
+diff --git a/modules/cashflow/expenses/view.js b/modules/cashflow/expenses/view.js
+index 08f2d09..bbc51c5 100644
+--- a/modules/cashflow/expenses/view.js
++++ b/modules/cashflow/expenses/view.js
+@@ -36,6 +36,30 @@ export function splitShares(mustPay, couldCut) {
+ /** The words of a tile's bar for a screen reader: "82% of your month". */
+ export const tileShareWords = (pct) => `${pct}% of your month`;
+ 
++/**
++ * The payments compute counts from the Debts page, as rows of the list (uc-c2 item 1): compute's own `fromDebts` by name, or,
++ * when a filed loan line covers part and compute counts only the rest (`debtFromDebts` with no names), one row for that rest.
++ * -> [{ id, name, monthly, icon, guessed }]. Pure: reads the plan and compute's answer only.
++ */
++export function debtLines(plan, d) {
++  const acc = (id) => (plan.accounts ?? []).find((a) => a.id === id);
++  const det = (id) => (plan.debts ?? []).find((x) => x.accountId === id);
++  if (d.fromDebts?.length) return d.fromDebts.map((x) => {
++    const t = det(x.id);
++    return { id: x.id, name: x.name, monthly: x.monthly, icon: acc(x.id)?.type === "mortgage" ? "\u{1F3E0}" : "\u{1F4B3}", guessed: typeof t?.id === "string" && isGuess(plan, `debts[${t.id}].minPayment`) };
++  });
++  if (d.debtFromDebts > 0.005) return [{ id: "debts-rest", name: "Other loan payments", monthly: d.debtFromDebts, icon: "\u{1F4B3}", guessed: false }];
++  return [];
++}
++/** What the list adds up to: { lines (counted this month), monthly (the headline's figure), notNow (ended, not yet, one time) }. */
++export function linesTotal(d, debtRows = []) {
++  const counted = d.items.filter((x) => x.active && x.period !== "once").length;
++  return { lines: counted + debtRows.length, monthly: d.monthly, notNow: d.items.length - counted };
++}
++export const linesWords = (n) => `${n} ${n === 1 ? "line" : "lines"}`;
++/** "13 lines, $5,826 a month", and ", and 1 not counted now" for rows that are ended, not started yet or one time. */
++export const totalWords = (t, money) => `${linesWords(t.lines)}, ${money(t.monthly)} a month${t.notNow ? `, and ${t.notNow} not counted now` : ""}`;
++
+ const FIELDS = [
+   // (no grey example in the box, smart guesses C6: grey means counted; the example is the help line)
+   { key: "name", label: "What is it", type: "text", required: true, help: "for example, rent" },
+@@ -355,7 +379,6 @@ export function render(root, ctx) {
+         ui.h("span", { class: "st amount" }, ui.h("div", {}, fmt.money(c.monthly, cur)), ui.h("div", { class: "muted small" }, b.ours ? `a month \u00b7 our guess` : b.bank ? `a month \u00b7 from your bank` : `a month \u00b7 ${c.percent}%`)),
+       ); })),
+       // a payment kept only on the Debts page is counted, and said by name, so the total is never short of it
+-      d.fromDebts?.length ? ui.h("p", { class: "muted small", style: { margin: "10px 0 0" } }, `Counted from the Debts page, as no expense here is ${d.fromDebts.length === 1 ? "its" : "their"} payment: ${d.fromDebts.map((x) => `${x.name} ${fmt.money(x.monthly, cur)} a month`).join(", ")}. `, ui.h("a", { href: "#/balance/liabilities", class: "ex-link" }, "Debts \u203a")) : null,
+     ));
+   }
+   // the before-tax "you spend more than comes in" gives way to the after-tax figure the tile shows, whichever way it falls
+@@ -417,6 +440,19 @@ export function render(root, ctx) {
+       else if (x.endDate) bits.push(`until ${fmt.date(x.endDate)}`);
+       return bits.join(" · ");
+     };
++    // the payments the month counts from the Debts page (j2-F18, p2-expenses-total-not-list): a read-only row each at the top of
++    // the list, drawn like the others, so the list adds up to the headline. No figure changes: these are compute's own fromDebts.
++    const debtRows = debtLines(plan, d);
++    const debtLi = (x) => ui.h("li", { class: "ex-debt" },
++      ui.h("a", { href: "#/balance/liabilities", class: "ex-row-link", "aria-label": `${x.name}, ${fmt.money(x.monthly, cur)} a month, from your Debts page. Change it on Debts` },
++        ui.h("span", { class: "ic" }, x.icon),
++        ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, x.name), ui.h("div", { class: "d" }, x.guessed ? "from your Debts page · our guess" : "from your Debts page")),
++        ui.h("span", { class: "st amount" }, ui.h("div", {}, fmt.money(x.monthly, cur)), ui.h("div", { class: "muted small" }, "a month"), ui.h("div", { class: "muted small" }, "Change on Debts \u203a"))));
++    // the list ends with what it adds up to, the headline's own figure: "13 lines, $5,826 a month"
++    const totalLine = () => {
++      const t = linesTotal(d, debtRows);
++      return ui.h("p", { class: "ex-total" }, ui.h("strong", {}, totalWords(t, (v) => fmt.money(v, cur))));
++    };
+     const rows = [...d.items].sort((a, b) => Number(b.active) - Number(a.active) || b.monthly - a.monthly);
+     // the numbers drawn (F-024): with one bill per kind there is no "Where it goes", so each bill counted in the month has
+     // its share of the month as a bar under its line (the same bar; a figure of ours in the calm colour). Never both sets.
+@@ -430,26 +466,27 @@ export function render(root, ctx) {
+       return bar ? ui.h("div", { style: { margin: "6px 0 0" } }, bar) : null;
+     };
+     foldBody.append(ui.h("section", { class: "ex-sec ex-list" },
+-      ui.h("ul", { class: "page-list" }, rows.map((x) => ui.h("li", { role: "button", tabindex: "0", style: { cursor: "pointer", opacity: x.active ? 1 : 0.6 },
++      ui.h("ul", { class: "page-list" }, debtRows.map(debtLi), rows.map((x) => ui.h("li", { role: "button", tabindex: "0", style: { cursor: "pointer", opacity: x.active ? 1 : 0.6 },
+         onClick: () => { editing = plan.expenses.find((y) => y.id === x.id); showForm = true; openFold(); drawForm(); formHost.scrollIntoView({ behavior: "smooth", block: "start" }); },
+         onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } } },
+         ui.h("span", { class: "ic" }, x.icon),
+         ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, x.name, x.active ? null : ui.h("span", { class: "pill" }, x.upcoming ? "not yet" : "ended")), ui.h("div", { class: "d" }, sub(x)), shareBar(x)),
+         ui.h("span", { class: "st amount" }, !x.active ? ui.h("div", { class: "muted" }, x.upcoming ? "not yet" : "ended") : ui.h("div", {}, x.period === "once" ? fmt.money(x.amount, cur) : fmt.money(x.monthly, cur)), !x.active ? null : ui.h("div", { class: "muted small" }, x.period === "once" ? "one time" : "a month"), ui.h("div", { class: "muted small" }, "Edit \u203a")),
+       ))),
++      totalLine(),
+       ui.h("p", { class: "muted small" }, d.guessedMonthly > 0 ? "Tap an expense to change it. Our guesses fill in what you haven't typed; as you type yours, the rest may adjust so the month stays near what households like yours spend in all." : "Tap an expense to change it."),
+       formHost,
+     ));
+     // the answer's parts, as rows of one card under it (p2-expenses-folds-look): "Just one number", then the list
+     const mp = monthPart();
+-    const card = parts(ctx, mp, { id: "bills", kind: "item", title: "See or change each bill", says: `${d.count} ${d.count === 1 ? "bill" : "bills"}`, open: billsOpen, body: foldBody });
++    const card = parts(ctx, mp, { id: "bills", kind: "item", title: "See or change each bill", says: linesWords(linesTotal(d, debtLines(plan, d)).lines), open: billsOpen, body: foldBody });
+     fold = card?.querySelector?.('[data-part="bills"]') ?? [...(card?.querySelectorAll?.("details") ?? [])].at(-1) ?? null;
+     root.append(out, card);
+   } else {
+     formCard.append(out, formHost);
+     root.append(formCard);
+   }
+-  root.append(ui.h("style", {}, "[data-page='cashflow/expenses'] .st.amount { text-align: right; } [data-page='cashflow/expenses'] .ex-sec h3 { margin: 4px 0 0; font-size: var(--fs); } [data-page='cashflow/expenses'] .ex-link { display: inline; padding: 14px 4px; margin: -14px 0; }"));
++  root.append(ui.h("style", {}, "[data-page='cashflow/expenses'] .st.amount { text-align: right; } [data-page='cashflow/expenses'] .ex-sec h3 { margin: 4px 0 0; font-size: var(--fs); } [data-page='cashflow/expenses'] .ex-row-link { display: flex; gap: 12px; align-items: flex-start; width: 100%; color: inherit; text-decoration: none; min-height: 44px; } [data-page='cashflow/expenses'] .ex-total { margin: 4px 0 0; text-align: right; }"));
+   // opened at one expense: its form open and in view (the page scrolls itself, so the shell's "start at the top" gives way)
+   if (askedEdit) { editing = askedEdit; showForm = true; openFold(); drawForm(); formHost.scrollIntoView({ block: "start" }); }
+ }
+diff --git a/tests/uc-c2-your-month.test.mjs b/tests/uc-c2-your-month.test.mjs
+new file mode 100644
+index 0000000..1978df9
+--- /dev/null
++++ b/tests/uc-c2-your-month.test.mjs
+@@ -0,0 +1,43 @@
++// tests/uc-c2-your-month.test.mjs -- usability batch uc, track c2 "Your month" (Income and Expenses), 2026-11-26.
++// Every changed behaviour and sentence of the ten items, on the invented households in qa/fixtures. No compute.js changed in
++// this track: the figures are compute's own (git diff 0ab3d75 -- '*compute.js' is empty).
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { compute } from "../modules/cashflow/expenses/compute.js";
++import { debtLines, linesTotal, totalWords } from "../modules/cashflow/expenses/view.js";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { renterDebtPlan } from "../qa/fixtures/renter-debt-plan.mjs";
++import * as P from "../qa/fixtures/setup-personas.mjs";
++import { migrate } from "../core/schema/migrate.js";
++import * as fmt from "../core/format.js";
++
++const T = "2026-11-29";
++const money = (v) => fmt.money(v, "USD");
++const persona = (n) => (P.finishSetup ? P.finishSetup(n, P[n](T), T) : P[n](T));
++export const HOUSEHOLDS = () => ({ family: familyPlan(T), renterDebt: renterDebtPlan(), sam: persona("sam"), patLee: persona("patLee"), samMid: P.sam(T), jordan: persona("jordan"), ruth: persona("ruth") });
++
++// ---- item 1 (j2-F18, p2-expenses-total-not-list): the list adds up to the headline -----------------------------------------
++test("item 1: the rows counted this month and the Debts rows add up to the headline, for every invented household", () => {
++  for (const [who, p0] of Object.entries(HOUSEHOLDS())) {
++    const p = migrate(structuredClone(p0)), d = compute(p, { today: T });
++    const debts = debtLines(p, d);
++    const listed = d.items.filter((x) => x.active && x.period !== "once").reduce((t, x) => t + x.monthly, 0) + debts.reduce((t, x) => t + x.monthly, 0);
++    assert.ok(Math.abs(listed - d.monthly) < 0.01, `${who}: rows ${listed} vs headline ${d.monthly}`);
++    assert.equal(linesTotal(d, debts).monthly, d.monthly, who);
++  }
++});
++test("item 1: renterDebt's card and car payments are rows 'from your Debts page'; the total line says the headline", () => {
++  const p = migrate(renterDebtPlan()), d = compute(p, { today: T });
++  const rows = debtLines(p, d);
++  assert.ok(rows.length >= 1, "the payments kept only on Debts are rows");
++  assert.ok(rows.every((x) => x.monthly > 0 && x.name));
++  const t = linesTotal(d, rows);
++  assert.equal(totalWords(t, money), `${t.lines} lines, ${money(d.monthly)} a month`);
++  assert.equal(totalWords({ lines: 13, monthly: 5826, notNow: 1 }, money), "13 lines, $5,826 a month, and 1 not counted now");
++  assert.equal(totalWords({ lines: 1, monthly: 400, notNow: 0 }, money), "1 line, $400 a month");
++});
++test("item 1: a Debts amount counted without a name (a filed loan line covers part) is one row 'Other loan payments'", () => {
++  const rows = debtLines({ accounts: [], debts: [] }, { fromDebts: [], debtFromDebts: 120 });
++  assert.deepEqual(rows.map((x) => [x.name, x.monthly]), [["Other loan payments", 120]]);
++  assert.deepEqual(debtLines({}, { fromDebts: [], debtFromDebts: 0 }), []);
++});
+-- 
+2.43.0
+

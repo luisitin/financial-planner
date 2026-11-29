@@ -1,0 +1,427 @@
+From 39fb9e7 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 09:28:52 +0000
+Subject: [PATCH 08/14] Investment pages: one first step chosen by what is
+ missing
+
+A shared helper picks "Add an investment account" or "Type your first fund" for Allocation,
+Dividends, Tax lots and Holdings, under one line of what to start with.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                  |  1 +
+ modules/investments/allocation/README.md      |  7 ++++++
+ modules/investments/allocation/view.js        |  3 ++-
+ modules/investments/asset-location/README.md  |  6 +++++
+ modules/investments/asset-location/view.js    |  3 ++-
+ modules/investments/dividends/README.md       |  7 ++++++
+ modules/investments/dividends/module.test.mjs |  6 +++--
+ modules/investments/dividends/view.js         |  3 ++-
+ modules/investments/fees/README.md            |  6 +++++
+ modules/investments/fees/view.js              |  3 ++-
+ modules/investments/glide-path/README.md      |  4 ++++
+ .../investments/glide-path/module.test.mjs    |  2 +-
+ modules/investments/glide-path/view.js        |  4 +++-
+ modules/investments/holdings/README.md        | 11 +++++++++
+ modules/investments/holdings/first.js         | 24 +++++++++++++++++++
+ modules/investments/holdings/view.js          |  5 ++--
+ modules/investments/rebalance/README.md       |  6 +++++
+ modules/investments/rebalance/view.js         |  3 ++-
+ modules/investments/tax-lots/README.md        |  7 ++++++
+ modules/investments/tax-lots/view.js          |  3 ++-
+ tests/uc-c3-empty-pages.test.mjs              | 16 +++++++++++++
+ 21 files changed, 118 insertions(+), 12 deletions(-)
+ create mode 100644 modules/investments/holdings/first.js
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index f6c6682..5693c25 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Allocation, Dividends, Tax lots and Holdings no longer send a new phone round three pages before the first box: the one button is "Add an investment account ›" (straight to Net worth's form) while there is none, or "Type your first fund ›" once there is (the Garcia family's 401(k)), under one line, "Start with the account you invest in; then the funds inside it."
+ - [design:claude-b] Capital gains no longer opens on four $0 tiles and a what-if before any sale: the retired couple sees "Selling something this year?", "You could sell up to $78,180 of gain at 0% tax this year." and the sale form open under it; the tiles and the what-if come once a sale is typed.
+ - [design:claude-b] The year in review no longer prints "The plan's health today: 0 out of 100 (needs work)" under a Print button on an empty plan: it says "Your yearly review needs the basics first: your accounts on the Net worth page." with one button, like the other reports. A plan whose health score is not ready yet reads "The plan's health score: not yet (it needs what you spend)."
+ - [design:claude-b] Plan health score no longer grades a plan with no spending: Sam, half way through the questions, used to read "Needs work: 21 out of 100" beside "We can't tell yet whether your money lasts"; now it says "No score yet", "Your score appears once the plan knows what you spend. One figure does it." and one button, "Add what goes out ›". The same holds while two parts cannot be worked out; full plans keep their score (the Garcia family 76, Pat and Lee 92).
+diff --git a/modules/investments/allocation/README.md b/modules/investments/allocation/README.md
+index 2e39df8..8f9670e 100644
+--- a/modules/investments/allocation/README.md
++++ b/modules/investments/allocation/README.md
+@@ -127,3 +127,10 @@ typed: 81a5288's keys and bytes, Rebalance unchanged; a sector split on every fu
+ 
+ ## Ideas / not yet
+ - Size (large and small companies), a donut chart if the designer wants one. Regions and sectors: done above.
++
++## The first step (usability review 2026-11-26, p6-empty-hops)
++
++With nothing to show yet the hero says what the page is for, then the shared first step of `holdings/first.js`: "Start
++with the account you invest in; then the funds inside it." and one filled button chosen by what is missing: "Add an
++investment account ›" (Net worth's add form for an investment) when no 401(k), IRA, brokerage, HSA or 529 is on file, or
++"Type your first fund ›" (Holdings, whose add form is open while the list is empty) when one is.
+diff --git a/modules/investments/allocation/view.js b/modules/investments/allocation/view.js
+index ad8202b..e8789a6 100644
+--- a/modules/investments/allocation/view.js
++++ b/modules/investments/allocation/view.js
+@@ -2,6 +2,7 @@
+ // target mixes as two bars, each class with its drift; then ONE card of quiet rows (core/ui/more.js, docs/OPTIONAL.md):
+ // "Mix by account", "Regions and sectors" (a fund's own split, copied from its own page, with Undo; gap list, next 60,
+ // item 49) and "Your target mix" (the form). With no target of your own: what you hold and a few mixes to pick in one tap.
++import { firstStep } from "../holdings/first.js";
+ import { compute, TARGET_CLASSES, REGIONS, SECTORS, checkSplit } from "./compute.js";
+ import { ASSET_CLASSES } from "../holdings/compute.js";
+ import { parts } from "../../../core/ui/more.js";
+@@ -28,7 +29,7 @@ export function render(root, ctx) {
+   const said = pending; pending = null;
+   const again = () => (typeof ctx.redraw === "function" ? ctx.redraw() : (root.replaceChildren?.(), render(root, ctx)));
+   if (!d.ready) {
+-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Your mix against your target"), ui.h("p", { class: "lede" }, "How much of your money sits in US stocks, international stocks, bonds and cash across every account, next to the mix you aim for. It needs your holdings first."), ui.row(ui.h("a", { class: "btn", href: "#/investments/holdings" }, "Add holdings"))));
++    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Your mix against your target"), ui.h("p", { class: "lede" }, "How much of your money sits in US stocks, international stocks, bonds and cash across every account, next to the mix you aim for."), ...firstStep(ui, plan)));
+     if (said && said.part !== "splits") root.append(ui.notice("ok", said.text ?? said));
+     root.append(ui.h("div", {}, parts(ctx, targetPart(ctx, d, said))));
+     return;
+diff --git a/modules/investments/asset-location/README.md b/modules/investments/asset-location/README.md
+index 1b323b9..5be52db 100644
+--- a/modules/investments/asset-location/README.md
++++ b/modules/investments/asset-location/README.md
+@@ -26,3 +26,9 @@ One kind of account only: nothing to place, a note says so. The tax on selling i
+ **(a) This household's own tax year.** It places bonds and stocks by the household's marginal rate (`taxInputs` before). Source: the same function the Federal estimate uses, `known()` in `modules/taxes/federal/known.js` (through `taxView()`), so this page and that one quote one marginal rate, one AGI and one tax. The ordinary rate is `marginalRate()` on the Federal estimate's inputs (never under 10%), the qualified-dividend rate the cost of the next 1,000 on the same return. Interest and non-qualified dividends are net investment income (IRC 1411(c)(1)(A)(i)), so both probes carry the 3.8% (equity household: 27.8% and 18.8%, as Tax-lot harvesting says). A household with no income tax is shown at the 10% floor, not 22%.
+ 
+ Round 8 follow-up (2026-11-07): the 10% minimum rate is shown as such when the household's income pays little or no income tax (`floored`), not as "your marginal rate".
++
++## No holdings yet (usability review 2026-11-26, c3 fix P14)
++The button is chosen by what is missing, as on Allocation (`modules/investments/holdings/first.js` `firstStep`): no
++investment account, "Add an investment account ›" straight to Net worth's add form; an account but no fund, "Type your
++first fund ›" to Holdings. The sentence says which: "Start with the account you invest in; then the funds inside it." or
++"Your accounts are in. Now the funds inside them."
+diff --git a/modules/investments/asset-location/view.js b/modules/investments/asset-location/view.js
+index 4c91da0..d9ecf6f 100644
+--- a/modules/investments/asset-location/view.js
++++ b/modules/investments/asset-location/view.js
+@@ -2,6 +2,7 @@
+ // first, the swaps that get there, then what sits where and the rules behind it.
+ import { compute, BUCKETS } from "./compute.js";
+ import { ASSET_CLASSES } from "../holdings/compute.js";
++import { firstStep } from "../holdings/first.js";
+ 
+ export function render(root, ctx) {
+   const { ui, fmt, plan } = ctx;
+@@ -9,7 +10,7 @@ export function render(root, ctx) {
+   const d = compute(plan, { today: fmt.today() });
+   const money = (n) => fmt.money(n, cur);
+   if (!d.ready) {
+-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Which investments belong in which account"), ui.h("p", { class: "lede" }, "Bonds and real estate funds (REITs) pay income taxed like wages every year, so they belong in 401(k)s and IRAs; stock index funds pay little and belong in taxable accounts. Once your holdings are in, this page shows how much tax you lose because of where they are held now."), ui.row(ui.h("a", { class: "btn", href: "#/investments/holdings" }, "Add holdings"))));
++    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Which investments belong in which account"), ui.h("p", { class: "lede" }, "Bonds and real estate funds (REITs) pay income taxed like wages every year, so they belong in 401(k)s and IRAs; stock index funds pay little and belong in taxable accounts. Once your holdings are in, this page shows how much tax you lose because of where they are held now."), ...firstStep(ui, plan)));   // (c3 fix P14)
+     return;
+   }
+   root.append(ui.h("section", { class: "card accent hero" },
+diff --git a/modules/investments/dividends/README.md b/modules/investments/dividends/README.md
+index 7aff8a9..6beb744 100644
+--- a/modules/investments/dividends/README.md
++++ b/modules/investments/dividends/README.md
+@@ -118,3 +118,10 @@ S11).
+ ## A category inside another (gap list next 60 #16, 2026-11-16)
+ `dividendCategories` also holds every category inside one of them (transactions/categories `parentsOf`), so money filed
+ under "Fund payouts" inside Dividends and interest is counted. With none inside another nothing is added.
++
++## The first step (usability review 2026-11-26, p6-empty-hops)
++
++With nothing to show yet the hero says what the page is for, then the shared first step of `holdings/first.js`: "Start
++with the account you invest in; then the funds inside it." and one filled button chosen by what is missing: "Add an
++investment account ›" (Net worth's add form for an investment) when no 401(k), IRA, brokerage, HSA or 529 is on file, or
++"Type your first fund ›" (Holdings, whose add form is open while the list is empty) when one is.
+diff --git a/modules/investments/dividends/module.test.mjs b/modules/investments/dividends/module.test.mjs
+index b8211ae..3e0a5ca 100644
+--- a/modules/investments/dividends/module.test.mjs
++++ b/modules/investments/dividends/module.test.mjs
+@@ -268,10 +268,12 @@ test("the page: what came in shows beside the months when the ledger has dividen
+ 
+ test("the page: no holdings, nothing came in: the page as it was, no row; transactions only: the row says what came in", async () => {
+   const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
+-  for (const p of [emptyPlan(), familyPlan(T)]) {
++  // review 2026-11-26 (p6-empty-hops): the one button is chosen by what is missing, an investment account or the first fund
++  // (c3 fix P14: with an account in, the sentence says so)
++  for (const [p, go, line] of [[emptyPlan(), "Add an investment account ›", "Start with the account you invest in; then the funds inside it."], [familyPlan(T), "Type your first fund ›", "Your accounts are in. Now the funds inside them."]]) {
+     const r = await draw(p);
+     assert.equal(r.partsOf().length, 0);
+-    assert.equal(r.text(), "Dividends and interest What your holdings pay out each year, by fund and by account, and how much of your spending it covers. It needs your holdings first. Add holdings");
++    assert.equal(r.text(), `Dividends and interest What your holdings pay out each year, by fund and by account, and how much of your spending it covers. ${line} ${go}`);
+   }
+   const p = familyPlan(T); p.transactions = [...(p.transactions ?? []), line("a", "2026-06-30", 410), line("b", "2026-09-30", 300)];
+   const r = await draw(p);
+diff --git a/modules/investments/dividends/view.js b/modules/investments/dividends/view.js
+index 4dc930c..4e71d46 100644
+--- a/modules/investments/dividends/view.js
++++ b/modules/investments/dividends/view.js
+@@ -2,6 +2,7 @@
+ // then each holding's share and the accounts it lands in. One quiet row, "Month by month" (gap next-60 #8), opens to
+ // this month and the next eleven as a small calendar (each month's amount written, a bar for its size), what came in by
+ // your transactions, and the yield on what you paid beside today's value.
++import { firstStep } from "../holdings/first.js";
+ import { compute } from "./compute.js";
+ import { withA } from "../../../core/words.js";
+ import { parts } from "../../../core/ui/more.js";
+@@ -122,7 +123,7 @@ export function render(root, ctx) {
+   const d = compute(plan, { today: fmt.today(), calendar: true });
+   const money = (n) => fmt.money(n, cur);
+   if (!d.ready) {
+-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Dividends and interest"), ui.h("p", { class: "lede" }, "What your holdings pay out each year, by fund and by account, and how much of your spending it covers. It needs your holdings first."), ui.row(ui.h("a", { class: "btn", href: "#/investments/holdings" }, "Add holdings"))));
++    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Dividends and interest"), ui.h("p", { class: "lede" }, "What your holdings pay out each year, by fund and by account, and how much of your spending it covers."), ...firstStep(ui, plan)));
+     // no holdings yet, but transactions filed as dividends: what came in, one tap away
+     const later = parts(ctx, monthsPart(ctx, d, money));
+     if (later) root.append(later);
+diff --git a/modules/investments/fees/README.md b/modules/investments/fees/README.md
+index b6f6735..1f43304 100644
+--- a/modules/investments/fees/README.md
++++ b/modules/investments/fees/README.md
+@@ -101,3 +101,9 @@ reload, clearing every box takes the fields away, a trading figure saved again k
+ - Fees as a share of expected return; fund alternatives by class.
+ - A flat plan fee could grow on its own (not as a share of the portfolio) if the page's method ever splits flat and
+   percent fees.
++
++## No holdings yet (usability review 2026-11-26, c3 fix P14)
++The button is chosen by what is missing, as on Allocation (`modules/investments/holdings/first.js` `firstStep`): no
++investment account, "Add an investment account ›" straight to Net worth's add form; an account but no fund, "Type your
++first fund ›" to Holdings. The sentence says which: "Start with the account you invest in; then the funds inside it." or
++"Your accounts are in. Now the funds inside them."
+diff --git a/modules/investments/fees/view.js b/modules/investments/fees/view.js
+index 196d9fe..3f99c50 100644
+--- a/modules/investments/fees/view.js
++++ b/modules/investments/fees/view.js
+@@ -3,6 +3,7 @@
+ // each plan at work's own fee and this year's trading fees (gap #34; docs/OPTIONAL.md).
+ import { compute, planFeeAccounts, headlineOf, ledeOf, savedWords, rateText } from "./compute.js";
+ import { parts } from "../../../core/ui/more.js";
++import { firstStep } from "../holdings/first.js";
+ 
+ let pending = null;   // the green line for the next draw: { part (the part just saved stays open, R17), say(d) }
+ const FIRST_PLANS = 3; // plans at work whose dollar box is in the first five boxes; the rest wait under More details (optional)
+@@ -16,7 +17,7 @@ export function render(root, ctx) {
+   const green = said ? said.say(d) : null;
+   const own = ownPart(ctx, d, money, said?.part === "own");
+   if (!d.ready) {
+-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "What your investments cost"), ui.h("p", { class: "lede" }, "The yearly fee inside each fund (the \"expense ratio\" on your statement) and an advisor's fee look tiny and cost a fortune: a 1% fee takes about a quarter of a lifetime's growth. This page adds yours up once the holdings are in."), ui.row(ui.h("a", { class: "btn", href: "#/investments/holdings" }, "Add holdings"))));
++    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "What your investments cost"), ui.h("p", { class: "lede" }, "The yearly fee inside each fund (the \"expense ratio\" on your statement) and an advisor's fee look tiny and cost a fortune: a 1% fee takes about a quarter of a lifetime's growth. This page adds yours up once the holdings are in."), ...firstStep(ui, plan)));   // (c3 fix P14: one first step chosen by what is missing)
+     if (green) root.append(okLine(ui, green));
+     root.append(parts(ctx, own));
+     return;
+diff --git a/modules/investments/glide-path/README.md b/modules/investments/glide-path/README.md
+index 7a6f2cf..eecfe96 100644
+--- a/modules/investments/glide-path/README.md
++++ b/modules/investments/glide-path/README.md
+@@ -116,3 +116,7 @@ non-heavy page's compute is byte-identical over the fixtures and the 14 househol
+ - A bond-tent path (lower stocks around the retirement date, rising after); TPAW's utility-based path.
+ - A fourth path to measure against, "Your answers" (the middle of the range), if the owner wants the questions to steer
+   the page's verdict too.
++
++## No holdings yet (usability review 2026-11-26, c3 fix P14)
++The hero's button is chosen by what is missing (`modules/investments/holdings/first.js` `firstAct`): "Add an investment
++account ›" to Net worth's add form, or "Type your first fund ›" to Holdings once an account is in.
+diff --git a/modules/investments/glide-path/module.test.mjs b/modules/investments/glide-path/module.test.mjs
+index 0e76e87..26bed15 100644
+--- a/modules/investments/glide-path/module.test.mjs
++++ b/modules/investments/glide-path/module.test.mjs
+@@ -162,7 +162,7 @@ test("page: the first view leads with the answer; the milestones, the questions,
+   assert.ok(!P.root.all().some((e) => e.tagName === "BUTTON" && /^Use \d+%/.test(P.textOf(e))));
+   const empty = await page(emptyPlan());
+   assert.equal(P.textOf(empty.root.querySelector("h1")), "70% in stocks now; about 50% when you retire, on your plan's path");
+-  assert.ok(empty.root.all().some((e) => e.tagName === "A" && P.textOf(e) === "Add your holdings ›"));
++  assert.ok(empty.root.all().some((e) => e.tagName === "A" && P.textOf(e) === "Add an investment account ›"));   // (c3 fix P14: chosen by what is missing)
+ });
+ 
+ test("S11: Five questions: picking changes nothing in the plan; Save keeps the answers, names the range in green, keeps its part open and moves no other part", async () => {
+diff --git a/modules/investments/glide-path/view.js b/modules/investments/glide-path/view.js
+index b348f8b..cbf1ac9 100644
+--- a/modules/investments/glide-path/view.js
++++ b/modules/investments/glide-path/view.js
+@@ -5,6 +5,7 @@
+ import { compute, RULES } from "./compute.js";
+ import { lineChart } from "../../retirement/charts.js";
+ import { parts, choice } from "../../../core/ui/more.js";
++import { firstAct } from "../holdings/first.js";
+ import { QUESTIONS, KEYS, riskRange, answersOf, answersLine, sameAnswers, compareShare, rangeText, rangeShort, progressSentence, capSentence, compareSentence, planAlsoSentence, heroWords, NOT_ADVICE } from "./risk.js";
+ 
+ /** The green line after a save, in the part that was saved (R17): { part, text, undo?, undone? }. */
+@@ -33,7 +34,8 @@ export function render(root, ctx) {
+     h("h1", {}, words.head),
+     h("p", { class: "lede" }, words.lede),
+     // no holdings: the one way on, inside the hero so it is on the first screen even at 320 px (review N3)
+-    d.actual === null ? ui.row(h("a", { class: "btn", href: "#/investments/holdings" }, "Add your holdings ›")) : null,
++    // (c3 fix P14: the button is chosen by what is missing, as on Allocation)
++    d.actual === null ? ui.row(h("a", { class: "btn", href: firstAct(plan).href }, firstAct(plan).label)) : null,
+   ));
+   // the People note links to People (a reason to doubt the ages: never folded); the holdings note is the button above
+   for (const n of d.notes) {
+diff --git a/modules/investments/holdings/README.md b/modules/investments/holdings/README.md
+index 1a14236..16ebed1 100644
+--- a/modules/investments/holdings/README.md
++++ b/modules/investments/holdings/README.md
+@@ -56,3 +56,14 @@ Prices are whatever was typed or imported (no market data); the page shows when.
+ - A holding whose one lot holds every share (Crypto makes it from the purchase date): fewer shares and a new "What you paid in all" follow into that lot, and the confirmation says so; more shares stay outside it (their purchase date is unknown) and the confirmation says to add them on Tax lots; 0 shares is refused with a pointer to "Remove this holding" (claude-r N1 and its check).
+ - Fewer shares with the cost left the same keeps the cost (right for a typo); the confirmation adds "If you sold some, lower What you paid in all by what those shares cost" (claude-r N8). More shares than the one lot holds: the confirmation says to add their purchase and cost on Tax lots, which then raises "What you paid in all" (N6).
+ - More shares on a fund without lots, cost left the same: the confirmation says to add what the new shares cost to "What you paid in all".
++
++## The first step (usability review 2026-11-26, p6-empty-hops)
++
++With nothing to show yet the hero says what the page is for, then the shared first step of `holdings/first.js`: "Start
++with the account you invest in; then the funds inside it." and one filled button chosen by what is missing: "Add an
++investment account ›" (Net worth's add form for an investment) when no 401(k), IRA, brokerage, HSA or 529 is on file, or
++"Type your first fund ›" (Holdings, whose add form is open while the list is empty) when one is.
++
++Fix round (c3 P14): `firstLine(plan)` says "Your accounts are in. Now the funds inside them." once an investment account is
++in (the family read "Start with the account you invest in" over "Type your first fund"); Fees, Asset location, Rebalance and
++Glide path use the same first step.
+diff --git a/modules/investments/holdings/first.js b/modules/investments/holdings/first.js
+new file mode 100644
+index 0000000..c823c4e
+--- /dev/null
++++ b/modules/investments/holdings/first.js
+@@ -0,0 +1,24 @@
++// modules/investments/holdings/first.js -- DOM only. The first step of every investment page that needs holdings, chosen by
++// what is missing (usability review 2026-11-26, p6-empty-hops: a new phone tapped "Add holdings", then read "First add the
++// account itself", then tapped again before the first box): no investment account -> straight to Net worth's add form for an
++// investment; an account but no holdings -> the Holdings page, whose add form is open while the list is empty.
++import { INVESTED_TYPES } from "./compute.js";
++
++/** The one sentence every such page says under its purpose, with no investment account yet. */
++export const FIRST_LINE = "Start with the account you invest in; then the funds inside it.";
++/** The sentence once an investment account is in (c3 fix P14: the family, who have accounts, read "Start with the account"). */
++export const NEXT_LINE = "Your accounts are in. Now the funds inside them.";
++
++const hasInvested = (plan) => (plan?.accounts ?? []).some((a) => INVESTED_TYPES.includes(a.type));
++/** firstAct(plan) -> { href, label }: the one filled button. */
++export function firstAct(plan) {
++  return hasInvested(plan) ? { href: "#/investments/holdings", label: "Type your first fund ›" } : { href: "#/balance/net-worth?add=investment", label: "Add an investment account ›" };
++}
++/** firstLine(plan) -> the sentence that goes with the button. */
++export const firstLine = (plan) => (hasInvested(plan) ? NEXT_LINE : FIRST_LINE);
++
++/** firstStep(ui, plan) -> [the sentence, the row with the one filled button], for a hero. */
++export function firstStep(ui, plan) {
++  const a = firstAct(plan);
++  return [ui.h("p", {}, firstLine(plan)), ui.row(ui.h("a", { class: "btn", href: a.href }, a.label))];
++}
+diff --git a/modules/investments/holdings/view.js b/modules/investments/holdings/view.js
+index c21edfe..b257e0e 100644
+--- a/modules/investments/holdings/view.js
++++ b/modules/investments/holdings/view.js
+@@ -3,6 +3,7 @@
+ // importer for a brokerage positions file (paste or choose the file).
+ // Simple first (opt spec 6.1, done with gap next-60 #8): the form asks five boxes (account, symbol, shares, price, what
+ // you paid); the rest wait under "More details (optional)"; the importer is one quiet card drawn by the helper.
++import { firstStep } from "./first.js";
+ import { compute, parsePositions, mergePositions, CLASS_OPTIONS, ASSET_CLASSES, holdingLabels, byLabel } from "./compute.js";
+ import { labelsOf, hasLabel, planLabels, labelChange, labelWords, sameLabel } from "../../balance/net-worth/labels.js";
+ import { LABELS_FIELD, labelPicks, readLabels, labelChips } from "../../balance/net-worth/labels-view.js";
+@@ -73,8 +74,8 @@ export function render(root, ctx) {
+       ? `${d.items.length} holding${d.items.length === 1 ? "" : "s"} in ${d.byAccount.filter((a) => a.count).length} account${d.byAccount.filter((a) => a.count).length === 1 ? "" : "s"}, ${d.costTotal > 0 ? `${signed(d.gain)} against what you paid` : "cost not entered yet"}; ${fmt.pct(d.stockShare, 0)} in stocks. Allocation, Fees, Dividends and the tax pages all read this list.`
+       : "The funds and stocks in each investment account: symbol, shares, price, what you paid. Type them in or import the positions file your brokerage exports; the app fills in the type for common funds."),
+     // no investment account yet: six pages send people here with "Add holdings", and there was nothing to add to
+-    !accounts.length ? ui.h("p", {}, "First add the account itself (a brokerage account, 401(k), IRA, Roth, HSA or 529), then come back and list the funds in it.") : null,
+-    !accounts.length ? ui.row(ui.h("a", { class: "btn", href: "#/balance/net-worth?add=investment" }, "Add an investment account")) : null,
++    // (review 2026-11-26, p6-empty-hops: the same first step and words as Allocation, Dividends and Tax lots)
++    ...(!accounts.length ? firstStep(ui, plan) : []),
+   ));
+   const out = ui.h("div");
+   if (pending && pendingAt !== "import") { const n = ui.notice("ok", pending); out.append(n); setTimeout(() => n.remove(), 5000); pending = null; }
+diff --git a/modules/investments/rebalance/README.md b/modules/investments/rebalance/README.md
+index 30414cd..f846269 100644
+--- a/modules/investments/rebalance/README.md
++++ b/modules/investments/rebalance/README.md
+@@ -116,3 +116,9 @@ When no class is flagged the page still shows where new money should go. Nothing
+ ## Ideas / not yet
+ - Whole-share rounding, minimum trade sizes, naming a specific fund to buy per class per account.
+ - Rebalanced against buy and hold over history (the other half of gap next-60 #50, O23): Backtest's page, not this one.
++
++## No holdings yet (usability review 2026-11-26, c3 fix P14)
++The button is chosen by what is missing, as on Allocation (`modules/investments/holdings/first.js` `firstStep`): no
++investment account, "Add an investment account ›" straight to Net worth's add form; an account but no fund, "Type your
++first fund ›" to Holdings. The sentence says which: "Start with the account you invest in; then the funds inside it." or
++"Your accounts are in. Now the funds inside them."
+diff --git a/modules/investments/rebalance/view.js b/modules/investments/rebalance/view.js
+index d1e9fa7..e2b84b8 100644
+--- a/modules/investments/rebalance/view.js
++++ b/modules/investments/rebalance/view.js
+@@ -4,6 +4,7 @@
+ // and a buy tried in place, the new mix beside the target and the gain or loss; nothing is saved.
+ import { compute } from "./compute.js";
+ import { parts } from "../../../core/ui/more.js";
++import { firstStep } from "../holdings/first.js";
+ import { sellChoices, buyChoices, tryTrade, nothingAsked, sellNote, tradeLead, tooMuchSentence, mixSentence, outsideSentence, gainSentence, gainNotes, shareTexts } from "./trade.js";
+ 
+ let pending = null;
+@@ -22,7 +23,7 @@ export function render(root, ctx) {
+   const d = compute(plan, { today: fmt.today() });
+   const money = (n) => fmt.money(n, cur);
+   if (!d.ready) {
+-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Rebalance"), ui.h("p", { class: "lede" }, "The trades that bring your mix back to its target, selling where it costs no tax and buying with the cash that frees up. It needs your holdings and a target first."), ui.row(ui.h("a", { class: "btn", href: "#/investments/holdings" }, "Holdings"), ui.h("a", { class: "btn secondary", href: "#/investments/allocation" }, "Allocation"))));
++    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Rebalance"), ui.h("p", { class: "lede" }, "The trades that bring your mix back to its target, selling where it costs no tax and buying with the cash that frees up. It works from your funds and the mix you aim for."), ...firstStep(ui, plan)));   // (c3 fix P14: one first step, not "Holdings" and "Allocation")
+     return;
+   }
+   // no mix of your own chosen, or most of the money not classified: nothing to trade yet, and what to do first
+diff --git a/modules/investments/tax-lots/README.md b/modules/investments/tax-lots/README.md
+index 7bed772..7c1dad0 100644
+--- a/modules/investments/tax-lots/README.md
++++ b/modules/investments/tax-lots/README.md
+@@ -187,3 +187,10 @@ dates on Capital gains' typed sales would be new plan fields on another page, ou
+ The row's status counts the year's sales with taxes/federal `salesOf`, the list the figures are worked from, so a blank entry
+ (a null or an empty object in a hand-edited file) no longer reads "2 in 2026" for one sale. Test: taxes/federal module.test.mjs
+ "C11 gains" (the page as without the blank, the count included).
++
++## The first step (usability review 2026-11-26, p6-empty-hops)
++
++With nothing to show yet the hero says what the page is for, then the shared first step of `holdings/first.js`: "Start
++with the account you invest in; then the funds inside it." and one filled button chosen by what is missing: "Add an
++investment account ›" (Net worth's add form for an investment) when no 401(k), IRA, brokerage, HSA or 529 is on file, or
++"Type your first fund ›" (Holdings, whose add form is open while the list is empty) when one is.
+diff --git a/modules/investments/tax-lots/view.js b/modules/investments/tax-lots/view.js
+index 8dc7ef2..84739ba 100644
+--- a/modules/investments/tax-lots/view.js
++++ b/modules/investments/tax-lots/view.js
+@@ -5,6 +5,7 @@
+ // two or more purchases) and "Sales for your tax return" (the year's sales, their totals, a CSV and a printout for a tax
+ // preparer; when the year has a coin sale, the way to Crypto's file for tax software); then each holding's lots, each card
+ // with its own folded "+ Add a lot".
++import { firstStep } from "../holdings/first.js";
+ import { compute, costAfterLot, shareText } from "./compute.js";
+ import { salesOf } from "../../taxes/federal/compute.js";
+ import { sellOrders, sellable, hasChoice, yearSales, salesYear, salesCsv, leastSentence, orderValue, orderLine, washLine, salesSentence, saleLine, ORDER_TITLES, COIN_TXF, hasCoinSale } from "./sell.js";
+@@ -81,7 +82,7 @@ export function render(root, ctx) {
+     if (typeof window !== "undefined" && typeof window.print === "function") printSheet(title, sheet);
+   };
+   if (!d.ready) {
+-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Tax lots and harvesting"), ui.h("p", { class: "lede" }, "Every purchase is a lot with its own cost and date. Selling the right lot turns a taxable sale into a small gain or a useful loss. It needs your holdings first."), ui.row(ui.h("a", { class: "btn", href: "#/investments/holdings" }, "Add holdings"))));
++    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Tax lots and harvesting"), ui.h("p", { class: "lede" }, "Every purchase is a lot with its own cost and date. Selling the right lot turns a taxable sale into a small gain or a useful loss."), ...firstStep(ui, plan)));
+     // sales typed on Capital gains still make the list for the tax return (no holdings needed)
+     if (salesN) root.append(parts(ctx, salesPart()));
+     return;
+diff --git a/tests/uc-c3-empty-pages.test.mjs b/tests/uc-c3-empty-pages.test.mjs
+index 8a3b0c5..be5d986 100644
+--- a/tests/uc-c3-empty-pages.test.mjs
++++ b/tests/uc-c3-empty-pages.test.mjs
+@@ -215,3 +215,19 @@ test("Capital gains with a sale: the answer, the four figures and the what-if as
+   assert.match(r.text, /^Your sales add about \$[\d,]+ of tax in 2026/);
+   assert.match(r.text, /Room at 0%/); assert.match(r.text, /If you sold one more thing/);
+ });
++
++// ---- 8. p6-empty-hops: the first step is chosen by what is missing ----------------------------------------------------------------
++import { firstAct, FIRST_LINE } from "../modules/investments/holdings/first.js";
++test("Investments: no investment account -> 'Add an investment account' to Net worth's add form; an account but no fund -> 'Type your first fund'", async () => {
++  assert.equal(FIRST_LINE, "Start with the account you invest in; then the funds inside it.");
++  assert.deepEqual(firstAct(migrate(emptyPlan())), { href: "#/balance/net-worth?add=investment", label: "Add an investment account ›" });
++  assert.deepEqual(firstAct(samMid()), { href: "#/balance/net-worth?add=investment", label: "Add an investment account ›" }, "a checking account is not one you invest in");
++  const f = fam(); f.holdings = [];
++  assert.deepEqual(firstAct(f), { href: "#/investments/holdings", label: "Type your first fund ›" });
++  for (const key of ["investments/allocation", "investments/dividends", "investments/tax-lots", "investments/holdings"]) {
++    const r = await drawn(key, null);
++    assert.ok(r.text.includes(FIRST_LINE), key);
++    assert.deepEqual(r.filled, ["Add an investment account ›"], key);
++    assert.doesNotMatch(r.text, /It needs your holdings first|First add the account itself/, key);
++  }
++});
+-- 
+2.43.0
+

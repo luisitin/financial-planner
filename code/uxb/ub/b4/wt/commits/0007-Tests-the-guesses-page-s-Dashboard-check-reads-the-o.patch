@@ -1,4 +1,4 @@
-From a9dece7 Mon Sep 17 00:00:00 2001
+From c08dec7 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 27 Nov 2026 05:45:49 +0000
 Subject: [PATCH 7/8] Tests: the guesses page's Dashboard check reads the one
@@ -14,7 +14,7 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  1 file changed, 7 insertions(+), 14 deletions(-)
 
 diff --git a/modules/overview/guesses/module.test.mjs b/modules/overview/guesses/module.test.mjs
-index efd7821..2a0ba3f 100644
+index efd7821..d983b31 100644
 --- a/modules/overview/guesses/module.test.mjs
 +++ b/modules/overview/guesses/module.test.mjs
 @@ -1917,25 +1917,18 @@ test("C7 fix UX 1: a month with more than a tenth (or $50) of its money out file
@@ -29,7 +29,7 @@ index efd7821..2a0ba3f 100644
    const at = kids.findIndex((n) => /\bdb-now\b/.test(n.attrs.class ?? ""));
    assert.ok(at >= 0, "where you stand is drawn");
 -  assert.equal(pg.text(kids[at + 1].kids.find((k) => k?.tag === "h2")).trim(), "Fill in what you skipped", "the card comes next, above the money tiles");
-+  assert.match(pg.text(kids[at]), /One figure is missing: what you spend\. Typical for a household like yours, besides the mortgage: about \$5,550 a month\./);
++  assert.match(pg.text(kids[at]), /What you spend is missing\. Typical for a household like yours, besides the mortgage: about \$5,550 a month\./);
 +  assert.doesNotMatch(pg.text(root), /Fill in what you skipped|See below/);
    const row = (k) => pg.all(kids[at], (n) => n.tag === "a" && pg.text(n).trim().startsWith(k))[0];
 -  assert.equal(pg.text(row("Left over each month")).trim(), "Left over each month Depends on your spending: not counted yet See below ›");

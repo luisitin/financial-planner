@@ -1,4 +1,4 @@
-From d9e37b5 Mon Sep 17 00:00:00 2001
+From 4c70bc8 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 27 Nov 2026 01:49:36 +0000
 Subject: [PATCH 3/8] Dashboard: one decision when the spending is missing
@@ -10,41 +10,46 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
  CHANGELOG.md                               |  1 +
- modules/overview/dashboard/README.md       |  7 +++
+ modules/overview/dashboard/README.md       | 12 ++++
  modules/overview/dashboard/module.test.mjs |  3 +-
- modules/overview/dashboard/view.js         | 55 +++++++++++++++++++---
- tests/ub-b4-dashboard.test.mjs             | 32 +++++++++++++
- 5 files changed, 90 insertions(+), 8 deletions(-)
+ modules/overview/dashboard/view.js         | 71 ++++++++++++++++++----
+ tests/ub-b4-dashboard.test.mjs             | 52 ++++++++++++++++
+ 5 files changed, 126 insertions(+), 13 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 9300e2a..25b9fcd 100644
+index 457501c..c438c74 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
  # Changelog
  
  ## Unreleased
-+- [design:claude-b] Half-way through setup, the Dashboard asks for the missing spending once: for the invented renter Sam it read "See below" twice, "Add" once and carried a separate card with a health-insurance question; it now says "One figure is missing: what you spend. Typical for a household like yours: about $2,910 a month." with a filled "Type what you spend" and an outlined "Use $2,910 for now" (with Undo).
- - [design:claude-b] A new phone's Dashboard has one way in: "Set up my plan" now opens the first question straight away (no second welcome), a plain list under it says what the plan will show, and the six numbered setup rows are gone from the Dashboard whenever a filled button already says what to do next.
- - [design:claude-b] The Dashboard no longer tells a phone its plan is "on your own computer": the first screen now says "Everything about your money in one place. It stays on this device; nothing goes to the cloud."
++- [design:claude-b] Half-way through setup, the Dashboard asks for the missing spending once: for the invented renter Sam it read "See below" twice, "Add" once and carried a separate card with a health-insurance question; it now says "What you spend is missing. Typical for a household like yours: about $2,910 a month." with, right under it, a filled "Type what you spend" (Get started's one-box spending question, which returns to the Dashboard) and an outlined "Use $2,910 for now" (with Undo; "Use the typical figure for now" while amounts are hidden); other rows follow the two buttons.
+ - [design:claude-b] A new phone's Dashboard has one way in: "Set up my plan" now opens the first question straight away (no second welcome), a plain list under it says what the plan will show ("Rough numbers are fine. Stop any time." under it), Back on that first question returns to the Dashboard, and the six numbered setup rows are gone from the Dashboard whenever a filled button already says what to do next.
+ - [design:claude-b] The Dashboard no longer tells a phone its plan is "on your own computer": the first screen now says "Everything about your money in one place. It stays on this device; nothing goes to the cloud." (on a device connected to the PC: "It is kept on your own computer; nothing goes to the cloud.")
  - [builder:claude-b] Human capital's "How steady is each job?" row says it in plain words: for the invented family Ana and Bo it read "average, average" and now reads "both average"; with Bo's job set to the swinging kind it reads "Ana: average, Bo: uneven", and that choice itself now reads "Uneven (commission, a start-up, your own business)" (it said "Volatile"); a second adult with no name reads "Person 2", never a second "You". No figure moves.
 diff --git a/modules/overview/dashboard/README.md b/modules/overview/dashboard/README.md
-index b4c128e..6af27da 100644
+index 3964d55..34784e2 100644
 --- a/modules/overview/dashboard/README.md
 +++ b/modules/overview/dashboard/README.md
-@@ -293,3 +293,10 @@ retirement row's figures over 52 invented plans against commit 43cb4f0). Tests:
+@@ -298,3 +298,15 @@ retirement row's figures over 52 invented plans against commit 43cb4f0). Tests:
    next thing, in any state: they were a second walk in another order than the questions. Only with the questions turned off
    on this device does the checklist with its own "Do step N" stay. (Section 4 above and the "built by hand" row of the table
    describe the page before this round.)
 +- One decision when only the spending is missing (p1-05): while the guesses card would hold the spending and nothing else, the
-+  where-you-stand card says "One figure is missing: what you spend." ("What you spend is missing." while another row still asks
-+  for something), "Typical for a household like yours: about $2,910 a month." (", besides the mortgage" when its payment is
-+  counted apart), drops the rows that wait on the spending, and offers a filled "Type what you spend ›" (the path's own step,
-+  Your month or the basics' Enter what goes out; else Expenses) and an outlined "Use $2,910 for now", which runs the guesses
-+  page's own `useFillGuesses(draft, { only: "spend" })` and says the card's green line with Undo. No separate card then; the
-+  health-insurance question stays on Our guesses and Expenses. A card that also holds a debt or a goal amount is unchanged.
++  where-you-stand card says "What you spend is missing." (never a count of missing figures: the rows that wait on the spending
++  are not drawn, so "one figure" was not always true; fix P6), "Typical for a household like yours: about $2,910 a month."
++  (", besides the mortgage" when its payment is counted apart), drops the rows that wait on the spending, and right under that
++  line offers a filled "Type what you spend ›" and an outlined "Use $2,910 for now" ("Use the typical figure for now" while
++  amounts are hidden; fix P12). The filled one opens Get started's own spending question, one box ("Your best guess for a
++  normal month"), whose Save returns here (`back("spend")`: `#/overview/setup/spend?back=done`, or the questions picked up
++  where they stopped; fix P1: Expenses offered the same guess again before its form). The outlined one runs the guesses page's
++  own `useFillGuesses(draft, { only: "spend" })` and writes `guide.fillSkipped` "used" as "Use these guesses" did (fix G2),
++  then says the card's green line with Undo. The rows that do not wait on the spending ("Retirement ... Add", "Your balances")
++  come after the two buttons (fix P5). No separate card then; the health-insurance question stays on Our guesses and Expenses.
++  A card that also holds a debt or a goal amount is unchanged.
 diff --git a/modules/overview/dashboard/module.test.mjs b/modules/overview/dashboard/module.test.mjs
-index 18b5ef2..4a73953 100644
+index 18b5ef2..986ccc9 100644
 --- a/modules/overview/dashboard/module.test.mjs
 +++ b/modules/overview/dashboard/module.test.mjs
 @@ -38,7 +38,8 @@ test("where you stand: a lean month is worded once, by setup's standing(), for t
@@ -53,12 +58,12 @@ index 18b5ef2..4a73953 100644
    // (only the "moves below" endings are trimmed, by calmHeadline: the sentence itself is setup's)
 -  assert.ok(view.includes('ui.h("p", { class: "db-head" }, calmHeadline(st.headline, { underWay }))'));
 +  // (ub-b4: while only the spending is missing, the one decision's headline takes its place: spendWords)
-+  assert.ok(view.includes(': calmHeadline(st.headline, { underWay })),') && view.includes('ui.h("p", { class: "db-head" }, decide ? spendWords('));
++  assert.ok(view.includes(': calmHeadline(st.headline, { underWay })),') && view.includes('ui.h("p", { class: "db-head" }, decide ? sw.head'));
    assert.ok(view.includes("const lean = st.lean ?? null;") && view.includes("money(lean.about)"));
    assert.ok(!view.includes("heldNow") && !view.includes("Counting your uneven pay"), "no held amount or sentence of its own");
  });
 diff --git a/modules/overview/dashboard/view.js b/modules/overview/dashboard/view.js
-index d58ea93..227b71d 100644
+index d2d2e30..89ebc5d 100644
 --- a/modules/overview/dashboard/view.js
 +++ b/modules/overview/dashboard/view.js
 @@ -13,7 +13,8 @@ import { homeNext, calmHeadline, SHORT_LABEL, spareWaitsRow, rowWords, retireRow
@@ -80,26 +85,29 @@ index d58ea93..227b71d 100644
  .db-now .db-go { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; text-align: center; font-size: var(--fs-md); }
  .db-now .db-all { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 6px; font-weight: 600; }
  /* a 320 px phone: the row's explanation goes under its figure, so the filled button stays on the first screen (stress test 2026-11-11) */
-@@ -48,6 +51,18 @@ const STYLE = `
+@@ -51,6 +54,21 @@ const STYLE = `
  @media (min-width: 720px) { .db-hero .db-go { width: auto; display: inline-flex; padding: 0 22px; } .db-now .db-go { width: auto; display: inline-flex; padding: 0 22px; } .db-now .db-all { display: inline-flex; margin: 0 0 0 16px; } }
  `;
  
 +/**
-+ * The one decision while only the spending is missing (ub-b4 item 3, review p1-05): { head, line } from the fill card's spending
-+ * item (guesses guessCards: `total`, `mortgage`). `others`: another row still asks for something, so "one figure" would not be
-+ * true. Words only; the figure is the card's own.
++ * The one decision while only the spending is missing (ub-b4 item 3, review p1-05): { head, line, use } from the fill card's
++ * spending item (guesses guessCards: `total`, `mortgage`). The head never counts the missing figures (a count of one
++ * was followed by "Add your retirement savings" once the spending was in: a row that waits on the spending is not drawn, so the
++ * count could not be known; fix P6). `hidden`: amounts are hidden on this device, so the outlined button does not ask to accept
++ * "$•••" (fix P12). Words only; the figure is the card's own.
 + */
-+export function spendWords(item, { money = (n) => `$${Math.round(n)}`, others = false } = {}) {
++export function spendWords(item, { money = (n) => `$${Math.round(n)}`, hidden = false } = {}) {
 +  return {
-+    head: others ? "What you spend is missing." : "One figure is missing: what you spend.",
++    head: "What you spend is missing.",
 +    line: `Typical for a household like yours${item?.mortgage ? ", besides the mortgage" : ""}: about ${money(item?.total ?? 0)} a month.`,
++    use: hidden ? "Use the typical figure for now" : `Use ${money(item?.total ?? 0)} for now`,
 +  };
 +}
 +
  /** A new phone's preview of what the plan will show (ub-b4 item 1): plain words, no numbers, nothing to tap. */
- export const WILL_SHOW = Object.freeze(["What you own and what you owe", "What's left each month, after tax, bills and saving", "Whether your money lasts once you stop working", "Your next moves, in the order that helps most"]);
- 
-@@ -130,11 +145,14 @@ export function render(root, ctx) {
+ /** ... and the one quiet line under it (the setup's welcome said both; ub-b4 fix P13). */
+ export const WILL_NOTE = "Rough numbers are fine. Stop any time.";
+@@ -143,11 +161,14 @@ export function render(root, ctx) {
      // the rows wait; a card holding only goal amounts (gc.first "goals") never does: a goal's amount is not in the month (C3)
      const waits = !!gc?.waitsMonth;
      const fillSpend = waits && gc.first === "fill" ? gc.fill.find((x) => x.case === "spend") ?? null : null;
@@ -117,7 +125,7 @@ index d58ea93..227b71d 100644
      // balances more than a month old: one line here (not another card under What to do now, the owner's three)
      const bu = usable(ctx, "balance/update") ? computeOf("balance/update", { today }) : null;
      if (st && !st.error) {
-@@ -187,21 +205,44 @@ export function render(root, ctx) {
+@@ -200,21 +221,47 @@ export function render(root, ctx) {
            else if (r.k === "Retirement" && !r.open) Object.assign(r, retireWaitRow(r, gc.first === "missing" ? "missing" : fillSpend ? "spend" : "debts"), { href: "#/overview/guesses", ...toCard });
          }
        }
@@ -132,59 +140,67 @@ index d58ea93..227b71d 100644
        // complete: the next move, else "See your plan" (homeNext)
        const nx = nextOf(move);
        moveShown = !!nx; shown = nx;
-+      // the decision's two buttons: the filled one types the spending on the path's own step (Your month, or the basics' "Enter
-+      // what goes out"), else on Expenses; the outlined one uses our typical figure for now through the guesses page's own
-+      // writer (the spending alone, `only: "spend"`), with the card's green line and Undo on the next render
++      // the decision's two buttons: the filled one opens Get started's own spending question (one box, "Your best guess for a
++      // normal month", Save returns here; fix P1: Expenses offered the same guess again and an eight-box form), or picks the
++      // questions up where they stopped (back()); the outlined one uses our typical figure for now through the guesses page's
++      // own writer (the spending alone, `only: "spend"`), with the card's green line and Undo on the next render. It writes
++      // what "Use these guesses" wrote, guide.fillSkipped "used" included (the card held the spending alone; fix G2)
++      const sw = decide ? spendWords(fillSpend, { money, hidden: !!fmt.hidden?.() }) : null;
 +      function decideButtons() {
-+        const onPath = (nx?.kind === "path" && way?.next?.key === "month") || (nx?.kind === "basics" && String(nx.href ?? "").includes("cashflow/expenses"));
 +        const figure = money(fillSpend.total);
 +        return [
-+          onPath && nx?.line ? ui.h("p", { class: "db-s", style: { margin: "0 0 8px" } }, nx.line) : null,
-+          ui.h("a", { class: "btn db-go", href: onPath ? nx.href : "#/cashflow/expenses" }, "Type what you spend \u203a"),
-+          ui.button(`Use ${figure} for now`, () => {
++          ui.h("a", { class: "btn db-go", href: back("spend") }, "Type what you spend \u203a"),
++          ui.button(sw.use, () => {
 +            say("ok", `Saved: about ${figure} a month of spending is counted now. Type the real figures on Expenses when you have them.`, undoOf(ctx.plan));
-+            store.update((draft) => { useFillGuesses(draft, { estimators: reg.estimators, tables: reg.tables, today, only: "spend" }); });
++            store.update((draft) => { useFillGuesses(draft, { estimators: reg.estimators, tables: reg.tables, today, only: "spend" }); draft.guide = draft.guide ?? {}; draft.guide.fillSkipped = { at: today ?? null, choice: "used" }; });
 +          }, { class: "secondary db-use" }),
 +        ];
 +      }
++      // the decision first, its two buttons right under its line; the rows that do not wait on the spending follow them (fix
++      // P5: "Retirement ... Add" and "Your balances ... Update" stood between the line and the buttons)
++      const rowLists = () => [rows.filter((r) => !r.late), rows.filter((r) => r.late)].filter((list) => list.length).map((list, i) => ui.h("ul", { class: `db-rows${i ? " db-later" : ""}` }, list.map((r) => ui.h("li", {}, ui.h("a", { href: r.href, "aria-label": rowLabel(r), ...(r.onClick ? { onClick: r.onClick } : {}) },
++        ui.h("span", { class: `db-dot ${r.dot}`, "aria-hidden": "true" }),
++        ui.h("span", { class: "db-k", "aria-hidden": "true" }, r.k, ui.h("span", { class: "db-s" }, r.s)),
++        ui.h("span", { class: `db-v${r.open ? " open" : ""}`, "aria-hidden": "true" }, r.v),
++        r.open ? null : ui.h("span", { class: "db-chev", "aria-hidden": "true" }, "›"))))));
        root.append(ui.h("section", { class: "card db-now", "aria-labelledby": "db-now-h" },
          ui.h("h1", { id: "db-now-h" }, name ? `Hi ${name}.` : "Where you stand"),
 -        ui.h("p", { class: "db-head" }, calmHeadline(st.headline, { underWay })),
-+        ui.h("p", { class: "db-head" }, decide ? spendWords(fillSpend, { money, others: rows.some((r) => r.open && !r.late) }).head : calmHeadline(st.headline, { underWay })),
-+        decide ? ui.h("p", { class: "db-line" }, spendWords(fillSpend, { money }).line) : null,
-         ...[rows.filter((r) => !r.late), rows.filter((r) => r.late)].filter((list) => list.length).map((list, i) => ui.h("ul", { class: `db-rows${i ? " db-later" : ""}` }, list.map((r) => ui.h("li", {}, ui.h("a", { href: r.href, "aria-label": rowLabel(r), ...(r.onClick ? { onClick: r.onClick } : {}) },
-           ui.h("span", { class: `db-dot ${r.dot}`, "aria-hidden": "true" }),
-           ui.h("span", { class: "db-k", "aria-hidden": "true" }, r.k, ui.h("span", { class: "db-s" }, r.s)),
-           ui.h("span", { class: `db-v${r.open ? " open" : ""}`, "aria-hidden": "true" }, r.v),
-           r.open ? null : ui.h("span", { class: "db-chev", "aria-hidden": "true" }, "›")))))),
+-        ...[rows.filter((r) => !r.late), rows.filter((r) => r.late)].filter((list) => list.length).map((list, i) => ui.h("ul", { class: `db-rows${i ? " db-later" : ""}` }, list.map((r) => ui.h("li", {}, ui.h("a", { href: r.href, "aria-label": rowLabel(r), ...(r.onClick ? { onClick: r.onClick } : {}) },
+-          ui.h("span", { class: `db-dot ${r.dot}`, "aria-hidden": "true" }),
+-          ui.h("span", { class: "db-k", "aria-hidden": "true" }, r.k, ui.h("span", { class: "db-s" }, r.s)),
+-          ui.h("span", { class: `db-v${r.open ? " open" : ""}`, "aria-hidden": "true" }, r.v),
+-          r.open ? null : ui.h("span", { class: "db-chev", "aria-hidden": "true" }, "›")))))),
 -        nx?.line ? ui.h("p", { class: "db-s", style: { margin: "0 0 8px" } }, nx.line) : null,
 -        nx ? ui.h("a", { class: "btn db-go", href: nx.href }, `${nx.label} ›`) : null,
-+        ...(decide ? decideButtons() : [
++        ui.h("p", { class: "db-head" }, decide ? sw.head : calmHeadline(st.headline, { underWay })),
++        ...(decide ? [ui.h("p", { class: "db-line" }, sw.line), ...decideButtons(), ...rowLists()] : [
++          ...rowLists(),
 +          nx?.line ? ui.h("p", { class: "db-s", style: { margin: "0 0 8px" } }, nx.line) : null,
 +          nx ? ui.h("a", { class: "btn db-go", href: nx.href }, `${nx.label} ›`) : null]),
          nx?.kind === "plan" ? null : ui.h("a", { class: "db-all", href: way?.started ? way.planHref : "#/overview/setup/done" }, underWay ? "See your plan so far ›" : way?.complete ? "See your plan ›" : move ? "See all your moves ›" : "See where you stand ›")));
      }
      if (said) root.append(said);
 diff --git a/tests/ub-b4-dashboard.test.mjs b/tests/ub-b4-dashboard.test.mjs
-index 7a2b100..7318991 100644
+index 0a8746b..83ca3cc 100644
 --- a/tests/ub-b4-dashboard.test.mjs
 +++ b/tests/ub-b4-dashboard.test.mjs
-@@ -78,3 +78,35 @@ test("item 1 (j2-F05, p1-04): a new phone sees a plain preview and one 'Set up m
-   assert.match(textOf(root), /Do step 1: Add your accounts/);
+@@ -89,6 +89,58 @@ test("item 1 (j2-F05, p1-04): a new phone sees a plain preview and one 'Set up m
    assert.equal(root.querySelectorAll(".db-will").length, 0);
  });
-+
+ 
 +test("item 3 (p1-05): half-way through setup, one decision about the missing spending inside the card; the outlined button uses the card's own figure, with Undo", async () => {
 +  const { spendWords } = await import("../modules/overview/dashboard/view.js");
 +  const { sam } = await import("../qa/fixtures/setup-personas.mjs");
 +  const d = await drawDashboard(sam(D), D);
 +  const now = d.root.querySelector(".db-now");
-+  assert.match(textOf(now), /^Hi Sam\. One figure is missing: what you spend\. Typical for a household like yours: about \$2,910 a month\./);
++  assert.match(textOf(now), /^Hi Sam\. What you spend is missing\. Typical for a household like yours: about \$2,910 a month\./);
 +  // no row asks for the spending a second or third way, and no separate card asks it again
 +  assert.doesNotMatch(d.text, /See below|Fill in what you skipped|How do you get health insurance/);
 +  assert.equal(d.rows.length, 0, d.rows.map((r) => r.k).join(", "));
-+  // the filled button: the path's own step (the basics' "Enter what goes out" is Expenses); the outlined one: the figure
-+  assert.deepEqual(filled(d).map((x) => [x.text, x.href]), [["Type what you spend ›", "#/cashflow/expenses"]]);
++  // the filled button: Get started's own spending question, one box (fix P1: Expenses offered the same guess again); the
++  // outlined one: the figure
++  assert.deepEqual(filled(d).map((x) => [x.text, x.href]), [["Type what you spend ›", "#/overview/setup/spend?back=done"]]);
 +  const use = d.buttons.find((b) => b.text === "Use $2,910 for now");
 +  assert.ok(use && /secondary/.test(use.cls), "one outlined 'Use $2,910 for now'");
 +  // the tap writes the spending alone through the guesses page's writer: about $2,910 a month, no account or debt
@@ -193,6 +209,8 @@ index 7a2b100..7318991 100644
 +  assert.ok(after, "the tap wrote the plan");
 +  const monthly = (after.expenses ?? []).reduce((t, x) => t + (x.period === "yearly" ? x.amount / 12 : x.amount), 0);
 +  assert.ok(Math.abs(monthly - 2910) < 10, `${monthly}`);
++  // what "Use these guesses" wrote, the answer included (fix G2)
++  assert.deepEqual(after.guide.fillSkipped, { at: D, choice: "used" });
 +  assert.deepEqual((after.accounts ?? []).map((a) => a.id), (migrate(sam(D)).accounts ?? []).map((a) => a.id), "no debt or account written");
 +  // the next render: the green line, with Undo, and the month row is back
 +  const e = await drawDashboard(after, D);
@@ -201,10 +219,31 @@ index 7a2b100..7318991 100644
 +  assert.ok(e.row("Left over each month"), "the month row is back");
 +  // the words: one figure, or more than one missing; a mortgage's payment counted apart
 +  const m = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
-+  assert.deepEqual(spendWords({ total: 2910 }, { money: m }), { head: "One figure is missing: what you spend.", line: "Typical for a household like yours: about $2,910 a month." });
-+  assert.equal(spendWords({ total: 1800, mortgage: true }, { money: m, others: true }).line, "Typical for a household like yours, besides the mortgage: about $1,800 a month.");
-+  assert.equal(spendWords({ total: 1800 }, { money: m, others: true }).head, "What you spend is missing.");
++  // (never "One figure is missing": a row that waits on the spending is not drawn, so the count is not known; fix P6)
++  assert.deepEqual(spendWords({ total: 2910 }, { money: m }), { head: "What you spend is missing.", line: "Typical for a household like yours: about $2,910 a month.", use: "Use $2,910 for now" });
++  assert.equal(spendWords({ total: 1800, mortgage: true }, { money: m }).line, "Typical for a household like yours, besides the mortgage: about $1,800 a month.");
++  // amounts hidden on this device: the button never asks to accept "$•••" (fix P12)
++  assert.equal(spendWords({ total: 1800 }, { money: m, hidden: true }).use, "Use the typical figure for now");
++  assert.doesNotMatch(VIEW_SRC, /One figure is missing/);
 +});
++
++test("fix P5: the decision's two buttons sit right under its line; rows about other things follow them", async () => {
++  const { freelancerPlan } = await import("../qa/fixtures/round8-households.mjs");
++  const d = await drawDashboard(freelancerPlan(), D);
++  const now = d.root.querySelector(".db-now");
++  const kids = now.children.map((c) => c.className || c.tagName);
++  const at = (cls) => kids.findIndex((k) => String(k).split(" ").includes(cls));
++  assert.ok(at("db-line") >= 0, kids.join(", "));
++  assert.equal(at("db-go"), at("db-line") + 1, kids.join(", "));
++  assert.equal(at("db-use"), at("db-go") + 1, kids.join(", "));
++  assert.ok(at("db-rows") > at("db-use"), "the other rows come after the buttons");
++  assert.ok(d.row("Retirement"), "the row that does not wait on the spending is still there");
++  assert.equal(filled(d).length, 1);
++});
++
+ test("fix P13: question 1 opened from the Dashboard's 'Set up my plan' goes Back to the Dashboard, not to a second welcome", async () => {
+   const { render: renderSetup } = await import("../modules/overview/setup/view.js");
+   const had = globalThis.requestAnimationFrame;
 -- 
 2.43.0
 

@@ -1,4 +1,4 @@
-From 456eec7 Mon Sep 17 00:00:00 2001
+From 2bc21f8 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 27 Nov 2026 01:39:05 +0000
 Subject: [PATCH 02/10] What to do next says the act, not a plan already saved
@@ -20,7 +20,7 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  4 files changed, 47 insertions(+), 1 deletion(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 4f262e0..3431715 100644
+index ecfc9c3..7d7c884 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
@@ -28,7 +28,7 @@ index 4f262e0..3431715 100644
  
  ## Unreleased
 +- [design:claude-b] "What to do next" no longer asks you to make a plan you have already saved: for the invented Sam, who saved $100 a month extra on the cards, the row "Make a plan to pay off what you owe" is now "Pay $500 a month on Credit cards and Car loan: debt-free by March 2029" (the $400 they ask for plus the $100 extra), and a finished guide is left out.
- - [design:claude-b] Two partners who are not married now get two tax returns, one each, as the law has it: for the invented Ana ($80,000) and Bo ($55,000) with one child, the Federal estimate said "You would owe about $5,744 in April" on $18,934 of tax worked as one return for both; it now says "Each of you files your own tax return: about $6,570 of federal tax for 2026 for Ana and about $4,420 for Bo", with no April figure for the two of them together, and their left-over each month rises from $4,562 to $5,224. Married couples and single people get exactly the figures they got before.
+ - [design:claude-b] Two partners who are not married now get two tax returns, one each, as the law has it, on every page that talks about April: for the invented Ana ($80,000) and Bo ($55,000) with one child, the Federal estimate said "You would owe about $5,744 in April" on $18,934 of tax worked as one return for both; it now works about $6,570 for Ana and $4,420 for Bo and their left-over each month rises from $4,562 to $5,224. Each one's paychecks pay each one's own return, so for the invented Kim and Dee, whose pay stubs take out $302 and $38 a paycheck, the Federal estimate, Withholding check, Quick answers, Estimated payments, Needs attention, the Tax report and Your plan now say "Kim would get about $2,592 back; Dee would owe about $2,592 in April" where they said "about right" (the two added up), and Needs attention no longer tells them to change their filing status. Where a pay names neither of them, no page gives an April figure: "We can't yet say what each of you owes or gets back in April", with a "Say whose pay is whose" button. Married couples and single people get exactly the figures and words they got before.
  - [builder:claude-b] Human capital's "How steady is each job?" row says it in plain words: for the invented family Ana and Bo it read "average, average" and now reads "both average"; with Bo's job set to the swinging kind it reads "Ana: average, Bo: uneven", and that choice itself now reads "Uneven (commission, a start-up, your own business)" (it said "Volatile"); a second adult with no name reads "Person 2", never a second "You". No figure moves.
  - [builder:claude-b] Step by step says how long "Build my plan" takes once: for the invented family Ana and Bo the row read "... About 20 minutes in all; stop any time." and then "About 20 minutes. 1 of 8 steps is already in your plan."; it now reads "A few easy questions, then a quick look at each step." and "About 20 minutes. 1 of 8 steps is already in your plan.", and the guide's own page says the minutes and "stop any time" once.
 diff --git a/modules/overview/plan/README.md b/modules/overview/plan/README.md
@@ -47,7 +47,7 @@ index e6c6f51..6d6e3e6 100644
 +Credit cards and Car loan: debt-free by March 2029" / "That is the $400 they ask for plus the $100 a month extra you chose."
 +(opens Pay off debts). Your plan, the Dashboard and Get started read the same moves.
 diff --git a/modules/overview/setup/compute.js b/modules/overview/setup/compute.js
-index ccc9a8a..ea214f3 100644
+index 2c62e81..00fd947 100644
 --- a/modules/overview/setup/compute.js
 +++ b/modules/overview/setup/compute.js
 @@ -3030,7 +3030,21 @@ export function standing(plan, { today }) {
@@ -74,10 +74,10 @@ index ccc9a8a..ea214f3 100644
    // putting the rest on Expenses comes first (round 4, 2026-11-02)
    // ...unless the gap is mostly payments to a card whose file isn't in: then its file comes first (re-check 4, 2026-11-02); two
 diff --git a/tests/ub-b3-plan.test.mjs b/tests/ub-b3-plan.test.mjs
-index 737a98d..153fe59 100644
+index 56d2d26..24cc8e2 100644
 --- a/tests/ub-b3-plan.test.mjs
 +++ b/tests/ub-b3-plan.test.mjs
-@@ -105,3 +105,27 @@ test("items 2-11: every invented household's figures are what they were at 43cb4
+@@ -187,3 +187,27 @@ test("items 2-11: every invented household's figures are what they were at 43cb4
      assert.deepEqual(now[name], w, name);
    }
  });

@@ -1,4 +1,4 @@
-From c3cba29 Mon Sep 17 00:00:00 2001
+From 9dff5e6 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 27 Nov 2026 01:44:34 +0000
 Subject: [PATCH 1/8] Dashboard: a phone is told its plan stays on this device
@@ -10,33 +10,33 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
  CHANGELOG.md                              |   1 +
- modules/overview/dashboard/README.md      |   6 +
- modules/overview/dashboard/view.js        |   6 +-
+ modules/overview/dashboard/README.md      |   8 +
+ modules/overview/dashboard/view.js        |  11 +-
  tests/ub-b4-dashboard-invariance.json     | 422 ++++++++++++++++++++++
  tests/ub-b4-dashboard-invariance.test.mjs |  72 ++++
- tests/ub-b4-dashboard.test.mjs            |  46 +++
- 6 files changed, 552 insertions(+), 1 deletion(-)
+ tests/ub-b4-dashboard.test.mjs            |  52 +++
+ 6 files changed, 565 insertions(+), 1 deletion(-)
  create mode 100644 tests/ub-b4-dashboard-invariance.json
  create mode 100644 tests/ub-b4-dashboard-invariance.test.mjs
  create mode 100644 tests/ub-b4-dashboard.test.mjs
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 60f92aa..6cf60b1 100644
+index 60f92aa..c7995db 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
  # Changelog
  
  ## Unreleased
-+- [design:claude-b] The Dashboard no longer tells a phone its plan is "on your own computer": the first screen now says "Everything about your money in one place. It stays on this device; nothing goes to the cloud."
++- [design:claude-b] The Dashboard no longer tells a phone its plan is "on your own computer": the first screen now says "Everything about your money in one place. It stays on this device; nothing goes to the cloud." (on a device connected to the PC: "It is kept on your own computer; nothing goes to the cloud.")
  - [builder:claude-b] Human capital's "How steady is each job?" row says it in plain words: for the invented family Ana and Bo it read "average, average" and now reads "both average"; with Bo's job set to the swinging kind it reads "Ana: average, Bo: uneven", and that choice itself now reads "Uneven (commission, a start-up, your own business)" (it said "Volatile"); a second adult with no name reads "Person 2", never a second "You". No figure moves.
  - [builder:claude-b] Step by step says how long "Build my plan" takes once: for the invented family Ana and Bo the row read "... About 20 minutes in all; stop any time." and then "About 20 minutes. 1 of 8 steps is already in your plan."; it now reads "A few easy questions, then a quick look at each step." and "About 20 minutes. 1 of 8 steps is already in your plan.", and the guide's own page says the minutes and "stop any time" once.
  - [builder:claude-b] Set up my plan's last screen now offers a way to add a missing Social Security figure, as Quick answers, Your plan and the Timeline do: for the invented retired couple Ruth and Sam, the Retirement tile still reads "On track", "If nothing changes, even without Sam's Social Security.", "The money lasts", and right under it a quiet "Add Sam's Social Security ›" opens the Social Security page on Sam's part, open (it was shut under the page's opening); Back returns, and once Sam's figure is saved the tile reads "If nothing changes." with no link. Nothing else on the screen moves for any invented household.
 diff --git a/modules/overview/dashboard/README.md b/modules/overview/dashboard/README.md
-index 6a0ac8f..04bd449 100644
+index 6a0ac8f..01eb0df 100644
 --- a/modules/overview/dashboard/README.md
 +++ b/modules/overview/dashboard/README.md
-@@ -279,3 +279,9 @@ Two cases the same function settles: a row with no figure (the "October check-in
+@@ -279,3 +279,11 @@ Two cases the same function settles: a row with no figure (the "October check-in
  "<name>: . <line>."; an empty line adds nothing. What is on screen does not change. An open row may carry its own spoken
  figure (`said`): the retirement row that lasts on what is listed says "Retirement: see below. The money lasts on what you
  listed.", never "not known yet" before an answer (fix round, P1).
@@ -46,27 +46,34 @@ index 6a0ac8f..04bd449 100644
 +retirement row's figures over 52 invented plans against commit 43cb4f0). Tests: tests/ub-b4-dashboard.test.mjs.
 +- Where the plan is kept (p1-21, j2-F04): the hero said "on your own computer" to a phone. It now says "Everything about your
 +  money in one place. It stays on this device; nothing goes to the cloud." (`PRIVACY` in view.js, Get started's sentence).
++  A device connected to the PC (`store.backend()` "server", the pill "Saved on your computer") reads "It is kept on your own
++  computer; nothing goes to the cloud." (`PRIVACY_PC`, `privacyWords`; fix P4: "this device" was wrong there).
 diff --git a/modules/overview/dashboard/view.js b/modules/overview/dashboard/view.js
-index 9eb13c2..06a9a86 100644
+index 9eb13c2..63254e5 100644
 --- a/modules/overview/dashboard/view.js
 +++ b/modules/overview/dashboard/view.js
-@@ -43,6 +43,9 @@ const STYLE = `
+@@ -43,6 +43,13 @@ const STYLE = `
  @media (min-width: 720px) { .db-hero .db-go { width: auto; display: inline-flex; padding: 0 22px; } .db-now .db-go { width: auto; display: inline-flex; padding: 0 22px; } .db-now .db-all { display: inline-flex; margin: 0 0 0 16px; } }
  `;
  
-+/** Where the plan is kept, in the words Get started uses (ub-b4 item 2): true on a phone and on a computer alike. */
++/** Where the plan is kept, in the words Get started uses (ub-b4 item 2): a device on its own keeps the plan itself. */
 +export const PRIVACY = "It stays on this device; nothing goes to the cloud.";
++/** ... and a device connected to the PC (store.backend() "server": the pill says "Saved on your computer"; ub-b4 fix P4). */
++export const PRIVACY_PC = "It is kept on your own computer; nothing goes to the cloud.";
++/** privacyWords(backend) -> the hero's sentence for where the plan is kept: "server" the PC's, anything else this device's. */
++export const privacyWords = (backend) => (backend === "server" ? PRIVACY_PC : PRIVACY);
 +
  // The green line a tap on one of our guesses' cards leaves, shown where the card was on the next render (the shell re-renders
  // after store.update).
  let pending = null;
-@@ -92,7 +95,8 @@ export function render(root, ctx) {
+@@ -92,7 +99,9 @@ export function render(root, ctx) {
        : "Start with a few easy questions: about five minutes for those, about 20 for your whole plan.";
      root.append(ui.h("section", { class: "card accent hero db-hero" },
        ui.h("h1", {}, "Your financial plan"),
 -      ui.h("p", { class: "lede" }, "Everything about your money in one place, on your own computer. Nothing here goes to the cloud."),
-+      // (a phone was told its plan was on a computer; ub-b4, p1-21 / j2-F04: the words Get started uses, true on any device)
-+      ui.h("p", { class: "lede" }, `Everything about your money in one place. ${PRIVACY}`),
++      // (a phone was told its plan was on a computer; ub-b4, p1-21 / j2-F04: the words Get started uses; a device connected to
++      // the PC is told the PC keeps it, as the pill above says; fix P4)
++      ui.h("p", { class: "lede" }, `Everything about your money in one place. ${privacyWords(store.backend?.())}`),
        ui.h("p", { class: "lede", style: { marginTop: "10px", fontWeight: "600" } }, bold),
        nx && nx.kind !== "checklist" ? ui.h("a", { class: "btn db-go", href: nx.href }, `${nx.label} ›`) : null,
        // a plan with nothing in it yet but the questions answered or skipped still has a page to see: Your plan says what is missing
@@ -578,10 +585,10 @@ index 0000000..d345f3d
 +});
 diff --git a/tests/ub-b4-dashboard.test.mjs b/tests/ub-b4-dashboard.test.mjs
 new file mode 100644
-index 0000000..93f9175
+index 0000000..a8124b8
 --- /dev/null
 +++ b/tests/ub-b4-dashboard.test.mjs
-@@ -0,0 +1,46 @@
+@@ -0,0 +1,52 @@
 +// tests/ub-b4-dashboard.test.mjs -- the Dashboard after the owner's usability review (2026-11-26, track ub-b4): one start on a
 +// new phone, one decision when a figure is missing, rows that read on a phone, words instead of zeros. The page is drawn with
 +// the real UI kit on qa/fixtures/fake-dom.mjs, as modules/overview/dashboard/module.test.mjs draws it; every household is
@@ -594,18 +601,18 @@ index 0000000..93f9175
 +import * as fmt from "../core/format.js";
 +import { emptyPlan, migrate } from "../core/schema/migrate.js";
 +import registry from "../modules/registry.js";
-+import { render, PRIVACY } from "../modules/overview/dashboard/view.js";
++import { render, PRIVACY, privacyWords } from "../modules/overview/dashboard/view.js";
 +
 +const ALL = new Map();
 +for (const r of registry) { const m = (await r.load()).default; ALL.set(`${m.group}/${m.id}`, m); }
 +const VIEW_SRC = fs.readFileSync(new URL("../modules/overview/dashboard/view.js", import.meta.url), "utf8");
 +
 +/** drawDashboard(plan, today) -> { root, text, rows, row(k), links, buttons, saved, store } */
-+export async function drawDashboard(plan, today, { view = { build: false } } = {}) {
++export async function drawDashboard(plan, today, { view = { build: false }, backend = "local" } = {}) {
 +  let p = migrate(structuredClone(plan ?? emptyPlan()));
 +  const computeOf = (key, params = {}) => ALL.get(key)?.compute?.(p, params ?? {}) ?? null;
 +  const root = new FakeElement("main"), saved = [];
-+  const store = { get: () => p, update(fn) { const d = structuredClone(p); fn(d); saved.push(d); p = d; } };
++  const store = { get: () => p, update(fn) { const d = structuredClone(p); fn(d); saved.push(d); p = d; }, backend: () => backend };
 +  render(root, { ui, fmt: { ...fmt, today: () => today }, plan: p, modules: ALL, isReady: (m) => m.status !== "planned", features: { enabled: () => true }, ai: {}, go() {}, announce() {},
 +    derived: ALL.get("overview/dashboard").compute(p), computeOf, store, view, live: { ai: false, pc: false } });
 +  await new Promise((r) => setTimeout(r, 0));
@@ -626,7 +633,13 @@ index 0000000..93f9175
 +  const d = await drawDashboard(null, D);
 +  assert.match(d.text, /Everything about your money in one place\. It stays on this device; nothing goes to the cloud\./);
 +  assert.doesNotMatch(d.text, /your own computer/);
-+  assert.doesNotMatch(VIEW_SRC, /on your own computer/);
++  assert.doesNotMatch(VIEW_SRC, /on your own computer\. Nothing here/);
++  // connected to the PC (the pill says "Saved on your computer"): the PC keeps it (fix P4)
++  assert.equal(privacyWords("server"), "It is kept on your own computer; nothing goes to the cloud.");
++  assert.equal(privacyWords("local"), PRIVACY);
++  const pc = await drawDashboard(null, D, { backend: "server" });
++  assert.match(pc.text, /Everything about your money in one place\. It is kept on your own computer; nothing goes to the cloud\./);
++  assert.doesNotMatch(pc.text, /this device/);
 +});
 -- 
 2.43.0

@@ -1,4 +1,4 @@
-From c7cf444 Mon Sep 17 00:00:00 2001
+From 7d73f7c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 27 Nov 2026 00:56:06 +0000
 Subject: [PATCH 03/10] Menu: Debts under the topic Debt; 'What you own and
@@ -12,23 +12,21 @@ Agent: claude-b
 Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
- CHANGELOG.md                   |  1 +
- core/app.js                    |  5 ++++-
- core/groups.js                 |  6 ++++--
- modules/overview/pages/view.js |  7 +++++--
- modules/system/help/compute.js |  4 +++-
- tests/ub-b2-shell.test.mjs     | 19 +++++++++++++++++++
- 6 files changed, 36 insertions(+), 6 deletions(-)
+ CHANGELOG.md               |  1 +
+ core/app.js                |  5 ++++-
+ core/groups.js             |  6 ++++--
+ tests/ub-b2-shell.test.mjs | 10 ++++++++++
+ 4 files changed, 19 insertions(+), 3 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 87cbd4f..a64478a 100644
+index 87cbd4f..23b78aa 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
  # Changelog
  
  ## Unreleased
-+- [design:claude-b] The menu's topic "Debt" (and the same topic on All pages and in Help) now lists Debts first (the list of what you owe was only under "Assets and debts", so for the invented family Ana and Bo the mortgage and car loan were not where they looked), and that topic is now called "What you own and owe".
++- [design:claude-b] The menu's topic "Debt" now lists Debts first (the list of what you owe was only under "Assets and debts", so for the invented family Ana and Bo the mortgage and car loan were not where they looked), and that topic is now called "What you own and owe".
  - [design:claude-b] Find a page lists first, under "Best matches", up to five pages named for the word, then the topics as before: "debt" now opens with Pay off debts and Debts (Pay off debts was 9th, under every page of "Assets and debts"), "spend" with Expenses (it was 6th, after four retirement pages), "tax" with Federal estimate; and plain words people type now find their page: "car loan", "my debts", "what I owe" and "credit card debt" find Debts and Pay off debts, "died", "widow" and "if my partner died" find Life insurance needs, "move house" and "bigger house" find House down payment, "large print", "font" and "hard to read" find Settings, "am I ok" finds Your plan and the Dashboard.
  - [design:claude-b] After Add or Remove on a list page the screen no longer goes blank: for the invented typed-in family Ana and Bo, removing "Weekend tutoring" on Income left an empty gray screen with only the green line at the foot for most of a second (about five with a real finger on the glass); the redrawn page now shows the list and "Weekend tutoring removed." at once (about 0.1 s), adding "Piano lessons" on Expenses brings the new row under the top bar, and an earlier save's bottom note ("Piano lessons added.") no longer stays over the list after the remove. No figure changes.
  - [builder:claude-b] Human capital's "How steady is each job?" row says it in plain words: for the invented family Ana and Bo it read "average, average" and now reads "both average"; with Bo's job set to the swinging kind it reads "Ana: average, Bo: uneven", and that choice itself now reads "Uneven (commission, a start-up, your own business)" (it said "Volatile"); a second adult with no name reads "Person 2", never a second "You". No figure moves.
@@ -70,51 +68,11 @@ index c5bc678..87d2c42 100644
    { id: "goals",        title: "Goals",                    icon: "🎯" },
    { id: "retirement",   title: "Retirement",               icon: "🌴" },
    { id: "investments",  title: "Investments",              icon: "📈" },
-diff --git a/modules/overview/pages/view.js b/modules/overview/pages/view.js
-index 7e613b8..9b82589 100644
---- a/modules/overview/pages/view.js
-+++ b/modules/overview/pages/view.js
-@@ -46,7 +46,10 @@ export function render(root, ctx) {
-         ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, m.title), ui.h("div", { class: "d" }, m.purpose ?? ""))))))));
-     }
-     for (const g of GROUPS) {
--      const pages = [...modules.values()].filter((m) => m.group === g.id && features.enabled(m) && ctx.shown(m)).sort((a, b) => (a.order ?? 100) - (b.order ?? 100)).filter((m) => {
-+      // a page of another topic this one also lists first (core/groups.js `also`: Debts under Debt, as the menu does); not
-+      // while a word is typed, so a page is found once
-+      const also = qq ? [] : (g.also ?? []).map((k) => modules.get(k)).filter((m) => m && m.group !== g.id && features.enabled(m) && ctx.shown(m));
-+      const pages = [...also, ...[...modules.values()].filter((m) => m.group === g.id && features.enabled(m) && ctx.shown(m)).sort((a, b) => (a.order ?? 100) - (b.order ?? 100))].filter((m) => {
-         if (filter === "ready" && !isReady(m)) return false;
-         if (filter === "soon" && isReady(m)) return false;
-         if (filter.startsWith("phase-") && Number(m.phase ?? 10) !== Number(filter.slice(6))) return false;
-@@ -54,7 +57,7 @@ export function render(root, ctx) {
-         return true;
-       });
-       if (!pages.length) continue;
--      shown += pages.length;
-+      shown += pages.filter((m) => m.group === g.id).length;   // a page listed twice (`also`) is counted once
-       list.append(ui.card(`${g.icon} ${g.title}`, ui.h("ul", { class: "page-list" }, pages.map((m) => {
-         const key = `${m.group}/${m.id}`;
-         const ready = isReady(m);
-diff --git a/modules/system/help/compute.js b/modules/system/help/compute.js
-index 7d50103..8a0cd61 100644
---- a/modules/system/help/compute.js
-+++ b/modules/system/help/compute.js
-@@ -36,7 +36,9 @@ export function directory(manifests, groups, query = "") {
-     return { query: q, results: list.map((m) => ({ m, r: matchRank(m, title(m.group), q) })).filter((x) => x.r >= 0).sort((a, b) => a.r - b.r || a.m.title.localeCompare(b.m.title)).map((x) => entry(x.m)), sections: [] };
-   }
-   const sections = groups.map((g) => {
--    const pages = list.filter((m) => m.group === g.id).sort((a, b) => (a.order ?? 999) - (b.order ?? 999) || a.title.localeCompare(b.title)).map(entry);
-+    // a page of another topic a topic also lists first (core/groups.js `also`: Debts under Debt, as the menu does)
-+    const also = (g.also ?? []).map((k) => list.find((m) => `${m.group}/${m.id}` === k && m.group !== g.id)).filter(Boolean);
-+    const pages = [...also, ...list.filter((m) => m.group === g.id).sort((a, b) => (a.order ?? 999) - (b.order ?? 999) || a.title.localeCompare(b.title))].map(entry);
-     return { id: g.id, title: g.title, icon: g.icon, pages, ready: pages.filter((p) => p.ready).length };
-   }).filter((s) => s.pages.length);
-   return { query: "", results: [], sections };
 diff --git a/tests/ub-b2-shell.test.mjs b/tests/ub-b2-shell.test.mjs
-index 6c2c833..da4d95d 100644
+index 6c2c833..04d1415 100644
 --- a/tests/ub-b2-shell.test.mjs
 +++ b/tests/ub-b2-shell.test.mjs
-@@ -96,3 +96,22 @@ test("the menu draws Best matches before the topics, only while a word is typed"
+@@ -96,3 +96,13 @@ test("the menu draws Best matches before the topics, only while a word is typed"
    assert.match(nav, /if \(q\) \{\n\s+const offered = [\s\S]*bestMatches\(offered, q,/);
    assert.ok(nav.indexOf('"Best matches"') < nav.indexOf("for (const g of GROUPS)"), "before the topics");
  });
@@ -127,15 +85,6 @@ index 6c2c833..da4d95d 100644
 +  for (const g of GROUPS) for (const k of g.also ?? []) assert.ok(offered.some((m) => `${m.group}/${m.id}` === k && m.group !== g.id), `${g.id} also lists ${k}, a page of another topic`);
 +  const fn = APP.slice(APP.indexOf("function pagesInGroup("), APP.indexOf("// ---------------------------------------------------------------- sidebar"));
 +  assert.match(fn, /return \[\.\.\.also, \.\.\.own\];/, "listed first");
-+});
-+test("b2-P14: Help and All pages list Debts under Debt too, first", async () => {
-+  const { directory } = await import("../modules/system/help/compute.js");
-+  const d = directory(offered, GROUPS);
-+  assert.equal(d.sections.find((x) => x.id === "debt").pages[0].key, "balance/liabilities");
-+  assert.ok(d.sections.find((x) => x.id === "balance").pages.some((p) => p.key === "balance/liabilities"), "and still in its own topic");
-+  const PAGES = read("../modules/overview/pages/view.js");
-+  assert.match(PAGES, /const also = qq \? \[\] : \(g\.also \?\? \[\]\)/, "All pages too, not while searching");
-+  assert.match(PAGES, /shown \+= pages\.filter\(\(m\) => m\.group === g\.id\)\.length;/, "counted once");
 +});
 -- 
 2.43.0

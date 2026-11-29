@@ -1,0 +1,202 @@
+From a54a89d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 09:14:38 +0000
+Subject: [PATCH 02/14] Contribution limits: ask for who earns the money; the
+ answer first
+
+With nobody in the plan, or no pay and nothing going in, the page asks "Add who earns the
+money to see your room" with one button and gives no Roth verdict. With a plan the hero is the
+room left; the general limits and the FSA, 529 and gift figures fold into "3 more limits", the
+Roth income rules into "How this is worked out".
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                               |  1 +
+ modules/investments/limits/README.md       | 13 ++++++
+ modules/investments/limits/module.test.mjs |  8 ++--
+ modules/investments/limits/view.js         | 54 +++++++++++++++++-----
+ tests/uc-c3-empty-pages.test.mjs           | 20 ++++++++
+ 5 files changed, 81 insertions(+), 15 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 5991af4..e931d7b 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Contribution limits no longer tells an empty plan "You can put up to $7,500 in a Roth IRA directly": with nobody in the plan, or no pay, it asks "Add who earns the money to see your room" with one button. With a plan the first line is the answer ("You have $40,680 of room left this year" for the Garcia family); the limits paragraph, the FSA, 529 and gift figures fold into "3 more limits", and the Roth income rules into "How this is worked out".
+ - [design:claude-b] Retirement pages that cannot answer yet open on one short block instead of a 40-word sentence and four equal buttons: "First, 3 things", one filled button for the first thing missing ("Add the people in your home ›"), then the checklist "Who lives here", "What you own", "What you spend" with the done lines ticked. Sam, half way through the questions, sees "1 thing to go" and "Add what you'll spend ›" on Year by year, Chance the money lasts and nine other pages.
+ - [design:claude-b] Life insurance: on a step of the plan path "More on this" is one shut row, so the way on stays near the top; off the path it asks "What else could go wrong?" and leads to Stress tests. Its two folds are drawn like every other.
+ - [design:claude-b] The last folds written by hand now behave like every other: "What this answer rests on" on Will the money last? opens with the Settings tick "Show how answers are worked out" and stays as you left it on this phone; "More settings" there and "All the numbers" on Assumptions are drawn the same way. Same words, same figures.
+diff --git a/modules/investments/limits/README.md b/modules/investments/limits/README.md
+index 584f29a..24e6438 100644
+--- a/modules/investments/limits/README.md
++++ b/modules/investments/limits/README.md
+@@ -227,3 +227,16 @@ a date before the table, a malformed entry, no pay, "stuck" with the first answe
+ (no row without a plan at work, shut on arrival, the title and status, no number box, a tap saves and names the answer,
+ the plan changes only there); S11; invariance: compute() here and on Retirement contributions byte-identical to 461df76 over the fixtures, the
+ empty plan and the 1,400 households (digests), and with the answers saved every page's compute() is unchanged.
++
++## First view (usability review 2026-11-26, p6-limits-blank)
++
++- No adult on People, or an adult with no pay and nothing going in: the hero is "Add who earns the money to see your room",
++  one line ("Limits are per person, and the Roth one depends on income.") and one filled button ("Add the people in your
++  home ›" or "Add your pay ›"); no limits per person and no Roth verdict. The general limits wait in "3 more limits".
++- Otherwise the hero is the answer: "You have $40,680 of room left this year" (the Garcia family), "You can put up to $7,500
++  in an IRA this year" when no 401(k), IRA or HSA is on file, or "Every account is filled to its limit".
++- The limits sentence, the employer-money notes and the FSA, 529 and gift figures are the quiet row "3 more limits"; the Roth
++  income-limit rules are "How this is worked out" under the Roth verdicts. No figure changed (compute.js untouched).
++
++Fix round (c3 P18): with no limit shown above it the row is "This year's limits"; with an adult and no pay the heading says
++what its button does, "Add your pay to see your room".
+diff --git a/modules/investments/limits/module.test.mjs b/modules/investments/limits/module.test.mjs
+index 01b8ef3..84bc3da 100644
+--- a/modules/investments/limits/module.test.mjs
++++ b/modules/investments/limits/module.test.mjs
+@@ -543,12 +543,14 @@ test("a tap on an answer saves it at once, the green line names the new answer,
+ test("S11: after a save only the saved part changes: a tap opens After-tax money into Roth on the redraw, and no other part opens or shuts", async () => {
+   await fresh();
+   const page = await livePage(await familyOf());
+-  assert.deepEqual(page.open(), { aftertax: false });
++  // (review 2026-11-26, p6-limits-blank: the other limits and the Roth income rules are quiet rows too)
++  const shut = { "roth-how": false, limits: false, aftertax: false };
++  assert.deepEqual(page.open(), shut);
+   page.tap("afterTax", "Yes");
+-  assert.deepEqual(page.open(), { aftertax: true }, "the saved part stays open (R17)");
++  assert.deepEqual(page.open(), { ...shut, aftertax: true }, "the saved part stays open (R17)");
+   // the next draw that is not after a save draws it as the page does
+   page.draw();
+-  assert.deepEqual(page.open(), { aftertax: false });
++  assert.deepEqual(page.open(), shut);
+ });
+ 
+ test("the page for an unnamed first adult says you and your; a full plan shows no questions; two adults at work each have their row", async () => {
+diff --git a/modules/investments/limits/view.js b/modules/investments/limits/view.js
+index d093bfe..ad4e34c 100644
+--- a/modules/investments/limits/view.js
++++ b/modules/investments/limits/view.js
+@@ -2,7 +2,7 @@
+ // person's limits with a bar, what each adult may put in a Roth IRA directly, and the deadlines.
+ import { compute, afterTaxRoom, afterTaxWords, setAfterTaxAnswer } from "./compute.js";
+ import { nameIn, NameIn, nameOf, verbFor } from "../../../core/words.js";
+-import { parts, choice } from "../../../core/ui/more.js";
++import { part, parts, choice } from "../../../core/ui/more.js";
+ 
+ /** The after-tax part's id and its title (pinned in qa/first-view-lib.mjs PINNED_TITLES, with its reason). */
+ export const AFTER_TAX_PART = "aftertax";
+@@ -37,15 +37,41 @@ export function render(root, ctx) {
+   const yearNote = hsaYear > d.limitsYear
+     ? `IRS limits for ${d.limitsYear}, and the HSA limits already published for ${hsaYear}; the others stay at ${d.limitsYear}'s until the IRS publishes ${d.year}'s.`
+     : `IRS limits for ${d.limitsYear}.`;
+-  root.append(ui.h("section", { class: "card accent hero" },
+-    ui.h("h1", {}, d.hasContributions ? (room > 0 ? `${money(room)} of tax-advantaged room left this year` : "Every account is filled to its limit") : `${d.year} contribution limits`),
+-    ui.h("p", { class: "lede" }, d.hasContributions
++  // the limits this year, the FSA, 529 and gift figures: one quiet row under the answer (review 2026-11-26, p6-limits-blank:
++  // two seven-line paragraphs stood above everything)
++  const generalLimits = () => [
++    ui.h("p", { class: "small" }, `This year each person may put ${money(d.base["401k"])} into a 401(k), ${money(d.base.ira)} into IRAs (traditional and Roth together) and ${money(d.base.hsa)} into an HSA (${money(d.base.hsaFamily)} with family coverage). From age 50 you can put in more (from 55 for the HSA).`),
++    ui.h("p", { class: "small" }, `${yearNote} Employer matches do not count against the 401(k) limit; employer HSA money does count against the HSA limit.`),
++    ui.h("p", { class: "small" }, `Health FSA ${money(d.fsa.limit)}; 529 college plans have no yearly limit, but a gift of more than ${money(d.gift.exclusion)} a year to one child from one giver needs a gift tax return (or up to ${money(d.gift.superfund)} at once, counted over five years).`)];
++  const LIMITS_PART = { id: "limits", kind: "more", n: 3, noun: "limits", body: generalLimits };
++  // with no limit shown above it the row is "This year's limits", not "3 more limits" (c3 fix P18)
++  const otherLimits = () => ui.h("div", {}, parts(ctx, { id: "limits", kind: "item", title: "This year's limits", body: generalLimits }));
++  // no adult, or no income on file: the room cannot be said yet, so no verdict and no limits per person (p6-limits-blank: "You
++  // can put up to $7,500 in a Roth IRA directly" for a plan with nobody in it)
++  // (money already going in is an answer of its own: the room is worked from the dollar limits)
++  const noAdults = !d.people.length, noIncome = !noAdults && !d.hasContributions && !((d.roth?.magi ?? 0) > 0);
++  if (noAdults || noIncome) {
++    root.append(ui.h("section", { class: "card accent hero" },
++      // the heading says what its one button does (c3 fix P18: "Add who earns the money" over "Add your pay")
++      ui.h("h1", {}, noAdults ? "Add who earns the money to see your room" : "Add your pay to see your room"),
++      ui.h("p", { class: "lede" }, "Limits are per person, and the Roth one depends on income."),
++      ui.row(noAdults ? ui.h("a", { class: "btn", href: "#/household/people" }, "Add the people in your home ›") : ui.h("a", { class: "btn", href: "#/cashflow/income" }, "Add your pay ›"))));
++    root.append(otherLimits());
++    return;
++  }
++  const many = d.people.length > 1;
++  const head = d.totals.limit <= 0
++    ? `${many ? "Each of you can" : "You can"} put up to ${money(d.base.ira)} in an IRA this year`
++    : room > 0 ? `You have ${money(room)} of room left this year` : "Every account is filled to its limit";
++  const lede = d.totals.limit <= 0
++    ? "There is no 401(k), IRA or HSA on file yet. Add one on Net worth, or type what goes in on Retirement contributions."
++    : d.hasContributions
+       ? `${money(d.totals.used)} a year is going into 401(k)s, IRAs and HSAs against ${money(d.totals.limit)} of limits for the accounts you have. ${room > 0 ? "Room in a tax-advantaged account is the cheapest place for the next dollar you save." : "Anything more goes to a taxable brokerage account."}`
+-      : `This year each person may put ${money(d.base["401k"])} into a 401(k), ${money(d.base.ira)} into IRAs (traditional and Roth together) and ${money(d.base.hsa)} into an HSA (${money(d.base.hsaFamily)} with family coverage). From age 50 you can put in more (from 55 for the HSA). Enter what goes in on the Retirement contributions page to see the room left.`),
+-    ui.h("p", { class: "muted small" }, `${yearNote} Employer matches do not count against the 401(k) limit; employer HSA money does count against the HSA limit. Health FSA ${money(d.fsa.limit)}; 529 college plans have no yearly limit, but a gift of more than ${money(d.gift.exclusion)} a year to one child from one giver needs a gift tax return (or up to ${money(d.gift.superfund)} at once, counted over five years).`),
+-  ));
++      : "Nothing is going in yet, so all of it is open. Type what goes in on Retirement contributions to see what is left.";
++  root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, head), ui.h("p", { class: "lede" }, lede)));
+   for (const w of d.warnings) root.append(ui.notice("warn", w));
+-  for (const n of d.notes) root.append(ui.notice("info", n));
++  // (the "nothing on Retirement contributions yet" note is the hero's own line now)
++  for (const n of d.notes) if (d.hasContributions || !/^Nothing on the Retirement contributions page/.test(n)) root.append(ui.notice("info", n));
+ 
+   const others = (p) => d.people.filter((q) => q !== p).map((q) => nameIn(q.name)).join(" and ");
+   const noHsaWhy = (p) => d.hsa.coverage === "none"
+@@ -117,10 +143,12 @@ export function render(root, ctx) {
+         ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, title, x.over > 0 ? ui.h("span", { class: "pill warn" }, "over") : null)),
+         ui.h("div", { class: "rec-sub" }, why.join(" ")));
+     };
++    // the answer for each adult first; the income-limit rules one quiet row under it (p6-limits-blank)
+     root.append(ui.card("Roth IRA: how much can go in directly",
+-      ui.h("p", { class: "small" }, "A Roth IRA has an income limit. Under it, each adult can put in the full IRA amount; across a band of income the amount shrinks; above it nothing can go in directly. The income that counts is the total on the tax return before the standard deduction, with any traditional IRA deduction added back."),
+-      ui.h("p", { class: "small" }, how),
+       ui.h("ul", { class: "records" }, r.people.map(line)),
++      ui.h("div", { class: "folds" }, part(ctx, { id: "roth-how", kind: "how", body: () => [
++        ui.h("p", { class: "small" }, "A Roth IRA has an income limit. Under it, each adult can put in the full IRA amount; across a band of income the amount shrinks; above it nothing can go in directly. The income that counts is the total on the tax return before the standard deduction, with any traditional IRA deduction added back."),
++        ui.h("p", { class: "small" }, how)] })),
+     ));
+   }
+   // after-tax money into Roth, the "mega backdoor" (gap list, next 60, item 28): one quiet row, only for a household with
+@@ -128,12 +156,14 @@ export function render(root, ctx) {
+   const at = afterTaxRoom(plan, { today: fmt.today() }, d);
+   const saved = pending?.part === AFTER_TAX_PART ? pending : null;
+   pending = null;
++  // the quiet rows of the page, one card: the other limits, then after-tax money into Roth (only with a 401(k) or 403(b) at work)
++  let afterTax = null;
+   if (at.people.length) {
+     const open = at.people.filter((x) => x.verdict === "ok" || x.verdict === "ask");
+     const says = at.total > 0 ? roomSays(money, at.total, open.map((x) => x.verdict)) : at.people.every((x) => x.verdict === "full") ? "no room left" : "not possible";
+-    root.append(ui.h("div", {}, parts(ctx, { id: AFTER_TAX_PART, kind: "own", title: AFTER_TAX_TITLE, set: at.set, says, open: !!saved,
+-      body: () => afterTaxBody(ctx, at, { money, saved }) })));
++    afterTax = { id: AFTER_TAX_PART, kind: "own", title: AFTER_TAX_TITLE, set: at.set, says, open: !!saved, body: () => afterTaxBody(ctx, at, { money, saved }) };
+   }
++  root.append(ui.h("div", {}, parts(ctx, LIMITS_PART, afterTax)));
+   const hsaOff = d.people.some((p) => p.rows.some((r) => r.kind === "hsa" && !r.eligible));
+   root.append(ui.card("Deadlines",
+     ui.h("ul", { class: "records" }, d.deadlines.map((x) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, x.label), ui.h("span", { class: "rec-value" }, fmt.date(x.date))), ui.h("div", { class: "rec-sub" }, x.note)))),
+diff --git a/tests/uc-c3-empty-pages.test.mjs b/tests/uc-c3-empty-pages.test.mjs
+index 3e21ea6..e16c64c 100644
+--- a/tests/uc-c3-empty-pages.test.mjs
++++ b/tests/uc-c3-empty-pages.test.mjs
+@@ -73,3 +73,23 @@ test("needButtons: quiet makes the one button outlined; a list nothing is typed
+   assert.ok(!q.querySelectorAll("a").some((a) => a.className === "btn"));
+   assert.equal(needButtons(ui, ["the plan is longer than the history on file"]), null);
+ });
++
++// ---- 2. p6-limits-blank: no verdict for a plan with nobody in it or no pay ---------------------------------------------------
++test("Contribution limits: an empty plan asks for the people, one filled button, no Roth verdict; a plan with an adult and no pay asks for the pay", async () => {
++  const e = await drawn("investments/limits", null);
++  assert.match(e.text, /^Add who earns the money to see your room Limits are per person, and the Roth one depends on income\. Add the people in your home › 3 more limits/);
++  assert.deepEqual(e.filled, ["Add the people in your home ›"]);
++  assert.doesNotMatch(e.text, /Roth IRA directly|Under the income limit/);
++  const noPay = migrate(emptyPlan()); noPay.household.people = [{ id: "a", name: "Riley", role: "self", birthDate: "1995-04-02" }];
++  const n2 = await drawn("investments/limits", noPay);
++  assert.deepEqual(n2.filled, ["Add your pay ›"]);
++  assert.doesNotMatch(n2.text, /Roth IRA directly/);
++});
++test("Contribution limits with a plan: the hero is the answer; the 529, FSA and gift text and the Roth rules are one quiet row each", async () => {
++  const r = await drawn("investments/limits", fam());
++  assert.match(r.text, /^You have \$40,680 of room left this year /);
++  const shut = r.root.all().filter((e) => e.tagName === "DETAILS").map((e) => [e.dataset.part, e.hasAttribute("open")]);
++  assert.deepEqual(shut.filter(([id]) => id === "limits" || id === "roth-how"), [["roth-how", false], ["limits", false]]);
++  const sam = await drawn("investments/limits", samMid());
++  assert.match(sam.text, /^You can put up to \$7,500 in an IRA this year There is no 401\(k\), IRA or HSA on file yet\./);
++});
+-- 
+2.43.0
+

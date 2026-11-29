@@ -1,4 +1,4 @@
-From 00353cf Mon Sep 17 00:00:00 2001
+From 6f924c8 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 27 Nov 2026 01:45:50 +0000
 Subject: [PATCH 07/10] Your month on Your plan: one figure, one rounding, an
@@ -22,7 +22,7 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  4 files changed, 56 insertions(+), 3 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 9f236ac..cd06cd6 100644
+index 6a7c129..cfa8889 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
@@ -47,7 +47,7 @@ index 12553dd..82956ef 100644
 +  spending is mostly our guesses, Next best action's `spareRange` (our guesses at their usual ends) decides: when the month
 +  stays above $0 at both ends the row gives "About $386 a month", green, "(our guess)"; when the range crosses $0 it waits as before.
 diff --git a/modules/overview/plan/compute.js b/modules/overview/plan/compute.js
-index 8391549..209f225 100644
+index 536bd6f..8ac6c27 100644
 --- a/modules/overview/plan/compute.js
 +++ b/modules/overview/plan/compute.js
 @@ -10,7 +10,7 @@ import { firstYear } from "../../retirement/withdrawal-strategy/compute.js";
@@ -90,10 +90,10 @@ index 8391549..209f225 100644
    },
    debts(S) {
 diff --git a/tests/ub-b3-plan.test.mjs b/tests/ub-b3-plan.test.mjs
-index b49b4d0..243f122 100644
+index b812b1e..e45b05e 100644
 --- a/tests/ub-b3-plan.test.mjs
 +++ b/tests/ub-b3-plan.test.mjs
-@@ -177,3 +177,41 @@ test("item 5: a row partly on our guesses keeps its colour and says '(our guess)
+@@ -259,3 +259,41 @@ test("item 5: a row partly on our guesses keeps its colour and says '(our guess)
    const debts = planOf(Personas.finishSetup("sam", Personas.sam(T), T), { today: T }).groups.flatMap((g) => g.rows).find((r) => r.key === "debts");
    assert.deepEqual([debts.status, debts.guessed], ["ok", true], "green, with the tag (was a grey dot)");
  });

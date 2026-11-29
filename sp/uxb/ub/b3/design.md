@@ -100,3 +100,20 @@ Items 2-11 change words and order only: tests/ub-b3-plan.test.mjs compares, for 
 standing() (spare, runway, netWorth) and plan compute's row figures against the base copy at
 $SP/uxb/ua/base when it exists
 (skipped otherwise), and pins the new sentences.
+
+## Fix round (2026-11-29): item 1 on every page, and what is computed now
+- Married couple (married_joint): unchanged. One joint return, one April answer (Kim and Dee as spouses: $8,840 of tax,
+  "Owe about $4,180 in April" with paychecks estimated from pay).
+- One adult: unchanged.
+- Married filing separately: unchanged (byReturn, "filing separately" words).
+- Unmarried partners, every pay named: two Single returns (as before this round) AND each return's own April:
+  withholding/compute.js `splitStatus(fed)` = "single" lets byReturn, separateBusiness and the safe amount run on the
+  partners' two returns (Single lines: 110% from $150,000 last-year AGI, Pub. 505 2026; 0.9% Medicare from $200,000, IRS
+  Topic 560). Kim $62,000 / Dee $48,000, stubs $302 / $38 biweekly: Kim $5,260 tax, $7,852 withheld, $2,592 back; Dee
+  $3,580 tax, $988 withheld, $2,592 to pay (safe amount $3,222). Every page that says April (Federal estimate, Withholding
+  check, Quick answers, Estimated payments, Needs attention, Tax report, Your plan) gives each one's own answer and the words
+  "You each file your own return"; no page leads with the two returns' tax added up.
+- Unmarried partners, a pay names neither: one Single return for both (reads high), and no April figure on any page ("We can't
+  yet say what each of you owes or gets back in April"), one filled "Say whose pay is whose" button to Income.
+- Needs attention no longer says "Two adults but the filing status is Single" when an adult's relation is "partner".
+- Not changed (other builder's folder): taxes/filing-status still offers "Married filing jointly" to unmarried partners.

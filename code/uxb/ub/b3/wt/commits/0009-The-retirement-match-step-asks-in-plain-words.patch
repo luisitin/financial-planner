@@ -1,4 +1,4 @@
-From 55e7dc7 Mon Sep 17 00:00:00 2001
+From a2d5a8b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 27 Nov 2026 05:58:12 +0000
 Subject: [PATCH 09/10] The retirement-match step asks in plain words
@@ -14,17 +14,17 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
  CHANGELOG.md                           |  1 +
- modules/overview/setup/README.md       |  7 ++++---
+ modules/overview/setup/README.md       |  7 +-
  modules/overview/setup/compute.js      |  2 +-
- modules/overview/setup/module.test.mjs | 23 +++++++++++++++--------
- tests/month-agree-invariance.test.mjs  |  4 +++-
- tests/ub-b3-plan.test.mjs              | 10 ++++++++++
- tests/ub-b3-words-back.mjs             | 17 +++++++++++++++++
- 7 files changed, 51 insertions(+), 13 deletions(-)
+ modules/overview/setup/module.test.mjs | 23 ++++---
+ tests/month-agree-invariance.test.mjs  |  4 +-
+ tests/ub-b3-plan.test.mjs              | 93 ++++++++++++++++++++++----
+ tests/ub-b3-words-back.mjs             | 17 +++++
+ 7 files changed, 121 insertions(+), 26 deletions(-)
  create mode 100644 tests/ub-b3-words-back.mjs
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index c8e2253..ca7042d 100644
+index f11e376..0d3448e 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
@@ -61,7 +61,7 @@ index 249ceec..a85abcb 100644
    Next best action, Benefits and Contributions stop asking); Not sure takes the answer on file away, with the `match: false`
    its No wrote. Only an answer that differs from the one on file does anything (review D7): Contributions' "No plan or no
 diff --git a/modules/overview/setup/compute.js b/modules/overview/setup/compute.js
-index ea214f3..8a26b7d 100644
+index 00fd947..4ee9138 100644
 --- a/modules/overview/setup/compute.js
 +++ b/modules/overview/setup/compute.js
 @@ -2878,7 +2878,7 @@ export function revealWords(step, plan, { today = null, retired = false } = {})
@@ -74,7 +74,7 @@ index ea214f3..8a26b7d 100644
      }
      case "high-debt": {
 diff --git a/modules/overview/setup/module.test.mjs b/modules/overview/setup/module.test.mjs
-index b5307f0..44e578e 100644
+index 4272bbb..30fa87e 100644
 --- a/modules/overview/setup/module.test.mjs
 +++ b/modules/overview/setup/module.test.mjs
 @@ -579,9 +579,9 @@ test("the first moves are in plain words: no 'each of you' for one adult, no 'ba
@@ -159,13 +159,145 @@ index 2707f60..6c341fc 100644
  }
  /** The two left-over figures, to the cent (null where the page does not work one out). */
 diff --git a/tests/ub-b3-plan.test.mjs b/tests/ub-b3-plan.test.mjs
-index 41432f5..e36ad18 100644
+index 254081f..f7b1e9f 100644
 --- a/tests/ub-b3-plan.test.mjs
 +++ b/tests/ub-b3-plan.test.mjs
-@@ -233,3 +233,13 @@ test("item 10: goals behind that the left-over can pay say the move; the retirem
-   const pl = planOf(Personas.finishSetup("patLee", Personas.patLee(T), T), { today: T }).groups.flatMap((g) => g.rows).find((r) => r.key === "retire");
-   assert.equal(pl.value, "The money lasts if you both stop at 65 (our guess)");
+@@ -164,7 +164,7 @@ test("item 1, every page: partners whose pay names no one get no April answer an
+   assert.ok(!alertsOf(p, { today: T }).alerts.some((x) => x.id === "tax-bill"), "no $10,110 bill");
+   assert.deepEqual(estimatedOf(p, { today: T }).partners, { separate: false });
+   assert.deepEqual(reportOf(p, { today: T }).partners, { separate: false });
+-  assert.equal(S.standing(p, { today: T }).later.find((l) => l.key === "couple")?.label, "Say whose pay is whose: until then your tax is worked out as one return, so the left-over reads low");
++  assert.equal(S.standing(p, { today: T }).later.find((l) => l.key === "couple")?.label, "Say whose pay is whose: until then your tax is worked out as one return, so the leftover reads low");
  });
+ 
+ test("item 1, every page: spouses and one adult keep the household's one answer (no partners flag, no returns)", () => {
+@@ -239,7 +239,8 @@ test("item 4: a goal with no date and nothing going in is not started, never on
+   const { goalsWords } = await import("../modules/overview/plan/words.js");
+   const p = migrate(renterDebtPlan(T));
+   const row = planOf(p, { today: T }).groups.flatMap((g) => g.rows).find((r) => r.key === "goals");
+-  assert.equal(row.line, "Emergency fund: $1,000 of $14,500; not started: no monthly amount yet.");
++  // money already in it: "nothing going in each month yet", never "not started" beside $1,000 saved (critic b3-P14)
++  assert.equal(row.line, "Emergency fund: $1,000 of $14,500; nothing going in each month yet.");
+   assert.equal(row.status, "calm", "never green");
+   // the Dashboard's tile reads the same words
+   assert.equal(goalsWords({ count: 1, goals: [{ status: "no date", monthly: 0, remaining: 13500 }] }, { behind: [] }, money), "not started: no monthly amount yet");
+@@ -249,13 +250,18 @@ test("item 4: a goal with no date and nothing going in is not started, never on
+   p.guide.setup = { ...(p.guide.setup ?? {}), focus: ["debt"] };
+   p.debtPlan = { ...(p.debtPlan ?? {}), extra: 50 };
+   const row2 = planOf(p, { today: T }).groups.flatMap((g) => g.rows).find((r) => r.key === "goals");
+-  assert.match(row2.line, /^Emergency fund: \$1,000 of \$14,500; not started: no monthly amount yet\. Paying off debt: done by [A-Z][a-z]+ 20\d\d\.$/);
++  assert.match(row2.line, /^Emergency fund: \$1,000 of \$14,500; nothing going in each month yet\. Paying off debt: done by [A-Z][a-z]+ 20\d\d\.$/);
++  // nothing saved yet: not started
++  assert.equal(goalsWords({ count: 1, goals: [{ status: "no date", monthly: 0, remaining: 14500, funded: 0 }] }, { behind: [] }, money), "not started: no monthly amount yet");
++  assert.equal(goalsWords({ count: 1, goals: [{ status: "no date", monthly: 0, remaining: 13500, funded: 1000 }] }, { behind: [] }, money), "nothing going in each month yet");
+ });
+ 
+ test("item 5: a row partly on our guesses keeps its colour and says '(our guess)'", () => {
+   const src = fs.readFileSync(new URL("../modules/overview/plan/view.js", import.meta.url), "utf8");
+   assert.match(src, /const dot = r\.status === "ok" \? "ok"/, "the dot is the row's own status, guessed or not");
+-  assert.match(src, /r\.guessed \? ui\.h\("span", \{ class: "pl-g" \}, " \(our guess\)"\)/);
++  assert.match(src, /tag \? ui\.h\("span", \{ class: "pl-g" \}, " \(our guess\)"\)/);
++  // the tag only when the sentence does not already say it (critic b3-P10: "(our guess)" twice in one row)
++  assert.match(src, /const tag = r\.guessed && !\/our guess\/i\.test\(sentence\)/);
+   const debts = planOf(Personas.finishSetup("sam", Personas.sam(T), T), { today: T }).groups.flatMap((g) => g.rows).find((r) => r.key === "debts");
+   assert.deepEqual([debts.status, debts.guessed], ["ok", true], "green, with the tag (was a grey dot)");
+ });
+@@ -281,18 +287,22 @@ test("items 7 and 9: the month row says one figure, one rounding, and why it mov
+   assert.match(fam.line, /^About \$\d[\d,]* is left each month after tax, bills and saving\.$/, "no year sum that cannot be added up (p1-06)");
+   const d = monthRow(samDebt(), T);
+   assert.equal(d.line, `About ${money(S.standing(samDebt(), { today: T }).spare)} is left each month after tax, bills, saving and the $100 a month extra on Credit cards and Car loan.`);
+-  // whole dollars, as the Dashboard says it, also while it waits on our guesses (was "about $200")
++  // resting on our guesses: to the nearest $10, as the Dashboard's row, Get started's done page and Next best action say it
++  // (critic b3-P4: "$604" here beside "about $600" on every other page)
+   const w = monthRow(samSpending({}));
+-  assert.equal(w.line, `Most of your spending is our guesses, so this waits for yours. With our guesses, about ${money(S.standing(samSpending({}), { today: PT }).spare)} spare.`);
++  assert.equal(w.line, `Most of your spending is our guesses, so this waits for yours. With our guesses, about ${money(Math.round(S.standing(samSpending({}), { today: PT }).spare / 10) * 10)} spare.`);
+ });
+ 
+ test("item 8: the left-over is given as an 'about' figure when it holds at both ends of our guesses", () => {
+   const p = samSpending({ housing: 900 });
+   assert.equal(S.standing(p, { today: PT }).spareWaits, true, "most of the spending is still ours");
+   const r = monthRow(p);
+-  const amt = money(S.standing(p, { today: PT }).spare);
+-  assert.deepEqual([r.status, r.guessed, r.value], ["ok", true, `About ${amt} a month`]);
+-  assert.equal(r.line, `About ${amt} is left each month after tax, bills and saving, by our guesses of your spending. It stays above $0 even at the ends of those guesses. Type what you really spend to make it yours.`);
++  const amt = money(Math.round(S.standing(p, { today: PT }).spare / 10) * 10);
++  assert.deepEqual([r.status, r.guessed, r.value], ["ok", true, `${amt} a month`], "the figure as the value, 'About' in the sentence (b3-P4)");
++  assert.equal(r.line, `About ${amt} is left each month after tax, bills and saving, by our guesses of your spending. Even if you spend a good deal more than we guessed, some is still left.`);
++  // What to do next on the same page no longer says the left-over "is not known yet" (b3-P4)
++  const mv = planOf(p, { today: PT }).moves.find((m) => m.title === "Type what you really spend");
++  if (mv) assert.doesNotMatch(mv.help, /not known yet/);
+   // nothing typed: our guesses' range crosses $0, so it still waits
+   const q = monthRow(samSpending({}));
+   assert.deepEqual([q.status, q.value], ["calm", null]);
+@@ -302,16 +312,73 @@ test("item 10: goals behind that the left-over can pay say the move; the retirem
+   const { coverWords } = await import("../modules/overview/plan/words.js");
+   assert.equal(coverWords([{ name: "Next home", target: 60000, targetThen: 60000, targetDate: "2031-11-01" }], 1049, 1245, money),
+     "put $1,050 of the $1,245 you have left toward next home and you reach $60,000 by November 2031");
+-  assert.equal(coverWords([{}, {}, {}], 1664, 3884, money), "put $1,670 of the $3,884 you have left toward the 3 behind and they reach their amounts on time");
++  // several: the need as the Dashboard's tile says it, and no "behind" (critic b3-P11)
++  assert.equal(coverWords([{}, {}, {}], 1664, 3884, money), "the 3 with dates need about $1,664 more a month between them, and the $3,884 you have left covers it (Goals shows each one's amount)");
+   const { familyPlan } = await import("../qa/fixtures/family-plan.mjs");
+   const d = planOf(migrate(familyPlan(T)), { today: T });
+   const goals = d.groups.flatMap((g) => g.rows).find((r) => r.key === "goals");
+-  assert.match(goals.line, /^4 goals: put \$1,670 of the \$3,884 you have left toward the 3 behind and they reach their amounts on time; /);
++  assert.match(goals.line, /^4 goals: the 3 with dates need about \$1,664 more a month between them, and the \$3,884 you have left covers it \(Goals shows each one's amount\); /);
+   assert.equal(goals.status, "calm", "not amber: the money is there");
+   const retire = d.groups.flatMap((g) => g.rows).find((r) => r.key === "retire");
+   assert.equal(retire.value, "The money lasts if Ana stops at 65 and Bo at 62");
+   const { stopWords } = await import("../modules/overview/plan/compute.js");
+-  assert.deepEqual(stopWords(Personas.patLee(T)), { words: "if you both stop at 65", age: 65, guessed: true });
++  assert.deepEqual(stopWords(Personas.patLee(T), T), { words: "if you both stop at 65", age: 65, guessed: true });
++  // an age nobody typed is the plan's usual one, said so in the words, not "(our guess)" (critic b3-P10)
+   const pl = planOf(Personas.finishSetup("patLee", Personas.patLee(T), T), { today: T }).groups.flatMap((g) => g.rows).find((r) => r.key === "retire");
+-  assert.equal(pl.value, "The money lasts if you both stop at 65 (our guess)");
++  assert.equal(pl.value, "The money lasts if you both stop at 65, the usual age");
++});
++
++test("item 10 (fix round): the stop age names only who is still to stop, and the verdict reads one way (b3-P5, b3-P6, b3-G3)", async () => {
++  const { stopWords } = await import("../modules/overview/plan/compute.js");
++  const { retiredCouplePlan } = await import("../qa/fixtures/retired-couple-plan.mjs");
++  const { widowPlan } = await import("../qa/fixtures/round8-households.mjs");
++  // Ruth (72, stopped at 62) and Sam (69, no pay on the Income page): nobody is still to stop, so no age at all
++  assert.equal(stopWords(migrate(retiredCouplePlan(T)), T), null);
++  assert.equal(planOf(migrate(retiredCouplePlan(T)), { today: T }).groups.flatMap((g) => g.rows).find((r) => r.key === "retire").value, "The money lasts");
++  assert.equal(stopWords(migrate(widowPlan()), T), null, "74 and no pay: never 'if you stop at 74'");
++  // two adults, one still to stop: that one is named
++  const two = migrate(retiredCouplePlan(T));
++  const sam = two.household.people.find((p) => p.role !== "self" && p.role !== "dependent");
++  two.income = [...(two.income ?? []), { id: "i-sam", type: "salary", name: "Sam's pay", amount: 30000, period: "annual", personId: sam.id }];
++  assert.match(stopWords(two, T)?.words ?? "", new RegExp(`^if ${sam.name} stops at \\d+$`));
++  // the row's words, one per verdict
++  const ROW = (await import("../modules/overview/plan/compute.js")).ROWS;
++  const S = (a, words) => ({ retire: () => a, st: () => ({}), plan: { household: { people: [{ id: "a", role: "self", birthDate: "1990-01-01", retirementAge: 65 }] }, income: [{ type: "salary", amount: 1, personId: "a" }] }, today: T });
++  const v = (verdict, shortAge) => ROW.retire(S({ verdict, shortAge, line: "x.", headline: "h" })).value;
++  assert.equal(v("tight"), "The money only just lasts if you stop at 65");
++  assert.equal(v("runs out", 67), "Runs out at 67 (you stop at 65)");
++  assert.equal(v("runs out", 65), "Runs out the year you stop, at 65");
++  assert.equal(v("on track"), "The money lasts if you stop at 65");
++});
++
++test("items 6 and 7 (fix round): What to do next: one short line per move, amounts first, never 'Nothing urgent' over an amber row", async () => {
++  const { moveHelp } = await import("../modules/overview/plan/compute.js");
++  assert.equal(moveHelp({ title: "Take this year's required withdrawals", detail: "Al: take at least $16,260 from Al's IRA (worked out from today's balance) by December 31. Bea: take at least $16,260 from Bea's IRA (worked out from today's balance) by December 31. You can ask the account to hold back tax." }),
++    "Al: at least $16,260. Bea: at least $16,260. Both by December 31.", "both people's amounts (b3-P7)");
++  assert.equal(moveHelp({ title: "Get life insurance on Sam and Jo", detail: "If Sam died this year, Jo, Child 1 and Child 2 would be about $140,000 short. Term life insurance on Sam until about 2044 closes it. If Jo died this year, Sam, Child 1 and Child 2 would be about $53,000 short. Term life insurance on Jo closes it." }),
++    "About $140,000 short if Sam died this year, about $53,000 if Jo did.");
++  assert.equal(moveHelp({ title: "Ask if your employers add money when you save for retirement", detail: "Money an employer adds when you save for retirement. If there is a match, put in at least enough to get every dollar of it." }),
++    "If they do, put in enough to get every dollar of it.", "never the title said again");
++  assert.equal(moveHelp({ title: "Get life insurance on Jordan", detail: "If Jordan died in 2037, Child 1 and Child 2 would need about $338,000, in that year's dollars, the most in any year; if Jordan died today, about $135,000: the children's costs." }),
++    "If Jordan died, Child 1 and Child 2 could be up to about $338,000 short.");
++  // the retired couple: no move, nothing waiting, but this year's tax is amber with a payment past due
++  const { retiredCouplePlan } = await import("../qa/fixtures/retired-couple-plan.mjs");
++  const d = planOf(migrate(retiredCouplePlan(T)), { today: T });
++  if (!d.moves.length && !d.head.waiting) {
++    const warn = d.groups.flatMap((g) => g.rows).find((r) => r.status === "bad") ?? d.groups.flatMap((g) => g.rows).find((r) => r.status === "warn");
++    assert.ok(warn, "an amber row");
++    assert.deepEqual([d.head.attention.title, d.head.attention.href], [warn.label, warn.href]);
++  }
++  const src = fs.readFileSync(new URL("../modules/overview/plan/view.js", import.meta.url), "utf8");
++  assert.match(src, /h\.attention \? \[ui\.h\("p", \{ class: "pl-help" \}, "Look at this first\."\)/);
++});
 +
 +test("item 11: the match step asks in plain words (j1-words 1)", () => {
 +  const p = migrate(emptyPlan());
@@ -175,7 +307,7 @@ index 41432f5..e36ad18 100644
 +  assert.equal(w([{ name: "Ana" }, { name: "Bo" }]), "Ask if your employers add money when you save for retirement");
 +  assert.equal(S.revealWords({ id: "match", status: "done", ask: [] }, p).title, "Get all of your employer's match");
 +  for (const t of [w([{ name: "Me" }]), w([{ name: "Riley" }])]) assert.doesNotMatch(t, /job matches|jobs match/);
-+});
+ });
 diff --git a/tests/ub-b3-words-back.mjs b/tests/ub-b3-words-back.mjs
 new file mode 100644
 index 0000000..e4a0931

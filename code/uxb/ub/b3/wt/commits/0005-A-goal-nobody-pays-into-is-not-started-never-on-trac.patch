@@ -1,4 +1,4 @@
-From c9601ee Mon Sep 17 00:00:00 2001
+From ba4a4eb Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 27 Nov 2026 01:43:03 +0000
 Subject: [PATCH 05/10] A goal nobody pays into is "not started", never "on
@@ -21,7 +21,7 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  5 files changed, 40 insertions(+), 2 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 6e0851d..aab468b 100644
+index b55a993..dfcd806 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
@@ -45,7 +45,7 @@ index e74df45..1cad99a 100644
 +  with its figures ("Emergency fund: $1,000 of $14,500; ..."); with paying off debt picked and a debt plan saved, "Paying off
 +  debt: done by March 2029." follows.
 diff --git a/modules/overview/plan/compute.js b/modules/overview/plan/compute.js
-index 8bb2e84..8391549 100644
+index d9ed91a..536bd6f 100644
 --- a/modules/overview/plan/compute.js
 +++ b/modules/overview/plan/compute.js
 @@ -20,7 +20,8 @@ import { money as fmtMoney } from "../../../core/format.js";
@@ -103,10 +103,10 @@ index 8cef6af..2b6674a 100644
   * Would anyone need life cover from this household's pay? Not retired, pay on file, and children or a second adult.
   * The same first test life-needs' protectionGaps runs, without the heavy compute behind it.
 diff --git a/tests/ub-b3-plan.test.mjs b/tests/ub-b3-plan.test.mjs
-index ead4ce0..9fe79d8 100644
+index 985d4b6..6d855bc 100644
 --- a/tests/ub-b3-plan.test.mjs
 +++ b/tests/ub-b3-plan.test.mjs
-@@ -151,3 +151,21 @@ test("item 3: no 'Nothing urgent' while answers wait: say what they wait for and
+@@ -233,3 +233,21 @@ test("item 3: no 'Nothing urgent' while answers wait: say what they wait for and
    assert.deepEqual(d.head.waiting, { n: 3, line: "3 answers below are waiting for your spending.", link: "Add your spending ›", href: "#/overview/setup/spend?back=done&from=plan" });
    assert.equal(planOf(Personas.finishSetup("sam", Personas.sam(T), T), { today: T }).head.waiting, null, "with moves, nothing waits");
  });

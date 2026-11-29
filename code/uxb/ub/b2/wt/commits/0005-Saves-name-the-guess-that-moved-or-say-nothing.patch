@@ -1,4 +1,4 @@
-From 15722e0 Mon Sep 17 00:00:00 2001
+From e8e9462 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 27 Nov 2026 01:01:38 +0000
 Subject: [PATCH 05/10] Saves name the guess that moved, or say nothing
@@ -22,7 +22,7 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  create mode 100644 core/shell-words.js
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 0ed0edb..f73861e 100644
+index cfe4707..4f6436d 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
@@ -31,7 +31,7 @@ index 0ed0edb..f73861e 100644
  ## Unreleased
 +- [design:claude-b] A save's green line no longer ends "1 of our guesses moved with it.": for the invented typed-in family Ana and Bo, "Weekend tutoring added. 1 of our guesses moved with it." now reads "Weekend tutoring added." (the guess that moved, Social Security at full age, $2,910 to $3,006 a month, is shown on another page and on Our guesses for you); a guess shown on the page being saved is named with its old and new figure, as in "Our guess for groceries went from $620 a month to $640 a month."
  - [design:claude-b] The quiet "Continue your plan" row at the foot of a page never links to the page it sits on: for the invented freelancer on Expenses it read "Continue your plan: Enter what goes out ›" and did nothing; it now says "You are on the next step of your plan: enter what goes out." And an empty page whose own filled button is "Set up my plan ›" (Monthly check-in, Next best action, Plan health score, Our guesses for you) no longer shows the same link a second time under it.
- - [design:claude-b] The menu's topic "Debt" (and the same topic on All pages and in Help) now lists Debts first (the list of what you owe was only under "Assets and debts", so for the invented family Ana and Bo the mortgage and car loan were not where they looked), and that topic is now called "What you own and owe".
+ - [design:claude-b] The menu's topic "Debt" now lists Debts first (the list of what you owe was only under "Assets and debts", so for the invented family Ana and Bo the mortgage and car loan were not where they looked), and that topic is now called "What you own and owe".
  - [design:claude-b] Find a page lists first, under "Best matches", up to five pages named for the word, then the topics as before: "debt" now opens with Pay off debts and Debts (Pay off debts was 9th, under every page of "Assets and debts"), "spend" with Expenses (it was 6th, after four retirement pages), "tax" with Federal estimate; and plain words people type now find their page: "car loan", "my debts", "what I owe" and "credit card debt" find Debts and Pay off debts, "died", "widow" and "if my partner died" find Life insurance needs, "move house" and "bigger house" find House down payment, "large print", "font" and "hard to read" find Settings, "am I ok" finds Your plan and the Dashboard.
 diff --git a/core/app.js b/core/app.js
 index e89379e..b0570fe 100644
@@ -151,10 +151,10 @@ index 7734935..9cae45b 100644
  registry, and validates `modules/overview/guesses/coverage.js` (every input a layperson may not know, and how a blank
  is handled).
 diff --git a/tests/ub-b2-shell.test.mjs b/tests/ub-b2-shell.test.mjs
-index 7291478..6aaaefd 100644
+index 44f5f42..d94af25 100644
 --- a/tests/ub-b2-shell.test.mjs
 +++ b/tests/ub-b2-shell.test.mjs
-@@ -135,3 +135,34 @@ test("p1-28: the row is not drawn while the page's own filled button goes to the
+@@ -126,3 +126,34 @@ test("p1-28: the row is not drawn while the page's own filled button goes to the
    assert.match(f, /row\.hidden = sameWay\(\[\.\.\.page\.querySelectorAll\("a\.btn\[href\]:not\(\.secondary\)"\)\]/);
    assert.match(f, /\.gb-compact\[hidden\] \{ display: none; \}/);
  });

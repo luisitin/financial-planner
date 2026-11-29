@@ -1,4 +1,4 @@
-From f730ef8 Mon Sep 17 00:00:00 2001
+From ef37c4d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 27 Nov 2026 01:41:23 +0000
 Subject: [PATCH 03/10] Your plan: what to do next first, rows that read on a
@@ -23,7 +23,7 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  6 files changed, 79 insertions(+), 29 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 3431715..9024fa4 100644
+index 7d7c884..184d65f 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
@@ -32,7 +32,7 @@ index 3431715..9024fa4 100644
  ## Unreleased
 +- [design:claude-b] Your plan puts "What to do next" right under "In short", each with one line of help, and the answers after it; on a phone every answer row has its title and figure on the first line and the sentence full width beneath ($3,884 a month no longer squeezed beside an eight-line sentence); a heading follows what is under it (Sam on his own reads "Retirement", not "Family and retirement"; "This year's tax" when there is no goal); "See our 1 guess" instead of "All 1 of our guesses"; "What we're counting on" says "not checked yet" or "checked".
  - [design:claude-b] "What to do next" no longer asks you to make a plan you have already saved: for the invented Sam, who saved $100 a month extra on the cards, the row "Make a plan to pay off what you owe" is now "Pay $500 a month on Credit cards and Car loan: debt-free by March 2029" (the $400 they ask for plus the $100 extra), and a finished guide is left out.
- - [design:claude-b] Two partners who are not married now get two tax returns, one each, as the law has it: for the invented Ana ($80,000) and Bo ($55,000) with one child, the Federal estimate said "You would owe about $5,744 in April" on $18,934 of tax worked as one return for both; it now says "Each of you files your own tax return: about $6,570 of federal tax for 2026 for Ana and about $4,420 for Bo", with no April figure for the two of them together, and their left-over each month rises from $4,562 to $5,224. Married couples and single people get exactly the figures they got before.
+ - [design:claude-b] Two partners who are not married now get two tax returns, one each, as the law has it, on every page that talks about April: for the invented Ana ($80,000) and Bo ($55,000) with one child, the Federal estimate said "You would owe about $5,744 in April" on $18,934 of tax worked as one return for both; it now works about $6,570 for Ana and $4,420 for Bo and their left-over each month rises from $4,562 to $5,224. Each one's paychecks pay each one's own return, so for the invented Kim and Dee, whose pay stubs take out $302 and $38 a paycheck, the Federal estimate, Withholding check, Quick answers, Estimated payments, Needs attention, the Tax report and Your plan now say "Kim would get about $2,592 back; Dee would owe about $2,592 in April" where they said "about right" (the two added up), and Needs attention no longer tells them to change their filing status. Where a pay names neither of them, no page gives an April figure: "We can't yet say what each of you owes or gets back in April", with a "Say whose pay is whose" button. Married couples and single people get exactly the figures and words they got before.
  - [builder:claude-b] Human capital's "How steady is each job?" row says it in plain words: for the invented family Ana and Bo it read "average, average" and now reads "both average"; with Bo's job set to the swinging kind it reads "Ana: average, Bo: uneven", and that choice itself now reads "Uneven (commission, a start-up, your own business)" (it said "Volatile"); a second adult with no name reads "Person 2", never a second "You". No figure moves.
 diff --git a/modules/overview/plan/README.md b/modules/overview/plan/README.md
 index 6d6e3e6..0f4f7aa 100644
@@ -53,7 +53,7 @@ index 6d6e3e6..0f4f7aa 100644
 +- Under 520 px every answer row is title and figure on the first line, the sentence full width beneath (scoped CSS on
 +  `.pl-ans`; the Dashboard does the same at 320 px).
 diff --git a/modules/overview/plan/compute.js b/modules/overview/plan/compute.js
-index 15b999d..a6d964a 100644
+index 85195c5..5c4f04a 100644
 --- a/modules/overview/plan/compute.js
 +++ b/modules/overview/plan/compute.js
 @@ -26,6 +26,16 @@ import { compute as federalOf, partnersAnswer } from "../../taxes/federal/comput
@@ -73,7 +73,7 @@ index 15b999d..a6d964a 100644
  /** How many of our guesses Your plan lists before pointing at the page with all of them. */
  export const GUESSES_SHOWN = 3;
  /** A value longer than this goes into the sentence, and the right side of the row shows only the chevron. */
-@@ -274,7 +284,7 @@ export function compute(plan, params = {}) {
+@@ -279,7 +289,7 @@ export function compute(plan, params = {}) {
      // (a row may open somewhere else than its page: the left-over waiting on our pay guess opens the pay question)
      return { key: r.key, label: r.name, group: r.group, value: b.value ?? null, line: b.line, short: b.short ?? null, status: b.status, guessed: !!b.guessed, href: b.href ?? `#/${r.page}?from=plan`, figure: b.figure ?? null, note: b.note ?? null, needs: b.needs ?? null, fixHref: b.fixHref ?? null, ...(b.add ? { add: b.add } : {}) };
    });
@@ -219,10 +219,10 @@ index 07cb249..c006089 100644
    // ---- keep it up to date
    // due: the month just ended, not checked in on yet (any day of the month); done: checked in (stress test MR-2)
 diff --git a/tests/ub-b3-plan.test.mjs b/tests/ub-b3-plan.test.mjs
-index 153fe59..18214ba 100644
+index 24cc8e2..2eac105 100644
 --- a/tests/ub-b3-plan.test.mjs
 +++ b/tests/ub-b3-plan.test.mjs
-@@ -129,3 +129,18 @@ test("item 2: a saved debt plan is never handed back as 'make a plan'; the real-
+@@ -211,3 +211,18 @@ test("item 2: a saved debt plan is never handed back as 'make a plan'; the real-
    const r = samDebt(); delete r.debtPlan; r.guide.journeys = { ...(r.guide.journeys ?? {}), debt: { finishedAt: T } };
    assert.ok(!S.standing(r, { today: T }).moves.some((m) => m.id === "guide-debt" || m.id === "debt-plan"));
  });

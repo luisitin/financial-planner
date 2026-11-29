@@ -1,4 +1,4 @@
-From 28f181e Mon Sep 17 00:00:00 2001
+From 64f3e3f Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 27 Nov 2026 01:36:38 +0000
 Subject: [PATCH 01/10] Two partners who are not married get two tax returns,
@@ -18,30 +18,49 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
  CHANGELOG.md                           |   1 +
  core/math/tax.js                       |  17 +-
- modules/overview/plan/compute.js       |  12 +
+ modules/household/people/README.md     |   8 +
+ modules/household/people/compute.js    |   4 +-
+ modules/overview/alerts/README.md      |   7 +
+ modules/overview/alerts/compute.js     |   8 +-
+ modules/overview/plan/compute.js       |  17 ++
+ modules/overview/quick/README.md       |   7 +
+ modules/overview/quick/compute.js      |  14 +-
  modules/overview/setup/compute.js      |   5 +-
  modules/overview/setup/module.test.mjs |   6 +-
- modules/taxes/federal/README.md        |  31 +++
- modules/taxes/federal/compute.js       |  40 +++-
+ modules/reports/tax/README.md          |   7 +
+ modules/reports/tax/compute.js         |   5 +
+ modules/reports/tax/view.js            |  26 +-
+ modules/taxes/brackets/README.md       |   7 +
+ modules/taxes/brackets/compute.js      |   2 +-
+ modules/taxes/brackets/view.js         |   2 +-
+ modules/taxes/estimated/README.md      |   7 +
+ modules/taxes/estimated/compute.js     |   5 +-
+ modules/taxes/estimated/view.js        |  25 +-
+ modules/taxes/federal/README.md        |  45 +++
+ modules/taxes/federal/compute.js       |  51 +++-
+ modules/taxes/federal/known.js         |   3 +-
  modules/taxes/federal/minimum-tax.js   |   4 +-
- modules/taxes/federal/view.js          |  13 +-
- tests/ub-b3-digest.mjs                 |  67 ++++++
- tests/ub-b3-plan.json                  | 314 +++++++++++++++++++++++++
- tests/ub-b3-plan.test.mjs              | 107 +++++++++
- 12 files changed, 600 insertions(+), 17 deletions(-)
+ modules/taxes/federal/view.js          |  34 ++-
+ modules/taxes/withholding/README.md    |   7 +
+ modules/taxes/withholding/compute.js   |  29 +-
+ modules/taxes/withholding/view.js      |  25 +-
+ tests/ub-b3-digest.mjs                 |  83 ++++++
+ tests/ub-b3-plan.json                  | 366 +++++++++++++++++++++++++
+ tests/ub-b3-plan.test.mjs              | 189 +++++++++++++
+ 31 files changed, 946 insertions(+), 70 deletions(-)
  create mode 100644 tests/ub-b3-digest.mjs
  create mode 100644 tests/ub-b3-plan.json
  create mode 100644 tests/ub-b3-plan.test.mjs
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 60f92aa..4f262e0 100644
+index 60f92aa..ecfc9c3 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
  # Changelog
  
  ## Unreleased
-+- [design:claude-b] Two partners who are not married now get two tax returns, one each, as the law has it: for the invented Ana ($80,000) and Bo ($55,000) with one child, the Federal estimate said "You would owe about $5,744 in April" on $18,934 of tax worked as one return for both; it now says "Each of you files your own tax return: about $6,570 of federal tax for 2026 for Ana and about $4,420 for Bo", with no April figure for the two of them together, and their left-over each month rises from $4,562 to $5,224. Married couples and single people get exactly the figures they got before.
++- [design:claude-b] Two partners who are not married now get two tax returns, one each, as the law has it, on every page that talks about April: for the invented Ana ($80,000) and Bo ($55,000) with one child, the Federal estimate said "You would owe about $5,744 in April" on $18,934 of tax worked as one return for both; it now works about $6,570 for Ana and $4,420 for Bo and their left-over each month rises from $4,562 to $5,224. Each one's paychecks pay each one's own return, so for the invented Kim and Dee, whose pay stubs take out $302 and $38 a paycheck, the Federal estimate, Withholding check, Quick answers, Estimated payments, Needs attention, the Tax report and Your plan now say "Kim would get about $2,592 back; Dee would owe about $2,592 in April" where they said "about right" (the two added up), and Needs attention no longer tells them to change their filing status. Where a pay names neither of them, no page gives an April figure: "We can't yet say what each of you owes or gets back in April", with a "Say whose pay is whose" button. Married couples and single people get exactly the figures and words they got before.
  - [builder:claude-b] Human capital's "How steady is each job?" row says it in plain words: for the invented family Ana and Bo it read "average, average" and now reads "both average"; with Bo's job set to the swinging kind it reads "Ana: average, Bo: uneven", and that choice itself now reads "Uneven (commission, a start-up, your own business)" (it said "Volatile"); a second adult with no name reads "Person 2", never a second "You". No figure moves.
  - [builder:claude-b] Step by step says how long "Build my plan" takes once: for the invented family Ana and Bo the row read "... About 20 minutes in all; stop any time." and then "About 20 minutes. 1 of 8 steps is already in your plan."; it now reads "A few easy questions, then a quick look at each step." and "About 20 minutes. 1 of 8 steps is already in your plan.", and the guide's own page says the minutes and "stop any time" once.
  - [builder:claude-b] Set up my plan's last screen now offers a way to add a missing Social Security figure, as Quick answers, Your plan and the Timeline do: for the invented retired couple Ruth and Sam, the Retirement tile still reads "On track", "If nothing changes, even without Sam's Social Security.", "The money lasts", and right under it a quiet "Add Sam's Social Security ›" opens the Social Security page on Sam's part, open (it was shut under the page's opening); Back returns, and once Sam's figure is saved the tile reads "If nothing changes." with no link. Nothing else on the screen moves for any invented household.
@@ -95,8 +114,73 @@ index c927353..36a8154 100644
      income: Object.fromEntries(Object.keys(me.income).map((k) => [k, sum((r) => r.income[k])])),
      agi: sum((r) => r.agi), adjustments: sum((r) => r.adjustments), ...(results.some((r) => r.studentLoanInterest > 0) ? { studentLoanInterest: sum((r) => r.studentLoanInterest || 0) } : {}),
      deduction: { standard: sum((r) => r.deduction.standard), itemized: sum((r) => r.deduction.itemized), itemizedBeforeLimit: sum((r) => r.deduction.itemizedBeforeLimit), itemizedLimit: sum((r) => r.deduction.itemizedLimit), charity: sum((r) => r.deduction.charity), used: results.some((r) => r.deduction.used === "itemized") ? "itemized" : "standard", senior: sum((r) => r.deduction.senior), amount: sum((r) => r.deduction.amount), qbi: sum((r) => r.deduction.qbi) },
+diff --git a/modules/household/people/README.md b/modules/household/people/README.md
+index 1087d9c..515bbb4 100644
+--- a/modules/household/people/README.md
++++ b/modules/household/people/README.md
+@@ -63,3 +63,11 @@ Review 2026-11-06 (round 7): the retirement tile ("Years until you retire", "You
+ - The open add or edit form is kept across a save elsewhere on the page (the Taxes choices save at once); a new address starts
+   closed (p-career-household-system x-1, the page's part; keeping what was typed is wave 1's).
+ - What was typed in the open form is kept (on this page) across a save elsewhere on it, so the open form is never shown empty (tester 2026-11-11).
++
++## Unmarried partners (2026-11-29, owner's usability review j2-F35, track b3)
++Two adults who are partners, not married, each file their own Single return (IRS Pub. 501). Where every pay names one of
++them, this page takes each return's own answer from `taxes/withholding` byReturn (`splitStatus` "single": each one's own
++paychecks pay their own return, IRC 31(a)) and says "You each file your own return", never "filing separately" (a married
++status) and never the two returns' tax added up as the answer. Where a pay names neither of them (`partners.separate` false)
++it gives no April figure. Formulas and hand-worked figures: `modules/taxes/federal/README.md` "Unmarried partners".
++The "Two adults but the tax filing status is Single" check is not shown when an adult's relation is "partner".
+diff --git a/modules/household/people/compute.js b/modules/household/people/compute.js
+index d698972..021f4b7 100644
+--- a/modules/household/people/compute.js
++++ b/modules/household/people/compute.js
+@@ -57,7 +57,9 @@ export function compute(plan, params = {}) {
+   const warnings = [];
+   if (people.length && !people.some((p) => p.role === "self")) warnings.push('Nobody is marked as "Me". Pick yourself so the plan knows whose retirement age to use.');
+   if (people.filter((p) => p.role === "self").length > 1) warnings.push('More than one person is marked as "Me". Only one should be.');
+-  if (adults.length >= 2 && (plan.household?.filingStatus ?? "single") === "single") warnings.push("Two adults but the tax filing status is Single. Change it if you file together.");
++  // two unmarried partners (an adult whose relation is "partner") each file their own return as a single person: nothing to
++  // change (IRS Pub. 501; track b3, j2-F35: Needs attention told them to change their filing status)
++  if (adults.length >= 2 && (plan.household?.filingStatus ?? "single") === "single" && !adults.some((p) => p.relation === "partner")) warnings.push("Two adults but the tax filing status is Single. Change it if you file together.");
+   if (adults.length === 1 && MARRIED.includes(plan.household?.filingStatus)) warnings.push(`One adult but the tax filing status is ${FILING_STATUSES[plan.household.filingStatus]}. Change it if you no longer file as a married couple.`);
+   for (const p of people) {
+     // a name in a sentence: "You" for the unnamed first adult ("Me"), "Your spouse", the name, or "Someone" with none
+diff --git a/modules/overview/alerts/README.md b/modules/overview/alerts/README.md
+index 74262b7..24e39d1 100644
+--- a/modules/overview/alerts/README.md
++++ b/modules/overview/alerts/README.md
+@@ -254,3 +254,10 @@ the payoff is planned. `fine: true` (the cushion while costly debt comes first:
+   needs your attention" to "1 thing to look at"). Test: "C5 follow-ups F2".
+ - An alert may carry its own `act` (this one counts its numbers); `actFor` words the rest.
+ - Cost: one projection and one lever list, only once retirement is checkable (about 30-170 ms on the phone households).
++
++## Unmarried partners (2026-11-29, owner's usability review j2-F35, track b3)
++Two adults who are partners, not married, each file their own Single return (IRS Pub. 501). Where every pay names one of
++them, this page takes each return's own answer from `taxes/withholding` byReturn (`splitStatus` "single": each one's own
++paychecks pay their own return, IRC 31(a)) and says "You each file your own return", never "filing separately" (a married
++status) and never the two returns' tax added up as the answer. Where a pay names neither of them (`partners.separate` false)
++it gives no April figure. Formulas and hand-worked figures: `modules/taxes/federal/README.md` "Unmarried partners".
+diff --git a/modules/overview/alerts/compute.js b/modules/overview/alerts/compute.js
+index 485985c..e032d8c 100644
+--- a/modules/overview/alerts/compute.js
++++ b/modules/overview/alerts/compute.js
+@@ -203,9 +203,11 @@ export function compute(plan, params = {}) {
+   try { tax = inc.count ? taxAnswer(plan, { today }) : null; } catch { tax = null; }
+   // filing separately, a return's own bill counts: the other return's refund cannot pay it (withholding byReturn; Review
+   // 2026-11-06: Bo's return owed 1,660 while the two added up came to a refund, so nothing was said)
+-  const owing = tax && tax.from !== "none" && Array.isArray(tax.returns) && tax.returns.length > 1 ? tax.returns.filter((x) => x.balance >= 1000) : null;
+-  if (owing?.length) add("tax-bill", "warn", `About ${money(owing.reduce((t, x) => t + x.balance, 0))} of tax to pay in April on ${owing.map((x) => nameOf(x.name)).join(" and ")} return`, `Filing separately, each return settles on its own, and one return's refund cannot pay the other's bill. ${owing.map((x) => `${NameOf(x.name)} return has about ${money(x.owed)} of federal tax and ${nameOf(x.name)} pay takes out about ${money(x.withheld)}${x.paid >= 0.5 ? `, ${money(x.paid)} paid` : ""}`).join("; ")}. A W-4 change now spreads it over the paychecks left instead of one bill in April.`, ["taxes", "withholding"]);
+-  else if (!owing && tax && tax.from !== "none" && tax.balance >= 1000) add("tax-bill", "warn", `About ${money(tax.balance)} of tax to pay in April`, `About ${money(tax.totalTax)} of federal tax for ${tax.year}${(tax.seOwn ?? tax.seTax) >= 1 ? ` (${money(tax.seOwn ?? tax.seTax)} of it self-employment tax)` : ""}; the paychecks take out about ${money(tax.projected)}${tax.from === "paycheck" ? " (estimated from your pay)" : tax.from === "mixed" ? " (partly estimated from pay)" : ""}${tax.paid > 0 ? ` and ${money(tax.paid)} is already paid` : ""}. A W-4 change now spreads it over the paychecks left instead of one bill in April.`, ["taxes", "withholding"]);
++  // two unmarried partners whose pay names neither of them: no April answer, so no bill for the two of them together (j2-F35)
++  const unsplit = !!tax?.partners && !tax.partners.separate;
++  const owing = tax && !unsplit && tax.from !== "none" && Array.isArray(tax.returns) && tax.returns.length > 1 ? tax.returns.filter((x) => x.balance >= 1000) : null;
++  if (owing?.length) add("tax-bill", "warn", `About ${money(owing.reduce((t, x) => t + x.balance, 0))} of tax to pay in April on ${owing.map((x) => nameOf(x.name)).join(" and ")} return`, `${tax.partners ? "You each file your own return, so each one settles on its own, and one's refund cannot pay the other's bill" : "Filing separately, each return settles on its own, and one return's refund cannot pay the other's bill"}. ${owing.map((x) => `${NameOf(x.name)} return has about ${money(x.owed)} of federal tax and ${nameOf(x.name)} pay takes out about ${money(x.withheld)}${x.paid >= 0.5 ? `, ${money(x.paid)} paid` : ""}`).join("; ")}. A W-4 change now spreads it over the paychecks left instead of one bill in April.`, ["taxes", "withholding"]);
++  else if (!owing && !unsplit && tax && tax.from !== "none" && tax.balance >= 1000) add("tax-bill", "warn", `About ${money(tax.balance)} of tax to pay in April`, `About ${money(tax.totalTax)} of federal tax for ${tax.year}${(tax.seOwn ?? tax.seTax) >= 1 ? ` (${money(tax.seOwn ?? tax.seTax)} of it self-employment tax)` : ""}; the paychecks take out about ${money(tax.projected)}${tax.from === "paycheck" ? " (estimated from your pay)" : tax.from === "mixed" ? " (partly estimated from pay)" : ""}${tax.paid > 0 ? ` and ${money(tax.paid)} is already paid` : ""}. A W-4 change now spreads it over the paychecks left instead of one bill in April.`, ["taxes", "withholding"]);
+   // no paycheck takes tax out (a retiree, the self-employed): the bill is paid by quarterly estimates, so a payment past
+   // due is the thing to fix (Estimated payments' own figure)
+   // This year's IRA or 401(k) withdrawals in the tax (Estimated payments' holdBack): having the tax held back from a withdrawal
 diff --git a/modules/overview/plan/compute.js b/modules/overview/plan/compute.js
-index 72ccea7..15b999d 100644
+index 72ccea7..85195c5 100644
 --- a/modules/overview/plan/compute.js
 +++ b/modules/overview/plan/compute.js
 @@ -22,6 +22,8 @@ import { overTarget, monthsNear } from "../../../core/words.js";
@@ -122,18 +206,70 @@ index 72ccea7..15b999d 100644
    };
  }
  
-@@ -235,6 +244,9 @@ const ROW = {
+@@ -235,6 +244,14 @@ const ROW = {
    taxes(S, plan) {
      const a = S.taxes();
      if (!a) return open("your pay", "#/cashflow/income");
-+    // unmarried partners: each files their own return, so no April verdict and no tax clause in "In short" (j2-F35)
++    // unmarried partners: each files their own return (j2-F35). Each pay named: each one's own April, person by person, the
++    // same words as Quick answers and the Withholding check (withholding byReturn on two Single returns), never a sum; a pay
++    // that names neither of them: no April answer, and the row opens Income to say whose pay is whose. No tax clause in
++    // "In short" either way
 +    const pt = S.partners();
-+    if (pt) return { value: null, line: partnersAnswer(pt.each, { year: pt.year, money: S.money }).lede, status: "calm", short: null, guessed: false, figure: null };
++    if (pt) return pt.each
++      ? { value: null, line: `${a.headline}. ${a.line}`, status: a.status === "warn" ? "warn" : "ok", short: null, guessed: plan?.taxes?.thisYear?.withheldTyped !== true, figure: null }
++      : { value: null, line: `${a.headline}. ${partnersAnswer(null, { year: pt.year, money: S.money }).lede}`, status: "calm", short: null, guessed: false, figure: null, href: "#/cashflow/income?from=plan" };
      return { value: a.headline.length <= VALUE_MAX ? a.headline : null, line: a.headline.length <= VALUE_MAX ? a.line : `${a.headline}. ${a.line}`, status: a.status === "warn" ? "warn" : "ok", short: /^About right/.test(a.headline) ? "no big tax bill or refund" : /^Owe /.test(a.headline) ? `you ${lower(a.headline)}` : startsWithName(a.headline, plan) ? a.headline : lower(a.headline), guessed: plan?.taxes?.thisYear?.withheldTyped !== true, figure: a.headline };
    },
  };
+diff --git a/modules/overview/quick/README.md b/modules/overview/quick/README.md
+index 617766c..1ea2aad 100644
+--- a/modules/overview/quick/README.md
++++ b/modules/overview/quick/README.md
+@@ -238,3 +238,10 @@ Fix round (critic P2): the row said the figure was not counted but gave no way t
+ last?). Under the row, one more link, "Add it ›", opens the Social Security page, only while the answer leaves a figure out
+ (`withoutSs`); it sits outside the row's link (a link inside a link is not allowed) and is 44 px tall. Ruth and Sam's first
+ view: 417 words to 419 (the page's entry is 420).
++
++## Unmarried partners (2026-11-29, owner's usability review j2-F35, track b3)
++Two adults who are partners, not married, each file their own Single return (IRS Pub. 501). Where every pay names one of
++them, this page takes each return's own answer from `taxes/withholding` byReturn (`splitStatus` "single": each one's own
++paychecks pay their own return, IRC 31(a)) and says "You each file your own return", never "filing separately" (a married
++status) and never the two returns' tax added up as the answer. Where a pay names neither of them (`partners.separate` false)
++it gives no April figure. Formulas and hand-worked figures: `modules/taxes/federal/README.md` "Unmarried partners".
+diff --git a/modules/overview/quick/compute.js b/modules/overview/quick/compute.js
+index fe93280..1bc16f8 100644
+--- a/modules/overview/quick/compute.js
++++ b/modules/overview/quick/compute.js
+@@ -114,6 +114,10 @@ export function answerFor(guide, plan, params = {}) {
+     const back = Number(a.creditsBack) || 0;
+     const yearTax = (tail) => (a.totalTax >= 0.5 ? `About ${m(a.totalTax)} of federal tax for ${a.year}${tail}`
+       : back >= 0.5 ? `No federal income tax for ${a.year}: the credits are about ${m(back)} more than the tax` : `No federal income tax for ${a.year}: the credits cover it`);
++    // two unmarried partners whose pay the plan cannot split by person: no April answer, never one bill for the two of them
++    // (taxes/federal `partners`, j2-F35: one return for both reads high)
++    if (a.partners && !a.partners.separate) return { headline: "You each file your own tax return",
++      line: "We can't yet say what each of you owes or gets back in April: some pay on the Income page names neither of you. Say whose pay is whose there.", status: "ok" };
+     if (a.from === "none") {
+       // no pay with tax taken out (retired, self-employed): the tax is paid by quarterly estimates
+       let e = null;
+@@ -134,9 +138,13 @@ export function answerFor(guide, plan, params = {}) {
+       const owe = rets.filter((x) => x.verdict === "owe"), back = rets.filter((x) => x.verdict === "refund");
+       const sum = (xs) => xs.reduce((t, x) => t + x.balance, 0);
+       return {
+-        headline: owe.length && back.length ? `${owe[0].name} owes about ${m(owe[0].balance)}; ${back[0].name} gets about ${m(-back[0].balance)} back`
+-          : owe.length ? `${owe.length > 1 ? "Owe" : `${owe[0].name} owes`} about ${m(sum(owe))} in April` : back.length ? `${back.length > 1 ? "About" : `${back[0].name} gets about`} ${m(-sum(back))} back in April` : "About right: no big bill or refund",
+-        line: `Filing separately, each return settles on its own. ${yearTax(` in all (${a.seTax >= 1 ? `self-employment tax included` : rate})`)}; your paychecks take out about ${m(a.projected)}, ${from}${a.paid > 0 ? `, and ${m(a.paid)} is already paid` : ""}.`,
++        // partners: each one's own, never two bills added up (j2-F35)
++        headline: a.partners && (owe.length || back.length) ? rets.map((x) => (x.verdict === "owe" ? `${x.name} owes about ${m(x.balance)} in April` : x.verdict === "refund" ? `${x.name} gets about ${m(-x.balance)} back` : null)).filter(Boolean).join("; ")
++          : owe.length && back.length ? `${owe[0].name} owes about ${m(owe[0].balance)}; ${back[0].name} gets about ${m(-back[0].balance)} back`
++          : owe.length ? `${owe.length > 1 ? "Owe" : `${owe[0].name} owes`} about ${m(sum(owe))} in April` : back.length ? `${back.length > 1 ? "About" : `${back[0].name} gets about`} ${m(-sum(back))} back in April` : a.partners ? "About right for each of you: no big bill or refund" : "About right: no big bill or refund",
++        // unmarried partners: each one's own return and paychecks, never the two added up (j2-F35)
++        line: a.partners ? `You each file your own return, so one's refund cannot pay the other's bill. ${rets.map((x) => `${x.name}: about ${m(Math.max(0, x.tax))} of federal tax for ${a.year}, about ${m(x.withheld)} taken out of ${x.name}'s pay`).join(". ")}, ${from}.`
++          : `Filing separately, each return settles on its own. ${yearTax(` in all (${a.seTax >= 1 ? `self-employment tax included` : rate})`)}; your paychecks take out about ${m(a.projected)}, ${from}${a.paid > 0 ? `, and ${m(a.paid)} is already paid` : ""}.`,
+         status: owe.length ? "warn" : "ok",
+       };
+     }
 diff --git a/modules/overview/setup/compute.js b/modules/overview/setup/compute.js
-index 6d71b9b..ccc9a8a 100644
+index 6d71b9b..2c62e81 100644
 --- a/modules/overview/setup/compute.js
 +++ b/modules/overview/setup/compute.js
 @@ -3071,7 +3071,10 @@ export function standing(plan, { today }) {
@@ -144,12 +280,12 @@ index 6d71b9b..ccc9a8a 100644
 +  // (two returns are worked out once every pay line names one of you: taxes/federal taxInputs `partners`, j2-F35; until then
 +  // the tax is one return for both, so the left-over reads low)
 +  const payNamed = couple && L(plan, "income").filter((x) => ["salary", "bonus", "business"].includes(x.type)).every((x) => adults(plan).some((p) => p.id === x.personId && (p.role === "self" || p.relation === "partner")));
-+  if (couple && L(plan, "income").length && !payNamed) later.push({ label: "Whose pay is whose: each of you files your own tax return, and until each pay names one of you the leftover figure works out one return for both, so it reads low", href: "#/cashflow/income", key: "couple" });
++  if (couple && L(plan, "income").length && !payNamed) later.push({ label: "Say whose pay is whose: until then your tax is worked out as one return, so the leftover reads low", href: "#/cashflow/income?from=plan", key: "couple" });
    const wrote = setupOf(plan).ssWrote ?? {}, ssAll = plan?.retirement?.socialSecurity ?? {};
    const estimated = adults(plan).filter((p) => wrote[p.id] !== undefined && Number(ssAll[p.id]?.monthlyAtFRA) === wrote[p.id] && !(ssAll[p.id]?.record ?? []).length);
    // worked out from pay, or (no pay: work has stopped) the average for retired workers that age; one already paid (our guess on
 diff --git a/modules/overview/setup/module.test.mjs b/modules/overview/setup/module.test.mjs
-index 5bf186b..b5307f0 100644
+index 5bf186b..4272bbb 100644
 --- a/modules/overview/setup/module.test.mjs
 +++ b/modules/overview/setup/module.test.mjs
 @@ -594,7 +594,11 @@ test("what is not counted yet names only what is missing, an unmarried couple's
@@ -161,15 +297,258 @@ index 5bf186b..b5307f0 100644
 +  // names no one keeps the row, now asking whose pay it is
 +  assert.ok(!S.standing(c, { today: T }).later.some((l) => l.key === "couple"));
 +  for (const x of c.income) x.personId = null;
-+  assert.match(S.standing(c, { today: T }).later.find((l) => l.key === "couple")?.label ?? "", /^Whose pay is whose: each of you files your own tax return/);
++  assert.match(S.standing(c, { today: T }).later.find((l) => l.key === "couple")?.label ?? "", /^Say whose pay is whose: until then your tax is worked out as one return/);
    assert.ok(!S.standing(family(), { today: T }).later.some((l) => l.key === "couple"), "spouses file together");
    const f = family();
    assert.ok(S.standing(f, { today: T }).later.some((l) => l.key === "ss-estimate" && /Ana's pay/.test(l.label)));
+diff --git a/modules/reports/tax/README.md b/modules/reports/tax/README.md
+index a18036d..9b9bdca 100644
+--- a/modules/reports/tax/README.md
++++ b/modules/reports/tax/README.md
+@@ -107,3 +107,10 @@ Review fixes (2026-11-07): filing separately says "on Ana's return the next doll
+ A figure this report prints that rests on our guesses is marked "(our guess)", "(partly our guesses)" or "(our estimate)"
+ (`../guess-marks.js`, report-kit `marked`; the rules and words are in reports/plan-summary/README.md, "Our guesses, marked").
+ The compute's `ours` key (the export's "Our guesses" file) is there only while one is, so a plan with no guess is unchanged.
++
++## Unmarried partners (2026-11-29, owner's usability review j2-F35, track b3)
++Two adults who are partners, not married, each file their own Single return (IRS Pub. 501). Where every pay names one of
++them, this page takes each return's own answer from `taxes/withholding` byReturn (`splitStatus` "single": each one's own
++paychecks pay their own return, IRC 31(a)) and says "You each file your own return", never "filing separately" (a married
++status) and never the two returns' tax added up as the answer. Where a pay names neither of them (`partners.separate` false)
++it gives no April figure. Formulas and hand-worked figures: `modules/taxes/federal/README.md` "Unmarried partners".
+diff --git a/modules/reports/tax/compute.js b/modules/reports/tax/compute.js
+index c2ff947..5d8ee0e 100644
+--- a/modules/reports/tax/compute.js
++++ b/modules/reports/tax/compute.js
+@@ -68,9 +68,14 @@ export function compute(plan, params = {}) {
+     personId: x.personId, name: x.name, taxableIncome: x.taxableIncome, ordinaryTaxable: x.ordinaryTaxable, bracketRate: x.bracketRate, roomInBracket: x.roomInBracket, nextRate: x.nextRate, totalTax: x.totalTax,
+     nextDollar: x.personId === r.separateTo ? k.nextDollar : nextDollarOf({ ...k.inputs, separateTo: x.personId }, fed.params),
+     ladder: ladderOf(x.ordinaryTaxable), shown: x.personId === r.separateTo,
++    // two unmarried partners: each return's whole federal tax (a business's self-employment tax on its owner's), the figure
++    // the report leads with in place of the two added up (j2-F35)
++    ...(fed.partners ? { total: Number(full.returns?.find((y) => y.personId === x.personId)?.total ?? x.totalTax) || 0 } : {}),
+   })) : null;
+   return {
+     ready: true, missing: [], today, year: fed.year, filing: fed.filingStatus, isIndexed: fed.isIndexed,
++    // two unmarried partners (taxes/federal `partners`): `separate` false when a pay names neither of them (j2-F35)
++    ...(fed.partners ? { partners: { separate: !!fed.partners.separate } } : {}),
+     // the next dollar is the Federal estimate's own (nextDollar: over whole steps of the child care credit), the figure its
+     // walk says, not the 1,000 probe (care fourth pass: the report said 12% where its walk said 14 cents)
+     thisYear: { steps: full.steps, totalTax: full.total, seTax: full.se?.tax ?? 0, incomeTax: r.totalTax, agi: r.agi, taxableIncome: r.taxableIncome, effectiveRate: full.rate, marginal: k.nextDollar, nextDollar: k.nextDollar, bracketRate: r.bracketRate, roomInBracket: r.roomInBracket, nextRate: r.nextRate, returns: sepReturns },
+diff --git a/modules/reports/tax/view.js b/modules/reports/tax/view.js
+index 35bb717..a20b48f 100644
+--- a/modules/reports/tax/view.js
++++ b/modules/reports/tax/view.js
+@@ -33,12 +33,17 @@ export function render(page, ctx) {
+     const Whose = (x) => (x.name == null ? "one spouse's" : NameOf(x.name));                                // a heading
+     const theirs = (x) => (x.name == null ? "one spouse's" : isYou(x.name) ? "yours" : nameOf(x.name));     // standing alone
+     const Theirs = (x) => (x.name == null ? "one spouse's" : isYou(x.name) ? "Yours" : NameOf(x.name));
++    // two unmarried partners (j2-F35): each one's own return, never "filing separately" (a married status) or the two added up;
++    // a pay that names neither of them: the figures below are one return for both, said so
++    const partnersLead = () => (sepRets
++      ? `You each file your own return: ${sepRets.map((x, i) => `about ${money(Math.max(0, x.total ?? x.totalTax))}${i ? "" : ` of federal tax for ${d.year}`} on ${who(x)} return`).join(" and ")}. Each return has its own brackets: ${sepRets.map((x, i) => (i ? `on ${theirs(x)}, the next dollar is taxed at ${pct(x.nextDollar, 0)}, and ${roomWords(x, true)}` : `on ${who(x)} return the next dollar of regular income is taxed at ${pct(x.nextDollar, 0)}, and ${roomWords(x)}`)).join("; ")}.`
++      : "You each file your own return, but some pay on the Income page names neither of you, so the figures below are one return for both and read high. Say whose each pay is on the Income page for each one's own return.");
+     const roomWords = (x, short = false) => (Number.isFinite(x.roomInBracket) ? `${money(x.roomInBracket)} more ${short ? "" : "taxable income "}fits in the ${pct(x.bracketRate, 0)} bracket before ${pct(x.nextRate, 0)} starts` : `that is the top bracket`);
+     sheet.append(ui.h("h1", {}, `Tax report, ${d.year}`), ui.h("p", { class: "rp-sub" }, `${plan.meta?.name ? `${plan.meta.name} · ` : ""}federal income tax${d.isIndexed ? " (this year's tables are estimated from the latest published)" : ""} · prepared ${longDate(d.today)}`),
+-      ui.h("p", { class: "rp-lead" }, `${t.totalTax < -0.5 ? `No federal tax for ${d.year}: the credits are about ${money(-t.totalTax)} more than the tax, and that comes back with the refund.` : `Federal tax for ${d.year} comes to about ${money(t.totalTax)}${t.seTax >= 1 ? ` (${money(t.seTax)} of it self-employment tax)` : ""}: ${ratePct(t.effectiveRate)} of income.`} ${sepRets
++      ui.h("p", { class: "rp-lead" }, d.partners ? partnersLead() : `${t.totalTax < -0.5 ? `No federal tax for ${d.year}: the credits are about ${money(-t.totalTax)} more than the tax, and that comes back with the refund.` : `Federal tax for ${d.year} comes to about ${money(t.totalTax)}${t.seTax >= 1 ? ` (${money(t.seTax)} of it self-employment tax)` : ""}: ${ratePct(t.effectiveRate)} of income.`} ${sepRets
+         ? `Filing separately, each return has its own brackets: ${sepRets.map((x, i) => (i ? `on ${theirs(x)}, the next dollar is taxed at ${pct(x.nextDollar, 0)}, and ${roomWords(x, true)}` : `on ${who(x)} return the next dollar of regular income is taxed at ${pct(x.nextDollar, 0)}, and ${roomWords(x)}`)).join("; ")}.`
+         : `Your next dollar of regular income is taxed at ${pct(t.nextDollar ?? t.marginal, 0)}; ${roomWords(t)}.`}`));
+-    sheet.append(section(ui, `${d.year}, step by step`,
++    sheet.append(section(ui, d.partners ? `${d.year}, step by step (${sepRets ? "your two returns added up, for the household budget only" : "one return for both, so it reads high"})` : `${d.year}, step by step`,
+       rtable(ui, [{ label: "", get: (s) => ui.h("span", {}, ui.h("b", {}, s.label), s.sub ? ui.h("span", { class: "rp-sub" }, ` · ${s.sub}`) : null) }, { label: "Amount", num: true, get: (s) => money(s.amount) }], d.thisYear.steps)));
+     const head = [t.totalTax < -0.5 ? ["Credits back", money(-t.totalTax)] : ["Federal tax", money(t.totalTax)], t.totalTax < -0.5 ? null : ["Of all income", ratePct(t.effectiveRate)]];
+     // filing separately: the household's tax and rate, then a row a figure (the next dollar, the bracket, the room) with a
+@@ -46,13 +51,13 @@ export function render(page, ctx) {
+     // 320 px section, and scrolled sideways at 360 px)
+     const perReturn = [["The next dollar", (x) => pct(x.nextDollar, 0)], ["Bracket", (x) => pct(x.bracketRate, 0)], ["Room left in it", (x) => (Number.isFinite(x.roomInBracket) ? money(x.roomInBracket) : "top rate")]];
+     sheet.append(sepRets
+-      ? section(ui, "The rates", figs(ui, head),
++      ? section(ui, "The rates", d.partners ? null : figs(ui, head),
+         rtable(ui, [{ label: "", get: ([label]) => ui.h("b", {}, label) }, ...sepRets.map((x) => ({ label: Theirs(x), num: true, get: ([, f]) => f(x) }))], perReturn))
+       : section(ui, "The rates",
+         figs(ui, [...head, ["The next dollar", pct(t.nextDollar ?? t.marginal, 0)], ["Your bracket", pct(t.bracketRate, 0)], Number.isFinite(t.roomInBracket) ? ["Room left in it", big(t.roomInBracket)] : null])));
+     const ladderTable = (rows, mine) => rtable(ui, [{ label: "Rate", get: (l) => ui.h("span", { class: l.current ? "rp-ok" : null }, pct(l.rate, 0)) }, { label: "Taxable income", get: (l) => (Number.isFinite(l.to) ? `${money(l.from)} to ${money(l.to)}` : `over ${money(l.from)}`) }, { label: mine, num: true, get: (l) => (l.filled > 0 ? money(l.filled) : "-") }, { label: "Tax", num: true, get: (l) => (l.tax > 0 ? money(l.tax) : "-") }], rows);
+     sheet.append(sepRets
+-      ? section(ui, "The brackets", ui.h("p", {}, "Filing separately, each of you has your own brackets: the ones for a separate return."),
++      ? section(ui, "The brackets", ui.h("p", {}, d.partners ? "You each file your own return, so each of you has your own brackets: the ones for a single person." : "Filing separately, each of you has your own brackets: the ones for a separate return."),
+         ...sepRets.flatMap((x) => [ui.h("h3", {}, `${Whose(x)} return: ${money(x.ordinaryTaxable)} of taxable income (not counting long-term gains)`), ladderTable(x.ladder, `${Theirs(x)} in it`)]))
+       : section(ui, "The brackets", ladderTable(d.ladder, "Yours in it")));
+     const payLines = [];
+@@ -64,8 +69,9 @@ export function render(page, ctx) {
+       : `${pay.from === "typed" ? "Paychecks take out" : "Paychecks take out about"} ${money(pay.withheld)} by December${pay.from === "paycheck" ? " (our estimate, worked out from pay)" : pay.from === "mixed" ? " (partly our estimate, worked out from pay)" : ""}${pay.estimatesPaid > 0 ? ` and ${money(pay.estimatesPaid)} is paid in estimates` : ""}`;
+     // filing separately: each return's own bill or refund, and its own estimated payments (compute `paying.returns`)
+     const rets = Array.isArray(pay.returns) && pay.returns.length > 1 ? pay.returns : null;
+-    if (rets) {
+-      payLines.push(`About ${money(pay.totalTax)} of tax on the two returns. ${took}. Filing separately, each return settles on its own, and one return's refund cannot pay the other's bill.`);
++    if (d.partners && !d.partners.separate) payLines.push("What each of you owes or gets back in April is not worked out yet: some pay on the Income page names neither of you, so whose paychecks pay whose tax is not known.");
++    else if (rets) {
++      payLines.push(d.partners ? "You each file your own return, so each return settles on its own, and one's refund cannot pay the other's bill." : `About ${money(pay.totalTax)} of tax on the two returns. ${took}. Filing separately, each return settles on its own, and one return's refund cannot pay the other's bill.`);
+       for (const x of rets) payLines.push(`${Whose(x)} return: ${x.verdict === "owe" ? `about ${money(x.balance)} left to pay at filing${x.penaltyRisk ? ", enough to risk the underpayment penalty" : ""}` : x.verdict === "refund" ? `a refund of about ${money(-x.balance)} next spring` : `about right (${x.balance >= 0 ? `${money(x.balance)} to pay` : `${money(-x.balance)} back`} at filing)`}.`);
+       for (const x of rets.filter((y) => y.needsEstimates)) {
+         if (x.overdue) payLines.push(`Estimated payments on ${who(x)} return: ${money(x.overdue.amount)} of the payments due since ${longDate(x.overdue.due)} is not marked as paid.`);
+@@ -76,10 +82,10 @@ export function render(page, ctx) {
+     else if (pay.verdict === "refund") payLines.push(`About ${money(pay.totalTax)} of tax. ${took}${pay.from === "none" && !(pay.estimatesPaid > 0) ? "; " : ", so "}you can expect a refund of about ${money(-pay.balance)} next spring.`);
+     else if (pay.verdict === "owe") payLines.push(`About ${money(pay.totalTax)} of tax. ${took}, so about ${money(pay.balance)} is left to pay at filing${pay.penaltyRisk ? ", enough to risk the underpayment penalty" : ""}.`);
+     else payLines.push(`About ${money(pay.totalTax)} of tax. ${took}. That is about right (${pay.balance >= 0 ? `${money(pay.balance)} to pay` : `${money(-pay.balance)} back`} at filing).`);
+-    if (!rets && hb) payLines.push(`Have about ${money(hb.amount)} of tax held back from your IRA withdrawal before December 31: tax held back counts as paid through the whole year, so the quarters already past are covered too${hb.whole > hb.amount + 50 ? ` (about ${money(hb.whole)} leaves nothing to pay in April)` : ""}.`);
+-    if (!rets && hb && pay.needsEstimates && (pay.overdue || pay.nextDue)) payLines.push(`Or pay by quarters instead: ${pay.overdue ? `${money(pay.overdue.amount)} now for the quarters past` : ""}${pay.overdue && pay.nextDue ? ", then " : ""}${pay.nextDue ? `${money(pay.nextDue.amount)} by ${longDate(pay.nextDue.due)}` : ""}.`);
+-    if (!rets && !hb && pay.verdict !== "unknown" && pay.needsEstimates && pay.overdue) payLines.push(`Estimated payments: ${money(pay.overdue.amount)} of the payments due since ${longDate(pay.overdue.due)} is not marked as paid.`);
+-    if (!rets && !hb && pay.verdict !== "unknown" && pay.needsEstimates && pay.nextDue) payLines.push(`Estimated payments: the ${pay.nextDue.label} payment of ${money(pay.nextDue.amount)} is due ${longDate(pay.nextDue.due)}.`);
++    if (!(d.partners && !d.partners.separate) && !rets && hb) payLines.push(`Have about ${money(hb.amount)} of tax held back from your IRA withdrawal before December 31: tax held back counts as paid through the whole year, so the quarters already past are covered too${hb.whole > hb.amount + 50 ? ` (about ${money(hb.whole)} leaves nothing to pay in April)` : ""}.`);
++    if (!(d.partners && !d.partners.separate) && !rets && hb && pay.needsEstimates && (pay.overdue || pay.nextDue)) payLines.push(`Or pay by quarters instead: ${pay.overdue ? `${money(pay.overdue.amount)} now for the quarters past` : ""}${pay.overdue && pay.nextDue ? ", then " : ""}${pay.nextDue ? `${money(pay.nextDue.amount)} by ${longDate(pay.nextDue.due)}` : ""}.`);
++    if (!(d.partners && !d.partners.separate) && !rets && !hb && pay.verdict !== "unknown" && pay.needsEstimates && pay.overdue) payLines.push(`Estimated payments: ${money(pay.overdue.amount)} of the payments due since ${longDate(pay.overdue.due)} is not marked as paid.`);
++    if (!(d.partners && !d.partners.separate) && !rets && !hb && pay.verdict !== "unknown" && pay.needsEstimates && pay.nextDue) payLines.push(`Estimated payments: the ${pay.nextDue.label} payment of ${money(pay.nextDue.amount)} is due ${longDate(pay.nextDue.due)}.`);
+     sheet.append(section(ui, "Paying it", list(ui, payLines)));
+     const more = [];
+     if (d.gains.hasSales) more.push(`Sales this year add about ${money(d.gains.taxOnGains)} of tax.${d.gains.carryForward < 0 ? ` ${money(-d.gains.carryForward)} of loss carries to next year.` : ""}`);
+diff --git a/modules/taxes/brackets/README.md b/modules/taxes/brackets/README.md
+index 3323ae8..01f094a 100644
+--- a/modules/taxes/brackets/README.md
++++ b/modules/taxes/brackets/README.md
+@@ -75,3 +75,10 @@ pulled along".
+ 
+ - "What more income would cost" redraws only the answer under the chips and the box (x-3, x-redraw-on-change); with nothing earned on file the card is left out and the hero carries a filled "Add your income" (T3).
+ - No "you are here" on the ladder until there is income (claude-r N5).
++
++## Unmarried partners (2026-11-29, owner's usability review j2-F35, track b3)
++Two adults who are partners, not married, each file their own Single return (IRS Pub. 501). Where every pay names one of
++them, this page takes each return's own answer from `taxes/withholding` byReturn (`splitStatus` "single": each one's own
++paychecks pay their own return, IRC 31(a)) and says "You each file your own return", never "filing separately" (a married
++status) and never the two returns' tax added up as the answer. Where a pay names neither of them (`partners.separate` false)
++it gives no April figure. Formulas and hand-worked figures: `modules/taxes/federal/README.md` "Unmarried partners".
+diff --git a/modules/taxes/brackets/compute.js b/modules/taxes/brackets/compute.js
+index 9d366ea..3c4f52c 100644
+--- a/modules/taxes/brackets/compute.js
++++ b/modules/taxes/brackets/compute.js
+@@ -67,5 +67,5 @@ export function compute(plan, params = {}) {
+   // two add up to the household's total
+   const own = (x) => k?.returns?.find((y) => y.personId === x.personId) ?? null;
+   const separate = all.separate ? all.separate.map((x) => ({ personId: x.personId, name: x.name, taxableIncome: x.taxableIncome, bracketRate: x.bracketRate, roomInBracket: x.roomInBracket, totalTax: own(x)?.total ?? x.totalTax, shown: x === r })) : null;
+-  return { separate, whose: all.separate ? r.name : null, year: b.year, filingStatus: b.filingStatus, taxableIncome: r.taxableIncome, ordinaryTaxable: r.ordinaryTaxable, qualifiedTaxable: r.qualifiedTaxable, qualifiedNote, bracketRate: r.bracketRate, roomInBracket: r.roomInBracket, nextRate: r.nextRate, marginal, careMoves, careCoversTax, ladder, above: above.slice(0, 4), extra, deduction: r.deduction.amount, businessDeduction: Number(r.deduction.qbi) || 0, hasIncome: all.income.gross > 0, income: all.income.gross, totalTax: k ? k.total : all.totalTax, effectiveRate: k ? k.rate : all.effectiveRate, isIndexed: !!b.params.indexed };
++  return { separate, whose: all.separate ? r.name : null, ...(all.partners ? { partners: true } : {}), year: b.year, filingStatus: b.filingStatus, taxableIncome: r.taxableIncome, ordinaryTaxable: r.ordinaryTaxable, qualifiedTaxable: r.qualifiedTaxable, qualifiedNote, bracketRate: r.bracketRate, roomInBracket: r.roomInBracket, nextRate: r.nextRate, marginal, careMoves, careCoversTax, ladder, above: above.slice(0, 4), extra, deduction: r.deduction.amount, businessDeduction: Number(r.deduction.qbi) || 0, hasIncome: all.income.gross > 0, income: all.income.gross, totalTax: k ? k.total : all.totalTax, effectiveRate: k ? k.rate : all.effectiveRate, isIndexed: !!b.params.indexed };
+ }
+diff --git a/modules/taxes/brackets/view.js b/modules/taxes/brackets/view.js
+index eff4539..7a02a84 100644
+--- a/modules/taxes/brackets/view.js
++++ b/modules/taxes/brackets/view.js
+@@ -14,7 +14,7 @@ export function render(root, ctx) {
+   root.append(ui.h("section", { class: "card accent hero" },
+     ui.h("h1", {}, d.hasIncome ? `${d.whose ? `${d.whose} is` : "You are"} in the ${fmt.pct(d.bracketRate, 0)} bracket` : "Which bracket are you in?"),
+     ui.h("p", { class: "lede" }, d.hasIncome
+-      ? `${d.whose ? `Filing separately, each of you has your own brackets; this is ${d.whose}'s return. ` : ""}${money(d.ordinaryTaxable)} of taxable income in ${d.year} (not counting long-term gains)${Number.isFinite(d.roomInBracket) ? `, with ${money(d.roomInBracket)} of room before the ${fmt.pct(d.nextRate, 0)} rate starts` : ", the top rate"}. Each rate applies only to the dollars inside its bracket: ${d.totalTax < -0.5 ? `the credits are more than the tax, so ${d.whose ? "the two of you pay" : "you pay"} no federal income tax and about ${money(-d.totalTax)} of credits come back` : d.totalTax < 0.5 ? `the credits cover the tax, so ${d.whose ? "the two of you pay" : "you pay"} no federal income tax` : `overall ${d.whose ? "the two of you pay" : "you pay"} ${ratePct(d.effectiveRate)}`}.${d.qualifiedNote ? ` ${d.qualifiedNote}` : ""}`
++      ? `${d.whose ? `${d.partners ? "You each file your own return, so each of you has your own brackets" : "Filing separately, each of you has your own brackets"}; this is ${d.whose}'s return. ` : ""}${money(d.ordinaryTaxable)} of taxable income in ${d.year} (not counting long-term gains)${Number.isFinite(d.roomInBracket) ? `, with ${money(d.roomInBracket)} of room before the ${fmt.pct(d.nextRate, 0)} rate starts` : ", the top rate"}. Each rate applies only to the dollars inside its bracket: ${d.totalTax < -0.5 ? `the credits are more than the tax, so ${d.whose ? "the two of you pay" : "you pay"} no federal income tax and about ${money(-d.totalTax)} of credits come back` : d.totalTax < 0.5 ? `the credits cover the tax, so ${d.whose ? "the two of you pay" : "you pay"} no federal income tax` : `overall ${d.whose ? "the two of you pay" : "you pay"} ${ratePct(d.effectiveRate)}`}.${d.qualifiedNote ? ` ${d.qualifiedNote}` : ""}`
+       : "Brackets are steps: each slice of income pays its own rate, so moving up a bracket never costs you money on the dollars below it. Add what you earn first, then this page shows where you stand."),
+     // nothing earned on file: one way on, not a "$0 extra tax" answer (stress test T3)
+     d.hasIncome ? null : ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income" }, "Add your income")),
+diff --git a/modules/taxes/estimated/README.md b/modules/taxes/estimated/README.md
+index 23cb24a..80c6628 100644
+--- a/modules/taxes/estimated/README.md
++++ b/modules/taxes/estimated/README.md
+@@ -206,3 +206,10 @@ not the whole year's: the widow who had taken her required $16,078 and spends mo
+ - With nothing earned on file: a filled "Add your income"; no $0 tiles or $0 quarters (T3).
+ - A save's green line is drawn at the foot of the page (the shell repeats it at the bottom of the screen): drawn above the form it moved "Save payments" 76 px under the thumb (T4, its estimated part).
+ - With nothing earned on file the form below is folded, so "Add your income" is the one filled button.
++
++## Unmarried partners (2026-11-29, owner's usability review j2-F35, track b3)
++Two adults who are partners, not married, each file their own Single return (IRS Pub. 501). Where every pay names one of
++them, this page takes each return's own answer from `taxes/withholding` byReturn (`splitStatus` "single": each one's own
++paychecks pay their own return, IRC 31(a)) and says "You each file your own return", never "filing separately" (a married
++status) and never the two returns' tax added up as the answer. Where a pay names neither of them (`partners.separate` false)
++it gives no April figure. Formulas and hand-worked figures: `modules/taxes/federal/README.md` "Unmarried partners".
+diff --git a/modules/taxes/estimated/compute.js b/modules/taxes/estimated/compute.js
+index f48c847..b636c2e 100644
+--- a/modules/taxes/estimated/compute.js
++++ b/modules/taxes/estimated/compute.js
+@@ -120,7 +120,10 @@ export function compute(plan, params = {}) {
+     const sch = schedule({ year: fed.year, today, needsEstimates: r.needsEstimates, toPayByEstimates: r.toPayByEstimates, paidList: paidList.map((x) => x * share) });
+     return { ...r, ...sch, balanceAtFiling: r.balance, penaltyRisk: r.needsEstimates && r.paid + 1 < r.toPayByEstimates && !!sch.lateQuarter };
+   }) ?? null;
+-  return { year: fed.year, filingStatus: fed.filingStatus, totalTax, creditsBack: yt.back, seTax: yt.se, withholding: wh.projected, withholdingFrom, withholdingDetail: wh, harbour, toPayByEstimates, perQuarter, quarters, paid, remaining, behind, overdue, nextDue, balanceAtFiling, lateQuarter, penaltyRisk: needsEstimates && paid + 1 < toPayByEstimates && !!lateQuarter, needsEstimates, paidTyped: !!t.estimated?.typedAt || paid > 0, hasPrior: harbour.prior !== null, priorTax: t.priorYear?.tax ?? null, priorAgi: t.priorYear?.agi ?? null, notes, hasIncome, balanceAfterWithholding, returns, ...(holdBack ? { holdBack } : {}) };
++  return { year: fed.year, filingStatus: fed.filingStatus, totalTax, creditsBack: yt.back, seTax: yt.se, withholding: wh.projected, withholdingFrom, withholdingDetail: wh, harbour, toPayByEstimates, perQuarter, quarters, paid, remaining, behind, overdue, nextDue, balanceAtFiling, lateQuarter, penaltyRisk: needsEstimates && paid + 1 < toPayByEstimates && !!lateQuarter, needsEstimates, paidTyped: !!t.estimated?.typedAt || paid > 0, hasPrior: harbour.prior !== null, priorTax: t.priorYear?.tax ?? null, priorAgi: t.priorYear?.agi ?? null, notes, hasIncome, balanceAfterWithholding, returns, ...(holdBack ? { holdBack } : {}),
++    // two unmarried partners (taxes/federal `partners`): `separate` false when the plan cannot tell whose pay is whose, and the
++    // page then says no April answer (j2-F35); absent for everyone else
++    ...(fed.partners ? { partners: { separate: !!fed.partners.separate } } : {}) };
+ }
+ 
+ /**
+diff --git a/modules/taxes/estimated/view.js b/modules/taxes/estimated/view.js
+index 7bce2ff..71a6153 100644
+--- a/modules/taxes/estimated/view.js
++++ b/modules/taxes/estimated/view.js
+@@ -84,7 +84,10 @@ export function render(root, ctx) {
+   // year (IRC 6654(g)), so the easier fix is to have it held back from the withdrawal still to come (compute `holdBack`;
+   // round 8, widow-2)
+   const hb = !rets && !viaPay ? d.holdBack ?? null : null;
+-  const head = rets ? (!needing.length ? "No estimated payments needed"
++  // two unmarried partners: each files their own return (j2-F35); when a pay names neither of them, no April answer and no
++  // payments for the two of them together (the household figures would be one return for both)
++  const pt = d.partners ?? null, unsplit = !!pt && !pt.separate && d.hasIncome;
++  const head = unsplit ? "You each file your own tax return" : rets ? (!needing.length ? "No estimated payments needed"
+       : needing.length > 1 ? "Both returns need estimated payments"
+       : viaPay ? `${S.name}: about ${money(S.remaining)} more withheld this year` : S.behind > 0 ? `${S.name}'s return: ${money(S.behind)} behind, pay it now` : S.nextDue ? `${S.name}'s return: ${money(S.nextDue.amount)} due by ${fmt.date(S.nextDue.due)}` : `All four payments on ${S.name}'s return are in`)
+     : !d.hasIncome ? "Quarterly estimated payments" : !d.needsEstimates ? "No estimated payments needed" : hb ? `Have about ${money(hb.amount)} of tax held back from your IRA withdrawal` : viaPay ? `Raise your withholding: about ${money(d.remaining)} more this year` : d.behind > 0 ? `${money(d.behind)} behind: pay it now` : d.nextDue ? `${money(d.nextDue.amount)} due by ${fmt.date(d.nextDue.due)}` : `All four payments for ${d.year} are in`;
+@@ -96,7 +99,9 @@ export function render(root, ctx) {
+       : `${x.balanceAfterWithholding < 1000 ? "Under $1,000 is left at filing time" : "The withholding reaches this return's safe amount"}, so no installments are required: ${x.balanceAtFiling >= 0.5 ? `about ${money(x.balanceAtFiling)} to pay in April` : x.balanceAtFiling <= -0.5 ? `about ${money(-x.balanceAtFiling)} back` : "nothing to pay in April"}.`));
+   root.append(ui.h("section", { class: "card accent hero" },
+     ui.h("h1", {}, head),
+-    rets ? ui.h("p", { class: "lede" }, `${d.year}: filing separately, each of you pays the tax on your own return, and one return's refund cannot pay the other's bill.${viaPay ? ` The IRS treats tax taken from pay as paid evenly through the year, so having about ${money(S.remaining)} more withheld from ${S.name}'s pay before December keeps ${S.name}'s return clear of the penalty, earlier quarters included${S.balanceAtFiling > S.remaining + 50 ? ` (about ${money(S.balanceAtFiling)} more clears its April bill too)` : ""}. The Withholding check page works out the W-4 change; paying the quarterly amounts below works too.` : ""}`) : null,
++    unsplit ? ui.h("p", { class: "lede" }, "We can't yet say what each of you owes or needs to pay ahead: some pay on the Income page names neither of you, so whose return it is on is not known.") : null,
++    unsplit ? ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income?from=estimated" }, "Say whose pay is whose ›")) : null,
++    rets ? ui.h("p", { class: "lede" }, `${d.year}: ${pt ? "you each file your own return, so one's refund cannot pay the other's bill" : "filing separately, each of you pays the tax on your own return, and one return's refund cannot pay the other's bill"}.${viaPay ? ` The IRS treats tax taken from pay as paid evenly through the year, so having about ${money(S.remaining)} more withheld from ${S.name}'s pay before December keeps ${S.name}'s return clear of the penalty, earlier quarters included${S.balanceAtFiling > S.remaining + 50 ? ` (about ${money(S.balanceAtFiling)} more clears its April bill too)` : ""}. The Withholding check page works out the W-4 change; paying the quarterly amounts below works too.` : ""}`) : null,
+     rets && viaPay ? ui.row(ui.h("a", { class: "btn", href: "#/taxes/withholding" }, "Work out the W-4 change")) : null,
+     rets && S.penaltyRisk && !viaPay ? ui.h("p", { class: "muted small" }, S.overdue ? `${who ? `${who}payments are` : "You are"} behind starting with the ${S.overdue.label} (due ${fmt.date(S.overdue.due)}). The penalty grows like interest from each due date, so paying now costs less than waiting.` : `The ${S.lateQuarter.label}'s payment came after its due date (${fmt.date(S.lateQuarter.due)}): the IRS charges a small penalty, like interest, from that date until the day it was paid.`) : null,
+     hb ? ui.h("p", { class: "lede" }, `${d.year}: about ${money(d.totalTax)} of federal tax, most of it on the ${money(hb.withdrawal)} you take out of your retirement account this year, and ${d.withholding > 0.5 ? `only ${money(d.withholding)}` : "nothing"} held back so far. Tax held back from a withdrawal counts as paid evenly through the year, so asking the firm that holds your IRA to hold back about ${money(hb.amount)} from a withdrawal before December 31 keeps you clear of the penalty, the quarters already past included${hb.whole > hb.amount + 50 ? `; about ${money(hb.whole)} leaves nothing to pay in April` : ""}.`) : null,
+@@ -104,20 +109,20 @@ export function render(root, ctx) {
+     // the button names what that page shows: this year's required withdrawal, or (none required yet, a draw for spending)
+     // the withdrawals themselves (round 8 review: "required" at 50)
+     hb ? ui.row(ui.h("a", { class: "btn secondary", href: hb.required > 0.5 ? "#/retirement/rmd" : "#/retirement/withdrawal-strategy" }, hb.required > 0.5 ? "This year's required withdrawal" : "Your IRA withdrawals")) : null,
+-    rets || hb ? null : viaPay ? ui.h("p", { class: "lede" }, `The IRS treats tax taken from pay as paid evenly through the year, so having about ${money(d.remaining)} more withheld before December avoids the penalty, even for the earlier quarters${d.balanceAtFiling > d.remaining + 50 ? ` (about ${money(d.balanceAtFiling)} more clears the April bill too)` : ""}. The Withholding check page works out the W-4 change; paying the quarterly amounts below works too.`) : null,
+-    !rets && viaPay ? ui.row(ui.h("a", { class: "btn", href: "#/taxes/withholding" }, "Work out the W-4 change")) : null,
+-    rets || hb ? null : ui.h("p", { class: viaPay ? "muted small" : "lede" }, !d.hasIncome
++    rets || hb || unsplit ? null : viaPay ? ui.h("p", { class: "lede" }, `The IRS treats tax taken from pay as paid evenly through the year, so having about ${money(d.remaining)} more withheld before December avoids the penalty, even for the earlier quarters${d.balanceAtFiling > d.remaining + 50 ? ` (about ${money(d.balanceAtFiling)} more clears the April bill too)` : ""}. The Withholding check page works out the W-4 change; paying the quarterly amounts below works too.`) : null,
++    !rets && !unsplit && viaPay ? ui.row(ui.h("a", { class: "btn", href: "#/taxes/withholding" }, "Work out the W-4 change")) : null,
++    rets || hb || unsplit ? null : ui.h("p", { class: viaPay ? "muted small" : "lede" }, !d.hasIncome
+       ? "When money comes in with no tax taken out (self-employment, pensions, IRA withdrawals, investment income, a Roth conversion), you pay the tax yourself in four installments through the year, or the IRS charges interest. Add income first."
+       : !d.needsEstimates
+         ? `${d.year}: ${d.creditsBack > 0.5 ? `no federal tax, and about ${money(d.creditsBack)} of credits come back on top of the ${money(d.withholding)} withheld from pay` : `about ${money(d.totalTax)} of federal tax${d.seTax >= 1 ? ` (self-employment tax included)` : ""}, ${money(d.withholding)} of it withheld from pay`}${d.paid > 0 ? ` and ${money(d.paid)} already paid in estimates` : ""}. ${d.balanceAfterWithholding < 1000 ? "You would owe less than $1,000 when you file, so you do not need to pay quarterly." : "Withholding alone reaches the safe-harbor amount, so no installments are required."}`
+         : `${d.year}: about ${money(d.totalTax)} of federal tax${d.seTax >= 1 ? ` (self-employment tax included)` : ""} and ${d.withholdingFrom === "paycheck" ? `about ${money(d.withholding)} withheld from pay (estimated from your paychecks)` : d.withholdingFrom === "mixed" ? `about ${money(d.withholding)} withheld from pay (partly estimated)` : `only ${money(d.withholding)} withheld`}. To stay clear of the penalty you need ${money(d.harbour.required)} paid in during the year (${d.harbour.label}), so ${money(d.toPayByEstimates)} in four payments of ${money(d.perQuarter)}. ${money(d.paid)} paid so far, ${money(d.remaining)} to go.`),
+-    !rets && !hb && d.behind > 0 && d.nextDue ? ui.h("p", { class: viaPay ? "muted small" : null }, viaPay ? `To pay by quarter instead: ${money(d.behind)} now for the quarters already past, then ${money(d.nextDue.amount)} by ${fmt.date(d.nextDue.due)}.` : `Then ${money(d.nextDue.amount)} by ${fmt.date(d.nextDue.due)}.`) : null,
+-    !rets && !hb && d.penaltyRisk && !viaPay ? ui.h("p", { class: "muted small" }, d.overdue ? `You are behind starting with the ${d.overdue.label} (due ${fmt.date(d.overdue.due)}). The penalty grows like interest from each due date, so paying now costs less than waiting.` : `The ${d.lateQuarter.label}'s payment came after its due date (${fmt.date(d.lateQuarter.due)}): the IRS charges a small penalty, like interest, from that date until the day it was paid. Paying the rest on time keeps it there.`) : null,
++    !rets && !hb && !unsplit && d.behind > 0 && d.nextDue ? ui.h("p", { class: viaPay ? "muted small" : null }, viaPay ? `To pay by quarter instead: ${money(d.behind)} now for the quarters already past, then ${money(d.nextDue.amount)} by ${fmt.date(d.nextDue.due)}.` : `Then ${money(d.nextDue.amount)} by ${fmt.date(d.nextDue.due)}.`) : null,
++    !rets && !hb && !unsplit && d.penaltyRisk && !viaPay ? ui.h("p", { class: "muted small" }, d.overdue ? `You are behind starting with the ${d.overdue.label} (due ${fmt.date(d.overdue.due)}). The penalty grows like interest from each due date, so paying now costs less than waiting.` : `The ${d.lateQuarter.label}'s payment came after its due date (${fmt.date(d.lateQuarter.due)}): the IRS charges a small penalty, like interest, from that date until the day it was paid. Paying the rest on time keeps it there.`) : null,
+     // nothing earned on file: one button, no $0 tiles (stress test T3)
+     !d.hasIncome && !rets && !hb ? ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income" }, "Add your income")) : null,
+   ));
+   if (rets) root.append(ui.card("Each return", ui.h("ul", { class: "records" }, rets.map(retLine)),
+-    ui.h("p", { class: "muted small" }, `Your tax for the year in all: about ${money(d.totalTax)}${d.seTax >= 1 ? " (self-employment tax included)" : ""}. The payments typed below go to the return that needs them; you choose how to split them between your returns (IRS Publication 505).`)));
++    ui.h("p", { class: "muted small" }, `${pt ? "" : `Your tax for the year in all: about ${money(d.totalTax)}${d.seTax >= 1 ? " (self-employment tax included)" : ""}. `}The payments typed below go to the return that needs them; you choose how to split them between your returns (IRS Publication 505).`)));
+   for (const n of d.notes) if (d.hasIncome || !/^(No income on file|Type last year)/.test(n)) root.append(ui.notice("info", n));
+ 
+   // the payments: the next one's row on the first view (with any that is behind or due now: a deadline is never folded),
+@@ -130,7 +135,7 @@ export function render(root, ctx) {
+   const qRow = (q) => ui.h("li", {},
+     ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, q.label, " ", badge(q)), ui.h("span", { class: "rec-value" }, money(q.share))),
+     ui.h("div", { class: "rec-sub" }, `due ${fmt.date(q.due)} · covers ${q.covers}${d.quarters[q.n - 1].paid > 0 ? ` · ${money(d.quarters[q.n - 1].paid)} paid` : ""}`));
+-  if ((d.hasIncome || rets) && Q.needsEstimates) {
++  if ((d.hasIncome || rets) && Q.needsEstimates && !unsplit) {
+     // paying through withholding or a withdrawal instead, a past quarter "not paid" is no deadline: it waits with the others
+     const keep = (q) => (q.status === "short" && !viaPay && !hb) || q.status === "due" || (!!Q.nextDue && q.due === Q.nextDue.due);
+     const rows = Q.quarters.some(keep) ? rest(ctx, { id: "payments", items: Q.quarters, row: qRow, first: 0, noun: "payments", one: "payment", keep }) : [ui.h("ul", { class: "records" }, Q.quarters.map(qRow))];
+@@ -170,7 +175,7 @@ export function render(root, ctx) {
+   const L = lateCosts(Q, { today: fmt.today(), via: viaPay ? "pay" : hb ? "withdrawal" : null });
+   const lw = L ? lateWords(L, { money, money2: (n) => fmt.money(n, cur, "en-US", 2), date: fmt.date }) : null;
+   const more = parts(ctx,
+-    (d.hasIncome || rets) && { id: "numbers", kind: "more", n: tiles.length, noun: "numbers", one: "number", body: () => ui.row(tiles) },
++    (d.hasIncome || rets) && !unsplit && { id: "numbers", kind: "more", n: tiles.length, noun: "numbers", one: "number", body: () => ui.row(tiles) },
+     (d.hasIncome || rets) && { id: "paid", kind: "own", title: "What you paid", says: d.paidTyped ? `${money(d.paid)} paid` : "", missing: !d.paidTyped,
+       holds: FIELDS.map((f) => f.key), open: just?.part === "paid" || askPaid, body: [ui.h("p", { class: "muted small" }, "What you have sent the IRS for this year, each in the box of the quarter you paid it for. The Federal estimate page counts it."), form] },
+     { id: "prior", kind: "own", title: "Last year's return", says: d.hasPrior ? `tax ${money(d.priorTax)}` : "", missing: !d.hasPrior, holds: ["tax", "agi"], open: just?.part === "prior",
 diff --git a/modules/taxes/federal/README.md b/modules/taxes/federal/README.md
-index 6e79b16..8c29555 100644
+index 6e79b16..e69db43 100644
 --- a/modules/taxes/federal/README.md
 +++ b/modules/taxes/federal/README.md
-@@ -728,3 +728,34 @@ for another year kept; the button that opens the box). `tests/minimum-tax-invari
+@@ -728,3 +728,48 @@ for another year kept; the button that opens the box). `tests/minimum-tax-invari
  compute that reaches the step (66 modules) are byte for byte the code before (`MINIMUM_TAX.on = false`). At build time, against
  a worktree at 7d9ca39: every module's compute on the 33 base plans and 37 tax pages on 1,419 household variants, none
  different (system/audit and system/backups stamp the time and differ between any two runs).
@@ -194,18 +573,32 @@ index 6e79b16..8c29555 100644
 +- **Hand-worked** (tests/ub-b3-plan.test.mjs): Ana 80,000 - 16,100 = 63,900 taxable: 1,240 + 4,560 + 2,970 = 8,770, less
 +  the 2,200 child credit = 6,570. Bo 55,000 - 16,100 = 38,900: 1,240 + 3,180 = 4,420. Together 10,990 (one return for both
 +  gave 18,934). Married, the same two: one joint return, 9,840, as before.
-+- **April**: the bill or refund in April needs what each one's paychecks take out, by return; the Withholding check does not
-+  split that for partners yet. So this page says "Each of you files your own tax return" with each return's tax and "We cannot
-+  work out April for the two of you together yet.", with no button to fix the paychecks; Your plan says the same and leaves
-+  the tax out of "In short". Never one April figure for the two of them.
-+- **Where the plan cannot tell whose pay is whose** (a pay line with no person): one return as before, the note "Each of you
-+  files your own return, but some pay on the Income page names neither of you ..." and no April verdict.
++- **April** (fix round, critic b3-P1/G1): tax withheld is a credit on the return of the person it was withheld from (IRC 31(a);
++  Pub. 505), so each partner's own paychecks pay their own return and one's refund cannot pay the other's bill, exactly as
++  filing separately. `withholding/compute.js` `splitStatus(fed)` is "single" for partners with every pay named, and byReturn,
++  separateBusiness and the safe amount work each return on the Single lines (the 110% line at $150,000 of last year's income,
++  IRC 6654(d)(1)(C); IRS Publication 505 (2026), "Higher income taxpayers": "If your AGI for 2025 was more than $150,000
++  ($75,000 if your filing status for 2026 is Married filing separately)", read 2026-11-29; the 0.9% extra Medicare from
++  $200,000 for a single filer, $125,000 married filing separately, IRC 3101(b)(2), irs.gov Topic 560, read 2026-11-29). This page, Withholding check, Quick answers,
++  Estimated payments, Needs attention, the Tax report and Your plan then give each one's own April, person by person
++  (`partnersAnswer` with `rets`: "Kim would get about $2,592 back; Dee would owe about $2,592 in April", then each one's tax
++  and what their paychecks take out), with "You each file your own return" in place of "filing separately" (a married
++  status). No page adds the two returns' tax up as the answer; the walk under "How this is worked out" and the Tax report's
++  step-by-step are headed "the two returns added up, for your household budget only". Hand-worked (tests/ub-b3-plan.test.mjs):
++  Kim $62,000 - $16,100 = $45,900: $1,240 + 12% of $33,500 = $5,260; Dee $48,000 - $16,100 = $31,900: $1,240 + 12% of
++  $19,500 = $3,580; stubs $302 and $38 every two weeks: $7,852 and $988 withheld; $2,592 back and $2,592 to pay; Dee's safe
++  amount 90% of $3,580 = $3,222.
++- **Where the plan cannot tell whose pay is whose** (a pay line with no person): one return as before (it reads high), the note
++  "Each of you files your own return, but some pay on the Income page names neither of you ..." and no April figure on any
++  page: "We can't yet say what each of you owes or gets back in April", with one filled button "Say whose pay is whose" to the
++  Income page (this page, Withholding check, Estimated payments); Needs attention raises no tax bill; the Tax report says its
++  figures are one return for both.
 +- **Not counted** (said here, not guessed): head of household for the partner who has the child (it needs a qualifying person
 +  the plan does not ask about); the 0.9% extra Medicare tax is still worked on the household's pay against the Single line.
 +- Married couples, married filing separately and one adult: the same figures as before, for every invented household
 +  (tests/ub-b3-plan.test.mjs, digests against 43cb4f0).
 diff --git a/modules/taxes/federal/compute.js b/modules/taxes/federal/compute.js
-index 0b9999f..d108b09 100644
+index 0b9999f..4a57395 100644
 --- a/modules/taxes/federal/compute.js
 +++ b/modules/taxes/federal/compute.js
 @@ -584,8 +584,17 @@ export function taxInputs(plan, params = {}) {
@@ -243,7 +636,7 @@ index 0b9999f..d108b09 100644
    if (nothingCounted) notes.push(uncounted.length ? `Nothing on the Income page is counted for ${year}.${uncountedWords(uncounted) ? ` ${uncountedWords(uncounted)}` : ""} The estimate is built from what you type below.` : "Nothing on the Income page yet: the estimate is built from what you type below.");
 -  if (adults.length >= 2 && filingStatus === "single") notes.push("Two adults but the filing status is Single (People page). Married couples usually file together.");
 +  if (adults.length >= 2 && filingStatus === "single" && !partners) notes.push("Two adults but the filing status is Single (People page). Married couples usually file together.");
-+  if (partners && !partners.separate) notes.push("Each of you files your own return, but some pay on the Income page names neither of you, so this works it out as one return for now and reads high. Say whose each pay is on the Income page.");
++  if (partners && !partners.separate) notes.push("Each of you files your own return, but some pay on the Income page names neither of you, so this works it out as one return for both for now, and it reads high.");
    if (filingStatus === "married_separate" && socialSecurity > 0 && !livedApart) notes.push("Filing separately while living together, up to 85% of Social Security is taxed from the first dollar. If you and your spouse lived apart all year, check that box under Year and people.");
    return {
 -    year, params: P, filingStatus, livedApart, inputs, sources, notes, itemized, people: { ages65plus, dependentsUnder17, otherDependents, adults: adults.length }, pretax401k, gains, separate,
@@ -251,30 +644,55 @@ index 0b9999f..d108b09 100644
      standard: separate ? separate.reduce((s, x) => s + standardDeduction(filingStatus, P, { ages65plus: x.ages65plus, blind: x.blind }), 0) : standardDeduction(filingStatus, P, { ages65plus, blind: inputs.blind }),
      k401: { people: k401People, excluded: pretax401k, inIncome: k401Over, year: L.kindYear["401k"] },
      ira: { people: iraPeople, deductible: iraDeductible, over: iraOver, year: L.kindYear.ira },
-@@ -657,6 +668,23 @@ export function taxInputs(plan, params = {}) {
+@@ -657,6 +668,34 @@ export function taxInputs(plan, params = {}) {
    };
  }
  
 +/**
 + * The answer for two unmarried partners (taxInputs `partners`), said the same on the Federal estimate and Your plan (j2-F35):
-+ * each one files their own return, so there is never one April figure for the two of them. `each`: [{ name, tax }] (each
-+ * return's federal tax, the adult marked "Me" first), or null when the plan cannot tell whose pay is whose. -> { head, lede }
-+ * (lede: "About $6,570 of federal tax for 2026 for you and about $4,420 for Bo. We cannot work out April for the two of you
-+ * together yet."). April needs what each one's paychecks take out by return, which the Withholding check does not split yet.
++ * each one files their own return, so there is never one tax figure or one April figure for the two of them.
++ *   each: [{ name, tax }] (each return's federal tax, the adult marked "Me" first), or null when the plan cannot tell whose
++ *     pay is whose (a pay line names neither of them);
++ *   rets: [{ name, tax, withheld, balance, verdict }] (withholding byReturn: each return's own paychecks, IRC 31(a)), or null
++ *     when what the paychecks take out is not known.
++ * -> { case, head, now, lede }. With `rets`: each one's own April ("Dee would owe about $2,590 in April; Kim would get about
++ * $2,590 back") and the figures under it, person by person ("Kim: about $5,260 of federal tax for 2026; Kim's paychecks take
++ * out about $7,850. ..."). Without: each return's tax and "We can't yet say what each of you owes or gets back in April."
++ * Unnamed pay: no figure at all (one return for both reads high).
 + */
-+export function partnersAnswer(each, { year, money }) {
-+  const head = "Each of you files your own tax return", cannot = "We cannot work out April for the two of you together yet.";
-+  if (!Array.isArray(each) || each.length < 2) return { head, lede: `${cannot} Some pay on the Income page names neither of you, so it is not known whose return it is on. Say whose each pay is there.` };
-+  const who = (x) => (W.isYou(x.name) ? "you" : x.name || "your partner");
-+  const one = (x) => (x.tax < 0.5 ? `no federal tax for ${who(x)}` : `about ${money(x.tax)} for ${who(x)}`);
-+  const [a, b] = each;
-+  const first = a.tax < 0.5 ? `No federal tax for ${year} for ${who(a)}` : `About ${money(a.tax)} of federal tax for ${year} for ${who(a)}`;
-+  return { head, lede: `${first} and ${one(b)}. ${cannot}` };
++export function partnersAnswer(each, { year, money, rets = null }) {
++  const head = "You each file your own tax return", cannot = "We can't yet say what each of you owes or gets back in April";
++  if (!Array.isArray(each) || each.length < 2) return { case: "partners-unnamed", head, now: head, lede: `${cannot}: some pay on the Income page names neither of you, so it is not known whose return it is on.` };
++  const you = (x) => W.isYou(x.name);
++  const Who = (x) => (you(x) ? "You" : x.name || "Your partner"), whose = (x) => (you(x) ? "your" : `${x.name || "your partner"}'s`);
++  const taxOf = (x) => (x.tax < 0.5 ? `no federal tax for ${year}` : `about ${money(x.tax)} of federal tax for ${year}`);
++  if (Array.isArray(rets) && rets.length > 1) {
++    const one = (x) => (x.verdict === "owe" ? `${Who(x)} would owe about ${money(x.balance)} in April` : x.verdict === "refund" ? `${Who(x)} would get about ${money(-x.balance)} back` : null);
++    const said = rets.map(one).filter(Boolean);
++    const h = said.length ? said.join("; ") : "About right for each of you: no big bill or refund";
++    const lede = `${rets.map((x) => `${Who(x)}: ${taxOf(x)}; ${whose(x)} paychecks take out about ${money(x.withheld)}.`).join(" ")} You each file your own return, so one's refund cannot pay the other's bill.`;
++    return { case: "partners", head: h, now: said.length ? `Now ${said.map((s, i) => (i ? s : s.replace(/^You /, "you "))).join("; ")}` : `Now about right for each of you`, lede };
++  }
++  return { case: "partners", head, now: head, lede: `${each.map((x) => `${Who(x)}: ${taxOf(x)}.`).join(" ")} ${cannot}: type what each paycheck takes out on the Withholding check.` };
 +}
 +
  /**
   * `inputs.care` for a what-if on `ti` (taxInputs), worked by the one rule (careAccountRule): some adults' earnings changed,
   * `changes` = { [adultId]: { pay, business } } (each the new yearly figure as the return has it before the child care
+diff --git a/modules/taxes/federal/known.js b/modules/taxes/federal/known.js
+index cefe7c3..1ead877 100644
+--- a/modules/taxes/federal/known.js
++++ b/modules/taxes/federal/known.js
+@@ -386,7 +386,8 @@ export function businessStep({ plan, fed, inputs, params = {}, out = {} }) {
+   const seTotal = owners.reduce((t, o) => t + o.se.total, 0), half = owners.reduce((t, o) => t + o.half, 0);
+   let addl = 0, returns = null;
+   if (Array.isArray(next.separate) && next.separate.length) {
+-    const th = P.additionalMedicareThreshold?.married_separate ?? 125000;
++    // two unmarried partners are each on a Single return: the Single line (taxes/federal `partners`, j2-F35)
++    const th = next.filingStatus === "single" && next.partners === true ? (P.additionalMedicareThreshold?.single ?? 200000) : (P.additionalMedicareThreshold?.married_separate ?? 125000);
+     const ids = next.separate.map((x) => x.personId);
+     const to = Math.max(0, ids.findIndex((x) => x != null && x === next.separateTo));
+     const at = (id) => (ids.includes(id) ? ids.indexOf(id) : to);
 diff --git a/modules/taxes/federal/minimum-tax.js b/modules/taxes/federal/minimum-tax.js
 index 711b7d5..7dd8782 100644
 --- a/modules/taxes/federal/minimum-tax.js
@@ -298,7 +716,7 @@ index 711b7d5..7dd8782 100644
      next = { ...inputs, separate: inputs.separate.map((part, i) => ({ ...part, amt: { table, salt: salts[i] ?? 0, preference: part.personId === who ? spread : 0 } })) };
    } else next = { ...inputs, amt: { table, salt: salts[0] ?? 0, preference: spread } };
 diff --git a/modules/taxes/federal/view.js b/modules/taxes/federal/view.js
-index b503b65..e5b0c10 100644
+index b503b65..0f91dbe 100644
 --- a/modules/taxes/federal/view.js
 +++ b/modules/taxes/federal/view.js
 @@ -7,7 +7,7 @@
@@ -310,44 +728,263 @@ index b503b65..e5b0c10 100644
  import { withheldSoFar, fromPlan as planFigures, planSentence, hintSentence, helpFor } from "./blanks.js";
  import { known } from "./known.js";
  import { taxAnswer, fullSteps } from "../withholding/compute.js";
-@@ -47,6 +47,10 @@ export function answerFor(a, { money, date }) {
+@@ -47,6 +47,9 @@ export function answerFor(a, { money, date }) {
    const andPaid = total < -0.5 ? `${taxWords}. ${paidBy}.` : `${taxWords}, and ${lowFirst(paidBy)}.`;
    if (!a.hasIncome) return { case: "start", head: `Federal tax for ${year}`, now: `Federal tax for ${year}`,
      lede: "Add what you earn first, then this page works out your tax. Type your pay here, or add all your income on the Income page." };
-+  // two unmarried partners (Pub. 501: each files their own return): each return's tax, and no April verdict, because what each
-+  // one's paychecks take out is not split by return yet; never a figure for the two of them together (j2-F35)
-+  // two unmarried partners (Pub. 501: each files their own return): each return's tax, and no April verdict (j2-F35)
-+  if (a.partners) { const w = partnersAnswer(a.partners.each, { year, money }); return { case: "partners", head: w.head, now: w.head, lede: w.lede }; }
++  // two unmarried partners (Pub. 501: each files their own return): each one's own April and figures, person by person, or each
++  // return's tax when the paychecks are not known; never a figure for the two of them together (j2-F35)
++  if (a.partners) { const w = partnersAnswer(a.partners.each, { year, money, rets: a.partners.rets }); return { case: w.case, head: w.head, now: w.now, lede: w.lede }; }
    if (a.retWords) return { case: "split", head: upFirst(a.retWords), now: `Now ${a.retWords}`,
      lede: `${taxWords}, the two returns added up. ${paidBy}. Filing separately, each return settles on its own: one return's refund cannot pay the other's bill.` };
    if (owes === null) return total < -0.5
-@@ -121,7 +125,10 @@ export function render(root, ctx) {
+@@ -85,7 +88,9 @@ export function render(root, ctx) {
+   const k = known(plan, { today: fmt.today() }, d);
+   const r = k.result;
+   const money = (n) => fmt.money(n, cur);
+-  const statusLabel = FILING_STATUSES.find((s) => s.id === d.filingStatus)?.label ?? "Single";
++  // two unmarried partners on two Single returns: "Your own returns", never "Single" for the two of them (critic b3-P9)
++  const twoOwn = !!d.partners?.separate;
++  const statusLabel = twoOwn ? "Your own returns" : FILING_STATUSES.find((s) => s.id === d.filingStatus)?.label ?? "Single";
+   // refund or owe: the year's tax against what the paychecks take out by December (typed on Withholding check, else
+   // estimated from pay) and the estimated payments: the same answer as Withholding check, Estimated payments and Quick answers
+   // any income counted, the plan's withdrawals included (known.js hasIncome), not the Income page alone (round 8 review: a
+@@ -121,7 +126,11 @@ export function render(root, ctx) {
    const noneHeld = full.se ? "No tax is taken out of your pay" : "You have not entered any tax withheld";
    const paidBy = !ans ? "" : ans.from === "none" ? (ans.paid > 0 ? `${noneHeld}. You have paid ${money(ans.paid)} in estimates so far` : full.se ? `${noneHeld}, and you have not entered any estimated payments yet` : `${noneHeld} or any estimated payments yet`)
      : `${ans.from === "typed" ? "The paychecks take out" : "Your paychecks take out about"} ${money(ans.projected)} by December${ans.from === "paycheck" ? ` (estimated from your pay${stockHeld >= 0.5 ? `, with about ${money(stockHeld)} held back from the stock as it vests` : ""})` : ans.from === "mixed" ? " (partly estimated from pay)" : stockHeld >= 0.5 ? `, with about ${money(stockHeld)} held back from the stock as it vests` : ""}${ans.paid > 0 ? ` and ${money(ans.paid)} is already paid` : ""}`;
 -  const answer = answerFor({ year: d.year, hasIncome, total, owes, gross: r.income.gross, paidBy, retWords,
-+  // unmarried partners: each one's own return (full.returns: a business's self-employment tax on its owner's), no April verdict
++  // unmarried partners: each one's own return (full.returns: a business's self-employment tax on its owner's) and, with the
++  // paychecks known, each one's own April (withholding byReturn on the two Single returns)
 +  const pt = hasIncome && d.partners ? d.partners : null;
 +  const ptRets = pt?.separate ? (Array.isArray(full.returns) && full.returns.length > 1 ? full.returns.map((x) => ({ name: x.name, tax: Number(x.total) || 0 })) : (r.separate ?? []).map((x) => ({ name: x.name, tax: x.totalTax }))) : null;
-+  const answer = answerFor({ year: d.year, hasIncome, total, owes, gross: r.income.gross, paidBy, retWords, partners: pt ? { each: ptRets?.length > 1 ? ptRets : null } : null,
++  const answer = answerFor({ year: d.year, hasIncome, total, owes, gross: r.income.gross, paidBy, retWords, partners: pt ? { each: ptRets?.length > 1 ? ptRets : null, rets: rets ? rets.map((x) => ({ name: x.name, tax: Number(x.tax) || 0, withheld: Number(x.withheld) || 0, balance: x.balance, verdict: verdictOf(x) })) : null } : null,
      sched: sched ? { behind: sched.behind, next: sched.nextDue ? { amount: sched.nextDue.amount, due: sched.nextDue.due } : null, later: laterQuarters > 0 } : null,
      holdBack: es?.holdBack ? { amount: es.holdBack.amount, whole: es.holdBack.whole } : null }, { money, date: fmt.date });
    const head = answer.head;
-@@ -156,7 +163,7 @@ export function render(root, ctx) {
+@@ -156,9 +165,12 @@ export function render(root, ctx) {
    // the page's one action: the paychecks (Withholding check) or, with no pay, Estimated payments; filled when there is a
    // bill to fix, outlined when it is about right; nothing to plan with no pay and no bill (opt spec 6.1: no "See the
    // estimated payments" when nothing is owed)
 -  const action = owes === null ? null : noPay
-+  const action = owes === null || pt ? null : noPay
++  // partners: each paycheck is checked on the Withholding check (their own returns); a pay that names neither of them, say
++  // whose it is first (critic b3-P3: the page had no way on)
++  const action = pt && !pt.separate ? ui.h("a", { class: "btn", href: "#/cashflow/income?from=federal" }, "Say whose pay is whose ›")
++    : owes === null || (pt && !rets) ? null : noPay
      ? (oweMost >= 500 ? ui.h("a", { class: "btn", href: "#/taxes/estimated" }, es?.holdBack ? "How to have tax held back" : "Plan the estimated payments") : null)
-     : ui.h("a", { class: oweMost >= 500 ? "btn" : "btn secondary", href: "#/taxes/withholding" }, oweMost >= 500 ? "Fix it in your paychecks" : "Check your paychecks");
+-    : ui.h("a", { class: oweMost >= 500 ? "btn" : "btn secondary", href: "#/taxes/withholding" }, oweMost >= 500 ? "Fix it in your paychecks" : "Check your paychecks");
++    : ui.h("a", { class: oweMost >= 500 ? "btn" : "btn secondary", href: "#/taxes/withholding" }, oweMost >= 500 ? "Fix it in your paychecks" : pt ? "Check each paycheck" : "Check your paychecks");
    root.append(ui.h("section", { class: "card accent hero" },
+     ui.h("h1", {}, head),
+     ui.h("p", { class: "lede" }, answer.lede),
+@@ -209,15 +221,15 @@ export function render(root, ctx) {
+         : k.careSets === "falls" || k.careFalls ? `the ${fmt.pct(r.bracketRate, 0)} rate, and a smaller child care credit`
+         : mtRate ? `the second tax check's rate, not the ${fmt.pct(r.bracketRate, 0)} bracket`
+         : k.nextDollar > r.bracketRate + 0.005 ? `more than the ${fmt.pct(r.bracketRate, 0)} rate: benefits or gains get pulled along` : `the ${fmt.pct(r.bracketRate, 0)} rate`),
+-    ui.stat("Taxable income", money(r.taxableIncome), `after ${money(r.deduction.amount + (Number(r.deduction.qbi) || 0))} of deductions${Number(r.deduction.qbi) >= 0.5 ? ", the business one included" : ""}`),
++    ui.stat(twoOwn ? "Taxable income, both returns" : "Taxable income", money(r.taxableIncome), `after ${money(r.deduction.amount + (Number(r.deduction.qbi) || 0))} of deductions${Number(r.deduction.qbi) >= 0.5 ? ", the business one included" : ""}`),
+     full.se ? ui.stat("Self-employment tax", money(full.se.tax), "Social Security and Medicare on the business, in the tax above") : null,
+   ].filter(Boolean) : [];
+   // the alternative minimum tax, after the rates: the page's five parts are full (R12); the row's status names it only when it
+   // adds to the tax, so every other household's first view is as it was
+   const numbers = hasIncome && tiles.length ? { id: "numbers", kind: "more", n: tiles.length, noun: "numbers", one: "number", says: howSays(mt, money) ?? "", body: () => [ui.row(...tiles),
+-    ui.h("p", { class: "muted small", style: { margin: "0" } }, `${statusLabel}, ${money(r.income.gross)} of income. ${negative ? "The credits are more than the tax, so the rest comes back with the refund" : `That is ${ratePct(full.rate)} of it overall`}; ${noPay && full.se ? `the next dollar the business makes costs ${Math.round(full.se.nextDollar * 100)} cents (the ${fmt.pct(r.bracketRate, 0)} rate and self-employment tax, less its deductions)` : `the next dollar ${r.separate ? earnsWords(r) : "you earn"} costs ${cents} cents (${why})`}.${full.se ? ` It includes ${money(full.se.tax)} of self-employment tax on the business.` : ""}`),
++    ui.h("p", { class: "muted small", style: { margin: "0" } }, `${statusLabel}, ${money(r.income.gross)} of income${twoOwn ? " between you" : ""}. ${negative ? "The credits are more than the tax, so the rest comes back with the refund" : `That is ${ratePct(full.rate)} of it overall`}; ${noPay && full.se ? `the next dollar the business makes costs ${Math.round(full.se.nextDollar * 100)} cents (the ${fmt.pct(r.bracketRate, 0)} rate and self-employment tax, less its deductions)` : `the next dollar ${r.separate ? earnsWords(r) : "you earn"} costs ${cents} cents (${why})`}.${full.se ? ` It includes ${money(full.se.tax)} of self-employment tax on the business.` : ""}`),
+     ...(mt ? minimumTaxBody(ctx, mt, money, { year: d.year, toBox: () => toIsoBox(root, ui) }) : [])] } : null;
+-  const figures = figuresPart(ctx, { year: d.year, owes, hasIncome, open: just?.part === "figures", green: saved("figures"), remember, known: hasIncome ? knownBody(ctx, { d, k, statusLabel, money }) : null });
++  const figures = figuresPart(ctx, { year: d.year, owes, hasIncome, open: just?.part === "figures", green: saved("figures"), remember, known: hasIncome ? knownBody(ctx, { d, k, statusLabel: twoOwn ? "single, each of you" : statusLabel, money }) : null });
+   const itemized = deductionsPart(ctx, d, r, { open: just?.part === "itemized", green: saved("itemized"), remember, own });
+   const year = yearPart(ctx, d, { open: just?.part === "year", green: saved("year"), remember });
+   const how = { id: "how", kind: "how", says: hasIncome ? `${full.steps.length} steps` : "sources", body: () => howBody(ctx, { d, full, rets: r.separate, hasIncome, money }) };
+@@ -308,7 +320,7 @@ function howBody(ctx, { d, full, rets, hasIncome, money }) {
+   if (rets) {
+     const own = (x) => full.returns?.find((y) => y.personId === x.personId) ?? null;
+     out.push(ui.h("h3", {}, "Two returns"),
+-      ui.h("p", { class: "muted small" }, "Filing separately, each of you files your own return. The tax above is the two added up."),
++      ui.h("p", { class: "muted small" }, d.partners ? "You each file your own return. Here is each one; the walk below adds the two up, for your household budget only." : "Filing separately, each of you files your own return. The tax above is the two added up."),
+       // a return with a business: its own income, taxable income and bracket with the business at its profit and its
+       // deductions (separateBusiness), not the engine's with the business counted in full (Review 2026-11-06: Bo's read
+       // "$50,500 taxed ... the 22% bracket" where his return taxes 48,653 in the 12%)
+@@ -319,7 +331,7 @@ function howBody(ctx, { d, full, rets, hasIncome, money }) {
+           ui.h("div", { class: "rec-sub" }, `${money(gross)} of income, ${money(taxable)} taxed after ${money(ded.amount + (ded.qbi || 0) + half)} of deductions${ded.used === "itemized" ? " (itemized)" : ""}${[ded.qbi >= 0.5 ? `the 20% business deduction (${money(ded.qbi)})` : null, half >= 0.5 ? `half the self-employment tax (${money(half)})` : null].filter(Boolean).map((t, i) => `${i ? " and " : ", including "}${t}`).join("")}; the ${fmt.pct(bracket, 0)} bracket${se >= 0.5 ? `; with the business on this return: ${money(o.incomeTax)} of income tax and ${money(se)} of self-employment tax` : ""}`)); })));
+   }
+   if (hasIncome) {
+-    out.push(ui.h("h3", {}, "From income to tax"), records(ui, money, full.steps, "Federal tax"));
++    out.push(ui.h("h3", {}, rets && d.partners ? "From income to tax, the two returns added up" : "From income to tax"), records(ui, money, full.steps, "Federal tax"));
+   }
+   out.push(ui.h("h3", {}, "What this leaves out"),
+     ui.h("p", { class: "muted small" }, `An estimate laid out like Form 1040, not tax advice. It counts the child tax credit, the alternative minimum tax and ${d.filingStatus === "married_separate" ? "no child care credit (a separate return gets none, unless you lived apart from your spouse for the last six months of the year)" : "the child care credit"}. It leaves out ${full.se ? "" : "the business deduction, "}the earned income and education credits, the credit for caring for an adult who cannot look after themselves, and state tax.`),
+@@ -421,7 +433,7 @@ function deductionsPart(ctx, d, r, { open, green, remember, own = null }) {
+   const used = r.deduction.used;
+   const typed = Object.values(values).filter((v) => v !== null).length;
+   return { id: "itemized", kind: "own", title: "Itemized deductions", holds: FIELDS.map((f) => f.key), set: typed, says: used === "itemized" ? `itemizing ${fmt.money(d.itemized.total, cur)}` : "standard is better", open,
+-    body: [ui.h("p", { class: "muted small", style: { margin: "0" } }, `You get the larger of the standard deduction (${fmt.money(r.deduction.standard, cur)} for you) and these added up (${fmt.money(d.itemized.total, cur)} now). Most households take the standard one.`),
++    body: [ui.h("p", { class: "muted small", style: { margin: "0" } }, `You get the larger of the standard deduction (${fmt.money(r.deduction.standard, cur)} ${d.partners?.separate ? "between your two returns: each of you has your own" : "for you"}) and these added up (${fmt.money(d.itemized.total, cur)} now). Most households take the standard one.`),
+       planSentence(own, money) ? ui.h("p", { class: "muted small", style: { margin: "0" } }, planSentence(own, money)) : null,
+       d.itemized.lines.length ? ui.h("ul", { class: "records" }, d.itemized.lines.map((l) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, l.label), ui.h("span", { class: "rec-value" }, fmt.money(l.amount, cur))), l.note ? ui.h("div", { class: "rec-sub" }, l.note) : null))) : null,
+       form, green] };
+diff --git a/modules/taxes/withholding/README.md b/modules/taxes/withholding/README.md
+index cac90f6..9ec52a9 100644
+--- a/modules/taxes/withholding/README.md
++++ b/modules/taxes/withholding/README.md
+@@ -288,3 +288,10 @@ after the tap); S11 and R7 after the paycheck Save.
+   withholding is our estimate, worked out from pay ..."; every figure typed: no mark and no line. The first view's word count
+   went down by one (187 to 186; entry 190).
+ - The Federal estimate's own `estimates` waits: another batch is changing taxes/federal.
++
++## Unmarried partners (2026-11-29, owner's usability review j2-F35, track b3)
++Two adults who are partners, not married, each file their own Single return (IRS Pub. 501). Where every pay names one of
++them, this page takes each return's own answer from `taxes/withholding` byReturn (`splitStatus` "single": each one's own
++paychecks pay their own return, IRC 31(a)) and says "You each file your own return", never "filing separately" (a married
++status) and never the two returns' tax added up as the answer. Where a pay names neither of them (`partners.separate` false)
++it gives no April figure. Formulas and hand-worked figures: `modules/taxes/federal/README.md` "Unmarried partners".
+diff --git a/modules/taxes/withholding/compute.js b/modules/taxes/withholding/compute.js
+index f21f8b3..e0bda46 100644
+--- a/modules/taxes/withholding/compute.js
++++ b/modules/taxes/withholding/compute.js
+@@ -143,6 +143,18 @@ export function withBusiness(plan, inputs, { today = null, year = null } = {}) {
+   return owners.length ? businessOn(inputs, owners) : inputs;
+ }
+ 
++/**
++ * The filing status of each of two returns that settle on their own, or null for one return: "married_separate" (filing
++ * separately), or "single" for two unmarried partners each on their own Single return (taxes/federal taxInputs `partners`
++ * with every pay named: IRS Pub. 501; track b3, j2-F35). Each return's withholding is its own earner's (IRC 31(a)), so a
++ * partner's refund cannot pay the other's bill, exactly as filing separately. Partners whose pay is not all named are one
++ * return here (`fed.partners.separate` false): the pages say they cannot work out April (`partnersUnsplit`).
++ */
++export const splitStatus = (fed) => fed?.filingStatus === "married_separate" ? "married_separate"
++  : fed?.filingStatus === "single" && fed?.inputs?.partners === true && Array.isArray(fed?.inputs?.separate) && fed.inputs.separate.length ? "single" : null;
++/** Two unmarried partners whose pay the plan cannot split by person (a pay line names neither): no April answer anywhere. */
++export const partnersUnsplit = (fed) => !!fed?.partners && !fed.partners.separate;
++
+ /**
+  * separateBusiness(plan, fed, params) -> the Self-employment page's figures (computeSelfEmployment) worked on separate
+  * returns, each owner's business on their own return (IRS Pub. 501): the profit (the page's expenses shared by gross),
+@@ -156,9 +168,10 @@ export function withBusiness(plan, inputs, { today = null, year = null } = {}) {
+ export function separateBusiness(plan, fed, params = {}) {
+   const s = computeSelfEmployment(plan, params);
+   const parts = fed?.inputs?.separate;
+-  if (!s.ready || fed?.filingStatus !== "married_separate" || !Array.isArray(parts) || !parts.length) return s;
++  const st = splitStatus(fed);
++  if (!s.ready || !st || !Array.isArray(parts) || !parts.length) return s;
+   const P = fed.params;
+-  const th = P.additionalMedicareThreshold?.married_separate ?? 125000;
++  const th = P.additionalMedicareThreshold?.[st] ?? (st === "single" ? 200000 : 125000);
+   const ids = parts.map((x) => x.personId);
+   const to = Math.max(0, parts.findIndex((x) => x.personId != null && x.personId === fed.inputs.separateTo));
+   const at = (id) => (ids.includes(id) ? ids.indexOf(id) : to);
+@@ -298,7 +311,8 @@ export const addJanuaryWords = (january, year, n = (v) => `$${Math.round(v).toLo
+  *   money back (takeHomeMore on its own over-withholding), { kind: "estimates" } owing with no paycheck left, else "none".
+  */
+ export function byReturn(plan, fed, est, { paid = 0, priorTax = null, priorAgi = null, hasSetup = true, params = {}, k = null } = {}) {
+-  if (fed?.filingStatus !== "married_separate" || !est) return null;
++  const st = splitStatus(fed);
++  if (!st || !est) return null;
+   const rets = fullSteps(plan, fed, params, k).returns;
+   if (!Array.isArray(rets) || rets.length < 2) return null;
+   const ids = rets.map((r) => r.personId);
+@@ -326,7 +340,7 @@ export function byReturn(plan, fed, est, { paid = 0, priorTax = null, priorAgi =
+   return rets.map((r, i) => {
+     const tax = Number(r.total) || 0, owed = owedOf[i];
+     const balance = tax - withheld[i] - pay[i];
+-    const harbour = safeHarbour(owed, prior === null ? null : prior * (owedAll > 0 ? owed / owedAll : 1 / rets.length), priorAgi, "married_separate");
++    const harbour = safeHarbour(owed, prior === null ? null : prior * (owedAll > 0 ? owed / owedAll : 1 / rets.length), priorAgi, st);
+     const toPayByEstimates = Math.max(0, harbour.required - withheld[i]);
+     const mine = people.filter((p) => at(p.personId) === i);
+     const lead = [...mine].filter((p) => p.left > 0).sort((a, b) => b.yearly - a.yearly)[0] ?? null;
+@@ -411,7 +425,10 @@ export function compute(plan, params = {}) {
+   return { year: fed.year, totalTax, creditsBack: yt.back, incomeTax: yt.income, seTax: yt.se, seOwn: yt.seOwn, withholding: wh, estimatedPaid, balance, verdict, harbour, penaltyRisk, suggestion, notes, hasIncome,
+     // the share of income the year's tax is, as the Federal estimate says it (known.js `rate`: with what the plan knows, the
+     // self-employment tax in it), not the answer keys' return (round 8 review: the widow's "1.1% of income" beside 6.0%)
+-    effectiveRate: yt.known.rate, wages: yt.known.result.income.wages, estimate, ...(estimates.length ? { estimates } : {}) };
++    effectiveRate: yt.known.rate, wages: yt.known.result.income.wages, estimate, ...(estimates.length ? { estimates } : {}),
++    // two unmarried partners: `separate` true when each pay names one of them (two Single returns, `estimate.returns`), false
++    // when the plan cannot tell whose pay is whose (no April answer: partnersUnsplit). Absent for everyone else (j2-F35)
++    ...(fed.partners ? { partners: { separate: !!fed.partners.separate } } : {}) };
+ }
+ 
+ /**
+@@ -452,7 +469,7 @@ export function fullSteps(plan, fed, params = {}, k = null) {
+ export function taxAnswer(plan, params = {}) {
+   const d = compute(plan, params);
+   if (!d.hasIncome) return null;
+-  return { year: d.year, totalTax: d.totalTax, creditsBack: d.creditsBack, seTax: d.seTax, seOwn: d.seOwn, projected: d.estimate.projected, from: d.estimate.from, paid: d.estimatedPaid + d.estimate.otherPaid, balance: d.estimate.balance, verdict: d.estimate.verdict, effectiveRate: d.effectiveRate, people: d.estimate.people, returns: d.estimate.returns ?? null,
++  return { year: d.year, totalTax: d.totalTax, creditsBack: d.creditsBack, seTax: d.seTax, seOwn: d.seOwn, projected: d.estimate.projected, from: d.estimate.from, paid: d.estimatedPaid + d.estimate.otherPaid, balance: d.estimate.balance, verdict: d.estimate.verdict, effectiveRate: d.effectiveRate, people: d.estimate.people, returns: d.estimate.returns ?? null, ...(d.partners ? { partners: d.partners } : {}),
+     // stock vesting this year: what the employer holds back from it, inside `projected` (withholdingEstimate; round 8)
+     ...(d.estimate.stock > 0 ? { stock: d.estimate.stock } : {}) };
+ }
+diff --git a/modules/taxes/withholding/view.js b/modules/taxes/withholding/view.js
+index 53a31ac..c2f95c1 100644
+--- a/modules/taxes/withholding/view.js
++++ b/modules/taxes/withholding/view.js
+@@ -168,8 +168,12 @@ export function render(root, ctx) {
+     : owing.length ? `${owing.length > 1 ? "You" : NameIn(nm(owing[0].name))} would owe about ${money(sum(owing))} in April`
+     : getting.length ? `${getting.length > 1 ? "You" : NameIn(nm(getting[0].name))} would get about ${money(-sum(getting))} back`
+     : `Your withholding ${guessed ? "looks" : "is"} about right`;
+-  const verdictHead = !d.hasIncome ? null : retHead ?? (v === "owe" ? `You would owe about ${money(bal)} in April` : v === "refund" ? `You would get about ${money(-bal)} back` : v === "about right" ? `Your withholding ${guessed ? "looks" : "is"} about right` : null);
+-  const head = !d.hasIncome ? "Is enough tax taken out of your pay?" : verdictHead ? `${verdictHead}${ours}` : "Is enough tax coming out of your pay?";
++  // two unmarried partners (taxes/federal `partners`, j2-F35): each files their own return, so their returns settle apart
++  // (`rets`, the words "you each file your own return", never "filing separately", the married term); when the plan cannot tell
++  // whose pay is whose, no April answer and no W-4 change for the two of them together
++  const pt = d.partners ?? null, unsplit = !!pt && !pt.separate;
++  const verdictHead = !d.hasIncome ? null : unsplit ? "You each file your own tax return" : retHead ?? (v === "owe" ? `You would owe about ${money(bal)} in April` : v === "refund" ? `You would get about ${money(-bal)} back` : v === "about right" ? `Your withholding ${guessed ? "looks" : "is"} about right` : null);
++  const head = !d.hasIncome ? "Is enough tax taken out of your pay?" : verdictHead ? `${verdictHead}${unsplit ? "" : ours}` : "Is enough tax coming out of your pay?";
+   // each return's own line: its tax, its own withholding, what is left, the W-4 change on it, and its own penalty test
+   const retLine = (x) => ui.h("li", {},
+     ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `${NameOf(nm(x.name))} return`), ui.h("span", { class: "rec-value" }, x.verdict === "owe" ? `owes ${money(x.balance)}` : x.verdict === "refund" ? `${money(-x.balance)} back` : "about right")),
+@@ -179,7 +183,7 @@ export function render(root, ctx) {
+   // part below in place, scrolls it into view and puts the cursor in it. A change on a pension gets the W-4P (gap #30).
+   const firstRet = rets ? (rets.find((x) => x.verdict === "owe") ?? rets.find((x) => x.verdict === "refund")) : null;
+   const pen = rets ? (firstRet ? penFor(firstRet) : false) : penFor(null);
+-  const mv = firstMove({ hasIncome: d.hasIncome, guessed, verdict: v, suggestion: sg, returns: rets, noPay: est.from === "none", tax: d.totalTax, pension: pen });
++  const mv = unsplit ? null : firstMove({ hasIncome: d.hasIncome, guessed, verdict: v, suggestion: sg, returns: rets, noPay: est.from === "none", tax: d.totalTax, pension: pen });
+   let partsEl = null;
+   const toStub = () => {
+     const fold = partsEl?.querySelector?.('[data-part="paycheck"]');
+@@ -212,7 +216,11 @@ export function render(root, ctx) {
+     // nothing earned on file: say what to do first, with one button, instead of "$0 Tax for the year" (stress test T3, A8)
+     !d.hasIncome ? ui.h("p", { class: "lede" }, "Add what you earn first, then this page checks whether your paychecks take out enough tax for the year.") : null,
+     !d.hasIncome ? ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income" }, "Add your income")) : null,
+-    !d.hasIncome ? null : ui.h("p", { class: "lede" }, rets
++    !d.hasIncome ? null : ui.h("p", { class: "lede" }, unsplit
++      ? "We can't yet say what each of you owes or gets back in April: some pay on the Income page names neither of you, so whose paychecks pay whose tax is not known."
++      : rets && pt
++      ? `${d.year}: you each file your own return, and each one's tax is paid from their own paychecks, so one's refund cannot pay the other's bill.${owing.length && getting.length ? " Each return's change is below." : ""}`
++      : rets
+       ? `${d.year}: filing separately, each of you pays the tax on your own return from your own withholding, and one return's refund cannot pay the other's bill.${owing.length && getting.length ? " Each return's change is below." : ""}`
+       : guessed
+       ? `${d.year}: ${taxWords}; the paychecks take out about ${money(est.projected)} over the year${paidElse > 0 ? `, and ${money(paidElse)} is paid otherwise` : ""}.${v === "about right" ? " Within a few hundred dollars either way: nothing to change." : w4(sg, d.creditsBack, pen)}`
+@@ -222,18 +230,19 @@ export function render(root, ctx) {
+     // compute-time estimates (smart guesses C8, spec 8.4): the headline says "(our estimate)"; this line says how it is worked out
+     guessed ? ui.h("p", { class: "muted small", dataset: { estimate: "withheld" } }, `${est.from === "mixed" && estNames.length === 1 ? `${NameOf(nm(estNames[0].name))} withholding is our estimate, worked out` : "Worked out"} from pay the way payroll does (${estNames.map((p) => `${nameIn(nm(p.name))} about ${money(p.perPaycheck)} a paycheck`).join(", ")}). Type the "Federal income tax" figure from a pay stub below to make it exact.`) : null,
+     d.penaltyRisk && !guessed && !rets ? ui.h("p", { class: "muted small" }, `Underpayment penalty risk: the safe amount is ${money(d.harbour.required)} (${d.harbour.label}) and the ${pen ? "payments" : "paychecks"} reach ${money(d.withholding.projected + d.estimatedPaid)}.`) : null,
+-    moveNote, d.hasIncome ? moveRow : null,
++    moveNote, unsplit && d.hasIncome ? ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income?from=withholding" }, "Say whose pay is whose ›")) : d.hasIncome ? moveRow : null,
+   ));
+   // filing separately each return's change stays in sight: it is the amount to write (docs/OPTIONAL.md R9, the action)
+   if (rets) root.append(ui.card("Each return", ui.h("ul", { class: "records" }, rets.map(retLine)),
+-    ui.h("p", { class: "muted small" }, `Your tax for the year in all: ${taxWords}.${rets.some((x) => x.paid >= 0.5) ? " Payments made for the year go to the return that owes first: you choose how to split them between your returns (IRS Publication 505)." : ""}${est.detail?.soFarTyped && est.detail.soFar > 0 && est.from !== "paycheck" ? " The withholding so far is one figure for the two of you, so each return's share of it goes by what each paycheck takes out: about." : ""}`)));
++    ui.h("p", { class: "muted small" }, `${pt ? "" : `Your tax for the year in all: ${taxWords}.`}${rets.some((x) => x.paid >= 0.5) ? " Payments made for the year go to the return that owes first: you choose how to split them between your returns (IRS Publication 505)." : ""}${est.detail?.soFarTyped && est.detail.soFar > 0 && est.from !== "paycheck" ? " The withholding so far is one figure for the two of you, so each return's share of it goes by what each paycheck takes out: about." : ""}`)));
+   root.append(sheetHost);
+   if (changes.length && sheetFor !== null && sheetFor === (ctx.route ?? true)) drawSheet(false);
+   for (const n of d.notes) if ((!guessed || !/^Type the federal tax/.test(n)) && (d.hasIncome || !/^No income on file/.test(n))) root.append(ui.notice("info", n));
+ 
+   // ---- the optional parts: the four figures, the paycheck boxes (a guide step opens them by their title), how the W-4 works
+-  const tiles = d.hasIncome ? [
+-    back ? ui.stat("Credits back", money(d.creditsBack), "more than the year's tax: they come back with the refund")
++  // partners: no tile adds the two returns' tax up (j2-F35); unsplit, no April tiles at all
++  const tiles = d.hasIncome && !unsplit ? [
++    pt ? null : back ? ui.stat("Credits back", money(d.creditsBack), "more than the year's tax: they come back with the refund")
+       : ui.stat("Tax for the year", money(d.totalTax), d.seOwn >= 1 ? `with ${money(d.seOwn)} of self-employment tax` : `${ratePct(d.effectiveRate)} of income`),
+     guessed ? ui.stat("Withheld by December", money(est.projected), est.from === "mixed" ? "partly estimated from pay" : "estimated from your pay")
+       : ui.stat("Withheld by December", money(d.withholding.projected), d.withholding.people.length ? d.withholding.people.map((p) => `${p.name}: ${money(p.perPaycheck)} × ${p.left} left`).join(" · ") : "type a paycheck below"),
 diff --git a/tests/ub-b3-digest.mjs b/tests/ub-b3-digest.mjs
 new file mode 100644
-index 0000000..e27db2f
+index 0000000..1709a40
 --- /dev/null
 +++ b/tests/ub-b3-digest.mjs
-@@ -0,0 +1,67 @@
+@@ -0,0 +1,83 @@
 +// tests/ub-b3-digest.mjs -- the figures track b3 (Your plan tells the truth, 2026-11-26) must not move, as digests, for
 +// tests/ub-b3-plan.test.mjs. `digests(root)` builds every invented household from that copy of the app's own fixtures (the
 +// qa/fixtures *-plan.mjs plans, the 14 households' base plans, the phone-built and round 8 households, Get started's four
@@ -399,6 +1036,13 @@ index 0000000..e27db2f
 +  const { federalTax } = await imp("core/math/tax.js");
 +  const { standing } = await imp("modules/overview/setup/compute.js");
 +  const { compute: planOf } = await imp("modules/overview/plan/compute.js");
++  // the pages that print an April answer (critic b3-G1/G4: item 1 changed them for partners only): their figures and words
++  const { taxAnswer } = await imp("modules/taxes/withholding/compute.js");
++  const { compute: estimatedOf } = await imp("modules/taxes/estimated/compute.js");
++  const { answerFor } = await imp("modules/overview/quick/compute.js");
++  const { compute: alertsOf } = await imp("modules/overview/alerts/compute.js");
++  const { compute: reportOf } = await imp("modules/reports/tax/compute.js");
++  const { compute: peopleOf } = await imp("modules/household/people/compute.js");
 +  const out = {};
 +  for (const { name, plan } of await plans(root)) {
 +    const ti = run(() => taxInputs(plan, { today: T }));
@@ -410,337 +1054,399 @@ index 0000000..e27db2f
 +      // (the inputs without the one key item 1 adds for partners)
 +      tax: digest([ti?.inputs ? { ...ti.inputs, partners: undefined } : ti, round(tax?.totalTax), round(tax?.balance)]),
 +      standing: digest(st?.threw ? st : [round(st.spare), round(st.runway), round(st.netWorth), st.retire, st.spareWaits, st.runwayWaits]),
-+      rows: digest(d?.threw ? d : d.groups.flatMap((g) => g.rows.map((r) => [r.key, round(typeof r.figure === "number" ? r.figure : null)]))),
++      // every row's figure, numbers and the verdict strings alike (critic b3-G4: the strings were left out)
++      rows: digest(d?.threw ? d : d.groups.flatMap((g) => g.rows.map((r) => [r.key, round(r.figure ?? null)]))),
++      pages: digest([
++        run(() => { const a = taxAnswer(plan, { today: T }); return a && { ...a, partners: undefined, people: undefined, returns: (a.returns ?? null)?.map((x) => [x.name, round(x.tax), round(x.withheld), round(x.balance), x.verdict, x.suggestion?.kind]) ?? null, balance: round(a.balance), projected: round(a.projected) }; }),
++        run(() => { const e = estimatedOf(plan, { today: T }); return [e.needsEstimates, round(e.remaining), round(e.balanceAtFiling), round(e.toPayByEstimates), (e.returns ?? []).map((x) => [x.name, x.needsEstimates, round(x.balanceAtFiling)])]; }),
++        run(() => answerFor("taxes", plan, { today: T })),
++        run(() => (alertsOf(plan, { today: T }).alerts ?? []).filter((x) => /^tax|^people/.test(x.id ?? "")).map((x) => [x.id, x.title, x.detail])),
++        run(() => { const t = reportOf(plan, { today: T }); return t?.ready ? [t.paying, round(t.thisYear?.totalTax), (t.thisYear?.returns ?? []).map((x) => [x.name, round(x.totalTax)])] : t?.missing ?? null; }),
++        run(() => peopleOf(plan, { today: T }).warnings),
++      ]),
 +    };
 +  }
 +  return out;
 +}
 diff --git a/tests/ub-b3-plan.json b/tests/ub-b3-plan.json
 new file mode 100644
-index 0000000..b5ef541
+index 0000000..83f5af9
 --- /dev/null
 +++ b/tests/ub-b3-plan.json
-@@ -0,0 +1,314 @@
+@@ -0,0 +1,366 @@
 +{
 + "fixture card-gap-plan.mjs:cardGapPlan": {
 +  "partners": false,
 +  "tax": "iu6W5NXve5KRUPa664oEuo",
 +  "standing": "sqTXAPRK6ldaWSweTpMh0z",
-+  "rows": "7dBG5LGYCAEjuK_pVCFXy4"
++  "rows": "M0TJgd3skSmo5aG-zImhP5",
++  "pages": "T07WnDVk3tNO4XBKRF_ylO"
 + },
 + "fixture debt-plan.mjs:debtPlan": {
 +  "partners": false,
 +  "tax": "Mdw8hfNsLbnWv6aDNAUDHi",
 +  "standing": "giNOCsy1IoLNp5f2_c2FA4",
-+  "rows": "lCXpch8yj9hgc-OOEEgskT"
++  "rows": "H3va0fQ-9NiRsMSnDEKHsJ",
++  "pages": "3PzqpUzNdD-vhljFxUO3f3"
 + },
 + "fixture family-plan.mjs:familyPlan": {
 +  "partners": false,
 +  "tax": "iu6W5NXve5KRUPa664oEuo",
 +  "standing": "sqTXAPRK6ldaWSweTpMh0z",
-+  "rows": "7dBG5LGYCAEjuK_pVCFXy4"
++  "rows": "M0TJgd3skSmo5aG-zImhP5",
++  "pages": "T07WnDVk3tNO4XBKRF_ylO"
 + },
 + "fixture guessed-plan.mjs:guessedPlan": {
 +  "partners": false,
 +  "tax": "ZVgaMBcZnkHljZd8SYcO9h",
 +  "standing": "axTtlhiRCFDAGV1GkNZHmV",
-+  "rows": "F-uwLfVlE_BfQkRU2APka1"
++  "rows": "5TtWyXw8MvWKEzLEJvWEOq",
++  "pages": "qg10IWggoc1t15FNwi08Eo"
 + },
 + "fixture held-plan.mjs:heldPlan": {
 +  "partners": false,
 +  "tax": "iu6W5NXve5KRUPa664oEuo",
 +  "standing": "Vwi7KagbffR9p8my6Yuygz",
-+  "rows": "dC43XdQ12d_zzSUJypVKqe"
++  "rows": "ez6ZFuZGp_hNEf_EY1UmIZ",
++  "pages": "T07WnDVk3tNO4XBKRF_ylO"
 + },
 + "fixture investments-plan.mjs:investmentsPlan": {
 +  "partners": false,
 +  "tax": "MCgUlmKf78CilTwY8QBm_U",
 +  "standing": "-CrHCk94taJw1HXTeCt8PT",
-+  "rows": "0cz0mS6d-htu4D4YCLKsT-"
++  "rows": "80y7xMQDf34AHqXAB9_5hs",
++  "pages": "Z0X-oBSrdT25tFPMElBCbI"
 + },
 + "fixture renter-debt-plan.mjs:renterDebtPlan": {
 +  "partners": false,
 +  "tax": "GxbtjQqdWRYX_oLsq52kSy",
 +  "standing": "S1EXzw5L3SerfWIuB6YkbU",
-+  "rows": "cCN32hRsCyE4w3k23pQcri"
++  "rows": "D7IChD_G3zJQm3kf82TlUR",
++  "pages": "YTVDCIZkkEm65NGNezPq7N"
 + },
 + "fixture renter-debt-plan.mjs:renterPayingExtraPlan": {
 +  "partners": false,
 +  "tax": "GxbtjQqdWRYX_oLsq52kSy",
 +  "standing": "aejALHa4jcdDeBDRL2AJYY",
-+  "rows": "TDSPCyIL5RgDDdGCyBw2jA"
++  "rows": "vmJr9OdeRDmjc91d9sVbvh",
++  "pages": "YTVDCIZkkEm65NGNezPq7N"
 + },
 + "fixture retired-couple-plan.mjs:retiredCouplePlan": {
 +  "partners": false,
 +  "tax": "fGKk_AieG2Nm8MwLHZ9BfC",
 +  "standing": "1BV6fKaGWW4Hw3BYB90T5O",
-+  "rows": "8kCRdJZVZV67bIg7LnVA2q"
++  "rows": "jwuW_nCK3pjxJO4JwZ3loH",
++  "pages": "ybWX2GysI2wFFf3RfFJjAG"
 + },
 + "fixture retirement-plan.mjs:retirementPlan": {
 +  "partners": false,
 +  "tax": "vOysQme5MHdJ_blEH0MTuo",
 +  "standing": "SxRm9LYLWVCizxLqmG7sjm",
-+  "rows": "TsxvtsKRREFN5NV4QHio9U"
++  "rows": "PSu7_UMrhRwV0tkB60zJ0T",
++  "pages": "-h4q8yX-BJkYKODoKGef3c"
 + },
 + "fixture sample-plan.mjs:samplePlan": {
 +  "partners": false,
 +  "tax": "a_xfDR1K4rLz8O5bKrDdG9",
 +  "standing": "U4H6eSzp3RXTu0bV_BBVuz",
-+  "rows": "syl44iDlUSDWCW9zRTys6F"
++  "rows": "syl44iDlUSDWCW9zRTys6F",
++  "pages": "82BqKTNMDewKEwI7np--aR"
 + },
 + "fixture tax-plan.mjs:taxPlan": {
 +  "partners": false,
 +  "tax": "MCgUlmKf78CilTwY8QBm_U",
 +  "standing": "QtalCju5jYd_USomkzCmvS",
-+  "rows": "BaDn_rUYEbmkPY_1j7Ts8p"
++  "rows": "Xi2w21f3J8sijlU8s2wnCc",
++  "pages": "Z0X-oBSrdT25tFPMElBCbI"
 + },
 + "fixture widow-plan.mjs:widowPlan": {
 +  "partners": false,
 +  "tax": "Ga2RyVGmlt-G0jBL-Vdv8C",
 +  "standing": "aqYM9SKYhDz6dx6LQFwfA6",
-+  "rows": "bngII6P36ERxOdmJ_B1anJ"
++  "rows": "mnfBDMB6Xzny9LJS3b_yDZ",
++  "pages": "uTEcXgqG9jiIwzYoy0Np2T"
 + },
 + "01-single-adult/base": {
 +  "partners": false,
 +  "tax": "YO793TzT26eDgQzlDVpYuT",
 +  "standing": "0afScG4iMfOtDBP0AQMDPw",
-+  "rows": "y-dx9KioNi2XPPlF3aEq1K"
++  "rows": "ULxwCu4wQw6ObjKyzZFtml",
++  "pages": "AOl-9X01u90we3k2FkeZ9w"
 + },
 + "02-couple-no-kids/base": {
 +  "partners": false,
 +  "tax": "eK_V1t9k2BdiA4JCjgv7mJ",
 +  "standing": "TMx-tyiog0ogDR-A5zqslJ",
-+  "rows": "NKWjGdS6R3QQP3yFJxUMdd"
++  "rows": "6FqvPI7RnO-D109v6Be-ZF",
++  "pages": "DZcYroZg3QjahQJNnzvl8H"
 + },
 + "03-single-parent/base": {
 +  "partners": false,
 +  "tax": "e9L8GXKh88tQSfk5IDQe9u",
 +  "standing": "mkjyx4CD_lEBUZRSIwQReP",
-+  "rows": "PSxQYsH0B3emtsaljiCvmN"
++  "rows": "jPSxdqIW0CirWtkTsXjwey",
++  "pages": "FWg2RRwn623II1EDW3d_Nd"
 + },
 + "04-two-parents/base": {
 +  "partners": false,
 +  "tax": "6mbPV0uhs_bmakadPgybXF",
 +  "standing": "7OWJcVm97p44e3snTgcC9o",
-+  "rows": "TVqR-GjJ4KvznlS7yoFpz2"
++  "rows": "sB2YrfBRjRl6CtDV-G98DJ",
++  "pages": "xP5x1Ysb1lFA5HpvZUmRmV"
 + },
 + "05-stay-at-home-parent/base": {
 +  "partners": false,
 +  "tax": "oseQt9FSLEAURmQzufLUlo",
 +  "standing": "fzBS_tZfGIvUD6OFgoSHRm",
-+  "rows": "3CD2xKAvar4OjmSm46-9Vu"
++  "rows": "8IItt8CtbJXHHo2oDu7jD3",
++  "pages": "G_G1ZWGOuBBJNa1GYQ1yNe"
 + },
 + "06-blended-family/base": {
 +  "partners": false,
 +  "tax": "7GNSlEwmfFF2Sx3I38-TTd",
 +  "standing": "OnRaIOPi5Oh53GLWg8F804",
-+  "rows": "V-CZvCJGvQ5B11bKxniTro"
++  "rows": "4kNMzPZ4RxG_SM7sybny7K",
++  "pages": "bfV8IifhY7jRjkbDpE0X7Y"
 + },
 + "07-multigenerational/base": {
 +  "partners": false,
 +  "tax": "rKu2vkBw9Qo3w7NhResey7",
 +  "standing": "t3EGeK5FiXceMZBtz3vxgw",
-+  "rows": "V8CO22W-Lvznnt7YbgN6sl"
++  "rows": "ckfi4CF3PzEO_IEeTnV5eM",
++  "pages": "hlI8NRbJo-Stx1X7IjTkZb"
 + },
 + "08-retired/base": {
 +  "partners": false,
 +  "tax": "fGKk_AieG2Nm8MwLHZ9BfC",
 +  "standing": "by0wFTfBsKHBZhq5mVkqhp",
-+  "rows": "BOt6Zee0Z9Y78lHNRcypxU"
++  "rows": "CbSbbc5ANCKYsxnDCQxtD1",
++  "pages": "ybWX2GysI2wFFf3RfFJjAG"
 + },
 + "09-near-retirement/base": {
 +  "partners": false,
 +  "tax": "ooplHSboPGzEfTkpx3Rxe5",
 +  "standing": "bhcJttJNeKlG-kuOqzA6Rt",
-+  "rows": "yZ9NfMJjA32e7_zjC2nvl5"
++  "rows": "_oKmsN1gunOeMbF4DDLCCj",
++  "pages": "hf9kfbde6K--YhBs14QKBh"
 + },
 + "10-student-and-starter/base": {
 +  "partners": false,
 +  "tax": "lCikLoRvz7K4xvj0z8lMGP",
 +  "standing": "LtAqZfJjBVLIJ1vxDiyzDH",
-+  "rows": "HR5gr62-l9WOj7Aqfv0ZSZ"
++  "rows": "ktjEh3aYeM8E76_uEE7Bj6",
++  "pages": "VWubrebhOqlwjdVuktSyL-"
 + },
 + "11-self-employed/base": {
 +  "partners": false,
 +  "tax": "phOwmnuM_qv8-GekRWkRDT",
 +  "standing": "F6PuTdrkbnP46kq_02ALqQ",
-+  "rows": "TnxDqfBL08wBocSg-N9iX4"
++  "rows": "lNpibtOSFRUJoiIMjiVsON",
++  "pages": "MdOQTvjD7WLGV6TKl05RuZ"
 + },
 + "12-high-net-worth/base": {
 +  "partners": false,
 +  "tax": "8r8XvvxJtnWaZGz2SP-UUT",
 +  "standing": "UshUYib2mjvibV_LGjtErh",
-+  "rows": "rhbfG_paCgH9Yv6-0gqhaz"
++  "rows": "OVYxBBPgOrb3dFBhs3IBgn",
++  "pages": "b9DP_eaVQWJsogr68OsIp9"
 + },
 + "13-in-crisis/base": {
 +  "partners": false,
 +  "tax": "r5s7UtteEpQyN4MBJ-2ccc",
 +  "standing": "p0egcnVrIc9vot8CDrfqMx",
-+  "rows": "K5eq9_k0fvM5btxFmy-s9r"
++  "rows": "1-36ueE6t12z2j4X4KNhnS",
++  "pages": "51RnZkI2a7SWy9ZzfQm25N"
 + },
 + "14-unusual-structures/base": {
 +  "partners": false,
 +  "tax": "tWc-nM6ztX0wdthp-01xiY",
 +  "standing": "H4qZmjGMin3LExYtvQ7C5h",
-+  "rows": "fFM11bih0egTxPu49VWxUR"
++  "rows": "a83mzog-FQxTH0muc5ohS7",
++  "pages": "RxOvv641-6512TJuY4_e76"
 + },
 + "phone casey": {
 +  "partners": false,
 +  "tax": "2NFJukoroXY9LnIwWCgnPD",
 +  "standing": "Dgofrc_LLwJDyiB2W2SQcd",
-+  "rows": "mBOUfY35NEiD7CMyY9Sz8x"
++  "rows": "M5nw8xGgW3xnlpCMWE7Nmp",
++  "pages": "J1DsHGjNmtegRu627myZN5"
 + },
 + "phone danaLee": {
 +  "partners": false,
 +  "tax": "Rj3_cyH68e60WUylKBWRSB",
 +  "standing": "RgQdWjDiZsfPPo4btZRoed",
-+  "rows": "Zd8pJ7L2B4G48SlvdBmYEQ"
++  "rows": "Q6EKXTf7Ya7n1C2VgdzaDt",
++  "pages": "TNFJ2RWGVfOdu3qDfqy_In"
 + },
 + "phone jamie": {
 +  "partners": false,
 +  "tax": "tIyps5jKhqfSLEPRDgezSa",
 +  "standing": "SBzNA2n3kre3cCyP9MnU43",
-+  "rows": "qDJR_exp1Tqu9heC0L9WLn"
++  "rows": "PUi5zHhk3MHX-hdhI6Nhnc",
++  "pages": "Bagap2T4HJVP6cNR6W2Cut"
 + },
 + "phone morgan": {
 +  "partners": false,
 +  "tax": "MGWtBAk5j7IkuFjCAMC7xR",
 +  "standing": "MxEJBMS50CaJDgAMt7C2V3",
-+  "rows": "SZ9ldYjcCprwP1MzRPl_N1"
++  "rows": "1WXpgzA1N1wYFSHzqpR9eQ",
++  "pages": "CgKJEsKGldUfsCfFib0ZER"
 + },
 + "phone robin": {
 +  "partners": false,
 +  "tax": "WtMwOkM6uFQW8u_D6Lz_7S",
 +  "standing": "0lq-HLQhbVl8P_o26BeRW6",
-+  "rows": "1EsrTSaHbhilmIamL8_s9i"
++  "rows": "ma8UPLyGtZXPAm1h11O6LB",
++  "pages": "XL_2kzx1IFb33jGCELAL4E"
 + },
 + "round8 earlyRetireePlan": {
 +  "partners": false,
 +  "tax": "a_xfDR1K4rLz8O5bKrDdG9",
 +  "standing": "VZqUttohk9e7Z3Ax67DXTs",
-+  "rows": "OXcFWfP9UD0AhQY_EZG4In"
++  "rows": "OXcFWfP9UD0AhQY_EZG4In",
++  "pages": "Mn8YgkQcDPWGpLA3dR6i1r"
 + },
 + "round8 equityPlan": {
 +  "partners": false,
 +  "tax": "8G9ebVCdBlBmumwHp1RocB",
 +  "standing": "6rgdWfGn_kZBmuDfdrfjNm",
-+  "rows": "bfuFOizU1B0Va87SufQlPY"
++  "rows": "fAsjKkrHGt0kNLOp_veIhB",
++  "pages": "nuvSpz8_maiWAIdd-jbsvU"
 + },
 + "round8 firstRmdPlan": {
 +  "partners": false,
 +  "tax": "40AdIBFhhcs3YXXRde0ERI",
 +  "standing": "XXSRwnet2kXqbQWyaT9mkd",
-+  "rows": "J3YYnt8AAg6G3QYDurVbxl"
++  "rows": "lHoIDpTi3YAgyAsZkkheD1",
++  "pages": "KDmOCVbKazZ-wTpV_NTHFO"
 + },
 + "round8 freelancerPlan": {
 +  "partners": false,
 +  "tax": "4KbG2qh5kqL5bV7ObLQ9hH",
 +  "standing": "NZs7e-qZ_sALV7WfQkxdly",
-+  "rows": "qn529XZ3DU5NcCMau0L4ro"
++  "rows": "uR_LDBng4eLnc_wESMChdO",
++  "pages": "s3Q9ZrYYmFKuCt3KO7jej7"
 + },
 + "round8 highFreelancerPlan": {
 +  "partners": false,
 +  "tax": "NQJOSZSGOya3O2lHfmvHNP",
 +  "standing": "8qhjG7bHIqcjdun-1Ey-lH",
-+  "rows": "FfCP8Eu4xNi6nBmgkLDkqq"
++  "rows": "8STVRyaR4r8Wppg3ijQq4w",
++  "pages": "ktL_pv5cMq7fxSXpxqieT6"
 + },
 + "round8 landlordBusinessPlan": {
 +  "partners": false,
 +  "tax": "Hcq0s1W9KltvE8e5rI5VMh",
 +  "standing": "VC3NstLYE5y0L-omQWKGTV",
-+  "rows": "4-pmGGgaqaRokdHGqNWjdP"
++  "rows": "qWuG8V6Tb9D0pWCgEI1LP-",
++  "pages": "JBl3UDCdPB4fXv-LmpvM2E"
 + },
 + "round8 landlordPlan": {
 +  "partners": false,
 +  "tax": "Aa5bddjfPsKvhrKOxEIedN",
 +  "standing": "c1npsQ28dbuHy8DosQZZXC",
-+  "rows": "wLm2-RJEVTxZcY6V-B9tyk"
++  "rows": "i9S-nSY7jU04z30TlYygJv",
++  "pages": "o3atLV45tpINzWFplolrtB"
 + },
 + "round8 parentLoanPlan": {
 +  "partners": false,
 +  "tax": "Le1pzXEWJu5d-0oWxi1x8a",
 +  "standing": "UQrOjUo0k2HmEdyaJiItMY",
-+  "rows": "3qtskzq_EVKbXUTPATqpnJ"
++  "rows": "4lkI0B3xe4KtbbxwFci54D",
++  "pages": "oTfL-omjiGDYRZ0tnyFZMM"
 + },
 + "round8 stockAndBusinessPlan": {
 +  "partners": false,
 +  "tax": "0w2kkf8kcb-AfNsSMwE46q",
 +  "standing": "3Ej_0cZlcMvpo7PDYeYxnX",
-+  "rows": "WcCvreToO1_rvPndATagqn"
++  "rows": "L_-c0oNS1uzHgsEck7rJaV",
++  "pages": "p_kipGhFgGYewEkOpioKXd"
 + },
 + "round8 studentLoanPlan": {
 +  "partners": false,
 +  "tax": "P9XKDFp3eH4RrwxFPRspOD",
 +  "standing": "LoTjWGwzLKWPVtunievG2_",
-+  "rows": "14oJunsLX6fZhDBwzO2r-6"
++  "rows": "KXm_avXc5dQuXgvLKDRv9Q",
++  "pages": "oLJoWsXKWXKe6sxuCVWlZO"
 + },
 + "round8 widowPlan": {
 +  "partners": false,
 +  "tax": "Ga2RyVGmlt-G0jBL-Vdv8C",
 +  "standing": "AGDWNntIGhWSDYiXm2OLcN",
-+  "rows": "z0jtXtLfP6sOwxwj1nfb8K"
++  "rows": "g3NJ_dWjyiaeOUrJwVtdYU",
++  "pages": "uTEcXgqG9jiIwzYoy0Np2T"
 + },
 + "persona sam mid": {
 +  "partners": false,
 +  "tax": "0nTX2r4Zgiu85keClaMuDV",
 +  "standing": "SdnnKrHpSjiHiyhbPRCMsP",
-+  "rows": "IcpqkwdLjmq1xN-1BFxNOq"
++  "rows": "J-uQQC_I0zd616g_0GPpX3",
++  "pages": "Eq29dzhgUWRQ4Wqeb9XwVT"
 + },
 + "persona sam": {
 +  "partners": false,
 +  "tax": "0nTX2r4Zgiu85keClaMuDV",
 +  "standing": "nl8yswM6w8NAFOEwr8y6LP",
-+  "rows": "evsSyxpSe5wYIFGbiKv5_5"
++  "rows": "l3kqw_Xu7yMv6vuTz9XDx6",
++  "pages": "Eq29dzhgUWRQ4Wqeb9XwVT"
 + },
 + "persona jordan mid": {
 +  "partners": false,
 +  "tax": "3XRAlOhfowrt66vqmd7WMT",
 +  "standing": "q8Ijch1-JWeTqHcTYq8ZGY",
-+  "rows": "6_ZVGr5Sg_Q2VnqGJiRZZT"
++  "rows": "lloExTM0j3sIaSCC4BAz1l",
++  "pages": "IX5cGQ2_rAwZpSxp_8Z3gO"
 + },
 + "persona jordan": {
 +  "partners": false,
 +  "tax": "3XRAlOhfowrt66vqmd7WMT",
 +  "standing": "rOx-sVjse-wR7qyvRh0uLB",
-+  "rows": "Tw_kZMR0VMTDm5A1hgogSd"
++  "rows": "BVdDY4mz5vjU3uzxw_53nt",
++  "pages": "IX5cGQ2_rAwZpSxp_8Z3gO"
 + },
 + "persona patLee mid": {
 +  "partners": false,
 +  "tax": "nBm9ODB7bbAZvBnDrt9yWU",
 +  "standing": "WArwFcD7Jb7NM-pGZ6vTl2",
-+  "rows": "QKlIyal_NUtzv8iFpnV-HA"
++  "rows": "4EmAZV-K9Jwbcxy4jWrEXC",
++  "pages": "Z8levKbA2ZULyYGytio40a"
 + },
 + "persona patLee": {
 +  "partners": false,
 +  "tax": "nBm9ODB7bbAZvBnDrt9yWU",
 +  "standing": "RyvAjEAfZBcbM8Fr3k2yYl",
-+  "rows": "JvWwHqZ0sPCQHOoryKYWuL"
++  "rows": "aXwmeWtzk2IjZegBwW6Ylx",
++  "pages": "Z8levKbA2ZULyYGytio40a"
 + },
 + "persona ruth mid": {
 +  "partners": false,
 +  "tax": "-ygHv9lNvxx0aHgXy7ygyk",
 +  "standing": "YEDEm4Aw62SoNRimlA7CSM",
-+  "rows": "ufS0ccZHXEwGcW2gIE6NW8"
++  "rows": "ufS0ccZHXEwGcW2gIE6NW8",
++  "pages": "VwxxdrSwyn30Rmn04fj4OK"
 + },
 + "persona ruth": {
 +  "partners": false,
 +  "tax": "-ygHv9lNvxx0aHgXy7ygyk",
 +  "standing": "Ec63M4Ft80pfNE9aRwEuLJ",
-+  "rows": "iruhbiYxh0604-59V3FgPO"
++  "rows": "XV8OpUGgJ8g_yU7XNrsoWM",
++  "pages": "VwxxdrSwyn30Rmn04fj4OK"
 + },
 + "empty plan": {
 +  "partners": false,
 +  "tax": "a_xfDR1K4rLz8O5bKrDdG9",
 +  "standing": "q8Ijch1-JWeTqHcTYq8ZGY",
-+  "rows": "aTrTu2IAM5GfkiD-xwTSsj"
++  "rows": "aTrTu2IAM5GfkiD-xwTSsj",
++  "pages": "82BqKTNMDewKEwI7np--aR"
 + }
 +}
+\ No newline at end of file
 diff --git a/tests/ub-b3-plan.test.mjs b/tests/ub-b3-plan.test.mjs
 new file mode 100644
-index 0000000..737a98d
+index 0000000..56d2d26
 --- /dev/null
 +++ b/tests/ub-b3-plan.test.mjs
-@@ -0,0 +1,107 @@
+@@ -0,0 +1,189 @@
 +// tests/ub-b3-plan.test.mjs -- track b3 of the owner's usability review (2026-11-26): "Your plan tells the truth".
 +// Item 1 (j2-F35): two unmarried partners are two Single returns, never one; hand-worked 2026 figures (irs.gov, see
 +// modules/taxes/federal/README.md "Unmarried partners"). Items 2-11 change words and order only: every invented household's
@@ -811,7 +1517,8 @@ index 0000000..737a98d
 +  assert.ok(ti.notes.some((n) => /names neither of you/.test(n)));
 +  const d = planOf(p, { today: T });
 +  const tax = d.groups.flatMap((g) => g.rows).find((x) => x.key === "taxes");
-+  assert.match(tax.line, /^We cannot work out April for the two of you together yet\. Some pay on the Income page names neither of you/);
++  assert.equal(tax.line, "You each file your own tax return. We can't yet say what each of you owes or gets back in April: some pay on the Income page names neither of you, so it is not known whose return it is on.");
++  assert.equal(tax.href, "#/cashflow/income?from=plan", "the row opens Income to say whose pay is whose (critic b3-P3)");
 +  assert.equal(tax.value, null);
 +  assert.doesNotMatch(d.head.inShort, /April/);
 +  assert.ok(S.standing(p, { today: T }).later.some((l) => l.key === "couple"), "the left-over still reads low: said under Not counted yet");
@@ -821,8 +1528,9 @@ index 0000000..737a98d
 +  const p = anaBo("partner");
 +  const d = planOf(p, { today: T });
 +  const tax = d.groups.flatMap((g) => g.rows).find((x) => x.key === "taxes");
-+  assert.equal(tax.line, "About $6,570 of federal tax for 2026 for Ana and about $4,420 for Bo. We cannot work out April for the two of you together yet.");
-+  assert.equal(tax.status, "calm");
++  // each one's own April from each one's own paychecks (estimated from pay: Ana's withholds about 6,570 less the child credit
++  // payroll does not see, so Ana gets the 2,200 credit back; critic b3-P1)
++  assert.match(tax.line, /^Ana gets about \$[\d,]+ back\. You each file your own return, so one's refund cannot pay the other's bill\. Ana: about \$6,570 of federal tax for 2026, about \$[\d,]+ taken out of Ana's pay\. Bo: about \$4,420 of federal tax for 2026, about \$[\d,]+ taken out of Bo's pay, estimated from your pay\.$/);
 +  assert.equal(tax.value, null);
 +  assert.doesNotMatch(d.head.inShort, /April|owe/);
 +  // the month: 7,943.75 less than the one-return tax a year = 662 a month more left over
@@ -832,11 +1540,91 @@ index 0000000..737a98d
 +  assert.ok(!st.later.some((l) => l.key === "couple"), "two returns are worked out: nothing about one return under Not counted yet");
 +});
 +
-+test("item 1: the Federal estimate's words for partners", () => {
-+  assert.deepEqual(partnersAnswer([{ name: "Ana", tax: 6570 }, { name: "Bo", tax: 4420 }], { year: 2026, money }),
-+    { head: "Each of you files your own tax return", lede: "About $6,570 of federal tax for 2026 for Ana and about $4,420 for Bo. We cannot work out April for the two of you together yet." });
-+  assert.equal(partnersAnswer([{ name: "Me", tax: 0 }, { name: "Bo", tax: 300 }], { year: 2026, money }).lede, "No federal tax for 2026 for you and about $300 for Bo. We cannot work out April for the two of you together yet.");
-+  assert.match(partnersAnswer(null, { year: 2026, money }).lede, /^We cannot work out April for the two of you together yet\./);
++test("item 1: the Federal estimate's words for partners: each one's own April, figures first, never a sum", () => {
++  const each = [{ name: "Kim", tax: 5260 }, { name: "Dee", tax: 3580 }];
++  const rets = [{ name: "Kim", tax: 5260, withheld: 7852, balance: -2592, verdict: "refund" }, { name: "Dee", tax: 3580, withheld: 988, balance: 2592, verdict: "owe" }];
++  assert.deepEqual(partnersAnswer(each, { year: 2026, money, rets }), { case: "partners",
++    head: "Kim would get about $2,592 back; Dee would owe about $2,592 in April", now: "Now Kim would get about $2,592 back; Dee would owe about $2,592 in April",
++    lede: "Kim: about $5,260 of federal tax for 2026; Kim's paychecks take out about $7,852. Dee: about $3,580 of federal tax for 2026; Dee's paychecks take out about $988. You each file your own return, so one's refund cannot pay the other's bill." });
++  assert.equal(partnersAnswer(each, { year: 2026, money, rets: rets.map((x) => ({ ...x, balance: 0, verdict: "about right" })) }).head, "About right for each of you: no big bill or refund");
++  assert.equal(partnersAnswer([{ name: "Me", tax: 0 }, { name: "Bo", tax: 300 }], { year: 2026, money }).lede, "You: no federal tax for 2026. Bo: about $300 of federal tax for 2026. We can't yet say what each of you owes or gets back in April: type what each paycheck takes out on the Withholding check.");
++  assert.deepEqual(partnersAnswer(null, { year: 2026, money }), { case: "partners-unnamed", head: "You each file your own tax return", now: "You each file your own tax return", lede: "We can't yet say what each of you owes or gets back in April: some pay on the Income page names neither of you, so it is not known whose return it is on." });
++  for (const w of [partnersAnswer(each, { year: 2026, money, rets }), partnersAnswer(each, { year: 2026, money })]) assert.doesNotMatch(`${w.head} ${w.lede}`, /\$8,840|filing separately|together/i, "never the two added up, never the married words");
++});
++
++// ---------------------------------------------------------------- item 1 on every page that says April (critic b3-P1, b3-G1)
++import { taxAnswer, byReturn, splitStatus } from "../modules/taxes/withholding/compute.js";
++import { compute as estimatedOf } from "../modules/taxes/estimated/compute.js";
++import { answerFor as quickAnswer } from "../modules/overview/quick/compute.js";
++import { compute as alertsOf } from "../modules/overview/alerts/compute.js";
++import { compute as reportOf } from "../modules/reports/tax/compute.js";
++import { compute as peopleOf } from "../modules/household/people/compute.js";
++/** Kim and Dee (invented): $62,000 and $48,000 of pay, Colorado, no child; partners or spouses. `stubs`: what each paycheck
++ * withholds, typed from a pay stub (every two weeks). `unnamed`: Dee's pay names no one. */
++export function kimDee(who, { stubs = null, unnamed = false } = {}) {
++  const p = migrate(emptyPlan());
++  S.applyYou(p, { name: "Kim", who, partnerName: "Dee", kids: 0, state: "CO" });
++  S.applyMoney(p, { people: { "setup-self": { status: "work", amount: "62000", period: "annual" }, "setup-partner": { status: "work", amount: "48000", period: "annual" } } });
++  S.applyAges(p, { people: { "setup-self": { month: 5, year: 1990, stopAge: 65, ss: { mode: "estimate" } }, "setup-partner": { month: 10, year: 1991, stopAge: 65, ss: { mode: "estimate" } } } }, T);
++  S.applyHavePicks(p, ["checking", "savings"]);
++  S.applyHaveAmounts(p, { checking: 4000, savings: 9000 }, T);
++  S.applyOwePicks(p, ["none"]);
++  S.applySpend(p, { mode: "rows", rows: { housing: 1800, utilities: 250, groceries: 700, transport: 450, insurance: 280, dining: 220, shopping: 180 } }, T);
++  if (stubs) p.taxes = { ...(p.taxes ?? {}), withholding: { self: { perPaycheck: stubs[0], period: "biweekly" }, partner: { perPaycheck: stubs[1], period: "biweekly" } } };
++  if (unnamed) delete p.income.find((x) => x.personId === "setup-partner").personId;
++  return p;
++}
++
++test("item 1, every page: partners with uneven paychecks get each one's own April (hand-worked, 2026)", () => {
++  // Kim: 62,000 - 16,100 = 45,900 taxable: 1,240 + 12% of 33,500 (4,020) = 5,260. Dee: 48,000 - 16,100 = 31,900: 1,240 +
++  // 12% of 19,500 (2,340) = 3,580. Paychecks typed: Kim 302 x 26 = 7,852 withheld, 2,592 back; Dee 38 x 26 = 988, 2,592 to
++  // pay. Added up they are "about right" (8,840 against 8,840): the old pages said so, and Dee's bill was hidden.
++  // Dee's safe amount is her own: 90% of 3,580 = 3,222 (IRC 6654(d)(1)(B), Single: the 110% line is 150,000).
++  const p = kimDee("partner", { stubs: [302, 38] });
++  const a = taxAnswer(p, { today: T });
++  assert.deepEqual(a.partners, { separate: true });
++  assert.deepEqual(a.returns.map((x) => [x.name, Math.round(x.tax), Math.round(x.withheld), Math.round(x.balance), x.verdict]), [["Kim", 5260, 7852, -2592, "refund"], ["Dee", 3580, 988, 2592, "owe"]]);
++  assert.equal(Math.round(a.returns[1].harbour.required), 3222);
++  const q = quickAnswer("taxes", p, { today: T });
++  assert.equal(q.headline, "Kim gets about $2,592 back; Dee owes about $2,592 in April");
++  assert.equal(q.line, "You each file your own return, so one's refund cannot pay the other's bill. Kim: about $5,260 of federal tax for 2026, about $7,852 taken out of Kim's pay. Dee: about $3,580 of federal tax for 2026, about $988 taken out of Dee's pay, from your pay stubs.");
++  const e = estimatedOf(p, { today: T });
++  assert.deepEqual(e.returns.map((x) => [x.name, x.needsEstimates, Math.round(x.balanceAtFiling)]), [["Kim", false, -2592], ["Dee", true, 2592]]);
++  const al = alertsOf(p, { today: T }).alerts;
++  const bill = al.find((x) => x.id === "tax-bill");
++  assert.equal(bill.title, "About $2,592 of tax to pay in April on Dee's return");
++  assert.match(bill.detail, /^You each file your own return, so each one settles on its own, and one's refund cannot pay the other's bill\. Dee's return has about \$3,580 of federal tax and Dee's pay takes out about \$988\./);
++  assert.ok(!al.some((x) => /^people/.test(x.id)), "no 'change your filing status' for people who are not married (critic b3-P17)");
++  assert.deepEqual(peopleOf(p, { today: T }).warnings, []);
++  const rp = reportOf(p, { today: T });
++  assert.deepEqual(rp.partners, { separate: true });
++  assert.deepEqual(rp.thisYear.returns.map((x) => [x.name, Math.round(x.total)]), [["Kim", 5260], ["Dee", 3580]]);
++  assert.deepEqual(rp.paying.returns.map((x) => [x.name, x.verdict]), [["Kim", "refund"], ["Dee", "owe"]]);
++});
++
++test("item 1, every page: partners whose pay names no one get no April answer anywhere, never the one-return bill", () => {
++  // one Single return for both would be 110,000 - 16,100 = 93,900: 15,370 of tax, "owe about $10,110" (the old bill)
++  const p = kimDee("partner", { unnamed: true });
++  const a = taxAnswer(p, { today: T });
++  assert.deepEqual(a.partners, { separate: false });
++  assert.equal(a.returns, null);
++  const q = quickAnswer("taxes", p, { today: T });
++  assert.deepEqual(q, { headline: "You each file your own tax return", line: "We can't yet say what each of you owes or gets back in April: some pay on the Income page names neither of you. Say whose pay is whose there.", status: "ok" });
++  assert.ok(!alertsOf(p, { today: T }).alerts.some((x) => x.id === "tax-bill"), "no $10,110 bill");
++  assert.deepEqual(estimatedOf(p, { today: T }).partners, { separate: false });
++  assert.deepEqual(reportOf(p, { today: T }).partners, { separate: false });
++  assert.equal(S.standing(p, { today: T }).later.find((l) => l.key === "couple")?.label, "Say whose pay is whose: until then your tax is worked out as one return, so the left-over reads low");
++});
++
++test("item 1, every page: spouses and one adult keep the household's one answer (no partners flag, no returns)", () => {
++  const sp = kimDee("spouse");
++  const fed = taxInputs(sp, { today: T });
++  assert.equal(splitStatus({ filingStatus: fed.filingStatus, inputs: fed.inputs }), null);
++  const a = taxAnswer(sp, { today: T });
++  assert.equal(a.partners, undefined);
++  assert.equal(a.returns, null);
++  assert.match(quickAnswer("taxes", sp, { today: T }).headline, /^Owe about \$[\d,]+ in April$/);
++  assert.equal(byReturn(sp, { filingStatus: "married_joint" }, {}), null);
 +});
 +
 +test("items 2-11: every invented household's figures are what they were at 43cb4f0", async () => {

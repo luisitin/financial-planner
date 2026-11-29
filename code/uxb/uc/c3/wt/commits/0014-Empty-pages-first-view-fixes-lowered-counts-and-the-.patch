@@ -1,0 +1,1076 @@
+From 593f1c9 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 09:43:38 +0000
+Subject: [PATCH 14/14] Empty pages: first-view fixes, lowered counts and the
+ invariance proof
+
+A new annuity quote or policy saves nothing until its figures are typed; the forecast's months
+are drawn with the shared helper; the first-view counts of the changed pages are lowered; a test
+proves Plan health and the year in review give 0ab3d75's figures over 36 invented households.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                              |  25 +--
+ core/ui/dom.js                            |   6 +-
+ docs/CONVENTIONS.md                       |   4 +-
+ modules/cashflow/forecast/README.md       |   8 +
+ modules/cashflow/forecast/module.test.mjs |  17 ++
+ modules/cashflow/forecast/view.js         |  49 +++--
+ modules/insurance/policies/README.md      |   9 +-
+ modules/insurance/policies/view.js        |  55 +++++-
+ modules/retirement/annuities/README.md    |  10 +-
+ modules/retirement/annuities/view.js      |   4 +-
+ tests/first-view.known.json               |  16 +-
+ tests/uc-c3-empty-pages.test.mjs          | 230 ++++++++++++++++++----
+ tests/uc-c3-invariance.json               | 185 +++++++++++++++++
+ tests/uc-c3-invariance.mjs                |  40 ++++
+ 14 files changed, 560 insertions(+), 98 deletions(-)
+ create mode 100644 tests/uc-c3-invariance.json
+ create mode 100644 tests/uc-c3-invariance.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index c1bf362..ff5564f 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,19 +1,20 @@
+ # Changelog
+ 
+ ## Unreleased
+-- [design:claude-b] Saving for a home no longer dresses an invented home as your answer: on an empty plan the figures read "Example, not yours: a $370,000 home" under one box, "Price of the home you have in mind"; typing $410,000 there and leaving the box shows that home ($2,550 a month, $99,400 at closing). "$0 set aside" became "Type what you can save a month to see when you get there."
+-- [design:claude-b] Goal seek no longer opens on "Checking your plan against bad years..." over "about ... a month": while the careful figure is worked out it says "Working out how far each change can go... a few seconds." and "Even in a bad run of years: being worked out"; Pat and Lee's $6,210 shows at once as before.
+-- [design:claude-b] Policies opens on three boxes, "What kind of insurance?", "Who is covered?" and "What does it pay if the worst happens?", with "Add this policy" on the first screen; the name is optional (Sam's $250,000 term policy is saved as "Term life for Sam") and the other ten boxes are under "More details (optional)".
++- [design:claude-b] The empty-page changes checked as a whole: a new annuity quote saves nothing until its two figures are typed and a new life, disability or care policy until what it pays is typed ("Type what it pays; the policy's papers say it."), while a car or health policy saves with a premium alone, the forecast's months are drawn like every other fold, the first-view counts of the changed pages are lowered, and a test proves Plan health and the year in review work out the same figures as before for 36 invented households (Plan summary too, which no longer prints a score Plan health withholds).
++- [design:claude-b] Saving for a home no longer dresses an invented home as your answer: on an empty plan the figures read "Example, not yours: a $370,000 home" under one box, "Price of the home you have in mind", with what you can save a month one tap away; typing $410,000 there and tapping "Work it out" shows that home ($2,550 a month, $99,400 at closing). "$0 set aside" became a line pointing at that box, and the income tile reads "An example home a month" while it is one.
++- [design:claude-b] Goal seek no longer opens on "Checking your plan against bad years..." over "about ... a month": while the careful figure is worked out it says "Working out how far each change can go" (two lines, so nothing moves when the answer lands) and "Even in a bad run of years: being worked out"; Pat and Lee's $6,210 shows at once as before.
++- [design:claude-b] Policies opens on the kind as chips (Life, Disability, Health, Home or renters, Car, Other), "Who is covered?" and what it pays in the kind's own words ("What does it pay if you die?"), with "Add this policy" on the first screen; the name is optional (Sam's $250,000 term policy is saved as "Term life for Sam") and the other ten boxes are under "More details (optional)"; no "$0 Premiums a year" tile until a premium is typed.
+ - [design:claude-b] Annuities opens on one line, "Got a quote from an insurer? Type two numbers and see.", and two boxes, "You pay" and "It pays a month"; the name is no longer required (it becomes "Quote 1") and the other five boxes are under "More details (optional)". Pat and Lee typing $200,000 and $1,100 see the answer card at once.
+-- [design:claude-b] Pensions opens on four boxes (name, whose, monthly amount, starts at age) with the lump sum and survivor choices under "More details (optional)"; with nobody in the plan it says "A pension is paid to a person in your home, so start there." with one button instead of a nine-box form with an empty "Whose" list. For the retired couple the age it starts begins at Ruth's age now, not 65.
+-- [design:claude-b] Allocation, Dividends, Tax lots and Holdings no longer send a new phone round three pages before the first box: the one button is "Add an investment account ›" (straight to Net worth's form) while there is none, or "Type your first fund ›" once there is (the Garcia family's 401(k)), under one line, "Start with the account you invest in; then the funds inside it."
+-- [design:claude-b] Capital gains no longer opens on four $0 tiles and a what-if before any sale: the retired couple sees "Selling something this year?", "You could sell up to $78,180 of gain at 0% tax this year." and the sale form open under it; the tiles and the what-if come once a sale is typed.
+-- [design:claude-b] The year in review no longer prints "The plan's health today: 0 out of 100 (needs work)" under a Print button on an empty plan: it says "Your yearly review needs the basics first: your accounts on the Net worth page." with one button, like the other reports. A plan whose health score is not ready yet reads "The plan's health score: not yet (it needs what you spend)."
+-- [design:claude-b] Plan health score no longer grades a plan with no spending: Sam, half way through the questions, used to read "Needs work: 21 out of 100" beside "We can't tell yet whether your money lasts"; now it says "No score yet", "Your score appears once the plan knows what you spend. One figure does it." and one button, "Add what goes out ›". The same holds while two parts cannot be worked out; full plans keep their score (the Garcia family 76, Pat and Lee 92).
+-- [design:claude-b] Cash-flow forecast no longer shouts "Short on 11/29/2026" for a plan with no payday and no bills (a freelancer whose forecast was two estimated-tax lines): with nothing coming in on a known day, or fewer than three dated items, it says "Not enough to go on yet" with "When are you paid? ›" and "Add your bills ›"; the figures so far wait one tap away.
+-- [design:claude-b] Estimated payments asks before it says "behind": a retired couple with nothing withheld typed used to read "$1,241 behind: pay it now" and "only $0 withheld"; now the page asks "Has any tax been taken out of your income this year?" with "Yes, I'll type it" (opens the Federal estimate's box) and "No, none". After "No, none" it says "$1,241 behind" with "nothing withheld yet"; Withholding check says "nothing withheld yet" too.
+-- [design:claude-b] Contribution limits no longer tells an empty plan "You can put up to $7,500 in a Roth IRA directly": with nobody in the plan, or no pay, it asks "Add who earns the money to see your room" with one button. With a plan the first line is the answer ("You have $40,680 of room left this year" for the Garcia family); the limits paragraph, the FSA, 529 and gift figures fold into "3 more limits", and the Roth income rules into "How this is worked out".
+-- [design:claude-b] Retirement pages that cannot answer yet open on one short block instead of a 40-word sentence and four equal buttons: "First, 3 things", one filled button for the first thing missing ("Add the people in your home ›"), then the checklist "Who lives here", "What you own", "What you spend" with the done lines ticked. Sam, half way through the questions, sees "1 thing to go" and "Add what you'll spend ›" on Year by year, Chance the money lasts and nine other pages.
++- [design:claude-b] Pensions opens on one line and four boxes (name, whose, monthly amount, starts at age), "Add pension" on the first screen, with the lump sum and survivor choices under "Lump sum, survivor and raises (optional)"; with nobody in the plan it says "A pension is paid to a person in your home, so start there." with one button instead of a nine-box form with an empty "Whose" list. For the retired couple the age it starts begins at Ruth's age now, not 65.
++- [design:claude-b] Allocation, Dividends, Tax lots, Holdings, Fees, Asset location, Rebalance and Glide path no longer send a new phone round three pages before the first box: the one button is "Add an investment account ›" (straight to Net worth's form) while there is none, or "Type your first fund ›" once there is (the Garcia family's 401(k)), under one line, "Start with the account you invest in; then the funds inside it." (or "Your accounts are in. Now the funds inside them.").
++- [design:claude-b] Capital gains no longer opens on four $0 tiles and a what-if before any sale: the retired couple sees "Selling something this year?", "You could sell up to $78,180 of gain at 0% tax this year." and the sale form open under it; the tiles come once a sale is typed, and a sale can be tried first under "Try a sale first" without adding it.
++- [design:claude-b] The year in review no longer prints "The plan's health today: 0 out of 100 (needs work)" under a Print button on an empty plan: it says "Annual review pack", "This review needs the basics first: your accounts on the Net worth page." with one button, like the other reports. A plan whose health score is not ready yet reads "The plan's health score: not yet (it needs what you spend)."
++- [design:claude-b] Plan health score no longer grades a plan with no spending: Sam, half way through the questions, used to read "Needs work: 21 out of 100" beside "We can't tell yet whether your money lasts"; now it says "No score yet", "Your score appears once the plan knows what you spend. One figure does it." and one button, "Add what goes out ›". The same holds while two parts read "Not scored yet" (Sam at the end of the questions, Retirement and Protection); Plan summary and the AI helper say "no score yet" too; full plans keep their score (the Garcia family 76, Pat and Lee 92).
++- [design:claude-b] Cash-flow forecast no longer shouts "Short on 11/29/2026" for a plan with no payday and no bills (a freelancer whose forecast was two estimated-tax lines): with no pay on a known day or no bill, it says "Not enough to go on yet" with a row for what is missing only ("Your pay is in. Add your bills to see the lows." for Sam); pay and one bill give the calm forecast; the figures so far wait one tap away without a second alarm.
++- [design:claude-b] Estimated payments asks before it says "behind": a retired couple with nothing withheld typed used to read "$1,241 behind: pay it now" and "only $0 withheld"; now the page asks "Has any tax been taken out of your income this year?" with "Yes, I'll type it" (opens the Federal estimate's box) and "No, none". After "No, none" it says "$1,241 behind" with "nothing withheld yet", "You said no tax was taken out. Change" and Undo in the green line; Withholding check says "nothing withheld yet" too.
++- [design:claude-b] Contribution limits no longer tells an empty plan "You can put up to $7,500 in a Roth IRA directly": with nobody in the plan, or no pay, it asks "Add who earns the money to see your room" with one button ("Add your pay to see your room" when the people are in). With a plan the first line is the answer ("You have $40,680 of room left this year" for the Garcia family); the limits paragraph, the FSA, 529 and gift figures fold into "3 more limits" ("This year's limits" before there is an answer), and the Roth income rules into "How this is worked out".
++- [design:claude-b] Retirement pages that cannot answer yet open on one short block instead of a 40-word sentence and four equal buttons (Stress tests, Goal seek and Financial independence too): "This page needs 3 things first", one filled button for the first thing missing ("Add the people in your home ›"), then the checklist "Who lives here", "What you own", "What you spend" with the done lines ticked. Sam, half way through the questions, sees "2 of 3 done" and "Add what you'll spend ›" with no checklist on Year by year, Chance the money lasts and nine other pages.
+ - [design:claude-b] Life insurance: on a step of the plan path "More on this" is one shut row, so the way on stays near the top; off the path it asks "What else could go wrong?" and leads to Stress tests. Its two folds are drawn like every other.
+ - [design:claude-b] The last folds written by hand now behave like every other: "What this answer rests on" on Will the money last? opens with the Settings tick "Show how answers are worked out" and stays as you left it on this phone; "More settings" there and "All the numbers" on Assumptions are drawn the same way. Same words, same figures.
+ - [design:claude-b] Social Security leads with the simplest way: type the monthly amount from your statement and pick the age to start; pasting the ssa.gov earnings record is one tap away under "More details (optional)" (and opens by itself once a record is on file). If an earnings record is on file, the amount box now says it is not counted and how to use it instead; Save with nothing typed saves nothing and says what to type; a plan with no adults yet says only what the page is for, over "Add the people in your home". No figure changes.
+diff --git a/core/ui/dom.js b/core/ui/dom.js
+index 77a7349..033fd14 100644
+--- a/core/ui/dom.js
++++ b/core/ui/dom.js
+@@ -292,7 +292,9 @@ const isWhole = (fd) => !!fd.whole || (fd.step !== undefined && fd.step !== null
+  * values: initial values (null for a box that shows our guess).  onSubmit(values, meta) is called with typed values and
+  * meta = { guessed: Set<key> (blank boxes that showed our guess: their values are null), guess: { [key]: Estimate } };
+  * return false to keep the form as typed. A page that ignores meta saves null for a blank box, as before.
+- * opts: { submitLabel, onCancel, resetAfter, opener, moreLabel, moreOpen (true | false: the page decides) }
++ * opts: { submitLabel, onCancel, resetAfter, opener, moreLabel, moreOpen (true | false: the page decides), moreHeld (false: the
++ *   optional boxes hold only the page's own defaults for a new item, so they do not open the fold; "Show every box in forms"
++ *   and the person's own tap still do; c3 fix P4) }
+  */
+ export function form(fields, values = {}, onSubmit, opts = {}) {
+   const controls = {};
+@@ -356,7 +358,7 @@ export function form(fields, values = {}, onSubmit, opts = {}) {
+   }
+   FORMS.set(f, rec);
+   // less first: the optional boxes wait under one line just above the buttons (moreFold below)
+-  if (extra.length) f.append(moreFold(extra.map((x) => x.lab), { label: opts.moreLabel, submitLabel: opts.submitLabel, open: opts.moreOpen, held: extra.some((x) => holdsSomething(x.fd, values[x.fd.key])) }));
++  if (extra.length) f.append(moreFold(extra.map((x) => x.lab), { label: opts.moreLabel, submitLabel: opts.submitLabel, open: opts.moreOpen, held: opts.moreHeld ?? extra.some((x) => holdsSomething(x.fd, values[x.fd.key])) }));
+   // A money box followed by a "how often" choice says what that comes to, live: "That's $864,000 a year ($72,000 a month)."
+   // (a yearly salary typed under the default "Every month" was saved as $864,000 a year with a green "added")
+   fields.forEach((fd, i) => {
+diff --git a/docs/CONVENTIONS.md b/docs/CONVENTIONS.md
+index 7734935..dcedc95 100644
+--- a/docs/CONVENTIONS.md
++++ b/docs/CONVENTIONS.md
+@@ -270,7 +270,9 @@ The form kit (`core/ui/dom.js`, its words and decisions pure in `core/ui/checks.
+   them is held back at Save (the fold opens and the words are at the box), or the person opened this form's line
+   earlier on this visit (their choice is kept until they shut it again). `opts.moreOpen: true | false` lets the page
+   decide instead: pass `true` or nothing, never `false` (`moreOpen: editing || undefined`, not `!!editing`): a `false`
+-  would beat the forms switch and a box that already holds something. A `required` box is never folded away (`more`
++  would beat the forms switch and a box that already holds something. For a new item whose folded boxes start on the
++  page's own defaults (a prefilled age, a "monthly" choice), pass `opts.moreHeld: false`: those defaults do not count as
++  "holds something", while the switch and the person's own tap still open the line. A `required` box is never folded away (`more`
+   is ignored on it), Return walks only the boxes on screen, and a folded box is read and saved like any other. Mark the boxes most people leave
+   blank (a raise, an end date, notes); keep in the short form what every answer needs. Nothing changes for a form
+   with no `more` field. For someone who wants every box on screen, `ui.setMoreOpen(true)` opens every such line from
+diff --git a/modules/cashflow/forecast/README.md b/modules/cashflow/forecast/README.md
+index 3b078f4..eaee703 100644
+--- a/modules/cashflow/forecast/README.md
++++ b/modules/cashflow/forecast/README.md
+@@ -252,3 +252,11 @@ the hero is "Not enough to go on yet", one line ("The forecast needs your payday
+ rows: "When are you paid? ›" (Income) and "Add your bills ›" (Expenses). Everything worked out so far (the selectors,
+ the three tiles, the chart, the dated list) waits under "The figures", built when opened. A forecast with enough to go
+ on keeps its headline ("Short on ..." or "Cash-flow forecast"). No figure changed (compute.js untouched).
++The months of "What is expected" are rows of `core/ui/more.js` (kind "item", the first open), no longer folds written by
++hand.
++
++Fix round (c3 P5, P16, G4): too little to go on is now "no money in on a known day, or no bill out on one" (the estimated-tax
++lines the app works out itself, `tax`, are not bills). Only what is missing gets a row: with pay on file, "Your pay is in.
++Add your bills to see the lows." and one row; pay and one bill give the calm forecast. Inside "The figures" the figures are
++drawn without their own headline (a second "Short on ..." came back there). The rows are the kit's `.steps` rows with its
++`.chev` (no font size of the page's own).
+diff --git a/modules/cashflow/forecast/module.test.mjs b/modules/cashflow/forecast/module.test.mjs
+index 75b7acf..f837d56 100644
+--- a/modules/cashflow/forecast/module.test.mjs
++++ b/modules/cashflow/forecast/module.test.mjs
+@@ -764,3 +764,20 @@ test("monthsTaxOf: as much of a tax filed on Expenses as the month's tax holds,
+   assert.equal(taxNamesWords(["A", "B", "C"]), "your 3 tax lines");
+   assert.equal(taxNamesWords([]), "the tax listed");
+ });
++
++// review 2026-11-26 (p2-forecast-alarm-on-nothing): the page draws its folds with core/ui/more.js now (each month, and "The
++// figures" while there is too little to go on); it saves nothing, so after any tap no part but the one tapped changes
++test("S11: the page saves nothing; opening a month or The figures writes nothing and moves no other part", async () => {
++  const { renderPage } = await import("../../../qa/fixtures/fake-dom.mjs");
++  const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
++  const { freelancerPlan } = await import("../../../qa/fixtures/round8-households.mjs");
++  for (const plan of [familyPlan("2026-11-26"), freelancerPlan()]) {
++    const r = await renderPage(new URL("./view.js", import.meta.url).href, plan, "2026-11-26");
++    const parts = r.root.all().filter((e) => e.tagName === "DETAILS" && e.dataset.part);
++    assert.ok(parts.length >= 1);
++    const before = parts.map((p) => p.hasAttribute("open"));
++    parts[parts.length - 1].open = !parts[parts.length - 1].open;
++    assert.deepEqual(parts.slice(0, -1).map((p) => p.hasAttribute("open")), before.slice(0, -1));
++    assert.equal(r.saved.length, 0);
++  }
++});
+diff --git a/modules/cashflow/forecast/view.js b/modules/cashflow/forecast/view.js
+index 6c0fe28..f108138 100644
+--- a/modules/cashflow/forecast/view.js
++++ b/modules/cashflow/forecast/view.js
+@@ -29,22 +29,23 @@ export function render(root, ctx) {
+   // one tap away under "The figures".
+   const thin = thinForecast(d);
+   if (thin) {
+-    const row = (href, t, sub) => ui.h("li", {}, ui.h("a", { href, class: "row-link" },
+-      ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, t), sub ? ui.h("div", { class: "d" }, sub) : null),
+-      ui.h("span", { "aria-hidden": "true", style: { color: "var(--muted)", fontSize: "22px", lineHeight: "1", alignSelf: "center" } }, "\u203a")));
++    // one row for each thing missing, the kit's .steps rows (c3 fix P5: Sam, whose pay is typed, was asked "When are you
++    // paid?"; G4: the chevron is the kit's .chev, no size of its own)
++    const row = (href, t) => ui.h("li", {}, ui.h("a", { href, class: "step-link" }, ui.h("span", { class: "lbl" }, t), ui.h("span", { class: "chev", "aria-hidden": "true" }, "\u203a")));
+     root.append(ui.h("section", { class: "card accent hero" },
+       ui.h("h1", {}, THIN_HEAD),
+-      ui.h("p", { class: "lede" }, "The forecast needs your payday and your bills to see ahead."),
+-      ui.h("ul", { class: "page-list" },
+-        row("#/cashflow/income", "When are you paid?", thin.noPay ? "Nothing comes in on a known day yet" : null),
+-        row("#/cashflow/expenses", "Add your bills", null))));
++      ui.h("p", { class: "lede" }, thinLede(thin)),
++      ui.h("ol", { class: "steps" },
++        thin.noPay ? row("#/cashflow/income", "When are you paid?") : null,
++        thin.noBills ? row("#/cashflow/expenses", "Add your bills") : null)));
++    // what is worked out so far, without its own headline (c3 fix P16: "Short on ..." came back inside the fold)
+     const holder = ui.h("div");
+-    root.append(ui.h("div", { class: "card" }, part(ctx, { id: "figures", kind: "figures", lazy: true, open: state.touched, body: () => { drawFull(holder); return [holder]; } })));
++    root.append(ui.h("div", { class: "card" }, part(ctx, { id: "figures", kind: "figures", lazy: true, open: state.touched, body: () => { drawFull(holder, false); return [holder]; } })));
+     return;
+   }
+-  drawFull(root);
+-  function drawFull(root) {
+-  root.append(ui.h("section", { class: "card accent hero" },
++  drawFull(root, true);
++  function drawFull(root, hero) {
++  if (hero) root.append(ui.h("section", { class: "card accent hero" },
+     ui.h("h1", {}, d.shortfallDate ? `Short on ${fmt.date(d.shortfallDate)}` : "Cash-flow forecast"),
+     ui.h("p", { class: "lede" }, d.shortfallDate ? `At this pace the everyday accounts go below zero on ${fmt.date(d.shortfallDate)}. Move money in before then, or push back a bill.` : `The lowest point in the next ${state.days} days is ${fmt.money(d.lowest.balance, cur)} on ${fmt.date(d.lowest.date)}. No shortfall expected${drifts ? `, but the everyday accounts end ${fmt.money(d.start - d.end, cur)} lower than today` : ""}.`),
+   ));
+@@ -76,9 +77,8 @@ export function render(root, ctx) {
+     ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, fmt.date(x.date)), ...x.events.map((e) => ui.h("div", { class: "d" }, `${money(e.amount, e.source === "planned")} ${e.name}${e.beforeTax !== undefined ? `, take-home (${fmt.money(e.beforeTax, cur)}\u00a0before\u00a0tax)` : e.payBeforeTax ? ", before tax" : e.fromDebts ? " \u00b7 from Debts" : e.source === "planned" ? "" : " \u00b7 from your bank"}`))),
+     ui.h("span", { class: "st", style: { fontWeight: "600", color: x.balance < 0 ? "var(--bad)" : "inherit" } }, fmt.money(x.balance, cur)))));
+   root.append(ui.card("What is expected",
+-    months.map((m, k) => ui.h("details", { class: "fold", open: k === 0 ? true : null },
+-      ui.h("summary", {}, ui.h("span", { class: "fold-title" }, m.label), ui.h("span", { class: "fold-status" }, `ends at ${fmt.money(m.days[m.days.length - 1].balance, cur)}`), ui.h("span", { class: "fold-chev", "aria-hidden": "true" }, "\u203a")),
+-      ui.h("div", { class: "fold-body" }, dayRows(m.days)))),
++    // each month one row of the helper (no fold written by hand), the first open
++    ui.h("div", { class: "folds" }, months.map((m, k) => part(ctx, { id: `month-${m.ym}`, kind: "item", title: m.label, says: `ends at ${fmt.money(m.days[m.days.length - 1].balance, cur)}`, open: k === 0, body: () => dayRows(m.days) }))),
+     ui.h("p", { class: "muted small" }, "Right column: the balance after that day. Typed items land on the 1st (bills) or the 15th (pay) unless they have a start date; a quarterly bill for your estimated tax lands on the IRS due dates (January 15, April 15, June 15, September 15)."),
+   ));
+   }
+@@ -87,15 +87,24 @@ export function render(root, ctx) {
+ /** The headline while the forecast has too little to go on (p2-forecast-alarm-on-nothing). */
+ export const THIN_HEAD = "Not enough to go on yet";
+ /**
+- * thinForecast(d) -> null, or { noPay, items } when compute's answer rests on too little to say "Short on": no money comes
+- * in on a known day in the window, or fewer than three dated items (regular payments found in the bank, typed on Expenses
+- * and Income, or from Debts). Reads compute's own output only; nothing is worked out again.
++ * thinForecast(d) -> null, or { noPay, noBills } when compute's answer rests on too little to say "Short on" or "the lowest
++ * point": no money comes in on a known day in the window, or no bill goes out on one (c3 fix P5: it was "fewer than three
++ * dated items", which hid a calm forecast for pay and two bills and asked a person whose pay is typed when they are paid).
++ * Reads compute's own output only; nothing is worked out again.
+  */
+ export function thinForecast(d) {
+   if (!d?.hasData) return null;
+-  const items = (d.sources?.found ?? 0) + (d.sources?.planned ?? 0) + (d.sources?.fromDebts ?? 0);
+-  const noPay = !(d.days ?? []).some((x) => (x.events ?? []).some((e) => e.amount > 0));
+-  return noPay || items < 3 ? { noPay, items } : null;
++  const events = (d.days ?? []).flatMap((x) => x.events ?? []);
++  // (the estimated-tax lines the app works out itself, `tax`, are not bills the person gave: on their own they made the
++  // freelancer's "Short on 11/29/2026")
++  const noPay = !events.some((e) => e.amount > 0), noBills = !events.some((e) => e.amount < 0 && !e.tax);
++  return noPay || noBills ? { noPay, noBills } : null;
++}
++/** The one sentence under the headline: what is missing, and only that. */
++export function thinLede(t) {
++  if (t.noPay && t.noBills) return "The forecast needs your payday and your bills to see ahead.";
++  if (t.noPay) return "Nothing comes in on a known day yet. Add when your pay comes in to see the lows.";
++  return "Your pay is in. Add your bills to see the lows.";
+ }
+ 
+ function monthName(iso) { const dt = new Date(`${String(iso).slice(0, 10)}T12:00:00`); return dt.toLocaleDateString(undefined, { month: "long", year: "numeric" }); }
+diff --git a/modules/insurance/policies/README.md b/modules/insurance/policies/README.md
+index ecadfc0..dc93d58 100644
+--- a/modules/insurance/policies/README.md
++++ b/modules/insurance/policies/README.md
+@@ -70,7 +70,14 @@ Review 2026-11-06 (round 7): the cover tile for the unnamed first adult ("Me") r
+ ## First view (usability review 2026-11-26, p10-01)
+ 
+ With no policy the hero is "What protects you?" and one sentence; the add form shows three boxes, "What kind of
+-insurance?", "Who is covered?" and "What does it pay if the worst happens?", then the filled "Add this policy" (on the first
++insurance?", "Who is covered?" and "What does it pay if the worst happens?" (worded per kind since the fix round, below), then the filled "Add this policy" (on the first
+ screen at 390 px). The name (optional: left empty it is "<kind> for <person>", e.g. "Term life for Sam"), which home,
+ insurer, premium, how often, ends, renews, cash value, through work and notes are under "More details (optional)", shut for
+ a new policy, as on Legacy. The kind is a list, not chips (ten kinds do not fit chips on a phone).
++
++Fix round (c3 P3, P4, P10, P11): the kind is picked with chips (Life, Disability, Health, Home or renters, Car, Other; Other
++shows the full list). The third box is worded for the kind (`BENEFIT_ASK`: "What does it pay if you die?", "Most you would pay
++in a year (out-of-pocket maximum) (optional)", "Liability limit, per accident (optional)" ...) and needed only for life,
++disability and care (`PAYS_NEEDED`); every other kind saves with a premium alone, as before the review. The landlord line
++shows only for Home. No "Premiums a year" tile until a premium is typed; a row with none says "Add what it costs". A new
++policy passes `moreHeld: false`, so "Show every box in forms" opens the fold.
+diff --git a/modules/insurance/policies/view.js b/modules/insurance/policies/view.js
+index d6fe1e5..756cdae 100644
+--- a/modules/insurance/policies/view.js
++++ b/modules/insurance/policies/view.js
+@@ -11,9 +11,11 @@ let opened = null;    // the policy a link opened for editing (#/insurance/polic
+ // else under "More details (optional)", the name too (left empty it is "<kind> for <person>"; review 2026-11-26, p10-01:
+ // a twenty-box form with a required made-up name first and the one button 1,700 px down)
+ const FIELDS = (people, homes) => [
+-  { key: "kind", label: "What kind of insurance?", type: "select", options: Object.entries(KINDS).map(([value, k]) => ({ value, label: k.label })), help: "a home you rent to others needs a landlord policy, not a homeowners one" },
++  // the kind is picked with the chips drawn above the form (KIND_CHIPS); this list shows only after "Other" (c3 fix P10)
++  { key: "kind", label: "Other kinds", type: "select", options: Object.entries(KINDS).map(([value, k]) => ({ value, label: k.label })) },
+   { key: "personId", label: "Who is covered?", type: "select", options: [{ value: "", label: "Household / everyone" }, ...people.map((p) => ({ value: p.id, label: p.name }))] },
+-  { key: "benefit", label: "What does it pay if the worst happens?", type: "money", min: 0, help: "life: the death benefit; disability and care: the monthly benefit; home and landlord: the dwelling coverage; auto and umbrella: the liability limit; health: the out-of-pocket maximum" },
++  // worded per kind once drawn (BENEFIT_ASK), and needed only where it is the figure every page reads (PAYS_NEEDED; c3 fix P3)
++  { key: "benefit", label: "What does it pay if you die?", type: "money", min: 0, missing: "Type what it pays; the policy's papers say it." },
+   { key: "name", label: "Name", type: "text", placeholder: "e.g. Ana's 20-year term", help: "left empty, it is called by its kind and who it covers", more: true },
+   // which home a home or landlord policy insures (round 8 batch 6, landlord-2 and landlord-7: the pages paired them by list order)
+   homes.length ? { key: "accountId", label: "Which home", type: "select", options: [{ value: "", label: "Not tied to one home" }, ...homes.map((a) => ({ value: a.id, label: a.name || "Home" }))], help: "the home on Net worth this policy insures", more: true } : null,
+@@ -27,6 +29,21 @@ const FIELDS = (people, homes) => [
+   { key: "notes", label: "Notes", type: "textarea", rows: 2, more: true },
+ ].filter(Boolean);
+ 
++/** The kinds as chips, the common ones first; "Other" opens the full list (c3 fix P10: a list showing "Term life" hid car and
++ * health insurance). */
++export const KIND_CHIPS = [["term", "Life"], ["disability", "Disability"], ["health", "Health"], ["home", "Home or renters"], ["auto", "Car"]];
++/** The third box, in the words of each kind (c3 fix P3: "What does it pay if the worst happens?" asked a health policy for
++ * its out-of-pocket maximum, which is what the person pays). */
++export const BENEFIT_ASK = {
++  term: "What does it pay if you die?", whole: "What does it pay if you die?", disability: "What does it pay a month if you cannot work?",
++  ltc: "What does it pay a month for care?", health: "Most you would pay in a year (out-of-pocket maximum)", home: "How much it covers",
++  landlord: "How much the building is covered for", auto: "Liability limit, per accident", umbrella: "Liability limit", other: "What it pays",
++};
++/** The kinds whose pay-out is needed to add them: the figure Life insurance needs and Disability read. Every other kind saves
++ * with a premium alone, or with nothing but its kind, as before (c3 fix P3). */
++export const PAYS_NEEDED = ["term", "whole", "disability", "ltc"];
++export const benefitAsk = (kind) => `${BENEFIT_ASK[kind] ?? BENEFIT_ASK.other}${PAYS_NEEDED.includes(kind) ? "" : " (optional)"}`;
++
+ export function render(root, ctx) {
+   const { ui, fmt, store, plan } = ctx;
+   const cur = plan.meta.currency;
+@@ -43,7 +60,8 @@ export function render(root, ctx) {
+     ));
+   } else {
+     root.append(ui.card(null, ui.row(
+-      ui.stat("Premiums a year", money(d.premiumYearly), `${money(d.premiumMonthly)} a month`),
++      // no premium typed yet: no "$0 Premiums a year" tile (c3 fix P11)
++      d.premiumYearly > 0 ? ui.stat("Premiums a year", money(d.premiumYearly), `${money(d.premiumMonthly)} a month`) : null,
+       ...d.byPerson.filter((p) => p.life > 0 || p.disabilityMonthly > 0).map((p) => ui.stat(isYou(p.name) ? "Your life insurance" : `${p.name}: life insurance`, money(p.life), p.disabilityMonthly ? `disability ${money(p.disabilityMonthly)} a month` : "no disability insurance on file")),
+     )));
+   }
+@@ -60,6 +78,9 @@ export function render(root, ctx) {
+     formHost.append(ui.h("div", {},
+       ui.h("h2", {}, editing ? `Edit ${editing.name}` : "Add a policy"),
+       (() => { const f = ui.form(FIELDS(people, homes), { accountId: "", ...values }, (v) => {
++        // a new life, disability or care policy needs what it pays (the figure Life insurance needs reads); any other kind
++        // saves without it; a policy already on file keeps what it has (c3 fix P3)
++        if (!editing && PAYS_NEEDED.includes(v.kind) && !(v.benefit > 0)) return ui.fieldError?.(f.querySelector('[name="benefit"]'), "Type what it pays; the policy's papers say it.") ?? false;
+         const who = people.find((p) => p.id === v.personId)?.name;
+         const autoName = `${KINDS[v.kind]?.label ?? "Policy"}${who ? ` for ${who}` : ""}`;
+         const clean = { name: String(v.name ?? "").trim() || (editing?.name ?? autoName), kind: v.kind, personId: v.personId || "", insurer: (v.insurer ?? "").trim(), benefit: v.benefit ?? 0, premium: v.premium ?? 0, period: v.period || "monthly", endDate: v.endDate || "", renewalDate: v.renewalDate || "", cashValue: v.kind === "whole" ? (v.cashValue ?? 0) : null, throughWork: !!v.throughWork, notes: v.notes ?? "" };
+@@ -75,11 +96,29 @@ export function render(root, ctx) {
+           else p.insurance.policies.push(put({ id: ui.uid() }));
+         });
+         editing = null;
+-      }, { moreOpen: editing ? undefined : false, submitLabel: editing ? "Save changes" : "Add this policy", resetAfter: !editing, onCancel: (editing || d.count > 0) ? () => { editing = null; showForm = false; drawForm(); } : null });
+-        // "Which home" shows only for a home or landlord policy
++      }, { moreHeld: editing ? undefined : false, submitLabel: editing ? "Save changes" : "Add this policy", resetAfter: !editing, onCancel: (editing || d.count > 0) ? () => { editing = null; showForm = false; drawForm(); } : null });
++        // "Which home" shows only for a home or landlord policy; the third box is worded for the kind and needed only for
++        // life, disability and care; the kind is picked with chips, the full list only after "Other" (c3 fixes P3, P10)
+         const kind = f.querySelector('[name="kind"]'), which = f.querySelector('[name="accountId"]')?.closest("label");
+-        const show = () => { if (which) which.style.display = HOME_KINDS.includes(kind?.value) ? "" : "none"; };
+-        kind?.addEventListener("change", show); show();
++        const kindLab = kind?.closest("label"), pays = f.querySelector('[name="benefit"]'), paysLab = pays?.closest("label")?.querySelector(".field-label");
++        const landlordLine = ui.h("p", { class: "muted small", style: { margin: "4px 0 0" } }, "A home you rent to others needs a landlord policy, not a homeowners one.");
++        let showList = !!editing && !KIND_CHIPS.some(([k]) => k === editing.kind);
++        const chipFor = ([k, label]) => ui.h("button", { type: "button", class: "chip", "data-kind": k, onClick: () => { if (kind) kind.value = k; showList = false; show(); } }, label);
++        const chips = ui.h("div", { class: "chips", role: "group", "aria-label": "What kind of insurance?" }, ...KIND_CHIPS.map(chipFor),
++          ui.h("button", { type: "button", class: "chip", "data-kind": "other", onClick: () => { showList = true; show(); kind?.focus?.(); } }, "Other"));
++        const show = () => {
++          const k = kind?.value ?? "term";
++          if (which) which.style.display = HOME_KINDS.includes(k) ? "" : "none";
++          if (kindLab) kindLab.style.display = showList ? "" : "none";
++          landlordLine.style.display = k === "home" ? "" : "none";
++          if (paysLab) paysLab.textContent = benefitAsk(k);
++          if (pays) { if (PAYS_NEEDED.includes(k)) pays.setAttribute("required", ""); else pays.removeAttribute("required"); }
++          const picked = showList ? "other" : KIND_CHIPS.some(([c]) => c === k) ? k : "other";
++          for (const c of chips.childNodes ?? []) { const on = c.dataset?.kind === picked; c.classList?.toggle("on", on); c.setAttribute?.("aria-pressed", on ? "true" : "false"); }
++        };
++        kind?.addEventListener("change", show);
++        f.prepend?.(ui.h("div", { class: "field" }, ui.h("span", { class: "field-label" }, "What kind of insurance?"), chips, landlordLine));
++        show();
+         return f; })(),
+       editing ? ui.h("p", { style: { marginTop: "12px" } }, ui.button(`Remove ${editing.name}`, () => {
+         if (!ui.confirm(`Remove ${editing.name}?`)) return;
+@@ -112,7 +151,7 @@ export function render(root, ctx) {
+           ui.h("div", { class: "t" }, x.name, x.ended ? ui.h("span", { class: "pill" }, "ended") : x.renewsSoon ? ui.h("span", { class: "pill warn" }, "renews soon") : null),
+           ui.h("div", { class: "d" }, [x.kindLabel, x.accountId && homes.some((a) => a.id === x.accountId) ? `insures ${homes.find((a) => a.id === x.accountId).name}` : x.personName, x.insurer, Number(x.benefit) > 0 ? `${x.benefitLabel.toLowerCase()} ${money(x.benefit)}` : null, x.cashValue ? `cash value ${money(x.cashValue)}` : null].filter(Boolean).join(" · ")),
+           x.flags.length ? ui.h("div", { class: "d", style: { color: "var(--warn)" } }, x.flags.join("; ")) : null),
+-        ui.h("span", { class: "st amount" }, ...(x.premiumYearly > 0 ? [ui.h("div", {}, money(x.premiumYearly)), ui.h("div", { class: "muted small" }, "a year")] : [ui.h("div", { class: "muted small" }, x.throughWork ? "paid by work" : "no premium")]), ui.h("div", { class: "muted small" }, "Edit ›"))))));
++        ui.h("span", { class: "st amount" }, ...(x.premiumYearly > 0 ? [ui.h("div", {}, money(x.premiumYearly)), ui.h("div", { class: "muted small" }, "a year")] : [ui.h("div", { class: "muted small" }, x.throughWork ? "paid by work" : "Add what it costs")]), ui.h("div", { class: "muted small" }, "Edit ›"))))));
+     }
+     card.append(ui.h("p", { class: "muted small" }, "Tap a policy to change it."), out, formHost);
+     root.append(card);
+diff --git a/modules/retirement/annuities/README.md b/modules/retirement/annuities/README.md
+index 091a48b..4ef41f0 100644
+--- a/modules/retirement/annuities/README.md
++++ b/modules/retirement/annuities/README.md
+@@ -55,10 +55,11 @@ spending holds is no longer an income from the year after its payoff ("loan back
+ ## Before the plan can run (usability review 2026-11-26)
+ 
+ While the plan lacks a person, an account or a spending figure, the page shows the shared block of
+-`modules/retirement/needs.js` (`needsFirst` / `needButtons`): a short heading ("First, 3 things", "2 things to go",
+-"1 thing to go"), one button for the first thing missing ("Add the people in your home ›", "Add what you own ›",
++`modules/retirement/needs.js` (`needsFirst` / `needButtons`): a short heading ("This page needs 3 things first", "1 of 3 done",
++"2 of 3 done"), one button for the first thing missing ("Add the people in your home ›", "Add what you own ›",
+ "Add what you'll spend ›"), and the checklist "Who lives here", "What you own", "What you spend" with the done lines
+-ticked and the others quiet links. The old list of what is missing is not drawn beside it.
++ticked and the others links (the first one highlighted; with one thing left no checklist, only "2 of 3 done" and its
++button: c3 fix P15). The old list of what is missing is not drawn beside it.
+ 
+ ## First view (usability review 2026-11-26, p7-annuities-form-first)
+ 
+@@ -67,3 +68,6 @@ only "You pay" and "It pays a month", with "See what it does" as its button. The
+ ...), the insurer, whose life, from what age, joint life and rising with prices are under "More details (optional)",
+ shut for a new quote. What an annuity is moved into "Good to know". Once a quote exists the first view is its answer card
+ and the form waits behind "+ Add another quote".
++
++Fix round (c3 P4): a new quote passes `moreHeld: false` to the form kit (the boxes under "More details (optional)" hold only
++the page's own defaults), so "Show every box in forms" and the person's own tap open the fold, and it stays shut otherwise.
+diff --git a/modules/retirement/annuities/view.js b/modules/retirement/annuities/view.js
+index 9e45ed9..bf6a1cb 100644
+--- a/modules/retirement/annuities/view.js
++++ b/modules/retirement/annuities/view.js
+@@ -98,6 +98,8 @@ export function render(page, ctx) {
+       formHost.innerHTML = "";
+       if (!open && !editing) { formHost.append(ui.button("+ Add another quote", () => drawForm(true), { class: "secondary" })); return; }
+       formHost.append(...[ui.h("h2", {}, editing ? `Change ${editing.name}` : "Add a quote"), ui.form(fields, editing ? { ...editing } : { personId: people.find((p) => p.role === "self")?.id ?? "", startAge: 65 }, (v) => {
++        // the two figures make a quote; without them nothing is saved (the kit holds the form at the empty box)
++        if (!(v.premium > 0) || !(v.monthly > 0)) return false;
+         const clean = { name: String(v.name ?? "").trim() || (editing ? editing.name : nextName()), insurer: (v.insurer ?? "").trim(), personId: v.personId, premium: v.premium ?? 0, monthly: v.monthly ?? 0, startAge: v.startAge ?? 65, joint: !!v.joint, cola: !!v.cola };
+         if (!clean.name) return;
+         pending = editing ? "Changes saved." : `${clean.name} added.`;
+@@ -107,7 +109,7 @@ export function render(page, ctx) {
+           if (id) { const i = p.retirement.annuities.findIndex((y) => y.id === id); if (i >= 0) p.retirement.annuities[i] = { ...p.retirement.annuities[i], ...clean }; }
+           else p.retirement.annuities.push({ id: ui.uid(), ...clean });
+         });
+-      }, { moreOpen: editing ? undefined : false, submitLabel: editing ? "Save changes" : "See what it does", resetAfter: !editing, onCancel: (editing || d.quotes.length) ? () => { editing = null; drawForm(false); } : null }),
++      }, { moreHeld: editing ? undefined : false, submitLabel: editing ? "Save changes" : "See what it does", resetAfter: !editing, onCancel: (editing || d.quotes.length) ? () => { editing = null; drawForm(false); } : null }),
+       editing ? ui.h("p", { style: { marginTop: "12px" } }, ui.button(`Remove ${editing.name}`, () => {
+         if (!ui.confirm(`Remove ${editing.name}?`)) return;
+         const id = editing.id, name = editing.name; editing = null;
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 5edf88c..55e07be 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -29,7 +29,7 @@
+   "estate/legacy": {"plan":{"boxes":3}},
+   "goals/education": {"plan":{"words":180,"figs":14},"empty":{"figs":3}},
+   "goals/goals": {"plan":{"figs":21}},
+-  "goals/house": {"plan":{"words":300,"figs":22,"boxes":5},"empty":{"words":220,"figs":12}},
++  "goals/house": {"plan":{"words":250,"figs":20},"empty":{"words":180,"figs":10}},
+   "goals/prioritizer": {"plan":{"figs":15}},
+   "household/calendar": {"plan":{"words":310}},
+   "household/people": {"empty":{"words":120,"boxes":7}},
+@@ -37,13 +37,12 @@
+   "insurance/health": {"plan":{"words":260,"boxes":8},"empty":{"words":260,"figs":5,"boxes":8}},
+   "insurance/life-needs": {"plan":{"words":390,"figs":15}},
+   "insurance/ltc": {"plan":{"words":310,"figs":11},"empty":{"words":120}},
+-  "insurance/policies": {"plan":{"boxes":11},"empty":{"words":180,"boxes":11}},
+   "insurance/property": {"plan":{"words":170},"empty":{"words":110}},
+   "insurance/term-vs-permanent": {"plan":{"words":210,"boxes":7},"empty":{"words":210,"figs":2,"boxes":7}},
+   "investments/backtest": {"plan":{"words":220,"figs":17},"empty":{"words":220,"figs":17}},
+   "investments/crypto": {"plan":{"boxes":6},"empty":{"words":110,"boxes":6}},
+   "investments/glide-path": {"empty":{"words":110,"figs":2}},
+-  "investments/limits": {"plan":{"words":430,"figs":32},"empty":{"words":300,"figs":11}},
++  "investments/limits": {"plan":{"words":280,"figs":23}},
+   "investments/risk": {"plan":{"words":200,"figs":15},"empty":{"words":170,"figs":11,"tiles":4}},
+   "overview/alerts": {"plan":{"words":270},"empty":{"words":120}},
+   "overview/benchmarks": {"plan":{"words":340,"figs":28}},
+@@ -59,20 +58,17 @@
+   "property/renovation": {"plan":{"words":380,"figs":30,"boxes":3},"empty":{"words":260,"figs":13,"tiles":2}},
+   "property/rent-vs-buy": {"plan":{"words":270,"figs":15,"boxes":5},"empty":{"words":270,"figs":15,"tiles":2}},
+   "property/vehicles": {"plan":{"figs":27}},
+-  "reports/annual-review": {"empty":{"words":190}},
+   "reports/export": {"empty":{"words":330}},
+-  "retirement/annuities": {"plan":{"boxes":6},"empty":{"words":130}},
+-  "retirement/buckets": {"plan":{"words":290,"figs":20},"empty":{"words":110}},
++  "retirement/buckets": {"plan":{"words":290,"figs":20}},
+   "retirement/healthcare": {"empty":{"words":130}},
+   "retirement/longevity": {"plan":{"words":250,"figs":15,"boxes":4}},
+   "retirement/medicare": {"plan":{"words":390,"figs":23},"empty":{"words":110,"figs":2}},
+-  "retirement/pensions": {"plan":{"boxes":8},"empty":{"words":160,"boxes":8}},
+   "retirement/roth-conversions": {"plan":{"words":310,"figs":22}},
+   "retirement/sequence-risk": {"plan":{"words":170,"figs":13}},
+   "retirement/social-security": {"plan":{"words":230,"figs":19,"boxes":2}},
+   "retirement/withdrawal-order": {"plan":{"words":180,"figs":10}},
+   "retirement/withdrawal-strategy": {"plan":{"words":310,"figs":13}},
+-  "scenarios/advisor-plan": {"plan":{"words":210,"boxes":16},"empty":{"words":140}},
++  "scenarios/advisor-plan": {"plan":{"words":210,"boxes":16},"empty":{"words":110}},
+   "scenarios/goal-seek": {"plan":{"words":300,"figs":17}},
+   "scenarios/sensitivity": {"plan":{"words":180,"figs":19}},
+   "scenarios/stress-tests": {"plan":{"words":210,"parts":13}},
+@@ -82,8 +78,8 @@
+   "system/help": {"plan":{"words":310},"empty":{"words":310}},
+   "system/settings": {"plan":{"words":220},"empty":{"words":200},"checks":{"S5":4}},
+   "taxes/brackets": {"plan":{"words":270,"figs":60,"tiles":7},"empty":{"words":120,"figs":20}},
+-  "taxes/capital-gains": {"plan":{"words":410,"figs":36,"boxes":6,"tiles":7},"empty":{"words":260,"figs":19}},
+-  "taxes/estimated": {"plan":{"words":270,"figs":16,"boxes":4}},
++  "taxes/capital-gains": {"plan":{"words":300,"figs":19,"boxes":4},"empty":{"words":260,"figs":19}},
++  "taxes/estimated": {"plan":{"words":260,"figs":15}},
+   "taxes/hsa-fsa": {"plan":{"boxes":4},"empty":{"words":130}},
+   "taxes/withholding": {"plan":{"words":190}},
+   "transactions/statements": {"empty":{"words":130}}
+diff --git a/tests/uc-c3-empty-pages.test.mjs b/tests/uc-c3-empty-pages.test.mjs
+index c4787be..8d4d45d 100644
+--- a/tests/uc-c3-empty-pages.test.mjs
++++ b/tests/uc-c3-empty-pages.test.mjs
+@@ -25,24 +25,24 @@ const filledOf = (L, root) => {
+ };
+ let L = null, n = 0;
+ /** A page drawn as the first-view check draws it (its compute, run here; heavy pages too), for a plan. */
+-async function drawn(key, plan) {
++async function drawn(key, plan, opts = {}) {
+   L = L ?? await import("../qa/first-view-lib.mjs");
+   const app = await L.loadApp();
+   const who = `c3_${++n}`;
+   app.plans[who] = plan ? migrate(structuredClone(plan)) : migrate(emptyPlan());
+-  const d = await L.draw(key, who);
++  const d = await L.draw(key, who, opts);
+   assert.ok(!d.error, `${key}: ${d.error}`);
+   return { root: d.root, text: textOf(d.root), filled: filledOf(L, d.root) };
+ }
+ 
+ // ---- 1. p7-empty-prereq-wall, p8-empty-four-chips: one block on every retirement page that cannot answer yet -----------------
+ import { needButtons, needsHead, needKey, NEEDS } from "../modules/retirement/needs.js";
+-const NEED_PAGES = ["retirement/cash-flow", "retirement/withdrawal-order", "retirement/roth-conversions", "retirement/withdrawal-strategy", "retirement/sequence-risk", "retirement/buckets", "retirement/early-access", "retirement/monte-carlo", "retirement/historical", "retirement/annuities", "scenarios/advisor-plan"];
++const NEED_PAGES = ["retirement/cash-flow", "retirement/withdrawal-order", "retirement/roth-conversions", "retirement/withdrawal-strategy", "retirement/sequence-risk", "retirement/buckets", "retirement/early-access", "retirement/monte-carlo", "retirement/historical", "retirement/annuities", "scenarios/advisor-plan", "scenarios/stress-tests", "scenarios/goal-seek"];
+ 
+ test("needs.js: the heading counts what is left; the three lines in the order a newcomer types them", () => {
+-  assert.equal(needsHead(3), "First, 3 things");
+-  assert.equal(needsHead(2), "2 things to go");
+-  assert.equal(needsHead(1), "1 thing to go");
++  assert.equal(needsHead(3), "This page needs 3 things first");
++  assert.equal(needsHead(2), "1 of 3 done");
++  assert.equal(needsHead(1), "2 of 3 done");
+   assert.deepEqual(NEEDS.map((x) => x.line), ["Who lives here", "What you own", "What you spend"]);
+   assert.equal(needKey("the plan is longer than the history on file"), null);
+ });
+@@ -51,21 +51,35 @@ test("an empty plan: every retirement page shows one filled 'Add the people in y
+   for (const key of NEED_PAGES) {
+     const r = await drawn(key, null);
+     assert.deepEqual(r.filled, ["Add the people in your home ›"], `${key}: ${r.filled}`);
+-    for (const w of ["First, 3 things", "Who lives here", "What you own", "What you spend"]) assert.ok(r.text.includes(w), `${key}: "${w}" missing in ${r.text.slice(0, 300)}`);
++    for (const w of ["This page needs 3 things first", "Who lives here", "What you own", "What you spend"]) assert.ok(r.text.includes(w), `${key}: "${w}" missing in ${r.text.slice(0, 300)}`);
+     assert.doesNotMatch(r.text, /a birth date on the People page|It needs the same answers|Type what you'll spend|Expenses ›/, key);
+   }
+ });
+ 
+-test("Sam half way through the questions: '1 thing to go', the one button is what is left, the done lines are ticked", async () => {
++test("Sam half way through the questions: '2 of 3 done' and the one button, no checklist for one ask (c3 fix P15)", async () => {
+   for (const key of ["retirement/cash-flow", "retirement/buckets", "retirement/sequence-risk"]) {
+     const r = await drawn(key, samMid());
+     assert.deepEqual(r.filled, ["Add what you'll spend ›"], key);
+-    assert.match(r.text, /1 thing to go/, key);
+-    const done = r.root.all().filter((e) => e.tagName === "LI" && e.classList.contains("done")).map((e) => textOf(e));
+-    assert.deepEqual(done.map((t) => t.replace(/\W*done$/, "").replace(/^\W+/, "").trim()), ["Who lives here", "What you own"], key);
++    assert.match(r.text, /2 of 3 done Add what you'll spend ›/, key);
++    assert.ok(!r.root.all().some((e) => e.tagName === "OL" && e.getAttribute("aria-label") === "What this page needs"), `${key}: no checklist for one thing left`);
+   }
+ });
++test("needButtons: every line still to do is a link, the highlighted first one too; done lines are ticked (c3 fix P15)", async () => {
++  const ui = await import("../core/ui/dom.js");
++  const b = needButtons(ui, ["your accounts on the Net worth page", "what you plan to spend in retirement"]);
++  const lis = b.querySelectorAll("li");
++  assert.equal(lis[0].className, "done");
++  assert.equal(lis[1].className, "next");
++  assert.equal(lis[1].querySelector("a")?.getAttribute("href"), "#/balance/net-worth", "the highlighted row is a link, not dead");
++  assert.ok(lis[2].querySelector("a"));
++  assert.equal(b.querySelector("p").textContent, "1 of 3 done");
++});
+ 
++test("Financial independence with no spending: one sentence and one filled 'Add what you spend', no list (c3 fix P6)", async () => {
++  const r = await drawn("retirement/fire", null);
++  assert.match(r.text, /Financial independence The savings that could pay your living costs without a paycheck\. It needs what you spend first\. Add what you spend ›/);
++  assert.deepEqual(r.filled, ["Add what you spend ›"]);
++});
+ test("needButtons: quiet makes the one button outlined; a list nothing is typed for gives no block", async () => {
+   const ui = await import("../core/ui/dom.js");
+   const q = needButtons(ui, ["your accounts on the Net worth page"], { quiet: true });
+@@ -77,12 +91,13 @@ test("needButtons: quiet makes the one button outlined; a list nothing is typed
+ // ---- 2. p6-limits-blank: no verdict for a plan with nobody in it or no pay ---------------------------------------------------
+ test("Contribution limits: an empty plan asks for the people, one filled button, no Roth verdict; a plan with an adult and no pay asks for the pay", async () => {
+   const e = await drawn("investments/limits", null);
+-  assert.match(e.text, /^Add who earns the money to see your room Limits are per person, and the Roth one depends on income\. Add the people in your home › 3 more limits/);
++  assert.match(e.text, /^Add who earns the money to see your room Limits are per person, and the Roth one depends on income\. Add the people in your home › This year's limits/);
+   assert.deepEqual(e.filled, ["Add the people in your home ›"]);
+   assert.doesNotMatch(e.text, /Roth IRA directly|Under the income limit/);
+   const noPay = migrate(emptyPlan()); noPay.household.people = [{ id: "a", name: "Riley", role: "self", birthDate: "1995-04-02" }];
+   const n2 = await drawn("investments/limits", noPay);
+   assert.deepEqual(n2.filled, ["Add your pay ›"]);
++  assert.match(n2.text, /^Add your pay to see your room /);
+   assert.doesNotMatch(n2.text, /Roth IRA directly/);
+ });
+ test("Contribution limits with a plan: the hero is the answer; the 529, FSA and gift text and the Roth rules are one quiet row each", async () => {
+@@ -110,7 +125,7 @@ test("Estimated payments: nothing withheld or paid typed -> the question and two
+ test("Estimated payments: after 'No, none' (withheld 0, typed) the page says behind, and 'nothing withheld yet', never '$0 withheld'", async () => {
+   const p = migrate(retiredCouplePlan(T)); p.taxes.thisYear = { ...(p.taxes.thisYear ?? {}), withheld: 0, withheldTyped: true };
+   const r = await drawn("taxes/estimated", p);
+-  assert.match(r.text, /^\$1,241 behind: pay it now 2026: about \$1,839 of federal tax and nothing withheld yet\./);
++  assert.match(r.text, /^\$1,241 behind: pay it now You said no tax was taken out\. Change 2026: about \$1,839 of federal tax and nothing withheld yet\./);
+   const f = await drawn("taxes/estimated", migrate(freelancerPlan()));
+   assert.doesNotMatch(f.text, /only \$0 withheld/);
+ });
+@@ -133,24 +148,39 @@ test("Withholding check: a year with nothing withheld says 'nothing withheld yet
+ 
+ // ---- 4. p2-forecast-alarm-on-nothing: no "Short on" built on two tax lines -------------------------------------------------------
+ import { thinForecast, THIN_HEAD } from "../modules/cashflow/forecast/view.js";
+-test("Forecast: no payday on a known day or fewer than three dated items -> 'Not enough to go on yet' with two rows; the figures one tap away", async () => {
++test("Forecast (freelancer: pay, no bills but the app's tax lines) -> 'Not enough to go on yet', one row for what is missing; the figures one tap away without their headline", async () => {
+   const r = await drawn("cashflow/forecast", migrate(freelancerPlan()));
+   assert.equal(THIN_HEAD, "Not enough to go on yet");
+-  assert.match(r.text, /^Not enough to go on yet The forecast needs your payday and your bills to see ahead\. When are you paid\? (Nothing comes in on a known day yet )?› Add your bills ›/);
++  assert.match(r.text, /^Not enough to go on yet (Your pay is in\. Add your bills to see the lows\. Add your bills|The forecast needs your payday and your bills to see ahead\. When are you paid\? › Add your bills) ›/);
+   assert.doesNotMatch(r.text, /Short on/);
+-  const hrefs = r.root.all().filter((e) => e.tagName === "A" && e.classList.contains("row-link")).map((e) => e.getAttribute("href"));
+-  assert.deepEqual(hrefs.slice(0, 2), ["#/cashflow/income", "#/cashflow/expenses"]);
++  const hrefs = r.root.all().filter((e) => e.tagName === "A" && e.classList.contains("step-link")).map((e) => e.getAttribute("href"));
++  assert.ok(hrefs.includes("#/cashflow/expenses"));
+   const fig = r.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "figures");
+   assert.ok(fig && !fig.hasAttribute("open"));
+ });
++test("Forecast: pay on file and no bills -> only 'Add your bills' (c3 fix P5); pay and one bill -> the calm forecast", async () => {
++  const sam = await drawn("cashflow/forecast", samMid());
++  assert.match(sam.text, /^Not enough to go on yet Your pay is in\. Add your bills to see the lows\. Add your bills ›/);
++  assert.doesNotMatch(sam.text, /When are you paid/);
++  const p = samMid(); p.expenses = [{ id: "rent", name: "Rent", amount: 900, period: "monthly", category: "housing", essential: true }];
++  const one = await drawn("cashflow/forecast", p);
++  assert.match(one.text, /^Cash-flow forecast The lowest point in the next 90 days is /);
++});
+ test("Forecast: a full plan keeps its answer; thinForecast reads compute's own output", async () => {
+   const r = await drawn("cashflow/forecast", fam());
+   assert.match(r.text, /^Cash-flow forecast The lowest point in the next 90 days is /);
+   assert.equal(thinForecast({ hasData: false }), null);
+   const day = (amount) => ({ events: [{ amount }] });
+-  assert.deepEqual(thinForecast({ hasData: true, sources: { found: 0, planned: 5 }, days: [day(-100)] }), { noPay: true, items: 5 });
+-  assert.deepEqual(thinForecast({ hasData: true, sources: { found: 1, planned: 1 }, days: [day(900)] }), { noPay: false, items: 2 });
+-  assert.equal(thinForecast({ hasData: true, sources: { found: 2, planned: 1, fromDebts: 0 }, days: [day(900), day(-50)] }), null);
++  assert.deepEqual(thinForecast({ hasData: true, days: [day(-100)] }), { noPay: true, noBills: false });
++  assert.deepEqual(thinForecast({ hasData: true, days: [day(900)] }), { noPay: false, noBills: true });
++  assert.deepEqual(thinForecast({ hasData: true, days: [day(900), { events: [{ amount: -300, tax: true }] }] }), { noPay: false, noBills: true }, "the app's own tax lines are not bills");
++  assert.equal(thinForecast({ hasData: true, days: [day(900), day(-50)] }), null);
++});
++test("Forecast: inside 'The figures' no second headline (c3 fix P16) and no bare px size in the view (G4)", async () => {
++  const fs = await import("node:fs");
++  const src = fs.readFileSync(new URL("../modules/cashflow/forecast/view.js", import.meta.url), "utf8");
++  assert.doesNotMatch(src, /fontSize: "\d+px"/);
++  assert.match(src, /drawFull\(holder, false\)/);
+ });
+ 
+ // ---- 5. p1-02: no grade for a plan with no spending, or two parts that cannot be measured ----------------------------------------
+@@ -159,11 +189,13 @@ import { notYetWords } from "../modules/overview/health-score/view.js";
+ test("Plan health: Sam half way through (no spending) has no score; the line and the one button lead to Expenses", () => {
+   const d = healthOf(samMid(), { today: T });
+   assert.equal(d.scored, true, "scored stays what it was: the parts are worked out");
+-  assert.deepEqual(d.notYet, { spending: true, parts: ["cushion", "saving", "retirement"] });
++  assert.deepEqual(d.notYet, { spending: true, parts: ["cushion", "saving", "retirement", "protection"] });
+   assert.deepEqual(notYetWords(d), { line: "Your score appears once the plan knows what you spend. One figure does it.", href: "#/cashflow/expenses", go: "Add what goes out ›" });
+ });
+-test("Plan health: a full plan and one missing figure keep their score (one cause is counted once)", () => {
+-  for (const p of [fam(), migrate(retiredCouplePlan(T)), migrate(P.finishSetup("sam", P.sam(T), T)), migrate(P.finishSetup("patLee", P.patLee(T), T))]) assert.equal(healthOf(p, { today: T }).notYet, undefined);
++test("Plan health: a full plan and one part not measured keep their score", () => {
++  for (const p of [fam(), migrate(retiredCouplePlan(T)), migrate(P.finishSetup("patLee", P.patLee(T), T))]) assert.equal(healthOf(p, { today: T }).notYet, undefined);
++  // (c3 fix P2, on purpose: Sam at the end of the questions has Retirement and Protection both "Not scored yet", so no score)
++  assert.deepEqual(healthOf(migrate(P.finishSetup("sam", P.sam(T), T)), { today: T }).notYet, { spending: false, parts: ["retirement", "protection"] });
+ });
+ test("Plan health: two parts that cannot be measured, with spending in the plan -> they are named, with the first one's step", () => {
+   const d = { notYet: { spending: false, parts: ["cushion", "debt"] }, parts: [
+@@ -185,8 +217,8 @@ import { GATE } from "../modules/reports/annual-review/view.js";
+ import { compute as annualOf } from "../modules/reports/annual-review/compute.js";
+ test("Year in review: an empty plan gets the reports' gate, one button, no print, no score", async () => {
+   const r = await drawn("reports/annual-review", null);
+-  assert.equal(GATE, "Your yearly review needs the basics first: your accounts on the Net worth page.");
+-  assert.match(r.text, /^Your year in review Your yearly review needs the basics first: your accounts on the Net worth page\. Add what you own ›/);
++  assert.equal(GATE, "This review needs the basics first: your accounts on the Net worth page.");
++  assert.match(r.text, /^Annual review pack This review needs the basics first: your accounts on the Net worth page\. Add what you own ›/);
+   assert.doesNotMatch(r.text, /out of 100|Print/);
+   assert.deepEqual(r.filled, ["Add what you own ›"]);
+ });
+@@ -217,14 +249,17 @@ test("Capital gains with a sale: the answer, the four figures and the what-if as
+ });
+ 
+ // ---- 8. p6-empty-hops: the first step is chosen by what is missing ----------------------------------------------------------------
+-import { firstAct, FIRST_LINE } from "../modules/investments/holdings/first.js";
++import { firstAct, firstLine, FIRST_LINE, NEXT_LINE } from "../modules/investments/holdings/first.js";
+ test("Investments: no investment account -> 'Add an investment account' to Net worth's add form; an account but no fund -> 'Type your first fund'", async () => {
+   assert.equal(FIRST_LINE, "Start with the account you invest in; then the funds inside it.");
+   assert.deepEqual(firstAct(migrate(emptyPlan())), { href: "#/balance/net-worth?add=investment", label: "Add an investment account ›" });
+   assert.deepEqual(firstAct(samMid()), { href: "#/balance/net-worth?add=investment", label: "Add an investment account ›" }, "a checking account is not one you invest in");
+   const f = fam(); f.holdings = [];
+   assert.deepEqual(firstAct(f), { href: "#/investments/holdings", label: "Type your first fund ›" });
+-  for (const key of ["investments/allocation", "investments/dividends", "investments/tax-lots", "investments/holdings"]) {
++  assert.equal(firstLine(f), NEXT_LINE, "an account in: the sentence says the funds come next (c3 fix P14)");
++  assert.equal(NEXT_LINE, "Your accounts are in. Now the funds inside them.");
++  // (c3 fix P14: the siblings ask the same way)
++  for (const key of ["investments/allocation", "investments/dividends", "investments/tax-lots", "investments/holdings", "investments/fees", "investments/asset-location", "investments/rebalance"]) {
+     const r = await drawn(key, null);
+     assert.ok(r.text.includes(FIRST_LINE), key);
+     assert.deepEqual(r.filled, ["Add an investment account ›"], key);
+@@ -233,17 +268,19 @@ test("Investments: no investment account -> 'Add an investment account' to Net w
+ });
+ 
+ // ---- 9. p8-pension-form-first: people first; four boxes, the rest behind "More details (optional)" ---------------------------
+-test("Pensions: nobody in the plan -> 'Pensions', one line, one filled 'Add who is in your home first', no form", async () => {
++test("Pensions: nobody in the plan -> 'Pensions', one line, one filled 'Add the people in your home' (the label every page uses), no form", async () => {
+   const r = await drawn("retirement/pensions", null);
+-  assert.match(r.text, /\} Pensions A pension is paid to a person in your home, so start there\. Add who is in your home first ›/);
+-  assert.deepEqual(r.filled, ["Add who is in your home first ›"]);
++  assert.match(r.text, /\} Pensions A pension is paid to a person in your home, so start there\. Add the people in your home ›/);
++  assert.deepEqual(r.filled, ["Add the people in your home ›"]);
+   assert.equal(r.root.all().filter((e) => e.tagName === "INPUT" || e.tagName === "SELECT").length, 0);
+ });
+-test("Pensions with people: four boxes on the first view, five behind 'More details (optional)'; a person past 65 starts at their age", async () => {
++test("Pensions with people: one line, four boxes on the first view, five behind a fold named for them; a person past 65 starts at their age", async () => {
+   const r = await drawn("retirement/pensions", migrate(retiredCouplePlan(T)));
++  // (c3 fix P9: one line in the hero, the fold named for what it holds)
++  assert.match(r.text, /Pensions Type the monthly amount from the pension's yearly statement; the plan counts it from the age it starts\. /);
+   const more = r.root.all().find((e) => e.tagName === "DETAILS" && e.classList.contains("form-more"));
+   assert.ok(more && !more.hasAttribute("open"));
+-  assert.match(textOf(more), /More details \(optional\)/);
++  assert.match(textOf(more), /Lump sum, survivor and raises \(optional\)/);
+   const outside = (e) => { for (let p = e.parentNode; p; p = p.parentNode) if (p === more) return false; return true; };
+   const boxes = r.root.all().filter((e) => (e.tagName === "INPUT" || e.tagName === "SELECT") && outside(e) && e.getAttribute("type") !== "hidden");
+   assert.equal(boxes.length, 4, boxes.map((b) => b.getAttribute("name")).join(","));
+@@ -275,30 +312,143 @@ test("Policies, none yet: 'What protects you?', one sentence, three boxes, the f
+   assert.deepEqual(r.filled, ["Add this policy"]);
+ });
+ 
++// ---- c3 fixes P3, P10, P11, P4: Policies picks the kind with chips, asks what it pays in the kind's words, needs it only for
++// life, disability and care, shows no $0 premium; "Show every box in forms" opens Policies' and Annuities' folds -------------
++test("Policies: the kind as chips (Other opens the list); a car policy saves with a premium alone; a life policy still needs what it pays", async () => {
++  const { renderPage } = await import("../qa/fixtures/fake-dom.mjs");
++  const url = new URL("../modules/insurance/policies/view.js", import.meta.url).href;
++  const plan = fam(); plan.insurance = { policies: [] };
++  const r = await renderPage(url, plan, T);
++  const chips = r.root.all().filter((e) => e.tagName === "BUTTON" && e.classList.contains("chip")).map((e) => textOf(e));
++  assert.deepEqual(chips, ["Life", "Disability", "Health", "Home or renters", "Car", "Other"]);
++  const kind = r.root.all().find((e) => e.tagName === "SELECT" && e.getAttribute("name") === "kind");
++  assert.equal(kind.closest("label").style.display, "none", "the full list waits behind Other");
++  const label = () => textOf(r.root.all().find((e) => e.tagName === "INPUT" && e.getAttribute("name") === "benefit").closest("label").querySelector(".field-label"));
++  assert.equal(label(), "What does it pay if you die?");
++  r.root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Health").click();
++  assert.equal(label(), "Most you would pay in a year (out-of-pocket maximum) (optional)");
++  r.root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Car").click();
++  assert.equal(kind.value, "auto");
++  r.root.all().find((e) => e.tagName === "INPUT" && e.getAttribute("name") === "premium").value = "120";
++  kind.closest("form").reset = () => {};   // (the stand-in document has no form reset)
++  kind.closest("form").dispatch("submit");
++  assert.equal(r.saved.length, 1, "a car policy with a premium and no pay-out figure is added");
++  assert.deepEqual([r.saved[0].insurance.policies[0].kind, r.saved[0].insurance.policies[0].premium, r.saved[0].insurance.policies[0].benefit], ["auto", 120, 0]);
++  const t = await renderPage(url, plan, T);
++  t.root.all().find((e) => e.tagName === "SELECT" && e.getAttribute("name") === "kind").closest("form").dispatch("submit");
++  assert.equal(t.saved.length, 0, "term life with no pay-out is not added");
++  r.root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Other").click();
++  assert.equal(kind.closest("label").style.display, "");
++});
++test("Policies after a quick add: no '$0 Premiums a year' tile; the row says 'Add what it costs'", async () => {
++  const plan = fam(); plan.insurance = { policies: [{ id: "q1", name: "Term life for Ana", kind: "term", personId: plan.household.people[0].id, benefit: 500000, premium: 0, period: "monthly" }] };
++  const r = await drawn("insurance/policies", plan);
++  assert.doesNotMatch(r.text, /Premiums a year/);
++  assert.match(r.text, /Add what it costs/);
++});
++test("'Show every box in forms' opens the folds of Policies and Annuities for a new item (c3 fix P4)", async () => {
++  // (the first-view check's own switch: draw(..., { boxes }) turns "Show every box in forms" on for that drawing)
++  const fold = async (key, plan, on) => (await drawn(key, plan, { boxes: on })).root.all().find((e) => e.tagName === "DETAILS" && e.classList.contains("form-more"));
++  const pol = fam(); pol.insurance = { policies: [] };
++  assert.ok((await fold("insurance/policies", pol, true)).hasAttribute("open"));
++  assert.ok(!(await fold("insurance/policies", pol, false)).hasAttribute("open"));
++  const ann = migrate(P.finishSetup("patLee", P.patLee(T), T));
++  assert.ok((await fold("retirement/annuities", ann, true)).hasAttribute("open"));
++  assert.ok(!(await fold("retirement/annuities", ann, false)).hasAttribute("open"), "shut by default although its boxes hold the page's own defaults");
++});
++
+ // ---- 12. p12-01: no literal dots inside a sentence while Goal seek works -----------------------------------------------------------
+ test("Goal seek: while the bad-run figure is worked out, one calm line and 'being worked out', never 'about ... a month'", async () => {
+   const { readFileSync } = await import("node:fs");
+   const { WAITING } = await import("../modules/scenarios/goal-seek/view.js");
+-  assert.equal(WAITING, "Working out how far each change can go... a few seconds.");
++  assert.equal(WAITING, "Working out how far each change can go");
++  assert.doesNotMatch(WAITING, /\.\.\.|…/, "no dots in the headline (c3 fix P13)");
+   const src = readFileSync(new URL("../modules/scenarios/goal-seek/view.js", import.meta.url), "utf8");
+   assert.doesNotMatch(src, /words\("\.\.\."\)|\}, "Checking your plan against bad years/);
+   assert.match(src, /"Even in a bad run of years:"\), " being worked out"/);
+ });
+ 
+ // ---- 13. p5-empty-confident-answers (goals/house): the invented home is called an example, one box makes it yours --------------
+-test("Home: an empty plan reads 'Example, not yours: a $370,000 home' under one box 'Price of the home you have in mind'; no '$0 set aside'", async () => {
++test("Home: an empty plan reads 'Example, not yours: a $370,000 home' under the price box, the monthly saving one tap away; no '$0 set aside'", async () => {
+   const r = await drawn("goals/house", null);
+-  assert.match(r.text, /Price of the home you have in mind \$ Type it and leave the box; the figures below follow\. Example, not yours: a \$[\d,]+ home/);
+-  assert.match(r.text, /When you get there Type what you can save a month to see when you get there\./);
+-  assert.doesNotMatch(r.text, /\$0 set aside/);
++  // (c3 fix P12: the monthly box beside the price, one button, the tile says it is an example, no stale "figures below" line)
++  assert.match(r.text, /Price of the home you have in mind \$ What you can save a month \(optional\) › Saved toward it a month \$ Work it out Example, not yours: a \$[\d,]+ home/);
++  assert.match(r.text, /When you get there Open “What you can save a month” above to see when you get there\./);
++  assert.doesNotMatch(r.text, /\$0 set aside|Put the home you have in mind in the figures below|leave the box/);
++  assert.deepEqual(r.filled, ["Work it out"]);
+   const fig = r.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "figures");
+   assert.ok(fig && !fig.hasAttribute("open"), "the other boxes wait one tap away");
++  const f = await drawn("goals/house", fam());
++  if (/What your income supports/.test(f.text)) assert.match(f.text, /An example home a month|This home a month/);
+ });
+-test("Home: leaving the price box saves the price as the figures' Work it out would", async () => {
++test("Home: 'Work it out' under the two boxes saves the price and the monthly saving", async () => {
+   const { renderPage } = await import("../qa/fixtures/fake-dom.mjs");
+   const r = await renderPage(new URL("../modules/goals/house/view.js", import.meta.url).href, emptyPlan(), T);
+-  const box = r.root.all().find((e) => e.tagName === "INPUT" && e.getAttribute("name") === "price-first");
+-  box.value = "410,000"; box.dispatch("change");
++  const box = (n) => r.root.all().find((e) => e.tagName === "INPUT" && e.getAttribute("name") === n);
++  box("firstPrice").value = "410,000"; box("firstMonthly").value = "900";
++  const form = box("firstPrice").closest("form");
++  form.dispatch("submit");
+   assert.equal(r.saved.length, 1);
+   assert.equal(r.saved[0].whatIfs.house.price, 410000);
++  assert.equal(r.saved[0].whatIfs.house.monthly, 900);
++});
++
++// ---- no figure moved ------------------------------------------------------------------------------------------------------------
++// The track changed three compute.js files, each only to add a field (Plan health score's notYet, Year in review's and Plan summary's health.notYet).
++// With those fields left out, both computes give byte-identical output to 0ab3d75 over every fixture plan, archetype and persona.
++// Every other page the track touched changed its view.js only.
++test("invariance: Plan health score, Year in review and Plan summary, without the new fields, are those of 0ab3d75 over 36 plans", async () => {
++  const fs = await import("node:fs");
++  const { digests } = await import("./uc-c3-invariance.mjs");
++  const was = JSON.parse(fs.readFileSync(new URL("./uc-c3-invariance.json", import.meta.url), "utf8")).plans;
++  const now = await digests(new URL("..", import.meta.url).pathname);
++  assert.ok(Object.keys(was).length >= 36);
++  assert.deepEqual(Object.keys(now), Object.keys(was));
++  for (const k of Object.keys(was)) assert.deepEqual(now[k], was[k], k);
++});
++
++// ---- c3 fix P1/G1: no page prints the score Plan health withholds ---------------------------------------------------------------
++import { compute as summaryOf } from "../modules/reports/plan-summary/compute.js";
++import { factSheet as criticSheet } from "../modules/ai/critic/compute.js";
++test("Plan summary and the AI helper's fact sheet: no score while Plan health shows 'No score yet'; a scored plan keeps it", async () => {
++  const s = summaryOf(samMid(), { today: T });
++  assert.equal(s.health.notYet, "spending");
++  const r = await drawn("reports/plan-summary", samMid());
++  assert.match(r.text, /Plan health: no score yet \(it needs what you spend\)\./);
++  assert.match(r.text, /Plan health: no score yet The score appears once the plan knows what you spend\./);
++  assert.doesNotMatch(r.text, /out of 100|Part Points/);
++  assert.match(criticSheet(samMid(), { today: T }).lines.join("\n"), /Plan health score: not worked out yet \(the plan has no spending\)\./);
++  assert.doesNotMatch(criticSheet(samMid(), { today: T }).lines.join("\n"), /\d+ of 100/);
++  const f = await drawn("reports/plan-summary", fam());
++  assert.match(f.text, /Plan health: \d+ out of 100 Part Points/);
++  assert.equal(summaryOf(fam(), { today: T }).health.notYet, undefined);
++});
++// ---- c3 fix P2: a grade never shows over two "Not scored yet" rows ------------------------------------------------------------------
++import { compute as healthOf2 } from "../modules/overview/health-score/compute.js";
++test("Plan health: spending in the plan but Retirement and Protection both 'Not scored yet' -> no score yet, both named", () => {
++  const p = samMid(); p.expenses = [{ id: "rent", name: "Rent", amount: 900, period: "monthly", category: "housing", essential: true }];
++  const d = healthOf2(p, { today: T });
++  assert.equal(d.parts.filter((x) => x.status === "unknown" && x.id !== "goals").length, 2);
++  assert.deepEqual(d.notYet, { spending: false, parts: ["retirement", "protection"] });
++  assert.equal(healthOf2(migrate(retiredCouplePlan(T)), { today: T }).notYet, undefined, "one part not measured keeps the score");
++});
++
++// ---- c3 fix P7, P17: "No, none" can be taken back on the page; the penalty hint waits for the answer ----------------------------
++test("Estimated payments: after 'No, none' a quiet 'Change' and an Undo in the green line put the question back", async () => {
++  const { renderPage } = await import("../qa/fixtures/fake-dom.mjs");
++  const url = new URL("../modules/taxes/estimated/view.js", import.meta.url).href;
++  const plan = migrate(retiredCouplePlan(T));
++  const r = await renderPage(url, plan, T);
++  assert.doesNotMatch(textOf(r.root), /Type last year's total tax/, "no penalty hint under the question");
++  r.root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "No, none").click();
++  const after = await renderPage(url, r.saved[0], T);
++  const t = textOf(after.root);
++  assert.match(t, /behind: pay it now You said no tax was taken out\. Change/);
++  assert.match(t, /Saved: nothing withheld this year\. .* Undo/);
++  after.root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Undo").click();
++  assert.deepEqual(after.saved.at(-1), plan, "Undo puts the plan back as it was");
++  const again = await renderPage(url, r.saved[0], T);
++  again.root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Change").click();
++  assert.equal(again.saved.at(-1).taxes.thisYear.withheldTyped, undefined);
++  assert.ok(textOf((await renderPage(url, again.saved.at(-1), T)).root).startsWith(ASK), "Change asks the question again");
+ });
+diff --git a/tests/uc-c3-invariance.json b/tests/uc-c3-invariance.json
+new file mode 100644
+index 0000000..b230bf9
+--- /dev/null
++++ b/tests/uc-c3-invariance.json
+@@ -0,0 +1,185 @@
++{
++ "note": "compute() digests of Plan health score, Year in review and Plan summary at 0ab3d75 (before track uc/c3), written by node tests/uc-c3-invariance.mjs <a checkout of 0ab3d75>",
++ "plans": {
++  "fixture card-gap-plan.mjs:cardGapPlan": {
++   "health": "6mtDstnDnuaK2CrMi4d4pu",
++   "annual": "3IIeXdCdAgKpNAfZ7iNaYz",
++   "summary": "8_JtGJbWc0cgvfMd4iEM3H"
++  },
++  "fixture debt-plan.mjs:debtPlan": {
++   "health": "6R03OpOiTRXuaq2AT6-eRC",
++   "annual": "r0dSGkqdpbzhbKLny8GzNS",
++   "summary": "BUNPs0xF4gZLFIQN4W-mbm"
++  },
++  "fixture family-plan.mjs:familyPlan": {
++   "health": "6mtDstnDnuaK2CrMi4d4pu",
++   "annual": "JE840e4CTC-vmL1nvsRTNe",
++   "summary": "8_JtGJbWc0cgvfMd4iEM3H"
++  },
++  "fixture guessed-plan.mjs:guessedPlan": {
++   "health": "RWK35jgs0PBOKA2ySrTJuH",
++   "annual": "N52fIqu5KxSyt1rEqoAmbt",
++   "summary": "m5aV6-YU_wqoQ4ALlmIPcb"
++  },
++  "fixture held-plan.mjs:heldPlan": {
++   "health": "s0uDSdAt1qiKXt09L72OTp",
++   "annual": "PtPoWSmWw9MU3TCDGK7fPg",
++   "summary": "92pUszpnKmRUK-yd1Ptwgf"
++  },
++  "fixture investments-plan.mjs:investmentsPlan": {
++   "health": "Aiy5C8oEcblkfvOeVV3Tcr",
++   "annual": "wMYgYBKjuOOfGpVYHzEh-t",
++   "summary": "Ud7WIZepPyy5F6objehCQP"
++  },
++  "fixture renter-debt-plan.mjs:renterDebtPlan": {
++   "health": "RXTlkhzcCnbnsStXbYGOgn",
++   "annual": "9vNGxq4vlR19FNLRaykLu7",
++   "summary": "vsqvayLzhV2MzuUMssyl4N"
++  },
++  "fixture renter-debt-plan.mjs:renterPayingExtraPlan": {
++   "health": "zxMjjCWCJszfNAGUeRXJ_c",
++   "annual": "g5fi4UVDwY6yAzkIJRRv3e",
++   "summary": "zyCaBLJcBbz3xpwSF0dUtt"
++  },
++  "fixture retired-couple-plan.mjs:retiredCouplePlan": {
++   "health": "kC4H6VgOkVmJAezU1NxW_E",
++   "annual": "pt7LHsr_bWQ1ZSx_ptxaRL",
++   "summary": "P1Pft3nFgCTaNii_pnClQA"
++  },
++  "fixture retirement-plan.mjs:retirementPlan": {
++   "health": "O_OQSxZDdoaE7hAOxMj5ji",
++   "annual": "_Nyam_PNPvrQ84vKrAkppY",
++   "summary": "oWfm-TJMjUwe1CL7O0u77m"
++  },
++  "fixture sample-plan.mjs:samplePlan": {
++   "health": "-OIwwXIg6lYrwAoyZnuQxC",
++   "annual": "kMhwNOSGYYGuqn944sxhBG",
++   "summary": "BUNPs0xF4gZLFIQN4W-mbm"
++  },
++  "fixture tax-plan.mjs:taxPlan": {
++   "health": "TI_Ba7eq0IMWS97se5jzaV",
++   "annual": "_Nyam_PNPvrQ84vKrAkppY",
++   "summary": "dc6qPygP4SZDG5ldkd5utE"
++  },
++  "fixture widow-plan.mjs:widowPlan": {
++   "health": "-mrC_4bJhWKwkKQTftrqIb",
++   "annual": "_FB8qwtNLSpNfzZ6OpJ9pu",
++   "summary": "u-S1EzF1ob3eJbZ9FPP6Fo"
++  },
++  "01-single-adult/base": {
++   "health": "I38_-1fqCgnFEY-ymiDRsc",
++   "annual": "sLIYHy1JJxrswF3Dtrx1ph",
++   "summary": "YeYm4hbSChhPupH_Vk3jVu"
++  },
++  "02-couple-no-kids/base": {
++   "health": "OSGlOcELstjCxcSddBRQIX",
++   "annual": "LBB6mrI3mKYQYpjZA7WXkb",
++   "summary": "v6k_wWx6eEpbERVg0dER4R"
++  },
++  "03-single-parent/base": {
++   "health": "QGzD1Q7ZjARPqZ1WsWB1-D",
++   "annual": "k37PMgAkh6iMwMZ7rArJmG",
++   "summary": "hVA_nyfv6x8uGfkLMn8z0T"
++  },
++  "04-two-parents/base": {
++   "health": "ISa5f6xZSUWXfhZrCQiYIj",
++   "annual": "yJZb7JQRDpF-OXfJ6QrbCy",
++   "summary": "kDy_G92xhxJADGdKgM-G8Y"
++  },
++  "05-stay-at-home-parent/base": {
++   "health": "BV8C-cwR3W-jM2l8lNZtU5",
++   "annual": "bVTucPfGRl1zZMwz7CIY1g",
++   "summary": "KOJvXp3MBBE-AnhqGrv5u7"
++  },
++  "06-blended-family/base": {
++   "health": "TWwmpOZjkGdSxNd2nfIwTF",
++   "annual": "FrMSO5aBd2n7MkYGbNqaCF",
++   "summary": "GdxGg_B93x8YnqRZjxBAF5"
++  },
++  "07-multigenerational/base": {
++   "health": "X-4z3jSAJlr9wpVtTHEZ5v",
++   "annual": "zAVF4X3H-5maVTPJOgj9OY",
++   "summary": "_xdijj-qUk71ZVutjNmt41"
++  },
++  "08-retired/base": {
++   "health": "nNnrhvTjuiyL-6Cr-CSX1f",
++   "annual": "vOcQOEeB3IAVWLoLuRAnD6",
++   "summary": "BAZnXHSWURV8s5nTIFLJl_"
++  },
++  "09-near-retirement/base": {
++   "health": "eZr_CzN_WfEI7iuQ-b2f6i",
++   "annual": "l1mtp-7AaNNjCUreSbUdZI",
++   "summary": "BGF6B_EnKXIsey77OdtQY_"
++  },
++  "10-student-and-starter/base": {
++   "health": "tGEuldpQnYFyLeDKd_h_eA",
++   "annual": "WXlPeEiH0BONKOcU8I0NA4",
++   "summary": "X2DpRTz1abMz13ZtZxwpPr"
++  },
++  "11-self-employed/base": {
++   "health": "GX-TyX10WyE8GknoWo3_9h",
++   "annual": "ezZksQefKWqP4YiiXeGw6A",
++   "summary": "-XUvJEuEIne24_SAdLuwts"
++  },
++  "12-high-net-worth/base": {
++   "health": "z6XpFshjazqIIJLNGcGNUQ",
++   "annual": "b9_HWVMyBfPfq49qz0T_AG",
++   "summary": "KXAVN3s6sKOMeb1qXgUWr4"
++  },
++  "13-in-crisis/base": {
++   "health": "Hh7ikHXsmj-LouvtRY7G4g",
++   "annual": "rsF_Fomynaxwa-kgs7o3s_",
++   "summary": "fKOmKFobS-JwD1qbWe8i1_"
++  },
++  "14-unusual-structures/base": {
++   "health": "MA1_fy24ORC47vmCgeibCi",
++   "annual": "laharVYZ0BSTYAFtfsQLtd",
++   "summary": "CQ7ByPKB0pFZe3fSnWB90_"
++  },
++  "persona sam": {
++   "health": "QKh-K3SESvpztMs4yZ0zNv",
++   "annual": "ASx0T4US8NOOx8Ovwsi6MM",
++   "summary": "_ZBHej2dqxH-0kmJccGZUl"
++  },
++  "persona sam half way": {
++   "health": "DsGIy0jg63HvEDqRmEw8II",
++   "annual": "lnVFgz_bTgpOm5uPGbSwr_",
++   "summary": "2xzT9t2EfzZEHn96ZvWcA0"
++  },
++  "persona jordan": {
++   "health": "A3hUtsG0KVC7ry1AhNLJJA",
++   "annual": "40Tby82RZ6R3lZgZgNtEE0",
++   "summary": "rwcAFZdoWb1SGa7qVWVJC1"
++  },
++  "persona jordan half way": {
++   "health": "JHrG3gxnWTWlVgrRq4ZK2X",
++   "annual": "KLCA0ZfCPvSCNQ4s90EMK7",
++   "summary": "QxV7FJ38PTR2EIMjjlxdfV"
++  },
++  "persona patLee": {
++   "health": "UREEvHvXmYvLSaJPxACUB8",
++   "annual": "FbK0D5VpDjXYq5WugLmDAy",
++   "summary": "oEitdgmLp1gu7B6qbl8ymZ"
++  },
++  "persona patLee half way": {
++   "health": "K0R2RFjuB4O-Y75BQgicor",
++   "annual": "fTunAMhzQs4rbfGU7rVzTn",
++   "summary": "x4qxOHf9pYuXOXMIaNLR-Q"
++  },
++  "persona ruth": {
++   "health": "6AL9ljo0F9y2o_svQHN5cR",
++   "annual": "PAC60-6Dan3FZqGJIuCUo8",
++   "summary": "2pxUGHZJgRurR85SSDzs1n"
++  },
++  "persona ruth half way": {
++   "health": "LD1ITER0uoHu1HxfjJK-dE",
++   "annual": "CsOfepZo3CofKecMfSby41",
++   "summary": "hFkH4ZX5n7cwlrg9gZPEfe"
++  },
++  "empty plan": {
++   "health": "Wxv2EADcDKZdX2MaYZmusa",
++   "annual": "xcGjUGtiaUEWh-h62ww2ll",
++   "summary": "BUNPs0xF4gZLFIQN4W-mbm"
++  }
++ }
++}
+diff --git a/tests/uc-c3-invariance.mjs b/tests/uc-c3-invariance.mjs
+new file mode 100644
+index 0000000..f2c3463
+--- /dev/null
++++ b/tests/uc-c3-invariance.mjs
+@@ -0,0 +1,40 @@
++// tests/uc-c3-invariance.mjs -- the plans and digests for tests/uc-c3-empty-pages.test.mjs's invariance block: compute() of
++// every compute.js track uc/c3 touched (Plan health score, Year in review, Plan summary), over the fixture plans, the qa/households
++// archetypes and the four personas (finished and half way), with the fields the track added left out.
++// `node tests/uc-c3-invariance.mjs <root>` prints the digests worked out with the code under <root> (the lead ran it on
++// 0ab3d75, the commit before the track, to write tests/uc-c3-invariance.json).
++import fs from "node:fs";
++import path from "node:path";
++import crypto from "node:crypto";
++import { pathToFileURL, fileURLToPath } from "node:url";
++
++export const T = "2026-11-16";
++export async function digests(root) {
++  const imp = (p) => import(pathToFileURL(path.join(root, p)).href);
++  const { migrate, emptyPlan } = await imp("core/schema/migrate.js");
++  const { compute: health } = await imp("modules/overview/health-score/compute.js");
++  const { compute: annual } = await imp("modules/reports/annual-review/compute.js");
++  const { compute: summary } = await imp("modules/reports/plan-summary/compute.js");
++  const { ARCHETYPES } = await imp("qa/households/lib/catalog.mjs");
++  const P = await imp("qa/fixtures/setup-personas.mjs");
++  const plans = [];
++  const dir = path.join(root, "qa/fixtures");
++  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith("-plan.mjs")).sort()) {
++    const m = await import(pathToFileURL(path.join(dir, f)).href);
++    for (const [n, fn] of Object.entries(m)) if (typeof fn === "function" && /Plan$/.test(n)) plans.push([`fixture ${f}:${n}`, () => fn(T)]);
++  }
++  for (const a of ARCHETYPES) plans.push([`${a.id}/base`, () => a.build()]);
++  for (const n of ["sam", "jordan", "patLee", "ruth"]) { plans.push([`persona ${n}`, () => P.finishSetup(n, P[n](T), T)]); plans.push([`persona ${n} half way`, () => P[n](T)]); }
++  plans.push(["empty plan", () => emptyPlan()]);
++  const dig = (v) => crypto.createHash("sha256").update(JSON.stringify(v) ?? "undefined").digest("base64url").slice(0, 22);
++  const run = (f) => { try { return f(); } catch (e) { return { threw: String(e.message) }; } };
++  const out = {};
++  for (const [name, mk] of plans) {
++    const h = run(() => { const d = health(migrate(mk()), { today: T }); if (d && typeof d === "object") delete d.notYet; return d; });
++    const a = run(() => { const d = annual(migrate(mk()), { today: T, year: 2026 }); if (d?.health) delete d.health.notYet; return d; });
++    const s = run(() => { const d = summary(migrate(mk()), { today: T }); if (d?.health) delete d.health.notYet; return d; });
++    out[name] = { health: dig(h), annual: dig(a), summary: dig(s) };
++  }
++  return out;
++}
++if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) console.log(JSON.stringify(await digests(process.argv[2] ?? "."), null, 1));
+-- 
+2.43.0
+

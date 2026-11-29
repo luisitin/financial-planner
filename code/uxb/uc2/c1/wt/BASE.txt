@@ -1,0 +1,7 @@
+worktree: $SP/uxb/uc2/c1/wt
+base (a commit on the shared branch): c4e226f
+head when packaged: 465dab0
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 1c00-bfea-5d49-3da8-47b5-f1dc-5538-2e22-5150-81d6
+  465dab0 Will the money last?: the age in the answer, months, a picture, chips that try a figure

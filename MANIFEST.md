@@ -1,6 +1,6 @@
-# Manifest (2026-11-29 08:21 UTC)
+# Manifest (2026-11-29 16:53 UTC)
 
-Shared branch tip when this was made: ac462b2; main: ac462b2
+Shared branch tip when this was made: c4e226f; main: c4e226f
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
@@ -59,70 +59,112 @@ tree: 9484-7559-eb3a-cc14-87dd-095d-9ab5-f626-9a75-44e8
 ### code/uxb/ub/b2/wt
 worktree: $SP/uxb/ub/b2/wt
 base (a commit on the shared branch): 43cb4f0
-head when packaged: 8fbba9a
+head when packaged: 14b075d
 commits above base: 10 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 926b-e5aa-0b10-047d-de8e-da2c-a208-2e46-f32a-efcb
-  8fbba9a Menu: the topic of what you own is 'Own and owe'
-  34e76ab Menu: 'Text size: Usual · Larger · Largest' under Hide amounts
-  96648e8 A save's line is said once: brought under the bar, or 'Saved.'
-  d23d69f Typing left behind is said on the next page
-  71c068d Path steps: one name, a slim strip, one filled button, a short note
-  15722e0 Saves name the guess that moved, or say nothing
-  11111cd Way on: never a link to the page itself, never twice
-  c7cf444 Menu: Debts under the topic Debt; 'What you own and owe'
+tree: 1bfe-8d13-e0cf-1b99-ed36-871f-2e5d-d932-3164-2d13
+  14b075d Menu: the topic of what you own is 'Own and owe'
+  0cda89f Menu: 'Text size: Usual · Larger · Largest' under Hide amounts
+  ff51bf5 A save's line is said once: brought under the bar, or 'Saved.'
+  1435524 Typing left behind is said on the next page
+  d840088 Path steps: one name, a slim strip, one filled button, a short note
+  e8e9462 Saves name the guess that moved, or say nothing
+  e1392b9 Way on: never a link to the page itself, never twice
+  7d73f7c Menu: Debts under the topic Debt; 'What you own and owe'
   0c59045 Search: Best matches first, and the plain words people type
   7365a01 Shell: no blank screen after Add or Remove on a list page
 
 ### code/uxb/ub/b3/wt
 worktree: $SP/uxb/ub/b3/wt
 base (a commit on the shared branch): 43cb4f0
-head when packaged: 7cd5861
+head when packaged: 6338b3c
 commits above base: 10 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 17 (uncommitted.diff, on top, git apply --index)
-tree: 3c9c-f673-fcb4-56fe-86cb-cd1e-a37e-92af-4997-530c
-  7cd5861 Your plan's tests follow its new words and order
-  55e7dc7 The retirement-match step asks in plain words
-  d4f5ce6 Your plan says the move for goals and the age for retirement
-  00353cf Your month on Your plan: one figure, one rounding, an answer on our guesses
-  85c5806 Your plan's dots match the Dashboard, with "(our guess)" beside them
-  c9601ee A goal nobody pays into is "not started", never "on track"
-  dd2a4ea Your plan says what the gaps wait for instead of "Nothing urgent"
-  f730ef8 Your plan: what to do next first, rows that read on a phone
-  456eec7 What to do next says the act, not a plan already saved
-  28f181e Two partners who are not married get two tax returns, not one
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 60b7-ab75-51b0-4926-da0e-d029-e046-deff-c9c4-2308
+  6338b3c Your plan's tests follow its new words and order
+  a2d5a8b The retirement-match step asks in plain words
+  0b60bea Your plan says the move for goals and the age for retirement
+  6f924c8 Your month on Your plan: one figure, one rounding, an answer on our guesses
+  c2cf212 Your plan's dots match the Dashboard, with "(our guess)" beside them
+  ba4a4eb A goal nobody pays into is "not started", never "on track"
+  5ab4c97 Your plan says what the gaps wait for instead of "Nothing urgent"
+  ef37c4d Your plan: what to do next first, rows that read on a phone
+  2bc21f8 What to do next says the act, not a plan already saved
+  64f3e3f Two partners who are not married get two tax returns, not one
 
 ### code/uxb/ub/b4/wt
 worktree: $SP/uxb/ub/b4/wt
 base (a commit on the shared branch): 43cb4f0
-head when packaged: 76398b1
+head when packaged: 710d439
 commits above base: 8 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 795e-3991-6500-4fcf-c7d0-021c-7d89-f310-3574-6013
-  76398b1 Dashboard: the retirement answer names its age; You own says when it is mostly our guess
-  a9dece7 Tests: the guesses page's Dashboard check reads the one decision
-  e66abf3 Dashboard: tiles say empty figures in words, one short line each
-  272e7fd Dashboard: the left-over row says only what it is after
-  61e7556 Dashboard: rows read on every phone
-  d9e37b5 Dashboard: one decision when the spending is missing
-  be8b135 Dashboard: one start on a new phone, no second walk
-  c3cba29 Dashboard: a phone is told its plan stays on this device
+tree: da57-ad72-3b55-1729-bf2a-0c69-aa37-295c-c851-e1b2
+  710d439 Dashboard: the retirement answer names its age; You own says when it is mostly our guess
+  c08dec7 Tests: the guesses page's Dashboard check reads the one decision
+  ef20a3d Dashboard: tiles say empty figures in words, one short line each
+  5f0eb66 Dashboard: the left-over row says only what it is after
+  1f49816 Dashboard: rows read on every phone
+  4c70bc8 Dashboard: one decision when the spending is missing
+  0f9c53d Dashboard: one start on a new phone, no second walk
+  9dff5e6 Dashboard: a phone is told its plan stays on this device
 
 ### code/uxb/uc/c1/wt
 worktree: $SP/uxb/uc/c1/wt
 base (a commit on the shared branch): 0ab3d75
-head when packaged: 0ab3d75
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: e1b2fe7
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: b472-df58-76d3-9615-50e5-b43a-11a5-d302-a62b-299b
+tree: c8cc-684a-6d3c-295f-0abd-bd22-d434-ebbe-e432-9252
+  e1b2fe7 Will the money last?: the age in the answer, months, a picture, chips that try a figure
 
 ### code/uxb/uc/c2/wt
 worktree: $SP/uxb/uc/c2/wt
 base (a commit on the shared branch): 0ab3d75
-head when packaged: 0ab3d75
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 0ad6865
+commits above base: 10 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: b472-df58-76d3-9615-50e5-b43a-11a5-d302-a62b-299b
+tree: a256-d9c4-7fae-5736-671d-06ab-9e5a-2958-3b4b-99a9
+  0ad6865 Your month: first-view checks, READMEs, tests that pinned the old pages
+  568e067 Income: one headline sentence; detail one tap away
+  3b596e8 Expenses: an empty page has one start
+  5b7fd44 Expenses: Just one number asks before it changes typed bills, with Undo
+  a8a2ab3 Expenses and Income: Remove with Undo; save notes repeat the figure
+  b07451f Expenses and Income: a short form, opened under the tapped row
+  21ecebf Expenses: one vocabulary for spending and must-pay bills
+  14554fe Expenses: a bill row says each thing once
+  1aa76e4 Expenses: Debts payments are rows; the list ends with its total
+  06d24f2 Expenses: the two folds become parts of one card
+
+### code/uxb/uc/c3/wt
+worktree: $SP/uxb/uc/c3/wt
+base (a commit on the shared branch): 0ab3d75
+head when packaged: 593f1c9
+commits above base: 14 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 0b33-eaa9-4d7a-7627-2186-bb07-4f07-665b-ed65-822f
+  593f1c9 Empty pages: first-view fixes, lowered counts and the invariance proof
+  2ceabcb Saving for a home: the invented home is called an example, one box makes it yours
+  7f072fa Goal seek: a calm waiting line, no dots inside a sentence about money
+  9b5ec6e Policies: three boxes and Add on the first screen, the rest folded
+  d9a9369 Annuities: one line and two boxes first, the rest folded
+  b5d81eb Pensions: people first, then four boxes with the rest folded
+  39fb9e7 Investment pages: one first step chosen by what is missing
+  c65b88e Capital gains: a question and the sale form before any sale, no $0 tiles
+  fd854bb Year in review: the reports' gate on an empty plan, no withheld score
+  b1a3d09 Plan health score: no score yet without spending or with two parts unmeasured
+  8228724 Cash-flow forecast: "Not enough to go on yet" instead of an alarm built on nothing
+  6dbfeef Estimated payments: ask whether tax was taken out before saying behind
+  a54a89d Contribution limits: ask for who earns the money; the answer first
+  ce49ed0 Retirement pages that cannot answer yet: one block, one button, a checklist
+
+### code/uxb/uc2/c1/wt
+worktree: $SP/uxb/uc2/c1/wt
+base (a commit on the shared branch): c4e226f
+head when packaged: 465dab0
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 1c00-bfea-5d49-3da8-47b5-f1dc-5538-2e22-5150-81d6
+  465dab0 Will the money last?: the age in the answer, months, a picture, chips that try a figure
 
 ### code/w1/build-forms
 worktree: $SP/w1/build-forms
@@ -218,7 +260,6 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/ub/b3/wt/commits/0008-Your-plan-says-the-move-for-goals-and-the-age-for-re.patch
 - code/uxb/ub/b3/wt/commits/0009-The-retirement-match-step-asks-in-plain-words.patch
 - code/uxb/ub/b3/wt/commits/0010-Your-plan-s-tests-follow-its-new-words-and-order.patch
-- code/uxb/ub/b3/wt/uncommitted.diff
 - code/uxb/ub/b4/wt/BASE.txt
 - code/uxb/ub/b4/wt/commits/0001-Dashboard-a-phone-is-told-its-plan-stays-on-this-dev.patch
 - code/uxb/ub/b4/wt/commits/0002-Dashboard-one-start-on-a-new-phone-no-second-walk.patch
@@ -229,7 +270,35 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/ub/b4/wt/commits/0007-Tests-the-guesses-page-s-Dashboard-check-reads-the-o.patch
 - code/uxb/ub/b4/wt/commits/0008-Dashboard-the-retirement-answer-names-its-age-You-ow.patch
 - code/uxb/uc/c1/wt/BASE.txt
+- code/uxb/uc/c1/wt/commits/0001-Will-the-money-last-the-age-in-the-answer-months-a-p.patch
 - code/uxb/uc/c2/wt/BASE.txt
+- code/uxb/uc/c2/wt/commits/0001-Expenses-the-two-folds-become-parts-of-one-card.patch
+- code/uxb/uc/c2/wt/commits/0002-Expenses-Debts-payments-are-rows-the-list-ends-with-.patch
+- code/uxb/uc/c2/wt/commits/0003-Expenses-a-bill-row-says-each-thing-once.patch
+- code/uxb/uc/c2/wt/commits/0004-Expenses-one-vocabulary-for-spending-and-must-pay-bi.patch
+- code/uxb/uc/c2/wt/commits/0005-Expenses-and-Income-a-short-form-opened-under-the-ta.patch
+- code/uxb/uc/c2/wt/commits/0006-Expenses-and-Income-Remove-with-Undo-save-notes-repe.patch
+- code/uxb/uc/c2/wt/commits/0007-Expenses-Just-one-number-asks-before-it-changes-type.patch
+- code/uxb/uc/c2/wt/commits/0008-Expenses-an-empty-page-has-one-start.patch
+- code/uxb/uc/c2/wt/commits/0009-Income-one-headline-sentence-detail-one-tap-away.patch
+- code/uxb/uc/c2/wt/commits/0010-Your-month-first-view-checks-READMEs-tests-that-pinn.patch
+- code/uxb/uc/c3/wt/BASE.txt
+- code/uxb/uc/c3/wt/commits/0001-Retirement-pages-that-cannot-answer-yet-one-block-on.patch
+- code/uxb/uc/c3/wt/commits/0002-Contribution-limits-ask-for-who-earns-the-money-the-.patch
+- code/uxb/uc/c3/wt/commits/0003-Estimated-payments-ask-whether-tax-was-taken-out-bef.patch
+- code/uxb/uc/c3/wt/commits/0004-Cash-flow-forecast-Not-enough-to-go-on-yet-instead-o.patch
+- code/uxb/uc/c3/wt/commits/0005-Plan-health-score-no-score-yet-without-spending-or-w.patch
+- code/uxb/uc/c3/wt/commits/0006-Year-in-review-the-reports-gate-on-an-empty-plan-no-.patch
+- code/uxb/uc/c3/wt/commits/0007-Capital-gains-a-question-and-the-sale-form-before-an.patch
+- code/uxb/uc/c3/wt/commits/0008-Investment-pages-one-first-step-chosen-by-what-is-mi.patch
+- code/uxb/uc/c3/wt/commits/0009-Pensions-people-first-then-four-boxes-with-the-rest-.patch
+- code/uxb/uc/c3/wt/commits/0010-Annuities-one-line-and-two-boxes-first-the-rest-fold.patch
+- code/uxb/uc/c3/wt/commits/0011-Policies-three-boxes-and-Add-on-the-first-screen-the.patch
+- code/uxb/uc/c3/wt/commits/0012-Goal-seek-a-calm-waiting-line-no-dots-inside-a-sente.patch
+- code/uxb/uc/c3/wt/commits/0013-Saving-for-a-home-the-invented-home-is-called-an-exa.patch
+- code/uxb/uc/c3/wt/commits/0014-Empty-pages-first-view-fixes-lowered-counts-and-the-.patch
+- code/uxb/uc2/c1/wt/BASE.txt
+- code/uxb/uc2/c1/wt/commits/0001-Will-the-money-last-the-age-in-the-answer-months-a-p.patch
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
 - code/w1/build-place/BASE.txt
@@ -298,6 +367,10 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/buildlog/raw/wave2-6.json
 - sp/buildlog/swap.py
 - sp/commit_item.py
+- sp/dg/cells.py
+- sp/dg/cmp.py
+- sp/dg/hook.mjs
+- sp/dg/run.sh
 - sp/est/design/SPEC.md
 - sp/est/design/design-eng.md
 - sp/est/design/design-stats.md
@@ -339,6 +412,8 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/land-track.sh
 - sp/land-ua-note.py
 - sp/land-ub1-note.py
+- sp/land-ub234-note.py
+- sp/land-uc23-note.py
 - sp/mg/union-conflict.py
 - sp/opt/c1-smoke.mjs
 - sp/opt/c1.md
@@ -456,6 +531,9 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/ux/walk-wf.js
 - sp/uxb/claim-ub.py
 - sp/uxb/claim-ux.py
+- sp/uxb/mk-uc2.py
+- sp/uxb/mk-ud.py
+- sp/uxb/prep-uc2.sh
 - sp/uxb/ua-args.json
 - sp/uxb/ua/a1/build.md
 - sp/uxb/ua/a1/critic-guard.md
@@ -484,24 +562,60 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ub/b2/critic-person.md
 - sp/uxb/ub/b2/design-log.md
 - sp/uxb/ub/b2/design.md
+- sp/uxb/ub/b2/fix.md
+- sp/uxb/ub/b2/recheck.md
 - sp/uxb/ub/b2/state-at-stop.md
 - sp/uxb/ub/b3/build.md
 - sp/uxb/ub/b3/critic-guard.md
 - sp/uxb/ub/b3/critic-person.md
 - sp/uxb/ub/b3/design-log.md
 - sp/uxb/ub/b3/design.md
+- sp/uxb/ub/b3/fix.md
+- sp/uxb/ub/b3/recheck.md
 - sp/uxb/ub/b3/state-at-stop.md
 - sp/uxb/ub/b4/build.md
 - sp/uxb/ub/b4/critic-guard.md
 - sp/uxb/ub/b4/critic-person.md
 - sp/uxb/ub/b4/design-log.md
 - sp/uxb/ub/b4/design.md
+- sp/uxb/ub/b4/fix.md
+- sp/uxb/ub/b4/recheck.md
 - sp/uxb/ub/b4/state-at-stop.md
 - sp/uxb/uc-args.json
+- sp/uxb/uc/c1/build.md
+- sp/uxb/uc/c1/critic-guard.md
+- sp/uxb/uc/c1/critic-person.md
+- sp/uxb/uc/c1/design-log.md
+- sp/uxb/uc/c1/design.md
+- sp/uxb/uc/c1/fix.md
+- sp/uxb/uc/c1/readme-new.md
+- sp/uxb/uc/c2/build.md
+- sp/uxb/uc/c2/critic-guard.md
+- sp/uxb/uc/c2/critic-person.md
+- sp/uxb/uc/c2/design-log.md
+- sp/uxb/uc/c2/design.md
+- sp/uxb/uc/c2/fix.md
+- sp/uxb/uc/c3/build.md
+- sp/uxb/uc/c3/critic-guard.md
+- sp/uxb/uc/c3/critic-person.md
+- sp/uxb/uc/c3/design-log.md
+- sp/uxb/uc/c3/design.md
+- sp/uxb/uc/c3/fix.md
+- sp/uxb/uc2-args.json
+- sp/uxb/uc2/c1/build.md
+- sp/uxb/uc2/c1/critic-guard.md
+- sp/uxb/uc2/c1/critic-person.md
+- sp/uxb/uc2/c1/design-log.md
+- sp/uxb/uc2/c1/design.md
+- sp/uxb/uc2/c1/fix-round1.md
+- sp/uxb/uc2/c1/recheck-round1.md
+- sp/uxb/ud-args.json
 - sp/uxb/ux-fix-batch-2.js
 - sp/uxb/ux-fix-batch-ua.js
 - sp/uxb/ux-fix-batch-ub.js
 - sp/uxb/ux-fix-batch-uc.js
+- sp/uxb/ux-fix-batch-uc2.js
+- sp/uxb/ux-fix-batch-ud.js
 - sp/uxb/ux-fix-batch-wf_4823a96a-aa7.js
 - sp/uxb/ux-review-lean.js
 - sp/uxb/ux-review-wave-1-wf_9fafe5bd-37b.js

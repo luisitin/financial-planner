@@ -1,4 +1,4 @@
-From 272e7fd Mon Sep 17 00:00:00 2001
+From 5f0eb66 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 27 Nov 2026 01:50:49 +0000
 Subject: [PATCH 5/8] Dashboard: the left-over row says only what it is after
@@ -13,11 +13,12 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  modules/overview/dashboard/README.md       |  2 ++
  modules/overview/dashboard/module.test.mjs |  3 ++-
  modules/overview/dashboard/view.js         |  4 +++-
+ modules/overview/setup/module.test.mjs     |  5 +++--
  tests/ub-b4-dashboard.test.mjs             | 12 ++++++++++++
- 5 files changed, 20 insertions(+), 2 deletions(-)
+ 6 files changed, 23 insertions(+), 4 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 9450cbe..c479ab8 100644
+index 2afdbdc..e045aa3 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
@@ -26,20 +27,20 @@ index 9450cbe..c479ab8 100644
  ## Unreleased
 +- [design:claude-b] The Dashboard's "Left over each month" now says only "After tax, bills and saving." beside the figure: for the invented family Ana and Bo it also said "About $58,000 a year builds up in checking, savings and your goals, and $15,800 more goes into retirement.", which cannot be added up from $3,884 a month (the $950 a month for goals is in one and not the other).
  - [design:claude-b] On a phone, each Dashboard row now reads title and figure on the first line with its sentence full width beneath (it was squeezed into a narrow column beside the figure on any phone wider than 360 px: five lines for the invented family's "Left over each month").
- - [design:claude-b] Half-way through setup, the Dashboard asks for the missing spending once: for the invented renter Sam it read "See below" twice, "Add" once and carried a separate card with a health-insurance question; it now says "One figure is missing: what you spend. Typical for a household like yours: about $2,910 a month." with a filled "Type what you spend" and an outlined "Use $2,910 for now" (with Undo).
- - [design:claude-b] A new phone's Dashboard has one way in: "Set up my plan" now opens the first question straight away (no second welcome), a plain list under it says what the plan will show, and the six numbered setup rows are gone from the Dashboard whenever a filled button already says what to do next.
+ - [design:claude-b] Half-way through setup, the Dashboard asks for the missing spending once: for the invented renter Sam it read "See below" twice, "Add" once and carried a separate card with a health-insurance question; it now says "What you spend is missing. Typical for a household like yours: about $2,910 a month." with, right under it, a filled "Type what you spend" (Get started's one-box spending question, which returns to the Dashboard) and an outlined "Use $2,910 for now" (with Undo; "Use the typical figure for now" while amounts are hidden); other rows follow the two buttons.
+ - [design:claude-b] A new phone's Dashboard has one way in: "Set up my plan" now opens the first question straight away (no second welcome), a plain list under it says what the plan will show ("Rough numbers are fine. Stop any time." under it), Back on that first question returns to the Dashboard, and the six numbered setup rows are gone from the Dashboard whenever a filled button already says what to do next.
 diff --git a/modules/overview/dashboard/README.md b/modules/overview/dashboard/README.md
-index 4850798..3fb3e5c 100644
+index 3b41c0b..ac7fadc 100644
 --- a/modules/overview/dashboard/README.md
 +++ b/modules/overview/dashboard/README.md
-@@ -302,3 +302,5 @@ retirement row's figures over 52 invented plans against commit 43cb4f0). Tests:
-   health-insurance question stays on Our guesses and Expenses. A card that also holds a debt or a goal amount is unchanged.
- - Rows on a phone (p1-03): below 520 px every row is title and figure on the first line and the sentence full width beneath (the
-   layout that began only under 360 px). The 320 px rules that move the check-in row under the button stay at 359 px.
+@@ -314,3 +314,5 @@ retirement row's figures over 52 invented plans against commit 43cb4f0). Tests:
+   layout that began only under 360 px). The 320 px rules that move the check-in row under the button stay at 359 px. The
+   title is its own box (`.db-t`, `flex: 1 1 0`) that wraps, so at the largest text the figure stays on the first line in every
+   row (fix P15).
 +- The left-over row (p1-06): "After tax, bills and saving" only (the debt-extra wording stays when extra goes on a debt). The
 +  year's building-up sentence (`standing().yearWords`) is no longer drawn here; Next best action keeps the full sum.
 diff --git a/modules/overview/dashboard/module.test.mjs b/modules/overview/dashboard/module.test.mjs
-index 4a73953..2499b5b 100644
+index 986ccc9..903c067 100644
 --- a/modules/overview/dashboard/module.test.mjs
 +++ b/modules/overview/dashboard/module.test.mjs
 @@ -454,7 +454,8 @@ test("z1 (c): on the drawn Dashboard no row's screen-reader label says '..', for
@@ -53,10 +54,10 @@ index 4a73953..2499b5b 100644
    }
  });
 diff --git a/modules/overview/dashboard/view.js b/modules/overview/dashboard/view.js
-index 1b9e0ed..75bfb56 100644
+index c2215b0..96a9a96 100644
 --- a/modules/overview/dashboard/view.js
 +++ b/modules/overview/dashboard/view.js
-@@ -181,7 +181,9 @@ export function render(root, ctx) {
+@@ -197,7 +197,9 @@ export function render(root, ctx) {
        // the bank files show more going out than Expenses lists: the figure is from Expenses, so it is amber and says so
        else if (st.bank) rows.push({ dot: "warn", k: "Left over each month", s: `By your plan. Your bank shows about ${money(Math.round(st.bank.gap / 10) * 10)} a month more going out`, v: money(st.spare), href: "#/cashflow/expenses" });
        // below zero the row is "Short each month $550", never "-$550 Left over" (left2 fix round 1, L-3)
@@ -67,11 +68,27 @@ index 1b9e0ed..75bfb56 100644
        if (st.runway === null) { const hasSpend = (plan.expenses ?? []).length > 0, hasCash = (plan.accounts ?? []).some((a) => ["checking", "savings", "cash"].includes(a.type)); rows.push({ dot: "", k: "Emergency fund", s: rowWords(why.cushion) || (hasSpend ? "Needs your savings" : hasCash ? "Needs what you spend each month" : "Needs your spending and savings"), v: "Add ›", open: true, href: back(hasSpend ? "have" : "spend") }); }
        else if (st.runwayWaits) rows.push({ dot: "", k: "Emergency fund", s: `By our guesses of your bills. Aim for ${st.runwayTarget ?? 6} months`, v: `About ${monthsNear(st.runway, st.runwayTarget ?? 6)}`, href: "#/balance/liquidity" });
        else rows.push({ dot: st.runwayStatus === "ok" ? "ok" : st.cushionLater ? "warn" : st.runwayStatus === "bad" ? "bad" : "warn", k: "Emergency fund", s: st.runwayStatus === "ok" ? "Covered" : st.cushionLater ? `Enough for now; ${st.runwayTarget ?? 6} months after the costly debt` : `Aim for ${st.runwayTarget ?? 6} months`, v: monthsNear(st.runway, st.runwayTarget ?? 6), href: "#/balance/liquidity" });
+diff --git a/modules/overview/setup/module.test.mjs b/modules/overview/setup/module.test.mjs
+index 5bf186b..a560e08 100644
+--- a/modules/overview/setup/module.test.mjs
++++ b/modules/overview/setup/module.test.mjs
+@@ -2581,8 +2581,9 @@ test("one answer everywhere: the reveal, Your plan, the Dashboard and Your healt
+   const h = healthScore(p, { today: PERSONA_TODAY }), part = h.parts.find((x) => x.id === "saving");
+   const s = n.spare, afterTax = s.gross - (s.businessCosts ?? 0) - s.federalTax - s.payrollTax - (s.stateTax ?? 0) - (s.held ?? 0);
+   assert.ok(part.detail.includes(`${Math.round((n.spare.year.total / 12 / afterTax) * 100)}%`), part.detail);
+-  // views carry the sentence
+-  for (const f of ["../dashboard/view.js", "./view.js"]) assert.ok(fs.readFileSync(fileURLToPath(new URL(f, import.meta.url)), "utf8").includes("yearWords"), `${f} says the year's saving`);
++  // views carry the sentence (the Dashboard's left-over row no longer does: "After tax, bills and saving" alone beside the figure,
++  // ub-b4 item 6, review p1-06; Next best action keeps the year's sum)
++  for (const f of ["./view.js"]) assert.ok(fs.readFileSync(fileURLToPath(new URL(f, import.meta.url)), "utf8").includes("yearWords"), `${f} says the year's saving`);
+ });
+ 
+ test("the question's screen: two ways to answer, a minus sign allowed, a clear stop when the answer cannot be saved", () => {
 diff --git a/tests/ub-b4-dashboard.test.mjs b/tests/ub-b4-dashboard.test.mjs
-index 6307040..c93abdb 100644
+index 0361cbc..b4d251c 100644
 --- a/tests/ub-b4-dashboard.test.mjs
 +++ b/tests/ub-b4-dashboard.test.mjs
-@@ -87,6 +87,18 @@ test("item 4 (p1-03): on every phone (under 520 px) a row is title and figure on
+@@ -103,6 +103,18 @@ test("item 4 (p1-03): on every phone (under 520 px) a row is title and figure on
    for (const m of src.matchAll(/@media \(max-width: 359px\) \{([^\n]*)\}/g)) assert.doesNotMatch(m[1], /db-rows a|db-k \{ display: contents/);
  });
  

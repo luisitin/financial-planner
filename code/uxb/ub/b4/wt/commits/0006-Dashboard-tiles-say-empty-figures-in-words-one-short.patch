@@ -1,4 +1,4 @@
-From e66abf3 Mon Sep 17 00:00:00 2001
+From ef20a3d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 27 Nov 2026 01:52:09 +0000
 Subject: [PATCH 6/8] Dashboard: tiles say empty figures in words, one short
@@ -11,37 +11,39 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
  CHANGELOG.md                               |  1 +
- modules/overview/dashboard/README.md       |  4 +++
- modules/overview/dashboard/compute.js      | 24 +++++++++++++++++
- modules/overview/dashboard/module.test.mjs |  3 ++-
- modules/overview/dashboard/view.js         | 13 ++++++----
- tests/ub-b4-dashboard.test.mjs             | 30 ++++++++++++++++++++++
- 6 files changed, 69 insertions(+), 6 deletions(-)
+ modules/overview/dashboard/README.md       |  6 ++++
+ modules/overview/dashboard/compute.js      | 24 +++++++++++++
+ modules/overview/dashboard/module.test.mjs |  3 +-
+ modules/overview/dashboard/view.js         | 19 ++++++----
+ tests/ub-b4-dashboard.test.mjs             | 40 ++++++++++++++++++++++
+ 6 files changed, 85 insertions(+), 8 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index c479ab8..9bcaff8 100644
+index e045aa3..295dfd5 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
  # Changelog
  
  ## Unreleased
-+- [design:claude-b] The Dashboard's four tiles say an empty figure in words and keep to one short line: for the invented renter Sam half-way through setup "$0 / You owe / nothing on file" and "0 / Goals / none set yet" now read "Nothing / You owe" and "None yet / Goals / Set one"; for the invented family Ana and Bo the Goals tile's five lines ("3 goals behind (they need about $1,664 more a month); 1 starts in December 2026") now read "3 behind".
++- [design:claude-b] The Dashboard's four tiles say an empty figure in words and keep to one short line: for the invented renter Sam half-way through setup "$0 / You owe / nothing on file" and "0 / Goals / none set yet" now read "Nothing / You owe" and "None yet / Goals / Set one"; for the invented family Ana and Bo the Goals tile's five lines ("3 goals behind (they need about $1,664 more a month); 1 starts in December 2026") now read "3 behind". The words are one size down, never bigger than the money beside them, and an emergency fund with no cash reads "None yet", not "0 months".
  - [design:claude-b] The Dashboard's "Left over each month" now says only "After tax, bills and saving." beside the figure: for the invented family Ana and Bo it also said "About $58,000 a year builds up in checking, savings and your goals, and $15,800 more goes into retirement.", which cannot be added up from $3,884 a month (the $950 a month for goals is in one and not the other).
  - [design:claude-b] On a phone, each Dashboard row now reads title and figure on the first line with its sentence full width beneath (it was squeezed into a narrow column beside the figure on any phone wider than 360 px: five lines for the invented family's "Left over each month").
- - [design:claude-b] Half-way through setup, the Dashboard asks for the missing spending once: for the invented renter Sam it read "See below" twice, "Add" once and carried a separate card with a health-insurance question; it now says "One figure is missing: what you spend. Typical for a household like yours: about $2,910 a month." with a filled "Type what you spend" and an outlined "Use $2,910 for now" (with Undo).
+ - [design:claude-b] Half-way through setup, the Dashboard asks for the missing spending once: for the invented renter Sam it read "See below" twice, "Add" once and carried a separate card with a health-insurance question; it now says "What you spend is missing. Typical for a household like yours: about $2,910 a month." with, right under it, a filled "Type what you spend" (Get started's one-box spending question, which returns to the Dashboard) and an outlined "Use $2,910 for now" (with Undo; "Use the typical figure for now" while amounts are hidden); other rows follow the two buttons.
 diff --git a/modules/overview/dashboard/README.md b/modules/overview/dashboard/README.md
-index 3fb3e5c..05ba349 100644
+index ac7fadc..58fd3c9 100644
 --- a/modules/overview/dashboard/README.md
 +++ b/modules/overview/dashboard/README.md
-@@ -304,3 +304,7 @@ retirement row's figures over 52 invented plans against commit 43cb4f0). Tests:
-   layout that began only under 360 px). The 320 px rules that move the check-in row under the button stay at 359 px.
+@@ -316,3 +316,9 @@ retirement row's figures over 52 invented plans against commit 43cb4f0). Tests:
+   row (fix P15).
  - The left-over row (p1-06): "After tax, bills and saving" only (the debt-extra wording stays when extra goes on a debt). The
    year's building-up sentence (`standing().yearWords`) is no longer drawn here; Next best action keeps the full sum.
 +- Tiles (p1-34): nothing owed is "Nothing" (no small line); no goal is "None yet" with "Set one"; the Goals tile's small line is
 +  one clause of plan/words.js goalsWords, shortened by `goalsTileLine()` in compute.js ("3 behind", "1 behind (our guess)",
 +  "1 past its date", "Starts in December 2026", "All on track"); Net worth's default line is "Owned minus owed"; You own says
-+  "$33,700 in cash or easy to sell"; You owe "Loans, cards, mortgage". The figures are unchanged.
++  "$33,700 in cash or easy to sell"; You owe "Loans, cards, mortgage". The figures are unchanged. A word in place of a figure
++  takes the stepped-down size (`long`, as a six-figure amount), so "Nothing" is never the loudest tile and matches "None yet"
++  (fix P7). No cash at all: the emergency fund row's figure is "None yet", never "0 months" (fix P9).
 diff --git a/modules/overview/dashboard/compute.js b/modules/overview/dashboard/compute.js
 index b3d56ba..c8e9cb8 100644
 --- a/modules/overview/dashboard/compute.js
@@ -75,7 +77,7 @@ index b3d56ba..c8e9cb8 100644
 +  return parts.length ? cap(parts[0]) : "";
 +}
 diff --git a/modules/overview/dashboard/module.test.mjs b/modules/overview/dashboard/module.test.mjs
-index 2499b5b..ec892f7 100644
+index 903c067..3736c29 100644
 --- a/modules/overview/dashboard/module.test.mjs
 +++ b/modules/overview/dashboard/module.test.mjs
 @@ -319,7 +319,8 @@ test("H1/N1: the Goals tile is Your plan's line: a blank amount is said, and beh
@@ -89,7 +91,7 @@ index 2499b5b..ec892f7 100644
    const view = (await import("node:fs")).readFileSync(new URL("./view.js", import.meta.url), "utf8");
    assert.ok(view.includes("goalsWords(gl, gb,") && view.includes("short: true") && !view.includes('"all on track"'), "the line is plan/words.js goalsWords, said once");
 diff --git a/modules/overview/dashboard/view.js b/modules/overview/dashboard/view.js
-index 75bfb56..664aaca 100644
+index 96a9a96..d9f4609 100644
 --- a/modules/overview/dashboard/view.js
 +++ b/modules/overview/dashboard/view.js
 @@ -9,7 +9,7 @@ import { checkInDue } from "../monthly-review/compute.js";
@@ -101,9 +103,23 @@ index 75bfb56..664aaca 100644
  import { lookNext } from "../../../core/demo/names.js";
  import { goalsWords, guessedGoals } from "../plan/words.js";
  import { aiHealth } from "../../ai/health.js";
-@@ -266,10 +266,13 @@ export function render(root, ctx) {
+@@ -202,7 +202,7 @@ export function render(root, ctx) {
+       else rows.push({ dot: st.spare >= 0 ? "ok" : "warn", k: spareLabel(st.spare).label, s: st.spare >= 0 ? `${st.debtExtra > 0 ? `After tax, bills, saving and ${money(st.debtExtra)} extra on ${st.debtOn ?? "debts"}` : "After tax, bills and saving"}` : lean ? `In a lean month. When all your uneven pay comes in, ${lean.kind === "ahead" ? `about ${money(lean.about)} is left` : lean.kind === "even" ? "it only just about breaks even" : `it is still about ${money(-lean.about)} short`}` : `More goes out than comes in${st.leftFrom && leftGoalsWords(st.leftFrom.left, st.leftFrom.goals, money) ? `.${leftGoalsWords(st.leftFrom.left, st.leftFrom.goals, money).replace(/\.$/, "")}` : ""}`, v: money(spareLabel(st.spare).value), href: "#/overview/next-best-action" });
+       if (st.runway === null) { const hasSpend = (plan.expenses ?? []).length > 0, hasCash = (plan.accounts ?? []).some((a) => ["checking", "savings", "cash"].includes(a.type)); rows.push({ dot: "", k: "Emergency fund", s: rowWords(why.cushion) || (hasSpend ? "Needs your savings" : hasCash ? "Needs what you spend each month" : "Needs your spending and savings"), v: "Add ›", open: true, href: back(hasSpend ? "have" : "spend") }); }
+       else if (st.runwayWaits) rows.push({ dot: "", k: "Emergency fund", s: `By our guesses of your bills. Aim for ${st.runwayTarget ?? 6} months`, v: `About ${monthsNear(st.runway, st.runwayTarget ?? 6)}`, href: "#/balance/liquidity" });
+-      else rows.push({ dot: st.runwayStatus === "ok" ? "ok" : st.cushionLater ? "warn" : st.runwayStatus === "bad" ? "bad" : "warn", k: "Emergency fund", s: st.runwayStatus === "ok" ? "Covered" : st.cushionLater ? `Enough for now; ${st.runwayTarget ?? 6} months after the costly debt` : `Aim for ${st.runwayTarget ?? 6} months`, v: monthsNear(st.runway, st.runwayTarget ?? 6), href: "#/balance/liquidity" });
++      else rows.push({ dot: st.runwayStatus === "ok" ? "ok" : st.cushionLater ? "warn" : st.runwayStatus === "bad" ? "bad" : "warn", k: "Emergency fund", s: st.runwayStatus === "ok" ? "Covered" : st.cushionLater ? `Enough for now; ${st.runwayTarget ?? 6} months after the costly debt` : `Aim for ${st.runwayTarget ?? 6} months`, v: st.runway > 0 ? monthsNear(st.runway, st.runwayTarget ?? 6) : "None yet", href: "#/balance/liquidity" });
+       // the retirement row (dashboard/compute.js retireRow: the branches that were here, and the answer Will the money last? gives
+       // while Social Security is the only thing missing and the money lasts without it; gy1, 2026-11-16)
+       rows.push(retireRow(st, { plan, today, back }));
+@@ -283,12 +283,17 @@ export function render(root, ctx) {
+     // (`short`: a need worked out only from our amounts is left to Goals and Your plan, critic F5: the tile ran to four lines)
+     const goalsLine = goalsWords(gl, gb, (n) => fmt.money(n, cur), { guessed: guessedGoals(plan), short: true });
      // Each tile is a link to its page (design log 2026-09-15, pass 2).
-     const tile = (href, label, value, sub) => { const t = ui.stat(label, value, sub, { link: true }); t.append(ui.h("span", { class: "stat-chev", "aria-hidden": "true" }, "\u203a")); return ui.h("a", { href, class: "stat-link" }, t); };
+-    const tile = (href, label, value, sub) => { const t = ui.stat(label, value, sub, { link: true }); t.append(ui.h("span", { class: "stat-chev", "aria-hidden": "true" }, "\u203a")); return ui.h("a", { href, class: "stat-link" }, t); };
++    // (`word`: a word in place of a figure, "Nothing" or "None yet", takes the stepped-down size a six-figure amount takes, so it
++    // is never the loudest thing in the grid and both words are one size; fix P7)
++    const tile = (href, label, value, sub, { word = false } = {}) => { const t = ui.stat(label, value, sub, { link: true }); if (word) t.querySelector(".stat-value")?.classList.add("long"); t.append(ui.h("span", { class: "stat-chev", "aria-hidden": "true" }, "\u203a")); return ui.h("a", { href, class: "stat-link" }, t); };
      root.append(ui.card(null, ui.row(
 -      tile("#/balance/net-worth", "Net worth", fmt.money(nw.netWorth, cur), nw.partlyGuessed ? "Partly our guesses" : nw.change ? `${Math.abs(nw.change.sinceLast) < 0.5 ? "No change" : fmt.signed(nw.change.sinceLast, cur)} since ${fmt.date(nw.change.since)}${savedToday ? ", saved today" : ""}` : savedToday ? "saved today" : "what you own minus what you owe"),
 -      tile("#/balance/net-worth", "You own", fmt.money(nw.assets, cur), `${fmt.money(nw.liquid, cur)} of it is cash or easy to sell`),
@@ -112,18 +128,18 @@ index 75bfb56..664aaca 100644
 +      tile("#/balance/net-worth", "Net worth", fmt.money(nw.netWorth, cur), nw.partlyGuessed ? "Partly our guesses" : nw.change ? `${Math.abs(nw.change.sinceLast) < 0.5 ? "No change" : fmt.signed(nw.change.sinceLast, cur)} since ${fmt.date(nw.change.since)}${savedToday ? ", saved today" : ""}` : savedToday ? "saved today" : "Owned minus owed"),
 +      tile("#/balance/net-worth", "You own", fmt.money(nw.assets, cur), `${fmt.money(nw.liquid, cur)} in cash or easy to sell`),
 +      // an empty figure is a word, not "$0" (review p1-34)
-+      tile("#/balance/liabilities", "You owe", nw.liabilities ? fmt.money(nw.liabilities, cur) : "Nothing", nw.liabilities ? "Loans, cards, mortgage" : null),
++      tile("#/balance/liabilities", "You owe", nw.liabilities ? fmt.money(nw.liabilities, cur) : "Nothing", nw.liabilities ? "Loans, cards, mortgage" : null, { word: !nw.liabilities }),
 +      // no goal: "None yet" and "Set one", never "0" and "none set yet"; with goals, one short line ("3 behind"), the rest on Goals
 +      (gl.count ?? plan.goals?.length ?? 0) ? tile("#/goals/goals", (gl.count ?? plan.goals?.length ?? 0) === 1 ? "Goal" : "Goals", String(gl.count ?? plan.goals?.length ?? 0), goalsTileLine(goalsLine))
-+        : tile("#/goals/goals", "Goals", "None yet", "Set one"),
++        : tile("#/goals/goals", "Goals", "None yet", "Set one", { word: true }),
      )));
      // goal amounts left blank (a home or education goal at $0, C5): after the money tiles, quiet; nothing in the month waits on
      // them. Its tap writes the goal amounts alone (`only`), so the spending and debt cases keep their own answers (C3)
 diff --git a/tests/ub-b4-dashboard.test.mjs b/tests/ub-b4-dashboard.test.mjs
-index c93abdb..71ff28e 100644
+index b4d251c..2f164b8 100644
 --- a/tests/ub-b4-dashboard.test.mjs
 +++ b/tests/ub-b4-dashboard.test.mjs
-@@ -99,6 +99,36 @@ test("item 6 (p1-06): the left-over row says only what the figure is after, neve
+@@ -115,6 +115,46 @@ test("item 6 (p1-06): the left-over row says only what the figure is after, neve
    assert.equal(pl.row("Left over each month").s, "After tax, bills and saving");
  });
  
@@ -155,6 +171,16 @@ index c93abdb..71ff28e 100644
 +  assert.deepEqual(fam.find((t) => t[0] === "Goals"), ["Goals", "4", "3 behind"]);
 +  assert.deepEqual(fam.find((t) => t[0] === "You owe"), ["You owe", "$285,600", "Loans, cards, mortgage"]);
 +  for (const t of [...fam, ...sam]) assert.ok(t[2].length <= 40, t.join(" / "));
++  // a word in place of a figure is drawn one size down, as a six-figure amount is: never the loudest tile (fix P7)
++  const samD = await drawDashboard(P.sam(D), D);
++  const val = (label) => samD.root.querySelectorAll(".stat").find((t) => textOf(t.querySelector(".stat-label")) === label).querySelector(".stat-value");
++  for (const l of ["You owe", "Goals"]) assert.ok(/\blong\b/.test(val(l).className), `${l}: ${val(l).className}`);
++  assert.doesNotMatch(val("Net worth").className, /long/, "a short figure keeps its size");
++  // no cash at all: the emergency fund row says "None yet", never "0 months" (fix P9)
++  const { jordan, finishSetup } = P;
++  const j = await drawDashboard(finishSetup("jordan", jordan(D), D), D);
++  const ef = j.row("Emergency fund");
++  assert.ok(ef && ef.v !== "0 months", JSON.stringify(ef));
 +});
 +
  test("item 3 (p1-05): half-way through setup, one decision about the missing spending inside the card; the outlined button uses the card's own figure, with Undo", async () => {

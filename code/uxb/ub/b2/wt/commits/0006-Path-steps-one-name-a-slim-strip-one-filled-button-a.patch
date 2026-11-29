@@ -1,4 +1,4 @@
-From 71c068d Mon Sep 17 00:00:00 2001
+From d840088 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 27 Nov 2026 01:06:37 +0000
 Subject: [PATCH 06/10] Path steps: one name, a slim strip, one filled button,
@@ -21,24 +21,25 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
  CHANGELOG.md                     |   1 +
  core/app.js                      |   3 +
- modules/overview/guide/README.md |  19 ++++++
- modules/overview/guide/frame.js  | 104 ++++++++++++++++++++++---------
+ modules/overview/guide/README.md |  24 ++++++
+ modules/overview/guide/frame.js  | 135 ++++++++++++++++++++++++-------
+ modules/overview/guide/view.js   |   7 +-
  qa/flows/path-walk.js            |   2 +-
- tests/ub-b2-shell.test.mjs       |  33 ++++++++++
- 6 files changed, 131 insertions(+), 31 deletions(-)
+ tests/ub-b2-shell.test.mjs       |  60 ++++++++++++++
+ 7 files changed, 199 insertions(+), 33 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index f73861e..dcc3d9f 100644
+index 4f6436d..3a657ea 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
  # Changelog
  
  ## Unreleased
-+- [design:claude-b] Each step of Your plan has one name and a slim strip: for the invented family Ana and Bo on step 2 the card at the top (about 250 px: "Your plan · Step 2 of 8", a three-line instruction, "You can leave any time...", two links on two baselines) is now one line "Step 2 of 8 · Your month" with its track (about 76 px with "Done? Go to Next ↓"), so the $3,884 left over each month starts 180 px higher; the top bar reads "Your month" (it read "Expenses") and the card at the foot "Step 2 of 8 · Your month" (it read "See what's left each month"). Next is outlined while an add form is open (one filled button, "Add expense"), and "Show me where" appears only when the place is below the first screen, with a short note under the top bar ("Tap Save plan to keep this payoff order.") that goes after 5 seconds or at the first scroll (it was the whole instruction again, pinned to the bottom with an OK button).
++- [design:claude-b] Each step of Your plan has one name and a slim strip: for the invented family Ana and Bo on step 2 the card at the top (about 250 px: "Your plan · Step 2 of 8", a three-line instruction, "You can leave any time...", two links on two baselines) is now one line "Step 2 of 8 · Your month" with its track (about 76 px with "Done? Go to Next ↓"), so the $3,884 left over each month starts 180 px higher; the top bar reads "Your month" (it read "Expenses") and the card at the foot "Step 2 of 8 · Your month" (it read "See what's left each month"). Next is outlined only while another filled button of the page is on the screen with it (the open add form's "Add expense", "Check the numbers behind this ↓"), so the Emergency fund step still ends with a filled "Next: Life insurance for your family ›"; "All steps" lists each step by the same name ("2 Your month", with "See what's left each month" under the next step only); a step that waits says "This step needs your pay first. Add it ›" once, in the card at the foot; and "Show me where" appears only when the place is below the first screen, with a short note ("These are your bills. Tap one to change it."; "marked our guess" only where a bill carries the mark) under the top bar ("Tap Save plan to keep this payoff order.") that goes after 5 seconds or at the first scroll (it was the whole instruction again, pinned to the bottom with an OK button).
  - [design:claude-b] A save's green line no longer ends "1 of our guesses moved with it.": for the invented typed-in family Ana and Bo, "Weekend tutoring added. 1 of our guesses moved with it." now reads "Weekend tutoring added." (the guess that moved, Social Security at full age, $2,910 to $3,006 a month, is shown on another page and on Our guesses for you); a guess shown on the page being saved is named with its old and new figure, as in "Our guess for groceries went from $620 a month to $640 a month."
  - [design:claude-b] The quiet "Continue your plan" row at the foot of a page never links to the page it sits on: for the invented freelancer on Expenses it read "Continue your plan: Enter what goes out ›" and did nothing; it now says "You are on the next step of your plan: enter what goes out." And an empty page whose own filled button is "Set up my plan ›" (Monthly check-in, Next best action, Plan health score, Our guesses for you) no longer shows the same link a second time under it.
- - [design:claude-b] The menu's topic "Debt" (and the same topic on All pages and in Help) now lists Debts first (the list of what you owe was only under "Assets and debts", so for the invented family Ana and Bo the mortgage and car loan were not where they looked), and that topic is now called "What you own and owe".
+ - [design:claude-b] The menu's topic "Debt" now lists Debts first (the list of what you owe was only under "Assets and debts", so for the invented family Ana and Bo the mortgage and car loan were not where they looked), and that topic is now called "What you own and owe".
 diff --git a/core/app.js b/core/app.js
 index b0570fe..f5d47a6 100644
 --- a/core/app.js
@@ -54,37 +55,57 @@ index b0570fe..f5d47a6 100644
    const note = guessNote(m, ctx.plan);
    if (note) root.append(note);
 diff --git a/modules/overview/guide/README.md b/modules/overview/guide/README.md
-index 8af4f77..85c6dda 100644
+index 8af4f77..3387204 100644
 --- a/modules/overview/guide/README.md
 +++ b/modules/overview/guide/README.md
-@@ -301,3 +301,22 @@ The whole-app phone smoke (`qa/smoke-all.mjs`, the sample household Ana and Bo)
+@@ -301,3 +301,27 @@ The whole-app phone smoke (`qa/smoke-all.mjs`, the sample household Ana and Bo)
  what you have saved stays in your plan."). The path's line in `journeys.js` is now "A few easy questions, then a quick look at
  each step.", like every other guide's line: the minutes and "stop any time" come from the status line and the page's own line,
  once. Get started's `featured().line` (kept for compatibility, not drawn) quotes it. No figure, nothing in the plan.
 +
 +## The owner's usability review, 2026-11-26 (batch ub, track b2: the shell)
 +- **One slim strip** on a step of the path (frame.js `pathMode`, class `gb-strip`): "Step 2 of 8 · Your month" and the track,
-+  about 30 px; one row of two text links on one baseline under it only when one is wanted ("Show me where" while the place
++  about 30 px alone and about 76 px with its row of links at 390 px (126 px at 320 px with Largest text, where the two links
++  wrap to two lines: b2-G6; the old card was about 250 px); one row of two text links on one baseline under it only when one is wanted ("Show me where" while the place
 +  the step names is below the first screen; "Done? Go to Next ↓" on a long page). The step's instruction (`pathAsk`) is no
 +  longer drawn at the top: the card at the bottom says what to do (its state line), and "You can leave any time. Your place
-+  is saved." is said there on step 2. A step that waits says "This step needs <what> first." with "Add it ›" in the strip.
++  is saved." is said there on step 2. A step that waits says "This step needs <what> first." with its 44 px "Add it ›" once, in the bottom card (b2-P3:
++  the strip's copy was a 16 px link and the same sentence twice on a short page).
 +  (j2-F31, p1-23)
 +- **One name**: the strip, the bottom card's heading and the top bar all say the step's `name` ("Your month"); the frame
 +  returns `{ before, after, title }` and the shell puts `title` in the top bar while the page is shown as a step. Off the path
 +  the page keeps its own title. (j1-step-names, j2-F32)
-+- **One filled button**: Next is outlined while the page shows an open form with its own submit button (an add form), filled
-+  again when the form closes. (j2-F46)
++- **One filled button** (`outlineNext`): Next is outlined while another filled button of the page is on the screen with it
++  (an open add form's "Add expense", "Check the numbers behind this ↓"), measured again as the person scrolls; filled when
++  that button closes or scrolls away. A form the page always shows far above (Emergency fund's "Save the new balance")
++  leaves Next filled. (j2-F46, b2-P2, b2-G1, b2-P13)
 +- **Show me where's note** (`SAY_AT`, by the label found): at most 12 words, only what to do at the place shown ("Tap Save
-+  plan to keep this payoff order."), just under the top bar, no button, gone after 5 s or at the first scroll, tap or key
++  plan to keep this payoff order."; the bills: "Tap one to change it.", and "Tap one marked our guess to type yours." only
++  where a bill carries the mark, `SAY_GUESS`, b2-P10), just under the top bar, no button, gone after 5 s or at the first scroll, tap or key
 +  once the screen is still. A place with no words gets the blue ring only. The same for the other guides. (j1-guide-toast)
 +- **The continue row** is never a link to the page it sits on (`wayOn`: "You are on the next step of your plan: enter what
 +  goes out."), and is hidden while the page's own filled button goes to the same address (`sameWay`: "Set up my plan ›"
 +  once on the empty Overview pages). (p2, p1-28)
 diff --git a/modules/overview/guide/frame.js b/modules/overview/guide/frame.js
-index 76e29b5..cae33e6 100644
+index 76e29b5..2deb219 100644
 --- a/modules/overview/guide/frame.js
 +++ b/modules/overview/guide/frame.js
-@@ -56,6 +56,17 @@ const STYLE = `
+@@ -43,6 +43,14 @@ export function wayOn(c, key) {
+   return { kind: "line", text: t ? `You are on the next step of your plan: ${t.charAt(0).toLowerCase()}${t.slice(1)}.` : "You are on the next step of your plan." };
+ }
+ /** Pure: the page's own filled button goes where the way-on row goes (p1-28: "Set up my plan ›" twice on an empty page). */
++/**
++ * Pure: Next is outlined while it is on the screen together with another filled button of the page (j2-F46, b2-P2,
++ * b2-P13): one filled button on any screen. Rects are { top, bottom, height }; `top`/`bottom` the screen under the top bar.
++ */
++export function outlineNext(next, others, top, bottom) {
++  const on = (r) => !!r && r.height > 0 && r.bottom > top && r.top < bottom;
++  return on(next) && (others ?? []).some(on);
++}
+ export const sameWay = (hrefs, href) => !!href && (hrefs ?? []).some((h) => h && pathOf(h) === pathOf(href));
+ 
+ let pending = null;          // a green line for the top of the next render
+@@ -56,6 +64,17 @@ const STYLE = `
  .gb-root .gb-all, .gb-root .gb-back, .gn-root .gn-links a, .gb-root .gb-next a, .gb-root .gb-first a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
  .gb-root .gb-all { flex: none; }
  .gb-root .gb-sub { font-size: var(--fs-sm); color: var(--text-2); font-variant-numeric: tabular-nums; margin-top: -4px; }
@@ -102,7 +123,7 @@ index 76e29b5..cae33e6 100644
  .gb-root .gb-track { height: 4px; border-radius: 999px; background: var(--line); overflow: hidden; margin: 8px 0 0; }
  .gb-root .gb-track > span { display: block; height: 100%; background: var(--accent); }
  .gb-root .gb-task { margin: 12px 0 0; color: var(--text); }
-@@ -67,9 +78,8 @@ const STYLE = `
+@@ -67,9 +86,8 @@ const STYLE = `
  .gb-ring { outline: 3px solid var(--accent) !important; outline-offset: 4px; border-radius: var(--radius-sm); animation: gb-ring 2s ease-out forwards; }
  @keyframes gb-ring { 0%, 75% { outline-color: var(--accent); } 100% { outline-color: transparent; } }
  @media (prefers-reduced-motion: reduce) { .gb-ring { animation: none; } }
@@ -114,7 +135,7 @@ index 76e29b5..cae33e6 100644
  .gb-root .gb-first { margin-top: 2px; }
  .gb-root .gb-state { margin: 12px 0 8px; color: var(--text); }
  .gb-root .gb-next { display: flex; justify-content: flex-end; margin-top: 4px; }
-@@ -141,7 +151,9 @@ function openFold(page, title) {
+@@ -141,7 +159,9 @@ function openFold(page, title) {
   * The first element on the page a step's labels name, drawn or inside a closed fold: a button, link or fold whose text
   * starts with the label, or a form box whose label is exactly it ("Type": the box itself, so the ring is on it).
   */
@@ -125,7 +146,7 @@ index 76e29b5..cae33e6 100644
    const norm = (x) => String(x ?? "").replace(/\s+/g, " ").trim().toLowerCase();
    const shown = (e) => e.getClientRects().length > 0 || e.closest("details:not([open])");
    const els = [...page.querySelectorAll("button, a, summary, [role=button], input[type=submit]")];
-@@ -149,16 +161,29 @@ function findTarget(page, labels) {
+@@ -149,16 +169,38 @@ function findTarget(page, labels) {
    for (const l of labels) {
      const want = norm(l);
      const hit = els.find((e) => norm(e.textContent || e.value).startsWith(want) && shown(e)) ?? boxes.find((x) => x.name === want && shown(x.box))?.box;
@@ -139,8 +160,17 @@ index 76e29b5..cae33e6 100644
 + * (j1-guide-toast, 2026-11-26: the note repeated the whole task, "at the top" after moving the person away from the top).
 + * A place with no words here gets no note: the blue ring shows where.
 + */
++/** b2-P10: said instead when the place shown carries the mark ("our guess" on a row). */
++export const SAY_GUESS = Object.freeze({ "See or change each bill": "These are your bills. Tap one marked our guess to type yours." });
++/** What the note says at the place found ({ el, label }): the mark's sentence only where a row is marked our guess. */
++export function sayAt(t) {
++  const g = SAY_GUESS[t?.label];
++  const fold = t?.el?.closest?.("details") ?? null;
++  if (g && fold && /\bour guess\b/i.test(String(fold.textContent ?? "").replace(String(t.el.textContent ?? ""), ""))) return g;
++  return SAY_AT[t?.label] ?? null;
++}
 +export const SAY_AT = Object.freeze({
-+  "See or change each bill": "These are your bills. Tap one marked our guess to type yours.",
++  "See or change each bill": "These are your bills. Tap one to change it.",
 +  "Add expense": "Type a bill here, then tap Add expense.",
 +  "Save plan": "Tap Save plan to keep this payoff order.",
 +  "Add what you own": "Tap Add what you own to add your savings.",
@@ -159,7 +189,7 @@ index 76e29b5..cae33e6 100644
    for (let d = el.closest("details:not([open])"); d; d = d.parentElement?.closest("details:not([open])")) d.open = true;
    const submit = el.form && (el.type === "submit");
    const box = el.matches("input, select, textarea");
-@@ -166,19 +191,24 @@ function showTarget(el, ask = null, ui = null) {
+@@ -166,19 +208,24 @@ function showTarget(el, ask = null, ui = null) {
    const focusEl = submit ? el.form.querySelector("input:not([type=hidden]):not([type=checkbox]), select, textarea") ?? el : el;
    let still = false;
    try { still = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { }
@@ -193,16 +223,16 @@ index 76e29b5..cae33e6 100644
  }
  
  function checkAi(ctx) {
-@@ -344,7 +374,7 @@ export function frame(ctx, page) {
+@@ -344,7 +391,7 @@ export function frame(ctx, page) {
    const labels = targetsOf(ask, { target: bar.viaAlt ? step.alt?.target : step.target, opens });
    let showBtn = null;
    if (labels.length && !blocked && step.state !== "none") {
 -    showBtn = ui.h("button", { type: "button", class: "secondary small gb-show", hidden: true, onClick: () => { const t = findTarget(page, labels); if (t) showTarget(t, ask, ui); } }, "Show me where");
-+    showBtn = ui.h("button", { type: "button", class: "secondary small gb-show", hidden: true, onClick: () => { const t = findTargetAt(page, labels); if (t) showTarget(t.el, SAY_AT[t.label] ?? null, ui); } }, "Show me where");
++    showBtn = ui.h("button", { type: "button", class: "secondary small gb-show", hidden: true, onClick: () => { const t = findTargetAt(page, labels); if (t) showTarget(t.el, sayAt(t), ui); } }, "Show me where");
      let queued = false;
      const check = () => { queued = false; showBtn.hidden = !findTarget(page, labels); };
      const later = () => { if (!queued) { queued = true; requestAnimationFrame(check); } };
-@@ -417,13 +447,15 @@ export function frame(ctx, page) {
+@@ -417,13 +464,15 @@ export function frame(ctx, page) {
      // the bar says where you are: step 4 of 4 is a full bar (steps done may be fewer: a skipped one is still to do)
      const pct = bar.total ? Math.round(100 * Math.max(bar.doneCount, bar.index ?? 0) / bar.total) : 0;
  
@@ -213,7 +243,7 @@ index 76e29b5..cae33e6 100644
      let showBtn = null;
      if (labels.length && step.state !== "none") {
 -      showBtn = ui.h("button", { type: "button", class: "gb-textbtn gb-show", hidden: true, onClick: () => { const t = findTarget(page, labels); if (t) showTarget(t, step.ask, ui); } }, "Show me where");
-+      showBtn = ui.h("button", { type: "button", class: "gb-textbtn gb-show", hidden: true, onClick: () => { const t = findTargetAt(page, labels); if (t) showTarget(t.el, SAY_AT[t.label] ?? null, ui); } }, "Show me where");
++      showBtn = ui.h("button", { type: "button", class: "gb-textbtn gb-show", hidden: true, onClick: () => { const t = findTargetAt(page, labels); if (t) showTarget(t.el, sayAt(t), ui); } }, "Show me where");
        let queued = false;
 -      const check = () => { queued = false; showBtn.hidden = !findTarget(page, labels); };
 +      const below = (el) => { const at = el.closest("details:not([open])")?.querySelector(":scope > summary") ?? el; const r = at.getBoundingClientRect(); return r.top + window.scrollY > window.innerHeight - 60; };
@@ -221,7 +251,7 @@ index 76e29b5..cae33e6 100644
        const later = () => { if (!queued) { queued = true; requestAnimationFrame(check); } };
        later();
        try { new MutationObserver(later).observe(page, { childList: true, subtree: true }); } catch { }
-@@ -437,19 +469,22 @@ export function frame(ctx, page) {
+@@ -437,19 +486,21 @@ export function frame(ctx, page) {
        afterEl.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" });
        try { afterEl.querySelector(".gn-main .btn")?.focus({ preventScroll: true }); } catch { }
      } }, "Done? Go to Next ↓");
@@ -243,14 +273,13 @@ index 76e29b5..cae33e6 100644
        ui.h("div", { class: "gb-track", "aria-hidden": "true" }, ui.h("span", { style: { width: `${pct}%` } })),
 -      step.state === "none" ? null : ui.h("p", { class: "gb-task" }, step.ask),
 -      bar.index === 2 ? ui.h("p", { class: "gb-line" }, "You can leave any time. Your place is saved.") : null,
-+      bar.waiting ? ui.h("p", { class: "gb-line" }, `This step needs ${bar.waiting.what} first. `, bar.waiting.href ? navP(bar.waiting.href, "Add it ›", null) : null) : null,
        changed.map((t) => ui.h("p", { class: "gb-line gb-changed" }, t)),
 -      showBtn || goDown ? ui.h("div", { class: "gb-links" }, showBtn, goDown) : null,
 +      showBtn || goDown ? links : null,
        slot());
  
      // the card at the bottom
-@@ -465,19 +500,28 @@ export function frame(ctx, page) {
+@@ -465,19 +516,43 @@ export function frame(ctx, page) {
        : step.state === "none" ? [noneSaid, " ", undo()]
          : doneNow ? [ui.h("span", { class: "gb-tick", "aria-hidden": "true" }, "✓ "), step.byData ? "Done." : "Looked at."]
            : [todoText];
@@ -259,9 +288,24 @@ index 76e29b5..cae33e6 100644
 +    // one filled button on the screen (j2-F46): while the page shows an open form with its own button (Add expense), that
 +    // button is the one to press, so Next is outlined; filled again once the form closes
 +    if (!own) {
-+      const formOpen = () => [...page.querySelectorAll("form")].some((f) => f.getClientRects().length > 0 && !f.closest("details:not([open])") && f.querySelector("button[type=submit], button:not([type]), input[type=submit]"));
-+      const look = () => nextEl.classList.toggle("secondary", formOpen());
-+      try { requestAnimationFrame(look); new MutationObserver(() => requestAnimationFrame(look)).observe(page, { childList: true, subtree: true, attributes: true, attributeFilter: ["open", "hidden"] }); } catch { }
++      // b2-P2, b2-G1, b2-P13: only a filled button on the screen together with Next counts (a form the page always shows
++      // 1,500 px higher, "Save the new balance", leaves Next filled; "Check the numbers behind this ↓" just above it does not)
++      const filledOf = () => {
++        let acc = "";
++        try { const pr = document.createElement("span"); pr.style.color = "var(--accent)"; document.body.append(pr); acc = getComputedStyle(pr).color; pr.remove(); } catch { }
++        return [...page.querySelectorAll("a.btn, button, input[type=submit]")].filter((b) => b !== nextEl && !afterEl?.contains(b) && !b.closest(".gb-strip, details:not([open])") && b.getClientRects().length > 0
++          && !b.classList.contains("secondary") && getComputedStyle(b).backgroundColor === acc);
++      };
++      let queued = false, drawn = false;
++      const look = () => {
++        queued = false;
++        if (!nextEl.isConnected) { if (drawn) removeEventListener("scroll", later); return; }   // not yet on the page, or gone with it
++        drawn = true;
++        const top = document.getElementById("topbar")?.getBoundingClientRect().bottom ?? 0;
++        nextEl.classList.toggle("secondary", outlineNext(nextEl.getBoundingClientRect(), filledOf().map((b) => b.getBoundingClientRect()), top, window.innerHeight));
++      };
++      const later = () => { if (!queued) { queued = true; requestAnimationFrame(look); } };
++      try { later(); addEventListener("scroll", later, { passive: true }); new MutationObserver(later).observe(page, { childList: true, subtree: true, attributes: true, attributeFilter: ["open", "hidden", "class"] }); } catch { }
 +    }
 +    const main = [nextEl];
      if (step.none && (step.state === "todo" || step.state === "later")) {
@@ -282,6 +326,27 @@ index 76e29b5..cae33e6 100644
 +    return { before: ui.h("div", {}, style, noteEl, barEl), after: afterEl, title: name };
    }
  }
+diff --git a/modules/overview/guide/view.js b/modules/overview/guide/view.js
+index 36dea7f..c79bd43 100644
+--- a/modules/overview/guide/view.js
++++ b/modules/overview/guide/view.js
+@@ -116,11 +116,14 @@ function renderOne(wrap, ctx, id) {
+     const cls = [st.state === "done" ? "done" : st.state === "none" ? "skip" : st.state === "later" ? "later" : "", isNext ? "next" : "", st.optional ? "extra" : ""].filter(Boolean).join(" ");
+     const num = st.state === "done" ? "✓" : st.state === "none" ? "–" : st.optional ? "+" : String(st.index);
+     const status = st.state === "none" ? "Does not apply" : st.state === "later" ? "Skipped for now" : st.blockedBy && st.state === "todo" ? (st.blockedBy.index ? `Needs step ${st.blockedBy.index}` : "Needs an earlier step") : null;
+-    const hint = st.optional && st.why ? st.why : null;
++    // b2-P4: on the path a step is called by its one name ("Your month"), as the strip, the top bar and the foot card call
++    // it; the longer line ("See what's left each month") stays under the next step's name only
++    const named = id === PATH_ID && st.name;
++    const hint = st.optional && st.why ? st.why : named && isNext && st.title !== st.name ? st.title : null;
+     return ui.h("li", { class: cls },
+       ui.h("a", { href: st.href, class: "step-link", "aria-current": isNext ? "step" : null, onClick: () => follow() },
+         ui.h("span", { class: "num", "aria-hidden": "true" }, num),
+-        ui.h("span", { class: "lbl" }, st.title, ui.h("span", { class: "vh" }, ` ${isNext ? "Next step." : status ? "" : STATE_WORDS[st.state]}`), hint ? ui.h("span", { class: "hint" }, hint) : null),
++        ui.h("span", { class: "lbl" }, named ? st.name : st.title, ui.h("span", { class: "vh" }, ` ${isNext ? "Next step." : status ? "" : STATE_WORDS[st.state]}`), hint ? ui.h("span", { class: "hint" }, hint) : null),
+         status ? ui.h("span", { class: "st" }, status) : null,
+         ui.h("span", { class: "chev", "aria-hidden": "true" }, "›")));
+   };
 diff --git a/qa/flows/path-walk.js b/qa/flows/path-walk.js
 index 0da93cc..4a009da 100644
 --- a/qa/flows/path-walk.js
@@ -296,10 +361,10 @@ index 0da93cc..4a009da 100644
      filled, small, banned, overflow: document.documentElement.scrollWidth > innerWidth + 1,
    };
 diff --git a/tests/ub-b2-shell.test.mjs b/tests/ub-b2-shell.test.mjs
-index 6aaaefd..b8130b6 100644
+index d94af25..0e0d056 100644
 --- a/tests/ub-b2-shell.test.mjs
 +++ b/tests/ub-b2-shell.test.mjs
-@@ -166,3 +166,36 @@ test("b2-P1: with the app's own merged estimators (page is a function), a guess
+@@ -157,3 +157,63 @@ test("b2-P1: with the app's own merged estimators (page is a function), a guess
    assert.equal(movedWords([{ k: "overview/setup:ss", from: 2910, to: 3006 }], { estimators: real, page: "cashflow/income" }), "", "shown on another page: not said");
    assert.equal(guessPage({ page: () => { throw new Error("x"); } }), "");
  });
@@ -319,14 +384,41 @@ index 6aaaefd..b8130b6 100644
 +  assert.match(FRAME, /\.gb-strip \.gb-links \{ display: flex; flex-wrap: wrap; align-items: baseline;/, "the two text links on one baseline");
 +  assert.match(PATH, /showBtn\.hidden = !t \|\| !below\(t\)/, "Show me where only while the place is below the first screen");
 +});
-+test("j2-F46: Next is outlined while the page shows an open form with its own button, filled again when it closes", () => {
-+  assert.match(PATH, /const look = \(\) => nextEl\.classList\.toggle\("secondary", formOpen\(\)\);/);
-+  assert.match(PATH, /f\.getClientRects\(\)\.length > 0 && !f\.closest\("details:not\(\[open\]\)"\) && f\.querySelector\("button\[type=submit\], button:not\(\[type\]\), input\[type=submit\]"\)/);
++import { outlineNext, sayAt, SAY_GUESS } from "../modules/overview/guide/frame.js";
++test("j2-F46, b2-P2, b2-G1, b2-P13: Next is outlined only while another filled button is on the screen with it", () => {
++  const r = (top, h = 44) => ({ top, bottom: top + h, height: h });
++  const TOP = 56, BOT = 844;
++  assert.equal(outlineNext(r(700), [r(600)], TOP, BOT), true, "Your month with the add form open: Add expense just above Next");
++  assert.equal(outlineNext(r(700), [r(-900)], TOP, BOT), false, "Emergency fund: 'Save the new balance' 1,500 px higher leaves Next filled");
++  assert.equal(outlineNext(r(700), [r(30, 20)], TOP, BOT), false, "a button under the top bar is not on the screen");
++  assert.equal(outlineNext(r(700), [r(500, 0)], TOP, BOT), false, "a button not drawn");
++  assert.equal(outlineNext(r(1200), [r(600)], TOP, BOT), false, "Next not on the screen: nothing to choose between");
++  assert.equal(outlineNext(r(700), [], TOP, BOT), false);
++  assert.match(PATH, /nextEl\.classList\.toggle\("secondary", outlineNext\(nextEl\.getBoundingClientRect\(\), filledOf\(\)\.map/, "measured on the screen");
++  assert.match(PATH, /addEventListener\("scroll", later, \{ passive: true \}\)/, "again as the person scrolls");
++  assert.match(PATH, /getComputedStyle\(b\)\.backgroundColor === acc/, "a button counts by its look: filled with the accent");
++  assert.doesNotMatch(PATH, /formOpen/, "an open form far above no longer outlines Next");
++});
++test("b2-P3: a waiting step says what it needs once, in the foot card with its 44 px 'Add it', not again in the strip", () => {
++  const strip = PATH.slice(PATH.indexOf("const barEl = "), PATH.indexOf("// the card at the bottom"));
++  assert.doesNotMatch(strip, /bar\.waiting|Add it/, "was a 45 x 16 px 'Add it ›' in the strip, the same sentence as the foot card's");
++  assert.match(PATH, /const stateLine = bar\.waiting \? \["This step needs ", bar\.waiting\.what, " first\. ", bar\.waiting\.href \? navP\(bar\.waiting\.href, "Add it ›", null\)/);
++  assert.match(FRAME, /\.gn-root \.gn-state a \{ font-weight: 600; display: inline-flex; align-items: center; min-height: 44px;/, "44 px there");
++});
++test("b2-P10: the bills note speaks of the 'our guess' mark only where a bill carries it", () => {
++  const fold = (text) => ({ textContent: `See or change each bill${text}` });
++  const at = (text) => ({ label: "See or change each bill", el: { textContent: "See or change each bill", closest: () => fold(text) } });
++  assert.equal(sayAt(at("Rent $1,900 Groceries $700")), "These are your bills. Tap one to change it.", "the family: 0 of 13 bills marked");
++  assert.equal(sayAt(at("Groceries $620 our guess")), SAY_GUESS["See or change each bill"]);
++  assert.equal(sayAt({ label: "Save plan", el: { closest: () => null } }), SAY_AT["Save plan"]);
++  assert.equal(sayAt({ label: "nothing here", el: { closest: () => null } }), null);
++});
 +});
 +test("j1-guide-toast: the note says only what to do there, in 12 words or fewer, under the top bar, and goes by itself", () => {
 +  for (const [label, words] of Object.entries(SAY_AT)) {
 +    assert.ok(words.split(/\s+/).length <= 12, `${label}: ${words}`);
 +    assert.ok(words.includes(label) || label === "See or change each bill", `${label}: names the button it shows`);
++    assert.doesNotMatch(words, /our guess/, `${label}: the mark is said only where a row carries it (SAY_GUESS)`);
 +  }
 +  const style = FRAME.slice(FRAME.indexOf(".gb-toast {"), FRAME.indexOf("\n", FRAME.indexOf(".gb-toast {")));
 +  assert.doesNotMatch(style, /bottom:/, "never fixed to the bottom");

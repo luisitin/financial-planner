@@ -1,0 +1,20 @@
+worktree: $SP/uxb/uc/c3/wt
+base (a commit on the shared branch): 0ab3d75
+head when packaged: 593f1c9
+commits above base: 14 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 0b33-eaa9-4d7a-7627-2186-bb07-4f07-665b-ed65-822f
+  593f1c9 Empty pages: first-view fixes, lowered counts and the invariance proof
+  2ceabcb Saving for a home: the invented home is called an example, one box makes it yours
+  7f072fa Goal seek: a calm waiting line, no dots inside a sentence about money
+  9b5ec6e Policies: three boxes and Add on the first screen, the rest folded
+  d9a9369 Annuities: one line and two boxes first, the rest folded
+  b5d81eb Pensions: people first, then four boxes with the rest folded
+  39fb9e7 Investment pages: one first step chosen by what is missing
+  c65b88e Capital gains: a question and the sale form before any sale, no $0 tiles
+  fd854bb Year in review: the reports' gate on an empty plan, no withheld score
+  b1a3d09 Plan health score: no score yet without spending or with two parts unmeasured
+  8228724 Cash-flow forecast: "Not enough to go on yet" instead of an alarm built on nothing
+  6dbfeef Estimated payments: ask whether tax was taken out before saying behind
+  a54a89d Contribution limits: ask for who earns the money; the answer first
+  ce49ed0 Retirement pages that cannot answer yet: one block, one button, a checklist

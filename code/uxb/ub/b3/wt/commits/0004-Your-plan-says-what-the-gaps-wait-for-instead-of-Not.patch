@@ -1,4 +1,4 @@
-From dd2a4ea Mon Sep 17 00:00:00 2001
+From 5ab4c97 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 27 Nov 2026 01:41:59 +0000
 Subject: [PATCH 04/10] Your plan says what the gaps wait for instead of
@@ -20,7 +20,7 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  5 files changed, 19 insertions(+), 1 deletion(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 9024fa4..6e0851d 100644
+index 184d65f..b55a993 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
@@ -30,7 +30,7 @@ index 9024fa4..6e0851d 100644
 +- [design:claude-b] Your plan no longer says "Nothing urgent. Keep going as you are." while answers read "Not worked out yet": for the invented Sam, part way through, "What to do next" now says "3 answers below are waiting for your spending." with an "Add your spending" link.
  - [design:claude-b] Your plan puts "What to do next" right under "In short", each with one line of help, and the answers after it; on a phone every answer row has its title and figure on the first line and the sentence full width beneath ($3,884 a month no longer squeezed beside an eight-line sentence); a heading follows what is under it (Sam on his own reads "Retirement", not "Family and retirement"; "This year's tax" when there is no goal); "See our 1 guess" instead of "All 1 of our guesses"; "What we're counting on" says "not checked yet" or "checked".
  - [design:claude-b] "What to do next" no longer asks you to make a plan you have already saved: for the invented Sam, who saved $100 a month extra on the cards, the row "Make a plan to pay off what you owe" is now "Pay $500 a month on Credit cards and Car loan: debt-free by March 2029" (the $400 they ask for plus the $100 extra), and a finished guide is left out.
- - [design:claude-b] Two partners who are not married now get two tax returns, one each, as the law has it: for the invented Ana ($80,000) and Bo ($55,000) with one child, the Federal estimate said "You would owe about $5,744 in April" on $18,934 of tax worked as one return for both; it now says "Each of you files your own tax return: about $6,570 of federal tax for 2026 for Ana and about $4,420 for Bo", with no April figure for the two of them together, and their left-over each month rises from $4,562 to $5,224. Married couples and single people get exactly the figures they got before.
+ - [design:claude-b] Two partners who are not married now get two tax returns, one each, as the law has it, on every page that talks about April: for the invented Ana ($80,000) and Bo ($55,000) with one child, the Federal estimate said "You would owe about $5,744 in April" on $18,934 of tax worked as one return for both; it now works about $6,570 for Ana and $4,420 for Bo and their left-over each month rises from $4,562 to $5,224. Each one's paychecks pay each one's own return, so for the invented Kim and Dee, whose pay stubs take out $302 and $38 a paycheck, the Federal estimate, Withholding check, Quick answers, Estimated payments, Needs attention, the Tax report and Your plan now say "Kim would get about $2,592 back; Dee would owe about $2,592 in April" where they said "about right" (the two added up), and Needs attention no longer tells them to change their filing status. Where a pay names neither of them, no page gives an April figure: "We can't yet say what each of you owes or gets back in April", with a "Say whose pay is whose" button. Married couples and single people get exactly the figures and words they got before.
 diff --git a/modules/overview/plan/README.md b/modules/overview/plan/README.md
 index 0f4f7aa..e74df45 100644
 --- a/modules/overview/plan/README.md
@@ -42,10 +42,10 @@ index 0f4f7aa..e74df45 100644
 +- With no move and answers still "Not worked out yet", What to do next says what they wait for (`head.waiting`: "3 answers
 +  below are waiting for your spending." and an outlined "Add your spending ›" to the first gap), never "Nothing urgent" (p1-01).
 diff --git a/modules/overview/plan/compute.js b/modules/overview/plan/compute.js
-index a6d964a..8bb2e84 100644
+index 5c4f04a..d9ed91a 100644
 --- a/modules/overview/plan/compute.js
 +++ b/modules/overview/plan/compute.js
-@@ -307,6 +307,13 @@ export function compute(plan, params = {}) {
+@@ -312,6 +312,13 @@ export function compute(plan, params = {}) {
        return (st?.moves ?? []).map((m) => ({ title: m.title, detail: m.detail ?? null, href: m.id === "pay" ? SETUP("money") : m.href })).slice(0, 3);
      } catch { return []; }
    })();
@@ -59,7 +59,7 @@ index a6d964a..8bb2e84 100644
    const gl = (() => { try { return guessList(plan, { today, st: S.st() }); } catch { return []; } })();
    const nc = (() => { try { return notCounted(plan, { today, st: S.st() }); } catch { return []; } })();
    const count = (() => { try { return guessesInUse(plan).length; } catch { return 0; } })();
-@@ -314,7 +321,7 @@ export function compute(plan, params = {}) {
+@@ -319,7 +326,7 @@ export function compute(plan, params = {}) {
    const due = (() => { try { return today ? checkInDue(plan, today) : null; } catch { return null; } })();
    const nextYm = today ? nextMonth(today.slice(0, 7)) : null;
    return {
@@ -81,10 +81,10 @@ index c006089..66b3bd4 100644
  
    // ---- the answers, in three groups
 diff --git a/tests/ub-b3-plan.test.mjs b/tests/ub-b3-plan.test.mjs
-index 18214ba..ead4ce0 100644
+index 2eac105..985d4b6 100644
 --- a/tests/ub-b3-plan.test.mjs
 +++ b/tests/ub-b3-plan.test.mjs
-@@ -144,3 +144,10 @@ test("item 6: headings follow their rows; 'See our 1 guess'; What to do next com
+@@ -226,3 +226,10 @@ test("item 6: headings follow their rows; 'See our 1 guess'; What to do next com
    assert.ok(src.indexOf("// ---- what to do next") < src.indexOf("// ---- the answers"), "What to do next is drawn before the answers");
    assert.doesNotMatch(src, /ui\.h\("details"/, "folds come from core/ui/more.js");
  });

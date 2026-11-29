@@ -1,0 +1,4 @@
+# b3 recheck (head 6338b3c)
+Closed (verified in the browser, 390 px and 320 px, text in recheck/*.txt, shots in recheck/shots): P1, G1 (partnersUneven: each return's own answer on Withholding, Quick, Estimated, Tax report, Federal, Plan; partnersUnnamed: no April figure, one button to Income), P2, P3 (button; Income line itself unmarked), P5, P6, G3, P7, P8, P9, P10, P11, P12, P13, P14, P15, P17, G2 (our pages; filing-status is another builder's), G4.
+Partly open: P4 (figure agrees now at $600; plan dot green vs Dashboard grey, Dashboard is another lane), P16 (amounts first done; sum on the page Your month opens and Dashboard yearly line not done), P18 (heading role / 320 Largest wrap are in core/ui/more.js), G5 (generic trailer kept; no model name).
+Checks: module tests + importers 587/587; first-view/more/modules/wording/static-host 435 pass 0 fail; npm run check OK; leak-guard OK; first-view.known.json overview/plan 270->230 (down). No overflow at 320 or 390.
