@@ -86,8 +86,8 @@ test("round 8: a debt's own date says it holds only at the same payment ('if you
   const { pageText } = await import("../../../qa/fixtures/fake-dom.mjs");
   const text = await pageText(new URL("./view.js", import.meta.url), renterDebtPlan(), "2026-11-06");
   // $4,500 at 29% at $150: 55 months (June 2031); on the payoff plan ($50 extra, highest rate first) August 2029
-  assert.match(text, /Visa card expensive 29\.0% · paid off by June 2031 if you keep paying \$150 a month, August 2029 on your payoff plan/);
-  assert.match(text, /Car loan 9\.0% · paid off by [A-Z][a-z]+ \d{4} if you keep paying \$350 a month/);
+  assert.match(text, /Visa card expensive 29% · paid off by June 2031 if you keep paying \$150 a month, August 2029 on your payoff plan/);
+  assert.match(text, /Car loan 9% · paid off by [A-Z][a-z]+ \d{4} if you keep paying \$350 a month/);
   assert.ok(!text.includes("on its own payment"));
 });
 
@@ -696,7 +696,7 @@ test("When each debt ends, the page: one quiet row under the list, shut; inside,
     ["Store card", "November 2029", "3 years from now; 3 years 11 months without your payoff plan"],
     ["Mastercard", "April 2030", "3 years 5 months from now; 4 years 7 months without your payoff plan"],
     ["Car loan", "July 2030", "3 years 8 months from now; 4 years without your payoff plan"]]);
-  assert.match(textOf(P.root), /Visa card expensive 29\.0% · paid off by June 2031 if you keep paying \$150 a month, August 2029 on your payoff plan/);
+  assert.match(textOf(P.root), /Visa card expensive 29% · paid off by June 2031 if you keep paying \$150 a month, August 2029 on your payoff plan/);
   assert.deepEqual(recs.map((r) => barOf(r.pic)), [
     { kind: "shares", wide: "100%", says: "Visa card: 2 years 9 months on your payoff plan, 4 years 7 months without it", parts: ["60% var(--accent)", "40% var(--accent)"] },
     { kind: "shares", wide: "85.5%", says: "Store card: 3 years on your payoff plan, 3 years 11 months without it", parts: ["76.6% var(--accent)", "23.4% var(--accent)"] },
@@ -748,7 +748,7 @@ test("When each debt ends, the page: a debt only the payoff plan ends has a red 
   const nv = await renter(); nv.debts.find((x) => x.accountId === "store").minPayment = 20;
   const N = await debtsPage(nv);
   assert.equal(compute(N.plan, { today: "2026-11-06" }).rows.find((r) => r.id === "store").neverPaysOff, true);
-  assert.match(textOf(N.root), /Store card expensive 27\.0% · \$20 a month · never pays off at this payment/, "the list above says the same of its own payment");
+  assert.match(textOf(N.root), /Store card expensive 27% · \$20 a month · never pays off at this payment/, "the list above says the same of its own payment");
   // the shut row does not answer the page's own warning with a calm last month (a1-P3)
   assert.equal(N.summary(), "When each debt ends 1 only on your plan ›");
   const store = N.records().find((r) => r.title === "Store card");

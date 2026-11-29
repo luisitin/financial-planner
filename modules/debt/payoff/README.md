@@ -251,3 +251,34 @@ stays in (its newer balance is $0). A month is the least gap worth a row.
 
 Tests: `module.test.mjs`, "gap #29" (on track, ahead and behind by hand, owe more, waiting, no row, a one-time payment in the
 path, the start day stamped once and again only on request, the page's row, its words and its button).
+
+## The plain case first, one-tap extras (d2 items 2, 3 and 8, 2026-11-29, claude-b)
+- **Plain case** (`ownWay(plan, { today })`, new, pure; compute() is unchanged): until a plan is saved here (no `debtPlan.order`,
+  no extra, no aim, no one-time payment) and some debt ends sooner only because finished payments move on, the headline is each
+  debt on its own payment, the dates on the loan papers: "Car loan gone by February 2030. Mortgage gone by January 2046." (two
+  debts) or "All paid off by January 2046" (three or more), with "$2,790 a month, as you pay now: $192,984 of interest to come."
+  (the invented family). `ownWay` reads each debt's `payoffDate` and `totalInterest` from the Debts page's compute; `planEnd` is
+  compute's chosen plan's end and `saves` = own interest - chosen.totalInterest. The move under it, "Pay them off sooner, for
+  the same money": "Once a debt is paid off, keep paying its payment onto the next one: debt-free by March 2039 and $67,514 less
+  interest." with Save plan. "When each debt ends" then lists each debt's own month.
+- **One-tap extras** (`extraEffect(plan, { today, amount })`, new, pure): chips "+$50", "+$100", "+$200" with the month each
+  gives and the interest it saves against no extra ("+$100: Mar 2030, saves $2,961", the invented renter), then "Type my own";
+  "None" once an extra is set. A tap saves `debtPlan.extra` at once: "Saved: $100 more a month. Debt-free by March 2030, $2,961
+  less interest." with Undo. Under the plain case a chip says its month only (the first view's eight figures, R4).
+- **Order** is chosen inside "How this is worked out", beside what the three orders cost, as chips ("Pay in this order");
+  one debt has none. The live preview while typing is gone (each chip says its answer before the tap).
+- The hero keeps to three figures ("$720 a month: 3 years 8 months and $7,799 of interest."); the extra set on Debts is said
+  once, under the chips; a debt still owed has a calendar mark, never a green tick; a rate is shown as typed ("29%", "3.75%").
+
+### After the critics (d2 fix, 2026-11-29)
+- "Save plan" only until a plan is saved (the chips and the box save at once); it reads the "Type my own" box at the tap and
+  refuses a box it cannot read with the box's own words (it wrote the 0 it was drawn with over a typed 60).
+- "None" always in the chip row, lit at no extra (and under the plain case); "Yours: $N" only for an amount typed.
+- Under the plain case a normal line before the chips says each one also keeps the finished payments going; the green line
+  names both parts and the saving against what is paid now ("$50 more a month and the Car loan's $450 kept going ... $13,988
+  less interest than now"); an Undo that leaves no plan says the plain case ("Undone: back to what you pay now. ...").
+  Under the plain case the chips say their month only (their saving would mix two moves; the first view keeps eight figures).
+- The move card reads "Pay them off sooner without paying more than today" (its button stays "Save plan": the path's own ask names it).
+- "When each debt ends" numbers its rows (the calendar picture read "JUL 17"); one debt: no orders anywhere (status "the sums").
+- With amounts hidden a preset stays readable ("+50 dollars: ..., saves $•••"). The empty page: two short sentences and one
+  button to the short debt form with the way back here.

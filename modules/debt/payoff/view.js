@@ -1,7 +1,8 @@
 // modules/debt/payoff/view.js -- DOM only. Pick the extra and the order; see when each debt ends. Simple first
 // (docs/OPTIONAL.md): the debt-free month, the box and the order, and each debt's month on the first view; one-time
 // payments and how it is worked out (each debt's figures, the three orders, the printed month-by-month plan) one tap away.
-import { compute, offer as offerFor, monthByMonth, LUMP_MAX, against, againstSays, stampStart } from "./compute.js";
+import { compute, offer as offerFor, monthByMonth, LUMP_MAX, against, againstSays, stampStart, ownWay, extraEffect } from "./compute.js";
+import { rateText } from "../../balance/liabilities/view.js";
 import { ORDERS } from "../../../core/math/payoff.js";
 import { addMonths } from "../../../core/math/dates.js";
 import { parts, rest, choice, links } from "../../../core/ui/more.js";
@@ -12,6 +13,7 @@ let pending = null;   // confirmation kept across the shell re-render
 let pendingMove = null;   // "Visa card moved up to 3rd.", shown in the My own order card (where the thumb is)
 let pendingLump = null;   // the green line in "One-time payments" after an add, a remove or an Undo: { added } | { removed, undo } | { putBack, r }
 let lumpsOpen = false;    // "One-time payments" was just saved in: drawn open on the next draw, and no other part moves (R17)
+let pendingUndo = null;  // the Undo of the last one-tap extra (d2 item 3)
 let lumpShow = null;      // which of its two forms is out ("lump" | "skip"); null: the lump form while there is no line, else neither
 const lumpAt = { lump: 1, skip: 1 };   // the month picked in each form, in months from now (1 = next month)
 const ordinal = (n) => { const t = n % 100, u = n % 10; return `${n}${t >= 11 && t <= 13 ? "th" : u === 1 ? "st" : u === 2 ? "nd" : u === 3 ? "rd" : "th"}`; };
@@ -52,6 +54,46 @@ export function lumpSaved(l) {
 }
 /** The answer now, for the green line after a remove or an Undo (R7). */
 const answerNow = (x) => (Number.isFinite(x.chosen.months) && x.chosen.endDate ? `Debt-free by ${monthYear(x.chosen.endDate)} now.` : "At these payments the debts are never paid off.");
+/** The plain case's headline (d2 item 2, j2-F21): each debt on its own payment, as on the loan papers; three or more, the last. */
+export function plainTitle(own) {
+  if (own.debts.length <= 2) return own.debts.map((x) => `${x.name} gone by ${monthYear(x.endDate)}.`).join(" ");
+  return `All paid off by ${monthYear(own.endDate)}`;
+}
+/** The move under it: each finished debt's payment kept going onto the next one, with what it saves (d2 item 2). */
+export function rollWords(own, money) {
+  const first = own.debts[0], tail = `debt-free by ${monthYear(own.planEnd)}${own.saves >= 1 ? ` and ${money(own.saves)} less interest` : ""}.`;
+  if (own.debts.length === 2) return `When the ${first.name} is paid off, keep paying its ${money(first.payment)} onto the ${own.debts[1].name}: ${tail}`;
+  return `Once a debt is paid off, keep paying its payment onto the next one: ${tail}`;
+}
+/** A one-tap extra's chip (d2 item 3): "+$100: Jul 2038, saves $7,433". */
+export function chipWords(e, money, { saves = true, hide = false } = {}) {
+  const m = new Date(`${String(e.endDate).slice(0, 10)}T12:00:00`).toLocaleDateString("en-US", { month: "short", year: "numeric" });
+  return `${presetWords(e.amount, money, hide)}: ${m}${saves && e.saves >= 1 ? `, saves ${money(e.saves)}` : ""}`;
+}
+/** A preset's own amount ("+$50"): a choice, not a balance, so with amounts hidden it stays readable ("+50 dollars") while
+ * the saving beside it is covered (d2-P15: three chips read "+$•••" and could not be told apart). */
+export const presetWords = (amount, money, hide = false) => (hide ? `+${Math.round(amount).toLocaleString("en-US")} dollars` : `+${money(amount)}`);
+/** The green line after a one-tap extra is saved (R7: the new answer). */
+export function extraSaved(e, money, own = null) {
+  if (!e) return "Saved. At these payments the debts are never paid off.";
+  if (!(e.amount > 0)) return `Saved: no extra. Debt-free by ${monthYear(e.endDate)}.`;
+  // under the plain case the tap also keeps each finished payment going: both parts named, and the saving against what is
+  // paid now (d2-P2: "$50 more a month ... $1,878 less interest" while the interest fell by $13,988)
+  if (own) {
+    const kept = own.debts.length === 2 ? `the ${own.debts[0].name}'s ${money(own.debts[0].payment)} kept going` : "each finished payment kept going";
+    const less = Math.round((own.interest - e.interest) * 100) / 100;
+    return `Saved: ${money(e.amount)} more a month and ${kept}. Debt-free by ${monthYear(e.endDate)}${less >= 1 ? `, ${money(less)} less interest than now` : ""}.`;
+  }
+  return `Saved: ${money(e.amount)} more a month. Debt-free by ${monthYear(e.endDate)}${e.saves >= 1 ? `, ${money(e.saves)} less interest` : ""}.`;
+}
+/** The words after an Undo (d2-P4): with no plan left saved, the plain case, as the headline says it. */
+export function undoneAnswer(p, today) {
+  if (!p?.debtPlan?.order) {
+    const o = ownWay(p, { today });
+    if (o) { const t = plainTitle(o); return `Undone: back to what you pay now. ${t}${/[.]$/.test(t) ? "" : "."}`; }
+  }
+  return `Undone: ${answerNow(compute(p, { today }))}`;
+}
 /** The month chips: next month, March (most tax refunds are paid by the end of March) and December (a bonus), soonest first. */
 export function monthPresets(today) {
   const m = Number(String(today).slice(5, 7)) || 1;
@@ -61,17 +103,20 @@ export function monthPresets(today) {
 }
 
 export function render(root, ctx) {
+  // a chosen chip is drawn soft (accent tint), never like the filled button (design log 2026-11-26, j2-F15)
+  { const st = ctx.ui.h("style", {}, "[data-page='debt/payoff'] .chips .chip.on { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); }"); st.hidden = true; root.append(st); }   // (hidden: a style still applies; read as no words)
   const { ui, fmt, store, plan } = ctx;
   const cur = plan.meta.currency;
   const d = compute(plan, { today: fmt.today() });
   const monthsText = (m) => !Number.isFinite(m) ? "never" : m < 12 ? `${m} month${m === 1 ? "" : "s"}` : `${Math.floor(m / 12)} year${Math.floor(m / 12) === 1 ? "" : "s"}${m % 12 ? ` ${m % 12} month${m % 12 === 1 ? "" : "s"}` : ""}`;
 
   if (!d.hasData) {
+    // two short sentences and one button to the short debt form, with the way back here (d2-P19, as its sister pages)
+    const first = d.missingRows?.[0];
     root.append(ui.h("section", { class: "card accent hero" },
       ui.h("h1", {}, "Pay off your debts"),
-      ui.h("p", { class: "lede" }, "Put every loan and card on one plan: the same money each month, the smallest balance or the highest rate first, and the date each one is gone. It needs each debt's interest rate and required payment."),
-      d.missing.length ? ui.h("p", { class: "muted small" }, `Missing rate or payment: ${d.missing.join(", ")}.`) : null,
-      ui.row(ui.h("a", { class: "btn", href: "#/balance/liabilities" }, d.missing.length ? "Add the rates and payments" : "Add your debts"))));
+      ui.h("p", { class: "lede" }, d.missing.length ? `Add what you pay a month and the rate for ${d.missing.length === 1 ? `the ${d.missing[0]}` : "each debt"}. Then you see the month each one is gone.` : "Add the cards and loans you owe. You see the month each one is gone, and how to get there sooner."),
+      ui.row(ui.h("a", { class: "btn", href: first ? `#/balance/liabilities/${encodeURIComponent(first.id)}?back=debt/payoff` : "#/balance/liabilities?add=credit&back=debt/payoff" }, d.missing.length ? "Add the rate and payment" : "Add your debts"))));
     return;
   }
   // The Dashboard's next move sends people here with an amount already worked out (Next best action's left-over after tax,
@@ -87,35 +132,33 @@ export function render(root, ctx) {
   // what the month's payment is made of: the minimums, extras already set on the Debts page, and the extra chosen here
   const extraPart = (x) => x.targets.length ? `${fmt.money(x.extra, cur)} more on ${aimedNames(x)}${aimedEnd(x) ? ` until about ${monthYear(aimedEnd(x))}` : ""}` : `${fmt.money(x.extra, cur)} more from this plan`;
   const paySplit = (x) => x.alreadyExtra > 0 || x.extra > 0 ? `(${[`${fmt.money(x.required, cur)} required`, x.alreadyExtra > 0 ? `${fmt.money(x.alreadyExtra, cur)} extra set on the Debts page` : null, x.extra > 0 ? extraPart(x) : null].filter(Boolean).join(", ")})` : "(the required payments)";
-  const heroTitle = ui.h("h1", {}), heroLede = ui.h("p", { class: "lede" }), heroNote = ui.h("p", { class: "muted small" });
-  // the headline and its sentence for a plan (the hero, and the printed sheet of the saved plan)
+  const heroTitle = ui.h("h1", {}), heroLede = ui.h("p", { class: "lede" });
+  // the plain case first (d2 item 2, j2-F21): until a plan is saved here, each debt on its own payment, as on the loan papers;
+  // keeping each finished payment going onto the next is offered under it as the move, with what it saves
+  const own = !plan.debtPlan?.order && !d.extra && !d.targets.length && !(d.lumps ?? []).length && d.rollover.length ? ownWay(plan, { today: fmt.today() }) : null;
+  // the headline and its sentence for a plan (the hero, and the printed sheet of the saved plan): at most three figures (R4)
   const heroWords = (x) => {
     const p0 = x.chosen;
-    // an aimed extra is paid only until its debts are gone, so it is not added into one monthly figure
-    const monthly = x.targets.length && x.extra > 0 ? `${fmt.money(x.budget - x.extra, cur)} a month ${paySplit({ ...x, extra: 0 })}, plus ${extraPart(x)}` : `${fmt.money(x.budget, cur)} a month ${paySplit(x)}`;
     return {
       title: Number.isFinite(p0.months) ? `Debt-free ${p0.endDate ? `by ${monthYear(p0.endDate)}` : `in ${monthsText(p0.months)}`}` : "This plan never ends",
-      lede: Number.isFinite(p0.months) ? `${monthly}, ${ORDERS[x.order].toLowerCase()}: ${monthsText(p0.months)} and ${fmt.money(p0.totalInterest, cur)} of interest.` : "The payments do not cover the interest on every debt. Add an extra amount below.",
+      lede: Number.isFinite(p0.months) ? `${fmt.money(x.budget, cur)} a month: ${monthsText(p0.months)} and ${fmt.money(p0.totalInterest, cur)} of interest.` : "The payments do not cover the interest on every debt. Add an extra amount below.",
     };
   };
-  // the hero shows the saved plan, or what is being typed below before it is saved ("if you save it")
-  const drawHero = (x, preview) => {
-    const words = heroWords(x);
-    heroTitle.textContent = words.title;
-    heroLede.textContent = words.lede;
-    heroNote.textContent = preview ? "With what you typed below. Save the plan to keep it." : x.plus100 && !offered && (x.plus100.months > 0 || x.plus100.interest >= 1) ? `${fmt.money(100, cur)} more a month would ${x.plus100.months > 0 ? `end it ${x.plus100.months} month${x.plus100.months === 1 ? "" : "s"} sooner and ` : ""}save ${fmt.money(x.plus100.interest, cur)} of interest.` : "";
-    heroNote.hidden = !heroNote.textContent;
-  };
-  drawHero(d, false);
+  if (own) { heroTitle.textContent = plainTitle(own); heroLede.textContent = `${fmt.money(d.budget, cur)} a month, as you pay now: ${fmt.money(own.interest, cur)} of interest to come.`; }
+  else { const w = heroWords(d); heroTitle.textContent = w.title; heroLede.textContent = w.lede; }
   let drawLists = () => {};
   let movedNow = null;   // set below, once the cards' places are on the page
-  root.append(ui.h("section", { class: "card accent hero" }, heroTitle, heroLede, heroNote,
+  root.append(ui.h("section", { class: "card accent hero" }, heroTitle, heroLede,
     // each debt left out is a button to its own form on Debts (a sentence of names gave no way to fix it)
     d.missingRows.length ? ui.h("p", { class: "muted small" }, `Not in the plan yet, because ${d.missingRows.length === 1 ? "it has" : "they have"} no rate or payment: ${d.missing.join(", ")}.`) : null,
     d.missingRows.length ? ui.row(...d.missingRows.map((r) => ui.h("a", { class: "btn secondary", href: `#/balance/liabilities/${encodeURIComponent(r.id)}?back=debt/payoff` }, `Add ${r.name}'s rate and payment ›`))) : null,
   ));
   const out = ui.h("div");
-  if (pending) { const n = ui.notice("ok", pending); out.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
+  if (pending) {
+    const u = pendingUndo;
+    const n = ui.notice("ok", pending, u ? { undo: u, undone: (r) => { pending = ui.undoneWords(r, undoneAnswer(store.get?.() ?? plan, fmt.today())); pendingUndo = null; } } : {});
+    out.append(n); if (!u) setTimeout(() => n.remove(), 4000); pending = null; pendingUndo = null;
+  }
 
   // savings above a full cushion can pay the costly debt today (Next best action's `fromSavings`): say so first, with the
   // cushion that is left, and where to record it once the money is moved
@@ -133,41 +176,81 @@ export function render(root, ctx) {
       ui.h("h2", {}, `Put ${fmt.money(of.amount, cur)} a month on ${of.targets.length === 1 ? "it" : "them"}`),
       ui.h("p", {}, `You have about ${fmt.money(of.amount, cur)} left over each month after tax, bills and saving (${ctx.modules?.get?.("overview/next-best-action")?.title ?? "What to do with spare money"}). Paid on top of the required payments until ${of.targets.length === 1 ? "it is" : "they are"} paid off, ${names} ${of.targets.length === 1 ? "is" : "are"} gone by about ${monthYear(of.soon)}${of.now ? ` instead of ${monthYear(of.now)}` : ""}${of.interestSaved >= 1 ? `, with ${fmt.money(of.interestSaved, cur)} less interest` : ""}. Then the ${fmt.money(of.amount, cur)} is free again for your next step.`),
       ui.row(ui.button(`Use ${fmt.money(of.amount, cur)} a month`, () => { pending = `Plan saved: ${fmt.money(of.amount, cur)} a month on ${names} until ${of.targets.length === 1 ? "it is" : "they are"} paid off.`; store.update((p) => { p.debtPlan = { ...(p.debtPlan ?? {}), extra: of.amount, order: d.order, targets: of.targets.map((x) => x.id) }; stampStart(p, fmt.today()); }); })),
-      ui.h("p", { class: "muted small" }, "Or type your own amount below; the date at the top follows what you type.")));
+      ui.h("p", { class: "muted small" }, "Or pick an amount below; the date at the top follows it.")));
   }
 
-  // $0 shows as an empty box with a grey 0, so typing 200 does not read "0200" (walk 2026-11-11)
-  const extra = ui.moneyBox({ name: "extra", value: d.extra || "", placeholder: "0", min: 0, max: EXTRA_MAX, label: "Extra each month" });
-  const extraIn = extra.input;
-  const orderSel = ui.select(Object.entries(ORDERS).map(([value, label]) => ({ value, label })), d.order, { "aria-label": "Order" });
-  // typing previews the date at the top (nothing is saved until Save plan)
-  const preview = () => {
-    // an empty box is $0, as Save plan saves it; a box that cannot be read (or is below 0) previews the saved amount, since
-    // Save plan refuses it
-    const typed = ui.moneyValue(extraIn);
-    const ex = !extraIn.value.trim() ? 0 : typed === null || !extraIn.checkValidity() ? d.extra : typed;
-    const x = compute(plan, { today: fmt.today(), extra: ex, order: orderSel.value });
-    drawHero(x, x.extra !== d.extra || x.order !== d.order);
-    drawLists(x);
+  // Save plan: the path's own action (the guide's step "Your debts"), the one filled button unless paying from savings or the
+  // offer holds it; under the plain case it is the move's button. Only until a plan is saved (d2-P5, d2-G4): the chips and
+  // the box save at once, so once saved there is nothing left for it to do and the path's Next is the filled way on.
+  const planSaved = !!plan.debtPlan?.order;
+  let chipsEl = null;   // the extra's chips, with "Type my own"'s box when it is open (read at the tap, d2-P1)
+  const orderWords = (o) => (d.debts.length > 1 ? `, ${ORDERS[o].toLowerCase()}` : "");   // one debt has no order (d2-P13)
+  const savePlan = () => ui.button("Save plan", () => {
+    // the amount comes from the box when it is open (d2-P1: leaving the box saved its 60, then this tap wrote the 0 it had
+    // been drawn with): a box that cannot be read is refused at the box with its own words, and its typing kept
+    const live = store.get?.() ?? plan;
+    const box = chipsEl?.querySelector?.('[name="extra"]') ?? null;
+    let extra = d.extra;
+    if (box && String(box.value ?? "").trim() !== "") {
+      if (box.checkValidity && !box.checkValidity()) { box.reportValidity?.(); return; }
+      const n = ui.moneyValue(box);
+      if (n === null || n === undefined || !Number.isFinite(Number(n))) { ui.fieldError(box, "Type an amount a month, like 100."); return; }
+      extra = Math.min(EXTRA_MAX, Math.max(0, Math.round(Number(n) * 100) / 100));
+    }
+    // the box's own save got there first (the tap left the box): nothing more to write, its green line stands
+    if (live?.debtPlan?.order && Math.abs((Number(live.debtPlan.extra) || 0) - extra) < 0.005) return;
+    pending = own && !(extra > 0) ? `Plan saved: each finished debt's payment moves on to the next. Debt-free by ${monthYear(own.planEnd)}.` : extra > 0 ? `Plan saved: ${fmt.money(extra, cur)} a month on top of the required payments${orderWords(d.order)}.` : `Plan saved: the required payments only${orderWords(d.order)}.`;
+    pendingUndo = null;
+    store.update((p) => { p.debtPlan = { ...(p.debtPlan ?? {}), extra, order: d.order }; stampStart(p, fmt.today()); });
+  }, fromSav || of ? { class: "secondary" } : {});
+  if (own) root.append(ui.h("section", { class: "card", dataset: { move: "" } },
+    ui.h("h2", {}, "Pay them off sooner without paying more than today"),
+    ui.h("p", {}, rollWords(own, (n) => fmt.money(n, cur))),
+    ui.row(savePlan())));
+
+  // one-tap extras (d2 item 3, j1-debt-one-tap): chips before the box, each with the month it gives and what it saves; a tap
+  // saves at once with the green line and an Undo
+  const money = (n) => fmt.money(n, cur);
+  const effectOf = (amount) => extraEffect(plan, { today: fmt.today(), amount });
+  const hide = !!fmt.hidden?.();
+  const presets = [50, 100, 200].map((amount) => { const e = effectOf(amount); return { value: amount, label: e ? chipWords(e, money, { saves: !own, hide }) : presetWords(amount, money, hide) }; });
+  // (under the plain case a chip says its month only: its saving would mix two moves, the extra and the payments kept going,
+  // and the first view keeps to its eight figures, R4; the line above the chips says it in normal text and the green line
+  // after the tap names both parts with the saving against what is paid now, d2-P2)
+  // "None" is always in the row and lit at no extra (d2-P6: a lit "Yours: $0" took its place); under the plain case it is
+  // what is paid now, so it is the one lit
+  presets.unshift({ value: 0, label: "None" });
+  const pickExtra = (v) => {
+    const amount = Math.min(EXTRA_MAX, Math.max(0, Math.round(Number(v) * 100) / 100 || 0));
+    // the words come from the plan as it will be saved (its order, aim and one-time payments)
+    const after = structuredClone(plan); after.debtPlan = { ...(after.debtPlan ?? {}), extra: amount, order: d.order };
+    pending = extraSaved(extraEffect(after, { today: fmt.today(), amount }), money, amount > 0 ? own : null);
+    let undo = null; pendingUndo = () => undo?.();
+    undo = ui.undoable(store, (p) => { p.debtPlan = { ...(p.debtPlan ?? {}), extra: amount, order: d.order }; stampStart(p, fmt.today()); });
   };
-  extraIn.addEventListener("input", preview); orderSel.addEventListener("change", preview);
-  root.append(ui.card("Your plan", ui.h("div", { class: "form" },
-    // with an extra already set on the Debts page the box is on top of that too: say so, so it is not typed twice
-    ui.field(d.alreadyExtra > 0 ? `Extra each month, on top of the ${fmt.money(d.required + d.alreadyExtra, cur)} you pay now` : "Extra each month, on top of the required payments", extra.box, d.targets.length ? `goes to ${aimedNames(d)} until ${d.targets.length === 1 ? "it is" : "they are"} paid off, then stops` : "any amount; the freed payment of each finished debt rolls onto the next"),
-    ui.field("Order", orderSel, "highest rate first costs the least; smallest balance first gives quick wins")),
-    ui.row(ui.button("Save plan", () => {
-      // the box's own check ("Type an amount in numbers, like 4,500.", "Use 0 or more.") holds the save: "50.." or "abc"
-      // were saved as $0 under a green "Plan saved."
-      if (!extraIn.reportValidity()) return;
-      const amount = ui.moneyValue(extraIn) ?? 0;
-      pending = amount > 0 ? `Plan saved: ${fmt.money(amount, cur)} a month on top of the required payments, ${ORDERS[orderSel.value].toLowerCase()}.` : `Plan saved: the required payments only, ${ORDERS[orderSel.value].toLowerCase()}.`;
-      store.update((p) => { p.debtPlan = { ...(p.debtPlan ?? {}), extra: amount, order: orderSel.value }; stampStart(p, fmt.today()); });
-    }, fromSav || of ? { class: "secondary" } : {}),
+  const chips = choice(ctx, { id: "extra", label: "Extra each month", presets, value: d.extra || (d.extraSaved || planSaved || own ? 0 : null),
+    own: { type: "money", name: "extra", label: "Extra each month", min: 0, max: EXTRA_MAX }, onPick: pickExtra });
+  // a box being typed in again takes the last green line away (p4-payoff-stale-ok: it stayed beside a red box)
+  chipsEl = chips;
+  chips.addEventListener?.("input", () => { for (const n of out.querySelectorAll?.(".notice.ok") ?? []) n.remove(); });
+  // one place says the extra (p4-payoff-two-extras): what is paid now, and the part already set on Debts
+  const now = d.alreadyExtra > 0 ? "The extra you set on Debts stays; this is on top of it." : null;
+  const help = d.targets.length ? `Goes to ${aimedNames(d)} until ${d.targets.length === 1 ? "it is" : "they are"} paid off, then stops.` : own ? null : d.debts.length > 1 ? "Each finished debt's payment then moves onto the next." : "Any amount helps.";
+  // under the plain case, said before the chips in normal text: a chip also keeps the finished payments going (d2-P2)
+  const alsoKept = own ? ui.h("p", {}, own.debts.length === 2 ? `Each of these also keeps the ${own.debts[0].name}'s payment going onto the ${own.debts[1].name}, as above.` : "Each of these also keeps each finished payment going onto the next debt, as above.") : null;
+  const ownRow = !own && (!planSaved || d.targets.length || d.targetsDone) ? ui.row(!planSaved ? savePlan() : null,
       // an aimed extra can be kept going to every debt; once its debts are paid off it can be put on the rest
-      d.targets.length || d.targetsDone ? ui.button(d.targetsDone ? `Put ${fmt.money(d.extraTyped, cur)} a month on the other debts` : "Keep it going to the next debts", () => { pending = d.targetsDone ? `Plan saved: ${fmt.money(d.extraTyped, cur)} a month on the other debts.` : "Plan saved: the extra moves on to the next debt when these are paid off."; store.update((p) => { const { targets, ...others } = p.debtPlan ?? {}; void targets; p.debtPlan = others; }); }, { class: "secondary" }) : null),
+      d.targets.length || d.targetsDone ? ui.button(d.targetsDone ? `Put ${fmt.money(d.extraTyped, cur)} a month on the other debts` : "Keep it going to the next debts", () => { pending = d.targetsDone ? `Plan saved: ${fmt.money(d.extraTyped, cur)} a month on the other debts.` : "Plan saved: the extra moves on to the next debt when these are paid off."; store.update((p) => { const { targets, ...others } = p.debtPlan ?? {}; void targets; p.debtPlan = others; }); }, { class: "secondary" }) : null) : null;
+  root.append(ui.card("Pay more each month", now ? ui.h("p", { class: "muted small" }, now) : null, alsoKept, chips, help ? ui.h("p", { class: "muted small" }, help) : null,
+    ownRow,
     d.targetsDone ? ui.h("p", { class: "muted small" }, `The debts the extra was aimed at are paid off, so the ${fmt.money(d.extraTyped, cur)} a month has stopped and is free for your next step.`) : null,
     out,
   ));
+  // the order, saved at once from its chips inside "How this is worked out" (one debt has no order to choose: not drawn)
+  const pickOrder = (o) => {
+    pending = `Saved: ${ORDERS[o].toLowerCase()}.`; pendingUndo = null;
+    store.update((p) => { p.debtPlan = { ...(p.debtPlan ?? {}), extra: d.extra, order: o }; stampStart(p, fmt.today()); });
+  };
   // "My own order", "When each debt ends" and "The three orders" follow what is typed above, as the headline does (round 8,
   // 2026-11-06: typing $150 moved only the headline to December 2029 while the list and the orders stayed on the saved $50)
   // "Each debt" (its figures) and the three orders now sit in "How this is worked out" (simple first, opt C9): they follow
@@ -184,26 +267,31 @@ export function render(root, ctx) {
       ui.h("ul", { class: "page-list" }, c.debts.map((y, i) => ui.h("li", { dataset: { debt: y.id } },
         ui.h("span", { class: "ic" }, String(i + 1)), ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, y.name, moved?.id === y.id ? ui.h("span", { class: "pill ok" }, "moved") : null)),
         ui.h("span", { class: "st" }, i > 0 ? ui.button("Up", (ev) => {
-          const typed = extraIn.checkValidity() ? ui.moneyValue(extraIn) : null;
-          const keep = !extraIn.value.trim() ? 0 : typed;
+          const keep = null;   // (the extra is saved by its own chips now; Up keeps it as it is)
           pendingMove = { id: y.id, top: ev.currentTarget.closest("li")?.getBoundingClientRect().top ?? null, text: `${y.name} moved up to ${ordinal(i)}. Plan saved with this order${keep !== null && keep !== d.extra ? ` and ${fmt.money(keep, cur)} extra a month` : ""}.` };
           store.update((p) => { const ids = c.debts.map((z) => z.id); [ids[i - 1], ids[i]] = [ids[i], ids[i - 1]]; p.debtPlan = { ...(p.debtPlan ?? {}), customOrder: ids, order: "custom", ...(keep !== null ? { extra: keep } : {}) }; stampStart(p, fmt.today()); });
         }, { class: "secondary small", "aria-label": `Move ${y.name} up to ${ordinal(i)}` }) : null)))),
       // under the list, so the rows do not slide down under the thumb
       moved ? ui.notice("ok", moved.text) : null) : null].filter(Boolean));
     // the first view keeps one line per debt with the month it ends (six, then "N more debts"); its figures are in "Each debt"
-    const endRow = (y) => ui.h("li", {},
-      ui.h("span", { class: "ic" }, Number.isFinite(y.months) ? "✅" : "⚠️"),
+    // a calendar mark for a debt still owed, never a green tick (p4-payoff-ticks); in the plain case each debt's own month
+    const ownEnd = (y) => own?.debts.find((z) => z.id === y.id)?.endDate ?? null;
+    // the row's number (soonest first under the plain case, else the order paid), never a picture (d2-P12: the calendar
+    // mark drew "JUL 17" beside every month)
+    const endRow = (y, i) => ui.h("li", {},
+      ui.h("span", { class: "ic", "aria-hidden": "true" }, Number.isFinite(y.months) ? String(i + 1) : "⚠️"),
       ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, y.name)),
-      ui.h("span", { class: "st", style: { textAlign: "right", fontWeight: "600" } }, y.endDate ? monthYear(y.endDate) : monthsText(y.months)));
+      ui.h("span", { class: "st", style: { textAlign: "right", fontWeight: "600" } }, ownEnd(y) ? monthYear(ownEnd(y)) : y.endDate ? monthYear(y.endDate) : monthsText(y.months)));
+    const listed = own ? [...c.debts].sort((a, b) => String(ownEnd(a)).localeCompare(String(ownEnd(b)))) : c.debts;
     endsHost.replaceChildren(ui.card("When each debt ends",
-      ...rest(ctx, { id: "debts", items: c.debts, row: endRow, noun: "debts", one: "debt", list: "page-list", keep: (y) => !Number.isFinite(y.months) }),
+      own ? ui.h("p", { class: "muted small" }, "Each on its own payment, as you pay now.") : null,
+      ...rest(ctx, { id: "debts", items: listed, row: endRow, noun: "debts", one: "debt", list: "page-list", keep: (y) => !Number.isFinite(y.months) }),
       // the Debts and Mortgage pages give each debt's date on its own payment; say why this plan's is sooner
-      ...x.rollover.map((r) => ui.h("p", { class: "muted small" }, `${r.name}: ${monthYear(r.planEnd)} here because, as the other debts are paid off, their payments move to it. If you keep paying just its own payment, it ends ${monthYear(r.ownEnd)}, the date on the Debts page.`)),
+      ...(own ? [] : x.rollover).map((r) => ui.h("p", { class: "muted small" }, `${r.name}: ${monthYear(r.planEnd)} here because, as the other debts are paid off, their payments move to it. If you keep paying just its own payment, it ends ${monthYear(r.ownEnd)}, the date on the Debts page.`)),
     ));
     eachHost.replaceChildren(ui.h("h3", {}, "Each debt"),
       ui.h("ul", { class: "page-list" }, c.debts.map((y) => { const src = x.debts.find((z) => z.id === y.id); return ui.h("li", {},
-        ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, y.name), ui.h("div", { class: "d" }, `${fmt.money(src.balance, cur)} at ${fmt.pct(src.rate, 1)} · ${fmt.money(src.required, cur)} a month required${src.extraSet > 0 ? ` plus ${fmt.money(src.extraSet, cur)} extra` : ""} · ${fmt.money(y.interest, cur)} interest to come · ${Number.isFinite(y.months) ? `gone in ${monthsText(y.months)}` : "never paid off"}`))); })));
+        ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, y.name), ui.h("div", { class: "d" }, `${fmt.money(src.balance, cur)} at ${rateText(fmt, src.rate)} · ${fmt.money(src.required, cur)} a month required${src.extraSet > 0 ? ` plus ${fmt.money(src.extraSet, cur)} extra` : ""} · ${fmt.money(y.interest, cur)} interest to come · ${Number.isFinite(y.months) ? `gone in ${monthsText(y.months)}` : "never paid off"}`))); })));
     // every order within a dollar of the least interest is "least interest"; the trophy only when one order alone wins
     const least = ["avalanche", "snowball", "custom"].filter((k) => x.plans[k].totalInterest - x.plans[x.best].totalInterest < 1);
     const rowFor = (k) => { const p = x.plans[k]; return ui.h("li", {},
@@ -222,7 +310,7 @@ export function render(root, ctx) {
   drawLists(d);
 
   // ---- the optional parts: one-time payments, and how it is worked out (with the printed month-by-month plan)
-  const today = fmt.today(), money = (n) => fmt.money(n, cur);
+  const today = fmt.today();
   const lines = d.lumpLines ?? [];
   const lumpHost = ui.h("div", { style: { display: "grid", gap: "12px" } });
   drawLumps(ctx, { d, lines, host: lumpHost, today, money });
@@ -274,13 +362,17 @@ export function render(root, ctx) {
   root.append(parts(ctx,
     { id: "lumps", kind: "own", title: "One-time payments", ...(lines.length ? { set: lines.length } : { says: "none yet" }), open: lumpsOpen, holds: ["lumpAmount", "skipAmount", "lumpDebt"], body: [lumpHost] },
     ag && { id: "against", kind: "item", title: "Against your plan", says: againstSays(ag), body: againstBody() },
-    { id: "how", kind: "how", says: "3 orders", body: [
+    { id: "how", kind: "how", says: d.debts.length > 1 ? "3 orders" : "the sums", body: [
       ui.h("ol", { style: { margin: "0", paddingLeft: "20px", display: "grid", gap: "6px" } },
         ui.h("li", {}, "Each month every debt is charged its balance × its yearly rate ÷ 12."),
         ui.h("li", {}, "Every debt gets its own payment."),
         ui.h("li", {}, "The rest (the extra, and the payment of each debt already paid off) goes to the first debt in your order."),
         ui.h("li", {}, "A one-time payment goes to the debt you picked, or the first in your order; a month you pay less holds back only what is above the debts' own payments.")),
-      eachHost, ordersHost,
+      eachHost, d.debts.length > 1 ? ordersHost : null,
+      // the order is chosen here, beside what each one costs (d2 item 2: one tap away; one debt has none to choose)
+      d.debts.length > 1 ? ui.h("div", { class: "field" }, ui.h("span", { class: "field-label" }, "Pay in this order"),
+        choice(ctx, { id: "order", label: "Pay in this order", presets: Object.entries(ORDERS).map(([value, label]) => ({ value, label })), value: d.order, onPick: pickOrder }),
+        ui.h("small", { class: "help" }, "Highest rate first costs the least; smallest balance first gives quick wins.")) : null,
       ui.row(ui.button("Print the month-by-month plan", printPlan, { class: "secondary" })),
     ] }));
   lumpsOpen = false;

@@ -207,6 +207,38 @@ export function twoDates(plan, params = {}) {
   return out;
 }
 
+// ---------------------------------------------------------------- the plain case and one-tap extras (d2 items 2 and 3, 2026-11-29)
+/**
+ * ownWay(plan, { today }) -> { debts: [{ id, name, payment, endDate, interest }] soonest first, endDate (the last), interest
+ * (all of them), planEnd, saves } | null
+ * Each debt paid with its own payment only, and nothing moved on when one is paid off: the dates on the loan papers, the ones
+ * the Debts page gives (liabilities compute's payoffDate and totalInterest). `planEnd` and `saves` are the saved plan's
+ * (compute's chosen order, where each finished payment moves on): its debt-free month and the interest it saves against this.
+ * Null with no debt in the plan, a debt that never ends at its own payment, or none whose payment moves on to another.
+ */
+export function ownWay(plan, { today = null } = {}) {
+  const x = compute(plan, { today });
+  if (!x.hasData || !x.chosen || !Number.isFinite(x.chosen.months)) return null;
+  const li = computeDebts(plan, { today });
+  const rows = x.debts.map((d) => li.rows.find((r) => r.id === d.id)).filter(Boolean);
+  if (rows.length !== x.debts.length || rows.some((r) => r.neverPaysOff || !r.payoffDate || !Number.isFinite(Number(r.totalInterest)))) return null;
+  const debts = rows.map((r) => ({ id: r.id, name: r.name, payment: r.payment, endDate: r.payoffDate, interest: Number(r.totalInterest) }))
+    .sort((a, b) => a.endDate.localeCompare(b.endDate));
+  const endDate = debts[debts.length - 1].endDate;
+  const interest = Math.round(debts.reduce((t, d) => t + d.interest, 0) * 100) / 100;
+  return { debts, endDate, interest, planEnd: x.chosen.endDate, saves: Math.round((interest - x.chosen.totalInterest) * 100) / 100 };
+}
+/**
+ * extraEffect(plan, { today, amount }) -> { amount, endDate, months, interest, saves, sooner } | null
+ * The saved plan (its order, targets and one-time payments) with `amount` extra a month in place of the extra saved: its
+ * debt-free month, its interest, and what it saves and how many months sooner against no extra at all. Null when either never ends.
+ */
+export function extraEffect(plan, { today = null, amount = 0 } = {}) {
+  const none = compute(plan, { today, extra: 0 }), x = compute(plan, { today, extra: Math.max(0, Number(amount) || 0) });
+  if (!x.hasData || !Number.isFinite(x.chosen?.months) || !Number.isFinite(none.chosen?.months)) return null;
+  return { amount: x.extra, endDate: x.chosen.endDate, months: x.chosen.months, interest: x.chosen.totalInterest, saves: Math.round((none.chosen.totalInterest - x.chosen.totalInterest) * 100) / 100, sooner: none.chosen.months - x.chosen.months };
+}
+
 // ---------------------------------------------------------------- against the plan (gap #29)
 /** A dollar or less either way is "on track": balances are typed to the cent, the plan rounds to the cent. Ours. */
 export const ON_TRACK_DOLLARS = 1;

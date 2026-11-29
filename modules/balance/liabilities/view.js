@@ -153,6 +153,8 @@ export function savedGuessWords(name, guessed) {
 }
 
 export function render(root, ctx) {
+  // a chosen chip is drawn soft (accent tint), never like the filled button (design log 2026-11-26, j2-F15)
+  { const st = ctx.ui.h("style", {}, "[data-page='balance/liabilities'] .chips .chip.on { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); }"); st.hidden = true; root.append(st); }   // (hidden: a style still applies; read as no words)
   const { ui, fmt, store, plan } = ctx;
   const cur = plan.meta.currency;
   const renterTile = (d) => {
@@ -418,7 +420,7 @@ export function render(root, ctx) {
     // a date holds only while the same payment is kept up (round 8, 2026-11-06: a card's bank minimum shrinks with the
     // balance, so "on its own payment" read as "paying the minimum"); the payment is said once, in the date
     const dated = !r.paidOff && !r.neverPaysOff && r.months !== 0 && !!r.payoffDate;
-    const bits = r.paidOff || dated ? [`${fmt.pct(r.rate, 1)}`] : [`${fmt.pct(r.rate, 1)}`, `${fmt.money(r.payment, cur)} a month`];
+    const bits = r.paidOff || dated ? [rateText(fmt, r.rate)] : [rateText(fmt, r.rate), `${fmt.money(r.payment, cur)} a month`];   // the rate as typed (j2-F23)
     const keep = `if you keep paying ${fmt.money(r.payment, cur)} a month`;
     if (r.neverPaysOff) bits.push("never pays off at this payment");
     else if (r.months === 0) bits.push("paid off");

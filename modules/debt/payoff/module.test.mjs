@@ -127,31 +127,31 @@ test("savedPlan: the saved extra, the debts it goes to and when the last is gone
 });
 
 // --- round 8 (2026-11-06), renter-debt-7: what is typed moves the whole page, not only the headline ------------------------
-test("round 8: a typed extra redraws when each debt ends and the three orders from the same figures as the headline", async () => {
+test("round 8 (d2 item 3: the extra is picked, not typed in a live box): a saved extra draws the headline, each debt's month and the three orders from the same figures", async () => {
   const { renterDebtPlan } = await import("../../../qa/fixtures/renter-debt-plan.mjs");
   const { renderPage, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
   const { compute: nba } = await import("../../overview/next-best-action/compute.js");
   const page = await renderPage(new URL("./view.js", import.meta.url), renterDebtPlan(), "2026-11-06", { computeOf: { "overview/next-best-action": nba } });
-  // "The three orders, same money" now sits inside "How this is worked out" (gap #3, simple first): read it there
   const card = (title) => title === "The three orders, same money" ? page.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "how") : page.root.querySelectorAll(".card").find((c) => textOf(c.querySelector("h2")) === title);
   // saved: $50 extra, highest rate first: debt-free July 2030, $7,799 of interest
   assert.match(textOf(card("The three orders, same money")), /Highest interest rate first chosen least interest 3 years 8 months, by July 2030 \$7,799 interest/);
-  // type $150 (not saved): the headline, the list and the orders all say December 2029 and $5,865 (by hand: 4 debts, $670
-  // required + $150, avalanche; core/math/payoff.js on the same debts)
+  // $150 typed in "Type my own" is saved at once (by hand: 4 debts, $670 required + $150, avalanche): December 2029 and $5,865
+  page.root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Type my own").dispatch("click");
   const box = page.root.querySelector('[name="extra"]');
-  box.value = "150"; box.dispatch("input");
-  const hero = textOf(page.root.querySelector(".hero"));
+  box.value = "150"; box.dispatch("change");
+  assert.equal(page.saved.length, 1); assert.equal(page.saved[0].debtPlan.extra, 150);
+  const after = await renderPage(new URL("./view.js", import.meta.url), page.saved[0], "2026-11-06");
+  const c2 = (title) => title === "how" ? after.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "how") : after.root.querySelectorAll(".card").find((c) => textOf(c.querySelector("h2")) === title);
+  const hero = textOf(after.root.querySelector(".hero"));
   assert.match(hero, /Debt-free by December 2029/); assert.match(hero, /\$5,865 of interest/);
-  const ends = textOf(card("When each debt ends"));
-  // each debt's line is its name and its month now (gap #3, simple first); its figures follow the typing in "Each debt"
-  assert.match(ends, /Visa card June 2028 ✅ Store card October 2028 ✅ Mastercard April 2029 ✅ Car loan December 2029/);
-  assert.match(textOf(card("The three orders, same money")), /Each debt Visa card \$4,500 at 29\.0% · \$150 a month required · \$[\d,]+ interest to come · gone in 1 year 7 months/);
-  assert.match(textOf(card("The three orders, same money")), /Highest interest rate first chosen least interest 3 years 1 month, by December 2029 \$5,865 interest/);
-  assert.equal(page.saved.length, 0, "typing saves nothing");
-  // the Order select moves them too: smallest balance first, $6,058
-  const sel = page.root.querySelector('[aria-label="Order"]');
-  sel.value = "snowball"; sel.dispatch("change");
-  assert.match(textOf(card("The three orders, same money")), /Smallest balance first chosen 3 years 1 month, by December 2029 \$6,058 interest/);
+  assert.match(textOf(c2("When each debt ends")), /1 Visa card June 2028 2 Store card October 2028 3 Mastercard April 2029 4 Car loan December 2029/);
+  assert.match(textOf(c2("how")), /Each debt Visa card \$4,500 at 29% · \$150 a month required · \$[\d,]+ interest to come · gone in 1 year 7 months/);
+  assert.match(textOf(c2("how")), /Highest interest rate first chosen least interest 3 years 1 month, by December 2029 \$5,865 interest/);
+  // the order, one tap away inside "How this is worked out", is saved at once too: smallest balance first, $6,058
+  after.root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Smallest balance first").dispatch("click");
+  assert.deepEqual([after.saved[0].debtPlan.order, after.saved[0].debtPlan.extra], ["snowball", 150]);
+  const third = await renderPage(new URL("./view.js", import.meta.url), after.saved[0], "2026-11-06");
+  assert.match(textOf(third.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "how")), /Smallest balance first chosen 3 years 1 month, by December 2029 \$6,058 interest/);
 });
 
 // --- round 8 review (2026-11-06): "required payments only" read as a fixed minimum; say what it is ----------------------------
@@ -431,18 +431,21 @@ test("gap #3 page: the first view is the answer, the box and each debt's month (
   const { renterDebtPlan } = await import("../../../qa/fixtures/renter-debt-plan.mjs");
   const page = await livePage(renterDebtPlan(), "2026-11-06");
   const first = page.first();
-  assert.match(first, /^Debt-free by July 2030 \$720 a month \(\$670 required, \$50 more from this plan\), highest interest rate first: 3 years 8 months and \$7,799 of interest\./);
-  assert.match(first, /When each debt ends ✅ Visa card August 2029 ✅ Store card November 2029 ✅ Mastercard April 2030 ✅ Car loan July 2030/);
+  // d2 items 3 and 8: three figures in the hero; the row's number (d2-P12: a calendar picture read "JUL 17"), never a green
+  // tick, beside a debt still owed; the order under "How this is worked out"
+  assert.match(first, /^Debt-free by July 2030 \$720 a month: 3 years 8 months and \$7,799 of interest\./);
+  assert.match(first, /When each debt ends 1 Visa card August 2029 2 Store card November 2029 3 Mastercard April 2030 4 Car loan July 2030/);
   assert.match(first, /One-time payments none yet › How this is worked out 3 orders ›/);
   // moved, not deleted: the three orders, each debt's figures and the baseline are inside "How this is worked out"
   assert.ok(!/The three orders, same money|interest to come|If you pay nothing more/.test(first));
   const how = textOf(page.part("how"));
   assert.match(how, /The three orders, same money Highest interest rate first chosen least interest 3 years 8 months, by July 2030 \$7,799 interest/);
-  assert.match(how, /Visa card \$4,500 at 29\.0% · \$150 a month required · \$2,073 interest to come · gone in 2 years 9 months/);
+  assert.match(how, /Visa card \$4,500 at 29% · \$150 a month required · \$2,073 interest to come · gone in 2 years 9 months/);
   assert.match(how, /If you pay nothing more than today's required amounts \(each finished debt's payment moving to the next\): 4 years 2 months and \$9,623 of interest\./);
   assert.ok(page.button("Print the month-by-month plan", page.part("how")).className.includes("secondary"));
   assert.equal(page.part("lumps").hasAttribute("open"), false); assert.equal(page.part("how").hasAttribute("open"), false);
-  assert.deepEqual(page.filled(), ["Save plan"], "one filled button");
+  // a plan already saved: nothing left for Save plan to do (d2-P5, d2-G4), so no filled button; on the path, Next is the one
+  assert.deepEqual(page.filled(), [], "no filled button once a plan is saved");
   const words = first.split(" ").filter((w) => /[A-Za-z0-9]/.test(w)).length;
   assert.ok(words <= 160, `${words} words`);   // 239 before (the select's three choices are counted here; a phone shows one)
   // More on this: two questions that fit these debts
@@ -491,9 +494,8 @@ test("S11: after a save only the saved part changes: a lump sum opens One-time p
   // the plan's own Save (outside every part): no part opens or shuts
   const plain = await livePage(oneCard());
   const was = openOf(plain);
-  typeIn(plain, "extra", "75");
-  plain.button("Save plan").click();
-  assert.equal(plain.plan().debtPlan.extra, 75);
+  plain.button(plain.root.all().filter((e) => e.tagName === "BUTTON" && /^\+\$100: /.test(e.textContent ?? "")).map((e) => e.textContent)[0] ?? "+$100").click();   // d2 item 3: a one-tap extra
+  assert.equal(plain.plan().debtPlan.extra, 100);
   plain.draw();
   assert.deepEqual(openOf(plain), was);
   // the one-time amount is asked only by its own optional form: not a required box inside a shut part (R9 item 9);
@@ -681,8 +683,10 @@ test("gap #29: the start day is set the first time the plan is saved, and again 
   stampStart(d, "2026-11-13"); assert.equal(d.debtPlan.startedAt, "2026-11-13");
   stampStart(d, "2026-12-13"); assert.equal(d.debtPlan.startedAt, "2026-11-13", "kept");
   stampStart(d, "2026-12-13", { again: true }); assert.equal(d.debtPlan.startedAt, "2026-12-13");
+  // (d2-P5: a saved plan has no Save plan any more; its one-tap extras save, and stamp the start the first time)
   const page = await livePage(oneCard(null, 0));
-  page.button("Save plan").click();
+  assert.equal(page.button("Save plan"), undefined);
+  page.root.all().find((e) => e.tagName === "BUTTON" && /^\+\$50: /.test(textOf(e))).click();
   assert.equal(page.plan().debtPlan.startedAt, T13);
 });
 test("gap #29 page: no row by default; once a month has gone by, 'Against your plan' with its few words, and Start counting from today", async () => {

@@ -91,3 +91,69 @@ test("item 1: Credit cards' first card opens this form set to Credit card and co
   P.form().dispatch("submit");
   assert.match(P.text(), /Mortgage added: \$150,000 owed, \$1,100 a month at 3\.75%\. Undo Back to Credit cards ›/);
 });
+
+// ---- items 2, 3 and 8: Pay off debts --------------------------------------------------------------------------------------
+const PAYOFF = new URL("../modules/debt/payoff/view.js", import.meta.url).href;
+import { ownWay, extraEffect, compute as payoff } from "../modules/debt/payoff/compute.js";
+import { plainTitle, rollWords, chipWords, extraSaved } from "../modules/debt/payoff/view.js";
+import { rateText } from "../modules/balance/liabilities/view.js";
+const money = (n) => fmt.money(n);
+
+test("item 2: the plain case is each debt on its own payment; the move keeps each finished payment going", () => {
+  const own = ownWay(familyPlan(T), { today: T });
+  assert.deepEqual(own.debts.map((x) => [x.name, x.endDate.slice(0, 7)]), [["Visa card", "2028-07"], ["Car loan", "2030-02"], ["Mortgage", "2046-01"]]);
+  // the saved plan's month and interest are compute's own (nothing moved): the move saves the difference
+  const x = payoff(familyPlan(T), { today: T });
+  assert.equal(own.planEnd, x.chosen.endDate);
+  assert.equal(own.saves, Math.round((own.interest - x.chosen.totalInterest) * 100) / 100);
+  assert.equal(plainTitle(own), "All paid off by January 2046");
+  assert.equal(plainTitle({ debts: own.debts.slice(1) }), "Car loan gone by February 2030. Mortgage gone by January 2046.");
+  assert.equal(rollWords(own, money), "Once a debt is paid off, keep paying its payment onto the next one: debt-free by March 2039 and $67,514 less interest.");
+  assert.equal(rollWords({ ...own, debts: own.debts.slice(1) }, money), "When the Car loan is paid off, keep paying its $410 onto the Mortgage: debt-free by March 2039 and $67,514 less interest.");
+  // a rate is said as typed
+  assert.deepEqual([0.0375, 0.229, 0.29, 0.09].map((r) => rateText(fmt, r)), ["3.75%", "22.9%", "29%", "9%"]);
+});
+
+test("item 2: the family's page leads with the plain case and offers the move with Save plan; once saved, the plan's month", async () => {
+  const pg = await renderPage(PAYOFF, familyPlan(T), T);
+  const t = pg.text();
+  assert.match(t, /^All paid off by January 2046 \$2,790 a month, as you pay now: \$192,984 of interest to come\. Pay them off sooner, for the same money Once a debt is paid off, keep paying its payment onto the next one: debt-free by March 2039 and \$67,514 less interest\. Save plan/);
+  assert.match(t, /When each debt ends Each on its own payment, as you pay now\. 📅 Visa card July 2028 📅 Car loan February 2030 📅 Mortgage January 2046/);
+  assert.ok(!/here because, as the other debts are paid off/.test(t), "the small print is the move now");
+  pg.root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Save plan").dispatch("click");
+  assert.deepEqual([pg.saved[0].debtPlan.order, pg.saved[0].debtPlan.extra], ["avalanche", 0]);
+  const saved = await renderPage(PAYOFF, pg.saved[0], T);
+  assert.match(saved.text(), /^Debt-free by March 2039 \$2,790 a month: 12 years 4 months and \$125,470 of interest\./);
+});
+
+test("item 3: one-tap extras say their month and saving, save at once with the green line and an Undo; one debt has no order", async () => {
+  const e = extraEffect(renterDebtPlan(), { today: T, amount: 100 });
+  assert.equal(chipWords(e, money), "+$100: Mar 2030, saves $2,961");
+  assert.equal(extraSaved(e, money), "Saved: $100 more a month. Debt-free by March 2030, $2,961 less interest.");
+  assert.equal(extraSaved({ ...e, amount: 0 }, money), "Saved: no extra. Debt-free by March 2030.");
+  const P = await live(PAYOFF, renterDebtPlan());
+  const chip = P.all().find((x) => x.tagName === "BUTTON" && /^\+\$100: /.test(textOf(x)));
+  chip.dispatch("click");
+  assert.equal(P.plan.debtPlan.extra, 100);
+  assert.match(P.text(), /Saved: \$100 more a month\. Debt-free by March 2030, \$2,961 less interest\. Undo/);
+  P.button("Undo").dispatch("click");
+  assert.equal(P.plan.debtPlan.extra, 50, "Undo puts the $50 back");
+  // one debt: no order to choose
+  const one = migrate(emptyPlan());
+  one.accounts.push({ id: "v", name: "Visa card", type: "credit", balance: 3000 }); one.debts = [{ accountId: "v", rate: 0.24, minPayment: 90 }];
+  const O = await renderPage(PAYOFF, one, T);
+  assert.ok(!O.root.all().some((x) => x.dataset?.choice === "order"), "one debt: no order to choose");
+  assert.match(O.text(), /Any amount helps\./);
+});
+
+test("item 8: three figures in the hero, a calendar mark not a green tick, and one place says the extra set on Debts", async () => {
+  const t = await (await renderPage(PAYOFF, renterDebtPlan(), T)).text();
+  const hero = t.split(" Pay more each month")[0];
+  assert.equal((hero.match(fmtFIG) ?? []).length, 2, hero);   // $720 and $7,799 (and "3 years 8 months")
+  assert.ok(!/✅/.test(t));
+  const fam = familyPlan(T); fam.debtPlan = { extra: 0, order: "avalanche" };
+  const f = await (await renderPage(PAYOFF, fam, T)).text();
+  assert.match(f, /The extra you set on Debts stays; this is on top of it\./);
+  assert.ok(!/extra set on the Debts page\)/.test(f), "the hero no longer says it a second way");
+});
+const fmtFIG = /(\$\s?\d[\d,]*(\.\d+)?|\d[\d,.]*\s?%)/g;
