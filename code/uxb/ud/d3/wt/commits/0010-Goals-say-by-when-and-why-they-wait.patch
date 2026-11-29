@@ -1,0 +1,264 @@
+From d51b223 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 19:21:07 +0000
+Subject: [PATCH 10/11] Goals say by when and why they wait
+
+One goal sentence for the Life timeline and the monthly check-in: the amount by
+its date and, for a goal waiting its turn, the step that has to finish first
+(p1-29). Words only; tests/ud-d3-invariance.test.mjs proves every figure is what
+it was across the invented households.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                               |  1 +
+ modules/overview/monthly-review/compute.js |  4 +-
+ modules/overview/timeline/README.md        |  8 +++
+ modules/overview/timeline/compute.js       | 40 +++++++++++++-
+ modules/overview/timeline/module.test.mjs  | 10 ++--
+ tests/ud-d3-invariance.test.mjs            | 64 ++++++++++++++++++++++
+ tests/ud-d3-overview.test.mjs              | 16 ++++++
+ 7 files changed, 137 insertions(+), 6 deletions(-)
+ create mode 100644 tests/ud-d3-invariance.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 7dfa1cb..bd8e981 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Goals on the Life timeline and the monthly check-in say why and by when in plain words: "$20,000 by June 30. Behind: needs about $1,200 a month." and "$8,000 by October 1. Saving starts in December, once the emergency fund has one month in it." (the invented family's emergency fund and Japan trip), instead of "due" and "when its turn comes on Next best action".
+ - [design:claude-b] Needs attention on a new phone says "Nothing to look at yet" with one "Set up my plan" button instead of four chores; with a plan, the top says "1 to fix now, 3 to check, 2 for when you have time" (the invented family), each row's label sits under its title, and "fix" is red like its dot.
+ - [design:claude-b] Our guesses: "Where these numbers come from" now opens to one row per publisher (18 for the invented households), each opening its own tables, instead of 70 tables in a row; after "These look fine" the top says "Looked over on Nov 26. 2 figures are still our guesses."; an empty "Better guesses" card no longer stays behind; and typing 1350 for a car loan's rate says "That looks too high for an interest rate. Type a rate between 0 and 60, like 6.5."
+ - [design:claude-b] "How am I doing?" leads with one sentence ("Compared with households your age and the usual rules of thumb. A compass, not a grade."), its bars say "typical household your age: $155,600" and "2.2 years of pay" (the invented family), nothing saved reads "nothing saved yet", and the sources are said once at the foot under "Where these numbers come from"; an empty page's button reads "Add your birth date".
+diff --git a/modules/overview/monthly-review/compute.js b/modules/overview/monthly-review/compute.js
+index 753b4d6..c375e8e 100644
+--- a/modules/overview/monthly-review/compute.js
++++ b/modules/overview/monthly-review/compute.js
+@@ -9,6 +9,7 @@ import { compute as computeSpending } from "../../cashflow/spending/compute.js";
+ import { compute as computeGoals } from "../../goals/goals/compute.js";
+ import { compute as computeAlerts, goalsBehind } from "../alerts/compute.js";
+ import { compute as computeNext } from "../next-best-action/compute.js";
++import { monthOnly, onceWords } from "../timeline/compute.js";
+ import { daysBetween } from "../../../core/math/dates.js";
+ import { firstStep } from "../dashboard/compute.js";
+ import { leftOutIn, coverage, monthCover, COVER_SLACK, monthGaps, gapIssues, theCard, paymentsTo, bringWords, shortDate, firstLineOf } from "../../transactions/ledger/compute.js";
+@@ -189,7 +190,8 @@ export function compute(plan, params = {}) {
+   // turn on Next best action comes later is waiting, named apart, not behind (review 2026-11-02)
+   const gb = goalsBehind(gl, { nba: nb, today });
+   const behind = [...gb.behind, ...gb.pastDue];
+-  const waits = gb.queued.length ? ` ${gb.queued.length === 1 ? `${gb.queued[0].name} starts` : `${gb.queued.length} start`} in ${monthLabel(gb.turn.slice(0, 7))}, when its turn comes on Next best action.` : "";
++  // (the Timeline's words, ud/d3 p1-29: why it waits, never "its turn on Next best action")
++  const waits = gb.queued.length ? ` Saving for ${gb.queued.length === 1 ? gb.queued[0].name : `${gb.queued.length} goals`} starts in ${monthOnly(gb.turn, today)}, once ${onceWords(nb, gb.turn)}.` : "";
+   // goals, what needs attention and the next step are things to look at, not chores: a goal can be behind for a year and the
+   // month is still reviewed, so they never hold the count back ("info"); their words say how they stand
+   add({ id: "goals", title: "Check the goals", status: "info", state: !gl.goals.length ? null : behind.length ? "todo" : "done",
+diff --git a/modules/overview/timeline/README.md b/modules/overview/timeline/README.md
+index b7968c2..6b36574 100644
+--- a/modules/overview/timeline/README.md
++++ b/modules/overview/timeline/README.md
+@@ -130,3 +130,11 @@ is byte for byte what it was (`tests/one-answer-invariance.test.mjs`).
+ 
+ Fix round (critic P2): under the plan's last moment, while `headline.withoutSs` is set, one more link, "Add it ›", opens the
+ Social Security page (the card itself still opens Will the money last?; the link sits beside it, 44 px tall). View only.
++
++## The goal sentence (ud/d3, p1-29, 2026-11-26)
++A goal's line is shared with the Monthly check-in (`goalLine`, `monthOnly`, `onceWords`, `dayWords` in compute.js): the amount
++(to the $100) "by" its date, the year only when the date is not within the next twelve months, then how it stands: "$20,000 by
++June 30. Behind: needs about $1,200 a month."; a goal waiting for the goals' turn says why, by the step of What to do with
++spare money that finishes as the turn starts: "$8,000 by October 1. Saving starts in December, once the emergency fund has
++one month in it."; otherwise "On track at what goes in each month." No figure moved: the amounts, dates, needs and turn are
++the ones the page already worked out.
+diff --git a/modules/overview/timeline/compute.js b/modules/overview/timeline/compute.js
+index f4737f4..6b5ffad 100644
+--- a/modules/overview/timeline/compute.js
++++ b/modules/overview/timeline/compute.js
+@@ -61,6 +61,43 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  * A goal's monthly need in words: "about $1,200" (to $100), "about $50" under $100 (to $10), "under $10" below $5, so a
+  * goal that is behind never reads "about $0 a month is needed" (review 2026-11-02, round 5, third pass).
+  */
++const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
++/** Within the next twelve months a date needs no year ("June 30", "December"); further off, or past, it carries one. */
++const near = (iso, today) => !!today && String(iso) >= String(today).slice(0, 10) && String(iso).slice(0, 10) < `${Number(String(today).slice(0, 4)) + 1}${String(today).slice(4, 10)}`;
++export function dayWords(iso, today = null) {
++  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso ?? ""));
++  if (!m) return "";
++  const d = `${MONTH_NAMES[Number(m[2]) - 1]} ${Number(m[3])}`;
++  return near(iso, today) ? d : `${d}, ${m[1]}`;
++}
++export function monthOnly(iso, today = null) {
++  const m = /^(\d{4})-(\d{2})/.exec(String(iso ?? ""));
++  if (!m) return "";
++  return near(`${m[1]}-${m[2]}-28`, today) || (today && String(iso).slice(0, 7) === String(today).slice(0, 7)) ? MONTH_NAMES[Number(m[2]) - 1] : `${MONTH_NAMES[Number(m[2]) - 1]} ${m[1]}`;
++}
++/** What has to happen before the goals get their money, by the Next best action step that finishes as their turn starts. */
++const ONCE = { starter: "the emergency fund has one month in it", "high-debt": "the expensive debt is paid off", match: "the whole employer match is going in",
++  tax: "this year's tax is kept apart", "mid-debt": "the middling debt is paid down", "full-fund": "the emergency fund is full", bills: "the month ends with money left" };
++export function onceWords(nba, turn) {
++  const steps = nba?.steps ?? [];
++  const at = steps.findIndex((x) => x.id === "goals");
++  const before = (at >= 0 ? steps.slice(0, at) : steps).filter((x) => x.doneDate && (!turn || String(x.doneDate).slice(0, 7) <= String(turn).slice(0, 7)) && x.status !== "done");
++  const last = before.sort((a, b) => String(a.doneDate).localeCompare(String(b.doneDate))).pop();
++  return ONCE[last?.id] ?? "the steps before it are done";
++}
++/**
++ * The goal sentence the Timeline and the Monthly check-in share (ud/d3, p1-29):
++ *   behind    "$20,000 by June 30. Behind: needs about $1,200 a month."
++ *   waiting   "$8,000 by October 1. Saving starts in December, once the emergency fund has one month in it."
++ *   on track  "$5,000 by May 1. On track at what goes in each month."
++ */
++export function goalLine(g, { wait = false, behind = false, turn = null, nba = null, today = null, cur = "USD" } = {}) {
++  const amount = fmtMoney(Math.round((g.targetThen ?? g.target ?? 0) / 100) * 100, cur);   // to the $100, as the Timeline says amounts
++  const by = g.targetDate ? `${amount} by ${dayWords(g.targetDate, today)}.` : `${amount}.`;
++  if (wait) return `${by} Saving starts in ${monthOnly(turn, today)}, once ${onceWords(nba, turn)}.`;
++  if (behind) return `${by} Behind: needs ${needWords(g.neededMonthly, cur)} a month.`;
++  return `${by} On track at what goes in each month.`;
++}
+ export function needWords(monthly, cur = "USD") {
+   const n = Number(monthly) || 0;
+   return n >= 95 ? `about ${fmtMoney(Math.round(n / 100) * 100, cur)}` : n >= 5 ? `about ${fmtMoney(Math.round(n / 10) * 10, cur)}` : `under ${fmtMoney(10, cur)}`;
+@@ -217,7 +254,8 @@ export function compute(plan, params = {}) {
+     if (!g.targetDate || g.status === "done" || g.status === "no amount") continue;
+     const wait = waiting.has(g.id);
+     const behind = !wait && (g.status === "behind" || g.status === "past due");
+-    add({ id: `goal-${g.id}`, kind: "goal", date: g.targetDate, icon: g.icon, title: g.name, detail: `${money(g.targetThen ?? g.target)} due.${wait ? ` Saving for it starts in ${monthWords(gb.turn)}, when its turn comes on Next best action.` : behind ? ` Behind: ${needWords(g.neededMonthly, cur)} a month is needed.` : " On track at what goes in each month."}`, tone: behind ? "warn" : wait ? null : "ok", go: ["goals", "goals"] });
++    // the shared goal sentence (ud/d3 p1-29: "due" is a bill's word; "its turn on Next best action" named a page, not a reason)
++    add({ id: `goal-${g.id}`, kind: "goal", date: g.targetDate, icon: g.icon, title: g.name, detail: goalLine(g, { wait, behind, turn: gb.turn, nba, today, cur }), tone: behind ? "warn" : wait ? null : "ok", go: ["goals", "goals"] });
+   }
+ 
+   // money: independence, the savings milestones, the peak, whether it lasts
+diff --git a/modules/overview/timeline/module.test.mjs b/modules/overview/timeline/module.test.mjs
+index 1dec102..edb6802 100644
+--- a/modules/overview/timeline/module.test.mjs
++++ b/modules/overview/timeline/module.test.mjs
+@@ -47,8 +47,9 @@ test("the family: debts in payoff order, debt-free with the last one, goals with
+   assert.equal(ev(d, "goal-g-ef").icon, "🛟", "a goal keeps its own icon");
+   // round 8 item 3: the goals step starts in December 2026, right after the Visa, so the Japan trip (nothing going in yet, due
+   // October 2027) waits that turn; the others are behind
+-  assert.ok(goals.every((g) => g.tone === "warn" || g.tone === "ok" || /when its turn comes on Next best action\.$/.test(g.detail)));
+-  assert.match(ev(d, "goal-g-trip").detail, /Saving for it starts in \w+ 2026, when its turn comes/);
++  assert.ok(goals.every((g) => g.tone === "warn" || g.tone === "ok" || /Saving starts in \w+( \d{4})?, once [^.]+\.$/.test(g.detail)));
++  // (ud/d3 p1-29: "by" its date, and the reason it waits, never a page's name)
++  assert.match(ev(d, "goal-g-trip").detail, /^\$8,000 by October 1\. Saving starts in \w+, once the emergency fund has one month in it\.$/);
+ });
+ 
+ test("order, years and counts: nothing before today, sorted, quiet years counted, every topic counted once", () => {
+@@ -126,7 +127,8 @@ test("a goal waiting its turn on Next best action says when it starts, not 'Behi
+   const T = "2026-11-02";
+   const p = familyPlan(T); p.goals.find((g) => g.id === "g-col").monthly = 0;   // college, due 2038, nothing going in yet
+   const ev = compute(p, { today: T }).events.find((e) => e.id === "goal-g-col");
+-  assert.match(ev.detail, /Saving for it starts in \w+ \d{4}, when its turn comes on Next best action\.$/); assert.doesNotMatch(ev.detail, /Behind/); assert.notEqual(ev.tone, "warn");
++  // (ud/d3 p1-29: the reason, never the page's name)
++  assert.match(ev.detail, /Saving starts in \w+( \d{4})?, once [^.]+\.$/); assert.doesNotMatch(ev.detail, /Next best action|due/); assert.doesNotMatch(ev.detail, /Behind/); assert.notEqual(ev.tone, "warn");
+   // a goal due within that turn's first month is still behind (round 8 item 3: the turn is December 2026 now, right after the
+   // Visa, so the trip is dated December 20, 2026 to stay before it; October 2027 now waits its turn too)
+   p.goals.find((g) => g.id === "g-trip").targetDate = "2026-12-20";
+@@ -170,7 +172,7 @@ test("a goal behind by less than $100 a month says its need to the $10, never 'a
+   const g = (id, name, target, targetDate) => ({ id, name, icon: "", target, targetDate, priority: 2, saved: 0, fundedBy: [], monthly: 0, rate: null, inflates: false });
+   p.goals.push(g("g-wed", "Wedding", 150000, "2029-12-01"), g("g-boat", "Boat", 6000, "2035-06-01"));
+   const boat = ev(compute(p, { today: T }), "goal-g-boat");
+-  assert.match(boat.detail, /^\$6,000 due\. Behind: about \$\d0 a month is needed\.$/); assert.doesNotMatch(boat.detail, /about \$0 a month/);
++  assert.match(boat.detail, /^\$6,000 by \w+ \d{1,2}(, \d{4})?\. Behind: needs about \$\d0 a month\.$/); assert.doesNotMatch(boat.detail, /about \$0 a month/);
+ });
+ 
+ // --- Review 2026-11-06 (fix round 6) --------------------------------------------------------------------------------------
+diff --git a/tests/ud-d3-invariance.test.mjs b/tests/ud-d3-invariance.test.mjs
+new file mode 100644
+index 0000000..4486d5f
+--- /dev/null
++++ b/tests/ud-d3-invariance.test.mjs
+@@ -0,0 +1,64 @@
++// tests/ud-d3-invariance.test.mjs -- usability batch ud, track d3 (2026-11-26): no figure moved. Every compute() this track
++// touched (and the overview computes that read them) is run over every invented household, here and in the code before the
++// track (commit c4e226f, a checkout named by UD_D3_BASE; skipped when it is not there), and compared as JSON once the words
++// the track changed on purpose are taken out on both sides:
++//   monthly-review   step titles and details (p1-12, p1-13, p1-29)
++//   timeline         a goal event's detail (p1-29)
++//   alerts           the two setup rows' details ("Your plan needs", "forecast": p1-22)
++//   quick            whatIfs.quickLast's words (p1-15; no household holds one, so nothing is taken out)
++// Everything else, every figure, date, status and count, must be byte for byte what it was.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import fs from "node:fs";
++import path from "node:path";
++import { fileURLToPath, pathToFileURL } from "node:url";
++
++const HERE = fileURLToPath(new URL("..", import.meta.url));
++const BASE = process.env.UD_D3_BASE ?? path.resolve(HERE, "../../base");
++const T = "2026-11-26";
++const have = fs.existsSync(path.join(BASE, "modules/overview/monthly-review/compute.js")) && path.resolve(BASE) !== path.resolve(HERE);
++
++const KEYS = ["overview/monthly-review", "overview/timeline", "overview/alerts", "overview/quick", "overview/next-best-action", "overview/benchmarks",
++  "overview/dashboard", "overview/plan", "overview/health-score", "goals/goals"];
++const WORDS = {
++  "overview/monthly-review": (d) => ({ ...d, steps: (d?.steps ?? []).map((s) => ({ ...s, title: "", detail: "" })), firstTodo: d?.firstTodo ? { ...d.firstTodo, title: "" } : d?.firstTodo }),
++  "overview/timeline": (d) => {
++    const g = (e) => (e?.kind === "goal" ? { ...e, detail: "" } : e);
++    return { ...d, events: (d?.events ?? []).map(g), years: (d?.years ?? []).map((y) => ({ ...y, events: (y.events ?? []).map(g) })) };
++  },
++  "overview/alerts": (d) => ({ ...d, alerts: (d?.alerts ?? []).map((a) => (a.id === "no-accounts" || a.id === "no-income" ? { ...a, detail: "" } : a)) }),
++  "overview/quick": (d) => (d?.last ? { ...d, last: { ...d.last, words: null } } : d),
++};
++
++async function households() {
++  const { emptyPlan, migrate } = await import(pathToFileURL(path.join(HERE, "core/schema/migrate.js")).href);
++  const out = [];
++  const dir = path.join(HERE, "qa/fixtures");
++  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith("-plan.mjs")).sort()) {
++    const m = await import(pathToFileURL(path.join(dir, f)).href);
++    for (const [name, fn] of Object.entries(m)) if (typeof fn === "function" && /Plan$/.test(name)) out.push([`${f}:${name}`, fn(T)]);
++  }
++  const P = await import(pathToFileURL(path.join(HERE, "qa/fixtures/setup-personas.mjs")).href);
++  for (const n of ["sam", "jordan", "patLee", "ruth"]) { out.push([`${n}`, P.finishSetup(n, P[n](T), T)]); out.push([`${n} mid-setup`, P[n](T)]); }
++  const { ARCHETYPES } = await import(pathToFileURL(path.join(HERE, "qa/households/lib/catalog.mjs")).href);
++  for (const a of ARCHETYPES) out.push([`${a.id}/base`, a.build()]);
++  const { demoHousehold } = await import(pathToFileURL(path.join(HERE, "qa/fixtures/demo-household.mjs")).href);
++  out.push(["demo", demoHousehold(T)], ["empty", emptyPlan()]);
++  return out.map(([n, p]) => [n, migrate(structuredClone(p))]);
++}
++
++test("ud/d3: every touched compute gives what it gave before the track, words taken out, over every invented household", { skip: !have && "the base checkout is not here" }, async () => {
++  const mods = async (root) => Object.fromEntries(await Promise.all(KEYS.map(async (k) => [k, (await import(pathToFileURL(path.join(root, "modules", k, "compute.js")).href)).compute])));
++  const now = await mods(HERE), was = await mods(BASE);
++  const run = (fn, plan) => { try { return fn(structuredClone(plan), { today: T }); } catch (e) { return { threw: String(e.message) }; } };
++  const list = await households();
++  assert.ok(list.length > 30, `${list.length} households`);
++  let words = 0;
++  for (const [name, plan] of list) for (const k of KEYS) {
++    const a = run(now[k], plan), b = run(was[k], plan);
++    const strip = WORDS[k] ?? ((x) => x);
++    if (JSON.stringify(a) !== JSON.stringify(b)) words++;
++    assert.equal(JSON.stringify(strip(a)), JSON.stringify(strip(b)), `${name}: ${k} moved outside the words changed on purpose`);
++  }
++  assert.ok(words > 0, "the words did change somewhere");
++});
+diff --git a/tests/ud-d3-overview.test.mjs b/tests/ud-d3-overview.test.mjs
+index 3b26491..a01d332 100644
+--- a/tests/ud-d3-overview.test.mjs
++++ b/tests/ud-d3-overview.test.mjs
+@@ -93,3 +93,19 @@ test("p1-22: a new phone sees one start on Needs attention; p1-25: the three kin
+   assert.match(fam.text, /1 to fix now, 3 to check, 2 for when you have time\. Worst first/);
+   assert.equal(typeof renderPage, "function");
+ });
++
++// ---------------------------------------------------------------- p1-29: the shared goal sentence
++test("p1-29: goals are 'by' a date and a wait gives its reason, the same words on the Timeline and the check-in", async () => {
++  const { compute: timeline, dayWords, monthOnly } = await import("../modules/overview/timeline/compute.js");
++  const { compute: checkIn } = await import("../modules/overview/monthly-review/compute.js");
++  const goals = Object.fromEntries(timeline(familyPlan(T), { today: T }).events.filter((e) => e.kind === "goal").map((e) => [e.title, e.detail]));
++  assert.equal(goals["Emergency fund"], "$20,000 by June 30. Behind: needs about $1,200 a month.");
++  assert.equal(goals["Japan trip"], "$8,000 by October 1. Saving starts in December, once the emergency fund has one month in it.");
++  assert.match(goals["Replace Bo's car"], /^\$[\d,]+ by March 1, 2029\. Behind: needs about \$[\d,]+ a month\.$/);
++  const step = checkIn(familyPlan(T), { today: T }).steps.find((s) => s.id === "goals");
++  assert.match(step.detail, /Saving for Japan trip starts in December, once the emergency fund has one month in it\.$/);
++  for (const t of [...Object.values(goals), step.detail]) assert.doesNotMatch(t, /\bdue\b|Next best action/);
++  // the year only past the next twelve months
++  assert.equal(dayWords("2027-06-30", T), "June 30"); assert.equal(dayWords("2028-01-05", T), "January 5, 2028"); assert.equal(dayWords("2025-01-05", T), "January 5, 2025");
++  assert.equal(monthOnly("2026-12-01", T), "December"); assert.equal(monthOnly("2028-02-01", T), "February 2028");
++});
+-- 
+2.43.0
+

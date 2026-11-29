@@ -1,0 +1,210 @@
+From 4fada14 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 18:59:28 +0000
+Subject: [PATCH 02/11] Monthly check-in: save today's totals in place
+
+The hero's filled button saves the month's net worth with the same write as Net
+worth's own button, and the green line names the figure with an Undo (p1-12).
+No figure changes; the step's row says only today's totals.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                  |  1 +
+ modules/overview/monthly-review/README.md     |  8 +++++
+ modules/overview/monthly-review/compute.js    | 31 +++++++++++++++-
+ .../overview/monthly-review/module.test.mjs   |  3 +-
+ modules/overview/monthly-review/view.js       | 17 +++++++--
+ tests/ud-d3-overview.test.mjs                 | 35 +++++++++++++++++++
+ 6 files changed, 91 insertions(+), 4 deletions(-)
+ create mode 100644 tests/ud-d3-overview.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index a9fe8b0..4c46c67 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] The monthly check-in saves the month's net worth itself: its one filled button is "Save today's totals", and the green line says "Saved: $287,100 on November 26." with an Undo (the invented family of Ana and Bo); before, the step sent you to the foot of Net worth to find the button.
+ - [design:claude-b] "Next best action" is now "What to do with spare money" and leads with the answer and one action: for the invented family of Ana and Bo, the hero ("A starter emergency fund", Open Emergency fund), then three steps: "Spend less than you bring in" (Done), "Now: A starter emergency fund: $568 to go, done by about December 2026", "Then: Protect the people who count on you"; the employer match to check stays in view; the other 7 steps and how the month is worked out are each one quiet tap away. The page's first view went from about 700 words to about 110.
+ - [design:claude-b] The plan's insurance step names the Policies button as it now reads ("Add this policy"), and the older invariance tests follow the words batch uc changed on purpose: each stored digest that moved was written again only after its old and new text were compared word by word (157 cells; no figure moved).
+ - [design:claude-b] Expenses and Income first views are shorter (the invented family's Expenses: 214 words and 24 figures, was 291 and 31; an empty Expenses page: 60 words and 3 boxes, was 99 and 6), and an empty Expenses page that cannot count a mortgage yet says so with "Add it on Debts".
+diff --git a/modules/overview/monthly-review/README.md b/modules/overview/monthly-review/README.md
+index 43a92f1..b922e71 100644
+--- a/modules/overview/monthly-review/README.md
++++ b/modules/overview/monthly-review/README.md
+@@ -139,3 +139,11 @@ The goals step counts with alerts' `goalsBehind`, the same as Goals, the Dashboa
+ "File what came in" counts the month's lines with no category the way Categorize does: a line left out of the totals on
+ the Transactions page (to be paid back, the money back, left out of reports: ledger `leftOutIn`) waits for no category.
+ With none marked the count is what it was (`tests/left-out.test.mjs`).
++
++## Today's totals saved here (ud/d3, p1-12, 2026-11-26)
++The step "Save the month's net worth" no longer sends the person to the foot of Net worth: while it is the first thing left to
++do, the hero's one filled button is "Save today's totals". It writes exactly what Net worth's own button writes
++(`saveTotals(draft, today)`: the day's point in `netWorthHistory`, a point in each account's `history`, and at most once a
++month the path snapshot of `balance/net-worth/path.js`), then the green line names the figure ("Saved: $287,100 on November
++26.") with an Undo that puts those three back (`totalsBefore`, `putTotalsBack`). The row says "Today's totals: $287,100."
++Net worth keeps its own button for people who start there.
+diff --git a/modules/overview/monthly-review/compute.js b/modules/overview/monthly-review/compute.js
+index f480c6f..13fce03 100644
+--- a/modules/overview/monthly-review/compute.js
++++ b/modules/overview/monthly-review/compute.js
+@@ -14,6 +14,7 @@ import { firstStep } from "../dashboard/compute.js";
+ import { leftOutIn, coverage, monthCover, COVER_SLACK, monthGaps, gapIssues, theCard, paymentsTo, bringWords, shortDate, firstLineOf } from "../../transactions/ledger/compute.js";
+ import { usualInDays } from "../../transactions/import/compute.js";
+ import { date as fmtDate } from "../../../core/format.js";
++import { snapshotOf, keepSnapshot } from "../../balance/net-worth/path.js";
+ 
+ /** A balance typed within this many days counts as fresh for the month's review. */
+ export const FRESH_DAYS = 20;
+@@ -105,7 +106,7 @@ export function compute(plan, params = {}) {
+   const nw = computeNetWorth(plan, { today });
+   const { point, before } = monthPoint(plan.netWorthHistory, month, { late: month < today.slice(0, 7) });
+   add({ id: "net-worth", title: "Save the month's net worth", status: point ? "done" : accounts.length ? "todo" : "skip",
+-    detail: point ? `${money(point.netWorth)} saved on ${fmtDate(point.date)}${point.late ? ", after the month ended" : ""}${before ? `: ${point.netWorth >= before.netWorth ? "up" : "down"} ${money(Math.abs(point.netWorth - before.netWorth))} since ${fmtDate(before.date)}` : ""}.` : accounts.length ? `Today's totals: ${money(nw.netWorth)}. Save them with "Save today's totals", at the bottom of Net worth, to build the history.` : "Comes after the balances.", go: ["balance", "net-worth"] });
++    detail: point ? `${money(point.netWorth)} saved on ${fmtDate(point.date)}${point.late ? ", after the month ended" : ""}${before ? `: ${point.netWorth >= before.netWorth ? "up" : "down"} ${money(Math.abs(point.netWorth - before.netWorth))} since ${fmtDate(before.date)}` : ""}.` : accounts.length ? `Today's totals: ${money(nw.netWorth)}.` : "Comes after the balances.", go: ["balance", "net-worth"] });
+ 
+   // 3. the bank files, 4. filing them: the files are in when they cover the month (an ended month to within COVER_SLACK
+   // days of each end; the month in progress up to within COVER_SLACK days of today), not when one line falls in it
+@@ -284,3 +285,31 @@ export function markReviewed(draft, month, today, note) {
+   if (draft.reviewNotes && month in draft.reviewNotes) { delete draft.reviewNotes[month]; if (!Object.keys(draft.reviewNotes).length) delete draft.reviewNotes; }
+   return draft;
+ }
++
++/**
++ * saveTotals(draft, today) -> { netWorth }: "Save today's totals" done on the check-in itself (ud/d3, p1-12), writing exactly
++ * what Net worth's own button writes: the day's point in netWorthHistory (assets, liabilities, net worth; a second save the
++ * same day replaces it), a point in each account's history, and, at most once a month, where today's retirement plan puts the
++ * savings (path.js keepSnapshot). PURE on the draft (the view passes it to store.update).
++ */
++export function saveTotals(draft, today) {
++  const nw = computeNetWorth(draft, { today });
++  const path = snapshotOf(draft, today);
++  keepSnapshot(draft, path);
++  draft.netWorthHistory = (draft.netWorthHistory ?? []).filter((h) => h.date !== today);
++  draft.netWorthHistory.push({ date: today, assets: nw.assets, liabilities: nw.liabilities, netWorth: nw.netWorth });
++  for (const a of draft.accounts ?? []) { a.history = (a.history ?? []).filter((h) => h.date !== today); a.history.push({ date: today, balance: Number(a.balance) || 0 }); }
++  return { netWorth: nw.netWorth };
++}
++/** The net worth saveTotals would save today (the green line names it). */
++export const totalsNow = (plan, today) => computeNetWorth(plan, { today }).netWorth;
++/** What saveTotals changes, as it was: Undo puts it back (putTotalsBack). */
++export function totalsBefore(plan) {
++  const copy = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
++  return { netWorthHistory: copy(plan.netWorthHistory), pathSnapshots: copy(plan.pathSnapshots), histories: Object.fromEntries((plan.accounts ?? []).map((a) => [a.id, copy(a.history)])) };
++}
++export function putTotalsBack(draft, before) {
++  for (const k of ["netWorthHistory", "pathSnapshots"]) { if (before[k] === undefined) delete draft[k]; else draft[k] = before[k]; }
++  for (const a of draft.accounts ?? []) if (a.id in before.histories) { if (before.histories[a.id] === undefined) delete a.history; else a.history = before.histories[a.id]; }
++  return draft;
++}
+diff --git a/modules/overview/monthly-review/module.test.mjs b/modules/overview/monthly-review/module.test.mjs
+index aec4bda..8835a99 100644
+--- a/modules/overview/monthly-review/module.test.mjs
++++ b/modules/overview/monthly-review/module.test.mjs
+@@ -333,7 +333,8 @@ test("the counts say what they count: things to do, and things worth a look (str
+   // the attention line drops the parts that are zero
+   const att = d.steps.find((s) => s.id === "attention").detail;
+   assert.ok(!/\b0 to /.test(att), att);
+-  assert.match(d.steps.find((s) => s.id === "net-worth").detail, /at the bottom of Net worth/, "says where the button is (MR-5)");
++  // (ud/d3 p1-12: the check-in saves the totals itself, with its own button; the row says the figure only)
++  assert.match(d.steps.find((s) => s.id === "net-worth").detail, /^Today.s totals: \$[\d,]+\.$/);
+ });
+ 
+ test("a month checked in late: the first save after it closes the month, said to be late (attack2, 2026-11-11)", () => {
+diff --git a/modules/overview/monthly-review/view.js b/modules/overview/monthly-review/view.js
+index 5ca2761..aa0a981 100644
+--- a/modules/overview/monthly-review/view.js
++++ b/modules/overview/monthly-review/view.js
+@@ -1,7 +1,7 @@
+ // modules/overview/monthly-review/view.js -- DOM only. The month's review: which month, nine steps
+ // checked against the plan (each opens its page), then "mark reviewed" with a note, and the months
+ // reviewed before. The note and the date are the only thing this page writes (plan.reviews).
+-import { compute, markReviewed, unmarkReviewed, monthLabel } from "./compute.js";
++import { compute, markReviewed, unmarkReviewed, monthLabel, saveTotals, totalsBefore, putTotalsBack, totalsNow } from "./compute.js";
+ import { markQuiet, shortDate } from "../../transactions/ledger/compute.js";
+ 
+ let month = null;      // the month picked on this device (null = the default for today)
+@@ -62,6 +62,16 @@ export function render(page, ctx) {
+   const hrefOf = (s) => `#/${s.go[0]}/${s.go[1]}?${new URLSearchParams({ ...(s.query ?? {}), from: "review", review: d.month })}`;
+   const barDone = d.done + (d.lookTotal - d.lookLeft), barAll = d.todo + d.lookTotal;
+   const firstStep = d.firstTodo ? d.steps.find((s) => s.id === d.firstTodo.id) : null;
++  // "Save today's totals" (p1-12): the same save as Net worth's button; the green line names the figure and carries an Undo
++  const short = (iso) => new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))).toLocaleDateString("en-US", { month: "long", day: "numeric" });
++  const saveNow = () => {
++    try {
++      const before = totalsBefore(plan);
++      month = d.month;
++      pending = ["ok", `Saved: ${fmt.money(Math.round(totalsNow(plan, today)), plan.meta?.currency ?? "USD")} on ${short(today)}.`, "totals", before];
++      store.update((draft) => { saveTotals(draft, today); });
++    } catch (e) { pending = ["error", `Could not save: ${e.message}. Try again; if it keeps failing, check the connection in Settings.`]; store.update(() => {}); }
++  };
+   // reviewed: the month summed up in a line, and when the next check-in is; the steps fold away below
+   root.append(ui.h("section", { class: "card accent hero" },
+     ui.h("h1", {}, d.reviewed ? `${d.label} is done ✓` : `The ${d.label} check-in`),
+@@ -70,7 +80,9 @@ export function render(page, ctx) {
+     barAll && !d.reviewed ? ui.h("div", { class: "progress" }, ui.h("span", { style: { width: `${Math.round((barDone / barAll) * 100)}%` } })) : null,
+     // the first thing left to do, as the line above names it, is the filled button on the first screen: for the month still
+     // running (OV-3) and for the month to close (review 2026-11-11 N7), whose Finish button waits outlined until it is done
+-    !d.reviewed && firstStep ? ui.h("a", { class: "btn", href: hrefOf(firstStep), style: { marginTop: "12px" } }, `Next: ${d.firstTodo.title} \u203a`) : null,
++    // the month's net worth is saved here, in place (p1-12: the step sent the person to the foot of Net worth to find a button)
++    !d.reviewed && firstStep?.id === "net-worth" ? ui.button("Save today's totals", saveNow, { style: { marginTop: "12px" } })
++      : !d.reviewed && firstStep ? ui.h("a", { class: "btn", href: hrefOf(firstStep), style: { marginTop: "12px" } }, `Next: ${d.firstTodo.title} \u203a`) : null,
+     ui.h("div", { class: "chips", role: "group", "aria-label": "Month", style: { marginTop: "10px", marginBottom: "0" } }, d.choices.map((ym) => ui.h("button", { type: "button", class: `chip${ym === d.month ? " on" : ""}`, "aria-pressed": ym === d.month ? "true" : "false", onClick: () => { month = ym; store.update(() => {}); } }, monthLabel(ym))))));
+   // just finished: the page is much shorter, so it starts from the top with "October 2026 is done ✓" and the notice in view
+   // (MR-8, OV-3: the redraw kept the old scroll position and cut the heading under the top bar; a page that scrolls itself wins)
+@@ -80,6 +92,7 @@ export function render(page, ctx) {
+   if (pending) {
+     const n = ui.notice(pending[0], pending[1]);
+     if (finished && pending[3]) { const m = pending[3]; n.append(" ", ui.button("Undo", () => reopen(m, `Undone: ${monthLabel(m)} is open again.`), { class: "secondary small" })); }
++    if (pending[2] === "totals" && pending[3]) { const b = pending[3]; n.append(" ", ui.button("Undo", () => { pending = ["ok", "Undone: today's totals are not saved."]; store.update((draft) => putTotalsBack(draft, b)); }, { class: "secondary small" })); }
+     root.append(n); pending = null;
+   }
+   if (finished) { try { window.scrollTo(0, 0); } catch { /* a nicety */ } }
+diff --git a/tests/ud-d3-overview.test.mjs b/tests/ud-d3-overview.test.mjs
+new file mode 100644
+index 0000000..4752d04
+--- /dev/null
++++ b/tests/ud-d3-overview.test.mjs
+@@ -0,0 +1,35 @@
++// tests/ud-d3-overview.test.mjs -- usability batch ud, track d3 (2026-11-26): Overview's other pages lead with the answer and
++// one action. The behaviour each item changed, and the proof that no figure moved.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++
++const T = "2026-11-26";
++
++// ---------------------------------------------------------------- p1-12: the check-in saves today's totals itself
++test("p1-12: saveTotals writes what Net worth's own button writes, and Undo puts the plan back exactly", async () => {
++  const { saveTotals, totalsBefore, putTotalsBack, totalsNow } = await import("../modules/overview/monthly-review/compute.js");
++  const { compute: nwOf } = await import("../modules/balance/net-worth/compute.js");
++  const { snapshotOf, keepSnapshot } = await import("../modules/balance/net-worth/path.js");
++  const plan = familyPlan(T), start = JSON.stringify(plan);
++  // what modules/balance/net-worth/view.js does on "Save today's totals"
++  const byNetWorth = structuredClone(plan), d = nwOf(byNetWorth, { today: T }), path = snapshotOf(byNetWorth, T);
++  keepSnapshot(byNetWorth, path);
++  byNetWorth.netWorthHistory = (byNetWorth.netWorthHistory ?? []).filter((h) => h.date !== T);
++  byNetWorth.netWorthHistory.push({ date: T, assets: d.assets, liabilities: d.liabilities, netWorth: d.netWorth });
++  for (const a of byNetWorth.accounts ?? []) { a.history = (a.history ?? []).filter((h) => h.date !== T); a.history.push({ date: T, balance: Number(a.balance) || 0 }); }
++  const here = structuredClone(plan), before = totalsBefore(here);
++  assert.equal(saveTotals(here, T).netWorth, totalsNow(plan, T));
++  assert.equal(JSON.stringify(here), JSON.stringify(byNetWorth));
++  putTotalsBack(here, before);
++  assert.equal(JSON.stringify(here), start);
++});
++
++test("p1-12: the step says today's totals only; once saved it is done", async () => {
++  const { compute, saveTotals } = await import("../modules/overview/monthly-review/compute.js");
++  const plan = familyPlan(T);
++  const st = compute(plan, { today: T }).steps.find((s) => s.id === "net-worth");
++  assert.match(st.detail, /^Today's totals: \$287,100\.$/);
++  saveTotals(plan, T);
++  assert.equal(compute(plan, { today: T }).steps.find((s) => s.id === "net-worth").status, "done");
++});
+-- 
+2.43.0
+

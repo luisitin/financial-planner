@@ -1,0 +1,204 @@
+From a7f569d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 18:39:46 +0000
+Subject: [PATCH 6/8] Empty debt pages: one way in plain words; renters told
+ what the page is for
+
+Mortgage and Refinance tell a renter they are for a home loan, with one
+quiet way to saving for a home; every empty debt page has one button to
+the short debt form on Debts.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                           |  1 +
+ modules/debt/mortgage/README.md        |  6 ++++++
+ modules/debt/mortgage/module.test.mjs  |  2 +-
+ modules/debt/mortgage/view.js          | 23 +++++++++++++++++++++--
+ modules/debt/ratios/view.js            |  4 ++--
+ modules/debt/refinance/README.md       |  6 ++++++
+ modules/debt/refinance/module.test.mjs |  2 +-
+ modules/debt/refinance/view.js         |  4 +++-
+ tests/ud-d2-debts.test.mjs             | 16 ++++++++++++++++
+ 9 files changed, 57 insertions(+), 7 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 77ef94f..b8eb592 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Mortgage and Refinance no longer tell a renter to "Add the mortgage": the invented renter reads "This page is for a home loan. You rent, so there is nothing to work out here yet." with one quiet way to saving for a home. Every empty debt page (Mortgage, Refinance, Credit cards, What lenders see) now has one button that opens the short debt form on Debts and comes back, instead of sending you to two other pages.
+ - [design:claude-b] Mortgage opens with the answer: "Paid off in January 2046" and "$190,195 of interest still to come." (the invented family); no "no change" tile before you type an extra, no one-line card nobody asked for, and the twenty years of the schedule wait behind one row, "Year by year".
+ - [design:claude-b] What lenders see shows its verdicts at once, worst first, each with its figure and a word (the invented renter: "Card limits in use 85%: hurts a lot", then "Debt payments out of income 21%: over the guideline for renters", then "Housing out of income 29%: on the high side"); they were hidden in "How this is worked out". "Under 30%" now says "of your card limits".
+ - [design:claude-b] Refinance says both sides of an offer at the top, amber when the long run costs more: the invented family's 5.5% over 30 years reads "$475 less a month, but $86,476 more interest and 10 years 10 months longer." (it was in the small print of the fourth tile), and the green line after Compare names the offer instead of repeating the sentence under it.
+diff --git a/modules/debt/mortgage/README.md b/modules/debt/mortgage/README.md
+index 5d6c656..35e6acd 100644
+--- a/modules/debt/mortgage/README.md
++++ b/modules/debt/mortgage/README.md
+@@ -143,3 +143,9 @@ family); the loan's figures follow in one quiet line, the rate as typed. The car
+ when there is something to explain (the years worked out from a year bought); the "Extra $0 a month / no change" tile waits until an
+ extra is typed; every year of the schedule is behind one shut row, "Year by year · 20 years" (records: year, what is left, paid off
+ and interest).
++
++## No mortgage on file (d2 item 7, 2026-11-29, claude-b)
++`homeLoanEmpty` (modules/debt/mortgage/view.js, shared with Refinance): someone who rents (no mortgage or home on file and a rent
++among the bills: `renting(plan)`) reads "This page is for a home loan. You rent, so there is nothing to work out here yet." with one
++outlined way to "Saving to buy a home ›" (goals/house), and no filled button; anyone else gets one filled "Add your mortgage" that
++opens the short debt form on Debts set to Mortgage and comes back here (`#/balance/liabilities?add=mortgage&back=debt/...`).
+diff --git a/modules/debt/mortgage/module.test.mjs b/modules/debt/mortgage/module.test.mjs
+index 5d5e49e..9801961 100644
+--- a/modules/debt/mortgage/module.test.mjs
++++ b/modules/debt/mortgage/module.test.mjs
+@@ -84,7 +84,7 @@ test("C10 plain words: 'Pay a lump sum to lower the monthly payment', 'left at 6
+   assert.match(t, /left at [\d.]+% interest, \$[\d,]+ a month/);
+   assert.doesNotMatch(t, /One lump sum|for a recast|Recast with/);
+   const empty = await pageText(new URL("./view.js", import.meta.url), emptyPlan(), "2026-09-15");
+-  assert.match(empty, /paying every two weeks or a lump sum that lowers the monthly payment would do/);
++  assert.match(empty, /paying every two weeks or a lump sum would do\. Add your mortgage$/);   // d2 item 7: one button to the short form
+   const fs = await import("node:fs");
+   const view = fs.readFileSync(new URL("./view.js", import.meta.url), "utf8");
+   assert.ok(view.includes("`After a ${fmt.money(x.recast.lump, cur)} lump sum`") && !view.includes("Recast with"));
+diff --git a/modules/debt/mortgage/view.js b/modules/debt/mortgage/view.js
+index 2114b6d..f2ccaaf 100644
+--- a/modules/debt/mortgage/view.js
++++ b/modules/debt/mortgage/view.js
+@@ -12,6 +12,24 @@ const listWords = (xs) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).joi
+ let pending = null;   // the confirmation shown on the next render
+ const state = { extra: null, lump: 0, shown: null };   // shown: the loan the what-ifs were typed for
+ 
++/** Someone who rents: no mortgage, no home on file, and a rent among the bills (d2 item 7, p4-mortgage-renter-empty). */
++export const renting = (plan) => !(plan.accounts ?? []).some((a) => a?.type === "mortgage" || a?.type === "property") && (plan.expenses ?? []).some((e) => e?.category === "housing" && Number(e.amount) > 0);
++/**
++ * The empty hero of the two home-loan pages (Mortgage, Refinance) when no mortgage is on file (d2 item 7): a renter is told
++ * plainly what the page is for, with one quiet way to saving for a home; anyone else gets one filled button that opens the short
++ * debt form on Debts set to Mortgage, and comes back.
++ */
++export function homeLoanEmpty(ctx, { title, back, what }) {
++  const { ui, plan } = ctx;
++  if (renting(plan)) return ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, title),
++    ui.h("p", { class: "lede" }, `This page is for a home loan. You rent, so there is nothing to work out here yet.`),
++    ui.row(ui.h("a", { class: "btn secondary", href: "#/goals/house" }, "Saving to buy a home ›")));
++  return ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, title),
++    ui.h("p", { class: "lede" }, what),
++    ui.row(ui.h("a", { class: "btn", href: `#/balance/liabilities?add=mortgage&back=${back}` }, "Add your mortgage")));
++}
++export const MORTGAGE_EMPTY = "Add your mortgage: what you owe, what you pay a month and its rate. This page then shows what paying a little extra, paying every two weeks or a lump sum would do.";
++
+ /** The hero's headline (d2 item 6): "Paid off in January 2046". */
+ export const headWords = (d, monthYear, monthsText) => (d.base.endDate ? `Paid off in ${monthYear(d.base.endDate)}` : Number.isFinite(d.base.months) ? `Paid off in ${monthsText(d.base.months)}` : "Not paid off at this payment");
+ 
+@@ -28,12 +46,13 @@ export function render(root, ctx) {
+   const monthsText = (m) => fmt.yearsMonthsWords(Number.isFinite(m) ? m : NaN);   // "2 years 7 months", never "2 yr 7 mo"
+ 
+   if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
++  if (!d.hasData && !d.mortgage) { root.append(homeLoanEmpty(ctx, { title: "Mortgage", back: "debt/mortgage", what: MORTGAGE_EMPTY })); if (pick) root.append(pick); return; }
+   if (!d.hasData) {
+     root.append(ui.h("section", { class: "card accent hero" },
+       ui.h("h1", {}, "Mortgage"),
+-      ui.h("p", { class: "lede" }, d.mortgage ? `${d.mortgage.name} is on file but needs its interest rate and required payment before this page can work out the schedule.` : "Add the mortgage as an account on the Net worth page (type Mortgage) and give it a rate and payment on the Debts page. Then this page shows what extra payments, paying every two weeks or a lump sum that lowers the monthly payment would do."),
++      ui.h("p", { class: "lede" }, d.mortgage ? `${d.mortgage.name} is on file but needs its interest rate and required payment before this page can work out the schedule.` : MORTGAGE_EMPTY),
+       // straight to the form that does it: this loan's rate and payment, or Net worth's add form set to Mortgage with a way back (DP-3)
+-      ui.row(ui.h("a", { class: "btn", href: d.mortgage ? `#/balance/liabilities/${encodeURIComponent(d.mortgage.id)}?back=debt/mortgage` : "#/balance/net-worth?add=mortgage&back=debt/mortgage" }, d.mortgage ? "Add the rate and payment" : "Add the mortgage")), pick));
++      ui.row(ui.h("a", { class: "btn", href: d.mortgage ? `#/balance/liabilities/${encodeURIComponent(d.mortgage.id)}?back=debt/mortgage` : "#/balance/liabilities?add=mortgage&back=debt/mortgage" }, d.mortgage ? "Add the rate and payment" : "Add your mortgage")), pick));
+     return;
+   }
+   const m = d.mortgage;
+diff --git a/modules/debt/ratios/view.js b/modules/debt/ratios/view.js
+index 155ae5d..0cf1141 100644
+--- a/modules/debt/ratios/view.js
++++ b/modules/debt/ratios/view.js
+@@ -49,8 +49,8 @@ export function render(root, ctx) {
+     ui.h("h1", {}, headlineOf(d, fmt.pct)),
+     ui.h("p", { class: d.hasIncome && d.hasDebts ? "lede" : null }, sentenceOf(d)),
+     // with no income there is nothing to work out yet: what to do first, as buttons, and no $0 tiles or dashes (DP-7)
+-    !d.hasIncome ? ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income" }, "Add your income"), !d.hasDebts ? ui.h("a", { class: "btn secondary", href: "#/balance/net-worth?add=debt&back=debt/ratios" }, "Add your debts") : null) : null,
+-    d.hasIncome && !d.hasDebts ? ui.row(ui.h("a", { class: "btn secondary", href: "#/balance/net-worth?add=debt&back=debt/ratios" }, "Add your debts")) : null,
++    !d.hasIncome ? ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income" }, "Add your income"), !d.hasDebts ? ui.h("a", { class: "btn secondary", href: "#/balance/liabilities?add=credit&back=debt/ratios" }, "Add your debts") : null) : null,
++    d.hasIncome && !d.hasDebts ? ui.row(ui.h("a", { class: "btn secondary", href: "#/balance/liabilities?add=credit&back=debt/ratios" }, "Add your debts")) : null,
+     housingLine ? ui.h("p", {}, housingLine) : null,
+     cardsLine ? ui.h("p", {}, cardsLine) : null,
+     // its own 44 px button under the sentence (FF8: a 16 px link)
+diff --git a/modules/debt/refinance/README.md b/modules/debt/refinance/README.md
+index b80d0af..bd0ec62 100644
+--- a/modules/debt/refinance/README.md
++++ b/modules/debt/refinance/README.md
+@@ -293,3 +293,9 @@ compute's own `monthlySaving`, `offer.totalInterest`, `current.totalInterest` an
+ $86,476 more interest and 10 years 10 months longer." (the invented family, 5.5% over 30 years), drawn amber when the whole
+ loan costs more, plain when it costs less ("... and $14,195 less interest over the whole loan."). The green line after Compare
+ names what was compared ("Compared: 5.5% over 30 years."), so the result is said once, in the sentence under it.
++
++## No mortgage on file (d2 item 7, 2026-11-29, claude-b)
++`homeLoanEmpty` (modules/debt/mortgage/view.js, shared with Refinance): someone who rents (no mortgage or home on file and a rent
++among the bills: `renting(plan)`) reads "This page is for a home loan. You rent, so there is nothing to work out here yet." with one
++outlined way to "Saving to buy a home ›" (goals/house), and no filled button; anyone else gets one filled "Add your mortgage" that
++opens the short debt form on Debts set to Mortgage and comes back here (`#/balance/liabilities?add=mortgage&back=debt/...`).
+diff --git a/modules/debt/refinance/module.test.mjs b/modules/debt/refinance/module.test.mjs
+index 6c1ba77..f3b94a8 100644
+--- a/modules/debt/refinance/module.test.mjs
++++ b/modules/debt/refinance/module.test.mjs
+@@ -864,7 +864,7 @@ test("share: nothing is saved without Keep; Keep asks, writes the offer once, na
+   // no mortgage on this phone: the banner, the page's own way to add one, and Keep still keeps the offer for later
+   const e = await sharePage(renterOf(), { query });
+   assert.ok(e.banner());
+-  assert.match(e.text(), /It needs your mortgage with its rate and payment first\./);
++  assert.match(e.text(), /This page is for a home loan\. You rent, so there is nothing to work out here yet\./);   // d2 item 7
+   e.button("Keep these").click();
+   assert.equal(e.saves.length, 1);
+   assert.deepEqual(e.plan().debtPlan.refinance, SHARED_OFFER);
+diff --git a/modules/debt/refinance/view.js b/modules/debt/refinance/view.js
+index 6b7c0e2..6d187d6 100644
+--- a/modules/debt/refinance/view.js
++++ b/modules/debt/refinance/view.js
+@@ -5,6 +5,7 @@
+ // is compared with that phone's own mortgage for the visit, and only "Keep these" (asked first, with Undo) saves it.
+ import { compute, twoOffers, offerInputs, keepOf, blankCost, KEEP_CHIPS, TERM_CHIPS, POINT_CHIPS, TIE } from "./compute.js";
+ import { parts, choice } from "../../../core/ui/more.js";
++import { homeLoanEmpty } from "../mortgage/view.js";
+ import { defineShare, visitOf, sharedTop, shareBlock, visitGo, VISIT_TAIL, NO_LINK } from "../../../core/share-link.js";
+ 
+ /**
+@@ -54,11 +55,12 @@ export function render(root, ctx) {
+   // "Compared: ..." in the answer card, so the visit line is not said twice)
+   root.append(...sharedTop(ctx, SHARE_SPEC, sv, { kept: keptWords(d, fmt, cur) }));
+ 
++  if (!d.hasData && d.missing === "mortgage") { root.append(homeLoanEmpty(ctx, { title: "Refinance", back: "debt/refinance", what: "Add your mortgage: what you owe, what you pay a month and its rate. Then type an offer here to see whether it pays off." })); return; }
+   if (!d.hasData) {
+     root.append(ui.h("section", { class: "card accent hero" },
+       ui.h("h1", {}, "Refinance"),
+       ui.h("p", { class: "lede" }, "Type a refinance offer (rate, term, closing costs) to see whether it pays off: the new payment, how many months it takes to earn back the closing costs, and the interest with and without it over the years you plan to stay. It needs your mortgage with its rate and payment first."),
+-      ui.row(ui.h("a", { class: "btn", href: d.missing === "mortgage" ? "#/balance/net-worth?add=mortgage&back=debt/refinance" : d.mortgageId ? `#/balance/liabilities/${encodeURIComponent(d.mortgageId)}?back=debt/refinance` : "#/balance/liabilities" }, d.missing === "mortgage" ? "Add the mortgage" : "Add its rate and payment"))));
++      ui.row(ui.h("a", { class: "btn", href: d.mortgageId ? `#/balance/liabilities/${encodeURIComponent(d.mortgageId)}?back=debt/refinance` : "#/balance/liabilities" }, "Add its rate and payment"))));
+     return;
+   }
+   const rf = plan.debtPlan?.refinance ?? {};
+diff --git a/tests/ud-d2-debts.test.mjs b/tests/ud-d2-debts.test.mjs
+index f07f2b8..7ffe561 100644
+--- a/tests/ud-d2-debts.test.mjs
++++ b/tests/ud-d2-debts.test.mjs
+@@ -196,3 +196,19 @@ test("item 6: Mortgage's headline is the answer; no 'no change' tile before an e
+   assert.equal(years.hasAttribute("open"), false);
+   assert.match(textOf(years.querySelector("summary")), /^Year by year 20 years/);
+ });
++
++// ---- item 7: empty debt pages: a renter is told what the page is for; anyone else gets one button to the short form ----------
++test("item 7: Mortgage and Refinance tell a renter plainly what they are for; an empty debt page's one button opens the short form", async () => {
++  const MORT = new URL("../modules/debt/mortgage/view.js", import.meta.url).href, REFI = new URL("../modules/debt/refinance/view.js", import.meta.url).href;
++  for (const [url, title] of [[MORT, "Mortgage"], [REFI, "Refinance"]]) {
++    const r = await renderPage(url, renterDebtPlan(), T);
++    assert.equal(r.text(), `${title} This page is for a home loan. You rent, so there is nothing to work out here yet. Saving to buy a home ›`);
++    assert.ok(r.root.all().every((e) => !(e.tagName === "A" && e.className === "btn")), "no filled button for a renter");
++    const e = await renderPage(url, emptyPlan(), T);
++    const a = e.root.all().filter((x) => x.tagName === "A" && x.className === "btn");
++    assert.deepEqual(a.map((x) => [textOf(x), x.getAttribute("href")]), [["Add your mortgage", `#/balance/liabilities?add=mortgage&back=debt/${title === "Mortgage" ? "mortgage" : "refinance"}`]]);
++  }
++  const ratios = await renderPage(new URL("../modules/debt/ratios/view.js", import.meta.url).href, emptyPlan(), T);
++  assert.ok(ratios.root.all().some((x) => x.tagName === "A" && x.getAttribute("href") === "#/balance/liabilities?add=credit&back=debt/ratios"));
++  for (const id of ["mortgage", "refinance", "ratios", "credit-cards", "payoff"]) assert.ok(!/net-worth\?add=(debt|credit|mortgage)/.test((await import("node:fs")).readFileSync(new URL(`../modules/debt/${id}/view.js`, import.meta.url), "utf8")), `${id} sends to Net worth's form no more`);
++});
+-- 
+2.43.0
+

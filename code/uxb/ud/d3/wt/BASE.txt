@@ -1,0 +1,17 @@
+worktree: $SP/uxb/ud/d3/wt
+base (a commit on the shared branch): c4e226f
+head when packaged: c94b800
+commits above base: 11 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 3a26-7817-d76d-f357-a32a-5c1f-5241-c70c-9608-dbc8
+  c94b800 Catalog names two Overview pages as their menu does
+  d51b223 Goals say by when and why they wait
+  cf1a7f4 Needs attention: one start on a new phone, pills under the title
+  406daa3 Our guesses: sources by publisher, what is left after a look, the range for a rate
+  26d9afb What to do with spare money: only the step to check stays beside the three
+  6e81c9a How am I doing?: one plain sentence, figures in words, sources once
+  e630221 Quick answer: the answer plainly first, green only for good news
+  52c50da Quick answers: the question first, the answer in one bold line
+  047c006 Monthly check-in in plain words
+  4fada14 Monthly check-in: save today's totals in place
+  f12b445 What to do with spare money: the answer, three steps, the rest one tap away

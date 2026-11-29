@@ -1,0 +1,77 @@
+From 26d9afb Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 19:10:30 +0000
+Subject: [PATCH 07/11] What to do with spare money: only the step to check
+ stays beside the three
+
+Steps resting on our guesses no longer all stay in view (Ruth's neighbours the
+Riveras showed nine); the how part says the month to the $10 while our guesses
+carry it. Follow-up to p1-09.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ modules/overview/next-best-action/view.js | 8 +++++---
+ tests/guess-verdicts.test.mjs             | 7 +++++--
+ 2 files changed, 10 insertions(+), 5 deletions(-)
+
+diff --git a/modules/overview/next-best-action/view.js b/modules/overview/next-best-action/view.js
+index 5f2bab6..c310171 100644
+--- a/modules/overview/next-best-action/view.js
++++ b/modules/overview/next-best-action/view.js
+@@ -148,7 +148,7 @@ export function render(page, ctx) {
+ 
+   // the order: the step just done, the one now and the one after it; the rest behind "N more steps" (p1-09). A row is its title
+   // and one line; its reason is on the page it opens. A step to check (an employer match not taken: R9, a hint worth money)
+-  // or resting on our guesses always stays in view.
++  // always stays in view; what our guesses leave open is said by the hero and the card under the order.
+   const idx = n ? d.steps.indexOf(n) : d.steps.length - 1;
+   const ticked = (st) => st.status === "done" && !st.waits;
+   let prev = -1, then = -1;
+@@ -182,7 +182,7 @@ export function render(page, ctx) {
+         on ? ui.h("div", { class: "nb-doneword" }, "Done") : line ? ui.h("div", { class: st === n ? "nb-when" : "nb-d" }, line) : null),
+       ui.h("span", { class: "nb-chev", "aria-hidden": "true" }, "›")));
+   };
+-  const keepRow = (st) => shownAt.has(d.steps.indexOf(st)) || st.status === "check" || (st.waits && st.status !== "done");
++  const keepRow = (st) => shownAt.has(d.steps.indexOf(st)) || st.status === "check";
+   root.append(ui.h("section", { class: "card" }, ui.h("h2", {}, "The order"),
+     ...rest(ctx, { id: "steps", items: d.steps, row, first: 0, keep: keepRow, noun: "steps", one: "step", list: "nb-steps" })));
+ 
+@@ -218,7 +218,9 @@ export function render(page, ctx) {
+     ui.h("li", {}, `Expensive debt is anything at ${Math.round(HIGH_RATE * 100)}% or more; middling debt ${Math.round(MODERATE_RATE * 100)}% up to that. The mortgage is left to the last step: paying it early is a fine choice, not a must.`),
+     ui.h("li", {}, "The dates assume every spare dollar goes to the steps in order, one-time amounts first, then this year's room in each account; interest on the debts and next year's new limits are left out, so they are about right, not exact."),
+     ui.h("li", {}, "Spare money is pay after federal income tax (the Federal estimate page), Social Security and Medicare tax (7.65% of pay; about 14% of profit for the self-employed), spending, and the saving already set up."))];
+-  root.append(parts(ctx, { id: "how", kind: "how", says: `${mo(Math.abs(s.monthly))} ${d.drawing ? "a month" : s.monthly < 0 ? "short" : "left over"}`.length <= 20 ? `${mo(Math.abs(s.monthly))} ${d.drawing ? "a month" : s.monthly < 0 ? "short" : "left over"}` : "",
++  // the part's status names the month: to the dollar as the Dashboard says it, "about" to the $10 while our guesses carry it
++  const howSays = waits ? `about ${money(Math.abs(s.monthly))} ${s.monthly < 0 ? "short" : "spare"}` : `${mo(Math.abs(s.monthly))} ${d.drawing ? "a month" : s.monthly < 0 ? "short" : "left over"}`;
++  root.append(parts(ctx, { id: "how", kind: "how", says: howSays.length <= 20 ? howSays : "",
+     body: ui.h("div", { class: "nb-how", style: { display: "grid", gap: "10px" } }, ...monthPart, ...whyPart) }));
+ }
+ 
+diff --git a/tests/guess-verdicts.test.mjs b/tests/guess-verdicts.test.mjs
+index d5dfe82..cd2e955 100644
+--- a/tests/guess-verdicts.test.mjs
++++ b/tests/guess-verdicts.test.mjs
+@@ -256,13 +256,16 @@ test("pages: Next best action names the guess that decides the month, waiting or
+   const root = await drawn("overview/next-best-action", rivera());
+   const waits = textOf(root);
+   assert.match(waits, /^ ?Next, for your spare money Type what you really spend /);
+-  assert.match(waits, /With our guesses about \$1,960 spare Jo's pay is our guess too, and it decides it most\. Type Jo's pay › Type what you spend ›/);
++  // (ud/d3 p1-09: what the month waits on is said under the order; the month's lines are in "How this is worked out")
++  assert.match(waits, /Jo's pay is our guess too, and it decides it most\. Type Jo's pay › Type what you spend ›/);
++  assert.match(waits, /With our guesses about \$1,960 spare/);
+   assert.doesNotMatch(waits, /Jo's pay decides it\. Type it and this becomes your real figure/);
+   assert.doesNotMatch(waits, /\$1,964/, "about: to the $10, as the hero says it (critic F2)");
+   // the bills typed: the month waits on Jo's pay (stage 2), and the hero, the step and the card all ask for it
+   const typed = textOf(await drawn("overview/next-best-action", typedBills(rivera())));
+   assert.match(typed, /^ ?Next, for your spare money Type Jo's pay Jo's pay is our guess for now, so whether your month comes out short is not known yet\. With our guesses it would be about \$1,960 spare\. Type it to see what's really left\. Open Our guesses for you ›/);
+-  assert.match(typed, /Spending - \$7,930 .* With our guesses about \$1,960 spare Jo's pay is our guess for now, so whether your month comes out short isn't known yet\. Type Jo's pay ›/);
++  assert.match(typed, /Jo's pay is our guess for now, so whether your month comes out short isn't known yet\. Type Jo's pay ›/);
++  assert.match(typed, /Spending - \$7,930 .* With our guesses about \$1,960 spare/);
+   assert.doesNotMatch(typed, /Left over each month/);
+   const plain = textOf(await drawn("overview/next-best-action", familyPlan(T)));
+   assert.doesNotMatch(plain, /decides|our guess/);
+-- 
+2.43.0
+

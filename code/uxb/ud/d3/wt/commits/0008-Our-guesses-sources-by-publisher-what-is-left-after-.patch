@@ -1,0 +1,251 @@
+From 406daa3 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 19:13:13 +0000
+Subject: [PATCH 08/11] Our guesses: sources by publisher, what is left after a
+ look, the range for a rate
+
+Where these numbers come from lists one row a publisher, each opening its tables
+(p1-17); after These look fine the hero says how many figures are still guesses
+and the emptied card is gone (p1-27); 1350 for a rate is answered with the range
+(p1-16). Words and layout; estimators untouched.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                             |  1 +
+ modules/overview/guesses/README.md       | 12 ++++++
+ modules/overview/guesses/module.test.mjs | 52 ++++++++++++++++++++++--
+ modules/overview/guesses/view.js         | 50 +++++++++++++++--------
+ 4 files changed, 96 insertions(+), 19 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 0b046bc..5f05579 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Our guesses: "Where these numbers come from" now opens to one row per publisher (18 for the invented households), each opening its own tables, instead of 70 tables in a row; after "These look fine" the top says "Looked over on Nov 26. 2 figures are still our guesses."; an empty "Better guesses" card no longer stays behind; and typing 1350 for a car loan's rate says "That looks too high for an interest rate. Type a rate between 0 and 60, like 6.5."
+ - [design:claude-b] "How am I doing?" leads with one sentence ("Compared with households your age and the usual rules of thumb. A compass, not a grade."), its bars say "typical household your age: $155,600" and "2.2 years of pay" (the invented family), nothing saved reads "nothing saved yet", and the sources are said once at the foot under "Where these numbers come from"; an empty page's button reads "Add your birth date".
+ - [design:claude-b] "Will my savings last?" on Quick answers says its answer plainly first: with $400,000 saved and $2,500 a month for 30 years, "Probably not. $2,500 a month ran out before 30 years in 51 of the 69 30-year periods since 1928."; the line after it is green only when the answer is good ("Saved. It lasted in all 69 periods."), otherwise a plain "Worked out from your numbers."; "stretches" are now "periods".
+ - [design:claude-b] Quick answers: each of your plan's answers is now the question with its answer in bold under it ("Will my money last?" / "The money lasts"; "What will I owe in tax this year?" / "Owe about $5,253 in April" for the invented family), so the page's own tool, "Will my savings last?", starts on the first screen.
+diff --git a/modules/overview/guesses/README.md b/modules/overview/guesses/README.md
+index 56a5bb8..1f335a0 100644
+--- a/modules/overview/guesses/README.md
++++ b/modules/overview/guesses/README.md
+@@ -1594,3 +1594,15 @@ reports), as no spending page counts it. With none marked the lines read are the
+ (transactions/categories `rollUpInto`): "Cafes" inside Eating out is the dining row, not "Shopping and everything else",
+ and one inside Loan and card payments is a debt line. One of Expenses' own kinds stays itself. With no category inside
+ another the output is what it was at ce79d70 (modules/transactions/categories/invariance.json).
++
++## Sources, what is left, and a rate too high (ud/d3, p1-16, p1-17, p1-27, 2026-11-26)
++- "Where these numbers come from" (the page's one card part, core/ui/more.js, status "18 publishers") holds one row a publisher
++  ("U.S. Bureau of Labor Statistics · 13 tables"), each opening its tables (docs/OPTIONAL.md R11: a part may hold a list whose
++  rows open). Publishers with one table share the last row, "Others" (R14). Each table: our name for it, the publisher's table,
++  the as-of line and the day read, and "The table ›". Opened, the part is about 1,070 px at 390 (it was 16,864 px).
++- After "These look fine" the hero line reads "Looked over on Nov 26. 2 figures are still our guesses." and the card under
++  the rows only "Type a real figure whenever you have one." The "Better guesses" card emptied by "That's about right" is not
++  drawn (the rows under it move up once).
++- A rate the box refuses for its size says the range: "That looks too high for an interest rate. Type a rate between 0 and
++  60, like 6.5." (an interest rate above 60 is refused; another rate above 100: "That looks too high for a rate. Type a number
++  between 0 and 100, like 6.5."). A row's Save stays outlined while "Use the new guesses" is the page's filled button.
+diff --git a/modules/overview/guesses/module.test.mjs b/modules/overview/guesses/module.test.mjs
+index 68f78f3..3c20f7a 100644
+--- a/modules/overview/guesses/module.test.mjs
++++ b/modules/overview/guesses/module.test.mjs
+@@ -588,9 +588,15 @@ test("the page on a phone: the source links are 44 px buttons, rates keep a thou
+   assert.equal(links.length, 70, "one link per table");
+   assert.ok(links.every((a) => /\bbtn\b/.test(a.attrs.class) && /\bsmall\b/.test(a.attrs.class)), "every source link is a .btn.small");
+   // data 7: "70 tables from 18 publishers", and each table's publisher, table name, as-of line and read date
+-  const fold = pg.text(pg.all(root, (n) => n.tag === "details").pop());
+-  assert.match(fold, /Where our guesses come from 70 tables from 18 publishers/);
+-  assert.match(fold, /Rate on a new 30-year fixed mortgage, latest week Freddie Mac Primary Mortgage Market Survey, weekly history The week of October 29, 2026\. Read /);
++  // (ud/d3 p1-17: one row a publisher, each opening its tables; the publisher is the row's title, not repeated on each table)
++  const foldNode = pg.all(root, (n) => n.tag === "details" && n.attrs.dataset?.part === "sources")[0];
++  const fold = pg.text(foldNode);
++  assert.match(fold, /^ ?Where these numbers come from 18 publishers/);
++  // one row a publisher with two tables or more; the publishers with one table share the row "Others" (R14: worth a tap)
++  const orgs = pg.all(foldNode, (n) => n.tag === "details" && /^org-/.test(n.attrs.dataset?.part ?? ""));
++  assert.ok(orgs.length >= 10 && orgs.length <= 18, `${orgs.length} rows`);
++  assert.match(pg.text(orgs[orgs.length - 1]), /^ ?Others \d+ tables/);
++  assert.match(fold, /Freddie Mac \d+ tables? › Rate on a new 30-year fixed mortgage, latest week Primary Mortgage Market Survey, weekly history The week of October 29, 2026\. Read /);
+   assert.doesNotMatch(fold, /file source line|\(see |\.csv|\.xlsx|Flourish|sourceRef/);
+   // plumbing 7: 6.125% is said as 6.125%, not 6.13%; plumbing 1: the payment worked out at the old rate is named
+   const rate = pg.all(pg.listed(root)[0], (n) => n.tag === "li" && /Mortgage: interest rate/.test(n.textContent))[0];
+@@ -2483,3 +2489,43 @@ test("C5 Fill in what you skipped: a goal amount alone never makes the month wai
+   const gq = G7.guessCards(q, OPTS);
+   if (G7.fillOffers(q, OPTS).some((x) => x.case === "spend")) { assert.equal(gq.first, "fill"); assert.equal(gq.waitsMonth, true); }
+ });
++
++// ---- ud/d3 (2026-11-26): p1-16, p1-17, p1-27 ----
++test("S11: opening 'Where these numbers come from' and a publisher's row writes nothing to the plan", async () => {
++  const pg = await drawPage(guessedPlan());
++  const before = JSON.stringify(pg.plan());
++  const root = pg.draw();
++  for (const d of pg.all(root, (n) => n.tag === "details")) d.attrs.open = true;
++  pg.draw();
++  assert.equal(JSON.stringify(pg.plan()), before);
++});
++
++test("ud/d3 p1-16: a rate of 1350 is answered with the range, not 'type a number'", async () => {
++  const { tooHigh, tooHighWords } = await import("./view.js");
++  assert.equal(tooHigh("percent", "1350", "Car loan: interest rate"), true);
++  assert.equal(tooHigh("percent", "6.5", "Car loan: interest rate"), false);
++  assert.equal(tooHigh("percent", "75", "Car loan: interest rate"), true);
++  assert.equal(tooHigh("percent", "75", "Raise each year"), false);
++  assert.equal(tooHigh("money", "1350", "Rent"), false);
++  assert.equal(tooHighWords("Car loan: interest rate"), "That looks too high for an interest rate. Type a rate between 0 and 60, like 6.5.");
++  const pg = await drawPage(guessedPlan());
++  const root = pg.draw();
++  const rate = pg.all(pg.listed(root)[0], (n) => n.tag === "li" && /Mortgage: interest rate/.test(n.textContent))[0];
++  const input = pg.all(rate, (n) => n.tag === "input")[0];
++  input.value = "1350";
++  const before = JSON.stringify(pg.plan());
++  pg.all(rate, (n) => n.tag === "form")[0].attrs.onSubmit({ preventDefault() {} });
++  assert.match(pg.text(rate), /That looks too high for an interest rate\. Type a rate between 0 and 60, like 6\.5\./);
++  assert.equal(JSON.stringify(pg.plan()), before, "nothing saved");
++});
++
++test("ud/d3 p1-27: after 'These look fine' the hero says what is left; no empty 'Better guesses' card", async () => {
++  const fs = await import("node:fs");
++  const view = fs.readFileSync(new URL("./view.js", import.meta.url), "utf8");
++  assert.ok(!view.includes("Nothing left to change here."), "the empty card is gone");
++  const p = guessedPlan(); p.guide = { ...(p.guide ?? {}), guessesLookedAt: T0 };
++  const pg = await drawPage(p);
++  const t = pg.text(pg.draw());
++  assert.match(t, /Looked over on [A-Z][a-z]{2} \d{1,2}\. \d+ figures? (are|is) still our guesses\./);
++  assert.doesNotMatch(t, /You looked these over on/);
++});
+diff --git a/modules/overview/guesses/view.js b/modules/overview/guesses/view.js
+index eada507..ae5420e 100644
+--- a/modules/overview/guesses/view.js
++++ b/modules/overview/guesses/view.js
+@@ -6,6 +6,7 @@
+ import { compute, useNewGuesses, keepOldGuesses, lookedOver, sameLoan, twoLoans, useFillGuesses, fillLater, addSpendGuesses, spendIsComplete, fillOffers, fillEffect, escrowBefore, escrowKept, typeWhere } from "./compute.js";
+ import { mergeEstimators, saveField, confirmGuess } from "../../../core/estimate/index.js";
+ import { rankGuesses, rankWords, figuresKey } from "./rank.js";
++import { part } from "../../../core/ui/more.js";
+ 
+ const STYLE = `
+ .gs-root input::placeholder { color: var(--muted); opacity: 1; }
+@@ -152,6 +153,11 @@ const UNDO_KEYS = ["accounts", "debts", "expenses", "goals", "income", "househol
+ export const undoOf = (plan) => Object.fromEntries(UNDO_KEYS.map((k) => [k, plan?.[k] === undefined ? { gone: true } : { v: structuredClone(plan[k]) }]));
+ function putBack(draft, undo) { for (const [k, x] of Object.entries(undo ?? {})) { if (x.gone) delete draft[k]; else draft[k] = structuredClone(x.v); } }
+ /** A card's notice: the green line, and after a tap that wrote figures an outlined Undo (the next render only). */
++/** A rate typed as a number the box refuses only for its size (1350 for 13.5): say the range, not "type a number" (p1-16). */
++export const RATE_MAX = { interest: 60, any: 100 };
++const isInterest = (label) => /interest rate/i.test(String(label ?? ""));
++export const tooHigh = (kind, raw, label = "") => { const n = Number(String(raw ?? "").replace(/[%\s,]/g, "")); return kind === "percent" && Number.isFinite(n) && n > (isInterest(label) ? RATE_MAX.interest : RATE_MAX.any); };
++export const tooHighWords = (label) => (isInterest(label) ? "That looks too high for an interest rate. Type a rate between 0 and 60, like 6.5." : "That looks too high for a rate. Type a number between 0 and 100, like 6.5.");
+ export function sayNotice(ctx, said, say) {
+   const { ui, store } = ctx;
+   const n = ui.notice(said.kind, said.text);
+@@ -339,6 +345,8 @@ export function render(page, ctx) {
+   for (const r of [...d.big, ...d.small]) ordOf(r.path);
+   const onHome = (home) => (home ? ` Change it any time on ${home.name}${/[?.!]$/.test(home.name) ? "" : "."}` : "");
+   const left = d.big.length + d.small.length;
++  // after "These look fine" the hero says what is left (p1-27): "Looked over on Nov 26. 2 figures are still our guesses."
++  const lookedLine = (n) => d.lookedAt ? `Looked over on ${new Date(`${String(d.lookedAt).slice(0, 10)}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })}. ${n === 1 ? "1 figure is" : `${n} figures are`} still our guesses.` : `${n} to look over`;
+   visit.hadBig ??= d.big.length > 0;
+ 
+   root.append(ui.h("section", { class: "card accent hero" },
+@@ -349,7 +357,7 @@ export function render(page, ctx) {
+       ? "We filled in what you skipped with typical figures, so your plan works before you know every number. The first few change your answers the most. Type the real figure when you have it."
+       : "When you leave a box empty, we fill in a typical figure so your plan still works. Every figure we fill in shows up here."),
+     // how much is left, counting down in view (F1)
+-    left || visit.done.size ? ui.h("p", { class: "lede", style: { fontWeight: "600", marginTop: "8px" } }, left ? `${left} to look over` : "All looked over") : null));
++    left || visit.done.size ? ui.h("p", { class: "lede", style: { fontWeight: "600", marginTop: "8px" } }, left ? lookedLine(left) : "All looked over") : null));
+   if (pending) { root.append(sayNotice(ctx, pending, say)); ctx.announce?.(pending.text); pending = null; }
+ 
+   // "Is this the same loan?" (C2 review D2): a debt or home Get started guessed beside one of its kind added later;
+@@ -387,7 +395,7 @@ export function render(page, ctx) {
+     // the card was here this visit and its figure was just settled: a short line keeps its height, so the rows below do not
+     // move up under the thumb (attack2: Credit cards' "That's about right" slid under a tap meant for the car loan)
+     visit.upGone ||= Date.now();
+-    root.append(holdHeight(ui.h("section", { class: "card" }, ui.h("h2", {}, "Better guesses"), ui.h("p", { class: "muted" }, "Nothing left to change here.")), visit.upH, visit.upGone));
++    // (p1-27: the emptied "Better guesses" card is not drawn; the rows below move up once)
+   }
+   if (listed.length) visit.upGone = 0;
+   // a card above the rows with a filled button of its own (the same loan, fill in what you skipped, better guesses)
+@@ -479,7 +487,7 @@ export function render(page, ctx) {
+         const t = String(input.value).replace(/[%\s,]/g, "");
+         if (!t) return null;
+         const n = Number(t);
+-        if (!Number.isFinite(n) || n < 0 || (r.kind === "percent" && n > 100)) return NaN;
++        if (!Number.isFinite(n) || n < 0 || tooHigh(r.kind, t, r.label)) return NaN;
+         return r.kind === "percent" ? Math.round(n * 1000) / 100000 : n;
+       };
+     }
+@@ -487,7 +495,7 @@ export function render(page, ctx) {
+       e.preventDefault();
+       const v = read();
+       if (v === null || Number.isNaN(v)) {
+-        err.replaceChildren(ui.notice("error", v === null ? "Type the real figure first, or tap “That's about right” to keep ours." : r.kind === "percent" ? "Type the rate as a number, like 6.5 for 6.5%." : "Type an amount in numbers, like 4,500."));
++        err.replaceChildren(ui.notice("error", v === null ? "Type the real figure first, or tap “That's about right” to keep ours." : tooHigh(r.kind, input.value, r.label) ? tooHighWords(r.label) : r.kind === "percent" ? "Type the rate as a number, like 6.5 for 6.5%." : "Type an amount in numbers, like 4,500."));
+         input.focus();
+         return;
+       }
+@@ -508,7 +516,8 @@ export function render(page, ctx) {
+       store.update((draft) => { saveField(draft, r.path, { value: v, guessed: false }, null, today); escrowKept(draft, held, today); });
+     } }, box, ui.h("button", { type: "submit", class: "secondary" }, "Save"));
+     // outlined until something is typed in its box: three filled Saves beside empty boxes competed for the eye (F1)
+-    input.addEventListener?.("input", () => { form.querySelector?.("button[type=submit]")?.classList.toggle("secondary", !String(input.value).trim()); });
++    // (and stays outlined while "Use the new guesses" is the page's filled button: p1-16, two filled buttons on one screen)
++    input.addEventListener?.("input", () => { form.querySelector?.("button[type=submit]")?.classList.toggle("secondary", !String(input.value).trim() || listed.length > 0); });
+     li.append(form);
+     if (!bank) li.append(ui.h("div", { class: "gs-foot" }, ui.button("That's about right", keep, { class: "secondary small" })));
+     return li;
+@@ -561,7 +570,7 @@ export function render(page, ctx) {
+     root.append(moreFold);
+   }
+   root.append(ui.h("section", { class: "card flat" },
+-    ui.h("p", { class: "muted" }, d.lookedAt ? `You looked these over on ${fmt.date(d.lookedAt)}. Type a real figure whenever you have one.` : "Looked them over? Say so here. You can type a real figure any time."),
++    ui.h("p", { class: "muted" }, d.lookedAt ? "Type a real figure whenever you have one." : "Looked them over? Say so here. You can type a real figure any time."),
+     ui.h("div", { class: "row" }, ui.button("These look fine", () => { say("ok", "Thanks. Our guesses stay as they are until you type the real figures."); store.update((draft) => { lookedOver(draft, today); }); }, { class: "secondary" }))));
+ 
+   const reviewed = plan?.assumptions?.reviewedAt;
+@@ -580,20 +589,29 @@ export function render(page, ctx) {
+     const used = new Set(d.sources.used.map((s) => s.id));
+     const item = (s) => ui.h("li", {},
+       ui.h("div", { class: "rec-title" }, s.title),
+-      ui.h("div", { class: "rec-sub" }, `${s.shownBy ?? s.publisher}${s.industry ? " (an industry survey)" : ""}${s.derived ? " (worked out from the published data)" : ""}`),
++      s.publisherShown || (s.shownBy && s.shownBy !== s.publisher) ? ui.h("div", { class: "rec-sub" }, s.shownBy ?? s.publisher) : null,
+       s.tableShown ? ui.h("div", { class: "rec-sub" }, s.tableShown) : null,
+-      ui.h("div", { class: "rec-sub" }, `${s.asOf ?? s.vintage}. Read ${fmt.date(s.readOn)}.`),
++      ui.h("div", { class: "rec-sub" }, `${s.asOf ?? s.vintage}. Read ${fmt.date(s.readOn)}.${s.industry ? " An industry survey." : ""}${s.derived ? " Worked out from the published data." : ""}`),
+       s.url ? ui.h("a", { class: "btn secondary small", href: s.url, target: "_blank", rel: "noopener" }, "The table ›") : null);
+-    const others = d.sources.all.filter((s) => !used.has(s.id));
+-    const status = d.applies ? `${d.sources.all.length} tables from ${d.sources.orgs} publishers` : "Not used for your plan";
+-    return ui.h("details", { class: "card fold fold-card" },
+-      ui.h("summary", {}, ui.h("h2", {}, "Where our guesses come from"), ui.h("span", { class: "fold-status" }, status), ui.h("span", { class: "fold-chev" }, "›")),
++    const status = d.applies ? `${d.sources.orgs} publishers` : "not used for you";
++    // one row a publisher, each opening its tables (p1-17: the part opened into 70 tables, 20 screens; docs/OPTIONAL.md R11
++    // lets a part hold a list whose rows open); the publishers behind the guesses above come first
++    const byOrg = new Map();
++    for (const s of [...d.sources.used, ...d.sources.all.filter((x) => !used.has(x.id))]) {
++      const org = s.org ?? s.publisher;
++      if (!byOrg.has(org)) byOrg.set(org, []);
++      byOrg.get(org).push(s);
++    }
++    // a publisher with one table is not worth a tap of its own (docs/OPTIONAL.md R14): those share one row, "Others"
++    const rows = [...byOrg.entries()].filter(([, list]) => list.length > 1);
++    const ones = [...byOrg.entries()].filter(([, list]) => list.length === 1);
++    if (ones.length) rows.push([ones.length === 1 ? ones[0][0] : "Others", ones.flatMap(([org, list]) => list.map((x) => ({ ...x, shownBy: x.shownBy ?? org, publisherShown: true })))]);
++    return part(ctx, { id: "sources", kind: "more", title: "Where these numbers come from", says: status, card: true, body: () => [
+       d.applies
+         ? ui.h("p", { class: "muted small" }, "Public figures from government surveys, plus a few industry surveys where no public one exists. Some guesses are worked out from your own answers instead, and say so.")
+         : ui.h("p", {}, `We fill in typical figures only for households in the U.S. that count in dollars, so none of these tables is used for your plan.${d.count ? " The figures above were filled in when a box was left blank: type the real ones when you have them." : ""}`),
+-      d.applies && d.sources.used.length ? ui.h("div", { class: "gs-group" }, "Behind the guesses above") : null,
+-      d.applies && d.sources.used.length ? ui.h("ul", { class: "records gs-src" }, d.sources.used.map(item)) : null,
+-      d.applies && others.length ? ui.h("div", { class: "gs-group" }, d.sources.used.length ? "On hand for other guesses" : "On hand for when we fill in a figure") : null,
+-      d.applies && others.length ? ui.h("ul", { class: "records gs-src" }, others.map(item)) : null);
++      d.applies ? ui.h("div", { class: "folds gs-orgs" }, rows.map(([org, list]) => part(ctx, { id: `org-${org.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`, kind: "item", title: org,
++        says: `${list.length} ${list.length === 1 ? "table" : "tables"}`, body: () => ui.h("ul", { class: "records gs-src" }, list.map(item)) }))) : null,
++    ] });
+   }
+ }
+-- 
+2.43.0
+

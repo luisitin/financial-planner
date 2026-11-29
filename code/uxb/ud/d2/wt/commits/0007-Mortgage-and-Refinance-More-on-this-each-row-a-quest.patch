@@ -1,0 +1,119 @@
+From 0bd6ce6 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 18:40:38 +0000
+Subject: [PATCH 7/8] Mortgage and Refinance: More on this, each row a question
+
+Mortgage points to Refinance and Pay off debts; Refinance to Mortgage
+and What lenders see.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                     | 1 +
+ modules/debt/mortgage/README.md  | 4 ++++
+ modules/debt/mortgage/view.js    | 8 ++++++++
+ modules/debt/refinance/README.md | 4 ++++
+ modules/debt/refinance/view.js   | 8 +++++++-
+ tests/ud-d2-debts.test.mjs       | 9 +++++++++
+ 6 files changed, 33 insertions(+), 1 deletion(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index b8eb592..2e08671 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Mortgage and Refinance end with "More on this" like their sister pages, each row the question it answers: Mortgage asks "Would a new loan cost less?" (Refinance) and "When will all my debts be gone?"; Refinance asks "What would paying the mortgage faster save?" and "How would a lender see my debts?". Credit score already had its card once a score is saved.
+ - [design:claude-b] Mortgage and Refinance no longer tell a renter to "Add the mortgage": the invented renter reads "This page is for a home loan. You rent, so there is nothing to work out here yet." with one quiet way to saving for a home. Every empty debt page (Mortgage, Refinance, Credit cards, What lenders see) now has one button that opens the short debt form on Debts and comes back, instead of sending you to two other pages.
+ - [design:claude-b] Mortgage opens with the answer: "Paid off in January 2046" and "$190,195 of interest still to come." (the invented family); no "no change" tile before you type an extra, no one-line card nobody asked for, and the twenty years of the schedule wait behind one row, "Year by year".
+ - [design:claude-b] What lenders see shows its verdicts at once, worst first, each with its figure and a word (the invented renter: "Card limits in use 85%: hurts a lot", then "Debt payments out of income 21%: over the guideline for renters", then "Housing out of income 29%: on the high side"); they were hidden in "How this is worked out". "Under 30%" now says "of your card limits".
+diff --git a/modules/debt/mortgage/README.md b/modules/debt/mortgage/README.md
+index 35e6acd..8fab4fd 100644
+--- a/modules/debt/mortgage/README.md
++++ b/modules/debt/mortgage/README.md
+@@ -149,3 +149,7 @@ and interest).
+ among the bills: `renting(plan)`) reads "This page is for a home loan. You rent, so there is nothing to work out here yet." with one
+ outlined way to "Saving to buy a home ›" (goals/house), and no filled button; anyone else gets one filled "Add your mortgage" that
+ opens the short debt form on Debts set to Mortgage and comes back here (`#/balance/liabilities?add=mortgage&back=debt/...`).
++
++## More on this (d2 item 11, 2026-11-29, claude-b)
++The page ends with the "More on this" card its sister pages have (links() from core/ui/more.js; one shut row on a step of the path):
++"Would a new loan cost less?" (Refinance) and "When will all my debts be gone?" (Pay off debts).
+diff --git a/modules/debt/mortgage/view.js b/modules/debt/mortgage/view.js
+index f2ccaaf..2c9f692 100644
+--- a/modules/debt/mortgage/view.js
++++ b/modules/debt/mortgage/view.js
+@@ -167,4 +167,12 @@ export function render(root, ctx) {
+   // the hint has its way on (walk 2026-11-11: a dead end)
+   if (!d.home) root.append(ui.h("div", { class: "notice info" }, "Add your home with what it is worth to see when mortgage insurance can end.",
+     ui.h("div", { class: "row", style: { marginTop: "8px" } }, ui.h("a", { class: "btn secondary", href: "#/balance/net-worth?add=property&back=debt/mortgage" }, "Add your home"))));
++  // "More on this" (d2 item 11, p4-mortgage-no-way-on): each row the question it answers; Refinance first
++  const deeper = links(ctx, MORTGAGE_LINKS);
++  if (deeper) root.append(deeper);
+ }
++/** The rows of Mortgage's "More on this" (d2 item 11). */
++export const MORTGAGE_LINKS = [
++  { href: "#/debt/refinance", ask: "Would a new loan cost less?", says: "Refinance" },
++  { href: "#/debt/payoff", ask: "When will all my debts be gone?", says: "Pay off debts" },
++];
+diff --git a/modules/debt/refinance/README.md b/modules/debt/refinance/README.md
+index bd0ec62..4e47a50 100644
+--- a/modules/debt/refinance/README.md
++++ b/modules/debt/refinance/README.md
+@@ -299,3 +299,7 @@ names what was compared ("Compared: 5.5% over 30 years."), so the result is said
+ among the bills: `renting(plan)`) reads "This page is for a home loan. You rent, so there is nothing to work out here yet." with one
+ outlined way to "Saving to buy a home ›" (goals/house), and no filled button; anyone else gets one filled "Add your mortgage" that
+ opens the short debt form on Debts set to Mortgage and comes back here (`#/balance/liabilities?add=mortgage&back=debt/...`).
++
++## More on this (d2 item 11, 2026-11-29, claude-b)
++The page ends with the "More on this" card its sister pages have (links() from core/ui/more.js; one shut row on a step of the path):
++"What would paying the mortgage faster save?" (Mortgage) and "How would a lender see my debts?" (What lenders see).
+diff --git a/modules/debt/refinance/view.js b/modules/debt/refinance/view.js
+index 6d187d6..b4c1fb5 100644
+--- a/modules/debt/refinance/view.js
++++ b/modules/debt/refinance/view.js
+@@ -4,7 +4,7 @@
+ // figures", "Share these figures" builds a link that carries only the offer (core/share-link.js); opened on any phone it
+ // is compared with that phone's own mortgage for the visit, and only "Keep these" (asked first, with Undo) saves it.
+ import { compute, twoOffers, offerInputs, keepOf, blankCost, KEEP_CHIPS, TERM_CHIPS, POINT_CHIPS, TIE } from "./compute.js";
+-import { parts, choice } from "../../../core/ui/more.js";
++import { parts, choice, links } from "../../../core/ui/more.js";
+ import { homeLoanEmpty } from "../mortgage/view.js";
+ import { defineShare, visitOf, sharedTop, shareBlock, visitGo, VISIT_TAIL, NO_LINK } from "../../../core/share-link.js";
+ 
+@@ -127,6 +127,12 @@ export function render(root, ctx) {
+   // bar (the page scrolls itself, so the shell gives way and says it once: a person critic's P6)
+   twoSaid?.scrollIntoView?.({ block: "start" });
+   twoSaid = null;
++  // "More on this" (d2 item 11): each row the question it answers
++  const deeper = links(ctx, [
++    { href: "#/debt/mortgage", ask: "What would paying the mortgage faster save?", says: "Mortgage" },
++    { href: "#/debt/ratios", ask: "How would a lender see my debts?", says: "What lenders see" },
++  ]);
++  if (deeper) root.append(deeper);
+   // after Compare the answer is brought up under the top bar (it sat below the screen; the page scrolls itself, so the shell gives way)
+   if (answer && said) answer.scrollIntoView({ block: "start" });
+ }
+diff --git a/tests/ud-d2-debts.test.mjs b/tests/ud-d2-debts.test.mjs
+index 7ffe561..f089940 100644
+--- a/tests/ud-d2-debts.test.mjs
++++ b/tests/ud-d2-debts.test.mjs
+@@ -212,3 +212,12 @@ test("item 7: Mortgage and Refinance tell a renter plainly what they are for; an
+   assert.ok(ratios.root.all().some((x) => x.tagName === "A" && x.getAttribute("href") === "#/balance/liabilities?add=credit&back=debt/ratios"));
+   for (const id of ["mortgage", "refinance", "ratios", "credit-cards", "payoff"]) assert.ok(!/net-worth\?add=(debt|credit|mortgage)/.test((await import("node:fs")).readFileSync(new URL(`../modules/debt/${id}/view.js`, import.meta.url), "utf8")), `${id} sends to Net worth's form no more`);
+ });
++
++// ---- item 11: More on this on Mortgage and Refinance -------------------------------------------------------------------------
++test("item 11: Mortgage and Refinance end with More on this, each row a question; Mortgage points to Refinance; never to itself", async () => {
++  const m = await renderPage(new URL("../modules/debt/mortgage/view.js", import.meta.url).href, familyPlan(T), T);
++  assert.match(m.text(), /More on this Would a new loan cost less\? Refinance › When will all my debts be gone\? Pay off debts ›$/);
++  const r = await renderPage(new URL("../modules/debt/refinance/view.js", import.meta.url).href, familyPlan(T), T);
++  assert.match(r.text(), /More on this What would paying the mortgage faster save\? Mortgage › How would a lender see my debts\? What lenders see ›/);
++  for (const [pg, self] of [[m, "#/debt/mortgage"], [r, "#/debt/refinance"]]) assert.ok(!pg.root.all().some((e) => e.tagName === "A" && e.getAttribute("href") === self));
++});
+-- 
+2.43.0
+

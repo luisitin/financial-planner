@@ -1,0 +1,393 @@
+From eae7817 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 18:29:26 +0000
+Subject: [PATCH 1/5] The way on leads to the next page of the topic, then back
+ to the plan by name
+
+A page that is not shown as a step ended with the same 'Continue your plan: step 2 of 8',
+whatever the page. The one quiet row now names the next page of the same topic in the
+manifests' order ('Next in Investments: Allocation'), Import with lines waiting leads to
+sorting them, and a topic's last page leads back by the step's name ('Back to your plan:
+Your month', 'Back to your plan' once done). An empty plan chains only to a page that can
+show something, else the one start. Pure topicNext, canShow, importNext with tests.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                           |   1 +
+ modules/overview/guide/README.md       |  13 +++
+ modules/overview/guide/compute.js      |  89 ++++++++++++++++-
+ modules/overview/guide/frame.js        |  13 ++-
+ modules/overview/guide/module.test.mjs |   5 +-
+ tests/ud-d1-way-on.test.mjs            | 133 +++++++++++++++++++++++++
+ 6 files changed, 244 insertions(+), 10 deletions(-)
+ create mode 100644 tests/ud-d1-way-on.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 6e16234..25dc677 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] The quiet row at the foot of a page now leads on inside the topic you are in: Holdings ends "Next in Investments: Allocation ›", Annuities "Next in Retirement: How much to take out ›", Import with 12 lines to sort "Next: sort the 12 waiting ›"; the last page of a topic leads back by name ("Back to your plan: Your month ›" for the invented family of Ana and Bo, "Back to your plan ›" once the plan is done), and "step 2 of 8" is said only on a step. On an empty plan a page offers the next page only when it can show something (Settings to Assumptions), else the one "Set up my plan ›".
+ - [design:claude-b] The plan's insurance step names the Policies button as it now reads ("Add this policy"), and the older invariance tests follow the words batch uc changed on purpose: each stored digest that moved was written again only after its old and new text were compared word by word (157 cells; no figure moved).
+ - [design:claude-b] Expenses and Income first views are shorter (the invented family's Expenses: 214 words and 24 figures, was 291 and 31; an empty Expenses page: 60 words and 3 boxes, was 99 and 6), and an empty Expenses page that cannot count a mortgage yet says so with "Add it on Debts".
+ - [design:claude-b] Income leads with one sentence: "$14,250 a month comes in before tax. About $11,398 reaches your bank." (the invented family of Ana and Bo), then who brings in what and the list; "Next year: $175,914 for the year, after the raises you typed" is one quiet line shown only when a raise is typed, and the yearly figure and the business-tax note are in "How this is worked out". Each line now reads "a month", never "every month".
+diff --git a/modules/overview/guide/README.md b/modules/overview/guide/README.md
+index feab916..5ccae74 100644
+--- a/modules/overview/guide/README.md
++++ b/modules/overview/guide/README.md
+@@ -225,6 +225,19 @@ one guide whose steps come and go with the household (`pathVariant` in journeys.
+   ("Still to do"); else the end ("Finish: see your plan"). `pathSummary().next` is where to resume (Get started, the Dashboard,
+   the continue row, Your plan).
+ - **Every other page** ends with the continue row (frame.js); a result page opened from Your plan ends with "Next result".
++- **The continue row leads on inside the topic first** (usability batch ud, 2026-11-26: p6-next-sibling, p7-way-on-generic,
++  p8-next-leaves-retirement, p9-next-island, p11-path-next-wrong, p12-05, p13-continue-wording, p5-nowhere-next). On a page that is
++  not shown as a step, `continueFor` says, in this order: the path's next step is this page ("This is step 2 of 8 of your plan ›",
++  or the line "You are on the next step of your plan: ..."); on Import with lines waiting, "Next: sort the 12 waiting ›" to
++  Categorize (`importNext`, Categorize's own `uncategorised`); the next page of the topic, "Next in Investments: Allocation ›"
++  (`topicNext`: the topic's folder in the manifests' `order`, ties in the menu's order, skipping the page itself, pages off or not
++  offered on this phone (`offKeys`) and the resting pages `RESTING`; the frame passes the topic as `topicOf(ctx)`); at a topic's
++  last page the way back to the plan by the step's own name, "Back to your plan: Your month ›" (the step's address), "Back to your
++  plan ›" (Your plan) once the path is complete. While the path's first step is under way the row keeps the Dashboard's own words
++  ("Continue your plan: Set your first goal ›", "... question 3 of 7 ›": said one way, N4/N5). On an empty plan the next page counts
++  only when it can show something yet (`canShow`: none of its `needs` is a list the plan keeps, or one of them holds something;
++  Settings to Assumptions yes, Holdings to Allocation no), else the one start "Set up my plan ›"; such a row carries `hideIf` (the
++  start's address) so a page whose own filled button is the start keeps that one way on. "step N of M" is said only on a step.
+ - **Cost**: the frame runs this on every page, so `pathSummary` never runs standing(), protectionGaps() or answerFor(); only
+   `fix-retire` runs a projection, behind the `partsFor` cache (a `WeakMap` on the plan, then one entry keyed on the plan without
+   guide.journeys/active/activeAt/chosen/meta).
+diff --git a/modules/overview/guide/compute.js b/modules/overview/guide/compute.js
+index 7df4243..8b72b01 100644
+--- a/modules/overview/guide/compute.js
++++ b/modules/overview/guide/compute.js
+@@ -5,6 +5,7 @@
+ // skip a save that would change nothing). Everything returned is plain data: no functions.
+ import { JOURNEYS, PATH_ID, PATH_STEPS, pathVariant } from "./journeys.js";
+ import { firstStep, compute as computeChecklist, SHORT_LABEL } from "../dashboard/compute.js";
++import { compute as sortQueue } from "../../transactions/categorize/compute.js";
+ export { JOURNEYS, PATH_ID } from "./journeys.js";
+ 
+ /** The guide's own pages: no bar or card is drawn on them. */
+@@ -243,8 +244,86 @@ export function resultOrder(plan, { off = [], today = null } = {}) {
+   return RESULT_ROWS.filter((r) => !off.includes(r.page) && (r.step ? have.has(r.step) : r.data ? r.data(plan) : true)).map((r) => ({ key: r.key, name: r.name, page: r.page, group: r.group }));
+ }
+ 
+-/** The quiet row at the bottom of any page (and the page's last way on): what it says and where it goes. null on a page that leads the way itself. */
+-function continueFor(plan, { page, off, today }) {
++// ---------------------------------------------------------------- the way on inside a topic
++// The owner's usability review, 2026-11-26 (p6-next-sibling, p7-way-on-generic, p8-next-leaves-retirement, p9-next-island,
++// p11-path-next-wrong, p12-05, p13-continue-wording, p5-nowhere-next): every page that was not shown as a step ended with the
++// same "Continue your plan: step 2 of 8 ›", whatever the page. The one quiet row now leads to the next page of the topic the
++// person is in, in the topic's own order (the manifests' `order`, as the menu sorts it), and only after its last page back to
++// the plan.
++/** Pages that lead the way themselves or are the guide's own: never the next page of a topic. */
++export const RESTING = ["overview/dashboard", ...OWN_PAGES, ...SELF_LED];
++/** Does the plan's section `s` keep a list of things (people, accounts, bills, policies...)? Settings sections (assumptions,
++ * taxes, retirement settings) do not: a page that reads only those shows something on an empty plan. */
++const listOf = (plan, s) => {
++  if (s === "household") return plan?.household?.people ?? [];
++  const v = plan?.[s];
++  if (Array.isArray(v)) return v;
++  // a settings section may hold lists of records (retirement.pensions, insurance.policies); a list of words is a setting
++  // (retirement.withdrawalOrder: "taxable", "deferred", "free")
++  if (v && typeof v === "object") { const arrays = Object.values(v).filter((a) => Array.isArray(a) && a.every((x) => x && typeof x === "object")); return arrays.length ? arrays.flat() : null; }
++  return null;
++};
++/**
++ * Pure: can page `entry` ({ needs }) show something on this plan before anything is added? Yes when none of the sections it
++ * needs is a list the plan keeps (Settings, Assumptions, How we work out the answers), or when one of those lists holds
++ * something; a page that needs everything ("*") only once the plan holds anything. Used only on an empty plan (item 3).
++ */
++export function canShow(entry, plan) {
++  const needs = Array.isArray(entry?.needs) ? entry.needs : [];
++  if (needs.includes("*")) return hasAnyData(plan);
++  const lists = needs.map((s) => listOf(plan, s)).filter((l) => l !== null);
++  return lists.length === 0 || lists.some((l) => l.length > 0);
++}
++/**
++ * Pure: the next page of the topic after `page`, or null at the end of the topic. `topic`: { id, title, pages: [{ key, title,
++ * order, needs }] }, every page of the topic's folder in any order (sorted here by `order`, ties kept as given, the menu's
++ * own sort). Skipped: the page itself, pages that are off or not offered (`off`) and the resting pages. On an empty plan
++ * (`empty`) the next page counts only when it can show something yet (canShow); else null, and the row is the one start.
++ * -> { key, title } | null
++ */
++export function topicNext(page, topic, { off = [], plan = null, empty = false } = {}) {
++  const pages = Array.isArray(topic?.pages) ? topic.pages.map((p, i) => ({ p, i })).sort((a, b) => (a.p.order ?? 100) - (b.p.order ?? 100) || a.i - b.i).map((x) => x.p) : [];
++  const at = pages.findIndex((p) => p.key === page);
++  if (at < 0) return null;
++  const nx = pages.slice(at + 1).find((p) => p.key !== page && !off.includes(p.key) && !RESTING.includes(p.key));
++  // an empty plan: the very next page only when it can show something; never a jump over the pages that wait for data
++  if (!nx || (empty && !canShow(nx, plan))) return null;
++  return { key: nx.key, title: nx.title };
++}
++/** Import's way on has a purpose (p11-path-next-wrong): the lines that wait to be sorted, when some wait. -> { text, href } | null */
++export function importNext(plan, { off = [] } = {}) {
++  if (off.includes("transactions/categorize")) return null;
++  let n = 0; try { n = sortQueue(plan ?? {}).uncategorised; } catch { n = 0; }
++  return n > 0 ? { text: `Next: sort the ${n.toLocaleString("en-US")} waiting ›`, href: "#/transactions/categorize" } : null;
++}
++
++/**
++ * The quiet row at the bottom of any page that is not shown as a step (and the page's last way on): what it says and where it
++ * goes. null on a page that leads the way itself. In order: the path's next step is this page ("This is step 2 of 8 of your
++ * plan ›") or a link to it ("You are on the next step..."); Import with lines waiting; the next page of the topic
++ * ("Next in Investments: Allocation ›"); at the end of a topic the way back to the plan, named ("Back to your plan: Your month
++ * ›", "Back to your plan ›" once the path is done; while the first step is under way, the Dashboard's own "Continue your plan:
++ * Set your first goal ›"), or on an empty plan the one start ("Set up my plan ›").
++ */
++function continueFor(plan, { page, off, today, topic = null }) {
++  const way = pathWay(plan, { page, off, today });
++  if (way && (way.kind === "here" || pathOf(way.href) === page)) return way;
++  const empty = !way || way.kind === "new";
++  if (page === "transactions/import" && !empty) { const t = importNext(plan, { off }); if (t) return { ...t, hidden: "", startPath: false, kind: "topic" }; }
++  const nx = topicNext(page, topic, { off, plan, empty });
++  // on an empty plan the next page is offered only beside the one start: a page whose own filled button is that start keeps it
++  // as its one way on (p1-28; frame.js hides the row when the page's filled button goes to `href` or to `hideIf`)
++  if (nx) return { text: `Next in ${topic.title}: ${nx.title} ›`, href: `#/${nx.key}`, hidden: "", startPath: false, kind: "topic", ...(way?.kind === "new" ? { hideIf: [way.href] } : {}) };
++  if (!way || way.kind === "new") return way;
++  if (way.kind === "done") return { ...way, text: "Back to your plan ›" };
++  // the first step (the questions, the basics) keeps the Dashboard's own words: said one way everywhere (review 2026-11-11 N4/N5)
++  if (!way.step) return way;
++  return { ...way, text: `Back to your plan: ${way.name} ›`, hidden: "", kind: "back" };
++}
++const pathOf = (href) => String(href ?? "").replace(/^#?\/?/, "").split("?")[0].split("/").slice(0, 2).join("/");
++
++/** The path's own way on, as the Dashboard says it (`name`: what the step is called, for "Back to your plan: <name>"). */
++function pathWay(plan, { page, off, today }) {
+   const sum = pathSummary(plan, { off, today });
+   if (sum.complete) return { text: "See your plan ›", href: PLAN_HREF, hidden: "", startPath: false, kind: "done" };
+   if (!sum.started || !sum.next) {
+@@ -275,7 +354,7 @@ function continueFor(plan, { page, off, today }) {
+   }
+   // this page is the next step and was reached without the guide in the address: one tap draws the bar
+   if (n.page === page) return { text: `This is ${ofTotal} of your plan ›`, href: `#/${page}?guide=${PATH_ID}&step=${n.key}`, hidden: ` ${n.name}`, startPath: true, kind: "here" };
+-  return { text: `Continue your plan: ${ofTotal} ›`, href: n.href, hidden: ` ${n.name}`, startPath: true, kind: "continue" };
++  return { text: `Continue your plan: ${ofTotal} ›`, href: n.href, hidden: ` ${n.name}`, startPath: true, kind: "continue", name: n.name, step: true };
+ }
+ 
+ /**
+@@ -303,9 +382,9 @@ export function pathAsk(step) {
+   return name ? `${name}. ${ask}` : ask;
+ }
+ 
+-export function barFor(plan, { page, query = {}, off = [], today = null } = {}) {
++export function barFor(plan, { page, query = {}, off = [], today = null, topic = null } = {}) {
+   if (!page || OWN_PAGES.includes(page) || SELF_LED.includes(page) || page === "overview/dashboard") return null;
+-  const cont = () => continueFor(plan, { page, off, today });
++  const cont = () => continueFor(plan, { page, off, today, topic });
+   const review = query.from === "review" && page !== "overview/monthly-review" ? { mode: "review", month: /^\d{4}-\d{2}$/.test(query.review ?? "") ? query.review : null } : null;
+   const named = query.guide ? journeyById(query.guide) : null;
+   const j = named ?? activeJourney(plan, today);
+diff --git a/modules/overview/guide/frame.js b/modules/overview/guide/frame.js
+index f8350ec..d508fda 100644
+--- a/modules/overview/guide/frame.js
++++ b/modules/overview/guide/frame.js
+@@ -11,6 +11,7 @@
+ import { barFor, OWN_PAGES, SELF_LED, PATH_ID, PLAN_HREF, startGuide, passStep, markLooked, markNone, markLater, clearMark, targetsOf } from "./compute.js";
+ import { questionFor } from "../quick/compute.js";
+ import { ageOn } from "../../../core/math/dates.js";
++import { GROUPS } from "../../../core/groups.js";
+ import { offKeys, usable, change, lowerFirst, isDirty, controlValue } from "./act.js";
+ // wave 1 (taps, the touch stress test: MR-4, A3). A page opened to fix one thing names the way back once, just above the
+ // one way on at the bottom (at the top the bar's "‹" is the way back: simple first, 2026-11-12): when its address says
+@@ -234,12 +235,18 @@ function checkAi(ctx) {
+   Promise.resolve().then(() => ctx.ai.status()).then((s) => { ai.on = String(s).startsWith("on"); }).catch(() => { ai.on = false; });
+ }
+ 
++/** The topic the page is in, for the way on (compute.js topicNext): its title and every page of its folder, in the menu's order. */
++export function topicOf(ctx) {
++  const g = ctx.module.group;
++  return { id: g, title: GROUPS.find((x) => x.id === g)?.title ?? g, pages: [...ctx.modules.values()].filter((m) => m.group === g).map((m) => ({ key: `${m.group}/${m.id}`, title: m.title, order: m.order, needs: m.needs })) };
++}
++
+ /** frame(ctx, page) -> { before, after } | null. `page` is the <div data-page> the page renders into. */
+ export function frame(ctx, page) {
+   const { ui, fmt } = ctx;
+   const key = `${ctx.module.group}/${ctx.module.id}`;
+   const today = fmt.today();
+-  const bar = barFor(ctx.plan, { page: key, query: ctx.route.query ?? {}, off: offKeys(ctx), today });
++  const bar = barFor(ctx.plan, { page: key, query: ctx.route.query ?? {}, off: offKeys(ctx), today, topic: topicOf(ctx) });
+   const style = ui.h("style", {}, STYLE);
+   const note = pending; pending = null;
+   const noteEl = note ? (() => { const n = ui.notice("ok", note); n.setAttribute("role", "status"); ctx.announce?.(note); return n; })() : null;
+@@ -271,10 +278,10 @@ export function frame(ctx, page) {
+   const contRow = (c) => {
+     const w = wayOn(c, key);
+     if (!w) return null;
+-    const row = ui.h("nav", { class: "gb-compact gb-cont", "aria-label": "Your plan" }, w.kind === "line" ? ui.h("span", { class: "gb-here" }, w.text)
++    const row = ui.h("nav", { class: "gb-compact gb-cont", "aria-label": c.kind === "topic" ? "Next page" : "Your plan" }, w.kind === "line" ? ui.h("span", { class: "gb-here" }, w.text)
+       : ui.h("a", { href: c.href, onClick: () => { if (c.startPath) change(ctx, (q) => startGuide(q, PATH_ID, today)); } }, c.text, c.hidden ? ui.h("span", { class: "vh" }, c.hidden) : null));
+     if (w.kind === "link") {
+-      const check = () => { row.hidden = sameWay([...page.querySelectorAll("a.btn[href]:not(.secondary)")].filter((a) => a.getClientRects().length > 0).map((a) => a.getAttribute("href")), c.href); };
++      const check = () => { row.hidden = sameWay([...page.querySelectorAll("a.btn[href]:not(.secondary)")].filter((a) => a.getClientRects().length > 0).map((a) => a.getAttribute("href")), c.href) || (c.hideIf ?? []).some((h) => sameWay([...page.querySelectorAll("a.btn[href]:not(.secondary)")].filter((a) => a.getClientRects().length > 0).map((a) => a.getAttribute("href")), h)); };
+       try { requestAnimationFrame(check); new MutationObserver(() => requestAnimationFrame(check)).observe(page, { childList: true, subtree: true }); } catch { /* no DOM: drawn as it is */ }
+     }
+     return row;
+diff --git a/modules/overview/guide/module.test.mjs b/modules/overview/guide/module.test.mjs
+index 413c713..4fa6bf6 100644
+--- a/modules/overview/guide/module.test.mjs
++++ b/modules/overview/guide/module.test.mjs
+@@ -667,14 +667,15 @@ test("barFor, continue: the four texts; this-page-is-next goes to ?guide=plan&st
+   const p = sam(); S.markAt(p, "done", TD); startGuide(p, PATH_ID, TD);
+   c = barFor(p, { page: "balance/net-worth", today: TD });
+   const ps = pathSummary(p, { today: TD });
+-  assert.equal(c.text, `Continue your plan: step ${ps.step} of ${ps.total} ›`); assert.equal(c.href, ps.next.href); assert.equal(c.startPath, true);
++  // ud-d1 (p13-continue-wording): a page that is not a step, alone in its topic here, leads back to the plan by the step's name
++  assert.equal(c.text, `Back to your plan: ${ps.next.name} ›`); assert.equal(c.href, ps.next.href); assert.equal(c.startPath, true);
+   // this page is the next step, reached without ?guide
+   c = barFor(p, { page: "cashflow/expenses", today: TD });
+   assert.equal(c.text, `This is step ${ps.step} of ${ps.total} of your plan ›`); assert.equal(c.href, "#/cashflow/expenses?guide=plan&step=month");
+   // complete
+   for (const k of ps.parts.slice(1).map((x) => x.key)) passStep(p, k, TD);
+   c = barFor(p, { page: "property/rent-vs-buy", today: TD });
+-  assert.deepEqual([c.mode, c.text, c.href], ["continue", "See your plan ›", "#/overview/plan"]);
++  assert.deepEqual([c.mode, c.text, c.href], ["continue", "Back to your plan ›", "#/overview/plan"]);
+ });
+ test("barFor, plan mode: a row of Your plan opened from it, or after completion; the next result keeps ?from=plan; last row has none", () => {
+   const p = sam(); S.markAt(p, "done", TD);
+diff --git a/tests/ud-d1-way-on.test.mjs b/tests/ud-d1-way-on.test.mjs
+new file mode 100644
+index 0000000..23f57b9
+--- /dev/null
++++ b/tests/ud-d1-way-on.test.mjs
+@@ -0,0 +1,133 @@
++// tests/ud-d1-way-on.test.mjs -- usability batch ud, track d1 (2026-11-26 review): the one quiet row at the foot of a page
++// that is not shown as a step leads to the next page of its topic, then back to the plan by name; and the shell's leftovers.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { barFor, topicNext, canShow, importNext, pathSummary, passStep, startGuide, PATH_ID, RESTING } from "../modules/overview/guide/compute.js";
++import { emptyPlan, migrate } from "../core/schema/migrate.js";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { sam, patLee, finishSetup } from "../qa/fixtures/setup-personas.mjs";
++import * as S from "../modules/overview/setup/compute.js";
++import registry from "../modules/registry.js";
++import { GROUPS } from "../core/groups.js";
++
++const TD = "2026-11-11";
++const empty = () => migrate(emptyPlan());
++const MODS = [];
++for (const e of registry) MODS.push((await e.load()).default);
++/** A topic as the frame builds it (frame.js topicOf): every page of the folder, title, order, needs. */
++const topic = (g) => ({ id: g, title: GROUPS.find((x) => x.id === g).title, pages: MODS.filter((m) => m.group === g).map((m) => ({ key: `${m.group}/${m.id}`, title: m.title, order: m.order, needs: m.needs })) });
++const planned = MODS.filter((m) => m.status === "planned").map((m) => `${m.group}/${m.id}`);
++
++test("topicNext: the next page in the manifests' order, the menu's own sort; never itself; skips off, planned and resting pages", () => {
++  const inv = topic("investments");
++  assert.deepEqual(topicNext("investments/holdings", inv), { key: "investments/allocation", title: "Allocation" });
++  assert.deepEqual(topicNext("investments/allocation", inv), { key: "investments/rebalance", title: "Rebalance" });
++  assert.equal(topicNext("investments/crypto", inv), null, "the last page of the topic");
++  // turned off on this phone: skipped
++  assert.deepEqual(topicNext("investments/holdings", inv, { off: ["investments/allocation"] }).key, "investments/rebalance");
++  // ties in order keep the menu's order (the folder order of the registry), never itself
++  const tx = topic("transactions");
++  assert.equal(topicNext("transactions/import", tx, { off: ["transactions/statements", ...planned] }).key, "transactions/categorize");
++  const after = topicNext("transactions/reconcile", tx, { off: planned });
++  assert.notEqual(after?.key, "transactions/reconcile");
++  // the resting pages never are a next page (Your plan, Get started, Set up my plan...)
++  const ov = topic("overview");
++  for (const k of ov.pages.map((p) => p.key)) { const n = topicNext(k, ov); if (n) assert.ok(!RESTING.includes(n.key), `${k} -> ${n.key}`); }
++  // a page of no topic, or no topic at all
++  assert.equal(topicNext("investments/holdings", null), null);
++  assert.equal(topicNext("nowhere/page", inv), null);
++});
++
++test("canShow: a page that reads only settings shows something on an empty plan; one that needs a list waits for it", () => {
++  const p = empty();
++  assert.equal(canShow({ needs: ["meta"] }, p), true, "Settings");
++  assert.equal(canShow({ needs: ["assumptions"] }, p), true, "Assumptions");
++  assert.equal(canShow({ needs: [] }, p), true, "How we work out the answers");
++  assert.equal(canShow({ needs: ["household", "income", "taxes"] }, p), false, "Bracket explorer waits for people and pay");
++  assert.equal(canShow({ needs: ["household", "accounts", "retirement"] }, p), false, "retirement's list of words (withdrawal order) is a setting, not a record");
++  assert.equal(canShow({ needs: ["*"] }, p), false);
++  p.accounts.push({ id: "a", type: "checking", name: "Checking", balance: 100 });
++  assert.equal(canShow({ needs: ["accounts", "holdings"] }, p), true, "one list holds something");
++  assert.equal(canShow({ needs: ["*"] }, p), true);
++});
++
++test("the row on a page that is not a step: Next in the topic, then back to the plan by the step's name", () => {
++  const f = familyPlan(TD);
++  const ps = pathSummary(f, { today: TD });
++  let c = barFor(f, { page: "investments/holdings", today: TD, topic: topic("investments") });
++  assert.deepEqual([c.mode, c.text, c.href, c.startPath], ["continue", "Next in Investments: Allocation ›", "#/investments/allocation", false]);
++  assert.doesNotMatch(c.text, /step \d+ of \d+/, "never 'step 2 of 8' on a page that is not a step (p13-continue-wording)");
++  c = barFor(f, { page: "retirement/annuities", today: TD, topic: topic("retirement") });
++  assert.equal(c.text, "Next in Retirement: How much to take out ›");
++  // the last page of a topic: back to the plan, named by the step's own name, to the step's own address
++  c = barFor(f, { page: "investments/crypto", today: TD, topic: topic("investments") });
++  assert.deepEqual([c.text, c.href, c.startPath], [`Back to your plan: ${ps.next.name} ›`, ps.next.href, true]);
++  assert.equal(c.text, "Back to your plan: Your month ›");
++  c = barFor(f, { page: "system/methods", today: TD, topic: topic("system") });
++  assert.equal(c.text, "Back to your plan: Your month ›");
++  // the path's next step, reached another way: still said as the step it is
++  c = barFor(f, { page: "cashflow/expenses", today: TD, topic: topic("cashflow") });
++  assert.match(c.text, /^This is step \d of \d of your plan ›$/);
++  // the first step (the basics) under way: the Dashboard's own words, said one way everywhere (review 2026-11-11 N4/N5)
++  const pat = finishSetup("patLee", patLee(TD), TD);
++  c = barFor(pat, { page: "investments/crypto", today: TD, topic: topic("investments") });
++  assert.equal(c.text, "Continue your plan: Set your first goal ›");
++  assert.equal(c.href, "#/goals/goals");
++  // ... and on the page that step names, still the line that says so (never a link to itself)
++  c = barFor(pat, { page: "goals/goals", today: TD, topic: topic("goals") });
++  assert.equal(c.href, "#/goals/goals");
++});
++
++test("the path complete: Next in the topic, and the last page says Back to your plan ›", () => {
++  const p = sam(TD); S.markAt(p, "done", TD); startGuide(p, PATH_ID, TD);
++  for (const k of pathSummary(p, { today: TD }).parts.slice(1).map((x) => x.key)) passStep(p, k, TD);
++  assert.ok(pathSummary(p, { today: TD }).complete);
++  let c = barFor(p, { page: "investments/crypto", today: TD, topic: topic("investments") });
++  assert.deepEqual([c.text, c.href], ["Back to your plan ›", "#/overview/plan"]);
++  c = barFor(p, { page: "property/rent-vs-buy", today: TD, topic: topic("property") });
++  assert.equal(c.text, "Next in Home, cars, big buys: Rental analysis ›");
++});
++
++test("an empty plan: the next page only when it can show something, else the one start; the start hides the row beside the page's own", () => {
++  const e = empty();
++  // Docs is a builder's page: not offered in the household's view (offKeys)
++  let c = barFor(e, { page: "system/settings", today: TD, topic: topic("system"), off: ["system/docs"] });
++  assert.deepEqual([c.text, c.href], ["Next in System: Assumptions ›", "#/system/assumptions"]);
++  assert.deepEqual(c.hideIf, ["#/overview/setup"], "a page whose filled button is the start keeps that one way on");
++  c = barFor(e, { page: "investments/holdings", today: TD, topic: topic("investments") });
++  assert.deepEqual([c.text, c.href], ["Set up my plan ›", "#/overview/setup"], "Allocation shows nothing yet: never a jump past it");
++  c = barFor(e, { page: "taxes/brackets", today: TD, topic: topic("taxes") });
++  assert.equal(c.text, "Set up my plan ›");
++});
++
++test("Import leads to the lines that wait to be sorted, when some wait (p11-path-next-wrong)", () => {
++  const f = familyPlan(TD);
++  f.transactions = [
++    { id: "t1", date: "2026-11-01", payee: "Corner shop", amount: -12, accountId: f.accounts[0].id },
++    { id: "t2", date: "2026-11-02", payee: "Corner shop", amount: -8, accountId: f.accounts[0].id },
++    { id: "t3", date: "2026-11-03", payee: "Pay", amount: 900, category: "income", accountId: f.accounts[0].id },
++  ];
++  assert.deepEqual(importNext(f), { text: "Next: sort the 2 waiting ›", href: "#/transactions/categorize" });
++  const c = barFor(f, { page: "transactions/import", today: TD, topic: topic("transactions") });
++  assert.deepEqual([c.text, c.href], ["Next: sort the 2 waiting ›", "#/transactions/categorize"]);
++  assert.equal(importNext(f, { off: ["transactions/categorize"] }), null);
++  for (const t of f.transactions) t.category = "groceries";
++  assert.equal(importNext(f), null);
++  // the Statement reader needs the PC: off on a phone
++  assert.equal(barFor(f, { page: "transactions/import", today: TD, topic: topic("transactions"), off: ["transactions/statements"] }).text, "Next in Transactions: Categorize ›");
++});
++
++test("every usable page of every topic, four households: one row at most, never a link to the page itself, never 'step N of M' off the path", () => {
++  const plans = { empty: empty(), sam: sam(TD), family: familyPlan(TD), pat: finishSetup("patLee", patLee(TD), TD) };
++  for (const [name, plan] of Object.entries(plans)) {
++    for (const m of MODS) {
++      const key = `${m.group}/${m.id}`;
++      if (m.status === "planned") continue;
++      const b = barFor(plan, { page: key, today: TD, topic: topic(m.group), off: planned });
++      if (!b || b.mode !== "continue" || !b.text) continue;
++      const self = String(b.href).replace(/^#\//, "").split("?")[0] === key && !/[?&]guide=/.test(b.href);
++      if (b.kind === "topic") assert.ok(!self, `${name} ${key}: a link to itself`);
++      if (!/^This is step/.test(b.text)) assert.doesNotMatch(b.text, /step \d+ of \d+/, `${name} ${key}: ${b.text}`);
++    }
++  }
++});
+-- 
+2.43.0
+

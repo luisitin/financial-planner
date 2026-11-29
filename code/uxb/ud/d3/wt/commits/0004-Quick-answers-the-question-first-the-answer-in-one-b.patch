@@ -1,0 +1,145 @@
+From 52c50da Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 19:02:46 +0000
+Subject: [PATCH 04/11] Quick answers: the question first, the answer in one
+ bold line
+
+Each of the plan's answers is the question with its answer under it; the detail
+lives on the page it opens, so the page's own tool starts on the first screen
+(p1-14). Words and layout only.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                           |  1 +
+ modules/overview/quick/README.md       |  7 +++++++
+ modules/overview/quick/module.test.mjs |  8 +++++---
+ modules/overview/quick/view.js         | 17 ++++++++++-------
+ tests/first-view.known.json            |  2 +-
+ tests/ud-d3-overview.test.mjs          |  9 +++++++++
+ 6 files changed, 33 insertions(+), 11 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index f3be228..af037d7 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Quick answers: each of your plan's answers is now the question with its answer in bold under it ("Will my money last?" / "The money lasts"; "What will I owe in tax this year?" / "Owe about $5,253 in April" for the invented family), so the page's own tool, "Will my savings last?", starts on the first screen.
+ - [design:claude-b] The monthly check-in reads "Your October check-in" (never broken at "check-"), its steps say "Add this month's bank file (optional)", "Sort the new transactions (optional)" and "Compare spending with your budget (optional)", the month chips are labelled "Which month" with the older month first, and a done step shows a green tick and "Done".
+ - [design:claude-b] The monthly check-in saves the month's net worth itself: its one filled button is "Save today's totals", and the green line says "Saved: $287,100 on November 26." with an Undo (the invented family of Ana and Bo); before, the step sent you to the foot of Net worth to find the button.
+ - [design:claude-b] "Next best action" is now "What to do with spare money" and leads with the answer and one action: for the invented family of Ana and Bo, the hero ("A starter emergency fund", Open Emergency fund), then three steps: "Spend less than you bring in" (Done), "Now: A starter emergency fund: $568 to go, done by about December 2026", "Then: Protect the people who count on you"; the employer match to check stays in view; the other 7 steps and how the month is worked out are each one quiet tap away. The page's first view went from about 700 words to about 110.
+diff --git a/modules/overview/quick/README.md b/modules/overview/quick/README.md
+index 1ea2aad..c985e44 100644
+--- a/modules/overview/quick/README.md
++++ b/modules/overview/quick/README.md
+@@ -245,3 +245,10 @@ them, this page takes each return's own answer from `taxes/withholding` byReturn
+ paychecks pay their own return, IRC 31(a)) and says "You each file your own return", never "filing separately" (a married
+ status) and never the two returns' tax added up as the answer. Where a pay names neither of them (`partners.separate` false)
+ it gives no April figure. Formulas and hand-worked figures: `modules/taxes/federal/README.md` "Unmarried partners".
++
++## The plan's own answers (ud/d3, p1-14, 2026-11-26)
++Each row of "Your plan already answers" is the question as its title ("Will my money last?") and the answer as one bold line
++under it ("The money lasts"); the detail sentence is on the page the row opens. The list is cut by rest() (first three, then
++"N more answers"; a cut never hides fewer than three rows, so five answers all show, each two short lines). An answer that
++stands without a Social Security figure not in yet keeps its row and says so under it ("Sam's Social Security is not counted
++yet. Add it ›"). With the recap two lines a row, "Will my savings last?" starts on the first screen of a 390 px phone.
+diff --git a/modules/overview/quick/module.test.mjs b/modules/overview/quick/module.test.mjs
+index b3a50e7..2b08b1e 100644
+--- a/modules/overview/quick/module.test.mjs
++++ b/modules/overview/quick/module.test.mjs
+@@ -468,7 +468,8 @@ test("gap #2: a plan that answers retirement keeps its answers first and points
+ test("gap #2: a plan that does not know its retirement savings yet points to setting it up, not to its answer", async () => {
+   const { renterDebtPlan } = await import("../../../qa/fixtures/renter-debt-plan.mjs");
+   const s = page(renterDebtPlan());
+-  assert.match(seen(s.root), /We don't know yet Will my money last\?/);
++  // (ud/d3 p1-14: the question is the row's title, the answer one bold line under it)
++  assert.match(seen(s.root), /Will my money last\? We don't know yet/);
+   const link = all(lastCard(s.root)).find((e) => e.tagName === "A");
+   assert.deepEqual([link.getAttribute("href"), link.textContent], ["#/retirement/projection?from=quick", "Set up my plan ›"]);
+ });
+@@ -548,8 +549,9 @@ test("z1: Will my money last? gives the answer that stands without the Social Se
+   const toSs = (root) => all(root).filter((e) => e.tagName === "A" && e.getAttribute("href") === "#/retirement/social-security");
+   const s = page(retiredCouplePlan(T), { today: T }), adds = toSs(s.root);
+   assert.deepEqual(adds.map((a) => textOf(a)), ["Add it ›"]);
+-  const li = adds[0].parentNode;
+-  assert.match(textOf(li), /Sam's Social Security is not counted yet\. › Add it ›$/);
++  // (ud/d3 p1-14: the row is the question and the answer; whose Social Security is left out is said under it, with the way to add it)
++  const li = adds[0].parentNode.parentNode;
++  assert.match(textOf(li), /Will my money last\?\s*The money lasts\s*›\s*Sam's Social Security is not counted yet\.\s*Add it ›$/);
+   assert.equal(li.childNodes[0].getAttribute("href"), "#/retirement/projection?from=quick", "the row itself still opens the answer's page");
+   assert.deepEqual(toSs(page(typed, { today: T }).root), []);
+ });
+diff --git a/modules/overview/quick/view.js b/modules/overview/quick/view.js
+index 52a61c1..2840cf4 100644
+--- a/modules/overview/quick/view.js
++++ b/modules/overview/quick/view.js
+@@ -17,8 +17,9 @@ const STYLE = `
+ .qk-root .page-list .ic { width: 40px; height: 40px; font-size: 20px; border: 1px solid var(--line); }
+ .qk-root .qk-chev { flex: none; color: var(--muted); font-size: 22px; line-height: 1; padding-left: 4px; }
+ .qk-root .qk-search { width: 100%; margin-top: 12px; }
+-.qk-root .qk-answers .row-link .t { font-weight: 700; font-size: var(--fs-md); }
+-.qk-root .qk-answers .qk-q { display: block; color: var(--text); font-weight: 600; margin-bottom: 2px; }
++.qk-root .qk-answers .row-link { min-height: 56px; }
++.qk-root .qk-answers .row-link .t { font-weight: 600; color: var(--text-2); }
++.qk-root .qk-answers .qk-a { display: block; color: var(--text); font-weight: 700; margin-top: 2px; }
+ .qk-root .qk-answers .qk-add { display: inline-flex; align-items: center; min-height: 44px; margin: -8px 0 2px 56px; font-weight: 600; font-size: var(--fs-sm); }
+ .qk-root .qk-last h2 { margin: 0 0 10px; }
+ .qk-root .qk-last .form > .qk-pick, .qk-root .qk-last .form > .fold { grid-column: 1 / -1; }
+@@ -67,13 +68,15 @@ export function render(root, ctx) {
+     h("p", { class: "qk-lede" }, d.answers.length ? "Your plan already answers the questions below; for any other, type your own numbers." : "Pick a question and type your own numbers: nothing to set up first."),
+     d.answers.length ? [
+       h("h2", {}, "Your plan already answers"),
+-      h("ul", { class: "page-list qk-answers" }, d.answers.map((a) => h("li", {}, h("a", { href: a.href, class: "row-link" },
++      // a row is the question as its title and the answer as one bold line under it; the detail is on the page it opens
++      // (p1-14: the answer stood above its question, with three to six lines under it); a long list keeps its first rows
++      ...rest(ctx, { id: "answers", items: d.answers, first: 3, noun: "answers", one: "answer", list: "page-list qk-answers", keep: (a) => !!a.withoutSs, row: (a) => h("li", {}, h("a", { href: a.href, class: "row-link" },
+         h("span", { class: "ic", "aria-hidden": "true" }, a.icon),
+-        h("span", { class: "body" }, h("div", { class: "t" }, a.headline), h("div", { class: "d" }, h("span", { class: "qk-q" }, a.title), a.line)),
++        h("span", { class: "body" }, h("div", { class: "t" }, a.title), h("div", { class: "d" }, h("span", { class: "qk-a" }, a.headline))),
+         h("span", { class: "qk-chev", "aria-hidden": "true" }, "›")),
+-        // (an answer that stands without the Social Security not in yet ends "Sam's Social Security is not counted yet.": a way to
+-        // add it, under the row, which opens Will the money last?; z1 fix round, critic P2)
+-        a.withoutSs ? h("a", { class: "qk-add", href: "#/retirement/social-security" }, "Add it ›") : null))),
++        // (an answer that stands without the Social Security not in yet: whose is left out, and a way to add it, under the row,
++        // which opens Will the money last?; z1 fix round, critic P2)
++        a.withoutSs ? h("p", { class: "qk-sub", style: { margin: "0 0 0 56px" } }, `${a.withoutSs.charAt(0).toUpperCase()}${a.withoutSs.slice(1)} is not counted yet. `, h("a", { class: "qk-add", style: { marginLeft: "0" }, href: "#/retirement/social-security" }, "Add it ›")) : null) }),
+     ] : null));
+ 
+   // 2. "Will my savings last?": three boxes, answered here. The line under it says what it leaves out and where the plan
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 62a7c5d..595dc4d 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -52,7 +52,7 @@
+   "overview/next-best-action": {"plan":{"figs":10}},
+   "overview/pages": {"empty":{"words":3970,"figs":4}},
+   "overview/plan": {"plan":{"words":230}},
+-  "overview/quick": {"plan":{"words":420,"figs":12},"empty":{"words":340}},
++  "overview/quick": {"plan":{"words":340},"empty":{"words":340}},
+   "property/home": {"plan":{"words":310,"figs":26,"boxes":10}},
+   "property/purchase": {"plan":{"words":200,"figs":11,"boxes":5},"empty":{"words":200,"figs":9,"tiles":2}},
+   "property/renovation": {"plan":{"words":380,"figs":30,"boxes":3},"empty":{"words":260,"figs":13,"tiles":2}},
+diff --git a/tests/ud-d3-overview.test.mjs b/tests/ud-d3-overview.test.mjs
+index cdb1410..f03ebce 100644
+--- a/tests/ud-d3-overview.test.mjs
++++ b/tests/ud-d3-overview.test.mjs
+@@ -62,3 +62,12 @@ async function drawCheckIn(plan, today = T) {
+   render(root, { ui, fmt: { ...fmt, today: () => today }, plan, store: { update() {} }, modules: new Map(), route: { query: {} } });
+   return { text: root.textContent.replace(/\s+/g, " "), html: root.html };
+ }
++
++// ---------------------------------------------------------------- p1-14: Quick answers' rows are question, then answer
++test("p1-14: a row of the plan's answers is the question, then the answer in one bold line, with no detail sentence", async () => {
++  const { render } = await import("../modules/overview/quick/view.js");
++  const src = (await import("node:fs")).readFileSync(new URL("../modules/overview/quick/view.js", import.meta.url), "utf8");
++  assert.match(src, /h\("div", \{ class: "t" \}, a\.title\), h\("div", \{ class: "d" \}, h\("span", \{ class: "qk-a" \}, a\.headline\)\)/);
++  assert.doesNotMatch(src, /a\.headline\), h\("div", \{ class: "d" \}, h\("span", \{ class: "qk-q" \}/);
++  assert.equal(typeof render, "function");
++});
+-- 
+2.43.0
+

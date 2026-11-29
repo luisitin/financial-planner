@@ -1,0 +1,208 @@
+From 047c006 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 19:01:08 +0000
+Subject: [PATCH 03/11] Monthly check-in in plain words
+
+Your October check-in, steps that say what they do with (optional) in the line,
+the month chips labelled and in order, and a done step as a tick and Done
+(p1-13, p1-24). Words only; no figure moves.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                               |  1 +
+ modules/overview/monthly-review/README.md  |  7 ++++++
+ modules/overview/monthly-review/compute.js | 14 +++++------
+ modules/overview/monthly-review/view.js    | 26 ++++++++++++++-----
+ tests/ud-d3-overview.test.mjs              | 29 ++++++++++++++++++++++
+ 5 files changed, 64 insertions(+), 13 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 4c46c67..f3be228 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] The monthly check-in reads "Your October check-in" (never broken at "check-"), its steps say "Add this month's bank file (optional)", "Sort the new transactions (optional)" and "Compare spending with your budget (optional)", the month chips are labelled "Which month" with the older month first, and a done step shows a green tick and "Done".
+ - [design:claude-b] The monthly check-in saves the month's net worth itself: its one filled button is "Save today's totals", and the green line says "Saved: $287,100 on November 26." with an Undo (the invented family of Ana and Bo); before, the step sent you to the foot of Net worth to find the button.
+ - [design:claude-b] "Next best action" is now "What to do with spare money" and leads with the answer and one action: for the invented family of Ana and Bo, the hero ("A starter emergency fund", Open Emergency fund), then three steps: "Spend less than you bring in" (Done), "Now: A starter emergency fund: $568 to go, done by about December 2026", "Then: Protect the people who count on you"; the employer match to check stays in view; the other 7 steps and how the month is worked out are each one quiet tap away. The page's first view went from about 700 words to about 110.
+ - [design:claude-b] The plan's insurance step names the Policies button as it now reads ("Add this policy"), and the older invariance tests follow the words batch uc changed on purpose: each stored digest that moved was written again only after its old and new text were compared word by word (157 cells; no figure moved).
+diff --git a/modules/overview/monthly-review/README.md b/modules/overview/monthly-review/README.md
+index b922e71..ee9c580 100644
+--- a/modules/overview/monthly-review/README.md
++++ b/modules/overview/monthly-review/README.md
+@@ -147,3 +147,10 @@ do, the hero's one filled button is "Save today's totals". It writes exactly wha
+ month the path snapshot of `balance/net-worth/path.js`), then the green line names the figure ("Saved: $287,100 on November
+ 26.") with an Undo that puts those three back (`totalsBefore`, `putTotalsBack`). The row says "Today's totals: $287,100."
+ Net worth keeps its own button for people who start there.
++
++## Words and look (ud/d3, p1-13 and p1-24, 2026-11-26)
++The heading is "Your October check-in" (the year only when the month is not in this year; "check-in" sits in a nowrap span so a
++390 px phone never breaks it at its hyphen). The steps are "Add this month's bank file", "Sort the new transactions" and "Compare
++spending with your budget", with "(optional)" in the line while they are optional (no pill). The month chips sit in their own
++card under the hero with the label "Which month", the older month first. A done step is the green tick and the small word
++"Done" under its title, never gray or struck through.
+diff --git a/modules/overview/monthly-review/compute.js b/modules/overview/monthly-review/compute.js
+index 13fce03..753b4d6 100644
+--- a/modules/overview/monthly-review/compute.js
++++ b/modules/overview/monthly-review/compute.js
+@@ -129,8 +129,8 @@ export function compute(plan, params = {}) {
+   const partial = txMonth.length && !spanIn;
+   // filing and the budget wait for what the files step asks for: a named file, or the rest of the month
+   const waitWords = issues.length ? `Waits for the missing ${issues.length === 1 ? "file" : "files"} above.` : `Waits for the rest of ${label}'s bank files.`;
+-  add({ id: "import", title: "Bring in the bank files", status: !hasTx ? "skip" : filesIn ? "done" : "todo",
+-    detail: !hasTx ? "Optional: the app works without transactions; import a bank file to see real spending." : filesIn ? `${txMonth.length} transaction${txMonth.length === 1 ? "" : "s"} dated in ${label}.`
++  add({ id: "import", title: "Add this month's bank file", status: !hasTx ? "skip" : filesIn ? "done" : "todo",
++    detail: !hasTx ? "The app works without them; add a file from your bank to see where the money really went." : filesIn ? `${txMonth.length} transaction${txMonth.length === 1 ? "" : "s"} dated in ${label}.`
+       : issues.length ? `${issues.slice(0, 2).map((x) => x.text).join(" ")}${issues.length > 2 ? ` And ${issues.length - 2} more.` : ""}`
+       : partial ? `Your files ${mc.firstDay > 1 + COVER_SLACK ? `start on ${fmtDate(mc.from)}` : `stop on ${fmtDate(cov.to)}`}: import the rest of ${label}.` : `Nothing dated in ${label} yet: download this month's file from each bank and import it.`,
+     go: ["transactions", "import"], ...(issues.length ? { query: { accountId: issues[0].accountId, ...(issues[0].kind === "hole" ? { need: `${issues[0].from}..${issues[0].to}` } : {}) } } : {}),
+@@ -152,19 +152,19 @@ export function compute(plan, params = {}) {
+       return new Set(shown.flatMap((x) => (x.kind === "unsure" ? x.cardIds ?? [] : [x.accountId]))).size > 1 || shown.some((x) => x.kind === "hole") ? { links } : {};
+     })() });
+   // until the month's files are in, filing (with nothing left to file) and the budget wait for them, never "done"
+-  add({ id: "file", title: "File what came in", status: !hasTx || (!filesIn && !unfiled.length) ? "skip" : unfiled.length ? "todo" : "done",
+-    detail: !hasTx ? "Comes after the bank files." : !txMonth.length ? `Waits for ${label}'s bank files.` : unfiled.length ? `${unfiled.length} of ${label}'s transactions ${unfiled.length === 1 ? "has" : "have"} no category yet (${cat?.uncategorised ?? unfiled.length} in all).` : !filesIn ? waitWords : `Every transaction in ${label} is filed.`, go: ["transactions", "categorize"] });
++  add({ id: "file", title: "Sort the new transactions", status: !hasTx || (!filesIn && !unfiled.length) ? "skip" : unfiled.length ? "todo" : "done",
++    detail: !hasTx ? "Comes after the bank file." : !txMonth.length ? `Waits for ${label}'s bank files.` : unfiled.length ? `${unfiled.length} of ${label}'s transactions ${unfiled.length === 1 ? "has" : "have"} no category yet (${cat?.uncategorised ?? unfiled.length} in all).` : !filesIn ? waitWords : `Every transaction in ${label} is sorted.`, go: ["transactions", "categorize"] });
+ 
+   // 5. spending against the budget, and against last month
+   const bud = hasTx ? computeBudget(plan, { today, month }) : null;
+   const sp = hasTx && txMonth.length ? computeSpending(plan, { today, month }) : null;
+   // the budget is a look step too: a month that ended over in an envelope is still reviewed (it can no longer be undone)
+-  if (bud?.hasBudget && !filesIn) add({ id: "budget", title: "Spending against the budget", status: "skip", detail: txMonth.length ? waitWords : `Waits for ${label}'s bank files.`, go: ["cashflow", "budget"], query: { month } });
++  if (bud?.hasBudget && !filesIn) add({ id: "budget", title: "Compare spending with your budget", status: "skip", detail: txMonth.length ? waitWords : `Waits for ${label}'s bank files.`, go: ["cashflow", "budget"], query: { month } });
+   else if (bud?.hasBudget) {
+     const over = bud.envelopes.filter((e) => e.left < 0);
+-    add({ id: "budget", title: "Spending against the budget", status: "info", state: over.length ? "todo" : "done",
++    add({ id: "budget", title: "Compare spending with your budget", status: "info", state: over.length ? "todo" : "done",
+       detail: `${money(bud.totals.spent)} spent of ${money(bud.totals.available)}${over.length ? `; over in ${over.map((e) => `${e.label} (${money(-e.left)})`).join(", ")}` : "; every envelope within its amount"}.`, go: ["cashflow", "budget"], query: { month } });
+-  } else add({ id: "budget", title: "Spending against the budget", status: hasTx ? "info" : "skip", detail: hasTx ? "No envelopes yet: the Budget page suggests amounts from past months." : "Needs the bank files.", go: ["cashflow", "budget"], query: { month } });
++  } else add({ id: "budget", title: "Compare spending with your budget", status: hasTx ? "info" : "skip", detail: hasTx ? "No envelopes yet: the Budget page suggests amounts from past months." : "Needs a bank file.", go: ["cashflow", "budget"], query: { month } });
+   // the change in dollars and as a share, on the same days of the month before when the file covers only part of one
+   if (sp?.hasData && sp.month === month) {
+     const diff = sp.previous && sp.change !== null ? (sp.previous.current ?? sp.total) - sp.previous.total : null;
+diff --git a/modules/overview/monthly-review/view.js b/modules/overview/monthly-review/view.js
+index aa0a981..4a7e2b4 100644
+--- a/modules/overview/monthly-review/view.js
++++ b/modules/overview/monthly-review/view.js
+@@ -25,6 +25,11 @@ const STYLE = `
+ .mr-root .mr-step:has(.mr-quiet) > a { border-bottom: 0; }
+ .mr-root .mr-quiet .btn, .mr-root .mr-quiet button { min-height: 44px; }
+ .mr-root .mr-quiet:not(:last-child) { border-bottom: 0; padding-bottom: 8px; }
++.mr-root .mr-nowrap { white-space: nowrap; }
++.mr-root .mr-doneword { font-size: var(--fs-xs); font-weight: 600; color: var(--ok); margin-top: 2px; }
++.mr-root .mr-opt { font-weight: 400; color: var(--muted); }
++.mr-root .mr-months { margin-top: 0; }
++.mr-root .mr-months .field-label { display: block; font-size: var(--fs-sm); color: var(--text-2); font-weight: 600; margin-bottom: 6px; }
+ `;
+ 
+ export function render(page, ctx) {
+@@ -35,6 +40,8 @@ export function render(page, ctx) {
+   arrival = ctx.route;
+   const d = compute(plan, { today, month });
+   const long = (iso) => new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
++  // "October", or "October 2025" when it is not this year
++  const monthWord = (ym) => (ym.slice(0, 4) === today.slice(0, 4) ? monthLabel(ym).replace(/ \d{4}$/, "") : monthLabel(ym));
+   const root = ui.h("div", { class: "mr-root" }, ui.h("style", {}, STYLE));
+   page.append(root);
+   if (d.empty) {
+@@ -74,7 +81,8 @@ export function render(page, ctx) {
+   };
+   // reviewed: the month summed up in a line, and when the next check-in is; the steps fold away below
+   root.append(ui.h("section", { class: "card accent hero" },
+-    ui.h("h1", {}, d.reviewed ? `${d.label} is done ✓` : `The ${d.label} check-in`),
++    // "Your October check-in": the year only when it is not this year, and "check-in" never broken at its hyphen (p1-13)
++    ui.h("h1", {}, d.reviewed ? `${monthWord(d.month)} is done ✓` : ["Your ", monthWord(d.month), " ", ui.h("span", { class: "mr-nowrap" }, "check-in")]),
+     d.reviewed ? ui.h("p", { class: "lede" }, d.summary.length ? `${cap(d.summary.join(" · "))}.` : `Checked in on ${long(d.reviewed.at)}.`) : null,
+     ui.h("p", { class: d.reviewed ? "muted small" : "lede" }, d.reviewed ? `${d.summary.length ? `Checked in on ${long(d.reviewed.at)}. ` : ""}${d.streak > 1 ? `${d.streak} months in a row. ` : ""}Next check-in: early ${d.nextCheck.when}, for ${monthLabel(d.nextCheck.month)}.` : heroLine),
+     barAll && !d.reviewed ? ui.h("div", { class: "progress" }, ui.h("span", { style: { width: `${Math.round((barDone / barAll) * 100)}%` } })) : null,
+@@ -83,7 +91,10 @@ export function render(page, ctx) {
+     // the month's net worth is saved here, in place (p1-12: the step sent the person to the foot of Net worth to find a button)
+     !d.reviewed && firstStep?.id === "net-worth" ? ui.button("Save today's totals", saveNow, { style: { marginTop: "12px" } })
+       : !d.reviewed && firstStep ? ui.h("a", { class: "btn", href: hrefOf(firstStep), style: { marginTop: "12px" } }, `Next: ${d.firstTodo.title} \u203a`) : null,
+-    ui.h("div", { class: "chips", role: "group", "aria-label": "Month", style: { marginTop: "10px", marginBottom: "0" } }, d.choices.map((ym) => ui.h("button", { type: "button", class: `chip${ym === d.month ? " on" : ""}`, "aria-pressed": ym === d.month ? "true" : "false", onClick: () => { month = ym; store.update(() => {}); } }, monthLabel(ym))))));
++  ));
++  // which month, as labelled chips under the hero, the older month first (p1-13: unlabelled, newest first, under the button)
++  const monthsRow = ui.h("section", { class: "card mr-months" }, ui.h("span", { class: "field-label", id: "mr-which" }, "Which month"),
++    ui.h("div", { class: "chips", role: "group", "aria-labelledby": "mr-which", style: { marginBottom: "0" } }, [...d.choices].sort().map((ym) => ui.h("button", { type: "button", class: `chip${ym === d.month ? " on" : ""}`, "aria-pressed": ym === d.month ? "true" : "false", onClick: () => { month = ym; store.update(() => {}); } }, monthWord(ym)))));
+   // just finished: the page is much shorter, so it starts from the top with "October 2026 is done ✓" and the notice in view
+   // (MR-8, OV-3: the redraw kept the old scroll position and cut the heading under the top bar; a page that scrolls itself wins)
+   const finished = pending?.[2] === "finished";
+@@ -96,6 +107,7 @@ export function render(page, ctx) {
+     root.append(n); pending = null;
+   }
+   if (finished) { try { window.scrollTo(0, 0); } catch { /* a nicety */ } }
++  root.append(monthsRow);
+   // each step's page shows "‹ Back to the October check-in" (guide/frame.js, from=review), and Budget and Where the money
+   // went open on the month under review
+   // days a gap names that had nothing on them (a quiet card, a new account): one tap marks them checked, so the step can be
+@@ -111,19 +123,21 @@ export function render(page, ctx) {
+   const linksRow = (s) => (s.status !== "todo" || !(s.links ?? []).length ? null : ui.h("div", { class: "mr-quiet" }, ...s.links.map((l) => ui.h("a", { class: "btn secondary small", href: linkHref(l) }, l.label))));
+   const list = ui.h("ol", { class: "mr-steps" }, d.steps.map((s, i) => ui.h("li", { class: `mr-step ${s.status}${s.state === "todo" ? " look-todo" : ""}` }, ui.h("a", { href: hrefOf(s) },
+     ui.h("span", { class: "mr-num", "aria-hidden": "true" }, s.status === "done" ? "✓" : String(i + 1)),
+-    ui.h("span", { class: "mr-body" }, ui.h("div", { class: "mr-t" }, s.title, s.status === "skip" && !/^Waits/.test(s.detail) ? ui.h("span", { class: "pill" }, "optional") : null), ui.h("div", { class: "mr-d" }, s.detail)),
++    // "(optional)" in the line where it is true, no pill (p1-13); a done step: the green tick and the small word "Done" (p1-24)
++    ui.h("span", { class: "mr-body" }, ui.h("div", { class: "mr-t" }, s.title, s.status === "skip" && !/^Waits/.test(s.detail) ? ui.h("span", { class: "mr-opt" }, " (optional)") : null),
++      s.status === "done" ? ui.h("div", { class: "mr-doneword" }, "Done") : null, ui.h("div", { class: "mr-d" }, s.detail)),
+     ui.h("span", { class: "mr-chev", "aria-hidden": "true" }, "›")), linksRow(s), quietRow(s))));
+   root.append(d.reviewed
+     ? ui.h("details", { class: "card fold fold-card" }, ui.h("summary", {}, `Everything in this check-in (${d.steps.length})`), list)
+     : ui.h("section", { class: "card" }, ui.h("h2", {}, "The steps"), list));
+   const note = ui.h("textarea", { rows: 3, placeholder: "What happened this month, what to change next month (optional)", "aria-label": "Note" }, d.reviewed?.note ?? d.draftNote ?? "");
+   // the month still running: its steps can be done now, the marking waits until it is over
+-  if (!d.reviewed && !d.ended) root.append(ui.h("section", { class: "card" }, ui.h("h2", {}, `${d.label} is still going`),
++  if (!d.reviewed && !d.ended) root.append(ui.h("section", { class: "card" }, ui.h("h2", {}, `${monthWord(d.month)} is still going`),
+     ui.h("p", {}, `Any step can be done now. Finish it in early ${d.finishIn}, once the whole month's bank files are in; the Dashboard reminds you.`),
+     d.choices[1] && d.choices[1] !== d.month ? ui.row(ui.button((plan.reviews ?? []).some((r) => r.month === d.choices[1]) ? `Open ${monthLabel(d.choices[1])}` : `Do the ${monthLabel(d.choices[1])} check-in instead`, () => { month = d.choices[1]; store.update(() => {}); }, { class: "secondary" })) : null));
+-  else root.append(ui.h("section", { class: "card" }, ui.h("h2", {}, d.reviewed ? `${d.label}: checked in` : `Done with ${d.label}?`),
++  else root.append(ui.h("section", { class: "card" }, ui.h("h2", {}, d.reviewed ? `${monthWord(d.month)}: checked in` : `Done with ${monthWord(d.month)}?`),
+     ui.field("A note for the month", note),
+-    ui.row(ui.button(d.reviewed ? "Save the note" : `Finish the ${d.label} check-in`, () => {
++    ui.row(ui.button(d.reviewed ? "Save the note" : `Finish the ${monthWord(d.month)} check-in`, () => {
+       try { pending = d.reviewed ? ["ok", "Note saved."] : ["ok", `${d.label} check-in finished.`, "finished", d.month]; month = d.month; store.update((draft) => markReviewed(draft, d.month, today, note.value)); }
+       catch (e) { pending = ["error", `Could not save: ${e.message}. Try again; if it keeps failing, check the connection in Settings.`]; store.update(() => {}); }
+     }, { class: d.reviewed || firstStep ? "secondary" : null }),
+diff --git a/tests/ud-d3-overview.test.mjs b/tests/ud-d3-overview.test.mjs
+index 4752d04..cdb1410 100644
+--- a/tests/ud-d3-overview.test.mjs
++++ b/tests/ud-d3-overview.test.mjs
+@@ -33,3 +33,32 @@ test("p1-12: the step says today's totals only; once saved it is done", async ()
+   saveTotals(plan, T);
+   assert.equal(compute(plan, { today: T }).steps.find((s) => s.id === "net-worth").status, "done");
+ });
++
++// ---------------------------------------------------------------- p1-13: the check-in's words
++test("p1-13: the steps in plain words; '(optional)' in the line; 'Your October check-in' with 'check-in' kept whole; months labelled, older first", async () => {
++  const { compute } = await import("../modules/overview/monthly-review/compute.js");
++  const d = compute(familyPlan(T), { today: T });
++  const titles = Object.fromEntries(d.steps.map((s) => [s.id, s.title]));
++  assert.equal(titles.import, "Add this month's bank file");
++  assert.equal(titles.file, "Sort the new transactions");
++  assert.equal(titles.budget, "Compare spending with your budget");
++  const { text, html } = await drawCheckIn(familyPlan(T));
++  assert.match(text, /Your October check-in/);
++  assert.match(html, /<span class="mr-nowrap">check-in<\/span>/);
++  assert.match(text, /Add this month's bank file \(optional\)/);
++  assert.match(text, /Which month October November/);
++  assert.doesNotMatch(text, /October 2026 check-in/);
++  // p1-24: a done step is the green tick and the small word "Done"
++  assert.match(text, /Update the balances Done All 10 balances/);
++});
++
++async function drawCheckIn(plan, today = T) {
++  const { render } = await import("../modules/overview/monthly-review/view.js");
++  const fmt = await import("../core/format.js");
++  const node = (tag, kids = [], attrs = {}) => { const x = { tag, attrs, kids: [], style: {}, append(...k) { for (const c of k.flat(Infinity)) if (c !== null && c !== undefined && c !== false) x.kids.push(c); }, remove() {}, get textContent() { return x.kids.map((c) => (typeof c === "object" ? c.textContent : String(c))).join(" "); }, get html() { return `<${tag}${attrs.class ? ` class="${attrs.class}"` : ""}>${x.kids.map((c) => (typeof c === "object" ? c.html : String(c))).join("")}</${tag}>`; } }; x.append(...kids); return x; };
++  const isAttrs = (a) => a && typeof a === "object" && !Array.isArray(a) && !("kids" in a);
++  const ui = { h: (tag, a, ...k) => node(tag, isAttrs(a) ? k : [a, ...k], isAttrs(a) ? a : {}), card: (t, ...k) => node("section", [t ? node("h2", [t]) : null, ...k]), button: (l, fn, a = {}) => node("button", [l], { ...a, onClick: fn }), notice: (lv, t) => node("div", [t], { class: `notice ${lv}` }), row: (...k) => node("div", k, { class: "row" }), field: (l, b) => node("label", [l, b]) };
++  const root = node("root");
++  render(root, { ui, fmt: { ...fmt, today: () => today }, plan, store: { update() {} }, modules: new Map(), route: { query: {} } });
++  return { text: root.textContent.replace(/\s+/g, " "), html: root.html };
++}
+-- 
+2.43.0
+

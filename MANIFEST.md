@@ -1,6 +1,6 @@
-# Manifest (2026-11-29 16:53 UTC)
+# Manifest (2026-11-29 19:35 UTC)
 
-Shared branch tip when this was made: c4e226f; main: c4e226f
+Shared branch tip when this was made: 38c3fd8; main: 38c3fd8
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
@@ -160,11 +160,60 @@ tree: 0b33-eaa9-4d7a-7627-2186-bb07-4f07-665b-ed65-822f
 ### code/uxb/uc2/c1/wt
 worktree: $SP/uxb/uc2/c1/wt
 base (a commit on the shared branch): c4e226f
-head when packaged: 465dab0
-commits above base: 1 (commits/*.patch, in order, git am -3)
+head when packaged: b7118a5
+commits above base: 2 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 1c00-bfea-5d49-3da8-47b5-f1dc-5538-2e22-5150-81d6
+tree: 39b3-329c-00d0-e40f-afc7-bff1-1475-7411-be05-aae3
+  b7118a5 Will the money last?: the button back on the first screen, no empty figure, the shared first-steps block
   465dab0 Will the money last?: the age in the answer, months, a picture, chips that try a figure
+
+### code/uxb/ud/d1/wt
+worktree: $SP/uxb/ud/d1/wt
+base (a commit on the shared branch): c4e226f
+head when packaged: 12b4757
+commits above base: 5 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 2 (uncommitted.diff, on top, git apply --index)
+tree: c9de-c549-4f15-823f-bbc4-d6bd-6275-84c9-fb8a-ca1a
+  12b4757 Invariance of track ud-d1 against c4e226f
+  4e791d7 One short step name, twin page names told apart, a what-if's kept typing
+  693e8c6 Debts is listed under Debt on All pages and in Help, as in the menu
+  fa9b6dd A guess the page itself moved in a save is said on that page
+  eae7817 The way on leads to the next page of the topic, then back to the plan by name
+
+### code/uxb/ud/d2/wt
+worktree: $SP/uxb/ud/d2/wt
+base (a commit on the shared branch): c4e226f
+head when packaged: 56f35ac
+commits above base: 8 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 1 (uncommitted.diff, on top, git apply --index)
+tree: f889-fbc8-59da-cc91-8ac4-20dc-29a7-0d0b-8273-8dcf
+  56f35ac Credit cards: the instruction first, the 0% example named
+  0bd6ce6 Mortgage and Refinance: More on this, each row a question
+  a7f569d Empty debt pages: one way in plain words; renters told what the page is for
+  d260495 Mortgage: the answer is the headline
+  c874366 What lenders see: the verdicts are the first view
+  df1a179 Refinance: both sides of an offer in the headline
+  18aa30c Pay off debts: the plain case first, one-tap extras
+  deb4d09 Debts: one short debt form on the page itself
+
+### code/uxb/ud/d3/wt
+worktree: $SP/uxb/ud/d3/wt
+base (a commit on the shared branch): c4e226f
+head when packaged: c94b800
+commits above base: 11 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 3a26-7817-d76d-f357-a32a-5c1f-5241-c70c-9608-dbc8
+  c94b800 Catalog names two Overview pages as their menu does
+  d51b223 Goals say by when and why they wait
+  cf1a7f4 Needs attention: one start on a new phone, pills under the title
+  406daa3 Our guesses: sources by publisher, what is left after a look, the range for a rate
+  26d9afb What to do with spare money: only the step to check stays beside the three
+  6e81c9a How am I doing?: one plain sentence, figures in words, sources once
+  e630221 Quick answer: the answer plainly first, green only for good news
+  52c50da Quick answers: the question first, the answer in one bold line
+  047c006 Monthly check-in in plain words
+  4fada14 Monthly check-in: save today's totals in place
+  f12b445 What to do with spare money: the answer, three steps, the rest one tap away
 
 ### code/w1/build-forms
 worktree: $SP/w1/build-forms
@@ -299,6 +348,36 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/uc/c3/wt/commits/0014-Empty-pages-first-view-fixes-lowered-counts-and-the-.patch
 - code/uxb/uc2/c1/wt/BASE.txt
 - code/uxb/uc2/c1/wt/commits/0001-Will-the-money-last-the-age-in-the-answer-months-a-p.patch
+- code/uxb/uc2/c1/wt/commits/0002-Will-the-money-last-the-button-back-on-the-first-scr.patch
+- code/uxb/ud/d1/wt/BASE.txt
+- code/uxb/ud/d1/wt/commits/0001-The-way-on-leads-to-the-next-page-of-the-topic-then-.patch
+- code/uxb/ud/d1/wt/commits/0002-A-guess-the-page-itself-moved-in-a-save-is-said-on-t.patch
+- code/uxb/ud/d1/wt/commits/0003-Debts-is-listed-under-Debt-on-All-pages-and-in-Help-.patch
+- code/uxb/ud/d1/wt/commits/0004-One-short-step-name-twin-page-names-told-apart-a-wha.patch
+- code/uxb/ud/d1/wt/commits/0005-Invariance-of-track-ud-d1-against-c4e226f.patch
+- code/uxb/ud/d1/wt/uncommitted.diff
+- code/uxb/ud/d2/wt/BASE.txt
+- code/uxb/ud/d2/wt/commits/0001-Debts-one-short-debt-form-on-the-page-itself.patch
+- code/uxb/ud/d2/wt/commits/0002-Pay-off-debts-the-plain-case-first-one-tap-extras.patch
+- code/uxb/ud/d2/wt/commits/0003-Refinance-both-sides-of-an-offer-in-the-headline.patch
+- code/uxb/ud/d2/wt/commits/0004-What-lenders-see-the-verdicts-are-the-first-view.patch
+- code/uxb/ud/d2/wt/commits/0005-Mortgage-the-answer-is-the-headline.patch
+- code/uxb/ud/d2/wt/commits/0006-Empty-debt-pages-one-way-in-plain-words-renters-told.patch
+- code/uxb/ud/d2/wt/commits/0007-Mortgage-and-Refinance-More-on-this-each-row-a-quest.patch
+- code/uxb/ud/d2/wt/commits/0008-Credit-cards-the-instruction-first-the-0-example-nam.patch
+- code/uxb/ud/d2/wt/uncommitted.diff
+- code/uxb/ud/d3/wt/BASE.txt
+- code/uxb/ud/d3/wt/commits/0001-What-to-do-with-spare-money-the-answer-three-steps-t.patch
+- code/uxb/ud/d3/wt/commits/0002-Monthly-check-in-save-today-s-totals-in-place.patch
+- code/uxb/ud/d3/wt/commits/0003-Monthly-check-in-in-plain-words.patch
+- code/uxb/ud/d3/wt/commits/0004-Quick-answers-the-question-first-the-answer-in-one-b.patch
+- code/uxb/ud/d3/wt/commits/0005-Quick-answer-the-answer-plainly-first-green-only-for.patch
+- code/uxb/ud/d3/wt/commits/0006-How-am-I-doing-one-plain-sentence-figures-in-words-s.patch
+- code/uxb/ud/d3/wt/commits/0007-What-to-do-with-spare-money-only-the-step-to-check-s.patch
+- code/uxb/ud/d3/wt/commits/0008-Our-guesses-sources-by-publisher-what-is-left-after-.patch
+- code/uxb/ud/d3/wt/commits/0009-Needs-attention-one-start-on-a-new-phone-pills-under.patch
+- code/uxb/ud/d3/wt/commits/0010-Goals-say-by-when-and-why-they-wait.patch
+- code/uxb/ud/d3/wt/commits/0011-Catalog-names-two-Overview-pages-as-their-menu-does.patch
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
 - code/w1/build-place/BASE.txt
@@ -413,6 +492,8 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/land-ua-note.py
 - sp/land-ub1-note.py
 - sp/land-ub234-note.py
+- sp/land-uc2-note.py
+- sp/land-uc2-run.sh
 - sp/land-uc23-note.py
 - sp/mg/union-conflict.py
 - sp/opt/c1-smoke.mjs
@@ -608,8 +689,21 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/uc2/c1/design-log.md
 - sp/uxb/uc2/c1/design.md
 - sp/uxb/uc2/c1/fix-round1.md
+- sp/uxb/uc2/c1/fix.md
 - sp/uxb/uc2/c1/recheck-round1.md
+- sp/uxb/uc2/c1/recheck.md
 - sp/uxb/ud-args.json
+- sp/uxb/ud/d1/build.md
+- sp/uxb/ud/d1/design-log.md
+- sp/uxb/ud/d1/design.md
+- sp/uxb/ud/d2/build.md
+- sp/uxb/ud/d2/critic-guard.md
+- sp/uxb/ud/d2/critic-person.md
+- sp/uxb/ud/d2/design-log.md
+- sp/uxb/ud/d2/design.md
+- sp/uxb/ud/d3/build.md
+- sp/uxb/ud/d3/design-log.md
+- sp/uxb/ud/d3/design.md
 - sp/uxb/ux-fix-batch-2.js
 - sp/uxb/ux-fix-batch-ua.js
 - sp/uxb/ux-fix-batch-ub.js
