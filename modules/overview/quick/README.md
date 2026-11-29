@@ -245,3 +245,10 @@ them, this page takes each return's own answer from `taxes/withholding` byReturn
 paychecks pay their own return, IRC 31(a)) and says "You each file your own return", never "filing separately" (a married
 status) and never the two returns' tax added up as the answer. Where a pay names neither of them (`partners.separate` false)
 it gives no April figure. Formulas and hand-worked figures: `modules/taxes/federal/README.md` "Unmarried partners".
+
+## The plan's own answers (ud/d3, p1-14, 2026-11-26)
+Each row of "Your plan already answers" is the question as its title ("Will my money last?") and the answer as one bold line
+under it ("The money lasts"); the detail sentence is on the page the row opens. The list is cut by rest() (first three, then
+"N more answers"; a cut never hides fewer than three rows, so five answers all show, each two short lines). An answer that
+stands without a Social Security figure not in yet keeps its row and says so under it ("Sam's Social Security is not counted
+yet. Add it ›"). With the recap two lines a row, "Will my savings last?" starts on the first screen of a 390 px phone.

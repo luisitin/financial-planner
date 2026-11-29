@@ -468,7 +468,8 @@ test("gap #2: a plan that answers retirement keeps its answers first and points 
 test("gap #2: a plan that does not know its retirement savings yet points to setting it up, not to its answer", async () => {
   const { renterDebtPlan } = await import("../../../qa/fixtures/renter-debt-plan.mjs");
   const s = page(renterDebtPlan());
-  assert.match(seen(s.root), /We don't know yet Will my money last\?/);
+  // (ud/d3 p1-14: the question is the row's title, the answer one bold line under it)
+  assert.match(seen(s.root), /Will my money last\? We don't know yet/);
   const link = all(lastCard(s.root)).find((e) => e.tagName === "A");
   assert.deepEqual([link.getAttribute("href"), link.textContent], ["#/retirement/projection?from=quick", "Set up my plan ›"]);
 });
@@ -548,8 +549,9 @@ test("z1: Will my money last? gives the answer that stands without the Social Se
   const toSs = (root) => all(root).filter((e) => e.tagName === "A" && e.getAttribute("href") === "#/retirement/social-security");
   const s = page(retiredCouplePlan(T), { today: T }), adds = toSs(s.root);
   assert.deepEqual(adds.map((a) => textOf(a)), ["Add it ›"]);
-  const li = adds[0].parentNode;
-  assert.match(textOf(li), /Sam's Social Security is not counted yet\. › Add it ›$/);
+  // (ud/d3 p1-14: the row is the question and the answer; whose Social Security is left out is said under it, with the way to add it)
+  const li = adds[0].parentNode.parentNode;
+  assert.match(textOf(li), /Will my money last\?\s*The money lasts\s*›\s*Sam's Social Security is not counted yet\.\s*Add it ›$/);
   assert.equal(li.childNodes[0].getAttribute("href"), "#/retirement/projection?from=quick", "the row itself still opens the answer's page");
   assert.deepEqual(toSs(page(typed, { today: T }).root), []);
 });

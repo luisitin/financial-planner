@@ -52,7 +52,7 @@
   "overview/next-best-action": {"plan":{"figs":10}},
   "overview/pages": {"empty":{"words":3970,"figs":4}},
   "overview/plan": {"plan":{"words":230}},
-  "overview/quick": {"plan":{"words":420,"figs":12},"empty":{"words":340}},
+  "overview/quick": {"plan":{"words":340},"empty":{"words":340}},
   "property/home": {"plan":{"words":310,"figs":26,"boxes":10}},
   "property/purchase": {"plan":{"words":200,"figs":11,"boxes":5},"empty":{"words":200,"figs":9,"tiles":2}},
   "property/renovation": {"plan":{"words":380,"figs":30,"boxes":3},"empty":{"words":260,"figs":13,"tiles":2}},

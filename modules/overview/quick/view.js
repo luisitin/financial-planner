@@ -17,8 +17,9 @@ const STYLE = `
 .qk-root .page-list .ic { width: 40px; height: 40px; font-size: 20px; border: 1px solid var(--line); }
 .qk-root .qk-chev { flex: none; color: var(--muted); font-size: 22px; line-height: 1; padding-left: 4px; }
 .qk-root .qk-search { width: 100%; margin-top: 12px; }
-.qk-root .qk-answers .row-link .t { font-weight: 700; font-size: var(--fs-md); }
-.qk-root .qk-answers .qk-q { display: block; color: var(--text); font-weight: 600; margin-bottom: 2px; }
+.qk-root .qk-answers .row-link { min-height: 56px; }
+.qk-root .qk-answers .row-link .t { font-weight: 600; color: var(--text-2); }
+.qk-root .qk-answers .qk-a { display: block; color: var(--text); font-weight: 700; margin-top: 2px; }
 .qk-root .qk-answers .qk-add { display: inline-flex; align-items: center; min-height: 44px; margin: -8px 0 2px 56px; font-weight: 600; font-size: var(--fs-sm); }
 .qk-root .qk-last h2 { margin: 0 0 10px; }
 .qk-root .qk-last .form > .qk-pick, .qk-root .qk-last .form > .fold { grid-column: 1 / -1; }
@@ -67,13 +68,15 @@ export function render(root, ctx) {
     h("p", { class: "qk-lede" }, d.answers.length ? "Your plan already answers the questions below; for any other, type your own numbers." : "Pick a question and type your own numbers: nothing to set up first."),
     d.answers.length ? [
       h("h2", {}, "Your plan already answers"),
-      h("ul", { class: "page-list qk-answers" }, d.answers.map((a) => h("li", {}, h("a", { href: a.href, class: "row-link" },
+      // a row is the question as its title and the answer as one bold line under it; the detail is on the page it opens
+      // (p1-14: the answer stood above its question, with three to six lines under it); a long list keeps its first rows
+      ...rest(ctx, { id: "answers", items: d.answers, first: 3, noun: "answers", one: "answer", list: "page-list qk-answers", keep: (a) => !!a.withoutSs, row: (a) => h("li", {}, h("a", { href: a.href, class: "row-link" },
         h("span", { class: "ic", "aria-hidden": "true" }, a.icon),
-        h("span", { class: "body" }, h("div", { class: "t" }, a.headline), h("div", { class: "d" }, h("span", { class: "qk-q" }, a.title), a.line)),
+        h("span", { class: "body" }, h("div", { class: "t" }, a.title), h("div", { class: "d" }, h("span", { class: "qk-a" }, a.headline))),
         h("span", { class: "qk-chev", "aria-hidden": "true" }, "›")),
-        // (an answer that stands without the Social Security not in yet ends "Sam's Social Security is not counted yet.": a way to
-        // add it, under the row, which opens Will the money last?; z1 fix round, critic P2)
-        a.withoutSs ? h("a", { class: "qk-add", href: "#/retirement/social-security" }, "Add it ›") : null))),
+        // (an answer that stands without the Social Security not in yet: whose is left out, and a way to add it, under the row,
+        // which opens Will the money last?; z1 fix round, critic P2)
+        a.withoutSs ? h("p", { class: "qk-sub", style: { margin: "0 0 0 56px" } }, `${a.withoutSs.charAt(0).toUpperCase()}${a.withoutSs.slice(1)} is not counted yet. `, h("a", { class: "qk-add", style: { marginLeft: "0" }, href: "#/retirement/social-security" }, "Add it ›")) : null) }),
     ] : null));
 
   // 2. "Will my savings last?": three boxes, answered here. The line under it says what it leaves out and where the plan

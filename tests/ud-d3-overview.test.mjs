@@ -62,3 +62,12 @@ async function drawCheckIn(plan, today = T) {
   render(root, { ui, fmt: { ...fmt, today: () => today }, plan, store: { update() {} }, modules: new Map(), route: { query: {} } });
   return { text: root.textContent.replace(/\s+/g, " "), html: root.html };
 }
+
+// ---------------------------------------------------------------- p1-14: Quick answers' rows are question, then answer
+test("p1-14: a row of the plan's answers is the question, then the answer in one bold line, with no detail sentence", async () => {
+  const { render } = await import("../modules/overview/quick/view.js");
+  const src = (await import("node:fs")).readFileSync(new URL("../modules/overview/quick/view.js", import.meta.url), "utf8");
+  assert.match(src, /h\("div", \{ class: "t" \}, a\.title\), h\("div", \{ class: "d" \}, h\("span", \{ class: "qk-a" \}, a\.headline\)\)/);
+  assert.doesNotMatch(src, /a\.headline\), h\("div", \{ class: "d" \}, h\("span", \{ class: "qk-q" \}/);
+  assert.equal(typeof render, "function");
+});
