@@ -229,7 +229,7 @@ export function render(root, ctx) {
       ui.h("span", { class: "st amount" }, ui.h("div", {}, m(x.monthly)), ui.h("div", { class: "muted small" }, "a month"), ui.h("div", { class: "muted small" }, "Change \u203a")));
     // a trim in the expense's own terms, the amount its form asks for: "$360 once a year instead of $3,000"
     const trimText = (x) => x.period === "monthly" ? `trimming it by ${m(x.trimBy)} a month is enough` : `${m(x.trimTo)} ${periodWords(x.period)} instead of ${m(x.amount)} is enough`;
-    const lead = !g.picks.length ? (lean ? "There are no expenses you could cut. Good months make up for lean ones; keep your emergency fund for the months in between." : "There are no expenses you could cut, so the gap has to come from the bills you have to pay below or from what goes to saving.")
+    const lead = !g.picks.length ? (lean ? "There are no expenses you could cut. Good months make up for lean ones; keep your emergency fund for the months in between." : "There are no expenses you could cut, so the gap has to come from the must-pay bills below or from what goes to saving.")
       : g.enough ? (g.picks.length === 1 ? (g.picks[0].trimBy ? `${g.picks[0].name}: ${trimText(g.picks[0])}.` : `Cutting ${g.picks[0].name} closes it.`) : `Cutting ${g.picks.length === 2 ? "these two" : `these ${g.picks.length}`} expenses closes it:`)
       : `Cutting everything that could be cut (${m(g.niceTotal)} a month) still leaves ${m(g.gap - g.covered)} short${lean ? " in a lean month. Good months make up for the rest; keep your emergency fund for the months in between." : "."}`;
     const must = g.bigMustPays.length && !lean;
@@ -239,8 +239,8 @@ export function render(root, ctx) {
         : `About ${m(g.gap)} a month more goes out than comes in, after tax and what goes to saving. This is the first thing to fix.`),
       ui.h("p", {}, lead),
       g.picks.length ? ui.h("ul", { class: "page-list" }, g.picks.map((x) => row(x, x.trimBy ? `could be cut \u00b7 ${trimText(x)}` : "could be cut"))) : null,
-      must ? ui.h("p", { class: "small", style: { margin: "12px 0 0" } }, g.picks.length ? "The rest has to come from cutting bills you have to pay. The biggest:" : "The biggest bills you have to pay:") : null,
-      must ? ui.h("ul", { class: "page-list" }, g.bigMustPays.map((x) => row(x, "a bill you have to pay \u00b7 a cheaper version closes part of it"))) : null,
+      must ? ui.h("p", { class: "small", style: { margin: "12px 0 0" } }, g.picks.length ? "The rest has to come from cutting must-pay bills. The biggest:" : "The biggest must-pay bills:") : null,
+      must ? ui.h("ul", { class: "page-list" }, g.bigMustPays.map((x) => row(x, "a must-pay bill \u00b7 a cheaper version closes part of it"))) : null,
       g.goalSaving > 0 ? ui.h("p", { class: "muted small" }, `Or for now: ${m(g.goalSaving)} a month goes to your goals, and pausing some of it closes ${g.goalSaving >= g.gap ? "the gap" : "part of the gap"}. `, ui.h("a", { href: "#/goals/goals" }, "Goals \u203a")) : null,
       // the saved debt plan's extra counts as spoken for; when it is what tips the month over, lowering it is a way out too
       nba.spare.debtExtra > 0 ? ui.h("p", { class: "muted small" }, `Or: ${m(nba.spare.debtExtra)} a month extra goes to debts on top of the required payments, and lowering it closes ${nba.spare.debtExtra >= g.gap ? "the gap" : "part of the gap"}. `, ui.h("a", { href: "#/debt/payoff" }, "Pay off debts ›")) : null,
@@ -306,7 +306,7 @@ export function render(root, ctx) {
       say: (kind, text, undo = null) => { missingSaid = { kind, text, undo }; }, onMine: () => { if (!showForm) { showForm = true; drawForm(); } formHost.scrollIntoView?.({ behavior: "smooth", block: "start" }); formHost.querySelector?.("input")?.focus?.(); } }));
   } else {
     root.append(ui.card(null, ui.row(
-      ui.stat("Per month", fmt.money(d.monthly, cur), d.guessedMonthly > 0 ? (d.monthly - d.guessedMonthly < 5 ? "all of it our guesses for now" : `about ${fmt.money(Math.round(d.guessedMonthly / 10) * 10, cur)} of it our guesses for now`) : `${fmt.money(d.yearly, cur)} a year`),
+      ui.stat("Going out each month", fmt.money(d.monthly, cur), d.guessedMonthly > 0 ? (d.monthly - d.guessedMonthly < 5 ? "all of it our guesses for now" : `about ${fmt.money(Math.round(d.guessedMonthly / 10) * 10, cur)} of it our guesses for now`) : `${fmt.money(d.yearly, cur)} a year`),
       leftTile(),
     )));
     // "Is something missing?" (spec 11.6): the list typed here is far below what households like this spend; one question with
@@ -379,8 +379,8 @@ export function render(root, ctx) {
     // the numbers drawn (F-024): each tile carries a bar of its own share of the month, inside the tile, so it reads the
     // same side by side or stacked at 320 px (a1-P2: one bar under both tiles read as a progress bar with no key);
     // nothing when one of them is zero
-    const mustTile = ui.stat("Bills you have to pay", fmt.money(d.essentialMonthly, cur), "per month, the bills that cannot wait");
-    const cutTile = ui.stat("Could be cut", fmt.money(d.optionalMonthly, cur), "per month, nice to have but not needed");
+    const mustTile = ui.stat("Must-pay bills", fmt.money(d.essentialMonthly, cur), "a month, the ones that cannot wait");
+    const cutTile = ui.stat("Could be cut", fmt.money(d.optionalMonthly, cur), "a month, nice to have but not needed");
     if (d.essentialMonthly > 0 && d.optionalMonthly > 0) {
       const [a, b] = splitShares(d.essentialMonthly, d.optionalMonthly);
       for (const [tile, pct] of [[mustTile, a], [cutTile, b]]) { const bar = progress(pct / 100, { label: tileShareWords(pct) }); if (bar) tile.append(ui.h("div", { style: { marginTop: "8px" } }, bar)); }

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- [design:claude-b] Expenses speaks one language: the top tile is "Going out each month", the must-pay tile "Must-pay bills", and every figure is "a month" (never "per month").
 - [design:claude-b] Expenses: each bill reads as its name and its amount a month, with one quiet line only when there is something new ("our guess: tap to type yours", "$220 every week", "ended 8/31/2026"); "Next year about $70,992 once prices rise" moved into "How this is worked out".
 - [design:claude-b] Expenses: the list now adds up to the figure at the top. Each loan payment counted from your Debts page is a row of its own ("Car loan · from your Debts page · $350 a month · Change on Debts"), and the list ends "11 lines, $2,710 a month" (the invented renter with card debt: four Debts rows now explain the $670 the rows used to leave out).
 - [design:claude-b] Expenses: "Set your month in one number" and "See or change each bill" are now two quiet rows of one card under the answer, with their contents inside the card; the first is called "Just one number".

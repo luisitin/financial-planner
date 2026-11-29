@@ -231,7 +231,7 @@ test("short only in a lean month: the tile and Close the gap give the full month
   const lean = text(at(297));
   assert.match(lean, /in a lean month; when all your uneven pay comes in, about \$300 is left/);
   assert.match(lean, /A month that brings the Income page's amount leaves about \$300, so this is about the lean months\./);
-  assert.doesNotMatch(lean, /The rest has to come from a must-pay|The biggest bills you have to pay/, "no must-pay to cut when good months make up for lean ones");
+  assert.doesNotMatch(lean, /The rest has to come from cutting must-pay|The biggest must-pay bills/, "no must-pay to cut when good months make up for lean ones");
   const short = text(at(-123));
   assert.match(short, /when all your uneven pay comes in, it is still about \$120 short/);
   assert.match(short, /Even a month that brings the Income page's amount is about \$120 short\. This is the first thing to fix\./);
@@ -331,7 +331,8 @@ test("part 3 review: billsFoldOpen opens for short lists and for lists mostly ty
 });
 test("part 3 review: the tiles say bills you have to pay and could be cut; a too-high guess is said plainly", () => {
   const view = fs.readFileSync(fileURLToPath(new URL("./view.js", import.meta.url)), "utf8");
-  for (const w of ['"Bills you have to pay"', '"Could be cut"', "probably too high", "a bill you have to pay"]) assert.ok(view.includes(w), w);
+  // (uc-c2 item 10, 2026-11-26: one vocabulary: "must-pay bills" are the ones marked must pay; the month is always "a month")
+  for (const w of ['"Must-pay bills"', '"Could be cut"', "probably too high", "a must-pay bill"]) assert.ok(view.includes(w), w);
   for (const w of ['ui.stat("Must pay"', 'ui.stat("Nice to have"']) assert.ok(!view.includes(w), w);
 });
 
@@ -519,7 +520,7 @@ test("F-024 page: one bill per kind (the invented family): each bill counted in 
   assert.deepEqual(S.said.slice(0, 5), [["progress", "82% of your month"], ["progress", "18% of your month"], ["progress", "Mortgage payment: 34% of your monthly spending"], ["progress", "Groceries: 16% of your monthly spending"], ["progress", "After-school care: 8% of your monthly spending"]]);
   assert.equal(S.said.filter(([k]) => k === "shares").length, 0, "no two-tone bar under both tiles (a1-P2)");
   // each tile's bar sits inside its own tile, with its track: it reads the same side by side or stacked at 320 px (a1-P2)
-  for (const [title, pct] of [["Bills you have to pay", "82%"], ["Could be cut", "18%"]]) {
+  for (const [title, pct] of [["Must-pay bills", "82%"], ["Could be cut", "18%"]]) {
     const tile = S.root.all().find((e) => e.classList?.contains?.("stat") && S.textOf(e).includes(title));
     const bar = tile.all().find((e) => e.tagName === "SVG");
     assert.ok(bar, title);
