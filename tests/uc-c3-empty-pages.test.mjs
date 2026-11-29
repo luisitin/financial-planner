@@ -93,3 +93,40 @@ test("Contribution limits with a plan: the hero is the answer; the 529, FSA and 
   const sam = await drawn("investments/limits", samMid());
   assert.match(sam.text, /^You can put up to \$7,500 in an IRA this year There is no 401\(k\), IRA or HSA on file yet\./);
 });
+
+// ---- 3. p9-overdue-on-nothing: ask before saying "behind" ----------------------------------------------------------------------
+import { retiredCouplePlan } from "../qa/fixtures/retired-couple-plan.mjs";
+import { freelancerPlan } from "../qa/fixtures/round8-households.mjs";
+import { ASK } from "../modules/taxes/estimated/view.js";
+test("Estimated payments: nothing withheld or paid typed -> the question and two chips, no 'behind', no payment boxes open", async () => {
+  const r = await drawn("taxes/estimated", migrate(retiredCouplePlan(T)));
+  assert.equal(ASK, "Has any tax been taken out of your income this year?");
+  assert.ok(r.text.startsWith(`${ASK} A pension, an IRA withdrawal or a paycheck often has some taken out. Until we know, we can't say whether you are behind. Yes, I'll type it No, none`), r.text.slice(0, 300));
+  assert.doesNotMatch(r.text, /behind: pay it now|only \$0 withheld|The four payments/);
+  const yes = r.root.all().find((e) => e.tagName === "A" && textOf(e) === "Yes, I'll type it");
+  assert.equal(yes.getAttribute("href"), "#/taxes/federal?show=withheld");
+  assert.deepEqual(r.filled, [], "two chips, no filled button over a question");
+});
+test("Estimated payments: after 'No, none' (withheld 0, typed) the page says behind, and 'nothing withheld yet', never '$0 withheld'", async () => {
+  const p = migrate(retiredCouplePlan(T)); p.taxes.thisYear = { ...(p.taxes.thisYear ?? {}), withheld: 0, withheldTyped: true };
+  const r = await drawn("taxes/estimated", p);
+  assert.match(r.text, /^\$1,241 behind: pay it now 2026: about \$1,839 of federal tax and nothing withheld yet\./);
+  const f = await drawn("taxes/estimated", migrate(freelancerPlan()));
+  assert.doesNotMatch(f.text, /only \$0 withheld/);
+});
+test("Estimated payments: 'No, none' saves withheld 0 as typed, nothing else", async () => {
+  const { renderPage } = await import("../qa/fixtures/fake-dom.mjs");
+  const plan = migrate(retiredCouplePlan(T));
+  const r = await renderPage(new URL("../modules/taxes/estimated/view.js", import.meta.url).href, plan, T);
+  r.root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "No, none").click();
+  assert.equal(r.saved.length, 1);
+  assert.deepEqual({ w: r.saved[0].taxes.thisYear.withheld, t: r.saved[0].taxes.thisYear.withheldTyped }, { w: 0, t: true });
+  const before = migrate(retiredCouplePlan(T)); before.taxes.thisYear = { ...(before.taxes.thisYear ?? {}), withheld: 0, withheldTyped: true };
+  assert.deepEqual(r.saved[0], before);
+});
+test("Withholding check: a year with nothing withheld says 'nothing withheld yet', never '$0 withheld'", async () => {
+  for (const p of [migrate(retiredCouplePlan(T)), migrate(freelancerPlan())]) {
+    const r = await drawn("taxes/withholding", p);
+    assert.doesNotMatch(r.text, /\$0 withheld/);
+  }
+});

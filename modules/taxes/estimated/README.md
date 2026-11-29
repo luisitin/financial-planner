@@ -213,3 +213,17 @@ them, this page takes each return's own answer from `taxes/withholding` byReturn
 paychecks pay their own return, IRC 31(a)) and says "You each file your own return", never "filing separately" (a married
 status) and never the two returns' tax added up as the answer. Where a pay names neither of them (`partners.separate` false)
 it gives no April figure. Formulas and hand-worked figures: `modules/taxes/federal/README.md` "Unmarried partners".
+## Ask before saying "behind" (usability review 2026-11-26, p9-overdue-on-nothing)
+
+While no tax withheld has been typed (the Federal estimate's "Federal tax withheld so far", or a pay stub figure on
+Withholding check), no payment is typed here, the income is not self-employment alone and the plan says payments are
+needed, the page does not say "behind" or "due": the hero asks "Has any tax been taken out of your income this year?"
+with one line and two chips, "Yes, I'll type it" (to the Federal estimate at its box, `?show=withheld`) and "No, none"
+(saves `taxes.thisYear.withheld = 0` with `withheldTyped: true`, the existing fields for a typed figure; the green line
+then names the new answer). The payments card and "What paying late costs" wait for the answer. A withheld figure of
+$0 reads "nothing withheld yet", never "only $0 withheld". No figure changed (compute.js untouched).
+
+Fix round (c3 P7, P17): after "No, none" (or a typed 0 withheld) a quiet line under the headline says "You said no tax was
+taken out." with a "Change" button that takes the answer back (withheld and withheldTyped removed: the question again), and
+the green line carries "Undo" (the year's figures put back exactly as they were). While the question is asked, the "Type last
+year's total tax ..." hint waits: it is advice for a page that says estimates are needed.

@@ -295,3 +295,8 @@ them, this page takes each return's own answer from `taxes/withholding` byReturn
 paychecks pay their own return, IRC 31(a)) and says "You each file your own return", never "filing separately" (a married
 status) and never the two returns' tax added up as the answer. Where a pay names neither of them (`partners.separate` false)
 it gives no April figure. Formulas and hand-worked figures: `modules/taxes/federal/README.md` "Unmarried partners".
+
+## Nothing withheld (usability review 2026-11-26, p9-overdue-on-nothing)
+
+A year with nothing withheld reads "nothing withheld yet" (and on a return of its own, "nothing withheld from ... pay
+yet"), never "$0 withheld over the year".
