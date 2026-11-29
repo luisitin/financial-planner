@@ -18,6 +18,26 @@ export const BANDS = Object.freeze({
   vantage: Object.freeze([{ lo: 300, hi: 600, label: "subprime", plain: "where a lender might say no" }, { lo: 601, hi: 660, label: "near prime", plain: "higher rates than prime" },
     { lo: 661, hi: 780, label: "prime", plain: "lower rates than near prime" }, { lo: 781, hi: 850, label: "superprime", plain: "the top tier" }]),
 });
+/** VantageScore's tiers in plain words (d2-P11: "subprime", "near prime" and "superprime" are a lender's words): the word on
+ * a common ladder with FICO's (poor, fair, good, very good, exceptional) and what the tier means for a borrower, from the same
+ * guide's descriptions. The tiers' own names stay in BANDS (the source's). */
+export const VANTAGE_PLAIN = Object.freeze({
+  subprime: Object.freeze({ word: "poor", means: "a lender might say no" }), "near prime": Object.freeze({ word: "fair", means: "you may pay higher rates" }),
+  prime: Object.freeze({ word: "good", means: "you can get lower rates" }), superprime: Object.freeze({ word: "excellent", means: "the best rates" }),
+});
+/** A band's plain word: FICO's own ("good"), VantageScore's from VANTAGE_PLAIN. */
+export const plainWord = (b, model) => (!b ? null : model === "vantage" ? VANTAGE_PLAIN[b.label]?.word ?? b.label : b.label);
+/**
+ * eitherWords(score) -> { same, fico, vantage, lo, hi } | null: what the two common scores call one number, for a score whose
+ * kind is "Not sure" (d2-P11: a saved "Not sure" 640 read "pick it with your next score to see what it means"). `lo`..`hi`:
+ * the range both bands share; `same` when both give the same plain word (640: fair on both, 601 to 660).
+ */
+export function eitherWords(score) {
+  const f = band(score, "fico"), v = band(score, "vantage");
+  if (!f || !v) return null;
+  const fico = plainWord(f, "fico"), vantage = plainWord(v, "vantage");
+  return { same: fico === vantage, fico, vantage, lo: Math.max(f.lo, v.lo), hi: Math.min(f.hi, v.hi) };
+}
 export const BUREAUS = Object.freeze([{ key: "equifax", name: "Equifax" }, { key: "experian", name: "Experian" }, { key: "transunion", name: "TransUnion" }]);
 /** What goes into a FICO score (myFICO, "What's in my FICO Scores", read 2026-11-13). */
 export const FICO_PARTS = Object.freeze([{ what: "Paying on time", share: 0.35 }, { what: "How much you owe, and how much of your card limits you use", share: 0.30 },
@@ -112,8 +132,12 @@ export function sentenceOf(s, d) {
   const lead = two ? `${isYou(name) ? "Yours" : NameOf(name)}, seen` : "Seen";
   const when = longDate(s.date);
   if (s.model === "fico" && s.band) return `${lead} ${when}: ${s.band.label} on FICO's scale (${s.band.lo} to ${s.band.hi}).`;
-  if (s.model === "vantage" && s.band) return `${lead} ${when}: VantageScore calls ${s.band.lo} to ${s.band.hi} ${s.band.label}, ${s.band.plain}.`;
-  return `${lead} ${when}. Your app names the kind of score (FICO or VantageScore): pick it with your next score to see what it means.`;
+  if (s.model === "vantage" && s.band) return `${lead} ${when}: ${plainWord(s.band, "vantage")} on VantageScore's scale (${s.band.lo} to ${s.band.hi}): ${VANTAGE_PLAIN[s.band.label]?.means ?? s.band.plain}.`;
+  // "Not sure": what both common kinds of score call it, said as that (d2-P11)
+  const e = eitherWords(s.score);
+  if (e?.same) return `${lead} ${when}: ${e.fico} on either kind of score (both call ${e.lo} to ${e.hi} ${e.fico}).`;
+  if (e) return `${lead} ${when}: ${e.fico} on FICO's scale, ${e.vantage} on VantageScore's. Your app says which kind it is.`;
+  return `${lead} ${when}.`;
 }
 /** A second sentence when that person's newest score is more than a year old; else null. */
 export function staleSentence(s, d) {
@@ -128,7 +152,9 @@ export function savedSentence(d, s) {
   if (!d.shown.includes(s)) return `Saved: ${NameOf(name)} ${s.score} from ${longDate(s.date)} is with the older scores.`;
   const what = `${NameOf(name)} score: ${s.score}`;
   if (s.model === "fico" && s.band) return `Saved. ${what}, ${s.band.label} on FICO's scale.`;
-  if (s.model === "vantage" && s.band) return `Saved. ${what}, ${s.band.label} on VantageScore's scale.`;
+  if (s.model === "vantage" && s.band) return `Saved. ${what}, ${plainWord(s.band, "vantage")} on VantageScore's scale.`;
+  const e = eitherWords(s.score);
+  if (e) return `Saved. ${what}, ${e.same ? `${e.fico} on either kind of score` : `${e.fico} on FICO's scale, ${e.vantage} on VantageScore's`}.`;
   return `Saved. ${what}.`;
 }
 

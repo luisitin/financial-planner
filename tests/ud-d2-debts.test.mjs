@@ -96,7 +96,7 @@ test("item 1: Credit cards' first card opens this form set to Credit card and co
 const PAYOFF = new URL("../modules/debt/payoff/view.js", import.meta.url).href;
 import { ownWay, extraEffect, compute as payoff } from "../modules/debt/payoff/compute.js";
 import { plainTitle, rollWords, chipWords, extraSaved } from "../modules/debt/payoff/view.js";
-import { rateText } from "../modules/balance/liabilities/view.js";
+import { rateText, helpFor, CAR_RATE_WHY, _test as liabTest } from "../modules/balance/liabilities/view.js";
 const money = (n) => fmt.money(n);
 
 test("item 2: the plain case is each debt on its own payment; the move keeps each finished payment going", () => {
@@ -117,8 +117,8 @@ test("item 2: the plain case is each debt on its own payment; the move keeps eac
 test("item 2: the family's page leads with the plain case and offers the move with Save plan; once saved, the plan's month", async () => {
   const pg = await renderPage(PAYOFF, familyPlan(T), T);
   const t = pg.text();
-  assert.match(t, /^All paid off by January 2046 \$2,790 a month, as you pay now: \$192,984 of interest to come\. Pay them off sooner, for the same money Once a debt is paid off, keep paying its payment onto the next one: debt-free by March 2039 and \$67,514 less interest\. Save plan/);
-  assert.match(t, /When each debt ends Each on its own payment, as you pay now\. 📅 Visa card July 2028 📅 Car loan February 2030 📅 Mortgage January 2046/);
+  assert.match(t, /^All paid off by January 2046 \$2,790 a month, as you pay now: \$192,984 of interest to come\. Pay them off sooner without paying more than today Once a debt is paid off, keep paying its payment onto the next one: debt-free by March 2039 and \$67,514 less interest\. Save plan/);
+  assert.match(t, /When each debt ends Each on its own payment, as you pay now\. 1 Visa card July 2028 2 Car loan February 2030 3 Mortgage January 2046/);
   assert.ok(!/here because, as the other debts are paid off/.test(t), "the small print is the move now");
   pg.root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Save plan").dispatch("click");
   assert.deepEqual([pg.saved[0].debtPlan.order, pg.saved[0].debtPlan.extra], ["avalanche", 0]);
@@ -169,8 +169,10 @@ test("item 4: the hero says the month and the whole loan in one sentence, amber 
   assert.equal(comparedWords(base, fmt), "Compared: 5.5% over 30 years.");
   const fam = familyPlan(T); fam.debtPlan = { refinance: { rate: 0.055, termYears: 30, closingCosts: 6000, yearsStaying: 7 } };
   const pg = await renderPage(new URL("../modules/debt/refinance/view.js", import.meta.url).href, fam, T);
-  const warn = pg.root.querySelector(".hero").all().find((e) => String(e.className).includes("notice warn"));
-  assert.equal(textOf(warn), "$475 less a month, but $86,476 more interest and 10 years 10 months longer.");
+  // d2-P3: the both-sides sentence is the headline when the whole loan costs more, and the first line of the answer, amber
+  assert.equal(textOf(pg.root.querySelector(".hero").all().find((e) => e.tagName === "H1")), "$475 less a month, but $86,476 more interest and 10 years 10 months longer.");
+  const answer = pg.root.querySelectorAll(".card").find((c) => textOf(c.querySelector("h2")) === "What this offer does");
+  assert.equal(textOf(answer.all().find((e) => String(e.className).includes("notice warn"))), "$475 less a month, but $86,476 more interest and 10 years 10 months longer.");
 });
 
 // ---- item 5: What lenders see leads with its verdicts --------------------------------------------------------------------------
@@ -232,9 +234,194 @@ test("items 9 and 12: Credit cards leads with which card to pay first; a card's 
   assert.equal(textOf(row.querySelector(".rec-value")), "$4,500");
   assert.match(pg.text(), /0% transfer \(an example: 15 months, 3% fee\): saves about/);
   const tr = pg.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "transfer");
-  assert.equal(textOf(tr.querySelector(".fold-status")), "15 months, 3% fee", "the shut row says the example it uses");
+  assert.equal(textOf(tr.querySelector(".fold-status")), "example: 15 months", "the shut row says it is an example (d2-P18)");
   assert.match(textOf(tr), /These figures use an example: 15 months at 0% and a 3% fee, a common offer\. Type the offer you have below\./);
   const own = renterDebtPlan(); own.debtPlan = { ...(own.debtPlan ?? {}), transfer: { months: 18, feePct: 0.04 } };
   const typed = await renderPage(new URL("../modules/debt/credit-cards/view.js", import.meta.url).href, own, T);
   assert.ok(!/an example/.test(typed.text()), "an offer typed is the person's, not an example");
+});
+
+// ---- the critics' findings on this track (d2 fix, 2026-11-29): each would have been caught here --------------------------
+/** One card only, no plan saved (the j1 walk); the j2 pair: a mortgage at 3.75% and a car loan at $450, no plan saved. */
+const oneCardPlan = () => { const p = renterDebtPlan(); const keep = "setup-owe-credit"; const ids = new Set(p.debts.map((d) => d.accountId).filter((x) => x !== keep)); p.accounts = p.accounts.filter((a) => !ids.has(a.id)); p.debts = p.debts.filter((d) => d.accountId === keep); p.debtPlan = {}; return p; };
+const pairPlan = () => { const p = familyPlan(T); p.accounts = p.accounts.filter((a) => a.id !== "a-visa"); p.debts = p.debts.filter((d) => d.accountId !== "a-visa"); for (const d of p.debts) { if (d.accountId === "a-mort") d.rate = 0.0375; if (d.accountId === "a-car") d.minPayment = 450; } p.debtPlan = {}; return p; };
+const chipStarting = (P, re) => P.all().find((x) => x.tagName === "BUTTON" && String(x.className).includes("chip") && re.test(textOf(x)));
+
+test("d2-P1: Type my own, then Save plan saves the amount typed, also when leaving the box saved it first; a red box is refused", async () => {
+  const P = await live(PAYOFF, oneCardPlan());
+  P.chip("Type my own").dispatch("click");
+  const box = P.all().find((e) => e.getAttribute?.("name") === "extra");
+  box.value = "60";
+  P.button("Save plan").dispatch("click");
+  assert.equal(P.plan.debtPlan.extra, 60, "the amount in the box, never the one the page was drawn with");
+  assert.match(P.text(), /Plan saved: \$60 a month on top of the required payments\./);
+  assert.ok(!/highest interest rate first/.test(P.text()), "one debt: no order named (d2-P13)");
+  // the race the critic saw: the box's change saves 60 and redraws, then the tap lands on the Save plan drawn before
+  const Q = await live(PAYOFF, oneCardPlan());
+  Q.chip("Type my own").dispatch("click");
+  const oldSave = Q.button("Save plan");
+  const b2 = Q.all().find((e) => e.getAttribute?.("name") === "extra");
+  b2.value = "60"; b2.dispatch("change");
+  assert.equal(Q.plan.debtPlan.extra, 60);
+  oldSave.dispatch("click");
+  assert.equal(Q.plan.debtPlan.extra, 60, "the old button writes nothing over it");
+  assert.equal(Q.saved.length, 1);
+  // a box that cannot be read: refused, nothing saved, the box and its typing kept (d2-P5 b)
+  const R = await live(PAYOFF, oneCardPlan());
+  R.chip("Type my own").dispatch("click");
+  const b3 = R.all().find((e) => e.getAttribute?.("name") === "extra");
+  b3.value = "abc";
+  R.button("Save plan").dispatch("click");
+  assert.equal(R.saved.length, 0, "nothing saved");
+  assert.equal(R.all().find((e) => e.getAttribute?.("name") === "extra")?.value, "abc");
+});
+
+test("d2-P5, d2-G4, d2-P6: once a plan is saved there is no Save plan; None stays in the row and is lit at no extra", async () => {
+  const P = await live(PAYOFF, oneCardPlan());
+  assert.ok(P.button("Save plan"), "no plan yet: the path's own action");
+  chipStarting(P, /^\+\$100: /).dispatch("click");
+  assert.equal(P.plan.debtPlan.extra, 100);
+  assert.equal(P.button("Save plan"), undefined, "nothing left for it to do");
+  P.chip("None").dispatch("click");
+  assert.equal(P.plan.debtPlan.extra, 0);
+  assert.equal(P.chip("None").getAttribute("aria-pressed"), "true");
+  assert.ok(!P.all().some((e) => e.tagName === "BUTTON" && /^Yours: /.test(textOf(e))), "no lit 'Yours: $0'");
+});
+
+test("d2-P2, d2-P4: under the plain case the chips say they keep the payments going, the green line names both parts, Undo says the plain case", async () => {
+  const P = await live(PAYOFF, pairPlan());
+  const t = P.text();
+  assert.match(t, /^Car loan gone by [A-Z][a-z]+ \d{4}\. Mortgage gone by ([A-Z][a-z]+ \d{4})\./);
+  const plainMortgage = /Mortgage gone by ([A-Z][a-z]+ \d{4})/.exec(t)[1];
+  assert.match(t, /Pay more each month Each of these also keeps the Car loan's payment going onto the Mortgage, as above\. None \+\$50: /);
+  assert.equal(P.chip("None").getAttribute("aria-pressed"), "true", "what is paid now");
+  const own = ownWay(P.plan, { today: T });
+  chipStarting(P, /^\+\$50: /).dispatch("click");
+  const after = payoff(P.plan, { today: T });
+  const less = Math.round((own.interest - after.chosen.totalInterest) * 100) / 100;
+  assert.match(P.text(), new RegExp(`Saved: \\$50 more a month and the Car loan's \\$450 kept going\\. Debt-free by [A-Z][a-z]+ \\d{4}, ${money(less).replace("$", "\\$")} less interest than now\\. Undo`));
+  P.button("Undo").dispatch("click");
+  assert.equal(P.plan.debtPlan?.order, undefined, "no plan left");
+  P.draw();
+  assert.match(P.text(), new RegExp(`Undone: back to what you pay now\\. Car loan gone by [A-Z][a-z]+ \\d{4}\\. Mortgage gone by ${plainMortgage}\\.`));
+});
+
+test("d2-P12, d2-P13, d2-P15, d2-P16, d2-P19: numbers not pictures; one debt has no orders; a preset readable with amounts hidden; plain words", async () => {
+  const O = await renderPage(PAYOFF, oneCardPlan(), T);
+  assert.ok(!/📅/.test(O.text()));
+  assert.match(O.text(), /When each debt ends 1 /);
+  const how = O.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "how");
+  assert.equal(textOf(how.querySelector(".fold-status")), "the sums");
+  assert.ok(!/three orders|no order to choose/i.test(textOf(how)));
+  const e = extraEffect(renterDebtPlan(), { today: T, amount: 100 });
+  assert.equal(chipWords(e, money, { hide: true }), "+100 dollars: Mar 2030, saves $2,961");
+  assert.equal(fmt.maskAmounts(chipWords(e, money, { hide: true })), "+100 dollars: Mar 2030, saves $•••");
+  const F = await renderPage(PAYOFF, familyPlan(T), T);
+  assert.match(F.text(), /Pay them off sooner without paying more than today/);
+  // the empty page: two short sentences, one button to the short form, with the way back here
+  const E = await renderPage(PAYOFF, emptyPlan(), T);
+  assert.match(E.text(), /^Pay off your debts Add the cards and loans you owe\. You see the month each one is gone, and how to get there sooner\./);
+  assert.equal(E.root.all().find((x) => x.tagName === "A" && x.className === "btn").getAttribute("href"), "#/balance/liabilities?add=credit&back=debt/payoff");
+});
+
+test("d2-P7: Debts and Mortgage give the payoff plan's date only once a plan is saved", async () => {
+  const MORT = new URL("../modules/debt/mortgage/view.js", import.meta.url).href;
+  const d = await renderPage(LIAB, familyPlan(T), T);
+  assert.ok(!/on your payoff plan/.test(d.text()), d.text());
+  const m = await renderPage(MORT, familyPlan(T), T);
+  assert.ok(!/On your payoff plan/.test(m.text()));
+  const saved = familyPlan(T); saved.debtPlan = { extra: 0, order: "avalanche" };
+  assert.match((await renderPage(LIAB, saved, T)).text(), /on your payoff plan/);
+  assert.match((await renderPage(MORT, saved, T)).text(), /On your payoff plan it ends in March 2039 instead/);
+});
+
+test("d2-P8: Add it on an untouched form adds nothing; the empty page has a quiet I owe nothing", async () => {
+  const P = await live(LIAB, emptyPlan());
+  P.form().dispatch("submit");
+  assert.equal(P.saved.length, 0, "nothing made up");
+  assert.ok(!P.plan.accounts.length);
+  const none = P.button("I owe nothing");
+  assert.ok(none && String(none.className).includes("secondary"));
+  none.dispatch("click");
+  assert.match(P.text(), /Nothing owed: good\. There is nothing to work out here\. \+ Add a debt/);
+  assert.equal(P.saved.length, 0, "saying so writes nothing");
+  assert.equal(P.form(), null, "the form folds");
+  P.button("+ Add a debt").dispatch("click");
+  assert.ok(P.form(), "and comes back on one tap");
+});
+
+test("d2-P9, d2-P17: a kind tapped after typing keeps the form and its typing; the gray payment follows what is typed; the guess line only under an empty box", async () => {
+  const P = await live(LIAB, emptyPlan(), undefined, T, { guess: (await import("../core/estimate/index.js")).makeGuess?.() });
+  const form = P.form();
+  P.box("owed").value = "9,000"; P.box("owed").dispatch("change");
+  P.chip("Car loan").dispatch("click");
+  assert.equal(P.form(), form, "the same form: nothing redrawn, nothing 'not put back'");
+  assert.equal(P.box("owed").value, "9,000");
+  assert.equal(P.chip("Car loan").getAttribute("aria-pressed"), "true");
+  // the credit limit is a card's: hidden for a loan
+  assert.equal(P.box("creditLimit").closest("label").hidden, true);
+  assert.equal(helpFor("The least the lender asks for each month.", "Our guess: x.", true), "The least the lender asks for each month.");
+  assert.equal(helpFor("The least the lender asks for each month.", "Our guess: x.", false), "Our guess: x. The least the lender asks for each month.");
+  assert.match(CAR_RATE_WHY, /often higher than a car loan's/);
+});
+
+test("d2-P10: Add another debt open with a kind picked comes back so after a reload", async () => {
+  const store = new Map();
+  globalThis.sessionStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+  try {
+    const P = await live(LIAB, renterDebtPlan());
+    P.button("+ Add another debt").dispatch("click");
+    P.chip("Car loan").dispatch("click");
+    liabTest.reload();
+    const R = await live(LIAB, renterDebtPlan());
+    assert.ok(R.form(), "the form is open again");
+    assert.equal(R.chip("Car loan").getAttribute("aria-pressed"), "true", "with the kind picked");
+  } finally { delete globalThis.sessionStorage; liabTest.reload(); }
+});
+
+test("d2-P14, d2-P18, d2-G3: two outlined buttons share one row; a rate as typed with its word; no card fold has a status, none on some only", async () => {
+  const CC = new URL("../modules/debt/credit-cards/view.js", import.meta.url).href;
+  const pg = await renderPage(CC, renterDebtPlan(), T);
+  const add = pg.root.all().find((e) => e.tagName === "A" && textOf(e) === "+ Add another card");
+  assert.ok(add.parentNode.all().some((e) => e.tagName === "A" && textOf(e) === "Open my payoff plan"), "in one row");
+  assert.match(pg.text(), /29% interest/); assert.ok(!/29\.0%/.test(pg.text()));
+  // the card rows' folds: a status on none (its title says what it holds), never on some only
+  const st = pg.root.all().filter((e) => e.tagName === "DETAILS" && /^card-/.test(e.dataset.part ?? "")).map((f) => textOf(f.querySelector(".fold-status") ?? { childNodes: [] }));
+  assert.ok(st.length && st.every((x) => !x), st.join("|"));
+  const D = await renderPage(LIAB, renterDebtPlan(), T);
+  const more = D.root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "+ Add another debt");
+  assert.ok(more.parentNode.all().some((e) => e.tagName === "A" && textOf(e) === "Open my payoff plan") || !D.root.all().some((e) => e.tagName === "A" && textOf(e) === "Open my payoff plan"), "never stacked apart");
+  // one debt at 3.75%: the tile says it as typed (it read "average rate 3.8%")
+  const one = migrate(emptyPlan());
+  addDebt(one, { accountId: "a", debtId: "d", type: "credit", name: "Card", owed: 2400, rate: 0.0375, minPayment: 75, guess: {} }, T);
+  assert.match((await renderPage(LIAB, one, T)).text(), /1 debt at 3\.75%/);
+});
+
+test("d2-P20: a what-if tile alone has a title", async () => {
+  const m = await renderPage(new URL("../modules/debt/mortgage/view.js", import.meta.url).href, familyPlan(T), T);
+  assert.match(m.text(), /Another way 2 years \d+ months? sooner Half a payment every two weeks/);
+});
+
+test("d2-P11, d2-G1 (item 10): a saved score can be changed or removed, with Undo; More on this before a score", async () => {
+  const CS = new URL("../modules/debt/credit-score/view.js", import.meta.url).href;
+  const empty = await renderPage(CS, renterDebtPlan(), T);
+  assert.ok(empty.root.all().some((e) => e.tagName === "A" && e.getAttribute("href") === "#/debt/ratios"), "More on this before a score");
+  const p = renterDebtPlan(); p.credit = { scores: [{ id: "s1", personId: p.household.people[0].id, date: "2026-11-02", score: 640, model: "unsure" }] };
+  const P = await live(CS, p);
+  assert.match(P.text(), /fair on either kind of score \(both call 601 to 660 fair\)/);
+  P.button("Change it").dispatch("click");
+  const box = P.all().find((e) => e.getAttribute?.("name") === "score");
+  assert.equal(String(box.value), "640");
+  box.value = "604";
+  box.closest("form").dispatch("submit");
+  assert.deepEqual(P.plan.credit.scores.map((s) => [s.id, s.score]), [["s1", 604]]);
+  P.button("Undo").dispatch("click");
+  assert.deepEqual(P.plan.credit.scores.map((s) => s.score), [640]);
+  P.draw();
+  P.button("Change it").dispatch("click");
+  P.button("Remove this score").dispatch("click");
+  assert.equal(P.plan.credit?.scores?.length ?? 0, 0);
+  assert.match(P.text(), /Removed the 640 from November 2, 2026\. Undo/);
+  P.button("Undo").dispatch("click");
+  assert.deepEqual(P.plan.credit.scores.map((s) => s.score), [640]);
 });

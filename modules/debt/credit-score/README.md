@@ -144,3 +144,15 @@ not heavy over the four fixtures (Diagnostics' and Settings' file size and Expor
 ## Ideas / not yet
 - A reminder to check the score every few months (the money calendar's own reminders can do it today).
 - The score in "If something happens to us" (the freeze state matters to a family after a death).
+
+## Plain words, change or remove, freeze ticks in a row (d2 items 10 and 11, 2026-11-29, claude-b)
+- VantageScore's tiers in plain words (`VANTAGE_PLAIN`: poor, fair, good, excellent, with what each means for a borrower); its own
+  names (subprime ... superprime) stay in `BANDS`, the source's. "bureau" is "credit report company" on screen.
+- "Not sure": `eitherWords(score)` says what both common kinds call the number: one word when FICO's band and VantageScore's tier
+  agree, with the range both share ("640: fair on either kind of score (both call 601 to 660 fair)"), both words when they do
+  not ("750: very good on FICO's scale, good on VantageScore's"). Pure; compute() is unchanged.
+- A saved score can be changed or removed ("Change it", outlined beside "+ Add a newer score"), each with Undo; an older score's
+  Remove has Undo too.
+- The three freeze ticks sit on one row under "Frozen at" (scoped .cs-ticks; each box's spoken name is "Frozen at Equifax"),
+  and the part says where to freeze: equifax.com, experian.com/freeze, transunion.com/credit-freeze (the companies' own sites).
+- "More on this" also before a score (one row then, the empty page keeps to its hundred words).

@@ -6,7 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { compute, band, longDate, headlineOf, sentenceOf, staleSentence, leverOf, leverSentence, safeStatus, emptySentence, cardsLine,
-  saveScore, removeScore, setFreeze, setAlert, BANDS, BUREAUS } from "./compute.js";
+  saveScore, removeScore, setFreeze, setAlert, BANDS, BUREAUS, eitherWords } from "./compute.js";
 import { compute as cardsCompute } from "../credit-cards/compute.js";
 import { emptyPlan, migrate } from "../../../core/schema/migrate.js";
 import { familyPlan } from "../../../qa/fixtures/family-plan.mjs";
@@ -61,15 +61,19 @@ test("gap #18, test 1: FICO's bands at their edges: 579 poor, 580 fair, 669 fair
   }
 });
 
-test("gap #18, test 2: \"Not sure\" gives no band words, in the sentence and on the page", async () => {
+// d2-P11 (2026-11-29, brief item 10): "Not sure" says what both common kinds of score call the number, and so (it used to
+// give no word: a saved 640 read "pick it with your next score to see what it means")
+test("gap #18, test 2: \"Not sure\" says what both kinds call the number: one word when they agree, both when they differ", async () => {
   assert.equal(band(712, "unsure"), null);
-  const p = scored({ date: "2026-11-02", score: 712, model: "unsure" });
-  const d = compute(p, { today: T });
-  const s = sentenceOf(d.shown[0], d);
-  assert.equal(s, "Seen November 2, 2026. Your app names the kind of score (FICO or VantageScore): pick it with your next score to see what it means.");
-  assert.ok(!BAND_WORDS.test(s), s);
+  const at = (n) => { const p = scored({ date: "2026-11-02", score: n, model: "unsure" }); const d = compute(p, { today: T }); return sentenceOf(d.shown[0], d); };
+  assert.equal(at(712), "Seen November 2, 2026: good on either kind of score (both call 670 to 739 good).");
+  assert.equal(at(640), "Seen November 2, 2026: fair on either kind of score (both call 601 to 660 fair).");
+  assert.equal(at(750), "Seen November 2, 2026: very good on FICO's scale, good on VantageScore's. Your app says which kind it is.");
+  assert.deepEqual(eitherWords(590), { same: false, fico: "fair", vantage: "poor", lo: 580, hi: 600 });
+  const p = scored({ date: "2026-11-02", score: 640, model: "unsure" });
   const { first } = await draw(p);
-  assert.ok(!BAND_WORDS.test(first.replace(/FICO's scale|What the numbers mean/g, "")), first);
+  assert.match(first, /fair on either kind of score/);
+  assert.ok(!/subprime|near prime|superprime|bureau/i.test(first), first);
 });
 
 // ---------------------------------------------------------------- one sentence per case (R3, R5)
@@ -82,9 +86,10 @@ test("one sentence per case: FICO, VantageScore, Not sure, a score over a year o
   assert.equal(staleSentence(d.shown[0], d), null);
   // VantageScore: its own words, with what they mean
   d = compute(scored({ date: "2026-11-02", score: 712, model: "vantage" }), { today: T });
-  assert.equal(sentenceOf(d.shown[0], d), "Seen November 2, 2026: VantageScore calls 661 to 780 prime, lower rates than near prime.");
+  // (d2-P11: in plain words, never "prime" or "subprime")
+  assert.equal(sentenceOf(d.shown[0], d), "Seen November 2, 2026: good on VantageScore's scale (661 to 780): you can get lower rates.");
   d = compute(scored({ date: "2026-11-02", score: 590, model: "vantage" }), { today: T });
-  assert.equal(sentenceOf(d.shown[0], d), "Seen November 2, 2026: VantageScore calls 300 to 600 subprime, where a lender might say no.");
+  assert.equal(sentenceOf(d.shown[0], d), "Seen November 2, 2026: poor on VantageScore's scale (300 to 600): a lender might say no.");
   // a score seen more than a year ago
   d = compute(scored({ date: "2025-10-01", score: 640 }), { today: T });
   assert.equal(sentenceOf(d.shown[0], d), "Seen October 1, 2025: fair on FICO's scale (580 to 669).");
@@ -297,8 +302,9 @@ test("gap #18, test 5: the empty page: one sentence, the form with its four boxe
   assert.equal(filled(root).length, 1, filled(root).map((b) => b.textContent).join(" | "));
   assert.ok(!/\$/.test(first), "no money figure before a score");
   assert.ok(words(first) <= 100, `${words(first)} words`);
-  // the safe-keeping and the mistakes are there before a score too, shut; "More on this" waits for a score (one way to start)
-  assert.ok(!root.querySelectorAll("a").some((x) => x.getAttribute("href") === "#/debt/ratios"));
+  // the safe-keeping and the mistakes are there before a score too, shut; "More on this" too (d2-P11: it waited for a score,
+  // unlike its sister pages)
+  assert.ok(root.querySelectorAll("a").some((x) => x.getAttribute("href") === "#/debt/ratios"));
   assert.deepEqual(parts.map((x) => [x.id, x.open]), [["safe", false], ["fix", false], ["how", false]]);
   // one adult: no "Whose" box
   const one = familyPlan(T); one.household.people = [one.household.people[0]];
@@ -309,10 +315,13 @@ test("gap #18, test 5: the empty page: one sentence, the form with its four boxe
 test("the first view with a score: the score and its sentence, the lever, + Add a newer score; the rest one tap away", async () => {
   const p = scored({ date: "2026-11-02", score: 712 }, { date: "2026-06-01", score: 690 }, { date: "2026-02-01", score: 662 }, { date: "2026-07-01", score: 640, personId: "p-bo", model: "vantage" });
   const { root, first, parts } = await draw(p);
-  assert.match(first, /^Ana's score: 712 · Bo's: 640 Ana's, seen November 2, 2026: good on FICO's scale \(670 to 739\)\. Bo's, seen July 1, 2026: VantageScore calls 601 to 660 near prime, higher rates than prime\. Paying \$1,900 off your cards would bring the share of your limits in use under 30%\./);
+  assert.match(first, /^Ana's score: 712 · Bo's: 640 Ana's, seen November 2, 2026: good on FICO's scale \(670 to 739\)\. Bo's, seen July 1, 2026: fair on VantageScore's scale \(601 to 660\): you may pay higher rates\. Paying \$1,900 off your cards would bring the share of your limits in use under 30%\./);
   assert.ok(!root.querySelectorAll("form").some((f) => !shutAround(f)), "the add form waits behind + Add a newer score");
   const add = root.querySelectorAll("button").find((b) => b.textContent === "+ Add a newer score");
   assert.ok(add && /secondary/.test(add.className), "outlined");
+  // a saved score can be put right or taken off (d2-P11), outlined beside it
+  const change = root.querySelectorAll("button").find((b) => b.textContent === "Change a score");
+  assert.ok(change && /secondary/.test(change.className));
   assert.equal(filled(root).length, 0, "no filled button on a page that has its answer");
   assert.ok(words(first) <= 160, `${words(first)} words`);
   // parts: "2 more scores" (the older ones, with the small line), the ticks and days (own), then the two reading parts, all shut
@@ -390,9 +399,15 @@ test("S11: Keep your credit safe is one form: a tick saves on the tap, Save writ
   assert.ok(!/\.field:has|cs-safe/.test(a.root.querySelector("style").textContent), "the kit's own tick: no style of this page's aimed at the kit's .field");
   assert.match(textOf(safe), /each box is saved when you tap it/, "the page says a tick needs no Save");
   const box = (n) => form.all().find((e) => e.getAttribute("name") === n);
+  // where to freeze, and the three ticks on one row under "Frozen at" (d2-P11)
+  assert.match(textOf(safe), /Freeze at each one's own site: equifax\.com, experian\.com\/freeze, transunion\.com\/credit-freeze\./);
+  const rows = form.all().filter((e) => e.className === "cs-ticks");
+  assert.deepEqual(rows.map((r) => r.all().filter((e) => e.tagName === "INPUT").length), [3, 3]);
+  assert.equal(box("freeze-p-ana-equifax").getAttribute("aria-label"), "Ana: frozen at Equifax");
   assert.deepEqual(form.all().filter((e) => e.tagName === "INPUT").map((e) => e.getAttribute("name")),
     ["freeze-p-ana-equifax", "freeze-p-ana-experian", "freeze-p-ana-transunion", "alert-p-ana", "freeze-p-bo-equifax", "freeze-p-bo-experian", "freeze-p-bo-transunion", "alert-p-bo"]);
   assert.match(textOf(form), /Ana: frozen at Equifax/); assert.match(textOf(form), /Bo: fraud alert until \(optional\)/);
+  assert.ok(!/bureau/i.test(textOf(safe)), "plain words: the three companies, never 'bureau'");
   assert.equal(form.all().find((e) => e.tagName === "BUTTON" && e.getAttribute("type") === "submit").textContent, "Save the alert days");
   // a tick saves at once: one store.update with that one bureau, and nothing else
   box("freeze-p-bo-transunion").checked = true; box("freeze-p-bo-transunion").dispatch("change");
