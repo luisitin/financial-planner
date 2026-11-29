@@ -3,8 +3,8 @@
 import { compute, INCOME_TYPES, looksYearly, changeFrom, rentAfterCostsOf } from "./compute.js";
 import { PERIOD_OPTIONS, periodLabel, payRhythm } from "../../../core/math/periods.js";
 import { takeHome } from "../paycheck/compute.js";
-import { part, choice } from "../../../core/ui/more.js";
-import { periodChips, foldStatus, incomeMoreWords, savedWords, removeWithUndo, placeNote } from "../expenses/short-form.js";
+import { part, parts, choice } from "../../../core/ui/more.js";
+import { periodChips, foldStatus, incomeMoreWords, savedWords, removeWithUndo, placeNote, eachWords } from "../expenses/short-form.js";
 import { sectionsOf, sectionKey, asOne, itemize, unmarkOnAdd, rowLine, statusWords, sectionLine, holdWords, askWords, doneWords, itemizeWords, undoneWords, addWords, INTRO, PART_TITLE } from "./one-figure.js";
 
 // The shell re-renders after store.update, so a confirmation waits here for the next render.
@@ -29,6 +29,19 @@ export const FIELDS = (people) => [
   { key: "taxable", label: "Income tax applies to it", type: "checkbox", more: true },
 ];
 
+/**
+ * The Income hero's words (p2-income-first-view): { head: "$14,250 a month comes in before tax.", bank: "About $11,398 reaches
+ * your bank." | null (take-home not known), next: "Next year: $175,914 for the year (now $171,000), after the raises you typed." | null (no raise) }.
+ */
+export function incomeHeadWords({ monthly, net = null, yearly, nextYear }, money) {
+  return {
+    head: `${money(monthly)} a month comes in before tax.`,
+    bank: net !== null && net !== undefined ? `About ${money(net)} reaches your bank.` : null,
+    // (a year beside a year, never beside the month above it: c2-P13)
+    next: nextYear > yearly + 0.5 ? `Next year: ${money(nextYear)} for the year (now ${money(yearly)}), after the raises you typed.` : null,
+  };
+}
+
 export function render(root, ctx) {
   const { ui, fmt, store, plan } = ctx;
   const cur = plan.meta.currency;
@@ -36,6 +49,7 @@ export function render(root, ctx) {
   const d = compute(plan, { today });
   const people = plan.household?.people ?? [];
   let editing = null;
+  let howBody = null;   // "How this is worked out" under the list, once there is income
   if (ctx.route !== landedOn) { landedOn = ctx.route; oneOpen = false; oneTouched.clear(); }
 
   if (d.count === 0) {
@@ -51,12 +65,18 @@ export function render(root, ctx) {
     // business income has no tax held back: it reaches the bank before its tax, which goes in four estimated payments
     // (review 2026-11-02: the sentence called the whole figure after tax, above what the Dashboard plans with)
     const biz = d.items.filter((x) => x.active && x.type === "business" && x.period !== "once" && x.taxable !== false).reduce((t, x) => t + x.monthly, 0);
-    root.append(ui.card(null, ui.row(
-      ui.stat("A month, before tax", fmt.money(d.monthly, cur), net !== null ? `${fmt.money(d.yearly, cur)} a year. About ${fmt.money(net, cur)} a month reaches the bank${biz > 0.5 ? `: your pay after tax, plus the ${fmt.money(biz, cur)} of business income before its tax (you pay that tax four times a year)` : " after tax"}` : `${fmt.money(d.yearly, cur)} a year`),
-      ui.stat("Next year", fmt.money(d.nextYear, cur), d.nextYear > d.yearly ? "after the raises you entered" : "no raises entered"),
-      d.untaxedYearly ? ui.stat("Not taxed", fmt.money(d.untaxedYearly, cur), "a year") : null,
-      d.oneTime ? ui.stat("One-time amounts", fmt.money(d.oneTime, cur), "not in the monthly total") : null,
-    )));
+    // one headline sentence (p2-income-first-view, 2026-11-26): what comes in before tax, what reaches the bank, and next year
+    // only when a raise is typed; the year, the business tax, untaxed and one-time amounts are one quiet tap away
+    const w = incomeHeadWords({ monthly: d.monthly, net, yearly: d.yearly, nextYear: d.nextYear }, (v) => fmt.money(v, cur));
+    root.append(ui.h("section", { class: "card accent hero" },
+      ui.h("h1", {}, w.head),
+      w.bank ? ui.h("p", { class: "lede" }, w.bank) : null,
+      w.next ? ui.h("p", { class: "muted small" }, w.next) : null));
+    howBody = [
+      ui.h("p", {}, `${fmt.money(d.yearly, cur)} a year before tax. Each line counts at what it comes to in a month: pay every two weeks is 26 paychecks spread over 12 months.`),
+      net !== null ? ui.h("p", {}, biz > 0.5 ? `What reaches your bank is your pay after the tax taken out of it, plus the ${fmt.money(biz, cur)} a month of business income before its tax: you pay that tax yourself, four times a year.` : "What reaches your bank is your pay after the tax and anything else taken out of each paycheck (the Paycheck page shows how).") : null,
+      d.untaxedYearly ? ui.h("p", {}, `${fmt.money(d.untaxedYearly, cur)} a year of it is not taxed.`) : null,
+      d.oneTime ? ui.h("p", {}, `One-time amounts: ${fmt.money(d.oneTime, cur)}, not in the monthly figure.`) : null];
     if (d.byPerson.length > 1) root.append(ui.card("Who brings in what",
       ui.h("ul", { class: "page-list" }, d.byPerson.map((p) => ui.h("li", {},
         ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, p.name), ui.h("div", { class: "d" }, `${Math.round(d.yearly ? (p.yearly / d.yearly) * 100 : 0)}% of the total`)),
@@ -171,7 +191,7 @@ export function render(root, ctx) {
     const sub = (x) => {
       // a salary typed as a yearly figure is paid in paychecks: say how often (set on Paycheck), not "once a year"
       const rh = payRhythm(x, plan);
-      const bits = [rh ? `${fmt.money(x.amount, cur)} ${x.period === "annual" ? "a year" : "every three months"}, ${rh.words}` : `${fmt.money(x.amount, cur)} ${x.periodLabel.toLowerCase()}`, x.personName];
+      const bits = [rh ? `${fmt.money(x.amount, cur)} ${x.period === "annual" ? "a year" : "every three months"}, ${rh.words}` : `${fmt.money(x.amount, cur)} ${eachWords(x.period)}`, x.personName];
       if (Number(x.growth) > 0) bits.push(`+${fmt.pct(x.growth, 1)} a year`);
       if (x.upcoming) bits.push(`starts ${fmt.date(x.startDate)}`);
       if (x.ended) bits.push(`ended ${fmt.date(x.endDate)}`);
@@ -222,6 +242,7 @@ export function render(root, ctx) {
     formCard.append(out, formHost);
     root.append(formCard);
   }
+  if (howBody) root.append(parts(ctx, { id: "how", kind: "how", says: "the year, the tax", body: howBody }));
   root.append(ui.h("style", {}, "[data-page='cashflow/income'] .st.amount { text-align: right; } [data-page='cashflow/income'] .form .chips .chip.on { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); }"));
 
   // "One figure or item by item" (gap next-60 #11; README): one quiet row under the list, drawn only while a kind of income can

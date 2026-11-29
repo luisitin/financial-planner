@@ -367,7 +367,8 @@ test("one figure, the page (S11): one quiet row, shut; One figure asks in place;
   const r = await live(earners());
   const el = r.partEl();
   assert.ok(el && !el.hasAttribute("open"), "drawn, and shut");
-  assert.equal(r.root.querySelectorAll("details").filter((x) => x.dataset.part).length, 1, "the page's one part");
+  // (uc-c2 item 6, 2026-11-26: the year and the business tax moved from the tiles into "How this is worked out", a second, reading part)
+  assert.deepEqual(r.root.querySelectorAll("details").filter((x) => x.dataset.part).map((x) => x.dataset.part), ["asOne", "how"], "the page's two parts");
   assert.equal(r.textOf(el.querySelector(".fold-title")), "One figure or item by item");
   assert.equal(r.textOf(el.querySelector(".fold-status")), "1 can be one figure");
   const card = r.root.querySelectorAll("section").find((x) => r.textOf(x.querySelector("h2")) === "Income sources");
@@ -390,7 +391,7 @@ test("one figure, the page (S11): one quiet row, shut; One figure asks in place;
   r.draw();
   const el2 = r.partEl();
   assert.ok(el2.hasAttribute("open"), "the part saved in stays open");
-  assert.equal(r.root.querySelectorAll("details").filter((x) => x.dataset.part).length, 1, "no other part opened or shut");
+  assert.deepEqual(r.root.querySelectorAll("details").filter((x) => x.dataset.part && x.hasAttribute("open")).map((x) => x.dataset.part), ["asOne"], "no other part opened or shut");
   assert.match(r.partText(), /^One figure or item by item 1 as one figure › Dividends and interest is one figure now: \$150 a month, in place of 2 sources\. Bond interest stays on its own\. What comes in is still \$14,440 a month\. Undo/);
   assert.match(r.text(), /Dividends and interest \$451 every three months · Household One figure for your dividends and interest \$150 a month/);
   r.btn("Undo", el2).click();

@@ -117,6 +117,8 @@ export function guessCategory(name) {
 
 // ---------------------------------------------------------------- a note that repeats the figure (j2-F44)
 const EACH = { weekly: "a week", biweekly: "every two weeks", semimonthly: "twice a month", monthly: "a month", quarterly: "every three months", annual: "a year", once: "one time" };
+/** How often, in the page's words: "a month", "a week", "every two weeks", "a year" (one vocabulary: always "a month"). */
+export const eachWords = (period) => EACH[period] ?? "a month";
 /** "Eating out added: $150 a month." / "Rent saved: $1,200 a month." -- the figure said back, so a slip ("5,00") is seen. */
 export const savedWords = (name, verb, amount, period, money) => `${name} ${verb}: ${money(Number(amount) || 0)} ${EACH[period] ?? "a month"}.`;
 

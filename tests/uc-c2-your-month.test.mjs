@@ -238,3 +238,21 @@ test("item 4: one sentence with the typical figure; on a plan without our estima
   assert.doesNotMatch(t, /What goes out\?|\+ Add an expense|Not sure what you spend/);
   assert.equal(S.root.all().filter((e) => e.tagName === "FORM").length, 1, "the add form, open");
 });
+
+// ---- item 6 (p2-income-first-view) and item 10 on Income -----------------------------------------------------------------
+import { incomeHeadWords } from "../modules/cashflow/income/view.js";
+test("item 6: Income leads with one sentence; next year is one quiet line only when a raise is typed", async () => {
+  assert.deepEqual(incomeHeadWords({ monthly: 14250, net: 11398, yearly: 171000, nextYear: 175914 }, money),
+    { head: "$14,250 a month comes in before tax.", bank: "About $11,398 reaches your bank.", next: "Next year: $175,914 after the raises you typed." });
+  assert.deepEqual(incomeHeadWords({ monthly: 4550, net: null, yearly: 54600, nextYear: 54600 }, money), { head: "$4,550 a month comes in before tax.", bank: null, next: null });
+  const V = await import("../modules/cashflow/income/view.js");
+  const S = drawPage(V, familyPlan(T));
+  const h1 = S.root.querySelector("h1");
+  assert.equal(textOf(h1), "$14,250 a month comes in before tax.");
+  const t = S.text();
+  assert.doesNotMatch(t, /A month, before tax|Next year after the raises you entered|no raises entered/);
+  const how = S.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "how");
+  assert.ok(how && !how.open);
+  assert.match(textOf(how), /\$171,000 a year before tax\./);
+  assert.match(t, /\$5,200 a month · Bo/, "item 10: the month is always 'a month'");
+});
