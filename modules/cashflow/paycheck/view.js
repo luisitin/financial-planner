@@ -2,7 +2,8 @@
 // before tax, the taxes, what comes out after, the take-home; where each $100 goes, when Social Security stops and the
 // extra Medicare starts, what the employer adds; the W-4 and the deductions in a fold.
 import { compute, W4_STATUSES, PERIOD_OF, w4Title } from "./compute.js";
-import { nameOf, NameOf } from "../../../core/words.js";
+import { nameOf, NameOf, NameIn, verbFor } from "../../../core/words.js";
+import { part, parts, links } from "../../../core/ui/more.js";
 
 let pending = null;   // the confirmation shown on the next render
 let savedFor = null;   // { id, was }: a paycheck's W-4 section was saved; the next render says its new take-home (x-3)
@@ -17,7 +18,34 @@ const STYLE = `
 .pc-root .pc-lines .pc-head { color: var(--muted); font-size: var(--fs-xs, 12px); text-transform: uppercase; letter-spacing: .04em; padding-top: 12px; }
 .pc-root .pc-say { margin: 8px 0; }
 `;
+const STATE_FIELD = Symbol("state");   // where the state tax box goes in the form's order (it is built per earner)
 const EVERY = { 52: "every week", 26: "every two weeks", 24: "twice a month", 12: "every month" };
+const everyOf = (p) => `${EVERY[p.paychecks] ?? `${p.paychecks} times a year`}${p.paychecksFrom === "assumed" ? " (our guess)" : ""}`;
+
+/**
+ * The headline (ue-e2 item 3, one sentence per case): one earner "About $4,542 lands in your account each payday."; two or
+ * more "About $10,799 lands in your account each month." (each earner's take-home over the year divided by 12, rounded to
+ * the dollar as their own lines say it, then added: e2-G4, the headline was $1 off its own lines; one word, "account", for
+ * both: e2-P11).
+ */
+export function headWords(d, money) {
+  const ps = d.people ?? [];
+  if (ps.length === 1) return `About ${money(ps[0].net)} lands in your account each payday.`;
+  return `About ${money(ps.reduce((t, p) => t + Math.round(p.monthly), 0))} lands in your account each month.`;
+}
+/** Where the page's own fold is named in its words (e2-P6: they named "Make it match my pay stub" and "Riley: W-4 and
+ * deductions", folds that do not exist): "Set my own numbers", and with two earners, whose. */
+export const ownFold = (p, n = 1) => `"Set my own numbers"${n > 1 ? ` under ${NameOf(p.name)} paycheck` : ""}`;
+/** One line per earner: "Ana takes home $2,888 every two weeks (pay $3,900), about $6,257 a month." */
+export function earnerWords(p, money, n = 1) {
+  const month = p.paychecks === 12 && Math.abs(p.monthly - p.net) < 1 ? "" : `, about ${money(p.monthly)} a month`;
+  const who = n > 1 ? `${NameIn(p.name)} ${verbFor(p.name, "takes", "take")} home` : "Take-home";
+  return n > 1 ? `${who} ${money(p.net)} ${everyOf(p)} (pay ${money(p.gross)})${month}.` : `${who} ${money(p.net)} ${everyOf(p)} from pay of ${money(p.gross)}${month}.`;
+}
+/** "tax $542, savings and benefits $470" under "Taken out". */
+export const takenWords = (tax, other, money) => `tax ${money(tax)}${other >= 0.5 ? `, savings and benefits ${money(other)}` : ""}`;
+/** Two or more earners on joint W-4s with Step 2 empty and no typed federal tax: each employer may take too little. */
+export const twoJobsW4 = (d) => (d.people ?? []).filter((x) => x.federal.from === "estimate" && x.federal.w4.status === "married_joint" && !x.federal.w4.step2).length > 1;
 
 export function render(page, ctx) {
   const { ui, fmt, plan, store } = ctx;
@@ -43,20 +71,24 @@ export function render(page, ctx) {
       ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income" }, "Open Income"))));
     return;
   }
-  for (const n of d.notes) root.append(ui.notice("info", n));
+  // ---------------------------------------------------------------- the answer first (ue-e2 item 3, p2-paycheck-redesign)
+  const twoW4 = twoJobsW4(d);
+  const hero = ui.h("section", { class: "card accent hero" },
+    ui.h("h1", {}, headWords(d, money)),
+    ...d.people.map((p) => ui.h("p", { class: "lede" }, earnerWords(p, money, d.people.length))),
+    // two jobs on joint W-4s with Step 2 empty: one amber line where the answer is, the rest one tap away (How this is worked out)
+    // its way on is the notice's own outlined 44 px button (e2-P9: "Check it" was a 68 by 19 link in the sentence)
+    twoW4 ? ui.notice("warn", "Two jobs: your employers may take too little tax.", { action: { label: "Check my tax", run: () => (ctx.go ? ctx.go("taxes", "withholding") : (location.hash = "#/taxes/withholding")) } }) : null);
+  root.append(hero);
 
   for (const p of d.people) {
     const line = (label, amount, opts = {}) => ui.h("li", { class: opts.total ? "pc-tot" : null }, ui.h("span", {}, label), ui.h("span", {}, `${opts.minus ? "−" : ""}${cents(amount)}`));
     const head = (label) => ui.h("li", { class: "pc-head" }, ui.h("span", {}, label));
-    const every = `${p.paychecksFrom === "assumed" ? "assumed " : ""}${EVERY[p.paychecks] ?? `${p.paychecks} times a year`}`;
     const fedLabel = p.federal.from === "estimate" ? "Federal income tax (estimate)" : p.federal.from === "withholding" ? "Federal income tax (Withholding check)" : "Federal income tax";
     const stateLine = p.state.from === "typed" ? line("State income tax", p.state.amount, { minus: true })
       : p.state.from === "rate" && p.state.amount > 0.005 ? line("State income tax (about)", p.state.amount, { minus: true })
       : p.state.from === "no-tax" ? line("State income tax (none in your state)", 0) : null;
-    const card = ui.card(`${NameOf(p.name)} paycheck`, ui.row(
-      ui.stat("Take-home", money(p.net), p.paychecks === 12 && Math.abs(p.monthly - p.net) < 1 ? `a paycheck, ${every}` : `a paycheck, ${every}; about ${money(p.monthly)} a month`),
-      ui.stat("Pay", money(p.gross), `a paycheck before anything comes out${p.jobs > 1 ? ` (${p.jobs} jobs together)` : ""}`),
-    ), ui.h("ul", { class: "pc-lines" },
+    const stub = ui.h("ul", { class: "pc-lines" },
       line("Pay", p.gross),
       p.pretax.length ? head("Before tax") : null,
       ...p.pretax.map((x) => line(x.label, x.amount, { minus: true })),
@@ -67,38 +99,40 @@ export function render(page, ctx) {
       stateLine,
       p.aftertax.length ? head("After tax") : null,
       ...p.aftertax.map((x) => line(x.label, x.amount, { minus: true })),
-      line("Take-home", p.net, { total: true })),
-    ui.h("p", { class: "pc-say" }, `Of every $100 of pay: $${p.shares.taxes} goes in tax${p.shares.saved ? `, $${p.shares.saved} into savings` : ""}${p.shares.benefits ? `, $${p.shares.benefits} to benefits` : ""}, and $${p.shares.net} reaches your account.`));
+      line("Take-home", p.net, { total: true }));
     const year = [];
     if (p.ssStopsAfter && p.ssStopsAfter < p.paychecks) year.push(`Social Security stops after paycheck ${p.ssStopsAfter} of the year, once this job's pay reaches the year's limit, so the last ${p.paychecks - p.ssStopsAfter} take home about ${money(p.ss)} more.`);
     if (p.extraMedicareFrom && p.extraMedicareFrom <= p.paychecks) year.push(`From paycheck ${p.extraMedicareFrom}, Medicare also takes an extra 0.9% of the pay above $200,000 for the year.`);
     if (p.jobs > 1) year.push(`With ${p.jobs} jobs, each employer takes Social Security on its own pay up to the year's limit; anything paid above it in total comes back on the tax return.`);
     if (p.employer.match > 0.5 || p.employer.hsa > 0.5) year.push(`On top of this, the employer puts ${[p.employer.match > 0.5 ? `${money(p.employer.match)} into the 401(k)` : null, p.employer.hsa > 0.5 ? `${money(p.employer.hsa)} into the HSA` : null].filter(Boolean).join(" and ")} each paycheck, and pays its own ${money(p.employer.payroll)} of Social Security and Medicare.`);
     else year.push(`The employer also pays its own ${money(p.employer.payroll)} of Social Security and Medicare for you each paycheck.`);
-    card.append(ui.h("p", { class: "muted small" }, year.join(" ")));
     const w4Name = W4_STATUSES[p.federal.w4.status];
-    card.append(ui.h("p", { class: "muted small" }, p.federal.from === "estimate"
-      ? `The page works out the federal tax the way payroll does (IRS Publication 15-T), for a W-4 marked "${w4Name}"${p.federal.w4.step2 ? " with the two-jobs box checked" : ""}${p.federal.w4.credits || p.federal.w4.otherIncome || p.federal.w4.deductions || p.federal.w4.extra ? " and the amounts you typed" : ", nothing else filled in"}. Type the figure from your pay stub below to make it exact.`
-      : p.federal.from === "withholding" ? (Math.abs(p.federal.amount - p.federal.estimate) < 0.5 ? `The federal tax is the figure on the Withholding check page, ${cents(p.federal.amount)}; it matches the IRS method for a W-4 marked "${w4Name}".` : `The federal tax is the figure on the Withholding check page; the IRS method gives ${cents(p.federal.estimate)} for a W-4 marked "${w4Name}". Set the W-4 below to use that instead.`) : `The federal tax is the figure from your pay stub; the IRS method gives ${cents(p.federal.estimate)} for the W-4 below.`));
+    const method = p.federal.from === "estimate"
+      ? `The page works out the federal tax the way payroll does (IRS Publication 15-T), for a W-4 marked "${w4Name}"${p.federal.w4.step2 ? " with the two-jobs box checked" : ""}${p.federal.w4.credits || p.federal.w4.otherIncome || p.federal.w4.deductions || p.federal.w4.extra ? " and the amounts you typed" : ", nothing else filled in"}. Type the figure from your pay stub under ${ownFold(p, d.people.length)} to make it exact.`
+      : p.federal.from === "withholding" ? (Math.abs(p.federal.amount - p.federal.estimate) < 0.5 ? `The federal tax is the figure on the Withholding check page, ${cents(p.federal.amount)}; it matches the IRS method for a W-4 marked "${w4Name}".` : `The federal tax is the figure on the Withholding check page; the IRS method gives ${cents(p.federal.estimate)} for a W-4 marked "${w4Name}". Set the W-4 under ${ownFold(p, d.people.length)}, in "More options", to use that instead.`) : `The federal tax is the figure from your pay stub; the IRS method gives ${cents(p.federal.estimate)} for the W-4 you set.`;
     // put this paycheck's federal tax on the Withholding check page, with the pay period that matches the paychecks counted here
     const period = p.federal.period;
-    if (period && p.federal.from !== "withholding" && (!p.federal.onPageMatches || Math.abs((p.federal.onPage ?? 0) - p.federal.amount) > 0.5)) {
-      card.append(ui.row(ui.button(`${p.federal.onPage ? "Update" : "Use"} ${cents(p.federal.amount)} on the Withholding check page`, () => {
+    const send = period && p.federal.from !== "withholding" && (!p.federal.onPageMatches || Math.abs((p.federal.onPage ?? 0) - p.federal.amount) > 0.5)
+      ? [ui.row(ui.button(`${p.federal.onPage ? "Update" : "Use"} ${cents(p.federal.amount)} on the Withholding check page`, () => {
         pending = `The Withholding check page now counts ${cents(p.federal.amount)} of federal tax from each of ${nameOf(p.name)} ${p.paychecks} paychecks.`;
         store.update((q) => { q.taxes = q.taxes ?? {}; q.taxes.withholding = q.taxes.withholding ?? {}; q.taxes.withholding[p.key] = { perPaycheck: Math.round(p.federal.amount * 100) / 100, period }; });
-      }, { class: "secondary" })), ui.h("p", { class: "muted small" }, p.federal.onPage ? `It now has ${cents(p.federal.onPage)}${p.federal.onPageMatches ? "" : " for a different number of paychecks"}.` : "So that page can say whether the year's paychecks cover the year's tax."));
-    } else if (p.federal.from === "withholding" && p.federal.onPage) {
-      // in the same place once it is sent, so nothing slides under the thumb, with the way to the page it went to (CF-6)
-      card.append(ui.h("p", { class: "muted small" }, `Sent to the Withholding check page: ${cents(p.federal.onPage)} a paycheck.`),
-        ui.row(ui.h("a", { class: "btn secondary", href: "#/taxes/withholding" }, "See if your paychecks cover the year's tax")));
-    }
+      }, { class: "secondary" })), ui.h("p", { class: "muted small" }, p.federal.onPage ? `It now has ${cents(p.federal.onPage)}${p.federal.onPageMatches ? "" : " for a different number of paychecks"}.` : "So that page can say whether the year's paychecks cover the year's tax.")]
+      : p.federal.from === "withholding" && p.federal.onPage ? [ui.h("p", { class: "muted small" }, `Sent to the Withholding check page: ${cents(p.federal.onPage)} a paycheck.`)] : [];
+    const taken = p.gross - p.net, tax = p.taxesTotal, other = Math.max(0, taken - tax);
+    const card = ui.card(`${NameOf(p.name)} paycheck`, ui.h("ul", { class: "page-list" },
+      ui.h("li", {}, ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, "Pay")), ui.h("span", { class: "st amount" }, money(p.gross))),
+      ui.h("li", {}, ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, "Taken out"), other >= 0.5 ? ui.h("div", { class: "d" }, takenWords(tax, other, money)) : null), ui.h("span", { class: "st amount" }, money(taken))),
+      ui.h("li", {}, ui.h("span", { class: "body" }, ui.h("div", { class: "t", style: { fontWeight: "700" } }, "Take-home")), ui.h("span", { class: "st amount", style: { fontWeight: "700" } }, money(p.net)))),
+    ui.h("p", { class: "pc-say" }, `Of every $100 of pay: $${p.shares.taxes} goes in tax${p.shares.saved ? `, $${p.shares.saved} into savings` : ""}${p.shares.benefits ? `, $${p.shares.benefits} to benefits` : ""}, and $${p.shares.net} reaches your account.`));
     root.append(card);
-
     // the W-4 and the deductions
     const s = plan.whatIfs?.paycheck?.[p.id] ?? {};
     const fields = [
+      // the three a person is sent here for first (how often paid, the two taxes on the stub); the W-4 and the deductions
+      // under the form's own quiet "More options" (e2-P14: sixteen boxes at once), open by itself when one holds something
       { key: "paychecks", label: "Paychecks a year", type: "select", options: [{ value: "", label: `As on Income (${p.paychecksFrom === "assumed" ? "26 assumed" : p.paychecks})` }, { value: "52", label: "52: every week" }, { value: "26", label: "26: every two weeks" }, { value: "24", label: "24: twice a month" }, { value: "12", label: "12: every month" }] },
-      { key: "federal", label: "Federal income tax on your pay stub, a paycheck", type: "money", min: 0, help: "leave blank to work it out from the W-4 below" },
+      { key: "federal", label: "Federal income tax on your pay stub, a paycheck", type: "money", min: 0, help: "leave blank to work it out from the W-4 under More options" },
+      STATE_FIELD,
       { key: "w4Status", label: "W-4: filing status (Step 1c)", type: "select", options: [{ value: "", label: `As the household files (${W4_STATUSES[d.w4Default] ?? "single"})` }, ...Object.entries(W4_STATUSES).map(([value, label]) => ({ value, label }))] },
       { key: "step2", label: "W-4: the two-jobs box in Step 2 is checked", type: "checkbox" },
       { key: "credits", label: "W-4 Step 3: credits for children and others, a year", type: "money", min: 0 },
@@ -112,19 +146,33 @@ export function render(page, ctx) {
       { key: "commuter", label: "Transit and parking, a paycheck", type: "money", min: 0, help: "leave blank to use Benefits elections" },
       { key: "roth", label: "Roth 401(k), a paycheck", type: "money", min: 0, help: "taken after tax" },
       { key: "afterTax", label: "Other deductions after tax, a paycheck", type: "money", min: 0, help: "union dues, life insurance above $50,000, a loan from the 401(k)" },
-      { key: "state", label: "State income tax on your pay stub, a paycheck", type: "money", min: 0, help: p.state.from === "rate" ? `leave blank to use the State tax page's figure, about ${(p.state.rate * 100).toFixed(2)}% of pay` : p.state.from === "no-tax" ? "your state has no income tax" : "leave blank to use the State tax page under Taxes" },
-    ];
+    ].map((f) => (f === STATE_FIELD ? { key: "state", label: "State income tax on your pay stub, a paycheck", type: "money", min: 0, help: p.state.from === "rate" ? `leave blank to use the State tax page's figure, about ${(p.state.rate * 100).toFixed(2)}% of pay` : p.state.from === "no-tax" ? "your state has no income tax" : "leave blank to use the State tax page under Taxes" }
+      : ["paychecks", "federal"].includes(f.key) ? f : { ...f, more: true }));
     const values = { ...s, paychecks: s.paychecks ? String(s.paychecks) : "", w4Status: W4_STATUSES[s.w4Status] ? s.w4Status : "", step2: !!s.step2 };
     const typed = Object.keys(s).some((k) => s[k] !== null && s[k] !== "" && s[k] !== false && s[k] !== undefined);
-    root.append(ui.h("details", { class: "card fold fold-card", open: openFold === p.id || null }, ui.h("summary", {}, ui.h("h2", {}, w4Title(p.name)), ui.h("span", { class: "fold-status" }, typed ? "yours" : "from the plan"), ui.h("span", { class: "fold-chev" }, "›")),
-      ui.h("p", { class: "muted small" }, "Copy these from the pay stub and the W-4 you gave your employer. Anything left empty comes from the rest of the plan."),
-      ui.form(fields, values, (v) => {
-        openFold = p.id; pending = `${NameOf(p.name)} paycheck saved.`; savedFor = { id: p.id, was: p.net };
-        store.update((q) => {
-          q.whatIfs = q.whatIfs ?? {}; q.whatIfs.paycheck = q.whatIfs.paycheck ?? {};
-          q.whatIfs.paycheck[p.id] = { ...v, paychecks: v.paychecks ? Number(v.paychecks) : null, w4Status: v.w4Status || null, step2: !!v.step2 };
-        });
-      }, { submitLabel: "Save" })));
+    const setN = Object.keys(s).filter((k) => s[k] !== null && s[k] !== "" && s[k] !== false && s[k] !== undefined).length;
+    card.append(ui.h("div", { class: "folds" },
+      part(ctx, { id: `stub-${p.id}`, kind: "item", title: "The whole pay stub", says: "to the cent", body: () => [stub, ...year.map((x) => ui.h("p", { class: "muted small" }, x)), ui.h("p", { class: "muted small" }, method), ...send] }),
+      part(ctx, { id: `w4-${p.id}`, kind: "own", set: typed ? setN : 0, open: openFold === p.id || undefined, holds: fields.map((f) => f.key),
+        body: () => [ui.h("p", { class: "muted small" }, "Copy these from the pay stub and the W-4 you gave your employer. Anything left empty comes from the rest of the plan."),
+          ui.form(fields, values, (v) => {
+            openFold = p.id; pending = `${NameOf(p.name)} paycheck saved.`; savedFor = { id: p.id, was: p.net };
+            store.update((q) => {
+              q.whatIfs = q.whatIfs ?? {}; q.whatIfs.paycheck = q.whatIfs.paycheck ?? {};
+              q.whatIfs.paycheck[p.id] = { ...v, paychecks: v.paychecks ? Number(v.paychecks) : null, w4Status: v.w4Status || null, step2: !!v.step2 };
+            });
+          }, { submitLabel: "Save", moreLabel: "More options: the W-4 and deductions" })] })));
   }
-  root.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/taxes/withholding" }, "Withholding check"), ui.h("a", { class: "btn secondary", href: "#/career/benefits" }, "Benefits elections"), ui.h("a", { class: "btn secondary", href: "#/cashflow/budget" }, "Budget"))));
+  // the notes the page has for the household (W-4s, local tax, bonuses, assumed paychecks): one tap away, said in full
+  const how = parts(ctx, { id: "how", kind: "how", body: () => [
+    ui.h("p", {}, "Take-home is the pay on each paycheck, less what comes out before tax (401(k), health cover and the like), the taxes payroll takes (federal income tax, Social Security, Medicare and your state's), and what comes out after tax. A month is the year's take-home divided by 12."),
+    ...d.notes.map((n) => ui.h("p", {}, n)),
+  ] });
+  if (how) root.append(how);
+  const deeper = links(ctx, [
+    { href: "#/taxes/withholding", ask: "Will my paychecks cover my tax bill?" },
+    { href: "#/career/benefits", ask: "Am I getting everything from my benefits?" },
+    { href: "#/cashflow/budget", ask: "How much can each kind of spending take?" },
+  ]);
+  if (deeper) root.append(deeper);
 }

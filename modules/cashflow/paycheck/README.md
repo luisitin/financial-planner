@@ -144,3 +144,19 @@ Review 2026-11-06 (round 7): "Your paycheck", the fold "Your W-4 and deductions"
 "Roth 401(k), after tax" reads, when nothing is typed for it here, the person's Roth 401(k) rows on Retirement contributions a
 paycheck (a Roth account whose name says 401(k), or whose row has a match: `limitKind`): their yearly amount ÷ paychecks,
 `from: "plan"`. A figure typed here still wins. Rows into a Roth IRA are not taken from pay and are not read.
+
+## The answer first (usability batch ue, track e2, 2026-11-26)
+The page opens with what lands in the bank (`headWords`): one earner "About $1,567 lands in your account each payday.",
+two or more "About $10,799 lands in your account each month." (each earner's month rounded to the dollar as their line says
+it, then added: e2-G4; one word, "account", for both: e2-P11), and one line per earner (`earnerWords`): "Ana takes home
+$2,888 every two weeks (pay $3,900), about $6,257 a month." When two earners are on joint W-4s with Step 2 empty, one amber
+line under it: "Two jobs: your employers may take too little tax." with the notice's own outlined button "Check my tax"
+(Withholding check; e2-P9: it was a 68 by 19 link). Each earner's card: Pay, Taken out (tax and, when there is any, savings and benefits), Take-home, in
+whole dollars, and "Of every $100 ...". One tap away, as more.js parts: "The whole pay stub" (the table to the cent, the
+year's notes, the method and the Withholding check button) and "Set my own numbers" (the W-4 and deductions form, which
+stays open after its Save; e2-P14: it shows Paychecks a year and the federal and state tax on the stub, the boxes a person is
+sent there for, and the W-4 steps and the deductions under the form's own quiet "More options: the W-4 and deductions",
+which opens by itself when one of them holds something); "How this is worked out" holds the page's notes in full. The words
+name that fold as it is called (`ownFold`, e2-P6): 'under "Set my own numbers"' (with two earners, 'under ... Ana's
+paycheck'); compute's note quoting `w4Title` is said with the page's title in the view (compute is unchanged). "More on this" asks questions.
+No figure changed (tests/ue-e2-invariance.test.mjs).

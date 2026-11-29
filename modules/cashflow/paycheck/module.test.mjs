@@ -293,3 +293,21 @@ test("Review 2026-11-06 (round 7): the notes and the W-4 fold say you/your for t
   assert.ok(compute(me({ acct: 5000, care: 150 }), { today: NOV }).notes.some((n) => n.startsWith("Your child care account takes 5,000 out of pay this year, but only 1,800 of care")));
   assert.ok(!compute(me({ acct: 5000, care: 0 }), { today: NOV }).notes.some((n) => /\bMe's\b|\bMe (is|has)\b/.test(n)));
 });
+
+test("S11 (R17): after a save in an earner's \"Set my own numbers\", only that part is open; the answer leads the page (ue-e2)", async () => {
+  const { renderPage, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const VIEW = new URL("./view.js", import.meta.url).href;
+  const states = (root) => Object.fromEntries(root.all().filter((e) => e.tagName === "DETAILS").map((e) => [e.dataset.part, !!e.open]));
+  const first = await renderPage(VIEW, familyPlan(TODAY), TODAY);
+  const h1 = first.root.all().find((e) => e.tagName === "H1");
+  assert.ok(/^About \$[\d,]+ lands in your account each month\.$/.test(textOf(h1)), textOf(h1));
+  const was = states(first.root);
+  assert.ok(Object.values(was).every((v) => !v), "every part shut at first");
+  const f = first.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "w4-p-ana").all().find((e) => e.tagName === "FORM");
+  f.all().find((e) => e.getAttribute("name") === "federal").value = "250";
+  f.dispatch("submit");
+  assert.equal(first.saved.length, 1);
+  const next = await renderPage(VIEW, first.saved[0], TODAY);
+  assert.deepEqual(states(next.root), { ...was, "w4-p-ana": true }, "only the part saved in is open");
+  assert.ok(next.text().includes("Ana's paycheck saved: take-home is now"), "the green line names the new take-home");
+});

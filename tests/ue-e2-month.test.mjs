@@ -64,3 +64,26 @@ test("Budget (2): \"Use all N as my budget\" adds every suggestion in one change
   const uses = r.root.all().filter((e) => e.tagName === "BUTTON" && textOf(e) === "Use it");
   assert.ok(uses.length > 0 && uses.every((b) => b.dataset?.taps === "repeat"), "every Use it takes a quick second tap");
 });
+
+// ---------------------------------------------------------------- 3. Paycheck: the answer first, whole dollars
+test("Paycheck (3): the headline is what lands in the bank, one line per earner in whole dollars; the W-4 warning is one amber line; the stub and the form are one tap away", async () => {
+  const { headWords, earnerWords, takenWords } = await import("../modules/cashflow/paycheck/view.js");
+  const fmt = await import("../core/format.js");
+  const money = (n) => fmt.money(Math.round(n));
+  const ana = { name: "Ana", net: 2887.74, gross: 3900, monthly: 6257.1, paychecks: 26, paychecksFrom: "period" };
+  const me = { name: "Me", net: 4541.53, gross: 5200, monthly: 4541.53, paychecks: 12, paychecksFrom: "period" };
+  assert.equal(headWords({ people: [me] }, money), "About $4,542 lands in your account each payday.");
+  assert.equal(headWords({ people: [ana, me] }, money), "About $10,799 lands in your account each month.");
+  assert.equal(earnerWords(ana, money, 2), "Ana takes home $2,888 every two weeks (pay $3,900), about $6,257 a month.");
+  assert.equal(earnerWords(me, money, 2), "You take home $4,542 every month (pay $5,200).");
+  assert.equal(earnerWords(ana, money, 1), "Take-home $2,888 every two weeks from pay of $3,900, about $6,257 a month.");
+  assert.equal(takenWords(542, 470, money), "tax $542, savings and benefits $470");
+  const r = await renderPage(url("paycheck"), familyPlan(T), T);
+  const t = r.text();
+  assert.ok(t.indexOf("lands in your account each month") < t.indexOf("Two jobs: your employers may take too little tax."), "the answer before the warning");
+  assert.ok(shutParts(r.root).some((d) => textOf(d).includes("W-4 Step 4(b)")), "the W-4 boxes are inside a shut part");
+  const shut = shutParts(r.root).map((d) => textOf(d)).join(" ");
+  assert.ok(shut.includes("$3,900.00") && shut.includes("These paychecks assume both W-4s"), "the stub with cents and the long W-4 note wait one tap away");
+  // (the form's own "More options" line is the kit's, ui.form's `more: true`: e2-P14)
+  assert.equal(r.root.all().filter((e) => e.tagName === "DETAILS" && !e.dataset?.part && !/\bform-more\b/.test(e.className || "")).length, 0, "no fold drawn by hand");
+});
