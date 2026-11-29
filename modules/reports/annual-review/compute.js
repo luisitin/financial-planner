@@ -30,7 +30,7 @@ export const defaultYear = (today) => (Number(today.slice(5, 7)) <= 2 ? Number(t
  *     `out` and `cardMonths` says it per card with its months and its first line ever (`first`, null when it has no lines at
  *     all), 2026-11-02; `gaps`: the income statement's `missing` reasons for the
  *     year's months, grouped: the days an account's files miss, which the totals leave out (re-check 2026-11-02)),
- *   goals: { reached: [names], open: [{ name, status }] }, health: { score, band } | null,
+ *   goals: { reached: [names], open: [{ name, status }] }, health: { score, band, notYet? ("spending" | "parts": Plan health shows no score yet, and why) } | null,
  *   ahead: { year, moments: [{ date, title, icon }], steps: [{ title, detail }] },
  *   path?: { at, years, now, expected, ahead, side, monthly, months } (gap #35, balance/net-worth/path.js `against`: today's savings
  *     against the path a plan kept at least six months ago drew; only for the year a review of today is about, and the key is
@@ -93,7 +93,8 @@ export function compute(plan, params = {}) {
   return {
     ready: true, missing: [], year, today, partial,
     reviews: { count: reviews.length, months: reviews }, netWorth, money, categories, goals,
-    health: h.ready ? { score: h.score, band: h.band } : null,
+    // notYet: the Plan health page shows no score yet (no spending, or two parts not measured; p1-02), so neither does the review
+    health: h.ready ? { score: h.score, band: h.band, ...(h.notYet ? { notYet: h.notYet.spending ? "spending" : "parts" } : {}) } : null,
     ahead: { year: nextYear, moments: tl.ready ? tl.events.filter((e) => e.year === nextYear).map((e) => ({ date: e.date, title: e.title, icon: e.icon })) : [], steps },
     ...(path ? { path } : {}),
     // smart guesses C8: today's net worth rests on balances that are our guesses (only then; ../guess-marks.js)

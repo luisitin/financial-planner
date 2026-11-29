@@ -77,3 +77,13 @@ the comparison is about the balances on file and from which day, and the figure 
 A figure this report prints that rests on our guesses is marked "(our guess)", "(partly our guesses)" or "(our estimate)"
 (`../guess-marks.js`, report-kit `marked`; the rules and words are in reports/plan-summary/README.md, "Our guesses, marked").
 The compute's `ours` key (the export's "Our guesses" file) is there only while one is, so a plan with no guess is unchanged.
+
+## Before there is anything to review (usability review 2026-11-26, p12-02)
+
+With no account and no bank file the page is the reports' gate: (words since the fix round below) "Your year in review", "Your yearly review needs the
+basics first: your accounts on the Net worth page." and one filled "Add what you own ›"; no year chips, no print button,
+no score. While Plan health shows no score yet (`health.notYet`: "spending" or "parts", from the score's new `notYet`)
+the opening says "The plan's health score: not yet (it needs what you spend)." instead of a number.
+
+Fix round (c3 P18): one name on the screen, the page's title: the gate's heading is "Annual review pack" and its line "This
+review needs the basics first: your accounts on the Net worth page."

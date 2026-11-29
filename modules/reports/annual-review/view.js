@@ -7,6 +7,8 @@ import { theCard, monthsWords, shortDate } from "../../transactions/ledger/compu
 import { sentenceOf, staleWords } from "../../balance/net-worth/path.js";
 
 let year = null;   // the year picked on this device
+/** What the page says while there is nothing to review (p12-02). */
+export const GATE = "This review needs the basics first: your accounts on the Net worth page.";
 
 export function render(page, ctx) {
   const { ui, fmt, plan, store } = ctx;
@@ -31,6 +33,14 @@ export function render(page, ctx) {
   settleReport(ctx.computeRemote("reports/annual-review", { today, year }), host, ui, "year in review", (d) => {
     host.replaceChildren();
     if (!d || !d.ready) { host.append(ui.notice("warn", `The review needs ${(d?.missing ?? []).join(", ")}.`)); return; }
+    // nothing to review yet: no account and no bank file. The same gate as the other reports, one button, no print and no
+    // score (review 2026-11-26, p12-02: "The plan's health today: 0 out of 100 (needs work)" under a filled Print on an empty plan)
+    if (!(plan.accounts ?? []).length && !(plan.transactions ?? []).length) {
+      host.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Annual review pack"),   // (one name on the screen, the page's own title; c3 fix P18)
+        ui.h("p", { class: "lede" }, GATE),
+        ui.row(ui.h("a", { class: "btn", href: "#/balance/net-worth" }, "Add what you own \u203a"))));
+      return;
+    }
     const thisYear = Number(today.slice(0, 4));
     host.append(ui.h("div", { class: "chips", role: "group", "aria-label": "Year" }, [thisYear, thisYear - 1].map((y) => ui.h("button", { type: "button", class: `chip${d.year === y ? " on" : ""}`, "aria-pressed": d.year === y ? "true" : "false", onClick: () => { year = y; store.update(() => {}); } }, y === thisYear ? `${y} so far` : String(y)))));
     const { wrap, sheet } = reportFrame(ui, { title: `${d.year} in review` });
@@ -44,7 +54,7 @@ export function render(page, ctx) {
           : `Net worth went from ${money(nw.first.netWorth)} on ${longDate(nw.first.date)} to ${money(nw.last.netWorth)} ${nw.last.live ? "today" : `on ${longDate(nw.last.date)}`}: ${Math.abs(nw.change) < 0.5 ? "no change" : `${nw.change >= 0 ? "up" : "down"} ${money(Math.abs(nw.change))}`}.${nw.lastSaved ? ` (The last total saved that year is from ${longDate(nw.lastSaved)}.)` : ""}`,
         m ? `${money(m.in)} came in and ${money(m.out)} went out${m.rate !== null ? `; ${fmt.pct(m.rate, 0)} of it was kept` : ""}.${cardSay(m)}${gapSay(m)}` : "",
         `${d.reviews.count} of ${monthsIn} ${monthsIn === 1 ? "month" : "months"} ${d.reviews.count === 1 ? "was" : "were"} reviewed.`,
-        d.health ? `The plan's health today: ${d.health.score} out of 100 (${d.health.band.toLowerCase()}).` : "",
+        d.health ? (d.health.notYet ? `The plan's health score: not yet (${d.health.notYet === "spending" ? "it needs what you spend" : "two of its parts cannot be worked out yet"}).` : `The plan's health today: ${d.health.score} out of 100 (${d.health.band.toLowerCase()}).`) : "",
       ].filter(Boolean).join(" ")));
     if (nw) sheet.append(section(ui, "Net worth",
       figs(ui, [nw.first ? [`On ${longDate(nw.first.date)}`, money(nw.first.netWorth)] : null, [marked(nw.last.live ? "Today" : `On ${longDate(nw.last.date)}`, d.ours?.netWorth), money(nw.last.netWorth)], nw.change === null ? null : ["Change", `${nw.change >= 0 ? "+" : "-"}${money(Math.abs(nw.change))}`, nw.change >= 0 ? "good" : "bad"]].filter(Boolean)),

@@ -179,3 +179,23 @@ test("Plan health page: Sam half way through reads 'No score yet', no ring, no '
   assert.doesNotMatch(r.text, /out of 100|Needs work/);
   assert.deepEqual(r.filled, ["Add what goes out ›"]);
 });
+
+// ---- 6. p12-02: the yearly review waits for the basics, and never prints a score Plan health withholds -------------------------
+import { GATE } from "../modules/reports/annual-review/view.js";
+import { compute as annualOf } from "../modules/reports/annual-review/compute.js";
+test("Year in review: an empty plan gets the reports' gate, one button, no print, no score", async () => {
+  const r = await drawn("reports/annual-review", null);
+  assert.equal(GATE, "Your yearly review needs the basics first: your accounts on the Net worth page.");
+  assert.match(r.text, /^Your year in review Your yearly review needs the basics first: your accounts on the Net worth page\. Add what you own ›/);
+  assert.doesNotMatch(r.text, /out of 100|Print/);
+  assert.deepEqual(r.filled, ["Add what you own ›"]);
+});
+test("Year in review: Sam half way through reads 'not yet' for the health score; the Garcia family keeps its number", async () => {
+  assert.equal(annualOf(samMid(), { today: T, year: 2026 }).health.notYet, "spending");
+  const r = await drawn("reports/annual-review", samMid());
+  assert.match(r.text, /The plan's health score: not yet \(it needs what you spend\)\./);
+  assert.doesNotMatch(r.text, /out of 100/);
+  const f = annualOf(fam(), { today: T, year: 2026 });
+  assert.equal(f.health.notYet, undefined);
+  assert.match((await drawn("reports/annual-review", fam())).text, /The plan's health today: \d+ out of 100/);
+});
