@@ -45,7 +45,7 @@
   "investments/limits": {"plan":{"words":280,"figs":23}},
   "investments/risk": {"plan":{"words":200,"figs":15},"empty":{"words":170,"figs":11,"tiles":4}},
   "overview/alerts": {"plan":{"words":270},"empty":{"words":120}},
-  "overview/benchmarks": {"plan":{"words":340,"figs":28}},
+  "overview/benchmarks": {"plan":{"words":250,"figs":23}},
   "overview/dashboard": {"plan":{"words":150,"figs":10}},
   "overview/guide": {"plan":{"words":310},"empty":{"words":240}},
   "overview/monthly-review": {"plan":{"words":210}},

@@ -47,7 +47,7 @@ test("n04: months are whole numbers (one decimal only under 2), never '11.0' or 
   assert.equal(monthsText(11.04), "11"); assert.equal(monthsText(6), "6"); assert.equal(monthsText(0.9), "0.9"); assert.equal(monthsText(1.96), "2"); assert.equal(monthsText(120), "100+");
   assert.equal(monthsWords(1), "1 month"); assert.equal(monthsWords(6.0), "6 months"); assert.equal(monthsWords(0.86), "0.9 months");
   const t = await text("overview/benchmarks");
-  assert.match(t, /aim 6 months/);
+  assert.match(t, /aim 6 months/i);   // (ud/d3 P12: the bar's label under it, a capital first)
   assert.doesNotMatch(t, /\b\d+\.0 months?\b/);
 });
 

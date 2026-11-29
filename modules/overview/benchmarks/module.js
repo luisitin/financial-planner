@@ -5,7 +5,7 @@ import { render } from "./view.js";
 export default {
   id: "benchmarks",
   group: "overview",
-  title: "How am I doing",
+  title: "How am I doing?",
   icon: "📏",
   order: 50,
   version: 1,

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- [design:claude-b] "How am I doing?" leads with one sentence ("Compared with households your age and the usual rules of thumb. A compass, not a grade."), its bars say "typical household your age: $155,600" and "2.2 years of pay" (the invented family), nothing saved reads "nothing saved yet", and the sources are said once at the foot under "Where these numbers come from"; an empty page's button reads "Add your birth date".
 - [design:claude-b] "Will my savings last?" on Quick answers says its answer plainly first: with $400,000 saved and $2,500 a month for 30 years, "Probably not. $2,500 a month ran out before 30 years in 51 of the 69 30-year periods since 1928."; the line after it is green only when the answer is good ("Saved. It lasted in all 69 periods."), otherwise a plain "Worked out from your numbers."; "stretches" are now "periods".
 - [design:claude-b] Quick answers: each of your plan's answers is now the question with its answer in bold under it ("Will my money last?" / "The money lasts"; "What will I owe in tax this year?" / "Owe about $5,253 in April" for the invented family), so the page's own tool, "Will my savings last?", starts on the first screen.
 - [design:claude-b] The monthly check-in reads "Your October check-in" (never broken at "check-"), its steps say "Add this month's bank file (optional)", "Sort the new transactions (optional)" and "Compare spending with your budget (optional)", the month chips are labelled "Which month" with the older month first, and a done step shows a green tick and "Done".

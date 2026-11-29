@@ -184,7 +184,7 @@ test("C10 plain words: housing and debt rows lead with what they are, then the s
   // the page: "These comparisons", never "Benchmarks are"
   const { pageText } = await import("../../../qa/fixtures/fake-dom.mjs");
   const t = await pageText(new URL("./view.js", import.meta.url), familyPlan(), TODAY);
-  assert.match(t, /These comparisons are a compass, not a grade/); assert.doesNotMatch(t, /Benchmarks are/);
+  assert.match(t, /Compared with households your age and the usual rules of thumb\. A compass, not a grade\./);   // (ud/d3 p1-19: one plain sentence) assert.doesNotMatch(t, /Benchmarks are/);
 });
 
 // --- critic C10 #3 (2026-11-13): the homeowner's grey line under Debt payments says which line ("usual line" alone did not) -----------
@@ -199,4 +199,41 @@ test("critic C10 #3: the debt row's grey line names the 36% line, for a family a
   assert.equal(dt.source, LINE);
   assert.match(dt.sentence, /^Loan and card payments \(\$[\d,]+ a month\) are \d+% of income before tax; under 36% is comfortable\.$/);
   for (const x of rc.items) assert.doesNotMatch(x.source, /usual line\b/, x.id);
+});
+
+// ---- ud/d3 (2026-11-26, p1-19): one sentence under the answer, figures in words, the sources once at the foot ----
+test("S11: there is nothing to save on this page; drawing it and opening its one part writes nothing to the plan", async () => {
+  const { renderPage } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const r = await renderPage(new URL("./view.js", import.meta.url), familyPlan(), TODAY);
+  const parts = r.root.querySelectorAll("details");
+  assert.equal(parts.length, 1);
+  for (const d of parts) d.setAttribute("open", "");
+  assert.equal(r.saved.length, 0);
+});
+
+test("ud/d3 p1-19: 'How am I doing?', plain sentence, typical household, years of pay, sources once in 'Where these numbers come from'", async () => {
+  const mod = (await import("./module.js")).default;
+  assert.equal(mod.title, "How am I doing?");
+  const { renderPage } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const r = await renderPage(new URL("./view.js", import.meta.url), familyPlan(), TODAY);
+  const t = r.text();
+  assert.match(t, /Compared with households your age and the usual rules of thumb\. A compass, not a grade\./);
+  assert.doesNotMatch(t, /Against families whose head is|\d\.\dx pay\b/);
+  assert.match(t, /Typical household your age: \$155,600/);
+  // (ud/d3 P12: the sentence in the same words, the bar's labels in text that follows Text size)
+  assert.match(t, /About 1\.8 times what a typical household your age has \(\$155,600\): half have less, half more\./);
+  assert.doesNotMatch(t, /the median for families whose head/);
+  assert.match(t, /Aim 2\.2 years of pay/);
+  const parts = r.root.querySelectorAll("details");
+  assert.equal(parts.length, 1);
+  assert.match(textOfPart(parts[0]), /^Where these numbers come from/);
+  // each source said once, and only inside the part
+  assert.equal(t.split("Fidelity's savings guideline").length - 1, 1);
+});
+const textOfPart = (el) => (el.textContent ?? "").replace(/\s+/g, " ").trim();
+
+test("ud/d3 p1-19: nothing saved is said in words on the bar, never '0.0x pay'", async () => {
+  const fs = await import("node:fs");
+  const view = fs.readFileSync(new URL("./view.js", import.meta.url), "utf8");
+  assert.ok(view.includes('"you: nothing saved yet"') && view.includes('"you: nothing going in yet"'));
 });

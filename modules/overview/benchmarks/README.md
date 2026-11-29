@@ -1,4 +1,4 @@
-# How am I doing  (`overview/benchmarks`)
+# How am I doing?  (`overview/benchmarks`)
 
 **Status:** usable (phase 9)
 **Purpose:** Your net worth against families of your age, your retirement savings against the usual guideline for your age, and the rules of thumb for saving, cash, housing and debt.
@@ -128,3 +128,12 @@ empty Work 401(k)), and Quick answers' "Am I saving enough?" repeated it. When t
 retirement/projection's `retirementUnknown` holds, the clause is left out: the row keeps the rule of thumb's own sentence ("$0 a
 year goes into retirement accounts, employer money included: 0% of pay. The usual aim is 15%."). A short plan with savings
 still says it. No figure or verdict changes.
+
+## First view in plain words (ud/d3, p1-19, 2026-11-26)
+The page is "How am I doing?". Under the answer ("Ahead on 3 of 6") one sentence: "Compared with households your age and the
+usual rules of thumb. A compass, not a grade." Each card is its title, its pill, its bar and its sentence; the bar says
+"typical household your age: $155,600" (not "median"), multiples as "2.2 years of pay" (not "2.2x pay"), and a zero in
+words ("you: nothing saved yet", "you: nothing going in yet"). The source lines are said once, at the foot, in one part
+"Where these numbers come from" (core/ui/more.js part, kind more, its own card); the age band of the survey goes there. The
+empty page's button is "Add your birth date ›". compute.js unchanged (its sentences still name "the median for families whose
+head is ...": not changed here; see ud/d3 build.md "not done").

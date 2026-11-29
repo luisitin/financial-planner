@@ -61,7 +61,9 @@ test("D3: months of cash are whole numbers (one decimal only under 2) on Benchma
   for (const [p, t] of Object.entries(out)) { assert.ok(!/\d+\.\d months of the bills/.test(t) || /\b[01]\.\d months of the bills/.test(t), `${p}: ${/\d+\.\d months of the bills/.exec(t)?.[0]}`); }
   assert.match(out["overview/benchmarks"], /covers 26 months/);
   assert.match(out["overview/health-score"], /covers 26 months/);
-  assert.match(out["overview/next-best-action"], /covers 26 months/);
+  // (ud/d3 p1-09: a done step of the order shows "Done", its sentence is on the page it opens; the sentence itself keeps the words)
+  const { compute: nbaOf } = await import("../modules/overview/next-best-action/compute.js");
+  assert.ok(nbaOf(plan, { today: T }).steps.some((s) => /covers 26 months/.test(s.detail)), "the order's cushion step says 26 months");
   for (const f of ["modules/overview/alerts/compute.js", "modules/overview/health-score/compute.js", "modules/overview/next-best-action/compute.js", "modules/debt/ratios/view.js"]) assert.ok(!/Math\.round\([^)]*\* 10\) \/ 10\}? months/.test(src(f)), f);
   // monthsNear (core/words.js): the same words, with one decimal only when months short of the target would round up to it
   // (stress test 2026-11-11, j-first-family/x-2: "3 months" beside "Aim for 3")
