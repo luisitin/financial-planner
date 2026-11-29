@@ -20,7 +20,8 @@ export function groupNamesWords(names, max = 4) {
   const sep = shown.some((x) => x.includes(",")) ? "; " : ", ";
   return `${list.slice(0, -1).join(sep)}${list.length > 2 && sep === "; " ? ";" : ""} and ${list[list.length - 1]}`;
 }
-import { missingCard, fillCard, registryOf, sayNotice } from "../../overview/guesses/view.js";
+import { missingCard, registryOf, sayNotice, undoOf } from "../../overview/guesses/view.js";
+import { useFillGuesses } from "../../overview/guesses/compute.js";
 import { progress } from "../../../core/ui/spark.js";
 import { part, parts } from "../../../core/ui/more.js";
 import { periodChips, foldStatus, expenseMoreWords, guessCategory, savedWords, removeWithUndo, placeNote, undoWhole, rewriteWords } from "./short-form.js";
@@ -88,6 +89,8 @@ export function oneNumberWords(before, after, o, money) {
   const goals = o.mode === "left" && o.amount > 0 && o.goals >= 1 ? ` Your goals take ${money(o.goals)} of it, so the top of the page will say ${money(Math.max(0, o.after ?? o.amount - o.goals))} left over.` : "";
   return { text: `Your bills add up to ${money(o.now)} a month. ${aim}, ${what}${goals}`, button: one ? "Add that line" : "Change them" };
 }
+/** The empty page's one sentence: "People like you (one adult renting in Texas on about $48,000 a year) spend about $2,910 a month." */
+export const emptyWords = (spend, money) => `People like you (${spend.who}) spend about ${money(spend.total)} a month${spend.mortgage ? ", besides the mortgage" : ""}.`;
 /** What the list adds up to: { lines (counted this month), monthly (the headline's figure), notNow (ended, not yet, one time) }. */
 export function linesTotal(d, debtRows = []) {
   const counted = d.items.filter((x) => x.active && x.period !== "once").length;
@@ -349,26 +352,34 @@ export function render(root, ctx) {
   // expense" both filled on one first view)
   let offered = false;
   if (d.count === 0) {
-    root.append(ui.h("section", { class: "card accent hero" },
-      ui.h("h1", {}, "What goes out?"),
-      ui.h("p", { class: "lede" }, "Add your regular expenses: rent or mortgage, utilities, groceries, insurance, the car, subscriptions. Rough numbers are fine to start."),
-      ui.h("p", { class: "muted small" }, "Mark each one as something you must pay or something that is nice to have. That split is what the emergency-fund and retirement pages use."),
-    ));
-    // not sure what you spend? our guesses for the rows, one tap (spec 11.4's spending case; with a debt it left out too, the
-    // same card as the Dashboard's, so both say the same figures; "Not now" there hides it there only; C7 UX review 8)
+    // one start (p2-expenses-empty-four-starts, 2026-11-26): one heading, one sentence with what households like this one spend
+    // (our estimator, the figure the Dashboard's card gives), one filled "Start with $X", one outlined "I'll type my own bills",
+    // and one quiet row for a month known only by what is left over. Nothing is written before a tap.
     let offer = null;
-    if (gOpts) { try { offer = fillOffers(plan, { ...gOpts, ignoreLater: true }); } catch { offer = null; } }
-    if (!offer?.some((x) => x.case === "spend")) offer = null;
-    // a goal's amount left blank (C5) is never offered beside the spending here: with one in the offer, the card offers the
-    // spending alone (`only: "spend"`, so its tap writes nothing else); the goal and any debt stay on the Dashboard's card and
-    // Our guesses for you (C5 hand-off N4, C4). Without one, the Dashboard's card as before (C7 UX review 8)
-    if (offer?.some((x) => x.case === "goal")) { try { offer = fillOffers(plan, { ...gOpts, ignoreLater: true, only: "spend" }); } catch { offer = null; } if (!offer?.length) offer = null; }
+    if (gOpts) { try { offer = fillOffers(plan, { ...gOpts, ignoreLater: true, only: "spend" }); } catch { offer = null; } }
+    const spend = offer?.find?.((x) => x.case === "spend") ?? null;
+    offered = !!spend;
     if (missingSaid) { root.append(sayNotice(ctx, missingSaid, (kind, text, undo = null) => { missingSaid = { kind, text, undo }; })); missingSaid = null; }
-    { const mp = monthPart(); if (mp) root.append(part(ctx, { ...mp, card: true })); }
-    const spendOnly = offer?.length === 1;
-    offered = !!offer;
-    if (offer) root.append(fillCard(ctx, offer, { reg, today: fmt.today(), only: spendOnly ? "spend" : null, ignoreLater: true, title: spendOnly ? "Not sure what you spend?" : null,
-      say: (kind, text, undo = null) => { missingSaid = { kind, text, undo }; }, onMine: () => { if (!showForm) { showForm = true; drawForm(); } formHost.scrollIntoView?.({ behavior: "smooth", block: "start" }); formHost.querySelector?.("input")?.focus?.(); } }));
+    const mine = () => { if (!showForm) { showForm = true; drawForm(); } formHost.scrollIntoView?.({ behavior: "smooth", block: "start" }); formHost.querySelector?.("input")?.focus?.(); };
+    const m0 = (v) => fmt.money(Math.round(v), cur);
+    root.append(ui.h("section", { class: "card accent hero" },
+      ui.h("h1", {}, "What goes out each month?"),
+      ui.h("p", { class: "lede" }, spend ? emptyWords(spend, m0) : "Add what you pay: rent, bills, groceries, the car. Rough numbers are fine to start."),
+      spend ? ui.row(
+        ui.button(`Start with ${m0(spend.total)}`, () => {
+          missingSaid = { kind: "ok", text: `Saved: about ${m0(spend.total)} a month of spending is counted now, as our guesses. Tap any line below to type what you really pay.`, undo: undoOf(plan) };
+          store.update((draft) => { useFillGuesses(draft, { ...gOpts, ignoreLater: true, only: "spend" }); });
+        }),
+        ui.button("I'll type my own bills", mine, { class: "secondary" })) : null));
+    // the quiet rows: a month known only by what is left over, and how the typical figure is made up
+    const mp = monthPart();
+    // (its own id: an explanation opened here is not remembered open on the full page after Start: c2-P15)
+    const how = spend?.rows?.length ? { id: "how-typical", kind: "how", says: `${spend.rows.length} kinds`, body: [
+      ui.h("p", {}, `Our guess is what households like yours spend (${spend.who}), kind by kind. Nothing is counted until you tap Start, and every line can be changed after.`),
+      ui.h("ul", { class: "page-list" }, spend.rows.map((r) => ui.h("li", {}, ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, r.row === "housing" && spend.mortgage ? `${r.label} (not the mortgage)` : r.label)), ui.h("span", { class: "st amount" }, m0(r.value)))))] } : null;
+    // the shortcut first, then how the figure is made up (c2-P9); titled for both its chips, left over or the month in all (c2-P15)
+    const card = partsInOrder(mp ? { ...mp, title: "Give one total instead", says: "" } : null, how);
+    if (card) root.append(card);
   } else {
     root.append(ui.card(null, ui.row(
       ui.stat("Going out each month", fmt.money(d.monthly, cur), d.guessedMonthly > 0 ? (d.monthly - d.guessedMonthly < 5 ? "all of it our guesses for now" : `about ${fmt.money(Math.round(d.guessedMonthly / 10) * 10, cur)} of it our guesses for now`) : `${fmt.money(d.yearly, cur)} a year`),
@@ -512,13 +523,16 @@ export function render(root, ctx) {
         if (undo) pending = { text: `${x.name} removed.`, undo, name: x.name, id: x.id, at: { after: before } };
       }, { class: "danger" })) : null);
   };
-  const drawForm = () => {
+  let refit = null;   // the empty page's form card shows only once it holds something
+  const drawForm = () => { drawForm0(); refit?.(); };
+  const drawForm0 = () => {
     formHost.innerHTML = "";
     if (backNote) formHost.append(backNote);
     // opened from another page with a way back: after Cancel (or with no save) that way back is still offered
     else if (backMod && landedHere) formHost.append(ui.h("div", { class: "row", style: { marginBottom: "12px" } }, ui.h("a", { class: "btn secondary", href: `#/${backKey}` }, `Back to ${backMod.title} ›`)));
     if (!showForm) {
-      formHost.append(ui.button(d.count > 0 ? "+ Add another expense" : "+ Add an expense", () => { closeEdit?.(); showForm = true; drawForm(); }, { class: "secondary" }));
+      // (an empty page that offers our figure has "I'll type my own bills" in its hero: no second way to the same form)
+      if (d.count > 0) formHost.append(ui.button("+ Add another expense", () => { closeEdit?.(); showForm = true; drawForm(); }, { class: "secondary" }));
       return;
     }
     formHost.append(buildForm(null, { onCancel: (d.count > 0 || offered) ? () => { showForm = false; drawForm(); } : null }));
@@ -596,6 +610,9 @@ export function render(root, ctx) {
     root.append(out, card);
   } else {
     formCard.append(out, formHost);
+    // (an empty card says nothing: it shows once it holds the form or a line)
+    const fit = () => { formCard.style.display = (formHost.childNodes?.length || out.childNodes?.length) ? "" : "none"; };
+    fit(); refit = fit;
     root.append(formCard);
   }
   root.append(ui.h("style", {}, "[data-page='cashflow/expenses'] .st.amount { text-align: right; } [data-page='cashflow/expenses'] .ex-sec h3 { margin: 4px 0 0; font-size: var(--fs); } [data-page='cashflow/expenses'] .ex-row-link { display: flex; gap: 12px; align-items: flex-start; width: 100%; color: inherit; text-decoration: none; min-height: 44px; } [data-page='cashflow/expenses'] .ex-total { margin: 4px 0 0; text-align: right; } [data-page='cashflow/expenses'] .chips .chip.on { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); }"));

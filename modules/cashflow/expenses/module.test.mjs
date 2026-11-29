@@ -442,7 +442,9 @@ test("N4/C4: with a goal's amount in the offer, Expenses offers the spending alo
     render(root, { ui, fmt: { ...fmt, today: () => D }, plan: p, modules, isReady: (m) => m.status !== "planned", features: { enabled: () => true }, route: { query: {}, rest: [] }, go() {}, announce() {},
       computeOf: (key, params = {}) => modules.get(key)?.compute?.(p, { today: D, ...params }) ?? null, store: { get: () => p, update(fn) { const d = structuredClone(p); fn(d); saved.push(d); } } });
     const card = (t) => root.querySelectorAll("section").find((s) => s.querySelectorAll("h2").some((h) => textOf(h).trim() === t)) ?? null;
-    return { root, saved, card };
+    // (uc-c2 item 4, 2026-11-26: the empty page has one start, in its hero: "Start with $X", always the spending alone)
+    const hero = () => root.querySelectorAll("section").find((s) => s.querySelectorAll("h1").some((h) => textOf(h).trim() === "What goes out each month?")) ?? null;
+    return { root, saved, card, hero };
   };
   // income, nothing owed, and a college goal (one per child) whose amount was left blank: the offer holds the spending and the goals
   const p = jordan(D);
@@ -451,10 +453,10 @@ test("N4/C4: with a goal's amount in the offer, Expenses offers the spending alo
   assert.deepEqual([...new Set(G.fillOffers(p, { ...OPTS, ignoreLater: true }).map((x) => x.case))], ["spend", "goal"]);
   const pg = draw(p);
   assert.equal(pg.card("Fill in what you skipped"), null, "no goal amount among the bills");
-  const c = pg.card("Not sure what you spend?");
+  const c = pg.hero();
   assert.ok(c, "the spending alone");
   assert.doesNotMatch(textOf(c), /college|goal/i);
-  c.querySelectorAll("button").find((b) => b.textContent.trim() === "Use these guesses").click();
+  c.querySelectorAll("button").find((b) => /^Start with \$[\d,]+$/.test(b.textContent.trim())).click();
   const after = pg.saved.at(-1);
   assert.ok(after.expenses.some((x) => x.id.startsWith("setup-x-")), "the spending is written");
   assert.deepEqual(after.goals, p.goals, "the goal amounts are not");
@@ -465,7 +467,7 @@ test("N4/C4: with a goal's amount in the offer, Expenses offers the spending alo
   assert.deepEqual([...new Set(G.fillOffers(q, { ...OPTS, ignoreLater: true }).map((x) => x.case))], ["debt", "spend", "goal"]);
   const qg = draw(q);
   assert.equal(qg.card("Fill in what you skipped"), null);
-  assert.ok(qg.card("Not sure what you spend?"));
+  assert.ok(qg.hero().querySelectorAll("button").some((b) => /^Start with /.test(b.textContent.trim())));
 });
 
 // ---- C6 review round 2 (2026-11-14) -----------------------------------------------------------------------------------------

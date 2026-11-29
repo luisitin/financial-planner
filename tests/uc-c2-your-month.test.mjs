@@ -224,3 +224,17 @@ test("item 2: on the family's page Save asks first and writes nothing; Add that 
   button(note, "Undo").click();
   assert.deepEqual(L.st.plan.expenses, was, "Undo puts the bills back as they were");
 });
+
+// ---- item 4 (p2-expenses-empty-four-starts): an empty Expenses page has one start ---------------------------------------------
+import { emptyWords } from "../modules/cashflow/expenses/view.js";
+test("item 4: one sentence with the typical figure; on a plan without our estimator the hero says what to do and the form is open", async () => {
+  assert.equal(emptyWords({ who: "one adult renting in Texas on about $48,000 a year", total: 2910 }, money), "People like you (one adult renting in Texas on about $48,000 a year) spend about $2,910 a month.");
+  assert.equal(emptyWords({ who: "a couple who own their home", total: 4100, mortgage: true }, money), "People like you (a couple who own their home) spend about $4,100 a month, besides the mortgage.");
+  const V = await import("../modules/cashflow/expenses/view.js");
+  const blank = migrate((await import("../core/schema/migrate.js")).emptyPlan());
+  const S = drawPage(V, blank);
+  const t = S.text();
+  assert.match(t, /What goes out each month\? Add what you pay: rent, bills, groceries, the car\. Rough numbers are fine to start\./);
+  assert.doesNotMatch(t, /What goes out\?|\+ Add an expense|Not sure what you spend/);
+  assert.equal(S.root.all().filter((e) => e.tagName === "FORM").length, 1, "the add form, open");
+});
