@@ -2,8 +2,8 @@ worktree: $SP/uxb/ub/b3/wt
 base (a commit on the shared branch): 43cb4f0
 head when packaged: 7cd5861
 commits above base: 10 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: fa81-8570-97b5-6a0f-7307-1c83-03aa-35ea-497b-caef
+files with unsaved edits: 17 (uncommitted.diff, on top, git apply --index)
+tree: 3c9c-f673-fcb4-56fe-86cb-cd1e-a37e-92af-4997-530c
   7cd5861 Your plan's tests follow its new words and order
   55e7dc7 The retirement-match step asks in plain words
   d4f5ce6 Your plan says the move for goals and the age for retirement

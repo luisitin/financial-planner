@@ -91,6 +91,9 @@ for w in rv/b-scn rv/b-ret rv/b-doc w1/build-place w1/build-taps w1/build-forms 
   [ -e "$SP/$w/.git" ] || { [ -d "$WT/code/$w" ] && mkdir -p "$ST/code/$(dirname "$w")" && cp -r "$WT/code/$w" "$ST/code/$w"; }; done
 # the usability review of 2026-11-26: its scripts, what the reviewers wrote, and each fix batch's notes and unlanded code
 mirror uxb 1 '*.js' '*.py'
+mirror uxb 1 '*-args.json'
+mirror . 1 'land-*.sh' 'land-*.py' pick.sh pick2.sh
+mirror mg 1 union-conflict.py
 mirror uxr/r1 2 '*.md' result.json 'backlog*.json'
 for d in "$SP"/uxb/*/*/; do [ -d "$d" ] || continue; rel="${d#$SP/}"; rel="${rel%/}"; case "$rel" in */base|*/wt) continue;; esac; mirror "$rel" 1 '*.md'; snap "$rel/wt"; done
 for f in retirement-levers-build ux-touch-sweep-harness optional-complexity-design ux-wave1-design handover-cold-read buildlog-details buildlog-impact buildlog-wave2 buildlog-why-verify; do

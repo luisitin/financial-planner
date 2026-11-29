@@ -1,6 +1,6 @@
-# Manifest (2026-11-27 14:24 UTC)
+# Manifest (2026-11-29 08:21 UTC)
 
-Shared branch tip when this was made: 0ab3d75; main: 0ab3d75
+Shared branch tip when this was made: ac462b2; main: ac462b2
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
@@ -79,8 +79,8 @@ worktree: $SP/uxb/ub/b3/wt
 base (a commit on the shared branch): 43cb4f0
 head when packaged: 7cd5861
 commits above base: 10 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: fa81-8570-97b5-6a0f-7307-1c83-03aa-35ea-497b-caef
+files with unsaved edits: 17 (uncommitted.diff, on top, git apply --index)
+tree: 3c9c-f673-fcb4-56fe-86cb-cd1e-a37e-92af-4997-530c
   7cd5861 Your plan's tests follow its new words and order
   55e7dc7 The retirement-match step asks in plain words
   d4f5ce6 Your plan says the move for goals and the age for retirement
@@ -107,6 +107,22 @@ tree: 795e-3991-6500-4fcf-c7d0-021c-7d89-f310-3574-6013
   d9e37b5 Dashboard: one decision when the spending is missing
   be8b135 Dashboard: one start on a new phone, no second walk
   c3cba29 Dashboard: a phone is told its plan stays on this device
+
+### code/uxb/uc/c1/wt
+worktree: $SP/uxb/uc/c1/wt
+base (a commit on the shared branch): 0ab3d75
+head when packaged: 0ab3d75
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: b472-df58-76d3-9615-50e5-b43a-11a5-d302-a62b-299b
+
+### code/uxb/uc/c2/wt
+worktree: $SP/uxb/uc/c2/wt
+base (a commit on the shared branch): 0ab3d75
+head when packaged: 0ab3d75
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: b472-df58-76d3-9615-50e5-b43a-11a5-d302-a62b-299b
 
 ### code/w1/build-forms
 worktree: $SP/w1/build-forms
@@ -202,6 +218,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/ub/b3/wt/commits/0008-Your-plan-says-the-move-for-goals-and-the-age-for-re.patch
 - code/uxb/ub/b3/wt/commits/0009-The-retirement-match-step-asks-in-plain-words.patch
 - code/uxb/ub/b3/wt/commits/0010-Your-plan-s-tests-follow-its-new-words-and-order.patch
+- code/uxb/ub/b3/wt/uncommitted.diff
 - code/uxb/ub/b4/wt/BASE.txt
 - code/uxb/ub/b4/wt/commits/0001-Dashboard-a-phone-is-told-its-plan-stays-on-this-dev.patch
 - code/uxb/ub/b4/wt/commits/0002-Dashboard-one-start-on-a-new-phone-no-second-walk.patch
@@ -211,6 +228,8 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/ub/b4/wt/commits/0006-Dashboard-tiles-say-empty-figures-in-words-one-short.patch
 - code/uxb/ub/b4/wt/commits/0007-Tests-the-guesses-page-s-Dashboard-check-reads-the-o.patch
 - code/uxb/ub/b4/wt/commits/0008-Dashboard-the-retirement-answer-names-its-age-You-ow.patch
+- code/uxb/uc/c1/wt/BASE.txt
+- code/uxb/uc/c2/wt/BASE.txt
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
 - code/w1/build-place/BASE.txt
@@ -301,6 +320,26 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/handover/redact.py
 - sp/handover/unpack.sh
 - sp/handover/verify.sh
+- sp/land-auto.sh
+- sp/land-go.sh
+- sp/land-gp-note.py
+- sp/land-gq-note.py
+- sp/land-gr-note.py
+- sp/land-gs-note.py
+- sp/land-gt-note.py
+- sp/land-gu-note.py
+- sp/land-gv-note.py
+- sp/land-gw-note.py
+- sp/land-gx-note.py
+- sp/land-gy-note.py
+- sp/land-gz-note.py
+- sp/land-ha-note.py
+- sp/land-hb-note.py
+- sp/land-main.sh
+- sp/land-track.sh
+- sp/land-ua-note.py
+- sp/land-ub1-note.py
+- sp/mg/union-conflict.py
 - sp/opt/c1-smoke.mjs
 - sp/opt/c1.md
 - sp/opt/c2.md
@@ -330,6 +369,8 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/opt/verify-web.md
 - sp/opt/walks.md
 - sp/owner-decisions.md
+- sp/pick.sh
+- sp/pick2.sh
 - sp/rv/build-wf.js
 - sp/rv/connect.md
 - sp/rv/engine.md
@@ -415,6 +456,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/ux/walk-wf.js
 - sp/uxb/claim-ub.py
 - sp/uxb/claim-ux.py
+- sp/uxb/ua-args.json
 - sp/uxb/ua/a1/build.md
 - sp/uxb/ua/a1/critic-guard.md
 - sp/uxb/ua/a1/critic-person.md
@@ -429,6 +471,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ua/a2/design.md
 - sp/uxb/ua/a2/fix.md
 - sp/uxb/ua/a2/recheck.md
+- sp/uxb/ub-args.json
 - sp/uxb/ub/b1/build.md
 - sp/uxb/ub/b1/critic-guard.md
 - sp/uxb/ub/b1/critic-person.md
@@ -454,9 +497,11 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ub/b4/design-log.md
 - sp/uxb/ub/b4/design.md
 - sp/uxb/ub/b4/state-at-stop.md
+- sp/uxb/uc-args.json
 - sp/uxb/ux-fix-batch-2.js
 - sp/uxb/ux-fix-batch-ua.js
 - sp/uxb/ux-fix-batch-ub.js
+- sp/uxb/ux-fix-batch-uc.js
 - sp/uxb/ux-fix-batch-wf_4823a96a-aa7.js
 - sp/uxb/ux-review-lean.js
 - sp/uxb/ux-review-wave-1-wf_9fafe5bd-37b.js
