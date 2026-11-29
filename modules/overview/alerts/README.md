@@ -261,3 +261,11 @@ them, this page takes each return's own answer from `taxes/withholding` byReturn
 paychecks pay their own return, IRC 31(a)) and says "You each file your own return", never "filing separately" (a married
 status) and never the two returns' tax added up as the answer. Where a pay names neither of them (`partners.separate` false)
 it gives no April figure. Formulas and hand-worked figures: `modules/taxes/federal/README.md` "Unmarried partners".
+
+## A new phone, the pills, the three kinds (ud/d3, p1-22 and p1-25, 2026-11-26)
+With nothing in the plan and the questions never opened (start/compute setupCard state "new", no accounts), the page says
+"Nothing to look at yet" / "Once your plan is set up, anything that needs you shows up here, worst first." with one filled
+"Set up my plan ›", as the Dashboard, Your plan and the Monthly check-in do; part way through the questions the list stays.
+A row's pill sits under its title, flush left (scoped CSS in `.al-root`); "fix" is red like its dot, "check" amber, "to do"
+quiet. The hero says the three kinds once: "1 to fix now, 3 to check, 2 for when you have time." Two row sentences in plain
+words: "Your plan needs your income ..." and "... every forecast start from your balances."

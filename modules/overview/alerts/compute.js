@@ -144,8 +144,8 @@ export function compute(plan, params = {}) {
 
   // setup
   if (ppl.count === 0) add("no-people", "info", "Add the people in your household", "Ages drive retirement, insurance and how long the money must last.", ["household", "people"]);
-  if (nw.count === 0) add("no-accounts", "info", "Add your accounts", "Net worth, the emergency fund and every projection start from your balances.", ["balance", "net-worth"]);
-  if (inc.count === 0) add("no-income", "info", "Enter what comes in", "The app needs your income to check your spending, your debts and how much you save.", ["cashflow", "income"]);
+  if (nw.count === 0) add("no-accounts", "info", "Add your accounts", "Net worth, the emergency fund and every forecast start from your balances.", ["balance", "net-worth"]);
+  if (inc.count === 0) add("no-income", "info", "Enter what comes in", "Your plan needs your income to check your spending, your debts and how much you save.", ["cashflow", "income"]);
   if (exp.count === 0) add("no-expenses", "info", "Enter what goes out", "Expenses set the emergency-fund target and what retirement has to cover.", ["cashflow", "expenses"]);
   // the assumptions (how fast prices rise, what investments earn, the age the plan runs to) are planning choices looked at once
   // a year: a chore, never a to-do or a "check". A new plan's look is the checklist's "Look over our guesses", whose page holds

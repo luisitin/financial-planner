@@ -571,7 +571,8 @@ test("C5 follow-ups F3: our pay guess is named and asked for first, calm, on the
   assert.deepEqual(one(real).map((x) => [x.id, x.level]), [["overspend", "bad"]]);
   // the view opens the screen inside the page (`rest`), so the link lands on the pay question
   const view = (await import("node:fs")).readFileSync(new URL("./view.js", import.meta.url), "utf8");
-  assert.ok(view.includes("ctx.go(a.go[0], a.go[1], a.rest ?? [], a.query ?? {})"));
+  // (ud/d3 P3: the same call; Housekeeping's "Save today's totals" adds at=history to its query)
+  assert.ok(view.includes("ctx.go(a.go[0], a.go[1], a.rest ?? [], "));
 });
 
 test("C3 a thin cushion measured against guessed must-pay bills is said by our guesses, never red", async () => {

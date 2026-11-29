@@ -71,3 +71,25 @@ test("p1-14: a row of the plan's answers is the question, then the answer in one
   assert.doesNotMatch(src, /a\.headline\), h\("div", \{ class: "d" \}, h\("span", \{ class: "qk-q" \}/);
   assert.equal(typeof render, "function");
 });
+
+// ---------------------------------------------------------------- p1-22, p1-25: Needs attention
+test("p1-22: a new phone sees one start on Needs attention; p1-25: the three kinds said once, the pill under the title", async () => {
+  const { renderPage } = await import("../qa/fixtures/fake-dom.mjs");
+  const { emptyPlan } = await import("../core/schema/migrate.js");
+  const modules = new Map([["overview/setup", {}]]);
+  const view = new URL("../modules/overview/alerts/view.js", import.meta.url);
+  const drawWith = async (plan) => {
+    const { render } = await import(view);
+    const ui = await import("../core/ui/dom.js"), fmt = await import("../core/format.js");
+    const { FakeElement, textOf } = await import("../qa/fixtures/fake-dom.mjs");
+    const root = new FakeElement("main");
+    render(root, { ui, fmt: { ...fmt, today: () => T }, plan, modules, go() {}, store: { update() {} } });
+    return { root, text: textOf(root).replace(/\s+/g, " ") };
+  };
+  const fresh = await drawWith(emptyPlan());
+  assert.match(fresh.text, /Nothing to look at yet Once your plan is set up, anything that needs you shows up here, worst first\. Set up my plan ›/);
+  assert.doesNotMatch(fresh.text, /Add your accounts|Enter what comes in/);
+  const fam = await drawWith(familyPlan(T));
+  assert.match(fam.text, /1 to fix now, 3 to check, 2 for when you have time\. Worst first/);
+  assert.equal(typeof renderPage, "function");
+});
