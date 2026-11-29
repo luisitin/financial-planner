@@ -293,7 +293,8 @@ test("C9 the page: empty boxes show our gray figures, the answer counts them, th
   assert.equal(boxOf(root, "insuranceRate").getAttribute("placeholder"), "0.46");
   assert.equal(boxOf(root, "closingShare").getAttribute("placeholder"), "", "no example in a box: its help says what empty counts");
   const t = textOf(root);
-  assert.match(t, /A \$250,000 home/);
+  // review 2026-11-26 (p5-empty-confident-answers): the invented home is said to be an example, above its figures
+  assert.match(t, /Example, not yours: a \$250,000 home/);
   assert.match(t, /Our guess: a typical Ohio home\./);
   assert.match(t, /Our guess: the average new 30-year rate so far this year\./);
   assert.match(t, /Leave a box empty and we count the gray figure, what is typical for Ohio\./);
@@ -312,7 +313,9 @@ test("C9 the page: empty boxes show our gray figures, the answer counts them, th
 });
 test("C9 S11 (R17): Work it out with the boxes left empty saves no guess, and only The figures stays open", async () => {
   const a = await drawHouse(ohio());
-  assert.deepEqual(openParts(a.root), { figures: true }, "asks first: The figures is open until the page has an answer");
+  // review 2026-11-26 (p5-empty-confident-answers): while the figures are an example the one price box above asks first and
+  // The figures waits shut
+  assert.deepEqual(openParts(a.root), { figures: false }, "the price box above asks first; The figures waits one tap away");
   boxOf(a.root, "rate").value = "";
   boxOf(a.root, "price").closest("form").dispatch("submit");
   assert.equal(a.saved.length, 1);

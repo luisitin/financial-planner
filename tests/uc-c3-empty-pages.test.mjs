@@ -284,3 +284,21 @@ test("Goal seek: while the bad-run figure is worked out, one calm line and 'bein
   assert.doesNotMatch(src, /words\("\.\.\."\)|\}, "Checking your plan against bad years/);
   assert.match(src, /"Even in a bad run of years:"\), " being worked out"/);
 });
+
+// ---- 13. p5-empty-confident-answers (goals/house): the invented home is called an example, one box makes it yours --------------
+test("Home: an empty plan reads 'Example, not yours: a $370,000 home' under one box 'Price of the home you have in mind'; no '$0 set aside'", async () => {
+  const r = await drawn("goals/house", null);
+  assert.match(r.text, /Price of the home you have in mind \$ Type it and leave the box; the figures below follow\. Example, not yours: a \$[\d,]+ home/);
+  assert.match(r.text, /When you get there Type what you can save a month to see when you get there\./);
+  assert.doesNotMatch(r.text, /\$0 set aside/);
+  const fig = r.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "figures");
+  assert.ok(fig && !fig.hasAttribute("open"), "the other boxes wait one tap away");
+});
+test("Home: leaving the price box saves the price as the figures' Work it out would", async () => {
+  const { renderPage } = await import("../qa/fixtures/fake-dom.mjs");
+  const r = await renderPage(new URL("../modules/goals/house/view.js", import.meta.url).href, emptyPlan(), T);
+  const box = r.root.all().find((e) => e.tagName === "INPUT" && e.getAttribute("name") === "price-first");
+  box.value = "410,000"; box.dispatch("change");
+  assert.equal(r.saved.length, 1);
+  assert.equal(r.saved[0].whatIfs.house.price, 410000);
+});

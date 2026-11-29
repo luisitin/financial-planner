@@ -85,13 +85,32 @@ export function render(page, ctx) {
       : `How much home your income supports, what a home would cost a month, the cash you need at closing, and when you will have it. ${shown.size ? `Leave a box empty and we count the gray figure, what is typical for ${where}${where.endsWith(".") ? "" : "."}` : "The figures below are an example: put in the home you have in mind."}`)));
   for (const w of d.warnings) root.append(ui.notice("warn", w));
 
+  // nothing typed and no house goal: the figures are an invented home (p5-empty-confident-answers); its tile says so too
+  // (c3 fix P12: "This home a month $2,220" sat two cards above "Example, not yours")
+  const example = !saved && !d.fromGoal && !sv.live;
   if (d.maxPrice !== null) root.append(ui.card("What your income supports", ui.row(
     ui.stat("Up to about", money(d.maxPrice), `with ${pct(x.downShare)} down at ${(x.rate * 100).toFixed(2)}%`),
-    ui.stat("This home a month", money(d.monthly), `${pct(d.frontShare)} of income before tax; ${pct(FRONT)} is the usual limit`),
+    ui.stat(example ? "An example home a month" : "This home a month", money(d.monthly), `${pct(d.frontShare)} of income before tax; ${pct(FRONT)} is the usual limit`),
   ), ui.h("p", { class: "muted small" }, `Lenders like housing under ${pct(FRONT)} of income before tax (${money(d.maxFront)} a month for you) and all debt payments under ${pct(BACK)} (${money(d.maxBack)} left after your other loans and cards). The ${d.rule === "front" ? "first" : "second"} is the tighter one for you. "Supports" is not "comfortable": check the budget on Expenses.`)));
   else root.append(ui.card(null, ui.h("p", { class: "muted" }, "Add your pay on the Income page to see what it supports."), ui.row(ui.h("a", { class: "btn secondary", href: "#/cashflow/income" }, "Income"))));
 
-  root.append(ui.card(`A ${money(x.price)} home`, ui.h("ul", { class: "hs-list" },
+  // nothing typed and no house goal: the figures are an invented home, said so above them, with the one box that makes them
+  // yours right above (review 2026-11-26, p5-empty-confident-answers: "A $370,000 home ... Cash needed $89,700" read as an
+  // answer on an empty plan). Leaving the box saves it, as "Work it out" would; the page then shows that home.
+  // two boxes, the price and what can be saved a month, and one button (c3 fix P12: the line "Type what you can save a
+  // month" pointed into a shut part; a box that saved on leaving made the example "yours" from a monthly figure alone)
+  if (example) {
+    const first = ui.form([
+      { key: "firstPrice", label: "Price of the home you have in mind", type: "money", min: 0, required: true, missing: "Type the price of a home you have in mind.", placeholder: money(x.price).replace(/^\$/, "") },
+      // one box on the first view (the answer page's budget); the monthly saving one tap away, named for what it holds
+      { key: "firstMonthly", label: "Saved toward it a month", type: "money", min: 0, more: true },
+    ], {}, (v) => {
+      pending = WORKED; worked = true;
+      store.update((p) => { p.whatIfs = p.whatIfs ?? {}; p.whatIfs.house = { ...(p.whatIfs.house ?? {}), price: v.firstPrice, ...(v.firstMonthly > 0 ? { monthly: v.firstMonthly } : {}) }; });
+    }, { submitLabel: "Work it out", moreLabel: "What you can save a month (optional)" });
+    root.append(ui.card(null, first));
+  }
+  root.append(ui.card(example ? null : `A ${money(x.price)} home`, example ? ui.h("p", { class: "muted small", dataset: { example: "" } }, `Example, not yours: a ${money(x.price)} home`) : null, ui.h("ul", { class: "hs-list" },
     ui.h("li", {}, ui.h("span", {}, "Mortgage (principal and interest)"), ui.h("b", {}, money(d.parts.principalInterest))),
     ui.h("li", {}, ui.h("span", {}, "Property tax and insurance"), ui.h("b", {}, money(d.parts.taxInsurance))),
     d.parts.hoa ? ui.h("li", {}, ui.h("span", {}, "HOA"), ui.h("b", {}, money(d.parts.hoa))) : null,
@@ -112,7 +131,8 @@ export function render(page, ctx) {
   if (d.monthsToGo === 0) when.append(ui.h("p", {}, `You have it: ${have}.`));
   else if (d.monthsToGo !== null) when.append(ui.h("p", {}, Number.isFinite(d.monthsToGo) ? `With ${have} and ${money(d.monthlySaving)} a month, you have it in about ${Math.ceil(d.monthsToGo / 12 * 10) / 10} years (${monthYear(d.readyDate)}).` : `At ${money(d.monthlySaving)} a month it is not reached in 100 years.`));
   // while a shared link shows, the savings boxes are not drawn (a link never carries them): the line does not point at them
-  else when.append(ui.h("p", {}, sv.live ? `${have[0].toUpperCase()}${have.slice(1)}. Your savings stay your own: the link does not carry them.` : `${have[0].toUpperCase()}${have.slice(1)}; enter what you save a month below to see when.`));
+  // nothing set aside and nothing a month: no "$0 set aside", just what to type (p5-empty-confident-answers)
+  else when.append(ui.h("p", {}, sv.live ? `${have[0].toUpperCase()}${have.slice(1)}. Your savings stay your own: the link does not carry them.` : !(d.saved > 0) && !(d.monthlySaving > 0) && !d.goal ? (example ? "Open \u201cWhat you can save a month\u201d above to see when you get there." : "Type what you can save a month in the figures below to see when you get there.") : `${have[0].toUpperCase()}${have.slice(1)}; enter what you save a month below to see when.`));
   if (d.neededMonthly !== null) when.append(ui.h("p", {}, `To have it by ${monthYear(d.target)}: about ${money(d.neededMonthly)} a month.`));
   // The goal button only once the figures are the person's own: before, a filled "Update the goal" with the example's
   // figures replaced a $50,000 goal with $97,000 in one tap. It names both amounts, and it is outlined (Save is the action).
@@ -120,7 +140,8 @@ export function render(page, ctx) {
   const changes = d.goal && Math.abs((d.goal.target ?? 0) - newTarget) >= 100;
   // while a shared link shows nothing but "Keep these" writes the plan: no goal button
   const goalButton = !saved || sv.live ? null : d.goal ? (changes ? ui.button(`Change the goal from ${fmt.money(d.goal.target ?? 0, cur)} to ${fmt.money(newTarget, cur)}`, () => goalWrite(), { class: "secondary" }) : null) : ui.button(`Make it a goal (${fmt.money(newTarget, cur)})`, () => goalWrite(), { class: "secondary" });
-  if (!saved && !d.goal) when.append(ui.h("p", { class: "muted small" }, "Put the home you have in mind in the figures below and save; then it can become a goal."));
+  // (not while the example's own boxes are on top: they say it; c3 fix P12)
+  if (!saved && !d.goal && !example) when.append(ui.h("p", { class: "muted small" }, "Put the home you have in mind in the figures below and save; then it can become a goal."));
   const goalWrite = () => {
     pending = d.goal ? "Goal updated." : "Goal added on the Goals page.";
     store.update((p) => {
@@ -174,8 +195,9 @@ export function render(page, ctx) {
   }, { submitLabel: "Work it out" });
   // asks first (open until the page has an answer of the person's own; a link's figures are not, so the part is open while
   // one shows and the visitor sees where to change them: critic P5), then folds under the answer (docs/OPTIONAL.md R8)
+  // (while the figures are an example, the one price box above is the first step: the other boxes wait one tap away)
   // under the form, "Share these figures" (only when a figure is typed): a link with this page's own figures and nothing else
-  root.append(ui.h("div", {}, parts(ctx, { id: "figures", kind: "figures", says: money(x.price), guess: shown.size, open: !saved || keepOpen || sv.live, holds: boxes.map((f) => f.key), body: [form, ...shareBlock(ctx, SHARE_SPEC, s)] })));
+  root.append(ui.h("div", {}, parts(ctx, { id: "figures", kind: "figures", says: money(x.price), guess: shown.size, open: (!saved && !example) || keepOpen || sv.live, holds: boxes.map((f) => f.key), body: [form, ...shareBlock(ctx, SHARE_SPEC, s)] })));
   root.append(ui.h("div", {}, links(ctx, [
     { href: "#/property/rent-vs-buy", ask: "Rent or buy?" },
     { href: "#/debt/ratios", ask: "What do lenders see?" },

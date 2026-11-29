@@ -185,3 +185,17 @@ text with other query keys, the share never outside a shut part).
 ## Touch and input stress test (2026-11-11, claude-g)
 - "Work it out" says the answer in its green line ("Saved. A $350,000 home: about $2,410 a month.") and keeps "The figures" open
   for the next try (j-one-answer A1, p-cashflow-b-goals F6). Bringing the answer into view is wave 1's shared helper.
+
+## An example is called one (usability review 2026-11-26, p5-empty-confident-answers)
+
+With nothing saved and no house goal the figures are an invented home: one box, "Price of the home you have in mind"
+(its gray figure the example's price), sits above them, and the figures open with the quiet line "Example, not yours: a
+$370,000 home" instead of the title "A $370,000 home". Leaving the box saves the price (`whatIfs.house.price`, as "Work it
+out" does) and the page shows that home. "The figures" waits shut while the figures are an example. With nothing set
+aside and nothing a month, "When you get there" says "Type what you can save a month to see when you get there." instead
+of "$0 set aside". No figure changed (compute.js untouched).
+
+Fix round (c3 P12): while the figures are an example the card on top has two boxes, "Price of the home you have in mind"
+(needed) and "What you can save a month (optional)", and "Work it out" (a box that saved on leaving made the example "yours"
+from a monthly figure alone). The income tile reads "An example home a month"; the "Put the home you have in mind in the
+figures below" line waits until the example is gone.
