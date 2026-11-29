@@ -51,6 +51,21 @@ export function debtLines(plan, d) {
   if (d.debtFromDebts > 0.005) return [{ id: "debts-rest", name: "Other loan payments", monthly: d.debtFromDebts, icon: "\u{1F4B3}", guessed: false }];
   return [];
 }
+/**
+ * The line under a bill's name (j1-expenses-step): only what the amount on the right does not already say. "our guess: tap to
+ * type yours" (or "from your bank files: ..."), "you typed this" beside guesses, the amount each time when it is not monthly
+ * ("$220 every week"), and "starts" / "ended" / "until" dates. "" when there is nothing new.
+ */
+export function rowWords(x, { ours = false, bank = false, anyOurs = false, money = String, date = String } = {}) {
+  const bits = [];
+  if (ours) bits.push(bank ? "from your bank files: tap to type yours" : "our guess: tap to type yours");
+  else if (anyOurs) bits.push("you typed this");
+  if (x.period && x.period !== "monthly" && x.period !== "once") bits.push(`${money(x.amount)} ${String(x.periodLabel ?? "").toLowerCase()}`);
+  if (x.upcoming) bits.push(`starts ${date(x.startDate)}`);
+  if (x.ended) bits.push(`ended ${date(x.endDate)}`);
+  else if (x.endDate) bits.push(`until ${date(x.endDate)}`);
+  return bits.join(" \u00b7 ");
+}
 /** What the list adds up to: { lines (counted this month), monthly (the headline's figure), notNow (ended, not yet, one time) }. */
 export function linesTotal(d, debtRows = []) {
   const counted = d.items.filter((x) => x.active && x.period !== "once").length;
@@ -233,6 +248,14 @@ export function render(root, ctx) {
     );
   };
 
+  // "How this is worked out" (j1-expenses-step: "Next year about ..." left the first view): how the month adds up, next year, the
+  // one-time costs not in it
+  const howPart = () => ({ id: "how", kind: "how", says: d.oneTime ? "next year, one-time" : "next year",
+    body: [
+      ui.h("p", {}, "Each line counts at what it comes to in a month: a weekly bill is 52 payments spread over 12 months, a yearly one a twelfth. Loan payments kept only on your Debts page are counted too, as their own lines."),
+      // (with our guesses in the month, to three figures: it is not known to the dollar)
+      ui.h("p", {}, `${fmt.money(d.yearly, cur)} a year. Next year about ${fmt.money(d.guessedMonthly > 0 ? Number(d.nextYear.toPrecision(3)) : d.nextYear, cur)} once prices rise.`),
+      d.oneTime ? ui.h("p", {}, `One-time costs coming up: ${fmt.money(d.oneTime, cur)}, not in the monthly total.`) : null] });
   const out = ui.h("div");
   // the bills fold under one button when there are many and most are our guesses (part 3 of the path: the page opens short);
   // short lists and lists the person has mostly typed stay open. Every action that needs the list or the form opens it.
@@ -285,13 +308,7 @@ export function render(root, ctx) {
     root.append(ui.card(null, ui.row(
       ui.stat("Per month", fmt.money(d.monthly, cur), d.guessedMonthly > 0 ? (d.monthly - d.guessedMonthly < 5 ? "all of it our guesses for now" : `about ${fmt.money(Math.round(d.guessedMonthly / 10) * 10, cur)} of it our guesses for now`) : `${fmt.money(d.yearly, cur)} a year`),
       leftTile(),
-    ),
-    // Next year and one-time amounts as one sentence under the tiles (design log 2026-09-16, pass 3).
-    ui.h("p", { class: "muted small", style: { marginTop: "10px" } },
-      // (with our guesses in the month, to three figures: it is not known to the dollar)
-      `Next year about ${fmt.money(d.guessedMonthly > 0 ? Number(d.nextYear.toPrecision(3)) : d.nextYear, cur)} once prices rise.` +
-      (d.oneTime ? ` One-time costs coming up: ${fmt.money(d.oneTime, cur)}, not in the monthly total.` : "")),
-    ));
+    )));
     // "Is something missing?" (spec 11.6): the list typed here is far below what households like this spend; one question with
     // our guesses for the rows not listed (overview/guesses spendMissing; nothing is written before a tap)
     const sayMissing = (kind, text, undo = null) => { missingSaid = { kind, text, undo }; };
@@ -432,14 +449,10 @@ export function render(root, ctx) {
   if (fresh && ctx.route?.query?.edit && !askedEdit) out.append(ui.notice("info", "That expense is no longer on the list. It may have been removed; the rest are below."));
 
   if (d.count > 0) {
-    const sub = (x) => {
-      const ours = typeof x.id === "string" && isGuess(plan, `expenses[${x.id}].amount`);
-      const bits = [...(ours ? [isBank(x) ? "From your bank files: tap to type yours" : "Our guess for now: tap to type yours"] : []), `${fmt.money(x.amount, cur)} ${x.periodLabel.toLowerCase()}`, x.categoryLabel, x.essential ? "a bill you have to pay" : "could be cut"];
-      if (x.upcoming) bits.push(`starts ${fmt.date(x.startDate)}`);
-      if (x.ended) bits.push(`ended ${fmt.date(x.endDate)}`);
-      else if (x.endDate) bits.push(`until ${fmt.date(x.endDate)}`);
-      return bits.join(" · ");
-    };
+    // a row says its name, the amount a month on the right, and under the name only what is new (j1-expenses-step): whose figure
+    // it is while some of the list is ours, what it is each time when that is not a month, and its dates. Nothing else.
+    const anyOurs = d.items.some((x) => typeof x.id === "string" && isGuess(plan, `expenses[${x.id}].amount`));
+    const sub = (x) => rowWords(x, { ours: typeof x.id === "string" && isGuess(plan, `expenses[${x.id}].amount`), bank: isBank(x), anyOurs, money: (v) => fmt.money(v, cur), date: fmt.date });
     // the payments the month counts from the Debts page (j2-F18, p2-expenses-total-not-list): a read-only row each at the top of
     // the list, drawn like the others, so the list adds up to the headline. No figure changes: these are compute's own fromDebts.
     const debtRows = debtLines(plan, d);
@@ -470,8 +483,8 @@ export function render(root, ctx) {
         onClick: () => { editing = plan.expenses.find((y) => y.id === x.id); showForm = true; openFold(); drawForm(); formHost.scrollIntoView({ behavior: "smooth", block: "start" }); },
         onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } } },
         ui.h("span", { class: "ic" }, x.icon),
-        ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, x.name, x.active ? null : ui.h("span", { class: "pill" }, x.upcoming ? "not yet" : "ended")), ui.h("div", { class: "d" }, sub(x)), shareBar(x)),
-        ui.h("span", { class: "st amount" }, !x.active ? ui.h("div", { class: "muted" }, x.upcoming ? "not yet" : "ended") : ui.h("div", {}, x.period === "once" ? fmt.money(x.amount, cur) : fmt.money(x.monthly, cur)), !x.active ? null : ui.h("div", { class: "muted small" }, x.period === "once" ? "one time" : "a month"), ui.h("div", { class: "muted small" }, "Edit \u203a")),
+        ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, x.name, x.active ? null : ui.h("span", { class: "pill" }, x.upcoming ? "not yet" : "ended")), sub(x) ? ui.h("div", { class: "d" }, sub(x)) : null, shareBar(x)),
+        ui.h("span", { class: "st amount" }, !x.active ? ui.h("div", { class: "muted" }, x.upcoming ? "not yet" : "ended") : ui.h("div", {}, x.period === "once" ? fmt.money(x.amount, cur) : fmt.money(x.monthly, cur)), !x.active ? null : ui.h("div", { class: "muted small" }, x.period === "once" ? "one time" : "a month")),
       ))),
       totalLine(),
       ui.h("p", { class: "muted small" }, d.guessedMonthly > 0 ? "Tap an expense to change it. Our guesses fill in what you haven't typed; as you type yours, the rest may adjust so the month stays near what households like yours spend in all." : "Tap an expense to change it."),
@@ -479,7 +492,7 @@ export function render(root, ctx) {
     ));
     // the answer's parts, as rows of one card under it (p2-expenses-folds-look): "Just one number", then the list
     const mp = monthPart();
-    const card = parts(ctx, mp, { id: "bills", kind: "item", title: "See or change each bill", says: linesWords(linesTotal(d, debtLines(plan, d)).lines), open: billsOpen, body: foldBody });
+    const card = parts(ctx, mp, howPart(), { id: "bills", kind: "item", title: "See or change each bill", says: linesWords(linesTotal(d, debtLines(plan, d)).lines), open: billsOpen, body: foldBody });
     fold = card?.querySelector?.('[data-part="bills"]') ?? [...(card?.querySelectorAll?.("details") ?? [])].at(-1) ?? null;
     root.append(out, card);
   } else {

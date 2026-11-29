@@ -4,7 +4,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { compute } from "../modules/cashflow/expenses/compute.js";
-import { debtLines, linesTotal, totalWords } from "../modules/cashflow/expenses/view.js";
+import { debtLines, linesTotal, totalWords, rowWords } from "../modules/cashflow/expenses/view.js";
+import { FakeElement, textOf } from "../qa/fixtures/fake-dom.mjs";
+import * as ui from "../core/ui/dom.js";
 import { familyPlan } from "../qa/fixtures/family-plan.mjs";
 import { renterDebtPlan } from "../qa/fixtures/renter-debt-plan.mjs";
 import * as P from "../qa/fixtures/setup-personas.mjs";
@@ -40,4 +42,39 @@ test("item 1: a Debts amount counted without a name (a filed loan line covers pa
   const rows = debtLines({ accounts: [], debts: [] }, { fromDebts: [], debtFromDebts: 120 });
   assert.deepEqual(rows.map((x) => [x.name, x.monthly]), [["Other loan payments", 120]]);
   assert.deepEqual(debtLines({}, { fromDebts: [], debtFromDebts: 0 }), []);
+});
+
+// a page drawn with the real kit on the fake DOM (as the module tests do)
+export function drawPage(viewMod, plan0, { today = T, update = null, route = { query: {}, rest: [] } } = {}) {
+  FakeElement.prototype.reset ??= function () {};
+  const p = migrate(structuredClone(plan0)), root = new FakeElement("main");
+  let next = null;
+  const store = { get: () => p, update: (fn) => { next = structuredClone(p); fn(next); update?.(next); } };
+  viewMod.render(root, { ui, fmt: { ...fmt, today: () => today }, plan: p, modules: new Map(), route, go() {}, announce() {}, computeOf: () => null, store });
+  return { root, plan: p, text: () => textOf(root).replace(/\s+/g, " "), next: () => next };
+}
+
+// ---- item 7 (j1-expenses-step): a row says its name, the amount on the right, and only what is new ---------------------------
+test("item 7: the line under a bill says only what is new", () => {
+  const m = (v) => money(v), dt = (x) => x;
+  assert.equal(rowWords({ period: "monthly", amount: 400 }, { money: m }), "", "a typed monthly bill: nothing under its name");
+  assert.equal(rowWords({ period: "monthly", amount: 400 }, { ours: true, anyOurs: true, money: m }), "our guess: tap to type yours");
+  assert.equal(rowWords({ period: "monthly", amount: 400 }, { ours: true, bank: true, money: m }), "from your bank files: tap to type yours");
+  assert.equal(rowWords({ period: "monthly", amount: 400 }, { anyOurs: true, money: m }), "you typed this");
+  assert.equal(rowWords({ period: "weekly", periodLabel: "Every week", amount: 220 }, { money: m }), "$220 every week");
+  assert.equal(rowWords({ period: "once", periodLabel: "One time only", amount: 8000 }, { money: m }), "", "a one-time amount is on the right already");
+  assert.equal(rowWords({ period: "monthly", amount: 1150, ended: true, endDate: "2026-08-31" }, { money: m, date: dt }), "ended 2026-08-31");
+});
+test("item 7: on the family's page no row repeats its kind or amount, and 'Next year about' is inside How this is worked out", async () => {
+  const V = await import("../modules/cashflow/expenses/view.js");
+  const S = drawPage(V, familyPlan(T));
+  const list = S.root.querySelector(".ex-list");
+  assert.doesNotMatch(textOf(list), /Rent or mortgage|a bill you have to pay|could be cut|Edit ›/);
+  assert.match(textOf(list), /Groceries ?\$220 every week/);
+  const how = S.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "how");
+  assert.ok(how && !how.open, "a shut 'How this is worked out'");
+  assert.match(textOf(how), /How this is worked out/);
+  assert.match(textOf(how), /Next year about \$[\d,]+ once prices rise\./);
+  const outside = S.root.all().filter((e) => e.tagName === "P" && /once prices rise/.test(textOf(e)) && !how.all().includes(e));
+  assert.equal(outside.length, 0, "not on the first view any more");
 });
