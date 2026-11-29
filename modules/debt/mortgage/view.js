@@ -2,14 +2,18 @@
 // payments would save, a recast, when mortgage insurance can go, the year-by-year balance.
 import { compute, loanHome, setMortgageStart, seeLoanWords, startChoices } from "./compute.js";
 import { twoDates } from "../payoff/compute.js";
-import { rest } from "../../../core/ui/more.js";
+import { part, links } from "../../../core/ui/more.js";
 import { purchaseDateFrom } from "../../property/home/compute.js";
+import { rateText } from "../../balance/liabilities/view.js";
 // the loan's own home only (a second loan with no home of its own never writes to the main home): ok when a Net worth home account (or the rental) is there to hold the year
 const homeFor = (plan, loanId) => { const h = loanHome(plan, loanId); return { ok: !!h && !!h.account, account: h?.account ?? null, entry: h?.entry ?? null }; };
 const listWords = (xs) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
 let pending = null;   // the confirmation shown on the next render
 const state = { extra: null, lump: 0, shown: null };   // shown: the loan the what-ifs were typed for
+
+/** The hero's headline (d2 item 6): "Paid off in January 2046". */
+export const headWords = (d, monthYear, monthsText) => (d.base.endDate ? `Paid off in ${monthYear(d.base.endDate)}` : Number.isFinite(d.base.months) ? `Paid off in ${monthsText(d.base.months)}` : "Not paid off at this payment");
 
 export function render(root, ctx) {
   const { ui, fmt, plan } = ctx;
@@ -35,12 +39,16 @@ export function render(root, ctx) {
   const m = d.mortgage;
   const monthYear = (iso) => { const t = new Date(`${String(iso).slice(0, 10)}T12:00:00`); return Number.isNaN(t.getTime()) ? String(iso) : t.toLocaleDateString(plan.meta.locale, { month: "long", year: "numeric" }); };
   let rolled = null;
-  try { rolled = twoDates(plan, { today: fmt.today() })[m.id] ?? null; } catch { rolled = null; }
+  // only once a plan is saved on Pay off debts (d2-P7: "On your payoff plan it ends in March 2039" stood here while Pay off
+  // debts, with no plan saved, said "Mortgage gone by January 2046")
+  if (plan.debtPlan?.order) try { rolled = twoDates(plan, { today: fmt.today() })[m.id] ?? null; } catch { rolled = null; }
+  // the headline is the answer (d2 item 6, p4-mortgage-headline): when it is paid off and the interest still to come
   root.append(ui.h("section", { class: "card accent hero" },
-    ui.h("h1", {}, m.name),
+    ui.h("h1", {}, headWords(d, monthYear, monthsText)),
+    ui.h("p", { class: "lede" }, `${fmt.money(d.base.totalInterest, cur)} of interest still to come.`),
     // the home it is on, when there is more than one loan or it is a rental's (UX 6)
     d.home && (d.others?.length || d.home.rental) ? ui.h("p", { class: "muted" }, `On ${d.home.name}${d.home.rental ? ", which you rent out" : ""}`) : null,
-    ui.h("p", { class: "lede" }, `${fmt.money(m.balance, cur)} left at ${fmt.pct(m.rate, 2)} interest, ${fmt.money(m.payment, cur)} a month${m.escrow > 0.5 ? `, of which ${fmt.money(m.escrow, cur)} is property tax and home insurance${m.escrowOurs ? " (our guess)" : ""}; the other ${fmt.money(m.toLoan, cur)} pays the loan` : ""}. At that pace it ends ${d.base.endDate ? `in ${monthYear(d.base.endDate)}` : `in ${monthsText(d.base.months)}`} after ${fmt.money(d.base.totalInterest, cur)} more interest.`),
+    ui.h("p", { class: "muted small" }, `${m.name}: ${fmt.money(m.balance, cur)} left at ${rateText(fmt, m.rate)} interest, ${fmt.money(m.payment, cur)} a month${m.escrow > 0.5 ? `, of which ${fmt.money(m.escrow, cur)} is property tax and home insurance${m.escrowOurs ? " (our guess)" : ""}; the other ${fmt.money(m.toLoan, cur)} pays the loan` : ""}.`),
     // the payoff plan's date, which the Timeline and the Plan summary show: said here with the reason (round 4, 2026-11-02)
     pick,
     rolled ? ui.h("p", {}, `On your payoff plan it ends in ${monthYear(rolled.plan)} instead: ${rolled.from.length ? `once the ${listWords(rolled.from)} ${rolled.from.length > 1 ? "are" : "is"} paid off, ${rolled.from.length > 1 ? "their payments move" : "its payment moves"} onto ${d.others?.length ? "this loan" : "the mortgage"}` : "the plan's payments move onto it"}${rolled.extra > 0 ? `, with the ${fmt.money(rolled.extra, cur)} extra a month` : ""}.`) : null,
@@ -67,14 +75,15 @@ export function render(root, ctx) {
     } else {
       const who = st.via === "typed" ? `the year you told us you bought, ${st.year}` : st.via === "tap" ? `when you said you took out the loan, about ${st.year}` : st.via === "loan" ? `the loan's start on Debts, ${st.year}` : `the year we guess you bought, ${st.year}`;
       const loanWords = st.term && st.term !== 360 ? `a ${Math.round(st.term / 12)}-year loan` : "a usual 30-year loan";
-      const lines = !st.worked ? ["The years left come from the balance and payment you gave us."]
+      // (a balance and payment typed: nothing to explain, so no card: d2 item 6, a one-line card nobody asked for)
+      const lines = !st.worked ? []
         // a typed payment far above the usual one: the balance is held at the home's value, so it is paid off sooner than the loan's term
         : st.apart ? [`At ${fmt.money(m.payment, cur)} a month, the ${fmt.money(m.balance, cur)} ${st.owedGuess ? "we have for this loan" : "you owe"} is paid off in about ${yearsWords.replace(" is", "").replace(" are", "")}. A usual 30-year loan from ${st.year} would have about ${loanYears} ${loanYears === 1 ? "year" : "years"} left.`, st.owedGuess ? "A payment this size usually means you owe more than our guess. Type what you still owe on Debts and every page follows." : "The payment is our guess. Type what you pay a month on Debts and every page follows."]
         // a balance of ours above what that loan still owes (owners this age often refinanced or borrowed against the home since): paid at
         // that loan's own principal and interest, so it runs a little longer (2026-11-07)
         : st.longer ? [`At this payment about ${yearsWords} left: ${Math.max(1, years - loanYears)} more than a 30-year loan from ${st.year} would have (${st.via === "typed" ? "the year you told us you bought" : st.via === "tap" ? "when you said you took out the loan" : "the year we guess you bought"}). Owners your age have often refinanced or borrowed against the home since then, so ${st.owedGuess ? "our guess of what you owe" : "what you owe"} is more than that loan would still owe.`, "Type what you owe and what you pay a month on Debts, and every page follows."]
         : [`About ${yearsWords} left on ${loanWords}, counted from ${who}.`, st.via === "guess" && ours?.why ? `${ours.why} Bought in another year? Change it below and every page follows.` : st.via === "tap" ? "The year you bought the home is below; the loan stays counted from when you took it out." : st.via === "loan" ? "Change the start date or the loan's length on Debts and every page follows." : "Change the year below and every page follows."];
-      root.append(ui.card("How the years left were worked out", ...lines.map((t) => ui.h("p", {}, t)), st.apart ? ui.row(ui.h("a", { class: "btn secondary", href: `#/balance/liabilities/${encodeURIComponent(m.id)}?back=debt/mortgage` }, st.owedGuess ? "Type what you still owe ›" : "Type what you pay ›")) : null));
+      if (lines.length) root.append(ui.card("How the years left were worked out", ...lines.map((t) => ui.h("p", {}, t)), st.apart ? ui.row(ui.h("a", { class: "btn secondary", href: `#/balance/liabilities/${encodeURIComponent(m.id)}?back=debt/mortgage` }, st.owedGuess ? "Type what you still owe ›" : "Type what you pay ›")) : null));
     }
     // the year bought: on this home's Home page entry (a rental's loan has its own on Rental analysis); the box and its label show
     // the year typed for the home, also when a refinance answered is what the loan is counted from (verify 2026-11-07)
@@ -110,8 +119,11 @@ export function render(root, ctx) {
   const answers = ui.h("div");
   root.append(answers);
   const drawAnswers = (x) => {
-    answers.replaceChildren(ui.card(null, ui.h("div", { "aria-live": "polite" }, ui.row(
-      ui.stat(`Extra ${fmt.money(x.withExtra.extra, cur)} a month`, x.withExtra.monthsSaved ? `${monthsText(x.withExtra.monthsSaved)} sooner` : "no change", x.withExtra.interestSaved ? `saves ${fmt.money(x.withExtra.interestSaved, cur)} of interest; ends ${x.withExtra.endDate ? monthYear(x.withExtra.endDate) : `in ${monthsText(x.withExtra.months)}`}` : x.withExtra.extra > 0 ? "too small to change the end date" : "type an extra amount above"),
+    // a tile alone gets a title (d2-P20: "Half a payment every two weeks" sat in an untitled card under "What if")
+    const alone = !(x.withExtra.extra > 0) && !x.recast && !x.pmi?.rental && !x.pmi?.applies;
+    answers.replaceChildren(ui.card(alone ? "Another way" : null, ui.h("div", { "aria-live": "polite" }, ui.row(
+      // no "no change" tile before an extra is typed (p4-mortgage-nochange-tile)
+      !(x.withExtra.extra > 0) ? null : ui.stat(`Extra ${fmt.money(x.withExtra.extra, cur)} a month`, x.withExtra.monthsSaved ? `${monthsText(x.withExtra.monthsSaved)} sooner` : "no change", x.withExtra.interestSaved ? `saves ${fmt.money(x.withExtra.interestSaved, cur)} of interest; ends ${x.withExtra.endDate ? monthYear(x.withExtra.endDate) : `in ${monthsText(x.withExtra.months)}`}` : x.withExtra.extra > 0 ? "too small to change the end date" : "type an extra amount above"),
       ui.stat("Half a payment every two weeks", x.biweekly.monthsSaved ? `${monthsText(x.biweekly.monthsSaved)} sooner` : "-", `26 half-payments a year is one extra payment; saves ${fmt.money(x.biweekly.interestSaved, cur)}`),
       x.recast ? ui.stat(`After a ${fmt.money(x.recast.lump, cur)} lump sum`, `${fmt.money(x.recast.newPayment, cur)} a month`, `${fmt.money(x.recast.monthlySaving, cur)} a month less, same end date`) : null,
       x.pmi?.rental ? ui.stat("Owed against its value", fmt.pct(x.pmi.ltv, 0), `of ${x.pmi.homeName}'s ${fmt.money(x.pmi.homeValue, cur)} today`)
@@ -120,12 +132,12 @@ export function render(root, ctx) {
         : `Extra insurance the lender charges until you owe 80% or less of the home's price. You owe ${fmt.pct(x.pmi.ltv, 0)} of its ${fmt.money(x.pmi.homeValue, cur)} value now. Enter what you paid on Your home to see the dates`) : null,
     ))));
     // the first six years, then "N more years" (docs/OPTIONAL.md R19): a 30-year loan used to put 30 rows on the first view
-    if (x.schedule.length) answers.append(ui.card("Year by year, with the extra above",
-      ...rest(ctx, { id: "years", items: x.schedule, noun: "years", one: "year", list: "page-list", row: (y) => ui.h("li", {},
-        ui.h("span", { class: "ic" }, String(y.year)),
-        ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, `Year ${y.year}`), ui.h("div", { class: "d" }, `${fmt.money(y.principalPaid, cur)} paid off · ${fmt.money(y.interestPaid, cur)} interest`)),
-        ui.h("span", { class: "st" }, `${fmt.money(y.endBalance, cur)} left`)) }),
-    ));
+    // every year behind one quiet row (p4-mortgage-yearlist: six "Year N" rows sat on the first view of an answer page)
+    if (x.schedule.length) answers.append(part(ctx, { id: "years", kind: "item", title: "Year by year", says: `${x.schedule.length} ${x.schedule.length === 1 ? "year" : "years"}`, card: true, lazy: x.schedule.length > 40, body: () => [
+      x.withExtra.extra > 0 ? ui.h("p", { class: "muted small" }, `With the extra ${fmt.money(x.withExtra.extra, cur)} a month.`) : null,
+      ui.h("ul", { class: "records" }, x.schedule.map((y) => ui.h("li", {},
+        ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `Year ${y.year}`), ui.h("span", { class: "rec-value" }, `${fmt.money(y.endBalance, cur)} left`)),
+        ui.h("div", { class: "rec-sub" }, `${fmt.money(y.principalPaid, cur)} paid off · ${fmt.money(y.interestPaid, cur)} interest`))))] }));
   };
   drawAnswers(d);
   // a box that cannot be read (or is below 0) keeps the last answer; an empty one is $0

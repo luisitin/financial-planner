@@ -185,3 +185,14 @@ test("item 5: the verdicts are the first view, worst first, each with its figure
   assert.equal(textOf(card), "What a lender would see Card limits in use 85% hurts a lot Debt payments out of income 21% over the guideline for renters Housing out of income 29% on the high side");
   assert.ok(!card.closest?.("details"), "never folded");
 });
+
+// ---- item 6: Mortgage leads with the answer ------------------------------------------------------------------------------------
+test("item 6: Mortgage's headline is the answer; no 'no change' tile before an extra; the years behind one row", async () => {
+  const pg = await renderPage(new URL("../modules/debt/mortgage/view.js", import.meta.url).href, familyPlan(T), T);
+  const t = pg.text();
+  assert.match(t, /^Paid off in January 2046 \$190,195 of interest still to come\. Mortgage: \$265,000 left at 6\.25% interest, \$1,980 a month\./);
+  assert.ok(!/no change|type an extra amount above|How the years left were worked out The years left come from/.test(t));
+  const years = pg.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "years");
+  assert.equal(years.hasAttribute("open"), false);
+  assert.match(textOf(years.querySelector("summary")), /^Year by year 20 years/);
+});

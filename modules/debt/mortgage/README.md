@@ -136,3 +136,23 @@ Test: `module.test.mjs` ("C10 plain words").
 (`rest` from core/ui/more.js, docs/OPTIONAL.md R19). A 30-year loan used to put 30 rows on the first view: the family's
 first view went from 357 words and 66 figures to 220 and 24 (`tests/first-view.known.json` lowered to match). The figures
 are unchanged. Test: `module.test.mjs` "S11" (six years, then the row; saving the year you bought opens or shuts no part).
+
+## The answer first (d2 item 6, 2026-11-29, claude-b)
+The hero's headline is the answer, "Paid off in January 2046", with "$190,195 of interest still to come." under it (the invented
+family); the loan's figures follow in one quiet line, the rate as typed. The card "How the years left were worked out" is drawn only
+when there is something to explain (the years worked out from a year bought); the "Extra $0 a month / no change" tile waits until an
+extra is typed; every year of the schedule is behind one shut row, "Year by year · 20 years" (records: year, what is left, paid off
+and interest).
+## No mortgage on file (d2 item 7, 2026-11-29, claude-b)
+`homeLoanEmpty` (modules/debt/mortgage/view.js, shared with Refinance): someone who rents (no mortgage or home on file and a rent
+among the bills: `renting(plan)`) reads "This page is for a home loan. You rent, so there is nothing to work out here yet." with one
+outlined way to "Saving to buy a home ›" (goals/house), and no filled button; anyone else gets one filled "Add your mortgage" that
+opens the short debt form on Debts set to Mortgage and comes back here (`#/balance/liabilities?add=mortgage&back=debt/...`).
+
+## More on this (d2 item 11, 2026-11-29, claude-b)
+The page ends with the "More on this" card its sister pages have (links() from core/ui/more.js; one shut row on a step of the path):
+"Would a new loan cost less?" (Refinance) and "When will all my debts be gone?" (Pay off debts).
+
+### After the critics (d2 fix, 2026-11-29)
+"On your payoff plan it ends in ..." only once a plan is saved on Pay off debts. The biweekly tile alone (before an extra is
+typed) sits in a card titled "Another way".

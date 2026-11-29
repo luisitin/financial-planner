@@ -90,7 +90,7 @@ test("C10 plain words: 'Pay a lump sum to lower the monthly payment', 'left at 6
   assert.ok(view.includes("`After a ${fmt.money(x.recast.lump, cur)} lump sum`") && !view.includes("Recast with"));
 });
 
-test("S11 (R17, R19): the year by year list shows six years, then 'N more years'; saving the year you bought opens or shuts no part", async () => {
+test("S11 (R17, R19; d2 item 6): the year by year list is one shut row; saving the year you bought opens or shuts no part", async () => {
   const { FakeElement, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
   const ui = await import("../../../core/ui/dom.js"); const fmt = await import("../../../core/format.js");
   const { render } = await import("./view.js");
@@ -110,9 +110,8 @@ test("S11 (R17, R19): the year by year list shows six years, then 'N more years'
   const a = draw(fam);
   const years = a.root.querySelectorAll("details").find((x) => x.dataset.part === "years");
   assert.ok(years, "the later years are one quiet row");
-  assert.match(textOf(years.querySelector("summary")), /^\d+ more years/);
-  const card = years.closest(".card");
-  assert.equal(card.querySelectorAll("ul")[0].querySelectorAll("li").length, 6, "six years before the row");
+  // d2 item 6 (p4-mortgage-yearlist): every year behind one row, "Year by year · N years", none on the first view
+  assert.match(textOf(years.querySelector("summary")), /^Year by year \d+ years/);
   const before = openOf(a.root);
   assert.equal(before.years, false);
   const box = a.root.querySelector('[name="year"]');
