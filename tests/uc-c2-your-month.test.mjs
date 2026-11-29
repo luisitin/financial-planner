@@ -47,6 +47,8 @@ test("item 1: a Debts amount counted without a name (a filed loan line covers pa
 // a page drawn with the real kit on the fake DOM (as the module tests do)
 export function drawPage(viewMod, plan0, { today = T, update = null, route = { query: {}, rest: [] } } = {}) {
   FakeElement.prototype.reset ??= function () {};
+  // (ui.openUnder asks for the row's parentElement, which the stand-in DOM spells parentNode)
+  if (!("parentElement" in FakeElement.prototype)) Object.defineProperty(FakeElement.prototype, "parentElement", { get() { return this.parentNode instanceof FakeElement ? this.parentNode : null; } });
   const p = migrate(structuredClone(plan0)), root = new FakeElement("main");
   let next = null;
   const store = { get: () => p, update: (fn) => { next = structuredClone(p); fn(next); update?.(next); } };
@@ -88,4 +90,41 @@ test("item 10: the tiles say 'Going out each month', 'Must-pay bills' and 'Could
   for (const w of ["Per month", "per month", "Bills you have to pay", "Set your month in one number"]) assert.ok(!t.includes(w), w);
   const month = S.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "month");
   assert.match(textOf(month), /Give one total instead of bill by bill/);
+});
+
+// ---- item 5 (p2-edit-form-far-and-long, j2-F15): the form opens under the tapped row, short, the rest folded ----------------
+import { expenseMoreWords, incomeMoreWords, guessCategory, PERIOD_CHIPS } from "../modules/cashflow/expenses/short-form.js";
+const shown = (f) => f.all().filter((e) => /^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName) && !e.closest(".form-more") && e.style.display !== "none");
+test("item 5: tapping Eating out opens its short form right under its row; the rest waits under More details (optional)", async () => {
+  const V = await import("../modules/cashflow/expenses/view.js");
+  const S = drawPage(V, familyPlan(T));
+  const li = S.root.querySelector(".ex-list").all().find((e) => e.tagName === "LI" && /^.?.?Eating out/.test(textOf(e).trim().replace(/^\S+\s*/, "")));
+  assert.ok(li, "the Eating out row");
+  li.click();
+  const holder = li.parentNode.childNodes[li.parentNode.childNodes.indexOf(li) + 1];
+  assert.ok(holder.classList.contains("rec-form"), "the form is the next thing after the row");
+  const f = holder.querySelector("form");
+  assert.deepEqual(shown(f).map((e) => e.getAttribute("name")), ["name", "amount", "category", "essential"], "four boxes, How often as chips");
+  assert.deepEqual(f.querySelector(".chips").all().filter((e) => e.tagName === "BUTTON").map((b) => textOf(b)), [...PERIOD_CHIPS.map(([, l]) => l), "Other"]);
+  const more = f.querySelector(".form-more");
+  assert.match(textOf(more), /More details \(optional\)/);
+  assert.deepEqual(more.all().filter((e) => e.tagName === "INPUT").map((e) => e.getAttribute("name")), ["inflates", "startDate", "endDate"]);
+  assert.equal(S.root.querySelector(".ex-list").all().filter((e) => e.tagName === "FORM").length, 1, "one form open in the list");
+});
+test("item 5: the folded part's line says what it holds when it is not the usual; a bill's kind is guessed from its name", () => {
+  assert.equal(expenseMoreWords({ inflates: true }), "");
+  assert.equal(expenseMoreWords({ inflates: false, endDate: "8/31/2027" }), "stays the same, ends 8/31/2027");
+  const people = [{ id: "a", name: "Ana" }, { id: "b", name: "Bo" }];
+  assert.equal(incomeMoreWords({ personId: "b", growth: 0.03 }, { people }), "Bo, raise 3% a year");
+  assert.equal(incomeMoreWords({ personId: "a", taxable: false }, { people: people.slice(0, 1) }), "not taxed", "no name in a household of one");
+  for (const [n, k] of [["Netflix", "subscriptions"], ["Swim lessons", "childcare"], ["Car insurance", "insurance"], ["Gas and tolls", "transport"], ["Rent", "housing"], ["Something", null]]) assert.equal(guessCategory(n), k, n);
+});
+test("item 5: Income opens Ana's salary under its row with name, kind, amount and How often first", async () => {
+  const V = await import("../modules/cashflow/income/view.js");
+  const S = drawPage(V, familyPlan(T));
+  const li = S.root.all().find((e) => e.tagName === "LI" && e.getAttribute("role") === "button" && /Ana's salary/.test(textOf(e)));
+  li.click();
+  const f = li.parentNode.querySelector(".rec-form").querySelector("form");
+  assert.deepEqual(shown(f).map((e) => e.getAttribute("name")), ["name", "type", "amount"]);
+  assert.match(textOf(f.querySelector(".form-more")), /More details \(optional\).*Ana, raise 3(\.0)?% a year/);
 });

@@ -4,6 +4,7 @@ import { compute, INCOME_TYPES, looksYearly, changeFrom, rentAfterCostsOf } from
 import { PERIOD_OPTIONS, periodLabel, payRhythm } from "../../../core/math/periods.js";
 import { takeHome } from "../paycheck/compute.js";
 import { part, choice } from "../../../core/ui/more.js";
+import { periodChips, foldStatus, incomeMoreWords } from "../expenses/short-form.js";
 import { sectionsOf, sectionKey, asOne, itemize, unmarkOnAdd, rowLine, statusWords, sectionLine, holdWords, askWords, doneWords, itemizeWords, undoneWords, addWords, INTRO, PART_TITLE } from "./one-figure.js";
 
 // The shell re-renders after store.update, so a confirmation waits here for the next render.
@@ -13,16 +14,19 @@ let pending = null;
 let oneSaid = null, oneOpen = false, landedOn = null;
 const oneTouched = new Set();
 
-const FIELDS = (people) => [
+// The short form (j2-F15, p2-edit-form-far-and-long, 2026-11-26): what it is, its kind (a hidden default would mislead the tax:
+// docs/OPTIONAL.md R21), how much and how often (chips) first; whose, the raise, the dates and the tax tick under the kit's
+// "More details (optional)", whose line says what they hold when it is not the usual.
+export const FIELDS = (people) => [
   { key: "name", label: "What is it", type: "text", required: true, placeholder: "e.g. Ana's salary" },
   { key: "type", label: "Kind of income", type: "select", options: Object.entries(INCOME_TYPES).map(([value, t]) => ({ value, label: t.label })) },
-  { key: "personId", label: "Whose", type: "select", options: [{ value: "", label: "Household / joint" }, ...people.map((p) => ({ value: p.id, label: p.name }))] },
   { key: "amount", label: "Amount", type: "money", required: true, min: 0, help: "what arrives each time, before taxes if you know it" },
   { key: "period", label: "How often", type: "select", options: PERIOD_OPTIONS },
-  { key: "growth", label: "Yearly raise", type: "percent", min: 0, max: 100, help: "type 3 for 3% a year; leave blank for none" },
-  { key: "startDate", label: "Starts", type: "date", help: "leave blank if it has already started; for a raise from a later date, that date: the old amount runs until then" },
-  { key: "endDate", label: "Ends", type: "date", help: "leave blank if it does not end" },
-  { key: "taxable", label: "Income tax applies to it", type: "checkbox" },
+  { key: "personId", label: "Whose", type: "select", more: true, options: [{ value: "", label: "Household / joint" }, ...people.map((p) => ({ value: p.id, label: p.name }))] },
+  { key: "growth", label: "Yearly raise", type: "percent", min: 0, max: 100, more: true, help: "type 3 for 3% a year; leave blank for none" },
+  { key: "startDate", label: "Starts", type: "date", more: true, help: "Leave empty if it has already started. For a raise from a later date, that date: the old amount runs until then." },
+  { key: "endDate", label: "Ends", type: "date", more: true, help: "Leave empty if it does not end." },
+  { key: "taxable", label: "Income tax applies to it", type: "checkbox", more: true },
 ];
 
 export function render(root, ctx) {
@@ -93,39 +97,57 @@ export function render(root, ctx) {
       } else { p.income.push({ id: ui.uid(), ...clean }); if (unmark) unmarkOnAdd(p, p.income.at(-1)); }
     });
   };
+  // one form: the add form under the list, or an income's own form right under its row (ui.openUnder), never both open
+  const buildForm = (x, { onCancel = null } = {}) => {
+    ask.replaceChildren();
+    const values = x ? { ...x, taxable: x.taxable !== false } : { type: "salary", period: "monthly", taxable: true, personId: people.find((p) => p.role === "self")?.id ?? "" };
+    const f = ui.form(FIELDS(people), values, (v) => {
+      editing = x;
+      const clean = { name: v.name.trim(), type: v.type, personId: v.personId || "", amount: v.amount ?? 0, period: v.period, growth: v.growth ?? 0, startDate: v.startDate || "", endDate: v.endDate || "", taxable: !!v.taxable };
+      if (!clean.name) return;
+      // pay of more than $40,000 a month not typed as yearly is usually a yearly figure under the default "Every month":
+      // ask once, with both answers one tap away, before saving it
+      const odd = looksYearly(clean);
+      if (odd) {
+        ask.replaceChildren(ui.notice("warn", `That's ${fmt.money(odd.yearly, cur)} a year. Did you mean ${fmt.money(odd.asIf, cur)} a year?`),
+          ui.row(ui.button(`Yes, ${fmt.money(odd.asIf, cur)} a year`, () => save({ ...clean, period: "annual" })),
+            ui.button(`Keep ${fmt.money(clean.amount, cur)} ${periodLabel(clean.period).toLowerCase()}`, () => save(clean), { class: "secondary" })));
+        ask.style.marginBottom = "16px";
+        ask.scrollIntoView?.({ behavior: "smooth", block: "center" });
+        return false;   // keep the form as typed behind the question
+      }
+      save(clean);
+    }, { submitLabel: x ? "Save changes" : "Add income", resetAfter: !x, onCancel });
+    periodChips(ui, f);
+    foldStatus(ui, f, incomeMoreWords(values, { people, pct: (r) => fmt.pct(r, 1), date: fmt.date }));
+    return ui.h("div", {},
+      x ? null : ui.h("h2", {}, "Add an income"),
+      ask,
+      f,
+      x ? ui.h("p", { style: { marginTop: "12px" } }, ui.button(`Remove ${x.name}`, () => {
+        if (!ui.confirm(`Remove ${x.name}?`)) return;
+        editing = null;
+        pending = `${x.name} removed.`;
+        store.update((p) => { p.income = (p.income ?? []).filter((y) => y.id !== x.id); });
+      }, { class: "danger" })) : null);
+  };
   const drawForm = () => {
-    formHost.innerHTML = ""; ask.replaceChildren();
-    if (!showForm && !editing) {
-      formHost.append(ui.button("+ Add another income", () => { showForm = true; drawForm(); }, { class: "secondary" }));
+    formHost.innerHTML = "";
+    if (!showForm) {
+      formHost.append(ui.button("+ Add another income", () => { closeEdit?.(); closeEdit = null; showForm = true; drawForm(); }, { class: "secondary" }));
       return;
     }
-    const values = editing ? { ...editing, taxable: editing.taxable !== false } : { type: "salary", period: "monthly", taxable: true, personId: people.find((p) => p.role === "self")?.id ?? "" };
-    formHost.append(ui.h("div", {},
-      ui.h("h2", {}, editing ? `Edit ${editing.name}` : "Add an income"),
-      ask,
-      ui.form(FIELDS(people), values, (v) => {
-        const clean = { name: v.name.trim(), type: v.type, personId: v.personId || "", amount: v.amount ?? 0, period: v.period, growth: v.growth ?? 0, startDate: v.startDate || "", endDate: v.endDate || "", taxable: !!v.taxable };
-        if (!clean.name) return;
-        // pay of more than $40,000 a month not typed as yearly is usually a yearly figure under the default "Every month":
-        // ask once, with both answers one tap away, before saving it
-        const odd = looksYearly(clean);
-        if (odd) {
-          ask.replaceChildren(ui.notice("warn", `That's ${fmt.money(odd.yearly, cur)} a year. Did you mean ${fmt.money(odd.asIf, cur)} a year?`),
-            ui.row(ui.button(`Yes, ${fmt.money(odd.asIf, cur)} a year`, () => save({ ...clean, period: "annual" })),
-              ui.button(`Keep ${fmt.money(clean.amount, cur)} ${periodLabel(clean.period).toLowerCase()}`, () => save(clean), { class: "secondary" })));
-          ask.style.marginBottom = "16px";
-          ask.scrollIntoView({ behavior: "smooth", block: "center" });
-          return false;   // keep the form as typed behind the question
-        }
-        save(clean);
-      }, { submitLabel: editing ? "Save changes" : "Add income", resetAfter: !editing, onCancel: (editing || d.count > 0) ? () => { editing = null; showForm = false; drawForm(); } : null }),
-      editing ? ui.h("p", { style: { marginTop: "12px" } }, ui.button(`Remove ${editing.name}`, () => {
-        if (!ui.confirm(`Remove ${editing.name}?`)) return;
-        const id = editing.id; const name = editing.name; editing = null;
-        pending = `${name} removed.`;
-        store.update((p) => { p.income = (p.income ?? []).filter((x) => x.id !== id); });
-      }, { class: "danger" })) : null,
-    ));
+    formHost.append(buildForm(null, { onCancel: d.count > 0 ? () => { showForm = false; drawForm(); } : null }));
+  };
+  // an income's own form, in place under its row (p2-edit-form-far-and-long)
+  const rowEls = new Map();
+  let closeEdit = null;
+  const editRow = (id) => {
+    const x = (plan.income ?? []).find((y) => y.id === id), li = rowEls.get(id);
+    if (!x || !li) return;
+    closeEdit?.(); closeEdit = null;
+    if (showForm && d.count > 0) { showForm = false; drawForm(); }
+    closeEdit = ui.openUnder(li, (holder) => holder.append(buildForm(x, { onCancel: () => { closeEdit?.(); closeEdit = null; } })));
   };
   drawForm();
 
@@ -160,13 +182,14 @@ export function render(root, ctx) {
         r.rentalRent !== null ? `. Rental analysis has the rent at ${fmt.money(r.rentalRent, cur)} a month: change one so they match` : "", ".");
       return ui.h("div", { class: "d" }, "Before the place's running costs (tax, insurance, upkeep): add it on ", link, " to count them.");
     };
+    const rowLi = (x, attrs, ...kids) => { const li = ui.h("li", attrs, ...kids); rowEls.set(x.id, li); return li; };
     const rows = [...d.items].sort((a, b) => Number(b.active) - Number(a.active) || b.monthly - a.monthly);
     // a line that holds its kind as one figure says so ("One figure for your dividends and interest"; gap next-60 #11)
     const kinds = sectionsOf(plan);
     const oneLine = (x) => { const w = rowLine(plan, x, kinds); return w ? ui.h("div", { class: "d" }, w) : null; };
     root.append(ui.card("Income sources",
-      ui.h("ul", { class: "page-list" }, rows.map((x) => ui.h("li", { role: "button", tabindex: "0", style: { cursor: "pointer", opacity: x.active ? 1 : 0.6 },
-        onClick: () => { editing = plan.income.find((y) => y.id === x.id); showForm = true; drawForm(); formHost.scrollIntoView({ behavior: "smooth", block: "start" }); },
+      ui.h("ul", { class: "page-list" }, rows.map((x) => rowLi(x, { role: "button", tabindex: "0", style: { cursor: "pointer", opacity: x.active ? 1 : 0.6 },
+        onClick: () => editRow(x.id),
         onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } } },
         ui.h("span", { class: "ic" }, x.icon),
         ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, x.name, x.active ? null : ui.h("span", { class: "pill" }, x.upcoming ? "not yet" : "ended")), ui.h("div", { class: "d" }, sub(x)), oneLine(x), rentNote(x),
@@ -182,7 +205,7 @@ export function render(root, ctx) {
     formCard.append(out, formHost);
     root.append(formCard);
   }
-  root.append(ui.h("style", {}, ".st.amount { text-align: right; }"));
+  root.append(ui.h("style", {}, "[data-page='cashflow/income'] .st.amount { text-align: right; } [data-page='cashflow/income'] .form .chips .chip.on { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); }"));
 
   // "One figure or item by item" (gap next-60 #11; README): one quiet row under the list, drawn only while a kind of income can
   // be put together into one figure or is kept as one (a kind = one kind of income of one person: Bo's business income,
