@@ -286,3 +286,14 @@ taken or left alone.
 - "Add the mortgage" opens Net worth's add form set to Mortgage, with "Back to Refinance" after the save (DP-3).
 - Follow-ups (2026-11-11): after Compare the answer card is brought up under the top bar; "Add its rate and payment" opens the
   mortgage's own form (`mortgageId` from compute) with a way back; "ends 13 years 10 months sooner", not "13.8 years".
+
+## Both sides in one sentence (d2 item 4, 2026-11-29, claude-b)
+Once an offer is compared, the hero says the month and the whole loan together under the verdict (`bothSides` in view.js, from
+compute's own `monthlySaving`, `offer.totalInterest`, `current.totalInterest` and the two loans' months): "$475 less a month, but
+$86,476 more interest and 10 years 10 months longer." (the invented family, 5.5% over 30 years), drawn amber when the whole
+loan costs more, plain when it costs less ("... and $14,195 less interest over the whole loan."). The green line after Compare
+names what was compared ("Compared: 5.5% over 30 years."), so the result is said once, in the sentence under it.
+
+### After the critics (d2 fix, 2026-11-29)
+When the whole loan costs more, the both-sides sentence is the headline, the verdict ("Pays for itself if ...", "A close call")
+is the line under it, and the same sentence is the first line of "What this offer does", amber, where the page lands after Compare.

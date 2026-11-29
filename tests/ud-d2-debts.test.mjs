@@ -157,3 +157,18 @@ test("item 8: three figures in the hero, a calendar mark not a green tick, and o
   assert.ok(!/extra set on the Debts page\)/.test(f), "the hero no longer says it a second way");
 });
 const fmtFIG = /(\$\s?\d[\d,]*(\.\d+)?|\d[\d,.]*\s?%)/g;
+
+// ---- item 4: Refinance says both sides --------------------------------------------------------------------------------------
+import { bothSides, comparedWords } from "../modules/debt/refinance/view.js";
+test("item 4: the hero says the month and the whole loan in one sentence, amber when the whole loan costs more; the green line is not said twice", async () => {
+  const base = { monthlySaving: 475, current: { totalInterest: 190195, months: 200 }, offer: { totalInterest: 276671, months: 360, rate: 0.055, termYears: 30 } };
+  assert.deepEqual(bothSides(base, fmt, "USD"), { text: "$475 less a month, but $86,476 more interest and 13 years 4 months longer.", costsMore: true });
+  assert.deepEqual(bothSides({ ...base, offer: { ...base.offer, totalInterest: 176000, months: 180 } }, fmt, "USD"), { text: "$475 less a month and $14,195 less interest over the whole loan.", costsMore: false });
+  assert.equal(bothSides({ ...base, monthlySaving: -60, offer: { ...base.offer, totalInterest: 160000 } }, fmt, "USD").text, "$60 more a month, and $30,195 less interest over the whole loan.");
+  assert.equal(bothSides({ ...base, monthlySaving: 0.2 }, fmt, "USD").text, "The same payment as now, and $86,476 more interest and 13 years 4 months longer.");
+  assert.equal(comparedWords(base, fmt), "Compared: 5.5% over 30 years.");
+  const fam = familyPlan(T); fam.debtPlan = { refinance: { rate: 0.055, termYears: 30, closingCosts: 6000, yearsStaying: 7 } };
+  const pg = await renderPage(new URL("../modules/debt/refinance/view.js", import.meta.url).href, fam, T);
+  const warn = pg.root.querySelector(".hero").all().find((e) => String(e.className).includes("notice warn"));
+  assert.equal(textOf(warn), "$475 less a month, but $86,476 more interest and 10 years 10 months longer.");
+});

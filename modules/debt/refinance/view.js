@@ -72,9 +72,14 @@ export function render(root, ctx) {
   // below." (a person critic's P2: the page asked for an offer while two sat saved behind a shut row)
   const savedTwo = d.needsOffer && !sv.live ? twoOffers(plan, { today: fmt.today() }) : null;
   const savedLine = savedTwo && savedTwo.case !== "none" ? ` ${savedLede(savedTwo, fmt, cur)}` : null;
+  // once compared, the hero says both sides in one sentence, amber when the whole loan costs more (d2 item 4, p4-refi-buried-cost)
+  const both = d.needsOffer ? null : bothSides(d, fmt, cur);
+  // when the whole loan costs more, that sentence is the headline and the verdict is the line under it (d2-P3: the $86,476
+  // sat under "Pays for itself if the closing costs are under $6,567", and off the screen after Compare)
   root.append(ui.h("section", { class: "card accent hero" },
-    ui.h("h1", {}, d.needsOffer ? "Refinance" : headline(d, fmt, cur)),
-    ui.h("p", { class: "lede" }, `Your mortgage: ${fmt.money(d.current.balance, cur)} at ${fmt.pct(d.current.rate, 2)}, ${fmt.money(d.current.payment, cur)} a month.${d.needsOffer ? savedLine ?? " Type an offer below." : ""}`),
+    ui.h("h1", {}, d.needsOffer ? "Refinance" : both?.costsMore ? both.text : headline(d, fmt, cur)),
+    both ? ui.h("p", { class: "lede" }, both.costsMore ? `${headline(d, fmt, cur)}.` : both.text) : null,
+    ui.h("p", { class: both ? "muted small" : "lede" }, `Your mortgage: ${fmt.money(d.current.balance, cur)} at ${fmt.pct(d.current.rate, 2)}, ${fmt.money(d.current.payment, cur)} a month.${d.needsOffer ? savedLine ?? " Type an offer below." : ""}`),
   ));
   const offerForm = ui.form(FIELDS, { rate: rf.rate ?? null, termYears: rf.termYears ?? 30, closingCosts: rf.closingCosts ?? null, yearsStaying: rf.yearsStaying ?? 7 }, (v) => {
     // a shared link: compared for this visit (the offer goes into the address), never saved
@@ -89,11 +94,13 @@ export function render(root, ctx) {
   // the whole answer sits in one card: the verdict in words, a green line for each compare, then the figures (D5: a second
   // compare looked like nothing); after Compare the page brings it up under the top bar, and "The figures" stays open
   const compared = pending;
-  const said = pending && !d.needsOffer ? ui.notice("ok", `Compared: ${fmt.money(d.offer.payment, cur)} a month, ${Math.abs(d.monthlySaving) < 0.5 ? "the same as now" : d.monthlySaving > 0 ? `${fmt.money(d.monthlySaving, cur)} less than now` : `${fmt.money(-d.monthlySaving, cur)} more than now`}.${sv.live ? ` ${VISIT_TAIL}` : ""}`) : null;
+  // the green line names what was compared; the result is the sentence under it, said once (p4-refi-echo)
+  const said = pending && !d.needsOffer ? ui.notice("ok", `${comparedWords(d, fmt)}${sv.live ? ` ${VISIT_TAIL}` : ""}`) : null;
   pending = false;
   const stale = ui.h("p", { class: "muted small", hidden: true }, "These figures are for the offer you last compared. Tap Compare to see the one typed below.");
   offerForm.addEventListener("input", () => { stale.hidden = false; said?.remove(); });
-  const answer = d.needsOffer ? null : ui.card("What this offer does", said, stale,
+  // the both-sides sentence first in the answer too, amber, where the page lands after Compare (d2-P3)
+  const answer = d.needsOffer ? null : ui.card("What this offer does", said, stale, both?.costsMore ? ui.notice("warn", both.text) : null,
     ui.h("p", {}, `${fmt.money(d.current.balance, cur)} at ${fmt.pct(d.offer.rate, 2)} over ${d.offer.termYears} years: ${fmt.money(d.offer.payment, cur)} a month, ${d.monthlySaving > 0 ? `${fmt.money(d.monthlySaving, cur)} less than now` : `${fmt.money(-d.monthlySaving, cur)} more than now`}. ${stayWords(d, fmt, cur)}`),
     ui.row(
     ui.stat("New payment", fmt.money(d.offer.payment, cur), `now ${fmt.money(d.current.payment, cur)}`),
@@ -126,6 +133,26 @@ export function render(root, ctx) {
 }
 
 // ---------------------------------------------------------------- the single offer's words (one per case, R5)
+/** The green line after Compare: what was compared, not its result (the sentence under it says that). */
+export const comparedWords = (d, fmt) => `Compared: ${rateWords(d.offer.rate)} over ${d.offer.termYears} year${d.offer.termYears === 1 ? "" : "s"}.`;
+/**
+ * Both sides of an offer in one sentence (d2 item 4): the month and the whole loan. `costsMore` when the offer's interest over
+ * its whole term is more than what is left on the current loan (the hero draws it amber).
+ *   "$475 less a month, but $86,476 more interest and 10 years 10 months longer."
+ *   "$120 less a month and $14,200 less interest over the whole loan."
+ *   "$60 more a month, and $31,000 less interest over the whole loan."
+ *   "$60 more a month, and $2,000 more interest over the whole loan."
+ */
+export function bothSides(d, fmt, cur) {
+  const m = (x) => fmt.money(Math.abs(x), cur);
+  const diff = Math.round((d.offer.totalInterest - d.current.totalInterest) * 100) / 100;
+  const longer = Number.isFinite(d.current.months) && Number.isFinite(d.offer.months) ? d.offer.months - d.current.months : 0;
+  const costsMore = diff >= 0.5;
+  const month = Math.abs(d.monthlySaving) < 0.5 ? "The same payment as now" : d.monthlySaving > 0 ? `${m(d.monthlySaving)} less a month` : `${m(d.monthlySaving)} more a month`;
+  const loan = Math.abs(diff) < 0.5 ? "about the same interest over the whole loan" : costsMore ? `${m(diff)} more interest${longer > 0 ? ` and ${fmt.yearsMonthsWords(longer)} longer` : ""}` : `${m(diff)} less interest over the whole loan`;
+  const join = d.monthlySaving > 0.5 && costsMore ? ", but " : d.monthlySaving > 0.5 ? " and " : ", and ";
+  return { text: `${month}${join}${loan}.`, costsMore };
+}
 /**
  * The hero's headline once an offer is compared (module.test.mjs reads each):
  *   "Worth it" / "A close call" / "Not worth it" (closing costs typed, 0 included); costs left blank: "Not worth it" when even

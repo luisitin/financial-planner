@@ -504,7 +504,10 @@ test("R8: once an offer is compared the answer leads; its four boxes fold into T
   const p = await family(); p.debtPlan = { ...(p.debtPlan ?? {}), refinance: { rate: 0.055, termYears: 30, closingCosts: 6000, yearsStaying: 7 } };
   const page = await livePage(p);
   const first = page.first();
-  assert.match(first, /^A close call Your mortgage: \$265,000 at 6\.25%, \$1,980 a month\. What this offer does /);
+  // d2 item 4, d2-P3: when the whole loan costs more, both sides in one sentence are the headline, the verdict under it,
+  // and the same sentence in amber first in "What this offer does" (where the page lands after Compare)
+  assert.match(first, /^\$475 less a month, but \$86,476 more interest and 10 years 10 months longer\. A close call\. Your mortgage: \$265,000 at 6\.25%, \$1,980 a month\. What this offer does /);
+  assert.match(page.text(), /What this offer does (These figures are for the offer you last compared\. Tap Compare to see the one typed below\. )?\$475 less a month, but \$86,476 more interest and 10 years 10 months longer\. \$265,000 at 5\.50%/);
   assert.ok(!/Offered rate per year|Type an offer below|under the boxes/.test(first), "no boxes on the first view");
   assert.match(first, /The figures 5\.5%, 30 years › Compare two offers ›/);
   const fig = page.part("figures");
@@ -633,7 +636,7 @@ test("r2 the page: a blank box is saved blank and said in words; a typed 0 is sa
   submitOf(page, "rate"); page.draw();
   assert.equal(page.plan().debtPlan.refinance.closingCosts, null, "blank stays blank");
   const first = page.first();
-  assert.match(first, /^Pays for itself if the closing costs are under \$6,567 Your mortgage: \$265,000 at 6\.25%, \$1,980 a month\./);
+  assert.match(first, /^\$475 less a month, but \$86,476 more interest and 10 years 10 months longer\. Pays for itself if the closing costs are under \$6,567\. Your mortgage: \$265,000 at 6\.25%, \$1,980 a month\./);
   assert.match(first, /Over the 7 years you plan to stay you pay \$6,567 less interest, so it pays for itself if the closing costs come to less than that\./);
   assert.match(first, /Not known yet Costs paid back in Type the closing costs under \u201cThe figures\u201d to see when they are paid back\./);
   // the box itself says a blank is fine (a person critic's P5)
@@ -643,11 +646,11 @@ test("r2 the page: a blank box is saved blank and said in words; a typed 0 is sa
   assert.ok(page.part("figures").querySelector('[name="closingCosts"]'));
   typeIn(page, "closingCosts", "6,000"); submitOf(page, "rate"); page.draw();
   assert.equal(page.plan().debtPlan.refinance.closingCosts, 6000);
-  assert.match(page.first(), /^A close call .*13 months Costs paid back in \$6,000 of closing costs/);
+  assert.match(page.first(), /^\$475 less a month, but .* A close call\. .*13 months Costs paid back in \$6,000 of closing costs/);
   // a typed 0 is no costs
   typeIn(page, "closingCosts", "0"); submitOf(page, "rate"); page.draw();
   assert.equal(page.plan().debtPlan.refinance.closingCosts, 0);
-  assert.match(page.first(), /^Worth it .*0 months Costs paid back in \$0 of closing costs/);
+  assert.match(page.first(), /^\$475 less a month, but .* Worth it\. .*0 months Costs paid back in \$0 of closing costs/);
   assert.ok(!/Not known yet/.test(page.first()));
   // still one filled button, and nothing new folded by hand
   assert.ok(page.filled().length <= 1, page.filled().join(", "));
@@ -840,7 +843,7 @@ test("share: nothing is saved without Keep; Keep asks, writes the offer once, na
   b.root.querySelector('[name="rate"]').closest("form").dispatch("submit");
   assert.equal(b.saves.length, 0);
   assert.deepEqual(b.replaced, ["#/debt/refinance?share=rate:5.25,term:20,costs:6000,stay:7"]);
-  assert.match(b.text(), /Compared: \$1,786 a month, \$194 less than now\. Nothing in your plan has changed\./);
+  assert.match(b.text(), /Compared: 5\.25% over 20 years\. Nothing in your plan has changed\./);   // d2 item 4: the green line names the offer, the sentence under it the result
   const c = await sharePage(mine, { query, confirm: false });
   c.button("Keep these").click();
   assert.deepEqual(c.asked, [keepAsk(SHARE_SPEC, readShare(SHARE_SPEC, query.share))]);
