@@ -14,6 +14,7 @@ import { firstStep } from "../dashboard/compute.js";
 import { leftOutIn, coverage, monthCover, COVER_SLACK, monthGaps, gapIssues, theCard, paymentsTo, bringWords, shortDate, firstLineOf } from "../../transactions/ledger/compute.js";
 import { usualInDays } from "../../transactions/import/compute.js";
 import { date as fmtDate } from "../../../core/format.js";
+import { snapshotOf, keepSnapshot } from "../../balance/net-worth/path.js";
 
 /** A balance typed within this many days counts as fresh for the month's review. */
 export const FRESH_DAYS = 20;
@@ -105,7 +106,7 @@ export function compute(plan, params = {}) {
   const nw = computeNetWorth(plan, { today });
   const { point, before } = monthPoint(plan.netWorthHistory, month, { late: month < today.slice(0, 7) });
   add({ id: "net-worth", title: "Save the month's net worth", status: point ? "done" : accounts.length ? "todo" : "skip",
-    detail: point ? `${money(point.netWorth)} saved on ${fmtDate(point.date)}${point.late ? ", after the month ended" : ""}${before ? `: ${point.netWorth >= before.netWorth ? "up" : "down"} ${money(Math.abs(point.netWorth - before.netWorth))} since ${fmtDate(before.date)}` : ""}.` : accounts.length ? `Today's totals: ${money(nw.netWorth)}. Save them with "Save today's totals", at the bottom of Net worth, to build the history.` : "Comes after the balances.", go: ["balance", "net-worth"] });
+    detail: point ? `${money(point.netWorth)} saved on ${fmtDate(point.date)}${point.late ? ", after the month ended" : ""}${before ? `: ${point.netWorth >= before.netWorth ? "up" : "down"} ${money(Math.abs(point.netWorth - before.netWorth))} since ${fmtDate(before.date)}` : ""}.` : accounts.length ? `Today's totals: ${money(nw.netWorth)}.` : "Comes after the balances.", go: ["balance", "net-worth"] });
 
   // 3. the bank files, 4. filing them: the files are in when they cover the month (an ended month to within COVER_SLACK
   // days of each end; the month in progress up to within COVER_SLACK days of today), not when one line falls in it
@@ -282,5 +283,33 @@ export function markReviewed(draft, month, today, note) {
   draft.reviews.sort((a, b) => a.month.localeCompare(b.month));
   // the note held while the month was open again is now on the entry
   if (draft.reviewNotes && month in draft.reviewNotes) { delete draft.reviewNotes[month]; if (!Object.keys(draft.reviewNotes).length) delete draft.reviewNotes; }
+  return draft;
+}
+
+/**
+ * saveTotals(draft, today) -> { netWorth }: "Save today's totals" done on the check-in itself (ud/d3, p1-12), writing exactly
+ * what Net worth's own button writes: the day's point in netWorthHistory (assets, liabilities, net worth; a second save the
+ * same day replaces it), a point in each account's history, and, at most once a month, where today's retirement plan puts the
+ * savings (path.js keepSnapshot). PURE on the draft (the view passes it to store.update).
+ */
+export function saveTotals(draft, today) {
+  const nw = computeNetWorth(draft, { today });
+  const path = snapshotOf(draft, today);
+  keepSnapshot(draft, path);
+  draft.netWorthHistory = (draft.netWorthHistory ?? []).filter((h) => h.date !== today);
+  draft.netWorthHistory.push({ date: today, assets: nw.assets, liabilities: nw.liabilities, netWorth: nw.netWorth });
+  for (const a of draft.accounts ?? []) { a.history = (a.history ?? []).filter((h) => h.date !== today); a.history.push({ date: today, balance: Number(a.balance) || 0 }); }
+  return { netWorth: nw.netWorth };
+}
+/** The net worth saveTotals would save today (the green line names it). */
+export const totalsNow = (plan, today) => computeNetWorth(plan, { today }).netWorth;
+/** What saveTotals changes, as it was: Undo puts it back (putTotalsBack). */
+export function totalsBefore(plan) {
+  const copy = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+  return { netWorthHistory: copy(plan.netWorthHistory), pathSnapshots: copy(plan.pathSnapshots), histories: Object.fromEntries((plan.accounts ?? []).map((a) => [a.id, copy(a.history)])) };
+}
+export function putTotalsBack(draft, before) {
+  for (const k of ["netWorthHistory", "pathSnapshots"]) { if (before[k] === undefined) delete draft[k]; else draft[k] = before[k]; }
+  for (const a of draft.accounts ?? []) if (a.id in before.histories) { if (before.histories[a.id] === undefined) delete a.history; else a.history = before.histories[a.id]; }
   return draft;
 }

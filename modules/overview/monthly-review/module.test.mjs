@@ -333,7 +333,8 @@ test("the counts say what they count: things to do, and things worth a look (str
   // the attention line drops the parts that are zero
   const att = d.steps.find((s) => s.id === "attention").detail;
   assert.ok(!/\b0 to /.test(att), att);
-  assert.match(d.steps.find((s) => s.id === "net-worth").detail, /at the bottom of Net worth/, "says where the button is (MR-5)");
+  // (ud/d3 p1-12: the check-in saves the totals itself, with its own button; the row says the figure only)
+  assert.match(d.steps.find((s) => s.id === "net-worth").detail, /^Today.s totals: \$[\d,]+\.$/);
 });
 
 test("a month checked in late: the first save after it closes the month, said to be late (attack2, 2026-11-11)", () => {

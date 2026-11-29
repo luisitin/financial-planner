@@ -1,7 +1,7 @@
 // modules/overview/monthly-review/view.js -- DOM only. The month's review: which month, nine steps
 // checked against the plan (each opens its page), then "mark reviewed" with a note, and the months
 // reviewed before. The note and the date are the only thing this page writes (plan.reviews).
-import { compute, markReviewed, unmarkReviewed, monthLabel } from "./compute.js";
+import { compute, markReviewed, unmarkReviewed, monthLabel, saveTotals, totalsBefore, putTotalsBack, totalsNow } from "./compute.js";
 import { markQuiet, shortDate } from "../../transactions/ledger/compute.js";
 
 let month = null;      // the month picked on this device (null = the default for today)
@@ -62,6 +62,16 @@ export function render(page, ctx) {
   const hrefOf = (s) => `#/${s.go[0]}/${s.go[1]}?${new URLSearchParams({ ...(s.query ?? {}), from: "review", review: d.month })}`;
   const barDone = d.done + (d.lookTotal - d.lookLeft), barAll = d.todo + d.lookTotal;
   const firstStep = d.firstTodo ? d.steps.find((s) => s.id === d.firstTodo.id) : null;
+  // "Save today's totals" (p1-12): the same save as Net worth's button; the green line names the figure and carries an Undo
+  const short = (iso) => new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))).toLocaleDateString("en-US", { month: "long", day: "numeric" });
+  const saveNow = () => {
+    try {
+      const before = totalsBefore(plan);
+      month = d.month;
+      pending = ["ok", `Saved: ${fmt.money(Math.round(totalsNow(plan, today)), plan.meta?.currency ?? "USD")} on ${short(today)}.`, "totals", before];
+      store.update((draft) => { saveTotals(draft, today); });
+    } catch (e) { pending = ["error", `Could not save: ${e.message}. Try again; if it keeps failing, check the connection in Settings.`]; store.update(() => {}); }
+  };
   // reviewed: the month summed up in a line, and when the next check-in is; the steps fold away below
   root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, d.reviewed ? `${d.label} is done ✓` : `The ${d.label} check-in`),
@@ -70,7 +80,9 @@ export function render(page, ctx) {
     barAll && !d.reviewed ? ui.h("div", { class: "progress" }, ui.h("span", { style: { width: `${Math.round((barDone / barAll) * 100)}%` } })) : null,
     // the first thing left to do, as the line above names it, is the filled button on the first screen: for the month still
     // running (OV-3) and for the month to close (review 2026-11-11 N7), whose Finish button waits outlined until it is done
-    !d.reviewed && firstStep ? ui.h("a", { class: "btn", href: hrefOf(firstStep), style: { marginTop: "12px" } }, `Next: ${d.firstTodo.title} \u203a`) : null,
+    // the month's net worth is saved here, in place (p1-12: the step sent the person to the foot of Net worth to find a button)
+    !d.reviewed && firstStep?.id === "net-worth" ? ui.button("Save today's totals", saveNow, { style: { marginTop: "12px" } })
+      : !d.reviewed && firstStep ? ui.h("a", { class: "btn", href: hrefOf(firstStep), style: { marginTop: "12px" } }, `Next: ${d.firstTodo.title} \u203a`) : null,
     ui.h("div", { class: "chips", role: "group", "aria-label": "Month", style: { marginTop: "10px", marginBottom: "0" } }, d.choices.map((ym) => ui.h("button", { type: "button", class: `chip${ym === d.month ? " on" : ""}`, "aria-pressed": ym === d.month ? "true" : "false", onClick: () => { month = ym; store.update(() => {}); } }, monthLabel(ym))))));
   // just finished: the page is much shorter, so it starts from the top with "October 2026 is done ✓" and the notice in view
   // (MR-8, OV-3: the redraw kept the old scroll position and cut the heading under the top bar; a page that scrolls itself wins)
@@ -80,6 +92,7 @@ export function render(page, ctx) {
   if (pending) {
     const n = ui.notice(pending[0], pending[1]);
     if (finished && pending[3]) { const m = pending[3]; n.append(" ", ui.button("Undo", () => reopen(m, `Undone: ${monthLabel(m)} is open again.`), { class: "secondary small" })); }
+    if (pending[2] === "totals" && pending[3]) { const b = pending[3]; n.append(" ", ui.button("Undo", () => { pending = ["ok", "Undone: today's totals are not saved."]; store.update((draft) => putTotalsBack(draft, b)); }, { class: "secondary small" })); }
     root.append(n); pending = null;
   }
   if (finished) { try { window.scrollTo(0, 0); } catch { /* a nicety */ } }

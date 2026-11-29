@@ -139,3 +139,11 @@ The goals step counts with alerts' `goalsBehind`, the same as Goals, the Dashboa
 "File what came in" counts the month's lines with no category the way Categorize does: a line left out of the totals on
 the Transactions page (to be paid back, the money back, left out of reports: ledger `leftOutIn`) waits for no category.
 With none marked the count is what it was (`tests/left-out.test.mjs`).
+
+## Today's totals saved here (ud/d3, p1-12, 2026-11-26)
+The step "Save the month's net worth" no longer sends the person to the foot of Net worth: while it is the first thing left to
+do, the hero's one filled button is "Save today's totals". It writes exactly what Net worth's own button writes
+(`saveTotals(draft, today)`: the day's point in `netWorthHistory`, a point in each account's `history`, and at most once a
+month the path snapshot of `balance/net-worth/path.js`), then the green line names the figure ("Saved: $287,100 on November
+26.") with an Undo that puts those three back (`totalsBefore`, `putTotalsBack`). The row says "Today's totals: $287,100."
+Net worth keeps its own button for people who start there.

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- [design:claude-b] The monthly check-in saves the month's net worth itself: its one filled button is "Save today's totals", and the green line says "Saved: $287,100 on November 26." with an Undo (the invented family of Ana and Bo); before, the step sent you to the foot of Net worth to find the button.
 - [design:claude-b] "Next best action" is now "What to do with spare money" and leads with the answer and one action: for the invented family of Ana and Bo, the hero ("A starter emergency fund", Open Emergency fund), then three steps: "Spend less than you bring in" (Done), "Now: A starter emergency fund: $568 to go, done by about December 2026", "Then: Protect the people who count on you"; the employer match to check stays in view; the other 7 steps and how the month is worked out are each one quiet tap away. The page's first view went from about 700 words to about 110.
 - [design:claude-b] The plan's insurance step names the Policies button as it now reads ("Add this policy"), and the older invariance tests follow the words batch uc changed on purpose: each stored digest that moved was written again only after its old and new text were compared word by word (157 cells; no figure moved).
 - [design:claude-b] Expenses and Income first views are shorter (the invented family's Expenses: 214 words and 24 figures, was 291 and 31; an empty Expenses page: 60 words and 3 boxes, was 99 and 6), and an empty Expenses page that cannot count a mortgage yet says so with "Add it on Debts".
