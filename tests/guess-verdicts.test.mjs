@@ -256,13 +256,19 @@ test("pages: Next best action names the guess that decides the month, waiting or
   const root = await drawn("overview/next-best-action", rivera());
   const waits = textOf(root);
   assert.match(waits, /^ ?Next, for your spare money Type what you really spend /);
-  assert.match(waits, /With our guesses about \$1,960 spare Jo's pay is our guess too, and it decides it most\. Type Jo's pay › Type what you spend ›/);
+  // (ud/d3 p1-09: what the month waits on is said under the order; the month's lines are in "How this is worked out")
+  // (ud/d3 P6: the line says what "it" is, and no third control asks for the spending the hero and row 1 already ask for)
+  assert.match(waits, /Jo's pay is our guess too, and it changes what is left each month the most\. Type Jo's pay › How this is worked out/);
+  assert.doesNotMatch(waits, /Type what you spend ›/);
+  assert.match(waits, /With our guesses about \$1,960 spare/);
   assert.doesNotMatch(waits, /Jo's pay decides it\. Type it and this becomes your real figure/);
   assert.doesNotMatch(waits, /\$1,964/, "about: to the $10, as the hero says it (critic F2)");
   // the bills typed: the month waits on Jo's pay (stage 2), and the hero, the step and the card all ask for it
   const typed = textOf(await drawn("overview/next-best-action", typedBills(rivera())));
   assert.match(typed, /^ ?Next, for your spare money Type Jo's pay Jo's pay is our guess for now, so whether your month comes out short is not known yet\. With our guesses it would be about \$1,960 spare\. Type it to see what's really left\. Open Our guesses for you ›/);
-  assert.match(typed, /Spending - \$7,930 .* With our guesses about \$1,960 spare Jo's pay is our guess for now, so whether your month comes out short isn't known yet\. Type Jo's pay ›/);
+  // (ud/d3 P6: the hero says it and has the button; the card under the order does not say it twice)
+  assert.doesNotMatch(typed, /Jo's pay is our guess for now, so whether your month comes out short isn't known yet\. Type Jo's pay ›/);
+  assert.match(typed, /Spending - \$7,930 .* With our guesses about \$1,960 spare/);
   assert.doesNotMatch(typed, /Left over each month/);
   const plain = textOf(await drawn("overview/next-best-action", familyPlan(T)));
   assert.doesNotMatch(plain, /decides|our guess/);
