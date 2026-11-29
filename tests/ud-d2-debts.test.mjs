@@ -172,3 +172,16 @@ test("item 4: the hero says the month and the whole loan in one sentence, amber 
   const warn = pg.root.querySelector(".hero").all().find((e) => String(e.className).includes("notice warn"));
   assert.equal(textOf(warn), "$475 less a month, but $86,476 more interest and 10 years 10 months longer.");
 });
+
+// ---- item 5: What lenders see leads with its verdicts --------------------------------------------------------------------------
+import { verdictOrder, cardsWords } from "../modules/debt/ratios/view.js";
+test("item 5: the verdicts are the first view, worst first, each with its figure and grade; 30% says of what", async () => {
+  const g = (level) => ({ level, label: level });
+  const rows = [{ key: "dti", grade: g("ok"), value: 0.2 }, { key: "housing", grade: g("warn"), value: 0.29 }, { key: "utilisation", grade: g("bad"), value: 0.85 }, { key: "months", grade: null, value: 7 }];
+  assert.deepEqual(verdictOrder(rows).map((r) => r.key), ["utilisation", "housing", "dti"]);
+  assert.equal(cardsWords(6350, money, "March 2030"), "$6,350 less on the cards gets you under 30% of your card limits: about March 2030 at what you pay now.");
+  const pg = await renderPage(new URL("../modules/debt/ratios/view.js", import.meta.url).href, renterDebtPlan(), T);
+  const card = pg.root.querySelectorAll(".card").find((c) => textOf(c.querySelector("h2")) === "What a lender would see");
+  assert.equal(textOf(card), "What a lender would see Card limits in use 85% hurts a lot Debt payments out of income 21% over the guideline for renters Housing out of income 29% on the high side");
+  assert.ok(!card.closest?.("details"), "never folded");
+});

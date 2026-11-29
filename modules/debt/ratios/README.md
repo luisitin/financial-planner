@@ -83,3 +83,17 @@ it counts a payment the borrower chooses on top. `dti` (payments with the extra)
   note).
 - **More on this.** "What is my credit score?" (Your credit score, gap design #18).
 - Tests: `module.test.mjs` "simple first" (three tests; they failed on the view before this change).
+
+## The verdicts first (d2 item 5, 2026-11-29, claude-b)
+The graded ratios are the first view, in a card "What a lender would see", worst first (bad, then attention, then fine; `verdictOrder`
+in view.js): each row its name and figure on one line, its grade under it as a word ("Card limits in use 85% / hurts a lot", the
+invented renter). They sat in "How this is worked out" under a formula's name. "Months of income owed" has no line lenders draw and
+stays in "3 more numbers"; how each is worked out (and a renter's home-lender sentence) stays one tap away; the first view keeps to its
+eight figures. The card-use line says of what: "$6,350 less on the cards gets you under 30% of your card limits: about March 2030 at
+what you pay now."
+
+### After the critics (d2 fix, 2026-11-29)
+The headline leads with the worst verdict, in its row's words ("Lenders would see 85% of your card limits in use: hurts a
+lot"), and the line under it then says the debt payments in full ("Your debt payments, not counting rent, are 21% of your
+income: over the guideline for renters."). The fold's status is "what each one means". No debts: "You have no debts here.
+Nothing for a lender to worry about."

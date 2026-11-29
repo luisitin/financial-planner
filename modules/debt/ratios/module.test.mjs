@@ -125,22 +125,26 @@ test("simple first: one headline and one written sentence per case (homeowner, r
   assert.equal(sentenceOf(rent("warn", 0.21)), "Your debt payments, not counting rent, are over the 15 to 20% guideline for renters.");
   assert.equal(sentenceOf(rent("bad", 0.4)), "Your debt payments alone, not counting rent, are more than the 36% lenders like for everything, a home payment included.");
   assert.equal(headlineOf({ hasIncome: true, hasDebts: false }, pct), "Lenders would see no debts on your income");
-  assert.equal(sentenceOf({ hasIncome: true, hasDebts: false }), "No debts on file. If you have any, add them; if not, every ratio here is zero, which is the best it gets.");
+  assert.equal(sentenceOf({ hasIncome: true, hasDebts: false }), "You have no debts here. Nothing for a lender to worry about.");
   assert.equal(headlineOf({ hasIncome: false, hasDebts: true }, pct), "What lenders see");
   assert.equal(sentenceOf({ hasIncome: false, hasDebts: true }), "Most of these need your income.");
   assert.equal(sentenceOf({ hasIncome: false, hasDebts: false }), "Most of these need your income first, then your debts.");
   // the real households read the same way
   const { renterDebtPlan } = await import("../../../qa/fixtures/renter-debt-plan.mjs");
   const r = compute(renterDebtPlan(), { today: "2026-11-06" });
-  assert.equal(headlineOf(r, pct), "Lenders would see 21% of your income going to debts: on the high side");
+  // (d2-P16) the worst verdict leads, in its row's words; the debt payments follow in theirs
+  assert.equal(headlineOf(r, pct), "Lenders would see 85% of your card limits in use: hurts a lot");
+  assert.equal(sentenceOf(r, pct), "Your debt payments, not counting rent, are 21% of your income: over the guideline for renters.");
 });
 
 test("simple first: the family's first view is the answer, the card-use line and its way on; the numbers and the ratios are one tap away", async () => {
   const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
   const { first, parts, root } = await firstView(familyPlan("2026-11-13"));
-  assert.match(first, /^Lenders would see 20% of your income going to debts: usually fine That is under the 36% most lenders like to see\. \$1,900 less on the cards gets you under 30%: about June 2027 at what you pay now\. Open my payoff plan/);
-  assert.ok(!/Income a month|Debt payments out of income|rules of thumb/.test(first), first);
-  assert.deepEqual(parts.map((x) => [x.id, x.kind, x.title, x.status, x.open]), [["numbers", "more", "3 more numbers", "", false], ["how", "how", "How this is worked out", "4 ratios", false]]);
+  assert.match(first, /^Lenders would see 43% of your card limits in use: hurts your score Your debt payments are 20% of your income: comfortable\. \$1,900 less on the cards gets you under 30% of your card limits: about June 2027 at what you pay now\. Open my payoff plan/);
+  // d2 item 5: the four verdicts are the first view, worst first, each with its figure and plain meaning
+  assert.match(first, /What a lender would see Card limits in use 43% hurts your score Debt payments out of income 20% comfortable Housing out of income 14% comfortable 3 more numbers/);
+  assert.ok(!/Income a month|rules of thumb/.test(first), first);
+  assert.deepEqual(parts.map((x) => [x.id, x.kind, x.title, x.status, x.open]), [["numbers", "more", "3 more numbers", "", false], ["how", "how", "How this is worked out", "what each one means", false]]);
   assert.match(parts[0].text, /Income a month/); assert.match(parts[0].text, /You owe in total/);
   assert.match(parts[1].text, /Card limits in use/); assert.match(parts[1].text, /rules of thumb from US lending/);
   // no filled button once there is an answer; "More on this" asks the credit score question
