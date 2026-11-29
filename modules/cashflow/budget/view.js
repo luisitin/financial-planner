@@ -87,6 +87,17 @@ export function render(root, ctx) {
     : d.suggestFrom.length ? `${s.drawn ? "These are" : "Suggestions below are"} the average of your last ${d.suggestFrom.length === 1 ? "whole month" : `${d.suggestFrom.length} whole months`} of real spending.${skippedNote}`
     : `Suggestions need at least one whole month in your bank files; yours cover ${fmt.date(d.cover.from)} to ${fmt.date(d.cover.to)}.${skippedNote || " Most banks let you download 90 days: import that and they appear."}`;
 
+  // each suggestion taken carries an Undo (ue-e2 item 2); "Use all" takes every one in one tap, so building a budget from
+  // the bank is one tap, not 17 (p2-budget-suggestions-taps-lost)
+  const takeAll = (list) => {
+    let undo = null;
+    undo = ui.undoable(store, (p) => { p.budgets = p.budgets ?? []; for (const sg of list) if (!p.budgets.some((b) => b.category === sg.category)) p.budgets.push({ id: ui.uid(), category: sg.category, amount: sg.average, period: "monthly", rollover: false }); });
+    // one taken from the list: its green line goes with the list, never at the top (e2-P1: the line at the top pulled the
+    // page up, and the next "Use it" was a screen and a half away from the thumb)
+    if (undo) pending = { text: useWords(list, money), before: answer, at: list.length === 1 ? "suggest" : null, undo: () => undo?.(), undone: list.length === 1 ? `Undone: no envelope for ${list[0].label}.` : `Undone: those ${list.length} envelopes are gone.` };
+  };
+  const useAllButton = () => ui.button(`Use all ${d.suggestions.length} as my budget`, () => takeAll(d.suggestions));
+  let heroAll = false;   // the hero holds "Use all": the suggestions card does not say it again
   // ---------------------------------------------------------------- the headline
   const hero = h("section", { class: "card accent hero" });
   if (lead) {
@@ -105,6 +116,13 @@ export function render(root, ctx) {
     hero.append(h("h1", {}, holdWords(d, money)), h("p", { class: "lede" }, "Spending against them shows once a bank file is in."), ui.row(importBtn()));
   } else if (env) {
     hero.append(h("h1", {}, env.head), h("p", { class: "lede" }, env.more));
+  } else if (!d.hasBudget && d.suggestions.length > 1 && !keptWords(d)) {
+    // no envelope yet and the bank files suggest some: the answer is the start, one tap (ue-e2 item 2)
+    heroAll = true;
+    hero.append(h("h1", {}, "Start your budget from what you really spend"),
+      h("p", { class: "lede" }, suggestWords(d, money)),
+      ui.row(useAllButton()),
+      h("p", { class: "muted small", style: { marginTop: "12px" } }, "Each becomes an envelope: an amount for the month, and what is left of it as you spend."));
   } else {
     hero.append(h("h1", {}, "Budget"),
       h("p", { class: "lede" }, ENVELOPE_INTRO),
@@ -132,12 +150,15 @@ export function render(root, ctx) {
   if (d.unsure) hero.append(h("p", { class: "small" }, `${d.unsure} Until then, spending here leaves it out.`));
   root.append(hero);
   // the confirmation goes at the top, where the eye is after a tap; it names the new answer when the save changed it (R7)
+  let sugLine = null;   // a single "Use it": its line at the foot of the suggestions, where the thumb is (e2-P1)
   if (pending) {
     const said = pending; pending = null;
     // starting over carries its Undo (ui.undoable) and stays until the next draw; any other confirmation goes after 5 seconds
-    const n = ui.notice("ok", said.before && answer && answer !== said.before ? `${said.text} ${answer}` : said.text,
-      said.undo ? { undo: said.undo, undone: (r) => { pending = { text: ui.undoneWords(r, "Undone: your budget is back as it was.") }; } } : {});
-    root.append(n); if (!said.undo) setTimeout(() => n.remove(), 5000);
+    const n = ui.notice("ok", said.at === "suggest" ? said.text : said.before && answer && answer !== said.before ? `${said.text} ${answer}` : said.text,
+      said.undo ? { undo: said.undo, undone: (r) => { pending = { text: ui.undoneWords(r, said.undone ?? "Undone: your budget is back as it was."), at: said.at }; } } : {});
+    if (said.at === "suggest" && d.suggestions.length && !keptWords(d)) sugLine = n;
+    else root.append(n);
+    if (!said.undo) setTimeout(() => n.remove(), 5000);
   }
   // the month: only once there is something to look back on
   if (d.hasBudget || d.hasData) {
@@ -174,7 +195,7 @@ export function render(root, ctx) {
 
   const formCard = ui.card(null);
   const formHost = h("div");
-  let showForm = d.envelopes.length === 0 && !d.fromExpenses.length;   // with Expenses to start from, typing by hand folds away
+  let showForm = d.envelopes.length === 0 && !d.fromExpenses.length && !(d.suggestions.length > 1);   // with Expenses to start from, typing by hand folds away
   // Start the budget over (gap list, next 60, item 40): this month's envelopes only, beside "+ Add another envelope", and only
   // when it would change something (critic P5: right after "Use these as my budget" it would keep a copy and change nothing)
   const overPv = d.envelopes.length > 0 && d.month === today.slice(0, 7) && !d.kept ? startOverPreview(plan, d, { today, mode: "kept" }) : null;
@@ -263,16 +284,20 @@ export function render(root, ctx) {
       out, formHost,
     ));
   }
-  if (d.unbudgeted.length) root.append(ui.card("Spent this month with no envelope", introOnce(),
+  // with no envelope yet and suggestions to start from, this card comes after them (the start first: ue-e2 item 2)
+  const unbCard = !d.unbudgeted.length ? null : ui.card("Spent this month with no envelope", introOnce(),
     ...rest(ctx, { id: "unbudgeted", items: d.unbudgeted, noun: "kinds of spending", one: "kind of spending", list: "page-list", row: (u) => h("li", {},
       // the amount under the name, so a 320 px row keeps the name on one or two lines beside its button
       h("span", { class: "ic" }, u.icon), h("span", { class: "body" }, h("div", { class: "t" }, u.label), h("div", { class: "d" }, h("strong", {}, money(u.spent)), " so far")),
-      u.category && !keptSaid ? h("span", { class: "st" }, ui.button("Add envelope", () => { editing = null; drawForm({ category: u.category, amount: Math.round(u.spent) }); formHost.scrollIntoView?.({ behavior: "smooth", block: "start" }); }, { class: "secondary small" })) : null) })));
-  const useIt = (sg) => { pending = { text: `Envelope added for ${sg.label}.`, before: answer }; store.update((p) => { p.budgets = p.budgets ?? []; if (!p.budgets.some((b) => b.category === sg.category)) p.budgets.push({ id: ui.uid(), category: sg.category, amount: sg.average, period: "monthly", rollover: false }); }); };
+      u.category && !keptSaid ? h("span", { class: "st" }, ui.button("Add envelope", () => { editing = null; drawForm({ category: u.category, amount: Math.round(u.spent) }); formHost.scrollIntoView?.({ behavior: "smooth", block: "start" }); }, { class: "secondary small" })) : null) }));
+  const unbLater = !d.hasBudget && d.suggestions.length > 1 && !keptSaid;
+  if (unbCard && !unbLater) root.append(unbCard);
+  const useIt = (sg) => takeAll([sg]);
   const suggestionRow = (sg) => h("li", {},
     h("span", { class: "ic" }, sg.icon),
     h("span", { class: "body" }, h("div", { class: "t" }, sg.label), h("div", { class: "d" }, h("strong", {}, money(sg.average)), ` a month, the average of ${sg.months} whole month${sg.months === 1 ? "" : "s"}`)),
-    h("span", { class: "st" }, ui.button("Use it", () => useIt(sg), { class: "secondary small" })));
+    // a quick second tap on the next row is meant: the row it lands on slid under the thumb (core/taps.js reads data-taps)
+    h("span", { class: "st" }, ui.button("Use it", () => useIt(sg), { class: "secondary small", dataset: { taps: "repeat" } })));
   // a card whose own file is missing in those months: what went to it is in no suggestion, so say what the amounts leave out
   const cardNote = (d.suggestCards ?? []).length ? h("div", { class: "bu-cards", style: { marginBottom: "10px" } },
     // every month averaged: "about $X a month went to it"; only some (its file is in for the others): name them (2026-11-02)
@@ -282,7 +307,12 @@ export function render(root, ctx) {
     ui.row(...d.suggestCards.slice(0, 2).map((c) => h("a", { class: "btn secondary", href: `#/transactions/import?accountId=${encodeURIComponent(c.cardId)}` }, bringWords(c.name).replace(/\.$/, ""))))) : null;
   if (d.suggestions.length && !keptSaid) root.append(ui.card("Suggested from your last months", introOnce(),
     s.drawn && reason ? h("p", { class: "muted small" }, reason) : null, cardNote,
-    ...rest(ctx, { id: "suggestions", items: d.suggestions, row: suggestionRow, noun: "suggestions", one: "suggestion", list: "page-list" })));
+    ...rest(ctx, { id: "suggestions", items: d.suggestions, row: suggestionRow, noun: "suggestions", one: "suggestion", list: "page-list" }), sugLine,
+    // "Use all" at the foot of the list: drawn above it, it pushed every row down after the first "Use it" (e2-P1)
+    d.suggestions.length > 1 && !heroAll ? h("p", {}, suggestWords(d, money)) : null,
+    d.suggestions.length > 1 && !heroAll ? ui.row(useAllButton()) : null));
+  else if (sugLine) root.append(sugLine);
+  if (unbCard && unbLater) root.append(unbCard);
   // nothing budgeted and no whole bank month: the amounts already typed on Expenses, in one tap (round 4, 2026-11-02)
   if (d.fromExpenses.length) {
     const nb = nbaOf();
@@ -338,6 +368,18 @@ export function render(root, ctx) {
     { href: "#/cashflow/sinking-funds", ask: "What do my yearly bills need each month?" },
     { href: "#/cashflow/budget-percent", ask: "Prefer one simple rule? Needs, wants and savings" },
   ]));
+}
+
+/** What the suggestions come to: "17 kinds of spending, $2,253 a month on average over your last 3 whole months. Use them all, then change any." */
+export function suggestWords(d, money) {
+  const n = d.suggestions.length, m = d.suggestFrom?.length || d.suggestions[0]?.months || 0;
+  return `${n} kinds of spending, ${money(d.suggestions.reduce((t, x) => t + x.average, 0))} a month on average over your last ${m === 1 ? "whole month" : `${m} whole months`}. Use them all, then change any.`;
+}
+
+/** The green line after "Use it" or "Use all": what was added and what it holds a month (ue-e2 item 2). */
+export function useWords(list, money) {
+  const total = list.reduce((t, x) => t + x.average, 0);
+  return list.length === 1 ? `Envelope added for ${list[0].label}: ${money(list[0].average)} a month.` : `${list.length} envelopes added, ${money(total)} a month in all. Tap one to change it.`;
 }
 
 /** " The $40 moved to or from it is undone." after an envelope is removed: said, never silent (critic M4). */

@@ -503,3 +503,14 @@ sits inside (transactions/categories `rollUp`), in its envelope or, without one,
 it; the suggestions and Safe to spend's "no envelope" read the same key. Every line still counts once (spent in envelopes
 plus spent with none is the same); with no category inside another every output is what it was at ce79d70
 (modules/transactions/categories/invariance.json).
+
+## Start from the bank's suggestions in one tap (usability batch ue, track e2, 2026-11-26)
+With no envelope yet and two or more suggestions from the bank files, the headline is the start: "Start your budget from
+what you really spend" / "17 kinds of spending, $2,253 a month on average over your last 3 whole months. Use them all, then
+change any." with the page's one filled button "Use all 17 as my budget" (`suggestWords`). One tap adds every suggestion at
+its average in one change; the green line says what it holds ("17 envelopes added, $2,253 a month in all. Tap one to change
+it.", `useWords`) with an Undo (`ui.undoable`). Each "Use it" also carries an Undo and `data-taps="repeat"` (core/taps.js
+lets a second Use it through when the next row's button lands under the thumb). The hand-typed form folds behind
+"+ Add an envelope by hand" while suggestions offer the start; "Spent this month with no envelope" comes after them.
+Before: 17 single taps, and quick ones were swallowed when the page moved under the thumb (the reviewer measured 1 of 5 at
+300 ms; still so for single taps, by the shell's design, which is why "Use all" exists).

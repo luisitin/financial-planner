@@ -38,3 +38,29 @@ test("Bills (1, 9): one headline with or without a bank file: the must-pay bills
   const btns = empty.root.all().filter((e) => e.tagName === "A" && /\bbtn\b/.test(e.className));
   assert.deepEqual(btns.map((e) => [textOf(e), /secondary/.test(e.className)]), [["Type your bills", false], ["Import a bank file", true]], "typing first, the bank file the outlined second way (item 10)");
 });
+
+// ---------------------------------------------------------------- 2. Budget: one tap takes every suggestion, with Undo
+test("Budget (2): \"Use all N as my budget\" adds every suggestion in one change, says what it holds, and carries an Undo; each Use it takes every quick tap", async () => {
+  const { compute } = await import("../modules/cashflow/budget/compute.js");
+  const { migrate } = await import("../core/schema/migrate.js");
+  const plan = withBankLines(familyPlan(T), 3);
+  const d = compute(migrate(structuredClone(plan)), { today: T });
+  assert.ok(d.suggestions.length > 1, "the bank file gives suggestions");
+  const r = await renderPage(url("budget"), plan, T);
+  const all = r.root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === `Use all ${d.suggestions.length} as my budget`);
+  assert.ok(all, "the button is there");
+  assert.ok(!/secondary/.test(all.className), "it is the page's one filled button");
+  const filled = r.root.all().filter((e) => (e.tagName === "BUTTON" || (e.tagName === "A" && /\bbtn\b/.test(e.className))) && !/secondary|chip|link|ghost|danger/.test(e.className) && e.getAttribute("type") !== "submit");
+  assert.equal(filled.length, 1, filled.map(textOf).join(" | "));
+  all.click();
+  assert.equal(r.saved.length, 1, "one change");
+  const added = r.saved[0].budgets ?? [];
+  assert.deepEqual(added.map((b) => [b.category, b.amount]).sort(), d.suggestions.map((s) => [s.category, s.average]).sort(), "every suggestion at its average");
+  const total = d.suggestions.reduce((t, x) => t + x.average, 0);
+  const { useWords } = await import("../modules/cashflow/budget/view.js");
+  const fmt = await import("../core/format.js");
+  assert.equal(useWords(d.suggestions, (n) => fmt.money(n)), `${d.suggestions.length} envelopes added, ${fmt.money(total)} a month in all. Tap one to change it.`);
+  assert.equal(useWords([{ label: "Utilities", average: 138 }], (n) => fmt.money(n)), "Envelope added for Utilities: $138 a month.");
+  const uses = r.root.all().filter((e) => e.tagName === "BUTTON" && textOf(e) === "Use it");
+  assert.ok(uses.length > 0 && uses.every((b) => b.dataset?.taps === "repeat"), "every Use it takes a quick second tap");
+});
