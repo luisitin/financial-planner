@@ -333,6 +333,8 @@ tr.clickable:hover { background: var(--panel-2); }
 .page-list .row-link .t { color: var(--accent-ink); }
 .page-list .st { padding-top: 2px; }
 .page-list li:last-child { border-bottom: 0; }
+/* a green line where a removed row stood (ui.atRow): the line, not a row */
+.records li.row-line, .page-list li.row-line { display: block; min-height: 0; padding: 0; border-bottom: 0; }
 .page-list .ic { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--panel-2); font-size: 18px; }
 .page-list .ic.ic-sm { width: 28px; height: 28px; font-size: 16px; border-radius: 8px; margin-top: 1px; }
 .page-list .body { flex: 1; min-width: 0; }

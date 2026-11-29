@@ -17,7 +17,7 @@ For the pages that add up by category: `parentsOf(plan)` (child id -> parent id,
 The Expenses page's `CATEGORIES` (kind expense, with their must-pay flag), the Income page's `INCOME_TYPES` as `income-<id>` (kind income), and `transfer`. So the three pages always agree on names.
 
 ## Edge cases
-Hiding or removing a category with transactions asks first and sets those transactions to uncategorised. A new category's id is a slug of its name, made unique with a number. Removing a built-in only hides it; it can be shown again.
+Hiding or removing a category with transactions happens at once, sets those transactions to uncategorised and says so in the green line, with an Undo. A new category's id is a slug of its name, made unique with a number. Removing a built-in only hides it; it can be shown again.
 
 ## Tests
 `module.test.mjs`: defaults, rename/hide/add, labels and icons for unknown ids, ordering, usage counts.
@@ -203,3 +203,6 @@ calls no array method on a `querySelectorAll` answer (a NodeList in a browser; t
 tests could not see "This page could not open"). Recheck leftover y2 (a): both pickers grouped by kind until a pick, "Into" one
 kind after it, a pick still saving as before; a category of an unknown kind under "Other kinds" in both, every category listed once (F1); and the page's words outside the part and the pickers' categories are those of
 398a01e for every household (`y2-invariance.json`, written with `PRINT_Y2=1` on that code).
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+Hide, remove, put inside another and combine happen at once (no pop-up); what the question used to say is in the green line, with one Undo that puts back the category, the transactions that lost it and any split ("Coffee removed. The 2 transactions that used it have no category now." / "Groceries hidden. Show it again under Hidden. The 3 transactions that used it have no category now. Shopping and clothes stands on its own now." / "Groceries is now inside Eating out. Pages that add up your money by category will count it in Eating out; every total stays the same."). Combine: the line above its button says what it does before the tap. After an Undo: "Coffee is back, as before." Where older notes below say "asks first" or "the question", read "the green line".

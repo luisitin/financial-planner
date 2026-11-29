@@ -35,6 +35,7 @@ export const muted = (text) => h("p", { class: "muted" }, text);
  * itself into view (the least scroll) once it is on the page, so the way back is never above the screen. A red notice
  * is read out (role="alert") the first time its words are drawn on a visit to a page, not again on every redraw.
  */
+let justBack = null;   // the words of the line after an Undo, which brings itself into view once drawn
 export const notice = (kind, text, opts = {}) => {
   const n = h("div", { class: `notice ${kind}` }, text);
   if (kind === "error" && DOC && firstTime(n.textContent)) n.setAttribute("role", "alert");
@@ -42,7 +43,7 @@ export const notice = (kind, text, opts = {}) => {
   if (way) {
     n.append(h("div", { class: "notice-actions" }, h("button", { type: "button", class: "secondary notice-action", onClick: way.run }, way.label)));
     if (DOC) reveal(n, { block: "nearest" });
-  }
+  } else if (DOC && typeof text === "string" && text === justBack) { justBack = null; reveal(n, { block: "nearest" }); }   // the line after an Undo (e1-P9)
   return n;
 };
 export const button = (label, onClick, attrs = {}) => h("button", { type: "button", onClick, ...attrs }, label);
@@ -655,6 +656,53 @@ export function undoable(store, mutate) {
     return r;
   };
 }
+/**
+ * Take one thing out of the plan at once, with an Undo (owner's review 2026-11-26: no browser pop-up for a removal).
+ * `pending = ui.removeWithUndo(ctx.store, (d) => { d.goals = d.goals.filter((g) => g.id !== id); }, "Replace Bo's car")`
+ * makes the change (ui.undoable: one store.update) and returns null when the tap changed nothing, else
+ * { name, text: "Replace Bo's car removed.", back: "Replace Bo's car is back.", undo, at, opts(set), notice(set) }. On the next
+ * render draw `pending.notice((t, at) => { pending = ... })` where the row stood (`at`, the page's own note of the place, e.g.
+ * { list: "lots", index: 2 }; ui.atRow puts a line there): the green line with one outlined Undo; after the Undo `set` gets the
+ * words for the line after ("... is back.", or ui.undoneWords' when part was changed since) and the same `at`, and that line
+ * brings itself into view when it is drawn, so the row that came back is on screen. `opts(set)` is the same as notice
+ * options, for a page that draws its own line. { text, back } are the page's own words when "X removed." does not say it
+ * ("Deleted Green Cart Grocery, $129.12."). A second removal on the same page and store while the first one's Undo is still
+ * unused takes it along (e1-P2): "Pat Example and Kim Sample removed." and one Undo puts both back (newest first), until the
+ * person leaves the page.
+ */
+let lastGone = null;
+const andList = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+// a sentence starts with a capital only where the kit's own word starts it ("the check of ..."); a name stays as typed ("visa-nov.csv")
+const upFirst = (t) => (/^(the|those|that|this) /.test(t ?? "") ? t[0].toUpperCase() + t.slice(1) : t);
+export function removeWithUndo(store, mutate, name, { text, back, at } = {}) {
+  const one = undoable(store, mutate);
+  if (!one) return null;
+  const page = DOC ? String(location.hash).split("?")[0] : null;
+  const prev = lastGone && lastGone.store === store && lastGone.page === page && !lastGone.said.used ? lastGone.said : null;
+  const own = text ?? `${name} removed.`;
+  const said = { name, names: [...(prev?.names ?? []), name], plain: (prev ? prev.plain : true) && text === undefined, at, used: false };
+  said.text = !prev ? own : said.plain ? `${upFirst(andList(said.names))} removed.` : `${own} Undo also puts back ${andList(prev.names)}.`;
+  said.back = !prev ? back ?? `${name} is back.` : `${upFirst(andList(said.names))} are back.`;
+  said.undo = () => {
+    if (said.used) return { done: 0, kept: 0 };
+    const r = one();
+    if (!r.done && !r.kept) return r;   // another page: nothing done, the earlier one stays as it is
+    said.used = true;
+    if (!prev) return r;
+    const q = prev.undo();
+    return { done: r.done + q.done, kept: r.kept + q.kept };
+  };
+  said.opts = (set) => ({ undo: said.undo, undone: (r) => { const w = undoneWords(r, said.back); justBack = w; set?.(w, said.at); } });
+  said.notice = (set) => notice("ok", said.text, said.opts(set));
+  lastGone = { store, page, said };
+  return said;
+}
+/** Put a page's line where a row stood: the list's rows (in order) with `line` in its own <li class="row-line"> at `index`. */
+export const atRow = (items, line, index) => {
+  if (!line) return items;
+  const k = Math.max(0, Math.min(Number.isFinite(index) ? index : 0, items.length));
+  return [...items.slice(0, k), h("li", { class: "row-line" }, line), ...items.slice(k)];
+};
 /** The words after an Undo: the page's own ("Back to $7,000 a month, as before."), plus one plain line when part was kept. */
 export const undoneWords = (r, words) => (r?.kept && r.done ? `${words} What you changed after that was left as it is.` : r?.kept ? "Nothing to put back: it was changed again after that." : words);
 /** A page's own "no" about one box: the same words at the box as the kit's. `return ui.fieldError(box, "...")` keeps the form. */
@@ -702,7 +750,7 @@ function pageError(f, seen) {
 
 if (DOC && !document.documentElement.dataset.formsKit) {
   document.documentElement.dataset.formsKit = "1";   // a second copy of this module (a framed copy, a cache-busted import) installs nothing
-  addEventListener("hashchange", () => readOut.clear());
+  addEventListener("hashchange", () => { readOut.clear(); if (lastGone && lastGone.page !== String(location.hash).split("?")[0]) lastGone = null; });   // leaving a page ends its run of removals
   // checkValidity() stays the browser's silent check; only a report (reportValidity, a held submit) speaks
   let quiet = 0;
   for (const C of [globalThis.HTMLInputElement, globalThis.HTMLSelectElement, globalThis.HTMLTextAreaElement, globalThis.HTMLFormElement]) {

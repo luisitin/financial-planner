@@ -61,5 +61,5 @@ test("item 58 on the page: Remove the copy keeps the comment on the line that st
   assert.deepEqual(after.find((t) => t.id === "t11").comment, said, "its comment is on the line that stays");
   assert.equal(after.length, p.transactions.length - 1, "nothing else removed");
   const r2 = await renderPage(new URL("./view.js", import.meta.url).href, r.saved[0], "2026-11-13");
-  assert.match(textOf(r2.root.querySelector(".notice")), /The one from .* stays\. Its comment moved to the one that stays\.$/);
+  assert.match(textOf(r2.root.querySelector(".notice")), /The one from .* stays\. Its comment moved to the one that stays\. Undo$/);   // its Undo: ue-e1
 });

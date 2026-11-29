@@ -132,7 +132,7 @@ What the shell does around `render` (core/app.js, core/taps.js; wave 1 "taps"):
 | `store` | `get()`, `update(fn)`, `replace(plan)`, `subscribe(fn)`, `backend()` |
 | `api` | PC server client: `ready()`, `config()`, `compute(key, params)`, `aiChat()`, `aiModels()` |
 | `ai` | `chat(messages, options)`, `models()`, `settings()`, `status()`, `planSummary(plan)` |
-| `ui` | `h, card, row, stat, muted, notice, button, field, input, select, table, form, uid, confirm` (core/ui/dom.js) |
+| `ui` | `h, card, row, stat, muted, notice, button, field, input, select, table, form, uid, undoable, removeWithUndo, confirm` (core/ui/dom.js) |
 | `fmt` | `money, pct, num, date, today, signed` (core/format.js) |
 | `features` | `enabled(m)`, `set(key, bool)`, `sourceOf(m)` |
 | `modules` | `Map<"group/id", manifest>` of every loaded module |
@@ -310,7 +310,28 @@ The form kit (`core/ui/dom.js`, its words and decisions pure in `core/ui/checks.
   line of its own and brings itself into view; it lives until the page is drawn again (no timer). Leaving does not
   lose it: Back or Forward onto the page puts it back where it was while the plan is unchanged (see "Back, Forward").
   `ui.notice(kind, text, { action: { label, run } })` is the same for any one button.
-- **Every Remove asks first**, naming what goes (`ui.confirm("Remove Helper A?")`).
+- **A Remove happens at once and says so, with an Undo** (owner's review 2026-11-26): never the browser's pop-up for taking
+  one thing out. `pending = ui.removeWithUndo(ctx.store, (d) => { d.goals = d.goals.filter((g) => g.id !== id); }, goal.name)`
+  makes the change (through `ui.undoable`) and returns `null` when nothing changed, else `{ text: "Replace Bo's car removed.",
+  back: "Replace Bo's car is back.", undo, opts(set), notice(set) }`; on the next render draw
+  `pending.notice((t) => { pending = t; })` where the row stood (or where the page's confirmation goes), with no timer.
+  The green line names the thing in the person's own words (with its figure where it has one: "Deleted Green Cart Grocery,
+  $129.12 on 11/03/2026."), and says what went with it ("VTI and its 2 lots removed."); `{ text, back }` give the page's own
+  words. A bulk action (file all, link all, use these amounts, reset to defaults) is the same: at once, said with its count,
+  with the kit's Undo. `ui.confirm` stays only for what an Undo cannot put back: erasing the whole plan or the copy on a
+  device, a backup or a file laid over the plan. Its words say plainly what will be lost and how to keep it ("Download a
+  copy first"). A second removal on the same page while the first one's Undo is unused takes it along: one line ("Pat
+  Example and Kim Sample removed.") and one Undo that puts both back, until the person leaves the page. The line stands
+  where the row stood: pass `{ at }` (the page's own note of the place, such as the row's index) and draw it with
+  `ui.atRow(rows, line, at)`; `set(words, at)` gets the place back after the Undo, and that line ("X is back.") brings
+  itself into view, so the row that came back is on screen. The words after an Undo have one shape: "<what> is back"
+  ("Your spending is back as it was."); a name the person typed is not its subject when it may be plural ("The grant
+  “New hire units” is back."). A row's own button says what it does ("Remove"), never "Undo", which is the green line's
+  button. Tests: `tests/ue-e1-remove-undo.test.mjs`.
+  Not converted yet (still ask through `ui.confirm` for one thing, or remove with no Undo), for whoever owns them next:
+  balance/accounts, balance/assets, balance/liabilities, balance/net-worth, cashflow/recurring, cashflow/shared-costs,
+  property/home, property/rental, goals/travel, and retirement/contributions ("Remove this contribution", no Undo). New
+  code follows the rule above.
 - **A way on is a 44 px button that names its place** ("Update balances on Net worth"), never a link inside a sentence.
 - **Read out**: the kit's lines above the buttons are `role="alert"`; the words at a box are its description (read with
   the box when the cursor goes in), and are `role="alert"` only when they are drawn after the person left the box;

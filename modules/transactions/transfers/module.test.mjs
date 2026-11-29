@@ -45,9 +45,9 @@ test("gap #24 fix F4 on the page: linking a split line as a transfer takes its p
   assert.equal(after.splits, undefined); assert.equal(after.category, "transfer");
   const said = (await page(r.saved[0])).root.querySelectorAll(".notice.ok").map((n) => textOf(n));
   assert.equal(said.length, 1);
-  assert.match(said[0], /^Linked: .* It no longer counts as income or spending\. One of them was split across categories; it is whole again, since a transfer is not spending\.$/);
+  assert.match(said[0], /^Linked: .* It no longer counts as income or spending\. One of them was split across categories; it is whole again, since a transfer is not spending\. Undo$/);   // its Undo: ue-e1
   // with no split the line is what it was
   const r2 = await page(samplePlan());
   r2.root.querySelectorAll("button").find((b) => textOf(b) === "Link").click();
-  assert.match((await page(r2.saved[0])).root.querySelectorAll(".notice.ok").map((n) => textOf(n))[0], /It no longer counts as income or spending\.$/);
+  assert.match((await page(r2.saved[0])).root.querySelectorAll(".notice.ok").map((n) => textOf(n))[0], /It no longer counts as income or spending\. Undo$/);
 });

@@ -6,7 +6,7 @@
 // the Import button. A CSV cannot say whose it is, so its account is asked in the preview.
 // A Quicken QIF file and a European bank's CAMT.053 statement (item 43, 2026-11-14) are read by compute.js into the same shape
 // and shown in the same preview (isStatement, prepareStatement); their notes sit in "See the lines".
-import { compute, prepareImport, importRecord, looksLikeBankFile, isStatement, prepareStatement, decodeFile, setBalanceFromFile, canUndoBalance, undoBalance, safeFileName, OFX_A, columnChanges, profileFor, undoCategories, addKindFor, formatSaid, formatNotes, undoCategoryWords, goneWords, categoryLine, tidyName, plainName, fileAccountsWords, pickFirstWords, APP_ACCOUNT_TYPES } from "./compute.js";
+import { compute, prepareImport, importRecord, looksLikeBankFile, isStatement, prepareStatement, decodeFile, setBalanceFromFile, canUndoBalance, undoBalance, safeFileName, OFX_A, columnChanges, profileFor, undoCategories, addKindFor, formatSaid, formatNotes, goneWords, categoryLine, tidyName, plainName, fileAccountsWords, pickFirstWords, APP_ACCOUNT_TYPES } from "./compute.js";
 import { categoriesOf } from "../categories/compute.js";
 import { txKey, monthLabel, shortDate, isQuietImport } from "../ledger/compute.js";
 import { say as sayOnCategorize } from "../categorize/view.js";
@@ -89,7 +89,7 @@ export function render(root, ctx) {
     root.append(ui.h("section", { class: "card accent hero" },
       ui.h("h1", {}, "Import a bank file"),
       ui.h("p", { class: "lede" }, "Download your transactions from your bank or card's site, then bring the file here. The app reads it, skips anything already on file, and applies your rules.")));
-    if (pending) { root.append(ui.notice(...pending)); pending = null; }
+    if (pending) { root.append(Array.isArray(pending) ? ui.notice(...pending) : pending.line()); pending = null; }
     root.append(ui.card("First, add the account this file comes from",
       // the add form opens on Net worth, and its green line leads back here: "Now import the bank file" (review N4);
       // the button comes before the sentence so it is on the first screen at 320 px
@@ -157,6 +157,9 @@ export function render(root, ctx) {
     fold("paste", "More options", null, [ui.h("p", { class: "small", style: { margin: "0 0 8px" } }, "No file to choose? Open it, select all, copy, and paste its text."), paste, pasteMsg, ui.row(pasteBtn)], { style: { marginTop: "6px" } }),
     ui.h("p", { class: "muted small" }, `Nothing is sent anywhere: the file is read on this device and the transactions are stored with your plan${ctx.view.build ? " on the PC" : ""}. No bank login, and no account number is kept.`),
   ));
+  // a file just taken out (or put back) has its line where its row stood in Past imports (e1-P1, e1-P6); with no files left, here
+  let rowLine = null;
+  if (pending && !Array.isArray(pending)) { rowLine = { n: pending.line(), at: pending.at }; pending = null; if (!d.imports.length) { root.append(rowLine.n); rowLine = null; } }
   if (pending) { root.append(ui.notice(...pending)); pending = null; }
 
   // ---- check and import: shown once a file is read (or text used)
@@ -214,7 +217,7 @@ export function render(root, ctx) {
     const acctName = nameOf(accountId);
     if (wasName && was === accountId) previewHost.append(ui.h("p", { class: "small", style: { margin: "0 0 8px" } }, `Last time a file laid out like this went to ${wasName}, so it is picked above.`));
     else if (wasName) previewHost.append(ui.notice("warn", `Last time a file laid out like this went to ${wasName}. Check the account above: this one goes to ${acctName}.`));
-    if (prep.elsewhere && accountId) previewHost.append(ui.notice("warn", `${prep.elsewhere.count} of these ${prep.elsewhere.of} lines are already on ${d.accounts.find((a) => a.id === prep.elsewhere.accountId)?.name ?? "another account"} (same day, amount and description). If this file was imported there by mistake, undo that import below first, or the spending is counted twice.`));
+    if (prep.elsewhere && accountId) previewHost.append(ui.notice("warn", `${prep.elsewhere.count} of these ${prep.elsewhere.of} lines are already on ${d.accounts.find((a) => a.id === prep.elsewhere.accountId)?.name ?? "another account"} (same day, amount and description). If this file was imported there by mistake, remove that import under Past imports first, or the spending is counted twice.`));
     const sel = (key, allowNone) => ui.select(colOptions(H, allowNone), mapping[key] === null || mapping[key] === undefined ? "" : String(mapping[key]), { onChange: (e) => { mapping = { ...mapping, [key]: idx(e.target.value) }; if (key === "amount" && mapping.amount !== null) { mapping.debit = null; mapping.credit = null; } prepare(); } });
     const orderSel = ui.select([{ value: "MDY", label: "month/day/year (US)" }, { value: "DMY", label: "day/month/year" }], mapping.dateOrder ?? "MDY", { onChange: (e) => { mapping = { ...mapping, dateOrder: e.target.value }; prepare(); } });
     const flip = ui.h("input", { type: "checkbox", checked: prep.flipSign ? true : null, onChange: (e) => { flipSign = e.target.checked; prepare(); } });
@@ -338,7 +341,7 @@ export function render(root, ctx) {
             p.importProfiles = p.importProfiles ?? {};
             p.importProfiles[key] = profileFor(p.importProfiles[key], prep, { accountId: acct, mapping: m, flipSign: flipUsed });
           });
-          pending = ["ok", `${acctName}: ${f.map(span).join(" and ")} counted as checked. Undo it under Past imports.`];
+          pending = ["ok", `${acctName}: ${f.map(span).join(" and ")} counted as checked. Remove it under Past imports if that was a slip.`];
         })));
     }
     else if (!ok && !bad && dup) previewHost.append(ui.notice("info", "Everything in this file is already on file. Nothing to do."));
@@ -479,7 +482,7 @@ export function render(root, ctx) {
     else if (prep.otherKind) previewHost.append(ui.notice("warn", `This file says it is ${kindA}; ${acctName} is another kind of account. Check it is the right one. Its balance is left alone.`));
     if (options.length > 1 || prep.forced || (options.length === 1 && options[0].id !== prep.accountId)) previewHost.append(fold("acct", "Not this account? Change it", null, chips("Change the account")));
     else previewHost.append(ui.h("p", { class: "small", style: { margin: "0 0 6px" } }, ui.h("a", { class: "im-tap", href: `#/balance/net-worth?add=${addKey}&from=import` }, `Not ${acctName}? Add the account it belongs to ›`)));
-    if (prep.elsewhere) previewHost.append(ui.notice("warn", `${prep.elsewhere.count} of these ${prep.elsewhere.of} lines are already on ${nameOf(prep.elsewhere.accountId)} (same day, amount and description). If this file was imported there by mistake, undo that import below first, or the spending is counted twice.`));
+    if (prep.elsewhere) previewHost.append(ui.notice("warn", `${prep.elsewhere.count} of these ${prep.elsewhere.of} lines are already on ${nameOf(prep.elsewhere.accountId)} (same day, amount and description). If this file was imported there by mistake, remove that import under Past imports first, or the spending is counted twice.`));
     // (its balance is then never offered: compute.js balanceOffer, otherCurrency; fix round P1, F6)
     if (prep.currency && prep.currency !== (cur || "USD")) previewHost.append(ui.h("div", { style: { marginTop: "10px" } }, ui.notice("warn", `This file is in ${prep.currency}, and your plan counts in ${cur || "USD"}. The amounts come in as they are, not converted${prep.balance?.own?.code ? `; the bank's balance is worked out at your rate` : fa.hasBalance ? ", and the bank's balance is left alone" : ""}.`)));
     if (prep.gap) previewHost.append(ui.h("div", { style: { marginTop: "10px" } }, ui.notice("warn", prep.gap.text)));
@@ -541,7 +544,7 @@ export function render(root, ctx) {
           ui.row(ui.button(`Count ${f.map(spanOf).join(" and ")} as checked`, () => {
             const record = importRecord(prep, { id: ui.uid(), at: new Date().toISOString(), accountId: prep.accountId, fileName, checkedOnly: true });
             store.update((p) => { p.imports = p.imports ?? []; p.imports.push(record); });
-            pending = ["ok", `${acctName}: ${f.map(spanOf).join(" and ")} counted as checked. Undo it under Past imports.`];
+            pending = ["ok", `${acctName}: ${f.map(spanOf).join(" and ")} counted as checked. Remove it under Past imports if that was a slip.`];
           })));
       } else if (dup) previewHost.append(ui.notice("info", `Everything in this file is already on file.${offer ? "" : " Nothing to do."}`));
       else if (!prep.bad.length) previewHost.append(ui.notice("info", `This file has no new lines for ${acctName}.${offer ? "" : " Nothing to do."}`));
@@ -576,24 +579,28 @@ export function render(root, ctx) {
   if (d.imports.length) {
     const acctName = (id) => d.accounts.find((a) => a.id === id)?.name ?? "account";
     const moneyOf = (id, x) => { const debt = ["credit", "loan", "mortgage", "student_loan", "other_liability"].includes(d.accounts.find((a) => a.id === id)?.type); return `${fmt.money(x, cur, undefined, 2)}${debt ? " owed" : ""}`; };
-    // simple first (2026-11-13): the list waits one tap away; Undo is inside it
+    // simple first (2026-11-13): the list waits one tap away; each file's Remove is inside it
     root.append(fold("past", "Past imports", `${d.imports.length} file${d.imports.length === 1 ? "" : "s"}`, [
-      ui.h("ul", { class: "page-list" }, d.imports.slice(0, 20).map((im) => ui.h("li", {},
+      ui.h("ul", { class: "page-list" }, ui.atRow(d.imports.slice(0, 20).map((im, i) => ui.h("li", {},
         // days marked "nothing happened" on the Monthly review (ledger markQuiet): no file, no lines, only the days (2026-11-02)
         isQuietImport(im) && im.from && im.to
           ? ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, `Nothing happened ${im.from === im.to ? `on ${shortDate(im.from)}` : `${shortDate(im.from)} to ${shortDate(im.to)}`}`), ui.h("div", { class: "d" }, `${fmt.date(String(im.at).slice(0, 10))} · ${acctName(im.accountId)} · marked by you`))
           : ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, im.fileName || "file"), ui.h("div", { class: "d" }, `${fmt.date(String(im.at).slice(0, 10))} · ${acctName(im.accountId)} · ${im.added} added, ${im.skipped} skipped${im.bad ? `, ${im.bad} unreadable` : ""}${im.balance ? ", balance set" : ""}`)),
-        ui.h("span", { class: "st" }, ui.button("Undo", () => {
+        ui.h("span", { class: "st" }, ui.button("Remove", () => {
           // an import that also set the account's balance puts the old one back, while the account still holds what it set
           const back = canUndoBalance(plan, im);
-          const backWords = back ? `${acctName(im.accountId)}'s balance back to ${moneyOf(im.accountId, back.was)}${back.wasAsOf ? ` (${fmt.date(back.wasAsOf)})` : ""}` : "";
           const kept = im.balance && !back ? ` The balance of ${acctName(im.accountId)} has changed since, so it stays as it is.` : "";
-          if (!ui.confirm(im.added ? `Remove the ${im.added} transaction${im.added === 1 ? "" : "s"} from ${im.fileName || "this import"}${back ? ` and put ${backWords}` : ""}?${kept}${undoCategoryWords((im.categories ?? []).length)}` : `Forget that ${im.from && im.to ? `${shortDate(im.from)} to ${shortDate(im.to)}` : "these days"} ${im.from === im.to ? "was" : "were"} checked?`)) return;
-          pending = ["ok", im.added ? `Removed the ${im.added} transaction${im.added === 1 ? "" : "s"} from ${im.fileName || "that import"}.${back ? ` ${acctName(im.accountId)}'s balance is back to ${moneyOf(im.accountId, back.was)}.` : kept}` : "Those days are no longer counted as checked."];
-          // the categories an app's file added go with it when nothing else uses them (gap #33); said in the same green line
+          // at once, with an Undo (p11-native-confirm): the green line says how many transactions went (and the balance put
+          // back); its Undo brings the file, its lines, the balance and the categories it added back as they were
+          // (ui.removeWithUndo: a second file taken out right after keeps the first one's Undo too: e1-P2)
           let gone = [];
-          store.update((p) => { undoBalance(p, im); p.transactions = (p.transactions ?? []).filter((t) => t.importId !== im.id); p.imports = (p.imports ?? []).filter((x) => x.id !== im.id); gone = undoCategories(p, im); });
-          if (gone.length && pending) pending[1] += goneWords(gone);
-        }, { class: "secondary small" })))))], { cls: "card fold fold-card", h2: true }));
+          const said = ui.removeWithUndo(store, (p) => { undoBalance(p, im); p.transactions = (p.transactions ?? []).filter((t) => t.importId !== im.id); p.imports = (p.imports ?? []).filter((x) => x.id !== im.id); gone = undoCategories(p, im); },
+            im.added ? im.fileName || "that import" : "those days", { at: i,
+              text: (im.added ? `Removed the ${im.added} transaction${im.added === 1 ? "" : "s"} from ${im.fileName || "that import"}.${back ? ` ${acctName(im.accountId)}'s balance is back to ${moneyOf(im.accountId, back.was)}.` : kept}` : "Those days are no longer counted as checked."),
+              back: im.added ? `${im.fileName || "That import"} is back, with its ${im.added} transaction${im.added === 1 ? "" : "s"}.` : "Those days are counted as checked again." });
+          if (!said) return;
+          if (gone.length) said.text += goneWords(gone);
+          pending = { at: i, line: () => said.notice((t, at) => { pending = { at, line: () => ui.notice("ok", t) }; }) };
+        }, { class: "secondary small", "aria-label": isQuietImport(im) ? "Remove these checked days" : `Remove ${im.fileName || "this file"} and its ${im.added} transaction${im.added === 1 ? "" : "s"}` })))), rowLine?.n, rowLine?.at ?? 0))], { cls: "card fold fold-card", h2: true }));
   }
 }

@@ -569,3 +569,8 @@ in the currency line, the figures in euros; offered in a EUR plan), P2 (the word
   `#/balance/net-worth?add=checking&from=import`, so Net worth opens its add form on checking and, after the save, offers
   "Now import the bank file ›" back here (review N4); the card says to tap it.
 - "Added 10 transactions from x.csv. Now give them a category." on Categorize (its exported `say`), and Undo of an import says what it removed.
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+Past imports' "Undo" removes the file at once (no pop-up): the green line says how many transactions went, the balance put back and the categories it took ("Removed the 3 transactions from checking-oct.csv."), with one Undo (ui.undoable) that brings the file, its lines, the balance and its categories back: "checking-oct.csv is back, with its 3 transactions." Where the notes below say "its question", read "its green line".
+
+Past imports (e1-P1, e1-P2, e1-P6): each file's button reads "Remove" (never "Undo", which is the green line's button), the green line stands where the file's row stood, and a second file taken out right after keeps the first one's Undo ("Removed the 3 transactions from checking-oct.csv. Undo also puts back visa-nov.csv."); one Undo brings both back.

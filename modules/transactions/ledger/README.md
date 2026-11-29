@@ -542,3 +542,8 @@ Erase; one adult left: the boxes on the line with a comment, clearing it (M3); "
 The category filter shows the lines of the categories inside the one picked too, and its in and out are theirs
 (transactions/categories `rollUp`); picking one inside another shows its own lines. With none inside another the filter
 is what it was (modules/transactions/categories/invariance.json).
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+"Delete this transaction" deletes at once (no browser pop-up); the green line above the list says what went, with its figure and day ("Deleted Green Cart Grocery, $36.32 on 10/4/2026."), and carries one outlined Undo (`ui.removeWithUndo`) that puts the line back, with the pair it was half of linked again; after it: "Green Cart Grocery is back."
+
+After a delete's Undo, "Green Cart Grocery is back." stands right above that line in the list and brings it into view (e1-P6).

@@ -35,7 +35,14 @@ export function render(page, ctx) {
   const d = compute(plan);
   const root = ui.h("div", { class: "rc-root" }, ui.h("style", {}, STYLE));
   page.append(root);
-  if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 5000); pending = null; }
+  // a removed check carries its Undo and stays until the next change (p11-native-confirm); other lines go after 5 seconds
+  // a check just removed (or put back) has its line where its row stood, in Statements checked, kept open (e1-P6)
+  let rowLine = null;
+  if (pending) {
+    const said = typeof pending === "string" ? { text: pending } : pending; pending = null;
+    if (said.at !== undefined && (said.notice || said.back) && d.records.length) rowLine = { at: said.at, n: said.notice ? said.notice((t, at) => { pending = { back: t, at }; }) : ui.notice("ok", said.back) };
+    else { const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said.back ?? said.text); root.append(n); if (!said.notice) setTimeout(() => n.remove(), 5000); }
+  }
   const money = (v) => fmt.money(v, cur, "en-US", 2);
   const signed = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${money(Math.abs(v))}`;
   const days = (from, to) => `${fmt.date(from)} to ${fmt.date(to)}`;
@@ -144,17 +151,17 @@ export function render(page, ctx) {
   }
 
   // saved reconciliations
-  if (d.records.length) root.append(ui.h("details", { class: "card fold fold-card" },
+  if (d.records.length) root.append(ui.h("details", { class: "card fold fold-card", open: rowLine ? true : null },
     ui.h("summary", {}, ui.h("h2", {}, "Statements checked"), ui.h("span", { class: "fold-status" }, `${d.records.length}`), ui.h("span", { class: "fold-chev" }, "›")),
-    ui.h("ul", { class: "records" }, d.records.map((x) => ui.h("li", {},
+    ui.h("ul", { class: "records" }, ui.atRow(d.records.map((x, xi) => ui.h("li", {},
       ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, x.accountName)),
       ui.h("div", { class: "rec-sub" }, `${days(x.from, x.to)} · ended at ${money(x.endBalance)}${x.liability ? " owed" : ""} · ${x.lines} ${x.lines === 1 ? "transaction" : "transactions"}${x.at ? ` · checked ${fmt.date(x.at)}` : ""}`),
       ui.h("div", { class: "rec-foot" }, ui.h("span", { class: "rec-actions" }, ui.button("Remove", () => {
         const latest = d.accounts.find((y) => y.id === x.accountId)?.last?.id === x.id;
-        if (!ui.confirm(`Remove the check of ${x.accountName}'s statement from ${days(x.from, x.to)}? Your transactions stay as they are${latest ? "; the next statement will no longer start from this one" : ""}.`)) return;
         // the form was filled in from this check and nothing was checked yet: fill it in again without it
         if (latest && input?.accountId === x.accountId && !input.to) input = { accountId: x.accountId, fresh: true };
-        pending = `Removed the check of ${x.accountName}'s statement. Your transactions are unchanged.`;
-        store.update((q) => { q.reconciliations = (q.reconciliations ?? []).filter((y) => y.id !== x.id); });
-      }, { class: "secondary small" }))))))));
+        // at once, with an Undo: the green line says what stays the same and, for the latest, what the next one starts from
+        pending = ui.removeWithUndo(store, (q) => { q.reconciliations = (q.reconciliations ?? []).filter((y) => y.id !== x.id); }, `the check of ${x.accountName}'s statement from ${days(x.from, x.to)}`,
+          { text: `Removed the check of ${x.accountName}'s statement from ${days(x.from, x.to)}. Your transactions are unchanged${latest ? "; the next statement no longer starts from this one" : ""}.`, back: `The check of ${x.accountName}'s statement is back.`, at: xi });
+      }, { class: "secondary small" }))))), rowLine?.n, rowLine?.at))));
 }

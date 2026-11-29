@@ -108,3 +108,8 @@ saving again (replace, keep, overlaps).
 The two balance boxes keep the phone's number pad (it has no minus key); under each, a tick box asks the rare case in words:
 "This balance was below zero (overdrawn)", or for a card "The card owed me money (a credit balance)". Ticked, or a typed
 minus, makes the balance negative (the Ledger's `signedAmount`).
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+"Remove" on a saved check removes it at once (no pop-up); the green line says what stays ("Removed the check of Chase checking's statement from Sep 1 to Sep 30. Your transactions are unchanged.") with one Undo (`ui.removeWithUndo`) that stays until the next change.
+
+A removed check's green line stands where its row stood, in "Statements checked" (kept open), and so does the line after its Undo (e1-P6).

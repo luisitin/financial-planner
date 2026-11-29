@@ -61,16 +61,16 @@ test("gap #24 fix F4 on the page: removing a category warns that a split purchas
     const r = await page(p);
     r.root.querySelectorAll("li").find((l) => l.getAttribute("role") === "button" && textOf(l).includes("Shopping and clothes")).click();
     r.root.querySelectorAll("button").find((b) => /^(Hide|Remove) Shopping and clothes$/.test(textOf(b))).click();
-    assert.equal(asked.length, 1);
-    assert.match(asked[0], /They will become uncategorized\. One of them is a purchase split across categories: it will stop being split and wait for a category again, whole\. Continue\?$/);
+    // no pop-up any more (ue-e1, p11-native-confirm): it goes at once, the green line says it, with an Undo
+    assert.equal(asked.length, 0);
     const t = r.saved[0].transactions.find((x) => x.id === "s1");
     assert.equal(t.splits, undefined); assert.equal(t.category, ""); assert.equal(t.amount, -300);
-    assert.match((await page(r.saved[0])).root.querySelectorAll(".notice.ok").map((n) => textOf(n))[0], /One split purchase is whole again and waiting for a category\.$/);
+    assert.match((await page(r.saved[0])).root.querySelectorAll(".notice.ok").map((n) => textOf(n))[0], /The \d+ transactions that used it have no category now\. One split purchase is whole again and waiting for a category\. Undo$/);
     // a category no split uses: the question is what it was
     const r2 = await page(samplePlan());
     r2.root.querySelectorAll("li").find((l) => l.getAttribute("role") === "button" && textOf(l).includes("Groceries")).click();
     r2.root.querySelectorAll("button").find((b) => /^(Hide|Remove) Groceries$/.test(textOf(b))).click();
-    assert.match(asked[1], /They will become uncategorized\. Continue\?$/);
+    assert.equal(asked.length, 0, "no question for a category no split uses either");
   } finally { globalThis.window.confirm = had; }
 });
 
@@ -439,15 +439,10 @@ test("gap next-60 #16 on the page: Inside another category waits under More deta
   await withConfirm(true, async (asked) => {
     box.value = "dining";
     f.dispatch("submit");
-    assert.deepEqual(asked, ["Put Groceries inside Eating out? Pages that add up your money by category will count it in Eating out; every total stays the same."]);
+    assert.deepEqual(asked, [], "no pop-up (ue-e1): what it changes is said in the green line, with its Undo");
     assert.deepEqual(r.saved[0].categories, [{ id: "groceries", label: "Groceries", icon: "🛒", kind: "expense", essential: true, parent: "dining" }]);
-    assert.deepEqual((await catPage(r.saved[0])).notices(), ["Groceries is now inside Eating out. Undo"]);
+    assert.deepEqual((await catPage(r.saved[0])).notices(), ["Groceries is now inside Eating out. Pages that add up your money by category will count it in Eating out; every total stays the same. Undo"]);
   });
-  // a no: nothing saved, the form as typed
-  const no = await catPage(samplePlan());
-  no.rowOf("Groceries").click();
-  await withConfirm(false, async () => { const g = no.form(); g.querySelector('[name="parent"]').value = "dining"; g.dispatch("submit"); });
-  assert.equal(no.saved.length, 0);
   // Undo, on a store that keeps what was saved: the plan exactly as before
   const live = await liveCats(samplePlan());
   let root = live.draw();
@@ -458,17 +453,17 @@ test("gap next-60 #16 on the page: Inside another category waits under More deta
   live.button(root, "Undo").click();
   assert.deepEqual(live.plan.categories, samplePlan().categories, "as before");
   assert.deepEqual(live.notices(live.draw()), ["Undone: Groceries stands on its own again."]);
-  // taking it out again, and moving it: asked, said, undone
+  // taking it out again, and moving it: said, undone (no pop-up: ue-e1)
   const q = nestAt(samplePlan(), "groceries", "dining");
   const t = await liveCats(q);
   root = t.draw(); t.row(root, "Groceries").click();
-  await withConfirm(true, async (asked) => { const g = t.form(root); assert.equal(g.querySelector('[name="parent"]').value, "dining"); g.querySelector('[name="parent"]').value = ""; g.dispatch("submit"); assert.deepEqual(asked, ["Take Groceries out of Eating out? It will count on its own again."]); });
+  await withConfirm(true, async (asked) => { const g = t.form(root); assert.equal(g.querySelector('[name="parent"]').value, "dining"); g.querySelector('[name="parent"]').value = ""; g.dispatch("submit"); assert.deepEqual(asked, []); });
   assert.equal("parent" in t.plan.categories[0], false);
   root = t.draw(); assert.deepEqual(t.notices(root), ["Groceries stands on its own again. Undo"]);
   t.button(root, "Undo").click(); assert.equal(t.plan.categories[0].parent, "dining");
   assert.deepEqual(t.notices(t.draw()), ["Undone: Groceries is inside Eating out again."]);
   root = t.draw(); t.row(root, "Groceries").click();
-  await withConfirm(true, async (asked) => { const g = t.form(root); g.querySelector('[name="parent"]').value = "shopping"; g.dispatch("submit"); assert.deepEqual(asked, ["Move Groceries from Eating out into Shopping and clothes?"]); });
+  await withConfirm(true, async (asked) => { const g = t.form(root); g.querySelector('[name="parent"]').value = "shopping"; g.dispatch("submit"); assert.deepEqual(asked, []); });
   assert.deepEqual(t.notices(t.draw()), ["Groceries is now inside Shopping and clothes. Undo"]);
 });
 
@@ -492,20 +487,21 @@ test("gap next-60 #16 on the page: a refusal saves nothing; a new one inside ano
   assert.ok(h.root.querySelectorAll("p").some((x) => h.textOf(x) === "Eating out can't go inside another category while Fun and hobbies and Groceries are inside it."), "says why there is no box (critic P5)");
   h.form().querySelector('[name="label"]').value = "Food out"; h.form().dispatch("submit");
   assert.deepEqual(h.saved[0].categories.map((c) => [c.id, c.parent ?? ""]), [["groceries", "dining"], ["fun", "dining"], ["dining", ""]]);
-  // hiding it: asked, they stand on their own, said again after
+  // hiding it: at once, they stand on their own, said in the green line with its Undo (ue-e1)
   const hd = await catPage(p);
   hd.rowOf("Eating out").click();
   await withConfirm(true, async (asked) => {
     hd.button("Hide Eating out").click();
-    assert.deepEqual(asked, ["Hide Eating out? Fun and hobbies and Groceries, which are inside it, will stand on their own. Continue?"], "says what is hidden (critic P3)");
+    assert.deepEqual(asked, [], "no pop-up (ue-e1)");
   });
   assert.deepEqual(hd.saved[0].categories.map((c) => [c.id, c.parent ?? "", !!c.hidden]), [["groceries", "", false], ["fun", "", false], ["dining", "", true]]);
-  assert.deepEqual((await catPage(hd.saved[0])).notices(), ["Eating out hidden. Show it again under Hidden. Fun and hobbies and Groceries stand on their own now."]);
-  // with lines too: one question with both
+  assert.deepEqual((await catPage(hd.saved[0])).notices(), ["Eating out hidden. Show it again under Hidden. Fun and hobbies and Groceries stand on their own now. Undo"], "says what is hidden (critic P3)");
+  // with lines too: one green line with both
   const g = nestAt(samplePlan(), "shopping", "groceries");
   const gp = await catPage(g);
   gp.rowOf("Groceries").click();
-  await withConfirm(true, async (asked) => { gp.button("Hide Groceries").click(); assert.deepEqual(asked, ["Hide Groceries? 3 transactions use Groceries. They will become uncategorized. Shopping and clothes, which is inside it, will stand on its own. Continue?"]); });
+  await withConfirm(true, async (asked) => { gp.button("Hide Groceries").click(); assert.deepEqual(asked, []); });
+  assert.deepEqual((await catPage(gp.saved[0])).notices(), ["Groceries hidden. Show it again under Hidden. The 3 transactions that used it have no category now. Shopping and clothes stands on its own now. Undo"]);
   // its kind changed: the ones inside stand on their own, said in green
   const k = await catPage(p);
   k.rowOf("Eating out").click();
@@ -555,11 +551,12 @@ test("gap next-60 #16 critic M4: inside a category a page reads by its id, the q
   assert.equal(nestWords("Mine", "", "Rent or mortgage", readAs(base, "mine", "housing")).ask, "Put Mine inside Rent or mortgage? Pages that add up your money by category will count it in Rent or mortgage, and the spending guesses will read a payment in it that looks like your mortgage as that payment, not as spending.");
   assert.equal(nestWords("Fund payouts", "", "Dividends and interest", readAs(base, "x", "income-investment")).ask, "Put Fund payouts inside Dividends and interest? Pages that add up your money by category will count it in Dividends and interest, and the Dividends page will count it as money your investments paid.");
   assert.equal(nestWords("Mine", "Taxes not withheld", "", "").ask, "Take Mine out of Taxes not withheld? It will count on its own again.");
-  // on the page: the question that is asked
+  // on the page: what that page counts is said in the green line (no pop-up: ue-e1)
   const p = samplePlan(); p.categories.push({ id: "mine", label: "Mine", icon: "📦", kind: "expense" });
   const r = await catPage(p);
   r.rowOf("Mine").click();
-  await withConfirm(true, async (asked) => { const f = r.form(); f.querySelector('[name="parent"]').value = "taxes"; f.dispatch("submit"); assert.match(asked[0], /^Put Mine inside Taxes not withheld\? .*, and the spending guesses will leave it out of your spending, as they do taxes you pay yourself\.$/); });
+  await withConfirm(true, async (asked) => { const f = r.form(); f.querySelector('[name="parent"]').value = "taxes"; f.dispatch("submit"); assert.deepEqual(asked, []); });
+  assert.match((await catPage(r.saved[0])).notices()[0], /^Mine is now inside Taxes not withheld\. Pages that add up .*, and the spending guesses will leave it out of your spending, as they do taxes you pay yourself\. Undo$/);
   assert.equal(r.saved[0].categories.find((c) => c.id === "mine").parent, "taxes");
 });
 
@@ -581,7 +578,7 @@ test("gap next-60 #16 critic M5: the box lists the categories of the kind picked
   assert.equal(gb.value, "dining");
   gk.value = "expense"; gk.dispatch("change"); assert.equal(gb.value, "dining", "still fits: kept");
   gk.value = "income"; gk.dispatch("change"); assert.equal(gb.value, "");
-  await withConfirm(true, async (asked) => { g.dispatch("submit"); assert.deepEqual(asked, ["Take Groceries out of Eating out? It will count on its own again."]); });
+  await withConfirm(true, async (asked) => { g.dispatch("submit"); assert.deepEqual(asked, []); });
   assert.deepEqual(e.saved[0].categories.find((c) => c.id === "groceries"), { id: "groceries", label: "Groceries", icon: "🛒", kind: "income", essential: true });
 });
 
@@ -590,8 +587,8 @@ test("gap next-60 #16 hiding a category with one transaction says it in the sing
   p.transactions = p.transactions.filter((t) => t.category !== "groceries").concat([{ id: "g1", date: "2026-09-02", amount: -20, payee: "Corner Market", accountId: "chk", category: "groceries", tags: [], note: "" }]);
   const r = await catPage(p);
   r.rowOf("Groceries").click();
-  await withConfirm(false, async (asked) => { r.button("Hide Groceries").click(); assert.deepEqual(asked, ["Hide Groceries? 1 transaction uses Groceries. It will become uncategorized. Shopping and clothes, which is inside it, will stand on its own. Continue?"]); });
-  assert.equal(r.saved.length, 0);
+  await withConfirm(false, async (asked) => { r.button("Hide Groceries").click(); assert.deepEqual(asked, []); });
+  assert.deepEqual((await catPage(r.saved[0])).notices(), ["Groceries hidden. Show it again under Hidden. The 1 transaction that used it has no category now. Shopping and clothes stands on its own now. Undo"]);
 });
 
 test("gap next-60 #16 critic P4: a category inside another is set in under it", async () => {
@@ -868,11 +865,9 @@ test("gap next-60 #16 S11 combine on the page: the count as the picks change, a 
   // a refusal saves nothing and asks nothing
   await withConfirm(true, async (asked) => { f.dispatch("submit"); assert.deepEqual(asked, []); });
   assert.equal(r.saved.length, 0);
-  // a no: nothing saved
+  // no pop-up (ue-e1): the line above the button said it; the save happens at once, with its Undo
   set("to", "dining");
-  await withConfirm(false, async (asked) => { f.dispatch("submit"); assert.deepEqual(asked, ["Move 4 transactions, 1 sorting rule, 1 budget and 1 category inside it from Coffee into Eating out? Coffee is then removed. The budget for Coffee carries what is left into the next month and the one for Eating out does not, so the joined budget will not."]); });
-  assert.equal(r.saved.length, 0);
-  await withConfirm(true, async () => { f.dispatch("submit"); });
+  await withConfirm(false, async (asked) => { f.dispatch("submit"); assert.deepEqual(asked, []); });
   assert.equal(r.saved.length, 1, "one save");
   const p = r.saved[0];
   assert.equal(p.categories.some((c) => c.id === "coffee"), false); assert.equal(p.transactions.filter((t) => t.category === "coffee").length, 0);

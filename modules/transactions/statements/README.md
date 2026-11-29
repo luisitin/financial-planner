@@ -29,3 +29,8 @@ No accounts: asks for one. AI off: text PDFs still work; scans and pictures expl
 - OFX/QFX files (no reading needed, just parsing).
 - Brokerage statements into holdings, paystubs into Income: same endpoint with another `kind` and prompt.
 - Cloud document services (Textract, Document AI) as an optional provider for people who accept sending statements out.
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+"Undo" on a statement read so far removes its transactions at once (no pop-up, `ui.removeWithUndo`); the green line in that card says how many ("Removed the 3 transactions from checking-oct.csv.") with one Undo that brings them back.
+
+Statements read so far (e1-P1, e1-P2, e1-P6): each statement's button reads "Remove", the green line stands where its row stood, and a second removal keeps the first one's Undo (ui.removeWithUndo).

@@ -131,10 +131,12 @@ export function render(root, ctx) {
       moves.length ? ui.h("div", { class: "row", style: { marginBottom: "12px", gap: "8px", flexWrap: "wrap" } }, ...moves) : null,
       f,
       editing ? ui.h("p", { style: { marginTop: "12px" } }, ui.button("Remove this rule", () => {
-        if (!ui.confirm("Remove this rule? Transactions it already filed keep their category.")) return;
-        const id = editing.id; editing = null;
-        pending = { text: "Rule removed." };
-        store.update((p) => { p.rules = (p.rules ?? []).filter((x) => x.id !== id); });
+        // at once, with an Undo (p11-native-confirm): the green line says which rule went and that nothing filed moves
+        const id = editing.id, words = editing.contains ? `the rule for “${editing.contains}”` : "the rule";
+        editing = null;
+        const gone = ui.removeWithUndo(store, (p) => { p.rules = (p.rules ?? []).filter((x) => x.id !== id); }, words,
+          { text: `Removed ${words}. Transactions it already filed keep their category.`, back: `${words[0].toUpperCase()}${words.slice(1)} is back.` });
+        if (gone) pending = { text: gone.text, undo: gone.undo, undone: gone.back };
       }, { class: "danger" })) : null,
     ));
   };
@@ -142,7 +144,7 @@ export function render(root, ctx) {
 
   // the green line: where the tap was (a merge's in its card while names are left to merge), Undo kept until used
   const groups = lookAlike(plan);
-  const okLine = said?.text ? ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: (r) => { pending = { text: ui.undoneWords(r, MERGE_UNDONE), merge: true }; } } : {}) : null;
+  const okLine = said?.text ? ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: (r) => { pending = said.undone ? { text: ui.undoneWords(r, said.undone) } : { text: ui.undoneWords(r, MERGE_UNDONE), merge: true }; } } : {}) : null;
   if (okLine && !said.undo) setTimeout(() => okLine.remove(), 4000);
   const inAlike = !!okLine && !!said.merge && groups.length > 0;
   const out = ui.h("div");

@@ -5,7 +5,7 @@
 // row, "Combine two categories": everything filed under one moves to another in one save, with a count, a question and Undo.
 import { compute, KINDS, slug, parentsOf, parentChoices, childrenOf, nestRefused, nestWords, readAs, addedInsideWords, onTheirOwnWords, nowOnTheirOwnWords, holdsOthersWords, unnest,
   INSIDE_HELP, ON_ITS_OWN, MERGE_LEAD, mergeRefused, mergeWords, mergeCategories } from "./compute.js";
-import { dropCategory, splitsUsing, splitLossWords, splitBackWords } from "../ledger/compute.js";
+import { dropCategory, splitsUsing, splitBackWords } from "../ledger/compute.js";
 import { rest, parts } from "../../../core/ui/more.js";
 
 const ICONS = ["📦", "🏠", "💡", "🛒", "🚗", "🛡️", "🩺", "💳", "🧒", "📱", "🧾", "📺", "🍽️", "🎉", "🛍️", "✈️", "🎁", "💇", "🐾", "💼", "🎯", "🛠️", "🏘️", "🏛️", "📈", "💵", "🔁", "🎓", "🏋️", "🍺", "☕", "🚌", "🏥", "🧴", "🎮", "📚", "🌳", "🏦"];
@@ -72,7 +72,7 @@ export function render(root, ctx) {
       // a category of yours inside Taxes, Debt or Rent or mortgage (or a dividend one) changes what the spending guesses (or
       // Dividends) count, so that question says so instead of "every total stays the same" (critic M4)
       const words = moved ? nestWords(label, labelOf(was), labelOf(parentNow), readAs(plan, editing.id, parentNow)) : null;
-      if (moved && !ui.confirm(words.ask)) return false;
+      // no pop-up (p11-native-confirm): what the move changes is said in the green line, with its Undo
       // a category whose kind changes: the ones inside it stand on their own (a category and those inside it are one kind)
       const kids = editing && v.kind !== editing.kind ? childrenOf(plan, editing.id).map((c) => c.label) : [];
       const id0 = editing?.id ?? null;
@@ -91,7 +91,7 @@ export function render(root, ctx) {
       };
       const text = !editing ? (parentNow ? addedInsideWords(label, labelOf(parentNow)) : `${label} added.`) : label !== editing.label ? `${editing.label} is now ${label}.` : `${label} saved.`;
       showForm = false; editing = null;
-      if (moved) { const undo = ui.undoable(store, write); pending = { text: words.done, undo, undone: words.undone }; }
+      if (moved) { const undo = ui.undoable(store, write); const why = !parentNow ? "" : String(words.ask).replace(/^[^?]*\?\s*/, ""); pending = { text: why ? `${words.done} ${why}` : words.done, undo, undone: words.undone }; }
       else { pending = { text: kids.length ? `${text} ${nowOnTheirOwnWords(kids)}` : text }; store.update(write); }
     }, { submitLabel: editing ? "Save changes" : "Add category", resetAfter: !editing, onCancel: () => { editing = null; showForm = false; drawForm(); } });
     // the box lists the categories of the kind picked: a new income category can go inside an income one (critic M5); a
@@ -112,23 +112,22 @@ export function render(root, ctx) {
         editing.hidden
           ? ui.button("Show it again", () => { const id = editing.id; pending = { text: `${editing.label} is back in the list.` }; editing = null; store.update((p) => { const c = (p.categories ?? []).find((x) => x.id === id); if (c) delete c.hidden; }); }, { class: "secondary" })
           : ui.button(editing.builtIn ? `Hide ${editing.label}` : `Remove ${editing.label}`, () => {
-            // a split purchase with a part here stops being split: said before, and again in the green line (gap #24);
-            // the categories inside it stand on their own: said before and after (gap next-60 #16)
-            const nSplit = splitsUsing(plan, editing.id), loss = splitLossWords(nSplit);
+            // at once, with an Undo (p11-native-confirm): what the question said (the transactions that lose it, a split that
+            // stops, the categories inside it) is said in the green line, and Undo puts all of it back (gap #24, next-60 #16)
+            const nSplit = splitsUsing(plan, editing.id);
             const kids = childrenOf(plan, editing.id).map((c) => c.label);
-            // with others inside it the question says first what is hidden or removed (critic P3)
-            const ask = [kids.length ? `${editing.builtIn ? "Hide" : "Remove"} ${editing.label}?` : "", editing.count ? `${editing.count === 1 ? `1 transaction uses ${editing.label}. It` : `${editing.count} transactions use ${editing.label}. They`} will become uncategorized.${loss}` : "", onTheirOwnWords(kids)].filter(Boolean);
-            if (ask.length && !ui.confirm(`${ask.join(" ")} Continue?`)) return;
-            const id = editing.id, builtIn = editing.builtIn;
-            pending = { text: `${builtIn ? `${editing.label} hidden. Show it again under Hidden.` : `${editing.label} removed.`}${splitBackWords(nSplit)}${kids.length ? ` ${nowOnTheirOwnWords(kids)}` : ""}` };
+            const id = editing.id, builtIn = editing.builtIn, label = editing.label, n = editing.count || 0;
+            const lost = n ? ` ${n === 1 ? "The 1 transaction that used it has" : `The ${n} transactions that used it have`} no category now.` : "";
             editing = null;
-            store.update((p) => {
+            const gone = ui.removeWithUndo(store, (p) => {
               p.categories = p.categories ?? [];
               for (const t of p.transactions ?? []) dropCategory(t, id);   // and off the parts of a split purchase (gap #24)
               unnest(p, id);
               if (builtIn) { const c = p.categories.find((x) => x.id === id); if (c) c.hidden = true; else p.categories.push({ id, hidden: true }); }
               else p.categories = p.categories.filter((x) => x.id !== id);
-            });
+            }, label, { text: `${builtIn ? `${label} hidden. Show it again under Hidden.` : `${label} removed.`}${lost}${splitBackWords(nSplit)}${kids.length ? ` ${nowOnTheirOwnWords(kids)}` : ""}`,
+              back: builtIn ? `${label} is shown again, as before.` : `${label} is back, as before.` });
+            if (gone) pending = { text: gone.text, undo: gone.undo, undone: gone.back };
           }, { class: "danger" })) : null,
     ));
   };
@@ -211,7 +210,7 @@ function mergePart(ctx, d, said) {
     const no = mergeRefused(plan, v.from, v.to);
     if (no) return ui.fieldError(f.querySelector(`[name="${v.from ? "to" : "from"}"]`), no);
     const words = mergeWords(plan, v.from, v.to);
-    if (!ui.confirm(words.ask)) return false;
+    // no pop-up (p11-native-confirm): the line above the button already said what combining does; the green line has Undo
     const undo = ui.undoable(store, (dr) => { mergeCategories(dr, { from: v.from, to: v.to }); });
     pending = { part: "merge", text: words.done, undo, undone: words.undone };
   }, { submitLabel: "Combine them" });

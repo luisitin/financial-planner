@@ -26,6 +26,8 @@ let pending = null;
 let pendingUndo = null;
 // arrived from a link that set the filters (a category on Where the money goes, an account, a month): bring the list up once
 let toList = false;
+// a deleted line put back by its Undo: the words after are drawn just above it in the list, which brings it into view (e1-P6)
+let rowBack = null;
 // when the last add, save or delete happened: a second tap within 700 ms lands on whatever moved under the thumb (the
 // list slides up as the form closes) and must not open another row (stress-test attack, 2026-11-11)
 let committedAt = 0;
@@ -175,9 +177,9 @@ export function render(root, ctx) {
     formHost.innerHTML = "";
     if (!editing) {
       if (pending) {
-        // a save that added, changed or removed a comment carries Undo: the line goes back as it was before that save
+        // a save that added, changed or removed a comment, or a delete, carries Undo: the line goes back as it was before
         const back = pendingUndo;
-        formHost.append(ui.notice("ok", pending, back ? { undo: back.undo, undone: (r) => { pending = ui.undoneWords(r, commentUndone(back.payee)); } } : {}));
+        formHost.append(ui.notice("ok", pending, back ? { undo: back.undo, undone: (r) => { const w = ui.undoneWords(r, back.backWords ?? commentUndone(back.payee)); if (back.id && r?.done) rowBack = { id: back.id, text: w }; else pending = w; } } : {}));
         pending = null; pendingUndo = null;
       }
       // outlined: the hero's Import is the filled first step; with no account there is nothing to add a line to (T2)
@@ -267,13 +269,14 @@ export function render(root, ctx) {
         editing = null;
       }, { submitLabel: isNew ? "Add transaction" : "Save changes", onCancel: () => { editing = null; drawForm(); }, ...(saved.parts.length || markWas.kind !== "usual" || flagWas ? { moreOpen: true } : {}) })),
       isNew ? null : ui.h("p", { style: { marginTop: "12px" } }, ui.button("Delete this transaction", () => {
-        if (!ui.confirm(`Delete "${editing.payee}" on ${fmt.date(editing.date)}?`)) return;
-        const id = editing.id;
+        // at once, with an Undo in the green line (p11-native-confirm): the line and the pair it was half of come back as they were
+        const id = editing.id, payee = editing.payee || "The transaction", amt = Number(editing.amount);
         committedAt = Date.now();
-        pending = `Deleted ${editing.payee}, ${fmt.date(editing.date)}.`;
+        const text = `Deleted ${payee}${Number.isFinite(amt) && amt ? `, ${fmt.money(Math.abs(amt), cur, undefined, 2)}` : ""} on ${fmt.date(editing.date)}.`;
         editing = null;
         // a pair it was half of comes apart: the purchase waits again, the money back counts again (gap #32)
-        store.update((p) => { p.transactions = (p.transactions ?? []).filter((t) => t.id !== id); unlinkGone(p.transactions, id); });
+        const gone = ui.removeWithUndo(store, (p) => { p.transactions = (p.transactions ?? []).filter((t) => t.id !== id); unlinkGone(p.transactions, id); }, payee, { text });
+        if (gone) { pending = gone.text; pendingUndo = { undo: gone.undo, backWords: gone.back, id }; }
       }, { class: "danger" })),
     ));
     // "Split this across categories" sits with Note and Tags under the form's "More details (optional)" line; money moved
@@ -294,6 +297,7 @@ export function render(root, ctx) {
       const m = String(t.date).slice(0, 7);
       if (m !== lastMonth && !state.month) { items.push(ui.h("li", { class: "muted small", style: { minHeight: "auto", padding: "10px 0 2px", borderBottom: "0", fontWeight: "600" } }, d.months.find((x) => x.ym === m)?.label ?? m)); lastMonth = m; }
       const a = Number(t.amount) || 0;
+      if (rowBack?.id === t.id) { const n = ui.notice("ok", rowBack.text); items.push(ui.h("li", { class: "row-line" }, n)); rowBack = null; if (typeof document !== "undefined") ui.reveal?.(n, { block: "nearest" }); }
       items.push(ui.h("li", { role: "button", tabindex: "0", style: { cursor: "pointer" },
         onClick: () => {
           if (Date.now() - committedAt < 700) return;
@@ -315,6 +319,7 @@ export function render(root, ctx) {
         ui.h("span", { class: "st", style: { fontWeight: "600", color: a > 0 && !t.transfer && !t.mark ? "var(--ok)" : "inherit" } }, (a > 0 ? "+" : "-") + fmt.money(Math.abs(a), cur, undefined, 2)),
       ));
     }
+    if (rowBack) { list.append(ui.notice("ok", rowBack.text)); rowBack = null; }   // the line came back outside these filters
     list.append(ui.card(null, ui.h("ul", { class: "page-list" }, items),
       d.hasMore ? ui.row(ui.button(`Show more (${d.matched - d.shown} left)`, () => { state.limit += 100; redraw(); }, { class: "secondary" })) : null,
       ui.h("p", { class: "muted small" }, "Tap a transaction to change its category, name or note. More details there: split it, leave it out, or flag it.")));

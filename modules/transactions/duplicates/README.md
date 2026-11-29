@@ -29,3 +29,6 @@ the line that stays and saying so.
 
 ## Ideas / not yet
 - Remember "keep both" decisions in the plan.
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+"Remove the copy" and "Remove all N copies" happen at once (no pop-up); the green line carries one Undo (ui.undoable) that brings the copies back with their comments as they were: "The copy is back, as before."

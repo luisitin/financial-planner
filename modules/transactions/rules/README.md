@@ -198,3 +198,6 @@ new name, nothing to merge); Undo with `core/ui/undo.js` (exactly as before, and
 the page (the card, Merge saved only on the tap, its green line with Undo, Undo through a live store, Choose the name and
 its refusal); Categorize keeping the merged name; the critics' cases (three Netflix spellings and Trader Joe's in one
 record each; the AI categorizer keeping a merged name and leaving the merge's rule rename-only).
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+"Remove this rule" removes at once (no pop-up); the green line names the rule ("Removed the rule for “corner market”. Transactions it already filed keep their category.") with one Undo (`ui.removeWithUndo`); after it: "The rule for “corner market” is back."

@@ -6,6 +6,8 @@ import { prepareRows } from "../import/compute.js";
 import { txKey } from "../ledger/compute.js";
 import { isLiability } from "../../balance/net-worth/compute.js";
 
+let pending = null;   // a removed statement's green line with its Undo (p11-native-confirm), drawn on the next render
+
 export function render(root, ctx) {
   const { ui, fmt, store, plan, api, ai } = ctx;
   const cur = plan.meta.currency;
@@ -104,12 +106,24 @@ export function render(root, ctx) {
   };
   preview();
 
+  const said = pending; pending = null;
+  // the green line of a statement just taken out stands where its row was, with its Undo; the line after an Undo stands
+  // where the row came back (e1-P1, e1-P6)
+  const okLine = said ? (said.notice ? said.notice((t, at) => { pending = { line: () => ui.notice("ok", t), at }; }) : said.line()) : null;
+  if (okLine && !d.imports.length) root.append(okLine);
   if (d.imports.length) {
     const acctName = (id) => d.accounts.find((a) => a.id === id)?.name ?? "account";
-    root.append(ui.card("Statements read so far",
-      ui.h("ul", { class: "page-list" }, d.imports.slice(0, 20).map((im) => ui.h("li", {},
+    const shown = d.imports.slice(0, 20);
+    const rows = shown.map((im, i) => ui.h("li", {},
         ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, im.fileName || "statement"), ui.h("div", { class: "d" }, `${fmt.date(String(im.at).slice(0, 10))} · ${acctName(im.accountId)} · ${im.added} added, ${im.skipped} skipped · ${im.method === "vision" ? "read from the picture" : im.method === "text+ai" ? "text with AI help" : "text"}`)),
-        ui.h("span", { class: "st" }, ui.button("Undo", () => { if (ui.confirm(`Remove the ${im.added} transactions from ${im.fileName || "this statement"}?`)) store.update((p) => { p.transactions = (p.transactions ?? []).filter((t) => t.importId !== im.id); p.imports = (p.imports ?? []).filter((x) => x.id !== im.id); }); }, { class: "secondary small" }))))),
-    ));
+        // the row's button says what it does: never "Undo", which the green line's button is (e1-P1)
+        ui.h("span", { class: "st" }, ui.button("Remove", () => {
+          // at once, with an Undo: the green line says how many transactions went, and its Undo brings them back
+          const name = im.fileName || "this statement";
+          pending = ui.removeWithUndo(store, (p) => { p.transactions = (p.transactions ?? []).filter((t) => t.importId !== im.id); p.imports = (p.imports ?? []).filter((x) => x.id !== im.id); }, name,
+            { text: `Removed the ${im.added} transaction${im.added === 1 ? "" : "s"} from ${name}.`, back: `${name} is back, with its ${im.added} transaction${im.added === 1 ? "" : "s"}.`, at: i });
+        }, { class: "secondary small", "aria-label": `Remove ${im.fileName || "this statement"} and its ${im.added} transaction${im.added === 1 ? "" : "s"}` }))));
+    root.append(ui.card("Statements read so far",
+      ui.h("ul", { class: "page-list" }, ui.atRow(rows, okLine, said?.at ?? 0))));
   }
 }

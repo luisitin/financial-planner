@@ -61,3 +61,8 @@ amount, the date, category, mark and note, "Open it" (the Transactions page on t
 Tests ("gap #32"): the flag in the inbox, newest first, the rest of the answer unchanged (spec test 3); a left-out line
 not waiting; the three sentences and the link; on the page: shut by default, no filled button, the flag taken off and
 nothing else written, the card staying open once.
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+Filing a payee (a pick or OK) and "File all N suggested" happen at once with an Undo (ui.undoable; p11-categorize-no-undo, p11-native-confirm). The green line stands where the payee's row was and says the rule it wrote: "Filed under Groceries: 2 transactions from Corner Market. Every Corner Market from now on goes there too." Its Undo takes back both the categories and the rule ("Corner Market is back on the list to file, and the rule is gone."). The bulk one: "Filed 8 transactions from 3 payees. From now on, new ones from them go to the same places. Change any on the Transactions page." (`filedWords`, `filedBackWords`, `filedAllWords` in view.js).
+
+After a filing's Undo, "<payee> is back on the list to file, and the rule is gone." stands where the row came back and brings itself into view (e1-P9).
