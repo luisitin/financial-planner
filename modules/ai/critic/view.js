@@ -117,7 +117,7 @@ export function render(page, ctx) {
     redrawWhenDone();
   }
 
-  if (pending) { status.append(message(ui, pending)); pending = null; }
+  if (pending) { status.append(message(ui, pending, ctx.modules?.get?.("overview/next-best-action")?.title ?? "What to do with spare money")); pending = null; }
   if (!result) return leave;
   const n = result.points.length;
   const list = ui.h("ul", { class: "records" }, result.points.map((x) => ui.h("li", {},
@@ -134,12 +134,12 @@ export function render(page, ctx) {
 }
 
 /** The notice for a question that got no list back, in plain words, with the buttons that help. */
-function message(ui, m) {
+function message(ui, m, nbaTitle = "What to do with spare money") {
   const btn = (href, label) => ui.h("a", { class: "btn secondary small", href }, label);
   const settings = btn("#/system/settings", "Open Settings");
-  const without = [settings, btn("#/overview/health-score", "Open Plan health score"), btn("#/overview/next-best-action", "Open Next best action")];
+  const without = [settings, btn("#/overview/health-score", "Open Plan health score"), btn("#/overview/next-best-action", `Open ${nbaTitle}`)];
   const box = (kind, text, buttons, extra) => ui.h("div", { class: `notice ${kind}` }, ui.h("p", {}, text), buttons ? ui.row(...buttons) : null, extra ?? null);
-  if (m.kind === "off") return box("warn", "The AI helper is turned off. Turn it on in Settings, then come back. Until then, the Plan health score and Next best action pages check your plan without it.", without);
+  if (m.kind === "off") return box("warn", `The AI helper is turned off. Turn it on in Settings, then come back. Until then, the Plan health score and ${nbaTitle} pages check your plan without it.`, without);
   if (m.kind === "no models") return box("warn", "The AI helper is running but has no AI model to use yet. One has to be downloaded on your computer first. In Settings, 'Show available models' tells you when it is there.", [settings]);
   if (m.kind === "unreachable") return box("warn", "The AI helper did not answer. If it runs on your computer, check that your computer is on and the helper is running. Settings shows how it is set up.", without);
   if (m.kind === "unreadable") return box("info", result

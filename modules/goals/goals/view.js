@@ -2,6 +2,7 @@
 // bars, one form to add or edit.
 import { compute, PRIORITIES, GOAL_ICONS, plannerFor, plannerFigure, plannerDiffers, chances, chanceWords, chanceStatus, CHANCE } from "./compute.js";
 import { goalsBehind } from "../../overview/alerts/compute.js";
+import { monthOnly, onceWords } from "../../overview/timeline/compute.js";
 import { isGuess } from "../../../core/estimate/index.js";
 import { parts } from "../../../core/ui/more.js";
 import { progress } from "../../../core/ui/spark.js";
@@ -158,9 +159,12 @@ export function render(root, ctx) {
 
   if (d.count > 0) {
     // a goal with nothing going in whose turn Next best action gives later is waiting, not behind (alerts' goalsBehind)
-    const gb = goalsBehind(d, { nba: ctx.computeOf?.("overview/next-best-action", { today: fmt.today() }) ?? null, today: fmt.today() });
+    const nba = ctx.computeOf?.("overview/next-best-action", { today: fmt.today() }) ?? null;
+    const gb = goalsBehind(d, { nba, today: fmt.today() });
     const waiting = new Set(gb.queued.map((g) => g.id));
-    const turn = gb.turn ? new Date(`${gb.turn}T12:00:00`).toLocaleDateString("en-US", { month: "long", year: "numeric" }) : "";
+    // (ud/d3 P1: the Timeline's and the check-in's words, why it waits: "saving starts in December, once the emergency fund has
+    // one month in it"; it named "the steps before it on Next best action", a page that is now called What to do with spare money)
+    const turn = gb.turn ? `saving starts in ${monthOnly(gb.turn, fmt.today())}, once ${onceWords(nba, gb.turn)}` : "";
     // an amount that is our guess (Get started's home or education goal left blank, C5): said, gray, and never amber, as the other
     // pages mark theirs; a goal with no amount asks for one, calmly (P7: our own blank never turns anything amber; hand-off N2, H6)
     const ours = (g) => typeof g.id === "string" && isGuess(plan, `goals[${g.id}].target`);
@@ -171,8 +175,8 @@ export function render(root, ctx) {
       // (our amount: the words Expenses and Income use for a row of ours, first, and "about" before the figure)
       const bits = ours(g) ? ["Our guess for now: tap to type yours", `${fmt.money(g.funded, cur)} of about ${fmt.money(g.target, cur)}`] : [g.status === "no amount" ? "No amount yet: tap to add one" : `${fmt.money(g.funded, cur)} of ${fmt.money(g.target, cur)}`];
       if (g.targetDate) bits.push(grown ? `about ${fmt.money(Math.round(g.targetThen / 100) * 100, cur)} by ${fmt.date(g.targetDate)} with rising prices` : `by ${fmt.date(g.targetDate)}`);
-      if (waiting.has(g.id)) bits.push(`its turn comes in ${turn}, after the steps before it on Next best action`);
-      else if (fromCash.has(g.id)) bits.push("paid from savings when it is due (Next best action)");
+      if (waiting.has(g.id) && turn) bits.push(turn);
+      else if (fromCash.has(g.id)) bits.push("paid from savings when it is due");
       else if (g.status === "behind" || g.status === "on track") bits.push(`needs ${fmt.money(g.neededMonthly, cur)} a month${g.status === "behind" && g.monthly > 0 ? `; you put in ${fmt.money(g.monthly, cur)}` : ""}`);
       // a date that has passed: what is left is due now, not a month's saving (round 8 item 18)
       else if (g.status === "past due" && g.dueNow > 0 && !lateFigure(g)) bits.push(`due now: ${fmt.money(g.dueNow, cur)}`);

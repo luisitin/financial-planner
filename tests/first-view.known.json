@@ -49,7 +49,7 @@
   "overview/dashboard": {"plan":{"words":150,"figs":10}},
   "overview/guide": {"plan":{"words":310},"empty":{"words":240}},
   "overview/monthly-review": {"plan":{"words":210}},
-  "overview/next-best-action": {"plan":{"words":700,"figs":37}},
+  "overview/next-best-action": {"plan":{"figs":10}},
   "overview/pages": {"empty":{"words":3970,"figs":4}},
   "overview/plan": {"plan":{"words":230}},
   "overview/quick": {"plan":{"words":420,"figs":12},"empty":{"words":340}},

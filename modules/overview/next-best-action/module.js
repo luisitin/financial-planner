@@ -5,7 +5,7 @@ import { render } from "./view.js";
 export default {
   id: "next-best-action",
   group: "overview",
-  title: "Next best action",
+  title: "What to do with spare money",
   icon: "🧭",
   order: 40,
   version: 1,
@@ -14,6 +14,8 @@ export default {
   enabledByDefault: true,
   needs: ["household", "accounts", "income", "expenses", "debts", "goals", "retirement", "taxes", "assumptions"],
   // the one muted row "Some of this uses our guesses: ..." when a big guess in these sections is in use (smart guesses C6, spec 9.5)
+  // the page's name until ud/d3 (p1-09), so "next best" still finds it (critic d3-P1)
+  aliases: ["next best action", "best next step"],
   restsOn: ["expenses", "accounts", "debts", "income", "retirement"],
   writes: [],
   heavy: false,

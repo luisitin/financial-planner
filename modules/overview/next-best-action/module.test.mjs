@@ -747,8 +747,10 @@ test("round 8 item 3: a step after the goals says it gets what is left once the 
   const root = node("root");
   render(root, { ui, fmt: { ...fmt, today: () => T8 }, plan: couple(), store: { update() {} } });
   const text = root.textContent.replace(/\s+/g, " ");
-  assert.match(text, /more reaches 6 months of the bills you have to pay \(\$[\d,]+\)\. Done by about \w+ 20\d\d with what is left each month once the goals have theirs\./);
-  assert.doesNotMatch(text, /more reaches 6 months of the bills you have to pay \(\$[\d,]+\)\. Done by about \w+ 20\d\d at \$/);
+  // (ud/d3 p1-09: a row of the order is its title and one line, "$19,360 to go, done by about August 2027", and never names
+  // the whole spare money a month beside a step after the goals)
+  assert.match(text, /A full emergency fund \(6 months\) \$[\d,]+ to go, done by about \w+ 20\d\d ›/);
+  assert.doesNotMatch(text, /A full emergency fund \(6 months\)[^›]* at \$[\d,]+ a month/);
   assert.match(text, /reaches one month of the bills you have to pay \(\$[\d,]+\)\. Done by about \w+ 20\d\d at \$[\d,]+ a month\./, "a step before the goals keeps its words");
 });
 
@@ -1107,14 +1109,61 @@ test("z1 (d): the 'may be missing' line has the quiet look of the note under it 
   const root = node("root");
   render(root, { ui, fmt: { ...fmt, today: () => T }, plan: retiredCouplePlan(T), store: { update() {} }, modules: new Map([["overview/guesses", gm]]), isReady: () => true, features: { enabled: () => true } });
   // the section that holds the line: find it and the note right under it
-  let line = null, after = null;
-  const walk = (x) => { if (!x || typeof x !== "object") return; const i = x.kids.findIndex((c) => c?.attrs?.["data-missing"] === "spend"); if (i >= 0) { line = x.kids[i]; after = x.kids.slice(i + 1).find((c) => c?.tag === "p"); } x.kids.forEach(walk); };
+  let line = null;
+  const walk = (x) => { if (!x || typeof x !== "object") return; const i = x.kids.findIndex((c) => c?.attrs?.["data-missing"] === "spend"); if (i >= 0) line = x.kids[i]; x.kids.forEach(walk); };
   walk(root);
   assert.ok(line, "Ruth and Sam's page has the line");
   assert.match(line.textContent, /^Your spending list may be missing about \$1,220 a month, so what is left over could be that much lower\./);
   assert.equal(line.attrs.class, "muted small", "the quiet look");
-  assert.equal(after?.attrs?.class, line.attrs.class, "the same look as the note under it");
+  // (ud/d3 p1-09: the note about how the month is worked out moved into "How this is worked out"; it keeps the same quiet look)
+  let note = null;
+  const find = (x) => { if (!x || typeof x !== "object") return; if (x.tag === "p" && /saving is what the Contributions and Goals pages already put away/.test(x.textContent)) note = x; x.kids.forEach(find); };
+  find(root);
+  assert.equal(note?.attrs?.class, line.attrs.class, "the same look as the month's note");
   // its link keeps its 44 px tap target
   const link = line.kids.find((c) => c?.tag === "a");
   assert.equal(link.attrs.href, "#/cashflow/expenses"); assert.equal(link.attrs.style.minHeight, "44px");
+});
+
+// ---- ud/d3 (2026-11-26, p1-09): the answer, three steps, the rest one quiet tap away ----
+const drawPage = async (plan, today) => {
+  const { render } = await import("./view.js");
+  const fmt = await import("../../../core/format.js");
+  const node = (tag, kids = [], extra = {}) => { const x = { tag, kids: [], style: {}, ...extra, append(...k) { for (const c of k.flat(Infinity)) if (c !== null && c !== undefined && c !== false) x.kids.push(c); }, prepend(...k) { x.append(...k); }, remove() {}, get textContent() { return x.kids.map((c) => (typeof c === "object" ? c.textContent : String(c))).join(" "); } }; x.append(...kids); return x; };
+  const isAttrs = (a) => a && typeof a === "object" && !Array.isArray(a) && !("kids" in a);
+  const ui = { h: (tag, a, ...k) => node(tag, isAttrs(a) ? k : [a, ...k], isAttrs(a) ? { attrs: a } : {}), card: (t, ...k) => node("card", [t, ...k]), button: (l, fn) => node("button", [l], { onClick: fn }), notice: (lv, t) => node("notice", [t]), row: (...k) => node("row", k), stat: (l, v, s) => node("stat", [l, v, s]), form: () => node("form"), table: () => node("table"), uid: () => "x" };
+  const saved = [];
+  const root = node("root");
+  render(root, { ui, fmt: { ...fmt, today: () => today }, plan, store: { update(fn) { saved.push(fn); } } });
+  return { root, saved, text: root.textContent.replace(/\s+/g, " ") };
+};
+const partsOf = (root) => { const out = []; const walk = (x) => { if (!x || typeof x !== "object") return; if (x.tag === "details") out.push(x); x.kids.forEach(walk); }; walk(root); return out; };
+
+test("S11: there is nothing to save on this page; drawing it writes nothing to the plan", async () => {
+  const plan = familyPlan(TODAY), before = JSON.stringify(plan);
+  const { saved } = await drawPage(plan, TODAY);
+  assert.equal(saved.length, 0);
+  assert.equal(JSON.stringify(plan), before);
+});
+
+test("ud/d3 p1-09: the page is 'What to do with spare money'; the order shows the step done, the one now and the next, the rest is 'N more steps'", async () => {
+  const mod = (await import("./module.js")).default;
+  assert.equal(mod.title, "What to do with spare money");
+  const { root, text } = await drawPage(familyPlan(TODAY), TODAY);
+  // (ud/d3 P7: no numerals on the rows, only the tick; P2: the life-insurance row is its own short line)
+  assert.match(text, /The order ✓ Spend less than you bring in Done › Now: A starter emergency fund \$[\d,]+ to go, done by about \w+ 20\d\d › Then: Protect the people who count on you No life insurance on Ana: Bo and Cy would be about \$[\d,]+ short ›/);
+  // the employer match not taken (a hint worth money) stays in view with its pill
+  assert.match(text, /Get the whole employer match check Bo has a 401\(k\)/);
+  const shut = partsOf(root).map((p) => p.textContent.replace(/\s+/g, " ").trim().slice(0, 40));
+  assert.ok(shut.some((t) => /^\d+ more steps/.test(t)), shut.join(" | "));
+  assert.ok(shut.some((t) => /^How this is worked out/.test(t)), shut.join(" | "));
+  // a row's reason is on the page it opens, not here; no hand-written "Why this order" card
+  assert.doesNotMatch(text, /One month of the bills you have to pay in cash, so a surprise does not land on a credit card\./);
+  assert.match(text, /It follows the order most planners and the well-known personal-finance guides agree on\./);
+  assert.doesNotMatch(text, /prime directive|Bogleheads|92\.35%/);
+});
+
+test("ud/d3 p1-09: the empty page says 'the retirement accounts that save tax'", async () => {
+  const { text } = await drawPage(emptyPlan(), TODAY);
+  assert.match(text, /What to do with spare money .*then the retirement accounts that save tax\. It needs:/);
 });

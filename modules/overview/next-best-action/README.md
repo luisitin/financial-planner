@@ -162,6 +162,15 @@ The IRA step reads "An IRA of your own" for a household with one earner ("for ea
 The spare money is run month by month for `HORIZON_MONTHS` (120): each month it fills the steps in order, one-time gaps first (debts and cash), then this year's room in each account a twelfth at a time. A gap's `doneDate` is the month it is filled; an account's `startDate` the first month it gets money, and its `capacity` the spare money that reaches it then (the larger of that month and the next, since the first month can be the crumbs of a step finishing; alerts' `goalsBehind` uses the goals step's to say whether a goal can wait its turn). A saved debt plan's extra joins the spare money from the month its last debt is gone (`debtPlan.months`), and a date reached with it says "with the $410 a month that frees up after July 2027". Interest on the debts and next year's new limits are left out, so the dates are about right.
 
 ## Display
+- First view (ud/d3, p1-09, 2026-11-26): the page is called "What to do with spare money" (title, menu name, empty h1). The hero as it
+  was; then the card "The order" with three rows only: the last step done before the one now ("✓ Spend less than you bring in" /
+  "Done"), the one now ("Now: A starter emergency fund" / "$568 to go, done by about December 2026", in text colour, 600) and the
+  next step still to do ("Then: Protect the people who count on you" / its first sentence). A step marked "check" (an employer match
+  not taken: docs/OPTIONAL.md R9, a hint worth money) or resting on our guesses always stays in view. The rest is the quiet row
+  "N more steps" (core/ui/more.js rest()). A row is its title and one line; its reason is on the page it opens. "Each month's money"
+  and "Why this order" are the one part "How this is worked out". What the month waits on, the guess that decides it, a list that
+  may be missing bills and "Your state's income tax is not counted yet" stay in view (R9: a reason to doubt a figure).
+- A done step is the green tick and the small word "Done", never gray or struck through (p1-24).
 - A federal tax below zero (refundable credits, such as the child tax credit's refundable part, paying back more than the tax) reads "+ $80" on a line "Federal income tax: credits pay back more than the tax" (2026-11-01); it read "- -$80". Its bar segment is 0 wide.
 
 ## Edge cases

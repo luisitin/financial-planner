@@ -181,7 +181,8 @@ test("round 8 review UX 1: a bill paid from savings is out of 'Needed each month
   render(root, { ui, fmt: { ...fmt, today: () => T8 }, plan: p, store: { update() {} }, computeOf: (key, prm) => (key === "overview/next-best-action" ? nba(p, prm) : null) });
   const text = root.textContent.replace(/\s+/g, " ");
   assert.match(text, new RegExp(`Needed each month ${fmt.money(car, "USD").replace(/[$.]/g, "\\$&")}`));
-  assert.match(text, /\$0 of \$12,930 · by [\d/]+ · paid from savings when it is due \(Next best action\)/);
+  // (ud/d3 P1: no page named by the old title "Next best action"; the row says the fact alone)
+  assert.match(text, /\$0 of \$12,930 · by [\d/]+ · paid from savings when it is due(?! \()/);
   assert.doesNotMatch(text, /needs \$6,4\d\d a month/);
 });
 

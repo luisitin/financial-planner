@@ -22,6 +22,8 @@ const STYLE = `
 
 export function render(page, ctx) {
   const { ui, fmt, plan, store } = ctx;
+  // the page the spare money goes to, by its own name in the menu (ud/d3 P1: it said "Next best action", a name that finds nothing)
+  const nbaTitle = ctx.modules?.get?.("overview/next-best-action")?.title ?? "What to do with spare money";
   const cur = plan.meta.currency;
   const money = (n) => fmt.money(Math.round(n), cur);
   const d = compute(plan, { today: fmt.today() });
@@ -73,7 +75,7 @@ export function render(page, ctx) {
         store.update((p) => { for (const r of d.rows) { const g = (p.goals ?? []).find((y) => y.id === r.id); if (g) g.monthly = Math.round(r.allocated); } });
       }), ui.h("a", { class: "btn secondary", href: "#/goals/goals" }, "Goals")));
     })(),
-    d.leftover > 0 ? ui.h("p", { class: "muted small" }, `${money(d.leftover)} a month is left after every goal: Next best action says where it does the most good.`) : null,
+    d.leftover > 0 ? ui.h("p", { class: "muted small" }, `${money(d.leftover)} a month is left after every goal. ${nbaTitle} (below) says where it does the most good.`) : null,
     // a date that has passed: due now, not shared out (round 8 item 18)
     // (review UX 4: "mark it done" was said where no button does it)
     ...(d.pastDue ?? []).map((x) => ui.h("p", { class: "small" }, `${x.name}: its date has passed, with ${money(x.dueNow)} still to go. Set a new date for it on Goals, or lower its amount if less is needed.`))));
@@ -84,5 +86,5 @@ export function render(page, ctx) {
       pending = "Saved.";
       store.update((p) => { p.whatIfs = p.whatIfs ?? {}; p.whatIfs.prioritizer = { available: v.available ?? null }; });
     }, { submitLabel: "Save" })));
-  root.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/overview/next-best-action" }, "Next best action"), ui.h("a", { class: "btn secondary", href: "#/cashflow/expenses" }, "Expenses"))));
+  root.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/overview/next-best-action" }, nbaTitle), ui.h("a", { class: "btn secondary", href: "#/cashflow/expenses" }, "Expenses"))));
 }
