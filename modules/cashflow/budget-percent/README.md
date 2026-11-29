@@ -274,3 +274,16 @@ The page draws its folds with `core/ui/more.js` since its "More on this" card be
   worst first view went from 282 words to 318 with the questions, and is 266 now). The note that a debt's extra counts as
   saving here and as spending elsewhere stays in sight (owner, 2026-11-07: "say it").
 - every part open before a save opens again after it, with the one just used, and no other moves (R17, test "S11").
+
+## The verdict first (usability batch ue, track e2, 2026-11-26)
+The headline is one sentence per case (`verdictWords`): "Your must-pay bills take 40% of what comes in after tax. The usual
+limit is 50%, so you have room." (the invented family), "Your must-pay bills take 71% of what comes in after tax: $702 a
+month over the usual 50%." (Sam), and the wants-over, savings-short and spends-more-than-comes-in cases. "What comes in after
+tax", not "take-home pay" (e2-P13: the family read $10,799 as take-home on Paycheck and 40% of $11,979 here): the fold "Your
+month after tax" says why it is more than the Paycheck page's take-home (every income, and what pay puts into savings before
+it reaches the account counts as saved). Money neither spent nor saved is named under the headline in plain words ("$3,884 a
+month is not spent or saved anywhere in your plan: it counts as saved here.", e2-P11: it was "has no job yet"). Under the
+bars the card says only what the headline does not (`verdictCase`, e2-P7): with the needs over, "Your largest: Rent $950, Car
+loan $350. ..."; the verdict is not repeated in bold. "Your month after tax" (the taxes) is a part after the groups. Each bill
+carries "Count as a want" / "Count as a need" (verbs again, e2-P7: "Not a must-pay bill" read as a label); the green line
+says what it changes beyond this page and carries an Undo (`moveWords`, ui.undoable). No figure changed.

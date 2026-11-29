@@ -111,3 +111,30 @@ test("Where the money goes (4): one written sentence per case, the biggest kind 
   assert.ok(textOf(heroOf(r.root)).startsWith("You spent $"), textOf(heroOf(r.root)));
   assert.ok(r.text().includes("More on this"), "a way on");
 });
+
+// ---------------------------------------------------------------- 5. Budget (50/30/20): the verdict first; moving a bill says what it changes
+test("Budget (50/30/20) (5): the verdict is the headline, one sentence per case; Not a must-pay bill says what it changes and can be undone", async () => {
+  const { verdictWords, moveWords } = await import("../modules/cashflow/budget-percent/view.js");
+  const fmt = await import("../core/format.js");
+  const money = (n) => fmt.money(Math.round(n));
+  const B = (needs, wants, savings) => [{ key: "needs", ...needs }, { key: "wants", ...wants }, { key: "savings", ...savings }];
+  const T = { needs: 0.5, wants: 0.3, savings: 0.2 };
+  const d = (buckets, short = 0) => ({ targets: T, buckets, saving: { short }, month: { afterTax: 3396 } });
+  assert.equal(verdictWords(d(B({ share: 0.4, status: "ok" }, { share: 0.07, status: "ok" }, { share: 0.53, status: "ok" })), money), "Your must-pay bills take 40% of what comes in after tax. The usual limit is 50%, so you have room.");
+  assert.equal(verdictWords(d(B({ share: 0.71, status: "over", gap: 702 }, { share: 0.07, status: "ok" }, { share: 0.22, status: "ok" })), money), "Your must-pay bills take 71% of what comes in after tax: $702 a month over the usual 50%.");
+  assert.equal(verdictWords(d(B({ share: 0.4, status: "ok" }, { share: 0.38, status: "over", gap: 240 }, { share: 0.22, status: "ok" })), money), "Everything else takes 38% of what comes in after tax: $240 a month over the 30% to aim for.");
+  assert.equal(verdictWords(d(B({ share: 0.45, status: "ok" }, { share: 0.28, status: "ok" }, { share: 0.12, status: "under", gap: -310 })), money), "You save 12% of what comes in after tax: $310 a month short of 20%.");
+  assert.equal(verdictWords(d(B({}, {}, {}), 1200), money), "You spend $1,200 a month more than you take home.");
+  assert.equal(moveWords("Mortgage payment", false), "Mortgage payment no longer counts as a must-pay bill, here and on Expenses (your emergency fund target leaves it out).");
+  assert.equal(moveWords("Mortgage payment", true), "Mortgage payment is a must-pay bill again, here and on Expenses (your emergency fund target counts it).");
+  const r = await renderPage(url("budget-percent"), familyPlan(T0()), T0());
+  const h1 = r.root.all().find((e) => e.tagName === "H1");
+  assert.equal(textOf(h1), "Your must-pay bills take 40% of what comes in after tax. The usual limit is 50%, so you have room.");
+  const btn = r.root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Count as a want");
+  btn.click();
+  assert.equal(r.saved.length, 1, "one change");
+  const r2 = await renderPage(url("budget-percent"), r.saved[0], T0());
+  const undo = r2.root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Undo");
+  assert.ok(undo, "the green line carries an Undo");
+});
+function T0() { return T; }

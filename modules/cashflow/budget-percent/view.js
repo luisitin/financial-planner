@@ -29,6 +29,41 @@ const PRESET_LABEL = { "50-30-20": "50 / 30 / 20 (the usual rule)", "60-20-20": 
  */
 export const stateWhy = (m, money) => `${m.stateName} income tax here, ${money(m.state)} a month, follows the state's own rules, such as the income it does not tax; the State tax page still uses one rate on all your income, which would come to ${money(m.statePage)} a month.`;
 
+/**
+ * The headline, one sentence per case (ue-e2 item 5; tests/ue-e2-month.test.mjs reads each):
+ *   short      "You spend $1,200 a month more than you take home."
+ *   needs      "Your must-pay bills take 71% of what comes in after tax: $702 a month over the usual 50%."
+ *   wants      "Everything else takes 38% of what comes in after tax: $240 a month over the 30% to aim for."
+ *   savings    "You save 12% of what comes in after tax: $310 a month short of 20%."
+ *   within     "Your must-pay bills take 40% of what comes in after tax. The usual limit is 50%, so you have room."
+ * "What comes in after tax", not "take-home pay" (e2-P13): it counts every income and what pay puts into savings before it
+ * reaches the account, so it is more than the Paycheck page's take-home; the fold "Your month after tax" says why.
+ */
+export function verdictWords(d, money) {
+  const pct = (x) => `${Math.round(x * 100)}%`, T = d.targets, by = Object.fromEntries(d.buckets.map((b) => [b.key, b]));
+  if (d.saving.short > 0.5) return `You spend ${money(d.saving.short)} a month more than you take home.`;
+  if (!(d.month.afterTax > 0)) return "Taxes take all of this month's income, so there is nothing to split.";
+  if (by.needs.status === "over") return `Your must-pay bills take ${pct(by.needs.share)} of what comes in after tax: ${money(by.needs.gap)} a month over the usual ${pct(T.needs)}.`;
+  if (by.wants.status === "over") return `Everything else takes ${pct(by.wants.share)} of what comes in after tax: ${money(by.wants.gap)} a month over the ${pct(T.wants)} to aim for.`;
+  if (by.savings.status === "under") return `You save ${pct(Math.max(0, by.savings.share))} of what comes in after tax: ${money(-by.savings.gap)} a month short of ${pct(T.savings)}.`;
+  return `Your must-pay bills take ${pct(by.needs.share)} of what comes in after tax. The usual limit is ${pct(T.needs)}, so you have room.`;
+}
+/** Which group the headline speaks of (verdictWords' case), so the card under the bars says only what is new (e2-P7). */
+export function verdictCase(d) {
+  const by = Object.fromEntries(d.buckets.map((b) => [b.key, b]));
+  if (d.saving.short > 0.5) return "short";
+  if (!(d.month.afterTax > 0)) return "none";
+  return by.needs.status === "over" ? "needs" : by.wants.status === "over" ? "wants" : by.savings.status === "under" ? "savings" : "within";
+}
+/** The lede when money is neither spent on Expenses nor saved (e2-P11: "has no job yet" was budgeting slang). */
+export const unlistedWords = (amount) => `${amount} a month is not spent or saved anywhere in your plan: it counts as saved here.`;
+/** In "Your month after tax": why it is more than the Paycheck page's take-home (e2-P13). */
+export const versusPaycheck = "This is more than the Paycheck page's take-home: it counts every income, not only pay, and what your paychecks put into a 401(k) or other savings before the money reaches your account counts here as saved.";
+/** The green line after moving a bill (ue-e2 item 5, p2-count-as-want-silent): what it changes, beyond this page. */
+export const moveWords = (name, toNeed) => toNeed
+  ? `${name} is a must-pay bill again, here and on Expenses (your emergency fund target counts it).`
+  : `${name} no longer counts as a must-pay bill, here and on Expenses (your emergency fund target leaves it out).`;
+
 export function render(page, ctx) {
   const { ui, fmt, plan, store } = ctx;
   const cur = plan.meta.currency;
@@ -37,7 +72,10 @@ export function render(page, ctx) {
   const d = compute(plan, { today: fmt.today() });
   const root = ui.h("div", { class: "bp-root" }, ui.h("style", {}, STYLE));
   page.append(root);
-  if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
+  // a save's green line; "Count as a want" carries its Undo and stays until the next change (ue-e2 item 5)
+  const said = pending; pending = null;
+  const okLine = !said ? null : typeof said === "string" ? ui.notice("ok", said) : ui.notice("ok", said.text, { undo: said.undo, undone: (r) => { pending = ui.undoneWords(r, said.undone); } });
+  if (okLine && typeof said === "string") setTimeout(() => okLine.remove(), 4000);
 
   if (!d.ready) {
     root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Needs, wants and savings"),
@@ -61,11 +99,16 @@ export function render(page, ctx) {
   // the month after tax and the three groups against their targets
   const m = d.month;
   const T = d.targets;
-  const head = ui.card("Your month after tax", ui.row(
+  // the verdict first, one sentence per case (ue-e2 item 5, p2-budget-percent-redesign)
+  root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, verdictWords(d, money)),
+    d.saving.unlisted && !short ? ui.h("p", { class: "lede" }, unlistedWords(money(d.saving.leftover))) : null));
+  if (okLine) root.append(okLine);
+  const head = part(ctx, { id: "month", kind: "item", title: "Your month after tax", says: `${money(m.afterTax)} a month`, card: true, body: () => [ui.row(
     ui.stat("After tax", money(m.afterTax), held ? "a month you can count on, to split three ways" : "a month, to split three ways"),
     ui.stat("Taxes", money(m.federal + m.payroll + m.state), `a month, out of ${money(m.gross)} of income`),
-  ), ui.h("p", { class: "muted small" }, `${m.federal < -0.5 ? `Federal income tax: a credit of ${money(-m.federal)} (the refundable child tax credit)` : `Federal income tax ${money(m.federal)}`}, Social Security and Medicare ${money(m.payroll)}${m.state > 0.5 ? `, state ${money(m.state)}` : m.stateKnown ? ", no state income tax" : ", state not counted"}, a month.${m.careLost > 0.5 ? ` The child care account would lose ${money(m.careLost)} a month (more than the care on Expenses for it to pay back), so that is taken off too.` : ""}${held ? ` Side income above what you count on, after its tax, ${money(m.held)} a month, is left out (Side income): a bonus to save when it comes.` : ""} Aiming for ${pct(T.needs)} needs, ${pct(T.wants)} wants, ${pct(T.savings)} savings${T.from === "50-30-20" ? ", the 50/30/20 rule" : ""}.`));
-  root.append(head);
+  ), ui.h("p", { class: "muted small" }, versusPaycheck), ui.h("p", { class: "muted small" }, `${m.federal < -0.5 ? `Federal income tax: a credit of ${money(-m.federal)} (the refundable child tax credit)` : `Federal income tax ${money(m.federal)}`}, Social Security and Medicare ${money(m.payroll)}${m.state > 0.5 ? `, state ${money(m.state)}` : m.stateKnown ? ", no state income tax" : ", state not counted"}, a month.${m.careLost > 0.5 ? ` The child care account would lose ${money(m.careLost)} a month (more than the care on Expenses for it to pay back), so that is taken off too.` : ""}${held ? ` Side income above what you count on, after its tax, ${money(m.held)} a month, is left out (Side income): a bonus to save when it comes.` : ""} Aiming for ${pct(T.needs)} needs, ${pct(T.wants)} wants, ${pct(T.savings)} savings${T.from === "50-30-20" ? ", the 50/30/20 rule" : ""}.`)] });
+  // (taxes are how the month is worked out: one tap away, after the verdict and the groups)
+
 
   const split = m.afterTax > 0;   // nothing to split when taxes take everything: amounts only
   const records = ui.h("ul", { class: "records" }, d.buckets.map((b) => {
@@ -78,29 +121,36 @@ export function render(page, ctx) {
   }));
   const say = [];
   const by = Object.fromEntries(d.buckets.map((b) => [b.key, b]));
-  if (short) say.push(`${held ? `In a lean month you spend ${money(d.saving.short)} more` : `You spend ${money(d.saving.short)} a month more`} than you take home${split ? `: needs ${pct(by.needs.share)} and wants ${pct(by.wants.share)} leave too little for ${pct(T.savings)} saved` : ""}.`);
-  if (split && by.needs.status === "over") say.push(`Bills you have to pay take ${pct(by.needs.share)} of your take-home pay: ${money(by.needs.gap)} a month more than the ${pct(T.needs)} guideline. Your largest: ${d.needs.slice(0, 2).map((x) => `${x.name} ${money(x.monthly)}`).join(", ")}. Housing and car costs are usually the ones worth looking at.`);
-  if (split && by.wants.status === "over") say.push(`Everything else takes ${pct(by.wants.share)}: trimming ${money(by.wants.gap)} a month reaches ${pct(T.wants)}. The largest: ${d.wants.slice(0, 3).map((x) => `${x.name} ${money(x.monthly)}`).join(", ")}.`);
-  if (split && !short && by.savings.status === "under") say.push(`Savings reach ${pct(Math.max(0, by.savings.share))}: ${money(-by.savings.gap)} a month more would reach ${pct(T.savings)}.`);
-  if (split && !say.length) say.push(`Within your split: needs ${pct(by.needs.share)}, wants ${pct(by.wants.share)}, savings ${pct(by.savings.share)}.`);
+  // what the headline already says is not said again in bold under the bars (e2-P7): only what is new for that group
+  const lead = verdictCase(d);
+  const largestNeeds = `Your largest: ${d.needs.slice(0, 2).map((x) => `${x.name} ${money(x.monthly)}`).join(", ")}. Housing and car costs are usually the ones worth looking at.`;
+  const largestWants = `The largest: ${d.wants.slice(0, 3).map((x) => `${x.name} ${money(x.monthly)}`).join(", ")}.`;
+  if (short) say.push(lead === "short" ? (split ? `Needs take ${pct(by.needs.share)} and wants ${pct(by.wants.share)}, which leaves too little for ${pct(T.savings)} saved.` : null)
+    : `${held ? `In a lean month you spend ${money(d.saving.short)} more` : `You spend ${money(d.saving.short)} a month more`} than you take home${split ? `: needs ${pct(by.needs.share)} and wants ${pct(by.wants.share)} leave too little for ${pct(T.savings)} saved` : ""}.`);
+  if (split && by.needs.status === "over") say.push(lead === "needs" ? largestNeeds : `Bills you have to pay take ${pct(by.needs.share)} of what comes in after tax: ${money(by.needs.gap)} a month more than the ${pct(T.needs)} guideline. ${largestNeeds}`);
+  if (split && by.wants.status === "over") say.push(lead === "wants" ? largestWants : `Everything else takes ${pct(by.wants.share)}: trimming ${money(by.wants.gap)} a month reaches ${pct(T.wants)}. ${largestWants}`);
+  if (split && !short && by.savings.status === "under" && lead !== "savings") say.push(`Savings reach ${pct(Math.max(0, by.savings.share))}: ${money(-by.savings.gap)} a month more would reach ${pct(T.savings)}.`);
+  for (let k = say.length - 1; k >= 0; k--) if (!say[k]) say.splice(k, 1);
+  if (split && !say.length && lead === "within") say.push(`Within your split: needs ${pct(by.needs.share)}, wants ${pct(by.wants.share)}, savings ${pct(by.savings.share)}.`);
   const groups = ui.card("Needs, wants and savings", records, say.length ? ui.h("p", { class: "bp-say" }, ui.h("b", {}, say[0])) : null, ...say.slice(1).map((x) => ui.h("p", {}, x)),
     d.saving.unlisted ? ui.h("p", { class: "muted small" }, `${money(d.saving.leftover)} a month is neither on the Expenses page nor sent to savings, so it counts as saved. If it is really spent, list it on Expenses and this page will show where it goes.`) : null,
     // the one place this page counts differently from the rest of the app (owner's decision 2026-11-07: keep the rule's convention, say it)
     ui.h("p", { class: "muted small" }, "On this page, money you pay on a debt above its required payment counts as saving, the way the 50/30/20 rule counts it. On the other pages the same money counts as spending, so the savings share here can look a little higher."));
   root.append(groups);
+  root.append(head);
 
   // the bills in each group, with a button to move one across
   const move = (x, toNeed) => {
     remember(root, toNeed ? "wants" : "needs");
-    pending = `${x.name} now counts as a ${toNeed ? "need" : "want"}.`;
-    store.update((q) => { const e = (q.expenses ?? []).find((y) => y.id === x.id); if (e) e.essential = toNeed; });
+    const undo = ui.undoable(store, (q) => { const e = (q.expenses ?? []).find((y) => y.id === x.id); if (e) e.essential = toNeed; });
+    if (undo) pending = { text: moveWords(x.name, toNeed), undo, undone: `${x.name} counts as a ${toNeed ? "want" : "need"} again.` };
   };
   // the status is the group's month (at most 20 characters, R25); how many bills is the list inside
   const list = (key, title, rows, toNeed) => part(ctx, { id: key, kind: "item", title, says: rows.length ? `${money(rows.reduce((t, x) => t + x.monthly, 0))} a month` : "none", open: kept(key), body: [
     rows.length ? ui.h("ul", { class: "records" }, rows.map((x) => ui.h("li", {},
       ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, x.name), ui.h("span", { class: "rec-value" }, `${money(x.monthly)} a month`)),
       x.category && x.category !== x.name ? ui.h("div", { class: "rec-sub" }, x.category) : null,
-      x.id ? ui.h("div", { class: "rec-foot" }, ui.button(toNeed ? "Count as a need" : "Count as a want", () => move(x, toNeed), { class: "secondary small" })) : ui.h("div", { class: "rec-sub" }, "From the minimum payments on the Debts page.")))) : ui.h("p", { class: "muted" }, "Nothing here yet."),
+      x.id ? ui.h("div", { class: "rec-foot" }, ui.button(toNeed ? "Count as a need" : "Count as a want", () => move(x, toNeed), { class: "secondary small", "aria-label": `Count ${x.name} as a ${toNeed ? "need" : "want"}` })) : ui.h("div", { class: "rec-sub" }, "From the minimum payments on the Debts page.")))) : ui.h("p", { class: "muted" }, "Nothing here yet."),
     ui.row(ui.h("a", { class: "btn secondary", href: "#/cashflow/expenses" }, "Open Expenses"))] });
   groups.append(ui.h("div", { class: "folds" }, list("needs", "Needs: the bills you must pay", d.needs, false), list("wants", "Wants: everything else", d.wants, true)));
 
