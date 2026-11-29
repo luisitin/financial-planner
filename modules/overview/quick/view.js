@@ -18,7 +18,6 @@ const STYLE = `
 .qk-root .qk-chev { flex: none; color: var(--muted); font-size: 22px; line-height: 1; padding-left: 4px; }
 .qk-root .qk-search { width: 100%; margin-top: 12px; }
 .qk-root .qk-answers .row-link { min-height: 56px; }
-.qk-root .qk-answers .row-link .t { font-weight: 600; color: var(--text-2); }
 .qk-root .qk-answers .qk-a { display: block; color: var(--text); font-weight: 700; margin-top: 2px; }
 .qk-root .qk-answers .qk-add { display: inline-flex; align-items: center; min-height: 44px; margin: -8px 0 2px 56px; font-weight: 600; font-size: var(--fs-sm); }
 .qk-root .qk-last h2 { margin: 0 0 10px; }
@@ -69,7 +68,10 @@ export function render(root, ctx) {
     d.answers.length ? [
       h("h2", {}, "Your plan already answers"),
       // a row is the question as its title and the answer as one bold line under it; the detail is on the page it opens
-      // (p1-14: the answer stood above its question, with three to six lines under it); a long list keeps its first rows
+      // (p1-14: the answer stood above its question, with three to six lines under it); a long list keeps its first rows (five
+      // show all five: the kit folds no fewer than three, and a fold of its own here would be a third part outside the parts
+      // card, docs/OPTIONAL.md S2; ud/d3 P13, recorded in the track's design log). The question reads as the other list's
+      // titles do, the answer bold under it: one emphasis for both lists
       ...rest(ctx, { id: "answers", items: d.answers, first: 3, noun: "answers", one: "answer", list: "page-list qk-answers", keep: (a) => !!a.withoutSs, row: (a) => h("li", {}, h("a", { href: a.href, class: "row-link" },
         h("span", { class: "ic", "aria-hidden": "true" }, a.icon),
         h("span", { class: "body" }, h("div", { class: "t" }, a.title), h("div", { class: "d" }, h("span", { class: "qk-a" }, a.headline))),
@@ -175,18 +177,26 @@ function lastPart(ctx, last, way, again) {
   if (!answered) return [cardOf(h("h2", {}, "Will my savings last?"), form, note)];
   // the answer leads: its sentence, the hardest start, then what it leaves out; the green line after a save names it
   const w = last.words;
-  const card = cardOf(said?.say ? ui.notice("ok", w.saved) : null, h("h2", {}, "Will my savings last?"),
-    h("p", { class: "qk-answer" }, w.sentence), h("p", { class: "qk-second" }, w.second), note);
+  // (green only over a good answer: p1-15, a green "Saved." sat over money that ran out in 51 of 69 periods; any other answer
+  // has no line over it, the answer itself takes the focus and is read out: ud/d3 P9)
+  const answerP = h("p", { class: "qk-answer" }, w.sentence);
+  const card = cardOf(said?.say && w.good ? ui.notice("ok", w.saved) : null, h("h2", {}, "Will my savings last?"),
+    answerP, h("p", { class: "qk-second" }, w.second), note);
+  if (said?.say && !w.good) {
+    ctx.announce?.(w.sentence);
+    answerP.setAttribute?.("tabindex", "-1");
+    setTimeout(() => { try { if (answerP.isConnected) answerP.focus({ preventScroll: true }); } catch { /* a nicety */ } }, 0);
+  }
   const mix = `${pct(last.stocks)} stocks and ${pct(1 - last.stocks)} bonds`;
   return [card, parts(ctx,
     { id: "numbers", kind: "more", n: 3, noun: "numbers", body: () => h("ul", { class: "qk-lines" }, w.more.map((x) => h("li", {}, x))) },
     { id: "figures", kind: "figures", says: w.figures, holds: ["saved", "monthly"], open: keepOpen.has("figures"), body: form },
     { id: "how", kind: "how", says: "4 steps", body: () => h("div", { class: "qk-how", style: { display: "grid", gap: "10px" } },
       h("ol", { class: "qk-lines" },
-        h("li", {}, `We take every stretch of ${last.years} year${last.years === 1 ? "" : "s"} in the real years from ${last.from} to ${last.to}: ${last.windows} of them, the first starting in ${last.from}${last.windows > 1 ? ` and the last in ${last.lastStart}` : ""}.`),
-        h("li", {}, `At the start of each year, ${ctx.fmt.money(12 * last.monthly, ctx.plan.meta?.currency ?? "USD")} comes out (${ctx.fmt.money(last.monthly, ctx.plan.meta?.currency ?? "USD")} a month). A stretch has run out in the first year that cannot pay all of it.`),
+        h("li", {}, `We take every period of ${last.years} year${last.years === 1 ? "" : "s"} in the real years from ${last.from} to ${last.to}: ${last.windows} of them, the first starting in ${last.from}${last.windows > 1 ? ` and the last in ${last.lastStart}` : ""}.`),
+        h("li", {}, `At the start of each year, ${ctx.fmt.money(12 * last.monthly, ctx.plan.meta?.currency ?? "USD")} comes out (${ctx.fmt.money(last.monthly, ctx.plan.meta?.currency ?? "USD")} a month). A period has run out in the first year that cannot pay all of it.`),
         h("li", {}, `What is left grows as ${mix} did that year${last.fee ? `, less ${pct(last.fee)} in fees` : ""}, then is cut by that year's rise in prices, so every figure is in today's dollars.`),
-        h("li", {}, "\"Up to\" is the most, in steps of $10, that lasted in every stretch.")),
+        h("li", {}, "\"Up to\" is the most, in steps of $10, that lasted in every period.")),
       h("p", {}, "It leaves out Social Security, pensions, taxes, and spending less after a bad year. Your plan counts all of these."),
       h("p", { class: "help" }, `The years: stocks are the S&P 500 with dividends, bonds are 10-year US Treasury bonds, and prices are the consumer price index, ${last.from} to ${last.to}, from Aswath Damodaran at NYU Stern.`)) })];
 }

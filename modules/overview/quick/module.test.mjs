@@ -206,35 +206,37 @@ test("gap #2, test 7: one written sentence per case, and the line under it", () 
   const w = (x) => lastWords({ ...base, ...x }, "USD");
   // all lasted
   let a = w({ lasted: 69, case: "all", hardest: { start: 1966, end: 312345.6, failYear: null, yearsPaid: 30 } });
-  assert.equal(a.sentence, "In every 30-year stretch since 1928, $4,000 a month from $1,000,000 lasted.");
+  assert.equal(a.sentence, "Yes. In all 69 thirty-year periods since 1928, $4,000 a month from $1,000,000 lasted.");
   assert.equal(a.second, "Even starting in 1966, the hardest year, $312,000 was left.");
-  assert.equal(a.saved, "Saved. It lasted in all 69 stretches.");
+  assert.equal(a.saved, "Saved. It lasted in all 69 periods."); assert.equal(a.good, true);
   // at least 90%
   a = w({ lasted: 64, case: "most", hardest: { start: 1966, end: 0, failYear: 25, yearsPaid: 24 } });
-  assert.equal(a.sentence, "In 64 of 69 stretches of 30 years since 1928, $4,000 a month from $1,000,000 lasted.");
+  assert.equal(a.sentence, "Very likely. $4,000 a month from $1,000,000 lasted in 64 of the 69 thirty-year periods since 1928.");
   assert.equal(a.second, "The hardest start was 1966: it ran out after 24 years.");
-  assert.equal(a.saved, "Saved. It lasted in 64 of 69 stretches.");
+  assert.equal(a.saved, "Saved. It lasted in 64 of 69 periods.");
   // 50 to 90%
   a = w({ lasted: 48, case: "often", hardest: { start: 1966, end: 0, failYear: 22, yearsPaid: 21 } });
-  assert.equal(a.sentence, "It lasted in 48 of 69 stretches since 1928; in the rest it ran out early.");
+  assert.equal(a.sentence, "Maybe. $4,000 a month lasted in 48 of the 69 thirty-year periods since 1928; in the rest it ran out early.");
+  assert.equal(a.saved, "Worked out from your numbers."); assert.equal(a.good, false);
   // under 50%
   a = w({ lasted: 20, case: "seldom", hardest: { start: 1929, end: 0, failYear: 2, yearsPaid: 1 } });
-  assert.equal(a.sentence, "In most stretches since 1928, $4,000 a month ran out before 30 years.");
+  // (ud/d3 p1-15: the answer said plainly, as the reviewer's own case: $2,500 a month ran out in 51 of 69)
+  assert.equal(a.sentence, "Probably not. $4,000 a month ran out before 30 years in 49 of the 69 thirty-year periods since 1928.");
   assert.equal(a.second, "The hardest start was 1929: it ran out after 1 year.");
   // none
   a = w({ lasted: 0, case: "never", hardest: { start: 1928, end: 0, failYear: 1, yearsPaid: 0 } });
-  assert.equal(a.sentence, "In every stretch since 1928, $4,000 a month ran out before 30 years.");
+  assert.equal(a.sentence, "No. $4,000 a month ran out before 30 years in all 69 thirty-year periods since 1928.");
   assert.equal(a.second, "The hardest start was 1928: it ran out in the first year.");
-  assert.equal(a.saved, "Saved. It ran out in all 69 stretches.");
+  assert.equal(a.saved, "Worked out from your numbers.");
   // one year, one stretch
-  assert.equal(w({ years: 1, windows: 98, lasted: 98, case: "all", hardest: { start: 1931, end: 5, failYear: null } }).sentence, "In every 1-year stretch since 1928, $4,000 a month from $1,000,000 lasted.");
-  assert.equal(w({ years: 1, lasted: 0, case: "never", hardest: { start: 1928, end: 0, failYear: 1, yearsPaid: 0 } }).sentence, "In every stretch since 1928, $4,000 a month ran out before 1 year.");
+  assert.equal(w({ years: 1, windows: 98, lasted: 98, case: "all", hardest: { start: 1931, end: 5, failYear: null } }).sentence, "Yes. In all 98 one-year periods since 1928, $4,000 a month from $1,000,000 lasted.");
+  assert.equal(w({ years: 1, lasted: 0, case: "never", hardest: { start: 1928, end: 0, failYear: 1, yearsPaid: 0 } }).sentence, "No. $4,000 a month ran out before 1 year in all 69 one-year periods since 1928.");
   assert.equal(w({ lasted: 69, case: "all", hardest: { start: 1966, end: 0.2, failYear: null } }).second, "Even starting in 1966, the hardest year, it lasted with nothing left.");
   // the three more numbers
   a = w({ lasted: 64, case: "most", hardest: { start: 1966, end: 0, failYear: 25, yearsPaid: 24 } });
-  assert.deepEqual(a.more, ["Up to $3,650 a month lasted in every stretch.", "In the middle stretch, $1,235,000 was left after 30 years, in today's dollars.", "69 stretches of 30 years, the first starting in 1928 and the last in 1996."]);
-  assert.equal(w({ case: "never", lasted: 0, safeMonthly: 0, medianEnd: 0, hardest: { start: 1928, end: 0, failYear: 1, yearsPaid: 0 } }).more.slice(0, 2).join(" "), "Less than $10 a month lasted in every stretch. In the middle stretch, the money ran out before 30 years.");
-  assert.equal(w({ years: 98, windows: 1, lastStart: 1928, lasted: 1, case: "all", hardest: { start: 1928, end: 9, failYear: null } }).more[2], "1 stretch of 98 years, starting in 1928.");
+  assert.deepEqual(a.more, ["Up to $3,650 a month lasted in every period.", "In the middle period, $1,235,000 was left after 30 years, in today's dollars.", "69 periods of 30 years, the first starting in 1928 and the last in 1996."]);
+  assert.equal(w({ case: "never", lasted: 0, safeMonthly: 0, medianEnd: 0, hardest: { start: 1928, end: 0, failYear: 1, yearsPaid: 0 } }).more.slice(0, 2).join(" "), "Less than $10 a month lasted in every period. In the middle period, the money ran out before 30 years.");
+  assert.equal(w({ years: 98, windows: 1, lastStart: 1928, lasted: 1, case: "all", hardest: { start: 1928, end: 9, failYear: null } }).more[2], "1 period of 98 years, starting in 1928.");
   // the status of "The figures": the two amounts, never past 20 characters
   assert.equal(a.figures, "$1,000,000, $4,000");
   assert.equal(w({ saved: 12500000, monthly: 45000, lasted: 69, case: "all", hardest: { start: 1966, end: 1, failYear: null } }).figures, "$12,500,000, $45,000");
@@ -368,12 +370,13 @@ test("gap #2, R7 and R8: See the answer saves only whatIfs.quickLast; the answer
   delete now.whatIfs.quickLast; delete was.meta; delete now.meta;
   assert.deepEqual(now, { ...was, whatIfs: { ...(was.whatIfs ?? {}) } }, "nothing else in the plan changed");
   const card = lastCard(s.root);
-  assert.equal(seen(card), "Saved. It lasted in 52 of 69 stretches. Will my savings last? It lasted in 52 of 69 stretches since 1928; in the rest it ran out early. The hardest start was 1966: it ran out after 19 years. This leaves out Social Security, pensions and taxes. Your plan counts them: Set up my plan ›");
+  // (ud/d3 P9: no grey line over an answer that is not good news; the answer itself takes the focus)
+  assert.equal(seen(card), "Will my savings last? Maybe. $4,000 a month lasted in 52 of the 69 thirty-year periods since 1928; in the rest it ran out early. The hardest start was 1966: it ran out after 19 years. This leaves out Social Security, pensions and taxes. Your plan counts them: Set up my plan ›");
   const ps = parts(s.root).filter((p) => p.dataset.part !== "questions" && p.dataset.part !== "options");
   assert.deepEqual(ps.map((p) => [p.dataset.part, p.querySelector(".fold-title").textContent, p.querySelector(".fold-status")?.textContent ?? "", opened(p)]),
     [["numbers", "3 more numbers", "", false], ["figures", "The figures", "$1,000,000, $4,000", false], ["how", "How this is worked out", "4 steps", false]]);
   assert.ok(partOf(s.root, "figures").querySelector('[name="saved"]'), "the boxes are inside The figures");
-  assert.match(textOf(partOf(s.root, "numbers")), /Up to \$3,100 a month lasted in every stretch\. In the middle stretch, \$975,000 was left after 30 years, in today's dollars\. 69 stretches of 30 years/);
+  assert.match(textOf(partOf(s.root, "numbers")), /Up to \$3,100 a month lasted in every period\. In the middle period, \$975,000 was left after 30 years, in today's dollars\. 69 periods of 30 years/);
   assert.match(textOf(partOf(s.root, "how")), /At the start of each year, \$48,000 comes out \(\$4,000 a month\)\..*60% stocks and 40% bonds.*Aswath Damodaran/);
   // no second filled button outside the shut parts
   assert.equal(all(s.root).filter((e) => e.tagName === "BUTTON" && !/secondary|chip/.test(e.className) && !e.closest("details")).length, 0);
@@ -391,14 +394,14 @@ test("gap #2, R17, S11: saving inside The figures keeps it open, no other part m
   answer(s, "1,000,000", "3,000");
   assert.equal(s.saved.length, 1);
   onlyMoved("figures");
-  assert.match(seen(lastCard(s.root)), /^Saved\. It lasted in all 69 stretches\. Will my savings last\? In every 30-year stretch since 1928, \$3,000 a month from \$1,000,000 lasted\. Even starting in 1966, the hardest year, \$117,000 was left\./);
+  assert.match(seen(lastCard(s.root)), /^Saved\. It lasted in all 69 periods\. Will my savings last\? Yes\. In all 69 thirty-year periods since 1928, \$3,000 a month from \$1,000,000 lasted\. Even starting in 1966, the hardest year, \$117,000 was left\./);
   // a chip there saves at once (the answer always matches the chips) and keeps the part open; nothing else moves
   const c25 = chipsOf(partOf(s.root, "figures"), "quickYears").find((b) => b.textContent === "25 years");
   c25.click();
   assert.equal(s.saved.length, 2);
   assert.equal(s.plan().whatIfs.quickLast.years, 25);
   onlyMoved("figures");
-  assert.match(seen(lastCard(s.root)), /^Saved\. It lasted in all 74 stretches\..*In every 25-year stretch since 1928/);
+  assert.match(seen(lastCard(s.root)), /^Saved\. It lasted in all 74 periods\..*Yes\. In all 74 twenty-five-year periods since 1928/);
   // the mix: More details (optional) (inside The figures) opens on its own once a figure in it is not the page's own, and
   // says so; the answer's own parts beside it stay shut
   const c80 = chipsOf(partOf(s.root, "options"), "quickStocks").find((b) => b.textContent === "80%");
@@ -496,10 +499,10 @@ test("critic g12 F2: the middle stretch that lasted with nothing left is not sai
   assert.equal(a.case, "all"); assert.equal(a.medianEnd, 0);
   const w = lastWords(a, "USD");
   assert.equal(w.second, "Even starting in 1928, the hardest year, it lasted with nothing left.");
-  assert.equal(w.more[1], "In the middle stretch, it lasted with nothing left after 1 year.");
+  assert.equal(w.more[1], "In the middle period, it lasted with nothing left after 1 year.");
   // more than half ran out: the middle stretch ran out
   const b = savingsLast({ saved: 100000, monthly: 9000, years: 30, ...MIX });
-  assert.equal(lastWords(b, "USD").more[1], "In the middle stretch, the money ran out before 30 years.");
+  assert.equal(lastWords(b, "USD").more[1], "In the middle period, the money ran out before 30 years.");
 });
 
 test("critic g12 F1: a box that \"Type my own\" opens is not kept as typing, so the form keeps one name for it (core/place.js)", () => {

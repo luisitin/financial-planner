@@ -276,6 +276,14 @@ export function savingsLast({ saved, monthly, years, stocks = LAST_DEFAULTS.stoc
 
 /** A figure that is an estimate, said without false precision: to the nearest $1,000 from $10,000, else to $10. */
 export const roughly = (n) => (Math.abs(n) >= 10000 ? Math.round(n / 1000) * 1000 : Math.round(n / 10) * 10);
+const ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+const TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+/** A whole number of years in words, for "thirty-year periods" (1 to 99; anything else as digits). */
+export function yearsInWords(n) {
+  const k = Math.round(Number(n));
+  if (!Number.isFinite(k) || k < 1 || k > 99) return String(n);
+  return k < 20 ? ONES[k] : `${TENS[Math.floor(k / 10)]}${k % 10 ? `-${ONES[k % 10]}` : ""}`;
+}
 const yearsWord = (n) => `${n} year${n === 1 ? "" : "s"}`;
 /**
  * The words for an answer (README "Will my savings last?": one written sentence per case, tested):
@@ -285,25 +293,31 @@ const yearsWord = (n) => `${n} year${n === 1 ? "" : "s"}`;
 export function lastWords(a, cur = "USD") {
   const m = (n) => fmtMoney(n, cur);
   const { saved, monthly, years: n, windows, lasted, from } = a;
+  // the answer said plainly first (p1-15: "Probably not. ..."), and "periods" of years, never "stretches"
+  // the span in words ("thirty-year periods"; ud/d3 P10: "68 of the 69 30-year periods" was a pile of digits)
+  const span = `${yearsInWords(n)}-year period${windows === 1 ? "" : "s"}`;
+  const allOf = windows === 1 ? "the one" : `all ${windows}`;
   const sentence = {
-    all: `In every ${n}-year stretch since ${from}, ${m(monthly)} a month from ${m(saved)} lasted.`,
-    most: `In ${lasted} of ${windows} stretches of ${yearsWord(n)} since ${from}, ${m(monthly)} a month from ${m(saved)} lasted.`,
-    often: `It lasted in ${lasted} of ${windows} stretches since ${from}; in the rest it ran out early.`,
-    seldom: `In most stretches since ${from}, ${m(monthly)} a month ran out before ${yearsWord(n)}.`,
-    never: `In every stretch since ${from}, ${m(monthly)} a month ran out before ${yearsWord(n)}.`,
+    all: `Yes. In ${allOf} ${span} since ${from}, ${m(monthly)} a month from ${m(saved)} lasted.`,
+    most: `Very likely. ${m(monthly)} a month from ${m(saved)} lasted in ${lasted} of the ${windows} ${span} since ${from}.`,
+    often: `Maybe. ${m(monthly)} a month lasted in ${lasted} of the ${windows} ${span} since ${from}; in the rest it ran out early.`,
+    seldom: `Probably not. ${m(monthly)} a month ran out before ${yearsWord(n)} in ${windows - lasted} of the ${windows} ${span} since ${from}.`,
+    never: `No. ${m(monthly)} a month ran out before ${yearsWord(n)} in ${allOf} ${span} since ${from}.`,
   }[a.case];
   const h = a.hardest;
   const second = a.case === "all"
     ? (h.end >= 0.5 ? `Even starting in ${h.start}, the hardest year, ${m(roughly(h.end))} was left.` : `Even starting in ${h.start}, the hardest year, it lasted with nothing left.`)
     : h.yearsPaid === 0 ? `The hardest start was ${h.start}: it ran out in the first year.` : `The hardest start was ${h.start}: it ran out after ${yearsWord(h.yearsPaid)}.`;
-  const saidSaved = a.case === "all" ? `Saved. It lasted in all ${windows} stretches.` : a.case === "never" ? `Saved. It ran out in all ${windows} stretches.` : `Saved. It lasted in ${lasted} of ${windows} stretches.`;
+  // green only when the answer is good (green means good in this app); otherwise a plain line that names no verdict
+  const good = a.case === "all" || a.case === "most";
+  const saidSaved = a.case === "all" ? `Saved. It lasted in ${allOf} periods.` : good ? `Saved. It lasted in ${lasted} of ${windows} periods.` : "Worked out from your numbers.";
   const more = [
-    a.safeMonthly >= 10 ? `Up to ${m(a.safeMonthly)} a month lasted in every stretch.` : "Less than $10 a month lasted in every stretch.",
+    a.safeMonthly >= 10 ? `Up to ${m(a.safeMonthly)} a month lasted in every period.` : "Less than $10 a month lasted in every period.",
     // (a run-out counts as $0 in the middle figure: when at least half lasted, the middle one lasted with nothing left)
-    a.medianEnd >= 0.5 ? `In the middle stretch, ${m(roughly(a.medianEnd))} was left after ${yearsWord(n)}, in today's dollars.`
-      : 2 * lasted >= windows ? `In the middle stretch, it lasted with nothing left after ${yearsWord(n)}.` : `In the middle stretch, the money ran out before ${yearsWord(n)}.`,
-    windows === 1 ? `1 stretch of ${yearsWord(n)}, starting in ${from}.` : `${windows} stretches of ${yearsWord(n)}, the first starting in ${from} and the last in ${a.lastStart}.`,
+    a.medianEnd >= 0.5 ? `In the middle period, ${m(roughly(a.medianEnd))} was left after ${yearsWord(n)}, in today's dollars.`
+      : 2 * lasted >= windows ? `In the middle period, it lasted with nothing left after ${yearsWord(n)}.` : `In the middle period, the money ran out before ${yearsWord(n)}.`,
+    windows === 1 ? `1 period of ${yearsWord(n)}, starting in ${from}.` : `${windows} periods of ${yearsWord(n)}, the first starting in ${from} and the last in ${a.lastStart}.`,
   ];
   const both = `${m(saved)}, ${m(monthly)}`;
-  return { sentence, second, saved: saidSaved, more, figures: both.length <= 20 ? both : m(saved) };
+  return { sentence, second, saved: saidSaved, good, more, figures: both.length <= 20 ? both : m(saved) };
 }

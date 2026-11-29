@@ -133,24 +133,25 @@ years" as chips 20 / 25 / 30 / 35 years with "Type my own" (`choice()`; 30 is on
 share in stocks (40% / 60% / 80%, 60% on, the rest in bonds) and the fee a year (None / 0.25% / 1%, None on), each with
 "Type my own". One filled button, "See the answer". Once answered the answer leads, one written sentence per case:
 
-| case | when | sentence (the design's example figures) |
+| case | when | sentence (the design's example figures; ud/d3 p1-15: the answer said plainly first, "periods", never "stretches") |
 |---|---|---|
-| all | every stretch lasted | "In every 30-year stretch since 1928, $4,000 a month from $1,000,000 lasted." |
-| most | 90% or more | "In 64 of 69 stretches of 30 years since 1928, $4,000 a month from $1,000,000 lasted." |
-| often | 50% to under 90% | "It lasted in 48 of 69 stretches since 1928; in the rest it ran out early." |
-| seldom | under 50%, not none | "In most stretches since 1928, $4,000 a month ran out before 30 years." |
-| never | none | "In every stretch since 1928, $4,000 a month ran out before 30 years." |
+| all | every period lasted | "Yes. In all 69 30-year periods since 1928, $4,000 a month from $1,000,000 lasted." |
+| most | 90% or more | "Very likely. $4,000 a month from $1,000,000 lasted in 64 of the 69 30-year periods since 1928." |
+| often | 50% to under 90% | "Maybe. $4,000 a month lasted in 48 of the 69 30-year periods since 1928; in the rest it ran out early." |
+| seldom | under 50%, not none | "Probably not. $2,500 a month ran out before 30 years in 51 of the 69 30-year periods since 1928." |
+| never | none | "No. $4,000 a month ran out before 30 years in all 69 30-year periods since 1928." |
 
-Under it: "The hardest start was 1966: it ran out after 19 years." (or "...in the first year."), or when every stretch
+Under it: "The hardest start was 1966: it ran out after 19 years." (or "...in the first year."), or when every period
 lasted "Even starting in 1966, the hardest year, $117,000 was left." Never folded: "This leaves out Social Security,
 pensions and taxes. Your plan counts them: Set up my plan ›" (the retirement guide; "See your plan's answer ›" to Will the
-money last? when the plan already answers it). After a save the green line names the new answer: "Saved. It lasted in 52
-of 69 stretches." / "...in all 69 stretches." / "Saved. It ran out in all 69 stretches."
+money last? when the plan already answers it). After a save the line names the new answer, in green only when the answer is
+good (green means good in this app): "Saved. It lasted in all 69 periods." / "Saved. It lasted in 64 of 69 periods."; for
+"often", "seldom" and "never" a plain notice (`notice plain`), "Worked out from your numbers." (`lastWords().good`).
 
 **On request** (one card of three rows under the answer, `parts()`):
-- "3 more numbers" (kind `more`): "Up to $3,100 a month lasted in every stretch."; "In the middle stretch, $975,000 was left
-  after 30 years, in today's dollars." (or "In the middle stretch, it lasted with nothing left after 1 year." / "...the money
-  ran out before 30 years."); "69 stretches of 30 years, the first starting in 1928 and the last in 1996."
+- "3 more numbers" (kind `more`): "Up to $3,100 a month lasted in every period."; "In the middle period, $975,000 was left
+  after 30 years, in today's dollars." (or "In the middle period, it lasted with nothing left after 1 year." / "...the money
+  ran out before 30 years."); "69 periods of 30 years, the first starting in 1928 and the last in 1996."
 - "The figures" (kind `figures`, status the two amounts, at most 20 characters, else the savings alone): the same form,
   shut until the person opens it; it stays open after a save made inside it (R17). Its S11 tests compare every part after
   each save (See the answer, a years chip, a mix chip): only The figures (and "More details (optional)" for the mix)
