@@ -262,3 +262,36 @@ export function changesOf(plan, detected, { today = null } = {}) {
   changes.sort((a, b) => String(b.at).localeCompare(String(a.at)) || String(a.payee).localeCompare(String(b.payee)));
   return { changes, inPlan };
 }
+
+/**
+ * billsOf(d, exp, { maybe }) -> { total, mustPay, foundTotal, rows: [{ kind: "typed" | "debt" | "found", id, name, monthly, r? }],
+ *   maybe: [found rows], maybeTotal }
+ * The regular bills the plan knows, each counted once (usability batch ue, track e2, 2026-11-26: the headline is the same
+ * with or without a bank file). `d` is this page's compute(); `exp` is the Expenses page's compute() for the same day.
+ *   mustPay     Expenses' must-pay bills, as Expenses says them (exp.essentialMonthly): the live lines marked
+ *               "I must pay this" and the required part of the payments counted from Debts;
+ *   foundTotal  the charges the bank files show coming back (outgoing rows of d.detected) that the plan does not hold yet
+ *               (not in d.inPlan: not on Expenses, not paid on Debts), each at its usual month;
+ *   total       mustPay + foundTotal. `rows` lists every amount in it, so the list adds up to the headline.
+ *   maybe       the found charges that may already be inside a line typed on Expenses (`maybe(r)` true: the page's
+ *               'Maybe part of "Electric, water, gas"'): left out of the total until the person says (e2-P5: "Tidewater
+ *               Power $62" was counted beside "Electric, water, gas $260", which may hold it); maybeTotal their months.
+ * Pure; compute() is unchanged by it.
+ */
+export function billsOf(d, exp, { maybe = null } = {}) {
+  const held = new Set((d?.inPlan ?? []).map((x) => x.key));
+  const out = (d?.detected ?? []).filter((r) => r.amount < 0 && !held.has(r.key));
+  const unsure = maybe ? out.filter((r) => maybe(r)) : [];
+  const found = out.filter((r) => !unsure.includes(r));
+  const foundTotal = found.reduce((s, r) => s + r.monthly, 0);
+  const mustPay = Number(exp?.essentialMonthly) || 0;
+  const typed = (exp?.active ?? []).filter((x) => x.essential && x.monthly > 0).map((x) => ({ kind: "typed", id: x.id, name: x.name, monthly: x.monthly, period: x.period, amount: Number(x.amount) || 0, icon: x.icon }));
+  const typedSum = typed.reduce((s, x) => s + x.monthly, 0);
+  const named = (exp?.fromDebts ?? []).filter((x) => x.required > 0.005).map((x) => ({ kind: "debt", id: x.id, name: x.name, monthly: x.required }));
+  const namedSum = named.reduce((s, x) => s + x.monthly, 0);
+  // the required part compute counts from Debts with no name (a filed loan line covers part): one row for the rest
+  const rest = mustPay - typedSum - namedSum;
+  const debts = rest > 0.005 ? [...named, { kind: "debt", id: "debts-rest", name: "Other loan payments", monthly: rest }] : named;
+  const rows = [...typed, ...debts, ...found.map((r) => ({ kind: "found", id: r.key, name: r.payee, monthly: r.monthly, r }))].sort((a, b) => b.monthly - a.monthly);
+  return { total: mustPay + foundTotal, mustPay, foundTotal, found: found.length, typed: typed.length, debts: debts.length, rows, maybe: unsure, maybeTotal: unsure.reduce((t, r) => t + r.monthly, 0) };
+}

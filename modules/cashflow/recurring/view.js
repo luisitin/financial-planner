@@ -3,7 +3,8 @@
 // one that looks missed: never folded), the six biggest bills. One tap away: the rest of the bills ("N more bills"),
 // every found bill with "Add to Expenses" and "Not a bill" ("See or change each bill"), how it is worked out, and the
 // payees you hid. The deeper pages are in "More on this".
-import { compute, billFrom, addBill } from "./compute.js";
+import { compute, billFrom, addBill, billsOf } from "./compute.js";
+import { compute as expensesOf } from "../expenses/compute.js";
 import { CATEGORIES, ROW_HOLDS } from "../expenses/compute.js";
 import { isGuess } from "../../../core/estimate/index.js";
 import { part, parts, rest, links } from "../../../core/ui/more.js";
@@ -24,22 +25,44 @@ export const monthWord = (iso, today) => { const t = ymd(iso); if (!t) return St
 export const dayWord = (iso, today) => { const t = ymd(iso); if (!t) return String(iso ?? ""); return t.toLocaleDateString("en-US", String(iso).slice(0, 4) === String(today ?? "").slice(0, 4) ? { month: "long", day: "numeric" } : { month: "long", day: "numeric", year: "numeric" }); };
 
 /**
- * The sentence of each case under the headline (one written sentence per case; module.test.mjs reads each):
- *   empty      nothing typed on Expenses and no bank file
- *   typed      bills typed on Expenses, no bank file
- *   found      bank files with regular bills going out (one, or several; with money coming in or not)
- *   none       bank files, no regular bill found yet (with typed bills to show meanwhile, or not)
+ * The sentence of each case under the headline (one written sentence per case; module.test.mjs and
+ * tests/ue-e2-month.test.mjs read each). `b` is billsOf(): the regular bills are the must-pay bills on Expenses plus the
+ * charges the bank files show coming back that are not in the plan yet, each counted once (ue-e2 items 1 and 9).
+ *   empty      nothing on Expenses and no bank file
+ *   typed      must-pay bills on Expenses, no bank file (or a bank file that finds nothing new)
+ *   both       must-pay bills on Expenses and charges found in the bank files that are not on Expenses yet
+ *   found      only charges found in the bank files
+ *   none       bank files, nothing regular found and nothing marked must-pay
+ *   noMust     lines on Expenses, none marked must-pay, no bank file
+ * `left` names the lines on Expenses that are not bills (not marked must-pay): "Eating out and 2 more".
  */
-export function sentenceOf(d, { money, typedBills = 0 } = {}) {
-  const out = d.detected.filter((r) => r.amount < 0).length;
-  if (!d.total && !typedBills) return "Once transactions are on file, this page finds the payments that come back every week, month or year, says when the next one is due and warns when one looks missed.";
-  if (!d.total) return "These are the bills you typed on Expenses. Import a bank file and this page also finds the ones you forgot, and says when each is due.";
-  if (!out) return typedBills
-    ? "It takes two or three charges from the same payee to be sure. Meanwhile the bills you typed on Expenses are listed below."
-    : "It takes two or three charges from the same payee to be sure. Import more months of your bank file, or type your bills on Expenses.";
-  if (out === 1) return d.monthlyIn > 0 ? `Your bank files show one bill that comes back, and ${money(d.monthlyIn)} a month coming in.` : "Your bank files show one bill that comes back.";
-  return d.monthlyIn > 0 ? `Your bank files show ${out} bills that come back, and ${money(d.monthlyIn)} a month coming in.` : `Your bank files show ${out} bills that come back.`;
+export function sentenceOf(d, b, { money, typedLines = 0 } = {}) {
+  const bank = d.total > 0;
+  const n = b.found;
+  // what is left out (spending you can change) is said under the list, beside its total (e2-P10: the sentence was 41 words)
+  if (!bank && !typedLines) return "This page lists the bills that come back every month or year and says what they cost a month. Type your bills on Expenses, or bring in a file from your bank.";
+  if (b.mustPay > 0.005 && n) return `The bills you must pay on Expenses, and ${n === 1 ? "1 more" : `${n} more`} your bank shows coming back (${money(b.foundTotal)} a month), not on Expenses yet.`;
+  if (b.mustPay > 0.005) return `The bills you must pay, from your Expenses page.${bank ? "" : " Bring in a file from your bank and this page also finds the ones you forgot."}`;
+  if (n) return n === 1 ? "One bill your bank shows coming back. It is not on Expenses yet." : `${n} bills your bank shows coming back. None is on Expenses yet.`;
+  if (bank) return "It takes two or three charges from the same shop to be sure. Bring in more months from your bank, or mark your bills \"I must pay this\" on Expenses.";
+  return "None of the lines on Expenses is marked \"I must pay this\" yet. Mark the bills you cannot skip, and they are counted here.";
 }
+/** Under the list: the lines on Expenses not counted, quoted (a name can hold "and": "Eating out and fun"; e2-P11). */
+export function leftWords(left) {
+  if (!left.length) return "";
+  const q = (x) => `"${x}"`;
+  return left.length === 1 ? `Not counted: ${q(left[0])} on Expenses, spending you can change.` : left.length === 2 ? `Not counted: ${q(left[0])} and ${q(left[1])} on Expenses, spending you can change.` : `Not counted: ${q(left[0])} and ${left.length - 1} more lines on Expenses, spending you can change.`;
+}
+/** Under the list: the found charges that may already be inside a typed line, kept out of the total (e2-P5). */
+export function maybeWords(b, money) {
+  const n = b.maybe?.length ?? 0;
+  if (!n) return "";
+  return `${n === 1 ? "1 more charge" : `${n} more charges`} your bank shows (${money(b.maybeTotal)} a month) may already be in these, so ${n === 1 ? "it is" : "they are"} not counted: see "Found in your bank files".`;
+}
+/** One line under the headline with a bank file: the next bill due (e2-P10: "due in 7 days" had left the first view). */
+export function nextWords(r, { amount, when }) { return r ? `Next due: ${r.payee}, ${amount(r.amount)}, ${when(r.next)}.` : ""; }
+/** The headline: "$4,768 a month in regular bills." (one meaning on every page: ue-e2 item 9) */
+export const headWords = (b, money, bank) => (b.total > 0.005 ? `${money(b.total)} a month in regular bills` : bank ? "No regular bills found yet" : "No must-pay bills yet");
 
 /**
  * The sentence of each line of What changed (one per case; module.test.mjs reads each):
@@ -105,9 +128,14 @@ export function render(root, ctx) {
   const out = d.detected.filter((r) => r.amount < 0).sort((a, b) => b.monthly - a.monthly);
   const income = d.detected.filter((r) => r.amount > 0).sort((a, b) => b.monthly - a.monthly);
   const typed = d.planned.filter((x) => x.kind === "expense" && x.state === "active").sort((a, b) => b.monthly - a.monthly);
+  // the bills typed on Expenses under one kind (before this tap): a found bill of that kind may already be inside one
+  // (a row of Get started's holds more kinds: "Eating out and fun" holds the streaming; a row that is still our guess takes
+  // a bill typed under one of its kinds off by itself, overview/guesses, so it is not named)
+  const holds = (x, c) => (CATEGORIES[x.category] ? x.category : "other") === c || (String(x.id).startsWith("setup-x-") && (ROW_HOLDS[x.category] ?? []).includes(c));
+  const kindNames = (c) => typed.filter((x) => holds(x, c) && !isGuess(plan, `expenses[${x.id}].amount`)).map((x) => x.name);
+  const mayHold = (r) => kindNames(billFrom(r).category);
   const typedIncome = d.planned.filter((x) => x.kind === "income" && x.state === "active");
   const notCounted = d.planned.filter((x) => x.state !== "active");
-  const typedMonthly = typed.reduce((s, x) => s + x.monthly, 0);
   const held = new Map(d.inPlan.map((x) => [x.key, x]));
   const rises = new Map(d.changes.filter((c) => c.kind === "up").map((c) => [c.key, c]));
   if (visit.route !== ctx.route) { visit.route = ctx.route; visit.by.clear(); }
@@ -116,22 +144,33 @@ export function render(root, ctx) {
   const okLine = said ? ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: (r) => { visit.by.delete(said.key); pending = { text: ui.undoneWords(r, said.undone), at: said.at }; } } : {}) : null;
   const say = (at) => (text) => { pending = { text, at }; };
 
-  // ---------------------------------------------------------------- the answer
-  if (!d.total && !typed.length) {
+  // ---------------------------------------------------------------- the answer: every regular bill the plan knows, counted once
+  // (ue-e2 item 1: the same headline with or without a bank file; item 9: "regular bills" means the must-pay bills on Expenses
+  // plus the charges the bank shows coming back that the plan does not hold yet)
+  const exp = expensesOf(plan, { today });
+  // a found charge of a kind already typed on Expenses may be inside that line: out of the headline until the person says
+  // (the same test as the fold's 'Maybe part of "Electric, water, gas"', mayHold below; e2-P5)
+  const bills = billsOf(d, exp, { maybe: (r) => mayHold(r).length > 0 });
+  const left = (exp.active ?? []).filter((x) => !x.essential && x.monthly > 0).sort((x, y) => y.monthly - x.monthly).map((x) => x.name);
+  const typedLines = (exp.active ?? []).length;
+  if (!d.total && !typedLines) {
+    // typing two bills is the easy start on a phone; a bank file is the second way (ue-e2 item 10, p2-empty-states-bank-first)
     root.append(ui.h("section", { class: "card accent hero" },
       ui.h("h1", {}, "Bills and regular payments"),
-      ui.h("p", { class: "lede" }, sentenceOf(d, { money: whole })),
-      ui.row(ui.h("a", { class: "btn", href: "#/transactions/import" }, "Import a bank file"), ui.h("a", { class: "btn secondary", href: "#/cashflow/expenses" }, "Or type your bills on Expenses"))));
+      ui.h("p", { class: "lede" }, sentenceOf(d, bills, { money: whole })),
+      ui.row(ui.h("a", { class: "btn", href: "#/cashflow/expenses" }, "Type your bills"), ui.h("a", { class: "btn secondary", href: "#/transactions/import" }, "Import a bank file"))));
     if (okLine) root.append(okLine);
     return;
   }
   const bank = d.total > 0;
-  const shown = bank && out.length;   // the list is the bills found in the bank files; else the bills typed on Expenses
+  const when = (iso) => { const n = iso ? Math.round((ymd(iso) - ymd(today)) / 864e5) : null; return n === null ? "" : n === 0 ? "due today" : n === 1 ? "due tomorrow" : n > 1 && n <= 14 ? `due in ${n} days` : `next ${dayWord(iso, today)}`; };
+  const soonest = bank ? out.filter((r) => !r.missed && r.next && String(r.next) >= today).sort((x, y) => String(x.next).localeCompare(String(y.next)))[0] : null;
   root.append(ui.h("section", { class: "card accent hero" },
-    ui.h("h1", {}, shown ? `${whole(d.monthlyOut)} a month in regular bills and payments` : bank ? "No regular bills found yet" : `${whole(typedMonthly)} a month in regular bills and payments`),
-    ui.h("p", { class: "lede" }, sentenceOf(d, { money: whole, typedBills: typed.length })),
-    // the one filled button: bring in a bank file, while there is none (or nothing was found and nothing typed)
-    !bank || (!out.length && !typed.length) ? ui.row(ui.h("a", { class: "btn", href: "#/transactions/import" }, "Import a bank file")) : null));
+    ui.h("h1", {}, headWords(bills, whole, bank)),
+    ui.h("p", { class: "lede" }, sentenceOf(d, bills, { money: whole, typedLines })),
+    soonest ? ui.h("p", { class: "small" }, nextWords(soonest, { amount, when: (iso) => when(iso).replace(/^due /, "").replace(/^next /, "on ") })) : null,
+    // no bank file yet: the second way, outlined (nothing on this page has to be done)
+    !bank ? ui.row(ui.h("a", { class: "btn secondary", href: "#/transactions/import" }, "Import a bank file")) : null));
 
   // where the green line goes: in the card or part the tap was in, if it is still drawn; else right under the answer
   const lines = bank ? [...d.missed.map((r) => ({ kind: "missed", key: r.key, payee: r.payee, at: r.next, r })), ...d.changes] : [];
@@ -144,11 +183,6 @@ export function render(root, ctx) {
   // ---------------------------------------------------------------- the taps
   const byKey = new Map(d.detected.map((r) => [r.key, r]));
   const labelOf = (c) => CATEGORIES[c]?.label ?? CATEGORIES.other.label;
-  // the bills typed on Expenses under one kind (before this tap): a found bill of that kind may already be inside one
-  // (a row of Get started's holds more kinds: "Eating out and fun" holds the streaming; a row that is still our guess takes
-  // a bill typed under one of its kinds off by itself, overview/guesses, so it is not named)
-  const holds = (x, c) => (CATEGORIES[x.category] ? x.category : "other") === c || (String(x.id).startsWith("setup-x-") && (ROW_HOLDS[x.category] ?? []).includes(c));
-  const kindNames = (c) => typed.filter((x) => holds(x, c) && !isGuess(plan, `expenses[${x.id}].amount`)).map((x) => x.name);
   const addButton = (r, where) => ui.button("Add to Expenses", () => {
     const rise = rises.get(r.key) ?? null;
     const row = billFrom(r, rise);
@@ -203,11 +237,10 @@ export function render(root, ctx) {
   }
 
   // ---------------------------------------------------------------- the six biggest bills, then "N more bills"
-  const when = (iso) => { const n = iso ? Math.round((ymd(iso) - ymd(today)) / 864e5) : null; return n === null ? "" : n === 0 ? "due today" : n === 1 ? "due tomorrow" : n > 1 && n <= 14 ? `due in ${n} days` : `next ${dayWord(iso, today)}`; };
-  const foundRow = (r) => ui.h("li", {},
+  const foundRow = (r, mark = false) => ui.h("li", {},
     ui.h("span", { class: "ic" }, r.icon ?? "🔁"),
     // a bill that went up says its new price beside the usual one the total counts (the walk: "$180 a month" under "went up to $196")
-    ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, r.payee), ui.h("div", { class: "d" }, [r.cadence === "monthly" ? r.cadenceLabel : `${amount(r.amount)} ${r.cadenceLabel}`, rises.has(r.key) ? `now ${amount(rises.get(r.key).to)}` : null, r.missed ? "looks missed" : when(r.next)].filter(Boolean).join(" · "))),
+    ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, r.payee), ui.h("div", { class: "d" }, [mark ? "from your bank" : null, r.cadence === "monthly" ? r.cadenceLabel : `${amount(r.amount)} ${r.cadenceLabel}`, rises.has(r.key) ? `now ${amount(rises.get(r.key).to)}` : null, r.missed ? "looks missed" : when(r.next)].filter(Boolean).join(" · "))),
     ui.h("span", { class: "st amount" }, ui.h("div", {}, amount(r.monthly)), ui.h("div", { class: "muted small" }, "a month")));
   // each typed row opens where it is changed: its own form on Expenses, with a way back here
   const typedRow = (x) => ui.h("li", { role: "link", tabindex: "0", style: { cursor: "pointer" },
@@ -217,10 +250,23 @@ export function render(root, ctx) {
     ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, x.name), ui.h("div", { class: "d" }, x.period === "monthly" ? x.periodLabel.toLowerCase() : `${whole(-x.amount)} ${x.periodLabel.toLowerCase()}`)),
     ui.h("span", { class: "st amount" }, ui.h("div", {}, whole(x.monthly)), ui.h("div", { class: "muted small" }, "a month"), ui.h("div", { class: "muted small" }, "Edit ›")));
   const notCountedLine = () => notCounted.length ? ui.h("p", { class: "muted small" }, `Not counted: ${notCounted.map((x) => `${x.name} (${x.state === "ended" ? `ended ${dayWord(x.endDate, today)}` : `starts ${dayWord(x.startDate, today)}`})`).join(", ")}.`) : null;
-  if (shown) root.append(ui.card("Biggest first", ...rest(ctx, { id: "bills", items: out, row: foundRow, noun: "bills", one: "bill", list: "page-list" })));
-  else if (typed.length) root.append(ui.card(bank ? "The bills you typed" : "Biggest first", ...rest(ctx, { id: "bills", items: typed, row: typedRow, noun: "bills", one: "bill", list: "page-list" }),
+  // every amount in the headline is a row, biggest first, and the list ends with the total in words (design log 2026-11-26)
+  const plannedOf = new Map(d.planned.map((x) => [x.id, x]));
+  // drawn like the typed rows (black name, "Change on Debts ›" under the amount), one tap to Debts
+  const debtRow = (x) => ui.h("li", { role: "link", tabindex: "0", style: { cursor: "pointer" }, "aria-label": `${x.name}, ${whole(x.monthly)} a month, from your Debts page. Change it on Debts`,
+    onClick: () => ctx.go("balance", "liabilities"),
+    onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } } },
+    ui.h("span", { class: "ic" }, "\u{1F4B3}"),
+    ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, x.name), ui.h("div", { class: "d" }, "the payment you must make, from your Debts page")),
+    ui.h("span", { class: "st amount" }, ui.h("div", {}, whole(x.monthly)), ui.h("div", { class: "muted small" }, "a month"), ui.h("div", { class: "muted small" }, "Change ›")));
+  const billRow = (x) => x.kind === "found" ? foundRow(x.r, true) : x.kind === "debt" ? debtRow(x) : typedRow(plannedOf.get(x.id) ?? { id: x.id, name: x.name, period: "monthly", periodLabel: "Every month", amount: -x.amount, monthly: x.monthly });
+  if (bills.rows.length) root.append(ui.card("Biggest first", ...rest(ctx, { id: "bills", items: bills.rows, row: billRow, noun: "bills", one: "bill", list: "page-list" }),
+    ui.h("p", { class: "muted small" }, `${bills.rows.length === 1 ? "1 bill comes" : `${bills.rows.length} bills come`} to ${whole(bills.total)} a month.`),
+    // what is not in that total, beside it (e2-P10, e2-P5)
+    left.length ? ui.h("p", { class: "muted small" }, leftWords(left)) : null,
+    bills.maybe.length ? ui.h("p", { class: "muted small" }, maybeWords(bills, whole)) : null,
     notCountedLine(),
-    ui.row(ui.h("a", { class: "btn secondary", href: "#/cashflow/expenses" }, "Change these on Expenses"))));
+    typed.length ? ui.row(ui.h("a", { class: "btn secondary", href: "#/cashflow/expenses" }, "Change these on Expenses")) : null));
 
   // ---------------------------------------------------------------- one tap away
   const accountName = (id) => (plan.accounts ?? []).find((a) => a.id === id)?.name ?? "a loan";
@@ -253,8 +299,10 @@ export function render(root, ctx) {
       ui.row(typed.length ? ui.h("a", { class: "btn secondary", href: "#/cashflow/expenses" }, "Change these on Expenses") : null,
         typedIncome.length ? ui.h("a", { class: "btn secondary", href: "#/cashflow/income" }, "Change what comes in") : null)] } : null;
 
+  const meaning = ui.h("p", {}, `${whole(bills.total)} a month: the bills you marked "I must pay this" on Expenses and the payments you must make on your debts (${whole(bills.mustPay)}, the must-pay figure Expenses shows)${bills.found ? `, plus ${bills.found} more your bank shows coming back that are not on Expenses or Debts yet (${whole(bills.foundTotal)})` : ""}. A bill on both is counted once${bills.maybe.length ? `, and a charge that may already be inside a line on Expenses is not counted until you add it or say it is not regular` : ""}. Spending you can change, such as eating out, is on Expenses but not counted here, even when it comes every month.`);
   const howPart = { id: "how", kind: "how", body: () => (bank ? [
-    ui.h("p", {}, `Going out: ${whole(d.monthlyOut)} a month from ${out.length} bill${out.length === 1 ? "" : "s"}. Each bill's usual charge (the middle one of its charges) is made into a month: every week times 52 and divided by 12, every two weeks times 26 and divided by 12, twice a month times 2, every three months divided by 3, once a year divided by 12.`),
+    meaning,
+    ui.h("p", {}, `Found in your bank files: ${whole(d.monthlyOut)} a month from ${out.length} bill${out.length === 1 ? "" : "s"}. Each bill's usual charge (the middle one of its charges) is made into a month: every week times 52 and divided by 12, every two weeks times 26 and divided by 12, twice a month times 2, every three months divided by 3, once a year divided by 12.`),
     income.length ? ui.h("p", {}, `Coming in: ${whole(d.monthlyIn)} a month, worked out the same way: ${income.map((r) => `${r.payee}, ${amount(r.amount)} ${r.cadenceLabel}`).join("; ")}.`) : null,
     ui.h("p", {}, "A regular payment is the same payee in the same account at least three times (twice when the amount is the same and it comes every month or less often), with steady gaps: every week is 5 to 9 days apart, every two weeks 12 to 16, twice a month 13 to 17, every month 26 to 35, every three months 80 to 100, once a year 340 to 390. Transfers between your accounts are left out, and so are shops whose amounts change a lot."),
     ui.h("p", {}, "Went up: the newest charge is at least $1 and at least 5% more than the middle of the three before it, and those three were steady (a power bill that moves with the season is not called a rise). The line stays until the new price is the usual one."),
@@ -262,7 +310,8 @@ export function render(root, ctx) {
     ui.h("p", {}, "On Expenses: a bill you added from here, a bill on Expenses with a word of the same name, a loan payment on Debts, or a bill on Expenses of the same kind that costs the same a month (within $1 or 5%)."),
     d.hidden.length ? ui.h("p", { class: "muted small" }, `Not counted: ${d.hidden.length} payee${d.hidden.length === 1 ? "" : "s"} you hid.`) : null,
   ] : [
-    ui.h("p", {}, `${whole(typedMonthly)} a month: each bill you typed on Expenses, made into a month (its amount times how many times it comes in a year, divided by 12). One-time costs are left out, and so are bills that ended or have not started.`),
+    meaning,
+    ui.h("p", {}, "Each bill is made into a month: its amount times how many times it comes in a year, divided by 12. One-time costs are left out, and so are bills that ended or have not started."),
     typedIncome.length ? ui.h("p", {}, `Coming in, typed on Income: ${typedIncome.map((x) => `${x.name}, ${whole(x.amount)} ${x.periodLabel.toLowerCase()}`).join("; ")}.`) : null,
     typedIncome.length ? ui.row(ui.h("a", { class: "btn secondary", href: "#/cashflow/income" }, "Change what comes in")) : null,
     ui.h("p", {}, "Import a bank file and this page also finds the payments you did not type, says when each is due, and tells you when one goes up, a new one starts or one looks missed."),

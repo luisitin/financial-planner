@@ -71,11 +71,25 @@ Simple first (`docs/OPTIONAL.md`; class C in the simple-first spec, row `cashflo
 payments" + the six biggest, "N more bills").
 
 First view, top to bottom:
-1. The answer: "$1,604 a month in regular bills and payments" (bank files: the found bills' monthly figures added; no bank
-   file: the typed bills'), or "No regular bills found yet". One sentence per case (`sentenceOf`): nothing typed and no
-   bank file; bills typed, no bank file; one or several bills found, with money coming in or not; none found, with typed
-   bills to show or not.
-2. The one filled button, only while there is no bank file (or nothing found and nothing typed): "Import a bank file".
+1. The answer, the same with or without a bank file (usability batch ue, track e2, 2026-11-26): "$4,768 a month in regular
+   bills" for the invented family, the same once its bank file is in. Regular bills = Expenses' must-pay bills (its
+   `essentialMonthly`: the live lines marked "I must pay this" and the required part of the payments counted from Debts)
+   plus the charges the bank files show coming back that the plan does not hold yet (`d.inPlan`), each counted once
+   (`billsOf()`, a pure helper beside `compute()`, which is unchanged). A found charge of a kind already typed on Expenses
+   ('Maybe part of "Electric, water, gas"' in the bank fold) may be inside that line, so it is not counted until the
+   person adds it or says it is not regular (`billsOf(d, exp, { maybe })`; e2-P5: "Tidewater Power $62" sat in the
+   headline beside "Electric, water, gas $260"); under the list: "3 more charges your bank shows ($117 a month) may
+   already be in these, so they are not counted". Decided (e2-G2): lines typed on Expenses that are not marked "I must pay
+   this" (streaming, the gym, eating out) are spending the person called changeable, so they are not counted even when they
+   come every month; the line under the list names them ('Not counted: "Eating out" and 3 more lines on Expenses, spending
+   you can change.', quoted: a name can hold "and"). One short sentence per case under the headline
+   (`sentenceOf(d, bills, ...)`, e2-P10: it was 41 words): empty; must-pay only (with or without a bank file); must-pay
+   plus found; found only; nothing found; nothing marked must-pay. With a bank file one line under it says the next bill
+   due ("Next due: Streamwell, $15.99, in 7 days."). "Biggest first" lists every amount in the headline (typed lines open
+   their form on Expenses, a debt payment opens Debts, a found charge says "from your bank") and ends "9 bills come to
+   $4,768 a month."
+2. No filled button: with no bank file an outlined "Import a bank file". The empty page: filled "Type your bills"
+   (Expenses), outlined "Import a bank file" (typing is the easy start on a phone).
 3. "What changed" (never folded, R9 item 3): an amber dot per line, one written sentence per kind (`changeSentence`):
    "Netflix went up from $15.49 to $17.99 in October." (with "Expenses still says $15.49 for it." and "Use $17.99 on
    Expenses" when it applies, or "Expenses already says $17.99 for it." once it has the new price), "New: Gym Co, $39 a month since October 3. A new bill?" with "Add to Expenses" and

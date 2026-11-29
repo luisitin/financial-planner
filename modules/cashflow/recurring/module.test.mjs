@@ -213,22 +213,30 @@ if (OWN) {
   const firstView = (root) => { const skip = new Set(shut(root)); const walk = (n) => (!n.tagName ? n.data ?? "" : n.hidden ? "" : n.tagName === "DETAILS" && skip.has(n) ? textOf(n.children[0]) : n.childNodes.map(walk).join(" ")); return walk(root).replace(/\s+/g, " ").trim(); };
   const buttons = (root, label) => root.all().filter((e) => e.tagName === "BUTTON" && textOf(e) === label);
   const heroOf = (root) => root.all().find((e) => e.tagName === "SECTION" && e.className.includes("hero"));
-  const { sentenceOf, changeSentence } = await import("./view.js");
+  const { sentenceOf, changeSentence, leftWords } = await import("./view.js");
   const fmt = await import("../../../core/format.js");
   const money = (n) => fmt.money(n);
   const amount = (n) => fmt.money(n, "USD", undefined, Math.round(n * 100) % 100 ? 2 : 0);
 
-  test("one written sentence per case under the headline (R5): empty, typed, one or several found, with money in or not, none found", () => {
-    const base = { detected: [], total: 0, monthlyIn: 0 };
-    const out = (n) => Array.from({ length: n }, () => ({ amount: -10 }));
-    assert.equal(sentenceOf(base, { money }), "Once transactions are on file, this page finds the payments that come back every week, month or year, says when the next one is due and warns when one looks missed.");
-    assert.equal(sentenceOf(base, { money, typedBills: 3 }), "These are the bills you typed on Expenses. Import a bank file and this page also finds the ones you forgot, and says when each is due.");
-    assert.equal(sentenceOf({ ...base, total: 40, detected: out(1) }, { money }), "Your bank files show one bill that comes back.");
-    assert.equal(sentenceOf({ ...base, total: 40, detected: out(1), monthlyIn: 4550 }, { money }), "Your bank files show one bill that comes back, and $4,550 a month coming in.");
-    assert.equal(sentenceOf({ ...base, total: 40, detected: out(4) }, { money }), "Your bank files show 4 bills that come back.");
-    assert.equal(sentenceOf({ ...base, total: 40, detected: out(4), monthlyIn: 4550 }, { money }), "Your bank files show 4 bills that come back, and $4,550 a month coming in.");
-    assert.equal(sentenceOf({ ...base, total: 40 }, { money, typedBills: 2 }), "It takes two or three charges from the same payee to be sure. Meanwhile the bills you typed on Expenses are listed below.");
-    assert.equal(sentenceOf({ ...base, total: 40 }, { money }), "It takes two or three charges from the same payee to be sure. Import more months of your bank file, or type your bills on Expenses.");
+  test("one written sentence per case under the headline (R5): empty, must-pay only, both, found only, none found (ue-e2: one meaning of bills)", () => {
+    // (words changed on purpose in usability batch ue, track e2: the headline counts the must-pay bills on Expenses and the
+    // bank's regular charges not on Expenses yet, each once; the old sentences said only one of the two)
+    const d0 = { detected: [], total: 0 }, bank = { detected: [], total: 40 };
+    const b = (mustPay, found = 0, foundTotal = 0) => ({ mustPay, found, foundTotal, total: mustPay + foundTotal });
+    assert.equal(sentenceOf(d0, b(0), { money }), "This page lists the bills that come back every month or year and says what they cost a month. Type your bills on Expenses, or bring in a file from your bank.");
+    assert.equal(sentenceOf(d0, b(1500), { money, typedLines: 3 }), "The bills you must pay, from your Expenses page. Bring in a file from your bank and this page also finds the ones you forgot.");
+    // what is left out is said under the list, quoted (e2-P10, e2-P11: "Eating out and fun and 1 more")
+    assert.equal(leftWords(["Eating out"]), "Not counted: \"Eating out\" on Expenses, spending you can change.");
+    assert.equal(leftWords(["Eating out and fun", "Gym"]), "Not counted: \"Eating out and fun\" and \"Gym\" on Expenses, spending you can change.");
+    assert.equal(leftWords(["Eating out", "Weekend stuff", "Streaming"]), "Not counted: \"Eating out\" and 2 more lines on Expenses, spending you can change.");
+    assert.equal(leftWords([]), "");
+    assert.equal(sentenceOf(bank, b(1500), { money, typedLines: 3 }), "The bills you must pay, from your Expenses page.");
+    assert.equal(sentenceOf(bank, b(1500, 1, 39), { money, typedLines: 3 }), "The bills you must pay on Expenses, and 1 more your bank shows coming back ($39 a month), not on Expenses yet.");
+    assert.equal(sentenceOf(bank, b(4768, 3, 117), { money, typedLines: 12 }), "The bills you must pay on Expenses, and 3 more your bank shows coming back ($117 a month), not on Expenses yet.");
+    assert.equal(sentenceOf(bank, b(0, 1, 39), { money }), "One bill your bank shows coming back. It is not on Expenses yet.");
+    assert.equal(sentenceOf(bank, b(0, 4, 160), { money }), "4 bills your bank shows coming back. None is on Expenses yet.");
+    assert.equal(sentenceOf(bank, b(0), { money }), "It takes two or three charges from the same shop to be sure. Bring in more months from your bank, or mark your bills \"I must pay this\" on Expenses.");
+    assert.equal(sentenceOf(d0, b(0), { money, typedLines: 2 }), "None of the lines on Expenses is marked \"I must pay this\" yet. Mark the bills you cannot skip, and they are counted here.");
   });
   test("one written sentence per case for the green line after Add to Expenses (R5, R7): no bill of that kind typed, one, two, more", async () => {
     const { addedWords } = await import("./view.js");
@@ -254,13 +262,15 @@ if (OWN) {
     const p = changesPlan();
     const { root } = await renderPage(VIEW, p, NOW);
     const hero = textOf(heroOf(root));
-    assert.ok(hero.startsWith("$1,604 a month in regular bills and payments"), hero);   // 1,500 + 50 + 39 + 15.49: each bill's middle charge
-    assert.ok(hero.includes("Your bank files show 4 bills that come back, and $4,550 a month coming in."), hero);
+    // the typed rent (must pay, the same bill as Oak Street Apartments: counted once) and the three found charges not on
+    // Expenses at their middle charge: 1,500 + 50 + 39 + 15.49 (words changed on purpose in ue-e2: one headline with or without a bank file)
+    assert.ok(hero.startsWith("$1,604 a month in regular bills"), hero);
+    assert.ok(hero.includes("The bills you must pay on Expenses, and 3 more your bank shows coming back ($104 a month), not on Expenses yet."), hero);
     const seen = firstView(root);
     assert.ok(seen.includes("What changed Netflix went up from $15.49 to $17.99 in October. New: Gym Co"), seen);
     assert.ok(seen.includes("New: Gym Co, $39 a month since October 3. A new bill? Add to Expenses Not a bill"), seen);
     assert.ok(seen.includes("How to ask for a lower price"), "a bill went up: the way to ask for less is right there");
-    assert.ok(seen.includes("Biggest first 🏠 Oak Street Apartments every month · next December 1 $1,500 a month"), seen);
+    assert.ok(seen.includes("Biggest first 🧾 Rent every month $1,500 a month Edit ›"), seen);   // the typed rent, once (ue-e2)
     for (const label of ["See or change each bill", "How this is worked out", "More on this"]) assert.ok(seen.includes(label), label);
     const outside = (b) => !shut(root).some((d) => d.all().includes(b));
     assert.equal(buttons(root, "Not a bill").filter(outside).length, 1, "outside the shut parts only the new line's (each row's is one tap away)");
@@ -270,8 +280,8 @@ if (OWN) {
     for (const d of root.all().filter((e) => e.tagName === "DETAILS")) assert.ok(d.dataset?.part, `a fold drawn by hand: ${textOf(d.children[0])}`);
     assert.equal(partOf(root, "each").querySelector(".fold-status").textContent, "3 not on Expenses", "Netflix, Gym Co and Verizon; the rent is (typed Rent, the same $1,500)");
     // Netflix went up from $15.49 to $17.99: the total counts the usual charge, and the row says the new price (the walk)
-    assert.ok(seen.includes("Netflix every month · now $17.99 · next December 5 $15.49 a month"), "bank amounts keep their cents; a bill that went up says its new price");
-    assert.ok(seen.includes("Verizon Wireless every month · next") && !seen.includes("Verizon Wireless every month · now"), "a bill that did not go up ($51 once is under the line) says no new price");
+    assert.ok(seen.includes("Netflix from your bank · every month · now $17.99 · next December 5 $15.49 a month"), "bank amounts keep their cents; a bill that went up says its new price");
+    assert.ok(seen.includes("Verizon Wireless from your bank · every month · next") && !seen.includes("Verizon Wireless from your bank · every month · now"), "a bill that did not go up ($51 once is under the line) says no new price");
   });
   test("Add to Expenses on the new line writes one row and the line and its button are gone after; the green line says what it did, with Undo", async () => {
     const p = changesPlan();
@@ -355,13 +365,13 @@ if (OWN) {
     const { root } = await renderPage(VIEW, p, NOW);
     const t = firstView(root);
     assert.ok(!t.includes("What changed") && !t.includes("Add to Expenses") && !t.includes("Not a bill"), t);
-    assert.ok(textOf(heroOf(root)).startsWith("$1,260 a month in regular bills and payments These are the bills you typed on Expenses."), textOf(heroOf(root)));
+    assert.ok(textOf(heroOf(root)).startsWith("$1,260 a month in regular bills The bills you must pay, from your Expenses page."), textOf(heroOf(root)));   // (ue-e2 words)
     assert.equal(partOf(root, "bills").querySelector(".fold-title").textContent, "3 more bills");
     assert.ok(t.includes("Bill 9") && !t.includes("Bill 3 "), "biggest first");
-    assert.equal(buttons(root, "Import a bank file").length + root.all().filter((e) => e.tagName === "A" && textOf(e) === "Import a bank file").length, 1, "one filled way on");
+    assert.equal(buttons(root, "Import a bank file").length + root.all().filter((e) => e.tagName === "A" && textOf(e) === "Import a bank file").length, 1, "one way to a bank file (outlined: ue-e2, nothing here has to be done)");
     assert.equal(partOf(root, "each"), null);
     const empty = await renderPage(VIEW, emptyPlan(), NOW);
-    assert.ok(textOf(empty.root).startsWith("Bills and regular payments Once transactions are on file"));
+    assert.ok(textOf(empty.root).startsWith("Bills and regular payments This page lists the bills that come back"));
   });
 
   // ---------------------------------------------------------------- the critic's walk (2026-11-13): several taps on one visit
