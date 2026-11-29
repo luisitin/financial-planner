@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- [design:claude-b] Batch ud at landing: the stored-digest tests of the whole-app sweep (x3), of usability track a2 and of the Glossary read the changed words of track d3 back before they compare (a goal is "by" a date; two pages were renamed), so every figure is still compared and no stored digest was rewritten.
 - [design:claude-b] Goals on the Life timeline and the monthly check-in say why and by when in plain words: "$20,000 by June 30. Behind: needs about $1,200 a month." and "$8,000 by October 1. Saving starts in December, once the emergency fund has one month in it." (the invented family's emergency fund and Japan trip), instead of "due" and "when its turn comes on Next best action".
 - [design:claude-b] Needs attention on a new phone says "Nothing to look at yet" with one "Set up my plan" button instead of four chores; with a plan, the top says "1 to fix now, 3 to check, 2 for when you have time" (the invented family), each row's label sits under its title, and "fix" is red like its dot.
 - [design:claude-b] Our guesses: "Where these numbers come from" now opens to one row per publisher (18 for the invented households), each opening its own tables, instead of 70 tables in a row; after "These look fine" the top says "Looked over on Nov 26. 2 figures are still our guesses."; an empty "Better guesses" card no longer stays behind; and typing 1350 for a car loan's rate says "That looks too high for an interest rate. Type a rate between 0 and 60, like 6.5."

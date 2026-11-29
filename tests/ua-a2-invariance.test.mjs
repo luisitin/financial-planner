@@ -43,6 +43,9 @@ const PAGES = ["career/human-capital", "career/side-income", "property/rent-vs-b
   "system/assumptions", "insurance/life-needs", "career/salary", "overview/timeline", "investments/glide-path"];
 
 const digest = (v) => crypto.createHash("sha256").update(JSON.stringify(v) ?? "undefined").digest("base64url").slice(0, 22);
+// (usability batch ud, track d3, 2026-11-29: a goal on the Timeline reads "by <date>", never "due"; tests/ud-d3-words-back.mjs
+// puts those words back before the digest, so the stored digests stand and every figure is still compared)
+const { udWordsBack } = await import("./ud-d3-words-back.mjs");
 const run = (fn) => { try { return fn(); } catch (e) { return { threw: String(e.message) }; } };
 const mods = {};
 for (const key of PAGES) mods[key] = await imp(`modules/${key}/compute.js`);
@@ -65,7 +68,7 @@ if (process.env.PRINT) {
     for (const { name, plan } of ALL) {
       const now = figures(plan);
       for (const key of PAGES) {
-        assert.equal(digest(now[key]), before.plans[name][key], `${name}: ${key} moved`);
+        assert.equal(digest(udWordsBack(key, now[key], T)), before.plans[name][key], `${name}: ${key} moved`);
         checked++;
         if (now[key] && !now[key].threw && (now[key].ready ?? now[key].hasData ?? true)) answered++;
       }

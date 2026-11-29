@@ -286,6 +286,9 @@ function pageAsBefore(root) {
   for (const e of entryEls(root).filter((x) => NEW_WORDS.has(x.getAttribute("id").slice(3)))) text = text.replace(line(wordsOf(e)), " ");
   for (const l of lessonEls(root)) text = text.replace(line(wordsOf(l)), " ");
   const n = TERMS.length, was = n - TERMS.filter((t) => NEW_WORDS.has(t.id)).length;
+  // (usability batch ud, track d3, 2026-11-29: two pages were renamed, and the page lists pages by name; the old names are
+  // put back so the stored digest still compares every other word)
+  text = text.replaceAll("What to do with spare money", "Next best action").replaceAll("How am I doing?", "How am I doing");
   return line(text.replace(`${n} money words the app uses`, `${was} money words the app uses`).replace(`${n} words, A to Z.`, `${was} words, A to Z.`));
 }
 async function measureNow() {

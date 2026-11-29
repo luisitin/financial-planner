@@ -74,6 +74,9 @@ const SAYS_UNKNOWN = ["overview/timeline", "overview/benchmarks", "overview/quic
 
 const digest = (v) => crypto.createHash("sha256").update(JSON.stringify(v) ?? "undefined").digest("base64url").slice(0, 22);
 const run = (fn) => { try { return fn(); } catch (e) { return { threw: String(e.message) }; } };
+// (usability batch ud, track d3, 2026-11-29: a goal on the Timeline reads "by <date>", never "due"; tests/ud-d3-words-back.mjs
+// puts those words back before the digest, so the stored digests stand and every figure is still compared)
+const { udWordsBack } = await import("./ud-d3-words-back.mjs");
 const mods = {};
 for (const [key] of PAGES) mods[key] = await imp(`modules/${key}/compute.js`);
 const goalSeek = await imp("modules/scenarios/goal-seek/compute.js");
@@ -124,7 +127,7 @@ if (process.env.PRINT) {
           assert.deepEqual(v.unknown, u, `${name} ${key}: the projection's own answer`);
           mine = { ...v }; delete mine.unknown;
         }
-        assert.equal(digest(mine), was[key], `${name}: ${key} changed`);
+        assert.equal(digest(udWordsBack(key, mine, T)), was[key], `${name}: ${key} changed`);
       }
     });
   }
