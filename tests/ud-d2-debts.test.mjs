@@ -196,3 +196,19 @@ test("item 6: Mortgage's headline is the answer; no 'no change' tile before an e
   assert.equal(years.hasAttribute("open"), false);
   assert.match(textOf(years.querySelector("summary")), /^Year by year 20 years/);
 });
+
+// ---- item 7: empty debt pages: a renter is told what the page is for; anyone else gets one button to the short form ----------
+test("item 7: Mortgage and Refinance tell a renter plainly what they are for; an empty debt page's one button opens the short form", async () => {
+  const MORT = new URL("../modules/debt/mortgage/view.js", import.meta.url).href, REFI = new URL("../modules/debt/refinance/view.js", import.meta.url).href;
+  for (const [url, title] of [[MORT, "Mortgage"], [REFI, "Refinance"]]) {
+    const r = await renderPage(url, renterDebtPlan(), T);
+    assert.equal(r.text(), `${title} This page is for a home loan. You rent, so there is nothing to work out here yet. Saving to buy a home ›`);
+    assert.ok(r.root.all().every((e) => !(e.tagName === "A" && e.className === "btn")), "no filled button for a renter");
+    const e = await renderPage(url, emptyPlan(), T);
+    const a = e.root.all().filter((x) => x.tagName === "A" && x.className === "btn");
+    assert.deepEqual(a.map((x) => [textOf(x), x.getAttribute("href")]), [["Add your mortgage", `#/balance/liabilities?add=mortgage&back=debt/${title === "Mortgage" ? "mortgage" : "refinance"}`]]);
+  }
+  const ratios = await renderPage(new URL("../modules/debt/ratios/view.js", import.meta.url).href, emptyPlan(), T);
+  assert.ok(ratios.root.all().some((x) => x.tagName === "A" && x.getAttribute("href") === "#/balance/liabilities?add=credit&back=debt/ratios"));
+  for (const id of ["mortgage", "refinance", "ratios", "credit-cards", "payoff"]) assert.ok(!/net-worth\?add=(debt|credit|mortgage)/.test((await import("node:fs")).readFileSync(new URL(`../modules/debt/${id}/view.js`, import.meta.url), "utf8")), `${id} sends to Net worth's form no more`);
+});

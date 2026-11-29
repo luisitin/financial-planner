@@ -5,6 +5,7 @@
 // is compared with that phone's own mortgage for the visit, and only "Keep these" (asked first, with Undo) saves it.
 import { compute, twoOffers, offerInputs, keepOf, blankCost, KEEP_CHIPS, TERM_CHIPS, POINT_CHIPS, TIE } from "./compute.js";
 import { parts, choice } from "../../../core/ui/more.js";
+import { homeLoanEmpty } from "../mortgage/view.js";
 import { defineShare, visitOf, sharedTop, shareBlock, visitGo, VISIT_TAIL, NO_LINK } from "../../../core/share-link.js";
 
 /**
@@ -54,11 +55,12 @@ export function render(root, ctx) {
   // "Compared: ..." in the answer card, so the visit line is not said twice)
   root.append(...sharedTop(ctx, SHARE_SPEC, sv, { kept: keptWords(d, fmt, cur) }));
 
+  if (!d.hasData && d.missing === "mortgage") { root.append(homeLoanEmpty(ctx, { title: "Refinance", back: "debt/refinance", what: "Add your mortgage: what you owe, what you pay a month and its rate. Then type an offer here to see whether it pays off." })); return; }
   if (!d.hasData) {
     root.append(ui.h("section", { class: "card accent hero" },
       ui.h("h1", {}, "Refinance"),
       ui.h("p", { class: "lede" }, "Type a refinance offer (rate, term, closing costs) to see whether it pays off: the new payment, how many months it takes to earn back the closing costs, and the interest with and without it over the years you plan to stay. It needs your mortgage with its rate and payment first."),
-      ui.row(ui.h("a", { class: "btn", href: d.missing === "mortgage" ? "#/balance/net-worth?add=mortgage&back=debt/refinance" : d.mortgageId ? `#/balance/liabilities/${encodeURIComponent(d.mortgageId)}?back=debt/refinance` : "#/balance/liabilities" }, d.missing === "mortgage" ? "Add the mortgage" : "Add its rate and payment"))));
+      ui.row(ui.h("a", { class: "btn", href: d.mortgageId ? `#/balance/liabilities/${encodeURIComponent(d.mortgageId)}?back=debt/refinance` : "#/balance/liabilities" }, "Add its rate and payment"))));
     return;
   }
   const rf = plan.debtPlan?.refinance ?? {};

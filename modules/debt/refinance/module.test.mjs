@@ -866,7 +866,7 @@ test("share: nothing is saved without Keep; Keep asks, writes the offer once, na
   // no mortgage on this phone: the banner, the page's own way to add one, and Keep still keeps the offer for later
   const e = await sharePage(renterOf(), { query });
   assert.ok(e.banner());
-  assert.match(e.text(), /It needs your mortgage with its rate and payment first\./);
+  assert.match(e.text(), /This page is for a home loan\. You rent, so there is nothing to work out here yet\./);   // d2 item 7
   e.button("Keep these").click();
   assert.equal(e.saves.length, 1);
   assert.deepEqual(e.plan().debtPlan.refinance, SHARED_OFFER);

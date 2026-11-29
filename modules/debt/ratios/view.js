@@ -64,8 +64,8 @@ export function render(root, ctx) {
     ui.h("h1", {}, headlineOf(d, fmt.pct)),
     ui.h("p", { class: d.hasIncome && d.hasDebts ? "lede" : null }, sentenceOf(d, fmt.pct)),
     // with no income there is nothing to work out yet: what to do first, as buttons, and no $0 tiles or dashes (DP-7)
-    !d.hasIncome ? ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income" }, "Add your income"), !d.hasDebts ? ui.h("a", { class: "btn secondary", href: "#/balance/net-worth?add=debt&back=debt/ratios" }, "Add your debts") : null) : null,
-    d.hasIncome && !d.hasDebts ? ui.row(ui.h("a", { class: "btn secondary", href: "#/balance/net-worth?add=debt&back=debt/ratios" }, "Add your debts")) : null,
+    !d.hasIncome ? ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income" }, "Add your income"), !d.hasDebts ? ui.h("a", { class: "btn secondary", href: "#/balance/liabilities?add=credit&back=debt/ratios" }, "Add your debts") : null) : null,
+    d.hasIncome && !d.hasDebts ? ui.row(ui.h("a", { class: "btn secondary", href: "#/balance/liabilities?add=credit&back=debt/ratios" }, "Add your debts")) : null,
     housingLine ? ui.h("p", {}, housingLine) : null,
     cardsLine ? ui.h("p", {}, cardsLine) : null,
     // its own 44 px button under the sentence (FF8: a 16 px link)

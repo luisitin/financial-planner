@@ -12,6 +12,24 @@ const listWords = (xs) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).joi
 let pending = null;   // the confirmation shown on the next render
 const state = { extra: null, lump: 0, shown: null };   // shown: the loan the what-ifs were typed for
 
+/** Someone who rents: no mortgage, no home on file, and a rent among the bills (d2 item 7, p4-mortgage-renter-empty). */
+export const renting = (plan) => !(plan.accounts ?? []).some((a) => a?.type === "mortgage" || a?.type === "property") && (plan.expenses ?? []).some((e) => e?.category === "housing" && Number(e.amount) > 0);
+/**
+ * The empty hero of the two home-loan pages (Mortgage, Refinance) when no mortgage is on file (d2 item 7): a renter is told
+ * plainly what the page is for, with one quiet way to saving for a home; anyone else gets one filled button that opens the short
+ * debt form on Debts set to Mortgage, and comes back.
+ */
+export function homeLoanEmpty(ctx, { title, back, what }) {
+  const { ui, plan } = ctx;
+  if (renting(plan)) return ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, title),
+    ui.h("p", { class: "lede" }, `This page is for a home loan. You rent, so there is nothing to work out here yet.`),
+    ui.row(ui.h("a", { class: "btn secondary", href: "#/goals/house" }, "Saving to buy a home ›")));
+  return ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, title),
+    ui.h("p", { class: "lede" }, what),
+    ui.row(ui.h("a", { class: "btn", href: `#/balance/liabilities?add=mortgage&back=${back}` }, "Add your mortgage")));
+}
+export const MORTGAGE_EMPTY = "Add your mortgage: what you owe, what you pay a month and its rate. This page then shows what paying a little extra, paying every two weeks or a lump sum would do.";
+
 /** The hero's headline (d2 item 6): "Paid off in January 2046". */
 export const headWords = (d, monthYear, monthsText) => (d.base.endDate ? `Paid off in ${monthYear(d.base.endDate)}` : Number.isFinite(d.base.months) ? `Paid off in ${monthsText(d.base.months)}` : "Not paid off at this payment");
 
@@ -28,12 +46,13 @@ export function render(root, ctx) {
   const monthsText = (m) => fmt.yearsMonthsWords(Number.isFinite(m) ? m : NaN);   // "2 years 7 months", never "2 yr 7 mo"
 
   if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
+  if (!d.hasData && !d.mortgage) { root.append(homeLoanEmpty(ctx, { title: "Mortgage", back: "debt/mortgage", what: MORTGAGE_EMPTY })); if (pick) root.append(pick); return; }
   if (!d.hasData) {
     root.append(ui.h("section", { class: "card accent hero" },
       ui.h("h1", {}, "Mortgage"),
-      ui.h("p", { class: "lede" }, d.mortgage ? `${d.mortgage.name} is on file but needs its interest rate and required payment before this page can work out the schedule.` : "Add the mortgage as an account on the Net worth page (type Mortgage) and give it a rate and payment on the Debts page. Then this page shows what extra payments, paying every two weeks or a lump sum that lowers the monthly payment would do."),
+      ui.h("p", { class: "lede" }, d.mortgage ? `${d.mortgage.name} is on file but needs its interest rate and required payment before this page can work out the schedule.` : MORTGAGE_EMPTY),
       // straight to the form that does it: this loan's rate and payment, or Net worth's add form set to Mortgage with a way back (DP-3)
-      ui.row(ui.h("a", { class: "btn", href: d.mortgage ? `#/balance/liabilities/${encodeURIComponent(d.mortgage.id)}?back=debt/mortgage` : "#/balance/net-worth?add=mortgage&back=debt/mortgage" }, d.mortgage ? "Add the rate and payment" : "Add the mortgage")), pick));
+      ui.row(ui.h("a", { class: "btn", href: d.mortgage ? `#/balance/liabilities/${encodeURIComponent(d.mortgage.id)}?back=debt/mortgage` : "#/balance/liabilities?add=mortgage&back=debt/mortgage" }, d.mortgage ? "Add the rate and payment" : "Add your mortgage")), pick));
     return;
   }
   const m = d.mortgage;

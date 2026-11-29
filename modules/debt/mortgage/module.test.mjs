@@ -84,7 +84,7 @@ test("C10 plain words: 'Pay a lump sum to lower the monthly payment', 'left at 6
   assert.match(t, /left at [\d.]+% interest, \$[\d,]+ a month/);
   assert.doesNotMatch(t, /One lump sum|for a recast|Recast with/);
   const empty = await pageText(new URL("./view.js", import.meta.url), emptyPlan(), "2026-09-15");
-  assert.match(empty, /paying every two weeks or a lump sum that lowers the monthly payment would do/);
+  assert.match(empty, /paying every two weeks or a lump sum would do\. Add your mortgage$/);   // d2 item 7: one button to the short form
   const fs = await import("node:fs");
   const view = fs.readFileSync(new URL("./view.js", import.meta.url), "utf8");
   assert.ok(view.includes("`After a ${fmt.money(x.recast.lump, cur)} lump sum`") && !view.includes("Recast with"));
