@@ -354,7 +354,7 @@ test("verify: with Room for bad luck on, the hero speaks of 15% more spending, n
   const route = { group: "scenarios", id: "goal-seek", rest: [], query: { target: "last" } };   // starts from just last, chip off
   const r = await renderPage(new URL("./view.js", import.meta.url), p, "2026-11-07", { computeRemote: live, route });
   // the headline waits for the bad-run figure (stress test 2026-11-11, W5): "Checking ..." until it is in, then the one verdict
-  assert.match(r.text(), /Your plan works, with room to spare|Checking your plan against bad years/); assert.match(r.text(), /As it stands the money lasts and leaves about/);
+  assert.match(r.text(), /Your plan works, with room to spare|Working out how far each change can go/); assert.match(r.text(), /As it stands the money lasts and leaves about/);
   r.root.querySelectorAll(".chip").find((c) => c.textContent === "Room for bad luck").click(); await new Promise((ok) => setTimeout(ok, 0));
   assert.match(r.text(), /With 15% more spending than you plan, the money runs out in 20\d\d\./);
   assert.ok(!/As it stands the money runs out/.test(r.text()), "the plan as it stands does not run out");

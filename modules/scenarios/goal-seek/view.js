@@ -6,6 +6,7 @@ import { whenCareful, carefulKey, knownAnswer, monthlyOf, RULE_WORDS } from "../
 import { RETIRE_HOW, shownValue, roundUp, roundDown, BAD_LUCK, RETURN_FORECAST, firstLevers, agesFor, agesWords, ageLine,
   targetChips, chipLabel, ruleWords, targetDefault, reachWords, stopWords, canUseAge, targetConfirmWords, targetSavedWords, targetUndoneWords } from "./compute.js";
 import { needItem } from "../../../core/words.js";
+import { needsFirst } from "../../retirement/needs.js";
 import { unknownWords } from "../../retirement/projection/compute.js";
 import { part, parts, choice } from "../../../core/ui/more.js";
 
@@ -100,8 +101,10 @@ export function render(page, ctx) {
     host.replaceChildren();
     if (!d || !d.ready) {
       host.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Goal seek"),
-        ui.h("p", { class: "lede" }, "Set the goal (the money lasts, and leaves what you want to leave) and see what each change would have to be: what you can spend, when you can retire, what to save, when to claim Social Security. It needs the basics of your plan first:"),
-        ui.h("ul", {}, (d?.missing ?? []).map((m) => ui.h("li", {}, needItem(m)))), ui.row(ui.h("a", { class: "btn", href: "#/retirement/projection" }, "Will the money last?"))));
+        // the retirement pages' one block (c3 fix P6); the old words stay for a `missing` no page types
+        ...needsFirst(ui, d?.missing, "How far each change would have to go for the money to last: what you spend, when you retire, what you save.", () => [
+          ui.h("p", { class: "lede" }, "Set the goal (the money lasts, and leaves what you want to leave) and see what each change would have to be: what you can spend, when you can retire, what to save, when to claim Social Security. It needs the basics of your plan first:"),
+          ui.h("ul", {}, (d?.missing ?? []).map((m) => ui.h("li", {}, needItem(m)))), ui.row(ui.h("a", { class: "btn", href: "#/retirement/projection" }, "Will the money last?"))])));
       return;
     }
     // under "Room for bad luck" the result is for 15% more spending than the plan: the hero says so, never "as it stands" (verify
@@ -115,7 +118,7 @@ export function render(page, ctx) {
     const known = turns ? knownAnswer(carefulKey(ctx, { legacy: d.legacy })) : null;
     const meetsHead = (tight) => (tight ? "Your plan works if markets are average" : "Your plan works, with room to spare");
     const heroH1 = !turns ? ui.h("h1", {}, d.meets ? meetsHead(false) : "What it would take")
-      : known === undefined ? ui.h("h1", { "aria-busy": "true", style: { minHeight: "2.5em", color: "var(--muted)" } }, "Checking your plan against bad years...")
+      : known === undefined ? ui.h("h1", { "aria-busy": "true", style: { minHeight: "2.5em", color: "var(--muted)" } }, WAITING)
       : ui.h("h1", {}, meetsHead(tightOf(known, d)));
     const answered = (c) => { if (!turns) return; heroH1.textContent = meetsHead(tightOf(c, d)); heroH1.removeAttribute("aria-busy"); heroH1.style.color = ""; };   // the held two lines stay (nothing below moves)
     host.append(ui.h("section", { class: "card accent hero" },
@@ -342,10 +345,16 @@ function tightOf(c, d) {
   return planned - monthlyOf(c.yearly) / scale >= 5;
 }
 
+/** The held headline while the bad-run figure is worked out: one calm line (p12-01: "Checking your plan against bad years..."
+ * sat over "about ... a month" for seconds), no dots, and two lines at 390 px like the answer that replaces it, so nothing
+ * below moves when it lands (c3 fix P13: the three-line "... a few seconds." moved the page up 27 px). */
+export const WAITING = "Working out how far each change can go";
+
 function carefulLine(ctx, legacy, money, moneyUp, moneyDown, planned, scale, pill, answered = () => {}) {
   const { ui } = ctx;
   const words = (v, less = 0) => [ui.h("strong", {}, "Even in a bad run of years:"), ` about ${v} a month${legacy ? `, leaving ${money(legacy)}` : ""}${less > 0 ? `, ${moneyUp(less)} less than the ${money(planned)} the plan spends` : ""}`];
-  const el = ui.h("div", { class: "gs-s", "aria-live": "polite" }, ...words("..."));
+  // while the figure is worked out the line says so in words, never "about ... a month" (review 2026-11-26, p12-01)
+  const el = ui.h("div", { class: "gs-s", "aria-live": "polite" }, ui.h("strong", {}, "Even in a bad run of years:"), " being worked out");
   whenCareful(ctx, el, (c) => {
     answered(c);
     // a pill that waited ("checking") goes back to what it was before it can turn

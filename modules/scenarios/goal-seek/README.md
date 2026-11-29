@@ -624,3 +624,14 @@ startYear`, where the old gate read `atRetirement.year > startYear` off the run)
 the start year (`householdRetireYear`) and `atRetirement` is the row of `retireYear`, or the start year's row when there is none; a
 test pins it for Riley retiring at 20, 23 and 24 (already past or this year: the plan is answered) and at 25 and 30 (held), each
 with the old gate's answer.
+
+## While the careful figure is worked out (usability review 2026-11-26, p12-01)
+
+The held headline is one calm line (`WAITING`; its words since the fix round are below), and the
+spending card's careful line reads "Even in a bad run of years: being worked out" until its figure is in; no sentence
+holds literal dots ("about ... a month"). The average-markets figure shows at once, as before.
+
+Fix round (c3 P6, P13): a plan without the basics shows the retirement pages' one block (`needsFirst`, one purpose line,
+"This page needs 3 things first", one button, the checklist). The held headline is "Working out how far each change can
+go" (`WAITING`): no dots, and two lines at 390 px like the answer that replaces it, so nothing below moves when it lands
+(the three-line "... a few seconds." moved the page up 27 px).

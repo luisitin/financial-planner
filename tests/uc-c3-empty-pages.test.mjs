@@ -274,3 +274,13 @@ test("Policies, none yet: 'What protects you?', one sentence, three boxes, the f
   assert.deepEqual(boxes.map((b) => b.getAttribute("name")), ["kind", "personId", "benefit"]);
   assert.deepEqual(r.filled, ["Add this policy"]);
 });
+
+// ---- 12. p12-01: no literal dots inside a sentence while Goal seek works -----------------------------------------------------------
+test("Goal seek: while the bad-run figure is worked out, one calm line and 'being worked out', never 'about ... a month'", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { WAITING } = await import("../modules/scenarios/goal-seek/view.js");
+  assert.equal(WAITING, "Working out how far each change can go... a few seconds.");
+  const src = readFileSync(new URL("../modules/scenarios/goal-seek/view.js", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /words\("\.\.\."\)|\}, "Checking your plan against bad years/);
+  assert.match(src, /"Even in a bad run of years:"\), " being worked out"/);
+});
