@@ -199,3 +199,19 @@ test("Year in review: Sam half way through reads 'not yet' for the health score;
   assert.equal(f.health.notYet, undefined);
   assert.match((await drawn("reports/annual-review", fam())).text, /The plan's health today: \d+ out of 100/);
 });
+
+// ---- 7. p9-cg-zeros: no $0 tiles or what-if before a sale -----------------------------------------------------------------------
+test("Capital gains, no sale yet: the question, the 0% room in one sentence, the sale form open; no tiles, no what-if", async () => {
+  const r = await drawn("taxes/capital-gains", migrate(retiredCouplePlan(T)));
+  assert.match(r.text, /^Selling something this year\? You could sell up to \$[\d,]+ of gain at 0% tax this year\. A sale in 2026 What you sold/);
+  assert.doesNotMatch(r.text, /Room at 0%|If you sold one more thing|Long-term after netting/);
+  assert.deepEqual(r.filled, ["Add sale"]);
+  const f = await drawn("taxes/capital-gains", fam());
+  assert.match(f.text, /^Selling something this year\? Your income already uses up the 0% rate, so a gain this year pays 15% or more\./);
+});
+test("Capital gains with a sale: the answer, the four figures and the what-if as before", async () => {
+  const p = fam(); p.taxes.gains = [{ id: "g1", name: "Fund shares", proceeds: 12000, basis: 8000, held: "long" }];
+  const r = await drawn("taxes/capital-gains", p);
+  assert.match(r.text, /^Your sales add about \$[\d,]+ of tax in 2026/);
+  assert.match(r.text, /Room at 0%/); assert.match(r.text, /If you sold one more thing/);
+});

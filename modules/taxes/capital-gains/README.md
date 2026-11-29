@@ -77,3 +77,15 @@ With no income and no sale on file, the hero's "Add your income" is the page's f
 the empty sale form, whose "Add sale" was a second filled button, now waits behind an outlined "+ Add a sale" (its Cancel folds
 it back). With income on file the empty form stays open as before. The empty plan's first view went from 330 words and 2 filled
 buttons to 253 and 1 (counts file lowered).
+
+## Before any sale (usability review 2026-11-26, p9-cg-zeros)
+
+With income on file and no sale this year the hero asks "Selling something this year?" and says the one figure the
+page already works out ("You could sell up to $78,180 of gain at 0% tax this year." for the retired couple, or "Your
+income already uses up the 0% rate, so a gain this year pays 15% or more."), with the sale form open right under it.
+The four tiles and "If you sold one more thing" appear once a sale exists; the rates paragraph moves into "How the rates
+work". No figure changed (compute.js untouched).
+
+Fix round (c3 P8, P18): while there is no sale the "If you sold one more thing" calculator is one quiet tap away under "Try a
+sale first" (nothing is saved; adding a sale changes the Federal estimate). The cost box's rental-depreciation help shows
+only for a plan with a rental.

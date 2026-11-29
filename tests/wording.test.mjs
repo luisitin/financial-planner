@@ -239,7 +239,9 @@ test("pages read right: a page name keeps its capitals and one stop; a sentence 
   const backtest = await pageText(new URL("../modules/investments/backtest/view.js", import.meta.url), familyPlan(T), T);
   assert.match(backtest, /Solid: your plan's mix\. Dashed: /, "a mix named in a sentence reads as words, not a page title (stress test W8)");
   assert.doesNotMatch(backtest, /\?\.|will the money last/);
-  const gains = await pageText(new URL("../modules/taxes/capital-gains/view.js", import.meta.url), familyPlan(T), T);
+  // (the rental line shows only for a plan with a rental since the c3 fix round: one is added here)
+  const withRental = familyPlan(T); withRental.property = [...(withRental.property ?? []), { id: "r-c3", kind: "rental", name: "Condo" }];
+  const gains = await pageText(new URL("../modules/taxes/capital-gains/view.js", import.meta.url), withRental, T);
   assert.match(gains, /calls it "cost basis"\)\. Selling a home you rented out\?/, "a period ends the sentence before \"Selling a home\"");
 });
 

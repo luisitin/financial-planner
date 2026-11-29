@@ -96,3 +96,21 @@ test("C11 r1 P2: the hero's first sentence is never an empty lead before the ful
     assert.doesNotMatch(text, /\.\s*\. |rates\s*\.\s*The 0%/);
   }
 });
+
+// c3 fix P8 (2026-11-29): with no sale the what-if is one quiet tap away, "Try a sale first"; it saves nothing
+test("S11: before any sale, opening 'Try a sale first' and tapping a chip in it writes nothing and moves no other part", async () => {
+  const { renderPage, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
+  const plan = familyPlan("2026-11-26"); plan.taxes = { ...(plan.taxes ?? {}), gains: [] };
+  const r = await renderPage(new URL("./view.js", import.meta.url).href, plan, "2026-11-26");
+  const parts = r.root.all().filter((e) => e.tagName === "DETAILS" && e.dataset.part);
+  const tryIt = parts.find((p) => p.dataset.part === "try");
+  assert.ok(tryIt && !tryIt.hasAttribute("open"), "the calculator waits one tap away");
+  assert.match(textOf(tryIt), /Try a sale first/);
+  const before = parts.filter((p) => p !== tryIt).map((p) => p.hasAttribute("open"));
+  tryIt.open = true;
+  r.root.all().find((e) => e.tagName === "BUTTON" && e.classList.contains("chip") && e.dataset.amount === "25000")?.click();
+  assert.deepEqual(parts.filter((p) => p !== tryIt).map((p) => p.hasAttribute("open")), before);
+  assert.equal(r.saved.length, 0, "trying a sale saves nothing");
+  assert.match(textOf(tryIt), /Extra tax/);
+});
