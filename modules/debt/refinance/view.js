@@ -4,7 +4,7 @@
 // figures", "Share these figures" builds a link that carries only the offer (core/share-link.js); opened on any phone it
 // is compared with that phone's own mortgage for the visit, and only "Keep these" (asked first, with Undo) saves it.
 import { compute, twoOffers, offerInputs, keepOf, blankCost, KEEP_CHIPS, TERM_CHIPS, POINT_CHIPS, TIE } from "./compute.js";
-import { parts, choice } from "../../../core/ui/more.js";
+import { parts, choice, links } from "../../../core/ui/more.js";
 import { homeLoanEmpty } from "../mortgage/view.js";
 import { defineShare, visitOf, sharedTop, shareBlock, visitGo, VISIT_TAIL, NO_LINK } from "../../../core/share-link.js";
 
@@ -130,6 +130,12 @@ export function render(root, ctx) {
   // bar (the page scrolls itself, so the shell gives way and says it once: a person critic's P6)
   twoSaid?.scrollIntoView?.({ block: "start" });
   twoSaid = null;
+  // "More on this" (d2 item 11): each row the question it answers
+  const deeper = links(ctx, [
+    { href: "#/debt/mortgage", ask: "What would paying the mortgage faster save?", says: "Mortgage" },
+    { href: "#/debt/ratios", ask: "How would a lender see my debts?", says: "What lenders see" },
+  ]);
+  if (deeper) root.append(deeper);
   // after Compare the answer is brought up under the top bar (it sat below the screen; the page scrolls itself, so the shell gives way)
   if (answer && said) answer.scrollIntoView({ block: "start" });
 }

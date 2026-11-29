@@ -171,4 +171,12 @@ export function render(root, ctx) {
   // the hint has its way on (walk 2026-11-11: a dead end)
   if (!d.home) root.append(ui.h("div", { class: "notice info" }, "Add your home with what it is worth to see when mortgage insurance can end.",
     ui.h("div", { class: "row", style: { marginTop: "8px" } }, ui.h("a", { class: "btn secondary", href: "#/balance/net-worth?add=property&back=debt/mortgage" }, "Add your home"))));
+  // "More on this" (d2 item 11, p4-mortgage-no-way-on): each row the question it answers; Refinance first
+  const deeper = links(ctx, MORTGAGE_LINKS);
+  if (deeper) root.append(deeper);
 }
+/** The rows of Mortgage's "More on this" (d2 item 11). */
+export const MORTGAGE_LINKS = [
+  { href: "#/debt/refinance", ask: "Would a new loan cost less?", says: "Refinance" },
+  { href: "#/debt/payoff", ask: "When will all my debts be gone?", says: "Pay off debts" },
+];

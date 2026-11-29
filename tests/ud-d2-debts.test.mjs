@@ -212,3 +212,12 @@ test("item 7: Mortgage and Refinance tell a renter plainly what they are for; an
   assert.ok(ratios.root.all().some((x) => x.tagName === "A" && x.getAttribute("href") === "#/balance/liabilities?add=credit&back=debt/ratios"));
   for (const id of ["mortgage", "refinance", "ratios", "credit-cards", "payoff"]) assert.ok(!/net-worth\?add=(debt|credit|mortgage)/.test((await import("node:fs")).readFileSync(new URL(`../modules/debt/${id}/view.js`, import.meta.url), "utf8")), `${id} sends to Net worth's form no more`);
 });
+
+// ---- item 11: More on this on Mortgage and Refinance -------------------------------------------------------------------------
+test("item 11: Mortgage and Refinance end with More on this, each row a question; Mortgage points to Refinance; never to itself", async () => {
+  const m = await renderPage(new URL("../modules/debt/mortgage/view.js", import.meta.url).href, familyPlan(T), T);
+  assert.match(m.text(), /More on this Would a new loan cost less\? Refinance › When will all my debts be gone\? Pay off debts ›$/);
+  const r = await renderPage(new URL("../modules/debt/refinance/view.js", import.meta.url).href, familyPlan(T), T);
+  assert.match(r.text(), /More on this What would paying the mortgage faster save\? Mortgage › How would a lender see my debts\? What lenders see ›/);
+  for (const [pg, self] of [[m, "#/debt/mortgage"], [r, "#/debt/refinance"]]) assert.ok(!pg.root.all().some((e) => e.tagName === "A" && e.getAttribute("href") === self));
+});

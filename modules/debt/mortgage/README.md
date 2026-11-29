@@ -143,6 +143,7 @@ family); the loan's figures follow in one quiet line, the rate as typed. The car
 when there is something to explain (the years worked out from a year bought); the "Extra $0 a month / no change" tile waits until an
 extra is typed; every year of the schedule is behind one shut row, "Year by year · 20 years" (records: year, what is left, paid off
 and interest).
+
 ## No mortgage on file (d2 item 7, 2026-11-29, claude-b)
 `homeLoanEmpty` (modules/debt/mortgage/view.js, shared with Refinance): someone who rents (no mortgage or home on file and a rent
 among the bills: `renting(plan)`) reads "This page is for a home loan. You rent, so there is nothing to work out here yet." with one

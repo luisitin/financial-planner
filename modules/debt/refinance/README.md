@@ -297,8 +297,13 @@ names what was compared ("Compared: 5.5% over 30 years."), so the result is said
 ### After the critics (d2 fix, 2026-11-29)
 When the whole loan costs more, the both-sides sentence is the headline, the verdict ("Pays for itself if ...", "A close call")
 is the line under it, and the same sentence is the first line of "What this offer does", amber, where the page lands after Compare.
+
 ## No mortgage on file (d2 item 7, 2026-11-29, claude-b)
 `homeLoanEmpty` (modules/debt/mortgage/view.js, shared with Refinance): someone who rents (no mortgage or home on file and a rent
 among the bills: `renting(plan)`) reads "This page is for a home loan. You rent, so there is nothing to work out here yet." with one
 outlined way to "Saving to buy a home ›" (goals/house), and no filled button; anyone else gets one filled "Add your mortgage" that
 opens the short debt form on Debts set to Mortgage and comes back here (`#/balance/liabilities?add=mortgage&back=debt/...`).
+
+## More on this (d2 item 11, 2026-11-29, claude-b)
+The page ends with the "More on this" card its sister pages have (links() from core/ui/more.js; one shut row on a step of the path):
+"What would paying the mortgage faster save?" (Mortgage) and "How would a lender see my debts?" (What lenders see).
