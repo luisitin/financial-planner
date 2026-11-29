@@ -461,11 +461,12 @@ test("gap #13, page: the marked category is one amber line; a watched shop is on
   const warn = r.root.querySelectorAll(".notice.warn").map((n) => textOf(n));
   assert.deepEqual(warn, ["Eating out: $410 a month from Aug to Oct, $320 a month over the year (up 28%)."]);
   const first = outside(r.root);
-  assert.match(first, /What you watch 🏪 Kroger 2 times in Oct 2026 · \$400 a month over the year \$400 By category/);
+  assert.match(first, /What you watch 🏪 Kroger 2 times in Oct 2026 · \$400 a month over the year \$400 Where it went/);
   // the parts: one card at the foot, both shut, in the vocabulary's order
   const ps = partsOf(r.root);
   assert.deepEqual(ps.map((x) => [x.dataset.part, x.dataset.kind, textOf(x.querySelector(".fold-title")), textOf(x.querySelector(".fold-status")), x.hasAttribute("open")]),
-    [["year", "more", "4 more categories over 12 months", "Nov 2025 to Oct 2026", false], ["watch", "own", "Watch a shop or category", "1 set by you", false]]);
+    [["year", "more", "4 more categories over 12 months", "Nov 2025 to Oct 2026", false], ["watch", "own", "Watch a shop or category", "1 set by you", false],
+      ["shops", "item", "Shops that got the most", "5 shops", false], ["biggest", "item", "Biggest single purchases", "5", false]]);   // (ue-e2: shops and the biggest purchases are parts now)
   assert.ok(!/A category is marked when|What to watch|Watch it|Stop watching/.test(first), "the twelve months and the watch form are inside their parts");
   // inside "4 more categories over 12 months": each category's average month and the last 3 months', and how a line is marked
   const year = textOf(ps[0]);
@@ -481,7 +482,7 @@ test("gap #13, page: no watch and fewer than twelve months: nothing new on the f
   const r = await pageOf(samplePlan());
   assert.equal(r.root.querySelectorAll(".notice.warn").length, 0);
   assert.ok(!/What you watch/.test(r.text()));
-  assert.deepEqual(partsOf(r.root).map((x) => [x.dataset.part, textOf(x.querySelector(".fold-title")), x.hasAttribute("open")]), [["watch", "Watch a shop or category", false]]);
+  assert.deepEqual(partsOf(r.root).map((x) => [x.dataset.part, textOf(x.querySelector(".fold-title")), x.hasAttribute("open")]), [["watch", "Watch a shop or category", false], ["shops", "Shops that got the most", false], ["biggest", "Biggest single purchases", false]]);   // (ue-e2: the shops and the biggest purchases moved into parts)
   // the empty plan: the empty state as before, no parts
   const e = await pageOf(emptyPlan());
   assert.equal(partsOf(e.root).length, 0); assert.match(e.text(), /Import a bank file/);
@@ -528,7 +529,7 @@ test("gap #13, page: the green line for a shop with nothing this month; five wat
   f.dispatch("submit");
   const r2 = await pageOf(r.saved[0]);
   assert.deepEqual(r2.root.querySelectorAll(".notice.ok").map((n) => textOf(n)), ["Saved. You now watch Pets: nothing in Oct 2026."]);
-  assert.match(outside(r2.root), /What you watch 🐾 Pets Nothing in Oct 2026 · nothing over the year None By category/);
+  assert.match(outside(r2.root), /What you watch 🐾 Pets Nothing in Oct 2026 · nothing over the year None Where it went/);
   const full = yearPlan(eatingOut);
   full.spendingWatch = ["groceries", "dining", "housing", "phone", "pets"].map((key) => ({ kind: "category", key }));
   const r5 = await pageOf(full);
@@ -545,7 +546,7 @@ test("gap #13, critic 2: a shop that started lately is not 'usually' its year's 
   near(compute(p, { month: "2026-10", today: TY }).watch[0].usual, 3.75);
   const r = await pageOf(p);
   const first = outside(r.root);
-  assert.match(first, /What you watch 🏪 PayPal \*Netflix 1 time in Oct 2026 · \$4 a month over the year \$15 By category/);
+  assert.match(first, /What you watch 🏪 PayPal \*Netflix 1 time in Oct 2026 · \$4 a month over the year \$15 Where it went/);
   assert.ok(!/usually/.test(first), first);
 });
 
@@ -568,7 +569,7 @@ test("S11: after a save only the saved part changes: Watch it and Stop watching 
   await pageOf(p);   // a green line an earlier test's tap left in the view's module state is said on this draw
   const r = await pageOf(p);
   const before = states(r.root);
-  assert.deepEqual(before, { year: false, watch: false });
+  assert.deepEqual(before, { year: false, watch: false, shops: false, biggest: false });   // (ue-e2: shops and biggest purchases are parts now)
   // Watch it, inside the part: that part opens on the next draw with its green line; the twelve months stay as drawn
   const f = partsOf(r.root).find((x) => x.dataset.part === "watch").querySelector("form");
   f.querySelector("select").value = "payee:Kroger";

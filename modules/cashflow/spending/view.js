@@ -5,7 +5,7 @@
 // Gap #24 (2026-11-14): with a tag on any line, a third quiet part, "Tags", says what each tag came to.
 import { compute, tagWords, tagAllWords, tagAllLink, watchChoices, watchesOf, samePayee, MAX_WATCH, JUMP_SHARE, JUMP_MONTHLY } from "./compute.js";
 import { bringWords, theCard, payerWords, shortDate, monthLabel } from "../../transactions/ledger/compute.js";
-import { part, parts } from "../../../core/ui/more.js";
+import { part, parts, rest, links } from "../../../core/ui/more.js";
 
 const state = { month: "", route: null };   // route: the arrival the address's ?month= was last taken from (the Monthly review's link)
 let pending = null;   // { part, text }: the green line after a save, drawn on the next draw inside the part saved in (R17)
@@ -52,6 +52,10 @@ export function render(root, ctx) {
   const beforeSay = before.filter((c) => !d.cards.some((x) => x.accountId === c.cardId)).map((c) => `What was paid to ${theCard(nameOf(c.cardId))} before its file starts${c.first ? ` on ${shortDate(c.first)}` : ""} (${fmt.money(c.total, cur)}) counts below as one line in place of what it bought then.`).join(" ");
   const holeNote = issues.length ? `${issues.slice(0, 2).map((x) => x.text).join(" ")}${beforeSay ? ` ${beforeSay}` : ""} Until then, ${d.label}'s total leaves out ${beforeSay ? "anything else" : "whatever happened"} on those days.` : null;
   const bring = [...new Set(issues.slice(0, 2).map((x) => x.accountId))];
+  // the answer first (ue-e2 item 4, p2-spending-redesign): one sentence, then the month to look at
+  root.append(ui.h("section", { class: "card accent hero" },
+    ui.h("h1", {}, spendHead(d, (n) => fmt.money(n, cur), today)),
+    ui.h("p", { class: "lede" }, spendLede(d, (n) => fmt.money(n, cur)))));
   root.append(ui.card(null, ui.h("div", { class: "form" }, ui.field("Month", monthSel)), coverNote ? ui.h("p", { class: "muted small", style: { marginTop: "10px" } }, coverNote) : null,
     holeNote ? ui.h("p", { class: "small", style: { marginTop: "10px" } }, holeNote) : null,
     holeNote ? ui.row(...bring.map((id) => ui.h("a", { class: "btn secondary", href: `#/transactions/import?accountId=${encodeURIComponent(id)}` }, bringWords(nameOf(id)).replace(/\.$/, "")))) : null,
@@ -64,34 +68,62 @@ export function render(root, ctx) {
     // paid before the card's first line ever: "before its file starts on 8/1" (re-check 4, 2026-11-02)
     ...paidCards.map((c) => ui.h("p", {}, `${fmt.money(c.paid, cur)} went to ${theCard(c.name)} from ${payerWords(plan, c.from)} in ${new Date(Number(d.month.slice(0, 4)), Number(d.month.slice(5, 7)) - 1, 1).toLocaleDateString("en-US", { month: "long" })}${c.before && c.first ? `, before its file starts on ${shortDate(c.first)}, so that money counts below as one line instead of what you bought then.` : `. Its own file isn't in, so that money counts below as one line instead of what you bought.`}`)),
     ui.row(...paidCards.slice(0, 2).map((c, i) => ui.h("a", { class: i ? "btn secondary" : "btn", href: `#/transactions/import?accountId=${encodeURIComponent(c.accountId)}` }, bringWords(c.name).replace(/\.$/, ""))))));
-  root.append(ui.card(null, ui.row(
-    ui.stat(`Spent in ${d.label}`, fmt.money(d.total, cur), `${d.count} transaction${d.count === 1 ? "" : "s"}${d.cover && !d.cover.full ? `, ${span(d.label, d.cover.firstDay, d.cover.lastDay)} only` : ""}`),
-    // a month whose files miss some days is not compared (the change would be those days): last month's total, and why
-    d.previous && d.cmpGap ? ui.stat(`Spent in ${d.previous.label}`, fmt.money(d.previous.total, cur), `not compared: ${d.cmpGap.ym === d.month ? "this month's" : `${mon(prevLabel)}'s`} ${d.cmpGap.card ? "card purchases aren't all in" : "files miss some days"}`)
-    : d.previous ? ui.stat(d.change !== null && d.change > 0 ? "More than last month" : "Less than last month", d.change === null ? "-" : fmt.pct(Math.abs(d.change), 0), d.sameDays ? `${span(prevLabel, d.sameDays.lo, d.sameDays.hi)}: ${fmt.money(d.previous.total, cur)}` : `${d.previous.label}: ${fmt.money(d.previous.total, cur)}`) : null,
-    ui.stat("A day on average", fmt.money(d.perDay, cur), d.cover && !d.cover.full ? `over the ${d.cover.days} day${d.cover.days === 1 ? "" : "s"} in your bank file` : "over the whole month"),
-  )));
   root.append(...yearAndWatchLines(ctx, d));
-  root.append(ui.card("By category",
-    ui.h("ul", { class: "page-list" }, d.byCategory.map((c) => ui.h("li", { role: "button", tabindex: "0", style: { cursor: "pointer" }, onClick: () => (c.unimported ? ctx.go("transactions", "import", [], { accountId: c.cardId }) : ctx.go("transactions", "ledger", ["month", d.month], { category: c.category || "none" })) },
+  const catRow = (c) => ui.h("li", { role: "button", tabindex: "0", style: { cursor: "pointer" }, onClick: () => (c.unimported ? ctx.go("transactions", "import", [], { accountId: c.cardId }) : c.category ? ctx.go("transactions", "ledger", ["month", d.month], { category: c.category }) : ctx.go("transactions", "categorize")),
+      onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } } },
       ui.h("span", { class: "ic" }, c.icon),
-      ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, c.label, c.unimported ? ui.h("span", { class: "pill warn" }, before.includes(c) ? "before its file" : "file not in") : c.category ? null : ui.h("span", { class: "pill warn" }, "unfiled")),
+      ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, c.category || c.unimported ? c.label : "Not sorted yet", c.unimported ? ui.h("span", { class: "pill warn" }, before.includes(c) ? "before its file" : "file not in") : null),
         ui.h("div", { class: "progress", style: { margin: "6px 0 2px" } }, ui.h("span", { style: { width: `${Math.round(c.share * 100)}%` } })),
-        ui.h("div", { class: "d" }, c.unimported ? `${fmt.pct(c.share, 0)} · ${c.count === 1 ? "one payment" : `${c.count} payments`} to the card${before.includes(c) ? " before its file starts · tap to bring in the days before" : " · tap to bring in its file"}` : `${fmt.pct(c.share, 0)} · ${c.count} transaction${c.count === 1 ? "" : "s"}${c.change !== null ? ` · ${c.change >= 0 ? "up" : "down"} ${fmt.pct(Math.abs(c.change), 0)} ${d.sameDays ? `on the same days of ${mon(prevLabel)}` : `from ${d.previous?.label ?? "last month"}`}` : c.previous === 0 && d.previous && !d.cmpGap ? (d.sameDays ? ` · none on the same days of ${mon(prevLabel)}` : " · new this month") : ""}`),
-        // gap next-60 #16: a category with others inside it says what each of them came to (only when one did)
+        ui.h("div", { class: "d" }, c.unimported ? `${fmt.pct(c.share, 0)} · ${c.count === 1 ? "one payment" : `${c.count} payments`} to the card${before.includes(c) ? " before its file starts · tap to bring in the days before" : " · tap to bring in its file"}`
+          : !c.category ? "Sort it \u203a" : rowChange(c, d, (n) => fmt.money(n, cur), mon(prevLabel))),
         c.subs ? ui.h("div", { class: "d" }, `Inside: ${c.subs.map((x) => `${x.label} ${fmt.money(x.total, cur)}`).join(" · ")}`) : null),
-      ui.h("span", { class: "st" }, fmt.money(c.total, cur))))),
-  ));
-  root.append(ui.row(
-    ui.h("section", { class: "card", style: { flex: "1 1 300px" } }, ui.h("h2", {}, "Who got the most"),
-      ui.h("ul", { class: "page-list" }, d.topPayees.map((p) => ui.h("li", {}, ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, p.payee), ui.h("div", { class: "d" }, `${p.count} transaction${p.count === 1 ? "" : "s"}`)), ui.h("span", { class: "st" }, fmt.money(p.total, cur)))))),
-    ui.h("section", { class: "card", style: { flex: "1 1 300px" } }, ui.h("h2", {}, "Biggest single lines"),
-      ui.h("ul", { class: "page-list" }, d.biggest.map((t) => ui.h("li", {}, ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, t.payee), ui.h("div", { class: "d" }, `${fmt.date(t.date)} · ${t.categoryLabel}`)), ui.h("span", { class: "st" }, fmt.money(Math.abs(Number(t.amount)), cur, undefined, 2)))))),
-  ));
+      ui.h("span", { class: "st" }, fmt.money(c.total, cur)));
+  root.append(ui.card("Where it went", ...rest(ctx, { id: "kinds", items: d.byCategory, row: catRow, first: 5, noun: "kinds of spending", one: "kind of spending", list: "page-list", keep: (c) => !c.category || c.unimported })));
+  const shops = d.topPayees.length ? { id: "shops", kind: "item", title: "Shops that got the most", says: `${d.topPayees.length} shops`, body: () => [ui.h("ul", { class: "page-list" }, d.topPayees.map((p) => ui.h("li", {}, ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, p.payee), ui.h("div", { class: "d" }, `${p.count} purchase${p.count === 1 ? "" : "s"}`)), ui.h("span", { class: "st" }, fmt.money(p.total, cur)))))] } : null;
+  const biggest = d.biggest.length ? { id: "biggest", kind: "item", title: "Biggest single purchases", says: `${d.biggest.length}`, body: () => [ui.h("ul", { class: "page-list" }, d.biggest.map((t) => ui.h("li", {}, ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, t.payee), ui.h("div", { class: "d" }, `${fmt.date(t.date)} · ${t.categoryLabel}`)), ui.h("span", { class: "st" }, fmt.money(Math.abs(Number(t.amount)), cur)))))] } : null;
   // gap #13: the twelve months and the watch list, one tap away
   // gap #24: what each tag came to, one tap away (only when a line carries a tag). Listed in the order the screen shows
   // them: parts() puts a part with the person's own choices ("Watch") before a plain list ("Tags").
-  root.append(ui.h("div", {}, parts(ctx, yearPart(ctx, d), watchPart(ctx, d, said), tagsPart(ctx, d))));
+  root.append(ui.h("div", {}, parts(ctx, shops, biggest, yearPart(ctx, d), watchPart(ctx, d, said), tagsPart(ctx, d))));
+  const deeper = links(ctx, [
+    { href: "#/cashflow/budget", ask: "Am I inside my budget this month?" },
+    { href: "#/cashflow/recurring", ask: "Which bills come back every month?" },
+  ]);
+  if (deeper) root.append(deeper);
+}
+
+// ---------------------------------------------------------------- the answer (usability batch ue, track e2, item 4)
+/** "October", or "October 2025" in another year than today's. */
+const monthName = (ym, today) => { const t = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1, 1); const w = t.toLocaleDateString("en-US", { month: "long" }); return ym.slice(0, 4) === String(today ?? "").slice(0, 4) ? w : `${w} ${ym.slice(0, 4)}`; };
+/**
+ * The headline, one sentence per case (tests/ue-e2-month.test.mjs reads each):
+ *   "You spent $2,577 in October, $449 more than September."      a whole month against the one before
+ *   "You spent $2,577 in October, $449 less than September."
+ *   "You spent $2,577 in October, the same as September."
+ *   "You spent $1,104 in November so far, 12% more than the same days of October."   part of a month (same days)
+ *   "You spent $2,577 in October."                                  nothing to compare (no month before, or days missing)
+ */
+export function spendHead(d, money, today) {
+  const part = d.cover && !d.cover.full ? (d.cover.to === today ? " so far" : ` (${d.cover.firstDay === d.cover.lastDay ? `day ${d.cover.firstDay}` : `days ${d.cover.firstDay} to ${d.cover.lastDay}`} only)`) : "";
+  const head = `You spent ${money(d.total)} in ${monthName(d.month, today)}${part}`;
+  if (!d.previous || d.cmpGap || d.change === null || !Number.isFinite(d.change)) return `${head}.`;
+  const prev = monthName(d.previous.ym, today);
+  if (d.sameDays) return Math.abs(d.change) < 0.005 ? `${head}, the same as the same days of ${prev}.` : `${head}, ${Math.round(Math.abs(d.change) * 100)}% ${d.change > 0 ? "more" : "less"} than the same days of ${prev}.`;
+  const diff = d.total - d.previous.total;
+  return Math.abs(diff) < 0.5 ? `${head}, the same as ${prev}.` : `${head}, ${money(Math.abs(diff))} ${diff > 0 ? "more" : "less"} than ${prev}.`;
+}
+/** "The most went to Car, gas, transit ($1,312). 21 purchases, about $83 a day." */
+export function spendLede(d, money) {
+  const top = d.byCategory.find((c) => c.category && !c.unimported);
+  return `${top ? `The most went to ${top.label} (${money(top.total)}). ` : ""}${d.count} purchase${d.count === 1 ? "" : "s"}, about ${money(d.perDay)} a day.`;
+}
+/** The line under a kind of spending: its share and how it moved, in dollars when a percent would be silly (under -90% or over +300%). */
+export function rowChange(c, d, money, prevShort) {
+  const share = `${Math.round(c.share * 100) || (c.share > 0 ? "under 1" : 0)}% of the month`;
+  if (c.change === null) return c.previous === 0 && d.previous && !d.cmpGap ? `${share} · ${d.sameDays ? `none on the same days of ${prevShort}` : "new this month"}` : share;
+  if (Math.abs(c.change) < 0.005) return `${share} · the same as ${prevShort}`;
+  if (c.change > 3 || c.change < -0.9) return `${share} · ${money(Math.abs(c.total - c.previous))} ${c.change > 0 ? "more" : "less"} than ${prevShort}`;
+  return `${share} · ${c.change > 0 ? "up" : "down"} ${Math.round(Math.abs(c.change) * 100)}% from ${prevShort}`;
 }
 
 // ---------------------------------------------------------------- gap #13: a category over twelve months; watch one shop or category

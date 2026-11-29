@@ -87,3 +87,27 @@ test("Paycheck (3): the headline is what lands in the bank, one line per earner 
   // (the form's own "More options" line is the kit's, ui.form's `more: true`: e2-P14)
   assert.equal(r.root.all().filter((e) => e.tagName === "DETAILS" && !e.dataset?.part && !/\bform-more\b/.test(e.className || "")).length, 0, "no fold drawn by hand");
 });
+
+// ---------------------------------------------------------------- 4. Where the money goes: one sentence first
+test("Where the money goes (4): one written sentence per case, the biggest kind under it, changes in dollars when a percent would be silly", async () => {
+  const { spendHead, spendLede, rowChange } = await import("../modules/cashflow/spending/view.js");
+  const fmt = await import("../core/format.js");
+  const money = (n) => fmt.money(n);
+  const base = { month: "2026-10", total: 2577, count: 21, perDay: 83.1, cover: { full: true }, previous: { ym: "2026-09", total: 2128 }, change: 0.21, cmpGap: null, sameDays: null,
+    byCategory: [{ category: "transport", label: "Car, gas, transit", total: 1312 }] };
+  assert.equal(spendHead(base, money, T), "You spent $2,577 in October, $449 more than September.");
+  assert.equal(spendHead({ ...base, previous: { ym: "2026-09", total: 3000 }, change: -0.14 }, money, T), "You spent $2,577 in October, $423 less than September.");
+  assert.equal(spendHead({ ...base, previous: { ym: "2026-09", total: 2577 }, change: 0 }, money, T), "You spent $2,577 in October, the same as September.");
+  assert.equal(spendHead({ ...base, month: "2026-11", cover: { full: false, to: T, firstDay: 1, lastDay: 16 }, sameDays: { lo: 1, hi: 16 }, previous: { ym: "2026-10", total: 1200 }, change: 0.12 }, money, T), "You spent $2,577 in November so far, 12% more than the same days of October.");
+  assert.equal(spendHead({ ...base, cmpGap: { ym: "2026-10" } }, money, T), "You spent $2,577 in October.");
+  assert.equal(spendHead({ ...base, previous: null, change: null }, money, T), "You spent $2,577 in October.");
+  assert.equal(spendHead({ ...base, month: "2025-12", previous: null }, money, T), "You spent $2,577 in December 2025.");
+  assert.equal(spendLede(base, money), "The most went to Car, gas, transit ($1,312). 21 purchases, about $83 a day.");
+  const d = { previous: { ym: "2026-09" }, cmpGap: null, sameDays: null };
+  assert.equal(rowChange({ share: 0.04, change: 26.76, total: 280, previous: 10 }, d, money, "Sep"), "4% of the month · $270 more than Sep");
+  assert.equal(rowChange({ share: 0.51, change: 0.1, total: 1312, previous: 1193 }, d, money, "Sep"), "51% of the month · up 10% from Sep");
+  assert.equal(rowChange({ share: 0.02, change: null, total: 50, previous: 0 }, d, money, "Sep"), "2% of the month · new this month");
+  const r = await renderPage(url("spending"), withBankLines(familyPlan(T), 3), T);
+  assert.ok(textOf(heroOf(r.root)).startsWith("You spent $"), textOf(heroOf(r.root)));
+  assert.ok(r.text().includes("More on this"), "a way on");
+});

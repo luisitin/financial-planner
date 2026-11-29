@@ -222,3 +222,12 @@ months, and a watched category (which counts the ones inside it; a watched one i
 spending inside it carries `subs` [{ category, label, icon, total }], drawn as one line under it ("Inside: Groceries $61 ·
 Eating out $31"). Each line still counts once, so the month's total is the same; with no category inside another every
 output is what it was at ce79d70 (modules/transactions/categories/invariance.json).
+
+## The answer first (usability batch ue, track e2, 2026-11-26)
+The page opens with one sentence per case (`spendHead`): "You spent $2,577 in October, $449 more than September." (less,
+the same, "in November so far, 12% more than the same days of October", or no comparison when a month is missing days), and
+under it the biggest kind and the pace (`spendLede`): "The most went to Car, gas, transit ($1,312). 21 purchases, about $83 a
+day." The three tiles are gone (the sentence says each of their figures). "Where it went" shows five kinds and "N more kinds
+of spending" (a line not sorted yet is never cut: "Not sorted yet · Sort it ›" opens Categorize); each row says its share of
+the month and its change, in dollars when a percent is under -90% or over +300% (`rowChange`). "Shops that got the most" and
+"Biggest single purchases" are parts; "More on this" asks two questions. No figure changed.
