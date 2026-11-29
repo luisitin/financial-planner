@@ -130,3 +130,25 @@ test("Withholding check: a year with nothing withheld says 'nothing withheld yet
     assert.doesNotMatch(r.text, /\$0 withheld/);
   }
 });
+
+// ---- 4. p2-forecast-alarm-on-nothing: no "Short on" built on two tax lines -------------------------------------------------------
+import { thinForecast, THIN_HEAD } from "../modules/cashflow/forecast/view.js";
+test("Forecast: no payday on a known day or fewer than three dated items -> 'Not enough to go on yet' with two rows; the figures one tap away", async () => {
+  const r = await drawn("cashflow/forecast", migrate(freelancerPlan()));
+  assert.equal(THIN_HEAD, "Not enough to go on yet");
+  assert.match(r.text, /^Not enough to go on yet The forecast needs your payday and your bills to see ahead\. When are you paid\? (Nothing comes in on a known day yet )?› Add your bills ›/);
+  assert.doesNotMatch(r.text, /Short on/);
+  const hrefs = r.root.all().filter((e) => e.tagName === "A" && e.classList.contains("row-link")).map((e) => e.getAttribute("href"));
+  assert.deepEqual(hrefs.slice(0, 2), ["#/cashflow/income", "#/cashflow/expenses"]);
+  const fig = r.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "figures");
+  assert.ok(fig && !fig.hasAttribute("open"));
+});
+test("Forecast: a full plan keeps its answer; thinForecast reads compute's own output", async () => {
+  const r = await drawn("cashflow/forecast", fam());
+  assert.match(r.text, /^Cash-flow forecast The lowest point in the next 90 days is /);
+  assert.equal(thinForecast({ hasData: false }), null);
+  const day = (amount) => ({ events: [{ amount }] });
+  assert.deepEqual(thinForecast({ hasData: true, sources: { found: 0, planned: 5 }, days: [day(-100)] }), { noPay: true, items: 5 });
+  assert.deepEqual(thinForecast({ hasData: true, sources: { found: 1, planned: 1 }, days: [day(900)] }), { noPay: false, items: 2 });
+  assert.equal(thinForecast({ hasData: true, sources: { found: 2, planned: 1, fromDebts: 0 }, days: [day(900), day(-50)] }), null);
+});

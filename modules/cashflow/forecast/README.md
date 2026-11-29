@@ -243,3 +243,12 @@ what she pays. `taxesListedOf(items, cover)` -> `listed`. `taxNamesWords(names)`
 `modules/overview/next-best-action/README.md`, "A tax filed on Expenses is counted once". Tests: `module.test.mjs`
 "inMonthsTax: ..." (each family of names kept and left out) and "monthsTaxOf: ..." (above the month's tax, a state's
 line where none is counted and in New York, a federal and a state line together, a credit, an absurd amount, the names).
+
+## Too little to go on (usability review 2026-11-26, p2-forecast-alarm-on-nothing)
+
+`thinForecast(d)` (view.js) reads compute's own output: when nothing comes in on a known day in the window, or fewer than
+three dated items are counted (regular payments found in the bank + items typed on Expenses and Income + from Debts),
+the hero is "Not enough to go on yet", one line ("The forecast needs your payday and your bills to see ahead.") and two
+rows: "When are you paid? ›" (Income) and "Add your bills ›" (Expenses). Everything worked out so far (the selectors,
+the three tiles, the chart, the dated list) waits under "The figures", built when opened. A forecast with enough to go
+on keeps its headline ("Short on ..." or "Cash-flow forecast"). No figure changed (compute.js untouched).
