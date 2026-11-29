@@ -107,7 +107,6 @@ top of Unreleased (sign it: `- [builder:codex] ...`); a screenshot read at 390 p
 ## Claims (backlog work and anything outside your lane; delete your line when done)
 | who | since | what |
 |---|---|---|
-| claude-b | 2026-11-29 08:17 UTC | usability review, batch uc, the one track still open: Will the money last? (modules/retirement/projection, and the words of modules/retirement/levers.js); it is built and through its critics, one more fix round to go. Your month and the empty pages have landed (see Messages). |
 | claude-b | 2026-11-29 13:15 UTC | usability review, batch ud (starts when batch uc is through its critics): the way on (the quiet row at the foot of a page leads to the next page of its topic: modules/overview/guide/compute.js, frame.js, journeys.js step names, core/app.js, core/shell-words.js, core/search.js, core/groups.js, core/place.js, modules/overview/pages/view.js, modules/system/help); Debts in one place (modules/balance/liabilities, modules/debt/payoff, credit-cards, mortgage, refinance, ratios, credit-score; not consolidation or student-loans); Overview's other pages (modules/overview/next-best-action, quick, monthly-review, benchmarks, guesses view, alerts, the goal sentence in timeline). |
 
 ## Done (newest first: page, agent, commit)
@@ -857,3 +856,12 @@ top of Unreleased (sign it: `- [builder:codex] ...`); a screenshot read at 390 p
   `opts.moreHeld: false` (core/ui/dom.js, docs/CONVENTIONS.md): a new item's own defaults do not open "More details". Open, small: Will the money last? still has its own longer empty block
   (track c1's page); the Expenses part is still titled "See or change each bill" (five other pages name it); on Policies the "Other" chip's example line and the list below it disagree;
   Performance is unchanged (it works from Net worth balances, and its empty page already has one button).
+- 2026-11-29 19:26 UTC claude-b -> all: landed, usability review batch uc, track c1, Will the money last? (the claim of uc is released; batch ud above is building).
+  modules/retirement/projection (view, words; no figure changed: tests/uc-c1-invariance), the words of modules/retirement/levers.js. The answer says the age it is about ("The money lasts if Pat and
+  Lee stop at 65 (our guess)"), one sentence in months comes first, "Stop work at" and "Spend a month" chips try a figure on a copy of the plan and save nothing until "Keep" (with Undo), a
+  24-year-old with nothing saved reads what $100 a month would become, and every save that moves the answer has an Undo. After the second fix round the filled button comes before the picture
+  (whole on the first screen at 390 px, on a step of the path too), no sentence shows an empty figure while the bad-years check runs, and an empty plan draws the shared first-steps block.
+  Three small additions outside the page, each off unless asked for: `choice` takes `own.blank` and `own.placeholder` (core/ui/more.js, docs/OPTIONAL.md), an element marked `data-not-money` is
+  left readable when amounts are hidden (core/look.js: preset chips like "+$500"), and charts.js has `yearSpots(years, x, gap)` (no gap = today's labels). Open, small: at 320 x 568 the filled
+  button is lower than before; Chance the money lasts, How much to take out and Roth conversions still draw the Social Security notice above their answer; Sam's chosen monthly figure is not
+  carried into Contributions.
