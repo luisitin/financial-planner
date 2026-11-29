@@ -5,7 +5,7 @@
 //            smaller bar without its own Next, and one Next at the bottom: the next step in order, "Still to do", or the end
 //   compact  one line on a step page reached another way (menu, a page's own link), while that step is still to do
 //   quick    "‹ Quick answers" and the question on top, "Another question?" below; one page later, "‹ Back to: <the question>"
-//   review   "‹ Back to the October 2026 check-in" on a page opened from a Monthly review step
+//   review   "‹ Back to the October check-in" (the year only when it is not this year) on a page opened from a Monthly review step
 //   plan     a result page opened from Your plan: "‹ Your plan" on top, "Next result" below
 //   continue one quiet row at the bottom of every other page: where the path goes on (also under review and compact)
 import { barFor, OWN_PAGES, SELF_LED, PATH_ID, PLAN_HREF, startGuide, passStep, markLooked, markNone, markLater, clearMark, targetsOf } from "./compute.js";
@@ -235,6 +235,14 @@ function checkAi(ctx) {
 }
 
 /** frame(ctx, page) -> { before, after } | null. `page` is the <div data-page> the page renders into. */
+/** The check-in's month as the check-in itself says it (ud/d3 P5): "October", the year only when it is not this year; "monthly" without one. */
+export function reviewName(ym, ctx) {
+  const M = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  if (!/^\d{4}-\d{2}/.test(ym ?? "")) return "monthly";
+  const year = String(ctx?.fmt?.today?.() ?? "").slice(0, 4);
+  return `${M[Number(ym.slice(5, 7)) - 1]}${ym.slice(0, 4) === year ? "" : ` ${ym.slice(0, 4)}`}`;
+}
+
 export function frame(ctx, page) {
   const { ui, fmt } = ctx;
   const key = `${ctx.module.group}/${ctx.module.id}`;
@@ -284,8 +292,7 @@ export function frame(ctx, page) {
     const isPath = gtrail?.journey === PATH_ID;
     // every "‹ Back to ..." here is the phone's Back when that page is just behind (data-back: core/router.js back(href)), else a link
     const link = (href, text) => ui.h("a", { href, dataset: { back: "" } }, text);
-    const M = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-    const ci = !gtrail && !trail && rtrail ? { href: rtrail.month ? `#/overview/monthly-review?month=${rtrail.month}` : "#/overview/monthly-review", text: `‹ Back to the ${rtrail.month ? `${M[Number(rtrail.month.slice(5, 7)) - 1]} ${rtrail.month.slice(0, 4)}` : "monthly"} check-in` } : null;
+    const ci = !gtrail && !trail && rtrail ? { href: rtrail.month ? `#/overview/monthly-review?month=${rtrail.month}` : "#/overview/monthly-review", text: `‹ Back to the ${reviewName(rtrail.month, ctx)} check-in` } : null;
     const nb = !gtrail && !trail && !resting ? namedBack({ page: key, query: ctx.route.query ?? {}, came: ctx.cameFrom?.() ?? null, offered: (k) => { const m = ctx.modules.get(k); return !!m && ctx.features.enabled(m) && (!ctx.shown || ctx.shown(m)); } }) : null;
     const named = nb ? { ...nb, text: `‹ Back to ${ctx.modules.get(nb.key).title}` } : null;
     const back = gtrail ? link(gtrail.href, isPath ? "‹ Back to your plan" : `‹ Back to the guide: ${gtrail.title}`) : trail ? link(`#/${trail.page}?from=quick`, `‹ Back to: ${trail.title}`)
@@ -304,8 +311,7 @@ export function frame(ctx, page) {
   }
 
   if (bar.mode === "review") {
-    const M = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-    const name = bar.month ? `${M[Number(bar.month.slice(5, 7)) - 1]} ${bar.month.slice(0, 4)}` : "monthly";
+    const name = reviewName(bar.month, ctx);
     const row = contRow(bar.cont);
     return { before: ui.h("div", {}, style, noteEl, ui.h("nav", { class: "gb-compact", "aria-label": "Back to your monthly check-in" }, ui.h("a", { href: bar.month ? `#/overview/monthly-review?month=${bar.month}` : "#/overview/monthly-review", dataset: { back: "" } }, `‹ Back to the ${name} check-in`))), after: row ? ui.h("div", {}, style, row) : null };
   }

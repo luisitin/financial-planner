@@ -147,3 +147,10 @@ do, the hero's one filled button is "Save today's totals". It writes exactly wha
 month the path snapshot of `balance/net-worth/path.js`), then the green line names the figure ("Saved: $287,100 on November
 26.") with an Undo that puts those three back (`totalsBefore`, `putTotalsBack`). The row says "Today's totals: $287,100."
 Net worth keeps its own button for people who start there.
+
+## Words and look (ud/d3, p1-13 and p1-24, 2026-11-26)
+The heading is "Your October check-in" (the year only when the month is not in this year; "check-in" sits in a nowrap span so a
+390 px phone never breaks it at its hyphen). The steps are "Add this month's bank file", "Sort the new transactions" and "Compare
+spending with your budget", with "(optional)" in the line while they are optional (no pill). The month chips sit in their own
+card under the hero with the label "Which month", the older month first. A done step is the green tick and the small word
+"Done" under its title, never gray or struck through.

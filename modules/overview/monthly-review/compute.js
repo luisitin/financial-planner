@@ -129,8 +129,8 @@ export function compute(plan, params = {}) {
   const partial = txMonth.length && !spanIn;
   // filing and the budget wait for what the files step asks for: a named file, or the rest of the month
   const waitWords = issues.length ? `Waits for the missing ${issues.length === 1 ? "file" : "files"} above.` : `Waits for the rest of ${label}'s bank files.`;
-  add({ id: "import", title: "Bring in the bank files", status: !hasTx ? "skip" : filesIn ? "done" : "todo",
-    detail: !hasTx ? "Optional: the app works without transactions; import a bank file to see real spending." : filesIn ? `${txMonth.length} transaction${txMonth.length === 1 ? "" : "s"} dated in ${label}.`
+  add({ id: "import", title: "Add this month's bank file", status: !hasTx ? "skip" : filesIn ? "done" : "todo",
+    detail: !hasTx ? "The app works without them; add a file from your bank to see where the money really went." : filesIn ? `${txMonth.length} transaction${txMonth.length === 1 ? "" : "s"} dated in ${label}.`
       : issues.length ? `${issues.slice(0, 2).map((x) => x.text).join(" ")}${issues.length > 2 ? ` And ${issues.length - 2} more.` : ""}`
       : partial ? `Your files ${mc.firstDay > 1 + COVER_SLACK ? `start on ${fmtDate(mc.from)}` : `stop on ${fmtDate(cov.to)}`}: import the rest of ${label}.` : `Nothing dated in ${label} yet: download this month's file from each bank and import it.`,
     go: ["transactions", "import"], ...(issues.length ? { query: { accountId: issues[0].accountId, ...(issues[0].kind === "hole" ? { need: `${issues[0].from}..${issues[0].to}` } : {}) } } : {}),
@@ -152,19 +152,19 @@ export function compute(plan, params = {}) {
       return new Set(shown.flatMap((x) => (x.kind === "unsure" ? x.cardIds ?? [] : [x.accountId]))).size > 1 || shown.some((x) => x.kind === "hole") ? { links } : {};
     })() });
   // until the month's files are in, filing (with nothing left to file) and the budget wait for them, never "done"
-  add({ id: "file", title: "File what came in", status: !hasTx || (!filesIn && !unfiled.length) ? "skip" : unfiled.length ? "todo" : "done",
-    detail: !hasTx ? "Comes after the bank files." : !txMonth.length ? `Waits for ${label}'s bank files.` : unfiled.length ? `${unfiled.length} of ${label}'s transactions ${unfiled.length === 1 ? "has" : "have"} no category yet (${cat?.uncategorised ?? unfiled.length} in all).` : !filesIn ? waitWords : `Every transaction in ${label} is filed.`, go: ["transactions", "categorize"] });
+  add({ id: "file", title: "Sort the new transactions", status: !hasTx || (!filesIn && !unfiled.length) ? "skip" : unfiled.length ? "todo" : "done",
+    detail: !hasTx ? "Comes after the bank file." : !txMonth.length ? `Waits for ${label}'s bank files.` : unfiled.length ? `${unfiled.length} of ${label}'s transactions ${unfiled.length === 1 ? "has" : "have"} no category yet (${cat?.uncategorised ?? unfiled.length} in all).` : !filesIn ? waitWords : `Every transaction in ${label} is sorted.`, go: ["transactions", "categorize"] });
 
   // 5. spending against the budget, and against last month
   const bud = hasTx ? computeBudget(plan, { today, month }) : null;
   const sp = hasTx && txMonth.length ? computeSpending(plan, { today, month }) : null;
   // the budget is a look step too: a month that ended over in an envelope is still reviewed (it can no longer be undone)
-  if (bud?.hasBudget && !filesIn) add({ id: "budget", title: "Spending against the budget", status: "skip", detail: txMonth.length ? waitWords : `Waits for ${label}'s bank files.`, go: ["cashflow", "budget"], query: { month } });
+  if (bud?.hasBudget && !filesIn) add({ id: "budget", title: "Compare spending with your budget", status: "skip", detail: txMonth.length ? waitWords : `Waits for ${label}'s bank files.`, go: ["cashflow", "budget"], query: { month } });
   else if (bud?.hasBudget) {
     const over = bud.envelopes.filter((e) => e.left < 0);
-    add({ id: "budget", title: "Spending against the budget", status: "info", state: over.length ? "todo" : "done",
+    add({ id: "budget", title: "Compare spending with your budget", status: "info", state: over.length ? "todo" : "done",
       detail: `${money(bud.totals.spent)} spent of ${money(bud.totals.available)}${over.length ? `; over in ${over.map((e) => `${e.label} (${money(-e.left)})`).join(", ")}` : "; every envelope within its amount"}.`, go: ["cashflow", "budget"], query: { month } });
-  } else add({ id: "budget", title: "Spending against the budget", status: hasTx ? "info" : "skip", detail: hasTx ? "No envelopes yet: the Budget page suggests amounts from past months." : "Needs the bank files.", go: ["cashflow", "budget"], query: { month } });
+  } else add({ id: "budget", title: "Compare spending with your budget", status: hasTx ? "info" : "skip", detail: hasTx ? "No envelopes yet: the Budget page suggests amounts from past months." : "Needs a bank file.", go: ["cashflow", "budget"], query: { month } });
   // the change in dollars and as a share, on the same days of the month before when the file covers only part of one
   if (sp?.hasData && sp.month === month) {
     const diff = sp.previous && sp.change !== null ? (sp.previous.current ?? sp.total) - sp.previous.total : null;

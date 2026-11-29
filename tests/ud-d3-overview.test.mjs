@@ -33,3 +33,32 @@ test("p1-12: the step says today's totals only; once saved it is done", async ()
   saveTotals(plan, T);
   assert.equal(compute(plan, { today: T }).steps.find((s) => s.id === "net-worth").status, "done");
 });
+
+// ---------------------------------------------------------------- p1-13: the check-in's words
+test("p1-13: the steps in plain words; '(optional)' in the line; 'Your October check-in' with 'check-in' kept whole; months labelled, older first", async () => {
+  const { compute } = await import("../modules/overview/monthly-review/compute.js");
+  const d = compute(familyPlan(T), { today: T });
+  const titles = Object.fromEntries(d.steps.map((s) => [s.id, s.title]));
+  assert.equal(titles.import, "Add this month's bank file");
+  assert.equal(titles.file, "Sort the new transactions");
+  assert.equal(titles.budget, "Compare spending with your budget");
+  const { text, html } = await drawCheckIn(familyPlan(T));
+  assert.match(text, /Your October check-in/);
+  assert.match(html, /<span class="mr-nowrap">check-in<\/span>/);
+  assert.match(text, /Add this month's bank file \(optional\)/);
+  assert.match(text, /Which month October November/);
+  assert.doesNotMatch(text, /October 2026 check-in/);
+  // p1-24: a done step is the green tick and the small word "Done"
+  assert.match(text, /Update the balances Done All 10 balances/);
+});
+
+async function drawCheckIn(plan, today = T) {
+  const { render } = await import("../modules/overview/monthly-review/view.js");
+  const fmt = await import("../core/format.js");
+  const node = (tag, kids = [], attrs = {}) => { const x = { tag, attrs, kids: [], style: {}, append(...k) { for (const c of k.flat(Infinity)) if (c !== null && c !== undefined && c !== false) x.kids.push(c); }, remove() {}, get textContent() { return x.kids.map((c) => (typeof c === "object" ? c.textContent : String(c))).join(" "); }, get html() { return `<${tag}${attrs.class ? ` class="${attrs.class}"` : ""}>${x.kids.map((c) => (typeof c === "object" ? c.html : String(c))).join("")}</${tag}>`; } }; x.append(...kids); return x; };
+  const isAttrs = (a) => a && typeof a === "object" && !Array.isArray(a) && !("kids" in a);
+  const ui = { h: (tag, a, ...k) => node(tag, isAttrs(a) ? k : [a, ...k], isAttrs(a) ? a : {}), card: (t, ...k) => node("section", [t ? node("h2", [t]) : null, ...k]), button: (l, fn, a = {}) => node("button", [l], { ...a, onClick: fn }), notice: (lv, t) => node("div", [t], { class: `notice ${lv}` }), row: (...k) => node("div", k, { class: "row" }), field: (l, b) => node("label", [l, b]) };
+  const root = node("root");
+  render(root, { ui, fmt: { ...fmt, today: () => today }, plan, store: { update() {} }, modules: new Map(), route: { query: {} } });
+  return { text: root.textContent.replace(/\s+/g, " "), html: root.html };
+}
