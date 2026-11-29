@@ -142,7 +142,9 @@ export function removeWithUndo(ui, store, list, id) {
 export function undoWhole(ui, store, mutate, keys) {
   const was = store.get?.() ?? {};
   const snap = keys.map((k) => [k, was[k] === undefined ? undefined : structuredClone(was[k])]);
-  if (!ui.undoable(store, mutate)) return null;   // (the kit's undo is not used: only whether the tap changed anything)
+  // (the kit's undo is not used, only whether the tap changed anything; a stand-in kit without it just writes)
+  if (typeof ui.undoable !== "function") store.update(mutate);
+  else if (!ui.undoable(store, mutate)) return null;
   const page = typeof location !== "undefined" ? String(location.hash).split("?")[0] : null;
   let used = false;
   return () => {

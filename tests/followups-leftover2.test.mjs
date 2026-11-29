@@ -110,7 +110,8 @@ test("2: Expenses, groups typed that the leftover cannot hold: says the amounts,
   const text = root.textContent;
   assert.ok(/The spending you typed in groups/.test(text), text);
   assert.ok(/\$\d[\d,]* a month, which is more than a \$300 leftover allows/.test(text));
-  assert.ok(/at most \$\d/.test(text) && /in the list of bills below/.test(text));
+  // (uc-c2 c2-P10: "the list below", one word for every line of it)
+  assert.ok(/at most \$\d/.test(text) && /in the list below/.test(text));
   assert.ok(!/Get started, question 6/.test(text), "it does not send a person elsewhere for rows listed here");
   assert.equal(clickables(root, "My spending is right").length, 1);
   const mine = clickables(root, "What's left over is right");
@@ -170,10 +171,12 @@ test("4: Expenses, a plan whose checking goes down: the note and the saved notic
   const text = root.textContent;
   assert.ok(/from your checking going down \$250 a month/.test(text), text.slice(0, 400));
   assert.ok(!/-\$250/.test(text), "no minus sign on the card");
-  assert.ok(/checking down \$250 a month/.test(text));
+  // (uc-c2 item 2, 2026-11-26: the row's status no longer carries a second left-over figure, and with bills on file Save says
+  // first what it will do to them and waits for a tap: nothing is written by the Save itself)
+  assert.ok(/set from left over/.test(text));
   const f = monthForm(forms);
-  assert.equal(f.onSubmit({ amount: -300 }), undefined);
-  assert.equal(updates.length, 1);
+  assert.equal(f.onSubmit({ amount: -300 }), false);
+  assert.equal(updates.length, 0);
 });
 
 test("5: with goals the card says how much of the leftover the goals take", async () => {
@@ -184,7 +187,8 @@ test("5: with goals the card says how much of the leftover the goals take", asyn
   const gs = Math.round(n.spare.goalSaving);
   assert.ok(gs >= 1, `goal saving ${gs}`);
   const { root } = await drawExpenses(plan, { guess: guessFor(plan) });
-  assert.ok(new RegExp(`of which your goals take \\$${gs.toLocaleString("en-US")} a month`).test(root.textContent), root.textContent.slice(0, 600));
+  // (uc-c2 c2-P6: one left-over figure, the one the top of the page says once the goals take theirs)
+  assert.ok(new RegExp(`so that \\$[\\d,]+ is left over each month once your goals take their \\$${gs.toLocaleString("en-US")}\\.`).test(root.textContent), root.textContent.slice(0, 600));
   assert.ok(read("modules/overview/setup/view.js").includes("your goals take ${money(st.leftFrom.goals)} a month."));
 });
 

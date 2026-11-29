@@ -286,6 +286,7 @@ export const PINNED_TITLES = ["Figures the plan cannot see", "Retirement setting
   // a title that names a fixed thing a person must see, which no vocabulary phrase would name (R24), each with its reason:
   "One-time payments",             // debt/payoff (gap #3): the person's saved one-off payments and their two forms, not our guess overridden
   "Good places to keep papers",    // household/documents (opt spec 6.1): advice on where to keep originals and a copy (FEMA), not a sum worked out
+  "Just one number",               // cashflow/expenses (owner 2026-11-07; uc-c2 item 9 named it): the owner's shortcut, drawn after the list and before "How" (c2-P9)
   "Last year's return",            // taxes/estimated (opt spec 6.1): the paper the safe-harbor boxes come from; on the empty plan its only own part
   "What paying late costs",        // taxes/estimated (gap #15): the late cost in dollars, an answer a person looks for by name, not the page's sum
   "Moving a balance to a 0% card", // debt/credit-cards (opt spec 6.1, its tests): the 0% transfer's months and fee, an option a person must recognize

@@ -236,3 +236,59 @@ With nothing listed and our guesses offered ("Not sure what you spend?"), the ca
 button; the empty add form, whose "Add expense" was a second filled button on the same first view (the round 8 freelancer), now
 waits behind an outlined "+ Add an expense", and the card's "I'll type mine" opens it and puts the cursor in it (its Cancel folds
 it back). With no offer (the empty plan), the form stays open as before.
+
+## Your month, usability batch uc track c2 (2026-11-26, claude-b; tests `tests/uc-c2-your-month.test.mjs`)
+No formula changed: no `compute.js` is in this change. What the page draws:
+- **The list adds up to the headline** (j2-F18, p2-expenses-total-not-list). Every payment `compute().fromDebts` counts is a
+  read-only row after the bills typed here (c2-P11), before the ones not counted ("Visa card / from your Debts page / Change on
+  Debts ›" on the left, which wraps at 320 px with Largest text, only "$400 a month" on the right: c2-P8; a link, no form);
+  when compute counts a Debts amount without names (`debtFromDebts` with an empty `fromDebts`: a filed loan line covers part)
+  it is one row "Other loan payments". The list ends "13 lines add up to $5,826 a month" (`totalWords`), then one quiet line
+  for the rows not counted ("Daycare has ended and is not counted.", `notNowWords`: c2-P12). Rows counted this month + Debts
+  rows = `monthly`, tested for every invented household.
+- **The parts** (p2-expenses-folds-look, c2-P9): "See or change each bill", "Just one number" and "How this is worked out", in
+  that order, are parts of one card drawn by `core/ui/more.js` `parts()` (kind "more" for the two with forms, so the list a family
+  uses most comes first; "Just one number" is a pinned title in `qa/first-view-lib.mjs`; "See or change each bill" is kept: the
+  plan path's step hint, "Show me where" and five other pages name it). The empty page's explanation is its own part
+  ("how-typical"), so opening it there is not remembered on the full page (c2-P15).
+- **A bill row** (j1-expenses-step) is its name, the amount a month on the right and one line only when it says something new
+  (`rowWords`): "our guess: tap to type yours", "you typed this" beside guesses, "$220 a week" (c2-P10), "could be cut" on the
+  rows the tile adds up (c2-P7), dates said once ("ended 8/31/2026", no pill, no amount: c2-P12); a "›" at the right of every row
+  that opens a form. "Next year about ..." and one-time costs are in "How this is worked out".
+- **The short form, in place** (p2-edit-form-far-and-long, j2-F15): a row opens its form under itself (`ui.openUnder`); What is
+  it, Amount, How often (chips over the kit's select: `short-form.js periodChips`), Kind, "I must pay this"; "Goes up with
+  prices", Starts and Ends under "More details (optional)", whose line says what they hold when it is not the usual
+  (`expenseMoreWords`). Kind stays in sight (docs/OPTIONAL.md R21) and on Add is guessed from the name until picked
+  (`guessCategory`). A bill's own form has no "for example, rent" under its name (c2-P15). Opened from another page
+  (`?edit=&back=`) or from a row of "Close the gap", the form says "Change Streaming" with the way back beside it; from another
+  page the row is scrolled under the top bar, from "Close the gap" the form opens under the tapped gap row (c2-P5).
+- **Remove with Undo** (p2-remove-browser-dialog-no-undo, j2-F14): no browser pop-up; `removeWithUndo` (ui.undoable) and the
+  green line where the row stood, with an outlined Undo that puts the row back with the same id at the same place.
+- **The figure said back** (j2-F44): "Eating out added: $150 a month." / "Eating out saved: $300 a month." (`savedWords`),
+  drawn right under the row it is about (`placeNote`), brought below the top bar (c2-P14), and kept until the next change: a line
+  that went by itself after 4 seconds moved the list under the thumb (c2-P4).
+- **Just one number on a plan with bills** (p2-expenses-one-number-trap): Save works the answer out on a copy and asks first, one
+  sentence (`oneNumberWords`): "Your spending adds up to $5,826 a month. To leave $1,000 a month, we add one line, Shopping and
+  everything else, of $3,834 a month. Your goals take $950 of it, so the top of the page will say $50 left over.", plus "Your
+  spending once work stops becomes $6,300 a month too." when that follows (c2-P2). Outlined "Add that line" (or "Change them")
+  and "Keep my bills". When the groups typed on Get started cannot fit, "What's left over is right" names each row it changes
+  with its new figure first ("Rent $900 to $643, ...": `rewriteWords`, c2-P1). Every write goes through `undoWhole`
+  (short-form.js): its Undo puts back the bills, spending once work stops, Get started's notes and our guesses exactly as they
+  were, in one update (the kit's field-by-field Undo kept what the guesses' refresh had moved: c2-P2). With goals the green line
+  and the part say the one figure the top of the page says: "Done. $50 is left over each month once your goals take their
+  $950. You now spend $9,660 a month." (c2-P6).
+- **An empty page has one start** (p2-expenses-empty-four-starts): "What goes out each month?", `emptyWords` from the guesses'
+  estimator (fillOffers, spending only), filled "Start with $2,910", outlined "I'll type my own bills", quiet rows "Give one
+  total instead" (its two chips: left over, or the month in all: c2-P15) and "How this is worked out". The health-insurance chips
+  of the old guesses card are not on this page.
+- **One vocabulary** (p2-three-meanings-of-bills, j2-F02, c2-P10): "Going out each month", "Must-pay bills", always "a month";
+  a row is a "line" ("Tap a line to change it.", "+ Add another line", "13 lines"); "after tax, spending and saving"; "Your
+  spending adds up to". The part keeps its pinned title "See or change each bill" (see The parts).
+
+### Lifting (for the batch that changes the shared kit)
+`modules/cashflow/expenses/short-form.js` holds `periodChips`, `selectChips`, `foldStatus`, `savedWords`, `eachWords`,
+`removeWithUndo`, `undoWhole`, `rewriteWords`, `placeNote` and `guessCategory`, built only on what core/ui exports today.
+`undoWhole(ui, store, mutate, keys)` is the shape for `ui.undoWhole` (an Undo that restores whole top-level parts of the plan
+after a change the guesses' refresh follows); `removeWithUndo(ui, store, list, id)` is the shape for
+`ui.removeWithUndo`; `periodChips` and `foldStatus` belong in `ui.form` (a field option `chips: true`, and a status on
+`moreFold`); `savedWords` next to `ui.notice`. Income imports them from here until then.

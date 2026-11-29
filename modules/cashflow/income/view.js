@@ -4,7 +4,7 @@ import { compute, INCOME_TYPES, looksYearly, changeFrom, rentAfterCostsOf } from
 import { PERIOD_OPTIONS, periodLabel, payRhythm } from "../../../core/math/periods.js";
 import { takeHome } from "../paycheck/compute.js";
 import { part, parts, choice } from "../../../core/ui/more.js";
-import { periodChips, foldStatus, incomeMoreWords, savedWords, removeWithUndo, placeNote, eachWords } from "../expenses/short-form.js";
+import { periodChips, selectChips, foldStatus, incomeMoreWords, savedWords, removeWithUndo, placeNote, eachWords } from "../expenses/short-form.js";
 import { sectionsOf, sectionKey, asOne, itemize, unmarkOnAdd, rowLine, statusWords, sectionLine, holdWords, askWords, doneWords, itemizeWords, undoneWords, addWords, INTRO, PART_TITLE } from "./one-figure.js";
 
 // The shell re-renders after store.update, so a confirmation waits here for the next render.
@@ -15,14 +15,16 @@ let oneSaid = null, oneOpen = false, landedOn = null;
 const oneTouched = new Set();
 
 // The short form (j2-F15, p2-edit-form-far-and-long, 2026-11-26): what it is, its kind (a hidden default would mislead the tax:
-// docs/OPTIONAL.md R21), how much and how often (chips) first; whose, the raise, the dates and the tax tick under the kit's
-// "More details (optional)", whose line says what they hold when it is not the usual.
+// docs/OPTIONAL.md R21), how much and how often (chips) first, and whose as chips in a household of two or more (c2-P3: under the
+// fold it always held a name, so the kit opened the fold for every household with a person; a household of one is not asked);
+// the raise, the dates and the tax tick under the kit's "More details (optional)", whose line says what they hold when it is not
+// the usual.
 export const FIELDS = (people) => [
   { key: "name", label: "What is it", type: "text", required: true, placeholder: "e.g. Ana's salary" },
   { key: "type", label: "Kind of income", type: "select", options: Object.entries(INCOME_TYPES).map(([value, t]) => ({ value, label: t.label })) },
   { key: "amount", label: "Amount", type: "money", required: true, min: 0, help: "what arrives each time, before taxes if you know it" },
   { key: "period", label: "How often", type: "select", options: PERIOD_OPTIONS },
-  { key: "personId", label: "Whose", type: "select", more: true, options: [{ value: "", label: "Household / joint" }, ...people.map((p) => ({ value: p.id, label: p.name }))] },
+  ...(people.length > 1 ? [{ key: "personId", label: "Whose", type: "select", options: [{ value: "", label: "Household / joint" }, ...people.map((p) => ({ value: p.id, label: p.name }))] }] : []),
   { key: "growth", label: "Yearly raise", type: "percent", min: 0, max: 100, more: true, help: "type 3 for 3% a year; leave blank for none" },
   { key: "startDate", label: "Starts", type: "date", more: true, help: "Leave empty if it has already started. For a raise from a later date, that date: the old amount runs until then." },
   { key: "endDate", label: "Ends", type: "date", more: true, help: "Leave empty if it does not end." },
@@ -31,14 +33,14 @@ export const FIELDS = (people) => [
 
 /**
  * The Income hero's words (p2-income-first-view): { head: "$14,250 a month comes in before tax.", bank: "About $11,398 reaches
- * your bank." | null (take-home not known), next: "Next year: $175,914 for the year (now $171,000), after the raises you typed." | null (no raise) }.
+ * your bank." | null (take-home not known), next: "Next year: $175,914 for the year, after the raises you typed." | null (no raise) }.
  */
 export function incomeHeadWords({ monthly, net = null, yearly, nextYear }, money) {
   return {
     head: `${money(monthly)} a month comes in before tax.`,
     bank: net !== null && net !== undefined ? `About ${money(net)} reaches your bank.` : null,
     // (a year beside a year, never beside the month above it: c2-P13)
-    next: nextYear > yearly + 0.5 ? `Next year: ${money(nextYear)} for the year (now ${money(yearly)}), after the raises you typed.` : null,
+    next: nextYear > yearly + 0.5 ? `Next year: ${money(nextYear)} for the year, after the raises you typed.` : null,
   };
 }
 
@@ -124,9 +126,13 @@ export function render(root, ctx) {
   const buildForm = (x, { onCancel = null } = {}) => {
     ask.replaceChildren();
     const values = x ? { ...x, taxable: x.taxable !== false } : { type: "salary", period: "monthly", taxable: true, personId: people.find((p) => p.role === "self")?.id ?? "" };
-    const f = ui.form(FIELDS(people), values, (v) => {
+    // who can be chosen: the grown-ups, and whoever the line already belongs to (a child's summer job stays theirs)
+    const who0 = people.filter((p) => p.role !== "dependent" || p.id === x?.personId);
+    const f = ui.form(FIELDS(who0), values, (v) => {
       editing = x;
-      const clean = { name: v.name.trim(), type: v.type, personId: v.personId || "", amount: v.amount ?? 0, period: v.period, growth: v.growth ?? 0, startDate: v.startDate || "", endDate: v.endDate || "", taxable: !!v.taxable };
+      // (a household of one is not asked whose: the line keeps whose it was, a new one is the person's own)
+      const who = who0.length > 1 ? v.personId || "" : x ? x.personId ?? "" : values.personId ?? "";
+      const clean = { name: v.name.trim(), type: v.type, personId: who, amount: v.amount ?? 0, period: v.period, growth: v.growth ?? 0, startDate: v.startDate || "", endDate: v.endDate || "", taxable: !!v.taxable };
       if (!clean.name) return;
       // pay of more than $40,000 a month not typed as yearly is usually a yearly figure under the default "Every month":
       // ask once, with both answers one tap away, before saving it
@@ -142,7 +148,9 @@ export function render(root, ctx) {
       save(clean);
     }, { submitLabel: x ? "Save changes" : "Add income", resetAfter: !x, onCancel });
     periodChips(ui, f);
-    foldStatus(ui, f, incomeMoreWords(values, { people, pct: (r) => fmt.pct(r, 1), date: fmt.date }));
+    // whose, as chips: each person, then the household's own ("Both of us" for two)
+    if (who0.length > 1) selectChips(ui, f, "personId", [...who0.map((p) => [p.id, p.name]), ["", who0.length === 2 ? "Both of us" : "The household"]], "Whose");
+    foldStatus(ui, f, incomeMoreWords(values, { pct: (r) => fmt.pct(r, 1), date: fmt.date }));
     return ui.h("div", {},
       x ? null : ui.h("h2", {}, "Add an income"),
       ask,

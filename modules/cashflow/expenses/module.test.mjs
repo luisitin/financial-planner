@@ -358,7 +358,7 @@ test("verify: adding a bill with the list folded keeps it open and shows the con
   const first = draw(plan);
   assert.equal(fold(first).open, false, "7 bills, all our guesses: the list starts folded");
   // the Add button lives inside the fold; open the form, then save through the form's own handler
-  first.all().find((e) => e.tagName === "BUTTON" && /Add another expense/.test(textOf(e))).click();
+  first.all().find((e) => e.tagName === "BUTTON" && /Add another line/.test(textOf(e))).click();
   const f = fold(first).all().find((e) => e.tagName === "FORM");
   f.querySelector("input").value = "Gym";
   f.all().find((e) => e.getAttribute("name") === "amount").value = "40";
@@ -567,4 +567,27 @@ test("F-024 page: two bills in one kind: 'Where it goes' carries the bars by kin
   assert.equal(S.card("Expenses").all().filter((e) => e.tagName === "SVG").length, 0, "never both sets of bars");
   assert.equal(S.said.filter(([, w]) => / of your month$/.test(w)).length, 0, "nothing could be cut: no bar in the tiles");
   assert.doesNotMatch(S.said.map((x) => x[1]).join(" "), /Old gym/, "an ended bill has no bar");
+});
+
+// ---- S11 (docs/OPTIONAL.md R17; uc-c2, 2026-11-26): after a save only the saved part changes ---------------------------------
+test("S11: after a save in 'See or change each bill' that part stays open and 'Just one number' and 'How this is worked out' stay shut", async () => {
+  const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
+  const { FakeElement } = await import("../../../qa/fixtures/fake-dom.mjs");
+  FakeElement.prototype.reset ??= function () {};
+  if (!("parentElement" in FakeElement.prototype)) Object.defineProperty(FakeElement.prototype, "parentElement", { get() { return this.parentNode instanceof FakeElement ? this.parentNode : null; } });
+  const ui = await import("../../../core/ui/dom.js");
+  const { migrate } = await import("../../../core/schema/migrate.js");
+  const { render } = await import("./view.js");
+  const st = { plan: migrate(familyPlan("2026-11-15")) };
+  const store = { get: () => st.plan, update: (fn) => { const c = structuredClone(st.plan); fn(c); st.plan = c; } };
+  const draw = () => { const root = new FakeElement("main"); render(root, { ui, fmt: { ...fmt, today: () => "2026-11-15" }, plan: st.plan, modules: new Map(), route: { query: {}, rest: [] }, go() {}, announce() {}, computeOf: () => null, store }); return root; };
+  const parts = (root) => Object.fromEntries(root.all().filter((e) => e.tagName === "DETAILS" && e.dataset.part).map((e) => [e.dataset.part, e.open]));
+  let root = draw();
+  root.all().find((e) => e.tagName === "LI" && e.getAttribute("role") === "button" && /Eating out/.test(e.textContent)).click();
+  const f = root.querySelector(".rec-form").querySelector("form");
+  f.all().find((e) => e.getAttribute("name") === "amount").value = "300";
+  f.dispatch("submit");
+  assert.equal(st.plan.expenses.find((x) => x.name === "Eating out").amount, 300);
+  root = draw();
+  assert.deepEqual(parts(root), { month: false, how: false, bills: true });
 });

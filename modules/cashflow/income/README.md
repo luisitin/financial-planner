@@ -183,3 +183,19 @@ estimate and the retirement plan the same after One figure and after Item by ite
 changes, it stays open, Undo puts every line back). `tests/one-figure-totals.test.mjs`: every invented household with each
 free line split in two and put back together, to the cent. `tests/one-figure-invariance.test.mjs`: with no mark, every
 figure and this page's words are those of a491122.
+
+## Your month, usability batch uc track c2 (2026-11-26, claude-b; tests `tests/uc-c2-your-month.test.mjs`)
+No formula changed (no `compute.js` in the change).
+- **One headline sentence** (p2-income-first-view): `incomeHeadWords`: "$14,250 a month comes in before tax." and "About $11,398
+  reaches your bank." (the Paycheck page's take-home, when known); "Next year: $175,914 for the year, after the raises you
+  typed." (a year beside a year: c2-P13) is one quiet
+  line only when a raise is typed. The year, the business-tax clause, untaxed and one-time amounts are in "How this is worked out".
+- **The short form, in place** (p2-edit-form-far-and-long, j2-F15): a row opens its form under itself; What is it, Kind of income
+  (a hidden default would change the tax: R21), Amount, How often (chips), and Whose as chips ("Ana", "Bo", "Both of us") only
+  for a household with two grown-ups or more (a household of one is not asked; its lines stay the person's own); Yearly raise,
+  Starts, Ends and "Income tax applies" under "More details (optional)", whose line says what they hold ("raise 3% a year":
+  `incomeMoreWords`). The fold opens by itself only when one of those holds something (c2-P3: under the fold "Whose" always held
+  a name, so it opened for every household with a person; the add form is now 514 px for Sam, 607 px for the family, was 866).
+- **Remove with Undo** and **the figure said back** ("Weekend tutoring saved: $350 a month."), with the helpers of
+  `../expenses/short-form.js` (see the Expenses README, "Lifting").
+- Rows read "a month", never "every month" (`eachWords`).

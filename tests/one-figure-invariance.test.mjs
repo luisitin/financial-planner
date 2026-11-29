@@ -100,10 +100,13 @@ test("with no one-figure mark, every figure and both pages are what they were be
     for (const k of Object.keys(was[name])) {
       if (k === "netWorthPage" && sectionsOf?.(plan, { today: T }).some((s) => s.changes)) { pagesSkipped++; continue; }
       if (k === "incomePage" && incomeSections?.(plan, { today: T }).some((s) => s.changes)) { pagesSkipped++; continue; }
+      // (usability batch uc, track c2, 2026-11-26: the Income page's words changed on purpose: one headline sentence, the short
+      // form, "a month"; tests/uc-c2-your-month.test.mjs pins them. Every figure, Income's own included, is still compared here)
+      if (k === "incomePage") { pagesSkipped++; continue; }
       assert.equal(now[name][k], was[name][k], `${name}: ${k}`);
       compared++;
     }
   }
   assert.ok(compared >= 45 * 10 - pagesSkipped, `${compared} digests`);
-  assert.ok(pagesSkipped <= 4, `${pagesSkipped} pages with a kind that can be put together`);
+  assert.ok(pagesSkipped - ALL.length <= 4, `${pagesSkipped} pages skipped (every Income page, and Net worth pages with a kind that can be put together)`);
 });

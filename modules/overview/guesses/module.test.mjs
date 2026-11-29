@@ -2093,32 +2093,34 @@ test("C7 fix UX 4: one name for each figure: after the tap the page says 'Spendi
   near(nba.guessedMonthly, 3260 + debt7(pg.plan(), "setup-debt-mortgage").minPayment, 10, "the card's day-to-day spending plus the mortgage's payment");
 });
 
-test("C7 fix UX 8: Expenses with nothing listed offers the same guesses as the Dashboard (spending alone: 'Not sure what you spend?', 'I'll type mine')", async () => {
+// (usability batch uc, track c2, 2026-11-26, p2-expenses-empty-four-starts: the empty Expenses page has one start in its hero,
+// "Start with $X" and "I'll type my own bills", and offers the spending alone; a debt left out stays on the Dashboard's card)
+test("C7 fix UX 8: Expenses with nothing listed offers our guess of the spending in its hero ('Start with $X', 'I'll type my own bills')", async () => {
   // income and nothing else owed: the spending alone
   const p = jordan(T0); C3.markAt(p, "done", T0); p.guide.setup.picks = { ...(p.guide.setup.picks ?? {}), owe: ["none"] };
   const offer = G7.fillOffers(p, OPTS);
   assert.deepEqual(offer.map((x) => x.case), ["spend"]);
   const pg = await drawPage(p, EXPENSES); let root = pg.draw();
-  const c = cardTitled(pg, root, "Not sure what you spend?");
-  assert.ok(c, "the card is on Expenses");
-  assert.ok(pg.text(c).includes(`Households like yours (${offer[0].who}) spend about $${offer[0].total.toLocaleString("en-US")} a month. Use our guesses to start, and type your own figures as you learn them.`));
-  assert.match(pg.text(c), /Nothing changes until you tap\. After that, you can type your real figures any time in the list below\./);
-  assert.deepEqual(pg.all(c, (n) => n.tag === "button" && !/chip/.test(n.attrs.class ?? "")).map((b) => pg.text(b).trim()), ["Use these guesses", "I'll type mine"]);
-  assert.match(btnOf(pg, c, "I'll type mine").attrs.class, /secondary/);
-  btnOf(pg, c, "I'll type mine").attrs.onClick();
-  assert.deepEqual(pg.plan(), p, "I'll type mine writes nothing");
-  btnOf(pg, c, "Use these guesses").attrs.onClick();
+  const hero = pg.all(root, (x) => x.tag === "section" && x.kids.some((k) => k?.tag === "h1" && pg.text(k).trim() === "What goes out each month?"))[0];
+  assert.ok(hero, "the hero is on Expenses");
+  assert.ok(pg.text(hero).includes(`People like you (${offer[0].who}) spend about $${offer[0].total.toLocaleString("en-US")} a month.`));
+  const start = `Start with $${offer[0].total.toLocaleString("en-US")}`;
+  assert.deepEqual(pg.all(hero, (n) => n.tag === "button").map((b) => pg.text(b).trim()), [start, "I'll type my own bills"]);
+  assert.match(btnOf(pg, hero, "I'll type my own bills").attrs.class, /secondary/);
+  btnOf(pg, hero, "I'll type my own bills").attrs.onClick();
+  assert.deepEqual(pg.plan(), p, "I'll type my own bills writes nothing");
+  btnOf(pg, hero, start).attrs.onClick();
   assert.equal(pg.plan().expenses.filter((x) => x.id.startsWith("setup-x-")).reduce((t, x) => t + x.amount, 0), offer[0].total);
   assert.equal(pg.plan().guide.fillSkipped, undefined, "the spending alone: nothing else was answered");
   root = pg.draw();
-  assert.match(pg.text(noticeOf(pg, root)), /Saved: about \$[\d,]+ a month of spending is counted now\. Type the real figures in the list below when you have them\./);
-  // with a debt left out too (the Dashboard's card): the same card, both cases, the same figures; "Not now" there does not hide it here
+  assert.match(pg.text(noticeOf(pg, root)), /Saved: about \$[\d,]+ a month of spending is counted now, as our guesses\. Tap any line below to type what you really pay\./);
+  // with a debt left out too: the spending alone here, besides the mortgage; the debt stays on the Dashboard's card
   const q = older7("jordan"); G7.fillLater(q, T0);
-  const ex = await drawPage(q, EXPENSES), er = ex.draw(), c2 = cardTitled(ex, er, "Fill in what you skipped");
-  assert.ok(c2);
-  assert.match(ex.text(c2), /Mortgage about \$110,000 owed .* Day-to-day spending \(not the mortgage\) about \$3,260 a month/);
-  btnOf(ex, c2, "Use these guesses").attrs.onClick();
-  assert.ok(acct7(ex.plan(), "setup-owe-mortgage") && ex.plan().expenses.length >= 6);
+  const ex = await drawPage(q, EXPENSES), er = ex.draw();
+  assert.equal(cardTitled(ex, er, "Fill in what you skipped"), undefined);
+  assert.match(ex.text(er), /People like you \(.+\) spend about \$[\d,]+ a month/);
+  ex.all(er, (x) => x.tag === "button" && /^Start with /.test(ex.text(x).trim()))[0].attrs.onClick();
+  assert.ok(!acct7(ex.plan(), "setup-owe-mortgage") && ex.plan().expenses.length >= 6, "the spending is written, the debt is not");
 });
 
 test("C7 fix UX 9: 'Is something missing?' offers a row whose own kind is not listed, less what is listed under its others; the list's total is to the dollar and adds up", async () => {
