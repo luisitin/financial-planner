@@ -165,8 +165,9 @@ export function render(page, ctx) {
   }
   // the notes the page has for the household (W-4s, local tax, bonuses, assumed paychecks): one tap away, said in full
   const how = parts(ctx, { id: "how", kind: "how", body: () => [
-    ui.h("p", {}, "Take-home is the pay on each paycheck, less what comes out before tax (401(k), health cover and the like), the taxes payroll takes (federal income tax, Social Security, Medicare and your state's), and what comes out after tax. A month is the year's take-home divided by 12."),
-    ...d.notes.map((n) => ui.h("p", {}, n)),
+    ui.h("p", {}, "Take-home is the pay on each paycheck, less what comes out before tax (401(k), health insurance and the like), the taxes payroll takes (federal income tax, Social Security, Medicare and your state's), and what comes out after tax. A month is the year's take-home divided by 12."),
+    // a note that names the fold by its old title says the one on the page (e2-P6)
+    ...d.notes.map((n) => ui.h("p", {}, d.people.reduce((t, p) => t.split(`"${w4Title(p.name)}"`).join(ownFold(p, d.people.length)), n))),
   ] });
   if (how) root.append(how);
   const deeper = links(ctx, [
