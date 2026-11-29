@@ -262,3 +262,15 @@ test("Annuities, no quote yet: one plain line, 'You pay' and 'It pays a month' o
   assert.deepEqual(boxes.map((b) => b.getAttribute("name")), ["premium", "monthly"]);
   assert.deepEqual(r.filled, ["See what it does"]);
 });
+
+// ---- 11. p10-01: three boxes, then "Add this policy"; the rest folded; the name is optional -------------------------------------
+test("Policies, none yet: 'What protects you?', one sentence, three boxes, the filled 'Add this policy'; ten boxes folded", async () => {
+  const r = await drawn("insurance/policies", samMid());
+  assert.match(r.text, /^What protects you\? Add each policy, and the plan can tell whether a death, an illness or a lawsuit would sink it\. Add a policy What kind of insurance\?/);
+  const more = r.root.all().find((e) => e.tagName === "DETAILS" && e.classList.contains("form-more"));
+  assert.ok(more && !more.hasAttribute("open"));
+  const outside = (e) => { for (let p = e.parentNode; p; p = p.parentNode) if (p === more) return false; return true; };
+  const boxes = r.root.all().filter((e) => ["INPUT", "SELECT", "TEXTAREA"].includes(e.tagName) && outside(e) && e.getAttribute("type") !== "hidden");
+  assert.deepEqual(boxes.map((b) => b.getAttribute("name")), ["kind", "personId", "benefit"]);
+  assert.deepEqual(r.filled, ["Add this policy"]);
+});

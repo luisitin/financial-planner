@@ -7,21 +7,24 @@ import { isYou } from "../../../core/words.js";
 let pending = null;   // the confirmation shown on the next render (the shell re-renders after store.update)
 let opened = null;    // the policy a link opened for editing (#/insurance/policies?edit=<id>), opened once (review 2026-11-06, UX 11)
 
+// three boxes first, in the order a person thinks of a policy: what kind, who, what it pays if the worst happens; everything
+// else under "More details (optional)", the name too (left empty it is "<kind> for <person>"; review 2026-11-26, p10-01:
+// a twenty-box form with a required made-up name first and the one button 1,700 px down)
 const FIELDS = (people, homes) => [
-  { key: "name", label: "What is it", type: "text", required: true, placeholder: "e.g. Ana's 20-year term" },
-  { key: "kind", label: "Kind of policy", type: "select", options: Object.entries(KINDS).map(([value, k]) => ({ value, label: k.label })), help: "a home you rent to others needs a landlord policy, not a homeowners one" },
+  { key: "kind", label: "What kind of insurance?", type: "select", options: Object.entries(KINDS).map(([value, k]) => ({ value, label: k.label })), help: "a home you rent to others needs a landlord policy, not a homeowners one" },
+  { key: "personId", label: "Who is covered?", type: "select", options: [{ value: "", label: "Household / everyone" }, ...people.map((p) => ({ value: p.id, label: p.name }))] },
+  { key: "benefit", label: "What does it pay if the worst happens?", type: "money", min: 0, help: "life: the death benefit; disability and care: the monthly benefit; home and landlord: the dwelling coverage; auto and umbrella: the liability limit; health: the out-of-pocket maximum" },
+  { key: "name", label: "Name", type: "text", placeholder: "e.g. Ana's 20-year term", help: "left empty, it is called by its kind and who it covers", more: true },
   // which home a home or landlord policy insures (round 8 batch 6, landlord-2 and landlord-7: the pages paired them by list order)
-  homes.length ? { key: "accountId", label: "Which home", type: "select", options: [{ value: "", label: "Not tied to one home" }, ...homes.map((a) => ({ value: a.id, label: a.name || "Home" }))], help: "the home on Net worth this policy insures" } : null,
-  { key: "personId", label: "Who it covers", type: "select", options: [{ value: "", label: "Household / everyone" }, ...people.map((p) => ({ value: p.id, label: p.name }))] },
-  { key: "insurer", label: "Insurer", type: "text", placeholder: "the company" },
-  { key: "benefit", label: "What it pays", type: "money", min: 0, help: "life: the death benefit; disability and care: the monthly benefit; home and landlord: the dwelling coverage; auto and umbrella: the liability limit; health: the out-of-pocket maximum" },
-  { key: "premium", label: "Premium", type: "money", min: 0, help: "what you pay each time" },
-  { key: "period", label: "How often", type: "select", options: PERIOD_OPTIONS.filter((o) => o.value !== "once") },
-  { key: "endDate", label: "Ends", type: "date", help: "term life: the last day of the term" },
-  { key: "renewalDate", label: "Renews", type: "date", help: "the next renewal, for policies that renew each year" },
-  { key: "cashValue", label: "Cash value", type: "money", min: 0, help: "whole or universal life only: from the latest statement" },
-  { key: "throughWork", label: "Through an employer (ends with the job)", type: "checkbox" },
-  { key: "notes", label: "Notes", type: "textarea", rows: 2 },
+  homes.length ? { key: "accountId", label: "Which home", type: "select", options: [{ value: "", label: "Not tied to one home" }, ...homes.map((a) => ({ value: a.id, label: a.name || "Home" }))], help: "the home on Net worth this policy insures", more: true } : null,
+  { key: "insurer", label: "Insurer", type: "text", placeholder: "the company", more: true },
+  { key: "premium", label: "Premium", type: "money", min: 0, help: "what you pay each time", more: true },
+  { key: "period", label: "How often", type: "select", options: PERIOD_OPTIONS.filter((o) => o.value !== "once"), more: true },
+  { key: "endDate", label: "Ends", type: "date", help: "term life: the last day of the term", more: true },
+  { key: "renewalDate", label: "Renews", type: "date", help: "the next renewal, for policies that renew each year", more: true },
+  { key: "cashValue", label: "Cash value", type: "money", min: 0, help: "whole or universal life only: from the latest statement", more: true },
+  { key: "throughWork", label: "Through an employer (ends with the job)", type: "checkbox", more: true },
+  { key: "notes", label: "Notes", type: "textarea", rows: 2, more: true },
 ].filter(Boolean);
 
 export function render(root, ctx) {
@@ -36,8 +39,7 @@ export function render(root, ctx) {
   if (d.count === 0) {
     root.append(ui.h("section", { class: "card accent hero" },
       ui.h("h1", {}, "What protects you?"),
-      ui.h("p", { class: "lede" }, "List every insurance policy: life, disability, long-term care, health, home, car, umbrella. With them on file the plan can tell whether a death, an illness or a lawsuit would sink it, and what each one costs you a year."),
-      ui.h("p", { class: "muted small" }, "The policy's declarations page or the insurer's app has every figure the form asks for. Coverage through work counts too: it is in your benefits portal."),
+      ui.h("p", { class: "lede" }, "Add each policy, and the plan can tell whether a death, an illness or a lawsuit would sink it."),
     ));
   } else {
     root.append(ui.card(null, ui.row(
@@ -58,7 +60,9 @@ export function render(root, ctx) {
     formHost.append(ui.h("div", {},
       ui.h("h2", {}, editing ? `Edit ${editing.name}` : "Add a policy"),
       (() => { const f = ui.form(FIELDS(people, homes), { accountId: "", ...values }, (v) => {
-        const clean = { name: v.name.trim(), kind: v.kind, personId: v.personId || "", insurer: (v.insurer ?? "").trim(), benefit: v.benefit ?? 0, premium: v.premium ?? 0, period: v.period || "monthly", endDate: v.endDate || "", renewalDate: v.renewalDate || "", cashValue: v.kind === "whole" ? (v.cashValue ?? 0) : null, throughWork: !!v.throughWork, notes: v.notes ?? "" };
+        const who = people.find((p) => p.id === v.personId)?.name;
+        const autoName = `${KINDS[v.kind]?.label ?? "Policy"}${who ? ` for ${who}` : ""}`;
+        const clean = { name: String(v.name ?? "").trim() || (editing?.name ?? autoName), kind: v.kind, personId: v.personId || "", insurer: (v.insurer ?? "").trim(), benefit: v.benefit ?? 0, premium: v.premium ?? 0, period: v.period || "monthly", endDate: v.endDate || "", renewalDate: v.renewalDate || "", cashValue: v.kind === "whole" ? (v.cashValue ?? 0) : null, throughWork: !!v.throughWork, notes: v.notes ?? "" };
         if (!clean.name) return;
         // "Which home": kept on a home or landlord policy only, and only when one is picked
         const home = HOME_KINDS.includes(v.kind) && v.accountId ? v.accountId : null;
@@ -71,7 +75,7 @@ export function render(root, ctx) {
           else p.insurance.policies.push(put({ id: ui.uid() }));
         });
         editing = null;
-      }, { submitLabel: editing ? "Save changes" : "Add policy", resetAfter: !editing, onCancel: (editing || d.count > 0) ? () => { editing = null; showForm = false; drawForm(); } : null });
+      }, { moreOpen: editing ? undefined : false, submitLabel: editing ? "Save changes" : "Add this policy", resetAfter: !editing, onCancel: (editing || d.count > 0) ? () => { editing = null; showForm = false; drawForm(); } : null });
         // "Which home" shows only for a home or landlord policy
         const kind = f.querySelector('[name="kind"]'), which = f.querySelector('[name="accountId"]')?.closest("label");
         const show = () => { if (which) which.style.display = HOME_KINDS.includes(kind?.value) ? "" : "none"; };

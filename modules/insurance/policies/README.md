@@ -66,3 +66,11 @@ Review 2026-11-06 (round 7): the cover tile for the unnamed first adult ("Me") r
 
 ## Follow-up, 2026-11-07 (workflow wfu1; tests `tests/followups-*.test.mjs`)
 - `pairHomes` tie-break: a landlord policy that names two homes of the same name goes to the one rented out, and a policy named for a paired home is still free for another unpaired home of that name.
+
+## First view (usability review 2026-11-26, p10-01)
+
+With no policy the hero is "What protects you?" and one sentence; the add form shows three boxes, "What kind of
+insurance?", "Who is covered?" and "What does it pay if the worst happens?", then the filled "Add this policy" (on the first
+screen at 390 px). The name (optional: left empty it is "<kind> for <person>", e.g. "Term life for Sam"), which home,
+insurer, premium, how often, ends, renews, cash value, through work and notes are under "More details (optional)", shut for
+a new policy, as on Legacy. The kind is a list, not chips (ten kinds do not fit chips on a phone).
