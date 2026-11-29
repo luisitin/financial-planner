@@ -413,7 +413,7 @@ ui.form(fields, { rate: isGuess(ctx.plan, path) ? null : d.rate }, (values, meta
 A page whose figures rest on guessed sections opts in to the grey note with `restsOn: ["expenses", "accounts"]` in its
 manifest; the shell then draws one muted row ("Some of this uses our guesses: ... ›") linking to the guesses page.
 When a save moves a guess shown on that page (its estimator's `page`), the shell adds "Our guess for <label> went from
-<old> to <new>." to the page's green notice (core/shell-words.js `movedWords`); a guess shown on another page is not said.
+<old> to <new>." to the page's green notice (core/shell-words.js `movedWords`); a guess shown on another page is not said. A page that rewrites its own guess in the same save (Debts, Income, Expenses today) leaves the shell nothing to name, so its line stays the plain one.
 `npm run check` also greps `core/estimate`, `core/math` and every `estimators/` folder for purity, checks the merged
 registry, and validates `modules/overview/guesses/coverage.js` (every input a layperson may not know, and how a blank
 is handled).

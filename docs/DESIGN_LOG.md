@@ -7,6 +7,167 @@ Written by the design-review loop (`.claude/skills/design-review/SKILL.md`, laun
 Format for an entry:
 
 ```
+## 2026-11-26  Dashboard: one start on a new phone (j2-F05, p1-04)
+Finding: a new phone saw six numbered, tappable setup rows competing with the one button, and "Set up my plan" opened a second welcome screen.
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: a plain preview with no numbers and no links ("Your plan will show": four lines, then one quiet line "Rough numbers are fine. Stop any time."), one filled "Set up my plan" that opens the first question directly; that question's own Back returns to the Dashboard (`?from=home`), not to a second welcome. A long filled label is balanced over two lines so its chevron is never alone.
+Changed: modules/overview/dashboard/view.js (WILL_SHOW, WILL_NOTE; the six-row list is not drawn while a filled button above names the next thing), modules/overview/setup/view.js (Back on question 1 with ?from=home).
+Rule: the Dashboard never draws a second walk beside the path; a preview of what is to come has no numbers and nothing to tap.
+
+## 2026-11-26  Dashboard: where the plan is kept (p1-21, j2-F04)
+Finding: a phone was told its plan is "on your own computer".
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: "It stays on this device; nothing goes to the cloud." (Get started's sentence); on a device connected to the PC (the pill says "Saved on your computer"): "It is kept on your own computer; nothing goes to the cloud."
+Changed: modules/overview/dashboard/view.js (PRIVACY, PRIVACY_PC, privacyWords).
+Rule: say where the plan really is for this device: "this device" when it keeps the plan itself, "your own computer" only when it is connected to the PC.
+
+## 2026-11-26  Dashboard: one decision when a figure is missing (p1-05)
+Finding: half-way through setup the Dashboard asked for the same missing spending three ways and carried a separate question card.
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: inside the where-you-stand card, "What you spend is missing." / "Typical for a household like yours: about $2,910 a month.", then right under it a filled "Type what you spend" (Get started's one-box spending question, whose Save returns to the Dashboard) and an outlined "Use $2,910 for now" ("Use the typical figure for now" while amounts are hidden; the guesses page's own writer, with Undo); the rows that wait on it are not drawn, and rows about other things come after the two buttons.
+Changed: modules/overview/dashboard/view.js.
+Rule: one missing figure is asked for once, where the person already looks, with its two answers together and never a count of what is missing; the button that says "type" lands on one box; rows that cannot be answered without it are not drawn.
+
+## 2026-11-26  Dashboard: rows on a phone (p1-03)
+Finding: a row's sentence was squeezed into a narrow column beside its figure on phones wider than 360 px.
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: below 520 px, title and figure on the first line and the sentence full width beneath; the title wraps on its own so the figure stays on the first line at the largest text.
+Changed: modules/overview/dashboard/view.js (its own style block).
+Rule: on a phone a status row is title and figure on one line, its sentence full width under them.
+
+## 2026-11-26  Dashboard: tiles say empty figures in words (p1-34)
+Finding: tiles showed "$0" and "0" for a near-empty plan and up to five lines of small print for a full one.
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: "Nothing" for nothing owed (or nothing owned), "None yet" / "Set one" for no goal, "None of it in cash or easy to sell", and "None yet" for an emergency fund with no cash; a word is drawn one size down, as a six-figure amount is; one short clause per tile ("3 behind", "Owned minus owed").
+Changed: modules/overview/dashboard/view.js, compute.js (goalsTileLine, words only).
+Rule: an empty figure is a word, never larger than the money beside it, and a tile keeps to one or two short small lines.
+
+## 2026-11-26  Dashboard: left over says only what it is after (p1-06)
+Finding: "$3,884 left over" stood beside "About $58,000 a year builds up ...", which cannot be added up from it.
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: "After tax, bills and saving." only; the year's sum stays on Next best action.
+Changed: modules/overview/dashboard/view.js.
+Rule: a figure's sentence never carries a second figure a reader cannot reconcile with it.
+
+## 2026-11-26  Dashboard: the retirement answer names its age (j3-01)
+Finding: "The money lasts" never said which stopping age it was about, and the age was the app's default nobody typed.
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: "The money lasts if you both stop at 65" / "if you stop at 65 and Bo at 62", and the same clause before a verdict that is not good: "If you stop at 65: check the numbers first", "If you stop at 67: small changes help"; "(our guess)" (never split over two lines) only while nobody typed an age, nobody answered Get started's ages question and Assumptions still has 65; no age when nobody is still working.
+Changed: modules/overview/dashboard/compute.js (retireAgeWords, withRetireAge), view.js.
+Rule: every retirement verdict says the stopping age it assumes, and marks it "(our guess)" only when nobody chose it.
+
+## 2026-11-26  Dashboard: what you own, mostly our guesses (j1-reveal-headline-guess)
+Finding: Riley's first big figure was $13,400 owned, $11,000 of it a car the app guessed, with no word on the tile.
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: when guesses are more than half of what you own, the tile's small line names it in two small lines at most: "Mostly your car: our guess, $11,000" (else "Mostly our guesses"), and Net worth beside it says "Mostly our guesses", not "Partly".
+Changed: modules/overview/dashboard/compute.js (ownGuessLine), view.js.
+Rule: a headline figure that is mostly our guess says so on its own tile, naming the guess.
+
+## 2026-11-26  Unmarried partners and tax (j2-F35)
+Finding: two adults who are partners, not married, were taxed as one Single return with both pays and one deduction ("owe about $5,744 in April", left-over about $660 a month low for invented Ana and Bo).
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: two Single returns where every pay names one of them (IRS Pub. 501, 2026 figures from irs.gov), and each one's own April from their own paychecks on every page that says April (fix round: Federal estimate, Withholding check, Quick answers, Estimated payments, Needs attention, Tax report, Your plan); where a pay names neither of them, no April figure anywhere and one "Say whose pay is whose" button.
+Changed: core/math/tax.js, taxes/federal (compute, known, minimum-tax, view, README), taxes/withholding, taxes/estimated, taxes/brackets, overview/quick, overview/alerts, reports/tax, household/people (no "change your filing status" for partners), overview/plan compute, overview/setup compute ("Not counted yet" row only when a pay names no one).
+Rule: never show one joint tax figure or one April verdict for people who file apart; say "You each file your own return", never "filing separately" (a married status) for people who are not married.
+
+## 2026-11-26  What to do next never hands back finished work (j1-plan-next-already-done)
+Finding: "Make a plan to pay off what you owe" stayed after the debt plan was saved.
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: a finished guide, or one whose plan is saved, leaves the list; a saved debt plan becomes the real-life act ("Pay $500 a month on Credit cards and Car loan: debt-free by March 2029").
+Changed: overview/setup standing().
+Rule: a next step is something still to do in real life, never a page already completed.
+
+## 2026-11-26  Your plan: order, rows on a phone, honest calm (j1-plan-layout, p1-30, p1-03, p1-01)
+Finding: answers came before "What to do next"; rows squeezed figure and sentence side by side; "Nothing urgent" beside three "Not worked out yet".
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: In short, then What to do next (three rows, each with one short line written for it, moves with an amount first), then the answers; below 520 px title and figure on one line, sentence full width beneath; headings follow their rows and a one-row group has none; "See our 1 guess"; when answers wait, say what they wait for and point at the filled button; with nothing to do but an amber or red answer, name that one ("This year's tax: ... $1,241 of it is past due").
+Changed: overview/plan view.js, compute.js, words.js.
+Rule: never say "nothing urgent" while an answer is missing or amber or red; a heading names only what is under it, and never repeats its only row.
+
+## 2026-11-26  Goals and dots tell the truth (j1-goals-on-track, j1-plan-dots, j2-F38, j3-01)
+Finding: "1 goal: all on track" for a fund with nothing going in; grey dots where the Dashboard showed colour; "behind" though the left-over could pay; the retirement verdict named no age.
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: no date and nothing going in is "not started: no monthly amount yet" with nothing saved, "nothing going in each month yet" with money in it (grey); one goal is named with its figures; dots take the Dashboard's status with a small "(our guess)" tag when the row rests partly on a guess and its sentence does not already say so; "behind" only when the left-over cannot cover it, else the move ("put $1,050 of the $1,245 you have left toward next home ...", or for several "the 3 with dates need about $1,664 more a month between them, and the $3,884 you have left covers it"); the retirement verdict names the stop age of whoever is still to stop work only ("The money lasts if you both stop at 65, the usual age"; nobody left, no age).
+Changed: overview/plan compute.js, words.js, view.js.
+Rule: green needs money going in; a verdict names the assumption it rests on, and only for people it still applies to.
+
+## 2026-11-26  One left-over figure (p1-06, j1-leftover-figures, j1-verdict-gate)
+Finding: "$3,884 left" beside "about $58,000 a year" could not be added up; the figure was rounded four ways; the answer was held back though the guesses' whole range agreed.
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: Your plan says only "after tax, bills and saving", rounded as the Dashboard rounds it (whole dollars; the nearest $10 while it rests on our guesses), names a saved debt extra once; "$600 a month" with "Even if you spend a good deal more than we guessed, some is still left." when it stays above $0 at both ends of the guesses, and What to do next then no longer says it "is not known yet". The Dashboard, Get started's done page and Next best action still hold it back (other tracks' files; proposed to the lead).
+Changed: overview/plan compute.js.
+Rule: show a figure resting on our guesses whenever the verdict is the same at both ends of their range.
+
+## 2026-11-26  Plain words for the match step (j1-words 1)
+Finding: "Check if Riley's job matches retirement saving" made a reader stop.
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: "Ask if Riley's employer adds money when Riley saves for retirement".
+Changed: overview/setup compute.js revealWords.
+Rule: say the act in the person's words, not the industry's ("match").
+
+## 2026-11-26  After Add or Remove, the changed row, never a blank screen
+Finding: j2-F25: after Add or Remove on a list page the screen was empty gray for most of a second (about five with a finger on the glass), with only the green line at its foot; on Expenses the "removed" line was then never on screen. The shell kept the old page height under the redrawn, shorter page.
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: when the page drawn again after a save is shorter than where the person stood, the borrowed room goes at once and the row the save added or changed (with its green line just above it when both fit) comes 12 px under the top bar; after a remove, the save's green line does. A page still working out its answer, or long enough for the place, keeps the old hold. An earlier save's bottom note goes once this save's own line can be read.
+Changed: core/place.js (before, afterSave, changedThing), core/app.js
+Rule: a save never leaves the screen blank; what changed is on screen within one frame.
+
+## 2026-11-26  Find a page: Best matches first
+Finding: j1-search-rank, j2-F41: "debt" listed Pay off debts 9th, under every page of "Assets and debts"; "car loan", "died", "widow", "large print" found nothing useful.
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: while a word is typed the menu first lists up to five "Best matches" (the title is the word, a plain phrase is the word, the title holds it, then a title starting with it or a phrase holding it; the path's pages first in each), then "By topic", ranked as the 2026-09-15 entry says. Plain phrases added in core/search.js PLAIN.
+Changed: core/search.js (bestMatches, PATH_PAGES, titleHit, PLAIN), core/app.js (buildNav)
+Rule: the page named for the word is never below a topic's other pages; a plain question people type is added to PLAIN, not to a manifest.
+
+## 2026-11-26  The topic Debt lists Debts; "Own and owe"
+Finding: j2-F20: the list of debts was only under "Assets and debts", not under "Debt".
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: a topic may list a page of another topic first (core/groups.js `also`); the menu's Debt lists Debts first (only the menu: All pages and Help would raise their first-view word count, which may only go down, and Help's list lives in a compute.js this track may not touch; while a word is typed Debts is listed once). "Assets and debts" reads "Own and owe" (rule 14: "what you own", not "assets"). "What you own and owe" was tried first: it wrapped to two lines in the 272 px menu and raised the first-view word counts of Settings and Help, which may only go down.
+Changed: core/groups.js, core/app.js (pagesInGroup)
+Rule: a page lives in one topic folder; a second topic may list it with `also`, never by moving it.
+
+## 2026-11-26  The way on is never a link to the page itself, never twice
+Finding: p2, p1-28: "Continue your plan: Enter what goes out ›" on Expenses linked to Expenses and did nothing; empty Overview pages showed "Set up my plan ›" twice.
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: on the page it names, the row reads "You are on the next step of your plan: enter what goes out." with no link; the row is hidden while the page's own filled button goes to the same address.
+Changed: modules/overview/guide/frame.js (wayOn, sameWay, contRow)
+Rule: one way on per page; it never points at the page it is on.
+
+## 2026-11-26  A moved guess is named, or not said
+Finding: j2-F26: "1 of our guesses moved with it." after every add, save and remove named nothing.
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: only a guess shown on the page saved is said, by name with its old and new figure ("Our guess for groceries went from $620 a month to $640 a month."); a guess shown elsewhere is not said here.
+Changed: core/shell-words.js (movedWords), core/app.js, docs/CONVENTIONS.md
+Rule: the shell never says a count of changes it does not name.
+
+## 2026-11-26  A step of the path: one name, one slim strip
+Finding: j2-F31, j1-step-names, p1-23, j2-F32, j2-F46, j1-guide-toast: each step had three names ("Your month", "Expenses", "See what's left each month"); its card took a quarter of the first screen; two filled buttons with a form open; "Show me where" pinned the whole task to the bottom.
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: one strip, "Step 2 of 8 · Your month" with its track (about 30 px; 76 px with its row of links, 126 px at 320 px with Largest text where the links wrap), and only when wanted one row of two text links on one baseline; the step's name in the strip, the bottom card, the top bar and the All steps list (the longer line under the next step only); what to do said once, in the bottom card, with a waiting step's 44 px "Add it ›" (not again in the strip); Next outlined only while another filled button of the page is on the screen with it, measured as the person scrolls (an always-open form far above leaves Next filled); "Show me where" only while the place is below the first screen, with a note of at most 12 words just under the top bar that leaves after 5 s or at the first scroll ("our guess" named only where a row carries the mark).
+Changed: modules/overview/guide/frame.js (pathMode, showTarget, SAY_AT), core/app.js (frame.title), qa/flows/path-walk.js (selector)
+Rule: a step has one name everywhere; nothing about the path is fixed to the bottom of the screen; the strip stays under about 80 px.
+
+## 2026-11-26  Typing left behind is said on the next page
+Finding: j2-F40: leaving by Next with a half-typed add form said nothing and the entry was not in the plan.
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: leaving forward with a typed, unsaved form, the next page opens with one amber line, "Piano lessons ($90) on Your month was not added.", and "Go back and add it ›" (Back when just behind; the typing is put back) and "Let it go" ("Dropped. Nothing was added."). An edit names its row or box ("Mortgage payment: your change to $55 was not saved."; "Dropped. Mortgage payment stays as it was."). A form whose button saves nothing (a calculator's "See the answer", "Compare", "Work it out") is not said. One tap on Next leaves: the old red "tap again" warning stays only for boxes outside a form, which nothing carries. Back, Forward and a reload never show it.
+Changed: core/place.js (unsavedOn, typedSummary, shortName, forgetPage), core/shell-words.js (unsavedWords, droppedWords, SAVES), core/app.js, modules/overview/guide/frame.js (the guard)
+Rule: typing that would have gone into the plan is never lost silently, and is said once.
+
+## 2026-11-26  A save's line is said once
+Finding: j3-09: after Save settings the same 23-word sentence was on screen twice, the green line (first line under the top bar) and the bottom note.
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: a save's line partly under the top bar is brought to 12 px under it and no bottom note is drawn; a line too tall for that leaves a one-word bottom note, "Saved.". (A scroll-margin on .notice in core/ui/base.css would do the first part for every scroll; that file is not this track's.)
+Changed: core/app.js, core/shell-words.js (SAVED_SHORT)
+Rule: the same sentence is never on the screen twice.
+
+## 2026-11-26  Text size in the menu
+Finding: j4-01: larger text was five taps and a 1,400 px scroll away (System > Settings > Screen).
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: right under "Hide amounts" (not at the menu's foot: the hide row moved to the top for the same reason on 2026-11-13), one quiet row "Aa Text size  A A A", each "A" drawn at the size it gives, Settings' own names as what a screen reader says, the size in use marked, one line at 390 px (two at 320 px with Largest), the same device setting; the menu stays open so the change is seen. Search "large print", "font", "hard to read" finds Settings.
+Changed: core/app.js (textRow, its style inside the row and scoped to .nav-text), core/shell-words.js (TEXT_ROW)
+Rule: the sizes have one name everywhere (Usual, Larger, Largest); a choice for this phone only never touches the plan.
+
 ## 2026-11-26  The first ten minutes: the seven questions fit a phone, forgive more, and keep Continue in sight
 Finding: on a 390 x 844 phone Continue was below the first screen on most question screens (7 of 39 measured cases for the invented Riley and Ana and Bo had it on the first screen); "one question at a time" ran to two or three screens; a letter in a money box was dropped in silence ("8o000" became $8,000); typing pay switched off the assumed "A year"; Finish later asked first and scrolled its own button away; the mortgage's tax-and-insurance question left untapped counted as "No" (the payoff moved eight years); the first answer screen cheered over "not yet" tiles and put Next a screen and a half down (reviews j1, j2, p1, 2026-11-26).
 Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
