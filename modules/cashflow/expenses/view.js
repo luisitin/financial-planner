@@ -36,6 +36,30 @@ export function splitShares(mustPay, couldCut) {
 /** The words of a tile's bar for a screen reader: "82% of your month". */
 export const tileShareWords = (pct) => `${pct}% of your month`;
 
+/**
+ * The payments compute counts from the Debts page, as rows of the list (uc-c2 item 1): compute's own `fromDebts` by name, or,
+ * when a filed loan line covers part and compute counts only the rest (`debtFromDebts` with no names), one row for that rest.
+ * -> [{ id, name, monthly, icon, guessed }]. Pure: reads the plan and compute's answer only.
+ */
+export function debtLines(plan, d) {
+  const acc = (id) => (plan.accounts ?? []).find((a) => a.id === id);
+  const det = (id) => (plan.debts ?? []).find((x) => x.accountId === id);
+  if (d.fromDebts?.length) return d.fromDebts.map((x) => {
+    const t = det(x.id);
+    return { id: x.id, name: x.name, monthly: x.monthly, icon: acc(x.id)?.type === "mortgage" ? "\u{1F3E0}" : "\u{1F4B3}", guessed: typeof t?.id === "string" && isGuess(plan, `debts[${t.id}].minPayment`) };
+  });
+  if (d.debtFromDebts > 0.005) return [{ id: "debts-rest", name: "Other loan payments", monthly: d.debtFromDebts, icon: "\u{1F4B3}", guessed: false }];
+  return [];
+}
+/** What the list adds up to: { lines (counted this month), monthly (the headline's figure), notNow (ended, not yet, one time) }. */
+export function linesTotal(d, debtRows = []) {
+  const counted = d.items.filter((x) => x.active && x.period !== "once").length;
+  return { lines: counted + debtRows.length, monthly: d.monthly, notNow: d.items.length - counted };
+}
+export const linesWords = (n) => `${n} ${n === 1 ? "line" : "lines"}`;
+/** "13 lines, $5,826 a month", and ", and 1 not counted now" for rows that are ended, not started yet or one time. */
+export const totalWords = (t, money) => `${linesWords(t.lines)}, ${money(t.monthly)} a month${t.notNow ? `, and ${t.notNow} not counted now` : ""}`;
+
 const FIELDS = [
   // (no grey example in the box, smart guesses C6: grey means counted; the example is the help line)
   { key: "name", label: "What is it", type: "text", required: true, help: "for example, rent" },
@@ -355,7 +379,6 @@ export function render(root, ctx) {
         ui.h("span", { class: "st amount" }, ui.h("div", {}, fmt.money(c.monthly, cur)), ui.h("div", { class: "muted small" }, b.ours ? `a month \u00b7 our guess` : b.bank ? `a month \u00b7 from your bank` : `a month \u00b7 ${c.percent}%`)),
       ); })),
       // a payment kept only on the Debts page is counted, and said by name, so the total is never short of it
-      d.fromDebts?.length ? ui.h("p", { class: "muted small", style: { margin: "10px 0 0" } }, `Counted from the Debts page, as no expense here is ${d.fromDebts.length === 1 ? "its" : "their"} payment: ${d.fromDebts.map((x) => `${x.name} ${fmt.money(x.monthly, cur)} a month`).join(", ")}. `, ui.h("a", { href: "#/balance/liabilities", class: "ex-link" }, "Debts \u203a")) : null,
     ));
   }
   // the before-tax "you spend more than comes in" gives way to the after-tax figure the tile shows, whichever way it falls
@@ -417,6 +440,19 @@ export function render(root, ctx) {
       else if (x.endDate) bits.push(`until ${fmt.date(x.endDate)}`);
       return bits.join(" · ");
     };
+    // the payments the month counts from the Debts page (j2-F18, p2-expenses-total-not-list): a read-only row each at the top of
+    // the list, drawn like the others, so the list adds up to the headline. No figure changes: these are compute's own fromDebts.
+    const debtRows = debtLines(plan, d);
+    const debtLi = (x) => ui.h("li", { class: "ex-debt" },
+      ui.h("a", { href: "#/balance/liabilities", class: "ex-row-link", "aria-label": `${x.name}, ${fmt.money(x.monthly, cur)} a month, from your Debts page. Change it on Debts` },
+        ui.h("span", { class: "ic" }, x.icon),
+        ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, x.name), ui.h("div", { class: "d" }, x.guessed ? "from your Debts page · our guess" : "from your Debts page")),
+        ui.h("span", { class: "st amount" }, ui.h("div", {}, fmt.money(x.monthly, cur)), ui.h("div", { class: "muted small" }, "a month"), ui.h("div", { class: "muted small" }, "Change on Debts \u203a"))));
+    // the list ends with what it adds up to, the headline's own figure: "13 lines, $5,826 a month"
+    const totalLine = () => {
+      const t = linesTotal(d, debtRows);
+      return ui.h("p", { class: "ex-total" }, ui.h("strong", {}, totalWords(t, (v) => fmt.money(v, cur))));
+    };
     const rows = [...d.items].sort((a, b) => Number(b.active) - Number(a.active) || b.monthly - a.monthly);
     // the numbers drawn (F-024): with one bill per kind there is no "Where it goes", so each bill counted in the month has
     // its share of the month as a bar under its line (the same bar; a figure of ours in the calm colour). Never both sets.
@@ -430,26 +466,27 @@ export function render(root, ctx) {
       return bar ? ui.h("div", { style: { margin: "6px 0 0" } }, bar) : null;
     };
     foldBody.append(ui.h("section", { class: "ex-sec ex-list" },
-      ui.h("ul", { class: "page-list" }, rows.map((x) => ui.h("li", { role: "button", tabindex: "0", style: { cursor: "pointer", opacity: x.active ? 1 : 0.6 },
+      ui.h("ul", { class: "page-list" }, debtRows.map(debtLi), rows.map((x) => ui.h("li", { role: "button", tabindex: "0", style: { cursor: "pointer", opacity: x.active ? 1 : 0.6 },
         onClick: () => { editing = plan.expenses.find((y) => y.id === x.id); showForm = true; openFold(); drawForm(); formHost.scrollIntoView({ behavior: "smooth", block: "start" }); },
         onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } } },
         ui.h("span", { class: "ic" }, x.icon),
         ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, x.name, x.active ? null : ui.h("span", { class: "pill" }, x.upcoming ? "not yet" : "ended")), ui.h("div", { class: "d" }, sub(x)), shareBar(x)),
         ui.h("span", { class: "st amount" }, !x.active ? ui.h("div", { class: "muted" }, x.upcoming ? "not yet" : "ended") : ui.h("div", {}, x.period === "once" ? fmt.money(x.amount, cur) : fmt.money(x.monthly, cur)), !x.active ? null : ui.h("div", { class: "muted small" }, x.period === "once" ? "one time" : "a month"), ui.h("div", { class: "muted small" }, "Edit \u203a")),
       ))),
+      totalLine(),
       ui.h("p", { class: "muted small" }, d.guessedMonthly > 0 ? "Tap an expense to change it. Our guesses fill in what you haven't typed; as you type yours, the rest may adjust so the month stays near what households like yours spend in all." : "Tap an expense to change it."),
       formHost,
     ));
     // the answer's parts, as rows of one card under it (p2-expenses-folds-look): "Just one number", then the list
     const mp = monthPart();
-    const card = parts(ctx, mp, { id: "bills", kind: "item", title: "See or change each bill", says: `${d.count} ${d.count === 1 ? "bill" : "bills"}`, open: billsOpen, body: foldBody });
+    const card = parts(ctx, mp, { id: "bills", kind: "item", title: "See or change each bill", says: linesWords(linesTotal(d, debtLines(plan, d)).lines), open: billsOpen, body: foldBody });
     fold = card?.querySelector?.('[data-part="bills"]') ?? [...(card?.querySelectorAll?.("details") ?? [])].at(-1) ?? null;
     root.append(out, card);
   } else {
     formCard.append(out, formHost);
     root.append(formCard);
   }
-  root.append(ui.h("style", {}, "[data-page='cashflow/expenses'] .st.amount { text-align: right; } [data-page='cashflow/expenses'] .ex-sec h3 { margin: 4px 0 0; font-size: var(--fs); } [data-page='cashflow/expenses'] .ex-link { display: inline; padding: 14px 4px; margin: -14px 0; }"));
+  root.append(ui.h("style", {}, "[data-page='cashflow/expenses'] .st.amount { text-align: right; } [data-page='cashflow/expenses'] .ex-sec h3 { margin: 4px 0 0; font-size: var(--fs); } [data-page='cashflow/expenses'] .ex-row-link { display: flex; gap: 12px; align-items: flex-start; width: 100%; color: inherit; text-decoration: none; min-height: 44px; } [data-page='cashflow/expenses'] .ex-total { margin: 4px 0 0; text-align: right; }"));
   // opened at one expense: its form open and in view (the page scrolls itself, so the shell's "start at the top" gives way)
   if (askedEdit) { editing = askedEdit; showForm = true; openFold(); drawForm(); formHost.scrollIntoView({ block: "start" }); }
 }

@@ -311,7 +311,7 @@ test("C3 verify: the bank card's notice names what was written (one row, a new b
 test("part 3: plain words on the first screen: no hard word in this page's view or compute strings", () => {
   const strip = (t) => t.replace(/^\s*\/\/.*$/gm, "").replace(/\/\*[^]*?\*\//g, "");
   const view = strip(fs.readFileSync(fileURLToPath(new URL("./view.js", import.meta.url)), "utf8"));
-  for (const w of ['once prices rise', 'See or change each bill', 'ex-link']) assert.ok(view.includes(w), w);
+  for (const w of ['once prices rise', 'See or change each bill', 'ex-row-link']) assert.ok(view.includes(w), w);
   for (const w of ['after inflation']) assert.ok(!view.includes(w), w);
 });
 

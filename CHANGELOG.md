@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- [design:claude-b] Expenses: the list now adds up to the figure at the top. Each loan payment counted from your Debts page is a row of its own ("Car loan · from your Debts page · $350 a month · Change on Debts"), and the list ends "11 lines, $2,710 a month" (the invented renter with card debt: four Debts rows now explain the $670 the rows used to leave out).
 - [design:claude-b] Expenses: "Set your month in one number" and "See or change each bill" are now two quiet rows of one card under the answer, with their contents inside the card; the first is called "Just one number".
 - [design:claude-b] Life insurance: on a step of the plan path "More on this" is one shut row, so the way on stays near the top; off the path it asks "What else could go wrong?" and leads to Stress tests. Its two folds are drawn like every other.
 - [design:claude-b] The last folds written by hand now behave like every other: "What this answer rests on" on Will the money last? opens with the Settings tick "Show how answers are worked out" and stays as you left it on this phone; "More settings" there and "All the numbers" on Assumptions are drawn the same way. Same words, same figures.
