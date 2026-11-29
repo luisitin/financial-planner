@@ -221,3 +221,20 @@ test("item 11: Mortgage and Refinance end with More on this, each row a question
   assert.match(r.text(), /More on this What would paying the mortgage faster save\? Mortgage › How would a lender see my debts\? What lenders see ›/);
   for (const [pg, self] of [[m, "#/debt/mortgage"], [r, "#/debt/refinance"]]) assert.ok(!pg.root.all().some((e) => e.tagName === "A" && e.getAttribute("href") === self));
 });
+
+// ---- items 9 and 12: Credit cards says the one instruction first; the 0% move names its example -------------------------------
+test("items 9 and 12: Credit cards leads with which card to pay first; a card's row is name and amount; the 0% example is called one", async () => {
+  const pg = await renderPage(new URL("../modules/debt/credit-cards/view.js", import.meta.url).href, renterDebtPlan(), T);
+  const hero = textOf(pg.root.querySelector(".hero"));
+  assert.match(hero, /^Put extra money on the Visa card first: it costs the most \(29%\)\. \$9,800 on 3 cards\. About \$\d+ a month goes to interest\. You use 85% of your card limits\.$/);
+  assert.ok((hero.match(fmtFIG) ?? []).length <= 4, hero);
+  const row = pg.root.all().find((e) => e.tagName === "LI" && e.querySelector?.(".rec-title") && textOf(e.querySelector(".rec-title")) === "Visa card");
+  assert.equal(textOf(row.querySelector(".rec-value")), "$4,500");
+  assert.match(pg.text(), /0% transfer \(an example: 15 months, 3% fee\): saves about/);
+  const tr = pg.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "transfer");
+  assert.equal(textOf(tr.querySelector(".fold-status")), "15 months, 3% fee", "the shut row says the example it uses");
+  assert.match(textOf(tr), /These figures use an example: 15 months at 0% and a 3% fee, a common offer\. Type the offer you have below\./);
+  const own = renterDebtPlan(); own.debtPlan = { ...(own.debtPlan ?? {}), transfer: { months: 18, feePct: 0.04 } };
+  const typed = await renderPage(new URL("../modules/debt/credit-cards/view.js", import.meta.url).href, own, T);
+  assert.ok(!/an example/.test(typed.text()), "an offer typed is the person's, not an example");
+});

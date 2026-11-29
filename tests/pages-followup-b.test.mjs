@@ -128,7 +128,8 @@ test("credit cards: extra money goes where Pay off debts puts it; a card name re
   const p = renterDebtPlan();
   p.debts.find((x) => x.accountId === "setup-owe-car-loan").rate = 0.32;
   const t = await pageText(view, p, "2026-11-06", { computeOf });
-  assert.match(t, /Put extra money on the Car loan first: it costs the most \(32%\), more than any card\. It is not one of the 3 cards here; Pay off debts shows the full order\./);
+  // (d2 item 9: the headline is the instruction, the cards' total in the one lede under it, then this line)
+  assert.match(t, /Put extra money on the Car loan first: it costs the most \(32%\), more than any card\. \$9,800 on 3 cards\. [^.]*\.( You use \d+% of your card limits\.)? It is not one of the 3 cards here; Pay off debts shows the full order\./);
   assert.ok(!/Put extra money on the Visa card/.test(t));
   const pay = payoff(p, { today: "2026-11-06" });
   assert.equal([...pay.debts].sort((a, b) => b.rate - a.rate)[0].name, "Car loan", "Pay off debts puts the loan first too");

@@ -122,11 +122,11 @@ test("review D2: no counselor card for a household that pays its card in full wi
 test("review UX: one word for the bank's figure, the reason in the line, what keeping the payment saves, a missing minimum said", async () => {
   const t = await cardsPage(renterCards(), "2026-11-06");
   // the rate is in the pill (20% or more): not again in the detail line
-  assert.match(t, /Visa card 90% of limit 29\.0% minimum this month \$150 · limit \$5,000/);
+  assert.match(t, /Visa card \$4,500 90% of limit 29% interest minimum this month \$150 · limit \$5,000/);   // d2 item 9: name and amount on the first line; d2-P18: the rate as typed, with its word
   assert.match(t, /If you pay only the minimum \(it gets smaller as you owe less\): about 16 to 19 years and \$8,900 to \$9,700 of interest\./);
   // $8,933 - $3,610 = $5,323 and $9,661 - $3,610 = $6,051 less
   assert.match(t, /Keep paying \$150 even when the minimum drops: done in 4 years 7 months, \$3,610 of interest, about \$5,300 to \$6,100 less\./);
-  assert.match(t, /0% transfer: saves about \$931 over 15 months if you are approved and pay \$309 a month\./);
+  assert.match(t, /0% transfer \(an example: 15 months, 3% fee\): saves about \$931 over 15 months if you are approved and pay \$309 a month\./);
   assert.ok(!/Paying only what the bank asks|a month required/.test(t), t);
   // no minimum typed: never "$0 a month required"
   const p = renterCards(); p.debts[0].minPayment = 0;
@@ -186,7 +186,7 @@ test("F3: each card's transfer saving is worked at payToClear, the payment its l
   assert.ok(byName("Visa card").atClear.saves < byName("Visa card").saves);
   // the page says the same figure
   const t = await cardsPage(renterDebtPlan(), "2026-11-06");
-  assert.match(t, /0% transfer: saves about \$931 over 15 months if you are approved and pay \$309 a month\./);
+  assert.match(t, /0% transfer \(an example: 15 months, 3% fee\): saves about \$931 over 15 months if you are approved and pay \$309 a month\./);
   assert.match(t, /saves about \$523 over 15 months if you are approved and pay \$227 a month/); assert.match(t, /saves about \$374 over 15 months if you are approved and pay \$137 a month/);
   // a card whose minimum is more than payToClear: worked at the minimum, which the line then names
   const p = renterCards(); p.debts.find((x) => x.accountId === "visa").minPayment = 500;
@@ -206,7 +206,7 @@ test("F6: each card folds its other ways (keep the payment up, a 0% transfer) in
   assert.ok(more.every((m) => m.tagName === "DETAILS" && !m.hasAttribute("open")), "closed by default: three cards, none is plainly the best move");
   assert.ok(more.every((m) => /Pay more, or move this balance to a 0% card/.test(m.textContent)));
   // each fold holds that card's two lines; the counselor card and the offer are folded cards, nothing removed
-  assert.ok(more.every((m) => /Keep paying \$/.test(m.textContent) && /0% transfer: saves about/.test(m.textContent)));
+  assert.ok(more.every((m) => /Keep paying \$/.test(m.textContent) && /0% transfer \(an example: 15 months, 3% fee\): saves about/.test(m.textContent)));
   const t = r.text();
   for (const w of ["If payments are too much", "nfcc.org", "Moving a balance to a 0% card", "Use these numbers", "Promotional 0% months", "Clearing all three in 15 months takes about $673 a month"]) assert.ok(t.includes(w), w);
   assert.equal(r.root.querySelectorAll("details").filter((d) => d.hasAttribute("open")).length, 0);

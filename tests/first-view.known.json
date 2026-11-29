@@ -17,7 +17,7 @@
   "cashflow/forecast": {"plan":{"words":220,"figs":26,"boxes":2}},
   "cashflow/income": {"plan":{"figs":21}},
   "cashflow/paycheck": {"plan":{"words":360,"figs":30}},
-  "debt/credit-cards": {"plan":{"words":280,"figs":36}},
+  "debt/credit-cards": {"plan":{"words":280,"figs":35}},
   "debt/mortgage": {"plan":{"boxes":2}},
   "debt/refinance": {"plan":{"boxes":4}},
   "estate/digital": {"empty":{"words":170}},

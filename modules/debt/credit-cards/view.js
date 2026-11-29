@@ -7,6 +7,7 @@ import { compute } from "./compute.js";
 import { ISSUER_FLOORS, ISSUER_SHARE } from "../../../core/math/payoff.js";
 import { part, parts, rest, links } from "../../../core/ui/more.js";
 import { headlineOf as scoreHeadline } from "../credit-score/compute.js";
+import { rateText } from "../../balance/liabilities/view.js";
 
 let pending = null;   // confirmation kept across the shell re-render
 const SCORE = { href: "#/debt/credit-score", ask: "What is my credit score?" };
@@ -55,11 +56,13 @@ export function render(page, ctx) {
     if (!b || !c.trap || !(c.minPayment > 0) || c.paying || ["full", "floor", "below-interest"].includes(b.kind) || !Number.isFinite(c.trap.months) || !(c.trap.months < b.quick.months)) return null;
     return `Keep paying ${money(c.minPayment)} even when the minimum drops: done in ${monthsText(c.trap.months)}, ${money(c.trap.interest)} of interest, about ${range(roughMoney(b.quick.interest - c.trap.interest), roughMoney(b.slow.interest - c.trap.interest))} less.`;
   };
+  // the 0% move's months and fee are an example until the person types the offer they have (d2 item 12, p4-zero-card-two-defaults)
+  const example = !plan.debtPlan?.transfer;
   // the rate is in the pill from 20%: not again here; a minimum not typed is said, never "$0 a month required"
-  const detailLine = (c) => !c.hasDetail ? "add the rate and payment on the Debts page" : [c.rate !== null && c.rate >= 0.2 ? null : fmt.pct(c.rate, 1),
+  const detailLine = (c) => !c.hasDetail ? "add the rate and payment on the Debts page" : [c.rate !== null && c.rate >= 0.2 ? null : `${rateText(fmt, c.rate)} interest`,
     c.minPayment > 0 ? `minimum this month ${money(c.minPayment)}` : "minimum not entered yet (Debts page)", c.limit ? `limit ${money(c.limit)}` : null].filter(Boolean).join(" · ");
   const transferLine = (c) => !c.transfer || c.bank?.kind === "full" || !(c.transfer.interestNow >= 0.5) ? null : c.transfer.atClear.saves > 0
-    ? `0% transfer: saves about ${money(c.transfer.atClear.saves)} over ${c.transfer.promoMonths} months if you are approved and pay ${money(c.transfer.atClear.pay)} a month.`
+    ? `0% transfer${example ? ` (an example: ${c.transfer.promoMonths} months, ${fmt.pct(d.feePct, 0)} fee)` : ""}: saves about ${money(c.transfer.atClear.saves)} over ${c.transfer.promoMonths} months if you are approved and pay ${money(c.transfer.atClear.pay)} a month.`
     : `0% transfer: does not pay; the fee is more than the ${money(c.transfer.atClear.interest)} of interest.`;
 
   const bestIsTransfer = (c) => !!c.carried && !!c.transfer?.atClear && c.transfer.atClear.saves > 0 && d.cards.filter((x) => x.carried && x.transfer?.atClear?.saves > 0).length === 1;
@@ -70,6 +73,8 @@ export function render(page, ctx) {
     const pays = !!c.transfer?.atClear && c.transfer.atClear.saves > 0;
     const title = keep && tr && pays ? "Pay more, or move this balance to a 0% card" : keep ? "Keep paying more" : pays ? "Move this balance to a 0% card" : "Moving to a 0% card does not pay";
     // one part per card (kind "item", titled for what it holds), outlined by this page's scoped .cc-more (pinned by the tests)
+    // (no status beside a card's row, on any card: its title says what is in it, and the first view keeps to its words and
+    // figures; d2-P18 asked for a status on each or none on any)
     const el = part(ctx, { id: `card-${c.id}`, kind: "item", title, open: bestIsTransfer(c) && tr ? true : undefined,
       body: [keep ? ui.h("div", { class: "d", style: { color: "var(--text)" } }, keep) : null, tr ? ui.h("div", { class: "d", style: { color: "var(--text)" } }, tr) : null] });
     el.className = `${el.className} cc-more`;
@@ -93,24 +98,32 @@ export function render(page, ctx) {
   let payoffDebts = [];
   try { payoffDebts = ctx.computeOf?.("debt/payoff", { today: fmt.today() })?.debts ?? []; } catch { payoffDebts = []; }
   const dearer = first ? dearerLoan(payoffDebts, d.cards, first.rate) : null;
+  // the one instruction first (d2 item 9, p4-cards-hero-long): which card gets extra money; at most three figures in the hero, the
+  // card limits in use one quiet row below
+  const pctOf = (r) => fmt.pct(r, Math.round(r * 1000) % 10 ? 1 : 0);
+  const order = dearer ? `Put extra money on ${loanPhrase(dearer.name)} first: it costs the most (${pctOf(dearer.rate)}), more than any card.` : first ? `Put extra money on ${cardPhrase(first.name)} first: it costs the most (${pctOf(first.rate)}).` : null;
+  const total = `${fmt.money(d.totalBalance, cur)} on ${d.count} card${d.count === 1 ? "" : "s"}`;
   root.append(ui.h("section", { class: "card accent hero" },
-    ui.h("h1", {}, `${fmt.money(d.totalBalance, cur)} on ${d.count} card${d.count === 1 ? "" : "s"}`),
+    ui.h("h1", {}, order ?? total),
     // interest only on balances carried: a card paid in full each month is charged none (round 8 review, 2026-11-06)
-    ui.h("p", { class: "lede" }, `${carriedInterest >= 0.5 ? `About ${fmt.money(carriedInterest, cur)} a month goes to interest. ` : ""}${d.utilisation !== null ? `You use ${fmt.pct(d.utilisation, 0)} of your cards' combined credit limits; under 30% is what lenders like to see.` : "Add each card's credit limit on the Debts page to see how much of it you use."}`),
-    // how much less, and about when at what you pay now (round 4, 2026-11-02)
-    d.under && d.under.less30 > 0.5 ? ui.h("p", {}, `${fmt.money(d.under.less30, cur)} less on the cards gets you under 30%${d.under.date30 ? `: about ${monthYear(d.under.date30)} at what you pay now` : ""}${d.under.date10 && d.under.less10 > 0.5 ? `, and under 10% (best for your score) about ${monthYear(d.under.date10)}` : ""}.`) : d.under && d.under.less10 > 0.5 ? ui.h("p", {}, `Under 30% already. ${fmt.money(d.under.less10, cur)} less gets you under 10%, best for your score${d.under.date10 ? `: about ${monthYear(d.under.date10)} at what you pay now` : ""}.`) : null,
-    dearer ? ui.h("p", {}, `Put extra money on ${loanPhrase(dearer.name)} first: it costs the most (${fmt.pct(dearer.rate, Math.round(dearer.rate * 1000) % 10 ? 1 : 0)}), more than any card. It is not one of the ${d.count} card${d.count === 1 ? "" : "s"} here; Pay off debts shows the full order.`)
-      : first ? ui.h("p", {}, `Put extra money on ${cardPhrase(first.name)} first: it costs the most (${fmt.pct(first.rate, Math.round(first.rate * 1000) % 10 ? 1 : 0)}).`) : null,
-    d.under && d.under.less30 > 0.5 ? ui.row(ui.h("a", { class: "btn secondary", href: "#/debt/payoff" }, "Open my payoff plan")) : null,
+    ui.h("p", { class: "lede" }, `${order ? `${total}. ` : ""}${carriedInterest >= 0.5 ? `About ${fmt.money(carriedInterest, cur)} a month goes to interest.` : "No interest is charged while each card is paid in full."}${d.utilisation !== null ? ` You use ${fmt.pct(d.utilisation, 0)} of your card limits.` : ""}`),
+    dearer ? ui.h("p", { class: "muted small" }, `It is not one of the ${d.count} card${d.count === 1 ? "" : "s"} here; Pay off debts shows the full order.`) : null,
     d.missing.length ? ui.h("p", { class: "muted small" }, `No rate or payment yet: ${d.missing.join(", ")}.`) : null,
     // the next step is the card's own form, filled, with a way back here (walk 2026-11-11: an outlined button to the list)
     d.missing.length ? (() => { const c0 = d.cards.find((c) => !c.hasDetail); return ui.row(ui.h("a", { class: "btn", href: c0 ? `#/balance/liabilities/${encodeURIComponent(c0.id)}?back=debt/credit-cards` : "#/balance/liabilities" }, c0 ? `Add ${c0.name}'s rate and payment ›` : "Add them on Debts ›")); })() : null,
   ));
+  // how much less gets the cards under 30% of their limits (round 4, 2026-11-02): under the list of cards, with its way on
+  const limitsBody = [
+    d.under && d.under.less30 > 0.5 ? ui.h("p", {}, `${fmt.money(d.under.less30, cur)} less on the cards gets you under 30% of your limits${d.under.date30 ? `: about ${monthYear(d.under.date30)} at what you pay now` : ""}${d.under.date10 && d.under.less10 > 0.5 ? `, and under 10% (best for your score) about ${monthYear(d.under.date10)}` : ""}.`) : d.under && d.under.less10 > 0.5 ? ui.h("p", {}, `Under 30% already. ${fmt.money(d.under.less10, cur)} less gets you under 10%, best for your score${d.under.date10 ? `: about ${monthYear(d.under.date10)} at what you pay now` : ""}.`) : null,
+  ];
+  // the way to the payoff plan and "+ Add another card" in one row with the usual gap (d2-P14: stacked, they touched)
+  const payoffWay = d.under && d.under.less30 > 0.5 ? ui.h("a", { class: "btn secondary", href: "#/debt/payoff" }, "Open my payoff plan") : null;
   // each card one row; past six, "N more cards" (core/ui/more.js rest)
-  const cardRow = (c) => ui.h("li", { style: { alignItems: "flex-start" } },
-      ui.h("span", { class: "ic" }, "💳"),
-      ui.h("span", { class: "body" },
-        ui.h("div", { class: "t" }, c.name, " ", c.utilisation !== null ? ui.h("span", { class: `pill ${c.utilisation > 0.3 ? "warn" : "ok"}` }, `${fmt.pct(c.utilisation, 0)} of limit`) : null, c.rate !== null && c.rate >= 0.2 ? ui.h("span", { class: "pill warn" }, `${fmt.pct(c.rate, 1)}`) : null),
+  // a card's row: its name and what is owed on the first line, the rest full width under them (d2 item 9, p4-cards-row-layout)
+  const cardRow = (c) => ui.h("li", {},
+      ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, c.name), ui.h("span", { class: "rec-value" }, fmt.money(c.balance, cur))),
+      ui.h("div", {},
+        ui.h("div", { class: "t" }, c.utilisation !== null ? ui.h("span", { class: `pill ${c.utilisation > 0.3 ? "warn" : "ok"}` }, `${fmt.pct(c.utilisation, 0)} of limit`) : null, c.rate !== null && c.rate >= 0.2 ? ui.h("span", { class: "pill warn" }, `${rateText(fmt, c.rate)} interest`) : null),
         c.utilisation !== null ? ui.h("div", { class: "progress", style: { margin: "6px 0 2px" } }, ui.h("span", { style: { width: `${Math.min(100, Math.round(c.utilisation * 100))}%`, background: c.utilisation > 0.3 ? "var(--warn)" : "var(--ok)" } })) : null,
         ui.h("div", { class: "d" }, detailLine(c)),
         // what you really pay first (the Debts page's payment), then the minimum-payment trap beside it
@@ -119,12 +132,12 @@ export function render(page, ctx) {
         c.bank ? ui.h("div", { class: "d", style: { color: "var(--text)", marginTop: "6px" } }, bankLine(c)) : null,
         // the other ways (keeping the payment up, a 0% transfer) fold into one outlined row per card, closed unless the transfer
         // is plainly this household's best move (the only card whose transfer pays): round 8 batch 4 follow-up, 2026-11-07
-        moreWays(c)),
-      ui.h("span", { class: "st", style: { fontWeight: "600" } }, fmt.money(c.balance, cur)));
+        moreWays(c)));
   root.append(ui.card("Each card",
-    ...rest(ctx, { id: "cards", items: d.cards, row: cardRow, noun: "cards", one: "card", list: "page-list" }),
+    ...rest(ctx, { id: "cards", items: d.cards, row: cardRow, noun: "cards", one: "card", list: "records" }),
+    ...limitsBody,
     // a card not on the list yet: this page had no way to add one, and nothing said where it is done (D1)
-    ui.row(ui.h("a", { class: "btn secondary", href: "#/balance/liabilities?add=credit&back=debt/credit-cards" }, "+ Add another card")),
+    ui.row(payoffWay, ui.h("a", { class: "btn secondary", href: "#/balance/liabilities?add=credit&back=debt/credit-cards" }, "+ Add another card")),
     d.cards.some((c) => c.bank && !["full", "floor"].includes(c.bank.kind)) ? ui.h("p", { class: "muted small" }, `Banks ask for the month's interest plus about ${fmt.pct(ISSUER_SHARE, 0)} of what you owe (at least ${money(ISSUER_FLOORS.low)} to ${money(ISSUER_FLOORS.high)}), so the time is a range. The box called Minimum Payment Warning on your statement has your bank's own figure.`) : null,
   ));
   // a balance carried and either the cards over half full, or little left each month (under $100 after bills, saving and the debt
@@ -148,8 +161,9 @@ export function render(page, ctx) {
   // nothing carried (every card paid in full): no interest for a transfer to save, so no offer to compare
   const keepOpen = transferOpen; transferOpen = false;
   // status at most 20 characters beside the title (docs/OPTIONAL.md R25): the tight month's words are in the part itself
-  const transfer = d.carried ? { id: "transfer", kind: "own", title: "Moving a balance to a 0% card", says: short ? "tight month" : `${d.promoMonths} months, ${fmt.pct(d.feePct, 0)} fee`, open: keepOpen ? true : undefined,
+  const transfer = d.carried ? { id: "transfer", kind: "own", title: "Moving a balance to a 0% card", says: example ? `example: ${d.promoMonths} months` : `${d.promoMonths} months, ${fmt.pct(d.feePct, 0)} fee`, open: keepOpen ? true : undefined,
     holds: ["promoMonths", "feePct"], body: [
+    example ? ui.h("p", {}, `These figures use an example: ${d.promoMonths} months at 0% and a ${fmt.pct(d.feePct, 0)} fee, a common offer. Type the offer you have below.`) : null,
     ui.h("p", { class: "muted small" }, `The 0% transfer figures under each card use these months and fee, and need a card company to approve you. A 0% card usually needs good credit, and its limit may not take all ${fmt.money(d.totalBalance, cur)} you owe on cards.`),
     short ? ui.h("p", {}, `Clearing ${them} in ${d.promoMonths} months takes about ${money(tp.payToClear)} a month, ${money(tp.payToClear - tp.paying)} more than you pay on ${tp.count === 1 ? "it" : "them"} now, and your month ${spare >= 0 ? `has about ${money(spare)} to spare` : `is already about ${money(-spare)} short`}.${tp.atPay.saves > 0.5 ? ` At what you pay now (${money(tp.paying)} a month), the 0% months would save about ${roughMoney(tp.atPay.saves)} of interest and leave about ${roughMoney(tp.atPay.owedAfter)} to pay when they end.` : ""}`) : null,
     transferForm(), out] } : null;

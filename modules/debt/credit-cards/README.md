@@ -185,3 +185,19 @@ and figure is where it was or in a part.
   words, inside the page's count of 280 (271 with the question folded, 278 before the gap commit).
 - Tests: `module.test.mjs` "simple first" (two tests; they failed on the view before this change); the F6 test keeps
   pinning `.cc-more` on each card's part.
+
+## The instruction first; the 0% example named (d2 items 9 and 12, 2026-11-29, claude-b)
+- The hero's headline is the one instruction when there is one: "Put extra money on the Visa card first: it costs the most (29%)."
+  (the invented renter), then "$9,800 on 3 cards. About $220 a month goes to interest. You use 85% of your card limits." (it was 75
+  words and 8 figures with the instruction last); without one, "$9,800 on 3 cards" is the headline. How much less gets the cards
+  under 30% of their limits, and its "Open my payoff plan", moved under the list of cards.
+- A card's row is its name and what is owed on the first line (records), the rest full width under them.
+- The 0% move is an example until an offer is typed (`debtPlan.transfer` absent): each card's line says "0% transfer (an example:
+  15 months, 3% fee): saves about ...", the shut row's status is always "15 months, 3% fee" (it said "tight month" for a tight
+  month, which explained nothing shut), and inside: "These figures use an example: 15 months at 0% and a 3% fee, a common offer.
+  Type the offer you have below."
+
+### After the critics (d2 fix, 2026-11-29)
+The 0% part's status says it is an example ("example: 15 months") until an offer is typed; a rate is said as typed with its
+word ("29% interest"); "Open my payoff plan" and "+ Add another card" share one row; the cards' own folds keep no status (none
+on any, so the first view keeps its counts).
