@@ -250,3 +250,15 @@ test("Pensions with people: four boxes on the first view, five behind 'More deta
   const age = r.root.all().find((e) => e.tagName === "INPUT" && e.getAttribute("name") === "startAge");
   assert.ok(Number(age.value ?? age.getAttribute("value")) >= 65);
 });
+
+// ---- 10. p7-annuities-form-first: one plain line, two boxes, the rest folded ----------------------------------------------------
+test("Annuities, no quote yet: one plain line, 'You pay' and 'It pays a month' only, the rest behind 'More details (optional)'", async () => {
+  const r = await drawn("retirement/annuities", migrate(P.finishSetup("patLee", P.patLee(T), T)));
+  assert.match(r.text, /\} An income for life Got a quote from an insurer\? Type two numbers and see\. Add a quote You pay/);
+  const more = r.root.all().find((e) => e.tagName === "DETAILS" && e.classList.contains("form-more"));
+  assert.ok(more && !more.hasAttribute("open"));
+  const outside = (e) => { for (let p = e.parentNode; p; p = p.parentNode) if (p === more) return false; return true; };
+  const boxes = r.root.all().filter((e) => (e.tagName === "INPUT" || e.tagName === "SELECT") && outside(e) && e.getAttribute("type") !== "hidden");
+  assert.deepEqual(boxes.map((b) => b.getAttribute("name")), ["premium", "monthly"]);
+  assert.deepEqual(r.filled, ["See what it does"]);
+});

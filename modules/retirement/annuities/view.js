@@ -41,8 +41,8 @@ export function render(page, ctx) {
     let editing = null;
     if (!d.quotes.length) host.append(ui.h("section", { class: "card accent hero" },
       ui.h("h1", {}, "An income for life"),
-      ui.h("p", { class: "lede" }, "An income annuity turns a sum of savings into a monthly payment for as long as you live, like a pension you buy. It cannot run out, but the money is gone once paid. Enter a quote and see what it would do to your plan."),
-      ui.h("p", { class: "muted small" }, "Quotes come free from insurers or comparison sites: give your age, the sum and when you want the payments to start.")));
+      // one plain line (review 2026-11-26, p7-annuities-form-first: an eight-box form and a promise the page never showed first)
+      ui.h("p", { class: "lede" }, d.ready ? "Got a quote from an insurer? Type two numbers and see." : "An income annuity turns savings into a monthly payment for life, like a pension you buy.")));
     // the plan cannot check a quote yet: what is missing, as buttons, and no form (stress test 2026-11-11: a quote added here was
     // "added" and then shown nowhere until the plan had its basics, so it was added twice)
     if (!d.ready) {
@@ -80,23 +80,25 @@ export function render(page, ctx) {
       host.append(card);
     }
     const formHost = ui.h("div");
+    // the two figures of a quote first; the rest is optional, behind "More details (optional)" (p7-annuities-form-first)
+    const nextName = () => `Quote ${(plan.retirement?.annuities ?? []).length + 1}`;
     const fields = [
-      { key: "name", label: "Quote", type: "text", required: true, placeholder: "e.g. Income at 65" },
-      { key: "insurer", label: "Insurer", type: "text" },
-      { key: "personId", label: "On whose life", type: "select", options: people.map((p) => ({ value: p.id, label: p.name })) },
       // both amounts are needed (stress test 2026-11-11, RC-2: a quote with a name and no amounts was saved as $0)
-      { key: "premium", label: "You pay", type: "money", min: 1, required: true },
+      { key: "premium", label: "You pay", type: "money", min: 1, required: true, help: "the sum the insurer asks for" },
       { key: "monthly", label: "It pays a month", type: "money", min: 1, required: true },
-      { key: "startAge", label: "From age", type: "number", min: 40, max: 90, step: "1", help: "now, or later (a deferred annuity)" },
+      { key: "name", label: "Name of this quote", type: "text", more: true, help: `left empty, it is called ${editing ? "what it was" : nextName()}` },
+      { key: "insurer", label: "Insurer", type: "text", more: true },
+      { key: "personId", label: "On whose life", type: "select", options: people.map((p) => ({ value: p.id, label: p.name })), more: true },
+      { key: "startAge", label: "From age", type: "number", min: 40, max: 90, step: "1", help: "now, or later (a deferred annuity)", more: true },
       // (a couple only: one adult has no "either of us")
-      ...(people.length > 1 ? [{ key: "joint", label: "Keeps paying while either of us lives (joint life)", type: "checkbox" }] : []),
-      { key: "cola", label: "Rises with prices each year", type: "checkbox" },
+      ...(people.length > 1 ? [{ key: "joint", label: "Keeps paying while either of us lives (joint life)", type: "checkbox", more: true }] : []),
+      { key: "cola", label: "Rises with prices each year", type: "checkbox", more: true },
     ];
     const drawForm = (open = !d.quotes.length) => {
       formHost.innerHTML = "";
-      if (!open && !editing) { formHost.append(ui.button("+ Add a quote", () => drawForm(true), { class: "secondary" })); return; }
+      if (!open && !editing) { formHost.append(ui.button("+ Add another quote", () => drawForm(true), { class: "secondary" })); return; }
       formHost.append(...[ui.h("h2", {}, editing ? `Change ${editing.name}` : "Add a quote"), ui.form(fields, editing ? { ...editing } : { personId: people.find((p) => p.role === "self")?.id ?? "", startAge: 65 }, (v) => {
-        const clean = { name: v.name.trim(), insurer: (v.insurer ?? "").trim(), personId: v.personId, premium: v.premium ?? 0, monthly: v.monthly ?? 0, startAge: v.startAge ?? 65, joint: !!v.joint, cola: !!v.cola };
+        const clean = { name: String(v.name ?? "").trim() || (editing ? editing.name : nextName()), insurer: (v.insurer ?? "").trim(), personId: v.personId, premium: v.premium ?? 0, monthly: v.monthly ?? 0, startAge: v.startAge ?? 65, joint: !!v.joint, cola: !!v.cola };
         if (!clean.name) return;
         pending = editing ? "Changes saved." : `${clean.name} added.`;
         const id = editing?.id;
@@ -105,7 +107,7 @@ export function render(page, ctx) {
           if (id) { const i = p.retirement.annuities.findIndex((y) => y.id === id); if (i >= 0) p.retirement.annuities[i] = { ...p.retirement.annuities[i], ...clean }; }
           else p.retirement.annuities.push({ id: ui.uid(), ...clean });
         });
-      }, { submitLabel: editing ? "Save changes" : "Add quote", resetAfter: !editing, onCancel: (editing || d.quotes.length) ? () => { editing = null; drawForm(false); } : null }),
+      }, { moreOpen: editing ? undefined : false, submitLabel: editing ? "Save changes" : "See what it does", resetAfter: !editing, onCancel: (editing || d.quotes.length) ? () => { editing = null; drawForm(false); } : null }),
       editing ? ui.h("p", { style: { marginTop: "12px" } }, ui.button(`Remove ${editing.name}`, () => {
         if (!ui.confirm(`Remove ${editing.name}?`)) return;
         const id = editing.id, name = editing.name; editing = null;
@@ -116,6 +118,7 @@ export function render(page, ctx) {
     drawForm();
     host.append(ui.card(null, out, formHost));
     host.append(ui.card("Good to know", ui.h("ul", {},
+      ui.h("li", {}, "An income annuity turns a sum of savings into a monthly payment for as long as you live, like a pension you buy. It cannot run out, but the money is gone once paid. Quotes come free from insurers or comparison sites: give your age, the sum and when you want the payments to start."),
       ui.h("li", {}, "A quote here is a what-if: the plan only counts an annuity you have bought (add it as a pension)."),
       ui.h("li", {}, "Bought with savings outside retirement accounts, part of each payment is your own money back and is not taxed; inside an IRA it is all taxed. The plan taxes all of it, to be safe."),
       ui.h("li", {}, "Each state guarantees annuities up to a limit (often $250,000 per insurer) if an insurer fails, so spread larger amounts across several insurers.")),

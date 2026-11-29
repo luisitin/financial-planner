@@ -59,3 +59,11 @@ While the plan lacks a person, an account or a spending figure, the page shows t
 "1 thing to go"), one button for the first thing missing ("Add the people in your home ›", "Add what you own ›",
 "Add what you'll spend ›"), and the checklist "Who lives here", "What you own", "What you spend" with the done lines
 ticked and the others quiet links. The old list of what is missing is not drawn beside it.
+
+## First view (usability review 2026-11-26, p7-annuities-form-first)
+
+Before any quote the hero is one plain line, "Got a quote from an insurer? Type two numbers and see.", and the form asks
+only "You pay" and "It pays a month", with "See what it does" as its button. The name (left empty: "Quote 1", "Quote 2"
+...), the insurer, whose life, from what age, joint life and rising with prices are under "More details (optional)",
+shut for a new quote. What an annuity is moved into "Good to know". Once a quote exists the first view is its answer card
+and the form waits behind "+ Add another quote".
