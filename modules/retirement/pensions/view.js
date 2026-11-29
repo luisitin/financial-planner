@@ -30,10 +30,19 @@ export function render(page, ctx) {
   const out = ui.h("div");
   if (pending) { const n = ui.notice("ok", pending); out.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
 
+  // nobody in the plan: a pension is paid to someone, so the first step is the people (review 2026-11-26, p8-pension-form-first:
+  // a nine-box form with an empty "Whose" list)
+  if (!people.length) {
+    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Pensions"),
+      ui.h("p", { class: "lede" }, "A pension is paid to a person in your home, so start there."),
+      ui.row(ui.h("a", { class: "btn", href: "#/household/people" }, "Add the people in your home \u203a"))));
+    return;
+  }
   if (!d.items.length) root.append(ui.h("section", { class: "card accent hero" },
-    ui.h("h1", {}, "A pension"),
-    ui.h("p", { class: "lede" }, "A pension pays a monthly amount for life. The big choices come when it starts: take it monthly or as a lump sum, and whether to keep paying a partner after you die. This page works out what each is worth, with your own life expectancy."),
-    ui.h("p", { class: "muted small" }, "The pension's annual statement or the plan's website has the monthly amount at your retirement age; ask for the lump sum and the survivor options when you get close."),
+    ui.h("h1", {}, "Pensions"),
+    // one line (c3 fix P9: 85 words pushed "Add pension" off the first screen; the lump sum and survivor choices are in the fold
+    // named for them)
+    ui.h("p", { class: "lede" }, "Type the monthly amount from the pension's yearly statement; the plan counts it from the age it starts."),
     d.fromIncome.length ? ui.h("p", { class: "muted small" }, `Already counted from the Income page: ${d.fromIncome.map((x) => `${x.name} (${money(x.monthly)} a month)`).join(", ")}. Add it here too to see the choices.`) : null));
   else root.append(ui.card(null, ui.row(ui.stat("Pensions a month", money(d.totalMonthly), `${d.items.length} pension${d.items.length === 1 ? "" : "s"}, in the plan`), ui.stat("Worth over a lifetime", money(d.items.reduce((s, x) => s + x.lifetime, 0)), "expected, in today's dollars"))));
 
@@ -65,16 +74,20 @@ export function render(page, ctx) {
     // needed (stress test 2026-11-11, RC-2: a pension with a name and no amount was saved as $0)
     { key: "monthly", label: "Monthly amount", type: "money", min: 1, required: true, help: "for your life only (nothing for a survivor), at the age it starts" },
     { key: "startAge", label: "Starts at age", type: "number", min: 40, max: 80, step: "1" },
-    { key: "cola", label: "Rises with prices each year (a cost-of-living raise)", type: "checkbox" },
-    { key: "endAge", label: "Stops at age (optional)", type: "number", min: 40, max: 120, step: "1", help: "leave blank for life" },
-    { key: "lumpSum", label: "Lump sum offered instead (optional)", type: "money", min: 0 },
-    { key: "jointMonthly", label: "Monthly with a survivor option (optional)", type: "money", min: 0, help: "the reduced amount while you both live" },
-    { key: "survivorShare", label: "The survivor gets", type: "select", options: [{ value: "", label: "no survivor option" }, { value: "0.5", label: "50% of it" }, { value: "0.75", label: "75% of it" }, { value: "1", label: "100% of it" }] },
+    { key: "cola", label: "Rises with prices each year (a cost-of-living raise)", type: "checkbox", more: true },
+    { key: "endAge", label: "Stops at age (optional)", type: "number", min: 40, max: 120, step: "1", help: "leave blank for life", more: true },
+    { key: "lumpSum", label: "Lump sum offered instead (optional)", type: "money", min: 0, more: true },
+    { key: "jointMonthly", label: "Monthly with a survivor option (optional)", type: "money", min: 0, help: "the reduced amount while you both live", more: true },
+    { key: "survivorShare", label: "The survivor gets", type: "select", options: [{ value: "", label: "no survivor option" }, { value: "0.5", label: "50% of it" }, { value: "0.75", label: "75% of it" }, { value: "1", label: "100% of it" }], more: true },
   ];
+  // the age it starts, for a new pension: 65, or the person's age now when they are past it (a pension already paid; review
+  // p8-pension-form-first: Sam at 69 was saved as "from 65")
+  const ageNow = (id) => { const b = people.find((p) => p.id === id)?.birthDate; const y = Number(String(b ?? "").slice(0, 4)); return y ? Number(fmt.today().slice(0, 4)) - y : null; };
+  const startFor = (id) => Math.min(80, Math.max(65, ageNow(id) ?? 65));
   const drawForm = (open = !d.items.length) => {
     formHost.innerHTML = "";
     if (!open && !editing) { formHost.append(ui.button("+ Add a pension", () => drawForm(true), { class: "secondary" })); return; }
-    const values = editing ? { ...editing, survivorShare: editing.survivorShare ? String(editing.survivorShare) : "", cola: editing.cola !== false } : { personId: people.find((p) => p.role === "self")?.id ?? "", startAge: 65, cola: false };
+    const values = editing ? { ...editing, survivorShare: editing.survivorShare ? String(editing.survivorShare) : "", cola: editing.cola !== false } : { personId: people.find((p) => p.role === "self")?.id ?? people[0]?.id ?? "", startAge: startFor(people.find((p) => p.role === "self")?.id ?? people[0]?.id), cola: false };
     formHost.append(...[ui.h("h2", {}, editing ? `Change ${editing.name}` : "Add a pension"), ui.form(fields, values, (v) => {
       const clean = { name: v.name.trim(), personId: v.personId, monthly: v.monthly ?? 0, startAge: v.startAge ?? 65, cola: !!v.cola, endAge: v.endAge ?? null, lumpSum: v.lumpSum ?? null, jointMonthly: v.jointMonthly ?? null, survivorShare: v.survivorShare ? Number(v.survivorShare) : null };
       if (!clean.name) return;
@@ -86,7 +99,7 @@ export function render(page, ctx) {
         else p.retirement.pensions.push({ id: ui.uid(), ...clean });
       });
       editing = null;
-    }, { submitLabel: editing ? "Save changes" : "Add pension", resetAfter: !editing, onCancel: (editing || d.items.length) ? () => { editing = null; drawForm(false); } : null }),
+    }, { submitLabel: editing ? "Save changes" : "Add pension", moreLabel: "Lump sum, survivor and raises (optional)", resetAfter: !editing, onCancel: (editing || d.items.length) ? () => { editing = null; drawForm(false); } : null }),
     editing ? ui.h("p", { style: { marginTop: "12px" } }, ui.button(`Remove ${editing.name}`, () => {
       if (!ui.confirm(`Remove ${editing.name}?`)) return;
       const id = editing.id, name = editing.name; editing = null;

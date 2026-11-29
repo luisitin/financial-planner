@@ -30,3 +30,17 @@ Review 2026-11-06 (round 7): each pension's words ("You: $1,200 a month from 65"
 
 ## Stress test 2026-11-11 (claude-e, wave 2)
 - The monthly amount is required (RC-2: a pension with a name and no amount was saved as $0).
+
+## First view (usability review 2026-11-26, p8-pension-form-first)
+
+- Nobody in the plan: the hero "Pensions", "A pension is paid to a person in your home, so start there." and one filled
+  "Add who is in your home first ›" (since the fix round "Add the people in your home ›"); no form (its "Whose" list would be empty).
+- With people: the add form shows four boxes, the name, whose, the monthly amount and the age it starts; rises with prices,
+  stops at age, the lump sum, the survivor amount and the survivor's share are under the kit's "More details (optional)".
+  The age it starts is 65, or the person's age now when they are past 65 (a pension already paid).
+- The heading is "Pensions" (was "A pension").
+
+Fix round (c3 P9, P18): with people and no pension the hero is one line ("Type the monthly amount from the pension's yearly
+statement; the plan counts it from the age it starts."), so "Add pension" is on the first screen; the fold is named for what
+it holds, "Lump sum, survivor and raises (optional)"; with nobody in the plan the button is "Add the people in your home ›",
+the label every page uses.

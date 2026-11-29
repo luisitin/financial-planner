@@ -231,3 +231,22 @@ test("Investments: no investment account -> 'Add an investment account' to Net w
     assert.doesNotMatch(r.text, /It needs your holdings first|First add the account itself/, key);
   }
 });
+
+// ---- 9. p8-pension-form-first: people first; four boxes, the rest behind "More details (optional)" ---------------------------
+test("Pensions: nobody in the plan -> 'Pensions', one line, one filled 'Add who is in your home first', no form", async () => {
+  const r = await drawn("retirement/pensions", null);
+  assert.match(r.text, /\} Pensions A pension is paid to a person in your home, so start there\. Add who is in your home first ›/);
+  assert.deepEqual(r.filled, ["Add who is in your home first ›"]);
+  assert.equal(r.root.all().filter((e) => e.tagName === "INPUT" || e.tagName === "SELECT").length, 0);
+});
+test("Pensions with people: four boxes on the first view, five behind 'More details (optional)'; a person past 65 starts at their age", async () => {
+  const r = await drawn("retirement/pensions", migrate(retiredCouplePlan(T)));
+  const more = r.root.all().find((e) => e.tagName === "DETAILS" && e.classList.contains("form-more"));
+  assert.ok(more && !more.hasAttribute("open"));
+  assert.match(textOf(more), /More details \(optional\)/);
+  const outside = (e) => { for (let p = e.parentNode; p; p = p.parentNode) if (p === more) return false; return true; };
+  const boxes = r.root.all().filter((e) => (e.tagName === "INPUT" || e.tagName === "SELECT") && outside(e) && e.getAttribute("type") !== "hidden");
+  assert.equal(boxes.length, 4, boxes.map((b) => b.getAttribute("name")).join(","));
+  const age = r.root.all().find((e) => e.tagName === "INPUT" && e.getAttribute("name") === "startAge");
+  assert.ok(Number(age.value ?? age.getAttribute("value")) >= 65);
+});
