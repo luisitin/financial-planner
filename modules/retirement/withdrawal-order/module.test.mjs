@@ -43,20 +43,22 @@ test("the flat rate is reported as bracketsOn, not as a note", async () => {
 // thing is typed (modules/retirement/needs.js), the first button filled, not to Will the money last? to read the same list again
 test("stress test: needs.js turns the projection's missing list into buttons, first filled", async () => {
   const { needAct } = await import("../needs.js");
-  assert.deepEqual(needAct("a person with a birth date on the People page"), { href: "#/household/people", label: "Add people ›" });
+  assert.deepEqual(needAct("a person with a birth date on the People page"), { href: "#/household/people", label: "Add the people in your home ›" });
   assert.deepEqual(needAct("your accounts on the Net worth page"), { href: "#/balance/net-worth", label: "Add what you own ›" });
-  assert.deepEqual(needAct("what you will spend in retirement (a figure here, or your expenses on the Expenses page)"), { href: "#/retirement/projection?type=spending", label: "Type what you'll spend ›" });
+  assert.deepEqual(needAct("what you will spend in retirement (a figure here, or your expenses on the Expenses page)"), { href: "#/retirement/projection?type=spending", label: "Add what you'll spend ›" });
   assert.equal(needAct("Everyone is past the plan's end age: check the birth dates on the People page").href, "#/household/people");
   assert.equal(needAct("the plan is longer than the history on file"), null);
 });
-test("stress test: every empty retirement page shows the same buttons and no small link to Will the money last?", async () => {
+test("stress test: every empty retirement page shows the same block (one button, the checklist) and no small link to Will the money last?", async () => {
   const { renderPage } = await import("../../../qa/fixtures/fake-dom.mjs");
   const pages = ["withdrawal-order", "withdrawal-strategy", "roth-conversions", "cash-flow", "buckets", "sequence-risk"];
   for (const id of pages) {
     const r = await renderPage(new URL(`../${id}/view.js`, import.meta.url).href, emptyPlan(), "2026-11-11");
     const links = r.root.querySelectorAll("a");
     const hrefs = links.map((a) => [a.getAttribute("href"), a.className]);
-    assert.deepEqual(hrefs.slice(0, 3), [["#/household/people", "btn"], ["#/balance/net-worth", "btn secondary"], ["#/retirement/projection?type=spending", "btn secondary"]], `${id}: ${JSON.stringify(hrefs)}`);
+    // review 2026-11-26 (p7-empty-prereq-wall): one filled button for the first thing missing, then the checklist's quiet links
+    // (c3 fix P15: the highlighted first line is a link too, to the same page as the button)
+    assert.deepEqual(hrefs.slice(0, 4), [["#/household/people", "btn"], ["#/household/people", "step-link"], ["#/balance/net-worth", "step-link"], ["#/retirement/projection?type=spending", "step-link"]], `${id}: ${JSON.stringify(hrefs)}`);
     assert.ok(!hrefs.some(([h]) => h === "#/retirement/projection"), `${id} still sends to the list page: ${JSON.stringify(hrefs)}`);
   }
   // the two odds pages ask the PC; their not-ready answer draws the same row

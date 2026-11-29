@@ -437,7 +437,7 @@ test("simple first: while the plan is tried the page says so; a plan that cannot
   assert.equal(seen(root), "Chance the money lasts Trying your plan 2,000 times...");
   release(null);
   const e = await page(emptyPlan());
-  assert.match(seen(e.root), /^Chance the money lasts First, the plan needs /);
+  assert.match(seen(e.root), /^Chance the money lasts Your plan tried in thousands of made-up futures, good years and bad: how often the money lasts\. This page needs 3 things first Add the people in your home ›/);
   assert.equal(partsOf(e.root).length, 0);
   assert.equal(everything(e.root).filter((x) => x.tagName === "A" && x.className === "btn").length, 1, "one filled way on");
 });

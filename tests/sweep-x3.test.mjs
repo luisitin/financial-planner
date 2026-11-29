@@ -317,7 +317,7 @@ test("Chance the money lasts, If history repeated, How much to take out: with So
   for (const key of ["retirement/monte-carlo", "retirement/historical", "retirement/withdrawal-strategy"]) {
     const r = await drawn(key, p);
     assert.deepEqual(r.filled, ["Add Social Security"], `${key}: ${r.filled}`);
-    assert.match(r.text, /Type what you'll spend ›/, `${key}: the way on is still there, outlined`);
+    assert.match(r.text, /Add what you'll spend ›/, `${key}: the way on is still there, outlined`);
   }
 });
 

@@ -2,7 +2,7 @@
 // by when, and what you can spend with it; then what to do (one line, one button), the years ahead in a sentence, and every
 // IRS figure, the year-by-year list and the table under "How this is worked out" (round 8, Batch 5b: the owner, 2026-11-06,
 // "Just make sure a layman can easily understand and use the page").
-import { needButtons } from "../needs.js";
+import { needsFirst } from "../needs.js";
 import { compute, thisYear, thisYearTax, markTaken } from "./compute.js";
 import { firstYear } from "../withdrawal-strategy/compute.js";
 import { compute as estimated } from "../../taxes/estimated/compute.js";
@@ -173,7 +173,7 @@ export function render(root, ctx) {
   const next = d.schedule.find((r) => r.year === year + 1);
   const biggest = d.schedule.reduce((m, r) => Math.max(m, r.rmdReal), 0);
   // what the projection still needs, as buttons to where each is typed (RB2, RB3)
-  if (!d.ready) root.append(ui.card(null, ui.h("p", {}, needsWords("To see how big they get, the plan needs", d.missing)), needButtons(ui, d.missing) ?? ui.row(ui.h("a", { class: "btn secondary", href: "#/retirement/projection" }, "Will the money last? ›"))));
+  if (!d.ready) root.append(ui.card(null, ...needsFirst(ui, d.missing, "To see how big they get, the plan needs its basics first.", () => [ui.h("p", {}, needsWords("To see how big they get, the plan needs", d.missing)), ui.row(ui.h("a", { class: "btn secondary", href: "#/retirement/projection" }, "Will the money last? ›"))])));
   else if (d.schedule.length) root.append(ui.card("The years ahead",
     ui.h("p", {}, withAmt.length && next
       ? `Next year's ${many ? "come to" : "is"} about ${money(next.rmdReal)}, in today's dollars. All of them together come to about ${money(d.totalRmdReal)}.`

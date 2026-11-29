@@ -51,3 +51,11 @@ projection's 123%. Tested on `qa/fixtures/round8-rental.mjs`.
 The guaranteed share is against the first retirement year's own spending (`core/math/retirement.js spendingRealIn`): a loan the
 figure holds is in it as its fixed payment in that year's prices, as Will the money last?'s coverage has it. A rental's loan the
 spending holds is no longer an income from the year after its payoff ("loan back").
+
+## Before the plan can run (usability review 2026-11-26)
+
+While the plan lacks a person, an account or a spending figure, the page shows the shared block of
+`modules/retirement/needs.js` (`needsFirst` / `needButtons`): a short heading ("First, 3 things", "2 things to go",
+"1 thing to go"), one button for the first thing missing ("Add the people in your home ›", "Add what you own ›",
+"Add what you'll spend ›"), and the checklist "Who lives here", "What you own", "What you spend" with the done lines
+ticked and the others quiet links. The old list of what is missing is not drawn beside it.

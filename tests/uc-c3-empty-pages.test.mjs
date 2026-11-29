@@ -1,0 +1,75 @@
+// tests/uc-c3-empty-pages.test.mjs -- usability review 2026-11-26, batch uc track c3: empty and half-empty pages say the one
+// first thing to do instead of zeros, examples dressed as answers or a long form. One block per item, each pinning the words
+// it puts on screen; the last block proves no figure the app works out moved.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { migrate, emptyPlan } from "../core/schema/migrate.js";
+import { textOf } from "../qa/fixtures/fake-dom.mjs";
+import { familyPlan } from "../qa/fixtures/family-plan.mjs";
+import * as P from "../qa/fixtures/setup-personas.mjs";
+
+const T = "2026-11-26";
+const fam = () => migrate(familyPlan(T));
+const samMid = () => migrate(P.sam(T));
+const filledOf = (L, root) => {
+  const out = [];
+  const walk = (n, shut) => {
+    if (!n.tagName) return;
+    if (L.unseen(n)) return;
+    if (!shut && L.isFilled(n)) out.push(textOf(n).trim());
+    const closed = n.tagName === "DETAILS" && !n.hasAttribute("open");
+    for (const c of n.childNodes ?? []) walk(c, shut || (closed && c.tagName !== "SUMMARY"));
+  };
+  for (const c of root.childNodes ?? []) walk(c, false);
+  return out;
+};
+let L = null, n = 0;
+/** A page drawn as the first-view check draws it (its compute, run here; heavy pages too), for a plan. */
+async function drawn(key, plan) {
+  L = L ?? await import("../qa/first-view-lib.mjs");
+  const app = await L.loadApp();
+  const who = `c3_${++n}`;
+  app.plans[who] = plan ? migrate(structuredClone(plan)) : migrate(emptyPlan());
+  const d = await L.draw(key, who);
+  assert.ok(!d.error, `${key}: ${d.error}`);
+  return { root: d.root, text: textOf(d.root), filled: filledOf(L, d.root) };
+}
+
+// ---- 1. p7-empty-prereq-wall, p8-empty-four-chips: one block on every retirement page that cannot answer yet -----------------
+import { needButtons, needsHead, needKey, NEEDS } from "../modules/retirement/needs.js";
+const NEED_PAGES = ["retirement/cash-flow", "retirement/withdrawal-order", "retirement/roth-conversions", "retirement/withdrawal-strategy", "retirement/sequence-risk", "retirement/buckets", "retirement/early-access", "retirement/monte-carlo", "retirement/historical", "retirement/annuities", "scenarios/advisor-plan"];
+
+test("needs.js: the heading counts what is left; the three lines in the order a newcomer types them", () => {
+  assert.equal(needsHead(3), "First, 3 things");
+  assert.equal(needsHead(2), "2 things to go");
+  assert.equal(needsHead(1), "1 thing to go");
+  assert.deepEqual(NEEDS.map((x) => x.line), ["Who lives here", "What you own", "What you spend"]);
+  assert.equal(needKey("the plan is longer than the history on file"), null);
+});
+
+test("an empty plan: every retirement page shows one filled 'Add the people in your home', the three lines, and no 35-word list", async () => {
+  for (const key of NEED_PAGES) {
+    const r = await drawn(key, null);
+    assert.deepEqual(r.filled, ["Add the people in your home ›"], `${key}: ${r.filled}`);
+    for (const w of ["First, 3 things", "Who lives here", "What you own", "What you spend"]) assert.ok(r.text.includes(w), `${key}: "${w}" missing in ${r.text.slice(0, 300)}`);
+    assert.doesNotMatch(r.text, /a birth date on the People page|It needs the same answers|Type what you'll spend|Expenses ›/, key);
+  }
+});
+
+test("Sam half way through the questions: '1 thing to go', the one button is what is left, the done lines are ticked", async () => {
+  for (const key of ["retirement/cash-flow", "retirement/buckets", "retirement/sequence-risk"]) {
+    const r = await drawn(key, samMid());
+    assert.deepEqual(r.filled, ["Add what you'll spend ›"], key);
+    assert.match(r.text, /1 thing to go/, key);
+    const done = r.root.all().filter((e) => e.tagName === "LI" && e.classList.contains("done")).map((e) => textOf(e));
+    assert.deepEqual(done.map((t) => t.replace(/\W*done$/, "").replace(/^\W+/, "").trim()), ["Who lives here", "What you own"], key);
+  }
+});
+
+test("needButtons: quiet makes the one button outlined; a list nothing is typed for gives no block", async () => {
+  const ui = await import("../core/ui/dom.js");
+  const q = needButtons(ui, ["your accounts on the Net worth page"], { quiet: true });
+  assert.ok(q.querySelectorAll("a").some((a) => a.className === "btn secondary" && a.textContent === "Add what you own ›"));
+  assert.ok(!q.querySelectorAll("a").some((a) => a.className === "btn"));
+  assert.equal(needButtons(ui, ["the plan is longer than the history on file"]), null);
+});

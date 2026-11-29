@@ -196,3 +196,12 @@ Left as it was (not part of this change): the folded run's "about $X a year" is 
 in 2067 and whose Social Security starts in 2069, the run "2068 to 2097" says about $32,231 (2068's) where every year from 2069
 leaves $7,547 not covered; the run is the design log's (2026-09-16, pass 4) and every plan that runs short reads it the same way,
 so it is for its own item.
+
+## Before the plan can run (usability review 2026-11-26)
+
+While the plan lacks a person, an account or a spending figure, the page shows the shared block of
+`modules/retirement/needs.js` (`needsFirst` / `needButtons`): a short heading ("This page needs 3 things first", "1 of 3 done",
+"2 of 3 done"), one button for the first thing missing ("Add the people in your home ›", "Add what you own ›",
+"Add what you'll spend ›"), and the checklist "Who lives here", "What you own", "What you spend" with the done lines
+ticked and the others links (the first one highlighted; with one thing left no checklist, only "2 of 3 done" and its
+button: c3 fix P15). The old list of what is missing is not drawn beside it.

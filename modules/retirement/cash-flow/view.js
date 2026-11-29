@@ -2,7 +2,7 @@
 // today's dollars and the dollars of each year, one record per year on a phone, a table on desktop. A tap on a year opens
 // "Change this year" under it (gap list, next 60, item 32): spend more or less that year, money in or out once, each saved
 // as a thing that will happen on Will the money last? (modules/retirement/happenings.js), with its green line and Undo.
-import { needButtons } from "../needs.js";
+import { needsFirst } from "../needs.js";
 import { unknownWords } from "../projection/compute.js";
 import { needItem } from "../../../core/words.js";
 import { compute, yearChanges, yearMarks, yearOffers, yearChange, yearFacts, lessRoom, removeYearChange } from "./compute.js";
@@ -139,7 +139,7 @@ export function render(root, ctx) {
   if (ctx.route !== state.route) { state.route = ctx.route; state.open = null; state.kind = null; }
 
   if (!d.ready) {
-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Year by year"), ui.h("p", { class: "lede" }, "Every year of the plan in one table: ages, what comes in, what goes out, what is taken from which account and what is left. It needs the same answers as the Will the money last? page:"), ui.h("ul", {}, d.missing.map((m) => ui.h("li", {}, needItem(m)))), (needButtons(ui, d.missing) ?? ui.row(ui.h("a", { class: "btn", href: "#/retirement/projection" }, "Open Will the money last?")))));
+    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Year by year"), ...needsFirst(ui, d.missing, "Every year of the plan in one table: ages, what comes in, what goes out, what is taken from which account and what is left.", () => [ui.h("p", { class: "lede" }, "Every year of the plan in one table: ages, what comes in, what goes out, what is taken from which account and what is left. It needs the same answers as the Will the money last? page:"), ui.h("ul", {}, d.missing.map((m) => ui.h("li", {}, needItem(m)))), ui.row(ui.h("a", { class: "btn", href: "#/retirement/projection" }, "Open Will the money last?"))])));
     return;
   }
   const page = ui.h("div", { class: "cf-root" }, ui.h("style", {}, STYLE));

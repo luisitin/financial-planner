@@ -4,7 +4,7 @@
 import { lineChart } from "../../retirement/charts.js";
 import { TAKE_HOME, SURVIVOR_SPENDING, JOB_LOSS_MONTHS, CARE_HOME_YEARLY, FUNERAL, LOWER_RETURNS } from "./compute.js";
 import { needItem } from "../../../core/words.js";
-import { unknownHero } from "../../retirement/needs.js";
+import { unknownHero, needsFirst } from "../../retirement/needs.js";
 import { unknownWords } from "../../retirement/projection/compute.js";
 
 /** The page's own question inside the "we can't say yet" sentence (projection unknownWords). */
@@ -40,9 +40,12 @@ export function render(page, ctx) {
     if (!d || !d.ready) {
       host.append(ui.h("section", { class: "card accent hero" },
         ui.h("h1", {}, "Stress tests"),
-        ui.h("p", { class: "lede" }, "Your plan run through the things that break plans: a crash the year you retire, a decade of high prices, a job loss, an illness, losing a partner, a long life. It needs the basics of your plan first:"),
-        ui.h("ul", {}, (d?.missing ?? []).map((m) => ui.h("li", {}, needItem(m)))),
-        ui.row(ui.h("a", { class: "btn", href: "#/retirement/projection" }, "Will the money last?"))));
+        // the retirement pages' one block (c3 fix P6: the old list of three and a button to Will the money last?, which listed
+        // them again); the old words stay for a `missing` no page types
+        ...needsFirst(ui, d?.missing, "Your plan run through the things that break plans: a crash, a decade of high prices, a job loss, a long life.", () => [
+          ui.h("p", { class: "lede" }, "Your plan run through the things that break plans: a crash the year you retire, a decade of high prices, a job loss, an illness, losing a partner, a long life. It needs the basics of your plan first:"),
+          ui.h("ul", {}, (d?.missing ?? []).map((m) => ui.h("li", {}, needItem(m)))),
+          ui.row(ui.h("a", { class: "btn", href: "#/retirement/projection" }, "Will the money last?"))])));
       return;
     }
     // nothing saved for retirement and nothing going in: the same "we can't say yet" as Will the money last?, and nothing under it

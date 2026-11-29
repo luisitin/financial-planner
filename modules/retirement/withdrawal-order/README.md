@@ -317,3 +317,12 @@ change of that word is a change to all of them, not to this row.
 The five orders' pills (fix round, critic P4): on a plan whose own order is the best one, its row showed "best" and "your plan" side
 by side under a hero saying so; it shows one green pill, "your plan, the best" (`orderPills`). Otherwise as before: "best" (accent)
 on the best order, "your plan" (green) on the plan's own. Tests: the four pill cases, and the retired couple's row.
+
+## Before the plan can run (usability review 2026-11-26)
+
+While the plan lacks a person, an account or a spending figure, the page shows the shared block of
+`modules/retirement/needs.js` (`needsFirst` / `needButtons`): a short heading ("This page needs 3 things first", "1 of 3 done",
+"2 of 3 done"), one button for the first thing missing ("Add the people in your home ›", "Add what you own ›",
+"Add what you'll spend ›"), and the checklist "Who lives here", "What you own", "What you spend" with the done lines
+ticked and the others links (the first one highlighted; with one thing left no checklist, only "2 of 3 done" and its
+button: c3 fix P15). The old list of what is missing is not drawn beside it.

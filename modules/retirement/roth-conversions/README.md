@@ -398,3 +398,12 @@ the years before are clear." and were offered "until age 60 / 62 / 63". Now (`co
 - The line under Medicare's extra charge in "How this is worked out" keeps its words while the first year listed is before
   that person's 63; otherwise it says "Every year here is from 63 on, so each one can trip it." (`irmaaAgeWords`).
 Test: "P2: the stop ages offered are the ones still ahead ...".
+
+## Before the plan can run (usability review 2026-11-26)
+
+While the plan lacks a person, an account or a spending figure, the page shows the shared block of
+`modules/retirement/needs.js` (`needsFirst` / `needButtons`): a short heading ("This page needs 3 things first", "1 of 3 done",
+"2 of 3 done"), one button for the first thing missing ("Add the people in your home ›", "Add what you own ›",
+"Add what you'll spend ›"), and the checklist "Who lives here", "What you own", "What you spend" with the done lines
+ticked and the others links (the first one highlighted; with one thing left no checklist, only "2 of 3 done" and its
+button: c3 fix P15). The old list of what is missing is not drawn beside it.

@@ -623,7 +623,7 @@ test("y2 (b) invariance: the figures for every household, and the words wherever
     const real = safe(() => compute(structuredClone(plan), { today: TY })), nominal = safe(() => compute(structuredClone(plan), { today: TY, real: false }));
     const s = await yearPage(plan, { route: { rest: [], query: {}, name } });
     const words = safe(() => { s.draw(); return s.text(); });
-    now[name] = { figures: await y2Digest([real, nominal]), words: await y2Digest(words), unknown: !!real?.unknown };
+    now[name] = { figures: await y2Digest([real, nominal]), words: await y2Digest(words), unknown: !!real?.unknown, ready: real?.ready !== false };
   }
   if (process.env.PRINT_Y2) { fs.writeFileSync(file, `${JSON.stringify({ note: "digests at 398a01e (y2 leftovers); PRINT_Y2=1 writes them again: only on that code", plans: now }, null, 1)}\n`); return; }
   const was = JSON.parse(fs.readFileSync(file, "utf8")).plans;
@@ -633,6 +633,7 @@ test("y2 (b) invariance: the figures for every household, and the words wherever
   for (const name of Object.keys(was)) {
     assert.equal(now[name].figures, was[name].figures, `${name}: figures`);
     assert.equal(now[name].unknown, was[name].unknown, name);
-    if (!was[name].unknown) assert.equal(now[name].words, was[name].words, `${name}: words`);
+    // a plan that cannot run yet shows the shared 'what it needs' block, whose words changed on purpose (review 2026-11-26, p7-empty-prereq-wall)
+    if (!was[name].unknown && now[name].ready) assert.equal(now[name].words, was[name].words, `${name}: words`);
   }
 });

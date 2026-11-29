@@ -209,7 +209,7 @@ test("simple first: while history is replayed the page says so; a plan that cann
   assert.match(seen(root), /If history repeated itself Replaying history\.\.\.$/);
   release(null);
   const e = await page(emptyPlan());
-  assert.match(seen(e.root), /If history repeated itself First, the plan needs three things: a birth date on the People page/);
+  assert.match(seen(e.root), /If history repeated itself Your plan replayed through every stretch of real market years since 1928\. This page needs 3 things first Add the people in your home › 1 Who lives here/);
   assert.equal(partsOf(e.root).length, 0);
 });
 

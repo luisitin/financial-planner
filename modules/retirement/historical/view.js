@@ -5,7 +5,7 @@
 // sentence per case, the chart, then the rest as quiet rows of one card (core/ui/more.js): "N more numbers" (the two tiles and the
 // hardest starts, moved), "Never run the savings down" (the rate that never touches the starting money, new), "How this is
 // worked out" (what the page does and where the data comes from, moved). Nothing was deleted.
-import { needButtons, unknownBody } from "../needs.js";
+import { needsFirst, unknownBody } from "../needs.js";
 import { unknownWords } from "../projection/compute.js";
 import { lineChart } from "../charts.js";
 import { ssNotice, ssAsks } from "../ss-notice.js";
@@ -99,7 +99,7 @@ export function render(root, ctx) {
   ctx.computeRemote("retirement/historical", { today: fmt.today(), perpetual: true }).then((d) => {
     answer.replaceChildren();
     if (!d || !d.ready) {
-      answer.append(ui.h("p", {}, d?.missing?.length ? needsWords("First, the plan needs", d.missing) : "First, the plan needs a few answers."), needButtons(ui, d?.missing, { quiet }) ?? ui.row(ui.h("a", { class: quiet ? "btn secondary" : "btn", href: "#/retirement/projection" }, "Open Will the money last?")));
+      answer.append(...needsFirst(ui, d?.missing, "Your plan replayed through every stretch of real market years since 1928.", () => [ui.h("p", {}, d?.missing?.length ? needsWords("First, the plan needs", d.missing) : "First, the plan needs a few answers."), ui.row(ui.h("a", { class: quiet ? "btn secondary" : "btn", href: "#/retirement/projection" }, "Open Will the money last?"))], { quiet }));
       return;
     }
     // nothing saved for retirement and nothing going in: the same "we can't say yet" as Will the money last?, and nothing under it

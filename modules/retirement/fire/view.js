@@ -84,7 +84,8 @@ export function render(root, ctx) {
   const host = ui.h("div", { class: "fi-root" }, ui.h("style", {}, STYLE));
   root.append(host);
   if (!d.ready) {
-    host.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Financial independence"), ui.h("p", { class: "lede" }, "The savings that could pay your living costs without a paycheck, and how far you are from that amount. It needs what you spend:"), ui.h("ul", {}, d.missing.map((m) => ui.h("li", {}, m))), ui.row(ui.h("a", { class: "btn", href: "#/cashflow/expenses" }, "Expenses"))));
+    host.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Financial independence"), ui.h("p", { class: "lede" }, "The savings that could pay your living costs without a paycheck. It needs what you spend first."), ui.row(ui.h("a", { class: "btn", href: "#/cashflow/expenses" }, "Add what you spend ›"))));
+    // (c3 fix P6: the list repeated the one thing in brackets and the button said only "Expenses")
     return;
   }
   const w = d.withIncome;

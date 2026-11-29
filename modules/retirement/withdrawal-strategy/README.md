@@ -659,6 +659,15 @@ invented households).
 
 ## One filled button under the Social Security notice (whole-app sweep x3, 2026-11-16; tests `tests/sweep-x3.test.mjs`)
 With Social Security missing, the notice at the top (ss-notice.js) has the filled "Add Social Security"; the page's own way on
-(`needButtons`, the "we can't say yet" link, the fallback "Open Will the money last?") is then outlined (`quiet`, from
+(`needButtons` through `needsFirst`, the "we can't say yet" link, the fallback "Open Will the money last?") is then outlined (`quiet`, from
 `ssAsks(plan)`), as Will the money last? already does. The sweep found two filled buttons for the round 8 freelancer ("Add
-Social Security" and "Type what you'll spend ›"). Nothing else changes.
+Social Security" and "Add what you'll spend ›"). Nothing else changes.
+
+## Before the plan can run (usability review 2026-11-26)
+
+While the plan lacks a person, an account or a spending figure, the page shows the shared block of
+`modules/retirement/needs.js` (`needsFirst` / `needButtons`): a short heading ("This page needs 3 things first", "1 of 3 done",
+"2 of 3 done"), one button for the first thing missing ("Add the people in your home ›", "Add what you own ›",
+"Add what you'll spend ›"), and the checklist "Who lives here", "What you own", "What you spend" with the done lines
+ticked and the others links (the first one highlighted; with one thing left no checklist, only "2 of 3 done" and its
+button: c3 fix P15). The old list of what is missing is not drawn beside it.

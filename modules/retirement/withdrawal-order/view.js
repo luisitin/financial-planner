@@ -3,7 +3,7 @@
 // plan's, with a way back. The fifth order takes a share from every account (gap list, next 60,
 // item 22); the page is drawn simple first (docs/OPTIONAL.md; opt spec C14 for this page, done with it). "Try Roth conversions too"
 // searches the five orders and Roth conversions together (gap list, next 60, item 23; mix.js), one quiet row before the method.
-import { needButtons } from "../needs.js";
+import { needsFirst } from "../needs.js";
 import { needItem } from "../../../core/words.js";
 import { compute, chooseOrder, agesIn } from "./compute.js";
 import { parts, rest } from "../../../core/ui/more.js";
@@ -199,7 +199,7 @@ export function render(root, ctx) {
   const d = compute(plan, { today: fmt.today() });
   const money = (n) => fmt.money(n, cur);
   if (!d.ready) {
-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Which account to draw from first"), ui.h("p", { class: "lede" }, "Taxable, pre-tax or Roth first: the order changes the tax you pay over a lifetime. It needs the same answers as the Will the money last? page:"), ui.h("ul", {}, d.missing.map((m) => ui.h("li", {}, needItem(m)))), (needButtons(ui, d.missing) ?? ui.row(ui.h("a", { class: "btn", href: "#/retirement/projection" }, "Open Will the money last?")))));
+    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Which account to draw from first"), ...needsFirst(ui, d.missing, "Taxable, pre-tax or Roth first: the order changes the tax you pay over a lifetime.", () => [ui.h("p", { class: "lede" }, "Taxable, pre-tax or Roth first: the order changes the tax you pay over a lifetime. It needs the same answers as the Will the money last? page:"), ui.h("ul", {}, d.missing.map((m) => ui.h("li", {}, needItem(m)))), ui.row(ui.h("a", { class: "btn", href: "#/retirement/projection" }, "Open Will the money last?"))])));
     return;
   }
   // the four orders and the fifth, a share from every account, ranked together (compute's `five`)

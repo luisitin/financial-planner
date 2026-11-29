@@ -64,7 +64,7 @@ test("review round 1 N2: a plan that cannot run shows buttons for what is missin
   const { readFileSync } = await import("node:fs");
   const src = readFileSync(new URL("./view.js", import.meta.url), "utf8");
   const notReady = src.slice(src.indexOf("if (!d.ready) {"), src.indexOf("if (d.entered && d.theirs)"));
-  assert.match(notReady, /needButtons\(ui, d\.missing\)/);
+  assert.match(notReady, /needsFirst\(ui, d\.missing/);
   assert.doesNotMatch(notReady, /formCard/, "no form until the plan can run");
   assert.match(notReady, /return;/);
   assert.match(src, /d\.ready \? "Compared: their plan is below, next to yours\." :/);

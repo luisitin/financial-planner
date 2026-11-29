@@ -5,7 +5,7 @@ import { LEVERS, PATHS, chanceShown } from "../compare/compute.js";
 import { knownChance } from "../../retirement/careful.js";
 import { ADVISOR_LEVERS } from "./compute.js";
 import { needsWords } from "../../../core/words.js";
-import { needButtons } from "../../retirement/needs.js";
+import { needsFirst } from "../../retirement/needs.js";
 
 let pending = null;   // the confirmation shown on the next render
 
@@ -43,9 +43,9 @@ export function render(page, ctx) {
     // not ready: one button per missing piece and no form, so nothing can be typed that would then compare against nothing
     // (review round 1 N2: the form showed on a blank plan and its button said "Compared: their plan is below" over an empty page)
     if (!d.ready) {
-      host.append(ui.card(null, ui.h("p", {}, needsWords("To compare, your plan needs", d.missing)),
+      host.append(ui.card(null, ...needsFirst(ui, d.missing, "The boxes for the advisor's figures appear here once your own plan can run.", () => [ui.h("p", {}, needsWords("To compare, your plan needs", d.missing)),
         ui.h("p", { class: "muted small" }, "Fill these in first; the boxes for the advisor's figures appear here once your own plan can run."),
-        needButtons(ui, d.missing) ?? ui.row(ui.h("a", { class: "btn", href: "#/retirement/projection" }, "Open Will the money last?"))));
+        ui.row(ui.h("a", { class: "btn", href: "#/retirement/projection" }, "Open Will the money last?"))])));
       return;
     }
     if (d.entered && d.theirs) {

@@ -2,7 +2,7 @@
 // year of retirement, and what it pays for), then each way of deciding as one line with what it lets you spend and one button,
 // and everything technical folded under "How this is worked out" (round 8, Batch 5b: the owner, 2026-11-06, "Just make sure a
 // layman can easily understand and use the page").
-import { needButtons, unknownHero } from "../needs.js";
+import { needsFirst, unknownHero } from "../needs.js";
 import { needItem } from "../../../core/words.js";
 import { compute, firstYear, DESCRIPTIONS, wayName, ownNumbers, saveOwnNumbers, ownChanges, floorRisk, TRIM_CHIPS, guardNudgeWords, guardHowWords, guardDoneWords, guardUndoneWords, applyGuardStep } from "./compute.js";
 import { ssNotice, ssAsks } from "../ss-notice.js";
@@ -53,7 +53,7 @@ export function render(root, ctx) {
   // "Use this one" tapped inside "2 more ways": that part stays open on this drawing (docs/OPTIONAL.md R17)
   const waysOpen = !!pending && typeof pending === "object" && pending.part === "ways";
   if (!d.ready) {
-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "How much to take out each year"), ui.h("p", { class: "lede" }, "How much to take from savings each year in retirement, and what that lets you spend. It needs the answers from Will the money last? first:"), ui.h("ul", {}, (d.missing ?? []).map((m) => ui.h("li", {}, needItem(m)))), (needButtons(ui, d.missing, { quiet }) ?? ui.row(ui.h("a", { class: quiet ? "btn secondary" : "btn", href: "#/retirement/projection" }, "Open Will the money last?")))));
+    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "How much to take out each year"), ...needsFirst(ui, d.missing, "How much to take from savings each year in retirement, and what that lets you spend.", () => [ui.h("p", { class: "lede" }, "How much to take from savings each year in retirement, and what that lets you spend. It needs the answers from Will the money last? first:"), ui.h("ul", {}, (d.missing ?? []).map((m) => ui.h("li", {}, needItem(m)))), ui.row(ui.h("a", { class: quiet ? "btn secondary" : "btn", href: "#/retirement/projection" }, "Open Will the money last?"))], { quiet })));
     return;
   }
   // nothing saved for retirement and nothing going in: the same "we can't say yet" as Will the money last?, and nothing under it

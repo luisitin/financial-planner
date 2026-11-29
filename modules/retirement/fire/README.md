@@ -418,3 +418,8 @@ nothingSaved }` (projection `retirementUnknown`, the projection's own rule) only
 ("when you could stop working", `UNKNOWN_WHAT`) and one filled link, "Add what you own ›". The 25-times rule stays its one
 quiet row below (it is a rule of thumb on spending, not an answer from the plan). For every other plan the result is the same
 as before (absent field; the invariance test compares it with ce79d70 over the invented households).
+
+## No spending yet (usability review 2026-11-26, c3 fix P6)
+With nothing spent on file the hero is one sentence, "The savings that could pay your living costs without a paycheck. It
+needs what you spend first.", and one filled "Add what you spend ›" to Expenses (it was the purpose, a list repeating the one
+thing in brackets, and a button saying only "Expenses").

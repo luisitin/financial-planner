@@ -7,7 +7,7 @@
 // is done (its status says "with a spreadsheet"). Gap next-60 #35 and #37 add no row (the first view may not grow): "How the
 // pretend years are drawn" sits in Set my own numbers (try a way, keep it with Undo), "Money and the odds of living" in How the
 // pretend futures end.
-import { needButtons, unknownBody } from "../needs.js";
+import { needsFirst, unknownBody } from "../needs.js";
 import { rememberChance, chanceKey, whenCareful, monthlyOf, slot, busyWords, carefulChanceOf, badRunNote, inWords, linesOf, verdictOf, perHundred, CAREFUL_CHANCE, CAREFUL_CHOICES, GOOD_CHANCE, OK_CHANCE } from "../careful.js";
 import { buildInputs, healthAdded, unknownWords } from "../projection/compute.js";
 import { bandChart } from "../charts.js";
@@ -87,7 +87,7 @@ export function render(root, ctx) {
       // the same words as every page that cannot run yet (core/words.js needsWords; wording follow-up l001), never "...: see Will the money last?."
       const missing = d?.missing?.length ? needsWords("First, the plan needs", d.missing) : "First, the plan needs a few answers.";
       // the way on is a button to where each thing is typed, not a small link to a page that lists them again (stress test 2026-11-11, R-A9)
-      answer.append(ui.h("p", {}, missing), needButtons(ui, d?.missing, { quiet }) ?? ui.row(ui.h("a", { class: quiet ? "btn secondary" : "btn", href: "#/retirement/projection" }, "Open Will the money last?")));
+      answer.append(...needsFirst(ui, d?.missing, "Your plan tried in thousands of made-up futures, good years and bad: how often the money lasts.", () => [ui.h("p", {}, missing), ui.row(ui.h("a", { class: quiet ? "btn secondary" : "btn", href: "#/retirement/projection" }, "Open Will the money last?"))], { quiet }));
       return;
     }
     // kept for the visit, so Compare shows this same figure for this same plan (stress test 2026-11-11, W7); only the usual

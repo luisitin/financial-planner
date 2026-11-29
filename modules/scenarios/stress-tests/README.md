@@ -88,3 +88,8 @@ and running out, and nothing else on this page moved (the test compares the page
 summary's row for a job loss the plan already does not survive moves with it (`tests/chance-draws-invariance.test.mjs` compares the
 summary without that row). Life insurance needs keeps its 75% planning share (its README says why).
 
+
+## Cannot run yet (usability review 2026-11-26, c3 fix P6)
+A plan without the basics shows the retirement pages' one block (`modules/retirement/needs.js` `needsFirst`): one purpose
+line, "This page needs 3 things first", one filled button for the first thing missing and the checklist. The old list of
+three and the button to Will the money last? (which listed them again) stay only for a `missing` line no page types.

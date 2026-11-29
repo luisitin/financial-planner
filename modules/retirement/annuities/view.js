@@ -5,6 +5,7 @@
 import { nameIn, nameOf, verbFor, withA, needsWords } from "../../../core/words.js";
 import { chanceShown } from "../../scenarios/compare/compute.js";
 import { knownChance } from "../careful.js";
+import { needsFirst } from "../needs.js";
 import { PATHS } from "./compute.js";
 
 let pending = null;   // the confirmation shown on the next render
@@ -46,16 +47,10 @@ export function render(page, ctx) {
     // "added" and then shown nowhere until the plan had its basics, so it was added twice)
     if (!d.ready) {
       const saved = (plan.retirement?.annuities ?? []).length;
-      const go = [];
-      for (const m of d.missing ?? []) {
-        const t = String(m);
-        if (/People page/.test(t)) go.push(["#/household/people", "People ›"]);
-        else if (/Net worth/.test(t)) go.push(["#/balance/net-worth", "Add what you own ›"]);
-        else if (/spend in retirement/.test(t)) go.push(["#/retirement/projection", "What you'll spend ›"]);
-      }
-      host.append(ui.card(null, ui.h("p", {}, needsWords("To check a quote against your plan, it needs", d.missing)),
-        saved ? ui.h("p", { class: "muted small" }, `${saved === 1 ? "Your saved quote waits" : `Your ${saved} saved quotes wait`} here until then.`) : null,
-        ui.row(...go.map(([href, words], i) => ui.h("a", { class: i ? "btn secondary" : "btn", href }, words)))));
+      // the shared block of every retirement page that cannot answer yet (modules/retirement/needs.js): one button for the first
+      // thing missing and the three-line checklist (review 2026-11-26, p7-empty-prereq-wall)
+      host.append(ui.card(null, ...needsFirst(ui, d.missing, "To check a quote against your plan, the plan needs its basics first.", () => [ui.h("p", {}, needsWords("To check a quote against your plan, it needs", d.missing)), ui.row(ui.h("a", { class: "btn", href: "#/retirement/projection" }, "Will the money last? ›"))]),
+        saved ? ui.h("p", { class: "muted small" }, `${saved === 1 ? "Your saved quote waits" : `Your ${saved} saved quotes wait`} here until then.`) : null));
       return;
     }
     for (const q of d.quotes) {
