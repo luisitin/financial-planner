@@ -231,7 +231,7 @@ test("D7, D1, B8: one costly notice with the payoff button, and a way to add a l
   const t = await pageText(new URL("./view.js", import.meta.url), renterDebtPlan(), "2026-11-06");
   assert.match(t, /3 debts cost about \$\d+ a month in interest\. Pay them down in this order: Visa card first \(29%\), then Store card, then Mastercard\./);
   assert.match(t, /See my payoff plan/);
-  assert.match(t, /\+ Add a loan or card/);
+  assert.match(t, /\+ Add another debt/);   // d2 item 1: the short form on this page (it went to Net worth)
 });
 
 // ---- plain-words pass C10 (2026-11-13, SPEC 13.1): a plural name reads as one ("Your credit cards cost"), the figures as before --------
@@ -717,7 +717,12 @@ test("When each debt ends, the page: one quiet row under the list, shut; inside,
 test("When each debt ends, the page: the family's three debts (a plain bar where the plan changes nothing, a lighter end on the mortgage); no row with no debts, or with one", async () => {
   const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
   const { retiredCouplePlan } = await import("../../../qa/fixtures/retired-couple-plan.mjs");
-  const F = await debtsPage(familyPlan());
+  // the payoff plan's dates only once a plan is saved on Pay off debts (d2-P7): unsaved, each debt on its own payment
+  const plain = await debtsPage(familyPlan());
+  assert.equal(plain.summary(), "When each debt ends all by Jan 2046 ›");
+  assert.ok(!/on your payoff plan/.test(textOf(plain.root)), "no plan's date while no plan is saved");
+  const fam = familyPlan(); fam.debtPlan = { extra: 0, order: "avalanche" };
+  const F = await debtsPage(fam);
   assert.equal(F.summary(), "When each debt ends all by Mar 2039 ›");
   assert.deepEqual(F.records().map((r) => [r.title, r.value, r.sub]), [
     ["Visa card", "July 2028", "1 year 8 months from now"],

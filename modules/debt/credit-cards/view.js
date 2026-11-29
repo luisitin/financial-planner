@@ -79,9 +79,9 @@ export function render(page, ctx) {
   if (!d.hasData) {
     root.append(ui.h("section", { class: "card accent hero" },
       ui.h("h1", {}, "Credit cards"),
-      ui.h("p", { class: "lede" }, "Add your cards as accounts (type Credit card) on the Net worth page with what you owe, then their rate, minimum payment and credit limit on the Debts page. This page then shows how much of your limits you use, what paying the minimum would cost, and whether a balance transfer helps."),
-      // opens Net worth's add form already set to Credit card, with a way back here after the save (DP-3, B4)
-      ui.row(ui.h("a", { class: "btn", href: "#/balance/net-worth?add=credit&back=debt/credit-cards" }, "Add a card"))));
+      ui.h("p", { class: "lede" }, "Add a card: what you owe on it, what you pay a month and its rate. This page then shows what paying only the minimum costs, and whether moving the balance would help."),
+      // opens the short debt form on Debts already set to Credit card, with a way back here after the save (d2 item 1)
+      ui.row(ui.h("a", { class: "btn", href: "#/balance/liabilities?add=credit&back=debt/credit-cards" }, "Add your first card"))));
     return;
   }
   const carriedInterest = d.cards.filter((c) => c.carried).reduce((t, c) => t + (c.interestMonthly ?? 0), 0);
@@ -124,7 +124,7 @@ export function render(page, ctx) {
   root.append(ui.card("Each card",
     ...rest(ctx, { id: "cards", items: d.cards, row: cardRow, noun: "cards", one: "card", list: "page-list" }),
     // a card not on the list yet: this page had no way to add one, and nothing said where it is done (D1)
-    ui.row(ui.h("a", { class: "btn secondary", href: "#/balance/net-worth?add=credit&back=debt/credit-cards" }, "+ Add another card")),
+    ui.row(ui.h("a", { class: "btn secondary", href: "#/balance/liabilities?add=credit&back=debt/credit-cards" }, "+ Add another card")),
     d.cards.some((c) => c.bank && !["full", "floor"].includes(c.bank.kind)) ? ui.h("p", { class: "muted small" }, `Banks ask for the month's interest plus about ${fmt.pct(ISSUER_SHARE, 0)} of what you owe (at least ${money(ISSUER_FLOORS.low)} to ${money(ISSUER_FLOORS.high)}), so the time is a range. The box called Minimum Payment Warning on your statement has your bank's own figure.`) : null,
   ));
   // a balance carried and either the cards over half full, or little left each month (under $100 after bills, saving and the debt

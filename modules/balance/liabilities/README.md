@@ -73,6 +73,22 @@ Inside: one record per debt still owed, soonest first: name, the month it ends, 
   bars, word for word (it stays under the list when the row is not drawn). First view: about 20 words fewer.
 - Every bar says in words what it shows (`endsBarWords`). No compute output changes.
 
+## Add a debt here: one short form (d2 item 1, 2026-11-29, claude-b) -- `add-debt.js`
+A first card used to take three pages (Debts, then Net worth's 19-kind form with no rate or payment, then back here for a
+second form). Now this page holds the one form: the kind as chips (Credit card / Car loan / Mortgage / Student loan / Other),
+then "What you owe", "Paid a month", "Interest rate a year"; "More details (optional)" holds the name (left empty it is the
+kind's: "Credit card", then "Credit card 2"), the lender, whose it is (two grown-ups or more) and a card's credit limit. It is
+open on an empty page and folded behind "+ Add another debt" once there is a debt. `?add=<type>` opens it set to that kind and
+`?back=<group/id>` puts "Back to <page> ›" on the green line (Credit cards' "Add your first card" uses both).
+`addDebt(draft, input, today)` writes, in one update, exactly what the two forms wrote: the account as Net worth saved it
+(`{ id, name, type, institution, balance, asOf: today, ownerId, history: [] }`, the balance our guess marked when it was left on
+our gray figure, `unmarkOnAdd` for a kind kept as one figure) and the `debts` row as this page's form saved it (`{ id, accountId,
+rate, minPayment, extra: 0, termMonths: null, startDate: "", securedBy: "", creditLimit }`, rate and payment through `saveField`,
+then `escrowKept`). Proved in the browser against the app at c4e226f for four cases (typed card on an empty plan, a typed
+student loan, a mortgage with rate and payment left to our guesses, a student loan with every box left to our guesses): the
+saved plans are identical but for the save times. The green line says it back with an Undo: "Visa card added: $2,400 owed, $75
+a month at 22.9%." Rates are said as typed ("3.75%", not "3.8%"). Tests: tests/ud-d2-debts.test.mjs.
+
 ## Ideas / not yet
 - Snowball vs avalanche schedules with a fixed extra budget (phase 4 `debt/payoff`).
 - Amortisation tables and refinance comparison (phase 4 `debt/mortgage`, `debt/refinance`).
@@ -240,3 +256,14 @@ row's line. Round 2: a payment of ours that rounds to $0 is no guess.
 The page's one muted note (the shell's, `restsOn: ["debts"]`) names a debt's guesses together in plain words, "Some of this
 uses our guesses: your credit card's balance, rate and payment." (`ui.guessNoteNames`), and a debt's guessed balance counts
 for "debts" though it is kept on its account (`guessesTouching`; review round 2, P4). A 401(k) of ours is still not named here.
+
+### After the critics (d2 fix, 2026-11-29)
+- "What you owe" is asked, never our guess: an untouched form adds nothing (it added a made-up $3,100 card). The empty page has a
+  quiet "I owe nothing" (nothing is written; Get started's "I don't owe anything" reads the same) and "+ Add a debt" after it.
+- A kind tapped after typing changes the form in place: the same boxes for every kind (the credit limit hidden for a loan), the
+  typing kept, and the gray rate and payment worked out again from what is typed ($9,000 at 11.9% gives $300, the figure saved).
+  The gray "Our guess" line shows only while its box is empty; "Car loan" says its rate guess is the two-year loan average.
+- "Add another debt" open, and its kind, are kept in this tab for an hour (sessionStorage, a per-tab convenience): a reload
+  brings the form back as it was, with place.js's typing in it.
+- The payoff plan's second date ("..., October 2038 on your payoff plan", "all by Oct 2038") only once a plan is saved on Pay
+  off debts; "Open my payoff plan" shares one row with "+ Add another debt". One debt's tile says its rate as typed ("1 debt at 3.75%").

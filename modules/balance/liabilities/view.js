@@ -1,12 +1,14 @@
 // modules/balance/liabilities/view.js -- DOM only. Totals, a tappable list of debts, and one
 // form for the selected debt's rate and payments.
 import { compute, HIGH_RATE, DTI_LINES, rentsHome, shownShare, renterLevel } from "./compute.js";
-import { isGuess, guessAt, same, saveField, applies, debtKind } from "../../../core/estimate/index.js";
+import { isGuess, guessAt, same, saveField, applies, debtKind, markGuess } from "../../../core/estimate/index.js";
 import { twoDates, compute as computePayoff } from "../../debt/payoff/compute.js";
 import { escrowBefore, escrowKept, answerEscrow, escrowSaid } from "../../overview/guesses/estimators/home.js";
 import { monthsBetween } from "../../../core/math/dates.js";
 import { parts } from "../../../core/ui/more.js";
 import { progress, shares } from "../../../core/ui/spark.js";
+import { addDebt, DEBT_CHIPS, chipType, defaultName } from "./add-debt.js";
+import { balanceGuessKey, balanceGuessPath } from "../net-worth/compute.js";
 
 // The shell re-renders after store.update, so a confirmation waits here for the next render.
 let pending = null;
@@ -16,6 +18,36 @@ const monthYear = (iso, locale) => { const d = new Date(`${String(iso).slice(0, 
 // the address #/balance/liabilities/<id> opens that debt's form once; the redraw after a save has the same route object
 let landedOn = null;
 let pendingBack = null;   // { href, label }: "Back to Mortgage ›" on the green line after a save
+// the short debt form on this page (d2 item 1): open or shut, the kind picked, and the Undo of the last add
+let addOpen = false, addKind = "credit", pendingUndo = null;
+// "Add another debt" open, and the kind picked, kept in this tab for an hour (d2-P10: a phone that reloads the page when you
+// come back from the bank's app shut the form and put Credit card back, while its typing was kept): a per-tab convenience
+const ADD_KEY = "planner.debts.addForm";
+const readAdd = () => { try { const r = JSON.parse(sessionStorage.getItem(ADD_KEY) ?? "null"); return r && Date.now() - r.at < 3600000 && DEBT_CHIPS.some((c) => c.type === r.kind) ? r : null; } catch { return null; } };
+const keepAdd = () => { try { if (addOpen) sessionStorage.setItem(ADD_KEY, JSON.stringify({ open: true, kind: addKind, at: Date.now() })); else sessionStorage.removeItem(ADD_KEY); } catch { /* not kept */ } };
+let addRead = false;
+/** For tests only: read the tab's memory of the form again on the next draw, as a reload does. */
+export const _test = { reload() { addRead = false; addOpen = false; addKind = "credit"; oweNothing = false; } };
+// "I owe nothing" on the empty page (d2-P8): the form folds behind "+ Add a debt" for this visit; nothing is written
+let oweNothing = false;
+/** The help under a box: the plain words always, our gray guess's line only while the box is empty (d2-P17: "Our guess"
+ * stayed under figures the person had typed, as if the app doubted them). */
+export const helpFor = (plain, guessLine, typed) => (typed || !guessLine ? plain : `${guessLine} ${plain}`);
+/** Our rate guess said for the kind picked (d2-P17: under "Car loan" it read "the average bank rate on a two-year personal
+ * loan"): the figure is the same table's, the words say what it is. */
+export const CAR_RATE_WHY = "the average bank rate on a two-year loan, often higher than a car loan's: type yours if you know it";
+/** A rate as it was typed: 3.75% stays 3.75%, 22.9% and 29% as typed (j2-F21, j2-F23: 3.75% showed as 3.8%). */
+export const rateText = (fmt, r) => { const p = Math.round(Number(r) * 1e6) / 1e4; const digits = Math.abs(p - Math.round(p)) < 1e-9 ? 0 : Math.abs(p * 10 - Math.round(p * 10)) < 1e-6 ? 1 : 2; return fmt.pct(r, digits); };
+/** The green line after the short form adds a debt (R7: the name and its figures back; our guesses named). */
+export function addedWords(name, { owed, pay, rate }, guessed, money, pct) {
+  const said = `${name} added: ${money(owed)} owed, ${money(pay)} a month at ${pct(rate)}.`;
+  const w = [guessed.includes("owed") ? "what you owe" : null, guessed.includes("rate") ? "the rate" : null, guessed.includes("minPayment") ? "the payment" : null].filter(Boolean);
+  if (!w.length) return said;
+  const list = w.length === 1 ? w[0] : `${w.slice(0, -1).join(", ")} and ${w[w.length - 1]}`;
+  return `${said} ${list[0].toUpperCase()}${list.slice(1)} ${w.length === 1 ? "is our guess" : "are our guesses"} for now: type the real ${w.length === 1 ? "one" : "ones"} when you have ${w.length === 1 ? "it" : "them"}.`;
+}
+/** The empty page's one sentence (d2 item 1). */
+export const EMPTY_LEDE = "Add each card and loan. We work out when each one is gone and what the interest costs you.";
 // a card has no loan length, start or security; a loan has no credit limit (j-debt-fixer D3: seven boxes for every debt,
 // with Save below the screen)
 const CARD_ONLY = new Set(["creditLimit"]), LOAN_ONLY = new Set(["termMonths", "startDate", "securedBy"]);
@@ -136,18 +168,120 @@ export function render(root, ctx) {
   const backMod = backKey ? ctx.modules?.get?.(backKey) : null;
   const backLink = backMod ? { href: `#/${backKey}`, label: `Back to ${backMod.title} ›` } : null;
 
+  // ---- the short debt form (d2 item 1, j2-F19): one form on this page, the same three boxes the questions ask, the kind as chips;
+  // it writes the account and its rate and payment in one update (add-debt.js), as Net worth's form and then this page's did
+  const asked = fresh && ctx.route.query?.add ? ctx.route.query.add : null;
+  if (asked) { addOpen = true; addKind = chipType(asked); oweNothing = false; }
+  if (fresh && !asked && d.count > 0) addOpen = false;
+  // the first draw in this tab: the form as it was left (open, its kind) within the hour
+  if (!addRead) { addRead = true; const r = readAdd(); if (r && !asked) { addOpen = true; addKind = r.kind; } }
+  // Get started's "I don't owe anything" reads the same as tapping "I owe nothing" here
+  const saidNone = (plan.guide?.setup?.picks?.owe ?? []).includes?.("none");
+  let two = {};
+  // the payoff plan's dates only once a plan is saved on Pay off debts (d2-P7: "October 2038 on your payoff plan" and "all by
+  // Oct 2038" stood here while Pay off debts said "Mortgage gone by May 2041" and offered 2038 behind a Save button)
+  const planSaved = !!plan.debtPlan?.order;
+  if (planSaved) try { two = twoDates(plan, { today: fmt.today() }); } catch { two = {}; }
+  // the way to the payoff plan, beside "+ Add another debt" in one row (d2-P14: the two outlined buttons touched): with two
+  // or more debts, when the costly notice above does not hold it already
+  const payoffLink = () => (d.costly.count < 1 && (Object.keys(two).length || (!planSaved && d.withDetail >= 2)) ? ui.h("a", { class: "btn secondary", href: "#/debt/payoff" }, "Open my payoff plan") : null);
+  const addHost = ui.h("div", { dataset: { addDebt: "" } });
+  const adults = (plan.household?.people ?? []).filter((x) => x && x.role !== "dependent");
+  const drawAdd = (keep = null) => {
+    addHost.replaceChildren();
+    if (!addOpen && d.count > 0) { addHost.append(ui.row(payoffLink(), ui.button("+ Add another debt", () => { addOpen = true; keepAdd(); drawAdd(); addHost.querySelector("button.chip")?.focus({ preventScroll: true }); }, { class: "secondary" }))); return; }
+    // no debts, and the person said so (here, or "I don't owe anything" on Get started): one calm line, one quiet way to add
+    if (d.count === 0 && (oweNothing || saidNone) && !addOpen) { addHost.append(ui.h("p", {}, "Nothing owed: good. There is nothing to work out here."), ui.row(ui.button("+ Add a debt", () => { addOpen = true; oweNothing = false; keepAdd(); drawAdd(); addHost.querySelector("button.chip")?.focus({ preventScroll: true }); }, { class: "secondary" }))); return; }
+    const accId = ui.uid();
+    const today = fmt.today();
+    // our gray figures (C6) for a debt of this kind, worked out on a copy that holds it, as the two forms worked them out
+    const guessesFor = (type, owed, rateTyped) => {
+      if (!ctx.guess || !applies(plan)) return {};
+      const draft = structuredClone(plan);
+      draft.accounts = [...(Array.isArray(draft.accounts) ? draft.accounts : []), { id: accId, name: "", type, institution: "", ownerId: "", balance: Number(owed) || 0, history: [] }];
+      let balance = null;
+      if (owed === null || owed === undefined || owed === "") {
+        const key = balanceGuessKey(plan, type, accId);
+        let first = null; try { first = key ? ctx.guess(key, { path: balanceGuessPath(plan, type, accId, ""), plan: draft }) : null; } catch { first = null; }
+        if (first) { draft.accounts.at(-1).balance = first.value; markGuess(draft, `accounts[${accId}].balance`, first, today); try { balance = ctx.guess(key, { path: `accounts[${accId}].balance`, plan: draft }); } catch { balance = null; } if (balance) draft.accounts.at(-1).balance = balance.value; }
+      }
+      const kind = debtKind(draft, { accountId: accId }), at = `accounts[${accId}].balance`;
+      let rate = null, pay = null;
+      try { rate = ctx.guess(`debt.${kind}.rate`, { path: at, plan: draft }); } catch { rate = null; }
+      if (Number(draft.accounts.at(-1).balance) > 0) try { pay = ctx.guess(`debt.${kind}.payment`, { path: at, plan: draft, args: { rate: rateTyped ?? null } }); } catch { pay = null; }
+      return { balance, rate, minPayment: pay && pay.value > 0 ? pay : null };
+    };
+    // what you owe is asked, never guessed (d2-P8: "Add it" on an untouched form added a made-up $3,100 card); our gray rate
+    // shows at once, the payment's once what you owe is typed
+    const said = (est) => (est && addKind === "loan" ? { ...est, why: CAR_RATE_WHY } : est);
+    const g0 = guessesFor(addKind, keep?.owed ?? null, keep?.rate ?? null);
+    // the same boxes for every kind (d2-P9: a tap on a kind drew another form, and the page said the typing "was not put back"):
+    // the credit limit is drawn for every kind and shown for a card only
+    const limitBox = [{ key: "creditLimit", label: "Credit limit", type: "money", min: 0, more: true, help: "the Credit cards page shows how much of it you use" }];
+    const whose = adults.length > 1 ? [{ key: "ownerId", label: "Whose it is", type: "select", more: true, options: [{ value: "", label: adults.length === 2 ? "Both of us" : "Shared" }, ...adults.map((x) => ({ value: x.id, label: x.name || "Unnamed" }))] }] : [];
+    const fields = [
+      { key: "owed", label: "What you owe", type: "money", required: true, min: 0, missing: "Type what you owe today, like 2,400." },
+      { key: "minPayment", label: "Paid a month", type: "money", required: true, min: 0, guess: g0.minPayment, help: "The least the lender asks for each month." },
+      { key: "rate", label: "Interest rate a year", type: "percent", required: true, min: 0, max: 100, guess: said(g0.rate), help: "The yearly rate on your statement." },
+      { key: "name", label: "What to call it", type: "text", more: true, help: `Left empty, it is called ${defaultName(plan, addKind)}.` },
+      { key: "institution", label: "Lender", type: "text", more: true },
+      ...whose, ...limitBox,
+    ];
+    const theForm = ui.form(fields, keep ?? {}, (v, meta = { guessed: new Set(), guess: {} }) => {
+      const type = addKind, name = String(v.name ?? "").trim() || defaultName(plan, type);
+      if (!(Number(v.owed) >= 0) || v.owed === null || v.owed === undefined || v.owed === "") return ui.fieldError(theForm.querySelector?.('[name="owed"]'), "Type what you owe today, like 2,400.");
+      const gs = guessesFor(type, meta.guessed.has("owed") ? null : v.owed, meta.guessed.has("rate") ? null : v.rate);
+      const guess = { balance: meta.guessed.has("owed") ? gs.balance ?? meta.guess.owed ?? null : null, rate: meta.guessed.has("rate") ? gs.rate ?? meta.guess.rate ?? null : null, minPayment: meta.guessed.has("minPayment") ? gs.minPayment ?? meta.guess.minPayment ?? null : null };
+      const input = { accountId: accId, debtId: ui.uid(), type, name, institution: String(v.institution ?? "").trim(), ownerId: v.ownerId ?? "", owed: v.owed, rate: v.rate, minPayment: v.minPayment, creditLimit: type === "credit" ? v.creditLimit ?? null : null, guess, held: escrowBefore(plan, today) };
+      const figs = { owed: guess.balance ? guess.balance.value : Number(v.owed) || 0, pay: guess.minPayment ? guess.minPayment.value : Number(v.minPayment) || 0, rate: guess.rate ? guess.rate.value : Number(v.rate) || 0 };
+      const text = addedWords(name, figs, [guess.balance ? "owed" : null, guess.rate ? "rate" : null, guess.minPayment ? "minPayment" : null].filter(Boolean), (n) => fmt.money(n, cur), (r) => rateText(fmt, r));
+      // (the shell may draw again inside store.update: the Undo is reached through a box filled right after)
+      let undo = null;
+      addOpen = false; keepAdd(); pendingBack = backLink; pending = text; pendingUndo = { undo: () => undo?.(), name };
+      undo = ui.undoable(store, (p) => { addDebt(p, input, today); });
+    }, { submitLabel: "Add it", ...(d.count > 0 ? { onCancel: () => { addOpen = false; keepAdd(); drawAdd(); } } : {}) });
+    const box = (k) => theForm.querySelector(`[name="${k}"]`);
+    const helpOf = (k) => box(k)?.closest?.("label")?.querySelector?.(".help") ?? null;
+    // the gray figures follow what is typed and the kind picked (C6: gray is what is counted; d2-P9: after a kind was tapped
+    // the gray payment was worked out from a $2,000 balance nobody typed); the guess line only while its box is empty
+    const tidyHelp = () => { for (const f of fields.filter((x) => x.key === "minPayment" || x.key === "rate")) { const el = box(f.key), help = helpOf(f.key); if (!el || !help) continue; const g = el.dataset?.guess !== undefined ? ui.guessLine?.(f.key === "rate" ? lastRate : lastPay) ?? "" : ""; help.textContent = helpFor(f.help, g, String(el.value ?? "").trim() !== ""); help.hidden = !help.textContent; } };
+    let lastRate = said(g0.rate), lastPay = g0.minPayment;
+    const follow = () => { const owed = ui.moneyValue(box("owed")), r = ui.pctValue ? ui.pctValue(box("rate")) : null; const gs = guessesFor(addKind, owed, r); lastRate = said(gs.rate ?? null); lastPay = gs.minPayment ?? null; ui.setGuess?.(theForm, "rate", lastRate); ui.setGuess?.(theForm, "minPayment", lastPay); tidyHelp(); };
+    for (const k of ["owed", "rate"]) box(k)?.addEventListener("change", follow);
+    for (const k of ["minPayment", "rate"]) box(k)?.addEventListener("input", tidyHelp);
+    tidyHelp();
+    // the credit limit's box, for a card only
+    const limitLab = box("creditLimit")?.closest?.("label") ?? null;
+    const showLimit = () => { if (limitLab) { limitLab.hidden = addKind !== "credit"; limitLab.style.display = addKind === "credit" ? "" : "none"; } };   // (display too: the form's own label style shows a [hidden] label)
+    showLimit();
+    const nameHelp = helpOf("name");
+    // a tap on a kind changes the form in place: the boxes, what is typed in them and the place.js typing stay as they are
+    const chips = ui.h("div", { class: "chips", role: "group", "aria-label": "What kind" }, DEBT_CHIPS.map((c) => ui.h("button", { type: "button", class: c.type === addKind ? "chip on" : "chip", "aria-pressed": c.type === addKind ? "true" : "false", dataset: { kind: c.type },
+      onClick: () => {
+        if (c.type === addKind) return;
+        addKind = c.type; keepAdd();
+        for (const b of chips.querySelectorAll("button")) { const on = b.dataset.kind === addKind; b.className = on ? "chip on" : "chip"; b.setAttribute("aria-pressed", on ? "true" : "false"); }
+        if (nameHelp) nameHelp.textContent = `Left empty, it is called ${defaultName(plan, addKind)}.`;
+        showLimit(); follow();
+      } }, c.label)));
+    addHost.append(ui.h("h2", { style: { marginTop: d.count ? "20px" : "0" } }, d.count ? "Add another debt" : "Add a debt"), ui.h("div", { class: "field" }, ui.h("span", { class: "field-label" }, "What kind"), chips), theForm);
+  };
+  drawAdd();
+
   if (d.count === 0) {
     root.append(ui.h("section", { class: "card accent hero" },
       ui.h("h1", {}, "What do you owe?"),
-      ui.h("p", { class: "lede" }, "Add each loan, credit card and the mortgage as an account on the Net worth page (pick a loan or card type). Then come back here to enter its interest rate and payment: the plan works out when each one is gone and what the interest costs you."),
-      // Net worth's add form set to a loan or card, and back here to its rate and payment after the save (B4, DP-3)
-      ui.row(ui.h("a", { class: "btn", href: "#/balance/net-worth?add=debt&back=balance/liabilities" }, "Add a loan or card")),
-    ));
+      ui.h("p", { class: "lede" }, EMPTY_LEDE)));
+    const said = ui.h("div");
+    if (pending) { said.append(ui.notice("ok", pending)); pending = null; pendingUndo = null; }
+    // a quiet "I owe nothing" under the form (d2-P8): the one filled button no longer the only way off an empty page
+    const none = addOpen || !(oweNothing || saidNone) ? ui.row(ui.button("I owe nothing", () => { oweNothing = true; addOpen = false; keepAdd(); none?.remove?.(); drawAdd(); addHost.querySelector("button")?.focus({ preventScroll: true }); }, { class: "secondary" })) : null;
+    root.append(ui.card(null, said, addHost, none));
     return;
   }
 
   root.append(ui.card(null, ui.row(
-    ui.stat("You owe", fmt.money(d.owed, cur), `${d.count} ${d.count === 1 ? "debt" : "debts"}${d.avgRate !== null ? `, average rate ${fmt.pct(d.avgRate, 1)}` : ""}`),
+    ui.stat("You owe", fmt.money(d.owed, cur), `${d.count} ${d.count === 1 ? "debt" : "debts"}${d.avgRate === null ? "" : d.rows.filter((r) => r.detail && r.owed > 0).length === 1 ? ` at ${rateText(fmt, d.avgRate)}` : `, average rate ${fmt.pct(d.avgRate, 1)}`}`),
     ui.stat("Paying each month", fmt.money(d.payments, cur), d.payments > d.minimums ? `${fmt.money(d.minimums, cur)} required plus extra` : "the required payments"),
     d.interestMonthly ? ui.stat("Interest each month", fmt.money(d.interestMonthly, cur), "what borrowing costs you right now") : null,
     // a renter's required payments against the renters' line (CFPB: 15 to 20% or less, rent not counted); a homeowner's against
@@ -274,8 +408,6 @@ export function render(root, ctx) {
     ));
   };
 
-  let two = {};
-  try { two = twoDates(plan, { today: fmt.today() }); } catch { two = {}; }
   // the saved order costs more interest than highest rate first? (verify 2026-11-07: an own order that is highest rate first read
   // "Paying the highest interest rate first would save more"; Pay off debts works both, so the note says it only when it is so)
   let dearer = false;
@@ -308,16 +440,18 @@ export function render(root, ctx) {
   // opened from another page to give a debt its rate (Mortgage, Refinance, Credit cards, Pay off debts): the green line after the
   // save carries the way back there, and stays (walk 2026-11-11: you were left on Debts with no word of what comes next)
   if (pending) {
-    const n = ui.notice("ok", pending); out.append(n);
-    if (pendingBack) n.append(ui.h("div", { class: "row", style: { marginTop: "8px" } }, ui.h("a", { class: "btn", href: pendingBack.href }, pendingBack.label)));
-    else setTimeout(() => n.remove(), 4000);
-    pending = null; pendingBack = null;
+    // an add from the short form carries its Undo (the account and its row go together), and stays until the next change
+    const u = pendingUndo;
+    const n = ui.notice("ok", pending, u ? { undo: u.undo, undone: (r) => { pending = ui.undoneWords(r, `Undone: ${u.name} is off your list.`); pendingUndo = null; } } : {}); out.append(n);
+    if (pendingBack) n.append(ui.h("div", { class: "row", style: { marginTop: "8px" } }, ui.h("a", { class: u ? "btn secondary" : "btn", href: pendingBack.href }, pendingBack.label)));
+    else if (!u) setTimeout(() => n.remove(), 4000);
+    pending = null; pendingBack = null; pendingUndo = null;
   }
   // the numbers drawn (F-024): when each debt ends, as bars on one scale, one tap away under the list
   // (the plan's own end of a debt whose payment does not cover its interest: twoDates leaves those out, so the plan is
   // read for them, and only when there is one)
   let chosen = null;
-  if (d.rows.some((r) => r.owed > 0 && r.neverPaysOff)) try { chosen = computePayoff(plan, { today: fmt.today() })?.chosen?.debts ?? null; } catch { chosen = null; }
+  if (planSaved && d.rows.some((r) => r.owed > 0 && r.neverPaysOff)) try { chosen = computePayoff(plan, { today: fmt.today() })?.chosen?.debts ?? null; } catch { chosen = null; }
   const ends = endsOf(d.rows, (id, r) => {
     if (two[id]) return { months: monthsBetween(fmt.today(), two[id].plan), date: two[id].plan };
     const c = r?.neverPaysOff ? chosen?.find((x) => x.id === id) : null;
@@ -335,10 +469,10 @@ export function render(root, ctx) {
     // (why the plan's dates are sooner: said under the picture in "When each debt ends" when that row is drawn, F-024)
     Object.keys(two).length && !ends ? ui.h("p", { class: "small" }, PLAN_WORDS) : null,
     // its own 44 px button (B8, FF8: a link broken over two lines, 19 px each); not twice when the costly notice has it
-    Object.keys(two).length && d.costly.count < 1 ? ui.row(ui.h("a", { class: "btn secondary", href: "#/debt/payoff" }, "Open my payoff plan")) : null,
-    // a loan or card not on the list: this page had no way to add one (D1)
-    ui.row(ui.h("a", { class: "btn secondary", href: "#/balance/net-worth?add=debt&back=balance/liabilities" }, "+ Add a loan or card")),
-    out, formHost,
+    // (the way to the payoff plan sits in the row of "+ Add another debt", below; with that form open, here)
+    addOpen && payoffLink() ? ui.row(payoffLink()) : null,
+    // a loan or card not on the list: the short form, here (d2 item 1; it sent you to Net worth's form before)
+    out, addHost, formHost,
   ));
   if (ends) {
     const monthShort = (iso) => { const x = new Date(`${String(iso).slice(0, 10)}T12:00:00`); return Number.isNaN(x.getTime()) ? String(iso) : x.toLocaleDateString(plan.meta.locale, { month: "short", year: "numeric" }); };
