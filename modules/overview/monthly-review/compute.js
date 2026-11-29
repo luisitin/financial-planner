@@ -9,6 +9,7 @@ import { compute as computeSpending } from "../../cashflow/spending/compute.js";
 import { compute as computeGoals } from "../../goals/goals/compute.js";
 import { compute as computeAlerts, goalsBehind } from "../alerts/compute.js";
 import { compute as computeNext } from "../next-best-action/compute.js";
+import { monthOnly, onceWords } from "../timeline/compute.js";
 import { daysBetween } from "../../../core/math/dates.js";
 import { firstStep } from "../dashboard/compute.js";
 import { leftOutIn, coverage, monthCover, COVER_SLACK, monthGaps, gapIssues, theCard, paymentsTo, bringWords, shortDate, firstLineOf } from "../../transactions/ledger/compute.js";
@@ -130,7 +131,7 @@ export function compute(plan, params = {}) {
   // filing and the budget wait for what the files step asks for: a named file, or the rest of the month
   const waitWords = issues.length ? `Waits for the missing ${issues.length === 1 ? "file" : "files"} above.` : `Waits for the rest of ${label}'s bank files.`;
   add({ id: "import", title: "Add this month's bank file", status: !hasTx ? "skip" : filesIn ? "done" : "todo",
-    detail: !hasTx ? "The app works without them; add a file from your bank to see where the money really went." : filesIn ? `${txMonth.length} transaction${txMonth.length === 1 ? "" : "s"} dated in ${label}.`
+    detail: !hasTx ? "The app works without one; add a file from your bank to see where the money really went." : filesIn ? `${txMonth.length} transaction${txMonth.length === 1 ? "" : "s"} dated in ${label}.`
       : issues.length ? `${issues.slice(0, 2).map((x) => x.text).join(" ")}${issues.length > 2 ? ` And ${issues.length - 2} more.` : ""}`
       : partial ? `Your files ${mc.firstDay > 1 + COVER_SLACK ? `start on ${fmtDate(mc.from)}` : `stop on ${fmtDate(cov.to)}`}: import the rest of ${label}.` : `Nothing dated in ${label} yet: download this month's file from each bank and import it.`,
     go: ["transactions", "import"], ...(issues.length ? { query: { accountId: issues[0].accountId, ...(issues[0].kind === "hole" ? { need: `${issues[0].from}..${issues[0].to}` } : {}) } } : {}),
@@ -189,7 +190,8 @@ export function compute(plan, params = {}) {
   // turn on Next best action comes later is waiting, named apart, not behind (review 2026-11-02)
   const gb = goalsBehind(gl, { nba: nb, today });
   const behind = [...gb.behind, ...gb.pastDue];
-  const waits = gb.queued.length ? ` ${gb.queued.length === 1 ? `${gb.queued[0].name} starts` : `${gb.queued.length} start`} in ${monthLabel(gb.turn.slice(0, 7))}, when its turn comes on Next best action.` : "";
+  // (the Timeline's words, ud/d3 p1-29: why it waits, never "its turn on Next best action")
+  const waits = gb.queued.length ? ` Saving for ${gb.queued.length === 1 ? gb.queued[0].name : `${gb.queued.length} goals`} starts in ${monthOnly(gb.turn, today)}, once ${onceWords(nb, gb.turn)}.` : "";
   // goals, what needs attention and the next step are things to look at, not chores: a goal can be behind for a year and the
   // month is still reviewed, so they never hold the count back ("info"); their words say how they stand
   add({ id: "goals", title: "Check the goals", status: "info", state: !gl.goals.length ? null : behind.length ? "todo" : "done",

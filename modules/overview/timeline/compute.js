@@ -61,6 +61,43 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
  * A goal's monthly need in words: "about $1,200" (to $100), "about $50" under $100 (to $10), "under $10" below $5, so a
  * goal that is behind never reads "about $0 a month is needed" (review 2026-11-02, round 5, third pass).
  */
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** Within the next twelve months a date needs no year ("June 30", "December"); further off, or past, it carries one. */
+const near = (iso, today) => !!today && String(iso) >= String(today).slice(0, 10) && String(iso).slice(0, 10) < `${Number(String(today).slice(0, 4)) + 1}${String(today).slice(4, 10)}`;
+export function dayWords(iso, today = null) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso ?? ""));
+  if (!m) return "";
+  const d = `${MONTH_NAMES[Number(m[2]) - 1]} ${Number(m[3])}`;
+  return near(iso, today) ? d : `${d}, ${m[1]}`;
+}
+export function monthOnly(iso, today = null) {
+  const m = /^(\d{4})-(\d{2})/.exec(String(iso ?? ""));
+  if (!m) return "";
+  return near(`${m[1]}-${m[2]}-28`, today) || (today && String(iso).slice(0, 7) === String(today).slice(0, 7)) ? MONTH_NAMES[Number(m[2]) - 1] : `${MONTH_NAMES[Number(m[2]) - 1]} ${m[1]}`;
+}
+/** What has to happen before the goals get their money, by the Next best action step that finishes as their turn starts. */
+const ONCE = { starter: "the emergency fund has one month in it", "high-debt": "the expensive debt is paid off", match: "the whole employer match is going in",
+  tax: "this year's tax is kept apart", "mid-debt": "the middling debt is paid down", "full-fund": "the emergency fund is full", bills: "the month ends with money left" };
+export function onceWords(nba, turn) {
+  const steps = nba?.steps ?? [];
+  const at = steps.findIndex((x) => x.id === "goals");
+  const before = (at >= 0 ? steps.slice(0, at) : steps).filter((x) => x.doneDate && (!turn || String(x.doneDate).slice(0, 7) <= String(turn).slice(0, 7)) && x.status !== "done");
+  const last = before.sort((a, b) => String(a.doneDate).localeCompare(String(b.doneDate))).pop();
+  return ONCE[last?.id] ?? "the steps before it are done";
+}
+/**
+ * The goal sentence the Timeline and the Monthly check-in share (ud/d3, p1-29):
+ *   behind    "$20,000 by June 30. Behind: needs about $1,200 a month."
+ *   waiting   "$8,000 by October 1. Saving starts in December, once the emergency fund has one month in it."
+ *   on track  "$5,000 by May 1. On track at what goes in each month."
+ */
+export function goalLine(g, { wait = false, behind = false, turn = null, nba = null, today = null, cur = "USD" } = {}) {
+  const amount = fmtMoney(Math.round((g.targetThen ?? g.target ?? 0) / 100) * 100, cur);   // to the $100, as the Timeline says amounts
+  const by = g.targetDate ? `${amount} by ${dayWords(g.targetDate, today)}.` : `${amount}.`;
+  if (wait) return `${by} Saving starts in ${monthOnly(turn, today)}, once ${onceWords(nba, turn)}.`;
+  if (behind) return `${by} Behind: needs ${needWords(g.neededMonthly, cur)} a month.`;
+  return `${by} On track at what goes in each month.`;
+}
 export function needWords(monthly, cur = "USD") {
   const n = Number(monthly) || 0;
   return n >= 95 ? `about ${fmtMoney(Math.round(n / 100) * 100, cur)}` : n >= 5 ? `about ${fmtMoney(Math.round(n / 10) * 10, cur)}` : `under ${fmtMoney(10, cur)}`;
@@ -217,7 +254,8 @@ export function compute(plan, params = {}) {
     if (!g.targetDate || g.status === "done" || g.status === "no amount") continue;
     const wait = waiting.has(g.id);
     const behind = !wait && (g.status === "behind" || g.status === "past due");
-    add({ id: `goal-${g.id}`, kind: "goal", date: g.targetDate, icon: g.icon, title: g.name, detail: `${money(g.targetThen ?? g.target)} due.${wait ? ` Saving for it starts in ${monthWords(gb.turn)}, when its turn comes on Next best action.` : behind ? ` Behind: ${needWords(g.neededMonthly, cur)} a month is needed.` : " On track at what goes in each month."}`, tone: behind ? "warn" : wait ? null : "ok", go: ["goals", "goals"] });
+    // the shared goal sentence (ud/d3 p1-29: "due" is a bill's word; "its turn on Next best action" named a page, not a reason)
+    add({ id: `goal-${g.id}`, kind: "goal", date: g.targetDate, icon: g.icon, title: g.name, detail: goalLine(g, { wait, behind, turn: gb.turn, nba, today, cur }), tone: behind ? "warn" : wait ? null : "ok", go: ["goals", "goals"] });
   }
 
   // money: independence, the savings milestones, the peak, whether it lasts

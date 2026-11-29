@@ -130,3 +130,11 @@ is byte for byte what it was (`tests/one-answer-invariance.test.mjs`).
 
 Fix round (critic P2): under the plan's last moment, while `headline.withoutSs` is set, one more link, "Add it ›", opens the
 Social Security page (the card itself still opens Will the money last?; the link sits beside it, 44 px tall). View only.
+
+## The goal sentence (ud/d3, p1-29, 2026-11-26)
+A goal's line is shared with the Monthly check-in (`goalLine`, `monthOnly`, `onceWords`, `dayWords` in compute.js): the amount
+(to the $100) "by" its date, the year only when the date is not within the next twelve months, then how it stands: "$20,000 by
+June 30. Behind: needs about $1,200 a month."; a goal waiting for the goals' turn says why, by the step of What to do with
+spare money that finishes as the turn starts: "$8,000 by October 1. Saving starts in December, once the emergency fund has
+one month in it."; otherwise "On track at what goes in each month." No figure moved: the amounts, dates, needs and turn are
+the ones the page already worked out.

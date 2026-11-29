@@ -131,6 +131,7 @@ export async function invarianceDigests(plans = null) {
   const { receivedOf } = await import("../../investments/dividends/compute.js");
   const ledger = await import("../ledger/compute.js");
   const review = await import("../../overview/monthly-review/compute.js");
+  const { udWordsBack } = await import("../../../tests/ud-d3-words-back.mjs");
   const annual = await import("../../reports/annual-review/compute.js");
   const dig = (x) => crypto.createHash("sha256").update(JSON.stringify(x)).digest("base64url").slice(0, 22);
   const T = "2026-11-13";
@@ -147,7 +148,8 @@ export async function invarianceDigests(plans = null) {
       guesses: bankSpend(q, T),
       dividends: receivedOf(q, T),
       ledger: [ledger.compute(q, { today: T }), ...spend.slice(0, 4).map((category) => ledger.compute(q, { today: T, category })), ledger.compute(q, { today: T, category: "coffee-shops" }), ledger.compute(q, { today: T, category: "none" })],
-      review: review.compute(q, { today: T, month: "2026-10" }),
+      // (ud/d3, 2026-11-26: the check-in's step words changed on purpose; tests/ud-d3-words-back.mjs puts them back)
+      review: udWordsBack("review", review.compute(q, { today: T, month: "2026-10" }), T),
       annual: annual.compute(q, { today: T, year: 2026 }),
     });
   }

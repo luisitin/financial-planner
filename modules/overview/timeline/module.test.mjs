@@ -47,8 +47,9 @@ test("the family: debts in payoff order, debt-free with the last one, goals with
   assert.equal(ev(d, "goal-g-ef").icon, "🛟", "a goal keeps its own icon");
   // round 8 item 3: the goals step starts in December 2026, right after the Visa, so the Japan trip (nothing going in yet, due
   // October 2027) waits that turn; the others are behind
-  assert.ok(goals.every((g) => g.tone === "warn" || g.tone === "ok" || /when its turn comes on Next best action\.$/.test(g.detail)));
-  assert.match(ev(d, "goal-g-trip").detail, /Saving for it starts in \w+ 2026, when its turn comes/);
+  assert.ok(goals.every((g) => g.tone === "warn" || g.tone === "ok" || /Saving starts in \w+( \d{4})?, once [^.]+\.$/.test(g.detail)));
+  // (ud/d3 p1-29: "by" its date, and the reason it waits, never a page's name)
+  assert.match(ev(d, "goal-g-trip").detail, /^\$8,000 by October 1\. Saving starts in \w+, once the emergency fund has one month in it\.$/);
 });
 
 test("order, years and counts: nothing before today, sorted, quiet years counted, every topic counted once", () => {
@@ -126,7 +127,8 @@ test("a goal waiting its turn on Next best action says when it starts, not 'Behi
   const T = "2026-11-02";
   const p = familyPlan(T); p.goals.find((g) => g.id === "g-col").monthly = 0;   // college, due 2038, nothing going in yet
   const ev = compute(p, { today: T }).events.find((e) => e.id === "goal-g-col");
-  assert.match(ev.detail, /Saving for it starts in \w+ \d{4}, when its turn comes on Next best action\.$/); assert.doesNotMatch(ev.detail, /Behind/); assert.notEqual(ev.tone, "warn");
+  // (ud/d3 p1-29: the reason, never the page's name)
+  assert.match(ev.detail, /Saving starts in \w+( \d{4})?, once [^.]+\.$/); assert.doesNotMatch(ev.detail, /Next best action|due/); assert.doesNotMatch(ev.detail, /Behind/); assert.notEqual(ev.tone, "warn");
   // a goal due within that turn's first month is still behind (round 8 item 3: the turn is December 2026 now, right after the
   // Visa, so the trip is dated December 20, 2026 to stay before it; October 2027 now waits its turn too)
   p.goals.find((g) => g.id === "g-trip").targetDate = "2026-12-20";
@@ -170,7 +172,7 @@ test("a goal behind by less than $100 a month says its need to the $10, never 'a
   const g = (id, name, target, targetDate) => ({ id, name, icon: "", target, targetDate, priority: 2, saved: 0, fundedBy: [], monthly: 0, rate: null, inflates: false });
   p.goals.push(g("g-wed", "Wedding", 150000, "2029-12-01"), g("g-boat", "Boat", 6000, "2035-06-01"));
   const boat = ev(compute(p, { today: T }), "goal-g-boat");
-  assert.match(boat.detail, /^\$6,000 due\. Behind: about \$\d0 a month is needed\.$/); assert.doesNotMatch(boat.detail, /about \$0 a month/);
+  assert.match(boat.detail, /^\$6,000 by \w+ \d{1,2}(, \d{4})?\. Behind: needs about \$\d0 a month\.$/); assert.doesNotMatch(boat.detail, /about \$0 a month/);
 });
 
 // --- Review 2026-11-06 (fix round 6) --------------------------------------------------------------------------------------

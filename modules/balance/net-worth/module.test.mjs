@@ -530,9 +530,11 @@ test("#35 invariance: with `pathSnapshots` absent the pages give the output of b
   const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : e.name.endsWith(".js") ? [path.join(d, e.name)] : []));
   const readers = [...walk(path.join(ROOT, "modules")), ...walk(path.join(ROOT, "core"))].filter((f) => /pathSnapshots/.test(fs.readFileSync(f, "utf8"))).map((f) => path.relative(ROOT, f).split(path.sep).join("/"));
-  assert.deepEqual(readers.sort(), ["modules/balance/net-worth/module.js", "modules/balance/net-worth/path.js", "modules/reports/annual-review/module.js",
+  // (ud/d3 p1-12: the Monthly check-in saves today's totals in place through path.js, and its Undo puts the section back as it
+  // was: monthly-review/compute.js holds the name in totalsBefore and putTotalsBack, and its compute() never reads it)
+  assert.deepEqual(readers.sort(), ["modules/balance/net-worth/module.js", "modules/balance/net-worth/path.js", "modules/overview/monthly-review/compute.js", "modules/reports/annual-review/module.js",
     "modules/system/audit/compute.js", "modules/system/backups/compute.js", "modules/system/settings/view.js"],
-    "the section is read in path.js alone; the Annual review pack asks path.js; Backups and Settings only hold its name in plain words, What changed names an entry by its day");
+    "the section is read in path.js alone; the Annual review pack asks path.js; the check-in's Undo copies it back; Backups and Settings only hold its name in plain words, What changed names an entry by its day");
   // every other page that is not heavy, over the four fixtures (Export, Diagnostics and Settings carry or measure the plan file
   // itself: its size, and Settings' count of each list in it, "1 plan kept to compare")
   const out = (m, q) => { try { const r = m.compute(q, { today: T }); if (["diagnostics", "settings"].includes(m.id) && r) { delete r.size; delete r.sizeKB; delete r.sections; } return JSON.stringify(r); } catch (e) { return `THROW ${e.message}`; } };

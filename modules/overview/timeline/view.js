@@ -103,7 +103,8 @@ export function render(page, ctx) {
 }
 
 function card(ui, e) {
-  const when = e.date && e.kind !== "now" ? new Date(Number(e.date.slice(0, 4)), Number(e.date.slice(5, 7)) - 1, Number(e.date.slice(8, 10))).toLocaleDateString("en-US", { month: "long", day: "numeric" }) : null;
+  // (a goal's sentence already says its date, "$20,000 by June 30.": the row does not say it again; ud/d3 P17)
+  const when = e.date && e.kind !== "now" && !(e.kind === "goal" && / by [A-Z][a-z]+ \d/.test(String(e.detail ?? ""))) ? new Date(Number(e.date.slice(0, 4)), Number(e.date.slice(5, 7)) - 1, Number(e.date.slice(8, 10))).toLocaleDateString("en-US", { month: "long", day: "numeric" }) : null;
   const body = [ui.h("span", { class: "tl-ic", "aria-hidden": "true" }, e.icon), ui.h("span", { class: "tl-body" }, ui.h("span", { class: "tl-t" }, e.title), e.detail ? ui.h("span", { class: "tl-d" }, e.detail) : null, when ? ui.h("span", { class: "tl-when" }, when) : null)];
   const cls = `tl-card${e.tone ? ` ${e.tone}` : ""}`;
   return e.go ? ui.h("a", { class: cls, href: `#/${e.go[0]}/${e.go[1]}` }, ...body, ui.h("span", { class: "tl-chev", "aria-hidden": "true" }, "›")) : ui.h("div", { class: cls }, ...body);
