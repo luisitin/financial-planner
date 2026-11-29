@@ -1,5 +1,5 @@
 {
- "note": "digests at a491122, before the file for tax software (TXF); module.test.mjs says how to write them again",
+ "note": "digests at a491122, before the file for tax software (TXF); module.test.mjs says how to write them again Batch uc (2026-11-29): the Tax lots page's empty view changed its words on purpose; the taxLotsPage digests of 31 plans were written again, those cells only, after the old and the new page text were compared word by word (no figure moved).",
  "today": "2026-11-16",
  "plans": {
   "fixture card-gap-plan.mjs:cardGapPlan": {
@@ -11,7 +11,7 @@
    "yearSales": "jtFhgA3EziiBghJoHPGDph",
    "salesCsv": "nmjnEmhimzqmwWNqirj_Q0",
    "cryptoPage": "Dauwfanx0T2rS7aRZ4BdH2",
-   "taxLotsPage": "2px3tYAsN4QFcGzDbhbpjL"
+   "taxLotsPage": "UoZqR0dOyt8sTHGqmNGL-Z"
   },
   "fixture debt-plan.mjs:debtPlan": {
    "crypto": "-3TybaaRTYq_DRJPCGJZe0",
@@ -22,7 +22,7 @@
    "yearSales": "jtFhgA3EziiBghJoHPGDph",
    "salesCsv": "nmjnEmhimzqmwWNqirj_Q0",
    "cryptoPage": "Dauwfanx0T2rS7aRZ4BdH2",
-   "taxLotsPage": "2px3tYAsN4QFcGzDbhbpjL"
+   "taxLotsPage": "T2CCQrdj_fG8DCZfmSrdzq"
   },
   "fixture family-plan.mjs:familyPlan": {
    "crypto": "-3TybaaRTYq_DRJPCGJZe0",
@@ -33,7 +33,7 @@
    "yearSales": "jtFhgA3EziiBghJoHPGDph",
    "salesCsv": "nmjnEmhimzqmwWNqirj_Q0",
    "cryptoPage": "Dauwfanx0T2rS7aRZ4BdH2",
-   "taxLotsPage": "2px3tYAsN4QFcGzDbhbpjL"
+   "taxLotsPage": "UoZqR0dOyt8sTHGqmNGL-Z"
   },
   "fixture guessed-plan.mjs:guessedPlan": {
    "crypto": "-3TybaaRTYq_DRJPCGJZe0",
@@ -44,7 +44,7 @@
    "yearSales": "jtFhgA3EziiBghJoHPGDph",
    "salesCsv": "nmjnEmhimzqmwWNqirj_Q0",
    "cryptoPage": "Dauwfanx0T2rS7aRZ4BdH2",
-   "taxLotsPage": "2px3tYAsN4QFcGzDbhbpjL"
+   "taxLotsPage": "UoZqR0dOyt8sTHGqmNGL-Z"
   },
   "fixture held-plan.mjs:heldPlan": {
    "crypto": "-3TybaaRTYq_DRJPCGJZe0",
@@ -77,7 +77,7 @@
    "yearSales": "jtFhgA3EziiBghJoHPGDph",
    "salesCsv": "nmjnEmhimzqmwWNqirj_Q0",
    "cryptoPage": "Dauwfanx0T2rS7aRZ4BdH2",
-   "taxLotsPage": "2px3tYAsN4QFcGzDbhbpjL"
+   "taxLotsPage": "UoZqR0dOyt8sTHGqmNGL-Z"
   },
   "fixture renter-debt-plan.mjs:renterPayingExtraPlan": {
    "crypto": "-3TybaaRTYq_DRJPCGJZe0",
@@ -88,7 +88,7 @@
    "yearSales": "jtFhgA3EziiBghJoHPGDph",
    "salesCsv": "nmjnEmhimzqmwWNqirj_Q0",
    "cryptoPage": "Dauwfanx0T2rS7aRZ4BdH2",
-   "taxLotsPage": "2px3tYAsN4QFcGzDbhbpjL"
+   "taxLotsPage": "UoZqR0dOyt8sTHGqmNGL-Z"
   },
   "fixture retired-couple-plan.mjs:retiredCouplePlan": {
    "crypto": "-3TybaaRTYq_DRJPCGJZe0",
@@ -99,7 +99,7 @@
    "yearSales": "jtFhgA3EziiBghJoHPGDph",
    "salesCsv": "nmjnEmhimzqmwWNqirj_Q0",
    "cryptoPage": "Dauwfanx0T2rS7aRZ4BdH2",
-   "taxLotsPage": "2px3tYAsN4QFcGzDbhbpjL"
+   "taxLotsPage": "UoZqR0dOyt8sTHGqmNGL-Z"
   },
   "fixture retirement-plan.mjs:retirementPlan": {
    "crypto": "-3TybaaRTYq_DRJPCGJZe0",
@@ -110,7 +110,7 @@
    "yearSales": "jtFhgA3EziiBghJoHPGDph",
    "salesCsv": "nmjnEmhimzqmwWNqirj_Q0",
    "cryptoPage": "Dauwfanx0T2rS7aRZ4BdH2",
-   "taxLotsPage": "2px3tYAsN4QFcGzDbhbpjL"
+   "taxLotsPage": "UoZqR0dOyt8sTHGqmNGL-Z"
   },
   "fixture sample-plan.mjs:samplePlan": {
    "crypto": "-3TybaaRTYq_DRJPCGJZe0",
@@ -121,7 +121,7 @@
    "yearSales": "jtFhgA3EziiBghJoHPGDph",
    "salesCsv": "nmjnEmhimzqmwWNqirj_Q0",
    "cryptoPage": "Dauwfanx0T2rS7aRZ4BdH2",
-   "taxLotsPage": "2px3tYAsN4QFcGzDbhbpjL"
+   "taxLotsPage": "T2CCQrdj_fG8DCZfmSrdzq"
   },
   "fixture tax-plan.mjs:taxPlan": {
    "crypto": "-3TybaaRTYq_DRJPCGJZe0",
@@ -132,7 +132,7 @@
    "yearSales": "EvJkB3pNtJ7Lon3yNbeRnf",
    "salesCsv": "z47aDWW3hSZ_nLqGIKwdsx",
    "cryptoPage": "Dauwfanx0T2rS7aRZ4BdH2",
-   "taxLotsPage": "_tLVDkFdf0BzRhrFPXJctU"
+   "taxLotsPage": "XBUA8DcLkJ4JuZpOpB0Jvc"
   },
   "fixture widow-plan.mjs:widowPlan": {
    "crypto": "-3TybaaRTYq_DRJPCGJZe0",
@@ -143,7 +143,7 @@
    "yearSales": "jtFhgA3EziiBghJoHPGDph",
    "salesCsv": "nmjnEmhimzqmwWNqirj_Q0",
    "cryptoPage": "Dauwfanx0T2rS7aRZ4BdH2",
-   "taxLotsPage": "2px3tYAsN4QFcGzDbhbpjL"
+   "taxLotsPage": "UoZqR0dOyt8sTHGqmNGL-Z"
   },
   "01-single-adult/base": {
    "crypto": "-3TybaaRTYq_DRJPCGJZe0",
@@ -154,7 +154,7 @@
    "yearSales": "jtFhgA3EziiBghJoHPGDph",
    "salesCsv": "nmjnEmhimzqmwWNqirj_Q0",
    "cryptoPage": "Dauwfanx0T2rS7aRZ4BdH2",
-   "taxLotsPage": "2px3tYAsN4QFcGzDbhbpjL"
+   "taxLotsPage": "UoZqR0dOyt8sTHGqmNGL-Z"
   },
   "02-couple-no-kids/base": {
    "crypto": "-3TybaaRTYq_DRJPCGJZe0",
@@ -165,7 +165,7 @@
    "yearSales": "jtFhgA3EziiBghJoHPGDph",
    "salesCsv": "nmjnEmhimzqmwWNqirj_Q0",
    "cryptoPage": "Dauwfanx0T2rS7aRZ4BdH2",
-   "taxLotsPage": "2px3tYAsN4QFcGzDbhbpjL"
+   "taxLotsPage": "UoZqR0dOyt8sTHGqmNGL-Z"
   },
   "03-single-parent/base": {
    "crypto": "-3TybaaRTYq_DRJPCGJZe0",
@@ -176,7 +176,7 @@
    "yearSales": "jtFhgA3EziiBghJoHPGDph",
    "salesCsv": "nmjnEmhimzqmwWNqirj_Q0",
    "cryptoPage": "Dauwfanx0T2rS7aRZ4BdH2",
-   "taxLotsPage": "2px3tYAsN4QFcGzDbhbpjL"
+   "taxLotsPage": "UoZqR0dOyt8sTHGqmNGL-Z"
   },
   "04-two-parents/base": {
    "crypto": "-3TybaaRTYq_DRJPCGJZe0",
@@ -187,7 +187,7 @@
    "yearSales": "jtFhgA3EziiBghJoHPGDph",
    "salesCsv": "nmjnEmhimzqmwWNqirj_Q0",
    "cryptoPage": "Dauwfanx0T2rS7aRZ4BdH2",
-   "taxLotsPage": "2px3tYAsN4QFcGzDbhbpjL"
+   "taxLotsPage": "UoZqR0dOyt8sTHGqmNGL-Z"
   },
   "05-stay-at-home-parent/base": {
    "crypto": "-3TybaaRTYq_DRJPCGJZe0",
@@ -198,7 +198,7 @@
    "yearSales": "jtFhgA3EziiBghJoHPGDph",
    "salesCsv": "nmjnEmhimzqmwWNqirj_Q0",
    "cryptoPage": "Dauwfanx0T2rS7aRZ4BdH2",
-   "taxLotsPage": "2px3tYAsN4QFcGzDbhbpjL"
+   "taxLotsPage": "UoZqR0dOyt8sTHGqmNGL-Z"
   },
   "06-blended-family/base": {
    "crypto": "-3TybaaRTYq_DRJPCGJZe0",
@@ -209,7 +209,7 @@
    "yearSales": "jtFhgA3EziiBghJoHPGDph",
    "salesCsv": "nmjnEmhimzqmwWNqirj_Q0",
    "cryptoPage": "Dauwfanx0T2rS7aRZ4BdH2",
-   "taxLotsPage": "2px3tYAsN4QFcGzDbhbpjL"
+   "taxLotsPage": "UoZqR0dOyt8sTHGqmNGL-Z"
   },
   "07-multigenerational/base": {
    "crypto": "-3TybaaRTYq_DRJPCGJZe0",
@@ -220,7 +220,7 @@
    "yearSales": "jtFhgA3EziiBghJoHPGDph",
    "salesCsv": "nmjnEmhimzqmwWNqirj_Q0",
    "cryptoPage": "Dauwfanx0T2rS7aRZ4BdH2",
-   "taxLotsPage": "2px3tYAsN4QFcGzDbhbpjL"
+   "taxLotsPage": "UoZqR0dOyt8sTHGqmNGL-Z"
   },
   "08-retired/base": {
    "crypto": "-3TybaaRTYq_DRJPCGJZe0",
@@ -231,7 +231,7 @@
    "yearSales": "jtFhgA3EziiBghJoHPGDph",
    "salesCsv": "nmjnEmhimzqmwWNqirj_Q0",
    "cryptoPage": "Dauwfanx0T2rS7aRZ4BdH2",
-   "taxLotsPage": "2px3tYAsN4QFcGzDbhbpjL"
+   "taxLotsPage": "UoZqR0dOyt8sTHGqmNGL-Z"
   },
   "09-near-retirement/base": {
    "crypto": "-3TybaaRTYq_DRJPCGJZe0",
@@ -242,7 +242,7 @@
    "yearSales": "jtFhgA3EziiBghJoHPGDph",
    "salesCsv": "nmjnEmhimzqmwWNqirj_Q0",
    "cryptoPage": "Dauwfanx0T2rS7aRZ4BdH2",
-   "taxLotsPage": "2px3tYAsN4QFcGzDbhbpjL"
+   "taxLotsPage": "UoZqR0dOyt8sTHGqmNGL-Z"
   },
   "10-student-and-starter/base": {
    "crypto": "-3TybaaRTYq_DRJPCGJZe0",
@@ -253,7 +253,7 @@
    "yearSales": "jtFhgA3EziiBghJoHPGDph",
    "salesCsv": "nmjnEmhimzqmwWNqirj_Q0",
    "cryptoPage": "Dauwfanx0T2rS7aRZ4BdH2",
-   "taxLotsPage": "2px3tYAsN4QFcGzDbhbpjL"
+   "taxLotsPage": "UoZqR0dOyt8sTHGqmNGL-Z"
   },
   "11-self-employed/base": {
    "crypto": "-3TybaaRTYq_DRJPCGJZe0",
@@ -264,7 +264,7 @@
    "yearSales": "jtFhgA3EziiBghJoHPGDph",
    "salesCsv": "nmjnEmhimzqmwWNqirj_Q0",
    "cryptoPage": "Dauwfanx0T2rS7aRZ4BdH2",
-   "taxLotsPage": "2px3tYAsN4QFcGzDbhbpjL"
+   "taxLotsPage": "UoZqR0dOyt8sTHGqmNGL-Z"
   },
   "12-high-net-worth/base": {
    "crypto": "zIWYEDGcGsIrR6TZpqy8bP",
@@ -275,7 +275,7 @@
    "yearSales": "jtFhgA3EziiBghJoHPGDph",
    "salesCsv": "nmjnEmhimzqmwWNqirj_Q0",
    "cryptoPage": "fOw0QjotvgDDEtzQj5AIb9",
-   "taxLotsPage": "2px3tYAsN4QFcGzDbhbpjL"
+   "taxLotsPage": "UoZqR0dOyt8sTHGqmNGL-Z"
   },
   "13-in-crisis/base": {
    "crypto": "-3TybaaRTYq_DRJPCGJZe0",
@@ -286,7 +286,7 @@
    "yearSales": "jtFhgA3EziiBghJoHPGDph",
    "salesCsv": "nmjnEmhimzqmwWNqirj_Q0",
    "cryptoPage": "Dauwfanx0T2rS7aRZ4BdH2",
-   "taxLotsPage": "2px3tYAsN4QFcGzDbhbpjL"
+   "taxLotsPage": "UoZqR0dOyt8sTHGqmNGL-Z"
   },
   "14-unusual-structures/base": {
    "crypto": "-3TybaaRTYq_DRJPCGJZe0",
@@ -297,7 +297,7 @@
    "yearSales": "jtFhgA3EziiBghJoHPGDph",
    "salesCsv": "nmjnEmhimzqmwWNqirj_Q0",
    "cryptoPage": "Dauwfanx0T2rS7aRZ4BdH2",
-   "taxLotsPage": "2px3tYAsN4QFcGzDbhbpjL"
+   "taxLotsPage": "UoZqR0dOyt8sTHGqmNGL-Z"
   },
   "phone casey": {
    "crypto": "-3TybaaRTYq_DRJPCGJZe0",
@@ -308,7 +308,7 @@
    "yearSales": "jtFhgA3EziiBghJoHPGDph",
    "salesCsv": "nmjnEmhimzqmwWNqirj_Q0",
    "cryptoPage": "Dauwfanx0T2rS7aRZ4BdH2",
-   "taxLotsPage": "2px3tYAsN4QFcGzDbhbpjL"
+   "taxLotsPage": "UoZqR0dOyt8sTHGqmNGL-Z"
   },
   "phone danaLee": {
    "crypto": "-3TybaaRTYq_DRJPCGJZe0",
@@ -319,7 +319,7 @@
    "yearSales": "jtFhgA3EziiBghJoHPGDph",
    "salesCsv": "nmjnEmhimzqmwWNqirj_Q0",
    "cryptoPage": "Dauwfanx0T2rS7aRZ4BdH2",
-   "taxLotsPage": "2px3tYAsN4QFcGzDbhbpjL"
+   "taxLotsPage": "UoZqR0dOyt8sTHGqmNGL-Z"
   },
   "phone jamie": {
    "crypto": "-3TybaaRTYq_DRJPCGJZe0",
@@ -330,7 +330,7 @@
    "yearSales": "jtFhgA3EziiBghJoHPGDph",
    "salesCsv": "nmjnEmhimzqmwWNqirj_Q0",
    "cryptoPage": "Dauwfanx0T2rS7aRZ4BdH2",
-   "taxLotsPage": "2px3tYAsN4QFcGzDbhbpjL"
+   "taxLotsPage": "UoZqR0dOyt8sTHGqmNGL-Z"
   },
   "phone morgan": {
    "crypto": "-3TybaaRTYq_DRJPCGJZe0",
@@ -341,7 +341,7 @@
    "yearSales": "jtFhgA3EziiBghJoHPGDph",
    "salesCsv": "nmjnEmhimzqmwWNqirj_Q0",
    "cryptoPage": "Dauwfanx0T2rS7aRZ4BdH2",
-   "taxLotsPage": "2px3tYAsN4QFcGzDbhbpjL"
+   "taxLotsPage": "UoZqR0dOyt8sTHGqmNGL-Z"
   },
   "phone robin": {
    "crypto": "-3TybaaRTYq_DRJPCGJZe0",
@@ -352,7 +352,7 @@
    "yearSales": "jtFhgA3EziiBghJoHPGDph",
    "salesCsv": "nmjnEmhimzqmwWNqirj_Q0",
    "cryptoPage": "Dauwfanx0T2rS7aRZ4BdH2",
-   "taxLotsPage": "2px3tYAsN4QFcGzDbhbpjL"
+   "taxLotsPage": "UoZqR0dOyt8sTHGqmNGL-Z"
   },
   "empty plan": {
    "crypto": "-3TybaaRTYq_DRJPCGJZe0",
@@ -363,7 +363,7 @@
    "yearSales": "jtFhgA3EziiBghJoHPGDph",
    "salesCsv": "nmjnEmhimzqmwWNqirj_Q0",
    "cryptoPage": "Dauwfanx0T2rS7aRZ4BdH2",
-   "taxLotsPage": "2px3tYAsN4QFcGzDbhbpjL"
+   "taxLotsPage": "T2CCQrdj_fG8DCZfmSrdzq"
   },
   "coins: two sales": {
    "crypto": "p_8oFFSkPIbkzTX1yrFMfC",

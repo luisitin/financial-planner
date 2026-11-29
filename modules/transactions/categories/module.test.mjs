@@ -156,6 +156,8 @@ export async function invarianceDigests(plans = null) {
 // (z1, 2026-11-16: the Annual review quotes Plan health score, which now scores "Retirement on track" when Social Security is the
 // only gap and the money lasts without it; the digests of the three plans that lifts (the retired couple, 08-retired,
 // 14-unusual-structures) were rewritten from a PRINT run after that change, those three only; only their `annual` part moved.)
+// (batch uc, 2026-11-29: the Annual review's compute gained the field `notYet` (why its health line has no score yet); the digests
+// of the two renter-with-debt plans were written again from a PRINT run, those two only; nothing else in their outputs moved.)
 test("gap next-60 #16 invariance: with no category inside another, every reader gives exactly what it gave at ce79d70", async () => {
   const fs = await import("node:fs");
   const file = new URL("./invariance.json", import.meta.url);

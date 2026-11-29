@@ -945,6 +945,8 @@ test("invariance: the file for tax software changes no figure, no spreadsheet an
     if (!(cs?.count > 0)) { row.cryptoPage = digest(drawn(renderCrypto, structuredClone(p), "investments", "crypto")); row.taxLotsPage = digest(drawn(renderLots, structuredClone(p), "investments", "tax-lots")); }
     now.plans[name] = row;
   }
+  // (batch uc, 2026-11-29: the Tax lots page's empty view changed its words on purpose; the taxLotsPage digests of 31 plans were
+  // written again from a PRINT run, those cells only, after the old and new page text were compared word by word: no figure moved.)
   if (process.env.PRINT) { fs.writeFileSync(file, `${JSON.stringify({ note: "digests at a491122, before the file for tax software (TXF); module.test.mjs says how to write them again", ...now }, null, 1)}\n`); return; }
   const was = JSON.parse(fs.readFileSync(file, "utf8"));
   assert.deepEqual(Object.keys(now.plans), Object.keys(was.plans), "the same plans");
@@ -1326,6 +1328,7 @@ test("staking: the wallet's balance moves by the reward's coins at the coin's pr
 test("staking: a reward taken back leaves the plan as it was, byte for byte; refused once a sale took some of its coins", () => {
   const before = wallet();
   const p = staked([["r1", reward(0.004, "2026-10-31", 412)]]);
+  p.meta = structuredClone(before.meta); // (the two wallets are made a moment apart: their creation stamps could differ by a millisecond)
   const res = K.removeReward(p, "r1", T2);
   assert.equal(res.ok, true);
   // (the wallet's day of balance is today's after any change)

@@ -77,6 +77,8 @@ test(`no plan holds a change of one year today: ${ALL.length} plans`, () => {
   for (const { name, plan } of ALL) assert.ok(!(plan.retirement?.happenings ?? []).some(oneYear), `${name}: no one-year change`);
 });
 
+// (batch uc, 2026-11-29: a Year by year page that cannot answer yet draws the shared first-steps block ("This page needs 3 things
+// first"); the `page` digests of the 11 plans it shows on were written again from a PRINT run, those cells only: words, no figure.)
 test("with nothing changed, every figure and every row is what it was before the change (digests from commit dca545e)", async () => {
   const now = {};
   for (const { name, plan } of ALL) { const f = await figures(plan); now[name] = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, digest(v)])); }

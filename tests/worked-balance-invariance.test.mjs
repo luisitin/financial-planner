@@ -99,6 +99,9 @@ test(`no plan holds a currency, a share, a whole balance, a trust or a rate toda
   }
 });
 
+// (batch uc, 2026-11-29: the guide's asks name two renamed buttons, and Plan health score, the Annual review and the plan summary
+// gained the field `notYet`; the overview/guide digests of 48 plans and the health-score, annual-review and plan-summary digests of
+// the plans it shows on were written again from a PRINT run, those cells only, after old and new outputs were compared.)
 test("with none of them, every reader of accounts, the four pages and the writers give what they gave before (digests from e223a42)", async () => {
   const now = {};
   for (const { name, plan } of ALL) {

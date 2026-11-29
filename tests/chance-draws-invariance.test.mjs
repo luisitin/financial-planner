@@ -123,6 +123,8 @@ test(`the plans: ${ALL.length}; none has the new field, and migrate adds none`, 
   }
 });
 
+// (batch uc, 2026-11-29: the plan summary's compute gained the field `notYet` (why it prints no health score yet); the `summary` and
+// `summaryButJobLoss` digests of the plans it shows on were written again from a PRINT run, those cells only; nothing else moved.)
 test("with the usual way of drawing, every figure is the one the code gave before (81a5288), byte for byte", () => {
   const now = Object.fromEntries(ALL.map(({ name, plan }) => [name, Object.fromEntries(Object.entries(figures(name, plan)).map(([k, v]) => [k, digest(v)]))]));
   if (process.env.PRINT) {

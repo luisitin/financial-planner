@@ -1,5 +1,5 @@
 {
- "note": "digests of every category reader's output at ce79d70 (gap next-60 #16); module.test.mjs says how to write them again",
+ "note": "digests of every category reader's output at ce79d70 (gap next-60 #16); module.test.mjs says how to write them again Batch uc (2026-11-29): the Annual review's compute gained the field notYet (why its health line has no score yet); the digests of the two renter-with-debt plans were written again, those two only (nothing else in their outputs moved).",
  "plans": {
   "fixture card-gap-plan.mjs:cardGapPlan": "z4jMyS-ceMn_ER80p4Krfi",
   "fixture debt-plan.mjs:debtPlan": "WbeobTKmiFz6Zz-a76T0dL",
@@ -7,8 +7,8 @@
   "fixture guessed-plan.mjs:guessedPlan": "Zo2wVVOYBb2tfUx9087Jy0",
   "fixture held-plan.mjs:heldPlan": "V-g20ihHCHvdEaFSyWYRR6",
   "fixture investments-plan.mjs:investmentsPlan": "DDPLDkcYUKgTPlxND4I93k",
-  "fixture renter-debt-plan.mjs:renterDebtPlan": "s7F6UgrCTqTzS64Jn1y8PB",
-  "fixture renter-debt-plan.mjs:renterPayingExtraPlan": "KGgV6si3GhqZfS3LQFj_FX",
+  "fixture renter-debt-plan.mjs:renterDebtPlan": "zdGl_ipjLe3VY2c3McYIFx",
+  "fixture renter-debt-plan.mjs:renterPayingExtraPlan": "JJPE0qB5Yt-cKgIScQeUxz",
   "fixture retired-couple-plan.mjs:retiredCouplePlan": "HPujnfWjn0V6cR3ktacgUI",
   "fixture retirement-plan.mjs:retirementPlan": "Ihb6vU3Nj4gG15xsrM8HUg",
   "fixture sample-plan.mjs:samplePlan": "N4wrRFoVB_UnH9gScQXmcF",

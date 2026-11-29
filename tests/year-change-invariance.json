@@ -1,5 +1,5 @@
 {
- "note": "digests of Year by year, the projection and its answer before 'Change this year' (commit dca545e); tests/year-change-invariance.test.mjs says how to write them again",
+ "note": "digests of Year by year, the projection and its answer before 'Change this year' (commit dca545e); tests/year-change-invariance.test.mjs says how to write them again Batch uc (2026-11-29): a Year by year page that cannot answer yet now draws the shared first-steps block (\"This page needs 3 things first\"); the page digests of the 11 plans it shows on were written again, those cells only (words only; no figure moved).",
  "plans": {
   "fixture card-gap-plan.mjs:cardGapPlan": {
    "cashFlow": "pK2UPJgGaVewXTeQyROpf7",
@@ -13,7 +13,7 @@
    "cashFlowNominal": "yMu25mpwMG2XZFzTVo-lnD",
    "projection": "4g8YFP90pQ0T8Oy2EipMlE",
    "answer": "dCNOmK_nSY-12vHzasLXis",
-   "page": "KzOTO5V3pytBqDfJ2DoH5N"
+   "page": "PWn9Xy-TZvSASqjXMMT031"
   },
   "fixture family-plan.mjs:familyPlan": {
    "cashFlow": "pK2UPJgGaVewXTeQyROpf7",
@@ -76,7 +76,7 @@
    "cashFlowNominal": "yMu25mpwMG2XZFzTVo-lnD",
    "projection": "4g8YFP90pQ0T8Oy2EipMlE",
    "answer": "dCNOmK_nSY-12vHzasLXis",
-   "page": "KzOTO5V3pytBqDfJ2DoH5N"
+   "page": "PWn9Xy-TZvSASqjXMMT031"
   },
   "fixture tax-plan.mjs:taxPlan": {
    "cashFlow": "KmzfAOoZa3LY5pr9MAIgLa",
@@ -237,7 +237,7 @@
    "cashFlowNominal": "EZzUPTdEjn4XvT0xPi62Pv",
    "projection": "XZn26JSf4AWXKiyQ2GwQ9S",
    "answer": "dCNOmK_nSY-12vHzasLXis",
-   "page": "mFoXPloyaVT6X4umUThqXF"
+   "page": "sESwgEo3kf5XP_PKS3TwA5"
   },
   "round8 firstRmdPlan": {
    "cashFlow": "xT_w6x4xVaOi69Co_bn8BU",
@@ -251,49 +251,49 @@
    "cashFlowNominal": "EZzUPTdEjn4XvT0xPi62Pv",
    "projection": "tb7kRFJnnYCcaItziPf4SK",
    "answer": "dCNOmK_nSY-12vHzasLXis",
-   "page": "mFoXPloyaVT6X4umUThqXF"
+   "page": "sESwgEo3kf5XP_PKS3TwA5"
   },
   "round8 highFreelancerPlan": {
    "cashFlow": "EZzUPTdEjn4XvT0xPi62Pv",
    "cashFlowNominal": "EZzUPTdEjn4XvT0xPi62Pv",
    "projection": "EAVfA9vINGMcjPFCBrYVBl",
    "answer": "dCNOmK_nSY-12vHzasLXis",
-   "page": "mFoXPloyaVT6X4umUThqXF"
+   "page": "sESwgEo3kf5XP_PKS3TwA5"
   },
   "round8 landlordBusinessPlan": {
    "cashFlow": "EZzUPTdEjn4XvT0xPi62Pv",
    "cashFlowNominal": "EZzUPTdEjn4XvT0xPi62Pv",
    "projection": "upUdiMMtTAzNinM0wkEYTT",
    "answer": "dCNOmK_nSY-12vHzasLXis",
-   "page": "mFoXPloyaVT6X4umUThqXF"
+   "page": "sESwgEo3kf5XP_PKS3TwA5"
   },
   "round8 landlordPlan": {
    "cashFlow": "EZzUPTdEjn4XvT0xPi62Pv",
    "cashFlowNominal": "EZzUPTdEjn4XvT0xPi62Pv",
    "projection": "EYnLibcOnfJrOhAv8KDCb_",
    "answer": "dCNOmK_nSY-12vHzasLXis",
-   "page": "mFoXPloyaVT6X4umUThqXF"
+   "page": "sESwgEo3kf5XP_PKS3TwA5"
   },
   "round8 parentLoanPlan": {
    "cashFlow": "EZzUPTdEjn4XvT0xPi62Pv",
    "cashFlowNominal": "EZzUPTdEjn4XvT0xPi62Pv",
    "projection": "hNeVLGagVKtFAtoqEyrPhd",
    "answer": "dCNOmK_nSY-12vHzasLXis",
-   "page": "mFoXPloyaVT6X4umUThqXF"
+   "page": "sESwgEo3kf5XP_PKS3TwA5"
   },
   "round8 stockAndBusinessPlan": {
    "cashFlow": "EZzUPTdEjn4XvT0xPi62Pv",
    "cashFlowNominal": "EZzUPTdEjn4XvT0xPi62Pv",
    "projection": "tMUYs4tdJl1H5fmjOg5hqH",
    "answer": "dCNOmK_nSY-12vHzasLXis",
-   "page": "mFoXPloyaVT6X4umUThqXF"
+   "page": "sESwgEo3kf5XP_PKS3TwA5"
   },
   "round8 studentLoanPlan": {
    "cashFlow": "EZzUPTdEjn4XvT0xPi62Pv",
    "cashFlowNominal": "EZzUPTdEjn4XvT0xPi62Pv",
    "projection": "jDrFcGAJY8vx4BnjIJetQ9",
    "answer": "dCNOmK_nSY-12vHzasLXis",
-   "page": "mFoXPloyaVT6X4umUThqXF"
+   "page": "sESwgEo3kf5XP_PKS3TwA5"
   },
   "round8 widowPlan": {
    "cashFlow": "sqQmh140K8FlEnxHNqx1kr",
@@ -307,7 +307,7 @@
    "cashFlowNominal": "XlTqZOtW5y5LwW8hTXX9YX",
    "projection": "4HFngKILSNyKfIGxtV5Gbd",
    "answer": "dCNOmK_nSY-12vHzasLXis",
-   "page": "mTCAc-Bu8pnYf2bceXuYo0"
+   "page": "l-vUJHRNZSOqnFFy20wSu8"
   }
  }
 }

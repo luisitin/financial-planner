@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- [design:claude-b] The plan's insurance step names the Policies button as it now reads ("Add this policy"), and the older invariance tests follow the words batch uc changed on purpose: each stored digest that moved was written again only after its old and new text were compared word by word (157 cells; no figure moved).
 - [design:claude-b] Expenses and Income first views are shorter (the invented family's Expenses: 214 words and 24 figures, was 291 and 31; an empty Expenses page: 60 words and 3 boxes, was 99 and 6), and an empty Expenses page that cannot count a mortgage yet says so with "Add it on Debts".
 - [design:claude-b] Income leads with one sentence: "$14,250 a month comes in before tax. About $11,398 reaches your bank." (the invented family of Ana and Bo), then who brings in what and the list; "Next year: $175,914 for the year, after the raises you typed" is one quiet line shown only when a raise is typed, and the yearly figure and the business-tax note are in "How this is worked out". Each line now reads "a month", never "every month".
 - [design:claude-b] An empty Expenses page now has one way to start: "What goes out each month?", one sentence with what people like you spend (the invented single renter: "People like you (one adult renting in Texas on about $48,000 a year) spend about $2,910 a month."), a filled "Start with $2,910", an outlined "I'll type my own bills", and one quiet row "I only know what is left over"; how the figure is made up is one tap away.
