@@ -118,3 +118,10 @@ S11).
 ## A category inside another (gap list next 60 #16, 2026-11-16)
 `dividendCategories` also holds every category inside one of them (transactions/categories `parentsOf`), so money filed
 under "Fund payouts" inside Dividends and interest is counted. With none inside another nothing is added.
+
+## The first step (usability review 2026-11-26, p6-empty-hops)
+
+With nothing to show yet the hero says what the page is for, then the shared first step of `holdings/first.js`: "Start
+with the account you invest in; then the funds inside it." and one filled button chosen by what is missing: "Add an
+investment account ›" (Net worth's add form for an investment) when no 401(k), IRA, brokerage, HSA or 529 is on file, or
+"Type your first fund ›" (Holdings, whose add form is open while the list is empty) when one is.

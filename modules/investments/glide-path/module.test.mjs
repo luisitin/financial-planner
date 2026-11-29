@@ -162,7 +162,7 @@ test("page: the first view leads with the answer; the milestones, the questions,
   assert.ok(!P.root.all().some((e) => e.tagName === "BUTTON" && /^Use \d+%/.test(P.textOf(e))));
   const empty = await page(emptyPlan());
   assert.equal(P.textOf(empty.root.querySelector("h1")), "70% in stocks now; about 50% when you retire, on your plan's path");
-  assert.ok(empty.root.all().some((e) => e.tagName === "A" && P.textOf(e) === "Add your holdings ›"));
+  assert.ok(empty.root.all().some((e) => e.tagName === "A" && P.textOf(e) === "Add an investment account ›"));   // (c3 fix P14: chosen by what is missing)
 });
 
 test("S11: Five questions: picking changes nothing in the plan; Save keeps the answers, names the range in green, keeps its part open and moves no other part", async () => {

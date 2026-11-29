@@ -56,3 +56,14 @@ Prices are whatever was typed or imported (no market data); the page shows when.
 - A holding whose one lot holds every share (Crypto makes it from the purchase date): fewer shares and a new "What you paid in all" follow into that lot, and the confirmation says so; more shares stay outside it (their purchase date is unknown) and the confirmation says to add them on Tax lots; 0 shares is refused with a pointer to "Remove this holding" (claude-r N1 and its check).
 - Fewer shares with the cost left the same keeps the cost (right for a typo); the confirmation adds "If you sold some, lower What you paid in all by what those shares cost" (claude-r N8). More shares than the one lot holds: the confirmation says to add their purchase and cost on Tax lots, which then raises "What you paid in all" (N6).
 - More shares on a fund without lots, cost left the same: the confirmation says to add what the new shares cost to "What you paid in all".
+
+## The first step (usability review 2026-11-26, p6-empty-hops)
+
+With nothing to show yet the hero says what the page is for, then the shared first step of `holdings/first.js`: "Start
+with the account you invest in; then the funds inside it." and one filled button chosen by what is missing: "Add an
+investment account ›" (Net worth's add form for an investment) when no 401(k), IRA, brokerage, HSA or 529 is on file, or
+"Type your first fund ›" (Holdings, whose add form is open while the list is empty) when one is.
+
+Fix round (c3 P14): `firstLine(plan)` says "Your accounts are in. Now the funds inside them." once an investment account is
+in (the family read "Start with the account you invest in" over "Type your first fund"); Fees, Asset location, Rebalance and
+Glide path use the same first step.

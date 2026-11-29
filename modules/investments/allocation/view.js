@@ -2,6 +2,7 @@
 // target mixes as two bars, each class with its drift; then ONE card of quiet rows (core/ui/more.js, docs/OPTIONAL.md):
 // "Mix by account", "Regions and sectors" (a fund's own split, copied from its own page, with Undo; gap list, next 60,
 // item 49) and "Your target mix" (the form). With no target of your own: what you hold and a few mixes to pick in one tap.
+import { firstStep } from "../holdings/first.js";
 import { compute, TARGET_CLASSES, REGIONS, SECTORS, checkSplit } from "./compute.js";
 import { ASSET_CLASSES } from "../holdings/compute.js";
 import { parts } from "../../../core/ui/more.js";
@@ -28,7 +29,7 @@ export function render(root, ctx) {
   const said = pending; pending = null;
   const again = () => (typeof ctx.redraw === "function" ? ctx.redraw() : (root.replaceChildren?.(), render(root, ctx)));
   if (!d.ready) {
-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Your mix against your target"), ui.h("p", { class: "lede" }, "How much of your money sits in US stocks, international stocks, bonds and cash across every account, next to the mix you aim for. It needs your holdings first."), ui.row(ui.h("a", { class: "btn", href: "#/investments/holdings" }, "Add holdings"))));
+    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Your mix against your target"), ui.h("p", { class: "lede" }, "How much of your money sits in US stocks, international stocks, bonds and cash across every account, next to the mix you aim for."), ...firstStep(ui, plan)));
     if (said && said.part !== "splits") root.append(ui.notice("ok", said.text ?? said));
     root.append(ui.h("div", {}, parts(ctx, targetPart(ctx, d, said))));
     return;

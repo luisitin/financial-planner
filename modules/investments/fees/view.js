@@ -3,6 +3,7 @@
 // each plan at work's own fee and this year's trading fees (gap #34; docs/OPTIONAL.md).
 import { compute, planFeeAccounts, headlineOf, ledeOf, savedWords, rateText } from "./compute.js";
 import { parts } from "../../../core/ui/more.js";
+import { firstStep } from "../holdings/first.js";
 
 let pending = null;   // the green line for the next draw: { part (the part just saved stays open, R17), say(d) }
 const FIRST_PLANS = 3; // plans at work whose dollar box is in the first five boxes; the rest wait under More details (optional)
@@ -16,7 +17,7 @@ export function render(root, ctx) {
   const green = said ? said.say(d) : null;
   const own = ownPart(ctx, d, money, said?.part === "own");
   if (!d.ready) {
-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "What your investments cost"), ui.h("p", { class: "lede" }, "The yearly fee inside each fund (the \"expense ratio\" on your statement) and an advisor's fee look tiny and cost a fortune: a 1% fee takes about a quarter of a lifetime's growth. This page adds yours up once the holdings are in."), ui.row(ui.h("a", { class: "btn", href: "#/investments/holdings" }, "Add holdings"))));
+    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "What your investments cost"), ui.h("p", { class: "lede" }, "The yearly fee inside each fund (the \"expense ratio\" on your statement) and an advisor's fee look tiny and cost a fortune: a 1% fee takes about a quarter of a lifetime's growth. This page adds yours up once the holdings are in."), ...firstStep(ui, plan)));   // (c3 fix P14: one first step chosen by what is missing)
     if (green) root.append(okLine(ui, green));
     root.append(parts(ctx, own));
     return;

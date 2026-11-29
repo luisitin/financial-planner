@@ -116,3 +116,9 @@ When no class is flagged the page still shows where new money should go. Nothing
 ## Ideas / not yet
 - Whole-share rounding, minimum trade sizes, naming a specific fund to buy per class per account.
 - Rebalanced against buy and hold over history (the other half of gap next-60 #50, O23): Backtest's page, not this one.
+
+## No holdings yet (usability review 2026-11-26, c3 fix P14)
+The button is chosen by what is missing, as on Allocation (`modules/investments/holdings/first.js` `firstStep`): no
+investment account, "Add an investment account ›" straight to Net worth's add form; an account but no fund, "Type your
+first fund ›" to Holdings. The sentence says which: "Start with the account you invest in; then the funds inside it." or
+"Your accounts are in. Now the funds inside them."

@@ -26,3 +26,9 @@ One kind of account only: nothing to place, a note says so. The tax on selling i
 **(a) This household's own tax year.** It places bonds and stocks by the household's marginal rate (`taxInputs` before). Source: the same function the Federal estimate uses, `known()` in `modules/taxes/federal/known.js` (through `taxView()`), so this page and that one quote one marginal rate, one AGI and one tax. The ordinary rate is `marginalRate()` on the Federal estimate's inputs (never under 10%), the qualified-dividend rate the cost of the next 1,000 on the same return. Interest and non-qualified dividends are net investment income (IRC 1411(c)(1)(A)(i)), so both probes carry the 3.8% (equity household: 27.8% and 18.8%, as Tax-lot harvesting says). A household with no income tax is shown at the 10% floor, not 22%.
 
 Round 8 follow-up (2026-11-07): the 10% minimum rate is shown as such when the household's income pays little or no income tax (`floored`), not as "your marginal rate".
+
+## No holdings yet (usability review 2026-11-26, c3 fix P14)
+The button is chosen by what is missing, as on Allocation (`modules/investments/holdings/first.js` `firstStep`): no
+investment account, "Add an investment account ›" straight to Net worth's add form; an account but no fund, "Type your
+first fund ›" to Holdings. The sentence says which: "Start with the account you invest in; then the funds inside it." or
+"Your accounts are in. Now the funds inside them."

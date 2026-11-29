@@ -215,3 +215,19 @@ test("Capital gains with a sale: the answer, the four figures and the what-if as
   assert.match(r.text, /^Your sales add about \$[\d,]+ of tax in 2026/);
   assert.match(r.text, /Room at 0%/); assert.match(r.text, /If you sold one more thing/);
 });
+
+// ---- 8. p6-empty-hops: the first step is chosen by what is missing ----------------------------------------------------------------
+import { firstAct, FIRST_LINE } from "../modules/investments/holdings/first.js";
+test("Investments: no investment account -> 'Add an investment account' to Net worth's add form; an account but no fund -> 'Type your first fund'", async () => {
+  assert.equal(FIRST_LINE, "Start with the account you invest in; then the funds inside it.");
+  assert.deepEqual(firstAct(migrate(emptyPlan())), { href: "#/balance/net-worth?add=investment", label: "Add an investment account ›" });
+  assert.deepEqual(firstAct(samMid()), { href: "#/balance/net-worth?add=investment", label: "Add an investment account ›" }, "a checking account is not one you invest in");
+  const f = fam(); f.holdings = [];
+  assert.deepEqual(firstAct(f), { href: "#/investments/holdings", label: "Type your first fund ›" });
+  for (const key of ["investments/allocation", "investments/dividends", "investments/tax-lots", "investments/holdings"]) {
+    const r = await drawn(key, null);
+    assert.ok(r.text.includes(FIRST_LINE), key);
+    assert.deepEqual(r.filled, ["Add an investment account ›"], key);
+    assert.doesNotMatch(r.text, /It needs your holdings first|First add the account itself/, key);
+  }
+});

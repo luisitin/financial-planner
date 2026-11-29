@@ -2,6 +2,7 @@
 // then each holding's share and the accounts it lands in. One quiet row, "Month by month" (gap next-60 #8), opens to
 // this month and the next eleven as a small calendar (each month's amount written, a bar for its size), what came in by
 // your transactions, and the yield on what you paid beside today's value.
+import { firstStep } from "../holdings/first.js";
 import { compute } from "./compute.js";
 import { withA } from "../../../core/words.js";
 import { parts } from "../../../core/ui/more.js";
@@ -122,7 +123,7 @@ export function render(root, ctx) {
   const d = compute(plan, { today: fmt.today(), calendar: true });
   const money = (n) => fmt.money(n, cur);
   if (!d.ready) {
-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Dividends and interest"), ui.h("p", { class: "lede" }, "What your holdings pay out each year, by fund and by account, and how much of your spending it covers. It needs your holdings first."), ui.row(ui.h("a", { class: "btn", href: "#/investments/holdings" }, "Add holdings"))));
+    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Dividends and interest"), ui.h("p", { class: "lede" }, "What your holdings pay out each year, by fund and by account, and how much of your spending it covers."), ...firstStep(ui, plan)));
     // no holdings yet, but transactions filed as dividends: what came in, one tap away
     const later = parts(ctx, monthsPart(ctx, d, money));
     if (later) root.append(later);

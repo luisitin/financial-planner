@@ -187,3 +187,10 @@ dates on Capital gains' typed sales would be new plan fields on another page, ou
 The row's status counts the year's sales with taxes/federal `salesOf`, the list the figures are worked from, so a blank entry
 (a null or an empty object in a hand-edited file) no longer reads "2 in 2026" for one sale. Test: taxes/federal module.test.mjs
 "C11 gains" (the page as without the blank, the count included).
+
+## The first step (usability review 2026-11-26, p6-empty-hops)
+
+With nothing to show yet the hero says what the page is for, then the shared first step of `holdings/first.js`: "Start
+with the account you invest in; then the funds inside it." and one filled button chosen by what is missing: "Add an
+investment account ›" (Net worth's add form for an investment) when no 401(k), IRA, brokerage, HSA or 529 is on file, or
+"Type your first fund ›" (Holdings, whose add form is open while the list is empty) when one is.

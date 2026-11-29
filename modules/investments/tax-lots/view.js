@@ -5,6 +5,7 @@
 // two or more purchases) and "Sales for your tax return" (the year's sales, their totals, a CSV and a printout for a tax
 // preparer; when the year has a coin sale, the way to Crypto's file for tax software); then each holding's lots, each card
 // with its own folded "+ Add a lot".
+import { firstStep } from "../holdings/first.js";
 import { compute, costAfterLot, shareText } from "./compute.js";
 import { salesOf } from "../../taxes/federal/compute.js";
 import { sellOrders, sellable, hasChoice, yearSales, salesYear, salesCsv, leastSentence, orderValue, orderLine, washLine, salesSentence, saleLine, ORDER_TITLES, COIN_TXF, hasCoinSale } from "./sell.js";
@@ -81,7 +82,7 @@ export function render(root, ctx) {
     if (typeof window !== "undefined" && typeof window.print === "function") printSheet(title, sheet);
   };
   if (!d.ready) {
-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Tax lots and harvesting"), ui.h("p", { class: "lede" }, "Every purchase is a lot with its own cost and date. Selling the right lot turns a taxable sale into a small gain or a useful loss. It needs your holdings first."), ui.row(ui.h("a", { class: "btn", href: "#/investments/holdings" }, "Add holdings"))));
+    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Tax lots and harvesting"), ui.h("p", { class: "lede" }, "Every purchase is a lot with its own cost and date. Selling the right lot turns a taxable sale into a small gain or a useful loss."), ...firstStep(ui, plan)));
     // sales typed on Capital gains still make the list for the tax return (no holdings needed)
     if (salesN) root.append(parts(ctx, salesPart()));
     return;

@@ -101,3 +101,9 @@ reload, clearing every box takes the fields away, a trading figure saved again k
 - Fees as a share of expected return; fund alternatives by class.
 - A flat plan fee could grow on its own (not as a share of the portfolio) if the page's method ever splits flat and
   percent fees.
+
+## No holdings yet (usability review 2026-11-26, c3 fix P14)
+The button is chosen by what is missing, as on Allocation (`modules/investments/holdings/first.js` `firstStep`): no
+investment account, "Add an investment account ›" straight to Net worth's add form; an account but no fund, "Type your
+first fund ›" to Holdings. The sentence says which: "Start with the account you invest in; then the funds inside it." or
+"Your accounts are in. Now the funds inside them."

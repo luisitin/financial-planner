@@ -268,10 +268,12 @@ test("the page: what came in shows beside the months when the ledger has dividen
 
 test("the page: no holdings, nothing came in: the page as it was, no row; transactions only: the row says what came in", async () => {
   const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
-  for (const p of [emptyPlan(), familyPlan(T)]) {
+  // review 2026-11-26 (p6-empty-hops): the one button is chosen by what is missing, an investment account or the first fund
+  // (c3 fix P14: with an account in, the sentence says so)
+  for (const [p, go, line] of [[emptyPlan(), "Add an investment account ›", "Start with the account you invest in; then the funds inside it."], [familyPlan(T), "Type your first fund ›", "Your accounts are in. Now the funds inside them."]]) {
     const r = await draw(p);
     assert.equal(r.partsOf().length, 0);
-    assert.equal(r.text(), "Dividends and interest What your holdings pay out each year, by fund and by account, and how much of your spending it covers. It needs your holdings first. Add holdings");
+    assert.equal(r.text(), `Dividends and interest What your holdings pay out each year, by fund and by account, and how much of your spending it covers. ${line} ${go}`);
   }
   const p = familyPlan(T); p.transactions = [...(p.transactions ?? []), line("a", "2026-06-30", 410), line("b", "2026-09-30", 300)];
   const r = await draw(p);

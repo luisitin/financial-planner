@@ -116,3 +116,7 @@ non-heavy page's compute is byte-identical over the fixtures and the 14 househol
 - A bond-tent path (lower stocks around the retirement date, rising after); TPAW's utility-based path.
 - A fourth path to measure against, "Your answers" (the middle of the range), if the owner wants the questions to steer
   the page's verdict too.
+
+## No holdings yet (usability review 2026-11-26, c3 fix P14)
+The hero's button is chosen by what is missing (`modules/investments/holdings/first.js` `firstAct`): "Add an investment
+account ›" to Net worth's add form, or "Type your first fund ›" to Holdings once an account is in.

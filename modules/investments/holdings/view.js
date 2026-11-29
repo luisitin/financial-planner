@@ -3,6 +3,7 @@
 // importer for a brokerage positions file (paste or choose the file).
 // Simple first (opt spec 6.1, done with gap next-60 #8): the form asks five boxes (account, symbol, shares, price, what
 // you paid); the rest wait under "More details (optional)"; the importer is one quiet card drawn by the helper.
+import { firstStep } from "./first.js";
 import { compute, parsePositions, mergePositions, CLASS_OPTIONS, ASSET_CLASSES, holdingLabels, byLabel } from "./compute.js";
 import { labelsOf, hasLabel, planLabels, labelChange, labelWords, sameLabel } from "../../balance/net-worth/labels.js";
 import { LABELS_FIELD, labelPicks, readLabels, labelChips } from "../../balance/net-worth/labels-view.js";
@@ -73,8 +74,8 @@ export function render(root, ctx) {
       ? `${d.items.length} holding${d.items.length === 1 ? "" : "s"} in ${d.byAccount.filter((a) => a.count).length} account${d.byAccount.filter((a) => a.count).length === 1 ? "" : "s"}, ${d.costTotal > 0 ? `${signed(d.gain)} against what you paid` : "cost not entered yet"}; ${fmt.pct(d.stockShare, 0)} in stocks. Allocation, Fees, Dividends and the tax pages all read this list.`
       : "The funds and stocks in each investment account: symbol, shares, price, what you paid. Type them in or import the positions file your brokerage exports; the app fills in the type for common funds."),
     // no investment account yet: six pages send people here with "Add holdings", and there was nothing to add to
-    !accounts.length ? ui.h("p", {}, "First add the account itself (a brokerage account, 401(k), IRA, Roth, HSA or 529), then come back and list the funds in it.") : null,
-    !accounts.length ? ui.row(ui.h("a", { class: "btn", href: "#/balance/net-worth?add=investment" }, "Add an investment account")) : null,
+    // (review 2026-11-26, p6-empty-hops: the same first step and words as Allocation, Dividends and Tax lots)
+    ...(!accounts.length ? firstStep(ui, plan) : []),
   ));
   const out = ui.h("div");
   if (pending && pendingAt !== "import") { const n = ui.notice("ok", pending); out.append(n); setTimeout(() => n.remove(), 5000); pending = null; }

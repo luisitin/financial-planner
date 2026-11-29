@@ -5,6 +5,7 @@
 import { compute, RULES } from "./compute.js";
 import { lineChart } from "../../retirement/charts.js";
 import { parts, choice } from "../../../core/ui/more.js";
+import { firstAct } from "../holdings/first.js";
 import { QUESTIONS, KEYS, riskRange, answersOf, answersLine, sameAnswers, compareShare, rangeText, rangeShort, progressSentence, capSentence, compareSentence, planAlsoSentence, heroWords, NOT_ADVICE } from "./risk.js";
 
 /** The green line after a save, in the part that was saved (R17): { part, text, undo?, undone? }. */
@@ -33,7 +34,8 @@ export function render(root, ctx) {
     h("h1", {}, words.head),
     h("p", { class: "lede" }, words.lede),
     // no holdings: the one way on, inside the hero so it is on the first screen even at 320 px (review N3)
-    d.actual === null ? ui.row(h("a", { class: "btn", href: "#/investments/holdings" }, "Add your holdings ›")) : null,
+    // (c3 fix P14: the button is chosen by what is missing, as on Allocation)
+    d.actual === null ? ui.row(h("a", { class: "btn", href: firstAct(plan).href }, firstAct(plan).label)) : null,
   ));
   // the People note links to People (a reason to doubt the ages: never folded); the holdings note is the button above
   for (const n of d.notes) {

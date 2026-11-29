@@ -2,6 +2,7 @@
 // first, the swaps that get there, then what sits where and the rules behind it.
 import { compute, BUCKETS } from "./compute.js";
 import { ASSET_CLASSES } from "../holdings/compute.js";
+import { firstStep } from "../holdings/first.js";
 
 export function render(root, ctx) {
   const { ui, fmt, plan } = ctx;
@@ -9,7 +10,7 @@ export function render(root, ctx) {
   const d = compute(plan, { today: fmt.today() });
   const money = (n) => fmt.money(n, cur);
   if (!d.ready) {
-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Which investments belong in which account"), ui.h("p", { class: "lede" }, "Bonds and real estate funds (REITs) pay income taxed like wages every year, so they belong in 401(k)s and IRAs; stock index funds pay little and belong in taxable accounts. Once your holdings are in, this page shows how much tax you lose because of where they are held now."), ui.row(ui.h("a", { class: "btn", href: "#/investments/holdings" }, "Add holdings"))));
+    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Which investments belong in which account"), ui.h("p", { class: "lede" }, "Bonds and real estate funds (REITs) pay income taxed like wages every year, so they belong in 401(k)s and IRAs; stock index funds pay little and belong in taxable accounts. Once your holdings are in, this page shows how much tax you lose because of where they are held now."), ...firstStep(ui, plan)));   // (c3 fix P14)
     return;
   }
   root.append(ui.h("section", { class: "card accent hero" },

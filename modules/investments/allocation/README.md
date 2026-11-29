@@ -127,3 +127,10 @@ typed: 81a5288's keys and bytes, Rebalance unchanged; a sector split on every fu
 
 ## Ideas / not yet
 - Size (large and small companies), a donut chart if the designer wants one. Regions and sectors: done above.
+
+## The first step (usability review 2026-11-26, p6-empty-hops)
+
+With nothing to show yet the hero says what the page is for, then the shared first step of `holdings/first.js`: "Start
+with the account you invest in; then the funds inside it." and one filled button chosen by what is missing: "Add an
+investment account ›" (Net worth's add form for an investment) when no 401(k), IRA, brokerage, HSA or 529 is on file, or
+"Type your first fund ›" (Holdings, whose add form is open while the list is empty) when one is.
