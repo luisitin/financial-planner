@@ -159,7 +159,7 @@ test("(3) Pat and Lee stop in different years: 'Pat 62' moves only Pat, the answ
   const route = { rest: [], query: {} };
   const r = await draw(household("patLee"), route);
   assert.equal(chipsOf(r.root, "stop-partner"), undefined, "Lee's own row is one quiet tap away");
-  assert.ok(button(r.root, "Change Lee's age too"), "different years: each row moves only the person it names");
+  assert.ok(r.root.all().find((e) => e.tagName === "BUTTON" && e.getAttribute("aria-label") === "Change Lee's age too" && e.textContent === "Lee's age"), "different years: each row moves only the person it names");
   await tap(r, "62", "stop-at");
   assert.equal(r.saved.length, 0, "trying saves nothing");
   const tryBox = r.root.querySelector(".pj-trybox");
@@ -445,7 +445,9 @@ test("P10, G1 the Social Security row: its own block, the sentence and 'Add it' 
     const row = r.root.querySelector(".pj-ss");
     assert.ok(row, name);
     const say = row.querySelector(".pj-ss-say"), wont = row.querySelector(".pj-ss-wont");
-    assert.match(say.textContent, /Social Security is not counted yet\. Add it ›$/, name);
+    // (round 2 P10: the sentence alone, then its two links as one group: tests/uc-c1-round2.test.mjs)
+    assert.match(say.textContent, /Social Security is not counted yet\.$/, name);
+    assert.equal(row.querySelector(".pj-ss-links a").textContent, "Add it ›", name);
     assert.match(wont.textContent, /won't get it$/, name);
     assert.ok(row.textContent.indexOf(say.textContent) < row.textContent.indexOf(wont.textContent), name);
     if (name === "Sam") assert.doesNotMatch(row.className, /warn/, "nothing saved: the headline cannot change");
@@ -455,13 +457,15 @@ test("P10, G1 the Social Security row: its own block, the sentence and 'Add it' 
   assert.match(css, /\.pj-ss \{ margin-top: 12px; \}/, "its own paragraph, with the usual gap");
 });
 
-test("P4, P11, P12, P17 the filled button before the tries with 12 px each side; the picture says what it is; the tile says the month first", async () => {
+test("P4, P11, P12, P17 the filled button after the tries (round 2), 12 px each side; the picture says what it is; the tile says the month first", async () => {
   const r = await draw(household("patLee"));
-  assert.equal(r.root.querySelector(".pj-real .pj-chart-cap").textContent, "Your savings each year, in today's dollars");
+  assert.equal(r.root.querySelector(".pj-real-pic .pj-chart-cap").textContent, "Your savings each year, in today's dollars");
   const btn = r.root.all().find((e) => e.tagName === "BUTTON" && e.textContent === "Check the numbers behind this ↓").parentNode;
   assert.equal(btn.style.marginTop, "12px"); assert.equal(btn.style.marginBottom, "12px");
   const hero = r.root.querySelector(".hero");
-  assert.ok(hero.children.indexOf(btn) < hero.children.indexOf(r.root.querySelector(".pj-tries")), "the one filled button stays on the first screen for a couple");
+  // (round 2 P4, the lead's order: the chips, the button, then the picture; tests/uc-c1-round2.test.mjs measures the rest)
+  assert.ok(hero.children.indexOf(btn) > hero.children.indexOf(r.root.querySelector(".pj-tries")), "the chips, then the button");
+  assert.ok(hero.children.indexOf(btn) < hero.children.indexOf(r.root.querySelector(".pj-real-pic")), "the button, then the picture");
   const numbers = r.root.querySelectorAll("details").find((d) => d.dataset.part === "numbers");
   assert.match(numbers.textContent, /\$[\d,\u200b]+Spending that lasts, even in a bad run of yearsa month \(\$[\d,]+ a year\), today's dollars/);
   const sam = await draw(household("sam"));

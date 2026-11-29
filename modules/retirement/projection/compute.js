@@ -1931,6 +1931,9 @@ export const badRunWords = (monthly, money = (n) => `$${Math.round(n).toLocaleSt
     ? `In a bad run of years your money could pay only about ${money(monthly)} a month, ${money(gap)} less than you plan.`
     : `Even in a bad run of years your money could pay about ${money(monthly)} a month.`;
 };
+/** What that half says while its figure is being worked out (round 2 of uc/c1, N1: "could pay about  a month" stood with a
+ * grey bar for the figure, which read as a hole): never a sentence with a figure missing. */
+export const BAD_RUN_WAIT = "What your money could pay in a bad run of years is being worked out.";
 
 /**
  * Health insurance said once, as its own line (review j3-06: "on top of health insurance" three times on one screen):

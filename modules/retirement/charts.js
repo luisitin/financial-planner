@@ -56,25 +56,45 @@ function scales(years, values, height) {
   const lo = ticks[0], hi = ticks.at(-1);
   return { lo, hi, ticks, x: (i) => padL + (i / Math.max(1, years.length - 1)) * (W - padL - padR), y: (v) => padT + (1 - (v - lo) / (hi - lo)) * (height - padT - padB) };
 }
-function frame(years, sc, height, marks, label) {
+/**
+ * yearSpots(years, x, gap) -> the indexes of the years to label along the bottom. Without `gap` (every chart but one), today's
+ * rule: every `step`-th year that ends 42 units before the right edge, and the last. With `gap` (units of clear space between two
+ * labels; Will the money last?'s small picture asks for 40, about 36 px on a 390 px phone and 28 px on a 320 px one: "2050 2054" nearly touched there,
+ * round 2 of uc/c1, P11): a label is dropped when it would sit closer than that to the one before it, and the last one always
+ * stays (the ones before it make way). A label is taken as 26 units wide (four digits at 11 px). Pure.
+ */
+export function yearSpots(years, x, gap = null) {
+  const step = Math.max(1, Math.round(years.length / 5));
+  const last = years.length - 1;
+  const picked = years.map((_, i) => i).filter((i) => (i % step === 0 && (gap !== null || x(i) < W - padR - 42)) || i === last);
+  if (gap === null) return picked;
+  const LW = 26;
+  const span = (i) => (i === last ? [x(i) - LW, x(i)] : i === 0 ? [x(i), x(i) + LW] : [x(i) - LW / 2, x(i) + LW / 2]);
+  const out = [];
+  for (const i of picked) {
+    if (i === last) { while (out.length && span(i)[0] < span(out.at(-1))[1] + gap) out.pop(); out.push(i); continue; }
+    if (!out.length || span(i)[0] >= span(out.at(-1))[1] + gap) out.push(i);
+  }
+  return out;
+}
+function frame(years, sc, height, marks, label, gap = null) {
   const svg = el("svg", { viewBox: `0 0 ${W} ${height}`, width: "100%", role: "img", "aria-label": label || "chart", style: "display:block; width:100%; max-width:560px; height:auto; margin:0 auto; font: 11px system-ui, sans-serif" });
   for (const v of sc.ticks) { svg.append(el("line", { x1: padL, x2: W - padR, y1: sc.y(v), y2: sc.y(v), stroke: "var(--line)", "stroke-width": 1 })); svg.append(el("text", { x: padL - 6, y: sc.y(v) + 4, "text-anchor": "end", fill: "var(--muted)" }, tickLabel(v))); }
   if (sc.lo < 0) svg.append(el("line", { x1: padL, x2: W - padR, y1: sc.y(0), y2: sc.y(0), stroke: "var(--bad)", "stroke-width": 1, "stroke-dasharray": "4 3" }));
-  const step = Math.max(1, Math.round(years.length / 5));
   const last = years.length - 1;
   // a year label keeps clear of the last one: a middle label is about 26 units wide at 11 px, half of it left and right of its
   // point, so it stops 42 units before the right edge where the last label ends ("20462049" for a short plan; critic of uc/c1 P11)
-  years.forEach((yr, i) => { if ((i % step === 0 && sc.x(i) < W - padR - 42) || i === last) svg.append(el("text", { x: sc.x(i), y: height - 8, "text-anchor": i === last ? "end" : i === 0 ? "start" : "middle", fill: "var(--muted)" }, String(yr))); });
+  for (const i of yearSpots(years, sc.x, gap)) svg.append(el("text", { x: sc.x(i), y: height - 8, "text-anchor": i === last ? "end" : i === 0 ? "start" : "middle", fill: "var(--muted)" }, String(years[i])));
   for (const m of marks) { const i = years.indexOf(m.year); if (i < 0) continue; svg.append(el("line", { x1: sc.x(i), x2: sc.x(i), y1: padT, y2: height - padB, stroke: "var(--accent)", "stroke-width": 1, "stroke-dasharray": "3 3" })); svg.append(el("text", { x: sc.x(i) + 4, y: padT + 10, fill: "var(--accent)" }, m.label)); }
   return svg;
 }
 const line = (sc, values, s) => el("polyline", { points: values.map((v, i) => Number.isFinite(v) ? `${sc.x(i).toFixed(1)},${sc.y(v).toFixed(1)}` : null).filter(Boolean).join(" "), fill: "none", stroke: s.color ?? "var(--accent)", "stroke-width": s.width ?? 2, "stroke-linejoin": "round", "stroke-dasharray": s.dash ?? null });
 
-/** lineChart({ years, series: [{ values, color?, width?, dash? }], marks?: [{ year, label }], height = 220, label, log = false }) -> <svg>; log draws a log scale (values must be positive), ticks still labelled in plain money */
-export function lineChart({ years, series, marks = [], height = 220, label = "", log = false }) {
+/** lineChart({ years, series: [{ values, color?, width?, dash? }], marks?: [{ year, label }], height = 220, label, log = false, yearGap = null }) -> <svg>; log draws a log scale (values must be positive), ticks still labelled in plain money; yearGap: the clear space kept between two year labels (yearSpots; null: today's rule) */
+export function lineChart({ years, series, marks = [], height = 220, label = "", log = false, yearGap = null }) {
   if (!log) {
     const sc = scales(years, series.flatMap((s) => s.values), height);
-    const svg = frame(years, sc, height, marks, label);
+    const svg = frame(years, sc, height, marks, label, yearGap);
     for (const s of series) svg.append(line(sc, s.values, s));
     return svg;
   }

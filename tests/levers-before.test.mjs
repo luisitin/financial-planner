@@ -111,8 +111,9 @@ test("F5: a headline that turned is said first, in its own words, once checked",
   q.accounts.push({ id: "n-inv", name: "Investments for later", type: "brokerage", balance: 0, ownerId: "setup-self", history: [] });
   q.retirement.contributions.push({ id: "c-inv", accountId: "n-inv", personId: "setup-self", amount: 1820, period: "monthly", employerMatch: 0 });
   const r2 = await renderPage0(q);
-  // drawn at once with a grey bar where the new headline goes (it is still being checked), filled when it comes
-  assert.equal(lineOf(r2).textContent, "Before your change: It lasts in most cases, not all. Now: .");
+  // drawn at once with words where the new headline goes while it is still being checked (never "Now: ." with a grey bar: round
+  // 2 of uc/c1, N1), filled when it comes
+  assert.equal(lineOf(r2).textContent, "Before your change: It lasts in most cases, not all. Now: being checked against bad years.");
   await settled(r2, { head: true });
   assert.equal(lineOf(r2).textContent, "Before your change: It lasts in most cases, not all. Now: The money lasts.");
   // the average-market answer under a headline that turned opens the card (on track: the card is shut, with no notice of its own)
@@ -146,13 +147,13 @@ test("simple first: the card shows three rows and folds the rest, but never a nu
   }
 });
 
-test("P21 (usability review 2026-11-26, j3-04; uc/c1 fix P4): the answer's sentence, the picture, the one filled button with room round it, then the chips that try a figure", async () => {
+test("P21 (usability review 2026-11-26, j3-04; uc/c1 round 2 P4): the answer's sentence, the chips that try a figure, the one filled button with room round it, then the picture", async () => {
   const r = await renderPage0(migrate(jamie()));
   const hero = r.root.querySelector(".hero");
   const t = hero.textContent;
   const at = (re) => t.search(re);
-  const lede = at(/You plan to spend about \$[\d,]+ a month/), plan = at(/We plan to age \d+/), stop = at(/Stop work at/), spend = at(/Try other spending/), btn = at(/Check the numbers behind this ↓/);
-  assert.ok(lede >= 0 && lede < plan && plan < btn && btn < stop && stop < spend, JSON.stringify([lede, plan, btn, stop, spend]));
+  const lede = at(/You plan to spend about \$[\d,]+ a month/), plan = at(/We plan to age \d+/), stop = at(/Stop work at/), spend = at(/Also try:Spending/), btn = at(/Check the numbers behind this ↓/);
+  assert.ok(lede >= 0 && lede < stop && stop < spend && spend < btn && btn < plan, JSON.stringify([lede, stop, spend, btn, plan]));
   assert.doesNotMatch(t, /This answer rests on/, "the line went into the card's own status");
   assert.ok(hero.querySelector(".pj-chart"), "the money over the years, small, on the first view");
   const row = hero.all().find((e) => e.tagName === "BUTTON" && e.textContent === "Check the numbers behind this ↓").parentNode;

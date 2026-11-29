@@ -1744,7 +1744,9 @@ test("stress test: the spending box refuses $99,999,999,999 a month, and ?type=s
 test("review round 1 N3: the chance line keeps room for the amber pill and holds its exact height when filled", async () => {
   const { readFileSync } = await import("node:fs");
   const src = readFileSync(new URL("./view.js", import.meta.url), "utf8");
-  assert.match(src, /const careLine2 = [^\n]*class: "pill warn", "aria-hidden": "true", style: \{ visibility: "hidden" \}/);
+  // (round 2 of uc/c1, N1: the room is held by an invisible copy of the filled line, pill words included, not a hidden pill
+  // after a grey bar)
+  assert.match(src, /const careLine2 = [^\n]*heldWords\(ui, [^\n]*short in a bad run/);
   assert.match(src, /careLine2\.style\.minHeight = `\$\{heightOf\(careLine2\)\}px`/);
   assert.match(src, /careLine\.style\.minHeight = `\$\{heightOf\(careLine\)\}px`/);
   assert.match(src, /const heightOf = \(el\) => el\.getBoundingClientRect\?\.\(\)\.height \?\? 0;/);
@@ -1791,9 +1793,10 @@ test("simple first (usability review 2026-11-26): the retired couple's first vie
   const { retiredCouplePlan } = await import("../../../qa/fixtures/retired-couple-plan.mjs");
   const r = await sfDraw(retiredCouplePlan());
   const first = await firstViewOf(r.root);
+  // (round 2 of uc/c1, P4: the chips, then the filled button, then the picture and how long the plan runs)
   inOrder(first, ["The money lasts if Sam stops at 70", "You plan to spend about $2,780 a month, what you spend today.", "Even in a bad run of years your money could pay about", "$6,500", "a month.",
-    "We plan until Ruth is 100, Sam 97 (2054).", "Plan to a different age ›", "Sam's Social Security is not counted yet.", "Add it ›", "Sam won't get it",
-    "Check the numbers behind this ↓", "Stop work at", "Try other spending",
+    "Sam's Social Security is not counted yet.", "Add it ›", "Sam won't get it", "Stop work at", "Also try:", "Spending",
+    "Check the numbers behind this ↓", "We plan until Ruth is 100, Sam 97 (2054).", "Plan to a different age ›",
     "What this answer rests on", "4 more numbers", "Things that will happen", "none yet", "How this is worked out", "Retirement settings", "More on this", "Could you stop sooner?"]);
   // five rows that open, the kind's budget (docs/OPTIONAL.md R1); "More on this" is a card of links off the path, never a fold
   assert.deepEqual(r.root.querySelectorAll("details").filter((x) => !/form-more|pj-more/.test(x.className) && !x.parentNode?.closest?.("details")).map((x) => x.querySelector(".fold-title")?.textContent ?? x.querySelector("summary").textContent).length, 5);
@@ -1824,8 +1827,8 @@ test("simple first (usability review 2026-11-26): the family's line of what it r
   const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
   const r = await sfDraw(familyPlan(SF));
   const first = await firstViewOf(r.root);
-  inOrder(first, ["It lasts in most cases, not all, if Ana stops at 65 and Bo at 62", "You plan to spend about $7,000 a month.", "Health insurance is counted separately (Medicare, about $870 a month from 65).",
-    "Check the numbers behind this ↓", "What this answer rests on", "1 not counted"]);
+  inOrder(first, ["It lasts in most cases, not all, if Ana stops at 65 and Bo at 62", "You plan to spend about $7,000 a month.",
+    "Check the numbers behind this ↓", "Health insurance is counted separately (Medicare, about $870 a month from 65).", "What this answer rests on", "1 not counted"]);
   assert.ok(!first.includes("This answer rests on"), "the hero's line went into the card's status");
   assert.deepEqual(filledIn(r.root, first), ["Check the numbers behind this ↓"]);
   // the card the filled button opens: a fold that says what it holds not counted yet; on track, worked out when first opened
@@ -1955,9 +1958,9 @@ test("critic 2 (usability review 2026-11-26): the age work stops is in the headl
   const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
   const { renterDebtPlan } = await import("../../../qa/fixtures/renter-debt-plan.mjs");
   const rc = await sfDraw(retiredCouplePlan());
-  inOrder(await firstViewOf(rc.root), ["The money lasts if Sam stops at 70", "a month", "We plan until Ruth is 100, Sam 97 (2054).", "Plan to a different age ›", "Check the numbers behind this ↓", "Stop work at", "What this answer rests on"]);
+  inOrder(await firstViewOf(rc.root), ["The money lasts if Sam stops at 70", "a month", "Stop work at", "Check the numbers behind this ↓", "We plan until Ruth is 100, Sam 97 (2054).", "Plan to a different age ›", "What this answer rests on"]);
   const fam = await sfDraw(familyPlan(SF));
-  inOrder(await firstViewOf(fam.root), ["if Ana stops at 65 and Bo at 62", "a month", "We plan until Ana is 95, Bo 97 (2085).", "Plan to a different age ›", "Check the numbers behind this ↓", "Ana stops work at", "What this answer rests on"]);
+  inOrder(await firstViewOf(fam.root), ["if Ana stops at 65 and Bo at 62", "a month", "Ana stops work at", "Check the numbers behind this ↓", "We plan until Ana is 95, Bo 97 (2085).", "Plan to a different age ›", "What this answer rests on"]);
   const age = fam.root.all().find((e) => e.tagName === "A" && e.textContent === "Plan to a different age ›");
   assert.equal(age.getAttribute("href"), "#/retirement/longevity");
   assert.equal(shutAround(age), null, "the way to the age is not under a title that does not say so");
@@ -2639,7 +2642,7 @@ test("spending as you age: 'Stays the same' by default; a chip changes nothing u
   for (const id of ["numbers", "how", "happenings"]) assert.equal(partOf(after.root, id).open, false, `${id} stays shut`);
   // the answer says where spending starts and how far it eases; the list of what goes in says it too
   const first = await firstViewOf(after.root);
-  inOrder(first, ["We plan until Ana is 95, Bo 97 (2085).", "Your spending eases 1% a year after 2055 (age 65), in today's dollars: about 26% lower by 2085. The yearly figures here are where it starts.", "What this answer rests on"]);
+  inOrder(first, ["Your spending eases 1% a year after 2055 (age 65), in today's dollars: about 26% lower by 2085. The yearly figures here are where it starts.", "We plan until Ana is 95, Bo 97 (2085).", "What this answer rests on"]);
   assert.match(partOf(after.root, "how").textContent, /It eases 1% a year after 2055, in today's dollars \(Retirement settings\)\./);
   // on a new arrival: the same five rows that open, no more
   assert.deepEqual(rowsThatOpen((await sfDraw(r.saved[0])).root), ["What this answer rests on", "4 more numbers", "Things that will happen", "How this is worked out", "Retirement settings"]);

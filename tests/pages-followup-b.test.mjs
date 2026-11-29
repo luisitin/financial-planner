@@ -46,9 +46,11 @@ test("projection: the 'short in a bad run' pill follows the full stop with a spa
   const p = migrate(familyPlan(T));
   const computeOf = await computeOfAll(["retirement/projection"]);
   const r = await renderPage(URL_OF("retirement/projection"), p, T, { computeOf });
-  // the careful search settles after the first paint (a slice at a time)
-  for (let i = 0; i < 100 && /it lasts \./.test(r.text()); i++) await new Promise((x) => setTimeout(x, 100));
-  assert.ok(!/it lasts \./.test(r.text()), "the search settled");
+  // the careful search settles after the first paint (a slice at a time); while it works the lines say "is being worked out"
+  // in words (uc/c1 round 2, N1: the grey bar left "it lasts ." in the text)
+  const busy = () => r.root.all().some((e) => e.dataset?.waiting !== undefined);
+  for (let i = 0; i < 100 && busy(); i++) await new Promise((x) => setTimeout(x, 100));
+  assert.ok(!busy() && !/being worked out/.test(r.text()), "the search settled");
   const pill = r.root.all().find((e) => e.hasAttribute("class") && /\bpill\b/.test(e.className) && /short in a bad run/.test(e.textContent));
   assert.ok(pill, "this household's plan is short in a bad run, so the pill shows");
   const before = pill.parentNode.childNodes[pill.parentNode.childNodes.indexOf(pill) - 1];
