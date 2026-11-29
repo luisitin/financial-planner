@@ -2,7 +2,7 @@
 // a tappable list of expenses, one form to add or edit.
 import { bankVsPlan } from "../income-statement/compute.js";
 import { compute, billsFoldOpen, CATEGORIES, closeGap, addFromBank, fromBankWords, BANK_SPREAD } from "./compute.js";
-import { PERIOD_OPTIONS, periodLabel } from "../../../core/math/periods.js";
+import { PERIOD_OPTIONS, periodLabel, perMonth } from "../../../core/math/periods.js";
 import { isGuess, clearGuess, applies } from "../../../core/estimate/index.js";
 import { applyLeftOver, applyMonthTotal, spendAnswers } from "../../overview/setup/compute.js";
 import { yearSavingWords, leftFromWords, leftGoalsWords } from "../../../core/math/leftover.js";
@@ -23,7 +23,7 @@ export function groupNamesWords(names, max = 4) {
 import { missingCard, fillCard, registryOf, sayNotice } from "../../overview/guesses/view.js";
 import { progress } from "../../../core/ui/spark.js";
 import { part, parts } from "../../../core/ui/more.js";
-import { periodChips, foldStatus, expenseMoreWords, guessCategory, savedWords, removeWithUndo, placeNote } from "./short-form.js";
+import { periodChips, foldStatus, expenseMoreWords, guessCategory, savedWords, removeWithUndo, placeNote, undoWhole, rewriteWords } from "./short-form.js";
 
 /** A share of the month as whole percent in words: "34%", and "under 1%" for a sliver (never "0%" for something paid). */
 export const shareWords = (share) => (share > 0 && share < 0.005 ? "under 1%" : `${Math.round(share * 100)}%`);
@@ -66,6 +66,27 @@ export function rowWords(x, { ours = false, bank = false, anyOurs = false, money
   if (x.ended) bits.push(`ended ${date(x.endDate)}`);
   else if (x.endDate) bits.push(`until ${date(x.endDate)}`);
   return bits.join(" \u00b7 ");
+}
+/**
+ * "Just one number" on a plan that already has bills (p2-expenses-one-number-trap): what Save would do to the rows, in one
+ * sentence, worked out on a copy before anything is written. before / after: the expense rows; o: { mode "left" | "spend",
+ * amount (typed), month (spending after), now (spending before), goals, after (left over after goals, or null) }.
+ * -> { text, button } or null when no row would change.
+ */
+export function oneNumberWords(before, after, o, money) {
+  const was = new Map(before.map((x) => [x.id, x]));
+  const added = after.filter((x) => !was.has(x.id));
+  const changed = after.filter((x) => was.has(x.id) && (Number(was.get(x.id).amount) !== Number(x.amount) || was.get(x.id).period !== x.period));
+  const gone = before.filter((x) => !after.some((y) => y.id === x.id));
+  const n = added.length + changed.length + gone.length;
+  if (!n) return null;
+  const aim = o.mode === "left" ? (o.amount < 0 ? `To have your checking go down ${money(-o.amount)} a month` : `To leave ${money(o.amount)} a month`) : `To make your month ${money(o.amount)} in all`;
+  const one = added.length === 1 && n === 1;
+  const names = [...added, ...changed, ...gone].map((x) => x.name);
+  const list = names.length <= 3 ? (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`) : `${names.slice(0, 2).join(", ")} and ${names.length - 2} more`;
+  const what = one ? `we add one line, ${added[0].name}, of ${money(perMonth(added[0].amount, added[0].period))} a month.` : `we change ${n} lines (${list}), and you spend ${money(o.month)} a month in all.`;
+  const goals = o.mode === "left" && o.amount > 0 && o.goals >= 1 ? ` Your goals take ${money(o.goals)} of it, so the top of the page will say ${money(Math.max(0, o.after ?? o.amount - o.goals))} left over.` : "";
+  return { text: `Your bills add up to ${money(o.now)} a month. ${aim}, ${what}${goals}`, button: one ? "Add that line" : "Change them" };
 }
 /** What the list adds up to: { lines (counted this month), monthly (the headline's figure), notNow (ended, not yet, one time) }. */
 export function linesTotal(d, debtRows = []) {
@@ -146,6 +167,20 @@ export function render(root, ctx) {
     const guess = applies(plan) ? ctx.guess : null;
     const host = ui.h("div");
     const answers = spendAnswers(plan);
+    // every write of the shortcut carries an Undo that puts the plan back whole: the bills, spending once work stops (which follows
+    // the bills), Get started's notes and our guesses (c2-P1, c2-P2: the kit's field-by-field Undo kept what the guesses' refresh moved)
+    const writeMonth = (mutate, text, retireMoved) => {
+      const undo = undoWhole(ui, store, mutate, ["expenses", "retirement", "guide", "guesses"]);
+      pending = { text, undo, undoneText: `Undone: your bills are back as they were${retireMoved ? ", and so is your spending once work stops" : ""}.` };
+      if (!undo) store.update(() => { });   // (nothing changed: draw the page again, so the green line shows)
+    };
+    // what the change does to spending once work stops (the plan's own refresh included, when the store can say): a sentence or ""
+    const retireWords = (mutate) => {
+      let after = null;
+      try { after = store.preview ? store.preview(mutate) : (() => { const c = structuredClone(plan); mutate(c); return c; })(); } catch { after = null; }
+      const a = Number(after?.retirement?.spendingMonthly), b = Number(plan.retirement?.spendingMonthly);
+      return a > 0 && Math.abs(a - (b > 0 ? b : 0)) >= 1 ? ` Your spending once work stops becomes ${m(a)} a month too.` : "";
+    };
     const sayNo = (r, know, n, ins) => {
       const what = know === "left" ? (n < 0 ? "that" : `a ${m(n)} leftover`) : `${m(n)} a month`;
       // the spending groups typed on Get started are rows of this very list (setup-x-...): said by name, with the amount, and settled here
@@ -153,17 +188,22 @@ export function render(root, ctx) {
       if (r.why === "typed") {
         const mine = (plan.expenses ?? []).filter((x) => typeof x.id === "string" && x.id.startsWith("setup-x-") && x.id !== "setup-x-total" && !isGuess(plan, `expenses[${x.id}].amount`));
         const names = groupNamesWords(mine.map((x) => x.name));
+        // the leftover wins: the groups typed give way to our split of what it leaves room for (rows: {} = none typed). Worked out on
+        // a copy first, so the question names each row with its new figure before the tap (c2-P1), and the write carries an Undo.
+        const again = { ...ins, rows: {} };
+        const c2 = structuredClone(plan), r2 = know === "left" ? applyLeftOver(c2, again, fmt.today(), { guess }) : null;
+        const mut2 = (p) => { applyLeftOver(p, again, fmt.today(), { guess }); };
+        const re = r2?.ok ? rewriteWords(plan.expenses ?? [], c2.expenses ?? [], m) : null;
+        const ret2 = r2?.ok ? retireWords(mut2) : "";
         const pair = ui.h("div", { style: { display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "8px" } },
           ui.h("button", { type: "button", class: "secondary", onClick: () => host.replaceChildren() }, "My spending is right"),
           know === "left" ? ui.h("button", { type: "button", class: "secondary", onClick: () => {
-            // the leftover wins: the groups typed give way to our split of what it leaves room for (rows: {} = none typed)
-            const again = { ...ins, rows: {} };
-            const c = structuredClone(plan), r2 = applyLeftOver(c, again, fmt.today(), { guess });
-            if (!r2.ok) { sayNo(r2, know, n, again); return; }
-            pending = `Done: ${n < 0 ? `with your checking going down ${m(-n)} a month` : `with ${m(n)} left over each month`}, you spend about ${m(r2.month)} a month. The groups you typed were replaced by our split of that.`;
-            store.update((p) => { applyLeftOver(p, again, fmt.today(), { guess }); });
+            if (!r2?.ok) { sayNo(r2 ?? r, know, n, again); return; }
+            host.replaceChildren();
+            writeMonth(mut2, `Done: ${n < 0 ? `with your checking going down ${m(-n)} a month` : `with ${m(n)} left over each month`}, you spend about ${m(r2.month)} a month. ${re?.n ? `${re.n === 1 ? "One line" : `${re.n} lines`} you typed changed: ${re.text}.` : "The groups you typed were replaced by our split of that."}`, !!ret2);
           } }, "What's left over is right") : null);
-        host.replaceChildren(ui.h("div", {}, ui.notice("warn", `The spending you typed in groups${names ? ` (${names})` : ""} comes to ${m(r.allowed + r.over)} a month, which is more than ${what} allows. With that ${know === "left" ? "leftover" : "month"}, your groups can add up to at most ${m(Math.max(0, r.allowed))} a month. They are in the list of bills below. Which is right?`), pair));
+        const ifLeft = re?.n ? ` If what's left over is right, we change ${re.n === 1 ? "one line" : `${re.n} lines`}: ${re.text}.${ret2}` : "";
+        host.replaceChildren(ui.h("div", {}, ui.notice("warn", `The spending you typed in groups${names ? ` (${names})` : ""} comes to ${m(r.allowed + r.over)} a month, which is more than ${what} allows. With that ${know === "left" ? "leftover" : "month"}, your groups can add up to at most ${m(Math.max(0, r.allowed))} a month. They are in the list below. Which is right?${ifLeft}`), pair));
         return;
       }
       const text = r.why === "pay" ? "What comes in and your bills are needed first to work this out. Add them, then try again."
@@ -190,9 +230,25 @@ export function render(root, ctx) {
         // every group typed leaves the rest in one rough line that is not a bill you must pay: said plainly (follow-up 2026-11-07)
         const rough = c.expenses.find((x) => x.id === "setup-x-total" && x.essential === false);
         const roughWords = rough ? ` The ${m(rough.amount)} left after the groups you typed is one rough "Other spending" line, and it is not counted as bills you must pay.` : "";
-        const lead = left ? `Done: ${v.amount < 0 ? `with your checking going down ${m(-v.amount)} a month` : `with ${m(v.amount)} left over each month`}, you spend ${r.about ? "about " : ""}${m(r.month)} a month.${!r.about ? "" : Math.round(r.left) < 0 ? ` The closest we can get is checking going down about ${m(-Math.round(r.left))} a month, because your tax credits move in steps.` : ` The closest we can get is a leftover of about ${m(Math.round(r.left))} a month, because your tax credits move in steps.`}` : `Done: your month is ${m(v.amount)} in all. Your bills are kept${rough ? "." : " and the rest is shared over the usual groups."}`;
-        pending = `${lead}${left && goals >= 1 && v.amount >= 0 ? ` Your goals take ${m(goals)} of the ${m(v.amount)}.` : ""}${roughWords} ${left && r.spare ? yearSavingWords(r.spare, m) : ""}`.trim();
-        store.update((p) => { if (left) applyLeftOver(p, ins, fmt.today(), { guess }); else applyMonthTotal(p, ins, fmt.today(), { guess }); });
+        // with goals, the one left-over figure is what the top of the page says: what stays once the goals take theirs (c2-P6, G1)
+        const after = Number.isFinite(r.spare?.monthly) ? r.spare.monthly : null;
+        const withGoals = left && goals >= 1 && v.amount >= 0;
+        const lead = left ? (withGoals ? `Done. ${m(Math.max(0, after ?? v.amount - goals))} is left over each month once your goals take their ${m(goals)}. You now spend ${r.about ? "about " : ""}${m(r.month)} a month.`
+          : `Done: ${v.amount < 0 ? `with your checking going down ${m(-v.amount)} a month` : `with ${m(v.amount)} left over each month`}, you spend ${r.about ? "about " : ""}${m(r.month)} a month.`)
+          + (!r.about ? "" : Math.round(r.left) < 0 ? ` The closest we can get is checking going down about ${m(-Math.round(r.left))} a month, because your tax credits move in steps.` : ` The closest we can get is a leftover of about ${m(Math.round(r.left))} a month, because your tax credits move in steps.`)
+          : `Done: your month is ${m(v.amount)} in all. Your bills are kept${rough ? "." : " and the rest is shared over the usual groups."}`;
+        const mut = (p) => { if (left) applyLeftOver(p, ins, fmt.today(), { guess }); else applyMonthTotal(p, ins, fmt.today(), { guess }); };
+        const ret = retireWords(mut);
+        const done = `${lead}${roughWords}${ret} ${left && r.spare ? yearSavingWords(r.spare, m) : ""}`.trim();
+        // the shortcut writes the month with an Undo on its green line (p2-expenses-one-number-trap)
+        const write = () => writeMonth(mut, done, !!ret);
+        // on a plan with bills, it says first what it will do to them, in one sentence, and waits for a tap (nothing is written before)
+        const said = d.count > 0 ? oneNumberWords(plan.expenses ?? [], c.expenses ?? [], { mode: left ? "left" : "spend", amount: v.amount, month: r.month, now: d.monthly, goals, after }, m) : null;
+        if (!said) { write(); return; }
+        host.replaceChildren(ui.h("div", { class: "notice info", role: "status" }, ui.h("p", { style: { margin: "0 0 10px" } }, `${said.text}${ret}`),
+          ui.h("div", { class: "row" }, ui.button(said.button, () => { host.replaceChildren(); write(); }, { class: "secondary" }), ui.button("Keep my bills", () => host.replaceChildren(), { class: "secondary" }))));
+        try { host.scrollIntoView?.({ behavior: "smooth", block: "nearest" }); } catch { /* old browsers */ }
+        return false;   // the box keeps what was typed while it asks
       }, { submitLabel: "Save my month" }));
       // the left-over may go below zero ("-200"): a phone's number pad has no minus sign on an iPhone, so this box asks for the
       // keyboard that has one, as Get started's left-over box does (verify 2026-11-07)
@@ -203,11 +259,12 @@ export function render(root, ctx) {
       ui.h("button", { type: "button", class: `chip${know === k ? " on" : ""}`, role: "radio", "aria-checked": String(know === k), onClick: () => { know = k; host.replaceChildren(); drawChoice(); drawForm(); } }, label)));
     drawChoice(); drawForm();
     const moved = note ? nba.spare.leftOver - note.left : 0;
-    return { id: "month", kind: "own", title: "Just one number", says: note ? (note.left < 0 ? `checking down ${m(-note.left)}` : `${m(note.left)} left over`) : "instead of each bill", open: !!note,
+    return { id: "month", kind: "own", title: "Just one number", says: note ? "set from left over" : "instead of each bill", open: !!note,
       body: [
         ui.h("p", { class: "muted small" }, "Give one total instead of bill by bill: tell us what is left over in a normal month, or what you spend in all, and we work out the other."),
         // below zero with goals, what makes the shortfall is said too ("Your goals take another $300 ...": left2 fix round 1, L-3)
-        note ? ui.h("p", { class: "small" }, `Your spending was worked out on ${dayWords(note.on)} from ${leftFromWords(note.left, m)}${nba.spare.goalSaving >= 1 && note.left > 0 ? `, of which your goals take ${m(nba.spare.goalSaving)} a month` : ""}.${Math.abs(nba.spare.leftOver - note.left) < 10 ? leftGoalsWords(note.left, nba.spare.goalSaving, m) : ""}`, Math.abs(moved) >= 10 ? ` Your pay, tax, bills or saving have changed since, so what is left over now reads ${nba.spare.leftOver < 0 ? `checking going down ${m(-nba.spare.leftOver)} a month` : m(nba.spare.leftOver)}. The spending stays as we worked it out. If ${note.left < 0 ? "that" : m(note.left)} is still right, type it again below and we will update your spending.` : "") : null,
+        // (with goals, the figure the top of the page says: what stays once they take theirs, never a second left-over figure: c2-P6)
+        note ? ui.h("p", { class: "small" }, nba.spare.goalSaving >= 1 && note.left > 0 ? `Your spending was worked out on ${dayWords(note.on)} so that ${m(Math.max(0, note.left - nba.spare.goalSaving))} is left over each month once your goals take their ${m(nba.spare.goalSaving)}.` : `Your spending was worked out on ${dayWords(note.on)} from ${leftFromWords(note.left, m)}.`, `${Math.abs(nba.spare.leftOver - note.left) < 10 ? leftGoalsWords(note.left, nba.spare.goalSaving, m) : ""}`, Math.abs(moved) >= 10 ? ` Your pay, tax, bills or saving have changed since, so what is left over now reads ${nba.spare.leftOver < 0 ? `checking going down ${m(-nba.spare.leftOver)} a month` : m(nba.spare.leftOver)}. The spending stays as we worked it out. If ${note.left < 0 ? "that" : m(note.left)} is still right, type it again below and we will update your spending.` : "") : null,
         choice, formHost, host] };
   };
   // "Where it goes" is drawn (two bills share a kind): its rows carry the share bars, so the bills below carry none
@@ -280,7 +337,7 @@ export function render(root, ctx) {
   let rowNote = null;
   if (pending) {
     const said = typeof pending === "string" ? { text: pending } : pending;
-    const n = ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: (r) => { pending = { text: ui.undoneWords(r, `${said.name} is back.`), at: { after: said.id } }; } } : {});
+    const n = ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: (r) => { pending = said.undoneText ? { text: ui.undoneWords(r, said.undoneText) } : { text: ui.undoneWords(r, `${said.name} is back.`), at: { after: said.id } }; } } : {});
     if (backMod) { n.append(ui.h("div", { class: "row", style: { marginTop: "8px" } }, ui.h("a", { class: "btn", href: `#/${backKey}` }, `Back to ${backMod.title} ›`))); backNote = n; }
     else if (said.at && d.count > 0) rowNote = { n, after: said.at.after ?? null };
     else { out.append(n); if (!said.undo) setTimeout(() => n.remove(), 4000); }
@@ -541,7 +598,7 @@ export function render(root, ctx) {
     formCard.append(out, formHost);
     root.append(formCard);
   }
-  root.append(ui.h("style", {}, "[data-page='cashflow/expenses'] .st.amount { text-align: right; } [data-page='cashflow/expenses'] .ex-sec h3 { margin: 4px 0 0; font-size: var(--fs); } [data-page='cashflow/expenses'] .ex-row-link { display: flex; gap: 12px; align-items: flex-start; width: 100%; color: inherit; text-decoration: none; min-height: 44px; } [data-page='cashflow/expenses'] .ex-total { margin: 4px 0 0; text-align: right; } [data-page='cashflow/expenses'] .form .chips .chip.on { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); }"));
+  root.append(ui.h("style", {}, "[data-page='cashflow/expenses'] .st.amount { text-align: right; } [data-page='cashflow/expenses'] .ex-sec h3 { margin: 4px 0 0; font-size: var(--fs); } [data-page='cashflow/expenses'] .ex-row-link { display: flex; gap: 12px; align-items: flex-start; width: 100%; color: inherit; text-decoration: none; min-height: 44px; } [data-page='cashflow/expenses'] .ex-total { margin: 4px 0 0; text-align: right; } [data-page='cashflow/expenses'] .chips .chip.on { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); }"));
   // opened at one expense: its form open and in view (the page scrolls itself, so the shell's "start at the top" gives way)
   if (askedEdit) { const id = askedEdit.id; if (typeof document === "undefined" || !root.isConnected) editRow(id, { landed: true }); else setTimeout(() => editRow(id, { landed: true }), 0); }
 }

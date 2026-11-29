@@ -130,6 +130,49 @@ export function removeWithUndo(ui, store, list, id) {
   return ui.undoable(store, (dr) => { if (Array.isArray(dr[list])) dr[list] = dr[list].filter((x) => x?.id !== id); });
 }
 /**
+ * A change that rewrites whole parts of the plan (a shortcut that works the month out again), with an Undo that puts those
+ * parts back exactly as they were just before it, in one store.update (c2-P1, c2-P2). The kit's ui.undoable takes back field by
+ * field and keeps what moved since; here the guesses' own refresh moves fields right after the change (spending once work stops
+ * follows the bills), so the kit would keep them and leave the plan changed. keys: the plan's top-level keys the change may
+ * touch (["expenses", "retirement", "guide", "guesses"]). -> undo() returning { done, kept: 0 }, or null when nothing changed.
+ * The shape a later batch can lift as ui.undoWhole(store, mutate, keys).
+ */
+export function undoWhole(ui, store, mutate, keys) {
+  const was = store.get?.() ?? {};
+  const snap = keys.map((k) => [k, was[k] === undefined ? undefined : structuredClone(was[k])]);
+  if (!ui.undoable(store, mutate)) return null;   // (the kit's undo is not used: only whether the tap changed anything)
+  const page = typeof location !== "undefined" ? String(location.hash).split("?")[0] : null;
+  let used = false;
+  return () => {
+    if (used || (page !== null && String(location.hash).split("?")[0] !== page)) return { done: 0, kept: 0 };
+    used = true;
+    store.update((d) => { for (const [k, v] of snap) { if (v === undefined) delete d[k]; else d[k] = structuredClone(v); } });
+    return { done: 1, kept: 0 };
+  };
+}
+/**
+ * The rows a change would rewrite, with their figures before and after: "Rent $900 to $643, Utilities $200 to $112 and 5 more", or,
+ * when the rows typed give way to one line, "Rent $900, Groceries $400 and 5 more become one line, Monthly spending (rough), of
+ * $1,996 a month". -> { n (rows typed that change or go), text }.
+ */
+export function rewriteWords(before, after, money, max = 3) {
+  const was = new Map((before ?? []).map((x) => [x.id, x]));
+  const now = new Map((after ?? []).map((x) => [x.id, x]));
+  const moved = (after ?? []).filter((x) => was.has(x.id) && Math.round(Number(was.get(x.id).amount)) !== Math.round(Number(x.amount)));
+  const gone = (before ?? []).filter((x) => !now.has(x.id));
+  const added = (after ?? []).filter((x) => !was.has(x.id));
+  const join = (bits, rest) => { const list = rest > 0 ? [...bits, `${rest} more`] : bits; return list.length < 2 ? list.join("") : `${list.slice(0, -1).join(", ")} and ${list.at(-1)}`; };
+  const bits = moved.slice(0, max).map((x) => `${x.name} ${money(Number(was.get(x.id).amount))} to ${money(Number(x.amount))}`);
+  let text = moved.length ? join(bits, moved.length - bits.length) : "";
+  if (gone.length) {
+    const g = gone.slice(0, max).map((x) => `${x.name} ${money(Number(x.amount))}`);
+    const into = added.length === 1 ? ` become one line, ${added[0].name}, of ${money(Number(added[0].amount))} a month` : " come off the list";
+    text = `${text ? `${text}; ` : ""}${join(g, gone.length - g.length)}${into}`;
+  }
+  return { n: moved.length + gone.length, text };
+}
+
+/**
  * The green line drawn where the change was: as a list item right after the row `after` (its id), or at the top of the list
  * (`after: null`), inside `ul`. rowEls maps a row's id to its <li>. -> true when placed. It stays until the page is drawn
  * again (the next change): a line that went by itself after a few seconds moved the list under the thumb (c2-P4). It is

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- [design:claude-b] "Just one number" on Expenses no longer rewrites a list of bills without warning: before anything is saved it says what will happen in one sentence with your own figures (the invented family: "Your bills add up to $5,826 a month. To leave $1,000 a month, we add one line, Shopping and everything else, of $3,834 a month. Your goals take $950 of it, so the top of the page will say $50 left over."), waits for "Add that line" or "Keep my bills", and the green line after it carries an Undo; its row no longer shows a second left-over figure.
 - [design:claude-b] Expenses and Income: Remove takes a line off at once, without the browser's pop-up, and the green line where it stood ("Eating out removed.") has an Undo that puts it back exactly where it was. Every save or add says the figure back right under the line ("Eating out saved: $300 a month."), so a slip like "5,00" is seen.
 - [design:claude-b] Expenses and Income: tapping a line opens its form right under it, not a screen away, and the form is short: what it is, how much, how often as taps ("A month", "A week", "Every two weeks", "A year", "Other"), plus its kind and "I must pay this" on Expenses; the dates, the yearly raise and the rest wait under "More details (optional)", whose line says when they hold something ("Ana, raise 3% a year").
 - [design:claude-b] Expenses speaks one language: the top tile is "Going out each month", the must-pay tile "Must-pay bills", and every figure is "a month" (never "per month").

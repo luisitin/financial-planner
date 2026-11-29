@@ -186,3 +186,41 @@ test("item 8: saving Eating out at $300 says 'Eating out saved: $300 a month.' r
   const li = note.closest(".ex-note"), ul = li.parentNode;
   assert.match(textOf(ul.childNodes[ul.childNodes.indexOf(li) - 1]), /Eating out/);
 });
+
+// ---- item 2 (p2-expenses-one-number-trap): "Just one number" says what it will do to typed bills before it writes ------------
+import { oneNumberWords } from "../modules/cashflow/expenses/view.js";
+test("item 2: one sentence with the real figures before anything is written", () => {
+  const before = [{ id: "a", name: "Rent", amount: 1980, period: "monthly" }];
+  const add = [...before, { id: "setup-x-shopping", name: "Shopping and everything else", amount: 3834, period: "monthly" }];
+  assert.deepEqual(oneNumberWords(before, add, { mode: "left", amount: 1000, month: 9660, now: 5826, goals: 950, after: 50 }, money),
+    { text: "Your bills add up to $5,826 a month. To leave $1,000 a month, we add one line, Shopping and everything else, of $3,834 a month. Your goals take $950 of it, so the top of the page will say $50 left over.", button: "Add that line" });
+  assert.equal(oneNumberWords(before, add, { mode: "spend", amount: 9660, month: 9660, now: 5826, goals: 0 }, money).text,
+    "Your bills add up to $5,826 a month. To make your month $9,660 in all, we add one line, Shopping and everything else, of $3,834 a month.");
+  const changed = [{ id: "a", name: "Rent", amount: 1980, period: "monthly" }, { id: "b", name: "Groceries", amount: 500, period: "monthly" }, { id: "c", name: "Fun", amount: 90, period: "monthly" }];
+  const after = [changed[0], { ...changed[1], amount: 420 }, { ...changed[2], amount: 70 }];
+  assert.deepEqual(oneNumberWords(changed, after, { mode: "left", amount: -200, month: 2470, now: 2570, goals: 0 }, money),
+    { text: "Your bills add up to $2,570 a month. To have your checking go down $200 a month, we change 2 lines (Groceries and Fun), and you spend $2,470 a month in all.", button: "Change them" });
+  assert.equal(oneNumberWords(before, before, { mode: "left", amount: 1000, month: 1980, now: 1980 }, money), null, "nothing changes: nothing to ask");
+});
+test("item 2: on the family's page Save asks first and writes nothing; Add that line writes it with an Undo", async () => {
+  const V = await import("../modules/cashflow/expenses/view.js");
+  const L = live(V, familyPlan(T));
+  const was = structuredClone(L.st.plan.expenses);
+  let root = L.draw();
+  const part = root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "month");
+  assert.equal(textOf(part.querySelector(".fold-status")), "instead of each bill");
+  const f = part.querySelector("form");
+  f.all().find((e) => e.getAttribute("name") === "amount").value = "1000";
+  f.dispatch("submit");
+  assert.deepEqual(L.st.plan.expenses, was, "nothing written before the tap");
+  assert.match(textOf(part), /Your bills add up to \$5,826 a month\. To leave \$1,000 a month, we add one line, [^,]+, of \$3,834 a month\./);
+  button(part, "Add that line").click();
+  assert.equal(L.st.plan.expenses.length, was.length + 1, "the one line, written");
+  root = L.draw();
+  const note = root.all().find((e) => e.classList.contains("notice") && /^Done: with \$1,000 left over each month/.test(textOf(e)));
+  assert.ok(note, "the green line");
+  // (the shell's Next best action is not drawn here, so the row reads as before a save; in the app it reads "set from left over")
+  assert.doesNotMatch(textOf(root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "month").querySelector(".fold-status")), /\$/, "no second left-over figure on the row");
+  button(note, "Undo").click();
+  assert.deepEqual(L.st.plan.expenses, was, "Undo puts the bills back as they were");
+});
