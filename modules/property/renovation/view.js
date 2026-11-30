@@ -68,7 +68,7 @@ export function render(page, ctx) {
     w.deductible && d.itemizes && w.deductibleShare < 0.995 ? ui.h("div", { class: "rv-d" }, w.id === "refi" ? `Only part of its interest is deductible: not on the closing costs rolled in${(d.mortgage.owed + d.cost) > (d.limit ?? 750000) ? `, nor on home debt past ${money(d.limit ?? 750000)}` : ""}.` : `Only the interest on the first ${money(d.limit ?? 750000)} of home debt is deductible, so about ${pct(w.deductibleShare)} of this line's.`) : null,
     w.risk && !(w.id === "cash" && !miss.cash) ? ui.h("div", { class: "rv-risk" }, w.risk) : null,
     !w.fits && w.id === "refi" ? ui.h("div", { class: "rv-risk" }, `A cash-out refinance is usually limited to ${pct(d.inputs.refiLtv)} of the home's value; this one would be ${pct(w.ltv)}.`) : !w.fits && w.id !== "cash" ? ui.h("div", { class: "rv-risk" }, "Not enough equity to borrow this much.") : null))),
-    ui.h("p", { class: "muted small" }, `That counts the ${(d.discount * 100).toFixed(1)}% a year your cash could earn meanwhile, so a long, cheap loan can beat a short, expensive one.`)));
+    ui.h("p", { class: "muted small" }, `That allows for the ${(d.discount * 100).toFixed(1)}% a year your cash could earn meanwhile, so a long, cheap loan can beat a short, expensive one.`)));
 
   const c = d.cushion;
   root.append(ui.card("Your emergency fund and your equity", ui.h("ul", {},

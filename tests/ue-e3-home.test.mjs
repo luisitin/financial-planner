@@ -138,7 +138,7 @@ test("p3-home-year-cost-silent: the save's green line names the year's new cost"
 test("p3-home-ahead-unlabelled, p3-proj-precision: the figures ahead say whose they are, rounded, in the dollars of that year", () => {
   const t = draw(home, owner(), "property", "home").text();
   assert.match(t, /In 5 years \(2031\) \$[\d,]+000 yours, of a home worth about \$[\d,]+000; \$[\d,]+000 still owed/);
-  assert.match(t, /In the dollars of that year, rounded\./);
+  assert.match(t, /Not adjusted for rising prices\. Rounded\./);   // (e3-P13: plainer than "In the dollars of that year, rounded.")
   assert.doesNotMatch(t, /Not in today's dollars/);
 });
 test("p3-home-ahead-unlabelled: the details open on four boxes; the other six fold until one holds the person's own figure", () => {
@@ -260,14 +260,19 @@ test("p3-todays-dollars-two-meanings: Renovation says what its figure counts, ne
   const t = draw(renovation, owner(), "property", "renovation").text();
   assert.doesNotMatch(t, /today's dollars/i);
   assert.match(t, /more than cash, counting what cash earns/);
-  assert.match(t, /That counts the [\d.]+% a year your cash could earn meanwhile/);
+  assert.match(t, /That allows for the [\d.]+% a year your cash could earn meanwhile/);
 });
 test("p3-proj-precision, p3-todays-dollars-two-meanings: Rent or buy rounds the figures years out and says whose dollars", () => {
   const P = draw(rentVsBuy, earner(), "property", "rent-vs-buy");
   const t = P.text();
   const e = rvbCompute(P.plan, { today: T }).atEnd;
-  assert.match(t, /In the dollars of that year, rounded\./);
+  assert.match(t, /Not adjusted for rising prices\. Rounded\./);   // (e3-P13: plainer than "In the dollars of that year, rounded.")
   assert.doesNotMatch(t, /not adjusted for inflation/);
   const m = (n) => `$${(Math.round(roundShown(n) / 10) * 10).toLocaleString("en-US")}`;
   assert.ok(t.includes(`buyer ${m(e.buyerWealth)}, renter ${m(e.renterWealth)}`), t.slice(0, 600));
+  // (e3-P7) the lead is the difference of the two rounded parts: the three figures shown add up
+  const lead = Math.abs(roundShown(e.buyerWealth) - roundShown(e.renterWealth));
+  const plain = t.split("\u200b").join("");
+  assert.ok(plain.includes(`$${lead.toLocaleString("en-US")} `) && /ahead by/.test(plain), plain.slice(0, 300));
+  assert.equal(lead, Math.abs(roundShown(e.buyerWealth) - roundShown(e.renterWealth)));
 });

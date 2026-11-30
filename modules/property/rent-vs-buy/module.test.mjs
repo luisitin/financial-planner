@@ -5,6 +5,7 @@ import { planReturn, TAX_DRAG } from "../../insurance/term-vs-permanent/compute.
 import { pmt } from "../../../core/math/finance.js";
 import { familyPlan } from "../../../qa/fixtures/family-plan.mjs";
 import { emptyPlan } from "../../../core/schema/migrate.js";
+import { roundShown } from "../../retirement/projection/compute.js";
 
 const near = (a, b, tol = 1e-6) => assert.ok(Math.abs(a - b) <= tol, `${a} vs ${b}`);
 const withInputs = (s) => { const p = familyPlan("2026-10-30"); p.whatIfs = { rentVsBuy: s }; return p; };
@@ -286,7 +287,8 @@ test("share: the round trip; the link holds the page's figures only, and the oth
   const got = compute(planWith(other, SHARE_SPEC, withShared(other.whatIfs.rentVsBuy, readShare(SHARE_SPEC, route.query.share).figures, SHARE_SPEC)), { previews: { price: null, rentMonthly: null, rate: null, taxRate: null, insuranceRate: null } });
   assert.equal(JSON.stringify(got), JSON.stringify(want));
   assert.ok(b.text().includes(`A ${money(450000)} home with 15% down`));
-  assert.ok(b.text().replace(/\u200b/g, "").includes(money(Math.abs(want.atEnd.ahead))), "the answer of the link's figures");
+  // ue-e3 p3-proj-precision: the figure years out is shown rounded by the projection's rule (roundShown)
+  assert.ok(b.text().replace(/\u200b/g, "").includes(money(Math.abs(roundShown(want.atEnd.buyerWealth) - roundShown(want.atEnd.renterWealth)))), "the answer of the link's figures (e3-P7: the difference of the two rounded parts)");
   assert.match(b.text(), /: this rent is (higher|lower), so/, "the link's rent is the sender's: \"this rent\", not \"your rent\"");
   assert.equal(b.root.querySelector('[name="itemize"]'), null, "the household's own tax choices are not boxes while the link shows");
   assert.equal(b.root.querySelector('[name="marginalRate"]'), null);
