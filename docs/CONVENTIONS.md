@@ -128,6 +128,10 @@ What every page gets from the kit's classes, so a page adds no look of its own f
 - **A chosen chip is a choice, not the action.** `.chip.on` is a light accent tint with a 2 px accent edge drawn inside (the
   edge adds no width; the heavier words a pixel or two), accent words, heavier. The solid accent belongs to the one filled button of the screen. A page needs no
   `.chip.on` rule of its own (the ones some pages still carry draw the same tint and may go).
+- **A button never touches its neighbours.** A row of buttons (`ui.row(...)`) keeps 10 px from the words under it (what is not
+  drawn between, an empty `.out`, a `[hidden]` line or a file box, is skipped) and 12 px from a sentence, a box, a form or a notice above it, and 14 px from the next card; a
+  button standing alone in a card or a part does the same. Rows that space their own children (`.chips`, `.form-actions`, a
+  record's buttons) keep their gap. So a page puts a button in `ui.row` rather than giving it a margin of its own.
 
 ## The ctx object
 | field | what |

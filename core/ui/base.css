@@ -262,6 +262,16 @@ input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="
 /* optional boxes of a form (a field with more: true) wait under one quiet line right above its buttons */
 .form-more { grid-column: 1 / -1; }
 .form-more > .fold-body { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px 14px; padding: 6px 0 4px; }
+/* rhythm (uf f1: j1-btn-text-gap, p1-33, p4-form-button-gap): a button never touches the words, box or card next to it.
+   Only a row of buttons (.row) or a button standing alone in a card or a part: rows that space their children with gap
+   (chips, form actions, a record's buttons) keep their own gap */
+.row:has(> :is(.btn, button:not(.chip))) + :is(p, small, .help, .muted, ul, ol, .notice, a:not(.btn)),
+.row:has(> :is(.btn, button:not(.chip))) + :is(.out:empty, [hidden], input[type="file"]) + :is(p, small, .help, .muted, ul, ol),
+.row:has(> :is(.btn, button:not(.chip))) + :is(.out:empty, [hidden], input[type="file"]) + :is(.out:empty, [hidden], input[type="file"]) + :is(p, small, .help, .muted, ul, ol) { margin-top: 10px; }   /* what is not drawn between (an empty answer box, a hidden line, a file box behind its button; one or two): skipped */
+:is(p, small, .help, .muted, ul, ol, .field, label, textarea, form, .notice) + .row:has(> :is(.btn, button:not(.chip))) { margin-top: 12px; }
+.row:has(> :is(.btn, button:not(.chip))) + :is(.card, section, nav) { margin-top: 14px; }
+:is(.card, .fold-body, .hero) > :is(.btn, button:not(.chip)) + :is(p, small, .help, .muted, a:not(.btn)) { margin-top: 10px; }
+:is(.card, .fold-body, .hero) > :is(p, small, .help, .muted, .field) + :is(.btn, button:not(.chip)) { margin-top: 12px; }
 /* a row's edit form opens in its own holder right under the row (ui.openUnder) */
 .rec-form { padding: 4px 0 16px; }
 .records li.rec-form { border-bottom: 1px solid var(--line); }
