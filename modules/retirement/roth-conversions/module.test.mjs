@@ -184,10 +184,11 @@ async function firstScreen(plan, today = "2026-11-06") {
   const root = { kids: [], append(...k) { this.kids.push(...k.flat()); } };
   let saved = null;
   render(root, { ui, fmt: { ...fmt, today: () => today }, plan, store: { update: (fn) => { saved = structuredClone(plan); fn(saved); } } });
-  let fold = "";
-  const walk = (n) => { if (!n || typeof n !== "object") return; if (n.tag === "details" && /How this is worked out/.test(n.textContent)) fold = n.textContent.replace(/\s+/g, " "); (n.kids ?? []).forEach(walk); };
+  let fold = "", assume = "";
+  // uh-h1: the page's givens are one part, "What this assumes"
+  const walk = (n) => { if (!n || typeof n !== "object") return; if (n.tag === "details" && /How this is worked out/.test(n.textContent)) fold = n.textContent.replace(/\s+/g, " "); if (n.tag === "details" && /^\s*What this assumes/.test(n.textContent)) assume = n.textContent.replace(/\s+/g, " "); (n.kids ?? []).forEach(walk); };
   root.kids.forEach(walk);
-  return { first: root.kids.map(outside).join(" ").replace(/\s+/g, " "), paras: root.kids.flatMap((k) => paragraphs(k)), fold, buttons, saved: () => saved };
+  return { first: root.kids.map(outside).join(" ").replace(/\s+/g, " "), paras: root.kids.flatMap((k) => paragraphs(k)), fold, assume, buttons, saved: () => saved };
 }
 const JARGON = [/bracket/i, /premium tax credit/i, /poverty line/i, /IRMAA/, /factor/i];
 test("5b page: the couple at 60 retiring at 62 read how much to move each year, what it leaves, and one button", async () => {
@@ -203,9 +204,9 @@ test("5b page: the couple at 60 retiring at 62 read how much to move each year, 
   assert.deepEqual(best.moves.map((m) => m.year), [2028, 2033, 2034, 2035, 2036, 2037, 2038, 2039, 2040]);
   const later = best.moves.slice(1).reduce((t, m) => t + m.real, 0) / 8;
   assert.ok(best.endAfterTaxReal - d.none.endAfterTaxReal < 0.02 * d.none.endAfterTaxReal);
-  assert.ok(new RegExp(`^Roth conversions Converting makes little difference for you: about ${$(best.endAfterTaxReal - d.none.endAfterTaxReal)} more at the end, after tax\\. It would move about ${h(best.moves[0].real)} to a Roth in 2028, then about ${h(later)} a year from 2033 to 2040, each taxed at the lowest rate, 10%\\.`).test(w.first), w.first.slice(0, 700));
-  // UX 3: the plan's flat rate is named before the tap, and the confirmation names the switch to the real rates
-  assert.ok(/This page uses the actual tax rates for each year; your plan uses a flat 15% tax rate until you turn conversions on\./.test(w.first), w.first.slice(0, 900));
+  assert.ok(new RegExp(`^Roth conversions Converting makes little difference for you: about ${$(best.endAfterTaxReal - d.none.endAfterTaxReal)} more at the end, after tax\\. It would move about ${h(best.moves[0].real)} to a Roth in 2028, then about ${h(later)} a year from 2033 to 2040, each taxed now, at the lowest rate \\(10%\\), and never again\\.`).test(w.first), w.first.slice(0, 700));   // uh-h1: what a Roth is, where first met
+  // UX 3: the plan's flat rate is named before the tap (uh-h1: in "What this assumes", one tap from the answer), and the confirmation names the switch
+  assert.ok(/This page uses the actual tax rates for each year; your plan uses a flat 15% tax rate until you turn conversions on\./.test(w.assume), w.assume);
   for (const word of JARGON) assert.ok(!word.test(w.first), `${word} on the first screen: ${w.first}`);
   assert.ok(!/up to 10%/.test(w.first), "never 'up to 10%'");
   assert.ok(w.paras.every((p) => p.length <= 160), w.paras.filter((p) => p.length > 160).join(" | "));
@@ -356,8 +357,9 @@ test("S11: a save outside the parts moves none; a save in Conversion settings ke
   const states = () => Object.fromEntries(root.all().filter((e) => e.tagName === "DETAILS").map((e) => [e.dataset.part, [e.dataset.kind, e.hasAttribute("open")]]));
   const titleOf = (id) => root.all().find((e) => e.dataset.part === id).querySelector(".fold-title").textContent;
   const first = states();
-  assert.deepEqual(first, { other: ["item", false], how: ["how", false], settings: ["item", false] },
-    "three parts, all shut: the costlier rates and the settings are items (no switch opens them), How this is worked out is kind how");
+  // uh-h1: a fourth part, "What this assumes" (an item: its own plain name), holds the page's givens
+  assert.deepEqual(first, { other: ["item", false], assume: ["item", false], how: ["how", false], settings: ["item", false] },
+    "four parts, all shut: the costlier rates and the settings are items (no switch opens them), the givens are an item named for what it holds, How this is worked out is kind how");
   assert.equal(titleOf("other"), "Other choices: each ends with less than not converting (3)");
   assert.equal(titleOf("how"), "How this is worked out");
   assert.equal(titleOf("settings"), "Conversion settings");
@@ -366,7 +368,7 @@ test("S11: a save outside the parts moves none; a save in Conversion settings ke
   root.all().find((e) => e.tagName === "BUTTON" && /^Move money up to the 10% tax rate$/.test(e.textContent)).click();
   assert.equal(saved.length, 1);
   assert.equal(p.retirement.rothConversion.on, true);
-  assert.deepEqual(Object.values(states()).map(([, open]) => open), [false, false, false], "after the save no part opened or shut");
+  assert.deepEqual(Object.values(states()).map(([, open]) => open), [false, false, false, false], "after the save no part opened or shut");   // uh-h1: four parts
   assert.equal(root.all().find((e) => e.dataset.part === "settings").querySelector(".fold-status").textContent, "on, at the 10% rate", "the status says the new setting");
   // a save inside Conversion settings: that part stays open on the redraw (R17), the others as they were
   const was = states();

@@ -100,7 +100,8 @@ test("Roth conversions: the first screen says what 'the 22% rate' means and give
     const first = t.split("How this is worked out")[0];
     assert.ok(!/bracket/i.test(first), `${name}: 'bracket' on the first screen`);
     assert.ok(!/IRMAA|premium tax credit/i.test(first), `${name}: a hard name on the first screen`);
-    assert.match(first, /A Roth conversion moves money from your regular retirement account into a Roth account\. You pay tax on it now, and later withdrawals are tax-free\./);
+    // uh-h1: where the answer is "move money", the answer itself says what a Roth is; elsewhere the card's sentence does
+    assert.match(first, /A Roth conversion moves money from your regular retirement account into a Roth account\. You pay tax on it now, and later withdrawals are tax-free\.|You pay tax on each move now, [^.]*, and never again\.|each taxed now, [^.]*, and never again\./);
     assert.match(first, /Each rate is a ceiling: each year the plan converts only as much as stays taxed at that rate or lower\. At the 22% rate, none of it reaches 24%\./);
   }
   const t = await pageText(URL_OF("retirement/roth-conversions"), migrate(rc.taxedDrawRetiree()), "2026-11-06");

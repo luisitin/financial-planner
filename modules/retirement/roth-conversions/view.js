@@ -95,7 +95,12 @@ export function render(root, ctx) {
   // a conversion that lifts income past the top of the 0% (or 15%) rate on investment gains and dividends makes those pay the next rate
   // too, so "taxed at 10%" is a little low in those years: said, not hidden (money review M4)
   const gainsUp = !!best && best.fillRate !== null && d.shown === best.fillRate && (d.table ?? []).some((r) => r.gainsMoved >= 1);
-  const taxedAt = (r) => rateWords(r) + (gainsUp ? ", or a little more in years it also raises the tax on your investment earnings" : "");
+  // on the first view the extra is a few words; the whole reason is a line of "What this assumes" (review p8-roth-first-view-dense)
+  // what a Roth is, said where it is first met: taxed once, now, and never again
+  const onceWords = (r) => `at ${r === 0.1 ? "the lowest rate (10%)" : `no more than ${pct(r)}`}${gainsUp ? " (a little more in some years)" : ""}`;
+  const gainsLine = gainsUp ? `Each move is taxed at ${rateWords(best.fillRate)}, or a little more in years it also raises the tax on your investment earnings.` : null;
+  // the page's things taken as given, in one quiet part (review p8-roth-first-view-dense): filled in as the page is drawn
+  const assumed = [];
   const untaxed = !!best && d.shown === best.fillRate && (d.table ?? []).length > 0 && d.table.every((r) => r.taxes < 0.5);
   // "Stop sooner": the tax rate alone, and each income line that changes a year of this plan (or is the plan's choice); a line the
   // conversions never reach is not offered. The larger-credit rules have no line: said in one sentence, never a chip that does nothing
@@ -106,6 +111,7 @@ export function render(root, ctx) {
 
   // ---- the answer ------------------------------------------------------------------------------------------------------------------
   const hero = ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Roth conversions"));
+  const heroSaysRoth = canConvert && none.success && !!d.helps;   // the answer's own branches say what a Roth is
   const say = (text, cls) => hero.append(ui.h("p", cls ? { class: cls } : {}, ...[text].flat()));
   if (d.verdict === "no-pretax") {
     say("There is nothing to convert: a conversion moves money from a 401(k) or traditional IRA into a Roth, and none is on file.", "lede");
@@ -137,17 +143,18 @@ export function render(root, ctx) {
     hero.append(ui.row(ui.h("a", { class: "btn secondary", href: "#/retirement/projection" }, "Will the money last?")));
   } else if (d.helps && small) {
     say(`Converting makes little difference for you: about ${money(gain)} more at the end, after tax.`, "lede");
-    say(`It would move ${movesWords(best.moves)}, ${untaxed ? "with no tax to pay in those years" : `each taxed at ${taxedAt(best.fillRate)}`}.`);
-    if (waitWords) say(waitWords, "small");
+    say(`It would move ${movesWords(best.moves)}, ${untaxed ? "with no tax to pay in those years or later" : `each taxed now, ${onceWords(best.fillRate)}, and never again`}.`);
     if (stopLine) say(stopLine, "small");
-    say(dollarsWords, "small");
+    assumed.push(dollarsWords, waitWords, gainsLine);
   } else if (d.helps) {
-    // the amounts to move, year by year, first (UX review 4: the hero gave a rate, never a dollar figure)
-    say(`Move ${movesWords(best.moves)}.`, "lede");
-    say(untaxed ? `No tax is due in those years, and it leaves about ${money(gain)} more at the end, after tax.` : `Each move is taxed at ${taxedAt(best.fillRate)}, and leaves about ${money(gain)} more at the end, after tax.`);
-    if (waitWords) say(waitWords, "small");
+    // the answer in one sentence a person can repeat: the amounts to move and what that leaves at the end (UX review 4: the
+    // hero gave a rate, never a dollar figure; review p8-roth-first-view-dense: one sentence, then what a Roth is in a few words)
+    say(`Moving ${movesWords(best.moves)} would leave you about ${money(gain)} better off at the end, after tax.`, "lede");
+    say(untaxed ? "No tax is due on these moves, and a Roth is never taxed again." : `You pay tax on each move now, ${onceWords(best.fillRate)}, and never again.`);
     if (stopLine) say(stopLine, "small");
-    say(dollarsWords, "small");
+    // the plan already converts this way: said, so the page with no button still says where the plan stands
+    if (best.chosen) say("Your plan already does this.", "small");
+    assumed.push(dollarsWords, waitWords, gainsLine);
   } else {
     // the reason the figures show (money review M2): where the nearest rate loses mostly through the help with health insurance before 65,
     // it is not "the tax now is about what it would be later" (it can even be less)
@@ -177,7 +184,10 @@ export function render(root, ctx) {
   // page"), its "brackets" the federal rates (round 8 review UX 9; batch 5b UX 18: the spending note says where to change it)
   const noteWords = (n) => n.replace("The plan assumes you will spend in retirement what you spend today; set your own figure on this page if it will differ.", "Retirement spending is set to what you spend today; change it under Retirement settings on Will the money last?")
     .replace(/ on this page\b/, " on Will the money last?").replace(/the federal brackets/g, "the federal tax rates");
-  if (canConvert) for (const n of d.notes) root.append(ui.notice("info", noteWords(n)));
+  // a note that says something is missing or not counted is a reason to doubt a figure: it stays in sight (docs/OPTIONAL.md R9 #5);
+  // the others (spending as today, Social Security already paid) go with the page's other givens into "What this assumes"
+  const doubt = (n) => /\b(not|no|none)\b/i.test(n);
+  if (canConvert) for (const n of d.notes) { if (doubt(n)) root.append(ui.notice("info", noteWords(n))); else assumed.push(noteWords(n)); }
 
   // ---- the ways: one line each, its figure against not converting, one button ---------------------------------------------------
   // each way as a difference from not converting (UX review 11: totals here and on Will the money last? were different figures);
@@ -195,8 +205,9 @@ export function render(root, ctx) {
   const shownRate = `the ${pct(d.shown)} rate`;
   const medicareLine = IRMAA_FIRST_TIER[d.filingStatus] ?? IRMAA_FIRST_TIER.single;
   if (canConvert) root.append(ui.card("How much to convert",
-    // what "the 22% rate" means, in one sentence (follow-up 2026-11-07: "fill up to the top of the 22% rate" was never explained)
-    ui.h("p", { class: "small" }, "A Roth conversion moves money from your regular retirement account into a Roth account. You pay tax on it now, and later withdrawals are tax-free."),
+    // what "the 22% rate" means, in one sentence (follow-up 2026-11-07: "fill up to the top of the 22% rate" was never explained);
+    // what a conversion is: said here only when the answer above has not said it (p8-roth-first-view-dense: said where first met)
+    heroSaysRoth ? null : ui.h("p", { class: "small" }, "A Roth conversion moves money from your regular retirement account into a Roth account. You pay tax on it now, and later withdrawals are tax-free."),
     ui.h("p", { class: "small" }, "Each rate is a ceiling: each year the plan converts only as much as stays taxed at that rate or lower. At the 22% rate, none of it reaches 24%."),
     ui.h("p", { class: "muted small" }, "What each rate leaves at the end, after tax, against not converting, in today's dollars."),
     market ? ui.h("p", { class: "small" }, `Before 65, what you convert counts as income for the help with health insurance, which stops once income passes ${line ? `about ${money(line)} a year` : "a set line"}.`) : null,
@@ -211,6 +222,11 @@ export function render(root, ctx) {
     rest.length ? part(ctx, { id: "other", kind: "item", title: `Other choices: each ends with less than not converting (${rest.length})`,
       body: ui.h("ul", { class: "records" }, rest.map((o) => record(o, false))) }) : null,
   ));
+  // ---- What this assumes: the page's givens, one quiet tap away (review p8-roth-first-view-dense: two blue boxes and three small
+  // lines sat between the answer and the choices) -----------------------------------------------------------------------------------
+  const givens = assumed.filter(Boolean);
+  if (givens.length) root.append(part(ctx, { id: "assume", kind: "item", card: true, title: "What this assumes", says: givens.length === 1 ? "1 note" : `${givens.length} notes`,
+    body: givens.map((t) => ui.h("p", { class: "small" }, t)) }));
 
   // ---- How this is worked out --------------------------------------------------------------------------------------------------------
   const shownName = `the ${pct(d.shown)} rate`;

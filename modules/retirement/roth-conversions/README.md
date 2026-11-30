@@ -407,3 +407,22 @@ While the plan lacks a person, an account or a spending figure, the page shows t
 "Add what you'll spend ›"), and the checklist "Who lives here", "What you own", "What you spend" with the done lines
 ticked and the others links (the first one highlighted; with one thing left no checklist, only "2 of 3 done" and its
 button: c3 fix P15). The old list of what is missing is not drawn beside it.
+
+## The answer first, the givens one tap away (usability review 2026-11-26, p8-roth-first-view-dense)
+
+The first view is the answer and its one action. Where converting helps, the hero says it in one sentence a person can
+repeat, from the page's own figures ("Moving about $183,600 to a Roth in 2026 would leave you about $18,261 better off at
+the end, after tax." for the invented retired couple), then one short line that says what a Roth is ("You pay tax on each
+move now, at no more than 22% (a little more in some years), and never again."), then the filled button, unchanged
+("Move money up to the 22% tax rate"). Once the plan uses the best rate the same sentence stands with "Your plan already does
+this." and no button. A small gain keeps "Converting makes little difference for you: ..." with its second line ending
+"each taxed now, at ..., and never again." The other states (nothing to convert, no years, runs out, does not help, a saved
+setting behind the best) are unchanged.
+
+The page's givens are one shut part, "What this assumes" (an item, status "N notes"), after the choices: amounts in today's
+dollars and the plan's flat rate until conversions are on, the full sentence about the extra tax on investment earnings, why
+the first move waits, and the projection's notes that are not doubts (spending as today, Social Security already paid). A
+projection note that says something is missing or not counted ("No Social Security estimate yet ...", any note with "not",
+"no" or "none") stays a notice in sight (docs/OPTIONAL.md R9 #5). The card's sentence "A Roth conversion moves money ..." is
+drawn only where the answer has not said what a Roth is. No figure moved: compute.js and ceiling.js are untouched.
+Tests: `tests/uh-h1-roth-first-view.test.mjs`; S11 in `module.test.mjs` now names four parts.
