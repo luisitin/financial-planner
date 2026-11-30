@@ -260,3 +260,28 @@ lines the app works out itself, `tax`, are not bills). Only what is missing gets
 Add your bills to see the lows." and one row; pay and one bill give the calm forecast. Inside "The figures" the figures are
 drawn without their own headline (a second "Short on ..." came back there). The rows are the kit's `.steps` rows with its
 `.chev` (no font size of the page's own).
+
+## The verdict first (usability review 2026-11-26, track ue/e2: p2-forecast-first-view, p2-forecast-pay-twice, p2-forecast-chart-labels)
+View only; compute.js untouched (tests/ue-e2-invariance.test.mjs).
+- Headline is the verdict (`forecastWords`): "No shortfall in the next 90 days." / "Your lowest day is Saturday, December 12,
+  with $11,242." (plus "They end $X lower than today." when it drifts down over 90 days too); a shortfall reads "You run short
+  on Friday, January 15, 2027." Days are written out (`dayWords`, the year only when it is not this year's).
+- "How far ahead" and "Account" are chips under the chart (accounts only when there is more than one), not two select boxes
+  between the answer and its figures. The footnote (where the items come from, the 1st and 15th rule, the tax due dates) and
+  the two buttons to Expenses and Income are in the shut part "How this is worked out" (`howWords`). "Right column:" became
+  one line at the top of the list: "On the right: what is left after that day."
+- One paycheck said once (`payTwice`): a regular deposit found in the bank files and pay typed on Income that land in the
+  window as many times (give or take one, two or more each) and that compute did not pair (PAY_BAND) are named in one amber
+  line right above the figures, "One paycheck may be counted twice: your bank shows "Payroll Deposit" and Income has Riley's
+  pay on the same rhythm. The figures below count both until you say.", and the found row says "maybe the same pay as Riley's
+  pay". It is settled here (e2-P3: "Check it on Bills" landed on Bills' shut fold): "They are the same pay" adds the deposit's
+  key to `plan.recurringIgnored` (what "Not regular pay" on Bills writes), so compute counts the pay once, and the green line
+  says '"Payroll Deposit" is no longer counted: Riley's pay is counted once.' with Undo. A deposit that already stands for a
+  typed salary is no alarm (`coveredPay`: a salary typed on Income with no day of its own in the window, as compute paired it
+  with the deposit): as many deposits as such salaries means nothing is counted twice, and with one of each the deposit's rows
+  say "from your bank, counted as Bo's salary" (`standsFor`; the family's deposit stood for Bo's salary while the old line
+  named Ana's).
+- Chart: a month label is drawn only 30 units or more from the one before (today's "Nov" gives way to "Dec"); the lowest
+  label is "lowest $11,242, Dec 12", placed right of the point when it fits, else left, else from the left edge
+  (`lowLabel`, kept inside the chart), with a halo of the card's colour where it crosses the line.
+- p2-forecast-alarm-on-nothing (batch uc) still holds: tests/uc-c3-empty-pages.test.mjs passes ("Not enough to go on yet").
