@@ -162,3 +162,40 @@ test("fix round: Debts walks in Debt, first there (d1-P4); All pages is a direct
   const ov = topic("overview");
   for (const p of ov.pages) assert.notEqual(topicNext(p.key, ov)?.key, "overview/pages", p.key);
 });
+
+// ---------------------------------------------------------------- b2-N1: a guess the page itself moved is said
+import { ledgerMoves, mergeMoves, movedWords } from "../core/shell-words.js";
+test("ledgerMoves: a guess the page wrote again in the same save is a move; new, dropped or re-keyed ones are not", () => {
+  const before = { "debts[a].minPayment": { k: "debt.credit.payment", v: 70, u: "month" }, "expenses[g].amount": { k: "spend.groceries", v: 620, u: "month" }, "debts[b].rate": { k: "debt.credit.rate", v: 0.22 } };
+  const after = { "debts[a].minPayment": { k: "debt.credit.payment", v: 40, u: "month" }, "expenses[g].amount": { k: "spend.groceries", v: 620, u: "month" }, "debts[b].rate": { k: "debt.other.rate", v: 0.1 }, "debts[c].minPayment": { k: "debt.credit.payment", v: 25 } };
+  assert.deepEqual(ledgerMoves(before, after), [{ path: "debts[a].minPayment", k: "debt.credit.payment", from: 70, to: 40 }]);
+  assert.deepEqual(ledgerMoves(null, after), []);
+  assert.deepEqual(ledgerMoves(before, undefined), []);
+  assert.deepEqual(ledgerMoves({ x: "bad" }, { x: { k: "a", v: 1 } }), []);
+});
+test("mergeMoves: settle's move and the ledger's are one; two saves of one guess say its first and last figure", () => {
+  const m = { path: "p", k: "debt.credit.payment", from: 70, to: 40 };
+  assert.deepEqual(mergeMoves([m], [{ ...m }]), [m]);
+  assert.deepEqual(mergeMoves([m], [{ path: "p", k: "debt.credit.payment", from: 40, to: 60 }]), [{ path: "p", k: "debt.credit.payment", from: 70, to: 60 }]);
+  // and the sentence the green line adds on the page that shows it
+  const est = { "debt.credit.payment": { label: "Credit card payment a month", unit: "month", page: () => "#/balance/liabilities" } };
+  assert.equal(movedWords(ledgerMoves({ p: { k: "debt.credit.payment", v: 70 } }, { p: { k: "debt.credit.payment", v: 40 } }), { estimators: est, page: "balance/liabilities" }),
+    "Our guess for credit card payment went from $70 to $40 a month.");
+  // fix round d1-P7: one "a month" for both figures; a rate keeps its own; a move the page's green line already says is not
+  // said again (Debts says it in one sentence itself)
+  const ra = { "debt.mortgage.rate": { label: "Mortgage interest rate", unit: "rate", page: "balance/liabilities" } };
+  assert.equal(movedWords([{ k: "debt.mortgage.rate", from: 0.065, to: 0.0625 }], { estimators: ra, page: "balance/liabilities" }), "Our guess for mortgage interest rate went from 6.5% to 6.25%.");
+  const page = "Saved Store card. Our guess for its payment went from $70 to $40 a month: type the real one when you have it.";
+  assert.equal(movedWords([m], { estimators: est, page: "balance/liabilities", said: page }), "");
+  assert.equal(movedWords([m], { estimators: est, page: "balance/liabilities", said: "Saved Store card." }), "Our guess for credit card payment went from $70 to $40 a month.");
+});
+
+test("d1-P7: Debts says a moved payment guess in one sentence; the shell says nothing while amounts are hidden (source check)", async () => {
+  const { movedPayWords } = await import("../modules/balance/liabilities/view.js");
+  assert.equal(movedPayWords("Store card", "$70", "$40"), "Saved Store card. Our guess for its payment went from $70 to $40 a month: type the real one when you have it.");
+  const fs = await import("node:fs");
+  const app = fs.readFileSync(new URL("../core/app.js", import.meta.url), "utf8");
+  assert.ok(app.includes('const said = fmt.hidden() ? "" : movedWords(moved, {') && app.includes('said: okLine?.textContent ?? "" });'), "core/app.js");
+  const view = fs.readFileSync(new URL("../modules/balance/liabilities/view.js", import.meta.url), "utf8");
+  assert.match(view, /payMoved = [^;]*!fmt\.hidden\?\.\(\)/);
+});

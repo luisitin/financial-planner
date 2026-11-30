@@ -152,6 +152,9 @@ export function savedGuessWords(name, guessed) {
   return `Saved ${name}. ${w.length === 2 ? "Rate and payment are our guesses" : `The ${w[0]} is our guess`} for now: type the real ${w.length === 2 ? "ones" : "one"} when you have ${w.length === 2 ? "them" : "it"}.`;
 }
 
+/** The green line after a save that moved our payment guess (a new rate): one sentence, the figures as the page shows them. */
+export const movedPayWords = (name, was, now) => `Saved ${name}. Our guess for its payment went from ${was} to ${now} a month: type the real one when you have it.`;
+
 export function render(root, ctx) {
   // a chosen chip is drawn soft (accent tint), never like the filled button (design log 2026-11-26, j2-F15)
   { const st = ctx.ui.h("style", {}, "[data-page='balance/liabilities'] .chips .chip.on { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); }"); st.hidden = true; root.append(st); }   // (hidden: a style still applies; read as no words)
@@ -365,7 +368,11 @@ export function render(root, ctx) {
         const still = [gotRate ? "rate" : null, gotPay ? "minPayment" : null].filter(Boolean);
         // a figure of the person's cleared back to ours: said, with the figure we now use (spec 9.2)
         const cleared = still.filter((k) => r.detail && !ours(k) && Number(r.detail[k]) > 0);
-        pending = cleared.length === 1 && still.length === 1 ? `Saved ${r.name}. ${ui.clearedWords?.(cleared[0] === "rate" ? gotRate : gotPay, cleared[0] === "rate" ? "percent" : "money") ?? ""}`.trim() : savedGuessWords(r.name, still);
+        // our payment guess worked out again from a new rate (or tax answer): said once, with both figures (fix round d1-P7)
+        const payWas = ours("minPayment") && r.detail ? Number(r.detail.minPayment) : null;
+        const payMoved = !cleared.length && still.length === 1 && still[0] === "minPayment" && payWas > 0 && gotPay && fmt.money(payWas, cur) !== fmt.money(gotPay.value, cur) && !fmt.hidden?.();
+        pending = payMoved ? movedPayWords(r.name, fmt.money(payWas, cur), fmt.money(gotPay.value, cur))
+          : cleared.length === 1 && still.length === 1 ? `Saved ${r.name}. ${ui.clearedWords?.(cleared[0] === "rate" ? gotRate : gotPay, cleared[0] === "rate" ? "percent" : "money") ?? ""}`.trim() : savedGuessWords(r.name, still);
         pendingBack = backLink;
         // the tax and insurance a guessed payment held (kept when the same payment is saved, so the payoff does not jump)
         const held = escrowBefore(plan, fmt.today());

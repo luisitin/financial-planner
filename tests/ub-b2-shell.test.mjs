@@ -133,10 +133,10 @@ test("j2-F26: only a guess shown on this page is said, by name, with its old and
   const est = { "spend:groceries": { label: "Groceries", unit: "month", page: "cashflow/expenses" }, "overview/setup:ss": { label: "Social Security at full age", unit: "month", page: "retirement/social-security" }, "debt.mortgage.rate": { label: "Mortgage interest rate", unit: "rate", page: "balance/liabilities" }, "x": { label: "Pay a month", unit: "month", page: "#/cashflow/income" } };
   // j2's typed-in family: adding Weekend tutoring on Income moved the Social Security guess, shown on another page
   assert.equal(movedWords([{ k: "overview/setup:ss", from: 2910, to: 3006 }], { estimators: est, page: "cashflow/income" }), "", "was '1 of our guesses moved with it.'");
-  assert.equal(movedWords([{ k: "spend:groceries", from: 620, to: 640 }], { estimators: est, page: "cashflow/expenses" }), "Our guess for groceries went from $620 a month to $640 a month.");
-  assert.equal(movedWords([{ k: "spend:groceries", from: 620, to: 640 }, { k: "spend:groceries", from: 100, to: 110 }], { estimators: est, page: "cashflow/expenses" }), "Our guess for groceries went from $620 a month to $640 a month. 1 more of our guesses here moved too.");
+  assert.equal(movedWords([{ k: "spend:groceries", from: 620, to: 640 }], { estimators: est, page: "cashflow/expenses" }), "Our guess for groceries went from $620 to $640 a month.");
+  assert.equal(movedWords([{ k: "spend:groceries", from: 620, to: 640 }, { k: "spend:groceries", from: 100, to: 110 }], { estimators: est, page: "cashflow/expenses" }), "Our guess for groceries went from $620 to $640 a month. 1 more of our guesses here moved too.");
   assert.equal(movedWords([{ k: "debt.mortgage.rate", from: 0.065, to: 0.0625 }], { estimators: est, page: "balance/liabilities" }), "Our guess for mortgage interest rate went from 6.5% to 6.25%.");
-  assert.equal(movedWords([{ k: "x", from: 10, to: 20 }], { estimators: est, page: "cashflow/income" }), "Our guess for pay went from $10 a month to $20 a month.", "a page written '#/...' is the same page; 'a month' said once, with the figures");
+  assert.equal(movedWords([{ k: "x", from: 10, to: 20 }], { estimators: est, page: "cashflow/income" }), "Our guess for pay went from $10 to $20 a month.", "a page written '#/...' is the same page; 'a month' said once, with the figures");
   assert.equal(movedWords([{ k: "unknown", from: 1, to: 2 }], { estimators: est, page: "cashflow/expenses" }), "");
   assert.equal(guessFigure(3, "age"), null, "an age is not said as money");
   assert.doesNotMatch(APP, /of our guesses moved with it/, "the old words are gone");
@@ -150,8 +150,8 @@ test("b2-P1: with the app's own merged estimators (page is a function), a guess 
   const real = mergeEstimators(mods).estimators;
   assert.ok(Object.keys(real).length > 20);
   for (const [k, e] of Object.entries(real)) assert.match(guessPage(e), /^[a-z-]+\/[a-z0-9-]+$/, `${k}: its page is read as group/id`);
-  assert.equal(movedWords([{ k: "debt.credit.payment", from: 70, to: 40 }], { estimators: real, page: "balance/liabilities" }), "Our guess for credit card payment went from $70 a month to $40 a month.");
-  assert.equal(movedWords([{ k: "spend.groceries", from: 620, to: 640 }], { estimators: real, page: "cashflow/expenses" }), "Our guess for groceries went from $620 a month to $640 a month.");
+  assert.equal(movedWords([{ k: "debt.credit.payment", from: 70, to: 40 }], { estimators: real, page: "balance/liabilities" }), "Our guess for credit card payment went from $70 to $40 a month.");
+  assert.equal(movedWords([{ k: "spend.groceries", from: 620, to: 640 }], { estimators: real, page: "cashflow/expenses" }), "Our guess for groceries went from $620 to $640 a month.");
   assert.equal(movedWords([{ k: "account.retire.balance", from: 24000, to: 26000 }], { estimators: real, page: "balance/net-worth" }), "Our guess for retirement savings at work went from $24,000 to $26,000.");
   assert.equal(movedWords([{ k: "taxes/federal:withheld", from: 5000, to: 5200 }], { estimators: real, page: "taxes/federal" }).startsWith("Our guess for federal tax withheld"), true, "an address with ?show= is the same page");
   assert.equal(movedWords([{ k: "overview/setup:ss", from: 2910, to: 3006 }], { estimators: real, page: "cashflow/income" }), "", "shown on another page: not said");

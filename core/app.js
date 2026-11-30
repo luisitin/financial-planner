@@ -25,7 +25,7 @@ import { detail } from "./ui/more.js";
 import { look, HIDE_WORDS } from "./look.js";
 import { showDemoBar, takeLeft } from "./demo/bar.js";
 import { leftWords } from "./demo/names.js";
-import { movedWords, unsavedWords, droppedWords, SAVES, UNSAVED_WAYS, SAVED_SHORT, TEXT_ROW } from "./shell-words.js";
+import { movedWords, ledgerMoves, mergeMoves, unsavedWords, droppedWords, SAVES, UNSAVED_WAYS, SAVED_SHORT, TEXT_ROW } from "./shell-words.js";
 
 const modules = new Map();          // "group/id" -> manifest
 const broken = [];                  // modules that failed to import (shown on the dashboard)
@@ -600,10 +600,12 @@ async function show(route, { keepScroll = false, entry = null } = {}) {
     // guesses that followed this save (core/estimate settle) are said on its green notice, or on their own at the bottom
     // named, with the old and new figure, only when that guess is shown on this page; else not said (j2-F26: "1 of our
     // guesses moved with it." named nothing and read like something changed behind the person's back)
-    const said = movedWords(moved, { estimators: GUESS.estimators, page: `${m.group}/${m.id}`, currency: store.get()?.meta?.currency || "USD" }); moved = [];
+    // (not said while amounts are hidden: "went from $••• to $•••" tells nothing, d1-P7; nor when the page's own line says it)
+    const okLine = [...root.querySelectorAll(".notice.ok")].find((n) => !noticesBefore.has(n.textContent) || lastFresh.has(n.textContent)) ?? null;
+    const said = fmt.hidden() ? "" : movedWords(moved, { estimators: GUESS.estimators, page: `${m.group}/${m.id}`, currency: store.get()?.meta?.currency || "USD", said: okLine?.textContent ?? "" }); moved = [];
     const followed = !!said;
     const words = said ? ` ${said}` : "";
-    const firstOk = followed ? [...root.querySelectorAll(".notice.ok")].find((n) => !noticesBefore.has(n.textContent) || lastFresh.has(n.textContent)) ?? null : null;
+    const firstOk = followed ? okLine : null;
     if (firstOk) firstOk.append(words);
     else if (followed) echo(words.trim());
     const now = [...root.querySelectorAll(".notice.ok, .notice.error")];
@@ -890,8 +892,14 @@ async function boot() {
   document.querySelector("#topbar .nav-skip")?.addEventListener("click", () => focusQuietly($("content")));
   $("nav-back")?.addEventListener("click", () => { const e = entryNow(); if (e && e.n > e.first) history.back(); });
   store.subscribe(() => { planRev++; });   // first, before the redraw below: the guard knows the plan changed
+  // the guesses a save moved: settle's own, and those the page itself wrote again in the same save (b2-N1: Debts writes our
+  // guess for a card's payment when its rate changes, so settle has nothing to say); read from the ledger before and after.
+  // Only an update has a settle; a plan put back, loaded or saved in another tab moves nothing to say
+  let ledger = store.get()?.guesses ?? null;
   store.subscribe(() => {
-    moved = [...moved, ...(store.takeSettled()?.changed ?? [])];
+    const s = store.takeSettled(), now = store.get()?.guesses ?? null;
+    if (s) moved = mergeMoves(moved, s.changed ?? [], ledgerMoves(ledger, now));
+    ledger = now;
     clearTimeout(rerender); rerender = setTimeout(() => { if (current) show(current, { keepScroll: true }); }, 50);
   });
   // place (core/place.js): what the last act saved is no longer "typed and not saved" (only when the plan really changed)

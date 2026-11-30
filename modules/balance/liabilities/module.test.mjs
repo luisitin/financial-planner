@@ -385,7 +385,8 @@ test("C6: a figure typed equal to our guess is the person's; a guess reopens gre
   assert.equal(after.guesses[`debts[${id}].rate`], undefined);
   assert.equal(r2.minPayment, moved.value);
   assert.ok(E.isGuess(after, `debts[${id}].minPayment`));
-  assert.match(textOf(draw(after).root), /Saved Mastercard\. The payment is our guess for now: type the real one when you have it\./);
+  // our payment moved with the typed rate: one sentence names both figures (ud/d1 fix round, d1-P7)
+  assert.match(textOf(draw(after).root), /Saved Mastercard\. Our guess for its payment went from \$90 to \$70 a month: type the real one when you have it\./);
 });
 
 test("C6 9.2: a typed figure cleared back to ours is said with the figure we now use", async () => {

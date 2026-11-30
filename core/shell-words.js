@@ -28,19 +28,52 @@ export function guessPage(e) {
  * `estimators`: the merged estimators ({ [k]: { label, unit, page } }, `page` a function returning "#/group/id?..." as every
  * real estimator has it, or a string); `page`: "group/id". Returns "" or a sentence.
  */
-export function movedWords(changed, { estimators = {}, page = "", currency = "USD" } = {}) {
+export function movedWords(changed, { estimators = {}, page = "", currency = "USD", said = "" } = {}) {
+  const bare = (s) => String(s).replace(/ a (month|year)$/, "");
   const here = (changed ?? []).filter((c) => { const e = estimators[c?.k]; return e && guessPage(e) === page; })
     .map((c) => {
       const e = estimators[c.k];
-      // "Credit card payment a month": the "a month" goes with the figures ("from $70 a month to $40 a month")
+      // "Credit card payment a month": the "a month" goes with the figures ("from $70 to $40 a month")
       const label = String(e.label ?? "").replace(/,?\s+(a|per|each) (month|year)$/i, "");
       const a = guessFigure(c.from, e.unit, label, currency), b = guessFigure(c.to, e.unit, label, currency);
       return a && b && a !== b && label ? { label, a, b } : null;
     })
-    .filter(Boolean);
+    // a move the page's own green line already says (both figures in it: Debts' "Our guess for its payment went from $70 to
+    // $40 a month") is not said twice (fix round d1-P7)
+    .filter((x) => x && !(said && String(said).includes(bare(x.a)) && String(said).includes(bare(x.b))));
   if (!here.length) return "";
   const [f] = here, more = here.length - 1;
-  return `Our guess for ${lowerFirst(f.label)} went from ${f.a} to ${f.b}.${more ? ` ${more} more of our guesses here moved too.` : ""}`;
+  // one "a month" for both figures (d1-P7: "from $70 a month to $40 a month")
+  const tail = f.a.slice(bare(f.a).length);
+  const span = tail && tail === f.b.slice(bare(f.b).length) ? `${bare(f.a)} to ${bare(f.b)}${tail}` : `${f.a} to ${f.b}`;
+  return `Our guess for ${lowerFirst(f.label)} went from ${span}.${more ? ` ${more} more of our guesses here moved too.` : ""}`;
+}
+/**
+ * b2-N1: the guesses a save moved, read from the guess ledger before and after it (`plan.guesses`: { [path]: { k, v, ... } }).
+ * A page that writes its own guess in the same save (Debts: a card's new rate moves our guess for its payment, the page's own
+ * markGuess) leaves settle's list empty; the ledger still shows the move. Only an entry that is there before and after, with the
+ * same key and another figure, is a move (a new guess, a guess dropped or typed over, or one that changed what it guesses is
+ * not). -> [{ path, k, from, to }]
+ */
+export function ledgerMoves(before, after) {
+  const entry = (e) => e && typeof e === "object" && !Array.isArray(e) && typeof e.k === "string" && typeof e.v === "number" && Number.isFinite(e.v);
+  const was = before && typeof before === "object" ? before : {}, now = after && typeof after === "object" ? after : {};
+  const out = [];
+  for (const [path, a] of Object.entries(now)) {
+    const b = Object.prototype.hasOwnProperty.call(was, path) ? was[path] : null;
+    if (entry(a) && entry(b) && a.k === b.k && Math.abs(a.v - b.v) > 1e-9) out.push({ path, k: a.k, from: b.v, to: a.v });
+  }
+  return out;
+}
+/** The moves so far and this save's (settle's own and the ledger's), each path once: from its first figure to its last. */
+export function mergeMoves(...lists) {
+  const at = new Map();
+  for (const c of lists.flat()) {
+    if (!c?.path) continue;
+    const was = at.get(c.path);
+    at.set(c.path, was ? { ...was, to: c.to } : { ...c });
+  }
+  return [...at.values()];
 }
 /** b2-P6: the words of a form's button that put something into the plan ("Add expense", "Save changes", "Save all
  * balances"); a calculator's "See the answer", "Compare" or "Work it out" saves nothing, so leaving it is not said. */
