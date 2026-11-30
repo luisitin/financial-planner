@@ -55,6 +55,14 @@ export function cushionLine(d, monthsOf, months) {
   return null;
 }
 
+/** The cash accounts a goal (not the emergency fund) saves in: their money is set aside, not usable today. */
+export function setAsideIds(plan, d) {
+  const claimed = new Set((plan.goals ?? []).filter((g) => !g.isEmergencyFund).flatMap((g) => g.fundedBy ?? []));
+  return d.earmarked > 0.5 ? new Set(d.accounts.filter((a) => a.tier === "now" && claimed.has(a.id)).map((a) => a.id)) : new Set();
+}
+/** The line over them: Net worth's own words for the same money (balance/net-worth view.js cashLine). */
+export const asideWords = (d, fmt, cur) => `${fmt.money(d.earmarked, cur)} more is set aside for goals (not counted)`;
+
 export function render(root, ctx) {
   const { ui, fmt, plan, store } = ctx;
   const cur = plan.meta.currency;
@@ -212,14 +220,22 @@ export function render(root, ctx) {
   )));
   for (const w of d.warnings) root.append(ui.notice("info", w));
 
+  // an account a goal saves in is not counted as usable today: it goes under its own line, in the words Net worth uses for the
+  // same money ("$11,500 more is set aside for goals"), so the list adds up to the figure above it (p3-months-disagree)
+  const asideIds = setAsideIds(plan, d);
+  const accountRow = (a) => ui.h("li", {},
+    ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, a.name), ui.h("div", { class: "d" }, [typeName(a.type), a.institution].filter(Boolean).join(" · "))),
+    ui.h("span", { class: "st" }, fmt.money(a.balance, cur)));
   for (const [tier, t] of Object.entries(TIERS)) {
     const rows = d.accounts.filter((a) => a.tier === tier);
     if (!rows.length) continue;
+    const kept = tier === "now" ? rows.filter((a) => asideIds.has(a.id)) : [];
+    const counted = rows.filter((a) => !kept.includes(a));
     root.append(ui.card(t.label,
       ui.h("p", { class: "muted small" }, t.desc),
-      ui.h("ul", { class: "page-list" }, rows.map((a) => ui.h("li", {},
-        ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, a.name), ui.h("div", { class: "d" }, [typeName(a.type), a.institution].filter(Boolean).join(" · "))),
-        ui.h("span", { class: "st" }, fmt.money(a.balance, cur))))),
+      counted.length ? ui.h("ul", { class: "page-list" }, counted.map(accountRow)) : null,
+      kept.length ? ui.h("p", { class: "small", dataset: { aside: "" }, style: { margin: "14px 0 0" } }, asideWords(d, fmt, cur)) : null,
+      kept.length ? ui.h("ul", { class: "page-list", dataset: { aside: "" } }, kept.map(accountRow)) : null,
     ));
   }
   root.append(ui.h("p", { class: "muted small" }, "Balances come from the accounts on ", ui.h("a", { href: "#/balance/net-worth", class: "lq-link" }, "Net worth"), "."), ui.row(ui.h("a", { href: "#/balance/update", class: "btn secondary" }, "Update my balances")));

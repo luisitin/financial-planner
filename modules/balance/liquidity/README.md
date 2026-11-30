@@ -108,3 +108,8 @@ Its "Add ..." / "Update this balance" button opens Net worth with that form open
   - a measured range on one side of the target: said under the months, the verdict kept.
 - `waits` keeps its stage-1 meaning: the page waits on its own crossing range in the view, and Next best action's cushion
   steps, Get started's done screen, Your plan and the Dashboard read stage 1 and word it as "by our guesses of your bills".
+
+## Set aside for goals (batch ue, p3-months-disagree, 2026-11-26)
+In the "Usable today" list, a cash account a goal saves in (not the emergency-fund goal) sits under its own line,
+"$11,500 more is set aside for goals (not counted)" (`asideWords`, `setAsideIds` in view.js): the figure is compute's
+`earmarked`, the words are Net worth's cash line's, so the two pages say one figure from one function. No figure changes.

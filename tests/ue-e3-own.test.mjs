@@ -231,3 +231,26 @@ test("What you own: a saved belonging's form keeps its kind and opens its detail
   assert.equal(kind.childNodes.some((o) => textOf(o) === "Choose one"), false);
   assert.ok(form.all().find((e) => e.tagName === "DETAILS").hasAttribute("open"), "Where it is holds Office: open");
 });
+
+// ---------------------------------------------------------------- Cash on hand (p3-months-disagree, p3-liq-first-view)
+import { familyPlan } from "../qa/fixtures/family-plan.mjs";
+import { renderPage } from "../qa/fixtures/fake-dom.mjs";
+const LIQ = new URL("../modules/balance/liquidity/view.js", import.meta.url);
+
+test("Cash on hand: an account a goal saves in sits under its own line, in Net worth's words for the same money", async () => {
+  const p = migrate(familyPlan(T));
+  const q = liquidityOf(p, { today: T });
+  assert.ok(q.earmarked > 0, "the family's savings is kept for a goal");
+  const pg = await renderPage(LIQ, p, T);
+  const lines = pg.root.all().filter((e) => e.dataset?.aside !== undefined);
+  assert.equal(lines.length, 2, "the line and its list");
+  assert.equal(textOf(lines[0]), `${fmt.money(q.earmarked, "USD")} more is set aside for goals (not counted)`);
+  // the same words, the same figure as Net worth's cash line
+  const c = cashLine({ computeOf: (k, o) => (k === "balance/liquidity" ? liquidityOf(p, o) : null) }, worthOf(p, { today: T }), { ...fmt, today: () => T }, "USD");
+  assert.ok(c.sub.includes(textOf(lines[0]).replace(" (not counted)", "")));
+  // the counted list above the line adds up to what is usable before the year's tax
+  const card = lines[0].parentNode;
+  const counted = card.all().find((e) => e.tagName === "UL" && e.dataset?.aside === undefined);
+  const sum = q.accounts.filter((a) => a.tier === "now" && !textOf(lines[1]).includes(a.name)).reduce((t, a) => t + a.balance, 0);
+  assert.equal(Math.round(sum), Math.round(q.nowAll - q.earmarked), textOf(counted));
+});
