@@ -122,6 +122,13 @@ What the shell does around `render` (core/app.js, core/taps.js; wave 1 "taps"):
   helper does not answer) is "not found" too; a page that only waits for your computer (`requires: "pc"`) still opens by
   its address and says "Not connected to your computer" itself (`waitsForComputer`).
 
+## The shared look (core/ui/base.css)
+What every page gets from the kit's classes, so a page adds no look of its own for these (batch uf, the owner's review of
+2026-11-26; tests/uf-f1-look.test.mjs):
+- **A chosen chip is a choice, not the action.** `.chip.on` is a light accent tint with a 2 px accent edge drawn inside (the
+  edge adds no width; the heavier words a pixel or two), accent words, heavier. The solid accent belongs to the one filled button of the screen. A page needs no
+  `.chip.on` rule of its own (the ones some pages still carry draw the same tint and may go).
+
 ## The ctx object
 | field | what |
 |---|---|

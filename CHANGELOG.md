@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- [design:claude-b] A chosen chip no longer looks like the filled button: "October" on the Monthly check-in and "30 years" on Quick answers are now a light blue tint with a blue edge and bold blue words instead of solid blue, so each screen shows one solid blue thing, the action ("Save today's totals", "See the answer"); pages that already drew their own tint (Pay off debts' "+$50: Jul 2030") gain the edge and the bold words.
 - [design:claude-b] System: Reset to defaults and a Diagnostics fix happen at once with an Undo; Settings' red "Erase the copy on this device" is now "Erase my plan from this phone", moved away from Download under its own small "Start over" heading, and its question says plainly that it cannot be brought back. Restoring a copy keeps its question, in plain words.
 - [design:claude-b] Scenarios, Taxes and the AI sorter: a what-if, a sale, an HSA receipt goes at once with an Undo ("100 VTI removed from this year's sales."); Use age N on Goal seek and File / File all on the AI sorter happen at once, said in green with an Undo that also puts the AI's answers back.
 - [design:claude-b] Retirement: a pension or an annuity goes at once with an Undo ("Lee's state pension removed."); Keep a way of drawing the years and Use this mix save at once with their Undo, and the green line says what else changes.
