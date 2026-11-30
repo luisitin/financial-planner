@@ -238,7 +238,8 @@ test("the page: a rate box per currency above the list, the whole in euros in it
   const t = r.text().replace(/ /g, " ");
   assert.match(t, /Currency rates 1 euro in dollars Your rate of 10\/15\/2026\. Leave it if it is still right today; every account in euros moves with it\. What you own/);
   assert.match(t, /Paris savings updated 17 days ago EUR Savings \/ MMF · in euros at \$1\.08 a euro|Paris savings updated 17 days ago EUR Savings or money market · in euros at \$1\.08 a euro/);
-  assert.match(t, /Lake cabin updated 17 days ago \$ Real estate · the whole account; your half counts/);
+  // ue-e3 p3-realestate-word: the type in Net worth's plain words ("A home or land", was "Real estate")
+  assert.match(t, /Lake cabin updated 17 days ago \$ A home or land · the whole account; your half counts/);
   assert.equal(box("eu").value, "12,000");
   assert.equal(box("rate-EUR").value, "1.08");
   assert.equal(box("eu").getAttribute("aria-label"), "Paris savings: balance in euros");

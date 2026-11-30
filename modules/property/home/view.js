@@ -61,7 +61,7 @@ export function render(page, ctx) {
   if (!d.ready) {
     root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Your home"),
       ui.h("p", { class: "lede" }, "What your home is worth, how much of it is yours, what it costs to keep, and what selling would leave you."),
-      ui.h("p", { class: "muted small" }, "Add the home on Net worth as Real estate, with what it is worth today; the mortgage as its own account."),
+      ui.h("p", { class: "muted small" }, "Add your home on Net worth (type: A home or land), with what it is worth today; the mortgage as its own account."),
       // says what it does and opens that form (DP-3: "Accounts" opened Account detail, which cannot add one)
       ui.row(ui.h("a", { class: "btn", href: "#/balance/net-worth?add=property&back=property/home" }, "Add your home"))));
     return;
@@ -116,7 +116,7 @@ export function render(page, ctx) {
     s.gain !== null && s.gain > 0 ? ui.h("p", { class: "hm-d" }, "This assumes the home has been your main home since you bought it; time it was rented out or empty can change the tax-free part.") : null));
 
   root.append(ui.card("Ahead", ui.h("ul", { class: "records" }, d.ahead.map((a) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `In ${a.years} years (${a.year})`), ui.h("span", { class: "rec-value" }, money(roundShown(a.equity)))), ui.h("div", { class: "rec-sub" }, `yours, of a home worth about ${money(roundShown(a.value))}${a.owed > 0.5 ? `; ${money(roundShown(a.owed))} still owed` : d.owed > 0.5 ? "; the mortgage paid off" : ""}`)))),
-    ui.h("p", { class: "hm-d" }, `Growing ${pct(d.appreciation, 1)} a year (roughly prices plus a little over the long run), ${d.owed > 0.5 ? "with the mortgage paid as it is now" : "nothing owed on it"}. In the dollars of that year, rounded.`)));
+    ui.h("p", { class: "hm-d" }, `Growing ${pct(d.appreciation, 1)} a year (roughly prices plus a little over the long run), ${d.owed > 0.5 ? "with the mortgage paid as it is now" : "nothing owed on it"}. Not adjusted for rising prices. Rounded.`)));
 
   // today's value
   const acct = plan.accounts.find((a) => a.id === d.accountId);

@@ -120,3 +120,10 @@ every invented household.
 - The tile "Buying pulls ahead" with no year in 40 reads "not in 40 years / Buying pulls ahead": the line under it,
   "renting stays cheaper", said the value again and is gone. With a year it is as before: "after 7 years / Buying pulls
   ahead / if you stay that long". Test: "ua a2 item 9".
+
+## Words (batch ue, track e3, 2026-11-30; p3-proj-precision, p3-todays-dollars-two-meanings)
+"Ahead by", "buyer" and "renter" after the chosen years are rounded on screen by retirement/projection's `roundShown` (the
+design log's rule: nearest $100 under $100,000, $1,000 above): "$60,000 / buyer $146,000, renter $206,000" (was "$60,137 /
+buyer $145,957, ..."). "Ahead by" is the difference of the two rounded parts, so the three figures shown add up (e3-P7: a
+lead rounded on its own read "$104,000" over "buyer $187,000, renter $292,000"). The line under says "Not adjusted for
+rising prices. Rounded." compute and the chart keep exact figures.

@@ -1,6 +1,7 @@
 // modules/balance/update/view.js -- DOM only. Every account in one list with its balance box; one Save at the bottom.
 import { saveAll, slipsIn } from "./compute.js";
 import { ownMoney, rateMoney, currencyName, planCode } from "../net-worth/worked.js";
+import { typeName } from "../net-worth/compute.js";
 
 // The shell re-renders after store.update, so the confirmation waits here for the next render: { kind, text }.
 let pending = null;
@@ -56,6 +57,8 @@ export function render(root, ctx) {
   wrap.append(head);
 
   const boxes = [];
+  // the type in Net worth's own plain words ("A home or land", not "Real estate"; p3-realestate-word): one list of names
+  const kindOf = (r) => { const t = (plan.accounts ?? []).find((y) => y.id === r.id)?.type; return t ? typeName(t) : r.typeLabel; };
   const rowOf = (r) => {
     // an account in another currency or only partly yours (net-worth/worked.js): its box asks the whole, in its own currency
     const o = r.own;
@@ -68,7 +71,7 @@ export function render(root, ctx) {
     return ui.h("label", { class: "bu-row" },
       ui.h("div", { class: "bu-head" }, ui.h("span", { class: "bu-name" }, r.name), when),
       m.box,
-      ui.h("div", { class: "bu-sub", style: { marginTop: "4px" } }, `${r.debt ? `${r.typeLabel}: what you still owe` : r.typeLabel}${o ? ` \u00b7 ${o.words}` : ""}`));
+      ui.h("div", { class: "bu-sub", style: { marginTop: "4px" } }, `${r.debt ? `${kindOf(r)}: what you still owe` : kindOf(r)}${o ? ` \u00b7 ${o.words}` : ""}`));
   };
   // the rate of each currency an account is in (net-worth/worked.js): one box each, above the accounts; saved with them, and
   // every account in that currency moves with it. None for a plan with every account in dollars.

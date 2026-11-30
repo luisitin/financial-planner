@@ -5,6 +5,7 @@
 // Net worth uses too.
 import { compute, saveBalance, removePoint, ticks, axisUnit, isDate } from "./compute.js";
 import { markTyped } from "../update/compute.js";
+import { typeName } from "../net-worth/compute.js";
 import { part } from "../../../core/ui/more.js";
 
 let pending = null;   // the confirmation shown on the next render
@@ -77,7 +78,7 @@ export function render(page, ctx) {
   const shown = (b) => (a.liability ? Math.abs(Number(b)) : Number(b));   // a debt as what is owed
 
   // which account
-  const picker = ui.select(d.accounts.map((x) => ({ value: x.id, label: `${x.name} (${x.label})` })), a.id, { "aria-label": "Account" });
+  const picker = ui.select(d.accounts.map((x) => ({ value: x.id, label: `${x.name} (${typeName((plan.accounts ?? []).find((y) => y.id === x.id)?.type)})` })), a.id, { "aria-label": "Account" });
   picker.addEventListener("change", () => ctx.go("balance", "accounts", [picker.value]));
   const ch = d.change;
   const changeStat = ch ? ui.stat(
@@ -86,7 +87,7 @@ export function render(page, ctx) {
     `${ch.to.date === a.asOf ? `since ${fmt.date(ch.from.date)}` : `${fmt.date(ch.from.date)} to ${fmt.date(ch.to.date)}`}${ch.share !== null ? ` (${Math.abs(ch.share * 100).toFixed(1)}%)` : ""}`) : null;
   root.append(ui.h("section", { class: "card" }, d.accounts.length > 1 ? ui.field("Account", picker) : null,
     ui.h("h2", {}, a.name),
-    ui.h("p", { class: "ac-meta" }, [a.label, a.institution, a.owner ? `${a.owner}'s` : null].filter(Boolean).join(" · ")),
+    ui.h("p", { class: "ac-meta" }, [typeName(a.type), a.institution, a.owner ? `${a.owner}'s` : null].filter(Boolean).join(" · ")),
     ui.row(ui.stat(a.liability ? "Owed" : "Balance", a.balance === null ? "Not set" : whole(shown(a.balance)), a.asOf ? `on ${fmt.date(a.asOf)}` : "no date on file"), changeStat),
     // opens this account's own form on Net worth, and back here after the save (B4: it opened Net worth at the top, the row 829 px down)
     ui.row(ui.h("a", { class: "btn secondary small", href: `#/balance/net-worth?edit=${encodeURIComponent(a.id)}&back=${encodeURIComponent(`balance/accounts/${a.id}`)}` }, "Update this balance on Net worth"))));

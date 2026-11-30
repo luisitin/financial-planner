@@ -56,7 +56,7 @@ export function render(page, ctx) {
 
   root.append(ui.card(null, ui.row(
     ui.stat("Adds to the home's value", money(d.valueAdded), `about ${pct(d.recoup)} of its ${money(d.cost)} cost`),
-    best ? ui.stat("Cheapest way to pay", best.label, best.id === "cash" ? "no interest at all" : `about ${money(best.today)} more than cash, in today's dollars`) : null,
+    best ? ui.stat("Cheapest way to pay", best.label, best.id === "cash" ? "no interest at all" : `about ${money(best.today)} more than cash, counting what your cash would have earned`) : null,
   ), ui.h("p", {}, d.equityChange >= 0 ? `The home should gain about ${money(d.equityChange)} more than the project costs.` : `About ${money(-d.equityChange)} of the cost is for living with it rather than for the sale price; worth it if you will enjoy it for years.`),
     // the one first step, as a 44 px row of its own (e3-P5)
     miss.cash ? null : ui.h("p", { class: "muted small rv-miss" }, `Add your ${(plan.accounts ?? []).length ? "bank accounts" : "accounts"} to see whether you could pay cash, and the cheapest way for you.`),
@@ -64,17 +64,17 @@ export function render(page, ctx) {
 
   root.append(ui.card("Ways to pay", ui.h("ul", { class: "rv-list" }, d.ways.map((w) => ui.h("li", { class: [best && w.id === d.best ? "rv-best" : "", w.fits || (w.id === "cash" && !miss.cash) ? "" : "rv-off"].join(" ").trim() || null },
     ui.h("div", { class: "rv-head" }, ui.h("span", {}, w.label), ui.h("span", {}, w.id === "cash" ? money(d.cost) + " now" : w.id === "refi" ? `${w.monthly >= 0 ? "+" : "−"}${money(Math.abs(w.monthly))} a month` : `${money(w.monthly)} a month`)),
-    ui.h("div", { class: "rv-d" }, w.id === "cash" ? w.note : `${w.id === "refi" ? `${w.note.replace("the whole mortgage", `the whole ${money(d.mortgage.owed)} mortgage`)}. ${w.interest >= 0 ? `${money(w.interest)} more` : `${money(-w.interest)} less`} interest than keeping the mortgage as it is` : `${w.note}. ${money(w.interest)} of interest`}${w.fees ? ` and ${money(w.fees)} of costs` : ""}${w.taxSaved > 1 ? `, ${money(w.taxSaved)} back in tax` : w.taxSaved < -1 ? `, but ${money(-w.taxSaved)} less back in tax than the mortgage it replaces` : w.deductible && !d.itemizes ? " (deductible only if you itemize)" : ""}; ${w.today >= 0 ? `${money(w.today)} more` : `${money(-w.today)} less`} than cash in today's dollars.`),
+    ui.h("div", { class: "rv-d" }, w.id === "cash" ? w.note : `${w.id === "refi" ? `${w.note.replace("the whole mortgage", `the whole ${money(d.mortgage.owed)} mortgage`)}. ${w.interest >= 0 ? `${money(w.interest)} more` : `${money(-w.interest)} less`} interest than keeping the mortgage as it is` : `${w.note}. ${money(w.interest)} of interest`}${w.fees ? ` and ${money(w.fees)} of costs` : ""}${w.taxSaved > 1 ? `, ${money(w.taxSaved)} back in tax` : w.taxSaved < -1 ? `, but ${money(-w.taxSaved)} less back in tax than the mortgage it replaces` : w.deductible && !d.itemizes ? " (deductible only if you itemize)" : ""}; ${w.today >= 0 ? `${money(w.today)} more` : `${money(-w.today)} less`} than cash, counting what your cash would have earned.`),
     w.deductible && d.itemizes && w.deductibleShare < 0.995 ? ui.h("div", { class: "rv-d" }, w.id === "refi" ? `Only part of its interest is deductible: not on the closing costs rolled in${(d.mortgage.owed + d.cost) > (d.limit ?? 750000) ? `, nor on home debt past ${money(d.limit ?? 750000)}` : ""}.` : `Only the interest on the first ${money(d.limit ?? 750000)} of home debt is deductible, so about ${pct(w.deductibleShare)} of this line's.`) : null,
     w.risk && !(w.id === "cash" && !miss.cash) ? ui.h("div", { class: "rv-risk" }, w.risk) : null,
     !w.fits && w.id === "refi" ? ui.h("div", { class: "rv-risk" }, `A cash-out refinance is usually limited to ${pct(d.inputs.refiLtv)} of the home's value; this one would be ${pct(w.ltv)}.`) : !w.fits && w.id !== "cash" ? ui.h("div", { class: "rv-risk" }, "Not enough equity to borrow this much.") : null))),
-    ui.h("p", { class: "muted small" }, `"In today's dollars" allows for the ${(d.discount * 100).toFixed(1)}% a year money could earn meanwhile, so a long, cheap loan can beat a short, expensive one.`)));
+    ui.h("p", { class: "muted small" }, `"Counting what your cash would have earned" allows for the ${(d.discount * 100).toFixed(1)}% a year money could earn meanwhile, so a long, cheap loan can beat a short, expensive one.`)));
 
   const c = d.cushion;
   root.append(ui.card("Your emergency fund and your equity", ui.h("ul", {},
     !miss.cash ? null
     : ui.h("li", {}, c.after >= 0 ? `Paying cash leaves ${money(c.after)} of usable cash${c.monthsAfter !== null ? `, about ${fmt.monthsWords(c.monthsAfter)} of essential spending` : ""}${c.target ? ` (your target is ${money(c.target)})` : ""}.` : `Usable cash is ${money(c.now)}: not enough to pay cash${c.target ? `, and it is meant for emergencies (target ${money(c.target)})` : ""}.`),
-    d.home ? ui.h("li", {}, `${d.home.name}: worth ${money(d.home.value)}, ${money(d.home.mortgage)} owed. Lenders usually lend up to ${pct(d.inputs.cltv)} of the value in all, so about ${money(d.home.borrowable)} could be borrowed against it.`) : ui.h("li", {}, "Add the home on Net worth (as Real estate) to see the equity you could borrow against."))));
+    d.home ? ui.h("li", {}, `${d.home.name}: worth ${money(d.home.value)}, ${money(d.home.mortgage)} owed. Lenders usually lend up to ${pct(d.inputs.cltv)} of the value in all, so about ${money(d.home.borrowable)} could be borrowed against it.`) : ui.h("li", {}, "Add your home on Net worth (type: A home or land) to see the equity you could borrow against."))));
 
   // The figures: the project first (what it is, its cost, what it adds), then the offers' rates and terms under "More details
   // (optional)". A rate box with our guess is empty with the gray figure; a box with no guess is empty and its help says what

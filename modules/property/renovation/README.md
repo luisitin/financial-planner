@@ -121,3 +121,8 @@ Itemized interest is still valued at the top rate for the property-goals answer 
 
 ## Touch and input stress test (2026-11-11, claude-g)
 - "What it will cost" is required (1 or more): Compare with it empty did nothing at all (x-2).
+
+## Words (batch ue, track e3, 2026-11-30; p3-todays-dollars-two-meanings, p3-realestate-word)
+"In today's dollars" is kept for prices taken out (Projection's "today's money"); here the figure counts what cash would have
+earned, and says so: "about $4,357 more than cash, counting what your cash would have earned". With no home: "Add your
+home on Net worth (type: A home or land) ...", Net worth's own type name. No figure changed.

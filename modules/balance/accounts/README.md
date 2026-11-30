@@ -93,3 +93,7 @@ Its "Add ..." / "Update this balance" button opens Net worth with that form open
 
 ## Remove with Undo (batch ue, p3-nw-delete-no-undo, 2026-11-26)
 Removing a balance saved for a day happens at once, with no pop-up: a green line "Removed the balance for 10/1/2026." with Undo stands where the row was ("The balance for 10/1/2026 is back."); its card opens so the line is seen. Built with today's kit: `ui.undoable` + `ui.notice("ok", words, { undo })`, as cashflow/expenses does.
+
+## One list of type names (batch ue, track e3, 2026-11-30; p3-realestate-word)
+The picker and the account's line say the type in Net worth's plain words (`typeName` from net-worth/compute.js): "House
+(A home or land)", not "Real estate"; compute's `label` is unchanged.

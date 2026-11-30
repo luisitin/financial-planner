@@ -235,7 +235,7 @@ first with Undo.
 - p3-home-ahead-unlabelled, p3-proj-precision, p3-todays-dollars-two-meanings: each "Ahead" row says what its bold figure is
   ("$228,000" over "yours, of a home worth about $451,000; $223,000 still owed"), every figure rounded by
   retirement/projection's `roundShown` (the design log's rule: nearest $100 under $100,000, $1,000 above); the line under
-  says "In the dollars of that year, rounded." (was "Not in today's dollars."). compute keeps the exact figures.
+  says "Not adjusted for rising prices. Rounded." (was "Not in today's dollars."). compute keeps the exact figures.
 - The home's details open on four boxes (What you paid, Year you bought it, Property tax a year, Home insurance a year); the
   other six sit under "More details (optional)", which opens by itself only when one holds the person's own figure
   (improvements, dues, or a share typed that differs from the usual one).

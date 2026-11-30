@@ -241,3 +241,33 @@ test("j2-F29: two people short: one line each with the amount, the usual cover s
   assert.equal((textOf(hero).match(/is the usual way to cover it/g) ?? []).length, 1);
   assert.equal(textOf(why).split("would need about").length - 1, 2, "both full sentences inside");
 });
+
+// ---- (11) words: one list of type names, "today's money" kept for prices taken out, figures years out rounded
+import { render as rentVsBuy } from "../modules/property/rent-vs-buy/view.js";
+import { compute as rvbCompute } from "../modules/property/rent-vs-buy/compute.js";
+import { render as accountsPage } from "../modules/balance/accounts/view.js";
+import { roundShown } from "../modules/retirement/projection/compute.js";
+test("p3-realestate-word: Your home and Renovation name the type as Net worth's list does", () => {
+  const t = draw(home, emptyPlan(), "property", "home").text();
+  assert.match(t, /Add your home on Net worth \(type: A home or land\), with what it is worth today; the mortgage as its own account\./);
+  assert.doesNotMatch(t, /Real estate/);
+  const r = draw(renovation, emptyPlan(), "property", "renovation").text();
+  assert.match(r, /Add your home on Net worth \(type: A home or land\) to see the equity you could borrow against\./);
+  const a = draw(accountsPage, owner(), "balance", "accounts", { id: "h" }).text();
+  assert.match(a, /A home or land/); assert.doesNotMatch(a, /Real estate/);
+});
+test("p3-todays-dollars-two-meanings: Renovation says what its figure counts, never 'today's dollars'", () => {
+  const t = draw(renovation, owner(), "property", "renovation").text();
+  assert.doesNotMatch(t, /today's dollars/i);
+  assert.match(t, /more than cash, counting what your cash would have earned/);
+  assert.match(t, /"Counting what your cash would have earned" allows for the [\d.]+% a year money could earn meanwhile/);
+});
+test("p3-proj-precision, p3-todays-dollars-two-meanings: Rent or buy rounds the figures years out and says whose dollars", () => {
+  const P = draw(rentVsBuy, earner(), "property", "rent-vs-buy");
+  const t = P.text();
+  const e = rvbCompute(P.plan, { today: T }).atEnd;
+  assert.match(t, /In the dollars of that year, rounded\./);
+  assert.doesNotMatch(t, /not adjusted for inflation/);
+  const m = (n) => `$${(Math.round(roundShown(n) / 10) * 10).toLocaleString("en-US")}`;
+  assert.ok(t.includes(`buyer ${m(e.buyerWealth)}, renter ${m(e.renterWealth)}`), t.slice(0, 600));
+});

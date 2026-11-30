@@ -95,3 +95,7 @@ in euros, and its balance counts at that rate."); left as it was, it is passed o
 [{ id, name, code }]`, and the page reads "Nothing was saved. Paris savings is in euros: type what 1 euro is worth in
 dollars above it, then save." (or, beside balances that saved, "Left as it was: ..."), never "every box was empty" (critic
 F2).
+
+## One list of type names (batch ue, track e3, 2026-11-30; p3-realestate-word)
+Each row's type is Net worth's plain name (`typeName`): "A home or land", "Roth (tax-free later)", not "Real estate",
+"Roth IRA / 401(k)"; compute's `typeLabel` is unchanged and still used for a row with no account behind it.

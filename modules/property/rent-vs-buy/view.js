@@ -10,6 +10,7 @@ import { compute, simulate, DEFAULTS, PREVIEWED, PREVIEW_KEYS } from "./compute.
 import { guessedWords, previewText, placeOf } from "../../goals/house/compute.js";
 import { lineChart } from "../../retirement/charts.js";
 import { parts, links } from "../../../core/ui/more.js";
+import { roundShown } from "../../retirement/projection/compute.js";
 import { defineShare, visitOf, sharedTop, shareBlock, visitGo, NO_LINK } from "../../../core/share-link.js";
 
 let pending = null;   // the confirmation shown on the next render
@@ -105,11 +106,13 @@ export function render(page, ctx) {
 
   const e = d.atEnd;
   root.append(ui.card(`After ${e.year} years`, ui.row(
-    ui.stat(`${example ? "Example: " : ""}${e.winner === "buy" ? (example ? "buying" : "Buying") : example ? "renting" : "Renting"} ahead by`, money(Math.abs(e.ahead)), `buyer ${money(e.buyerWealth)}, renter ${money(e.renterWealth)}`),
+    ui.stat(`${example ? "Example: " : ""}${e.winner === "buy" ? (example ? "buying" : "Buying") : example ? "renting" : "Renting"} ahead by`, money(Math.abs(roundShown(e.buyerWealth) - roundShown(e.renterWealth))), `buyer ${money(roundShown(e.buyerWealth))}, renter ${money(roundShown(e.renterWealth))}`),
+    // figures years out are rounded by the projection's rule (p3-proj-precision): "$104,290" read as a promise; the lead is the
+    // difference of the two rounded parts, so the three figures shown add up (e3-P7: $292,000 less $187,000 read "$104,000")
     // said once: "not in 40 years / Buying pulls ahead / renting stays cheaper" said it twice (usability review 2026-11-26)
     ui.stat("Buying pulls ahead", d.breakevenYear ? `after ${d.breakevenYear} year${d.breakevenYear === 1 ? "" : "s"}` : "not in 40 years", d.breakevenYear ? "if you stay that long" : null),
   ), ui.h("p", { class: "rb-verdict" }, d.rentEven !== null ? `Over ${e.year} years the two come out even at a rent of about ${money(d.rentEven)} a month: ${theirRent ? "your" : "this"} rent is ${x.rentMonthly > d.rentEven ? "higher, so buying wins" : "lower, so renting wins"}.` : ""),
-  ui.h("p", { class: "muted small" }, "If the home were sold that year: the buyer has its value less selling costs and the loan, plus investments; the renter, the investments. Dollars of each year, not adjusted for inflation.")));
+  ui.h("p", { class: "muted small" }, "If the home were sold that year: the buyer has its value less selling costs and the loan, plus investments; the renter, the investments. Not adjusted for rising prices. Rounded.")));
 
   // both households' money, 40 years
   const long = simulate(x, 40).rows;
