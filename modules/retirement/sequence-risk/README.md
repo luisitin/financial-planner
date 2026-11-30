@@ -59,3 +59,30 @@ While the plan lacks a person, an account or a spending figure, the page shows t
 "Add what you'll spend ›"), and the checklist "Who lives here", "What you own", "What you spend" with the done lines
 ticked and the others links (the first one highlighted; with one thing left no checklist, only "2 of 3 done" and its
 button: c3 fix P15). The old list of what is missing is not drawn beside it.
+
+## One true sentence first (usability batch uf, track f3, 2026-11-30)
+p8-seq-contradicts: for the invented retired couple "Worst years first" ended at $980,116, above "As it happened"
+($898,517), under "Same average; very different endings". The title is now a question every household can open the page
+with, "Does the order of good and bad years matter?", and the lede is `orderSays(d, currency)` (view.js), from the three
+historical runs of compute() (figures unchanged). The runs are ranked by `rankOf`: a run that lasts beats every run that
+runs out; among runs that run out, the later age is better; then what is left (fix P1: a first version counted every run
+that ran out as the same ending and told 19 households whose savings run out that the bad years "do not lower" it).
+Amounts in the sentence are rounded (`roundedMoney`: "$1.8 million", "$980,000"); the exact ones are in the runs.
+- `sameOut`: all three run out within 2 years of each other: "Your savings run out at about 66 whichever order the good
+  and bad years come in. The order is not what decides it: Will the money last? shows what would help." (01-single-adult)
+- `someOut`: at least one runs out: each order's ending, bad years first, as they came, good years first: "With the bad
+  years first, your savings run out at 77; in the order they really came, at 87; with the good years first, about $3.8
+  million is left. Bad years early, while you take money out, hurt most." (09-near-retirement; "hurt most" only when the
+  bad years first rank lowest of the three, else "The order moves how long the money lasts by a few years.")
+- `small`: all last, endings within `SMALL_SHARE` (3%) of the highest: "Your savings last whichever order the years come
+  in, and the order hardly changes where you end up: about $1.2 million either way." (Pat and Lee)
+- `notWorse`: all last, bad years first end no lower than the real order: "... For you, the bad years first do not lower
+  where you end up: about $980,000, against about $899,000 in the order they really came. Bad years early hurt most when
+  what you take out each year is large next to your savings." (the retired couple: they do take money out, $615,912 over
+  29 years, so the page never says "your income pays your spending")
+- `matters`: all last, bad years first end lower: the drop first: "Your savings last whichever order the years come in,
+  but with the bad years first you end with less than half as much: about $1.8 million, against about $4.6 million with
+  the good years first. ..." (the family; "about N% less" when more than half is left)
+The years, averages and the four runs are one quiet tap away under "How this is worked out" (status "4 runs").
+Tests: tests/uf-f3-sentences.test.mjs (every invented household: the ages said are the runs' own, every run that runs out
+is said, "hurt" only when bad years first rank lowest), module.test.mjs S11.

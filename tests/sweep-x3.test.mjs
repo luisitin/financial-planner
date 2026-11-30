@@ -138,9 +138,10 @@ test("How much to take out: nothing saved -> the page's own we-can't-say-yet sen
 
 test("Order of returns: nothing saved -> the page's own we-can't-say-yet sentence, no 'runs out at 65' rows; the family's rows unchanged", async () => {
   const { UNKNOWN_WHAT } = await import("../modules/retirement/sequence-risk/view.js");
-  await saysUnknown("retirement/sequence-risk", UNKNOWN_WHAT, { title: "Why the order of returns matters" });
+  await saysUnknown("retirement/sequence-risk", UNKNOWN_WHAT, { title: "Does the order of good and bad years matter?" });
   const f = await drawn("retirement/sequence-risk", fam());
-  assert.match(f.text, /Same years, three orders/);
+  // (usability batch uf, track f3: the runs sit in one quiet part now, under a sentence from their own endings)
+  assert.match(f.text, /Your savings .*How this is worked out 4 runs/);
   assert.doesNotMatch(f.text, /can't say/);
 });
 
