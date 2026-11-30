@@ -14,3 +14,6 @@ With a salary that has no payday yet, the "To show your paydays" card's "Show my
 "Your reminders" form, whose "Add it" was a second filled button on the same first view (the invented family, the retired
 couple, the renter), now waits behind an outlined "+ Add a reminder" (its Cancel folds it back). With nothing to ask, the empty
 form stays open as before. The first view of the family went from 7 boxes and 2 filled buttons to 2 and 1 (counts file lowered).
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+Remove on a reminder goes at once (no pop-up): 'Removed the reminder "Renew car tags".' with one Undo.

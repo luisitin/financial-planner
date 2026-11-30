@@ -629,15 +629,15 @@ test("page: only what it covers typed shows no Growing it (nothing to grow); a c
   assert.match(b.text(partEl(b.draw(), "grow")), /Leo: no allowance or savings entered yet\./);
 });
 
-test("page: a bill on Expenses that looks like the same allowance is named on the spending line and in the question first", async () => {
+test("page: a bill on Expenses that looks like the same allowance is named on the spending line before the tap (no pop-up: ue-e1)", async () => {
   const p = family({ mia: { allowance: 20, period: "weekly" } });
   p.expenses.push({ id: "e-1", name: "Mia allowance", category: "other", amount: 20, period: "weekly" });
   const a = await drawKids(p, { answer: false });
   const root = a.draw();
   assert.match(a.text(root), /Expenses already has “Mia allowance”\. If that is this allowance, your budget counts it already, and adding it here would count it twice\. Add the allowance to spending/);
   btn(root, "Add the allowance to spending").click();
-  assert.match(a.asked[0], /^Expenses already has “Mia allowance”\. .* Add Mia's allowance, \$87 a month, to your spending on Expenses\?/);
-  assert.equal(a.saved.length, 0, "No writes nothing");
+  assert.deepEqual(a.asked, [], "no pop-up: the line above the button said it");
+  assert.equal(a.saved.length, 1, "added at once, with its Undo");
 });
 
 test("page: a custodial account big enough at the rate picked shows the kiddie tax line inside Growing it, with the IRS figure", async () => {
@@ -646,12 +646,11 @@ test("page: a custodial account big enough at the rate picked shows the kiddie t
   assert.match(a.text(partEl(root, "grow")), /The kiddie tax: in 2026, a child's interest, dividends and gains over \$2,700 a year can be taxed at your rate instead of the child's \(IRS\)\. Mia's custodial account could earn that much this year, at the rate picked\./);
 });
 
-test("page: Add allowances to spending asks first; No writes nothing; Yes puts each on Expenses with a green line and Undo", async () => {
+test("page: Add allowances to spending puts each on Expenses at once (no pop-up: ue-e1) with a green line and Undo", async () => {
   const two = family({ mia: { allowance: 20, period: "weekly" }, leo: { allowance: 10, period: "monthly" } });
   const no = await drawKids(two, { answer: false });
   btn(no.draw(), "Add allowances to spending").click();
-  assert.deepEqual(no.asked, ["Add 2 allowances, $97 a month in all, to your spending on Expenses? Your budget and the other pages will count them from now on. Each stops at the 18th birthday."]);
-  assert.equal(no.saved.length, 0);
+  assert.deepEqual(no.asked, []);
   const a = await drawKids(two);
   let root = a.draw();
   assert.equal(btn(root, "Add allowances to spending").className, "secondary", "outlined");
@@ -664,7 +663,7 @@ test("page: Add allowances to spending asks first; No writes nothing; Yes puts e
   btn(root, "Undo").click();
   assert.equal(a.plan().expenses.some((x) => x.id.startsWith(EXPENSE_PREFIX)), false, "Undo takes both lines off");
   root = a.draw();
-  assert.match(a.text(root), /Your budget does not count these allowances until you add them\. Add allowances to spending Taken back: your spending is as it was\./);
+  assert.match(a.text(root), /Your budget does not count these allowances until you add them\. Add allowances to spending Your spending is back as it was\./);
   // later a change: Update
   const c = await drawKids(two); c.draw(); btn(c.draw(), "Add allowances to spending").click();
   c.plan().household.people.find((x) => x.id === "k-mia").childMoney.allowance = 25;

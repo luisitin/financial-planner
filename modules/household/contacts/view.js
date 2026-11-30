@@ -28,7 +28,8 @@ export function render(page, ctx) {
   const root = ui.h("div", { class: "ct-root" }, ui.h("style", {}, STYLE));
   page.append(root);
   const just = pending; pending = null;
-  if (just) { const n = ui.notice("ok", just.text); root.append(n); setTimeout(() => n.remove(), 5000); }
+  // a removal carries its Undo and stays until the next change (ue-e1); other lines go after 5 seconds
+  if (just) { const n = just.gone ? just.gone.notice((t) => { pending = { text: t }; }) : ui.notice("ok", just.text); root.append(n); if (!just.gone) setTimeout(() => n.remove(), 5000); }
   const rerender = () => { page.replaceChildren(); render(page, ctx); };
   const accounts = (plan.accounts ?? []).filter((a) => a?.id && !NO_FIRM.includes(a.type));
   const policies = (plan.insurance?.policies ?? []).filter((p) => p?.id);
@@ -84,10 +85,10 @@ export function render(page, ctx) {
       ui.h("div", { class: "rec-foot" }, ui.h("span", { class: "rec-actions" },
         ui.button("Edit", () => { editing = c.id; adding = false; rerender(); }, { class: "secondary small" }),
         ui.button("Remove", () => {
-          if (!ui.confirm(`Remove ${c.name || c.firm || "this contact"}?`)) return;
-          pending = { text: `${c.name || c.firm || "The contact"} removed.` };
+          // at once, with an Undo (no browser pop-up: ue-e1)
           if (editing === c.id) editing = null;
-          store.update((q) => { removeContact(q, c.id); });
+          const gone = ui.removeWithUndo(store, (q) => { removeContact(q, c.id); }, c.name || c.firm || "The contact");
+          if (gone) pending = { text: gone.text, gone };
         }, { class: "secondary small" }))));
   }
 

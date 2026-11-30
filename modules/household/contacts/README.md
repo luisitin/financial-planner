@@ -59,3 +59,6 @@ while no one is listed, one or two simply shown, More on this once someone is li
 ## Touch and input stress test (2026-11-11, claude-g)
 - Phone brings up the number pad (type tel); Email the @ keyboard with no capital first letter (F7). Set on the boxes after
   `ui.form` builds them; a kit-wide tel/email type is wave 1's to add.
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+Remove goes at once (no pop-up): "Pat Example removed." with one Undo (`ui.removeWithUndo`).

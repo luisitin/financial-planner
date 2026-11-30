@@ -176,3 +176,8 @@ plan and Diagnostics' count of the plan's characters aside).
 - Chores that earn part of the allowance; a child's own goal ("a bike, $180, by June") with weeks to get there.
 - A child's own money at the bank by name (an account of the child's in `accounts`, kept out of Net worth).
 - The kiddie tax worked out in dollars (Form 8615) for a custodial account above the line.
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+"Add allowances to spending" writes at once (no pop-up; the line above the button already says what it adds and names a look-alike bill); its green line keeps its Undo.
+
+After the Undo of Add allowances to spending: "Your spending is back as it was." (the one shape after an Undo, e1-P7).

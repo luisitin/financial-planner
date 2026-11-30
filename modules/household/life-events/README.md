@@ -92,3 +92,6 @@ Review 2026-11-06 (round 7): a new job's message says "your pay" for the unnamed
 
 ## Touch and input stress test (2026-11-11, claude-g)
 - Step links name the page they open ("Job offer compare ›") instead of "Open ›", 44 px tall (F8).
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+"Remove this event" goes at once (no pop-up): "Getting married removed, with its check marks. Changes already made to your plan stay." with one Undo that brings the event and its marks back.

@@ -2,10 +2,10 @@
 // (docs/OPTIONAL.md): the sentence for the case, one line per child (age, allowance a month, what they hold), each child's
 // form one tap away under their row, and one quiet card of two rows: "Growing it" (two rows of chips) and "How this is
 // worked out". Every word and figure comes from compute.js. The plan changes only through ctx.store.update: a child's
-// Save (with Undo), a chip under "Growing it" (whatIfs.kidsMoney), and "Add allowances to spending" (asked first, with Undo).
+// Save (with Undo), a chip under "Growing it" (whatIfs.kidsMoney), and "Add allowances to spending" (at once, with Undo).
 import {
-  compute, answerFor, olderLine, rowWords, savedLine, undoneLine, unchangedLine, withMoney, cleanMoney, spendLine, spendConfirm, spendDone,
-  applySpending, SPEND_UNDONE, growStatus, growLabels, growLine, growSaved, kiddieLine, howSteps, PERIODS, SHARES, GROWS,
+  compute, answerFor, olderLine, rowWords, savedLine, undoneLine, unchangedLine, withMoney, cleanMoney, spendLine, spendDone,
+  applySpending, growStatus, growLabels, growLine, growSaved, kiddieLine, howSteps, PERIODS, SHARES, GROWS,
   CUSTODIAL_LINE, CUSTODIAL_HELP, GROW_INTRO, GROW_EXAMPLE,
 } from "./compute.js";
 import { PERIODS as ALL_PERIODS } from "../../../core/math/periods.js";
@@ -24,6 +24,9 @@ const STYLE = `
 const isObj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
 // a button's own display beats the hidden attribute in the page's styles, so both are set
 const show = (el, on) => { el.hidden = !on; el.style.display = on ? "" : "none"; };
+
+// the one shape after an Undo, as on every page: "<what> is back" (e1-P7; compute's SPEND_UNDONE kept for its own readers)
+const SPEND_BACK = "Your spending is back as it was.";
 
 export function render(root, ctx) {
   const { ui, fmt, plan, store } = ctx;
@@ -161,8 +164,8 @@ export function render(root, ctx) {
 
   // ---------------------------------------------------------------- the one way this page reaches the budget
   function addToSpending() {
-    if (!ui.confirm(spendConfirm(d, money))) return;
-    const p = { at: "spend", text: spendDone(d, money), back: SPEND_UNDONE };
+    // at once, with its Undo (no pop-up: ue-e1); the card above the button already said what it adds
+    const p = { at: "spend", text: spendDone(d, money), back: SPEND_BACK };
     pending = p;
     p.undo = ui.undoable(store, (draft) => applySpending(draft, d.spending));
     if (!p.undo) pending = null;

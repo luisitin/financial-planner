@@ -27,7 +27,8 @@ export function render(page, ctx) {
   const root = ui.h("div", { class: "dv-root" }, ui.h("style", {}, STYLE));
   page.append(root);
   const just = pending; pending = null;
-  if (just) root.append(ui.notice("ok", just.text));
+  // a removal or a clear carries its Undo (no browser pop-up: ue-e1)
+  if (just) root.append(just.gone ? just.gone.notice((t) => { pending = { part: just.part, text: t }; }) : ui.notice("ok", just.text));
   const redraw = () => (ctx.redraw ? ctx.redraw() : (page.replaceChildren(), render(page, ctx)));
   const named = (r) => `${r.label}${r.personName ? ` (${r.personName})` : ""}`;
   // the one filled way on: the next paper to write down (none while a form is open: its Save is the filled button then)
@@ -117,10 +118,9 @@ export function render(page, ctx) {
     }, { submitLabel: "Save", onCancel: () => { editing = null; redraw(); } });
     const out = ui.h("div", {}, ui.h("h3", {}, `${r.label}${r.personName ? ` · ${r.personName}` : ""}`), r.help ? ui.h("p", { class: "dv-help" }, r.help) : null, form);
     if (r.done) out.append(ui.row(ui.button(r.custom ? "Remove this paper" : "Clear what is written", () => {
-      if (!ui.confirm(r.custom ? `Remove ${r.label} from the list?` : `Clear where ${r.label} is kept?`)) return;
-      pending = { part: groupOf(r.key), text: r.custom ? `${r.label} removed.` : `Cleared ${r.label}.` };
       editing = null;
-      store.update((q) => { clearPlace(q, r.key); });
+      const gone = ui.removeWithUndo(store, (q) => { clearPlace(q, r.key); }, r.label, { text: r.custom ? `${r.label} removed from the list.` : `Cleared where ${r.label} is kept.`, back: r.custom ? `${r.label} is back on the list.` : `Where ${r.label} is kept is back.` });
+      if (gone) pending = { part: groupOf(r.key), text: gone.text, gone };
     }, { class: "secondary small" })));
     return out;
   }

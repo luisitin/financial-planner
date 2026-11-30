@@ -90,3 +90,6 @@ way on opens the paper's group and form; after the save the group stays open and
 - Done 2026-11-13: the printable packet for the person you trust is Reports > If something happens to us (with the
   contacts, accounts, online accounts and first steps).
 - Pets' papers (the EFFAK lists them) as an optional row when the plan knows about pets.
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+"Remove this paper" and "Clear what is written" go at once (no pop-up), with one Undo ("Pension letter is back on the list.").

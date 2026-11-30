@@ -37,7 +37,8 @@ export function render(page, ctx) {
   const d = only ? compute(plan, { today, range, kinds: [only] }) : all;
   const root = ui.h("div", { class: "cal-root" }, ui.h("style", {}, STYLE));
   page.append(root);
-  if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 5000); pending = null; }
+  // a removal carries its Undo and stays until the next change (ue-e1); other lines go after 5 seconds
+  if (pending) { const said = pending; pending = null; const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said); root.append(n); if (!said.notice) setTimeout(() => n.remove(), 5000); }
   const rerender = () => { page.replaceChildren(); render(page, ctx); };
   const signed = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${fmt.money(Math.abs(v), cur, "en-US", 2)}`;
 
@@ -125,9 +126,8 @@ export function render(page, ctx) {
     ui.h("div", { class: "rec-foot" }, ui.h("span", { class: "rec-actions" },
       ui.button("Edit", () => { editing = r.id; adding = false; rerender(); }, { class: "secondary small" }),
       ui.button("Remove", () => {
-        if (!ui.confirm(`Remove the reminder "${r.name}"?`)) return;
-        pending = `Removed "${r.name}".`;
-        store.update((q) => { removeReminder(q, r.id); });
+        // at once, with an Undo (no browser pop-up: ue-e1)
+        pending = ui.removeWithUndo(store, (q) => { removeReminder(q, r.id); }, `The reminder "${r.name}"`, { text: `Removed the reminder "${r.name}".` });
       }, { class: "secondary small" })))))));
   // the empty add form stays open only while nothing above holds the page's filled button: with the paydays card asking, it folds
   // behind an outlined "+ Add a reminder" (whole-app sweep x3, 2026-11-16: "Show my paydays" and "Add it" both filled)

@@ -71,3 +71,8 @@ paychecks pay their own return, IRC 31(a)) and says "You each file your own retu
 status) and never the two returns' tax added up as the answer. Where a pay names neither of them (`partners.separate` false)
 it gives no April figure. Formulas and hand-worked figures: `modules/taxes/federal/README.md` "Unmarried partners".
 The "Two adults but the tax filing status is Single" check is not shown when an adult's relation is "partner".
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+A retirement age already passed is saved at once (no pop-up question): the green line says "Bo is 66 now and the retirement age is 62, so the plan counts Bo as already retired. If that is not so, tap Undo and change the age." with an Undo.
+
+A retirement age already passed (e1-P3) is saved and said; the line's Undo is the kit's (on its own row), and it brings the form back as typed with the cursor in Retirement age: "Not saved: the changes to Bo Lee are back in the form as you typed them. Change the retirement age and save." Removing a person has the same kit Undo ("Bo is back, as before.").

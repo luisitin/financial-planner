@@ -25,14 +25,21 @@ export function render(root, ctx) {
   if (kept.route !== ctx.route) kept = { route: ctx.route, editingId: null, showForm: false, draft: null };
   let editing = kept.editingId ? (plan.household?.people ?? []).find((x) => x.id === kept.editingId) ?? null : null;
   let removing = null;   // the person whose Remove was tapped: the form shows what goes with them instead
+  // a change that can be taken back: the kit's green line with its Undo on its own row, as on every page (e1-P7); a save with
+  // a retirement age already passed brings the form back as typed after the Undo, the cursor in Retirement age (e1-P3)
+  let focusAge = false;
   const flash = (host) => {
     if (!pending) return;
-    const n = ui.notice("ok", pending.text);
-    const was = pending.undo;
-    // a removal can be taken back while its message shows (until the next change re-draws the page)
-    if (was) n.append(" ", ui.button("Undo", () => { pending = { card: "people", text: "Put back as it was." }; store.update((d) => { for (const k of Object.keys(d)) delete d[k]; Object.assign(d, structuredClone(was)); }); }, { class: "secondary small" }));
-    else setTimeout(() => n.remove(), 4000);
-    host.append(n); pending = null;
+    const said = pending; pending = null;
+    const n = said.undoable
+      ? ui.notice("ok", said.text, { undo: () => said.undo?.() ?? { done: 0, kept: 0 }, undone: (r) => {
+        if (said.reopen && r?.done && !r.kept) { kept.editingId = said.reopen.id; kept.showForm = !said.reopen.id; kept.draft = said.reopen.draft; }
+        pending = { card: "people", text: ui.undoneWords(r, said.back), focus: !!said.reopen };
+      } })
+      : ui.notice("ok", said.text);
+    if (!said.undoable) setTimeout(() => n.remove(), 4000);
+    focusAge = !!said.focus;
+    host.append(n);
   };
 
   if (d.count === 0) {
@@ -83,16 +90,26 @@ export function render(root, ctx) {
         const refuse = (key, text) => { const box = formHost.querySelector(`input[name="${key}"]`); if (!box) return false; box.setCustomValidity(text); box.reportValidity(); (box.form ?? box).addEventListener("input", () => box.setCustomValidity(""), { once: true }); return false; };
         if (clean.lifeExpectancy !== null && age !== null && clean.lifeExpectancy <= age) return refuse("lifeExpectancy", `${who} is ${age} now. Plan to age is the age the money should last to, like 95.`);
         if (clean.lifeExpectancy !== null && clean.lifeExpectancy <= retireAt) return refuse("lifeExpectancy", `Plan to age is the age the money should last to, like 95: it has to be more than the retirement age (${retireAt}).`);
-        if (clean.retirementAge !== null && age !== null && clean.retirementAge < age && !(editing && Number(editing.retirementAge) === clean.retirementAge)
-          && !ui.confirm(`${who} is ${age} now and the retirement age is ${clean.retirementAge}. Is ${who} already retired? OK saves it that way; Cancel lets you change it.`)) return false;
-        pending = { card: "people", text: editing ? "Changes saved." : `${clean.name} added.` };
-        store.update((p) => {
+        // a retirement age already passed is saved at once and said plainly, with an Undo (no pop-up question: ue-e1)
+        const retired = clean.retirementAge !== null && age !== null && clean.retirementAge < age && !(editing && Number(editing.retirementAge) === clean.retirementAge);
+        const base = editing ? "Changes saved." : `${clean.name} added.`;
+        // what was typed, so an Undo can bring the form back as it was (e1-P3)
+        const typedForm = formHost.querySelector("form");
+        const typed = typedForm ? Object.fromEntries(Array.from(typedForm.elements).map((el) => [el.name || el.getAttribute?.("name"), el.value]).filter(([k, x]) => k && typeof x === "string")) : null;
+        const said = retired
+          ? { card: "people", undoable: true, undo: null, text: `${base} ${who} is ${age} now and the retirement age is ${clean.retirementAge}, so the plan counts ${who} as already retired. If that is not so, tap Undo: the form comes back as you typed it.`,
+            back: `Not saved: ${editing ? `the changes to ${who} are` : `${who} is`} back in the form as you typed ${editing ? "them" : "it"}. Change the retirement age and save.`, reopen: { id: editing?.id ?? null, draft: typed } }
+          : { card: "people", text: base };
+        pending = said;
+        const target = editing;
+        const write = (p) => {
           p.household = p.household ?? { people: [], filingStatus: "single", state: "" };
           p.household.people = p.household.people ?? [];
-          if (editing) { const i = p.household.people.findIndex((x) => x.id === editing.id); if (i >= 0) p.household.people[i] = { ...p.household.people[i], ...clean }; }
+          if (target) { const i = p.household.people.findIndex((x) => x.id === target.id); if (i >= 0) p.household.people[i] = { ...p.household.people[i], ...clean }; }
           else p.household.people.push({ id: ui.uid(), ...clean });
-        });
+        };
         editing = null; kept.editingId = null; kept.showForm = false; kept.draft = null;
+        if (retired) said.undo = ui.undoable(store, write); else store.update(write);
       }, { submitLabel: editing ? "Save changes" : "Add person", resetAfter: !editing, onCancel: (editing || d.count > 0) ? () => { editing = null; showForm = false; kept.draft = null; drawForm(); } : null }),
       editing ? ui.h("p", { style: { marginTop: "12px" } }, ui.button(`Remove ${selfOf(editing.name, nameIn(editing.name))}`, () => { removing = editing; editing = null; drawForm(); formHost.scrollIntoView({ behavior: "smooth", block: "start" }); }, { class: "danger" })) : null,
     ));
@@ -100,7 +117,7 @@ export function render(root, ctx) {
     // the form stayed open but empty, so the next Save changes dropped the typing)
     const f = formHost.querySelector("form");
     if (f) {
-      for (const [k, x] of Object.entries(kept.draft ?? {})) { const el = f.elements.namedItem(k); if (el && "value" in el) el.value = x; }
+      for (const [k, x] of Object.entries(kept.draft ?? {})) { const el = f.elements.namedItem?.(k) ?? f.elements[k]; if (el && "value" in el) el.value = x; }
       f.addEventListener("input", () => { kept.draft = Object.fromEntries([...f.elements].filter((el) => el.name && "value" in el).map((el) => [el.name, el.value])); });
     }
   };
@@ -120,9 +137,10 @@ export function render(root, ctx) {
       const n = t.items.length, k = keepable.length;
       const what = n === 1 ? t.items[0].name : `${n} things that were ${whose}`;
       const text = !n ? `${gone}.` : keep ? `${gone}. ${k === 1 ? `${keepable[0].name} now counts` : `${k} things that were ${whose} now count`} as the household's.${always.length ? ` ${listed(always.map((i) => i.name))} went with ${who}.` : ""}` : `${gone}, with ${what}.`;
-      pending = { card: "people", text: text + (t.leavesOneAdult && t.married ? " Taxes are now Single." : ""), undo: structuredClone(plan) };
+      const said = { card: "people", undoable: true, undo: null, text: text + (t.leavesOneAdult && t.married ? " Taxes are now Single." : ""), back: isYou(name) ? "You are back in the plan, as before." : `${Who} is back, as before.` };
+      pending = said;
       removing = null;
-      store.update((p) => { removePerson(p, person.id, { keep }); });
+      said.undo = ui.undoable(store, (p) => { removePerson(p, person.id, { keep }); });
     };
     const amount = (i) => i.amount === null ? null : i.every === "a month" ? `${fmt.money(i.amount, cur)} a month` : i.every === "one time" ? `${fmt.money(i.amount, cur)} one time` : i.every === "owed" ? `${fmt.money(i.amount, cur)} owed` : i.every === "cover" ? `${fmt.money(i.amount, cur)} of coverage` : fmt.money(i.amount, cur);
     const kids = t.dependents ? (plan.household?.people ?? []).filter((x) => x.id !== person.id && x.role === "dependent").map((x) => x.name) : [];
@@ -175,6 +193,7 @@ export function render(root, ctx) {
   if (pending?.card === "people") flash(peopleOut);
   const host = d.count > 0 ? root.lastElementChild : formCard;
   host.append(peopleOut, formHost);
+  if (focusAge) { const box = formHost.querySelector('input[name="retirementAge"]'); if (box) { try { box.focus({ preventScroll: true }); } catch { } ui.reveal?.(box, { block: "nearest" }); } }
   if (host === formCard) root.append(formCard);
 
   const filing = ui.select(Object.entries(FILING_STATUSES).map(([value, label]) => ({ value, label })), d.filingStatus, { onChange: (e) => { pending = { card: "taxes", text: "Saved." }; store.update((p) => { p.household = p.household ?? { people: [], filingStatus: "single", state: "" }; p.household.filingStatus = e.target.value; }); } });

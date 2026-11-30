@@ -35,7 +35,8 @@ export function render(page, ctx) {
   const d = compute(plan, { today });
   const root = ui.h("div", { class: "le-root" }, ui.h("style", {}, STYLE));
   page.append(root);
-  if (pending) { const n = ui.notice(pending.kind, pending.text); root.append(n); if (pending.kind === "ok") setTimeout(() => n.remove(), 5000); pending = null; }
+  // a removal carries its Undo and stays until the next change (ue-e1); other green lines go after 5 seconds
+  if (pending) { const said = pending; pending = null; const n = said.gone ? said.gone.notice((t) => { pending = { kind: "ok", text: t }; }) : ui.notice(said.kind, said.text); root.append(n); if (said.kind === "ok" && !said.gone) setTimeout(() => n.remove(), 5000); }
   const rerender = () => { page.replaceChildren(); render(page, ctx); };
   const when = (s) => (s.daysLeft === null ? "" : s.daysLeft < 0 ? `was due ${fmt.date(s.deadline)}` : s.daysLeft === 0 ? "due today" : `by ${fmt.date(s.deadline)} (${s.daysLeft} ${s.daysLeft === 1 ? "day" : "days"})`);
 
@@ -71,9 +72,9 @@ export function render(page, ctx) {
     det.append(ui.h("p", { class: "muted" }, e.intro), ui.field(e.dateLabel, dateForm),
       ui.h("div", {}, e.steps.map((s) => step(e, s))),
       ui.row(ui.button("Remove this event", () => {
-        if (!ui.confirm(`Remove "${e.label}" and its check marks? Changes already made to your plan stay.`)) return;
-        pending = { kind: "ok", text: `${e.label} removed. Changes already made to your plan stay.` };
-        store.update((q) => { removeEvent(q, e.id); });
+        // at once, with an Undo that brings the event and its check marks back (no browser pop-up: ue-e1)
+        const gone = ui.removeWithUndo(store, (q) => { removeEvent(q, e.id); }, e.label, { text: `${e.label} removed, with its check marks. Changes already made to your plan stay.`, back: `${e.label} is back, with its check marks.` });
+        if (gone) pending = { kind: "ok", text: gone.text, gone };
       }, { class: "secondary small" })));
     root.append(det);
   }
