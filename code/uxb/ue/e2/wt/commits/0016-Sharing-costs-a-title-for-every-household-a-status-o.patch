@@ -1,4 +1,4 @@
-From c98a1fa Mon Sep 17 00:00:00 2001
+From f9b06cf Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 05:34:12 +0000
 Subject: [PATCH 16/21] Sharing costs: a title for every household, a status on
@@ -137,10 +137,10 @@ index 601cb44..ff0881b 100644
      },
      startAdd,
 diff --git a/tests/ue-e2-month-c.test.mjs b/tests/ue-e2-month-c.test.mjs
-index 609f3e3..788b66b 100644
+index bdd192c..e3b3465 100644
 --- a/tests/ue-e2-month-c.test.mjs
 +++ b/tests/ue-e2-month-c.test.mjs
-@@ -41,6 +41,15 @@ test("Subscriptions (10c): the headline is a sentence; no 'typed' pill; found ro
+@@ -42,6 +42,15 @@ test("Subscriptions (10c): the headline is a sentence; no 'typed' pill; found ro
    assert.ok(t.includes("Change Spotify on Expenses"), "names the one typed line");
  });
  

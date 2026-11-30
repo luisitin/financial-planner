@@ -1,4 +1,4 @@
-From 5d1a318 Mon Sep 17 00:00:00 2001
+From 5ac7f20 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 05:10:00 +0000
 Subject: [PATCH 06/13] A big purchase, Renovation: say what is missing instead
@@ -14,12 +14,12 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
  CHANGELOG.md                          |  1 +
- modules/property/purchase/README.md   |  8 +++
- modules/property/purchase/view.js     | 33 ++++++++++--
- modules/property/renovation/README.md |  5 ++
- modules/property/renovation/view.js   | 10 +++-
- tests/ue-e3-home.test.mjs             | 76 +++++++++++++++++++++++++++
- 6 files changed, 127 insertions(+), 6 deletions(-)
+ modules/property/purchase/README.md   | 12 ++++
+ modules/property/purchase/view.js     | 44 ++++++++++--
+ modules/property/renovation/README.md |  7 ++
+ modules/property/renovation/view.js   | 20 ++++--
+ tests/ue-e3-home.test.mjs             | 98 +++++++++++++++++++++++++++
+ 6 files changed, 171 insertions(+), 11 deletions(-)
  create mode 100644 tests/ue-e3-home.test.mjs
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
@@ -35,18 +35,22 @@ index 043c36c..02b8ffb 100644
  - [design:claude-b] Cash on hand says its answer once: "0.9 months covered" with one sentence ("Your usable cash covers 0.9 months of the bills you have to pay; the plan aims for 6. $24,410 more in savings gets you there.", the invented family), then chips to change how many months to aim for right there (3, 6, 12 or your own, with Undo) instead of a trip to Assumptions. The two tiles that repeated the months and the target are gone, the account lists fold into "Where the money is", and "enough for now" no longer shows in warning amber.
  - [design:claude-b] Cash on hand lists money kept for a goal under its own line, in the words Net worth uses for the same money: "$11,500 more is set aside for goals (not counted)" with Ally savings under it (the invented family), so the "Usable today" list now adds up to the $4,200 above it.
 diff --git a/modules/property/purchase/README.md b/modules/property/purchase/README.md
-index 18c87bd..d430fe7 100644
+index 18c87bd..67bc88e 100644
 --- a/modules/property/purchase/README.md
 +++ b/modules/property/purchase/README.md
-@@ -61,6 +61,14 @@ Choices made here:
+@@ -61,6 +61,18 @@ Choices made here:
  - Without a guess (another currency, outside the U.S., or a shell without `ctx.guess`) the rate box is empty with "Left
    empty, we count 22% a year." and the page counts `DEFAULTS.apr` as before.
  
 +## An empty plan says what is missing (batch ue, track e3, 2026-11-30; p3-purchase-empty-wrong)
 +- With no income or no spending (next-best-action's `monthOf(...).needs`), the "Left over each month" tile, the fit lines
-+  and "Goals give way ..." are not drawn; with no account you own, the "Pay cash now" line is not drawn. One gray line says
-+  once what to add: "Add your income, spending and accounts to see whether it fits. Add them ›" (the link opens the page
-+  that fills the first missing part). `missingFor(plan, today)` in view.js is pure and shared with Renovation.
++  and "Goals give way ..." are not drawn; with no account of cash you can use now (checking, savings, cash: Cash on hand's
++  first tier, `TIERS.now`; a home, a card or a retirement account is no cash to pay with), the "Pay cash now" line is not
++  drawn. One gray line says once what to add: "Add your income, spending and accounts to see whether it fits." ("bank
++  accounts" when the plan holds other accounts), and under it one 44 px row "Add them ›" that opens the page that fills
++  the first missing part (Net worth's add form for a checking account when only cash is missing). With the money left
++  each month unknown, the price tile heads the card of the ways instead of a card of its own. `missingFor(plan, today)` in
++  view.js is pure and shared with Renovation.
 +- A month short with no goal to take from now says "Needs $X a month more than you have left." in amber, never the green
 +  "Fits" line. No figure of compute changed.
 +
@@ -54,7 +58,7 @@ index 18c87bd..d430fe7 100644
  - No date: no saving plan; finance and cash still compared. Nothing spare: everything comes from goals.
  - Goals already done or saving nothing are never touched.
 diff --git a/modules/property/purchase/view.js b/modules/property/purchase/view.js
-index d8bf329..3a1f696 100644
+index d8bf329..6ce38a7 100644
 --- a/modules/property/purchase/view.js
 +++ b/modules/property/purchase/view.js
 @@ -4,6 +4,8 @@
@@ -62,38 +66,42 @@ index d8bf329..3a1f696 100644
  import { compute, DEFAULTS } from "./compute.js";
  import { previewText } from "../../goals/house/compute.js";
 +import { monthOf } from "../../overview/next-best-action/compute.js";
-+import { ACCOUNT_TYPES } from "../../balance/net-worth/compute.js";
++import { TIERS } from "../../balance/liquidity/compute.js";
  import { parts, links } from "../../../core/ui/more.js";
  
  let pending = null;   // the confirmation shown on the next render
-@@ -19,8 +21,26 @@ const STYLE = `
+@@ -19,8 +21,30 @@ const STYLE = `
  .pu-root .pu-d { color: var(--text-2); font-size: var(--fs-sm); }
  .pu-root .pu-warn { color: var(--warn); font-size: var(--fs-sm); }
  .pu-root .pu-ok { color: var(--ok); font-size: var(--fs-sm); }
-+.pu-root .pu-miss a { white-space: nowrap; }
++.pu-root .pu-miss { margin-bottom: 0; }
++.pu-root .pu-way { display: flex; align-items: center; min-height: 44px; font-weight: 600; }
  `;
  
 +/**
 + * What the plan still lacks before the page can say whether a purchase fits (p3-purchase-empty-wrong): the money left each
-+ * month needs income and spending (next-best-action's own `needs`), paying cash needs accounts. Pure: { spare, cash, words,
-+ * href } -- `spare` / `cash` say whether that answer is known; `words` names what is missing ("your income, spending and
-+ * accounts"), `href` the page that fills the first of it, `link` its words; null when nothing is missing.
++ * month needs income and spending (next-best-action's own `needs`), paying cash needs an account of cash you can use now
++ * (checking, savings, cash: Cash on hand's own first tier; a home, a card or a retirement account is no cash to pay with,
++ * e3-P4). Pure: { spare, cash, words, href, link } -- `spare` / `cash` say whether that answer is known; `words` names what
++ * is missing ("your income, spending and accounts"; "bank accounts" when the plan holds other accounts), `href` the page
++ * that fills the first of it, `link` its words; null when nothing is missing.
 + */
 +export function missingFor(plan, today) {
 +  let needs = [];
 +  try { needs = monthOf(plan, today).needs ?? []; } catch { needs = []; }
-+  const owned = (plan.accounts ?? []).some((a) => (ACCOUNT_TYPES[a.type] ?? ACCOUNT_TYPES.other_asset).side !== "liability");
-+  const names = [...needs.map((n) => (n.key === "income" ? "income" : "spending")), ...(owned ? [] : ["accounts"])];
++  const accounts = plan.accounts ?? [];
++  const owned = accounts.some((a) => TIERS.now.types.includes(a.type));
++  const names = [...needs.map((n) => (n.key === "income" ? "income" : "spending")), ...(owned ? [] : [accounts.length ? "bank accounts" : "accounts"])];
 +  const words = !names.length ? null : `your ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`}`;
-+  const href = needs.length ? `#/${needs[0].go.join("/")}` : owned ? null : "#/balance/net-worth";
-+  const link = names.length === 1 && names[0] !== "accounts" ? "Add it \u203a" : "Add them \u203a";
++  const href = needs.length ? `#/${needs[0].go.join("/")}` : owned ? null : accounts.length ? "#/balance/net-worth?add=checking" : "#/balance/net-worth";
++  const link = names.length === 1 && !/accounts$/.test(names[0]) ? "Add it \u203a" : "Add them \u203a";
 +  return { spare: !needs.length, cash: owned, words, href, link };
 +}
 +
  export function render(page, ctx) {
    const { ui, fmt, plan, store } = ctx;
    const cur = plan.meta.currency;
-@@ -33,6 +53,8 @@ export function render(page, ctx) {
+@@ -33,6 +57,8 @@ export function render(page, ctx) {
    const ask = (key, opts) => { if (typeof ctx.guess !== "function") return null; try { const e = ctx.guess(key, opts); return e && typeof e.value === "number" && Number.isFinite(e.value) ? e : null; } catch { return null; } };
    const g = { apr: blank("apr") ? ask("debt.credit.rate") : null };
    const d = compute(plan, { today, previews: { apr: g.apr?.value ?? null } });
@@ -102,12 +110,16 @@ index d8bf329..3a1f696 100644
    const shown = new Set(d.previewed ?? []);
    const root = ui.h("div", { class: "pu-root" }, ui.h("style", {}, STYLE));
    page.append(root);
-@@ -48,11 +70,13 @@ export function render(page, ctx) {
+@@ -46,13 +72,16 @@ export function render(page, ctx) {
+     ui.h("p", { class: "lede" }, "A sofa, a laptop, a ring, a boat: save up for it, put it on a payment plan, or pay now. Here is what each costs and does to your other goals."),
+     ui.h("p", { class: "muted small" }, "Until you say what you want to buy, it shows a $3,000 example.")));
  
-   root.append(ui.card(null, ui.row(
-     ui.stat(d.inputs.name || "Price", money(d.total), d.saved ? `${money(d.saved)} already set aside` : d.inputs.salesTax ? "with sales tax" : "nothing set aside yet"),
--    ui.stat("Left over each month", money(Math.max(0, d.spare)), d.spare < 0 ? `already ${money(-d.spare)} short` : "after spending and saving"),
-+    miss.spare ? ui.stat("Left over each month", money(Math.max(0, d.spare)), d.spare < 0 ? `already ${money(-d.spare)} short` : "after spending and saving") : null,
+-  root.append(ui.card(null, ui.row(
+-    ui.stat(d.inputs.name || "Price", money(d.total), d.saved ? `${money(d.saved)} already set aside` : d.inputs.salesTax ? "with sales tax" : "nothing set aside yet"),
++  const priceTile = ui.stat(d.inputs.name || "Price", money(d.total), d.saved ? `${money(d.saved)} already set aside` : d.inputs.salesTax ? "with sales tax" : "nothing set aside yet");
++  // (with the money left each month not known, the price has no tile beside it: it heads the card of the ways, not a card alone; e3-P13)
++  if (miss.spare) root.append(ui.card(null, ui.row(priceTile,
+     ui.stat("Left over each month", money(Math.max(0, d.spare)), d.spare < 0 ? `already ${money(-d.spare)} short` : "after spending and saving"),
    )));
  
    const effect = (e, amount) => {
@@ -118,37 +130,42 @@ index d8bf329..3a1f696 100644
      if (!e.list.length) return ui.h("div", { class: "pu-ok" }, `Fits in the money left each month: ${money(Math.max(0, d.spare - amount))} still spare.`);
      return ui.h("div", { class: "pu-warn" }, `Needs ${money(e.list.reduce((t, g) => t + g.from, 0))} a month from your goals: ${e.list.map((g) => `${g.name} ${g.paused ? "paused" : g.monthsLater > 0 ? `${g.monthsLater} month${g.monthsLater === 1 ? "" : "s"} later` : "slower"}`).join(", ")}${e.uncovered > 0.5 ? `, and ${money(e.uncovered)} a month more than you have` : ""}.`);
    };
-@@ -68,9 +92,10 @@ export function render(page, ctx) {
+@@ -68,9 +97,12 @@ export function render(page, ctx) {
      f.promo && f.promo < f.months ? ui.h("div", { class: "pu-warn" }, "Many 0% offers charge all the interest from day one if anything is left when the free months end: read the terms.") : null,
      effect(d.effect.finance, f.payment)));
    ways.push(ui.h("li", {}, ui.h("div", { class: "pu-head" }, ui.h("span", {}, "Pay cash now"), ui.h("span", {}, money(d.total - d.saved))),
 -    ui.h("div", { class: d.cash.fits && (!d.cash.target || d.cash.after >= d.cash.target) ? "pu-d" : "pu-warn" }, !d.cash.fits ? "There is not this much usable cash: the rest is set aside for goals or is your emergency fund." : d.cash.target && d.cash.after < d.cash.target ? `Leaves ${money(d.cash.after)} of usable cash, under your emergency fund target of ${money(d.cash.target)}.` : `Leaves ${money(d.cash.after)} of usable cash.`)));
-+    miss.cash ? ui.h("div", { class: d.cash.fits && (!d.cash.target || d.cash.after >= d.cash.target) ? "pu-d" : "pu-warn" }, !d.cash.fits ? "There is not this much usable cash: the rest is set aside for goals or is your emergency fund." : d.cash.target && d.cash.after < d.cash.target ? `Leaves ${money(d.cash.after)} of usable cash, under your emergency fund target of ${money(d.cash.target)}.` : `Leaves ${money(d.cash.after)} of usable cash.`) : null));
-   root.append(ui.card("Three ways to buy it", ui.h("ul", { class: "pu-list" }, ways),
+-  root.append(ui.card("Three ways to buy it", ui.h("ul", { class: "pu-list" }, ways),
 -    ui.h("p", { class: "muted small" }, "Goals give way least important first, then the one due latest.")));
-+    miss.words ? ui.h("p", { class: "muted small pu-miss" }, `Add ${miss.words} to see whether it fits. `, ui.h("a", { href: miss.href }, miss.link)) : null,
++    miss.cash ? ui.h("div", { class: d.cash.fits && (!d.cash.target || d.cash.after >= d.cash.target) ? "pu-d" : "pu-warn" }, !d.cash.fits ? "There is not this much usable cash: the rest is set aside for goals or is your emergency fund." : d.cash.target && d.cash.after < d.cash.target ? `Leaves ${money(d.cash.after)} of usable cash, under your emergency fund target of ${money(d.cash.target)}.` : `Leaves ${money(d.cash.after)} of usable cash.`) : null));
++  root.append(ui.card("Three ways to buy it", miss.spare ? null : priceTile, ui.h("ul", { class: "pu-list" }, ways),
++    // what is missing, once, and its one first step as a 44 px row of its own (e3-P5: it was a 16 px link in the sentence)
++    miss.words ? ui.h("p", { class: "muted small pu-miss" }, `Add ${miss.words} to see whether it fits.`) : null,
++    miss.words ? ui.h("a", { class: "pu-way", href: miss.href }, miss.link) : null,
 +    miss.spare ? ui.h("p", { class: "muted small" }, "Goals give way least important first, then the one due latest.") : null));
  
    // The figures: the five boxes most purchases need, then "More details (optional)". The rate box with our guess is empty
    // with the gray figure; a box with no guess is empty and its help says what an empty box counts (no example sits in a box)
 diff --git a/modules/property/renovation/README.md b/modules/property/renovation/README.md
-index 96ba4d3..7079797 100644
+index 96ba4d3..c6368f7 100644
 --- a/modules/property/renovation/README.md
 +++ b/modules/property/renovation/README.md
-@@ -80,6 +80,11 @@ Choices made here:
+@@ -80,6 +80,13 @@ Choices made here:
  - Without a guess (another currency, outside the U.S., or a shell without `ctx.guess`) both boxes are empty with "Left empty,
    we count 6.5% a year." / "12% a year." and the page counts `DEFAULTS` as before.
  
 +## No account yet (batch ue, track e3, 2026-11-30; p3-purchase-empty-wrong)
-+With no account you own (purchase/view.js `missingFor`), the cushion line says "Add your accounts to see whether you could
-+pay cash. Add them ›" (Net worth) instead of "Usable cash is $0: not enough to pay cash", and the cash way drops "There is
-+not this much cash." No figure of compute changed.
++With no account of cash you can use now (purchase/view.js `missingFor`: checking, savings or cash), the page names no
++cheapest way (the "Cheapest way to pay" tile and its green mark wait: paying cash might be it), the top card says "Add your
++accounts to see whether you could pay cash, and the cheapest way for you." ("bank accounts" when the plan holds others)
++with one 44 px row "Add them ›" (Net worth), the cushion line "Usable cash is $0: not enough to pay cash" is not drawn,
++and the cash way drops "There is not this much cash." No figure of compute changed.
 +
  ## Edge cases
  - No home: no line or refinance offered. No mortgage with a payment: no refinance. Not enough equity or cash: shown, not ranked.
  - The averages are national; a local agent's view replaces them.
 diff --git a/modules/property/renovation/view.js b/modules/property/renovation/view.js
-index e23ec97..5ed233f 100644
+index e23ec97..cbe61e6 100644
 --- a/modules/property/renovation/view.js
 +++ b/modules/property/renovation/view.js
 @@ -7,6 +7,7 @@ import { compute, PROJECTS, DEFAULTS, PREVIEWED, PREVIEW_KEYS } from "./compute.
@@ -164,11 +181,11 @@ index e23ec97..5ed233f 100644
  .rv-root .rv-risk { color: var(--warn); font-size: var(--fs-sm); }
  .rv-root .rv-off { opacity: .6; }
 +.rv-root .rv-miss { color: var(--text-2); }
-+.rv-root .rv-miss a { white-space: nowrap; }
++.rv-root .rv-way { display: flex; align-items: center; min-height: 44px; font-weight: 600; }
  `;
  
  export function render(page, ctx) {
-@@ -37,6 +40,8 @@ export function render(page, ctx) {
+@@ -37,9 +40,12 @@ export function render(page, ctx) {
    for (const k of PREVIEWED) if (blank(k)) g[k] = ask(PREVIEW_KEYS[k]);
    const d = compute(plan, { today: fmt.today(), previews: Object.fromEntries(PREVIEWED.map((k) => [k, g[k]?.value ?? null])) });
    const shown = new Set(d.previewed ?? []);
@@ -176,8 +193,24 @@ index e23ec97..5ed233f 100644
 +  const miss = missingFor(plan, fmt.today());
    const root = ui.h("div", { class: "rv-root" }, ui.h("style", {}, STYLE));
    page.append(root);
-   const best = d.ways.find((w) => w.id === d.best);
-@@ -57,13 +62,14 @@ export function render(page, ctx) {
+-  const best = d.ways.find((w) => w.id === d.best);
++  // while the cash is not known, no way is named cheapest: paying cash might be (e3-P4)
++  const best = miss.cash ? d.ways.find((w) => w.id === d.best) : null;
+   if (pending === WORKED) pending = best ? `Saved. The cheapest way to pay: ${best.label.toLowerCase()}.` : "Saved.";
+   if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
+   const keepOpen = worked; worked = false;
+@@ -51,19 +57,23 @@ export function render(page, ctx) {
+   root.append(ui.card(null, ui.row(
+     ui.stat("Adds to the home's value", money(d.valueAdded), `about ${pct(d.recoup)} of its ${money(d.cost)} cost`),
+     best ? ui.stat("Cheapest way to pay", best.label, best.id === "cash" ? "no interest at all" : `about ${money(best.today)} more than cash, in today's dollars`) : null,
+-  ), ui.h("p", {}, d.equityChange >= 0 ? `The home should gain about ${money(d.equityChange)} more than the project costs.` : `About ${money(-d.equityChange)} of the cost is for living with it rather than for the sale price; worth it if you will enjoy it for years.`)));
++  ), ui.h("p", {}, d.equityChange >= 0 ? `The home should gain about ${money(d.equityChange)} more than the project costs.` : `About ${money(-d.equityChange)} of the cost is for living with it rather than for the sale price; worth it if you will enjoy it for years.`),
++    // the one first step, as a 44 px row of its own (e3-P5)
++    miss.cash ? null : ui.h("p", { class: "muted small rv-miss" }, `Add your ${(plan.accounts ?? []).length ? "bank accounts" : "accounts"} to see whether you could pay cash, and the cheapest way for you.`),
++    miss.cash ? null : ui.h("a", { class: "rv-way", href: (plan.accounts ?? []).length ? "#/balance/net-worth?add=checking" : "#/balance/net-worth" }, "Add them \u203a")));
+ 
+-  root.append(ui.card("Ways to pay", ui.h("ul", { class: "rv-list" }, d.ways.map((w) => ui.h("li", { class: [w.id === d.best ? "rv-best" : "", w.fits ? "" : "rv-off"].join(" ").trim() || null },
++  root.append(ui.card("Ways to pay", ui.h("ul", { class: "rv-list" }, d.ways.map((w) => ui.h("li", { class: [best && w.id === d.best ? "rv-best" : "", w.fits || (w.id === "cash" && !miss.cash) ? "" : "rv-off"].join(" ").trim() || null },
      ui.h("div", { class: "rv-head" }, ui.h("span", {}, w.label), ui.h("span", {}, w.id === "cash" ? money(d.cost) + " now" : w.id === "refi" ? `${w.monthly >= 0 ? "+" : "−"}${money(Math.abs(w.monthly))} a month` : `${money(w.monthly)} a month`)),
      ui.h("div", { class: "rv-d" }, w.id === "cash" ? w.note : `${w.id === "refi" ? `${w.note.replace("the whole mortgage", `the whole ${money(d.mortgage.owed)} mortgage`)}. ${w.interest >= 0 ? `${money(w.interest)} more` : `${money(-w.interest)} less`} interest than keeping the mortgage as it is` : `${w.note}. ${money(w.interest)} of interest`}${w.fees ? ` and ${money(w.fees)} of costs` : ""}${w.taxSaved > 1 ? `, ${money(w.taxSaved)} back in tax` : w.taxSaved < -1 ? `, but ${money(-w.taxSaved)} less back in tax than the mortgage it replaces` : w.deductible && !d.itemizes ? " (deductible only if you itemize)" : ""}; ${w.today >= 0 ? `${money(w.today)} more` : `${money(-w.today)} less`} than cash in today's dollars.`),
      w.deductible && d.itemizes && w.deductibleShare < 0.995 ? ui.h("div", { class: "rv-d" }, w.id === "refi" ? `Only part of its interest is deductible: not on the closing costs rolled in${(d.mortgage.owed + d.cost) > (d.limit ?? 750000) ? `, nor on home debt past ${money(d.limit ?? 750000)}` : ""}.` : `Only the interest on the first ${money(d.limit ?? 750000)} of home debt is deductible, so about ${pct(w.deductibleShare)} of this line's.`) : null,
@@ -189,17 +222,17 @@ index e23ec97..5ed233f 100644
    const c = d.cushion;
    root.append(ui.card("Your emergency fund and your equity", ui.h("ul", {},
 -    ui.h("li", {}, c.after >= 0 ? `Paying cash leaves ${money(c.after)} of usable cash${c.monthsAfter !== null ? `, about ${fmt.monthsWords(c.monthsAfter)} of essential spending` : ""}${c.target ? ` (your target is ${money(c.target)})` : ""}.` : `Usable cash is ${money(c.now)}: not enough to pay cash${c.target ? `, and it is meant for emergencies (target ${money(c.target)})` : ""}.`),
-+    !miss.cash ? ui.h("li", { class: "rv-miss" }, "Add your accounts to see whether you could pay cash. ", ui.h("a", { href: "#/balance/net-worth" }, "Add them \u203a"))
++    !miss.cash ? null
 +    : ui.h("li", {}, c.after >= 0 ? `Paying cash leaves ${money(c.after)} of usable cash${c.monthsAfter !== null ? `, about ${fmt.monthsWords(c.monthsAfter)} of essential spending` : ""}${c.target ? ` (your target is ${money(c.target)})` : ""}.` : `Usable cash is ${money(c.now)}: not enough to pay cash${c.target ? `, and it is meant for emergencies (target ${money(c.target)})` : ""}.`),
      d.home ? ui.h("li", {}, `${d.home.name}: worth ${money(d.home.value)}, ${money(d.home.mortgage)} owed. Lenders usually lend up to ${pct(d.inputs.cltv)} of the value in all, so about ${money(d.home.borrowable)} could be borrowed against it.`) : ui.h("li", {}, "Add the home on Net worth (as Real estate) to see the equity you could borrow against."))));
  
    // The figures: the project first (what it is, its cost, what it adds), then the offers' rates and terms under "More details
 diff --git a/tests/ue-e3-home.test.mjs b/tests/ue-e3-home.test.mjs
 new file mode 100644
-index 0000000..79bdbcf
+index 0000000..b23dd0c
 --- /dev/null
 +++ b/tests/ue-e3-home.test.mjs
-@@ -0,0 +1,76 @@
+@@ -0,0 +1,98 @@
 +// tests/ue-e3-home.test.mjs -- batch ue, track e3, second part (your home pages, the home goal, life insurance's first view):
 +// the behaviour and the sentences this run changed. Every figure a compute gives is pinned elsewhere; here, the words.
 +import { test } from "node:test";
@@ -240,8 +273,29 @@ index 0000000..79bdbcf
 +  assert.doesNotMatch(t, /There is not this much usable cash/);
 +  assert.doesNotMatch(t, /Goals give way/);
 +  assert.match(t, /Add your income, spending and accounts to see whether it fits\. Add them ›/);
-+  assert.equal(P.root.querySelector(".pu-miss").querySelector("a").getAttribute("href"), "#/cashflow/income");
++  // (e3-P5) the one first step is a 44 px row of its own, not a link inside the sentence
++  assert.equal(P.root.querySelector(".pu-miss").querySelector("a"), null);
++  const way = P.root.querySelector(".pu-way");
++  assert.equal(way.getAttribute("href"), "#/cashflow/income");
++  assert.match(P.root.querySelector("style").textContent, /\.pu-root \.pu-way \{[^}]*min-height: 44px/);
 +  assert.equal(P.root.querySelectorAll(".pu-ok").length, 0);
++  // (e3-P13) the price is not a lone tile in a card of its own: it heads the card of the ways
++  const cards = P.root.all().filter((e) => e.tagName === "SECTION" && e.classList.contains("card") && !e.classList.contains("hero"));
++  assert.match(textOf(cards[0]), /^Three ways to buy it \$3,​?000 Price/);
++});
++
++test("e3-P4: a plan with accounts but no cash account (a home and its loan, a retirement account) is not told about its cash", () => {
++  const p = earner(); p.accounts = [{ id: "h", name: "House", type: "property", balance: 300000 }, { id: "m", name: "Mortgage", type: "mortgage", balance: 200000 }, { id: "r", name: "401(k)", type: "401k", balance: 50000 }];
++  const m = missingFor(p, T);
++  assert.equal(m.cash, false, "a home or a retirement account is no cash to pay with");
++  assert.equal(m.words, "your bank accounts"); assert.equal(m.href, "#/balance/net-worth?add=checking");
++  const t = draw(purchase, p, "property", "purchase").text();
++  assert.doesNotMatch(t, /There is not this much usable cash/);
++  assert.match(t, /Add your bank accounts to see whether it fits\. Add them ›/);
++  const r = draw(renovation, p, "property", "renovation").text();
++  assert.doesNotMatch(r, /Usable cash is \$0/);
++  assert.doesNotMatch(r, /Cheapest way to pay/, "no way named cheapest while the cash is not known");
++  assert.match(r, /Add your bank accounts to see whether you could pay cash, and the cheapest way for you\. Add them ›/);
 +});
 +
 +test("p3-purchase-empty-wrong: with income, spending and an account the page answers as before", () => {
@@ -273,7 +327,8 @@ index 0000000..79bdbcf
 +  const t = draw(renovation, emptyPlan(), "property", "renovation").text();
 +  assert.doesNotMatch(t, /Usable cash is \$0/);
 +  assert.doesNotMatch(t, /There is not this much cash\./);
-+  assert.match(t, /Add your accounts to see whether you could pay cash\. Add them ›/);
++  assert.match(t, /Add your accounts to see whether you could pay cash, and the cheapest way for you\. Add them ›/);
++  assert.doesNotMatch(t, /Cheapest way to pay/, "an empty plan's $0 of cash names no cheapest way (e3-P4)");
 +  assert.match(draw(renovation, earner(), "property", "renovation").text(), /Usable cash is \$9,000: not enough to pay cash|Paying cash leaves/);
 +});
 -- 

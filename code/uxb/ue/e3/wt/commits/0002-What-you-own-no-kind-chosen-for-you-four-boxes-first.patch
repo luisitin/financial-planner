@@ -1,4 +1,4 @@
-From 4665529 Mon Sep 17 00:00:00 2001
+From 0679bef Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 04:24:58 +0000
 Subject: [PATCH 02/13] What you own: no kind chosen for you, four boxes first
@@ -219,10 +219,10 @@ index b15e87e..56979ec 100644
    "balance/liquidity": {"plan":{"words":310,"figs":18,"boxes":2}},
    "balance/update": {"plan":{"boxes":10}},
 diff --git a/tests/ue-e3-own.test.mjs b/tests/ue-e3-own.test.mjs
-index 705726a..faf210f 100644
+index e0efd99..e67a9f4 100644
 --- a/tests/ue-e3-own.test.mjs
 +++ b/tests/ue-e3-own.test.mjs
-@@ -128,3 +128,65 @@ test("Net worth: a saved total is removed at once with Undo", () => {
+@@ -169,3 +169,65 @@ test("Net worth: a saved total is removed at once with Undo", () => {
    assert.deepEqual(P.plan.netWorthHistory.map((h) => h.date), ["2026-01-01", "2026-06-01"]);
    assert.match(P.text(), /The totals of 1\/1\/2026 are back\./);
  });

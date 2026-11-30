@@ -1,4 +1,4 @@
-From 3155970 Mon Sep 17 00:00:00 2001
+From 0a93302 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 00:04:01 +0000
 Subject: [PATCH 6/9] Career: remove at once with Undo, no pop-up

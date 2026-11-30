@@ -1,4 +1,4 @@
-From f0b18fb Mon Sep 17 00:00:00 2001
+From aacd986 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 23:28:00 +0000
 Subject: [PATCH 01/21] Bills says one figure with or without a bank file
@@ -15,15 +15,17 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
  CHANGELOG.md                               |   1 +
- modules/cashflow/recurring/README.md       |  16 +-
- modules/cashflow/recurring/compute.js      |  27 ++
- modules/cashflow/recurring/module.test.mjs |  45 ++-
- modules/cashflow/recurring/view.js         |  91 +++--
+ modules/cashflow/recurring/README.md       |  24 +-
+ modules/cashflow/recurring/compute.js      |  33 ++
+ modules/cashflow/recurring/module.test.mjs |  50 ++-
+ modules/cashflow/recurring/view.js         | 125 ++++--
+ tests/ue-e2-fix-bills.test.mjs             |  53 +++
  tests/ue-e2-invariance.json                | 446 +++++++++++++++++++++
  tests/ue-e2-invariance.mjs                 |  43 ++
  tests/ue-e2-invariance.test.mjs            |  17 +
- tests/ue-e2-month.test.mjs                 |  38 ++
- 9 files changed, 668 insertions(+), 56 deletions(-)
+ tests/ue-e2-month.test.mjs                 |  40 ++
+ 10 files changed, 769 insertions(+), 63 deletions(-)
+ create mode 100644 tests/ue-e2-fix-bills.test.mjs
  create mode 100644 tests/ue-e2-invariance.json
  create mode 100644 tests/ue-e2-invariance.mjs
  create mode 100644 tests/ue-e2-invariance.test.mjs
@@ -42,10 +44,10 @@ index 79bd403..19b963b 100644
  - [design:claude-b] Goals on the Life timeline and the monthly check-in say why and by when in plain words: "$20,000 by June 30. Behind: needs about $1,200 a month." and "$8,000 by October 1. Saving starts in December, once the emergency fund has one month in it." (the invented family's emergency fund and Japan trip), instead of "due" and "when its turn comes on Next best action".
  - [design:claude-b] Needs attention on a new phone says "Nothing to look at yet" with one "Set up my plan" button instead of four chores; with a plan, the top says "1 to fix now, 3 to check, 2 for when you have time" (the invented family), each row's label sits under its title, and "fix" is red like its dot.
 diff --git a/modules/cashflow/recurring/README.md b/modules/cashflow/recurring/README.md
-index 5bcbfc1..e67527d 100644
+index 5bcbfc1..9965312 100644
 --- a/modules/cashflow/recurring/README.md
 +++ b/modules/cashflow/recurring/README.md
-@@ -71,11 +71,17 @@ Simple first (`docs/OPTIONAL.md`; class C in the simple-first spec, row `cashflo
+@@ -71,11 +71,25 @@ Simple first (`docs/OPTIONAL.md`; class C in the simple-first spec, row `cashflo
  payments" + the six biggest, "N more bills").
  
  First view, top to bottom:
@@ -55,30 +57,39 @@ index 5bcbfc1..e67527d 100644
 -   bills to show or not.
 -2. The one filled button, only while there is no bank file (or nothing found and nothing typed): "Import a bank file".
 +1. The answer, the same with or without a bank file (usability batch ue, track e2, 2026-11-26): "$4,768 a month in regular
-+   bills" for the invented family, "$4,885" once its bank file is in. Regular bills = Expenses' must-pay bills (its
++   bills" for the invented family, the same once its bank file is in. Regular bills = Expenses' must-pay bills (its
 +   `essentialMonthly`: the live lines marked "I must pay this" and the required part of the payments counted from Debts)
 +   plus the charges the bank files show coming back that the plan does not hold yet (`d.inPlan`), each counted once
-+   (`billsOf()`, a pure helper beside `compute()`, which is unchanged). Spending you can change (eating out) is on
-+   Expenses and not counted here; the sentence names it. One sentence per case (`sentenceOf(d, bills, ...)`): empty;
-+   must-pay only (with or without a bank file); must-pay plus found; found only; nothing found; nothing marked must-pay.
-+   "Biggest first" lists every amount in the headline (typed lines open their form on Expenses, a debt payment opens
-+   Debts, a found charge says "from your bank") and ends "12 bills come to $4,885 a month."
++   (`billsOf()`, a pure helper beside `compute()`, which is unchanged). A found charge of a kind already typed on Expenses
++   ('Maybe part of "Electric, water, gas"' in the bank fold) may be inside that line, so it is not counted until the
++   person adds it or says it is not regular (`billsOf(d, exp, { maybe })`; e2-P5: "Tidewater Power $62" sat in the
++   headline beside "Electric, water, gas $260"); under the list: "3 more charges your bank shows ($117 a month) may
++   already be in these, so they are not counted". Decided (e2-G2): lines typed on Expenses that are not marked "I must pay
++   this" (streaming, the gym, eating out) are spending the person called changeable, so they are not counted even when they
++   come every month; the line under the list names them ('Not counted: "Eating out" and 3 more lines on Expenses, spending
++   you can change.', quoted: a name can hold "and"). One short sentence per case under the headline
++   (`sentenceOf(d, bills, ...)`, e2-P10: it was 41 words): empty; must-pay only (with or without a bank file); must-pay
++   plus found; found only; nothing found; nothing marked must-pay. With a bank file one line under it says the next bill
++   due ("Next due: Streamwell, $15.99, in 7 days."). "Biggest first" lists every amount in the headline (typed lines open
++   their form on Expenses, a debt payment opens Debts, a found charge says "from your bank") and ends "9 bills come to
++   $4,768 a month."
 +2. No filled button: with no bank file an outlined "Import a bank file". The empty page: filled "Type your bills"
 +   (Expenses), outlined "Import a bank file" (typing is the easy start on a phone).
  3. "What changed" (never folded, R9 item 3): an amber dot per line, one written sentence per kind (`changeSentence`):
     "Netflix went up from $15.49 to $17.99 in October." (with "Expenses still says $15.49 for it." and "Use $17.99 on
     Expenses" when it applies, or "Expenses already says $17.99 for it." once it has the new price), "New: Gym Co, $39 a month since October 3. A new bill?" with "Add to Expenses" and
 diff --git a/modules/cashflow/recurring/compute.js b/modules/cashflow/recurring/compute.js
-index 3c6d976..bdb7186 100644
+index 3c6d976..4f61c50 100644
 --- a/modules/cashflow/recurring/compute.js
 +++ b/modules/cashflow/recurring/compute.js
-@@ -262,3 +262,30 @@ export function changesOf(plan, detected, { today = null } = {}) {
+@@ -262,3 +262,36 @@ export function changesOf(plan, detected, { today = null } = {}) {
    changes.sort((a, b) => String(b.at).localeCompare(String(a.at)) || String(a.payee).localeCompare(String(b.payee)));
    return { changes, inPlan };
  }
 +
 +/**
-+ * billsOf(d, exp) -> { total, mustPay, foundTotal, rows: [{ kind: "typed" | "debt" | "found", id, name, monthly, r? }] }
++ * billsOf(d, exp, { maybe }) -> { total, mustPay, foundTotal, rows: [{ kind: "typed" | "debt" | "found", id, name, monthly, r? }],
++ *   maybe: [found rows], maybeTotal }
 + * The regular bills the plan knows, each counted once (usability batch ue, track e2, 2026-11-26: the headline is the same
 + * with or without a bank file). `d` is this page's compute(); `exp` is the Expenses page's compute() for the same day.
 + *   mustPay     Expenses' must-pay bills, as Expenses says them (exp.essentialMonthly): the live lines marked
@@ -86,11 +97,16 @@ index 3c6d976..bdb7186 100644
 + *   foundTotal  the charges the bank files show coming back (outgoing rows of d.detected) that the plan does not hold yet
 + *               (not in d.inPlan: not on Expenses, not paid on Debts), each at its usual month;
 + *   total       mustPay + foundTotal. `rows` lists every amount in it, so the list adds up to the headline.
++ *   maybe       the found charges that may already be inside a line typed on Expenses (`maybe(r)` true: the page's
++ *               'Maybe part of "Electric, water, gas"'): left out of the total until the person says (e2-P5: "Tidewater
++ *               Power $62" was counted beside "Electric, water, gas $260", which may hold it); maybeTotal their months.
 + * Pure; compute() is unchanged by it.
 + */
-+export function billsOf(d, exp) {
++export function billsOf(d, exp, { maybe = null } = {}) {
 +  const held = new Set((d?.inPlan ?? []).map((x) => x.key));
-+  const found = (d?.detected ?? []).filter((r) => r.amount < 0 && !held.has(r.key));
++  const out = (d?.detected ?? []).filter((r) => r.amount < 0 && !held.has(r.key));
++  const unsure = maybe ? out.filter((r) => maybe(r)) : [];
++  const found = out.filter((r) => !unsure.includes(r));
 +  const foundTotal = found.reduce((s, r) => s + r.monthly, 0);
 +  const mustPay = Number(exp?.essentialMonthly) || 0;
 +  const typed = (exp?.active ?? []).filter((x) => x.essential && x.monthly > 0).map((x) => ({ kind: "typed", id: x.id, name: x.name, monthly: x.monthly, period: x.period, amount: Number(x.amount) || 0, icon: x.icon }));
@@ -101,13 +117,19 @@ index 3c6d976..bdb7186 100644
 +  const rest = mustPay - typedSum - namedSum;
 +  const debts = rest > 0.005 ? [...named, { kind: "debt", id: "debts-rest", name: "Other loan payments", monthly: rest }] : named;
 +  const rows = [...typed, ...debts, ...found.map((r) => ({ kind: "found", id: r.key, name: r.payee, monthly: r.monthly, r }))].sort((a, b) => b.monthly - a.monthly);
-+  return { total: mustPay + foundTotal, mustPay, foundTotal, found: found.length, typed: typed.length, debts: debts.length, rows };
++  return { total: mustPay + foundTotal, mustPay, foundTotal, found: found.length, typed: typed.length, debts: debts.length, rows, maybe: unsure, maybeTotal: unsure.reduce((t, r) => t + r.monthly, 0) };
 +}
 diff --git a/modules/cashflow/recurring/module.test.mjs b/modules/cashflow/recurring/module.test.mjs
-index 7697f4d..6a84a6d 100644
+index 7697f4d..8ba41da 100644
 --- a/modules/cashflow/recurring/module.test.mjs
 +++ b/modules/cashflow/recurring/module.test.mjs
-@@ -218,17 +218,22 @@ if (OWN) {
+@@ -213,22 +213,30 @@ if (OWN) {
+   const firstView = (root) => { const skip = new Set(shut(root)); const walk = (n) => (!n.tagName ? n.data ?? "" : n.hidden ? "" : n.tagName === "DETAILS" && skip.has(n) ? textOf(n.children[0]) : n.childNodes.map(walk).join(" ")); return walk(root).replace(/\s+/g, " ").trim(); };
+   const buttons = (root, label) => root.all().filter((e) => e.tagName === "BUTTON" && textOf(e) === label);
+   const heroOf = (root) => root.all().find((e) => e.tagName === "SECTION" && e.className.includes("hero"));
+-  const { sentenceOf, changeSentence } = await import("./view.js");
++  const { sentenceOf, changeSentence, leftWords } = await import("./view.js");
+   const fmt = await import("../../../core/format.js");
    const money = (n) => fmt.money(n);
    const amount = (n) => fmt.money(n, "USD", undefined, Math.round(n * 100) % 100 ? 2 : 0);
  
@@ -129,8 +151,11 @@ index 7697f4d..6a84a6d 100644
 +    const b = (mustPay, found = 0, foundTotal = 0) => ({ mustPay, found, foundTotal, total: mustPay + foundTotal });
 +    assert.equal(sentenceOf(d0, b(0), { money }), "This page lists the bills that come back every month or year and says what they cost a month. Type your bills on Expenses, or bring in a file from your bank.");
 +    assert.equal(sentenceOf(d0, b(1500), { money, typedLines: 3 }), "The bills you must pay, from your Expenses page. Bring in a file from your bank and this page also finds the ones you forgot.");
-+    assert.equal(sentenceOf(d0, b(1500), { money, typedLines: 3, left: ["Eating out"] }), "The bills you must pay, from your Expenses page. Eating out is spending you can change, so it is not counted. Bring in a file from your bank and this page also finds the ones you forgot.");
-+    assert.equal(sentenceOf(d0, b(1500), { money, typedLines: 5, left: ["Eating out", "Weekend stuff", "Streaming"] }), "The bills you must pay, from your Expenses page. Eating out and 2 more are spending you can change, so they are not counted. Bring in a file from your bank and this page also finds the ones you forgot.");
++    // what is left out is said under the list, quoted (e2-P10, e2-P11: "Eating out and fun and 1 more")
++    assert.equal(leftWords(["Eating out"]), "Not counted: \"Eating out\" on Expenses, spending you can change.");
++    assert.equal(leftWords(["Eating out and fun", "Gym"]), "Not counted: \"Eating out and fun\" and \"Gym\" on Expenses, spending you can change.");
++    assert.equal(leftWords(["Eating out", "Weekend stuff", "Streaming"]), "Not counted: \"Eating out\" and 2 more lines on Expenses, spending you can change.");
++    assert.equal(leftWords([]), "");
 +    assert.equal(sentenceOf(bank, b(1500), { money, typedLines: 3 }), "The bills you must pay, from your Expenses page.");
 +    assert.equal(sentenceOf(bank, b(1500, 1, 39), { money, typedLines: 3 }), "The bills you must pay on Expenses, and 1 more your bank shows coming back ($39 a month), not on Expenses yet.");
 +    assert.equal(sentenceOf(bank, b(4768, 3, 117), { money, typedLines: 12 }), "The bills you must pay on Expenses, and 3 more your bank shows coming back ($117 a month), not on Expenses yet.");
@@ -141,7 +166,7 @@ index 7697f4d..6a84a6d 100644
    });
    test("one written sentence per case for the green line after Add to Expenses (R5, R7): no bill of that kind typed, one, two, more", async () => {
      const { addedWords } = await import("./view.js");
-@@ -254,13 +259,15 @@ if (OWN) {
+@@ -254,13 +262,15 @@ if (OWN) {
      const p = changesPlan();
      const { root } = await renderPage(VIEW, p, NOW);
      const hero = textOf(heroOf(root));
@@ -160,7 +185,7 @@ index 7697f4d..6a84a6d 100644
      for (const label of ["See or change each bill", "How this is worked out", "More on this"]) assert.ok(seen.includes(label), label);
      const outside = (b) => !shut(root).some((d) => d.all().includes(b));
      assert.equal(buttons(root, "Not a bill").filter(outside).length, 1, "outside the shut parts only the new line's (each row's is one tap away)");
-@@ -270,8 +277,8 @@ if (OWN) {
+@@ -270,8 +280,8 @@ if (OWN) {
      for (const d of root.all().filter((e) => e.tagName === "DETAILS")) assert.ok(d.dataset?.part, `a fold drawn by hand: ${textOf(d.children[0])}`);
      assert.equal(partOf(root, "each").querySelector(".fold-status").textContent, "3 not on Expenses", "Netflix, Gym Co and Verizon; the rent is (typed Rent, the same $1,500)");
      // Netflix went up from $15.49 to $17.99: the total counts the usual charge, and the row says the new price (the walk)
@@ -171,7 +196,7 @@ index 7697f4d..6a84a6d 100644
    });
    test("Add to Expenses on the new line writes one row and the line and its button are gone after; the green line says what it did, with Undo", async () => {
      const p = changesPlan();
-@@ -355,13 +362,13 @@ if (OWN) {
+@@ -355,13 +365,13 @@ if (OWN) {
      const { root } = await renderPage(VIEW, p, NOW);
      const t = firstView(root);
      assert.ok(!t.includes("What changed") && !t.includes("Add to Expenses") && !t.includes("Not a bill"), t);
@@ -189,7 +214,7 @@ index 7697f4d..6a84a6d 100644
  
    // ---------------------------------------------------------------- the critic's walk (2026-11-13): several taps on one visit
 diff --git a/modules/cashflow/recurring/view.js b/modules/cashflow/recurring/view.js
-index 9f78e73..7b94eec 100644
+index 9f78e73..f3bc539 100644
 --- a/modules/cashflow/recurring/view.js
 +++ b/modules/cashflow/recurring/view.js
 @@ -3,7 +3,8 @@
@@ -202,7 +227,7 @@ index 9f78e73..7b94eec 100644
  import { CATEGORIES, ROW_HOLDS } from "../expenses/compute.js";
  import { isGuess } from "../../../core/estimate/index.js";
  import { part, parts, rest, links } from "../../../core/ui/more.js";
-@@ -24,22 +25,30 @@ export const monthWord = (iso, today) => { const t = ymd(iso); if (!t) return St
+@@ -24,22 +25,44 @@ export const monthWord = (iso, today) => { const t = ymd(iso); if (!t) return St
  export const dayWord = (iso, today) => { const t = ymd(iso); if (!t) return String(iso ?? ""); return t.toLocaleDateString("en-US", String(iso).slice(0, 4) === String(today ?? "").slice(0, 4) ? { month: "long", day: "numeric" } : { month: "long", day: "numeric", year: "numeric" }); };
  
  /**
@@ -231,31 +256,53 @@ index 9f78e73..7b94eec 100644
 -    : "It takes two or three charges from the same payee to be sure. Import more months of your bank file, or type your bills on Expenses.";
 -  if (out === 1) return d.monthlyIn > 0 ? `Your bank files show one bill that comes back, and ${money(d.monthlyIn)} a month coming in.` : "Your bank files show one bill that comes back.";
 -  return d.monthlyIn > 0 ? `Your bank files show ${out} bills that come back, and ${money(d.monthlyIn)} a month coming in.` : `Your bank files show ${out} bills that come back.`;
-+export function sentenceOf(d, b, { money, left = [], typedLines = 0 } = {}) {
++export function sentenceOf(d, b, { money, typedLines = 0 } = {}) {
 +  const bank = d.total > 0;
 +  const n = b.found;
-+  const leftOut = left.length ? ` ${left.length === 1 ? `${left[0]} is spending you can change, so it is not counted.` : `${left[0]} and ${left.length - 1} more are spending you can change, so they are not counted.`}` : "";
++  // what is left out (spending you can change) is said under the list, beside its total (e2-P10: the sentence was 41 words)
 +  if (!bank && !typedLines) return "This page lists the bills that come back every month or year and says what they cost a month. Type your bills on Expenses, or bring in a file from your bank.";
-+  if (b.mustPay > 0.005 && n) return `The bills you must pay on Expenses, and ${n === 1 ? "1 more" : `${n} more`} your bank shows coming back (${money(b.foundTotal)} a month), not on Expenses yet.${leftOut}`;
-+  if (b.mustPay > 0.005) return `The bills you must pay, from your Expenses page.${leftOut}${bank ? "" : " Bring in a file from your bank and this page also finds the ones you forgot."}`;
++  if (b.mustPay > 0.005 && n) return `The bills you must pay on Expenses, and ${n === 1 ? "1 more" : `${n} more`} your bank shows coming back (${money(b.foundTotal)} a month), not on Expenses yet.`;
++  if (b.mustPay > 0.005) return `The bills you must pay, from your Expenses page.${bank ? "" : " Bring in a file from your bank and this page also finds the ones you forgot."}`;
 +  if (n) return n === 1 ? "One bill your bank shows coming back. It is not on Expenses yet." : `${n} bills your bank shows coming back. None is on Expenses yet.`;
 +  if (bank) return "It takes two or three charges from the same shop to be sure. Bring in more months from your bank, or mark your bills \"I must pay this\" on Expenses.";
 +  return "None of the lines on Expenses is marked \"I must pay this\" yet. Mark the bills you cannot skip, and they are counted here.";
++}
++/** Under the list: the lines on Expenses not counted, quoted (a name can hold "and": "Eating out and fun"; e2-P11). */
++export function leftWords(left) {
++  if (!left.length) return "";
++  const q = (x) => `"${x}"`;
++  return left.length === 1 ? `Not counted: ${q(left[0])} on Expenses, spending you can change.` : left.length === 2 ? `Not counted: ${q(left[0])} and ${q(left[1])} on Expenses, spending you can change.` : `Not counted: ${q(left[0])} and ${left.length - 1} more lines on Expenses, spending you can change.`;
  }
++/** Under the list: the found charges that may already be inside a typed line, kept out of the total (e2-P5). */
++export function maybeWords(b, money) {
++  const n = b.maybe?.length ?? 0;
++  if (!n) return "";
++  return `${n === 1 ? "1 more charge" : `${n} more charges`} your bank shows (${money(b.maybeTotal)} a month) may already be in these, so ${n === 1 ? "it is" : "they are"} not counted: see "Found in your bank files".`;
++}
++/** One line under the headline with a bank file: the next bill due (e2-P10: "due in 7 days" had left the first view). */
++export function nextWords(r, { amount, when }) { return r ? `Next due: ${r.payee}, ${amount(r.amount)}, ${when(r.next)}.` : ""; }
 +/** The headline: "$4,768 a month in regular bills." (one meaning on every page: ue-e2 item 9) */
 +export const headWords = (b, money, bank) => (b.total > 0.005 ? `${money(b.total)} a month in regular bills` : bank ? "No regular bills found yet" : "No must-pay bills yet");
  
  /**
   * The sentence of each line of What changed (one per case; module.test.mjs reads each):
-@@ -107,7 +116,6 @@ export function render(root, ctx) {
+@@ -105,9 +128,14 @@ export function render(root, ctx) {
+   const out = d.detected.filter((r) => r.amount < 0).sort((a, b) => b.monthly - a.monthly);
+   const income = d.detected.filter((r) => r.amount > 0).sort((a, b) => b.monthly - a.monthly);
    const typed = d.planned.filter((x) => x.kind === "expense" && x.state === "active").sort((a, b) => b.monthly - a.monthly);
++  // the bills typed on Expenses under one kind (before this tap): a found bill of that kind may already be inside one
++  // (a row of Get started's holds more kinds: "Eating out and fun" holds the streaming; a row that is still our guess takes
++  // a bill typed under one of its kinds off by itself, overview/guesses, so it is not named)
++  const holds = (x, c) => (CATEGORIES[x.category] ? x.category : "other") === c || (String(x.id).startsWith("setup-x-") && (ROW_HOLDS[x.category] ?? []).includes(c));
++  const kindNames = (c) => typed.filter((x) => holds(x, c) && !isGuess(plan, `expenses[${x.id}].amount`)).map((x) => x.name);
++  const mayHold = (r) => kindNames(billFrom(r).category);
    const typedIncome = d.planned.filter((x) => x.kind === "income" && x.state === "active");
    const notCounted = d.planned.filter((x) => x.state !== "active");
 -  const typedMonthly = typed.reduce((s, x) => s + x.monthly, 0);
    const held = new Map(d.inPlan.map((x) => [x.key, x]));
    const rises = new Map(d.changes.filter((c) => c.kind === "up").map((c) => [c.key, c]));
    if (visit.route !== ctx.route) { visit.route = ctx.route; visit.by.clear(); }
-@@ -116,22 +124,28 @@ export function render(root, ctx) {
+@@ -116,22 +144,33 @@ export function render(root, ctx) {
    const okLine = said ? ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: (r) => { visit.by.delete(said.key); pending = { text: ui.undoneWords(r, said.undone), at: said.at }; } } : {}) : null;
    const say = (at) => (text) => { pending = { text, at }; };
  
@@ -265,7 +312,9 @@ index 9f78e73..7b94eec 100644
 +  // (ue-e2 item 1: the same headline with or without a bank file; item 9: "regular bills" means the must-pay bills on Expenses
 +  // plus the charges the bank shows coming back that the plan does not hold yet)
 +  const exp = expensesOf(plan, { today });
-+  const bills = billsOf(d, exp);
++  // a found charge of a kind already typed on Expenses may be inside that line: out of the headline until the person says
++  // (the same test as the fold's 'Maybe part of "Electric, water, gas"', mayHold below; e2-P5)
++  const bills = billsOf(d, exp, { maybe: (r) => mayHold(r).length > 0 });
 +  const left = (exp.active ?? []).filter((x) => !x.essential && x.monthly > 0).sort((x, y) => y.monthly - x.monthly).map((x) => x.name);
 +  const typedLines = (exp.active ?? []).length;
 +  if (!d.total && !typedLines) {
@@ -281,22 +330,38 @@ index 9f78e73..7b94eec 100644
    }
    const bank = d.total > 0;
 -  const shown = bank && out.length;   // the list is the bills found in the bank files; else the bills typed on Expenses
++  const when = (iso) => { const n = iso ? Math.round((ymd(iso) - ymd(today)) / 864e5) : null; return n === null ? "" : n === 0 ? "due today" : n === 1 ? "due tomorrow" : n > 1 && n <= 14 ? `due in ${n} days` : `next ${dayWord(iso, today)}`; };
++  const soonest = bank ? out.filter((r) => !r.missed && r.next && String(r.next) >= today).sort((x, y) => String(x.next).localeCompare(String(y.next)))[0] : null;
    root.append(ui.h("section", { class: "card accent hero" },
 -    ui.h("h1", {}, shown ? `${whole(d.monthlyOut)} a month in regular bills and payments` : bank ? "No regular bills found yet" : `${whole(typedMonthly)} a month in regular bills and payments`),
 -    ui.h("p", { class: "lede" }, sentenceOf(d, { money: whole, typedBills: typed.length })),
 -    // the one filled button: bring in a bank file, while there is none (or nothing was found and nothing typed)
 -    !bank || (!out.length && !typed.length) ? ui.row(ui.h("a", { class: "btn", href: "#/transactions/import" }, "Import a bank file")) : null));
 +    ui.h("h1", {}, headWords(bills, whole, bank)),
-+    ui.h("p", { class: "lede" }, sentenceOf(d, bills, { money: whole, left, typedLines })),
++    ui.h("p", { class: "lede" }, sentenceOf(d, bills, { money: whole, typedLines })),
++    soonest ? ui.h("p", { class: "small" }, nextWords(soonest, { amount, when: (iso) => when(iso).replace(/^due /, "").replace(/^next /, "on ") })) : null,
 +    // no bank file yet: the second way, outlined (nothing on this page has to be done)
 +    !bank ? ui.row(ui.h("a", { class: "btn secondary", href: "#/transactions/import" }, "Import a bank file")) : null));
  
    // where the green line goes: in the card or part the tap was in, if it is still drawn; else right under the answer
    const lines = bank ? [...d.missed.map((r) => ({ kind: "missed", key: r.key, payee: r.payee, at: r.next, r })), ...d.changes] : [];
-@@ -204,10 +218,10 @@ export function render(root, ctx) {
+@@ -144,11 +183,6 @@ export function render(root, ctx) {
+   // ---------------------------------------------------------------- the taps
+   const byKey = new Map(d.detected.map((r) => [r.key, r]));
+   const labelOf = (c) => CATEGORIES[c]?.label ?? CATEGORIES.other.label;
+-  // the bills typed on Expenses under one kind (before this tap): a found bill of that kind may already be inside one
+-  // (a row of Get started's holds more kinds: "Eating out and fun" holds the streaming; a row that is still our guess takes
+-  // a bill typed under one of its kinds off by itself, overview/guesses, so it is not named)
+-  const holds = (x, c) => (CATEGORIES[x.category] ? x.category : "other") === c || (String(x.id).startsWith("setup-x-") && (ROW_HOLDS[x.category] ?? []).includes(c));
+-  const kindNames = (c) => typed.filter((x) => holds(x, c) && !isGuess(plan, `expenses[${x.id}].amount`)).map((x) => x.name);
+   const addButton = (r, where) => ui.button("Add to Expenses", () => {
+     const rise = rises.get(r.key) ?? null;
+     const row = billFrom(r, rise);
+@@ -203,11 +237,10 @@ export function render(root, ctx) {
+   }
  
    // ---------------------------------------------------------------- the six biggest bills, then "N more bills"
-   const when = (iso) => { const n = iso ? Math.round((ymd(iso) - ymd(today)) / 864e5) : null; return n === null ? "" : n === 0 ? "due today" : n === 1 ? "due tomorrow" : n > 1 && n <= 14 ? `due in ${n} days` : `next ${dayWord(iso, today)}`; };
+-  const when = (iso) => { const n = iso ? Math.round((ymd(iso) - ymd(today)) / 864e5) : null; return n === null ? "" : n === 0 ? "due today" : n === 1 ? "due tomorrow" : n > 1 && n <= 14 ? `due in ${n} days` : `next ${dayWord(iso, today)}`; };
 -  const foundRow = (r) => ui.h("li", {},
 +  const foundRow = (r, mark = false) => ui.h("li", {},
      ui.h("span", { class: "ic" }, r.icon ?? "🔁"),
@@ -306,7 +371,7 @@ index 9f78e73..7b94eec 100644
      ui.h("span", { class: "st amount" }, ui.h("div", {}, amount(r.monthly)), ui.h("div", { class: "muted small" }, "a month")));
    // each typed row opens where it is changed: its own form on Expenses, with a way back here
    const typedRow = (x) => ui.h("li", { role: "link", tabindex: "0", style: { cursor: "pointer" },
-@@ -217,10 +231,20 @@ export function render(root, ctx) {
+@@ -217,10 +250,23 @@ export function render(root, ctx) {
      ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, x.name), ui.h("div", { class: "d" }, x.period === "monthly" ? x.periodLabel.toLowerCase() : `${whole(-x.amount)} ${x.periodLabel.toLowerCase()}`)),
      ui.h("span", { class: "st amount" }, ui.h("div", {}, whole(x.monthly)), ui.h("div", { class: "muted small" }, "a month"), ui.h("div", { class: "muted small" }, "Edit ›")));
    const notCountedLine = () => notCounted.length ? ui.h("p", { class: "muted small" }, `Not counted: ${notCounted.map((x) => `${x.name} (${x.state === "ended" ? `ended ${dayWord(x.endDate, today)}` : `starts ${dayWord(x.startDate, today)}`})`).join(", ")}.`) : null;
@@ -324,17 +389,20 @@ index 9f78e73..7b94eec 100644
 +  const billRow = (x) => x.kind === "found" ? foundRow(x.r, true) : x.kind === "debt" ? debtRow(x) : typedRow(plannedOf.get(x.id) ?? { id: x.id, name: x.name, period: "monthly", periodLabel: "Every month", amount: -x.amount, monthly: x.monthly });
 +  if (bills.rows.length) root.append(ui.card("Biggest first", ...rest(ctx, { id: "bills", items: bills.rows, row: billRow, noun: "bills", one: "bill", list: "page-list" }),
 +    ui.h("p", { class: "muted small" }, `${bills.rows.length === 1 ? "1 bill comes" : `${bills.rows.length} bills come`} to ${whole(bills.total)} a month.`),
++    // what is not in that total, beside it (e2-P10, e2-P5)
++    left.length ? ui.h("p", { class: "muted small" }, leftWords(left)) : null,
++    bills.maybe.length ? ui.h("p", { class: "muted small" }, maybeWords(bills, whole)) : null,
      notCountedLine(),
 -    ui.row(ui.h("a", { class: "btn secondary", href: "#/cashflow/expenses" }, "Change these on Expenses"))));
 +    typed.length ? ui.row(ui.h("a", { class: "btn secondary", href: "#/cashflow/expenses" }, "Change these on Expenses")) : null));
  
    // ---------------------------------------------------------------- one tap away
    const accountName = (id) => (plan.accounts ?? []).find((a) => a.id === id)?.name ?? "a loan";
-@@ -253,8 +277,10 @@ export function render(root, ctx) {
+@@ -253,8 +299,10 @@ export function render(root, ctx) {
        ui.row(typed.length ? ui.h("a", { class: "btn secondary", href: "#/cashflow/expenses" }, "Change these on Expenses") : null,
          typedIncome.length ? ui.h("a", { class: "btn secondary", href: "#/cashflow/income" }, "Change what comes in") : null)] } : null;
  
-+  const meaning = ui.h("p", {}, `${whole(bills.total)} a month: the bills you marked "I must pay this" on Expenses and the payments you must make on your debts (${whole(bills.mustPay)}, the must-pay figure Expenses shows)${bills.found ? `, plus ${bills.found} more your bank shows coming back that are not on Expenses or Debts yet (${whole(bills.foundTotal)})` : ""}. A bill on both is counted once. Spending you can change, such as eating out, is on Expenses but not counted here.`);
++  const meaning = ui.h("p", {}, `${whole(bills.total)} a month: the bills you marked "I must pay this" on Expenses and the payments you must make on your debts (${whole(bills.mustPay)}, the must-pay figure Expenses shows)${bills.found ? `, plus ${bills.found} more your bank shows coming back that are not on Expenses or Debts yet (${whole(bills.foundTotal)})` : ""}. A bill on both is counted once${bills.maybe.length ? `, and a charge that may already be inside a line on Expenses is not counted until you add it or say it is not regular` : ""}. Spending you can change, such as eating out, is on Expenses but not counted here, even when it comes every month.`);
    const howPart = { id: "how", kind: "how", body: () => (bank ? [
 -    ui.h("p", {}, `Going out: ${whole(d.monthlyOut)} a month from ${out.length} bill${out.length === 1 ? "" : "s"}. Each bill's usual charge (the middle one of its charges) is made into a month: every week times 52 and divided by 12, every two weeks times 26 and divided by 12, twice a month times 2, every three months divided by 3, once a year divided by 12.`),
 +    meaning,
@@ -342,7 +410,7 @@ index 9f78e73..7b94eec 100644
      income.length ? ui.h("p", {}, `Coming in: ${whole(d.monthlyIn)} a month, worked out the same way: ${income.map((r) => `${r.payee}, ${amount(r.amount)} ${r.cadenceLabel}`).join("; ")}.`) : null,
      ui.h("p", {}, "A regular payment is the same payee in the same account at least three times (twice when the amount is the same and it comes every month or less often), with steady gaps: every week is 5 to 9 days apart, every two weeks 12 to 16, twice a month 13 to 17, every month 26 to 35, every three months 80 to 100, once a year 340 to 390. Transfers between your accounts are left out, and so are shops whose amounts change a lot."),
      ui.h("p", {}, "Went up: the newest charge is at least $1 and at least 5% more than the middle of the three before it, and those three were steady (a power bill that moves with the season is not called a rise). The line stays until the new price is the usual one."),
-@@ -262,7 +288,8 @@ export function render(root, ctx) {
+@@ -262,7 +310,8 @@ export function render(root, ctx) {
      ui.h("p", {}, "On Expenses: a bill you added from here, a bill on Expenses with a word of the same name, a loan payment on Debts, or a bill on Expenses of the same kind that costs the same a month (within $1 or 5%)."),
      d.hidden.length ? ui.h("p", { class: "muted small" }, `Not counted: ${d.hidden.length} payee${d.hidden.length === 1 ? "" : "s"} you hid.`) : null,
    ] : [
@@ -352,6 +420,65 @@ index 9f78e73..7b94eec 100644
      typedIncome.length ? ui.h("p", {}, `Coming in, typed on Income: ${typedIncome.map((x) => `${x.name}, ${whole(x.amount)} ${x.periodLabel.toLowerCase()}`).join("; ")}.`) : null,
      typedIncome.length ? ui.row(ui.h("a", { class: "btn secondary", href: "#/cashflow/income" }, "Change what comes in")) : null,
      ui.h("p", {}, "Import a bank file and this page also finds the payments you did not type, says when each is due, and tells you when one goes up, a new one starts or one looks missed."),
+diff --git a/tests/ue-e2-fix-bills.test.mjs b/tests/ue-e2-fix-bills.test.mjs
+new file mode 100644
+index 0000000..e8b4d45
+--- /dev/null
++++ b/tests/ue-e2-fix-bills.test.mjs
+@@ -0,0 +1,53 @@
++// tests/ue-e2-fix-bills.test.mjs -- usability batch ue, track e2, critics' round: Bills' headline and first view.
++// e2-P5: a charge the bank shows that may already be inside a line typed on Expenses ('Maybe part of "Electric, water, gas"')
++// is kept out of the headline until the person says, and said under the list. e2-P10: the sentence under the headline is
++// short; what is not counted sits beside the list's total; with a bank file the next bill due is one line under the headline.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { renderPage, textOf } from "../qa/fixtures/fake-dom.mjs";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { withBankLines } from "../qa/fixtures/bank-lines.mjs";
++
++const T = "2026-11-16";
++const url = new URL("../modules/cashflow/recurring/view.js", import.meta.url).href;
++const heroOf = (root) => root.all().find((e) => e.tagName === "SECTION" && e.className.includes("hero"));
++// the family with a power bill the bank shows every month, beside "Electric, water, gas" typed on Expenses
++const withPower = () => {
++  const p = withBankLines(familyPlan(T), 3);
++  const chk = p.accounts.find((a) => a.type === "checking");
++  for (let m = 5; m <= 11; m++) p.transactions.push({ id: `pw-${m}`, date: `2026-${String(m).padStart(2, "0")}-10`, amount: -62, payee: "Tidewater Power", rawPayee: "TIDEWATER POWER CO", accountId: chk.id, category: "utilities", tags: [], note: "" });
++  return p;
++};
++
++test("billsOf (e2-P5): a found charge that may be inside a typed line is out of the total, listed as maybe", async () => {
++  const { billsOf } = await import("../modules/cashflow/recurring/compute.js");
++  const d = { inPlan: [], detected: [{ key: "a", payee: "Tidewater Power", amount: -62, monthly: 62 }, { key: "b", payee: "Gym", amount: -39, monthly: 39 }] };
++  const exp = { essentialMonthly: 1000, active: [{ id: "e", name: "Electric", essential: true, monthly: 1000, amount: 1000 }], fromDebts: [] };
++  const all = billsOf(d, exp);
++  assert.equal(all.total, 1101);
++  const b = billsOf(d, exp, { maybe: (r) => r.payee === "Tidewater Power" });
++  assert.equal(b.total, 1039);
++  assert.deepEqual(b.maybe.map((r) => r.payee), ["Tidewater Power"]);
++  assert.equal(b.maybeTotal, 62);
++  assert.equal(b.found, 1);
++  assert.ok(Math.abs(b.rows.reduce((s, r) => s + r.monthly, 0) - b.total) < 0.01, "the list still adds up to the headline");
++});
++
++test("Bills (e2-P5, e2-P10): the power bill that may be in 'Electric, water, gas' is not counted twice; short sentence; next due", async () => {
++  const { maybeWords, nextWords } = await import("../modules/cashflow/recurring/view.js");
++  const money = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
++  assert.equal(maybeWords({ maybe: [{}], maybeTotal: 62 }, money), "1 more charge your bank shows ($62 a month) may already be in these, so it is not counted: see \"Found in your bank files\".");
++  assert.equal(nextWords({ payee: "Gym", amount: -39, next: "2026-11-19" }, { amount: (n) => money(Math.abs(n)), when: () => "in 3 days" }), "Next due: Gym, $39, in 3 days.");
++  const plain = await renderPage(url, familyPlan(T), T);
++  const r = await renderPage(url, withPower(), T);
++  const h1 = (x) => textOf(heroOf(x.root).children.find((c) => c.tagName === "H1"));
++  assert.equal(h1(r), h1(plain), "the same headline: Tidewater Power is not added on top of Electric, water, gas");
++  const hero = textOf(heroOf(r.root));
++  assert.ok(hero.split(/\s+/).length <= 30, `a short first view: ${hero}`);
++  assert.match(hero, /Next due: [^,]+, \$[\d,.]+, (today|tomorrow|in \d+ days|on \w+ \d+)\./);
++  assert.ok(!hero.includes("spending you can change"), "said under the list instead");
++  const t = r.text();
++  assert.match(t, /\d+ bills come to \$[\d,]+ a month\. Not counted: "Eating out" and \d+ more lines on Expenses, spending you can change\. \d+ more charges? your bank shows/);
++  const list = t.slice(t.indexOf("Biggest first"), t.indexOf("bills come to"));
++  assert.ok(!list.includes("Tidewater Power"), "not a row of the headline's list");
++});
 diff --git a/tests/ue-e2-invariance.json b/tests/ue-e2-invariance.json
 new file mode 100644
 index 0000000..7428fec
@@ -878,10 +1005,10 @@ index 0000000..530ce92
 +});
 diff --git a/tests/ue-e2-month.test.mjs b/tests/ue-e2-month.test.mjs
 new file mode 100644
-index 0000000..042bc6c
+index 0000000..1a69939
 --- /dev/null
 +++ b/tests/ue-e2-month.test.mjs
-@@ -0,0 +1,38 @@
+@@ -0,0 +1,40 @@
 +// tests/ue-e2-month.test.mjs -- usability batch ue, track e2 (2026-11-26): Your month's other pages lead with one sentence
 +// that answers, then the figures. One block per item; the words each page now says are pinned here.
 +import { test } from "node:test";
@@ -913,7 +1040,9 @@ index 0000000..042bc6c
 +  const h1 = (r) => textOf(heroOf(r.root).children.find((c) => c.tagName === "H1"));
 +  assert.equal(h1(before), "$4,768 a month in regular bills");
 +  assert.ok(/^\$4,[78]\d\d a month in regular bills$/.test(h1(after)), h1(after));
-+  assert.ok(textOf(heroOf(before.root)).includes("The bills you must pay, from your Expenses page. Eating out and 3 more are spending you can change, so they are not counted."), textOf(heroOf(before.root)));
++  assert.ok(textOf(heroOf(before.root)).includes("The bills you must pay, from your Expenses page."), textOf(heroOf(before.root)));
++  // what is left out is said under the list, beside its total (e2-P10)
++  assert.ok(before.text().includes("Not counted: \"Eating out\" and 3 more lines on Expenses, spending you can change."), before.text());
 +  assert.ok(before.text().includes("Mortgage payment"), "the mortgage is in the list");
 +  assert.ok(after.text().includes("Mortgage payment"), "and still with a bank file");
 +  const empty = await renderPage(url("recurring"), emptyPlan(), T);

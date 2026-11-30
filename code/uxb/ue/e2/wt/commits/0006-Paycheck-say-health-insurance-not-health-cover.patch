@@ -1,4 +1,4 @@
-From cf4de98 Mon Sep 17 00:00:00 2001
+From 60938b8 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 23:55:41 +0000
 Subject: [PATCH 06/21] Paycheck: say health insurance, not health cover
@@ -10,22 +10,25 @@ Agent: claude-b
 Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
- modules/cashflow/paycheck/view.js | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
+ modules/cashflow/paycheck/view.js | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
 
 diff --git a/modules/cashflow/paycheck/view.js b/modules/cashflow/paycheck/view.js
-index cf08e2a..9dc423a 100644
+index 177b27b..a15a531 100644
 --- a/modules/cashflow/paycheck/view.js
 +++ b/modules/cashflow/paycheck/view.js
-@@ -156,7 +156,7 @@ export function render(page, ctx) {
+@@ -165,8 +165,9 @@ export function render(page, ctx) {
    }
    // the notes the page has for the household (W-4s, local tax, bonuses, assumed paychecks): one tap away, said in full
    const how = parts(ctx, { id: "how", kind: "how", body: () => [
 -    ui.h("p", {}, "Take-home is the pay on each paycheck, less what comes out before tax (401(k), health cover and the like), the taxes payroll takes (federal income tax, Social Security, Medicare and your state's), and what comes out after tax. A month is the year's take-home divided by 12."),
+-    ...d.notes.map((n) => ui.h("p", {}, n)),
 +    ui.h("p", {}, "Take-home is the pay on each paycheck, less what comes out before tax (401(k), health insurance and the like), the taxes payroll takes (federal income tax, Social Security, Medicare and your state's), and what comes out after tax. A month is the year's take-home divided by 12."),
-     ...d.notes.map((n) => ui.h("p", {}, n)),
++    // a note that names the fold by its old title says the one on the page (e2-P6)
++    ...d.notes.map((n) => ui.h("p", {}, d.people.reduce((t, p) => t.split(`"${w4Title(p.name)}"`).join(ownFold(p, d.people.length)), n))),
    ] });
    if (how) root.append(how);
+   const deeper = links(ctx, [
 -- 
 2.43.0
 

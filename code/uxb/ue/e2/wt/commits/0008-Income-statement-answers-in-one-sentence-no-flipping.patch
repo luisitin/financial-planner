@@ -1,4 +1,4 @@
-From 2cbf366 Mon Sep 17 00:00:00 2001
+From c0fa8d4 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 04:23:51 +0000
 Subject: [PATCH 08/21] Income statement answers in one sentence; no flipping
@@ -170,7 +170,7 @@ index e672c10..5fbddf6 100644
 +  return side === "in" ? `Your bank shows ${money(Math.abs(diff))} a month ${way} coming in than your plan says.` : `You spend ${money(Math.abs(diff))} a month ${way} than your plan says.`;
 +}
 diff --git a/tests/ue-e2-month-b.test.mjs b/tests/ue-e2-month-b.test.mjs
-index 90d0482..8620ade 100644
+index 8726f2e..5f4719e 100644
 --- a/tests/ue-e2-month-b.test.mjs
 +++ b/tests/ue-e2-month-b.test.mjs
 @@ -63,3 +63,29 @@ test("Forecast (6): chart labels: the lowest label stays inside the chart wherev

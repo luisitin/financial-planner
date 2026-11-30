@@ -1,4 +1,4 @@
-From 3acd36b Mon Sep 17 00:00:00 2001
+From ad623d4 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 05:26:25 +0000
 Subject: [PATCH 12/21] Bills: the bank fold holds only what needs a decision
@@ -12,10 +12,10 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
  CHANGELOG.md                               |  1 +
- modules/cashflow/recurring/README.md       |  8 ++++++
+ modules/cashflow/recurring/README.md       | 12 ++++++--
  modules/cashflow/recurring/module.test.mjs | 10 +++----
- modules/cashflow/recurring/view.js         | 33 +++++++++-------------
- 4 files changed, 27 insertions(+), 25 deletions(-)
+ modules/cashflow/recurring/view.js         | 34 +++++++++-------------
+ 4 files changed, 30 insertions(+), 27 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
 index 01a04b2..d9f09b0 100644
@@ -30,42 +30,60 @@ index 01a04b2..d9f09b0 100644
  - [design:claude-b] Budget with no bank file opens with the start: "Give each kind of spending a limit." / "Your Expenses page has 12 kinds of spending, $5,826 a month. Start from those and change any." for the invented family, then "Use these as my budget" and, outlined, "Import a bank file instead"; an envelope that is over reads "$312 over" in red instead of "-$312 left" beside an amber pill, unsorted spending reads "Not sorted yet" with "Sort it", and the "Spending fast" note shows only beside a fast envelope.
  - [design:claude-b] Income statement answers in one sentence: "In a typical month you keep $2,125." / "$4,571 comes in and $2,446 goes out, from your last 6 full months of bank files." for the invented family with a bank file; the four totals are one tap away; plan versus real is said in words ("Your bank shows $6,827 a month less coming in than your plan says.") instead of signs that meant bad in one row and good in the next; months say "kept $2,454" with an accent bar for money in and a grey one for money out (red only for a month that ends short), and "2 not sorted" instead of "2 unfiled".
 diff --git a/modules/cashflow/recurring/README.md b/modules/cashflow/recurring/README.md
-index e67527d..30d27ac 100644
+index 9965312..ead492e 100644
 --- a/modules/cashflow/recurring/README.md
 +++ b/modules/cashflow/recurring/README.md
-@@ -181,3 +181,11 @@ A transaction the person left out of the totals on the Transactions page (a purc
+@@ -106,7 +106,7 @@ One tap away (`parts()`, one card):
+ 
+ | part | kind and title | holds | status |
+ |---|---|---|---|
+-| `each` | own, "See or change each bill" (pinned) | every found payment (records: amount, cadence, last date, times so far, kind; where it is in the plan: "On Expenses as Netflix ›", "Looks like Rent on Expenses ›", "Paid on Debts: Car loan", 'Maybe part of "Streaming" on Expenses', "Maybe counted under Subscriptions on Expenses", "Not on Expenses yet"; "Add to Expenses" and "Not a bill" / "Not regular"), then the bills and pay typed on Expenses and Income | "3 not on Expenses" or "14 found" |
++| `each` | own, "See or change each bill" (pinned) | every found payment (records: amount, cadence, last date, times so far, kind; where it is in the plan: "On Expenses as Netflix ›", "Looks like Rent on Expenses ›", "Paid on Debts: Car loan", 'Maybe part of "Streaming" on Expenses', "Maybe counted under Subscriptions on Expenses", "Not on Expenses yet"; "Add to Expenses" and "Not a regular bill" / "Not regular pay"), then the bills and pay typed on Expenses and Income | "3 not on Expenses" or "14 found" |
+ | `how` | how, "How this is worked out" | the monthly sums, how a bill is found, the rules for went up, new, looks missed and on Expenses, what is hidden | - |
+ | `hidden` | item, "Payees you hid" (shared with Subscriptions) | each hidden payee with "Put back" | "2 payees" |
+ 
+@@ -126,7 +126,7 @@ shows none.
+ 
+ Builder's choices (beyond the formulas above): missed lines moved into "What changed" (one amber card, not two); found
+ pay is not in "Biggest first" (the page answers "Which bills come every month?"); its sum is in the sentence and in "How
+-this is worked out", each paycheck in "See or change each bill" with "Not regular". Found bills are read-only on the first
++this is worked out", each paycheck in "Found in your bank files" with "Not regular pay". Found bills are read-only on the first
+ view; "Add to Expenses" and "Not a bill" on every row are one tap away, as the spec's "On request" says. The rows show each
+ bill's median charge, as the headline sums them; a bill that went up says its new price in its line.
+ 
+@@ -189,3 +189,11 @@ A transaction the person left out of the totals on the Transactions page (a purc
  one-time thing left out of reports) is not read when looking for bills that repeat (`compute` passes ledger
  `counted(plan)` to `detectRecurring`): a bill that is paid back is no bill to expect. With none marked the lines read are
  the plan's own list (`tests/left-out.test.mjs`).
 +
 +## The fold and the method, shorter (ue-e2 item 10, p2-recurring-fold-length, 2026-11-30)
 +"See or change each bill" is now "Found in your bank files": only the payments found in the bank files, each with "Add to
-+Expenses" and "Not regular" (one word for a bill and for pay). The bills typed on Expenses are already rows of "Biggest
++Expenses" and "Not a regular bill" ("Not regular pay" on a deposit: e2-P11; it was one word, "Not regular", for both). The bills typed on Expenses are already rows of "Biggest
 +first"; the pay typed on Income is on Income. "How this is worked out" says the method in three sentences; the full rules
 +(gaps of 5 to 9, 12 to 16, 13 to 17, 26 to 35, 80 to 100 and 340 to 390 days; a rise of at least $1 and 5% over the middle
 +of three steady charges; matching to Expenses by name, by Debts, or by the same kind within $1 or 5%) stay in compute.js
 +and this README, and the part links to All our methods and sources.
 diff --git a/modules/cashflow/recurring/module.test.mjs b/modules/cashflow/recurring/module.test.mjs
-index 6a84a6d..f4a79c5 100644
+index 8ba41da..a0a90fe 100644
 --- a/modules/cashflow/recurring/module.test.mjs
 +++ b/modules/cashflow/recurring/module.test.mjs
-@@ -265,12 +265,12 @@ if (OWN) {
+@@ -268,12 +268,12 @@ if (OWN) {
      assert.ok(hero.includes("The bills you must pay on Expenses, and 3 more your bank shows coming back ($104 a month), not on Expenses yet."), hero);
      const seen = firstView(root);
      assert.ok(seen.includes("What changed Netflix went up from $15.49 to $17.99 in October. New: Gym Co"), seen);
 -    assert.ok(seen.includes("New: Gym Co, $39 a month since October 3. A new bill? Add to Expenses Not a bill"), seen);
-+    assert.ok(seen.includes("New: Gym Co, $39 a month since October 3. A new bill? Add to Expenses Not regular"), seen);   // one word for bills and pay (ue-e2 item 10)
++    assert.ok(seen.includes("New: Gym Co, $39 a month since October 3. A new bill? Add to Expenses Not a regular bill"), seen);   // its own word for a bill (e2-P11)
      assert.ok(seen.includes("How to ask for a lower price"), "a bill went up: the way to ask for less is right there");
      assert.ok(seen.includes("Biggest first 🧾 Rent every month $1,500 a month Edit ›"), seen);   // the typed rent, once (ue-e2)
 -    for (const label of ["See or change each bill", "How this is worked out", "More on this"]) assert.ok(seen.includes(label), label);
 +    for (const label of ["Found in your bank files", "How this is worked out", "More on this"]) assert.ok(seen.includes(label), label);
      const outside = (b) => !shut(root).some((d) => d.all().includes(b));
 -    assert.equal(buttons(root, "Not a bill").filter(outside).length, 1, "outside the shut parts only the new line's (each row's is one tap away)");
-+    assert.equal(buttons(root, "Not regular").filter(outside).length, 1, "outside the shut parts only the new line's (each row's is one tap away)");
++    assert.equal(buttons(root, "Not a regular bill").filter(outside).length, 1, "outside the shut parts only the new line's (each row's is one tap away)");
      assert.equal(buttons(root, "Add to Expenses").filter(outside).length, 1, "and one Add to Expenses: the new line's");
      const filled = root.all().filter((e) => (e.tagName === "BUTTON" || (e.tagName === "A" && e.className.includes("btn"))) && !/secondary|link|chip|ghost|danger/.test(e.className) && !shut(root).some((s) => s.all().includes(e)));
      assert.equal(filled.length, 0, "no filled button once the bank file is in: nothing has to be done");
-@@ -298,10 +298,10 @@ if (OWN) {
+@@ -301,10 +301,10 @@ if (OWN) {
      const again = await renderPage(VIEW, after, NOW);
      assert.ok(!firstView(again.root).includes("Added Gym Co"), "said once");
    });
@@ -79,20 +97,21 @@ index 6a84a6d..f4a79c5 100644
      const next = await renderPage(VIEW, first.saved[0], NOW);
      const t = firstView(next.root);
 diff --git a/modules/cashflow/recurring/view.js b/modules/cashflow/recurring/view.js
-index 7b94eec..67c806f 100644
+index f3bc539..f694e22 100644
 --- a/modules/cashflow/recurring/view.js
 +++ b/modules/cashflow/recurring/view.js
-@@ -172,7 +172,8 @@ export function render(root, ctx) {
+@@ -192,7 +192,9 @@ export function render(root, ctx) {
      pending = { text: addedWords(r.payee, row, r.cadence, kindNames(row.category), { amount, kindLabel: labelOf(row.category) }), undo, undone, key: r.key, at: where };
    }, { class: "secondary small", "aria-label": `Add ${r.payee} to Expenses` });
    // asks first, naming the payee, and says what it did (F3: one tap hid it from two pages with no word, and two quick taps hid two)
 -  const notBill = (r, where, label = "Not a bill") => ui.button(label, () => hideRow(ctx, r, say(where), { what: "bill" }), { class: "secondary small", "aria-label": `${r.payee} is not a bill` });
-+  // one word for a bill and for pay (p2-recurring-fold-length): "Not regular" (Forecast's pay-twice line names it)
-+  const notBill = (r, where) => ui.button("Not regular", () => hideRow(ctx, r, say(where), { what: "bill" }), { class: "secondary small", "aria-label": `${r.payee} is not regular` });
++  // what it is not, in its own word (e2-P11: "Not regular" alone sat under a power bill): "Not a regular bill" on a charge,
++  // "Not regular pay" on a deposit (what Forecast's "They are the same pay" writes too)
++  const notBill = (r, where) => { const pay = r.amount > 0; return ui.button(pay ? "Not regular pay" : "Not a regular bill", () => hideRow(ctx, r, say(where), { what: "bill" }), { class: "secondary small", "aria-label": `${r.payee} is ${pay ? "not regular pay" : "not a regular bill"}` }); };
    // the amount a row on Expenses says now (the went-up line names it: within 50 cents of the old or the new price)
    const rowAmount = (id) => Number((plan.expenses ?? []).find((x) => x.id === id)?.amount) || 0;
    // "Use $17.99 on Expenses": the new price on the row, and the row is tied to the bill by its key from then on (the tap
-@@ -261,31 +262,23 @@ export function render(root, ctx) {
+@@ -283,31 +285,23 @@ export function render(root, ctx) {
      ui.h("div", { class: "rec-sub" }, [r.cadenceLabel, rises.has(r.key) ? `now ${amount(rises.get(r.key).to)}` : null, `last ${dayWord(r.last, today)}`, `${r.count} times so far`, r.category ? r.categoryLabel : null].filter(Boolean).join(" · ")),
      ui.h("div", { class: "rec-foot" }, r.amount < 0 ? heldWords(r) : ui.h("span", {}, "Money coming in"),
        ui.h("div", { class: "rec-actions" }, r.amount < 0 && !held.has(r.key) ? addButton(r, "each") : r.amount < 0 && held.get(r.key)?.how === "added" ? heldUndo(r.key, "add", "each") : null,
@@ -118,7 +137,7 @@ index 7b94eec..67c806f 100644
 +      ui.h("p", { class: "muted small" }, "Add a bill to Expenses so the plan counts it, or take off one that only looks regular."),
 +      ui.h("ul", { class: "records" }, [...out, ...income].map(eachRow))] } : null;
  
-   const meaning = ui.h("p", {}, `${whole(bills.total)} a month: the bills you marked "I must pay this" on Expenses and the payments you must make on your debts (${whole(bills.mustPay)}, the must-pay figure Expenses shows)${bills.found ? `, plus ${bills.found} more your bank shows coming back that are not on Expenses or Debts yet (${whole(bills.foundTotal)})` : ""}. A bill on both is counted once. Spending you can change, such as eating out, is on Expenses but not counted here.`);
+   const meaning = ui.h("p", {}, `${whole(bills.total)} a month: the bills you marked "I must pay this" on Expenses and the payments you must make on your debts (${whole(bills.mustPay)}, the must-pay figure Expenses shows)${bills.found ? `, plus ${bills.found} more your bank shows coming back that are not on Expenses or Debts yet (${whole(bills.foundTotal)})` : ""}. A bill on both is counted once${bills.maybe.length ? `, and a charge that may already be inside a line on Expenses is not counted until you add it or say it is not regular` : ""}. Spending you can change, such as eating out, is on Expenses but not counted here, even when it comes every month.`);
    const howPart = { id: "how", kind: "how", body: () => (bank ? [
      meaning,
 -    ui.h("p", {}, `Found in your bank files: ${whole(d.monthlyOut)} a month from ${out.length} bill${out.length === 1 ? "" : "s"}. Each bill's usual charge (the middle one of its charges) is made into a month: every week times 52 and divided by 12, every two weeks times 26 and divided by 12, twice a month times 2, every three months divided by 3, once a year divided by 12.`),

@@ -1,4 +1,4 @@
-From b23c476 Mon Sep 17 00:00:00 2001
+From d7958cc Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 23:39:58 +0000
 Subject: [PATCH 04/21] Where the money goes answers in one sentence first
@@ -226,12 +226,12 @@ index 5bf213e..9d73b43 100644
    assert.doesNotMatch(flat.text(), /Inside:/);
  });
 diff --git a/tests/ue-e2-month.test.mjs b/tests/ue-e2-month.test.mjs
-index cd935c1..fde10d0 100644
+index 9ca18e3..c170932 100644
 --- a/tests/ue-e2-month.test.mjs
 +++ b/tests/ue-e2-month.test.mjs
-@@ -84,3 +84,27 @@ test("Paycheck (3): the headline is what lands in the bank, one line per earner
-   assert.ok(shut.includes("$3,900.00") && shut.includes("These paychecks assume both W-4s"), "the stub with cents and the long W-4 note wait one tap away");
-   assert.equal(r.root.all().filter((e) => e.tagName === "DETAILS" && !e.dataset?.part).length, 0, "no fold drawn by hand");
+@@ -87,3 +87,27 @@ test("Paycheck (3): the headline is what lands in the bank, one line per earner
+   // (the form's own "More options" line is the kit's, ui.form's `more: true`: e2-P14)
+   assert.equal(r.root.all().filter((e) => e.tagName === "DETAILS" && !e.dataset?.part && !/\bform-more\b/.test(e.className || "")).length, 0, "no fold drawn by hand");
  });
 +
 +// ---------------------------------------------------------------- 4. Where the money goes: one sentence first

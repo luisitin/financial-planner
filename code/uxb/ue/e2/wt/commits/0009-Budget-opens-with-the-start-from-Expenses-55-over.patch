@@ -1,4 +1,4 @@
-From fdfd318 Mon Sep 17 00:00:00 2001
+From ddf5be7 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 04:27:21 +0000
 Subject: [PATCH 09/21] Budget opens with the start from Expenses; "$55 over"
@@ -14,11 +14,13 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
  CHANGELOG.md                            |  1 +
- modules/cashflow/budget/README.md       | 13 +++++++
- modules/cashflow/budget/module.test.mjs | 12 +++----
- modules/cashflow/budget/view.js         | 45 ++++++++++++++++++-------
- tests/ue-e2-month-b.test.mjs            | 40 ++++++++++++++++++++++
- 5 files changed, 92 insertions(+), 19 deletions(-)
+ modules/cashflow/budget/README.md       | 13 ++++++
+ modules/cashflow/budget/module.test.mjs | 12 ++---
+ modules/cashflow/budget/view.js         | 60 ++++++++++++++++++-------
+ tests/ue-e2-fix-budget-start.test.mjs   | 35 +++++++++++++++
+ tests/ue-e2-month-b.test.mjs            | 43 ++++++++++++++++++
+ 6 files changed, 141 insertions(+), 23 deletions(-)
+ create mode 100644 tests/ue-e2-fix-budget-start.test.mjs
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
 index 897019c..509d2df 100644
@@ -100,7 +102,7 @@ index 7398cfa..91bad79 100644
    assert.match(words(card), /August reads with your budget as it was before you started over on September 15, so its envelopes can't be changed here\./);
    assert.doesNotMatch(words(card), /Edit ›|Tap an envelope|Add another envelope|Start the budget over/);
 diff --git a/modules/cashflow/budget/view.js b/modules/cashflow/budget/view.js
-index a9691ea..ae9366b 100644
+index 66b3f00..aca783e 100644
 --- a/modules/cashflow/budget/view.js
 +++ b/modules/cashflow/budget/view.js
 @@ -22,6 +22,13 @@ const WAY_WORDS = {
@@ -117,7 +119,7 @@ index a9691ea..ae9366b 100644
  /** What an envelope is: in the hero before there is anything to measure; else in the first card that offers one. */
  const ENVELOPE_INTRO = "Give each kind of spending an envelope: an amount for the month. The page shows what you have spent so far (from your transactions), what is left, and whether you are on pace.";
  
-@@ -97,6 +104,7 @@ export function render(root, ctx) {
+@@ -99,6 +106,7 @@ export function render(root, ctx) {
    const useAllButton = () => ui.button(`Use all ${d.suggestions.length} as my budget`, () => takeAll(d.suggestions));
    let heroAll = false;   // the hero holds "Use all": the suggestions card does not say it again
    // ---------------------------------------------------------------- the headline
@@ -125,7 +127,7 @@ index a9691ea..ae9366b 100644
    const hero = h("section", { class: "card accent hero" });
    if (lead) {
      // the way the person chose leads; Safe to spend, when it is drawn, is the line under it (its alarm stays in amber, R9)
-@@ -121,6 +129,11 @@ export function render(root, ctx) {
+@@ -123,13 +131,18 @@ export function render(root, ctx) {
        h("p", { class: "lede" }, suggestWords(d, money)),
        ui.row(useAllButton()),
        h("p", { class: "muted small", style: { marginTop: "12px" } }, "Each becomes an envelope: an amount for the month, and what is left of it as you spend."));
@@ -137,7 +139,15 @@ index a9691ea..ae9366b 100644
    } else {
      hero.append(h("h1", {}, "Budget"),
        h("p", { class: "lede" }, ENVELOPE_INTRO),
-@@ -262,11 +275,11 @@ export function render(root, ctx) {
+       // with bank files in but no whole month in them, say why none is suggested from, not "once a bank file is in" (re-check 5)
+       d.fromExpenses.length ? h("p", { class: "muted small" }, reason ? `Start from the amounts on your Expenses page below. ${reason}` : "Start from the amounts on your Expenses page below. Spending against each envelope shows once a bank file is in.")
+         // the way on is a button, not a sentence (CF-1)
+-        : !d.hasData ? h("p", { class: "muted small" }, "Import a bank file first and the page will suggest amounts from what you actually spend.", h("span", { class: "row", style: { marginTop: "8px" } }, importBtn()))
++        : !d.hasData ? h("p", { class: "muted small" }, "Or bring in a file from your bank and the page suggests amounts from what you actually spend.", h("span", { class: "row", style: { marginTop: "8px" } }, importBtn()))
+         : h("p", { class: "muted small" }, reason));
+   }
+   if (s.drawn) {
+@@ -267,11 +280,11 @@ export function render(root, ctx) {
        onKeydown: (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ev.currentTarget.click(); } } },
        h("span", { class: "ic" }, e.icon),
        h("span", { class: "body" },
@@ -151,7 +161,7 @@ index a9691ea..ae9366b 100644
      root.append(ui.card("Envelopes",
        // with Safe to spend as the headline, which envelopes are over leads their card; no total "left" beside the headline's
        // (it counts the envelopes for bills, which Safe to spend leaves out: critic 1)
-@@ -275,7 +288,7 @@ export function render(root, ctx) {
+@@ -280,16 +293,20 @@ export function render(root, ctx) {
        // an envelope over or spending fast is never behind "N more envelopes" (R19)
        ...rest(ctx, { id: "envelopes", items, row: envRow, noun: "envelopes", one: "envelope", list: "page-list", keep: (e) => d.hasData && (e.pace === "over" || e.pace === "ahead") }),
        h("p", { class: "muted small" }, keptSaid ? (d.hasData ? `Day ${d.dayOfMonth} of ${d.daysInMonth}. ${keptSaid}` : keptSaid)
@@ -160,20 +170,24 @@ index a9691ea..ae9366b 100644
        out, formHost,
      ));
    }
-@@ -283,8 +296,9 @@ export function render(root, ctx) {
+   // with no envelope yet and suggestions to start from, this card comes after them (the start first: ue-e2 item 2)
    const unbCard = !d.unbudgeted.length ? null : ui.card("Spent this month with no envelope", introOnce(),
-     ...rest(ctx, { id: "unbudgeted", items: d.unbudgeted, noun: "kinds of spending", one: "kind of spending", list: "page-list", row: (u) => h("li", {},
+-    ...rest(ctx, { id: "unbudgeted", items: d.unbudgeted, noun: "kinds of spending", one: "kind of spending", list: "page-list", row: (u) => h("li", {},
++    ...rest(ctx, { id: "unbudgeted", items: d.unbudgeted, noun: "kinds of spending", one: "kind of spending", list: "page-list", row: (u) => h("li", !u.category ? {
++      // spending with no kind yet leads to where it is sorted (p2-budget-over-wording): the whole row is the way, as on Where
++      // the money goes (e2-P9: "Sort it" alone was a 52 by 19 target)
++      role: "link", tabindex: "0", style: { cursor: "pointer" }, onClick: () => ctx.go("transactions", "categorize"),
++      onKeydown: (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ev.currentTarget.click(); } } } : {},
        // the amount under the name, so a 320 px row keeps the name on one or two lines beside its button
 -      h("span", { class: "ic" }, u.icon), h("span", { class: "body" }, h("div", { class: "t" }, u.label), h("div", { class: "d" }, h("strong", {}, money(u.spent)), " so far")),
 -      u.category && !keptSaid ? h("span", { class: "st" }, ui.button("Add envelope", () => { editing = null; drawForm({ category: u.category, amount: Math.round(u.spent) }); formHost.scrollIntoView?.({ behavior: "smooth", block: "start" }); }, { class: "secondary small" })) : null) }));
 +      h("span", { class: "ic" }, u.icon), h("span", { class: "body" }, h("div", { class: "t" }, u.category ? u.label : "Not sorted yet"), h("div", { class: "d" }, h("strong", {}, money(u.spent)), " so far")),
-+      // spending with no kind yet leads to where it is sorted (p2-budget-over-wording: the only row with no action)
-+      !u.category ? h("span", { class: "st" }, h("a", { href: "#/transactions/categorize" }, "Sort it \u203a")) : u.category && !keptSaid ? h("span", { class: "st" }, ui.button("Add envelope", () => { editing = null; drawForm({ category: u.category, amount: Math.round(u.spent) }); formHost.scrollIntoView?.({ behavior: "smooth", block: "start" }); }, { class: "secondary small" })) : null) }));
++      !u.category ? h("span", { class: "st muted small" }, "Sort it \u203a") : u.category && !keptSaid ? h("span", { class: "st" }, ui.button("Add envelope", () => { editing = null; drawForm({ category: u.category, amount: Math.round(u.spent) }); formHost.scrollIntoView?.({ behavior: "smooth", block: "start" }); }, { class: "secondary small" })) : null) }));
    const unbLater = !d.hasBudget && d.suggestions.length > 1 && !keptSaid;
    if (unbCard && !unbLater) root.append(unbCard);
    const useIt = (sg) => takeAll([sg]);
-@@ -307,16 +321,16 @@ export function render(root, ctx) {
-     ...rest(ctx, { id: "suggestions", items: d.suggestions, row: suggestionRow, noun: "suggestions", one: "suggestion", list: "page-list" })));
+@@ -314,29 +331,35 @@ export function render(root, ctx) {
+   else if (sugLine) root.append(sugLine);
    if (unbCard && unbLater) root.append(unbCard);
    // nothing budgeted and no whole bank month: the amounts already typed on Expenses, in one tap (round 4, 2026-11-02)
 -  if (d.fromExpenses.length) {
@@ -193,8 +207,13 @@ index a9691ea..ae9366b 100644
        spare !== null ? h("p", { class: "muted small" }, spare >= 0 ? `After these, tax and your saving, about ${money(spare)} is left each month${lean ? ", counting uneven pay at what you can count on" : ""}: the same figure as the Dashboard.`
          : lean ? `In a lean month, these, tax and your saving come to about ${money(-spare)} more than comes in, counting uneven pay at what you can count on: the same gap as the Dashboard. ${lean.fullKind === "ahead" ? `A month that brings the Income page's amount leaves about ${money(lean.fullAbout)}.` : lean.fullKind === "even" ? "Even a month that brings the Income page's amount only just about breaks even." : `Even a month that brings the Income page's amount is about ${money(-lean.fullAbout)} short.`}`
          : `These, tax and your saving come to about ${money(-spare)} a month more than comes in: the same gap as the Dashboard.`) : null,
-@@ -326,10 +340,15 @@ export function render(root, ctx) {
-           store.update((p) => { useExpenses(p, d.fromExpenses, ui.uid); });
+       h("div", { class: "row" },
++        // with an Undo, as its twin "Use all" (e2-P8); the line names only what is new: the hero already says the rest
+         ui.button("Use these as my budget", () => {
+-          pending = { text: `${n} envelope${n === 1 ? "" : "s"} added from your expenses. Spending against them shows once a bank file is in; tap one to change it.`, before: answer };
+-          store.update((p) => { useExpenses(p, d.fromExpenses, ui.uid); });
++          const undo = ui.undoable(store, (p) => { useExpenses(p, d.fromExpenses, ui.uid); });
++          if (undo) pending = { text: fromExpensesWords(n, money(d.fromExpensesTotal)), undo: () => undo?.(), undone: `Undone: those ${n === 1 ? "envelope is" : `${n} envelopes are`} gone.` };
          }),
          importBtn("Import a bank file instead")),
 -      ...rest(ctx, { id: "fromExpenses", items: d.fromExpenses, noun: "kinds of spending", one: "kind of spending", list: "page-list", row: (x) => h("li", {},
@@ -213,11 +232,62 @@ index a9691ea..ae9366b 100644
    }
    if (!d.envelopes.length) {
      // with Safe to spend as the headline and nothing else to explain it, why no amount is suggested sits by the form
+@@ -376,6 +399,9 @@ export function suggestWords(d, money) {
+   return `${n} kinds of spending, ${money(d.suggestions.reduce((t, x) => t + x.average, 0))} a month on average over your last ${m === 1 ? "whole month" : `${m} whole months`}. Use them all, then change any.`;
+ }
+ 
++/** The green line after "Use these as my budget": "12 envelopes made from your Expenses page, $5,826 a month. Tap one to change it." */
++export const fromExpensesWords = (n, total) => `${n === 1 ? "1 envelope" : `${n} envelopes`} made from your Expenses page, ${total} a month. Tap one to change it.`;
++
+ /** The green line after "Use it" or "Use all": what was added and what it holds a month (ue-e2 item 2). */
+ export function useWords(list, money) {
+   const total = list.reduce((t, x) => t + x.average, 0);
+diff --git a/tests/ue-e2-fix-budget-start.test.mjs b/tests/ue-e2-fix-budget-start.test.mjs
+new file mode 100644
+index 0000000..148697b
+--- /dev/null
++++ b/tests/ue-e2-fix-budget-start.test.mjs
+@@ -0,0 +1,35 @@
++// tests/ue-e2-fix-budget-start.test.mjs -- usability batch ue, track e2, critics' round: Budget with no bank file.
++// e2-P8: "Use these as my budget" carries an Undo, as its twin "Use all" does, and its green line says only what is new.
++// e2-P11: the blank plan's line beside the outlined bank-file button reads as the second way.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { renderPage, textOf } from "../qa/fixtures/fake-dom.mjs";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { emptyPlan } from "../core/schema/migrate.js";
++
++const T = "2026-11-16";
++const url = new URL("../modules/cashflow/budget/view.js", import.meta.url).href;
++const okLines = (root) => root.all().filter((e) => /\bnotice\b/.test(e.className || "") && /\bok\b/.test(e.className || ""));
++
++test("Budget (e2-P8): Use these as my budget has an Undo and names only the new envelopes", async () => {
++  const { fromExpensesWords } = await import("../modules/cashflow/budget/view.js");
++  assert.equal(fromExpensesWords(12, "$5,826"), "12 envelopes made from your Expenses page, $5,826 a month. Tap one to change it.");
++  assert.equal(fromExpensesWords(1, "$90"), "1 envelope made from your Expenses page, $90 a month. Tap one to change it.");
++  const p = familyPlan(T); p.budgets = []; p.transactions = [];
++  const r = await renderPage(url, p, T);
++  r.root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Use these as my budget").click();
++  assert.equal(r.saved.length, 1);
++  const n = r.saved[0].budgets.length;
++  assert.ok(n > 1);
++  const next = await renderPage(url, r.saved[0], T);
++  const line = okLines(next.root)[0];
++  assert.ok(line);
++  assert.match(textOf(line), new RegExp(`^${n} envelopes made from your Expenses page, \\$[\\d,]+ a month\\. Tap one to change it\\. Undo$`));
++  assert.ok(!textOf(line).includes("Spending against them"), "the hero says that already");
++});
++
++test("Budget (e2-P11): a blank plan says the bank file as the second way", async () => {
++  const t = (await renderPage(url, emptyPlan(), T)).text();
++  assert.ok(t.includes("Or bring in a file from your bank and the page suggests amounts from what you actually spend."), t);
++  assert.ok(!t.includes("Import a bank file first"));
++});
 diff --git a/tests/ue-e2-month-b.test.mjs b/tests/ue-e2-month-b.test.mjs
-index 8620ade..c78ee88 100644
+index 5f4719e..e3414d9 100644
 --- a/tests/ue-e2-month-b.test.mjs
 +++ b/tests/ue-e2-month-b.test.mjs
-@@ -89,3 +89,43 @@ test("Income statement (7): the typical month is the headline in one sentence; p
+@@ -89,3 +89,46 @@ test("Income statement (7): the typical month is the headline in one sentence; p
    const coloured = r.root.all().filter((e) => e.tagName === "SPAN" && /var\(--(ok|bad)\)/.test(e.getAttribute?.("style") ?? ""));
    assert.equal(coloured.length, 0, "no green or red bar for ordinary months");
  });
@@ -256,7 +326,10 @@ index 8620ade..c78ee88 100644
 +  assert.ok(!r.root.all().some((e) => e.tagName === "SPAN" && /\bpill\b/.test(e.className) && textOf(e) === "over"), "no pill \"over\" beside the red figure");
 +  if (text.includes("Uncategorized") || text.includes("Not sorted yet")) {
 +    assert.ok(!text.includes("Uncategorized"));
-+    assert.ok(r.root.all().some((e) => e.tagName === "A" && e.getAttribute("href") === "#/transactions/categorize" && textOf(e).startsWith("Sort it")));
++    // the whole row is the way to sort it (e2-P9: the link alone was 52 by 19)
++    const row = r.root.all().find((e) => e.tagName === "LI" && e.getAttribute("role") === "link" && textOf(e).includes("Not sorted yet"));
++    assert.ok(row && textOf(row).includes("Sort it"), "the Not sorted yet row is one tap target");
++    assert.ok(!r.root.all().some((e) => e.tagName === "A" && textOf(e).startsWith("Sort it")), "no small link inside it");
 +  }
 +  const fast = r.root.all().some((e) => /\bpill\b/.test(e.className ?? "") && textOf(e) === "spending fast");
 +  assert.equal(text.includes("\"Spending fast\" means"), fast, "the note only beside a row that carries it");

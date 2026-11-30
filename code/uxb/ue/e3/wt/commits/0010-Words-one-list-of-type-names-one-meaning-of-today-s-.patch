@@ -1,4 +1,4 @@
-From c9c87da Mon Sep 17 00:00:00 2001
+From a5af730 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 05:25:52 +0000
 Subject: [PATCH 10/13] Words: one list of type names, one meaning of today's
@@ -19,13 +19,14 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  modules/balance/update/README.md       |  4 ++++
  modules/balance/update/module.test.mjs |  3 ++-
  modules/balance/update/view.js         |  5 ++++-
- modules/property/home/view.js          |  2 +-
+ modules/property/home/README.md        |  2 +-
+ modules/property/home/view.js          |  4 ++--
  modules/property/renovation/README.md  |  5 +++++
  modules/property/renovation/view.js    |  8 +++----
- modules/property/rent-vs-buy/README.md |  5 +++++
- modules/property/rent-vs-buy/view.js   |  6 ++++--
+ modules/property/rent-vs-buy/README.md |  7 ++++++
+ modules/property/rent-vs-buy/view.js   |  7 ++++--
  tests/ue-e3-home.test.mjs              | 30 ++++++++++++++++++++++++++
- 12 files changed, 67 insertions(+), 11 deletions(-)
+ 13 files changed, 72 insertions(+), 13 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
 index dc10af1..519321d 100644
@@ -52,7 +53,7 @@ index 4e63d12..40e02aa 100644
 +The picker and the account's line say the type in Net worth's plain words (`typeName` from net-worth/compute.js): "House
 +(A home or land)", not "Real estate"; compute's `label` is unchanged.
 diff --git a/modules/balance/accounts/view.js b/modules/balance/accounts/view.js
-index 3204663..b59c3e7 100644
+index 69d5b16..17e81be 100644
 --- a/modules/balance/accounts/view.js
 +++ b/modules/balance/accounts/view.js
 @@ -5,6 +5,7 @@
@@ -60,10 +61,10 @@ index 3204663..b59c3e7 100644
  import { compute, saveBalance, removePoint, ticks, axisUnit, isDate } from "./compute.js";
  import { markTyped } from "../update/compute.js";
 +import { typeName } from "../net-worth/compute.js";
+ import { part } from "../../../core/ui/more.js";
  
  let pending = null;   // the confirmation shown on the next render
- 
-@@ -62,7 +63,7 @@ export function render(page, ctx) {
+@@ -77,7 +78,7 @@ export function render(page, ctx) {
    const shown = (b) => (a.liability ? Math.abs(Number(b)) : Number(b));   // a debt as what is owed
  
    // which account
@@ -72,7 +73,7 @@ index 3204663..b59c3e7 100644
    picker.addEventListener("change", () => ctx.go("balance", "accounts", [picker.value]));
    const ch = d.change;
    const changeStat = ch ? ui.stat(
-@@ -71,7 +72,7 @@ export function render(page, ctx) {
+@@ -86,7 +87,7 @@ export function render(page, ctx) {
      `${ch.to.date === a.asOf ? `since ${fmt.date(ch.from.date)}` : `${fmt.date(ch.from.date)} to ${fmt.date(ch.to.date)}`}${ch.share !== null ? ` (${Math.abs(ch.share * 100).toFixed(1)}%)` : ""}`) : null;
    root.append(ui.h("section", { class: "card" }, d.accounts.length > 1 ? ui.field("Account", picker) : null,
      ui.h("h2", {}, a.name),
@@ -137,11 +138,24 @@ index a7fa491..8d2e139 100644
    };
    // the rate of each currency an account is in (net-worth/worked.js): one box each, above the accounts; saved with them, and
    // every account in that currency moves with it. None for a plan with every account in dollars.
+diff --git a/modules/property/home/README.md b/modules/property/home/README.md
+index a86b005..1801ddb 100644
+--- a/modules/property/home/README.md
++++ b/modules/property/home/README.md
+@@ -235,7 +235,7 @@ first with Undo.
+ - p3-home-ahead-unlabelled, p3-proj-precision, p3-todays-dollars-two-meanings: each "Ahead" row says what its bold figure is
+   ("$228,000" over "yours, of a home worth about $451,000; $223,000 still owed"), every figure rounded by
+   retirement/projection's `roundShown` (the design log's rule: nearest $100 under $100,000, $1,000 above); the line under
+-  says "In the dollars of that year, rounded." (was "Not in today's dollars."). compute keeps the exact figures.
++  says "Not adjusted for rising prices. Rounded." (was "Not in today's dollars."). compute keeps the exact figures.
+ - The home's details open on four boxes (What you paid, Year you bought it, Property tax a year, Home insurance a year); the
+   other six sit under "More details (optional)", which opens by itself only when one holds the person's own figure
+   (improvements, dues, or a share typed that differs from the usual one).
 diff --git a/modules/property/home/view.js b/modules/property/home/view.js
-index b0d8625..1cf32d9 100644
+index bdf47aa..01f5021 100644
 --- a/modules/property/home/view.js
 +++ b/modules/property/home/view.js
-@@ -60,7 +60,7 @@ export function render(page, ctx) {
+@@ -61,7 +61,7 @@ export function render(page, ctx) {
    if (!d.ready) {
      root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Your home"),
        ui.h("p", { class: "lede" }, "What your home is worth, how much of it is yours, what it costs to keep, and what selling would leave you."),
@@ -150,11 +164,20 @@ index b0d8625..1cf32d9 100644
        // says what it does and opens that form (DP-3: "Accounts" opened Account detail, which cannot add one)
        ui.row(ui.h("a", { class: "btn", href: "#/balance/net-worth?add=property&back=property/home" }, "Add your home"))));
      return;
+@@ -116,7 +116,7 @@ export function render(page, ctx) {
+     s.gain !== null && s.gain > 0 ? ui.h("p", { class: "hm-d" }, "This assumes the home has been your main home since you bought it; time it was rented out or empty can change the tax-free part.") : null));
+ 
+   root.append(ui.card("Ahead", ui.h("ul", { class: "records" }, d.ahead.map((a) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `In ${a.years} years (${a.year})`), ui.h("span", { class: "rec-value" }, money(roundShown(a.equity)))), ui.h("div", { class: "rec-sub" }, `yours, of a home worth about ${money(roundShown(a.value))}${a.owed > 0.5 ? `; ${money(roundShown(a.owed))} still owed` : d.owed > 0.5 ? "; the mortgage paid off" : ""}`)))),
+-    ui.h("p", { class: "hm-d" }, `Growing ${pct(d.appreciation, 1)} a year (roughly prices plus a little over the long run), ${d.owed > 0.5 ? "with the mortgage paid as it is now" : "nothing owed on it"}. In the dollars of that year, rounded.`)));
++    ui.h("p", { class: "hm-d" }, `Growing ${pct(d.appreciation, 1)} a year (roughly prices plus a little over the long run), ${d.owed > 0.5 ? "with the mortgage paid as it is now" : "nothing owed on it"}. Not adjusted for rising prices. Rounded.`)));
+ 
+   // today's value
+   const acct = plan.accounts.find((a) => a.id === d.accountId);
 diff --git a/modules/property/renovation/README.md b/modules/property/renovation/README.md
-index 7079797..e316d3b 100644
+index c6368f7..eca2b51 100644
 --- a/modules/property/renovation/README.md
 +++ b/modules/property/renovation/README.md
-@@ -119,3 +119,8 @@ Itemized interest is still valued at the top rate for the property-goals answer
+@@ -121,3 +121,8 @@ Itemized interest is still valued at the top rate for the property-goals answer
  
  ## Touch and input stress test (2026-11-11, claude-g)
  - "What it will cost" is required (1 or more): Compare with it empty did nothing at all (x-2).
@@ -164,18 +187,21 @@ index 7079797..e316d3b 100644
 +earned, and says so: "about $4,357 more than cash, counting what your cash would have earned". With no home: "Add your
 +home on Net worth (type: A home or land) ...", Net worth's own type name. No figure changed.
 diff --git a/modules/property/renovation/view.js b/modules/property/renovation/view.js
-index 5ed233f..b3dd950 100644
+index cbe61e6..79ec579 100644
 --- a/modules/property/renovation/view.js
 +++ b/modules/property/renovation/view.js
-@@ -55,22 +55,22 @@ export function render(page, ctx) {
+@@ -56,7 +56,7 @@ export function render(page, ctx) {
  
    root.append(ui.card(null, ui.row(
      ui.stat("Adds to the home's value", money(d.valueAdded), `about ${pct(d.recoup)} of its ${money(d.cost)} cost`),
 -    best ? ui.stat("Cheapest way to pay", best.label, best.id === "cash" ? "no interest at all" : `about ${money(best.today)} more than cash, in today's dollars`) : null,
 +    best ? ui.stat("Cheapest way to pay", best.label, best.id === "cash" ? "no interest at all" : `about ${money(best.today)} more than cash, counting what your cash would have earned`) : null,
-   ), ui.h("p", {}, d.equityChange >= 0 ? `The home should gain about ${money(d.equityChange)} more than the project costs.` : `About ${money(-d.equityChange)} of the cost is for living with it rather than for the sale price; worth it if you will enjoy it for years.`)));
+   ), ui.h("p", {}, d.equityChange >= 0 ? `The home should gain about ${money(d.equityChange)} more than the project costs.` : `About ${money(-d.equityChange)} of the cost is for living with it rather than for the sale price; worth it if you will enjoy it for years.`),
+     // the one first step, as a 44 px row of its own (e3-P5)
+     miss.cash ? null : ui.h("p", { class: "muted small rv-miss" }, `Add your ${(plan.accounts ?? []).length ? "bank accounts" : "accounts"} to see whether you could pay cash, and the cheapest way for you.`),
+@@ -64,17 +64,17 @@ export function render(page, ctx) {
  
-   root.append(ui.card("Ways to pay", ui.h("ul", { class: "rv-list" }, d.ways.map((w) => ui.h("li", { class: [w.id === d.best ? "rv-best" : "", w.fits ? "" : "rv-off"].join(" ").trim() || null },
+   root.append(ui.card("Ways to pay", ui.h("ul", { class: "rv-list" }, d.ways.map((w) => ui.h("li", { class: [best && w.id === d.best ? "rv-best" : "", w.fits || (w.id === "cash" && !miss.cash) ? "" : "rv-off"].join(" ").trim() || null },
      ui.h("div", { class: "rv-head" }, ui.h("span", {}, w.label), ui.h("span", {}, w.id === "cash" ? money(d.cost) + " now" : w.id === "refi" ? `${w.monthly >= 0 ? "+" : "−"}${money(Math.abs(w.monthly))} a month` : `${money(w.monthly)} a month`)),
 -    ui.h("div", { class: "rv-d" }, w.id === "cash" ? w.note : `${w.id === "refi" ? `${w.note.replace("the whole mortgage", `the whole ${money(d.mortgage.owed)} mortgage`)}. ${w.interest >= 0 ? `${money(w.interest)} more` : `${money(-w.interest)} less`} interest than keeping the mortgage as it is` : `${w.note}. ${money(w.interest)} of interest`}${w.fees ? ` and ${money(w.fees)} of costs` : ""}${w.taxSaved > 1 ? `, ${money(w.taxSaved)} back in tax` : w.taxSaved < -1 ? `, but ${money(-w.taxSaved)} less back in tax than the mortgage it replaces` : w.deductible && !d.itemizes ? " (deductible only if you itemize)" : ""}; ${w.today >= 0 ? `${money(w.today)} more` : `${money(-w.today)} less`} than cash in today's dollars.`),
 +    ui.h("div", { class: "rv-d" }, w.id === "cash" ? w.note : `${w.id === "refi" ? `${w.note.replace("the whole mortgage", `the whole ${money(d.mortgage.owed)} mortgage`)}. ${w.interest >= 0 ? `${money(w.interest)} more` : `${money(-w.interest)} less`} interest than keeping the mortgage as it is` : `${w.note}. ${money(w.interest)} of interest`}${w.fees ? ` and ${money(w.fees)} of costs` : ""}${w.taxSaved > 1 ? `, ${money(w.taxSaved)} back in tax` : w.taxSaved < -1 ? `, but ${money(-w.taxSaved)} less back in tax than the mortgage it replaces` : w.deductible && !d.itemizes ? " (deductible only if you itemize)" : ""}; ${w.today >= 0 ? `${money(w.today)} more` : `${money(-w.today)} less`} than cash, counting what your cash would have earned.`),
@@ -187,7 +213,7 @@ index 5ed233f..b3dd950 100644
  
    const c = d.cushion;
    root.append(ui.card("Your emergency fund and your equity", ui.h("ul", {},
-     !miss.cash ? ui.h("li", { class: "rv-miss" }, "Add your accounts to see whether you could pay cash. ", ui.h("a", { href: "#/balance/net-worth" }, "Add them \u203a"))
+     !miss.cash ? null
      : ui.h("li", {}, c.after >= 0 ? `Paying cash leaves ${money(c.after)} of usable cash${c.monthsAfter !== null ? `, about ${fmt.monthsWords(c.monthsAfter)} of essential spending` : ""}${c.target ? ` (your target is ${money(c.target)})` : ""}.` : `Usable cash is ${money(c.now)}: not enough to pay cash${c.target ? `, and it is meant for emergencies (target ${money(c.target)})` : ""}.`),
 -    d.home ? ui.h("li", {}, `${d.home.name}: worth ${money(d.home.value)}, ${money(d.home.mortgage)} owed. Lenders usually lend up to ${pct(d.inputs.cltv)} of the value in all, so about ${money(d.home.borrowable)} could be borrowed against it.`) : ui.h("li", {}, "Add the home on Net worth (as Real estate) to see the equity you could borrow against."))));
 +    d.home ? ui.h("li", {}, `${d.home.name}: worth ${money(d.home.value)}, ${money(d.home.mortgage)} owed. Lenders usually lend up to ${pct(d.inputs.cltv)} of the value in all, so about ${money(d.home.borrowable)} could be borrowed against it.`) : ui.h("li", {}, "Add your home on Net worth (type: A home or land) to see the equity you could borrow against."))));
@@ -195,20 +221,22 @@ index 5ed233f..b3dd950 100644
    // The figures: the project first (what it is, its cost, what it adds), then the offers' rates and terms under "More details
    // (optional)". A rate box with our guess is empty with the gray figure; a box with no guess is empty and its help says what
 diff --git a/modules/property/rent-vs-buy/README.md b/modules/property/rent-vs-buy/README.md
-index 7c1d9ba..bee7b0f 100644
+index 7c1d9ba..0fb07ce 100644
 --- a/modules/property/rent-vs-buy/README.md
 +++ b/modules/property/rent-vs-buy/README.md
-@@ -120,3 +120,8 @@ every invented household.
+@@ -120,3 +120,10 @@ every invented household.
  - The tile "Buying pulls ahead" with no year in 40 reads "not in 40 years / Buying pulls ahead": the line under it,
    "renting stays cheaper", said the value again and is gone. With a year it is as before: "after 7 years / Buying pulls
    ahead / if you stay that long". Test: "ua a2 item 9".
 +
 +## Words (batch ue, track e3, 2026-11-30; p3-proj-precision, p3-todays-dollars-two-meanings)
 +"Ahead by", "buyer" and "renter" after the chosen years are rounded on screen by retirement/projection's `roundShown` (the
-+design log's rule: nearest $100 under $100,000, $1,000 above): "$60,100 / buyer $146,000, renter $206,000" (was "$60,137 /
-+buyer $145,957, ..."). The line under says "In the dollars of that year, rounded." compute and the chart keep exact figures.
++design log's rule: nearest $100 under $100,000, $1,000 above): "$60,000 / buyer $146,000, renter $206,000" (was "$60,137 /
++buyer $145,957, ..."). "Ahead by" is the difference of the two rounded parts, so the three figures shown add up (e3-P7: a
++lead rounded on its own read "$104,000" over "buyer $187,000, renter $292,000"). The line under says "Not adjusted for
++rising prices. Rounded." compute and the chart keep exact figures.
 diff --git a/modules/property/rent-vs-buy/view.js b/modules/property/rent-vs-buy/view.js
-index 383228b..ded5395 100644
+index 383228b..78ee94f 100644
 --- a/modules/property/rent-vs-buy/view.js
 +++ b/modules/property/rent-vs-buy/view.js
 @@ -10,6 +10,7 @@ import { compute, simulate, DEFAULTS, PREVIEWED, PREVIEW_KEYS } from "./compute.
@@ -219,26 +247,27 @@ index 383228b..ded5395 100644
  import { defineShare, visitOf, sharedTop, shareBlock, visitGo, NO_LINK } from "../../../core/share-link.js";
  
  let pending = null;   // the confirmation shown on the next render
-@@ -105,11 +106,12 @@ export function render(page, ctx) {
+@@ -105,11 +106,13 @@ export function render(page, ctx) {
  
    const e = d.atEnd;
    root.append(ui.card(`After ${e.year} years`, ui.row(
 -    ui.stat(`${example ? "Example: " : ""}${e.winner === "buy" ? (example ? "buying" : "Buying") : example ? "renting" : "Renting"} ahead by`, money(Math.abs(e.ahead)), `buyer ${money(e.buyerWealth)}, renter ${money(e.renterWealth)}`),
-+    ui.stat(`${example ? "Example: " : ""}${e.winner === "buy" ? (example ? "buying" : "Buying") : example ? "renting" : "Renting"} ahead by`, money(roundShown(Math.abs(e.ahead))), `buyer ${money(roundShown(e.buyerWealth))}, renter ${money(roundShown(e.renterWealth))}`),
-+    // figures years out are rounded by the projection's rule (p3-proj-precision): "$104,290" read as a promise
++    ui.stat(`${example ? "Example: " : ""}${e.winner === "buy" ? (example ? "buying" : "Buying") : example ? "renting" : "Renting"} ahead by`, money(Math.abs(roundShown(e.buyerWealth) - roundShown(e.renterWealth))), `buyer ${money(roundShown(e.buyerWealth))}, renter ${money(roundShown(e.renterWealth))}`),
++    // figures years out are rounded by the projection's rule (p3-proj-precision): "$104,290" read as a promise; the lead is the
++    // difference of the two rounded parts, so the three figures shown add up (e3-P7: $292,000 less $187,000 read "$104,000")
      // said once: "not in 40 years / Buying pulls ahead / renting stays cheaper" said it twice (usability review 2026-11-26)
      ui.stat("Buying pulls ahead", d.breakevenYear ? `after ${d.breakevenYear} year${d.breakevenYear === 1 ? "" : "s"}` : "not in 40 years", d.breakevenYear ? "if you stay that long" : null),
    ), ui.h("p", { class: "rb-verdict" }, d.rentEven !== null ? `Over ${e.year} years the two come out even at a rent of about ${money(d.rentEven)} a month: ${theirRent ? "your" : "this"} rent is ${x.rentMonthly > d.rentEven ? "higher, so buying wins" : "lower, so renting wins"}.` : ""),
 -  ui.h("p", { class: "muted small" }, "If the home were sold that year: the buyer has its value less selling costs and the loan, plus investments; the renter, the investments. Dollars of each year, not adjusted for inflation.")));
-+  ui.h("p", { class: "muted small" }, "If the home were sold that year: the buyer has its value less selling costs and the loan, plus investments; the renter, the investments. In the dollars of that year, rounded.")));
++  ui.h("p", { class: "muted small" }, "If the home were sold that year: the buyer has its value less selling costs and the loan, plus investments; the renter, the investments. Not adjusted for rising prices. Rounded.")));
  
    // both households' money, 40 years
    const long = simulate(x, 40).rows;
 diff --git a/tests/ue-e3-home.test.mjs b/tests/ue-e3-home.test.mjs
-index 8b9b7f3..bbcb887 100644
+index d8bde06..c2a99f9 100644
 --- a/tests/ue-e3-home.test.mjs
 +++ b/tests/ue-e3-home.test.mjs
-@@ -183,3 +183,33 @@ test("j2-F29: two people short: one line each with the amount, the usual cover s
+@@ -241,3 +241,33 @@ test("j2-F29: two people short: one line each with the amount, the usual cover s
    assert.equal((textOf(hero).match(/is the usual way to cover it/g) ?? []).length, 1);
    assert.equal(textOf(why).split("would need about").length - 1, 2, "both full sentences inside");
  });

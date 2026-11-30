@@ -1,4 +1,4 @@
-From 09c6674 Mon Sep 17 00:00:00 2001
+From 3739c86 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 05:22:29 +0000
 Subject: [PATCH 09/13] Life insurance: two people short answer in two lines
@@ -78,10 +78,10 @@ index 34e9155..51eca19 100644
        ui.row(howBtn, ui.h("a", { class: "btn secondary", href: "#/insurance/policies" }, anyCover ? "Your policies" : "Add a policy you have"))));
      if (how) host.append(how);
 diff --git a/tests/ue-e3-home.test.mjs b/tests/ue-e3-home.test.mjs
-index 064d390..8b9b7f3 100644
+index 9e05203..d8bde06 100644
 --- a/tests/ue-e3-home.test.mjs
 +++ b/tests/ue-e3-home.test.mjs
-@@ -153,3 +153,33 @@ test("j2-F28: the lenders' two rules wait one tap away; the warning that support
+@@ -211,3 +211,33 @@ test("j2-F28: the lenders' two rules wait one tap away; the warning that support
    assert.match(textOf(rules), /Lenders like housing under 28% of income before tax/);
    assert.match(P.text(), /"Supports" is not "comfortable": check the budget on Expenses\./);
  });

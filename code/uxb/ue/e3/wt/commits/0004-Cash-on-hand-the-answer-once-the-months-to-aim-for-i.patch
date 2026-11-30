@@ -1,4 +1,4 @@
-From bddbade Mon Sep 17 00:00:00 2001
+From a78c54c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 04:31:56 +0000
 Subject: [PATCH 04/13] Cash on hand: the answer once, the months to aim for in
@@ -16,10 +16,10 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
  CHANGELOG.md                              |  1 +
  modules/balance/liquidity/README.md       |  9 ++++
- modules/balance/liquidity/module.test.mjs | 32 ++++++++++++
- modules/balance/liquidity/view.js         | 60 ++++++++++++++++-------
+ modules/balance/liquidity/module.test.mjs | 35 +++++++++++++
+ modules/balance/liquidity/view.js         | 63 ++++++++++++++++-------
  tests/first-view.known.json               |  2 +-
- 5 files changed, 86 insertions(+), 18 deletions(-)
+ 5 files changed, 91 insertions(+), 19 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
 index e4013f1..8a83280 100644
@@ -51,10 +51,10 @@ index fc12eb0..cea2bba 100644
 +lists are one part "Where the money is" (kind item). The move card's paragraph drops the "(after tax, bills and saving)"
 +aside. Figures unchanged; first view 310 words / 18 figures -> 196 / 7.
 diff --git a/modules/balance/liquidity/module.test.mjs b/modules/balance/liquidity/module.test.mjs
-index ac0794f..a653f3f 100644
+index ac0794f..6e66d69 100644
 --- a/modules/balance/liquidity/module.test.mjs
 +++ b/modules/balance/liquidity/module.test.mjs
-@@ -152,3 +152,35 @@ test("C10: the page shows the plain tiers and kinds, and the months near the tar
+@@ -152,3 +152,38 @@ test("C10: the page shows the plain tiers and kinds, and the months near the tar
    p.accounts[0].balance = 1500;
    assert.match(await pageText(view, p, "2026-11-13"), /1\.5 months covered/);
  });
@@ -74,9 +74,12 @@ index ac0794f..a653f3f 100644
 +    store: { get: () => p, update: (fn) => { const d = structuredClone(p); fn(d); p = d; draw(); } } }); };
 +  draw();
 +  const chip = (t) => root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === t);
-+  assert.equal(chip("6 months").getAttribute("aria-pressed"), "true", "the plan's 6 is the chip that is on");
++  assert.equal(chip("6").getAttribute("aria-pressed"), "true", "the plan's 6 is the chip that is on");
++  // (e3-P6) the four chips are short, so they sit on one line at 320 px and the filled button below does not move down
++  const aim = root.all().find((e) => e.dataset?.choice === "aim");
++  assert.deepEqual(aim.all().filter((e) => e.tagName === "BUTTON").map(textOf), ["3", "6", "12", "Type my own"]);
 +  assert.match(textOf(root), /Your usable cash covers 2 months of the bills you have to pay; the plan aims for 6\. \$4,​?000 more in savings gets you there\./);
-+  chip("3 months").dispatch("click");
++  chip("3").dispatch("click");   // (e3-P6: the chips say the number alone, under "Months to aim for:")
 +  const { assumptions: a1, ...rest1 } = p, { assumptions: a0, ...rest0 } = first;
 +  assert.deepEqual(rest1, rest0, "nothing else in the plan moved");
 +  assert.deepEqual(a1, { ...a0, emergencyMonths: 3 });
@@ -91,7 +94,7 @@ index ac0794f..a653f3f 100644
 +  assert.doesNotMatch(textOf(root), /Months of bills covered|Emergency fund target|The target is/);
 +});
 diff --git a/modules/balance/liquidity/view.js b/modules/balance/liquidity/view.js
-index c9de3d2..c6733c9 100644
+index c9de3d2..c0dfbb6 100644
 --- a/modules/balance/liquidity/view.js
 +++ b/modules/balance/liquidity/view.js
 @@ -6,9 +6,15 @@ import { cushionLater, monthWords } from "../../overview/next-best-action/comput
@@ -110,13 +113,14 @@ index c9de3d2..c6733c9 100644
  // an emergency goal, in the same words goals/emergency-fund looks for
  const EMERGENCY = /emergency|rainy ?day|cushion/i;
  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-@@ -76,8 +82,26 @@ export function render(root, ctx) {
+@@ -76,8 +82,27 @@ export function render(root, ctx) {
    // amounts that rest on our guesses of the bills you have to pay: to $100, as Next best action and Get started's cushion say them
    // "About 0 months" says nothing: with our guesses of the bills, no cash at all is "none yet", under a month is "under 1 month"
    const aboutMonths = (m) => (m === null ? "-" : m < 0.05 ? "None yet" : m < 1 ? "Under 1 month" : `About ${monthsOf(m)}`);
 -  const targetNote = () => ui.h("div", { class: "muted small" }, ui.h("p", { style: { margin: "0" } }, `The target is ${d.targetMonths} months of the bills you have to pay.`),
 -    ui.h("div", { class: "lq-links" }, ui.h("a", { href: "#/system/assumptions?show=emergencyMonths", class: "lq-link" }, "Change how many months \u203a"), ui.h("a", { href: "#/cashflow/expenses", class: "lq-link" }, "Choose which bills you have to pay \u203a")));
-+  // how many months to aim for: chips in place (3, 6, 12, Type my own), writing the same field Assumptions writes, with an Undo on
++  // how many months to aim for: chips in place (3, 6, 12, Type my own: the numbers alone under "Months to aim for:", so the four
++  // fit on one line at 320 px and the filled button stays where it was; e3-P6), writing the same field Assumptions writes, with an Undo on
 +  // its green line (p3-liq-first-view: the link left the page for Assumptions); which bills count stays one quiet link
 +  const targetNote = () => {
 +    const pick = (v) => {
@@ -131,15 +135,15 @@ index c9de3d2..c6733c9 100644
 +    const said = aimSaid; aimSaid = null;
 +    return ui.h("div", { class: "small", dataset: { aim: "" } },
 +      ui.h("p", { class: "muted", style: { margin: "8px 0 4px" } }, "Months to aim for:"),
-+      choice(ctx, { id: "aim", label: "Change how many months to aim for", value: d.targetMonths, presets: AIM_PRESETS.map((n) => ({ value: n, label: aimWords(n) })),
-+        own: { type: "number", label: "Months to aim for", min: 1, max: 36, whole: true, show: (v) => aimWords(Number(v)) }, onPick: pick }),
++      choice(ctx, { id: "aim", label: "Change how many months to aim for", value: d.targetMonths, presets: AIM_PRESETS.map((n) => ({ value: n, label: String(n) })),
++        own: { type: "number", label: "Months to aim for", min: 1, max: 36, whole: true, show: (v) => String(Number(v)) }, onPick: pick }),
 +      said ? ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: () => { } } : {}) : null,
 +      ui.h("div", { class: "lq-links" }, ui.h("a", { href: "#/cashflow/expenses", class: "lq-link" }, "Choose which bills you have to pay \u203a")));
 +  };
    const billMoney = (n) => fmt.money(d.waits ? Math.round(n / 100) * 100 : n, cur);
    const stage2 = cushionLine(d, monthsOf, months);
    const crossWaits = !d.waits && stage2?.kind === "waits";
-@@ -134,8 +158,8 @@ export function render(root, ctx) {
+@@ -134,8 +159,8 @@ export function render(root, ctx) {
      // the cushion grows from the money left over each month, kept in savings rather than spent
      const where = into ? (into.type === "savings" ? `in ${into.name}` : `in ${into.name} and leave it unspent`) : "in a savings account no goal uses";
      const when = !spare ? ` Once the month leaves money over, keep it ${where}.`
@@ -150,7 +154,7 @@ index c9de3d2..c6733c9 100644
      const boxes = cash.map((a) => ({ a, m: ui.moneyBox({ name: a.id, value: Number(a.balance) || 0, label: `${a.name}: balance` }) }));
      for (const b of boxes) b.m.input.setAttribute("enterkeyhint", "done");
      const form = ui.h("form", { novalidate: null, onSubmit: (e) => {
-@@ -156,8 +180,8 @@ export function render(root, ctx) {
+@@ -156,8 +181,8 @@ export function render(root, ctx) {
      moveCard = ui.h("section", { class: "card", "aria-labelledby": "lq-move-h" },
        ui.h("h2", { id: "lq-move-h" }, move.id === "starter" ? "Your next move: one month of bills in cash" : `Your next move: ${d.targetMonths} months of bills in cash`),
        ui.h("p", {}, move.id === "starter"
@@ -161,7 +165,7 @@ index c9de3d2..c6733c9 100644
        efGoal ? ui.h("div", { class: "notice info", style: { marginTop: "10px" } },
          ui.h("p", { style: { margin: 0 } }, `The money in ${joinAnd((efGoal.fundedBy ?? []).map((id) => d.accounts.find((a) => a.id === id)?.name).filter(Boolean))} is kept for ${goalWords}, so it is not counted in the months above. If you keep that money for emergencies, count it here too.`),
          ui.h("div", { style: { marginTop: "8px" } }, ui.button("Yes, count it as my emergency fund", () => {
-@@ -195,15 +219,15 @@ export function render(root, ctx) {
+@@ -195,15 +220,15 @@ export function render(root, ctx) {
      const above = d.now - d.target;
      root.append(ui.card("Emergency fund",
        ui.h("div", { class: "fund-head" },
@@ -182,7 +186,7 @@ index c9de3d2..c6733c9 100644
        // stage 2 (spec 8.2): a range said in months only from measured spreads, or the one guess that decides it; one quiet line
        stage2 ? ui.h("p", { class: "small muted", "data-decides": "cushion" }, `${stage2.text} `, ui.h("a", { href: stage2.href, class: "lq-link" }, `${stage2.ask} \u203a`)) : null,
        d.taxOwed > 0.5 ? ui.h("p", { class: "small" }, `${fmt.money(d.taxOwed, cur)} of your cash is this year's federal tax on what you have earned so far, not paid yet, so it is left out of your emergency fund. `, ui.h("a", { href: "#/taxes/estimated" }, d.tax?.overdue && !d.tax.paidTyped ? `No payments typed yet: type what you paid (if none, ${fmt.money(d.tax.overdue.amount, cur)} is past due)` : d.tax?.overdue ? `${fmt.money(d.tax.overdue.amount, cur)} is past due: pay it now` : d.tax?.nextDue ? `Next payment: ${fmt.money(d.tax.nextDue.amount, cur)} by ${fmt.date(d.tax.nextDue.due)}` : "Estimated payments"), ".") : null,
-@@ -214,8 +238,7 @@ export function render(root, ctx) {
+@@ -214,8 +239,7 @@ export function render(root, ctx) {
    root.append(ui.card(null, ui.row(
      ui.stat("Usable today", fmt.money(d.now, cur), [TIERS.now.desc, d.earmarked ? `${fmt.money(d.earmarked, cur)} more is set aside for goals` : null, d.taxOwed > 0.5 ? `${fmt.money(d.taxOwed, cur)} more is this year's tax, not paid yet` : null].filter(Boolean).join("; ")),
      d.oneOffs > 0 ? ui.stat("After one-time costs", fmt.money(d.nowAfterOneOffs, cur), `${fmt.money(d.oneOffs, cur)} of one-time costs are coming up${d.runwayAfterOneOffs !== null ? `: ${monthsOf(d.runwayAfterOneOffs)} of the bills you have to pay after them` : ""}`) : null,
@@ -192,7 +196,7 @@ index c9de3d2..c6733c9 100644
      ui.stat(TIERS.week.label, fmt.money(d.week, cur), TIERS.week.desc),
    )));
    for (const w of d.warnings) root.append(ui.notice("info", w));
-@@ -226,18 +249,21 @@ export function render(root, ctx) {
+@@ -226,19 +250,22 @@ export function render(root, ctx) {
    const accountRow = (a) => ui.h("li", {},
      ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, a.name), ui.h("div", { class: "d" }, [typeName(a.type), a.institution].filter(Boolean).join(" · "))),
      ui.h("span", { class: "st" }, fmt.money(a.balance, cur)));
@@ -217,7 +221,9 @@ index c9de3d2..c6733c9 100644
 +  if (groups.length) root.append(part(ctx, { id: "where", kind: "item", title: "Where the money is", card: true, body: groups }));
    root.append(ui.h("p", { class: "muted small" }, "Balances come from the accounts on ", ui.h("a", { href: "#/balance/net-worth", class: "lq-link" }, "Net worth"), "."), ui.row(ui.h("a", { href: "#/balance/update", class: "btn secondary" }, "Update my balances")));
    // scoped style for the fund headline row and the move's balance boxes
-   root.append(ui.h("style", {}, ".fund-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 6px; } .fund-head .pill { margin-top: 6px; } .lq-links { display: flex; flex-direction: column; } .lq-link { display: inline-flex; align-items: center; min-height: 44px; } .lq-row { display: block; margin-top: 8px; } .lq-name { display: block; font-weight: 600; margin-bottom: 4px; }"));
+-  root.append(ui.h("style", {}, ".fund-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 6px; } .fund-head .pill { margin-top: 6px; } .lq-links { display: flex; flex-direction: column; } .lq-link { display: inline-flex; align-items: center; min-height: 44px; } .lq-row { display: block; margin-top: 8px; } .lq-name { display: block; font-weight: 600; margin-bottom: 4px; }"));
++  root.append(ui.h("style", {}, ".fund-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 6px; } .fund-head .pill { margin-top: 6px; } .lq-links { display: flex; flex-direction: column; } .lq-link { display: inline-flex; align-items: center; min-height: 44px; } .lq-row { display: block; margin-top: 8px; } .lq-name { display: block; font-weight: 600; margin-bottom: 4px; } [data-aim] [data-choice='aim'] .chip { min-width: 56px; justify-content: center; }"));
+ }
 diff --git a/tests/first-view.known.json b/tests/first-view.known.json
 index 56979ec..3315cce 100644
 --- a/tests/first-view.known.json

@@ -1,4 +1,4 @@
-From 69af111 Mon Sep 17 00:00:00 2001
+From 1a84ed0 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 23:35:10 +0000
 Subject: [PATCH 03/21] Paycheck opens with what lands in the bank
@@ -14,12 +14,14 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
  CHANGELOG.md                              |   1 +
- modules/cashflow/paycheck/README.md       |  11 +++
+ modules/cashflow/paycheck/README.md       |  16 +++
  modules/cashflow/paycheck/module.test.mjs |  18 ++++
- modules/cashflow/paycheck/view.js         | 103 +++++++++++++++-------
+ modules/cashflow/paycheck/view.js         | 118 +++++++++++++++-------
  tests/first-view.known.json               |   2 +-
- tests/ue-e2-month.test.mjs                |  22 +++++
- 6 files changed, 124 insertions(+), 33 deletions(-)
+ tests/ue-e2-fix-paycheck.test.mjs         |  45 +++++++++
+ tests/ue-e2-month.test.mjs                |  23 +++++
+ 7 files changed, 187 insertions(+), 36 deletions(-)
+ create mode 100644 tests/ue-e2-fix-paycheck.test.mjs
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
 index acc1262..cc53133 100644
@@ -34,26 +36,31 @@ index acc1262..cc53133 100644
  - [design:claude-b] Bills says one figure with or without a bank file: the invented family reads "$4,768 a month in regular bills" (its must-pay bills, the same figure Expenses shows), and "$4,885" once its bank file adds three charges not on Expenses yet, instead of dropping to "$117"; the list adds up to it, and an empty page offers "Type your bills" first.
  - [design:claude-b] Batch ud at landing: the stored-digest tests of the whole-app sweep (x3), of usability track a2 and of the Glossary read the changed words of track d3 back before they compare (a goal is "by" a date; two pages were renamed), so every figure is still compared and no stored digest was rewritten.
 diff --git a/modules/cashflow/paycheck/README.md b/modules/cashflow/paycheck/README.md
-index 58c2051..0950ae8 100644
+index 58c2051..6126157 100644
 --- a/modules/cashflow/paycheck/README.md
 +++ b/modules/cashflow/paycheck/README.md
-@@ -144,3 +144,14 @@ Review 2026-11-06 (round 7): "Your paycheck", the fold "Your W-4 and deductions"
+@@ -144,3 +144,19 @@ Review 2026-11-06 (round 7): "Your paycheck", the fold "Your W-4 and deductions"
  "Roth 401(k), after tax" reads, when nothing is typed for it here, the person's Roth 401(k) rows on Retirement contributions a
  paycheck (a Roth account whose name says 401(k), or whose row has a match: `limitKind`): their yearly amount ÷ paychecks,
  `from: "plan"`. A figure typed here still wins. Rows into a Roth IRA are not taken from pay and are not read.
 +
 +## The answer first (usability batch ue, track e2, 2026-11-26)
 +The page opens with what lands in the bank (`headWords`): one earner "About $1,567 lands in your account each payday.",
-+two or more "About $10,798 lands in your bank each month." (the earners' take-home a month added), and one line per
-+earner (`earnerWords`): "Ana takes home $2,888 every two weeks (pay $3,900), about $6,257 a month." When two earners are on
-+joint W-4s with Step 2 empty, one amber line under it: "Two jobs: your employers may take too little tax. Check it ›"
-+(Withholding check). Each earner's card: Pay, Taken out (tax and, when there is any, savings and benefits), Take-home, in
++two or more "About $10,799 lands in your account each month." (each earner's month rounded to the dollar as their line says
++it, then added: e2-G4; one word, "account", for both: e2-P11), and one line per earner (`earnerWords`): "Ana takes home
++$2,888 every two weeks (pay $3,900), about $6,257 a month." When two earners are on joint W-4s with Step 2 empty, one amber
++line under it: "Two jobs: your employers may take too little tax." with the notice's own outlined button "Check my tax"
++(Withholding check; e2-P9: it was a 68 by 19 link). Each earner's card: Pay, Taken out (tax and, when there is any, savings and benefits), Take-home, in
 +whole dollars, and "Of every $100 ...". One tap away, as more.js parts: "The whole pay stub" (the table to the cent, the
 +year's notes, the method and the Withholding check button) and "Set my own numbers" (the W-4 and deductions form, which
-+stays open after its Save); "How this is worked out" holds the page's notes in full. "More on this" asks questions.
++stays open after its Save; e2-P14: it shows Paychecks a year and the federal and state tax on the stub, the boxes a person is
++sent there for, and the W-4 steps and the deductions under the form's own quiet "More options: the W-4 and deductions",
++which opens by itself when one of them holds something); "How this is worked out" holds the page's notes in full. The words
++name that fold as it is called (`ownFold`, e2-P6): 'under "Set my own numbers"' (with two earners, 'under ... Ana's
++paycheck'); compute's note quoting `w4Title` is said with the page's title in the view (compute is unchanged). "More on this" asks questions.
 +No figure changed (tests/ue-e2-invariance.test.mjs).
 diff --git a/modules/cashflow/paycheck/module.test.mjs b/modules/cashflow/paycheck/module.test.mjs
-index b32cd86..fcf600b 100644
+index b32cd86..697c47e 100644
 --- a/modules/cashflow/paycheck/module.test.mjs
 +++ b/modules/cashflow/paycheck/module.test.mjs
 @@ -293,3 +293,21 @@ test("Review 2026-11-06 (round 7): the notes and the W-4 fold say you/your for t
@@ -67,7 +74,7 @@ index b32cd86..fcf600b 100644
 +  const states = (root) => Object.fromEntries(root.all().filter((e) => e.tagName === "DETAILS").map((e) => [e.dataset.part, !!e.open]));
 +  const first = await renderPage(VIEW, familyPlan(TODAY), TODAY);
 +  const h1 = first.root.all().find((e) => e.tagName === "H1");
-+  assert.ok(/^About \$[\d,]+ lands in your bank each month\.$/.test(textOf(h1)), textOf(h1));
++  assert.ok(/^About \$[\d,]+ lands in your account each month\.$/.test(textOf(h1)), textOf(h1));
 +  const was = states(first.root);
 +  assert.ok(Object.values(was).every((v) => !v), "every part shut at first");
 +  const f = first.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "w4-p-ana").all().find((e) => e.tagName === "FORM");
@@ -79,7 +86,7 @@ index b32cd86..fcf600b 100644
 +  assert.ok(next.text().includes("Ana's paycheck saved: take-home is now"), "the green line names the new take-home");
 +});
 diff --git a/modules/cashflow/paycheck/view.js b/modules/cashflow/paycheck/view.js
-index ab35fe7..cf08e2a 100644
+index ab35fe7..177b27b 100644
 --- a/modules/cashflow/paycheck/view.js
 +++ b/modules/cashflow/paycheck/view.js
 @@ -2,7 +2,8 @@
@@ -92,22 +99,28 @@ index ab35fe7..cf08e2a 100644
  
  let pending = null;   // the confirmation shown on the next render
  let savedFor = null;   // { id, was }: a paycheck's W-4 section was saved; the next render says its new take-home (x-3)
-@@ -18,6 +19,28 @@ const STYLE = `
+@@ -17,7 +18,34 @@ const STYLE = `
+ .pc-root .pc-lines .pc-head { color: var(--muted); font-size: var(--fs-xs, 12px); text-transform: uppercase; letter-spacing: .04em; padding-top: 12px; }
  .pc-root .pc-say { margin: 8px 0; }
  `;
++const STATE_FIELD = Symbol("state");   // where the state tax box goes in the form's order (it is built per earner)
  const EVERY = { 52: "every week", 26: "every two weeks", 24: "twice a month", 12: "every month" };
 +const everyOf = (p) => `${EVERY[p.paychecks] ?? `${p.paychecks} times a year`}${p.paychecksFrom === "assumed" ? " (our guess)" : ""}`;
 +
 +/**
-+ * The headline (ue-e2 item 3, one sentence per case): one earner paid monthly "About $4,542 lands in your account each
-+ * payday."; one earner paid more often the same with the month after it; two or more "About $10,799 lands in your bank
-+ * each month." (take-home over the year, divided by 12, for everyone).
++ * The headline (ue-e2 item 3, one sentence per case): one earner "About $4,542 lands in your account each payday."; two or
++ * more "About $10,799 lands in your account each month." (each earner's take-home over the year divided by 12, rounded to
++ * the dollar as their own lines say it, then added: e2-G4, the headline was $1 off its own lines; one word, "account", for
++ * both: e2-P11).
 + */
 +export function headWords(d, money) {
 +  const ps = d.people ?? [];
 +  if (ps.length === 1) return `About ${money(ps[0].net)} lands in your account each payday.`;
-+  return `About ${money(ps.reduce((t, p) => t + p.monthly, 0))} lands in your bank each month.`;
++  return `About ${money(ps.reduce((t, p) => t + Math.round(p.monthly), 0))} lands in your account each month.`;
 +}
++/** Where the page's own fold is named in its words (e2-P6: they named "Make it match my pay stub" and "Riley: W-4 and
++ * deductions", folds that do not exist): "Set my own numbers", and with two earners, whose. */
++export const ownFold = (p, n = 1) => `"Set my own numbers"${n > 1 ? ` under ${NameOf(p.name)} paycheck` : ""}`;
 +/** One line per earner: "Ana takes home $2,888 every two weeks (pay $3,900), about $6,257 a month." */
 +export function earnerWords(p, money, n = 1) {
 +  const month = p.paychecks === 12 && Math.abs(p.monthly - p.net) < 1 ? "" : `, about ${money(p.monthly)} a month`;
@@ -121,7 +134,7 @@ index ab35fe7..cf08e2a 100644
  
  export function render(page, ctx) {
    const { ui, fmt, plan, store } = ctx;
-@@ -43,20 +66,23 @@ export function render(page, ctx) {
+@@ -43,20 +71,24 @@ export function render(page, ctx) {
        ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income" }, "Open Income"))));
      return;
    }
@@ -132,7 +145,8 @@ index ab35fe7..cf08e2a 100644
 +    ui.h("h1", {}, headWords(d, money)),
 +    ...d.people.map((p) => ui.h("p", { class: "lede" }, earnerWords(p, money, d.people.length))),
 +    // two jobs on joint W-4s with Step 2 empty: one amber line where the answer is, the rest one tap away (How this is worked out)
-+    twoW4 ? ui.notice("warn", ui.h("span", {}, "Two jobs: your employers may take too little tax. ", ui.h("a", { href: "#/taxes/withholding" }, "Check it \u203a"))) : null);
++    // its way on is the notice's own outlined 44 px button (e2-P9: "Check it" was a 68 by 19 link in the sentence)
++    twoW4 ? ui.notice("warn", "Two jobs: your employers may take too little tax.", { action: { label: "Check my tax", run: () => (ctx.go ? ctx.go("taxes", "withholding") : (location.hash = "#/taxes/withholding")) } }) : null);
 +  root.append(hero);
  
    for (const p of d.people) {
@@ -151,7 +165,7 @@ index ab35fe7..cf08e2a 100644
        line("Pay", p.gross),
        p.pretax.length ? head("Before tax") : null,
        ...p.pretax.map((x) => line(x.label, x.amount, { minus: true })),
-@@ -67,33 +93,32 @@ export function render(page, ctx) {
+@@ -67,38 +99,40 @@ export function render(page, ctx) {
        stateLine,
        p.aftertax.length ? head("After tax") : null,
        ...p.aftertax.map((x) => line(x.label, x.amount, { minus: true })),
@@ -170,8 +184,8 @@ index ab35fe7..cf08e2a 100644
 -      ? `The page works out the federal tax the way payroll does (IRS Publication 15-T), for a W-4 marked "${w4Name}"${p.federal.w4.step2 ? " with the two-jobs box checked" : ""}${p.federal.w4.credits || p.federal.w4.otherIncome || p.federal.w4.deductions || p.federal.w4.extra ? " and the amounts you typed" : ", nothing else filled in"}. Type the figure from your pay stub below to make it exact.`
 -      : p.federal.from === "withholding" ? (Math.abs(p.federal.amount - p.federal.estimate) < 0.5 ? `The federal tax is the figure on the Withholding check page, ${cents(p.federal.amount)}; it matches the IRS method for a W-4 marked "${w4Name}".` : `The federal tax is the figure on the Withholding check page; the IRS method gives ${cents(p.federal.estimate)} for a W-4 marked "${w4Name}". Set the W-4 below to use that instead.`) : `The federal tax is the figure from your pay stub; the IRS method gives ${cents(p.federal.estimate)} for the W-4 below.`));
 +    const method = p.federal.from === "estimate"
-+      ? `The page works out the federal tax the way payroll does (IRS Publication 15-T), for a W-4 marked "${w4Name}"${p.federal.w4.step2 ? " with the two-jobs box checked" : ""}${p.federal.w4.credits || p.federal.w4.otherIncome || p.federal.w4.deductions || p.federal.w4.extra ? " and the amounts you typed" : ", nothing else filled in"}. Type the figure from your pay stub under "Make it match my pay stub" to make it exact.`
-+      : p.federal.from === "withholding" ? (Math.abs(p.federal.amount - p.federal.estimate) < 0.5 ? `The federal tax is the figure on the Withholding check page, ${cents(p.federal.amount)}; it matches the IRS method for a W-4 marked "${w4Name}".` : `The federal tax is the figure on the Withholding check page; the IRS method gives ${cents(p.federal.estimate)} for a W-4 marked "${w4Name}". Set the W-4 under "Make it match my pay stub" to use that instead.`) : `The federal tax is the figure from your pay stub; the IRS method gives ${cents(p.federal.estimate)} for the W-4 you set.`;
++      ? `The page works out the federal tax the way payroll does (IRS Publication 15-T), for a W-4 marked "${w4Name}"${p.federal.w4.step2 ? " with the two-jobs box checked" : ""}${p.federal.w4.credits || p.federal.w4.otherIncome || p.federal.w4.deductions || p.federal.w4.extra ? " and the amounts you typed" : ", nothing else filled in"}. Type the figure from your pay stub under ${ownFold(p, d.people.length)} to make it exact.`
++      : p.federal.from === "withholding" ? (Math.abs(p.federal.amount - p.federal.estimate) < 0.5 ? `The federal tax is the figure on the Withholding check page, ${cents(p.federal.amount)}; it matches the IRS method for a W-4 marked "${w4Name}".` : `The federal tax is the figure on the Withholding check page; the IRS method gives ${cents(p.federal.estimate)} for a W-4 marked "${w4Name}". Set the W-4 under ${ownFold(p, d.people.length)}, in "More options", to use that instead.`) : `The federal tax is the figure from your pay stub; the IRS method gives ${cents(p.federal.estimate)} for the W-4 you set.`;
      // put this paycheck's federal tax on the Withholding check page, with the pay period that matches the paychecks counted here
      const period = p.federal.period;
 -    if (period && p.federal.from !== "withholding" && (!p.federal.onPageMatches || Math.abs((p.federal.onPage ?? 0) - p.federal.amount) > 0.5)) {
@@ -199,8 +213,23 @@ index ab35fe7..cf08e2a 100644
      // the W-4 and the deductions
      const s = plan.whatIfs?.paycheck?.[p.id] ?? {};
      const fields = [
-@@ -116,15 +141,29 @@ export function render(page, ctx) {
-     ];
++      // the three a person is sent here for first (how often paid, the two taxes on the stub); the W-4 and the deductions
++      // under the form's own quiet "More options" (e2-P14: sixteen boxes at once), open by itself when one holds something
+       { key: "paychecks", label: "Paychecks a year", type: "select", options: [{ value: "", label: `As on Income (${p.paychecksFrom === "assumed" ? "26 assumed" : p.paychecks})` }, { value: "52", label: "52: every week" }, { value: "26", label: "26: every two weeks" }, { value: "24", label: "24: twice a month" }, { value: "12", label: "12: every month" }] },
+-      { key: "federal", label: "Federal income tax on your pay stub, a paycheck", type: "money", min: 0, help: "leave blank to work it out from the W-4 below" },
++      { key: "federal", label: "Federal income tax on your pay stub, a paycheck", type: "money", min: 0, help: "leave blank to work it out from the W-4 under More options" },
++      STATE_FIELD,
+       { key: "w4Status", label: "W-4: filing status (Step 1c)", type: "select", options: [{ value: "", label: `As the household files (${W4_STATUSES[d.w4Default] ?? "single"})` }, ...Object.entries(W4_STATUSES).map(([value, label]) => ({ value, label }))] },
+       { key: "step2", label: "W-4: the two-jobs box in Step 2 is checked", type: "checkbox" },
+       { key: "credits", label: "W-4 Step 3: credits for children and others, a year", type: "money", min: 0 },
+@@ -112,19 +146,33 @@ export function render(page, ctx) {
+       { key: "commuter", label: "Transit and parking, a paycheck", type: "money", min: 0, help: "leave blank to use Benefits elections" },
+       { key: "roth", label: "Roth 401(k), a paycheck", type: "money", min: 0, help: "taken after tax" },
+       { key: "afterTax", label: "Other deductions after tax, a paycheck", type: "money", min: 0, help: "union dues, life insurance above $50,000, a loan from the 401(k)" },
+-      { key: "state", label: "State income tax on your pay stub, a paycheck", type: "money", min: 0, help: p.state.from === "rate" ? `leave blank to use the State tax page's figure, about ${(p.state.rate * 100).toFixed(2)}% of pay` : p.state.from === "no-tax" ? "your state has no income tax" : "leave blank to use the State tax page under Taxes" },
+-    ];
++    ].map((f) => (f === STATE_FIELD ? { key: "state", label: "State income tax on your pay stub, a paycheck", type: "money", min: 0, help: p.state.from === "rate" ? `leave blank to use the State tax page's figure, about ${(p.state.rate * 100).toFixed(2)}% of pay` : p.state.from === "no-tax" ? "your state has no income tax" : "leave blank to use the State tax page under Taxes" }
++      : ["paychecks", "federal"].includes(f.key) ? f : { ...f, more: true }));
      const values = { ...s, paychecks: s.paychecks ? String(s.paychecks) : "", w4Status: W4_STATUSES[s.w4Status] ? s.w4Status : "", step2: !!s.step2 };
      const typed = Object.keys(s).some((k) => s[k] !== null && s[k] !== "" && s[k] !== false && s[k] !== undefined);
 -    root.append(ui.h("details", { class: "card fold fold-card", open: openFold === p.id || null }, ui.h("summary", {}, ui.h("h2", {}, w4Title(p.name)), ui.h("span", { class: "fold-status" }, typed ? "yours" : "from the plan"), ui.h("span", { class: "fold-chev" }, "›")),
@@ -223,7 +252,7 @@ index ab35fe7..cf08e2a 100644
 +              q.whatIfs = q.whatIfs ?? {}; q.whatIfs.paycheck = q.whatIfs.paycheck ?? {};
 +              q.whatIfs.paycheck[p.id] = { ...v, paychecks: v.paychecks ? Number(v.paychecks) : null, w4Status: v.w4Status || null, step2: !!v.step2 };
 +            });
-+          }, { submitLabel: "Save" })] })));
++          }, { submitLabel: "Save", moreLabel: "More options: the W-4 and deductions" })] })));
    }
 -  root.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/taxes/withholding" }, "Withholding check"), ui.h("a", { class: "btn secondary", href: "#/career/benefits" }, "Benefits elections"), ui.h("a", { class: "btn secondary", href: "#/cashflow/budget" }, "Budget"))));
 +  // the notes the page has for the household (W-4s, local tax, bonuses, assumed paychecks): one tap away, said in full
@@ -252,11 +281,62 @@ index 789af65..9efc91a 100644
    "debt/credit-cards": {"plan":{"words":280,"figs":35}},
    "debt/mortgage": {"plan":{"boxes":2}},
    "debt/refinance": {"plan":{"boxes":4}},
+diff --git a/tests/ue-e2-fix-paycheck.test.mjs b/tests/ue-e2-fix-paycheck.test.mjs
+new file mode 100644
+index 0000000..a45e9f3
+--- /dev/null
++++ b/tests/ue-e2-fix-paycheck.test.mjs
+@@ -0,0 +1,45 @@
++// tests/ue-e2-fix-paycheck.test.mjs -- usability batch ue, track e2, critics' round: Paycheck.
++// e2-P6: the words name the fold that is on the page ("Set my own numbers"), never "Make it match my pay stub" or
++// "Riley: W-4 and deductions". e2-P9 / e2-G3: the two-jobs line's way on is the notice's own 44 px button, not a small link.
++// e2-P14: "Set my own numbers" shows how often you are paid and the two taxes on the stub; the W-4 and the deductions wait
++// under the form's own "More options". e2-G4 / e2-P11: the two-earner headline adds the rounded lines and says "account".
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { renderPage, textOf } from "../qa/fixtures/fake-dom.mjs";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { renterDebtPlan } from "../qa/fixtures/renter-debt-plan.mjs";
++
++const T = "2026-11-16";
++const url = new URL("../modules/cashflow/paycheck/view.js", import.meta.url).href;
++
++test("Paycheck (e2-P6): every fold the words name is on the page", async () => {
++  for (const plan of [renterDebtPlan(T), familyPlan(T), (() => { const p = renterDebtPlan(T); for (const i of p.income) if (i.type === "salary") { i.period = "annual"; i.amount = 48000; } return p; })()]) {
++    const r = await renderPage(url, plan, T);
++    const t = r.text();
++    assert.ok(!t.includes("Make it match my pay stub"), "no such fold");
++    assert.ok(!/W-4 and deductions"/.test(t), "no such fold");
++    const titles = new Set(r.root.all().filter((e) => e.tagName === "SUMMARY").map((e) => textOf(e)));
++    for (const m of t.matchAll(/under "([^"]+)"/g)) assert.ok([...titles].some((x) => x.startsWith(m[1])), `"${m[1]}" is a fold on the page: ${[...titles].join(" | ")}`);
++  }
++});
++
++test("Paycheck (e2-P9, e2-P14, e2-G4): a button for the two-jobs line; three boxes first, the W-4 under More options", async () => {
++  const { headWords } = await import("../modules/cashflow/paycheck/view.js");
++  const money = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
++  assert.equal(headWords({ people: [{ monthly: 6257.4 }, { monthly: 4541.4 }] }, money), "About $10,798 lands in your account each month.", "6,257 + 4,541, as the lines say them");
++  const r = await renderPage(url, familyPlan(T), T);
++  const warn = r.root.all().find((e) => /\bnotice warn\b/.test(e.className || ""));
++  assert.ok(warn, "the family's two-jobs line");
++  assert.ok(!warn.all().some((e) => e.tagName === "A"), "no small link in the sentence");
++  const b = warn.all().find((e) => e.tagName === "BUTTON");
++  assert.equal(textOf(b), "Check my tax");
++  assert.match(b.className, /\bsecondary\b/);
++  const form = r.root.all().find((e) => e.tagName === "DETAILS" && e.dataset?.part === "w4-p-ana").all().find((e) => e.tagName === "FORM");
++  const more = form.all().find((e) => e.tagName === "DETAILS" && /\bform-more\b/.test(e.className || ""));
++  assert.ok(more && !more.open, "More options, shut");
++  assert.ok(textOf(more).startsWith("More options: the W-4 and deductions"));
++  const named = (e) => e.getAttribute?.("name");
++  const outside = form.all().filter((e) => ["INPUT", "SELECT"].includes(e.tagName) && named(e) && !more.all().includes(e)).map(named);
++  assert.deepEqual(outside, ["paychecks", "federal", "state"]);
++  assert.ok(more.all().some((e) => named(e) === "deductions") && more.all().some((e) => named(e) === "w4Status"));
++});
 diff --git a/tests/ue-e2-month.test.mjs b/tests/ue-e2-month.test.mjs
-index aa0debf..cd935c1 100644
+index fb7676f..9ca18e3 100644
 --- a/tests/ue-e2-month.test.mjs
 +++ b/tests/ue-e2-month.test.mjs
-@@ -62,3 +62,25 @@ test("Budget (2): \"Use all N as my budget\" adds every suggestion in one change
+@@ -64,3 +64,26 @@ test("Budget (2): \"Use all N as my budget\" adds every suggestion in one change
    const uses = r.root.all().filter((e) => e.tagName === "BUTTON" && textOf(e) === "Use it");
    assert.ok(uses.length > 0 && uses.every((b) => b.dataset?.taps === "repeat"), "every Use it takes a quick second tap");
  });
@@ -269,18 +349,19 @@ index aa0debf..cd935c1 100644
 +  const ana = { name: "Ana", net: 2887.74, gross: 3900, monthly: 6257.1, paychecks: 26, paychecksFrom: "period" };
 +  const me = { name: "Me", net: 4541.53, gross: 5200, monthly: 4541.53, paychecks: 12, paychecksFrom: "period" };
 +  assert.equal(headWords({ people: [me] }, money), "About $4,542 lands in your account each payday.");
-+  assert.equal(headWords({ people: [ana, me] }, money), "About $10,799 lands in your bank each month.");
++  assert.equal(headWords({ people: [ana, me] }, money), "About $10,799 lands in your account each month.");
 +  assert.equal(earnerWords(ana, money, 2), "Ana takes home $2,888 every two weeks (pay $3,900), about $6,257 a month.");
 +  assert.equal(earnerWords(me, money, 2), "You take home $4,542 every month (pay $5,200).");
 +  assert.equal(earnerWords(ana, money, 1), "Take-home $2,888 every two weeks from pay of $3,900, about $6,257 a month.");
 +  assert.equal(takenWords(542, 470, money), "tax $542, savings and benefits $470");
 +  const r = await renderPage(url("paycheck"), familyPlan(T), T);
 +  const t = r.text();
-+  assert.ok(t.indexOf("lands in your bank each month") < t.indexOf("Two jobs: your employers may take too little tax."), "the answer before the warning");
++  assert.ok(t.indexOf("lands in your account each month") < t.indexOf("Two jobs: your employers may take too little tax."), "the answer before the warning");
 +  assert.ok(shutParts(r.root).some((d) => textOf(d).includes("W-4 Step 4(b)")), "the W-4 boxes are inside a shut part");
 +  const shut = shutParts(r.root).map((d) => textOf(d)).join(" ");
 +  assert.ok(shut.includes("$3,900.00") && shut.includes("These paychecks assume both W-4s"), "the stub with cents and the long W-4 note wait one tap away");
-+  assert.equal(r.root.all().filter((e) => e.tagName === "DETAILS" && !e.dataset?.part).length, 0, "no fold drawn by hand");
++  // (the form's own "More options" line is the kit's, ui.form's `more: true`: e2-P14)
++  assert.equal(r.root.all().filter((e) => e.tagName === "DETAILS" && !e.dataset?.part && !/\bform-more\b/.test(e.className || "")).length, 0, "no fold drawn by hand");
 +});
 -- 
 2.43.0

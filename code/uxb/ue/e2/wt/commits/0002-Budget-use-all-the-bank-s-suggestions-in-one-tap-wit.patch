@@ -1,4 +1,4 @@
-From f635187 Mon Sep 17 00:00:00 2001
+From 764dfa8 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 23:31:29 +0000
 Subject: [PATCH 02/21] Budget: use all the bank's suggestions in one tap, with
@@ -13,11 +13,13 @@ Agent: claude-b
 Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
- CHANGELOG.md                      |  1 +
- modules/cashflow/budget/README.md | 11 ++++++++
- modules/cashflow/budget/view.js   | 47 +++++++++++++++++++++++++++----
- tests/ue-e2-month.test.mjs        | 26 +++++++++++++++++
- 4 files changed, 79 insertions(+), 6 deletions(-)
+ CHANGELOG.md                         |  1 +
+ modules/cashflow/budget/README.md    | 11 +++++
+ modules/cashflow/budget/view.js      | 60 +++++++++++++++++++++++-----
+ tests/ue-e2-fix-budget-pick.test.mjs | 31 ++++++++++++++
+ tests/ue-e2-month.test.mjs           | 26 ++++++++++++
+ 5 files changed, 120 insertions(+), 9 deletions(-)
+ create mode 100644 tests/ue-e2-fix-budget-pick.test.mjs
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
 index 19b963b..acc1262 100644
@@ -51,10 +53,10 @@ index 1313fbf..5eecd96 100644
 +Before: 17 single taps, and quick ones were swallowed when the page moved under the thumb (the reviewer measured 1 of 5 at
 +300 ms; still so for single taps, by the shell's design, which is why "Use all" exists).
 diff --git a/modules/cashflow/budget/view.js b/modules/cashflow/budget/view.js
-index 0d9b8f5..a9691ea 100644
+index 0d9b8f5..66b3f00 100644
 --- a/modules/cashflow/budget/view.js
 +++ b/modules/cashflow/budget/view.js
-@@ -87,6 +87,15 @@ export function render(root, ctx) {
+@@ -87,6 +87,17 @@ export function render(root, ctx) {
      : d.suggestFrom.length ? `${s.drawn ? "These are" : "Suggestions below are"} the average of your last ${d.suggestFrom.length === 1 ? "whole month" : `${d.suggestFrom.length} whole months`} of real spending.${skippedNote}`
      : `Suggestions need at least one whole month in your bank files; yours cover ${fmt.date(d.cover.from)} to ${fmt.date(d.cover.to)}.${skippedNote || " Most banks let you download 90 days: import that and they appear."}`;
  
@@ -63,14 +65,16 @@ index 0d9b8f5..a9691ea 100644
 +  const takeAll = (list) => {
 +    let undo = null;
 +    undo = ui.undoable(store, (p) => { p.budgets = p.budgets ?? []; for (const sg of list) if (!p.budgets.some((b) => b.category === sg.category)) p.budgets.push({ id: ui.uid(), category: sg.category, amount: sg.average, period: "monthly", rollover: false }); });
-+    if (undo) pending = { text: useWords(list, money), before: answer, undo: () => undo?.(), undone: list.length === 1 ? `Undone: no envelope for ${list[0].label}.` : `Undone: those ${list.length} envelopes are gone.` };
++    // one taken from the list: its green line goes with the list, never at the top (e2-P1: the line at the top pulled the
++    // page up, and the next "Use it" was a screen and a half away from the thumb)
++    if (undo) pending = { text: useWords(list, money), before: answer, at: list.length === 1 ? "suggest" : null, undo: () => undo?.(), undone: list.length === 1 ? `Undone: no envelope for ${list[0].label}.` : `Undone: those ${list.length} envelopes are gone.` };
 +  };
 +  const useAllButton = () => ui.button(`Use all ${d.suggestions.length} as my budget`, () => takeAll(d.suggestions));
 +  let heroAll = false;   // the hero holds "Use all": the suggestions card does not say it again
    // ---------------------------------------------------------------- the headline
    const hero = h("section", { class: "card accent hero" });
    if (lead) {
-@@ -105,6 +114,13 @@ export function render(root, ctx) {
+@@ -105,6 +116,13 @@ export function render(root, ctx) {
      hero.append(h("h1", {}, holdWords(d, money)), h("p", { class: "lede" }, "Spending against them shows once a bank file is in."), ui.row(importBtn()));
    } else if (env) {
      hero.append(h("h1", {}, env.head), h("p", { class: "lede" }, env.more));
@@ -84,16 +88,26 @@ index 0d9b8f5..a9691ea 100644
    } else {
      hero.append(h("h1", {}, "Budget"),
        h("p", { class: "lede" }, ENVELOPE_INTRO),
-@@ -136,7 +152,7 @@ export function render(root, ctx) {
+@@ -132,12 +150,15 @@ export function render(root, ctx) {
+   if (d.unsure) hero.append(h("p", { class: "small" }, `${d.unsure} Until then, spending here leaves it out.`));
+   root.append(hero);
+   // the confirmation goes at the top, where the eye is after a tap; it names the new answer when the save changed it (R7)
++  let sugLine = null;   // a single "Use it": its line at the foot of the suggestions, where the thumb is (e2-P1)
+   if (pending) {
      const said = pending; pending = null;
      // starting over carries its Undo (ui.undoable) and stays until the next draw; any other confirmation goes after 5 seconds
-     const n = ui.notice("ok", said.before && answer && answer !== said.before ? `${said.text} ${answer}` : said.text,
+-    const n = ui.notice("ok", said.before && answer && answer !== said.before ? `${said.text} ${answer}` : said.text,
 -      said.undo ? { undo: said.undo, undone: (r) => { pending = { text: ui.undoneWords(r, "Undone: your budget is back as it was.") }; } } : {});
-+      said.undo ? { undo: said.undo, undone: (r) => { pending = { text: ui.undoneWords(r, said.undone ?? "Undone: your budget is back as it was.") }; } } : {});
-     root.append(n); if (!said.undo) setTimeout(() => n.remove(), 5000);
+-    root.append(n); if (!said.undo) setTimeout(() => n.remove(), 5000);
++    const n = ui.notice("ok", said.at === "suggest" ? said.text : said.before && answer && answer !== said.before ? `${said.text} ${answer}` : said.text,
++      said.undo ? { undo: said.undo, undone: (r) => { pending = { text: ui.undoneWords(r, said.undone ?? "Undone: your budget is back as it was."), at: said.at }; } } : {});
++    if (said.at === "suggest" && d.suggestions.length && !keptWords(d)) sugLine = n;
++    else root.append(n);
++    if (!said.undo) setTimeout(() => n.remove(), 5000);
    }
    // the month: only once there is something to look back on
-@@ -174,7 +190,7 @@ export function render(root, ctx) {
+   if (d.hasBudget || d.hasData) {
+@@ -174,7 +195,7 @@ export function render(root, ctx) {
  
    const formCard = ui.card(null);
    const formHost = h("div");
@@ -102,7 +116,7 @@ index 0d9b8f5..a9691ea 100644
    // Start the budget over (gap list, next 60, item 40): this month's envelopes only, beside "+ Add another envelope", and only
    // when it would change something (critic P5: right after "Use these as my budget" it would keep a copy and change nothing)
    const overPv = d.envelopes.length > 0 && d.month === today.slice(0, 7) && !d.kept ? startOverPreview(plan, d, { today, mode: "kept" }) : null;
-@@ -263,16 +279,20 @@ export function render(root, ctx) {
+@@ -263,16 +284,20 @@ export function render(root, ctx) {
        out, formHost,
      ));
    }
@@ -127,18 +141,21 @@ index 0d9b8f5..a9691ea 100644
    // a card whose own file is missing in those months: what went to it is in no suggestion, so say what the amounts leave out
    const cardNote = (d.suggestCards ?? []).length ? h("div", { class: "bu-cards", style: { marginBottom: "10px" } },
      // every month averaged: "about $X a month went to it"; only some (its file is in for the others): name them (2026-11-02)
-@@ -282,7 +302,10 @@ export function render(root, ctx) {
+@@ -282,7 +307,12 @@ export function render(root, ctx) {
      ui.row(...d.suggestCards.slice(0, 2).map((c) => h("a", { class: "btn secondary", href: `#/transactions/import?accountId=${encodeURIComponent(c.cardId)}` }, bringWords(c.name).replace(/\.$/, ""))))) : null;
    if (d.suggestions.length && !keptSaid) root.append(ui.card("Suggested from your last months", introOnce(),
      s.drawn && reason ? h("p", { class: "muted small" }, reason) : null, cardNote,
+-    ...rest(ctx, { id: "suggestions", items: d.suggestions, row: suggestionRow, noun: "suggestions", one: "suggestion", list: "page-list" })));
++    ...rest(ctx, { id: "suggestions", items: d.suggestions, row: suggestionRow, noun: "suggestions", one: "suggestion", list: "page-list" }), sugLine,
++    // "Use all" at the foot of the list: drawn above it, it pushed every row down after the first "Use it" (e2-P1)
 +    d.suggestions.length > 1 && !heroAll ? h("p", {}, suggestWords(d, money)) : null,
-+    d.suggestions.length > 1 && !heroAll ? ui.row(useAllButton()) : null,
-     ...rest(ctx, { id: "suggestions", items: d.suggestions, row: suggestionRow, noun: "suggestions", one: "suggestion", list: "page-list" })));
++    d.suggestions.length > 1 && !heroAll ? ui.row(useAllButton()) : null));
++  else if (sugLine) root.append(sugLine);
 +  if (unbCard && unbLater) root.append(unbCard);
    // nothing budgeted and no whole bank month: the amounts already typed on Expenses, in one tap (round 4, 2026-11-02)
    if (d.fromExpenses.length) {
      const nb = nbaOf();
-@@ -340,6 +363,18 @@ export function render(root, ctx) {
+@@ -340,6 +370,18 @@ export function render(root, ctx) {
    ]));
  }
  
@@ -157,11 +174,48 @@ index 0d9b8f5..a9691ea 100644
  /** " The $40 moved to or from it is undone." after an envelope is removed: said, never silent (critic M4). */
  const movesUndone = (n) => (n === 1 ? " The money moved to or from it is back where it was." : n > 1 ? ` The ${n} moves of money to or from it are undone.` : "");
  
+diff --git a/tests/ue-e2-fix-budget-pick.test.mjs b/tests/ue-e2-fix-budget-pick.test.mjs
+new file mode 100644
+index 0000000..e9476cd
+--- /dev/null
++++ b/tests/ue-e2-fix-budget-pick.test.mjs
+@@ -0,0 +1,31 @@
++// tests/ue-e2-fix-budget-pick.test.mjs -- usability batch ue, track e2, critics' round (e2-P1): taking the bank's suggestions
++// one at a time keeps the list under the thumb. The green line of one "Use it" goes at the foot of the suggestions, never at
++// the top of the page (where it pulled the page up and the next "Use it" was a screen and a half away), and "Use all" sits
++// under the list, so nothing above the rows grows after the first tap.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { renderPage, textOf } from "../qa/fixtures/fake-dom.mjs";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { withBankLines } from "../qa/fixtures/bank-lines.mjs";
++
++const T = "2026-11-16";
++const url = new URL("../modules/cashflow/budget/view.js", import.meta.url).href;
++const okLines = (root) => root.all().filter((e) => /\bnotice\b/.test(e.className || "") && /\bok\b/.test(e.className || ""));
++
++test("Budget (e2-P1): one Use it says its line at the foot of the suggestions, with Undo; nothing new above the rows", async () => {
++  const r = await renderPage(url, withBankLines(familyPlan(T), 3), T);
++  r.root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Use it").click();
++  assert.equal(r.saved.length, 1);
++  const next = await renderPage(url, r.saved[0], T);
++  const card = next.root.all().find((e) => e.tagName === "SECTION" && textOf(e).startsWith("Suggested from your last months"));
++  assert.ok(card, "the suggestions are still there");
++  const line = okLines(next.root)[0];
++  assert.ok(line, "a green line");
++  assert.match(textOf(line), /^Envelope added for .+: \$[\d,]+ a month\. Undo$/);
++  assert.ok(!next.root.children.includes(line), "not at the top of the page");
++  assert.ok(card.all().includes(line), "in the suggestions card");
++  const kids = card.children;
++  const list = kids.findIndex((e) => e.tagName === "UL");
++  const all = kids.findIndex((e) => e.all().some((b) => b.tagName === "BUTTON" && /^Use all \d+ as my budget$/.test(textOf(b))));
++  assert.ok(list >= 0 && all > list, "Use all comes after the rows, so the rows do not move down after the first tap");
++});
 diff --git a/tests/ue-e2-month.test.mjs b/tests/ue-e2-month.test.mjs
-index 042bc6c..aa0debf 100644
+index 1a69939..fb7676f 100644
 --- a/tests/ue-e2-month.test.mjs
 +++ b/tests/ue-e2-month.test.mjs
-@@ -36,3 +36,29 @@ test("Bills (1, 9): one headline with or without a bank file: the must-pay bills
+@@ -38,3 +38,29 @@ test("Bills (1, 9): one headline with or without a bank file: the must-pay bills
    const btns = empty.root.all().filter((e) => e.tagName === "A" && /\bbtn\b/.test(e.className));
    assert.deepEqual(btns.map((e) => [textOf(e), /secondary/.test(e.className)]), [["Type your bills", false], ["Import a bank file", true]], "typing first, the bank file the outlined second way (item 10)");
  });

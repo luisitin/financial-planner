@@ -1,4 +1,4 @@
-From c667c04 Mon Sep 17 00:00:00 2001
+From 2c67441 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 05:35:10 +0000
 Subject: [PATCH 17/21] Budget: How I budget; Irregular expenses: a label over
@@ -58,7 +58,7 @@ index 1f829f9..27f4323 100644
    assert.doesNotMatch(seen(s.root), /job|Three numbers|moved|Hold for/);
    assert.ok(filled(s.root).length <= 1);
 diff --git a/modules/cashflow/budget/view.js b/modules/cashflow/budget/view.js
-index f8ab533..0a1ae67 100644
+index cd11733..a146e1e 100644
 --- a/modules/cashflow/budget/view.js
 +++ b/modules/cashflow/budget/view.js
 @@ -2,7 +2,7 @@
@@ -70,7 +70,7 @@ index f8ab533..0a1ae67 100644
  // envelopes and, with every dollar given a job, holding money for next month (never more than is left). An envelope that
  // is over stays under the headline whichever way leads. Left alone, the page is what it was.
  import { compute, useExpenses, safeToSpend, envelopeWords, wayOf, setWay, jobOf, threeOf, moveProblem, moneyNote, dropOrphanMoves, byPaycheck, historyOf, startOverPreview, startOverWords, startOver, keptWords } from "./compute.js";
-@@ -371,7 +371,7 @@ export function render(root, ctx) {
+@@ -382,7 +382,7 @@ export function render(root, ctx) {
      pay.drawn && { id: "paycheck", kind: "more", title: "By paycheck", says: pay.says, missing: pay.kind === "missing", open: savedInPay || undefined,
        body: () => payBody(ctx, pay, { answer: () => answer, say: (text) => { pending = { text, before: answer, part: "paycheck" }; } }) },
      kept.length > 0 && { id: "earlier", kind: "more", title: "Earlier budgets", says: `${kept.length} kept`, body: () => earlierBody(ctx, kept, money) },
@@ -80,10 +80,10 @@ index f8ab533..0a1ae67 100644
      s.drawn && { id: "how", kind: "how", says: s.mode === "plan" ? "from your plan" : "from envelopes", body: () => howBody(ctx, s, money) });
    if (optional) root.append(optional);   // (nothing to offer is null: never handed to append, a browser would write "null")
 diff --git a/modules/cashflow/sinking-funds/README.md b/modules/cashflow/sinking-funds/README.md
-index bd441a5..06832ce 100644
+index 9deb8a9..577000b 100644
 --- a/modules/cashflow/sinking-funds/README.md
 +++ b/modules/cashflow/sinking-funds/README.md
-@@ -148,3 +148,7 @@ Expenses' guessCategory, not a must-pay bill, rises with prices), the same row t
+@@ -151,3 +151,7 @@ Expenses' guessCategory, not a must-pay bill, rises with prices), the same row t
  "Added Car insurance: $1,200 once a year, $100 a month to set aside." with Undo. With costs on the list the form folds
  behind an outlined "+ Add another irregular cost". Nothing is handed off to Expenses any more; "Change these on Expenses"
  stays for the details Expenses holds.
@@ -114,7 +114,7 @@ index 3945f97..6735b25 100644
  
  test("gap #12 page: a bill that comes back says \"Set aside ›\" (its tap opens the set-aside form); a one-time cost keeps \"Edit ›\" (its tap opens Expenses)", () => {
 diff --git a/modules/cashflow/sinking-funds/view.js b/modules/cashflow/sinking-funds/view.js
-index 72810ef..b5fdab6 100644
+index b8932f6..eb3bc2a 100644
 --- a/modules/cashflow/sinking-funds/view.js
 +++ b/modules/cashflow/sinking-funds/view.js
 @@ -8,9 +8,12 @@ import { selectChips, guessCategory } from "../expenses/short-form.js";
@@ -132,7 +132,7 @@ index 72810ef..b5fdab6 100644
  
  // The shell draws the page again after store.update: the bill just saved waits here for its green line ({ key, was, list:
  // "due" when its form was opened under "Coming up", else "all"), so the line lands under the row that was tapped.
-@@ -258,12 +261,12 @@ export function render(root, ctx) {
+@@ -269,12 +272,12 @@ export function render(root, ctx) {
    const anyTrackable = d.funds.some(trackable);
    const addHost = ui.h("div", {});
    const addBtn = ui.button("+ Add another irregular cost", () => { addBtn.style.display = "none"; addHost.replaceChildren(addForm(ctx, { onCancel: () => { addHost.replaceChildren(); addBtn.style.display = ""; } })); addHost.querySelector?.("input")?.focus?.(); }, { class: "secondary" });

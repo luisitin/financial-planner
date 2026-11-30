@@ -1,15 +1,15 @@
 worktree: $SP/uxb/ue/e1/wt
 base (a commit on the shared branch): 6a1ff21
-head when packaged: 73d2fb1
+head when packaged: 779aa28
 commits above base: 9 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
 tree: bec7-0f69-a027-1cca-4535-5f28-d25f-ea48-e18a-648f
-  73d2fb1 System: undo for reset and fixes; erase in plain words, apart
-  15d232d Scenarios, Taxes, AI sorter: at once with Undo, no pop-up
-  d6e33b8 Retirement: remove at once with Undo, no pop-up
-  3155970 Career: remove at once with Undo, no pop-up
-  5a12d4d Estate: remove at once with Undo, no pop-up
-  59124be Household: remove at once with Undo, no pop-up
-  cf9632b Investments: remove at once with Undo, no pop-up
-  28231af Insurance and Goals: remove at once with Undo, no pop-up
-  a0a25b1 Remove with Undo: one kit call, and the nine Transactions pages use it
+  779aa28 System: undo for reset and fixes; erase in plain words, apart
+  3ebc6f0 Scenarios, Taxes, AI sorter: at once with Undo, no pop-up
+  f3dbaee Retirement: remove at once with Undo, no pop-up
+  0a93302 Career: remove at once with Undo, no pop-up
+  f069d42 Estate: remove at once with Undo, no pop-up
+  97daec4 Household: remove at once with Undo, no pop-up
+  a8e6d9a Investments: remove at once with Undo, no pop-up
+  4e112af Insurance and Goals: remove at once with Undo, no pop-up
+  5f1d9b0 Remove with Undo: one kit call, and the nine Transactions pages use it

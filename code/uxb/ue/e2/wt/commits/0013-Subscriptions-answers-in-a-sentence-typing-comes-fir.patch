@@ -1,4 +1,4 @@
-From a58fedd Mon Sep 17 00:00:00 2001
+From 2ac076b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 05:28:46 +0000
 Subject: [PATCH 13/21] Subscriptions answers in a sentence; typing comes first
@@ -15,11 +15,13 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  CHANGELOG.md                                  |  1 +
  modules/cashflow/budget/module.test.mjs       |  2 +-
  modules/cashflow/budget/view.js               |  2 +-
- modules/cashflow/subscriptions/README.md      |  8 ++++
+ modules/cashflow/subscriptions/README.md      | 14 ++++
  .../cashflow/subscriptions/module.test.mjs    |  2 +-
- modules/cashflow/subscriptions/view.js        | 36 ++++++++++++----
- tests/ue-e2-month-c.test.mjs                  | 42 +++++++++++++++++++
- 7 files changed, 81 insertions(+), 12 deletions(-)
+ modules/cashflow/subscriptions/view.js        | 79 ++++++++++++++++---
+ tests/ue-e2-fix-subscriptions.test.mjs        | 55 +++++++++++++
+ tests/ue-e2-month-c.test.mjs                  | 43 ++++++++++
+ 8 files changed, 186 insertions(+), 12 deletions(-)
+ create mode 100644 tests/ue-e2-fix-subscriptions.test.mjs
  create mode 100644 tests/ue-e2-month-c.test.mjs
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
@@ -48,7 +50,7 @@ index f633d3d..1f829f9 100644
    assert.equal(h1Of(s.root), "About $320 is free to spend until Sunday.");
    const text = seen(s.root);
 diff --git a/modules/cashflow/budget/view.js b/modules/cashflow/budget/view.js
-index 56fdfb3..f8ab533 100644
+index 061bf97..cd11733 100644
 --- a/modules/cashflow/budget/view.js
 +++ b/modules/cashflow/budget/view.js
 @@ -30,7 +30,7 @@ export const EXP_ENVELOPE = "Each becomes an envelope: a limit for the month, an
@@ -61,23 +63,29 @@ index 56fdfb3..f8ab533 100644
  export function render(root, ctx) {
    const { ui, fmt, store, plan } = ctx;
 diff --git a/modules/cashflow/subscriptions/README.md b/modules/cashflow/subscriptions/README.md
-index 2a23145..53ed809 100644
+index 2a23145..b2438ff 100644
 --- a/modules/cashflow/subscriptions/README.md
 +++ b/modules/cashflow/subscriptions/README.md
-@@ -70,3 +70,11 @@ Each row says "$576 a year", not "$576/yr" (words, not abbreviations).
+@@ -70,3 +70,17 @@ Each row says "$576 a year", not "$576/yr" (words, not abbreviations).
  - "Not a subscription" asks first and says what it did; "Payees you hid" at the bottom puts one back (F3; shared with Bills).
  - A typed subscription opens its own form on Expenses with a way back; "Change these on Expenses" under the list (CF-5, F2).
    `items[]` of typed ones carry `expenseId`.
 +
 +## First view, words (ue-e2 item 10, 2026-11-30)
-+- Empty: typing comes first: filled "Type a subscription" (Expenses), outlined "Import a bank file"; the page finds them in a
-+  bank file by "the same shop, the same amount, every month" (no "transactions" or "payee" on screen).
++- Empty: typing comes first, here (e2-P4: the hand-off landed on Expenses' summary with no box to type in): a card "Type a
++  subscription" with the add form (What is it; How much each time; How often as chips, Every month / Once a year, in a plain
++  `div.field`, never a `<label>`); "Add it" writes one line to `plan.expenses` under Subscriptions (`subFrom`, not a must-pay
++  bill) and says "Added Streaming: $15.99 every month, $192 a year." with Undo (`subAddedWords`, ui.undoable). Under the form
++  the bank file is the outlined second way. With subscriptions on the list the form folds behind "+ Add another
++  subscription". No "transactions" or "payee" on screen.
 +- With some: H1 "Your subscriptions cost $1,236 a year." (headWords); no "typed" pill, found rows say "from your bank";
 +  each row's detail on one line (detailWords): "$48 every month · next Dec 12 · from your bank", cents only when the amount
 +  has them; the yearly figure over "a year"; "Not a subscription" is a quiet text button under a found row; the button under
-+  the list names the one typed line ("Change Streaming on Expenses") or says "Change the typed ones on Expenses".
++  the list names the one typed line, "Change Streaming on Expenses", and opens that line's own form on Expenses with a way back
++  (`ctx.go` with `edit` and `back`, as the rows do; e2-P4: it opened the top of Expenses); with more than one typed line each
++  row opens its own form and there is no extra button.
 diff --git a/modules/cashflow/subscriptions/module.test.mjs b/modules/cashflow/subscriptions/module.test.mjs
-index 26f6488..d85ac65 100644
+index 26f6488..8f8f92d 100644
 --- a/modules/cashflow/subscriptions/module.test.mjs
 +++ b/modules/cashflow/subscriptions/module.test.mjs
 @@ -102,7 +102,7 @@ test("with no subscription the page is as short as before: the steps are drawn o
@@ -85,16 +93,19 @@ index 26f6488..d85ac65 100644
    assert.equal(partOf(none.root, "lower"), null, "no row for the steps");
    assert.equal(none.root.all().some((e) => e.dataset && "parts" in e.dataset), false, "no parts card at all");
 -  assert.ok(textOf(none.root).endsWith("Import a bank file Type them on Expenses"), textOf(none.root));
-+  assert.ok(textOf(none.root).endsWith("Type a subscription Import a bank file"), textOf(none.root));
++  assert.ok(textOf(none.root).endsWith("Import a bank file"), textOf(none.root));   // the add form, then the bank file (e2-P4)
    const asked = await renderPage(VIEW, emptyPlan(), TODAY, { route: { rest: [], query: { show: "lower" } } });
    assert.equal(isOpen(partOf(asked.root, "lower")), true, "Bills' link still lands on them");
    assert.ok(partOf((await renderPage(VIEW, recurringPlan(), TODAY)).root, "lower"), "with a subscription the steps are one tap away");
 diff --git a/modules/cashflow/subscriptions/view.js b/modules/cashflow/subscriptions/view.js
-index d67cb0e..1c1d8a3 100644
+index d67cb0e..0eca214 100644
 --- a/modules/cashflow/subscriptions/view.js
 +++ b/modules/cashflow/subscriptions/view.js
-@@ -8,6 +8,17 @@ import { hideRow, hiddenPart } from "../recurring/view.js";
+@@ -6,8 +6,54 @@ import { compute } from "./compute.js";
+ import { compute as recurring } from "../recurring/compute.js";
+ import { hideRow, hiddenPart } from "../recurring/view.js";
  import { parts } from "../../../core/ui/more.js";
++import { selectChips } from "../expenses/short-form.js";
  
  let pending = null;   // { text, at: "list" | "hidden" }: what a hide or put-back did, said on the next render where it was done
 +// the quiet "Not a subscription" under a found row: a text link in weight, a 44 px tap (ue-e2 item 10, p2-subscriptions-polish)
@@ -108,10 +119,44 @@ index d67cb0e..1c1d8a3 100644
 +export function detailWords(i, { amount, today, rise = null }) {
 +  return [`${amount(i.amount)} ${i.cadenceLabel}`, rise !== null ? `now ${amount(rise)}` : null, i.next ? `next ${shortDay(i.next, today)}` : null, i.source === "found" ? "from your bank" : null].filter(Boolean).join(" · ");
 +}
++
++/** How often, as the add form offers it: the two ways a subscription renews. */
++export const SUB_PERIODS = Object.freeze([["monthly", "Every month"], ["annual", "Once a year"]]);
++/** The expense row the add form writes: a line on Expenses under Subscriptions (not a must-pay bill unless marked there). */
++export function subFrom(v, id) {
++  return { id, name: String(v.name ?? "").trim(), category: "subscriptions", amount: Number(v.amount) || 0, period: v.period === "annual" ? "annual" : "monthly", inflates: true, essential: false };
++}
++/** The green line after an add: "Added Streaming: $15.99 every month, $192 a year." */
++export const subAddedWords = (e, money, amount) => `Added ${e.name}: ${amount(e.amount)} ${e.period === "annual" ? "once a year" : "every month"}, ${money(e.period === "annual" ? e.amount : e.amount * 12)} a year.`;
++/**
++ * The add form, here on this page (e2-P4: "Type a subscription" landed on Expenses' summary with no box to type in): What is
++ * it; How much each time; How often as chips (not inside a <label>: e2-P2). Saved to plan.expenses under Subscriptions, where
++ * Expenses shows it too, with an Undo.
++ */
++function addForm(ctx, { onCancel = null } = {}) {
++  const { ui, fmt, store } = ctx;
++  const cur = ctx.plan.meta.currency;
++  const money = (n) => fmt.money(n, cur);
++  const amount = (n) => { const a = Math.abs(Number(n) || 0); return fmt.money(a, cur, undefined, Math.round(a * 100) % 100 ? 2 : 0); };
++  const f = ui.form([
++    { key: "name", label: "What is it", required: true, placeholder: "Streaming, the gym, an app" },
++    { key: "amount", label: "How much each time", type: "money", min: 0, required: true },
++    { key: "period", label: "How often", type: "select", options: SUB_PERIODS.map(([value, label]) => ({ value, label })) },
++  ], { period: "monthly" }, (v) => {
++    const e = subFrom(v, ui.uid());
++    if (!e.name || !(e.amount > 0)) return false;
++    const undo = ui.undoable(store, (d) => { d.expenses = [...(d.expenses ?? []), e]; });
++    if (undo) pending = { text: subAddedWords(e, money, amount), at: "list", undo, undone: `${e.name} is off the list again.` };
++  }, { submitLabel: "Add it", ...(onCancel ? { onCancel } : {}) });
++  const chips = selectChips(ui, f, "period", SUB_PERIODS, "How often");
++  const lab = chips?.parentNode;
++  if (lab?.tagName === "LABEL") { const box = ui.h("div", { class: "field" }); box.append(...[...lab.childNodes]); lab.replaceWith(box); }
++  return f;
++}
  
  /** The plain steps of "How to ask for a lower price" (gap #6, K6 as it fits the promise: nobody calls for you). */
  export const LOWER_PRICE_STEPS = Object.freeze([
-@@ -33,7 +44,10 @@ export function lowerPricePart(ctx) {
+@@ -33,7 +79,10 @@ export function lowerPricePart(ctx) {
  export function render(root, ctx) {
    const { ui, fmt, plan } = ctx;
    const cur = plan.meta.currency;
@@ -123,19 +168,22 @@ index d67cb0e..1c1d8a3 100644
  
    const said = pending; pending = null;
    const okLine = said ? ui.notice("ok", said.text) : null;
-@@ -47,8 +61,9 @@ export function render(root, ctx) {
+@@ -47,8 +96,12 @@ export function render(root, ctx) {
      root.append(ui.h("section", { class: "card accent hero" },
        ui.h("h1", {}, "Subscriptions"),
        ui.h("p", { class: "lede" }, "Streaming, phone, gym, apps: the charges that renew by themselves. This page adds up what they cost you a year so the ones you no longer use stand out."),
 -      ui.h("p", { class: "muted small" }, "The page finds them in your transactions (same payee, same amount, every month) and adds any you typed on the Expenses page under Subscriptions."),
 -      ui.row(ui.h("a", { class: "btn", href: "#/transactions/import" }, "Import a bank file"), ui.h("a", { class: "btn secondary", href: "#/cashflow/expenses" }, "Type them on Expenses"))));
-+      ui.h("p", { class: "muted small" }, "Type the ones you know on Expenses, under Subscriptions. With a file from your bank, the page also finds them: the same shop, the same amount, every month."),
-+      // typing two is the easy start on a phone; the bank file is the second way (ue-e2 item 10, p2-empty-states-bank-first)
-+      ui.row(ui.h("a", { class: "btn", href: "#/cashflow/expenses" }, "Type a subscription"), ui.h("a", { class: "btn secondary", href: "#/transactions/import" }, "Import a bank file"))));
++    ));
++    // typing one is the easy start on a phone, here on this page (e2-P4: the hand-off to Expenses had no box to type in); the
++    // bank file is the outlined second way under it (ue-e2 item 10, p2-empty-states-bank-first)
++    root.append(ui.card("Type a subscription", addForm(ctx),
++      ui.h("p", { class: "muted small", style: { marginTop: "12px" } }, "Or bring in a file from your bank: the page finds them by itself, the same shop and the same amount every month."),
++      ui.row(ui.h("a", { class: "btn secondary", href: "#/transactions/import" }, "Import a bank file"))));
      if (okLine && !(said.at === "hidden" && hiddenHere)) root.append(okLine);
      // the steps are for any bill that went up: Bills and regular payments links here (?show=lower) also when no bill is a
      // subscription, so they are drawn for that link; otherwise the empty page stays as short as it was (critic F5)
-@@ -58,7 +73,7 @@ export function render(root, ctx) {
+@@ -58,21 +111,29 @@ export function render(root, ctx) {
      return;
    }
    root.append(ui.h("section", { class: "card accent hero" },
@@ -144,7 +192,11 @@ index d67cb0e..1c1d8a3 100644
      ui.h("p", { class: "lede" }, `${d.count} subscription${d.count === 1 ? "" : "s"}, ${fmt.money(d.monthly, cur)} a month. Go down the list and ask of each one: did I use this last month?`),
    ));
    // a typed one opens its own form on Expenses, with a way back here (CF-5, F2)
-@@ -67,12 +82,15 @@ export function render(root, ctx) {
+   const openTyped = (i) => ctx.go("cashflow", "expenses", [], { edit: i.expenseId, back: "cashflow/subscriptions" });
++  // another one, typed here: the form folds behind an outlined button once the list has something (design rules)
++  const addHost = ui.h("div");
++  const addBtn = ui.button("+ Add another subscription", () => { addBtn.style.display = "none"; addHost.replaceChildren(addForm(ctx, { onCancel: () => { addHost.replaceChildren(); addBtn.style.display = ""; } })); addHost.querySelector?.("input")?.focus?.(); }, { class: "secondary" });
+   root.append(ui.card("Biggest first", okLine && !(said.at === "hidden" && hiddenHere) ? okLine : null,
      ui.h("ul", { class: "page-list" }, d.items.map((i) => ui.h("li", i.source === "typed" ? { role: "link", tabindex: "0", style: { cursor: "pointer" }, onClick: () => openTyped(i),
        onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } } } : {},
        ui.h("span", { class: "ic" }, i.icon),
@@ -161,16 +213,79 @@ index d67cb0e..1c1d8a3 100644
      ui.h("p", { class: "muted small" }, "You cancel with the company itself, not here; once the charges stop, the item drops off this list on its own."),
 -    d.items.some((i) => i.source === "typed") ? ui.row(ui.h("a", { class: "btn secondary", href: "#/cashflow/expenses" }, "Change these on Expenses")) : null,
 +    // names what is on Expenses: the found ones are not (p2-subscriptions-polish)
-+    (() => { const t = d.items.filter((i) => i.source === "typed"); return t.length ? ui.row(ui.h("a", { class: "btn secondary", href: "#/cashflow/expenses" }, t.length === 1 ? `Change ${t[0].name} on Expenses` : "Change the typed ones on Expenses")) : null; })(),
++    // one typed: its own form on Expenses, with a way back (e2-P4: it opened Expenses' summary); more: each row opens its own
++    (() => { const t = d.items.filter((i) => i.source === "typed"); return t.length === 1 ? ui.row(ui.button(`Change ${t[0].name} on Expenses`, () => openTyped(t[0]), { class: "secondary" })) : null; })(),
++    addHost, addBtn,
    ));
    const more = parts(ctx, lowerPricePart(ctx), hiddenPart(ctx, hidden, say("hidden"), { open: said?.at === "hidden", said: said?.at === "hidden" ? okLine : null }));
    if (more) root.append(more);
+diff --git a/tests/ue-e2-fix-subscriptions.test.mjs b/tests/ue-e2-fix-subscriptions.test.mjs
+new file mode 100644
+index 0000000..b1f41ac
+--- /dev/null
++++ b/tests/ue-e2-fix-subscriptions.test.mjs
+@@ -0,0 +1,55 @@
++// tests/ue-e2-fix-subscriptions.test.mjs -- usability batch ue, track e2, critics' round (e2-P4): Subscriptions' two hand-offs.
++// "Type a subscription" is a form here (it landed on Expenses' summary with no box to type in), with an Undo; "Change
++// Streaming on Expenses" opens that line's own form on Expenses with a way back (it opened the top of Expenses).
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { renderPage, textOf, FakeElement } from "../qa/fixtures/fake-dom.mjs";
++import { emptyPlan } from "../core/schema/migrate.js";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++
++const T = "2026-11-16";
++const url = new URL("../modules/cashflow/subscriptions/view.js", import.meta.url).href;
++
++test("Subscriptions (e2-P4): typing one here writes a line under Subscriptions, said with an Undo; the chips are in no label", async () => {
++  const { subFrom, subAddedWords } = await import("../modules/cashflow/subscriptions/view.js");
++  assert.deepEqual(subFrom({ name: " Streaming ", amount: "15.99", period: "monthly" }, "s1"), { id: "s1", name: "Streaming", category: "subscriptions", amount: 15.99, period: "monthly", inflates: true, essential: false });
++  const money = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
++  assert.equal(subAddedWords({ name: "Streaming", amount: 15.99, period: "monthly" }, money, (n) => `$${n}`), "Added Streaming: $15.99 every month, $192 a year.");
++  const r = await renderPage(url, emptyPlan(), T);
++  const form = r.root.all().find((e) => e.tagName === "FORM");
++  assert.ok(form, "the form is on the page, not on Expenses");
++  const chips = form.all().filter((e) => e.tagName === "BUTTON" && /\bchip\b/.test(e.className || ""));
++  assert.deepEqual(chips.map(textOf), ["Every month", "Once a year"]);
++  const inLabel = (e) => { for (let p = e.parentNode; p; p = p.parentNode) if (p.tagName === "LABEL") return true; return false; };
++  assert.ok(chips.every((c) => !inLabel(c)));
++  const box = (n) => form.all().find((e) => (e.tagName === "INPUT" || e.tagName === "SELECT") && e.getAttribute("name") === n);
++  box("name").value = "Streaming"; box("amount").value = "15.99"; box("period").value = "monthly";
++  form.dispatch("submit");
++  assert.equal(r.saved.length, 1, "one change");
++  const e = r.saved[0].expenses.at(-1);
++  assert.deepEqual([e.name, e.category, e.amount, e.period], ["Streaming", "subscriptions", 15.99, "monthly"]);
++  const next = await renderPage(url, r.saved[0], T);
++  assert.match(next.text(), /Your subscriptions cost \$192 a year\./);
++  assert.ok(next.text().includes("Added Streaming: $15.99 every month, $192 a year. Undo"));
++  assert.ok(next.text().includes("+ Add another subscription"), "with something on the list the form folds behind an outlined button");
++});
++
++test("Subscriptions (e2-P4): the one typed line's button opens its own form on Expenses with a way back", async () => {
++  const p = familyPlan(T);
++  const typed = (p.expenses ?? []).filter((x) => x.category === "subscriptions" && x.period !== "once");
++  assert.equal(typed.length, 1, "the family types one subscription");
++  const r = await renderPage(url, p, T);
++  const b = r.root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === `Change ${typed[0].name} on Expenses`);
++  assert.ok(b, "a button, not a link to Expenses' top");
++  assert.ok(!r.root.all().some((e) => e.tagName === "A" && e.getAttribute("href") === "#/cashflow/expenses" && /Change/.test(textOf(e))));
++  // the button runs ctx.go("cashflow", "expenses", [], { edit, back }), as the rows do; the fake page has no ctx.go, so the tap
++  // is seen as that call
++  const ctxGo = []; const { render } = await import("../modules/cashflow/subscriptions/view.js");
++  {
++    const ui = await import("../core/ui/dom.js"), fmt = await import("../core/format.js"), { migrate } = await import("../core/schema/migrate.js");
++    const root = new FakeElement("main"), plan = migrate(structuredClone(p));
++    render(root, { ui, fmt: { ...fmt, today: () => T }, plan, route: { rest: [] }, store: { get: () => plan, update: () => {} }, go: (...a) => ctxGo.push(a), computeOf: () => null });
++    root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === `Change ${typed[0].name} on Expenses`).click();
++    assert.deepEqual(ctxGo, [["cashflow", "expenses", [], { edit: typed[0].id, back: "cashflow/subscriptions" }]]);
++  }
++});
 diff --git a/tests/ue-e2-month-c.test.mjs b/tests/ue-e2-month-c.test.mjs
 new file mode 100644
-index 0000000..fe4ef7a
+index 0000000..f75f60e
 --- /dev/null
 +++ b/tests/ue-e2-month-c.test.mjs
-@@ -0,0 +1,42 @@
+@@ -0,0 +1,43 @@
 +// tests/ue-e2-month-c.test.mjs -- usability review 2026-11-26, batch ue track e2 (third run): one meaning of "bills", the small
 +// ones (Bills' fold, typing first, Subscriptions, Irregular expenses' add, Sharing costs, fold labels) and removals with Undo.
 +// One block per item, each pinning the words it puts on screen; no figure moves (tests/ue-e2-invariance.test.mjs).
@@ -187,10 +302,11 @@ index 0000000..fe4ef7a
 +test("Subscriptions (10b): with nothing yet, typing is the filled way and the bank file the outlined second; no 'transactions' or 'payee'", async () => {
 +  const r = await renderPage(url("subscriptions"), emptyPlan(), "2026-09-15");
 +  const t = r.text();
-+  assert.ok(t.endsWith("Type a subscription Import a bank file"), t);
-+  assert.ok(t.includes("the same shop, the same amount, every month"), t);
++  // typing here, in the page's own form (e2-P4), then the bank file, outlined
++  assert.ok(t.endsWith("Add it Or bring in a file from your bank: the page finds them by itself, the same shop and the same amount every month. Import a bank file"), t);
 +  assert.ok(!/transactions|payee/i.test(t), t);
-+  assert.deepEqual(filled(r.root).map((e) => textOf(e)), ["Type a subscription"]);
++  assert.deepEqual(filled(r.root).map((e) => textOf(e)), []);
++  assert.ok(r.root.all().some((e) => e.tagName === "FORM"), "the form is on the page");
 +});
 +
 +test("Subscriptions (10c): the headline is a sentence; no 'typed' pill; found rows say 'from your bank'; whole dollars stay whole; a quiet Not a subscription", async () => {

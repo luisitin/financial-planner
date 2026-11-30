@@ -1,4 +1,4 @@
-From 71564ca Mon Sep 17 00:00:00 2001
+From 4878081 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 04:27:54 +0000
 Subject: [PATCH 03/13] Cash on hand: money kept for a goal under its own line
@@ -89,10 +89,10 @@ index a8616bd..c9de3d2 100644
    }
    root.append(ui.h("p", { class: "muted small" }, "Balances come from the accounts on ", ui.h("a", { href: "#/balance/net-worth", class: "lq-link" }, "Net worth"), "."), ui.row(ui.h("a", { href: "#/balance/update", class: "btn secondary" }, "Update my balances")));
 diff --git a/tests/ue-e3-own.test.mjs b/tests/ue-e3-own.test.mjs
-index faf210f..04ad65d 100644
+index e67a9f4..25a457d 100644
 --- a/tests/ue-e3-own.test.mjs
 +++ b/tests/ue-e3-own.test.mjs
-@@ -190,3 +190,26 @@ test("What you own: a saved belonging's form keeps its kind and opens its detail
+@@ -231,3 +231,26 @@ test("What you own: a saved belonging's form keeps its kind and opens its detail
    assert.equal(kind.childNodes.some((o) => textOf(o) === "Choose one"), false);
    assert.ok(form.all().find((e) => e.tagName === "DETAILS").hasAttribute("open"), "Where it is holds Office: open");
  });

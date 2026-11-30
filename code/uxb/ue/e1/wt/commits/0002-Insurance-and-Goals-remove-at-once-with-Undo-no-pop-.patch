@@ -1,4 +1,4 @@
-From 28231af Mon Sep 17 00:00:00 2001
+From 4e112af Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 00:04:00 +0000
 Subject: [PATCH 2/9] Insurance and Goals: remove at once with Undo, no pop-up

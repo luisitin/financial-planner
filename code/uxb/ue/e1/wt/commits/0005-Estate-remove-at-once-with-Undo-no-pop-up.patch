@@ -1,4 +1,4 @@
-From 5a12d4d Mon Sep 17 00:00:00 2001
+From f069d42 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 00:04:01 +0000
 Subject: [PATCH 5/9] Estate: remove at once with Undo, no pop-up

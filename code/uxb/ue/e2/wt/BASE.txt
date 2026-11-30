@@ -1,27 +1,27 @@
 worktree: $SP/uxb/ue/e2/wt
 base (a commit on the shared branch): 6a1ff21
-head when packaged: bf508e4
+head when packaged: bfc123e
 commits above base: 21 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 6a5a-1329-d275-06db-b01e-d67f-a7a5-fca5-1c70-5003
-  bf508e4 ud-d1 digest: read the renamed Sharing costs title back
-  f7b7bb0 Wording test: Subscriptions' year in its new places
-  18856ef Paycheck: the shares of pay as percents
-  4046fa9 Your month's removals act at once, with a green line and Undo
-  c667c04 Budget: How I budget; Irregular expenses: a label over the column
-  c98a1fa Sharing costs: a title for every household, a status on every row
-  94e2f64 Irregular expenses: add a cost in place
-  2b90bbf Empty Forecast, Spending and Income statement: no 'transactions'
-  a58fedd Subscriptions answers in a sentence; typing comes first when empty
-  3acd36b Bills: the bank fold holds only what needs a decision
-  98b09b8 One meaning of bills on Irregular expenses and Budget
-  3f947cb Forecast's first-view count: keep only the figure count over budget
-  fdfd318 Budget opens with the start from Expenses; "$55 over"
-  2cbf366 Income statement answers in one sentence; no flipping signs
-  95c5b0e Forecast leads with the verdict; one payday said once
-  cf4de98 Paycheck: say health insurance, not health cover
-  3061060 Budget (50/30/20) leads with the verdict; moving a bill has Undo
-  b23c476 Where the money goes answers in one sentence first
-  69af111 Paycheck opens with what lands in the bank
-  f635187 Budget: use all the bank's suggestions in one tap, with Undo
-  f0b18fb Bills says one figure with or without a bank file
+tree: 3229-165d-1c5f-711c-f7e4-f14d-d7a7-0325-b571-89da
+  bfc123e ud-d1 digest: read the renamed Sharing costs title back
+  2915a19 Wording test: Subscriptions' year in its new places
+  92a2c26 Paycheck: the shares of pay as percents
+  378bc12 Your month's removals act at once, with a green line and Undo
+  2c67441 Budget: How I budget; Irregular expenses: a label over the column
+  f9b06cf Sharing costs: a title for every household, a status on every row
+  3dee006 Irregular expenses: add a cost in place
+  7b8654d Empty Forecast, Spending and Income statement: no 'transactions'
+  2ac076b Subscriptions answers in a sentence; typing comes first when empty
+  ad623d4 Bills: the bank fold holds only what needs a decision
+  27e28ad One meaning of bills on Irregular expenses and Budget
+  af0114c Forecast's first-view count: keep only the figure count over budget
+  ddf5be7 Budget opens with the start from Expenses; "$55 over"
+  c0fa8d4 Income statement answers in one sentence; no flipping signs
+  9b39e5a Forecast leads with the verdict; one payday said once
+  60938b8 Paycheck: say health insurance, not health cover
+  d3674c2 Budget (50/30/20) leads with the verdict; moving a bill has Undo
+  d7958cc Where the money goes answers in one sentence first
+  1a84ed0 Paycheck opens with what lands in the bank
+  764dfa8 Budget: use all the bank's suggestions in one tap, with Undo
+  aacd986 Bills says one figure with or without a bank file

@@ -1,6 +1,6 @@
-# Manifest (2026-11-30 06:33 UTC)
+# Manifest (2026-11-30 10:13 UTC)
 
-Shared branch tip when this was made: 6a1ff21; main: 6a1ff21
+Shared branch tip when this was made: af8ccc3; main: af8ccc3
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
@@ -234,69 +234,69 @@ tree: 6e6d-752b-ec47-a114-f22b-81c5-b9c4-6776-2ab2-c5fa
 ### code/uxb/ue/e1/wt
 worktree: $SP/uxb/ue/e1/wt
 base (a commit on the shared branch): 6a1ff21
-head when packaged: 73d2fb1
+head when packaged: 779aa28
 commits above base: 9 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
 tree: bec7-0f69-a027-1cca-4535-5f28-d25f-ea48-e18a-648f
-  73d2fb1 System: undo for reset and fixes; erase in plain words, apart
-  15d232d Scenarios, Taxes, AI sorter: at once with Undo, no pop-up
-  d6e33b8 Retirement: remove at once with Undo, no pop-up
-  3155970 Career: remove at once with Undo, no pop-up
-  5a12d4d Estate: remove at once with Undo, no pop-up
-  59124be Household: remove at once with Undo, no pop-up
-  cf9632b Investments: remove at once with Undo, no pop-up
-  28231af Insurance and Goals: remove at once with Undo, no pop-up
-  a0a25b1 Remove with Undo: one kit call, and the nine Transactions pages use it
+  779aa28 System: undo for reset and fixes; erase in plain words, apart
+  3ebc6f0 Scenarios, Taxes, AI sorter: at once with Undo, no pop-up
+  f3dbaee Retirement: remove at once with Undo, no pop-up
+  0a93302 Career: remove at once with Undo, no pop-up
+  f069d42 Estate: remove at once with Undo, no pop-up
+  97daec4 Household: remove at once with Undo, no pop-up
+  a8e6d9a Investments: remove at once with Undo, no pop-up
+  4e112af Insurance and Goals: remove at once with Undo, no pop-up
+  5f1d9b0 Remove with Undo: one kit call, and the nine Transactions pages use it
 
 ### code/uxb/ue/e2/wt
 worktree: $SP/uxb/ue/e2/wt
 base (a commit on the shared branch): 6a1ff21
-head when packaged: bf508e4
+head when packaged: bfc123e
 commits above base: 21 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 6a5a-1329-d275-06db-b01e-d67f-a7a5-fca5-1c70-5003
-  bf508e4 ud-d1 digest: read the renamed Sharing costs title back
-  f7b7bb0 Wording test: Subscriptions' year in its new places
-  18856ef Paycheck: the shares of pay as percents
-  4046fa9 Your month's removals act at once, with a green line and Undo
-  c667c04 Budget: How I budget; Irregular expenses: a label over the column
-  c98a1fa Sharing costs: a title for every household, a status on every row
-  94e2f64 Irregular expenses: add a cost in place
-  2b90bbf Empty Forecast, Spending and Income statement: no 'transactions'
-  a58fedd Subscriptions answers in a sentence; typing comes first when empty
-  3acd36b Bills: the bank fold holds only what needs a decision
-  98b09b8 One meaning of bills on Irregular expenses and Budget
-  3f947cb Forecast's first-view count: keep only the figure count over budget
-  fdfd318 Budget opens with the start from Expenses; "$55 over"
-  2cbf366 Income statement answers in one sentence; no flipping signs
-  95c5b0e Forecast leads with the verdict; one payday said once
-  cf4de98 Paycheck: say health insurance, not health cover
-  3061060 Budget (50/30/20) leads with the verdict; moving a bill has Undo
-  b23c476 Where the money goes answers in one sentence first
-  69af111 Paycheck opens with what lands in the bank
-  f635187 Budget: use all the bank's suggestions in one tap, with Undo
-  f0b18fb Bills says one figure with or without a bank file
+tree: 3229-165d-1c5f-711c-f7e4-f14d-d7a7-0325-b571-89da
+  bfc123e ud-d1 digest: read the renamed Sharing costs title back
+  2915a19 Wording test: Subscriptions' year in its new places
+  92a2c26 Paycheck: the shares of pay as percents
+  378bc12 Your month's removals act at once, with a green line and Undo
+  2c67441 Budget: How I budget; Irregular expenses: a label over the column
+  f9b06cf Sharing costs: a title for every household, a status on every row
+  3dee006 Irregular expenses: add a cost in place
+  7b8654d Empty Forecast, Spending and Income statement: no 'transactions'
+  2ac076b Subscriptions answers in a sentence; typing comes first when empty
+  ad623d4 Bills: the bank fold holds only what needs a decision
+  27e28ad One meaning of bills on Irregular expenses and Budget
+  af0114c Forecast's first-view count: keep only the figure count over budget
+  ddf5be7 Budget opens with the start from Expenses; "$55 over"
+  c0fa8d4 Income statement answers in one sentence; no flipping signs
+  9b39e5a Forecast leads with the verdict; one payday said once
+  60938b8 Paycheck: say health insurance, not health cover
+  d3674c2 Budget (50/30/20) leads with the verdict; moving a bill has Undo
+  d7958cc Where the money goes answers in one sentence first
+  1a84ed0 Paycheck opens with what lands in the bank
+  764dfa8 Budget: use all the bank's suggestions in one tap, with Undo
+  aacd986 Bills says one figure with or without a bank file
 
 ### code/uxb/ue/e3/wt
 worktree: $SP/uxb/ue/e3/wt
 base (a commit on the shared branch): 6a1ff21
-head when packaged: 3506cc8
+head when packaged: 7c2238e
 commits above base: 13 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 9956-2904-d699-2b68-ffb0-2be7-b39a-4fef-0861-5789
-  3506cc8 Renovation and Rent or buy: keep the pinned words, pin the rounded answer
-  1337e48 Renovation: shorter words for what the cost counts
-  7a67b68 Stored-digest tests: read e3's type names back, leave the redrawn Net worth page out
-  c9c87da Words: one list of type names, one meaning of today's money, rounded figures ahead
-  09c6674 Life insurance: two people short answer in two lines
-  80725b2 Home goal: an owner who moves is told what selling leaves
-  77e09c7 Your home: say what the year leaves out, label the figures ahead
-  5d1a318 A big purchase, Renovation: say what is missing instead of answering zeros
-  4702ac3 What you own, Accounts, Rental: Remove at once with Undo
-  bddbade Cash on hand: the answer once, the months to aim for in place
-  71564ca Cash on hand: money kept for a goal under its own line
-  4665529 What you own: no kind chosen for you, four boxes first
-  fd67891 Net worth: the answer first, rows you tap, Remove with Undo
+tree: 822d-d1b3-4f05-ae1e-26b3-8b9a-f357-4841-d063-edbb
+  7c2238e Renovation and Rent or buy: keep the pinned words, pin the rounded answer
+  cdc880d Renovation: shorter words for what the cost counts
+  67b3a8a Stored-digest tests: read e3's type names back, leave the redrawn Net worth page out
+  a5af730 Words: one list of type names, one meaning of today's money, rounded figures ahead
+  3739c86 Life insurance: two people short answer in two lines
+  c173426 Home goal: an owner who moves is told what selling leaves
+  c226c83 Your home: say what the year leaves out, label the figures ahead
+  5ac7f20 A big purchase, Renovation: say what is missing instead of answering zeros
+  ab15fee What you own, Accounts, Rental: Remove at once with Undo
+  a78c54c Cash on hand: the answer once, the months to aim for in place
+  4878081 Cash on hand: money kept for a goal under its own line
+  0679bef What you own: no kind chosen for you, four boxes first
+  6de895f Net worth: the answer first, rows you tap, Remove with Undo
 
 ### code/w1/build-forms
 worktree: $SP/w1/build-forms
@@ -640,6 +640,9 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/land-ud2r-note.py
 - sp/land-ud3-note.py
 - sp/land-ud3-run.sh
+- sp/land-ue-e1-note.py
+- sp/land-ue-note-common.py
+- sp/land-ue-run.sh
 - sp/mg/union-conflict.py
 - sp/opt/c1-smoke.mjs
 - sp/opt/c1.md
@@ -873,10 +876,15 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ue/e1/critic-person.md
 - sp/uxb/ue/e1/design-log.md
 - sp/uxb/ue/e1/design.md
+- sp/uxb/ue/e1/fix.md
 - sp/uxb/ue/e2/build.md
+- sp/uxb/ue/e2/critic-guard.md
+- sp/uxb/ue/e2/critic-person.md
 - sp/uxb/ue/e2/design-log.md
 - sp/uxb/ue/e2/design.md
+- sp/uxb/ue/e2/fix.md
 - sp/uxb/ue/e3/build.md
+- sp/uxb/ue/e3/critic-guard.md
 - sp/uxb/ue/e3/critic-person.md
 - sp/uxb/ue/e3/design-log.md
 - sp/uxb/ue/e3/design.md

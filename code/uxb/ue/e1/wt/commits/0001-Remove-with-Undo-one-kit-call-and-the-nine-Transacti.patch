@@ -1,4 +1,4 @@
-From a0a25b1 Mon Sep 17 00:00:00 2001
+From 5f1d9b0 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 23:32:29 +0000
 Subject: [PATCH 1/9] Remove with Undo: one kit call, and the nine Transactions
@@ -1029,7 +1029,7 @@ index 52b6cbb..3f4429e 100644
  }
 diff --git a/tests/ue-e1-remove-undo.test.mjs b/tests/ue-e1-remove-undo.test.mjs
 new file mode 100644
-index 0000000..40879a7
+index 0000000..14dd3c8
 --- /dev/null
 +++ b/tests/ue-e1-remove-undo.test.mjs
 @@ -0,0 +1,181 @@
@@ -1194,8 +1194,8 @@ index 0000000..40879a7
 +  { page: "transactions/categories", plan: withCategory, open: [{ row: "Coffee" }], remove: "Remove Coffee", said: "Coffee removed. The 2 transactions that used it have no category now.", back: "Coffee is back, as before." },
 +  { page: "transactions/categorize", plan: bank, remove: (root) => root.all().find((e) => e.tagName === "SELECT" && /Category for/.test(e.getAttribute("aria-label") ?? "")) && { click() { const s = root.all().find((e) => e.tagName === "SELECT" && /Category for/.test(e.getAttribute("aria-label") ?? "")); s.value = "groceries"; s.dispatch("change", { target: { value: "groceries" } }); } },
 +    said: /^Filed under Groceries: \d+ transactions? from .+\. Every .+ from now on goes there too\./, back: "is back on the list to file, and the rule is gone." },
-+  { page: "transactions/import", plan: withImport, remove: "Undo", said: "Removed the 3 transactions from checking-oct.csv.", back: "checking-oct.csv is back, with its 3 transactions." },
-+  { page: "transactions/statements", plan: withStatement, backend: "server", remove: "Undo", said: "Removed the 3 transactions from checking-oct.csv.", back: "checking-oct.csv is back, with its 3 transactions." },
++  { page: "transactions/import", plan: withImport, remove: "Remove", said: "Removed the 3 transactions from checking-oct.csv.", back: "checking-oct.csv is back, with its 3 transactions." },
++  { page: "transactions/statements", plan: withStatement, backend: "server", remove: "Remove", said: "Removed the 3 transactions from checking-oct.csv.", back: "checking-oct.csv is back, with its 3 transactions." },
 +  { page: "transactions/duplicates", plan: withCopy, remove: "Remove the copy", said: /^Removed the copy: Green Cart Grocery/, back: "The copy is back, as before." },
 +  { page: "transactions/transfers", plan: withPair, remove: "Link", said: /^Linked: \$250\.00 from /, back: "Not linked, as before." },
 +  { page: "transactions/reconcile", plan: withCheck, remove: "Remove", said: /^Removed the check of .+'s statement from /, back: "statement is back." },

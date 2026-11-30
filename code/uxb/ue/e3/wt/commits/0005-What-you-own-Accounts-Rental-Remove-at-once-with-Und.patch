@@ -1,4 +1,4 @@
-From 4702ac3 Mon Sep 17 00:00:00 2001
+From ab15fee Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 04:37:23 +0000
 Subject: [PATCH 05/13] What you own, Accounts, Rental: Remove at once with
@@ -13,15 +13,16 @@ Agent: claude-b
 Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
- CHANGELOG.md                       |  1 +
- modules/balance/accounts/README.md |  3 ++
- modules/balance/accounts/view.js   | 35 ++++++++++++----
- modules/balance/assets/README.md   |  3 ++
- modules/balance/assets/view.js     | 24 ++++++++---
- modules/property/rental/README.md  |  3 ++
- modules/property/rental/view.js    | 24 +++++++++--
- tests/ue-e3-own.test.mjs           | 67 ++++++++++++++++++++++++++++++
- 8 files changed, 144 insertions(+), 16 deletions(-)
+ CHANGELOG.md                             |   1 +
+ modules/balance/accounts/README.md       |   3 +
+ modules/balance/accounts/module.test.mjs |  26 ++++++
+ modules/balance/accounts/view.js         |  59 +++++++++++--
+ modules/balance/assets/README.md         |   3 +
+ modules/balance/assets/view.js           |  35 ++++++--
+ modules/property/rental/README.md        |   3 +
+ modules/property/rental/view.js          |  24 +++++-
+ tests/ue-e3-own.test.mjs                 | 102 +++++++++++++++++++++++
+ 9 files changed, 238 insertions(+), 18 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
 index 8a83280..043c36c 100644
@@ -46,19 +47,77 @@ index 1a6301d..4e63d12 100644
 +
 +## Remove with Undo (batch ue, p3-nw-delete-no-undo, 2026-11-26)
 +Removing a balance saved for a day happens at once, with no pop-up: a green line "Removed the balance for 10/1/2026." with Undo stands where the row was ("The balance for 10/1/2026 is back."); its card opens so the line is seen. Built with today's kit: `ui.undoable` + `ui.notice("ok", words, { undo })`, as cashflow/expenses does.
+diff --git a/modules/balance/accounts/module.test.mjs b/modules/balance/accounts/module.test.mjs
+index dbb02c9..476abad 100644
+--- a/modules/balance/accounts/module.test.mjs
++++ b/modules/balance/accounts/module.test.mjs
+@@ -175,3 +175,29 @@ test("critic F1: the whole read back from dollars, saved again as it is (Update,
+   saveBalance(p, "eu", "2026-11-18", 93, { own: true });
+   assert.deepEqual([a.balance, a.fullBalance], [100.44, 93]);
+ });
++
++// S11 (docs/OPTIONAL.md): after a save only the saved part changes. Adding a balance for a day writes that one day of that one
++// account; "Balances by day" (the kit's part once a day is saved) is the only part the page has.
++test("S11: after a save only the saved part changes: a balance for a day writes that day only, in the one part", async () => {
++  const { FakeElement } = await import("../../../qa/fixtures/fake-dom.mjs");
++  const ui = await import("../../../core/ui/dom.js");
++  const fmt = await import("../../../core/format.js");
++  const { render } = await import("./view.js");
++  if (!("parentElement" in FakeElement.prototype)) Object.defineProperty(FakeElement.prototype, "parentElement", { configurable: true, get() { return this.parentNode ?? null; } });
++  let p = emptyPlan();
++  p.accounts = [{ id: "c", name: "Checking", type: "checking", balance: 4200, asOf: "2026-11-11", history: [{ date: "2026-09-01", balance: 3900 }] }, { id: "s", name: "Savings", type: "savings", balance: 900 }];
++  const first = structuredClone(p);
++  let root;
++  const draw = () => { root = new FakeElement("main"); render(root, { ui, fmt: { ...fmt, today: () => "2026-11-16" }, plan: p, route: { rest: ["c"], query: {} },
++    store: { get: () => p, update: (fn) => { const d = structuredClone(p); fn(d); p = d; draw(); } } }); };
++  draw();
++  const parts = () => root.all().filter((e) => e.tagName === "DETAILS" && e.dataset?.part);
++  assert.deepEqual(parts().map((e) => e.dataset.part), ["days"]);
++  const form = parts()[0].all().find((e) => e.tagName === "FORM");
++  form.querySelector('[name="date"]').value = "2026-10-01"; form.querySelector('[name="balance"]').value = "4,000";
++  form.dispatch("submit");
++  assert.deepEqual(p.accounts[1], first.accounts[1], "the other account is untouched");
++  assert.deepEqual(p.accounts[0].history.map((h) => h.date).sort(), ["2026-09-01", "2026-10-01"]);
++  assert.equal(p.accounts[0].balance, 4200, "a day before the balance on file does not move it");
++  assert.deepEqual(parts().map((e) => e.dataset.part), ["days"], "still the one part");
++});
 diff --git a/modules/balance/accounts/view.js b/modules/balance/accounts/view.js
-index c4ab49c..3204663 100644
+index c4ab49c..69d5b16 100644
 --- a/modules/balance/accounts/view.js
 +++ b/modules/balance/accounts/view.js
-@@ -21,6 +21,7 @@ const STYLE = `
+@@ -5,8 +5,23 @@
+ // Net worth uses too.
+ import { compute, saveBalance, removePoint, ticks, axisUnit, isDate } from "./compute.js";
+ import { markTyped } from "../update/compute.js";
++import { part } from "../../../core/ui/more.js";
+ 
+ let pending = null;   // the confirmation shown on the next render
++// the accounts whose "Balances by day" holds a removal's line with Undo: open there until the page is loaded again, so the
++// line is in sight when the shell puts it back after a look at another page and Back (e3-P8)
++const heldOpen = new Set();
++/** A green line as an item of a list (`cls` its own class): the line itself is the <li>, with no wrapper of the page's own,
++ * so the shell, which keeps a line with Undo by its place among the page's nodes, puts it back where the row stood after a
++ * look at another page and Back (e3-P8), not at the top of the page. */
++const asItem = (ui, n, cls) => {
++  const li = ui.h("li", { class: `${n.className} ${cls}` });
++  for (const [k, v] of Object.entries(n.dataset ?? {})) li.dataset[k] = v;
++  // (its words as new text, its buttons moved: a text node is never moved, for the stand-in DOM the tests draw into)
++  li.append(...[...(n.childNodes ?? [])].map((c) => (c?.nodeType === 1 || c?.tagName ? c : String(c?.textContent ?? ""))));
++  ui.reveal?.(li, { block: "nearest" });
++  return li;
++};
+ 
+ const STYLE = `
+ .ac-root { --ac-line: #2563eb; }
+@@ -21,6 +36,7 @@ const STYLE = `
  .ac-root .card h3 { margin-top: 18px; }
  .ac-root .card > .field + h2 { margin-top: 16px; }
  .ac-root .rec-foot { flex-wrap: wrap; }
-+.ac-root .ac-note { border-bottom: 0; padding: 4px 0; }
++.ac-root .records li.ac-note { border: 1px solid var(--ok); padding: 12px 14px; margin: 8px 0; }
  `;
  
  export function render(page, ctx) {
-@@ -30,11 +31,26 @@ export function render(page, ctx) {
+@@ -30,11 +46,26 @@ export function render(page, ctx) {
    const d = compute(plan, { today, accountId: route?.rest?.[0] });
    const root = ui.h("div", { class: "ac-root" }, ui.h("style", {}, STYLE));
    page.append(root);
@@ -77,7 +136,7 @@ index c4ab49c..3204663 100644
 +    if (!said) return list;
 +    const n = ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: () => { } } : {});
 +    if (!list.classList?.contains("records")) return ui.h("div", {}, n, list);
-+    const li = ui.h("li", { class: "ac-note" }, n);
++    const li = asItem(ui, n, "ac-note");
 +    const kids = [...(list.childNodes ?? [])];
 +    const prev = said.at ? kids.find((x) => x?.dataset?.day === said.at) : null;
 +    if (prev) prev.after(li); else list.insertBefore(li, kids[0] ?? null);
@@ -86,14 +145,17 @@ index c4ab49c..3204663 100644
  
    if (!d.account) {
      root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Your accounts, one at a time"),
-@@ -92,18 +108,23 @@ export function render(page, ctx) {
+@@ -92,19 +123,29 @@ export function render(page, ctx) {
      });
    }, { submitLabel: "Add this balance" });
    const saved = ((plan.accounts ?? []).find((x) => x.id === a.id)?.history ?? []).filter((h) => isDate(h?.date)).sort((x, y) => y.date.localeCompare(x.date));
 -  root.append(ui.h("details", { class: "card fold fold-card", open: d.points.length < 2 ? true : null },
-+  root.append(ui.h("details", { class: "card fold fold-card", open: d.points.length < 2 || said ? true : null },
-     ui.h("summary", {}, ui.h("h2", {}, "Balances by day"), ui.h("span", { class: "fold-status" }, `${saved.length} saved`), ui.h("span", { class: "fold-chev" }, "›")),
+-    ui.h("summary", {}, ui.h("h2", {}, "Balances by day"), ui.h("span", { class: "fold-status" }, `${saved.length} saved`), ui.h("span", { class: "fold-chev" }, "›")),
 -    saved.length ? ui.h("ul", { class: "records" }, saved.map((h) => ui.h("li", {},
++  if (said?.undo) heldOpen.add(a.id);
++  // nothing saved by day: the card shown as it is, its add form in sight (a fold of one line and a form is not worth a tap);
++  // with days saved, the kit's part, shut until tapped, open while it holds a removal's line (e3-P8, P13)
++  const daysBody = () => [
 +    placeSaid(saved.length ? ui.h("ul", { class: "records" }, saved.map((h) => ui.h("li", { dataset: { day: h.date } },
        ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, fmt.date(h.date)), ui.h("span", { class: "rec-value" }, money(shown(h.balance)))),
        // the balance on file wins its own day: say so when the two differ
@@ -105,6 +167,7 @@ index c4ab49c..3204663 100644
 -        pending = `Removed the balance for ${fmt.date(h.date)}.`;
 -        store.update((q) => { removePoint(q, a.id, h.date); });
 -      }, { class: "secondary small" })))))) : ui.h("p", { class: "muted small" }, "None saved yet. The balance on file comes from Net worth."),
+-    ui.h("h3", {}, "Add a balance"), form));
 +        const at = saved[saved.indexOf(h) - 1]?.date ?? null, day = fmt.date(h.date);
 +        let undo = null;
 +        // (set before the change: the shell draws the page again at once)
@@ -113,9 +176,13 @@ index c4ab49c..3204663 100644
 +        undo = ui.undoable(store, (q) => { removePoint(q, a.id, h.date); });
 +        if (!undo) pending = null;
 +      }, { class: "secondary small" })))))) : ui.h("p", { class: "muted small" }, "None saved yet. The balance on file comes from Net worth.")),
-     ui.h("h3", {}, "Add a balance"), form));
++    ui.h("h3", {}, "Add a balance"), form];
++  root.append(saved.length || said
++    ? part(ctx, { id: "days", kind: "item", title: "Balances by day", says: `${saved.length} saved`, card: true, open: d.points.length < 2 || !!said || heldOpen.has(a.id), holds: ["date", "balance"], body: daysBody })
++    : ui.h("section", { class: "card" }, ui.h("h2", {}, "Balances by day"), ...daysBody()));
  
    // money in and out (for a card or loan: payments and new charges)
+   if (d.lines && d.flows) {
 diff --git a/modules/balance/assets/README.md b/modules/balance/assets/README.md
 index 6b0349c..28ec0ce 100644
 --- a/modules/balance/assets/README.md
@@ -128,18 +195,36 @@ index 6b0349c..28ec0ce 100644
 +## Remove with Undo (batch ue, p3-nw-delete-no-undo, 2026-11-26)
 +Removing a belonging happens at once, with no pop-up: a green line "Sofa removed." with Undo stands where the row was ("Sofa is back."). Built with today's kit: `ui.undoable` + `ui.notice("ok", words, { undo })`, as cashflow/expenses does.
 diff --git a/modules/balance/assets/view.js b/modules/balance/assets/view.js
-index 6df7c23..af2f0ed 100644
+index 6df7c23..de1f037 100644
 --- a/modules/balance/assets/view.js
 +++ b/modules/balance/assets/view.js
-@@ -41,6 +41,7 @@ const STYLE = `
+@@ -30,6 +30,17 @@ export function guessKind(name) {
+ export const FIRST_BOXES = ["name", "kind", "paid", "bought"];
+ 
+ let pending = null;   // the confirmation shown on the next render
++/** A green line as an item of a list (`cls` its own class): the line itself is the <li>, with no wrapper of the page's own,
++ * so the shell, which keeps a line with Undo by its place among the page's nodes, puts it back where the row stood after a
++ * look at another page and Back (e3-P8), not at the top of the page. */
++const asItem = (ui, n, cls) => {
++  const li = ui.h("li", { class: `${n.className} ${cls}` });
++  for (const [k, v] of Object.entries(n.dataset ?? {})) li.dataset[k] = v;
++  // (its words as new text, its buttons moved: a text node is never moved, for the stand-in DOM the tests draw into)
++  li.append(...[...(n.childNodes ?? [])].map((c) => (c?.nodeType === 1 || c?.tagName ? c : String(c?.textContent ?? ""))));
++  ui.reveal?.(li, { block: "nearest" });
++  return li;
++};
+ let editing = null;   // the id of the belonging being changed
+ let adding = false;   // the add form is open on a page that already has belongings
+ 
+@@ -41,6 +52,7 @@ const STYLE = `
  .as-root .as-checks li:first-child { border-top: 0; }
  .as-root .as-checks a { display: inline-block; min-height: 44px; line-height: 44px; }
  .as-root .card h3 { margin-top: 18px; }
-+.as-root .as-note { border-bottom: 0; padding: 4px 0; }
++.as-root .records li.as-note { border: 1px solid var(--ok); padding: 12px 14px; margin: 8px 0; }
  `;
  
  export function render(page, ctx) {
-@@ -53,10 +54,14 @@ export function render(page, ctx) {
+@@ -53,10 +65,14 @@ export function render(page, ctx) {
    const pct = (x) => `${(Math.abs(x) * 100).toFixed(1)}%`;
    const root = ui.h("div", { class: "as-root" }, ui.h("style", {}, STYLE));
    page.append(root);
@@ -155,16 +240,16 @@ index 6df7c23..af2f0ed 100644
      root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "What you own, in one list"),
        ui.h("p", { class: "lede" }, "Your home, your car and the things in your home, each with what you paid, what it is worth now and which insurance covers it. If there is ever a fire or a break-in, this list is what your insurer will ask for."),
        ui.row(ui.button("Add your first belonging", () => { adding = true; rerender(); }), ui.h("a", { class: "btn secondary", href: "#/balance/net-worth?add=belonging&back=balance/assets" }, "Add a home or car"))));
-@@ -115,6 +120,8 @@ export function render(page, ctx) {
+@@ -115,6 +131,8 @@ export function render(page, ctx) {
    inv.append(ui.h("p", { class: "muted small" }, `A list of the things in your home for an insurance claim: what you paid, when, and where the receipt and photos are. These are not added to your net worth.${d.lastChanged ? ` Last changed ${fmt.date(d.lastChanged)}.` : ""}`));
    if (d.items.length) {
      const recs = ui.h("ul", { class: "records" });
-+    const note = () => ui.h("li", { class: "as-note" }, ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: () => { } } : {}));
++    const note = () => asItem(ui, ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: () => { } } : {}), "as-note");
 +    if (said && !said.at) recs.append(note());
      for (const x of d.items) {
        if (editing === x.id) { recs.append(ui.h("li", {}, ui.h("h3", {}, `Change ${x.name}`), itemForm(x))); continue; }
        const worthText = x.worth === null ? "Add what you paid to see what it is worth now."
-@@ -131,17 +138,24 @@ export function render(page, ctx) {
+@@ -131,17 +149,24 @@ export function render(page, ctx) {
          x.details || x.proof ? ui.h("div", { class: "rec-sub" }, [x.details, x.proof ? `Receipt and photos: ${x.proof}` : null].filter(Boolean).join(" · ")) : null,
          ui.h("div", { class: "rec-foot" }, ui.h("span", { class: "rec-actions" },
            ui.button("Edit", () => { editing = x.id; adding = false; rerender(); }, { class: "secondary small" }),
@@ -265,10 +350,10 @@ index 3d710e6..ace8ded 100644
      return ui.h("div", {}, form, remove);
    }
 diff --git a/tests/ue-e3-own.test.mjs b/tests/ue-e3-own.test.mjs
-index 04ad65d..01e9bb1 100644
+index 25a457d..dd6996b 100644
 --- a/tests/ue-e3-own.test.mjs
 +++ b/tests/ue-e3-own.test.mjs
-@@ -213,3 +213,70 @@ test("Cash on hand: an account a goal saves in sits under its own line, in Net w
+@@ -254,3 +254,105 @@ test("Cash on hand: an account a goal saves in sits under its own line, in Net w
    const sum = q.accounts.filter((a) => a.tier === "now" && !textOf(lines[1]).includes(a.name)).reduce((t, a) => t + a.balance, 0);
    assert.equal(Math.round(sum), Math.round(q.nowAll - q.earmarked), textOf(counted));
  });
@@ -338,6 +423,41 @@ index 04ad65d..01e9bb1 100644
 +  root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Undo").dispatch("click");
 +  assert.deepEqual(p.property.map((x) => x.id).sort(), ["r1", "r2"]);
 +  assert.match(textOf(root), /Cabin is back\./);
++});
++
++test("e3-P8: the green line with Undo is itself the list's item (no wrapper of the page's own), so the shell puts it back where the row stood after Back", async () => {
++  const isLine = (li) => li?.tagName === "LI" && li.classList.contains("notice") && li.classList.contains("ok") && li.all().some((e) => e.tagName === "BUTTON" && textOf(e) === "Undo");
++  // Net worth
++  const P = page(household());
++  P.row("Checking").dispatch("click");
++  P.button("Remove Checking").dispatch("click");
++  const nw = P.root.all().find((e) => e.classList?.contains("nw-note"));
++  assert.ok(isLine(nw), "Net worth: the <li> is the green line");
++  assert.equal(nw.parentNode.dataset.group, "own", "a child of the list itself");
++  assert.equal(nw.all().filter((e) => e.classList?.contains("notice")).length, 0, "no notice inside a wrapper");
++  // What you own
++  const p = withThings(); p.belongings.push({ id: "b2", name: "Sofa", kind: "furniture", paid: 900, life: 10 });
++  const A = assets(p);
++  const sofa = A.root.all().find((e) => e.tagName === "LI" && textOf(e.querySelector?.(".rec-title") ?? { childNodes: [] }) === "Sofa");
++  A.button("Remove", sofa).dispatch("click");
++  assert.ok(isLine(A.root.all().find((e) => e.classList?.contains("as-note"))), "What you own: the <li> is the green line");
++  // Account detail: the line is the list's item, and "Balances by day" stays open on the next drawing (Back) so it is seen
++  const { render } = await import("../modules/balance/accounts/view.js");
++  if (!("parentElement" in FakeElement.prototype)) Object.defineProperty(FakeElement.prototype, "parentElement", { configurable: true, get() { return this.parentNode ?? null; } });
++  let q = migrate(household());
++  q.accounts.find((a) => a.id === "s").history = [{ date: "2026-09-01", balance: 3900 }, { date: "2026-10-01", balance: 4000 }, { date: "2026-11-01", balance: 4100 }].map((h) => ({ ...h, balance: h.balance + 7000 }));
++  let root;
++  const draw = () => { root = new FakeElement("main"); render(root, { ui, fmt: { ...fmt, today: () => T }, plan: q, route: { rest: ["s"], query: {} },
++    store: { get: () => q, update: (fn) => { const d = structuredClone(q); fn(d); q = d; draw(); } } }); };
++  draw();
++  const days = () => root.all().find((e) => e.dataset?.part === "days");
++  assert.equal(days().tagName, "DETAILS", "the kit's part, not a hand-written fold");
++  assert.equal(days().hasAttribute("open"), false, "shut while nothing is said in it (three balances)");
++  const row = root.all().find((e) => e.tagName === "LI" && e.dataset?.day === "2026-10-01");
++  row.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Remove").dispatch("click");
++  assert.ok(isLine(root.all().find((e) => e.classList?.contains("ac-note"))), "Account detail: the <li> is the green line");
++  draw();   // another page, then Back: the page is drawn again with nothing pending
++  assert.ok(days().hasAttribute("open"), "the part stays open, so the line the shell puts back is in sight");
 +});
 -- 
 2.43.0

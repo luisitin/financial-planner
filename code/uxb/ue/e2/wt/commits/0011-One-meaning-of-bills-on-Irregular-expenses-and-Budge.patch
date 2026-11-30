@@ -1,4 +1,4 @@
-From 98b09b8 Mon Sep 17 00:00:00 2001
+From 27e28ad Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 05:23:25 +0000
 Subject: [PATCH 11/21] One meaning of bills on Irregular expenses and Budget
@@ -76,10 +76,10 @@ index 91bad79..f633d3d 100644
    assert.ok(filled(s.root).length <= 1);
  });
 diff --git a/modules/cashflow/budget/view.js b/modules/cashflow/budget/view.js
-index ae9366b..56fdfb3 100644
+index aca783e..061bf97 100644
 --- a/modules/cashflow/budget/view.js
 +++ b/modules/cashflow/budget/view.js
-@@ -182,7 +182,7 @@ export function render(root, ctx) {
+@@ -187,7 +187,7 @@ export function render(root, ctx) {
        job.heldIn >= 0.5 ? line("Held from last month", job.heldIn) : null,
        line("In your envelopes", -job.envelopes, null, `${d.envelopes.length} envelope${d.envelopes.length === 1 ? "" : "s"}, at their monthly amounts`),
        // a bill typed on the Expenses page already has a job, envelope or not (critic M2)
@@ -88,7 +88,7 @@ index ae9366b..56fdfb3 100644
        job.saving >= 0.5 ? line("Saving and extra debt payments from your plan", -job.saving, "#/goals/goals") : null,
        job.heldOut >= 0.5 ? line("Held for next month", -job.heldOut) : null,
        line(job.toGive > -0.5 ? "Still to give a job" : "Given out past what you have", Math.abs(job.toGive) < 0.5 ? 0 : job.toGive, null, null, true),
-@@ -196,7 +196,7 @@ export function render(root, ctx) {
+@@ -201,7 +201,7 @@ export function render(root, ctx) {
        // where each plan comes from, and what "must-pay" covers (critics P2 and P4)
        h("p", { class: "muted small" }, three.source === "expenses" ? "The plans come from your Expenses page."
          : three.source === "both" ? "Each plan is your envelopes, plus what your Expenses page holds for kinds of spending with no envelope."
@@ -97,7 +97,7 @@ index ae9366b..56fdfb3 100644
        three.hasData ? " What was spent comes from your bank files." : null,
        " Must-pay means rent, groceries, the car, insurance and the like.")));
    }
-@@ -377,7 +377,7 @@ export function render(root, ctx) {
+@@ -388,7 +388,7 @@ export function render(root, ctx) {
    if (optional) root.append(optional);   // (nothing to offer is null: never handed to append, a browser would write "null")
    if (d.hasBudget || d.hasData || d.fromExpenses.length) root.append(links(ctx, [
      { href: "#/cashflow/spending", ask: "Where did my money go this month?" },
@@ -106,7 +106,7 @@ index ae9366b..56fdfb3 100644
      { href: "#/cashflow/budget-percent", ask: "Prefer one simple rule? Needs, wants and savings" },
    ]));
  }
-@@ -522,7 +522,7 @@ function howBody(ctx, s, money) {
+@@ -536,7 +536,7 @@ function howBody(ctx, s, money) {
      rows.push(line(`Free for ${s.monthName}`, s.planned, null, null, true));
    } else {
      const names = s.envelopes.map((e) => e.label);

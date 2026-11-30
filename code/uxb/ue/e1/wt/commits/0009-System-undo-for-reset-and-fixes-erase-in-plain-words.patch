@@ -1,4 +1,4 @@
-From 73d2fb1 Mon Sep 17 00:00:00 2001
+From 779aa28 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 00:04:02 +0000
 Subject: [PATCH 9/9] System: undo for reset and fixes; erase in plain words,
@@ -21,8 +21,8 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  modules/system/diagnostics/view.js   |  11 +-
  modules/system/settings/README.md    |   3 +
  modules/system/settings/view.js      |  42 +++--
- tests/ue-e1-remove-undo.test.mjs     | 257 +++++++++++++++++++++++++--
- 9 files changed, 302 insertions(+), 29 deletions(-)
+ tests/ue-e1-remove-undo.test.mjs     | 253 ++++++++++++++++++++++++++-
+ 9 files changed, 300 insertions(+), 27 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
 index 4166bd5..31d4025 100644
@@ -207,7 +207,7 @@ index 4dc0c98..7648fd1 100644
        pending = { card: "data", kind: "ok", text: `Restored from ${f.name}.`, undo: true };
        dispatchEvent(new Event("planner:erased"));   // typing kept for the plan being replaced goes with it (core/place.js forgetAll)
 diff --git a/tests/ue-e1-remove-undo.test.mjs b/tests/ue-e1-remove-undo.test.mjs
-index 40879a7..e112dd0 100644
+index 14dd3c8..e112dd0 100644
 --- a/tests/ue-e1-remove-undo.test.mjs
 +++ b/tests/ue-e1-remove-undo.test.mjs
 @@ -63,24 +63,76 @@ test("removeWithUndo: a later change to the same thing is kept, and the words af
@@ -318,14 +318,7 @@ index 40879a7..e112dd0 100644
    assert.ok(undo, `${page}: the green line has an Undo`);
    undo.click();
    assert.deepEqual(strip(L.st.plan), before, `${page}: the plan after Undo is the plan before`);
-@@ -159,21 +212,205 @@ export const CASES = [
-   { page: "transactions/categories", plan: withCategory, open: [{ row: "Coffee" }], remove: "Remove Coffee", said: "Coffee removed. The 2 transactions that used it have no category now.", back: "Coffee is back, as before." },
-   { page: "transactions/categorize", plan: bank, remove: (root) => root.all().find((e) => e.tagName === "SELECT" && /Category for/.test(e.getAttribute("aria-label") ?? "")) && { click() { const s = root.all().find((e) => e.tagName === "SELECT" && /Category for/.test(e.getAttribute("aria-label") ?? "")); s.value = "groceries"; s.dispatch("change", { target: { value: "groceries" } }); } },
-     said: /^Filed under Groceries: \d+ transactions? from .+\. Every .+ from now on goes there too\./, back: "is back on the list to file, and the rule is gone." },
--  { page: "transactions/import", plan: withImport, remove: "Undo", said: "Removed the 3 transactions from checking-oct.csv.", back: "checking-oct.csv is back, with its 3 transactions." },
--  { page: "transactions/statements", plan: withStatement, backend: "server", remove: "Undo", said: "Removed the 3 transactions from checking-oct.csv.", back: "checking-oct.csv is back, with its 3 transactions." },
-+  { page: "transactions/import", plan: withImport, remove: "Remove", said: "Removed the 3 transactions from checking-oct.csv.", back: "checking-oct.csv is back, with its 3 transactions." },
-+  { page: "transactions/statements", plan: withStatement, backend: "server", remove: "Remove", said: "Removed the 3 transactions from checking-oct.csv.", back: "checking-oct.csv is back, with its 3 transactions." },
+@@ -164,16 +217,200 @@ export const CASES = [
    { page: "transactions/duplicates", plan: withCopy, remove: "Remove the copy", said: /^Removed the copy: Green Cart Grocery/, back: "The copy is back, as before." },
    { page: "transactions/transfers", plan: withPair, remove: "Link", said: /^Linked: \$250\.00 from /, back: "Not linked, as before." },
    { page: "transactions/reconcile", plan: withCheck, remove: "Remove", said: /^Removed the check of .+'s statement from /, back: "statement is back." },

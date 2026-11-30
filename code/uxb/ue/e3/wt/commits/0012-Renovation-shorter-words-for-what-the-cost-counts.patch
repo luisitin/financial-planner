@@ -1,4 +1,4 @@
-From 1337e48 Mon Sep 17 00:00:00 2001
+From cdc880d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 05:40:24 +0000
 Subject: [PATCH 12/13] Renovation: shorter words for what the cost counts
@@ -11,30 +11,38 @@ Agent: claude-b
 Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
- CHANGELOG.md                          | 2 +-
+ CHANGELOG.md                          | 8 ++++----
  modules/property/renovation/README.md | 2 +-
  modules/property/renovation/view.js   | 6 +++---
  tests/ue-e3-home.test.mjs             | 4 ++--
- 4 files changed, 7 insertions(+), 7 deletions(-)
+ 4 files changed, 10 insertions(+), 10 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 5b7a4b8..8318a70 100644
+index 5b7a4b8..4c6cb64 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
-@@ -2,7 +2,7 @@
+@@ -2,12 +2,12 @@
  
  ## Unreleased
  - [design:claude-b] Track e3 at landing: two older stored-digest tests read the track's changed type names back (tests/ue-e3-words-back.mjs) and leave the redrawn Net worth page's text out, as uc did for Income's; every compute they digest, Net worth's included, is still compared and met as stored.
 -- [design:claude-b] Words: Your home, Renovation, Accounts and Update my balances name a home's type as Net worth does ("A home or land", not "Real estate"); Renovation says "counting what your cash would have earned" instead of a second meaning of "today's dollars"; Rent or buy rounds the figures ten years out ("buyer $146,000, renter $206,000", was "$145,957") and says "In the dollars of that year".
-+- [design:claude-b] Words: Your home, Renovation, Accounts and Update my balances name a home's type as Net worth does ("A home or land", not "Real estate"); Renovation says "counting what cash earns" instead of a second meaning of "today's dollars"; Rent or buy rounds the figures ten years out ("buyer $146,000, renter $206,000", was "$145,957") and says "In the dollars of that year".
++- [design:claude-b] Words: Your home, Renovation, Accounts and Update my balances name a home's type as Net worth does ("A home or land", not "Real estate"); Renovation says "counting what cash earns" instead of a second meaning of "today's dollars"; Rent or buy rounds the figures ten years out ("buyer $146,000, renter $206,000", was "$145,957") and says "Not adjusted for rising prices. Rounded.".
  - [design:claude-b] Life insurance with two people short answers in two lines instead of a ten-line paragraph: "If Ana died: about $287,000 short." / "If Bo died: about $306,000 short." and "Term life insurance until about 2042 (Cy turns 22) is the usual way to cover it.", with the full sentences under "Why these amounts" (an invented family where both earn).
- - [design:claude-b] The home goal knows when you already own: for the invented family it is "Your next home" and says first "Selling your house would leave about $92,200 after its loan and the costs of selling: enough for the cash the example home needs at closing.", Your home's own figure, with the sums one tap away; the lenders' 28%/36% rules moved behind "How this is worked out".
- - [design:claude-b] Your home says what its year of owning leaves out: "Not counted yet: property tax and home insurance. Add them ›" under the invented family's $20,153, and after typing $6,800 and $2,400 the green line says "Saved. A year of owning it is now $29,353."; the figures ahead say whose they are and are rounded ("$228,000 / yours, of a home worth about $451,000; $223,000 still owed", "In the dollars of that year"); the home's details open on four boxes instead of ten.
+-- [design:claude-b] The home goal knows when you already own: for the invented family it is "Your next home" and says first "Selling your house would leave about $92,200 after its loan and the costs of selling: enough for the cash the example home needs at closing.", Your home's own figure, with the sums one tap away; the lenders' 28%/36% rules moved behind "How this is worked out".
+-- [design:claude-b] Your home says what its year of owning leaves out: "Not counted yet: property tax and home insurance. Add them ›" under the invented family's $20,153, and after typing $6,800 and $2,400 the green line says "Saved. A year of owning it is now $29,353."; the figures ahead say whose they are and are rounded ("$228,000 / yours, of a home worth about $451,000; $223,000 still owed", "In the dollars of that year"); the home's details open on four boxes instead of ten.
++- [design:claude-b] The home goal knows when you already own: for the invented family it is "Your next home" and counts what selling would leave, Your home's own $92,200, with what is set aside: "With your "House down payment" goal of $60,000 on top, that buys a home of about $574,000", "From selling your house $92,200 / Still to save $47,800", "With $92,200 from the sale and $500 a month, you have it in about 5.9 years", the sums and what keeping the house would mean one tap away; the lenders' 28%/36% rules moved behind "How this is worked out".
++- [design:claude-b] Your home says what its year of owning leaves out: "Not counted yet: property tax and home insurance. Add them ›" under the invented family's $20,153, and after typing $6,800 and $2,400 the green line says "Saved. A year of owning it is now $29,353."; the figures ahead say whose they are and are rounded ("$228,000 / yours, of a home worth about $451,000; $223,000 still owed", "Not adjusted for rising prices. Rounded."); the home's details open on four boxes instead of ten.
+ - [design:claude-b] A big purchase and Renovation no longer answer an empty plan with its zeros: no "$0 left over each month" and no green "Fits" line; one gray line says "Add your income, spending and accounts to see whether it fits. Add them ›". A month short with no goal to take from now says so in amber (an invented earner with $2,699 left each month pricing an $80,000 boat: "Needs $1,451 a month more than you have left.", where it said "Fits" in green).
+-- [design:claude-b] Removing a thing you own, a balance saved for a day on Accounts, or a rental no longer asks through a pop-up: it goes at once and a green line where it stood names it with an Undo ("Sofa removed." / "Sofa is back.").
++- [design:claude-b] Removing a thing you own, a balance saved for a day on Accounts, a rental, or a job done on your home no longer asks through a pop-up: it goes at once and a green line where it stood names it with an Undo ("Sofa removed." / "Sofa is back."), still in that place after a look at another page and Back.
+ - [design:claude-b] Cash on hand says its answer once: "0.9 months covered" with one sentence ("Your usable cash covers 0.9 months of the bills you have to pay; the plan aims for 6. $24,410 more in savings gets you there.", the invented family), then chips to change how many months to aim for right there (3, 6, 12 or your own, with Undo) instead of a trip to Assumptions. The two tiles that repeated the months and the target are gone, the account lists fold into "Where the money is", and "enough for now" no longer shows in warning amber.
+ - [design:claude-b] Cash on hand lists money kept for a goal under its own line, in the words Net worth uses for the same money: "$11,500 more is set aside for goals (not counted)" with Ally savings under it (the invented family), so the "Usable today" list now adds up to the $4,200 above it.
+ - [design:claude-b] What you own no longer picks a kind for you: a new belonging starts on "Choose one", and typing "Sofa" fills in Furniture by itself (it was "Electronics and computers", so a $1,800 sofa bought in 2022 showed as worth $154). The form asks four things first (what it is, kind, what you paid, the day you bought it); the other seven wait under "More details (optional)".
 diff --git a/modules/property/renovation/README.md b/modules/property/renovation/README.md
-index e316d3b..ac5d1d6 100644
+index eca2b51..a960024 100644
 --- a/modules/property/renovation/README.md
 +++ b/modules/property/renovation/README.md
-@@ -122,5 +122,5 @@ Itemized interest is still valued at the top rate for the property-goals answer
+@@ -124,5 +124,5 @@ Itemized interest is still valued at the top rate for the property-goals answer
  
  ## Words (batch ue, track e3, 2026-11-30; p3-todays-dollars-two-meanings, p3-realestate-word)
  "In today's dollars" is kept for prices taken out (Projection's "today's money"); here the figure counts what cash would have
@@ -42,18 +50,21 @@ index e316d3b..ac5d1d6 100644
 +earned, and says so: "about $4,357 more than cash, counting what cash earns" (and the note under: "That counts the 6.1% a year your cash could earn meanwhile"). With no home: "Add your
  home on Net worth (type: A home or land) ...", Net worth's own type name. No figure changed.
 diff --git a/modules/property/renovation/view.js b/modules/property/renovation/view.js
-index b3dd950..fef6993 100644
+index 79ec579..f5294ae 100644
 --- a/modules/property/renovation/view.js
 +++ b/modules/property/renovation/view.js
-@@ -55,16 +55,16 @@ export function render(page, ctx) {
+@@ -56,7 +56,7 @@ export function render(page, ctx) {
  
    root.append(ui.card(null, ui.row(
      ui.stat("Adds to the home's value", money(d.valueAdded), `about ${pct(d.recoup)} of its ${money(d.cost)} cost`),
 -    best ? ui.stat("Cheapest way to pay", best.label, best.id === "cash" ? "no interest at all" : `about ${money(best.today)} more than cash, counting what your cash would have earned`) : null,
 +    best ? ui.stat("Cheapest way to pay", best.label, best.id === "cash" ? "no interest at all" : `about ${money(best.today)} more than cash, counting what cash earns`) : null,
-   ), ui.h("p", {}, d.equityChange >= 0 ? `The home should gain about ${money(d.equityChange)} more than the project costs.` : `About ${money(-d.equityChange)} of the cost is for living with it rather than for the sale price; worth it if you will enjoy it for years.`)));
+   ), ui.h("p", {}, d.equityChange >= 0 ? `The home should gain about ${money(d.equityChange)} more than the project costs.` : `About ${money(-d.equityChange)} of the cost is for living with it rather than for the sale price; worth it if you will enjoy it for years.`),
+     // the one first step, as a 44 px row of its own (e3-P5)
+     miss.cash ? null : ui.h("p", { class: "muted small rv-miss" }, `Add your ${(plan.accounts ?? []).length ? "bank accounts" : "accounts"} to see whether you could pay cash, and the cheapest way for you.`),
+@@ -64,11 +64,11 @@ export function render(page, ctx) {
  
-   root.append(ui.card("Ways to pay", ui.h("ul", { class: "rv-list" }, d.ways.map((w) => ui.h("li", { class: [w.id === d.best ? "rv-best" : "", w.fits ? "" : "rv-off"].join(" ").trim() || null },
+   root.append(ui.card("Ways to pay", ui.h("ul", { class: "rv-list" }, d.ways.map((w) => ui.h("li", { class: [best && w.id === d.best ? "rv-best" : "", w.fits || (w.id === "cash" && !miss.cash) ? "" : "rv-off"].join(" ").trim() || null },
      ui.h("div", { class: "rv-head" }, ui.h("span", {}, w.label), ui.h("span", {}, w.id === "cash" ? money(d.cost) + " now" : w.id === "refi" ? `${w.monthly >= 0 ? "+" : "−"}${money(Math.abs(w.monthly))} a month` : `${money(w.monthly)} a month`)),
 -    ui.h("div", { class: "rv-d" }, w.id === "cash" ? w.note : `${w.id === "refi" ? `${w.note.replace("the whole mortgage", `the whole ${money(d.mortgage.owed)} mortgage`)}. ${w.interest >= 0 ? `${money(w.interest)} more` : `${money(-w.interest)} less`} interest than keeping the mortgage as it is` : `${w.note}. ${money(w.interest)} of interest`}${w.fees ? ` and ${money(w.fees)} of costs` : ""}${w.taxSaved > 1 ? `, ${money(w.taxSaved)} back in tax` : w.taxSaved < -1 ? `, but ${money(-w.taxSaved)} less back in tax than the mortgage it replaces` : w.deductible && !d.itemizes ? " (deductible only if you itemize)" : ""}; ${w.today >= 0 ? `${money(w.today)} more` : `${money(-w.today)} less`} than cash, counting what your cash would have earned.`),
 +    ui.h("div", { class: "rv-d" }, w.id === "cash" ? w.note : `${w.id === "refi" ? `${w.note.replace("the whole mortgage", `the whole ${money(d.mortgage.owed)} mortgage`)}. ${w.interest >= 0 ? `${money(w.interest)} more` : `${money(-w.interest)} less`} interest than keeping the mortgage as it is` : `${w.note}. ${money(w.interest)} of interest`}${w.fees ? ` and ${money(w.fees)} of costs` : ""}${w.taxSaved > 1 ? `, ${money(w.taxSaved)} back in tax` : w.taxSaved < -1 ? `, but ${money(-w.taxSaved)} less back in tax than the mortgage it replaces` : w.deductible && !d.itemizes ? " (deductible only if you itemize)" : ""}; ${w.today >= 0 ? `${money(w.today)} more` : `${money(-w.today)} less`} than cash, counting what cash earns.`),
@@ -66,10 +77,10 @@ index b3dd950..fef6993 100644
    const c = d.cushion;
    root.append(ui.card("Your emergency fund and your equity", ui.h("ul", {},
 diff --git a/tests/ue-e3-home.test.mjs b/tests/ue-e3-home.test.mjs
-index bbcb887..e21ad80 100644
+index c2a99f9..c93dd3f 100644
 --- a/tests/ue-e3-home.test.mjs
 +++ b/tests/ue-e3-home.test.mjs
-@@ -201,8 +201,8 @@ test("p3-realestate-word: Your home and Renovation name the type as Net worth's
+@@ -259,8 +259,8 @@ test("p3-realestate-word: Your home and Renovation name the type as Net worth's
  test("p3-todays-dollars-two-meanings: Renovation says what its figure counts, never 'today's dollars'", () => {
    const t = draw(renovation, owner(), "property", "renovation").text();
    assert.doesNotMatch(t, /today's dollars/i);

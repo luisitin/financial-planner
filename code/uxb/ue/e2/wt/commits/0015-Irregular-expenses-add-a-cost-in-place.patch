@@ -1,4 +1,4 @@
-From 94e2f64 Mon Sep 17 00:00:00 2001
+From 3dee006 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 05:32:10 +0000
 Subject: [PATCH 15/21] Irregular expenses: add a cost in place
@@ -12,10 +12,12 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
  CHANGELOG.md                             |  1 +
- modules/cashflow/sinking-funds/README.md |  9 ++++
- modules/cashflow/sinking-funds/view.js   | 58 ++++++++++++++++++++++--
- tests/ue-e2-month-c.test.mjs             | 29 ++++++++++++
- 4 files changed, 92 insertions(+), 5 deletions(-)
+ modules/cashflow/sinking-funds/README.md | 12 +++++
+ modules/cashflow/sinking-funds/view.js   | 69 ++++++++++++++++++++++--
+ tests/ue-e2-fix-sinking.test.mjs         | 45 ++++++++++++++++
+ tests/ue-e2-month-c.test.mjs             | 29 ++++++++++
+ 5 files changed, 151 insertions(+), 5 deletions(-)
+ create mode 100644 tests/ue-e2-fix-sinking.test.mjs
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
 index c0ca299..17059c2 100644
@@ -30,24 +32,27 @@ index c0ca299..17059c2 100644
  - [design:claude-b] Subscriptions says "Your subscriptions cost $1,236 a year." (the invented family with a bank file), rows read "$39 every month · next Dec 12 · from your bank" with no "typed" pill, and "Not a subscription" is a quiet link under the row; with nothing yet the filled way is "Type a subscription" and "Import a bank file" the outlined second; Budget says "from your bank files", not "from your transactions".
  - [design:claude-b] Bills' bank fold is short: "Found in your bank files" holds only the payments the bank shows (the invented family with a bank file: Tidewater Power, Ironworks Gym, Streamwell and the pay), each with "Add to Expenses" and "Not regular"; it no longer lists every typed bill and pay again (2,215 px to about 650), and "How this is worked out" says the method in three sentences.
 diff --git a/modules/cashflow/sinking-funds/README.md b/modules/cashflow/sinking-funds/README.md
-index 47ca1ff..bd441a5 100644
+index 47ca1ff..9deb8a9 100644
 --- a/modules/cashflow/sinking-funds/README.md
 +++ b/modules/cashflow/sinking-funds/README.md
-@@ -139,3 +139,12 @@ One meaning of "bills" on the Cash flow pages: "regular bills" is the figure on
+@@ -139,3 +139,15 @@ One meaning of "bills" on the Cash flow pages: "regular bills" is the figure on
  the lines marked "I must pay this" on Expenses. The lines here are "costs" (a gift or a trip is not a bill): "Tap a cost
  that comes yearly ...", "Change it on Expenses", "Each cost that comes every three months ...". "The bill due March" still
  names one payment that falls due.
 +
 +## Add one here (ue-e2 item 10, p2-sinking-add-handoff, 2026-11-30)
-+The empty page holds its own add form (card "Add one"): What is it; How much each time; How often as chips (Once a year ·
-+Every three months · One time, over the form's select); When is it due next (needed for a one-time cost: the form says so
-+and keeps what was typed). "Add it" writes one line to `plan.expenses` (costFrom: the kind guessed from the name with
++The empty page holds its own add form (card "Add an irregular cost"): What is it; How much each time; How often as chips
++(Once a year · Every three months · One time, over the form's select; the chips sit in a plain `div.field`, never inside a
++`<label>`, where a tap beside them pressed "Once a year": e2-P2); When is it due next (needed for a one-time cost: the form
++says so and keeps what was typed). The date is a one-time cost's `startDate` (spread over the months until then) and a
++yearly or quarterly cost's `nextDue` (e2-G1: as `startDate`, Expenses read it as "starts" and left the cost out of every
++total until that day). "Add it" writes one line to `plan.expenses` (costFrom: the kind guessed from the name with
 +Expenses' guessCategory, not a must-pay bill, rises with prices), the same row the Expenses form saves, and says
 +"Added Car insurance: $1,200 once a year, $100 a month to set aside." with Undo. With costs on the list the form folds
 +behind an outlined "+ Add another irregular cost". Nothing is handed off to Expenses any more; "Change these on Expenses"
 +stays for the details Expenses holds.
 diff --git a/modules/cashflow/sinking-funds/view.js b/modules/cashflow/sinking-funds/view.js
-index 903654a..72810ef 100644
+index 903654a..b8932f6 100644
 --- a/modules/cashflow/sinking-funds/view.js
 +++ b/modules/cashflow/sinking-funds/view.js
 @@ -3,6 +3,7 @@
@@ -58,7 +63,7 @@ index 903654a..72810ef 100644
  
  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
  // scoped to this page: the right-hand column, the amber words of a short bill, and a row's form or green line taking the
-@@ -16,6 +17,47 @@ const RIGHT = "Right column: what to put aside each month. One-time costs are sp
+@@ -16,6 +17,58 @@ const RIGHT = "Right column: what to put aside each month. One-time costs are sp
  let pending = null;
  // The bill whose form is open under its line ({ key, li, close, release }); one at a time.
  let opened = null;
@@ -68,6 +73,8 @@ index 903654a..72810ef 100644
 +
 +/** How often, as the add form offers it (chips over the form's select): the three ways a cost is irregular. */
 +export const ADD_PERIODS = Object.freeze([["annual", "Once a year"], ["quarterly", "Every three months"], ["once", "One time"]]);
++/** The chosen chip in the light tint of Expenses' own form, not solid accent (e2-P11): one look for one control. */
++const CHIP_TINT = ".sf-root .chips .chip.on { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); }";
 +/** The green line after an add: "Added Car insurance: $1,200 once a year, $100 a month to set aside." */
 +export function addedWords(e, monthly, money) {
 +  return `Added ${e.name}: ${money(e.amount)} ${periodWord[e.period] ?? e.period}${monthly > 0.5 ? `, ${money(monthly)} a month to set aside` : ""}.`;
@@ -75,8 +82,12 @@ index 903654a..72810ef 100644
 +/** The expense row the add form writes (the same shape the Expenses form saves; not a must-pay bill unless marked there). */
 +export function costFrom(v, id) {
 +  const name = String(v.name ?? "").trim();
-+  return { id, name, category: guessCategory(name) ?? "other", amount: Number(v.amount) || 0, period: ADD_PERIODS.some(([k]) => k === v.period) ? v.period : "annual", inflates: true, essential: false, ...(v.startDate ? { startDate: v.startDate } : {}) };
++  return { id, name, category: guessCategory(name) ?? "other", amount: Number(v.amount) || 0, period: ADD_PERIODS.some(([k]) => k === v.period) ? v.period : "annual", inflates: true, essential: false, ...dueOf(v) };
 +}
++/** Where the form's "When is it due next" goes (e2-G1): a one-time cost's day is its startDate (it is spread over the months
++ * until then); a yearly or quarterly cost's is nextDue, read here as its next due date and by Expenses as no start at all, so
++ * Expenses, Budget and Bills count it from today (as startDate, Expenses read it as "starts" and left it out until then). */
++const dueOf = (v) => (!v.startDate ? {} : v.period === "once" ? { startDate: v.startDate } : { nextDue: v.startDate });
 +
 +/**
 + * The add form, here on this page (p2-sinking-add-handoff: the button used to drop the person on Expenses with no way back):
@@ -100,13 +111,18 @@ index 903654a..72810ef 100644
 +    const undo = ui.undoable(store, (d) => { d.expenses = [...(d.expenses ?? []), e]; });
 +    added = { text: addedWords(e, after?.monthly ?? 0, money), undo, undone: `${e.name} is off the list again.` };
 +  }, { submitLabel: "Add it", ...(onCancel ? { onCancel } : {}) });
-+  selectChips(ui, f, "period", ADD_PERIODS, "How often");
++  const chips = selectChips(ui, f, "period", ADD_PERIODS, "How often");
++  // the chips are not inside a <label> (e2-P2): a tap anywhere in a label presses its first button, so a tap beside "One time"
++  // or on the words "How often" chose "Once a year" without a word; each chip is also named by its own words only
++  const lab = chips?.parentNode;
++  if (lab?.tagName === "LABEL") { const box = ui.h("div", { class: "field" }); box.append(...[...lab.childNodes]); lab.replaceWith(box); }
++  f.append(ui.h("style", {}, CHIP_TINT));
 +  return f;
 +}
  
  /** When a due date falls, in calendar months from today: { in: "in March" | "this month" | "in March 2028", by, month, cm }. */
  export function whenWords(due, today) {
-@@ -136,6 +178,8 @@ export function render(root, ctx) {
+@@ -136,6 +189,8 @@ export function render(root, ctx) {
    const today = fmt.today();
    const d = compute(plan, { today });
    const saved = pending; pending = null;
@@ -115,7 +131,7 @@ index 903654a..72810ef 100644
    opened = null;   // a new draw: any form under a line went with the old one
    const wrap = ui.h("div", { class: "sf-root" }, ui.h("style", {}, STYLE));
    root.append(wrap);
-@@ -143,9 +187,10 @@ export function render(root, ctx) {
+@@ -143,9 +198,10 @@ export function render(root, ctx) {
    if (!d.hasData) {
      wrap.append(ui.h("section", { class: "card accent hero" },
        ui.h("h1", {}, "Irregular expenses"),
@@ -125,11 +141,11 @@ index 903654a..72810ef 100644
 +      ui.h("p", { class: "lede" }, "The costs that do not come every month: yearly insurance, quarterly taxes, gifts, the summer trip. Each becomes a monthly amount to set aside, so the money is there when it lands."),
 +      ui.h("p", { class: "muted small" }, "Yearly payments your bank shows come in here on their own.")));
 +    // the add form right here, open (nothing on the list yet); it saves to Expenses too (p2-sinking-add-handoff)
-+    wrap.append(ui.card("Add one", addLine, addForm(ctx)));
++    wrap.append(ui.card("Add an irregular cost", addLine, addForm(ctx)));
      return;
    }
    const trackable = (f) => f.source === "typed" && !!f.expenseId && !!CYCLE[f.period];
-@@ -211,14 +256,17 @@ export function render(root, ctx) {
+@@ -211,14 +267,17 @@ export function render(root, ctx) {
    };
    const followed = d.funds.filter((f) => f.aside);
    const anyTrackable = d.funds.some(trackable);
@@ -149,11 +165,62 @@ index 903654a..72810ef 100644
    ));
  
    // How this is worked out, once a bill is followed (before that the page is today's, critic 4): the right-hand figure, each
+diff --git a/tests/ue-e2-fix-sinking.test.mjs b/tests/ue-e2-fix-sinking.test.mjs
+new file mode 100644
+index 0000000..55202cb
+--- /dev/null
++++ b/tests/ue-e2-fix-sinking.test.mjs
+@@ -0,0 +1,45 @@
++// tests/ue-e2-fix-sinking.test.mjs -- usability batch ue, track e2, critics' round: Irregular expenses' own add form.
++// e2-P2: the "How often" chips are not inside a <label> (a tap beside them pressed the first chip, "Once a year", unsaid).
++// e2-G1: a yearly or quarterly cost's due date is its next due date (nextDue), never a start: Expenses counts it from today.
++// e2-P11: the card says what it adds; the chosen chip is the light tint of Expenses' form.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { renderPage, textOf } from "../qa/fixtures/fake-dom.mjs";
++import { emptyPlan } from "../core/schema/migrate.js";
++
++const T = "2026-11-16";
++const url = new URL("../modules/cashflow/sinking-funds/view.js", import.meta.url).href;
++
++test("Irregular expenses (e2-P2): no chip sits inside a label; the group is named How often", async () => {
++  const r = await renderPage(url, emptyPlan(), T);
++  const chips = r.root.all().filter((e) => e.tagName === "BUTTON" && /\bchip\b/.test(e.className || ""));
++  assert.equal(chips.length, 3);
++  const inLabel = (e) => { for (let p = e.parentNode; p; p = p.parentNode) if (p.tagName === "LABEL") return true; return false; };
++  assert.ok(chips.every((c) => !inLabel(c)), "a tap beside a chip presses nothing");
++  const group = chips[0].parentNode;
++  assert.equal(group.getAttribute("aria-label"), "How often");
++  assert.ok(/\bfield\b/.test(group.parentNode.className) && group.parentNode.tagName === "DIV");
++  assert.ok(textOf(group.parentNode).startsWith("How often"), "the words over the chips stay");
++  assert.ok(r.text().includes("Add an irregular cost"));
++  assert.ok(!r.root.all().some((e) => e.tagName === "H2" && textOf(e) === "Add one"));
++  assert.ok(r.root.all().some((e) => e.tagName === "STYLE" && textOf(e).includes(".sf-root .chips .chip.on { background: var(--accent-soft)")));
++});
++
++test("Irregular expenses (e2-G1): a yearly cost with a due date counts on Expenses from today; a one-time one keeps its day", async () => {
++  const { costFrom } = await import("../modules/cashflow/sinking-funds/view.js");
++  const { compute: expenses } = await import("../modules/cashflow/expenses/compute.js");
++  const { compute: funds } = await import("../modules/cashflow/sinking-funds/compute.js");
++  const yearly = costFrom({ name: "Car insurance", amount: "1200", period: "annual", startDate: "2027-03-10" }, "c1");
++  assert.equal(yearly.nextDue, "2027-03-10");
++  assert.equal(yearly.startDate, undefined);
++  const p = emptyPlan(); p.expenses = [yearly];
++  const ex = expenses(p, { today: T });
++  assert.equal(Math.round(ex.monthly), 100, "counted now: $100 a month");
++  assert.equal(ex.active.length, 1);
++  const f = funds(p, { today: T }).funds.find((x) => x.expenseId === "c1");
++  assert.equal(Math.round(f.monthly), 100);
++  assert.equal(f.next, "2027-03-10", "still due on the day typed");
++  const once = costFrom({ name: "Roof", amount: "8000", period: "once", startDate: "2027-01-15" }, "c2");
++  assert.deepEqual([once.startDate, once.nextDue], ["2027-01-15", undefined]);
++  assert.equal(costFrom({ name: "Gifts", amount: "300", period: "annual" }, "c3").nextDue, undefined);
++});
 diff --git a/tests/ue-e2-month-c.test.mjs b/tests/ue-e2-month-c.test.mjs
-index fe4ef7a..609f3e3 100644
+index f75f60e..bdd192c 100644
 --- a/tests/ue-e2-month-c.test.mjs
 +++ b/tests/ue-e2-month-c.test.mjs
-@@ -40,3 +40,32 @@ test("Subscriptions (10c): the headline is a sentence; no 'typed' pill; found ro
+@@ -41,3 +41,32 @@ test("Subscriptions (10c): the headline is a sentence; no 'typed' pill; found ro
    assert.ok(quiet.length >= 1 && quiet.every((b) => !/\bbtn\b|secondary/.test(b.className || "")), "a text-weight button, not an outlined one");
    assert.ok(t.includes("Change Spotify on Expenses"), "names the one typed line");
  });
@@ -163,7 +230,7 @@ index fe4ef7a..609f3e3 100644
 +  const { costFrom, addedWords, ADD_PERIODS } = await import("../modules/cashflow/sinking-funds/view.js");
 +  assert.deepEqual(ADD_PERIODS.map(([, l]) => l), ["Once a year", "Every three months", "One time"]);
 +  assert.deepEqual(costFrom({ name: " Car insurance ", amount: "1200", period: "annual", startDate: "2027-03-01" }, "x1"),
-+    { id: "x1", name: "Car insurance", category: "insurance", amount: 1200, period: "annual", inflates: true, essential: false, startDate: "2027-03-01" });
++    { id: "x1", name: "Car insurance", category: "insurance", amount: 1200, period: "annual", inflates: true, essential: false, nextDue: "2027-03-01" });
 +  const money = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
 +  assert.equal(addedWords({ name: "Car insurance", amount: 1200, period: "annual" }, 100, money), "Added Car insurance: $1,200 once a year, $100 a month to set aside.");
 +  const r = await renderPage(url("sinking-funds"), emptyPlan(), "2026-11-16");
@@ -179,7 +246,7 @@ index fe4ef7a..609f3e3 100644
 +  form.dispatch("submit");
 +  assert.equal(r.saved.length, 1, "one change");
 +  const e = r.saved[0].expenses.at(-1);
-+  assert.deepEqual({ name: e.name, amount: e.amount, period: e.period, startDate: e.startDate }, { name: "Car insurance", amount: 1200, period: "annual", startDate: "2027-03-01" });
++  assert.deepEqual({ name: e.name, amount: e.amount, period: e.period, nextDue: e.nextDue, startDate: e.startDate }, { name: "Car insurance", amount: 1200, period: "annual", nextDue: "2027-03-01", startDate: undefined });
 +  const next = await renderPage(url("sinking-funds"), r.saved[0], "2026-11-16");
 +  const n = next.text();
 +  assert.match(n, /\} Set aside \$100 a month/);   // after the page's scoped style

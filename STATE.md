@@ -9,7 +9,29 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-11-30 06:40 UTC (newest)
+**Update 2026-11-30 10:15 UTC (newest)
+
+LANDED: batch ue track e1, Remove with Undo everywhere. main = branch = af8ccc3, live Mon 30 Nov
+04:11 AM CST (10:11 UTC); 192,655 tests, 0 fail; live-check OK on 169 pages x 2 profiles (second
+try: GitHub Pages answered 503 twice on the first). The Claims row of batch ue now names only
+e2 (Your month's other pages) and e3 (What you own, and your home).
+The run was resumed at 09:17 UTC (task wa33mjghv, same run id wf_31cb0bbd-35c). At 10:12 UTC:
+fix:e3 and critic-person:e2 were running; then fix:e2, recheck:e3, recheck:e2.
+Landing scripts for the rest are ready: bash $SP/land-ue-run.sh <e2|e3> <number of commits in the
+worktree above 6a1ff21> "<subject>" (it picks onto the tip, runs the wide pre-check, then
+land-track.sh). The note script for a track is $SP/land-ue-<track>-note.py: e1's exists; e2's and
+e3's are written from $SP/land-ue-e1-note.py (it calls main(track, the start of the track's name
+in the Claims row, headline, message lines) in $SP/land-ue-note-common.py).
+For the lead when e2 and e3 land: (1) docs/CONVENTIONS.md lists pages "Not converted yet" to the
+kit's ui.removeWithUndo (balance/accounts, assets, liabilities, net-worth, cashflow/recurring,
+shared-costs, property/home, rental, goals/travel, retirement/contributions): e2 and e3 built
+their removals on base 6a1ff21 without the kit's call, so after they land shorten that list to
+what is still a pop-up, and a later small track can move their removals onto the kit's call;
+(2) a half-made fix of e3 from the run that died is kept as a patch in
+$SP/uxb/ue/e3/fix/partial-from-the-run-that-died.diff (not applied; the new fix agent starts clean).
+Usage at 09:16 UTC: week 64%, the short window began 09:10 UTC and resets 14:10 UTC.
+
+**Update 2026-11-30 06:40 UTC
 
 Batch ue, second round (run wf_31cb0bbd-35c, script $SP/uxb/ux-fix-batch-ue2.js): all three
 tracks are BUILT in full. Worktrees above 6a1ff21: e1 9 commits, e2 21, e3 13. At 06:31 UTC:

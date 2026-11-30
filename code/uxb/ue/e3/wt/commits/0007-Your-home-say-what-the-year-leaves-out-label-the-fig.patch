@@ -1,4 +1,4 @@
-From 77e09c7 Mon Sep 17 00:00:00 2001
+From c226c83 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 05:15:08 +0000
 Subject: [PATCH 07/13] Your home: say what the year leaves out, label the
@@ -13,12 +13,13 @@ Agent: claude-b
 Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
- CHANGELOG.md                    |  1 +
- modules/property/home/README.md | 15 +++++++++++
- modules/property/home/view.js   | 46 +++++++++++++++++++++++---------
- tests/first-view.known.json     |  4 +--
- tests/ue-e3-home.test.mjs       | 47 +++++++++++++++++++++++++++++++++
- 5 files changed, 99 insertions(+), 14 deletions(-)
+ CHANGELOG.md                          |  1 +
+ modules/property/home/README.md       | 20 ++++++++-
+ modules/property/home/module.test.mjs | 20 ++++-----
+ modules/property/home/view.js         | 64 +++++++++++++++++++--------
+ tests/first-view.known.json           |  4 +-
+ tests/ue-e3-home.test.mjs             | 55 +++++++++++++++++++++++
+ 6 files changed, 133 insertions(+), 31 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
 index 02b8ffb..c11ffd4 100644
@@ -33,10 +34,20 @@ index 02b8ffb..c11ffd4 100644
  - [design:claude-b] Removing a thing you own, a balance saved for a day on Accounts, or a rental no longer asks through a pop-up: it goes at once and a green line where it stood names it with an Undo ("Sofa removed." / "Sofa is back.").
  - [design:claude-b] Cash on hand says its answer once: "0.9 months covered" with one sentence ("Your usable cash covers 0.9 months of the bills you have to pay; the plan aims for 6. $24,410 more in savings gets you there.", the invented family), then chips to change how many months to aim for right there (3, 6, 12 or your own, with Undo) instead of a trip to Assumptions. The two tiles that repeated the months and the target are gone, the account lists fold into "Where the money is", and "enough for now" no longer shows in warning amber.
 diff --git a/modules/property/home/README.md b/modules/property/home/README.md
-index fbd805a..e53e69a 100644
+index fbd805a..a86b005 100644
 --- a/modules/property/home/README.md
 +++ b/modules/property/home/README.md
-@@ -222,3 +222,18 @@ form; the improvement tick (added, said, removed with what it added, Undo, refus
+@@ -147,7 +147,8 @@ the list is empty, then "1 job", "3 jobs"). Inside:
+   records (what and cost, then the day, "counted as an improvement" when ticked, and the note, an outlined "Remove"), the line
+   "A new roof or an addition also lowers the tax when you sell: when you add one, tick "Also count this as an improvement"
+   under More details (optional).", and an outlined "+ Add another job" opening the form under it.
+-- Remove asks first ("Remove "Gutters" from the list?"), then says "Removed "Gutters" from the list." in green with Undo
++- Remove takes the job off at once, no pop-up (e3-P11, 2026-11-30: nothing a person typed is removed through a pop-up), and
++  says "Removed "Gutters" from the list." in green with Undo
+   (""Gutters" is back on the list."). It takes away the one job tapped, found by its place in the list as drawn and checked by
+   its day, words, cost and id (`withoutJob`): a job saved by hand or imported may have no id, and a filter on the id took every
+   such job at once. "Use $X a year" asks first ("Count upkeep at $2,150 a year from now on? That is 0.57% of
+@@ -222,3 +223,20 @@ form; the improvement tick (added, said, removed with what it added, Undo, refus
  changes no figure); the page drawn on the stand-in DOM: the row shut with no status, the form open inside it, opening
  writes nothing, S11 (an add keeps only this part open, with its line and "1 job"), remove asked first with Undo, "Use" asked
  first with Undo.
@@ -44,7 +55,9 @@ index fbd805a..e53e69a 100644
 +## A year that says what it leaves out; figures ahead that say whose they are (batch ue, track e3, 2026-11-30)
 +- p3-home-year-cost-silent: while property tax or home insurance has no line in "A year of owning it" (nothing typed, none
 +  in the mortgage payment, no guess of one paid apart), a gray line under the total says "Not counted yet: property tax and
-+  home insurance. Add them ›"; the link (`?show=propertyTax` or `?show=insurance`) opens The home's details at that box.
++  home insurance.", and under it one 44 px row "Add them ›" (e3-P5: it was a 16 px link inside the sentence); the row
++  (`?show=propertyTax` or `?show=insurance`) opens The home's details at that box. "More on this" at the foot is the kit's
++  rows of questions ("What is my mortgage costing me?", "What would a home project cost?"), as on Net worth.
 +  `notCounted(lines)` in view.js is pure. After a save of the details the green line names the new total: "Saved. A year
 +  of owning it is now $29,353." (the invented family with $6,800 tax and $2,400 insurance typed).
 +- p3-home-ahead-unlabelled, p3-proj-precision, p3-todays-dollars-two-meanings: each "Ahead" row says what its bold figure is
@@ -55,14 +68,74 @@ index fbd805a..e53e69a 100644
 +  other six sit under "More details (optional)", which opens by itself only when one holds the person's own figure
 +  (improvements, dues, or a share typed that differs from the usual one).
 +- A new home entry's id is `home-<account id>` (was a random id), so what Save writes does not depend on the fold (S9).
+diff --git a/modules/property/home/module.test.mjs b/modules/property/home/module.test.mjs
+index 46053ca..b38b2f6 100644
+--- a/modules/property/home/module.test.mjs
++++ b/modules/property/home/module.test.mjs
+@@ -337,14 +337,12 @@ test("S11 (R17): adding a job saves it on the home, keeps only that part open wi
+   assert.equal(b.saved.length, 0, "no job without what was done");
+ });
+ 
+-test("remove asks first; No changes nothing; Yes removes it with a green line and Undo, which puts it back", async () => {
++// (e3-P11, 2026-11-30: Remove no longer asks through a pop-up: the job goes at once and the green line's Undo takes it back)
++test("remove takes the newest job off at once, no pop-up, with a green line and Undo, which puts it back", async () => {
+   const jobs = [job("a", "2026-05-01", 1450, "New water heater"), job("b", "2026-09-10", 700, "Gutters")];
+-  const no = await drawHome(withJobs(jobs, { purchasePrice: 310000 }), { answer: false });
+-  btn(no.draw(), "Remove").click();
+-  assert.deepEqual(no.asked, ["Remove \"Gutters\" from the list?"], "the newest first, asked first");
+-  assert.equal(no.saved.length, 0, "No keeps it");
+-  const a = await drawHome(withJobs(jobs, { purchasePrice: 310000 }));
++  const a = await drawHome(withJobs(jobs, { purchasePrice: 310000 }), { answer: false });
+   btn(a.draw(), "Remove").click();
++  assert.deepEqual(a.asked, [], "no pop-up, even one that would say No");
+   assert.equal(a.saved.length, 1);
+   assert.deepEqual(a.plan().property[0].jobs.map((j) => j.id), ["a"]);
+   let root = a.draw();
+@@ -434,7 +432,7 @@ test("s3 fix M1: Remove takes away the one job tapped, also in a list saved with
+   const rm = a.draw().querySelectorAll("button").filter((b) => b.textContent === "Remove");
+   assert.equal(rm.length, 2);
+   rm[1].click();
+-  assert.deepEqual(a.asked, ["Remove \"A\" from the list?"]);
++  assert.deepEqual(a.asked, [], "no pop-up (e3-P11)");
+   assert.deepEqual(a.plan().property[0].jobs, [B], "B is kept");
+   const root = a.draw();
+   assert.match(a.textOf(partEl(root, "log")), /Removed "A" from the list\./);
+@@ -519,10 +517,11 @@ test("s3 fix round 2 P4: \"Also count this as an improvement\" adds the job's co
+   let t = a.textOf(partEl(root, "log"));
+   assert.match(t, /Added "New roof", \$12,000, to the list and to Improvements, now \$27,000: that lowers the tax when you sell\./);
+   assert.match(t, /Mar 10, 2026 · counted as an improvement/);
+-  // Remove asks first and says what comes off; Yes takes both; Undo puts both back
++  // Remove takes both at once and the green line says what came off (no pop-up, e3-P11); Undo puts both back
++  const asked = a.asked.length;
+   const rm = root.querySelectorAll("button").filter((b) => b.textContent === "Remove");
+   rm[0].click();
+-  assert.equal(a.asked.at(-1), "Remove \"New roof\" from the list? Its $12,000 also comes off Improvements.");
++  assert.equal(a.asked.length, asked, "no pop-up");
+   x = a.plan().property[0];
+   assert.equal(x.improvements, 15000); assert.deepEqual(x.jobs.map((j) => j.what), ["Furnace serviced"]);
+   root = a.draw();
+@@ -541,6 +540,7 @@ test("s3 fix round 2 P4: \"Also count this as an improvement\" adds the job's co
+   const c = await drawHome(withJobs([{ ...roof }], { purchasePrice: 310000, improvements: 5000 }));
+   root = c.draw();
+   root.querySelectorAll("button").filter((y) => y.textContent === "Remove")[0].click();
+-  assert.equal(c.asked.at(-1), "Remove \"New roof\" from the list? Its $5,000 also comes off Improvements.");
++  assert.deepEqual(c.asked, [], "no pop-up (e3-P11)");
++  assert.match(c.textOf(partEl(c.draw(), "log")), /Removed "New roof" from the list, and its \$5,000 from Improvements\./);
+   assert.equal(c.plan().property[0].improvements, 0);
+ });
 diff --git a/modules/property/home/view.js b/modules/property/home/view.js
-index 9067a8f..b0d8625 100644
+index 9067a8f..bdf47aa 100644
 --- a/modules/property/home/view.js
 +++ b/modules/property/home/view.js
-@@ -8,8 +8,21 @@ import { compute, DEFAULTS, purchaseDateFrom, sharePct, upkeepLog, logLine, UNEV
-   removeConfirmWords, removedWords, restoredWords, addedWords, jobFrom, withoutJob, isDay, improvementsWith, improvementOff, IMPROVE_HINT } from "./compute.js";
+@@ -5,11 +5,24 @@
+ // Undo; a job ticked "Also count this as an improvement" adds its cost to Improvements, and its Remove takes it off). The
+ // optional pieces are drawn by core/ui/more.js (no hand-written <details>).
+ import { compute, DEFAULTS, purchaseDateFrom, sharePct, upkeepLog, logLine, UNEVEN, LOG_INTRO, useConfirmWords, useSavedWords, useUndoneWords,
+-  removeConfirmWords, removedWords, restoredWords, addedWords, jobFrom, withoutJob, isDay, improvementsWith, improvementOff, IMPROVE_HINT } from "./compute.js";
++  removedWords, restoredWords, addedWords, jobFrom, withoutJob, isDay, improvementsWith, improvementOff, IMPROVE_HINT } from "./compute.js";
  import { homeEntryFor } from "../../overview/guesses/estimators/loanhome.js";
- import { part, parts } from "../../../core/ui/more.js";
+-import { part, parts } from "../../../core/ui/more.js";
++import { part, parts, links } from "../../../core/ui/more.js";
 +import { roundShown } from "../../retirement/projection/compute.js";
  
  let pending = null;   // the confirmation shown on the next render
@@ -81,15 +154,16 @@ index 9067a8f..b0d8625 100644
  // the green line of "Work done on the home" after an add, a remove, "Use $X a year" or an Undo: { text, undo?, back? }, shown
  // once inside that part, which the next draw keeps open (docs/OPTIONAL.md R7, R17)
  let said = null;
-@@ -26,6 +39,7 @@ const STYLE = `
+@@ -26,6 +39,8 @@ const STYLE = `
  .hm-root .hm-bar span { display: block; height: 100%; background: var(--accent); }
  .hm-root .hm-d { color: var(--text-2); font-size: var(--fs-sm); }
  .hm-root .hm-flag { color: var(--warn); font-weight: 650; }
-+.hm-root .hm-miss a { white-space: nowrap; }
++.hm-root .hm-miss { margin-bottom: 0; }
++.hm-root .hm-way { display: flex; align-items: center; min-height: 44px; font-weight: 600; font-size: var(--fs-sm); }
  `;
  
  export function render(page, ctx) {
-@@ -37,6 +51,7 @@ export function render(page, ctx) {
+@@ -37,6 +52,7 @@ export function render(page, ctx) {
    const d = compute(plan, { today });
    const root = ui.h("div", { class: "hm-root" }, ui.h("style", {}, STYLE));
    page.append(root);
@@ -97,18 +171,20 @@ index 9067a8f..b0d8625 100644
    if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
    const logSaid = said; said = null;
    const shortDate = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("en-US", { month: "short", year: "numeric" });
-@@ -59,7 +74,10 @@ export function render(page, ctx) {
+@@ -59,7 +75,12 @@ export function render(page, ctx) {
    d.bought ? ui.h("p", {}, `Bought for ${money(d.bought.price)}${d.bought.date ? ` in ${shortDate(d.bought.date)}` : ""}: ${d.bought.gain >= 0 ? "up" : "down"} ${money(Math.abs(d.bought.gain))}${d.bought.growth !== null ? `, about ${pct(d.bought.growth, 1)} a year` : ""}.`) : ui.h("p", { class: "hm-d" }, "Add what you paid and when, below, to see its growth."),
    d.history.length > 1 ? ui.h("ul", { class: "hm-lines" }, d.history.slice(-6).reverse().map((h) => ui.h("li", {}, ui.h("span", {}, shortDate(h.date)), ui.h("span", {}, money(h.value))))) : null));
  
 +  const missing = notCounted(d.costs.lines);
    root.append(ui.card("A year of owning it", ui.h("ul", { class: "hm-lines" }, [...d.costs.lines.map((l) => ui.h("li", {}, ui.h("span", {}, l.label), ui.h("span", {}, money(l.amount)))), ui.h("li", { class: "hm-tot" }, ui.h("span", {}, "A year"), ui.h("span", {}, money(d.costs.total)))]),
 +    // a cost nobody typed is said, not left out in silence: the year above is short of it (p3-home-year-cost-silent)
-+    missing.length ? ui.h("p", { class: "hm-d hm-miss" }, `Not counted yet: ${missing.join(" and ")}. `, ui.h("a", { href: `#/property/home?show=${missing[0] === "property tax" ? "propertyTax" : "insurance"}` }, missing.length > 1 ? "Add them \u203a" : "Add it \u203a")) : null,
++    // (its one step is a 44 px row of its own under the line, not a 16 px link inside it: e3-P5)
++    missing.length ? ui.h("p", { class: "hm-d hm-miss" }, `Not counted yet: ${missing.join(" and ")}.`) : null,
++    missing.length ? ui.h("a", { class: "hm-way", href: `#/property/home?show=${missing[0] === "property tax" ? "propertyTax" : "insurance"}` }, missing.length > 1 ? "Add them \u203a" : "Add it \u203a") : null,
      ui.h("p", { class: "hm-d" }, `${money(d.costs.monthly)} a month.${d.costs.inPayment ? " The property tax and home insurance marked above come out of your mortgage payment: they are counted once." : ""}${d.costs.guessed ? " You said you pay property tax and home insurance yourself: the two amounts marked above are our guess of the usual ones for a home like yours. Type yours under The home's details." : ""}${d.costs.principal > 0 ? ` The ${money(d.costs.principal)} that pays down the loan is not a cost: it becomes yours.` : ""} Upkeep is counted at ${sharePct(d.details.maintenance ?? DEFAULTS.maintenance)} of the value a year; older homes often need more.`),
      // the work done on it: one quiet row in the card it belongs to (R12), shut until tapped, open again after its own save
      ui.h("div", { class: "folds" }, part(ctx, { id: "log", kind: "own", title: LOG_TITLE, says: logCount(d), open: logSaid ? true : undefined, holds: ["date", "what", "cost", "note"], body: () => logBody() }))));
-@@ -94,8 +112,8 @@ export function render(page, ctx) {
+@@ -94,8 +115,8 @@ export function render(page, ctx) {
      s.otherYear ? ui.h("p", { class: "hm-d" }, `A sale today falls in ${s.year}, so this is ${s.year}'s tax (the Federal estimate is set to ${s.otherYear}).`) : null,
      s.gain !== null && s.gain > 0 ? ui.h("p", { class: "hm-d" }, "This assumes the home has been your main home since you bought it; time it was rented out or empty can change the tax-free part.") : null));
  
@@ -119,7 +195,7 @@ index 9067a8f..b0d8625 100644
  
    // today's value
    const acct = plan.accounts.find((a) => a.id === d.accountId);
-@@ -120,17 +138,19 @@ export function render(page, ctx) {
+@@ -120,17 +141,19 @@ export function render(page, ctx) {
    // "we use it" only while the mortgage's years left are worked from it (a balance and payment you typed, or a year too long ago
    // to be the loan's start, do not use it; bought verify, low item)
    const yearHelp = wasYear ? (d.yearUsed ? "The year is enough. We use it to work out the mortgage's years left." : "The year is enough.") : ourYear?.value ? `Our guess: ${ourYear.value}. ${ourYear.why} Blank is fine.` : "The year is enough. Blank is fine.";
@@ -145,7 +221,7 @@ index 9067a8f..b0d8625 100644
        s.test && !s.test.meets ? { key: "reducedReason", label: "Selling before two years because of a new job, my health or an event I could not foresee", type: "checkbox", help: "then part of the gain can still be tax-free" } : null,
      ].filter(Boolean), { maintenance: DEFAULTS.maintenance, appreciation: DEFAULTS.appreciation, sellCosts: DEFAULTS.sellCosts, ...e, boughtYear: wasYear ?? "", propertyTax: e.propertyTax ?? (plan.taxes?.itemized?.propertyTax || "") }, (v) => {
        const { boughtYear, ...rest } = v;
-@@ -140,15 +160,17 @@ export function render(page, ctx) {
+@@ -140,15 +163,17 @@ export function render(page, ctx) {
        const yr = Number(today.slice(0, 4));
        const date = purchaseDateFrom({ year: typedYear === "" ? null : Number(typedYear), date: rest.purchaseDate }, { year: wasYear, date: e.purchaseDate ?? "" }, yr);
        if (typedYear !== "" && Number(typedYear) > yr) { const n = ui.notice("error", `${typedYear} is still ahead. Type the year you bought it, or leave it blank.`); root.prepend(n); setTimeout(() => n.remove(), 6000); return false; }
@@ -166,7 +242,18 @@ index 9067a8f..b0d8625 100644
    const yearBox = detailsForm.querySelector('input[name="boughtYear"]');
    if (yearBox) { yearBox.setAttribute("inputmode", "numeric"); yearBox.setAttribute("maxlength", "4"); yearBox.setAttribute("autocomplete", "off"); }
    // today's value and the home's details: two rows of one card (R12: no column of folded cards), drawn by the helper; the
-@@ -164,7 +186,7 @@ export function render(page, ctx) {
+@@ -157,14 +182,17 @@ export function render(page, ctx) {
+     { id: "value", kind: "own", title: "Update its value", says: acct?.asOf ? `last ${shortDate(acct.asOf)}` : "never", holds: ["value"],
+       body: [ui.h("p", { class: "hm-d" }, "What you type here is the value every page counts: Net worth, a year of owning it, selling today. The value it replaces is kept with its date, so you can see how it has moved."), valueForm] },
+     { id: "details", kind: "own", title: "The home's details", says: e.purchasePrice ? "price, costs" : wasYear ? `bought ${wasYear}` : "what you paid", open: e.purchasePrice ? undefined : true, holds: ["purchasePrice", "boughtYear", "purchaseDate", "improvements", "propertyTax", "insurance", "hoaMonthly", "maintenance", "appreciation", "sellCosts", "reducedReason"], body: detailsForm })));
+-  root.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/debt/mortgage" }, "Mortgage"), ui.h("a", { class: "btn secondary", href: "#/property/renovation" }, "A home project"))));
++  // the way on: the pages next to this one, each the question it answers, as Net worth's are (e3-P13: two bare buttons)
++  const onward = links(ctx, [{ href: "#/debt/mortgage", ask: "What is my mortgage costing me?" }, { href: "#/property/renovation", ask: "What would a home project cost?" }]
++    .filter((r) => !ctx.modules?.get || !!ctx.modules.get(r.href.slice(2))));
++  if (onward) root.append(onward);
+ 
+   // ---------------------------------------------------------------- "Work done on the home"
+   // The home's entry in the draft, made when there is none yet (as the details form does).
    function entryOf(p) {
      p.property = Array.isArray(p.property) ? p.property : [];
      let x = homeEntryFor(p, d.accountId);
@@ -175,6 +262,22 @@ index 9067a8f..b0d8625 100644
      return x;
    }
    // What the part holds: an empty list says what it is for and keeps its form open (R20); a list has the comparison with the
+@@ -223,12 +251,12 @@ export function render(page, ctx) {
+     if (!d.details.purchasePrice) form.querySelector?.('[type="submit"]')?.classList?.add("secondary");
+     return form;
+   }
+-  // asked first; one change Undo takes back. The job tapped goes by its place in the list as drawn (a job saved by hand or
+-  // imported may have no id, and a filter on the id removed every such job)
++  // removed at once, no pop-up (e3-P11: nothing a person typed is removed through a pop-up): one change, and the green line
++  // that names it carries the Undo that takes it back. The job tapped goes by its place in the list as drawn (a job saved by
++  // hand or imported may have no id, and a filter on the id removed every such job)
+   // A job counted as an improvement takes its cost off Improvements with it (never more than is there), in the same change.
+   function removeJob(j) {
+     const off = improvementOff(d.details.improvements, j);
+-    if (!ui.confirm(removeConfirmWords(j, money, off))) return;
+     const at = Array.isArray(d.details.jobs) ? d.details.jobs.indexOf(j) : -1;
+     const next = { text: removedWords(j, money, off), back: restoredWords(j, money, off) };
+     said = next;
 diff --git a/tests/first-view.known.json b/tests/first-view.known.json
 index 3315cce..40465cd 100644
 --- a/tests/first-view.known.json
@@ -191,11 +294,11 @@ index 3315cce..40465cd 100644
    "property/rent-vs-buy": {"plan":{"words":270,"figs":15,"boxes":5},"empty":{"words":270,"figs":15,"tiles":2}},
    "property/vehicles": {"plan":{"figs":27}},
 diff --git a/tests/ue-e3-home.test.mjs b/tests/ue-e3-home.test.mjs
-index 79bdbcf..5543072 100644
+index b23dd0c..2f722ed 100644
 --- a/tests/ue-e3-home.test.mjs
 +++ b/tests/ue-e3-home.test.mjs
-@@ -74,3 +74,50 @@ test("p3-purchase-empty-wrong: Renovation with no account says what to add, not
-   assert.match(t, /Add your accounts to see whether you could pay cash\. Add them ›/);
+@@ -96,3 +96,58 @@ test("p3-purchase-empty-wrong: Renovation with no account says what to add, not
+   assert.doesNotMatch(t, /Cheapest way to pay/, "an empty plan's $0 of cash names no cheapest way (e3-P4)");
    assert.match(draw(renovation, earner(), "property", "renovation").text(), /Usable cash is \$9,000: not enough to pay cash|Paying cash leaves/);
  });
 +
@@ -213,8 +316,16 @@ index 79bdbcf..5543072 100644
 +  const P = draw(home, owner(), "property", "home");
 +  const miss = P.root.querySelector(".hm-miss");
 +  assert.ok(miss, "the line is drawn");
-+  assert.match(textOf(miss), /^Not counted yet: property tax and home insurance\. Add them ›$/);
-+  assert.equal(miss.querySelector("a").getAttribute("href"), "#/property/home?show=propertyTax");
++  assert.match(textOf(miss), /^Not counted yet: property tax and home insurance\.$/);
++  // (e3-P5) its one step is a 44 px row of its own right under the line, not a 16 px link inside the sentence
++  const way = miss.parentNode.childNodes[miss.parentNode.childNodes.indexOf(miss) + 1];
++  assert.equal(String(way.className), "hm-way");
++  assert.equal(textOf(way), "Add them ›");
++  assert.equal(way.getAttribute("href"), "#/property/home?show=propertyTax");
++  assert.match(P.root.querySelector("style").textContent, /\.hm-root \.hm-way \{[^}]*min-height: 44px/);
++  // (e3-P13) the way on is the app's "More on this" rows of questions, as on Net worth, not two bare buttons
++  const more = P.root.all().find((e) => e.dataset?.links !== undefined);
++  assert.match(textOf(more), /^More on this What is my mortgage costing me\? › What would a home project cost\? ›$/);
 +  assert.deepEqual(notCounted([{ key: "tax", label: "Property tax", amount: 1 }]), ["home insurance"]);
 +  assert.deepEqual(notCounted([{ key: "tax", label: "Property tax and home insurance, in your mortgage payment", amount: 1 }]), []);
 +  const typed = owner(); typed.property = [{ id: "x", kind: "home", accountId: "h", propertyTax: 6800, insurance: 2400 }];

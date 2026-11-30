@@ -1,4 +1,4 @@
-From 95c5b0e Mon Sep 17 00:00:00 2001
+From 9b39e5a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 04:21:39 +0000
 Subject: [PATCH 07/21] Forecast leads with the verdict; one payday said once
@@ -15,12 +15,14 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
  CHANGELOG.md                        |   1 +
- modules/cashflow/forecast/README.md |  19 +++++
- modules/cashflow/forecast/view.js   | 107 +++++++++++++++++++++++-----
+ modules/cashflow/forecast/README.md |  25 +++++
+ modules/cashflow/forecast/view.js   | 143 ++++++++++++++++++++++++----
  tests/first-view.known.json         |   2 +-
  tests/uc-c3-empty-pages.test.mjs    |   4 +-
- tests/ue-e2-month-b.test.mjs        |  65 +++++++++++++++++
- 6 files changed, 177 insertions(+), 21 deletions(-)
+ tests/ue-e2-fix-forecast.test.mjs   |  35 +++++++
+ tests/ue-e2-month-b.test.mjs        |  65 +++++++++++++
+ 7 files changed, 253 insertions(+), 22 deletions(-)
+ create mode 100644 tests/ue-e2-fix-forecast.test.mjs
  create mode 100644 tests/ue-e2-month-b.test.mjs
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
@@ -36,10 +38,10 @@ index 9391ad9..6730af4 100644
  - [design:claude-b] Where the money goes answers first: "You spent $2,577 in October, $449 more than September." / "The most went to Car, gas, transit ($1,312)." for the invented family with a bank file; five kinds then "10 more", rows say "51% of the month · up 10% from Sep" (a jump of 2,676% is said in dollars), unsorted spending says "Sort it", and the shops and biggest purchases are one tap away (3,223 px down to 1,387).
  - [design:claude-b] Paycheck opens with the answer: "About $10,798 lands in your bank each month." and "Ana takes home $2,888 every two weeks (pay $3,900)" for the invented family, then Pay, Taken out and Take-home in whole dollars; the 52-word W-4 warning is one amber line ("Two jobs: your employers may take too little tax. Check it"), and the stub to the cent and the W-4 boxes are one tap away.
 diff --git a/modules/cashflow/forecast/README.md b/modules/cashflow/forecast/README.md
-index eaee703..f8f6ead 100644
+index eaee703..40a9c9a 100644
 --- a/modules/cashflow/forecast/README.md
 +++ b/modules/cashflow/forecast/README.md
-@@ -260,3 +260,22 @@ lines the app works out itself, `tax`, are not bills). Only what is missing gets
+@@ -260,3 +260,28 @@ lines the app works out itself, `tax`, are not bills). Only what is missing gets
  Add your bills to see the lows." and one row; pay and one bill give the calm forecast. Inside "The figures" the figures are
  drawn without their own headline (a second "Short on ..." came back there). The rows are the kit's `.steps` rows with its
  `.chev` (no font size of the page's own).
@@ -55,18 +57,41 @@ index eaee703..f8f6ead 100644
 +  one line at the top of the list: "On the right: what is left after that day."
 +- One paycheck said once (`payTwice`): a regular deposit found in the bank files and pay typed on Income that land in the
 +  window as many times (give or take one, two or more each) and that compute did not pair (PAY_BAND) are named in one amber
-+  line, "One paycheck may be counted twice: your bank shows "Payroll Deposit" and Income has Ana's salary. If they are the
-+  same pay, mark the bank one "Not regular" on Bills.", with "Check it on Bills", and the found row says "maybe the same pay
-+  as Ana's salary". The figures stay compute's: counting it once is the person's answer, on Bills.
++  line right above the figures, "One paycheck may be counted twice: your bank shows "Payroll Deposit" and Income has Riley's
++  pay on the same rhythm. The figures below count both until you say.", and the found row says "maybe the same pay as Riley's
++  pay". It is settled here (e2-P3: "Check it on Bills" landed on Bills' shut fold): "They are the same pay" adds the deposit's
++  key to `plan.recurringIgnored` (what "Not regular pay" on Bills writes), so compute counts the pay once, and the green line
++  says '"Payroll Deposit" is no longer counted: Riley's pay is counted once.' with Undo. A deposit that already stands for a
++  typed salary is no alarm (`coveredPay`: a salary typed on Income with no day of its own in the window, as compute paired it
++  with the deposit): as many deposits as such salaries means nothing is counted twice, and with one of each the deposit's rows
++  say "from your bank, counted as Bo's salary" (`standsFor`; the family's deposit stood for Bo's salary while the old line
++  named Ana's).
 +- Chart: a month label is drawn only 30 units or more from the one before (today's "Nov" gives way to "Dec"); the lowest
 +  label is "lowest $11,242, Dec 12", placed right of the point when it fits, else left, else from the left edge
 +  (`lowLabel`, kept inside the chart), with a halo of the card's colour where it crosses the line.
 +- p2-forecast-alarm-on-nothing (batch uc) still holds: tests/uc-c3-empty-pages.test.mjs passes ("Not enough to go on yet").
 diff --git a/modules/cashflow/forecast/view.js b/modules/cashflow/forecast/view.js
-index f108138..01922ae 100644
+index f108138..928a91b 100644
 --- a/modules/cashflow/forecast/view.js
 +++ b/modules/cashflow/forecast/view.js
-@@ -45,25 +45,36 @@ export function render(root, ctx) {
+@@ -1,12 +1,15 @@
+ // modules/cashflow/forecast/view.js -- DOM only. The lowest day ahead, a simple bar strip of
+ // the daily balance (inline, no library), and the dated list of what is expected.
+ import { compute } from "./compute.js";
++import { compute as recurringOf } from "../recurring/compute.js";
+ import { part } from "../../../core/ui/more.js";
+ 
+ const state = { days: 90, accountId: "", touched: false };   // touched: a pick inside "The figures" keeps it open on the redraw
++// what a tap did ("They are the same pay"), said on the next draw under the answer: { text, undo?, undone? }
++let pending = null;
+ 
+ export function render(root, ctx) {
+-  const { ui, fmt, plan } = ctx;
++  const { ui, fmt, plan, store } = ctx;
+   const cur = plan.meta.currency;
+   const d = compute(plan, { today: fmt.today(), days: state.days, accountId: state.accountId });
+   const redraw = () => { root.innerHTML = ""; render(root, ctx); };
+@@ -45,25 +48,44 @@ export function render(root, ctx) {
    }
    drawFull(root, true);
    function drawFull(root, hero) {
@@ -81,10 +106,18 @@ index f108138..01922ae 100644
 +    const w = forecastWords(d, { days: state.days, drifts, today: fmt.today(), money: (n) => fmt.money(n, cur) });
 +    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, w.head), ui.h("p", { class: "lede" }, w.lede)));
 +  }
++  const said = pending; pending = null;
++  if (said) root.append(ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: (r) => { pending = { text: ui.undoneWords(r, said.undone) }; } } : {}));
 +  // one paycheck that may be counted twice: the bank's deposit and the pay typed on Income, both on the same rhythm
-+  // (p2-forecast-pay-twice). The figures stay as compute gives them; the page says so and leads to where it is settled.
-+  const twice = payTwice(d);
-+  if (twice) root.append(ui.notice("warn", twiceWords(twice), { action: { label: "Check it on Bills", run: () => { location.hash = "#/cashflow/recurring"; } } }));
++  // (p2-forecast-pay-twice). Settled here (e2-P3: "Check it on Bills" landed on a shut fold): "They are the same pay" takes
++  // the bank's deposit off the regular payments (plan.recurringIgnored, as "Not regular pay" on Bills does), with Undo.
++  // Until then the line says, right above the figures, that they count both.
++  const twice = payTwice(d, plan, fmt.today());
++  if (twice) root.append(ui.notice("warn", twiceWords(twice), { action: { label: "They are the same pay", run: () => {
++    const keys = recurringOf(plan, { today: fmt.today() }).detected.filter((r) => r.amount > 0 && twice.bank.includes(r.payee)).map((r) => r.key);
++    const undo = ui.undoable(store, (p) => { p.recurringIgnored = [...new Set([...(p.recurringIgnored ?? []), ...keys])]; });
++    if (undo) pending = { text: onceWords(twice), undo, undone: `Undone: ${quote(twice.bank)} is counted again.` };
++  } } }));
    root.append(ui.card(null, ui.row(
      ui.stat("Today", fmt.money(d.start, cur), d.accounts.map((a) => a.name).join(", ")),
 -    ui.stat("Lowest point", fmt.money(d.lowest.balance, cur), `on ${fmt.date(d.lowest.date)}`),
@@ -115,12 +148,16 @@ index f108138..01922ae 100644
    // What is expected: grouped by month, the first month open, the rest folded.
    const withEvents = d.days.filter((x) => x.events.length);
    const months = [];
-@@ -74,12 +85,12 @@ export function render(root, ctx) {
+@@ -73,13 +95,16 @@ export function render(root, ctx) {
+     if (!m || m.ym !== ym) { m = { ym, label: monthName(x.date), days: [] }; months.push(m); }
      m.days.push(x);
    }
++  // a deposit the forecast counts in place of a typed salary says which (e2-P3: the family's deposit stood for Bo's salary
++  // while the line named Ana's)
++  const stands = standsFor(d, plan, fmt.today());
    const dayRows = (days) => ui.h("ul", { class: "page-list" }, days.map((x) => ui.h("li", { style: { alignItems: "flex-start" } },
 -    ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, fmt.date(x.date)), ...x.events.map((e) => ui.h("div", { class: "d" }, `${money(e.amount, e.source === "planned")} ${e.name}${e.beforeTax !== undefined ? `, take-home (${fmt.money(e.beforeTax, cur)}\u00a0before\u00a0tax)` : e.payBeforeTax ? ", before tax" : e.fromDebts ? " \u00b7 from Debts" : e.source === "planned" ? "" : " \u00b7 from your bank"}`))),
-+    ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, dayWords(x.date, fmt.today(), "short")), ...x.events.map((e) => ui.h("div", { class: "d" }, `${money(e.amount, e.source === "planned")} ${e.name}${e.beforeTax !== undefined ? `, take-home (${fmt.money(e.beforeTax, cur)}\u00a0before\u00a0tax)` : e.payBeforeTax ? ", before tax" : e.fromDebts ? " \u00b7 from Debts" : e.source === "planned" ? "" : twice?.bank.includes(e.name) && e.amount > 0 ? ` \u00b7 from your bank, maybe the same pay as ${twice.typed.join(" or ")}` : " \u00b7 from your bank"}`))),
++    ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, dayWords(x.date, fmt.today(), "short")), ...x.events.map((e) => ui.h("div", { class: "d" }, `${money(e.amount, e.source === "planned")} ${e.name}${e.beforeTax !== undefined ? `, take-home (${fmt.money(e.beforeTax, cur)}\u00a0before\u00a0tax)` : e.payBeforeTax ? ", before tax" : e.fromDebts ? " \u00b7 from Debts" : e.source === "planned" ? "" : twice?.bank.includes(e.name) && e.amount > 0 ? ` \u00b7 from your bank, maybe the same pay as ${twice.typed.join(" or ")}` : stands && e.amount > 0 && stands.bank === e.name ? ` \u00b7 from your bank, counted as ${stands.typed}` : " \u00b7 from your bank"}`))),
      ui.h("span", { class: "st", style: { fontWeight: "600", color: x.balance < 0 ? "var(--bad)" : "inherit" } }, fmt.money(x.balance, cur)))));
    root.append(ui.card("What is expected",
 +    ui.h("p", { class: "muted small" }, "On the right: what is left after that day."),
@@ -130,7 +167,7 @@ index f108138..01922ae 100644
    ));
    }
  }
-@@ -107,8 +118,57 @@ export function thinLede(t) {
+@@ -107,8 +132,77 @@ export function thinLede(t) {
    return "Your pay is in. Add your bills to see the lows.";
  }
  
@@ -155,18 +192,38 @@ index f108138..01922ae 100644
 + * Income both land in the window on the same rhythm (as many paydays, give or take one) and compute did not pair them
 + * (p2-forecast-pay-twice: "Payroll Deposit" and "Ana's salary" on the same days). Nothing is worked out again.
 + */
-+export function payTwice(d) {
++export function payTwice(d, plan = null, today = "") {
 +  if (!d?.hasData) return null;
 +  const count = (keep) => { const m = new Map(); for (const x of d.days ?? []) for (const e of x.events ?? []) if (keep(e)) m.set(e.name, (m.get(e.name) ?? 0) + 1); return m; };
 +  const bank = count((e) => e.source === "found" && e.amount > 0), typed = count((e) => e.source === "planned" && e.amount > 0 && (e.beforeTax !== undefined || e.payBeforeTax));
++  // a deposit that already stands in for a typed salary (compute paired them: that salary has no day of its own here) is not
++  // a second count (e2-P3: the family's one deposit stood for Bo's salary; the line named Ana's)
++  if (plan && bank.size && bank.size <= coveredPay(d, plan, today).length) return null;
 +  const b = [...bank].filter(([, n]) => n >= 2 && [...typed.values()].some((t) => Math.abs(t - n) <= 1)).map(([k]) => k);
 +  const t = [...typed].filter(([, n]) => n >= 2 && [...bank.values()].some((k) => Math.abs(k - n) <= 1)).map(([k]) => k);
 +  return b.length && t.length ? { bank: b, typed: t } : null;
 +}
 +const quote = (names) => names.map((n) => `"${n}"`).join(" and ");
-+/** The amber line for payTwice. */
++/** The typed salaries the forecast lists on no day because a bank deposit took their place (compute's pairing), by name. */
++export function coveredPay(d, plan, today = "") {
++  const named = new Set((d?.days ?? []).flatMap((x) => (x.events ?? []).filter((e) => e.source === "planned").map((e) => e.name)));
++  const last = (d?.days ?? []).at(-1)?.date ?? "";
++  return (plan?.income ?? []).filter((i) => i.type === "salary" && i.period !== "once" && Number(i.amount) > 0 && !named.has(i.name)
++    && !(i.endDate && String(i.endDate) < String(today)) && !(i.startDate && last && String(i.startDate) > last)).map((i) => i.name);
++}
++/** One bank deposit standing for one typed salary: { bank, typed }, said on its rows; else null. */
++export function standsFor(d, plan, today = "") {
++  const bank = [...new Set((d?.days ?? []).flatMap((x) => (x.events ?? []).filter((e) => e.source === "found" && e.amount > 0).map((e) => e.name)))];
++  const typed = coveredPay(d, plan, today);
++  return bank.length === 1 && typed.length === 1 ? { bank: bank[0], typed: typed[0] } : null;
++}
++/** The amber line for payTwice: what may be counted twice, and that the figures under it count both until the person says. */
 +export function twiceWords(t) {
-+  return `One paycheck may be counted twice: your bank shows ${quote(t.bank)} and Income has ${t.typed.join(" and ")}. If they are the same pay, mark the bank one "Not regular" on Bills.`;
++  return `One paycheck may be counted twice: your bank shows ${quote(t.bank)} and Income has ${t.typed.join(" and ")} on the same rhythm. The figures below count both until you say.`;
++}
++/** The green line after "They are the same pay". */
++export function onceWords(t) {
++  return `${quote(t.bank)} is no longer counted: ${t.typed.join(" and ")} ${t.typed.length === 1 ? "is" : "are"} counted once. Your bank lines stay as they are.`;
 +}
 +/** "How this is worked out": where the items come from and the days typed items land on (it was the footnote). */
 +export function howWords(d) {
@@ -188,7 +245,7 @@ index f108138..01922ae 100644
  // Inline SVG: balance over the days. 2 px accent line, soft fill to the baseline, red band
  // below zero, an 8 px marker on the lowest day, month labels, and a touch/hover readout.
  function balanceChart(days, lowest, fmt, cur) {
-@@ -142,13 +202,24 @@ function balanceChart(days, lowest, fmt, cur) {
+@@ -142,13 +236,24 @@ function balanceChart(days, lowest, fmt, cur) {
    svg.append(el("path", { d: `M${pts[0]} L${pts.join(" L")} L${x(n - 1).toFixed(1)},${y0.toFixed(1)} L${x(0).toFixed(1)},${y0.toFixed(1)} Z`, fill: "var(--accent-soft)", opacity: "0.7" }));
    svg.append(el("path", { d: `M${pts.join(" L")}`, fill: "none", stroke: "var(--accent)", "stroke-width": "2", "stroke-linejoin": "round" }));
    // month labels at the first day of each month
@@ -248,9 +305,50 @@ index 8d4d45d..753c8b3 100644
    assert.equal(thinForecast({ hasData: false }), null);
    const day = (amount) => ({ events: [{ amount }] });
    assert.deepEqual(thinForecast({ hasData: true, days: [day(-100)] }), { noPay: true, noBills: false });
+diff --git a/tests/ue-e2-fix-forecast.test.mjs b/tests/ue-e2-fix-forecast.test.mjs
+new file mode 100644
+index 0000000..b37dc40
+--- /dev/null
++++ b/tests/ue-e2-fix-forecast.test.mjs
+@@ -0,0 +1,35 @@
++// tests/ue-e2-fix-forecast.test.mjs -- usability batch ue, track e2, critics' round (e2-P3): the pay that may be counted twice
++// is settled on Forecast itself. "They are the same pay" takes the bank's deposit off the regular payments (as "Not regular
++// pay" on Bills), every figure then counts the pay once, and the green line says so with an Undo. Until then the amber line
++// says the figures under it count both. A deposit compute already counts in place of a typed salary is no alarm.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { renderPage, textOf } from "../qa/fixtures/fake-dom.mjs";
++import { withBankLines } from "../qa/fixtures/bank-lines.mjs";
++import { renterDebtPlan } from "../qa/fixtures/renter-debt-plan.mjs";
++
++const T = "2026-11-16";
++const url = new URL("../modules/cashflow/forecast/view.js", import.meta.url).href;
++const notices = (root, kind) => root.all().filter((e) => e.tagName === "DIV" && new RegExp(`\\bnotice ${kind}\\b`).test(e.className || ""));
++
++test("Forecast (e2-P3): the renter's deposit and typed pay: said above the figures, settled here with Undo, then counted once", async () => {
++  const { compute } = await import("../modules/cashflow/forecast/compute.js");
++  const { migrate } = await import("../core/schema/migrate.js");
++  const plan = withBankLines(renterDebtPlan(T), 2);
++  const before = compute(migrate(structuredClone(plan)), { today: T, days: 90 });
++  const r = await renderPage(url, plan, T);
++  const warn = notices(r.root, "warn")[0];
++  assert.ok(warn, "the amber line");
++  assert.match(textOf(warn), /^One paycheck may be counted twice: your bank shows "Payroll Deposit" and Income has Riley's pay on the same rhythm\. The figures below count both until you say\. They are the same pay$/);
++  const kids = r.root.children;
++  assert.ok(kids.indexOf(warn) < kids.findIndex((e) => e.all().some((x) => /\bstat\b/.test(x.className || ""))), "right above the figures");
++  warn.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "They are the same pay").click();
++  assert.equal(r.saved.length, 1, "one change");
++  assert.equal(r.saved[0].recurringIgnored.length, 1);
++  const after = compute(migrate(structuredClone(r.saved[0])), { today: T, days: 90 });
++  assert.ok(after.income < before.income - 1000, `pay counted once: ${before.income} -> ${after.income}`);
++  const next = await renderPage(url, r.saved[0], T);
++  assert.equal(notices(next.root, "warn").length, 0, "settled");
++  const ok = notices(next.root, "ok")[0];
++  assert.equal(textOf(ok), "\"Payroll Deposit\" is no longer counted: Riley's pay is counted once. Your bank lines stay as they are. Undo");
++});
 diff --git a/tests/ue-e2-month-b.test.mjs b/tests/ue-e2-month-b.test.mjs
 new file mode 100644
-index 0000000..90d0482
+index 0000000..8726f2e
 --- /dev/null
 +++ b/tests/ue-e2-month-b.test.mjs
 @@ -0,0 +1,65 @@
@@ -300,11 +398,11 @@ index 0000000..90d0482
 +  assert.equal(payTwice({ hasData: true, days: days.filter((x) => x.events[0].source === "planned") }), null, "typed pay alone: nothing to say");
 +  assert.equal(payTwice({ hasData: true, days: [ev("Payroll Deposit", 2322, "found"), ev("Ana's salary", 2888, "planned", { beforeTax: 3900 })] }), null, "one of each is no rhythm");
 +  assert.equal(payTwice({ hasData: false }), null);
-+  assert.equal(twiceWords({ bank: ["Payroll Deposit"], typed: ["Ana's salary"] }), "One paycheck may be counted twice: your bank shows \"Payroll Deposit\" and Income has Ana's salary. If they are the same pay, mark the bank one \"Not regular\" on Bills.");
++  assert.equal(twiceWords({ bank: ["Payroll Deposit"], typed: ["Ana's salary"] }), "One paycheck may be counted twice: your bank shows \"Payroll Deposit\" and Income has Ana's salary on the same rhythm. The figures below count both until you say.");
++  // the family's one deposit stands for Bo's salary (compute paired them): no second count, and its rows say which (e2-P3)
 +  const r = await renderPage(url("forecast"), withBankLines(familyPlan(T), 3), T);
-+  const warn = r.root.all().find((e) => e.tagName === "DIV" && /\bnotice warn\b/.test(e.className));
-+  assert.ok(warn && textOf(warn).startsWith("One paycheck may be counted twice"), "the amber line is on the page");
-+  assert.ok(r.text().includes("from your bank, maybe the same pay as Ana's salary"));
++  assert.ok(!r.root.all().some((e) => /\bnotice warn\b/.test(e.className ?? "")), "no false alarm");
++  assert.ok(r.text().includes("from your bank, counted as Bo's salary"));
 +  const fam = await renderPage(url("forecast"), familyPlan(T), T);
 +  assert.ok(!fam.root.all().some((e) => /\bnotice warn\b/.test(e.className ?? "")), "no bank file: no such line");
 +});

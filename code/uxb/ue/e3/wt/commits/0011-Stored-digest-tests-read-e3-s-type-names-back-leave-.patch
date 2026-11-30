@@ -1,4 +1,4 @@
-From 7a67b68 Mon Sep 17 00:00:00 2001
+From 67b3a8a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 05:39:06 +0000
 Subject: [PATCH 11/13] Stored-digest tests: read e3's type names back, leave
@@ -16,10 +16,10 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
  CHANGELOG.md                             |  1 +
- tests/one-figure-invariance.test.mjs     |  9 ++++++--
- tests/ue-e3-words-back.mjs               | 28 ++++++++++++++++++++++++
- tests/worked-balance-invariance.test.mjs | 15 +++++++++----
- 4 files changed, 47 insertions(+), 6 deletions(-)
+ tests/one-figure-invariance.test.mjs     |  9 +++++--
+ tests/ue-e3-words-back.mjs               | 31 ++++++++++++++++++++++++
+ tests/worked-balance-invariance.test.mjs | 15 +++++++++---
+ 4 files changed, 50 insertions(+), 6 deletions(-)
  create mode 100644 tests/ue-e3-words-back.mjs
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
@@ -66,10 +66,10 @@ index 795c683..9df5c70 100644
  });
 diff --git a/tests/ue-e3-words-back.mjs b/tests/ue-e3-words-back.mjs
 new file mode 100644
-index 0000000..6bbd000
+index 0000000..7cb6f42
 --- /dev/null
 +++ b/tests/ue-e3-words-back.mjs
-@@ -0,0 +1,28 @@
+@@ -0,0 +1,31 @@
 +// tests/ue-e3-words-back.mjs -- the words usability track ue/e3 (2026-11-30) changed on purpose on Account detail and Update my
 +// balances, put back as they were, for the older invariance tests that digest those pages' drawn text
 +// (tests/worked-balance-invariance.test.mjs). No figure is put back: the words only.
@@ -96,7 +96,10 @@ index 0000000..6bbd000
 +/** Account detail's drawn text without the one style rule ue/e3 added for its Remove line. */
 +export function accountsBack(text) {
 +  if (typeof text !== "string") return text;
-+  return typeNamesBack(text.split(" .ac-root .ac-note { border-bottom: 0; padding: 4px 0; }").join(""));
++  // (e3-P8: the rule now draws the green line as a list item of its own)
++  // (e3-P13: with no day saved, "Balances by day" is a plain card, not a fold with "0 saved" and its marker)
++  return typeNamesBack(text.split(" .ac-root .records li.ac-note { border: 1px solid var(--ok); padding: 12px 14px; margin: 8px 0; }").join("")
++    .split("Balances by day None saved yet.").join("Balances by day 0 saved › None saved yet."));
 +}
 diff --git a/tests/worked-balance-invariance.test.mjs b/tests/worked-balance-invariance.test.mjs
 index f8060b4..e933e9b 100644
