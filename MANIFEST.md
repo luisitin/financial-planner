@@ -1,6 +1,6 @@
-# Manifest (2026-11-30 17:47 UTC)
+# Manifest (2026-11-30 20:17 UTC)
 
-Shared branch tip when this was made: 94c4294; main: 94c4294
+Shared branch tip when this was made: 6c50a01; main: 6c50a01
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
@@ -367,6 +367,41 @@ tree: 6e7b-4214-705a-a0b4-c687-aa4e-d39e-9030-e63b-7c5a
 ### code/uxb/ug/g2/wt
 worktree: $SP/uxb/ug/g2/wt
 base (a commit on the shared branch): 94c4294
+head when packaged: 368373e
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 5ba5-caaa-7b02-f43b-a249-38c2-591e-d560-d1ba-e71c
+  368373e Withholding check: the first card says what to do (p9-withholding-hero-wall)
+
+### code/uxb/uh/h1/wt
+worktree: $SP/uxb/uh/h1/wt
+base (a commit on the shared branch): 94c4294
+head when packaged: 2895a83
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 19b6-e4db-1c5c-9b2f-7f79-b62b-4d8a-8c25-99fd-a414
+  2895a83 Roth conversions: the answer in one sentence, the givens one tap away
+
+### code/uxb/uh/h2/wt
+worktree: $SP/uxb/uh/h2/wt
+base (a commit on the shared branch): 94c4294
+head when packaged: 2a669bc
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: ccb5-ec64-ac4a-9b19-0c7b-aa2d-cc54-91bf-22fe-9332
+  2a669bc Three buckets says its answer first and never shows a bucket or a year of $0 (p7-buckets-zeros)
+
+### code/uxb/uh/h3/wt
+worktree: $SP/uxb/uh/h3/wt
+base (a commit on the shared branch): 94c4294
+head when packaged: 94c4294
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 4 (uncommitted.diff, on top, git apply --index)
+tree: f726-23f8-fc35-a4db-798d-6a1d-92cd-a97c-0b75-211d
+
+### code/uxb/uh/h4/wt
+worktree: $SP/uxb/uh/h4/wt
+base (a commit on the shared branch): 94c4294
 head when packaged: 94c4294
 commits above base: 0 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
@@ -621,6 +656,14 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/ug/g1/wt/BASE.txt
 - code/uxb/ug/g1/wt/commits/0001-Import-Read-a-statement-Check-a-statement-never-put-.patch
 - code/uxb/ug/g2/wt/BASE.txt
+- code/uxb/ug/g2/wt/commits/0001-Withholding-check-the-first-card-says-what-to-do-p9-.patch
+- code/uxb/uh/h1/wt/BASE.txt
+- code/uxb/uh/h1/wt/commits/0001-Roth-conversions-the-answer-in-one-sentence-the-give.patch
+- code/uxb/uh/h2/wt/BASE.txt
+- code/uxb/uh/h2/wt/commits/0001-Three-buckets-says-its-answer-first-and-never-shows-.patch
+- code/uxb/uh/h3/wt/BASE.txt
+- code/uxb/uh/h3/wt/uncommitted.diff
+- code/uxb/uh/h4/wt/BASE.txt
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
 - code/w1/build-place/BASE.txt
@@ -760,8 +803,12 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/land-uf4-note-common.py
 - sp/land-uf4-run.sh
 - sp/land-ug-g1-note.py
+- sp/land-ug-g2-note.py
 - sp/land-ug-note-common.py
 - sp/land-ug-run.sh
+- sp/land-uh-h2-note.py
+- sp/land-uh-note-common.py
+- sp/land-uh-run.sh
 - sp/mg/union-conflict.py
 - sp/opt/c1-smoke.mjs
 - sp/opt/c1.md
@@ -1037,6 +1084,15 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ug/g1/build.md
 - sp/uxb/ug/g1/check.md
 - sp/uxb/ug/g1/design-log.md
+- sp/uxb/ug/g2/build.md
+- sp/uxb/ug/g2/check.md
+- sp/uxb/ug/g2/design-log.md
+- sp/uxb/uh-args.json
+- sp/uxb/uh/h1/build.md
+- sp/uxb/uh/h1/design-log.md
+- sp/uxb/uh/h2/build.md
+- sp/uxb/uh/h2/check.md
+- sp/uxb/uh/h2/design-log.md
 - sp/uxb/ux-fix-batch-2.js
 - sp/uxb/ux-fix-batch-ua.js
 - sp/uxb/ux-fix-batch-ub.js
@@ -1050,6 +1106,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ux-fix-batch-uf.stop.js
 - sp/uxb/ux-fix-batch-wf_4823a96a-aa7.js
 - sp/uxb/ux-lean-batch-ug.js
+- sp/uxb/ux-lean-batch-uh.js
 - sp/uxb/ux-review-lean.js
 - sp/uxb/ux-review-wave-1-wf_9fafe5bd-37b.js
 - sp/uxb/ux-review-wave-2-wf_f8af071d-d08.js

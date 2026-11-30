@@ -1,0 +1,7 @@
+worktree: $SP/uxb/uh/h1/wt
+base (a commit on the shared branch): 94c4294
+head when packaged: 2895a83
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 19b6-e4db-1c5c-9b2f-7f79-b62b-4d8a-8c25-99fd-a414
+  2895a83 Roth conversions: the answer in one sentence, the givens one tap away

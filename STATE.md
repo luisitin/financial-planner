@@ -9,7 +9,36 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-11-30 17:50 UTC (newest)
+**Update 2026-11-30 20:20 UTC (newest)
+
+BATCH ug IS COMPLETE AND LIVE: g1 = 94c4294 (11:46 AM CST), g2 Withholding check's first card says what to
+do = 6c50a01 (2:13 PM CST; 192,801 tests, 0 fail; live-check OK). The g2 notes commit claimed BATCH uh.
+BATCH uh (four lean jobs, one page each; script $SP/uxb/ux-lean-batch-uh.js with args {"key": "h1".."h4"};
+worktrees $SP/uxb/uh/<key>/wt, all based on 94c4294; ports in the script's TRACKS table):
+  h1 Roth conversions answers first (p8-roth-first-view-dense): being built since 19:38 UTC (run wf_653b53bf-559).
+  h2 Three buckets says the answer, not zeros (p7-buckets-zeros): built and checked, readyToLand; its landing
+     started 20:16 UTC (log $SP/land-uh-h2-run.log; note script $SP/land-uh-h2-note.py).
+  h3 Year by year opens on a sentence (p7-cashflow-wall): being built since 20:08 UTC (run wf_ded4dc9f-1e4).
+  h4 Side income answers before its twelve boxes (p5-side-income-open-12): not started.
+Landing a uh track or two together: write $SP/land-uh-<key>-note.py like land-uh-h2-note.py (one ns["main"](...)
+call per track; the start of each track's name as it stands in the Claims row), then
+bash $SP/land-uh-run.sh <key[,key]> <commits in all> "<subject>" <note.py> in a background Bash (no & inside).
+If a run died: git status in its worktree first; uncommitted edits there are the dead agent's.
+WHICH WEEKLY METER: the system's own top-level figure is always the plain seven_day meter, never the
+"overage included" one, even when that one is higher, and overage is switched off for this account. So the
+lead now goes by the plain meter (88% at 19:35 UTC; the other read 97% at 19:12 and is often absent). Stop
+starting jobs at 97% on the plain meter; at 99% refresh these notes, the pipeline page and write the prompt.
+A lean job costs about 1 point of the week and 6% of a short window (window renewed 19:10, next 00:10 UTC).
+MORE single-page findings of severity 4 with no design-log entry yet, for lean jobs after uh: p6-backtest-redesign
+(investments/backtest), p10-03 (insurance/health), p10-04 (insurance/ltc, estate/estate-tax, insurance/disability:
+the answer is not first), p12-04 (reports), p9-cg-after-add, p13-where-kept, p13-assump-banner and
+p13-assump-answer (system/assumptions: owner-reviewed page, keep its choices), p13-help-redesign (owner-reviewed:
+list for the owner first), p6-tax-lots-redesign (large: full pipeline). Not mine: p5-null-travel,
+p5-travel-form-first (goals/travel) and p9-filing-status-first-view (taxes/filing-status) are claude-a's pages:
+say so on the workboard.
+The pipeline page is at version 58 (as of 12:35 PM CST); the routine fires next at about 00:31 UTC.
+
+**Update 2026-11-30 17:50 UTC
 
 BATCH uf IS COMPLETE AND LIVE (three landings today). BATCH ug (two single-page fixes) IS CLAIMED AND IN WORK.
 uf f1 The shared look = 47dd369 (10:08 AM CST; 8 commits + notes; 192,750 tests).

@@ -1,0 +1,7 @@
+worktree: $SP/uxb/uh/h2/wt
+base (a commit on the shared branch): 94c4294
+head when packaged: 2a669bc
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: ccb5-ec64-ac4a-9b19-0c7b-aa2d-cc54-91bf-22fe-9332
+  2a669bc Three buckets says its answer first and never shows a bucket or a year of $0 (p7-buckets-zeros)
