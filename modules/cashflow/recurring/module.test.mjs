@@ -301,15 +301,15 @@ if (OWN) {
     const again = await renderPage(VIEW, after, NOW);
     assert.ok(!firstView(again.root).includes("Added Gym Co"), "said once");
   });
-  test("Not regular on the new line hides the line (asked first; the payee goes to the hidden list)", async () => {
+  test("Not a regular bill on the new line hides the line at once, said with an Undo (ue-e2 item 11); the payee goes to the hidden list", async () => {
     const p = changesPlan();
     const first = await renderPage(VIEW, p, NOW);
-    buttons(first.root, "Not regular").find((b) => b.getAttribute("aria-label") === "Gym Co is not regular").click();
+    buttons(first.root, "Not a regular bill").find((b) => b.getAttribute("aria-label") === "Gym Co is not a regular bill").click();
     assert.deepEqual(first.saved[0].recurringIgnored, [keyOf(p, "Gym Co")]);
     const next = await renderPage(VIEW, first.saved[0], NOW);
     const t = firstView(next.root);
     assert.ok(!t.includes("New: Gym Co"), "the line is gone");
-    assert.ok(t.includes("Gym Co taken off this list (and off Subscriptions). Put it back under \"Payees you hid\" at the bottom."), t);
+    assert.ok(t.includes("Gym Co taken off this list. Your bank lines stay as they are. Undo"), t);
     assert.ok(partOf(next.root, "hidden"), "the payee is under Payees you hid, a part");
     assert.equal(partOf(next.root, "hidden").querySelector(".fold-title").textContent, "Payees you hid");
   });

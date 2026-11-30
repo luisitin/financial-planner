@@ -90,13 +90,16 @@ export function addedWords(payee, row, cadence, kindRows, { amount, kindLabel })
   return `${said} If another bill under ${kindLabel} already counted it, lower that one on Expenses.`;
 }
 
-// a payee hidden or put back: asked first, then said; nothing in the plan is removed, only hidden (plan.recurringIgnored)
+// a payee hidden: at once, then said by name with an Undo (ue-e2 item 11: no pop-up first, as Expenses' Remove); nothing in
+// the plan is removed, only hidden (plan.recurringIgnored). say(text, undo, undone) keeps the line for the next draw.
 export function hideRow(ctx, r, say, { what = "bill" } = {}) {
   const name = r.payee ?? r.name;
-  if (!ctx.ui.confirm(`Take ${name} off the list? It is hidden on Bills and regular payments and on Subscriptions. Your transactions stay as they are, and you can put it back at the bottom of either page.`)) return;
-  say(`${name} taken off this list (and off ${what === "bill" ? "Subscriptions" : "Bills and regular payments"}). Put it back under "Payees you hid" at the bottom.`);
-  ctx.store.update((p) => { p.recurringIgnored = [...new Set([...(p.recurringIgnored ?? []), r.key])]; });
+  const undo = ctx.ui.undoable(ctx.store, (p) => { p.recurringIgnored = [...new Set([...(p.recurringIgnored ?? []), r.key])]; });
+  say(hiddenWords(name, what), undo, `${name} is back on the list.`);
 }
+/** The green line after "Not a regular bill", "Not regular pay" or "Not a subscription". */
+// (from Bills only "this list": a power bill or a payroll deposit was never on Subscriptions, e2-P11)
+export const hiddenWords = (name, what = "bill") => (what === "bill" ? `${name} taken off this list. Your bank lines stay as they are.` : `${name} taken off this list and off Bills and regular payments. Your bank lines stay as they are.`);
 /** The payees hidden with "Not a bill" or "Not a subscription", as one part ("Payees you hid") for parts(): each with
  * "Put back". Null when none is hidden. Shared with Subscriptions. */
 export function hiddenPart(ctx, hidden, onSaid, { open = false, said = null } = {}) {
@@ -142,7 +145,7 @@ export function render(root, ctx) {
 
   const said = pending; pending = null;
   const okLine = said ? ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: (r) => { visit.by.delete(said.key); pending = { text: ui.undoneWords(r, said.undone), at: said.at }; } } : {}) : null;
-  const say = (at) => (text) => { pending = { text, at }; };
+  const say = (at) => (text, undo = null, undone = null) => { pending = undo ? { text, at, undo, undone } : { text, at }; };
 
   // ---------------------------------------------------------------- the answer: every regular bill the plan knows, counted once
   // (ue-e2 item 1: the same headline with or without a bank file; item 9: "regular bills" means the must-pay bills on Expenses

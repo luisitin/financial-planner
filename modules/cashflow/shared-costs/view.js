@@ -8,7 +8,7 @@
 // empty plan) the hero is about it ("Split a bill with friends or roommates", a filled "Add a bill" that opens the row).
 import { compute, answerFor, alarmFor, namesOf, METHOD_LABELS } from "./compute.js";
 import { splitOf, readBill, nameFor, namesFrom, typedWho, storeKey, canon, orderPayments, statusWords, billSub, historyLine, owesWords, paidWords,
-  savedWords, undoneWords, confirmWords, fixWords, dayWords, INTRO, SOLO, ME, SPLITS, SPLIT_LABELS } from "./split.js";
+  savedWords, undoneWords, fixWords, dayWords, INTRO, SOLO, ME, SPLITS, SPLIT_LABELS } from "./split.js";
 import { part, parts, choice, links } from "../../../core/ui/more.js";
 import { nameIn, NameIn, NameOf, verbFor } from "../../../core/words.js";
 
@@ -210,11 +210,11 @@ function billsPart(ctx, saved, { intro = true } = {}) {
   };
   const sameEntry = (e) => (x, i) => (e.id ? x?.id === e.id : i === e.at);
   const remove = (e) => {
-    if (!ui.confirm(confirmWords("remove", e, name, cash))) return;
+    // at once, the green line naming it with an Undo (ue-e2 item 11: no pop-up first)
     change("remove", e, list.filter((x, i) => !sameEntry(e)(x, i)), (xs) => xs.filter((x, i) => !sameEntry(e)(x, i)));
   };
   const settle = (p) => {
-    if (!ui.confirm(confirmWords("settle", p, name, cash))) return;
+    // at once too: the green line says who paid whom, with an Undo
     const pay = { id: ui.uid(), kind: "paid", on: today, from: stored(p.from), to: stored(p.to), amount: p.cents / 100 };
     change("settle", p, [...list, pay], (xs) => [...xs, pay]);
   };

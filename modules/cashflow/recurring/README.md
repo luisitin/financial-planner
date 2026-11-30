@@ -197,3 +197,9 @@ first"; the pay typed on Income is on Income. "How this is worked out" says the 
 (gaps of 5 to 9, 12 to 16, 13 to 17, 26 to 35, 80 to 100 and 340 to 390 days; a rise of at least $1 and 5% over the middle
 of three steady charges; matching to Expenses by name, by Debts, or by the same kind within $1 or 5%) stay in compute.js
 and this README, and the part links to All our methods and sources.
+
+## Removals (ue-e2 item 11, 2026-11-30)
+"Not a regular bill", "Not regular pay" and "Not a subscription" (hideRow) hide the payee at once, with no pop-up first: the green line names it
+("Ironworks Gym taken off this list and off Bills and regular payments. Your bank lines stay as they are." from
+Subscriptions; from Bills only "Tidewater Power taken off this list. ...", e2-P11) with an Undo
+(ui.undoable), as Expenses' Remove does. Put back under "Payees you hid" still works as before.

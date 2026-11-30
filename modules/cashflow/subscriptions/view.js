@@ -85,8 +85,9 @@ export function render(root, ctx) {
   const amount = (n) => { const a = Math.abs(Number(n) || 0); return fmt.money(a, cur, undefined, Math.round(a * 100) % 100 ? 2 : 0); };
 
   const said = pending; pending = null;
-  const okLine = said ? ui.notice("ok", said.text) : null;
-  const say = (at) => (t) => { pending = { text: t, at }; };
+  // a hide comes back with its Undo (ue-e2 item 11)
+  const okLine = said ? ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: (r) => { pending = { text: ui.undoneWords(r, said.undone), at: said.at }; } } : {}) : null;
+  const say = (at) => (t, undo = null, undone = null) => { pending = undo ? { text: t, at, undo, undone } : { text: t, at }; };
   const rec = recurring(plan, { today: fmt.today() });
   const hidden = rec.hidden;
   const hiddenHere = hidden.length > 0;

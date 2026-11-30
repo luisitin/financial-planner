@@ -783,14 +783,11 @@ test("split #17, page: exact amounts that do not add up are refused in plain wor
   assert.deepEqual(s.payments, [{ from: "person:b", to: "me", cents: 2000 }]);
 });
 
-test("split #17, page: Remove asks first; No keeps it, Yes takes it off with Undo; Change saves in place", async () => {
+test("split #17, page: Remove takes it off at once with Undo (no pop-up: ue-e2 item 11); Change saves in place", async () => {
   const p = withBills([bill("Pizza night", 90, "me", ["me", "name:Sam", "name:Lee"])], youCouple());
-  const no = await drawSplit(p, { answer: false });
-  button(billsEl(no.draw()), "Remove").click();
-  assert.deepEqual(no.asked, ["Remove \"Pizza night\" ($90)? Who owes whom is worked out again without it."]);
-  assert.equal(no.saved.length, 0);
-  const a = await drawSplit(p);
+  const a = await drawSplit(p, { answer: false });
   button(billsEl(a.draw()), "Remove").click();
+  assert.deepEqual(a.asked, [], "nothing is asked first, even by a phone that would say No");
   assert.deepEqual(a.plan().splitBills, []);
   let part = billsEl(a.draw());
   assert.equal(textOf(part.querySelector(".notice.ok")), "Removed \"Pizza night\". Everyone is square. Undo");
@@ -809,12 +806,12 @@ test("split #17, page: Remove asks first; No keeps it, Yes takes it off with Und
   assert.equal(textOf(billsEl(a.draw()).querySelector(".notice.ok")), "Saved \"Pizza night\". Sam owes you $40, and Lee owes you $40. Undo");
 });
 
-test("split #17, page: Mark as settled asks, writes the payment and keeps the bills; Undo; once square the bills are history", async () => {
+test("split #17, page: Mark as settled (at once, no pop-up: ue-e2 item 11) writes the payment and keeps the bills; Undo; once square the bills are history", async () => {
   const p = withBills([bill("Pizza night", 90, "me", ["me", "name:Sam", "name:Lee"])], youCouple());
   const a = await drawSplit(p);
   let part = billsEl(a.draw());
   part.querySelectorAll("button").filter((x) => textOf(x) === "Mark as settled")[0].click();
-  assert.deepEqual(a.asked, ["Mark it settled: Sam paid you $30? The bills stay in your history."]);
+  assert.deepEqual(a.asked, [], "nothing is asked first: the green line says it, with an Undo");
   const pay = a.plan().splitBills[1];
   assert.deepEqual({ ...pay, id: typeof pay.id }, { id: "string", kind: "paid", on: TS, from: "name:Sam", to: "person:a", amount: 30 });
   part = billsEl(a.draw());

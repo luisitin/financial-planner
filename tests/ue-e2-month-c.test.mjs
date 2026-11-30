@@ -42,6 +42,25 @@ test("Subscriptions (10c): the headline is a sentence; no 'typed' pill; found ro
   assert.ok(t.includes("Change Spotify on Expenses"), "names the one typed line");
 });
 
+// ---------------------------------------------------------------- 11. Removals: at once, a green line naming it, Undo
+test("Removals (11): Not a subscription hides at once with no pop-up; the green line names it with an Undo", async () => {
+  const { hiddenWords } = await import("../modules/cashflow/recurring/view.js");
+  assert.equal(hiddenWords("Gym Co", "subscription"), "Gym Co taken off this list and off Bills and regular payments. Your bank lines stay as they are.");
+  const p = recurringPlan();
+  const r = await renderPage(url("subscriptions"), p, "2026-09-15");
+  const asked = [];
+  const ui = await import("../core/ui/dom.js");
+  const was = globalThis.confirm; globalThis.confirm = (q) => { asked.push(q); return false; };
+  try { r.root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Not a subscription").click(); } finally { globalThis.confirm = was; }
+  assert.deepEqual(asked, [], "nothing asked first");
+  assert.equal(r.saved.length, 1);
+  assert.equal(r.saved[0].recurringIgnored.length, 1);
+  const next = await renderPage(url("subscriptions"), r.saved[0], "2026-09-15");
+  const line = next.root.all().find((e) => /\bnotice\b/.test(e.className || "") && /\bok\b/.test(e.className || ""));
+  assert.match(textOf(line), /taken off this list and off Bills and regular payments\. Your bank lines stay as they are\. Undo$/);
+  assert.ok(ui.undoable, "the kit's undoable carries the Undo");
+});
+
 // ---------------------------------------------------------------- 10e. Sharing costs: the title fits one adult too; every row has a status
 test("Sharing costs (10e): titled 'Sharing costs'; the quiet rows say 'what each keeps' and 'none yet'", async () => {
   const { default: m } = await import("../modules/cashflow/shared-costs/module.js");

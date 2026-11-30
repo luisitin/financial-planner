@@ -297,3 +297,7 @@ the calendar ("2024-02-30" or "2026-13-40" in a hand-edited plan shows no day).
 The page is titled "Sharing costs" (was "Sharing costs as a couple": one adult saw a couple's title over a page for friends
 and roommates). Every quiet row says what it holds: "4 more numbers / what each keeps", "Bills split with others / none yet"
 (or its open payments). compute.js' not-ready head "Sharing costs as a couple" is a compute output and was left as it is.
+
+## Remove and settle without a pop-up (ue-e2 item 11, 2026-11-30)
+Remove and "Mark as settled" act at once; the green line names what happened and carries the Undo it already had.
+confirmWords stays exported (tested) but the page no longer asks.
