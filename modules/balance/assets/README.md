@@ -69,6 +69,12 @@ Also exported: `worthNow(item, today)`, `saveBelonging(draft, item, today)`, `re
 ## Edge cases
 - Nothing at all: a hero with "Add your first belonging" and a link to Net worth for a home or car; no zero totals.
 - The add form is open while the list is empty; with belongings it folds behind "+ Add another belonging".
+- The add form (batch ue, p3-assets-kind-default, p3-assets-form-long, 2026-11-26): four boxes first (What it is, Kind, What
+  you paid, Day you bought it); the other seven under "More details (optional)", shut for a new belonging. Kind starts on
+  "Choose one" and must be picked; leaving the name box while it still says "Choose one" fills the kind the name points to
+  (`guessKind` in view.js: whole words such as sofa, couch, table -> Furniture; laptop, phone, tv -> Electronics; ring, watch
+  -> Jewelry; nothing sure -> no kind), with that kind's years. A saved belonging's form keeps its kind. "Worth a look" shows
+  three rows and folds the rest when there are six or more; "How this is worked out" is the page's one "how" part.
 - A future day bought, or a price below zero: refused with a notice. A day in the future never counts as an age.
 - An unknown kind is saved as "Something else"; years it lasts of 0 or blank mean it keeps its value.
 - A figure of your own is dated the day you typed it (kept when you change something else).

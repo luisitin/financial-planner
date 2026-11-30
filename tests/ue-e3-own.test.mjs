@@ -169,3 +169,65 @@ test("Net worth: a saved total is removed at once with Undo", () => {
   assert.deepEqual(P.plan.netWorthHistory.map((h) => h.date), ["2026-01-01", "2026-06-01"]);
   assert.match(P.text(), /The totals of 1\/1\/2026 are back\./);
 });
+
+// ---------------------------------------------------------------- What you own (p3-assets-kind-default, p3-assets-form-long)
+import { render as assetsPage, guessKind, FIRST_BOXES } from "../modules/balance/assets/view.js";
+function assets(plan) {
+  const P = { plan: migrate(structuredClone(plan)), saved: [], asked: [] };
+  P.draw = () => {
+    P.root = new FakeElement("main");
+    assetsPage(P.root, { ui: { ...ui, confirm: (t) => { P.asked.push(t); return true; } }, fmt: { ...fmt, today: () => T }, plan: P.plan, route: { rest: [], query: {} },
+      store: { get: () => P.plan, update: (fn) => { const d = structuredClone(P.plan); fn(d); P.saved.push(d); P.plan = d; P.draw(); } } });
+    return P;
+  };
+  P.text = () => textOf(P.root);
+  P.button = (t, within = P.root) => within.all().find((e) => e.tagName === "BUTTON" && textOf(e) === t);
+  return P.draw();
+}
+const withThings = () => { const p = household(); p.belongings = [{ id: "b1", name: "Laptop", kind: "electronics", paid: 1500, bought: "2024-10-31", life: 5 }]; return p; };
+
+test("What you own: a kind is guessed from the name only when the name says it", () => {
+  assert.equal(guessKind("Sofa"), "furniture");
+  assert.equal(guessKind("Grey corner couch"), "furniture");
+  assert.equal(guessKind("MacBook Air"), "electronics");
+  assert.equal(guessKind("Engagement ring"), "jewelry");
+  assert.equal(guessKind("Road bike"), "sports");
+  assert.equal(guessKind("Washing machine"), "appliances");
+  assert.equal(guessKind("Grandma's quilt"), "", "nothing sure: no kind picked");
+  assert.equal(guessKind(""), "");
+});
+
+test("What you own, the add form: no kind chosen until tapped, four boxes first, the other seven one quiet tap away", () => {
+  const P = assets(withThings());
+  P.button("+ Add another belonging").dispatch("click");
+  const form = P.root.all().find((e) => e.tagName === "FORM");
+  const kind = form.all().find((e) => e.getAttribute?.("name") === "kind");
+  assert.equal(kind.value, "", "Kind starts empty");
+  assert.equal(textOf(kind.childNodes[0]), "Choose one");
+  assert.ok(kind.hasAttribute("required"), "and must be picked");
+  const fold = form.all().find((e) => e.tagName === "DETAILS");
+  assert.match(textOf(fold.querySelector("summary")), /^More details \(optional\)/);
+  assert.equal(fold.hasAttribute("open"), false, "shut on a new belonging");
+  const named = (within) => within.all().filter((e) => ["INPUT", "SELECT"].includes(e.tagName)).map((e) => e.getAttribute("name"));
+  assert.deepEqual(named(form).filter((n) => !named(fold).includes(n)), FIRST_BOXES);
+  assert.deepEqual(named(fold), ["room", "life", "value", "policyId", "listed", "details", "proof"]);
+  // leaving the name box while Kind says "Choose one": the kind the name points to, with its years
+  const name = form.all().find((e) => e.getAttribute?.("name") === "name");
+  name.value = "Sofa"; name.dispatch("change");
+  assert.equal(kind.value, "furniture");
+  assert.equal(form.all().find((e) => e.getAttribute?.("name") === "life").value, "10");
+  // a kind the person picked is never replaced
+  kind.value = "art"; name.value = "Laptop"; name.dispatch("change");
+  assert.equal(kind.value, "art");
+});
+
+test("What you own: a saved belonging's form keeps its kind and opens its details when they hold something", () => {
+  const p = withThings(); p.belongings[0].room = "Office";
+  const P = assets(p);
+  P.button("Edit").dispatch("click");
+  const form = P.root.all().find((e) => e.tagName === "FORM");
+  const kind = form.all().find((e) => e.getAttribute?.("name") === "kind");
+  assert.equal(kind.value, "electronics");
+  assert.equal(kind.childNodes.some((o) => textOf(o) === "Choose one"), false);
+  assert.ok(form.all().find((e) => e.tagName === "DETAILS").hasAttribute("open"), "Where it is holds Office: open");
+});

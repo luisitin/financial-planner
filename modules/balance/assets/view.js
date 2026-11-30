@@ -3,6 +3,31 @@
 // kept here (added, changed and removed on this page), with the things worth a look for an insurance claim.
 import { compute, saveBelonging, removeBelonging, KINDS } from "./compute.js";
 import { addToNetWorth, linkedWords } from "../../property/rental/running.js";
+import { part, rest } from "../../../core/ui/more.js";
+
+/** The kind a belonging's name points to ("Sofa" -> "furniture"), or "" when the name says nothing sure (p3-assets-kind-default:
+ * the form never picks a kind nobody chose). Whole words only, first match wins; the person can always change it. */
+const KIND_WORDS = [
+  ["furniture", /\b(sofas?|couch(es)?|tables?|desks?|beds?|chairs?|dressers?|wardrobes?|bookcases?|bookshel(f|ves)|mattress(es)?|armchairs?|cabinets?|stools?)\b/],
+  ["electronics", /\b(laptops?|computers?|pcs?|macbooks?|ipads?|tablets?|phones?|iphones?|smartphones?|tvs?|televisions?|monitors?|cameras?|consoles?|playstation|xbox|speakers?|headphones?|printers?)\b/],
+  ["appliances", /\b(fridges?|refrigerators?|freezers?|washers?|dryers?|washing machines?|dishwashers?|ovens?|stoves?|microwaves?|vacuums?|air conditioners?)\b/],
+  ["jewelry", /\b(rings?|necklaces?|bracelets?|earrings?|watch(es)?|rolex|pendants?|brooch(es)?|jewel(le)?ry)\b/],
+  ["sports", /\b(bikes?|bicycles?|e-?bikes?|skis?|snowboards?|kayaks?|golf clubs?|treadmills?|surfboards?)\b/],
+  ["instruments", /\b(guitars?|pianos?|violins?|drums?|drum kits?|cellos?|saxophones?|trumpets?|flutes?|ukuleles?)\b/],
+  ["tools", /\b(drills?|saws?|lawn ?mowers?|mowers?|toolbox(es)?|tools?|generators?|ladders?|welders?)\b/],
+  ["clothing", /\b(coats?|jackets?|handbags?|bags?|purses?|shoes?|boots?|suits?|dress(es)?)\b/],
+  ["art", /\b(paintings?|prints?|sculptures?|antiques?|artworks?)\b/],
+  ["collectibles", /\b(coins?|stamps?|cards?|comics?|figurines?)\b/],
+  ["guns", /\b(guns?|rifles?|shotguns?|pistols?|firearms?)\b/],
+];
+export function guessKind(name) {
+  const s = String(name ?? "").toLowerCase();
+  if (!s.trim()) return "";
+  for (const [kind, re] of KIND_WORDS) if (re.test(s)) return kind;
+  return "";
+}
+/** The add form's boxes: four first (what, kind, paid, when), the other seven one quiet tap away (p3-assets-form-long). */
+export const FIRST_BOXES = ["name", "kind", "paid", "bought"];
 
 let pending = null;   // the confirmation shown on the next render
 let editing = null;   // the id of the belonging being changed
@@ -48,8 +73,9 @@ export function render(page, ctx) {
     ui.stat("Your belongings", d.items.length ? money(d.totals.worth) : "None listed", d.items.length ? `worth about this now; you paid ${money(d.totals.paid)}` : "the things in your home"))));
 
   // things worth a look
-  if (d.checks.length) root.append(ui.card("Worth a look", ui.h("ul", { class: "as-checks" }, d.checks.map((c) => ui.h("li", {},
-    ui.h("span", {}, c.text), c.go ? ui.h("div", {}, ui.h("a", { href: `#/${c.go.join("/")}` }, c.go[1] === "net-worth" ? "Open Net worth ›" : "Open Policies ›")) : null)))));
+  // (the first three; more than five fold the rest into one quiet row: p3-assets-form-long)
+  if (d.checks.length) root.append(ui.card("Worth a look", ...rest(ctx, { id: "checks", items: d.checks, first: 3, noun: "things worth a look", one: "thing worth a look", list: "as-checks",
+    row: (c) => ui.h("li", {}, ui.h("span", {}, c.text), c.go ? ui.h("div", {}, ui.h("a", { href: `#/${c.go.join("/")}` }, c.go[1] === "net-worth" ? "Open Net worth ›" : "Open Policies ›")) : null) })));
 
   // homes
   if (d.homes.length) root.append(ui.card(d.homes.length === 1 ? "Your home" : "Homes and land", ui.h("ul", { class: "records" }, d.homes.map((h) => ui.h("li", {},
@@ -118,29 +144,33 @@ export function render(page, ctx) {
   } else inv.append(itemForm(null));
 
   // how the figures are worked out
-  root.append(ui.h("details", { class: "card fold fold-card" },
-    ui.h("summary", {}, ui.h("h2", {}, "How \"worth now\" is worked out"), ui.h("span", { class: "fold-chev" }, "›")),
+  root.append(part(ctx, { id: "how", kind: "how", card: true, body: [
     ui.h("p", {}, "For a belonging: your own figure if you gave one (an appraisal, or what one sells for used). Otherwise, what you paid minus an equal amount for each year you have owned it, spread over the years it lasts. Jewelry, art and other things that keep their value stay at what you paid."),
     ui.h("p", {}, "Why it matters: a policy that pays \"actual cash value\" pays about the worth now, after wear and age. One that pays \"replacement cost\" pays what a new one costs, and many pay the worth now first and the rest once you have replaced it. Your policy says which."),
     ui.h("p", {}, "Homes: the value on Net worth against what you paid, as a yearly rate. Cars: the share of its value a car loses in a year, set on the car costs page."),
-    ui.h("p", { class: "muted small" }, "The years each kind of thing lasts are round examples. Change them to fit.")));
+    ui.h("p", { class: "muted small" }, "The years each kind of thing lasts are round examples. Change them to fit.")] }));
 
   function itemForm(x) {
     const policyOpts = [{ value: "", label: d.policies.length ? "None picked yet" : "No home or renters policy on file yet" }, ...d.policies.map((p) => ({ value: p.id, label: p.name }))];
-    const start = x ?? { kind: "electronics", life: KINDS.electronics.life, policyId: d.policies.length === 1 ? d.policies[0].id : "", bought: "" };
+    // no kind chosen for you: "Choose one" until a tap, or until the name says it ("Sofa" -> Furniture; p3-assets-kind-default)
+    const start = x ?? { kind: "", life: "", policyId: d.policies.length === 1 ? d.policies[0].id : "", bought: "" };
+    const kinds = Object.entries(KINDS).map(([value, k]) => ({ value, label: k.label }));
     const form = ui.form([
       { key: "name", label: "What it is", required: true, placeholder: "For example: laptop, sofa, engagement ring" },
-      { key: "kind", label: "Kind", type: "select", options: Object.entries(KINDS).map(([value, k]) => ({ value, label: k.label })) },
-      { key: "room", label: "Where it is", placeholder: "For example: living room, garage", help: "optional; helps you go room by room" },
-      { key: "bought", label: "Day you bought it", type: "date" },
+      { key: "kind", label: "Kind", type: "select", required: true, missing: "Pick what kind of thing it is.", options: x ? kinds : [{ value: "", label: "Choose one" }, ...kinds] },
       { key: "paid", label: "What you paid", type: "money" },
-      { key: "life", label: "Years it lasts", type: "number", min: 1, step: 1, help: "an example for this kind; leave blank if it keeps its value" },
-      { key: "value", label: "What it is worth now (optional)", type: "money", help: "your own figure or an appraisal; leave blank to estimate" },
-      { key: "policyId", label: "Insurance that covers it", type: "select", options: policyOpts },
-      { key: "listed", label: "Listed by name on the policy", type: "checkbox", help: "some insurers call this a rider, floater or schedule" },
-      { key: "details", label: "Make, model, serial number", placeholder: "optional" },
-      { key: "proof", label: "Where the receipt and photos are", placeholder: "For example: phone photos, folder in the desk" },
+      { key: "bought", label: "Day you bought it", type: "date" },
+      { key: "room", label: "Where it is", placeholder: "For example: living room, garage", help: "optional; helps you go room by room", more: true },
+      { key: "life", label: "Years it lasts", type: "number", min: 1, step: 1, help: "an example for this kind; leave blank if it keeps its value", more: true },
+      { key: "value", label: "What it is worth now (optional)", type: "money", help: "your own figure or an appraisal; leave blank to estimate", more: true },
+      { key: "policyId", label: "Insurance that covers it", type: "select", options: policyOpts, more: true },
+      { key: "listed", label: "Listed by name on the policy", type: "checkbox", help: "some insurers call this a rider, floater or schedule", more: true },
+      { key: "details", label: "Make, model, serial number", placeholder: "optional", more: true },
+      { key: "proof", label: "Where the receipt and photos are", placeholder: "For example: phone photos, folder in the desk", more: true },
     ], start, (v) => {
+      // (the kit holds back an empty required box first; these say the same where no kit check ran)
+      if (!String(v.name ?? "").trim()) return ui.fieldError(form.querySelector('[name="name"]'), "Type what it is.");
+      if (!KINDS[v.kind]) return ui.fieldError(form.querySelector('[name="kind"]'), "Pick what kind of thing it is.");
       if (v.bought && v.bought > today) { form.append(ui.notice("error", "That day is in the future. Pick the day you bought it.")); return; }
       if (v.paid !== null && v.paid < 0) { form.append(ui.notice("error", "What you paid cannot be below zero.")); return; }
       const id = x?.id ?? ui.uid();
@@ -148,12 +178,22 @@ export function render(page, ctx) {
       pending = { text: x ? `${name} saved.` : `${name} added to your belongings.` };
       editing = null; adding = false;
       store.update((q) => { saveBelonging(q, { ...v, id, valuedAt: x && x.value === v.value ? x.valuedAt : today }, today); });
-    }, { submitLabel: x ? "Save" : "Add it", onCancel: x || d.items.length || adding ? () => { editing = null; adding = false; rerender(); } : null });
+    }, { submitLabel: x ? "Save" : "Add it", onCancel: x || d.items.length || adding ? () => { editing = null; adding = false; rerender(); } : null,
+      // a new belonging's folded boxes hold only this page's defaults (its one policy): the fold stays shut
+      moreHeld: x ? undefined : false });
     // a new kind suggests its years, unless the years were typed
-    const kind = form.querySelector('[name="kind"]'), life = form.querySelector('[name="life"]');
+    const kind = form.querySelector('[name="kind"]'), life = form.querySelector('[name="life"]'), nameBox = form.querySelector('[name="name"]');
     let typed = !!x;
     life?.addEventListener("input", () => { typed = true; });
     kind?.addEventListener("change", () => { if (!typed && life) life.value = KINDS[kind.value]?.life ?? ""; });
+    // leaving the name box while Kind still says "Choose one": the kind the name points to, if any (the person can change it)
+    nameBox?.addEventListener("change", () => {
+      if (!kind || kind.value) return;
+      const k = guessKind(nameBox.value);
+      if (!k) return;
+      kind.value = k;
+      if (!typed && life) life.value = KINDS[k]?.life ?? "";
+    });
     return form;
   }
 }

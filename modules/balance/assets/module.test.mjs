@@ -162,3 +162,30 @@ test("batch 6 review: two homes of one name and value are flagged; a rental with
   assert.equal(homes.find((h) => h.name === "Condo" && h.accountId).policy.kind, "home");
   assert.equal(homes.find((h) => h.name === "Home").policy.kind, undefined, "the home lived in: as before");
 });
+
+test("S11: after a save only the saved part changes: adding a belonging writes that one belonging, and the folds stay shut", async () => {
+  const { FakeElement, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const ui = await import("../../../core/ui/dom.js");
+  const fmt = await import("../../../core/format.js");
+  const { render } = await import("./view.js");
+  const { migrate } = await import("../../../core/schema/migrate.js");
+  let p = migrate(plan());
+  const before = structuredClone(p);
+  let root;
+  const draw = () => { root = new FakeElement("main"); render(root, { ui, fmt: { ...fmt, today: () => TODAY }, plan: p, route: { rest: [], query: {} }, store: { get: () => p, update: (fn) => { const d = structuredClone(p); fn(d); p = d; draw(); } } }); };
+  draw();
+  root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "+ Add another belonging").dispatch("click");
+  const form = root.all().find((e) => e.tagName === "FORM");
+  const box = (n) => form.all().find((e) => e.getAttribute?.("name") === n);
+  box("name").value = "Desk chair"; box("name").dispatch("change");
+  box("paid").value = "300";
+  form.dispatch("submit");
+  assert.equal(p.belongings.length, before.belongings.length + 1);
+  const added = p.belongings.at(-1);
+  assert.deepEqual([added.name, added.kind, added.paid, added.life], ["Desk chair", "furniture", 300, 10]);
+  const { belongings: _a, ...restAfter } = p, { belongings: _b, ...restBefore } = before;
+  assert.deepEqual(restAfter, restBefore, "nothing else in the plan moved");
+  assert.deepEqual(p.belongings.slice(0, -1), before.belongings);
+  assert.ok(root.all().filter((e) => e.tagName === "DETAILS").every((e) => !e.hasAttribute("open")), "every fold shut after the save");
+  assert.match(textOf(root), /Desk chair added to your belongings\./);
+});
