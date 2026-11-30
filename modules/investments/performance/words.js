@@ -83,6 +83,49 @@ export function heroClause(stockShare, mix, benchmark) {
   return `; a plain ${Math.round(stockShare * 100)}/${Math.round((1 - stockShare) * 100)} index mix made ${pc(benchmark.annual)} a year over ${span(benchmark)}`;
 }
 
+// ---------------------------------------------------------------- the hero when only some accounts are measured (uf-f3 item 5)
+/** The investment accounts the hero speaks for when some are left out: { names, share } (share: their balances over every
+ *  investment account's, 0..1, null when the balances add to nothing), or null when every investment account is measured. */
+export function measuredPart(plan, d) {
+  const all = d.accounts ?? [], ready = all.filter((a) => a.ready);
+  if (!ready.length || ready.length === all.length) return null;
+  const bal = (id) => Math.max(0, Number((plan.accounts ?? []).find((a) => a.id === id)?.balance) || 0);
+  const whole = all.reduce((s, a) => s + bal(a.accountId), 0), part = ready.reduce((s, a) => s + bal(a.accountId), 0);
+  return { names: ready.map((a) => a.name), share: whole > 0 ? part / whole : null };
+}
+const listOf = (names) => (names.length <= 2 ? names.join(" and ") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
+/** "about 16%", "less than 1%", "almost all": a share of the whole said in plain words. */
+export function shareOfWhole(x) {
+  const p = Math.round(x * 100);
+  if (p < 1) return "less than 1%";
+  if (p >= 100) return "almost all";
+  return `${p}%`;
+}
+/** The hero's title: the account's name first when only some are measured ("Brokerage: +15.0% a year"). */
+export function heroTitle(part, rate, soFar) {
+  const tail = `${pc(rate)} a year${soFar ? " so far" : ""}`;
+  if (!part) return tail;
+  return part.names.length === 1 ? `${part.names[0]}: ${tail}` : `${part.names.length} accounts: ${tail}`;
+}
+/** The note compute writes when accounts have only one saved balance (the hero says it instead: uf-f3 fix P13). */
+export const ONE_BALANCE = /only one saved balance/;
+/**
+ * The hero's first sentence when only some are measured: which, how much of the whole they hold, and, when the others wait
+ * for a second saved balance (`waiting`, their count), that too, so the notice under the hero is not said again (fix P13:
+ * "Only Brokerage counts here" and, right under it, "Sam's 401(k), Lee's IRA, Sam's Roth are left out").
+ */
+export function heroPart(part, waiting = 0) {
+  if (!part) return "";
+  const one = part.names.length === 1, who = listOf(part.names);
+  const share = part.share === null ? "" : `: ${one ? "it holds" : "they hold"} ${shareOfWhole(part.share)} of your investments`;
+  const rest = waiting > 0 ? `; your other ${waiting === 1 ? "account needs" : `${waiting} accounts need`} one more saved balance` : "";
+  return `Only ${who} ${one ? "is" : "are"} measured${share}${rest}. `;
+}
+/** The first tile's label: what it measures ("Brokerage earned" when only Brokerage is measured). */
+export const earnedLabel = (part) => (!part ? "Investments earned" : part.names.length === 1 ? `${part.names[0]} earned` : "These accounts earned");
+/** "You earned" is shown beside it only when it differs by a point or more (fix P13: +15.0% beside +15.1%). */
+export const showOwn = (o) => o?.mwr !== null && o?.mwr !== undefined && Math.abs(o.mwr - o.twrAnnual) >= 0.01;
+
 // ---------------------------------------------------------------- Gain on each holding since you bought it
 /** The row's title: what it lists, so it is never read as what drove the stretch the page measures (critic P2). */
 export const DRIVERS_TITLE = "Gain on each holding since you bought it";

@@ -122,3 +122,16 @@ would nest a part).
 **Invariance.** With no `period`, no `parts` and no `investments.benchmark`, `compute()` has 81a5288's keys and bytes
 (test "invariance" over the four fixture plans, qa/households, and plans with saved points); `parts: true` adds
 `period`, `drivers`, `compare` and nothing else moves; the chip "Since the first saved point" is the page as it was.
+
+## The title speaks for what it measures (2026-11-30, usability batch uf, item p6-perf-headline)
+When only some investment accounts have two saved balances, the rate in the title is theirs alone. The title then names
+them ("Brokerage: +15.0% a year"; several: "2 accounts: +5.0% a year") and the lede starts with how much of the whole they
+hold: "Only Brokerage counts here: it holds 16% of your investments." The share is the measured accounts' balances (Net
+worth's `balance`) over every investment account's, rounded to a whole percent ("less than 1%", "almost all" at the ends);
+it is said, not worked into any figure (words.js `measuredPart`, `heroTitle`, `heroPart`). When every account counts the
+title is the rate alone, as before. Fix P13: one block, not two: when the other accounts wait for a second saved balance,
+the hero says so itself ("Only Brokerage is measured: it holds 16% of your investments; your other 3 accounts need one more
+saved balance.") with "Save today's totals on Net worth" inside it, and the notice that said the same under it is not
+drawn (`ONE_BALANCE`). The first tile names what it measures ("Brokerage earned", `earnedLabel`), "You earned" stands
+beside it only when the two differ by a point or more (`showOwn`), and the button, when it stands alone, keeps a gap to
+the card below. Test: tests/uf-f3-round2.test.mjs (every invented household).

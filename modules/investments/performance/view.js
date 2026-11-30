@@ -33,16 +33,25 @@ export function render(root, ctx) {
     return;
   }
   const o = d.overall;
+  // only some accounts have two saved balances: the title names them and the lede says how much of the whole they hold
+  const measured = W.measuredPart(plan, d);
+  // the accounts waiting for a second saved balance are said in the hero with the button that fixes it, never again in a
+  // notice under it (uf-f3 fix P13); with every account measured, the notice and button stand as before
+  const oneNote = d.notes.some((n) => W.ONE_BALANCE.test(n));
+  const inHero = !!measured && oneNote;
+  const saveTotals = () => ui.row(ui.h("a", { class: "btn secondary", href: "#/balance/net-worth" }, "Save today's totals on Net worth"));
   root.append(ui.h("section", { class: "card accent hero" },
-    ui.h("h1", {}, `${pc(o.twrAnnual)} a year${o.years >= 0.9 ? "" : " so far"}`),
-    ui.h("p", { class: "lede" }, `From ${fmt.date(o.from)} to ${fmt.date(o.to)}: ${money(o.start)} grew to ${money(o.end)} with ${money(o.deposits)} added, so the investments themselves made ${signed(o.gain)}. The plan assumes ${fmt.pct(d.expected, 1)} a year${W.heroClause(d.stockShare, d.compare.mix, d.benchmark)}.`),
+    ui.h("h1", {}, W.heroTitle(measured, o.twrAnnual, o.years < 0.9)),
+    ui.h("p", { class: "lede" }, `${W.heroPart(measured, inHero ? d.accounts.length - d.accounts.filter((a) => a.ready).length : 0)}From ${fmt.date(o.from)} to ${fmt.date(o.to)}: ${money(o.start)} grew to ${money(o.end)} with ${money(o.deposits)} added, so the investments themselves made ${signed(o.gain)}. The plan assumes ${fmt.pct(d.expected, 1)} a year${W.heroClause(d.stockShare, d.compare.mix, d.benchmark)}.`),
+    inHero ? saveTotals() : null,
   ));
-  for (const n of d.notes) root.append(ui.notice("info", n));
-  // a note about accounts left out says what to do: a button to Net worth, where balances are saved
-  if (d.notes.some((n) => /only one saved balance/.test(n))) root.append(ui.row(ui.h("a", { class: "btn secondary", href: "#/balance/net-worth" }, "Save today's totals on Net worth")));
+  for (const n of d.notes) if (!(inHero && W.ONE_BALANCE.test(n))) root.append(ui.notice("info", n));
+  // a note about accounts left out says what to do: a button to Net worth, where balances are saved (in a row of its own,
+  // with the card gap under it: it touched the card below)
+  if (oneNote && !inHero) root.append(ui.h("div", { style: { marginBottom: "1em" } }, saveTotals()));
   root.append(ui.card(null, ui.row(
-    ui.stat("Investments earned", pc(o.twrAnnual), "a year, leaving out what you added"),
-    o.mwr !== null && Math.abs(o.mwr - o.twrAnnual) >= 0.0005 ? ui.stat("You earned", pc(o.mwr), "a year, counting when your money went in") : null,
+    ui.stat(W.earnedLabel(measured), pc(o.twrAnnual), "a year, leaving out what you added"),
+    W.showOwn(o) ? ui.stat("You earned", pc(o.mwr), "a year, counting when your money went in") : null,
     ui.stat("Growth", signed(o.gain), `on ${money(o.start)} plus ${money(o.deposits)} added`),
     ui.stat("Plan assumes", fmt.pct(d.expected, 1), "blended stocks and bonds"),
   )));
