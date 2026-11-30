@@ -54,29 +54,21 @@ export function render(root, ctx) {
       ui.row(ui.h("a", { class: "btn secondary", href: "#/investments/allocation" }, "Open Allocation"))));
   } else root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, d.needed ? (d.newMoneyEnough ? "New money alone puts you back on target" : "Time to rebalance") : "No rebalance needed"),
-    ui.h("p", { class: "lede" }, d.needed
-      ? `${d.flaggedCount === 1 ? "One kind of investment has" : `${d.flaggedCount} kinds of investment have`} drifted too far from the target${d.worst ? `; the biggest gap is ${d.worst.label}, ${d.worst.move > 0 ? "short" : "over"} by ${money(Math.abs(d.worst.move))}` : ""}. ${d.newMoney > 0 ? d.newMoneyEnough ? `Putting the ${money(d.newMoney)} of new money into the kinds of investment that are short is enough: nothing has to be sold.` : `The ${money(d.newMoney)} of new money helps but does not close the gap; the full list below sells ${money(d.sells.reduce((s, t) => s + t.amount, 0))} and buys the same.` : `With no new money, the full rebalance sells ${money(d.sells.reduce((s, t) => s + t.amount, 0))} and buys the same${d.taxableSells > 0 ? `, ${money(d.taxableSells)} of it in taxable accounts` : ", all inside tax-advantaged accounts"}.`}`
-      : `Every kind of investment is within ${Math.round(d.band * 100)} points of its target. Check again after a big market move or when new money arrives; the buys below show where new money should go.`),
-    ui.h("p", { class: "muted small" }, "Sells come first from 401(k)s, IRAs and Roths, where a sale costs nothing, and in taxable accounts from the holdings with the smallest gain. Buys use the cash freed in the same account, so no money has to move between accounts."),
-  ));
-  const out = ui.h("div");
-  if (pending) { const n = ui.notice("ok", pending); out.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
-  root.append(out);
-  for (const n of d.notes) root.append(ui.notice("info", n));
-  const nm = ui.form([{ key: "newMoney", label: "New money to invest", type: "money", min: 0, help: "cash you are about to put in; leave blank for none" }], { newMoney: d.newMoney || null }, (v) => { pending = "Saved."; store.update((p) => { p.investments.newMoney = v.newMoney ?? 0; }); }, { submitLabel: "Use this amount" });
-  root.append(ui.card("With new money first",
-    ui.h("p", { class: "muted small" }, "The cheapest rebalance is to buy what is underweight with money you were going to invest anyway."),
-    nm,
-    d.newMoneyBuys.length ? ui.h("ul", { class: "records" }, d.newMoneyBuys.map((b) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `Buy ${b.label}`), ui.h("span", { class: "rec-value" }, money(b.amount)))))) : d.newMoney > 0 ? ui.h("p", { class: "small" }, "Nothing is underweight; spread it by the target.") : null,
-  ));
-  // the trades only when a rebalance is due: inside the band, small sells read as advice to trade anyway
-  if (d.needed && !f) root.append(ui.card("The full rebalance",
+    ui.h("p", { class: "lede" }, answerWords(d, money))));
+  // the answer's trades right under it, as stacked records (p6-rebalance-first-view): inside the band, small sells read as
+  // advice to trade anyway, so none are drawn then
+  if (d.needed && !f) root.append(ui.card("The trades",
     d.trades.length ? ui.h("ul", { class: "records" }, [...d.sells, ...d.buys].map((t) => ui.h("li", {},
-      ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, t.kind === "sell" ? `Sell ${t.symbol}` : `Buy ${t.label}`, " ", ui.h("span", { class: t.kind === "sell" ? "pill warn" : "pill ok" }, t.kind)), ui.h("span", { class: "rec-value" }, money(t.amount))),
-      ui.h("div", { class: "rec-sub" }, `${t.account}${t.kind === "sell" ? ` · ${t.label}` : " · a fund in that class"}${t.taxNote ? ` · ${t.taxNote}` : ""}`)))) : ui.h("p", { class: "small" }, "Nothing to trade."),
+      ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, t.kind === "sell" ? `Sell ${t.symbol}` : `Buy ${t.label}`), ui.h("span", { class: "rec-value" }, money(t.amount))),
+      ui.h("div", { class: "rec-sub" }, `${t.account}${t.kind === "sell" ? ` · ${t.label}` : " · pick a fund of this kind"}${t.taxNote ? ` · ${t.taxNote}` : ""}`)))) : ui.h("p", { class: "small" }, "Nothing to trade."),
     d.leftover.length ? ui.h("p", { class: "small" }, `Still to buy somewhere: ${d.leftover.map((l) => `${money(l.amount)} of ${l.label}`).join(", ")}.`) : null,
   ));
-  root.append(ui.h("div", {}, parts(ctx, tradePart(ctx))));
+  for (const n of d.notes) root.append(ui.notice("info", n));
+  const said = pending; pending = null;
+  root.append(ui.h("div", {}, parts(ctx, moneyPart(ctx, d, said, money), tradePart(ctx), {
+    id: "how", kind: "how",
+    body: ui.h("p", { class: "muted small" }, `Sells come first from 401(k)s, IRAs and Roths, where a sale costs nothing, and in taxable accounts from the holdings with the smallest gain. Buys use the cash freed in the same account, so no money has to move between accounts. A kind of investment is off target when it is more than ${Math.round(d.band * 100)} points from its target, or more than a quarter of its target away.`),
+  })));
   root.append(ui.card("Rules of thumb",
     ui.h("ul", { class: "records" }, [
       ["Bands, not calendars", "Rebalancing on a schedule trades too often in calm years and too little in a crash. The 5/25 rule (five points, or a quarter of a small target) fires when it matters."],
@@ -84,6 +76,43 @@ export function render(root, ctx) {
       ["One fund can do it", "A balanced or target-date fund rebalances itself every day. If this page keeps finding work to do, that is the simpler answer."],
     ].map(([t, s]) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, t)), ui.h("div", { class: "rec-sub" }, s)))),
   ));
+}
+
+// ---------------------------------------------------------------- the answer (uf-f3 item 6, p6-rebalance-first-view)
+/** The hero's sentence: how many kinds are off target and what fixes it, from compute's own figures. */
+export function answerWords(d, money) {
+  if (!d.needed) return `Every kind of investment is within ${Math.round(d.band * 100)} points of its target. Check again after a big market move or when new money arrives.`;
+  const kinds = d.flaggedCount === 1 ? "One kind of investment is" : `${d.flaggedCount} kinds of investment are`;
+  const sold = d.sells.reduce((s, t) => s + t.amount, 0);
+  const tax = d.taxableSells > 0 ? `; ${money(d.taxableSells)} of the sales are in taxable accounts and may be taxed` : ", all in accounts where a sale costs no tax";
+  if (d.newMoney > 0 && d.newMoneyEnough) return `${kinds} off target. Putting your ${money(d.newMoney)} of new money into the kinds that are short fixes it: nothing has to be sold.`;
+  if (d.newMoney > 0) return `${kinds} off target. Your ${money(d.newMoney)} of new money helps but is not enough on its own; the full rebalance below moves ${money(sold)}${tax}.`;
+  return `${kinds} off target. Moving ${money(sold)} fixes it${tax}.`;
+}
+
+/** "I have new money to invest": the box and what it buys, one quiet tap away; its save stays open with a green line that
+ *  names the new answer, and an Undo. */
+function moneyPart(ctx, d, said, money) {
+  const { ui, store } = ctx;
+  const nm = ui.form([{ key: "newMoney", label: "New money to invest", type: "money", min: 0, help: "cash you are about to put in; leave blank for none" }], { newMoney: d.newMoney || null }, (v) => {
+    const next = { part: "money" };
+    pending = next;
+    next.undo = ui.undoable(store, (p) => { p.investments ??= {}; p.investments.newMoney = v.newMoney ?? 0; });
+    if (!next.undo) pending = null;
+  }, { submitLabel: "Show what it buys" });
+  // outlined: what this box saves is optional; the page's answer needs no tap
+  nm.querySelector?.('[type="submit"]')?.classList?.add("secondary");
+  const green = said?.part === "money"
+    ? (said.text ? ui.notice("ok", said.text) : ui.notice("ok", `Saved. ${answerWords(d, money)}`, said.undo ? { undo: said.undo, undone: (r) => { pending = { part: "money", text: ui.undoneWords(r, "New money put back as it was.") }; } } : {}))
+    : null;
+  return { id: "money", kind: "own", title: "I have new money to invest", says: d.newMoney > 0 ? money(d.newMoney) : "none yet", set: d.newMoney > 0 ? true : 0,
+    open: said?.part === "money" ? true : undefined, holds: ["newMoney"],
+    body: [
+      green,
+      ui.h("p", { class: "muted small" }, "The cheapest rebalance is to buy what is short with money you were going to invest anyway."),
+      nm,
+      d.newMoneyBuys.length ? ui.h("ul", { class: "records" }, d.newMoneyBuys.map((b) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `Buy ${b.label}`), ui.h("span", { class: "rec-value" }, money(b.amount)))))) : d.newMoney > 0 ? ui.h("p", { class: "small" }, "Nothing is short; spread it by the target.") : null,
+    ] };
 }
 
 // ---------------------------------------------------------------- "Try a trade"
@@ -130,7 +159,7 @@ function tradePart(ctx) {
         if (!redraw()) drawForm();
         return false;   // nothing to reset: the form is drawn again with the trade
       }, { submitLabel: "Try this trade" });
-      // outlined: the page's one filled button is its own ("Use this amount", or the way on while no mix is picked)
+      // outlined: the page's answer needs no tap; the one filled button is the way on while no mix is picked
       f.querySelector?.('[type="submit"]')?.classList?.add("secondary");
       // the tick on one line with its words, the box first ("☐ Sell all of it"), scoped to this label
       const tick = f.querySelector?.('[name="all"]'), tickLabel = tick?.closest?.("label");

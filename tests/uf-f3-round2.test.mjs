@@ -3,6 +3,9 @@
 // these pages is in the change.
 //   Performance (p6-perf-headline): when only some investment accounts have two saved balances, the title names them and
 //     the lede says how much of the whole they hold; when every account counts, the title is the rate alone, as before.
+//   Rebalance (p6-rebalance-first-view): the answer first (how many kinds are off target, what moving fixes it, the tax),
+//     the trades right under it as stacked records, "I have new money to invest" one quiet tap away; no filled button
+//     on the answer; its save stays open with a green line naming the new answer and an Undo.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { renderPage, textOf } from "../qa/fixtures/fake-dom.mjs";
@@ -11,6 +14,11 @@ import { investmentsPlan } from "../qa/fixtures/investments-plan.mjs";
 import { migrate } from "../core/schema/migrate.js";
 import { compute as perfOf } from "../modules/investments/performance/compute.js";
 import * as PW from "../modules/investments/performance/words.js";
+import { compute as rebOf } from "../modules/investments/rebalance/compute.js";
+import { answerWords } from "../modules/investments/rebalance/view.js";
+import * as fmt from "../core/format.js";
+import { FakeElement } from "../qa/fixtures/fake-dom.mjs";
+import * as ui from "../core/ui/dom.js";
 
 const ALL = await plans();
 const url = (k) => new URL(`../modules/${k}/view.js`, import.meta.url).href;
@@ -65,4 +73,68 @@ test("Performance: the invented investor household, as the reviewer saw it", asy
   assert.equal(PW.shareOfWhole(0.003), "less than 1%");
   assert.equal(PW.shareOfWhole(0.998), "almost all");
   assert.equal(PW.heroTitle(null, 0.05, true), "+5.0% a year so far");
+});
+
+// a page drawn the way the shell draws it: after a store update the test draws it again (the shell does so 50 ms later)
+async function live(key, plan0, today = T) {
+  const { render } = await import(url(key));
+  const P = { plan: migrate(structuredClone(plan0)), saved: [], route: { group: key.split("/")[0], id: key.split("/")[1], rest: [], query: {} } };
+  P.draw = () => { P.root = new FakeElement("main"); render(P.root, { ui, fmt: { ...fmt, today: () => today }, plan: P.plan, route: P.route, module: { group: P.route.group, id: P.route.id },
+    store: { get: () => P.plan, update: (fn) => { const d = structuredClone(P.plan); fn(d); P.saved.push(d); P.plan = d; } }, redraw: P.draw }); return P; };
+  P.part = (id) => P.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === id);
+  P.filled = () => P.root.all().filter((e) => (e.tagName === "BUTTON" || (e.tagName === "A" && /\bbtn\b/.test(e.className || ""))) && /\bbtn\b|^$/.test(String(e.className || "")) && !/\bsecondary\b|\bchip\b|\blink\b|\bquiet\b|\bghost\b/.test(String(e.className || "")) && !e.closest?.("details"));
+  return P.draw();
+}
+const money = (n) => fmt.money(n, "USD");
+
+test("Rebalance: the answer is true to compute and the trades come right under it, for every household", async () => {
+  let n = 0;
+  for (const { name, plan } of [...ALL, { name: "investments", plan: migrate(investmentsPlan()) }]) {
+    const d = rebOf(structuredClone(plan), { today: T });
+    if (!d.ready || d.waiting || d.onlyInFund) continue;
+    n++;
+    const r = await renderPage(url("investments/rebalance"), plan, T);
+    const said = lede(r.root);
+    assert.equal(said, answerWords(d, money), name);
+    if (d.needed) {
+      assert.ok(said.startsWith(d.flaggedCount === 1 ? "One kind of investment is off target." : `${d.flaggedCount} kinds of investment are off target.`), name);
+      if (!d.newMoneyEnough) assert.ok(said.includes(money(d.sells.reduce((s, t) => s + t.amount, 0))), name);
+      assert.equal(/may be taxed/.test(said), d.taxableSells > 0 && !d.newMoneyEnough, name);
+      // the card right after the hero is the trades, one record per sell and buy, no pill repeating the verb
+      const cards = r.root.children;
+      assert.match(textOf(cards[1]), /^The trades/, name);
+      assert.equal(cards[1].all().filter((e) => e.tagName === "LI").length, d.trades.length || 0, name);
+      assert.equal(cards[1].all().filter((e) => /\bpill\b/.test(e.className || "")).length, 0, name);
+    }
+    const fold = r.root.all().find((e) => e.tagName === "DETAILS" && e.dataset?.part === "money");
+    assert.ok(fold && !fold.open, `${name}: new money is one quiet tap away`);
+  }
+  assert.ok(n >= 1);
+});
+
+test("Rebalance: the invented investor household, as the reviewer saw it; new money saved, said and undone", async () => {
+  const P = await live("investments/rebalance", investmentsPlan());
+  assert.equal(lede(P.root), "4 kinds of investment are off target. Moving $179,850 fixes it, all in accounts where a sale costs no tax.");
+  assert.match(textOf(P.root.children[1]), /^The trades Sell FXAIX \$73,250 Sam's 401\(k\) · US stocks · no tax inside this account/);
+  assert.match(textOf(P.root.children[1]), /Buy Bonds \$106,600 Lee's IRA · pick a fund of this kind/);
+  assert.deepEqual(P.root.all().filter((e) => e.tagName === "DETAILS").map((e) => e.dataset.part), ["money", "trade", "how"]);
+  assert.equal(P.filled().length, 0, "no filled button on the answer");
+  // the box saves at once, its part stays open with the new answer in green and an Undo
+  const form = P.part("money").all().find((e) => e.tagName === "FORM");
+  const submit = form.all().find((e) => e.tagName === "BUTTON" && e.getAttribute("type") === "submit");
+  assert.equal(textOf(submit), "Show what it buys"); assert.match(String(submit.className), /\bsecondary\b/);
+  form.querySelector('[name="newMoney"]').value = "10000"; form.dispatch("submit");
+  await new Promise((r) => setTimeout(r, 0));
+  P.draw();
+  assert.equal(P.plan.investments.newMoney, 10000);
+  const d = rebOf(P.plan, { today: T });
+  assert.equal(lede(P.root), answerWords(d, money));
+  assert.match(lede(P.root), /^4 kinds of investment are off target\. Your \$10,000 of new money helps but is not enough on its own; the full rebalance below moves \$179,850, all in accounts where a sale costs no tax\.$/);
+  assert.ok(P.part("money").open, "the saved part stays open");
+  const green = P.part("money").all().find((e) => /\bok\b/.test(e.className || "") && /Saved\./.test(textOf(e)));
+  assert.ok(green && textOf(green).includes(answerWords(d, money)), "the green line names the new answer");
+  const undo = green.all().find((e) => e.tagName === "BUTTON" && /Undo/.test(textOf(e)));
+  undo.dispatch("click");
+  P.draw();
+  assert.equal(P.plan.investments.newMoney ?? 0, 0, "Undo puts it back");
 });

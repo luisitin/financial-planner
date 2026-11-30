@@ -253,6 +253,9 @@ async function page(plan, today = T) {
   P.part = (id) => P.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === id);
   P.open = (id) => { const d = P.part(id); d.open = true; d.setAttribute?.("open", ""); d.dispatch("toggle"); return d; };
   P.states = () => P.root.all().filter((e) => e.tagName === "DETAILS" && e.dataset.part).map((e) => [e.dataset.part, e.hasAttribute("open"), e.querySelector(".fold-status")?.textContent ?? ""]);
+  // "Try a trade" alone: the page's other two parts ("I have new money to invest", "How this is worked out") are pinned in
+  // tests/uf-f3-round2.test.mjs (uf-f3 item 6)
+  P.trade = () => P.states().filter((x) => x[0] === "trade");
   P.textOf = textOf;
   P.form = () => P.part("trade").all().find((e) => e.tagName === "FORM");
   P.box = (name) => P.form().querySelector(`[name="${name}"]`);
@@ -262,7 +265,7 @@ async function page(plan, today = T) {
 
 test("S11: Try a trade: one quiet row; trying shows the new mix and the gain, saves nothing, keeps the part open; Clear starts over", async () => {
   const P = await page(investmentsPlan());
-  assert.deepEqual(P.states(), [["trade", false, "see the new mix"]], "the shut row says what it is for (critic P6)");
+  assert.deepEqual(P.trade(), [["trade", false, "see the new mix"]], "the shut row says what it is for (critic P6)");
   assert.equal(P.textOf(P.part("trade").querySelector(".fold-title")), "Try a trade");
   // the parts card sits after the trades, before the rules of thumb
   const order = P.root.children.map((c) => (c.all?.().some((e) => e.dataset?.part === "trade") ? "trade" : P.textOf(c.querySelector?.("h2") ?? c).slice(0, 20)));
@@ -273,7 +276,7 @@ test("S11: Try a trade: one quiet row; trying shows the new mix and the gain, sa
   assert.match(P.textOf(P.part("trade")), /Vanguard Total Stock Market ETF: US stocks\. How much .* VTI is worth \$87,000\. Or tick “Sell all of it”\. Sell all of it Buy with it .* In Brokerage: the money from a sale stays in its account\./);
   const tick = P.box("all"), tickLabel = P.form().all().find((e) => e.tagName === "LABEL" && e.all().includes(tick));
   assert.equal(tickLabel.style.flexDirection, "row"); assert.equal(tickLabel.style.minHeight, "44px");
-  // "Try this trade" is outlined: the page's one filled button is "Use this amount" (critic P1)
+  // "Try this trade" is outlined: the page's answer needs no tap (critic P1; uf-f3 item 6)
   const submit = P.form().all().find((e) => e.tagName === "BUTTON" && e.getAttribute("type") === "submit");
   assert.equal(P.textOf(submit), "Try this trade"); assert.match(String(submit.className), /\bsecondary\b/);
   assert.deepEqual(P.box("buy").all().filter((e) => e.tagName === "OPTION").map((o) => P.textOf(o)).slice(0, 3), ["BND · Bonds", "SPAXX · Cash", "A US stocks fund"]);
@@ -289,7 +292,7 @@ test("S11: Try a trade: one quiet row; trying shows the new mix and the gain, sa
   P.box("sell").value = "h1"; P.box("sell").dispatch("change");
   P.box("amount").value = "29000"; P.box("buy").value = "h2"; P.form().dispatch("submit");
   assert.equal(P.saved.length, 0, "trying saves nothing");
-  assert.deepEqual(P.states(), [["trade", true, "$29,000 of VTI"]]);
+  assert.deepEqual(P.trade(), [["trade", true, "$29,000 of VTI"]]);
   const t = P.textOf(P.part("trade"));
   // the answer comes first, under its own heading, above the form it came from (critic P3)
   assert.match(t, /^Try a trade \$29,000 of VTI › See what one sale and one buy would do to your mix before you call the broker\. Nothing is saved\. What this trade does If you sell \$29,000 of VTI and buy BND with it: US stocks 58% → 55% target 50% International stocks 25% → 25% target 20% Bonds 8% → 11% target 25% Cash 1% → 1% target 5% Real estate \(REITs\) 8% → 8% target 0%/);
@@ -300,35 +303,35 @@ test("S11: Try a trade: one quiet row; trying shows the new mix and the gain, sa
   const nm = P.root.all().find((e) => e.tagName === "FORM" && e.querySelector('[name="newMoney"]'));
   nm.querySelector('[name="newMoney"]').value = "10000"; nm.dispatch("submit");
   assert.equal(P.saved.length, 1); assert.equal(P.plan.investments.newMoney, 10000);
-  assert.deepEqual(P.states(), [["trade", true, "$29,000 of VTI"]]);
+  assert.deepEqual(P.trade(), [["trade", true, "$29,000 of VTI"]]);
   assert.equal(P.saved[0].whatIfs?.trade, undefined);
   // Clear: back to an empty form, said in green, still nothing saved
   P.button("Clear", P.part("trade")).dispatch("click");
-  assert.deepEqual(P.states(), [["trade", true, "see the new mix"]]);
+  assert.deepEqual(P.trade(), [["trade", true, "see the new mix"]]);
   assert.match(P.textOf(P.part("trade")), /^Try a trade see the new mix › Cleared\. Nothing was saved\./);
   assert.ok(!/If you sell/.test(P.textOf(P.part("trade"))) && !P.button("Clear", P.part("trade")));
   assert.equal(P.saved.length, 1);
   // the next draw: shut, as the page draws it
-  P.draw(); assert.deepEqual(P.states(), [["trade", false, "see the new mix"]]);
+  P.draw(); assert.deepEqual(P.trade(), [["trade", false, "see the new mix"]]);
 });
 
 test("a tried trade lasts for the visit only: a redraw keeps it; leaving and coming back, or another plan, starts over (critic M1)", async () => {
   const P = await page(investmentsPlan());
   P.open("trade");
   P.box("amount").value = "29000"; P.box("buy").value = "h2"; P.form().dispatch("submit");
-  assert.deepEqual(P.states(), [["trade", true, "$29,000 of VTI"]]);
+  assert.deepEqual(P.trade(), [["trade", true, "$29,000 of VTI"]]);
   P.draw();    // the shell's redraw after a save elsewhere on the page: the same address, the trade kept
-  assert.deepEqual(P.states(), [["trade", true, "$29,000 of VTI"]]);
+  assert.deepEqual(P.trade(), [["trade", true, "$29,000 of VTI"]]);
   P.visit();   // left and came back (a link, the menu, Back): a new address, nothing kept
-  assert.deepEqual(P.states(), [["trade", false, "see the new mix"]]);
+  assert.deepEqual(P.trade(), [["trade", false, "see the new mix"]]);
   P.open("trade");
   assert.ok(!/If you sell|What this trade does/.test(P.textOf(P.part("trade"))) && !P.button("Clear", P.part("trade")));
   // another plan in the same tab with a holding of the same id: the first plan's trade is not tried on it
   P.box("amount").value = "29000"; P.box("buy").value = "h2"; P.form().dispatch("submit");
-  assert.deepEqual(P.states(), [["trade", true, "$29,000 of VTI"]]);
+  assert.deepEqual(P.trade(), [["trade", true, "$29,000 of VTI"]]);
   P.plan = migrate({ ...structuredClone(P.plan), meta: { ...P.plan.meta, createdAt: "2026-01-02T00:00:00.000Z" } });
   P.draw();
-  assert.deepEqual(P.states(), [["trade", false, "see the new mix"]]);
+  assert.deepEqual(P.trade(), [["trade", false, "see the new mix"]]);
   assert.equal(P.saved.length, 0);
 });
 
@@ -337,7 +340,7 @@ test("try a trade on the page: a tiny amount is nothing asked; an unclassified h
   P.open("trade");
   P.box("amount").value = "0.3"; P.box("buy").value = "h2"; P.form().dispatch("submit");
   assert.ok(!/If you sell/.test(P.textOf(P.part("trade"))), "nothing tried");
-  assert.deepEqual(P.states(), [["trade", true, "see the new mix"]]);
+  assert.deepEqual(P.trade(), [["trade", true, "see the new mix"]]);
   P.box("sell").value = "h8"; P.box("sell").dispatch("change");
   assert.match(P.textOf(P.part("trade")), /Acme Robotics: no kind set on Holdings, so it is not in your mix\./);
   P.box("amount").value = "1000"; P.box("buy").value = "cls:bonds"; P.form().dispatch("submit");
