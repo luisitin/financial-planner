@@ -57,7 +57,8 @@ test("n05: years and months in words, a year and a month spelled out", async () 
   const t = await text("debt/mortgage");
   assert.doesNotMatch(t, /\d+ yr\b|\d+ mo\b|\/mo\b|\/yr\b/, t.match(/.{30}(\d+ yr|\d+ mo|\/mo|\/yr).{20}/)?.[0]);
   const subs = fs.readFileSync(path.join(ROOT, "modules/cashflow/subscriptions/view.js"), "utf8");
-  assert.ok(subs.includes("} a year`") && !subs.includes("}/yr`"));
+  // (ue-e2 item 10: the headline is "Your subscriptions cost ${money} a year." and a row's year sits over "a year")
+  assert.ok(subs.includes("} a year.`") && subs.includes('"a year"') && !subs.includes("}/yr`"));
 });
 
 test("n08: a score is said in words: 'out of', the same on every page", async () => {
