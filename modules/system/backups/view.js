@@ -3,6 +3,7 @@
 // restore that replaces the plan with the copy after a confirm (the PC saves the current plan as a copy first).
 // Each visit asks the PC afresh (the shell runs the cleanup this returns before every redraw and every new page).
 import { listOf, diffCopy, asPlan, sizeOf, changeWords } from "./compute.js";
+import { part } from "../../../core/ui/more.js";
 
 let pending = null;     // { kind, text } shown on the next render
 let names = null;       // the server's list (null = not asked yet)
@@ -44,8 +45,11 @@ function draw(page, ctx) {
   const short = (iso) => new Date(iso).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
   const at = (iso) => (listOf(names).filter((b) => short(b.when) === short(iso)).length > 1 ? new Date(iso).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "medium" }) : short(iso));
 
+  // the intro: one sentence, the rest one quiet tap away in a part (uf f1, p13-hero-size: it ran seven lines on a phone; the
+  // folded words keep the lede's size; kind "item": a named row, never a bare "More")
   root.append(ui.h("section", { class: "card" }, ui.h("h1", {}, "Earlier copies of your plan"),
-    ui.h("p", { class: "lede" }, "Every time your plan changes, your computer first keeps a copy of how it was. The newest are at the top, and only the most recent ones are kept. If something went wrong, open a copy, see what changed since, and put it back. To keep a copy for good, use Download a copy in Settings."),
+    ui.h("p", { class: "lede" }, "Every time your plan changes, your computer first keeps a copy of how it was."),
+    part(ctx, { id: "about", kind: "item", title: "More about these copies", body: [ui.h("p", { class: "lede" }, "The newest are at the top, and only the most recent ones are kept. If something went wrong, open a copy, see what changed since, and put it back. To keep a copy for good, use Download a copy in Settings.")] }),
     sandbox ? ui.notice("warn", "You are in the sandbox (a pretend plan). The copies listed are your real plan's; putting one back changes only the pretend plan.") : null));
 
   // the sandbox keeps its pretend plan in this browser, so the store is "local" there; the PC may still answer.

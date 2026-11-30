@@ -88,3 +88,36 @@ test("every section of a plan has a name in plain words; a copy the PC sends is 
   const p = emptyPlan();
   assert.equal(asPlan(p), p);
 });
+
+// ---------------------------------------------------------------- the short intro (usability batch uf, track f1)
+const { FakeElement } = await import("../../../qa/fixtures/fake-dom.mjs");
+const vUi = await import("../../../core/ui/dom.js");
+const { render } = await import("./view.js");
+function drawBackups(plan) {
+  const saved = [];
+  const page = new FakeElement("main");
+  render(page, {
+    ui: vUi, plan, route: { group: "system", id: "backups", rest: [], query: {} }, module: { group: "system", id: "backups" },
+    store: { get: () => plan, update: (fn) => saved.push(fn), sandbox: () => false, backend: () => "local" },
+    api: { base: () => "", headers: () => ({}) },
+  });
+  return { page, saved };
+}
+const wordsOf = (n) => (!(n instanceof FakeElement) ? String(n.data ?? n.textContent ?? "") : n.tagName === "STYLE" ? "" : n.childNodes.map(wordsOf).join(" "));
+
+test("S11: the intro's one sentence, the rest in one part \"More about these copies\"; opening it writes nothing to the plan", () => {
+  const plan = familyPlan("2026-11-26"), before = JSON.stringify(plan);
+  const { page, saved } = drawBackups(plan);
+  const card = page.all().find((e) => e.tagName === "SECTION" && wordsOf(e).includes("Earlier copies of your plan"));
+  assert.ok(card, "the intro card");
+  const lede = card.all().find((e) => e.tagName === "P" && e.classList.contains("lede"));
+  assert.equal(lede.textContent, "Every time your plan changes, your computer first keeps a copy of how it was.");
+  const parts = card.all().filter((e) => e.tagName === "DETAILS");
+  assert.equal(parts.length, 1, "one part");
+  assert.equal(parts[0].querySelector(".fold-title").textContent, "More about these copies", "it says what it holds");
+  assert.equal(parts[0].hasAttribute("open"), false, "shut on a first visit");
+  assert.match(wordsOf(parts[0]), /The newest are at the top, and only the most recent ones are kept\. .* use Download a copy in Settings\./, "no word dropped");
+  parts[0].setAttribute("open", ""); parts[0].dispatch("toggle");
+  assert.equal(saved.length, 0);
+  assert.equal(JSON.stringify(plan), before);
+});

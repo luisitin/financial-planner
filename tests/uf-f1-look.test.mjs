@@ -167,3 +167,20 @@ test("item 6: Needs attention keeps its pill on the title's first line; other li
   assert.match(src, /\.al-root \.al-t > \.al-tt \{ flex: 1 1 60%; min-width: 0; \}/);
   assert.match(src, /\.al-root \.al-t > \.pill \{ flex: none;/);
 });
+
+// --------------------------------------------------------------------------------------------------- item 7 (p13-hero-size)
+test("item 7: Backups' long intro keeps one sentence and folds the rest in a named part; the Change log's stays whole", () => {
+  const src = fs.readFileSync(new URL("../modules/system/backups/view.js", import.meta.url), "utf8");
+  // the kit's part (44 px row, a title that says what it holds, remembered on the phone), not a bare "More" of its own
+  assert.match(src, /import \{ part \} from "\.\.\/\.\.\/\.\.\/core\/ui\/more\.js";/);
+  assert.match(src, /ui\.h\("p", \{ class: "lede" \}, "Every time your plan changes, your computer first keeps a copy of how it was\."\),/);
+  assert.match(src, /part\(ctx, \{ id: "about", kind: "item", title: "More about these copies", body: \[ui\.h\("p", \{ class: "lede" \}, "The newest are at the top/);
+  // the card stays the plain one it was (the tinted hero drew the first sentence larger and grey: review P3)
+  assert.match(src, /ui\.h\("section", \{ class: "card" \}, ui\.h\("h1", \{\}, "Earlier copies of your plan"\)/);
+  // the Change log's two sentences stay as they were: a fold would save less than its own row
+  const audit = fs.readFileSync(new URL("../modules/system/audit/view.js", import.meta.url), "utf8");
+  assert.match(audit, /ui\.h\("p", \{ class: "lede" \}, "Each time your plan is saved, your computer keeps a copy of how it was just before\. Putting the copies in order shows what every save changed, newest first\."\)/);
+  // no intro helper of the kit's own beside core/ui/more.js
+  assert.equal(typeof ui.intro, "undefined");
+  assert.doesNotMatch(css, /\.intro-more/);
+});

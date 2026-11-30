@@ -80,3 +80,8 @@ records never breaks it; every section of a plan has a plain name; what counts a
 
 ## Remove with Undo (usability batch ue, track e1, 2026-11-26)
 "Put this copy back" keeps its question (a copy laid over the whole plan): its words already say what happens to the plan as it is now.
+
+## A short intro (usability batch uf, track f1, 2026-11-26)
+The intro card shows its first sentence; the rest of the intro waits in one quiet part, "More about these copies"
+(`part()` of core/ui/more.js, kind "item": a 44 px row that names what it holds), drawn at the size the
+intro had. No words were dropped (p13-hero-size: the intro ran seven lines on a phone, nine at 320 px).

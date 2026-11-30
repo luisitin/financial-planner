@@ -147,6 +147,10 @@ What every page gets from the kit's classes, so a page adds no look of its own f
 - **A status pill is a list's own choice.** The kit draws a `.pill` after the title's words. Needs attention keeps its one
   pill on the title's first line at the right with its own scoped rule (`.al-t`: the title keeps at least 60% of the row,
   the pill drops under it otherwise); a list does that only where its rows carry no state at the right already.
+- **An intro is short on a phone, where folding saves room.** An intro that runs past four lines at 390 px keeps its first
+  sentence in the card as it was drawn and puts the rest in a part (`part()` of core/ui/more.js, kind "item") titled after
+  what it holds ("More about these copies"), the words at their old size, shut on each visit. An
+  intro of two or three lines stays whole: a fold would save less than its own 44 px row (the Change log). Backups does this.
 
 ## The ctx object
 | field | what |

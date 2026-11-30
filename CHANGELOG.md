@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- [design:claude-b] Backups opens with a short intro: one sentence ("Every time your plan changes, your computer first keeps a copy of how it was.") and the rest one tap away under "More about these copies", instead of seven lines on a phone (nine at 320 px); the Change log's two-sentence intro stays as it was.
 - [design:claude-b] Status pills stay on their row: on Needs attention "fix now" and "check" sit at the right of the first line of "Emergency fund is thin" and "About $5,253 of tax to pay in April" (the family's figures), instead of on a line of their own, so each row is a line shorter; other lists (Goals, Debts, Income) keep their pills after the words as before (Needs attention's own choice), and a pill that would leave the words less than 60% of the row drops under them.
 - [design:claude-b] A done step is no longer struck through: on the Build my plan guide "The questions" is grey beside its green tick, as the Monthly check-in already shows a done step, so it reads as done rather than removed.
 - [design:claude-b] Information boxes are quiet now: on Withdrawal order and Roth conversions the lines "The plan assumes you will spend in retirement what you spend today..." and "Social Security already paid, from the Income page: Ruth's Social Security $25,200 a year." are calm grey boxes with a grey edge instead of a blue one, so a stack of them no longer reads like a row of warnings; an answer to a tap in the same box ("Everything in this file is already on file. Nothing to do.") is still plainly a box with dark words.
