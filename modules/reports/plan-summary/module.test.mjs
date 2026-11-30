@@ -157,7 +157,10 @@ test("z2 invariance: the plan summary is e223a42's for every household, but the 
   const { migrate } = await import("../../../core/schema/migrate.js");
   const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
   const T = "2026-11-16";
-  const dig = (x) => crypto.createHash("sha256").update(JSON.stringify(x) ?? "undefined").digest("base64url").slice(0, 22);
+  // (ud/d1, 2026-11-26 and its fix round: the renamed required withdrawal step, the debt guide's first step on Debts and the health
+  // score's name for What to do with spare money read in new words; tests/ud-d1-words-back.mjs puts them back before the digest)
+  const { d1WordsBack } = await import("../../../tests/ud-d1-words-back.mjs");
+  const dig = (x) => crypto.createHash("sha256").update(JSON.stringify(d1WordsBack(x)) ?? "undefined").digest("base64url").slice(0, 22);
   const plans = [];
   const imp = (p) => import(pathToFileURL(path.join(ROOT, p)).href);
   const dir = path.join(ROOT, "qa", "fixtures");

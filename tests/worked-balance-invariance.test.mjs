@@ -48,6 +48,9 @@ async function plans() {
 const ALL = (await plans()).map((x) => ({ ...x, plan: migrate(structuredClone(x.plan)) }));
 const digest = (v) => crypto.createHash("sha256").update(JSON.stringify(v, (k, x) => (x instanceof Map ? [...x] : x instanceof Set ? [...x] : x)) ?? "undefined").digest("base64url").slice(0, 22);
 const { udWordsBack } = await import("./ud-d3-words-back.mjs");
+// (ud/d1, 2026-11-26 and its fix round: the renamed required withdrawal step, the debt guide's first step on Debts and the health
+// score's name for What to do with spare money read in new words; tests/ud-d1-words-back.mjs puts them back before the digest)
+const { d1WordsBack } = await import("./ud-d1-words-back.mjs");
 const run = (fn) => { try { return fn(); } catch (e) { return { threw: e.message }; } };
 const arun = async (fn) => { try { return await fn(); } catch (e) { return { threw: e.message }; } };
 
@@ -108,7 +111,7 @@ test("with none of them, every reader of accounts, the four pages and the writer
   for (const { name, plan } of ALL) {
     const row = {};
     // (ud/d3, 2026-11-26: the check-in's, the Life timeline's and Needs attention's words changed on purpose; put back)
-    for (const [key, fn] of READERS) row[key] = digest(udWordsBack(key, run(() => fn(structuredClone(plan), { today: T })), T));
+    for (const [key, fn] of READERS) row[key] = digest(d1WordsBack(udWordsBack(key, run(() => fn(structuredClone(plan), { today: T })), T)));
     row["page net-worth"] = digest(await arun(async () => (await renderPage(page("balance/net-worth"), plan, T, { computeOf: CO })).text()));
     row["page net-worth add"] = digest(await arun(async () => { const r = await renderPage(page("balance/net-worth"), plan, T, { computeOf: CO, route: { rest: [], query: { add: "checking" } } }); withoutNew(r.root); return r.text(); }));
     row["page update"] = digest(await arun(async () => (await renderPage(page("balance/update"), plan, T, { computeOf: CO })).text()));

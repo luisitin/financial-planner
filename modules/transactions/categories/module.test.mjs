@@ -133,7 +133,10 @@ export async function invarianceDigests(plans = null) {
   const review = await import("../../overview/monthly-review/compute.js");
   const { udWordsBack } = await import("../../../tests/ud-d3-words-back.mjs");
   const annual = await import("../../reports/annual-review/compute.js");
-  const dig = (x) => crypto.createHash("sha256").update(JSON.stringify(x)).digest("base64url").slice(0, 22);
+  // (ud/d1, 2026-11-26 and its fix round: the renamed required withdrawal step, the debt guide's first step on Debts and the health
+  // score's name for What to do with spare money read in new words; tests/ud-d1-words-back.mjs puts them back before the digest)
+  const { d1WordsBack } = await import("../../../tests/ud-d1-words-back.mjs");
+  const dig = (x) => crypto.createHash("sha256").update(JSON.stringify(d1WordsBack(x))).digest("base64url").slice(0, 22);
   const T = "2026-11-13";
   const out = {};
   for (const { name, plan: q, spend } of plans ?? await invariancePlans()) {

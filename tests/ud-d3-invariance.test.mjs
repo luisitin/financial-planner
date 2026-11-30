@@ -12,6 +12,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { d1WordsBack } from "./ud-d1-words-back.mjs";
 
 const HERE = fileURLToPath(new URL("..", import.meta.url));
 const BASE = process.env.UD_D3_BASE ?? path.resolve(HERE, "../../base");
@@ -55,7 +56,8 @@ test("ud/d3: every touched compute gives what it gave before the track, words ta
   assert.ok(list.length > 30, `${list.length} households`);
   let words = 0;
   for (const [name, plan] of list) for (const k of KEYS) {
-    const a = run(now[k], plan), b = run(was[k], plan);
+    // (ud/d1: its words read back on both sides, tests/ud-d1-words-back.mjs)
+    const a = d1WordsBack(run(now[k], plan)), b = d1WordsBack(run(was[k], plan));
     const strip = WORDS[k] ?? ((x) => x);
     if (JSON.stringify(a) !== JSON.stringify(b)) words++;
     assert.equal(JSON.stringify(strip(a)), JSON.stringify(strip(b)), `${name}: ${k} moved outside the words changed on purpose`);

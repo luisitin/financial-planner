@@ -58,7 +58,10 @@ async function plans() {
   return out;
 }
 const ALL = (await plans()).map((x) => ({ ...x, plan: migrate(structuredClone(x.plan)) }));
-const digest = (v) => crypto.createHash("sha256").update(JSON.stringify(v) ?? "undefined").digest("base64url").slice(0, 22);
+// (ud/d1, 2026-11-26 and its fix round: the renamed required withdrawal step, the debt guide's first step on Debts and the health
+// score's name for What to do with spare money read in new words; tests/ud-d1-words-back.mjs puts them back before the digest)
+const { d1WordsBack } = await import("./ud-d1-words-back.mjs");
+const digest = (v) => crypto.createHash("sha256").update(JSON.stringify(d1WordsBack(v)) ?? "undefined").digest("base64url").slice(0, 22);
 const run = (fn) => { try { return fn(); } catch (e) { return { threw: e.message }; } };
 // Whole-app sweep x3 (2026-11-16): for a plan with nothing saved for retirement and nothing going in, the retirement pages add
 // `unknown`, the projection's own "We don't know yet" (retirementUnknown). Without that one field each output is what it was
