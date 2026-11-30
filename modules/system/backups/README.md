@@ -77,3 +77,6 @@ records never breaks it; every section of a plan has a plain name; what counts a
 - Show which records changed (names of accounts or goals), not only how many (the Change log, `system/audit`,
   names them save by save).
 - Download one copy as a file (Settings downloads the plan as it is now).
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+"Put this copy back" keeps its question (a copy laid over the whole plan): its words already say what happens to the plan as it is now.

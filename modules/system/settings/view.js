@@ -106,14 +106,26 @@ export function render(root, ctx) {
     ui.row(
       ui.button("Download a copy", () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(plan, null, 2)], { type: "application/json" })); a.download = `plan-${fmt.today()}.json`; a.click(); dataOut.say("ok", "A copy of your plan is downloading."); }, { class: "secondary" }),
       ui.button("Restore from a copy", () => fileIn.click(), { class: "secondary" }),
-      // through the store: in the sandbox only the pretend plan goes, and the waiting mark goes with the copy it names
-      ui.button("Erase the copy on this device", () => {
+    ),
+    fileIn, dataOut,
+    ui.h("p", { class: "small muted", style: { marginTop: "10px" } }, "Keep a copy anywhere. Restoring replaces this plan with the file."),
+    // erasing is the one thing here an Undo cannot put back: it sits apart from Download, last, under its own small heading; its
+    // words say which plan goes and from where, and the question before it says what is lost (p13-erase-copy). Not folded:
+    // one line and one button are less than a fold is worth (first-view rule S7)
+    ui.h("div", { style: { marginTop: "20px", paddingTop: "12px", borderTop: "1px solid var(--line)" } },
+      ui.h("h3", {}, "Start over"),
+      ui.h("p", { class: "small" }, eraseLead()),
+      ui.row(eraseButton())),
+  ));
+  // through the store: in the sandbox only the pretend plan goes, and the waiting mark goes with the copy it names
+  function eraseButton() {
+    return ui.button(eraseLabel(), () => {
         // the PC sentence only when a PC holds the plan; otherwise this is the only copy (stress test F6, design log 2026-11-06)
         const waiting = store.syncState().pending, onPc = store.backend() === "server";
         const ask = onPc
-          ? (waiting ? "Erase the plan stored on this device? Your latest changes have not reached the PC yet, so they would be lost. The copy on the PC is untouched." : "Erase the plan stored on this device? The copy on the PC is untouched.")
-          : store.sandbox() ? "Erase the pretend plan on this device? Your real plan is not touched."
-          : "Erase your plan from this device? This is the only copy and it cannot be undone. Download a copy first if you may want it back.";
+          ? (waiting ? "Erase your plan from this phone? Your latest changes have not reached your computer yet, so they would be lost. The plan on your computer stays as it is." : "Erase your plan from this phone? The plan on your computer stays as it is, and this phone gets it again next time.")
+          : store.sandbox() ? "Erase the pretend plan from this phone? Your real plan is not touched."
+          : "Erase your plan from this phone? Everything you typed here is deleted and cannot be brought back. Download a copy first if you may want it.";
         if (!ui.confirm(ask)) return;
         try { sessionStorage.setItem("planner.erased", onPc ? "pc" : store.sandbox() ? "sandbox" : "only"); } catch { }
         forgetWriter();  // who last wrote a comment on this phone goes too (the Ledger's "Who is writing" starts on the plan's "Me")
@@ -121,11 +133,16 @@ export function render(root, ctx) {
         forgetLook();    // how this phone looks goes too: amounts show again
         forgetShown();   // how much this phone shows goes too: both ticks and the rows kept open (the sandbox's own in the sandbox)
         store.eraseDevice(); location.reload();
-      }, { class: "danger" }),
-    ),
-    fileIn, dataOut,
-    ui.h("p", { class: "small muted", style: { marginTop: "10px" } }, "A copy is a plain file you can keep anywhere. Restoring replaces what is here with the file."),
-  ));
+    }, { class: "danger" });
+  }
+  // what the row says shut, its one line and its button: which plan goes, from where
+  function eraseLabel() { return store.sandbox() ? "Erase the pretend plan" : "Erase my plan from this phone"; }
+  function eraseLead() {
+    return store.sandbox() ? "This erases only the pretend plan."
+      : store.backend() === "server" ? "The plan on your computer stays as it is."
+      : "Download a copy first: it cannot be brought back.";
+  }
+
   if (pending?.card === "data") {
     if (pending.undo && beforeRestore) {
       // the restore stays until the person leaves; Undo puts the plan back as it was
@@ -140,8 +157,9 @@ export function render(root, ctx) {
     try { p = JSON.parse(await f.text()); } catch { p = null; }
     // a file with the right mark but the wrong shape (a list where a list belongs) is refused too (attack, 2026-11-11)
     if (!p || typeof p !== "object" || Array.isArray(p) || !("schemaVersion" in p) || planShapeProblem(p, emptyPlan())) { dataOut.say("error", "That file is not a copy made by this app. Pick a file you downloaded from this page (it is called plan- and a date, and ends in .json).", false); fileIn.value = ""; return; }
-    const now = counts.length ? ` Your plan as it is now (${counts.slice(0, 3).join(", ")}${counts.length > 3 ? ", and more" : ""}) will be replaced.` : "";
-    if (ui.confirm(`Replace your plan with ${f.name}?${now}`)) {
+    // laying a file over the whole plan keeps its question (an Undo comes after, but only on this page): plain words, what goes
+    const now = counts.length ? ` Everything in your plan now (${counts.slice(0, 3).join(", ")}${counts.length > 3 ? ", and more" : ""}) is replaced by what is in that file.` : "";
+    if (ui.confirm(`Replace your plan with the copy in ${f.name}?${now} You can undo it right after, on this page.`)) {
       beforeRestore = structuredClone(plan);
       pending = { card: "data", kind: "ok", text: `Restored from ${f.name}.`, undo: true };
       dispatchEvent(new Event("planner:erased"));   // typing kept for the plan being replaced goes with it (core/place.js forgetAll)

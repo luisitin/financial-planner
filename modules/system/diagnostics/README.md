@@ -101,3 +101,6 @@ in one plan).
 ## Ideas / not yet
 - A button on the PC's server to run `npm test` and show the result here; checks of the transactions' categories and the
   envelopes' categories against the category list.
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+A fix runs at once (no pop-up): the green line names the fix and what it touched ("Give them labels: done, for Checking and Savings (2 items changed).") with one Undo ("Your plan is back as it was before the fix.").

@@ -67,9 +67,11 @@ export function render(root, ctx) {
     let after = null;
     if (pending.before) { try { after = answerOf(plan, { today: fmt.today() }); } catch { after = null; } }
     const w = pending.before && after ? answerChangeWords(pending.before, after, money) : "";
-    const n = ui.notice("ok", `${pending.text}${pending.review && d.reviewedAt ? ` Reviewed on ${fmt.date(d.reviewedAt)}.` : ""}${w ? ` Your retirement answer: ${w}.` : ""}`);
+    // a reset carries its Undo (no pop-up: ue-e1): it puts every figure back as it was
+    const said = pending;
+    const n = ui.notice("ok", `${said.text}${said.review && d.reviewedAt ? ` Reviewed on ${fmt.date(d.reviewedAt)}.` : ""}${w ? ` Your retirement answer: ${w}.` : ""}`, said.undo ? { undo: said.undo, undone: (r) => { pending = { text: ui.undoneWords(r, "Your own assumptions are back, as before.") }; } } : {});
     out.append(n);
-    if (!w) setTimeout(() => n.remove(), 4000);
+    if (!w && !said.undo) setTimeout(() => n.remove(), 4000);
     pending = null;
   }
   root.append(out);
@@ -180,7 +182,7 @@ export function render(root, ctx) {
   }
   root.append(ui.card("The numbers", form,
     saveLine,
-    ui.h("div", { style: { marginTop: "12px" } }, ui.button("Reset to defaults", () => { if (ui.confirm("Put every assumption back to its default?")) { pending = { text: "Every assumption is back to its default.", review: true, before: d.changedCount || d.healthGrowth ? answerNow() : null }; store.update((p) => { const keep = p.assumptions?.reviewedAt; p.assumptions = Object.fromEntries(ASSUMPTIONS.map((x) => [x.key, x.def])); if (keep) p.assumptions.reviewedAt = keep; }); } }, { class: "secondary" })),
+    ui.h("div", { style: { marginTop: "12px" } }, ui.button("Reset to defaults", () => { const next = { text: "Every assumption is back to its default.", review: true, before: d.changedCount || d.healthGrowth ? answerNow() : null }; pending = next; next.undo = ui.undoable(store, (p) => { const keep = p.assumptions?.reviewedAt; p.assumptions = Object.fromEntries(ASSUMPTIONS.map((x) => [x.key, x.def])); if (keep) p.assumptions.reviewedAt = keep; }); if (!next.undo) pending = { text: "Every assumption was already at its default." }; }, { class: "secondary" })),
   ));
   root.append(ui.h("style", {}, ".as-chips { margin: 6px 0 8px; } .as-forecast { display: block; margin: 0 0 8px; } .as-more { margin-top: 12px; }"));
 

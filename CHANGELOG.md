@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- [design:claude-b] System: Reset to defaults and a Diagnostics fix happen at once with an Undo; Settings' red "Erase the copy on this device" is now "Erase my plan from this phone", moved away from Download under its own small "Start over" heading, and its question says plainly that it cannot be brought back. Restoring a copy keeps its question, in plain words.
 - [design:claude-b] Scenarios, Taxes and the AI sorter: a what-if, a sale, an HSA receipt goes at once with an Undo ("100 VTI removed from this year's sales."); Use age N on Goal seek and File / File all on the AI sorter happen at once, said in green with an Undo that also puts the AI's answers back.
 - [design:claude-b] Retirement: a pension or an annuity goes at once with an Undo ("Lee's state pension removed."); Keep a way of drawing the years and Use this mix save at once with their Undo, and the green line says what else changes.
 - [design:claude-b] Career: shares, a grant, a deferred plan or a job offer goes at once with an Undo ("Northside job removed."), and Use these (business costs from bank lines) writes at once with its Undo; a business expense's own Remove has its Undo too.

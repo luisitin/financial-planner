@@ -208,3 +208,6 @@ does not count in "Changed from defaults", is not part of the form's Save, and c
   title) with the same line ("8 more", "8 more, 1 to save", "8 more, 1 changed"), kept up to date as boxes are typed in.
   Kind `own`: it holds boxes and opening it turns Save into "Save and mark as reviewed", so no switch opens it; the shell
   keeps it for the visit. Nothing else changed; no figure moved. Test: `module.test.mjs` "S11: ...".
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+"Reset to defaults" writes at once (no pop-up); the green line keeps an Undo: "Your own assumptions are back, as before."

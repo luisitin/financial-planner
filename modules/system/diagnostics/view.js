@@ -19,7 +19,8 @@ export function render(page, ctx) {
   const d = compute(plan, { today });
   const root = ui.h("div", { class: "dg-root" }, ui.h("style", {}, STYLE));
   page.append(root);
-  if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
+  // a fix carries its Undo and stays until the next change (no pop-up: ue-e1); other lines go after 4 seconds
+  if (pending) { const said = typeof pending === "string" ? { text: pending } : pending; pending = null; const n = ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: (r) => { pending = ui.undoneWords(r, "Your plan is back as it was before the fix."); } } : {}); root.append(n); if (!said.undo) setTimeout(() => n.remove(), 4000); }
 
   const pill = (kind, text) => ui.h("span", { class: `pill ${kind}` }, text);
   const titleOf = (key) => modules?.get?.(key)?.title ?? key;
@@ -55,9 +56,11 @@ export function render(page, ctx) {
     x.names ? ui.h("div", { class: "rec-sub" }, x.names) : null,
     ui.h("div", { class: "rec-foot" }, ui.h("span", { class: "rec-actions" },
       x.fix ? ui.button(x.fix.label, () => {
-        const k = x.changes ?? x.count;
-        if (!ui.confirm(`${x.fix.label}? This changes ${k === 1 ? "1 item" : `${k} items`} in your plan.`)) return;
-        store.update((q) => { const n = applyFix(q, x.key); pending = `Fixed: ${n === 1 ? "1 item" : `${n} items`} changed.`; });
+        // at once, with an Undo (no pop-up: ue-e1): the green line says how many items it changed
+        let text = "";
+        // the line names the fix and what it touched, not only a count (e1-P8)
+        const undo = ui.undoable(store, (q) => { const n = applyFix(q, x.key); text = `${x.fix.label}: done${x.names ? `, for ${x.names}` : ""} (${n === 1 ? "1 item" : `${n} items`} changed).`; });
+        pending = undo ? { text, undo } : "Nothing needed changing.";
       }, { class: "small" }) : null,
       x.page ? open(x.page) : null))))));
   if (!(empty && !d.issues.length)) root.append(problems);
