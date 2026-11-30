@@ -9,14 +9,14 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-11-30 17:20 UTC (newest)
+**Update 2026-11-30 17:50 UTC (newest)
 
 BATCH uf IS COMPLETE AND LIVE (three landings today). BATCH ug (two single-page fixes) IS CLAIMED AND IN WORK.
 uf f1 The shared look = 47dd369 (10:08 AM CST; 8 commits + notes; 192,750 tests).
 uf f3 pages = 05b262a (10:43 AM CST; 7 commits + notes; 192,767 tests): Order of returns, How long to plan
 for, Financial independence, Performance, Rebalance, Goal prioritizer.
 uf f4 Forecast and Bills count each regular payment the same way = d181350 (11:15 AM CST; 1 commit + notes; 192,785
-tests). main = branch = d181350. The uf row is gone from the Claims table; the f4 notes commit added the
+tests). main = branch = 94c4294 after ug g1 (below). The uf row is gone from the Claims table; the f4 notes commit added the
 row of batch ug.
 
 How uf ended: the round of critics, fixes and re-checks cost 74% of a short window (planned 60%). f1
@@ -41,9 +41,11 @@ tip's short hash). The check returns readyToLand; land only then.
 
 BATCH ug (Claims row "usability review, batch ug: ..." with two parts):
   g1 "The right account before a bank file is read in" (finding p11-import-account-guess; modules/
-     transactions/import, reconcile, statements): BEING BUILT since 16:45 UTC (run wf_04ad88b8-65d, args {"key": "g1"}; worktree base 05b262a). If the run died, check git status in the worktree before a resume.
+     transactions/import, reconcile, statements): LANDED = 94c4294 (11:46 AM CST; 1 commit + notes; 192,796 tests; live-check OK). The check found two small things, left: the
+     turned-off button shows a count before an account is picked; the ledger's own add and edit form still starts on the plan's first account.
   g2 "Withholding check says the answer in one sentence" (finding p9-withholding-hero-wall;
-     modules/taxes/withholding, words and layout only): NOT STARTED. Start it when the short window is new (after 19:10 UTC) and the higher weekly meter is under 97%.
+     modules/taxes/withholding, words and layout only): NOT STARTED; worktree $SP/uxb/ug/g2/wt is made at 94c4294 and $SP/uxb/ux-lean-batch-ug.js has that base. Start: Workflow({scriptPath: that file, args: {"key": "g2"}})
+     when the short window is new (after 19:10 UTC) and the higher weekly meter is under 98%. Landing scripts: $SP/land-ug-run.sh (UG_BASE=<track base> in the environment) and a note script like $SP/land-ug-g1-note.py.
 Landing a ug track: write $SP/land-ug-<key>-note.py like $SP/land-uf-f4-note.py (it execs
 $SP/land-uf4-note-common.py: set BASE there to the track's base, the path uxb/uf to uxb/ug, and the mark
 " UTC | usability review, batch uf: " to "batch ug: "), copy $SP/land-uf4-run.sh with the same three
@@ -52,8 +54,8 @@ The owner's earlier choices on those pages that must stand: DESIGN_LOG 2026-09-1
 first, columns behind "Columns worked out for you. Change them", the "Choose the file" button) and
 2026-09-15 "Statement reader" (two buttons, the action disabled until a file is picked).
 
-USAGE at 16:43 UTC: short window 85% (resets 19:10 UTC), week 86%, the second weekly meter
-(seven_day_overage_included) 95%. The owner's rule is to work to 99% of the week; the lead plans against
+USAGE at 17:19 UTC: short window 92% (resets 19:10 UTC), week 87%, the second weekly meter
+(seven_day_overage_included) 96%. The owner's rule is to work to 99% of the week; the lead plans against
 the higher meter. One lean job moves it about 1 point. At about 98% on the higher meter: land what is
 ready, refresh these notes, publish the pipeline page, write the owner the prompt, and stop. The week
 resets Sun 6 Dec 08:00 UTC.

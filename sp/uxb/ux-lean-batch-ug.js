@@ -21,7 +21,7 @@ WHAT TO BUILD
 No figure the app works out changes: the readers of bank files (their compute) give the same rows for the same file and account as before; prove it with an invariance test across the importer fixtures.`,
   },
   g2: {
-    base: 'TIP', ports: '9750 to 9759', files: 'modules/taxes/withholding/** plus new tests',
+    base: '94c4294', ports: '9750 to 9759', files: 'modules/taxes/withholding/** plus new tests',
     what: `FINDING p9-withholding-hero-wall (severity 4; read it in full in ${SP}/uxr/r1/p9/findings.md and result.json, pictures ${SP}/uxr/r1/p9/shots/family-withholding.png and s320-withholding.png). The first card of Withholding check (taxes/withholding) is a wall of about 110 words with form jargon and three buttons. For the invented family it reads: "Ask for $2,627 more per paycheck on Ana's W-4 (Step 4(c), "extra withholding") for the 2 paychecks left this year; that clears it. In January 2027, change the extra to about $203 a paycheck: a W-4 stays until you change it." then two grey paragraphs and the buttons "Get a new W-4 form", "Type your pay stub figure", "Print what to write". At 320 px the card fills the whole screen.
 
 WHAT TO BUILD (words and layout only; modules/taxes/withholding/compute.js must not change)

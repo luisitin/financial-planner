@@ -1,6 +1,6 @@
-# Manifest (2026-11-30 17:17 UTC)
+# Manifest (2026-11-30 17:47 UTC)
 
-Shared branch tip when this was made: d181350; main: d181350
+Shared branch tip when this was made: 94c4294; main: 94c4294
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
@@ -364,6 +364,14 @@ files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
 tree: 6e7b-4214-705a-a0b4-c687-aa4e-d39e-9030-e63b-7c5a
   ddd86b0 Import, Read a statement, Check a statement: never put a bank file on an account the person did not choose
 
+### code/uxb/ug/g2/wt
+worktree: $SP/uxb/ug/g2/wt
+base (a commit on the shared branch): 94c4294
+head when packaged: 94c4294
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 58c1-393c-eb6f-7a89-ceea-b789-0634-63b1-ed75-a865
+
 ### code/w1/build-forms
 worktree: $SP/w1/build-forms
 base (a commit on the shared branch): ee09f6e
@@ -612,6 +620,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/uf/f4/wt/commits/0001-Forecast-counts-a-regular-payment-once-as-Bills-does.patch
 - code/uxb/ug/g1/wt/BASE.txt
 - code/uxb/ug/g1/wt/commits/0001-Import-Read-a-statement-Check-a-statement-never-put-.patch
+- code/uxb/ug/g2/wt/BASE.txt
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
 - code/w1/build-place/BASE.txt
@@ -750,6 +759,9 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/land-uf-run.sh
 - sp/land-uf4-note-common.py
 - sp/land-uf4-run.sh
+- sp/land-ug-g1-note.py
+- sp/land-ug-note-common.py
+- sp/land-ug-run.sh
 - sp/mg/union-conflict.py
 - sp/opt/c1-smoke.mjs
 - sp/opt/c1.md
@@ -1021,6 +1033,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/uf/f4/check.md
 - sp/uxb/uf/f4/design-log.md
 - sp/uxb/uf/f4/fix.md
+- sp/uxb/ug-args.json
 - sp/uxb/ug/g1/build.md
 - sp/uxb/ug/g1/check.md
 - sp/uxb/ug/g1/design-log.md
