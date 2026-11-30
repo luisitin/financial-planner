@@ -1,14 +1,14 @@
 worktree: $SP/uxb/uf/f3/wt
 base (a commit on the shared branch): b6bfb65
-head when packaged: 003f7db
+head when packaged: 9c510b4
 commits above base: 8 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 5bf7-412b-187b-e570-e1b3-1a38-acde-92b8-fc71-6634
-  003f7db Rebalance: the new-money row is titled in four words
-  2061348 Goal prioritizer says what is true today and what the amounts would do
-  8344846 Rebalance gives the answer first, with its trades right under it
-  b643da1 Performance names the account its rate is about
-  5a9dd7a Financial independence names who keeps working, in two short lines, with no blank band
-  f37c7b0 How long to plan for says one true sentence and the plan's end once
-  2516730 Order of returns leads with what the household's own runs show
-  2d441eb Forecast counts a regular payment once, as Bills does
+tree: 97b2-6a03-25c3-1e1b-c58f-8329-8df2-9cdf-25fd-01fa
+  9c510b4 Rebalance: the new-money row is titled in four words
+  f3db0d8 Goal prioritizer says what is true today and what the amounts would do
+  7d74ac8 Rebalance gives the answer first, with its trades right under it
+  1ed5312 Performance names the account its rate is about
+  29ddbf5 Financial independence names who keeps working, in two short lines, with no blank band
+  989a399 How long to plan for says one true sentence and the plan's end once
+  920d222 Order of returns leads with what the household's own runs show
+  b4e7175 Forecast counts a regular payment once, as Bills does

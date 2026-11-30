@@ -1,15 +1,16 @@
-From 2061348 Mon Sep 17 00:00:00 2001
+From f3db0d8 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 12:30:19 +0000
 Subject: [PATCH 7/8] Goal prioritizer says what is true today and what the
  amounts would do
 
-A one-sentence answer from compute ("Every goal can arrive on time" / "All 4
-get less than they need today; with the amounts below, all arrive on time."
-for the invented family); each goal reads "behind today" in amber before "on
+An answer from compute that says today first ("All 4 goals are behind today" /
+"These amounts get every one there on time." (what is left, $1,548 a month, is the tile beside it) for
+the invented family, with "Use these amounts" right under it; each outcome that is
+not zero named when money is short, a passed date said first); each goal reads "behind today" in amber before "on
 time with this amount" in green; the tiles read "You can put toward goals" and
 "Left after every goal". The hand-written fold becomes "Set my own numbers"
-(core/ui/more.js) with how the amounts are chosen. "Use these amounts" keeps
+(core/ui/more.js), and how the amounts are chosen is How this is worked out. "Use these amounts" keeps
 its green line and Undo. Words only: no compute. First-view money figures for
 the worst household 15 -> 14 (counts file lowered).
 
@@ -17,51 +18,64 @@ Agent: claude-b
 Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
- CHANGELOG.md                              |  1 +
- modules/goals/prioritizer/README.md       | 12 +++++
- modules/goals/prioritizer/module.test.mjs | 23 ++++++++++
- modules/goals/prioritizer/view.js         | 55 ++++++++++++++++++-----
- tests/first-view.known.json               |  2 +-
- tests/uf-f3-round2.test.mjs               | 42 +++++++++++++++++
- 6 files changed, 123 insertions(+), 12 deletions(-)
+ CHANGELOG.md                              |   1 +
+ modules/goals/prioritizer/README.md       |  25 +++++
+ modules/goals/prioritizer/module.test.mjs |  24 +++++
+ modules/goals/prioritizer/view.js         | 122 ++++++++++++++++++----
+ tests/first-view.known.json               |   2 +-
+ tests/uf-f3-round2.test.mjs               | 101 ++++++++++++++++++
+ 6 files changed, 253 insertions(+), 22 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 649a364..f93017a 100644
+index ec84312..00a8c80 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
  # Changelog
  
  ## Unreleased
-+- [design:claude-b] Goal prioritizer says what is true today and what the suggested amounts would do: for the invented family "Every goal can arrive on time. All 4 get less than they need today; with the amounts below, all arrive on time.", and each goal reads "behind today" in amber before "on time with this amount (6/30/2027)" in green, instead of a green "on time" beside "gets $400 now".
- - [design:claude-b] Rebalance gives the answer first: for the invented investor household "4 kinds of investment are off target. Moving $179,850 fixes it, all in accounts where a sale costs no tax.", the trades right under it, and the new-money box one quiet tap away ("I have new money to invest"), saved at once with an Undo.
- - [design:claude-b] Performance names the account its rate is about: for the invented investor household the title is "Brokerage: +15.0% a year" and the first line says "Only Brokerage counts here: it holds 16% of your investments", instead of a bare "+15.0% a year" that read as all of it.
- - [design:claude-b] Financial independence says who keeps working in its answer: "Pat could stop work now, with Lee working until 65", then two short lines ("You would have about $556,100 now" and what Social Security pays); the blank band under the answer is gone and how it is worked out is one quiet tap away.
++- [design:claude-b] Goal prioritizer says what is true today first, then what the suggested amounts would do: for the invented family "All 4 goals are behind today. These amounts get every one there on time." with "Use these amounts" right under it; when the money is short it names each outcome ("1 arrives on time, 1 arrives late and 2 get nothing"), a goal whose date has passed is said first, and each goal reads "behind today" in amber before "on time with this amount (6/30/2027)" in green, instead of a green "on time" beside "gets $400 now".
+ - [design:claude-b] Rebalance gives the answer first: for the invented investor household "4 kinds of investment are off target. Moving $179,850 fixes it, all in accounts where a sale costs no tax.", what is left out said just above the trades and the trades right under it; with enough new money the trades are what it buys and the full rebalance is one quiet row; the new-money box is one quiet tap away ("New money to invest"), saved at once with an Undo.
+ - [design:claude-b] Performance names the account its rate is about: for the invented investor household the title is "Brokerage: +15.0% a year" and the first line says "Only Brokerage is measured: it holds 16% of your investments; your other 3 accounts need one more saved balance", with the button that fixes it, instead of a bare "+15.0% a year" that read as all of it and a notice repeating the accounts left out.
+ - [design:claude-b] Financial independence says who keeps working as the answer's condition: "Pat could stop work now if Lee works until 65", then two short lines ("You have about $556,100 today" and what Social Security pays); the blank band under the answer is gone, the buttons come with the answer so nothing moves under a thumb, and how it is worked out is one quiet tap away.
 diff --git a/modules/goals/prioritizer/README.md b/modules/goals/prioritizer/README.md
-index 00855ec..3c37549 100644
+index 00855ec..f031b4f 100644
 --- a/modules/goals/prioritizer/README.md
 +++ b/modules/goals/prioritizer/README.md
-@@ -39,3 +39,15 @@ its amount if less is needed." ("mark it done" was said where no button does it)
+@@ -39,3 +39,28 @@ its amount if less is needed." ("mark it done" was said where no button does it)
  "Use these amounts" writes at once (no pop-up); the green line names what changed ("Monthly amounts set on 3 goals: Replace Bo's car $200 to $350, ...") and keeps "Put back my amounts".
  
  Use these amounts (e1-P4, e1-P7): the kit's green line with its Undo inside it, brought into view; Undo puts every amount back exactly (a blank stays blank): "Your own monthly amounts are back."
 +
 +## Today, then with these amounts (2026-11-30, usability batch uf, item p5-prioritizer-on-time)
-+The page opens on a one-sentence answer from compute (view.js `answerOf`): "Every goal can arrive on time" / "All 4 get
-+less than they need today; with the amounts below, all arrive on time." (the invented family), "Your goals are on track"
-+when every goal already gets what it needs, "Not every goal can arrive on time" with how many do when the money is short,
-+and "Your goals have no dates yet". Each row says what is true today first, in amber when the goal gets less than it
-+needs now ("behind today"), then what the amount on the right does ("on time with this amount (6/30/2027)" in green;
-+"2 years late with this amount" in amber; "nothing left for it" in red) (`rowStates`). The tiles read "You can put
-+toward goals" and "Left after every goal" (or "Short of what they need"). The card is "The amounts we suggest"; "Use
-+these amounts" acts at once with the kit's green line and Undo, as batch ue made it. How the amounts are chosen and the
-+money-for-goals box sit in one quiet part, "Set my own numbers" (core/ui/more.js; it was a hand-written fold), which
-+opens with "Saved. <the answer>." after its Save. Test: tests/uf-f3-round2.test.mjs, module.test.mjs S11.
++The page opens on an answer from compute (view.js `answerOf(d, money)`): the title says what is true today, the sentence
++what the amounts below would do, and the one filled button, "Use these amounts", stands under it in the same card (fix P7:
++"Every goal can arrive on time" was the headline while all four were behind, and the button sat below the first screen).
++- every goal already gets what it needs: "Your goals are on track" / "All 4 already get what they need to arrive on time."
++- behind today, the amounts fix it: "All 4 goals are behind today" (one: "Your goal is behind today"; two: "Both goals ...";
++  some: "1 of your 2 goals is behind today") / "These amounts get every one there on time." (what is left, $1,548 a month, is the tile beside it)
++- not enough: "Not every goal can arrive on time" / "With the amounts below, 1 arrives on time, 1 arrives late and 2 get
++  nothing." (fix P3: three outcomes counted, on time, late and nothing left, and each that is not zero named; it said "the
++  rest arrive late" while two got $0); one goal: "Your goal cannot arrive on time" / "There is nothing left for it." (it
++  said "There is not enough for all of them ... it arrives late" for one goal at $0)
++- a goal whose date has passed is said first: "Japan trip's date has passed" / "$6,800 is still to go for it: give it
++  a new date on Goals, or lower its amount if less is needed. For the other 3 goals, ..." (it was never counted, so the page said "Every goal can arrive on time"
++  or, alone, "Your goals have no dates yet"); several: "2 goals' dates have passed"
++- no dates: "Your goals have no dates yet" (one: "Your goal has no date yet ... Give it a date on Goals").
++Each row says what is true today first, in amber when the goal gets less than it needs now ("behind today"), then what
++the amount on the right does ("on time with this amount (6/30/2027)" in green; "2 years late with this amount" in amber;
++"nothing left for it" in red) (`rowStates`). The tiles read "You can put toward goals" and "Left after every goal" (or
++"Short of what they need", "... it needs" for one goal). The card is "The amounts we suggest", with a "Goals" link; "Use
++these amounts" acts at once with the kit's green line and Undo, as batch ue made it. Two quiet rows follow
++(core/ui/more.js): "Set my own numbers", the money-for-goals box with an outlined Save (it opens with "Saved. <the
++answer>." after its Save), and "How this is worked out": must-haves first, then wants, then nice-to-haves, the nearest
++date first within each (fix P11: it was filed under "Set my own numbers", and its Save was a second filled button).
++Test: tests/uf-f3-round2.test.mjs (every invented household and the critic's three cases), module.test.mjs S11.
 diff --git a/modules/goals/prioritizer/module.test.mjs b/modules/goals/prioritizer/module.test.mjs
-index bb2b060..e02e2d9 100644
+index bb2b060..4c631ba 100644
 --- a/modules/goals/prioritizer/module.test.mjs
 +++ b/modules/goals/prioritizer/module.test.mjs
-@@ -67,3 +67,26 @@ test("round 8 review UX 4: a goal whose date has passed says what Goals can do,
+@@ -67,3 +67,27 @@ test("round 8 review UX 4: a goal whose date has passed says what Goals can do,
    assert.match(text, /Boat: its date has passed, with \$8,000 still to go\. Set a new date for it on Goals, or lower its amount if less is needed\./);
    assert.doesNotMatch(text, /mark it done/);
  });
@@ -77,19 +91,20 @@ index bb2b060..e02e2d9 100644
 +    store: { get: () => P.plan, update: (fn) => { const d = structuredClone(P.plan); fn(d); P.plan = d; } }, redraw: P.draw }); };
 +  P.draw();
 +  const parts = () => P.root.all().filter((e) => e.tagName === "DETAILS" && e.dataset.part).map((e) => [e.dataset.part, e.hasAttribute("open")]);
-+  assert.deepEqual(parts(), [["amount", false]]);
++  // (uf-f3 fix P11: how the amounts are chosen is its own quiet row, How this is worked out)
++  assert.deepEqual(parts(), [["amount", false], ["how", false]]);
 +  const form = P.root.all().find((e) => e.tagName === "FORM" && e.querySelector('[name="available"]'));
 +  form.querySelector('[name="available"]').value = "1000"; form.dispatch("submit");
 +  P.draw();
 +  assert.equal(P.plan.whatIfs.prioritizer.available, 1000);
-+  assert.deepEqual(parts(), [["amount", true]]);
++  assert.deepEqual(parts(), [["amount", true], ["how", false]]);
 +  const d = compute(P.plan, { today: TODAY });
 +  assert.match(textOf(P.root.all().find((e) => e.tagName === "DETAILS")), new RegExp(`Saved\\. ${answerOf(d).title}\\.`));
 +  P.draw();
-+  assert.deepEqual(parts(), [["amount", false]], "the next draw: shut, as the page draws it");
++  assert.deepEqual(parts(), [["amount", false], ["how", false]], "the next draw: shut, as the page draws it");
 +});
 diff --git a/modules/goals/prioritizer/view.js b/modules/goals/prioritizer/view.js
-index 283c3fa..17c79f4 100644
+index 283c3fa..a09a849 100644
 --- a/modules/goals/prioritizer/view.js
 +++ b/modules/goals/prioritizer/view.js
 @@ -3,8 +3,10 @@
@@ -103,17 +118,27 @@ index 283c3fa..17c79f4 100644
  
  const STYLE = `
  .gp-root .gp-list { list-style: none; margin: 0; padding: 0; }
-@@ -49,18 +51,22 @@ export function render(page, ctx) {
+@@ -49,42 +51,120 @@ export function render(page, ctx) {
        ui.row(ui.h("a", { class: "btn", href: "#/goals/goals" }, "Add your goals"))));
      return;
    }
-+  const said0 = answerOf(d);
-+  root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, said0.title), ui.h("p", { class: "lede" }, said0.lede)));
++  const said0 = answerOf(d, money);
++  // the one filled button stands in the answer, under the move it makes (uf-f3 fix P7: it sat below the first screen)
++  const changes = d.rows.filter((r) => Math.round(r.allocated) !== Math.round(r.current));
++  const useRow = changes.length ? ui.h("div", {}, usedNote, ui.row(ui.button("Use these amounts", () => {
++    const names = changes.slice(0, 3).map((r) => `${r.name} ${money(r.current)} to ${money(r.allocated)}`).join(", ") + (changes.length > 3 ? `, and ${changes.length - 3} more` : "");
++    // one change the kit's Undo takes back exactly (a blank amount comes back blank, not $0)
++    const said = { used: true, text: `Monthly amounts set on ${changes.length} goal${changes.length === 1 ? "" : "s"}: ${names}.`, undo: null };
++    pending = said;
++    said.undo = ui.undoable(store, (p) => { for (const r of d.rows) { const g = (p.goals ?? []).find((y) => y.id === r.id); if (g) g.monthly = Math.round(r.allocated); } });
++  }))) : null;
++  root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, said0.title), ui.h("p", { class: "lede" }, said0.lede), useRow));
++  const one = d.rows.filter((r) => !r.noDate).length === 1;
    root.append(ui.card(null, ui.row(
 -    ui.stat("For goals each month", money(d.available), d.override !== null ? "set by you" : "left after tax, spending and retirement saving"),
 -    ui.stat(d.short > 0 ? "Short of what they need" : "Left over", money(d.short > 0 ? d.short : d.leftover), d.short > 0 ? "some goals arrive late" : "every dated goal on time"),
 +    ui.stat("You can put toward goals", money(d.available), d.override !== null ? "a month, set by you" : "a month, after tax, spending and saving"),
-+    ui.stat(d.short > 0 ? "Short of what they need" : "Left after every goal", money(d.short > 0 ? d.short : d.leftover), "a month"),
++    ui.stat(d.short > 0 ? (one ? "Short of what it needs" : "Short of what they need") : "Left after every goal", money(d.short > 0 ? d.short : d.leftover), "a month"),
    )));
  
    const list = ui.h("ul", { class: "gp-list" }, d.rows.map((r) => {
@@ -131,11 +156,20 @@ index 283c3fa..17c79f4 100644
      // at once (no pop-up: p5-remove-native-confirm); the green line names what changed, and its Undo puts your own amounts
      // back (x-4: one tap rewrote every goal's "Putting in each month" with no way back); once they match, a sentence instead
      // of the button
-@@ -75,16 +81,43 @@ export function render(page, ctx) {
-         said.undo = ui.undoable(store, (p) => { for (const r of d.rows) { const g = (p.goals ?? []).find((y) => y.id === r.id); if (g) g.monthly = Math.round(r.allocated); } });
-       }), ui.h("a", { class: "btn secondary", href: "#/goals/goals" }, "Goals")));
-     })(),
+-    (() => {
+-      const changes = d.rows.filter((r) => Math.round(r.allocated) !== Math.round(r.current));
+-      if (!changes.length) return ui.h("div", {}, usedNote, ui.h("p", { class: "muted small" }, "Your goals already use these amounts."), ui.row(ui.h("a", { class: "btn secondary", href: "#/goals/goals" }, "Goals")));
+-      return ui.h("div", {}, usedNote, ui.row(ui.button("Use these amounts", () => {
+-        const names = changes.slice(0, 3).map((r) => `${r.name} ${money(r.current)} to ${money(r.allocated)}`).join(", ") + (changes.length > 3 ? `, and ${changes.length - 3} more` : "");
+-        // one change the kit's Undo takes back exactly (a blank amount comes back blank, not $0)
+-        const said = { used: true, text: `Monthly amounts set on ${changes.length} goal${changes.length === 1 ? "" : "s"}: ${names}.`, undo: null };
+-        pending = said;
+-        said.undo = ui.undoable(store, (p) => { for (const r of d.rows) { const g = (p.goals ?? []).find((y) => y.id === r.id); if (g) g.monthly = Math.round(r.allocated); } });
+-      }), ui.h("a", { class: "btn secondary", href: "#/goals/goals" }, "Goals")));
+-    })(),
 -    d.leftover > 0 ? ui.h("p", { class: "muted small" }, `${money(d.leftover)} a month is left after every goal. ${nbaTitle} (below) says where it does the most good.`) : null,
++    d.rows.length && !changes.length ? ui.h("div", {}, usedNote, ui.h("p", { class: "muted small" }, d.rows.length === 1 ? "Your goal already uses this amount." : "Your goals already use these amounts.")) : null,
++    d.rows.length ? ui.row(ui.h("a", { class: "btn secondary", href: "#/goals/goals" }, "Goals")) : null,
      // a date that has passed: due now, not shared out (round 8 item 18)
      // (review UX 4: "mark it done" was said where no button does it)
      ...(d.pastDue ?? []).map((x) => ui.h("p", { class: "small" }, `${x.name}: its date has passed, with ${money(x.dueNow)} still to go. Set a new date for it on Goals, or lower its amount if less is needed.`))));
@@ -144,33 +178,78 @@ index 283c3fa..17c79f4 100644
 -  root.append(ui.h("details", { class: "card fold fold-card" }, ui.h("summary", {}, ui.h("h2", {}, "How much for goals"), ui.h("span", { class: "fold-status" }, d.override !== null ? "set by you" : "from your plan"), ui.h("span", { class: "fold-chev" }, "›")),
 -    ui.form([{ key: "available", label: "Money for goals a month", type: "money", min: 0, help: d.fromPlan !== null ? `leave blank to use your plan's ${money(d.fromPlan)}` : "leave blank to use what your plan has left each month" }], { available: s.available ?? "" }, (v) => {
 -      pending = "Saved.";
--      store.update((p) => { p.whatIfs = p.whatIfs ?? {}; p.whatIfs.prioritizer = { available: v.available ?? null }; });
--    }, { submitLabel: "Save" })));
 +  const savedHere = savedAmount; savedAmount = false;
 +  root.append(ui.h("div", {}, parts(ctx,
 +    { id: "amount", kind: "own", says: d.override !== null ? "set by you" : "from your plan", open: savedHere ? true : undefined, holds: ["available"],
 +      body: [
-+        savedHere ? ui.notice("ok", `Saved. ${answerOf(d).title}.`) : null,
-+        ui.h("p", { class: "muted small" }, `How the amounts are chosen: must-haves first, then wants, then nice-to-haves; the nearest date first within each. Each gets what it needs to arrive on time while the money lasts.${d.leftover > 0 ? ` What is left after every goal: ${nbaTitle} (More on this) says where it does the most good.` : ""}`),
-+        ui.form([{ key: "available", label: "Money for goals a month", type: "money", min: 0, help: d.fromPlan !== null ? `leave blank to use your plan's ${money(d.fromPlan)}` : "leave blank to use what your plan has left each month" }], { available: s.available ?? "" }, (v) => {
-+          savedAmount = true;
-+          store.update((p) => { p.whatIfs = p.whatIfs ?? {}; p.whatIfs.prioritizer = { available: v.available ?? null }; });
-+        }, { submitLabel: "Save" }),
-+      ] })));
++        savedHere ? ui.notice("ok", `Saved. ${answerOf(d, money).title}.`) : null,
++        ui.h("p", { class: "muted small" }, "Your plan leaves this much for goals each month: pay after tax, less spending and retirement saving. Type another amount to see how the goals would share it; leave it blank to go back to your plan's."),
++        ownForm(),
++      ] },
++    { id: "how", kind: "how", body: () => [ui.h("p", { class: "muted small" }, `How the amounts are chosen: must-haves first, then wants, then nice-to-haves; the nearest date first within each. Each gets what it needs to arrive on time while the money lasts, and a goal with no date gets what is left, up to a year's worth.${d.leftover > 0 ? ` What is left after every goal: ${nbaTitle} (More on this) says where it does the most good.` : ""}`)] })));
++  // outlined: the box is optional and the answer's own button is filled (uf-f3 fix P11: two filled buttons with it open)
++  function ownForm() {
++    const f = ui.form([{ key: "available", label: "Money for goals a month", type: "money", min: 0, help: d.fromPlan !== null ? `leave blank to use your plan's ${money(d.fromPlan)}` : "leave blank to use what your plan has left each month" }], { available: s.available ?? "" }, (v) => {
++      savedAmount = true;
+       store.update((p) => { p.whatIfs = p.whatIfs ?? {}; p.whatIfs.prioritizer = { available: v.available ?? null }; });
+-    }, { submitLabel: "Save" })));
++    }, { submitLabel: "Save" });
++    f?.querySelector?.('[type="submit"]')?.classList?.add("secondary");
++    return f;
++  }
    root.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/overview/next-best-action" }, nbaTitle), ui.h("a", { class: "btn secondary", href: "#/cashflow/expenses" }, "Expenses"))));
  }
 +
-+/** The page's answer, true to compute: today first, then what the amounts below do (p5-prioritizer-on-time). */
-+export function answerOf(d) {
++/**
++ * The page's answer, true to compute (p5-prioritizer-on-time; uf-f3 fixes P3, P7): the title says what is true today, the
++ * sentence what the amounts below would do. It counts three outcomes among the goals with a date ahead (on time, late,
++ * nothing left) and names each that is not zero; a goal whose date has passed is said first and is never counted under
++ * "every goal" or "no dates"; one goal is spoken of as one. `money` formats the figure left over or still to go.
++ */
++export function answerOf(d, money = (n) => `$${Math.round(n).toLocaleString("en-US")}`) {
 +  const dated = d.rows.filter((r) => !r.noDate);
-+  const n = dated.length;
++  const n = dated.length, undated = d.rows.length - n;
 +  const behind = dated.filter((r) => r.current < (r.needed ?? 0) - 0.5).length;
 +  const onTime = dated.filter((r) => r.onTime).length;
++  const nothing = dated.filter((r) => !r.onTime && r.allocated <= 0.5).length;
++  const late = n - onTime - nothing;
++  const past = d.pastDue ?? [];
 +  const goals = (k) => `${k} goal${k === 1 ? "" : "s"}`;
-+  if (!n) return { title: "Your goals have no dates yet", lede: "The money for goals goes to them in order of what matters most. Give a goal a date on Goals to see whether it arrives on time." };
-+  if (onTime === n && !behind) return { title: n === 1 ? "Your goal is on track" : "Your goals are on track", lede: n === 1 ? "It already gets what it needs to arrive on time." : `All ${n} already get what they need to arrive on time.` };
-+  if (onTime === n) return { title: n === 1 ? "Your goal can arrive on time" : "Every goal can arrive on time", lede: `${n === 1 ? "It gets" : behind === n ? `All ${n} get` : `${behind} of your ${goals(n)} ${behind === 1 ? "gets" : "get"}`} less than ${n === 1 || behind === 1 ? "it needs" : "they need"} today; with the amounts below, ${n === 1 ? "it arrives" : "all arrive"} on time.` };
-+  return { title: n === 1 ? "Your goal cannot arrive on time" : "Not every goal can arrive on time", lede: `There is not enough for all of them. With the amounts below, ${onTime ? `${onTime} of ${goals(n)} ${onTime === 1 ? "arrives" : "arrive"} on time and the rest arrive late` : n === 1 ? "it arrives late" : "none arrives on time"}.` };
++  // a passed date, said first: what is true today
++  // (the title names it; the sentence says what is left and what to do, not the title again)
++  const pastWords = !past.length ? "" : past.length === 1
++    ? `${money(past[0].dueNow)} is still to go for it: give it a new date on Goals, or lower its amount if less is needed.`
++    : `${money(past.reduce((t, x) => t + (Number(x.dueNow) || 0), 0))} is still to go for them: give them new dates on Goals, or lower their amounts.`;
++  // (what is left over is the tile beside the answer, not said again in the sentence: a figure is said once)
++  const others = past.length ? (n === 1 ? "the other goal" : `the other ${goals(n)}`) : "";
++  // what the amounts below do, every outcome that is not zero named
++  const outcome = () => {
++    if (n === 1) { const r = dated[0]; return r.onTime ? `this amount gets it there on time` : r.allocated <= 0.5 ? "there is nothing left for it" : "with the amount below, it arrives late"; }
++    const said = [onTime ? `${onTime} ${onTime === 1 ? "arrives" : "arrive"} on time` : null, late ? `${late} ${late === 1 ? "arrives" : "arrive"} late` : null, nothing ? `${nothing} ${nothing === 1 ? "gets" : "get"} nothing` : null].filter(Boolean);
++    return `with the amounts below, ${said.length > 1 ? `${said.slice(0, -1).join(", ")} and ${said.at(-1)}` : said[0]}`;
++  };
++  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
++  if (!n) {
++    if (past.length) return { title: past.length === 1 ? `${past[0].name}'s date has passed` : `${past.length} goals' dates have passed`, lede: `${pastWords}${undated ? ` ${undated === 1 ? "Your other goal has" : `Your other ${goals(undated)} have`} no date yet.` : ""}` };
++    return d.rows.length === 1
++      ? { title: "Your goal has no date yet", lede: "The money for goals goes to it. Give it a date on Goals to see whether it arrives on time." }
++      : { title: "Your goals have no dates yet", lede: "The money for goals goes to them in order of what matters most. Give a goal a date on Goals to see whether it arrives on time." };
++  }
++  const lead = past.length ? `${pastWords} For ${others}, ` : "";
++  const after = (t) => (lead ? `${lead}${t}.` : `${cap(t)}.`);
++  if (onTime === n && !behind) {
++    const title = past.length ? (past.length === 1 ? `${past[0].name}'s date has passed` : `${past.length} goals' dates have passed`) : n === 1 ? "Your goal is on track" : "Your goals are on track";
++    return { title, lede: after(n === 1 ? "it already gets what it needs to arrive on time" : `all ${n} already get what they need to arrive on time`) };
++  }
++  if (onTime === n) {
++    // today first: behind, then what the amounts below do
++    const title = past.length ? (past.length === 1 ? `${past[0].name}'s date has passed` : `${past.length} goals' dates have passed`)
++      : n === 1 ? "Your goal is behind today" : behind === n ? (n === 2 ? "Both goals are behind today" : `All ${n} goals are behind today`) : `${behind} of your ${goals(n)} ${behind === 1 ? "is" : "are"} behind today`;
++    const move = n === 1 ? `this amount gets it there on time` : `these amounts get every one there on time`;
++    return { title, lede: past.length ? after(`${behind === n ? (n === 1 ? "it is" : n === 2 ? "both are" : `all ${n} are`) : `${behind} ${behind === 1 ? "is" : "are"}`} behind today; ${move}`) : `${cap(move)}.` };
++  }
++  const title = past.length ? (past.length === 1 ? `${past[0].name}'s date has passed` : `${past.length} goals' dates have passed`) : n === 1 ? "Your goal cannot arrive on time" : "Not every goal can arrive on time";
++  return { title, lede: after(outcome()) };
 +}
 +
 +/** One row's words, each with its colour: what is true today, then what the suggested amount does. */
@@ -195,7 +274,7 @@ index 376429b..763fbf5 100644
    "household/people": {"empty":{"words":120,"boxes":7}},
    "insurance/disability": {"plan":{"words":420,"figs":26}},
 diff --git a/tests/uf-f3-round2.test.mjs b/tests/uf-f3-round2.test.mjs
-index 6cf879f..600b4eb 100644
+index 641a957..dbe97fe 100644
 --- a/tests/uf-f3-round2.test.mjs
 +++ b/tests/uf-f3-round2.test.mjs
 @@ -6,6 +6,9 @@
@@ -218,7 +297,7 @@ index 6cf879f..600b4eb 100644
  
  const ALL = await plans();
  const url = (k) => new URL(`../modules/${k}/view.js`, import.meta.url).href;
-@@ -129,3 +135,39 @@ test("Rebalance: the invented investor household, as the reviewer saw it; new mo
+@@ -138,3 +144,98 @@ test("Rebalance: the invented investor household, as the reviewer saw it; new mo
    P.draw();
    assert.equal(P.plan.investments.newMoney ?? 0, 0, "Undo puts it back");
  });
@@ -230,12 +309,13 @@ index 6cf879f..600b4eb 100644
 +    if (!d.count && !d.pastDue) continue;
 +    n++;
 +    const r = await renderPage(url("goals/prioritizer"), plan, T);
-+    const a = answerOf(d);
++    const a = answerOf(d, money0);
 +    assert.equal(h1Of(r.root), a.title, name); assert.equal(lede(r.root), a.lede, name);
-+    const dated = d.rows.filter((x) => !x.noDate), behind = dated.filter((x) => x.current < x.needed - 0.5).length, onTime = dated.filter((x) => x.onTime).length;
-+    if (dated.length && onTime === dated.length) assert.match(a.title, behind ? /can arrive on time/ : /on track/, name);
-+    if (onTime < dated.length) assert.match(a.title, /not|cannot/i, name);
-+    if (behind && onTime === dated.length) assert.match(a.lede, /less than .* today/, name);
++    sayTrue(name, d, a);
++    // the one filled button is in the answer when the amounts differ from the goals' own (uf-f3 fix P7)
++    const hero = r.root.all().find((e) => /\bhero\b/.test(e.className || ""));
++    const changes = d.rows.filter((x) => Math.round(x.allocated) !== Math.round(x.current)).length;
++    assert.equal(/Use these amounts/.test(textOf(hero)), changes > 0, name);
 +    // no row says "on time" in green while it gets less than it needs today without saying "behind today" first
 +    for (const x of d.rows) {
 +      const st = rowStates(x, fmt.date, (m) => `${m} months`);
@@ -249,10 +329,68 @@ index 6cf879f..600b4eb 100644
 +  assert.ok(n >= 3, String(n));
 +});
 +
++const money0 = (n) => fmt.money(Math.round(n), "USD");
++/**
++ * The answer against compute (uf-f3 fixes P3, P7): the title says today; every outcome that is not zero is named with its
++ * count and none that is zero; a passed date is said first and never under "every goal" or "no dates"; one goal is one.
++ */
++function sayTrue(name, d, a) {
++  const dated = d.rows.filter((x) => !x.noDate), n = dated.length;
++  const behind = dated.filter((x) => x.current < x.needed - 0.5).length, onTime = dated.filter((x) => x.onTime).length;
++  const nothing = dated.filter((x) => !x.onTime && x.allocated <= 0.5).length, late = n - onTime - nothing;
++  const past = d.pastDue ?? [];
++  const text = `${a.title} ${a.lede}`;
++  assert.doesNotMatch(text, /all of them|the rest|every dated goal/, name);
++  if (past.length) {
++    assert.match(a.title, /date(s)? ha(s|ve) passed$/, name);
++    if (past.length === 1) assert.ok(a.title.startsWith(past[0].name), name);
++    assert.doesNotMatch(text, /no dates? yet|Every goal/, name);
++  } else if (!n) assert.match(a.title, /no dates? yet$/, name);
++  else if (onTime === n && !behind) assert.match(a.title, /on track$/, name);
++  else if (onTime === n) assert.match(a.title, /behind today$/, name);
++  else assert.match(a.title, /^(Not every goal can|Your goal cannot) arrive on time$/, name);
++  if (n > 1 && onTime < n) {
++    const has = (k, re) => (k ? assert.match(a.lede, new RegExp(`\\b${k} ${re.source}`), `${name}: ${a.lede}`) : assert.doesNotMatch(a.lede, new RegExp(`\\b\\d+ ${re.source}`), `${name}: ${a.lede}`));
++    has(onTime, /arrives? on time/); has(late, /arrives? late/); has(nothing, /gets? nothing/);
++  }
++  if (n === 1) {
++    assert.doesNotMatch(text, /goals are|they need|\bthem\b|amounts below/, `${name}: one goal is one`);
++    if (!dated[0].onTime && dated[0].allocated <= 0.5) assert.match(a.lede, /nothing left for it/, name);
++  }
++}
++
++test("Goal prioritizer: the three cases the critic found, and one goal said as one (uf-f3 fixes P3, P11)", async () => {
++  const { ARCHETYPES } = await import("../qa/households/lib/catalog.mjs");
++  const crisis = ARCHETYPES.find((x) => x.id === "13-in-crisis").build();
++  const two = familyPlan(T); two.whatIfs = { prioritizer: { available: 2000 } };
++  const past1 = familyPlan(T); past1.goals.find((x) => /japan/i.test(x.name)).targetDate = "2026-06-01";
++  const pastOnly = familyPlan(T); pastOnly.goals = pastOnly.goals.filter((x) => /japan/i.test(x.name)); pastOnly.goals[0].targetDate = "2026-06-01";
++  const said = {};
++  for (const [k, p] of Object.entries({ crisis, two, past1, pastOnly })) {
++    const d = prioOf(migrate(structuredClone(p)), { today: T });
++    said[k] = answerOf(d, money0);
++    sayTrue(k, d, said[k]);
++    const r = await renderPage(url("goals/prioritizer"), p, T);
++    assert.equal(h1Of(r.root), said[k].title, k);
++    // the box saves with an outlined Save: the answer's button is the one filled (fix P11)
++    const save = r.root.all().find((e) => e.tagName === "BUTTON" && e.getAttribute?.("type") === "submit" && /Save/.test(textOf(e)));
++    assert.match(String(save?.className), /\bsecondary\b/, k);
++    assert.match(textOf(r.root.all().find((e) => e.tagName === "DETAILS" && e.dataset?.part === "how")), /^How this is worked out .*must-haves first/, k);
++  }
++  assert.deepEqual([said.crisis.title, said.crisis.lede], ["Your goal cannot arrive on time", "There is nothing left for it."]);
++  assert.equal(said.two.lede, "With the amounts below, 1 arrives on time, 1 arrives late and 2 get nothing.");
++  assert.match(said.past1.title, /^Japan trip's date has passed$/);
++  assert.match(said.past1.lede, /^\$6,800 is still to go for it: give it a new date on Goals, or lower its amount if less is needed\. For the other 3 goals, /);
++  assert.equal(said.pastOnly.lede, "$6,800 is still to go for it: give it a new date on Goals, or lower its amount if less is needed.");
++});
++
 +test("Goal prioritizer: the invented family, as the reviewer saw it", async () => {
 +  const r = await renderPage(url("goals/prioritizer"), familyPlan(T), T);
-+  assert.equal(h1Of(r.root), "Every goal can arrive on time");
-+  assert.equal(lede(r.root), "All 4 get less than they need today; with the amounts below, all arrive on time.");
++  // (uf-f3 fix P7: the headline is what is true today; the move is the sentence under it, with its one button)
++  assert.equal(h1Of(r.root), "All 4 goals are behind today");
++  assert.equal(lede(r.root), "These amounts get every one there on time.");
++  assert.match(textOf(r.root).replace(/\u200b/g, ""), /\$1,548 Left after every goal/);
++  assert.match(textOf(r.root.all().find((e) => /\bhero\b/.test(e.className || ""))), /on time\. Use these amounts$/);
 +  const t = textOf(r.root);
 +  assert.match(t, /Emergency fund Must have · needs \$1,189 a month · gets \$400 now behind today · on time with this amount \(6\/30\/2027\)/);
 +  assert.match(t, /You can put toward goals/); assert.match(t, /Left after every goal/);

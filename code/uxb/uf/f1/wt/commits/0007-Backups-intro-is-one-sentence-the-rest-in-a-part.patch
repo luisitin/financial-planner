@@ -1,0 +1,171 @@
+From 7e5e1e8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 12:27:34 +0000
+Subject: [PATCH 7/8] Backups' intro is one sentence, the rest in a part
+
+Backups' intro ran seven lines on a phone (nine at 320 px), pushing the copies below the
+first screen. The first sentence stays in the card as it was drawn; the rest waits in one
+quiet part of core/ui/more.js, a 44 px row named "More about these copies", at the size
+it had. The Change log's two sentences stay whole:
+a fold there would save less than its own row. No words dropped. Item p13-hero-size of
+the usability review.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                           |  1 +
+ docs/CONVENTIONS.md                    |  4 ++++
+ modules/system/backups/README.md       |  5 ++++
+ modules/system/backups/module.test.mjs | 33 ++++++++++++++++++++++++++
+ modules/system/backups/view.js         |  6 ++++-
+ tests/first-view.known.json            |  1 -
+ tests/uf-f1-look.test.mjs              | 17 +++++++++++++
+ 7 files changed, 65 insertions(+), 2 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index c8f3078..e7630c0 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Backups opens with a short intro: one sentence ("Every time your plan changes, your computer first keeps a copy of how it was.") and the rest one tap away under "More about these copies", instead of seven lines on a phone (nine at 320 px); the Change log's two-sentence intro stays as it was.
+ - [design:claude-b] Status pills stay on their row: on Needs attention "fix now" and "check" sit at the right of the first line of "Emergency fund is thin" and "About $5,253 of tax to pay in April" (the family's figures), instead of on a line of their own, so each row is a line shorter; other lists (Goals, Debts, Income) keep their pills after the words as before (Needs attention's own choice), and a pill that would leave the words less than 60% of the row drops under them.
+ - [design:claude-b] A done step is no longer struck through: on the Build my plan guide "The questions" is grey beside its green tick, as the Monthly check-in already shows a done step, so it reads as done rather than removed.
+ - [design:claude-b] Information boxes are quiet now: on Withdrawal order and Roth conversions the lines "The plan assumes you will spend in retirement what you spend today..." and "Social Security already paid, from the Income page: Ruth's Social Security $25,200 a year." are calm grey boxes with a grey edge instead of a blue one, so a stack of them no longer reads like a row of warnings; an answer to a tap in the same box ("Everything in this file is already on file. Nothing to do.") is still plainly a box with dark words.
+diff --git a/docs/CONVENTIONS.md b/docs/CONVENTIONS.md
+index 0f989be..ac61d62 100644
+--- a/docs/CONVENTIONS.md
++++ b/docs/CONVENTIONS.md
+@@ -147,6 +147,10 @@ What every page gets from the kit's classes, so a page adds no look of its own f
+ - **A status pill is a list's own choice.** The kit draws a `.pill` after the title's words. Needs attention keeps its one
+   pill on the title's first line at the right with its own scoped rule (`.al-t`: the title keeps at least 60% of the row,
+   the pill drops under it otherwise); a list does that only where its rows carry no state at the right already.
++- **An intro is short on a phone, where folding saves room.** An intro that runs past four lines at 390 px keeps its first
++  sentence in the card as it was drawn and puts the rest in a part (`part()` of core/ui/more.js, kind "item") titled after
++  what it holds ("More about these copies"), the words at their old size, shut on each visit. An
++  intro of two or three lines stays whole: a fold would save less than its own 44 px row (the Change log). Backups does this.
+ 
+ ## The ctx object
+ | field | what |
+diff --git a/modules/system/backups/README.md b/modules/system/backups/README.md
+index 6a6697d..429897f 100644
+--- a/modules/system/backups/README.md
++++ b/modules/system/backups/README.md
+@@ -80,3 +80,8 @@ records never breaks it; every section of a plan has a plain name; what counts a
+ 
+ ## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+ "Put this copy back" keeps its question (a copy laid over the whole plan): its words already say what happens to the plan as it is now.
++
++## A short intro (usability batch uf, track f1, 2026-11-26)
++The intro card shows its first sentence; the rest of the intro waits in one quiet part, "More about these copies"
++(`part()` of core/ui/more.js, kind "item": a 44 px row that names what it holds), drawn at the size the
++intro had. No words were dropped (p13-hero-size: the intro ran seven lines on a phone, nine at 320 px).
+diff --git a/modules/system/backups/module.test.mjs b/modules/system/backups/module.test.mjs
+index 2d2e5b1..85dc8b1 100644
+--- a/modules/system/backups/module.test.mjs
++++ b/modules/system/backups/module.test.mjs
+@@ -88,3 +88,36 @@ test("every section of a plan has a name in plain words; a copy the PC sends is
+   const p = emptyPlan();
+   assert.equal(asPlan(p), p);
+ });
++
++// ---------------------------------------------------------------- the short intro (usability batch uf, track f1)
++const { FakeElement } = await import("../../../qa/fixtures/fake-dom.mjs");
++const vUi = await import("../../../core/ui/dom.js");
++const { render } = await import("./view.js");
++function drawBackups(plan) {
++  const saved = [];
++  const page = new FakeElement("main");
++  render(page, {
++    ui: vUi, plan, route: { group: "system", id: "backups", rest: [], query: {} }, module: { group: "system", id: "backups" },
++    store: { get: () => plan, update: (fn) => saved.push(fn), sandbox: () => false, backend: () => "local" },
++    api: { base: () => "", headers: () => ({}) },
++  });
++  return { page, saved };
++}
++const wordsOf = (n) => (!(n instanceof FakeElement) ? String(n.data ?? n.textContent ?? "") : n.tagName === "STYLE" ? "" : n.childNodes.map(wordsOf).join(" "));
++
++test("S11: the intro's one sentence, the rest in one part \"More about these copies\"; opening it writes nothing to the plan", () => {
++  const plan = familyPlan("2026-11-26"), before = JSON.stringify(plan);
++  const { page, saved } = drawBackups(plan);
++  const card = page.all().find((e) => e.tagName === "SECTION" && wordsOf(e).includes("Earlier copies of your plan"));
++  assert.ok(card, "the intro card");
++  const lede = card.all().find((e) => e.tagName === "P" && e.classList.contains("lede"));
++  assert.equal(lede.textContent, "Every time your plan changes, your computer first keeps a copy of how it was.");
++  const parts = card.all().filter((e) => e.tagName === "DETAILS");
++  assert.equal(parts.length, 1, "one part");
++  assert.equal(parts[0].querySelector(".fold-title").textContent, "More about these copies", "it says what it holds");
++  assert.equal(parts[0].hasAttribute("open"), false, "shut on a first visit");
++  assert.match(wordsOf(parts[0]), /The newest are at the top, and only the most recent ones are kept\. .* use Download a copy in Settings\./, "no word dropped");
++  parts[0].setAttribute("open", ""); parts[0].dispatch("toggle");
++  assert.equal(saved.length, 0);
++  assert.equal(JSON.stringify(plan), before);
++});
+diff --git a/modules/system/backups/view.js b/modules/system/backups/view.js
+index c03a493..9f055af 100644
+--- a/modules/system/backups/view.js
++++ b/modules/system/backups/view.js
+@@ -3,6 +3,7 @@
+ // restore that replaces the plan with the copy after a confirm (the PC saves the current plan as a copy first).
+ // Each visit asks the PC afresh (the shell runs the cleanup this returns before every redraw and every new page).
+ import { listOf, diffCopy, asPlan, sizeOf, changeWords } from "./compute.js";
++import { part } from "../../../core/ui/more.js";
+ 
+ let pending = null;     // { kind, text } shown on the next render
+ let names = null;       // the server's list (null = not asked yet)
+@@ -44,8 +45,11 @@ function draw(page, ctx) {
+   const short = (iso) => new Date(iso).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
+   const at = (iso) => (listOf(names).filter((b) => short(b.when) === short(iso)).length > 1 ? new Date(iso).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "medium" }) : short(iso));
+ 
++  // the intro: one sentence, the rest one quiet tap away in a part (uf f1, p13-hero-size: it ran seven lines on a phone; the
++  // folded words keep the lede's size; kind "item": a named row, never a bare "More")
+   root.append(ui.h("section", { class: "card" }, ui.h("h1", {}, "Earlier copies of your plan"),
+-    ui.h("p", { class: "lede" }, "Every time your plan changes, your computer first keeps a copy of how it was. The newest are at the top, and only the most recent ones are kept. If something went wrong, open a copy, see what changed since, and put it back. To keep a copy for good, use Download a copy in Settings."),
++    ui.h("p", { class: "lede" }, "Every time your plan changes, your computer first keeps a copy of how it was."),
++    part(ctx, { id: "about", kind: "item", title: "More about these copies", body: [ui.h("p", { class: "lede" }, "The newest are at the top, and only the most recent ones are kept. If something went wrong, open a copy, see what changed since, and put it back. To keep a copy for good, use Download a copy in Settings.")] }),
+     sandbox ? ui.notice("warn", "You are in the sandbox (a pretend plan). The copies listed are your real plan's; putting one back changes only the pretend plan.") : null));
+ 
+   // the sandbox keeps its pretend plan in this browser, so the store is "local" there; the PC may still answer.
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 10bd653..5487380 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -69,7 +69,6 @@
+   "scenarios/sensitivity": {"plan":{"words":180,"figs":19}},
+   "scenarios/stress-tests": {"plan":{"words":210,"parts":13}},
+   "system/assumptions": {"plan":{"words":240,"figs":26,"boxes":4},"empty":{"words":240,"figs":26,"tiles":2}},
+-  "system/backups": {"empty":{"words":130}},
+   "system/diagnostics": {"empty":{"words":210}},
+   "system/help": {"plan":{"words":310},"empty":{"words":310}},
+   "system/settings": {"plan":{"words":220},"empty":{"words":200},"checks":{"S5":4}},
+diff --git a/tests/uf-f1-look.test.mjs b/tests/uf-f1-look.test.mjs
+index 4eb2d36..dba4fa6 100644
+--- a/tests/uf-f1-look.test.mjs
++++ b/tests/uf-f1-look.test.mjs
+@@ -167,3 +167,20 @@ test("item 6: Needs attention keeps its pill on the title's first line; other li
+   assert.match(src, /\.al-root \.al-t > \.al-tt \{ flex: 1 1 60%; min-width: 0; \}/);
+   assert.match(src, /\.al-root \.al-t > \.pill \{ flex: none;/);
+ });
++
++// --------------------------------------------------------------------------------------------------- item 7 (p13-hero-size)
++test("item 7: Backups' long intro keeps one sentence and folds the rest in a named part; the Change log's stays whole", () => {
++  const src = fs.readFileSync(new URL("../modules/system/backups/view.js", import.meta.url), "utf8");
++  // the kit's part (44 px row, a title that says what it holds, remembered on the phone), not a bare "More" of its own
++  assert.match(src, /import \{ part \} from "\.\.\/\.\.\/\.\.\/core\/ui\/more\.js";/);
++  assert.match(src, /ui\.h\("p", \{ class: "lede" \}, "Every time your plan changes, your computer first keeps a copy of how it was\."\),/);
++  assert.match(src, /part\(ctx, \{ id: "about", kind: "item", title: "More about these copies", body: \[ui\.h\("p", \{ class: "lede" \}, "The newest are at the top/);
++  // the card stays the plain one it was (the tinted hero drew the first sentence larger and grey: review P3)
++  assert.match(src, /ui\.h\("section", \{ class: "card" \}, ui\.h\("h1", \{\}, "Earlier copies of your plan"\)/);
++  // the Change log's two sentences stay as they were: a fold would save less than its own row
++  const audit = fs.readFileSync(new URL("../modules/system/audit/view.js", import.meta.url), "utf8");
++  assert.match(audit, /ui\.h\("p", \{ class: "lede" \}, "Each time your plan is saved, your computer keeps a copy of how it was just before\. Putting the copies in order shows what every save changed, newest first\."\)/);
++  // no intro helper of the kit's own beside core/ui/more.js
++  assert.equal(typeof ui.intro, "undefined");
++  assert.doesNotMatch(css, /\.intro-more/);
++});
+-- 
+2.43.0
+

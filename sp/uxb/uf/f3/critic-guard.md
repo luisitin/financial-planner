@@ -1,0 +1,4 @@
+# f3 critic-guard (did anything move that should not have?)
+Verified: node --test (1075 + 488 tests, 0 fail; only pre-existing TODO lanes), npm run -s check OK, leak-guard OK, no core/, index.html, registry, docs or other-builder folder touched, no dynamic import() in app code, no model name, no fixed bar, no hand-written details, no new px/global CSS.
+Invariance (own script, 144 invented plans incl. bank-line variants, base b6bfb65 vs HEAD): compute() byte-identical for recurring, sequence-risk, longevity, fire, performance, rebalance, prioritizer and 17 consumers of recurring/forecast helpers. Forecast differs on 33 plans, all with sources.paired > 0 (24 "+ regular charges", plus card-gap fixture x3 and others).
+Findings: see structured output (f3-G1 forecast drops groceries/gas charges on card-gap; f3-G2 Rebalance no filled button; f3-G3 first-view parts count up).

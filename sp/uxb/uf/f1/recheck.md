@@ -1,0 +1,5 @@
+# f1 recheck at 9237d3b (wt, on b6bfb65)
+Checks: 696 tests (684 pass, 0 fail, 12 todo) on named files; npm run -s check OK; leak-guard OK. Phone walk 390/320 of backups, alerts, expenses form, withdrawal (dark), start: no sideways scroll, no tap under 43 px, no page errors, reload and Back return to the same page.
+Closed: P1 (Goals, Expenses, Income, Contacts: line and Undo return after Back, same as base; Undo works), P2 (info box: grey edge rgb(209,213,219), dark words, visible box on import answer and Withdrawal order dark), P3 (Change log card 299 = old; Backups closed 328 vs old 389, 373 vs 456 at 320), P4 (part row 328x44 "More about these copies"), P5 (Goals, Income 320, Debts 320 identical to base; Needs attention rows shorter, pill drops under title at 320), P6 (gap 10 on Voice notes and Statements), P7 (label tops unchanged after typing), P9 (CHANGELOG reworded), G1 (same as P5), G3 (core/app.js and ui.intro out of the diff).
+Open, severity 1: P8 (Get started tile and Will the money last? keep their own chosen look; fix.md says so), G2 (estate/legacy hand-built tick box).
+No new problems of severity 2+.

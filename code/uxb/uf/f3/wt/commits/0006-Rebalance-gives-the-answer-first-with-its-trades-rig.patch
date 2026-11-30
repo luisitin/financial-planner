@@ -1,4 +1,4 @@
-From 8344846 Mon Sep 17 00:00:00 2001
+From 7d74ac8 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 12:27:01 +0000
 Subject: [PATCH 6/8] Rebalance gives the answer first, with its trades right
@@ -23,17 +23,17 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  5 files changed, 149 insertions(+), 33 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index f7eab62..649a364 100644
+index 18f177b..ec84312 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
  # Changelog
  
  ## Unreleased
-+- [design:claude-b] Rebalance gives the answer first: for the invented investor household "4 kinds of investment are off target. Moving $179,850 fixes it, all in accounts where a sale costs no tax.", the trades right under it, and the new-money box one quiet tap away ("I have new money to invest"), saved at once with an Undo.
- - [design:claude-b] Performance names the account its rate is about: for the invented investor household the title is "Brokerage: +15.0% a year" and the first line says "Only Brokerage counts here: it holds 16% of your investments", instead of a bare "+15.0% a year" that read as all of it.
- - [design:claude-b] Financial independence says who keeps working in its answer: "Pat could stop work now, with Lee working until 65", then two short lines ("You would have about $556,100 now" and what Social Security pays); the blank band under the answer is gone and how it is worked out is one quiet tap away.
- - [design:claude-b] How long to plan for says one true sentence and the plan's end once: "Plan for the money to last until Ruth would be about 100, in 2054: by then the chance that either of you is still alive is 1 in 10 or less. Your plan runs to 2054 now." (the invented retired couple).
++- [design:claude-b] Rebalance gives the answer first: for the invented investor household "4 kinds of investment are off target. Moving $179,850 fixes it, all in accounts where a sale costs no tax.", what is left out said just above the trades and the trades right under it; with enough new money the trades are what it buys and the full rebalance is one quiet row; the new-money box is one quiet tap away ("New money to invest"), saved at once with an Undo.
+ - [design:claude-b] Performance names the account its rate is about: for the invented investor household the title is "Brokerage: +15.0% a year" and the first line says "Only Brokerage is measured: it holds 16% of your investments; your other 3 accounts need one more saved balance", with the button that fixes it, instead of a bare "+15.0% a year" that read as all of it and a notice repeating the accounts left out.
+ - [design:claude-b] Financial independence says who keeps working as the answer's condition: "Pat could stop work now if Lee works until 65", then two short lines ("You have about $556,100 today" and what Social Security pays); the blank band under the answer is gone, the buttons come with the answer so nothing moves under a thumb, and how it is worked out is one quiet tap away.
+ - [design:claude-b] How long to plan for says one true sentence and the plan's end once: "Plan for the money to last until Ruth would be about 100, in 2054: by then the chance that either of you is still alive is 1 in 10 or less. Your plan runs to 2054 now." (the invented retired couple); when the plan is short, "Plan to 2064 instead of 2062" stands right under "Your plan runs to 2062 now, 2 years short of that." (Pat and Lee).
 diff --git a/modules/investments/rebalance/README.md b/modules/investments/rebalance/README.md
 index f846269..fcd285e 100644
 --- a/modules/investments/rebalance/README.md
@@ -247,7 +247,7 @@ index e2b84b8..1144dec 100644
        // the tick on one line with its words, the box first ("☐ Sell all of it"), scoped to this label
        const tick = f.querySelector?.('[name="all"]'), tickLabel = tick?.closest?.("label");
 diff --git a/tests/uf-f3-round2.test.mjs b/tests/uf-f3-round2.test.mjs
-index 8e7534d..6cf879f 100644
+index 07643cc..641a957 100644
 --- a/tests/uf-f3-round2.test.mjs
 +++ b/tests/uf-f3-round2.test.mjs
 @@ -3,6 +3,9 @@
@@ -272,7 +272,7 @@ index 8e7534d..6cf879f 100644
  
  const ALL = await plans();
  const url = (k) => new URL(`../modules/${k}/view.js`, import.meta.url).href;
-@@ -57,3 +65,67 @@ test("Performance: the invented investor household, as the reviewer saw it", asy
+@@ -66,3 +74,67 @@ test("Performance: the invented investor household, as the reviewer saw it", asy
    assert.equal(PW.shareOfWhole(0.998), "almost all");
    assert.equal(PW.heroTitle(null, 0.05, true), "+5.0% a year so far");
  });

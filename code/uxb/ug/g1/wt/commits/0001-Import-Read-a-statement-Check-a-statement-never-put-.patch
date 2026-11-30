@@ -1,0 +1,803 @@
+From ddd86b0 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 17:04:49 +0000
+Subject: [PATCH] Import, Read a statement, Check a statement: never put a bank
+ file on an account the person did not choose
+
+Finding p11-import-account-guess (usability review 2026-11-26). Import's "Which account is
+this file from?" started on the plan's first account and offered a 401(k), an IRA, the
+brokerage, the mortgage and the car loan, so a card's file read in with one tap landed on
+checking. One list now decides it for all three pages (import/compute.js bankFileAccounts:
+checking, savings, cash and cards, plus any account that holds lines). The only one is
+named in words; with several the box starts on "Pick the account" and the action stays off
+with "Pick the account first" beside it; a file whose name names exactly one account by its
+own words is put there and said as a guess ("This looks like your Visa card file."). Check a
+statement lists only accounts with transactions. The readers of bank files are unchanged
+(tests/ug-g1-import-invariance.test.mjs, digest from 05b262a).
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                              |   1 +
+ modules/transactions/import/README.md     |  22 +++
+ modules/transactions/import/compute.js    |  56 ++++++
+ modules/transactions/import/view.js       |  75 +++++---
+ modules/transactions/reconcile/README.md  |   6 +
+ modules/transactions/reconcile/view.js    |   9 +-
+ modules/transactions/statements/README.md |  11 +-
+ modules/transactions/statements/view.js   |  46 ++++-
+ tests/ug-g1-account-pick.test.mjs         | 215 ++++++++++++++++++++++
+ tests/ug-g1-import-invariance.test.mjs    |  38 ++++
+ tests/ug-g1-words-back.mjs                |  18 ++
+ tests/worked-balance-invariance.test.mjs  |   4 +-
+ 12 files changed, 462 insertions(+), 39 deletions(-)
+ create mode 100644 tests/ug-g1-account-pick.test.mjs
+ create mode 100644 tests/ug-g1-import-invariance.test.mjs
+ create mode 100644 tests/ug-g1-words-back.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 68585eb..d6b5a93 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Import no longer puts a bank file on the plan's first account: once a file is chosen, "Which account is this file from?" offers only checking, savings, cash and cards (and any account that already holds transactions) and starts on "Pick the account", with "Import 10 transactions" plainly off and "Pick the account first" beside it; a file called visa-november.csv is put on the Visa card with "This looks like your Visa card file." under the box, and a plan with one such account reads "This goes to Chase checking, your only bank or card account."; Read a statement offers the same list and keeps "Read the statement" off the same way, and Check a statement lists only accounts with transactions (no more "Ally savings (0 transactions)").
+ - [design:claude-b] "Our guess" is said only under an empty box: on Debts, editing the Visa card that holds the person's own 29% now shows just "On the statement; type 22.9 for 22.9%."; an empty box still says "Our guess: the average rate on cards that charge interest." (decided when the form opens, so nothing moves while you type); every form with a guessed box does the same.
+ - [design:claude-b] Backups opens with a short intro: one sentence ("Every time your plan changes, your computer first keeps a copy of how it was.") and the rest one tap away under "More about these copies", instead of seven lines on a phone (nine at 320 px); the Change log's two-sentence intro stays as it was.
+ - [design:claude-b] Status pills stay on their row: on Needs attention "fix now" and "check" sit at the right of the first line of "Emergency fund is thin" and "About $5,253 of tax to pay in April" (the family's figures), instead of on a line of their own, so each row is a line shorter; other lists (Goals, Debts, Income) keep their pills after the words as before (Needs attention's own choice), and a pill that would leave the words less than 60% of the row drops under them.
+diff --git a/modules/transactions/import/README.md b/modules/transactions/import/README.md
+index c22cb97..1f0db9d 100644
+--- a/modules/transactions/import/README.md
++++ b/modules/transactions/import/README.md
+@@ -34,6 +34,28 @@ amber "check the account" notice. `alsoOn` flags a file whose lines (same day, a
+ on another account, 80% of them and at least 3: the same file imported on the wrong account first, which `dedupe()`
+ (within one account) would let in twice. It only warns: two real lines can match by chance.
+ 
++**Which accounts, and which one starts picked (ug/g1, p11-import-account-guess, 2026-11-26).** The box offers
++`bankFileAccounts(plan)` (compute.js), the one list Import, Read a statement and Check a statement use (no page decides
++this for itself): checking, savings, cash and cards (`APP_ACCOUNT_TYPES`) in plan order, then any other account that already
++holds transactions, whatever its kind (a person's lines are never hidden); never a 401(k), an IRA, a brokerage, a home, a
++mortgage or a loan without lines. Before, the box started on the first account of the plan, so a card's file read in with
++one tap landed on checking. Now:
++- one such account: it is chosen and said in words, "This goes to Chase checking, your only bank or card account.", with
++  "Not Chase checking? Add the account it belongs to ›" (no box of one);
++- several: the box starts on "Pick the account" (`pickAccountLabel`, gone once one is picked); the columns fold stays as
++  it was, and the Import button is there but off (`disabled`), with "Pick the account first" (`pickAccountWords`) beside
++  it; the tiles and lines wait for the account (its kind turns a card's signs, its lines decide what is already on file);
++- a guess, said as one: `guessFileAccount(accounts, { fileName, text })` picks the account the file's name names by the
++  account's own name words (`nameWords`: lower case, letters only, three or more, a possessive and words such as "bank",
++  "account", "statement", "csv" dropped), counting only words no other offered account's name shares ("checking" in two
++  names names neither); the file's name first, then the lines above its rows (`headLines`: up to the first line with a
++  date, at most 6), never a payee in a row. Exactly one named -> picked, and the box says under it "This looks like your
++  Visa card file." (`guessWords`); two or none -> no guess. A file laid out like one imported before still goes where it
++  went then, with its own line (above), once the box was not changed by hand. Pasted text has no name: only its lines.
++- the page opened for an account (the Monthly review's link) keeps that account, as before.
++The readers did not change: `tests/ug-g1-import-invariance.test.mjs` digests prepareImport over every invented CSV and
++every account of the invented family, with no account too, against the commit before (05b262a).
++
+ ## A file that starts after a gap (2026-11-02)
+ `gapBefore(plan, { accountId, fileFrom, fileTo, add })` (in every `prepareImport` / `prepareRows` result as `gap`): the
+ account's last day on file before this file (its latest line or import record `to` before `fileFrom`), then the hole
+diff --git a/modules/transactions/import/compute.js b/modules/transactions/import/compute.js
+index 64df5f6..692b968 100644
+--- a/modules/transactions/import/compute.js
++++ b/modules/transactions/import/compute.js
+@@ -1019,6 +1019,62 @@ export function suggestFlip(plan, accountId, parsed, mapping) {
+   return amounts.filter((a) => a > 0).length / amounts.length >= 0.6;
+ }
+ 
++// ---------------------------------------------------------------- which account a bank file is from (ug/g1, p11-import-account-guess)
++/**
++ * bankFileAccounts(plan) -> [{ id, name, type, count }]: the accounts a bank or card file can belong to, the one list Import,
++ * Read a statement and Check a statement offer (a page never decides this for itself): everyday money and cards
++ * (APP_ACCOUNT_TYPES: checking, savings, cash, credit), bank kinds first in plan order; then any other account that already
++ * holds transactions, whatever its kind (where a person's lines already are is never hidden). Never a 401(k), an IRA, a
++ * brokerage, a home, a mortgage or a loan that holds no lines: no bank file is ever theirs. `count`: its transactions.
++ */
++export function bankFileAccounts(plan) {
++  const counts = new Map();
++  for (const t of plan?.transactions ?? []) if (t?.accountId) counts.set(t.accountId, (counts.get(t.accountId) ?? 0) + 1);
++  const all = (plan?.accounts ?? []).filter((a) => a?.id).map((a) => ({ id: a.id, name: a.name, type: a.type, count: counts.get(a.id) ?? 0 }));
++  return [...all.filter((a) => APP_ACCOUNT_TYPES.includes(a.type)), ...all.filter((a) => !APP_ACCOUNT_TYPES.includes(a.type) && a.count > 0)];
++}
++
++// words that name no one account: never a reason to guess
++const NAME_STOP = new Set(["the", "and", "for", "account", "accounts", "acct", "bank", "file", "files", "statement", "export", "download", "transactions", "activity", "csv", "txt", "tsv"]);
++/** nameWords(s) -> the words of a name or a file name, lower case, letters only, at least three ("VisaNov-2026.csv" -> visa, nov). */
++export const nameWords = (s) => String(s ?? "").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().replace(/['’]s\b/g, "")
++  .split(/[^a-z]+/).filter((w) => w.length >= 3 && !NAME_STOP.has(w));
++/** The first lines of a file, up to the first one that holds a date (the lines above its rows: a bank's title, the header). */
++const DATE_IN_LINE = /\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4}/;
++export function headLines(text, most = 6) {
++  const out = [];
++  for (const line of String(text ?? "").split(/\r?\n/).slice(0, most)) { if (DATE_IN_LINE.test(line)) break; out.push(line); }
++  return out.join("\n");
++}
++/**
++ * guessFileAccount(accounts, { fileName, text }) -> { id, name, from: "name" | "lines" } or null: the account a file names.
++ * An account's own name words that no other offered account shares ("visa" for "Visa card" beside "Chase checking"; a word
++ * two names share, "checking" for two checking accounts, names neither). The file's name first: one account named -> that
++ * one; two or more -> no guess. Its name naming none: the lines above its rows (headLines), the same way. Fewer than two
++ * accounts offered: nothing to guess (the page picks the only one, and says so).
++ */
++export function guessFileAccount(accounts, { fileName = "", text = "" } = {}) {
++  const list = (accounts ?? []).filter((a) => a?.id);
++  if (list.length < 2) return null;
++  const words = list.map((a) => new Set(nameWords(a.name)));
++  const seen = new Map();
++  for (const set of words) for (const w of set) seen.set(w, (seen.get(w) ?? 0) + 1);
++  const own = words.map((set) => [...set].filter((w) => seen.get(w) === 1));
++  const named = (src) => { const in_ = new Set(nameWords(src)); return list.filter((a, i) => own[i].some((w) => in_.has(w))); };
++  for (const [from, src] of [["name", fileName], ["lines", headLines(text)]]) {
++    const hit = named(src);
++    if (hit.length === 1) return { id: hit[0].id, name: hit[0].name, from };
++    if (hit.length > 1) return null;
++  }
++  return null;
++}
++/** The sentence said under the account box when the page guessed it: "This looks like your Visa card file." */
++export const guessWords = (name) => `This looks like your ${name} file.`;
++/** The short line beside the page's action while no account is chosen. */
++export const pickAccountWords = "Pick the account first";
++/** The first entry of an account box with nothing chosen. */
++export const pickAccountLabel = "Pick the account";
++
+ /** compute(plan) -> { imports: [...newest first], accounts: [{ id, name, type, count }], lastImport } for the page header. */
+ export function compute(plan) {
+   const imports = [...(plan.imports ?? [])].sort((a, b) => String(b.at).localeCompare(String(a.at)));
+diff --git a/modules/transactions/import/view.js b/modules/transactions/import/view.js
+index a882ee5..1d9a8b5 100644
+--- a/modules/transactions/import/view.js
++++ b/modules/transactions/import/view.js
+@@ -3,10 +3,12 @@
+ // A bank's "Quicken" / "QuickBooks" download (OFX, QFX, QBO; 2026-11-11) has no columns to check and names its own
+ // account: the preview says which of the plan's accounts it goes to and why, asks when it cannot tell (never the first
+ // account in a list, never an account of another kind; round-1 review 2026-11-12), and offers the bank's balance above
+-// the Import button. A CSV cannot say whose it is, so its account is asked in the preview.
++// the Import button. A CSV cannot say whose it is, so its account is asked in the preview: among the accounts a bank file
++// can belong to (compute.js bankFileAccounts), none picked unless it is the only one or the file's name names it (said as a
++// guess), and the Import button off until one is (ug/g1, p11-import-account-guess).
+ // A Quicken QIF file and a European bank's CAMT.053 statement (item 43, 2026-11-14) are read by compute.js into the same shape
+ // and shown in the same preview (isStatement, prepareStatement); their notes sit in "See the lines".
+-import { compute, prepareImport, importRecord, looksLikeBankFile, isStatement, prepareStatement, decodeFile, setBalanceFromFile, canUndoBalance, undoBalance, safeFileName, OFX_A, columnChanges, profileFor, undoCategories, addKindFor, formatSaid, formatNotes, goneWords, categoryLine, tidyName, plainName, fileAccountsWords, pickFirstWords, APP_ACCOUNT_TYPES } from "./compute.js";
++import { compute, prepareImport, importRecord, looksLikeBankFile, isStatement, prepareStatement, decodeFile, setBalanceFromFile, canUndoBalance, undoBalance, safeFileName, OFX_A, columnChanges, profileFor, undoCategories, addKindFor, formatSaid, formatNotes, goneWords, categoryLine, tidyName, plainName, fileAccountsWords, pickFirstWords, bankFileAccounts, guessFileAccount, guessWords, pickAccountWords, pickAccountLabel } from "./compute.js";
+ import { categoriesOf } from "../categories/compute.js";
+ import { txKey, monthLabel, shortDate, isQuietImport } from "../ledger/compute.js";
+ import { say as sayOnCategorize } from "../categorize/view.js";
+@@ -38,9 +40,6 @@ const STYLE = `
+ .im-root .im-st > summary .fold-title { flex: 0 1 auto; }
+ .im-root .im-st > summary .fold-status { flex: 1 1 0; white-space: normal; text-align: right; }
+ `;
+-// accounts a bank's CSV can belong to come first in its account box; things (a home, a car) are left out unless lines are on them
+-const CSV_FIRST = ["checking", "savings", "cash", "credit"];
+-const CSV_NEVER = ["property", "vehicle", "other_asset"];
+ 
+ export function render(root, ctx) {
+   const { ui, fmt, store, plan } = ctx;
+@@ -53,10 +52,15 @@ export function render(root, ctx) {
+   // file laid out like another account's only warns instead of switching the box (2026-11-02)
+   const qa = ctx.route?.query?.accountId ?? "";
+   const asked = d.accounts.some((a) => a.id === qa) ? qa : "";
+-  // a CSV's account box: bank and card accounts first; never a 401(k) or a home by default
+-  const csvAccounts = [...d.accounts.filter((a) => CSV_FIRST.includes(a.type)), ...d.accounts.filter((a) => !CSV_FIRST.includes(a.type) && (!CSV_NEVER.includes(a.type) || a.count || a.id === asked))];
+-  let accountId = asked || (csvAccounts[0]?.id ?? d.accounts[0]?.id ?? "");
++  // a CSV's account box: the accounts a bank file can belong to (compute.js bankFileAccounts: checking, savings, cash and
++  // cards, and any account that holds lines), and the one the page was opened for. Nothing starts picked unless it is the
++  // only one: a card's file read in with one tap never lands on checking (ug/g1, p11-import-account-guess)
++  const csvAccounts = bankFileAccounts(plan);
++  if (asked && !csvAccounts.some((a) => a.id === asked)) csvAccounts.push(d.accounts.find((a) => a.id === asked));
++  const firstPick = () => asked || (csvAccounts.length === 1 ? csvAccounts[0].id : "");
++  let accountId = firstPick();
+   let picked = !!asked;   // the account box was changed by hand: a saved file layout no longer picks the account
++  let guessed = null;     // the account the file's name or first lines named (said as a guess under the box)
+   let text = "", fileName = "", prep = null, mapping = null, flipSign = null;   // null = decide from the file and the account type
+   let which = null;   // an OFX file with several accounts: the one to bring in (null = the first with new lines)
+   // an OFX file's account, tapped in the preview (null = the page's guess, or the account the page was opened for); `force`:
+@@ -84,8 +88,9 @@ export function render(root, ctx) {
+   // the tiles, the totals and the first lines of a file: one tap away under "See the lines" (its summary says how many)
+   const linesFold = (status, body) => fold("lines", "See the lines", status, body, { style: { marginTop: "10px" } });
+ 
+-  // no account yet: the first step is a full-size button, not a 19 px link named after a page (stress test CF-1, T2)
+-  if (!d.accounts.length) {
++  // no account yet (or none a bank file can belong to): the first step is a full-size button, not a 19 px link named after a
++  // page (stress test CF-1, T2)
++  if (!csvAccounts.length) {
+     root.append(ui.h("section", { class: "card accent hero" },
+       ui.h("h1", {}, "Import a bank file"),
+       ui.h("p", { class: "lede" }, "Download your transactions from your bank or card's site, then bring the file here. The app reads it, skips anything already on file, and applies your rules.")));
+@@ -105,7 +110,7 @@ export function render(root, ctx) {
+   const chosenFile = ui.h("span", { class: "muted small", style: { alignSelf: "center" } }, "");
+   const pickBtn = ui.button("Choose the file", () => file.click());
+   // a new file or new text starts over: nothing tapped for the file before it carries on (review N1)
+-  const fresh = () => { mapping = null; flipSign = null; which = null; chosen = null; force = false; creditIs = null; dayOrder = null; picked = !!asked; if (!asked) accountId = csvAccounts[0]?.id ?? d.accounts[0]?.id ?? ""; for (const k of PREVIEW_FOLDS) opened.delete(k); pickBtn.classList.add("secondary"); pickBtn.textContent = "Choose another file"; fileAcct = null; fileAcctByHand = false; acctFor = {}; catChoices = {}; done = []; held = null; };
++  const fresh = () => { mapping = null; flipSign = null; which = null; chosen = null; force = false; creditIs = null; dayOrder = null; picked = !!asked; accountId = firstPick(); guessed = null; for (const k of PREVIEW_FOLDS) opened.delete(k); pickBtn.classList.add("secondary"); pickBtn.textContent = "Choose another file"; fileAcct = null; fileAcctByHand = false; acctFor = {}; catChoices = {}; done = []; held = null; };
+   file.addEventListener("change", () => {
+     const f = file.files?.[0]; if (!f) return;
+     fileName = f.name; chosenFile.textContent = `${safeFileName(f.name)} (${Math.max(1, Math.round(f.size / 1024))} KB)`;
+@@ -115,7 +120,7 @@ export function render(root, ctx) {
+     reader.onload = () => {
+       const bytes = new Uint8Array(reader.result ?? new ArrayBuffer(0));
+       text = decodeFile(bytes);
+-      fresh(); pasteMsg.replaceChildren(); prepare(); bringUp();
++      fresh(); guess(); pasteMsg.replaceChildren(); prepare(); bringUp();
+     };
+     reader.readAsArrayBuffer(f);
+     file.value = "";   // the same file can be chosen again (a browser fires no change for the file already in the box)
+@@ -126,7 +131,7 @@ export function render(root, ctx) {
+   const pasteBtn = ui.button("Use the pasted text", () => {
+     if (!paste.value.trim()) { pasteMsg.replaceChildren(ui.notice("warn", "Paste the file's text in the box first.")); paste.focus(); return; }
+     pasteMsg.replaceChildren();
+-    text = paste.value; fileName = "pasted text"; chosenFile.textContent = ""; fresh(); prepare(); bringUp();
++    text = paste.value; fileName = "pasted text"; chosenFile.textContent = ""; fresh(); guess(); prepare(); bringUp();
+   }, { class: "secondary" });
+   // opened for days an account's files miss (the Monthly review's "Bring in the Chase checking file", ?need=from..to): the
+   // days the file must cover, and whether the usual "last 90 days" reaches them (re-check 4, 2026-11-02)
+@@ -171,17 +176,29 @@ export function render(root, ctx) {
+   previewCard.append(previewHost);
+   const colOptions = (headers, allowNone) => [...(allowNone ? [{ value: "", label: "(none)" }] : []), ...headers.map((h, i) => ({ value: String(i), label: h }))];
+   const idx = (v) => (v === "" ? null : Number(v));
+-  // a CSV does not say whose it is: its account is asked here, above its preview
+-  const acctSel = ui.select(csvAccounts.map((a) => ({ value: a.id, label: `${a.name}${a.count ? ` (${a.count} on file)` : ""}` })), accountId, { "aria-label": "Which account is this file from?", onChange: (e) => { accountId = e.target.value; picked = true; if (text) prepare(); } });
+-  const acctField = ui.h("div", { class: "form" }, ui.field("Which account is this file from?", acctSel));
++  // a CSV does not say whose it is: its account is asked here, above its preview. With several to choose from the box starts
++  // on "Pick the account" (gone once one is picked); the only one is named in words instead of a box of one
++  const acctField = () => {
++    const only = csvAccounts.length === 1 && csvAccounts[0].id === accountId ? csvAccounts[0] : null;
++    if (only) return ui.h("div", {}, ui.h("p", { class: "im-ask" }, `This goes to ${only.name}, your only bank or card account.`),
++      ui.h("p", { class: "small", style: { margin: "0 0 6px" } }, ui.h("a", { class: "im-tap", href: `#/balance/net-worth?add=${addKindFor(fileName)}&from=import` }, `Not ${only.name}? Add the account it belongs to ›`)));
++    const acctSel = ui.select([...(accountId ? [] : [{ value: "", label: pickAccountLabel }]), ...csvAccounts.map((a) => ({ value: a.id, label: `${a.name}${a.count ? ` (${a.count} on file)` : ""}` }))], accountId,
++      { "aria-label": "Which account is this file from?", onChange: (e) => { accountId = e.target.value; picked = true; if (text) prepare(); } });
++    return ui.h("div", { class: "form" }, ui.field("Which account is this file from?", acctSel, guessed && guessed === accountId && !picked ? guessWords(nameOf(guessed)) : undefined));
++  };
++  // the file's name or its first lines name one of the accounts offered: picked, and said as a guess under the box
++  const guess = () => {
++    if (asked || csvAccounts.length < 2) return;
++    const g = guessFileAccount(csvAccounts, { fileName: fileName === "pasted text" ? "" : fileName, text });
++    if (g) { accountId = g.id; guessed = g.id; }
++  };
+   const prepare = () => {
+     previewHost.innerHTML = "";
+     previewCard.hidden = !text.trim();
+     if (!text.trim()) return;
+     if (isStatement(text)) return prepareOfxPreview();
+-    acctSel.value = accountId;
+     try { prep = prepareImport(plan, text, { accountId, mapping, flipSign, importId: "preview", fileAccount: fileAcct, categories: catChoices }); }
+-    catch (e) { previewHost.append(acctField, ui.notice("error", `Could not read the file: ${e.message}`)); return; }
++    catch (e) { previewHost.append(acctField(), ui.notice("error", `Could not read the file: ${e.message}`)); return; }
+     // a YNAB, Monarch or Mint file names its accounts (gap #33): one import per name, each to the plan account the person
+     // picks (or adds); the page picks only the account its lines went to last time, or the one with the same name
+     const byName = !!prep.format && (prep.fileAccounts ?? []).length > 0;
+@@ -194,11 +211,11 @@ export function render(root, ctx) {
+       const want = Object.hasOwn(acctFor, fileAcct) ? acctFor[fileAcct] : fa?.pick?.accountId ?? (prep.fileAccounts.length === 1 ? asked || "" : "");
+       if ((want || "") !== (accountId || "")) { accountId = want || ""; return prepare(); }
+       previewHost.append(fileAccountForm(prep, fa));
+-    } else previewHost.append(acctField);
++    } else previewHost.append(acctField());
+     // a file laid out like one imported before goes to the account it went to then, until the account is picked by hand
+     const was = byName ? null : plan.importProfiles?.[prep.headerKey]?.accountId;
+     const wasName = d.accounts.find((a) => a.id === was)?.name ?? null;
+-    if (wasName && !picked && was !== accountId) { accountId = was; acctSel.value = was; mapping = null; return prepare(); }
++    if (wasName && !picked && was !== accountId && csvAccounts.some((a) => a.id === was)) { accountId = was; mapping = null; return prepare(); }
+     mapping = prep.mapping;
+     const H = prep.parsed.headers;
+     // text that is not a bank file: one plain line, no column pickers and no tiles of 0 (stress test T6, 2026-11-11)
+@@ -216,7 +233,7 @@ export function render(root, ctx) {
+     }
+     const acctName = nameOf(accountId);
+     if (wasName && was === accountId) previewHost.append(ui.h("p", { class: "small", style: { margin: "0 0 8px" } }, `Last time a file laid out like this went to ${wasName}, so it is picked above.`));
+-    else if (wasName) previewHost.append(ui.notice("warn", `Last time a file laid out like this went to ${wasName}. Check the account above: this one goes to ${acctName}.`));
++    else if (wasName && accountId) previewHost.append(ui.notice("warn", `Last time a file laid out like this went to ${wasName}. Check the account above: this one goes to ${acctName}.`));
+     if (prep.elsewhere && accountId) previewHost.append(ui.notice("warn", `${prep.elsewhere.count} of these ${prep.elsewhere.of} lines are already on ${d.accounts.find((a) => a.id === prep.elsewhere.accountId)?.name ?? "another account"} (same day, amount and description). If this file was imported there by mistake, remove that import under Past imports first, or the spending is counted twice.`));
+     const sel = (key, allowNone) => ui.select(colOptions(H, allowNone), mapping[key] === null || mapping[key] === undefined ? "" : String(mapping[key]), { onChange: (e) => { mapping = { ...mapping, [key]: idx(e.target.value) }; if (key === "amount" && mapping.amount !== null) { mapping.debit = null; mapping.credit = null; } prepare(); } });
+     const orderSel = ui.select([{ value: "MDY", label: "month/day/year (US)" }, { value: "DMY", label: "day/month/year" }], mapping.dateOrder ?? "MDY", { onChange: (e) => { mapping = { ...mapping, dateOrder: e.target.value }; prepare(); } });
+@@ -254,6 +271,15 @@ export function render(root, ctx) {
+         ui.row(ui.button("Put back what the app worked out", () => { mapping = null; flipSign = null; prepare(); }, { class: "secondary" }))) : null]);
+     if (missing || worse) colsFold.open = true;
+     previewHost.append(colsFold);
++    // no account chosen yet: the Import button is there, plainly off, with what to do beside it; nothing is read into an
++    // account the person did not choose, and the counts and lines wait for it (they depend on the account)
++    if (!byName && !accountId) {
++      const n = prep.add.length;
++      previewHost.append(ui.h("div", { class: "row", style: { marginTop: "12px" } },
++        n ? ui.button(`Import ${n} transaction${n === 1 ? "" : "s"}`, () => {}, { disabled: true }) : null,
++        ui.h("span", { class: "muted small", style: { alignSelf: "center" } }, pickAccountWords)));
++      return;
++    }
+     const ok = prep.add.length, dup = prep.skip.length, bad = prep.bad.length, needCat = prep.add.filter((t) => !t.category).length;
+     // (a file that names its accounts: nothing comes in until the plan account for this one is picked; the button is there all
+     // the same, the one filled button of the step, and says so at the account box)
+@@ -356,11 +382,10 @@ export function render(root, ctx) {
+     const many = p.fileAccounts.length > 1;
+     const fileSel = many ? ui.select(p.fileAccounts.map((x) => ({ value: x.name, label: `${tidyName(x.name) || "Lines with no account name"} (${lines(x.count)})` })), fileAcct, { "aria-label": "Which account in the file", onChange: (e) => { fileAcct = e.target.value; fileAcctByHand = true; prepare(); } }) : null;
+     const ask = `Which of your accounts is ${quoted(fa)}?`;
+-    // a bank or card account (APP_ACCOUNT_TYPES): never a 401(k), a loan or a home, unless the page picked it (the account its
+-    // lines went to last time, or one with the same name), the page was opened for it, or it holds lines already
++    // the accounts a bank file can belong to (compute.js bankFileAccounts: bank and card accounts, and any that holds lines),
++    // and one the page picked (the account its lines went to last time, or one with the same name)
+     const pickedFor = new Set([fa?.pick?.accountId, acctFor[fileAcct], asked, accountId].filter(Boolean));
+-    const fits = (a) => APP_ACCOUNT_TYPES.includes(a.type) || a.count > 0 || pickedFor.has(a.id);
+-    const choices = [...d.accounts.filter((a) => APP_ACCOUNT_TYPES.includes(a.type)), ...d.accounts.filter((a) => !APP_ACCOUNT_TYPES.includes(a.type) && fits(a))];
++    const choices = [...csvAccounts, ...d.accounts.filter((a) => !csvAccounts.some((b) => b.id === a.id) && pickedFor.has(a.id))];
+     const planSel = ui.select([...(accountId ? [] : [{ value: "", label: "Pick one" }]), ...choices.map((a) => ({ value: a.id, label: `${a.name}${a.count ? ` (${a.count} on file)` : ""}` }))], accountId || "", { "aria-label": ask, onChange: (e) => { acctFor[fileAcct] = e.target.value; justAdded = null; prepare(); } });
+     planSelEl = planSel;
+     const why = !accountId ? "Nothing is brought in until you pick one." : justAdded === accountId && acctFor[fileAcct] === accountId ? "Picked for you: the account you just added for it."
+diff --git a/modules/transactions/reconcile/README.md b/modules/transactions/reconcile/README.md
+index 24b2e72..b71f5b8 100644
+--- a/modules/transactions/reconcile/README.md
++++ b/modules/transactions/reconcile/README.md
+@@ -109,6 +109,12 @@ The two balance boxes keep the phone's number pad (it has no minus key); under e
+ "This balance was below zero (overdrawn)", or for a card "The card owed me money (a credit balance)". Ticked, or a typed
+ minus, makes the balance negative (the Ledger's `signedAmount`).
+ 
++## Which accounts (ug/g1, p11-import-account-guess, 2026-11-26)
++The Account box lists only the accounts that hold transactions (`bankFileAccounts(plan)` from `../import/compute.js`, which
++keeps every account with lines, filtered to those with lines): a statement is checked against the lines on file, so "Ally
++savings (0 transactions)" or "Ana's 401(k) (0 transactions)" was a choice that could only end in "no transactions". With
++none, the page opens on its plain first step, "Once your bank's transactions are in the app, ..." with "Import a bank file".
++
+ ## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+ "Remove" on a saved check removes it at once (no pop-up); the green line says what stays ("Removed the check of Chase checking's statement from Sep 1 to Sep 30. Your transactions are unchanged.") with one Undo (`ui.removeWithUndo`) that stays until the next change.
+ 
+diff --git a/modules/transactions/reconcile/view.js b/modules/transactions/reconcile/view.js
+index 4f2ea47..a73177b 100644
+--- a/modules/transactions/reconcile/view.js
++++ b/modules/transactions/reconcile/view.js
+@@ -5,6 +5,7 @@
+ // "Save as checked" and "Remove" change the plan.
+ import { compute, reconcile, recordOf, saveRecord, nextStart } from "./compute.js";
+ import { signedAmount } from "../ledger/compute.js";
++import { bankFileAccounts } from "../import/compute.js";
+ 
+ let pending = null;   // the confirmation shown on the next render
+ let input = null;     // { accountId, from, to, startBalance, endBalance } as last checked, kept while the app is open
+@@ -58,11 +59,15 @@ export function render(page, ctx) {
+   // a fresh statement for an account starts the day after its last checked one, at that one's ending balance
+   const fresh = (accountId) => { const s = nextStart(plan, accountId); return { accountId, from: s?.from ?? "", startBalance: s?.startBalance ?? null, to: "", endBalance: null }; };
+   const rerender = () => { page.replaceChildren(); render(page, ctx); };
+-  if (!input || input.fresh || !d.accounts.some((a) => a.id === input.accountId)) input = fresh(d.accounts.some((a) => a.id === input?.accountId) ? input.accountId : d.accounts.find((a) => a.lines > 0).id);
++  // only the accounts that hold transactions (import/compute.js bankFileAccounts keeps every one of them): a statement is
++  // checked against lines on file, so an account with none has nothing to check (ug/g1, p11-import-account-guess)
++  const held = new Set(bankFileAccounts(plan).filter((a) => a.count > 0).map((a) => a.id));
++  const listed = d.accounts.filter((a) => held.has(a.id));
++  if (!input || input.fresh || !listed.some((a) => a.id === input.accountId)) input = fresh(listed.some((a) => a.id === input?.accountId) ? input.accountId : listed[0].id);
+   const acct = d.accounts.find((a) => a.id === input.accountId);
+   const belowZero = acct?.liability ? "The card owed me money (a credit balance)" : "This balance was below zero (overdrawn)";
+   const abs = (n) => (n === null || n === undefined || n === "" ? n : Math.abs(Number(n)));
+-  const options = d.accounts.map((a) => ({ value: a.id, label: `${a.name} (${a.lines} ${a.lines === 1 ? "transaction" : "transactions"})` }));
++  const options = listed.map((a) => ({ value: a.id, label: `${a.name} (${a.lines} ${a.lines === 1 ? "transaction" : "transactions"})` }));
+   const form = ui.form([
+     { key: "accountId", label: "Account", type: "select", options },
+     { key: "from", label: "First day on the statement", type: "date", required: true },
+diff --git a/modules/transactions/statements/README.md b/modules/transactions/statements/README.md
+index 645b372..7b0b833 100644
+--- a/modules/transactions/statements/README.md
++++ b/modules/transactions/statements/README.md
+@@ -19,8 +19,17 @@ Answers are checked by `parseModelRows()`: rows with a bad date or amount are dr
+ - Sign: card statements treat plain amounts as charges unless the wording says payment/refund/credit; a printed minus on a card is a credit. Bank statements take the sign from the section heading (Deposits / Withdrawals / Checks); sections like "Daily ledger balances" are skipped. Lines whose description has no letters are balances, except a check number under "Checks".
+ - Confidence: rises with the number of rows, lower when no period was found.
+ 
++## Which account (ug/g1, p11-import-account-guess, 2026-11-26)
++The box offers `bankFileAccounts(plan)` from `../import/compute.js`, the list Import uses (checking, savings, cash and cards,
++and any account that holds lines; never a 401(k) or a loan without lines). The only one is chosen and said in words ("This
++goes to Visa card, your only bank or card account.", no box). Several: the box starts on "Pick the account", and "Read the
++statement" stays off with "Pick the account first" beside it until there is a file and an account. A file whose name names
++exactly one of them (`guessFileAccount`, by the account's own name words: "visa-statement-nov.pdf" and "Visa card") picks
++it, sets the kind of statement from it, and says under the box "This looks like your Visa card file."; the next file that
++names none puts the box back on "Pick the account". Picked by hand, the guess line goes.
++
+ ## Edge cases
+-No accounts: asks for one. AI off: text PDFs still work; scans and pictures explain what to turn on. More than 12 pages: only the first 12 are read (warning). A picture that yields nothing: advice to retake it. Everything already on file: "nothing to do". Undo removes the whole statement's rows by `importId`.
++No bank or card account (none a statement can belong to): asks for one. AI off: text PDFs still work; scans and pictures explain what to turn on. More than 12 pages: only the first 12 are read (warning). A picture that yields nothing: advice to retake it. Everything already on file: "nothing to do". Undo removes the whole statement's rows by `importId`.
+ 
+ ## Tests
+ `module.test.mjs` with `qa/fixtures/statement-card.txt` and `statement-checking.txt` (fake statements): period/balance/year rollover, card and checking parsing, wrapped lines, sections, model-answer parsing, prompts, the import shape. The live model path is exercised by hand with `qa/flows/statement-live.mjs` (see README of qa/).
+diff --git a/modules/transactions/statements/view.js b/modules/transactions/statements/view.js
+index b8c3b4d..dcef09e 100644
+--- a/modules/transactions/statements/view.js
++++ b/modules/transactions/statements/view.js
+@@ -1,8 +1,11 @@
+ // modules/transactions/statements/view.js -- DOM only. Pick the account, pick a statement
+ // (PDF or picture), have the PC read it, check the rows, import. Reading happens on the PC
+ // (server/statements.mjs); this page only sends the file and shows what came back.
++// The account box offers the accounts a bank file can belong to (import/compute.js bankFileAccounts, the list Import uses):
++// the only one is picked; with several, nothing is until the person picks one or the file's name names one (said as a guess),
++// and "Read the statement" stays off with "Pick the account first" beside it (ug/g1, p11-import-account-guess).
+ import { compute, rowsToImport } from "./compute.js";
+-import { prepareRows } from "../import/compute.js";
++import { prepareRows, bankFileAccounts, guessFileAccount, guessWords, pickAccountWords, pickAccountLabel } from "../import/compute.js";
+ import { txKey } from "../ledger/compute.js";
+ import { isLiability } from "../../balance/net-worth/compute.js";
+ 
+@@ -12,9 +15,11 @@ export function render(root, ctx) {
+   const { ui, fmt, store, plan, api, ai } = ctx;
+   const cur = plan.meta.currency;
+   const d = compute(plan);
+-  let accountId = d.accounts[0]?.id ?? "";
+-  let kind = d.accounts[0] && isLiability(d.accounts[0].type) ? "card" : "bank";
+-  let file = null, result = null, flipSign = false;
++  const choices = bankFileAccounts(plan);
++  let accountId = choices.length === 1 ? choices[0].id : "";
++  const kindOf = (id) => { const a = choices.find((x) => x.id === id); return a && isLiability(a.type) ? "card" : "bank"; };
++  let kind = kindOf(accountId);
++  let file = null, result = null, flipSign = false, guessed = null;
+ 
+   const aiPill = ui.h("span", { class: "pill" }, "checking the AI...");
+   ai.status().then((s) => {
+@@ -28,25 +33,46 @@ export function render(root, ctx) {
+     ui.h("p", { class: "muted small" }, "A PDF with real text is read on your computer directly. A scan or photo needs the AI on your computer. Nothing leaves your computer unless you chose an online AI in Settings. ", aiPill),
+   ));
+   if (!store.backend || store.backend() !== "server") { root.append(ui.notice("warn", "This page needs your computer: the pill at the top should say Saved on your computer. On the phone, connect to your computer in Settings first.")); }
+-  if (!d.accounts.length) { root.append(ui.notice("warn", ui.h("span", {}, "Add the account the statement belongs to first: ", ui.h("a", { href: "#/balance/net-worth" }, "Net worth")))); return; }
++  if (!choices.length) { root.append(ui.notice("warn", ui.h("span", {}, "Add the account the statement belongs to first: ", ui.h("a", { href: "#/balance/net-worth" }, "Net worth")))); return; }
+ 
+-  const acctSel = ui.select(d.accounts.map((a) => ({ value: a.id, label: a.name })), accountId, { onChange: (e) => { accountId = e.target.value; const a = d.accounts.find((x) => x.id === accountId); kind = a && isLiability(a.type) ? "card" : "bank"; kindSel.value = kind; if (result) preview(); } });
++  // the box, and under it the guess (or the only account) in words
++  const guessLine = ui.h("small", { class: "help" });
++  const choose = (id) => { accountId = id; kind = kindOf(id); kindSel.value = kind; if (acctSel.firstElementChild?.getAttribute("value") === "") acctSel.firstElementChild.remove(); acctSel.value = id; ready(); if (result) preview(); };
++  const acctSel = ui.select([...(accountId ? [] : [{ value: "", label: pickAccountLabel }]), ...choices.map((a) => ({ value: a.id, label: a.name }))], accountId,
++    { "aria-label": "Account", onChange: (e) => { guessed = null; guessLine.textContent = ""; choose(e.target.value); } });
+   const kindSel = ui.select([{ value: "card", label: "Credit card statement" }, { value: "bank", label: "Bank account statement" }], kind, { onChange: (e) => { kind = e.target.value; } });
+   // App-style pickers instead of the browser's file control; "Take a photo" opens the phone
+   // camera directly (design log 2026-09-15, pass 2).
+   const fileIn = ui.h("input", { type: "file", accept: ".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/*", "aria-label": "Statement file", style: { display: "none" } });
+   const camIn = ui.h("input", { type: "file", accept: "image/*", capture: "environment", "aria-label": "Take a photo", style: { display: "none" } });
+   const chosen = ui.h("span", { class: "muted small", style: { alignSelf: "center" } }, "No file chosen yet");
+-  const picked = (input) => { file = input.files?.[0] ?? null; result = null; readBtn.disabled = !file; chosen.textContent = file ? `${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)` : "No file chosen yet"; preview(); };
++  const picked = (input) => {
++    file = input.files?.[0] ?? null; result = null; chosen.textContent = file ? `${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)` : "No file chosen yet";
++    // nothing chosen yet and the file's name names one of the accounts: picked, and said as a guess under the box
++    const g = file && (!accountId || guessed) ? guessFileAccount(choices, { fileName: file.name }) : null;
++    if (g) { guessed = g.id; guessLine.textContent = guessWords(g.name); choose(g.id); }
++    else if (file && guessed) {   // the last file's guess does not hold for this one: back to "Pick the account"
++      guessed = null; guessLine.textContent = ""; accountId = "";
++      acctSel.prepend(ui.h("option", { value: "" }, pickAccountLabel)); acctSel.value = "";
++    }
++    ready(); preview();
++  };
+   fileIn.addEventListener("change", () => picked(fileIn));
+   camIn.addEventListener("change", () => picked(camIn));
+   const readBtn = ui.button("Read the statement", () => read(), { disabled: true });
+-  root.append(ui.card("1. Which account, what kind", ui.h("div", { class: "form" }, ui.field("Account", acctSel), ui.field("Kind of statement", kindSel, "decides whether plain amounts are charges or deposits"))));
++  const pickFirst = ui.h("span", { class: "muted small", style: { alignSelf: "center" } }, pickAccountWords);
++  // the action is off until there is a file and an account; the line beside it says so while the account is missing
++  const ready = () => { readBtn.disabled = !file || !accountId; pickFirst.hidden = !!accountId; };
++  const only = choices.length === 1 ? choices[0] : null;
++  root.append(ui.card("1. Which account, what kind", ui.h("div", { class: "form" },
++    only ? ui.h("p", { class: "small", style: { margin: "0 0 8px" } }, `This goes to ${only.name}, your only bank or card account.`) : ui.h("label", { class: "field" }, ui.h("span", { class: "field-label" }, "Account"), acctSel, guessLine),
++    ui.field("Kind of statement", kindSel, "decides whether plain amounts are charges or deposits"))));
+   root.append(ui.card("2. The statement",
+     ui.row(ui.button("Choose a PDF or picture", () => fileIn.click(), { class: "secondary" }), ui.button("Take a photo", () => camIn.click(), { class: "secondary" }), chosen),
+     fileIn, camIn,
+     ui.h("p", { class: "muted small" }, "Up to a few pages; a photo works if the numbers are readable."),
+-    ui.row(readBtn)));
++    ui.row(readBtn, pickFirst)));
++  ready();
+ 
+   const outCard = ui.card("3. Check and import");
+   const outHost = ui.h("div");
+@@ -62,7 +88,7 @@ export function render(root, ctx) {
+       result = await api.readStatement({ fileName: file.name, mime: file.type, dataBase64, kind, mode: "auto" });
+       flipSign = false;
+     } catch (e) { result = null; outHost.innerHTML = ""; outHost.append(ui.notice("error", `Could not read it: ${e.message}`)); }
+-    readBtn.disabled = false; readBtn.textContent = "Read the statement";
++    readBtn.textContent = "Read the statement"; ready();
+     if (result) preview();
+   };
+ 
+diff --git a/tests/ug-g1-account-pick.test.mjs b/tests/ug-g1-account-pick.test.mjs
+new file mode 100644
+index 0000000..629f912
+--- /dev/null
++++ b/tests/ug-g1-account-pick.test.mjs
+@@ -0,0 +1,215 @@
++// tests/ug-g1-account-pick.test.mjs -- usability track ug/g1 (2026-11-26, p11-import-account-guess): which account a bank
++// file is from. One list (import/compute.js bankFileAccounts) for Import, Read a statement and Check a statement; nothing
++// picked unless it is the only one or the file names it (said as a guess); the action off with "Pick the account first"
++// until one is chosen. Invented household only (qa/fixtures/family-plan.mjs: Ana and Bo).
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import fs from "node:fs";
++import path from "node:path";
++import { fileURLToPath } from "node:url";
++import { bankFileAccounts, guessFileAccount, headLines, nameWords, guessWords, pickAccountWords, pickAccountLabel } from "../modules/transactions/import/compute.js";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { FakeElement, textOf } from "../qa/fixtures/fake-dom.mjs";
++import * as ui from "../core/ui/dom.js";
++import * as fmtM from "../core/format.js";
++import { migrate } from "../core/schema/migrate.js";
++
++const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
++const CHASE = fs.readFileSync(path.join(ROOT, "qa/fixtures/chase-checking.csv"), "utf8");
++const family = () => migrate(familyPlan("2026-11-26"));
++const tx = (id, accountId) => ({ id, key: id, date: "2026-11-02", amount: -10, payee: "Corner Grocer", rawPayee: "CORNER GROCER", accountId, category: "" });
++
++// ---------------------------------------------------------------- the list
++test("bankFileAccounts: checking, savings, cash and cards in plan order, then any other account that holds lines; never a 401(k), an IRA, a brokerage, a home or a loan without lines", () => {
++  const p = family();
++  assert.deepEqual(bankFileAccounts(p).map((a) => a.name), ["Chase checking", "Ally savings", "Visa card"]);
++  // lines on the car loan (typed by hand): it stays in the list, after the bank kinds, with its count
++  p.transactions = [tx("t1", "a-car"), tx("t2", "a-car"), tx("t3", "a-chk")];
++  assert.deepEqual(bankFileAccounts(p).map((a) => [a.id, a.count]), [["a-chk", 1], ["a-sav", 0], ["a-visa", 0], ["a-car", 2]]);
++  assert.deepEqual(bankFileAccounts({}), []);
++  assert.deepEqual(bankFileAccounts({ accounts: [{ id: "x", name: "Cash jar", type: "cash" }, { name: "no id", type: "checking" }] }).map((a) => a.id), ["x"]);
++});
++
++// ---------------------------------------------------------------- the guess
++test("guessFileAccount: the file's name names exactly one account by its own words; two named or none: no guess", () => {
++  const list = bankFileAccounts(family());
++  assert.deepEqual(guessFileAccount(list, { fileName: "visa-november.csv" }), { id: "a-visa", name: "Visa card", from: "name" });
++  assert.deepEqual(guessFileAccount(list, { fileName: "Chase_Checking_Activity.csv" }), { id: "a-chk", name: "Chase checking", from: "name" });
++  assert.deepEqual(guessFileAccount(list, { fileName: "AllySavings.csv" }), { id: "a-sav", name: "Ally savings", from: "name" });
++  assert.equal(guessFileAccount(list, { fileName: "chase-visa.csv" }), null, "two accounts named: no guess");
++  assert.equal(guessFileAccount(list, { fileName: "november-2026.csv" }), null, "none named: no guess");
++  assert.equal(guessFileAccount(list, { fileName: "export.csv", text: CHASE }), null, "a file whose first lines name none");
++  // a word two names share names neither ("checking"); the word only one has does
++  const two = [{ id: "j", name: "Joint checking" }, { id: "c", name: "Chase checking" }, { id: "v", name: "Visa card" }];
++  assert.equal(guessFileAccount(two, { fileName: "checking.csv" }), null);
++  assert.equal(guessFileAccount(two, { fileName: "joint-checking.csv" })?.id, "j");
++  // only one account offered: nothing to guess (the page picks it and says so)
++  assert.equal(guessFileAccount([{ id: "v", name: "Visa card" }], { fileName: "visa.csv" }), null);
++});
++
++test("guessFileAccount: the lines above the file's rows when its name says nothing; never a payee in its rows", () => {
++  const list = bankFileAccounts(family());
++  const card = "Visa card activity\nDate,Description,Amount\n11/01/2026,CORNER GROCER,-12.00\n";
++  assert.deepEqual(guessFileAccount(list, { fileName: "download.csv", text: card }), { id: "a-visa", name: "Visa card", from: "lines" });
++  assert.equal(headLines(card), "Visa card activity\nDate,Description,Amount");
++  const payee = "Date,Description,Amount\n11/01/2026,PAYMENT TO VISA CARD,-338.00\n";
++  assert.equal(guessFileAccount(list, { fileName: "download.csv", text: payee }), null, "a payee in a row is not the file's account");
++  assert.equal(guessFileAccount(list, { fileName: "visa.csv", text: "Ally savings\nDate,Amount\n" })?.id, "a-visa", "the file's name comes first");
++  assert.deepEqual(nameWords("Ana's VisaNov-2026.csv"), ["ana", "visa", "nov"]);
++  assert.equal(guessWords("Visa card"), "This looks like your Visa card file.");
++});
++
++// ---------------------------------------------------------------- Import on the page (a stand-in DOM)
++function drawImport(plan, query = {}) {
++  return import("../modules/transactions/import/view.js").then(({ render }) => {
++    globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 0);
++    const root = new FakeElement("div"), saved = [];
++    const ctx = { ui, fmt: { ...fmtM, today: () => "2026-11-26" }, plan, route: { group: "transactions", id: "import", rest: [], query }, view: {}, go: () => {},
++      store: { get: () => plan, update: (fn) => { const d = structuredClone(plan); fn(d); saved.push(d); } } };
++    render(root, ctx);
++    const all = () => root.all();
++    const button = (re) => all().find((e) => e.tagName === "BUTTON" && re.test(e.textContent));
++    const box = () => all().find((e) => e.tagName === "SELECT" && e.getAttribute("aria-label") === "Which account is this file from?");
++    return { root, saved, all, button, box, text: () => textOf(root),
++      paste(csv) { all().find((e) => e.tagName === "TEXTAREA").value = csv; button(/^Use the pasted text$/).click(); },
++      choose(name, csv) {
++        // a file chosen with the page's own picker: the file's name and its bytes (FileReader stands in)
++        globalThis.FileReader = class { readAsArrayBuffer() { this.result = new TextEncoder().encode(csv).buffer; this.onload(); } };
++        const input = all().find((e) => e.tagName === "INPUT" && e.getAttribute("type") === "file");
++        input.files = [{ name, size: csv.length }];
++        input.dispatch("change");
++      } };
++  });
++}
++
++test("Import, several accounts: the box starts on Pick the account, offers no 401(k), IRA, brokerage, home or loan, and the Import button is off with Pick the account first beside it until one is chosen", async () => {
++  const s = await drawImport(family());
++  s.choose("activity.csv", CHASE);
++  const opts = s.box().all().filter((e) => e.tagName === "OPTION").map((o) => o.textContent);
++  assert.deepEqual(opts, [pickAccountLabel, "Chase checking", "Ally savings", "Visa card"]);
++  assert.equal(s.box().value, "");
++  const btn = s.button(/^Import \d+ transactions?$/);
++  assert.ok(btn, "the Import button is there");
++  assert.equal(btn.disabled, true, "and plainly off");
++  assert.ok(s.text().includes(pickAccountWords));
++  assert.ok(!s.text().includes("This looks like your"), "no guess: the file's name names no account");
++  btn.click(); btn.dispatch("click");
++  assert.equal(s.saved.length, 0, "nothing is read in before an account is chosen");
++  // picked by hand: the box loses its "Pick the account", the button comes on, and the lines go to that account
++  s.box().value = "a-visa"; s.box().dispatch("change", { target: { value: "a-visa" } });
++  assert.deepEqual(s.box().all().filter((e) => e.tagName === "OPTION").map((o) => o.textContent), ["Chase checking", "Ally savings", "Visa card"]);
++  assert.ok(!s.text().includes(pickAccountWords));
++  const on = s.button(/^Import \d+ transactions?$/);
++  assert.equal(on.disabled, false);
++  on.click();
++  assert.equal(s.saved.length, 1);
++  assert.ok(s.saved[0].transactions.length > 0 && s.saved[0].transactions.every((t) => t.accountId === "a-visa"));
++});
++
++test("Import: a file named after one account is put there and said as a guess, with the box right there to change it; pasted text with no name is not guessed", async () => {
++  const s = await drawImport(family());
++  s.choose("visa-november.csv", CHASE);
++  assert.equal(s.box().value, "a-visa");
++  assert.ok(s.text().includes("This looks like your Visa card file."));
++  assert.equal(s.button(/^Import \d+ transactions?$/).disabled, false);
++  // changed by hand: the guess sentence goes
++  s.box().value = "a-sav"; s.box().dispatch("change", { target: { value: "a-sav" } });
++  assert.ok(!s.text().includes("This looks like your"));
++  const p = await drawImport(family());
++  p.paste(CHASE);
++  assert.equal(p.box().value, "");
++  assert.equal(p.button(/^Import \d+ transactions?$/).disabled, true);
++});
++
++test("Import, one bank or card account: it is chosen and named in words; a plan with no such account starts with adding one", async () => {
++  const p = family();
++  p.accounts = p.accounts.filter((a) => !["a-sav", "a-visa"].includes(a.id));
++  const s = await drawImport(p);
++  s.paste(CHASE);
++  assert.ok(s.text().includes("This goes to Chase checking, your only bank or card account."));
++  assert.equal(s.box(), undefined, "no box of one");
++  assert.equal(s.button(/^Import \d+ transactions?$/).disabled, false);
++  s.button(/^Import \d+ transactions?$/).click();
++  assert.ok(s.saved[0].transactions.every((t) => t.accountId === "a-chk"));
++  // only a 401(k) and a home: nothing a bank file can belong to yet
++  const q = family();
++  q.accounts = q.accounts.filter((a) => ["a-401", "a-home"].includes(a.id));
++  const e = await drawImport(q);
++  assert.ok(e.text().includes("First, add the account this file comes from"));
++});
++
++test("Import opened for an account (the Monthly review's link): that account, as before", async () => {
++  const s = await drawImport(family(), { accountId: "a-visa" });
++  s.paste(CHASE);
++  assert.equal(s.box().value, "a-visa");
++  assert.equal(s.button(/^Import \d+ transactions?$/).disabled, false);
++});
++
++// ---------------------------------------------------------------- Read a statement
++async function drawStatements(plan) {
++  const { render } = await import("../modules/transactions/statements/view.js");
++  const root = new FakeElement("div");
++  const ctx = { ui, fmt: { ...fmtM, today: () => "2026-11-26" }, plan, route: { rest: [], query: {} }, view: {}, go: () => {},
++    ai: { status: () => Promise.resolve("off") }, api: {}, store: { backend: () => "server", get: () => plan, update: () => {} } };
++  render(root, ctx);
++  const all = () => root.all();
++  const box = () => all().find((e) => e.tagName === "SELECT" && e.getAttribute("aria-label") === "Account");
++  const read = () => all().find((e) => e.tagName === "BUTTON" && e.textContent === "Read the statement");
++  const hint = () => all().find((e) => e.tagName === "SPAN" && e.textContent === pickAccountWords);
++  const pick = (name) => { const input = all().find((e) => e.tagName === "INPUT" && e.getAttribute("aria-label") === "Statement file"); input.files = [{ name, size: 2048, type: "application/pdf" }]; input.dispatch("change"); };
++  return { root, all, box, read, hint, pick, text: () => textOf(root) };
++}
++
++test("Read a statement: the same list as Import, starting on Pick the account; Read the statement off with Pick the account first until one is chosen; a file named after one account is put there and said", async () => {
++  const s = await drawStatements(family());
++  assert.deepEqual(s.box().all().filter((e) => e.tagName === "OPTION").map((o) => o.textContent), [pickAccountLabel, "Chase checking", "Ally savings", "Visa card"]);
++  assert.equal(s.read().disabled, true);
++  assert.equal(s.hint().hidden, false);
++  s.pick("statement-nov.pdf");
++  assert.equal(s.read().disabled, true, "a file but no account: still off");
++  assert.equal(s.hint().hidden, false);
++  s.pick("visa-statement-nov.pdf");
++  assert.equal(s.box().value, "a-visa");
++  assert.ok(s.text().includes("This looks like your Visa card file."));
++  assert.equal(s.read().disabled, false);
++  assert.equal(s.hint().hidden, true);
++  assert.equal(s.all().find((e) => e.tagName === "SELECT" && e.getAttribute("aria-label") !== "Account").value, "card", "a card's statement");
++  // the next file names nothing: back to Pick the account, the guess unsaid
++  s.pick("scan.pdf");
++  assert.equal(s.box().value, "");
++  assert.ok(!s.text().includes("This looks like your"));
++  assert.equal(s.read().disabled, true);
++  // picked by hand
++  s.box().value = "a-chk"; s.box().dispatch("change", { target: { value: "a-chk" } });
++  assert.equal(s.read().disabled, false);
++  assert.equal(s.hint().hidden, true);
++});
++
++test("Read a statement, one bank or card account: named in words, no box", async () => {
++  const p = family();
++  p.accounts = p.accounts.filter((a) => a.id !== "a-sav" && a.id !== "a-chk");
++  const s = await drawStatements(p);
++  assert.equal(s.box(), undefined);
++  assert.ok(s.text().includes("This goes to Visa card, your only bank or card account."));
++  s.pick("scan.pdf");
++  assert.equal(s.read().disabled, false);
++});
++
++// ---------------------------------------------------------------- Check a statement
++async function drawReconcile(plan) {
++  const { render } = await import("../modules/transactions/reconcile/view.js");
++  const root = new FakeElement("div");
++  render(root, { ui, fmt: { ...fmtM, today: () => "2026-11-26" }, plan, route: { rest: [], query: {} }, view: {}, go: () => {}, store: { get: () => plan, update: () => {} } });
++  return { root, text: () => textOf(root), options: () => root.all().filter((e) => e.tagName === "OPTION").map((o) => o.textContent) };
++}
++
++test("Check a statement: only the accounts that hold transactions; with none, the plain first step that leads to Import", async () => {
++  const p = family();
++  p.transactions = [tx("t1", "a-chk"), tx("t2", "a-chk"), tx("t3", "a-visa")];
++  const s = await drawReconcile(p);
++  assert.deepEqual(s.options(), ["Chase checking (2 transactions)", "Visa card (1 transaction)"]);
++  for (const w of ["Ally savings", "401(k)", "Roth IRA", "Brokerage", "Mortgage", "Car loan"]) assert.ok(!s.options().some((o) => o.includes(w)), w);
++  const e = await drawReconcile(family());
++  assert.ok(e.text().includes("Once your bank's transactions are in the app"));
++  assert.ok(e.root.all().some((x) => x.tagName === "A" && x.getAttribute("href") === "#/transactions/import" && x.textContent === "Import a bank file"));
++});
+diff --git a/tests/ug-g1-import-invariance.test.mjs b/tests/ug-g1-import-invariance.test.mjs
+new file mode 100644
+index 0000000..de9c409
+--- /dev/null
++++ b/tests/ug-g1-import-invariance.test.mjs
+@@ -0,0 +1,38 @@
++// tests/ug-g1-import-invariance.test.mjs -- usability track ug/g1 (2026-11-26, p11-import-account-guess) changed which
++// accounts Import, Read a statement and Check a statement offer for a bank file, and which one starts picked. The readers of
++// bank files did not change: for the same file and the same account, prepareImport gives the same rows, skips, unreadable
++// rows, columns and signs as at the commit before the track (05b262a). The digest below was taken there, over every invented
++// CSV in qa/fixtures and every account of the invented family (qa/fixtures/family-plan.mjs), with no account too.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import fs from "node:fs";
++import path from "node:path";
++import crypto from "node:crypto";
++import { fileURLToPath } from "node:url";
++import { prepareImport } from "../modules/transactions/import/compute.js";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++
++const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
++const BEFORE = "24f8984611bf5daec9a80bfe60aa1f08756a338d5c5803f28ef858dd599b2d56";
++
++export function readerDigest() {
++  const plan = familyPlan("2026-11-26");
++  const dir = path.join(ROOT, "qa/fixtures");
++  const files = fs.readdirSync(dir).filter((f) => f.endsWith(".csv")).sort();
++  const out = [];
++  for (const f of files) {
++    const text = fs.readFileSync(path.join(dir, f), "utf8");
++    for (const accountId of ["", ...plan.accounts.map((a) => a.id)]) {
++      let r;
++      try { r = prepareImport(plan, text, { accountId, importId: "inv" }); } catch (e) { out.push([f, accountId, "error", e.message]); continue; }
++      out.push([f, accountId, r.add.map((t) => [t.date, t.amount, t.payee, t.rawPayee, t.accountId, t.category ?? null]), r.skip.length, r.bad.length, r.flipSign ?? null, r.mapping ?? null, r.inTotal ?? null, r.outTotal ?? null]);
++    }
++  }
++  return { n: out.length, digest: crypto.createHash("sha256").update(JSON.stringify(out)).digest("hex") };
++}
++
++test("ug/g1: the bank-file readers give the same rows for the same file and account as before the track", () => {
++  const { n, digest } = readerDigest();
++  assert.ok(n > 100, `${n} file and account pairs`);
++  assert.equal(digest, BEFORE);
++});
+diff --git a/tests/ug-g1-words-back.mjs b/tests/ug-g1-words-back.mjs
+new file mode 100644
+index 0000000..422f9d3
+--- /dev/null
++++ b/tests/ug-g1-words-back.mjs
+@@ -0,0 +1,18 @@
++// tests/ug-g1-words-back.mjs -- what usability track ug/g1 (2026-11-26, p11-import-account-guess) changed on purpose on Import,
++// put back as it was, for the older invariance tests that digest the page as drawn (tests/worked-balance-invariance.test.mjs).
++// No figure is put back: only which first step the page draws.
++//   - A plan whose accounts are all of kinds no bank file can belong to (an IRA alone; a home and its mortgage) now opens on
++//     Import's own first step, "First, add the account this file comes from" (import/compute.js bankFileAccounts is empty).
++//     Before, such a plan went on to the file step like any plan with accounts; drawn in the stand-in DOM (no ctx.view), that
++//     step stopped where every plan with accounts stops, and the stored digest holds that stop. Put back here, for exactly
++//     those plans: a plan with no account at all, or with one a bank file can belong to, is compared as it is drawn.
++import { bankFileAccounts } from "../modules/transactions/import/compute.js";
++
++const FILE_STEP_STOP = { threw: "Cannot read properties of undefined (reading 'build')" };
++
++/** Import as drawn for `plan` (the result of the test's arun), with ug/g1's new first step put back as it was before. */
++export function importPageBack(plan, drawn) {
++  const accounts = (plan?.accounts ?? []).filter((a) => a?.id);
++  if (!accounts.length || bankFileAccounts(plan).length) return drawn;
++  return typeof drawn === "string" && drawn.includes("First, add the account this file comes from") ? FILE_STEP_STOP : drawn;
++}
+diff --git a/tests/worked-balance-invariance.test.mjs b/tests/worked-balance-invariance.test.mjs
+index e933e9b..4cd7b19 100644
+--- a/tests/worked-balance-invariance.test.mjs
++++ b/tests/worked-balance-invariance.test.mjs
+@@ -53,6 +53,8 @@ const { udWordsBack } = await import("./ud-d3-words-back.mjs");
+ const { d1WordsBack } = await import("./ud-d1-words-back.mjs");
+ // ue/e3 (2026-11-30): Account detail and Update my balances name a type in Net worth's plain words; put back before the digest
+ const { typeNamesBack, accountsBack } = await import("./ue-e3-words-back.mjs");
++// ug/g1 (2026-11-26): Import opens on its own first step for a plan with no account a bank file can belong to; put back
++const { importPageBack } = await import("./ug-g1-words-back.mjs");
+ const run = (fn) => { try { return fn(); } catch (e) { return { threw: e.message }; } };
+ const arun = async (fn) => { try { return await fn(); } catch (e) { return { threw: e.message }; } };
+ 
+@@ -119,7 +121,7 @@ test("with none of them, every reader of accounts, the four pages and the writer
+     row["page update"] = digest(typeNamesBack(await arun(async () => (await renderPage(page("balance/update"), plan, T, { computeOf: CO })).text())));
+     const firstId = (plan.accounts ?? [])[0]?.id;
+     row["page accounts"] = digest(accountsBack(await arun(async () => (await renderPage(page("balance/accounts"), plan, T, { computeOf: CO, route: { rest: firstId ? [firstId] : [] } })).text())));
+-    row["page import"] = digest(await arun(async () => (await renderPage(page("transactions/import"), plan, T, { computeOf: CO })).text()));
++    row["page import"] = digest(importPageBack(plan, await arun(async () => (await renderPage(page("transactions/import"), plan, T, { computeOf: CO })).text())));
+     for (const [k, v] of Object.entries(writers(plan))) row[`write ${k}`] = digest(v);
+     now[name] = row;
+   }
+-- 
+2.43.0
+

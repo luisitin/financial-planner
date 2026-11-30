@@ -1,0 +1,1772 @@
+From 8d1cc43 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 11:51:09 +0000
+Subject: [PATCH] Forecast counts a regular payment once, as Bills does
+
+Every outgoing charge the bank shows coming back is one of the three things Bills shows, by
+Bills' own functions in recurring/compute.js: it stands for a typed bill or a loan payment
+only when Bills pairs them (inPlan; a debt maps to its Debts line or the Expenses line matched
+to it, standInsOf), it is left out beside a counted typed line of its kind that may hold it
+(mayHoldOf, billsOf; named under the day list), or it is a bill of its own. Forecast's own word
+and same-money tests now cover income only ("water" inside "Tidewater" let a $62 power charge
+stand for the typed $260). For the invented family with a bank file, "Electric, water, gas"
+$260 is back on the 1st and Streamwell, Ironworks Gym and Tidewater Power are left out, as on
+Bills ("3 more charges"): 90 days of spending $16,299.97 -> $16,729.00, lowest day $11,242
+(Dec 12) -> $11,037 (Dec 6). Other households with a bank charge Bills pairs differently move
+the same way; pairing: false keeps the old count and every stored digest
+(tests/uf-f4-pairing.test.mjs over every invented household, tests/uf-f3-invariance.test.mjs).
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                              |   1 +
+ modules/cashflow/forecast/README.md       |  46 +-
+ modules/cashflow/forecast/compute.js      | 133 +++-
+ modules/cashflow/forecast/module.test.mjs |   9 +-
+ modules/cashflow/forecast/view.js         |  22 +-
+ modules/cashflow/recurring/README.md      |   4 +-
+ modules/cashflow/recurring/compute.js     |  21 +-
+ modules/cashflow/recurring/view.js        |  14 +-
+ tests/month-agree-invariance.test.mjs     |   4 +-
+ tests/ue-e2-fix-bills.test.mjs            |   3 +-
+ tests/ue-e2-invariance.mjs                |   4 +-
+ tests/uf-f3-forecast.test.mjs             | 109 +++
+ tests/uf-f3-invariance.json               | 824 ++++++++++++++++++++++
+ tests/uf-f3-invariance.test.mjs           |  85 +++
+ tests/uf-f3-plans.mjs                     |  62 ++
+ tests/uf-f4-pairing.test.mjs              | 109 +++
+ tests/worked-balance-invariance.test.mjs  |   4 +-
+ 17 files changed, 1423 insertions(+), 31 deletions(-)
+ create mode 100644 tests/uf-f3-forecast.test.mjs
+ create mode 100644 tests/uf-f3-invariance.json
+ create mode 100644 tests/uf-f3-invariance.test.mjs
+ create mode 100644 tests/uf-f3-plans.mjs
+ create mode 100644 tests/uf-f4-pairing.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index b03062e..74d932b 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -9,6 +9,7 @@
+ - [design:claude-b] Tick boxes in forms sit beside their words on one row that is all one tap ("[ ] I must pay this" on Expenses, "[ ] Unspent money rolls into next month" on Budget), a form's heading no longer sits on its first label ("Add an envelope", "Add an income"), and a form that opens with a box already filled in no longer shows that box's example ("for example, ...") under it; a box that opens empty keeps its example while you type, so nothing moves.
+ - [design:claude-b] Buttons no longer touch the words or boxes next to them: Settings' "Test the connection" has room under its form's Save and over "Your plan is saved in this browser only.", the Monthly check-in's "Finish the October check-in" sits clear of the note box, and Your plan's "Start the October check-in" no longer sits on "A copy to print or save".
+ - [design:claude-b] A chosen chip no longer looks like the filled button: "October" on the Monthly check-in and "30 years" on Quick answers are now a light blue tint with a blue edge and bold blue words instead of solid blue, so each screen shows one solid blue thing, the action ("Save today's totals", "See the answer"); pages that already drew their own tint (Pay off debts' "+$50: Jul 2030") gain the edge and the bold words.
++- [design:claude-b] Forecast counts a regular payment once, as Bills does: a bank charge stands for a typed bill or a loan payment only when Bills pairs them, and a charge Bills calls 'Maybe part of ...' a typed line is left out beside that line and named under the days ("Left out: Streamwell $15.99 and Ironworks Gym $39 a month, which may already be in 'Streaming'; Tidewater Power $62 a month, which may already be in 'Electric, water, gas'. Settle them on Bills"); Bills' "Next due" names only a bill it counts. For the invented family with a bank file the typed "Electric, water, gas" $260 is back on the 1st (the word "water" inside "Tidewater" no longer stands for it) and both pages say 3 charges are left out: 90 days of spending go from $16,299.97 to $16,729.00 and the lowest day from $11,242 (December 12) to $11,037 (December 6). Other households with such a bank charge beside a typed line of its kind move the same way (the card-gap fixture's 90-day spending $22,885 to $16,124).
+ - [design:claude-b] System: Reset to defaults and a Diagnostics fix happen at once with an Undo; Settings' red "Erase the copy on this device" is now "Erase my plan from this phone", moved away from Download under its own small "Start over" heading, and its question says plainly that it cannot be brought back. Restoring a copy keeps its question, in plain words.
+ - [design:claude-b] Scenarios, Taxes and the AI sorter: a what-if, a sale, an HSA receipt goes at once with an Undo ("100 VTI removed from this year's sales."); Use age N on Goal seek and File / File all on the AI sorter happen at once, said in green with an Undo that also puts the AI's answers back.
+ - [design:claude-b] Retirement: a pension or an annuity goes at once with an Undo ("Lee's state pension removed."); Keep a way of drawing the years and Use this mix save at once with their Undo, and the green line says what else changes.
+diff --git a/modules/cashflow/forecast/README.md b/modules/cashflow/forecast/README.md
+index 40a9c9a..c01b202 100644
+--- a/modules/cashflow/forecast/README.md
++++ b/modules/cashflow/forecast/README.md
+@@ -12,11 +12,11 @@ Plan sections read (`needs`): `accounts` (checking, savings, cash), `transaction
+ 
+ ## Formulas
+ - Start = today's balances of the everyday accounts (signed).
+-- Events: (1) every payment found in the transactions, repeated on its cadence from its next date (a missed one from its expected date); (2) bills and pay typed on Expenses/Income, unless a found payment already covers them: shares a word longer than 3 letters, or has the same amount (within 2%) and the same rhythm; typed items land on their start date's day, else the 1st (bills) or the 15th (pay); (3) one-time items with a date inside the window.
++- Events: (1) every payment found in the transactions, repeated on its cadence from its next date (a missed one from its expected date); (2) bills and pay typed on Expenses/Income, unless a found payment already covers them: for pay and other income, it shares a word longer than 3 letters, or has the same amount (within 2%) and the same rhythm; for a bill or a Debts payment, Bills' own pairing says the charge is that line (below, since batch uf track f4); typed items land on their start date's day, else the 1st (bills) or the 15th (pay); (3) one-time items with a date inside the window.
+ - Pay lands as take-home (2026-11-01, round 2 of the owner's experience list). Income is typed before tax and the bank sees pay after tax, so before this the Forecast added every salary in full: on a household the Dashboard calls $630 a month short, it said "No shortfall expected" with cash rising from $15,700 to $23,571. Each typed salary of an adult now lands at amount x that earner's take-home share, `cashflow/paycheck` `takeHome().ratio` (the Paycheck page's take-home over the year / pay over the year: federal tax withheld, Social Security and Medicare, the state's tax, the 401(k), health cover and other deductions taken out). The event keeps the typed figure as `beforeTax` and the page reads "+$2,888 Ana's salary, take-home ($3,900 before tax)". Other kinds of income (side work, rent, a pension) land as typed: nothing is withheld from them. Same household now: $15,522 in 90 days, a little down.
+ - A found pay deposit covers one typed salary (2026-11-01). A deposit is pay when its bank text has a pay word (`PAY_WORDS`: payroll, salary, direct deposit or dep, dir dep, paycheck, wage(s)) or it is filed under the salary category. Two passes, closest pairs first, each deposit and each salary used once: (1) against each salary's yearly take-home, within `PAY_BAND` = 25%, so a deposit near one earner's take-home is never given to the other earner whose pay before tax happens to be near it; (2) for what is left, against the typed figure, a deposit from half of it to 5% over it (`TYPED_BAND`), for pay typed after tax or pay with no take-home share. Pay deposits are matched only this way: their words ("salary", "payroll") no longer cover every typed salary at once. Before, a typed "Ana's salary" of $3,900 never matched the bank's "ACME CORP PAYROLL" $2,888, so after an import both were counted: the sample family's 90 days ended at $61,513. The bands are my choice: a take-home estimate can miss health cover or a state tax the plan does not know, and a deposit a quarter away from any take-home is more likely something else. Only a salary with a payday inside the window can take a deposit, so an ended job never takes the new job's pay (both were counted).
+ - Take-home reaches every kind of pay the plan can tax at source (`takeHome().ratio`): a salary that starts later (a new job) takes its earner's share; a salary tied to nobody takes the household's share (all earners' take-home over their pay); a bonus lands after 22% federal (supplemental wages, IRS Publication 15), Social Security and Medicare and the earner's state share. A salary with no share at all (no adult earns anything) lands as typed, reads ", before tax" and the page says how to fix it.
+-- Loan and card payments kept only on Debts (2026-11-01): when the Expenses page adds them (its `debtFromDebts`: nothing filed under loan and card payments, F-019), each debt still owed with a payment (minimum + extra, `balance/liabilities`) lands on the 1st as "Visa payment" until its payoff month (the Debts page's date), leaving the mortgage out when it is filed under housing, so the Forecast spends what the Expenses page and the Dashboard count. A bank payment covers a debt's line when it names the debt's account or lender ("CHASE CREDIT CRD AUTOPAY" for a Visa from Chase) or has the same amount; the words every loan shares (loan, card, payment, credit, student, auto, mortgage) never count, so the student loan's payment does not pay the car loan. Filed payments are never added again.
++- Loan and card payments kept only on Debts (2026-11-01): when the Expenses page adds them (its `debtFromDebts`: nothing filed under loan and card payments, F-019), each debt still owed with a payment (minimum + extra, `balance/liabilities`) lands on the 1st as "Visa payment" until its payoff month (the Debts page's date), leaving the mortgage out when it is filed under housing, so the Forecast spends what the Expenses page and the Dashboard count. A bank payment covers a debt's line when it names the debt's account or lender ("CHASE CREDIT CRD AUTOPAY" for a Visa from Chase) or has the same amount (the old count, `pairing: false`; since batch uf track f4 only when Bills pairs them: by the account's name, or within 10% of the payment when the charge is filed as a loan payment or not filed); the words every loan shares (loan, card, payment, credit, student, auto, mortgage) never count, so the student loan's payment does not pay the car loan. Filed payments are never added again.
+ - The hero adds "but the everyday accounts end $X lower than today" only when that holds over 90 days too: a 30-day window can end just after the bills on the 1st and before the next pay.
+ - Balance each day = the day before plus that day's events; lowest and first negative day recorded.
+ 
+@@ -29,6 +29,48 @@ including when other loan payments are listed on Expenses (before, any listed lo
+ The saved debt plan (2026-11-02): Pay off debts' extra is paid on the 1st each month ("Extra on Visa card (Pay off
+ debts)") until the last debt it goes to is gone, as Next best action counts it; before, the Forecast left it out.
+ 
++- Each regular payment once, as Bills counts it (usability batch uf, tracks f3 and f4, 2026-11-30). Every outgoing charge
++  the bank shows coming back is one of the three things Bills shows, by Bills' own functions in `cashflow/recurring`:
++  (a) it stands for a typed line: `standInsOf(plan, rec, exp, found, typed)` reads `rec.inPlan` (how "added", "name" by
++  whole words and the same kind, "debt", "amount" within $1 or 5% a month, each line once). A line named there (its
++  `expenseId`) or a debt named there (its `debtId`: the debt's account is its row on Debts, so the line "debt-<account>"
++  when the payment is kept only on Debts, else the Expenses line Expenses matched to it, `exp.debtMatches`: "Car payment"
++  for the card-gap fixture's Toyota loan) is skipped in (2) and the bank's dates and amount are used. The one line
++  "Loan and card payments (from Debts)" (Bills' "Other loan payments") and the plan's extra ("Pay off debts") are sums no
++  single charge pays: nothing stands for them. A debt with no id (only hand-made test plans) is not matched. (b) it may
++  be inside a typed line (`mayHoldOf`: a live typed line of the same Expenses kind, or a Get started row whose kinds hold
++  it, not still our guess) and `inPlan` does not name it: left out when one of those lines is counted here (a line a
++  charge stands for counts as counted), by `pairedCharges(plan, rec, exp, found, standsFor, countedIds)`, which asks
++  `billsOf` with that `maybe` test; `leftOut` names each with the line said to hold it. (c) otherwise a bill of its own,
++  counted on its bank dates. For outgoing lines Forecast's own tests in (2), a shared word anywhere in the payee ("water"
++  inside "tidewater") and the same amount within 2%, are no longer used (critic P4 of track f3); they stay for income
++  (typed pay and other income, and the pay-deposit pairing), which is unchanged.
++  The invented family with the batch ue re-check's bank file: "Streaming" $48 and "Electric, water, gas" $260 on the 1st;
++  the bank's Streamwell $15.99 (7th), Ironworks Gym $39 (12th) and Tidewater Power $62 (18th) are left out, as Bills calls
++  them 'Maybe part of ...' ("3 more charges"). Before batch uf Forecast counted Streamwell, the gym and Tidewater and let
++  Tidewater stand for the $260 line. 90 days of spending $16,299.97 -> $16,729.00, the end $32,458.47 -> $32,029.44, the
++  lowest day Saturday, December 12 at $11,242.01 -> Sunday, December 6 at $11,037.00 (track f3 alone said $16,135.00 and
++  $11,297.00). `sources.paired` counts the charges left out (absent when none), How this is worked out says "3 charges
++  your bank shows may already be in lines on Expenses, so they are counted once, in those lines, as on Bills.", and one
++  quiet line under the day list names them: 'Left out: Streamwell $15.99 and Ironworks Gym $39 a month, which may already
++  be in "Streaming"; Tidewater Power $62 a month, which may already be in "Electric, water, gas". Settle them on Bills ›'.
++  Bills' "Next due" names only a charge Bills counts. `pairing: false` keeps the old count (only older invariance tests'
++  stored digests ask for it). Tests: tests/uf-f4-pairing.test.mjs (over every invented household, with and without bank
++  lines: the charges counted on their own dates are Bills' found bills plus the stand-ins, every live typed bill with a
++  date ahead is counted once, the charges left out are Bills' maybe list), tests/uf-f3-forecast.test.mjs (the family),
++  tests/uf-f3-invariance.test.mjs (nothing else moves: households with nothing paired get the forecast of before batch uf).
++  Who else moves, against the old count: every invented household with the three regular charges where a subscriptions,
++  streaming, "Eating out and fun" or utilities line is typed (Streamwell, the gym and Tidewater Power left out beside it;
++  the renter's lowest point -$1,815 -> -$1,760, Sam's -$705 -> -$650); the single adult, where Bills says the gym ($39) is
++  the typed "Streaming" ($40) by amount, so the gym is counted on the 12th instead of Streaming on the 1st; the student,
++  where Bills says Tidewater Power is the typed "Utilities (share)" ($60) by amount; and the fixture cardGapPlan with its
++  own bank lines (Kroger twice and Chipotle beside Groceries and Eating out, Shell beside Gas and tolls, Netflix and
++  Spotify beside Streaming, Dayton Power Light beside "Electric, water, gas", which the city's water bill stands for; and
++  "Car and home insurance" counted again, which the mortgage's "home" covered before: 90 days of spending $22,885.30 ->
++  $16,123.60, the lowest day $15,255 on December 10 -> $15,700 today). Where the bank's charges add up to more than the
++  typed line (the card-gap Kroger rhythms, about $1,916 a month, beside Groceries $953; Streamwell and the gym beside
++  "Streaming" $48), the forecast counts the typed line only, as Bills does: left for the lead, for both pages at once.
++
+ ## Edge cases
+ No everyday account or no today: no data. A chosen account only counts found payments on that account and all typed items. Horizon at least 7 days.
+ 
+diff --git a/modules/cashflow/forecast/compute.js b/modules/cashflow/forecast/compute.js
+index 928fcba..2fbc583 100644
+--- a/modules/cashflow/forecast/compute.js
++++ b/modules/cashflow/forecast/compute.js
+@@ -4,7 +4,7 @@
+ // each on its next dates. Pay lands as take-home (what reaches the bank), and loan and card
+ // payments kept only on Debts are paid too, as on the Expenses page. The point is the lowest
+ // day: is there a shortfall coming?
+-import { compute as computeRecurring, nextAfter, addDays } from "../recurring/compute.js";
++import { compute as computeRecurring, nextAfter, addDays, billsOf, mayHoldOf } from "../recurring/compute.js";
+ import { normalizePayee } from "../../transactions/rules/compute.js";
+ import { countedBalance } from "../../balance/net-worth/compute.js";
+ import { takeHome } from "../paycheck/compute.js";
+@@ -93,10 +93,11 @@ export function plannedDates(item, from, to) {
+ }
+ 
+ /**
+- * compute(plan, { today, days = 90, accountId = "" }) -> {
++ * compute(plan, { today, days = 90, accountId = "", pairing = true }) -> {
+  *   accounts: [{ id, name, balance }] (everyday accounts), start, days: [{ date, balance, events: [{ name, amount, source }] }],
+  *   lowest: { date, balance }, end: balance, shortfallDate | null, income, spending (over the horizon), events (count),
+- *   sources: { found, planned, skipped } (how many items from each list; typed items that match a found payee are skipped), hasData,
++ *   sources: { found, planned, skipped, paired? } (how many items from each list; typed items that match a found payee are skipped;
++ *   paired: found charges a counted typed line already holds, left out as Bills leaves them out, pairedCharges), hasData,
+  *   takeHome: true when typed pay was turned into take-home (events then carry `beforeTax`, the typed amount), debtFromDebts (a month),
+  *   payBeforeTax: some typed pay lands before tax (no take-home share), payUnlinked: some of it is tied to no adult
+  * }
+@@ -115,6 +116,9 @@ export function compute(plan, params = {}) {
+   // `ahead`: the tax payments this forecast already has in the days ahead (the bank's own, found on their rhythm, and
+   // the tax bills typed on Expenses), so the estimated tax lines are not taken a second time
+   const found = [], ahead = [];
++  // which found charge each event and payment ahead came from, so one counted inside a typed line can be taken out again
++  // (step 2b) without changing the order of anything else
++  const fromCharge = new Map();
+   const keyOf = (r) => normalizePayee(r.rawPayee ?? r.payee);
+   for (const r of rec.detected) {
+     if (!ids.has(r.accountId)) continue;
+@@ -122,13 +126,22 @@ export function compute(plan, params = {}) {
+     // the first date after the last line, when that is today or later (recurring's next date is after today, so a payday due today was lost)
+     const first = nextAfter(r.last, r.cadence, r.last);
+     let d = !r.missed && first && String(first) >= today ? first : r.next;
+-    for (let i = 0; i < 60 && d && String(d) <= to; i++) { if (String(d) >= today) { events.push({ date: d, name: r.payee, amount: r.amount, source: "found" }); ahead.push({ date: d, amount: r.amount, payee: r.payee, rawPayee: r.rawPayee }); } d = nextAfter(d, r.cadence, d); }
++    for (let i = 0; i < 60 && d && String(d) <= to; i++) {
++      if (String(d) >= today) {
++        const ev = { date: d, name: r.payee, amount: r.amount, source: "found" }, pay = { date: d, amount: r.amount, payee: r.payee, rawPayee: r.rawPayee };
++        events.push(ev); ahead.push(pay); fromCharge.set(ev, r); fromCharge.set(pay, r);
++      }
++      d = nextAfter(d, r.cadence, d);
++    }
+   }
+-  // 2. bills and pay typed on the pages, unless a found payment already covers them (same words). Pay is typed before
++  // 2. bills and pay typed on the pages, unless a found payment already covers them (Bills' pairing for a bill, same words
++  // or money for income). Pay is typed before
+   // tax; the bank sees take-home, so each salary lands at its earner's take-home share (Paycheck page). Loan and card
+   // payments kept only on the Debts page are paid on the 1st, exactly when the Expenses page counts them (nothing filed
+   // under loan and card payments there; the mortgage left out when it is filed under housing).
+   let skipped = 0, plannedN = 0, plannedFromDebts = 0;
++  // the found charges that stand for a typed line (they cover it, so the line is skipped), and the typed lines counted here
++  const standsFor = new Set(), countedIds = new Set();
+   const th = (plan.income ?? []).length ? takeHome(plan, { today }) : { ready: false, ratio: {} };
+   const exp = (plan.expenses ?? []).length || (plan.debts ?? []).length ? computeExpenses(plan, { today }) : null;
+   const debtRows = exp?.debtFromDebts > 0 ? debtLines(plan, today, exp) : [];
+@@ -168,31 +181,60 @@ export function compute(plan, params = {}) {
+   };
+   pairUp((item, y) => { if (item.beforeTax === undefined) return null; const want = perYear(item.signed, item.period), off = Math.abs(y - want) / want; return off <= PAY_BAND ? off : null; });
+   pairUp((item, y) => { const asTyped = perYear(item.beforeTax ?? item.signed, item.period), share = y / asTyped; return share >= TYPED_BAND[0] && share <= TYPED_BAND[1] ? Math.abs(share - 0.75) : null; });
++  // An outgoing typed line (a bill on Expenses, a payment from Debts, the plan's extra) is covered only by Bills' own pairing
++  // (usability batch uf, track f4, 2026-11-30): a found charge stands for it when recurring's inPlan names that line or that
++  // debt (standIns, below). Forecast's own word and same-money tests found "water" inside "Tidewater" and let a $62 power
++  // charge stand for the typed "Electric, water, gas" $260 that Bills counts. They stay for income, and for every line
++  // with `pairing: false` (the old count).
++  const pairing = exp && params.pairing !== false;
++  const standIns = pairing ? standInsOf(plan, rec, exp, found, typed) : null;
+   // pay deposits are matched only by the pairing above; their words ("salary", "payroll") would otherwise cover every typed
+   // salary, so a salary's pool leaves them out
+   for (const item of typed) {
+-    // covered when a found payment shares a word with it, or has the same amount and rhythm (typed "Pay" vs found payroll)
+     const isPay = salaries.includes(item);
+-    const words = item.words ?? normalizePayee(item.name).split(" ").filter((w) => w.length > 3 && !(item.kind === "income" && INCOME_WORDS.has(w)));
+-    const pool = isPay ? found.filter((r) => !payFound.includes(r)) : found;
+-    const sameMoney = pool.some((r) => r.cadence === periodToCadence[item.period] && Math.sign(r.amount) === Math.sign(item.signed) && Math.abs(Math.abs(r.amount) - Math.abs(item.signed)) <= 0.02 * Math.abs(item.signed));
+-    // only a bank line going the same way can cover it: an outgoing bill never covers an income, nor the reverse (review 2026-11-02)
+-    const keys = [...new Set(pool.filter((r) => Math.sign(r.amount) === Math.sign(item.signed)).map(keyOf))];
+-    const covered = (words.length && keys.some((k) => words.some((w) => k.includes(w)))) || sameMoney || payCovered.has(item);
+-    if (covered) { skipped++; continue; }
++    if (standIns && item.kind === "expense") {
++      // a line a found charge stands for counts as counted (its charges are its payments here)
++      const by = standIns.get(String(item.id));
++      if (by) { for (const r of by) standsFor.add(r); countedIds.add(String(item.id)); skipped++; continue; }
++    } else {
++      // covered when a found payment shares a word with it, or has the same amount and rhythm (typed "Pay" vs found payroll)
++      const words = item.words ?? normalizePayee(item.name).split(" ").filter((w) => w.length > 3 && !(item.kind === "income" && INCOME_WORDS.has(w)));
++      const pool = isPay ? found.filter((r) => !payFound.includes(r)) : found;
++      const sameMoney = pool.some((r) => r.cadence === periodToCadence[item.period] && Math.sign(r.amount) === Math.sign(item.signed) && Math.abs(Math.abs(r.amount) - Math.abs(item.signed)) <= 0.02 * Math.abs(item.signed));
++      // only a bank line going the same way can cover it: an outgoing bill never covers an income, nor the reverse (review 2026-11-02)
++      const keys = [...new Set(pool.filter((r) => Math.sign(r.amount) === Math.sign(item.signed)).map(keyOf))];
++      const covered = (words.length && keys.some((k) => words.some((w) => k.includes(w)))) || sameMoney || payCovered.has(item);
++      if (covered) {
++        for (const r of pool) if (Math.sign(r.amount) === Math.sign(item.signed) && ((words.length && words.some((w) => keyOf(r).includes(w))) || (r.cadence === periodToCadence[item.period] && Math.abs(Math.abs(r.amount) - Math.abs(item.signed)) <= 0.02 * Math.abs(item.signed)))) standsFor.add(r);
++        skipped++; continue;
++      }
++    }
+     // the person's own quarterly bill for the federal estimates, with no date or dated on a due date, is paid on the IRS's
+     // dates (January 15, April 15, June 15, September 15), not on the 1st or every three months: its payments then meet
+     // the quarter lines they pay (review 2026-11-02, round 5, third pass: an undated one fell on February 1, moving with today)
+     const taxBill = item.kind === "expense" && !item.fromDebts && typedIncomeTax(item);
+     const dated = /^\d{4}-\d{2}-\d{2}$/.test(String(item.startDate ?? ""));
+     const dates = taxBill && item.period === "quarterly" && (!dated || irsDueDay(item.startDate)) ? irsDates(today, to, dated ? item.startDate : "", item.endDate || "") : plannedDates(item, today, to);
+-    if (dates.length) { if (item.fromDebts) plannedFromDebts++; else plannedN++; }
++    if (dates.length) { if (item.fromDebts) plannedFromDebts++; else plannedN++; if (item.id !== undefined) countedIds.add(String(item.id)); }
+     // a salary that lands as typed (no take-home share: tied to nobody and no earner to borrow a share from) is marked, so the page can say so
+     const asTyped = isPay && item.beforeTax === undefined && th.ratio[item.id] === undefined;
+     const unlinked = asTyped && !(plan.household?.people ?? []).some((q) => q.id === item.personId && q.role !== "dependent");
+     for (const d of dates) events.push({ date: d, name: item.name, amount: item.signed, source: "planned", ...(item.beforeTax !== undefined ? { beforeTax: item.beforeTax } : {}), ...(item.fromDebts ? { fromDebts: true } : {}), ...(asTyped ? { payBeforeTax: true } : {}), ...(unlinked ? { payUnlinked: true } : {}) });
+     if (taxBill) for (const d of dates) ahead.push({ date: d, amount: item.signed, payee: item.name, typedTax: true });
+   }
++  // 2b. each regular payment once, by the pairing Bills uses (usability batch uf, track f3, 2026-11-30): a charge the bank
++  // shows coming back that Bills leaves out of its total (recurring's billsOf: already a line on Expenses or a payment on
++  // Debts, or maybe inside a typed line of its kind, mayHoldOf) is not counted again here when that line is counted here and
++  // the charge does not itself stand for a typed line (the family's "Streaming" $48 and the bank's Streamwell $15.99 and
++  // Ironworks Gym $39 were all counted). A charge that stands for a typed line keeps it (step 2), and that line counts as
++  // counted here: the family's Tidewater Power is left out beside "Electric, water, gas", as on Bills (track f4).
++  // (`pairing: false` counts them as before batch uf: only the stored digests of older invariance tests ask for it)
++  const paired = exp && params.pairing !== false ? pairedCharges(plan, rec, exp, found, standsFor, countedIds) : new Map();
++  if (paired.size) {
++    const out = (x) => paired.has(fromCharge.get(x));
++    for (let i = events.length - 1; i >= 0; i--) if (out(events[i])) events.splice(i, 1);
++    for (let i = ahead.length - 1; i >= 0; i--) if (out(ahead[i])) ahead.splice(i, 1);
++  }
+   // 3. one-time items with a date inside the horizon
+   for (const e of plan.expenses ?? []) if (e.period === "once" && e.startDate && e.startDate >= today && e.startDate <= to) {
+     events.push({ date: e.startDate, name: e.name, amount: -(Number(e.amount) || 0), source: "planned" });
+@@ -217,10 +259,71 @@ export function compute(plan, params = {}) {
+     if (balance < 0 && !shortfallDate) shortfallDate = date;
+   }
+   const evAll = events.filter((e) => e.source === "planned");
+-  return { accounts: everyday, start, days, lowest, end: balance, shortfallDate, income, spending, events: events.length, sources: { found: rec.detected.filter((r) => ids.has(r.accountId)).length, planned: plannedN, fromDebts: plannedFromDebts, skipped }, hasData: true,
++  return { accounts: everyday, start, days, lowest, end: balance, shortfallDate, income, spending, events: events.length, sources: { found: rec.detected.filter((r) => ids.has(r.accountId)).length, planned: plannedN, fromDebts: plannedFromDebts, skipped, ...(paired.size ? { paired: paired.size } : {}) }, hasData: true,
++    // which charges were left out and the line said to hold each, so the page can name them where the eye is (uf-f3 fix P5)
++    ...(paired.size ? { leftOut: [...paired].map(([r, inLine]) => ({ name: r.payee, amount: r.amount, monthly: r.monthly, cadence: r.cadence, in: inLine })) } : {}),
+     takeHome: evAll.some((e) => e.beforeTax !== undefined), payBeforeTax: evAll.some((e) => e.payBeforeTax), payUnlinked: evAll.some((e) => e.payUnlinked), debtFromDebts: exp?.debtFromDebts ?? 0 };
+ }
+ 
++/**
++ * standInsOf(plan, rec, exp, found, typed) -> Map of an outgoing typed line's id to the found charges (rows of rec.detected
++ * in `found`, the everyday accounts) that stand for it, by Bills' own pairing (usability batch uf, track f4): rec.inPlan
++ * names the line (expenseId: "added", "name" or "amount") or the debt it pays (debtId). A debt is the row of its account on
++ * Debts (the liabilities row's id is the debt's accountId); it maps to Forecast's line for that row, "debt-<row id>" (a
++ * payment kept only on Debts), else to the Expenses line Expenses matched to that row (exp.debtMatches: "Car payment" for
++ * the car loan, the mortgage filed under housing). The one line "Loan and card payments (from Debts)" ("debt-all", Bills'
++ * "Other loan payments") and the plan's extra ("debt-plan-extra") are sums no one charge pays: nothing stands for them.
++ */
++export function standInsOf(plan, rec, exp, found, typed) {
++  const out = new Map();
++  const lines = new Set(typed.filter((x) => x.kind === "expense").map((x) => String(x.id)));
++  const mine = new Map(found.filter((r) => r.amount < 0).map((r) => [r.key, r]));
++  for (const h of rec.inPlan ?? []) {
++    const r = mine.get(h.key);
++    if (!r) continue;
++    let id = null;
++    if (h.expenseId !== undefined && h.expenseId !== null) id = String(h.expenseId);
++    else if (h.debtId !== undefined && h.debtId !== null) {
++      const row = (plan.debts ?? []).find((x) => x.id === h.debtId)?.accountId;
++      const own = `debt-${row}`, e = row === undefined ? undefined : exp?.debtMatches?.[row];
++      id = lines.has(own) ? own : e !== undefined && e !== null ? String(e) : null;
++    }
++    if (id === null || !lines.has(id)) continue;
++    (out.get(id) ?? out.set(id, []).get(id)).push(r);
++  }
++  return out;
++}
++
++/**
++ * pairedCharges(plan, rec, exp, found, standsFor, countedIds) -> Map of the found charges (rows of rec.detected in `found`)
++ * to the name of the counted line said to hold each (the first, biggest, when several may)
++ * that a typed line counted in this forecast already holds, by Bills' own pairing (usability batch uf, track f3): the
++ * outgoing charges recurring's billsOf leaves out of the bills (held: rec.inPlan names the Expenses line or the Debts
++ * payment it is; maybe: mayHoldOf names the typed lines of its kind it may be inside), less any that stand for a typed line
++ * here (they cover it: `standsFor`). A charge is paired only when one of the lines that holds it is counted here
++ * (`countedIds`: the typed lines with a date in the days ahead, a Debts payment as "debt-<id>").
++ */
++export function pairedCharges(plan, rec, exp, found, standsFor = new Set(), countedIds = new Set()) {
++  const out = new Map();
++  const mine = found.filter((r) => r.amount < 0 && !standsFor.has(r));
++  if (!mine.length) return out;
++  const mayHold = mayHoldOf(plan, rec);
++  const b = billsOf(rec, exp, { maybe: (r) => mayHold(r).length > 0 });
++  const counted = new Set(b.rows.filter((x) => x.kind === "found").map((x) => x.id));
++  const held = new Map((rec.inPlan ?? []).map((x) => [x.key, x]));
++  for (const r of mine) {
++    if (counted.has(r.key)) continue;                      // Bills counts it as a bill of its own: so does the forecast
++    const h = held.get(r.key);
++    const lines = h ? [] : mayHold(r);
++    const holders = h ? [h.expenseId ?? (h.debtId !== undefined ? `debt-${h.debtId}` : null)].filter(Boolean).map(String) : lines.map((x) => String(x.id));
++    const at = holders.findIndex((id) => countedIds.has(id));
++    if (at < 0) continue;
++    const name = h ? (exp.active ?? []).find((x) => String(x.id) === holders[at])?.name ?? (plan.debts ?? []).find((x) => `debt-${x.id}` === holders[at])?.name ?? h.name ?? "" : lines[at]?.name ?? "";
++    out.set(r, name);
++  }
++  return out;
++}
++
+ /**
+  * estimatedLines(plan, today, to, ahead = []) -> planned events for the estimated tax payments between today and `to`: what
+  * is past due, today (named "if not paid yet" when no payment was ever typed), then each quarter on its due date, the part
+diff --git a/modules/cashflow/forecast/module.test.mjs b/modules/cashflow/forecast/module.test.mjs
+index f837d56..e5309c5 100644
+--- a/modules/cashflow/forecast/module.test.mjs
++++ b/modules/cashflow/forecast/module.test.mjs
+@@ -171,10 +171,17 @@ test("review: a Debts line is covered by the bank's payment under the lender's n
+   p.debts = [{ accountId: "v", rate: 0.24, minPayment: 150 }, { accountId: "car", rate: 0.07, minPayment: 410 }, { accountId: "sl", rate: 0.05, minPayment: 280 }];
+   deposits(p, "CHASE CREDIT CRD AUTOPAY", -650, MONTHLY.map((x) => x.replace(/-03$/, "-20")));
+   deposits(p, "NAVIENT STUDENT LOAN PMT", -280, MONTHLY.map((x) => x.replace(/-03$/, "-12")));
+-  const n = names(compute(p, { today: TODAY, days: 40 }));
++  // the old count (Forecast's own word test, kept under `pairing: false`); batch uf track f4 asks Bills' pairing instead: below
++  const n = names(compute(p, { today: TODAY, days: 40, pairing: false }));
+   assert.ok(!n.includes("Visa card payment"), "the card is paid by the bank's autopay line");
+   assert.ok(!n.includes("Student loan payment"), "Navient's line pays the student loan");
+   assert.ok(n.includes("Car loan payment"), "the car loan is still paid");
++  // Bills ties a bank charge to a debt (by its id, as every saved debt has one) through its account's name ("Student loan"),
++  // not the lender's: the Chase autopay is a bill of its own there, so Forecast counts it and the Visa payment both, as Bills does
++  p.debts.forEach((d, i) => { d.id = `d${i}`; });
++  const m = names(compute(p, { today: TODAY, days: 40 }));
++  assert.ok(!m.includes("Student loan payment") && m.includes("NAVIENT STUDENT LOAN PMT"), "Navient's line stands for the student loan");
++  assert.ok(m.includes("Car loan payment") && m.includes("Visa card payment") && m.includes("CHASE CREDIT CRD AUTOPAY"));
+ });
+ test("review: Debts lines stop at the payoff and skip a debt paid off", () => {
+   const p = earners();
+diff --git a/modules/cashflow/forecast/view.js b/modules/cashflow/forecast/view.js
+index 90b09c0..ffa9294 100644
+--- a/modules/cashflow/forecast/view.js
++++ b/modules/cashflow/forecast/view.js
+@@ -101,10 +101,13 @@ export function render(root, ctx) {
+   const dayRows = (days) => ui.h("ul", { class: "page-list" }, days.map((x) => ui.h("li", { style: { alignItems: "flex-start" } },
+     ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, dayWords(x.date, fmt.today(), "short")), ...x.events.map((e) => ui.h("div", { class: "d" }, `${money(e.amount, e.source === "planned")} ${e.name}${e.beforeTax !== undefined ? `, take-home (${fmt.money(e.beforeTax, cur)}\u00a0before\u00a0tax)` : e.payBeforeTax ? ", before tax" : e.fromDebts ? " \u00b7 from Debts" : e.source === "planned" ? "" : twice?.bank.includes(e.name) && e.amount > 0 ? ` \u00b7 from your bank, maybe the same pay as ${twice.typed.join(" or ")}` : stands && e.amount > 0 && stands.bank === e.name ? ` \u00b7 from your bank, counted as ${stands.typed}` : " \u00b7 from your bank"}`))),
+     ui.h("span", { class: "st", style: { fontWeight: "600", color: x.balance < 0 ? "var(--bad)" : "inherit" } }, fmt.money(x.balance, cur)))));
++  const leftOut = leftOutWords(d, (n) => fmt.money(n, cur, undefined, Math.abs(n - Math.round(n)) > 0.004 ? 2 : 0));
+   root.append(ui.card("What is expected",
+     ui.h("p", { class: "muted small" }, "On the right: what is left after that day."),
+     // each month one row of the helper (no fold written by hand), the first open
+     ui.h("div", { class: "folds" }, months.map((m, k) => part(ctx, { id: `month-${m.ym}`, kind: "item", title: m.label, says: `ends at ${fmt.money(m.days[m.days.length - 1].balance, cur)}`, open: k === 0, body: () => dayRows(m.days) }))),
++    // the charges left out, named under the days they are missing from (uf-f3 fix P5: only a count, in the closed fold)
++    leftOut ? ui.h("p", { class: "muted small" }, `${leftOut} `, ui.h("a", { href: "#/cashflow/recurring" }, "Settle them on Bills ›")) : null,
+   ));
+   }
+ }
+@@ -186,10 +189,27 @@ export function twiceWords(t) {
+ export function onceWords(t) {
+   return `${quote(t.bank)} is no longer counted: ${t.typed.join(" and ")} ${t.typed.length === 1 ? "is" : "are"} counted once. Your bank lines stay as they are.`;
+ }
++/**
++ * leftOutWords(d, money) -> "" or one line naming the bank charges compute left out because a counted line on Expenses may
++ * already hold them (d.leftOut, as on Bills), grouped by that line: 'Left out: Streamwell $15.99 and Ironworks Gym $39 a
++ * month, which may already be in "Streaming".' (uf-f3 fix P5). Reads compute's own output only.
++ */
++export function leftOutWords(d, money) {
++  const rows = d?.leftOut ?? [];
++  if (!rows.length) return "";
++  const and = (xs) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
++  const by = new Map();
++  for (const r of rows) { const k = r.in || ""; if (!by.has(k)) by.set(k, []); by.get(k).push(r); }
++  const groups = [...by].map(([line, rs]) => `${and(rs.map((r) => `${r.name} ${money(r.monthly)}`))} a month, which may already be in ${line ? `"${line}"` : "a line on Expenses"}`);
++  return `Left out: ${groups.join("; ")}.`;
++}
++
+ /** "How this is worked out": where the items come from and the days typed items land on (it was the footnote). */
+ export function howWords(d) {
+   const s = d.sources ?? {};
+-  return `${s.found ?? 0} regular payment${s.found === 1 ? "" : "s"} found in your bank files, ${s.planned ?? 0} from the Expenses and Income pages${s.fromDebts ? `, ${s.fromDebts} from the Debts page` : ""}.${d.takeHome ? " Pay counts as take-home: what reaches the bank after tax (from the Paycheck page)." : ""} Typed items land on the 1st (bills) or the 15th (pay) unless they have a start date; estimated tax lands on the tax office's due dates (January 15, April 15, June 15, September 15). Touch the line for a day's balance.`;
++  // (batch uf, track f3: a bank charge a counted line on Expenses may hold is left out, as on Bills, and said so)
++  const paired = s.paired ? ` ${s.paired === 1 ? "One charge your bank shows may already be in a line on Expenses, so it is counted once, in that line, as on Bills." : `${s.paired} charges your bank shows may already be in lines on Expenses, so they are counted once, in those lines, as on Bills.`}` : "";
++  return `${s.found ?? 0} regular payment${s.found === 1 ? "" : "s"} found in your bank files, ${s.planned ?? 0} from the Expenses and Income pages${s.fromDebts ? `, ${s.fromDebts} from the Debts page` : ""}.${paired}${d.takeHome ? " Pay counts as take-home: what reaches the bank after tax (from the Paycheck page)." : ""} Typed items land on the 1st (bills) or the 15th (pay) unless they have a start date; estimated tax lands on the tax office's due dates (January 15, April 15, June 15, September 15). Touch the line for a day's balance.`;
+ }
+ 
+ function monthName(iso) { const dt = new Date(`${String(iso).slice(0, 10)}T12:00:00`); return dt.toLocaleDateString(undefined, { month: "long", year: "numeric" }); }
+diff --git a/modules/cashflow/recurring/README.md b/modules/cashflow/recurring/README.md
+index c141adb..d20acbf 100644
+--- a/modules/cashflow/recurring/README.md
++++ b/modules/cashflow/recurring/README.md
+@@ -77,7 +77,9 @@ First view, top to bottom:
+    plus the charges the bank files show coming back that the plan does not hold yet (`d.inPlan`), each counted once
+    (`billsOf()`, a pure helper beside `compute()`, which is unchanged). A found charge of a kind already typed on Expenses
+    ('Maybe part of "Electric, water, gas"' in the bank fold) may be inside that line, so it is not counted until the
+-   person adds it or says it is not regular (`billsOf(d, exp, { maybe })`; e2-P5: "Tidewater Power $62" sat in the
++   person adds it or says it is not regular (`billsOf(d, exp, { maybe })`, the test `mayHoldOf(plan, d)` /
++   `kindRowsOf(plan, d)` in compute.js since batch uf, track f3, so Forecast counts these charges once by the same
++   function; e2-P5: "Tidewater Power $62" sat in the
+    headline beside "Electric, water, gas $260"); under the list: "3 more charges your bank shows ($117 a month) may
+    already be in these, so they are not counted". Decided (e2-G2): lines typed on Expenses that are not marked "I must pay
+    this" (streaming, the gym, eating out) are spending the person called changeable, so they are not counted even when they
+diff --git a/modules/cashflow/recurring/compute.js b/modules/cashflow/recurring/compute.js
+index 4f61c50..1596332 100644
+--- a/modules/cashflow/recurring/compute.js
++++ b/modules/cashflow/recurring/compute.js
+@@ -5,7 +5,8 @@
+ import { normalizePayee } from "../../transactions/rules/compute.js";
+ import { isTransfer, counted } from "../../transactions/ledger/compute.js";
+ import { categoryLabel, categoryIcon } from "../../transactions/categories/compute.js";
+-import { CATEGORIES as EXPENSE_CATEGORIES } from "../expenses/compute.js";
++import { CATEGORIES as EXPENSE_CATEGORIES, ROW_HOLDS } from "../expenses/compute.js";
++import { isGuess } from "../../../core/estimate/index.js";
+ import { daysBetween, addMonths } from "../../../core/math/dates.js";
+ import { PERIODS, periodLabel, payRhythm } from "../../../core/math/periods.js";
+ 
+@@ -295,3 +296,21 @@ export function billsOf(d, exp, { maybe = null } = {}) {
+   const rows = [...typed, ...debts, ...found.map((r) => ({ kind: "found", id: r.key, name: r.payee, monthly: r.monthly, r }))].sort((a, b) => b.monthly - a.monthly);
+   return { total: mustPay + foundTotal, mustPay, foundTotal, found: found.length, typed: typed.length, debts: debts.length, rows, maybe: unsure, maybeTotal: unsure.reduce((t, r) => t + r.monthly, 0) };
+ }
++
++/**
++ * kindRowsOf(plan, d) -> (category) => the live lines typed on Expenses (d.planned, biggest first) that a found charge of
++ * that Expenses kind may already be inside: lines of that kind, and a Get started row (`setup-x-<row>`) whose kinds hold
++ * it (ROW_HOLDS: "Eating out and fun" holds the streaming). A line that is still our guess (overview/guesses) is left out:
++ * a guess takes a bill typed under one of its kinds off by itself. mayHoldOf(plan, d) -> (r) => those lines for a found
++ * charge r (its kind as "Add to Expenses" would file it, billFrom). One test for both pages (usability batch uf, track f3,
++ * 2026-11-30): Bills leaves such a charge out of its total ('Maybe part of "Streaming"'), and Forecast counts it once.
++ */
++export function kindRowsOf(plan, d) {
++  const typed = (d?.planned ?? []).filter((x) => x.kind === "expense" && x.state === "active").sort((a, b) => b.monthly - a.monthly);
++  const holds = (x, c) => (EXPENSE_CATEGORIES[x.category] ? x.category : "other") === c || (String(x.id).startsWith("setup-x-") && (ROW_HOLDS[x.category] ?? []).includes(c));
++  return (c) => typed.filter((x) => holds(x, c) && !isGuess(plan, `expenses[${x.id}].amount`));
++}
++export function mayHoldOf(plan, d) {
++  const rows = kindRowsOf(plan, d);
++  return (r) => rows(billFrom(r).category);
++}
+diff --git a/modules/cashflow/recurring/view.js b/modules/cashflow/recurring/view.js
+index 4e36fa4..10c78e1 100644
+--- a/modules/cashflow/recurring/view.js
++++ b/modules/cashflow/recurring/view.js
+@@ -3,10 +3,9 @@
+ // one that looks missed: never folded), the six biggest bills. One tap away: the rest of the bills ("N more bills"),
+ // every found bill with "Add to Expenses" and "Not a bill" ("See or change each bill"), how it is worked out, and the
+ // payees you hid. The deeper pages are in "More on this".
+-import { compute, billFrom, addBill, billsOf } from "./compute.js";
++import { compute, billFrom, addBill, billsOf, kindRowsOf } from "./compute.js";
+ import { compute as expensesOf } from "../expenses/compute.js";
+-import { CATEGORIES, ROW_HOLDS } from "../expenses/compute.js";
+-import { isGuess } from "../../../core/estimate/index.js";
++import { CATEGORIES } from "../expenses/compute.js";
+ import { part, parts, rest, links } from "../../../core/ui/more.js";
+ 
+ // what a tap did, said on the next draw where it was done: { text, undo?, undone?, key?, at: "changes" | "each" | "hidden" }
+@@ -134,8 +133,9 @@ export function render(root, ctx) {
+   // the bills typed on Expenses under one kind (before this tap): a found bill of that kind may already be inside one
+   // (a row of Get started's holds more kinds: "Eating out and fun" holds the streaming; a row that is still our guess takes
+   // a bill typed under one of its kinds off by itself, overview/guesses, so it is not named)
+-  const holds = (x, c) => (CATEGORIES[x.category] ? x.category : "other") === c || (String(x.id).startsWith("setup-x-") && (ROW_HOLDS[x.category] ?? []).includes(c));
+-  const kindNames = (c) => typed.filter((x) => holds(x, c) && !isGuess(plan, `expenses[${x.id}].amount`)).map((x) => x.name);
++  // (the test lives in compute.js, kindRowsOf, so Forecast counts these charges the same way: usability batch uf, track f3)
++  const kindRows = kindRowsOf(plan, d);
++  const kindNames = (c) => kindRows(c).map((x) => x.name);
+   const mayHold = (r) => kindNames(billFrom(r).category);
+   const typedIncome = d.planned.filter((x) => x.kind === "income" && x.state === "active");
+   const notCounted = d.planned.filter((x) => x.state !== "active");
+@@ -167,7 +167,9 @@ export function render(root, ctx) {
+   }
+   const bank = d.total > 0;
+   const when = (iso) => { const n = iso ? Math.round((ymd(iso) - ymd(today)) / 864e5) : null; return n === null ? "" : n === 0 ? "due today" : n === 1 ? "due tomorrow" : n > 1 && n <= 14 ? `due in ${n} days` : `next ${dayWord(iso, today)}`; };
+-  const soonest = bank ? out.filter((r) => !r.missed && r.next && String(r.next) >= today).sort((x, y) => String(x.next).localeCompare(String(y.next)))[0] : null;
++  // the next bill this page counts: a charge it leaves out as maybe inside a typed line is not named (uf-f3 fix P5: "Next due:
++  // Streamwell" while Streamwell was 'Maybe part of "Streaming"' here and left out on Forecast)
++  const soonest = bank ? out.filter((r) => !r.missed && r.next && String(r.next) >= today && !bills.maybe.includes(r)).sort((x, y) => String(x.next).localeCompare(String(y.next)))[0] : null;
+   root.append(ui.h("section", { class: "card accent hero" },
+     ui.h("h1", {}, headWords(bills, whole, bank)),
+     ui.h("p", { class: "lede" }, sentenceOf(d, bills, { money: whole, typedLines })),
+diff --git a/tests/month-agree-invariance.test.mjs b/tests/month-agree-invariance.test.mjs
+index 6c341fc..78e140b 100644
+--- a/tests/month-agree-invariance.test.mjs
++++ b/tests/month-agree-invariance.test.mjs
+@@ -73,7 +73,9 @@ function figures(plan) {
+   return {
+     nextBest: run(() => nextBest(p(), { today: T })),
+     budget: run(() => budget(p(), { today: T })),
+-    forecast: run(() => forecast(p(), { today: T })),
++    // (usability batch uf, track f3: Forecast now counts a bank charge a typed line holds once, as Bills does; `pairing: false`
++    // keeps the count these digests were written with, and tests/uf-f3-forecast.test.mjs pins the new one)
++    forecast: run(() => forecast(p(), { today: T, pairing: false })),
+     expenses: run(() => expenses(p(), { today: T })),
+     dashboard: run(() => dashboard(p(), { today: T })),
+     standing: run(() => wordsBack(standing(p(), { today: T }))),
+diff --git a/tests/ue-e2-fix-bills.test.mjs b/tests/ue-e2-fix-bills.test.mjs
+index e8b4d45..992671c 100644
+--- a/tests/ue-e2-fix-bills.test.mjs
++++ b/tests/ue-e2-fix-bills.test.mjs
+@@ -44,7 +44,8 @@ test("Bills (e2-P5, e2-P10): the power bill that may be in 'Electric, water, gas
+   assert.equal(h1(r), h1(plain), "the same headline: Tidewater Power is not added on top of Electric, water, gas");
+   const hero = textOf(heroOf(r.root));
+   assert.ok(hero.split(/\s+/).length <= 30, `a short first view: ${hero}`);
+-  assert.match(hero, /Next due: [^,]+, \$[\d,.]+, (today|tomorrow|in \d+ days|on \w+ \d+)\./);
++  // (uf-f3 fix P5: "Next due" names only a bill this page counts; the power bill is "maybe part of" a typed line, so it is not named)
++  assert.doesNotMatch(hero, /Next due: Tidewater/);
+   assert.ok(!hero.includes("spending you can change"), "said under the list instead");
+   const t = r.text();
+   assert.match(t, /\d+ bills come to \$[\d,]+ a month\. Not counted: "Eating out" and \d+ more lines on Expenses, spending you can change\. \d+ more charges? your bank shows/);
+diff --git a/tests/ue-e2-invariance.mjs b/tests/ue-e2-invariance.mjs
+index c4e7548..08a706d 100644
+--- a/tests/ue-e2-invariance.mjs
++++ b/tests/ue-e2-invariance.mjs
+@@ -36,7 +36,9 @@ export async function digests(root) {
+   const out = {};
+   for (const [name, mk] of plans) {
+     out[name] = {};
+-    for (const id of PAGES) out[name][id] = dig(run(() => computes[id](migrate(mk()), { today: T })));
++    // (usability batch uf, track f3: Forecast counts a bank charge a typed line holds once, as Bills does; `pairing: false` keeps
++    // the count these digests were written with, and tests/uf-f3-forecast.test.mjs pins the new one)
++    for (const id of PAGES) out[name][id] = dig(run(() => computes[id](migrate(mk()), { today: T, ...(id === "forecast" ? { pairing: false } : {}) })));
+   }
+   return out;
+ }
+diff --git a/tests/uf-f3-forecast.test.mjs b/tests/uf-f3-forecast.test.mjs
+new file mode 100644
+index 0000000..a9989e5
+--- /dev/null
++++ b/tests/uf-f3-forecast.test.mjs
+@@ -0,0 +1,109 @@
++// tests/uf-f3-forecast.test.mjs -- usability batch uf, track f3, item 1 (2026-11-30): Forecast counts a regular payment once,
++// by the pairing Bills uses. The invented family with the batch ue re-check's bank file typed "Streaming" ($48 a month) on
++// Expenses, and the bank shows Streamwell ($15.99 on the 7th) and Ironworks Gym ($39 on the 12th): Bills leaves both out
++// ('Maybe part of "Streaming" on Expenses'), and Forecast counted all three. Now Forecast leaves the two out as well, from the
++// same function (recurring/compute.js mayHoldOf and billsOf), and says so under "How this is worked out". Track f4 (critic P4)
++// moves the power bill on purpose: Tidewater Power no longer stands for "Electric, water, gas" by Forecast's own word test
++// ("water" inside "tidewater"); as on Bills, the $260 line is counted and Tidewater Power is left out beside it.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { renderPage, textOf } from "../qa/fixtures/fake-dom.mjs";
++import { familyBank, T } from "./uf-f3-plans.mjs";
++import { compute } from "../modules/cashflow/forecast/compute.js";
++import * as R from "../modules/cashflow/recurring/compute.js";
++import { compute as expensesOf } from "../modules/cashflow/expenses/compute.js";
++import { howWords } from "../modules/cashflow/forecast/view.js";
++
++const events = (f) => f.days.flatMap((d) => d.events.map((e) => ({ date: d.date, ...e })));
++const cents = (n) => Math.round(n * 100) / 100;
++
++test("the family with its bank file: the days and totals that move, and by how much", () => {
++  const now = compute(familyBank(), { today: T }), was = compute(familyBank(), { today: T, pairing: false });
++  const gone = events(was).filter((e) => !events(now).some((x) => x.date === e.date && x.name === e.name && x.amount === e.amount));
++  // (track f4 moves this on purpose: Tidewater Power leaves too, and the typed $260 comes back on the 1st)
++  assert.deepEqual(gone.map((e) => `${e.date} ${e.name} ${e.amount}`), [
++    "2026-12-07 Streamwell -15.99", "2026-12-12 Ironworks Gym -39", "2026-12-18 Tidewater Power -62",
++    "2027-01-07 Streamwell -15.99", "2027-01-12 Ironworks Gym -39", "2027-01-18 Tidewater Power -62",
++    "2027-02-07 Streamwell -15.99", "2027-02-12 Ironworks Gym -39", "2027-02-18 Tidewater Power -62",
++  ]);
++  const came = events(now).filter((e) => !events(was).some((x) => x.date === e.date && x.name === e.name && x.amount === e.amount));
++  assert.deepEqual(came.map((e) => `${e.date} ${e.name} ${e.amount}`), ["2026-12-01 Electric, water, gas -260", "2027-01-01 Electric, water, gas -260", "2027-02-01 Electric, water, gas -260"]);
++  assert.equal(events(now).length, events(was).length - 6, "nothing else leaves or comes in");
++  // Streaming and "Electric, water, gas" are on the 1st of each month, as Bills counts them
++  for (const day of ["2026-12-01", "2027-01-01", "2027-02-01"]) assert.ok(events(now).some((e) => e.date === day && e.name === "Streaming" && e.amount === -48), day);
++  for (const day of ["2026-12-01", "2027-01-01", "2027-02-01"]) assert.ok(events(now).some((e) => e.date === day && e.name === "Electric, water, gas" && e.amount === -260), day);
++  assert.ok(!events(now).some((e) => e.name === "Tidewater Power"), "the bank's power bill is left out beside the typed line");
++  // the figures: spending over the 90 days $16,299.97 (the old count) -> $16,729.00; the end $32,458.47 -> $32,029.44; the
++  // lowest day Saturday, December 12 at $11,242.01 -> Sunday, December 6 at $11,037.00 (track f3 alone said $16,135.00 and
++  // $11,297.00 on December 6: it still counted Tidewater Power $62 for the $260 line)
++  assert.equal(cents(was.spending), 16299.97); assert.equal(cents(now.spending), 16729);
++  assert.equal(cents(was.end), 32458.47); assert.equal(cents(now.end), 32029.44);
++  assert.deepEqual(was.lowest, { date: "2026-12-12", balance: 11242.01 });
++  assert.deepEqual(now.lowest, { date: "2026-12-06", balance: 11037 });
++  assert.equal(now.income, was.income, "what comes in is the same");
++  assert.equal(now.sources.paired, 3);
++  assert.equal(was.sources.paired, undefined);
++});
++
++test("Bills and Forecast count the same bank charges: the ones Bills leaves out are the ones Forecast leaves out", () => {
++  const plan = familyBank();
++  const d = R.compute(plan, { today: T }), mayHold = R.mayHoldOf(plan, d);
++  const b = R.billsOf(d, expensesOf(plan, { today: T }), { maybe: (r) => mayHold(r).length > 0 });
++  assert.deepEqual(b.maybe.map((r) => r.payee).sort(), ["Ironworks Gym", "Streamwell", "Tidewater Power"]);
++  assert.deepEqual(mayHold(b.maybe.find((r) => r.payee === "Streamwell")).map((x) => x.name), ["Streaming"]);
++  const f = compute(plan, { today: T });
++  const found = new Set(events(f).filter((e) => e.source === "found" && e.amount < 0).map((e) => e.name));
++  // each charge Bills leaves out is out of the forecast (track f4: Tidewater Power too; it no longer stands for the $260 line)
++  for (const r of b.maybe) assert.equal(found.has(r.payee), false, r.payee);
++  assert.deepEqual(f.leftOut.map((x) => x.name).sort(), b.maybe.map((r) => r.payee).sort());
++});
++
++test("the shared test: kindRowsOf is what Bills said before (its view's own test, moved to compute.js)", () => {
++  const plan = familyBank();
++  const d = R.compute(plan, { today: T });
++  const rows = R.kindRowsOf(plan, d);
++  assert.deepEqual(rows("subscriptions").map((x) => x.name), ["Streaming"]);
++  assert.deepEqual(rows("utilities").map((x) => x.name), ["Electric, water, gas"]);
++  assert.deepEqual(rows("pets"), []);
++});
++
++test("the page: Streamwell and Ironworks Gym are not in the day list, and How this is worked out says why", async () => {
++  const r = await renderPage(new URL("../modules/cashflow/forecast/view.js", import.meta.url).href, familyBank(), T);
++  const text = textOf(r.root);
++  // (uf-f3 fix P5: not in the day list, and named in one quiet line under it, with the line said to hold them)
++  const [days, after] = text.split("Left out:");
++  assert.doesNotMatch(days, /Streamwell|Ironworks Gym|Tidewater Power/);
++  assert.match(days, /Streaming/);
++  // (track f4: Tidewater Power is named too, beside "Electric, water, gas"; three charges, as Bills says "3 more charges")
++  assert.match(`Left out:${after}`, /^Left out: Streamwell \$15\.99 and Ironworks Gym \$39 a month, which may already be in "Streaming"; Tidewater Power \$62 a month, which may already be in "Electric, water, gas"\. Settle them on Bills ›$/);
++  assert.match(text, /3 charges your bank shows may already be in lines on Expenses, so they are counted once, in those lines, as on Bills\./);
++  assert.match(text, /lowest day is Sunday, December 6, with \$11,037/);
++});
++
++test("left-out words: grouped by the line said to hold them; one name per charge compute left out", async () => {
++  const { leftOutWords } = await import("../modules/cashflow/forecast/view.js");
++  const m = (n) => `$${n}`;
++  assert.equal(leftOutWords({ leftOut: [{ name: "A", monthly: 5, in: "X" }, { name: "B", monthly: 6, in: "Y" }, { name: "C", monthly: 7, in: "X" }] }, m), 'Left out: A $5 and C $7 a month, which may already be in "X"; B $6 a month, which may already be in "Y".');
++  assert.equal(leftOutWords({}, m), "");
++  const d = compute(familyBank(), { today: T });
++  // (track f4: Tidewater Power is left out beside "Electric, water, gas" too)
++  assert.deepEqual(d.leftOut.map((x) => [x.name, x.monthly, x.in]), [["Streamwell", 15.99, "Streaming"], ["Ironworks Gym", 39, "Streaming"], ["Tidewater Power", 62, "Electric, water, gas"]]);
++  assert.equal(d.leftOut.length, d.sources.paired);
++});
++
++test("Bills names as next due only a bill it counts (uf-f3 fix P5)", async () => {
++  const r = await renderPage(new URL("../modules/cashflow/recurring/view.js", import.meta.url).href, familyBank(), T);
++  const hero = textOf(r.root.all().find((e) => /\bhero\b/.test(e.className || "")));
++  assert.doesNotMatch(hero, /Next due: (Streamwell|Ironworks Gym|Tidewater Power)/);
++});
++
++test("how words: one and several paired charges, and none", () => {
++  assert.match(howWords({ sources: { found: 4, planned: 12, paired: 1 } }), /^4 regular payments found in your bank files, 12 from the Expenses and Income pages\. One charge your bank shows may already be in a line on Expenses, so it is counted once, in that line, as on Bills\. Typed items/);
++  assert.doesNotMatch(howWords({ sources: { found: 4, planned: 12 } }), /may already be/);
++});
++
++test("Bills draws what it drew before: the same maybe lines for the family", async () => {
++  const r = await renderPage(new URL("../modules/cashflow/recurring/view.js", import.meta.url).href, familyBank(), T);
++  const text = textOf(r.root);
++  assert.match(text, /3 more charges your bank shows \(\$117 a month\) may already be in these, so they are not counted/);
++});
+diff --git a/tests/uf-f3-invariance.json b/tests/uf-f3-invariance.json
+new file mode 100644
+index 0000000..627c08b
+--- /dev/null
++++ b/tests/uf-f3-invariance.json
+@@ -0,0 +1,824 @@
++{
++ "note": "digests of the compute() of the pages usability batch uf, track f3 touches, before it (commit b6bfb65); tests/uf-f3-invariance.test.mjs says how to write them again",
++ "today": "2026-11-30",
++ "month": {
++  "fixture card-gap-plan.mjs:cardGapPlan": {
++   "cashflow/recurring": "ZwjHIOzdhmVp0dJMXEd2Oo",
++   "cashflow/forecast": "90NON7TrhOC_kpqMzf0FUj"
++  },
++  "fixture debt-plan.mjs:debtPlan": {
++   "cashflow/recurring": "j20JaYco-_VdBMM5qI-Usx",
++   "cashflow/forecast": "5TBk65Th403AubMJuTlGxv"
++  },
++  "fixture family-plan.mjs:familyPlan": {
++   "cashflow/recurring": "_AgmFf8oIwEPZI2Ukg3I5L",
++   "cashflow/forecast": "z-_Vt23F4QCrOQknCrvt3s"
++  },
++  "fixture guessed-plan.mjs:guessedPlan": {
++   "cashflow/recurring": "nrBygKu-Pml6YslNeTIAQP",
++   "cashflow/forecast": "Wwo1wmVPwMn5tBI-Ybc2iJ"
++  },
++  "fixture held-plan.mjs:heldPlan": {
++   "cashflow/recurring": "_AgmFf8oIwEPZI2Ukg3I5L",
++   "cashflow/forecast": "z-_Vt23F4QCrOQknCrvt3s"
++  },
++  "fixture investments-plan.mjs:investmentsPlan": {
++   "cashflow/recurring": "Xw7N9fbdohaLYsPfl07ojT",
++   "cashflow/forecast": "w70hSVs6QVaNfMO4dLxTxO"
++  },
++  "fixture renter-debt-plan.mjs:renterDebtPlan": {
++   "cashflow/recurring": "AnIG78D2y9K7kZZdeL84ZE",
++   "cashflow/forecast": "ZRAkbbhCx7UVuzCcyrViPD"
++  },
++  "fixture renter-debt-plan.mjs:renterPayingExtraPlan": {
++   "cashflow/recurring": "AnIG78D2y9K7kZZdeL84ZE",
++   "cashflow/forecast": "hhB0ERoE4sAaXnyL4gpm5T"
++  },
++  "fixture retired-couple-plan.mjs:retiredCouplePlan": {
++   "cashflow/recurring": "NxC4V6Kn1RLRpSXsJ7A9tV",
++   "cashflow/forecast": "ZN_pakli-uro3psOhcJ1C5"
++  },
++  "fixture retirement-plan.mjs:retirementPlan": {
++   "cashflow/recurring": "Xw7N9fbdohaLYsPfl07ojT",
++   "cashflow/forecast": "6nvnETuaXcOpQpGXVAJdYo"
++  },
++  "fixture sample-plan.mjs:samplePlan": {
++   "cashflow/recurring": "ES8HUnrys969MQbGz4OnAd",
++   "cashflow/forecast": "PKgt0-1C2QsK5hDagiheL_"
++  },
++  "fixture tax-plan.mjs:taxPlan": {
++   "cashflow/recurring": "Xw7N9fbdohaLYsPfl07ojT",
++   "cashflow/forecast": "w70hSVs6QVaNfMO4dLxTxO"
++  },
++  "fixture widow-plan.mjs:widowPlan": {
++   "cashflow/recurring": "4F6hliYrE7fsR47ypFTG5a",
++   "cashflow/forecast": "XNuDV6hYECQ_hwJx4PpQT6"
++  },
++  "01-single-adult/base": {
++   "cashflow/recurring": "tfz7gJUDP0H2vMFVcPiT_5",
++   "cashflow/forecast": "pbFSP4nuCBs3gXXBDgX0HA"
++  },
++  "02-couple-no-kids/base": {
++   "cashflow/recurring": "TnO_AhoOQx88q9pgGEDUYE",
++   "cashflow/forecast": "ugkggwkVW3nhSIUjzg0YDb"
++  },
++  "03-single-parent/base": {
++   "cashflow/recurring": "LnQaKdMmwhTPeeqSydKiSA",
++   "cashflow/forecast": "7xDh-GYxlrOLq2dpOZvMua"
++  },
++  "04-two-parents/base": {
++   "cashflow/recurring": "k2PJE6jwxD0EN2ztFXV4sv",
++   "cashflow/forecast": "MAm39yvgKErCVHGkiGa_6a"
++  },
++  "05-stay-at-home-parent/base": {
++   "cashflow/recurring": "_X_QMlGOxMcJlbgT_xfFAn",
++   "cashflow/forecast": "M0CPgMx4gMjQYtNAv9ZN8V"
++  },
++  "06-blended-family/base": {
++   "cashflow/recurring": "y_CHTgc5eia3YQpJp7Fi09",
++   "cashflow/forecast": "0efRCwLUQS9zTzP8OQtSms"
++  },
++  "07-multigenerational/base": {
++   "cashflow/recurring": "bmjvOtqS6aab7eRmAUMzar",
++   "cashflow/forecast": "P1sxkEwDETBqfN9CFdjJye"
++  },
++  "08-retired/base": {
++   "cashflow/recurring": "VnC_lOeg_D6-9mzja5s0mL",
++   "cashflow/forecast": "dN04Mc-K6V66-V1u841jMo"
++  },
++  "09-near-retirement/base": {
++   "cashflow/recurring": "chIhdesxzhtqedmoFd_-Az",
++   "cashflow/forecast": "OD6VuDknUOOYu0zZRDLNZu"
++  },
++  "10-student-and-starter/base": {
++   "cashflow/recurring": "CjDrUX_DSWokyUxjBaLINy",
++   "cashflow/forecast": "7pgej6HdXp686nCaczEk5a"
++  },
++  "11-self-employed/base": {
++   "cashflow/recurring": "NSlJIGgeV1LUy1akTo2CjF",
++   "cashflow/forecast": "xNVvqkaRVvOVlsJ27SjAd3"
++  },
++  "12-high-net-worth/base": {
++   "cashflow/recurring": "cJfOpXYkCsBUAPG3PTmCZI",
++   "cashflow/forecast": "DVKTKtahRLZC861uya5PK8"
++  },
++  "13-in-crisis/base": {
++   "cashflow/recurring": "Dtq5T7CTE7mNpmiaBNB_du",
++   "cashflow/forecast": "DMZZ64ytMlaOE40dLnNXQI"
++  },
++  "14-unusual-structures/base": {
++   "cashflow/recurring": "ivArvtFb_pxbfOTyWEtUBk",
++   "cashflow/forecast": "4XGSBsLrS4G71MWQfvXw4H"
++  },
++  "phone casey": {
++   "cashflow/recurring": "gzhld0DEwiuHen1Rfdmo6a",
++   "cashflow/forecast": "OZKC7I-nXPxts5rdMIJgDg"
++  },
++  "phone danaLee": {
++   "cashflow/recurring": "iP2Oo4NL7VgqaFBuxjD5oG",
++   "cashflow/forecast": "QsFqVmnimpIMcamLNC_tFg"
++  },
++  "phone jamie": {
++   "cashflow/recurring": "McNAKHUl-WgvY2_QUw7Qbs",
++   "cashflow/forecast": "jzK9Nv0xY0OwDVnzRsQWyk"
++  },
++  "phone morgan": {
++   "cashflow/recurring": "Q0mN1rc5E5RUH0xkFuN5bN",
++   "cashflow/forecast": "HegeanCJr0jNHHvnPHnTII"
++  },
++  "phone robin": {
++   "cashflow/recurring": "EhFLaYTnQQaYajPP2c44V5",
++   "cashflow/forecast": "yzlJu4Wd4HarpGpReEZHYI"
++  },
++  "round8 earlyRetireePlan": {
++   "cashflow/recurring": "bnnXliSrAUYJx52sgnw3Xq",
++   "cashflow/forecast": "wYgtuzRqu_Jh714UDQg_3E"
++  },
++  "round8 equityPlan": {
++   "cashflow/recurring": "udYon7V9xJXjQcDBq43udL",
++   "cashflow/forecast": "ubY7K9g1_21kOBMILy9oXU"
++  },
++  "round8 firstRmdPlan": {
++   "cashflow/recurring": "0lIcuU0duRG2TzKAWNg-Qq",
++   "cashflow/forecast": "5TBk65Th403AubMJuTlGxv"
++  },
++  "round8 freelancerPlan": {
++   "cashflow/recurring": "07V1Hos0J6dclL5V-Uwn1k",
++   "cashflow/forecast": "W9O8w__RUBNJ3UugxbTQwk"
++  },
++  "round8 highFreelancerPlan": {
++   "cashflow/recurring": "1MJbhY_LimlccKiW5qJ_M2",
++   "cashflow/forecast": "_JjiQe2p9K_m9S4JyzS7RB"
++  },
++  "round8 landlordBusinessPlan": {
++   "cashflow/recurring": "i4sFRRnY_wMZRuJyWIK0hj",
++   "cashflow/forecast": "_OhQku1s7anXEtOr-1GjeU"
++  },
++  "round8 landlordPlan": {
++   "cashflow/recurring": "s3GHD54zeXEl9xqQ3oRXAt",
++   "cashflow/forecast": "Li7eh3v4isB4BVzpCFe7xo"
++  },
++  "round8 parentLoanPlan": {
++   "cashflow/recurring": "ztEAYhVD_9GR89-1hOTgT4",
++   "cashflow/forecast": "--X7rffLcxetY_wjexvUqF"
++  },
++  "round8 stockAndBusinessPlan": {
++   "cashflow/recurring": "4hpYCsqkAlyn4t4y_yRqPX",
++   "cashflow/forecast": "ZR_jaIAo4YrY8hRgMPKe1B"
++  },
++  "round8 studentLoanPlan": {
++   "cashflow/recurring": "dXUMNFct-NelrYuqLZWTex",
++   "cashflow/forecast": "2P5dIGt7J1POfHJdOTJuWn"
++  },
++  "round8 widowPlan": {
++   "cashflow/recurring": "yImnIMfMBLxhAZfy_KV4-X",
++   "cashflow/forecast": "gSGKrHezatzkkb07R_oRZd"
++  },
++  "persona sam": {
++   "cashflow/recurring": "UZxN3iBtG7m1-p4h4O0w0d",
++   "cashflow/forecast": "K8e2uGy8WS1gP9DUICJRC3"
++  },
++  "persona jordan": {
++   "cashflow/recurring": "PywrVclC5OJkotSbdvKQE9",
++   "cashflow/forecast": "5TBk65Th403AubMJuTlGxv"
++  },
++  "persona patLee": {
++   "cashflow/recurring": "7QvyzZH2U99hUe1XmWxoeb",
++   "cashflow/forecast": "BfHfygv_1CMz2gOPGuNOPn"
++  },
++  "persona ruth": {
++   "cashflow/recurring": "LBU9laC0ecNKvBKQto-9Jz",
++   "cashflow/forecast": "H3xzdLLvfGe7Z56EktUztZ"
++  },
++  "empty plan": {
++   "cashflow/recurring": "bnnXliSrAUYJx52sgnw3Xq",
++   "cashflow/forecast": "5TBk65Th403AubMJuTlGxv"
++  },
++  "fixture card-gap-plan.mjs:cardGapPlan + bank lines": {
++   "cashflow/recurring": "FyN2Yj4nYOwfl3Dmx1UTvx",
++   "cashflow/forecast": "K5Nj4Tt9JeIBwa396SkPmO"
++  },
++  "fixture card-gap-plan.mjs:cardGapPlan + regular charges": {
++   "cashflow/recurring": "HmFvUy_u6MX5iav-NATbz7",
++   "cashflow/forecast": "i6qwkCiGmIVwVyAmNy-E65"
++  },
++  "fixture debt-plan.mjs:debtPlan + bank lines": {
++   "cashflow/recurring": "htWzHQ5j64ECJM3B3zaCaL",
++   "cashflow/forecast": "-NMOA1za879SL84oc5F_n3"
++  },
++  "fixture debt-plan.mjs:debtPlan + regular charges": {
++   "cashflow/recurring": "0zcBSeDytUmvmRRi0Lu6C2",
++   "cashflow/forecast": "oyjrwJkXE_dUpTIiDQjI3H"
++  },
++  "fixture family-plan.mjs:familyPlan + bank lines": {
++   "cashflow/recurring": "1rvqvsUXa85u24-ANxmXLf",
++   "cashflow/forecast": "ApyD4W1PpiR9R7LthdTGWN"
++  },
++  "fixture family-plan.mjs:familyPlan + regular charges": {
++   "cashflow/recurring": "kbJZ0HLFQomJ2Iec0VOkR-",
++   "cashflow/forecast": "aGqCBCumV2iJJDATF219Mg"
++  },
++  "fixture guessed-plan.mjs:guessedPlan + bank lines": {
++   "cashflow/recurring": "B-FhcoWjpTraukiZ1hGUtq",
++   "cashflow/forecast": "5C7-BbhrIoiIl23I0EfIj-"
++  },
++  "fixture guessed-plan.mjs:guessedPlan + regular charges": {
++   "cashflow/recurring": "H8mJ56q_LmMNb9mOMBfJFO",
++   "cashflow/forecast": "eh98YSqAGrh-9dF0tf3m3s"
++  },
++  "fixture held-plan.mjs:heldPlan + bank lines": {
++   "cashflow/recurring": "1rvqvsUXa85u24-ANxmXLf",
++   "cashflow/forecast": "ApyD4W1PpiR9R7LthdTGWN"
++  },
++  "fixture held-plan.mjs:heldPlan + regular charges": {
++   "cashflow/recurring": "kbJZ0HLFQomJ2Iec0VOkR-",
++   "cashflow/forecast": "aGqCBCumV2iJJDATF219Mg"
++  },
++  "fixture investments-plan.mjs:investmentsPlan + bank lines": {
++   "cashflow/recurring": "hx9GuQEMpHSe0830h7Tekx",
++   "cashflow/forecast": "E0wSgZg5wmiVJ42lc8lqIq"
++  },
++  "fixture investments-plan.mjs:investmentsPlan + regular charges": {
++   "cashflow/recurring": "LyQmOP4PGAHuvMbnFvoj7b",
++   "cashflow/forecast": "f5uSqRv5K0ik6H0qVZy6WK"
++  },
++  "fixture renter-debt-plan.mjs:renterDebtPlan + bank lines": {
++   "cashflow/recurring": "R2xl1Em_4P-oXUsJcoajKe",
++   "cashflow/forecast": "CiBxSYoIBkpAQ46ORMefuC"
++  },
++  "fixture renter-debt-plan.mjs:renterDebtPlan + regular charges": {
++   "cashflow/recurring": "231gEWZrI8zlJnKVHDLKgf",
++   "cashflow/forecast": "yjic2jGbOnyAyDyicIZAek"
++  },
++  "fixture renter-debt-plan.mjs:renterPayingExtraPlan + bank lines": {
++   "cashflow/recurring": "R2xl1Em_4P-oXUsJcoajKe",
++   "cashflow/forecast": "bh5bljhfdrz_UR05o5vIcC"
++  },
++  "fixture renter-debt-plan.mjs:renterPayingExtraPlan + regular charges": {
++   "cashflow/recurring": "231gEWZrI8zlJnKVHDLKgf",
++   "cashflow/forecast": "0UUj3PWxwcf4BzeERX2u8M"
++  },
++  "fixture retired-couple-plan.mjs:retiredCouplePlan + bank lines": {
++   "cashflow/recurring": "72kDvKiyof1kHjQuqrYCQq",
++   "cashflow/forecast": "EjrOOs9LNqgKg_r_EXi3FM"
++  },
++  "fixture retired-couple-plan.mjs:retiredCouplePlan + regular charges": {
++   "cashflow/recurring": "51NmcP3iPzmW6Ze7kdLeY1",
++   "cashflow/forecast": "95U0FfZTWf9ea3eftMSPv-"
++  },
++  "fixture retirement-plan.mjs:retirementPlan + bank lines": {
++   "cashflow/recurring": "hx9GuQEMpHSe0830h7Tekx",
++   "cashflow/forecast": "PSI-_R8T1oGFv7Ug4pdZ0K"
++  },
++  "fixture retirement-plan.mjs:retirementPlan + regular charges": {
++   "cashflow/recurring": "LyQmOP4PGAHuvMbnFvoj7b",
++   "cashflow/forecast": "3oF-3VPCNdXf3Lz6320oWV"
++  },
++  "fixture sample-plan.mjs:samplePlan + bank lines": {
++   "cashflow/recurring": "lRKgmX90863tQxLupDpbh7",
++   "cashflow/forecast": "-N1IMwY5Cx05ZnY5C5NjMR"
++  },
++  "fixture sample-plan.mjs:samplePlan + regular charges": {
++   "cashflow/recurring": "ZKbhNVXJ6msJt5YquIznLl",
++   "cashflow/forecast": "OvDN3QAudetr6xVEbrFVnz"
++  },
++  "fixture tax-plan.mjs:taxPlan + bank lines": {
++   "cashflow/recurring": "hx9GuQEMpHSe0830h7Tekx",
++   "cashflow/forecast": "E0wSgZg5wmiVJ42lc8lqIq"
++  },
++  "fixture tax-plan.mjs:taxPlan + regular charges": {
++   "cashflow/recurring": "LyQmOP4PGAHuvMbnFvoj7b",
++   "cashflow/forecast": "f5uSqRv5K0ik6H0qVZy6WK"
++  },
++  "fixture widow-plan.mjs:widowPlan + bank lines": {
++   "cashflow/recurring": "6nS2miH_5DA0JB9X5lpgGB",
++   "cashflow/forecast": "y5V1sgHAZYEYASzB0Bel2I"
++  },
++  "fixture widow-plan.mjs:widowPlan + regular charges": {
++   "cashflow/recurring": "-POl3ZA0DAP6WXn3OLmfo0",
++   "cashflow/forecast": "eRWIfoZMfveP06FYYajNYU"
++  },
++  "01-single-adult/base + bank lines": {
++   "cashflow/recurring": "wuGjgeAoO0q_JFJkJt-8H6",
++   "cashflow/forecast": "0fasCBS5MQ6rkuaicLeLIV"
++  },
++  "01-single-adult/base + regular charges": {
++   "cashflow/recurring": "846CErZ5Fy5_H6LzQVEDtV",
++   "cashflow/forecast": "juGLrd0zs3Be9eCz81aw8O"
++  },
++  "02-couple-no-kids/base + bank lines": {
++   "cashflow/recurring": "aGlsplf2L6vYzxQvL4TgRN",
++   "cashflow/forecast": "iZv7KOS3Kh7dnAAFdtKHw4"
++  },
++  "02-couple-no-kids/base + regular charges": {
++   "cashflow/recurring": "TfmxHQlVvrnKpCtuBQdQpA",
++   "cashflow/forecast": "JBUwVNnYBmq6hpz9bQmmkI"
++  },
++  "03-single-parent/base + bank lines": {
++   "cashflow/recurring": "BNVU6Io-cp8ASYG6x9Hs3g",
++   "cashflow/forecast": "9CtHUFXMHvkjn9WkNEOEbW"
++  },
++  "03-single-parent/base + regular charges": {
++   "cashflow/recurring": "yVWPOnSx5DYIlqyOiLrHHg",
++   "cashflow/forecast": "5Htk8-bWkbZCSsfVA_2m5M"
++  },
++  "04-two-parents/base + bank lines": {
++   "cashflow/recurring": "DnS1bj8uI80_TAVtss0vLW",
++   "cashflow/forecast": "SoBNZdqYRfwqaiABa9-Lap"
++  },
++  "04-two-parents/base + regular charges": {
++   "cashflow/recurring": "R9FWorOET7rzTM6AX8uNw4",
++   "cashflow/forecast": "dkwqkhBpUPqPkxyI78ZLxQ"
++  },
++  "05-stay-at-home-parent/base + bank lines": {
++   "cashflow/recurring": "pF82_IZxgMnpMi2IZXZyOz",
++   "cashflow/forecast": "kifSHPt1_08WNInnrvtrV0"
++  },
++  "05-stay-at-home-parent/base + regular charges": {
++   "cashflow/recurring": "mCi1Z2wH577rcH2V7sHekb",
++   "cashflow/forecast": "cjl8wSYj-C1OLbfg52URUK"
++  },
++  "06-blended-family/base + bank lines": {
++   "cashflow/recurring": "kqr7EkQlpHYx9KDOHBye_t",
++   "cashflow/forecast": "i_N2MN31ByLQI4BNZ_KZU3"
++  },
++  "06-blended-family/base + regular charges": {
++   "cashflow/recurring": "B3MneZS6uUj8apidkMWxwr",
++   "cashflow/forecast": "psAKG-Bmi0kwbZ_rR7vfAT"
++  },
++  "07-multigenerational/base + bank lines": {
++   "cashflow/recurring": "vOeH_mj4IilaUaPp9fvfIC",
++   "cashflow/forecast": "-7qBEDyZ9bSquZr1QVY0Y7"
++  },
++  "07-multigenerational/base + regular charges": {
++   "cashflow/recurring": "iQHjzFwdoQ9hWyXqMJ4y2P",
++   "cashflow/forecast": "L09BeAZk83njEYu6f_VlUN"
++  },
++  "08-retired/base + bank lines": {
++   "cashflow/recurring": "1L-0Jvg9trWb_z7qLI0Zya",
++   "cashflow/forecast": "BTAgGT006lgMKkDUeW07M3"
++  },
++  "08-retired/base + regular charges": {
++   "cashflow/recurring": "EOU8DUMaPYMlD3qn7WKSb_",
++   "cashflow/forecast": "gbZgAbiq_C6cy3TK9fFt7K"
++  },
++  "09-near-retirement/base + bank lines": {
++   "cashflow/recurring": "ky3LaoBq9jLaR6LQEAHVj_",
++   "cashflow/forecast": "Uwi4onD-PXZH1-vw8EZV-a"
++  },
++  "09-near-retirement/base + regular charges": {
++   "cashflow/recurring": "tCIFtoAFnMipeTlg9cB4D5",
++   "cashflow/forecast": "WJcr9cuFdw95z4RmZZyAu8"
++  },
++  "10-student-and-starter/base + bank lines": {
++   "cashflow/recurring": "oEfualzJj0ij055NOD7wWY",
++   "cashflow/forecast": "c8Leh7Zj8TevAF-XwM_n4U"
++  },
++  "10-student-and-starter/base + regular charges": {
++   "cashflow/recurring": "8B0Hvw0zwkyRj59TIKgD1_",
++   "cashflow/forecast": "4GmlpTwNVeqG_apYMGmNw1"
++  },
++  "11-self-employed/base + bank lines": {
++   "cashflow/recurring": "GljXAYNToby4yiUH-Qcic8",
++   "cashflow/forecast": "EwTBdTyvfScH1USrrhdNai"
++  },
++  "11-self-employed/base + regular charges": {
++   "cashflow/recurring": "Kbo2RVpqR0RjXaJ8VaJf7P",
++   "cashflow/forecast": "hBODkgOM_prB-11TKMNzfA"
++  },
++  "12-high-net-worth/base + bank lines": {
++   "cashflow/recurring": "sAoqALqExAdSFpPckOvDog",
++   "cashflow/forecast": "w-fwEiz01S0WHS8qKc3sDI"
++  },
++  "12-high-net-worth/base + regular charges": {
++   "cashflow/recurring": "aFVrzAKlWLG-owBeMOnXzu",
++   "cashflow/forecast": "MX3Lpod5sa9YQdmNGdiPrY"
++  },
++  "13-in-crisis/base + bank lines": {
++   "cashflow/recurring": "RN639-Dnfuw5KjebNRaX72",
++   "cashflow/forecast": "r4AH-UM0DEAndrzbFIPKoM"
++  },
++  "13-in-crisis/base + regular charges": {
++   "cashflow/recurring": "ULYNRxMLVeCLYUMA5020MK",
++   "cashflow/forecast": "MHrhubgfzYMl9HjcL9CXcY"
++  },
++  "14-unusual-structures/base + bank lines": {
++   "cashflow/recurring": "Nto7jT5UfL6tJlzQzfZX-N",
++   "cashflow/forecast": "X_9MmgLTrD10cLsMdnV364"
++  },
++  "14-unusual-structures/base + regular charges": {
++   "cashflow/recurring": "cJ0NaS5mP9LMkp8OkqdUl2",
++   "cashflow/forecast": "6dWm-qArFpB5azAaSSDsH6"
++  },
++  "phone casey + bank lines": {
++   "cashflow/recurring": "sFCJmnCOyfBbJKL_ewYaR_",
++   "cashflow/forecast": "K6vy78ym-_GrHCKEm2lp-1"
++  },
++  "phone casey + regular charges": {
++   "cashflow/recurring": "Wi-6FzYwJLtKpYcwWGbVFf",
++   "cashflow/forecast": "TXaNiLNxxVqSW7io6kpjUq"
++  },
++  "phone danaLee + bank lines": {
++   "cashflow/recurring": "PAuLa945ggQC2VLTMFkw1i",
++   "cashflow/forecast": "FqAewOwFoiXdGiq7aqq9YM"
++  },
++  "phone danaLee + regular charges": {
++   "cashflow/recurring": "qyBavoLhYqFJuizgePF6bi",
++   "cashflow/forecast": "0PJne4ywFRx7ALB28K_MnV"
++  },
++  "phone jamie + bank lines": {
++   "cashflow/recurring": "_Ao0a0OxhNHe3FmGKogRo7",
++   "cashflow/forecast": "5A_jwkh1EbsiA_6hc4ZZ6J"
++  },
++  "phone jamie + regular charges": {
++   "cashflow/recurring": "hVdB-kgjnKt8_T_cxDPVHF",
++   "cashflow/forecast": "Ee3imE3MW103u0ap9bNSeS"
++  },
++  "phone morgan + bank lines": {
++   "cashflow/recurring": "urxBPEh093iiK8PFWRAzCA",
++   "cashflow/forecast": "30s0uwGe0qna4aagWhT4BK"
++  },
++  "phone morgan + regular charges": {
++   "cashflow/recurring": "w_ePxUkQvwZbp-u53PIHsS",
++   "cashflow/forecast": "-G3hTLgOGfhPwJxq1qr3FU"
++  },
++  "phone robin + bank lines": {
++   "cashflow/recurring": "UFvWgiqldVxRIpTnD4dg6x",
++   "cashflow/forecast": "KEl1MVub5pTUm-bsKXNHVi"
++  },
++  "phone robin + regular charges": {
++   "cashflow/recurring": "LM85Z6q2Ogq6WHJSp9q__5",
++   "cashflow/forecast": "c9VI1twD9pLlSFcwzmNz3d"
++  },
++  "round8 earlyRetireePlan + bank lines": {
++   "cashflow/recurring": "XvcAcOFQImckfPllUnpNBP",
++   "cashflow/forecast": "aLHDsewCBY88REyDoPRBvh"
++  },
++  "round8 earlyRetireePlan + regular charges": {
++   "cashflow/recurring": "oWpFSyuwH2SthL7rItzaAX",
++   "cashflow/forecast": "-IGAncMVK7SfUUJ-t7mdZw"
++  },
++  "round8 equityPlan + bank lines": {
++   "cashflow/recurring": "jYSatS-Kt0JjuYOxb8eOax",
++   "cashflow/forecast": "PwEt98AlJ0csIgv420AxYY"
++  },
++  "round8 equityPlan + regular charges": {
++   "cashflow/recurring": "bP92mHQKRDgs3kwHrYfsu7",
++   "cashflow/forecast": "4IPZcpTUlJkbgGZWX9KsDl"
++  },
++  "round8 firstRmdPlan + bank lines": {
++   "cashflow/recurring": "DKXvWZpLp5uWdMZm623uO_",
++   "cashflow/forecast": "S5GwQ50yBf765Xhs8f2lUu"
++  },
++  "round8 firstRmdPlan + regular charges": {
++   "cashflow/recurring": "33PfllkWUOEMOcJNYn-zUZ",
++   "cashflow/forecast": "0xgniNK-bpY4EE-Ph2yLAc"
++  },
++  "round8 freelancerPlan + bank lines": {
++   "cashflow/recurring": "PAdisSxsDuQzWz9XYXTkCW",
++   "cashflow/forecast": "8Enkg7jE2CeHONnrermO5I"
++  },
++  "round8 freelancerPlan + regular charges": {
++   "cashflow/recurring": "oZXSGiYSYvYEl9uk-Va_b6",
++   "cashflow/forecast": "s48XhMUq5GHf1BUH4IQoVL"
++  },
++  "round8 highFreelancerPlan + bank lines": {
++   "cashflow/recurring": "9jYAbX3daRSCduViDjOnEk",
++   "cashflow/forecast": "1wlxtdf-bvxAkcC8VYcx0h"
++  },
++  "round8 highFreelancerPlan + regular charges": {
++   "cashflow/recurring": "klD7o5NGZnjsiwl0LSsiAY",
++   "cashflow/forecast": "GUkW8lGcnsk6Y347uznU-F"
++  },
++  "round8 landlordBusinessPlan + bank lines": {
++   "cashflow/recurring": "r71xJTsL8ql3ixVhZ0Q7I9",
++   "cashflow/forecast": "hP1KjYCl5CQHSBivzy49hx"
++  },
++  "round8 landlordBusinessPlan + regular charges": {
++   "cashflow/recurring": "DzEDA9yAywLFy5BqzMzs8M",
++   "cashflow/forecast": "WVzqeHtS-ta194jr8QpMOO"
++  },
++  "round8 landlordPlan + bank lines": {
++   "cashflow/recurring": "IrXb-mV9_uvwnwV6SCvTZB",
++   "cashflow/forecast": "FHmbO3N9YgQ-pmKPwy1KxA"
++  },
++  "round8 landlordPlan + regular charges": {
++   "cashflow/recurring": "sosu2Fo7kdojzzrnxNiZqV",
++   "cashflow/forecast": "Aii7F55PORP_HNvOLqDB4p"
++  },
++  "round8 parentLoanPlan + bank lines": {
++   "cashflow/recurring": "NqWtBcWbncgPfW7MKViEDg",
++   "cashflow/forecast": "xPsBL8XOCE6xZTGklWKysn"
++  },
++  "round8 parentLoanPlan + regular charges": {
++   "cashflow/recurring": "UUfN4pfgeT363CZS8WqMZQ",
++   "cashflow/forecast": "RBz1Z51YsS58rMBGutNYat"
++  },
++  "round8 stockAndBusinessPlan + bank lines": {
++   "cashflow/recurring": "0CLlvpjPI-0RvVaacMUODq",
++   "cashflow/forecast": "6hpYLRqInPcmWI547zsus2"
++  },
++  "round8 stockAndBusinessPlan + regular charges": {
++   "cashflow/recurring": "Yntw0E5yW9AlZ3D0YubBup",
++   "cashflow/forecast": "zIdDUIALv-TkU0MJ9O-DTZ"
++  },
++  "round8 studentLoanPlan + bank lines": {
++   "cashflow/recurring": "aAsUirkFDiZRNk72yyZaaS",
++   "cashflow/forecast": "KLqXT-OokfhRMT5tplWBRy"
++  },
++  "round8 studentLoanPlan + regular charges": {
++   "cashflow/recurring": "Z_lMNGuk21kqVcijZmDBlM",
++   "cashflow/forecast": "jqFwbyCxSOTt5MItNiJHKO"
++  },
++  "round8 widowPlan + bank lines": {
++   "cashflow/recurring": "bng7B0hYk6_V3xofesQhuY",
++   "cashflow/forecast": "u6BSGD_9KWIWdW5AelIKWD"
++  },
++  "round8 widowPlan + regular charges": {
++   "cashflow/recurring": "-Ev90HKvTJjnDQcJSk2ajo",
++   "cashflow/forecast": "RGLxvPpMr8k-Vvcb_LygQx"
++  },
++  "persona sam + bank lines": {
++   "cashflow/recurring": "TqZsS1z8otXNbLGu7Bgp6b",
++   "cashflow/forecast": "zV2m-prEzVGsIY9QXSShRd"
++  },
++  "persona sam + regular charges": {
++   "cashflow/recurring": "dF144pMM_F_d3MlcS24nwI",
++   "cashflow/forecast": "tCMsUcjumIIJ8r5bvrbXci"
++  },
++  "persona jordan + bank lines": {
++   "cashflow/recurring": "wROq5lon8KYmXPn5dtbkD2",
++   "cashflow/forecast": "mgkeTMG8scGZiv_yI7dmsi"
++  },
++  "persona jordan + regular charges": {
++   "cashflow/recurring": "qz-L5DAJm42gDkpzLTP7mS",
++   "cashflow/forecast": "XSJaSMwqSb_2TLpoteIvaq"
++  },
++  "persona patLee + bank lines": {
++   "cashflow/recurring": "YnUpm8Wuqh_f-BCYnyKCen",
++   "cashflow/forecast": "ke1CEgZVCkcp-At-fSlM6K"
++  },
++  "persona patLee + regular charges": {
++   "cashflow/recurring": "skheWK9tytBiky5rUydk7O",
++   "cashflow/forecast": "0SxUd6gUorvsYGKl2h_MLJ"
++  },
++  "persona ruth + bank lines": {
++   "cashflow/recurring": "A7L93WkvFpcecOjGfhbo7s",
++   "cashflow/forecast": "vU43txdY5nBzQq4OXjQdza"
++  },
++  "persona ruth + regular charges": {
++   "cashflow/recurring": "aD8bHeRVab3A9IHf809UhI",
++   "cashflow/forecast": "p3cpX_C4oxNdWp2uOgp7ET"
++  },
++  "empty plan + bank lines": {
++   "cashflow/recurring": "kkd-0m3osHn9u8KNSrIWGq",
++   "cashflow/forecast": "4GMBbhnJeUhFfGuofXQJC9"
++  },
++  "empty plan + regular charges": {
++   "cashflow/recurring": "l_Hos50sMocMLmwsRKsVne",
++   "cashflow/forecast": "8UeZVsEi33Wlv8QKJa04Jt"
++  }
++ },
++ "retire": {
++  "fixture card-gap-plan.mjs:cardGapPlan": {
++   "retirement/sequence-risk": "Y2IDJdLzKx6mJ1tMWOBxQo",
++   "retirement/longevity": "MU4YouIKkgZGb3UIvKYoz_",
++   "retirement/fire": "mk-weqDxAzdKAJD5e468Nv"
++  },
++  "fixture debt-plan.mjs:debtPlan": {
++   "retirement/sequence-risk": "MZiv7M5qFlGfmZAnBC72hp",
++   "retirement/longevity": "wE-tAd-ge1CaRxQi2-tPzm",
++   "retirement/fire": "RWk0mJf7VHXi5v-ZmehHwd"
++  },
++  "fixture family-plan.mjs:familyPlan": {
++   "retirement/sequence-risk": "Y2IDJdLzKx6mJ1tMWOBxQo",
++   "retirement/longevity": "MU4YouIKkgZGb3UIvKYoz_",
++   "retirement/fire": "mk-weqDxAzdKAJD5e468Nv"
++  },
++  "fixture guessed-plan.mjs:guessedPlan": {
++   "retirement/sequence-risk": "tgQD15PARW_QcJdxdy8Ru2",
++   "retirement/longevity": "FI1OqV9v4xNqckzyynFKF-",
++   "retirement/fire": "p435GFpUSId4OmyHNWaFXT"
++  },
++  "fixture held-plan.mjs:heldPlan": {
++   "retirement/sequence-risk": "QeqbP3ehxhFUSL9WmJSlOW",
++   "retirement/longevity": "MU4YouIKkgZGb3UIvKYoz_",
++   "retirement/fire": "h0rt4FAZFBfN3iY9xBzI7M"
++  },
++  "fixture investments-plan.mjs:investmentsPlan": {
++   "retirement/sequence-risk": "sLYLz9falXhGxqGiL-bU0D",
++   "retirement/longevity": "zVEyG7LL_6607PGMYgG7RT",
++   "retirement/fire": "08AV48FwubLLYI-_OKGEHu"
++  },
++  "fixture renter-debt-plan.mjs:renterDebtPlan": {
++   "retirement/sequence-risk": "CeMWog1bg9Rix7_Qpecf0B",
++   "retirement/longevity": "5URT3Ax6HdmuFTGAqbXggV",
++   "retirement/fire": "kcjkAWBFWc_mVKtU5nI06y"
++  },
++  "fixture renter-debt-plan.mjs:renterPayingExtraPlan": {
++   "retirement/sequence-risk": "CeMWog1bg9Rix7_Qpecf0B",
++   "retirement/longevity": "5URT3Ax6HdmuFTGAqbXggV",
++   "retirement/fire": "EaM8umia_QRNt8CZ8fh4Jt"
++  },
++  "fixture retired-couple-plan.mjs:retiredCouplePlan": {
++   "retirement/sequence-risk": "A8g1dFl17BEP5UC4kbrkG5",
++   "retirement/longevity": "gR9BwFJIH43NjlDlM0M25I",
++   "retirement/fire": "qpyh9ieecBtZf1bwg7EKHx"
++  },
++  "fixture retirement-plan.mjs:retirementPlan": {
++   "retirement/sequence-risk": "Yqa9tag6n9EFIGBkg7AX-K",
++   "retirement/longevity": "zVEyG7LL_6607PGMYgG7RT",
++   "retirement/fire": "oMVG1VLi308u3AA5NALIU5"
++  },
++  "fixture sample-plan.mjs:samplePlan": {
++   "retirement/sequence-risk": "MZiv7M5qFlGfmZAnBC72hp",
++   "retirement/longevity": "wE-tAd-ge1CaRxQi2-tPzm",
++   "retirement/fire": "RWk0mJf7VHXi5v-ZmehHwd"
++  },
++  "fixture tax-plan.mjs:taxPlan": {
++   "retirement/sequence-risk": "je0DUo39hGusesgut7fc0m",
++   "retirement/longevity": "zVEyG7LL_6607PGMYgG7RT",
++   "retirement/fire": "sj5n8sBlyEWM_2eGOb_9j0"
++  },
++  "fixture widow-plan.mjs:widowPlan": {
++   "retirement/sequence-risk": "w5akh9ilBE8g1CIFvlWoBt",
++   "retirement/longevity": "G4hG4f0qDGYnJPwTCRYkbp",
++   "retirement/fire": "DF0zaDTXKP-ps906JgI0-1"
++  },
++  "01-single-adult/base": {
++   "retirement/sequence-risk": "CCOLoOdeQLKLBJJHzJVfvS",
++   "retirement/longevity": "CxTncLU3QwYDg7e8fzKir1",
++   "retirement/fire": "Pt3Q0N9KLF0S0KGU0Gq1ua"
++  },
++  "02-couple-no-kids/base": {
++   "retirement/sequence-risk": "6ICgFi7gFuPsUNFR7Hgomp",
++   "retirement/longevity": "EpuFeY5vGAc3afDMH495Fb",
++   "retirement/fire": "yQuoJb_X6rKQ3rkTHCAebD"
++  },
++  "03-single-parent/base": {
++   "retirement/sequence-risk": "O5-bel-iTs5YKM_LwRHVGS",
++   "retirement/longevity": "JykGj502PqA_SaZymhTpur",
++   "retirement/fire": "FQce6N9I3QxhjKdFf01mby"
++  },
++  "04-two-parents/base": {
++   "retirement/sequence-risk": "QrbpUQNIo9ymdwSNFM5qwF",
++   "retirement/longevity": "KvkSPIH7zq4WF2ndGPTe8D",
++   "retirement/fire": "1evlvXK81JdXQ2epqMrZuv"
++  },
++  "05-stay-at-home-parent/base": {
++   "retirement/sequence-risk": "ST0KaJcwNvAOxNT1m1DQst",
++   "retirement/longevity": "WCXF6rYfVR_AGHWNT1ixdO",
++   "retirement/fire": "t8ab6iLMEjWUYIBEIy9Eqv"
++  },
++  "06-blended-family/base": {
++   "retirement/sequence-risk": "W0i1FsFSn-RzBOLT_EAsst",
++   "retirement/longevity": "CUPOrHAet9wX1-v801B-8f",
++   "retirement/fire": "T1lkPUmMe6bqmTAL00f8YA"
++  },
++  "07-multigenerational/base": {
++   "retirement/sequence-risk": "Egdt5OXBL3jF7x5ON3J_83",
++   "retirement/longevity": "m-5LecCwpOd3OIUbonf7Kd",
++   "retirement/fire": "eEm_a--4QYiPXbjk2zjGwh"
++  },
++  "08-retired/base": {
++   "retirement/sequence-risk": "jv0wH3suyjDefqUY9WDcVo",
++   "retirement/longevity": "gR9BwFJIH43NjlDlM0M25I",
++   "retirement/fire": "r60aEqCknt3YBDy8Bs46yb"
++  },
++  "09-near-retirement/base": {
++   "retirement/sequence-risk": "Kx4w4dU3XpyVcoI-dhLk11",
++   "retirement/longevity": "cCtWNptCG3Nl9ejmH0Tr72",
++   "retirement/fire": "8DyrevNwjer_mXdOdcOLmm"
++  },
++  "10-student-and-starter/base": {
++   "retirement/sequence-risk": "KCsnArTaBtn4NXjjY9lAXE",
++   "retirement/longevity": "5GW_Obbzdr-ZaCfM6tfUd-",
++   "retirement/fire": "YFvWB3fY3fgei3my5xGpmT"
++  },
++  "11-self-employed/base": {
++   "retirement/sequence-risk": "goq23vU8-5uy-ULrJzKFvd",
++   "retirement/longevity": "zhvnbJllXpfjekSEQxB2xB",
++   "retirement/fire": "4S_kAfqqwdDyluriDx6V6d"
++  },
++  "12-high-net-worth/base": {
++   "retirement/sequence-risk": "AcbEB6jtpPGrLJAHa8E0ch",
++   "retirement/longevity": "oMXC2fpFqlxDhUsWzv6_bh",
++   "retirement/fire": "-qac8zo8cfuLQ-qh4fEMtz"
++  },
++  "13-in-crisis/base": {
++   "retirement/sequence-risk": "SfDfAA-aNUac9nB4kr_etv",
++   "retirement/longevity": "M5pdU7O55ee16ognaJfS_H",
++   "retirement/fire": "yPz0JdD5unTKqmGnANTdcC"
++  },
++  "14-unusual-structures/base": {
++   "retirement/sequence-risk": "uQi1VIhWFYbDgcu5P6tA_q",
++   "retirement/longevity": "V7Usf5QQA6QK5DlLddP4lu",
++   "retirement/fire": "SVttiHU1nDjgWfDJTVLEhf"
++  },
++  "phone casey": {
++   "retirement/sequence-risk": "j1N2qm3fRoeO3WR5cu5-eE",
++   "retirement/longevity": "DrAsHyZ_w4W2bKz4ye7NgY",
++   "retirement/fire": "Eu9ElfQm7kBbdicd0TK670"
++  },
++  "phone danaLee": {
++   "retirement/sequence-risk": "ruh2-Fz2HceLRSkP4pkJZj",
++   "retirement/longevity": "rcmj7oeYsEz85pWYnpRa8u",
++   "retirement/fire": "iPK0XYLNsdsyIM_yzgegAe"
++  },
++  "phone jamie": {
++   "retirement/sequence-risk": "lLLmf5aDUqlJwxhiOC__3m",
++   "retirement/longevity": "Z3oxOHCbEKXSyIxeDEJ-b7",
++   "retirement/fire": "ZeaKURgw16fPquKaS-kGND"
++  },
++  "phone morgan": {
++   "retirement/sequence-risk": "e-LXHL6SiuoPTXZTNxylH_",
++   "retirement/longevity": "fpFq5mb6YBuI2aTZCO5mWn",
++   "retirement/fire": "mRm_uRdTy3s5G1HT-plA85"
++  },
++  "phone robin": {
++   "retirement/sequence-risk": "AAE5dzEYy--mO3ARqPrdAf",
++   "retirement/longevity": "gdT6tsI-2ec7DFSnPaycmP",
++   "retirement/fire": "uSpDwQ3PjstIoi4tDTOKIB"
++  },
++  "round8 earlyRetireePlan": {
++   "retirement/sequence-risk": "LX1AJL_ePKS0-AGZkJSCcO",
++   "retirement/longevity": "IN5ieYpb1EokUWcJo5ajAd",
++   "retirement/fire": "t3kHMZeOxvbICNnsasOJ_L"
++  },
++  "round8 equityPlan": {
++   "retirement/sequence-risk": "FM0mMF7yk94OCFQHfwG4LS",
++   "retirement/longevity": "gX0CYCDhkUlzmKyBpvZVFC",
++   "retirement/fire": "RWk0mJf7VHXi5v-ZmehHwd"
++  },
++  "round8 firstRmdPlan": {
++   "retirement/sequence-risk": "e53Brk5W7FDKy5eMhQQjiM",
++   "retirement/longevity": "2lSMM_jykt03A5PZmdYhs-",
++   "retirement/fire": "2fqIJW4RewciQDH1PEDLn_"
++  },
++  "round8 freelancerPlan": {
++   "retirement/sequence-risk": "FM0mMF7yk94OCFQHfwG4LS",
++   "retirement/longevity": "xoUGALqDTOo1MIB793zhX7",
++   "retirement/fire": "RWk0mJf7VHXi5v-ZmehHwd"
++  },
++  "round8 highFreelancerPlan": {
++   "retirement/sequence-risk": "FM0mMF7yk94OCFQHfwG4LS",
++   "retirement/longevity": "YaroX9Nr89kv7xEm_vzV93",
++   "retirement/fire": "RWk0mJf7VHXi5v-ZmehHwd"
++  },
++  "round8 landlordBusinessPlan": {
++   "retirement/sequence-risk": "FM0mMF7yk94OCFQHfwG4LS",
++   "retirement/longevity": "JbcEjeNtO7I_7UnfX74iTP",
++   "retirement/fire": "RWk0mJf7VHXi5v-ZmehHwd"
++  },
++  "round8 landlordPlan": {
++   "retirement/sequence-risk": "FM0mMF7yk94OCFQHfwG4LS",
++   "retirement/longevity": "C-ZVzemzis-8GJpbbAEBSS",
++   "retirement/fire": "RWk0mJf7VHXi5v-ZmehHwd"
++  },
++  "round8 parentLoanPlan": {
++   "retirement/sequence-risk": "FM0mMF7yk94OCFQHfwG4LS",
++   "retirement/longevity": "qHjX5jpPHBcdR3TzG8ahU1",
++   "retirement/fire": "RWk0mJf7VHXi5v-ZmehHwd"
++  },
++  "round8 stockAndBusinessPlan": {
++   "retirement/sequence-risk": "FM0mMF7yk94OCFQHfwG4LS",
++   "retirement/longevity": "TIOw1_mT9R0UGcyp0Hhrmp",
++   "retirement/fire": "RWk0mJf7VHXi5v-ZmehHwd"
++  },
++  "round8 studentLoanPlan": {
++   "retirement/sequence-risk": "FM0mMF7yk94OCFQHfwG4LS",
++   "retirement/longevity": "EIUlpqfllbAVIul-L46lA_",
++   "retirement/fire": "RWk0mJf7VHXi5v-ZmehHwd"
++  },
++  "round8 widowPlan": {
++   "retirement/sequence-risk": "8W4iMw3_BIISN6C-TzU2XR",
++   "retirement/longevity": "jywkY6G6iZlBCUDMenLpvF",
++   "retirement/fire": "hK0Y7J7oLfcW3St_xs_f1h"
++  },
++  "persona sam": {
++   "retirement/sequence-risk": "5ZCRH7W9BGtykepzWy3VIr",
++   "retirement/longevity": "lQ-xKmo1-1O4bEezqJXwNA",
++   "retirement/fire": "cnGqY0eXNCyp5U-j1-6W3z"
++  },
++  "persona jordan": {
++   "retirement/sequence-risk": "FPsICgOPbEvEZP7orgQcKc",
++   "retirement/longevity": "t7l2xOOQ8GGsS1EwWO6jW0",
++   "retirement/fire": "sHd_SfPlLR-UOdQxTNGLy2"
++  },
++  "persona patLee": {
++   "retirement/sequence-risk": "Xw1XUMQ1BZcWzW8ktu-rm_",
++   "retirement/longevity": "Fex2GoXyhPRf1Y-hChbkhr",
++   "retirement/fire": "yuJ74j_eBaHesLnJKsxoas"
++  },
++  "persona ruth": {
++   "retirement/sequence-risk": "54fIuqlk4Kc28u-9qmWKZS",
++   "retirement/longevity": "-0nNFYxgwBu2fR4Py2jdve",
++   "retirement/fire": "WqbTDJdn0XMHovCF79gSUf"
++  },
++  "empty plan": {
++   "retirement/sequence-risk": "yL3jhXybNonmsEcWH37p5J",
++   "retirement/longevity": "wE-tAd-ge1CaRxQi2-tPzm",
++   "retirement/fire": "RWk0mJf7VHXi5v-ZmehHwd"
++  }
++ }
++}
+diff --git a/tests/uf-f3-invariance.test.mjs b/tests/uf-f3-invariance.test.mjs
+new file mode 100644
+index 0000000..6f7e1b4
+--- /dev/null
++++ b/tests/uf-f3-invariance.test.mjs
+@@ -0,0 +1,85 @@
++// tests/uf-f3-invariance.test.mjs -- usability batch uf, track f3 (2026-11-30): pages that contradicted themselves say one
++// true thing first. Only Forecast's figures move, and only where a bank charge sits inside a typed line it also counts
++// (item 1); Order of returns, Longevity and Financial independence change words, never a figure (items 2 to 4). Over every
++// invented household (tests/uf-f3-plans.mjs: the fixture plans, the 14 households, the phone-built ones, round 8, the
++// personas and the empty plan; for Bills and Forecast each again with bank lines and with regular charges), each touched
++// compute() is checked against a digest written down from the code before the track (commit b6bfb65):
++//   - Bills (cashflow/recurring), Order of returns, Longevity, Financial independence: the same, for every household;
++//   - Forecast: the same for every household where no bank charge is paired with a counted typed line (sources.paired
++//     absent); where one is, the figures move, and with `pairing: false` (the old count) they are exactly the old ones, so
++//     the pairing is the only thing that moved.
++// To write the digests down again from another copy of the code (the commit before a deliberate change):
++//   UF_F3_ROOT=<that checkout> PRINT=1 node --test tests/uf-f3-invariance.test.mjs
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import fs from "node:fs";
++import path from "node:path";
++import crypto from "node:crypto";
++import { fileURLToPath, pathToFileURL } from "node:url";
++import { plans, bankPlans, T } from "./uf-f3-plans.mjs";
++
++const HERE = fileURLToPath(new URL("..", import.meta.url));
++const ROOT = process.env.PRINT && process.env.UF_F3_ROOT ? process.env.UF_F3_ROOT : HERE;
++const FILE = new URL("./uf-f3-invariance.json", import.meta.url);
++const imp = (rel) => import(pathToFileURL(path.join(ROOT, rel)).href);
++const digest = (v) => crypto.createHash("sha256").update(JSON.stringify(v) ?? "undefined").digest("base64url").slice(0, 22);
++const run = (fn) => { try { return fn(); } catch (e) { return { threw: String(e.message) }; } };
++
++const MONTH = ["cashflow/recurring", "cashflow/forecast"];
++const RETIRE = ["retirement/sequence-risk", "retirement/longevity", "retirement/fire"];
++const mods = {};
++for (const key of [...MONTH, ...RETIRE]) mods[key] = await imp(`modules/${key}/compute.js`);
++const BANK = await bankPlans(), BASE = await plans();
++const figures = (plan, keys, extra = {}) => Object.fromEntries(keys.map((k) => [k, run(() => mods[k].compute(structuredClone(plan), { today: T, ...(extra[k] ?? {}) }))]));
++
++if (process.env.PRINT) {
++  const json = { note: "digests of the compute() of the pages usability batch uf, track f3 touches, before it (commit b6bfb65); tests/uf-f3-invariance.test.mjs says how to write them again", today: T, month: {}, retire: {} };
++  for (const { name, plan } of BANK) json.month[name] = Object.fromEntries(Object.entries(figures(plan, MONTH)).map(([k, v]) => [k, digest(v)]));
++  for (const { name, plan } of BASE) json.retire[name] = Object.fromEntries(Object.entries(figures(plan, RETIRE)).map(([k, v]) => [k, digest(v)]));
++  fs.writeFileSync(FILE, JSON.stringify(json, null, 1) + "\n");
++  test("digests written", () => {});
++} else {
++  const before = JSON.parse(fs.readFileSync(FILE, "utf8"));
++  test("the plans are the ones the digests were written for", () => {
++    assert.deepEqual(BANK.map((x) => x.name), Object.keys(before.month));
++    assert.deepEqual(BASE.map((x) => x.name), Object.keys(before.retire));
++    assert.ok(BASE.length >= 45 && BANK.length === BASE.length * 3, `${BASE.length} plans, ${BANK.length} with bank files`);
++  });
++  test("Bills says what it said before, and Forecast too unless a bank charge sits inside a typed line it counts; then only that moved", () => {
++    let same = 0, moved = 0, answered = 0;
++    const movedNames = [];
++    for (const { name, plan } of BANK) {
++      const now = figures(plan, MONTH), was = before.month[name];
++      assert.equal(digest(now["cashflow/recurring"]), was["cashflow/recurring"], `${name}: Bills moved`);
++      const f = now["cashflow/forecast"];
++      assert.ok(!f?.threw, `${name}: Forecast threw ${f?.threw}`);
++      if (f.hasData) answered++;
++      if (!f.sources?.paired) { assert.equal(digest(f), was["cashflow/forecast"], `${name}: Forecast moved with nothing paired`); same++; continue; }
++      assert.notEqual(digest(f), was["cashflow/forecast"], `${name}: paired, yet the same`);
++      const old = mods["cashflow/forecast"].compute(structuredClone(plan), { today: T, pairing: false });
++      assert.equal(digest(old), was["cashflow/forecast"], `${name}: with the old count, the old figures`);
++      // track f4 (critic P4) narrows this on purpose: a typed bill a bank charge stood for by Forecast's own word or money test
++      // ("water" in "Tidewater") is counted again when Bills does not pair them, so spending can go up; income never moves
++      assert.ok(Math.abs(f.spending - old.spending) > 0.005 && f.income === old.income, `${name}: only spending moves (${old.spending} -> ${f.spending})`);
++      moved++; movedNames.push(name);
++    }
++    // every household without a bank file is untouched; the ones that move all carry the batch ue re-check's charges, but
++    // one fixture plan whose own bank lines held groceries, gas, dining and two streaming services beside its typed lines
++    const own = new Set(BASE.map((x) => x.name));
++    assert.deepEqual(movedNames.filter((n) => own.has(n)), ["fixture card-gap-plan.mjs:cardGapPlan"]);
++    assert.ok(movedNames.every((n) => own.has(n) || / \+ (bank lines|regular charges)$/.test(n)));
++    assert.ok(same >= BASE.length, `${same} the same`);
++    assert.ok(moved >= 30 && answered >= 100, `${moved} moved, ${answered} with a forecast`);
++  });
++  test("Order of returns, Longevity and Financial independence: every figure the same, for every invented household", () => {
++    let answered = 0;
++    for (const { name, plan } of BASE) {
++      const now = figures(plan, RETIRE), was = before.retire[name];
++      for (const k of RETIRE) { assert.ok(!now[k]?.threw, `${name}: ${k} threw`); assert.equal(digest(now[k]), was[k], `${name}: ${k} moved`); if (now[k].ready || now[k].hasData) answered++; }
++    }
++    assert.ok(answered >= BASE.length, `${answered} answers`);
++  });
++  test("a household with no bank file has nothing paired", () => {
++    for (const { name, plan } of BASE) if (!(plan.transactions ?? []).length) assert.equal(mods["cashflow/forecast"].compute(structuredClone(plan), { today: T }).sources?.paired, undefined, name);
++  });
++}
+diff --git a/tests/uf-f3-plans.mjs b/tests/uf-f3-plans.mjs
+new file mode 100644
+index 0000000..4bfdd0f
+--- /dev/null
++++ b/tests/uf-f3-plans.mjs
+@@ -0,0 +1,62 @@
++// tests/uf-f3-plans.mjs -- the invented households the usability batch uf, track f3 (2026-11-30) checks its pages on: every
++// qa/fixtures/*-plan.mjs plan, the 14 households' base plans, the phone-built ones, the round 8 households, the Get started
++// personas and the empty plan; and, for Forecast and Bills, each of them again with six months of invented bank lines
++// (qa/fixtures/bank-lines.mjs) and, as the batch ue re-check built it, a November copy of October and three regular charges
++// (a streaming service, a gym and a power bill: familyBank below). Nothing here is real.
++import fs from "node:fs";
++import path from "node:path";
++import { fileURLToPath, pathToFileURL } from "node:url";
++import { emptyPlan, migrate } from "../core/schema/migrate.js";
++import { ARCHETYPES } from "../qa/households/lib/catalog.mjs";
++import * as phone from "../qa/fixtures/phone-households.mjs";
++import * as round8 from "../qa/fixtures/round8-households.mjs";
++import * as personas from "../qa/fixtures/setup-personas.mjs";
++import { withBankLines } from "../qa/fixtures/bank-lines.mjs";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++
++export const T = "2026-11-30";
++const HERE = fileURLToPath(new URL("..", import.meta.url));
++
++export async function plans() {
++  const out = [];
++  const dir = path.join(HERE, "qa", "fixtures");
++  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith("-plan.mjs")).sort()) {
++    const m = await import(pathToFileURL(path.join(dir, f)).href);
++    for (const [name, fn] of Object.entries(m)) if (typeof fn === "function" && /Plan$/.test(name)) out.push({ name: `fixture ${f}:${name}`, plan: fn(T) });
++  }
++  for (const a of ARCHETYPES) out.push({ name: `${a.id}/base`, plan: a.build() });
++  for (const [name, fn] of Object.entries(phone)) if (typeof fn === "function") out.push({ name: `phone ${name}`, plan: fn() });
++  for (const [name, fn] of Object.entries(round8)) if (typeof fn === "function" && /Plan$/.test(name)) out.push({ name: `round8 ${name}`, plan: fn() });
++  for (const n of ["sam", "jordan", "patLee", "ruth"]) out.push({ name: `persona ${n}`, plan: personas.finishSetup(n, personas[n](T), T) });
++  out.push({ name: "empty plan", plan: emptyPlan() });
++  return out.map((x) => ({ ...x, plan: migrate(structuredClone(x.plan)) }));
++}
++
++/** The batch ue re-check's bank file: six months of lines, November copied from October, and three regular charges a month. */
++export function withRegularCharges(plan0, seed = 3) {
++  const p = withBankLines(plan0, seed);
++  const oct = p.transactions.filter((t) => t.date.startsWith("2026-10") && +t.date.slice(8) <= 24);
++  let n = 0;
++  for (const t of oct) p.transactions.push({ ...t, id: `nov-${++n}`, date: t.date.replace("2026-10", "2026-11"), transferId: t.transferId ? `${t.transferId}n` : undefined });
++  const chk = p.accounts.find((a) => a.type === "checking");
++  for (let m = 5; m <= 11; m++) {
++    const ym = `2026-${String(m).padStart(2, "0")}`;
++    p.transactions.push({ id: `sub-a-${m}`, date: `${ym}-07`, amount: -15.99, payee: "Streamwell", rawPayee: "STREAMWELL 8842", accountId: chk.id, category: "subscriptions", tags: [], note: "" });
++    p.transactions.push({ id: `sub-b-${m}`, date: `${ym}-12`, amount: -39, payee: "Ironworks Gym", rawPayee: "IRONWORKS GYM", accountId: chk.id, category: "subscriptions", tags: [], note: "" });
++    p.transactions.push({ id: `sub-c-${m}`, date: `${ym}-18`, amount: -(m < 9 ? 62 : 74), payee: "Tidewater Power", rawPayee: "TIDEWATER POWER CO", accountId: chk.id, category: "utilities", tags: [], note: "" });
++  }
++  return p;
++}
++/** The invented family (qa/fixtures/family-plan.mjs) with that bank file: the household of item 1. */
++export const familyBank = () => withRegularCharges(migrate(familyPlan(T)), 3);
++
++/** Every plan, then each with bank lines (seed 3) and each with the regular charges too. */
++export async function bankPlans() {
++  const base = await plans();
++  const out = [...base];
++  for (const { name, plan } of base) {
++    out.push({ name: `${name} + bank lines`, plan: migrate(withBankLines(structuredClone(plan), 3)) });
++    out.push({ name: `${name} + regular charges`, plan: migrate(withRegularCharges(structuredClone(plan), 3)) });
++  }
++  return out;
++}
+diff --git a/tests/uf-f4-pairing.test.mjs b/tests/uf-f4-pairing.test.mjs
+new file mode 100644
+index 0000000..90ce586
+--- /dev/null
++++ b/tests/uf-f4-pairing.test.mjs
+@@ -0,0 +1,109 @@
++// tests/uf-f4-pairing.test.mjs -- usability batch uf, track f4 (2026-11-30, critic P4 of track f3): Forecast and Bills pair the
++// bank's outgoing charges with the typed lines the same way. A found charge stands for a typed bill or a Debts payment only
++// when Bills says so (recurring's inPlan); Forecast's own word test ("water" inside "tidewater") and same-money test are kept
++// for income only. Every found outgoing charge is then one of the three things Bills shows: a stand-in for a line, a charge
++// maybe inside a line (left out and named), or a bill of its own. Over every invented household of tests/uf-f3-plans.mjs,
++// with and without bank lines.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import fs from "node:fs";
++import crypto from "node:crypto";
++import { bankPlans, familyBank, T } from "./uf-f3-plans.mjs";
++import { compute, plannedDates } from "../modules/cashflow/forecast/compute.js";
++import * as R from "../modules/cashflow/recurring/compute.js";
++import { compute as expensesOf } from "../modules/cashflow/expenses/compute.js";
++import { addDays } from "../modules/cashflow/recurring/compute.js";
++
++const PLANS = await bankPlans();
++const STORED = JSON.parse(fs.readFileSync(new URL("./uf-f3-invariance.json", import.meta.url), "utf8"));
++const digest = (v) => crypto.createHash("sha256").update(JSON.stringify(v) ?? "undefined").digest("base64url").slice(0, 22);
++const events = (f) => f.days.flatMap((d) => d.events);
++const TO = addDays(T, 90);
++
++// what Bills says of a plan: its found rows, its maybe rows, and the charges it already holds as lines (inPlan)
++function bills(plan) {
++  const d = R.compute(structuredClone(plan), { today: T }), mayHold = R.mayHoldOf(plan, d);
++  const b = R.billsOf(d, expensesOf(structuredClone(plan), { today: T }), { maybe: (r) => mayHold(r).length > 0 });
++  return { d, b, exp: expensesOf(structuredClone(plan), { today: T }), found: b.rows.filter((x) => x.kind === "found").map((x) => x.r), maybe: b.maybe, held: new Map((d.inPlan ?? []).map((x) => [x.key, x])) };
++}
++
++const cases = PLANS.map(({ name, plan }) => {
++  const f = compute(structuredClone(plan), { today: T });
++  if (!f.hasData) return null;
++  const old = compute(structuredClone(plan), { today: T, pairing: false });
++  const ids = new Set(f.accounts.map((a) => a.id));
++  const B = bills(plan);
++  // the bank's outgoing charges on the forecast's accounts that fall in the days ahead (the old count puts each on its dates)
++  const ahead = new Set(events(old).filter((e) => e.source === "found" && e.amount < 0).map((e) => e.name));
++  const mine = (list) => list.filter((r) => ids.has(r.accountId) && ahead.has(r.payee));
++  return { name, plan, f, old, B, mine, own: new Set(events(f).filter((e) => e.source === "found" && e.amount < 0).map((e) => e.name)) };
++}).filter(Boolean);
++
++test("the households: every invented one, with and without a bank file, and enough of them with charges to pair", () => {
++  assert.ok(PLANS.length >= 135, `${PLANS.length} plans`);
++  assert.ok(cases.length >= 100, `${cases.length} with a forecast`);
++  assert.ok(cases.filter((c) => c.B.maybe.length).length >= 30, "charges Bills leaves out");
++  assert.ok(cases.filter((c) => c.B.held.size).length >= 5, "charges Bills holds as lines (the card-gap fixture, the student and the single adult with regular charges)");
++});
++
++test("(i) the bank charges Forecast counts on their own dates are Bills' found bills and the charges that stand for a line", () => {
++  for (const c of cases) {
++    const standIns = c.mine(c.B.d.detected.filter((r) => r.amount < 0 && c.B.held.has(r.key)));
++    const want = new Set([...c.mine(c.B.found), ...standIns].map((r) => r.payee));
++    assert.deepEqual([...c.own].sort(), [...want].sort(), c.name);
++  }
++});
++
++test("(ii) every live typed bill with a date ahead is counted once: by itself or by the charge that stands for it, never both, never neither", () => {
++  let lines = 0, byCharge = 0;
++  for (const c of cases) {
++    const planned = events(c.f).filter((e) => e.source === "planned");
++    const standing = new Map();
++    // a charge Bills says pays a debt stands for the Expenses line Expenses matched to that debt's account ("Car payment")
++    const lineOf = (h) => h?.expenseId !== undefined ? h.expenseId : c.B.exp.debtMatches?.[(c.plan.debts ?? []).find((x) => x.id === h?.debtId)?.accountId];
++    for (const r of c.mine(c.B.d.detected.filter((x) => x.amount < 0))) { const id = lineOf(c.B.held.get(r.key)); if (id !== undefined) standing.set(String(id), r.payee); }
++    for (const e of c.plan.expenses ?? []) {
++      if (!e || e.period === "once" || !plannedDates({ ...e, signed: -(Number(e.amount) || 0) }, T, TO).length) continue;
++      const self = planned.some((x) => x.name === e.name), by = standing.get(String(e.id));
++      assert.ok(self !== !!by, `${c.name}: "${e.name}" ${self ? "counted itself" : "not counted"}${by ? ` and stood for by ${by}` : ""}`);
++      lines++; if (by) byCharge++;
++    }
++    // a payment kept on Debts that a bank charge pays (Bills: inPlan's debt) is not counted a second time from Debts
++    for (const r of c.mine(c.B.d.detected.filter((x) => x.amount < 0))) {
++      const h = c.B.held.get(r.key);
++      if (h?.debtId === undefined) continue;
++      const debt = (c.plan.debts ?? []).find((x) => x.id === h.debtId), acct = (c.plan.accounts ?? []).find((a) => a.id === debt?.accountId);
++      assert.ok(c.own.has(r.payee), `${c.name}: ${r.payee} pays ${acct?.name}`);
++      if (acct?.name) assert.ok(!planned.some((x) => x.fromDebts && x.name.startsWith(acct.name.replace(/^Credit cards$/i, "Credit card"))), `${c.name}: ${acct.name} paid twice`);
++    }
++  }
++  assert.ok(lines > 500 && byCharge >= 15, `${lines} lines, ${byCharge} by a charge`);
++});
++
++test("(iii) the charges Forecast names as left out are exactly the ones Bills says may already be in a line", () => {
++  let n = 0;
++  for (const c of cases) {
++    const want = c.mine(c.B.maybe).map((r) => r.payee).sort();
++    assert.deepEqual((c.f.leftOut ?? []).map((x) => x.name).sort(), want, c.name);
++    for (const r of want) assert.ok(!c.own.has(r), `${c.name}: ${r} left out and counted`);
++    n += want.length;
++  }
++  assert.ok(n >= 60, `${n} left out`);
++});
++
++test("(iv) with pairing: false, the old count: what Forecast said before batch uf, for every household", () => {
++  for (const { name, plan } of PLANS) assert.equal(digest(compute(structuredClone(plan), { today: T, pairing: false })), STORED.month[name]["cashflow/forecast"], name);
++});
++
++test("the family with its bank file: the $260 line is back on the 1st, Tidewater Power is left out and named, three left out as on Bills", () => {
++  const f = compute(familyBank(), { today: T });
++  const ev = f.days.flatMap((d) => d.events.map((e) => ({ date: d.date, ...e })));
++  for (const day of ["2026-12-01", "2027-01-01", "2027-02-01"]) assert.ok(ev.some((e) => e.date === day && e.name === "Electric, water, gas" && e.amount === -260), day);
++  assert.ok(!ev.some((e) => e.name === "Tidewater Power"));
++  assert.deepEqual(f.leftOut.find((x) => x.name === "Tidewater Power"), { name: "Tidewater Power", amount: -62, monthly: 62, cadence: "monthly", in: "Electric, water, gas" });
++  assert.equal(f.leftOut.length, 3);
++  assert.equal(bills(familyBank()).maybe.length, 3, 'Bills: "3 more charges"');
++  // 90 days of spending $16,729.00; the lowest day Sunday, December 6, $11,037.00
++  assert.equal(Math.round(f.spending * 100) / 100, 16729);
++  assert.deepEqual(f.lowest, { date: "2026-12-06", balance: 11037 });
++});
+diff --git a/tests/worked-balance-invariance.test.mjs b/tests/worked-balance-invariance.test.mjs
+index e933e9b..5934b7d 100644
+--- a/tests/worked-balance-invariance.test.mjs
++++ b/tests/worked-balance-invariance.test.mjs
+@@ -113,7 +113,9 @@ test("with none of them, every reader of accounts, the four pages and the writer
+   for (const { name, plan } of ALL) {
+     const row = {};
+     // (ud/d3, 2026-11-26: the check-in's, the Life timeline's and Needs attention's words changed on purpose; put back)
+-    for (const [key, fn] of READERS) row[key] = digest(d1WordsBack(udWordsBack(key, run(() => fn(structuredClone(plan), { today: T })), T)));
++    // (usability batch uf, track f3: Forecast counts a bank charge a typed line holds once, as Bills does; `pairing: false` keeps
++    // the count these digests were written with, and tests/uf-f3-forecast.test.mjs pins the new one)
++    for (const [key, fn] of READERS) row[key] = digest(d1WordsBack(udWordsBack(key, run(() => fn(structuredClone(plan), { today: T, ...(key === "cashflow/forecast" ? { pairing: false } : {}) })), T)));
+     row["page net-worth"] = digest(await arun(async () => (await renderPage(page("balance/net-worth"), plan, T, { computeOf: CO })).text()));
+     row["page net-worth add"] = digest(await arun(async () => { const r = await renderPage(page("balance/net-worth"), plan, T, { computeOf: CO, route: { rest: [], query: { add: "checking" } } }); withoutNew(r.root); return r.text(); }));
+     row["page update"] = digest(typeNamesBack(await arun(async () => (await renderPage(page("balance/update"), plan, T, { computeOf: CO })).text())));
+-- 
+2.43.0
+

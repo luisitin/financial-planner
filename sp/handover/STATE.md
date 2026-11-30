@@ -9,7 +9,82 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-11-30 12:50 UTC (newest)
+**Update 2026-11-30 17:20 UTC (newest)
+
+BATCH uf IS COMPLETE AND LIVE (three landings today). BATCH ug (two single-page fixes) IS CLAIMED AND IN WORK.
+uf f1 The shared look = 47dd369 (10:08 AM CST; 8 commits + notes; 192,750 tests).
+uf f3 pages = 05b262a (10:43 AM CST; 7 commits + notes; 192,767 tests): Order of returns, How long to plan
+for, Financial independence, Performance, Rebalance, Goal prioritizer.
+uf f4 Forecast and Bills count each regular payment the same way = d181350 (11:15 AM CST; 1 commit + notes; 192,785
+tests). main = branch = d181350. The uf row is gone from the Claims table; the f4 notes commit added the
+row of batch ug.
+
+How uf ended: the round of critics, fixes and re-checks cost 74% of a short window (planned 60%). f1
+passed. f3's re-check said not ready because of ONE finding on Forecast (f3-P4: its own word test read
+"water" inside "Tidewater" and counted the bank's $62 in place of the typed $260 that Bills counts), so the
+lead landed the six page commits alone from a pages-only copy ($SP/uxb/uf/f3p/wt: the seven page commits
+picked without the Forecast commit, the shared test helper tests/uf-f3-plans.mjs brought in with the first
+commit that uses it, Forecast's stray CHANGELOG line filtered out) and ran one lean job for Forecast
+($SP/uxb/uf/f4/wt: the Forecast commit picked onto 47dd369, one opus fix, one sonnet check; run
+wf_922064f2-05a; 8% of a window for both). Forecast now takes from Bills' inPlan which bank charge stands
+for which typed line; 31 of the 144 invented households move on purpose (the family: 90 days of spending
+$16,299.97 -> $16,729.00, lowest day $11,037 on Dec 6); pairing: false keeps the old count for the stored
+digests. $SP/uxb/uf/f3/wt still holds the old eight commits: all landed in another form, never land it.
+
+THE LEAN JOB (new this session; use it for single-page fixes): one opus build, one sonnet check, about
+6% of a short window and 1 point of the higher weekly meter per job, against 25 to 37% for the full
+pipeline. Script: /root/.claude/projects/-home-user-financial-planner/2234e302-4c80-5956-aeae-fba4dcd3dfbc/workflows/scripts/ux-lean-batch-ug-wf_04ad88b8-65d.js
+(copied to $SP/uxb/ux-lean-batch-ug.js), run with args {"key": "g1"} or {"key": "g2"}; its TRACKS table
+holds each track's base, ports, files and brief. A track's worktree is $SP/uxb/ug/<key>/wt, made by the
+lead first (git worktree add --detach <path> <tip>; for g2 also replace base 'TIP' in the script by the
+tip's short hash). The check returns readyToLand; land only then.
+
+BATCH ug (Claims row "usability review, batch ug: ..." with two parts):
+  g1 "The right account before a bank file is read in" (finding p11-import-account-guess; modules/
+     transactions/import, reconcile, statements): BEING BUILT since 16:45 UTC (run wf_04ad88b8-65d, args {"key": "g1"}; worktree base 05b262a). If the run died, check git status in the worktree before a resume.
+  g2 "Withholding check says the answer in one sentence" (finding p9-withholding-hero-wall;
+     modules/taxes/withholding, words and layout only): NOT STARTED. Start it when the short window is new (after 19:10 UTC) and the higher weekly meter is under 97%.
+Landing a ug track: write $SP/land-ug-<key>-note.py like $SP/land-uf-f4-note.py (it execs
+$SP/land-uf4-note-common.py: set BASE there to the track's base, the path uxb/uf to uxb/ug, and the mark
+" UTC | usability review, batch uf: " to "batch ug: "), copy $SP/land-uf4-run.sh with the same three
+changes, then: bash <run script> <key> <commits> "<subject>" in a background Bash (no & inside).
+The owner's earlier choices on those pages that must stand: DESIGN_LOG 2026-09-16 "Import flow" (results
+first, columns behind "Columns worked out for you. Change them", the "Choose the file" button) and
+2026-09-15 "Statement reader" (two buttons, the action disabled until a file is picked).
+
+USAGE at 16:43 UTC: short window 85% (resets 19:10 UTC), week 86%, the second weekly meter
+(seven_day_overage_included) 95%. The owner's rule is to work to 99% of the week; the lead plans against
+the higher meter. One lean job moves it about 1 point. At about 98% on the higher meter: land what is
+ready, refresh these notes, publish the pipeline page, write the owner the prompt, and stop. The week
+resets Sun 6 Dec 08:00 UTC.
+
+WHAT f1 TOOK OUT AGAIN AFTER REVIEW (do not rebuild without a plan): a kit-wide "pill at the right" rule
+(broke Goals, Debts, Income: now only Needs attention's own scoped rule); ui.intro (Backups uses a
+core/ui/more.js part "More about these copies", kind "item"; the Change log's intro is as before); ending
+a removal's Undo line on leaving the page (core/app.js is untouched; it must land for the kit's lists and
+Expenses/Income's short-form.js together, and DESIGN_LOG e1-G2 says an Undo ends with the visit: open).
+Open small things from the re-checks: Get started's chosen tile and Will the money last?'s ticked chips
+keep their own chosen looks (f1-P8); estate/legacy builds a tick box outside ui.form (f1-G2); Needs
+attention at 320 px has some pills at the right and some under the title (the 60% rule, by design);
+Withdrawal order and Your yearly tax stack three information boxes (fold them); Rebalance has no filled
+button on its first view (accepted by the lead: nothing there is done in the app). From the Forecast
+check: Bills ties a bank charge to a debt by the account's name only (a card's autopay under the lender's
+name is a bill of its own on both pages); Forecast counts a card payment as the plan pays it ($400) where
+Bills lists the required $190; the charges one typed line may hold can add up to more than the line
+(Streamwell $15.99 + Ironworks Gym $39 against "Streaming" $48): all three are Bills' own pairing.
+
+NEXT after ug, in this order, each as a lean job where it is one page: p9-cg-after-add (after Add sale
+the answer is out of sight: taxes/capital-gains, hsa-fsa, withholding; touches the shared scroll restore,
+so a full pipeline, not a lean job); p13-where-kept (one shared sentence about where the plan lives:
+system/help, backups, settings; Help is owner-reviewed, keep its choices); p12-04 (reports bury the
+answer: report-kit and five report views); p13-help-redesign (owner-reviewed page: list it for the
+owner first); the Social Security note on three sister pages; Will the money last? at 320 px; then
+"What the last batch left" (the pages' own removal code onto ui.removeWithUndo; the last two pop-ups,
+balance/liabilities and retirement/contributions). Owner decisions listed, never built without a yes:
+j1-od-plan-after-questions, j2-F43, p1-07, p1-35, p2-page-names.
+The pipeline page is at version 57 (as of 6:35 AM CST; version 58 is due at the 18:31 UTC firing); the routine fires every 6 hours (next about 18:31 UTC).
+
+**Update 2026-11-30 12:50 UTC
 
 Batch uf: BOTH TRACKS ARE FULLY BUILT (both build rounds), nothing judged yet. Worktrees above b6bfb65,
 clean: f1 the shared look = 10 commits (tip 6a21839), f3 pages that contradict themselves = 8 commits

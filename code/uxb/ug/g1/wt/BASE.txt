@@ -1,0 +1,7 @@
+worktree: $SP/uxb/ug/g1/wt
+base (a commit on the shared branch): 05b262a
+head when packaged: ddd86b0
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 6e7b-4214-705a-a0b4-c687-aa4e-d39e-9030-e63b-7c5a
+  ddd86b0 Import, Read a statement, Check a statement: never put a bank file on an account the person did not choose

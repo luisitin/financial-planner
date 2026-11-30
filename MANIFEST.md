@@ -1,6 +1,6 @@
-# Manifest (2026-11-30 12:47 UTC)
+# Manifest (2026-11-30 17:17 UTC)
 
-Shared branch tip when this was made: b6bfb65; main: b6bfb65
+Shared branch tip when this was made: d181350; main: d181350
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
@@ -302,36 +302,67 @@ tree: 846a-1c23-f132-4200-7e4a-d533-726f-d4ba-9d83-9ef7
 ### code/uxb/uf/f1/wt
 worktree: $SP/uxb/uf/f1/wt
 base (a commit on the shared branch): b6bfb65
-head when packaged: 6a21839
-commits above base: 10 (commits/*.patch, in order, git am -3)
+head when packaged: 9237d3b
+commits above base: 8 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: cb0e-3f4f-bd40-a839-c705-7216-0bd3-6aef-e2a7-12d3
-  6a21839 An intro's More keeps room from the box under it
-  51cdc3d A removal's green line belongs to the visit it was made in
-  6c9dd5a "Our guess" is said under an empty box only
-  60667ac A page's intro is one sentence, the rest behind More
-  cc6d6a8 A status pill stays on its row's first line
-  fb8ad7f A done step is grey with its green tick, no strike-through
-  58d8e16 Information boxes are quiet grey, not blue and bordered
-  cb19a22 Form kit: a tick box on its words' row; heading room; examples for empty boxes
-  bfe8420 Buttons keep room from the words and boxes next to them
-  91b198f A chosen chip is a tint, not a second filled button
+tree: 604b-ff38-2155-3f20-60a6-44c5-5f54-bd0f-b93b-4bb2
+  9237d3b "Our guess" is said under an empty box only
+  7e5e1e8 Backups' intro is one sentence, the rest in a part
+  965d0ff A status pill stays on its row's first line
+  f9d59d9 A done step is grey with its green tick, no strike-through
+  852c695 Information boxes are quiet grey, not blue
+  31a369f Form kit: a tick box on its words' row; heading room; examples for empty boxes
+  6107c48 Buttons keep room from the words and boxes next to them
+  4893a04 A chosen chip is a tint, not a second filled button
 
 ### code/uxb/uf/f3/wt
 worktree: $SP/uxb/uf/f3/wt
 base (a commit on the shared branch): b6bfb65
-head when packaged: 003f7db
+head when packaged: 9c510b4
 commits above base: 8 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 5bf7-412b-187b-e570-e1b3-1a38-acde-92b8-fc71-6634
-  003f7db Rebalance: the new-money row is titled in four words
-  2061348 Goal prioritizer says what is true today and what the amounts would do
-  8344846 Rebalance gives the answer first, with its trades right under it
-  b643da1 Performance names the account its rate is about
-  5a9dd7a Financial independence names who keeps working, in two short lines, with no blank band
-  f37c7b0 How long to plan for says one true sentence and the plan's end once
-  2516730 Order of returns leads with what the household's own runs show
-  2d441eb Forecast counts a regular payment once, as Bills does
+tree: 97b2-6a03-25c3-1e1b-c58f-8329-8df2-9cdf-25fd-01fa
+  9c510b4 Rebalance: the new-money row is titled in four words
+  f3db0d8 Goal prioritizer says what is true today and what the amounts would do
+  7d74ac8 Rebalance gives the answer first, with its trades right under it
+  1ed5312 Performance names the account its rate is about
+  29ddbf5 Financial independence names who keeps working, in two short lines, with no blank band
+  989a399 How long to plan for says one true sentence and the plan's end once
+  920d222 Order of returns leads with what the household's own runs show
+  b4e7175 Forecast counts a regular payment once, as Bills does
+
+### code/uxb/uf/f3p/wt
+worktree: $SP/uxb/uf/f3p/wt
+base (a commit on the shared branch): b6bfb65
+head when packaged: 22d04c8
+commits above base: 7 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 4b40-f95e-0fc2-901a-e074-8cf6-2490-f472-80cd-c0bd
+  22d04c8 Rebalance: the new-money row is titled in four words
+  9941f8e Goal prioritizer says what is true today and what the amounts would do
+  086e44f Rebalance gives the answer first, with its trades right under it
+  544d25b Performance names the account its rate is about
+  246dd53 Financial independence names who keeps working, in two short lines, with no blank band
+  5d76e3f How long to plan for says one true sentence and the plan's end once
+  9cf1bec Order of returns leads with what the household's own runs show
+
+### code/uxb/uf/f4/wt
+worktree: $SP/uxb/uf/f4/wt
+base (a commit on the shared branch): 47dd369
+head when packaged: 8d1cc43
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: d66e-c5ab-9f05-c903-5c1a-f727-8280-c7b2-47cc-f16d
+  8d1cc43 Forecast counts a regular payment once, as Bills does
+
+### code/uxb/ug/g1/wt
+worktree: $SP/uxb/ug/g1/wt
+base (a commit on the shared branch): 05b262a
+head when packaged: ddd86b0
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 6e7b-4214-705a-a0b4-c687-aa4e-d39e-9030-e63b-7c5a
+  ddd86b0 Import, Read a statement, Check a statement: never put a bank file on an account the person did not choose
 
 ### code/w1/build-forms
 worktree: $SP/w1/build-forms
@@ -555,13 +586,11 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/uf/f1/wt/commits/0001-A-chosen-chip-is-a-tint-not-a-second-filled-button.patch
 - code/uxb/uf/f1/wt/commits/0002-Buttons-keep-room-from-the-words-and-boxes-next-to-t.patch
 - code/uxb/uf/f1/wt/commits/0003-Form-kit-a-tick-box-on-its-words-row-heading-room-ex.patch
-- code/uxb/uf/f1/wt/commits/0004-Information-boxes-are-quiet-grey-not-blue-and-border.patch
+- code/uxb/uf/f1/wt/commits/0004-Information-boxes-are-quiet-grey-not-blue.patch
 - code/uxb/uf/f1/wt/commits/0005-A-done-step-is-grey-with-its-green-tick-no-strike-th.patch
 - code/uxb/uf/f1/wt/commits/0006-A-status-pill-stays-on-its-row-s-first-line.patch
-- code/uxb/uf/f1/wt/commits/0007-A-page-s-intro-is-one-sentence-the-rest-behind-More.patch
+- code/uxb/uf/f1/wt/commits/0007-Backups-intro-is-one-sentence-the-rest-in-a-part.patch
 - code/uxb/uf/f1/wt/commits/0008-Our-guess-is-said-under-an-empty-box-only.patch
-- code/uxb/uf/f1/wt/commits/0009-A-removal-s-green-line-belongs-to-the-visit-it-was-m.patch
-- code/uxb/uf/f1/wt/commits/0010-An-intro-s-More-keeps-room-from-the-box-under-it.patch
 - code/uxb/uf/f3/wt/BASE.txt
 - code/uxb/uf/f3/wt/commits/0001-Forecast-counts-a-regular-payment-once-as-Bills-does.patch
 - code/uxb/uf/f3/wt/commits/0002-Order-of-returns-leads-with-what-the-household-s-own.patch
@@ -571,6 +600,18 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/uf/f3/wt/commits/0006-Rebalance-gives-the-answer-first-with-its-trades-rig.patch
 - code/uxb/uf/f3/wt/commits/0007-Goal-prioritizer-says-what-is-true-today-and-what-th.patch
 - code/uxb/uf/f3/wt/commits/0008-Rebalance-the-new-money-row-is-titled-in-four-words.patch
+- code/uxb/uf/f3p/wt/BASE.txt
+- code/uxb/uf/f3p/wt/commits/0001-Order-of-returns-leads-with-what-the-household-s-own.patch
+- code/uxb/uf/f3p/wt/commits/0002-How-long-to-plan-for-says-one-true-sentence-and-the-.patch
+- code/uxb/uf/f3p/wt/commits/0003-Financial-independence-names-who-keeps-working-in-tw.patch
+- code/uxb/uf/f3p/wt/commits/0004-Performance-names-the-account-its-rate-is-about.patch
+- code/uxb/uf/f3p/wt/commits/0005-Rebalance-gives-the-answer-first-with-its-trades-rig.patch
+- code/uxb/uf/f3p/wt/commits/0006-Goal-prioritizer-says-what-is-true-today-and-what-th.patch
+- code/uxb/uf/f3p/wt/commits/0007-Rebalance-the-new-money-row-is-titled-in-four-words.patch
+- code/uxb/uf/f4/wt/BASE.txt
+- code/uxb/uf/f4/wt/commits/0001-Forecast-counts-a-regular-payment-once-as-Bills-does.patch
+- code/uxb/ug/g1/wt/BASE.txt
+- code/uxb/ug/g1/wt/commits/0001-Import-Read-a-statement-Check-a-statement-never-put-.patch
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
 - code/w1/build-place/BASE.txt
@@ -701,8 +742,14 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/land-ue-e3-note.py
 - sp/land-ue-note-common.py
 - sp/land-ue-run.sh
+- sp/land-uf-f1-note.py
+- sp/land-uf-f3-note.py
+- sp/land-uf-f3p-note.py
+- sp/land-uf-f4-note.py
 - sp/land-uf-note-common.py
 - sp/land-uf-run.sh
+- sp/land-uf4-note-common.py
+- sp/land-uf4-run.sh
 - sp/mg/union-conflict.py
 - sp/opt/c1-smoke.mjs
 - sp/opt/c1.md
@@ -957,11 +1004,26 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ue2-args.json
 - sp/uxb/uf-args.json
 - sp/uxb/uf/f1/build.md
+- sp/uxb/uf/f1/critic-guard.md
+- sp/uxb/uf/f1/critic-person.md
 - sp/uxb/uf/f1/design-log.md
 - sp/uxb/uf/f1/design.md
+- sp/uxb/uf/f1/fix.md
+- sp/uxb/uf/f1/recheck.md
 - sp/uxb/uf/f3/build.md
+- sp/uxb/uf/f3/critic-guard.md
+- sp/uxb/uf/f3/critic-person.md
 - sp/uxb/uf/f3/design-log.md
 - sp/uxb/uf/f3/design.md
+- sp/uxb/uf/f3/fix.md
+- sp/uxb/uf/f3/recheck.md
+- sp/uxb/uf/f3p/design-log.md
+- sp/uxb/uf/f4/check.md
+- sp/uxb/uf/f4/design-log.md
+- sp/uxb/uf/f4/fix.md
+- sp/uxb/ug/g1/build.md
+- sp/uxb/ug/g1/check.md
+- sp/uxb/ug/g1/design-log.md
 - sp/uxb/ux-fix-batch-2.js
 - sp/uxb/ux-fix-batch-ua.js
 - sp/uxb/ux-fix-batch-ub.js
@@ -974,6 +1036,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ux-fix-batch-uf.js
 - sp/uxb/ux-fix-batch-uf.stop.js
 - sp/uxb/ux-fix-batch-wf_4823a96a-aa7.js
+- sp/uxb/ux-lean-batch-ug.js
 - sp/uxb/ux-review-lean.js
 - sp/uxb/ux-review-wave-1-wf_9fafe5bd-37b.js
 - sp/uxb/ux-review-wave-2-wf_f8af071d-d08.js

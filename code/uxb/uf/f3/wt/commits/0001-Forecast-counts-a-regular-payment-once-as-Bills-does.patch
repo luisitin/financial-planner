@@ -1,4 +1,4 @@
-From 2d441eb Mon Sep 17 00:00:00 2001
+From b4e7175 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 11:51:09 +0000
 Subject: [PATCH 1/8] Forecast counts a regular payment once, as Bills does
@@ -17,42 +17,43 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
  CHANGELOG.md                             |   1 +
- modules/cashflow/forecast/README.md      |  15 +
- modules/cashflow/forecast/compute.js     |  66 +-
- modules/cashflow/forecast/view.js        |   4 +-
+ modules/cashflow/forecast/README.md      |  32 +
+ modules/cashflow/forecast/compute.js     |  73 +-
+ modules/cashflow/forecast/view.js        |  22 +-
  modules/cashflow/recurring/README.md     |   4 +-
  modules/cashflow/recurring/compute.js    |  21 +-
- modules/cashflow/recurring/view.js       |  10 +-
+ modules/cashflow/recurring/view.js       |  14 +-
  tests/month-agree-invariance.test.mjs    |   4 +-
+ tests/ue-e2-fix-bills.test.mjs           |   3 +-
  tests/ue-e2-invariance.mjs               |   4 +-
- tests/uf-f3-forecast.test.mjs            |  85 +++
+ tests/uf-f3-forecast.test.mjs            | 104 +++
  tests/uf-f3-invariance.json              | 824 +++++++++++++++++++++++
  tests/uf-f3-invariance.test.mjs          |  83 +++
  tests/uf-f3-plans.mjs                    |  62 ++
  tests/worked-balance-invariance.test.mjs |   4 +-
- 14 files changed, 1169 insertions(+), 18 deletions(-)
+ 15 files changed, 1235 insertions(+), 20 deletions(-)
  create mode 100644 tests/uf-f3-forecast.test.mjs
  create mode 100644 tests/uf-f3-invariance.json
  create mode 100644 tests/uf-f3-invariance.test.mjs
  create mode 100644 tests/uf-f3-plans.mjs
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index f96625f..297ac16 100644
+index f96625f..27feb0f 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
  # Changelog
  
  ## Unreleased
-+- [design:claude-b] Forecast counts a regular payment once, as Bills does: for the invented family with a bank file, "Streaming" ($48 on Expenses) no longer sits beside the bank's Streamwell ($15.99) and Ironworks Gym ($39), which Bills already calls "Maybe part of Streaming"; 90 days of spending go from $16,299.97 to $16,135.00 and the lowest day from $11,242 (December 12) to $11,297 (December 6). How this is worked out says so.
++- [design:claude-b] Forecast counts a regular payment once, as Bills does: for the invented family with a bank file, "Streaming" ($48 on Expenses) no longer sits beside the bank's Streamwell ($15.99) and Ironworks Gym ($39), which Bills already calls "Maybe part of Streaming"; 90 days of spending go from $16,299.97 to $16,135.00 and the lowest day from $11,242 (December 12) to $11,297 (December 6). One line under the days names them ("Left out: Streamwell $15.99 and Ironworks Gym $39 a month, which may already be in 'Streaming'") and Bills' "Next due" names only a bill it counts. Other households with such a bank charge beside a typed line of its kind move the same way (about $351 over 90 days with the three invented charges; the card-gap fixture's 90-day spending $22,885 to $16,148).
  - [design:claude-b] System: Reset to defaults and a Diagnostics fix happen at once with an Undo; Settings' red "Erase the copy on this device" is now "Erase my plan from this phone", moved away from Download under its own small "Start over" heading, and its question says plainly that it cannot be brought back. Restoring a copy keeps its question, in plain words.
  - [design:claude-b] Scenarios, Taxes and the AI sorter: a what-if, a sale, an HSA receipt goes at once with an Undo ("100 VTI removed from this year's sales."); Use age N on Goal seek and File / File all on the AI sorter happen at once, said in green with an Undo that also puts the AI's answers back.
  - [design:claude-b] Retirement: a pension or an annuity goes at once with an Undo ("Lee's state pension removed."); Keep a way of drawing the years and Use this mix save at once with their Undo, and the green line says what else changes.
 diff --git a/modules/cashflow/forecast/README.md b/modules/cashflow/forecast/README.md
-index 40a9c9a..a2dcc38 100644
+index 40a9c9a..d77ad3d 100644
 --- a/modules/cashflow/forecast/README.md
 +++ b/modules/cashflow/forecast/README.md
-@@ -29,6 +29,21 @@ including when other loan payments are listed on Expenses (before, any listed lo
+@@ -29,6 +29,38 @@ including when other loan payments are listed on Expenses (before, any listed lo
  The saved debt plan (2026-11-02): Pay off debts' extra is paid on the 1st each month ("Extra on Visa card (Pay off
  debts)") until the last debt it goes to is gone, as Next best action counts it; before, the Forecast left it out.
  
@@ -70,12 +71,29 @@ index 40a9c9a..a2dcc38 100644
 +  `pairing: false` keeps the old count (only older invariance tests' stored digests ask for it). Every household without a
 +  bank file, or without such a pair, gets the same forecast as before (tests/uf-f3-invariance.test.mjs); the behaviour is
 +  pinned on the family in tests/uf-f3-forecast.test.mjs.
++  `leftOut` (absent when none) lists each charge left out with the line said to hold it (`pairedCharges` returns a Map of
++  charge to that line's name), and the page names them in one quiet line under the day list: 'Left out: Streamwell $15.99
++  and Ironworks Gym $39 a month, which may already be in "Streaming". Settle them on Bills ›' (fix P5: before, only a count
++  in the closed How this is worked out). Bills' "Next due" names only a charge Bills counts (it named Streamwell, which it
++  calls 'Maybe part of "Streaming"').
++  Who else moves (fix G1), all with a bank file whose charges Bills already calls maybe part of a typed line of their kind:
++  every invented household with the three regular charges (each loses Streamwell and Ironworks Gym where a subscriptions,
++  streaming or "Eating out and fun" line is typed, and Tidewater Power where a utilities line is typed and does not stand
++  for it: about $351 over 90 days, $186 where only the power bill pairs; the renter's lowest point -$1,815 -> -$1,760, Sam's
++  -$705 -> -$650), and the fixture cardGapPlan with its own bank lines (Kroger twice and Chipotle beside typed Groceries and
++  Eating out, Shell beside Gas and tolls, Netflix and Spotify beside Streaming: 90 days of spending $22,885.30 -> $16,147.90,
++  the lowest day $15,255 on December 10 -> $15,700 today). Bills already left all of these out of its total, so the two
++  pages now agree; where the bank's charges add up to more than the typed line (the card-gap Kroger rhythms, about $1,916 a
++  month, beside Groceries $953), the forecast now counts the typed line only. Whether a typed line smaller than the bank's
++  charges should still hold them all is a question for both pages at once (left for the lead, with the word match below).
++  Known and left for the lead (fix P4): step 2's word match finds "water" inside "Tidewater", so the family's Tidewater
++  Power ($62) stands for the typed "Electric, water, gas" ($260): Forecast counts $62 a month where Bills counts $260.
 +
  ## Edge cases
  No everyday account or no today: no data. A chosen account only counts found payments on that account and all typed items. Horizon at least 7 days.
  
 diff --git a/modules/cashflow/forecast/compute.js b/modules/cashflow/forecast/compute.js
-index 928fcba..0288831 100644
+index 928fcba..b90a39e 100644
 --- a/modules/cashflow/forecast/compute.js
 +++ b/modules/cashflow/forecast/compute.js
 @@ -4,7 +4,7 @@
@@ -163,7 +181,7 @@ index 928fcba..0288831 100644
 +  // the charge does not itself stand for a typed line (the family's "Streaming" $48 and the bank's Streamwell $15.99 and
 +  // Ironworks Gym $39 were all counted). A charge that covers a typed line keeps it (Tidewater Power for "Electric, water, gas").
 +  // (`pairing: false` counts them as before batch uf: only the stored digests of older invariance tests ask for it)
-+  const paired = exp && params.pairing !== false ? pairedCharges(plan, rec, exp, found, standsFor, countedIds) : new Set();
++  const paired = exp && params.pairing !== false ? pairedCharges(plan, rec, exp, found, standsFor, countedIds) : new Map();
 +  if (paired.size) {
 +    const out = (x) => paired.has(fromCharge.get(x));
 +    for (let i = events.length - 1; i >= 0; i--) if (out(events[i])) events.splice(i, 1);
@@ -172,17 +190,20 @@ index 928fcba..0288831 100644
    // 3. one-time items with a date inside the horizon
    for (const e of plan.expenses ?? []) if (e.period === "once" && e.startDate && e.startDate >= today && e.startDate <= to) {
      events.push({ date: e.startDate, name: e.name, amount: -(Number(e.amount) || 0), source: "planned" });
-@@ -217,10 +244,35 @@ export function compute(plan, params = {}) {
+@@ -217,10 +244,42 @@ export function compute(plan, params = {}) {
      if (balance < 0 && !shortfallDate) shortfallDate = date;
    }
    const evAll = events.filter((e) => e.source === "planned");
 -  return { accounts: everyday, start, days, lowest, end: balance, shortfallDate, income, spending, events: events.length, sources: { found: rec.detected.filter((r) => ids.has(r.accountId)).length, planned: plannedN, fromDebts: plannedFromDebts, skipped }, hasData: true,
 +  return { accounts: everyday, start, days, lowest, end: balance, shortfallDate, income, spending, events: events.length, sources: { found: rec.detected.filter((r) => ids.has(r.accountId)).length, planned: plannedN, fromDebts: plannedFromDebts, skipped, ...(paired.size ? { paired: paired.size } : {}) }, hasData: true,
++    // which charges were left out and the line said to hold each, so the page can name them where the eye is (uf-f3 fix P5)
++    ...(paired.size ? { leftOut: [...paired].map(([r, inLine]) => ({ name: r.payee, amount: r.amount, monthly: r.monthly, cadence: r.cadence, in: inLine })) } : {}),
      takeHome: evAll.some((e) => e.beforeTax !== undefined), payBeforeTax: evAll.some((e) => e.payBeforeTax), payUnlinked: evAll.some((e) => e.payUnlinked), debtFromDebts: exp?.debtFromDebts ?? 0 };
  }
  
 +/**
-+ * pairedCharges(plan, rec, exp, found, standsFor, countedIds) -> Set of the found charges (rows of rec.detected in `found`)
++ * pairedCharges(plan, rec, exp, found, standsFor, countedIds) -> Map of the found charges (rows of rec.detected in `found`)
++ * to the name of the counted line said to hold each (the first, biggest, when several may)
 + * that a typed line counted in this forecast already holds, by Bills' own pairing (usability batch uf, track f3): the
 + * outgoing charges recurring's billsOf leaves out of the bills (held: rec.inPlan names the Expenses line or the Debts
 + * payment it is; maybe: mayHoldOf names the typed lines of its kind it may be inside), less any that stand for a typed line
@@ -190,7 +211,7 @@ index 928fcba..0288831 100644
 + * (`countedIds`: the typed lines with a date in the days ahead, a Debts payment as "debt-<id>").
 + */
 +export function pairedCharges(plan, rec, exp, found, standsFor = new Set(), countedIds = new Set()) {
-+  const out = new Set();
++  const out = new Map();
 +  const mine = found.filter((r) => r.amount < 0 && !standsFor.has(r));
 +  if (!mine.length) return out;
 +  const mayHold = mayHoldOf(plan, rec);
@@ -200,8 +221,12 @@ index 928fcba..0288831 100644
 +  for (const r of mine) {
 +    if (counted.has(r.key)) continue;                      // Bills counts it as a bill of its own: so does the forecast
 +    const h = held.get(r.key);
-+    const holders = h ? [h.expenseId ?? (h.debtId !== undefined ? `debt-${h.debtId}` : null)].filter(Boolean).map(String) : mayHold(r).map((x) => String(x.id));
-+    if (holders.some((id) => countedIds.has(id))) out.add(r);
++    const lines = h ? [] : mayHold(r);
++    const holders = h ? [h.expenseId ?? (h.debtId !== undefined ? `debt-${h.debtId}` : null)].filter(Boolean).map(String) : lines.map((x) => String(x.id));
++    const at = holders.findIndex((id) => countedIds.has(id));
++    if (at < 0) continue;
++    const name = h ? (exp.active ?? []).find((x) => String(x.id) === holders[at])?.name ?? (plan.debts ?? []).find((x) => `debt-${x.id}` === holders[at])?.name ?? h.name ?? "" : lines[at]?.name ?? "";
++    out.set(r, name);
 +  }
 +  return out;
 +}
@@ -210,10 +235,42 @@ index 928fcba..0288831 100644
   * estimatedLines(plan, today, to, ahead = []) -> planned events for the estimated tax payments between today and `to`: what
   * is past due, today (named "if not paid yet" when no payment was ever typed), then each quarter on its due date, the part
 diff --git a/modules/cashflow/forecast/view.js b/modules/cashflow/forecast/view.js
-index 90b09c0..49ec098 100644
+index 90b09c0..ffa9294 100644
 --- a/modules/cashflow/forecast/view.js
 +++ b/modules/cashflow/forecast/view.js
-@@ -189,7 +189,9 @@ export function onceWords(t) {
+@@ -101,10 +101,13 @@ export function render(root, ctx) {
+   const dayRows = (days) => ui.h("ul", { class: "page-list" }, days.map((x) => ui.h("li", { style: { alignItems: "flex-start" } },
+     ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, dayWords(x.date, fmt.today(), "short")), ...x.events.map((e) => ui.h("div", { class: "d" }, `${money(e.amount, e.source === "planned")} ${e.name}${e.beforeTax !== undefined ? `, take-home (${fmt.money(e.beforeTax, cur)}\u00a0before\u00a0tax)` : e.payBeforeTax ? ", before tax" : e.fromDebts ? " \u00b7 from Debts" : e.source === "planned" ? "" : twice?.bank.includes(e.name) && e.amount > 0 ? ` \u00b7 from your bank, maybe the same pay as ${twice.typed.join(" or ")}` : stands && e.amount > 0 && stands.bank === e.name ? ` \u00b7 from your bank, counted as ${stands.typed}` : " \u00b7 from your bank"}`))),
+     ui.h("span", { class: "st", style: { fontWeight: "600", color: x.balance < 0 ? "var(--bad)" : "inherit" } }, fmt.money(x.balance, cur)))));
++  const leftOut = leftOutWords(d, (n) => fmt.money(n, cur, undefined, Math.abs(n - Math.round(n)) > 0.004 ? 2 : 0));
+   root.append(ui.card("What is expected",
+     ui.h("p", { class: "muted small" }, "On the right: what is left after that day."),
+     // each month one row of the helper (no fold written by hand), the first open
+     ui.h("div", { class: "folds" }, months.map((m, k) => part(ctx, { id: `month-${m.ym}`, kind: "item", title: m.label, says: `ends at ${fmt.money(m.days[m.days.length - 1].balance, cur)}`, open: k === 0, body: () => dayRows(m.days) }))),
++    // the charges left out, named under the days they are missing from (uf-f3 fix P5: only a count, in the closed fold)
++    leftOut ? ui.h("p", { class: "muted small" }, `${leftOut} `, ui.h("a", { href: "#/cashflow/recurring" }, "Settle them on Bills ›")) : null,
+   ));
+   }
+ }
+@@ -186,10 +189,27 @@ export function twiceWords(t) {
+ export function onceWords(t) {
+   return `${quote(t.bank)} is no longer counted: ${t.typed.join(" and ")} ${t.typed.length === 1 ? "is" : "are"} counted once. Your bank lines stay as they are.`;
+ }
++/**
++ * leftOutWords(d, money) -> "" or one line naming the bank charges compute left out because a counted line on Expenses may
++ * already hold them (d.leftOut, as on Bills), grouped by that line: 'Left out: Streamwell $15.99 and Ironworks Gym $39 a
++ * month, which may already be in "Streaming".' (uf-f3 fix P5). Reads compute's own output only.
++ */
++export function leftOutWords(d, money) {
++  const rows = d?.leftOut ?? [];
++  if (!rows.length) return "";
++  const and = (xs) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
++  const by = new Map();
++  for (const r of rows) { const k = r.in || ""; if (!by.has(k)) by.set(k, []); by.get(k).push(r); }
++  const groups = [...by].map(([line, rs]) => `${and(rs.map((r) => `${r.name} ${money(r.monthly)}`))} a month, which may already be in ${line ? `"${line}"` : "a line on Expenses"}`);
++  return `Left out: ${groups.join("; ")}.`;
++}
++
  /** "How this is worked out": where the items come from and the days typed items land on (it was the footnote). */
  export function howWords(d) {
    const s = d.sources ?? {};
@@ -276,7 +333,7 @@ index 4f61c50..1596332 100644
 +  return (r) => rows(billFrom(r).category);
 +}
 diff --git a/modules/cashflow/recurring/view.js b/modules/cashflow/recurring/view.js
-index 4e36fa4..3ba57d5 100644
+index 4e36fa4..10c78e1 100644
 --- a/modules/cashflow/recurring/view.js
 +++ b/modules/cashflow/recurring/view.js
 @@ -3,10 +3,9 @@
@@ -304,6 +361,17 @@ index 4e36fa4..3ba57d5 100644
    const mayHold = (r) => kindNames(billFrom(r).category);
    const typedIncome = d.planned.filter((x) => x.kind === "income" && x.state === "active");
    const notCounted = d.planned.filter((x) => x.state !== "active");
+@@ -167,7 +167,9 @@ export function render(root, ctx) {
+   }
+   const bank = d.total > 0;
+   const when = (iso) => { const n = iso ? Math.round((ymd(iso) - ymd(today)) / 864e5) : null; return n === null ? "" : n === 0 ? "due today" : n === 1 ? "due tomorrow" : n > 1 && n <= 14 ? `due in ${n} days` : `next ${dayWord(iso, today)}`; };
+-  const soonest = bank ? out.filter((r) => !r.missed && r.next && String(r.next) >= today).sort((x, y) => String(x.next).localeCompare(String(y.next)))[0] : null;
++  // the next bill this page counts: a charge it leaves out as maybe inside a typed line is not named (uf-f3 fix P5: "Next due:
++  // Streamwell" while Streamwell was 'Maybe part of "Streaming"' here and left out on Forecast)
++  const soonest = bank ? out.filter((r) => !r.missed && r.next && String(r.next) >= today && !bills.maybe.includes(r)).sort((x, y) => String(x.next).localeCompare(String(y.next)))[0] : null;
+   root.append(ui.h("section", { class: "card accent hero" },
+     ui.h("h1", {}, headWords(bills, whole, bank)),
+     ui.h("p", { class: "lede" }, sentenceOf(d, bills, { money: whole, typedLines })),
 diff --git a/tests/month-agree-invariance.test.mjs b/tests/month-agree-invariance.test.mjs
 index 6c341fc..78e140b 100644
 --- a/tests/month-agree-invariance.test.mjs
@@ -319,6 +387,20 @@ index 6c341fc..78e140b 100644
      expenses: run(() => expenses(p(), { today: T })),
      dashboard: run(() => dashboard(p(), { today: T })),
      standing: run(() => wordsBack(standing(p(), { today: T }))),
+diff --git a/tests/ue-e2-fix-bills.test.mjs b/tests/ue-e2-fix-bills.test.mjs
+index e8b4d45..992671c 100644
+--- a/tests/ue-e2-fix-bills.test.mjs
++++ b/tests/ue-e2-fix-bills.test.mjs
+@@ -44,7 +44,8 @@ test("Bills (e2-P5, e2-P10): the power bill that may be in 'Electric, water, gas
+   assert.equal(h1(r), h1(plain), "the same headline: Tidewater Power is not added on top of Electric, water, gas");
+   const hero = textOf(heroOf(r.root));
+   assert.ok(hero.split(/\s+/).length <= 30, `a short first view: ${hero}`);
+-  assert.match(hero, /Next due: [^,]+, \$[\d,.]+, (today|tomorrow|in \d+ days|on \w+ \d+)\./);
++  // (uf-f3 fix P5: "Next due" names only a bill this page counts; the power bill is "maybe part of" a typed line, so it is not named)
++  assert.doesNotMatch(hero, /Next due: Tidewater/);
+   assert.ok(!hero.includes("spending you can change"), "said under the list instead");
+   const t = r.text();
+   assert.match(t, /\d+ bills come to \$[\d,]+ a month\. Not counted: "Eating out" and \d+ more lines on Expenses, spending you can change\. \d+ more charges? your bank shows/);
 diff --git a/tests/ue-e2-invariance.mjs b/tests/ue-e2-invariance.mjs
 index c4e7548..08a706d 100644
 --- a/tests/ue-e2-invariance.mjs
@@ -336,10 +418,10 @@ index c4e7548..08a706d 100644
  }
 diff --git a/tests/uf-f3-forecast.test.mjs b/tests/uf-f3-forecast.test.mjs
 new file mode 100644
-index 0000000..267be22
+index 0000000..b1d27f7
 --- /dev/null
 +++ b/tests/uf-f3-forecast.test.mjs
-@@ -0,0 +1,85 @@
+@@ -0,0 +1,104 @@
 +// tests/uf-f3-forecast.test.mjs -- usability batch uf, track f3, item 1 (2026-11-30): Forecast counts a regular payment once,
 +// by the pairing Bills uses. The invented family with the batch ue re-check's bank file typed "Streaming" ($48 a month) on
 +// Expenses, and the bank shows Streamwell ($15.99 on the 7th) and Ironworks Gym ($39 on the 12th): Bills leaves both out
@@ -409,10 +491,29 @@ index 0000000..267be22
 +test("the page: Streamwell and Ironworks Gym are not in the day list, and How this is worked out says why", async () => {
 +  const r = await renderPage(new URL("../modules/cashflow/forecast/view.js", import.meta.url).href, familyBank(), T);
 +  const text = textOf(r.root);
-+  assert.doesNotMatch(text, /Streamwell|Ironworks Gym/);
-+  assert.match(text, /Streaming/);
++  // (uf-f3 fix P5: not in the day list, and named in one quiet line under it, with the line said to hold them)
++  const [days, after] = text.split("Left out:");
++  assert.doesNotMatch(days, /Streamwell|Ironworks Gym/);
++  assert.match(days, /Streaming/);
++  assert.match(`Left out:${after}`, /^Left out: Streamwell \$15\.99 and Ironworks Gym \$39 a month, which may already be in "Streaming"\. Settle them on Bills ›$/);
 +  assert.match(text, /2 charges your bank shows may already be in lines on Expenses, so they are counted once, in those lines, as on Bills\./);
 +  assert.match(text, /lowest day is Sunday, December 6, with \$11,297/);
++});
++
++test("left-out words: grouped by the line said to hold them; one name per charge compute left out", async () => {
++  const { leftOutWords } = await import("../modules/cashflow/forecast/view.js");
++  const m = (n) => `$${n}`;
++  assert.equal(leftOutWords({ leftOut: [{ name: "A", monthly: 5, in: "X" }, { name: "B", monthly: 6, in: "Y" }, { name: "C", monthly: 7, in: "X" }] }, m), 'Left out: A $5 and C $7 a month, which may already be in "X"; B $6 a month, which may already be in "Y".');
++  assert.equal(leftOutWords({}, m), "");
++  const d = compute(familyBank(), { today: T });
++  assert.deepEqual(d.leftOut.map((x) => [x.name, x.monthly, x.in]), [["Streamwell", 15.99, "Streaming"], ["Ironworks Gym", 39, "Streaming"]]);
++  assert.equal(d.leftOut.length, d.sources.paired);
++});
++
++test("Bills names as next due only a bill it counts (uf-f3 fix P5)", async () => {
++  const r = await renderPage(new URL("../modules/cashflow/recurring/view.js", import.meta.url).href, familyBank(), T);
++  const hero = textOf(r.root.all().find((e) => /\bhero\b/.test(e.className || "")));
++  assert.doesNotMatch(hero, /Next due: (Streamwell|Ironworks Gym|Tidewater Power)/);
 +});
 +
 +test("how words: one and several paired charges, and none", () => {

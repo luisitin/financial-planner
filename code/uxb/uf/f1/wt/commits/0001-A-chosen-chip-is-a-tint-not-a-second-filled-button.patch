@@ -1,7 +1,7 @@
-From 91b198f Mon Sep 17 00:00:00 2001
+From 4893a04 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 11:50:51 +0000
-Subject: [PATCH 01/10] A chosen chip is a tint, not a second filled button
+Subject: [PATCH 1/8] A chosen chip is a tint, not a second filled button
 
 .chip.on was painted like the one filled button (solid accent, white words), so the
 Monthly check-in, Quick answers, Budget and others showed two or three solid blue
@@ -21,19 +21,19 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  create mode 100644 tests/uf-f1-look.test.mjs
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index f96625f..13afc0a 100644
+index f96625f..4182a57 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
  # Changelog
  
  ## Unreleased
-+- [design:claude-b] A chosen chip no longer looks like the filled button: "October" on the Monthly check-in, "30 years" on Quick answers and "+$50: Jul 2030" on Pay off debts are now a light blue tint with a blue edge and bold blue words, so each screen shows one solid blue thing, the action ("Save today's totals", "See the answer").
++- [design:claude-b] A chosen chip no longer looks like the filled button: "October" on the Monthly check-in and "30 years" on Quick answers are now a light blue tint with a blue edge and bold blue words instead of solid blue, so each screen shows one solid blue thing, the action ("Save today's totals", "See the answer"); pages that already drew their own tint (Pay off debts' "+$50: Jul 2030") gain the edge and the bold words.
  - [design:claude-b] System: Reset to defaults and a Diagnostics fix happen at once with an Undo; Settings' red "Erase the copy on this device" is now "Erase my plan from this phone", moved away from Download under its own small "Start over" heading, and its question says plainly that it cannot be brought back. Restoring a copy keeps its question, in plain words.
  - [design:claude-b] Scenarios, Taxes and the AI sorter: a what-if, a sale, an HSA receipt goes at once with an Undo ("100 VTI removed from this year's sales."); Use age N on Goal seek and File / File all on the AI sorter happen at once, said in green with an Undo that also puts the AI's answers back.
  - [design:claude-b] Retirement: a pension or an annuity goes at once with an Undo ("Lee's state pension removed."); Keep a way of drawing the years and Use this mix save at once with their Undo, and the green line says what else changes.
 diff --git a/core/ui/base.css b/core/ui/base.css
-index a003d97..98ac349 100644
+index a003d97..430b4ba 100644
 --- a/core/ui/base.css
 +++ b/core/ui/base.css
 @@ -343,7 +343,10 @@ tr.clickable:hover { background: var(--panel-2); }
@@ -41,15 +41,15 @@ index a003d97..98ac349 100644
  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
  .chip { min-height: 44px; padding: 4px 14px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--panel); color: var(--text-2); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
 -.chip.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-+/* a chosen chip is a choice, not the action (uf f1, p1-08): a light accent tint, an accent edge of 2 px drawn inside (no chip
-+   grows, so no row of chips wraps anew), accent words, heavier. The solid accent stays the one filled button's. The words are
++/* a chosen chip is a choice, not the action (uf f1, p1-08): a light accent tint, an accent edge of 2 px drawn inside (the edge
++   adds no width; the heavier words add up to about 2 px, which wrapped no row of chips anew at 320 px), accent words, heavier. The solid accent stays the one filled button's. The words are
 +   var(--accent-ink) on var(--accent-soft): 5.8:1 light, 7.8:1 dark (tests/uf-f1-look.test.mjs) */
 +.chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; box-shadow: inset 0 0 0 1px var(--accent); }
  
  /* chat */
  .chat { display: flex; flex-direction: column; gap: 8px; max-height: 60vh; overflow-y: auto; padding: 4px; }
 diff --git a/docs/CONVENTIONS.md b/docs/CONVENTIONS.md
-index e8002bb..202716c 100644
+index e8002bb..db4c159 100644
 --- a/docs/CONVENTIONS.md
 +++ b/docs/CONVENTIONS.md
 @@ -122,6 +122,13 @@ What the shell does around `render` (core/app.js, core/taps.js; wave 1 "taps"):
@@ -59,8 +59,8 @@ index e8002bb..202716c 100644
 +## The shared look (core/ui/base.css)
 +What every page gets from the kit's classes, so a page adds no look of its own for these (batch uf, the owner's review of
 +2026-11-26; tests/uf-f1-look.test.mjs):
-+- **A chosen chip is a choice, not the action.** `.chip.on` is a light accent tint with a 2 px accent edge drawn inside (no
-+  chip grows), accent words, heavier. The solid accent belongs to the one filled button of the screen. A page needs no
++- **A chosen chip is a choice, not the action.** `.chip.on` is a light accent tint with a 2 px accent edge drawn inside (the
++  edge adds no width; the heavier words a pixel or two), accent words, heavier. The solid accent belongs to the one filled button of the screen. A page needs no
 +  `.chip.on` rule of its own (the ones some pages still carry draw the same tint and may go).
 +
  ## The ctx object
@@ -68,7 +68,7 @@ index e8002bb..202716c 100644
  |---|---|
 diff --git a/tests/uf-f1-look.test.mjs b/tests/uf-f1-look.test.mjs
 new file mode 100644
-index 0000000..8ee9910
+index 0000000..c12d76f
 --- /dev/null
 +++ b/tests/uf-f1-look.test.mjs
 @@ -0,0 +1,47 @@
@@ -105,7 +105,7 @@ index 0000000..8ee9910
 +  assert.equal(on["border-color"], "var(--accent)");
 +  assert.equal(on.color, "var(--accent-ink)");
 +  assert.ok(Number(on["font-weight"]) > 600, "heavier than a chip that is not chosen (600)");
-+  assert.match(on["box-shadow"], /inset 0 0 0 1px var\(--accent\)/, "the 2 px edge is drawn inside: the chip does not grow");
++  assert.match(on["box-shadow"], /inset 0 0 0 1px var\(--accent\)/, "the 2 px edge is drawn inside: the edge adds no width");
 +  assert.ok(!/var\(--on-accent\)/.test(on.color) && !/^var\(--accent\)$/.test(on.background), "not the filled button's paint");
 +  // the button keeps the solid accent: the one filled thing on a screen
 +  const btn = rule("button, .btn");
