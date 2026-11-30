@@ -11,3 +11,7 @@ States of the hero (view.js), each keeps a true headline:
 - behind (plan's own setting worse): the two lines and "... instead" button unchanged.
 - no-help: unchanged.
 Notes from the projection: a note that says something is missing/not counted stays a notice in sight (R9 #5); the rest go in the part.
+
+Commit 2895a83. Narrow run: 13307 tests, 0 fail (13 todo of claude-a's lane). check OK, leak-guard OK.
+Wide run file by file: every invariance test and the module tests of the 8 folders with invariance*.json, guide, glossary: all pass, no words-back needed.
+Shots: scratchpad/uxb/uh/h1/shots/1..5 (390 retired couple, part opened, after Use this, 320 full, family dark 390).

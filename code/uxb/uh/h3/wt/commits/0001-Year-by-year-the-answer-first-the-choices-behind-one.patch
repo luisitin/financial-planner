@@ -1,5 +1,79 @@
+From c3bc6ca Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 20:28:57 +0000
+Subject: [PATCH] Year by year: the answer first, the choices behind one row,
+ five short years (p7-cashflow-wall)
+
+The hero says the page's answer from its own figures ("The money lasts to 2062, when Pat is 97
+and Lee is 95. You take $761,923 from savings in all."); the two choices sit behind "Change the
+view"; a phone shows the first five years as two-line records with the $0 pieces left out and
+the rest behind "28 more years". Change this year, its marks, Remove and Undo work from every
+record. No figure moves: tests/uh-h3-words-back.mjs puts the changed words back for the stored
+page digests.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                 |   1 +
+ modules/retirement/cash-flow/README.md       |  25 ++++
+ modules/retirement/cash-flow/module.test.mjs |  59 ++++++--
+ modules/retirement/cash-flow/view.js         | 119 ++++++++++++++--
+ tests/sweep-x3.test.mjs                      |   7 +-
+ tests/uh-h3-cash-flow.test.mjs               | 142 +++++++++++++++++++
+ tests/uh-h3-words-back.mjs                   |  90 ++++++++++++
+ tests/year-change-invariance.test.mjs        |   3 +
+ 8 files changed, 419 insertions(+), 27 deletions(-)
+ create mode 100644 tests/uh-h3-cash-flow.test.mjs
+ create mode 100644 tests/uh-h3-words-back.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 5e3b789..d699b99 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Year by year opens with its answer ("The money lasts to 2062, when Pat is 97 and Lee is 95. You take $761,923 from savings in all."), its two choices behind one quiet "Change the view" row, and on a phone the first five years as short records ("2030 · ages 65 and 63  $616,372 left" over "Spending $34,729 · Income $40,000") with "28 more years" one tap away; tapping a year still opens Change this year, now with its health insurance and income named first; the wide table and every figure stay as they were.
+ - [design:claude-b] Import no longer puts a bank file on the plan's first account: once a file is chosen, "Which account is this file from?" offers only checking, savings, cash and cards (and any account that already holds transactions) and starts on "Pick the account", with "Import 10 transactions" plainly off and "Pick the account first" beside it; a file called visa-november.csv is put on the Visa card with "This looks like your Visa card file." under the box, and a plan with one such account reads "This goes to Chase checking, your only bank or card account."; Read a statement offers the same list and keeps "Read the statement" off the same way, and Check a statement lists only accounts with transactions (no more "Ally savings (0 transactions)").
+ - [design:claude-b] "Our guess" is said only under an empty box: on Debts, editing the Visa card that holds the person's own 29% now shows just "On the statement; type 22.9 for 22.9%."; an empty box still says "Our guess: the average rate on cards that charge interest." (decided when the form opens, so nothing moves while you type); every form with a guessed box does the same.
+ - [design:claude-b] Backups opens with a short intro: one sentence ("Every time your plan changes, your computer first keeps a copy of how it was.") and the rest one tap away under "More about these copies", instead of seven lines on a phone (nine at 320 px); the Change log's two-sentence intro stays as it was.
+diff --git a/modules/retirement/cash-flow/README.md b/modules/retirement/cash-flow/README.md
+index 0c772ce..8480a51 100644
+--- a/modules/retirement/cash-flow/README.md
++++ b/modules/retirement/cash-flow/README.md
+@@ -205,3 +205,28 @@ While the plan lacks a person, an account or a spending figure, the page shows t
+ "Add what you'll spend ›"), and the checklist "Who lives here", "What you own", "What you spend" with the done lines
+ ticked and the others links (the first one highlighted; with one thing left no checklist, only "2 of 3 done" and its
+ button: c3 fix P15). The old list of what is missing is not drawn beside it.
++
++## The answer first, five short years (usability review 2026-11-26, p7-cashflow-wall; track uh/h3, builder claude-b)
++The page opened with three dollar totals and then about 37 run-on rows (4,793 px for the invented Pat and Lee). Now:
++- **Headline** (`headWords`): the page's own answer in a sentence. Lasts: "The money lasts to 2062, when Pat is 97 and Lee is
++  95. You take $761,923 from savings in all." Runs out: "The money runs out in 2067, when you are 65. ..." (`whenWords`: one
++  person "when you are 65", two named people both ages, an unnamed first person "at age 65"). Nothing taken: "Nothing is taken
++  from savings." Not known yet: the projection's `unknownWords`, as before. The count "37 years, from 2026 to 2062" is gone (the
++  list starts at retirement). The whole plan's totals ("Over the whole plan: ... of guaranteed income, ... taken from savings,
++  ... of tax on withdrawals.", `totalsWords`) stand under the years (`.cf-totals`), only when the page can answer.
++- **Change the view**: the two choices (Show amounts in, Years) in one part of core/ui/more.js (kind "item", id "view"), shut,
++  with one sentence on what the dollars mean (`VIEW_HELP`); its status says what differs from the usual (`viewStatus`: "each
++  year's dollars", "every year", "2 changed"). A choice redraws with the part open once; it opens too when a change sits in a
++  year hidden by "from retirement on" (the line above points to Years). A choice is never in the plan.
++- **Phone records**: first line the year, the ages and what is left; second line `yearLine`: "Spending $34,729 · Income
++  $40,000 · From savings $2,928 · Tax $1,200", every piece but spending left out at $0; before retirement "Added to savings
++  $19,500" ("Savings grow" at $0). What the line leaves out (`yearDetail`: the health insurance in spending, the income by
++  name, the amount the law requires out of pre-tax accounts) is said first in the panel a tap on the year opens.
++- **Five years, then the rest**: the first `FIRST_YEARS` (5) records, then one "N more years" part (kind "more", status "to
++  2062"); never fewer than three hidden. A year with a change, the open year, the year of the green line and a red year the
++  money does not cover stay in sight, in their place (docs/OPTIONAL.md R9). The folded run of years with nothing left follows
++  the part. The wide-screen table keeps every year (`.only-wide` / `.only-narrow`).
++- Change this year, its marks, Remove and Undo work from every record, shown or behind the part (tests/uh-h3-cash-flow.test.mjs).
++No figure moved: the y2 invariance (module.test.mjs) and tests/year-change-invariance.test.mjs still meet their stored digests,
++with the changed words put back by tests/uh-h3-words-back.mjs. Asked for but not built: the fold's title "All years" (the
++first-view check allows only the vocabulary's "N more years"; qa/ is outside this track).
 diff --git a/modules/retirement/cash-flow/module.test.mjs b/modules/retirement/cash-flow/module.test.mjs
-index bfeda15..9a4713c 100644
+index bfeda15..5bf42a4 100644
 --- a/modules/retirement/cash-flow/module.test.mjs
 +++ b/modules/retirement/cash-flow/module.test.mjs
 @@ -152,7 +152,8 @@ test("change this year: tap a year, Spend more, Save: the plan holds that happen
@@ -92,8 +166,41 @@ index bfeda15..9a4713c 100644
      now[name] = { figures: await y2Digest([real, nominal]), words: await y2Digest(words), unknown: !!real?.unknown, ready: real?.ready !== false };
    }
    if (process.env.PRINT_Y2) { fs.writeFileSync(file, `${JSON.stringify({ note: "digests at 398a01e (y2 leftovers); PRINT_Y2=1 writes them again: only on that code", plans: now }, null, 1)}\n`); return; }
+@@ -637,3 +647,32 @@ test("y2 (b) invariance: the figures for every household, and the words wherever
+     if (!was[name].unknown && now[name].ready) assert.equal(now[name].words, was[name].words, `${name}: words`);
+   }
+ });
++
++// ---- usability review 2026-11-26, p7-cashflow-wall (uh/h3): the answer first, the choices behind one row, five short years ----
++const partOf = (s, id) => s.root.all().find((e) => e.tagName === "DETAILS" && e.dataset?.part === id) ?? null;
++const isOpen = (el) => !!el && (el.open === true || el.hasAttribute?.("open"));
++test("S11: opening a part writes nothing; a choice keeps Change the view open and no other part; a saved year opens no part", async () => {
++  const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
++  const s = await yearPage(familyPlan(TY), { route: { rest: [], query: {}, name: "s11" } });
++  const view = partOf(s, "view"), years = partOf(s, "years");
++  assert.ok(view && years, "both parts are drawn");
++  assert.equal(isOpen(view), false); assert.equal(isOpen(years), false);
++  view.open = true; view.dispatch?.("toggle"); years.open = true; years.dispatch?.("toggle");
++  assert.equal(s.saves, 0, "opening a part writes nothing");
++  // a choice: the page draws again with Change the view open, the years part shut, and nothing written
++  const sel = s.root.all().find((e) => e.tagName === "SELECT" && e.getAttribute("aria-label") === "Dollars");
++  sel.value = "nominal"; sel.dispatch("change");   // the page draws itself again in place
++  assert.equal(isOpen(partOf(s, "view")), true, "the row stays open on the drawing the choice causes");
++  assert.equal(isOpen(partOf(s, "years")), false);
++  assert.equal(s.saves, 0, "a choice of view is never in the plan");
++  s.draw();
++  assert.equal(isOpen(partOf(s, "view")), false, "once: the next drawing shuts it again");
++  const sel2 = s.root.all().find((e) => e.tagName === "SELECT" && e.getAttribute("aria-label") === "Dollars");
++  sel2.value = "real"; sel2.dispatch("change");
++  s.draw();
++  assert.equal(isOpen(partOf(s, "view")), false);
++  // a save of one year (the first one listed): no part opens, the year says its change
++  s.change(2055, "Spend more", { amount: 300 });
++  assert.equal(isOpen(partOf(s, "view")), false); assert.equal(isOpen(partOf(s, "years")), false);
++  assert.equal(s.row(2055).querySelector(".pill").textContent, "changed");
++});
 diff --git a/modules/retirement/cash-flow/view.js b/modules/retirement/cash-flow/view.js
-index 2c5b12e..1f2f537 100644
+index 2c5b12e..fb107a1 100644
 --- a/modules/retirement/cash-flow/view.js
 +++ b/modules/retirement/cash-flow/view.js
 @@ -8,6 +8,7 @@ import { needItem } from "../../../core/words.js";
@@ -125,7 +232,7 @@ index 2c5b12e..1f2f537 100644
  
  /** The four chips of "Change this year", and what each form's title says after the year ("In 2040: spend more"). */
  export const CHIP = Object.freeze({ more: "Spend more", less: "Spend less", in: "Money coming in once", out: "A big cost once" });
-@@ -109,6 +115,68 @@ export function hiddenSaid(text, { byFilter = false, many = false } = {}) {
+@@ -109,6 +115,70 @@ export function hiddenSaid(text, { byFilter = false, many = false } = {}) {
   */
  export const LEFT_UNKNOWN = "not known yet";
  export const LEFT_UNKNOWN_RECORD = `Left: ${LEFT_UNKNOWN}`;
@@ -178,13 +285,15 @@ index 2c5b12e..1f2f537 100644
 +  const out = [];
 +  if (r.retired && r.out.health > 0.5) out.push(`Spending includes ${money(r.out.health)} of health insurance.`);
 +  if (r.retired && r.in.lines.length) out.push(`Income: ${r.in.lines.map((l) => l.name).join(", ")}.`);
-+  if (r.retired && r.rmd) out.push(`The law requires ${money(r.rmd)} of it to come out of pre-tax accounts this year.`);
++  if (r.retired && r.rmd) out.push(`The law requires ${money(r.rmd)} to come out of pre-tax accounts this year.`);
 +  return out.join(" ");
 +}
 +/** The years a phone shows before "All years" (usability review 2026-11-26, p7-cashflow-wall). */
 +export const FIRST_YEARS = 5;
 +/** "Change the view": the two choices behind one row; its status says what differs from the usual. */
 +export const VIEW_TITLE = "Change the view";
++/** What the two choices mean, said once above them. */
++export const VIEW_HELP = "Today's dollars show every year at today's prices, so the years can be compared. Each year's dollars show the amounts as they will be then, after prices rise. The list starts the year you retire; every year starts it now.";
 +export function viewStatus({ real = true, from = "retirement" } = {}) {
 +  if (!real && from === "all") return "2 changed";
 +  if (!real) return "each year's dollars";
@@ -194,7 +303,7 @@ index 2c5b12e..1f2f537 100644
  /** "Tap a year to change it.": its own line first in the ledger (critic of item 32, P2), with a chevron on each phone record. */
  export const TAP_WORDS = "Tap a year to change it.";
  
-@@ -136,27 +204,28 @@ export function render(root, ctx) {
+@@ -136,27 +206,28 @@ export function render(root, ctx) {
    const money = (n) => fmt.money(n, cur);
    const redraw = () => { root.innerHTML = ""; render(root, ctx); };
    // a new visit starts with every row shut (the redraw after a save keeps the same route)
@@ -233,7 +342,7 @@ index 2c5b12e..1f2f537 100644
    const taken = (r) => r.from.cash + r.from.taxable + r.from.deferred + r.from.free;
    // what is left at a year's end: "not known yet" for a year with nothing left while the answer is not known yet (LEFT_UNKNOWN)
    const gone = (r) => !!d.unknown && !(r.end.total >= 0.5);
-@@ -204,6 +273,9 @@ export function render(root, ctx) {
+@@ -204,6 +275,9 @@ export function render(root, ctx) {
      const offers = yearOffers(r, f?.strategy ?? "fixed-real").filter((k) => k !== "less" || !f || lessRoom(f, r.year) >= 1);
      const mine = (marks[r.year] ?? []).map((m) => m.h);
      const panel = ui.h("div", { class: "cf-panel", dataset: { year: String(r.year) } });
@@ -243,7 +352,7 @@ index 2c5b12e..1f2f537 100644
      if (mine.length) panel.append(ui.h("ul", { class: "cf-changes" }, mine.map((h) => ui.h("li", { dataset: { key: h.id } },
        ui.h("span", {}, sayOf(h)), ui.button("Remove", () => removeOne(h, r), { class: "secondary small", "aria-label": `Remove: ${sayOf(h)}` })))));
      panel.append(ui.h("p", { class: "small" }, "Change this year:"));
-@@ -329,7 +401,8 @@ export function render(root, ctx) {
+@@ -329,7 +403,8 @@ export function render(root, ctx) {
      const btn = ui.h("button", { type: "button", class: "cf-row", "aria-expanded": open ? "true" : "false", onClick: () => toggle(r, btn, (panel) => { li.append(panel); return panel; }, li) },
        // the bold figure says what it is (stress test 2026-11-11, RB4: "$450,880" with its meaning 3,000 px below)
        ui.h("span", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `${r.year} · ${d.people.length > 1 ? "ages " + r.ages.join(" and ") : "age " + r.age}`), ui.h("span", { class: `rec-value ${r.shortfall && !d.unknown ? "bad" : ""}` }, gone(r) ? LEFT_UNKNOWN_RECORD : `${money(r.end.total)} left`)),
@@ -253,7 +362,7 @@ index 2c5b12e..1f2f537 100644
        r.moves ? ui.h("span", { class: "rec-sub" }, `${r.moves.map((m) => moveSaid(m, money)).join("; ")}.`) : null,
        r.shortfall ? ui.h("span", { class: d.unknown ? "rec-sub" : "rec-sub bad" }, shortWords(money(r.shortfall), { unknown: !!d.unknown })) : null,
        ...(marks[r.year] ? marksLines(marks[r.year]) : []));
-@@ -339,9 +412,20 @@ export function render(root, ctx) {
+@@ -339,9 +414,22 @@ export function render(root, ctx) {
      return li;
    };
    const bad = d.unknown ? "" : " bad";   // the red of a year the money does not cover, left out under "we can't say yet" (critic P2)
@@ -267,30 +376,207 @@ index 2c5b12e..1f2f537 100644
 +  const tailLi = tailRow ? ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: `rec-title${bad}` }, `${tailRow.first} to ${tailRow.last}`), ui.h("span", { class: `rec-value${bad}` }, d.unknown ? LEFT_UNKNOWN_RECORD : `${money(0)} left`)), ui.h("div", { class: `rec-sub${bad}` }, shortWords(money(tailRow.short), { unknown: !!d.unknown, every: true }))) : null;
 +  const records = ui.h("div", { class: "only-narrow cf-narrow" },
 +    ui.h("ul", { class: "records" }, shownRows.map(recordOf)),
-+    restRows.length ? part(ctx, { id: "years", kind: "more", title: "All years", says: `${restRows.length} more, to ${restRows[restRows.length - 1].year}`, body: () => ui.h("ul", { class: "records" }, restRows.map(recordOf)) }) : null,
++    restRows.length ? part(ctx, { id: "years", kind: "more", n: restRows.length, noun: "years", one: "year", says: `to ${restRows[restRows.length - 1].year}`, body: () => ui.h("ul", { class: "records" }, restRows.map(recordOf)) }) : null,
      // under "we can't say yet" (compute's `unknown`) the years the money does not cover read in the plain colour (critic P2)
 -    tailRow ? ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: `rec-title${bad}` }, `${tailRow.first} to ${tailRow.last}`), ui.h("span", { class: `rec-value${bad}` }, d.unknown ? LEFT_UNKNOWN_RECORD : `${money(0)} left`)), ui.h("div", { class: `rec-sub${bad}` }, shortWords(money(tailRow.short), { unknown: !!d.unknown, every: true }))) : null);
 +    tailLi ? ui.h("ul", { class: "records" }, tailLi) : null);
-+  page.append(parts(ctx, { id: "view", kind: "tech", title: VIEW_TITLE, says: viewStatus(state), open: viewOpen || byFilter || null,
-+    body: ui.h("div", { class: "form" }, ui.field("Show amounts in", realSel), ui.field("Years", fromSel)) }));
++  // (kind "item": the row is named for what it holds, the page's two choices; a <form> with no Save, as each choice redraws)
++  page.append(parts(ctx, { id: "view", kind: "item", title: VIEW_TITLE, says: viewStatus(state), open: viewOpen || byFilter || null,
++    body: [ui.h("p", { class: "muted small" }, VIEW_HELP),
++      ui.h("form", { class: "form", onSubmit: (e) => e?.preventDefault?.() }, ui.field("Show amounts in", realSel), ui.field("Years", fromSel))] }));
    page.append(ui.card(null,
      // a green line whose year has no row now (the money runs out before it): at the top of the ledger
      notice,
-@@ -351,6 +435,8 @@ export function render(root, ctx) {
-     ui.h("div", { class: "only-wide" }, tableWrap, tailRow ? ui.h("p", { class: `small${bad}`, style: { margin: "10px 0 0" } }, `${tailRow.first} to ${tailRow.last}: ${shortWords(money(tailRow.short), { unknown: !!d.unknown, every: true })}.`) : null,
-       rows.some((r) => r.moves) ? ui.h("p", { class: "muted small", style: { margin: "10px 0 0" } }, rows.filter((r) => r.moves).map((r) => `${r.year}: ${r.moves.map((m) => moveSaid(m, money)).join("; ")}.`).join(" ")) : null,
+@@ -353,5 +441,8 @@ export function render(root, ctx) {
        changedRows.length ? ui.h("p", { class: "muted small", style: { margin: "10px 0 0" } }, `Your changes: ${changedRows.map((r) => marksSaid(marks[r.year], { money, people, real: state.real })).join("; ")}.`) : null),
-+    // the whole plan's totals, which the headline said before p7-cashflow-wall, only when the page can answer (critic P2)
-+    d.unknown ? null : ui.h("p", { class: "muted small cf-totals", style: { margin: "0 0 8px" } }, totalsWords(d, money)),
      ui.h("p", { class: "muted small", style: { margin: "0 0 8px" } }, `Left: savings at year end. ${orderSaid(d.order, d.split)}`),
      records,
++    // the whole plan's totals, which the headline said before p7-cashflow-wall, under the years and only when the page can
++    // answer (critic P2)
++    d.unknown ? null : ui.h("p", { class: "muted small cf-totals", style: { margin: "12px 0 0" } }, totalsWords(d, money)),
    ));
+ }
+diff --git a/tests/sweep-x3.test.mjs b/tests/sweep-x3.test.mjs
+index 8db5640..76857f9 100644
+--- a/tests/sweep-x3.test.mjs
++++ b/tests/sweep-x3.test.mjs
+@@ -179,10 +179,11 @@ test("Year by year: nothing saved -> the lede says we can't say whether the mone
+   const { UNKNOWN_WHAT } = await import("../modules/retirement/cash-flow/view.js");
+   await saysUnknown("retirement/cash-flow", UNKNOWN_WHAT, { title: "Year by year" });
+   const r = await drawn("retirement/cash-flow", rd());
+-  assert.match(r.text, /72 years, from 2026 to 2097\. Nothing is saved for retirement, so we can't say whether the money lasts yet\./);
++  // (uh/h3, p7-cashflow-wall: the headline is the answer alone, without "72 years, from 2026 to 2097.")
++  assert.match(r.text, /Year by year Nothing is saved for retirement, so we can't say whether the money lasts yet\./);
+   assert.match(r.text, /2067 · age 65/, "the years stay, as they are worked out");
+   const f = await drawn("retirement/cash-flow", fam());
+-  assert.match(f.text, /The money lasts to the end\./);
++  assert.match(f.text, /The money lasts to \d{4}, when [A-Z][a-z]+ is \d+ and [A-Z][a-z]+ is \d+\./);   // (uh/h3: to its last year, with the ages)
+   assert.doesNotMatch(f.text, /can't say/);
+ });
+ 
+@@ -205,7 +206,7 @@ test("Year by year: under 'we can't say yet' the years the money does not cover
+   // one dollar in the 401(k): the answer is known (the money runs out), and the short years keep their red words
+   const one = rd(); one.accounts.find((a) => a.type === "401k").balance = 1;
+   const k = await drawn("retirement/cash-flow", one);
+-  assert.match(k.text, /The money runs out in 20\d\d\./);
++  assert.match(k.text, /The money runs out in 20\d\d, when you are \d+\./);   // (uh/h3: with the age then)
+   assert.match(k.text, /short this year/);
+   assert.ok(classed(k.root, "bad").length > 0);
+ });
+diff --git a/tests/uh-h3-cash-flow.test.mjs b/tests/uh-h3-cash-flow.test.mjs
+new file mode 100644
+index 0000000..8dbc26c
+--- /dev/null
++++ b/tests/uh-h3-cash-flow.test.mjs
+@@ -0,0 +1,142 @@
++// tests/uh-h3-cash-flow.test.mjs -- usability review 2026-11-26, p7-cashflow-wall (track uh/h3): Year by year opens with its
++// answer in a sentence, its two choices behind "Change the view", and on a phone the first five years as short records, the rest
++// one tap away. Figures do not move (modules/retirement/cash-flow/module.test.mjs y2 invariance, tests/year-change-invariance).
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { FakeElement, textOf } from "../qa/fixtures/fake-dom.mjs";
++import * as ui from "../core/ui/dom.js";
++import * as fmt from "../core/format.js";
++import { migrate } from "../core/schema/migrate.js";
++import { render, headWords, whenWords, yearLine, yearDetail, viewStatus, VIEW_TITLE, FIRST_YEARS } from "../modules/retirement/cash-flow/view.js";
++import { compute } from "../modules/retirement/cash-flow/compute.js";
++import * as personas from "../qa/fixtures/setup-personas.mjs";
++import { renterDebtPlan } from "../qa/fixtures/renter-debt-plan.mjs";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++
++const T = "2026-11-16";
++const money = (n) => fmt.money(n, "USD");
++const patLee = () => personas.finishSetup("patLee", personas.patLee(T), T);
++let visit = 0;
++/** The page with a store that keeps what it saves, drawn again after each save as the shell does. A new route each time. */
++function page(plan) {
++  const s = { now: migrate(structuredClone(plan)), saves: 0, route: { rest: [], query: {}, name: `h3-${++visit}` } };
++  s.store = { get: () => s.now, update: (fn) => { const d = structuredClone(s.now); fn(d); s.now = d; s.saves++; } };
++  s.draw = () => { s.root = new FakeElement("main"); render(s.root, { ui, fmt: { ...fmt, today: () => T }, plan: s.now, route: s.route, store: s.store }); return s; };
++  s.part = (id) => s.root.all().find((e) => e.tagName === "DETAILS" && e.dataset?.part === id) ?? null;
++  s.narrow = () => s.root.all().find((e) => /\bcf-narrow\b/.test(e.className));
++  s.firstList = () => s.narrow().children[0];
++  s.row = (y) => s.root.all().find((e) => e.tagName === "LI" && e.dataset?.key === `y${y}`) ?? null;
++  s.lede = () => textOf(s.root.querySelector(".hero").querySelector(".lede"));
++  return s.draw();
++}
++const open = (el) => !!el && (el.open === true || el.hasAttribute?.("open"));
++
++test("headline: the money lasts, to what year and age, and what comes out of savings in all", () => {
++  const s = page(patLee());
++  assert.equal(s.lede(), "The money lasts to 2062, when Pat is 97 and Lee is 95. You take $761,923 from savings in all.");
++  assert.doesNotMatch(s.lede(), /years, from/, "no count of years that the list below does not show");
++  const ruth = page(personas.finishSetup("ruth", personas.ruth(T), T));
++  assert.match(ruth.lede(), /^The money lasts to 2049, when you are 95\. You take \$[\d,]+ from savings in all\.$/);
++});
++
++test("headline: the money runs out, when and at what age; not known yet; nothing taken", () => {
++  const one = renterDebtPlan(); one.accounts.find((a) => a.type === "401k").balance = 1;
++  assert.match(page(one).lede(), /^The money runs out in 2067, when you are 65\. You take \$[\d,]+ from savings in all\.$/);
++  assert.equal(page(renterDebtPlan()).lede(), "Nothing is saved for retirement, so we can't say whether the money lasts yet. Once you start saving, add it and we can answer.");
++  const d = { verdict: "on track", rows: [{ year: 2050, ages: [90] }], people: [{ name: "Ruth" }], totals: { withdrawn: 0 } };
++  assert.equal(headWords(d, money), "The money lasts to 2050, when you are 90. Nothing is taken from savings.");
++});
++
++test("whenWords: one person, two named, a first person with no name, no age", () => {
++  assert.equal(whenWords({ ages: [80] }, [{ name: "Ruth" }]), "when you are 80");
++  assert.equal(whenWords({ ages: [70, 68] }, [{ name: "Ana" }, { name: "Bo" }]), "when Ana is 70 and Bo is 68");
++  assert.equal(whenWords({ ages: [70, 68] }, [{ name: "Me" }, { name: "Bo" }]), "at age 70");
++  assert.equal(whenWords({ ages: [] }, []), "");
++});
++
++test("a year's short line leaves out the $0 pieces; the rest is said first when the year is tapped", () => {
++  const r = { retired: true, in: { income: 40000, contributions: 0, lines: [{ name: "Lee's pay" }] }, out: { spending: 34729, health: 5231, taxes: 0 }, from: { cash: 0, taxable: 0, deferred: 0, free: 0 }, rmd: 0 };
++  assert.equal(yearLine(r, money), "Spending $34,729 · Income $40,000");
++  assert.equal(yearDetail(r, money), "Spending includes $5,231 of health insurance. Income: Lee's pay.");
++  const r2 = { ...r, in: { income: 0, contributions: 0, lines: [] }, out: { spending: 50000, health: 0, taxes: 1200 }, from: { cash: 1000, taxable: 0, deferred: 50200, free: 0 }, rmd: 8000 };
++  assert.equal(yearLine(r2, money), "Spending $50,000 · From savings $51,200 · Tax $1,200");
++  assert.equal(yearDetail(r2, money), "The law requires $8,000 to come out of pre-tax accounts this year.");
++  assert.equal(yearLine({ retired: false, in: { contributions: 19500 } }, money), "Added to savings $19,500");
++  assert.equal(yearLine({ retired: false, in: { contributions: 0 } }, money), "Savings grow");
++  assert.equal(yearDetail({ retired: false, in: { lines: [] }, out: {} }, money), "");
++});
++
++test("Change the view: one quiet row, shut, holding both choices; its status says what differs from the usual", () => {
++  assert.equal(viewStatus({ real: true, from: "retirement" }), "");
++  assert.equal(viewStatus({ real: false, from: "retirement" }), "each year's dollars");
++  assert.equal(viewStatus({ real: true, from: "all" }), "every year");
++  assert.equal(viewStatus({ real: false, from: "all" }), "2 changed");
++  const s = page(patLee());
++  const view = s.part("view");
++  assert.equal(open(view), false);
++  assert.equal(textOf(view.querySelector("summary")), `${VIEW_TITLE} ›`);
++  const sels = view.all().filter((e) => e.tagName === "SELECT").map((e) => e.getAttribute("aria-label"));
++  assert.deepEqual(sels, ["Dollars", "Years"]);
++  assert.equal(s.root.all().filter((e) => e.tagName === "SELECT").length, 2, "no choice outside the row");
++  // the hero first, then the row, then the years
++  const kids = s.root.querySelector(".cf-root").children.filter((e) => e.tagName !== "STYLE");
++  assert.match(kids[0].className, /\bhero\b/); assert.ok(kids[1].dataset?.parts !== undefined);
++  // every year: the status says so, and the row is open on that drawing
++  const years = view.all().find((e) => e.getAttribute?.("aria-label") === "Years");
++  years.value = "all"; years.dispatch("change");
++  assert.equal(textOf(s.part("view").querySelector(".fold-status")), "every year");
++  assert.equal(open(s.part("view")), true);
++  assert.equal(s.saves, 0);
++  const back = s.part("view").all().find((e) => e.getAttribute?.("aria-label") === "Years");
++  back.value = "retirement"; back.dispatch("change");
++});
++
++test("on a phone: the first five years as short records, the others behind one row; the wide table keeps every year", () => {
++  const s = page(patLee());
++  const d = compute(s.now, { today: T });
++  const retired = d.rows.filter((r) => r.retired);
++  const first = s.firstList().children;
++  assert.equal(first.length, FIRST_YEARS);
++  assert.deepEqual(first.map((li) => li.dataset.key), ["y2030", "y2031", "y2032", "y2033", "y2034"]);
++  assert.equal(textOf(first[0]), "2030 · ages 65 and 63 $616,372 left Spending $34,729 · Income $40,000");
++  const more = s.part("years");
++  assert.equal(open(more), false);
++  assert.equal(textOf(more.querySelector("summary")), `${retired.length - 5} more years to 2062 ›`);
++  assert.equal(more.all().filter((e) => e.tagName === "LI").length, retired.length - 5);
++  assert.equal(s.root.querySelector(".only-wide").all().filter((e) => e.tagName === "TR").length - 1, retired.length, "the table: a row for each year");
++  assert.match(textOf(s.root.querySelector(".cf-totals")), /^Over the whole plan: \$2,014,080 of guaranteed income, \$761,923 taken from savings, \$113,446 of tax on withdrawals\.$/);
++});
++
++test("a year behind the row changes as before: tap, Spend more, Save; it then stays in sight with its mark, its green line and Undo; Remove too", () => {
++  const s = page(familyPlan(T));
++  assert.ok(!s.firstList().children.some((li) => li.dataset.key === "y2070"), "2070 is behind the row at first");
++  s.row(2070).querySelector(".cf-row").click();
++  const panel = s.row(2070).querySelector(".cf-panel");
++  assert.match(textOf(panel), /Change this year: Spend more Spend less Money coming in once A big cost once Close$/);
++  assert.equal(s.saves, 0, "opening writes nothing");
++  s.row(2070).all().find((e) => e.tagName === "BUTTON" && e.textContent === "Spend more").click();
++  const form = s.row(2070).querySelector("form");
++  form.querySelector('[name="amount"]').value = "400"; form.reset = () => {}; form.dispatch("submit");
++  assert.deepEqual(s.now.retirement.happenings, [{ id: "h1", kind: "spend", year: 2070, untilYear: 2070, monthly: 400 }]);
++  s.draw();
++  assert.ok(s.firstList().children.some((li) => li.dataset.key === "y2070"), "the changed year is in sight now, in its place");
++  const row = s.row(2070);
++  assert.equal(row.querySelector(".pill").textContent, "changed");
++  assert.match(textOf(row.querySelector(".notice")), /^Saved\. Your retirement answer: .* Undo$/);
++  assert.equal(open(s.part("years")), false, "no part opened by the save");
++  row.querySelector(".cf-row").click();
++  s.row(2070).all().find((e) => e.tagName === "BUTTON" && e.textContent === "Remove").click();
++  assert.equal(s.now.retirement.happenings, undefined, "Remove takes the line out");
++  s.draw();
++  assert.match(textOf(s.row(2070).querySelector(".notice")), /^Removed: Spending goes up \$400 a month in 2070\./);
++});
++
++test("a year the money does not cover stays in sight in red; the run of empty years follows the row", () => {
++  const one = renterDebtPlan(); one.accounts.find((a) => a.type === "401k").balance = 1;
++  const s = page(one);
++  const li = s.row(2067);
++  assert.ok(s.firstList().children.includes(li));
++  assert.match(textOf(li), /short this year$/);
++  const lists = s.narrow().children;
++  assert.match(textOf(lists.at(-1)), /^2068 to 2097 \$0 left nothing left; about \$[\d,]+ short every year$/);
++});
 diff --git a/tests/uh-h3-words-back.mjs b/tests/uh-h3-words-back.mjs
 new file mode 100644
-index 0000000..764d5e4
+index 0000000..e24cebc
 --- /dev/null
 +++ b/tests/uh-h3-words-back.mjs
-@@ -0,0 +1,89 @@
+@@ -0,0 +1,90 @@
 +// tests/uh-h3-words-back.mjs -- the words usability track uh/h3 (2026-11-30, p7-cashflow-wall) changed on purpose on Year by year
 +// (retirement/cash-flow), put back as they were, for the older invariance tests that digest the drawn page
 +// (modules/retirement/cash-flow/module.test.mjs "y2 (b) invariance", tests/year-change-invariance.test.mjs). No figure is put
@@ -298,11 +584,12 @@ index 0000000..764d5e4
 +//   - The headline: "The money lasts to 2062, when Pat is 97 and Lee is 95. You take $761,923 from savings in all." was
 +//     "37 years, from 2026 to 2062. The money lasts to the end. Over the whole plan: $2,014,080 of guaranteed income, $761,923
 +//     taken from savings, $113,446 of tax on withdrawals." (the totals now stand under the years, `.cf-totals`, left out here).
-+//   - The two choices sit behind the row "Change the view" (a part of core/ui/more.js): the row's words are left out.
++//   - The two choices sit behind the row "Change the view" (a part of core/ui/more.js): the row's words and the sentence above
++//     the choices are left out.
 +//   - A phone record's second line "Spending $34,729 · Income $40,000" was "$34,729 spent ($5,231 health insurance) · $40,000
 +//     guaranteed income (Lee's pay) · $0 from savings · $0 tax"; before retirement "Added to savings $19,500" was
 +//     "$19,500 added · growing".
-+//   - The records after the first five sit behind "All years": the row's words are left out and the years read in their order.
++//   - The records after the first five sit behind "28 more years": the row's words are left out and the years read in their order.
 +//   - The page's second <style> (`.cf-style2`) is new: left out.
 +import { compute } from "../modules/retirement/cash-flow/compute.js";
 +import { unknownWords } from "../modules/retirement/projection/compute.js";
@@ -338,7 +625,7 @@ index 0000000..764d5e4
 +    if (n.tagName === "STYLE" && cls(n, "cf-style2")) return "";
 +    if (n.tagName === "P" && cls(n, "lede")) return oldLede(d, money);
 +    if (cls(n, "cf-totals") || cls(n, "cf-detail")) return "";
-+    if (n.dataset?.part === "view" && n.tagName === "DETAILS") return walk(n.all().find((e) => cls(e, "fold-body")));
++    if (n.dataset?.part === "view" && n.tagName === "DETAILS") return walk(n.all().find((e) => e.tagName === "FORM"));
 +    if (cls(n, "cf-sum") && row) return oldLine(row, money);
 +    if (cls(n, "cf-narrow")) return rowsIn(n).map(walk).join(" ");
 +    if (n.tagName === "LI" && /^y\d+$/.test(String(n.dataset?.key ?? ""))) {
@@ -401,3 +688,6 @@ index c8fb7e9..3bfe2e7 100644
      const hero = r.root.querySelector(".hero");
      const list = r.root.all().find((e) => e.tagName === "UL" && /\brecords\b/.test(e.className)) ?? null;
      return { hero: textOf(hero), rows: list ? list.children.map((li) => textOf(li)) : null };
+-- 
+2.43.0
+

@@ -1,4 +1,4 @@
-# Manifest (2026-11-30 20:17 UTC)
+# Manifest (2026-11-30 20:34 UTC)
 
 Shared branch tip when this was made: 6c50a01; main: 6c50a01
 
@@ -394,18 +394,43 @@ tree: ccb5-ec64-ac4a-9b19-0c7b-aa2d-cc54-91bf-22fe-9332
 ### code/uxb/uh/h3/wt
 worktree: $SP/uxb/uh/h3/wt
 base (a commit on the shared branch): 94c4294
-head when packaged: 94c4294
-commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 4 (uncommitted.diff, on top, git apply --index)
-tree: f726-23f8-fc35-a4db-798d-6a1d-92cd-a97c-0b75-211d
+head when packaged: c3bc6ca
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 0a04-73a9-0447-0e1b-48c8-73ad-578e-e522-01e3-45b1
+  c3bc6ca Year by year: the answer first, the choices behind one row, five short years (p7-cashflow-wall)
 
 ### code/uxb/uh/h4/wt
 worktree: $SP/uxb/uh/h4/wt
 base (a commit on the shared branch): 94c4294
 head when packaged: 94c4294
 commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 3 (uncommitted.diff, on top, git apply --index)
+tree: 6e78-52f1-6af3-c5b1-04ae-daff-b16b-5f66-9b73-2165
+
+### code/uxb/ui/i1/wt
+worktree: $SP/uxb/ui/i1/wt
+base (a commit on the shared branch): 6c50a01
+head when packaged: 6c50a01
+commits above base: 0 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 58c1-393c-eb6f-7a89-ceea-b789-0634-63b1-ed75-a865
+tree: 22ec-234d-79df-00ad-3f79-b08d-83e8-b2df-e976-fe38
+
+### code/uxb/ui/i2/wt
+worktree: $SP/uxb/ui/i2/wt
+base (a commit on the shared branch): 6c50a01
+head when packaged: 6c50a01
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 22ec-234d-79df-00ad-3f79-b08d-83e8-b2df-e976-fe38
+
+### code/uxb/ui/i3/wt
+worktree: $SP/uxb/ui/i3/wt
+base (a commit on the shared branch): 6c50a01
+head when packaged: 6c50a01
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 22ec-234d-79df-00ad-3f79-b08d-83e8-b2df-e976-fe38
 
 ### code/w1/build-forms
 worktree: $SP/w1/build-forms
@@ -662,8 +687,12 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/uh/h2/wt/BASE.txt
 - code/uxb/uh/h2/wt/commits/0001-Three-buckets-says-its-answer-first-and-never-shows-.patch
 - code/uxb/uh/h3/wt/BASE.txt
-- code/uxb/uh/h3/wt/uncommitted.diff
+- code/uxb/uh/h3/wt/commits/0001-Year-by-year-the-answer-first-the-choices-behind-one.patch
 - code/uxb/uh/h4/wt/BASE.txt
+- code/uxb/uh/h4/wt/uncommitted.diff
+- code/uxb/ui/i1/wt/BASE.txt
+- code/uxb/ui/i2/wt/BASE.txt
+- code/uxb/ui/i3/wt/BASE.txt
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
 - code/w1/build-place/BASE.txt
@@ -1089,10 +1118,14 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ug/g2/design-log.md
 - sp/uxb/uh-args.json
 - sp/uxb/uh/h1/build.md
+- sp/uxb/uh/h1/check.md
 - sp/uxb/uh/h1/design-log.md
 - sp/uxb/uh/h2/build.md
 - sp/uxb/uh/h2/check.md
 - sp/uxb/uh/h2/design-log.md
+- sp/uxb/uh/h3/build.md
+- sp/uxb/uh/h3/design-log.md
+- sp/uxb/ui-args.json
 - sp/uxb/ux-fix-batch-2.js
 - sp/uxb/ux-fix-batch-ua.js
 - sp/uxb/ux-fix-batch-ub.js
@@ -1107,6 +1140,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ux-fix-batch-wf_4823a96a-aa7.js
 - sp/uxb/ux-lean-batch-ug.js
 - sp/uxb/ux-lean-batch-uh.js
+- sp/uxb/ux-lean-batch-ui.js
 - sp/uxb/ux-review-lean.js
 - sp/uxb/ux-review-wave-1-wf_9fafe5bd-37b.js
 - sp/uxb/ux-review-wave-2-wf_f8af071d-d08.js

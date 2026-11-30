@@ -9,7 +9,32 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-11-30 20:20 UTC (newest)
+**Update 2026-11-30 20:40 UTC (newest)
+
+IN FLIGHT AT 20:40 UTC (read this first if the session was cut):
+  uh h2 Three buckets: its landing is in the full test run (log $SP/land-uh-h2-run.log; "LANDING-EXIT 0" at
+     its end means it is live; if the log stops before that, run git -C $SP/land status and log, then start
+     bash $SP/land-uh-run.sh h2 1 "<subject in the log>" $SP/land-uh-h2-note.py again with RESUME as the
+     script sets it).
+  uh h1 Roth conversions: BUILT AND CHECKED, readyToLand, one commit 2895a83 in $SP/uxb/uh/h1/wt (run
+     wf_653b53bf-559). Not landed. Land it with h3 when h3 is ready, or alone.
+  uh h3 Year by year: being built (run wf_ded4dc9f-1e4). uh h4 Side income: being built (run wf_31df1686-d2f).
+  BATCH ui, NOT YET IN THE CLAIMS TABLE (the next landing's notes commit adds its row; if none did, add the
+  row by hand before landing a ui track): script $SP/uxb/ux-lean-batch-ui.js, args {"key": "i1".."i3"},
+  worktrees $SP/uxb/ui/<key>/wt based on 6c50a01:
+     i1 one true sentence about where the plan is kept (p13-where-kept; modules/system/help, backups,
+        settings; words only; the owner's choices on Help and Settings stand): being built, run wf_b862bcd3-c11.
+     i2 Health plan compare leads with the answer (p10-03; modules/insurance/health): being built, run
+        wf_4dd61866-485.
+     i3 Backtest opens on one sentence and the chart (p6-backtest-redesign; modules/investments/backtest):
+        worktree made, NOT started.
+  A ui landing needs copies of $SP/land-uh-run.sh and $SP/land-uh-note-common.py with BASE 6c50a01, the
+  path uxb/ui and the mark " UTC | usability review, batch ui: ".
+USAGE at 20:32 UTC: short window 26% (resets 00:10 UTC); week, plain meter 91%; the "overage included"
+meter 99%. The lead still goes by the plain meter (see below) and has given the owner the restart prompt
+in chat already, in case the other meter ends the session at 100%.
+
+**Update 2026-11-30 20:20 UTC
 
 BATCH ug IS COMPLETE AND LIVE: g1 = 94c4294 (11:46 AM CST), g2 Withholding check's first card says what to
 do = 6c50a01 (2:13 PM CST; 192,801 tests, 0 fail; live-check OK). The g2 notes commit claimed BATCH uh.
