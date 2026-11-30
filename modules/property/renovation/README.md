@@ -80,6 +80,13 @@ Choices made here:
 - Without a guess (another currency, outside the U.S., or a shell without `ctx.guess`) both boxes are empty with "Left empty,
   we count 6.5% a year." / "12% a year." and the page counts `DEFAULTS` as before.
 
+## No account yet (batch ue, track e3, 2026-11-30; p3-purchase-empty-wrong)
+With no account of cash you can use now (purchase/view.js `missingFor`: checking, savings or cash), the page names no
+cheapest way (the "Cheapest way to pay" tile and its green mark wait: paying cash might be it), the top card says "Add your
+accounts to see whether you could pay cash, and the cheapest way for you." ("bank accounts" when the plan holds others)
+with one 44 px row "Add them ›" (Net worth), the cushion line "Usable cash is $0: not enough to pay cash" is not drawn,
+and the cash way drops "There is not this much cash." No figure of compute changed.
+
 ## Edge cases
 - No home: no line or refinance offered. No mortgage with a payment: no refinance. Not enough equity or cash: shown, not ranked.
 - The averages are national; a local agent's view replaces them.

@@ -61,6 +61,18 @@ Choices made here:
 - Without a guess (another currency, outside the U.S., or a shell without `ctx.guess`) the rate box is empty with "Left
   empty, we count 22% a year." and the page counts `DEFAULTS.apr` as before.
 
+## An empty plan says what is missing (batch ue, track e3, 2026-11-30; p3-purchase-empty-wrong)
+- With no income or no spending (next-best-action's `monthOf(...).needs`), the "Left over each month" tile, the fit lines
+  and "Goals give way ..." are not drawn; with no account of cash you can use now (checking, savings, cash: Cash on hand's
+  first tier, `TIERS.now`; a home, a card or a retirement account is no cash to pay with), the "Pay cash now" line is not
+  drawn. One gray line says once what to add: "Add your income, spending and accounts to see whether it fits." ("bank
+  accounts" when the plan holds other accounts), and under it one 44 px row "Add them ›" that opens the page that fills
+  the first missing part (Net worth's add form for a checking account when only cash is missing). With the money left
+  each month unknown, the price tile heads the card of the ways instead of a card of its own. `missingFor(plan, today)` in
+  view.js is pure and shared with Renovation.
+- A month short with no goal to take from now says "Needs $X a month more than you have left." in amber, never the green
+  "Fits" line. No figure of compute changed.
+
 ## Edge cases
 - No date: no saving plan; finance and cash still compared. Nothing spare: everything comes from goals.
 - Goals already done or saving nothing are never touched.

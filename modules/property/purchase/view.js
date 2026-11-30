@@ -4,6 +4,8 @@
 // our guess in gray (smart guesses C9, K3): counted in the answer while it stays empty, never saved; opening writes nothing.
 import { compute, DEFAULTS } from "./compute.js";
 import { previewText } from "../../goals/house/compute.js";
+import { monthOf } from "../../overview/next-best-action/compute.js";
+import { TIERS } from "../../balance/liquidity/compute.js";
 import { parts, links } from "../../../core/ui/more.js";
 
 let pending = null;   // the confirmation shown on the next render
@@ -19,7 +21,29 @@ const STYLE = `
 .pu-root .pu-d { color: var(--text-2); font-size: var(--fs-sm); }
 .pu-root .pu-warn { color: var(--warn); font-size: var(--fs-sm); }
 .pu-root .pu-ok { color: var(--ok); font-size: var(--fs-sm); }
+.pu-root .pu-miss { margin-bottom: 0; }
+.pu-root .pu-way { display: flex; align-items: center; min-height: 44px; font-weight: 600; }
 `;
+
+/**
+ * What the plan still lacks before the page can say whether a purchase fits (p3-purchase-empty-wrong): the money left each
+ * month needs income and spending (next-best-action's own `needs`), paying cash needs an account of cash you can use now
+ * (checking, savings, cash: Cash on hand's own first tier; a home, a card or a retirement account is no cash to pay with,
+ * e3-P4). Pure: { spare, cash, words, href, link } -- `spare` / `cash` say whether that answer is known; `words` names what
+ * is missing ("your income, spending and accounts"; "bank accounts" when the plan holds other accounts), `href` the page
+ * that fills the first of it, `link` its words; null when nothing is missing.
+ */
+export function missingFor(plan, today) {
+  let needs = [];
+  try { needs = monthOf(plan, today).needs ?? []; } catch { needs = []; }
+  const accounts = plan.accounts ?? [];
+  const owned = accounts.some((a) => TIERS.now.types.includes(a.type));
+  const names = [...needs.map((n) => (n.key === "income" ? "income" : "spending")), ...(owned ? [] : [accounts.length ? "bank accounts" : "accounts"])];
+  const words = !names.length ? null : `your ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`}`;
+  const href = needs.length ? `#/${needs[0].go.join("/")}` : owned ? null : accounts.length ? "#/balance/net-worth?add=checking" : "#/balance/net-worth";
+  const link = names.length === 1 && !/accounts$/.test(names[0]) ? "Add it \u203a" : "Add them \u203a";
+  return { spare: !needs.length, cash: owned, words, href, link };
+}
 
 export function render(page, ctx) {
   const { ui, fmt, plan, store } = ctx;
@@ -33,6 +57,8 @@ export function render(page, ctx) {
   const ask = (key, opts) => { if (typeof ctx.guess !== "function") return null; try { const e = ctx.guess(key, opts); return e && typeof e.value === "number" && Number.isFinite(e.value) ? e : null; } catch { return null; } };
   const g = { apr: blank("apr") ? ask("debt.credit.rate") : null };
   const d = compute(plan, { today, previews: { apr: g.apr?.value ?? null } });
+  // an answer the plan cannot give yet is not drawn as a fact: no "$0 left over", no green "Fits" (p3-purchase-empty-wrong)
+  const miss = missingFor(plan, today);
   const shown = new Set(d.previewed ?? []);
   const root = ui.h("div", { class: "pu-root" }, ui.h("style", {}, STYLE));
   page.append(root);
@@ -46,13 +72,16 @@ export function render(page, ctx) {
     ui.h("p", { class: "lede" }, "A sofa, a laptop, a ring, a boat: save up for it, put it on a payment plan, or pay now. Here is what each costs and does to your other goals."),
     ui.h("p", { class: "muted small" }, "Until you say what you want to buy, it shows a $3,000 example.")));
 
-  root.append(ui.card(null, ui.row(
-    ui.stat(d.inputs.name || "Price", money(d.total), d.saved ? `${money(d.saved)} already set aside` : d.inputs.salesTax ? "with sales tax" : "nothing set aside yet"),
+  const priceTile = ui.stat(d.inputs.name || "Price", money(d.total), d.saved ? `${money(d.saved)} already set aside` : d.inputs.salesTax ? "with sales tax" : "nothing set aside yet");
+  // (with the money left each month not known, the price has no tile beside it: it heads the card of the ways, not a card alone; e3-P13)
+  if (miss.spare) root.append(ui.card(null, ui.row(priceTile,
     ui.stat("Left over each month", money(Math.max(0, d.spare)), d.spare < 0 ? `already ${money(-d.spare)} short` : "after spending and saving"),
   )));
 
   const effect = (e, amount) => {
-    if (!e) return null;
+    if (!e || !miss.spare) return null;
+    // no goal to take from and the month short: it does not fit, and the line never says so in green
+    if (!e.list.length && e.uncovered > 0.5) return ui.h("div", { class: "pu-warn" }, `Needs ${money(e.uncovered)} a month more than you have left.`);
     if (!e.list.length) return ui.h("div", { class: "pu-ok" }, `Fits in the money left each month: ${money(Math.max(0, d.spare - amount))} still spare.`);
     return ui.h("div", { class: "pu-warn" }, `Needs ${money(e.list.reduce((t, g) => t + g.from, 0))} a month from your goals: ${e.list.map((g) => `${g.name} ${g.paused ? "paused" : g.monthsLater > 0 ? `${g.monthsLater} month${g.monthsLater === 1 ? "" : "s"} later` : "slower"}`).join(", ")}${e.uncovered > 0.5 ? `, and ${money(e.uncovered)} a month more than you have` : ""}.`);
   };
@@ -68,9 +97,12 @@ export function render(page, ctx) {
     f.promo && f.promo < f.months ? ui.h("div", { class: "pu-warn" }, "Many 0% offers charge all the interest from day one if anything is left when the free months end: read the terms.") : null,
     effect(d.effect.finance, f.payment)));
   ways.push(ui.h("li", {}, ui.h("div", { class: "pu-head" }, ui.h("span", {}, "Pay cash now"), ui.h("span", {}, money(d.total - d.saved))),
-    ui.h("div", { class: d.cash.fits && (!d.cash.target || d.cash.after >= d.cash.target) ? "pu-d" : "pu-warn" }, !d.cash.fits ? "There is not this much usable cash: the rest is set aside for goals or is your emergency fund." : d.cash.target && d.cash.after < d.cash.target ? `Leaves ${money(d.cash.after)} of usable cash, under your emergency fund target of ${money(d.cash.target)}.` : `Leaves ${money(d.cash.after)} of usable cash.`)));
-  root.append(ui.card("Three ways to buy it", ui.h("ul", { class: "pu-list" }, ways),
-    ui.h("p", { class: "muted small" }, "Goals give way least important first, then the one due latest.")));
+    miss.cash ? ui.h("div", { class: d.cash.fits && (!d.cash.target || d.cash.after >= d.cash.target) ? "pu-d" : "pu-warn" }, !d.cash.fits ? "There is not this much usable cash: the rest is set aside for goals or is your emergency fund." : d.cash.target && d.cash.after < d.cash.target ? `Leaves ${money(d.cash.after)} of usable cash, under your emergency fund target of ${money(d.cash.target)}.` : `Leaves ${money(d.cash.after)} of usable cash.`) : null));
+  root.append(ui.card("Three ways to buy it", miss.spare ? null : priceTile, ui.h("ul", { class: "pu-list" }, ways),
+    // what is missing, once, and its one first step as a 44 px row of its own (e3-P5: it was a 16 px link in the sentence)
+    miss.words ? ui.h("p", { class: "muted small pu-miss" }, `Add ${miss.words} to see whether it fits.`) : null,
+    miss.words ? ui.h("a", { class: "pu-way", href: miss.href }, miss.link) : null,
+    miss.spare ? ui.h("p", { class: "muted small" }, "Goals give way least important first, then the one due latest.") : null));
 
   // The figures: the five boxes most purchases need, then "More details (optional)". The rate box with our guess is empty
   // with the gray figure; a box with no guess is empty and its help says what an empty box counts (no example sits in a box)
