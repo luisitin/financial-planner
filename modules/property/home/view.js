@@ -5,11 +5,24 @@
 // Undo; a job ticked "Also count this as an improvement" adds its cost to Improvements, and its Remove takes it off). The
 // optional pieces are drawn by core/ui/more.js (no hand-written <details>).
 import { compute, DEFAULTS, purchaseDateFrom, sharePct, upkeepLog, logLine, UNEVEN, LOG_INTRO, useConfirmWords, useSavedWords, useUndoneWords,
-  removeConfirmWords, removedWords, restoredWords, addedWords, jobFrom, withoutJob, isDay, improvementsWith, improvementOff, IMPROVE_HINT } from "./compute.js";
+  removedWords, restoredWords, addedWords, jobFrom, withoutJob, isDay, improvementsWith, improvementOff, IMPROVE_HINT } from "./compute.js";
 import { homeEntryFor } from "../../overview/guesses/estimators/loanhome.js";
-import { part, parts } from "../../../core/ui/more.js";
+import { part, parts, links } from "../../../core/ui/more.js";
+import { roundShown } from "../../retirement/projection/compute.js";
 
 let pending = null;   // the confirmation shown on the next render
+const SAVED = Symbol("saved");   // the details were saved: the green line names the year's new cost (R7)
+
+/**
+ * notCounted(lines) -> the costs of owning a home that the year leaves out because nothing is known of them yet
+ * (p3-home-year-cost-silent): ["property tax", "home insurance"], either or neither. A line held in the mortgage payment, or
+ * our guess of one paid apart, counts as known. Pure.
+ */
+export function notCounted(lines) {
+  const has = (k) => (lines ?? []).some((l) => l.key === k);
+  const both = (lines ?? []).some((l) => l.key === "tax" && /and home insurance/.test(l.label ?? ""));
+  return [has("tax") ? null : "property tax", has("insurance") || both ? null : "home insurance"].filter(Boolean);
+}
 // the green line of "Work done on the home" after an add, a remove, "Use $X a year" or an Undo: { text, undo?, back? }, shown
 // once inside that part, which the next draw keeps open (docs/OPTIONAL.md R7, R17)
 let said = null;
@@ -26,6 +39,8 @@ const STYLE = `
 .hm-root .hm-bar span { display: block; height: 100%; background: var(--accent); }
 .hm-root .hm-d { color: var(--text-2); font-size: var(--fs-sm); }
 .hm-root .hm-flag { color: var(--warn); font-weight: 650; }
+.hm-root .hm-miss { margin-bottom: 0; }
+.hm-root .hm-way { display: flex; align-items: center; min-height: 44px; font-weight: 600; font-size: var(--fs-sm); }
 `;
 
 export function render(page, ctx) {
@@ -37,6 +52,7 @@ export function render(page, ctx) {
   const d = compute(plan, { today });
   const root = ui.h("div", { class: "hm-root" }, ui.h("style", {}, STYLE));
   page.append(root);
+  if (pending === SAVED) pending = `Saved. A year of owning it is now ${money(d.costs.total)}.`;
   if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
   const logSaid = said; said = null;
   const shortDate = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("en-US", { month: "short", year: "numeric" });
@@ -59,7 +75,12 @@ export function render(page, ctx) {
   d.bought ? ui.h("p", {}, `Bought for ${money(d.bought.price)}${d.bought.date ? ` in ${shortDate(d.bought.date)}` : ""}: ${d.bought.gain >= 0 ? "up" : "down"} ${money(Math.abs(d.bought.gain))}${d.bought.growth !== null ? `, about ${pct(d.bought.growth, 1)} a year` : ""}.`) : ui.h("p", { class: "hm-d" }, "Add what you paid and when, below, to see its growth."),
   d.history.length > 1 ? ui.h("ul", { class: "hm-lines" }, d.history.slice(-6).reverse().map((h) => ui.h("li", {}, ui.h("span", {}, shortDate(h.date)), ui.h("span", {}, money(h.value))))) : null));
 
+  const missing = notCounted(d.costs.lines);
   root.append(ui.card("A year of owning it", ui.h("ul", { class: "hm-lines" }, [...d.costs.lines.map((l) => ui.h("li", {}, ui.h("span", {}, l.label), ui.h("span", {}, money(l.amount)))), ui.h("li", { class: "hm-tot" }, ui.h("span", {}, "A year"), ui.h("span", {}, money(d.costs.total)))]),
+    // a cost nobody typed is said, not left out in silence: the year above is short of it (p3-home-year-cost-silent)
+    // (its one step is a 44 px row of its own under the line, not a 16 px link inside it: e3-P5)
+    missing.length ? ui.h("p", { class: "hm-d hm-miss" }, `Not counted yet: ${missing.join(" and ")}.`) : null,
+    missing.length ? ui.h("a", { class: "hm-way", href: `#/property/home?show=${missing[0] === "property tax" ? "propertyTax" : "insurance"}` }, missing.length > 1 ? "Add them \u203a" : "Add it \u203a") : null,
     ui.h("p", { class: "hm-d" }, `${money(d.costs.monthly)} a month.${d.costs.inPayment ? " The property tax and home insurance marked above come out of your mortgage payment: they are counted once." : ""}${d.costs.guessed ? " You said you pay property tax and home insurance yourself: the two amounts marked above are our guess of the usual ones for a home like yours. Type yours under The home's details." : ""}${d.costs.principal > 0 ? ` The ${money(d.costs.principal)} that pays down the loan is not a cost: it becomes yours.` : ""} Upkeep is counted at ${sharePct(d.details.maintenance ?? DEFAULTS.maintenance)} of the value a year; older homes often need more.`),
     // the work done on it: one quiet row in the card it belongs to (R12), shut until tapped, open again after its own save
     ui.h("div", { class: "folds" }, part(ctx, { id: "log", kind: "own", title: LOG_TITLE, says: logCount(d), open: logSaid ? true : undefined, holds: ["date", "what", "cost", "note"], body: () => logBody() }))));
@@ -94,8 +115,8 @@ export function render(page, ctx) {
     s.otherYear ? ui.h("p", { class: "hm-d" }, `A sale today falls in ${s.year}, so this is ${s.year}'s tax (the Federal estimate is set to ${s.otherYear}).`) : null,
     s.gain !== null && s.gain > 0 ? ui.h("p", { class: "hm-d" }, "This assumes the home has been your main home since you bought it; time it was rented out or empty can change the tax-free part.") : null));
 
-  root.append(ui.card("Ahead", ui.h("ul", { class: "records" }, d.ahead.map((a) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `In ${a.years} years (${a.year})`), ui.h("span", { class: "rec-value" }, money(a.equity))), ui.h("div", { class: "rec-sub" }, `worth about ${money(a.value)}${a.owed > 0.5 ? `, ${money(a.owed)} still owed` : d.owed > 0.5 ? ", the mortgage paid off" : ""}`)))),
-    ui.h("p", { class: "hm-d" }, `Growing ${pct(d.appreciation, 1)} a year (roughly prices plus a little over the long run), ${d.owed > 0.5 ? "with the mortgage paid as it is now" : "nothing owed on it"}. Not in today's dollars.`)));
+  root.append(ui.card("Ahead", ui.h("ul", { class: "records" }, d.ahead.map((a) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `In ${a.years} years (${a.year})`), ui.h("span", { class: "rec-value" }, money(roundShown(a.equity)))), ui.h("div", { class: "rec-sub" }, `yours, of a home worth about ${money(roundShown(a.value))}${a.owed > 0.5 ? `; ${money(roundShown(a.owed))} still owed` : d.owed > 0.5 ? "; the mortgage paid off" : ""}`)))),
+    ui.h("p", { class: "hm-d" }, `Growing ${pct(d.appreciation, 1)} a year (roughly prices plus a little over the long run), ${d.owed > 0.5 ? "with the mortgage paid as it is now" : "nothing owed on it"}. In the dollars of that year, rounded.`)));
 
   // today's value
   const acct = plan.accounts.find((a) => a.id === d.accountId);
@@ -120,17 +141,19 @@ export function render(page, ctx) {
   // "we use it" only while the mortgage's years left are worked from it (a balance and payment you typed, or a year too long ago
   // to be the loan's start, do not use it; bought verify, low item)
   const yearHelp = wasYear ? (d.yearUsed ? "The year is enough. We use it to work out the mortgage's years left." : "The year is enough.") : ourYear?.value ? `Our guess: ${ourYear.value}. ${ourYear.why} Blank is fine.` : "The year is enough. Blank is fine.";
+  const typedOwn = (k) => e[k] !== undefined && e[k] !== null && e[k] !== "" && Number(e[k]) !== DEFAULTS[k];
+  const ownMore = !!(Number(e.improvements) > 0 || Number(e.hoaMonthly) > 0 || ["maintenance", "appreciation", "sellCosts"].some(typedOwn));
   const detailsForm = ui.form([
       { key: "purchasePrice", label: "What you paid", type: "money", min: 0 },
       { key: "boughtYear", label: "Year you bought it", type: "text", placeholder: ourYear?.value ? String(ourYear.value) : "", help: yearHelp },
-      { key: "purchaseDate", label: "The exact date, if you know it", type: "date" },
-      { key: "improvements", label: "Improvements since (a new roof, an addition)", type: "money", min: 0, help: "they lower the taxable gain when you sell; keep the receipts" },
+      { key: "purchaseDate", label: "The exact date, if you know it", type: "date", more: true },
+      { key: "improvements", label: "Improvements since (a new roof, an addition)", type: "money", min: 0, help: "they lower the taxable gain when you sell; keep the receipts", more: true },
       { key: "propertyTax", label: "Property tax a year", type: "money", min: 0 },
       { key: "insurance", label: "Home insurance a year", type: "money", min: 0 },
-      { key: "hoaMonthly", label: "Association dues a month", type: "money", min: 0 },
-      { key: "maintenance", label: "Upkeep a year, as a share of the value", type: "percent", min: 0, max: 10 },
-      { key: "appreciation", label: "Value grows each year", type: "percent", min: -10, max: 15 },
-      { key: "sellCosts", label: "Selling costs, as a share of the price", type: "percent", min: 0, max: 15 },
+      { key: "hoaMonthly", label: "Association dues a month", type: "money", min: 0, more: true },
+      { key: "maintenance", label: "Upkeep a year, as a share of the value", type: "percent", min: 0, max: 10, more: true },
+      { key: "appreciation", label: "Value grows each year", type: "percent", min: -10, max: 15, more: true },
+      { key: "sellCosts", label: "Selling costs, as a share of the price", type: "percent", min: 0, max: 15, more: true },
       s.test && !s.test.meets ? { key: "reducedReason", label: "Selling before two years because of a new job, my health or an event I could not foresee", type: "checkbox", help: "then part of the gain can still be tax-free" } : null,
     ].filter(Boolean), { maintenance: DEFAULTS.maintenance, appreciation: DEFAULTS.appreciation, sellCosts: DEFAULTS.sellCosts, ...e, boughtYear: wasYear ?? "", propertyTax: e.propertyTax ?? (plan.taxes?.itemized?.propertyTax || "") }, (v) => {
       const { boughtYear, ...rest } = v;
@@ -140,15 +163,17 @@ export function render(page, ctx) {
       const yr = Number(today.slice(0, 4));
       const date = purchaseDateFrom({ year: typedYear === "" ? null : Number(typedYear), date: rest.purchaseDate }, { year: wasYear, date: e.purchaseDate ?? "" }, yr);
       if (typedYear !== "" && Number(typedYear) > yr) { const n = ui.notice("error", `${typedYear} is still ahead. Type the year you bought it, or leave it blank.`); root.prepend(n); setTimeout(() => n.remove(), 6000); return false; }
-      pending = "Saved.";
+      pending = SAVED;
       store.update((p) => {
         p.property = p.property ?? [];
         const found = homeEntryFor(p, d.accountId), i = found ? p.property.indexOf(found) : -1;
-        const item = { ...(i >= 0 ? p.property[i] : { id: ui.uid(), kind: "home", accountId: d.accountId }), ...rest };
+        const item = { ...(i >= 0 ? p.property[i] : { id: d.accountId ? `home-${d.accountId}` : ui.uid(), kind: "home", accountId: d.accountId }), ...rest };
         if (date) item.purchaseDate = date; else delete item.purchaseDate;
         if (i >= 0) p.property[i] = item; else p.property.push(item);
       });
-    }, { submitLabel: "Save" });
+    // the six folded boxes open by themselves only when one holds the person's own figure, not the page's usual ones
+    // (p3-home-ahead-unlabelled: the details opened on ten boxes at once)
+    }, { submitLabel: "Save", moreHeld: ownMore ? undefined : false });
   const yearBox = detailsForm.querySelector('input[name="boughtYear"]');
   if (yearBox) { yearBox.setAttribute("inputmode", "numeric"); yearBox.setAttribute("maxlength", "4"); yearBox.setAttribute("autocomplete", "off"); }
   // today's value and the home's details: two rows of one card (R12: no column of folded cards), drawn by the helper; the
@@ -157,14 +182,17 @@ export function render(page, ctx) {
     { id: "value", kind: "own", title: "Update its value", says: acct?.asOf ? `last ${shortDate(acct.asOf)}` : "never", holds: ["value"],
       body: [ui.h("p", { class: "hm-d" }, "What you type here is the value every page counts: Net worth, a year of owning it, selling today. The value it replaces is kept with its date, so you can see how it has moved."), valueForm] },
     { id: "details", kind: "own", title: "The home's details", says: e.purchasePrice ? "price, costs" : wasYear ? `bought ${wasYear}` : "what you paid", open: e.purchasePrice ? undefined : true, holds: ["purchasePrice", "boughtYear", "purchaseDate", "improvements", "propertyTax", "insurance", "hoaMonthly", "maintenance", "appreciation", "sellCosts", "reducedReason"], body: detailsForm })));
-  root.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/debt/mortgage" }, "Mortgage"), ui.h("a", { class: "btn secondary", href: "#/property/renovation" }, "A home project"))));
+  // the way on: the pages next to this one, each the question it answers, as Net worth's are (e3-P13: two bare buttons)
+  const onward = links(ctx, [{ href: "#/debt/mortgage", ask: "What is my mortgage costing me?" }, { href: "#/property/renovation", ask: "What would a home project cost?" }]
+    .filter((r) => !ctx.modules?.get || !!ctx.modules.get(r.href.slice(2))));
+  if (onward) root.append(onward);
 
   // ---------------------------------------------------------------- "Work done on the home"
   // The home's entry in the draft, made when there is none yet (as the details form does).
   function entryOf(p) {
     p.property = Array.isArray(p.property) ? p.property : [];
     let x = homeEntryFor(p, d.accountId);
-    if (!x) { x = { id: ui.uid(), kind: "home", accountId: d.accountId }; p.property.push(x); }
+    if (!x) { x = { id: d.accountId ? `home-${d.accountId}` : ui.uid(), kind: "home", accountId: d.accountId }; p.property.push(x); }
     return x;
   }
   // What the part holds: an empty list says what it is for and keeps its form open (R20); a list has the comparison with the
@@ -223,12 +251,12 @@ export function render(page, ctx) {
     if (!d.details.purchasePrice) form.querySelector?.('[type="submit"]')?.classList?.add("secondary");
     return form;
   }
-  // asked first; one change Undo takes back. The job tapped goes by its place in the list as drawn (a job saved by hand or
-  // imported may have no id, and a filter on the id removed every such job)
+  // removed at once, no pop-up (e3-P11: nothing a person typed is removed through a pop-up): one change, and the green line
+  // that names it carries the Undo that takes it back. The job tapped goes by its place in the list as drawn (a job saved by
+  // hand or imported may have no id, and a filter on the id removed every such job)
   // A job counted as an improvement takes its cost off Improvements with it (never more than is there), in the same change.
   function removeJob(j) {
     const off = improvementOff(d.details.improvements, j);
-    if (!ui.confirm(removeConfirmWords(j, money, off))) return;
     const at = Array.isArray(d.details.jobs) ? d.details.jobs.indexOf(j) : -1;
     const next = { text: removedWords(j, money, off), back: restoredWords(j, money, off) };
     said = next;

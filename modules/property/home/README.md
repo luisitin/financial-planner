@@ -147,7 +147,8 @@ the list is empty, then "1 job", "3 jobs"). Inside:
   records (what and cost, then the day, "counted as an improvement" when ticked, and the note, an outlined "Remove"), the line
   "A new roof or an addition also lowers the tax when you sell: when you add one, tick "Also count this as an improvement"
   under More details (optional).", and an outlined "+ Add another job" opening the form under it.
-- Remove asks first ("Remove "Gutters" from the list?"), then says "Removed "Gutters" from the list." in green with Undo
+- Remove takes the job off at once, no pop-up (e3-P11, 2026-11-30: nothing a person typed is removed through a pop-up), and
+  says "Removed "Gutters" from the list." in green with Undo
   (""Gutters" is back on the list."). It takes away the one job tapped, found by its place in the list as drawn and checked by
   its day, words, cost and id (`withoutJob`): a job saved by hand or imported may have no id, and a filter on the id took every
   such job at once. "Use $X a year" asks first ("Count upkeep at $2,150 a year from now on? That is 0.57% of
@@ -222,3 +223,20 @@ form; the improvement tick (added, said, removed with what it added, Undo, refus
 changes no figure); the page drawn on the stand-in DOM: the row shut with no status, the form open inside it, opening
 writes nothing, S11 (an add keeps only this part open, with its line and "1 job"), remove asked first with Undo, "Use" asked
 first with Undo.
+
+## A year that says what it leaves out; figures ahead that say whose they are (batch ue, track e3, 2026-11-30)
+- p3-home-year-cost-silent: while property tax or home insurance has no line in "A year of owning it" (nothing typed, none
+  in the mortgage payment, no guess of one paid apart), a gray line under the total says "Not counted yet: property tax and
+  home insurance.", and under it one 44 px row "Add them ›" (e3-P5: it was a 16 px link inside the sentence); the row
+  (`?show=propertyTax` or `?show=insurance`) opens The home's details at that box. "More on this" at the foot is the kit's
+  rows of questions ("What is my mortgage costing me?", "What would a home project cost?"), as on Net worth.
+  `notCounted(lines)` in view.js is pure. After a save of the details the green line names the new total: "Saved. A year
+  of owning it is now $29,353." (the invented family with $6,800 tax and $2,400 insurance typed).
+- p3-home-ahead-unlabelled, p3-proj-precision, p3-todays-dollars-two-meanings: each "Ahead" row says what its bold figure is
+  ("$228,000" over "yours, of a home worth about $451,000; $223,000 still owed"), every figure rounded by
+  retirement/projection's `roundShown` (the design log's rule: nearest $100 under $100,000, $1,000 above); the line under
+  says "In the dollars of that year, rounded." (was "Not in today's dollars."). compute keeps the exact figures.
+- The home's details open on four boxes (What you paid, Year you bought it, Property tax a year, Home insurance a year); the
+  other six sit under "More details (optional)", which opens by itself only when one holds the person's own figure
+  (improvements, dues, or a share typed that differs from the usual one).
+- A new home entry's id is `home-<account id>` (was a random id), so what Save writes does not depend on the fold (S9).

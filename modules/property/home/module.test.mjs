@@ -337,14 +337,12 @@ test("S11 (R17): adding a job saves it on the home, keeps only that part open wi
   assert.equal(b.saved.length, 0, "no job without what was done");
 });
 
-test("remove asks first; No changes nothing; Yes removes it with a green line and Undo, which puts it back", async () => {
+// (e3-P11, 2026-11-30: Remove no longer asks through a pop-up: the job goes at once and the green line's Undo takes it back)
+test("remove takes the newest job off at once, no pop-up, with a green line and Undo, which puts it back", async () => {
   const jobs = [job("a", "2026-05-01", 1450, "New water heater"), job("b", "2026-09-10", 700, "Gutters")];
-  const no = await drawHome(withJobs(jobs, { purchasePrice: 310000 }), { answer: false });
-  btn(no.draw(), "Remove").click();
-  assert.deepEqual(no.asked, ["Remove \"Gutters\" from the list?"], "the newest first, asked first");
-  assert.equal(no.saved.length, 0, "No keeps it");
-  const a = await drawHome(withJobs(jobs, { purchasePrice: 310000 }));
+  const a = await drawHome(withJobs(jobs, { purchasePrice: 310000 }), { answer: false });
   btn(a.draw(), "Remove").click();
+  assert.deepEqual(a.asked, [], "no pop-up, even one that would say No");
   assert.equal(a.saved.length, 1);
   assert.deepEqual(a.plan().property[0].jobs.map((j) => j.id), ["a"]);
   let root = a.draw();
@@ -434,7 +432,7 @@ test("s3 fix M1: Remove takes away the one job tapped, also in a list saved with
   const rm = a.draw().querySelectorAll("button").filter((b) => b.textContent === "Remove");
   assert.equal(rm.length, 2);
   rm[1].click();
-  assert.deepEqual(a.asked, ["Remove \"A\" from the list?"]);
+  assert.deepEqual(a.asked, [], "no pop-up (e3-P11)");
   assert.deepEqual(a.plan().property[0].jobs, [B], "B is kept");
   const root = a.draw();
   assert.match(a.textOf(partEl(root, "log")), /Removed "A" from the list\./);
@@ -519,10 +517,11 @@ test("s3 fix round 2 P4: \"Also count this as an improvement\" adds the job's co
   let t = a.textOf(partEl(root, "log"));
   assert.match(t, /Added "New roof", \$12,000, to the list and to Improvements, now \$27,000: that lowers the tax when you sell\./);
   assert.match(t, /Mar 10, 2026 · counted as an improvement/);
-  // Remove asks first and says what comes off; Yes takes both; Undo puts both back
+  // Remove takes both at once and the green line says what came off (no pop-up, e3-P11); Undo puts both back
+  const asked = a.asked.length;
   const rm = root.querySelectorAll("button").filter((b) => b.textContent === "Remove");
   rm[0].click();
-  assert.equal(a.asked.at(-1), "Remove \"New roof\" from the list? Its $12,000 also comes off Improvements.");
+  assert.equal(a.asked.length, asked, "no pop-up");
   x = a.plan().property[0];
   assert.equal(x.improvements, 15000); assert.deepEqual(x.jobs.map((j) => j.what), ["Furnace serviced"]);
   root = a.draw();
@@ -541,6 +540,7 @@ test("s3 fix round 2 P4: \"Also count this as an improvement\" adds the job's co
   const c = await drawHome(withJobs([{ ...roof }], { purchasePrice: 310000, improvements: 5000 }));
   root = c.draw();
   root.querySelectorAll("button").filter((y) => y.textContent === "Remove")[0].click();
-  assert.equal(c.asked.at(-1), "Remove \"New roof\" from the list? Its $5,000 also comes off Improvements.");
+  assert.deepEqual(c.asked, [], "no pop-up (e3-P11)");
+  assert.match(c.textOf(partEl(c.draw(), "log")), /Removed "New roof" from the list, and its \$5,000 from Improvements\./);
   assert.equal(c.plan().property[0].improvements, 0);
 });
