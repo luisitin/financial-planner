@@ -177,7 +177,7 @@ test("#33 added for a file on Import: the name from the file, and the balance ca
   // (the green line with its button is brought into view when it is off screen: the stand-in DOM has no layout)
   FakeElement.prototype.getBoundingClientRect ??= () => ({ top: 100, bottom: 200 });
   const again = await renderPage(view, later.after, T, { computeOf, route: { rest: [], query: { from: "import" } } });
-  assert.match(again.text(), /Rewards Card added at \$0 for now\. When you know its balance, tap it in the list to type it\./);
+  assert.match(again.text(), /Rewards Card added at \$0 for now\. When you know its balance, tap Edit beside it here\./);
   // a balance typed is kept as typed, dated as usual
   const typed = await add({ add: "checking", from: "import", name: "Joint Checking" }, { balance: "1200" });
   assert.deepEqual([typed.after.accounts.at(-1).name, typed.after.accounts.at(-1).balance, typed.after.accounts.at(-1).asOf], ["Joint Checking", 1200, T]);
@@ -614,7 +614,7 @@ test("C6 9.2: a 401(k) added with its balance empty: our guess grey, saved as ou
   assert.equal(c.guessedAssets, est.value);
   const again = draw(d);
   assert.match(again.text(), new RegExp(`Work 401\\(k\\) added\\. Its balance is our guess for now: about \\$${ui.guessText(est, "money").replace(/,/g, ",")}\\.`));
-  assert.match(again.text(), /Our guess for now\. Tap to type the real one\./);
+  assert.match(again.text(), /Our guess for now\. Tap Edit to type the real one\./);
 });
 
 test("C6: typed equal to our guess is the person's; a balance still ours reopens grey and saves unchanged; typed over, it is theirs", async () => {
@@ -914,7 +914,7 @@ const nwView = async (p, query = {}) => {
   const { renderPage, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
   const r = await renderPage(view, p, T, { computeOf, route: { rest: [], query } });
   const btn = (words) => r.root.querySelectorAll("button").find((b) => textOf(b) === words);
-  // (ue-e3: the phone list is two groups, What you own and What you owe; a row is one tap, .nw-row)
+  // (ue-e3: the phone list is two groups, What you own and What you owe; each row .nw-row, with Edit and Delete on its name line)
   const rows = () => r.root.querySelectorAll(".only-narrow").flatMap((u) => u.querySelectorAll(".nw-row"));
   return { ...r, textOf, btn, rows };
 };
@@ -1223,7 +1223,7 @@ test("one figure: the words, one sentence per case", () => {
   assert.equal(OF.doneWords({ gone: ["sv3"], names: ["Holiday fund", "Old savings"], sum: 3200, name: "Savings" }, { ...s, held: [...s.held, { name: "Kids' jar" }] }, usd2, 290300), "Savings is one figure now: $3,200, in place of 2 accounts. Ally savings and Kids' jar stay on their own. Your net worth is still $290,300.");
   assert.equal(OF.doneWords({ gone: [], names: ["Chase savings"], sum: 500, name: "Chase savings" }, s, usd2, 290300), "Chase savings is one figure now: $500. Your net worth is still $290,300.");
   assert.equal(OF.doneWords({ gone: ["c2"], names: ["Visa", "Store card"], sum: 1500, name: "Credit cards" }, sd, usd2, -1500), "Credit cards is one figure now: $1,500 owed, in place of 2 accounts. Your net worth is still -$1,500.");
-  assert.equal(OF.itemizeWords({ name: "Savings", sum: 3200 }, s, usd2), "Savings is item by item now. List each one: tap its line to rename it, then + Add another account.");
+  assert.equal(OF.itemizeWords({ name: "Savings", sum: 3200 }, s, usd2), "Savings is item by item now. List each one: tap Edit on its line to rename it, then + Add another account.");
   assert.equal(OF.undoneWords({ gone: ["sv3"], names: ["Holiday fund", "Old savings"] }, usd2, 290300), "Put back: Holiday fund and Old savings. Your net worth is still $290,300.");
   assert.equal(OF.undoneWords({ name: "Savings" }, usd2, 290300), "Back as it was: Savings. Your net worth is still $290,300.");
   assert.equal(OF.addWords("Savings"), "Savings is item by item again: each account is on the list.");
@@ -1300,7 +1300,7 @@ test("one figure, the page: one quiet row, shut; One figure asks in place; Keep 
   assert.match(r.partText(), /Savings · One figure: \$3,200, with 1 more on its own/);
   assert.equal(r.btn("One figure", el2).getAttribute("aria-pressed"), "true");
   // the list says what the row is
-  assert.match(r.text(), /Savings \$3,200 › Savings or money market · Ally One figure for your savings accounts, as of 9\/1\/2026/);
+  assert.match(r.text(), /Savings Edit Delete Savings or money market · Ally \$3,200 One figure for your savings accounts, as of 9\/1\/2026/);
   // Undo: every row back, said
   r.btn("Undo", el2).click();
   assert.equal(r.updates, 2);
@@ -1321,7 +1321,7 @@ test("one figure, the page: Item by item keeps the one row and says how to go on
   assert.equal(r.plan.accounts.find((a) => a.id === "sv2").oneFigure, undefined);
   assert.equal(r.plan.accounts.find((a) => a.id === "sv2").balance, 3200, "the row stays: the list starts from it");
   r.draw();
-  assert.match(r.partText(), /Savings is item by item now\. List each one: tap its line to rename it, then \+ Add another account\./);
+  assert.match(r.partText(), /Savings is item by item now\. List each one: tap Edit on its line to rename it, then \+ Add another account\./);
   assert.doesNotMatch(r.text(), /One figure for your savings/);
   // an add of another savings account while Savings is one figure: the mark comes off, and the green line says so
   const q = savers(); OF.asOne(q, "savings||0|", T);
@@ -1399,7 +1399,7 @@ test("invariance: with no gold or silver by weight and no private investment, Ne
   assert.ok(Object.keys(was.plans).length >= 45, `${Object.keys(was.plans).length} plans`);
   assert.deepEqual(Object.keys(now.plans), Object.keys(was.plans), "the same plans");
   // (ue-e3, 2026-11-29: the page itself was redrawn on purpose, items p3-nw-first-view, p3-nw-edit-jump, p3-nw-delete-no-undo: the
-  // answer with one sentence, owned and owed apart, no Edit or Delete on a row. Its words can no longer be put back into the old
+  // answer with one sentence, owned and owed apart, the amount under the name. Its words can no longer be put back into the old
   // layout, so the page and add-form digests are not compared; the figures, compute's own output, still are, exactly as stored.)
   for (const name of Object.keys(was.plans)) assert.deepEqual(now.plans[name].netWorth, was.plans[name].netWorth, name);
 });
@@ -1507,7 +1507,7 @@ test("a private investment: none typed, under a year, all gone, a worth older th
   // the worth is of Jun 30, 2026; 10,000 went in on Aug 1, 2026
   const stale = PF.privateOf(fund([["2021-03-01", "in", 60000], ["2026-08-01", "in", 10000]], { balance: 80000, asOf: "2026-06-30" }), { today: TW });
   assert.equal(stale.staleAfter, "2026-08-01");
-  assert.equal(PF.staleLine(stale), "What it is worth is from Jun 30, 2026, before the money of Aug 1, 2026: tap it in the list above to update it, for a truer return.");
+  assert.equal(PF.staleLine(stale), "What it is worth is from Jun 30, 2026, before the money of Aug 1, 2026: update it with Edit, above, for a truer return.");
   assert.equal(PF.staleLine(early), "");
   // a flow with no day on the calendar, an unknown kind, or no amount is not read
   assert.equal(PF.flowsOf(fund([["2026-02-31", "in", 5], ["2026-01-01", "out", 5], ["2026-01-01", "in", 0], ["2026-01-02", "in", 5]])).length, 1);
@@ -1644,7 +1644,7 @@ test("the form: What it is shows only for Something else I own; gold asks the we
   assert.deepEqual([g.type, g.balance, g.asOf, g.metal], ["other_asset", 24000, TW, { kind: "gold", weight: 10, unit: "oz", price: 2400 }]);
   assert.ok(!("kindOf" in g) && !("weight" in g) && !("price" in g) && !("promised" in g) && !("private" in g), "the boxes never go on the account as typed");
   assert.deepEqual(P.notice(), ["Gold coins added: 10 ounces of gold at $2,400.00 an ounce, $24,000. Undo"]);
-  assert.match(P.text(), /Gold coins \$24,000 › Something else I own 10 ounces of gold at \$2,400\.00 an ounce, your price of 11\/16\/2026/);
+  assert.match(P.text(), /Gold coins Edit Delete Something else I own \$24,000 10 ounces of gold at \$2,400\.00 an ounce, your price of 11\/16\/2026/);
   // Undo: off the list
   P.button("Undo").click();
   assert.ok(!P.plan.accounts.some((a) => a.name === "Gold coins"));
@@ -1907,7 +1907,7 @@ test("the words: one sentence per case for the row, the box on Update, the green
   p.accounts.push({ id: "f", name: "Family land", type: "property", balance: 16000, share: 0.4, fullBalance: 40000 });
   assert.equal(sp(WK.lineOf(w("f"), dollarsW, p)), "Your 40% of $40,000: $16,000");
   p.accounts.push({ id: "j", name: "Tokyo savings", type: "savings", balance: 6700, currency: "JPY", fullBalance: 1000000 });
-  assert.equal(sp(WK.lineOf(w("j"), dollarsW, p)), "In Japanese yen: no rate on file. Tap the account in the list to type one.");
+  assert.equal(sp(WK.lineOf(w("j"), dollarsW, p)), "In Japanese yen: no rate on file. Tap Edit to type one.");
   p.currencyRates.JPY = { rate: 0.0067 };
   assert.equal(sp(WK.lineOf(w("j"), dollarsW, p)), "JPY 1,000,000 at $0.0067 = $6,700");
   assert.equal(sp(WK.lineOf(null, dollarsW, p)), null);
@@ -2003,12 +2003,12 @@ test("an account in euros: the box asks the balance in euros, the rate is asked 
   assert.deepEqual([a.balance, a.currency, a.fullBalance, "share" in a, "trust" in a], [12960, "EUR", 12000, false, false]);
   assert.deepEqual(P.plan.currencyRates, { EUR: { rate: 1.08, asOf: TW } }, "the rate, dated today (its day box left empty)");
   assert.equal(said(P), "Paris savings added. EUR 12,000 at $1.08 = $12,960.");
-  assert.match(nbsp(P.text()), /Paris savings \$12,960 › Savings or money market EUR 12,000 at \$1\.08 = \$12,960, rate of 11\/16\/2026/);
+  assert.match(nbsp(P.text()), /Paris savings Edit Delete Savings or money market \$12,960 EUR 12,000 at \$1\.08 = \$12,960, rate of 11\/16\/2026/);
   assert.equal(compute(P.plan).netWorth, 5000 + 12960, "every page reads the balance: $12,960");
   const how = P.part("worked");
   assert.ok(how && !how.open, "one quiet row, shut");
   assert.equal(how.dataset.kind, "how");
-  assert.match(nbsp(P.textOf(how)), /^How this is worked out 1 EUR = \$1\.08 › 1 euro = \$1\.08, your rate of 11\/16\/2026, for Paris savings\. Each balance in euros times the rate is what counts here\. To change a rate, tap one of its accounts in the list, or type it on Update all balances: every account in that currency moves with it in one save, and you can undo it\. Bank lines and investments in these accounts still count as dollars\. A rate that moves is not counted as a gain or a loss\.$/);
+  assert.match(nbsp(P.textOf(how)), /^How this is worked out 1 EUR = \$1\.08 › 1 euro = \$1\.08, your rate of 11\/16\/2026, for Paris savings\. Each balance in euros times the rate is what counts here\. To change a rate, tap Edit on one of its accounts, or type it on Update all balances: every account in that currency moves with it in one save, and you can undo it\. Bank lines and investments in these accounts still count as dollars\. A rate that moves is not counted as a gain or a loss\.$/);
   // Undo: off the list, and its rate with it
   P.button("Undo").click(); P.draw();   // (the shell draws again 50 ms after a change: the Undo's words are in by then)
   assert.ok(!P.plan.accounts.some((x) => x.name === "Paris savings"));
@@ -2090,7 +2090,7 @@ test("a trust as owner: spelled as the plan spells it, saved as shared (ownerId 
   const a = P.plan.accounts.find((x) => x.name === "Rental");
   assert.deepEqual([a.trust, a.ownerId, a.balance], ["Rivera Family Trust", "", 212000]);
   assert.equal(said(P), "Rental added. Owned by Rivera Family Trust: counted as joint money, not as Sam's or Ana's.");
-  assert.match(P.text(), /Rental \$212,000 › A home or land Owned by Rivera Family Trust/);
+  assert.match(P.text(), /Rental Edit Delete A home or land \$212,000 Owned by Rivera Family Trust/);
   assert.equal(a.ownerBeforeTrust, "p2", "whose it was is kept (critic F4)");
   const t = P.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.kind === "item" && P.textOf(e).startsWith("Rivera Family Trust"));
   assert.ok(t && !t.open, "a row named for the trust, shut");

@@ -39,10 +39,13 @@ function page(plan, query = {}) {
   P.rows = () => P.root.all().filter((e) => e.classList?.contains("nw-row"));
   P.row = (name) => P.rows().find((li) => textOf(li.querySelector(".rec-title")) === name);
   P.button = (t, within = P.root) => within.all().find((e) => e.tagName === "BUTTON" && textOf(e) === t);
+  // a phone row's own buttons, on its name line (the owner's choice, design log 2026-09-15: B)
+  P.edit = (name) => P.button("Edit", P.row(name).querySelector(".rec-actions"));
+  P.del = (name) => P.button("Delete", P.row(name).querySelector(".rec-actions"));
   return P.draw();
 }
 
-test("Net worth, first view: the figure, one sentence of what it is made of, the rest one quiet row; no Edit or Delete on a phone row", () => {
+test("Net worth, first view: the figure, one sentence of what it is made of, the rest one quiet row; Edit and Delete on every phone row", () => {
   assert.equal(ownOweWords({ assets: 395700, liabilities: 271400 }, money), "You own $395,700 and owe $271,400.");
   assert.equal(ownOweWords({ assets: 4200, liabilities: 0 }, money), "You own $4,200 and owe nothing.");
   assert.equal(ownOweWords({ assets: 0, liabilities: 900 }, money), "You own nothing on file yet and owe $900.");
@@ -53,13 +56,13 @@ test("Net worth, first view: the figure, one sentence of what it is made of, the
   assert.equal(more.dataset.part, "numbers"); assert.equal(more.hasAttribute("open"), false, "shut");
   assert.match(textOf(more.querySelector("summary")), /^2 more numbers/);
   const narrow = P.root.all().find((e) => e.tagName === "DIV" && String(e.className) === "only-narrow");
-  assert.equal(narrow.all().filter((e) => e.tagName === "BUTTON").length, 0, "a row is one tap: no buttons on it");
+  assert.equal(narrow.all().filter((e) => e.tagName === "BUTTON").length, 2 * P.rows().length, "two buttons a row, nothing else");
   assert.deepEqual(narrow.all().filter((e) => e.tagName === "H3").map(textOf), ["What you own", "What you owe"]);
   // the usual day said once; a row from another day says its own
   assert.equal(usualDate(["2026-11-11", "2026-11-11", "2026-10-01", null]), "2026-11-11");
   assert.equal(usualDate(["2026-11-11"]), null, "one row: no usual day");
-  assert.match(textOf(narrow), /^Balances as of 11\/11\/2026\. Tap one to change it\./);
-  assert.match(textOf(narrow), /Savings \$11,500 › Savings or money market as of 10\/1\/2026/);
+  assert.match(textOf(narrow), /^Balances as of 11\/11\/2026\. What you own/);
+  assert.match(textOf(narrow), /Savings Edit Delete Savings or money market \$11,500 as of 10\/1\/2026/);
   assert.doesNotMatch(textOf(P.row("Checking")), /as of/);
   // the way on: questions, never this page
   assert.match(P.text(), /More on this What do my debts cost\? › How long would my cash last\? › What could I be worth in ten years\? › Everything on one page, to print ›/);
@@ -77,16 +80,62 @@ test("Net worth: the cash figure is Cash on hand's own (one function, one figure
   assert.equal(cashLine({}, d, { ...fmt, today: () => T }, "USD").value, fmt.money(d.liquid, "USD"));
 });
 
-test("Net worth: a tapped row opens its own form right under it; Cancel puts the row back alone", () => {
+// The owner's choice of 2026-09-15 (design log, Pass 2 round 4, finding 1: B) and docs/OPTIONAL.md R9 row 10: every row of the
+// phone list keeps Edit and Delete in sight on its name line, never behind a tap on the row or inside a shut part.
+test("Net worth: every phone row, owned and owed, has its Edit and its Delete in sight on the name line, the amount under them", () => {
+  for (const plan of [household(), migrate(familyPlan(T))]) {
+    const P = page(plan);
+    const rows = P.rows();
+    assert.ok(rows.length >= 5, `${rows.length} rows`);
+    for (const li of rows) {
+      const name = textOf(li.querySelector(".rec-title"));
+      const head = li.childNodes[0];
+      assert.equal(String(head.className), "rec-head", `${name}: the name line first`);
+      const acts = head.childNodes.find((e) => e.classList?.contains("rec-actions"));
+      assert.ok(acts, `${name}: its buttons are on the name line`);
+      assert.equal(acts.closest("details"), null, `${name}: not inside a shut part`);
+      const [ed, del] = acts.childNodes;
+      assert.equal(textOf(ed), "Edit", `${name}: Edit`); assert.equal(String(ed.className), "secondary small");
+      assert.equal(textOf(del), "Delete", `${name}: Delete`); assert.equal(String(del.className), "danger small");
+      assert.ok(li.childNodes[1].querySelector(".rec-value"), `${name}: the amount on the second line`);
+      assert.equal(li.getAttribute("role"), null, `${name}: the row itself is not a button`);
+      assert.doesNotMatch(textOf(li), /›/, `${name}: no arrow`);
+    }
+    assert.deepEqual([...new Set(rows.map((li) => li.parentNode.dataset.group))], ["own", "owe"], "both groups");
+  }
+});
+
+test("Net worth: Delete then Undo leaves the plan exactly as before", () => {
+  for (const [plan, name] of [[household(), "Checking"], [household(), "Mortgage"], [migrate(familyPlan(T)), null]]) {
+    const P = page(plan);
+    const who = name ?? textOf(P.rows().at(-1).querySelector(".rec-title"));
+    const before = structuredClone(P.plan);
+    P.del(who).dispatch("click");
+    assert.deepEqual(P.asked, [], "no pop-up");
+    assert.equal(P.plan.accounts.length, before.accounts.length - 1, `${who} is off`);
+    P.button("Undo", P.root.all().find((e) => e.classList?.contains("nw-note"))).dispatch("click");
+    assert.deepEqual(P.plan, before, `${who}: the plan deep-equal to before`);
+  }
+});
+
+test("Net worth: Edit opens the row's own form right under it; Cancel puts the row back alone", () => {
   const P = page(household());
   const li = P.row("Checking");
-  li.dispatch("click");
+  P.edit("Checking").dispatch("click");
   const next = li.parentNode.childNodes[li.parentNode.childNodes.indexOf(li) + 1];
   assert.ok(next?.classList?.contains("rec-form"), "the form is the next item of the list");
   assert.ok(next.all().find((e) => e.getAttribute?.("name") === "balance"), "with the balance box");
-  assert.ok(P.button("Remove Checking", next), "and its Remove");
+  assert.equal(P.button("Remove Checking", next), undefined, "no second Remove in the form: Delete is on the row (one place for one action)");
   assert.equal(P.root.all().filter((e) => e.tagName === "FORM").length, 1, "one form open");
   P.button("Cancel", next).dispatch("click");
+  assert.equal(P.root.all().filter((e) => e.classList?.contains("rec-form")).length, 0);
+  // (the wide table keeps Edit alone, as the track drew it: its form, under the table row, keeps "Remove <name>")
+  const tr = P.root.all().find((e) => e.tagName === "TR" && /^Checking/.test(textOf(e)));
+  const tEdit = P.button("Edit", tr);
+  tEdit.dispatch("click", { currentTarget: tEdit });
+  const under = tr.parentNode.childNodes[tr.parentNode.childNodes.indexOf(tr) + 1];
+  assert.ok(under && P.button("Remove Checking", under), "the table row's form has its Remove");
+  P.button("Cancel", under).dispatch("click");
   assert.equal(P.root.all().filter((e) => e.classList?.contains("rec-form")).length, 0);
   // ?edit=<id> (another page sends here): the same form, under its row
   const Q = page(household(), { edit: "s" });
@@ -97,48 +146,49 @@ test("Net worth: a tapped row opens its own form right under it; Cancel puts the
 test("e3-P1: each row's form is named for its account, so typing left in one is kept for that account (core/place.js reads the name)", () => {
   const P = page(household());
   const formIn = (li) => li.parentNode.childNodes[li.parentNode.childNodes.indexOf(li) + 1];
-  P.row("Checking").dispatch("click");
+  P.edit("Checking").dispatch("click");
   const a = formIn(P.row("Checking")).all().find((e) => e.classList?.contains("nw-edit"));
   assert.equal(a?.getAttribute("aria-label"), "Change Checking", "the form's section names the account, as the old heading 'Edit Checking' did");
   assert.ok(a.all().some((e) => e.tagName === "FORM"), "the form sits in that section");
   assert.equal(a.all().filter((e) => /^H[1-4]$/.test(e.tagName)).length, 0, "no heading inside that would name it otherwise");
-  P.row("Savings").dispatch("click");
+  P.edit("Savings").dispatch("click");
   const b = formIn(P.row("Savings")).all().find((e) => e.classList?.contains("nw-edit"));
   assert.equal(b?.getAttribute("aria-label"), "Change Savings", "another row: another name, so the two forms are never the same form");
   assert.equal(P.root.all().filter((e) => e.tagName === "FORM").length, 1, "still one form open");
 });
 
-test("e3-P13/G6: a second tap on the open row shuts it, and the row says whether it is open", () => {
+test("e3-P13/G6: a second tap on Edit shuts the form, and Edit says whether it is open; a tap on the row itself opens nothing", () => {
   const P = page(household());
-  const li = P.row("Checking");
-  assert.equal(li.getAttribute("aria-expanded"), "false");
+  const li = P.row("Checking"), ed = P.edit("Checking");
   li.dispatch("click");
-  assert.equal(li.getAttribute("aria-expanded"), "true");
+  assert.equal(P.root.all().filter((e) => e.classList?.contains("rec-form")).length, 0, "the row is not a button");
+  assert.equal(ed.getAttribute("aria-expanded"), "false");
+  ed.dispatch("click");
+  assert.equal(ed.getAttribute("aria-expanded"), "true");
   assert.equal(P.root.all().filter((e) => e.classList?.contains("rec-form")).length, 1);
-  li.dispatch("click");
+  ed.dispatch("click");
   assert.equal(P.root.all().filter((e) => e.classList?.contains("rec-form")).length, 0, "shut again");
-  assert.equal(li.getAttribute("aria-expanded"), "false");
+  assert.equal(ed.getAttribute("aria-expanded"), "false");
   assert.equal(P.saved.length, 0, "opening or closing never changes the plan");
 });
 
 test("e3-P10: a row's save says the new net worth when it moved", () => {
   const P = page(household());
-  P.row("House").dispatch("click");
+  P.edit("House").dispatch("click");
   const box = (n) => P.root.all().find((e) => e.getAttribute?.("name") === n && e.closest?.(".rec-form"));
   box("balance").value = "395,000";
   P.root.all().find((e) => e.tagName === "FORM" && e.closest?.(".rec-form")).dispatch("submit");
   assert.equal(P.plan.accounts.find((a) => a.id === "h").balance, 395000);
   assert.match(P.text(), /House saved\. Your net worth is now \$139,300\./);
   // a save that moves nothing says only that it is saved
-  P.row("Checking").dispatch("click");
+  P.edit("Checking").dispatch("click");
   P.root.all().find((e) => e.tagName === "FORM" && e.closest?.(".rec-form")).dispatch("submit");
   assert.match(P.text(), /Checking saved\.(?! Your net worth)/);
 });
 
-test("Net worth: Remove takes the account off at once, says so where it stood with Undo, and Undo puts it back", () => {
+test("Net worth: Delete takes the account off at once, says so where it stood with Undo, and Undo puts it back", () => {
   const P = page(household());
-  P.row("Checking").dispatch("click");
-  P.button("Remove Checking").dispatch("click");
+  P.del("Checking").dispatch("click");
   assert.deepEqual(P.asked, [], "no pop-up");
   assert.equal(P.saved.length, 1);
   assert.equal(P.plan.accounts.some((a) => a.id === "c"), false);
@@ -150,8 +200,7 @@ test("Net worth: Remove takes the account off at once, says so where it stood wi
   assert.equal(P.plan.accounts.find((a) => a.id === "c")?.balance, 4200, "back, as it was");
   assert.match(P.text(), /Checking is back\./);
   // the first row of a group: its line goes first in that group
-  P.row("Mortgage").dispatch("click");
-  P.button("Remove Mortgage").dispatch("click");
+  P.del("Mortgage").dispatch("click");
   const ul = P.root.all().find((e) => e.dataset?.group === "owe");
   assert.match(textOf(ul.childNodes[0]), /^Mortgage removed\./);
 });
@@ -326,8 +375,7 @@ test("e3-P8: the green line with Undo is itself the list's item (no wrapper of t
   const isLine = (li) => li?.tagName === "LI" && li.classList.contains("notice") && li.classList.contains("ok") && li.all().some((e) => e.tagName === "BUTTON" && textOf(e) === "Undo");
   // Net worth
   const P = page(household());
-  P.row("Checking").dispatch("click");
-  P.button("Remove Checking").dispatch("click");
+  P.del("Checking").dispatch("click");
   const nw = P.root.all().find((e) => e.classList?.contains("nw-note"));
   assert.ok(isLine(nw), "Net worth: the <li> is the green line");
   assert.equal(nw.parentNode.dataset.group, "own", "a child of the list itself");

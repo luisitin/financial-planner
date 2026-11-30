@@ -104,7 +104,7 @@ test("with no one-figure mark, every figure and both pages are what they were be
       // form, "a month"; tests/uc-c2-your-month.test.mjs pins them. Every figure, Income's own included, is still compared here)
       if (k === "incomePage") { pagesSkipped++; continue; }
       // (usability batch ue, track e3, 2026-11-30: the Net worth page was redrawn on purpose: the answer and one sentence first,
-      // the rows in What you own / What you owe, Remove inside the row's form; tests/ue-e3-own.test.mjs pins it. Its drawn text
+      // the rows in What you own / What you owe with Edit and Delete on each name line; tests/ue-e3-own.test.mjs pins it. Its drawn text
       // is left out like Income's; Net worth's own compute ("netWorth") and every other figure are still compared here)
       if (k === "netWorthPage") { nwPages++; continue; }
       assert.equal(now[name][k], was[name][k], `${name}: ${k}`);

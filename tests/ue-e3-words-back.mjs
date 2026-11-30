@@ -6,7 +6,7 @@
 //     "Personal / auto loan"). This puts each plain name back to its label.
 //   - p3-nw-delete-no-undo: Account detail's style gained one rule for the green line that stands where a removed balance was
 //     (".ac-root .ac-note { ... }"); the rule is taken out of the drawn text (a style is not words a person reads).
-// Net worth's own page was redrawn on purpose (the answer first, rows in two groups, Remove inside the row's form): no words-back
+// Net worth's own page was redrawn on purpose (the answer first, rows in two groups with Edit and Delete on each name line, the amount under it): no words-back
 // can rebuild that layout, so those tests leave its drawn text out and keep its compute in (see each test's comment).
 import { ACCOUNT_TYPES } from "../modules/balance/net-worth/compute.js";
 

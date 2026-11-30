@@ -131,7 +131,7 @@ export function privateSentence(r, money = dollars, monthYear = monthYearOf) {
   return `${lead}: ${parts} now, ${times(r.multiple)} what you put in.`;
 }
 /** Under it when its worth is older than money that moved since (empty otherwise). */
-export const staleLine = (r, day = shortDay) => (r.staleAfter ? `What it is worth is from ${day(r.worthOn)}, before the money of ${day(r.staleAfter)}: tap it in the list above to update it, for a truer return.` : "");
+export const staleLine = (r, day = shortDay) => (r.staleAfter ? `What it is worth is from ${day(r.worthOn)}, before the money of ${day(r.staleAfter)}: update it with Edit, above, for a truer return.` : "");
 /** The money to keep ready (empty when nothing is promised). */
 export const keepReadyLine = (r, money = dollars) => (r.promised > 0 ? `${r.name} can still ask you for ${money(r.promised)}: keep that much ready, in cash or something easy to sell.` : "");
 /** Above the investments when two or more have something promised (empty otherwise). */

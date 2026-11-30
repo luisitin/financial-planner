@@ -199,22 +199,31 @@ for core/place.js, so the save does not forget its typing). Reported in the buil
   beside "Your earlier plan"; a Remove keeps the row open on the redraw (R17). The line by the figure shows them.
 - No compute output changes (no compute.js in the change).
 
-## The answer first, rows you tap, Remove with Undo (batch ue, track e3, 2026-11-29)
+## The answer first, Edit opens under the row, Delete with Undo (batch ue, track e3, 2026-11-29)
 - First view (p3-nw-first-view): the figure with its change and line, one sentence "You own $572,700 and owe $285,600."
   (`ownOweWords`), and one quiet row "2 more numbers": the cash you can use today, read from Cash on hand's own compute
   (`cashLine`: balance/liquidity's `now`, its months of the bills you have to pay and what is set aside for goals, so the two
   pages say one figure, p3-months-disagree), and Invested for later. No figure is worked out here.
-- The list is "Your accounts", in two groups "What you own" / "What you owe"; a row is the name and the amount on the first line,
-  the kind under it, and a date only when it is not the list's usual one (`usualDate`), said once: "Balances as of 11/11/2026.
-  Tap one to change it." No Edit or Delete on a row.
-- Tap a row (p3-nw-edit-jump): its own form opens right under it (ui.openUnder), with "Remove <name>" under the form. ?edit=<id>
-  opens it the same way. The desktop table keeps an Edit button that opens the form under its table row.
-- Remove (p3-nw-delete-no-undo): no pop-up; the account goes at once and the green line "Chase checking removed." stands where
+- The list is "Your accounts", in two groups "What you own" / "What you owe". A phone row keeps the owner's choice of
+  2026-09-15 (docs/DESIGN_LOG.md, Pass 2 round 4, finding 1: B; docs/OPTIONAL.md R9 row 10): the name with two small buttons on
+  its first line, Edit ("secondary small") and Delete ("danger small"), 44 px tall with narrow padding, a long name wrapping
+  beside them; the kind and the amount on the second line; a date only when it is not the list's usual one (`usualDate`), said
+  once above the groups: "Balances as of 11/11/2026." The row itself is not a button and has no "›": the two buttons are the
+  only ways in, so a thumb scrolling the list opens nothing, and a tap on a button never also does something to the row.
+- Edit (p3-nw-edit-jump): the account's own form opens right under its row (ui.openUnder), named for it ("Change Chase
+  checking"); a second Edit shuts it, and Edit's aria-expanded says which. ?edit=<id> opens it the same way. There is no
+  Remove inside a phone row's form: Delete on the row is the one place for it. The desktop table keeps Edit alone, as before;
+  its form, under the table row, keeps "Remove <name>" (the table's only way to remove).
+- Delete (p3-nw-delete-no-undo): no pop-up; the account goes at once and the green line "Chase checking removed." stands where
   the row was (under the row above it, or first in its group) with Undo ("Chase checking is back."). A saved total's Remove is the
   same ("The totals of 1/1/2026 are removed. Your accounts are not changed." / "... are back.").
 - "More on this" at the foot: "What do my debts cost?", "How long would my cash last?", "What could I be worth in ten years?",
   "Everything on one page, to print".
-- Tests: tests/ue-e3-own.test.mjs; module.test.mjs's special-invariance test now compares the stored compute digests only (the
+- Row height, the invented family on a 390 px phone (a one-line name): 67 px when a row was one tap with the amount on its
+  name line, 92 px with Edit and Delete on the name line (Largest text: 79 px and 98 px). Tapping the row instead waits for
+  the owner (A in the 2026-09-15 entry); until then B stays.
+- Tests: tests/ue-e3-own.test.mjs (every phone row has Edit and Delete in sight on its name line; Delete then Undo leaves the
+  plan deep-equal to before); module.test.mjs's special-invariance test now compares the stored compute digests only (the
   page was redrawn on purpose; see the comment there).
 
 ## Ideas / not yet

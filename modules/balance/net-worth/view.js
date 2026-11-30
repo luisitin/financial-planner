@@ -276,7 +276,9 @@ export function render(root, ctx) {
   let placing = false;
   let closeEdit = null;          // takes away the form open under a row
   const rowEls = new Map();      // account id -> its record on a phone (the form opens under it; a removed row's green line goes after the one above)
-  // host: the add form's place under the list, or the holder under a tapped row (ui.openUnder) for that account's own form
+  const editBtns = new Map();    // account id -> that record's Edit button (it says whether the form under the row is open)
+  let underTable = false;        // the open form is under a row of the wide table (no Delete on that row: Remove is in the form)
+  // host: the add form's place under the list, or the holder under a row whose Edit was tapped (ui.openUnder), for that account's own form
   const drawForm = (host = formHost) => {
     if (host === formHost) host.innerHTML = "";
     const n = said("form");
@@ -351,7 +353,7 @@ export function render(root, ctx) {
       const unmark = !was ? sectionsOf(plan).find((s) => s.mode === "one" && s.key === sectionKey({ ...v, ownerId: v.ownerId ?? "" })) : null;
       const relisted = unmark ? ` ${addWords(unmark.name)}` : "";
       const specialText = kindWords(v, was, kp, labelled);
-      pending = { card: "form", ...(was ? { at: was.id, worthWas: d.netWorth } : {}), links, text: specialText ? specialText : !was ? (v.later ? `${v.name} added at ${fmt.money(0, cur)} for now. When you know its balance, tap it in the list to type it.${labelled}${relisted}` : `${v.name} added.${ours}${labelled}${relisted}`) : typo ? `${v.name || was.name} corrected to ${fmt.money(Math.abs(Number(v.balance)), cur)}, with its history: no fall is shown.${labelled}` : `${v.name || was.name} saved.${ours}${labelled}` };
+      pending = { card: "form", ...(was ? { at: was.id, worthWas: d.netWorth } : {}), links, text: specialText ? specialText : !was ? (v.later ? `${v.name} added at ${fmt.money(0, cur)} for now. When you know its balance, tap Edit beside it here.${labelled}${relisted}` : `${v.name} added.${ours}${labelled}${relisted}`) : typo ? `${v.name || was.name} corrected to ${fmt.money(Math.abs(Number(v.balance)), cur)}, with its history: no fall is shown.${labelled}` : `${v.name || was.name} saved.${ours}${labelled}` };
       const setLabels = (acc) => { if (!acc || labelsNow === null) return; if (labelsNow.length) acc.labels = labelsNow; else delete acc.labels; };
       // a mortgage balance of ours saved here becomes the person's: the tax and insurance its payment was read with stay in that
       // payment, so the payoff date does not jump (home.js escrowKept; fix round 1, 2026-11-11)
@@ -493,7 +495,9 @@ export function render(root, ctx) {
     }, { submitLabel: editing ? "Save changes" : asked && w !== WORDS.asset ? w.submit : "Add account", resetAfter: !editing, onCancel: editing ? () => { const c = closeEdit; closeEdit = null; editing = null; c?.(); } : !empty ? () => { editing = null; showForm = false; drawForm(); } : null });
     host.append(theForm);
     // the row's own Remove, under its form (p3-nw-delete-no-undo): at once, with Undo in the green line where the row stood
-    if (editing) { const a = editing; host.append(ui.h("p", { style: { marginTop: "12px" } }, ui.button(`Remove ${a.name || "this account"}`, () => removeAccount(a), { class: "danger" }))); }
+    // (a phone row has Delete on its own name line, design log 2026-09-15: one place for one action, so Remove is here only
+    // under a row of the wide table, which has Edit alone)
+    if (editing && underTable) { const a = editing; host.append(ui.h("p", { style: { marginTop: "12px" } }, ui.button(`Remove ${a.name || "this account"}`, () => removeAccount(a), { class: "danger" }))); }
     if (askLabels) labelPicks(ui, theForm, known);
     // another kind picked under Type: the boxes' words follow it
     const typeSel = host.querySelector('select[name="type"]');
@@ -704,7 +708,7 @@ export function render(root, ctx) {
     return `${name} saved.${kp.private.promised ? ` Still promised: ${fmt.money(kp.private.promised, cur)}.` : ""}${labelled}`;
   }
   // a row's own form opens under the row (p3-nw-edit-jump), one at a time; the add form folds while it is open
-  // A second tap on the open row shuts it again (e3-P13); its chevron turns while it is open.
+  // A second tap on the row's Edit shuts it again (e3-P13); the Edit button says whether it is open (aria-expanded).
   const edit = (a, rowEl) => {
     const again = editing?.id === a.id && closeEdit;
     const c = closeEdit; closeEdit = null; editing = null; c?.();
@@ -713,7 +717,9 @@ export function render(root, ctx) {
     const at = rowEl ?? rowEls.get(a.id);
     if (!at?.parentNode) return;
     editing = a;
-    const opened = (shut) => { at.setAttribute?.("aria-expanded", "true"); closeEdit = () => { at.setAttribute?.("aria-expanded", "false"); shut(); }; };
+    underTable = /^tr$/i.test(at.tagName ?? "");
+    const btn = underTable ? null : editBtns.get(a.id);
+    const opened = (shut) => { btn?.setAttribute?.("aria-expanded", "true"); closeEdit = () => { btn?.setAttribute?.("aria-expanded", "false"); shut(); }; };
     if (at.parentElement) { opened(ui.openUnder(at, (holder) => drawForm(holder))); return; }
     // (a page drawn without a browser, the view tests: the same holder, put in by hand)
     const holder = ui.h(/^li$/i.test(at.tagName ?? "") ? "li" : "div", { class: "rec-form" });
@@ -778,26 +784,31 @@ export function render(root, ctx) {
     // (its form opens under the table row; Remove is inside it, with Undo)
     { key: "actions", label: "", render: (a) => ui.button("Edit", (e) => edit(a, e?.currentTarget?.closest?.("tr")), { class: "secondary small" }) },
   ], rows, { empty: "No accounts yet. Add your first one below." }));
-  // Phone record (p3-nw-first-view): one tap opens its form under it; the name and the amount on the first line, the kind under
-  // it, and a date only when it is not the list's usual one (said once under the heading). Owned and owed apart.
+  // Phone record: the name with Edit and Delete on the first line, the kind and the amount on the second (the owner's choice,
+  // design log 2026-09-15, Pass 2 round 4: B, both buttons kept, small, on the name line; docs/OPTIONAL.md R9 row 10). The
+  // row itself is not a button: the two buttons are the only ways in, so a thumb that scrolls the list opens nothing. Edit
+  // opens the row's form under it (a second Edit shuts it); Delete takes it off at once with Undo where it stood
+  // (p3-nw-edit-jump, p3-nw-delete-no-undo). A date only when it is not the list's usual one (said once under the heading).
+  // Owned and owed apart.
   const usual = usualDate(rows.filter((a) => !guessed(a)).map((a) => a.asOf));
-  const rowSub = (a) => guessed(a) ? "Our guess for now. Tap to type the real one." : kindLine(a) ?? (oneLine(a) ? `${oneLine(a)}${a.asOf ? `, as of ${fmt.date(a.asOf)}` : ""}` : a.asOf && a.asOf !== usual ? `as of ${fmt.date(a.asOf)}` : "");
+  const rowSub = (a) => guessed(a) ? "Our guess for now. Tap Edit to type the real one." : kindLine(a) ?? (oneLine(a) ? `${oneLine(a)}${a.asOf ? `, as of ${fmt.date(a.asOf)}` : ""}` : a.asOf && a.asOf !== usual ? `as of ${fmt.date(a.asOf)}` : "");
   const record = (a) => {
-    const li = ui.h("li", { role: "button", tabindex: "0", class: "nw-row", "aria-expanded": "false", "aria-label": `${a.name}, ${typeLabel(a)}: change or remove`,
-      onClick: (e) => { if (e?.target?.closest?.("a, button")) return; edit(a, li); },
-      onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); edit(a, li); } } },
-      ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, a.name), ui.h("span", { class: "rec-value" }, balance(a), ui.h("span", { class: "nw-chev", "aria-hidden": "true" }, " \u203a"))),
-      ui.h("div", { class: "rec-sub" }, [typeLabel(a), a.institution].filter(Boolean).join(" \u00b7 ")),
+    const name = a.name || "this account";
+    const editBtn = ui.button("Edit", () => edit(a, li), { class: "secondary small", "aria-expanded": "false", "aria-label": `Edit ${name}` });
+    const li = ui.h("li", { class: "nw-row" },
+      ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, a.name),
+        ui.h("span", { class: "rec-actions" }, editBtn, ui.button("Delete", () => removeAccount(a), { class: "danger small", "aria-label": `Delete ${name}` }))),
+      ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-sub" }, [typeLabel(a), a.institution].filter(Boolean).join(" \u00b7 ")), ui.h("span", { class: "rec-value" }, balance(a))),
       rowSub(a) || pills(a).length ? ui.h("div", { class: "rec-sub" }, rowSub(a), ...pills(a)) : null,
       callsLine(a) ? ui.h("div", { class: "rec-sub" }, callsLine(a)) : null,
       ...workedLines(a).map((l) => ui.h("div", { class: "rec-sub" }, l)));
-    rowEls.set(a.id, li);
+    rowEls.set(a.id, li); editBtns.set(a.id, editBtn);
     return li;
   };
   const owned = rows.filter((a) => !isLiability(a.type)), owedRows = rows.filter((a) => isLiability(a.type));
   const group = (title, list, key) => (list.length ? [ui.h("h3", { class: "nw-group" }, title), ui.h("ul", { class: "records", dataset: { group: key } }, list.map(record))] : []);
   const records = ui.h("div", { class: "only-narrow" },
-    usual && rows.length > 1 ? ui.h("p", { class: "muted small", style: { margin: "0" } }, `Balances as of ${fmt.date(usual)}. Tap one to change it.`) : ui.h("p", { class: "muted small", style: { margin: "0" } }, "Tap one to change it."),
+    usual && rows.length > 1 ? ui.h("p", { class: "muted small", style: { margin: "0" } }, `Balances as of ${fmt.date(usual)}.`) : null,
     ...group("What you own", owned, "own"), ...group("What you owe", owedRows, "owe"));
   // the green line of a save or a removal goes where the row is (or stood): under the row above it, or first in its group
   const listNote = pending?.card === "list" ? pending : null;
@@ -1078,7 +1089,7 @@ export function render(root, ctx) {
   // the way on: the pages next to this one, each the question it answers (p3-nw-first-view)
   const more = empty ? null : links(ctx, NEXT.filter((r) => !ctx.modules?.get || !!ctx.modules.get(r.href.slice(2))));
   if (more) root.append(more);
-  root.append(ui.h("style", {}, "[data-page='balance/net-worth'] .nw-row { cursor: pointer; } [data-page='balance/net-worth'] .nw-chev { color: var(--muted); display: inline-block; transition: transform 0.15s; } [data-page='balance/net-worth'] .nw-row[aria-expanded='true'] .nw-chev { transform: rotate(90deg); } [data-page='balance/net-worth'] h3.nw-group { margin: 16px 0 0; font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); } [data-page='balance/net-worth'] .records li.nw-note { border: 1px solid var(--ok); padding: 12px 14px; margin: 8px 0; }"));
+  root.append(ui.h("style", {}, "[data-page='balance/net-worth'] h3.nw-group { margin: 16px 0 0; font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); } [data-page='balance/net-worth'] .records li.nw-note { border: 1px solid var(--ok); padding: 12px 14px; margin: 8px 0; }"));
   // the check-in's "save today's totals" step (#/balance/net-worth?at=history, MR-5): the Over time card in view, once per address
   if (fresh && q.at === "history" && !asked && !editing && overTime) overTime.scrollIntoView({ block: "start" });
   // a total saved on a bad day (a balance mistyped then) can be taken out; the accounts themselves are not touched
