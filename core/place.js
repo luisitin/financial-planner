@@ -7,6 +7,7 @@
 // method or property off a form element (a box named `contains` or `target` shadows it): use the helpers below.
 import { parse, hashOf, router } from "./router.js";
 import { readAmount } from "./format.js";
+import { SAVES, KEPT } from "./shell-words.js";
 
 // ---------------------------------------------------------------- pure rules (tests/place.test.mjs)
 export const DAY = 24 * 3600 * 1000;
@@ -496,22 +497,31 @@ let covered = null;   // { key, ks: Set of box keys, mark }
  * leftover y2 (f), 2026-11-16: after every entry of a note was added, the note came back in the box with "Not saved yet"). */
 let cleared = null;   // { key, ks: Set of box keys, mark }
 // ---------------------------------------------------------------- cues: "Not saved yet"
-function undoBtn(run) { const b = document.createElement("button"); b.type = "button"; b.className = "place-undo"; b.dataset.place = "undo"; b.textContent = "Undo my typing"; b.addEventListener("click", run); return b; }
+function undoBtn(run, words = KEPT.undo) { const b = document.createElement("button"); b.type = "button"; b.className = "place-undo"; b.dataset.place = "undo"; b.textContent = words; b.addEventListener("click", run); return b; }
+/** p4-notsaved-no-save (2026-11-26): typing put back on a page where nothing can be saved (a what-if: the Mortgage page's extra
+ * a month, Refinance's offer while it is only compared) is not "Not saved yet": there is no Save to press. Such a box or form
+ * says "Still here from last time." with "Clear it". A form saves when its own button's words do (shell-words SAVES: Add,
+ * Save, Update...); a box in no form saves when a button of its card does. */
+const savesBy = (b) => SAVES.test(textOf(b).replace(/^[\s+]+/, "").trim());
+const formSaves = (f) => { const b = submitOf(f); return !b || savesBy(b); };
+const boxSaves = (c) => { const card = up(c, ".card, section") ?? pageRoot(); return !card || $$(card, "button, input[type=submit]").some((b) => attr(b, "data-place") !== "undo" && savesBy(b)); };
 function cueBox(c, undo) {
   const host = up(c, "label") ?? parentOf(c);
   if (!host || $1(host, ":scope > .place-cue")) return;
-  const s = document.createElement("small"); s.className = "help place-cue"; s.dataset.place = "cue"; s.textContent = "Not saved yet";
+  const keeps = undo ? boxSaves(c) : !c.form || formSaves(c.form);
+  const s = document.createElement("small"); s.className = "help place-cue"; s.dataset.place = "cue"; s.textContent = keeps ? KEPT.cue : KEPT.here;
   if (undo) {   // a box in no form (a note, a what-if box): its own way to put back what the page showed
-    s.className = "help place-hint place-cue"; s.textContent = "Not saved yet. ";
-    s.append(undoBtn(() => { quietly(() => { if (base.has(c)) { setVal(c, base.get(c)); c.dispatchEvent(new Event("input", { bubbles: true })); } }); s.remove(); remember(); dirty.delete(c); }));
+    s.className = "help place-hint place-cue"; s.textContent = `${keeps ? `${KEPT.cue}.` : KEPT.here} `;
+    s.append(undoBtn(() => { quietly(() => { if (base.has(c)) { setVal(c, base.get(c)); c.dispatchEvent(new Event("input", { bubbles: true })); } }); s.remove(); remember(); dirty.delete(c); }, keeps ? KEPT.undo : KEPT.clear));
   }
   Element.prototype.append.call(host, s);
 }
 function hint(f) {
   if ($1(f, "[data-place=hint]")) return;
   const host = $1(f, ".form-actions") ?? f;
-  const s = document.createElement("small"); s.className = "help place-hint"; s.dataset.place = "hint"; s.textContent = "Not saved yet. ";
-  s.append(undoBtn(() => undoTyping(f))); Element.prototype.append.call(host, s);
+  const keeps = formSaves(f);
+  const s = document.createElement("small"); s.className = "help place-hint"; s.dataset.place = "hint"; s.textContent = `${keeps ? `${KEPT.cue}.` : KEPT.here} `;
+  s.append(undoBtn(() => undoTyping(f), keeps ? KEPT.undo : KEPT.clear)); Element.prototype.append.call(host, s);
 }
 const quietly = (fn) => { restoring = true; try { fn(); } finally { restoring = false; } };
 const fire = (c) => { c.dispatchEvent(new Event("input", { bubbles: true })); if (c.tagName === "SELECT" || c.type === "checkbox" || c.type === "radio") c.dispatchEvent(new Event("change", { bubbles: true })); };

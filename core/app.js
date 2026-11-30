@@ -14,7 +14,7 @@ import { router } from "./router.js";
 import { features } from "./features.js";
 import * as ui from "./ui/dom.js";
 import * as fmt from "./format.js";
-import { matchScore, closeShare, cleanQuery, words as queryWords, hasWords, bestMatches } from "./search.js";
+import { matchScore, closeShare, cleanQuery, words as queryWords, hasWords, bestMatches, twinWords } from "./search.js";
 import { install as installTaps } from "./taps.js";
 import { missing, fixCase } from "./address.js";
 import { estimate, settle, mergeEstimators, guessesTouching } from "./estimate/index.js";
@@ -118,8 +118,11 @@ function buildNav(filter) {
   const q = filter.trim().toLowerCase();
 
   // a row picked in the menu (data-via): it takes the open menu's place in the history (core/router.js)
+  // two offered pages with one title (Emergency fund) say after it what each is (b2-G3): never two rows that read the same
+  const offeredNow = [...modules.values()].filter((m) => isReady(m) && features.enabled(m) && isShown(m));
+  const twin = (m) => { const w = twinWords(m, offeredNow, (x) => GROUPS.find((g) => g.id === x.group)?.title ?? ""); return w ? ui.h("span", { class: "muted" }, ` · ${w}`) : null; };
   const link = (m, extraClass = "") => ui.h("a", { href: `#/${m.group}/${m.id}`, class: `nav-link${isReady(m) ? "" : " planned"}${extraClass}`, dataset: { key: `${m.group}/${m.id}`, via: "menu" } },
-    extraClass ? ui.h("span", { class: "ic" }, m.icon ?? "") : null, ui.h("span", {}, m.title), isReady(m) ? null : ui.h("span", { class: "soon" }, "soon"));
+    extraClass ? ui.h("span", { class: "ic" }, m.icon ?? "") : null, ui.h("span", {}, m.title, twin(m)), isReady(m) ? null : ui.h("span", { class: "soon" }, "soon"));
 
   // Search ranking (design log 2026-09-15): page name hit = 0, topic name hit = 1,
   // description-only hit = 2. Topics are ordered by their best hit, pages inside a topic too.

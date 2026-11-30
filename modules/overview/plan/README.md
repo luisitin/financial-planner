@@ -28,7 +28,7 @@ Each row's figure and words come from the function the result page uses for its 
 | Your retirement | retirement/projection | `answerFor("retire")` (headline, line, verdict, shortAge); `standing().retireGuessed` |
 | What would help | scenarios/goal-seek | no figure: goal seek is heavy and stays on its own page |
 | Where to take money from | retirement/withdrawal-strategy | `firstYear()` |
-| The yearly amount the law requires | retirement/rmd | `thisYear()` |
+| Required withdrawals | retirement/rmd | `thisYear()` |
 | Your goals | goals/goals | goals compute and `goalsBehind`, worded by `goalsWords` (words.js) |
 | The home you can afford | goals/house | `maxPrice` |
 | College costs | goals/education | the children's totals |

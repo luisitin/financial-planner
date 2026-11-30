@@ -36,6 +36,21 @@ export function normalize(s) {
 export const STOPWORDS = new Set(["a", "an", "the", "of", "to", "in", "on", "for", "and", "or", "is", "are", "am", "be", "do", "does", "did", "have", "has", "had", "can", "could", "should", "would", "will", "what", "which", "where", "when", "how", "much", "many", "you", "your", "yours", "yourself", "it", "its", "this", "that", "there", "with", "about", "from", "page", "pages", "see", "show", "find", "look", "at", "up", "all", "get", "my", "me", "i"]);
 export const words = (s) => normalize(s).split(" ").filter((w) => w && !STOPWORDS.has(w));
 
+/**
+ * Two pages share a title ("Emergency fund": how long your cash lasts, and the fund you are saving up): the menu says after
+ * each what it is, in a few words taken from its own purpose (b2-G3, 2026-11-26). A page not named here that shares its title
+ * with another offered page is told apart by its topic.
+ */
+export const TWINS = { "balance/liquidity": "how long it lasts", "goals/emergency-fund": "your goal" };
+/** The few words after a page's title in a list where another offered page has the same title, else "". `pages`: the
+ * offered pages ({ group, id, title }); `topicTitle(m)`: the topic's name. */
+export function twinWords(m, pages = [], topicTitle = () => "") {
+  if (!m) return "";
+  const same = pages.filter((x) => x && x !== m && x.title === m.title && `${x.group}/${x.id}` !== `${m.group}/${m.id}`);
+  if (!same.length) return "";
+  return TWINS[`${m.group}/${m.id}`] ?? String(topicTitle(m) ?? "").toLowerCase();
+}
+
 /** The phrases people use for a page, beyond its name and its manifest's aliases (page key -> phrases). */
 export const PLAIN = {
   "balance/liquidity": ["emergency fund", "safety cushion", "cushion", "cash I can reach", "how long could we last", "lose my job", "job loss", "laid off"],
@@ -70,7 +85,7 @@ export const PLAIN = {
   "taxes/estimated": ["set aside for taxes", "set aside for tax", "tax savings", "save for taxes", "how much tax to save", "put aside for taxes", "taxes self employed", "pay my taxes myself"],
   "career/side-income": ["set aside for taxes", "uneven income", "income goes up and down", "count on"],
   "retirement/withdrawal-strategy": ["where to take money from", "how much to take out", "how much can we spend in retirement", "safe withdrawal", "4% rule", "withdraw from savings"],
-  "retirement/rmd": ["the yearly amount the law requires", "required withdrawal", "required minimum distribution", "rmd", "must take out"],
+  "retirement/rmd": ["required withdrawals", "required withdrawal", "the yearly amount the law requires", "required minimum distribution", "rmd", "must take out"],
   "overview/monthly-review": ["monthly check in", "check in", "once a month", "review the month", "monthly routine"],
   "overview/alerts": ["what is wrong", "needs attention", "anything to fix", "what needs fixing"],
   "overview/health-score": ["how healthy", "financial health", "grade my finances", "score"],

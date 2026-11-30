@@ -3545,10 +3545,12 @@ const HB_PATH_LINE_WAS = "A few easy questions, then a quick look at each step. 
 const HB_PATH_LINE_NOW = "A few easy questions, then a quick look at each step.";
 const hbStartBack = (d) => (d?.featured?.line === HB_PATH_LINE_NOW ? { ...d, featured: { ...d.featured, line: HB_PATH_LINE_WAS } } : d);
 // The words track b3 changed on purpose (j1-words 1, 2026-11-26), put back before the digest so every other byte is still checked
-const oldWords = (v) => (v && typeof v === "object" ? JSON.parse(JSON.stringify(v)
+// and the words track ud/d1 changed (tests/ud-d1-words-back.mjs: the required withdrawal step's name, the debt guide's first step)
+const { d1WordsBack } = await import("../../../tests/ud-d1-words-back.mjs");
+const oldWords = (v) => (v && typeof v === "object" ? d1WordsBack(JSON.parse(JSON.stringify(v)
   .replace(/Ask if your employers add money when you save for retirement/g, "Check if your jobs match retirement saving")
   .replace(/Ask if your employer adds money when you save for retirement/g, "Check if your job matches retirement saving")
-  .replace(/Ask if ([^"]+?)'s employer adds money when \1 saves for retirement/g, "Check if $1's job matches retirement saving")) : v);
+  .replace(/Ask if ([^"]+?)'s employer adds money when \1 saves for retirement/g, "Check if $1's job matches retirement saving"))) : v);
 test("hb1 invariance: the done screen's compute, standing(), the tile's words and Get started's compute are c5057c0's over every invented household", async () => {
   const crypto = await import("node:crypto");
   const { compute: start } = await import("../start/compute.js");

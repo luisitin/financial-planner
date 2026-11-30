@@ -115,6 +115,9 @@ export function droppedWords(f) {
   const what = row ?? f.box;
   return what ? `Dropped. ${what} stays as it was.` : "Dropped. Nothing was changed.";
 }
+/** core/place.js: typing put back after a reload or Back. On a form or card that saves: "Not saved yet." and "Undo my typing";
+ * where nothing can be saved (a what-if: p4-notsaved-no-save): "Still here from last time." and "Clear it". */
+export const KEPT = Object.freeze({ cue: "Not saved yet", undo: "Undo my typing", here: "Still here from last time.", clear: "Clear it" });
 /** The two ways on from that line. */
 export const UNSAVED_WAYS = Object.freeze({ back: "Go back and add it ›", backSave: "Go back and save it ›", drop: "Let it go", dropped: "Dropped. Nothing was added." });
 /** j3-09: the bottom note when the save's own line is partly on the screen: one word, not the same sentence twice. */

@@ -232,7 +232,7 @@ export const RESULT_ROWS = [
   { key: "retire", group: 1, step: "retire", name: "Your retirement", page: "retirement/projection" },
   { key: "fix-retire", group: 1, step: "fix-retire", name: "What would help", page: "scenarios/goal-seek" },
   { key: "take-out", group: 1, step: "take-out", name: "Where to take money from", page: "retirement/withdrawal-strategy" },
-  { key: "rmd", group: 1, step: "rmd", name: "The yearly amount the law requires", page: "retirement/rmd" },
+  { key: "rmd", group: 1, step: "rmd", name: "Required withdrawals", page: "retirement/rmd" },
   { key: "goals", group: 2, name: "Your goals", page: "goals/goals", data: (p) => (p?.goals ?? []).length > 0 },
   { key: "home", group: 2, step: "home", name: "The home you can afford", page: "goals/house" },
   { key: "college", group: 2, step: "college", name: "College costs", page: "goals/education" },

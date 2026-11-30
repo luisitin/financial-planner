@@ -224,3 +224,44 @@ test("All pages: the Debt card lists Debts first by name, only while no word is 
   assert.match(src, /ui\.h\("div", \{ class: "t" \}, m\.title\), ui\.h\("div", \{ class: "d" \}, ALSO_LINE\[`\$\{m\.group\}\/\$\{m\.id\}`\] \?\? ""\)/);
   assert.match(src, /`\$\{shown\} pages\.`/, "the head line lost its words so the first view's count does not rise (fix round: two more for Debts' line)");
 });
+
+// ---------------------------------------------------------------- b2-G3 and b2-P15
+import { twinWords, TWINS, PLAIN, bestMatches } from "../core/search.js";
+import { JOURNEYS } from "../modules/overview/guide/journeys.js";
+import { RESULT_ROWS } from "../modules/overview/guide/compute.js";
+test("two pages titled Emergency fund say what each is in the menu; a title of its own says nothing more", () => {
+  const offered = MODS.filter((m) => m.status !== "planned");
+  const liq = offered.find((m) => m.group === "balance" && m.id === "liquidity"), goal = offered.find((m) => m.group === "goals" && m.id === "emergency-fund");
+  assert.equal(liq.title, goal.title);
+  const topicOf = (m) => GROUPS.find((g) => g.id === m.group).title;
+  assert.equal(twinWords(liq, offered, topicOf), "how long it lasts");
+  assert.equal(twinWords(goal, offered, topicOf), "your goal");
+  assert.equal(twinWords(liq, offered.filter((m) => m !== goal), topicOf), "", "the goal page off: no words needed");
+  assert.equal(twinWords(offered.find((m) => m.id === "holdings"), offered, topicOf), "");
+  // every pair of offered pages with one title is told apart
+  const seen = new Map();
+  for (const m of offered) { const w = twinWords(m, offered, topicOf); const k = `${m.title} ${w}`; assert.ok(!seen.has(k), `${k} twice`); seen.set(k, m); }
+  assert.ok(Object.keys(TWINS).every((k) => offered.some((m) => `${m.group}/${m.id}` === k)));
+});
+test("the yearly required withdrawal step has one short name everywhere it is written", () => {
+  const step = JOURNEYS.find((j) => j.id === PATH_ID).steps.find((s) => s.key === "rmd");
+  assert.equal(step.name, "Required withdrawals");
+  assert.equal(RESULT_ROWS.find((r) => r.key === "rmd").name, "Required withdrawals");
+  assert.ok(PLAIN["retirement/rmd"].includes("required withdrawals"));
+  const offered = MODS.filter((m) => m.status !== "planned");
+  const best = bestMatches(offered, "required withdrawals", { groupTitle: (m) => GROUPS.find((g) => g.id === m.group).title, groupAt: (m) => GROUPS.findIndex((g) => g.id === m.group) });
+  assert.equal(`${best[0].group}/${best[0].id}`, "retirement/rmd");
+});
+
+// ---------------------------------------------------------------- p4-notsaved-no-save
+import { KEPT, SAVES } from "../core/shell-words.js";
+test("typing put back where nothing can be saved says 'Still here from last time.' and 'Clear it'; a saving form keeps its words", () => {
+  assert.deepEqual({ ...KEPT }, { cue: "Not saved yet", undo: "Undo my typing", here: "Still here from last time.", clear: "Clear it" });
+  // the buttons that decide it: a what-if's own buttons save nothing, a form's Add or Save does
+  for (const b of ["See the answer", "Compare", "Work it out", "Open my payoff plan"]) assert.ok(!SAVES.test(b), b);
+  for (const b of ["Add income", "Save changes", "Save these offers", "Update"]) assert.ok(SAVES.test(b), b);
+  const src = fs.readFileSync(new URL("../core/place.js", import.meta.url), "utf8");
+  assert.match(src, /keeps \? KEPT\.undo : KEPT\.clear/);
+  assert.match(src, /const formSaves = \(f\) =>/);
+  assert.doesNotMatch(src, /"Not saved yet\. "/, "the words live in core/shell-words.js KEPT");
+});
