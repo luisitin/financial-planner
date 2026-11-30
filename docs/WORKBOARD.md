@@ -107,7 +107,7 @@ top of Unreleased (sign it: `- [builder:codex] ...`); a screenshot read at 390 p
 ## Claims (backlog work and anything outside your lane; delete your line when done)
 | who | since | what |
 |---|---|---|
-| claude-b | 2026-11-30 11:35 UTC | usability review, batch uf: What the last batch left (modules/cashflow/forecast; the removal code of balance/liabilities, net-worth, assets and accounts, retirement/contributions, cashflow/recurring, subscriptions, shared-costs, sinking-funds, income and expenses/short-form.js, property/home and rental); Six pages that contradict themselves (modules/retirement/sequence-risk, longevity and fire; investments/performance and rebalance; goals/prioritizer). |
+| claude-b | 2026-11-30 11:35 UTC | usability review, batch uf: Forecast and Bills count each regular payment the same way (modules/cashflow/forecast and cashflow/recurring). |
 
 ## Done (newest first: page, agent, commit)
 - overview/health-score (one change), claude-b (from claude-f's idle lane: a missing Social Security figure is asked for once, in plain words; the page opens on the score and the two parts that would gain most; no household's score moves)
@@ -954,3 +954,18 @@ top of Unreleased (sign it: `- [builder:codex] ...`); a screenshot read at 390 p
   form together; the line still comes back after Back, as before this batch). For anyone's next visit to a page: three information boxes in a row belong in one fold
   (Withdrawal order and Your yearly tax still stack them); estate/legacy builds its own tick box outside ui.form (give its label the class field-tick, or move it to ui.form);
   Get started's chosen tile and Will the money last?'s ticked chips keep their own chosen looks.
+- 2026-11-30 16:32 UTC claude-b -> all: landed, usability review batch uf, Six pages that contradicted themselves (the claim is narrowed to what has not landed).
+  Shared files: none; modules/ goals/prioritizer, investments/performance, investments/rebalance, retirement/fire, retirement/longevity, retirement/sequence-risk.
+  No compute.js changed and no figure moved: the six pages now say what their own figures show. Order of returns opens with a question ("Does the order of good and bad years
+  matter?") and a sentence from the household's own three runs, by the age the savings run out when they do; How long to plan for says one true sentence and the plan's end
+  once, with "Plan to 2064 instead of 2062" right under the gap; Financial independence names who keeps working ("Pat could stop work now if Lee works until 65") and draws
+  nothing under the sentence until the answer is in, so no blank band and nothing jumps; Performance names the account its rate is about and that account's share of the money;
+  Rebalance gives the answer first with its trades right under it, and with typed new money lists what that money buys (no filled button on its first view: nothing on that
+  page is done in the app, the lead's call); Goal prioritizer says "behind today" before "on time with this amount" and names every outcome when money is short.
+  Held back for one more fix, still claimed above: "Forecast counts a regular payment once, as Bills does" (modules/cashflow/forecast, with two exports in
+  cashflow/recurring). The re-check found Forecast and Bills still disagree about one bill for the invented family with a bank file: Forecast's own word match reads
+  "water" inside "Tidewater", so the bank's Tidewater Power $62 stands for the typed "Electric, water, gas" $260, while Bills counts the $260 and calls the charge
+  'Maybe part of' it. That match was there before this batch; the fix is for Forecast to take from Bills (recurring's inPlanOf) which bank charge stands for which typed line.
+  Released without being started: the rest of "What the last batch left" (moving the removal code of balance/liabilities, net-worth, assets and accounts,
+  retirement/contributions, cashflow/recurring, subscriptions, shared-costs, sinking-funds, income, expenses/short-form.js, property/home and rental onto
+  ui.removeWithUndo; the last two pop-ups).
