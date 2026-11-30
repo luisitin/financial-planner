@@ -169,3 +169,8 @@ View only; compute.js untouched (tests/ue-e2-invariance.test.mjs).
   "You spend $3,381 a month less than your plan says." (a minus meant bad in one row and good in the next).
 - Month rows: the money-in bar in the accent colour, the money-out bar grey (red only for a month that ends short); the
   figure says "kept $2,454" or "short $120" instead of a sign; "2 unfiled" became "2 not sorted".
+- With no bank file (e2-P12, 2026-11-30): what the plan keeps leads (`keepWords`, Next best action's monthly figure, the
+  Dashboard's, to the dollar as the Dashboard says the month): "Your plan keeps about $2,124 a month." with the sentence that adds it up under it, a
+  filled "See it on Expenses" and the bank file the outlined second way; a blank plan: "Type what comes in" (filled).
+- Words (e2-P11): spending with no kind is "Not sorted yet" in "Where it went" (it was "Uncategorized"), and rows count
+  "payments" ("12 payments in and out"), not "transactions".

@@ -26,11 +26,14 @@ export function render(root, ctx) {
   };
 
   if (!d.hasData) {
+    // no bank file: what the plan keeps answers first (e2-P12), the Dashboard's figure; the plan's own pages are the filled
+    // way, the bank file the outlined second (p2-empty-states-bank-first)
+    const keep = nba?.ready ? nba.spare.monthly : null;
     root.append(ui.h("section", { class: "card accent hero" },
-      ui.h("h1", {}, "Income statement"),
-      ui.h("p", { class: "lede" }, "What came in, what went out and what you kept, month by month, from your real transactions. It fills in as soon as you import a bank file."),
-      ui.row(ui.h("a", { class: "btn", href: "#/transactions/import" }, "Import a bank file")),
-      d.planned ? ui.h("p", { class: "muted small" }, plannedLine()) : null,
+      ui.h("h1", {}, keep === null ? "Income statement" : keepWords(keep, (n) => fmt.money(n, cur))),
+      ui.h("p", { class: "lede" }, d.planned ? plannedLine() : "What came in, what went out and what you kept, month by month. Type what comes in and what you spend, or bring in a file from your bank."),
+      d.planned ? ui.h("p", { class: "muted small" }, "Bring in a file from your bank to see what really happened, month by month.") : null,
+      ui.row(ui.h("a", { class: "btn", href: d.planned ? "#/cashflow/expenses" : "#/cashflow/income" }, d.planned ? "See it on Expenses" : "Type what comes in"), ui.h("a", { class: "btn secondary", href: "#/transactions/import" }, "Import a bank file")),
     ));
     return;
   }
@@ -78,18 +81,19 @@ export function render(root, ctx) {
     ui.h("ul", { class: "page-list" }, d.rows.map((r) => ui.h("li", { role: "button", tabindex: "0", style: { cursor: "pointer", alignItems: "flex-start" }, onClick: () => ctx.go("transactions", "ledger", ["month", r.ym]) },
       ui.h("span", { class: "body" },
         ui.h("div", { class: "t" }, r.label, r.complete ? null : ui.h("span", { class: "pill" }, "so far"), r.daysMissing ? ui.h("span", { class: "pill warn" }, "days missing") : null, r.unsure && !r.daysMissing ? ui.h("span", { class: "pill warn" }, "a card's file missing") : null, r.uncategorised ? ui.h("span", { class: "pill warn" }, `${r.uncategorised} not sorted`) : null),
-        ui.h("div", { class: "d" }, `in ${fmt.money(r.in, cur)} · out ${fmt.money(r.out, cur)} · ${r.count} transactions`),
+        ui.h("div", { class: "d" }, `in ${fmt.money(r.in, cur)} · out ${fmt.money(r.out, cur)} · ${r.count} payments in and out`),
         // a month an account's files miss days in says which (the totals leave those days out; re-check 2026-11-02)
         (r.missing ?? []).length ? ui.h("div", { class: "d" }, `${r.missing.slice(0, 2).join("; ")}.`) : null,
         // the accent for money in, grey for money out: red only for a month that ends short (red means bad)
         ui.h("div", { class: "progress", style: { margin: "6px 0 2px", background: "var(--accent-soft)" } }, ui.h("span", { style: { width: `${Math.round((r.in / maxBar) * 100)}%`, background: "var(--accent)" } })),
         ui.h("div", { class: "progress", style: { margin: "0", background: "var(--line)" } }, ui.h("span", { style: { width: `${Math.round((r.out / maxBar) * 100)}%`, background: r.net < 0 ? "var(--bad)" : "var(--muted)" } }))),
       ui.h("span", { class: "st", style: { fontWeight: "600", color: r.net >= 0 ? "inherit" : "var(--bad)" } }, r.net >= 0 ? `kept ${fmt.money(r.net, cur)}` : `short ${fmt.money(-r.net, cur)}`)))),
-    ui.h("p", { class: "muted small" }, "Top bar: money in. Bottom bar: money out. Tap a month to see its transactions."),
+    ui.h("p", { class: "muted small" }, "Top bar: money in. Bottom bar: money out. Tap a month to see what came in and went out."),
   ));
   // a card's stand-in line counts its payments, not transactions, and opens the import of its file (re-check 2026-11-02)
   const catList = (list, side) => ui.h("ul", { class: "page-list" }, list.slice(0, 12).map((c) => ui.h("li", c.unimported ? { role: "button", tabindex: "0", style: { cursor: "pointer" }, onClick: () => ctx.go("transactions", "import", [], { accountId: c.cardId }) } : {},
-    ui.h("span", { class: "ic" }, c.icon), ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, c.label), ui.h("div", { class: "d" }, c.unimported ? `${c.count === 1 ? "one payment" : `${c.count} payments`} to the card · tap to bring in its file` : `${c.count} transaction${c.count === 1 ? "" : "s"}`)),
+    ui.h("span", { class: "ic" }, c.icon), ui.h("span", { class: "body" }, // one word for spending with no kind, as its sister pages say it (e2-P11: "Uncategorized"; "transactions")
+    ui.h("div", { class: "t" }, c.category || c.unimported ? c.label : "Not sorted yet"), ui.h("div", { class: "d" }, c.unimported ? `${c.count === 1 ? "one payment" : `${c.count} payments`} to the card · tap to bring in its file` : `${c.count} payment${c.count === 1 ? "" : "s"}`)),
     ui.h("span", { class: "st" }, fmt.money(c.total, cur)))));
   root.append(ui.row(
     ui.h("section", { class: "card", style: { flex: "1 1 300px" } }, ui.h("h2", {}, "Where it came from"), catList(d.byCategory.in, "in")),
@@ -118,3 +122,7 @@ export function gapWords(side, diff, money) {
   const way = diff < 0 ? "less" : "more";
   return side === "in" ? `Your bank shows ${money(Math.abs(diff))} a month ${way} coming in than your plan says.` : `You spend ${money(Math.abs(diff))} a month ${way} than your plan says.`;
 }
+
+/** With no bank file, the headline from the plan (e2-P12), to the dollar as the Dashboard says the month: "Your plan keeps
+ * about $2,124 a month." / "Your plan is about $296 short a month." */
+export const keepWords = (monthly, money) => (monthly >= 0 ? `Your plan keeps about ${money(Math.round(monthly))} a month.` : `Your plan is about ${money(Math.round(-monthly))} short a month.`);

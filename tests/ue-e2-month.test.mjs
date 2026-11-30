@@ -98,7 +98,7 @@ test("Where the money goes (4): one written sentence per case, the biggest kind 
   assert.equal(spendHead(base, money, T), "You spent $2,577 in October, $449 more than September.");
   assert.equal(spendHead({ ...base, previous: { ym: "2026-09", total: 3000 }, change: -0.14 }, money, T), "You spent $2,577 in October, $423 less than September.");
   assert.equal(spendHead({ ...base, previous: { ym: "2026-09", total: 2577 }, change: 0 }, money, T), "You spent $2,577 in October, the same as September.");
-  assert.equal(spendHead({ ...base, month: "2026-11", cover: { full: false, to: T, firstDay: 1, lastDay: 16 }, sameDays: { lo: 1, hi: 16 }, previous: { ym: "2026-10", total: 1200 }, change: 0.12 }, money, T), "You spent $2,577 in November so far, 12% more than the same days of October.");
+  assert.equal(spendHead({ ...base, month: "2026-11", cover: { full: false, to: T, firstDay: 1, lastDay: 16 }, sameDays: { lo: 1, hi: 16 }, previous: { ym: "2026-10", total: 1200 }, change: 0.12 }, money, T), "You spent $2,577 in November so far, 12% more than October 1 to 16.");
   assert.equal(spendHead({ ...base, cmpGap: { ym: "2026-10" } }, money, T), "You spent $2,577 in October.");
   assert.equal(spendHead({ ...base, previous: null, change: null }, money, T), "You spent $2,577 in October.");
   assert.equal(spendHead({ ...base, month: "2025-12", previous: null }, money, T), "You spent $2,577 in December 2025.");

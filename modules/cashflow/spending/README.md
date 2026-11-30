@@ -231,3 +231,9 @@ day." The three tiles are gone (the sentence says each of their figures). "Where
 of spending" (a line not sorted yet is never cut: "Not sorted yet · Sort it ›" opens Categorize); each row says its share of
 the month and its change, in dollars when a percent is under -90% or over +300% (`rowChange`). "Shops that got the most" and
 "Biggest single purchases" are parts; "More on this" asks two questions. No figure changed.
+
+With no bank file (e2-P12, 2026-11-30): what the plan knows answers first (`planWords`, from Expenses' own compute): "Your
+plan says $5,826 a month goes out." and "The most goes to Mortgage payment, $1,980 a month. Bring in a file from your bank to
+see where it really went, by kind and by shop.", with a filled "See it on Expenses" and the bank file the outlined second
+way; a blank plan says what to type first ("Type what you spend", filled). A month the file only partly covers is compared
+with the days named: "12% more than October 1 to 16." (e2-P11: it was "the same days of October").

@@ -6,6 +6,7 @@
 import { compute, tagWords, tagAllWords, tagAllLink, watchChoices, watchesOf, samePayee, MAX_WATCH, JUMP_SHARE, JUMP_MONTHLY } from "./compute.js";
 import { bringWords, theCard, payerWords, shortDate, monthLabel } from "../../transactions/ledger/compute.js";
 import { part, parts, rest, links } from "../../../core/ui/more.js";
+import { compute as expensesOf } from "../expenses/compute.js";
 
 const state = { month: "", route: null };   // route: the arrival the address's ?month= was last taken from (the Monthly review's link)
 let pending = null;   // { part, text }: the green line after a save, drawn on the next draw inside the part saved in (R17)
@@ -24,10 +25,12 @@ export function render(root, ctx) {
   const d = compute(plan, { month: state.month, today: fmt.today() });
 
   if (!d.hasData) {
+    // no bank file: what the plan knows answers first (e2-P12: a household with $5,826 a month typed on Expenses read only
+    // "Import a bank file"); typing is the filled way, the bank file the outlined second (p2-empty-states-bank-first)
+    const w = planWords(expensesOf(plan, { today: fmt.today() }), (n) => fmt.money(n, cur));
     root.append(ui.h("section", { class: "card accent hero" },
-      ui.h("h1", {}, "Where the money goes"),
-      ui.h("p", { class: "lede" }, "Spending by category, by payee and against last month, from your real transactions. Import a bank file and this page fills in."),
-      ui.row(ui.h("a", { class: "btn", href: "#/transactions/import" }, "Import a bank file"))));
+      ui.h("h1", {}, w.head), ui.h("p", { class: "lede" }, w.lede),
+      ui.row(ui.h("a", { class: "btn", href: "#/cashflow/expenses" }, w.typed ? "See it on Expenses" : "Type what you spend"), ui.h("a", { class: "btn secondary", href: "#/transactions/import" }, "Import a bank file"))));
     return;
   }
   // a month the bank file only partly covers (downloaded mid-month) says so, and is compared with the same days of the month before
@@ -100,7 +103,7 @@ const monthName = (ym, today) => { const t = new Date(Number(ym.slice(0, 4)), Nu
  *   "You spent $2,577 in October, $449 more than September."      a whole month against the one before
  *   "You spent $2,577 in October, $449 less than September."
  *   "You spent $2,577 in October, the same as September."
- *   "You spent $1,104 in November so far, 12% more than the same days of October."   part of a month (same days)
+ *   "You spent $1,104 in November so far, 12% more than October 1 to 16."   part of a month (the same days, named: e2-P11)
  *   "You spent $2,577 in October."                                  nothing to compare (no month before, or days missing)
  */
 export function spendHead(d, money, today) {
@@ -108,11 +111,23 @@ export function spendHead(d, money, today) {
   const head = `You spent ${money(d.total)} in ${monthName(d.month, today)}${part}`;
   if (!d.previous || d.cmpGap || d.change === null || !Number.isFinite(d.change)) return `${head}.`;
   const prev = monthName(d.previous.ym, today);
-  if (d.sameDays) return Math.abs(d.change) < 0.005 ? `${head}, the same as the same days of ${prev}.` : `${head}, ${Math.round(Math.abs(d.change) * 100)}% ${d.change > 0 ? "more" : "less"} than the same days of ${prev}.`;
+  const days = d.sameDays ? `${prev.split(" ")[0]} ${d.sameDays.lo}${d.sameDays.hi > d.sameDays.lo ? ` to ${d.sameDays.hi}` : ""}${prev.includes(" ") ? `, ${prev.split(" ")[1]}` : ""}` : "";
+  if (d.sameDays) return Math.abs(d.change) < 0.005 ? `${head}, the same as ${days}.` : `${head}, ${Math.round(Math.abs(d.change) * 100)}% ${d.change > 0 ? "more" : "less"} than ${days}.`;
   const diff = d.total - d.previous.total;
   return Math.abs(diff) < 0.5 ? `${head}, the same as ${prev}.` : `${head}, ${money(Math.abs(diff))} ${diff > 0 ? "more" : "less"} than ${prev}.`;
 }
 /** "The most went to Car, gas, transit ($1,312). 21 purchases, about $83 a day." */
+/**
+ * With no bank file, what the Expenses page says (e2-P12): { head, lede, typed }.
+ *   typed  "Your plan says $5,826 a month goes out." / "The most goes to Mortgage payment, $1,980 a month. Bring in a file
+ *          from your bank to see where it really went, by kind and by shop."
+ *   none   "Where the money goes" / what the page does, typing first.
+ */
+export function planWords(exp, money) {
+  const top = [...(exp?.active ?? [])].filter((x) => x.monthly > 0).sort((a, b) => b.monthly - a.monthly)[0];
+  if (!(exp?.monthly > 0.5)) return { typed: false, head: "Where the money goes", lede: "Where your money goes, by kind and by shop. Type what you spend each month on Expenses, or bring in a file from your bank and this page shows where it really went." };
+  return { typed: true, head: `Your plan says ${money(exp.monthly)} a month goes out.`, lede: `${top ? `The most goes to ${top.name}, ${money(top.monthly)} a month. ` : ""}Bring in a file from your bank to see where it really went, by kind and by shop.` };
+}
 export function spendLede(d, money) {
   const top = d.byCategory.find((c) => c.category && !c.unimported);
   return `${top ? `The most went to ${top.label} (${money(top.total)}). ` : ""}${d.count} purchase${d.count === 1 ? "" : "s"}, about ${money(d.perDay)} a day.`;
