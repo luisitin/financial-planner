@@ -47,6 +47,9 @@ export const takenWords = (tax, other, money) => `tax ${money(tax)}${other >= 0.
 /** Two or more earners on joint W-4s with Step 2 empty and no typed federal tax: each employer may take too little. */
 export const twoJobsW4 = (d) => (d.people ?? []).filter((x) => x.federal.from === "estimate" && x.federal.w4.status === "married_joint" && !x.federal.w4.step2).length > 1;
 
+/** "Of your pay, 18% goes in tax, 7% into savings, and 75% reaches your account." (the per-$100 shares, as percents) */
+export const sharesWords = (sh) => `Of your pay, ${sh.taxes}% goes in tax${sh.saved ? `, ${sh.saved}% into savings` : ""}${sh.benefits ? `, ${sh.benefits}% to benefits` : ""}, and ${sh.net}% reaches your account.`;
+
 export function render(page, ctx) {
   const { ui, fmt, plan, store } = ctx;
   const cur = plan.meta.currency;
@@ -123,7 +126,9 @@ export function render(page, ctx) {
       ui.h("li", {}, ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, "Pay")), ui.h("span", { class: "st amount" }, money(p.gross))),
       ui.h("li", {}, ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, "Taken out"), other >= 0.5 ? ui.h("div", { class: "d" }, takenWords(tax, other, money)) : null), ui.h("span", { class: "st amount" }, money(taken))),
       ui.h("li", {}, ui.h("span", { class: "body" }, ui.h("div", { class: "t", style: { fontWeight: "700" } }, "Take-home")), ui.h("span", { class: "st amount", style: { fontWeight: "700" } }, money(p.net)))),
-    ui.h("p", { class: "pc-say" }, `Of every $100 of pay: $${p.shares.taxes} goes in tax${p.shares.saved ? `, $${p.shares.saved} into savings` : ""}${p.shares.benefits ? `, $${p.shares.benefits} to benefits` : ""}, and $${p.shares.net} reaches your account.`));
+    // in shares, not dollars: "Hide amounts" masks every "$" figure, and "Of every $••• of pay: $••• goes in tax" said
+    // nothing (ue-e2 look pass, 2026-11-30); a share shows no amount
+    ui.h("p", { class: "pc-say" }, sharesWords(p.shares)));
     root.append(card);
     // the W-4 and the deductions
     const s = plan.whatIfs?.paycheck?.[p.id] ?? {};

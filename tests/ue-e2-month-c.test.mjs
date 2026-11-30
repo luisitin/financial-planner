@@ -61,6 +61,14 @@ test("Removals (11): Not a subscription hides at once with no pop-up; the green 
   assert.ok(ui.undoable, "the kit's undoable carries the Undo");
 });
 
+// ---------------------------------------------------------------- look pass: Paycheck's shares read with amounts hidden
+test("Paycheck (look pass): the shares of pay are percents, so they still say something when amounts are hidden", async () => {
+  const { sharesWords } = await import("../modules/cashflow/paycheck/view.js");
+  assert.equal(sharesWords({ taxes: 18, saved: 7, benefits: 0, net: 75 }), "Of your pay, 18% goes in tax, 7% into savings, and 75% reaches your account.");
+  assert.equal(sharesWords({ taxes: 20, saved: 0, benefits: 3, net: 77 }), "Of your pay, 20% goes in tax, 3% to benefits, and 77% reaches your account.");
+  assert.ok(!/\$/.test(sharesWords({ taxes: 1, saved: 1, benefits: 1, net: 97 })));
+});
+
 // ---------------------------------------------------------------- 10e. Sharing costs: the title fits one adult too; every row has a status
 test("Sharing costs (10e): titled 'Sharing costs'; the quiet rows say 'what each keeps' and 'none yet'", async () => {
   const { default: m } = await import("../modules/cashflow/shared-costs/module.js");
