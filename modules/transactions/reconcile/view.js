@@ -5,6 +5,7 @@
 // "Save as checked" and "Remove" change the plan.
 import { compute, reconcile, recordOf, saveRecord, nextStart } from "./compute.js";
 import { signedAmount } from "../ledger/compute.js";
+import { bankFileAccounts } from "../import/compute.js";
 
 let pending = null;   // the confirmation shown on the next render
 let input = null;     // { accountId, from, to, startBalance, endBalance } as last checked, kept while the app is open
@@ -58,11 +59,15 @@ export function render(page, ctx) {
   // a fresh statement for an account starts the day after its last checked one, at that one's ending balance
   const fresh = (accountId) => { const s = nextStart(plan, accountId); return { accountId, from: s?.from ?? "", startBalance: s?.startBalance ?? null, to: "", endBalance: null }; };
   const rerender = () => { page.replaceChildren(); render(page, ctx); };
-  if (!input || input.fresh || !d.accounts.some((a) => a.id === input.accountId)) input = fresh(d.accounts.some((a) => a.id === input?.accountId) ? input.accountId : d.accounts.find((a) => a.lines > 0).id);
+  // only the accounts that hold transactions (import/compute.js bankFileAccounts keeps every one of them): a statement is
+  // checked against lines on file, so an account with none has nothing to check (ug/g1, p11-import-account-guess)
+  const held = new Set(bankFileAccounts(plan).filter((a) => a.count > 0).map((a) => a.id));
+  const listed = d.accounts.filter((a) => held.has(a.id));
+  if (!input || input.fresh || !listed.some((a) => a.id === input.accountId)) input = fresh(listed.some((a) => a.id === input?.accountId) ? input.accountId : listed[0].id);
   const acct = d.accounts.find((a) => a.id === input.accountId);
   const belowZero = acct?.liability ? "The card owed me money (a credit balance)" : "This balance was below zero (overdrawn)";
   const abs = (n) => (n === null || n === undefined || n === "" ? n : Math.abs(Number(n)));
-  const options = d.accounts.map((a) => ({ value: a.id, label: `${a.name} (${a.lines} ${a.lines === 1 ? "transaction" : "transactions"})` }));
+  const options = listed.map((a) => ({ value: a.id, label: `${a.name} (${a.lines} ${a.lines === 1 ? "transaction" : "transactions"})` }));
   const form = ui.form([
     { key: "accountId", label: "Account", type: "select", options },
     { key: "from", label: "First day on the statement", type: "date", required: true },

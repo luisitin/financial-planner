@@ -109,6 +109,12 @@ The two balance boxes keep the phone's number pad (it has no minus key); under e
 "This balance was below zero (overdrawn)", or for a card "The card owed me money (a credit balance)". Ticked, or a typed
 minus, makes the balance negative (the Ledger's `signedAmount`).
 
+## Which accounts (ug/g1, p11-import-account-guess, 2026-11-26)
+The Account box lists only the accounts that hold transactions (`bankFileAccounts(plan)` from `../import/compute.js`, which
+keeps every account with lines, filtered to those with lines): a statement is checked against the lines on file, so "Ally
+savings (0 transactions)" or "Ana's 401(k) (0 transactions)" was a choice that could only end in "no transactions". With
+none, the page opens on its plain first step, "Once your bank's transactions are in the app, ..." with "Import a bank file".
+
 ## Remove with Undo (usability batch ue, track e1, 2026-11-26)
 "Remove" on a saved check removes it at once (no pop-up); the green line says what stays ("Removed the check of Chase checking's statement from Sep 1 to Sep 30. Your transactions are unchanged.") with one Undo (`ui.removeWithUndo`) that stays until the next change.
 

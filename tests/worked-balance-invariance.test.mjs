@@ -53,6 +53,8 @@ const { udWordsBack } = await import("./ud-d3-words-back.mjs");
 const { d1WordsBack } = await import("./ud-d1-words-back.mjs");
 // ue/e3 (2026-11-30): Account detail and Update my balances name a type in Net worth's plain words; put back before the digest
 const { typeNamesBack, accountsBack } = await import("./ue-e3-words-back.mjs");
+// ug/g1 (2026-11-26): Import opens on its own first step for a plan with no account a bank file can belong to; put back
+const { importPageBack } = await import("./ug-g1-words-back.mjs");
 const run = (fn) => { try { return fn(); } catch (e) { return { threw: e.message }; } };
 const arun = async (fn) => { try { return await fn(); } catch (e) { return { threw: e.message }; } };
 
@@ -121,7 +123,7 @@ test("with none of them, every reader of accounts, the four pages and the writer
     row["page update"] = digest(typeNamesBack(await arun(async () => (await renderPage(page("balance/update"), plan, T, { computeOf: CO })).text())));
     const firstId = (plan.accounts ?? [])[0]?.id;
     row["page accounts"] = digest(accountsBack(await arun(async () => (await renderPage(page("balance/accounts"), plan, T, { computeOf: CO, route: { rest: firstId ? [firstId] : [] } })).text())));
-    row["page import"] = digest(await arun(async () => (await renderPage(page("transactions/import"), plan, T, { computeOf: CO })).text()));
+    row["page import"] = digest(importPageBack(plan, await arun(async () => (await renderPage(page("transactions/import"), plan, T, { computeOf: CO })).text())));
     for (const [k, v] of Object.entries(writers(plan))) row[`write ${k}`] = digest(v);
     now[name] = row;
   }

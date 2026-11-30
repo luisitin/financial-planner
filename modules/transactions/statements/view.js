@@ -1,8 +1,11 @@
 // modules/transactions/statements/view.js -- DOM only. Pick the account, pick a statement
 // (PDF or picture), have the PC read it, check the rows, import. Reading happens on the PC
 // (server/statements.mjs); this page only sends the file and shows what came back.
+// The account box offers the accounts a bank file can belong to (import/compute.js bankFileAccounts, the list Import uses):
+// the only one is picked; with several, nothing is until the person picks one or the file's name names one (said as a guess),
+// and "Read the statement" stays off with "Pick the account first" beside it (ug/g1, p11-import-account-guess).
 import { compute, rowsToImport } from "./compute.js";
-import { prepareRows } from "../import/compute.js";
+import { prepareRows, bankFileAccounts, guessFileAccount, guessWords, pickAccountWords, pickAccountLabel } from "../import/compute.js";
 import { txKey } from "../ledger/compute.js";
 import { isLiability } from "../../balance/net-worth/compute.js";
 
@@ -12,9 +15,11 @@ export function render(root, ctx) {
   const { ui, fmt, store, plan, api, ai } = ctx;
   const cur = plan.meta.currency;
   const d = compute(plan);
-  let accountId = d.accounts[0]?.id ?? "";
-  let kind = d.accounts[0] && isLiability(d.accounts[0].type) ? "card" : "bank";
-  let file = null, result = null, flipSign = false;
+  const choices = bankFileAccounts(plan);
+  let accountId = choices.length === 1 ? choices[0].id : "";
+  const kindOf = (id) => { const a = choices.find((x) => x.id === id); return a && isLiability(a.type) ? "card" : "bank"; };
+  let kind = kindOf(accountId);
+  let file = null, result = null, flipSign = false, guessed = null;
 
   const aiPill = ui.h("span", { class: "pill" }, "checking the AI...");
   ai.status().then((s) => {
@@ -28,25 +33,46 @@ export function render(root, ctx) {
     ui.h("p", { class: "muted small" }, "A PDF with real text is read on your computer directly. A scan or photo needs the AI on your computer. Nothing leaves your computer unless you chose an online AI in Settings. ", aiPill),
   ));
   if (!store.backend || store.backend() !== "server") { root.append(ui.notice("warn", "This page needs your computer: the pill at the top should say Saved on your computer. On the phone, connect to your computer in Settings first.")); }
-  if (!d.accounts.length) { root.append(ui.notice("warn", ui.h("span", {}, "Add the account the statement belongs to first: ", ui.h("a", { href: "#/balance/net-worth" }, "Net worth")))); return; }
+  if (!choices.length) { root.append(ui.notice("warn", ui.h("span", {}, "Add the account the statement belongs to first: ", ui.h("a", { href: "#/balance/net-worth" }, "Net worth")))); return; }
 
-  const acctSel = ui.select(d.accounts.map((a) => ({ value: a.id, label: a.name })), accountId, { onChange: (e) => { accountId = e.target.value; const a = d.accounts.find((x) => x.id === accountId); kind = a && isLiability(a.type) ? "card" : "bank"; kindSel.value = kind; if (result) preview(); } });
+  // the box, and under it the guess (or the only account) in words
+  const guessLine = ui.h("small", { class: "help" });
+  const choose = (id) => { accountId = id; kind = kindOf(id); kindSel.value = kind; if (acctSel.firstElementChild?.getAttribute("value") === "") acctSel.firstElementChild.remove(); acctSel.value = id; ready(); if (result) preview(); };
+  const acctSel = ui.select([...(accountId ? [] : [{ value: "", label: pickAccountLabel }]), ...choices.map((a) => ({ value: a.id, label: a.name }))], accountId,
+    { "aria-label": "Account", onChange: (e) => { guessed = null; guessLine.textContent = ""; choose(e.target.value); } });
   const kindSel = ui.select([{ value: "card", label: "Credit card statement" }, { value: "bank", label: "Bank account statement" }], kind, { onChange: (e) => { kind = e.target.value; } });
   // App-style pickers instead of the browser's file control; "Take a photo" opens the phone
   // camera directly (design log 2026-09-15, pass 2).
   const fileIn = ui.h("input", { type: "file", accept: ".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/*", "aria-label": "Statement file", style: { display: "none" } });
   const camIn = ui.h("input", { type: "file", accept: "image/*", capture: "environment", "aria-label": "Take a photo", style: { display: "none" } });
   const chosen = ui.h("span", { class: "muted small", style: { alignSelf: "center" } }, "No file chosen yet");
-  const picked = (input) => { file = input.files?.[0] ?? null; result = null; readBtn.disabled = !file; chosen.textContent = file ? `${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)` : "No file chosen yet"; preview(); };
+  const picked = (input) => {
+    file = input.files?.[0] ?? null; result = null; chosen.textContent = file ? `${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)` : "No file chosen yet";
+    // nothing chosen yet and the file's name names one of the accounts: picked, and said as a guess under the box
+    const g = file && (!accountId || guessed) ? guessFileAccount(choices, { fileName: file.name }) : null;
+    if (g) { guessed = g.id; guessLine.textContent = guessWords(g.name); choose(g.id); }
+    else if (file && guessed) {   // the last file's guess does not hold for this one: back to "Pick the account"
+      guessed = null; guessLine.textContent = ""; accountId = "";
+      acctSel.prepend(ui.h("option", { value: "" }, pickAccountLabel)); acctSel.value = "";
+    }
+    ready(); preview();
+  };
   fileIn.addEventListener("change", () => picked(fileIn));
   camIn.addEventListener("change", () => picked(camIn));
   const readBtn = ui.button("Read the statement", () => read(), { disabled: true });
-  root.append(ui.card("1. Which account, what kind", ui.h("div", { class: "form" }, ui.field("Account", acctSel), ui.field("Kind of statement", kindSel, "decides whether plain amounts are charges or deposits"))));
+  const pickFirst = ui.h("span", { class: "muted small", style: { alignSelf: "center" } }, pickAccountWords);
+  // the action is off until there is a file and an account; the line beside it says so while the account is missing
+  const ready = () => { readBtn.disabled = !file || !accountId; pickFirst.hidden = !!accountId; };
+  const only = choices.length === 1 ? choices[0] : null;
+  root.append(ui.card("1. Which account, what kind", ui.h("div", { class: "form" },
+    only ? ui.h("p", { class: "small", style: { margin: "0 0 8px" } }, `This goes to ${only.name}, your only bank or card account.`) : ui.h("label", { class: "field" }, ui.h("span", { class: "field-label" }, "Account"), acctSel, guessLine),
+    ui.field("Kind of statement", kindSel, "decides whether plain amounts are charges or deposits"))));
   root.append(ui.card("2. The statement",
     ui.row(ui.button("Choose a PDF or picture", () => fileIn.click(), { class: "secondary" }), ui.button("Take a photo", () => camIn.click(), { class: "secondary" }), chosen),
     fileIn, camIn,
     ui.h("p", { class: "muted small" }, "Up to a few pages; a photo works if the numbers are readable."),
-    ui.row(readBtn)));
+    ui.row(readBtn, pickFirst)));
+  ready();
 
   const outCard = ui.card("3. Check and import");
   const outHost = ui.h("div");
@@ -62,7 +88,7 @@ export function render(root, ctx) {
       result = await api.readStatement({ fileName: file.name, mime: file.type, dataBase64, kind, mode: "auto" });
       flipSign = false;
     } catch (e) { result = null; outHost.innerHTML = ""; outHost.append(ui.notice("error", `Could not read it: ${e.message}`)); }
-    readBtn.disabled = false; readBtn.textContent = "Read the statement";
+    readBtn.textContent = "Read the statement"; ready();
     if (result) preview();
   };
 

@@ -1019,6 +1019,62 @@ export function suggestFlip(plan, accountId, parsed, mapping) {
   return amounts.filter((a) => a > 0).length / amounts.length >= 0.6;
 }
 
+// ---------------------------------------------------------------- which account a bank file is from (ug/g1, p11-import-account-guess)
+/**
+ * bankFileAccounts(plan) -> [{ id, name, type, count }]: the accounts a bank or card file can belong to, the one list Import,
+ * Read a statement and Check a statement offer (a page never decides this for itself): everyday money and cards
+ * (APP_ACCOUNT_TYPES: checking, savings, cash, credit), bank kinds first in plan order; then any other account that already
+ * holds transactions, whatever its kind (where a person's lines already are is never hidden). Never a 401(k), an IRA, a
+ * brokerage, a home, a mortgage or a loan that holds no lines: no bank file is ever theirs. `count`: its transactions.
+ */
+export function bankFileAccounts(plan) {
+  const counts = new Map();
+  for (const t of plan?.transactions ?? []) if (t?.accountId) counts.set(t.accountId, (counts.get(t.accountId) ?? 0) + 1);
+  const all = (plan?.accounts ?? []).filter((a) => a?.id).map((a) => ({ id: a.id, name: a.name, type: a.type, count: counts.get(a.id) ?? 0 }));
+  return [...all.filter((a) => APP_ACCOUNT_TYPES.includes(a.type)), ...all.filter((a) => !APP_ACCOUNT_TYPES.includes(a.type) && a.count > 0)];
+}
+
+// words that name no one account: never a reason to guess
+const NAME_STOP = new Set(["the", "and", "for", "account", "accounts", "acct", "bank", "file", "files", "statement", "export", "download", "transactions", "activity", "csv", "txt", "tsv"]);
+/** nameWords(s) -> the words of a name or a file name, lower case, letters only, at least three ("VisaNov-2026.csv" -> visa, nov). */
+export const nameWords = (s) => String(s ?? "").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().replace(/['’]s\b/g, "")
+  .split(/[^a-z]+/).filter((w) => w.length >= 3 && !NAME_STOP.has(w));
+/** The first lines of a file, up to the first one that holds a date (the lines above its rows: a bank's title, the header). */
+const DATE_IN_LINE = /\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4}/;
+export function headLines(text, most = 6) {
+  const out = [];
+  for (const line of String(text ?? "").split(/\r?\n/).slice(0, most)) { if (DATE_IN_LINE.test(line)) break; out.push(line); }
+  return out.join("\n");
+}
+/**
+ * guessFileAccount(accounts, { fileName, text }) -> { id, name, from: "name" | "lines" } or null: the account a file names.
+ * An account's own name words that no other offered account shares ("visa" for "Visa card" beside "Chase checking"; a word
+ * two names share, "checking" for two checking accounts, names neither). The file's name first: one account named -> that
+ * one; two or more -> no guess. Its name naming none: the lines above its rows (headLines), the same way. Fewer than two
+ * accounts offered: nothing to guess (the page picks the only one, and says so).
+ */
+export function guessFileAccount(accounts, { fileName = "", text = "" } = {}) {
+  const list = (accounts ?? []).filter((a) => a?.id);
+  if (list.length < 2) return null;
+  const words = list.map((a) => new Set(nameWords(a.name)));
+  const seen = new Map();
+  for (const set of words) for (const w of set) seen.set(w, (seen.get(w) ?? 0) + 1);
+  const own = words.map((set) => [...set].filter((w) => seen.get(w) === 1));
+  const named = (src) => { const in_ = new Set(nameWords(src)); return list.filter((a, i) => own[i].some((w) => in_.has(w))); };
+  for (const [from, src] of [["name", fileName], ["lines", headLines(text)]]) {
+    const hit = named(src);
+    if (hit.length === 1) return { id: hit[0].id, name: hit[0].name, from };
+    if (hit.length > 1) return null;
+  }
+  return null;
+}
+/** The sentence said under the account box when the page guessed it: "This looks like your Visa card file." */
+export const guessWords = (name) => `This looks like your ${name} file.`;
+/** The short line beside the page's action while no account is chosen. */
+export const pickAccountWords = "Pick the account first";
+/** The first entry of an account box with nothing chosen. */
+export const pickAccountLabel = "Pick the account";
+
 /** compute(plan) -> { imports: [...newest first], accounts: [{ id, name, type, count }], lastImport } for the page header. */
 export function compute(plan) {
   const imports = [...(plan.imports ?? [])].sort((a, b) => String(b.at).localeCompare(String(a.at)));

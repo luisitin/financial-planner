@@ -19,8 +19,17 @@ Answers are checked by `parseModelRows()`: rows with a bad date or amount are dr
 - Sign: card statements treat plain amounts as charges unless the wording says payment/refund/credit; a printed minus on a card is a credit. Bank statements take the sign from the section heading (Deposits / Withdrawals / Checks); sections like "Daily ledger balances" are skipped. Lines whose description has no letters are balances, except a check number under "Checks".
 - Confidence: rises with the number of rows, lower when no period was found.
 
+## Which account (ug/g1, p11-import-account-guess, 2026-11-26)
+The box offers `bankFileAccounts(plan)` from `../import/compute.js`, the list Import uses (checking, savings, cash and cards,
+and any account that holds lines; never a 401(k) or a loan without lines). The only one is chosen and said in words ("This
+goes to Visa card, your only bank or card account.", no box). Several: the box starts on "Pick the account", and "Read the
+statement" stays off with "Pick the account first" beside it until there is a file and an account. A file whose name names
+exactly one of them (`guessFileAccount`, by the account's own name words: "visa-statement-nov.pdf" and "Visa card") picks
+it, sets the kind of statement from it, and says under the box "This looks like your Visa card file."; the next file that
+names none puts the box back on "Pick the account". Picked by hand, the guess line goes.
+
 ## Edge cases
-No accounts: asks for one. AI off: text PDFs still work; scans and pictures explain what to turn on. More than 12 pages: only the first 12 are read (warning). A picture that yields nothing: advice to retake it. Everything already on file: "nothing to do". Undo removes the whole statement's rows by `importId`.
+No bank or card account (none a statement can belong to): asks for one. AI off: text PDFs still work; scans and pictures explain what to turn on. More than 12 pages: only the first 12 are read (warning). A picture that yields nothing: advice to retake it. Everything already on file: "nothing to do". Undo removes the whole statement's rows by `importId`.
 
 ## Tests
 `module.test.mjs` with `qa/fixtures/statement-card.txt` and `statement-checking.txt` (fake statements): period/balance/year rollover, card and checking parsing, wrapped lines, sections, model-answer parsing, prompts, the import shape. The live model path is exercised by hand with `qa/flows/statement-live.mjs` (see README of qa/).

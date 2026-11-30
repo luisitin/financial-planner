@@ -34,6 +34,28 @@ amber "check the account" notice. `alsoOn` flags a file whose lines (same day, a
 on another account, 80% of them and at least 3: the same file imported on the wrong account first, which `dedupe()`
 (within one account) would let in twice. It only warns: two real lines can match by chance.
 
+**Which accounts, and which one starts picked (ug/g1, p11-import-account-guess, 2026-11-26).** The box offers
+`bankFileAccounts(plan)` (compute.js), the one list Import, Read a statement and Check a statement use (no page decides
+this for itself): checking, savings, cash and cards (`APP_ACCOUNT_TYPES`) in plan order, then any other account that already
+holds transactions, whatever its kind (a person's lines are never hidden); never a 401(k), an IRA, a brokerage, a home, a
+mortgage or a loan without lines. Before, the box started on the first account of the plan, so a card's file read in with
+one tap landed on checking. Now:
+- one such account: it is chosen and said in words, "This goes to Chase checking, your only bank or card account.", with
+  "Not Chase checking? Add the account it belongs to ›" (no box of one);
+- several: the box starts on "Pick the account" (`pickAccountLabel`, gone once one is picked); the columns fold stays as
+  it was, and the Import button is there but off (`disabled`), with "Pick the account first" (`pickAccountWords`) beside
+  it; the tiles and lines wait for the account (its kind turns a card's signs, its lines decide what is already on file);
+- a guess, said as one: `guessFileAccount(accounts, { fileName, text })` picks the account the file's name names by the
+  account's own name words (`nameWords`: lower case, letters only, three or more, a possessive and words such as "bank",
+  "account", "statement", "csv" dropped), counting only words no other offered account's name shares ("checking" in two
+  names names neither); the file's name first, then the lines above its rows (`headLines`: up to the first line with a
+  date, at most 6), never a payee in a row. Exactly one named -> picked, and the box says under it "This looks like your
+  Visa card file." (`guessWords`); two or none -> no guess. A file laid out like one imported before still goes where it
+  went then, with its own line (above), once the box was not changed by hand. Pasted text has no name: only its lines.
+- the page opened for an account (the Monthly review's link) keeps that account, as before.
+The readers did not change: `tests/ug-g1-import-invariance.test.mjs` digests prepareImport over every invented CSV and
+every account of the invented family, with no account too, against the commit before (05b262a).
+
 ## A file that starts after a gap (2026-11-02)
 `gapBefore(plan, { accountId, fileFrom, fileTo, add })` (in every `prepareImport` / `prepareRows` result as `gap`): the
 account's last day on file before this file (its latest line or import record `to` before `fileFrom`), then the hole
