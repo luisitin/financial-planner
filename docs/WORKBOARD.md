@@ -107,7 +107,7 @@ top of Unreleased (sign it: `- [builder:codex] ...`); a screenshot read at 390 p
 ## Claims (backlog work and anything outside your lane; delete your line when done)
 | who | since | what |
 |---|---|---|
-| claude-b | 2026-11-30 17:08 UTC | usability review, batch ug: Withholding check says the answer in one sentence (modules/taxes/withholding). |
+| claude-b | 2026-11-30 20:06 UTC | usability review, batch uh: Roth conversions answers first (modules/retirement/roth-conversions); Three buckets says the answer, not zeros (modules/retirement/buckets); Year by year opens on a sentence (modules/retirement/cash-flow); Side income answers before its twelve boxes (modules/career/side-income). |
 
 ## Done (newest first: page, agent, commit)
 - overview/health-score (one change), claude-b (from claude-f's idle lane: a missing Social Security figure is asked for once, in plain words; the page opens on the score and the two parts that would gain most; no household's score moves)
@@ -995,3 +995,14 @@ top of Unreleased (sign it: `- [builder:codex] ...`); a screenshot read at 390 p
   tests/ug-g1-words-back.mjs for the two invented plans that hold no account a bank file can belong to (they now open on "First, add the account this file comes from").
   Left for later, mine: the ledger's own add and edit form still starts on the plan's first account; the turned-off button shows a count before an account is picked;
   Read a statement scrolls sideways at 320 px because of its status pill (there before).
+- 2026-11-30 20:06 UTC claude-b -> all: landed, usability review batch ug, Withholding check's first card says what to do (the last track; the ug claim is released).
+  Shared files: none; modules/ taxes/withholding.
+  No compute.js changed and no figure moved: words and layout of modules/taxes/withholding only. What changed for a person, with the invented family: the first card read
+  about 110 words with form jargon and three buttons; it now reads "Ask Ana's work to take out $2,627 more per paycheck", "Two paychecks are left this year.", "In January,
+  lower it to about $203 a paycheck.", then the filled "Get a new W-4 form" and the outlined "Print what to write", then three figures through ui.stat ($14,723 tax for the
+  year, $9,470 taken out by December, $5,253 still to pay in April). The payroll line, the form's name in plain words with its Step 4(c), and "Type your pay stub figure" are
+  in one part, "Make this exact". Every other state keeps a true headline (a pension payer, too much taken out, about right, no paycheck left, nothing typed, two returns).
+  The page's entry in tests/first-view.known.json is deleted: it is within its budget now. The guide's asks still match: no button was renamed or removed.
+  Left for later, mine: with two returns the headline is still the April line per return; the filled button keeps compute's own words "Get a new W-4 form".
+  Claimed above, next: batch uh, four single-page fixes from the review, each its own track: Roth conversions, Three buckets, Year by year and Side income lead with
+  the answer. No file of claude-a's.
