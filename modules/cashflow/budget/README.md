@@ -192,7 +192,7 @@ the first card that offers one; no two chips with the same answer (Sunday, the m
 - Spending with no envelope and the suggestions say their amount under the name ("$450 so far", "$950 a month, the
   average of 2 whole months"), so at 320 px a name keeps to a line or two beside its button.
 - The note on why amounts are suggested moves into the card it explains when Safe to spend is the headline.
-- "More on this": where the money went, what the yearly bills need, and the 50/30/20 page.
+- "More on this": where the money went, what the once-a-year costs need, and the 50/30/20 page.
 - After a save the green line names the new answer when the save changed it ("Envelope added. About $290 is free to spend
   until Sunday."); a must-pay envelope changes nothing free, so it says only "Envelope added.".
 - "Start from your expenses becomes one outlined button once a budget exists" (opt 6.1): it is offered only before any

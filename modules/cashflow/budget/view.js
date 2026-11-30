@@ -187,7 +187,7 @@ export function render(root, ctx) {
       job.heldIn >= 0.5 ? line("Held from last month", job.heldIn) : null,
       line("In your envelopes", -job.envelopes, null, `${d.envelopes.length} envelope${d.envelopes.length === 1 ? "" : "s"}, at their monthly amounts`),
       // a bill typed on the Expenses page already has a job, envelope or not (critic M2)
-      job.outside >= 0.5 ? line("Bills on your Expenses page with no envelope", -job.outside, "#/cashflow/expenses", job.outsideKinds.length > 3 ? `${job.outsideKinds.slice(0, 3).join(", ")} and ${job.outsideKinds.length - 3} more` : job.outsideKinds.join(", ")) : null,
+      job.outside >= 0.5 ? line("On your Expenses page, with no envelope", -job.outside, "#/cashflow/expenses", job.outsideKinds.length > 3 ? `${job.outsideKinds.slice(0, 3).join(", ")} and ${job.outsideKinds.length - 3} more` : job.outsideKinds.join(", ")) : null,
       job.saving >= 0.5 ? line("Saving and extra debt payments from your plan", -job.saving, "#/goals/goals") : null,
       job.heldOut >= 0.5 ? line("Held for next month", -job.heldOut) : null,
       line(job.toGive > -0.5 ? "Still to give a job" : "Given out past what you have", Math.abs(job.toGive) < 0.5 ? 0 : job.toGive, null, null, true),
@@ -201,7 +201,7 @@ export function render(root, ctx) {
       // where each plan comes from, and what "must-pay" covers (critics P2 and P4)
       h("p", { class: "muted small" }, three.source === "expenses" ? "The plans come from your Expenses page."
         : three.source === "both" ? "Each plan is your envelopes, plus what your Expenses page holds for kinds of spending with no envelope."
-          : ["The plans come from your envelopes only: nothing is on your Expenses page yet. ", h("a", { href: "#/cashflow/expenses" }, "Add your bills"), "."],
+          : ["The plans come from your envelopes only: nothing is on your Expenses page yet. ", h("a", { href: "#/cashflow/expenses" }, "Add what you spend"), "."],
       three.hasData ? " What was spent comes from your bank files." : null,
       " Must-pay means rent, groceries, the car, insurance and the like.")));
   }
@@ -388,7 +388,7 @@ export function render(root, ctx) {
   if (optional) root.append(optional);   // (nothing to offer is null: never handed to append, a browser would write "null")
   if (d.hasBudget || d.hasData || d.fromExpenses.length) root.append(links(ctx, [
     { href: "#/cashflow/spending", ask: "Where did my money go this month?" },
-    { href: "#/cashflow/sinking-funds", ask: "What do my yearly bills need each month?" },
+    { href: "#/cashflow/sinking-funds", ask: "What do my once-a-year costs need each month?" },
     { href: "#/cashflow/budget-percent", ask: "Prefer one simple rule? Needs, wants and savings" },
   ]));
 }
@@ -536,7 +536,7 @@ function howBody(ctx, s, money) {
     rows.push(line(`Free for ${s.monthName}`, s.planned, null, null, true));
   } else {
     const names = s.envelopes.map((e) => e.label);
-    rows.push(line("In your envelopes that are not bills", s.planned, null, names.length > 4 ? `${names.slice(0, 4).join(", ")} and ${names.length - 4} more` : names.join(", ")));
+    rows.push(line("In your envelopes, not counting must-pay bills", s.planned, null, names.length > 4 ? `${names.slice(0, 4).join(", ")} and ${names.length - 4} more` : names.join(", ")));
   }
   // in envelope mode, how much of it had no envelope (it comes off the envelopes' money too: critic 3)
   rows.push(line("Spent so far on everything else", -s.spent, `#/transactions/ledger?month=${s.month}`, `${s.monthName} 1 to today, from your bank files${s.noEnvelope >= 0.5 ? `; ${money(Math.round(s.noEnvelope))} of it with no envelope` : ""}`));

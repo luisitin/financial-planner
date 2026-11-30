@@ -125,7 +125,7 @@ export function asideForm(ctx, f, expense, { onCancel, list = "all" } = {}) {
     });
   }, { submitLabel: "Save", onCancel: () => onCancel?.() });
   const way = ui.h("div", { class: "row", style: { marginTop: "12px" } },
-    ui.button("Change the bill on Expenses", () => ctx.go("cashflow", "expenses", [], { edit: f.expenseId, back: "cashflow/sinking-funds" }), { class: "secondary" }));
+    ui.button("Change it on Expenses", () => ctx.go("cashflow", "expenses", [], { edit: f.expenseId, back: "cashflow/sinking-funds" }), { class: "secondary" }));
   return [form, way];
 }
 
@@ -217,7 +217,7 @@ export function render(root, ctx) {
     saved && !d.funds.some((f) => f.key === saved.key) ? ui.notice("ok", "Saved.") : null,
     // nothing followed yet: today's line about the right-hand figure, in place; it moves into the working once there is one
     !followed.length ? ui.h("p", { class: "muted small" }, RIGHT) : null,
-    anyTrackable && !followed.length ? ui.h("p", { class: "muted small" }, "Tap a bill that comes yearly or every three months to note what is already set aside for it.") : null,
+    anyTrackable && !followed.length ? ui.h("p", { class: "muted small" }, "Tap a cost that comes yearly or every three months to note what is already set aside for it.") : null,
     ui.row(ui.h("a", { class: "btn secondary", href: "#/cashflow/expenses" }, "Change these on Expenses")),
   ));
 
@@ -225,9 +225,9 @@ export function render(root, ctx) {
   // followed bill's sum with the person's own figures, what it leaves out, and where the method comes from (read 2026-11-13)
   if (!followed.length) return;
   wrap.append(ui.h("div", {}, parts(ctx, { id: "how", kind: "how", set: followed.length, body: () => [
-    ui.h("p", {}, "Each bill that comes every three months or once a year: what it costs in a year ÷ 12. A one-time cost: its amount ÷ the months until its date. That is the figure on the right of each line; the total at the top adds them up."),
+    ui.h("p", {}, "Each cost that comes every three months or once a year: what it costs in a year ÷ 12. A one-time cost: its amount ÷ the months until its date. That is the figure on the right of each line; the total at the top adds them up."),
     ui.h("ul", { class: "page-list" }, followed.map((f) => ui.h("li", { class: "sf-said" }, workedFor(f, today, fmt, money)))),
-    ui.h("p", {}, "What should be set aside by now: the bill × the months since the last one ÷ the months between bills, which is where a steady amount each month would have got to. It does not know what you add after you note a figure: change it when you put more aside."),
+    ui.h("p", {}, "What should be set aside by now: the cost × the months since it last came ÷ the months between payments, which is where a steady amount each month would have got to. It does not know what you add after you note a figure: change it when you put more aside."),
     ui.h("p", { class: "muted small" }, "Where this comes from: the Consumer Financial Protection Bureau's savings plan worksheet (Your Money, Your Goals) asks whether money is set aside for costs that come one to four times a year, such as car or renter's insurance. Read November 13, 2026."),
   ] })));
 }

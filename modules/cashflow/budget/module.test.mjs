@@ -544,7 +544,7 @@ test("gap #5 on the page: the headline, its sentence and the span chips; How thi
   assert.equal(s.saved.length, 0);
   assert.ok(filled(s.root).length <= 1, filled(s.root).map((b) => b.textContent).join(", "));
   // "More on this": the deeper pages as questions
-  assert.match(seen(s.root), /More on this Where did my money go this month\? › What do my yearly bills need each month\? › Prefer one simple rule\? Needs, wants and savings ›$/);
+  assert.match(seen(s.root), /More on this Where did my money go this month\? › What do my once-a-year costs need each month\? › Prefer one simple rule\? Needs, wants and savings ›$/);
 });
 
 test("gap #5 on the page, R7: a span chip saves only whatIfs.safeSpend, and the green line names the new answer", () => {
@@ -972,7 +972,7 @@ test("gap #37 on the page: Every dollar a job leads with what is still to give; 
   // Safe to spend is the line under it, with its chips; then the month's sum
   assert.match(seen(s.root), /^\$1,100 still to give a job this month\. Put it in an envelope, or hold it for next month\. About \$58 is free to spend until Sunday\. Today This week/);
   const card = everything(s.root).find((e) => e.tagName === "SECTION" && e.querySelector("H2")?.textContent === "This month's money");
-  assert.equal(words(card), "This month's money Money in after tax The same month the Dashboard uses. $4,600 In your envelopes 2 envelopes, at their monthly amounts - $900 Bills on your Expenses page with no envelope Rent or mortgage, Travel, Insurance - $1,800 Saving and extra debt payments from your plan - $800 Still to give a job $1,100");
+  assert.equal(words(card), "This month's money Money in after tax The same month the Dashboard uses. $4,600 In your envelopes 2 envelopes, at their monthly amounts - $900 On your Expenses page, with no envelope Rent or mortgage, Travel, Insurance - $1,800 Saving and extra debt payments from your plan - $800 Still to give a job $1,100");
   assert.ok(filled(s.root).length <= 1);
   // hold all of it: nothing left to give, and the green line names the new answer
   const hold = chipsIn(s.root, "hold");
@@ -1169,7 +1169,7 @@ test("gap #37 critics P2, M6 and P4: three numbers are built from the envelopes 
   assert.equal(h1Of(s.root), "Your plan is $300 a month, in three numbers.");
   assert.equal(okLine(s.root), "Saved: Three numbers. Your plan is $300 a month, in three numbers.");
   const card = everything(s.root).find((x) => x.tagName === "SECTION" && x.querySelector("H2")?.textContent === "Three numbers");
-  assert.match(words(card), /The plans come from your envelopes only: nothing is on your Expenses page yet\. Add your bills \. Must-pay means rent, groceries, the car, insurance and the like\.$/);
+  assert.match(words(card), /The plans come from your envelopes only: nothing is on your Expenses page yet\. Add what you spend \. Must-pay means rent, groceries, the car, insurance and the like\.$/);
   assert.equal(card.all().find((x) => x.tagName === "A")?.getAttribute("href"), "#/cashflow/expenses");
   assert.ok(filled(s.root).length <= 1);
 });

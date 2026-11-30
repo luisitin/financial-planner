@@ -256,7 +256,7 @@ test("gap #12 page: nothing followed yet: the first view is today's, with one li
   const t = seen(s.root);
   assert.match(t, /^Set aside \$\d[\d,]* a month /);
   assert.ok(t.includes("$3,000 once a year · no date yet: tap to add one"), t);
-  assert.ok(t.includes("Tap a bill that comes yearly or every three months to note what is already set aside for it."), t);
+  assert.ok(t.includes("Tap a cost that comes yearly or every three months to note what is already set aside for it."), t);
   assert.ok(!t.includes("set aside ·"), "no set-aside line before a figure is noted");
   assert.equal(filled(s.root).length, 0); assert.equal(boxesSeen(s.root).length, 0);
   // today's line about the right-hand figure stays where it was, and no part is added while nothing is followed (critic 4)
@@ -368,7 +368,7 @@ test("gap #12 page: a short bill's line is on the first view in amber with its c
   assert.ok(t.includes("Home insurance $400 of $540 set aside · due in January · on track"), t);
   const amber = every(s.root).filter((e) => e.className === "sf-short");
   assert.deepEqual(amber.map((e) => e.textContent), ["short $260 by March"]);
-  assert.ok(!t.includes("Tap a bill that comes yearly"), "the hint goes once a bill is followed");
+  assert.ok(!t.includes("Tap a cost that comes yearly"), "the hint goes once a bill is followed");
   const how = partOf(s.root, "how");
   assert.equal(statusIn(how), "2 set by you");
   assert.ok(how.textContent.includes("Set aside by now: $1,200 × 9 ÷ 12 = $900."), how.textContent);
@@ -452,7 +452,7 @@ test("gap #12 page: a one-time cost still opens Expenses; the bill's form has a 
   assert.equal(car.getAttribute("role"), "button"); assert.equal(car.getAttribute("aria-expanded"), "false");
   const [, way] = asideForm(s.ctx(), one(bill({ startDate: "2026-03-01" })), p.expenses[0], {});
   const btn = every(way).find((e) => e.tagName === "BUTTON");
-  assert.equal(btn.textContent, "Change the bill on Expenses"); assert.ok(btn.className.includes("secondary"));
+  assert.equal(btn.textContent, "Change it on Expenses"); assert.ok(btn.className.includes("secondary"));
   btn.click();
   assert.deepEqual(s.went.at(-1), ["cashflow", "expenses", [], { edit: "car", back: "cashflow/sinking-funds" }]);
 });

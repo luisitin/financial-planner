@@ -70,7 +70,7 @@ them when it saves the same bill (it merges `{ ...expense, ...clean }`).
 - **On request:** tap a bill that comes yearly or every three months, in either list: its form opens under that line (`ui.openUnder`;
   the phone's Back shuts it; a second tap shuts it; a tap on another bill moves the form there on the same Back step). "Already set aside" ($), dated today on save; "Next due" under
   "More details (optional)" when Expenses has a date ("Blank: 3/1/2027, from Expenses."), in sight when there is none
-  (the answer needs it); Save and Cancel; "Change the bill on Expenses" (outlined) for the amount, how often and the
+  (the answer needs it); Save and Cancel; "Change it on Expenses" (outlined) for the amount, how often and the
   rest. After Save the green line under the row that was tapped names its new state: "Saved. Car insurance: $640 of
   $1,200 is set aside, $260 short by March. Put aside $187 a month to catch up." (R7). Tapped under "Coming up", it lands
   there; when the save moved the bill out of the next three months, under its line in the list.
@@ -87,7 +87,7 @@ them when it saves the same bill (it merges `{ ...expense, ...clean }`).
 ## Builder chose (gap #12; the spec left these open)
 1. The form lives on this page, under the bill's line: the design names "the bill's edit form", and this commit may only
    change this page's folder. Tapping a bill that comes back now opens it here instead of the Expenses form (CF-5);
-   "Change the bill on Expenses" inside it keeps that way one tap further. One-time costs keep CF-5's tap.
+   "Change it on Expenses" inside it keeps that way one tap further. One-time costs keep CF-5's tap.
 2. Only bills that come back (quarterly, yearly) are followed, as the design says; one-time costs are not (their monthly
    figure is already "what is left ÷ months until the date").
 3. "Next due" is folded only when Expenses has a date: with none, the answer needs the date, so the box is in sight
@@ -132,4 +132,10 @@ or under its list line when the save moved it out of the next three months.
 ## Touch and input stress test (2026-11-11, claude-g)
 - A typed cost opens its own form on Expenses with a way back; "date unknown" reads "no date yet: tap to add one"; "Change these on
   Expenses" under the list (CF-5, F2). Typed `funds[]` carry `expenseId`. Since gap #12 (2026-11-13) a bill that comes
-  yearly or every three months opens its set-aside form here instead, with "Change the bill on Expenses" inside it.
+  yearly or every three months opens its set-aside form here instead, with "Change it on Expenses" inside it.
+
+## Words (ue-e2 item 9, 2026-11-30)
+One meaning of "bills" on the Cash flow pages: "regular bills" is the figure on Bills and regular payments, "must-pay bills"
+the lines marked "I must pay this" on Expenses. The lines here are "costs" (a gift or a trip is not a bill): "Tap a cost
+that comes yearly ...", "Change it on Expenses", "Each cost that comes every three months ...". "The bill due March" still
+names one payment that falls due.
