@@ -9,7 +9,44 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-11-30 10:15 UTC (newest)
+**Update 2026-11-30 11:45 UTC (newest)
+
+BATCH ue IS COMPLETE AND LIVE. e1 Remove with Undo everywhere = af8ccc3 (04:11 AM CST), e2 Your month's
+other pages = b5d7989 (05:07 AM CST), e3 What you own and your home = 5c1639f (05:35 AM CST; 192,737
+tests, 0 fail; live-check OK). Then b6bfb65: the workboard claim of batch uf (docs only).
+One thing the lead changed before e3 landed: its Net worth redraw had made rows tap-only with Remove
+inside the form, which undid the owner's choice of 2026-09-15 (B: keep Edit and Delete on every row;
+docs/OPTIONAL.md R9 row 10). A small run (wf_0f438607-ea6) put the two buttons back inside the new
+page (commit "Net worth: rows keep Edit and Delete in sight, as the owner chose"). AGENTS.md forbids
+undoing or re-proposing a design-log choice: option A is NOT on the owner's waiting list.
+BATCH uf is running: run wf_6f05bed0-0d6 (task wc3w6v9kh), script $SP/uxb/ux-fix-batch-uf.js, made by
+python3 $SP/uxb/mk-uf.py b6bfb65 stop   ("stop" = only the first build round of each track runs, to fit
+what was left of the short window). Base b6bfb65, read-only base copy $SP/uxb/uf/base, worktrees
+$SP/uxb/uf/<f1|f3>/wt. Two tracks, two build rounds each:
+  f1 the shared look (core/ui/base.css, dom.js): round 1 = chosen chip, button gaps, tick row,
+     information notice, no strike-through; round 2 = pills, short intros, notice scroll margin, guess
+     line under a typed value, the green line after Back.
+  f3 pages that contradict themselves or each other: round 1 = Forecast counts a regular payment once
+     (the one item that changes figures on purpose), Order of returns, Longevity, Financial independence;
+     round 2 = Performance, Rebalance, Goal prioritizer.
+NEXT (after 14:10 UTC, when the short window resets): python3 $SP/uxb/mk-uf.py b6bfb65   (no "stop"),
+then Workflow({scriptPath: "$SP/uxb/ux-fix-batch-uf.js", resumeFromRunId: "wf_6f05bed0-0d6"}): the two
+first rounds come back from the cache; round 2, critics, fix and re-check run. A wake-up is set.
+Landing: copy $SP/land-ue-run.sh to a uf version (BASE and the paths say ue/6a1ff21 there; uf's base is
+b6bfb65) and write $SP/land-uf-<track>-note.py from $SP/land-ue-e1-note.py; the common part
+($SP/land-ue-note-common.py) also has ue's base and Claims row start written in: make a uf copy.
+The Claims row of batch uf names a third part, "What the last batch left" (the kit's one call for
+every removal, the last two pop-ups on Debts and Contributions, selectChips inside a label in
+cashflow/expenses/short-form.js, Account detail's line after Back): NOT started, kept for the next
+week's budget; release that part of the claim when uf's last track lands if it is still not started.
+Also for later: the single-page fixes p11-import-account-guess, p13-where-kept, p13-help-redesign,
+p9-withholding-hero-wall, p9-cg-after-add, p12-04; the Social Security note on three sister pages;
+Get started asking an owner "Would you sell your home to buy the next one?".
+USAGE at 11:09 UTC: short window 56% (resets 14:10 UTC), week 71%; the event also carries a second
+weekly meter, seven_day_overage_included, at 76%: plan against the higher one. One track of a batch
+costs about 45 to 55% of a short window; a full window is about 12 points of the week.
+
+**Update 2026-11-30 10:15 UTC
 
 LANDED: batch ue track e1, Remove with Undo everywhere. main = branch = af8ccc3, live Mon 30 Nov
 04:11 AM CST (10:11 UTC); 192,655 tests, 0 fail; live-check OK on 169 pages x 2 profiles (second

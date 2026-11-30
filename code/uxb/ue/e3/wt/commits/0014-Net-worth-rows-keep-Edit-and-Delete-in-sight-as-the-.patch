@@ -1,0 +1,600 @@
+From d3013a0 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 10:38:44 +0000
+Subject: [PATCH 14/14] Net worth: rows keep Edit and Delete in sight, as the
+ owner chose
+
+The track had redrawn the phone list as rows you tap, with "Remove <name>"
+inside the row's form: option A of the 2026-09-15 design-log entry (Pass 2,
+round 4, finding 1), where the owner chose B. This puts B back inside the
+track's new page:
+
+- every phone row, in What you own and What you owe, has Edit ("secondary
+  small") and Delete ("danger small") on its name line, the kind and the
+  amount on the second line, as at 6a1ff21;
+- Edit opens the row's own form under it (a second Edit shuts it; Edit's
+  aria-expanded says which); Delete removes the account at once with the
+  green line and Undo where it stood, no pop-up;
+- the row itself is no longer a button and its arrow is gone: the two
+  buttons are the ways in, so a scroll never opens a form and a tap on a
+  button never also toggles the row;
+- no Remove inside a phone row's form (Delete on the row is the one place);
+  the wide table keeps Edit alone and its form keeps "Remove <name>";
+- the words that pointed at tapping a row say "tap Edit" again, as before
+  the track (worked.js, one-figure.js, private-fund.js, the guessed row,
+  the account added at $0).
+
+Rows of the invented family at 390 px: 67 px as a row you tap, 92 px with
+the two buttons (Largest text: 79 and 98). Tests: every phone row has Edit
+and Delete in sight; Delete then Undo leaves the plan deep-equal.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                              |  3 +-
+ modules/balance/net-worth/README.md       | 25 ++++--
+ modules/balance/net-worth/module.test.mjs | 26 +++---
+ modules/balance/net-worth/one-figure.js   |  2 +-
+ modules/balance/net-worth/private-fund.js |  2 +-
+ modules/balance/net-worth/view.js         | 43 ++++++----
+ modules/balance/net-worth/worked.js       |  6 +-
+ tests/one-figure-invariance.test.mjs      |  2 +-
+ tests/ue-e3-own.test.mjs                  | 96 +++++++++++++++++------
+ tests/ue-e3-words-back.mjs                |  2 +-
+ 10 files changed, 138 insertions(+), 69 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 4c6cb64..d9451a6 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Net worth keeps the owner's choice of 2026-09-15: every row of the phone list shows Edit and Delete on its name line (44 px tall, narrow), with the amount under them, instead of a row you tap; Delete removes the account at once with Undo, and the "Remove" inside the row's form is gone (one place for one action). A row of the invented family is 92 px tall (67 px as a row you tap).
+ - [design:claude-b] Track e3 at landing: two older stored-digest tests read the track's changed type names back (tests/ue-e3-words-back.mjs) and leave the redrawn Net worth page's text out, as uc did for Income's; every compute they digest, Net worth's included, is still compared and met as stored.
+ - [design:claude-b] Words: Your home, Renovation, Accounts and Update my balances name a home's type as Net worth does ("A home or land", not "Real estate"); Renovation says "counting what cash earns" instead of a second meaning of "today's dollars"; Rent or buy rounds the figures ten years out ("buyer $146,000, renter $206,000", was "$145,957") and says "Not adjusted for rising prices. Rounded.".
+ - [design:claude-b] Life insurance with two people short answers in two lines instead of a ten-line paragraph: "If Ana died: about $287,000 short." / "If Bo died: about $306,000 short." and "Term life insurance until about 2042 (Cy turns 22) is the usual way to cover it.", with the full sentences under "Why these amounts" (an invented family where both earn).
+@@ -11,7 +12,7 @@
+ - [design:claude-b] Cash on hand says its answer once: "0.9 months covered" with one sentence ("Your usable cash covers 0.9 months of the bills you have to pay; the plan aims for 6. $24,410 more in savings gets you there.", the invented family), then chips to change how many months to aim for right there (3, 6, 12 or your own, with Undo) instead of a trip to Assumptions. The two tiles that repeated the months and the target are gone, the account lists fold into "Where the money is", and "enough for now" no longer shows in warning amber.
+ - [design:claude-b] Cash on hand lists money kept for a goal under its own line, in the words Net worth uses for the same money: "$11,500 more is set aside for goals (not counted)" with Ally savings under it (the invented family), so the "Usable today" list now adds up to the $4,200 above it.
+ - [design:claude-b] What you own no longer picks a kind for you: a new belonging starts on "Choose one", and typing "Sofa" fills in Furniture by itself (it was "Electronics and computers", so a $1,800 sofa bought in 2022 showed as worth $154). The form asks four things first (what it is, kind, what you paid, the day you bought it); the other seven wait under "More details (optional)".
+-- [design:claude-b] Net worth leads with the answer: "$287,100" and one sentence "You own $572,700 and owe $285,600." (the invented family), the rest behind "2 more numbers"; the list is split into What you own and What you owe, each row is one tap that opens its own form right under it (no more jumping a screen down), and Remove takes the account off at once with an Undo where the row stood ("Chase checking removed."), as does removing a saved total. The cash figure there is now Cash on hand's own ($4,200, 0.9 months of bills), so the two pages agree.
++- [design:claude-b] Net worth leads with the answer: "$287,100" and one sentence "You own $572,700 and owe $285,600." (the invented family), the rest behind "2 more numbers"; the list is split into What you own and What you owe, each row keeps its Edit and Delete buttons on the name line with the amount under it, Edit opens that account's own form right under the row (no more jumping a screen down), and Delete takes the account off at once, with no pop-up, and an Undo where the row stood ("Chase checking removed."), as does removing a saved total. The cash figure there is now Cash on hand's own ($4,200, 0.9 months of bills), so the two pages agree.
+ - [design:claude-b] Batch ud at landing: the stored-digest tests of the whole-app sweep (x3), of usability track a2 and of the Glossary read the changed words of track d3 back before they compare (a goal is "by" a date; two pages were renamed), so every figure is still compared and no stored digest was rewritten.
+ - [design:claude-b] Goals on the Life timeline and the monthly check-in say why and by when in plain words: "$20,000 by June 30. Behind: needs about $1,200 a month." and "$8,000 by October 1. Saving starts in December, once the emergency fund has one month in it." (the invented family's emergency fund and Japan trip), instead of "due" and "when its turn comes on Next best action".
+ - [design:claude-b] Needs attention on a new phone says "Nothing to look at yet" with one "Set up my plan" button instead of four chores; with a plan, the top says "1 to fix now, 3 to check, 2 for when you have time" (the invented family), each row's label sits under its title, and "fix" is red like its dot.
+diff --git a/modules/balance/net-worth/README.md b/modules/balance/net-worth/README.md
+index 93650ca..8d0ac86 100644
+--- a/modules/balance/net-worth/README.md
++++ b/modules/balance/net-worth/README.md
+@@ -199,22 +199,31 @@ for core/place.js, so the save does not forget its typing). Reported in the buil
+   beside "Your earlier plan"; a Remove keeps the row open on the redraw (R17). The line by the figure shows them.
+ - No compute output changes (no compute.js in the change).
+ 
+-## The answer first, rows you tap, Remove with Undo (batch ue, track e3, 2026-11-29)
++## The answer first, Edit opens under the row, Delete with Undo (batch ue, track e3, 2026-11-29)
+ - First view (p3-nw-first-view): the figure with its change and line, one sentence "You own $572,700 and owe $285,600."
+   (`ownOweWords`), and one quiet row "2 more numbers": the cash you can use today, read from Cash on hand's own compute
+   (`cashLine`: balance/liquidity's `now`, its months of the bills you have to pay and what is set aside for goals, so the two
+   pages say one figure, p3-months-disagree), and Invested for later. No figure is worked out here.
+-- The list is "Your accounts", in two groups "What you own" / "What you owe"; a row is the name and the amount on the first line,
+-  the kind under it, and a date only when it is not the list's usual one (`usualDate`), said once: "Balances as of 11/11/2026.
+-  Tap one to change it." No Edit or Delete on a row.
+-- Tap a row (p3-nw-edit-jump): its own form opens right under it (ui.openUnder), with "Remove <name>" under the form. ?edit=<id>
+-  opens it the same way. The desktop table keeps an Edit button that opens the form under its table row.
+-- Remove (p3-nw-delete-no-undo): no pop-up; the account goes at once and the green line "Chase checking removed." stands where
++- The list is "Your accounts", in two groups "What you own" / "What you owe". A phone row keeps the owner's choice of
++  2026-09-15 (docs/DESIGN_LOG.md, Pass 2 round 4, finding 1: B; docs/OPTIONAL.md R9 row 10): the name with two small buttons on
++  its first line, Edit ("secondary small") and Delete ("danger small"), 44 px tall with narrow padding, a long name wrapping
++  beside them; the kind and the amount on the second line; a date only when it is not the list's usual one (`usualDate`), said
++  once above the groups: "Balances as of 11/11/2026." The row itself is not a button and has no "›": the two buttons are the
++  only ways in, so a thumb scrolling the list opens nothing, and a tap on a button never also does something to the row.
++- Edit (p3-nw-edit-jump): the account's own form opens right under its row (ui.openUnder), named for it ("Change Chase
++  checking"); a second Edit shuts it, and Edit's aria-expanded says which. ?edit=<id> opens it the same way. There is no
++  Remove inside a phone row's form: Delete on the row is the one place for it. The desktop table keeps Edit alone, as before;
++  its form, under the table row, keeps "Remove <name>" (the table's only way to remove).
++- Delete (p3-nw-delete-no-undo): no pop-up; the account goes at once and the green line "Chase checking removed." stands where
+   the row was (under the row above it, or first in its group) with Undo ("Chase checking is back."). A saved total's Remove is the
+   same ("The totals of 1/1/2026 are removed. Your accounts are not changed." / "... are back.").
+ - "More on this" at the foot: "What do my debts cost?", "How long would my cash last?", "What could I be worth in ten years?",
+   "Everything on one page, to print".
+-- Tests: tests/ue-e3-own.test.mjs; module.test.mjs's special-invariance test now compares the stored compute digests only (the
++- Row height, the invented family on a 390 px phone (a one-line name): 67 px when a row was one tap with the amount on its
++  name line, 92 px with Edit and Delete on the name line (Largest text: 79 px and 98 px). Tapping the row instead waits for
++  the owner (A in the 2026-09-15 entry); until then B stays.
++- Tests: tests/ue-e3-own.test.mjs (every phone row has Edit and Delete in sight on its name line; Delete then Undo leaves the
++  plan deep-equal to before); module.test.mjs's special-invariance test now compares the stored compute digests only (the
+   page was redrawn on purpose; see the comment there).
+ 
+ ## Ideas / not yet
+diff --git a/modules/balance/net-worth/module.test.mjs b/modules/balance/net-worth/module.test.mjs
+index 02162ba..dff8bcd 100644
+--- a/modules/balance/net-worth/module.test.mjs
++++ b/modules/balance/net-worth/module.test.mjs
+@@ -177,7 +177,7 @@ test("#33 added for a file on Import: the name from the file, and the balance ca
+   // (the green line with its button is brought into view when it is off screen: the stand-in DOM has no layout)
+   FakeElement.prototype.getBoundingClientRect ??= () => ({ top: 100, bottom: 200 });
+   const again = await renderPage(view, later.after, T, { computeOf, route: { rest: [], query: { from: "import" } } });
+-  assert.match(again.text(), /Rewards Card added at \$0 for now\. When you know its balance, tap it in the list to type it\./);
++  assert.match(again.text(), /Rewards Card added at \$0 for now\. When you know its balance, tap Edit beside it here\./);
+   // a balance typed is kept as typed, dated as usual
+   const typed = await add({ add: "checking", from: "import", name: "Joint Checking" }, { balance: "1200" });
+   assert.deepEqual([typed.after.accounts.at(-1).name, typed.after.accounts.at(-1).balance, typed.after.accounts.at(-1).asOf], ["Joint Checking", 1200, T]);
+@@ -614,7 +614,7 @@ test("C6 9.2: a 401(k) added with its balance empty: our guess grey, saved as ou
+   assert.equal(c.guessedAssets, est.value);
+   const again = draw(d);
+   assert.match(again.text(), new RegExp(`Work 401\\(k\\) added\\. Its balance is our guess for now: about \\$${ui.guessText(est, "money").replace(/,/g, ",")}\\.`));
+-  assert.match(again.text(), /Our guess for now\. Tap to type the real one\./);
++  assert.match(again.text(), /Our guess for now\. Tap Edit to type the real one\./);
+ });
+ 
+ test("C6: typed equal to our guess is the person's; a balance still ours reopens grey and saves unchanged; typed over, it is theirs", async () => {
+@@ -914,7 +914,7 @@ const nwView = async (p, query = {}) => {
+   const { renderPage, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
+   const r = await renderPage(view, p, T, { computeOf, route: { rest: [], query } });
+   const btn = (words) => r.root.querySelectorAll("button").find((b) => textOf(b) === words);
+-  // (ue-e3: the phone list is two groups, What you own and What you owe; a row is one tap, .nw-row)
++  // (ue-e3: the phone list is two groups, What you own and What you owe; each row .nw-row, with Edit and Delete on its name line)
+   const rows = () => r.root.querySelectorAll(".only-narrow").flatMap((u) => u.querySelectorAll(".nw-row"));
+   return { ...r, textOf, btn, rows };
+ };
+@@ -1223,7 +1223,7 @@ test("one figure: the words, one sentence per case", () => {
+   assert.equal(OF.doneWords({ gone: ["sv3"], names: ["Holiday fund", "Old savings"], sum: 3200, name: "Savings" }, { ...s, held: [...s.held, { name: "Kids' jar" }] }, usd2, 290300), "Savings is one figure now: $3,200, in place of 2 accounts. Ally savings and Kids' jar stay on their own. Your net worth is still $290,300.");
+   assert.equal(OF.doneWords({ gone: [], names: ["Chase savings"], sum: 500, name: "Chase savings" }, s, usd2, 290300), "Chase savings is one figure now: $500. Your net worth is still $290,300.");
+   assert.equal(OF.doneWords({ gone: ["c2"], names: ["Visa", "Store card"], sum: 1500, name: "Credit cards" }, sd, usd2, -1500), "Credit cards is one figure now: $1,500 owed, in place of 2 accounts. Your net worth is still -$1,500.");
+-  assert.equal(OF.itemizeWords({ name: "Savings", sum: 3200 }, s, usd2), "Savings is item by item now. List each one: tap its line to rename it, then + Add another account.");
++  assert.equal(OF.itemizeWords({ name: "Savings", sum: 3200 }, s, usd2), "Savings is item by item now. List each one: tap Edit on its line to rename it, then + Add another account.");
+   assert.equal(OF.undoneWords({ gone: ["sv3"], names: ["Holiday fund", "Old savings"] }, usd2, 290300), "Put back: Holiday fund and Old savings. Your net worth is still $290,300.");
+   assert.equal(OF.undoneWords({ name: "Savings" }, usd2, 290300), "Back as it was: Savings. Your net worth is still $290,300.");
+   assert.equal(OF.addWords("Savings"), "Savings is item by item again: each account is on the list.");
+@@ -1300,7 +1300,7 @@ test("one figure, the page: one quiet row, shut; One figure asks in place; Keep
+   assert.match(r.partText(), /Savings · One figure: \$3,200, with 1 more on its own/);
+   assert.equal(r.btn("One figure", el2).getAttribute("aria-pressed"), "true");
+   // the list says what the row is
+-  assert.match(r.text(), /Savings \$3,200 › Savings or money market · Ally One figure for your savings accounts, as of 9\/1\/2026/);
++  assert.match(r.text(), /Savings Edit Delete Savings or money market · Ally \$3,200 One figure for your savings accounts, as of 9\/1\/2026/);
+   // Undo: every row back, said
+   r.btn("Undo", el2).click();
+   assert.equal(r.updates, 2);
+@@ -1321,7 +1321,7 @@ test("one figure, the page: Item by item keeps the one row and says how to go on
+   assert.equal(r.plan.accounts.find((a) => a.id === "sv2").oneFigure, undefined);
+   assert.equal(r.plan.accounts.find((a) => a.id === "sv2").balance, 3200, "the row stays: the list starts from it");
+   r.draw();
+-  assert.match(r.partText(), /Savings is item by item now\. List each one: tap its line to rename it, then \+ Add another account\./);
++  assert.match(r.partText(), /Savings is item by item now\. List each one: tap Edit on its line to rename it, then \+ Add another account\./);
+   assert.doesNotMatch(r.text(), /One figure for your savings/);
+   // an add of another savings account while Savings is one figure: the mark comes off, and the green line says so
+   const q = savers(); OF.asOne(q, "savings||0|", T);
+@@ -1399,7 +1399,7 @@ test("invariance: with no gold or silver by weight and no private investment, Ne
+   assert.ok(Object.keys(was.plans).length >= 45, `${Object.keys(was.plans).length} plans`);
+   assert.deepEqual(Object.keys(now.plans), Object.keys(was.plans), "the same plans");
+   // (ue-e3, 2026-11-29: the page itself was redrawn on purpose, items p3-nw-first-view, p3-nw-edit-jump, p3-nw-delete-no-undo: the
+-  // answer with one sentence, owned and owed apart, no Edit or Delete on a row. Its words can no longer be put back into the old
++  // answer with one sentence, owned and owed apart, the amount under the name. Its words can no longer be put back into the old
+   // layout, so the page and add-form digests are not compared; the figures, compute's own output, still are, exactly as stored.)
+   for (const name of Object.keys(was.plans)) assert.deepEqual(now.plans[name].netWorth, was.plans[name].netWorth, name);
+ });
+@@ -1507,7 +1507,7 @@ test("a private investment: none typed, under a year, all gone, a worth older th
+   // the worth is of Jun 30, 2026; 10,000 went in on Aug 1, 2026
+   const stale = PF.privateOf(fund([["2021-03-01", "in", 60000], ["2026-08-01", "in", 10000]], { balance: 80000, asOf: "2026-06-30" }), { today: TW });
+   assert.equal(stale.staleAfter, "2026-08-01");
+-  assert.equal(PF.staleLine(stale), "What it is worth is from Jun 30, 2026, before the money of Aug 1, 2026: tap it in the list above to update it, for a truer return.");
++  assert.equal(PF.staleLine(stale), "What it is worth is from Jun 30, 2026, before the money of Aug 1, 2026: update it with Edit, above, for a truer return.");
+   assert.equal(PF.staleLine(early), "");
+   // a flow with no day on the calendar, an unknown kind, or no amount is not read
+   assert.equal(PF.flowsOf(fund([["2026-02-31", "in", 5], ["2026-01-01", "out", 5], ["2026-01-01", "in", 0], ["2026-01-02", "in", 5]])).length, 1);
+@@ -1644,7 +1644,7 @@ test("the form: What it is shows only for Something else I own; gold asks the we
+   assert.deepEqual([g.type, g.balance, g.asOf, g.metal], ["other_asset", 24000, TW, { kind: "gold", weight: 10, unit: "oz", price: 2400 }]);
+   assert.ok(!("kindOf" in g) && !("weight" in g) && !("price" in g) && !("promised" in g) && !("private" in g), "the boxes never go on the account as typed");
+   assert.deepEqual(P.notice(), ["Gold coins added: 10 ounces of gold at $2,400.00 an ounce, $24,000. Undo"]);
+-  assert.match(P.text(), /Gold coins \$24,000 › Something else I own 10 ounces of gold at \$2,400\.00 an ounce, your price of 11\/16\/2026/);
++  assert.match(P.text(), /Gold coins Edit Delete Something else I own \$24,000 10 ounces of gold at \$2,400\.00 an ounce, your price of 11\/16\/2026/);
+   // Undo: off the list
+   P.button("Undo").click();
+   assert.ok(!P.plan.accounts.some((a) => a.name === "Gold coins"));
+@@ -1907,7 +1907,7 @@ test("the words: one sentence per case for the row, the box on Update, the green
+   p.accounts.push({ id: "f", name: "Family land", type: "property", balance: 16000, share: 0.4, fullBalance: 40000 });
+   assert.equal(sp(WK.lineOf(w("f"), dollarsW, p)), "Your 40% of $40,000: $16,000");
+   p.accounts.push({ id: "j", name: "Tokyo savings", type: "savings", balance: 6700, currency: "JPY", fullBalance: 1000000 });
+-  assert.equal(sp(WK.lineOf(w("j"), dollarsW, p)), "In Japanese yen: no rate on file. Tap the account in the list to type one.");
++  assert.equal(sp(WK.lineOf(w("j"), dollarsW, p)), "In Japanese yen: no rate on file. Tap Edit to type one.");
+   p.currencyRates.JPY = { rate: 0.0067 };
+   assert.equal(sp(WK.lineOf(w("j"), dollarsW, p)), "JPY 1,000,000 at $0.0067 = $6,700");
+   assert.equal(sp(WK.lineOf(null, dollarsW, p)), null);
+@@ -2003,12 +2003,12 @@ test("an account in euros: the box asks the balance in euros, the rate is asked
+   assert.deepEqual([a.balance, a.currency, a.fullBalance, "share" in a, "trust" in a], [12960, "EUR", 12000, false, false]);
+   assert.deepEqual(P.plan.currencyRates, { EUR: { rate: 1.08, asOf: TW } }, "the rate, dated today (its day box left empty)");
+   assert.equal(said(P), "Paris savings added. EUR 12,000 at $1.08 = $12,960.");
+-  assert.match(nbsp(P.text()), /Paris savings \$12,960 › Savings or money market EUR 12,000 at \$1\.08 = \$12,960, rate of 11\/16\/2026/);
++  assert.match(nbsp(P.text()), /Paris savings Edit Delete Savings or money market \$12,960 EUR 12,000 at \$1\.08 = \$12,960, rate of 11\/16\/2026/);
+   assert.equal(compute(P.plan).netWorth, 5000 + 12960, "every page reads the balance: $12,960");
+   const how = P.part("worked");
+   assert.ok(how && !how.open, "one quiet row, shut");
+   assert.equal(how.dataset.kind, "how");
+-  assert.match(nbsp(P.textOf(how)), /^How this is worked out 1 EUR = \$1\.08 › 1 euro = \$1\.08, your rate of 11\/16\/2026, for Paris savings\. Each balance in euros times the rate is what counts here\. To change a rate, tap one of its accounts in the list, or type it on Update all balances: every account in that currency moves with it in one save, and you can undo it\. Bank lines and investments in these accounts still count as dollars\. A rate that moves is not counted as a gain or a loss\.$/);
++  assert.match(nbsp(P.textOf(how)), /^How this is worked out 1 EUR = \$1\.08 › 1 euro = \$1\.08, your rate of 11\/16\/2026, for Paris savings\. Each balance in euros times the rate is what counts here\. To change a rate, tap Edit on one of its accounts, or type it on Update all balances: every account in that currency moves with it in one save, and you can undo it\. Bank lines and investments in these accounts still count as dollars\. A rate that moves is not counted as a gain or a loss\.$/);
+   // Undo: off the list, and its rate with it
+   P.button("Undo").click(); P.draw();   // (the shell draws again 50 ms after a change: the Undo's words are in by then)
+   assert.ok(!P.plan.accounts.some((x) => x.name === "Paris savings"));
+@@ -2090,7 +2090,7 @@ test("a trust as owner: spelled as the plan spells it, saved as shared (ownerId
+   const a = P.plan.accounts.find((x) => x.name === "Rental");
+   assert.deepEqual([a.trust, a.ownerId, a.balance], ["Rivera Family Trust", "", 212000]);
+   assert.equal(said(P), "Rental added. Owned by Rivera Family Trust: counted as joint money, not as Sam's or Ana's.");
+-  assert.match(P.text(), /Rental \$212,000 › A home or land Owned by Rivera Family Trust/);
++  assert.match(P.text(), /Rental Edit Delete A home or land \$212,000 Owned by Rivera Family Trust/);
+   assert.equal(a.ownerBeforeTrust, "p2", "whose it was is kept (critic F4)");
+   const t = P.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.kind === "item" && P.textOf(e).startsWith("Rivera Family Trust"));
+   assert.ok(t && !t.open, "a row named for the trust, shut");
+diff --git a/modules/balance/net-worth/one-figure.js b/modules/balance/net-worth/one-figure.js
+index 8470bd7..7bb7b7b 100644
+--- a/modules/balance/net-worth/one-figure.js
++++ b/modules/balance/net-worth/one-figure.js
+@@ -300,7 +300,7 @@ export function doneWords(r, s, money, netWorth) {
+   return `${r.name} is one figure now: ${money(r.sum)}${owed(s)}, in place of ${r.names.length} accounts.${stay} Your net worth is still ${money(netWorth)}.`;
+ }
+ /** The green line after Item by item (short, for a phone: review 2026-11-16 P4). */
+-export const itemizeWords = (r) => `${r.name} is item by item now. List each one: tap its line to rename it, then + Add another account.`;
++export const itemizeWords = (r) => `${r.name} is item by item now. List each one: tap Edit on its line to rename it, then + Add another account.`;
+ /** The green line after Undo of a put-together (the rows back) or of Item by item (the figure back). */
+ export const undoneWords = (r, money, netWorth) => (r.gone?.length ? `Put back: ${names(r.names)}. Your net worth is still ${money(netWorth)}.` : `Back as it was: ${r.name}. Your net worth is still ${money(netWorth)}.`);
+ /** Said with "<name> added." when the add took a section off one figure. */
+diff --git a/modules/balance/net-worth/private-fund.js b/modules/balance/net-worth/private-fund.js
+index f07a35c..43112ac 100644
+--- a/modules/balance/net-worth/private-fund.js
++++ b/modules/balance/net-worth/private-fund.js
+@@ -131,7 +131,7 @@ export function privateSentence(r, money = dollars, monthYear = monthYearOf) {
+   return `${lead}: ${parts} now, ${times(r.multiple)} what you put in.`;
+ }
+ /** Under it when its worth is older than money that moved since (empty otherwise). */
+-export const staleLine = (r, day = shortDay) => (r.staleAfter ? `What it is worth is from ${day(r.worthOn)}, before the money of ${day(r.staleAfter)}: tap it in the list above to update it, for a truer return.` : "");
++export const staleLine = (r, day = shortDay) => (r.staleAfter ? `What it is worth is from ${day(r.worthOn)}, before the money of ${day(r.staleAfter)}: update it with Edit, above, for a truer return.` : "");
+ /** The money to keep ready (empty when nothing is promised). */
+ export const keepReadyLine = (r, money = dollars) => (r.promised > 0 ? `${r.name} can still ask you for ${money(r.promised)}: keep that much ready, in cash or something easy to sell.` : "");
+ /** Above the investments when two or more have something promised (empty otherwise). */
+diff --git a/modules/balance/net-worth/view.js b/modules/balance/net-worth/view.js
+index feb49c5..8db2dbe 100644
+--- a/modules/balance/net-worth/view.js
++++ b/modules/balance/net-worth/view.js
+@@ -276,7 +276,9 @@ export function render(root, ctx) {
+   let placing = false;
+   let closeEdit = null;          // takes away the form open under a row
+   const rowEls = new Map();      // account id -> its record on a phone (the form opens under it; a removed row's green line goes after the one above)
+-  // host: the add form's place under the list, or the holder under a tapped row (ui.openUnder) for that account's own form
++  const editBtns = new Map();    // account id -> that record's Edit button (it says whether the form under the row is open)
++  let underTable = false;        // the open form is under a row of the wide table (no Delete on that row: Remove is in the form)
++  // host: the add form's place under the list, or the holder under a row whose Edit was tapped (ui.openUnder), for that account's own form
+   const drawForm = (host = formHost) => {
+     if (host === formHost) host.innerHTML = "";
+     const n = said("form");
+@@ -351,7 +353,7 @@ export function render(root, ctx) {
+       const unmark = !was ? sectionsOf(plan).find((s) => s.mode === "one" && s.key === sectionKey({ ...v, ownerId: v.ownerId ?? "" })) : null;
+       const relisted = unmark ? ` ${addWords(unmark.name)}` : "";
+       const specialText = kindWords(v, was, kp, labelled);
+-      pending = { card: "form", ...(was ? { at: was.id, worthWas: d.netWorth } : {}), links, text: specialText ? specialText : !was ? (v.later ? `${v.name} added at ${fmt.money(0, cur)} for now. When you know its balance, tap it in the list to type it.${labelled}${relisted}` : `${v.name} added.${ours}${labelled}${relisted}`) : typo ? `${v.name || was.name} corrected to ${fmt.money(Math.abs(Number(v.balance)), cur)}, with its history: no fall is shown.${labelled}` : `${v.name || was.name} saved.${ours}${labelled}` };
++      pending = { card: "form", ...(was ? { at: was.id, worthWas: d.netWorth } : {}), links, text: specialText ? specialText : !was ? (v.later ? `${v.name} added at ${fmt.money(0, cur)} for now. When you know its balance, tap Edit beside it here.${labelled}${relisted}` : `${v.name} added.${ours}${labelled}${relisted}`) : typo ? `${v.name || was.name} corrected to ${fmt.money(Math.abs(Number(v.balance)), cur)}, with its history: no fall is shown.${labelled}` : `${v.name || was.name} saved.${ours}${labelled}` };
+       const setLabels = (acc) => { if (!acc || labelsNow === null) return; if (labelsNow.length) acc.labels = labelsNow; else delete acc.labels; };
+       // a mortgage balance of ours saved here becomes the person's: the tax and insurance its payment was read with stay in that
+       // payment, so the payoff date does not jump (home.js escrowKept; fix round 1, 2026-11-11)
+@@ -493,7 +495,9 @@ export function render(root, ctx) {
+     }, { submitLabel: editing ? "Save changes" : asked && w !== WORDS.asset ? w.submit : "Add account", resetAfter: !editing, onCancel: editing ? () => { const c = closeEdit; closeEdit = null; editing = null; c?.(); } : !empty ? () => { editing = null; showForm = false; drawForm(); } : null });
+     host.append(theForm);
+     // the row's own Remove, under its form (p3-nw-delete-no-undo): at once, with Undo in the green line where the row stood
+-    if (editing) { const a = editing; host.append(ui.h("p", { style: { marginTop: "12px" } }, ui.button(`Remove ${a.name || "this account"}`, () => removeAccount(a), { class: "danger" }))); }
++    // (a phone row has Delete on its own name line, design log 2026-09-15: one place for one action, so Remove is here only
++    // under a row of the wide table, which has Edit alone)
++    if (editing && underTable) { const a = editing; host.append(ui.h("p", { style: { marginTop: "12px" } }, ui.button(`Remove ${a.name || "this account"}`, () => removeAccount(a), { class: "danger" }))); }
+     if (askLabels) labelPicks(ui, theForm, known);
+     // another kind picked under Type: the boxes' words follow it
+     const typeSel = host.querySelector('select[name="type"]');
+@@ -704,7 +708,7 @@ export function render(root, ctx) {
+     return `${name} saved.${kp.private.promised ? ` Still promised: ${fmt.money(kp.private.promised, cur)}.` : ""}${labelled}`;
+   }
+   // a row's own form opens under the row (p3-nw-edit-jump), one at a time; the add form folds while it is open
+-  // A second tap on the open row shuts it again (e3-P13); its chevron turns while it is open.
++  // A second tap on the row's Edit shuts it again (e3-P13); the Edit button says whether it is open (aria-expanded).
+   const edit = (a, rowEl) => {
+     const again = editing?.id === a.id && closeEdit;
+     const c = closeEdit; closeEdit = null; editing = null; c?.();
+@@ -713,7 +717,9 @@ export function render(root, ctx) {
+     const at = rowEl ?? rowEls.get(a.id);
+     if (!at?.parentNode) return;
+     editing = a;
+-    const opened = (shut) => { at.setAttribute?.("aria-expanded", "true"); closeEdit = () => { at.setAttribute?.("aria-expanded", "false"); shut(); }; };
++    underTable = /^tr$/i.test(at.tagName ?? "");
++    const btn = underTable ? null : editBtns.get(a.id);
++    const opened = (shut) => { btn?.setAttribute?.("aria-expanded", "true"); closeEdit = () => { btn?.setAttribute?.("aria-expanded", "false"); shut(); }; };
+     if (at.parentElement) { opened(ui.openUnder(at, (holder) => drawForm(holder))); return; }
+     // (a page drawn without a browser, the view tests: the same holder, put in by hand)
+     const holder = ui.h(/^li$/i.test(at.tagName ?? "") ? "li" : "div", { class: "rec-form" });
+@@ -778,26 +784,31 @@ export function render(root, ctx) {
+     // (its form opens under the table row; Remove is inside it, with Undo)
+     { key: "actions", label: "", render: (a) => ui.button("Edit", (e) => edit(a, e?.currentTarget?.closest?.("tr")), { class: "secondary small" }) },
+   ], rows, { empty: "No accounts yet. Add your first one below." }));
+-  // Phone record (p3-nw-first-view): one tap opens its form under it; the name and the amount on the first line, the kind under
+-  // it, and a date only when it is not the list's usual one (said once under the heading). Owned and owed apart.
++  // Phone record: the name with Edit and Delete on the first line, the kind and the amount on the second (the owner's choice,
++  // design log 2026-09-15, Pass 2 round 4: B, both buttons kept, small, on the name line; docs/OPTIONAL.md R9 row 10). The
++  // row itself is not a button: the two buttons are the only ways in, so a thumb that scrolls the list opens nothing. Edit
++  // opens the row's form under it (a second Edit shuts it); Delete takes it off at once with Undo where it stood
++  // (p3-nw-edit-jump, p3-nw-delete-no-undo). A date only when it is not the list's usual one (said once under the heading).
++  // Owned and owed apart.
+   const usual = usualDate(rows.filter((a) => !guessed(a)).map((a) => a.asOf));
+-  const rowSub = (a) => guessed(a) ? "Our guess for now. Tap to type the real one." : kindLine(a) ?? (oneLine(a) ? `${oneLine(a)}${a.asOf ? `, as of ${fmt.date(a.asOf)}` : ""}` : a.asOf && a.asOf !== usual ? `as of ${fmt.date(a.asOf)}` : "");
++  const rowSub = (a) => guessed(a) ? "Our guess for now. Tap Edit to type the real one." : kindLine(a) ?? (oneLine(a) ? `${oneLine(a)}${a.asOf ? `, as of ${fmt.date(a.asOf)}` : ""}` : a.asOf && a.asOf !== usual ? `as of ${fmt.date(a.asOf)}` : "");
+   const record = (a) => {
+-    const li = ui.h("li", { role: "button", tabindex: "0", class: "nw-row", "aria-expanded": "false", "aria-label": `${a.name}, ${typeLabel(a)}: change or remove`,
+-      onClick: (e) => { if (e?.target?.closest?.("a, button")) return; edit(a, li); },
+-      onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); edit(a, li); } } },
+-      ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, a.name), ui.h("span", { class: "rec-value" }, balance(a), ui.h("span", { class: "nw-chev", "aria-hidden": "true" }, " \u203a"))),
+-      ui.h("div", { class: "rec-sub" }, [typeLabel(a), a.institution].filter(Boolean).join(" \u00b7 ")),
++    const name = a.name || "this account";
++    const editBtn = ui.button("Edit", () => edit(a, li), { class: "secondary small", "aria-expanded": "false", "aria-label": `Edit ${name}` });
++    const li = ui.h("li", { class: "nw-row" },
++      ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, a.name),
++        ui.h("span", { class: "rec-actions" }, editBtn, ui.button("Delete", () => removeAccount(a), { class: "danger small", "aria-label": `Delete ${name}` }))),
++      ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-sub" }, [typeLabel(a), a.institution].filter(Boolean).join(" \u00b7 ")), ui.h("span", { class: "rec-value" }, balance(a))),
+       rowSub(a) || pills(a).length ? ui.h("div", { class: "rec-sub" }, rowSub(a), ...pills(a)) : null,
+       callsLine(a) ? ui.h("div", { class: "rec-sub" }, callsLine(a)) : null,
+       ...workedLines(a).map((l) => ui.h("div", { class: "rec-sub" }, l)));
+-    rowEls.set(a.id, li);
++    rowEls.set(a.id, li); editBtns.set(a.id, editBtn);
+     return li;
+   };
+   const owned = rows.filter((a) => !isLiability(a.type)), owedRows = rows.filter((a) => isLiability(a.type));
+   const group = (title, list, key) => (list.length ? [ui.h("h3", { class: "nw-group" }, title), ui.h("ul", { class: "records", dataset: { group: key } }, list.map(record))] : []);
+   const records = ui.h("div", { class: "only-narrow" },
+-    usual && rows.length > 1 ? ui.h("p", { class: "muted small", style: { margin: "0" } }, `Balances as of ${fmt.date(usual)}. Tap one to change it.`) : ui.h("p", { class: "muted small", style: { margin: "0" } }, "Tap one to change it."),
++    usual && rows.length > 1 ? ui.h("p", { class: "muted small", style: { margin: "0" } }, `Balances as of ${fmt.date(usual)}.`) : null,
+     ...group("What you own", owned, "own"), ...group("What you owe", owedRows, "owe"));
+   // the green line of a save or a removal goes where the row is (or stood): under the row above it, or first in its group
+   const listNote = pending?.card === "list" ? pending : null;
+@@ -1078,7 +1089,7 @@ export function render(root, ctx) {
+   // the way on: the pages next to this one, each the question it answers (p3-nw-first-view)
+   const more = empty ? null : links(ctx, NEXT.filter((r) => !ctx.modules?.get || !!ctx.modules.get(r.href.slice(2))));
+   if (more) root.append(more);
+-  root.append(ui.h("style", {}, "[data-page='balance/net-worth'] .nw-row { cursor: pointer; } [data-page='balance/net-worth'] .nw-chev { color: var(--muted); display: inline-block; transition: transform 0.15s; } [data-page='balance/net-worth'] .nw-row[aria-expanded='true'] .nw-chev { transform: rotate(90deg); } [data-page='balance/net-worth'] h3.nw-group { margin: 16px 0 0; font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); } [data-page='balance/net-worth'] .records li.nw-note { border: 1px solid var(--ok); padding: 12px 14px; margin: 8px 0; }"));
++  root.append(ui.h("style", {}, "[data-page='balance/net-worth'] h3.nw-group { margin: 16px 0 0; font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); } [data-page='balance/net-worth'] .records li.nw-note { border: 1px solid var(--ok); padding: 12px 14px; margin: 8px 0; }"));
+   // the check-in's "save today's totals" step (#/balance/net-worth?at=history, MR-5): the Over time card in view, once per address
+   if (fresh && q.at === "history" && !asked && !editing && overTime) overTime.scrollIntoView({ block: "start" });
+   // a total saved on a bad day (a balance mistyped then) can be taken out; the accounts themselves are not touched
+diff --git a/modules/balance/net-worth/worked.js b/modules/balance/net-worth/worked.js
+index dff19b6..23a57ed 100644
+--- a/modules/balance/net-worth/worked.js
++++ b/modules/balance/net-worth/worked.js
+@@ -244,11 +244,11 @@ const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+  *   "Your half of EUR 12,000 at $1.08: $6,480"    both
+  *   a debt says "owed" after the whole ("EUR 9,000 owed at $1.08 = $9,720"); a whole worked back from a balance written in
+  *   dollars somewhere else says "about" ("About EUR 12,000 at $1.08 = $12,960"); a currency with no rate on file:
+- *   "In euros: no rate on file. Tap the account in the list to type one."
++ *   "In euros: no rate on file. Tap Edit to type one."
+  */
+ export function lineOf(w, money, plan) {
+   if (!w) return null;
+-  if (w.code && w.rate === null) return `In ${currencyName(w.code)}: no rate on file. Tap the account in the list to type one.`;
++  if (w.code && w.rate === null) return `In ${currencyName(w.code)}: no rate on file. Tap Edit to type one.`;
+   const whole = `${w.typed ? "" : "about "}${w.code ? ownMoney(w.code, w.full) : money(w.full)}${w.debt ? " owed" : ""}`;
+   const at = w.code ? ` at ${rateMoney(w.rate, plan)}` : "";
+   if (w.share < 1) return `Your ${shareWords(w.share)} of ${whole}${at}: ${money(w.balance)}`;
+@@ -309,4 +309,4 @@ export const TRUST_WORDS = "That fits a living trust you can change: for taxes i
+ export const trustCounted = (names = []) => `Counted in what you own${jointWords(names) ? `, ${jointWords(names)}` : ""}.`;
+ /** What converting does not cover (said in "How this is worked out"). */
+ export const NOT_COVERED = "Bank lines and investments in these accounts still count as dollars. A rate that moves is not counted as a gain or a loss.";
+-export const CHANGE_RATE = "To change a rate, tap one of its accounts in the list, or type it on Update all balances: every account in that currency moves with it in one save, and you can undo it.";
++export const CHANGE_RATE = "To change a rate, tap Edit on one of its accounts, or type it on Update all balances: every account in that currency moves with it in one save, and you can undo it.";
+diff --git a/tests/one-figure-invariance.test.mjs b/tests/one-figure-invariance.test.mjs
+index 9df5c70..42767b1 100644
+--- a/tests/one-figure-invariance.test.mjs
++++ b/tests/one-figure-invariance.test.mjs
+@@ -104,7 +104,7 @@ test("with no one-figure mark, every figure and both pages are what they were be
+       // form, "a month"; tests/uc-c2-your-month.test.mjs pins them. Every figure, Income's own included, is still compared here)
+       if (k === "incomePage") { pagesSkipped++; continue; }
+       // (usability batch ue, track e3, 2026-11-30: the Net worth page was redrawn on purpose: the answer and one sentence first,
+-      // the rows in What you own / What you owe, Remove inside the row's form; tests/ue-e3-own.test.mjs pins it. Its drawn text
++      // the rows in What you own / What you owe with Edit and Delete on each name line; tests/ue-e3-own.test.mjs pins it. Its drawn text
+       // is left out like Income's; Net worth's own compute ("netWorth") and every other figure are still compared here)
+       if (k === "netWorthPage") { nwPages++; continue; }
+       assert.equal(now[name][k], was[name][k], `${name}: ${k}`);
+diff --git a/tests/ue-e3-own.test.mjs b/tests/ue-e3-own.test.mjs
+index dd6996b..9f99cd0 100644
+--- a/tests/ue-e3-own.test.mjs
++++ b/tests/ue-e3-own.test.mjs
+@@ -39,10 +39,13 @@ function page(plan, query = {}) {
+   P.rows = () => P.root.all().filter((e) => e.classList?.contains("nw-row"));
+   P.row = (name) => P.rows().find((li) => textOf(li.querySelector(".rec-title")) === name);
+   P.button = (t, within = P.root) => within.all().find((e) => e.tagName === "BUTTON" && textOf(e) === t);
++  // a phone row's own buttons, on its name line (the owner's choice, design log 2026-09-15: B)
++  P.edit = (name) => P.button("Edit", P.row(name).querySelector(".rec-actions"));
++  P.del = (name) => P.button("Delete", P.row(name).querySelector(".rec-actions"));
+   return P.draw();
+ }
+ 
+-test("Net worth, first view: the figure, one sentence of what it is made of, the rest one quiet row; no Edit or Delete on a phone row", () => {
++test("Net worth, first view: the figure, one sentence of what it is made of, the rest one quiet row; Edit and Delete on every phone row", () => {
+   assert.equal(ownOweWords({ assets: 395700, liabilities: 271400 }, money), "You own $395,700 and owe $271,400.");
+   assert.equal(ownOweWords({ assets: 4200, liabilities: 0 }, money), "You own $4,200 and owe nothing.");
+   assert.equal(ownOweWords({ assets: 0, liabilities: 900 }, money), "You own nothing on file yet and owe $900.");
+@@ -53,13 +56,13 @@ test("Net worth, first view: the figure, one sentence of what it is made of, the
+   assert.equal(more.dataset.part, "numbers"); assert.equal(more.hasAttribute("open"), false, "shut");
+   assert.match(textOf(more.querySelector("summary")), /^2 more numbers/);
+   const narrow = P.root.all().find((e) => e.tagName === "DIV" && String(e.className) === "only-narrow");
+-  assert.equal(narrow.all().filter((e) => e.tagName === "BUTTON").length, 0, "a row is one tap: no buttons on it");
++  assert.equal(narrow.all().filter((e) => e.tagName === "BUTTON").length, 2 * P.rows().length, "two buttons a row, nothing else");
+   assert.deepEqual(narrow.all().filter((e) => e.tagName === "H3").map(textOf), ["What you own", "What you owe"]);
+   // the usual day said once; a row from another day says its own
+   assert.equal(usualDate(["2026-11-11", "2026-11-11", "2026-10-01", null]), "2026-11-11");
+   assert.equal(usualDate(["2026-11-11"]), null, "one row: no usual day");
+-  assert.match(textOf(narrow), /^Balances as of 11\/11\/2026\. Tap one to change it\./);
+-  assert.match(textOf(narrow), /Savings \$11,500 › Savings or money market as of 10\/1\/2026/);
++  assert.match(textOf(narrow), /^Balances as of 11\/11\/2026\. What you own/);
++  assert.match(textOf(narrow), /Savings Edit Delete Savings or money market \$11,500 as of 10\/1\/2026/);
+   assert.doesNotMatch(textOf(P.row("Checking")), /as of/);
+   // the way on: questions, never this page
+   assert.match(P.text(), /More on this What do my debts cost\? › How long would my cash last\? › What could I be worth in ten years\? › Everything on one page, to print ›/);
+@@ -77,17 +80,63 @@ test("Net worth: the cash figure is Cash on hand's own (one function, one figure
+   assert.equal(cashLine({}, d, { ...fmt, today: () => T }, "USD").value, fmt.money(d.liquid, "USD"));
+ });
+ 
+-test("Net worth: a tapped row opens its own form right under it; Cancel puts the row back alone", () => {
++// The owner's choice of 2026-09-15 (design log, Pass 2 round 4, finding 1: B) and docs/OPTIONAL.md R9 row 10: every row of the
++// phone list keeps Edit and Delete in sight on its name line, never behind a tap on the row or inside a shut part.
++test("Net worth: every phone row, owned and owed, has its Edit and its Delete in sight on the name line, the amount under them", () => {
++  for (const plan of [household(), migrate(familyPlan(T))]) {
++    const P = page(plan);
++    const rows = P.rows();
++    assert.ok(rows.length >= 5, `${rows.length} rows`);
++    for (const li of rows) {
++      const name = textOf(li.querySelector(".rec-title"));
++      const head = li.childNodes[0];
++      assert.equal(String(head.className), "rec-head", `${name}: the name line first`);
++      const acts = head.childNodes.find((e) => e.classList?.contains("rec-actions"));
++      assert.ok(acts, `${name}: its buttons are on the name line`);
++      assert.equal(acts.closest("details"), null, `${name}: not inside a shut part`);
++      const [ed, del] = acts.childNodes;
++      assert.equal(textOf(ed), "Edit", `${name}: Edit`); assert.equal(String(ed.className), "secondary small");
++      assert.equal(textOf(del), "Delete", `${name}: Delete`); assert.equal(String(del.className), "danger small");
++      assert.ok(li.childNodes[1].querySelector(".rec-value"), `${name}: the amount on the second line`);
++      assert.equal(li.getAttribute("role"), null, `${name}: the row itself is not a button`);
++      assert.doesNotMatch(textOf(li), /›/, `${name}: no arrow`);
++    }
++    assert.deepEqual([...new Set(rows.map((li) => li.parentNode.dataset.group))], ["own", "owe"], "both groups");
++  }
++});
++
++test("Net worth: Delete then Undo leaves the plan exactly as before", () => {
++  for (const [plan, name] of [[household(), "Checking"], [household(), "Mortgage"], [migrate(familyPlan(T)), null]]) {
++    const P = page(plan);
++    const who = name ?? textOf(P.rows().at(-1).querySelector(".rec-title"));
++    const before = structuredClone(P.plan);
++    P.del(who).dispatch("click");
++    assert.deepEqual(P.asked, [], "no pop-up");
++    assert.equal(P.plan.accounts.length, before.accounts.length - 1, `${who} is off`);
++    P.button("Undo", P.root.all().find((e) => e.classList?.contains("nw-note"))).dispatch("click");
++    assert.deepEqual(P.plan, before, `${who}: the plan deep-equal to before`);
++  }
++});
++
++test("Net worth: Edit opens the row's own form right under it; Cancel puts the row back alone", () => {
+   const P = page(household());
+   const li = P.row("Checking");
+-  li.dispatch("click");
++  P.edit("Checking").dispatch("click");
+   const next = li.parentNode.childNodes[li.parentNode.childNodes.indexOf(li) + 1];
+   assert.ok(next?.classList?.contains("rec-form"), "the form is the next item of the list");
+   assert.ok(next.all().find((e) => e.getAttribute?.("name") === "balance"), "with the balance box");
+-  assert.ok(P.button("Remove Checking", next), "and its Remove");
++  assert.equal(P.button("Remove Checking", next), undefined, "no second Remove in the form: Delete is on the row (one place for one action)");
+   assert.equal(P.root.all().filter((e) => e.tagName === "FORM").length, 1, "one form open");
+   P.button("Cancel", next).dispatch("click");
+   assert.equal(P.root.all().filter((e) => e.classList?.contains("rec-form")).length, 0);
++  // (the wide table keeps Edit alone, as the track drew it: its form, under the table row, keeps "Remove <name>")
++  const tr = P.root.all().find((e) => e.tagName === "TR" && /^Checking/.test(textOf(e)));
++  const tEdit = P.button("Edit", tr);
++  tEdit.dispatch("click", { currentTarget: tEdit });
++  const under = tr.parentNode.childNodes[tr.parentNode.childNodes.indexOf(tr) + 1];
++  assert.ok(under && P.button("Remove Checking", under), "the table row's form has its Remove");
++  P.button("Cancel", under).dispatch("click");
++  assert.equal(P.root.all().filter((e) => e.classList?.contains("rec-form")).length, 0);
+   // ?edit=<id> (another page sends here): the same form, under its row
+   const Q = page(household(), { edit: "s" });
+   const s = Q.row("Savings");
+@@ -97,48 +146,49 @@ test("Net worth: a tapped row opens its own form right under it; Cancel puts the
+ test("e3-P1: each row's form is named for its account, so typing left in one is kept for that account (core/place.js reads the name)", () => {
+   const P = page(household());
+   const formIn = (li) => li.parentNode.childNodes[li.parentNode.childNodes.indexOf(li) + 1];
+-  P.row("Checking").dispatch("click");
++  P.edit("Checking").dispatch("click");
+   const a = formIn(P.row("Checking")).all().find((e) => e.classList?.contains("nw-edit"));
+   assert.equal(a?.getAttribute("aria-label"), "Change Checking", "the form's section names the account, as the old heading 'Edit Checking' did");
+   assert.ok(a.all().some((e) => e.tagName === "FORM"), "the form sits in that section");
+   assert.equal(a.all().filter((e) => /^H[1-4]$/.test(e.tagName)).length, 0, "no heading inside that would name it otherwise");
+-  P.row("Savings").dispatch("click");
++  P.edit("Savings").dispatch("click");
+   const b = formIn(P.row("Savings")).all().find((e) => e.classList?.contains("nw-edit"));
+   assert.equal(b?.getAttribute("aria-label"), "Change Savings", "another row: another name, so the two forms are never the same form");
+   assert.equal(P.root.all().filter((e) => e.tagName === "FORM").length, 1, "still one form open");
+ });
+ 
+-test("e3-P13/G6: a second tap on the open row shuts it, and the row says whether it is open", () => {
++test("e3-P13/G6: a second tap on Edit shuts the form, and Edit says whether it is open; a tap on the row itself opens nothing", () => {
+   const P = page(household());
+-  const li = P.row("Checking");
+-  assert.equal(li.getAttribute("aria-expanded"), "false");
++  const li = P.row("Checking"), ed = P.edit("Checking");
+   li.dispatch("click");
+-  assert.equal(li.getAttribute("aria-expanded"), "true");
++  assert.equal(P.root.all().filter((e) => e.classList?.contains("rec-form")).length, 0, "the row is not a button");
++  assert.equal(ed.getAttribute("aria-expanded"), "false");
++  ed.dispatch("click");
++  assert.equal(ed.getAttribute("aria-expanded"), "true");
+   assert.equal(P.root.all().filter((e) => e.classList?.contains("rec-form")).length, 1);
+-  li.dispatch("click");
++  ed.dispatch("click");
+   assert.equal(P.root.all().filter((e) => e.classList?.contains("rec-form")).length, 0, "shut again");
+-  assert.equal(li.getAttribute("aria-expanded"), "false");
++  assert.equal(ed.getAttribute("aria-expanded"), "false");
+   assert.equal(P.saved.length, 0, "opening or closing never changes the plan");
+ });
+ 
+ test("e3-P10: a row's save says the new net worth when it moved", () => {
+   const P = page(household());
+-  P.row("House").dispatch("click");
++  P.edit("House").dispatch("click");
+   const box = (n) => P.root.all().find((e) => e.getAttribute?.("name") === n && e.closest?.(".rec-form"));
+   box("balance").value = "395,000";
+   P.root.all().find((e) => e.tagName === "FORM" && e.closest?.(".rec-form")).dispatch("submit");
+   assert.equal(P.plan.accounts.find((a) => a.id === "h").balance, 395000);
+   assert.match(P.text(), /House saved\. Your net worth is now \$139,300\./);
+   // a save that moves nothing says only that it is saved
+-  P.row("Checking").dispatch("click");
++  P.edit("Checking").dispatch("click");
+   P.root.all().find((e) => e.tagName === "FORM" && e.closest?.(".rec-form")).dispatch("submit");
+   assert.match(P.text(), /Checking saved\.(?! Your net worth)/);
+ });
+ 
+-test("Net worth: Remove takes the account off at once, says so where it stood with Undo, and Undo puts it back", () => {
++test("Net worth: Delete takes the account off at once, says so where it stood with Undo, and Undo puts it back", () => {
+   const P = page(household());
+-  P.row("Checking").dispatch("click");
+-  P.button("Remove Checking").dispatch("click");
++  P.del("Checking").dispatch("click");
+   assert.deepEqual(P.asked, [], "no pop-up");
+   assert.equal(P.saved.length, 1);
+   assert.equal(P.plan.accounts.some((a) => a.id === "c"), false);
+@@ -150,8 +200,7 @@ test("Net worth: Remove takes the account off at once, says so where it stood wi
+   assert.equal(P.plan.accounts.find((a) => a.id === "c")?.balance, 4200, "back, as it was");
+   assert.match(P.text(), /Checking is back\./);
+   // the first row of a group: its line goes first in that group
+-  P.row("Mortgage").dispatch("click");
+-  P.button("Remove Mortgage").dispatch("click");
++  P.del("Mortgage").dispatch("click");
+   const ul = P.root.all().find((e) => e.dataset?.group === "owe");
+   assert.match(textOf(ul.childNodes[0]), /^Mortgage removed\./);
+ });
+@@ -326,8 +375,7 @@ test("e3-P8: the green line with Undo is itself the list's item (no wrapper of t
+   const isLine = (li) => li?.tagName === "LI" && li.classList.contains("notice") && li.classList.contains("ok") && li.all().some((e) => e.tagName === "BUTTON" && textOf(e) === "Undo");
+   // Net worth
+   const P = page(household());
+-  P.row("Checking").dispatch("click");
+-  P.button("Remove Checking").dispatch("click");
++  P.del("Checking").dispatch("click");
+   const nw = P.root.all().find((e) => e.classList?.contains("nw-note"));
+   assert.ok(isLine(nw), "Net worth: the <li> is the green line");
+   assert.equal(nw.parentNode.dataset.group, "own", "a child of the list itself");
+diff --git a/tests/ue-e3-words-back.mjs b/tests/ue-e3-words-back.mjs
+index 7cb6f42..0a3d73f 100644
+--- a/tests/ue-e3-words-back.mjs
++++ b/tests/ue-e3-words-back.mjs
+@@ -6,7 +6,7 @@
+ //     "Personal / auto loan"). This puts each plain name back to its label.
+ //   - p3-nw-delete-no-undo: Account detail's style gained one rule for the green line that stands where a removed balance was
+ //     (".ac-root .ac-note { ... }"); the rule is taken out of the drawn text (a style is not words a person reads).
+-// Net worth's own page was redrawn on purpose (the answer first, rows in two groups, Remove inside the row's form): no words-back
++// Net worth's own page was redrawn on purpose (the answer first, rows in two groups with Edit and Delete on each name line, the amount under it): no words-back
+ // can rebuild that layout, so those tests leave its drawn text out and keep its compute in (see each test's comment).
+ import { ACCOUNT_TYPES } from "../modules/balance/net-worth/compute.js";
+ 
+-- 
+2.43.0
+

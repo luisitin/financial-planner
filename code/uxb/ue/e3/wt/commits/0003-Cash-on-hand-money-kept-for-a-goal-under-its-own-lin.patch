@@ -1,7 +1,7 @@
 From 4878081 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 04:27:54 +0000
-Subject: [PATCH 03/13] Cash on hand: money kept for a goal under its own line
+Subject: [PATCH 03/14] Cash on hand: money kept for a goal under its own line
 
 The Usable today list puts an account a goal saves in under
 "$11,500 more is set aside for goals (not counted)", the words and

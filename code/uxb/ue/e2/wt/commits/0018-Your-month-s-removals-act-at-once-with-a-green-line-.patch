@@ -1,4 +1,4 @@
-From 378bc12 Mon Sep 17 00:00:00 2001
+From 095b261 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 05:37:37 +0000
 Subject: [PATCH 18/21] Your month's removals act at once, with a green line
@@ -182,7 +182,7 @@ index ff0881b..b0efa6b 100644
      change("settle", p, [...list, pay], (xs) => [...xs, pay]);
    };
 diff --git a/modules/cashflow/subscriptions/view.js b/modules/cashflow/subscriptions/view.js
-index 0eca214..2f86d24 100644
+index 36b109b..cab0f4c 100644
 --- a/modules/cashflow/subscriptions/view.js
 +++ b/modules/cashflow/subscriptions/view.js
 @@ -85,8 +85,9 @@ export function render(root, ctx) {

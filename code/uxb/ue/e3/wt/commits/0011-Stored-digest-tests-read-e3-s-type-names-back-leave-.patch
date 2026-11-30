@@ -1,7 +1,7 @@
 From 67b3a8a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 05:39:06 +0000
-Subject: [PATCH 11/13] Stored-digest tests: read e3's type names back, leave
+Subject: [PATCH 11/14] Stored-digest tests: read e3's type names back, leave
  the redrawn Net worth page out
 
 Account detail and Update my balances now name a type in Net worth's plain words;

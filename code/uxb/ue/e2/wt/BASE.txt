@@ -1,18 +1,18 @@
 worktree: $SP/uxb/ue/e2/wt
 base (a commit on the shared branch): 6a1ff21
-head when packaged: bfc123e
+head when packaged: 6863c8b
 commits above base: 21 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 3229-165d-1c5f-711c-f7e4-f14d-d7a7-0325-b571-89da
-  bfc123e ud-d1 digest: read the renamed Sharing costs title back
-  2915a19 Wording test: Subscriptions' year in its new places
-  92a2c26 Paycheck: the shares of pay as percents
-  378bc12 Your month's removals act at once, with a green line and Undo
-  2c67441 Budget: How I budget; Irregular expenses: a label over the column
-  f9b06cf Sharing costs: a title for every household, a status on every row
-  3dee006 Irregular expenses: add a cost in place
-  7b8654d Empty Forecast, Spending and Income statement: no 'transactions'
-  2ac076b Subscriptions answers in a sentence; typing comes first when empty
+tree: 823c-5489-3bea-7c77-6858-489e-85e5-592f-3b34-e9b4
+  6863c8b ud-d1 digest: read the renamed Sharing costs title back
+  e33f303 Wording test: Subscriptions' year in its new places
+  859ee11 Paycheck: the shares of pay as percents
+  095b261 Your month's removals act at once, with a green line and Undo
+  d9bd6b8 Budget: How I budget; Irregular expenses: a label over the column
+  ad288f0 Sharing costs: a title for every household, a status on every row
+  d3129f6 Irregular expenses: add a cost in place
+  982509d Empty Forecast, Spending and Income statement: no 'transactions'
+  33a60bd Subscriptions answers in a sentence; typing comes first when empty
   ad623d4 Bills: the bank fold holds only what needs a decision
   27e28ad One meaning of bills on Irregular expenses and Budget
   af0114c Forecast's first-view count: keep only the figure count over budget

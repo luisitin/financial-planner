@@ -1,7 +1,7 @@
 From 3739c86 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 05:22:29 +0000
-Subject: [PATCH 09/13] Life insurance: two people short answer in two lines
+Subject: [PATCH 09/14] Life insurance: two people short answer in two lines
 
 With two or more people short, the hero says one line each with the amount and the
 usual cover once; the full sentences wait under Why these amounts. One person short

@@ -1,7 +1,7 @@
 From 7c2238e Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 05:51:05 +0000
-Subject: [PATCH 13/13] Renovation and Rent or buy: keep the pinned words, pin
+Subject: [PATCH 13/14] Renovation and Rent or buy: keep the pinned words, pin
  the rounded answer
 
 Renovation's note keeps "allows for the" (the wording sweep pins it): "That allows

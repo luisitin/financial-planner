@@ -1,7 +1,7 @@
 From 6de895f Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 00:11:29 +0000
-Subject: [PATCH 01/13] Net worth: the answer first, rows you tap, Remove with
+Subject: [PATCH 01/14] Net worth: the answer first, rows you tap, Remove with
  Undo
 
 The first view is the figure and one sentence ("You own $572,700 and owe

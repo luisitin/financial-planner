@@ -1,4 +1,4 @@
-From 2ac076b Mon Sep 17 00:00:00 2001
+From 33a60bd Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 05:28:46 +0000
 Subject: [PATCH 13/21] Subscriptions answers in a sentence; typing comes first
@@ -98,7 +98,7 @@ index 26f6488..8f8f92d 100644
    assert.equal(isOpen(partOf(asked.root, "lower")), true, "Bills' link still lands on them");
    assert.ok(partOf((await renderPage(VIEW, recurringPlan(), TODAY)).root, "lower"), "with a subscription the steps are one tap away");
 diff --git a/modules/cashflow/subscriptions/view.js b/modules/cashflow/subscriptions/view.js
-index d67cb0e..0eca214 100644
+index d67cb0e..36b109b 100644
 --- a/modules/cashflow/subscriptions/view.js
 +++ b/modules/cashflow/subscriptions/view.js
 @@ -6,8 +6,54 @@ import { compute } from "./compute.js";
@@ -150,7 +150,7 @@ index d67cb0e..0eca214 100644
 +  }, { submitLabel: "Add it", ...(onCancel ? { onCancel } : {}) });
 +  const chips = selectChips(ui, f, "period", SUB_PERIODS, "How often");
 +  const lab = chips?.parentNode;
-+  if (lab?.tagName === "LABEL") { const box = ui.h("div", { class: "field" }); box.append(...[...lab.childNodes]); lab.replaceWith(box); }
++  if (lab?.tagName?.toLowerCase() === "label") { const box = ui.h("div", { class: "field" }); box.append(...[...lab.childNodes]); lab.replaceWith(box); }
 +  return f;
 +}
  

@@ -1,6 +1,6 @@
-# Manifest (2026-11-30 10:13 UTC)
+# Manifest (2026-11-30 11:38 UTC)
 
-Shared branch tip when this was made: af8ccc3; main: af8ccc3
+Shared branch tip when this was made: b6bfb65; main: 5c1639f
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
@@ -251,19 +251,19 @@ tree: bec7-0f69-a027-1cca-4535-5f28-d25f-ea48-e18a-648f
 ### code/uxb/ue/e2/wt
 worktree: $SP/uxb/ue/e2/wt
 base (a commit on the shared branch): 6a1ff21
-head when packaged: bfc123e
+head when packaged: 6863c8b
 commits above base: 21 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 3229-165d-1c5f-711c-f7e4-f14d-d7a7-0325-b571-89da
-  bfc123e ud-d1 digest: read the renamed Sharing costs title back
-  2915a19 Wording test: Subscriptions' year in its new places
-  92a2c26 Paycheck: the shares of pay as percents
-  378bc12 Your month's removals act at once, with a green line and Undo
-  2c67441 Budget: How I budget; Irregular expenses: a label over the column
-  f9b06cf Sharing costs: a title for every household, a status on every row
-  3dee006 Irregular expenses: add a cost in place
-  7b8654d Empty Forecast, Spending and Income statement: no 'transactions'
-  2ac076b Subscriptions answers in a sentence; typing comes first when empty
+tree: 823c-5489-3bea-7c77-6858-489e-85e5-592f-3b34-e9b4
+  6863c8b ud-d1 digest: read the renamed Sharing costs title back
+  e33f303 Wording test: Subscriptions' year in its new places
+  859ee11 Paycheck: the shares of pay as percents
+  095b261 Your month's removals act at once, with a green line and Undo
+  d9bd6b8 Budget: How I budget; Irregular expenses: a label over the column
+  ad288f0 Sharing costs: a title for every household, a status on every row
+  d3129f6 Irregular expenses: add a cost in place
+  982509d Empty Forecast, Spending and Income statement: no 'transactions'
+  33a60bd Subscriptions answers in a sentence; typing comes first when empty
   ad623d4 Bills: the bank fold holds only what needs a decision
   27e28ad One meaning of bills on Irregular expenses and Budget
   af0114c Forecast's first-view count: keep only the figure count over budget
@@ -280,10 +280,11 @@ tree: 3229-165d-1c5f-711c-f7e4-f14d-d7a7-0325-b571-89da
 ### code/uxb/ue/e3/wt
 worktree: $SP/uxb/ue/e3/wt
 base (a commit on the shared branch): 6a1ff21
-head when packaged: 7c2238e
-commits above base: 13 (commits/*.patch, in order, git am -3)
+head when packaged: d3013a0
+commits above base: 14 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 822d-d1b3-4f05-ae1e-26b3-8b9a-f357-4841-d063-edbb
+tree: 846a-1c23-f132-4200-7e4a-d533-726f-d4ba-9d83-9ef7
+  d3013a0 Net worth: rows keep Edit and Delete in sight, as the owner chose
   7c2238e Renovation and Rent or buy: keep the pinned words, pin the rounded answer
   cdc880d Renovation: shorter words for what the cost counts
   67b3a8a Stored-digest tests: read e3's type names back, leave the redrawn Net worth page out
@@ -297,6 +298,22 @@ tree: 822d-d1b3-4f05-ae1e-26b3-8b9a-f357-4841-d063-edbb
   4878081 Cash on hand: money kept for a goal under its own line
   0679bef What you own: no kind chosen for you, four boxes first
   6de895f Net worth: the answer first, rows you tap, Remove with Undo
+
+### code/uxb/uf/f1/wt
+worktree: $SP/uxb/uf/f1/wt
+base (a commit on the shared branch): b6bfb65
+head when packaged: b6bfb65
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 695f-6eae-0237-c87c-ee92-cd24-2b3b-b2df-3371-3503
+
+### code/uxb/uf/f3/wt
+worktree: $SP/uxb/uf/f3/wt
+base (a commit on the shared branch): b6bfb65
+head when packaged: b6bfb65
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 695f-6eae-0237-c87c-ee92-cd24-2b3b-b2df-3371-3503
 
 ### code/w1/build-forms
 worktree: $SP/w1/build-forms
@@ -515,6 +532,9 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/ue/e3/wt/commits/0011-Stored-digest-tests-read-e3-s-type-names-back-leave-.patch
 - code/uxb/ue/e3/wt/commits/0012-Renovation-shorter-words-for-what-the-cost-counts.patch
 - code/uxb/ue/e3/wt/commits/0013-Renovation-and-Rent-or-buy-keep-the-pinned-words-pin.patch
+- code/uxb/ue/e3/wt/commits/0014-Net-worth-rows-keep-Edit-and-Delete-in-sight-as-the-.patch
+- code/uxb/uf/f1/wt/BASE.txt
+- code/uxb/uf/f3/wt/BASE.txt
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
 - code/w1/build-place/BASE.txt
@@ -641,6 +661,8 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/land-ud3-note.py
 - sp/land-ud3-run.sh
 - sp/land-ue-e1-note.py
+- sp/land-ue-e2-note.py
+- sp/land-ue-e3-note.py
 - sp/land-ue-note-common.py
 - sp/land-ue-run.sh
 - sp/mg/union-conflict.py
@@ -760,12 +782,14 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/ux/walk-wf.js
 - sp/uxb/claim-ub.py
 - sp/uxb/claim-ue.py
+- sp/uxb/claim-uf.py
 - sp/uxb/claim-ux.py
 - sp/uxb/mk-uc2.py
 - sp/uxb/mk-ud.py
 - sp/uxb/mk-ud2.py
 - sp/uxb/mk-ue.py
 - sp/uxb/mk-ue2.py
+- sp/uxb/mk-uf.py
 - sp/uxb/prep-uc2.sh
 - sp/uxb/prep-ud2.sh
 - sp/uxb/ua-args.json
@@ -877,18 +901,23 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ue/e1/design-log.md
 - sp/uxb/ue/e1/design.md
 - sp/uxb/ue/e1/fix.md
+- sp/uxb/ue/e1/recheck.md
 - sp/uxb/ue/e2/build.md
 - sp/uxb/ue/e2/critic-guard.md
 - sp/uxb/ue/e2/critic-person.md
 - sp/uxb/ue/e2/design-log.md
 - sp/uxb/ue/e2/design.md
 - sp/uxb/ue/e2/fix.md
+- sp/uxb/ue/e2/recheck.md
 - sp/uxb/ue/e3/build.md
 - sp/uxb/ue/e3/critic-guard.md
 - sp/uxb/ue/e3/critic-person.md
 - sp/uxb/ue/e3/design-log.md
 - sp/uxb/ue/e3/design.md
+- sp/uxb/ue/e3/fix.md
+- sp/uxb/ue/e3/recheck.md
 - sp/uxb/ue2-args.json
+- sp/uxb/uf-args.json
 - sp/uxb/ux-fix-batch-2.js
 - sp/uxb/ux-fix-batch-ua.js
 - sp/uxb/ux-fix-batch-ub.js
@@ -898,6 +927,8 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ux-fix-batch-ud2.js
 - sp/uxb/ux-fix-batch-ue.js
 - sp/uxb/ux-fix-batch-ue2.js
+- sp/uxb/ux-fix-batch-uf.js
+- sp/uxb/ux-fix-batch-uf.stop.js
 - sp/uxb/ux-fix-batch-wf_4823a96a-aa7.js
 - sp/uxb/ux-review-lean.js
 - sp/uxb/ux-review-wave-1-wf_9fafe5bd-37b.js

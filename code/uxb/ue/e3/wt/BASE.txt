@@ -1,9 +1,10 @@
 worktree: $SP/uxb/ue/e3/wt
 base (a commit on the shared branch): 6a1ff21
-head when packaged: 7c2238e
-commits above base: 13 (commits/*.patch, in order, git am -3)
+head when packaged: d3013a0
+commits above base: 14 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 822d-d1b3-4f05-ae1e-26b3-8b9a-f357-4841-d063-edbb
+tree: 846a-1c23-f132-4200-7e4a-d533-726f-d4ba-9d83-9ef7
+  d3013a0 Net worth: rows keep Edit and Delete in sight, as the owner chose
   7c2238e Renovation and Rent or buy: keep the pinned words, pin the rounded answer
   cdc880d Renovation: shorter words for what the cost counts
   67b3a8a Stored-digest tests: read e3's type names back, leave the redrawn Net worth page out

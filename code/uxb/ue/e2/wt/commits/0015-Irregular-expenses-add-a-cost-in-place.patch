@@ -1,4 +1,4 @@
-From 3dee006 Mon Sep 17 00:00:00 2001
+From d3129f6 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 05:32:10 +0000
 Subject: [PATCH 15/21] Irregular expenses: add a cost in place
@@ -52,7 +52,7 @@ index 47ca1ff..9deb8a9 100644
 +behind an outlined "+ Add another irregular cost". Nothing is handed off to Expenses any more; "Change these on Expenses"
 +stays for the details Expenses holds.
 diff --git a/modules/cashflow/sinking-funds/view.js b/modules/cashflow/sinking-funds/view.js
-index 903654a..b8932f6 100644
+index 903654a..002462a 100644
 --- a/modules/cashflow/sinking-funds/view.js
 +++ b/modules/cashflow/sinking-funds/view.js
 @@ -3,6 +3,7 @@
@@ -115,7 +115,7 @@ index 903654a..b8932f6 100644
 +  // the chips are not inside a <label> (e2-P2): a tap anywhere in a label presses its first button, so a tap beside "One time"
 +  // or on the words "How often" chose "Once a year" without a word; each chip is also named by its own words only
 +  const lab = chips?.parentNode;
-+  if (lab?.tagName === "LABEL") { const box = ui.h("div", { class: "field" }); box.append(...[...lab.childNodes]); lab.replaceWith(box); }
++  if (lab?.tagName?.toLowerCase() === "label") { const box = ui.h("div", { class: "field" }); box.append(...[...lab.childNodes]); lab.replaceWith(box); }
 +  f.append(ui.h("style", {}, CHIP_TINT));
 +  return f;
 +}

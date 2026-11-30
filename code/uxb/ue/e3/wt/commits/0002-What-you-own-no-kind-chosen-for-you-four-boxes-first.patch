@@ -1,7 +1,7 @@
 From 0679bef Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 04:24:58 +0000
-Subject: [PATCH 02/13] What you own: no kind chosen for you, four boxes first
+Subject: [PATCH 02/14] What you own: no kind chosen for you, four boxes first
 
 A new belonging's Kind starts on "Choose one" and must be picked; the
 name fills it when a word is clear (sofa -> Furniture). The form asks

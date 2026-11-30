@@ -1,4 +1,4 @@
-From 2c67441 Mon Sep 17 00:00:00 2001
+From d9bd6b8 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 05:35:10 +0000
 Subject: [PATCH 17/21] Budget: How I budget; Irregular expenses: a label over
@@ -114,7 +114,7 @@ index 3945f97..6735b25 100644
  
  test("gap #12 page: a bill that comes back says \"Set aside ›\" (its tap opens the set-aside form); a one-time cost keeps \"Edit ›\" (its tap opens Expenses)", () => {
 diff --git a/modules/cashflow/sinking-funds/view.js b/modules/cashflow/sinking-funds/view.js
-index b8932f6..eb3bc2a 100644
+index 002462a..b95c011 100644
 --- a/modules/cashflow/sinking-funds/view.js
 +++ b/modules/cashflow/sinking-funds/view.js
 @@ -8,9 +8,12 @@ import { selectChips, guessCategory } from "../expenses/short-form.js";
