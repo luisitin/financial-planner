@@ -121,7 +121,8 @@ test("the fact sheet: stand-ins and birthday-aware ages, the health score's part
   assert.match(all, /Plan health score: \d+ of 100/);
   for (const t of ["Emergency fund (a problem)", "Saving each month", "Next step (do now)", "Debt (fine): $6,400 of debt at 10% or more (credit card 1).", "Emergency fund, Replace Adult 2's car, Child 1's college need more each month",
     // round 8 item 3: the goals step comes right after the card now, so the trip waits a month's turn instead of being behind
-    "Japan trip: saving for it starts in November 2026, when its turn comes on Next best action.",
+    // (ud/d1 L2: the page is named by its title, What to do with spare money)
+    "Japan trip: saving for it starts in November 2026, when its turn comes on What to do with spare money.",
     "Will and other legal papers: 0 of 11 done. Missing for each adult: Will, Financial power of attorney, Health care power of attorney, Living will and Medical records release (HIPAA). Missing for the household: Guardian for the children.",
     "Warning about the legal papers: No guardian is named for Child 1. If both parents died, a court would choose who raises Child 1."]) assert.ok(all.includes(t), `has "${t}"`);
   assert.ok(!/\(fine\)[^\n]*To fix:/.test(all), "a part that is fine is not followed by 'To fix'");

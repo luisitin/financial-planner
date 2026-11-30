@@ -28,3 +28,19 @@ test("L1: the debt guide's first step opens Debts with its own short form, and t
   assert.equal(debtAccounts(p).length, 1);
   assert.equal(step.check(p), true);
 });
+
+test("L2: no compute or view outside What to do with spare money names it 'Next best action' on screen (comments aside)", async () => {
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+  const root = new URL("../", import.meta.url).pathname;
+  const files = [];
+  const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else if (/(^|\/)(compute|view)\.js$/.test(f)) files.push(f); } };
+  walk(path.join(root, "modules")); walk(path.join(root, "core"));
+  // a line's code without its comments: whole comment lines, block comments and a trailing "// ..." after code
+  const code = (src) => src.replace(/\/\*[\s\S]*?\*\//g, "").split("\n").filter((l) => !/^\s*(\/\/|\*)/.test(l)).map((l) => l.replace(/\s\/\/\s.*$/, "")).join("\n");
+  const hits = files.filter((f) => !f.includes(`${path.sep}next-best-action${path.sep}`)).filter((f) => /Next best action/.test(code(fs.readFileSync(f, "utf8"))));
+  assert.deepEqual(hits.map((f) => path.relative(root, f)), []);
+  const nba = MODS.find((m) => m.group === "overview" && m.id === "next-best-action");
+  const { SPARE_PAGE } = await import("../modules/overview/health-score/compute.js");
+  assert.equal(SPARE_PAGE, nba.title, "the health score names the page by its own title");
+});

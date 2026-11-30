@@ -602,6 +602,8 @@ test("invariance: with 452408a's words put back, the score's output is 452408a's
   const { demoHousehold } = await import("../../../qa/fixtures/demo-household.mjs");
   const { compute: annual } = await import("../../reports/annual-review/compute.js");
   const back = await import("../../../tests/health-score-words.mjs");
+  // track ud/d1 (L2, 2026-11-30): the page that gives a goal its turn is named by its title; put back (tests/ud-d1-words-back.mjs)
+  const { d1WordsBack } = await import("../../../tests/ud-d1-words-back.mjs");
   const T = "2026-11-16";
   const plans = [];
   const dir = fileURLToPath(new URL("../../../qa/fixtures/", import.meta.url));
@@ -623,7 +625,7 @@ test("invariance: with 452408a's words put back, the score's output is 452408a's
     // (the notYet field, added 2026-11-26 for p1-02, is left out: every other figure and word is as at 452408a)
     const h = run(() => { const { notYet, ...x } = compute(structuredClone(plan), { today: T }); void notYet; return x; });
     const steps = run(() => annual(structuredClone(plan), { today: T, year: 2026 }).ahead?.steps ?? null);
-    now[name] = { health: dig(back.healthBack(h, plan, T)), annualSteps: dig(back.stepsBack(steps, plan, T)) };
+    now[name] = { health: dig(back.healthBack(d1WordsBack(h), plan, T)), annualSteps: dig(back.stepsBack(d1WordsBack(steps), plan, T)) };
     scores[name] = h?.ready ? [h.score, h.band, h.parts.map((p) => `${p.id} ${p.points}`).join(", ")] : null;
   }
   const file = new URL("./invariance.json", import.meta.url);

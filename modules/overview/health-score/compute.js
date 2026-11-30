@@ -21,6 +21,8 @@ import { needItem } from "../../../core/words.js";
 const andList = (xs) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
 /** The parts and their weights (they add to 100). */
+/** The page that gives each goal its turn, by its own title (ud/d1 L2: it said "Next best action", the page's old name). */
+export const SPARE_PAGE = "What to do with spare money";
 export const PARTS = { cushion: 15, saving: 15, debt: 15, retirement: 25, protection: 15, goals: 5, knows: 10 };
 /** A healthy share of after-tax income saved (retirement, goals and what is left over): 20%, the "20" of the 50/30/20 rule. */
 export const SAVING_TARGET = 0.2;
@@ -191,7 +193,7 @@ export function compute(plan, params = {}) {
     const waiting = dated.filter((g) => gb.queued.some((q) => q.id === g.id));
     const good = dated.filter((g) => g.status === "done" || g.status === "on track" || waiting.includes(g));
     const short = dated.filter((g) => !good.includes(g));
-    const later = waiting.length ? `${waiting.map((g) => g.name).join(", ")}: saving for ${waiting.length === 1 ? "it" : "them"} starts in ${monthWords(gb.turn)}, when ${waiting.length === 1 ? "its" : "their"} turn comes on Next best action.` : "";
+    const later = waiting.length ? `${waiting.map((g) => g.name).join(", ")}: saving for ${waiting.length === 1 ? "it" : "them"} starts in ${monthWords(gb.turn)}, when ${waiting.length === 1 ? "its" : "their"} turn comes on ${SPARE_PAGE}.` : "";
     add("goals", "Goals", good.length / dated.length, `${good.length} of ${dated.length} goals with a date are done or on track${waiting.length ? `, counting ${waiting.length === 1 ? "one" : waiting.length} waiting ${waiting.length === 1 ? "its" : "their"} turn` : ""}.`,
       short.length ? `${short.map((g) => g.name).join(", ")} ${short.length === 1 ? "needs" : "need"} more each month (Goals).${later ? ` ${later}` : ""}` : later, ["goals", "goals"]);
   }
