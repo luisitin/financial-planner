@@ -259,8 +259,8 @@ test("p3-realestate-word: Your home and Renovation name the type as Net worth's 
 test("p3-todays-dollars-two-meanings: Renovation says what its figure counts, never 'today's dollars'", () => {
   const t = draw(renovation, owner(), "property", "renovation").text();
   assert.doesNotMatch(t, /today's dollars/i);
-  assert.match(t, /more than cash, counting what your cash would have earned/);
-  assert.match(t, /"Counting what your cash would have earned" allows for the [\d.]+% a year money could earn meanwhile/);
+  assert.match(t, /more than cash, counting what cash earns/);
+  assert.match(t, /That counts the [\d.]+% a year your cash could earn meanwhile/);
 });
 test("p3-proj-precision, p3-todays-dollars-two-meanings: Rent or buy rounds the figures years out and says whose dollars", () => {
   const P = draw(rentVsBuy, earner(), "property", "rent-vs-buy");

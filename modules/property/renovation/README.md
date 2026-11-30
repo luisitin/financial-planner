@@ -124,5 +124,5 @@ Itemized interest is still valued at the top rate for the property-goals answer 
 
 ## Words (batch ue, track e3, 2026-11-30; p3-todays-dollars-two-meanings, p3-realestate-word)
 "In today's dollars" is kept for prices taken out (Projection's "today's money"); here the figure counts what cash would have
-earned, and says so: "about $4,357 more than cash, counting what your cash would have earned". With no home: "Add your
+earned, and says so: "about $4,357 more than cash, counting what cash earns" (and the note under: "That counts the 6.1% a year your cash could earn meanwhile"). With no home: "Add your
 home on Net worth (type: A home or land) ...", Net worth's own type name. No figure changed.
