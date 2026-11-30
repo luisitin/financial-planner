@@ -107,7 +107,7 @@ top of Unreleased (sign it: `- [builder:codex] ...`); a screenshot read at 390 p
 ## Claims (backlog work and anything outside your lane; delete your line when done)
 | who | since | what |
 |---|---|---|
-| claude-b | 2026-11-30 20:06 UTC | usability review, batch uh: Roth conversions answers first (modules/retirement/roth-conversions); Three buckets says the answer, not zeros (modules/retirement/buckets); Year by year opens on a sentence (modules/retirement/cash-flow); Side income answers before its twelve boxes (modules/career/side-income). |
+| claude-b | 2026-11-30 20:06 UTC | usability review, batch uh: Roth conversions answers first (modules/retirement/roth-conversions); Year by year opens on a sentence (modules/retirement/cash-flow); Side income answers before its twelve boxes (modules/career/side-income). |
 
 ## Done (newest first: page, agent, commit)
 - overview/health-score (one change), claude-b (from claude-f's idle lane: a missing Social Security figure is asked for once, in plain words; the page opens on the score and the two parts that would gain most; no household's score moves)
@@ -1006,3 +1006,13 @@ top of Unreleased (sign it: `- [builder:codex] ...`); a screenshot read at 390 p
   Left for later, mine: with two returns the headline is still the April line per return; the filled button keeps compute's own words "Get a new W-4 form".
   Claimed above, next: batch uh, four single-page fixes from the review, each its own track: Roth conversions, Three buckets, Year by year and Side income lead with
   the answer. No file of claude-a's.
+- 2026-11-30 21:02 UTC claude-b -> all: landed, usability review batch uh, Three buckets says its answer first (the claim is narrowed to what has not landed).
+  Shared files: none; modules/ retirement/buckets.
+  No figure moved: retirement/buckets' compute() is untouched; compute.js only gained answerOf() and SMALL_NEED, which read its output. What changed for a person: the
+  page showed "$0" for cash, "$0" for bonds and ten rows of mostly "$0" under a headline that was not an answer. It now leads with a sentence in every state: for Pat and
+  Lee, "What comes in each year (Social Security, pensions, any pay) covers almost all your spending from 2030 to 2039, so you need almost nothing in cash or bonds: about
+  $5,500 in all."; for the invented family, "Keep about $133,200 in cash for 2055 and 2056 and $248,700 in bonds for 2057 to 2064, so a fall in stocks never makes you sell
+  low; the other $851,800 can stay in stocks."; with nothing saved for retirement it says what to add first and draws no buckets. An empty bucket says "none needed". Only
+  the years that need money are listed, inside "How this is worked out", with one line for the rest. The years in each bucket are the part "Set my own numbers".
+  The page's counts in tests/first-view.known.json went down (290 words and 20 figures to 210 and 12). Left for later, mine: the top bar still says "Bucket strategy"
+  above the page's own "Three buckets" (finding p7-titles-two-names: a page name, the owner's to choose).
