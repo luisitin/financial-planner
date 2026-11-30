@@ -1,0 +1,165 @@
+From cb19a22 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 11:59:06 +0000
+Subject: [PATCH 03/10] Form kit: a tick box on its words' row; heading room;
+ examples for empty boxes
+
+ui.form draws a checkbox as label.field.field-tick: the box then its words on one
+44 px row that is all one tap target, help under the words. A heading right over a form
+keeps 12 px from its first label. A help that is only an example ("for example, rent")
+is hidden while its box holds something and comes back when it is emptied. Items
+p2-form-kit-tick-and-heading and p4-score-checkbox-layout of the usability review.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md              |  1 +
+ core/ui/base.css          |  8 ++++++
+ core/ui/dom.js            | 15 ++++++++++++
+ docs/CONVENTIONS.md       |  5 ++++
+ tests/uf-f1-look.test.mjs | 51 +++++++++++++++++++++++++++++++++++++++
+ 5 files changed, 80 insertions(+)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index d1d298b..55adf20 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Tick boxes in forms sit beside their words on one row that is all one tap ("[ ] I must pay this" on Expenses, "[ ] Unspent money rolls into next month" on Budget), a form's heading no longer sits on its first label ("Add an envelope", "Add an income"), and changing "Eating out" no longer shows the example "for example, rent" under the name it already has.
+ - [design:claude-b] Buttons no longer touch the words or boxes next to them: Settings' "Test the connection" has room under its form's Save and over "Your plan is saved in this browser only.", the Monthly check-in's "Finish the October check-in" sits clear of the note box, and Your plan's "Start the October check-in" no longer sits on "A copy to print or save".
+ - [design:claude-b] A chosen chip no longer looks like the filled button: "October" on the Monthly check-in, "30 years" on Quick answers and "+$50: Jul 2030" on Pay off debts are now a light blue tint with a blue edge and bold blue words, so each screen shows one solid blue thing, the action ("Save today's totals", "See the answer").
+ - [design:claude-b] System: Reset to defaults and a Diagnostics fix happen at once with an Undo; Settings' red "Erase the copy on this device" is now "Erase my plan from this phone", moved away from Download under its own small "Start over" heading, and its question says plainly that it cannot be brought back. Restoring a copy keeps its question, in plain words.
+diff --git a/core/ui/base.css b/core/ui/base.css
+index d13b7e1..bfca930 100644
+--- a/core/ui/base.css
++++ b/core/ui/base.css
+@@ -236,6 +236,14 @@ body { overflow-anchor: none; }
+ .help { color: var(--muted); font-size: var(--fs-sm); line-height: 1.4; }   /* 13 px: a <small> inside a 13 px field shrank to 10.8 px, under the 12 px floor of the pills */
+ input, select, textarea { font: inherit; font-size: max(16px, var(--fs)); min-height: 44px; padding: 8px 12px; border: 1px solid var(--line-2); border-radius: var(--radius-sm); background: var(--panel); color: var(--text); width: 100%; }
+ input[type="checkbox"] { width: 20px; height: 20px; min-height: 0; }
++/* a form's tick box (ui.form type "checkbox", uf f1: p2-form-kit-tick-and-heading, p4-score-checkbox-layout): the box, then its
++   words, on one row; the whole row (a label) is the 44 px tap target; a help line goes under the words */
++.field.field-tick { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 12px; row-gap: 2px; min-height: 44px; cursor: pointer; }
++.field.field-tick > input[type="checkbox"] { grid-column: 1; grid-row: 1; width: 22px; height: 22px; margin: 0; }
++.field.field-tick > .field-label { grid-column: 2; grid-row: 1; font-size: var(--fs); color: var(--text); font-weight: 400; }
++.field.field-tick > .help { grid-column: 2; }
++/* a heading right over a form keeps room from its first label ("Add an envelope" sat on "Category") */
++:is(h2, h3, h4) + :is(form, .form), :is(h2, h3, h4) + div:empty + :is(form, .form) { margin-top: 12px; }   /* an empty holder between (a question not asked yet): not drawn */
+ /* money boxes: the currency sign inside the box (core/ui/dom.js moneyBox). Boxes are 16px because an iPhone zooms
+    the whole page into a box with smaller text and does not zoom back out. */
+ .money-in { position: relative; display: block; }
+diff --git a/core/ui/dom.js b/core/ui/dom.js
+index 50156d8..c16edc1 100644
+--- a/core/ui/dom.js
++++ b/core/ui/dom.js
+@@ -353,6 +353,10 @@ export function form(fields, values = {}, onSubmit, opts = {}) {
+     if (g) c.dataset.guess = "";                       // a box showing our guess (the first-view checks look for it)
+     controls[fd.key] = c;
+     const lab = field(fd.label, box ?? c, helpWith(fd, g));
++    // a tick box sits on its words' row, the whole row the tap target (base.css .field-tick; uf f1, p2-form-kit-tick-and-heading)
++    if (fd.type === "checkbox") lab.classList?.add("field-tick");
++    // an example ("for example, rent") is for an empty box: hidden while the box holds something, back when it is emptied
++    if (!g && isExample(fd.help) && fd.type !== "checkbox" && fd.type !== "select") exampleHint(c, lab, f);
+     if (GUESSABLE.has(fd.type)) rec.fields[fd.key] = { fd, input: c, lab, help: lab.querySelector?.(".help") ?? null };
+     // a box that must be filled in, or that shows our guess, is never folded away
+     if (fd.more && !fd.required && !g) extra.push({ fd, lab }); else f.append(lab);
+@@ -404,6 +408,17 @@ export function form(fields, values = {}, onSubmit, opts = {}) {
+   }
+   return f;
+ }
++/** A help line that is only an example of what to type ("for example, rent", "e.g. 712"): said for an empty box. */
++export const isExample = (help) => typeof help === "string" && /^\s*(for example|e\.g\.)/i.test(help);
++function exampleHint(c, lab, f) {
++  const help = lab.querySelector?.(".help");
++  if (!help) return;
++  const say = () => { help.hidden = String(c.value ?? "").trim() !== ""; };
++  say();
++  c.addEventListener?.("input", say);
++  c.addEventListener?.("change", say);
++  f.addEventListener?.("reset", () => setTimeout(say, 0));
++}
+ /** The form's boxes as readValues reads them: { values, meta }. */
+ function readForm(fields, controls, guess = {}) {
+   const raw = {};
+diff --git a/docs/CONVENTIONS.md b/docs/CONVENTIONS.md
+index 969ddd2..5fccda3 100644
+--- a/docs/CONVENTIONS.md
++++ b/docs/CONVENTIONS.md
+@@ -132,6 +132,11 @@ What every page gets from the kit's classes, so a page adds no look of its own f
+   `.out` between is skipped) and 12 px from a sentence, a box, a form or a notice above it, and 14 px from the next card; a
+   button standing alone in a card or a part does the same. Rows that space their own children (`.chips`, `.form-actions`, a
+   record's buttons) keep their gap. So a page puts a button in `ui.row` rather than giving it a margin of its own.
++- **A form's tick box sits on its words' row.** `ui.form`'s `type: "checkbox"` is drawn `label.field.field-tick`: the box,
++  then the words, on one row 44 px tall that is all one tap target, the help under the words. A heading right over a form
++  keeps 12 px from its first label. A help that is only an example ("for example, rent", "e.g. 712") is said for an empty box
++  and hidden while the box holds something (back when it is emptied); write a help that explains what to type in other
++  words ("what you pay each time, for example 1,200"), and it always shows.
+ 
+ ## The ctx object
+ | field | what |
+diff --git a/tests/uf-f1-look.test.mjs b/tests/uf-f1-look.test.mjs
+index f1e6388..93f2c31 100644
+--- a/tests/uf-f1-look.test.mjs
++++ b/tests/uf-f1-look.test.mjs
+@@ -70,3 +70,54 @@ test("item 2: rows that space their own children (chips, a form's buttons, a rec
+     assert.doesNotMatch(m[1], /\.chips|\.form-actions|\.rec-actions/, `no rhythm rule reaches inside a gapped row: ${m[1].trim()}`);
+   }
+ });
++
++// ------------------------------------------------------------- item 3 (p2-form-kit-tick-and-heading, p4-score-checkbox-layout)
++import "../qa/fixtures/fake-dom.mjs";
++import { FakeElement } from "../qa/fixtures/fake-dom.mjs";
++const ui = await import("../core/ui/dom.js");
++const all = (el) => (el instanceof FakeElement ? el.all() : []);
++const boxOf = (f, name) => all(f).find((e) => ["INPUT", "TEXTAREA", "SELECT"].includes(e.tagName) && e.getAttribute("name") === name);
++const EXPENSE = [
++  { key: "name", label: "What is it", type: "text", required: true, help: "for example, rent" },
++  { key: "amount", label: "Amount", type: "money", required: true, min: 0, help: "what you pay each time, for example 1,200" },
++  { key: "essential", label: "I must pay this", type: "checkbox" },
++  { key: "note", label: "Note", type: "text", help: "e.g. paid by card" },
++];
++test("item 3: a tick box is drawn on its words' row, the whole label the tap target", () => {
++  const f = ui.form(EXPENSE, {}, () => {});
++  const lab = boxOf(f, "essential").closest("label");
++  assert.ok(lab.classList.contains("field") && lab.classList.contains("field-tick"), "label.field.field-tick");
++  assert.equal(lab.querySelector(".field-label").textContent, "I must pay this", "its words are in the same label");
++  // other boxes are not tick rows
++  assert.ok(!boxOf(f, "name").closest("label").classList.contains("field-tick"));
++  // the look: box then words on one row, 44 px tall, help under the words
++  const tick = rule(".field.field-tick");
++  assert.equal(tick.display, "grid");
++  assert.equal(tick["grid-template-columns"], "auto 1fr");
++  assert.equal(tick["min-height"], "44px");
++  assert.equal(rule('.field.field-tick > input[type="checkbox"]')["grid-column"], "1");
++  assert.equal(rule(".field.field-tick > .field-label")["grid-column"], "2");
++  assert.equal(rule(".field.field-tick > .help")["grid-column"], "2");
++});
++test("item 3: an example hint shows for an empty box only, and comes back when the box is emptied", () => {
++  const helpOf = (f, k) => boxOf(f, k).closest("label").querySelector(".help");
++  const empty = ui.form(EXPENSE, {}, () => {});
++  assert.equal(helpOf(empty, "name").hidden, false, "a new expense: \"for example, rent\" is shown");
++  assert.equal(helpOf(empty, "note").hidden, false);
++  const edit = ui.form(EXPENSE, { name: "Eating out", amount: 350, note: "" }, () => {});
++  assert.equal(helpOf(edit, "name").hidden, true, "editing Eating out: the rent example is not shown");
++  assert.equal(helpOf(edit, "amount").hidden, false, "a help that says what to type, with an example at its end, stays");
++  const box = boxOf(edit, "name");
++  box.value = ""; box.dispatch("input");
++  assert.equal(helpOf(edit, "name").hidden, false, "emptied: the example is back");
++  box.value = "Takeaway"; box.dispatch("input");
++  assert.equal(helpOf(edit, "name").hidden, true);
++  assert.equal(ui.isExample("for example, rent"), true);
++  assert.equal(ui.isExample("e.g. 5.5% on the offer"), true);
++  assert.equal(ui.isExample("what you pay each time, for example 1,200"), false);
++  assert.equal(ui.isExample(null), false);
++});
++test("item 3: a heading right over a form keeps 12 px from the form's first label", () => {
++  assert.match(ruleWith(":is(h2, h3, h4) + :is(form, .form)") ?? "", /margin-top: 12px/);
++  assert.ok(css.includes(":is(h2, h3, h4) + div:empty + :is(form, .form)"), "an empty question holder between is skipped (Income's Add an income)");
++});
+-- 
+2.43.0
+

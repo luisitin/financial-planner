@@ -1,0 +1,344 @@
+From 5a9dd7a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 12:02:48 +0000
+Subject: [PATCH 4/8] Financial independence names who keeps working, in two
+ short lines, with no blank band
+
+The title says 'now' alone only when nobody else is still working ('Pat could stop work
+now, with Lee working until 65'); the long paragraph becomes two lines (what you would
+have, what Social Security pays), how it is worked out is a quiet row, and the held height
+is let go once the answer is in. Adds tests/uf-f3-sentences.test.mjs, which checks the
+first sentence of Order of returns, Longevity and this page against compute for every
+invented household. No figure changes.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                            |   1 +
+ modules/retirement/fire/README.md       |  11 ++
+ modules/retirement/fire/module.test.mjs |  12 ++-
+ modules/retirement/fire/view.js         |  40 ++++++--
+ tests/uf-f3-sentences.test.mjs          | 127 ++++++++++++++++++++++++
+ 5 files changed, 176 insertions(+), 15 deletions(-)
+ create mode 100644 tests/uf-f3-sentences.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 96d150e..b7e1e45 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Financial independence says who keeps working in its answer: "Pat could stop work now, with Lee working until 65", then two short lines ("You would have about $556,100 now" and what Social Security pays); the blank band under the answer is gone and how it is worked out is one quiet tap away.
+ - [design:claude-b] How long to plan for says one true sentence and the plan's end once: "Plan for the money to last until Ruth would be about 100, in 2054: by then the chance that either of you is still alive is 1 in 10 or less. Your plan runs to 2054 now." (the invented retired couple).
+ - [design:claude-b] Order of returns leads with what your own runs show: for the invented retired couple, "putting the bad years first does not lower where you end up: $980,116, against $898,517 in the order they really came"; the four runs are one tap away under How this is worked out.
+ - [design:claude-b] Forecast counts a regular payment once, as Bills does: for the invented family with a bank file, "Streaming" ($48 on Expenses) no longer sits beside the bank's Streamwell ($15.99) and Ironworks Gym ($39), which Bills already calls "Maybe part of Streaming"; 90 days of spending go from $16,299.97 to $16,135.00 and the lowest day from $11,242 (December 12) to $11,297 (December 6). How this is worked out says so.
+diff --git a/modules/retirement/fire/README.md b/modules/retirement/fire/README.md
+index 99fbcc3..0086758 100644
+--- a/modules/retirement/fire/README.md
++++ b/modules/retirement/fire/README.md
+@@ -423,3 +423,14 @@ as before (absent field; the invariance test compares it with ce79d70 over the i
+ With nothing spent on file the hero is one sentence, "The savings that could pay your living costs without a paycheck. It
+ needs what you spend first.", and one filled "Add what you spend ›" to Expenses (it was the purpose, a list repeating the one
+ thing in brackets, and a button saying only "Expenses").
++
++## One true sentence first (usability batch uf, track f3, 2026-11-30)
++p7-fire-patlee-headline: "Pat could stop work now" beside "with Lee stopping at 65 as planned", a blank band of about
++100 px, and an 80-word muted paragraph. Now: the adults still working go into the answer's title ("Pat could stop work now,
++with Lee working until 65"), so "now" stands alone only when nobody else is still working; the retired or not working stay
++in the sentence. Two short lines follow: "You would have about $556,100 now, savings and investments together." (a later
++stop: "when Ana stops work in 2057, in today's dollars") and "Social Security would pay about $58,700 a year from 2032 ...,
++more than the $30,600 a year you plan to spend." "Worked out year by year ..." and what "even in a bad run of years" means
++moved into a third quiet row, "How this is worked out". The held height (review round 1 N3) is let go once the answer is in,
++so no blank band stays; the waiting words keep room for the longest answer, so what is below only ever moves up.
++Tests: tests/uf-f3-sentences.test.mjs, module.test.mjs (#53 rows, S11, N3).
+diff --git a/modules/retirement/fire/module.test.mjs b/modules/retirement/fire/module.test.mjs
+index 3010d20..79cb92f 100644
+--- a/modules/retirement/fire/module.test.mjs
++++ b/modules/retirement/fire/module.test.mjs
+@@ -629,6 +629,9 @@ test("review round 1 N3: the waiting line keeps room for '(2 years past the 65 p
+   const src = readFileSync(new URL("./view.js", import.meta.url), "utf8");
+   assert.match(src, /slot\(ui, "\(2 years past the 65 planned\)"\)/);
+   assert.match(src, /if \(pending\) for \(const el of \[h1, ledeEl\]\) el\.style\.minHeight = `\$\{el\.getBoundingClientRect\?\.\(\)\.height \?\? 0\}px`/);
++  // (usability batch uf, track f3: the hold is let go once the answer is in, so no blank band stays under a short answer;
++  // the waiting words keep room for the longest one, so what is below only ever moves up)
++  assert.match(src, /const letGo = \(\) => \{ h1\.style\.minHeight = ""; ledeEl\.style\.minHeight = ""; \};/);
+ });
+ 
+ // ---------------------------------------------------------------- years to independence at each saving rate (gap next-60 #53)
+@@ -736,10 +739,11 @@ function seen(el) {
+ 
+ test("#53 the page: the rule of thumb and the years at each saving rate are two quiet rows of one card; no hand-written fold", () => {
+   const s = page(familyPlan(T53));
+-  assert.deepEqual(rowsOf(s.root), [["rule", "more", "A quick rule of thumb", "25 times spending", false], ["rates", "more", "Years to independence at each saving rate", "", false]]);
++  // (usability batch uf, track f3: "Worked out year by year ..." moved from the hero into a third quiet row, How this is worked out)
++  assert.deepEqual(rowsOf(s.root), [["rule", "more", "A quick rule of thumb", "25 times spending", false], ["rates", "more", "Years to independence at each saving rate", "", false], ["how", "how", "How this is worked out", "", false]]);
+   assert.equal(everything(s.root).filter((e) => e.dataset?.parts !== undefined).length, 1);
+   assert.ok(!everything(s.root).some((e) => e.tagName === "DETAILS" && !e.dataset.part), "no hand-written fold");
+-  assert.match(seen(s.root), /A quick rule of thumb 25 times spending › Years to independence at each saving rate ›$/);
++  assert.match(seen(s.root), /A quick rule of thumb 25 times spending › Years to independence at each saving rate › How this is worked out ›$/);
+   // the rule's figures, moved as they were
+   const rule = seen(partOf(s.root, "rule").querySelector(".fold-body"));
+   assert.match(rule, /^A quick rule: savings of 25 times what you spend a year pay for life without a paycheck\./);
+@@ -761,7 +765,7 @@ test("#53 the page: the rule of thumb and the years at each saving rate are two
+ test("#53 the page: with no rows to show, the one sentence is said with the rule's figures, never a part of one sentence", async () => {
+   const { retiredCouplePlan } = await import("../../../qa/fixtures/retired-couple-plan.mjs");
+   const s = page(retiredCouplePlan(T53));
+-  assert.deepEqual(rowsOf(s.root).map((r) => r[0]), ["rule"]);
++  assert.deepEqual(rowsOf(s.root).map((r) => r[0]), ["rule", "how"]);
+   // everyone has stopped work: no ladder at all, neither row nor sentence (n1 fix P1: "there is no pay to save from" sat right
+   // under the rule's "Saving a year $36,041, 52% of take-home pay", what pensions and Social Security leave over)
+   const rule = seen(partOf(s.root, "rule").querySelector(".fold-body"));
+@@ -807,7 +811,7 @@ test("S11: the page saves nothing; opening a part writes nothing and moves no ot
+   const states = () => partsOf(s.root).map((p) => [p.dataset.part, opened(p)]);
+   const r = partOf(s.root, "rates");
+   r.setAttribute("open", ""); r.dispatch("toggle");
+-  assert.deepEqual(states(), [["rule", false], ["rates", true]]);
++  assert.deepEqual(states(), [["rule", false], ["rates", true], ["how", false]]);
+   assert.equal(s.saved.length, 0);
+ });
+ 
+diff --git a/modules/retirement/fire/view.js b/modules/retirement/fire/view.js
+index c07a119..c54e50f 100644
+--- a/modules/retirement/fire/view.js
++++ b/modules/retirement/fire/view.js
+@@ -172,6 +172,13 @@ export function render(root, ctx) {
+   // parent at home; recheck 2026-11-05, second pass)
+   // reaching the planned age this year while still on pay: "stopping this year, as planned" (seventh pass; it read "already retired")
+   const others = (w.others ?? []).map((o) => (o.notWorking ? `${sayName(o.name)} not working` : o.stoppingNow ? `${sayName(o.name)} stopping this year, as planned` : o.retired ? `${sayName(o.name)} already retired` : `${sayName(o.name)} stopping at ${o.retireAge} as planned`));
++  // (usability batch uf, track f3, p7-fire-patlee-headline: "Pat could stop work now" beside "with Lee stopping at 65" read
++  // as the household stopping now) the adults still working go in the answer's title ("while Lee works until 65"), so the
++  // title says "now" alone only when nobody else is still at work; the others (retired, not working) stay in the sentence
++  const still = (w.others ?? []).filter((o) => !o.notWorking && !o.stoppingNow && !o.retired);
++  const rest = (w.others ?? []).filter((o) => !still.includes(o)).map((o) => (o.notWorking ? `${sayName(o.name)} not working` : o.stoppingNow ? `${sayName(o.name)} stopping this year, as planned` : `${sayName(o.name)} already retired`));
++  const whileWords = still.length ? `, with ${listOf(still.map((o) => `${sayName(o.name)} working until ${o.retireAge}`))}` : "";
++  const besides = rest.length ? `, with ${listOf(rest)}` : "";
+   // named in one fixed order (pensions, rent, dividends, other income), whatever order the plan lists them in
+   const KINDS = { pension: "pensions", rent: "rent", dividends: "dividends", other: "other income" };
+   const kinds = Object.keys(KINDS).filter((k) => (w.otherKinds?.length ? w.otherKinds : ["pension"]).includes(k));
+@@ -186,7 +193,7 @@ export function render(root, ctx) {
+   // more than all the spending is "more than", never a share capped at 100%
+   const ssOf = !w.ssShare ? "" : w.ssShare >= 1 ? `, more than the ${money(w.spendingYearly)} a year you plan to spend` : `, ${fmt.pct(w.ssShare, 0)} of the ${money(w.spendingYearly)} a year you plan to spend`;
+   const income = w.ssFrom
+-    ? `It counts Social Security ${ssWhen}: about ${round100(w.ssYearly)} a year in today's dollars${ssOf}${otherWords ? `, plus ${otherWords}` : ""}.`
++    ? `Social Security ${w.ssPaidNow ? "pays" : "would pay"} about ${round100(w.ssYearly)} a year ${w.ssPaidNow ? ssWhen.replace(/^already being paid/, "now").trim() : ssWhen}, in today's dollars${ssOf}${otherWords ? `, plus ${otherWords}` : ""}.`
+     : w.ssNone ? `No Social Security is counted: you said you won't get it.${otherWords ? ` It counts ${otherWords}.` : ""}`
+     : otherWords ? `It counts ${otherWords}; no Social Security is in the plan yet.` : "No Social Security is in the plan yet, so this counts only your savings.";
+   const how = `Worked out year by year from your plan: what you have and keep putting in, returns after inflation, taxes${w.ssFrom ? ", Social Security" : ""} and your spending once retired.`;
+@@ -194,7 +201,11 @@ export function render(root, ctx) {
+   const leaves = w.legacy > 0 ? ` and leaves the ${money(w.legacy)} you want to leave` : "";
+   const works = (a) => `${who} work${who === "you" ? "" : "s"} until ${a}`;
+   const hh = who === "you" ? "You" : others.length ? "The household" : Who;
+-  const savedWords = (amount, year, before = "") => [`${before}${before && (hh === "You" || hh === "The household") ? hh.toLowerCase() : hh} would have about `, amount, " at retirement in ", year, ", in today's dollars, savings and investments together."];
++  // one short line (batch uf, f3): "now" when the stop is this year, else the year; savings and investments together
++  const thisYear = Number(String(fmt.today()).slice(0, 4));
++  const savedWords = (amount, year, before = "") => String(year) === String(thisYear) && !before
++    ? [`${hh === "You" || hh === "The household" ? "You" : hh} would have about `, amount, " now, savings and investments together."]
++    : [`${before}${before && (hh === "You" || hh === "The household") ? hh.toLowerCase() : hh === "The household" ? "You" : hh} would have about `, amount, ` when ${who} stop${who === "you" ? "" : "s"} work in `, year, ", in today's dollars."];
+   // the average-market age, as the second sentence (no "little to spare" when stopping now: it would have lasted sooner too)
+   const avgWords = () => `If the next years are about average, ${w.now ? "you could stop now" : `stopping at ${age} would do`}${age > (w.ageNow ?? -1) ? ", with little to spare" : ""}.`;
+   const hero = ui.h("section", { class: "card accent hero" });
+@@ -214,7 +225,7 @@ export function render(root, ctx) {
+     head = `Working out when ${who} could stop work...`;
+     // room kept for the longest usual answer, "(2 years past the 65 planned)" included: the answer came in a line longer and moved
+     // the buttons down 25 px half a second after the page opened (review round 1 N3); the line holds this height once filled
+-    lede = [`Stopping at `, slot(ui, String(age)), " ", slot(ui, "(2 years past the 65 planned)"), `, the money lasts ${BAD_RUN}${leaves}${alongside}. ${avgWords()}`];
++    lede = [`Stopping at `, slot(ui, String(age)), " ", slot(ui, "(2 years past the 65 planned)"), `, the money lasts ${BAD_RUN}${leaves}${besides}. ${avgWords()}`];
+     saved = savedWords(slot(ui, round100(w.atAgeReal)), slot(ui, String(w.stopYear)));
+   }
+   const h1 = ui.h("h1", pending ? { "aria-busy": "true", style: { minHeight: "2.5em", color: "var(--muted)" } } : {}, head);
+@@ -233,27 +244,33 @@ export function render(root, ctx) {
+     // the heading too: at 320 px "Working out when Ana could stop work..." takes three lines, the answer two (breaker on N3)
+     if (pending) for (const el of [h1, ledeEl]) el.style.minHeight = `${el.getBoundingClientRect?.().height ?? 0}px`;
+     ledeEl.style.color = ""; if (savedEl) savedEl.style.color = "";
+-    h1.removeAttribute("aria-busy"); h1.style.color = "";   // the held two lines stay: nothing below moves when a one-line answer arrives
++    h1.removeAttribute("aria-busy"); h1.style.color = "";
++    // (batch uf, f3: the held height left a blank band of about 100 px under a one-line answer) the hold is let go once the
++    // answer is in: the waiting words keep room for the longest answer, so what is below can only move up, never down
++    const letGo = () => { h1.style.minHeight = ""; ledeEl.style.minHeight = ""; };
+     if (!c) {
+       // it could not be worked out: the average-market age, said plainly
+-      h1.replaceChildren(age > planned ? `${Who} would need to work until ${age}` : w.now ? `${Who} could stop work now` : `${Who} could stop work at ${age}`);
+-      ledeEl.replaceChildren(`If the next years are about average, the money lasts to the end of the plan${leaves}${alongside}, with little to spare; in a bad run of years it would not. Will the money last? shows the margin.`);
++      h1.replaceChildren(`${age > planned ? `${Who} would need to work until ${age}` : w.now ? `${Who} could stop work now` : `${Who} could stop work at ${age}`}${whileWords}`);
++      ledeEl.replaceChildren(`If the next years are about average, the money lasts to the end of the plan${leaves}${besides}, with little to spare; in a bad run of years it would not. Will the money last? shows the margin.`);
+       savedEl?.replaceChildren(...savedWords(round100(w.atAgeReal), String(w.stopYear)));
++      letGo();
+       return;
+     }
+     if (c.age === null) {
+       h1.replaceChildren(`Even working to ${c.upTo}, the money may run short`);
++      letGo();
+       // the shared words (odds.js) with the number; the average-market age at the last age is "only just", not "75 would do"
+       ledeEl.replaceChildren(`Working to ${c.upTo}${alongside ? `${alongside},` : ","} the money lasts ${chanceWords(c.share)}, which does not cover a bad run of years. ${age === c.upTo ? "If the next years are average, it only just lasts." : avgWords()} Will the money last? shows what would help.`);
+       savedEl?.replaceChildren(...savedWords(round100(w.atAgeReal), String(w.stopYear), `Stopping at ${age}, `));
+       return;
+     }
+     const sooner = (w.plannedStopYear ?? c.stopYear) - c.stopYear;
+-    h1.replaceChildren(sooner > 0 ? (c.atNow ? `${Who} could stop work now` : `${Who} could stop work at ${c.age}`)
++    h1.replaceChildren(`${sooner > 0 ? (c.atNow ? `${Who} could stop work now` : `${Who} could stop work at ${c.age}`)
+       : sooner === 0 ? (c.atNow ? `${Who} could stop work this year, as planned` : `${Who} could stop work at ${planned}, as planned`)
+-      : `${Who} would need to work until ${c.age}`);
+-    ledeEl.replaceChildren(`${c.atNow ? (sooner === 0 ? "Stopping this year" : "Stopping now") : `Stopping at ${c.age}`}${sooner < 0 ? ` (${yrs(-sooner)} past the ${planned} planned)` : ""}, the money lasts ${BAD_RUN}${leaves}${alongside}.${c.age !== age ? ` ${avgWords()}` : ""}`);
++      : `${Who} would need to work until ${c.age}`}${whileWords}`);
++    ledeEl.replaceChildren(`${c.atNow ? (sooner === 0 ? "Stopping this year" : "Stopping now") : `Stopping at ${c.age}`}${sooner < 0 ? ` (${yrs(-sooner)} past the ${planned} planned)` : ""}, the money lasts ${BAD_RUN}${leaves}${besides}.${c.age !== age ? ` ${avgWords()}` : ""}`);
+     savedEl?.replaceChildren(...savedWords(round100(c.atAgeReal), String(c.stopYear)));
++    letGo();
+   };
+   if (pending) whenWorked(ctx, ledeEl, {
+     // the same plan worked out before on this visit: the age at once (careful.js)
+@@ -270,7 +287,7 @@ export function render(root, ctx) {
+     psEl,
+     // what is not counted after work stops and how to keep it, then the spending rule both ages use when the plan has another
+     // (recheck 2026-11-05)
+-    ui.h("p", { class: "muted small" }, `${income} ${how}`, ...(w.left?.length ? [" ", ...leftWords(ui, money, w.left)] : []),
++    ui.h("p", { class: "muted small" }, income, ...(w.left?.length ? [" ", ...leftWords(ui, money, w.left)] : []),
+       ...(!w.retired && w.strategy && w.strategy !== "fixed-real" ? [` Both ages spend the same every year; your plan uses another rule, ${RULE_WORDS[w.strategy] ?? "its own"}, so what you spend moves with markets (`, ui.h("a", { href: "#/retirement/withdrawal-strategy" }, "How much to take out"), ")."] : [])),
+     ui.row(
+       needSs ? ui.h("a", { class: "btn", href: "#/retirement/social-security" }, "Add Social Security") : ui.h("a", { class: "btn", href: "#/retirement/projection" }, "Will the money last?"),
+@@ -280,5 +297,6 @@ export function render(root, ctx) {
+   ].filter(Boolean));
+   host.append(hero);
+ 
+-  host.append(ui.h("div", {}, parts(ctx, rulePart, ladderPart())));
++  // how the answer is worked out, one quiet tap away (batch uf, f3: it made the hero's muted line 80 words long)
++  host.append(ui.h("div", {}, parts(ctx, rulePart, ladderPart(), { id: "how", kind: "how", body: () => [ui.h("p", {}, how), ui.h("p", {}, `"Even in a bad run of years" means the plan is replayed through many pretend futures of good and bad years and the money lasts in all but the worst 1 in 10; the age for average years assumes every year is an average one, so it comes sooner and is less safe.`)] })));
+ }
+diff --git a/tests/uf-f3-sentences.test.mjs b/tests/uf-f3-sentences.test.mjs
+new file mode 100644
+index 0000000..bf428c3
+--- /dev/null
++++ b/tests/uf-f3-sentences.test.mjs
+@@ -0,0 +1,127 @@
++// tests/uf-f3-sentences.test.mjs -- usability batch uf, track f3, items 2 to 4 (2026-11-30): a page's first sentence is true to
++// the numbers its own compute() gives, for every invented household (tests/uf-f3-plans.mjs). The words change, never the
++// numbers (tests/uf-f3-invariance.test.mjs).
++//   Order of returns (p8-seq-contradicts): "bad years first hurt" only when the bad years first end lowest; otherwise the
++//     sentence says the order hardly changes the ending or that bad years first do not lower it, with the page's figures.
++//   Longevity (p7-longevity-contradict): the age, the year and "1 in 10 or less" agree with compute; the plan's end said once.
++//   Financial independence (p7-fire-patlee-headline): "now" alone in the title only when nobody else is still working.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { renderPage, textOf } from "../qa/fixtures/fake-dom.mjs";
++import { plans, T } from "./uf-f3-plans.mjs";
++import * as fmt from "../core/format.js";
++import { compute as seqOf } from "../modules/retirement/sequence-risk/compute.js";
++import { orderSays, RUNS_TITLE } from "../modules/retirement/sequence-risk/view.js";
++import { compute as lifeOf, survival } from "../modules/retirement/longevity/compute.js";
++import { planWords } from "../modules/retirement/longevity/view.js";
++import { compute as fireOf } from "../modules/retirement/fire/compute.js";
++
++const ALL = await plans();
++const url = (k) => new URL(`../modules/${k}/view.js`, import.meta.url).href;
++const lede = (root) => textOf(root.all().find((e) => /\blede\b/.test(e.className || "")) ?? root);
++const h1Of = (root) => textOf(root.all().find((e) => e.tagName === "H1"));
++const money = (n) => fmt.money(Math.max(0, n), "USD");
++const dollars = (s) => [...s.matchAll(/\$([\d,]+)/g)].map((m) => Number(m[1].replace(/,/g, "")));
++
++test("Order of returns: the first sentence matches the page's own endings, for every household", async () => {
++  const seen = new Set();
++  for (const { name, plan } of ALL) {
++    const d = seqOf(structuredClone(plan), { today: T });
++    if (!d.ready || d.unknown) continue;
++    const r = await renderPage(url("retirement/sequence-risk"), plan, T);
++    const said = orderSays(d, money);
++    assert.equal(lede(r.root), said.text, name);
++    seen.add(said.key);
++    const by = Object.fromEntries(d.runs.map((x) => [x.key, x]));
++    const ends = d.runs.map((x) => (x.success ? x.endReal : -Infinity));
++    if (said.key === "matters") {
++      // bad years first really end lowest of the three orders, and the figures named are the worst and best orders'
++      assert.equal(Math.min(...ends), by["worst-first"].success ? by["worst-first"].endReal : -Infinity, name);
++      assert.ok(!(by["worst-first"].success && by["worst-first"].endReal >= by.actual.endReal), name);
++      if (by["worst-first"].success) assert.ok(said.text.includes(money(by["worst-first"].endReal)), name);
++    } else {
++      assert.doesNotMatch(said.text, /hurt far more/, name);
++      if (said.key === "small") {
++        const [a, b] = dollars(said.text);
++        assert.equal(a, Math.round(Math.min(...ends))); assert.equal(b, Math.round(Math.max(...ends)));
++        assert.ok((b - a) / b <= 0.03 + 1e-9, name);
++      } else {
++        assert.ok(by["worst-first"].endReal >= by.actual.endReal, `${name}: bad years first do not end lower`);
++      }
++    }
++    // the four runs are one quiet tap away, closed
++    const fold = r.root.all().find((e) => e.tagName === "DETAILS" && e.dataset?.part === "runs");
++    assert.ok(fold && !fold.open && textOf(fold).startsWith(RUNS_TITLE), name);
++  }
++  assert.ok(seen.has("matters") && (seen.has("small") || seen.has("notWorse")), [...seen].join(","));
++});
++
++test("Order of returns: the retired couple and Pat and Lee, as the reviewer saw them", async () => {
++  const pick = (n) => ALL.find((x) => x.name === n).plan;
++  const rc = lede((await renderPage(url("retirement/sequence-risk"), pick("fixture retired-couple-plan.mjs:retiredCouplePlan"), T)).root);
++  assert.match(rc, /^For you, putting the bad years first does not lower where you end up: \$[\d,]+, against \$[\d,]+ in the order they really came\. Order matters most for people who must take money out of savings while markets are down\.$/);
++  const pl = lede((await renderPage(url("retirement/sequence-risk"), pick("persona patLee"), T)).root);
++  assert.match(pl, /^For you, the order of good and bad years hardly changes where you end up: between \$[\d,]+ and \$[\d,]+ whichever order they come in\./);
++});
++
++test("Longevity: the age, the year and the chance in the first sentence are compute's, and the plan's end is said once", async () => {
++  let n = 0;
++  for (const { name, plan } of ALL) {
++    const d = lifeOf(structuredClone(plan), { today: T });
++    if (!d.hasData) continue;
++    const r = await renderPage(url("retirement/longevity"), plan, T);
++    const text = textOf(r.root), first = lede(r.root);
++    const w = planWords(d, plan, T);
++    assert.equal(first, w.lede, name);
++    const alive = d.people.filter((p) => p.age !== null);
++    if (d.either) {
++      assert.ok(first.includes(`about ${d.either.planTo}, in ${d.either.planToYear}:`), name);
++      // the chance either is alive at that age on the first person's clock is 1 in 10 or less, and above it a year sooner
++      const [a, b] = alive, y = d.either.planTo - a.age;
++      const pEither = (k) => 1 - (1 - survival(a.age, a.age + k, a)) * (1 - survival(b.age, b.age + k, b));
++      assert.ok(pEither(y) <= 0.1 + 1e-12 && (y === 0 || pEither(y - 1) > 0.1), name);
++    } else {
++      const p = alive[0];
++      assert.ok(first.startsWith(`Plan to about ${p.planTo}`), name);
++      assert.ok(survival(p.age, p.planTo, p) <= 0.1 + 1e-12 && survival(p.age, p.planTo - 1, p) > 0.1, name);
++    }
++    assert.doesNotMatch(text, /the plan runs to \d+/, `${name}: no per-person plan end`);
++    assert.equal((text.match(/Your plan runs to/g) ?? []).length, w.end ? 1 : 0, name);
++    n++;
++  }
++  assert.ok(n >= 30, `${n} households`);
++});
++
++test("Longevity: the retired couple reads one true sentence", async () => {
++  const r = await renderPage(url("retirement/longevity"), ALL.find((x) => x.name === "fixture retired-couple-plan.mjs:retiredCouplePlan").plan, T);
++  assert.match(textOf(r.root), /Plan for the money to last until Ruth would be about 100, in 2054: by then the chance that either of you is still alive is 1 in 10 or less\. Your plan runs to 2054 now\./);
++});
++
++const settled = async (root) => { for (let i = 0; i < 400 && root.all().some((e) => e.tagName === "H1" && e.getAttribute?.("aria-busy") === "true"); i++) await new Promise((r) => setTimeout(r, 5)); };
++test("Financial independence: the title says 'now' alone only when nobody else in the plan is still working", async () => {
++  let n = 0, withWhile = 0;
++  for (const { name, plan } of ALL) {
++    const d = fireOf(structuredClone(plan), { today: T });
++    const w = d.withIncome;
++    if (!d.ready || !w || w.retired || w.earliestAge === null || (d.unknown && !w.retired)) continue;
++    const r = await renderPage(url("retirement/fire"), plan, T);
++    await settled(r.root);
++    const title = h1Of(r.root);
++    const still = (w.others ?? []).filter((o) => !o.notWorking && !o.stoppingNow && !o.retired);
++    if (/could stop work now$/.test(title)) assert.equal(still.length, 0, `${name}: ${title}`);
++    if (/could stop work|would need to work/.test(title)) for (const o of still) assert.ok(title.includes(`until ${o.retireAge}`), `${name}: ${title}`);
++    if (still.length) withWhile++;
++    // no 80-word paragraph in the answer's card: how it is worked out is one quiet row
++    assert.doesNotMatch(textOf(r.root.all().find((e) => /\bhero\b/.test(e.className || ""))), /Worked out year by year/, name);
++    n++;
++  }
++  assert.ok(n >= 10 && withWhile >= 3, `${n} answers, ${withWhile} with someone still working`);
++});
++
++test("Financial independence: Pat and Lee", async () => {
++  const r = await renderPage(url("retirement/fire"), ALL.find((x) => x.name === "persona patLee").plan, T);
++  await settled(r.root);
++  assert.match(h1Of(r.root), /^Pat could stop work (now|at \d+|this year, as planned), with Lee working until 65$/);
++  const hero = textOf(r.root.all().find((e) => /\bhero\b/.test(e.className || "")));
++  assert.doesNotMatch(hero, /with Lee stopping at 65/);
++});
+-- 
+2.43.0
+

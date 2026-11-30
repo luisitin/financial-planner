@@ -1,6 +1,6 @@
-# Manifest (2026-11-30 11:38 UTC)
+# Manifest (2026-11-30 12:47 UTC)
 
-Shared branch tip when this was made: b6bfb65; main: 5c1639f
+Shared branch tip when this was made: b6bfb65; main: b6bfb65
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
@@ -302,18 +302,36 @@ tree: 846a-1c23-f132-4200-7e4a-d533-726f-d4ba-9d83-9ef7
 ### code/uxb/uf/f1/wt
 worktree: $SP/uxb/uf/f1/wt
 base (a commit on the shared branch): b6bfb65
-head when packaged: b6bfb65
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 6a21839
+commits above base: 10 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 695f-6eae-0237-c87c-ee92-cd24-2b3b-b2df-3371-3503
+tree: cb0e-3f4f-bd40-a839-c705-7216-0bd3-6aef-e2a7-12d3
+  6a21839 An intro's More keeps room from the box under it
+  51cdc3d A removal's green line belongs to the visit it was made in
+  6c9dd5a "Our guess" is said under an empty box only
+  60667ac A page's intro is one sentence, the rest behind More
+  cc6d6a8 A status pill stays on its row's first line
+  fb8ad7f A done step is grey with its green tick, no strike-through
+  58d8e16 Information boxes are quiet grey, not blue and bordered
+  cb19a22 Form kit: a tick box on its words' row; heading room; examples for empty boxes
+  bfe8420 Buttons keep room from the words and boxes next to them
+  91b198f A chosen chip is a tint, not a second filled button
 
 ### code/uxb/uf/f3/wt
 worktree: $SP/uxb/uf/f3/wt
 base (a commit on the shared branch): b6bfb65
-head when packaged: b6bfb65
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 003f7db
+commits above base: 8 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 695f-6eae-0237-c87c-ee92-cd24-2b3b-b2df-3371-3503
+tree: 5bf7-412b-187b-e570-e1b3-1a38-acde-92b8-fc71-6634
+  003f7db Rebalance: the new-money row is titled in four words
+  2061348 Goal prioritizer says what is true today and what the amounts would do
+  8344846 Rebalance gives the answer first, with its trades right under it
+  b643da1 Performance names the account its rate is about
+  5a9dd7a Financial independence names who keeps working, in two short lines, with no blank band
+  f37c7b0 How long to plan for says one true sentence and the plan's end once
+  2516730 Order of returns leads with what the household's own runs show
+  2d441eb Forecast counts a regular payment once, as Bills does
 
 ### code/w1/build-forms
 worktree: $SP/w1/build-forms
@@ -534,7 +552,25 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/ue/e3/wt/commits/0013-Renovation-and-Rent-or-buy-keep-the-pinned-words-pin.patch
 - code/uxb/ue/e3/wt/commits/0014-Net-worth-rows-keep-Edit-and-Delete-in-sight-as-the-.patch
 - code/uxb/uf/f1/wt/BASE.txt
+- code/uxb/uf/f1/wt/commits/0001-A-chosen-chip-is-a-tint-not-a-second-filled-button.patch
+- code/uxb/uf/f1/wt/commits/0002-Buttons-keep-room-from-the-words-and-boxes-next-to-t.patch
+- code/uxb/uf/f1/wt/commits/0003-Form-kit-a-tick-box-on-its-words-row-heading-room-ex.patch
+- code/uxb/uf/f1/wt/commits/0004-Information-boxes-are-quiet-grey-not-blue-and-border.patch
+- code/uxb/uf/f1/wt/commits/0005-A-done-step-is-grey-with-its-green-tick-no-strike-th.patch
+- code/uxb/uf/f1/wt/commits/0006-A-status-pill-stays-on-its-row-s-first-line.patch
+- code/uxb/uf/f1/wt/commits/0007-A-page-s-intro-is-one-sentence-the-rest-behind-More.patch
+- code/uxb/uf/f1/wt/commits/0008-Our-guess-is-said-under-an-empty-box-only.patch
+- code/uxb/uf/f1/wt/commits/0009-A-removal-s-green-line-belongs-to-the-visit-it-was-m.patch
+- code/uxb/uf/f1/wt/commits/0010-An-intro-s-More-keeps-room-from-the-box-under-it.patch
 - code/uxb/uf/f3/wt/BASE.txt
+- code/uxb/uf/f3/wt/commits/0001-Forecast-counts-a-regular-payment-once-as-Bills-does.patch
+- code/uxb/uf/f3/wt/commits/0002-Order-of-returns-leads-with-what-the-household-s-own.patch
+- code/uxb/uf/f3/wt/commits/0003-How-long-to-plan-for-says-one-true-sentence-and-the-.patch
+- code/uxb/uf/f3/wt/commits/0004-Financial-independence-names-who-keeps-working-in-tw.patch
+- code/uxb/uf/f3/wt/commits/0005-Performance-names-the-account-its-rate-is-about.patch
+- code/uxb/uf/f3/wt/commits/0006-Rebalance-gives-the-answer-first-with-its-trades-rig.patch
+- code/uxb/uf/f3/wt/commits/0007-Goal-prioritizer-says-what-is-true-today-and-what-th.patch
+- code/uxb/uf/f3/wt/commits/0008-Rebalance-the-new-money-row-is-titled-in-four-words.patch
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
 - code/w1/build-place/BASE.txt
@@ -665,6 +701,8 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/land-ue-e3-note.py
 - sp/land-ue-note-common.py
 - sp/land-ue-run.sh
+- sp/land-uf-note-common.py
+- sp/land-uf-run.sh
 - sp/mg/union-conflict.py
 - sp/opt/c1-smoke.mjs
 - sp/opt/c1.md
@@ -918,6 +956,12 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ue/e3/recheck.md
 - sp/uxb/ue2-args.json
 - sp/uxb/uf-args.json
+- sp/uxb/uf/f1/build.md
+- sp/uxb/uf/f1/design-log.md
+- sp/uxb/uf/f1/design.md
+- sp/uxb/uf/f3/build.md
+- sp/uxb/uf/f3/design-log.md
+- sp/uxb/uf/f3/design.md
 - sp/uxb/ux-fix-batch-2.js
 - sp/uxb/ux-fix-batch-ua.js
 - sp/uxb/ux-fix-batch-ub.js

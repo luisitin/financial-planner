@@ -1,0 +1,88 @@
+From 003f7db Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 12:30:34 +0000
+Subject: [PATCH 8/8] Rebalance: the new-money row is titled in four words
+
+"I have new money to invest" becomes "New money to invest" (a named part's
+title is two to four words, first-view check S4), and its box is "How much".
+Part of the Rebalance item; words only.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                  | 2 +-
+ modules/investments/rebalance/module.test.mjs | 2 +-
+ modules/investments/rebalance/view.js         | 6 +++---
+ tests/uf-f3-round2.test.mjs                   | 2 +-
+ 4 files changed, 6 insertions(+), 6 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index f93017a..74011ba 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -2,7 +2,7 @@
+ 
+ ## Unreleased
+ - [design:claude-b] Goal prioritizer says what is true today and what the suggested amounts would do: for the invented family "Every goal can arrive on time. All 4 get less than they need today; with the amounts below, all arrive on time.", and each goal reads "behind today" in amber before "on time with this amount (6/30/2027)" in green, instead of a green "on time" beside "gets $400 now".
+-- [design:claude-b] Rebalance gives the answer first: for the invented investor household "4 kinds of investment are off target. Moving $179,850 fixes it, all in accounts where a sale costs no tax.", the trades right under it, and the new-money box one quiet tap away ("I have new money to invest"), saved at once with an Undo.
++- [design:claude-b] Rebalance gives the answer first: for the invented investor household "4 kinds of investment are off target. Moving $179,850 fixes it, all in accounts where a sale costs no tax.", the trades right under it, and the new-money box one quiet tap away ("New money to invest"), saved at once with an Undo.
+ - [design:claude-b] Performance names the account its rate is about: for the invented investor household the title is "Brokerage: +15.0% a year" and the first line says "Only Brokerage counts here: it holds 16% of your investments", instead of a bare "+15.0% a year" that read as all of it.
+ - [design:claude-b] Financial independence says who keeps working in its answer: "Pat could stop work now, with Lee working until 65", then two short lines ("You would have about $556,100 now" and what Social Security pays); the blank band under the answer is gone and how it is worked out is one quiet tap away.
+ - [design:claude-b] How long to plan for says one true sentence and the plan's end once: "Plan for the money to last until Ruth would be about 100, in 2054: by then the chance that either of you is still alive is 1 in 10 or less. Your plan runs to 2054 now." (the invented retired couple).
+diff --git a/modules/investments/rebalance/module.test.mjs b/modules/investments/rebalance/module.test.mjs
+index 7aa07b0..86c4960 100644
+--- a/modules/investments/rebalance/module.test.mjs
++++ b/modules/investments/rebalance/module.test.mjs
+@@ -253,7 +253,7 @@ async function page(plan, today = T) {
+   P.part = (id) => P.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === id);
+   P.open = (id) => { const d = P.part(id); d.open = true; d.setAttribute?.("open", ""); d.dispatch("toggle"); return d; };
+   P.states = () => P.root.all().filter((e) => e.tagName === "DETAILS" && e.dataset.part).map((e) => [e.dataset.part, e.hasAttribute("open"), e.querySelector(".fold-status")?.textContent ?? ""]);
+-  // "Try a trade" alone: the page's other two parts ("I have new money to invest", "How this is worked out") are pinned in
++  // "Try a trade" alone: the page's other two parts ("New money to invest", "How this is worked out") are pinned in
+   // tests/uf-f3-round2.test.mjs (uf-f3 item 6)
+   P.trade = () => P.states().filter((x) => x[0] === "trade");
+   P.textOf = textOf;
+diff --git a/modules/investments/rebalance/view.js b/modules/investments/rebalance/view.js
+index 1144dec..b17f7fc 100644
+--- a/modules/investments/rebalance/view.js
++++ b/modules/investments/rebalance/view.js
+@@ -90,11 +90,11 @@ export function answerWords(d, money) {
+   return `${kinds} off target. Moving ${money(sold)} fixes it${tax}.`;
+ }
+ 
+-/** "I have new money to invest": the box and what it buys, one quiet tap away; its save stays open with a green line that
++/** "New money to invest": the box and what it buys, one quiet tap away; its save stays open with a green line that
+  *  names the new answer, and an Undo. */
+ function moneyPart(ctx, d, said, money) {
+   const { ui, store } = ctx;
+-  const nm = ui.form([{ key: "newMoney", label: "New money to invest", type: "money", min: 0, help: "cash you are about to put in; leave blank for none" }], { newMoney: d.newMoney || null }, (v) => {
++  const nm = ui.form([{ key: "newMoney", label: "How much", type: "money", min: 0, help: "cash you are about to put in; leave blank for none" }], { newMoney: d.newMoney || null }, (v) => {
+     const next = { part: "money" };
+     pending = next;
+     next.undo = ui.undoable(store, (p) => { p.investments ??= {}; p.investments.newMoney = v.newMoney ?? 0; });
+@@ -105,7 +105,7 @@ function moneyPart(ctx, d, said, money) {
+   const green = said?.part === "money"
+     ? (said.text ? ui.notice("ok", said.text) : ui.notice("ok", `Saved. ${answerWords(d, money)}`, said.undo ? { undo: said.undo, undone: (r) => { pending = { part: "money", text: ui.undoneWords(r, "New money put back as it was.") }; } } : {}))
+     : null;
+-  return { id: "money", kind: "own", title: "I have new money to invest", says: d.newMoney > 0 ? money(d.newMoney) : "none yet", set: d.newMoney > 0 ? true : 0,
++  return { id: "money", kind: "own", title: "New money to invest", says: d.newMoney > 0 ? money(d.newMoney) : "none yet", set: d.newMoney > 0 ? true : 0,
+     open: said?.part === "money" ? true : undefined, holds: ["newMoney"],
+     body: [
+       green,
+diff --git a/tests/uf-f3-round2.test.mjs b/tests/uf-f3-round2.test.mjs
+index 600b4eb..0701df7 100644
+--- a/tests/uf-f3-round2.test.mjs
++++ b/tests/uf-f3-round2.test.mjs
+@@ -4,7 +4,7 @@
+ //   Performance (p6-perf-headline): when only some investment accounts have two saved balances, the title names them and
+ //     the lede says how much of the whole they hold; when every account counts, the title is the rate alone, as before.
+ //   Rebalance (p6-rebalance-first-view): the answer first (how many kinds are off target, what moving fixes it, the tax),
+-//     the trades right under it as stacked records, "I have new money to invest" one quiet tap away; no filled button
++//     the trades right under it as stacked records, "New money to invest" one quiet tap away; no filled button
+ //     on the answer; its save stays open with a green line naming the new answer and an Undo.
+ //   Goal prioritizer (p5-prioritizer-on-time): a one-sentence answer that says what is true today and what the amounts
+ //     below do; each row says "behind today" in amber when the goal gets less than it needs now, and "on time with this
+-- 
+2.43.0
+

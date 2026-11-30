@@ -1,6 +1,14 @@
 worktree: $SP/uxb/uf/f3/wt
 base (a commit on the shared branch): b6bfb65
-head when packaged: b6bfb65
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 003f7db
+commits above base: 8 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 695f-6eae-0237-c87c-ee92-cd24-2b3b-b2df-3371-3503
+tree: 5bf7-412b-187b-e570-e1b3-1a38-acde-92b8-fc71-6634
+  003f7db Rebalance: the new-money row is titled in four words
+  2061348 Goal prioritizer says what is true today and what the amounts would do
+  8344846 Rebalance gives the answer first, with its trades right under it
+  b643da1 Performance names the account its rate is about
+  5a9dd7a Financial independence names who keeps working, in two short lines, with no blank band
+  f37c7b0 How long to plan for says one true sentence and the plan's end once
+  2516730 Order of returns leads with what the household's own runs show
+  2d441eb Forecast counts a regular payment once, as Bills does

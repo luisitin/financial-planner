@@ -1,0 +1,157 @@
+From 6c9dd5a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 12:31:15 +0000
+Subject: [PATCH 08/10] "Our guess" is said under an empty box only
+
+Under a box that held the person's own figure (Debts > Visa card, 23.9) the help still
+began "Our guess: the average rate on cards...". The form kit now draws the guess's
+sentence in its own span, hidden while the box holds something and back when it is
+emptied; the field's own help stays. Item p3-guess-line-under-own-value of the
+usability review.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md              |  1 +
+ core/ui/dom.js            | 35 +++++++++++++++++++++++++++++++++--
+ docs/CONVENTIONS.md       |  3 +++
+ tests/uf-f1-look.test.mjs | 39 +++++++++++++++++++++++++++++++++++++++
+ 4 files changed, 76 insertions(+), 2 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index d2a49ae..ffc38bd 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] "Our guess" is said only under an empty box: on Debts, editing the Visa card that holds the person's own 29% now shows just "On the statement; type 22.9 for 22.9%.", and "Our guess: the average rate on cards that charge interest." comes back when the box is emptied; every form with a guessed box does the same.
+ - [design:claude-b] Backups and Change log open with a short intro: one sentence ("Every time your plan changes, your computer first keeps a copy of how it was.") and a quiet "More" for the rest, in the same tinted card as Help, instead of seven lines on a phone; ui.intro draws it for any page.
+ - [design:claude-b] Status pills stay on their row: on Needs attention "fix now" and "check" sit at the right of the first line of "Emergency fund is thin" and "About $5,253 of tax to pay in April" (the family's figures), instead of on a line of their own, so each row is a line shorter; any list row with one pill after its title does the same.
+ - [design:claude-b] A done step is no longer struck through: on the Build my plan guide "The questions" is grey beside its green tick, as the Monthly check-in already shows a done step, so it reads as done rather than removed.
+diff --git a/core/ui/dom.js b/core/ui/dom.js
+index f1e0b4b..dcdfad5 100644
+--- a/core/ui/dom.js
++++ b/core/ui/dom.js
+@@ -229,6 +229,26 @@ export function guessNote(names, { href = "#/overview/guesses" } = {}) {
+ const asSentence = (t) => { const x = String(t ?? "").trim(); return x ? `${x[0].toUpperCase()}${x.slice(1)}${/[.!?]$/.test(x) ? "" : "."}` : ""; };
+ /** The help under a box: our guess's line first, then the field's own help as a new sentence. */
+ const helpWith = (fd, g) => (g ? [guessLine(g, { zeroOk: fd.zeroOk }), asSentence(fd.help)].filter(Boolean).join(" ") : fd.help);
++/**
++ * Our guess's line is for an empty box only (uf f1, p3-guess-line-under-own-value: under the person's own 23.9 it still said
++ * "Our guess: the average rate on cards..."). The help is drawn as <span class="help-guess">Our guess: ...</span> and the
++ * field's own help after it; while the box holds something the guess's words are hidden (the whole line when the field has
++ * no help of its own), and they come back when the box is emptied. Every word stays in the help, hidden or not.
++ */
++const GUESS_OWN = new WeakMap();   // a help line -> whether it holds the field's own words after the guess's
++function fillGuessHelp(help, fd, g) {
++  const own = asSentence(fd.help);
++  help.textContent = "";
++  help.append(h("span", { class: "help-guess" }, guessLine(g, { zeroOk: fd.zeroOk })), own ? ` ${own}` : "");
++  GUESS_OWN.set(help, !!own);
++}
++function guessSay(x) {
++  const help = x.help, gs = help?.querySelector?.(".help-guess");
++  if (!gs) return;
++  const filled = String(x.input.value ?? "").trim() !== "";
++  gs.hidden = filled;
++  help.hidden = filled && !GUESS_OWN.get(help);
++}
+ /**
+  * What a form's boxes say, read the way ui.form reads them (pure: the tests read it without a page). raw: { [key]: the
+  * box's text, or a tick box's true/false }; guess: { [key]: Estimate | null } (the guesses the boxes show now).
+@@ -278,7 +298,8 @@ export function setGuess(f, key, est) {
+   const text = helpWith(x.fd, g) ?? "";
+   let help = x.help;
+   if (!help && text) { help = h("small", { class: "help" }); x.lab.append(help); x.help = help; }
+-  if (help) { help.textContent = text; help.hidden = !text; }
++  if (help) { if (g) fillGuessHelp(help, x.fd, g); else help.textContent = text; help.hidden = !text; }
++  guessSay(x);
+   return true;
+ }
+ export function select(options, value, attrs = {}) {
+@@ -377,7 +398,17 @@ export function form(fields, values = {}, onSubmit, opts = {}) {
+     if (fd.type === "checkbox") lab.classList?.add("field-tick");
+     // an example ("for example, rent") is for an empty box: hidden while the box holds something, back when it is emptied
+     if (!g && isExample(fd.help) && fd.type !== "checkbox" && fd.type !== "select") exampleHint(c, lab, f);
+-    if (GUESSABLE.has(fd.type)) rec.fields[fd.key] = { fd, input: c, lab, help: lab.querySelector?.(".help") ?? null };
++    if (GUESSABLE.has(fd.type)) {
++      const x = { fd, input: c, lab, help: lab.querySelector?.(".help") ?? null };
++      rec.fields[fd.key] = x;
++      // our guess's words under an empty box only; the box's own figure keeps its own help (guessSay)
++      if (g && x.help) fillGuessHelp(x.help, fd, g);
++      const say = () => guessSay(x);
++      say();
++      c.addEventListener?.("input", say);
++      c.addEventListener?.("change", say);
++      f.addEventListener?.("reset", () => setTimeout(say, 0));
++    }
+     // a box that must be filled in, or that shows our guess, is never folded away
+     if (fd.more && !fd.required && !g) extra.push({ fd, lab }); else f.append(lab);
+   }
+diff --git a/docs/CONVENTIONS.md b/docs/CONVENTIONS.md
+index 8ad2e37..6374079 100644
+--- a/docs/CONVENTIONS.md
++++ b/docs/CONVENTIONS.md
+@@ -148,6 +148,9 @@ What every page gets from the kit's classes, so a page adds no look of its own f
+ - **An intro is short on a phone.** A page whose intro runs past two lines at 390 px draws it with `ui.intro(first, rest)`:
+   the first sentence as the lede, the rest behind one quiet text button "More" ("Less" closes it; nothing in the plan
+   changes, every word stays on the page). Backups and Change log use it in the tinted intro card (`card accent hero`).
++- **"Our guess" is for an empty box.** A `ui.form` box with a `guess` draws its help as `<span class="help-guess">Our guess:
++  ...</span>` and then the field's own help; while the box holds the person's own figure the guess's words are hidden (the
++  whole line when the field has no help of its own) and they come back when the box is emptied (`setGuess` the same).
+ 
+ ## The ctx object
+ | field | what |
+diff --git a/tests/uf-f1-look.test.mjs b/tests/uf-f1-look.test.mjs
+index 2dec499..5156011 100644
+--- a/tests/uf-f1-look.test.mjs
++++ b/tests/uf-f1-look.test.mjs
+@@ -201,3 +201,42 @@ test("item 7: ui.intro shows the first sentence and keeps the rest one quiet tap
+     assert.doesNotMatch(src, /class: "lede"/, page);
+   }
+ });
++
++// ------------------------------------------------------------------------------------ item 9 (p3-guess-line-under-own-value)
++test("item 9: 'Our guess: ...' is said under an empty box only; the person's own figure keeps the field's own help", () => {
++  const RATE = { value: 0.218, why: "the average rate on cards that charge interest" };
++  const PAY = { value: 120, why: "the month's interest plus 1% of what you owe" };
++  const DEBT = [
++    { key: "rate", label: "Interest rate a year", type: "percent", help: "on the statement; type 22.9 for 22.9%", guess: RATE },
++    { key: "payment", label: "Payment a month", type: "money", guess: PAY },
++  ];
++  const helpOf = (f, k) => boxOf(f, k).closest("label").querySelector(".help");
++  const guessOf = (f, k) => helpOf(f, k).querySelector(".help-guess");
++  // an empty box: our guess's line, then the field's own help
++  const empty = ui.form(DEBT, {}, () => {});
++  assert.equal(helpOf(empty, "rate").textContent, "Our guess: the average rate on cards that charge interest. On the statement; type 22.9 for 22.9%.");
++  assert.equal(guessOf(empty, "rate").hidden, false);
++  assert.equal(helpOf(empty, "payment").hidden, false);
++  // the person's own 23.9: the guess's words are hidden (still in the help), the own help stays
++  const own = ui.form(DEBT, { rate: 0.239, payment: 190 }, () => {});
++  assert.equal(guessOf(own, "rate").hidden, true, "no 'Our guess' under the person's own 23.9");
++  assert.equal(helpOf(own, "rate").hidden, false, "the field's own help still shows");
++  assert.equal(helpOf(own, "rate").textContent, "Our guess: the average rate on cards that charge interest. On the statement; type 22.9 for 22.9%.");
++  assert.equal(helpOf(own, "payment").hidden, true, "a field with no help of its own: the whole line goes");
++  // emptied: the guess is what will be used again, so its line comes back; typed again: hidden
++  const box = boxOf(own, "rate");
++  box.value = ""; box.dispatch("input");
++  assert.equal(guessOf(own, "rate").hidden, false);
++  box.value = "24.5"; box.dispatch("input");
++  assert.equal(guessOf(own, "rate").hidden, true);
++  const pay = boxOf(own, "payment");
++  pay.value = ""; pay.dispatch("input");
++  assert.equal(helpOf(own, "payment").hidden, false);
++  // a guess set after the form is drawn (setGuess) follows the same rule
++  const later = ui.form([{ key: "payment", label: "Payment a month", type: "money", help: "the minimum the lender asks for" }], { payment: 150 }, () => {});
++  assert.equal(ui.setGuess(later, "payment", PAY), true);
++  assert.equal(guessOf(later, "payment").hidden, true);
++  assert.equal(helpOf(later, "payment").hidden, false);
++  boxOf(later, "payment").value = ""; boxOf(later, "payment").dispatch("input");
++  assert.equal(guessOf(later, "payment").hidden, false);
++});
+-- 
+2.43.0
+

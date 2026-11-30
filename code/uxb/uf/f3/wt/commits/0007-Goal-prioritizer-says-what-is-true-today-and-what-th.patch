@@ -1,0 +1,263 @@
+From 2061348 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 12:30:19 +0000
+Subject: [PATCH 7/8] Goal prioritizer says what is true today and what the
+ amounts would do
+
+A one-sentence answer from compute ("Every goal can arrive on time" / "All 4
+get less than they need today; with the amounts below, all arrive on time."
+for the invented family); each goal reads "behind today" in amber before "on
+time with this amount" in green; the tiles read "You can put toward goals" and
+"Left after every goal". The hand-written fold becomes "Set my own numbers"
+(core/ui/more.js) with how the amounts are chosen. "Use these amounts" keeps
+its green line and Undo. Words only: no compute. First-view money figures for
+the worst household 15 -> 14 (counts file lowered).
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                              |  1 +
+ modules/goals/prioritizer/README.md       | 12 +++++
+ modules/goals/prioritizer/module.test.mjs | 23 ++++++++++
+ modules/goals/prioritizer/view.js         | 55 ++++++++++++++++++-----
+ tests/first-view.known.json               |  2 +-
+ tests/uf-f3-round2.test.mjs               | 42 +++++++++++++++++
+ 6 files changed, 123 insertions(+), 12 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 649a364..f93017a 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Goal prioritizer says what is true today and what the suggested amounts would do: for the invented family "Every goal can arrive on time. All 4 get less than they need today; with the amounts below, all arrive on time.", and each goal reads "behind today" in amber before "on time with this amount (6/30/2027)" in green, instead of a green "on time" beside "gets $400 now".
+ - [design:claude-b] Rebalance gives the answer first: for the invented investor household "4 kinds of investment are off target. Moving $179,850 fixes it, all in accounts where a sale costs no tax.", the trades right under it, and the new-money box one quiet tap away ("I have new money to invest"), saved at once with an Undo.
+ - [design:claude-b] Performance names the account its rate is about: for the invented investor household the title is "Brokerage: +15.0% a year" and the first line says "Only Brokerage counts here: it holds 16% of your investments", instead of a bare "+15.0% a year" that read as all of it.
+ - [design:claude-b] Financial independence says who keeps working in its answer: "Pat could stop work now, with Lee working until 65", then two short lines ("You would have about $556,100 now" and what Social Security pays); the blank band under the answer is gone and how it is worked out is one quiet tap away.
+diff --git a/modules/goals/prioritizer/README.md b/modules/goals/prioritizer/README.md
+index 00855ec..3c37549 100644
+--- a/modules/goals/prioritizer/README.md
++++ b/modules/goals/prioritizer/README.md
+@@ -39,3 +39,15 @@ its amount if less is needed." ("mark it done" was said where no button does it)
+ "Use these amounts" writes at once (no pop-up); the green line names what changed ("Monthly amounts set on 3 goals: Replace Bo's car $200 to $350, ...") and keeps "Put back my amounts".
+ 
+ Use these amounts (e1-P4, e1-P7): the kit's green line with its Undo inside it, brought into view; Undo puts every amount back exactly (a blank stays blank): "Your own monthly amounts are back."
++
++## Today, then with these amounts (2026-11-30, usability batch uf, item p5-prioritizer-on-time)
++The page opens on a one-sentence answer from compute (view.js `answerOf`): "Every goal can arrive on time" / "All 4 get
++less than they need today; with the amounts below, all arrive on time." (the invented family), "Your goals are on track"
++when every goal already gets what it needs, "Not every goal can arrive on time" with how many do when the money is short,
++and "Your goals have no dates yet". Each row says what is true today first, in amber when the goal gets less than it
++needs now ("behind today"), then what the amount on the right does ("on time with this amount (6/30/2027)" in green;
++"2 years late with this amount" in amber; "nothing left for it" in red) (`rowStates`). The tiles read "You can put
++toward goals" and "Left after every goal" (or "Short of what they need"). The card is "The amounts we suggest"; "Use
++these amounts" acts at once with the kit's green line and Undo, as batch ue made it. How the amounts are chosen and the
++money-for-goals box sit in one quiet part, "Set my own numbers" (core/ui/more.js; it was a hand-written fold), which
++opens with "Saved. <the answer>." after its Save. Test: tests/uf-f3-round2.test.mjs, module.test.mjs S11.
+diff --git a/modules/goals/prioritizer/module.test.mjs b/modules/goals/prioritizer/module.test.mjs
+index bb2b060..e02e2d9 100644
+--- a/modules/goals/prioritizer/module.test.mjs
++++ b/modules/goals/prioritizer/module.test.mjs
+@@ -67,3 +67,26 @@ test("round 8 review UX 4: a goal whose date has passed says what Goals can do,
+   assert.match(text, /Boat: its date has passed, with \$8,000 still to go\. Set a new date for it on Goals, or lower its amount if less is needed\./);
+   assert.doesNotMatch(text, /mark it done/);
+ });
++
++test("S11: after a save only the saved part changes: How much for goals opens with its green line naming the answer", async () => {
++  const { FakeElement, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
++  const ui = await import("../../../core/ui/dom.js");
++  const fmt = await import("../../../core/format.js");
++  const { migrate } = await import("../../../core/schema/migrate.js");
++  const { render, answerOf } = await import("./view.js");
++  const P = { plan: migrate(familyPlan(TODAY)) };
++  P.draw = () => { P.root = new FakeElement("main"); render(P.root, { ui, fmt: { ...fmt, today: () => TODAY }, plan: P.plan, route: { rest: [] },
++    store: { get: () => P.plan, update: (fn) => { const d = structuredClone(P.plan); fn(d); P.plan = d; } }, redraw: P.draw }); };
++  P.draw();
++  const parts = () => P.root.all().filter((e) => e.tagName === "DETAILS" && e.dataset.part).map((e) => [e.dataset.part, e.hasAttribute("open")]);
++  assert.deepEqual(parts(), [["amount", false]]);
++  const form = P.root.all().find((e) => e.tagName === "FORM" && e.querySelector('[name="available"]'));
++  form.querySelector('[name="available"]').value = "1000"; form.dispatch("submit");
++  P.draw();
++  assert.equal(P.plan.whatIfs.prioritizer.available, 1000);
++  assert.deepEqual(parts(), [["amount", true]]);
++  const d = compute(P.plan, { today: TODAY });
++  assert.match(textOf(P.root.all().find((e) => e.tagName === "DETAILS")), new RegExp(`Saved\\. ${answerOf(d).title}\\.`));
++  P.draw();
++  assert.deepEqual(parts(), [["amount", false]], "the next draw: shut, as the page draws it");
++});
+diff --git a/modules/goals/prioritizer/view.js b/modules/goals/prioritizer/view.js
+index 283c3fa..17c79f4 100644
+--- a/modules/goals/prioritizer/view.js
++++ b/modules/goals/prioritizer/view.js
+@@ -3,8 +3,10 @@
+ // rest would be; one button to use these amounts on the Goals page.
+ import { compute } from "./compute.js";
+ import { PRIORITIES } from "../goals/compute.js";
++import { parts } from "../../../core/ui/more.js";
+ 
+ let pending = null;   // the confirmation shown on the next render
++let savedAmount = false;   // "How much for goals" was just saved: it opens with its green line (R17)
+ 
+ const STYLE = `
+ .gp-root .gp-list { list-style: none; margin: 0; padding: 0; }
+@@ -49,18 +51,22 @@ export function render(page, ctx) {
+       ui.row(ui.h("a", { class: "btn", href: "#/goals/goals" }, "Add your goals"))));
+     return;
+   }
++  const said0 = answerOf(d);
++  root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, said0.title), ui.h("p", { class: "lede" }, said0.lede)));
+   root.append(ui.card(null, ui.row(
+-    ui.stat("For goals each month", money(d.available), d.override !== null ? "set by you" : "left after tax, spending and retirement saving"),
+-    ui.stat(d.short > 0 ? "Short of what they need" : "Left over", money(d.short > 0 ? d.short : d.leftover), d.short > 0 ? "some goals arrive late" : "every dated goal on time"),
++    ui.stat("You can put toward goals", money(d.available), d.override !== null ? "a month, set by you" : "a month, after tax, spending and saving"),
++    ui.stat(d.short > 0 ? "Short of what they need" : "Left after every goal", money(d.short > 0 ? d.short : d.leftover), "a month"),
+   )));
+ 
+   const list = ui.h("ul", { class: "gp-list" }, d.rows.map((r) => {
+-    const state = r.noDate ? (r.allocated > 0 ? ["gp-ok", "no date: gets what is left"] : ["gp-none", "no date: nothing left for it"]) : r.onTime ? ["gp-ok", `on time (${fmt.date(r.targetDate)})`] : r.allocated <= 0.5 ? ["gp-none", "nothing left for it"] : r.slipMonths !== null ? ["gp-late", `${span(r.slipMonths)} late`] : ["gp-late", "late"];
++    // what is true today first (amber when the goal gets less than it needs now), then what the amount on the right does
++    const states = rowStates(r, fmt.date, span);
+     return ui.h("li", {}, ui.h("span", { class: "gp-ic" }, r.icon || "🎯"),
+-      ui.h("span", { class: "gp-body" }, ui.h("div", { class: "gp-t" }, r.name), ui.h("div", { class: "gp-d" }, `${PRIORITIES[r.priority] ?? ""}${r.needed !== null ? ` · needs ${money(r.needed)} a month` : ""} · gets ${money(r.current)} now`), ui.h("div", { class: `gp-d ${state[0]}` }, state[1])),
++      ui.h("span", { class: "gp-body" }, ui.h("div", { class: "gp-t" }, r.name), ui.h("div", { class: "gp-d" }, `${PRIORITIES[r.priority] ?? ""}${r.needed !== null ? ` · needs ${money(r.needed)} a month` : ""} · gets ${money(r.current)} now`),
++        ui.h("div", { class: "gp-d" }, states.map(([cls, words], i) => [i ? " · " : null, ui.h("span", { class: cls }, words)]))),
+       ui.h("span", { class: "gp-v" }, money(r.allocated), ui.h("span", {}, "a month")));
+   }));
+-  root.append(ui.card("How it is divided", ui.h("p", { class: "muted small" }, "Must-haves first, then wants, then nice-to-haves; the nearest date first within each. Each gets what it needs to arrive on time while the money lasts."), list,
++  root.append(ui.card("The amounts we suggest", list,
+     // at once (no pop-up: p5-remove-native-confirm); the green line names what changed, and its Undo puts your own amounts
+     // back (x-4: one tap rewrote every goal's "Putting in each month" with no way back); once they match, a sentence instead
+     // of the button
+@@ -75,16 +81,43 @@ export function render(page, ctx) {
+         said.undo = ui.undoable(store, (p) => { for (const r of d.rows) { const g = (p.goals ?? []).find((y) => y.id === r.id); if (g) g.monthly = Math.round(r.allocated); } });
+       }), ui.h("a", { class: "btn secondary", href: "#/goals/goals" }, "Goals")));
+     })(),
+-    d.leftover > 0 ? ui.h("p", { class: "muted small" }, `${money(d.leftover)} a month is left after every goal. ${nbaTitle} (below) says where it does the most good.`) : null,
+     // a date that has passed: due now, not shared out (round 8 item 18)
+     // (review UX 4: "mark it done" was said where no button does it)
+     ...(d.pastDue ?? []).map((x) => ui.h("p", { class: "small" }, `${x.name}: its date has passed, with ${money(x.dueNow)} still to go. Set a new date for it on Goals, or lower its amount if less is needed.`))));
+ 
+   const s = plan.whatIfs?.prioritizer ?? {};
+-  root.append(ui.h("details", { class: "card fold fold-card" }, ui.h("summary", {}, ui.h("h2", {}, "How much for goals"), ui.h("span", { class: "fold-status" }, d.override !== null ? "set by you" : "from your plan"), ui.h("span", { class: "fold-chev" }, "›")),
+-    ui.form([{ key: "available", label: "Money for goals a month", type: "money", min: 0, help: d.fromPlan !== null ? `leave blank to use your plan's ${money(d.fromPlan)}` : "leave blank to use what your plan has left each month" }], { available: s.available ?? "" }, (v) => {
+-      pending = "Saved.";
+-      store.update((p) => { p.whatIfs = p.whatIfs ?? {}; p.whatIfs.prioritizer = { available: v.available ?? null }; });
+-    }, { submitLabel: "Save" })));
++  const savedHere = savedAmount; savedAmount = false;
++  root.append(ui.h("div", {}, parts(ctx,
++    { id: "amount", kind: "own", says: d.override !== null ? "set by you" : "from your plan", open: savedHere ? true : undefined, holds: ["available"],
++      body: [
++        savedHere ? ui.notice("ok", `Saved. ${answerOf(d).title}.`) : null,
++        ui.h("p", { class: "muted small" }, `How the amounts are chosen: must-haves first, then wants, then nice-to-haves; the nearest date first within each. Each gets what it needs to arrive on time while the money lasts.${d.leftover > 0 ? ` What is left after every goal: ${nbaTitle} (More on this) says where it does the most good.` : ""}`),
++        ui.form([{ key: "available", label: "Money for goals a month", type: "money", min: 0, help: d.fromPlan !== null ? `leave blank to use your plan's ${money(d.fromPlan)}` : "leave blank to use what your plan has left each month" }], { available: s.available ?? "" }, (v) => {
++          savedAmount = true;
++          store.update((p) => { p.whatIfs = p.whatIfs ?? {}; p.whatIfs.prioritizer = { available: v.available ?? null }; });
++        }, { submitLabel: "Save" }),
++      ] })));
+   root.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/overview/next-best-action" }, nbaTitle), ui.h("a", { class: "btn secondary", href: "#/cashflow/expenses" }, "Expenses"))));
+ }
++
++/** The page's answer, true to compute: today first, then what the amounts below do (p5-prioritizer-on-time). */
++export function answerOf(d) {
++  const dated = d.rows.filter((r) => !r.noDate);
++  const n = dated.length;
++  const behind = dated.filter((r) => r.current < (r.needed ?? 0) - 0.5).length;
++  const onTime = dated.filter((r) => r.onTime).length;
++  const goals = (k) => `${k} goal${k === 1 ? "" : "s"}`;
++  if (!n) return { title: "Your goals have no dates yet", lede: "The money for goals goes to them in order of what matters most. Give a goal a date on Goals to see whether it arrives on time." };
++  if (onTime === n && !behind) return { title: n === 1 ? "Your goal is on track" : "Your goals are on track", lede: n === 1 ? "It already gets what it needs to arrive on time." : `All ${n} already get what they need to arrive on time.` };
++  if (onTime === n) return { title: n === 1 ? "Your goal can arrive on time" : "Every goal can arrive on time", lede: `${n === 1 ? "It gets" : behind === n ? `All ${n} get` : `${behind} of your ${goals(n)} ${behind === 1 ? "gets" : "get"}`} less than ${n === 1 || behind === 1 ? "it needs" : "they need"} today; with the amounts below, ${n === 1 ? "it arrives" : "all arrive"} on time.` };
++  return { title: n === 1 ? "Your goal cannot arrive on time" : "Not every goal can arrive on time", lede: `There is not enough for all of them. With the amounts below, ${onTime ? `${onTime} of ${goals(n)} ${onTime === 1 ? "arrives" : "arrive"} on time and the rest arrive late` : n === 1 ? "it arrives late" : "none arrives on time"}.` };
++}
++
++/** One row's words, each with its colour: what is true today, then what the suggested amount does. */
++export function rowStates(r, date, span) {
++  if (r.noDate) return [r.allocated > 0 ? ["gp-ok", "no date: gets what is left"] : ["gp-none", "no date: nothing left for it"]];
++  const today = r.current < (r.needed ?? 0) - 0.5 ? [["gp-late", "behind today"]] : [];
++  if (r.onTime) return [...today, ["gp-ok", today.length ? `on time with this amount (${date(r.targetDate)})` : `on time (${date(r.targetDate)})`]];
++  if (r.allocated <= 0.5) return [...today, ["gp-none", "nothing left for it"]];
++  return [...today, ["gp-late", r.slipMonths !== null ? `${span(r.slipMonths)} late with this amount` : "late with this amount"]];
++}
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 376429b..763fbf5 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -28,7 +28,7 @@
+   "goals/education": {"plan":{"words":180,"figs":14},"empty":{"figs":3}},
+   "goals/goals": {"plan":{"figs":21}},
+   "goals/house": {"plan":{"words":230,"figs":17},"empty":{"words":180,"figs":10}},
+-  "goals/prioritizer": {"plan":{"figs":15}},
++  "goals/prioritizer": {"plan":{"figs":14}},
+   "household/calendar": {"plan":{"words":310}},
+   "household/people": {"empty":{"words":120,"boxes":7}},
+   "insurance/disability": {"plan":{"words":420,"figs":26}},
+diff --git a/tests/uf-f3-round2.test.mjs b/tests/uf-f3-round2.test.mjs
+index 6cf879f..600b4eb 100644
+--- a/tests/uf-f3-round2.test.mjs
++++ b/tests/uf-f3-round2.test.mjs
+@@ -6,6 +6,9 @@
+ //   Rebalance (p6-rebalance-first-view): the answer first (how many kinds are off target, what moving fixes it, the tax),
+ //     the trades right under it as stacked records, "I have new money to invest" one quiet tap away; no filled button
+ //     on the answer; its save stays open with a green line naming the new answer and an Undo.
++//   Goal prioritizer (p5-prioritizer-on-time): a one-sentence answer that says what is true today and what the amounts
++//     below do; each row says "behind today" in amber when the goal gets less than it needs now, and "on time with this
++//     amount" in green only when the suggested amount gets it there.
+ import { test } from "node:test";
+ import assert from "node:assert/strict";
+ import { renderPage, textOf } from "../qa/fixtures/fake-dom.mjs";
+@@ -19,6 +22,9 @@ import { answerWords } from "../modules/investments/rebalance/view.js";
+ import * as fmt from "../core/format.js";
+ import { FakeElement } from "../qa/fixtures/fake-dom.mjs";
+ import * as ui from "../core/ui/dom.js";
++import { compute as prioOf } from "../modules/goals/prioritizer/compute.js";
++import { answerOf, rowStates } from "../modules/goals/prioritizer/view.js";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
+ 
+ const ALL = await plans();
+ const url = (k) => new URL(`../modules/${k}/view.js`, import.meta.url).href;
+@@ -129,3 +135,39 @@ test("Rebalance: the invented investor household, as the reviewer saw it; new mo
+   P.draw();
+   assert.equal(P.plan.investments.newMoney ?? 0, 0, "Undo puts it back");
+ });
++
++test("Goal prioritizer: the answer and every row are true to compute, for every household", async () => {
++  let n = 0;
++  for (const { name, plan } of ALL) {
++    const d = prioOf(structuredClone(plan), { today: T });
++    if (!d.count && !d.pastDue) continue;
++    n++;
++    const r = await renderPage(url("goals/prioritizer"), plan, T);
++    const a = answerOf(d);
++    assert.equal(h1Of(r.root), a.title, name); assert.equal(lede(r.root), a.lede, name);
++    const dated = d.rows.filter((x) => !x.noDate), behind = dated.filter((x) => x.current < x.needed - 0.5).length, onTime = dated.filter((x) => x.onTime).length;
++    if (dated.length && onTime === dated.length) assert.match(a.title, behind ? /can arrive on time/ : /on track/, name);
++    if (onTime < dated.length) assert.match(a.title, /not|cannot/i, name);
++    if (behind && onTime === dated.length) assert.match(a.lede, /less than .* today/, name);
++    // no row says "on time" in green while it gets less than it needs today without saying "behind today" first
++    for (const x of d.rows) {
++      const st = rowStates(x, fmt.date, (m) => `${m} months`);
++      const behindNow = !x.noDate && x.current < x.needed - 0.5;
++      assert.equal(st[0][1] === "behind today", behindNow, `${name}: ${x.name}`);
++      if (behindNow) assert.equal(st[0][0], "gp-late", name);
++      const last = st.at(-1);
++      if (x.onTime) assert.equal(last[0], "gp-ok", name); else if (!x.noDate) assert.notEqual(last[0], "gp-ok", name);
++    }
++  }
++  assert.ok(n >= 3, String(n));
++});
++
++test("Goal prioritizer: the invented family, as the reviewer saw it", async () => {
++  const r = await renderPage(url("goals/prioritizer"), familyPlan(T), T);
++  assert.equal(h1Of(r.root), "Every goal can arrive on time");
++  assert.equal(lede(r.root), "All 4 get less than they need today; with the amounts below, all arrive on time.");
++  const t = textOf(r.root);
++  assert.match(t, /Emergency fund Must have · needs \$1,189 a month · gets \$400 now behind today · on time with this amount \(6\/30\/2027\)/);
++  assert.match(t, /You can put toward goals/); assert.match(t, /Left after every goal/);
++  assert.ok(!/every dated goal on time/.test(t));
++});
+-- 
+2.43.0
+

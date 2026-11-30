@@ -1,0 +1,175 @@
+From 2516730 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 12:02:48 +0000
+Subject: [PATCH 2/8] Order of returns leads with what the household's own runs
+ show
+
+The lede now comes from the page's three historical runs: when bad years first do not end
+lower (the retired couple: $980,116 against $898,517), or the endings are within 3%, it
+says so instead of 'Same average; very different endings'. The years, averages and the
+four runs move under How this is worked out. No figure changes.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                  |  1 +
+ modules/retirement/sequence-risk/README.md    | 15 +++++++
+ .../retirement/sequence-risk/module.test.mjs  | 10 +++++
+ modules/retirement/sequence-risk/view.js      | 44 +++++++++++++++++--
+ tests/first-view.known.json                   |  1 -
+ tests/sweep-x3.test.mjs                       |  3 +-
+ 6 files changed, 68 insertions(+), 6 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 297ac16..d46a1ef 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Order of returns leads with what your own runs show: for the invented retired couple, "putting the bad years first does not lower where you end up: $980,116, against $898,517 in the order they really came"; the four runs are one tap away under How this is worked out.
+ - [design:claude-b] Forecast counts a regular payment once, as Bills does: for the invented family with a bank file, "Streaming" ($48 on Expenses) no longer sits beside the bank's Streamwell ($15.99) and Ironworks Gym ($39), which Bills already calls "Maybe part of Streaming"; 90 days of spending go from $16,299.97 to $16,135.00 and the lowest day from $11,242 (December 12) to $11,297 (December 6). How this is worked out says so.
+ - [design:claude-b] System: Reset to defaults and a Diagnostics fix happen at once with an Undo; Settings' red "Erase the copy on this device" is now "Erase my plan from this phone", moved away from Download under its own small "Start over" heading, and its question says plainly that it cannot be brought back. Restoring a copy keeps its question, in plain words.
+ - [design:claude-b] Scenarios, Taxes and the AI sorter: a what-if, a sale, an HSA receipt goes at once with an Undo ("100 VTI removed from this year's sales."); Use age N on Goal seek and File / File all on the AI sorter happen at once, said in green with an Undo that also puts the AI's answers back.
+diff --git a/modules/retirement/sequence-risk/README.md b/modules/retirement/sequence-risk/README.md
+index 331d9de..33ab258 100644
+--- a/modules/retirement/sequence-risk/README.md
++++ b/modules/retirement/sequence-risk/README.md
+@@ -59,3 +59,18 @@ While the plan lacks a person, an account or a spending figure, the page shows t
+ "Add what you'll spend ›"), and the checklist "Who lives here", "What you own", "What you spend" with the done lines
+ ticked and the others links (the first one highlighted; with one thing left no checklist, only "2 of 3 done" and its
+ button: c3 fix P15). The old list of what is missing is not drawn beside it.
++
++## One true sentence first (usability batch uf, track f3, 2026-11-30)
++p8-seq-contradicts: for the invented retired couple "Worst years first" ended at $980,116, above "As it happened"
++($898,517), under "Same average; very different endings". The lede is now `orderSays(d, money)` (view.js), from the three
++historical runs of compute() (figures unchanged):
++- `small`: the three endings within `SMALL_SHARE` (3%) of the highest, none runs out: "For you, the order of good and bad
++  years hardly changes where you end up: between $X and $Y whichever order they come in. Order matters most for people who
++  must take money out of savings while markets are down." (Pat and Lee: $1,197,931 to $1,200,219)
++- `notWorse`: bad years first end no lower than the real order: "For you, putting the bad years first does not lower where
++  you end up: $980,116, against $898,517 in the order they really came. ..." (the retired couple)
++- `matters`: otherwise: "For you, the same years with the bad ones first would leave $1,788,146, against $4,628,961 with
++  the good ones first. Bad years early in retirement, while you take money out, hurt far more than the same years later."
++  (the family); a run that runs out says "would run out at N".
++The years, averages and the four runs are one quiet tap away under "How this is worked out" (status "4 runs").
++Tests: tests/uf-f3-sentences.test.mjs (every invented household), module.test.mjs S11.
+diff --git a/modules/retirement/sequence-risk/module.test.mjs b/modules/retirement/sequence-risk/module.test.mjs
+index 0760fae..e412ef0 100644
+--- a/modules/retirement/sequence-risk/module.test.mjs
++++ b/modules/retirement/sequence-risk/module.test.mjs
+@@ -10,3 +10,13 @@ test("sequence-risk: runs on the sample couple and on an empty plan", () => {
+   assert.ok(d && typeof d === "object");
+   assert.ok(compute(emptyPlan(), { today: "2026-09-16", paths: 200, quick: true }));
+ });
++
++test("S11: the page saves nothing; opening How this is worked out writes nothing and shows the four runs", async () => {
++  const { renderPage, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
++  const r = await renderPage(new URL("./view.js", import.meta.url).href, retirementPlan(), "2026-09-16");
++  const part = r.root.all().find((e) => e.tagName === "DETAILS" && e.dataset?.part === "runs");
++  assert.ok(part && !part.open, "shut at first");
++  part.setAttribute("open", ""); part.dispatch("toggle");
++  assert.match(textOf(part), /As it happened from \d{4}.*Worst years first.*Best years first.*Steady, as assumed/);
++  assert.equal(r.saved.length, 0);
++});
+diff --git a/modules/retirement/sequence-risk/view.js b/modules/retirement/sequence-risk/view.js
+index 1eade05..50c84c3 100644
+--- a/modules/retirement/sequence-risk/view.js
++++ b/modules/retirement/sequence-risk/view.js
+@@ -1,11 +1,46 @@
+ // modules/retirement/sequence-risk/view.js -- DOM only. The same years of returns in three
+-// orders, on your own plan, next to the steady line you assume.
++// orders, on your own plan, next to the steady line you assume. The first sentence says what this
++// household's own endings show (usability batch uf, track f3: for a couple whose income pays the
++// spending, "worst years first" ended highest under an intro saying bad early years hurt); the four
++// runs are one quiet tap away, under How this is worked out.
+ import { needsFirst, unknownHero } from "../needs.js";
+ import { unknownWords } from "../projection/compute.js";
++import { parts } from "../../../core/ui/more.js";
+ import { compute } from "./compute.js";
+ 
+ /** The page's own question inside the "we can't say yet" sentence (projection unknownWords). */
+ export const UNKNOWN_WHAT = "how the order of good and bad years would change your plan";
++/** The quiet part that holds the four runs: how the sentence is worked out (core/ui/more.js kind "how"). */
++export const RUNS_TITLE = "How this is worked out";
++/** Endings of the three orders of history within this share of the highest: the order "hardly changes" the ending. */
++export const SMALL_SHARE = 0.03;
++
++/**
++ * orderSays(d, money) -> { key, text }: the page's first words, true to its own three historical runs (d.runs):
++ *   matters   the bad years first end lowest of the three (or run out) and the endings differ by more than SMALL_SHARE;
++ *   notWorse  the bad years first end no lower than the years in their real order;
++ *   small     the three endings are within SMALL_SHARE of the highest (none runs out).
++ * The steady run is the plan's own assumption, not an order of the same years, so it never decides.
++ */
++export function orderSays(d, money) {
++  const by = Object.fromEntries(d.runs.map((r) => [r.key, r]));
++  const worst = by["worst-first"], best = by["best-first"], real = by.actual;
++  const end = (r) => (r.success ? r.endReal : -Infinity);
++  const ends = d.runs.map(end);
++  const hi = Math.max(...ends), lo = Math.min(...ends);
++  const said = (r) => (r.success ? money(r.endReal) : `run out at ${r.failAge}`);
++  const after = "Order matters most for people who must take money out of savings while markets are down.";
++  if (d.runs.every((r) => r.success) && hi > 0 && (hi - lo) / hi <= SMALL_SHARE) {
++    const [a, b] = [...d.runs].sort((x, y) => x.endReal - y.endReal).filter((_, i, l) => i === 0 || i === l.length - 1);
++    return { key: "small", text: `For you, the order of good and bad years hardly changes where you end up: between ${money(a.endReal)} and ${money(b.endReal)} whichever order they come in. ${after}` };
++  }
++  if (end(worst) >= end(real)) {
++    return { key: "notWorse", text: `For you, putting the bad years first does not lower where you end up: ${said(worst)}, against ${said(real)} in the order they really came. ${after}` };
++  }
++  const worstWords = worst.success ? `would leave ${money(worst.endReal)}` : `would run out at ${worst.failAge}`;
++  const bestWords = best.success ? `${money(best.endReal)} with the good ones first` : `running out at ${best.failAge} with the good ones first`;
++  return { key: "matters", text: `For you, the same years with the bad ones first ${worstWords}, against ${bestWords}. Bad years early in retirement, while you take money out, hurt far more than the same years later.` };
++}
+ 
+ export function render(root, ctx) {
+   const { ui, fmt, plan } = ctx;
+@@ -21,13 +56,14 @@ export function render(root, ctx) {
+   if (d.unknown) { root.append(unknownHero(ui, unknownWords(d.unknown, UNKNOWN_WHAT), { title: "Why the order of returns matters" })); return; }
+   root.append(ui.h("section", { class: "card accent hero" },
+     ui.h("h1", {}, "Why the order of returns matters"),
+-    ui.h("p", { class: "lede" }, `Take the ${d.years} years of actual returns starting in ${d.startYear} (average ${fmt.pct(d.average.stocks, 1)} a year for stocks, ${fmt.pct(d.average.bonds, 1)} for bonds, ${fmt.pct(d.average.inflation, 1)} inflation). The three runs below use exactly those years, only in a different order after retirement. Same average; very different endings.`),
++    ui.h("p", { class: "lede" }, orderSays(d, money).text),
+   ));
+   const rows = [...d.runs, { ...d.steady, key: "steady" }];
+-  root.append(ui.card("Same years, three orders",
++  root.append(ui.h("div", {}, parts(ctx, { id: "runs", kind: "how", says: "4 runs", body: () => [
++    ui.h("p", {}, `The ${d.years} years of actual returns starting in ${d.startYear} (average ${fmt.pct(d.average.stocks, 1)} a year for stocks, ${fmt.pct(d.average.bonds, 1)} for bonds, ${fmt.pct(d.average.inflation, 1)} inflation), in three orders after retirement, beside the steady growth your plan assumes.`),
+     ui.h("ul", { class: "records" }, rows.map((r) => ui.h("li", {},
+       ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, r.name), ui.h("span", { class: `rec-value ${r.success ? "" : "bad"}` }, r.success ? money(r.endReal) : `runs out at ${r.failAge}`)),
+       ui.h("div", { class: "rec-sub" }, `${r.note}${r.success ? `; lowest point ${money(r.lowestReal)}` : ""}`)))),
+     ui.h("p", { class: "muted small" }, "Right column: what is left at the end, in today's dollars, at your planned spending. This is sequence-of-returns risk: it is why the first ten years of retirement matter most, and why a cash buffer or a flexible spending rule (How much to take out) helps."),
+-  ));
++  ] })));
+ }
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 10bd653..376429b 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -60,7 +60,6 @@
+   "retirement/longevity": {"plan":{"words":250,"figs":15,"boxes":4}},
+   "retirement/medicare": {"plan":{"words":390,"figs":23},"empty":{"words":110,"figs":2}},
+   "retirement/roth-conversions": {"plan":{"words":310,"figs":22}},
+-  "retirement/sequence-risk": {"plan":{"words":170,"figs":13}},
+   "retirement/social-security": {"plan":{"words":230,"figs":19,"boxes":2}},
+   "retirement/withdrawal-order": {"plan":{"words":180,"figs":10}},
+   "retirement/withdrawal-strategy": {"plan":{"words":310,"figs":13}},
+diff --git a/tests/sweep-x3.test.mjs b/tests/sweep-x3.test.mjs
+index 9990dc2..5e47e2b 100644
+--- a/tests/sweep-x3.test.mjs
++++ b/tests/sweep-x3.test.mjs
+@@ -140,7 +140,8 @@ test("Order of returns: nothing saved -> the page's own we-can't-say-yet sentenc
+   const { UNKNOWN_WHAT } = await import("../modules/retirement/sequence-risk/view.js");
+   await saysUnknown("retirement/sequence-risk", UNKNOWN_WHAT, { title: "Why the order of returns matters" });
+   const f = await drawn("retirement/sequence-risk", fam());
+-  assert.match(f.text, /Same years, three orders/);
++  // (usability batch uf, track f3: the runs sit in one quiet part now, under a sentence from their own endings)
++  assert.match(f.text, /For you, .*How this is worked out 4 runs/);
+   assert.doesNotMatch(f.text, /can't say/);
+ });
+ 
+-- 
+2.43.0
+

@@ -1,0 +1,79 @@
+From fb8ad7f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 12:02:34 +0000
+Subject: [PATCH 05/10] A done step is grey with its green tick, no
+ strike-through
+
+.steps li.done .lbl drew a line through the step's name on the guides' lists, which reads
+as removed, while the Monthly check-in and Next best action show a done step without
+one. The line goes; the grey and the green tick say done. Item p1-24 of the usability
+review.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md              | 1 +
+ core/ui/base.css          | 2 +-
+ docs/CONVENTIONS.md       | 2 ++
+ tests/uf-f1-look.test.mjs | 9 +++++++++
+ 4 files changed, 13 insertions(+), 1 deletion(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 6b069bb..92cc2fb 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] A done step is no longer struck through: on the Build my plan guide "The questions" is grey beside its green tick, as the Monthly check-in already shows a done step, so it reads as done rather than removed.
+ - [design:claude-b] Information boxes are quiet now: on Withdrawal order and Roth conversions the lines "The plan assumes you will spend in retirement what you spend today..." and "Social Security already paid, from the Income page: Ruth's Social Security $25,200 a year." are calm grey boxes without the blue edge, so a stack of them no longer reads like a row of warnings.
+ - [design:claude-b] Tick boxes in forms sit beside their words on one row that is all one tap ("[ ] I must pay this" on Expenses, "[ ] Unspent money rolls into next month" on Budget), a form's heading no longer sits on its first label ("Add an envelope", "Add an income"), and changing "Eating out" no longer shows the example "for example, rent" under the name it already has.
+ - [design:claude-b] Buttons no longer touch the words or boxes next to them: Settings' "Test the connection" has room under its form's Save and over "Your plan is saved in this browser only.", the Monthly check-in's "Finish the October check-in" sits clear of the note box, and Your plan's "Start the October check-in" no longer sits on "A copy to print or save".
+diff --git a/core/ui/base.css b/core/ui/base.css
+index 9ab5db1..d083414 100644
+--- a/core/ui/base.css
++++ b/core/ui/base.css
+@@ -327,7 +327,7 @@ tr.clickable:hover { background: var(--panel-2); }
+ .steps li.done .num { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+ .steps li.next .num { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+ .steps .lbl { flex: 1; min-width: 0; }
+-.steps li.done .lbl { color: var(--muted); text-decoration: line-through; }
++.steps li.done .lbl { color: var(--muted); }   /* done: the green tick and the grey say it; a line through read as removed (uf f1, p1-24) */
+ .steps li.next .lbl { font-weight: 650; }
+ .steps .lbl a { color: inherit; }
+ .steps .chev { flex: none; color: var(--muted); font-size: 22px; line-height: 1; padding-left: 8px; }
+diff --git a/docs/CONVENTIONS.md b/docs/CONVENTIONS.md
+index 496cad3..fb65226 100644
+--- a/docs/CONVENTIONS.md
++++ b/docs/CONVENTIONS.md
+@@ -140,6 +140,8 @@ What every page gets from the kit's classes, so a page adds no look of its own f
+ - **Information is quiet.** `ui.notice("info", ...)` is a grey box with calm words and no coloured edge; green, amber and red
+   keep their edges because they mean good, attention and bad. Three or more facts in a row belong in one fold ("What this
+   assumes"), not in three boxes.
++- **Done is a green tick, not a line through.** A done step (`.steps li.done`) is grey beside its green tick; nothing is
++  struck through (a struck line reads as removed). A page's own list says done the same way.
+ 
+ ## The ctx object
+ | field | what |
+diff --git a/tests/uf-f1-look.test.mjs b/tests/uf-f1-look.test.mjs
+index 61d2b31..b4652b3 100644
+--- a/tests/uf-f1-look.test.mjs
++++ b/tests/uf-f1-look.test.mjs
+@@ -136,3 +136,12 @@ test("item 4: an information box is quiet: no coloured edge, calm words that sti
+   assert.equal(rule(".notice.warn")["border-color"], "var(--warn)");
+   assert.equal(rule(".notice.error")["border-color"], "var(--bad)");
+ });
++
++// ----------------------------------------------------------------------------------------------------------- item 5 (p1-24)
++test("item 5: a done step is grey with its green tick, never struck through", () => {
++  assert.doesNotMatch(css, /line-through/, "no strike-through anywhere in the shared look");
++  assert.equal(rule(".steps li.done .lbl").color, "var(--muted)");
++  const tick = rule(".steps li.done .num");
++  assert.equal(tick.color, "var(--ok)");
++  assert.equal(tick["border-color"], "var(--ok)");
++});
+-- 
+2.43.0
+

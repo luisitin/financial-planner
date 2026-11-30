@@ -9,7 +9,29 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-11-30 11:45 UTC (newest)
+**Update 2026-11-30 12:50 UTC (newest)
+
+Batch uf: BOTH TRACKS ARE FULLY BUILT (both build rounds), nothing judged yet. Worktrees above b6bfb65,
+clean: f1 the shared look = 10 commits (tip 6a21839), f3 pages that contradict themselves = 8 commits
+(tip 003f7db). Run wf_6f05bed0-0d6 holds the four build results in its journal. The script as it stands
+was made with "builds" (stops before the critics).
+NEXT, after 14:10 UTC: python3 $SP/uxb/mk-uf.py b6bfb65   (no second word), then
+Workflow({scriptPath: "$SP/uxb/ux-fix-batch-uf.js", resumeFromRunId: "wf_6f05bed0-0d6"}): the builds come
+from the cache; two critics, the fix and the re-check run for each track (about 60% of a short window).
+Landing is ready: bash $SP/land-uf-run.sh <f1|f3> <commits above b6bfb65> "<subject>" with a note
+script $SP/land-uf-<track>-note.py that calls main(track, start of the track's name in the Claims row,
+headline, message lines) of $SP/land-uf-note-common.py (the names in the row: "The shared look",
+"Six pages that contradict themselves"; the third, "What the last batch left", is not started).
+For the lead at f1's landing: core/app.js was touched (one selector in keepWays) outside its list; Help,
+Assumptions and Methods could use the new ui.intro(first, rest) (owner-reviewed pages: not changed);
+pages with two pills in a row keep them after the words. At f3's landing: Forecast's figures change on
+purpose for a household whose bank file shows a payment that a typed line already covers (the family:
+90 days of spending $16,299.97 to $16,135.00); Rebalance's trades do not take typed new money into
+account first (would change figures: left).
+The pipeline page is at version 57 (as of Mon 30 Nov, 6:35 AM CST).
+USAGE at 12:46 UTC: short window 87% (resets 14:10 UTC), week 75%, the second weekly meter 78%.
+
+**Update 2026-11-30 11:45 UTC
 
 BATCH ue IS COMPLETE AND LIVE. e1 Remove with Undo everywhere = af8ccc3 (04:11 AM CST), e2 Your month's
 other pages = b5d7989 (05:07 AM CST), e3 What you own and your home = 5c1639f (05:35 AM CST; 192,737
