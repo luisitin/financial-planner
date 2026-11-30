@@ -1,31 +1,32 @@
-From 63e14cc Mon Sep 17 00:00:00 2001
+From 2b9fe19 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Sun, 29 Nov 2026 18:40:28 +0000
-Subject: [PATCH 5/5] Invariance of track ud-d1 against c4e226f
+Date: Mon, 30 Nov 2026 01:10:11 +0000
+Subject: [PATCH 7/7] Invariance of track ud-d1 against 521adb8
 
 The guide's compute, pathSummary, nextAfter, step bars, bars opened from Your plan,
 resultOrder, and Help's compute and directory give byte for byte what they gave at
-c4e226f over 52 invented households (digests written from the base checkout); only the
-renamed step is read back to its old name before the digest.
+521adb8 over 52 invented households (digests written from a checkout of 521adb8 with
+UD_ROOT and PRINT=1); only the words the track changed on purpose (the renamed step, the
+debt guide's first step) are read back before the digest.
 
 Agent: claude-b
 Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
  tests/ud-d1-invariance.json     | 478 ++++++++++++++++++++++++++++++++
- tests/ud-d1-invariance.test.mjs |  82 ++++++
- 2 files changed, 560 insertions(+)
+ tests/ud-d1-invariance.test.mjs |  84 ++++++
+ 2 files changed, 562 insertions(+)
  create mode 100644 tests/ud-d1-invariance.json
  create mode 100644 tests/ud-d1-invariance.test.mjs
 
 diff --git a/tests/ud-d1-invariance.json b/tests/ud-d1-invariance.json
 new file mode 100644
-index 0000000..60c4bc9
+index 0000000..984deba
 --- /dev/null
 +++ b/tests/ud-d1-invariance.json
 @@ -0,0 +1,478 @@
 +{
-+ "note": "digests of the guide's compute, pathSummary, nextAfter, barFor on steps and from Your plan, resultOrder, Help's compute and directory, at c4e226f (before track ud-d1); tests/ud-d1-invariance.test.mjs says how to write them again",
++ "note": "digests of the guide's compute, pathSummary, nextAfter, barFor on steps and from Your plan, resultOrder, Help's compute and directory, at 521adb8 (before track ud-d1); tests/ud-d1-invariance.test.mjs says how to write them again",
 + "today": "2026-11-16",
 + "digests": {
 +  "fixture card-gap-plan.mjs:cardGapPlan": {
@@ -497,26 +498,26 @@ index 0000000..60c4bc9
 +   "help": "dVPsrCtoJ3Naas8XietaJY"
 +  },
 +  "help directory": {
-+   "all": "cMYPDKkeajV3bjU4-vYUtA",
-+   "q": "23phGQ06g_uNiu_z9kym7C"
++   "all": "Z58iogZbRgN1Nco4T9bjL9",
++   "q": "EQyaI7j9HMv1qn8hFfS2Gk"
 +  }
 + }
 +}
 diff --git a/tests/ud-d1-invariance.test.mjs b/tests/ud-d1-invariance.test.mjs
 new file mode 100644
-index 0000000..7224844
+index 0000000..4d13159
 --- /dev/null
 +++ b/tests/ud-d1-invariance.test.mjs
-@@ -0,0 +1,82 @@
+@@ -0,0 +1,84 @@
 +// tests/ud-d1-invariance.test.mjs -- usability batch ud, track d1 (2026-11-26): the way on, and the shell's leftovers, changed
 +// words and where one quiet row leads, never a figure. Over every qa/fixtures/*-plan.mjs plan, the qa/households base plans, the
 +// phone-built and round 8 households, the four Get started personas (finished and stopped half-way) and the empty plan, these
-+// give, byte for byte, what they gave at c4e226f (before the track):
++// give, byte for byte, what they gave at 521adb8 (before the track; the digests are written from a checkout of it):
 +//   - the step guide's compute(), pathSummary(), nextAfter() for every step, resultOrder()
 +//   - barFor() on every step page opened as a step (?guide=plan&step=), and on every row of Your plan opened from it (?from=plan)
 +//   - Help's compute() and its directory() of pages (with the topics as they were, without `also`)
-+// The one word change on purpose, the step "The yearly amount the law requires" now "Required withdrawals" (b2-P15), is read
-+// back to the old name before the digest. The quiet row on a page that is not a step (continueFor) changed on purpose and is
++// The words changed on purpose (the step "The yearly amount the law requires" now "Required withdrawals", b2-P15; the debt
++// guide's first step now on Debts with its own ask, L1) are read back before the digest. The quiet row on a page that is not a step (continueFor) changed on purpose and is
 +// tested in tests/ud-d1-way-on.test.mjs.
 +//
 +// To write the digests from another checkout (the base): UD_ROOT=<that checkout> PRINT=1 node --test tests/ud-d1-invariance.test.mjs
@@ -561,8 +562,10 @@ index 0000000..7224844
 +  return out;
 +}
 +const ALL = (await plans()).map((x) => ({ ...x, plan: migrate(structuredClone(x.plan)) }));
-+// the one renamed step read back to its old name (b2-P15), so only figures and the rest of the words are compared
-+const same = (v) => JSON.stringify(v ?? null).replaceAll("Required withdrawals", "The yearly amount the law requires");
++// the words the track changed on purpose read back (tests/ud-d1-words-back.mjs: the renamed step, b2-P15; the debt guide's first
++// step on Debts, L1), so only figures and the rest of the words are compared
++const { d1WordsBack } = await import("./ud-d1-words-back.mjs");
++const same = (v) => JSON.stringify(d1WordsBack(v ?? null));
 +const digest = (v) => crypto.createHash("sha256").update(same(v)).digest("base64url").slice(0, 22);
 +const run = (fn) => { try { return fn(); } catch (e) { return { threw: e.message }; } };
 +const MANIFESTS = MODS.map((m) => ({ group: m.group, id: m.id, title: m.title, purpose: m.purpose, status: m.status, placeholder: m.placeholder, order: m.order, aliases: m.aliases, enabled: true }));
@@ -581,10 +584,10 @@ index 0000000..7224844
 +  };
 +}
 +
-+test("ud-d1: the guide's figures and steps, the step bars, Your plan's rows and Help are what they were at c4e226f", () => {
++test("ud-d1: the guide's figures and steps, the step bars, Your plan's rows and Help are what they were at 521adb8", () => {
 +  const now = Object.fromEntries(ALL.map((x) => [x.name, outputs(x.plan)]));
 +  now["help directory"] = { all: digest(H.directory(MANIFESTS, OLD_GROUPS)), q: digest(["tax", "debt", "home", "emergency"].map((q) => H.directory(MANIFESTS, OLD_GROUPS, q))) };
-+  if (process.env.PRINT) { fs.writeFileSync(FILE, `${JSON.stringify({ note: "digests of the guide's compute, pathSummary, nextAfter, barFor on steps and from Your plan, resultOrder, Help's compute and directory, at c4e226f (before track ud-d1); tests/ud-d1-invariance.test.mjs says how to write them again", today: T, digests: now }, null, 1)}\n`); return; }
++  if (process.env.PRINT) { fs.writeFileSync(FILE, `${JSON.stringify({ note: "digests of the guide's compute, pathSummary, nextAfter, barFor on steps and from Your plan, resultOrder, Help's compute and directory, at 521adb8 (before track ud-d1); tests/ud-d1-invariance.test.mjs says how to write them again", today: T, digests: now }, null, 1)}\n`); return; }
 +  const was = JSON.parse(fs.readFileSync(FILE, "utf8")).digests;
 +  assert.ok(Object.keys(was).length >= 40, `${Object.keys(was).length} plans`);
 +  assert.deepEqual(Object.keys(now).sort(), Object.keys(was).sort(), "the same households");

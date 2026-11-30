@@ -1,7 +1,7 @@
-From fbfca50 Mon Sep 17 00:00:00 2001
+From 38a7745 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Sun, 29 Nov 2026 18:39:15 +0000
-Subject: [PATCH 4/5] One short step name, twin page names told apart, a
+Date: Mon, 30 Nov 2026 01:10:10 +0000
+Subject: [PATCH 4/7] One short step name, twin page names told apart, a
  what-if's kept typing
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -18,20 +18,24 @@ Agent: claude-b
 Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
- CHANGELOG.md                       |  1 +
- core/app.js                        |  7 +++--
- core/place.js                      | 22 +++++++++++-----
- core/search.js                     | 17 ++++++++++++-
- core/shell-words.js                |  3 +++
- modules/overview/guide/README.md   |  4 +--
- modules/overview/guide/compute.js  |  2 +-
- modules/overview/guide/journeys.js |  2 +-
- modules/overview/plan/README.md    |  2 +-
- tests/ud-d1-way-on.test.mjs        | 41 ++++++++++++++++++++++++++++++
- 10 files changed, 87 insertions(+), 14 deletions(-)
+ CHANGELOG.md                           |  1 +
+ core/app.js                            |  7 +++--
+ core/place.js                          | 22 ++++++++++----
+ core/search.js                         | 17 ++++++++++-
+ core/shell-words.js                    |  3 ++
+ modules/overview/guide/README.md       |  4 +--
+ modules/overview/guide/compute.js      |  2 +-
+ modules/overview/guide/journeys.js     |  2 +-
+ modules/overview/plan/README.md        |  2 +-
+ modules/overview/setup/module.test.mjs |  6 ++--
+ tests/one-answer-invariance.test.mjs   |  5 +++-
+ tests/ud-d1-way-on.test.mjs            | 41 ++++++++++++++++++++++++++
+ tests/ud-d1-words-back.mjs             | 31 +++++++++++++++++++
+ 13 files changed, 126 insertions(+), 17 deletions(-)
+ create mode 100644 tests/ud-d1-words-back.mjs
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 6908200..4015b39 100644
+index 7da056b..964a467 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -20,6 +20,7 @@
@@ -39,11 +43,11 @@ index 6908200..4015b39 100644
  - [design:claude-b] Pay off debts leads with what is true today: the invented family reads "All paid off by January 2046" at the payments they make now, and the better way is offered under it with its saving ("Once a debt is paid off, keep paying its payment onto the next one: debt-free by March 2039 and $67,514 less interest." and Save plan). Paying more is one tap: "+$50", "+$100", "+$200" each say their month and what they save (the invented renter: "+$100: Mar 2030, saves $2,961"), save at once with an Undo; the order waits inside "How this is worked out"; no green ticks beside debts years from paid; the headline keeps to three figures; rates show as typed (3.75%, not 3.8%).
  - [design:claude-b] Debts has its own short form: pick the kind (Credit card, Car loan, Mortgage, Student loan, Other), type what you owe, what you pay a month and the rate, and tap Add it; the name is optional. A first card no longer takes three pages (the invented renter: "Visa card added: $2,400 owed, $75 a month at 22.9%." with an Undo, right where the list is), and Credit cards' "Add your first card" opens the same form and comes back. It saves exactly what the old two forms saved.
 +- [design:claude-b] Three small ones: the plan's step for the yearly amount retirees must take out is called "Required withdrawals" everywhere (it was "The yearly amount the law requires", two to three lines in the top bar of a small phone); the two pages called "Emergency fund" say which is which in the menu ("· how long it lasts", "· your goal"); and a what-if box that comes back after a reload (the Mortgage page's "Extra each month: $300") says "Still here from last time. Clear it" instead of "Not saved yet. Undo my typing" on a page with nothing to save.
- - [design:claude-b] Debts is now under Debt on All pages and in Help too, first, as the menu has it (it stays under Own and owe as well); All pages' top line reads "158 pages, by topic." so the first screen says no more than before.
- - [design:claude-b] A save that moves one of our guesses on the page you are on now says so even when the page itself wrote the new guess: changing a store card's rate on Debts from 29.9% to 9.9% adds "Our guess for credit card payment went from $70 a month to $40 a month." to the green line (the invented family of Ana and Bo).
- - [design:claude-b] The quiet row at the foot of a page now leads on inside the topic you are in: Holdings ends "Next in Investments: Allocation ›", Annuities "Next in Retirement: How much to take out ›", Import with 12 lines to sort "Next: sort the 12 waiting ›"; the last page of a topic leads back by name ("Back to your plan: Your month ›" for the invented family of Ana and Bo, "Back to your plan ›" once the plan is done), and "step 2 of 8" is said only on a step. On an empty plan a page offers the next page only when it can show something (Settings to Assumptions), else the one "Set up my plan ›".
+ - [design:claude-b] Debts is now under Debt on All pages and in Help too, first, as the menu has it, with a short line, "Loans and cards" (it stays under Own and owe as well, and Help still counts Debt as 8 pages); All pages' top line reads "158 pages." so the first screen says no more than before.
+ - [design:claude-b] A save that moves one of our guesses on the page you are on now says so even when the page itself wrote the new guess, in one sentence: changing a store card's rate on Debts from 29.9% to 9.9% reads "Saved Store card. Our guess for its payment went from $70 to $40 a month: type the real one when you have it." (the invented family of Ana and Bo); nothing is added while amounts are hidden.
+ - [design:claude-b] The quiet row at the foot of a page now leads on inside the topic you are in, in plain words: Holdings ends "Next in Investments: How your money is split ›", Annuities "Next in Retirement: How much to take out ›", Debts "Next in Debt: Pay off debts ›", Import with 12 transactions to sort "Next: file the 12 transactions waiting ›"; the last page of a topic (and All pages) leads back by name ("Back to your plan: Your month ›" for the invented family of Ana and Bo, "Back to your plan: Set your first goal ›" for Pat and Lee, "Back to your plan ›" once the plan is done), and "step 2 of 8" is said only on a step. The row's words wrap inside it, so nothing runs off a small phone with the largest text. On an empty plan every page keeps the one "Set up my plan ›".
 diff --git a/core/app.js b/core/app.js
-index 7e24f78..6dfe01d 100644
+index dcf49af..42144de 100644
 --- a/core/app.js
 +++ b/core/app.js
 @@ -14,7 +14,7 @@ import { router } from "./router.js";
@@ -154,10 +158,10 @@ index 80b3380..2f1a6e8 100644
    "overview/alerts": ["what is wrong", "needs attention", "anything to fix", "what needs fixing"],
    "overview/health-score": ["how healthy", "financial health", "grade my finances", "score"],
 diff --git a/core/shell-words.js b/core/shell-words.js
-index 4542a97..0dfcc77 100644
+index 1794083..6665efe 100644
 --- a/core/shell-words.js
 +++ b/core/shell-words.js
-@@ -109,6 +109,9 @@ export function droppedWords(f) {
+@@ -115,6 +115,9 @@ export function droppedWords(f) {
    const what = row ?? f.box;
    return what ? `Dropped. ${what} stays as it was.` : "Dropped. Nothing was changed.";
  }
@@ -168,7 +172,7 @@ index 4542a97..0dfcc77 100644
  export const UNSAVED_WAYS = Object.freeze({ back: "Go back and add it ›", backSave: "Go back and save it ›", drop: "Let it go", dropped: "Dropped. Nothing was added." });
  /** j3-09: the bottom note when the save's own line is partly on the screen: one word, not the same sentence twice. */
 diff --git a/modules/overview/guide/README.md b/modules/overview/guide/README.md
-index 5ccae74..3d62d81 100644
+index b90e963..ba4025e 100644
 --- a/modules/overview/guide/README.md
 +++ b/modules/overview/guide/README.md
 @@ -111,7 +111,7 @@ Done checks in words (`journeys.js`):
@@ -190,7 +194,7 @@ index 5ccae74..3d62d81 100644
    college goal), this year's tax (pay or business income). Every step is look-only and passable: Next ticks it.
  - **done / passed / complete**: done = a passing check, a Next tick or "does not apply"; passed = the person tapped Next on it (or
 diff --git a/modules/overview/guide/compute.js b/modules/overview/guide/compute.js
-index 8b72b01..f27af76 100644
+index 50b5b83..a1afc1c 100644
 --- a/modules/overview/guide/compute.js
 +++ b/modules/overview/guide/compute.js
 @@ -232,7 +232,7 @@ export const RESULT_ROWS = [
@@ -228,13 +232,55 @@ index c923c7a..4aec4df 100644
  | Your goals | goals/goals | goals compute and `goalsBehind`, worded by `goalsWords` (words.js) |
  | The home you can afford | goals/house | `maxPrice` |
  | College costs | goals/education | the children's totals |
+diff --git a/modules/overview/setup/module.test.mjs b/modules/overview/setup/module.test.mjs
+index f3c6f90..76997f4 100644
+--- a/modules/overview/setup/module.test.mjs
++++ b/modules/overview/setup/module.test.mjs
+@@ -3545,10 +3545,12 @@ const HB_PATH_LINE_WAS = "A few easy questions, then a quick look at each step.
+ const HB_PATH_LINE_NOW = "A few easy questions, then a quick look at each step.";
+ const hbStartBack = (d) => (d?.featured?.line === HB_PATH_LINE_NOW ? { ...d, featured: { ...d.featured, line: HB_PATH_LINE_WAS } } : d);
+ // The words track b3 changed on purpose (j1-words 1, 2026-11-26), put back before the digest so every other byte is still checked
+-const oldWords = (v) => (v && typeof v === "object" ? JSON.parse(JSON.stringify(v)
++// and the words track ud/d1 changed (tests/ud-d1-words-back.mjs: the required withdrawal step's name, the debt guide's first step)
++const { d1WordsBack } = await import("../../../tests/ud-d1-words-back.mjs");
++const oldWords = (v) => (v && typeof v === "object" ? d1WordsBack(JSON.parse(JSON.stringify(v)
+   .replace(/Ask if your employers add money when you save for retirement/g, "Check if your jobs match retirement saving")
+   .replace(/Ask if your employer adds money when you save for retirement/g, "Check if your job matches retirement saving")
+-  .replace(/Ask if ([^"]+?)'s employer adds money when \1 saves for retirement/g, "Check if $1's job matches retirement saving")) : v);
++  .replace(/Ask if ([^"]+?)'s employer adds money when \1 saves for retirement/g, "Check if $1's job matches retirement saving"))) : v);
+ test("hb1 invariance: the done screen's compute, standing(), the tile's words and Get started's compute are c5057c0's over every invented household", async () => {
+   const crypto = await import("node:crypto");
+   const { compute: start } = await import("../start/compute.js");
+diff --git a/tests/one-answer-invariance.test.mjs b/tests/one-answer-invariance.test.mjs
+index a966e39..fbb7f06 100644
+--- a/tests/one-answer-invariance.test.mjs
++++ b/tests/one-answer-invariance.test.mjs
+@@ -69,6 +69,9 @@ const { wordsBack, B3_WORDS_MOVED } = await import("./ub-b3-words-back.mjs");
+ const { ucWordsBack } = await import("./uc-words-back.mjs");
+ // ud/d3 (2026-11-26): the Life timeline's goal sentence and two of Needs attention's set-up lines read in new words; put back
+ const { udWordsBack } = await import("./ud-d3-words-back.mjs");
++// ud/d1 (2026-11-26, fix round 2026-11-30): the renamed required withdrawal step, the debt guide's first step on Debts and the
++// health score's name for What to do with spare money read in new words; put back
++const { d1WordsBack } = await import("./ud-d1-words-back.mjs");
+ 
+ /** The left-overs typed into question 6 that the spending search is tried with (a month: none, a usual one, more than any pay). */
+ const LEFTS = [0, 750, 100000];
+@@ -176,7 +179,7 @@ if (process.env.PRINT) {
+       assert.ok(Math.abs(listed - (Number(s?.taxesListed) || 0)) < 1e-9, `${name}: the search asks the same rule Next best action does`);
+       for (const [k, v0] of Object.entries(now)) {
+         if (B3_WORDS_MOVED.has(k)) continue;
+-        const v = udWordsBack(k, ucWordsBack(wordsBack(v0)), T);
++        const v = d1WordsBack(udWordsBack(k, ucWordsBack(wordsBack(v0)), T));
+         const full = digest(v);
+         if (full === was.full[k]) continue;
+         if (stands && MAY_MOVE.includes(k)) { assert.equal(digest(STRIP[k](v)), was.stripped[k], `${name}: ${k} moved outside its retirement answer`); continue; }
 diff --git a/tests/ud-d1-way-on.test.mjs b/tests/ud-d1-way-on.test.mjs
-index 1d6a892..bf35ecc 100644
+index c721998..e70b2df 100644
 --- a/tests/ud-d1-way-on.test.mjs
 +++ b/tests/ud-d1-way-on.test.mjs
-@@ -171,3 +171,44 @@ test("All pages: the Debt card lists Debts first by name, only while no word is
-   assert.match(src, /const also = qq \|\|/);
-   assert.match(src, /pages, by topic\./, "the head line lost two words so the first view's count does not rise");
+@@ -224,3 +224,44 @@ test("All pages: the Debt card lists Debts first by name, only while no word is
+   assert.match(src, /ui\.h\("div", \{ class: "t" \}, m\.title\), ui\.h\("div", \{ class: "d" \}, ALSO_LINE\[`\$\{m\.group\}\/\$\{m\.id\}`\] \?\? ""\)/);
+   assert.match(src, /`\$\{shown\} pages\.`/, "the head line lost its words so the first view's count does not rise (fix round: two more for Debts' line)");
  });
 +
 +// ---------------------------------------------------------------- b2-G3 and b2-P15
@@ -277,6 +323,43 @@ index 1d6a892..bf35ecc 100644
 +  assert.match(src, /const formSaves = \(f\) =>/);
 +  assert.doesNotMatch(src, /"Not saved yet\. "/, "the words live in core/shell-words.js KEPT");
 +});
+diff --git a/tests/ud-d1-words-back.mjs b/tests/ud-d1-words-back.mjs
+new file mode 100644
+index 0000000..27889e7
+--- /dev/null
++++ b/tests/ud-d1-words-back.mjs
+@@ -0,0 +1,31 @@
++// tests/ud-d1-words-back.mjs -- the words usability track ud/d1 (2026-11-26, fix round 2026-11-30) changed on purpose, put back
++// as they were, for the older invariance tests that digest whole compute outputs (tests/one-answer-invariance.test.mjs,
++// modules/overview/setup/module.test.mjs "hb1 invariance", tests/ud-d1-invariance.test.mjs). Each puts the words back before its
++// digest, so every other byte is still checked against the commit it was written from. No figure is put back: the words only.
++//   - b2-P15: the path's step "The yearly amount the law requires" is called "Required withdrawals".
++//   - L1: the debt guide's first step ("Add each loan and card") opens Debts (balance/liabilities) with Debts' own short form,
++//     where it opened Net worth (balance/net-worth) and asked for the Type box and "Add account".
++//   - L2: Plan health score names the page "What to do with spare money" by its title, where it said "Next best action".
++export const D1_RMD_NOW = "Required withdrawals";
++export const D1_RMD_WAS = "The yearly amount the law requires";
++export const D1_DEBT_ASK_NOW = "Pick the kind, type what you owe, what you pay a month and the rate, then tap Add it (if debts are listed already, tap + Add another debt first).";
++export const D1_DEBT_ASK_WAS = "Add every card, loan and mortgage with what you owe today (if accounts are listed already, tap + Add another account first), choose its kind under Type, like Credit card or Mortgage, then tap Add account.";
++export const D1_DEBT_DONE_NOW = "it is done once one card, loan or mortgage is added.";
++export const D1_DEBT_DONE_WAS = "it is done once one card, loan or mortgage is saved as an account.";
++const esc = (s) => JSON.stringify(s).slice(1, -1);
++
++/** Any output (object or array) with track ud/d1's words put back; anything else as it is. */
++export function d1WordsBack(v) {
++  if (v === undefined || v === null || typeof v !== "object") return v;
++  let s = JSON.stringify(v)
++    // (the step's name only: the page's own title, "Tap ... on Required withdrawals", "title":"Required withdrawals", and Your
++    // plan's line "Required withdrawals start in 2027." were always so)
++    .replace(/(?<!on |"title":")Required withdrawals(?! start)/g, D1_RMD_WAS)
++    .replaceAll(esc(D1_DEBT_ASK_NOW), esc(D1_DEBT_ASK_WAS))
++    .replaceAll(esc(D1_DEBT_DONE_NOW), esc(D1_DEBT_DONE_WAS))
++    .replace(/when (its|their) turn comes on What to do with spare money\./g, "when $1 turn comes on Next best action.");
++  // the debt guide's first step opened Net worth and named its Type box: the step's page and target, and its address
++  s = s.replaceAll('"key":"add","page":"balance/liabilities","title":"Add each loan and card","short":"Add loans and cards","target":"What kind"', '"key":"add","page":"balance/net-worth","title":"Add each loan and card","short":"Add loans and cards","target":"Type"');
++  s = s.replace(/#\/balance\/liabilities\?guide=debt&step=add/g, "#/balance/net-worth?guide=debt&step=add");
++  return JSON.parse(s);
++}
 -- 
 2.43.0
 

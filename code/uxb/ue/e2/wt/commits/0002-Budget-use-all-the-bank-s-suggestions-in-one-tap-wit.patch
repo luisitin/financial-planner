@@ -1,4 +1,4 @@
-From 51554b9 Mon Sep 17 00:00:00 2001
+From f635187 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 23:31:29 +0000
 Subject: [PATCH 2/6] Budget: use all the bank's suggestions in one tap, with
@@ -20,7 +20,7 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  4 files changed, 79 insertions(+), 6 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index b2f4848..89647f4 100644
+index 19b963b..acc1262 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@

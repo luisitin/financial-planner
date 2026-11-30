@@ -1,4 +1,4 @@
-From 1d2e6c7 Mon Sep 17 00:00:00 2001
+From 3061060 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 23:43:39 +0000
 Subject: [PATCH 5/6] Budget (50/30/20) leads with the verdict; moving a bill
@@ -22,7 +22,7 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  6 files changed, 78 insertions(+), 11 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 003443f..6362e34 100644
+index e3ab083..9391ad9 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@

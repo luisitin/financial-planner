@@ -1,4 +1,4 @@
-From 0734f4b Mon Sep 17 00:00:00 2001
+From 0ffee10 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 00:04:01 +0000
 Subject: [PATCH 5/9] Estate: remove at once with Undo, no pop-up
@@ -21,7 +21,7 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  9 files changed, 34 insertions(+), 20 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 18e7578..79d0725 100644
+index 01bf100..a39b280 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@

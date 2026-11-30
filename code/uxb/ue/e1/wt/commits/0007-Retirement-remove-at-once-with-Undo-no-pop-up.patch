@@ -1,4 +1,4 @@
-From 4ca598c Mon Sep 17 00:00:00 2001
+From 88b023e Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 00:04:02 +0000
 Subject: [PATCH 7/9] Retirement: remove at once with Undo, no pop-up
@@ -23,7 +23,7 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  11 files changed, 31 insertions(+), 25 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 851c6c9..2f290b1 100644
+index 684ceaf..d9f9ba4 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@

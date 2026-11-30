@@ -1,4 +1,4 @@
-From 8746264 Mon Sep 17 00:00:00 2001
+From a0ea46d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 00:04:01 +0000
 Subject: [PATCH 3/9] Investments: remove at once with Undo, no pop-up
@@ -23,7 +23,7 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  10 files changed, 46 insertions(+), 29 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 4a29ccc..b7d531f 100644
+index b5f1cef..fb5d925 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@

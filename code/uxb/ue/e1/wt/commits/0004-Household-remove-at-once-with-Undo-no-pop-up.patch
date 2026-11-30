@@ -1,4 +1,4 @@
-From 263056c Mon Sep 17 00:00:00 2001
+From 6c728ec Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 00:04:01 +0000
 Subject: [PATCH 4/9] Household: remove at once with Undo, no pop-up
@@ -27,7 +27,7 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  14 files changed, 51 insertions(+), 28 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index b7d531f..18e7578 100644
+index fb5d925..01bf100 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@

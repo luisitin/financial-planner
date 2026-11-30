@@ -1,4 +1,4 @@
-From df6a126 Mon Sep 17 00:00:00 2001
+From fc1f2fb Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 00:04:02 +0000
 Subject: [PATCH 9/9] System: undo for reset and fixes; erase in plain words,
@@ -25,7 +25,7 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  9 files changed, 100 insertions(+), 26 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index bd84b99..2cb9cfe 100644
+index d64b3e0..7d11fd0 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@

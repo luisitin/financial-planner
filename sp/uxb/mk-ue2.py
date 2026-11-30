@@ -10,6 +10,8 @@ for l in open(J):
     if d.get("type") == "result" and ids.get(d["agentId"], "").startswith("build:"): pre[ids[d["agentId"]]] = d["result"]
 assert sorted(pre) == ["build:e1", "build:e2", "build:e3"], sorted(pre)
 a["pre"] = pre
+a["base"] = "6a1ff21"
+a["note"] = "NOTE FROM THE LEAD (2026-11-30): this track was first built on 521adb8. Since then another track landed (the way on: the quiet row at the foot of a page now leads to the next page of its topic; a helper tests/ud-d1-words-back.mjs puts its changed words back for stored digests), and the lead moved this worktree's commits onto the new tip 6a1ff21, so their ids differ from those in build.md: the worktree's own log (git log --oneline 6a1ff21..HEAD) is the truth. The base copy for before-and-after pictures is now at 6a1ff21 too. Where build.md or a test says 521adb8, it means the old base; a stored digest made from 521adb8 stays valid unless a test says otherwise."
 more = {
  "e2": [
   "items (6) Forecast (p2-forecast-first-view, p2-forecast-pay-twice, p2-forecast-chart-labels, and the proof that p2-forecast-alarm-on-nothing still holds: run tests/uc-c3-empty-pages.test.mjs), (7) p2-income-statement-first-view and (8) p2-budget-first-view without a bank file and p2-budget-over-wording",
@@ -23,6 +25,7 @@ more = {
 for t in a["tracks"]:
     if t["key"] in more: t["more"] = more[t["key"]]
 json.dump(a, open(SP + "/uxb/ue2-args.json", "w"))
+b = json.load(open(SP + "/uxb/ue-args.json")); b["base"] = "6a1ff21"; json.dump(b, open(SP + "/uxb/ue-args.json", "w"))
 s = open(SP + "/uxb/ux-fix-batch-ue.js").read().split("\n")
 assert s[11].startswith("const A = ")
 s[11] = "const A = " + json.dumps(a, ensure_ascii=False)
@@ -50,5 +53,7 @@ THIS RUN: an earlier run of you built part of this track and ran out of room. It
 const criticPrompt = (t, kind) => `${COMMON}"""
 assert old3 in s; s = s.replace(old3, new3, 1)
 s = s.replace("name: 'ux-fix-batch-ue'", "name: 'ux-fix-batch-ue2'")
+old4 = "Scratch space (never write scratch files into the repo): SP=${SP}."
+assert s.count(old4) == 1; s = s.replace(old4, "${A.note || ''}\n" + old4)
 open(SP + "/uxb/ux-fix-batch-ue2.js", "w").write(s)
 print("written", len(s))

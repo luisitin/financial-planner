@@ -1,4 +1,4 @@
-From db2c134 Mon Sep 17 00:00:00 2001
+From a730983 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 00:04:00 +0000
 Subject: [PATCH 2/9] Insurance and Goals: remove at once with Undo, no pop-up
@@ -24,7 +24,7 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  9 files changed, 34 insertions(+), 18 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index d270ddb..4a29ccc 100644
+index d4202d0..b5f1cef 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@

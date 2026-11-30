@@ -114,3 +114,35 @@ Worktree: uxb/ud/d1/wt from c4e226f. Ports: 9741/9742 (after), 9749 (base copy).
 - "Next in Investments: How your money is split ›" as the task's example worded it: the row uses each page's own title
   ("Allocation"); retitling pages belongs to their owners (manifests). The chain will follow any new title by itself.
 - The Debt topic's `also` page (Debts) chains inside its own folder (Own and owe), not inside Debt.
+
+## Fix round 2026-11-30 (fix.md has the per-finding list)
+
+Corrections to the notes above: the empty-plan chain (canShow, hideIf) is gone (d1-P9); the row names pages by WAY_NAMES, not always the title; Debts walks in Debt; the first step's topic end says "Back to your plan: ..."; "Required withdrawals" is one line at 390 px usual text and two short lines at 320 px Largest (the build's "one line at 320 px Largest" did not hold: d1-P11); the invariance digests are written from 521adb8 (the base copy), not c4e226f.
+
+### Table: page -> row (compute, 2026-11-11 plans; fx/table.mjs; the browser sweeps below agree)
+| page | new phone | samMidSetup | family | patLee |
+|---|---|---|---|---|
+| investments/holdings | Set up my plan › | Next in Investments: How your money is split › | Next in Investments: How your money is split › | Next in Investments: How your money is split › |
+| investments/allocation | Set up my plan › | Next in Investments: Getting back to your mix › | Next in Investments: Getting back to your mix › | Next in Investments: Getting back to your mix › |
+| investments/crypto | Set up my plan › | Back to your plan: Enter what goes out › | Back to your plan: Your month › | Back to your plan: Set your first goal › |
+| retirement/annuities | Set up my plan › | Next in Retirement: How much to take out › | Next in Retirement: How much to take out › | Next in Retirement: How much to take out › |
+| retirement/medicare | Set up my plan › | Next in Retirement: Cash, bonds, stocks in turn › | Next in Retirement: Cash, bonds, stocks in turn › | Next in Retirement: Cash, bonds, stocks in turn › |
+| retirement/early-access | Set up my plan › | Back to your plan: Enter what goes out › | Back to your plan: Your month › | Back to your plan: Set your first goal › |
+| taxes/brackets | Set up my plan › | Next in Taxes: State › | Next in Taxes: State › | Next in Taxes: State › |
+| taxes/hsa-fsa | Set up my plan › | Back to your plan: Enter what goes out › | Back to your plan: Your month › | Back to your plan: Set your first goal › |
+| transactions/import | Set up my plan › | Next in Transactions: Categorize › | Next in Transactions: Categorize › | Next in Transactions: Categorize › |
+| transactions/rules | Set up my plan › | Next in Transactions: Categories › | Next in Transactions: Categories › | Next in Transactions: Categories › |
+| reports/plan-summary | Set up my plan › | Next in Reports: Financial statements › | Next in Reports: Financial statements › | Next in Reports: Financial statements › |
+| reports/if-something-happens | Set up my plan › | Back to your plan: Enter what goes out › | Back to your plan: Your month › | Back to your plan: Set your first goal › |
+| ai/glossary | Set up my plan › | Next in Helpers: Voice notes › | Next in Helpers: Voice notes › | Next in Helpers: Voice notes › |
+| system/settings | Set up my plan › | Next in System: Assumptions › | Next in System: Assumptions › | Next in System: Assumptions › |
+| system/help | Set up my plan › | Next in System: How we work out the answers › | Next in System: How we work out the answers › | Next in System: How we work out the answers › |
+| system/methods | Set up my plan › | Back to your plan: Enter what goes out › | Back to your plan: Your month › | Back to your plan: Set your first goal › |
+| goals/goals | Set up my plan › | Next in Goals: Emergency fund › | Next in Goals: Emergency fund › | Continue your plan: Set your first goal › [line] |
+| career/salary | Set up my plan › | Next: Stock from work › | Next: Stock from work › | Next: Stock from work › |
+| overview/pages | Set up my plan › | Back to your plan: Enter what goes out › | Back to your plan: Your month › | Back to your plan: Set your first goal › |
+| overview/health-score | Set up my plan › | Next in Overview: Life timeline › | Next in Overview: Life timeline › | Next in Overview: Life timeline › |
+| balance/liabilities | Set up my plan › | Next in Debt: Pay off debts › | Next in Debt: Pay off debts › | Next in Debt: Pay off debts › |
+| debt/mortgage | Set up my plan › | Next in Debt: Credit cards › | Next in Debt: Credit cards › | Next in Debt: Credit cards › |
+| debt/consolidation | Set up my plan › | Back to your plan: Enter what goes out › | Back to your plan: Your month › | Back to your plan: Set your first goal › |
+| cashflow/expenses | Set up my plan › | Continue your plan: Enter what goes out › [line] | This is step 2 of 8 of your plan › | Next: Income statement › |

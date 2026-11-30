@@ -1,4 +1,4 @@
-From 7064fda Mon Sep 17 00:00:00 2001
+From fd67891 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 00:11:29 +0000
 Subject: [PATCH] Net worth: the answer first, rows you tap, Remove with Undo
@@ -27,7 +27,7 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  create mode 100644 tests/ue-e3-own.test.mjs
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index fd4255b..98094f6 100644
+index 79bd403..ebc97cc 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@

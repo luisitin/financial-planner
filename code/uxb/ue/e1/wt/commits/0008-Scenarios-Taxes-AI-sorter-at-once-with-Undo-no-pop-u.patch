@@ -1,4 +1,4 @@
-From f1d2fbc Mon Sep 17 00:00:00 2001
+From 6a7cd30 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 00:04:02 +0000
 Subject: [PATCH 8/9] Scenarios, Taxes, AI sorter: at once with Undo, no pop-up
@@ -24,7 +24,7 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  12 files changed, 52 insertions(+), 27 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 2f290b1..bd84b99 100644
+index d9f9ba4..d64b3e0 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@

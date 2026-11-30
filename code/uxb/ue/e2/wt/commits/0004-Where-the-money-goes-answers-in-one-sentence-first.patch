@@ -1,4 +1,4 @@
-From 4c9b38a Mon Sep 17 00:00:00 2001
+From b23c476 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 23:39:58 +0000
 Subject: [PATCH 4/6] Where the money goes answers in one sentence first
@@ -21,7 +21,7 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  6 files changed, 96 insertions(+), 29 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 8fb30fb..003443f 100644
+index cc53133..e3ab083 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
@@ -213,10 +213,10 @@ index 4f29d47..fa40185 100644
  
  // ---------------------------------------------------------------- gap #13: a category over twelve months; watch one shop or category
 diff --git a/modules/transactions/categories/module.test.mjs b/modules/transactions/categories/module.test.mjs
-index f329617..48d8db2 100644
+index 5bf213e..9d73b43 100644
 --- a/modules/transactions/categories/module.test.mjs
 +++ b/modules/transactions/categories/module.test.mjs
-@@ -602,7 +602,7 @@ test("gap next-60 #16 Where the money goes: a category with others inside it say
+@@ -605,7 +605,7 @@ test("gap next-60 #16 Where the money goes: a category with others inside it say
    const p = nestAt(nestAt(samplePlan(), "groceries", "shopping"), "transport", "shopping");
    const r = await renderPage(new URL("../../cashflow/spending/view.js", import.meta.url).href, p, "2026-09-20");
    const li = r.root.querySelectorAll("li").find((l) => textOf(l).replace(/^\S+ /, "").startsWith("Shopping and clothes"));

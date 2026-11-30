@@ -1,12 +1,12 @@
 worktree: $SP/uxb/ue/e2/wt
-base (a commit on the shared branch): 521adb8
-head when packaged: 1252f2b
+base (a commit on the shared branch): 6a1ff21
+head when packaged: cf4de98
 commits above base: 6 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 0c89-18a0-a5f7-4add-7077-9db2-f477-0d96-d3e4-b712
-  1252f2b Paycheck: say health insurance, not health cover
-  1d2e6c7 Budget (50/30/20) leads with the verdict; moving a bill has Undo
-  4c9b38a Where the money goes answers in one sentence first
-  1dc4680 Paycheck opens with what lands in the bank
-  51554b9 Budget: use all the bank's suggestions in one tap, with Undo
-  92ecf61 Bills says one figure with or without a bank file
+tree: ed88-b0f7-1c9c-06df-2954-c685-1bb2-4bc6-c46a-f5d3
+  cf4de98 Paycheck: say health insurance, not health cover
+  3061060 Budget (50/30/20) leads with the verdict; moving a bill has Undo
+  b23c476 Where the money goes answers in one sentence first
+  69af111 Paycheck opens with what lands in the bank
+  f635187 Budget: use all the bank's suggestions in one tap, with Undo
+  f0b18fb Bills says one figure with or without a bank file

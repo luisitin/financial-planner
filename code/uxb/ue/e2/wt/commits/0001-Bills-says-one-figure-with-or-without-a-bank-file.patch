@@ -1,4 +1,4 @@
-From 92ecf61 Mon Sep 17 00:00:00 2001
+From f0b18fb Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 23:28:00 +0000
 Subject: [PATCH 1/6] Bills says one figure with or without a bank file
@@ -30,7 +30,7 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  create mode 100644 tests/ue-e2-month.test.mjs
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index fd4255b..b2f4848 100644
+index 79bd403..19b963b 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@

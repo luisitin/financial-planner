@@ -1,4 +1,4 @@
-From 70dfe68 Mon Sep 17 00:00:00 2001
+From 75172d7 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 00:04:01 +0000
 Subject: [PATCH 6/9] Career: remove at once with Undo, no pop-up
@@ -22,7 +22,7 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  9 files changed, 30 insertions(+), 22 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 79d0725..851c6c9 100644
+index a39b280..684ceaf 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@

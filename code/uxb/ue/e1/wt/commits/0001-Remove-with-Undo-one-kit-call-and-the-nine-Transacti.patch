@@ -1,4 +1,4 @@
-From 144a11b Mon Sep 17 00:00:00 2001
+From 6a46b45 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 23:32:29 +0000
 Subject: [PATCH 1/9] Remove with Undo: one kit call, and the nine Transactions
@@ -46,7 +46,7 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  create mode 100644 tests/ue-e1-remove-undo.test.mjs
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index fd4255b..d270ddb 100644
+index 79bd403..d4202d0 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
@@ -87,7 +87,7 @@ index 033fd14..a8f19be 100644
  export const undoneWords = (r, words) => (r?.kept && r.done ? `${words} What you changed after that was left as it is.` : r?.kept ? "Nothing to put back: it was changed again after that." : words);
  /** A page's own "no" about one box: the same words at the box as the kit's. `return ui.fieldError(box, "...")` keeps the form. */
 diff --git a/docs/CONVENTIONS.md b/docs/CONVENTIONS.md
-index 81ee72a..b541218 100644
+index 74934fd..983e7e2 100644
 --- a/docs/CONVENTIONS.md
 +++ b/docs/CONVENTIONS.md
 @@ -132,7 +132,7 @@ What the shell does around `render` (core/app.js, core/taps.js; wave 1 "taps"):
@@ -139,7 +139,7 @@ index 6ab6bff..df3a22b 100644
 +## Remove with Undo (usability batch ue, track e1, 2026-11-26)
 +Hide, remove, put inside another and combine happen at once (no pop-up); what the question used to say is in the green line, with one Undo that puts back the category, the transactions that lost it and any split ("Coffee removed. The 2 transactions that used it have no category now." / "Groceries hidden. Show it again under Hidden. The 3 transactions that used it have no category now. Shopping and clothes stands on its own now." / "Groceries is now inside Eating out. Pages that add up your money by category will count it in Eating out; every total stays the same."). Combine: the line above its button says what it does before the tap. After an Undo: "Coffee is back, as before." Where older notes below say "asks first" or "the question", read "the green line".
 diff --git a/modules/transactions/categories/module.test.mjs b/modules/transactions/categories/module.test.mjs
-index f329617..686b789 100644
+index 5bf213e..5ff9194 100644
 --- a/modules/transactions/categories/module.test.mjs
 +++ b/modules/transactions/categories/module.test.mjs
 @@ -61,16 +61,16 @@ test("gap #24 fix F4 on the page: removing a category warns that a split purchas
@@ -163,7 +163,7 @@ index f329617..686b789 100644
    } finally { globalThis.window.confirm = had; }
  });
  
-@@ -436,15 +436,10 @@ test("gap next-60 #16 on the page: Inside another category waits under More deta
+@@ -439,15 +439,10 @@ test("gap next-60 #16 on the page: Inside another category waits under More deta
    await withConfirm(true, async (asked) => {
      box.value = "dining";
      f.dispatch("submit");
@@ -181,7 +181,7 @@ index f329617..686b789 100644
    // Undo, on a store that keeps what was saved: the plan exactly as before
    const live = await liveCats(samplePlan());
    let root = live.draw();
-@@ -455,17 +450,17 @@ test("gap next-60 #16 on the page: Inside another category waits under More deta
+@@ -458,17 +453,17 @@ test("gap next-60 #16 on the page: Inside another category waits under More deta
    live.button(root, "Undo").click();
    assert.deepEqual(live.plan.categories, samplePlan().categories, "as before");
    assert.deepEqual(live.notices(live.draw()), ["Undone: Groceries stands on its own again."]);
@@ -202,7 +202,7 @@ index f329617..686b789 100644
    assert.deepEqual(t.notices(t.draw()), ["Groceries is now inside Shopping and clothes. Undo"]);
  });
  
-@@ -489,20 +484,21 @@ test("gap next-60 #16 on the page: a refusal saves nothing; a new one inside ano
+@@ -492,20 +487,21 @@ test("gap next-60 #16 on the page: a refusal saves nothing; a new one inside ano
    assert.ok(h.root.querySelectorAll("p").some((x) => h.textOf(x) === "Eating out can't go inside another category while Fun and hobbies and Groceries are inside it."), "says why there is no box (critic P5)");
    h.form().querySelector('[name="label"]').value = "Food out"; h.form().dispatch("submit");
    assert.deepEqual(h.saved[0].categories.map((c) => [c.id, c.parent ?? ""]), [["groceries", "dining"], ["fun", "dining"], ["dining", ""]]);
@@ -229,7 +229,7 @@ index f329617..686b789 100644
    // its kind changed: the ones inside stand on their own, said in green
    const k = await catPage(p);
    k.rowOf("Eating out").click();
-@@ -552,11 +548,12 @@ test("gap next-60 #16 critic M4: inside a category a page reads by its id, the q
+@@ -555,11 +551,12 @@ test("gap next-60 #16 critic M4: inside a category a page reads by its id, the q
    assert.equal(nestWords("Mine", "", "Rent or mortgage", readAs(base, "mine", "housing")).ask, "Put Mine inside Rent or mortgage? Pages that add up your money by category will count it in Rent or mortgage, and the spending guesses will read a payment in it that looks like your mortgage as that payment, not as spending.");
    assert.equal(nestWords("Fund payouts", "", "Dividends and interest", readAs(base, "x", "income-investment")).ask, "Put Fund payouts inside Dividends and interest? Pages that add up your money by category will count it in Dividends and interest, and the Dividends page will count it as money your investments paid.");
    assert.equal(nestWords("Mine", "Taxes not withheld", "", "").ask, "Take Mine out of Taxes not withheld? It will count on its own again.");
@@ -244,7 +244,7 @@ index f329617..686b789 100644
    assert.equal(r.saved[0].categories.find((c) => c.id === "mine").parent, "taxes");
  });
  
-@@ -578,7 +575,7 @@ test("gap next-60 #16 critic M5: the box lists the categories of the kind picked
+@@ -581,7 +578,7 @@ test("gap next-60 #16 critic M5: the box lists the categories of the kind picked
    assert.equal(gb.value, "dining");
    gk.value = "expense"; gk.dispatch("change"); assert.equal(gb.value, "dining", "still fits: kept");
    gk.value = "income"; gk.dispatch("change"); assert.equal(gb.value, "");
@@ -253,7 +253,7 @@ index f329617..686b789 100644
    assert.deepEqual(e.saved[0].categories.find((c) => c.id === "groceries"), { id: "groceries", label: "Groceries", icon: "🛒", kind: "income", essential: true });
  });
  
-@@ -587,8 +584,8 @@ test("gap next-60 #16 hiding a category with one transaction says it in the sing
+@@ -590,8 +587,8 @@ test("gap next-60 #16 hiding a category with one transaction says it in the sing
    p.transactions = p.transactions.filter((t) => t.category !== "groceries").concat([{ id: "g1", date: "2026-09-02", amount: -20, payee: "Corner Market", accountId: "chk", category: "groceries", tags: [], note: "" }]);
    const r = await catPage(p);
    r.rowOf("Groceries").click();
@@ -264,7 +264,7 @@ index f329617..686b789 100644
  });
  
  test("gap next-60 #16 critic P4: a category inside another is set in under it", async () => {
-@@ -865,11 +862,9 @@ test("gap next-60 #16 S11 combine on the page: the count as the picks change, a
+@@ -868,11 +865,9 @@ test("gap next-60 #16 S11 combine on the page: the count as the picks change, a
    // a refusal saves nothing and asks nothing
    await withConfirm(true, async (asked) => { f.dispatch("submit"); assert.deepEqual(asked, []); });
    assert.equal(r.saved.length, 0);

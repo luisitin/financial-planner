@@ -1,6 +1,6 @@
-# Manifest (2026-11-30 00:37 UTC)
+# Manifest (2026-11-30 02:18 UTC)
 
-Shared branch tip when this was made: 440d728; main: 440d728
+Shared branch tip when this was made: 6a1ff21; main: 6a1ff21
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
@@ -219,55 +219,57 @@ tree: 8663-470f-3a26-dccb-e8be-15ac-b4ad-05f5-86cd-3aa1
 ### code/uxb/ud2/d1/wt
 worktree: $SP/uxb/ud2/d1/wt
 base (a commit on the shared branch): 521adb8
-head when packaged: 63e14cc
-commits above base: 5 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 31 (uncommitted.diff, on top, git apply --index)
-tree: 712c-0fe3-6228-468f-a837-7809-5c62-539a-e9d3-57c3
-  63e14cc Invariance of track ud-d1 against c4e226f
-  fbfca50 One short step name, twin page names told apart, a what-if's kept typing
-  d3634ab Debts is listed under Debt on All pages and in Help, as in the menu
-  5ecc4a9 A guess the page itself moved in a save is said on that page
-  60ef050 The way on leads to the next page of the topic, then back to the plan by name
+head when packaged: 2b9fe19
+commits above base: 7 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 6e6d-752b-ec47-a114-f22b-81c5-b9c4-6776-2ab2-c5fa
+  2b9fe19 Invariance of track ud-d1 against 521adb8
+  f92eb7e Plan health score names What to do with spare money by its title
+  49ebcfe The debt guide's first step opens Debts and its own short form
+  38a7745 One short step name, twin page names told apart, a what-if's kept typing
+  3f39ade Debts is listed under Debt on All pages and in Help, as in the menu
+  5794f5c A guess the page itself moved in a save is said on that page
+  5ebb520 The way on leads to the next page of the topic, then back to the plan by name
 
 ### code/uxb/ue/e1/wt
 worktree: $SP/uxb/ue/e1/wt
-base (a commit on the shared branch): 521adb8
-head when packaged: df6a126
+base (a commit on the shared branch): 6a1ff21
+head when packaged: fc1f2fb
 commits above base: 9 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 213b-de83-5815-ff03-f605-9b13-b093-c7f3-b323-6b19
-  df6a126 System: undo for reset and fixes; erase in plain words, apart
-  f1d2fbc Scenarios, Taxes, AI sorter: at once with Undo, no pop-up
-  4ca598c Retirement: remove at once with Undo, no pop-up
-  70dfe68 Career: remove at once with Undo, no pop-up
-  0734f4b Estate: remove at once with Undo, no pop-up
-  263056c Household: remove at once with Undo, no pop-up
-  8746264 Investments: remove at once with Undo, no pop-up
-  db2c134 Insurance and Goals: remove at once with Undo, no pop-up
-  144a11b Remove with Undo: one kit call, and the nine Transactions pages use it
+tree: fa5c-359d-f891-81d2-5819-f64d-c351-4903-5376-c076
+  fc1f2fb System: undo for reset and fixes; erase in plain words, apart
+  6a7cd30 Scenarios, Taxes, AI sorter: at once with Undo, no pop-up
+  88b023e Retirement: remove at once with Undo, no pop-up
+  75172d7 Career: remove at once with Undo, no pop-up
+  0ffee10 Estate: remove at once with Undo, no pop-up
+  6c728ec Household: remove at once with Undo, no pop-up
+  a0ea46d Investments: remove at once with Undo, no pop-up
+  a730983 Insurance and Goals: remove at once with Undo, no pop-up
+  6a46b45 Remove with Undo: one kit call, and the nine Transactions pages use it
 
 ### code/uxb/ue/e2/wt
 worktree: $SP/uxb/ue/e2/wt
-base (a commit on the shared branch): 521adb8
-head when packaged: 1252f2b
+base (a commit on the shared branch): 6a1ff21
+head when packaged: cf4de98
 commits above base: 6 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 0c89-18a0-a5f7-4add-7077-9db2-f477-0d96-d3e4-b712
-  1252f2b Paycheck: say health insurance, not health cover
-  1d2e6c7 Budget (50/30/20) leads with the verdict; moving a bill has Undo
-  4c9b38a Where the money goes answers in one sentence first
-  1dc4680 Paycheck opens with what lands in the bank
-  51554b9 Budget: use all the bank's suggestions in one tap, with Undo
-  92ecf61 Bills says one figure with or without a bank file
+tree: ed88-b0f7-1c9c-06df-2954-c685-1bb2-4bc6-c46a-f5d3
+  cf4de98 Paycheck: say health insurance, not health cover
+  3061060 Budget (50/30/20) leads with the verdict; moving a bill has Undo
+  b23c476 Where the money goes answers in one sentence first
+  69af111 Paycheck opens with what lands in the bank
+  f635187 Budget: use all the bank's suggestions in one tap, with Undo
+  f0b18fb Bills says one figure with or without a bank file
 
 ### code/uxb/ue/e3/wt
 worktree: $SP/uxb/ue/e3/wt
-base (a commit on the shared branch): 521adb8
-head when packaged: 7064fda
+base (a commit on the shared branch): 6a1ff21
+head when packaged: fd67891
 commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 2c07-38a9-7ea7-6267-b06b-5e8e-7680-4ab6-7191-3719
-  7064fda Net worth: the answer first, rows you tap, Remove with Undo
+tree: 689e-eed0-e8db-9c24-da95-fbd7-c692-c367-3d56-2944
+  fd67891 Net worth: the answer first, rows you tap, Remove with Undo
 
 ### code/w1/build-forms
 worktree: $SP/w1/build-forms
@@ -437,8 +439,9 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/ud2/d1/wt/commits/0002-A-guess-the-page-itself-moved-in-a-save-is-said-on-t.patch
 - code/uxb/ud2/d1/wt/commits/0003-Debts-is-listed-under-Debt-on-All-pages-and-in-Help-.patch
 - code/uxb/ud2/d1/wt/commits/0004-One-short-step-name-twin-page-names-told-apart-a-wha.patch
-- code/uxb/ud2/d1/wt/commits/0005-Invariance-of-track-ud-d1-against-c4e226f.patch
-- code/uxb/ud2/d1/wt/uncommitted.diff
+- code/uxb/ud2/d1/wt/commits/0005-The-debt-guide-s-first-step-opens-Debts-and-its-own-.patch
+- code/uxb/ud2/d1/wt/commits/0006-Plan-health-score-names-What-to-do-with-spare-money-.patch
+- code/uxb/ud2/d1/wt/commits/0007-Invariance-of-track-ud-d1-against-521adb8.patch
 - code/uxb/ue/e1/wt/BASE.txt
 - code/uxb/ue/e1/wt/commits/0001-Remove-with-Undo-one-kit-call-and-the-nine-Transacti.patch
 - code/uxb/ue/e1/wt/commits/0002-Insurance-and-Goals-remove-at-once-with-Undo-no-pop-.patch
@@ -579,6 +582,8 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/land-ud2-note.py
 - sp/land-ud23-all.sh
 - sp/land-ud23-note.py
+- sp/land-ud2r-all.sh
+- sp/land-ud2r-note.py
 - sp/land-ud3-note.py
 - sp/land-ud3-run.sh
 - sp/mg/union-conflict.py
@@ -806,6 +811,8 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ud2/d1/critic-person.md
 - sp/uxb/ud2/d1/design-log.md
 - sp/uxb/ud2/d1/design.md
+- sp/uxb/ud2/d1/fix.md
+- sp/uxb/ud2/d1/recheck.md
 - sp/uxb/ue-args.json
 - sp/uxb/ue/e1/build.md
 - sp/uxb/ue/e1/design-log.md

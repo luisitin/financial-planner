@@ -1,4 +1,4 @@
-From 1dc4680 Mon Sep 17 00:00:00 2001
+From 69af111 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 23:35:10 +0000
 Subject: [PATCH 3/6] Paycheck opens with what lands in the bank
@@ -22,7 +22,7 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  6 files changed, 124 insertions(+), 33 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 89647f4..8fb30fb 100644
+index acc1262..cc53133 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
