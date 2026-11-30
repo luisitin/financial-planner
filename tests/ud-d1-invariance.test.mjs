@@ -54,7 +54,9 @@ const ALL = (await plans()).map((x) => ({ ...x, plan: migrate(structuredClone(x.
 // the words the track changed on purpose read back (tests/ud-d1-words-back.mjs: the renamed step, b2-P15; the debt guide's first
 // step on Debts, L1), so only figures and the rest of the words are compared
 const { d1WordsBack } = await import("./ud-d1-words-back.mjs");
-const same = (v) => JSON.stringify(d1WordsBack(v ?? null));
+// (ue/e2: the page title "Sharing costs" read back too, tests/ue-e2-words-back.mjs)
+const { e2WordsBack } = await import("./ue-e2-words-back.mjs");
+const same = (v) => JSON.stringify(e2WordsBack(d1WordsBack(v ?? null)));
 const digest = (v) => crypto.createHash("sha256").update(same(v)).digest("base64url").slice(0, 22);
 const run = (fn) => { try { return fn(); } catch (e) { return { threw: e.message }; } };
 const MANIFESTS = MODS.map((m) => ({ group: m.group, id: m.id, title: m.title, purpose: m.purpose, status: m.status, placeholder: m.placeholder, order: m.order, aliases: m.aliases, enabled: true }));
