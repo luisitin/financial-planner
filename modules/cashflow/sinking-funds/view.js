@@ -8,9 +8,12 @@ import { selectChips, guessCategory } from "../expenses/short-form.js";
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 // scoped to this page: the right-hand column, the amber words of a short bill, and a row's form or green line taking the
 // whole width of the list (a .page-list row is a flex row)
-const STYLE = ".sf-root .st.amount { text-align: right; } .sf-root .sf-short { color: var(--warn); font-weight: 600; } .sf-root .page-list li.rec-form, .sf-root .page-list li.sf-said { display: block; }";
+const STYLE = ".sf-root .st.amount { text-align: right; } .sf-root .sf-short { color: var(--warn); font-weight: 600; } .sf-root .page-list li.rec-form, .sf-root .page-list li.sf-said { display: block; } .sf-root .sf-col { text-align: right; margin: 0 0 -4px; }";
 const periodWord = { quarterly: "every three months", annual: "once a year", once: "one time" };
-const RIGHT = "Right column: what to put aside each month. One-time costs are spread over the months until their date.";
+// the right-hand figure is named by a small label over its column, not by a sentence about the layout (p2-fold-labels-and-
+// statuses); the one-time rule is said only when a one-time cost is on the list
+export const COLUMN = "to set aside";
+export const ONCE_SPREAD = "One-time costs are spread over the months until their date.";
 
 // The shell draws the page again after store.update: the bill just saved waits here for its green line ({ key, was, list:
 // "due" when its form was opened under "Coming up", else "all"), so the line lands under the row that was tapped.
@@ -269,12 +272,12 @@ export function render(root, ctx) {
   const anyTrackable = d.funds.some(trackable);
   const addHost = ui.h("div", {});
   const addBtn = ui.button("+ Add another irregular cost", () => { addBtn.style.display = "none"; addHost.replaceChildren(addForm(ctx, { onCancel: () => { addHost.replaceChildren(); addBtn.style.display = ""; } })); addHost.querySelector?.("input")?.focus?.(); }, { class: "secondary" });
-  wrap.append(ui.card("Every irregular cost", addLine,
+  wrap.append(ui.card("Every irregular cost", addLine, ui.h("p", { class: "sf-col muted small" }, COLUMN),
     ...rest(ctx, { id: "costs", items: d.funds, row: costRow, noun: "irregular costs", one: "irregular cost", list: "page-list",
       keep: (f) => f.aside?.state === "short" || f.aside?.state === "stale" || (savedIn === "all" && f.key === saved.key) }),
     saved && !d.funds.some((f) => f.key === saved.key) ? ui.notice("ok", "Saved.") : null,
     // nothing followed yet: today's line about the right-hand figure, in place; it moves into the working once there is one
-    !followed.length ? ui.h("p", { class: "muted small" }, RIGHT) : null,
+    !followed.length && d.funds.some((f) => f.period === "once") ? ui.h("p", { class: "muted small" }, ONCE_SPREAD) : null,
     anyTrackable && !followed.length ? ui.h("p", { class: "muted small" }, "Tap a cost that comes yearly or every three months to note what is already set aside for it.") : null,
     addHost,
     ui.row(addBtn, ui.h("a", { class: "btn secondary", href: "#/cashflow/expenses" }, "Change these on Expenses")),

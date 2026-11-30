@@ -2,7 +2,7 @@
 // "About $310 is free to spend until Sunday." when this month's bank lines are in (gap #5), else what your envelopes say;
 // then the envelopes (those over first, six, then "N more envelopes"), one form to add or edit an envelope, the
 // suggestions, and "How this is worked out" one tap away. Budget your way (gap #37): once there is an envelope, one quiet
-// row, "Set my own numbers", holds how you budget (Envelopes unless changed), what overspending does, moving money between
+// row, "How I budget" (was "Set my own numbers": it holds a choice, not numbers; ue-e2 item 10), holds how you budget (Envelopes unless changed), what overspending does, moving money between
 // envelopes and, with every dollar given a job, holding money for next month (never more than is left). An envelope that
 // is over stays under the headline whichever way leads. Left alone, the page is what it was.
 import { compute, useExpenses, safeToSpend, envelopeWords, wayOf, setWay, jobOf, threeOf, moveProblem, moneyNote, dropOrphanMoves, byPaycheck, historyOf, startOverPreview, startOverWords, startOver, keptWords } from "./compute.js";
@@ -382,7 +382,7 @@ export function render(root, ctx) {
     pay.drawn && { id: "paycheck", kind: "more", title: "By paycheck", says: pay.says, missing: pay.kind === "missing", open: savedInPay || undefined,
       body: () => payBody(ctx, pay, { answer: () => answer, say: (text) => { pending = { text, before: answer, part: "paycheck" }; } }) },
     kept.length > 0 && { id: "earlier", kind: "more", title: "Earlier budgets", says: `${kept.length} kept`, body: () => earlierBody(ctx, kept, money) },
-    (d.hasBudget || plan.budgetPlan) && { id: "way", kind: "own", says: WAY_LABELS[way.method], set: optionsSet, open: savedInWay, holds: ["budgetWay", "carryOver", "hold"],
+    (d.hasBudget || plan.budgetPlan) && { id: "way", kind: "own", title: "How I budget", says: WAY_LABELS[way.method], set: optionsSet, open: savedInWay, holds: ["budgetWay", "carryOver", "hold"],
       body: () => wayBody(ctx, { d, way, job, money, answer: () => answer, say: (text) => { pending = { text, before: answer, part: "way" }; } }) },
     s.drawn && { id: "how", kind: "how", says: s.mode === "plan" ? "from your plan" : "from envelopes", body: () => howBody(ctx, s, money) });
   if (optional) root.append(optional);   // (nothing to offer is null: never handed to append, a browser would write "null")

@@ -943,7 +943,7 @@ test("gap #37 on the page: nothing new until there is an envelope; then one quie
   const p = june(J1); p.budgets.push({ id: "b1", category: "dining", amount: 300, period: "monthly", rollover: false }, { id: "b2", category: "groceries", amount: 600, period: "monthly", rollover: false });
   const s = page(p, { query: { month: "2026-06" } });
   const way = partNamed(s.root, "way");
-  assert.deepEqual([way.querySelector(".fold-title").textContent, way.querySelector(".fold-status").textContent, isOpen(way)], ["Set my own numbers", "Envelopes", false]);
+  assert.deepEqual([way.querySelector(".fold-title").textContent, way.querySelector(".fold-status").textContent, isOpen(way)], ["How I budget", "Envelopes", false]);
   assert.equal(h1Of(s.root), "About $58 is free to spend until Sunday.", "the headline is Safe to spend, as before");
   assert.doesNotMatch(seen(s.root), /job|Three numbers|moved|Hold for/);
   assert.ok(filled(s.root).length <= 1);

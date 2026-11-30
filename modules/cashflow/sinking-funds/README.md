@@ -151,3 +151,7 @@ Expenses' guessCategory, not a must-pay bill, rises with prices), the same row t
 "Added Car insurance: $1,200 once a year, $100 a month to set aside." with Undo. With costs on the list the form folds
 behind an outlined "+ Add another irregular cost". Nothing is handed off to Expenses any more; "Change these on Expenses"
 stays for the details Expenses holds.
+
+## Labels (ue-e2 item 10, p2-fold-labels-and-statuses, 2026-11-30)
+The right-hand figure is named by a small label over the column, "to set aside"; the sentence "Right column: ..." is gone, and
+"One-time costs are spread over the months until their date." shows only when a one-time cost is on the list.

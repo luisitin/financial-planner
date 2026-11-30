@@ -249,7 +249,7 @@ const rowsOf = (root) => every(root).filter((e) => e.tagName === "LI" && e.datas
 const input = (form, name) => every(form).find((e) => e.tagName === "INPUT" && e.getAttribute("name") === name);
 const submit = (form) => form.dispatch("submit");
 
-const RIGHT = "Right column: what to put aside each month. One-time costs are spread over the months until their date.";
+const RIGHT = "to set aside";   // a label over the column now, not a sentence about the layout (ue-e2 item 10)
 test("gap #12 page: nothing followed yet: the first view is today's, with one line saying how to note what is set aside", async () => {
   const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
   const s = page(familyPlan(T));
@@ -271,7 +271,7 @@ test("gap #12 page: once a bill is followed, \"How this is worked out\" holds th
   assert.ok(how && !isOpen(how)); assert.equal(statusIn(how), "1 set by you");
   assert.ok(how.textContent.includes("what it costs in a year ÷ 12"), how.textContent);
   assert.ok(how.textContent.includes("Read November 13, 2026"), how.textContent);
-  assert.ok(!seen(s.root).includes(RIGHT), "the line moves into the working once there is working to show");
+  assert.ok(!seen(s.root).includes("Right column"), "no sentence about the layout");
 });
 
 test("gap #12 page: a bill that comes back says \"Set aside ›\" (its tap opens the set-aside form); a one-time cost keeps \"Edit ›\" (its tap opens Expenses)", () => {

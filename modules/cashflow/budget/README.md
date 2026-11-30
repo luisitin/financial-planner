@@ -527,3 +527,7 @@ View only; compute.js untouched (tests/ue-e2-invariance.test.mjs).
   pill: three signals). Spending with no kind yet reads "Not sorted yet" with "Sort it ›" to Categorize. The note on
   "Spending fast" shows only when a row carries that pill.
 - Not done here: the month as chips with a bank file (p2-budget-first-view's second half); the select stays.
+
+## Fold title (ue-e2 item 10, 2026-11-30)
+The choice of way is the part "How I budget" (status: the way, "Envelopes"); it was "Set my own numbers", the kit's default
+for an own part, though it holds a choice and no numbers.
