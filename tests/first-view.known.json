@@ -14,7 +14,7 @@
   "career/side-income": {"plan":{"words":250}},
   "cashflow/budget-percent": {"plan":{"words":250,"figs":30},"empty":{"figs":2}},
   "cashflow/expenses": {"plan":{"figs":24}},
-  "cashflow/forecast": {"plan":{"words":140,"figs":26,"boxes":0}},
+  "cashflow/forecast": {"plan":{"figs":26}},
   "cashflow/income": {"plan":{"figs":21}},
   "cashflow/paycheck": {"plan":{"figs":21}},
   "debt/credit-cards": {"plan":{"words":280,"figs":35}},
