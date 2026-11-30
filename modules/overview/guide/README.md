@@ -225,6 +225,23 @@ one guide whose steps come and go with the household (`pathVariant` in journeys.
   ("Still to do"); else the end ("Finish: see your plan"). `pathSummary().next` is where to resume (Get started, the Dashboard,
   the continue row, Your plan).
 - **Every other page** ends with the continue row (frame.js); a result page opened from Your plan ends with "Next result".
+- **The continue row leads on inside the topic first** (usability batch ud, 2026-11-26: p6-next-sibling, p7-way-on-generic,
+  p8-next-leaves-retirement, p9-next-island, p11-path-next-wrong, p12-05, p13-continue-wording, p5-nowhere-next; fix round
+  2026-11-30, d1-P1 to d1-P13). On a page that is not shown as a step, `continueFor` says, in this order: on an empty plan (or
+  before the questions start) the one start, "Set up my plan ›", on every page (a page whose own filled button is the start draws
+  no row); the path's next step is this page ("This is step 2 of 8 of your plan ›", or the line "You are on the next step of your
+  plan: ..."); on Import with transactions waiting, "Next: file the 12 transactions waiting ›" to Categorize (`importNext`,
+  Categorize's own `uncategorised` and its word "file"); the next page of the topic, "Next in Investments: How your money is split
+  ›" (`topicNext`: the topic's pages in the manifests' `order`, ties in the menu's order, skipping the page itself, pages off or
+  not offered on this phone (`offKeys`) and the resting pages `RESTING`, All pages among them; a resting page has no next page);
+  at a topic's last page the way back to the plan by the step's own name, "Back to your plan: Your month ›", "Back to your plan:
+  Set your first goal ›" while the first step is under way (the Dashboard's own button keeps "Continue your plan: ..."), "Back to
+  your plan ›" (Your plan) once the path is complete. The topic is `topicFor(key, manifests, GROUPS)` (frame.js `topicOf`): the
+  page's folder, or the topic that lists it first through `core/groups.js` `also` (Debts walks in Debt: "Next in Debt: Pay off
+  debts ›"). The row names a page by `WAY_NAMES` where its title is a builder's word ("Allocation" -> "How your money is split",
+  "Medicare and IRMAA" -> "Medicare at 65"), else by its title, and says the topic only when the topic's name is one word
+  ("Next: Bills and regular payments ›"). Its link wraps inside the row (`.gb-cont a`), so long words never run past it at 320 px
+  with the largest text. "step N of M" is said only on a step.
 - **Cost**: the frame runs this on every page, so `pathSummary` never runs standing(), protectionGaps() or answerFor(); only
   `fix-retire` runs a projection, behind the `partsFor` cache (a `WeakMap` on the plan, then one entry keyed on the plan without
   guide.journeys/active/activeAt/chosen/meta).

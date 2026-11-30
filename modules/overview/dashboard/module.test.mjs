@@ -121,7 +121,8 @@ test("N4/N5 (review 2026-11-11): the path's first step is said one way: the Dash
   assert.equal(fs.kind, "questions");
   const home = homeNext({ setupOn: true, hasMoney: true, path: pathSummary(mid, { today }), setup: setupCard(mid, { today }), steps: compute(mid) });
   assert.equal(home.label, fs.label);
-  assert.equal(quiet(mid), `${fs.label} ›`, "never 'step 1 of 5' under 'question 2 of 7'");
+  // (ud/d1 fix round, d1-P6: a page that is not the step says "Back to your plan: ..." with the same step, one wording for the row)
+  assert.equal(quiet(mid), `${fs.label.replace(/^Continue your plan: /, "Back to your plan: ")} ›`, "never 'step 1 of 5' under 'question 2 of 7'");
   // built on the pages, the questions never opened: the first missing basic everywhere
   const hand = emptyPlan();
   hand.accounts.push({ id: "a", type: "checking", name: "Checking", balance: 2000 });

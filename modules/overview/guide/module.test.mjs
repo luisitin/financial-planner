@@ -667,14 +667,15 @@ test("barFor, continue: the four texts; this-page-is-next goes to ?guide=plan&st
   const p = sam(); S.markAt(p, "done", TD); startGuide(p, PATH_ID, TD);
   c = barFor(p, { page: "balance/net-worth", today: TD });
   const ps = pathSummary(p, { today: TD });
-  assert.equal(c.text, `Continue your plan: step ${ps.step} of ${ps.total} ›`); assert.equal(c.href, ps.next.href); assert.equal(c.startPath, true);
+  // ud-d1 (p13-continue-wording): a page that is not a step, alone in its topic here, leads back to the plan by the step's name
+  assert.equal(c.text, `Back to your plan: ${ps.next.name} ›`); assert.equal(c.href, ps.next.href); assert.equal(c.startPath, true);
   // this page is the next step, reached without ?guide
   c = barFor(p, { page: "cashflow/expenses", today: TD });
   assert.equal(c.text, `This is step ${ps.step} of ${ps.total} of your plan ›`); assert.equal(c.href, "#/cashflow/expenses?guide=plan&step=month");
   // complete
   for (const k of ps.parts.slice(1).map((x) => x.key)) passStep(p, k, TD);
   c = barFor(p, { page: "property/rent-vs-buy", today: TD });
-  assert.deepEqual([c.mode, c.text, c.href], ["continue", "See your plan ›", "#/overview/plan"]);
+  assert.deepEqual([c.mode, c.text, c.href], ["continue", "Back to your plan ›", "#/overview/plan"]);
 });
 test("barFor, plan mode: a row of Your plan opened from it, or after completion; the next result keeps ?from=plan; last row has none", () => {
   const p = sam(); S.markAt(p, "done", TD);

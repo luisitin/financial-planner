@@ -5,6 +5,7 @@
 // skip a save that would change nothing). Everything returned is plain data: no functions.
 import { JOURNEYS, PATH_ID, PATH_STEPS, pathVariant } from "./journeys.js";
 import { firstStep, compute as computeChecklist, SHORT_LABEL } from "../dashboard/compute.js";
+import { compute as sortQueue } from "../../transactions/categorize/compute.js";
 export { JOURNEYS, PATH_ID } from "./journeys.js";
 
 /** The guide's own pages: no bar or card is drawn on them. */
@@ -243,8 +244,124 @@ export function resultOrder(plan, { off = [], today = null } = {}) {
   return RESULT_ROWS.filter((r) => !off.includes(r.page) && (r.step ? have.has(r.step) : r.data ? r.data(plan) : true)).map((r) => ({ key: r.key, name: r.name, page: r.page, group: r.group }));
 }
 
-/** The quiet row at the bottom of any page (and the page's last way on): what it says and where it goes. null on a page that leads the way itself. */
-function continueFor(plan, { page, off, today }) {
+// ---------------------------------------------------------------- the way on inside a topic
+// The owner's usability review, 2026-11-26 (p6-next-sibling, p7-way-on-generic, p8-next-leaves-retirement, p9-next-island,
+// p11-path-next-wrong, p12-05, p13-continue-wording, p5-nowhere-next): every page that was not shown as a step ended with the
+// same "Continue your plan: step 2 of 8 ›", whatever the page. The one quiet row now leads to the next page of the topic the
+// person is in, in the topic's own order (the manifests' `order`, as the menu sorts it), and only after its last page back to
+// the plan.
+/** Pages that lead the way themselves, the guide's own, and All pages (a directory, not a step of a topic: d1-P13): never the
+ * next page of a topic, and never followed by one. */
+export const RESTING = ["overview/dashboard", "overview/pages", ...OWN_PAGES, ...SELF_LED];
+/**
+ * Plain words for the row where a page's title is a builder's word (fix round d1-P5, 2026-11-30: "Next in Investments: Asset
+ * location ›", "Medicare and IRMAA"). Only the row says these; the page keeps its title, the menu and search keep theirs. A
+ * page not named here is named by its title.
+ */
+export const WAY_NAMES = {
+  "investments/allocation": "How your money is split",
+  "investments/rebalance": "Getting back to your mix",
+  "investments/performance": "How your investments did",
+  "investments/asset-location": "Which account holds what",
+  "investments/risk": "How much it could drop",
+  "investments/backtest": "How a mix did in the past",
+  "investments/limits": "How much you can put in",
+  "investments/tax-lots": "Selling with less tax",
+  "balance/assets": "Things you own",
+  "balance/liquidity": "How long your cash lasts",
+  "balance/projection": "Your net worth in years to come",
+  "balance/statement": "What you own and owe, on one page",
+  "insurance/cash-value": "Life insurance that builds cash",
+  "insurance/term-vs-permanent": "Which kind of life insurance",
+  "insurance/ltc": "Paying for care later in life",
+  "retirement/roth-conversions": "Pay tax now, less later",
+  "retirement/medicare": "Medicare at 65",
+  "retirement/sequence-risk": "A bad market as you retire",
+  "retirement/buckets": "Cash, bonds, stocks in turn",
+  "retirement/annuities": "Income for life",
+  "retirement/fire": "Stopping work early",
+  "career/human-capital": "What your future pay is worth",
+  "career/equity": "Stock from work",
+  "taxes/brackets": "How your tax is worked out",
+  "taxes/withholding": "Is enough tax taken from pay",
+  "taxes/capital-gains": "Tax when you sell",
+  "taxes/projection": "Your tax in years to come",
+  "taxes/hsa-fsa": "Health savings accounts",
+  "transactions/ledger": "Every transaction",
+  "cashflow/forecast": "Your cash in months to come",
+  "cashflow/sinking-funds": "Bills that come once a year",
+  "estate/beneficiaries": "Who gets each account",
+  "scenarios/sensitivity": "What changes the answer most",
+  "scenarios/goal-seek": "What would it take",
+  "ai/reader": "Read a statement for me",
+  "ai/critic": "A second look at your plan",
+};
+/** Pure: the name the row says for page `key` (WAY_NAMES, else its title). */
+export const wayName = (key, title) => WAY_NAMES[key] ?? title;
+/**
+ * Pure: the topic page `key` is walked in, for topicNext: { id, title, pages: [{ key, title, order, needs }] }. A page another
+ * topic lists first through `also` (core/groups.js: Debts under Debt) is walked in that topic, first (d1-P4: the menu, All pages
+ * and Help list it there first); every other page in its own folder's topic. `mods`: the manifests; `groups`: GROUPS.
+ */
+export function topicFor(key, mods = [], groups = []) {
+  const all = [...(mods ?? [])];
+  const of = (m) => `${m.group}/${m.id}`;
+  const host = (groups ?? []).find((g) => Array.isArray(g.also) && g.also.includes(key));
+  const gid = host ? host.id : String(key).split("/")[0];
+  const g = (groups ?? []).find((x) => x.id === gid);
+  const row = (m, order) => ({ key: of(m), title: m.title, order, needs: m.needs });
+  const first = (g?.also ?? []).map((k) => all.find((m) => of(m) === k)).filter(Boolean).map((m) => row(m, -Infinity));
+  return { id: gid, title: g?.title ?? gid, pages: [...first, ...all.filter((m) => m.group === gid).map((m) => row(m, m.order))] };
+}
+/**
+ * Pure: the next page of the topic after `page`, or null at the end of the topic. `topic`: { id, title, pages: [{ key, title,
+ * order }] }, every page of the topic in any order (sorted here by `order`, ties kept as given, the menu's own sort). Skipped:
+ * the page itself, pages that are off or not offered (`off`) and the resting pages; a resting page has no next page.
+ * -> { key, title, name } (`name`: what the row says, wayName)
+ */
+export function topicNext(page, topic, { off = [] } = {}) {
+  if (RESTING.includes(page)) return null;
+  const pages = Array.isArray(topic?.pages) ? topic.pages.map((p, i) => ({ p, i })).sort((a, b) => (a.p.order ?? 100) - (b.p.order ?? 100) || a.i - b.i).map((x) => x.p) : [];
+  const at = pages.findIndex((p) => p.key === page);
+  if (at < 0) return null;
+  const nx = pages.slice(at + 1).find((p) => p.key !== page && !off.includes(p.key) && !RESTING.includes(p.key));
+  return nx ? { key: nx.key, title: nx.title, name: wayName(nx.key, nx.title) } : null;
+}
+/** Pure: the row's words for the next page: the topic's name when it is one word ("Next in Investments: How your money is split
+ * ›"), else "Next: Bills and regular payments ›" (d1-P1: a long topic and a long name ran off a 320 px screen). */
+export const topicWords = (topic, nx) => (/\s/.test(String(topic?.title ?? " ")) ? `Next: ${nx.name} ›` : `Next in ${topic.title}: ${nx.name} ›`);
+/** Import's way on has a purpose (p11-path-next-wrong): the transactions that wait to be filed, when some wait, in Categorize's
+ * own words ("12 to file"). -> { text, href } | null */
+export function importNext(plan, { off = [] } = {}) {
+  if (off.includes("transactions/categorize")) return null;
+  let n = 0; try { n = sortQueue(plan ?? {}).uncategorised; } catch { n = 0; }
+  return n > 0 ? { text: `Next: file the ${n.toLocaleString("en-US")} ${n === 1 ? "transaction" : "transactions"} waiting ›`, href: "#/transactions/categorize" } : null;
+}
+
+/**
+ * The quiet row at the bottom of any page that is not shown as a step (and the page's last way on): what it says and where it
+ * goes. null on a page that leads the way itself. In order: an empty plan, the one start ("Set up my plan ›": d1-P9, nothing
+ * else leads anywhere yet); the path's next step is this page ("This is step 2 of 8 of your plan ›") or a link to it ("You are
+ * on the next step..."); Import with transactions waiting; the next page of the topic ("Next in Investments: How your money is
+ * split ›"); at the end of a topic the way back to the plan, named: "Back to your plan: Your month ›", "Back to your plan: Set
+ * your first goal ›" while the first step is under way (d1-P6: one wording for the row; the Dashboard's button keeps
+ * "Continue your plan"), "Back to your plan ›" once the path is done.
+ */
+function continueFor(plan, { page, off, today, topic = null }) {
+  const way = pathWay(plan, { page, off, today });
+  if (!way || way.kind === "new") return way;
+  if (way.kind === "here" || pathOf(way.href) === page) return way;
+  if (page === "transactions/import") { const t = importNext(plan, { off }); if (t) return { ...t, hidden: "", startPath: false, kind: "topic" }; }
+  const nx = topicNext(page, topic, { off });
+  if (nx) return { text: topicWords(topic, nx), href: `#/${nx.key}`, hidden: "", startPath: false, kind: "topic" };
+  if (way.kind === "done") return { ...way, text: "Back to your plan ›" };
+  const name = way.step ? way.name : String(way.text).replace(/\s*›\s*$/, "").replace(/^Continue your plan:\s*/, "");
+  return { ...way, text: `Back to your plan: ${name} ›`, hidden: "", kind: "back" };
+}
+const pathOf = (href) => String(href ?? "").replace(/^#?\/?/, "").split("?")[0].split("/").slice(0, 2).join("/");
+
+/** The path's own way on, as the Dashboard says it (`name`: what the step is called, for "Back to your plan: <name>"). */
+function pathWay(plan, { page, off, today }) {
   const sum = pathSummary(plan, { off, today });
   if (sum.complete) return { text: "See your plan ›", href: PLAN_HREF, hidden: "", startPath: false, kind: "done" };
   if (!sum.started || !sum.next) {
@@ -275,7 +392,7 @@ function continueFor(plan, { page, off, today }) {
   }
   // this page is the next step and was reached without the guide in the address: one tap draws the bar
   if (n.page === page) return { text: `This is ${ofTotal} of your plan ›`, href: `#/${page}?guide=${PATH_ID}&step=${n.key}`, hidden: ` ${n.name}`, startPath: true, kind: "here" };
-  return { text: `Continue your plan: ${ofTotal} ›`, href: n.href, hidden: ` ${n.name}`, startPath: true, kind: "continue" };
+  return { text: `Continue your plan: ${ofTotal} ›`, href: n.href, hidden: ` ${n.name}`, startPath: true, kind: "continue", name: n.name, step: true };
 }
 
 /**
@@ -303,9 +420,9 @@ export function pathAsk(step) {
   return name ? `${name}. ${ask}` : ask;
 }
 
-export function barFor(plan, { page, query = {}, off = [], today = null } = {}) {
+export function barFor(plan, { page, query = {}, off = [], today = null, topic = null } = {}) {
   if (!page || OWN_PAGES.includes(page) || SELF_LED.includes(page) || page === "overview/dashboard") return null;
-  const cont = () => continueFor(plan, { page, off, today });
+  const cont = () => continueFor(plan, { page, off, today, topic });
   const review = query.from === "review" && page !== "overview/monthly-review" ? { mode: "review", month: /^\d{4}-\d{2}$/.test(query.review ?? "") ? query.review : null } : null;
   const named = query.guide ? journeyById(query.guide) : null;
   const j = named ?? activeJourney(plan, today);

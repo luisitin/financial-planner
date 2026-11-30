@@ -1,0 +1,164 @@
+// tests/ud-d1-way-on.test.mjs -- usability batch ud, track d1 (2026-11-26 review): the one quiet row at the foot of a page
+// that is not shown as a step leads to the next page of its topic, then back to the plan by name; and the shell's leftovers.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { barFor, topicNext, topicFor, topicWords, importNext, pathSummary, passStep, startGuide, PATH_ID, RESTING, WAY_NAMES, wayName } from "../modules/overview/guide/compute.js";
+import { emptyPlan, migrate } from "../core/schema/migrate.js";
+import { familyPlan } from "../qa/fixtures/family-plan.mjs";
+import { sam, patLee, finishSetup } from "../qa/fixtures/setup-personas.mjs";
+import * as S from "../modules/overview/setup/compute.js";
+import registry from "../modules/registry.js";
+import { GROUPS } from "../core/groups.js";
+
+const TD = "2026-11-11";
+const empty = () => migrate(emptyPlan());
+const MODS = [];
+for (const e of registry) MODS.push((await e.load()).default);
+/** The topic a page is walked in, as the frame builds it (frame.js topicOf -> topicFor). `g`: a page's key, or a folder (then
+ * any of its pages that no other topic lists through `also`). */
+const isAlso = (m) => GROUPS.some((x) => (x.also ?? []).includes(`${m.group}/${m.id}`));
+const topic = (g) => topicFor(g.includes("/") ? g : `${g}/${MODS.find((m) => m.group === g && !isAlso(m)).id}`, MODS, GROUPS);
+const planned = MODS.filter((m) => m.status === "planned").map((m) => `${m.group}/${m.id}`);
+
+test("topicNext: the next page in the manifests' order, the menu's own sort; never itself; skips off, planned and resting pages", () => {
+  const inv = topic("investments");
+  assert.deepEqual(topicNext("investments/holdings", inv), { key: "investments/allocation", title: "Allocation", name: "How your money is split" });
+  assert.deepEqual(topicNext("investments/allocation", inv), { key: "investments/rebalance", title: "Rebalance", name: "Getting back to your mix" });
+  assert.equal(topicNext("investments/crypto", inv), null, "the last page of the topic");
+  // turned off on this phone: skipped
+  assert.deepEqual(topicNext("investments/holdings", inv, { off: ["investments/allocation"] }).key, "investments/rebalance");
+  // ties in order keep the menu's order (the folder order of the registry), never itself
+  const tx = topic("transactions");
+  assert.equal(topicNext("transactions/import", tx, { off: ["transactions/statements", ...planned] }).key, "transactions/categorize");
+  const after = topicNext("transactions/reconcile", tx, { off: planned });
+  assert.notEqual(after?.key, "transactions/reconcile");
+  // the resting pages never are a next page (Your plan, Get started, Set up my plan...)
+  const ov = topic("overview");
+  for (const k of ov.pages.map((p) => p.key)) { const n = topicNext(k, ov); if (n) assert.ok(!RESTING.includes(n.key), `${k} -> ${n.key}`); }
+  // a page of no topic, or no topic at all
+  assert.equal(topicNext("investments/holdings", null), null);
+  assert.equal(topicNext("nowhere/page", inv), null);
+});
+
+test("the row on a page that is not a step: Next in the topic, then back to the plan by the step's name", () => {
+  const f = familyPlan(TD);
+  const ps = pathSummary(f, { today: TD });
+  let c = barFor(f, { page: "investments/holdings", today: TD, topic: topic("investments") });
+  assert.deepEqual([c.mode, c.text, c.href, c.startPath], ["continue", "Next in Investments: How your money is split ›", "#/investments/allocation", false]);
+  assert.doesNotMatch(c.text, /step \d+ of \d+/, "never 'step 2 of 8' on a page that is not a step (p13-continue-wording)");
+  c = barFor(f, { page: "retirement/annuities", today: TD, topic: topic("retirement") });
+  assert.equal(c.text, "Next in Retirement: How much to take out ›");
+  // the last page of a topic: back to the plan, named by the step's own name, to the step's own address
+  c = barFor(f, { page: "investments/crypto", today: TD, topic: topic("investments") });
+  assert.deepEqual([c.text, c.href, c.startPath], [`Back to your plan: ${ps.next.name} ›`, ps.next.href, true]);
+  assert.equal(c.text, "Back to your plan: Your month ›");
+  c = barFor(f, { page: "system/methods", today: TD, topic: topic("system") });
+  assert.equal(c.text, "Back to your plan: Your month ›");
+  // the path's next step, reached another way: still said as the step it is
+  c = barFor(f, { page: "cashflow/expenses", today: TD, topic: topic("cashflow") });
+  assert.match(c.text, /^This is step \d of \d of your plan ›$/);
+  // the first step (the basics) under way: back to the plan by the step's name too, one wording for the row (d1-P6, d1-G5);
+  // the Dashboard's own button keeps "Continue your plan: Set your first goal"
+  const pat = finishSetup("patLee", patLee(TD), TD);
+  c = barFor(pat, { page: "investments/crypto", today: TD, topic: topic("investments") });
+  assert.equal(c.text, "Back to your plan: Set your first goal ›");
+  assert.equal(c.href, "#/goals/goals");
+  // ... and on the page that step names, still the line that says so (never a link to itself)
+  c = barFor(pat, { page: "goals/goals", today: TD, topic: topic("goals") });
+  assert.equal(c.href, "#/goals/goals");
+});
+
+test("the path complete: Next in the topic, and the last page says Back to your plan ›", () => {
+  const p = sam(TD); S.markAt(p, "done", TD); startGuide(p, PATH_ID, TD);
+  for (const k of pathSummary(p, { today: TD }).parts.slice(1).map((x) => x.key)) passStep(p, k, TD);
+  assert.ok(pathSummary(p, { today: TD }).complete);
+  let c = barFor(p, { page: "investments/crypto", today: TD, topic: topic("investments") });
+  assert.deepEqual([c.text, c.href], ["Back to your plan ›", "#/overview/plan"]);
+  c = barFor(p, { page: "property/rent-vs-buy", today: TD, topic: topic("property") });
+  assert.equal(c.text, "Next: Rental analysis ›", "a topic of several words is left out of the row (d1-P1)");
+});
+
+test("an empty plan: the one start on every page, Settings and Help too (d1-P9); the start hides the row beside the page's own", () => {
+  const e = empty();
+  for (const [page, g] of [["system/settings", "system"], ["system/help", "system"], ["system/assumptions", "system"], ["investments/holdings", "investments"], ["taxes/brackets", "taxes"], ["ai/reader", "ai"]]) {
+    const c = barFor(e, { page, today: TD, topic: topic(g), off: ["system/docs"] });
+    assert.deepEqual([c.text, c.href], ["Set up my plan ›", "#/overview/setup"], page);
+  }
+});
+
+test("Import leads to the lines that wait to be sorted, when some wait (p11-path-next-wrong)", () => {
+  const f = familyPlan(TD);
+  f.transactions = [
+    { id: "t1", date: "2026-11-01", payee: "Corner shop", amount: -12, accountId: f.accounts[0].id },
+    { id: "t2", date: "2026-11-02", payee: "Corner shop", amount: -8, accountId: f.accounts[0].id },
+    { id: "t3", date: "2026-11-03", payee: "Pay", amount: 900, category: "income", accountId: f.accounts[0].id },
+  ];
+  assert.deepEqual(importNext(f), { text: "Next: file the 2 transactions waiting ›", href: "#/transactions/categorize" });
+  const c = barFor(f, { page: "transactions/import", today: TD, topic: topic("transactions") });
+  assert.deepEqual([c.text, c.href], ["Next: file the 2 transactions waiting ›", "#/transactions/categorize"]);
+  f.transactions[1].category = "groceries";
+  assert.equal(importNext(f).text, "Next: file the 1 transaction waiting ›");
+  assert.equal(importNext(f, { off: ["transactions/categorize"] }), null);
+  for (const t of f.transactions) t.category = "groceries";
+  assert.equal(importNext(f), null);
+  // the Statement reader needs the PC: off on a phone
+  assert.equal(barFor(f, { page: "transactions/import", today: TD, topic: topic("transactions"), off: ["transactions/statements"] }).text, "Next in Transactions: Categorize ›");
+});
+
+test("every usable page of every topic, four households: one row at most, never a link to the page itself, never 'step N of M' off the path", () => {
+  const plans = { empty: empty(), sam: sam(TD), family: familyPlan(TD), pat: finishSetup("patLee", patLee(TD), TD) };
+  for (const [name, plan] of Object.entries(plans)) {
+    for (const m of MODS) {
+      const key = `${m.group}/${m.id}`;
+      if (m.status === "planned") continue;
+      const b = barFor(plan, { page: key, today: TD, topic: topic(m.group), off: planned });
+      if (!b || b.mode !== "continue" || !b.text) continue;
+      const self = String(b.href).replace(/^#\//, "").split("?")[0] === key && !/[?&]guide=/.test(b.href);
+      if (b.kind === "topic") assert.ok(!self, `${name} ${key}: a link to itself`);
+      if (!/^This is step/.test(b.text)) assert.doesNotMatch(b.text, /step \d+ of \d+/, `${name} ${key}: ${b.text}`);
+    }
+  }
+});
+
+test("fix round: the row's words are plain, short where the topic is long, and wrap inside the row (d1-P1, d1-P5)", async () => {
+  const live = new Set(MODS.filter((m) => m.status !== "planned").map((m) => `${m.group}/${m.id}`));
+  for (const [k, v] of Object.entries(WAY_NAMES)) {
+    assert.ok(live.has(k), `${k} is a page in use`);
+    assert.notEqual(v, MODS.find((m) => `${m.group}/${m.id}` === k).title, `${k}: plain words, not its title again`);
+    assert.ok(v.length <= 38, `${k}: "${v}" is short`);
+  }
+  assert.equal(wayName("investments/holdings", "Holdings"), "Holdings");
+  assert.equal(topicWords({ title: "Investments" }, { name: "How your money is split" }), "Next in Investments: How your money is split ›");
+  assert.equal(topicWords({ title: "Cash flow and budget" }, { name: "Bills and regular payments" }), "Next: Bills and regular payments ›");
+  // every row a topic draws, four households: no letters-only abbreviation (IRMAA, HSA, FSA), at most 52 characters (two lines at 320 px Largest)
+  const plans = { sam: sam(TD), family: familyPlan(TD), pat: finishSetup("patLee", patLee(TD), TD) };
+  for (const [name, plan] of Object.entries(plans)) for (const m of MODS) {
+    if (m.status === "planned") continue;
+    const key = `${m.group}/${m.id}`;
+    const b = barFor(plan, { page: key, today: TD, topic: topic(key), off: planned });
+    if (!b || b.kind !== "topic") continue;
+    assert.doesNotMatch(b.text, /\b[A-Z]{2,}\b/, `${name} ${key}: ${b.text}`);
+    assert.ok(b.text.length <= 52, `${name} ${key}: ${b.text} (${b.text.length})`);
+  }
+  // the row's link shrinks and wraps inside its row, as the "You are on..." line does (never past the border at 320 px Largest)
+  const fs = await import("node:fs");
+  const frame = fs.readFileSync(new URL("../modules/overview/guide/frame.js", import.meta.url), "utf8");
+  const rule = /\.gb-cont a \{([^}]*)\}/.exec(frame)?.[1] ?? "";
+  for (const d of ["flex: 0 1 auto", "min-width: 0", "white-space: normal"]) assert.ok(rule.includes(d), `.gb-cont a has ${d}`);
+});
+
+test("fix round: Debts walks in Debt, first there (d1-P4); All pages is a directory, not a step of Overview (d1-P13)", () => {
+  const f = familyPlan(TD);
+  const t = topic("balance/liabilities");
+  assert.equal(t.id, "debt");
+  assert.equal(t.pages[0].key, "balance/liabilities");
+  let c = barFor(f, { page: "balance/liabilities", today: TD, topic: t });
+  assert.deepEqual([c.text, c.href], ["Next in Debt: Pay off debts ›", "#/debt/payoff"]);
+  // inside Debt, Debts is never a next page (it is first)
+  for (const p of t.pages) assert.notEqual(topicNext(p.key, t)?.key, "balance/liabilities", p.key);
+  // All pages leads back to the plan, and is never the next page of Overview
+  c = barFor(f, { page: "overview/pages", today: TD, topic: topic("overview/pages") });
+  assert.equal(c.text, "Back to your plan: Your month ›");
+  const ov = topic("overview");
+  for (const p of ov.pages) assert.notEqual(topicNext(p.key, ov)?.key, "overview/pages", p.key);
+});

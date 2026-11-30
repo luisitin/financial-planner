@@ -8,9 +8,10 @@
 //   review   "‹ Back to the October check-in" (the year only when it is not this year) on a page opened from a Monthly review step
 //   plan     a result page opened from Your plan: "‹ Your plan" on top, "Next result" below
 //   continue one quiet row at the bottom of every other page: where the path goes on (also under review and compact)
-import { barFor, OWN_PAGES, SELF_LED, PATH_ID, PLAN_HREF, startGuide, passStep, markLooked, markNone, markLater, clearMark, targetsOf } from "./compute.js";
+import { barFor, OWN_PAGES, SELF_LED, PATH_ID, PLAN_HREF, startGuide, passStep, markLooked, markNone, markLater, clearMark, targetsOf, topicFor } from "./compute.js";
 import { questionFor } from "../quick/compute.js";
 import { ageOn } from "../../../core/math/dates.js";
+import { GROUPS } from "../../../core/groups.js";
 import { offKeys, usable, change, lowerFirst, isDirty, controlValue } from "./act.js";
 // wave 1 (taps, the touch stress test: MR-4, A3). A page opened to fix one thing names the way back once, just above the
 // one way on at the bottom (at the top the bar's "‹" is the way back: simple first, 2026-11-12): when its address says
@@ -97,6 +98,7 @@ const STYLE = `
 .gb-compact > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gb-compact a { flex: none; display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 .gb-cont { margin: 14px 0 0; justify-content: flex-start; }
+.gb-cont a { flex: 0 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; padding: 10px 0; line-height: 1.4; }   /* the row's words wrap inside it: never past its border or the screen (d1-P1) */
 .gb-compact[hidden] { display: none; }
 .gb-compact > span.gb-here { white-space: normal; overflow: visible; padding: 10px 0; line-height: 1.4; }
 .gb-foot-back { margin: 14px 0 0; padding: 0 4px; border: 0; background: none; }   /* a quiet line, not a second card: the page still ends with one way on */
@@ -234,6 +236,9 @@ function checkAi(ctx) {
   Promise.resolve().then(() => ctx.ai.status()).then((s) => { ai.on = String(s).startsWith("on"); }).catch(() => { ai.on = false; });
 }
 
+/** The topic the page is walked in, for the way on (compute.js topicFor: its own folder, or the topic that lists it first by `also`). */
+export const topicOf = (ctx) => topicFor(`${ctx.module.group}/${ctx.module.id}`, [...ctx.modules.values()], GROUPS);
+
 /** frame(ctx, page) -> { before, after } | null. `page` is the <div data-page> the page renders into. */
 /** The check-in's month as the check-in itself says it (ud/d3 P5): "October", the year only when it is not this year; "monthly" without one. */
 export function reviewName(ym, ctx) {
@@ -247,7 +252,7 @@ export function frame(ctx, page) {
   const { ui, fmt } = ctx;
   const key = `${ctx.module.group}/${ctx.module.id}`;
   const today = fmt.today();
-  const bar = barFor(ctx.plan, { page: key, query: ctx.route.query ?? {}, off: offKeys(ctx), today });
+  const bar = barFor(ctx.plan, { page: key, query: ctx.route.query ?? {}, off: offKeys(ctx), today, topic: topicOf(ctx) });
   const style = ui.h("style", {}, STYLE);
   const note = pending; pending = null;
   const noteEl = note ? (() => { const n = ui.notice("ok", note); n.setAttribute("role", "status"); ctx.announce?.(note); return n; })() : null;
@@ -279,7 +284,7 @@ export function frame(ctx, page) {
   const contRow = (c) => {
     const w = wayOn(c, key);
     if (!w) return null;
-    const row = ui.h("nav", { class: "gb-compact gb-cont", "aria-label": "Your plan" }, w.kind === "line" ? ui.h("span", { class: "gb-here" }, w.text)
+    const row = ui.h("nav", { class: "gb-compact gb-cont", "aria-label": c.kind === "topic" ? "Next page" : "Your plan" }, w.kind === "line" ? ui.h("span", { class: "gb-here" }, w.text)
       : ui.h("a", { href: c.href, onClick: () => { if (c.startPath) change(ctx, (q) => startGuide(q, PATH_ID, today)); } }, c.text, c.hidden ? ui.h("span", { class: "vh" }, c.hidden) : null));
     if (w.kind === "link") {
       const check = () => { row.hidden = sameWay([...page.querySelectorAll("a.btn[href]:not(.secondary)")].filter((a) => a.getClientRects().length > 0).map((a) => a.getAttribute("href")), c.href); };
