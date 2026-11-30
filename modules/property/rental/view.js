@@ -46,9 +46,15 @@ export function render(page, ctx) {
   const root = ui.h("div", { class: "rn-root" }, ui.h("style", {}, STYLE));
   page.append(root);
   const redraw = () => { page.innerHTML = ""; render(page, ctx); };
-  if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
+  // a removal's green line carries an Undo and stands where the rental's cards were (below); every other line as before
+  const said = pending && typeof pending === "object" ? pending : null;
+  if (pending && !said) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); }
+  pending = null;
+  let saidPlaced = false;
+  const saidNote = () => { saidPlaced = true; return ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: () => { } } : {}); };
 
   if (!d.ready) {
+    if (said) root.append(saidNote());
     root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Rental property"),
       ui.h("p", { class: "lede" }, "What a rental really earns after empty months, its costs, the loan and tax. Its value and the rent are enough to start.")));
     // an empty list keeps its add form open (docs/OPTIONAL.md R20): five boxes, the rest under "More details (optional)"
@@ -81,7 +87,10 @@ export function render(page, ctx) {
     ui.stat("Equity", money(d.totals.equity), `in ${money(d.totals.value)} of property`),
   ), ui.h("p", {}, `${Math.abs(d.tax.total) < 0.5 ? `Together your rentals do not change this year's tax${P.losses > 0.5 && P.profits > 0.5 ? ": the losses cancel the profits" : ""}` : `Together your rentals ${d.tax.total > 0 ? "add" : "take"} about ${money(Math.abs(d.tax.total))} ${d.tax.total > 0 ? "to" : "off"} this year's tax${P.losses > 0.5 && P.profits > 0.5 ? `, after the profitable ones absorb the others' losses` : ""}`}${P.suspended > 0.5 ? `; ${money(P.suspended)} of loss waits for a later year` : ""}.${niitText}`)));
 
+  let prevId = null;
   for (const r of d.rentals) {
+    if (said && !saidPlaced && (said.at ?? null) === prevId) root.append(saidNote());
+    prevId = r.id;
     const src = (plan.property ?? []).find((x) => x.id === r.id) ?? {};
     // entered once (round 8 batch 6, landlord-2): a rental only on this page is not in net worth, and one added again on Net
     // worth was listed twice; one tap puts it there, or links the account Net worth already has for it (review 2026-11-06,
@@ -160,6 +169,7 @@ export function render(page, ctx) {
   // one quiet row: the year's books from the bank lines tied to each rental (books.js), shut until tapped; once a line is
   // tied, "How this is worked out" beside it says how lines tie and sort (review P5: parts never nest, R11, so it is a row of
   // the same card, not a fold inside the books)
+  if (said && !saidPlaced) root.append(saidNote());
   const b = books(plan, { today, year: bookYear });
   // the printout is drawn here on "Print this list", beside the part and not in it (shown only by the printer): drawn inside,
   // its sheet made the shell lose the part's open state on the next save's redraw (walk, 2026-11-16)
@@ -308,10 +318,16 @@ export function render(page, ctx) {
       });
     }, { submitLabel: r ? "Save" : "Add rental", onCancel });
     if (!r) return form;
+    // removed at once, no pop-up: the green line with Undo where its cards stood (p3-nw-delete-no-undo)
     const remove = ui.row(ui.button("Remove this rental", () => {
-      if (!ui.confirm(`Remove ${r.name || "this rental"}?`)) return;
-      pending = `${r.name || "Rental"} removed.`;
-      store.update((p) => { p.property = (p.property ?? []).filter((x) => x.id !== r.id); });
+      const name = r.name || "The rental";
+      const at = d.rentals[d.rentals.findIndex((y) => y.id === r.id) - 1]?.id ?? null;
+      let undo = null;
+      // (set before the change: the shell draws the page again at once)
+      pending = { text: `${name} removed.`, at,
+        undo: () => { const back = { text: `${name} is back.`, at: r.id }; pending = back; const res = undo?.() ?? { done: 0, kept: 0 }; back.text = ui.undoneWords(res, back.text); return res; } };
+      undo = ui.undoable(store, (p) => { p.property = (p.property ?? []).filter((x) => x.id !== r.id); });
+      if (!undo) pending = null;
     }, { class: "secondary" }));
     return ui.h("div", {}, form, remove);
   }

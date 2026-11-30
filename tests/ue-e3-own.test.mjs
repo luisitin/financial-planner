@@ -254,3 +254,105 @@ test("Cash on hand: an account a goal saves in sits under its own line, in Net w
   const sum = q.accounts.filter((a) => a.tier === "now" && !textOf(lines[1]).includes(a.name)).reduce((t, a) => t + a.balance, 0);
   assert.equal(Math.round(sum), Math.round(q.nowAll - q.earmarked), textOf(counted));
 });
+
+// ---------------------------------------------------------------- Remove at once with Undo (p3-nw-delete-no-undo): the other pages
+test("What you own: Remove takes a belonging off at once, says so where it stood with Undo, and Undo puts it back", () => {
+  const p = withThings(); p.belongings.push({ id: "b2", name: "Sofa", kind: "furniture", paid: 900, life: 10 }, { id: "b3", name: "Ring", kind: "jewelry", paid: 2000 });
+  const P = assets(p);
+  const rows = () => P.root.all().filter((e) => e.tagName === "LI" && e.querySelector?.(".rec-title"));
+  const order = rows().map((li) => textOf(li.querySelector(".rec-title")));
+  const above = order[order.indexOf("Sofa") - 1];
+  const sofa = rows().find((li) => textOf(li.querySelector(".rec-title")) === "Sofa");
+  P.button("Remove", sofa).dispatch("click");
+  assert.deepEqual(P.asked, [], "no pop-up");
+  assert.deepEqual(P.plan.belongings.map((b) => b.id).sort(), ["b1", "b3"]);
+  const li = P.root.all().find((e) => e.classList?.contains("as-note"));
+  assert.match(textOf(li), /^Sofa removed\./);
+  const kids = li.parentNode.childNodes;
+  assert.ok(above, "Sofa was not the first row");
+  assert.equal(textOf(kids[kids.indexOf(li) - 1].querySelector(".rec-title")), above, "where it stood: under the row above it");
+  P.button("Undo", li).dispatch("click");
+  assert.deepEqual(P.plan.belongings.map((b) => b.id).sort(), ["b1", "b2", "b3"]);
+  assert.equal(P.plan.belongings.find((b) => b.id === "b2")?.paid, 900, "back, as it was");
+  assert.match(P.text(), /Sofa is back\./);
+});
+
+test("Accounts: removing a balance saved for a day happens at once, with Undo where it stood", async () => {
+  const { render } = await import("../modules/balance/accounts/view.js");
+  // (the stand-in DOM has no parentElement; the balance chart reads its card's width through it)
+  if (!("parentElement" in FakeElement.prototype)) Object.defineProperty(FakeElement.prototype, "parentElement", { configurable: true, get() { return this.parentNode ?? null; } });
+  let p = migrate(household());
+  p.accounts.find((a) => a.id === "c").history = [{ date: "2026-09-01", balance: 3900 }, { date: "2026-10-01", balance: 4000 }];
+  const asked = [];
+  let root;
+  const draw = () => { root = new FakeElement("main"); render(root, { ui: { ...ui, confirm: (t) => { asked.push(t); return true; } }, fmt: { ...fmt, today: () => T }, plan: p, route: { rest: ["c"], query: {} },
+    store: { get: () => p, update: (fn) => { const d = structuredClone(p); fn(d); p = d; draw(); } } }); };
+  draw();
+  const day = (iso) => root.all().find((e) => e.tagName === "LI" && e.dataset?.day === iso);
+  assert.ok(day("2026-10-01"), "the saved days are listed");
+  root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Remove" && day("2026-10-01").all().includes(e)).dispatch("click");
+  assert.deepEqual(asked, [], "no pop-up");
+  assert.equal(p.accounts.find((a) => a.id === "c").history.some((h) => h.date === "2026-10-01"), false);
+  const li = root.all().find((e) => e.classList?.contains("ac-note"));
+  assert.match(textOf(li), /^Removed the balance for 10\/1\/2026\./);
+  assert.ok(li.closest("details").hasAttribute("open"), "its card is open, so the line is seen");
+  root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Undo").dispatch("click");
+  assert.equal(p.accounts.find((a) => a.id === "c").history.find((h) => h.date === "2026-10-01")?.balance, 4000);
+  assert.match(textOf(root), /The balance for 10\/1\/2026 is back\./);
+});
+
+test("Rental: Remove this rental happens at once, with Undo where its cards stood", async () => {
+  const { render } = await import("../modules/property/rental/view.js");
+  let p = migrate(household());
+  p.property = [{ id: "r1", kind: "rental", name: "Duplex", value: 250000, rent: 2000 }, { id: "r2", kind: "rental", name: "Cabin", value: 150000, rent: 1200 }];
+  const asked = [];
+  let root;
+  const draw = () => { root = new FakeElement("main"); render(root, { ui: { ...ui, confirm: (t) => { asked.push(t); return true; } }, fmt: { ...fmt, today: () => T }, plan: p, route: { rest: [], query: {} }, module: { group: "property", id: "rental" }, computeOf: () => null,
+    store: { get: () => p, update: (fn) => { const d = structuredClone(p); fn(d); p = d; draw(); } }, redraw: () => draw() }); };
+  draw();
+  root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Change Cabin").dispatch("click");
+  root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Remove this rental").dispatch("click");
+  assert.deepEqual(asked, [], "no pop-up");
+  assert.deepEqual(p.property.map((x) => x.id), ["r1"]);
+  const t = textOf(root);
+  assert.match(t, /Cabin removed\. Undo/);
+  assert.ok(t.indexOf("Cabin removed.") > t.indexOf("Duplex"), "where its cards stood: after the Duplex's");
+  root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Undo").dispatch("click");
+  assert.deepEqual(p.property.map((x) => x.id).sort(), ["r1", "r2"]);
+  assert.match(textOf(root), /Cabin is back\./);
+});
+
+test("e3-P8: the green line with Undo is itself the list's item (no wrapper of the page's own), so the shell puts it back where the row stood after Back", async () => {
+  const isLine = (li) => li?.tagName === "LI" && li.classList.contains("notice") && li.classList.contains("ok") && li.all().some((e) => e.tagName === "BUTTON" && textOf(e) === "Undo");
+  // Net worth
+  const P = page(household());
+  P.row("Checking").dispatch("click");
+  P.button("Remove Checking").dispatch("click");
+  const nw = P.root.all().find((e) => e.classList?.contains("nw-note"));
+  assert.ok(isLine(nw), "Net worth: the <li> is the green line");
+  assert.equal(nw.parentNode.dataset.group, "own", "a child of the list itself");
+  assert.equal(nw.all().filter((e) => e.classList?.contains("notice")).length, 0, "no notice inside a wrapper");
+  // What you own
+  const p = withThings(); p.belongings.push({ id: "b2", name: "Sofa", kind: "furniture", paid: 900, life: 10 });
+  const A = assets(p);
+  const sofa = A.root.all().find((e) => e.tagName === "LI" && textOf(e.querySelector?.(".rec-title") ?? { childNodes: [] }) === "Sofa");
+  A.button("Remove", sofa).dispatch("click");
+  assert.ok(isLine(A.root.all().find((e) => e.classList?.contains("as-note"))), "What you own: the <li> is the green line");
+  // Account detail: the line is the list's item, and "Balances by day" stays open on the next drawing (Back) so it is seen
+  const { render } = await import("../modules/balance/accounts/view.js");
+  if (!("parentElement" in FakeElement.prototype)) Object.defineProperty(FakeElement.prototype, "parentElement", { configurable: true, get() { return this.parentNode ?? null; } });
+  let q = migrate(household());
+  q.accounts.find((a) => a.id === "s").history = [{ date: "2026-09-01", balance: 3900 }, { date: "2026-10-01", balance: 4000 }, { date: "2026-11-01", balance: 4100 }].map((h) => ({ ...h, balance: h.balance + 7000 }));
+  let root;
+  const draw = () => { root = new FakeElement("main"); render(root, { ui, fmt: { ...fmt, today: () => T }, plan: q, route: { rest: ["s"], query: {} },
+    store: { get: () => q, update: (fn) => { const d = structuredClone(q); fn(d); q = d; draw(); } } }); };
+  draw();
+  const days = () => root.all().find((e) => e.dataset?.part === "days");
+  assert.equal(days().tagName, "DETAILS", "the kit's part, not a hand-written fold");
+  assert.equal(days().hasAttribute("open"), false, "shut while nothing is said in it (three balances)");
+  const row = root.all().find((e) => e.tagName === "LI" && e.dataset?.day === "2026-10-01");
+  row.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Remove").dispatch("click");
+  assert.ok(isLine(root.all().find((e) => e.classList?.contains("ac-note"))), "Account detail: the <li> is the green line");
+  draw();   // another page, then Back: the page is drawn again with nothing pending
+  assert.ok(days().hasAttribute("open"), "the part stays open, so the line the shell puts back is in sight");
+});

@@ -175,3 +175,29 @@ test("critic F1: the whole read back from dollars, saved again as it is (Update,
   saveBalance(p, "eu", "2026-11-18", 93, { own: true });
   assert.deepEqual([a.balance, a.fullBalance], [100.44, 93]);
 });
+
+// S11 (docs/OPTIONAL.md): after a save only the saved part changes. Adding a balance for a day writes that one day of that one
+// account; "Balances by day" (the kit's part once a day is saved) is the only part the page has.
+test("S11: after a save only the saved part changes: a balance for a day writes that day only, in the one part", async () => {
+  const { FakeElement } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const ui = await import("../../../core/ui/dom.js");
+  const fmt = await import("../../../core/format.js");
+  const { render } = await import("./view.js");
+  if (!("parentElement" in FakeElement.prototype)) Object.defineProperty(FakeElement.prototype, "parentElement", { configurable: true, get() { return this.parentNode ?? null; } });
+  let p = emptyPlan();
+  p.accounts = [{ id: "c", name: "Checking", type: "checking", balance: 4200, asOf: "2026-11-11", history: [{ date: "2026-09-01", balance: 3900 }] }, { id: "s", name: "Savings", type: "savings", balance: 900 }];
+  const first = structuredClone(p);
+  let root;
+  const draw = () => { root = new FakeElement("main"); render(root, { ui, fmt: { ...fmt, today: () => "2026-11-16" }, plan: p, route: { rest: ["c"], query: {} },
+    store: { get: () => p, update: (fn) => { const d = structuredClone(p); fn(d); p = d; draw(); } } }); };
+  draw();
+  const parts = () => root.all().filter((e) => e.tagName === "DETAILS" && e.dataset?.part);
+  assert.deepEqual(parts().map((e) => e.dataset.part), ["days"]);
+  const form = parts()[0].all().find((e) => e.tagName === "FORM");
+  form.querySelector('[name="date"]').value = "2026-10-01"; form.querySelector('[name="balance"]').value = "4,000";
+  form.dispatch("submit");
+  assert.deepEqual(p.accounts[1], first.accounts[1], "the other account is untouched");
+  assert.deepEqual(p.accounts[0].history.map((h) => h.date).sort(), ["2026-09-01", "2026-10-01"]);
+  assert.equal(p.accounts[0].balance, 4200, "a day before the balance on file does not move it");
+  assert.deepEqual(parts().map((e) => e.dataset.part), ["days"], "still the one part");
+});

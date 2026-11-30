@@ -30,6 +30,17 @@ export function guessKind(name) {
 export const FIRST_BOXES = ["name", "kind", "paid", "bought"];
 
 let pending = null;   // the confirmation shown on the next render
+/** A green line as an item of a list (`cls` its own class): the line itself is the <li>, with no wrapper of the page's own,
+ * so the shell, which keeps a line with Undo by its place among the page's nodes, puts it back where the row stood after a
+ * look at another page and Back (e3-P8), not at the top of the page. */
+const asItem = (ui, n, cls) => {
+  const li = ui.h("li", { class: `${n.className} ${cls}` });
+  for (const [k, v] of Object.entries(n.dataset ?? {})) li.dataset[k] = v;
+  // (its words as new text, its buttons moved: a text node is never moved, for the stand-in DOM the tests draw into)
+  li.append(...[...(n.childNodes ?? [])].map((c) => (c?.nodeType === 1 || c?.tagName ? c : String(c?.textContent ?? ""))));
+  ui.reveal?.(li, { block: "nearest" });
+  return li;
+};
 let editing = null;   // the id of the belonging being changed
 let adding = false;   // the add form is open on a page that already has belongings
 
@@ -41,6 +52,7 @@ const STYLE = `
 .as-root .as-checks li:first-child { border-top: 0; }
 .as-root .as-checks a { display: inline-block; min-height: 44px; line-height: 44px; }
 .as-root .card h3 { margin-top: 18px; }
+.as-root .records li.as-note { border: 1px solid var(--ok); padding: 12px 14px; margin: 8px 0; }
 `;
 
 export function render(page, ctx) {
@@ -53,10 +65,14 @@ export function render(page, ctx) {
   const pct = (x) => `${(Math.abs(x) * 100).toFixed(1)}%`;
   const root = ui.h("div", { class: "as-root" }, ui.h("style", {}, STYLE));
   page.append(root);
-  if (pending) { const n = ui.notice(pending.kind ?? "ok", pending.text); root.append(n); if ((pending.kind ?? "ok") === "ok") setTimeout(() => n.remove(), 5000); pending = null; }
+  // a removal's green line carries an Undo and is drawn where the row stood (in the list below); every other line as before
+  const said = pending?.undo || pending?.inList ? pending : null;
+  if (pending && !said) { const n = ui.notice(pending.kind ?? "ok", pending.text); root.append(n); if ((pending.kind ?? "ok") === "ok") setTimeout(() => n.remove(), 5000); }
+  pending = null;
   const rerender = () => { page.replaceChildren(); render(page, ctx); };
 
   if (d.empty && !adding) {
+    if (said) root.append(ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: () => { } } : {}));
     root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "What you own, in one list"),
       ui.h("p", { class: "lede" }, "Your home, your car and the things in your home, each with what you paid, what it is worth now and which insurance covers it. If there is ever a fire or a break-in, this list is what your insurer will ask for."),
       ui.row(ui.button("Add your first belonging", () => { adding = true; rerender(); }), ui.h("a", { class: "btn secondary", href: "#/balance/net-worth?add=belonging&back=balance/assets" }, "Add a home or car"))));
@@ -115,6 +131,8 @@ export function render(page, ctx) {
   inv.append(ui.h("p", { class: "muted small" }, `A list of the things in your home for an insurance claim: what you paid, when, and where the receipt and photos are. These are not added to your net worth.${d.lastChanged ? ` Last changed ${fmt.date(d.lastChanged)}.` : ""}`));
   if (d.items.length) {
     const recs = ui.h("ul", { class: "records" });
+    const note = () => asItem(ui, ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: () => { } } : {}), "as-note");
+    if (said && !said.at) recs.append(note());
     for (const x of d.items) {
       if (editing === x.id) { recs.append(ui.h("li", {}, ui.h("h3", {}, `Change ${x.name}`), itemForm(x))); continue; }
       const worthText = x.worth === null ? "Add what you paid to see what it is worth now."
@@ -131,17 +149,24 @@ export function render(page, ctx) {
         x.details || x.proof ? ui.h("div", { class: "rec-sub" }, [x.details, x.proof ? `Receipt and photos: ${x.proof}` : null].filter(Boolean).join(" · ")) : null,
         ui.h("div", { class: "rec-foot" }, ui.h("span", { class: "rec-actions" },
           ui.button("Edit", () => { editing = x.id; adding = false; rerender(); }, { class: "secondary small" }),
+          // removed at once, no pop-up: the green line with Undo where the row stood (p3-nw-delete-no-undo)
           ui.button("Remove", () => {
-            if (!ui.confirm(`Remove ${x.name} from your belongings?`)) return;
-            pending = { text: `${x.name} removed.` };
+            const at = d.items[d.items.indexOf(x) - 1]?.id ?? null;
             if (editing === x.id) editing = null;
-            store.update((q) => { removeBelonging(q, x.id); });
+            let undo = null;
+            // (set before the change: the shell draws the page again at once)
+            pending = { text: `${x.name} removed.`, at,
+              undo: () => { const back = { text: `${x.name} is back.`, at: x.id, inList: true }; pending = back; const r = undo?.() ?? { done: 0, kept: 0 }; back.text = ui.undoneWords(r, back.text); return r; } };
+            undo = ui.undoable(store, (q) => { removeBelonging(q, x.id); });
+            if (!undo) pending = null;
           }, { class: "secondary small" })))));
+      if (said?.at === x.id) recs.append(note());
     }
     inv.append(recs);
+    if (said && said.at && !recs.querySelector(".as-note")) recs.append(note());
     if (adding) inv.append(ui.h("h3", {}, "Add a belonging"), itemForm(null));
     else if (!editing) inv.append(ui.row(ui.button("+ Add another belonging", () => { adding = true; rerender(); }, { class: "secondary" })));
-  } else inv.append(itemForm(null));
+  } else { if (said) inv.append(ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: () => { } } : {})); inv.append(itemForm(null)); }
 
   // how the figures are worked out
   root.append(part(ctx, { id: "how", kind: "how", card: true, body: [

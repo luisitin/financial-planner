@@ -344,3 +344,6 @@ loss of $2,341: $21,050 of rent less $23,391 of costs, among them all of 2026's 
 holds only the November and December rents: "Only 2 months of 2025 have bank lines for Condo (November and December), so
 these are not the whole year's books: $4,200 of rent less $6,109 of costs, among them all of 2025's depreciation." 41 bank
 lines; a transfer, a line left out and two of their own home's lines are not counted.
+
+## Remove with Undo (batch ue, p3-nw-delete-no-undo, 2026-11-26)
+"Remove this rental" happens at once, with no pop-up: a green line "Cabin removed." with Undo stands where the rental's cards were ("Cabin is back."). Built with today's kit: `ui.undoable` + `ui.notice("ok", words, { undo })`, as cashflow/expenses does.

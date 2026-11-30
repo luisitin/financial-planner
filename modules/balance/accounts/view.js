@@ -5,8 +5,23 @@
 // Net worth uses too.
 import { compute, saveBalance, removePoint, ticks, axisUnit, isDate } from "./compute.js";
 import { markTyped } from "../update/compute.js";
+import { part } from "../../../core/ui/more.js";
 
 let pending = null;   // the confirmation shown on the next render
+// the accounts whose "Balances by day" holds a removal's line with Undo: open there until the page is loaded again, so the
+// line is in sight when the shell puts it back after a look at another page and Back (e3-P8)
+const heldOpen = new Set();
+/** A green line as an item of a list (`cls` its own class): the line itself is the <li>, with no wrapper of the page's own,
+ * so the shell, which keeps a line with Undo by its place among the page's nodes, puts it back where the row stood after a
+ * look at another page and Back (e3-P8), not at the top of the page. */
+const asItem = (ui, n, cls) => {
+  const li = ui.h("li", { class: `${n.className} ${cls}` });
+  for (const [k, v] of Object.entries(n.dataset ?? {})) li.dataset[k] = v;
+  // (its words as new text, its buttons moved: a text node is never moved, for the stand-in DOM the tests draw into)
+  li.append(...[...(n.childNodes ?? [])].map((c) => (c?.nodeType === 1 || c?.tagName ? c : String(c?.textContent ?? ""))));
+  ui.reveal?.(li, { block: "nearest" });
+  return li;
+};
 
 const STYLE = `
 .ac-root { --ac-line: #2563eb; }
@@ -21,6 +36,7 @@ const STYLE = `
 .ac-root .card h3 { margin-top: 18px; }
 .ac-root .card > .field + h2 { margin-top: 16px; }
 .ac-root .rec-foot { flex-wrap: wrap; }
+.ac-root .records li.ac-note { border: 1px solid var(--ok); padding: 12px 14px; margin: 8px 0; }
 `;
 
 export function render(page, ctx) {
@@ -30,11 +46,26 @@ export function render(page, ctx) {
   const d = compute(plan, { today, accountId: route?.rest?.[0] });
   const root = ui.h("div", { class: "ac-root" }, ui.h("style", {}, STYLE));
   page.append(root);
-  if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 5000); pending = null; }
+  // a removal's green line carries an Undo and is drawn where the row stood (below); every other line as before
+  const said = typeof pending === "object" && pending ? pending : null;
+  if (pending && !said) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 5000); }
+  pending = null;
   const money = (v) => fmt.money(v, cur, "en-US", 2);
   const whole = (v) => fmt.money(v, cur);
   const signed = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${money(Math.abs(v))}`;
   const count = (n) => `${n} ${n === 1 ? "transaction" : "transactions"}`;
+  /** The removal's line (with Undo) in the list of saved balances: under the row above where the removed one stood, first when
+   * it was the first; after Undo, under the row that came back. With no rows left, above the "None saved yet" line. */
+  const placeSaid = (list) => {
+    if (!said) return list;
+    const n = ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: () => { } } : {});
+    if (!list.classList?.contains("records")) return ui.h("div", {}, n, list);
+    const li = asItem(ui, n, "ac-note");
+    const kids = [...(list.childNodes ?? [])];
+    const prev = said.at ? kids.find((x) => x?.dataset?.day === said.at) : null;
+    if (prev) prev.after(li); else list.insertBefore(li, kids[0] ?? null);
+    return list;
+  };
 
   if (!d.account) {
     root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Your accounts, one at a time"),
@@ -92,19 +123,29 @@ export function render(page, ctx) {
     });
   }, { submitLabel: "Add this balance" });
   const saved = ((plan.accounts ?? []).find((x) => x.id === a.id)?.history ?? []).filter((h) => isDate(h?.date)).sort((x, y) => y.date.localeCompare(x.date));
-  root.append(ui.h("details", { class: "card fold fold-card", open: d.points.length < 2 ? true : null },
-    ui.h("summary", {}, ui.h("h2", {}, "Balances by day"), ui.h("span", { class: "fold-status" }, `${saved.length} saved`), ui.h("span", { class: "fold-chev" }, "›")),
-    saved.length ? ui.h("ul", { class: "records" }, saved.map((h) => ui.h("li", {},
+  if (said?.undo) heldOpen.add(a.id);
+  // nothing saved by day: the card shown as it is, its add form in sight (a fold of one line and a form is not worth a tap);
+  // with days saved, the kit's part, shut until tapped, open while it holds a removal's line (e3-P8, P13)
+  const daysBody = () => [
+    placeSaid(saved.length ? ui.h("ul", { class: "records" }, saved.map((h) => ui.h("li", { dataset: { day: h.date } },
       ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, fmt.date(h.date)), ui.h("span", { class: "rec-value" }, money(shown(h.balance)))),
       // the balance on file wins its own day: say so when the two differ
       h.date === a.asOf && a.balance !== null && Math.round(shown(h.balance) * 100) !== Math.round(shown(a.balance) * 100)
         ? ui.h("div", { class: "rec-sub" }, `Net worth has ${money(shown(a.balance))} for this day; the chart uses that.`) : null,
+      // removed at once, no pop-up: the green line with Undo where the row stood (p3-nw-delete-no-undo)
       ui.h("div", { class: "rec-foot" }, ui.h("span", { class: "rec-actions" }, ui.button("Remove", () => {
-        if (!ui.confirm(`Remove the balance saved for ${fmt.date(h.date)}?`)) return;
-        pending = `Removed the balance for ${fmt.date(h.date)}.`;
-        store.update((q) => { removePoint(q, a.id, h.date); });
-      }, { class: "secondary small" })))))) : ui.h("p", { class: "muted small" }, "None saved yet. The balance on file comes from Net worth."),
-    ui.h("h3", {}, "Add a balance"), form));
+        const at = saved[saved.indexOf(h) - 1]?.date ?? null, day = fmt.date(h.date);
+        let undo = null;
+        // (set before the change: the shell draws the page again at once)
+        pending = { text: `Removed the balance for ${day}.`, at,
+          undo: () => { const back = { text: `The balance for ${day} is back.`, at: h.date, back: true }; pending = back; const r = undo?.() ?? { done: 0, kept: 0 }; back.text = ui.undoneWords(r, back.text); return r; } };
+        undo = ui.undoable(store, (q) => { removePoint(q, a.id, h.date); });
+        if (!undo) pending = null;
+      }, { class: "secondary small" })))))) : ui.h("p", { class: "muted small" }, "None saved yet. The balance on file comes from Net worth.")),
+    ui.h("h3", {}, "Add a balance"), form];
+  root.append(saved.length || said
+    ? part(ctx, { id: "days", kind: "item", title: "Balances by day", says: `${saved.length} saved`, card: true, open: d.points.length < 2 || !!said || heldOpen.has(a.id), holds: ["date", "balance"], body: daysBody })
+    : ui.h("section", { class: "card" }, ui.h("h2", {}, "Balances by day"), ...daysBody()));
 
   // money in and out (for a card or loan: payments and new charges)
   if (d.lines && d.flows) {

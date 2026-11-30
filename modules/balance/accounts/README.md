@@ -90,3 +90,6 @@ chart's side (steps, an overdraft, float noise and flat lines, labels in thousan
 
 ## Links that open the form they promise (2026-11-11, claude-g)
 Its "Add ..." / "Update this balance" button opens Net worth with that form open and a way back (`?add=`, `?edit=`, `?back=`; see balance/net-worth README). DP-3, B4.
+
+## Remove with Undo (batch ue, p3-nw-delete-no-undo, 2026-11-26)
+Removing a balance saved for a day happens at once, with no pop-up: a green line "Removed the balance for 10/1/2026." with Undo stands where the row was ("The balance for 10/1/2026 is back."); its card opens so the line is seen. Built with today's kit: `ui.undoable` + `ui.notice("ok", words, { undo })`, as cashflow/expenses does.

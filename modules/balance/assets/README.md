@@ -125,3 +125,6 @@ saving and removing (cleaning, replacing by id, dates, the kinds).
 
 ## Links that open the form they promise (2026-11-11, claude-g)
 Its "Add ..." / "Update this balance" button opens Net worth with that form open and a way back (`?add=`, `?edit=`, `?back=`; see balance/net-worth README). DP-3, B4.
+
+## Remove with Undo (batch ue, p3-nw-delete-no-undo, 2026-11-26)
+Removing a belonging happens at once, with no pop-up: a green line "Sofa removed." with Undo stands where the row was ("Sofa is back."). Built with today's kit: `ui.undoable` + `ui.notice("ok", words, { undo })`, as cashflow/expenses does.
