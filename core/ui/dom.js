@@ -353,6 +353,10 @@ export function form(fields, values = {}, onSubmit, opts = {}) {
     if (g) c.dataset.guess = "";                       // a box showing our guess (the first-view checks look for it)
     controls[fd.key] = c;
     const lab = field(fd.label, box ?? c, helpWith(fd, g));
+    // a tick box sits on its words' row, the whole row the tap target (base.css .field-tick; uf f1, p2-form-kit-tick-and-heading)
+    if (fd.type === "checkbox") lab.classList?.add("field-tick");
+    // an example ("for example, rent") is for a box that opens empty: decided when the form is drawn, never while typing
+    if (!g && isExample(fd.help) && fd.type !== "checkbox" && fd.type !== "select") exampleHint(c, lab, f);
     if (GUESSABLE.has(fd.type)) rec.fields[fd.key] = { fd, input: c, lab, help: lab.querySelector?.(".help") ?? null };
     // a box that must be filled in, or that shows our guess, is never folded away
     if (fd.more && !fd.required && !g) extra.push({ fd, lab }); else f.append(lab);
@@ -403,6 +407,17 @@ export function form(fields, values = {}, onSubmit, opts = {}) {
     }, 0);
   }
   return f;
+}
+/** A help line that is only an example of what to type ("for example, rent", "e.g. 712"): said under a box that opens empty. */
+export const isExample = (help) => typeof help === "string" && /^\s*(for example|e\.g\.)/i.test(help);
+function exampleHint(c, lab, f) {
+  const help = lab.querySelector?.(".help");
+  if (!help) return;
+  // decided when the form is drawn and when it is emptied by its reset (after an Add), never per keystroke: hiding the line
+  // at the first letter moved every box under it 23 px up under the thumb (uf f1 review, P7)
+  const say = () => { help.hidden = String(c.value ?? "").trim() !== ""; };
+  say();
+  f.addEventListener?.("reset", () => setTimeout(say, 0));
 }
 /** The form's boxes as readValues reads them: { values, meta }. */
 function readForm(fields, controls, guess = {}) {

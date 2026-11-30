@@ -132,6 +132,12 @@ What every page gets from the kit's classes, so a page adds no look of its own f
   drawn between, an empty `.out`, a `[hidden]` line or a file box, is skipped) and 12 px from a sentence, a box, a form or a notice above it, and 14 px from the next card; a
   button standing alone in a card or a part does the same. Rows that space their own children (`.chips`, `.form-actions`, a
   record's buttons) keep their gap. So a page puts a button in `ui.row` rather than giving it a margin of its own.
+- **A form's tick box sits on its words' row.** `ui.form`'s `type: "checkbox"` is drawn `label.field.field-tick`: the box,
+  then the words, on one row 44 px tall that is all one tap target, the help under the words. A heading right over a form
+  keeps 12 px from its first label. A help that is only an example ("for example, rent", "e.g. 712") is said under a box that
+  opens empty and not under one that opens with a value (decided when the form is drawn, never while typing, so nothing
+  moves under the thumb); write a help that explains what to type in other
+  words ("what you pay each time, for example 1,200"), and it always shows.
 
 ## The ctx object
 | field | what |

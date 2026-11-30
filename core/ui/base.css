@@ -236,6 +236,14 @@ body { overflow-anchor: none; }
 .help { color: var(--muted); font-size: var(--fs-sm); line-height: 1.4; }   /* 13 px: a <small> inside a 13 px field shrank to 10.8 px, under the 12 px floor of the pills */
 input, select, textarea { font: inherit; font-size: max(16px, var(--fs)); min-height: 44px; padding: 8px 12px; border: 1px solid var(--line-2); border-radius: var(--radius-sm); background: var(--panel); color: var(--text); width: 100%; }
 input[type="checkbox"] { width: 20px; height: 20px; min-height: 0; }
+/* a form's tick box (ui.form type "checkbox", uf f1: p2-form-kit-tick-and-heading, p4-score-checkbox-layout): the box, then its
+   words, on one row; the whole row (a label) is the 44 px tap target; a help line goes under the words */
+.field.field-tick { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 12px; row-gap: 2px; min-height: 44px; cursor: pointer; }
+.field.field-tick > input[type="checkbox"] { grid-column: 1; grid-row: 1; width: 22px; height: 22px; margin: 0; }
+.field.field-tick > .field-label { grid-column: 2; grid-row: 1; font-size: var(--fs); color: var(--text); font-weight: 400; }
+.field.field-tick > .help { grid-column: 2; }
+/* a heading right over a form keeps room from its first label ("Add an envelope" sat on "Category") */
+:is(h2, h3, h4) + :is(form, .form), :is(h2, h3, h4) + div:empty + :is(form, .form) { margin-top: 12px; }   /* an empty holder between (a question not asked yet): not drawn */
 /* money boxes: the currency sign inside the box (core/ui/dom.js moneyBox). Boxes are 16px because an iPhone zooms
    the whole page into a box with smaller text and does not zoom back out. */
 .money-in { position: relative; display: block; }

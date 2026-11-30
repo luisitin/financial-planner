@@ -74,3 +74,55 @@ test("item 2: rows that space their own children (chips, a form's buttons, a rec
     assert.doesNotMatch(m[1], /\.chips|\.form-actions|\.rec-actions/, `no rhythm rule reaches inside a gapped row: ${m[1].trim()}`);
   }
 });
+
+// ------------------------------------------------------------- item 3 (p2-form-kit-tick-and-heading, p4-score-checkbox-layout)
+import "../qa/fixtures/fake-dom.mjs";
+import { FakeElement } from "../qa/fixtures/fake-dom.mjs";
+const ui = await import("../core/ui/dom.js");
+const all = (el) => (el instanceof FakeElement ? el.all() : []);
+const boxOf = (f, name) => all(f).find((e) => ["INPUT", "TEXTAREA", "SELECT"].includes(e.tagName) && e.getAttribute("name") === name);
+const EXPENSE = [
+  { key: "name", label: "What is it", type: "text", required: true, help: "for example, rent" },
+  { key: "amount", label: "Amount", type: "money", required: true, min: 0, help: "what you pay each time, for example 1,200" },
+  { key: "essential", label: "I must pay this", type: "checkbox" },
+  { key: "note", label: "Note", type: "text", help: "e.g. paid by card" },
+];
+test("item 3: a tick box is drawn on its words' row, the whole label the tap target", () => {
+  const f = ui.form(EXPENSE, {}, () => {});
+  const lab = boxOf(f, "essential").closest("label");
+  assert.ok(lab.classList.contains("field") && lab.classList.contains("field-tick"), "label.field.field-tick");
+  assert.equal(lab.querySelector(".field-label").textContent, "I must pay this", "its words are in the same label");
+  // other boxes are not tick rows
+  assert.ok(!boxOf(f, "name").closest("label").classList.contains("field-tick"));
+  // the look: box then words on one row, 44 px tall, help under the words
+  const tick = rule(".field.field-tick");
+  assert.equal(tick.display, "grid");
+  assert.equal(tick["grid-template-columns"], "auto 1fr");
+  assert.equal(tick["min-height"], "44px");
+  assert.equal(rule('.field.field-tick > input[type="checkbox"]')["grid-column"], "1");
+  assert.equal(rule(".field.field-tick > .field-label")["grid-column"], "2");
+  assert.equal(rule(".field.field-tick > .help")["grid-column"], "2");
+});
+test("item 3: an example hint shows under a box that opens empty, decided when the form is drawn, never while typing", () => {
+  const helpOf = (f, k) => boxOf(f, k).closest("label").querySelector(".help");
+  const empty = ui.form(EXPENSE, {}, () => {});
+  assert.equal(helpOf(empty, "name").hidden, false, "a new expense: \"for example, rent\" is shown");
+  assert.equal(helpOf(empty, "note").hidden, false);
+  const edit = ui.form(EXPENSE, { name: "Eating out", amount: 350, note: "" }, () => {});
+  assert.equal(helpOf(edit, "name").hidden, true, "editing Eating out: the rent example is not shown");
+  assert.equal(helpOf(edit, "amount").hidden, false, "a help that says what to type, with an example at its end, stays");
+  // never while typing: a line that went at the first letter moved every box under it up 23 px under the thumb (review P7)
+  const box = boxOf(empty, "name");
+  box.value = "R"; box.dispatch("input"); box.dispatch("change");
+  assert.equal(helpOf(empty, "name").hidden, false, "typing in a new expense's name: the example stays, nothing moves");
+  box.value = ""; box.dispatch("input"); box.dispatch("change");
+  assert.equal(helpOf(empty, "name").hidden, false);
+  assert.equal(ui.isExample("for example, rent"), true);
+  assert.equal(ui.isExample("e.g. 5.5% on the offer"), true);
+  assert.equal(ui.isExample("what you pay each time, for example 1,200"), false);
+  assert.equal(ui.isExample(null), false);
+});
+test("item 3: a heading right over a form keeps 12 px from the form's first label", () => {
+  assert.match(ruleWith(":is(h2, h3, h4) + :is(form, .form)") ?? "", /margin-top: 12px/);
+  assert.ok(css.includes(":is(h2, h3, h4) + div:empty + :is(form, .form)"), "an empty question holder between is skipped (Income's Add an income)");
+});
