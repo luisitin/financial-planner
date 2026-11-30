@@ -1,0 +1,161 @@
+From c98a1fa Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 05:34:12 +0000
+Subject: [PATCH 16/21] Sharing costs: a title for every household, a status on
+ every row
+
+Title "Sharing costs"; "4 more numbers" says "what each keeps", "Bills split
+with others" says "none yet" (ue-e2 item 10, p2-shared-costs-title).
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                  | 1 +
+ docs/MODULE_CATALOG.md                        | 2 +-
+ modules/cashflow/shared-costs/README.md       | 7 ++++++-
+ modules/cashflow/shared-costs/module.js       | 2 +-
+ modules/cashflow/shared-costs/module.test.mjs | 6 +++---
+ modules/cashflow/shared-costs/view.js         | 6 +++---
+ tests/ue-e2-month-c.test.mjs                  | 9 +++++++++
+ 7 files changed, 24 insertions(+), 9 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 17059c2..eb161dd 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] "Sharing costs as a couple" is now "Sharing costs" (one adult saw a couple's title over a page for friends and roommates), and every quiet row says what it holds: "4 more numbers · what each keeps", "Bills split with others · none yet".
+ - [design:claude-b] Irregular expenses lets you add a cost right there: What is it, How much, How often (Once a year · Every three months · One time) and when it is due; "Added Car insurance: $1,200 once a year, $100 a month to set aside." with Undo, instead of sending you to Expenses with no way back.
+ - [design:claude-b] The empty Forecast, Where the money goes and Income statement speak of "what your bank shows" and "a file from your bank" instead of "transactions" (Forecast names typed bills first).
+ - [design:claude-b] Subscriptions says "Your subscriptions cost $1,236 a year." (the invented family with a bank file), rows read "$39 every month · next Dec 12 · from your bank" with no "typed" pill, and "Not a subscription" is a quiet link under the row; with nothing yet the filled way is "Type a subscription" and "Import a bank file" the outlined second; Budget says "from your bank files", not "from your transactions".
+diff --git a/docs/MODULE_CATALOG.md b/docs/MODULE_CATALOG.md
+index 984b74c..3159076 100644
+--- a/docs/MODULE_CATALOG.md
++++ b/docs/MODULE_CATALOG.md
+@@ -55,7 +55,7 @@ When starting a planned page, copy `modules/_template`, then read the seed proje
+ | `cashflow/income-statement` | Income statement | usable | 3 | What came in, what went out and what you kept, month by month, from your real transactions. | Firefly reports |
+ | `cashflow/budget` | Budget | usable | 4 | An envelope for each kind of spending: what is spent so far this month, what is left, and whether the pace is right; once this month's bank lines are in, how much is safe to spend this week. | Actual loot-core; PocketGuard "In My Pocket", Simplifi's spending plan (safe to spend) |
+ | `cashflow/budget-percent` | Budget (50/30/20) | usable | 4 | Splits what you take home after tax into needs, wants and savings, against the 50/30/20 rule or your own split. | - |
+-| `cashflow/shared-costs` | Sharing costs as a couple | usable | 4 | How two people who share costs split them: by what each takes home, half each or your own split, and what each keeps for themselves. | National Bank of Canada "Sharing expenses as a couple" (2023); Splitwise help "Split by %" |
++| `cashflow/shared-costs` | Sharing costs | usable | 4 | How two people who share costs split them: by what each takes home, half each or your own split, and what each keeps for themselves. | National Bank of Canada "Sharing expenses as a couple" (2023); Splitwise help "Split by %" |
+ | `cashflow/recurring` | Bills and regular payments | usable | 4 | The payments that come back every week, month or year, when the next one is due, and which look missed. | Actual schedules |
+ | `cashflow/forecast` | Cash-flow forecast | usable | 4 | Where your everyday cash is heading over the next three months, day by day, and whether a shortfall is coming. | Actual |
+ | `cashflow/sinking-funds` | Irregular expenses | usable | 4 | Yearly and one-time costs turned into a monthly amount to set aside so the money is there when the bill lands. | - |
+diff --git a/modules/cashflow/shared-costs/README.md b/modules/cashflow/shared-costs/README.md
+index b589bdd..e75649f 100644
+--- a/modules/cashflow/shared-costs/README.md
++++ b/modules/cashflow/shared-costs/README.md
+@@ -1,4 +1,4 @@
+-# Sharing costs as a couple  (`cashflow/shared-costs`)
++# Sharing costs  (`cashflow/shared-costs`)
+ 
+ **Status:** usable (gap design #22, built 2026-11-13; bills split with others, gap list next 60 item 17, built 2026-11-16)
+ **Purpose:** How two people who share costs split them: by what each takes home, half each or your own split, and what
+@@ -292,3 +292,8 @@ the calendar ("2024-02-30" or "2026-13-40" in a hand-edited plan shows no day).
+ - More than two adults sharing (roommates, a parent living with you): each adult's share by income.
+ - A joint account: what each should move into it each payday.
+ - Settling up from the bank files: who paid what this month, matched to the bills here.
++
++## Title and statuses (ue-e2 item 10, p2-shared-costs-title, 2026-11-30)
++The page is titled "Sharing costs" (was "Sharing costs as a couple": one adult saw a couple's title over a page for friends
++and roommates). Every quiet row says what it holds: "4 more numbers / what each keeps", "Bills split with others / none yet"
++(or its open payments). compute.js' not-ready head "Sharing costs as a couple" is a compute output and was left as it is.
+diff --git a/modules/cashflow/shared-costs/module.js b/modules/cashflow/shared-costs/module.js
+index 5cfb49f..5a11fc6 100644
+--- a/modules/cashflow/shared-costs/module.js
++++ b/modules/cashflow/shared-costs/module.js
+@@ -7,7 +7,7 @@ import { render } from "./view.js";
+ export default {
+   id: "shared-costs",
+   group: "cashflow",
+-  title: "Sharing costs as a couple",
++  title: "Sharing costs",
+   icon: "💵",
+   order: 60,
+   version: 1,
+diff --git a/modules/cashflow/shared-costs/module.test.mjs b/modules/cashflow/shared-costs/module.test.mjs
+index 45eb1e7..ecf9594 100644
+--- a/modules/cashflow/shared-costs/module.test.mjs
++++ b/modules/cashflow/shared-costs/module.test.mjs
+@@ -281,7 +281,7 @@ test("gap #22, page: the answer, its sentence and three chips; costs, what each
+   assert.match(first, /Splitting by income: Ana puts in \$2,340 a month, Bo \$1,560\. That is 60% and 40%, the same shares as your income\./);
+   assert.deepEqual(chips(r.root).map((b) => [textOf(b), b.getAttribute("aria-pressed")]), [["By income", "true"], ["Half each", "false"], ["Our own split", "false"]]);
+   assert.deepEqual(partsOf(r.root).map((x) => [x.dataset.part, x.dataset.kind, textOf(x.querySelector(".fold-title")), textOf(x.querySelector(".fold-status")), x.hasAttribute("open")]),
+-    [["keeps", "more", "4 more numbers", "", false], ["costs", "own", "Which costs are shared", "all 3 shared", false], ["bills", "own", "Bills split with others", "", false], ["how", "how", "How this is worked out", "5 steps", false]]);
++    [["keeps", "more", "4 more numbers", "what each keeps", false], ["costs", "own", "Which costs are shared", "all 3 shared", false], ["bills", "own", "Bills split with others", "none yet", false], ["how", "how", "How this is worked out", "5 steps", false]]);
+   assert.ok(!/Rent|Uncheck|takes home|brings in \$|National Bank/.test(first), "the costs, what each keeps and the working are inside their parts");
+   assert.match(first, /More on this How much of your take-home goes to needs, wants and savings\?/);
+   assert.equal(filled(r.root).length, 0, "no filled button on the first view: the chips are the action");
+@@ -396,7 +396,7 @@ test("gap #22, page: one adult, no costs and no pay say what to do first", async
+   const s = await pageOf(one);
+   // the page is about bills split with others (a single person with roommates splits bills): its hero, one filled "Add a
+   // bill", adding a partner a quiet link, then the one quiet row (w1 fix P1: it used to say the page was not for them)
+-  assert.equal(outside(s.root).trim(), "Split a bill with friends or roommates Add each bill you share, and this works out who owes whom. Add a bill Sharing costs with a partner? Add them on People Bills split with others ›");
++  assert.equal(outside(s.root).trim(), "Split a bill with friends or roommates Add each bill you share, and this works out who owes whom. Add a bill Sharing costs with a partner? Add them on People Bills split with others none yet ›");   // every row has a status (ue-e2 item 10)
+   assert.deepEqual(partsOf(s.root).map((x) => [x.dataset.part, x.hasAttribute("open")]), [["bills", false]]);
+   assert.deepEqual(filled(s.root).map((b) => textOf(b)), ["Add a bill"]);
+   assert.equal(s.root.querySelectorAll("a").find((a) => textOf(a) === "Add them on People")?.getAttribute("href"), "#/household/people");
+@@ -707,7 +707,7 @@ test("split #17, page: one quiet row, shut; inside, what it is for and the add f
+   const a = await drawSplit(youCouple());
+   const root = a.draw();
+   const part = billsEl(root);
+-  assert.deepEqual([textOf(part.querySelector(".fold-title")), textOf(part.querySelector(".fold-status")), part.hasAttribute("open"), part.dataset.kind], ["Bills split with others", "", false, "own"]);
++  assert.deepEqual([textOf(part.querySelector(".fold-title")), textOf(part.querySelector(".fold-status")), part.hasAttribute("open"), part.dataset.kind], ["Bills split with others", "none yet", false, "own"]);
+   assert.ok(!/roommates/.test(outside(root)), "what it is for is inside the row");
+   const t = textOf(part);
+   assert.match(t, /For costs you share with roommates, friends or on a trip: add each bill, and this works out who owes whom\./);
+diff --git a/modules/cashflow/shared-costs/view.js b/modules/cashflow/shared-costs/view.js
+index 601cb44..ff0881b 100644
+--- a/modules/cashflow/shared-costs/view.js
++++ b/modules/cashflow/shared-costs/view.js
+@@ -1,4 +1,4 @@
+-// modules/cashflow/shared-costs/view.js -- DOM only. Sharing costs as a couple (gap design #22), simple first
++// modules/cashflow/shared-costs/view.js -- DOM only. Sharing costs (titled "Sharing costs as a couple" until ue-e2) (gap design #22), simple first
+ // (docs/OPTIONAL.md): the answer (what each puts in a month) and one sentence, three chips for how to split, then one card
+ // of quiet rows: which costs are shared (checkboxes, all checked by default), bills split with others (gap list next 60,
+ // item 17: roommates, friends, a trip; who owes whom, fewest payments, Mark as settled), what each keeps for themselves,
+@@ -152,7 +152,7 @@ export function render(root, ctx) {
+   // the figures the part adds to the first view: what each takes home (or brings in) and what is left for each, two a person
+   // (each one's part is in the answer already); "4 more numbers" for a couple (integ2 check round 2: it said 2, the people)
+   const keepsPart = known && {
+-    id: "keeps", kind: "more", n: 2 * d.people.length, noun: "numbers", one: "number",
++    id: "keeps", kind: "more", n: 2 * d.people.length, noun: "numbers", one: "number", says: "what each keeps",   // a status on every row (p2-shared-costs-title)
+     body: () => ui.h("ul", { class: "records" }, d.people.map((p, i) => {
+       const n = i === 0 ? nA : nB, left = p.keeps;
+       const gets = d.basis === "take-home" ? `${NameIn(n)} ${verbFor(n, "takes", "take")} home` : `${NameIn(n)} ${verbFor(n, "brings", "bring")} in`;
+@@ -340,7 +340,7 @@ function billsPart(ctx, saved, { intro = true } = {}) {
+   };
+   return {
+     spec: {
+-      id: "bills", kind: "own", title: "Bills split with others", says: statusWords(s, name, cash), fix: s.fix,
++      id: "bills", kind: "own", title: "Bills split with others", says: statusWords(s, name, cash) || "none yet", fix: s.fix,
+       open: saved?.at === "bills" || undefined, holds: ["what", "amount", "among", "others", "paidBy", "on", "split"], body,
+     },
+     startAdd,
+diff --git a/tests/ue-e2-month-c.test.mjs b/tests/ue-e2-month-c.test.mjs
+index 609f3e3..788b66b 100644
+--- a/tests/ue-e2-month-c.test.mjs
++++ b/tests/ue-e2-month-c.test.mjs
+@@ -41,6 +41,15 @@ test("Subscriptions (10c): the headline is a sentence; no 'typed' pill; found ro
+   assert.ok(t.includes("Change Spotify on Expenses"), "names the one typed line");
+ });
+ 
++// ---------------------------------------------------------------- 10e. Sharing costs: the title fits one adult too; every row has a status
++test("Sharing costs (10e): titled 'Sharing costs'; the quiet rows say 'what each keeps' and 'none yet'", async () => {
++  const { default: m } = await import("../modules/cashflow/shared-costs/module.js");
++  assert.equal(m.title, "Sharing costs");
++  const r = await renderPage(url("shared-costs"), emptyPlan(), "2026-11-16");
++  const st = r.root.all().filter((e) => e.tagName === "DETAILS" && e.dataset?.part === "bills").map((d) => textOf(d.querySelector(".fold-status")));
++  assert.deepEqual(st, ["none yet"]);
++});
++
+ // ---------------------------------------------------------------- 10d. Irregular expenses: add one here, not on Expenses
+ test("Irregular expenses (10d): the empty page holds its own add form (chips for how often); Add it writes one expense and says what it set aside, with Undo", async () => {
+   const { costFrom, addedWords, ADD_PERIODS } = await import("../modules/cashflow/sinking-funds/view.js");
+-- 
+2.43.0
+

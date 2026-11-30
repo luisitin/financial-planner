@@ -1,0 +1,76 @@
+From 18856ef Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 05:39:14 +0000
+Subject: [PATCH 19/21] Paycheck: the shares of pay as percents
+
+With amounts hidden the per-$100 line read only dots; as percents it still says
+something and shows no amount (ue-e2 look pass).
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                      | 1 +
+ modules/cashflow/paycheck/view.js | 7 ++++++-
+ tests/ue-e2-month-c.test.mjs      | 8 ++++++++
+ 3 files changed, 15 insertions(+), 1 deletion(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 75653bb..956a86c 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Paycheck says its shares as percents ("Of your pay, 18% goes in tax, 7% into savings, and 75% reaches your account."), so the line still says something with amounts hidden (it read "Of every $••• of pay: $••• goes in tax").
+ - [design:claude-b] No more pop-ups on your month's pages: "Not regular" on Bills, "Not a subscription" and Sharing costs' Remove and "Mark as settled" act at once and say so in a green line with an Undo ("Ironworks Gym taken off this list and off Bills and regular payments." for the invented family with a bank file).
+ - [design:claude-b] Budget's choice of method is the row "How I budget · Envelopes" (it said "Set my own numbers" and held no numbers); Irregular expenses names its right-hand figures with a small "to set aside" over the column instead of the sentence "Right column: ...".
+ - [design:claude-b] "Sharing costs as a couple" is now "Sharing costs" (one adult saw a couple's title over a page for friends and roommates), and every quiet row says what it holds: "4 more numbers · what each keeps", "Bills split with others · none yet".
+diff --git a/modules/cashflow/paycheck/view.js b/modules/cashflow/paycheck/view.js
+index 9dc423a..7813c94 100644
+--- a/modules/cashflow/paycheck/view.js
++++ b/modules/cashflow/paycheck/view.js
+@@ -42,6 +42,9 @@ export const takenWords = (tax, other, money) => `tax ${money(tax)}${other >= 0.
+ /** Two or more earners on joint W-4s with Step 2 empty and no typed federal tax: each employer may take too little. */
+ export const twoJobsW4 = (d) => (d.people ?? []).filter((x) => x.federal.from === "estimate" && x.federal.w4.status === "married_joint" && !x.federal.w4.step2).length > 1;
+ 
++/** "Of your pay, 18% goes in tax, 7% into savings, and 75% reaches your account." (the per-$100 shares, as percents) */
++export const sharesWords = (sh) => `Of your pay, ${sh.taxes}% goes in tax${sh.saved ? `, ${sh.saved}% into savings` : ""}${sh.benefits ? `, ${sh.benefits}% to benefits` : ""}, and ${sh.net}% reaches your account.`;
++
+ export function render(page, ctx) {
+   const { ui, fmt, plan, store } = ctx;
+   const cur = plan.meta.currency;
+@@ -117,7 +120,9 @@ export function render(page, ctx) {
+       ui.h("li", {}, ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, "Pay")), ui.h("span", { class: "st amount" }, money(p.gross))),
+       ui.h("li", {}, ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, "Taken out"), other >= 0.5 ? ui.h("div", { class: "d" }, takenWords(tax, other, money)) : null), ui.h("span", { class: "st amount" }, money(taken))),
+       ui.h("li", {}, ui.h("span", { class: "body" }, ui.h("div", { class: "t", style: { fontWeight: "700" } }, "Take-home")), ui.h("span", { class: "st amount", style: { fontWeight: "700" } }, money(p.net)))),
+-    ui.h("p", { class: "pc-say" }, `Of every $100 of pay: $${p.shares.taxes} goes in tax${p.shares.saved ? `, $${p.shares.saved} into savings` : ""}${p.shares.benefits ? `, $${p.shares.benefits} to benefits` : ""}, and $${p.shares.net} reaches your account.`));
++    // in shares, not dollars: "Hide amounts" masks every "$" figure, and "Of every $••• of pay: $••• goes in tax" said
++    // nothing (ue-e2 look pass, 2026-11-30); a share shows no amount
++    ui.h("p", { class: "pc-say" }, sharesWords(p.shares)));
+     root.append(card);
+     // the W-4 and the deductions
+     const s = plan.whatIfs?.paycheck?.[p.id] ?? {};
+diff --git a/tests/ue-e2-month-c.test.mjs b/tests/ue-e2-month-c.test.mjs
+index 5869918..89ccb0f 100644
+--- a/tests/ue-e2-month-c.test.mjs
++++ b/tests/ue-e2-month-c.test.mjs
+@@ -60,6 +60,14 @@ test("Removals (11): Not a subscription hides at once with no pop-up; the green
+   assert.ok(ui.undoable, "the kit's undoable carries the Undo");
+ });
+ 
++// ---------------------------------------------------------------- look pass: Paycheck's shares read with amounts hidden
++test("Paycheck (look pass): the shares of pay are percents, so they still say something when amounts are hidden", async () => {
++  const { sharesWords } = await import("../modules/cashflow/paycheck/view.js");
++  assert.equal(sharesWords({ taxes: 18, saved: 7, benefits: 0, net: 75 }), "Of your pay, 18% goes in tax, 7% into savings, and 75% reaches your account.");
++  assert.equal(sharesWords({ taxes: 20, saved: 0, benefits: 3, net: 77 }), "Of your pay, 20% goes in tax, 3% to benefits, and 77% reaches your account.");
++  assert.ok(!/\$/.test(sharesWords({ taxes: 1, saved: 1, benefits: 1, net: 97 })));
++});
++
+ // ---------------------------------------------------------------- 10e. Sharing costs: the title fits one adult too; every row has a status
+ test("Sharing costs (10e): titled 'Sharing costs'; the quiet rows say 'what each keeps' and 'none yet'", async () => {
+   const { default: m } = await import("../modules/cashflow/shared-costs/module.js");
+-- 
+2.43.0
+

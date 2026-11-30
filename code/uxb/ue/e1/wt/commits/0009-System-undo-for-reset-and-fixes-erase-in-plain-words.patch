@@ -1,4 +1,4 @@
-From fc1f2fb Mon Sep 17 00:00:00 2001
+From 73d2fb1 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 00:04:02 +0000
 Subject: [PATCH 9/9] System: undo for reset and fixes; erase in plain words,
@@ -13,19 +13,19 @@ Agent: claude-b
 Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
- CHANGELOG.md                         |  1 +
- modules/system/assumptions/README.md |  3 ++
- modules/system/assumptions/view.js   |  8 +++--
- modules/system/backups/README.md     |  3 ++
- modules/system/diagnostics/README.md |  3 ++
- modules/system/diagnostics/view.js   | 10 +++---
- modules/system/settings/README.md    |  3 ++
- modules/system/settings/view.js      | 42 +++++++++++++++-------
- tests/ue-e1-remove-undo.test.mjs     | 53 ++++++++++++++++++++++++----
- 9 files changed, 100 insertions(+), 26 deletions(-)
+ CHANGELOG.md                         |   1 +
+ modules/system/assumptions/README.md |   3 +
+ modules/system/assumptions/view.js   |   8 +-
+ modules/system/backups/README.md     |   3 +
+ modules/system/diagnostics/README.md |   3 +
+ modules/system/diagnostics/view.js   |  11 +-
+ modules/system/settings/README.md    |   3 +
+ modules/system/settings/view.js      |  42 +++--
+ tests/ue-e1-remove-undo.test.mjs     | 257 +++++++++++++++++++++++++--
+ 9 files changed, 302 insertions(+), 29 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index d64b3e0..7d11fd0 100644
+index 4166bd5..31d4025 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
@@ -35,7 +35,7 @@ index d64b3e0..7d11fd0 100644
 +- [design:claude-b] System: Reset to defaults and a Diagnostics fix happen at once with an Undo; Settings' red "Erase the copy on this device" is now "Erase my plan from this phone", moved away from Download under its own small "Start over" heading, and its question says plainly that it cannot be brought back. Restoring a copy keeps its question, in plain words.
  - [design:claude-b] Scenarios, Taxes and the AI sorter: a what-if, a sale, an HSA receipt goes at once with an Undo ("100 VTI removed from this year's sales."); Use age N on Goal seek and File / File all on the AI sorter happen at once, said in green with an Undo that also puts the AI's answers back.
  - [design:claude-b] Retirement: a pension or an annuity goes at once with an Undo ("Lee's state pension removed."); Keep a way of drawing the years and Use this mix save at once with their Undo, and the green line says what else changes.
- - [design:claude-b] Career: shares, a grant, a deferred plan or a job offer goes at once with an Undo ("Northside job is removed."), and Use these (business costs from bank lines) writes at once with its Undo.
+ - [design:claude-b] Career: shares, a grant, a deferred plan or a job offer goes at once with an Undo ("Northside job removed."), and Use these (business costs from bank lines) writes at once with its Undo; a business expense's own Remove has its Undo too.
 diff --git a/modules/system/assumptions/README.md b/modules/system/assumptions/README.md
 index d84aa21..87b1f3b 100644
 --- a/modules/system/assumptions/README.md
@@ -86,7 +86,7 @@ index ee76504..6a6697d 100644
 +## Remove with Undo (usability batch ue, track e1, 2026-11-26)
 +"Put this copy back" keeps its question (a copy laid over the whole plan): its words already say what happens to the plan as it is now.
 diff --git a/modules/system/diagnostics/README.md b/modules/system/diagnostics/README.md
-index 68dad56..5b49dc8 100644
+index 68dad56..16edc00 100644
 --- a/modules/system/diagnostics/README.md
 +++ b/modules/system/diagnostics/README.md
 @@ -101,3 +101,6 @@ in one plan).
@@ -95,9 +95,9 @@ index 68dad56..5b49dc8 100644
    envelopes' categories against the category list.
 +
 +## Remove with Undo (usability batch ue, track e1, 2026-11-26)
-+A fix runs at once (no pop-up): "Fixed: 2 items changed." with one Undo ("Back as it was before the fix.").
++A fix runs at once (no pop-up): the green line names the fix and what it touched ("Give them labels: done, for Checking and Savings (2 items changed).") with one Undo ("Your plan is back as it was before the fix.").
 diff --git a/modules/system/diagnostics/view.js b/modules/system/diagnostics/view.js
-index 8d16a1b..204b20a 100644
+index 8d16a1b..c1af6b2 100644
 --- a/modules/system/diagnostics/view.js
 +++ b/modules/system/diagnostics/view.js
 @@ -19,7 +19,8 @@ export function render(page, ctx) {
@@ -106,11 +106,11 @@ index 8d16a1b..204b20a 100644
    page.append(root);
 -  if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
 +  // a fix carries its Undo and stays until the next change (no pop-up: ue-e1); other lines go after 4 seconds
-+  if (pending) { const said = typeof pending === "string" ? { text: pending } : pending; pending = null; const n = ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: (r) => { pending = ui.undoneWords(r, "Back as it was before the fix."); } } : {}); root.append(n); if (!said.undo) setTimeout(() => n.remove(), 4000); }
++  if (pending) { const said = typeof pending === "string" ? { text: pending } : pending; pending = null; const n = ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: (r) => { pending = ui.undoneWords(r, "Your plan is back as it was before the fix."); } } : {}); root.append(n); if (!said.undo) setTimeout(() => n.remove(), 4000); }
  
    const pill = (kind, text) => ui.h("span", { class: `pill ${kind}` }, text);
    const titleOf = (key) => modules?.get?.(key)?.title ?? key;
-@@ -55,9 +56,10 @@ export function render(page, ctx) {
+@@ -55,9 +56,11 @@ export function render(page, ctx) {
      x.names ? ui.h("div", { class: "rec-sub" }, x.names) : null,
      ui.h("div", { class: "rec-foot" }, ui.h("span", { class: "rec-actions" },
        x.fix ? ui.button(x.fix.label, () => {
@@ -119,13 +119,14 @@ index 8d16a1b..204b20a 100644
 -        store.update((q) => { const n = applyFix(q, x.key); pending = `Fixed: ${n === 1 ? "1 item" : `${n} items`} changed.`; });
 +        // at once, with an Undo (no pop-up: ue-e1): the green line says how many items it changed
 +        let text = "";
-+        const undo = ui.undoable(store, (q) => { const n = applyFix(q, x.key); text = `Fixed: ${n === 1 ? "1 item" : `${n} items`} changed.`; });
++        // the line names the fix and what it touched, not only a count (e1-P8)
++        const undo = ui.undoable(store, (q) => { const n = applyFix(q, x.key); text = `${x.fix.label}: done${x.names ? `, for ${x.names}` : ""} (${n === 1 ? "1 item" : `${n} items`} changed).`; });
 +        pending = undo ? { text, undo } : "Nothing needed changing.";
        }, { class: "small" }) : null,
        x.page ? open(x.page) : null))))));
    if (!(empty && !d.issues.length)) root.append(problems);
 diff --git a/modules/system/settings/README.md b/modules/system/settings/README.md
-index 4df3a56..7c672d5 100644
+index 4df3a56..bd38398 100644
 --- a/modules/system/settings/README.md
 +++ b/modules/system/settings/README.md
 @@ -197,3 +197,6 @@ key; the next draw is shut; read back from storage; Erase forgets it; a broken o
@@ -134,9 +135,9 @@ index 4df3a56..7c672d5 100644
  own folds (the page topics, Advanced) that the owner reviewed.
 +
 +## Remove with Undo (usability batch ue, track e1, 2026-11-26)
-+p13-erase-copy: "Erase the copy on this device" became "Erase my plan from this phone" ("Erase the pretend plan" in the sandbox), moved out of the row beside Download into a quiet row "Start over" at the end of Your data, whose status says "cannot be undone" (or "this phone only" with a computer). Its question stays, in plain words: "Erase your plan from this phone? Everything you typed here is deleted and cannot be brought back. Download a copy first if you may want it." Restoring from a file keeps its question too: "Replace your plan with the copy in plan-2026-11-01.json? Everything in your plan now (...) is replaced by what is in that file. You can undo it right after, on this page."
++p13-erase-copy: "Erase the copy on this device" became "Erase my plan from this phone" ("Erase the pretend plan" in the sandbox), moved out of the row beside Download into a quiet row "Start over" at the end of Your data, whose line says "Download a copy first: it cannot be brought back." (in the sandbox: "This erases only the pretend plan.", which says what goes before it reassures: e1-G3) (or "this phone only" with a computer). Its question stays, in plain words: "Erase your plan from this phone? Everything you typed here is deleted and cannot be brought back. Download a copy first if you may want it." Restoring from a file keeps its question too: "Replace your plan with the copy in plan-2026-11-01.json? Everything in your plan now (...) is replaced by what is in that file. You can undo it right after, on this page."
 diff --git a/modules/system/settings/view.js b/modules/system/settings/view.js
-index 4dc0c98..a0d2781 100644
+index 4dc0c98..7648fd1 100644
 --- a/modules/system/settings/view.js
 +++ b/modules/system/settings/view.js
 @@ -106,14 +106,26 @@ export function render(root, ctx) {
@@ -185,9 +186,9 @@ index 4dc0c98..a0d2781 100644
 +  // what the row says shut, its one line and its button: which plan goes, from where
 +  function eraseLabel() { return store.sandbox() ? "Erase the pretend plan" : "Erase my plan from this phone"; }
 +  function eraseLead() {
-+    return store.sandbox() ? "Your real plan is not touched."
++    return store.sandbox() ? "This erases only the pretend plan."
 +      : store.backend() === "server" ? "The plan on your computer stays as it is."
-+      : "Download a copy first: this cannot be undone.";
++      : "Download a copy first: it cannot be brought back.";
 +  }
 +
    if (pending?.card === "data") {
@@ -206,11 +207,63 @@ index 4dc0c98..a0d2781 100644
        pending = { card: "data", kind: "ok", text: `Restored from ${f.name}.`, undo: true };
        dispatchEvent(new Event("planner:erased"));   // typing kept for the plan being replaced goes with it (core/place.js forgetAll)
 diff --git a/tests/ue-e1-remove-undo.test.mjs b/tests/ue-e1-remove-undo.test.mjs
-index 40879a7..b7fbf15 100644
+index 40879a7..e112dd0 100644
 --- a/tests/ue-e1-remove-undo.test.mjs
 +++ b/tests/ue-e1-remove-undo.test.mjs
-@@ -65,11 +65,12 @@ test("removeWithUndo: a later change to the same thing is kept, and the words af
+@@ -63,24 +63,76 @@ test("removeWithUndo: a later change to the same thing is kept, and the words af
+   assert.equal(st.get().goals[0].target, 20000);
+ });
  
++// e1-P2: a second removal on the same page keeps the first one's Undo; one Undo puts both back, newest first, once
++test("removeWithUndo: two removals in a row are one line and one Undo that puts both back (e1-P2)", () => {
++  const st = storeOf(goals()), before = strip(st.get());
++  const a = ui.removeWithUndo(st, (d) => { d.goals = d.goals.filter((g) => g.id !== "g1"); }, "Replace Bo's car");
++  const b = ui.removeWithUndo(st, (d) => { d.goals = d.goals.filter((g) => g.id !== "g3"); }, "New roof");
++  assert.equal(a.text, "Replace Bo's car removed.");
++  assert.equal(b.text, "Replace Bo's car and New roof removed.");
++  assert.equal(b.back, "Replace Bo's car and New roof are back.");
++  let heard = null;
++  b.opts((t) => { heard = t; }).undone(b.undo());
++  assert.equal(heard, "Replace Bo's car and New roof are back.");
++  assert.deepEqual(strip(st.get()), before, "both back, in their places");
++  assert.deepEqual(b.undo(), { done: 0, kept: 0 }, "once");
++  assert.deepEqual(a.undo(), { done: 0, kept: 0 }, "the first one's Undo was used by the second's");
++  // after that a removal starts a new run
++  const c = ui.removeWithUndo(st, (d) => { d.goals.pop(); }, "New roof");
++  assert.equal(c.text, "New roof removed.");
++});
++test("removeWithUndo: the page's own words keep their shape when a second removal takes the first along (e1-P1, e1-P2)", () => {
++  const st = storeOf(goals()), before = strip(st.get());
++  ui.removeWithUndo(st, (d) => { d.goals = d.goals.filter((g) => g.id !== "g1"); }, "visa-nov.csv", { text: "Removed the 2 transactions from visa-nov.csv." });
++  const b = ui.removeWithUndo(st, (d) => { d.goals = d.goals.filter((g) => g.id !== "g2"); }, "checking-oct.csv", { text: "Removed the 3 transactions from checking-oct.csv." });
++  assert.equal(b.text, "Removed the 3 transactions from checking-oct.csv. Undo also puts back visa-nov.csv.");
++  b.undo();
++  assert.deepEqual(strip(st.get()), before);
++});
++test("removeWithUndo: another store (another page's plan) never takes an earlier removal along", () => {
++  const s1 = storeOf(goals()), s2 = storeOf(goals());
++  ui.removeWithUndo(s1, (d) => { d.goals.shift(); }, "Replace Bo's car");
++  const b = ui.removeWithUndo(s2, (d) => { d.goals.shift(); }, "Replace Bo's car");
++  assert.equal(b.text, "Replace Bo's car removed.");
++  b.undo();
++  assert.equal(s1.get().goals.length, 2, "the first store keeps its removal");
++});
++test("atRow: the line takes the row's place in the list (clamped); no line, the rows as they were; the words after an Undo carry the place (e1-P6)", () => {
++  const rows = ["a", "b", "c"].map((t) => ui.h("li", {}, t));
++  const line = ui.notice("ok", "b removed.");
++  const out = ui.atRow(rows, line, 1);
++  assert.deepEqual(out.map((e) => textOf(e)), ["a", "b removed.", "b", "c"]);
++  assert.ok(out[1].classList.contains("row-line"));
++  assert.equal(ui.atRow(rows, line, 9).length, 4);
++  assert.equal(textOf(ui.atRow(rows, line, 9)[3]), "b removed.");
++  assert.equal(ui.atRow(rows, null, 1), rows);
++  const st = storeOf(goals());
++  const gone = ui.removeWithUndo(st, (d) => { d.goals.splice(1, 1); }, "Trip to the lake", { at: { list: "goals", index: 1 } });
++  let heard = null;
++  gone.opts((t, at) => { heard = { t, at }; }).undone(gone.undo());
++  assert.deepEqual(heard, { t: "Trip to the lake is back.", at: { list: "goals", index: 1 } });
++});
++
  // ---- (2) every converted page -------------------------------------------------------------------------------------------
  FakeElement.prototype.reset ??= function () {};
 +FakeElement.prototype.getBoundingClientRect ??= function () { return { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 }; };
@@ -223,16 +276,21 @@ index 40879a7..b7fbf15 100644
    const st = { plan: migrate(structuredClone(plan0)) };
    const asked = [];
    const store = { get: () => st.plan, update: (fn) => { const c = structuredClone(st.plan); fn(c); st.plan = c; }, backend: () => backend, sandbox: () => true, syncState: () => ({ state: "local" }), replace() {}, eraseDevice() {} };
-@@ -80,7 +81,7 @@ export function live(page, plan0, { backend = "local", query = {} } = {}) {
+   const kit = { ...ui, confirm: (q) => { asked.push(q); return true; } };
+   const ai = { settings: async () => ({}), status: async () => "unreachable", models: async () => [], chat: async () => { throw new Error("no AI"); }, set() {}, planSummary: () => "" };
+   let V = null;
++  const route = { group: page.split("/")[0], id: page.split("/")[1], rest: [], query };   // one visit: the same route on every redraw, as the shell's
+   const draw = async () => {
      V ??= await import(new URL(`modules/${page}/view.js`, ROOT));
      const root = new FakeElement("main");
-     const ctx = { ui: kit, fmt: { ...fmt, today: () => T }, plan: st.plan, store, route: { group: page.split("/")[0], id: page.split("/")[1], rest: [], query }, modules: new Map(), go() {}, announce() {}, layer: () => () => {}, back: () => false, redraw() {},
+-    const ctx = { ui: kit, fmt: { ...fmt, today: () => T }, plan: st.plan, store, route: { group: page.split("/")[0], id: page.split("/")[1], rest: [], query }, modules: new Map(), go() {}, announce() {}, layer: () => () => {}, back: () => false, redraw() {},
 -      computeOf: () => null, computeRemote: async () => null, api: { base: () => "", ready: () => Promise.resolve(false), headers: () => ({}) }, ai, features: { enabled: () => true, set() {}, sourceOf: () => "default", overrides: {} },
++    const ctx = { ui: kit, fmt: { ...fmt, today: () => T }, plan: st.plan, store, route, modules: new Map(), go() {}, announce() {}, layer: () => () => {}, back: () => false, redraw() {},
 +      computeOf: () => null, computeRemote: async (k, params = {}) => (remote ? remote(st.plan, { today: T, ...params }) : null), api: { base: () => "", ready: () => Promise.resolve(false), headers: () => ({}) }, ai, features: { enabled: () => true, set() {}, sourceOf: () => "default", overrides: {} },
        view: { build: false }, live: { ai: false }, shown: () => true, isReady: () => true, guess: () => null, openSearch() {}, cameFrom: () => null, replace() {}, module: { group: page.split("/")[0], id: page.split("/")[1] } };
      await V.render(root, ctx);
      await new Promise((r) => setTimeout(r, 0));
-@@ -101,8 +102,8 @@ export const rowWith = (root, words) => root.all().find((e) => (e.getAttribute("
+@@ -101,8 +153,8 @@ export const rowWith = (root, words) => root.all().find((e) => (e.getAttribute("
   * One removal and its Undo on a page: open (taps, in order: { row: words } | { button: words } | fn(root)), tap `remove`,
   * then the green line that starts with `said` and its Undo. Returns what the test checks.
   */
@@ -243,7 +301,7 @@ index 40879a7..b7fbf15 100644
    const before = strip(L.st.plan);
    let root = await L.draw();
    for (const step of open) {
-@@ -110,6 +111,7 @@ export async function removeAndUndo({ page, plan, open = [], remove, said, back,
+@@ -110,6 +162,7 @@ export async function removeAndUndo({ page, plan, open = [], remove, said, back,
      assert.ok(el, `${page}: could not find ${JSON.stringify(step)} to open`);
      el.click();
      if (step.redraw) root = await L.draw();
@@ -251,7 +309,7 @@ index 40879a7..b7fbf15 100644
    }
    const b = typeof remove === "function" ? remove(root) : byText(root, remove);
    assert.ok(b, `${page}: no "${remove}" button`);
-@@ -120,7 +122,7 @@ export async function removeAndUndo({ page, plan, open = [], remove, said, back,
+@@ -120,7 +173,7 @@ export async function removeAndUndo({ page, plan, open = [], remove, said, back,
    root = await L.draw();
    const note = root.all().find((e) => e.classList.contains("notice") && e.classList.contains("ok") && (said instanceof RegExp ? said.test(textOf(e)) : textOf(e).startsWith(said)));
    assert.ok(note, `${page}: the green line "${said}" (saw: ${root.all().filter((e) => e.classList.contains("notice")).map(textOf).join(" | ")})`);
@@ -260,10 +318,53 @@ index 40879a7..b7fbf15 100644
    assert.ok(undo, `${page}: the green line has an Undo`);
    undo.click();
    assert.deepEqual(strip(L.st.plan), before, `${page}: the plan after Undo is the plan before`);
-@@ -166,14 +168,51 @@ export const CASES = [
+@@ -159,21 +212,205 @@ export const CASES = [
+   { page: "transactions/categories", plan: withCategory, open: [{ row: "Coffee" }], remove: "Remove Coffee", said: "Coffee removed. The 2 transactions that used it have no category now.", back: "Coffee is back, as before." },
+   { page: "transactions/categorize", plan: bank, remove: (root) => root.all().find((e) => e.tagName === "SELECT" && /Category for/.test(e.getAttribute("aria-label") ?? "")) && { click() { const s = root.all().find((e) => e.tagName === "SELECT" && /Category for/.test(e.getAttribute("aria-label") ?? "")); s.value = "groceries"; s.dispatch("change", { target: { value: "groceries" } }); } },
+     said: /^Filed under Groceries: \d+ transactions? from .+\. Every .+ from now on goes there too\./, back: "is back on the list to file, and the rule is gone." },
+-  { page: "transactions/import", plan: withImport, remove: "Undo", said: "Removed the 3 transactions from checking-oct.csv.", back: "checking-oct.csv is back, with its 3 transactions." },
+-  { page: "transactions/statements", plan: withStatement, backend: "server", remove: "Undo", said: "Removed the 3 transactions from checking-oct.csv.", back: "checking-oct.csv is back, with its 3 transactions." },
++  { page: "transactions/import", plan: withImport, remove: "Remove", said: "Removed the 3 transactions from checking-oct.csv.", back: "checking-oct.csv is back, with its 3 transactions." },
++  { page: "transactions/statements", plan: withStatement, backend: "server", remove: "Remove", said: "Removed the 3 transactions from checking-oct.csv.", back: "checking-oct.csv is back, with its 3 transactions." },
+   { page: "transactions/duplicates", plan: withCopy, remove: "Remove the copy", said: /^Removed the copy: Green Cart Grocery/, back: "The copy is back, as before." },
+   { page: "transactions/transfers", plan: withPair, remove: "Link", said: /^Linked: \$250\.00 from /, back: "Not linked, as before." },
    { page: "transactions/reconcile", plan: withCheck, remove: "Remove", said: /^Removed the check of .+'s statement from /, back: "statement is back." },
++  // e1-P5: Unlink has the same Undo as Link
++  { page: "transactions/transfers", plan: () => { const p = withPair(); for (const t of p.transactions) if (t.id === "tp-1" || t.id === "tp-2") { t.transferId = "tr-1"; t.category = "transfer"; } return p; }, remove: "Unlink", said: /^Unlinked: \$250\.00 from /, back: "Linked again: $250.00 from" },
  ];
  
++
++// e1-P1: two files on record; the row buttons are "Remove", never "Undo"; a second removal keeps the first one's Undo, and
++// the one Undo on the page brings both files back exactly; each line stands where its row stood
++const withTwo = (method) => () => {
++  const p = withImport();
++  p.imports.unshift({ id: "im0", at: "2026-11-20T10:00:00Z", accountId: p.transactions[3].accountId, fileName: "visa-nov.csv", added: 2, skipped: 0, ...(method ? { method } : {}) });
++  for (const t of p.transactions.slice(3, 5)) t.importId = "im0";
++  if (method) p.imports[1].method = method;
++  return p;
++};
++for (const [page, backend, method] of [["transactions/import", "local", null], ["transactions/statements", "server", "text"]]) test(`${page}: Remove on two files, then the one Undo, brings both back; no row button is called Undo (e1-P1, e1-P2)`, async () => {
++  const L = live(page, withTwo(method)(), { backend });
++  const before = strip(L.st.plan);
++  let root = await L.draw();
++  const removes = () => buttons(root).filter((b) => textOf(b) === "Remove");
++  assert.equal(buttons(root).filter((b) => textOf(b) === "Undo").length, 0);
++  assert.equal(removes().length, 2);
++  removes()[0].click();
++  root = await L.draw();
++  assert.equal(buttons(root).filter((b) => textOf(b) === "Undo").length, 1, "one Undo: the green line's");
++  const li = root.all().find((e) => e.tagName === "LI" && e.classList.contains("row-line"));
++  assert.ok(li && /^Removed the 2 transactions from visa-nov\.csv\./.test(textOf(li)), "the line stands where the row was, in the list");
++  removes()[0].click();
++  root = await L.draw();
++  const note = root.all().find((e) => e.classList.contains("notice") && e.classList.contains("ok"));
++  assert.match(textOf(note), /^Removed the 3 transactions from checking-oct\.csv\. Undo also puts back visa-nov\.csv\./);
++  assert.deepEqual(L.asked, []);
++  byText(root, "Undo").click();
++  assert.deepEqual(strip(L.st.plan), before, "both files and their lines are back");
++  root = await L.draw();
++  assert.match(textOf(root), /visa-nov\.csv and checking-oct\.csv are back\./);
++});
 +
 +// ---- (2b) the other groups -----------------------------------------------------------------------------------------------
 +import { investmentsPlan } from "../qa/fixtures/investments-plan.mjs";
@@ -277,7 +378,7 @@ index 40879a7..b7fbf15 100644
 +  { page: "insurance/policies", plan: withFam((p) => { p.insurance.policies = [{ id: "pol1", kind: "life", name: "Ana's term life", insuredId: "p-ana", coverage: 500000, premium: 32, premiumPeriod: "monthly" }]; }), open: [{ row: "Ana's term life" }], remove: "Remove Ana's term life", said: "Ana's term life removed.", back: "Ana's term life is back." },
 +  { page: "insurance/health", plan: withFam((p) => { p.insurance.health = { plans: [{ id: "hp1", name: "Family PPO", premiumMonthly: 600, deductible: 3000, oopMax: 8000 }] }; }), open: [{ row: "Family PPO" }], remove: "Remove Family PPO", said: "Family PPO removed.", back: "Family PPO is back." },
 +  { page: "goals/goals", plan: fam, open: [{ row: "Replace Bo's car" }], remove: "Remove Replace Bo's car", said: "Replace Bo's car removed.", back: "Replace Bo's car is back." },
-+  { page: "goals/prioritizer", plan: fam, remove: "Use these amounts", said: /^Monthly amounts set on \d+ goals?: /, undoLabel: "Put back my amounts", back: "Your own monthly amounts are back." },
++  { page: "goals/prioritizer", plan: fam, remove: "Use these amounts", said: /^Monthly amounts set on \d+ goals?: /, back: "Your own monthly amounts are back." },
 +  { page: "investments/holdings", plan: investmentsPlan, open: [{ row: "VTI" }], remove: "Remove this holding", said: /^VTI and its 2 lots removed from /, back: "VTI is back." },
 +  { page: "investments/tax-lots", plan: investmentsPlan, remove: (root) => root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Remove this lot"), said: /^Lot of VTI removed \(.+\)\. The shares stay on Holdings\./, back: "The lot of VTI is back." },
 +  { page: "investments/employer-stock", plan: withFam((p) => { p.equity = { symbol: "ACME", price: 40, grants: [{ id: "gr1", name: "2025 grant", kind: "rsu", shares: 400, vestStart: "2025-03-01", vestMonths: 48 }] }; }), remove: "Remove", said: "2025 grant removed (400 units).", back: "2025 grant is back." },
@@ -290,10 +391,123 @@ index 40879a7..b7fbf15 100644
 +  { page: "estate/gifting", plan: withFam((p) => { p.estate = { ...(p.estate ?? {}), gifts: [{ id: "gf1", to: "Cy", amount: 5000, year: 2026 }] }; }), open: [{ row: "Cy" }], remove: "Remove this gift", said: "The gift to Cy removed.", back: "The gift to Cy is back." },
 +  { page: "retirement/pensions", plan: investmentsPlan, open: [{ button: "Edit" }], remove: "Remove Lee's state pension", said: "Lee's state pension removed.", back: "Lee's state pension is back." },
 +  { page: "taxes/capital-gains", plan: investmentsPlan, open: [{ row: "100 VTI" }], remove: "Remove this sale", said: "100 VTI removed from this year's sales.", back: "100 VTI is back." },
-+  { page: "career/offer-compare", plan: withFam((p) => { p.whatIfs = { ...(p.whatIfs ?? {}), offers: { offers: [{ id: "o1", name: "Northside job", salary: 90000 }, { id: "o2", name: "Riverside job", salary: 95000 }] } }; }), remove: "Remove this offer", said: "Northside job is removed.", back: "Northside job is back." },
++  { page: "career/offer-compare", plan: withFam((p) => { p.whatIfs = { ...(p.whatIfs ?? {}), offers: { offers: [{ id: "o1", name: "Northside job", salary: 90000 }, { id: "o2", name: "Riverside job", salary: 95000 }] } }; }), remove: "Remove this offer", said: "Northside job removed.", back: "Northside job is back." },
++  // e1-P5: a business expense's own Remove, with its Undo, where its row stood
++  { page: "career/business", plan: withFam((p) => { p.whatIfs = { ...(p.whatIfs ?? {}), business: { revenue: 60000, expenses: [{ id: "bx1", category: "supplies", name: "Paper", amount: 600, period: "annual" }, { id: "bx2", category: "software", amount: 60, period: "monthly" }] } }; }),
++    remove: (root) => root.all().find((e) => e.tagName === "BUTTON" && /^Remove /.test(e.getAttribute("aria-label") ?? "")), said: /removed\./, back: "is back." },
 +  { page: "system/assumptions", plan: withFam((p) => { p.assumptions = { ...(p.assumptions ?? {}), inflation: 0.04 }; }), remove: "Reset to defaults", said: /^Every assumption is back to its default\./, back: "Your own assumptions are back, as before." },
 +);
 +import { EVENTS as LIFE } from "../modules/household/life-events/data/events.js";
++
++// ---- e1 fixes: where the line stands, the one Undo shape, the words ----------------------------------------------------
++const rowLineOf = (root) => root.all().find((e) => e.tagName === "LI" && e.classList.contains("row-line"));
++test("e1-P6: Tax lots, Employer stock, Reconcile, Job offers: the green line stands where the removed row stood, and the line after Undo there too", async () => {
++  const cases = [
++    { page: "investments/tax-lots", plan: investmentsPlan(), tap: (r) => buttons(r).filter((b) => textOf(b) === "Remove this lot")[1], inList: true },
++    { page: "investments/employer-stock", plan: withFam((p) => { p.equity = { symbol: "ACME", price: 40, grants: [{ id: "gr1", name: "2024 grant", kind: "rsu", shares: 200, vestStart: "2024-03-01", vestMonths: 48 }, { id: "gr2", name: "2025 grant", kind: "rsu", shares: 400, vestStart: "2025-03-01", vestMonths: 48 }] }; })(), tap: (r) => buttons(r).filter((b) => textOf(b) === "Remove")[0], inList: true },
++    { page: "transactions/reconcile", plan: (() => { const p = withCheck(); p.reconciliations.push({ ...p.reconciliations[0], id: "rc2", from: "2026-10-01", to: "2026-10-31", at: "2026-11-03" }); return p; })(), tap: (r) => buttons(r).filter((b) => textOf(b) === "Remove")[0], inList: true },
++    { page: "career/offer-compare", plan: withFam((p) => { p.whatIfs = { ...(p.whatIfs ?? {}), offers: { offers: [{ id: "o1", name: "Northside job", salary: 90000 }, { id: "o2", name: "Riverside job", salary: 95000 }] } }; })(), tap: (r) => byText(r, "Remove this offer"), inList: false },
++  ];
++  for (const c of cases) {
++    const L = live(c.page, c.plan), before = strip(L.st.plan);
++    let root = await L.draw();
++    c.tap(root).click();
++    root = await L.draw();
++    const note = root.all().find((e) => e.classList.contains("notice") && e.classList.contains("ok") && e.querySelectorAll("button").length);
++    assert.ok(note, `${c.page}: a green line with its Undo`);
++    if (c.inList) assert.ok(rowLineOf(root)?.querySelectorAll?.(".notice").includes?.(note) || rowLineOf(root)?.all?.().includes(note), `${c.page}: the line is in the list, where the row was`);
++    else { const cards = root.all().filter((e) => e.tagName === "DETAILS"); const i = root.all().indexOf(note); assert.ok(cards.some((d) => root.all().indexOf(d) < i), `${c.page}: the line is among the offers, not at the top`); }
++    byText(note, "Undo").click();
++    assert.deepEqual(strip(L.st.plan), before, `${c.page}: Undo puts the plan back`);
++    root = await L.draw();
++    if (c.inList) assert.match(textOf(rowLineOf(root) ?? { all: () => [] }), /is back\./, `${c.page}: the words after Undo stand where the row came back`);
++  }
++});
++test("e1-P6: Ledger: after a delete's Undo, the words that it is back stand right above the line in the list", async () => {
++  const L = live("transactions/ledger", bank()), before = strip(L.st.plan);
++  let root = await L.draw();
++  rowWith(root, "Green Cart Grocery").click();
++  await new Promise((r) => setTimeout(r, 0));
++  byText(root, "Delete this transaction").click();
++  root = await L.draw();
++  byText(root, "Undo").click();
++  assert.deepEqual(strip(L.st.plan), before);
++  root = await L.draw();
++  const li = rowLineOf(root);
++  assert.ok(li && textOf(li) === "Green Cart Grocery is back.", "the line stands in the list");
++  const next = li.parentNode.childNodes[li.parentNode.childNodes.indexOf(li) + 1];
++  assert.match(textOf(next), /Green Cart Grocery/, "right above the line that came back");
++  await new Promise((r) => setTimeout(r, 750));   // the ledger ignores a row tap just after a change (committedAt)
++});
++test("e1-P2: Contacts: two removals in a row, one line names both and one Undo brings both back", async () => {
++  const L = live("household/contacts", withFam((p) => { p.contacts = [{ id: "c1", role: "accountant", name: "Pat Example" }, { id: "c2", role: "lawyer", name: "Kim Sample" }]; })());
++  const before = strip(L.st.plan);
++  let root = await L.draw();
++  buttons(root).filter((b) => textOf(b) === "Remove")[0].click();
++  root = await L.draw();
++  buttons(root).filter((b) => textOf(b) === "Remove")[0].click();
++  root = await L.draw();
++  const notes = root.all().filter((e) => e.classList.contains("notice") && e.classList.contains("ok"));
++  assert.equal(notes.length, 1);
++  assert.match(textOf(notes[0]), /^Pat Example and Kim Sample removed\./);
++  byText(notes[0], "Undo").click();
++  assert.deepEqual(strip(L.st.plan), before);
++});
++test("e1-P3: People: a retirement age already passed is saved; Undo puts the plan back and the form again as typed, its cursor box Retirement age", async () => {
++  const L = live("household/people", fam()), before = strip(L.st.plan);
++  let root = await L.draw();
++  const bo = rowWith(root, "Bo");
++  assert.ok(bo, "Bo's row");
++  bo.click();
++  await new Promise((r) => setTimeout(r, 0));
++  const f = root.all().find((e) => e.tagName === "FORM");
++  const set = (name, v) => { const el = f.all().find((x) => x.getAttribute?.("name") === name); el.value = v; return el; };
++  set("name", "Bo Lee"); set("retirementAge", "35");
++  f.reset = () => {};
++  f.dispatch("submit");
++  assert.deepEqual(L.asked, [], "no pop-up");
++  assert.notDeepEqual(strip(L.st.plan), before, "saved at once");
++  root = await L.draw();
++  const note = root.all().find((e) => e.classList.contains("notice") && e.classList.contains("ok"));
++  assert.match(textOf(note), /so the plan counts Bo Lee as already retired\. If that is not so, tap Undo: the form comes back as you typed it\./);
++  const undo = note.querySelectorAll("button").find((b) => textOf(b) === "Undo");
++  assert.ok(undo?.classList.contains("notice-action"), "the kit's Undo, on its own line in the green line (e1-P7)");
++  undo.click();
++  assert.deepEqual(strip(L.st.plan), before, "the plan is back as it was");
++  root = await L.draw();
++  assert.match(textOf(root), /Not saved: the changes to Bo Lee are back in the form as you typed them\. Change the retirement age and save\./);
++  const f2 = root.all().find((e) => e.tagName === "FORM");
++  assert.ok(f2, "the form is open again");
++  assert.equal(f2.all().find((x) => x.getAttribute?.("name") === "name").value, "Bo Lee", "with what was typed");
++});
++test("e1-P4: Goal prioritizer: Use these amounts draws the kit's green line, its Undo inside it", async () => {
++  const L = live("goals/prioritizer", fam());
++  let root = await L.draw();
++  byText(root, "Use these amounts").click();
++  root = await L.draw();
++  const note = root.all().find((e) => e.classList.contains("notice") && e.classList.contains("ok"));
++  assert.ok(note.querySelectorAll("button").some((b) => textOf(b) === "Undo" && b.classList.contains("notice-action")));
++  assert.equal(byText(root, "Put back my amounts"), undefined);
++});
++test("e1-P8: the words: a typed name is never the subject of \"is back\"; which shares; the offer; the fix names what it touched", async () => {
++  const src = (p) => fs.readFileSync(new URL(`modules/${p}/view.js`, ROOT), "utf8");
++  assert.match(src("career/equity"), /The grant “\$\{g\.name\}”/);
++  assert.match(src("career/equity"), /shares bought \$\{shortDate\(e\.purchaseDate\)\}` : "The shares"\} removed\./);
++  assert.match(src("taxes/hsa-fsa"), /The receipt for \$\{r\.what\} is back\./);
++  assert.doesNotMatch(src("career/offer-compare"), /is removed\./);
++  assert.match(src("system/diagnostics"), /\$\{x\.fix\.label\}: done\$\{x\.names \? `, for \$\{x\.names\}` : ""\}/);
++  assert.doesNotMatch(src("system/settings"), /cannot be undone/);
++});
++test("e1-P10: Goals: with the last goal removed, its green line stands apart from the Add a goal heading", async () => {
++  const L = live("goals/goals", withFam((p) => { p.goals = [p.goals[0]]; })());
++  let root = await L.draw();
++  rowWith(root, (L.st.plan.goals[0].name)).click();
++  await new Promise((r) => setTimeout(r, 0));
++  byText(root, `Remove ${L.st.plan.goals[0].name}`).click();
++  root = await L.draw();
++  const note = root.all().find((e) => e.classList.contains("notice") && e.classList.contains("ok"));
++  assert.equal(note.parentNode.style.marginBottom, "16px");
++});
 +
  for (const c of CASES) test(`${c.page}: ${typeof c.remove === "string" ? c.remove : "the tap"} happens at once (no pop-up); its green line has an Undo that puts the plan back exactly`, async () => {
    await removeAndUndo({ ...c, plan: c.plan() });

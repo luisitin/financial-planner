@@ -1,7 +1,7 @@
 From b23c476 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 23:39:58 +0000
-Subject: [PATCH 4/6] Where the money goes answers in one sentence first
+Subject: [PATCH 04/21] Where the money goes answers in one sentence first
 
 "You spent $2,577 in October, $449 more than September." and the biggest
 kind under it; five kinds then "N more"; rows say share and change (in

@@ -1,4 +1,4 @@
-# Manifest (2026-11-30 04:18 UTC)
+# Manifest (2026-11-30 06:33 UTC)
 
 Shared branch tip when this was made: 6a1ff21; main: 6a1ff21
 
@@ -234,27 +234,42 @@ tree: 6e6d-752b-ec47-a114-f22b-81c5-b9c4-6776-2ab2-c5fa
 ### code/uxb/ue/e1/wt
 worktree: $SP/uxb/ue/e1/wt
 base (a commit on the shared branch): 6a1ff21
-head when packaged: fc1f2fb
+head when packaged: 73d2fb1
 commits above base: 9 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: fa5c-359d-f891-81d2-5819-f64d-c351-4903-5376-c076
-  fc1f2fb System: undo for reset and fixes; erase in plain words, apart
-  6a7cd30 Scenarios, Taxes, AI sorter: at once with Undo, no pop-up
-  88b023e Retirement: remove at once with Undo, no pop-up
-  75172d7 Career: remove at once with Undo, no pop-up
-  0ffee10 Estate: remove at once with Undo, no pop-up
-  6c728ec Household: remove at once with Undo, no pop-up
-  a0ea46d Investments: remove at once with Undo, no pop-up
-  a730983 Insurance and Goals: remove at once with Undo, no pop-up
-  6a46b45 Remove with Undo: one kit call, and the nine Transactions pages use it
+tree: bec7-0f69-a027-1cca-4535-5f28-d25f-ea48-e18a-648f
+  73d2fb1 System: undo for reset and fixes; erase in plain words, apart
+  15d232d Scenarios, Taxes, AI sorter: at once with Undo, no pop-up
+  d6e33b8 Retirement: remove at once with Undo, no pop-up
+  3155970 Career: remove at once with Undo, no pop-up
+  5a12d4d Estate: remove at once with Undo, no pop-up
+  59124be Household: remove at once with Undo, no pop-up
+  cf9632b Investments: remove at once with Undo, no pop-up
+  28231af Insurance and Goals: remove at once with Undo, no pop-up
+  a0a25b1 Remove with Undo: one kit call, and the nine Transactions pages use it
 
 ### code/uxb/ue/e2/wt
 worktree: $SP/uxb/ue/e2/wt
 base (a commit on the shared branch): 6a1ff21
-head when packaged: cf4de98
-commits above base: 6 (commits/*.patch, in order, git am -3)
+head when packaged: bf508e4
+commits above base: 21 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: ed88-b0f7-1c9c-06df-2954-c685-1bb2-4bc6-c46a-f5d3
+tree: 6a5a-1329-d275-06db-b01e-d67f-a7a5-fca5-1c70-5003
+  bf508e4 ud-d1 digest: read the renamed Sharing costs title back
+  f7b7bb0 Wording test: Subscriptions' year in its new places
+  18856ef Paycheck: the shares of pay as percents
+  4046fa9 Your month's removals act at once, with a green line and Undo
+  c667c04 Budget: How I budget; Irregular expenses: a label over the column
+  c98a1fa Sharing costs: a title for every household, a status on every row
+  94e2f64 Irregular expenses: add a cost in place
+  2b90bbf Empty Forecast, Spending and Income statement: no 'transactions'
+  a58fedd Subscriptions answers in a sentence; typing comes first when empty
+  3acd36b Bills: the bank fold holds only what needs a decision
+  98b09b8 One meaning of bills on Irregular expenses and Budget
+  3f947cb Forecast's first-view count: keep only the figure count over budget
+  fdfd318 Budget opens with the start from Expenses; "$55 over"
+  2cbf366 Income statement answers in one sentence; no flipping signs
+  95c5b0e Forecast leads with the verdict; one payday said once
   cf4de98 Paycheck: say health insurance, not health cover
   3061060 Budget (50/30/20) leads with the verdict; moving a bill has Undo
   b23c476 Where the money goes answers in one sentence first
@@ -265,10 +280,22 @@ tree: ed88-b0f7-1c9c-06df-2954-c685-1bb2-4bc6-c46a-f5d3
 ### code/uxb/ue/e3/wt
 worktree: $SP/uxb/ue/e3/wt
 base (a commit on the shared branch): 6a1ff21
-head when packaged: fd67891
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 2 (uncommitted.diff, on top, git apply --index)
-tree: 4a6f-fd49-c519-780c-b7bf-26c4-89d7-c995-410d-b670
+head when packaged: 3506cc8
+commits above base: 13 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 9956-2904-d699-2b68-ffb0-2be7-b39a-4fef-0861-5789
+  3506cc8 Renovation and Rent or buy: keep the pinned words, pin the rounded answer
+  1337e48 Renovation: shorter words for what the cost counts
+  7a67b68 Stored-digest tests: read e3's type names back, leave the redrawn Net worth page out
+  c9c87da Words: one list of type names, one meaning of today's money, rounded figures ahead
+  09c6674 Life insurance: two people short answer in two lines
+  80725b2 Home goal: an owner who moves is told what selling leaves
+  77e09c7 Your home: say what the year leaves out, label the figures ahead
+  5d1a318 A big purchase, Renovation: say what is missing instead of answering zeros
+  4702ac3 What you own, Accounts, Rental: Remove at once with Undo
+  bddbade Cash on hand: the answer once, the months to aim for in place
+  71564ca Cash on hand: money kept for a goal under its own line
+  4665529 What you own: no kind chosen for you, four boxes first
   fd67891 Net worth: the answer first, rows you tap, Remove with Undo
 
 ### code/w1/build-forms
@@ -459,9 +486,35 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/ue/e2/wt/commits/0004-Where-the-money-goes-answers-in-one-sentence-first.patch
 - code/uxb/ue/e2/wt/commits/0005-Budget-50-30-20-leads-with-the-verdict-moving-a-bill.patch
 - code/uxb/ue/e2/wt/commits/0006-Paycheck-say-health-insurance-not-health-cover.patch
+- code/uxb/ue/e2/wt/commits/0007-Forecast-leads-with-the-verdict-one-payday-said-once.patch
+- code/uxb/ue/e2/wt/commits/0008-Income-statement-answers-in-one-sentence-no-flipping.patch
+- code/uxb/ue/e2/wt/commits/0009-Budget-opens-with-the-start-from-Expenses-55-over.patch
+- code/uxb/ue/e2/wt/commits/0010-Forecast-s-first-view-count-keep-only-the-figure-cou.patch
+- code/uxb/ue/e2/wt/commits/0011-One-meaning-of-bills-on-Irregular-expenses-and-Budge.patch
+- code/uxb/ue/e2/wt/commits/0012-Bills-the-bank-fold-holds-only-what-needs-a-decision.patch
+- code/uxb/ue/e2/wt/commits/0013-Subscriptions-answers-in-a-sentence-typing-comes-fir.patch
+- code/uxb/ue/e2/wt/commits/0014-Empty-Forecast-Spending-and-Income-statement-no-tran.patch
+- code/uxb/ue/e2/wt/commits/0015-Irregular-expenses-add-a-cost-in-place.patch
+- code/uxb/ue/e2/wt/commits/0016-Sharing-costs-a-title-for-every-household-a-status-o.patch
+- code/uxb/ue/e2/wt/commits/0017-Budget-How-I-budget-Irregular-expenses-a-label-over-.patch
+- code/uxb/ue/e2/wt/commits/0018-Your-month-s-removals-act-at-once-with-a-green-line-.patch
+- code/uxb/ue/e2/wt/commits/0019-Paycheck-the-shares-of-pay-as-percents.patch
+- code/uxb/ue/e2/wt/commits/0020-Wording-test-Subscriptions-year-in-its-new-places.patch
+- code/uxb/ue/e2/wt/commits/0021-ud-d1-digest-read-the-renamed-Sharing-costs-title-ba.patch
 - code/uxb/ue/e3/wt/BASE.txt
 - code/uxb/ue/e3/wt/commits/0001-Net-worth-the-answer-first-rows-you-tap-Remove-with-.patch
-- code/uxb/ue/e3/wt/uncommitted.diff
+- code/uxb/ue/e3/wt/commits/0002-What-you-own-no-kind-chosen-for-you-four-boxes-first.patch
+- code/uxb/ue/e3/wt/commits/0003-Cash-on-hand-money-kept-for-a-goal-under-its-own-lin.patch
+- code/uxb/ue/e3/wt/commits/0004-Cash-on-hand-the-answer-once-the-months-to-aim-for-i.patch
+- code/uxb/ue/e3/wt/commits/0005-What-you-own-Accounts-Rental-Remove-at-once-with-Und.patch
+- code/uxb/ue/e3/wt/commits/0006-A-big-purchase-Renovation-say-what-is-missing-instea.patch
+- code/uxb/ue/e3/wt/commits/0007-Your-home-say-what-the-year-leaves-out-label-the-fig.patch
+- code/uxb/ue/e3/wt/commits/0008-Home-goal-an-owner-who-moves-is-told-what-selling-le.patch
+- code/uxb/ue/e3/wt/commits/0009-Life-insurance-two-people-short-answer-in-two-lines.patch
+- code/uxb/ue/e3/wt/commits/0010-Words-one-list-of-type-names-one-meaning-of-today-s-.patch
+- code/uxb/ue/e3/wt/commits/0011-Stored-digest-tests-read-e3-s-type-names-back-leave-.patch
+- code/uxb/ue/e3/wt/commits/0012-Renovation-shorter-words-for-what-the-cost-counts.patch
+- code/uxb/ue/e3/wt/commits/0013-Renovation-and-Rent-or-buy-keep-the-pinned-words-pin.patch
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
 - code/w1/build-place/BASE.txt
@@ -816,12 +869,15 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ud2/d1/recheck.md
 - sp/uxb/ue-args.json
 - sp/uxb/ue/e1/build.md
+- sp/uxb/ue/e1/critic-guard.md
+- sp/uxb/ue/e1/critic-person.md
 - sp/uxb/ue/e1/design-log.md
 - sp/uxb/ue/e1/design.md
 - sp/uxb/ue/e2/build.md
 - sp/uxb/ue/e2/design-log.md
 - sp/uxb/ue/e2/design.md
 - sp/uxb/ue/e3/build.md
+- sp/uxb/ue/e3/critic-person.md
 - sp/uxb/ue/e3/design-log.md
 - sp/uxb/ue/e3/design.md
 - sp/uxb/ue2-args.json

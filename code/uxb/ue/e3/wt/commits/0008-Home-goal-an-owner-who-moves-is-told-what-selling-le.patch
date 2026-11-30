@@ -1,0 +1,220 @@
+From 80725b2 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 05:19:21 +0000
+Subject: [PATCH 08/13] Home goal: an owner who moves is told what selling
+ leaves
+
+When the plan holds a home, the page is Your next home and says first what selling it
+would leave after its loan and selling costs (Your home's own figure), against the cash
+the next home needs. The figures below still count only savings, and say so. The
+lenders' two rules wait behind How this is worked out. No compute.js in the diff.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                        |  1 +
+ modules/goals/house/README.md       | 11 +++++++
+ modules/goals/house/module.test.mjs |  7 +++--
+ modules/goals/house/view.js         | 47 ++++++++++++++++++++++++++---
+ tests/first-view.known.json         |  2 +-
+ tests/ue-e3-home.test.mjs           | 32 ++++++++++++++++++++
+ 6 files changed, 91 insertions(+), 9 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index c11ffd4..32ddd2c 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] The home goal knows when you already own: for the invented family it is "Your next home" and says first "Selling your house would leave about $92,200 after its loan and the costs of selling: enough for the cash the example home needs at closing.", Your home's own figure, with the sums one tap away; the lenders' 28%/36% rules moved behind "How this is worked out".
+ - [design:claude-b] Your home says what its year of owning leaves out: "Not counted yet: property tax and home insurance. Add them ›" under the invented family's $20,153, and after typing $6,800 and $2,400 the green line says "Saved. A year of owning it is now $29,353."; the figures ahead say whose they are and are rounded ("$228,000 / yours, of a home worth about $451,000; $223,000 still owed", "In the dollars of that year"); the home's details open on four boxes instead of ten.
+ - [design:claude-b] A big purchase and Renovation no longer answer an empty plan with its zeros: no "$0 left over each month" and no green "Fits" line; one gray line says "Add your income, spending and accounts to see whether it fits. Add them ›". A month short with no goal to take from now says so in amber (an invented earner with $2,699 left each month pricing an $80,000 boat: "Needs $1,451 a month more than you have left.", where it said "Fits" in green).
+ - [design:claude-b] Removing a thing you own, a balance saved for a day on Accounts, or a rental no longer asks through a pop-up: it goes at once and a green line where it stood names it with an Undo ("Sofa removed." / "Sofa is back.").
+diff --git a/modules/goals/house/README.md b/modules/goals/house/README.md
+index 57cfc2f..3c6edf9 100644
+--- a/modules/goals/house/README.md
++++ b/modules/goals/house/README.md
+@@ -199,3 +199,14 @@ Fix round (c3 P12): while the figures are an example the card on top has two box
+ (needed) and "What you can save a month (optional)", and "Work it out" (a box that saved on leaving made the example "yours"
+ from a monthly figure alone). The income tile reads "An example home a month"; the "Put the home you have in mind in the
+ figures below" line waits until the example is gone.
++
++## An owner who moves (batch ue, track e3, 2026-11-30; review j2-F28)
++- When the plan holds a home (property/home compute is ready), the page is "Your next home" and leads with a card "Moving
++  house": "Selling your house would leave about $92,200 after its loan and the costs of selling: enough for the cash the
++  example home needs at closing." (the invented family: worth $380,000, $265,000 owed, $22,800 to sell). The figure is Your
++  home's own "You would keep" (`sale.net`: value less the mortgage, the selling costs and any tax on the gain), through
++  `movingFrom(plan, today)` in view.js (pure). The sale plus what is set aside is compared with `cash.total` in words.
++- compute is unchanged: the figures below (when you get there, the goal button) count only savings, and the card says so
++  ("The figures below count only your savings, not the sale."). The breakdown sits under "How the sale is counted".
++- The lenders' two rules (28% / 36%, with this household's amounts) moved into a shut "How this is worked out" part under
++  the income card; "Supports is not comfortable" stays in sight.
+diff --git a/modules/goals/house/module.test.mjs b/modules/goals/house/module.test.mjs
+index 6053644..36be364 100644
+--- a/modules/goals/house/module.test.mjs
++++ b/modules/goals/house/module.test.mjs
+@@ -315,7 +315,8 @@ test("C9 S11 (R17): Work it out with the boxes left empty saves no guess, and on
+   const a = await drawHouse(ohio());
+   // review 2026-11-26 (p5-empty-confident-answers): while the figures are an example the one price box above asks first and
+   // The figures waits shut
+-  assert.deepEqual(openParts(a.root), { figures: false }, "the price box above asks first; The figures waits one tap away");
++  // ue-e3 j2-F28: the lenders' two rules moved into a shut "How this is worked out" part (rules): it stays shut through a save
++  assert.deepEqual(openParts(a.root), { rules: false, figures: false }, "the price box above asks first; The figures waits one tap away");
+   boxOf(a.root, "rate").value = "";
+   boxOf(a.root, "price").closest("form").dispatch("submit");
+   assert.equal(a.saved.length, 1);
+@@ -324,11 +325,11 @@ test("C9 S11 (R17): Work it out with the boxes left empty saves no guess, and on
+   assert.equal(h.downShare, 0.2, "a box that showed a figure saves it");
+   assert.equal(a.saved[0].guesses, undefined, "no guess entry either");
+   const b = await drawHouse(a.saved[0]);
+-  assert.deepEqual(openParts(b.root), { figures: true }, "the part just saved stays open, no other moves");
++  assert.deepEqual(openParts(b.root), { rules: false, figures: true }, "the part just saved stays open, no other moves");
+   assert.equal(boxOf(b.root, "price").getAttribute("placeholder"), "250,000", "reopened: still empty and gray");
+   assert.match(b.textOf(b.root), /Saved\. A \$250,000 home: about \$\d/);
+   const c = await drawHouse(a.saved[0]);
+-  assert.deepEqual(openParts(c.root), { figures: false }, "the next visit opens on the answer, the figures folded");
++  assert.deepEqual(openParts(c.root), { rules: false, figures: false }, "the next visit opens on the answer, the figures folded");
+   // the person types a price: it is theirs, and the gray figure for it is gone
+   boxOf(c.root, "price").value = "300000";
+   boxOf(c.root, "price").closest("form").dispatch("submit");
+diff --git a/modules/goals/house/view.js b/modules/goals/house/view.js
+index 2da5256..204b827 100644
+--- a/modules/goals/house/view.js
++++ b/modules/goals/house/view.js
+@@ -6,7 +6,8 @@
+ // home's own figures (core/share-link.js); opened on any phone it fills this page for that visit, and only "Keep these"
+ // (asked first, with Undo) puts them in the plan.
+ import { compute, DEFAULTS, FRONT, BACK, guessedWords, previewText, placeOf, previewsOf } from "./compute.js";
+-import { parts, links } from "../../../core/ui/more.js";
++import { part, parts, links } from "../../../core/ui/more.js";
++import { compute as homeOf } from "../../property/home/compute.js";
+ import { defineShare, visitOf, sharedTop, shareBlock, visitGo, NO_LINK } from "../../../core/share-link.js";
+ 
+ /**
+@@ -14,6 +15,19 @@ import { defineShare, visitOf, sharedTop, shareBlock, visitGo, NO_LINK } from ".
+  * monthly saving or date (saved, monthly, targetDate stay on the phone they were typed on: `stays`). Ranges are the
+  * form's own; a price up to $100 million. Each figure's plain name is said after a share and before Keep.
+  */
++/**
++ * movingFrom(plan, today) -> what the home the household owns now would leave if sold, for an owner who moves (j2-F28):
++ * { name, value, owed, sellCosts, tax, net } from Your home's own "If you sold today" (property/home compute: the value, less
++ * the mortgage, the selling costs and any tax on the gain), or null when the plan holds no home. Pure; this page's answer
++ * (compute) counts only savings, and the page says so beside this figure.
++ */
++export function movingFrom(plan, today) {
++  let h = null;
++  try { h = homeOf(plan, { today }); } catch { h = null; }
++  if (!h?.ready || !h.sale) return null;
++  return { name: h.name, value: h.value, owed: h.owed, sellCosts: h.sale.costs ?? 0, tax: h.sale.tax ?? 0, net: h.sale.net };
++}
++
+ export const SHARE_SPEC = defineShare({ page: "goals/house", path: ["whatIfs", "house"], stays: ["saved", "monthly", "targetDate"], fields: [
+   { key: "price", as: "price", unit: "money", min: 0, max: 1e8, name: "the price" },
+   { key: "downShare", as: "down", unit: "percent", min: 0, max: 1, name: "the down payment" },
+@@ -78,20 +92,43 @@ export function render(page, ctx) {
+   const keepOpen = worked; worked = false;
+   const saved = !!plan.whatIfs?.house;
+ 
++  const move = movingFrom(plan, today);
++  const example = !saved && !d.fromGoal && !sv.live;
+   if (!saved) root.append(ui.h("section", { class: "card accent hero" },
+-    ui.h("h1", {}, "Saving for a home"),
+-    ui.h("p", { class: "lede" }, d.fromGoal
++    ui.h("h1", {}, move ? "Your next home" : "Saving for a home"),
++    ui.h("p", { class: "lede" }, move && !d.fromGoal ? "What your pay supports, what the next home costs a month, and the cash it takes. Leave a box empty and we count a typical figure." : d.fromGoal
+       ? `Your "${d.goal.name}" goal of ${fmt.money(d.goalTarget, cur)} buys a home of about ${money(x.price)}: ${pct(x.downShare)} down, closing costs and ${x.reserveMonths} months of payments kept in reserve. Change the figures below to try another home.`
+       : `How much home your income supports, what a home would cost a month, the cash you need at closing, and when you will have it. ${shown.size ? `Leave a box empty and we count the gray figure, what is typical for ${where}${where.endsWith(".") ? "" : "."}` : "The figures below are an example: put in the home you have in mind."}`)));
+   for (const w of d.warnings) root.append(ui.notice("warn", w));
++  // an owner who moves: what the present home leaves after its loan, said first and counted with the savings in words; the
++  // figures below stay the savings' own, and say so (j2-F28: the page answered a first-time buyer)
++  if (move) {
++    const toward = Math.max(0, move.net) + (d.saved > 0 ? d.saved : 0);
++    const short = d.cash.total - toward;
++    const home = /^(house|home)$/i.test(move.name.trim()) ? `your ${move.name.trim().toLowerCase()}` : move.name;
++    const what = example ? "the example home" : "this home";
++    root.append(ui.card("Moving house",
++      ui.h("p", {}, `Selling ${home} would leave about ${money(move.net)} after its loan and the costs of selling${d.saved > 0 ? ", with what you have set aside on top" : ""}: ${short <= 0 ? `enough for the cash ${what} needs at closing.` : `about ${money(short)} short of the cash ${what} needs at closing.`}`),
++      ui.h("p", { class: "muted small" }, "The figures below count only your savings, not the sale."),
++      ui.h("div", { class: "folds" }, part(ctx, { id: "move", kind: "item", title: "How the sale is counted", body: () => [ui.h("ul", { class: "hs-list" },
++        ui.h("li", {}, ui.h("span", {}, "What it is worth"), ui.h("b", {}, money(move.value))),
++        ui.h("li", {}, ui.h("span", {}, "Still owed on it"), ui.h("b", {}, `−${money(move.owed)}`)),
++        ui.h("li", {}, ui.h("span", {}, "Selling costs"), ui.h("b", {}, `−${money(move.sellCosts)}`)),
++        move.tax > 0.5 ? ui.h("li", {}, ui.h("span", {}, "Tax on the gain"), ui.h("b", {}, `−${money(move.tax)}`)) : null,
++        ui.h("li", {}, ui.h("span", {}, ui.h("b", {}, "Left from the sale")), ui.h("b", {}, money(move.net))),
++        d.saved > 0 ? ui.h("li", {}, ui.h("span", {}, "Set aside"), ui.h("b", {}, money(d.saved))) : null,
++        ui.h("li", {}, ui.h("span", {}, "Cash needed at closing"), ui.h("b", {}, money(d.cash.total)))),
++        ui.h("p", { class: "muted small" }, "As Your home works out \u201cIf you sold today\u201d: today\u2019s value, less the mortgage, the selling costs and any tax on the gain.")] }))));
++  }
+ 
+   // nothing typed and no house goal: the figures are an invented home (p5-empty-confident-answers); its tile says so too
+   // (c3 fix P12: "This home a month $2,220" sat two cards above "Example, not yours")
+-  const example = !saved && !d.fromGoal && !sv.live;
+   if (d.maxPrice !== null) root.append(ui.card("What your income supports", ui.row(
+     ui.stat("Up to about", money(d.maxPrice), `with ${pct(x.downShare)} down at ${(x.rate * 100).toFixed(2)}%`),
+     ui.stat(example ? "An example home a month" : "This home a month", money(d.monthly), `${pct(d.frontShare)} of income before tax; ${pct(FRONT)} is the usual limit`),
+-  ), ui.h("p", { class: "muted small" }, `Lenders like housing under ${pct(FRONT)} of income before tax (${money(d.maxFront)} a month for you) and all debt payments under ${pct(BACK)} (${money(d.maxBack)} left after your other loans and cards). The ${d.rule === "front" ? "first" : "second"} is the tighter one for you. "Supports" is not "comfortable": check the budget on Expenses.`)));
++  ), ui.h("p", { class: "muted small" }, `"Supports" is not "comfortable": check the budget on Expenses.`),
++  // the lenders' two rules, one quiet tap away (simple first; the answer above is what they give)
++  ui.h("div", { class: "folds" }, part(ctx, { id: "rules", kind: "how", body: () => [ui.h("p", { class: "muted small" }, `Lenders like housing under ${pct(FRONT)} of income before tax (${money(d.maxFront)} a month for you) and all debt payments under ${pct(BACK)} (${money(d.maxBack)} left after your other loans and cards). The ${d.rule === "front" ? "first" : "second"} is the tighter one for you.`)] }))));
+   else root.append(ui.card(null, ui.h("p", { class: "muted" }, "Add your pay on the Income page to see what it supports."), ui.row(ui.h("a", { class: "btn secondary", href: "#/cashflow/income" }, "Income"))));
+ 
+   // nothing typed and no house goal: the figures are an invented home, said so above them, with the one box that makes them
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 40465cd..8c3a494 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -27,7 +27,7 @@
+   "estate/legacy": {"plan":{"boxes":3}},
+   "goals/education": {"plan":{"words":180,"figs":14},"empty":{"figs":3}},
+   "goals/goals": {"plan":{"figs":21}},
+-  "goals/house": {"plan":{"words":250,"figs":20},"empty":{"words":180,"figs":10}},
++  "goals/house": {"plan":{"words":230,"figs":17},"empty":{"words":180,"figs":10}},
+   "goals/prioritizer": {"plan":{"figs":15}},
+   "household/calendar": {"plan":{"words":310}},
+   "household/people": {"empty":{"words":120,"boxes":7}},
+diff --git a/tests/ue-e3-home.test.mjs b/tests/ue-e3-home.test.mjs
+index 5543072..064d390 100644
+--- a/tests/ue-e3-home.test.mjs
++++ b/tests/ue-e3-home.test.mjs
+@@ -121,3 +121,35 @@ test("p3-home-ahead-unlabelled: the details open on four boxes; the other six fo
+   const own = owner(); own.property = [{ id: "x", kind: "home", accountId: "h", hoaMonthly: 120 }];
+   assert.ok(draw(home, own, "property", "home").root.all().find((e) => e.tagName === "FORM" && e.querySelector('[name="propertyTax"]')).all().find((e) => /\bform-more\b/.test(e.getAttribute?.("class") ?? "")).hasAttribute("open"));
+ });
++
++// ---- (8) j2-F28: the home goal for an owner who moves
++import { render as house, movingFrom } from "../modules/goals/house/view.js";
++import { compute as homeCompute } from "../modules/property/home/compute.js";
++test("j2-F28: an owner's home goal says first what selling the present home leaves, Your home's own figure", () => {
++  const p = owner();
++  const m = movingFrom(p, T), h = homeCompute(p, { today: T });
++  assert.equal(m.net, h.sale.net, "the same figure as Your home's 'You would keep'");
++  assert.equal(m.value, 380000); assert.equal(m.owed, 265000);
++  const P = draw(house, p, "goals", "house");
++  const t = P.text();
++  assert.match(t, /Your next home/);
++  assert.match(t, /Moving house Selling your house would leave about \$[\d,]+ after its loan and the costs of selling: (enough for the cash the example home needs at closing\.|about \$[\d,]+ short of the cash the example home needs at closing\.)/);
++  assert.match(t, /The figures below count only your savings, not the sale\./);
++  const how = P.root.all().find((e) => e.dataset?.part === "move");
++  assert.ok(how && !how.hasAttribute("open"), "the breakdown is one quiet tap away");
++  assert.match(textOf(how), /What it is worth \$380,000/);
++});
++test("j2-F28: a renter's home goal is as before, with no Moving house card", () => {
++  const p = earner();
++  assert.equal(movingFrom(p, T), null);
++  const t = draw(house, p, "goals", "house").text();
++  assert.doesNotMatch(t, /Moving house/);
++  assert.match(t, /Saving for a home/);
++});
++test("j2-F28: the lenders' two rules wait one tap away; the warning that supports is not comfortable stays in sight", () => {
++  const P = draw(house, earner(), "goals", "house");
++  const rules = P.root.all().find((e) => e.dataset?.part === "rules");
++  assert.ok(rules && !rules.hasAttribute("open"));
++  assert.match(textOf(rules), /Lenders like housing under 28% of income before tax/);
++  assert.match(P.text(), /"Supports" is not "comfortable": check the budget on Expenses\./);
++});
+-- 
+2.43.0
+

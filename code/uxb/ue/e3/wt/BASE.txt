@@ -1,7 +1,19 @@
 worktree: $SP/uxb/ue/e3/wt
 base (a commit on the shared branch): 6a1ff21
-head when packaged: fd67891
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 2 (uncommitted.diff, on top, git apply --index)
-tree: 4a6f-fd49-c519-780c-b7bf-26c4-89d7-c995-410d-b670
+head when packaged: 3506cc8
+commits above base: 13 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 9956-2904-d699-2b68-ffb0-2be7-b39a-4fef-0861-5789
+  3506cc8 Renovation and Rent or buy: keep the pinned words, pin the rounded answer
+  1337e48 Renovation: shorter words for what the cost counts
+  7a67b68 Stored-digest tests: read e3's type names back, leave the redrawn Net worth page out
+  c9c87da Words: one list of type names, one meaning of today's money, rounded figures ahead
+  09c6674 Life insurance: two people short answer in two lines
+  80725b2 Home goal: an owner who moves is told what selling leaves
+  77e09c7 Your home: say what the year leaves out, label the figures ahead
+  5d1a318 A big purchase, Renovation: say what is missing instead of answering zeros
+  4702ac3 What you own, Accounts, Rental: Remove at once with Undo
+  bddbade Cash on hand: the answer once, the months to aim for in place
+  71564ca Cash on hand: money kept for a goal under its own line
+  4665529 What you own: no kind chosen for you, four boxes first
   fd67891 Net worth: the answer first, rows you tap, Remove with Undo

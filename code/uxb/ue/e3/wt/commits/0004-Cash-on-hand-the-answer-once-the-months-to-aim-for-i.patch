@@ -1,0 +1,236 @@
+From bddbade Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 04:31:56 +0000
+Subject: [PATCH 04/13] Cash on hand: the answer once, the months to aim for in
+ place
+
+The fund card says the months covered with one sentence, then chips
+3 / 6 / 12 / Type my own that change the months to aim for right
+there, with Undo. The tiles that repeated the months and the target
+are gone, the lists are one part "Where the money is", and "enough
+for now" uses the plain pill. No compute changes.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                              |  1 +
+ modules/balance/liquidity/README.md       |  9 ++++
+ modules/balance/liquidity/module.test.mjs | 32 ++++++++++++
+ modules/balance/liquidity/view.js         | 60 ++++++++++++++++-------
+ tests/first-view.known.json               |  2 +-
+ 5 files changed, 86 insertions(+), 18 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index e4013f1..8a83280 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Cash on hand says its answer once: "0.9 months covered" with one sentence ("Your usable cash covers 0.9 months of the bills you have to pay; the plan aims for 6. $24,410 more in savings gets you there.", the invented family), then chips to change how many months to aim for right there (3, 6, 12 or your own, with Undo) instead of a trip to Assumptions. The two tiles that repeated the months and the target are gone, the account lists fold into "Where the money is", and "enough for now" no longer shows in warning amber.
+ - [design:claude-b] Cash on hand lists money kept for a goal under its own line, in the words Net worth uses for the same money: "$11,500 more is set aside for goals (not counted)" with Ally savings under it (the invented family), so the "Usable today" list now adds up to the $4,200 above it.
+ - [design:claude-b] What you own no longer picks a kind for you: a new belonging starts on "Choose one", and typing "Sofa" fills in Furniture by itself (it was "Electronics and computers", so a $1,800 sofa bought in 2022 showed as worth $154). The form asks four things first (what it is, kind, what you paid, the day you bought it); the other seven wait under "More details (optional)".
+ - [design:claude-b] Net worth leads with the answer: "$287,100" and one sentence "You own $572,700 and owe $285,600." (the invented family), the rest behind "2 more numbers"; the list is split into What you own and What you owe, each row is one tap that opens its own form right under it (no more jumping a screen down), and Remove takes the account off at once with an Undo where the row stood ("Chase checking removed."), as does removing a saved total. The cash figure there is now Cash on hand's own ($4,200, 0.9 months of bills), so the two pages agree.
+diff --git a/modules/balance/liquidity/README.md b/modules/balance/liquidity/README.md
+index fc12eb0..cea2bba 100644
+--- a/modules/balance/liquidity/README.md
++++ b/modules/balance/liquidity/README.md
+@@ -113,3 +113,12 @@ Its "Add ..." / "Update this balance" button opens Net worth with that form open
+ In the "Usable today" list, a cash account a goal saves in (not the emergency-fund goal) sits under its own line,
+ "$11,500 more is set aside for goals (not counted)" (`asideWords`, `setAsideIds` in view.js): the figure is compute's
+ `earmarked`, the words are Net worth's cash line's, so the two pages say one figure from one function. No figure changes.
++
++## First view (batch ue, p3-liq-first-view, 2026-11-26)
++The fund card: "0.9 months covered", its pill and bar, one sentence (covers ... of the bills you have to pay; the plan aims
++for N; $X more in savings gets you there), then "Months to aim for:" chips 3 / 6 / 12 / Type my own (`choice()`, writing
++`assumptions.emergencyMonths`, the field Assumptions writes; a green line "Aiming for 3 months now." with Undo, "Back to 6
++months, as before."), and "Choose which bills you have to pay". "Enough for now" (costly debt first) uses the plain pill and
++a muted bar. The tiles keep only what is new (Usable today, After one-time costs, Investments you could sell); the tier
++lists are one part "Where the money is" (kind item). The move card's paragraph drops the "(after tax, bills and saving)"
++aside. Figures unchanged; first view 310 words / 18 figures -> 196 / 7.
+diff --git a/modules/balance/liquidity/module.test.mjs b/modules/balance/liquidity/module.test.mjs
+index ac0794f..a653f3f 100644
+--- a/modules/balance/liquidity/module.test.mjs
++++ b/modules/balance/liquidity/module.test.mjs
+@@ -152,3 +152,35 @@ test("C10: the page shows the plain tiers and kinds, and the months near the tar
+   p.accounts[0].balance = 1500;
+   assert.match(await pageText(view, p, "2026-11-13"), /1\.5 months covered/);
+ });
++
++test("S11: after a save only the saved part changes: a months chip writes only the months to aim for, says so with Undo, and Where the money is stays shut", async () => {
++  const { FakeElement, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
++  const ui = await import("../../../core/ui/dom.js");
++  const fmt = await import("../../../core/format.js");
++  const { render } = await import("./view.js");
++  const { migrate } = await import("../../../core/schema/migrate.js");
++  let p = migrate(emptyPlan());
++  p.accounts = [{ id: "chk", name: "Checking", type: "checking", balance: 2000 }, { id: "brk", name: "Index funds", type: "brokerage", balance: 4000 }];
++  p.expenses = [{ id: "rent", name: "Rent", category: "housing", amount: 1000, period: "monthly", essential: true }];
++  const first = structuredClone(p);
++  let root;
++  const draw = () => { root = new FakeElement("main"); render(root, { ui, fmt: { ...fmt, today: () => "2026-11-13" }, plan: p, route: { rest: [], query: {} }, computeOf: () => null,
++    store: { get: () => p, update: (fn) => { const d = structuredClone(p); fn(d); p = d; draw(); } } }); };
++  draw();
++  const chip = (t) => root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === t);
++  assert.equal(chip("6 months").getAttribute("aria-pressed"), "true", "the plan's 6 is the chip that is on");
++  assert.match(textOf(root), /Your usable cash covers 2 months of the bills you have to pay; the plan aims for 6\. \$4,​?000 more in savings gets you there\./);
++  chip("3 months").dispatch("click");
++  const { assumptions: a1, ...rest1 } = p, { assumptions: a0, ...rest0 } = first;
++  assert.deepEqual(rest1, rest0, "nothing else in the plan moved");
++  assert.deepEqual(a1, { ...a0, emergencyMonths: 3 });
++  assert.match(textOf(root), /the plan aims for 3\. .*Aiming for 3 months now\. Undo/);
++  const where = root.all().find((e) => e.tagName === "DETAILS" && e.dataset?.part === "where");
++  assert.equal(where.hasAttribute("open"), false, "Where the money is stays shut");
++  assert.match(textOf(where.querySelector("summary")), /^Where the money is/);
++  chip("Undo").dispatch("click");
++  assert.equal(p.assumptions.emergencyMonths, 6);
++  assert.match(textOf(root), /Back to 6 months, as before\./);
++  // the tiles: what is new only (the months and the target are said once, above)
++  assert.doesNotMatch(textOf(root), /Months of bills covered|Emergency fund target|The target is/);
++});
+diff --git a/modules/balance/liquidity/view.js b/modules/balance/liquidity/view.js
+index c9de3d2..c6733c9 100644
+--- a/modules/balance/liquidity/view.js
++++ b/modules/balance/liquidity/view.js
+@@ -6,9 +6,15 @@ import { cushionLater, monthWords } from "../../overview/next-best-action/comput
+ import { monthsNear } from "../../../core/words.js";
+ import { typeName } from "../net-worth/compute.js";
+ import { anyMoving, decidesWords, registryFrom } from "../../overview/guesses/ranges.js";
++import { choice, part } from "../../../core/ui/more.js";
+ 
+ // The shell re-renders after store.update, so the confirmation waits here for the next render: { step } (the move saved for).
+ let pending = null;
++// the green line of a change of the months to aim for, with its Undo, shown under the chips on the next render
++let aimSaid = null;
++/** The months-to-aim-for chips: the presets (3, 6, 12) as round reference points, low to high (p3-liq-first-view). */
++export const AIM_PRESETS = [3, 6, 12];
++export const aimWords = (n) => `${n} month${n === 1 ? "" : "s"}`;
+ // an emergency goal, in the same words goals/emergency-fund looks for
+ const EMERGENCY = /emergency|rainy ?day|cushion/i;
+ const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+@@ -76,8 +82,26 @@ export function render(root, ctx) {
+   // amounts that rest on our guesses of the bills you have to pay: to $100, as Next best action and Get started's cushion say them
+   // "About 0 months" says nothing: with our guesses of the bills, no cash at all is "none yet", under a month is "under 1 month"
+   const aboutMonths = (m) => (m === null ? "-" : m < 0.05 ? "None yet" : m < 1 ? "Under 1 month" : `About ${monthsOf(m)}`);
+-  const targetNote = () => ui.h("div", { class: "muted small" }, ui.h("p", { style: { margin: "0" } }, `The target is ${d.targetMonths} months of the bills you have to pay.`),
+-    ui.h("div", { class: "lq-links" }, ui.h("a", { href: "#/system/assumptions?show=emergencyMonths", class: "lq-link" }, "Change how many months \u203a"), ui.h("a", { href: "#/cashflow/expenses", class: "lq-link" }, "Choose which bills you have to pay \u203a")));
++  // how many months to aim for: chips in place (3, 6, 12, Type my own), writing the same field Assumptions writes, with an Undo on
++  // its green line (p3-liq-first-view: the link left the page for Assumptions); which bills count stays one quiet link
++  const targetNote = () => {
++    const pick = (v) => {
++      const was = d.targetMonths, n = Number(v);
++      if (!(n > 0)) return;
++      let undo = null;
++      // (the line is set before the change: the shell draws the page again at once)
++      aimSaid = { text: `Aiming for ${aimWords(n)} now.`, undo: () => { const back = { text: `Back to ${aimWords(was)}, as before.` }; aimSaid = back; const r = undo?.() ?? { done: 0, kept: 0 }; back.text = ui.undoneWords(r, back.text); return r; } };
++      undo = ui.undoable(store, (p) => { p.assumptions = p.assumptions ?? {}; p.assumptions.emergencyMonths = n; });
++      if (!undo) aimSaid = null;
++    };
++    const said = aimSaid; aimSaid = null;
++    return ui.h("div", { class: "small", dataset: { aim: "" } },
++      ui.h("p", { class: "muted", style: { margin: "8px 0 4px" } }, "Months to aim for:"),
++      choice(ctx, { id: "aim", label: "Change how many months to aim for", value: d.targetMonths, presets: AIM_PRESETS.map((n) => ({ value: n, label: aimWords(n) })),
++        own: { type: "number", label: "Months to aim for", min: 1, max: 36, whole: true, show: (v) => aimWords(Number(v)) }, onPick: pick }),
++      said ? ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: () => { } } : {}) : null,
++      ui.h("div", { class: "lq-links" }, ui.h("a", { href: "#/cashflow/expenses", class: "lq-link" }, "Choose which bills you have to pay \u203a")));
++  };
+   const billMoney = (n) => fmt.money(d.waits ? Math.round(n / 100) * 100 : n, cur);
+   const stage2 = cushionLine(d, monthsOf, months);
+   const crossWaits = !d.waits && stage2?.kind === "waits";
+@@ -134,8 +158,8 @@ export function render(root, ctx) {
+     // the cushion grows from the money left over each month, kept in savings rather than spent
+     const where = into ? (into.type === "savings" ? `in ${into.name}` : `in ${into.name} and leave it unspent`) : "in a savings account no goal uses";
+     const when = !spare ? ` Once the month leaves money over, keep it ${where}.`
+-      : spare >= move.gap ? ` This month's leftover covers it (${fmt.money(spare, cur)} after tax, bills and saving): keep ${fmt.money(move.gap, cur)} of it ${where}.`
+-      : ` Keep the ${fmt.money(spare, cur)} left over each month (after tax, bills and saving) ${where}${move.doneDate ? `, and you are there by about ${monthYear(move.doneDate)}` : ""}.`;
++      : spare >= move.gap ? ` This month's leftover covers it: keep ${fmt.money(move.gap, cur)} of it ${where}.`
++      : ` Keep the ${fmt.money(spare, cur)} left over each month ${where}${move.doneDate ? `, and you are there by about ${monthYear(move.doneDate)}` : ""}.`;
+     const boxes = cash.map((a) => ({ a, m: ui.moneyBox({ name: a.id, value: Number(a.balance) || 0, label: `${a.name}: balance` }) }));
+     for (const b of boxes) b.m.input.setAttribute("enterkeyhint", "done");
+     const form = ui.h("form", { novalidate: null, onSubmit: (e) => {
+@@ -156,8 +180,8 @@ export function render(root, ctx) {
+     moveCard = ui.h("section", { class: "card", "aria-labelledby": "lq-move-h" },
+       ui.h("h2", { id: "lq-move-h" }, move.id === "starter" ? "Your next move: one month of bills in cash" : `Your next move: ${d.targetMonths} months of bills in cash`),
+       ui.h("p", {}, move.id === "starter"
+-        ? `${billMoney(move.gap)} more in cash you can use gets you to one month of the bills you have to pay (${billMoney(essential)}${d.waits ? ", by our guesses of them" : ""}).${when}`
+-        : `${billMoney(move.gap)} more in cash you can use gets you to ${d.targetMonths} months of the bills you have to pay (${billMoney(d.target)}${d.waits ? ", by our guesses of them" : ""}).${when}`),
++        ? `${billMoney(move.gap)} more in cash gets you to one month of the bills you have to pay (${billMoney(essential)}${d.waits ? ", by our guesses of them" : ""}).${when}`
++        : `${billMoney(move.gap)} more in cash gets you to ${d.targetMonths} months of the bills you have to pay (${billMoney(d.target)}${d.waits ? ", by our guesses of them" : ""}).${when}`),
+       efGoal ? ui.h("div", { class: "notice info", style: { marginTop: "10px" } },
+         ui.h("p", { style: { margin: 0 } }, `The money in ${joinAnd((efGoal.fundedBy ?? []).map((id) => d.accounts.find((a) => a.id === id)?.name).filter(Boolean))} is kept for ${goalWords}, so it is not counted in the months above. If you keep that money for emergencies, count it here too.`),
+         ui.h("div", { style: { marginTop: "8px" } }, ui.button("Yes, count it as my emergency fund", () => {
+@@ -195,15 +219,15 @@ export function render(root, ctx) {
+     const above = d.now - d.target;
+     root.append(ui.card("Emergency fund",
+       ui.h("div", { class: "fund-head" },
+-        ui.h("div", {}, ui.h("div", { class: "stat-value" }, d.expenses ? `${monthsOf(d.runwayMonths)} covered` : fmt.money(d.now, cur)),
+-          ui.h("div", { class: "muted small" }, `target: ${d.targetMonths} months (${fmt.money(d.target, cur)})`)),
+-        ui.h("span", { class: `pill ${d.status === "ok" ? "ok" : "warn"}` }, statusText)),
+-      ui.h("div", { class: "progress" }, ui.h("span", { style: { width: `${Math.round((d.fundedShare ?? 0) * 100)}%`, background: d.status === "ok" ? "var(--ok)" : d.status === "warn" || later ? "var(--warn)" : "var(--bad)" } })),
++        ui.h("div", {}, ui.h("div", { class: "stat-value" }, d.expenses ? `${monthsOf(d.runwayMonths)} covered` : fmt.money(d.now, cur))),
++        // "enough for now" is the plan's own order, not a warning: the plain pill and a calm bar (p3-liq-first-view)
++        ui.h("span", { class: later ? "pill" : `pill ${d.status === "ok" ? "ok" : "warn"}` }, statusText)),
++      ui.h("div", { class: "progress" }, ui.h("span", { style: { width: `${Math.round((d.fundedShare ?? 0) * 100)}%`, background: later ? "var(--muted)" : d.status === "ok" ? "var(--ok)" : d.status === "warn" ? "var(--warn)" : "var(--bad)" } })),
+       later ? ui.h("p", { class: "small" }, `Your usable cash covers ${monthsOf(d.runwayMonths)} of the bills you have to pay: enough for now. Your plan puts the money left over each month on costly debt first${later.until ? `; once it is paid off (about ${monthWords(later.until)})` : "; after that"} it builds this to ${d.targetMonths} months.`) : null,
+       later ? ui.row(ui.h("a", { class: "btn secondary", href: "#/debt/payoff" }, "Open my payoff plan")) : null,
+       later ? null : ui.h("p", { class: "small" },
+         d.status === "ok" ? `Your usable cash covers ${monthsOf(d.runwayMonths)} of the bills you have to pay; the plan aims for ${d.targetMonths}.${above > 0 ? ` About ${fmt.money(above, cur)} above the target could work harder elsewhere.` : ""}`
+-        : `Your usable cash covers ${monthsOf(d.runwayMonths)} of bills; the plan aims for ${d.targetMonths}. ${fmt.money(d.gap, cur)} more in savings gets you there.`),
++        : `Your usable cash covers ${monthsOf(d.runwayMonths)} of the bills you have to pay; the plan aims for ${d.targetMonths}. ${fmt.money(d.gap, cur)} more in savings gets you there.`),
+       // stage 2 (spec 8.2): a range said in months only from measured spreads, or the one guess that decides it; one quiet line
+       stage2 ? ui.h("p", { class: "small muted", "data-decides": "cushion" }, `${stage2.text} `, ui.h("a", { href: stage2.href, class: "lq-link" }, `${stage2.ask} \u203a`)) : null,
+       d.taxOwed > 0.5 ? ui.h("p", { class: "small" }, `${fmt.money(d.taxOwed, cur)} of your cash is this year's federal tax on what you have earned so far, not paid yet, so it is left out of your emergency fund. `, ui.h("a", { href: "#/taxes/estimated" }, d.tax?.overdue && !d.tax.paidTyped ? `No payments typed yet: type what you paid (if none, ${fmt.money(d.tax.overdue.amount, cur)} is past due)` : d.tax?.overdue ? `${fmt.money(d.tax.overdue.amount, cur)} is past due: pay it now` : d.tax?.nextDue ? `Next payment: ${fmt.money(d.tax.nextDue.amount, cur)} by ${fmt.date(d.tax.nextDue.due)}` : "Estimated payments"), ".") : null,
+@@ -214,8 +238,7 @@ export function render(root, ctx) {
+   root.append(ui.card(null, ui.row(
+     ui.stat("Usable today", fmt.money(d.now, cur), [TIERS.now.desc, d.earmarked ? `${fmt.money(d.earmarked, cur)} more is set aside for goals` : null, d.taxOwed > 0.5 ? `${fmt.money(d.taxOwed, cur)} more is this year's tax, not paid yet` : null].filter(Boolean).join("; ")),
+     d.oneOffs > 0 ? ui.stat("After one-time costs", fmt.money(d.nowAfterOneOffs, cur), `${fmt.money(d.oneOffs, cur)} of one-time costs are coming up${d.runwayAfterOneOffs !== null ? `: ${monthsOf(d.runwayAfterOneOffs)} of the bills you have to pay after them` : ""}`) : null,
+-    d.expenses ? ui.stat("Months of bills covered", calm ? aboutMonths(d.runwayMonths) : months(d.runwayMonths), d.waits ? "by our guesses of your bills" : crossWaits ? "by our guesses" : d.fullRunwayMonths !== null ? `${monthsOf(d.fullRunwayMonths)} of all spending` : null) : null,
+-    d.target ? ui.stat("Emergency fund target", billMoney(d.target), d.waits ? `${d.targetMonths} months of the bills you have to pay, by our guesses of them` : `${d.targetMonths} months of the bills you have to pay; ${d.gap ? `${fmt.money(d.gap, cur)} to go` : "you have it"}`) : null,
++    // (the months and the target are said once, in the card above: p3-liq-first-view took their two tiles out)
+     ui.stat(TIERS.week.label, fmt.money(d.week, cur), TIERS.week.desc),
+   )));
+   for (const w of d.warnings) root.append(ui.notice("info", w));
+@@ -226,18 +249,21 @@ export function render(root, ctx) {
+   const accountRow = (a) => ui.h("li", {},
+     ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, a.name), ui.h("div", { class: "d" }, [typeName(a.type), a.institution].filter(Boolean).join(" · "))),
+     ui.h("span", { class: "st" }, fmt.money(a.balance, cur)));
++  // the three lists are one quiet part, "Where the money is" (p3-liq-first-view)
++  const groups = [];
+   for (const [tier, t] of Object.entries(TIERS)) {
+     const rows = d.accounts.filter((a) => a.tier === tier);
+     if (!rows.length) continue;
+     const kept = tier === "now" ? rows.filter((a) => asideIds.has(a.id)) : [];
+     const counted = rows.filter((a) => !kept.includes(a));
+-    root.append(ui.card(t.label,
+-      ui.h("p", { class: "muted small" }, t.desc),
++    groups.push(ui.h("div", { dataset: { tier } },
++      ui.h("h3", { style: { margin: "0" } }, t.label),
++      ui.h("p", { class: "muted small", style: { margin: "2px 0 0" } }, t.desc),
+       counted.length ? ui.h("ul", { class: "page-list" }, counted.map(accountRow)) : null,
+       kept.length ? ui.h("p", { class: "small", dataset: { aside: "" }, style: { margin: "14px 0 0" } }, asideWords(d, fmt, cur)) : null,
+-      kept.length ? ui.h("ul", { class: "page-list", dataset: { aside: "" } }, kept.map(accountRow)) : null,
+-    ));
++      kept.length ? ui.h("ul", { class: "page-list", dataset: { aside: "" } }, kept.map(accountRow)) : null));
+   }
++  if (groups.length) root.append(part(ctx, { id: "where", kind: "item", title: "Where the money is", card: true, body: groups }));
+   root.append(ui.h("p", { class: "muted small" }, "Balances come from the accounts on ", ui.h("a", { href: "#/balance/net-worth", class: "lq-link" }, "Net worth"), "."), ui.row(ui.h("a", { href: "#/balance/update", class: "btn secondary" }, "Update my balances")));
+   // scoped style for the fund headline row and the move's balance boxes
+   root.append(ui.h("style", {}, ".fund-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 6px; } .fund-head .pill { margin-top: 6px; } .lq-links { display: flex; flex-direction: column; } .lq-link { display: inline-flex; align-items: center; min-height: 44px; } .lq-row { display: block; margin-top: 8px; } .lq-name { display: block; font-weight: 600; margin-bottom: 4px; }"));
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 56979ec..3315cce 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -3,7 +3,7 @@
+   "ai/glossary": {"plan":{"words":650},"empty":{"words":610}},
+   "balance/assets": {"plan":{"boxes":4}},
+   "balance/liabilities": {"plan":{"figs":24}},
+-  "balance/liquidity": {"plan":{"words":310,"figs":18,"boxes":2}},
++  "balance/liquidity": {"plan":{"words":200,"figs":7,"boxes":2}},
+   "balance/update": {"plan":{"boxes":10}},
+   "career/benefits": {"plan":{"words":470,"figs":27}},
+   "career/equity": {"empty":{"words":120}},
+-- 
+2.43.0
+

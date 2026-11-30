@@ -1,7 +1,7 @@
 From f635187 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 23:31:29 +0000
-Subject: [PATCH 2/6] Budget: use all the bank's suggestions in one tap, with
+Subject: [PATCH 02/21] Budget: use all the bank's suggestions in one tap, with
  Undo
 
 With no envelope yet the headline is the start: "17 kinds of spending, $2,253

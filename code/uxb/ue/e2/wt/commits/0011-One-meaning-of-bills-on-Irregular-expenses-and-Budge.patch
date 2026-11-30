@@ -1,0 +1,219 @@
+From 98b09b8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 05:23:25 +0000
+Subject: [PATCH 11/21] One meaning of bills on Irregular expenses and Budget
+
+Irregular expenses calls its lines costs; Budget stops calling every line on
+Expenses a bill. Words only: no compute changed (ue-e2 item 9).
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                   |  1 +
+ modules/cashflow/budget/README.md              |  2 +-
+ modules/cashflow/budget/module.test.mjs        |  6 +++---
+ modules/cashflow/budget/view.js                |  8 ++++----
+ modules/cashflow/sinking-funds/README.md       | 12 +++++++++---
+ modules/cashflow/sinking-funds/module.test.mjs |  6 +++---
+ modules/cashflow/sinking-funds/view.js         |  8 ++++----
+ 7 files changed, 25 insertions(+), 18 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 509d2df..01a04b2 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] "Bills" means one thing on the Cash flow pages: on Irregular expenses the lines are costs ("Tap a cost that comes yearly or every three months ...", "Change it on Expenses"), and Budget says "On your Expenses page, with no envelope" (the invented family: $1,800) and "What do my once-a-year costs need each month?" instead of calling every line of spending a bill.
+ - [design:claude-b] Budget with no bank file opens with the start: "Give each kind of spending a limit." / "Your Expenses page has 12 kinds of spending, $5,826 a month. Start from those and change any." for the invented family, then "Use these as my budget" and, outlined, "Import a bank file instead"; an envelope that is over reads "$312 over" in red instead of "-$312 left" beside an amber pill, unsorted spending reads "Not sorted yet" with "Sort it", and the "Spending fast" note shows only beside a fast envelope.
+ - [design:claude-b] Income statement answers in one sentence: "In a typical month you keep $2,125." / "$4,571 comes in and $2,446 goes out, from your last 6 full months of bank files." for the invented family with a bank file; the four totals are one tap away; plan versus real is said in words ("Your bank shows $6,827 a month less coming in than your plan says.") instead of signs that meant bad in one row and good in the next; months say "kept $2,454" with an accent bar for money in and a grey one for money out (red only for a month that ends short), and "2 not sorted" instead of "2 unfiled".
+ - [design:claude-b] Forecast leads with the verdict: "No shortfall in the next 90 days." / "Your lowest day is Saturday, December 12, with $11,242." for the invented family with a bank file; how far ahead and which account are chips under the chart, the footnote is one tap away in "How this is worked out", the chart's month labels no longer overlap and the lowest label stays inside, and a payday found in the bank beside Ana's typed salary is said in one amber line ("One paycheck may be counted twice") instead of being listed twice unremarked.
+diff --git a/modules/cashflow/budget/README.md b/modules/cashflow/budget/README.md
+index e199e35..dab64d6 100644
+--- a/modules/cashflow/budget/README.md
++++ b/modules/cashflow/budget/README.md
+@@ -192,7 +192,7 @@ the first card that offers one; no two chips with the same answer (Sunday, the m
+ - Spending with no envelope and the suggestions say their amount under the name ("$450 so far", "$950 a month, the
+   average of 2 whole months"), so at 320 px a name keeps to a line or two beside its button.
+ - The note on why amounts are suggested moves into the card it explains when Safe to spend is the headline.
+-- "More on this": where the money went, what the yearly bills need, and the 50/30/20 page.
++- "More on this": where the money went, what the once-a-year costs need, and the 50/30/20 page.
+ - After a save the green line names the new answer when the save changed it ("Envelope added. About $290 is free to spend
+   until Sunday."); a must-pay envelope changes nothing free, so it says only "Envelope added.".
+ - "Start from your expenses becomes one outlined button once a budget exists" (opt 6.1): it is offered only before any
+diff --git a/modules/cashflow/budget/module.test.mjs b/modules/cashflow/budget/module.test.mjs
+index 91bad79..f633d3d 100644
+--- a/modules/cashflow/budget/module.test.mjs
++++ b/modules/cashflow/budget/module.test.mjs
+@@ -544,7 +544,7 @@ test("gap #5 on the page: the headline, its sentence and the span chips; How thi
+   assert.equal(s.saved.length, 0);
+   assert.ok(filled(s.root).length <= 1, filled(s.root).map((b) => b.textContent).join(", "));
+   // "More on this": the deeper pages as questions
+-  assert.match(seen(s.root), /More on this Where did my money go this month\? › What do my yearly bills need each month\? › Prefer one simple rule\? Needs, wants and savings ›$/);
++  assert.match(seen(s.root), /More on this Where did my money go this month\? › What do my once-a-year costs need each month\? › Prefer one simple rule\? Needs, wants and savings ›$/);
+ });
+ 
+ test("gap #5 on the page, R7: a span chip saves only whatIfs.safeSpend, and the green line names the new answer", () => {
+@@ -972,7 +972,7 @@ test("gap #37 on the page: Every dollar a job leads with what is still to give;
+   // Safe to spend is the line under it, with its chips; then the month's sum
+   assert.match(seen(s.root), /^\$1,100 still to give a job this month\. Put it in an envelope, or hold it for next month\. About \$58 is free to spend until Sunday\. Today This week/);
+   const card = everything(s.root).find((e) => e.tagName === "SECTION" && e.querySelector("H2")?.textContent === "This month's money");
+-  assert.equal(words(card), "This month's money Money in after tax The same month the Dashboard uses. $4,600 In your envelopes 2 envelopes, at their monthly amounts - $900 Bills on your Expenses page with no envelope Rent or mortgage, Travel, Insurance - $1,800 Saving and extra debt payments from your plan - $800 Still to give a job $1,100");
++  assert.equal(words(card), "This month's money Money in after tax The same month the Dashboard uses. $4,600 In your envelopes 2 envelopes, at their monthly amounts - $900 On your Expenses page, with no envelope Rent or mortgage, Travel, Insurance - $1,800 Saving and extra debt payments from your plan - $800 Still to give a job $1,100");
+   assert.ok(filled(s.root).length <= 1);
+   // hold all of it: nothing left to give, and the green line names the new answer
+   const hold = chipsIn(s.root, "hold");
+@@ -1169,7 +1169,7 @@ test("gap #37 critics P2, M6 and P4: three numbers are built from the envelopes
+   assert.equal(h1Of(s.root), "Your plan is $300 a month, in three numbers.");
+   assert.equal(okLine(s.root), "Saved: Three numbers. Your plan is $300 a month, in three numbers.");
+   const card = everything(s.root).find((x) => x.tagName === "SECTION" && x.querySelector("H2")?.textContent === "Three numbers");
+-  assert.match(words(card), /The plans come from your envelopes only: nothing is on your Expenses page yet\. Add your bills \. Must-pay means rent, groceries, the car, insurance and the like\.$/);
++  assert.match(words(card), /The plans come from your envelopes only: nothing is on your Expenses page yet\. Add what you spend \. Must-pay means rent, groceries, the car, insurance and the like\.$/);
+   assert.equal(card.all().find((x) => x.tagName === "A")?.getAttribute("href"), "#/cashflow/expenses");
+   assert.ok(filled(s.root).length <= 1);
+ });
+diff --git a/modules/cashflow/budget/view.js b/modules/cashflow/budget/view.js
+index ae9366b..56fdfb3 100644
+--- a/modules/cashflow/budget/view.js
++++ b/modules/cashflow/budget/view.js
+@@ -182,7 +182,7 @@ export function render(root, ctx) {
+       job.heldIn >= 0.5 ? line("Held from last month", job.heldIn) : null,
+       line("In your envelopes", -job.envelopes, null, `${d.envelopes.length} envelope${d.envelopes.length === 1 ? "" : "s"}, at their monthly amounts`),
+       // a bill typed on the Expenses page already has a job, envelope or not (critic M2)
+-      job.outside >= 0.5 ? line("Bills on your Expenses page with no envelope", -job.outside, "#/cashflow/expenses", job.outsideKinds.length > 3 ? `${job.outsideKinds.slice(0, 3).join(", ")} and ${job.outsideKinds.length - 3} more` : job.outsideKinds.join(", ")) : null,
++      job.outside >= 0.5 ? line("On your Expenses page, with no envelope", -job.outside, "#/cashflow/expenses", job.outsideKinds.length > 3 ? `${job.outsideKinds.slice(0, 3).join(", ")} and ${job.outsideKinds.length - 3} more` : job.outsideKinds.join(", ")) : null,
+       job.saving >= 0.5 ? line("Saving and extra debt payments from your plan", -job.saving, "#/goals/goals") : null,
+       job.heldOut >= 0.5 ? line("Held for next month", -job.heldOut) : null,
+       line(job.toGive > -0.5 ? "Still to give a job" : "Given out past what you have", Math.abs(job.toGive) < 0.5 ? 0 : job.toGive, null, null, true),
+@@ -196,7 +196,7 @@ export function render(root, ctx) {
+       // where each plan comes from, and what "must-pay" covers (critics P2 and P4)
+       h("p", { class: "muted small" }, three.source === "expenses" ? "The plans come from your Expenses page."
+         : three.source === "both" ? "Each plan is your envelopes, plus what your Expenses page holds for kinds of spending with no envelope."
+-          : ["The plans come from your envelopes only: nothing is on your Expenses page yet. ", h("a", { href: "#/cashflow/expenses" }, "Add your bills"), "."],
++          : ["The plans come from your envelopes only: nothing is on your Expenses page yet. ", h("a", { href: "#/cashflow/expenses" }, "Add what you spend"), "."],
+       three.hasData ? " What was spent comes from your bank files." : null,
+       " Must-pay means rent, groceries, the car, insurance and the like.")));
+   }
+@@ -377,7 +377,7 @@ export function render(root, ctx) {
+   if (optional) root.append(optional);   // (nothing to offer is null: never handed to append, a browser would write "null")
+   if (d.hasBudget || d.hasData || d.fromExpenses.length) root.append(links(ctx, [
+     { href: "#/cashflow/spending", ask: "Where did my money go this month?" },
+-    { href: "#/cashflow/sinking-funds", ask: "What do my yearly bills need each month?" },
++    { href: "#/cashflow/sinking-funds", ask: "What do my once-a-year costs need each month?" },
+     { href: "#/cashflow/budget-percent", ask: "Prefer one simple rule? Needs, wants and savings" },
+   ]));
+ }
+@@ -522,7 +522,7 @@ function howBody(ctx, s, money) {
+     rows.push(line(`Free for ${s.monthName}`, s.planned, null, null, true));
+   } else {
+     const names = s.envelopes.map((e) => e.label);
+-    rows.push(line("In your envelopes that are not bills", s.planned, null, names.length > 4 ? `${names.slice(0, 4).join(", ")} and ${names.length - 4} more` : names.join(", ")));
++    rows.push(line("In your envelopes, not counting must-pay bills", s.planned, null, names.length > 4 ? `${names.slice(0, 4).join(", ")} and ${names.length - 4} more` : names.join(", ")));
+   }
+   // in envelope mode, how much of it had no envelope (it comes off the envelopes' money too: critic 3)
+   rows.push(line("Spent so far on everything else", -s.spent, `#/transactions/ledger?month=${s.month}`, `${s.monthName} 1 to today, from your bank files${s.noEnvelope >= 0.5 ? `; ${money(Math.round(s.noEnvelope))} of it with no envelope` : ""}`));
+diff --git a/modules/cashflow/sinking-funds/README.md b/modules/cashflow/sinking-funds/README.md
+index 167c70b..47ca1ff 100644
+--- a/modules/cashflow/sinking-funds/README.md
++++ b/modules/cashflow/sinking-funds/README.md
+@@ -70,7 +70,7 @@ them when it saves the same bill (it merges `{ ...expense, ...clean }`).
+ - **On request:** tap a bill that comes yearly or every three months, in either list: its form opens under that line (`ui.openUnder`;
+   the phone's Back shuts it; a second tap shuts it; a tap on another bill moves the form there on the same Back step). "Already set aside" ($), dated today on save; "Next due" under
+   "More details (optional)" when Expenses has a date ("Blank: 3/1/2027, from Expenses."), in sight when there is none
+-  (the answer needs it); Save and Cancel; "Change the bill on Expenses" (outlined) for the amount, how often and the
++  (the answer needs it); Save and Cancel; "Change it on Expenses" (outlined) for the amount, how often and the
+   rest. After Save the green line under the row that was tapped names its new state: "Saved. Car insurance: $640 of
+   $1,200 is set aside, $260 short by March. Put aside $187 a month to catch up." (R7). Tapped under "Coming up", it lands
+   there; when the save moved the bill out of the next three months, under its line in the list.
+@@ -87,7 +87,7 @@ them when it saves the same bill (it merges `{ ...expense, ...clean }`).
+ ## Builder chose (gap #12; the spec left these open)
+ 1. The form lives on this page, under the bill's line: the design names "the bill's edit form", and this commit may only
+    change this page's folder. Tapping a bill that comes back now opens it here instead of the Expenses form (CF-5);
+-   "Change the bill on Expenses" inside it keeps that way one tap further. One-time costs keep CF-5's tap.
++   "Change it on Expenses" inside it keeps that way one tap further. One-time costs keep CF-5's tap.
+ 2. Only bills that come back (quarterly, yearly) are followed, as the design says; one-time costs are not (their monthly
+    figure is already "what is left ÷ months until the date").
+ 3. "Next due" is folded only when Expenses has a date: with none, the answer needs the date, so the box is in sight
+@@ -132,4 +132,10 @@ or under its list line when the save moved it out of the next three months.
+ ## Touch and input stress test (2026-11-11, claude-g)
+ - A typed cost opens its own form on Expenses with a way back; "date unknown" reads "no date yet: tap to add one"; "Change these on
+   Expenses" under the list (CF-5, F2). Typed `funds[]` carry `expenseId`. Since gap #12 (2026-11-13) a bill that comes
+-  yearly or every three months opens its set-aside form here instead, with "Change the bill on Expenses" inside it.
++  yearly or every three months opens its set-aside form here instead, with "Change it on Expenses" inside it.
++
++## Words (ue-e2 item 9, 2026-11-30)
++One meaning of "bills" on the Cash flow pages: "regular bills" is the figure on Bills and regular payments, "must-pay bills"
++the lines marked "I must pay this" on Expenses. The lines here are "costs" (a gift or a trip is not a bill): "Tap a cost
++that comes yearly ...", "Change it on Expenses", "Each cost that comes every three months ...". "The bill due March" still
++names one payment that falls due.
+diff --git a/modules/cashflow/sinking-funds/module.test.mjs b/modules/cashflow/sinking-funds/module.test.mjs
+index f39ec60..3945f97 100644
+--- a/modules/cashflow/sinking-funds/module.test.mjs
++++ b/modules/cashflow/sinking-funds/module.test.mjs
+@@ -256,7 +256,7 @@ test("gap #12 page: nothing followed yet: the first view is today's, with one li
+   const t = seen(s.root);
+   assert.match(t, /^Set aside \$\d[\d,]* a month /);
+   assert.ok(t.includes("$3,000 once a year · no date yet: tap to add one"), t);
+-  assert.ok(t.includes("Tap a bill that comes yearly or every three months to note what is already set aside for it."), t);
++  assert.ok(t.includes("Tap a cost that comes yearly or every three months to note what is already set aside for it."), t);
+   assert.ok(!t.includes("set aside ·"), "no set-aside line before a figure is noted");
+   assert.equal(filled(s.root).length, 0); assert.equal(boxesSeen(s.root).length, 0);
+   // today's line about the right-hand figure stays where it was, and no part is added while nothing is followed (critic 4)
+@@ -368,7 +368,7 @@ test("gap #12 page: a short bill's line is on the first view in amber with its c
+   assert.ok(t.includes("Home insurance $400 of $540 set aside · due in January · on track"), t);
+   const amber = every(s.root).filter((e) => e.className === "sf-short");
+   assert.deepEqual(amber.map((e) => e.textContent), ["short $260 by March"]);
+-  assert.ok(!t.includes("Tap a bill that comes yearly"), "the hint goes once a bill is followed");
++  assert.ok(!t.includes("Tap a cost that comes yearly"), "the hint goes once a bill is followed");
+   const how = partOf(s.root, "how");
+   assert.equal(statusIn(how), "2 set by you");
+   assert.ok(how.textContent.includes("Set aside by now: $1,200 × 9 ÷ 12 = $900."), how.textContent);
+@@ -452,7 +452,7 @@ test("gap #12 page: a one-time cost still opens Expenses; the bill's form has a
+   assert.equal(car.getAttribute("role"), "button"); assert.equal(car.getAttribute("aria-expanded"), "false");
+   const [, way] = asideForm(s.ctx(), one(bill({ startDate: "2026-03-01" })), p.expenses[0], {});
+   const btn = every(way).find((e) => e.tagName === "BUTTON");
+-  assert.equal(btn.textContent, "Change the bill on Expenses"); assert.ok(btn.className.includes("secondary"));
++  assert.equal(btn.textContent, "Change it on Expenses"); assert.ok(btn.className.includes("secondary"));
+   btn.click();
+   assert.deepEqual(s.went.at(-1), ["cashflow", "expenses", [], { edit: "car", back: "cashflow/sinking-funds" }]);
+ });
+diff --git a/modules/cashflow/sinking-funds/view.js b/modules/cashflow/sinking-funds/view.js
+index 7c4fa63..903654a 100644
+--- a/modules/cashflow/sinking-funds/view.js
++++ b/modules/cashflow/sinking-funds/view.js
+@@ -125,7 +125,7 @@ export function asideForm(ctx, f, expense, { onCancel, list = "all" } = {}) {
+     });
+   }, { submitLabel: "Save", onCancel: () => onCancel?.() });
+   const way = ui.h("div", { class: "row", style: { marginTop: "12px" } },
+-    ui.button("Change the bill on Expenses", () => ctx.go("cashflow", "expenses", [], { edit: f.expenseId, back: "cashflow/sinking-funds" }), { class: "secondary" }));
++    ui.button("Change it on Expenses", () => ctx.go("cashflow", "expenses", [], { edit: f.expenseId, back: "cashflow/sinking-funds" }), { class: "secondary" }));
+   return [form, way];
+ }
+ 
+@@ -217,7 +217,7 @@ export function render(root, ctx) {
+     saved && !d.funds.some((f) => f.key === saved.key) ? ui.notice("ok", "Saved.") : null,
+     // nothing followed yet: today's line about the right-hand figure, in place; it moves into the working once there is one
+     !followed.length ? ui.h("p", { class: "muted small" }, RIGHT) : null,
+-    anyTrackable && !followed.length ? ui.h("p", { class: "muted small" }, "Tap a bill that comes yearly or every three months to note what is already set aside for it.") : null,
++    anyTrackable && !followed.length ? ui.h("p", { class: "muted small" }, "Tap a cost that comes yearly or every three months to note what is already set aside for it.") : null,
+     ui.row(ui.h("a", { class: "btn secondary", href: "#/cashflow/expenses" }, "Change these on Expenses")),
+   ));
+ 
+@@ -225,9 +225,9 @@ export function render(root, ctx) {
+   // followed bill's sum with the person's own figures, what it leaves out, and where the method comes from (read 2026-11-13)
+   if (!followed.length) return;
+   wrap.append(ui.h("div", {}, parts(ctx, { id: "how", kind: "how", set: followed.length, body: () => [
+-    ui.h("p", {}, "Each bill that comes every three months or once a year: what it costs in a year ÷ 12. A one-time cost: its amount ÷ the months until its date. That is the figure on the right of each line; the total at the top adds them up."),
++    ui.h("p", {}, "Each cost that comes every three months or once a year: what it costs in a year ÷ 12. A one-time cost: its amount ÷ the months until its date. That is the figure on the right of each line; the total at the top adds them up."),
+     ui.h("ul", { class: "page-list" }, followed.map((f) => ui.h("li", { class: "sf-said" }, workedFor(f, today, fmt, money)))),
+-    ui.h("p", {}, "What should be set aside by now: the bill × the months since the last one ÷ the months between bills, which is where a steady amount each month would have got to. It does not know what you add after you note a figure: change it when you put more aside."),
++    ui.h("p", {}, "What should be set aside by now: the cost × the months since it last came ÷ the months between payments, which is where a steady amount each month would have got to. It does not know what you add after you note a figure: change it when you put more aside."),
+     ui.h("p", { class: "muted small" }, "Where this comes from: the Consumer Financial Protection Bureau's savings plan worksheet (Your Money, Your Goals) asks whether money is set aside for costs that come one to four times a year, such as car or renter's insurance. Read November 13, 2026."),
+   ] })));
+ }
+-- 
+2.43.0
+

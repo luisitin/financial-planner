@@ -1,0 +1,229 @@
+From 4046fa9 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 05:37:37 +0000
+Subject: [PATCH 18/21] Your month's removals act at once, with a green line
+ and Undo
+
+Not regular, Not a subscription, and Sharing costs' Remove and Mark as
+settled no longer ask through a pop-up (ue-e2 item 11).
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                  |  1 +
+ modules/cashflow/recurring/README.md          |  5 +++++
+ modules/cashflow/recurring/module.test.mjs    |  4 ++--
+ modules/cashflow/recurring/view.js            | 12 +++++++-----
+ modules/cashflow/shared-costs/README.md       |  4 ++++
+ modules/cashflow/shared-costs/module.test.mjs | 13 +++++--------
+ modules/cashflow/shared-costs/view.js         |  6 +++---
+ modules/cashflow/subscriptions/view.js        |  5 +++--
+ tests/ue-e2-month-c.test.mjs                  | 19 +++++++++++++++++++
+ 9 files changed, 49 insertions(+), 20 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 380f90c..75653bb 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] No more pop-ups on your month's pages: "Not regular" on Bills, "Not a subscription" and Sharing costs' Remove and "Mark as settled" act at once and say so in a green line with an Undo ("Ironworks Gym taken off this list and off Bills and regular payments." for the invented family with a bank file).
+ - [design:claude-b] Budget's choice of method is the row "How I budget · Envelopes" (it said "Set my own numbers" and held no numbers); Irregular expenses names its right-hand figures with a small "to set aside" over the column instead of the sentence "Right column: ...".
+ - [design:claude-b] "Sharing costs as a couple" is now "Sharing costs" (one adult saw a couple's title over a page for friends and roommates), and every quiet row says what it holds: "4 more numbers · what each keeps", "Bills split with others · none yet".
+ - [design:claude-b] Irregular expenses lets you add a cost right there: What is it, How much, How often (Once a year · Every three months · One time) and when it is due; "Added Car insurance: $1,200 once a year, $100 a month to set aside." with Undo, instead of sending you to Expenses with no way back.
+diff --git a/modules/cashflow/recurring/README.md b/modules/cashflow/recurring/README.md
+index 30d27ac..57ce99f 100644
+--- a/modules/cashflow/recurring/README.md
++++ b/modules/cashflow/recurring/README.md
+@@ -189,3 +189,8 @@ first"; the pay typed on Income is on Income. "How this is worked out" says the
+ (gaps of 5 to 9, 12 to 16, 13 to 17, 26 to 35, 80 to 100 and 340 to 390 days; a rise of at least $1 and 5% over the middle
+ of three steady charges; matching to Expenses by name, by Debts, or by the same kind within $1 or 5%) stay in compute.js
+ and this README, and the part links to All our methods and sources.
++
++## Removals (ue-e2 item 11, 2026-11-30)
++"Not regular" and "Not a subscription" (hideRow) hide the payee at once, with no pop-up first: the green line names it
++("Ironworks Gym taken off this list and off Bills and regular payments. Your bank lines stay as they are.") with an Undo
++(ui.undoable), as Expenses' Remove does. Put back under "Payees you hid" still works as before.
+diff --git a/modules/cashflow/recurring/module.test.mjs b/modules/cashflow/recurring/module.test.mjs
+index f4a79c5..69b78c8 100644
+--- a/modules/cashflow/recurring/module.test.mjs
++++ b/modules/cashflow/recurring/module.test.mjs
+@@ -298,7 +298,7 @@ if (OWN) {
+     const again = await renderPage(VIEW, after, NOW);
+     assert.ok(!firstView(again.root).includes("Added Gym Co"), "said once");
+   });
+-  test("Not regular on the new line hides the line (asked first; the payee goes to the hidden list)", async () => {
++  test("Not regular on the new line hides the line at once, said with an Undo (ue-e2 item 11); the payee goes to the hidden list", async () => {
+     const p = changesPlan();
+     const first = await renderPage(VIEW, p, NOW);
+     buttons(first.root, "Not regular").find((b) => b.getAttribute("aria-label") === "Gym Co is not regular").click();
+@@ -306,7 +306,7 @@ if (OWN) {
+     const next = await renderPage(VIEW, first.saved[0], NOW);
+     const t = firstView(next.root);
+     assert.ok(!t.includes("New: Gym Co"), "the line is gone");
+-    assert.ok(t.includes("Gym Co taken off this list (and off Subscriptions). Put it back under \"Payees you hid\" at the bottom."), t);
++    assert.ok(t.includes("Gym Co taken off this list and off Subscriptions. Your bank lines stay as they are. Undo"), t);
+     assert.ok(partOf(next.root, "hidden"), "the payee is under Payees you hid, a part");
+     assert.equal(partOf(next.root, "hidden").querySelector(".fold-title").textContent, "Payees you hid");
+   });
+diff --git a/modules/cashflow/recurring/view.js b/modules/cashflow/recurring/view.js
+index 67c806f..1cd4ae6 100644
+--- a/modules/cashflow/recurring/view.js
++++ b/modules/cashflow/recurring/view.js
+@@ -76,13 +76,15 @@ export function addedWords(payee, row, cadence, kindRows, { amount, kindLabel })
+   return `${said} If another bill under ${kindLabel} already counted it, lower that one on Expenses.`;
+ }
+ 
+-// a payee hidden or put back: asked first, then said; nothing in the plan is removed, only hidden (plan.recurringIgnored)
++// a payee hidden: at once, then said by name with an Undo (ue-e2 item 11: no pop-up first, as Expenses' Remove); nothing in
++// the plan is removed, only hidden (plan.recurringIgnored). say(text, undo, undone) keeps the line for the next draw.
+ export function hideRow(ctx, r, say, { what = "bill" } = {}) {
+   const name = r.payee ?? r.name;
+-  if (!ctx.ui.confirm(`Take ${name} off the list? It is hidden on Bills and regular payments and on Subscriptions. Your transactions stay as they are, and you can put it back at the bottom of either page.`)) return;
+-  say(`${name} taken off this list (and off ${what === "bill" ? "Subscriptions" : "Bills and regular payments"}). Put it back under "Payees you hid" at the bottom.`);
+-  ctx.store.update((p) => { p.recurringIgnored = [...new Set([...(p.recurringIgnored ?? []), r.key])]; });
++  const undo = ctx.ui.undoable(ctx.store, (p) => { p.recurringIgnored = [...new Set([...(p.recurringIgnored ?? []), r.key])]; });
++  say(hiddenWords(name, what), undo, `${name} is back on the list.`);
+ }
++/** The green line after "Not regular" or "Not a subscription". */
++export const hiddenWords = (name, what = "bill") => `${name} taken off this list and off ${what === "bill" ? "Subscriptions" : "Bills and regular payments"}. Your bank lines stay as they are.`;
+ /** The payees hidden with "Not a bill" or "Not a subscription", as one part ("Payees you hid") for parts(): each with
+  * "Put back". Null when none is hidden. Shared with Subscriptions. */
+ export function hiddenPart(ctx, hidden, onSaid, { open = false, said = null } = {}) {
+@@ -122,7 +124,7 @@ export function render(root, ctx) {
+ 
+   const said = pending; pending = null;
+   const okLine = said ? ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: (r) => { visit.by.delete(said.key); pending = { text: ui.undoneWords(r, said.undone), at: said.at }; } } : {}) : null;
+-  const say = (at) => (text) => { pending = { text, at }; };
++  const say = (at) => (text, undo = null, undone = null) => { pending = undo ? { text, at, undo, undone } : { text, at }; };
+ 
+   // ---------------------------------------------------------------- the answer: every regular bill the plan knows, counted once
+   // (ue-e2 item 1: the same headline with or without a bank file; item 9: "regular bills" means the must-pay bills on Expenses
+diff --git a/modules/cashflow/shared-costs/README.md b/modules/cashflow/shared-costs/README.md
+index e75649f..ab2a163 100644
+--- a/modules/cashflow/shared-costs/README.md
++++ b/modules/cashflow/shared-costs/README.md
+@@ -297,3 +297,7 @@ the calendar ("2024-02-30" or "2026-13-40" in a hand-edited plan shows no day).
+ The page is titled "Sharing costs" (was "Sharing costs as a couple": one adult saw a couple's title over a page for friends
+ and roommates). Every quiet row says what it holds: "4 more numbers / what each keeps", "Bills split with others / none yet"
+ (or its open payments). compute.js' not-ready head "Sharing costs as a couple" is a compute output and was left as it is.
++
++## Remove and settle without a pop-up (ue-e2 item 11, 2026-11-30)
++Remove and "Mark as settled" act at once; the green line names what happened and carries the Undo it already had.
++confirmWords stays exported (tested) but the page no longer asks.
+diff --git a/modules/cashflow/shared-costs/module.test.mjs b/modules/cashflow/shared-costs/module.test.mjs
+index ecf9594..3061c5d 100644
+--- a/modules/cashflow/shared-costs/module.test.mjs
++++ b/modules/cashflow/shared-costs/module.test.mjs
+@@ -783,14 +783,11 @@ test("split #17, page: exact amounts that do not add up are refused in plain wor
+   assert.deepEqual(s.payments, [{ from: "person:b", to: "me", cents: 2000 }]);
+ });
+ 
+-test("split #17, page: Remove asks first; No keeps it, Yes takes it off with Undo; Change saves in place", async () => {
++test("split #17, page: Remove takes it off at once with Undo (no pop-up: ue-e2 item 11); Change saves in place", async () => {
+   const p = withBills([bill("Pizza night", 90, "me", ["me", "name:Sam", "name:Lee"])], youCouple());
+-  const no = await drawSplit(p, { answer: false });
+-  button(billsEl(no.draw()), "Remove").click();
+-  assert.deepEqual(no.asked, ["Remove \"Pizza night\" ($90)? Who owes whom is worked out again without it."]);
+-  assert.equal(no.saved.length, 0);
+-  const a = await drawSplit(p);
++  const a = await drawSplit(p, { answer: false });
+   button(billsEl(a.draw()), "Remove").click();
++  assert.deepEqual(a.asked, [], "nothing is asked first, even by a phone that would say No");
+   assert.deepEqual(a.plan().splitBills, []);
+   let part = billsEl(a.draw());
+   assert.equal(textOf(part.querySelector(".notice.ok")), "Removed \"Pizza night\". Everyone is square. Undo");
+@@ -809,12 +806,12 @@ test("split #17, page: Remove asks first; No keeps it, Yes takes it off with Und
+   assert.equal(textOf(billsEl(a.draw()).querySelector(".notice.ok")), "Saved \"Pizza night\". Sam owes you $40, and Lee owes you $40. Undo");
+ });
+ 
+-test("split #17, page: Mark as settled asks, writes the payment and keeps the bills; Undo; once square the bills are history", async () => {
++test("split #17, page: Mark as settled (at once, no pop-up: ue-e2 item 11) writes the payment and keeps the bills; Undo; once square the bills are history", async () => {
+   const p = withBills([bill("Pizza night", 90, "me", ["me", "name:Sam", "name:Lee"])], youCouple());
+   const a = await drawSplit(p);
+   let part = billsEl(a.draw());
+   part.querySelectorAll("button").filter((x) => textOf(x) === "Mark as settled")[0].click();
+-  assert.deepEqual(a.asked, ["Mark it settled: Sam paid you $30? The bills stay in your history."]);
++  assert.deepEqual(a.asked, [], "nothing is asked first: the green line says it, with an Undo");
+   const pay = a.plan().splitBills[1];
+   assert.deepEqual({ ...pay, id: typeof pay.id }, { id: "string", kind: "paid", on: TS, from: "name:Sam", to: "person:a", amount: 30 });
+   part = billsEl(a.draw());
+diff --git a/modules/cashflow/shared-costs/view.js b/modules/cashflow/shared-costs/view.js
+index ff0881b..b0efa6b 100644
+--- a/modules/cashflow/shared-costs/view.js
++++ b/modules/cashflow/shared-costs/view.js
+@@ -8,7 +8,7 @@
+ // empty plan) the hero is about it ("Split a bill with friends or roommates", a filled "Add a bill" that opens the row).
+ import { compute, answerFor, alarmFor, namesOf, METHOD_LABELS } from "./compute.js";
+ import { splitOf, readBill, nameFor, namesFrom, typedWho, storeKey, canon, orderPayments, statusWords, billSub, historyLine, owesWords, paidWords,
+-  savedWords, undoneWords, confirmWords, fixWords, dayWords, INTRO, SOLO, ME, SPLITS, SPLIT_LABELS } from "./split.js";
++  savedWords, undoneWords, fixWords, dayWords, INTRO, SOLO, ME, SPLITS, SPLIT_LABELS } from "./split.js";
+ import { part, parts, choice, links } from "../../../core/ui/more.js";
+ import { nameIn, NameIn, NameOf, verbFor } from "../../../core/words.js";
+ 
+@@ -210,11 +210,11 @@ function billsPart(ctx, saved, { intro = true } = {}) {
+   };
+   const sameEntry = (e) => (x, i) => (e.id ? x?.id === e.id : i === e.at);
+   const remove = (e) => {
+-    if (!ui.confirm(confirmWords("remove", e, name, cash))) return;
++    // at once, the green line naming it with an Undo (ue-e2 item 11: no pop-up first)
+     change("remove", e, list.filter((x, i) => !sameEntry(e)(x, i)), (xs) => xs.filter((x, i) => !sameEntry(e)(x, i)));
+   };
+   const settle = (p) => {
+-    if (!ui.confirm(confirmWords("settle", p, name, cash))) return;
++    // at once too: the green line says who paid whom, with an Undo
+     const pay = { id: ui.uid(), kind: "paid", on: today, from: stored(p.from), to: stored(p.to), amount: p.cents / 100 };
+     change("settle", p, [...list, pay], (xs) => [...xs, pay]);
+   };
+diff --git a/modules/cashflow/subscriptions/view.js b/modules/cashflow/subscriptions/view.js
+index 1c1d8a3..96f1dd5 100644
+--- a/modules/cashflow/subscriptions/view.js
++++ b/modules/cashflow/subscriptions/view.js
+@@ -50,8 +50,9 @@ export function render(root, ctx) {
+   const amount = (n) => { const a = Math.abs(Number(n) || 0); return fmt.money(a, cur, undefined, Math.round(a * 100) % 100 ? 2 : 0); };
+ 
+   const said = pending; pending = null;
+-  const okLine = said ? ui.notice("ok", said.text) : null;
+-  const say = (at) => (t) => { pending = { text: t, at }; };
++  // a hide comes back with its Undo (ue-e2 item 11)
++  const okLine = said ? ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: (r) => { pending = { text: ui.undoneWords(r, said.undone), at: said.at }; } } : {}) : null;
++  const say = (at) => (t, undo = null, undone = null) => { pending = undo ? { text: t, at, undo, undone } : { text: t, at }; };
+   const rec = recurring(plan, { today: fmt.today() });
+   const hidden = rec.hidden;
+   const hiddenHere = hidden.length > 0;
+diff --git a/tests/ue-e2-month-c.test.mjs b/tests/ue-e2-month-c.test.mjs
+index 788b66b..5869918 100644
+--- a/tests/ue-e2-month-c.test.mjs
++++ b/tests/ue-e2-month-c.test.mjs
+@@ -41,6 +41,25 @@ test("Subscriptions (10c): the headline is a sentence; no 'typed' pill; found ro
+   assert.ok(t.includes("Change Spotify on Expenses"), "names the one typed line");
+ });
+ 
++// ---------------------------------------------------------------- 11. Removals: at once, a green line naming it, Undo
++test("Removals (11): Not a subscription hides at once with no pop-up; the green line names it with an Undo", async () => {
++  const { hiddenWords } = await import("../modules/cashflow/recurring/view.js");
++  assert.equal(hiddenWords("Gym Co", "subscription"), "Gym Co taken off this list and off Bills and regular payments. Your bank lines stay as they are.");
++  const p = recurringPlan();
++  const r = await renderPage(url("subscriptions"), p, "2026-09-15");
++  const asked = [];
++  const ui = await import("../core/ui/dom.js");
++  const was = globalThis.confirm; globalThis.confirm = (q) => { asked.push(q); return false; };
++  try { r.root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Not a subscription").click(); } finally { globalThis.confirm = was; }
++  assert.deepEqual(asked, [], "nothing asked first");
++  assert.equal(r.saved.length, 1);
++  assert.equal(r.saved[0].recurringIgnored.length, 1);
++  const next = await renderPage(url("subscriptions"), r.saved[0], "2026-09-15");
++  const line = next.root.all().find((e) => /\bnotice\b/.test(e.className || "") && /\bok\b/.test(e.className || ""));
++  assert.match(textOf(line), /taken off this list and off Bills and regular payments\. Your bank lines stay as they are\. Undo$/);
++  assert.ok(ui.undoable, "the kit's undoable carries the Undo");
++});
++
+ // ---------------------------------------------------------------- 10e. Sharing costs: the title fits one adult too; every row has a status
+ test("Sharing costs (10e): titled 'Sharing costs'; the quiet rows say 'what each keeps' and 'none yet'", async () => {
+   const { default: m } = await import("../modules/cashflow/shared-costs/module.js");
+-- 
+2.43.0
+

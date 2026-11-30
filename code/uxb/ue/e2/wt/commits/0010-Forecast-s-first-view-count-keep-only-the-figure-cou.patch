@@ -1,0 +1,33 @@
+From 3f947cb Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 04:29:55 +0000
+Subject: [PATCH 10/21] Forecast's first-view count: keep only the figure count
+ over budget
+
+The counts file takes no zero entries: Forecast's words (140) and boxes
+(0) are now inside the answer page's budget, so only its 26 figures stay
+listed. The count only went down.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ tests/first-view.known.json | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 7d4dec3..3f1d757 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -14,7 +14,7 @@
+   "career/side-income": {"plan":{"words":250}},
+   "cashflow/budget-percent": {"plan":{"words":250,"figs":30},"empty":{"figs":2}},
+   "cashflow/expenses": {"plan":{"figs":24}},
+-  "cashflow/forecast": {"plan":{"words":140,"figs":26,"boxes":0}},
++  "cashflow/forecast": {"plan":{"figs":26}},
+   "cashflow/income": {"plan":{"figs":21}},
+   "cashflow/paycheck": {"plan":{"figs":21}},
+   "debt/credit-cards": {"plan":{"words":280,"figs":35}},
+-- 
+2.43.0
+

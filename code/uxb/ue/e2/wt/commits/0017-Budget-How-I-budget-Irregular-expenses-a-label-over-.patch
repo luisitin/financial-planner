@@ -1,0 +1,152 @@
+From c667c04 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 05:35:10 +0000
+Subject: [PATCH 17/21] Budget: How I budget; Irregular expenses: a label over
+ the column
+
+Fold titles say what they hold; no sentence about the page's layout
+(ue-e2 item 10, p2-fold-labels-and-statuses).
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                   |  1 +
+ modules/cashflow/budget/README.md              |  4 ++++
+ modules/cashflow/budget/module.test.mjs        |  2 +-
+ modules/cashflow/budget/view.js                |  4 ++--
+ modules/cashflow/sinking-funds/README.md       |  4 ++++
+ modules/cashflow/sinking-funds/module.test.mjs |  4 ++--
+ modules/cashflow/sinking-funds/view.js         | 11 +++++++----
+ 7 files changed, 21 insertions(+), 9 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index eb161dd..380f90c 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Budget's choice of method is the row "How I budget · Envelopes" (it said "Set my own numbers" and held no numbers); Irregular expenses names its right-hand figures with a small "to set aside" over the column instead of the sentence "Right column: ...".
+ - [design:claude-b] "Sharing costs as a couple" is now "Sharing costs" (one adult saw a couple's title over a page for friends and roommates), and every quiet row says what it holds: "4 more numbers · what each keeps", "Bills split with others · none yet".
+ - [design:claude-b] Irregular expenses lets you add a cost right there: What is it, How much, How often (Once a year · Every three months · One time) and when it is due; "Added Car insurance: $1,200 once a year, $100 a month to set aside." with Undo, instead of sending you to Expenses with no way back.
+ - [design:claude-b] The empty Forecast, Where the money goes and Income statement speak of "what your bank shows" and "a file from your bank" instead of "transactions" (Forecast names typed bills first).
+diff --git a/modules/cashflow/budget/README.md b/modules/cashflow/budget/README.md
+index dab64d6..34207f3 100644
+--- a/modules/cashflow/budget/README.md
++++ b/modules/cashflow/budget/README.md
+@@ -527,3 +527,7 @@ View only; compute.js untouched (tests/ue-e2-invariance.test.mjs).
+   pill: three signals). Spending with no kind yet reads "Not sorted yet" with "Sort it ›" to Categorize. The note on
+   "Spending fast" shows only when a row carries that pill.
+ - Not done here: the month as chips with a bank file (p2-budget-first-view's second half); the select stays.
++
++## Fold title (ue-e2 item 10, 2026-11-30)
++The choice of way is the part "How I budget" (status: the way, "Envelopes"); it was "Set my own numbers", the kit's default
++for an own part, though it holds a choice and no numbers.
+diff --git a/modules/cashflow/budget/module.test.mjs b/modules/cashflow/budget/module.test.mjs
+index 1f829f9..27f4323 100644
+--- a/modules/cashflow/budget/module.test.mjs
++++ b/modules/cashflow/budget/module.test.mjs
+@@ -943,7 +943,7 @@ test("gap #37 on the page: nothing new until there is an envelope; then one quie
+   const p = june(J1); p.budgets.push({ id: "b1", category: "dining", amount: 300, period: "monthly", rollover: false }, { id: "b2", category: "groceries", amount: 600, period: "monthly", rollover: false });
+   const s = page(p, { query: { month: "2026-06" } });
+   const way = partNamed(s.root, "way");
+-  assert.deepEqual([way.querySelector(".fold-title").textContent, way.querySelector(".fold-status").textContent, isOpen(way)], ["Set my own numbers", "Envelopes", false]);
++  assert.deepEqual([way.querySelector(".fold-title").textContent, way.querySelector(".fold-status").textContent, isOpen(way)], ["How I budget", "Envelopes", false]);
+   assert.equal(h1Of(s.root), "About $58 is free to spend until Sunday.", "the headline is Safe to spend, as before");
+   assert.doesNotMatch(seen(s.root), /job|Three numbers|moved|Hold for/);
+   assert.ok(filled(s.root).length <= 1);
+diff --git a/modules/cashflow/budget/view.js b/modules/cashflow/budget/view.js
+index f8ab533..0a1ae67 100644
+--- a/modules/cashflow/budget/view.js
++++ b/modules/cashflow/budget/view.js
+@@ -2,7 +2,7 @@
+ // "About $310 is free to spend until Sunday." when this month's bank lines are in (gap #5), else what your envelopes say;
+ // then the envelopes (those over first, six, then "N more envelopes"), one form to add or edit an envelope, the
+ // suggestions, and "How this is worked out" one tap away. Budget your way (gap #37): once there is an envelope, one quiet
+-// row, "Set my own numbers", holds how you budget (Envelopes unless changed), what overspending does, moving money between
++// row, "How I budget" (was "Set my own numbers": it holds a choice, not numbers; ue-e2 item 10), holds how you budget (Envelopes unless changed), what overspending does, moving money between
+ // envelopes and, with every dollar given a job, holding money for next month (never more than is left). An envelope that
+ // is over stays under the headline whichever way leads. Left alone, the page is what it was.
+ import { compute, useExpenses, safeToSpend, envelopeWords, wayOf, setWay, jobOf, threeOf, moveProblem, moneyNote, dropOrphanMoves, byPaycheck, historyOf, startOverPreview, startOverWords, startOver, keptWords } from "./compute.js";
+@@ -371,7 +371,7 @@ export function render(root, ctx) {
+     pay.drawn && { id: "paycheck", kind: "more", title: "By paycheck", says: pay.says, missing: pay.kind === "missing", open: savedInPay || undefined,
+       body: () => payBody(ctx, pay, { answer: () => answer, say: (text) => { pending = { text, before: answer, part: "paycheck" }; } }) },
+     kept.length > 0 && { id: "earlier", kind: "more", title: "Earlier budgets", says: `${kept.length} kept`, body: () => earlierBody(ctx, kept, money) },
+-    (d.hasBudget || plan.budgetPlan) && { id: "way", kind: "own", says: WAY_LABELS[way.method], set: optionsSet, open: savedInWay, holds: ["budgetWay", "carryOver", "hold"],
++    (d.hasBudget || plan.budgetPlan) && { id: "way", kind: "own", title: "How I budget", says: WAY_LABELS[way.method], set: optionsSet, open: savedInWay, holds: ["budgetWay", "carryOver", "hold"],
+       body: () => wayBody(ctx, { d, way, job, money, answer: () => answer, say: (text) => { pending = { text, before: answer, part: "way" }; } }) },
+     s.drawn && { id: "how", kind: "how", says: s.mode === "plan" ? "from your plan" : "from envelopes", body: () => howBody(ctx, s, money) });
+   if (optional) root.append(optional);   // (nothing to offer is null: never handed to append, a browser would write "null")
+diff --git a/modules/cashflow/sinking-funds/README.md b/modules/cashflow/sinking-funds/README.md
+index bd441a5..06832ce 100644
+--- a/modules/cashflow/sinking-funds/README.md
++++ b/modules/cashflow/sinking-funds/README.md
+@@ -148,3 +148,7 @@ Expenses' guessCategory, not a must-pay bill, rises with prices), the same row t
+ "Added Car insurance: $1,200 once a year, $100 a month to set aside." with Undo. With costs on the list the form folds
+ behind an outlined "+ Add another irregular cost". Nothing is handed off to Expenses any more; "Change these on Expenses"
+ stays for the details Expenses holds.
++
++## Labels (ue-e2 item 10, p2-fold-labels-and-statuses, 2026-11-30)
++The right-hand figure is named by a small label over the column, "to set aside"; the sentence "Right column: ..." is gone, and
++"One-time costs are spread over the months until their date." shows only when a one-time cost is on the list.
+diff --git a/modules/cashflow/sinking-funds/module.test.mjs b/modules/cashflow/sinking-funds/module.test.mjs
+index 3945f97..6735b25 100644
+--- a/modules/cashflow/sinking-funds/module.test.mjs
++++ b/modules/cashflow/sinking-funds/module.test.mjs
+@@ -249,7 +249,7 @@ const rowsOf = (root) => every(root).filter((e) => e.tagName === "LI" && e.datas
+ const input = (form, name) => every(form).find((e) => e.tagName === "INPUT" && e.getAttribute("name") === name);
+ const submit = (form) => form.dispatch("submit");
+ 
+-const RIGHT = "Right column: what to put aside each month. One-time costs are spread over the months until their date.";
++const RIGHT = "to set aside";   // a label over the column now, not a sentence about the layout (ue-e2 item 10)
+ test("gap #12 page: nothing followed yet: the first view is today's, with one line saying how to note what is set aside", async () => {
+   const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
+   const s = page(familyPlan(T));
+@@ -271,7 +271,7 @@ test("gap #12 page: once a bill is followed, \"How this is worked out\" holds th
+   assert.ok(how && !isOpen(how)); assert.equal(statusIn(how), "1 set by you");
+   assert.ok(how.textContent.includes("what it costs in a year ÷ 12"), how.textContent);
+   assert.ok(how.textContent.includes("Read November 13, 2026"), how.textContent);
+-  assert.ok(!seen(s.root).includes(RIGHT), "the line moves into the working once there is working to show");
++  assert.ok(!seen(s.root).includes("Right column"), "no sentence about the layout");
+ });
+ 
+ test("gap #12 page: a bill that comes back says \"Set aside ›\" (its tap opens the set-aside form); a one-time cost keeps \"Edit ›\" (its tap opens Expenses)", () => {
+diff --git a/modules/cashflow/sinking-funds/view.js b/modules/cashflow/sinking-funds/view.js
+index 72810ef..b5fdab6 100644
+--- a/modules/cashflow/sinking-funds/view.js
++++ b/modules/cashflow/sinking-funds/view.js
+@@ -8,9 +8,12 @@ import { selectChips, guessCategory } from "../expenses/short-form.js";
+ const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+ // scoped to this page: the right-hand column, the amber words of a short bill, and a row's form or green line taking the
+ // whole width of the list (a .page-list row is a flex row)
+-const STYLE = ".sf-root .st.amount { text-align: right; } .sf-root .sf-short { color: var(--warn); font-weight: 600; } .sf-root .page-list li.rec-form, .sf-root .page-list li.sf-said { display: block; }";
++const STYLE = ".sf-root .st.amount { text-align: right; } .sf-root .sf-short { color: var(--warn); font-weight: 600; } .sf-root .page-list li.rec-form, .sf-root .page-list li.sf-said { display: block; } .sf-root .sf-col { text-align: right; margin: 0 0 -4px; }";
+ const periodWord = { quarterly: "every three months", annual: "once a year", once: "one time" };
+-const RIGHT = "Right column: what to put aside each month. One-time costs are spread over the months until their date.";
++// the right-hand figure is named by a small label over its column, not by a sentence about the layout (p2-fold-labels-and-
++// statuses); the one-time rule is said only when a one-time cost is on the list
++export const COLUMN = "to set aside";
++export const ONCE_SPREAD = "One-time costs are spread over the months until their date.";
+ 
+ // The shell draws the page again after store.update: the bill just saved waits here for its green line ({ key, was, list:
+ // "due" when its form was opened under "Coming up", else "all"), so the line lands under the row that was tapped.
+@@ -258,12 +261,12 @@ export function render(root, ctx) {
+   const anyTrackable = d.funds.some(trackable);
+   const addHost = ui.h("div", {});
+   const addBtn = ui.button("+ Add another irregular cost", () => { addBtn.style.display = "none"; addHost.replaceChildren(addForm(ctx, { onCancel: () => { addHost.replaceChildren(); addBtn.style.display = ""; } })); addHost.querySelector?.("input")?.focus?.(); }, { class: "secondary" });
+-  wrap.append(ui.card("Every irregular cost", addLine,
++  wrap.append(ui.card("Every irregular cost", addLine, ui.h("p", { class: "sf-col muted small" }, COLUMN),
+     ...rest(ctx, { id: "costs", items: d.funds, row: costRow, noun: "irregular costs", one: "irregular cost", list: "page-list",
+       keep: (f) => f.aside?.state === "short" || f.aside?.state === "stale" || (savedIn === "all" && f.key === saved.key) }),
+     saved && !d.funds.some((f) => f.key === saved.key) ? ui.notice("ok", "Saved.") : null,
+     // nothing followed yet: today's line about the right-hand figure, in place; it moves into the working once there is one
+-    !followed.length ? ui.h("p", { class: "muted small" }, RIGHT) : null,
++    !followed.length && d.funds.some((f) => f.period === "once") ? ui.h("p", { class: "muted small" }, ONCE_SPREAD) : null,
+     anyTrackable && !followed.length ? ui.h("p", { class: "muted small" }, "Tap a cost that comes yearly or every three months to note what is already set aside for it.") : null,
+     addHost,
+     ui.row(addBtn, ui.h("a", { class: "btn secondary", href: "#/cashflow/expenses" }, "Change these on Expenses")),
+-- 
+2.43.0
+

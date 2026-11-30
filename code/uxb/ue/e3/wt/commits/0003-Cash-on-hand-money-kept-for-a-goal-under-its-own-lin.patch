@@ -1,0 +1,124 @@
+From 71564ca Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 04:27:54 +0000
+Subject: [PATCH 03/13] Cash on hand: money kept for a goal under its own line
+
+The Usable today list puts an account a goal saves in under
+"$11,500 more is set aside for goals (not counted)", the words and
+figure Net worth's cash line uses, so the list adds up to the figure
+above it. No compute changes.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                        |  1 +
+ modules/balance/liquidity/README.md |  5 +++++
+ modules/balance/liquidity/view.js   | 22 +++++++++++++++++++---
+ tests/ue-e3-own.test.mjs            | 23 +++++++++++++++++++++++
+ 4 files changed, 48 insertions(+), 3 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 8b20959..e4013f1 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Cash on hand lists money kept for a goal under its own line, in the words Net worth uses for the same money: "$11,500 more is set aside for goals (not counted)" with Ally savings under it (the invented family), so the "Usable today" list now adds up to the $4,200 above it.
+ - [design:claude-b] What you own no longer picks a kind for you: a new belonging starts on "Choose one", and typing "Sofa" fills in Furniture by itself (it was "Electronics and computers", so a $1,800 sofa bought in 2022 showed as worth $154). The form asks four things first (what it is, kind, what you paid, the day you bought it); the other seven wait under "More details (optional)".
+ - [design:claude-b] Net worth leads with the answer: "$287,100" and one sentence "You own $572,700 and owe $285,600." (the invented family), the rest behind "2 more numbers"; the list is split into What you own and What you owe, each row is one tap that opens its own form right under it (no more jumping a screen down), and Remove takes the account off at once with an Undo where the row stood ("Chase checking removed."), as does removing a saved total. The cash figure there is now Cash on hand's own ($4,200, 0.9 months of bills), so the two pages agree.
+ - [design:claude-b] Batch ud at landing: the stored-digest tests of the whole-app sweep (x3), of usability track a2 and of the Glossary read the changed words of track d3 back before they compare (a goal is "by" a date; two pages were renamed), so every figure is still compared and no stored digest was rewritten.
+diff --git a/modules/balance/liquidity/README.md b/modules/balance/liquidity/README.md
+index 129b604..fc12eb0 100644
+--- a/modules/balance/liquidity/README.md
++++ b/modules/balance/liquidity/README.md
+@@ -108,3 +108,8 @@ Its "Add ..." / "Update this balance" button opens Net worth with that form open
+   - a measured range on one side of the target: said under the months, the verdict kept.
+ - `waits` keeps its stage-1 meaning: the page waits on its own crossing range in the view, and Next best action's cushion
+   steps, Get started's done screen, Your plan and the Dashboard read stage 1 and word it as "by our guesses of your bills".
++
++## Set aside for goals (batch ue, p3-months-disagree, 2026-11-26)
++In the "Usable today" list, a cash account a goal saves in (not the emergency-fund goal) sits under its own line,
++"$11,500 more is set aside for goals (not counted)" (`asideWords`, `setAsideIds` in view.js): the figure is compute's
++`earmarked`, the words are Net worth's cash line's, so the two pages say one figure from one function. No figure changes.
+diff --git a/modules/balance/liquidity/view.js b/modules/balance/liquidity/view.js
+index a8616bd..c9de3d2 100644
+--- a/modules/balance/liquidity/view.js
++++ b/modules/balance/liquidity/view.js
+@@ -55,6 +55,14 @@ export function cushionLine(d, monthsOf, months) {
+   return null;
+ }
+ 
++/** The cash accounts a goal (not the emergency fund) saves in: their money is set aside, not usable today. */
++export function setAsideIds(plan, d) {
++  const claimed = new Set((plan.goals ?? []).filter((g) => !g.isEmergencyFund).flatMap((g) => g.fundedBy ?? []));
++  return d.earmarked > 0.5 ? new Set(d.accounts.filter((a) => a.tier === "now" && claimed.has(a.id)).map((a) => a.id)) : new Set();
++}
++/** The line over them: Net worth's own words for the same money (balance/net-worth view.js cashLine). */
++export const asideWords = (d, fmt, cur) => `${fmt.money(d.earmarked, cur)} more is set aside for goals (not counted)`;
++
+ export function render(root, ctx) {
+   const { ui, fmt, plan, store } = ctx;
+   const cur = plan.meta.currency;
+@@ -212,14 +220,22 @@ export function render(root, ctx) {
+   )));
+   for (const w of d.warnings) root.append(ui.notice("info", w));
+ 
++  // an account a goal saves in is not counted as usable today: it goes under its own line, in the words Net worth uses for the
++  // same money ("$11,500 more is set aside for goals"), so the list adds up to the figure above it (p3-months-disagree)
++  const asideIds = setAsideIds(plan, d);
++  const accountRow = (a) => ui.h("li", {},
++    ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, a.name), ui.h("div", { class: "d" }, [typeName(a.type), a.institution].filter(Boolean).join(" · "))),
++    ui.h("span", { class: "st" }, fmt.money(a.balance, cur)));
+   for (const [tier, t] of Object.entries(TIERS)) {
+     const rows = d.accounts.filter((a) => a.tier === tier);
+     if (!rows.length) continue;
++    const kept = tier === "now" ? rows.filter((a) => asideIds.has(a.id)) : [];
++    const counted = rows.filter((a) => !kept.includes(a));
+     root.append(ui.card(t.label,
+       ui.h("p", { class: "muted small" }, t.desc),
+-      ui.h("ul", { class: "page-list" }, rows.map((a) => ui.h("li", {},
+-        ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, a.name), ui.h("div", { class: "d" }, [typeName(a.type), a.institution].filter(Boolean).join(" · "))),
+-        ui.h("span", { class: "st" }, fmt.money(a.balance, cur))))),
++      counted.length ? ui.h("ul", { class: "page-list" }, counted.map(accountRow)) : null,
++      kept.length ? ui.h("p", { class: "small", dataset: { aside: "" }, style: { margin: "14px 0 0" } }, asideWords(d, fmt, cur)) : null,
++      kept.length ? ui.h("ul", { class: "page-list", dataset: { aside: "" } }, kept.map(accountRow)) : null,
+     ));
+   }
+   root.append(ui.h("p", { class: "muted small" }, "Balances come from the accounts on ", ui.h("a", { href: "#/balance/net-worth", class: "lq-link" }, "Net worth"), "."), ui.row(ui.h("a", { href: "#/balance/update", class: "btn secondary" }, "Update my balances")));
+diff --git a/tests/ue-e3-own.test.mjs b/tests/ue-e3-own.test.mjs
+index faf210f..04ad65d 100644
+--- a/tests/ue-e3-own.test.mjs
++++ b/tests/ue-e3-own.test.mjs
+@@ -190,3 +190,26 @@ test("What you own: a saved belonging's form keeps its kind and opens its detail
+   assert.equal(kind.childNodes.some((o) => textOf(o) === "Choose one"), false);
+   assert.ok(form.all().find((e) => e.tagName === "DETAILS").hasAttribute("open"), "Where it is holds Office: open");
+ });
++
++// ---------------------------------------------------------------- Cash on hand (p3-months-disagree, p3-liq-first-view)
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { renderPage } from "../qa/fixtures/fake-dom.mjs";
++const LIQ = new URL("../modules/balance/liquidity/view.js", import.meta.url);
++
++test("Cash on hand: an account a goal saves in sits under its own line, in Net worth's words for the same money", async () => {
++  const p = migrate(familyPlan(T));
++  const q = liquidityOf(p, { today: T });
++  assert.ok(q.earmarked > 0, "the family's savings is kept for a goal");
++  const pg = await renderPage(LIQ, p, T);
++  const lines = pg.root.all().filter((e) => e.dataset?.aside !== undefined);
++  assert.equal(lines.length, 2, "the line and its list");
++  assert.equal(textOf(lines[0]), `${fmt.money(q.earmarked, "USD")} more is set aside for goals (not counted)`);
++  // the same words, the same figure as Net worth's cash line
++  const c = cashLine({ computeOf: (k, o) => (k === "balance/liquidity" ? liquidityOf(p, o) : null) }, worthOf(p, { today: T }), { ...fmt, today: () => T }, "USD");
++  assert.ok(c.sub.includes(textOf(lines[0]).replace(" (not counted)", "")));
++  // the counted list above the line adds up to what is usable before the year's tax
++  const card = lines[0].parentNode;
++  const counted = card.all().find((e) => e.tagName === "UL" && e.dataset?.aside === undefined);
++  const sum = q.accounts.filter((a) => a.tier === "now" && !textOf(lines[1]).includes(a.name)).reduce((t, a) => t + a.balance, 0);
++  assert.equal(Math.round(sum), Math.round(q.nowAll - q.earmarked), textOf(counted));
++});
+-- 
+2.43.0
+

@@ -53,3 +53,48 @@ chart labels: no overlap, clamp. alarm-on-nothing: prove with the uc-c3 tests (r
 ## 10. Small ones. ## 11. Removals with Undo on recurring ("Not a bill") and shared-costs.
 
 Order of work: 1, 2, 3, 4, then as far as room allows; the rest listed under not done in build.md.
+
+## Second run (2026-11-30): items 6, 7, 8 as built
+6. Forecast: H1 "No shortfall in the next 90 days." / "Your lowest day is Saturday, December 12, with $11,242." (short: "You
+   run short on Friday, January 15, 2027."); chips "30 days · 60 days · 90 days" and "All · <accounts>" (only >1) under the
+   chart; footnote + Expenses/Income buttons in "How this is worked out"; amber "One paycheck may be counted twice: ..." with
+   "Check it on Bills" (view only: figures unchanged); month labels 30 units apart; "lowest $11,242, Dec 12" clamped, haloed.
+   Pinned before: tests/uc-c3-empty-pages.test.mjs ("^Cash-flow forecast The lowest point ..."), first-view.known.json.
+7. Income statement: hero statementWords; four tiles in "The figures"; gapWords sentences; bars accent/grey; "kept $X";
+   "N not sorted". Pinned before: none of the words (grep); the first-view checker asked for an S11 test.
+8. Budget: hero when no envelope, no bank file, Expenses to start from (EXP_HEAD, expLede, buttons, EXP_ENVELOPE), rows in
+   "What becomes your budget"; "$X over"; "Not sorted yet · Sort it ›"; fast note only with a fast row. Pinned before:
+   budget/module.test.mjs #16, #31, #33, #78.
+Proof nothing moved: no compute.js in the diff (git diff 6a1ff21 --stat -- '*compute.js'); tests/ue-e2-invariance.test.mjs.
+
+## Third run (2026-11-30): items 9 (beyond Bills), 10, 11, then the Largest-text and Hide-amounts passes
+Vocabulary (one meaning, item 9): "regular bills" = Bills' figure (must-pay bills + charges the bank shows coming back);
+"must-pay bills" = the lines marked "I must pay this" on Expenses; "spending" = everything that goes out; "costs" = the
+lines on Irregular expenses (a gift or a trip is not a bill); "the bill due March" stays for one payment that falls due.
+9. Irregular expenses: "Tap a bill that comes yearly ..." -> "Tap a cost that comes yearly ..."; "Change the bill on
+   Expenses" -> "Change it on Expenses"; How: "Each cost that comes every three months ...". Budget: "Bills on your Expenses
+   page with no envelope" -> "On your Expenses page, with no envelope"; "Add your bills" -> "Add what you spend"; "In your
+   envelopes that are not bills" -> "In your envelopes, not counting must-pay bills"; link "What do my yearly bills need
+   each month?" -> "What do my once-a-year costs need each month?". Subscriptions: nothing calls a subscription a bill.
+   Pinned: budget/module.test.mjs 547, 975, 1172; sinking-funds/module.test.mjs 259, 371.
+10a recurring-fold-length: "See or change each bill" holds only the bills found in the bank files (what needs a decision);
+   the typed lists become one line "Your N must-pay bills are in the list above; change them on Expenses ›" -- no: the typed
+   ones are already rows of "Biggest first" since item 1, so the fold drops them and keeps one outlined "Change what comes in"
+   only when income is typed. Title "Found in your bank files", status "N not on Expenses". How (bank): meaning + 3 short
+   sentences; matching rules into a part of their own inside? (no nesting: kept as the last paragraph, cut to one sentence).
+   One button word for bills and pay: "Not regular".
+10b typing first: Subscriptions blank: filled "Type a subscription" (Expenses), outlined "Import a bank file"; "the same shop,
+   the same amount, every month" instead of "transactions ... payee". Irregular expenses blank: "found in your bank files".
+   Budget ENVELOPE_INTRO "(from your bank files)". Forecast/Spending/Income statement blank: looked at (run 2 states).
+10c subscriptions-polish: H1 "Your subscriptions cost $1,236 a year."; no "typed" pill, "from your bank" on found rows;
+   amounts in whole dollars when whole ("$48 every month"), short date "next Dec 12"; "Not a subscription" a quiet link-styled
+   button in the row's foot; "Change Streaming on Expenses" when one typed.
+10d sinking-add-handoff: blank page: the add form in place (What is it; How much; How often chips Once a year / Every three
+   months / One time; When is it due), saved to plan.expenses (module writes expenses already), green line with Undo.
+10e shared-costs-title: title "Sharing costs" (module.js, catalog row, registry); "4 more numbers" says "what each keeps";
+   "Bills split with others" says "none yet" when empty.
+10f fold-labels: Budget "Set my own numbers" -> "How I budget"; statuses "set by you" (Paycheck "yours" -> "set by you",
+   "from the plan" -> nothing); Irregular expenses "Right column: ..." -> a small "to set aside" label over the column.
+11 removals: hideRow (Not regular / Not a subscription) at once, green line naming it with Undo (ui.undoable); Sharing costs
+   remove and settle without the pop-up (their Undo exists).
+Proof nothing moved: no compute.js changed; tests/ue-e2-invariance.test.mjs after each item.

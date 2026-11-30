@@ -1,4 +1,4 @@
-From 6a7cd30 Mon Sep 17 00:00:00 2001
+From 15d232d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 00:04:02 +0000
 Subject: [PATCH 8/9] Scenarios, Taxes, AI sorter: at once with Undo, no pop-up
@@ -19,12 +19,12 @@ Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
  modules/scenarios/goal-seek/view.js         |  4 ++--
  modules/taxes/capital-gains/README.md       |  3 +++
  modules/taxes/capital-gains/view.js         |  5 +++--
- modules/taxes/hsa-fsa/README.md             |  3 +++
+ modules/taxes/hsa-fsa/README.md             |  5 +++++
  modules/taxes/hsa-fsa/view.js               | 10 ++++++----
- 12 files changed, 52 insertions(+), 27 deletions(-)
+ 12 files changed, 54 insertions(+), 27 deletions(-)
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index d9f9ba4..d64b3e0 100644
+index 79c3427..4166bd5 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
@@ -33,7 +33,7 @@ index d9f9ba4..d64b3e0 100644
  ## Unreleased
 +- [design:claude-b] Scenarios, Taxes and the AI sorter: a what-if, a sale, an HSA receipt goes at once with an Undo ("100 VTI removed from this year's sales."); Use age N on Goal seek and File / File all on the AI sorter happen at once, said in green with an Undo that also puts the AI's answers back.
  - [design:claude-b] Retirement: a pension or an annuity goes at once with an Undo ("Lee's state pension removed."); Keep a way of drawing the years and Use this mix save at once with their Undo, and the green line says what else changes.
- - [design:claude-b] Career: shares, a grant, a deferred plan or a job offer goes at once with an Undo ("Northside job is removed."), and Use these (business costs from bank lines) writes at once with its Undo.
+ - [design:claude-b] Career: shares, a grant, a deferred plan or a job offer goes at once with an Undo ("Northside job removed."), and Use these (business costs from bank lines) writes at once with its Undo; a business expense's own Remove has its Undo too.
  - [design:claude-b] Estate: an inheritance, a digital account, someone in Legacy or a gift goes at once with an Undo: "The inheritance from Grandma ($50,000) removed." / "The gift to Cy removed."
 diff --git a/modules/ai/categorizer/README.md b/modules/ai/categorizer/README.md
 index 761577d..394aa37 100644
@@ -261,18 +261,20 @@ index 95897e3..c34f8ba 100644
    };
    drawForm();
 diff --git a/modules/taxes/hsa-fsa/README.md b/modules/taxes/hsa-fsa/README.md
-index 828994e..9677f2b 100644
+index 828994e..05d8c69 100644
 --- a/modules/taxes/hsa-fsa/README.md
 +++ b/modules/taxes/hsa-fsa/README.md
-@@ -117,3 +117,6 @@ structure check finds anything, also with receipts kept and every part open.
+@@ -117,3 +117,8 @@ structure check finds anything, also with receipts kept and every part open.
     only you put money in, "What you put in now, $5,000, saves you about $1,383." when an employer adds some (its money goes in tax-free
     either way, so it is not in the saving), and "Your employer puts in $1,000, tax-free." when only the employer does. The "Tax saved"
     tile with a balance and nothing going in says "nothing going in this year".
 +
 +## Remove with Undo (usability batch ue, track e1, 2026-11-26)
 +"Remove this receipt" goes at once (no pop-up): "Removed Dentist ($180.00). ..." with one Undo.
++
++After a receipt's Undo: "The receipt for Glasses is back." (e1-P8).
 diff --git a/modules/taxes/hsa-fsa/view.js b/modules/taxes/hsa-fsa/view.js
-index b2264ae..52cb8d9 100644
+index b2264ae..d8688e8 100644
 --- a/modules/taxes/hsa-fsa/view.js
 +++ b/modules/taxes/hsa-fsa/view.js
 @@ -162,7 +162,8 @@ export function render(page, ctx) {
@@ -293,7 +295,7 @@ index b2264ae..52cb8d9 100644
 -      pending = { part: "receipts", say: (dd) => `Removed ${r.what || "the receipt"}. ${left(dd)}` };
        editing = null;
 -      store.update((p) => { p.taxes.hsa.receipts = (p.taxes.hsa.receipts ?? []).filter((q) => q.id !== r.id); });
-+      const next = { part: "receipts", say: (dd) => `Removed ${r.what || "the receipt"} (${cents(r.amount)}). ${left(dd)}`, back: `${r.what || "The receipt"} is back.` };
++      const next = { part: "receipts", say: (dd) => `Removed ${r.what || "the receipt"} (${cents(r.amount)}). ${left(dd)}`, back: r.what ? `The receipt for ${r.what} is back.` : "The receipt is back." };   // a typed name may be plural (e1-P8)
 +      pending = next;
 +      next.undo = ui.undoable(store, (p) => { p.taxes.hsa.receipts = (p.taxes.hsa.receipts ?? []).filter((q) => q.id !== r.id); });
 +      if (!next.undo) pending = null;

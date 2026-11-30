@@ -1,0 +1,85 @@
+From 1337e48 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 05:40:24 +0000
+Subject: [PATCH 12/13] Renovation: shorter words for what the cost counts
+
+"counting what your cash would have earned" pushed the first view over its word
+budget (381 of 380); it now says "counting what cash earns", with the note under
+"That counts the 6.1% a year your cash could earn meanwhile". 375 words.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                          | 2 +-
+ modules/property/renovation/README.md | 2 +-
+ modules/property/renovation/view.js   | 6 +++---
+ tests/ue-e3-home.test.mjs             | 4 ++--
+ 4 files changed, 7 insertions(+), 7 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 5b7a4b8..8318a70 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -2,7 +2,7 @@
+ 
+ ## Unreleased
+ - [design:claude-b] Track e3 at landing: two older stored-digest tests read the track's changed type names back (tests/ue-e3-words-back.mjs) and leave the redrawn Net worth page's text out, as uc did for Income's; every compute they digest, Net worth's included, is still compared and met as stored.
+-- [design:claude-b] Words: Your home, Renovation, Accounts and Update my balances name a home's type as Net worth does ("A home or land", not "Real estate"); Renovation says "counting what your cash would have earned" instead of a second meaning of "today's dollars"; Rent or buy rounds the figures ten years out ("buyer $146,000, renter $206,000", was "$145,957") and says "In the dollars of that year".
++- [design:claude-b] Words: Your home, Renovation, Accounts and Update my balances name a home's type as Net worth does ("A home or land", not "Real estate"); Renovation says "counting what cash earns" instead of a second meaning of "today's dollars"; Rent or buy rounds the figures ten years out ("buyer $146,000, renter $206,000", was "$145,957") and says "In the dollars of that year".
+ - [design:claude-b] Life insurance with two people short answers in two lines instead of a ten-line paragraph: "If Ana died: about $287,000 short." / "If Bo died: about $306,000 short." and "Term life insurance until about 2042 (Cy turns 22) is the usual way to cover it.", with the full sentences under "Why these amounts" (an invented family where both earn).
+ - [design:claude-b] The home goal knows when you already own: for the invented family it is "Your next home" and says first "Selling your house would leave about $92,200 after its loan and the costs of selling: enough for the cash the example home needs at closing.", Your home's own figure, with the sums one tap away; the lenders' 28%/36% rules moved behind "How this is worked out".
+ - [design:claude-b] Your home says what its year of owning leaves out: "Not counted yet: property tax and home insurance. Add them ›" under the invented family's $20,153, and after typing $6,800 and $2,400 the green line says "Saved. A year of owning it is now $29,353."; the figures ahead say whose they are and are rounded ("$228,000 / yours, of a home worth about $451,000; $223,000 still owed", "In the dollars of that year"); the home's details open on four boxes instead of ten.
+diff --git a/modules/property/renovation/README.md b/modules/property/renovation/README.md
+index e316d3b..ac5d1d6 100644
+--- a/modules/property/renovation/README.md
++++ b/modules/property/renovation/README.md
+@@ -122,5 +122,5 @@ Itemized interest is still valued at the top rate for the property-goals answer
+ 
+ ## Words (batch ue, track e3, 2026-11-30; p3-todays-dollars-two-meanings, p3-realestate-word)
+ "In today's dollars" is kept for prices taken out (Projection's "today's money"); here the figure counts what cash would have
+-earned, and says so: "about $4,357 more than cash, counting what your cash would have earned". With no home: "Add your
++earned, and says so: "about $4,357 more than cash, counting what cash earns" (and the note under: "That counts the 6.1% a year your cash could earn meanwhile"). With no home: "Add your
+ home on Net worth (type: A home or land) ...", Net worth's own type name. No figure changed.
+diff --git a/modules/property/renovation/view.js b/modules/property/renovation/view.js
+index b3dd950..fef6993 100644
+--- a/modules/property/renovation/view.js
++++ b/modules/property/renovation/view.js
+@@ -55,16 +55,16 @@ export function render(page, ctx) {
+ 
+   root.append(ui.card(null, ui.row(
+     ui.stat("Adds to the home's value", money(d.valueAdded), `about ${pct(d.recoup)} of its ${money(d.cost)} cost`),
+-    best ? ui.stat("Cheapest way to pay", best.label, best.id === "cash" ? "no interest at all" : `about ${money(best.today)} more than cash, counting what your cash would have earned`) : null,
++    best ? ui.stat("Cheapest way to pay", best.label, best.id === "cash" ? "no interest at all" : `about ${money(best.today)} more than cash, counting what cash earns`) : null,
+   ), ui.h("p", {}, d.equityChange >= 0 ? `The home should gain about ${money(d.equityChange)} more than the project costs.` : `About ${money(-d.equityChange)} of the cost is for living with it rather than for the sale price; worth it if you will enjoy it for years.`)));
+ 
+   root.append(ui.card("Ways to pay", ui.h("ul", { class: "rv-list" }, d.ways.map((w) => ui.h("li", { class: [w.id === d.best ? "rv-best" : "", w.fits ? "" : "rv-off"].join(" ").trim() || null },
+     ui.h("div", { class: "rv-head" }, ui.h("span", {}, w.label), ui.h("span", {}, w.id === "cash" ? money(d.cost) + " now" : w.id === "refi" ? `${w.monthly >= 0 ? "+" : "−"}${money(Math.abs(w.monthly))} a month` : `${money(w.monthly)} a month`)),
+-    ui.h("div", { class: "rv-d" }, w.id === "cash" ? w.note : `${w.id === "refi" ? `${w.note.replace("the whole mortgage", `the whole ${money(d.mortgage.owed)} mortgage`)}. ${w.interest >= 0 ? `${money(w.interest)} more` : `${money(-w.interest)} less`} interest than keeping the mortgage as it is` : `${w.note}. ${money(w.interest)} of interest`}${w.fees ? ` and ${money(w.fees)} of costs` : ""}${w.taxSaved > 1 ? `, ${money(w.taxSaved)} back in tax` : w.taxSaved < -1 ? `, but ${money(-w.taxSaved)} less back in tax than the mortgage it replaces` : w.deductible && !d.itemizes ? " (deductible only if you itemize)" : ""}; ${w.today >= 0 ? `${money(w.today)} more` : `${money(-w.today)} less`} than cash, counting what your cash would have earned.`),
++    ui.h("div", { class: "rv-d" }, w.id === "cash" ? w.note : `${w.id === "refi" ? `${w.note.replace("the whole mortgage", `the whole ${money(d.mortgage.owed)} mortgage`)}. ${w.interest >= 0 ? `${money(w.interest)} more` : `${money(-w.interest)} less`} interest than keeping the mortgage as it is` : `${w.note}. ${money(w.interest)} of interest`}${w.fees ? ` and ${money(w.fees)} of costs` : ""}${w.taxSaved > 1 ? `, ${money(w.taxSaved)} back in tax` : w.taxSaved < -1 ? `, but ${money(-w.taxSaved)} less back in tax than the mortgage it replaces` : w.deductible && !d.itemizes ? " (deductible only if you itemize)" : ""}; ${w.today >= 0 ? `${money(w.today)} more` : `${money(-w.today)} less`} than cash, counting what cash earns.`),
+     w.deductible && d.itemizes && w.deductibleShare < 0.995 ? ui.h("div", { class: "rv-d" }, w.id === "refi" ? `Only part of its interest is deductible: not on the closing costs rolled in${(d.mortgage.owed + d.cost) > (d.limit ?? 750000) ? `, nor on home debt past ${money(d.limit ?? 750000)}` : ""}.` : `Only the interest on the first ${money(d.limit ?? 750000)} of home debt is deductible, so about ${pct(w.deductibleShare)} of this line's.`) : null,
+     w.risk && !(w.id === "cash" && !miss.cash) ? ui.h("div", { class: "rv-risk" }, w.risk) : null,
+     !w.fits && w.id === "refi" ? ui.h("div", { class: "rv-risk" }, `A cash-out refinance is usually limited to ${pct(d.inputs.refiLtv)} of the home's value; this one would be ${pct(w.ltv)}.`) : !w.fits && w.id !== "cash" ? ui.h("div", { class: "rv-risk" }, "Not enough equity to borrow this much.") : null))),
+-    ui.h("p", { class: "muted small" }, `"Counting what your cash would have earned" allows for the ${(d.discount * 100).toFixed(1)}% a year money could earn meanwhile, so a long, cheap loan can beat a short, expensive one.`)));
++    ui.h("p", { class: "muted small" }, `That counts the ${(d.discount * 100).toFixed(1)}% a year your cash could earn meanwhile, so a long, cheap loan can beat a short, expensive one.`)));
+ 
+   const c = d.cushion;
+   root.append(ui.card("Your emergency fund and your equity", ui.h("ul", {},
+diff --git a/tests/ue-e3-home.test.mjs b/tests/ue-e3-home.test.mjs
+index bbcb887..e21ad80 100644
+--- a/tests/ue-e3-home.test.mjs
++++ b/tests/ue-e3-home.test.mjs
+@@ -201,8 +201,8 @@ test("p3-realestate-word: Your home and Renovation name the type as Net worth's
+ test("p3-todays-dollars-two-meanings: Renovation says what its figure counts, never 'today's dollars'", () => {
+   const t = draw(renovation, owner(), "property", "renovation").text();
+   assert.doesNotMatch(t, /today's dollars/i);
+-  assert.match(t, /more than cash, counting what your cash would have earned/);
+-  assert.match(t, /"Counting what your cash would have earned" allows for the [\d.]+% a year money could earn meanwhile/);
++  assert.match(t, /more than cash, counting what cash earns/);
++  assert.match(t, /That counts the [\d.]+% a year your cash could earn meanwhile/);
+ });
+ test("p3-proj-precision, p3-todays-dollars-two-meanings: Rent or buy rounds the figures years out and says whose dollars", () => {
+   const P = draw(rentVsBuy, earner(), "property", "rent-vs-buy");
+-- 
+2.43.0
+

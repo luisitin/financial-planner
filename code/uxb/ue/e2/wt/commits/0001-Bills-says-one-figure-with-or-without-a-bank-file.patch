@@ -1,7 +1,7 @@
 From f0b18fb Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 23:28:00 +0000
-Subject: [PATCH 1/6] Bills says one figure with or without a bank file
+Subject: [PATCH 01/21] Bills says one figure with or without a bank file
 
 The headline is every regular bill the plan knows, counted once: Expenses'
 must-pay bills plus the charges the bank shows coming back that are not on

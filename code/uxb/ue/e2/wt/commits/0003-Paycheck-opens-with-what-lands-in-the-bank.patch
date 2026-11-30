@@ -1,7 +1,7 @@
 From 69af111 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 23:35:10 +0000
-Subject: [PATCH 3/6] Paycheck opens with what lands in the bank
+Subject: [PATCH 03/21] Paycheck opens with what lands in the bank
 
 "About $10,798 lands in your bank each month." and one line per earner,
 then Pay, Taken out and Take-home in whole dollars. The W-4 warning is one

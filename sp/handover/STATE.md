@@ -9,7 +9,21 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-11-30 04:20 UTC (newest).** The window reset at 04:10 UTC (the next resets 09:10 UTC; week 50%). **Batch ue's second round is running: run wf_31cb0bbd-35c**, script `$SP/uxb/ux-fix-batch-ue2.js` (resume: `Workflow({scriptPath, resumeFromRunId: "wf_31cb0bbd-35c"})`). The wide tests in the three moved worktrees were clean but for the known ones (tests/ud-d3-invariance fails only in the track layout because ../../base is newer; e3's two Net worth page digests, which build3:e3 is told to handle). A wake-up is set for 09:15 UTC.
+**Update 2026-11-30 06:40 UTC (newest)
+
+Batch ue, second round (run wf_31cb0bbd-35c, script $SP/uxb/ux-fix-batch-ue2.js): all three
+tracks are BUILT in full. Worktrees above 6a1ff21: e1 9 commits, e2 21, e3 13. At 06:31 UTC:
+e1 had both critics (14 findings, worst 4 of 5: two Undo buttons a thumb apart on Statements and
+Import) and its fix agent was running; e3 had its person critic (13 findings, two at 4 of 5:
+typing in an open Net worth row lost by a tap on another row; the home goal for an owner still
+answers as for a first-time buyer) and its guard critic was running; e2's critics were queued.
+Usage at 06:31 UTC: short window 82% (resets 09:10 UTC), week 61%. One full window costs about
+13 points of the week. If the run dies on the limit, resume after 09:10 UTC with
+Workflow({scriptPath: "$SP/uxb/ux-fix-batch-ue2.js", resumeFromRunId: "wf_31cb0bbd-35c"}):
+finished agents come back from the cache. The wake-up for 09:15 UTC is set.
+The pipeline page is at version 56 (as of Mon 30 Nov, 12:35 AM CST).
+
+**Update 2026-11-30 04:20 UTC.** The window reset at 04:10 UTC (the next resets 09:10 UTC; week 50%). **Batch ue's second round is running: run wf_31cb0bbd-35c**, script `$SP/uxb/ux-fix-batch-ue2.js` (resume: `Workflow({scriptPath, resumeFromRunId: "wf_31cb0bbd-35c"})`). The wide tests in the three moved worktrees were clean but for the known ones (tests/ud-d3-invariance fails only in the track layout because ../../base is newer; e3's two Net worth page digests, which build3:e3 is told to handle). A wake-up is set for 09:15 UTC.
 
 **Update 2026-11-30 02:35 UTC.** **Batch ud is complete: the way on is LIVE.** Shared branch and main: 6a1ff21, live 02:15 UTC (Sun 29 Nov 8:15 PM CST); 192,566 tests, 0 failures; live-check OK on 169 pages. Seven commits (21b45dd .. 0dd962e) and the notes commit; the ud Claims row is deleted; only the ue row remains. Left open, small: the row still walks a household through pages that plainly do not apply (d1-P5 second half). Usage at 01:34 UTC: week 50%, the 5-hour window 88% (resets 04:10 UTC).
 - **Batch ue's three worktrees were moved onto 6a1ff21** by picking (no conflict): `$SP/uxb/ue/<e1|e2|e3>/wt` now hold 9, 6 and 1 commits above 6a1ff21; the old ids are in `$SP/uxb/ue/<k>/old-chain.txt`; the base copy `$SP/uxb/ue/base` is at 6a1ff21; `ue-args.json` and `ue2-args.json` say base 6a1ff21 (the old args: `ue-args.521adb8.json`). `$SP/uxb/ue-rebase-check.sh` runs the wide tests in each (logs `$SP/uxb/ue/<k>/rebase-check.log`).

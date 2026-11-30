@@ -1,0 +1,55 @@
+From bf508e4 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 05:54:11 +0000
+Subject: [PATCH 21/21] ud-d1 digest: read the renamed Sharing costs title back
+
+Help's directory lists page titles; tests/ue-e2-words-back.mjs puts "Sharing costs"
+back to "Sharing costs as a couple" before the stored digest, which is met as it
+stands (ue-e2 item 10, p2-shared-costs-title). No digest rewritten.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ tests/ud-d1-invariance.test.mjs |  4 +++-
+ tests/ue-e2-words-back.mjs      | 13 +++++++++++++
+ 2 files changed, 16 insertions(+), 1 deletion(-)
+ create mode 100644 tests/ue-e2-words-back.mjs
+
+diff --git a/tests/ud-d1-invariance.test.mjs b/tests/ud-d1-invariance.test.mjs
+index 4d13159..9136b4e 100644
+--- a/tests/ud-d1-invariance.test.mjs
++++ b/tests/ud-d1-invariance.test.mjs
+@@ -54,7 +54,9 @@ const ALL = (await plans()).map((x) => ({ ...x, plan: migrate(structuredClone(x.
+ // the words the track changed on purpose read back (tests/ud-d1-words-back.mjs: the renamed step, b2-P15; the debt guide's first
+ // step on Debts, L1), so only figures and the rest of the words are compared
+ const { d1WordsBack } = await import("./ud-d1-words-back.mjs");
+-const same = (v) => JSON.stringify(d1WordsBack(v ?? null));
++// (ue/e2: the page title "Sharing costs" read back too, tests/ue-e2-words-back.mjs)
++const { e2WordsBack } = await import("./ue-e2-words-back.mjs");
++const same = (v) => JSON.stringify(e2WordsBack(d1WordsBack(v ?? null)));
+ const digest = (v) => crypto.createHash("sha256").update(same(v)).digest("base64url").slice(0, 22);
+ const run = (fn) => { try { return fn(); } catch (e) { return { threw: e.message }; } };
+ const MANIFESTS = MODS.map((m) => ({ group: m.group, id: m.id, title: m.title, purpose: m.purpose, status: m.status, placeholder: m.placeholder, order: m.order, aliases: m.aliases, enabled: true }));
+diff --git a/tests/ue-e2-words-back.mjs b/tests/ue-e2-words-back.mjs
+new file mode 100644
+index 0000000..aace3ac
+--- /dev/null
++++ b/tests/ue-e2-words-back.mjs
+@@ -0,0 +1,13 @@
++// tests/ue-e2-words-back.mjs -- the words track ue/e2 changed on purpose, read back to what they were, so a stored digest made
++// before the track (at 521adb8) is met exactly as it stands. Only words: no figure is touched.
++//   - the page title "Sharing costs as a couple" is "Sharing costs" (p2-shared-costs-title, 2026-11-30): Help's directory
++//     lists page titles, so tests/ud-d1-invariance.test.mjs reads it back.
++const TITLES = new Map([["Sharing costs", "Sharing costs as a couple"]]);
++
++/** A copy of `v` with every string that is exactly a renamed page title put back. */
++export function e2WordsBack(v) {
++  if (typeof v === "string") return TITLES.get(v) ?? v;
++  if (Array.isArray(v)) return v.map(e2WordsBack);
++  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, e2WordsBack(x)]));
++  return v;
++}
+-- 
+2.43.0
+

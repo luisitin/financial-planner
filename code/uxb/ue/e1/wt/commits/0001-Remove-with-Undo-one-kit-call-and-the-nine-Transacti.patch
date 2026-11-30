@@ -1,4 +1,4 @@
-From 6a46b45 Mon Sep 17 00:00:00 2001
+From a0a25b1 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 23:32:29 +0000
 Subject: [PATCH 1/9] Remove with Undo: one kit call, and the nine Transactions
@@ -18,50 +18,81 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
 ---
  CHANGELOG.md                                  |   1 +
- core/ui/dom.js                                |  18 ++
- docs/CONVENTIONS.md                           |  14 +-
+ core/ui/base.css                              |   2 +
+ core/ui/dom.js                                |  52 ++++-
+ docs/CONVENTIONS.md                           |  25 ++-
  modules/transactions/categories/README.md     |   5 +-
  .../transactions/categories/module.test.mjs   |  51 +++--
  modules/transactions/categories/view.js       |  27 ++-
- modules/transactions/categorize/README.md     |   3 +
- modules/transactions/categorize/view.js       |  37 +++-
+ modules/transactions/categorize/README.md     |   5 +
+ modules/transactions/categorize/view.js       |  39 +++-
  modules/transactions/duplicates/README.md     |   3 +
  .../transactions/duplicates/module.test.mjs   |   2 +-
  modules/transactions/duplicates/view.js       |   7 +-
- modules/transactions/import/README.md         |   3 +
- modules/transactions/import/view.js           |  15 +-
- modules/transactions/ledger/README.md         |   3 +
- modules/transactions/ledger/view.js           |  13 +-
- modules/transactions/reconcile/README.md      |   3 +
- modules/transactions/reconcile/view.js        |   9 +-
+ modules/transactions/import/README.md         |   5 +
+ modules/transactions/import/view.js           |  39 ++--
+ modules/transactions/ledger/README.md         |   5 +
+ modules/transactions/ledger/view.js           |  17 +-
+ modules/transactions/reconcile/README.md      |   5 +
+ modules/transactions/reconcile/view.js        |  21 +-
  modules/transactions/rules/README.md          |   3 +
  modules/transactions/rules/view.js            |  12 +-
- modules/transactions/statements/README.md     |   3 +
- modules/transactions/statements/view.js       |  15 +-
- modules/transactions/transfers/README.md      |   3 +
+ modules/transactions/statements/README.md     |   5 +
+ modules/transactions/statements/view.js       |  22 ++-
+ modules/transactions/transfers/README.md      |   5 +
  .../transactions/transfers/module.test.mjs    |   4 +-
- modules/transactions/transfers/view.js        |  20 +-
+ modules/transactions/transfers/view.js        |  26 ++-
  tests/ue-e1-remove-undo.test.mjs              | 181 ++++++++++++++++++
- 25 files changed, 363 insertions(+), 92 deletions(-)
+ 26 files changed, 460 insertions(+), 109 deletions(-)
  create mode 100644 tests/ue-e1-remove-undo.test.mjs
 
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 79bd403..d4202d0 100644
+index 79bd403..ee5fa65 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
  # Changelog
  
  ## Unreleased
-+- [design:claude-b] Taking one thing out of the plan no longer asks through the phone's own grey pop-up: on the nine Transactions pages a delete, a removed rule, category, import, statement, copy or check, and "File all", "Link all" and filing a payee happen at once, and a green line says what went in your own words with one Undo ("Deleted Green Cart Grocery, $36.32 on 10/4/2026." / "Filed under Groceries: 2 transactions from Corner Market. Every Corner Market from now on goes there too."); the kit has one call for it, ui.removeWithUndo.
++- [design:claude-b] Taking one thing out of the plan no longer asks through the phone's own grey pop-up: on the nine Transactions pages a delete, a removed rule, category, import, statement, copy or check, and "File all", "Link all" and filing a payee happen at once, and a green line says what went in your own words with one Undo ("Deleted Green Cart Grocery, $36.32 on 10/4/2026." / "Filed under Groceries: 2 transactions from Corner Market. Every Corner Market from now on goes there too."); the kit has one call for it, ui.removeWithUndo, which keeps the earlier Undo when a second thing is taken out right after and draws the line where the row stood. A file on Past imports and Statements has its own "Remove" button (no longer a second "Undo"), and Unlink on Transfers has an Undo too.
  - [design:claude-b] Batch ud at landing: the stored-digest tests of the whole-app sweep (x3), of usability track a2 and of the Glossary read the changed words of track d3 back before they compare (a goal is "by" a date; two pages were renamed), so every figure is still compared and no stored digest was rewritten.
  - [design:claude-b] Goals on the Life timeline and the monthly check-in say why and by when in plain words: "$20,000 by June 30. Behind: needs about $1,200 a month." and "$8,000 by October 1. Saving starts in December, once the emergency fund has one month in it." (the invented family's emergency fund and Japan trip), instead of "due" and "when its turn comes on Next best action".
  - [design:claude-b] Needs attention on a new phone says "Nothing to look at yet" with one "Set up my plan" button instead of four chores; with a plan, the top says "1 to fix now, 3 to check, 2 for when you have time" (the invented family), each row's label sits under its title, and "fix" is red like its dot.
+diff --git a/core/ui/base.css b/core/ui/base.css
+index 5b614c5..a003d97 100644
+--- a/core/ui/base.css
++++ b/core/ui/base.css
+@@ -333,6 +333,8 @@ tr.clickable:hover { background: var(--panel-2); }
+ .page-list .row-link .t { color: var(--accent-ink); }
+ .page-list .st { padding-top: 2px; }
+ .page-list li:last-child { border-bottom: 0; }
++/* a green line where a removed row stood (ui.atRow): the line, not a row */
++.records li.row-line, .page-list li.row-line { display: block; min-height: 0; padding: 0; border-bottom: 0; }
+ .page-list .ic { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--panel-2); font-size: 18px; }
+ .page-list .ic.ic-sm { width: 28px; height: 28px; font-size: 16px; border-radius: 8px; margin-top: 1px; }
+ .page-list .body { flex: 1; min-width: 0; }
 diff --git a/core/ui/dom.js b/core/ui/dom.js
-index 033fd14..a8f19be 100644
+index 033fd14..50156d8 100644
 --- a/core/ui/dom.js
 +++ b/core/ui/dom.js
-@@ -655,6 +655,24 @@ export function undoable(store, mutate) {
+@@ -35,6 +35,7 @@ export const muted = (text) => h("p", { class: "muted" }, text);
+  * itself into view (the least scroll) once it is on the page, so the way back is never above the screen. A red notice
+  * is read out (role="alert") the first time its words are drawn on a visit to a page, not again on every redraw.
+  */
++let justBack = null;   // the words of the line after an Undo, which brings itself into view once drawn
+ export const notice = (kind, text, opts = {}) => {
+   const n = h("div", { class: `notice ${kind}` }, text);
+   if (kind === "error" && DOC && firstTime(n.textContent)) n.setAttribute("role", "alert");
+@@ -42,7 +43,7 @@ export const notice = (kind, text, opts = {}) => {
+   if (way) {
+     n.append(h("div", { class: "notice-actions" }, h("button", { type: "button", class: "secondary notice-action", onClick: way.run }, way.label)));
+     if (DOC) reveal(n, { block: "nearest" });
+-  }
++  } else if (DOC && typeof text === "string" && text === justBack) { justBack = null; reveal(n, { block: "nearest" }); }   // the line after an Undo (e1-P9)
+   return n;
+ };
+ export const button = (label, onClick, attrs = {}) => h("button", { type: "button", onClick, ...attrs }, label);
+@@ -655,6 +656,53 @@ export function undoable(store, mutate) {
      return r;
    };
  }
@@ -69,25 +100,63 @@ index 033fd14..a8f19be 100644
 + * Take one thing out of the plan at once, with an Undo (owner's review 2026-11-26: no browser pop-up for a removal).
 + * `pending = ui.removeWithUndo(ctx.store, (d) => { d.goals = d.goals.filter((g) => g.id !== id); }, "Replace Bo's car")`
 + * makes the change (ui.undoable: one store.update) and returns null when the tap changed nothing, else
-+ * { name, text: "Replace Bo's car removed.", back: "Replace Bo's car is back.", undo, opts(set), notice(set) }. On the next
-+ * render draw `pending.notice((t) => { pending = t; })` where the page's confirmation goes (where the row stood, when the page
-+ * can): the green line with one outlined Undo; after the Undo `set` gets the words for the line after ("... is back.", or
-+ * ui.undoneWords' when part was changed since). `opts(set)` is the same as notice options, for a page that draws its own
-+ * line. { text, back } are the page's own words when "X removed." does not say it ("Deleted Green Cart Grocery, $129.12.").
++ * { name, text: "Replace Bo's car removed.", back: "Replace Bo's car is back.", undo, at, opts(set), notice(set) }. On the next
++ * render draw `pending.notice((t, at) => { pending = ... })` where the row stood (`at`, the page's own note of the place, e.g.
++ * { list: "lots", index: 2 }; ui.atRow puts a line there): the green line with one outlined Undo; after the Undo `set` gets the
++ * words for the line after ("... is back.", or ui.undoneWords' when part was changed since) and the same `at`, and that line
++ * brings itself into view when it is drawn, so the row that came back is on screen. `opts(set)` is the same as notice
++ * options, for a page that draws its own line. { text, back } are the page's own words when "X removed." does not say it
++ * ("Deleted Green Cart Grocery, $129.12."). A second removal on the same page and store while the first one's Undo is still
++ * unused takes it along (e1-P2): "Pat Example and Kim Sample removed." and one Undo puts both back (newest first), until the
++ * person leaves the page.
 + */
-+export function removeWithUndo(store, mutate, name, { text, back } = {}) {
-+  const undo = undoable(store, mutate);
-+  if (!undo) return null;
-+  const said = { name, text: text ?? `${name} removed.`, back: back ?? `${name} is back.`, undo };
-+  said.opts = (set) => ({ undo, undone: (r) => set?.(undoneWords(r, said.back)) });
++let lastGone = null;
++const andList = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
++// a sentence starts with a capital only where the kit's own word starts it ("the check of ..."); a name stays as typed ("visa-nov.csv")
++const upFirst = (t) => (/^(the|those|that|this) /.test(t ?? "") ? t[0].toUpperCase() + t.slice(1) : t);
++export function removeWithUndo(store, mutate, name, { text, back, at } = {}) {
++  const one = undoable(store, mutate);
++  if (!one) return null;
++  const page = DOC ? String(location.hash).split("?")[0] : null;
++  const prev = lastGone && lastGone.store === store && lastGone.page === page && !lastGone.said.used ? lastGone.said : null;
++  const own = text ?? `${name} removed.`;
++  const said = { name, names: [...(prev?.names ?? []), name], plain: (prev ? prev.plain : true) && text === undefined, at, used: false };
++  said.text = !prev ? own : said.plain ? `${upFirst(andList(said.names))} removed.` : `${own} Undo also puts back ${andList(prev.names)}.`;
++  said.back = !prev ? back ?? `${name} is back.` : `${upFirst(andList(said.names))} are back.`;
++  said.undo = () => {
++    if (said.used) return { done: 0, kept: 0 };
++    const r = one();
++    if (!r.done && !r.kept) return r;   // another page: nothing done, the earlier one stays as it is
++    said.used = true;
++    if (!prev) return r;
++    const q = prev.undo();
++    return { done: r.done + q.done, kept: r.kept + q.kept };
++  };
++  said.opts = (set) => ({ undo: said.undo, undone: (r) => { const w = undoneWords(r, said.back); justBack = w; set?.(w, said.at); } });
 +  said.notice = (set) => notice("ok", said.text, said.opts(set));
++  lastGone = { store, page, said };
 +  return said;
 +}
++/** Put a page's line where a row stood: the list's rows (in order) with `line` in its own <li class="row-line"> at `index`. */
++export const atRow = (items, line, index) => {
++  if (!line) return items;
++  const k = Math.max(0, Math.min(Number.isFinite(index) ? index : 0, items.length));
++  return [...items.slice(0, k), h("li", { class: "row-line" }, line), ...items.slice(k)];
++};
  /** The words after an Undo: the page's own ("Back to $7,000 a month, as before."), plus one plain line when part was kept. */
  export const undoneWords = (r, words) => (r?.kept && r.done ? `${words} What you changed after that was left as it is.` : r?.kept ? "Nothing to put back: it was changed again after that." : words);
  /** A page's own "no" about one box: the same words at the box as the kit's. `return ui.fieldError(box, "...")` keeps the form. */
+@@ -702,7 +750,7 @@ function pageError(f, seen) {
+ 
+ if (DOC && !document.documentElement.dataset.formsKit) {
+   document.documentElement.dataset.formsKit = "1";   // a second copy of this module (a framed copy, a cache-busted import) installs nothing
+-  addEventListener("hashchange", () => readOut.clear());
++  addEventListener("hashchange", () => { readOut.clear(); if (lastGone && lastGone.page !== String(location.hash).split("?")[0]) lastGone = null; });   // leaving a page ends its run of removals
+   // checkValidity() stays the browser's silent check; only a report (reportValidity, a held submit) speaks
+   let quiet = 0;
+   for (const C of [globalThis.HTMLInputElement, globalThis.HTMLSelectElement, globalThis.HTMLTextAreaElement, globalThis.HTMLFormElement]) {
 diff --git a/docs/CONVENTIONS.md b/docs/CONVENTIONS.md
-index 74934fd..983e7e2 100644
+index 74934fd..e8002bb 100644
 --- a/docs/CONVENTIONS.md
 +++ b/docs/CONVENTIONS.md
 @@ -132,7 +132,7 @@ What the shell does around `render` (core/app.js, core/taps.js; wave 1 "taps"):
@@ -99,7 +168,7 @@ index 74934fd..983e7e2 100644
  | `fmt` | `money, pct, num, date, today, signed` (core/format.js) |
  | `features` | `enabled(m)`, `set(key, bool)`, `sourceOf(m)` |
  | `modules` | `Map<"group/id", manifest>` of every loaded module |
-@@ -310,7 +310,17 @@ The form kit (`core/ui/dom.js`, its words and decisions pure in `core/ui/checks.
+@@ -310,7 +310,28 @@ The form kit (`core/ui/dom.js`, its words and decisions pure in `core/ui/checks.
    line of its own and brings itself into view; it lives until the page is drawn again (no timer). Leaving does not
    lose it: Back or Forward onto the page puts it back where it was while the plan is unchanged (see "Back, Forward").
    `ui.notice(kind, text, { action: { label, run } })` is the same for any one button.
@@ -114,7 +183,18 @@ index 74934fd..983e7e2 100644
 +  words. A bulk action (file all, link all, use these amounts, reset to defaults) is the same: at once, said with its count,
 +  with the kit's Undo. `ui.confirm` stays only for what an Undo cannot put back: erasing the whole plan or the copy on a
 +  device, a backup or a file laid over the plan. Its words say plainly what will be lost and how to keep it ("Download a
-+  copy first"). Tests: `tests/ue-e1-remove-undo.test.mjs`.
++  copy first"). A second removal on the same page while the first one's Undo is unused takes it along: one line ("Pat
++  Example and Kim Sample removed.") and one Undo that puts both back, until the person leaves the page. The line stands
++  where the row stood: pass `{ at }` (the page's own note of the place, such as the row's index) and draw it with
++  `ui.atRow(rows, line, at)`; `set(words, at)` gets the place back after the Undo, and that line ("X is back.") brings
++  itself into view, so the row that came back is on screen. The words after an Undo have one shape: "<what> is back"
++  ("Your spending is back as it was."); a name the person typed is not its subject when it may be plural ("The grant
++  “New hire units” is back."). A row's own button says what it does ("Remove"), never "Undo", which is the green line's
++  button. Tests: `tests/ue-e1-remove-undo.test.mjs`.
++  Not converted yet (still ask through `ui.confirm` for one thing, or remove with no Undo), for whoever owns them next:
++  balance/accounts, balance/assets, balance/liabilities, balance/net-worth, cashflow/recurring, cashflow/shared-costs,
++  property/home, property/rental, goals/travel, and retirement/contributions ("Remove this contribution", no Undo). New
++  code follows the rule above.
  - **A way on is a 44 px button that names its place** ("Update balances on Net worth"), never a link inside a sentence.
  - **Read out**: the kit's lines above the buttons are `role="alert"`; the words at a box are its description (read with
    the box when the cursor goes in), and are `role="alert"` only when they are drawn after the person left the box;
@@ -352,18 +432,20 @@ index db346da..d6d80ac 100644
      pending = { part: "merge", text: words.done, undo, undone: words.undone };
    }, { submitLabel: "Combine them" });
 diff --git a/modules/transactions/categorize/README.md b/modules/transactions/categorize/README.md
-index 5a7b790..c03ed4a 100644
+index 5a7b790..2415b83 100644
 --- a/modules/transactions/categorize/README.md
 +++ b/modules/transactions/categorize/README.md
-@@ -61,3 +61,6 @@ amount, the date, category, mark and note, "Open it" (the Transactions page on t
+@@ -61,3 +61,8 @@ amount, the date, category, mark and note, "Open it" (the Transactions page on t
  Tests ("gap #32"): the flag in the inbox, newest first, the rest of the answer unchanged (spec test 3); a left-out line
  not waiting; the three sentences and the link; on the page: shut by default, no filled button, the flag taken off and
  nothing else written, the card staying open once.
 +
 +## Remove with Undo (usability batch ue, track e1, 2026-11-26)
 +Filing a payee (a pick or OK) and "File all N suggested" happen at once with an Undo (ui.undoable; p11-categorize-no-undo, p11-native-confirm). The green line stands where the payee's row was and says the rule it wrote: "Filed under Groceries: 2 transactions from Corner Market. Every Corner Market from now on goes there too." Its Undo takes back both the categories and the rule ("Corner Market is back on the list to file, and the rule is gone."). The bulk one: "Filed 8 transactions from 3 payees. From now on, new ones from them go to the same places. Change any on the Transactions page." (`filedWords`, `filedBackWords`, `filedAllWords` in view.js).
++
++After a filing's Undo, "<payee> is back on the list to file, and the rule is gone." stands where the row came back and brings itself into view (e1-P9).
 diff --git a/modules/transactions/categorize/view.js b/modules/transactions/categorize/view.js
-index e6251e8..a4a037c 100644
+index e6251e8..63a82ba 100644
 --- a/modules/transactions/categorize/view.js
 +++ b/modules/transactions/categorize/view.js
 @@ -10,10 +10,17 @@ import { aiHealth } from "../../ai/health.js";
@@ -385,7 +467,7 @@ index e6251e8..a4a037c 100644
  
  export function render(root, ctx) {
    const { ui, fmt, store, plan, ai } = ctx;
-@@ -21,7 +28,12 @@ export function render(root, ctx) {
+@@ -21,7 +28,14 @@ export function render(root, ctx) {
    const d = compute(plan);
    // the confirmation shows on the next render whatever that render is ("All filed" included), and only once
    const out = ui.h("div");
@@ -393,13 +475,15 @@ index e6251e8..a4a037c 100644
 +  // a filing carries its Undo (p11-categorize-no-undo); it is drawn where the payee's row stood when there is a list, else here
 +  const said = typeof pending === "string" ? { text: pending } : pending;
 +  pending = null;
-+  const okLine = said ? ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: (r) => { pending = ui.undoneWords(r, said.back); } } : {}) : null;
++  // after its Undo the words that the payee is back stand where its row came back, and bring it into view (e1-P9)
++  const okLine = said ? ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: (r) => { pending = { text: ui.undoneWords(r, said.back), ...(said.at !== undefined ? { at: said.at } : {}) }; } } : {}) : null;
++  if (okLine && !said.undo && said.at !== undefined && typeof document !== "undefined") ui.reveal?.(okLine, { block: "nearest" });
 +  let inList = false;
 +  if (okLine && !said.undo) setTimeout(() => okLine.remove(), 5000);
    root.append(out);
  
    // the lines flagged to look at later on the Transactions page (gap #32), one quiet tap away under the page's first card
-@@ -36,6 +48,8 @@ export function render(root, ctx) {
+@@ -36,6 +50,8 @@ export function render(root, ctx) {
            ui.button("Take the flag off", () => { pending = unflagSaid(f); flagsOpen = true; store.update((p) => { for (const t of p.transactions ?? []) if (t.id === f.id) delete t.flag; }); }, { class: "secondary small" }))))),
        ui.h("p", { class: "muted small" }, "You flagged these on the Transactions page. A flag changes no figure.")] });
    };
@@ -408,7 +492,7 @@ index e6251e8..a4a037c 100644
    if (d.total === 0) {
      root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Categorize"), ui.h("p", { class: "lede" }, "Once transactions are on file, this page lists the ones with no category, grouped by payee, so you can file dozens in a few taps."),
        ui.row(ui.h("a", { class: "btn", href: "#/transactions/import" }, "Import a bank file"))));
-@@ -59,11 +73,12 @@ export function render(root, ctx) {
+@@ -59,11 +75,12 @@ export function render(root, ctx) {
    const cats = categoriesOf(plan);
    const opt = (c) => ({ value: c.id, label: `${c.icon} ${c.label}` });
    const optionsFor = (g) => [{ value: "", label: "Pick a category..." }, ...(g.in ? [...cats.filter((c) => c.kind === "income"), ...cats.filter((c) => c.kind !== "income")] : cats).map(opt)];
@@ -423,7 +507,7 @@ index e6251e8..a4a037c 100644
        const ids = new Set(g.ids);
        const pretty = ruleFor(g.rawPayee, category);
        for (const t of p.transactions ?? []) if (ids.has(t.id)) { t.category = category; t.rawPayee = t.rawPayee ?? t.payee; const kept = renamedTo(p.rules, t); if (kept || pretty.payee) t.payee = kept || pretty.payee; }
-@@ -74,14 +89,14 @@ export function render(root, ctx) {
+@@ -74,14 +91,14 @@ export function render(root, ctx) {
          else p.rules.push({ id: ui.uid(), ...pretty, hits: g.count, createdAt: fmt.today() });
        }
      });
@@ -441,7 +525,7 @@ index e6251e8..a4a037c 100644
        p.rules = p.rules ?? [];
        for (const g of ready) {
          const category = g.suggestion?.category ?? aiSuggestions[g.key].category;
-@@ -90,6 +105,7 @@ export function render(root, ctx) {
+@@ -90,6 +107,7 @@ export function render(root, ctx) {
          if (pretty.contains && !p.rules.some((r) => r.contains === pretty.contains && r.category === category)) p.rules.push({ id: ui.uid(), ...pretty, hits: g.count, createdAt: fmt.today() });
        }
      });
@@ -449,7 +533,7 @@ index e6251e8..a4a037c 100644
    };
  
    const suggested = d.groups.filter((g) => g.suggestion || aiSuggestions[g.key]).length;
-@@ -116,7 +132,7 @@ export function render(root, ctx) {
+@@ -116,7 +134,7 @@ export function render(root, ctx) {
    const listHost = ui.h("div");
    const drawList = () => {
      listHost.innerHTML = "";
@@ -458,7 +542,7 @@ index e6251e8..a4a037c 100644
        const sug = g.suggestion ?? (aiSuggestions[g.key] ? { category: aiSuggestions[g.key].category, label: categoryLabel(plan, aiSuggestions[g.key].category), why: `the AI thinks so (${Math.round(aiSuggestions[g.key].confidence * 100)}%)` } : null);
        const sel = ui.select(optionsFor(g), sug?.category ?? "", { "aria-label": `Category for ${g.payee}`, onChange: (e) => apply(g, e.target.value) });
        return ui.h("li", { style: { alignItems: "flex-start", flexWrap: "wrap" } },
-@@ -127,7 +143,10 @@ export function render(root, ctx) {
+@@ -127,7 +145,10 @@ export function render(root, ctx) {
            g.rawPayee && normalizePayee(g.rawPayee) !== normalizePayee(g.payee) ? ui.h("div", { class: "d" }, `bank wrote: ${g.rawPayee}`) : null),
          ui.h("span", { class: "st", style: { flex: "1 1 100%", marginTop: "6px", display: "flex", gap: "8px", alignItems: "center" } }, sel, sug ? ui.button("OK", () => apply(g, sug.category), { class: "small" }) : null),
        );
@@ -518,18 +602,20 @@ index d14b30c..55bae1f 100644
 +  if (pairs.length > 1) root.append(ui.card(null, ui.row(ui.button(`Remove all ${pairs.length} copies`, () => { let text = `Removed ${pairs.length} copies. The line each was a copy of stays.`; const undo = ui.undoable(store, (pl) => { const r = dropCopies(pl.transactions, pairs); pl.transactions = r.transactions; const more = commentsKept(r, false); if (more) text += ` ${more}`; }); if (undo) pending = { text, undo, back: `The ${pairs.length} copies are back, as before.` }; }, { class: "danger" }))));
  }
 diff --git a/modules/transactions/import/README.md b/modules/transactions/import/README.md
-index 52727e8..a894135 100644
+index 52727e8..c22cb97 100644
 --- a/modules/transactions/import/README.md
 +++ b/modules/transactions/import/README.md
-@@ -569,3 +569,6 @@ in the currency line, the figures in euros; offered in a EUR plan), P2 (the word
+@@ -569,3 +569,8 @@ in the currency line, the figures in euros; offered in a EUR plan), P2 (the word
    `#/balance/net-worth?add=checking&from=import`, so Net worth opens its add form on checking and, after the save, offers
    "Now import the bank file ›" back here (review N4); the card says to tap it.
  - "Added 10 transactions from x.csv. Now give them a category." on Categorize (its exported `say`), and Undo of an import says what it removed.
 +
 +## Remove with Undo (usability batch ue, track e1, 2026-11-26)
 +Past imports' "Undo" removes the file at once (no pop-up): the green line says how many transactions went, the balance put back and the categories it took ("Removed the 3 transactions from checking-oct.csv."), with one Undo (ui.undoable) that brings the file, its lines, the balance and its categories back: "checking-oct.csv is back, with its 3 transactions." Where the notes below say "its question", read "its green line".
++
++Past imports (e1-P1, e1-P2, e1-P6): each file's button reads "Remove" (never "Undo", which is the green line's button), the green line stands where the file's row stood, and a second file taken out right after keeps the first one's Undo ("Removed the 3 transactions from checking-oct.csv. Undo also puts back visa-nov.csv."); one Undo brings both back.
 diff --git a/modules/transactions/import/view.js b/modules/transactions/import/view.js
-index cfc47e7..6c7c127 100644
+index cfc47e7..a882ee5 100644
 --- a/modules/transactions/import/view.js
 +++ b/modules/transactions/import/view.js
 @@ -6,7 +6,7 @@
@@ -541,8 +627,76 @@ index cfc47e7..6c7c127 100644
  import { categoriesOf } from "../categories/compute.js";
  import { txKey, monthLabel, shortDate, isQuietImport } from "../ledger/compute.js";
  import { say as sayOnCategorize } from "../categorize/view.js";
-@@ -586,14 +586,15 @@ export function render(root, ctx) {
-         ui.h("span", { class: "st" }, ui.button("Undo", () => {
+@@ -89,7 +89,7 @@ export function render(root, ctx) {
+     root.append(ui.h("section", { class: "card accent hero" },
+       ui.h("h1", {}, "Import a bank file"),
+       ui.h("p", { class: "lede" }, "Download your transactions from your bank or card's site, then bring the file here. The app reads it, skips anything already on file, and applies your rules.")));
+-    if (pending) { root.append(ui.notice(...pending)); pending = null; }
++    if (pending) { root.append(Array.isArray(pending) ? ui.notice(...pending) : pending.line()); pending = null; }
+     root.append(ui.card("First, add the account this file comes from",
+       // the add form opens on Net worth, and its green line leads back here: "Now import the bank file" (review N4);
+       // the button comes before the sentence so it is on the first screen at 320 px
+@@ -157,6 +157,9 @@ export function render(root, ctx) {
+     fold("paste", "More options", null, [ui.h("p", { class: "small", style: { margin: "0 0 8px" } }, "No file to choose? Open it, select all, copy, and paste its text."), paste, pasteMsg, ui.row(pasteBtn)], { style: { marginTop: "6px" } }),
+     ui.h("p", { class: "muted small" }, `Nothing is sent anywhere: the file is read on this device and the transactions are stored with your plan${ctx.view.build ? " on the PC" : ""}. No bank login, and no account number is kept.`),
+   ));
++  // a file just taken out (or put back) has its line where its row stood in Past imports (e1-P1, e1-P6); with no files left, here
++  let rowLine = null;
++  if (pending && !Array.isArray(pending)) { rowLine = { n: pending.line(), at: pending.at }; pending = null; if (!d.imports.length) { root.append(rowLine.n); rowLine = null; } }
+   if (pending) { root.append(ui.notice(...pending)); pending = null; }
+ 
+   // ---- check and import: shown once a file is read (or text used)
+@@ -214,7 +217,7 @@ export function render(root, ctx) {
+     const acctName = nameOf(accountId);
+     if (wasName && was === accountId) previewHost.append(ui.h("p", { class: "small", style: { margin: "0 0 8px" } }, `Last time a file laid out like this went to ${wasName}, so it is picked above.`));
+     else if (wasName) previewHost.append(ui.notice("warn", `Last time a file laid out like this went to ${wasName}. Check the account above: this one goes to ${acctName}.`));
+-    if (prep.elsewhere && accountId) previewHost.append(ui.notice("warn", `${prep.elsewhere.count} of these ${prep.elsewhere.of} lines are already on ${d.accounts.find((a) => a.id === prep.elsewhere.accountId)?.name ?? "another account"} (same day, amount and description). If this file was imported there by mistake, undo that import below first, or the spending is counted twice.`));
++    if (prep.elsewhere && accountId) previewHost.append(ui.notice("warn", `${prep.elsewhere.count} of these ${prep.elsewhere.of} lines are already on ${d.accounts.find((a) => a.id === prep.elsewhere.accountId)?.name ?? "another account"} (same day, amount and description). If this file was imported there by mistake, remove that import under Past imports first, or the spending is counted twice.`));
+     const sel = (key, allowNone) => ui.select(colOptions(H, allowNone), mapping[key] === null || mapping[key] === undefined ? "" : String(mapping[key]), { onChange: (e) => { mapping = { ...mapping, [key]: idx(e.target.value) }; if (key === "amount" && mapping.amount !== null) { mapping.debit = null; mapping.credit = null; } prepare(); } });
+     const orderSel = ui.select([{ value: "MDY", label: "month/day/year (US)" }, { value: "DMY", label: "day/month/year" }], mapping.dateOrder ?? "MDY", { onChange: (e) => { mapping = { ...mapping, dateOrder: e.target.value }; prepare(); } });
+     const flip = ui.h("input", { type: "checkbox", checked: prep.flipSign ? true : null, onChange: (e) => { flipSign = e.target.checked; prepare(); } });
+@@ -338,7 +341,7 @@ export function render(root, ctx) {
+             p.importProfiles = p.importProfiles ?? {};
+             p.importProfiles[key] = profileFor(p.importProfiles[key], prep, { accountId: acct, mapping: m, flipSign: flipUsed });
+           });
+-          pending = ["ok", `${acctName}: ${f.map(span).join(" and ")} counted as checked. Undo it under Past imports.`];
++          pending = ["ok", `${acctName}: ${f.map(span).join(" and ")} counted as checked. Remove it under Past imports if that was a slip.`];
+         })));
+     }
+     else if (!ok && !bad && dup) previewHost.append(ui.notice("info", "Everything in this file is already on file. Nothing to do."));
+@@ -479,7 +482,7 @@ export function render(root, ctx) {
+     else if (prep.otherKind) previewHost.append(ui.notice("warn", `This file says it is ${kindA}; ${acctName} is another kind of account. Check it is the right one. Its balance is left alone.`));
+     if (options.length > 1 || prep.forced || (options.length === 1 && options[0].id !== prep.accountId)) previewHost.append(fold("acct", "Not this account? Change it", null, chips("Change the account")));
+     else previewHost.append(ui.h("p", { class: "small", style: { margin: "0 0 6px" } }, ui.h("a", { class: "im-tap", href: `#/balance/net-worth?add=${addKey}&from=import` }, `Not ${acctName}? Add the account it belongs to ›`)));
+-    if (prep.elsewhere) previewHost.append(ui.notice("warn", `${prep.elsewhere.count} of these ${prep.elsewhere.of} lines are already on ${nameOf(prep.elsewhere.accountId)} (same day, amount and description). If this file was imported there by mistake, undo that import below first, or the spending is counted twice.`));
++    if (prep.elsewhere) previewHost.append(ui.notice("warn", `${prep.elsewhere.count} of these ${prep.elsewhere.of} lines are already on ${nameOf(prep.elsewhere.accountId)} (same day, amount and description). If this file was imported there by mistake, remove that import under Past imports first, or the spending is counted twice.`));
+     // (its balance is then never offered: compute.js balanceOffer, otherCurrency; fix round P1, F6)
+     if (prep.currency && prep.currency !== (cur || "USD")) previewHost.append(ui.h("div", { style: { marginTop: "10px" } }, ui.notice("warn", `This file is in ${prep.currency}, and your plan counts in ${cur || "USD"}. The amounts come in as they are, not converted${prep.balance?.own?.code ? `; the bank's balance is worked out at your rate` : fa.hasBalance ? ", and the bank's balance is left alone" : ""}.`)));
+     if (prep.gap) previewHost.append(ui.h("div", { style: { marginTop: "10px" } }, ui.notice("warn", prep.gap.text)));
+@@ -541,7 +544,7 @@ export function render(root, ctx) {
+           ui.row(ui.button(`Count ${f.map(spanOf).join(" and ")} as checked`, () => {
+             const record = importRecord(prep, { id: ui.uid(), at: new Date().toISOString(), accountId: prep.accountId, fileName, checkedOnly: true });
+             store.update((p) => { p.imports = p.imports ?? []; p.imports.push(record); });
+-            pending = ["ok", `${acctName}: ${f.map(spanOf).join(" and ")} counted as checked. Undo it under Past imports.`];
++            pending = ["ok", `${acctName}: ${f.map(spanOf).join(" and ")} counted as checked. Remove it under Past imports if that was a slip.`];
+           })));
+       } else if (dup) previewHost.append(ui.notice("info", `Everything in this file is already on file.${offer ? "" : " Nothing to do."}`));
+       else if (!prep.bad.length) previewHost.append(ui.notice("info", `This file has no new lines for ${acctName}.${offer ? "" : " Nothing to do."}`));
+@@ -576,24 +579,28 @@ export function render(root, ctx) {
+   if (d.imports.length) {
+     const acctName = (id) => d.accounts.find((a) => a.id === id)?.name ?? "account";
+     const moneyOf = (id, x) => { const debt = ["credit", "loan", "mortgage", "student_loan", "other_liability"].includes(d.accounts.find((a) => a.id === id)?.type); return `${fmt.money(x, cur, undefined, 2)}${debt ? " owed" : ""}`; };
+-    // simple first (2026-11-13): the list waits one tap away; Undo is inside it
++    // simple first (2026-11-13): the list waits one tap away; each file's Remove is inside it
+     root.append(fold("past", "Past imports", `${d.imports.length} file${d.imports.length === 1 ? "" : "s"}`, [
+-      ui.h("ul", { class: "page-list" }, d.imports.slice(0, 20).map((im) => ui.h("li", {},
++      ui.h("ul", { class: "page-list" }, ui.atRow(d.imports.slice(0, 20).map((im, i) => ui.h("li", {},
+         // days marked "nothing happened" on the Monthly review (ledger markQuiet): no file, no lines, only the days (2026-11-02)
+         isQuietImport(im) && im.from && im.to
+           ? ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, `Nothing happened ${im.from === im.to ? `on ${shortDate(im.from)}` : `${shortDate(im.from)} to ${shortDate(im.to)}`}`), ui.h("div", { class: "d" }, `${fmt.date(String(im.at).slice(0, 10))} · ${acctName(im.accountId)} · marked by you`))
+           : ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, im.fileName || "file"), ui.h("div", { class: "d" }, `${fmt.date(String(im.at).slice(0, 10))} · ${acctName(im.accountId)} · ${im.added} added, ${im.skipped} skipped${im.bad ? `, ${im.bad} unreadable` : ""}${im.balance ? ", balance set" : ""}`)),
+-        ui.h("span", { class: "st" }, ui.button("Undo", () => {
++        ui.h("span", { class: "st" }, ui.button("Remove", () => {
            // an import that also set the account's balance puts the old one back, while the account still holds what it set
            const back = canUndoBalance(plan, im);
 -          const backWords = back ? `${acctName(im.accountId)}'s balance back to ${moneyOf(im.accountId, back.was)}${back.wasAsOf ? ` (${fmt.date(back.wasAsOf)})` : ""}` : "";
@@ -552,33 +706,48 @@ index cfc47e7..6c7c127 100644
 -          // the categories an app's file added go with it when nothing else uses them (gap #33); said in the same green line
 +          // at once, with an Undo (p11-native-confirm): the green line says how many transactions went (and the balance put
 +          // back); its Undo brings the file, its lines, the balance and the categories it added back as they were
++          // (ui.removeWithUndo: a second file taken out right after keeps the first one's Undo too: e1-P2)
            let gone = [];
 -          store.update((p) => { undoBalance(p, im); p.transactions = (p.transactions ?? []).filter((t) => t.importId !== im.id); p.imports = (p.imports ?? []).filter((x) => x.id !== im.id); gone = undoCategories(p, im); });
 -          if (gone.length && pending) pending[1] += goneWords(gone);
-+          const undo = ui.undoable(store, (p) => { undoBalance(p, im); p.transactions = (p.transactions ?? []).filter((t) => t.importId !== im.id); p.imports = (p.imports ?? []).filter((x) => x.id !== im.id); gone = undoCategories(p, im); });
-+          if (!undo) return;
-+          const text = (im.added ? `Removed the ${im.added} transaction${im.added === 1 ? "" : "s"} from ${im.fileName || "that import"}.${back ? ` ${acctName(im.accountId)}'s balance is back to ${moneyOf(im.accountId, back.was)}.` : kept}` : "Those days are no longer counted as checked.") + (gone.length ? goneWords(gone) : "");
-+          const again = im.added ? `${im.fileName || "That import"} is back, with its ${im.added} transaction${im.added === 1 ? "" : "s"}.` : "Those days are counted as checked again.";
-+          pending = ["ok", text, { undo, undone: (r) => { pending = ["ok", ui.undoneWords(r, again)]; } }];
-         }, { class: "secondary small" })))))], { cls: "card fold fold-card", h2: true }));
+-        }, { class: "secondary small" })))))], { cls: "card fold fold-card", h2: true }));
++          const said = ui.removeWithUndo(store, (p) => { undoBalance(p, im); p.transactions = (p.transactions ?? []).filter((t) => t.importId !== im.id); p.imports = (p.imports ?? []).filter((x) => x.id !== im.id); gone = undoCategories(p, im); },
++            im.added ? im.fileName || "that import" : "those days", { at: i,
++              text: (im.added ? `Removed the ${im.added} transaction${im.added === 1 ? "" : "s"} from ${im.fileName || "that import"}.${back ? ` ${acctName(im.accountId)}'s balance is back to ${moneyOf(im.accountId, back.was)}.` : kept}` : "Those days are no longer counted as checked."),
++              back: im.added ? `${im.fileName || "That import"} is back, with its ${im.added} transaction${im.added === 1 ? "" : "s"}.` : "Those days are counted as checked again." });
++          if (!said) return;
++          if (gone.length) said.text += goneWords(gone);
++          pending = { at: i, line: () => said.notice((t, at) => { pending = { at, line: () => ui.notice("ok", t) }; }) };
++        }, { class: "secondary small", "aria-label": isQuietImport(im) ? "Remove these checked days" : `Remove ${im.fileName || "this file"} and its ${im.added} transaction${im.added === 1 ? "" : "s"}` })))), rowLine?.n, rowLine?.at ?? 0))], { cls: "card fold fold-card", h2: true }));
    }
  }
 diff --git a/modules/transactions/ledger/README.md b/modules/transactions/ledger/README.md
-index 477ac8c..754b5af 100644
+index 477ac8c..b63712c 100644
 --- a/modules/transactions/ledger/README.md
 +++ b/modules/transactions/ledger/README.md
-@@ -542,3 +542,6 @@ Erase; one adult left: the boxes on the line with a comment, clearing it (M3); "
+@@ -542,3 +542,8 @@ Erase; one adult left: the boxes on the line with a comment, clearing it (M3); "
  The category filter shows the lines of the categories inside the one picked too, and its in and out are theirs
  (transactions/categories `rollUp`); picking one inside another shows its own lines. With none inside another the filter
  is what it was (modules/transactions/categories/invariance.json).
 +
 +## Remove with Undo (usability batch ue, track e1, 2026-11-26)
 +"Delete this transaction" deletes at once (no browser pop-up); the green line above the list says what went, with its figure and day ("Deleted Green Cart Grocery, $36.32 on 10/4/2026."), and carries one outlined Undo (`ui.removeWithUndo`) that puts the line back, with the pair it was half of linked again; after it: "Green Cart Grocery is back."
++
++After a delete's Undo, "Green Cart Grocery is back." stands right above that line in the list and brings it into view (e1-P6).
 diff --git a/modules/transactions/ledger/view.js b/modules/transactions/ledger/view.js
-index 971deee..ca150f8 100644
+index 971deee..5053f9d 100644
 --- a/modules/transactions/ledger/view.js
 +++ b/modules/transactions/ledger/view.js
-@@ -175,9 +175,9 @@ export function render(root, ctx) {
+@@ -26,6 +26,8 @@ let pending = null;
+ let pendingUndo = null;
+ // arrived from a link that set the filters (a category on Where the money goes, an account, a month): bring the list up once
+ let toList = false;
++// a deleted line put back by its Undo: the words after are drawn just above it in the list, which brings it into view (e1-P6)
++let rowBack = null;
+ // when the last add, save or delete happened: a second tap within 700 ms lands on whatever moved under the thumb (the
+ // list slides up as the form closes) and must not open another row (stress-test attack, 2026-11-11)
+ let committedAt = 0;
+@@ -175,9 +177,9 @@ export function render(root, ctx) {
      formHost.innerHTML = "";
      if (!editing) {
        if (pending) {
@@ -586,11 +755,11 @@ index 971deee..ca150f8 100644
 +        // a save that added, changed or removed a comment, or a delete, carries Undo: the line goes back as it was before
          const back = pendingUndo;
 -        formHost.append(ui.notice("ok", pending, back ? { undo: back.undo, undone: (r) => { pending = ui.undoneWords(r, commentUndone(back.payee)); } } : {}));
-+        formHost.append(ui.notice("ok", pending, back ? { undo: back.undo, undone: (r) => { pending = ui.undoneWords(r, back.backWords ?? commentUndone(back.payee)); } } : {}));
++        formHost.append(ui.notice("ok", pending, back ? { undo: back.undo, undone: (r) => { const w = ui.undoneWords(r, back.backWords ?? commentUndone(back.payee)); if (back.id && r?.done) rowBack = { id: back.id, text: w }; else pending = w; } } : {}));
          pending = null; pendingUndo = null;
        }
        // outlined: the hero's Import is the filled first step; with no account there is nothing to add a line to (T2)
-@@ -267,13 +267,14 @@ export function render(root, ctx) {
+@@ -267,13 +269,14 @@ export function render(root, ctx) {
          editing = null;
        }, { submitLabel: isNew ? "Add transaction" : "Save changes", onCancel: () => { editing = null; drawForm(); }, ...(saved.parts.length || markWas.kind !== "usual" || flagWas ? { moreOpen: true } : {}) })),
        isNew ? null : ui.h("p", { style: { marginTop: "12px" } }, ui.button("Delete this transaction", () => {
@@ -605,36 +774,69 @@ index 971deee..ca150f8 100644
          // a pair it was half of comes apart: the purchase waits again, the money back counts again (gap #32)
 -        store.update((p) => { p.transactions = (p.transactions ?? []).filter((t) => t.id !== id); unlinkGone(p.transactions, id); });
 +        const gone = ui.removeWithUndo(store, (p) => { p.transactions = (p.transactions ?? []).filter((t) => t.id !== id); unlinkGone(p.transactions, id); }, payee, { text });
-+        if (gone) { pending = gone.text; pendingUndo = { undo: gone.undo, backWords: gone.back }; }
++        if (gone) { pending = gone.text; pendingUndo = { undo: gone.undo, backWords: gone.back, id }; }
        }, { class: "danger" })),
      ));
      // "Split this across categories" sits with Note and Tags under the form's "More details (optional)" line; money moved
+@@ -294,6 +297,7 @@ export function render(root, ctx) {
+       const m = String(t.date).slice(0, 7);
+       if (m !== lastMonth && !state.month) { items.push(ui.h("li", { class: "muted small", style: { minHeight: "auto", padding: "10px 0 2px", borderBottom: "0", fontWeight: "600" } }, d.months.find((x) => x.ym === m)?.label ?? m)); lastMonth = m; }
+       const a = Number(t.amount) || 0;
++      if (rowBack?.id === t.id) { const n = ui.notice("ok", rowBack.text); items.push(ui.h("li", { class: "row-line" }, n)); rowBack = null; if (typeof document !== "undefined") ui.reveal?.(n, { block: "nearest" }); }
+       items.push(ui.h("li", { role: "button", tabindex: "0", style: { cursor: "pointer" },
+         onClick: () => {
+           if (Date.now() - committedAt < 700) return;
+@@ -315,6 +319,7 @@ export function render(root, ctx) {
+         ui.h("span", { class: "st", style: { fontWeight: "600", color: a > 0 && !t.transfer && !t.mark ? "var(--ok)" : "inherit" } }, (a > 0 ? "+" : "-") + fmt.money(Math.abs(a), cur, undefined, 2)),
+       ));
+     }
++    if (rowBack) { list.append(ui.notice("ok", rowBack.text)); rowBack = null; }   // the line came back outside these filters
+     list.append(ui.card(null, ui.h("ul", { class: "page-list" }, items),
+       d.hasMore ? ui.row(ui.button(`Show more (${d.matched - d.shown} left)`, () => { state.limit += 100; redraw(); }, { class: "secondary" })) : null,
+       ui.h("p", { class: "muted small" }, "Tap a transaction to change its category, name or note. More details there: split it, leave it out, or flag it.")));
 diff --git a/modules/transactions/reconcile/README.md b/modules/transactions/reconcile/README.md
-index 92f8e85..97f0739 100644
+index 92f8e85..24b2e72 100644
 --- a/modules/transactions/reconcile/README.md
 +++ b/modules/transactions/reconcile/README.md
-@@ -108,3 +108,6 @@ saving again (replace, keep, overlaps).
+@@ -108,3 +108,8 @@ saving again (replace, keep, overlaps).
  The two balance boxes keep the phone's number pad (it has no minus key); under each, a tick box asks the rare case in words:
  "This balance was below zero (overdrawn)", or for a card "The card owed me money (a credit balance)". Ticked, or a typed
  minus, makes the balance negative (the Ledger's `signedAmount`).
 +
 +## Remove with Undo (usability batch ue, track e1, 2026-11-26)
 +"Remove" on a saved check removes it at once (no pop-up); the green line says what stays ("Removed the check of Chase checking's statement from Sep 1 to Sep 30. Your transactions are unchanged.") with one Undo (`ui.removeWithUndo`) that stays until the next change.
++
++A removed check's green line stands where its row stood, in "Statements checked" (kept open), and so does the line after its Undo (e1-P6).
 diff --git a/modules/transactions/reconcile/view.js b/modules/transactions/reconcile/view.js
-index 0ea82a3..041c1be 100644
+index 0ea82a3..4f2ea47 100644
 --- a/modules/transactions/reconcile/view.js
 +++ b/modules/transactions/reconcile/view.js
-@@ -35,7 +35,8 @@ export function render(page, ctx) {
+@@ -35,7 +35,14 @@ export function render(page, ctx) {
    const d = compute(plan);
    const root = ui.h("div", { class: "rc-root" }, ui.h("style", {}, STYLE));
    page.append(root);
 -  if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 5000); pending = null; }
 +  // a removed check carries its Undo and stays until the next change (p11-native-confirm); other lines go after 5 seconds
-+  if (pending) { const said = typeof pending === "string" ? { text: pending } : pending; pending = null; const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said.text); root.append(n); if (!said.notice) setTimeout(() => n.remove(), 5000); }
++  // a check just removed (or put back) has its line where its row stood, in Statements checked, kept open (e1-P6)
++  let rowLine = null;
++  if (pending) {
++    const said = typeof pending === "string" ? { text: pending } : pending; pending = null;
++    if (said.at !== undefined && (said.notice || said.back) && d.records.length) rowLine = { at: said.at, n: said.notice ? said.notice((t, at) => { pending = { back: t, at }; }) : ui.notice("ok", said.back) };
++    else { const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said.back ?? said.text); root.append(n); if (!said.notice) setTimeout(() => n.remove(), 5000); }
++  }
    const money = (v) => fmt.money(v, cur, "en-US", 2);
    const signed = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${money(Math.abs(v))}`;
    const days = (from, to) => `${fmt.date(from)} to ${fmt.date(to)}`;
-@@ -151,10 +152,10 @@ export function render(page, ctx) {
+@@ -144,17 +151,17 @@ export function render(page, ctx) {
+   }
+ 
+   // saved reconciliations
+-  if (d.records.length) root.append(ui.h("details", { class: "card fold fold-card" },
++  if (d.records.length) root.append(ui.h("details", { class: "card fold fold-card", open: rowLine ? true : null },
+     ui.h("summary", {}, ui.h("h2", {}, "Statements checked"), ui.h("span", { class: "fold-status" }, `${d.records.length}`), ui.h("span", { class: "fold-chev" }, "›")),
+-    ui.h("ul", { class: "records" }, d.records.map((x) => ui.h("li", {},
++    ui.h("ul", { class: "records" }, ui.atRow(d.records.map((x, xi) => ui.h("li", {},
+       ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, x.accountName)),
        ui.h("div", { class: "rec-sub" }, `${days(x.from, x.to)} · ended at ${money(x.endBalance)}${x.liability ? " owed" : ""} · ${x.lines} ${x.lines === 1 ? "transaction" : "transactions"}${x.at ? ` · checked ${fmt.date(x.at)}` : ""}`),
        ui.h("div", { class: "rec-foot" }, ui.h("span", { class: "rec-actions" }, ui.button("Remove", () => {
          const latest = d.accounts.find((y) => y.id === x.accountId)?.last?.id === x.id;
@@ -643,10 +845,11 @@ index 0ea82a3..041c1be 100644
          if (latest && input?.accountId === x.accountId && !input.to) input = { accountId: x.accountId, fresh: true };
 -        pending = `Removed the check of ${x.accountName}'s statement. Your transactions are unchanged.`;
 -        store.update((q) => { q.reconciliations = (q.reconciliations ?? []).filter((y) => y.id !== x.id); });
+-      }, { class: "secondary small" }))))))));
 +        // at once, with an Undo: the green line says what stays the same and, for the latest, what the next one starts from
 +        pending = ui.removeWithUndo(store, (q) => { q.reconciliations = (q.reconciliations ?? []).filter((y) => y.id !== x.id); }, `the check of ${x.accountName}'s statement from ${days(x.from, x.to)}`,
-+          { text: `Removed the check of ${x.accountName}'s statement from ${days(x.from, x.to)}. Your transactions are unchanged${latest ? "; the next statement no longer starts from this one" : ""}.`, back: `The check of ${x.accountName}'s statement is back.` });
-       }, { class: "secondary small" }))))))));
++          { text: `Removed the check of ${x.accountName}'s statement from ${days(x.from, x.to)}. Your transactions are unchanged${latest ? "; the next statement no longer starts from this one" : ""}.`, back: `The check of ${x.accountName}'s statement is back.`, at: xi });
++      }, { class: "secondary small" }))))), rowLine?.n, rowLine?.at))));
  }
 diff --git a/modules/transactions/rules/README.md b/modules/transactions/rules/README.md
 index 2f16d59..f212b94 100644
@@ -690,18 +893,20 @@ index 4baac8d..0597d8d 100644
    const inAlike = !!okLine && !!said.merge && groups.length > 0;
    const out = ui.h("div");
 diff --git a/modules/transactions/statements/README.md b/modules/transactions/statements/README.md
-index b7a0d23..d3c2d78 100644
+index b7a0d23..645b372 100644
 --- a/modules/transactions/statements/README.md
 +++ b/modules/transactions/statements/README.md
-@@ -29,3 +29,6 @@ No accounts: asks for one. AI off: text PDFs still work; scans and pictures expl
+@@ -29,3 +29,8 @@ No accounts: asks for one. AI off: text PDFs still work; scans and pictures expl
  - OFX/QFX files (no reading needed, just parsing).
  - Brokerage statements into holdings, paystubs into Income: same endpoint with another `kind` and prompt.
  - Cloud document services (Textract, Document AI) as an optional provider for people who accept sending statements out.
 +
 +## Remove with Undo (usability batch ue, track e1, 2026-11-26)
 +"Undo" on a statement read so far removes its transactions at once (no pop-up, `ui.removeWithUndo`); the green line in that card says how many ("Removed the 3 transactions from checking-oct.csv.") with one Undo that brings them back.
++
++Statements read so far (e1-P1, e1-P2, e1-P6): each statement's button reads "Remove", the green line stands where its row stood, and a second removal keeps the first one's Undo (ui.removeWithUndo).
 diff --git a/modules/transactions/statements/view.js b/modules/transactions/statements/view.js
-index e72fbac..94da052 100644
+index e72fbac..b8c3b4d 100644
 --- a/modules/transactions/statements/view.js
 +++ b/modules/transactions/statements/view.js
 @@ -6,6 +6,8 @@ import { prepareRows } from "../import/compute.js";
@@ -713,41 +918,48 @@ index e72fbac..94da052 100644
  export function render(root, ctx) {
    const { ui, fmt, store, plan, api, ai } = ctx;
    const cur = plan.meta.currency;
-@@ -104,12 +106,21 @@ export function render(root, ctx) {
+@@ -104,12 +106,24 @@ export function render(root, ctx) {
    };
    preview();
  
 +  const said = pending; pending = null;
-+  const okLine = said ? said.notice((t) => { pending = { notice: () => ui.notice("ok", t) }; }) : null;
++  // the green line of a statement just taken out stands where its row was, with its Undo; the line after an Undo stands
++  // where the row came back (e1-P1, e1-P6)
++  const okLine = said ? (said.notice ? said.notice((t, at) => { pending = { line: () => ui.notice("ok", t), at }; }) : said.line()) : null;
 +  if (okLine && !d.imports.length) root.append(okLine);
    if (d.imports.length) {
      const acctName = (id) => d.accounts.find((a) => a.id === id)?.name ?? "account";
 -    root.append(ui.card("Statements read so far",
-+    // where the list is: the green line of a statement just taken out, with its Undo
-+    root.append(ui.card("Statements read so far", okLine,
-       ui.h("ul", { class: "page-list" }, d.imports.slice(0, 20).map((im) => ui.h("li", {},
+-      ui.h("ul", { class: "page-list" }, d.imports.slice(0, 20).map((im) => ui.h("li", {},
++    const shown = d.imports.slice(0, 20);
++    const rows = shown.map((im, i) => ui.h("li", {},
          ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, im.fileName || "statement"), ui.h("div", { class: "d" }, `${fmt.date(String(im.at).slice(0, 10))} · ${acctName(im.accountId)} · ${im.added} added, ${im.skipped} skipped · ${im.method === "vision" ? "read from the picture" : im.method === "text+ai" ? "text with AI help" : "text"}`)),
 -        ui.h("span", { class: "st" }, ui.button("Undo", () => { if (ui.confirm(`Remove the ${im.added} transactions from ${im.fileName || "this statement"}?`)) store.update((p) => { p.transactions = (p.transactions ?? []).filter((t) => t.importId !== im.id); p.imports = (p.imports ?? []).filter((x) => x.id !== im.id); }); }, { class: "secondary small" }))))),
-+        ui.h("span", { class: "st" }, ui.button("Undo", () => {
+-    ));
++        // the row's button says what it does: never "Undo", which the green line's button is (e1-P1)
++        ui.h("span", { class: "st" }, ui.button("Remove", () => {
 +          // at once, with an Undo: the green line says how many transactions went, and its Undo brings them back
 +          const name = im.fileName || "this statement";
 +          pending = ui.removeWithUndo(store, (p) => { p.transactions = (p.transactions ?? []).filter((t) => t.importId !== im.id); p.imports = (p.imports ?? []).filter((x) => x.id !== im.id); }, name,
-+            { text: `Removed the ${im.added} transaction${im.added === 1 ? "" : "s"} from ${name}.`, back: `${name} is back, with its ${im.added} transaction${im.added === 1 ? "" : "s"}.` });
-+        }, { class: "secondary small" }))))),
-     ));
++            { text: `Removed the ${im.added} transaction${im.added === 1 ? "" : "s"} from ${name}.`, back: `${name} is back, with its ${im.added} transaction${im.added === 1 ? "" : "s"}.`, at: i });
++        }, { class: "secondary small", "aria-label": `Remove ${im.fileName || "this statement"} and its ${im.added} transaction${im.added === 1 ? "" : "s"}` }))));
++    root.append(ui.card("Statements read so far",
++      ui.h("ul", { class: "page-list" }, ui.atRow(rows, okLine, said?.at ?? 0))));
    }
  }
 diff --git a/modules/transactions/transfers/README.md b/modules/transactions/transfers/README.md
-index fdc9183..31a3a75 100644
+index fdc9183..dbb3fb7 100644
 --- a/modules/transactions/transfers/README.md
 +++ b/modules/transactions/transfers/README.md
-@@ -21,3 +21,6 @@ Same-account pairs (a refund) are never suggested. A credit-card payment (checki
+@@ -21,3 +21,8 @@ Same-account pairs (a refund) are never suggested. A credit-card payment (checki
  
  ## Ideas / not yet
  - Suggest a transfer when only one side is on file (the other account not imported yet) and mark it "transfer, other side missing".
 +
 +## Remove with Undo (usability batch ue, track e1, 2026-11-26)
 +"Link" and "Link all N" happen at once (no pop-up); the green line carries one Undo (ui.undoable) that unlinks them as they were (split parts included): "Not linked, as before."
++
++Unlink (e1-P5) happens at once with the same Undo as Link: "Linked again: $250.00 from Chase checking to Visa card, as before."
 diff --git a/modules/transactions/transfers/module.test.mjs b/modules/transactions/transfers/module.test.mjs
 index db6bf39..fdab23f 100644
 --- a/modules/transactions/transfers/module.test.mjs
@@ -765,7 +977,7 @@ index db6bf39..fdab23f 100644
 +  assert.match((await page(r2.saved[0])).root.querySelectorAll(".notice.ok").map((n) => textOf(n))[0], /It no longer counts as income or spending\. Undo$/);
  });
 diff --git a/modules/transactions/transfers/view.js b/modules/transactions/transfers/view.js
-index 52b6cbb..29e38e1 100644
+index 52b6cbb..3f4429e 100644
 --- a/modules/transactions/transfers/view.js
 +++ b/modules/transactions/transfers/view.js
 @@ -15,18 +15,22 @@ export function render(root, ctx) {
@@ -798,7 +1010,7 @@ index 52b6cbb..29e38e1 100644
    const row = (pr, action) => ui.h("li", { style: { alignItems: "flex-start" } },
      ui.h("span", { class: "ic" }, "🔁"),
      ui.h("span", { class: "body" },
-@@ -37,7 +41,7 @@ export function render(root, ctx) {
+@@ -37,10 +41,14 @@ export function render(root, ctx) {
    if (d.pairs.length) root.append(ui.card("Likely transfers",
      ui.h("p", { class: "muted small" }, "Same amount, opposite direction, different accounts, within a few days. Link the ones that are really you moving money."),
      ui.h("ul", { class: "page-list" }, d.pairs.map((pr) => row(pr, ui.button("Link", () => link([pr]), { class: "small" })))),
@@ -806,7 +1018,15 @@ index 52b6cbb..29e38e1 100644
 +    d.pairs.length > 1 ? ui.row(ui.button(`Link all ${d.pairs.length}`, () => link(d.pairs), { class: "secondary" })) : null,
    ));
    if (d.linked.length) root.append(ui.card("Linked transfers",
-     ui.h("ul", { class: "page-list" }, d.linked.map((pr) => row(pr, ui.button("Unlink", () => { pending = `Unlinked: ${says(pr)}. Both lines count again; give them a category on the Ledger.`; store.update((p) => { for (const t of p.transactions ?? []) if (t.transferId === pr.transferId) { delete t.transferId; if (t.category === "transfer") t.category = ""; } }); }, { class: "secondary small" })))),
+-    ui.h("ul", { class: "page-list" }, d.linked.map((pr) => row(pr, ui.button("Unlink", () => { pending = `Unlinked: ${says(pr)}. Both lines count again; give them a category on the Ledger.`; store.update((p) => { for (const t of p.transactions ?? []) if (t.transferId === pr.transferId) { delete t.transferId; if (t.category === "transfer") t.category = ""; } }); }, { class: "secondary small" })))),
++    ui.h("ul", { class: "page-list" }, d.linked.map((pr) => row(pr, ui.button("Unlink", () => {
++      // at once, with an Undo like Link's (e1-P5): Undo links the two lines again, with their category as it was
++      const undo = ui.undoable(store, (p) => { for (const t of p.transactions ?? []) if (t.transferId === pr.transferId) { delete t.transferId; if (t.category === "transfer") t.category = ""; } });
++      if (undo) pending = { text: `Unlinked: ${says(pr)}. Both lines count again; give them a category on the Ledger.`, undo, back: `Linked again: ${says(pr)}, as before.` };
++    }, { class: "secondary small" })))),
+   ));
+   if (d.total && !d.pairs.length && !d.linked.length) root.append(ui.card(null, ui.muted("No transfers found. If one is missing, open the transaction in the Ledger and set its category to \"Transfer between my accounts\".")));
+ }
 diff --git a/tests/ue-e1-remove-undo.test.mjs b/tests/ue-e1-remove-undo.test.mjs
 new file mode 100644
 index 0000000..40879a7

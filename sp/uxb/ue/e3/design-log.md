@@ -4,3 +4,59 @@ Options offered: none; the owner asked on 2026-11-26 for an aggressive usability
 Builder chose: the figure with its change and line, then one sentence "You own $572,700 and owe $285,600.", then one shut row "2 more numbers" (Cash you can use today, Cash on hand's own figure and words; Invested for later); "Your accounts" in two groups, What you own and What you owe, each row one tap with the amount on its first line and a date only when it is not the list's usual day ("Balances as of 11/11/2026. Tap one to change it."); the row's form opens under it with "Remove <name>" inside; Remove (and a saved total's Remove) happens at once with the green line and Undo where the row stood; "More on this" with four questions. The one filled button stays "Save today's totals" (the check-in and the guide name it).
 Changed: modules/balance/net-worth/view.js (ownOweWords, usualDate, cashLine, edit, removeAccount), one-figure.js, private-fund.js, worked.js (words), README, module.test.mjs; tests/ue-e3-own.test.mjs; tests/first-view.known.json (entry removed: 15 figures).
 Rule: A list page's rows are one tap each and open their form under themselves; the answer page says its figure in one sentence before any tiles; two pages that show the same money show one figure from one function.
+
+## 2026-11-26  What you own: no kind chosen for you, four boxes first (p3-assets-kind-default, p3-assets-form-long)
+Finding: adding a belonging, "Kind" started on "Electronics and computers": a sofa typed and saved without touching it was worth $154 after three years, stated plainly from a default nobody chose; the form showed eleven boxes at once (1,100 px, "Add it" at y=1810).
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: Kind starts on "Choose one" and must be picked ("Pick what kind of thing it is." at the box); leaving the name box while Kind is still "Choose one" fills the kind a clear word of the name points to (sofa -> Furniture, laptop -> Electronics, ring -> Jewelry), never over a kind the person picked. First view of the form: What it is, Kind, What you paid, Day you bought it; the other seven under the kit's "More details (optional)", shut for a new belonging. "Worth a look" keeps three rows and folds the rest from six; the hand-written "How worth now is worked out" became the page's "How this is worked out" part.
+Changed: modules/balance/assets/view.js (guessKind, FIRST_BOXES, the form, rest() and part()), README, module.test.mjs (S11); tests/ue-e3-own.test.mjs; tests/first-view.known.json (boxes 10 -> 4).
+Rule: A choice box never starts on a real answer nobody picked: it starts on "Choose one", or on what the person's own words clearly say.
+
+## 2026-11-26  Cash on hand: the answer once, the months to aim for in place (p3-liq-first-view, p3-months-disagree)
+Finding: 330 words on the first view; the target said three times in the card and again in two tiles; the filled button under the fold inside a 60-word paragraph; "Change how many months ›" left for Assumptions; "enough for now" in amber over an amber bar; money kept for a goal listed under "Usable today" while the tile above left it out.
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: the card says "0.9 months covered" with one sentence, then "Months to aim for:" chips 3 / 6 / 12 / Type my own in place (the same field Assumptions writes, with Undo); "enough for now" in the plain pill over a muted bar; the tiles keep only Usable today, After one-time costs and Investments you could sell; the three lists are one part "Where the money is"; an account a goal saves in sits under "$11,500 more is set aside for goals (not counted)", Net worth's own words; the move card's paragraph drops its "(after tax, bills and saving)" aside.
+Changed: modules/balance/liquidity/view.js, README, module.test.mjs (S11); tests/ue-e3-own.test.mjs; tests/first-view.known.json (310/18 -> 200/7).
+Rule: A setting the answer rests on is changed in place with chips and an Undo, not by a link to the settings page; a status that is the plan's own order ("enough for now") is never amber.
+
+## 2026-11-26  Remove with Undo on What you own, Accounts and Rental (p3-nw-delete-no-undo)
+Finding: removing a belonging, a balance saved for a day, or a rental asked through the browser's pop-up and had no Undo; the green line appeared at the top of the page, away from the thumb.
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: the row (or the rental's cards) goes at once, no pop-up; a green line where it stood names it with an outlined Undo ("Sofa removed.", "Removed the balance for 10/1/2026.", "Cabin removed."), and Undo puts it back exactly ("Sofa is back."), built with today's kit (ui.undoable + ui.notice with undo) as Expenses does. Net worth did the same in the first commit of this track.
+Changed: modules/balance/assets/view.js, modules/balance/accounts/view.js, modules/property/rental/view.js, their READMEs; tests/ue-e3-own.test.mjs.
+Rule: Nothing a person typed is removed through a pop-up: it goes at once with an Undo on the green line where it stood.
+
+## 2026-11-26  A big purchase and Renovation: say what is missing, not zeros (p3-purchase-empty-wrong)
+Finding: on a new phone A big purchase showed "$0 Left over each month" and, in green, "Fits in the money left each month: $0 still spare." under a $156 payment, and "There is not this much usable cash: the rest is set aside for goals" with no goals and no accounts; Renovation said "Usable cash is $0: not enough to pay cash."
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: while income or spending is missing, the left-over tile, the fit lines and "Goals give way ..." are not drawn; while no account is owned, the pay-cash line is not drawn; one gray line says once "Add your income, spending and accounts to see whether it fits. Add them ›" (to the page that fills the first). Renovation: "Add your accounts to see whether you could pay cash. Add them ›". A month short with no goal to take from is amber ("Needs $1,451 a month more than you have left."), never green.
+Changed: modules/property/purchase/view.js (missingFor), modules/property/renovation/view.js, READMEs; tests/ue-e3-home.test.mjs.
+Rule: A page never states an answer built on a figure the plan does not have yet: it says once, in gray, what to add, with one link; green is only for a fit the plan's own figures show.
+
+## 2026-11-26  Your home: the year says what it leaves out; the figures ahead say whose they are (p3-home-year-cost-silent, p3-home-ahead-unlabelled, p3-proj-precision, p3-todays-dollars-two-meanings)
+Finding: "A year of owning it" added up to $20,153 from upkeep and interest alone and said nothing of property tax and home insurance; typed, the year became $29,353 (+46%); the green line said only "Saved."; the "Ahead" rows' bold figure had no label and every figure ran to the dollar ("$228,438"); "Not in today's dollars." beside Projection's "in today's money"; the details opened on ten boxes.
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: a gray line under the year's total while either is missing, "Not counted yet: property tax and home insurance. Add them ›", opening the details at that box; the save says "Saved. A year of owning it is now $29,353."; each Ahead row "$228,000" over "yours, of a home worth about $451,000; $223,000 still owed", rounded by the projection's rule, and "In the dollars of that year, rounded."; the details open on What you paid, Year you bought it, Property tax a year, Home insurance a year, the other six under "More details (optional)".
+Changed: modules/property/home/view.js (notCounted, roundShown, the form), README; tests/ue-e3-home.test.mjs; tests/first-view.known.json (boxes 10 -> 4).
+Rule: A total that leaves out a usual part says so under itself, naming the part, with a link to its box; a figure for a later year says whose it is and is rounded; "today's money" means only prices taken out.
+
+## 2026-11-26  The home goal for an owner who moves (j2-F28)
+Finding: for a family that owns a $380,000 home with $265,000 owed and wants a bigger one, the home goal answered a first-time buyer: "$60,000 buys a home of about $247,000", and the money selling would free was nowhere.
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: when the plan holds a home the page is "Your next home" and leads with "Moving house": "Selling your house would leave about $92,200 after its loan and the costs of selling: enough for the cash the example home needs at closing." (Your home's own "You would keep"), "The figures below count only your savings, not the sale.", the sums under "How the sale is counted"; the lenders' 28%/36% paragraph moved under "How this is worked out" for everyone. The answer's own figures are unchanged until Get started asks whether the home will be sold.
+Changed: modules/goals/house/view.js (movingFrom), README, module.test.mjs (parts list); tests/ue-e3-home.test.mjs; tests/first-view.known.json (250/20 -> 230/17).
+Rule: A page about buying a home never answers an owner as a first-time buyer: it says what the present home would leave, with the same figure as Your home.
+
+## 2026-11-26  Life insurance: two people short answer in two lines (j2-F29)
+Finding: with two people short, the answer came as one ten-line paragraph that said everything twice ("If Ana died this year, Bo and Cy would need about $278,000 to stay on track; no life insurance is on file. Term life insurance until about 2040 ... If Bo died this year, ...").
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: one line each, "If Ana died: about $287,000 short." / "If Bo died: about $306,000 short.", the usual cover said once in a quiet line, the full sentences under "Why these amounts"; one person short keeps its headline and two sentences (a fold of one figure is not worth a tap). No figure changes; the policy chips were not built.
+Changed: modules/insurance/life-needs/view.js, README; tests/ue-e3-home.test.mjs.
+Rule: When an answer has one figure per person, the first view gives one line per person with the figure; the sentence that explains it is one tap away, said once.
+
+## 2026-11-26  Words: one list of type names, one meaning of "today's money", figures ahead rounded (p3-realestate-word, p3-todays-dollars-two-meanings, p3-proj-precision)
+Finding: Your home said "Add the home on Net worth as Real estate" where Net worth's list says "A home or land"; Accounts and Update my balances used a second set of type names; Renovation's "in today's dollars" meant "counting what cash would earn" beside Projection's "today's money" (prices taken out); Rent or buy said "$104,290 ... buyer $187,220" ten years out.
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: Net worth's plain type names everywhere these pages name a type ("(type: A home or land)"); Renovation "counting what cash earns" (with "That allows for the 6.1% a year your cash could earn meanwhile"); Rent or buy and Your home "In the dollars of that year, rounded." with figures years out rounded by the projection's rule.
+Changed: modules/property/home, renovation, rent-vs-buy views; modules/balance/accounts and update views; READMEs; tests/ue-e3-home.test.mjs; modules/balance/update/module.test.mjs (one pinned word).
+Rule: A type is named by Net worth's one list; "today's money" means prices taken out and nothing else.

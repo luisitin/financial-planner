@@ -1,0 +1,344 @@
+From 4702ac3 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 04:37:23 +0000
+Subject: [PATCH 05/13] What you own, Accounts, Rental: Remove at once with
+ Undo
+
+Removing a belonging, a balance saved for a day, or a rental no
+longer asks through a pop-up: it goes at once and a green line where
+it stood names it with an Undo, built with ui.undoable and the
+notice's undo as Expenses does. No compute changes.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                       |  1 +
+ modules/balance/accounts/README.md |  3 ++
+ modules/balance/accounts/view.js   | 35 ++++++++++++----
+ modules/balance/assets/README.md   |  3 ++
+ modules/balance/assets/view.js     | 24 ++++++++---
+ modules/property/rental/README.md  |  3 ++
+ modules/property/rental/view.js    | 24 +++++++++--
+ tests/ue-e3-own.test.mjs           | 67 ++++++++++++++++++++++++++++++
+ 8 files changed, 144 insertions(+), 16 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 8a83280..043c36c 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Removing a thing you own, a balance saved for a day on Accounts, or a rental no longer asks through a pop-up: it goes at once and a green line where it stood names it with an Undo ("Sofa removed." / "Sofa is back.").
+ - [design:claude-b] Cash on hand says its answer once: "0.9 months covered" with one sentence ("Your usable cash covers 0.9 months of the bills you have to pay; the plan aims for 6. $24,410 more in savings gets you there.", the invented family), then chips to change how many months to aim for right there (3, 6, 12 or your own, with Undo) instead of a trip to Assumptions. The two tiles that repeated the months and the target are gone, the account lists fold into "Where the money is", and "enough for now" no longer shows in warning amber.
+ - [design:claude-b] Cash on hand lists money kept for a goal under its own line, in the words Net worth uses for the same money: "$11,500 more is set aside for goals (not counted)" with Ally savings under it (the invented family), so the "Usable today" list now adds up to the $4,200 above it.
+ - [design:claude-b] What you own no longer picks a kind for you: a new belonging starts on "Choose one", and typing "Sofa" fills in Furniture by itself (it was "Electronics and computers", so a $1,800 sofa bought in 2022 showed as worth $154). The form asks four things first (what it is, kind, what you paid, the day you bought it); the other seven wait under "More details (optional)".
+diff --git a/modules/balance/accounts/README.md b/modules/balance/accounts/README.md
+index 1a6301d..4e63d12 100644
+--- a/modules/balance/accounts/README.md
++++ b/modules/balance/accounts/README.md
+@@ -90,3 +90,6 @@ chart's side (steps, an overdraft, float noise and flat lines, labels in thousan
+ 
+ ## Links that open the form they promise (2026-11-11, claude-g)
+ Its "Add ..." / "Update this balance" button opens Net worth with that form open and a way back (`?add=`, `?edit=`, `?back=`; see balance/net-worth README). DP-3, B4.
++
++## Remove with Undo (batch ue, p3-nw-delete-no-undo, 2026-11-26)
++Removing a balance saved for a day happens at once, with no pop-up: a green line "Removed the balance for 10/1/2026." with Undo stands where the row was ("The balance for 10/1/2026 is back."); its card opens so the line is seen. Built with today's kit: `ui.undoable` + `ui.notice("ok", words, { undo })`, as cashflow/expenses does.
+diff --git a/modules/balance/accounts/view.js b/modules/balance/accounts/view.js
+index c4ab49c..3204663 100644
+--- a/modules/balance/accounts/view.js
++++ b/modules/balance/accounts/view.js
+@@ -21,6 +21,7 @@ const STYLE = `
+ .ac-root .card h3 { margin-top: 18px; }
+ .ac-root .card > .field + h2 { margin-top: 16px; }
+ .ac-root .rec-foot { flex-wrap: wrap; }
++.ac-root .ac-note { border-bottom: 0; padding: 4px 0; }
+ `;
+ 
+ export function render(page, ctx) {
+@@ -30,11 +31,26 @@ export function render(page, ctx) {
+   const d = compute(plan, { today, accountId: route?.rest?.[0] });
+   const root = ui.h("div", { class: "ac-root" }, ui.h("style", {}, STYLE));
+   page.append(root);
+-  if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 5000); pending = null; }
++  // a removal's green line carries an Undo and is drawn where the row stood (below); every other line as before
++  const said = typeof pending === "object" && pending ? pending : null;
++  if (pending && !said) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 5000); }
++  pending = null;
+   const money = (v) => fmt.money(v, cur, "en-US", 2);
+   const whole = (v) => fmt.money(v, cur);
+   const signed = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${money(Math.abs(v))}`;
+   const count = (n) => `${n} ${n === 1 ? "transaction" : "transactions"}`;
++  /** The removal's line (with Undo) in the list of saved balances: under the row above where the removed one stood, first when
++   * it was the first; after Undo, under the row that came back. With no rows left, above the "None saved yet" line. */
++  const placeSaid = (list) => {
++    if (!said) return list;
++    const n = ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: () => { } } : {});
++    if (!list.classList?.contains("records")) return ui.h("div", {}, n, list);
++    const li = ui.h("li", { class: "ac-note" }, n);
++    const kids = [...(list.childNodes ?? [])];
++    const prev = said.at ? kids.find((x) => x?.dataset?.day === said.at) : null;
++    if (prev) prev.after(li); else list.insertBefore(li, kids[0] ?? null);
++    return list;
++  };
+ 
+   if (!d.account) {
+     root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Your accounts, one at a time"),
+@@ -92,18 +108,23 @@ export function render(page, ctx) {
+     });
+   }, { submitLabel: "Add this balance" });
+   const saved = ((plan.accounts ?? []).find((x) => x.id === a.id)?.history ?? []).filter((h) => isDate(h?.date)).sort((x, y) => y.date.localeCompare(x.date));
+-  root.append(ui.h("details", { class: "card fold fold-card", open: d.points.length < 2 ? true : null },
++  root.append(ui.h("details", { class: "card fold fold-card", open: d.points.length < 2 || said ? true : null },
+     ui.h("summary", {}, ui.h("h2", {}, "Balances by day"), ui.h("span", { class: "fold-status" }, `${saved.length} saved`), ui.h("span", { class: "fold-chev" }, "›")),
+-    saved.length ? ui.h("ul", { class: "records" }, saved.map((h) => ui.h("li", {},
++    placeSaid(saved.length ? ui.h("ul", { class: "records" }, saved.map((h) => ui.h("li", { dataset: { day: h.date } },
+       ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, fmt.date(h.date)), ui.h("span", { class: "rec-value" }, money(shown(h.balance)))),
+       // the balance on file wins its own day: say so when the two differ
+       h.date === a.asOf && a.balance !== null && Math.round(shown(h.balance) * 100) !== Math.round(shown(a.balance) * 100)
+         ? ui.h("div", { class: "rec-sub" }, `Net worth has ${money(shown(a.balance))} for this day; the chart uses that.`) : null,
++      // removed at once, no pop-up: the green line with Undo where the row stood (p3-nw-delete-no-undo)
+       ui.h("div", { class: "rec-foot" }, ui.h("span", { class: "rec-actions" }, ui.button("Remove", () => {
+-        if (!ui.confirm(`Remove the balance saved for ${fmt.date(h.date)}?`)) return;
+-        pending = `Removed the balance for ${fmt.date(h.date)}.`;
+-        store.update((q) => { removePoint(q, a.id, h.date); });
+-      }, { class: "secondary small" })))))) : ui.h("p", { class: "muted small" }, "None saved yet. The balance on file comes from Net worth."),
++        const at = saved[saved.indexOf(h) - 1]?.date ?? null, day = fmt.date(h.date);
++        let undo = null;
++        // (set before the change: the shell draws the page again at once)
++        pending = { text: `Removed the balance for ${day}.`, at,
++          undo: () => { const back = { text: `The balance for ${day} is back.`, at: h.date, back: true }; pending = back; const r = undo?.() ?? { done: 0, kept: 0 }; back.text = ui.undoneWords(r, back.text); return r; } };
++        undo = ui.undoable(store, (q) => { removePoint(q, a.id, h.date); });
++        if (!undo) pending = null;
++      }, { class: "secondary small" })))))) : ui.h("p", { class: "muted small" }, "None saved yet. The balance on file comes from Net worth.")),
+     ui.h("h3", {}, "Add a balance"), form));
+ 
+   // money in and out (for a card or loan: payments and new charges)
+diff --git a/modules/balance/assets/README.md b/modules/balance/assets/README.md
+index 6b0349c..28ec0ce 100644
+--- a/modules/balance/assets/README.md
++++ b/modules/balance/assets/README.md
+@@ -125,3 +125,6 @@ saving and removing (cleaning, replacing by id, dates, the kinds).
+ 
+ ## Links that open the form they promise (2026-11-11, claude-g)
+ Its "Add ..." / "Update this balance" button opens Net worth with that form open and a way back (`?add=`, `?edit=`, `?back=`; see balance/net-worth README). DP-3, B4.
++
++## Remove with Undo (batch ue, p3-nw-delete-no-undo, 2026-11-26)
++Removing a belonging happens at once, with no pop-up: a green line "Sofa removed." with Undo stands where the row was ("Sofa is back."). Built with today's kit: `ui.undoable` + `ui.notice("ok", words, { undo })`, as cashflow/expenses does.
+diff --git a/modules/balance/assets/view.js b/modules/balance/assets/view.js
+index 6df7c23..af2f0ed 100644
+--- a/modules/balance/assets/view.js
++++ b/modules/balance/assets/view.js
+@@ -41,6 +41,7 @@ const STYLE = `
+ .as-root .as-checks li:first-child { border-top: 0; }
+ .as-root .as-checks a { display: inline-block; min-height: 44px; line-height: 44px; }
+ .as-root .card h3 { margin-top: 18px; }
++.as-root .as-note { border-bottom: 0; padding: 4px 0; }
+ `;
+ 
+ export function render(page, ctx) {
+@@ -53,10 +54,14 @@ export function render(page, ctx) {
+   const pct = (x) => `${(Math.abs(x) * 100).toFixed(1)}%`;
+   const root = ui.h("div", { class: "as-root" }, ui.h("style", {}, STYLE));
+   page.append(root);
+-  if (pending) { const n = ui.notice(pending.kind ?? "ok", pending.text); root.append(n); if ((pending.kind ?? "ok") === "ok") setTimeout(() => n.remove(), 5000); pending = null; }
++  // a removal's green line carries an Undo and is drawn where the row stood (in the list below); every other line as before
++  const said = pending?.undo || pending?.inList ? pending : null;
++  if (pending && !said) { const n = ui.notice(pending.kind ?? "ok", pending.text); root.append(n); if ((pending.kind ?? "ok") === "ok") setTimeout(() => n.remove(), 5000); }
++  pending = null;
+   const rerender = () => { page.replaceChildren(); render(page, ctx); };
+ 
+   if (d.empty && !adding) {
++    if (said) root.append(ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: () => { } } : {}));
+     root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "What you own, in one list"),
+       ui.h("p", { class: "lede" }, "Your home, your car and the things in your home, each with what you paid, what it is worth now and which insurance covers it. If there is ever a fire or a break-in, this list is what your insurer will ask for."),
+       ui.row(ui.button("Add your first belonging", () => { adding = true; rerender(); }), ui.h("a", { class: "btn secondary", href: "#/balance/net-worth?add=belonging&back=balance/assets" }, "Add a home or car"))));
+@@ -115,6 +120,8 @@ export function render(page, ctx) {
+   inv.append(ui.h("p", { class: "muted small" }, `A list of the things in your home for an insurance claim: what you paid, when, and where the receipt and photos are. These are not added to your net worth.${d.lastChanged ? ` Last changed ${fmt.date(d.lastChanged)}.` : ""}`));
+   if (d.items.length) {
+     const recs = ui.h("ul", { class: "records" });
++    const note = () => ui.h("li", { class: "as-note" }, ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: () => { } } : {}));
++    if (said && !said.at) recs.append(note());
+     for (const x of d.items) {
+       if (editing === x.id) { recs.append(ui.h("li", {}, ui.h("h3", {}, `Change ${x.name}`), itemForm(x))); continue; }
+       const worthText = x.worth === null ? "Add what you paid to see what it is worth now."
+@@ -131,17 +138,24 @@ export function render(page, ctx) {
+         x.details || x.proof ? ui.h("div", { class: "rec-sub" }, [x.details, x.proof ? `Receipt and photos: ${x.proof}` : null].filter(Boolean).join(" · ")) : null,
+         ui.h("div", { class: "rec-foot" }, ui.h("span", { class: "rec-actions" },
+           ui.button("Edit", () => { editing = x.id; adding = false; rerender(); }, { class: "secondary small" }),
++          // removed at once, no pop-up: the green line with Undo where the row stood (p3-nw-delete-no-undo)
+           ui.button("Remove", () => {
+-            if (!ui.confirm(`Remove ${x.name} from your belongings?`)) return;
+-            pending = { text: `${x.name} removed.` };
++            const at = d.items[d.items.indexOf(x) - 1]?.id ?? null;
+             if (editing === x.id) editing = null;
+-            store.update((q) => { removeBelonging(q, x.id); });
++            let undo = null;
++            // (set before the change: the shell draws the page again at once)
++            pending = { text: `${x.name} removed.`, at,
++              undo: () => { const back = { text: `${x.name} is back.`, at: x.id, inList: true }; pending = back; const r = undo?.() ?? { done: 0, kept: 0 }; back.text = ui.undoneWords(r, back.text); return r; } };
++            undo = ui.undoable(store, (q) => { removeBelonging(q, x.id); });
++            if (!undo) pending = null;
+           }, { class: "secondary small" })))));
++      if (said?.at === x.id) recs.append(note());
+     }
+     inv.append(recs);
++    if (said && said.at && !recs.querySelector(".as-note")) recs.append(note());
+     if (adding) inv.append(ui.h("h3", {}, "Add a belonging"), itemForm(null));
+     else if (!editing) inv.append(ui.row(ui.button("+ Add another belonging", () => { adding = true; rerender(); }, { class: "secondary" })));
+-  } else inv.append(itemForm(null));
++  } else { if (said) inv.append(ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: () => { } } : {})); inv.append(itemForm(null)); }
+ 
+   // how the figures are worked out
+   root.append(part(ctx, { id: "how", kind: "how", card: true, body: [
+diff --git a/modules/property/rental/README.md b/modules/property/rental/README.md
+index 57f1426..bb884d1 100644
+--- a/modules/property/rental/README.md
++++ b/modules/property/rental/README.md
+@@ -344,3 +344,6 @@ loss of $2,341: $21,050 of rent less $23,391 of costs, among them all of 2026's
+ holds only the November and December rents: "Only 2 months of 2025 have bank lines for Condo (November and December), so
+ these are not the whole year's books: $4,200 of rent less $6,109 of costs, among them all of 2025's depreciation." 41 bank
+ lines; a transfer, a line left out and two of their own home's lines are not counted.
++
++## Remove with Undo (batch ue, p3-nw-delete-no-undo, 2026-11-26)
++"Remove this rental" happens at once, with no pop-up: a green line "Cabin removed." with Undo stands where the rental's cards were ("Cabin is back."). Built with today's kit: `ui.undoable` + `ui.notice("ok", words, { undo })`, as cashflow/expenses does.
+diff --git a/modules/property/rental/view.js b/modules/property/rental/view.js
+index 3d710e6..ace8ded 100644
+--- a/modules/property/rental/view.js
++++ b/modules/property/rental/view.js
+@@ -46,9 +46,15 @@ export function render(page, ctx) {
+   const root = ui.h("div", { class: "rn-root" }, ui.h("style", {}, STYLE));
+   page.append(root);
+   const redraw = () => { page.innerHTML = ""; render(page, ctx); };
+-  if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
++  // a removal's green line carries an Undo and stands where the rental's cards were (below); every other line as before
++  const said = pending && typeof pending === "object" ? pending : null;
++  if (pending && !said) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); }
++  pending = null;
++  let saidPlaced = false;
++  const saidNote = () => { saidPlaced = true; return ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: () => { } } : {}); };
+ 
+   if (!d.ready) {
++    if (said) root.append(saidNote());
+     root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Rental property"),
+       ui.h("p", { class: "lede" }, "What a rental really earns after empty months, its costs, the loan and tax. Its value and the rent are enough to start.")));
+     // an empty list keeps its add form open (docs/OPTIONAL.md R20): five boxes, the rest under "More details (optional)"
+@@ -81,7 +87,10 @@ export function render(page, ctx) {
+     ui.stat("Equity", money(d.totals.equity), `in ${money(d.totals.value)} of property`),
+   ), ui.h("p", {}, `${Math.abs(d.tax.total) < 0.5 ? `Together your rentals do not change this year's tax${P.losses > 0.5 && P.profits > 0.5 ? ": the losses cancel the profits" : ""}` : `Together your rentals ${d.tax.total > 0 ? "add" : "take"} about ${money(Math.abs(d.tax.total))} ${d.tax.total > 0 ? "to" : "off"} this year's tax${P.losses > 0.5 && P.profits > 0.5 ? `, after the profitable ones absorb the others' losses` : ""}`}${P.suspended > 0.5 ? `; ${money(P.suspended)} of loss waits for a later year` : ""}.${niitText}`)));
+ 
++  let prevId = null;
+   for (const r of d.rentals) {
++    if (said && !saidPlaced && (said.at ?? null) === prevId) root.append(saidNote());
++    prevId = r.id;
+     const src = (plan.property ?? []).find((x) => x.id === r.id) ?? {};
+     // entered once (round 8 batch 6, landlord-2): a rental only on this page is not in net worth, and one added again on Net
+     // worth was listed twice; one tap puts it there, or links the account Net worth already has for it (review 2026-11-06,
+@@ -160,6 +169,7 @@ export function render(page, ctx) {
+   // one quiet row: the year's books from the bank lines tied to each rental (books.js), shut until tapped; once a line is
+   // tied, "How this is worked out" beside it says how lines tie and sort (review P5: parts never nest, R11, so it is a row of
+   // the same card, not a fold inside the books)
++  if (said && !saidPlaced) root.append(saidNote());
+   const b = books(plan, { today, year: bookYear });
+   // the printout is drawn here on "Print this list", beside the part and not in it (shown only by the printer): drawn inside,
+   // its sheet made the shell lose the part's open state on the next save's redraw (walk, 2026-11-16)
+@@ -308,10 +318,16 @@ export function render(page, ctx) {
+       });
+     }, { submitLabel: r ? "Save" : "Add rental", onCancel });
+     if (!r) return form;
++    // removed at once, no pop-up: the green line with Undo where its cards stood (p3-nw-delete-no-undo)
+     const remove = ui.row(ui.button("Remove this rental", () => {
+-      if (!ui.confirm(`Remove ${r.name || "this rental"}?`)) return;
+-      pending = `${r.name || "Rental"} removed.`;
+-      store.update((p) => { p.property = (p.property ?? []).filter((x) => x.id !== r.id); });
++      const name = r.name || "The rental";
++      const at = d.rentals[d.rentals.findIndex((y) => y.id === r.id) - 1]?.id ?? null;
++      let undo = null;
++      // (set before the change: the shell draws the page again at once)
++      pending = { text: `${name} removed.`, at,
++        undo: () => { const back = { text: `${name} is back.`, at: r.id }; pending = back; const res = undo?.() ?? { done: 0, kept: 0 }; back.text = ui.undoneWords(res, back.text); return res; } };
++      undo = ui.undoable(store, (p) => { p.property = (p.property ?? []).filter((x) => x.id !== r.id); });
++      if (!undo) pending = null;
+     }, { class: "secondary" }));
+     return ui.h("div", {}, form, remove);
+   }
+diff --git a/tests/ue-e3-own.test.mjs b/tests/ue-e3-own.test.mjs
+index 04ad65d..01e9bb1 100644
+--- a/tests/ue-e3-own.test.mjs
++++ b/tests/ue-e3-own.test.mjs
+@@ -213,3 +213,70 @@ test("Cash on hand: an account a goal saves in sits under its own line, in Net w
+   const sum = q.accounts.filter((a) => a.tier === "now" && !textOf(lines[1]).includes(a.name)).reduce((t, a) => t + a.balance, 0);
+   assert.equal(Math.round(sum), Math.round(q.nowAll - q.earmarked), textOf(counted));
+ });
++
++// ---------------------------------------------------------------- Remove at once with Undo (p3-nw-delete-no-undo): the other pages
++test("What you own: Remove takes a belonging off at once, says so where it stood with Undo, and Undo puts it back", () => {
++  const p = withThings(); p.belongings.push({ id: "b2", name: "Sofa", kind: "furniture", paid: 900, life: 10 }, { id: "b3", name: "Ring", kind: "jewelry", paid: 2000 });
++  const P = assets(p);
++  const rows = () => P.root.all().filter((e) => e.tagName === "LI" && e.querySelector?.(".rec-title"));
++  const order = rows().map((li) => textOf(li.querySelector(".rec-title")));
++  const above = order[order.indexOf("Sofa") - 1];
++  const sofa = rows().find((li) => textOf(li.querySelector(".rec-title")) === "Sofa");
++  P.button("Remove", sofa).dispatch("click");
++  assert.deepEqual(P.asked, [], "no pop-up");
++  assert.deepEqual(P.plan.belongings.map((b) => b.id).sort(), ["b1", "b3"]);
++  const li = P.root.all().find((e) => e.classList?.contains("as-note"));
++  assert.match(textOf(li), /^Sofa removed\./);
++  const kids = li.parentNode.childNodes;
++  assert.ok(above, "Sofa was not the first row");
++  assert.equal(textOf(kids[kids.indexOf(li) - 1].querySelector(".rec-title")), above, "where it stood: under the row above it");
++  P.button("Undo", li).dispatch("click");
++  assert.deepEqual(P.plan.belongings.map((b) => b.id).sort(), ["b1", "b2", "b3"]);
++  assert.equal(P.plan.belongings.find((b) => b.id === "b2")?.paid, 900, "back, as it was");
++  assert.match(P.text(), /Sofa is back\./);
++});
++
++test("Accounts: removing a balance saved for a day happens at once, with Undo where it stood", async () => {
++  const { render } = await import("../modules/balance/accounts/view.js");
++  // (the stand-in DOM has no parentElement; the balance chart reads its card's width through it)
++  if (!("parentElement" in FakeElement.prototype)) Object.defineProperty(FakeElement.prototype, "parentElement", { configurable: true, get() { return this.parentNode ?? null; } });
++  let p = migrate(household());
++  p.accounts.find((a) => a.id === "c").history = [{ date: "2026-09-01", balance: 3900 }, { date: "2026-10-01", balance: 4000 }];
++  const asked = [];
++  let root;
++  const draw = () => { root = new FakeElement("main"); render(root, { ui: { ...ui, confirm: (t) => { asked.push(t); return true; } }, fmt: { ...fmt, today: () => T }, plan: p, route: { rest: ["c"], query: {} },
++    store: { get: () => p, update: (fn) => { const d = structuredClone(p); fn(d); p = d; draw(); } } }); };
++  draw();
++  const day = (iso) => root.all().find((e) => e.tagName === "LI" && e.dataset?.day === iso);
++  assert.ok(day("2026-10-01"), "the saved days are listed");
++  root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Remove" && day("2026-10-01").all().includes(e)).dispatch("click");
++  assert.deepEqual(asked, [], "no pop-up");
++  assert.equal(p.accounts.find((a) => a.id === "c").history.some((h) => h.date === "2026-10-01"), false);
++  const li = root.all().find((e) => e.classList?.contains("ac-note"));
++  assert.match(textOf(li), /^Removed the balance for 10\/1\/2026\./);
++  assert.ok(li.closest("details").hasAttribute("open"), "its card is open, so the line is seen");
++  root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Undo").dispatch("click");
++  assert.equal(p.accounts.find((a) => a.id === "c").history.find((h) => h.date === "2026-10-01")?.balance, 4000);
++  assert.match(textOf(root), /The balance for 10\/1\/2026 is back\./);
++});
++
++test("Rental: Remove this rental happens at once, with Undo where its cards stood", async () => {
++  const { render } = await import("../modules/property/rental/view.js");
++  let p = migrate(household());
++  p.property = [{ id: "r1", kind: "rental", name: "Duplex", value: 250000, rent: 2000 }, { id: "r2", kind: "rental", name: "Cabin", value: 150000, rent: 1200 }];
++  const asked = [];
++  let root;
++  const draw = () => { root = new FakeElement("main"); render(root, { ui: { ...ui, confirm: (t) => { asked.push(t); return true; } }, fmt: { ...fmt, today: () => T }, plan: p, route: { rest: [], query: {} }, module: { group: "property", id: "rental" }, computeOf: () => null,
++    store: { get: () => p, update: (fn) => { const d = structuredClone(p); fn(d); p = d; draw(); } }, redraw: () => draw() }); };
++  draw();
++  root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Change Cabin").dispatch("click");
++  root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Remove this rental").dispatch("click");
++  assert.deepEqual(asked, [], "no pop-up");
++  assert.deepEqual(p.property.map((x) => x.id), ["r1"]);
++  const t = textOf(root);
++  assert.match(t, /Cabin removed\. Undo/);
++  assert.ok(t.indexOf("Cabin removed.") > t.indexOf("Duplex"), "where its cards stood: after the Duplex's");
++  root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Undo").dispatch("click");
++  assert.deepEqual(p.property.map((x) => x.id).sort(), ["r1", "r2"]);
++  assert.match(textOf(root), /Cabin is back\./);
++});
+-- 
+2.43.0
+

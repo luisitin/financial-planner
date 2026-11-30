@@ -1,5 +1,92 @@
+From 4665529 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 04:24:58 +0000
+Subject: [PATCH 02/13] What you own: no kind chosen for you, four boxes first
+
+A new belonging's Kind starts on "Choose one" and must be picked; the
+name fills it when a word is clear (sofa -> Furniture). The form asks
+what it is, kind, what you paid and when; the other seven boxes wait
+under "More details (optional)". Worth a look shows three rows first;
+"How this is worked out" is a part. No compute changes.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                           |  1 +
+ modules/balance/assets/README.md       |  6 +++
+ modules/balance/assets/module.test.mjs | 27 ++++++++++
+ modules/balance/assets/view.js         | 74 ++++++++++++++++++++------
+ tests/first-view.known.json            |  2 +-
+ tests/ue-e3-own.test.mjs               | 62 +++++++++++++++++++++
+ 6 files changed, 154 insertions(+), 18 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index ebc97cc..8b20959 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] What you own no longer picks a kind for you: a new belonging starts on "Choose one", and typing "Sofa" fills in Furniture by itself (it was "Electronics and computers", so a $1,800 sofa bought in 2022 showed as worth $154). The form asks four things first (what it is, kind, what you paid, the day you bought it); the other seven wait under "More details (optional)".
+ - [design:claude-b] Net worth leads with the answer: "$287,100" and one sentence "You own $572,700 and owe $285,600." (the invented family), the rest behind "2 more numbers"; the list is split into What you own and What you owe, each row is one tap that opens its own form right under it (no more jumping a screen down), and Remove takes the account off at once with an Undo where the row stood ("Chase checking removed."), as does removing a saved total. The cash figure there is now Cash on hand's own ($4,200, 0.9 months of bills), so the two pages agree.
+ - [design:claude-b] Batch ud at landing: the stored-digest tests of the whole-app sweep (x3), of usability track a2 and of the Glossary read the changed words of track d3 back before they compare (a goal is "by" a date; two pages were renamed), so every figure is still compared and no stored digest was rewritten.
+ - [design:claude-b] Goals on the Life timeline and the monthly check-in say why and by when in plain words: "$20,000 by June 30. Behind: needs about $1,200 a month." and "$8,000 by October 1. Saving starts in December, once the emergency fund has one month in it." (the invented family's emergency fund and Japan trip), instead of "due" and "when its turn comes on Next best action".
+diff --git a/modules/balance/assets/README.md b/modules/balance/assets/README.md
+index 1b7fa49..6b0349c 100644
+--- a/modules/balance/assets/README.md
++++ b/modules/balance/assets/README.md
+@@ -69,6 +69,12 @@ Also exported: `worthNow(item, today)`, `saveBelonging(draft, item, today)`, `re
+ ## Edge cases
+ - Nothing at all: a hero with "Add your first belonging" and a link to Net worth for a home or car; no zero totals.
+ - The add form is open while the list is empty; with belongings it folds behind "+ Add another belonging".
++- The add form (batch ue, p3-assets-kind-default, p3-assets-form-long, 2026-11-26): four boxes first (What it is, Kind, What
++  you paid, Day you bought it); the other seven under "More details (optional)", shut for a new belonging. Kind starts on
++  "Choose one" and must be picked; leaving the name box while it still says "Choose one" fills the kind the name points to
++  (`guessKind` in view.js: whole words such as sofa, couch, table -> Furniture; laptop, phone, tv -> Electronics; ring, watch
++  -> Jewelry; nothing sure -> no kind), with that kind's years. A saved belonging's form keeps its kind. "Worth a look" shows
++  three rows and folds the rest when there are six or more; "How this is worked out" is the page's one "how" part.
+ - A future day bought, or a price below zero: refused with a notice. A day in the future never counts as an age.
+ - An unknown kind is saved as "Something else"; years it lasts of 0 or blank mean it keeps its value.
+ - A figure of your own is dated the day you typed it (kept when you change something else).
+diff --git a/modules/balance/assets/module.test.mjs b/modules/balance/assets/module.test.mjs
+index de5ab38..9a0250a 100644
+--- a/modules/balance/assets/module.test.mjs
++++ b/modules/balance/assets/module.test.mjs
+@@ -162,3 +162,30 @@ test("batch 6 review: two homes of one name and value are flagged; a rental with
+   assert.equal(homes.find((h) => h.name === "Condo" && h.accountId).policy.kind, "home");
+   assert.equal(homes.find((h) => h.name === "Home").policy.kind, undefined, "the home lived in: as before");
+ });
++
++test("S11: after a save only the saved part changes: adding a belonging writes that one belonging, and the folds stay shut", async () => {
++  const { FakeElement, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
++  const ui = await import("../../../core/ui/dom.js");
++  const fmt = await import("../../../core/format.js");
++  const { render } = await import("./view.js");
++  const { migrate } = await import("../../../core/schema/migrate.js");
++  let p = migrate(plan());
++  const before = structuredClone(p);
++  let root;
++  const draw = () => { root = new FakeElement("main"); render(root, { ui, fmt: { ...fmt, today: () => TODAY }, plan: p, route: { rest: [], query: {} }, store: { get: () => p, update: (fn) => { const d = structuredClone(p); fn(d); p = d; draw(); } } }); };
++  draw();
++  root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "+ Add another belonging").dispatch("click");
++  const form = root.all().find((e) => e.tagName === "FORM");
++  const box = (n) => form.all().find((e) => e.getAttribute?.("name") === n);
++  box("name").value = "Desk chair"; box("name").dispatch("change");
++  box("paid").value = "300";
++  form.dispatch("submit");
++  assert.equal(p.belongings.length, before.belongings.length + 1);
++  const added = p.belongings.at(-1);
++  assert.deepEqual([added.name, added.kind, added.paid, added.life], ["Desk chair", "furniture", 300, 10]);
++  const { belongings: _a, ...restAfter } = p, { belongings: _b, ...restBefore } = before;
++  assert.deepEqual(restAfter, restBefore, "nothing else in the plan moved");
++  assert.deepEqual(p.belongings.slice(0, -1), before.belongings);
++  assert.ok(root.all().filter((e) => e.tagName === "DETAILS").every((e) => !e.hasAttribute("open")), "every fold shut after the save");
++  assert.match(textOf(root), /Desk chair added to your belongings\./);
++});
 diff --git a/modules/balance/assets/view.js b/modules/balance/assets/view.js
-index 2931fe1..c4dab52 100644
+index 2931fe1..6df7c23 100644
 --- a/modules/balance/assets/view.js
 +++ b/modules/balance/assets/view.js
 @@ -3,6 +3,31 @@
@@ -46,13 +133,13 @@ index 2931fe1..c4dab52 100644
  
    // homes
    if (d.homes.length) root.append(ui.card(d.homes.length === 1 ? "Your home" : "Homes and land", ui.h("ul", { class: "records" }, d.homes.map((h) => ui.h("li", {},
-@@ -118,28 +144,29 @@ export function render(page, ctx) {
+@@ -118,29 +144,33 @@ export function render(page, ctx) {
    } else inv.append(itemForm(null));
  
    // how the figures are worked out
 -  root.append(ui.h("details", { class: "card fold fold-card" },
 -    ui.h("summary", {}, ui.h("h2", {}, "How \"worth now\" is worked out"), ui.h("span", { class: "fold-chev" }, "›")),
-+  root.append(part(ctx, { id: "how", kind: "how", title: "How \"worth now\" is worked out", card: true, body: [
++  root.append(part(ctx, { id: "how", kind: "how", card: true, body: [
      ui.h("p", {}, "For a belonging: your own figure if you gave one (an appraisal, or what one sells for used). Otherwise, what you paid minus an equal amount for each year you have owned it, spread over the years it lasts. Jewelry, art and other things that keep their value stay at what you paid."),
      ui.h("p", {}, "Why it matters: a policy that pays \"actual cash value\" pays about the worth now, after wear and age. One that pays \"replacement cost\" pays what a new one costs, and many pay the worth now first and the rest once you have replaced it. Your policy says which."),
      ui.h("p", {}, "Homes: the value on Net worth against what you paid, as a yearly rate. Cars: the share of its value a car loses in a year, set on the car costs page."),
@@ -87,9 +174,13 @@ index 2931fe1..c4dab52 100644
 +      { key: "details", label: "Make, model, serial number", placeholder: "optional", more: true },
 +      { key: "proof", label: "Where the receipt and photos are", placeholder: "For example: phone photos, folder in the desk", more: true },
      ], start, (v) => {
++      // (the kit holds back an empty required box first; these say the same where no kit check ran)
++      if (!String(v.name ?? "").trim()) return ui.fieldError(form.querySelector('[name="name"]'), "Type what it is.");
++      if (!KINDS[v.kind]) return ui.fieldError(form.querySelector('[name="kind"]'), "Pick what kind of thing it is.");
        if (v.bought && v.bought > today) { form.append(ui.notice("error", "That day is in the future. Pick the day you bought it.")); return; }
        if (v.paid !== null && v.paid < 0) { form.append(ui.notice("error", "What you paid cannot be below zero.")); return; }
-@@ -148,12 +175,22 @@ export function render(page, ctx) {
+       const id = x?.id ?? ui.uid();
+@@ -148,12 +178,22 @@ export function render(page, ctx) {
        pending = { text: x ? `${name} saved.` : `${name} added to your belongings.` };
        editing = null; adding = false;
        store.update((q) => { saveBelonging(q, { ...v, id, valuedAt: x && x.value === v.value ? x.valuedAt : today }, today); });
@@ -114,6 +205,19 @@ index 2931fe1..c4dab52 100644
      return form;
    }
  }
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index b15e87e..56979ec 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -1,7 +1,7 @@
+ {
+   "_read": "Counts a page's first view may not rise above (tests/first-view.kinds.mjs has the budgets; qa/first-view-lib.mjs the rule). Only pages over a budget are here: plan = the worst of family, renterDebt, retiredCouple (words rounded up to the next ten), empty = the empty plan, checks = how often a structure check finds something (docs/OPTIONAL.md S1 to S16, L = an error after the draw), cannotDraw = households the page cannot be drawn for in Node yet. A count may only go down: lower it in the same commit as the change that brought it down. Rewritten by node qa/first-view-node.mjs --write; read the diff like code.",
+   "ai/glossary": {"plan":{"words":650},"empty":{"words":610}},
+-  "balance/assets": {"plan":{"boxes":10}},
++  "balance/assets": {"plan":{"boxes":4}},
+   "balance/liabilities": {"plan":{"figs":24}},
+   "balance/liquidity": {"plan":{"words":310,"figs":18,"boxes":2}},
+   "balance/update": {"plan":{"boxes":10}},
 diff --git a/tests/ue-e3-own.test.mjs b/tests/ue-e3-own.test.mjs
 index 705726a..faf210f 100644
 --- a/tests/ue-e3-own.test.mjs
@@ -184,3 +288,6 @@ index 705726a..faf210f 100644
 +  assert.equal(kind.childNodes.some((o) => textOf(o) === "Choose one"), false);
 +  assert.ok(form.all().find((e) => e.tagName === "DETAILS").hasAttribute("open"), "Where it is holds Office: open");
 +});
+-- 
+2.43.0
+
