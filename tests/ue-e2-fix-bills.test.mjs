@@ -44,7 +44,8 @@ test("Bills (e2-P5, e2-P10): the power bill that may be in 'Electric, water, gas
   assert.equal(h1(r), h1(plain), "the same headline: Tidewater Power is not added on top of Electric, water, gas");
   const hero = textOf(heroOf(r.root));
   assert.ok(hero.split(/\s+/).length <= 30, `a short first view: ${hero}`);
-  assert.match(hero, /Next due: [^,]+, \$[\d,.]+, (today|tomorrow|in \d+ days|on \w+ \d+)\./);
+  // (uf-f3 fix P5: "Next due" names only a bill this page counts; the power bill is "maybe part of" a typed line, so it is not named)
+  assert.doesNotMatch(hero, /Next due: Tidewater/);
   assert.ok(!hero.includes("spending you can change"), "said under the list instead");
   const t = r.text();
   assert.match(t, /\d+ bills come to \$[\d,]+ a month\. Not counted: "Eating out" and \d+ more lines on Expenses, spending you can change\. \d+ more charges? your bank shows/);

@@ -171,10 +171,17 @@ test("review: a Debts line is covered by the bank's payment under the lender's n
   p.debts = [{ accountId: "v", rate: 0.24, minPayment: 150 }, { accountId: "car", rate: 0.07, minPayment: 410 }, { accountId: "sl", rate: 0.05, minPayment: 280 }];
   deposits(p, "CHASE CREDIT CRD AUTOPAY", -650, MONTHLY.map((x) => x.replace(/-03$/, "-20")));
   deposits(p, "NAVIENT STUDENT LOAN PMT", -280, MONTHLY.map((x) => x.replace(/-03$/, "-12")));
-  const n = names(compute(p, { today: TODAY, days: 40 }));
+  // the old count (Forecast's own word test, kept under `pairing: false`); batch uf track f4 asks Bills' pairing instead: below
+  const n = names(compute(p, { today: TODAY, days: 40, pairing: false }));
   assert.ok(!n.includes("Visa card payment"), "the card is paid by the bank's autopay line");
   assert.ok(!n.includes("Student loan payment"), "Navient's line pays the student loan");
   assert.ok(n.includes("Car loan payment"), "the car loan is still paid");
+  // Bills ties a bank charge to a debt (by its id, as every saved debt has one) through its account's name ("Student loan"),
+  // not the lender's: the Chase autopay is a bill of its own there, so Forecast counts it and the Visa payment both, as Bills does
+  p.debts.forEach((d, i) => { d.id = `d${i}`; });
+  const m = names(compute(p, { today: TODAY, days: 40 }));
+  assert.ok(!m.includes("Student loan payment") && m.includes("NAVIENT STUDENT LOAN PMT"), "Navient's line stands for the student loan");
+  assert.ok(m.includes("Car loan payment") && m.includes("Visa card payment") && m.includes("CHASE CREDIT CRD AUTOPAY"));
 });
 test("review: Debts lines stop at the payoff and skip a debt paid off", () => {
   const p = earners();

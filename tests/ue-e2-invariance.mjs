@@ -36,7 +36,9 @@ export async function digests(root) {
   const out = {};
   for (const [name, mk] of plans) {
     out[name] = {};
-    for (const id of PAGES) out[name][id] = dig(run(() => computes[id](migrate(mk()), { today: T })));
+    // (usability batch uf, track f3: Forecast counts a bank charge a typed line holds once, as Bills does; `pairing: false` keeps
+    // the count these digests were written with, and tests/uf-f3-forecast.test.mjs pins the new one)
+    for (const id of PAGES) out[name][id] = dig(run(() => computes[id](migrate(mk()), { today: T, ...(id === "forecast" ? { pairing: false } : {}) })));
   }
   return out;
 }

@@ -5,7 +5,8 @@
 import { normalizePayee } from "../../transactions/rules/compute.js";
 import { isTransfer, counted } from "../../transactions/ledger/compute.js";
 import { categoryLabel, categoryIcon } from "../../transactions/categories/compute.js";
-import { CATEGORIES as EXPENSE_CATEGORIES } from "../expenses/compute.js";
+import { CATEGORIES as EXPENSE_CATEGORIES, ROW_HOLDS } from "../expenses/compute.js";
+import { isGuess } from "../../../core/estimate/index.js";
 import { daysBetween, addMonths } from "../../../core/math/dates.js";
 import { PERIODS, periodLabel, payRhythm } from "../../../core/math/periods.js";
 
@@ -294,4 +295,22 @@ export function billsOf(d, exp, { maybe = null } = {}) {
   const debts = rest > 0.005 ? [...named, { kind: "debt", id: "debts-rest", name: "Other loan payments", monthly: rest }] : named;
   const rows = [...typed, ...debts, ...found.map((r) => ({ kind: "found", id: r.key, name: r.payee, monthly: r.monthly, r }))].sort((a, b) => b.monthly - a.monthly);
   return { total: mustPay + foundTotal, mustPay, foundTotal, found: found.length, typed: typed.length, debts: debts.length, rows, maybe: unsure, maybeTotal: unsure.reduce((t, r) => t + r.monthly, 0) };
+}
+
+/**
+ * kindRowsOf(plan, d) -> (category) => the live lines typed on Expenses (d.planned, biggest first) that a found charge of
+ * that Expenses kind may already be inside: lines of that kind, and a Get started row (`setup-x-<row>`) whose kinds hold
+ * it (ROW_HOLDS: "Eating out and fun" holds the streaming). A line that is still our guess (overview/guesses) is left out:
+ * a guess takes a bill typed under one of its kinds off by itself. mayHoldOf(plan, d) -> (r) => those lines for a found
+ * charge r (its kind as "Add to Expenses" would file it, billFrom). One test for both pages (usability batch uf, track f3,
+ * 2026-11-30): Bills leaves such a charge out of its total ('Maybe part of "Streaming"'), and Forecast counts it once.
+ */
+export function kindRowsOf(plan, d) {
+  const typed = (d?.planned ?? []).filter((x) => x.kind === "expense" && x.state === "active").sort((a, b) => b.monthly - a.monthly);
+  const holds = (x, c) => (EXPENSE_CATEGORIES[x.category] ? x.category : "other") === c || (String(x.id).startsWith("setup-x-") && (ROW_HOLDS[x.category] ?? []).includes(c));
+  return (c) => typed.filter((x) => holds(x, c) && !isGuess(plan, `expenses[${x.id}].amount`));
+}
+export function mayHoldOf(plan, d) {
+  const rows = kindRowsOf(plan, d);
+  return (r) => rows(billFrom(r).category);
 }

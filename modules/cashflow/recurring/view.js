@@ -3,10 +3,9 @@
 // one that looks missed: never folded), the six biggest bills. One tap away: the rest of the bills ("N more bills"),
 // every found bill with "Add to Expenses" and "Not a bill" ("See or change each bill"), how it is worked out, and the
 // payees you hid. The deeper pages are in "More on this".
-import { compute, billFrom, addBill, billsOf } from "./compute.js";
+import { compute, billFrom, addBill, billsOf, kindRowsOf } from "./compute.js";
 import { compute as expensesOf } from "../expenses/compute.js";
-import { CATEGORIES, ROW_HOLDS } from "../expenses/compute.js";
-import { isGuess } from "../../../core/estimate/index.js";
+import { CATEGORIES } from "../expenses/compute.js";
 import { part, parts, rest, links } from "../../../core/ui/more.js";
 
 // what a tap did, said on the next draw where it was done: { text, undo?, undone?, key?, at: "changes" | "each" | "hidden" }
@@ -134,8 +133,9 @@ export function render(root, ctx) {
   // the bills typed on Expenses under one kind (before this tap): a found bill of that kind may already be inside one
   // (a row of Get started's holds more kinds: "Eating out and fun" holds the streaming; a row that is still our guess takes
   // a bill typed under one of its kinds off by itself, overview/guesses, so it is not named)
-  const holds = (x, c) => (CATEGORIES[x.category] ? x.category : "other") === c || (String(x.id).startsWith("setup-x-") && (ROW_HOLDS[x.category] ?? []).includes(c));
-  const kindNames = (c) => typed.filter((x) => holds(x, c) && !isGuess(plan, `expenses[${x.id}].amount`)).map((x) => x.name);
+  // (the test lives in compute.js, kindRowsOf, so Forecast counts these charges the same way: usability batch uf, track f3)
+  const kindRows = kindRowsOf(plan, d);
+  const kindNames = (c) => kindRows(c).map((x) => x.name);
   const mayHold = (r) => kindNames(billFrom(r).category);
   const typedIncome = d.planned.filter((x) => x.kind === "income" && x.state === "active");
   const notCounted = d.planned.filter((x) => x.state !== "active");
@@ -167,7 +167,9 @@ export function render(root, ctx) {
   }
   const bank = d.total > 0;
   const when = (iso) => { const n = iso ? Math.round((ymd(iso) - ymd(today)) / 864e5) : null; return n === null ? "" : n === 0 ? "due today" : n === 1 ? "due tomorrow" : n > 1 && n <= 14 ? `due in ${n} days` : `next ${dayWord(iso, today)}`; };
-  const soonest = bank ? out.filter((r) => !r.missed && r.next && String(r.next) >= today).sort((x, y) => String(x.next).localeCompare(String(y.next)))[0] : null;
+  // the next bill this page counts: a charge it leaves out as maybe inside a typed line is not named (uf-f3 fix P5: "Next due:
+  // Streamwell" while Streamwell was 'Maybe part of "Streaming"' here and left out on Forecast)
+  const soonest = bank ? out.filter((r) => !r.missed && r.next && String(r.next) >= today && !bills.maybe.includes(r)).sort((x, y) => String(x.next).localeCompare(String(y.next)))[0] : null;
   root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, headWords(bills, whole, bank)),
     ui.h("p", { class: "lede" }, sentenceOf(d, bills, { money: whole, typedLines })),

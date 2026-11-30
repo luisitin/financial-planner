@@ -4,7 +4,7 @@
 // each on its next dates. Pay lands as take-home (what reaches the bank), and loan and card
 // payments kept only on Debts are paid too, as on the Expenses page. The point is the lowest
 // day: is there a shortfall coming?
-import { compute as computeRecurring, nextAfter, addDays } from "../recurring/compute.js";
+import { compute as computeRecurring, nextAfter, addDays, billsOf, mayHoldOf } from "../recurring/compute.js";
 import { normalizePayee } from "../../transactions/rules/compute.js";
 import { countedBalance } from "../../balance/net-worth/compute.js";
 import { takeHome } from "../paycheck/compute.js";
@@ -93,10 +93,11 @@ export function plannedDates(item, from, to) {
 }
 
 /**
- * compute(plan, { today, days = 90, accountId = "" }) -> {
+ * compute(plan, { today, days = 90, accountId = "", pairing = true }) -> {
  *   accounts: [{ id, name, balance }] (everyday accounts), start, days: [{ date, balance, events: [{ name, amount, source }] }],
  *   lowest: { date, balance }, end: balance, shortfallDate | null, income, spending (over the horizon), events (count),
- *   sources: { found, planned, skipped } (how many items from each list; typed items that match a found payee are skipped), hasData,
+ *   sources: { found, planned, skipped, paired? } (how many items from each list; typed items that match a found payee are skipped;
+ *   paired: found charges a counted typed line already holds, left out as Bills leaves them out, pairedCharges), hasData,
  *   takeHome: true when typed pay was turned into take-home (events then carry `beforeTax`, the typed amount), debtFromDebts (a month),
  *   payBeforeTax: some typed pay lands before tax (no take-home share), payUnlinked: some of it is tied to no adult
  * }
@@ -115,6 +116,9 @@ export function compute(plan, params = {}) {
   // `ahead`: the tax payments this forecast already has in the days ahead (the bank's own, found on their rhythm, and
   // the tax bills typed on Expenses), so the estimated tax lines are not taken a second time
   const found = [], ahead = [];
+  // which found charge each event and payment ahead came from, so one counted inside a typed line can be taken out again
+  // (step 2b) without changing the order of anything else
+  const fromCharge = new Map();
   const keyOf = (r) => normalizePayee(r.rawPayee ?? r.payee);
   for (const r of rec.detected) {
     if (!ids.has(r.accountId)) continue;
@@ -122,13 +126,22 @@ export function compute(plan, params = {}) {
     // the first date after the last line, when that is today or later (recurring's next date is after today, so a payday due today was lost)
     const first = nextAfter(r.last, r.cadence, r.last);
     let d = !r.missed && first && String(first) >= today ? first : r.next;
-    for (let i = 0; i < 60 && d && String(d) <= to; i++) { if (String(d) >= today) { events.push({ date: d, name: r.payee, amount: r.amount, source: "found" }); ahead.push({ date: d, amount: r.amount, payee: r.payee, rawPayee: r.rawPayee }); } d = nextAfter(d, r.cadence, d); }
+    for (let i = 0; i < 60 && d && String(d) <= to; i++) {
+      if (String(d) >= today) {
+        const ev = { date: d, name: r.payee, amount: r.amount, source: "found" }, pay = { date: d, amount: r.amount, payee: r.payee, rawPayee: r.rawPayee };
+        events.push(ev); ahead.push(pay); fromCharge.set(ev, r); fromCharge.set(pay, r);
+      }
+      d = nextAfter(d, r.cadence, d);
+    }
   }
-  // 2. bills and pay typed on the pages, unless a found payment already covers them (same words). Pay is typed before
+  // 2. bills and pay typed on the pages, unless a found payment already covers them (Bills' pairing for a bill, same words
+  // or money for income). Pay is typed before
   // tax; the bank sees take-home, so each salary lands at its earner's take-home share (Paycheck page). Loan and card
   // payments kept only on the Debts page are paid on the 1st, exactly when the Expenses page counts them (nothing filed
   // under loan and card payments there; the mortgage left out when it is filed under housing).
   let skipped = 0, plannedN = 0, plannedFromDebts = 0;
+  // the found charges that stand for a typed line (they cover it, so the line is skipped), and the typed lines counted here
+  const standsFor = new Set(), countedIds = new Set();
   const th = (plan.income ?? []).length ? takeHome(plan, { today }) : { ready: false, ratio: {} };
   const exp = (plan.expenses ?? []).length || (plan.debts ?? []).length ? computeExpenses(plan, { today }) : null;
   const debtRows = exp?.debtFromDebts > 0 ? debtLines(plan, today, exp) : [];
@@ -168,30 +181,59 @@ export function compute(plan, params = {}) {
   };
   pairUp((item, y) => { if (item.beforeTax === undefined) return null; const want = perYear(item.signed, item.period), off = Math.abs(y - want) / want; return off <= PAY_BAND ? off : null; });
   pairUp((item, y) => { const asTyped = perYear(item.beforeTax ?? item.signed, item.period), share = y / asTyped; return share >= TYPED_BAND[0] && share <= TYPED_BAND[1] ? Math.abs(share - 0.75) : null; });
+  // An outgoing typed line (a bill on Expenses, a payment from Debts, the plan's extra) is covered only by Bills' own pairing
+  // (usability batch uf, track f4, 2026-11-30): a found charge stands for it when recurring's inPlan names that line or that
+  // debt (standIns, below). Forecast's own word and same-money tests found "water" inside "Tidewater" and let a $62 power
+  // charge stand for the typed "Electric, water, gas" $260 that Bills counts. They stay for income, and for every line
+  // with `pairing: false` (the old count).
+  const pairing = exp && params.pairing !== false;
+  const standIns = pairing ? standInsOf(plan, rec, exp, found, typed) : null;
   // pay deposits are matched only by the pairing above; their words ("salary", "payroll") would otherwise cover every typed
   // salary, so a salary's pool leaves them out
   for (const item of typed) {
-    // covered when a found payment shares a word with it, or has the same amount and rhythm (typed "Pay" vs found payroll)
     const isPay = salaries.includes(item);
-    const words = item.words ?? normalizePayee(item.name).split(" ").filter((w) => w.length > 3 && !(item.kind === "income" && INCOME_WORDS.has(w)));
-    const pool = isPay ? found.filter((r) => !payFound.includes(r)) : found;
-    const sameMoney = pool.some((r) => r.cadence === periodToCadence[item.period] && Math.sign(r.amount) === Math.sign(item.signed) && Math.abs(Math.abs(r.amount) - Math.abs(item.signed)) <= 0.02 * Math.abs(item.signed));
-    // only a bank line going the same way can cover it: an outgoing bill never covers an income, nor the reverse (review 2026-11-02)
-    const keys = [...new Set(pool.filter((r) => Math.sign(r.amount) === Math.sign(item.signed)).map(keyOf))];
-    const covered = (words.length && keys.some((k) => words.some((w) => k.includes(w)))) || sameMoney || payCovered.has(item);
-    if (covered) { skipped++; continue; }
+    if (standIns && item.kind === "expense") {
+      // a line a found charge stands for counts as counted (its charges are its payments here)
+      const by = standIns.get(String(item.id));
+      if (by) { for (const r of by) standsFor.add(r); countedIds.add(String(item.id)); skipped++; continue; }
+    } else {
+      // covered when a found payment shares a word with it, or has the same amount and rhythm (typed "Pay" vs found payroll)
+      const words = item.words ?? normalizePayee(item.name).split(" ").filter((w) => w.length > 3 && !(item.kind === "income" && INCOME_WORDS.has(w)));
+      const pool = isPay ? found.filter((r) => !payFound.includes(r)) : found;
+      const sameMoney = pool.some((r) => r.cadence === periodToCadence[item.period] && Math.sign(r.amount) === Math.sign(item.signed) && Math.abs(Math.abs(r.amount) - Math.abs(item.signed)) <= 0.02 * Math.abs(item.signed));
+      // only a bank line going the same way can cover it: an outgoing bill never covers an income, nor the reverse (review 2026-11-02)
+      const keys = [...new Set(pool.filter((r) => Math.sign(r.amount) === Math.sign(item.signed)).map(keyOf))];
+      const covered = (words.length && keys.some((k) => words.some((w) => k.includes(w)))) || sameMoney || payCovered.has(item);
+      if (covered) {
+        for (const r of pool) if (Math.sign(r.amount) === Math.sign(item.signed) && ((words.length && words.some((w) => keyOf(r).includes(w))) || (r.cadence === periodToCadence[item.period] && Math.abs(Math.abs(r.amount) - Math.abs(item.signed)) <= 0.02 * Math.abs(item.signed)))) standsFor.add(r);
+        skipped++; continue;
+      }
+    }
     // the person's own quarterly bill for the federal estimates, with no date or dated on a due date, is paid on the IRS's
     // dates (January 15, April 15, June 15, September 15), not on the 1st or every three months: its payments then meet
     // the quarter lines they pay (review 2026-11-02, round 5, third pass: an undated one fell on February 1, moving with today)
     const taxBill = item.kind === "expense" && !item.fromDebts && typedIncomeTax(item);
     const dated = /^\d{4}-\d{2}-\d{2}$/.test(String(item.startDate ?? ""));
     const dates = taxBill && item.period === "quarterly" && (!dated || irsDueDay(item.startDate)) ? irsDates(today, to, dated ? item.startDate : "", item.endDate || "") : plannedDates(item, today, to);
-    if (dates.length) { if (item.fromDebts) plannedFromDebts++; else plannedN++; }
+    if (dates.length) { if (item.fromDebts) plannedFromDebts++; else plannedN++; if (item.id !== undefined) countedIds.add(String(item.id)); }
     // a salary that lands as typed (no take-home share: tied to nobody and no earner to borrow a share from) is marked, so the page can say so
     const asTyped = isPay && item.beforeTax === undefined && th.ratio[item.id] === undefined;
     const unlinked = asTyped && !(plan.household?.people ?? []).some((q) => q.id === item.personId && q.role !== "dependent");
     for (const d of dates) events.push({ date: d, name: item.name, amount: item.signed, source: "planned", ...(item.beforeTax !== undefined ? { beforeTax: item.beforeTax } : {}), ...(item.fromDebts ? { fromDebts: true } : {}), ...(asTyped ? { payBeforeTax: true } : {}), ...(unlinked ? { payUnlinked: true } : {}) });
     if (taxBill) for (const d of dates) ahead.push({ date: d, amount: item.signed, payee: item.name, typedTax: true });
+  }
+  // 2b. each regular payment once, by the pairing Bills uses (usability batch uf, track f3, 2026-11-30): a charge the bank
+  // shows coming back that Bills leaves out of its total (recurring's billsOf: already a line on Expenses or a payment on
+  // Debts, or maybe inside a typed line of its kind, mayHoldOf) is not counted again here when that line is counted here and
+  // the charge does not itself stand for a typed line (the family's "Streaming" $48 and the bank's Streamwell $15.99 and
+  // Ironworks Gym $39 were all counted). A charge that stands for a typed line keeps it (step 2), and that line counts as
+  // counted here: the family's Tidewater Power is left out beside "Electric, water, gas", as on Bills (track f4).
+  // (`pairing: false` counts them as before batch uf: only the stored digests of older invariance tests ask for it)
+  const paired = exp && params.pairing !== false ? pairedCharges(plan, rec, exp, found, standsFor, countedIds) : new Map();
+  if (paired.size) {
+    const out = (x) => paired.has(fromCharge.get(x));
+    for (let i = events.length - 1; i >= 0; i--) if (out(events[i])) events.splice(i, 1);
+    for (let i = ahead.length - 1; i >= 0; i--) if (out(ahead[i])) ahead.splice(i, 1);
   }
   // 3. one-time items with a date inside the horizon
   for (const e of plan.expenses ?? []) if (e.period === "once" && e.startDate && e.startDate >= today && e.startDate <= to) {
@@ -217,8 +259,69 @@ export function compute(plan, params = {}) {
     if (balance < 0 && !shortfallDate) shortfallDate = date;
   }
   const evAll = events.filter((e) => e.source === "planned");
-  return { accounts: everyday, start, days, lowest, end: balance, shortfallDate, income, spending, events: events.length, sources: { found: rec.detected.filter((r) => ids.has(r.accountId)).length, planned: plannedN, fromDebts: plannedFromDebts, skipped }, hasData: true,
+  return { accounts: everyday, start, days, lowest, end: balance, shortfallDate, income, spending, events: events.length, sources: { found: rec.detected.filter((r) => ids.has(r.accountId)).length, planned: plannedN, fromDebts: plannedFromDebts, skipped, ...(paired.size ? { paired: paired.size } : {}) }, hasData: true,
+    // which charges were left out and the line said to hold each, so the page can name them where the eye is (uf-f3 fix P5)
+    ...(paired.size ? { leftOut: [...paired].map(([r, inLine]) => ({ name: r.payee, amount: r.amount, monthly: r.monthly, cadence: r.cadence, in: inLine })) } : {}),
     takeHome: evAll.some((e) => e.beforeTax !== undefined), payBeforeTax: evAll.some((e) => e.payBeforeTax), payUnlinked: evAll.some((e) => e.payUnlinked), debtFromDebts: exp?.debtFromDebts ?? 0 };
+}
+
+/**
+ * standInsOf(plan, rec, exp, found, typed) -> Map of an outgoing typed line's id to the found charges (rows of rec.detected
+ * in `found`, the everyday accounts) that stand for it, by Bills' own pairing (usability batch uf, track f4): rec.inPlan
+ * names the line (expenseId: "added", "name" or "amount") or the debt it pays (debtId). A debt is the row of its account on
+ * Debts (the liabilities row's id is the debt's accountId); it maps to Forecast's line for that row, "debt-<row id>" (a
+ * payment kept only on Debts), else to the Expenses line Expenses matched to that row (exp.debtMatches: "Car payment" for
+ * the car loan, the mortgage filed under housing). The one line "Loan and card payments (from Debts)" ("debt-all", Bills'
+ * "Other loan payments") and the plan's extra ("debt-plan-extra") are sums no one charge pays: nothing stands for them.
+ */
+export function standInsOf(plan, rec, exp, found, typed) {
+  const out = new Map();
+  const lines = new Set(typed.filter((x) => x.kind === "expense").map((x) => String(x.id)));
+  const mine = new Map(found.filter((r) => r.amount < 0).map((r) => [r.key, r]));
+  for (const h of rec.inPlan ?? []) {
+    const r = mine.get(h.key);
+    if (!r) continue;
+    let id = null;
+    if (h.expenseId !== undefined && h.expenseId !== null) id = String(h.expenseId);
+    else if (h.debtId !== undefined && h.debtId !== null) {
+      const row = (plan.debts ?? []).find((x) => x.id === h.debtId)?.accountId;
+      const own = `debt-${row}`, e = row === undefined ? undefined : exp?.debtMatches?.[row];
+      id = lines.has(own) ? own : e !== undefined && e !== null ? String(e) : null;
+    }
+    if (id === null || !lines.has(id)) continue;
+    (out.get(id) ?? out.set(id, []).get(id)).push(r);
+  }
+  return out;
+}
+
+/**
+ * pairedCharges(plan, rec, exp, found, standsFor, countedIds) -> Map of the found charges (rows of rec.detected in `found`)
+ * to the name of the counted line said to hold each (the first, biggest, when several may)
+ * that a typed line counted in this forecast already holds, by Bills' own pairing (usability batch uf, track f3): the
+ * outgoing charges recurring's billsOf leaves out of the bills (held: rec.inPlan names the Expenses line or the Debts
+ * payment it is; maybe: mayHoldOf names the typed lines of its kind it may be inside), less any that stand for a typed line
+ * here (they cover it: `standsFor`). A charge is paired only when one of the lines that holds it is counted here
+ * (`countedIds`: the typed lines with a date in the days ahead, a Debts payment as "debt-<id>").
+ */
+export function pairedCharges(plan, rec, exp, found, standsFor = new Set(), countedIds = new Set()) {
+  const out = new Map();
+  const mine = found.filter((r) => r.amount < 0 && !standsFor.has(r));
+  if (!mine.length) return out;
+  const mayHold = mayHoldOf(plan, rec);
+  const b = billsOf(rec, exp, { maybe: (r) => mayHold(r).length > 0 });
+  const counted = new Set(b.rows.filter((x) => x.kind === "found").map((x) => x.id));
+  const held = new Map((rec.inPlan ?? []).map((x) => [x.key, x]));
+  for (const r of mine) {
+    if (counted.has(r.key)) continue;                      // Bills counts it as a bill of its own: so does the forecast
+    const h = held.get(r.key);
+    const lines = h ? [] : mayHold(r);
+    const holders = h ? [h.expenseId ?? (h.debtId !== undefined ? `debt-${h.debtId}` : null)].filter(Boolean).map(String) : lines.map((x) => String(x.id));
+    const at = holders.findIndex((id) => countedIds.has(id));
+    if (at < 0) continue;
+    const name = h ? (exp.active ?? []).find((x) => String(x.id) === holders[at])?.name ?? (plan.debts ?? []).find((x) => `debt-${x.id}` === holders[at])?.name ?? h.name ?? "" : lines[at]?.name ?? "";
+    out.set(r, name);
+  }
+  return out;
 }
 
 /**

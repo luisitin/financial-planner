@@ -101,10 +101,13 @@ export function render(root, ctx) {
   const dayRows = (days) => ui.h("ul", { class: "page-list" }, days.map((x) => ui.h("li", { style: { alignItems: "flex-start" } },
     ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, dayWords(x.date, fmt.today(), "short")), ...x.events.map((e) => ui.h("div", { class: "d" }, `${money(e.amount, e.source === "planned")} ${e.name}${e.beforeTax !== undefined ? `, take-home (${fmt.money(e.beforeTax, cur)}\u00a0before\u00a0tax)` : e.payBeforeTax ? ", before tax" : e.fromDebts ? " \u00b7 from Debts" : e.source === "planned" ? "" : twice?.bank.includes(e.name) && e.amount > 0 ? ` \u00b7 from your bank, maybe the same pay as ${twice.typed.join(" or ")}` : stands && e.amount > 0 && stands.bank === e.name ? ` \u00b7 from your bank, counted as ${stands.typed}` : " \u00b7 from your bank"}`))),
     ui.h("span", { class: "st", style: { fontWeight: "600", color: x.balance < 0 ? "var(--bad)" : "inherit" } }, fmt.money(x.balance, cur)))));
+  const leftOut = leftOutWords(d, (n) => fmt.money(n, cur, undefined, Math.abs(n - Math.round(n)) > 0.004 ? 2 : 0));
   root.append(ui.card("What is expected",
     ui.h("p", { class: "muted small" }, "On the right: what is left after that day."),
     // each month one row of the helper (no fold written by hand), the first open
     ui.h("div", { class: "folds" }, months.map((m, k) => part(ctx, { id: `month-${m.ym}`, kind: "item", title: m.label, says: `ends at ${fmt.money(m.days[m.days.length - 1].balance, cur)}`, open: k === 0, body: () => dayRows(m.days) }))),
+    // the charges left out, named under the days they are missing from (uf-f3 fix P5: only a count, in the closed fold)
+    leftOut ? ui.h("p", { class: "muted small" }, `${leftOut} `, ui.h("a", { href: "#/cashflow/recurring" }, "Settle them on Bills ›")) : null,
   ));
   }
 }
@@ -186,10 +189,27 @@ export function twiceWords(t) {
 export function onceWords(t) {
   return `${quote(t.bank)} is no longer counted: ${t.typed.join(" and ")} ${t.typed.length === 1 ? "is" : "are"} counted once. Your bank lines stay as they are.`;
 }
+/**
+ * leftOutWords(d, money) -> "" or one line naming the bank charges compute left out because a counted line on Expenses may
+ * already hold them (d.leftOut, as on Bills), grouped by that line: 'Left out: Streamwell $15.99 and Ironworks Gym $39 a
+ * month, which may already be in "Streaming".' (uf-f3 fix P5). Reads compute's own output only.
+ */
+export function leftOutWords(d, money) {
+  const rows = d?.leftOut ?? [];
+  if (!rows.length) return "";
+  const and = (xs) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+  const by = new Map();
+  for (const r of rows) { const k = r.in || ""; if (!by.has(k)) by.set(k, []); by.get(k).push(r); }
+  const groups = [...by].map(([line, rs]) => `${and(rs.map((r) => `${r.name} ${money(r.monthly)}`))} a month, which may already be in ${line ? `"${line}"` : "a line on Expenses"}`);
+  return `Left out: ${groups.join("; ")}.`;
+}
+
 /** "How this is worked out": where the items come from and the days typed items land on (it was the footnote). */
 export function howWords(d) {
   const s = d.sources ?? {};
-  return `${s.found ?? 0} regular payment${s.found === 1 ? "" : "s"} found in your bank files, ${s.planned ?? 0} from the Expenses and Income pages${s.fromDebts ? `, ${s.fromDebts} from the Debts page` : ""}.${d.takeHome ? " Pay counts as take-home: what reaches the bank after tax (from the Paycheck page)." : ""} Typed items land on the 1st (bills) or the 15th (pay) unless they have a start date; estimated tax lands on the tax office's due dates (January 15, April 15, June 15, September 15). Touch the line for a day's balance.`;
+  // (batch uf, track f3: a bank charge a counted line on Expenses may hold is left out, as on Bills, and said so)
+  const paired = s.paired ? ` ${s.paired === 1 ? "One charge your bank shows may already be in a line on Expenses, so it is counted once, in that line, as on Bills." : `${s.paired} charges your bank shows may already be in lines on Expenses, so they are counted once, in those lines, as on Bills.`}` : "";
+  return `${s.found ?? 0} regular payment${s.found === 1 ? "" : "s"} found in your bank files, ${s.planned ?? 0} from the Expenses and Income pages${s.fromDebts ? `, ${s.fromDebts} from the Debts page` : ""}.${paired}${d.takeHome ? " Pay counts as take-home: what reaches the bank after tax (from the Paycheck page)." : ""} Typed items land on the 1st (bills) or the 15th (pay) unless they have a start date; estimated tax lands on the tax office's due dates (January 15, April 15, June 15, September 15). Touch the line for a day's balance.`;
 }
 
 function monthName(iso) { const dt = new Date(`${String(iso).slice(0, 10)}T12:00:00`); return dt.toLocaleDateString(undefined, { month: "long", year: "numeric" }); }

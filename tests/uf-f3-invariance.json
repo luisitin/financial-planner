@@ -1,0 +1,824 @@
+{
+ "note": "digests of the compute() of the pages usability batch uf, track f3 touches, before it (commit b6bfb65); tests/uf-f3-invariance.test.mjs says how to write them again",
+ "today": "2026-11-30",
+ "month": {
+  "fixture card-gap-plan.mjs:cardGapPlan": {
+   "cashflow/recurring": "ZwjHIOzdhmVp0dJMXEd2Oo",
+   "cashflow/forecast": "90NON7TrhOC_kpqMzf0FUj"
+  },
+  "fixture debt-plan.mjs:debtPlan": {
+   "cashflow/recurring": "j20JaYco-_VdBMM5qI-Usx",
+   "cashflow/forecast": "5TBk65Th403AubMJuTlGxv"
+  },
+  "fixture family-plan.mjs:familyPlan": {
+   "cashflow/recurring": "_AgmFf8oIwEPZI2Ukg3I5L",
+   "cashflow/forecast": "z-_Vt23F4QCrOQknCrvt3s"
+  },
+  "fixture guessed-plan.mjs:guessedPlan": {
+   "cashflow/recurring": "nrBygKu-Pml6YslNeTIAQP",
+   "cashflow/forecast": "Wwo1wmVPwMn5tBI-Ybc2iJ"
+  },
+  "fixture held-plan.mjs:heldPlan": {
+   "cashflow/recurring": "_AgmFf8oIwEPZI2Ukg3I5L",
+   "cashflow/forecast": "z-_Vt23F4QCrOQknCrvt3s"
+  },
+  "fixture investments-plan.mjs:investmentsPlan": {
+   "cashflow/recurring": "Xw7N9fbdohaLYsPfl07ojT",
+   "cashflow/forecast": "w70hSVs6QVaNfMO4dLxTxO"
+  },
+  "fixture renter-debt-plan.mjs:renterDebtPlan": {
+   "cashflow/recurring": "AnIG78D2y9K7kZZdeL84ZE",
+   "cashflow/forecast": "ZRAkbbhCx7UVuzCcyrViPD"
+  },
+  "fixture renter-debt-plan.mjs:renterPayingExtraPlan": {
+   "cashflow/recurring": "AnIG78D2y9K7kZZdeL84ZE",
+   "cashflow/forecast": "hhB0ERoE4sAaXnyL4gpm5T"
+  },
+  "fixture retired-couple-plan.mjs:retiredCouplePlan": {
+   "cashflow/recurring": "NxC4V6Kn1RLRpSXsJ7A9tV",
+   "cashflow/forecast": "ZN_pakli-uro3psOhcJ1C5"
+  },
+  "fixture retirement-plan.mjs:retirementPlan": {
+   "cashflow/recurring": "Xw7N9fbdohaLYsPfl07ojT",
+   "cashflow/forecast": "6nvnETuaXcOpQpGXVAJdYo"
+  },
+  "fixture sample-plan.mjs:samplePlan": {
+   "cashflow/recurring": "ES8HUnrys969MQbGz4OnAd",
+   "cashflow/forecast": "PKgt0-1C2QsK5hDagiheL_"
+  },
+  "fixture tax-plan.mjs:taxPlan": {
+   "cashflow/recurring": "Xw7N9fbdohaLYsPfl07ojT",
+   "cashflow/forecast": "w70hSVs6QVaNfMO4dLxTxO"
+  },
+  "fixture widow-plan.mjs:widowPlan": {
+   "cashflow/recurring": "4F6hliYrE7fsR47ypFTG5a",
+   "cashflow/forecast": "XNuDV6hYECQ_hwJx4PpQT6"
+  },
+  "01-single-adult/base": {
+   "cashflow/recurring": "tfz7gJUDP0H2vMFVcPiT_5",
+   "cashflow/forecast": "pbFSP4nuCBs3gXXBDgX0HA"
+  },
+  "02-couple-no-kids/base": {
+   "cashflow/recurring": "TnO_AhoOQx88q9pgGEDUYE",
+   "cashflow/forecast": "ugkggwkVW3nhSIUjzg0YDb"
+  },
+  "03-single-parent/base": {
+   "cashflow/recurring": "LnQaKdMmwhTPeeqSydKiSA",
+   "cashflow/forecast": "7xDh-GYxlrOLq2dpOZvMua"
+  },
+  "04-two-parents/base": {
+   "cashflow/recurring": "k2PJE6jwxD0EN2ztFXV4sv",
+   "cashflow/forecast": "MAm39yvgKErCVHGkiGa_6a"
+  },
+  "05-stay-at-home-parent/base": {
+   "cashflow/recurring": "_X_QMlGOxMcJlbgT_xfFAn",
+   "cashflow/forecast": "M0CPgMx4gMjQYtNAv9ZN8V"
+  },
+  "06-blended-family/base": {
+   "cashflow/recurring": "y_CHTgc5eia3YQpJp7Fi09",
+   "cashflow/forecast": "0efRCwLUQS9zTzP8OQtSms"
+  },
+  "07-multigenerational/base": {
+   "cashflow/recurring": "bmjvOtqS6aab7eRmAUMzar",
+   "cashflow/forecast": "P1sxkEwDETBqfN9CFdjJye"
+  },
+  "08-retired/base": {
+   "cashflow/recurring": "VnC_lOeg_D6-9mzja5s0mL",
+   "cashflow/forecast": "dN04Mc-K6V66-V1u841jMo"
+  },
+  "09-near-retirement/base": {
+   "cashflow/recurring": "chIhdesxzhtqedmoFd_-Az",
+   "cashflow/forecast": "OD6VuDknUOOYu0zZRDLNZu"
+  },
+  "10-student-and-starter/base": {
+   "cashflow/recurring": "CjDrUX_DSWokyUxjBaLINy",
+   "cashflow/forecast": "7pgej6HdXp686nCaczEk5a"
+  },
+  "11-self-employed/base": {
+   "cashflow/recurring": "NSlJIGgeV1LUy1akTo2CjF",
+   "cashflow/forecast": "xNVvqkaRVvOVlsJ27SjAd3"
+  },
+  "12-high-net-worth/base": {
+   "cashflow/recurring": "cJfOpXYkCsBUAPG3PTmCZI",
+   "cashflow/forecast": "DVKTKtahRLZC861uya5PK8"
+  },
+  "13-in-crisis/base": {
+   "cashflow/recurring": "Dtq5T7CTE7mNpmiaBNB_du",
+   "cashflow/forecast": "DMZZ64ytMlaOE40dLnNXQI"
+  },
+  "14-unusual-structures/base": {
+   "cashflow/recurring": "ivArvtFb_pxbfOTyWEtUBk",
+   "cashflow/forecast": "4XGSBsLrS4G71MWQfvXw4H"
+  },
+  "phone casey": {
+   "cashflow/recurring": "gzhld0DEwiuHen1Rfdmo6a",
+   "cashflow/forecast": "OZKC7I-nXPxts5rdMIJgDg"
+  },
+  "phone danaLee": {
+   "cashflow/recurring": "iP2Oo4NL7VgqaFBuxjD5oG",
+   "cashflow/forecast": "QsFqVmnimpIMcamLNC_tFg"
+  },
+  "phone jamie": {
+   "cashflow/recurring": "McNAKHUl-WgvY2_QUw7Qbs",
+   "cashflow/forecast": "jzK9Nv0xY0OwDVnzRsQWyk"
+  },
+  "phone morgan": {
+   "cashflow/recurring": "Q0mN1rc5E5RUH0xkFuN5bN",
+   "cashflow/forecast": "HegeanCJr0jNHHvnPHnTII"
+  },
+  "phone robin": {
+   "cashflow/recurring": "EhFLaYTnQQaYajPP2c44V5",
+   "cashflow/forecast": "yzlJu4Wd4HarpGpReEZHYI"
+  },
+  "round8 earlyRetireePlan": {
+   "cashflow/recurring": "bnnXliSrAUYJx52sgnw3Xq",
+   "cashflow/forecast": "wYgtuzRqu_Jh714UDQg_3E"
+  },
+  "round8 equityPlan": {
+   "cashflow/recurring": "udYon7V9xJXjQcDBq43udL",
+   "cashflow/forecast": "ubY7K9g1_21kOBMILy9oXU"
+  },
+  "round8 firstRmdPlan": {
+   "cashflow/recurring": "0lIcuU0duRG2TzKAWNg-Qq",
+   "cashflow/forecast": "5TBk65Th403AubMJuTlGxv"
+  },
+  "round8 freelancerPlan": {
+   "cashflow/recurring": "07V1Hos0J6dclL5V-Uwn1k",
+   "cashflow/forecast": "W9O8w__RUBNJ3UugxbTQwk"
+  },
+  "round8 highFreelancerPlan": {
+   "cashflow/recurring": "1MJbhY_LimlccKiW5qJ_M2",
+   "cashflow/forecast": "_JjiQe2p9K_m9S4JyzS7RB"
+  },
+  "round8 landlordBusinessPlan": {
+   "cashflow/recurring": "i4sFRRnY_wMZRuJyWIK0hj",
+   "cashflow/forecast": "_OhQku1s7anXEtOr-1GjeU"
+  },
+  "round8 landlordPlan": {
+   "cashflow/recurring": "s3GHD54zeXEl9xqQ3oRXAt",
+   "cashflow/forecast": "Li7eh3v4isB4BVzpCFe7xo"
+  },
+  "round8 parentLoanPlan": {
+   "cashflow/recurring": "ztEAYhVD_9GR89-1hOTgT4",
+   "cashflow/forecast": "--X7rffLcxetY_wjexvUqF"
+  },
+  "round8 stockAndBusinessPlan": {
+   "cashflow/recurring": "4hpYCsqkAlyn4t4y_yRqPX",
+   "cashflow/forecast": "ZR_jaIAo4YrY8hRgMPKe1B"
+  },
+  "round8 studentLoanPlan": {
+   "cashflow/recurring": "dXUMNFct-NelrYuqLZWTex",
+   "cashflow/forecast": "2P5dIGt7J1POfHJdOTJuWn"
+  },
+  "round8 widowPlan": {
+   "cashflow/recurring": "yImnIMfMBLxhAZfy_KV4-X",
+   "cashflow/forecast": "gSGKrHezatzkkb07R_oRZd"
+  },
+  "persona sam": {
+   "cashflow/recurring": "UZxN3iBtG7m1-p4h4O0w0d",
+   "cashflow/forecast": "K8e2uGy8WS1gP9DUICJRC3"
+  },
+  "persona jordan": {
+   "cashflow/recurring": "PywrVclC5OJkotSbdvKQE9",
+   "cashflow/forecast": "5TBk65Th403AubMJuTlGxv"
+  },
+  "persona patLee": {
+   "cashflow/recurring": "7QvyzZH2U99hUe1XmWxoeb",
+   "cashflow/forecast": "BfHfygv_1CMz2gOPGuNOPn"
+  },
+  "persona ruth": {
+   "cashflow/recurring": "LBU9laC0ecNKvBKQto-9Jz",
+   "cashflow/forecast": "H3xzdLLvfGe7Z56EktUztZ"
+  },
+  "empty plan": {
+   "cashflow/recurring": "bnnXliSrAUYJx52sgnw3Xq",
+   "cashflow/forecast": "5TBk65Th403AubMJuTlGxv"
+  },
+  "fixture card-gap-plan.mjs:cardGapPlan + bank lines": {
+   "cashflow/recurring": "FyN2Yj4nYOwfl3Dmx1UTvx",
+   "cashflow/forecast": "K5Nj4Tt9JeIBwa396SkPmO"
+  },
+  "fixture card-gap-plan.mjs:cardGapPlan + regular charges": {
+   "cashflow/recurring": "HmFvUy_u6MX5iav-NATbz7",
+   "cashflow/forecast": "i6qwkCiGmIVwVyAmNy-E65"
+  },
+  "fixture debt-plan.mjs:debtPlan + bank lines": {
+   "cashflow/recurring": "htWzHQ5j64ECJM3B3zaCaL",
+   "cashflow/forecast": "-NMOA1za879SL84oc5F_n3"
+  },
+  "fixture debt-plan.mjs:debtPlan + regular charges": {
+   "cashflow/recurring": "0zcBSeDytUmvmRRi0Lu6C2",
+   "cashflow/forecast": "oyjrwJkXE_dUpTIiDQjI3H"
+  },
+  "fixture family-plan.mjs:familyPlan + bank lines": {
+   "cashflow/recurring": "1rvqvsUXa85u24-ANxmXLf",
+   "cashflow/forecast": "ApyD4W1PpiR9R7LthdTGWN"
+  },
+  "fixture family-plan.mjs:familyPlan + regular charges": {
+   "cashflow/recurring": "kbJZ0HLFQomJ2Iec0VOkR-",
+   "cashflow/forecast": "aGqCBCumV2iJJDATF219Mg"
+  },
+  "fixture guessed-plan.mjs:guessedPlan + bank lines": {
+   "cashflow/recurring": "B-FhcoWjpTraukiZ1hGUtq",
+   "cashflow/forecast": "5C7-BbhrIoiIl23I0EfIj-"
+  },
+  "fixture guessed-plan.mjs:guessedPlan + regular charges": {
+   "cashflow/recurring": "H8mJ56q_LmMNb9mOMBfJFO",
+   "cashflow/forecast": "eh98YSqAGrh-9dF0tf3m3s"
+  },
+  "fixture held-plan.mjs:heldPlan + bank lines": {
+   "cashflow/recurring": "1rvqvsUXa85u24-ANxmXLf",
+   "cashflow/forecast": "ApyD4W1PpiR9R7LthdTGWN"
+  },
+  "fixture held-plan.mjs:heldPlan + regular charges": {
+   "cashflow/recurring": "kbJZ0HLFQomJ2Iec0VOkR-",
+   "cashflow/forecast": "aGqCBCumV2iJJDATF219Mg"
+  },
+  "fixture investments-plan.mjs:investmentsPlan + bank lines": {
+   "cashflow/recurring": "hx9GuQEMpHSe0830h7Tekx",
+   "cashflow/forecast": "E0wSgZg5wmiVJ42lc8lqIq"
+  },
+  "fixture investments-plan.mjs:investmentsPlan + regular charges": {
+   "cashflow/recurring": "LyQmOP4PGAHuvMbnFvoj7b",
+   "cashflow/forecast": "f5uSqRv5K0ik6H0qVZy6WK"
+  },
+  "fixture renter-debt-plan.mjs:renterDebtPlan + bank lines": {
+   "cashflow/recurring": "R2xl1Em_4P-oXUsJcoajKe",
+   "cashflow/forecast": "CiBxSYoIBkpAQ46ORMefuC"
+  },
+  "fixture renter-debt-plan.mjs:renterDebtPlan + regular charges": {
+   "cashflow/recurring": "231gEWZrI8zlJnKVHDLKgf",
+   "cashflow/forecast": "yjic2jGbOnyAyDyicIZAek"
+  },
+  "fixture renter-debt-plan.mjs:renterPayingExtraPlan + bank lines": {
+   "cashflow/recurring": "R2xl1Em_4P-oXUsJcoajKe",
+   "cashflow/forecast": "bh5bljhfdrz_UR05o5vIcC"
+  },
+  "fixture renter-debt-plan.mjs:renterPayingExtraPlan + regular charges": {
+   "cashflow/recurring": "231gEWZrI8zlJnKVHDLKgf",
+   "cashflow/forecast": "0UUj3PWxwcf4BzeERX2u8M"
+  },
+  "fixture retired-couple-plan.mjs:retiredCouplePlan + bank lines": {
+   "cashflow/recurring": "72kDvKiyof1kHjQuqrYCQq",
+   "cashflow/forecast": "EjrOOs9LNqgKg_r_EXi3FM"
+  },
+  "fixture retired-couple-plan.mjs:retiredCouplePlan + regular charges": {
+   "cashflow/recurring": "51NmcP3iPzmW6Ze7kdLeY1",
+   "cashflow/forecast": "95U0FfZTWf9ea3eftMSPv-"
+  },
+  "fixture retirement-plan.mjs:retirementPlan + bank lines": {
+   "cashflow/recurring": "hx9GuQEMpHSe0830h7Tekx",
+   "cashflow/forecast": "PSI-_R8T1oGFv7Ug4pdZ0K"
+  },
+  "fixture retirement-plan.mjs:retirementPlan + regular charges": {
+   "cashflow/recurring": "LyQmOP4PGAHuvMbnFvoj7b",
+   "cashflow/forecast": "3oF-3VPCNdXf3Lz6320oWV"
+  },
+  "fixture sample-plan.mjs:samplePlan + bank lines": {
+   "cashflow/recurring": "lRKgmX90863tQxLupDpbh7",
+   "cashflow/forecast": "-N1IMwY5Cx05ZnY5C5NjMR"
+  },
+  "fixture sample-plan.mjs:samplePlan + regular charges": {
+   "cashflow/recurring": "ZKbhNVXJ6msJt5YquIznLl",
+   "cashflow/forecast": "OvDN3QAudetr6xVEbrFVnz"
+  },
+  "fixture tax-plan.mjs:taxPlan + bank lines": {
+   "cashflow/recurring": "hx9GuQEMpHSe0830h7Tekx",
+   "cashflow/forecast": "E0wSgZg5wmiVJ42lc8lqIq"
+  },
+  "fixture tax-plan.mjs:taxPlan + regular charges": {
+   "cashflow/recurring": "LyQmOP4PGAHuvMbnFvoj7b",
+   "cashflow/forecast": "f5uSqRv5K0ik6H0qVZy6WK"
+  },
+  "fixture widow-plan.mjs:widowPlan + bank lines": {
+   "cashflow/recurring": "6nS2miH_5DA0JB9X5lpgGB",
+   "cashflow/forecast": "y5V1sgHAZYEYASzB0Bel2I"
+  },
+  "fixture widow-plan.mjs:widowPlan + regular charges": {
+   "cashflow/recurring": "-POl3ZA0DAP6WXn3OLmfo0",
+   "cashflow/forecast": "eRWIfoZMfveP06FYYajNYU"
+  },
+  "01-single-adult/base + bank lines": {
+   "cashflow/recurring": "wuGjgeAoO0q_JFJkJt-8H6",
+   "cashflow/forecast": "0fasCBS5MQ6rkuaicLeLIV"
+  },
+  "01-single-adult/base + regular charges": {
+   "cashflow/recurring": "846CErZ5Fy5_H6LzQVEDtV",
+   "cashflow/forecast": "juGLrd0zs3Be9eCz81aw8O"
+  },
+  "02-couple-no-kids/base + bank lines": {
+   "cashflow/recurring": "aGlsplf2L6vYzxQvL4TgRN",
+   "cashflow/forecast": "iZv7KOS3Kh7dnAAFdtKHw4"
+  },
+  "02-couple-no-kids/base + regular charges": {
+   "cashflow/recurring": "TfmxHQlVvrnKpCtuBQdQpA",
+   "cashflow/forecast": "JBUwVNnYBmq6hpz9bQmmkI"
+  },
+  "03-single-parent/base + bank lines": {
+   "cashflow/recurring": "BNVU6Io-cp8ASYG6x9Hs3g",
+   "cashflow/forecast": "9CtHUFXMHvkjn9WkNEOEbW"
+  },
+  "03-single-parent/base + regular charges": {
+   "cashflow/recurring": "yVWPOnSx5DYIlqyOiLrHHg",
+   "cashflow/forecast": "5Htk8-bWkbZCSsfVA_2m5M"
+  },
+  "04-two-parents/base + bank lines": {
+   "cashflow/recurring": "DnS1bj8uI80_TAVtss0vLW",
+   "cashflow/forecast": "SoBNZdqYRfwqaiABa9-Lap"
+  },
+  "04-two-parents/base + regular charges": {
+   "cashflow/recurring": "R9FWorOET7rzTM6AX8uNw4",
+   "cashflow/forecast": "dkwqkhBpUPqPkxyI78ZLxQ"
+  },
+  "05-stay-at-home-parent/base + bank lines": {
+   "cashflow/recurring": "pF82_IZxgMnpMi2IZXZyOz",
+   "cashflow/forecast": "kifSHPt1_08WNInnrvtrV0"
+  },
+  "05-stay-at-home-parent/base + regular charges": {
+   "cashflow/recurring": "mCi1Z2wH577rcH2V7sHekb",
+   "cashflow/forecast": "cjl8wSYj-C1OLbfg52URUK"
+  },
+  "06-blended-family/base + bank lines": {
+   "cashflow/recurring": "kqr7EkQlpHYx9KDOHBye_t",
+   "cashflow/forecast": "i_N2MN31ByLQI4BNZ_KZU3"
+  },
+  "06-blended-family/base + regular charges": {
+   "cashflow/recurring": "B3MneZS6uUj8apidkMWxwr",
+   "cashflow/forecast": "psAKG-Bmi0kwbZ_rR7vfAT"
+  },
+  "07-multigenerational/base + bank lines": {
+   "cashflow/recurring": "vOeH_mj4IilaUaPp9fvfIC",
+   "cashflow/forecast": "-7qBEDyZ9bSquZr1QVY0Y7"
+  },
+  "07-multigenerational/base + regular charges": {
+   "cashflow/recurring": "iQHjzFwdoQ9hWyXqMJ4y2P",
+   "cashflow/forecast": "L09BeAZk83njEYu6f_VlUN"
+  },
+  "08-retired/base + bank lines": {
+   "cashflow/recurring": "1L-0Jvg9trWb_z7qLI0Zya",
+   "cashflow/forecast": "BTAgGT006lgMKkDUeW07M3"
+  },
+  "08-retired/base + regular charges": {
+   "cashflow/recurring": "EOU8DUMaPYMlD3qn7WKSb_",
+   "cashflow/forecast": "gbZgAbiq_C6cy3TK9fFt7K"
+  },
+  "09-near-retirement/base + bank lines": {
+   "cashflow/recurring": "ky3LaoBq9jLaR6LQEAHVj_",
+   "cashflow/forecast": "Uwi4onD-PXZH1-vw8EZV-a"
+  },
+  "09-near-retirement/base + regular charges": {
+   "cashflow/recurring": "tCIFtoAFnMipeTlg9cB4D5",
+   "cashflow/forecast": "WJcr9cuFdw95z4RmZZyAu8"
+  },
+  "10-student-and-starter/base + bank lines": {
+   "cashflow/recurring": "oEfualzJj0ij055NOD7wWY",
+   "cashflow/forecast": "c8Leh7Zj8TevAF-XwM_n4U"
+  },
+  "10-student-and-starter/base + regular charges": {
+   "cashflow/recurring": "8B0Hvw0zwkyRj59TIKgD1_",
+   "cashflow/forecast": "4GmlpTwNVeqG_apYMGmNw1"
+  },
+  "11-self-employed/base + bank lines": {
+   "cashflow/recurring": "GljXAYNToby4yiUH-Qcic8",
+   "cashflow/forecast": "EwTBdTyvfScH1USrrhdNai"
+  },
+  "11-self-employed/base + regular charges": {
+   "cashflow/recurring": "Kbo2RVpqR0RjXaJ8VaJf7P",
+   "cashflow/forecast": "hBODkgOM_prB-11TKMNzfA"
+  },
+  "12-high-net-worth/base + bank lines": {
+   "cashflow/recurring": "sAoqALqExAdSFpPckOvDog",
+   "cashflow/forecast": "w-fwEiz01S0WHS8qKc3sDI"
+  },
+  "12-high-net-worth/base + regular charges": {
+   "cashflow/recurring": "aFVrzAKlWLG-owBeMOnXzu",
+   "cashflow/forecast": "MX3Lpod5sa9YQdmNGdiPrY"
+  },
+  "13-in-crisis/base + bank lines": {
+   "cashflow/recurring": "RN639-Dnfuw5KjebNRaX72",
+   "cashflow/forecast": "r4AH-UM0DEAndrzbFIPKoM"
+  },
+  "13-in-crisis/base + regular charges": {
+   "cashflow/recurring": "ULYNRxMLVeCLYUMA5020MK",
+   "cashflow/forecast": "MHrhubgfzYMl9HjcL9CXcY"
+  },
+  "14-unusual-structures/base + bank lines": {
+   "cashflow/recurring": "Nto7jT5UfL6tJlzQzfZX-N",
+   "cashflow/forecast": "X_9MmgLTrD10cLsMdnV364"
+  },
+  "14-unusual-structures/base + regular charges": {
+   "cashflow/recurring": "cJ0NaS5mP9LMkp8OkqdUl2",
+   "cashflow/forecast": "6dWm-qArFpB5azAaSSDsH6"
+  },
+  "phone casey + bank lines": {
+   "cashflow/recurring": "sFCJmnCOyfBbJKL_ewYaR_",
+   "cashflow/forecast": "K6vy78ym-_GrHCKEm2lp-1"
+  },
+  "phone casey + regular charges": {
+   "cashflow/recurring": "Wi-6FzYwJLtKpYcwWGbVFf",
+   "cashflow/forecast": "TXaNiLNxxVqSW7io6kpjUq"
+  },
+  "phone danaLee + bank lines": {
+   "cashflow/recurring": "PAuLa945ggQC2VLTMFkw1i",
+   "cashflow/forecast": "FqAewOwFoiXdGiq7aqq9YM"
+  },
+  "phone danaLee + regular charges": {
+   "cashflow/recurring": "qyBavoLhYqFJuizgePF6bi",
+   "cashflow/forecast": "0PJne4ywFRx7ALB28K_MnV"
+  },
+  "phone jamie + bank lines": {
+   "cashflow/recurring": "_Ao0a0OxhNHe3FmGKogRo7",
+   "cashflow/forecast": "5A_jwkh1EbsiA_6hc4ZZ6J"
+  },
+  "phone jamie + regular charges": {
+   "cashflow/recurring": "hVdB-kgjnKt8_T_cxDPVHF",
+   "cashflow/forecast": "Ee3imE3MW103u0ap9bNSeS"
+  },
+  "phone morgan + bank lines": {
+   "cashflow/recurring": "urxBPEh093iiK8PFWRAzCA",
+   "cashflow/forecast": "30s0uwGe0qna4aagWhT4BK"
+  },
+  "phone morgan + regular charges": {
+   "cashflow/recurring": "w_ePxUkQvwZbp-u53PIHsS",
+   "cashflow/forecast": "-G3hTLgOGfhPwJxq1qr3FU"
+  },
+  "phone robin + bank lines": {
+   "cashflow/recurring": "UFvWgiqldVxRIpTnD4dg6x",
+   "cashflow/forecast": "KEl1MVub5pTUm-bsKXNHVi"
+  },
+  "phone robin + regular charges": {
+   "cashflow/recurring": "LM85Z6q2Ogq6WHJSp9q__5",
+   "cashflow/forecast": "c9VI1twD9pLlSFcwzmNz3d"
+  },
+  "round8 earlyRetireePlan + bank lines": {
+   "cashflow/recurring": "XvcAcOFQImckfPllUnpNBP",
+   "cashflow/forecast": "aLHDsewCBY88REyDoPRBvh"
+  },
+  "round8 earlyRetireePlan + regular charges": {
+   "cashflow/recurring": "oWpFSyuwH2SthL7rItzaAX",
+   "cashflow/forecast": "-IGAncMVK7SfUUJ-t7mdZw"
+  },
+  "round8 equityPlan + bank lines": {
+   "cashflow/recurring": "jYSatS-Kt0JjuYOxb8eOax",
+   "cashflow/forecast": "PwEt98AlJ0csIgv420AxYY"
+  },
+  "round8 equityPlan + regular charges": {
+   "cashflow/recurring": "bP92mHQKRDgs3kwHrYfsu7",
+   "cashflow/forecast": "4IPZcpTUlJkbgGZWX9KsDl"
+  },
+  "round8 firstRmdPlan + bank lines": {
+   "cashflow/recurring": "DKXvWZpLp5uWdMZm623uO_",
+   "cashflow/forecast": "S5GwQ50yBf765Xhs8f2lUu"
+  },
+  "round8 firstRmdPlan + regular charges": {
+   "cashflow/recurring": "33PfllkWUOEMOcJNYn-zUZ",
+   "cashflow/forecast": "0xgniNK-bpY4EE-Ph2yLAc"
+  },
+  "round8 freelancerPlan + bank lines": {
+   "cashflow/recurring": "PAdisSxsDuQzWz9XYXTkCW",
+   "cashflow/forecast": "8Enkg7jE2CeHONnrermO5I"
+  },
+  "round8 freelancerPlan + regular charges": {
+   "cashflow/recurring": "oZXSGiYSYvYEl9uk-Va_b6",
+   "cashflow/forecast": "s48XhMUq5GHf1BUH4IQoVL"
+  },
+  "round8 highFreelancerPlan + bank lines": {
+   "cashflow/recurring": "9jYAbX3daRSCduViDjOnEk",
+   "cashflow/forecast": "1wlxtdf-bvxAkcC8VYcx0h"
+  },
+  "round8 highFreelancerPlan + regular charges": {
+   "cashflow/recurring": "klD7o5NGZnjsiwl0LSsiAY",
+   "cashflow/forecast": "GUkW8lGcnsk6Y347uznU-F"
+  },
+  "round8 landlordBusinessPlan + bank lines": {
+   "cashflow/recurring": "r71xJTsL8ql3ixVhZ0Q7I9",
+   "cashflow/forecast": "hP1KjYCl5CQHSBivzy49hx"
+  },
+  "round8 landlordBusinessPlan + regular charges": {
+   "cashflow/recurring": "DzEDA9yAywLFy5BqzMzs8M",
+   "cashflow/forecast": "WVzqeHtS-ta194jr8QpMOO"
+  },
+  "round8 landlordPlan + bank lines": {
+   "cashflow/recurring": "IrXb-mV9_uvwnwV6SCvTZB",
+   "cashflow/forecast": "FHmbO3N9YgQ-pmKPwy1KxA"
+  },
+  "round8 landlordPlan + regular charges": {
+   "cashflow/recurring": "sosu2Fo7kdojzzrnxNiZqV",
+   "cashflow/forecast": "Aii7F55PORP_HNvOLqDB4p"
+  },
+  "round8 parentLoanPlan + bank lines": {
+   "cashflow/recurring": "NqWtBcWbncgPfW7MKViEDg",
+   "cashflow/forecast": "xPsBL8XOCE6xZTGklWKysn"
+  },
+  "round8 parentLoanPlan + regular charges": {
+   "cashflow/recurring": "UUfN4pfgeT363CZS8WqMZQ",
+   "cashflow/forecast": "RBz1Z51YsS58rMBGutNYat"
+  },
+  "round8 stockAndBusinessPlan + bank lines": {
+   "cashflow/recurring": "0CLlvpjPI-0RvVaacMUODq",
+   "cashflow/forecast": "6hpYLRqInPcmWI547zsus2"
+  },
+  "round8 stockAndBusinessPlan + regular charges": {
+   "cashflow/recurring": "Yntw0E5yW9AlZ3D0YubBup",
+   "cashflow/forecast": "zIdDUIALv-TkU0MJ9O-DTZ"
+  },
+  "round8 studentLoanPlan + bank lines": {
+   "cashflow/recurring": "aAsUirkFDiZRNk72yyZaaS",
+   "cashflow/forecast": "KLqXT-OokfhRMT5tplWBRy"
+  },
+  "round8 studentLoanPlan + regular charges": {
+   "cashflow/recurring": "Z_lMNGuk21kqVcijZmDBlM",
+   "cashflow/forecast": "jqFwbyCxSOTt5MItNiJHKO"
+  },
+  "round8 widowPlan + bank lines": {
+   "cashflow/recurring": "bng7B0hYk6_V3xofesQhuY",
+   "cashflow/forecast": "u6BSGD_9KWIWdW5AelIKWD"
+  },
+  "round8 widowPlan + regular charges": {
+   "cashflow/recurring": "-Ev90HKvTJjnDQcJSk2ajo",
+   "cashflow/forecast": "RGLxvPpMr8k-Vvcb_LygQx"
+  },
+  "persona sam + bank lines": {
+   "cashflow/recurring": "TqZsS1z8otXNbLGu7Bgp6b",
+   "cashflow/forecast": "zV2m-prEzVGsIY9QXSShRd"
+  },
+  "persona sam + regular charges": {
+   "cashflow/recurring": "dF144pMM_F_d3MlcS24nwI",
+   "cashflow/forecast": "tCMsUcjumIIJ8r5bvrbXci"
+  },
+  "persona jordan + bank lines": {
+   "cashflow/recurring": "wROq5lon8KYmXPn5dtbkD2",
+   "cashflow/forecast": "mgkeTMG8scGZiv_yI7dmsi"
+  },
+  "persona jordan + regular charges": {
+   "cashflow/recurring": "qz-L5DAJm42gDkpzLTP7mS",
+   "cashflow/forecast": "XSJaSMwqSb_2TLpoteIvaq"
+  },
+  "persona patLee + bank lines": {
+   "cashflow/recurring": "YnUpm8Wuqh_f-BCYnyKCen",
+   "cashflow/forecast": "ke1CEgZVCkcp-At-fSlM6K"
+  },
+  "persona patLee + regular charges": {
+   "cashflow/recurring": "skheWK9tytBiky5rUydk7O",
+   "cashflow/forecast": "0SxUd6gUorvsYGKl2h_MLJ"
+  },
+  "persona ruth + bank lines": {
+   "cashflow/recurring": "A7L93WkvFpcecOjGfhbo7s",
+   "cashflow/forecast": "vU43txdY5nBzQq4OXjQdza"
+  },
+  "persona ruth + regular charges": {
+   "cashflow/recurring": "aD8bHeRVab3A9IHf809UhI",
+   "cashflow/forecast": "p3cpX_C4oxNdWp2uOgp7ET"
+  },
+  "empty plan + bank lines": {
+   "cashflow/recurring": "kkd-0m3osHn9u8KNSrIWGq",
+   "cashflow/forecast": "4GMBbhnJeUhFfGuofXQJC9"
+  },
+  "empty plan + regular charges": {
+   "cashflow/recurring": "l_Hos50sMocMLmwsRKsVne",
+   "cashflow/forecast": "8UeZVsEi33Wlv8QKJa04Jt"
+  }
+ },
+ "retire": {
+  "fixture card-gap-plan.mjs:cardGapPlan": {
+   "retirement/sequence-risk": "Y2IDJdLzKx6mJ1tMWOBxQo",
+   "retirement/longevity": "MU4YouIKkgZGb3UIvKYoz_",
+   "retirement/fire": "mk-weqDxAzdKAJD5e468Nv"
+  },
+  "fixture debt-plan.mjs:debtPlan": {
+   "retirement/sequence-risk": "MZiv7M5qFlGfmZAnBC72hp",
+   "retirement/longevity": "wE-tAd-ge1CaRxQi2-tPzm",
+   "retirement/fire": "RWk0mJf7VHXi5v-ZmehHwd"
+  },
+  "fixture family-plan.mjs:familyPlan": {
+   "retirement/sequence-risk": "Y2IDJdLzKx6mJ1tMWOBxQo",
+   "retirement/longevity": "MU4YouIKkgZGb3UIvKYoz_",
+   "retirement/fire": "mk-weqDxAzdKAJD5e468Nv"
+  },
+  "fixture guessed-plan.mjs:guessedPlan": {
+   "retirement/sequence-risk": "tgQD15PARW_QcJdxdy8Ru2",
+   "retirement/longevity": "FI1OqV9v4xNqckzyynFKF-",
+   "retirement/fire": "p435GFpUSId4OmyHNWaFXT"
+  },
+  "fixture held-plan.mjs:heldPlan": {
+   "retirement/sequence-risk": "QeqbP3ehxhFUSL9WmJSlOW",
+   "retirement/longevity": "MU4YouIKkgZGb3UIvKYoz_",
+   "retirement/fire": "h0rt4FAZFBfN3iY9xBzI7M"
+  },
+  "fixture investments-plan.mjs:investmentsPlan": {
+   "retirement/sequence-risk": "sLYLz9falXhGxqGiL-bU0D",
+   "retirement/longevity": "zVEyG7LL_6607PGMYgG7RT",
+   "retirement/fire": "08AV48FwubLLYI-_OKGEHu"
+  },
+  "fixture renter-debt-plan.mjs:renterDebtPlan": {
+   "retirement/sequence-risk": "CeMWog1bg9Rix7_Qpecf0B",
+   "retirement/longevity": "5URT3Ax6HdmuFTGAqbXggV",
+   "retirement/fire": "kcjkAWBFWc_mVKtU5nI06y"
+  },
+  "fixture renter-debt-plan.mjs:renterPayingExtraPlan": {
+   "retirement/sequence-risk": "CeMWog1bg9Rix7_Qpecf0B",
+   "retirement/longevity": "5URT3Ax6HdmuFTGAqbXggV",
+   "retirement/fire": "EaM8umia_QRNt8CZ8fh4Jt"
+  },
+  "fixture retired-couple-plan.mjs:retiredCouplePlan": {
+   "retirement/sequence-risk": "A8g1dFl17BEP5UC4kbrkG5",
+   "retirement/longevity": "gR9BwFJIH43NjlDlM0M25I",
+   "retirement/fire": "qpyh9ieecBtZf1bwg7EKHx"
+  },
+  "fixture retirement-plan.mjs:retirementPlan": {
+   "retirement/sequence-risk": "Yqa9tag6n9EFIGBkg7AX-K",
+   "retirement/longevity": "zVEyG7LL_6607PGMYgG7RT",
+   "retirement/fire": "oMVG1VLi308u3AA5NALIU5"
+  },
+  "fixture sample-plan.mjs:samplePlan": {
+   "retirement/sequence-risk": "MZiv7M5qFlGfmZAnBC72hp",
+   "retirement/longevity": "wE-tAd-ge1CaRxQi2-tPzm",
+   "retirement/fire": "RWk0mJf7VHXi5v-ZmehHwd"
+  },
+  "fixture tax-plan.mjs:taxPlan": {
+   "retirement/sequence-risk": "je0DUo39hGusesgut7fc0m",
+   "retirement/longevity": "zVEyG7LL_6607PGMYgG7RT",
+   "retirement/fire": "sj5n8sBlyEWM_2eGOb_9j0"
+  },
+  "fixture widow-plan.mjs:widowPlan": {
+   "retirement/sequence-risk": "w5akh9ilBE8g1CIFvlWoBt",
+   "retirement/longevity": "G4hG4f0qDGYnJPwTCRYkbp",
+   "retirement/fire": "DF0zaDTXKP-ps906JgI0-1"
+  },
+  "01-single-adult/base": {
+   "retirement/sequence-risk": "CCOLoOdeQLKLBJJHzJVfvS",
+   "retirement/longevity": "CxTncLU3QwYDg7e8fzKir1",
+   "retirement/fire": "Pt3Q0N9KLF0S0KGU0Gq1ua"
+  },
+  "02-couple-no-kids/base": {
+   "retirement/sequence-risk": "6ICgFi7gFuPsUNFR7Hgomp",
+   "retirement/longevity": "EpuFeY5vGAc3afDMH495Fb",
+   "retirement/fire": "yQuoJb_X6rKQ3rkTHCAebD"
+  },
+  "03-single-parent/base": {
+   "retirement/sequence-risk": "O5-bel-iTs5YKM_LwRHVGS",
+   "retirement/longevity": "JykGj502PqA_SaZymhTpur",
+   "retirement/fire": "FQce6N9I3QxhjKdFf01mby"
+  },
+  "04-two-parents/base": {
+   "retirement/sequence-risk": "QrbpUQNIo9ymdwSNFM5qwF",
+   "retirement/longevity": "KvkSPIH7zq4WF2ndGPTe8D",
+   "retirement/fire": "1evlvXK81JdXQ2epqMrZuv"
+  },
+  "05-stay-at-home-parent/base": {
+   "retirement/sequence-risk": "ST0KaJcwNvAOxNT1m1DQst",
+   "retirement/longevity": "WCXF6rYfVR_AGHWNT1ixdO",
+   "retirement/fire": "t8ab6iLMEjWUYIBEIy9Eqv"
+  },
+  "06-blended-family/base": {
+   "retirement/sequence-risk": "W0i1FsFSn-RzBOLT_EAsst",
+   "retirement/longevity": "CUPOrHAet9wX1-v801B-8f",
+   "retirement/fire": "T1lkPUmMe6bqmTAL00f8YA"
+  },
+  "07-multigenerational/base": {
+   "retirement/sequence-risk": "Egdt5OXBL3jF7x5ON3J_83",
+   "retirement/longevity": "m-5LecCwpOd3OIUbonf7Kd",
+   "retirement/fire": "eEm_a--4QYiPXbjk2zjGwh"
+  },
+  "08-retired/base": {
+   "retirement/sequence-risk": "jv0wH3suyjDefqUY9WDcVo",
+   "retirement/longevity": "gR9BwFJIH43NjlDlM0M25I",
+   "retirement/fire": "r60aEqCknt3YBDy8Bs46yb"
+  },
+  "09-near-retirement/base": {
+   "retirement/sequence-risk": "Kx4w4dU3XpyVcoI-dhLk11",
+   "retirement/longevity": "cCtWNptCG3Nl9ejmH0Tr72",
+   "retirement/fire": "8DyrevNwjer_mXdOdcOLmm"
+  },
+  "10-student-and-starter/base": {
+   "retirement/sequence-risk": "KCsnArTaBtn4NXjjY9lAXE",
+   "retirement/longevity": "5GW_Obbzdr-ZaCfM6tfUd-",
+   "retirement/fire": "YFvWB3fY3fgei3my5xGpmT"
+  },
+  "11-self-employed/base": {
+   "retirement/sequence-risk": "goq23vU8-5uy-ULrJzKFvd",
+   "retirement/longevity": "zhvnbJllXpfjekSEQxB2xB",
+   "retirement/fire": "4S_kAfqqwdDyluriDx6V6d"
+  },
+  "12-high-net-worth/base": {
+   "retirement/sequence-risk": "AcbEB6jtpPGrLJAHa8E0ch",
+   "retirement/longevity": "oMXC2fpFqlxDhUsWzv6_bh",
+   "retirement/fire": "-qac8zo8cfuLQ-qh4fEMtz"
+  },
+  "13-in-crisis/base": {
+   "retirement/sequence-risk": "SfDfAA-aNUac9nB4kr_etv",
+   "retirement/longevity": "M5pdU7O55ee16ognaJfS_H",
+   "retirement/fire": "yPz0JdD5unTKqmGnANTdcC"
+  },
+  "14-unusual-structures/base": {
+   "retirement/sequence-risk": "uQi1VIhWFYbDgcu5P6tA_q",
+   "retirement/longevity": "V7Usf5QQA6QK5DlLddP4lu",
+   "retirement/fire": "SVttiHU1nDjgWfDJTVLEhf"
+  },
+  "phone casey": {
+   "retirement/sequence-risk": "j1N2qm3fRoeO3WR5cu5-eE",
+   "retirement/longevity": "DrAsHyZ_w4W2bKz4ye7NgY",
+   "retirement/fire": "Eu9ElfQm7kBbdicd0TK670"
+  },
+  "phone danaLee": {
+   "retirement/sequence-risk": "ruh2-Fz2HceLRSkP4pkJZj",
+   "retirement/longevity": "rcmj7oeYsEz85pWYnpRa8u",
+   "retirement/fire": "iPK0XYLNsdsyIM_yzgegAe"
+  },
+  "phone jamie": {
+   "retirement/sequence-risk": "lLLmf5aDUqlJwxhiOC__3m",
+   "retirement/longevity": "Z3oxOHCbEKXSyIxeDEJ-b7",
+   "retirement/fire": "ZeaKURgw16fPquKaS-kGND"
+  },
+  "phone morgan": {
+   "retirement/sequence-risk": "e-LXHL6SiuoPTXZTNxylH_",
+   "retirement/longevity": "fpFq5mb6YBuI2aTZCO5mWn",
+   "retirement/fire": "mRm_uRdTy3s5G1HT-plA85"
+  },
+  "phone robin": {
+   "retirement/sequence-risk": "AAE5dzEYy--mO3ARqPrdAf",
+   "retirement/longevity": "gdT6tsI-2ec7DFSnPaycmP",
+   "retirement/fire": "uSpDwQ3PjstIoi4tDTOKIB"
+  },
+  "round8 earlyRetireePlan": {
+   "retirement/sequence-risk": "LX1AJL_ePKS0-AGZkJSCcO",
+   "retirement/longevity": "IN5ieYpb1EokUWcJo5ajAd",
+   "retirement/fire": "t3kHMZeOxvbICNnsasOJ_L"
+  },
+  "round8 equityPlan": {
+   "retirement/sequence-risk": "FM0mMF7yk94OCFQHfwG4LS",
+   "retirement/longevity": "gX0CYCDhkUlzmKyBpvZVFC",
+   "retirement/fire": "RWk0mJf7VHXi5v-ZmehHwd"
+  },
+  "round8 firstRmdPlan": {
+   "retirement/sequence-risk": "e53Brk5W7FDKy5eMhQQjiM",
+   "retirement/longevity": "2lSMM_jykt03A5PZmdYhs-",
+   "retirement/fire": "2fqIJW4RewciQDH1PEDLn_"
+  },
+  "round8 freelancerPlan": {
+   "retirement/sequence-risk": "FM0mMF7yk94OCFQHfwG4LS",
+   "retirement/longevity": "xoUGALqDTOo1MIB793zhX7",
+   "retirement/fire": "RWk0mJf7VHXi5v-ZmehHwd"
+  },
+  "round8 highFreelancerPlan": {
+   "retirement/sequence-risk": "FM0mMF7yk94OCFQHfwG4LS",
+   "retirement/longevity": "YaroX9Nr89kv7xEm_vzV93",
+   "retirement/fire": "RWk0mJf7VHXi5v-ZmehHwd"
+  },
+  "round8 landlordBusinessPlan": {
+   "retirement/sequence-risk": "FM0mMF7yk94OCFQHfwG4LS",
+   "retirement/longevity": "JbcEjeNtO7I_7UnfX74iTP",
+   "retirement/fire": "RWk0mJf7VHXi5v-ZmehHwd"
+  },
+  "round8 landlordPlan": {
+   "retirement/sequence-risk": "FM0mMF7yk94OCFQHfwG4LS",
+   "retirement/longevity": "C-ZVzemzis-8GJpbbAEBSS",
+   "retirement/fire": "RWk0mJf7VHXi5v-ZmehHwd"
+  },
+  "round8 parentLoanPlan": {
+   "retirement/sequence-risk": "FM0mMF7yk94OCFQHfwG4LS",
+   "retirement/longevity": "qHjX5jpPHBcdR3TzG8ahU1",
+   "retirement/fire": "RWk0mJf7VHXi5v-ZmehHwd"
+  },
+  "round8 stockAndBusinessPlan": {
+   "retirement/sequence-risk": "FM0mMF7yk94OCFQHfwG4LS",
+   "retirement/longevity": "TIOw1_mT9R0UGcyp0Hhrmp",
+   "retirement/fire": "RWk0mJf7VHXi5v-ZmehHwd"
+  },
+  "round8 studentLoanPlan": {
+   "retirement/sequence-risk": "FM0mMF7yk94OCFQHfwG4LS",
+   "retirement/longevity": "EIUlpqfllbAVIul-L46lA_",
+   "retirement/fire": "RWk0mJf7VHXi5v-ZmehHwd"
+  },
+  "round8 widowPlan": {
+   "retirement/sequence-risk": "8W4iMw3_BIISN6C-TzU2XR",
+   "retirement/longevity": "jywkY6G6iZlBCUDMenLpvF",
+   "retirement/fire": "hK0Y7J7oLfcW3St_xs_f1h"
+  },
+  "persona sam": {
+   "retirement/sequence-risk": "5ZCRH7W9BGtykepzWy3VIr",
+   "retirement/longevity": "lQ-xKmo1-1O4bEezqJXwNA",
+   "retirement/fire": "cnGqY0eXNCyp5U-j1-6W3z"
+  },
+  "persona jordan": {
+   "retirement/sequence-risk": "FPsICgOPbEvEZP7orgQcKc",
+   "retirement/longevity": "t7l2xOOQ8GGsS1EwWO6jW0",
+   "retirement/fire": "sHd_SfPlLR-UOdQxTNGLy2"
+  },
+  "persona patLee": {
+   "retirement/sequence-risk": "Xw1XUMQ1BZcWzW8ktu-rm_",
+   "retirement/longevity": "Fex2GoXyhPRf1Y-hChbkhr",
+   "retirement/fire": "yuJ74j_eBaHesLnJKsxoas"
+  },
+  "persona ruth": {
+   "retirement/sequence-risk": "54fIuqlk4Kc28u-9qmWKZS",
+   "retirement/longevity": "-0nNFYxgwBu2fR4Py2jdve",
+   "retirement/fire": "WqbTDJdn0XMHovCF79gSUf"
+  },
+  "empty plan": {
+   "retirement/sequence-risk": "yL3jhXybNonmsEcWH37p5J",
+   "retirement/longevity": "wE-tAd-ge1CaRxQi2-tPzm",
+   "retirement/fire": "RWk0mJf7VHXi5v-ZmehHwd"
+  }
+ }
+}

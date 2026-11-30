@@ -73,7 +73,9 @@ function figures(plan) {
   return {
     nextBest: run(() => nextBest(p(), { today: T })),
     budget: run(() => budget(p(), { today: T })),
-    forecast: run(() => forecast(p(), { today: T })),
+    // (usability batch uf, track f3: Forecast now counts a bank charge a typed line holds once, as Bills does; `pairing: false`
+    // keeps the count these digests were written with, and tests/uf-f3-forecast.test.mjs pins the new one)
+    forecast: run(() => forecast(p(), { today: T, pairing: false })),
     expenses: run(() => expenses(p(), { today: T })),
     dashboard: run(() => dashboard(p(), { today: T })),
     standing: run(() => wordsBack(standing(p(), { today: T }))),

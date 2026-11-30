@@ -12,11 +12,11 @@ Plan sections read (`needs`): `accounts` (checking, savings, cash), `transaction
 
 ## Formulas
 - Start = today's balances of the everyday accounts (signed).
-- Events: (1) every payment found in the transactions, repeated on its cadence from its next date (a missed one from its expected date); (2) bills and pay typed on Expenses/Income, unless a found payment already covers them: shares a word longer than 3 letters, or has the same amount (within 2%) and the same rhythm; typed items land on their start date's day, else the 1st (bills) or the 15th (pay); (3) one-time items with a date inside the window.
+- Events: (1) every payment found in the transactions, repeated on its cadence from its next date (a missed one from its expected date); (2) bills and pay typed on Expenses/Income, unless a found payment already covers them: for pay and other income, it shares a word longer than 3 letters, or has the same amount (within 2%) and the same rhythm; for a bill or a Debts payment, Bills' own pairing says the charge is that line (below, since batch uf track f4); typed items land on their start date's day, else the 1st (bills) or the 15th (pay); (3) one-time items with a date inside the window.
 - Pay lands as take-home (2026-11-01, round 2 of the owner's experience list). Income is typed before tax and the bank sees pay after tax, so before this the Forecast added every salary in full: on a household the Dashboard calls $630 a month short, it said "No shortfall expected" with cash rising from $15,700 to $23,571. Each typed salary of an adult now lands at amount x that earner's take-home share, `cashflow/paycheck` `takeHome().ratio` (the Paycheck page's take-home over the year / pay over the year: federal tax withheld, Social Security and Medicare, the state's tax, the 401(k), health cover and other deductions taken out). The event keeps the typed figure as `beforeTax` and the page reads "+$2,888 Ana's salary, take-home ($3,900 before tax)". Other kinds of income (side work, rent, a pension) land as typed: nothing is withheld from them. Same household now: $15,522 in 90 days, a little down.
 - A found pay deposit covers one typed salary (2026-11-01). A deposit is pay when its bank text has a pay word (`PAY_WORDS`: payroll, salary, direct deposit or dep, dir dep, paycheck, wage(s)) or it is filed under the salary category. Two passes, closest pairs first, each deposit and each salary used once: (1) against each salary's yearly take-home, within `PAY_BAND` = 25%, so a deposit near one earner's take-home is never given to the other earner whose pay before tax happens to be near it; (2) for what is left, against the typed figure, a deposit from half of it to 5% over it (`TYPED_BAND`), for pay typed after tax or pay with no take-home share. Pay deposits are matched only this way: their words ("salary", "payroll") no longer cover every typed salary at once. Before, a typed "Ana's salary" of $3,900 never matched the bank's "ACME CORP PAYROLL" $2,888, so after an import both were counted: the sample family's 90 days ended at $61,513. The bands are my choice: a take-home estimate can miss health cover or a state tax the plan does not know, and a deposit a quarter away from any take-home is more likely something else. Only a salary with a payday inside the window can take a deposit, so an ended job never takes the new job's pay (both were counted).
 - Take-home reaches every kind of pay the plan can tax at source (`takeHome().ratio`): a salary that starts later (a new job) takes its earner's share; a salary tied to nobody takes the household's share (all earners' take-home over their pay); a bonus lands after 22% federal (supplemental wages, IRS Publication 15), Social Security and Medicare and the earner's state share. A salary with no share at all (no adult earns anything) lands as typed, reads ", before tax" and the page says how to fix it.
-- Loan and card payments kept only on Debts (2026-11-01): when the Expenses page adds them (its `debtFromDebts`: nothing filed under loan and card payments, F-019), each debt still owed with a payment (minimum + extra, `balance/liabilities`) lands on the 1st as "Visa payment" until its payoff month (the Debts page's date), leaving the mortgage out when it is filed under housing, so the Forecast spends what the Expenses page and the Dashboard count. A bank payment covers a debt's line when it names the debt's account or lender ("CHASE CREDIT CRD AUTOPAY" for a Visa from Chase) or has the same amount; the words every loan shares (loan, card, payment, credit, student, auto, mortgage) never count, so the student loan's payment does not pay the car loan. Filed payments are never added again.
+- Loan and card payments kept only on Debts (2026-11-01): when the Expenses page adds them (its `debtFromDebts`: nothing filed under loan and card payments, F-019), each debt still owed with a payment (minimum + extra, `balance/liabilities`) lands on the 1st as "Visa payment" until its payoff month (the Debts page's date), leaving the mortgage out when it is filed under housing, so the Forecast spends what the Expenses page and the Dashboard count. A bank payment covers a debt's line when it names the debt's account or lender ("CHASE CREDIT CRD AUTOPAY" for a Visa from Chase) or has the same amount (the old count, `pairing: false`; since batch uf track f4 only when Bills pairs them: by the account's name, or within 10% of the payment when the charge is filed as a loan payment or not filed); the words every loan shares (loan, card, payment, credit, student, auto, mortgage) never count, so the student loan's payment does not pay the car loan. Filed payments are never added again.
 - The hero adds "but the everyday accounts end $X lower than today" only when that holds over 90 days too: a 30-day window can end just after the bills on the 1st and before the next pay.
 - Balance each day = the day before plus that day's events; lowest and first negative day recorded.
 
@@ -28,6 +28,48 @@ including when other loan payments are listed on Expenses (before, any listed lo
 
 The saved debt plan (2026-11-02): Pay off debts' extra is paid on the 1st each month ("Extra on Visa card (Pay off
 debts)") until the last debt it goes to is gone, as Next best action counts it; before, the Forecast left it out.
+
+- Each regular payment once, as Bills counts it (usability batch uf, tracks f3 and f4, 2026-11-30). Every outgoing charge
+  the bank shows coming back is one of the three things Bills shows, by Bills' own functions in `cashflow/recurring`:
+  (a) it stands for a typed line: `standInsOf(plan, rec, exp, found, typed)` reads `rec.inPlan` (how "added", "name" by
+  whole words and the same kind, "debt", "amount" within $1 or 5% a month, each line once). A line named there (its
+  `expenseId`) or a debt named there (its `debtId`: the debt's account is its row on Debts, so the line "debt-<account>"
+  when the payment is kept only on Debts, else the Expenses line Expenses matched to it, `exp.debtMatches`: "Car payment"
+  for the card-gap fixture's Toyota loan) is skipped in (2) and the bank's dates and amount are used. The one line
+  "Loan and card payments (from Debts)" (Bills' "Other loan payments") and the plan's extra ("Pay off debts") are sums no
+  single charge pays: nothing stands for them. A debt with no id (only hand-made test plans) is not matched. (b) it may
+  be inside a typed line (`mayHoldOf`: a live typed line of the same Expenses kind, or a Get started row whose kinds hold
+  it, not still our guess) and `inPlan` does not name it: left out when one of those lines is counted here (a line a
+  charge stands for counts as counted), by `pairedCharges(plan, rec, exp, found, standsFor, countedIds)`, which asks
+  `billsOf` with that `maybe` test; `leftOut` names each with the line said to hold it. (c) otherwise a bill of its own,
+  counted on its bank dates. For outgoing lines Forecast's own tests in (2), a shared word anywhere in the payee ("water"
+  inside "tidewater") and the same amount within 2%, are no longer used (critic P4 of track f3); they stay for income
+  (typed pay and other income, and the pay-deposit pairing), which is unchanged.
+  The invented family with the batch ue re-check's bank file: "Streaming" $48 and "Electric, water, gas" $260 on the 1st;
+  the bank's Streamwell $15.99 (7th), Ironworks Gym $39 (12th) and Tidewater Power $62 (18th) are left out, as Bills calls
+  them 'Maybe part of ...' ("3 more charges"). Before batch uf Forecast counted Streamwell, the gym and Tidewater and let
+  Tidewater stand for the $260 line. 90 days of spending $16,299.97 -> $16,729.00, the end $32,458.47 -> $32,029.44, the
+  lowest day Saturday, December 12 at $11,242.01 -> Sunday, December 6 at $11,037.00 (track f3 alone said $16,135.00 and
+  $11,297.00). `sources.paired` counts the charges left out (absent when none), How this is worked out says "3 charges
+  your bank shows may already be in lines on Expenses, so they are counted once, in those lines, as on Bills.", and one
+  quiet line under the day list names them: 'Left out: Streamwell $15.99 and Ironworks Gym $39 a month, which may already
+  be in "Streaming"; Tidewater Power $62 a month, which may already be in "Electric, water, gas". Settle them on Bills ›'.
+  Bills' "Next due" names only a charge Bills counts. `pairing: false` keeps the old count (only older invariance tests'
+  stored digests ask for it). Tests: tests/uf-f4-pairing.test.mjs (over every invented household, with and without bank
+  lines: the charges counted on their own dates are Bills' found bills plus the stand-ins, every live typed bill with a
+  date ahead is counted once, the charges left out are Bills' maybe list), tests/uf-f3-forecast.test.mjs (the family),
+  tests/uf-f3-invariance.test.mjs (nothing else moves: households with nothing paired get the forecast of before batch uf).
+  Who else moves, against the old count: every invented household with the three regular charges where a subscriptions,
+  streaming, "Eating out and fun" or utilities line is typed (Streamwell, the gym and Tidewater Power left out beside it;
+  the renter's lowest point -$1,815 -> -$1,760, Sam's -$705 -> -$650); the single adult, where Bills says the gym ($39) is
+  the typed "Streaming" ($40) by amount, so the gym is counted on the 12th instead of Streaming on the 1st; the student,
+  where Bills says Tidewater Power is the typed "Utilities (share)" ($60) by amount; and the fixture cardGapPlan with its
+  own bank lines (Kroger twice and Chipotle beside Groceries and Eating out, Shell beside Gas and tolls, Netflix and
+  Spotify beside Streaming, Dayton Power Light beside "Electric, water, gas", which the city's water bill stands for; and
+  "Car and home insurance" counted again, which the mortgage's "home" covered before: 90 days of spending $22,885.30 ->
+  $16,123.60, the lowest day $15,255 on December 10 -> $15,700 today). Where the bank's charges add up to more than the
+  typed line (the card-gap Kroger rhythms, about $1,916 a month, beside Groceries $953; Streamwell and the gym beside
+  "Streaming" $48), the forecast counts the typed line only, as Bills does: left for the lead, for both pages at once.
 
 ## Edge cases
 No everyday account or no today: no data. A chosen account only counts found payments on that account and all typed items. Horizon at least 7 days.

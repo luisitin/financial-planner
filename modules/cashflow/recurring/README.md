@@ -77,7 +77,9 @@ First view, top to bottom:
    plus the charges the bank files show coming back that the plan does not hold yet (`d.inPlan`), each counted once
    (`billsOf()`, a pure helper beside `compute()`, which is unchanged). A found charge of a kind already typed on Expenses
    ('Maybe part of "Electric, water, gas"' in the bank fold) may be inside that line, so it is not counted until the
-   person adds it or says it is not regular (`billsOf(d, exp, { maybe })`; e2-P5: "Tidewater Power $62" sat in the
+   person adds it or says it is not regular (`billsOf(d, exp, { maybe })`, the test `mayHoldOf(plan, d)` /
+   `kindRowsOf(plan, d)` in compute.js since batch uf, track f3, so Forecast counts these charges once by the same
+   function; e2-P5: "Tidewater Power $62" sat in the
    headline beside "Electric, water, gas $260"); under the list: "3 more charges your bank shows ($117 a month) may
    already be in these, so they are not counted". Decided (e2-G2): lines typed on Expenses that are not marked "I must pay
    this" (streaming, the gym, eating out) are spending the person called changeable, so they are not counted even when they
