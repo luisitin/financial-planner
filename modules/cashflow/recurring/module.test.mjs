@@ -268,12 +268,12 @@ if (OWN) {
     assert.ok(hero.includes("The bills you must pay on Expenses, and 3 more your bank shows coming back ($104 a month), not on Expenses yet."), hero);
     const seen = firstView(root);
     assert.ok(seen.includes("What changed Netflix went up from $15.49 to $17.99 in October. New: Gym Co"), seen);
-    assert.ok(seen.includes("New: Gym Co, $39 a month since October 3. A new bill? Add to Expenses Not a bill"), seen);
+    assert.ok(seen.includes("New: Gym Co, $39 a month since October 3. A new bill? Add to Expenses Not a regular bill"), seen);   // its own word for a bill (e2-P11)
     assert.ok(seen.includes("How to ask for a lower price"), "a bill went up: the way to ask for less is right there");
     assert.ok(seen.includes("Biggest first 🧾 Rent every month $1,500 a month Edit ›"), seen);   // the typed rent, once (ue-e2)
-    for (const label of ["See or change each bill", "How this is worked out", "More on this"]) assert.ok(seen.includes(label), label);
+    for (const label of ["Found in your bank files", "How this is worked out", "More on this"]) assert.ok(seen.includes(label), label);
     const outside = (b) => !shut(root).some((d) => d.all().includes(b));
-    assert.equal(buttons(root, "Not a bill").filter(outside).length, 1, "outside the shut parts only the new line's (each row's is one tap away)");
+    assert.equal(buttons(root, "Not a regular bill").filter(outside).length, 1, "outside the shut parts only the new line's (each row's is one tap away)");
     assert.equal(buttons(root, "Add to Expenses").filter(outside).length, 1, "and one Add to Expenses: the new line's");
     const filled = root.all().filter((e) => (e.tagName === "BUTTON" || (e.tagName === "A" && e.className.includes("btn"))) && !/secondary|link|chip|ghost|danger/.test(e.className) && !shut(root).some((s) => s.all().includes(e)));
     assert.equal(filled.length, 0, "no filled button once the bank file is in: nothing has to be done");
@@ -301,10 +301,10 @@ if (OWN) {
     const again = await renderPage(VIEW, after, NOW);
     assert.ok(!firstView(again.root).includes("Added Gym Co"), "said once");
   });
-  test("Not a bill on the new line hides the line (asked first; the payee goes to the hidden list)", async () => {
+  test("Not regular on the new line hides the line (asked first; the payee goes to the hidden list)", async () => {
     const p = changesPlan();
     const first = await renderPage(VIEW, p, NOW);
-    buttons(first.root, "Not a bill").find((b) => b.getAttribute("aria-label") === "Gym Co is not a bill").click();
+    buttons(first.root, "Not regular").find((b) => b.getAttribute("aria-label") === "Gym Co is not regular").click();
     assert.deepEqual(first.saved[0].recurringIgnored, [keyOf(p, "Gym Co")]);
     const next = await renderPage(VIEW, first.saved[0], NOW);
     const t = firstView(next.root);

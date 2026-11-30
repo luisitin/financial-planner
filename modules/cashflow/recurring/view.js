@@ -192,7 +192,9 @@ export function render(root, ctx) {
     pending = { text: addedWords(r.payee, row, r.cadence, kindNames(row.category), { amount, kindLabel: labelOf(row.category) }), undo, undone, key: r.key, at: where };
   }, { class: "secondary small", "aria-label": `Add ${r.payee} to Expenses` });
   // asks first, naming the payee, and says what it did (F3: one tap hid it from two pages with no word, and two quick taps hid two)
-  const notBill = (r, where, label = "Not a bill") => ui.button(label, () => hideRow(ctx, r, say(where), { what: "bill" }), { class: "secondary small", "aria-label": `${r.payee} is not a bill` });
+  // what it is not, in its own word (e2-P11: "Not regular" alone sat under a power bill): "Not a regular bill" on a charge,
+  // "Not regular pay" on a deposit (what Forecast's "They are the same pay" writes too)
+  const notBill = (r, where) => { const pay = r.amount > 0; return ui.button(pay ? "Not regular pay" : "Not a regular bill", () => hideRow(ctx, r, say(where), { what: "bill" }), { class: "secondary small", "aria-label": `${r.payee} is ${pay ? "not regular pay" : "not a regular bill"}` }); };
   // the amount a row on Expenses says now (the went-up line names it: within 50 cents of the old or the new price)
   const rowAmount = (id) => Number((plan.expenses ?? []).find((x) => x.id === id)?.amount) || 0;
   // "Use $17.99 on Expenses": the new price on the row, and the row is tied to the bill by its key from then on (the tap
@@ -283,31 +285,23 @@ export function render(root, ctx) {
     ui.h("div", { class: "rec-sub" }, [r.cadenceLabel, rises.has(r.key) ? `now ${amount(rises.get(r.key).to)}` : null, `last ${dayWord(r.last, today)}`, `${r.count} times so far`, r.category ? r.categoryLabel : null].filter(Boolean).join(" · ")),
     ui.h("div", { class: "rec-foot" }, r.amount < 0 ? heldWords(r) : ui.h("span", {}, "Money coming in"),
       ui.h("div", { class: "rec-actions" }, r.amount < 0 && !held.has(r.key) ? addButton(r, "each") : r.amount < 0 && held.get(r.key)?.how === "added" ? heldUndo(r.key, "add", "each") : null,
-        notBill(r, "each", r.amount < 0 ? "Not a bill" : "Not regular"))));
+        notBill(r, "each"))));
   const notIn = out.filter((r) => !held.has(r.key)).length;
-  const eachPart = each ? { id: "each", kind: "own", title: "See or change each bill", says: notIn ? `${notIn} not on Expenses` : `${out.length + income.length} found`, open: at === "each",
+  // only what needs a decision (p2-recurring-fold-length): the payments found in the bank files, each with Add or Not regular.
+  // The bills typed on Expenses are rows of "Biggest first" already, and the pay typed on Income is on Income.
+  const eachPart = each ? { id: "each", kind: "own", title: "Found in your bank files", says: notIn ? `${notIn} not on Expenses` : `${out.length + income.length} found`, open: at === "each",
     body: () => [at === "each" ? okLine : null,
-      ui.h("p", { class: "muted small" }, "Every regular payment in your bank files. Add a bill to Expenses so the plan counts it, or take off one that only looks regular."),
-      ui.h("ul", { class: "records" }, [...out, ...income].map(eachRow)),
-      typed.length ? ui.h("h3", {}, "Typed on Expenses") : null,
-      typed.length ? ui.h("ul", { class: "page-list" }, typed.map(typedRow)) : null,
-      notCountedLine(),
-      typedIncome.length ? ui.h("h3", {}, "Typed on Income") : null,
-      typedIncome.length ? ui.h("ul", { class: "page-list" }, typedIncome.map((x) => ui.h("li", {}, ui.h("span", { class: "ic" }, "💵"),
-        ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, x.name), ui.h("div", { class: "d" }, `${whole(x.amount)} ${x.periodLabel.toLowerCase()}`)),
-        ui.h("span", { class: "st amount" }, ui.h("div", {}, whole(x.monthly)), ui.h("div", { class: "muted small" }, "a month"))))) : null,
-      ui.row(typed.length ? ui.h("a", { class: "btn secondary", href: "#/cashflow/expenses" }, "Change these on Expenses") : null,
-        typedIncome.length ? ui.h("a", { class: "btn secondary", href: "#/cashflow/income" }, "Change what comes in") : null)] } : null;
+      ui.h("p", { class: "muted small" }, "Add a bill to Expenses so the plan counts it, or take off one that only looks regular."),
+      ui.h("ul", { class: "records" }, [...out, ...income].map(eachRow))] } : null;
 
   const meaning = ui.h("p", {}, `${whole(bills.total)} a month: the bills you marked "I must pay this" on Expenses and the payments you must make on your debts (${whole(bills.mustPay)}, the must-pay figure Expenses shows)${bills.found ? `, plus ${bills.found} more your bank shows coming back that are not on Expenses or Debts yet (${whole(bills.foundTotal)})` : ""}. A bill on both is counted once${bills.maybe.length ? `, and a charge that may already be inside a line on Expenses is not counted until you add it or say it is not regular` : ""}. Spending you can change, such as eating out, is on Expenses but not counted here, even when it comes every month.`);
   const howPart = { id: "how", kind: "how", body: () => (bank ? [
     meaning,
-    ui.h("p", {}, `Found in your bank files: ${whole(d.monthlyOut)} a month from ${out.length} bill${out.length === 1 ? "" : "s"}. Each bill's usual charge (the middle one of its charges) is made into a month: every week times 52 and divided by 12, every two weeks times 26 and divided by 12, twice a month times 2, every three months divided by 3, once a year divided by 12.`),
-    income.length ? ui.h("p", {}, `Coming in: ${whole(d.monthlyIn)} a month, worked out the same way: ${income.map((r) => `${r.payee}, ${amount(r.amount)} ${r.cadenceLabel}`).join("; ")}.`) : null,
-    ui.h("p", {}, "A regular payment is the same payee in the same account at least three times (twice when the amount is the same and it comes every month or less often), with steady gaps: every week is 5 to 9 days apart, every two weeks 12 to 16, twice a month 13 to 17, every month 26 to 35, every three months 80 to 100, once a year 340 to 390. Transfers between your accounts are left out, and so are shops whose amounts change a lot."),
-    ui.h("p", {}, "Went up: the newest charge is at least $1 and at least 5% more than the middle of the three before it, and those three were steady (a power bill that moves with the season is not called a rise). The line stays until the new price is the usual one."),
-    ui.h("p", {}, "New: the first charge was in the last 70 days, your bank file goes back far enough to have shown an earlier one, and the bill is not on Expenses or Debts yet. Looks missed: the next charge is more than 5 days late."),
-    ui.h("p", {}, "On Expenses: a bill you added from here, a bill on Expenses with a word of the same name, a loan payment on Debts, or a bill on Expenses of the same kind that costs the same a month (within $1 or 5%)."),
+    // three sentences; the full rules (gaps in days, the 5% rise, matching to Expenses) are in the README and on the methods
+    // page the part links to (p2-recurring-fold-length)
+    ui.h("p", {}, `Found in your bank files: ${whole(d.monthlyOut)} a month from ${out.length} bill${out.length === 1 ? "" : "s"}, each from its usual charge made into a month.`),
+    ui.h("p", {}, "A payment is regular when the same shop takes about the same amount at least three times, a week, two weeks, a month, three months or a year apart. Transfers between your accounts are left out."),
+    ui.h("p", {}, "Went up: the newest charge is at least 5% more than the usual one. New: it started in the last 70 days. Looks missed: it is more than 5 days late."),
     d.hidden.length ? ui.h("p", { class: "muted small" }, `Not counted: ${d.hidden.length} payee${d.hidden.length === 1 ? "" : "s"} you hid.`) : null,
   ] : [
     meaning,

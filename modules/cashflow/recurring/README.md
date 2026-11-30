@@ -106,7 +106,7 @@ One tap away (`parts()`, one card):
 
 | part | kind and title | holds | status |
 |---|---|---|---|
-| `each` | own, "See or change each bill" (pinned) | every found payment (records: amount, cadence, last date, times so far, kind; where it is in the plan: "On Expenses as Netflix ›", "Looks like Rent on Expenses ›", "Paid on Debts: Car loan", 'Maybe part of "Streaming" on Expenses', "Maybe counted under Subscriptions on Expenses", "Not on Expenses yet"; "Add to Expenses" and "Not a bill" / "Not regular"), then the bills and pay typed on Expenses and Income | "3 not on Expenses" or "14 found" |
+| `each` | own, "See or change each bill" (pinned) | every found payment (records: amount, cadence, last date, times so far, kind; where it is in the plan: "On Expenses as Netflix ›", "Looks like Rent on Expenses ›", "Paid on Debts: Car loan", 'Maybe part of "Streaming" on Expenses', "Maybe counted under Subscriptions on Expenses", "Not on Expenses yet"; "Add to Expenses" and "Not a regular bill" / "Not regular pay"), then the bills and pay typed on Expenses and Income | "3 not on Expenses" or "14 found" |
 | `how` | how, "How this is worked out" | the monthly sums, how a bill is found, the rules for went up, new, looks missed and on Expenses, what is hidden | - |
 | `hidden` | item, "Payees you hid" (shared with Subscriptions) | each hidden payee with "Put back" | "2 payees" |
 
@@ -126,7 +126,7 @@ shows none.
 
 Builder's choices (beyond the formulas above): missed lines moved into "What changed" (one amber card, not two); found
 pay is not in "Biggest first" (the page answers "Which bills come every month?"); its sum is in the sentence and in "How
-this is worked out", each paycheck in "See or change each bill" with "Not regular". Found bills are read-only on the first
+this is worked out", each paycheck in "Found in your bank files" with "Not regular pay". Found bills are read-only on the first
 view; "Add to Expenses" and "Not a bill" on every row are one tap away, as the spec's "On request" says. The rows show each
 bill's median charge, as the headline sums them; a bill that went up says its new price in its line.
 
@@ -189,3 +189,11 @@ A transaction the person left out of the totals on the Transactions page (a purc
 one-time thing left out of reports) is not read when looking for bills that repeat (`compute` passes ledger
 `counted(plan)` to `detectRecurring`): a bill that is paid back is no bill to expect. With none marked the lines read are
 the plan's own list (`tests/left-out.test.mjs`).
+
+## The fold and the method, shorter (ue-e2 item 10, p2-recurring-fold-length, 2026-11-30)
+"See or change each bill" is now "Found in your bank files": only the payments found in the bank files, each with "Add to
+Expenses" and "Not a regular bill" ("Not regular pay" on a deposit: e2-P11; it was one word, "Not regular", for both). The bills typed on Expenses are already rows of "Biggest
+first"; the pay typed on Income is on Income. "How this is worked out" says the method in three sentences; the full rules
+(gaps of 5 to 9, 12 to 16, 13 to 17, 26 to 35, 80 to 100 and 340 to 390 days; a rise of at least $1 and 5% over the middle
+of three steady charges; matching to Expenses by name, by Debts, or by the same kind within $1 or 5%) stay in compute.js
+and this README, and the part links to All our methods and sources.
