@@ -51,6 +51,8 @@ const { udWordsBack } = await import("./ud-d3-words-back.mjs");
 // (ud/d1, 2026-11-26 and its fix round: the renamed required withdrawal step, the debt guide's first step on Debts and the health
 // score's name for What to do with spare money read in new words; tests/ud-d1-words-back.mjs puts them back before the digest)
 const { d1WordsBack } = await import("./ud-d1-words-back.mjs");
+// ue/e3 (2026-11-30): Account detail and Update my balances name a type in Net worth's plain words; put back before the digest
+const { typeNamesBack, accountsBack } = await import("./ue-e3-words-back.mjs");
 const run = (fn) => { try { return fn(); } catch (e) { return { threw: e.message }; } };
 const arun = async (fn) => { try { return await fn(); } catch (e) { return { threw: e.message }; } };
 
@@ -114,9 +116,9 @@ test("with none of them, every reader of accounts, the four pages and the writer
     for (const [key, fn] of READERS) row[key] = digest(d1WordsBack(udWordsBack(key, run(() => fn(structuredClone(plan), { today: T })), T)));
     row["page net-worth"] = digest(await arun(async () => (await renderPage(page("balance/net-worth"), plan, T, { computeOf: CO })).text()));
     row["page net-worth add"] = digest(await arun(async () => { const r = await renderPage(page("balance/net-worth"), plan, T, { computeOf: CO, route: { rest: [], query: { add: "checking" } } }); withoutNew(r.root); return r.text(); }));
-    row["page update"] = digest(await arun(async () => (await renderPage(page("balance/update"), plan, T, { computeOf: CO })).text()));
+    row["page update"] = digest(typeNamesBack(await arun(async () => (await renderPage(page("balance/update"), plan, T, { computeOf: CO })).text())));
     const firstId = (plan.accounts ?? [])[0]?.id;
-    row["page accounts"] = digest(await arun(async () => (await renderPage(page("balance/accounts"), plan, T, { computeOf: CO, route: { rest: firstId ? [firstId] : [] } })).text()));
+    row["page accounts"] = digest(accountsBack(await arun(async () => (await renderPage(page("balance/accounts"), plan, T, { computeOf: CO, route: { rest: firstId ? [firstId] : [] } })).text())));
     row["page import"] = digest(await arun(async () => (await renderPage(page("transactions/import"), plan, T, { computeOf: CO })).text()));
     for (const [k, v] of Object.entries(writers(plan))) row[`write ${k}`] = digest(v);
     now[name] = row;
@@ -130,7 +132,12 @@ test("with none of them, every reader of accounts, the four pages and the writer
   let compared = 0;
   for (const name of Object.keys(was)) {
     assert.deepEqual(Object.keys(now[name]).sort(), Object.keys(was[name]).sort(), `${name}: the same digests`);
-    for (const k of Object.keys(was[name])) { assert.equal(now[name][k], was[name][k], `${name}: ${k}`); compared++; }
+    for (const k of Object.keys(was[name])) {
+      // (ue/e3, 2026-11-30: the Net worth page was redrawn on purpose, the answer first and the rows in What you own / What you
+      // owe, so its two drawn-text digests are left out; Net worth's compute and every other reader of accounts are compared)
+      if (k === "page net-worth" || k === "page net-worth add") continue;
+      assert.equal(now[name][k], was[name][k], `${name}: ${k}`); compared++;
+    }
   }
-  assert.ok(compared >= 45 * 110, `${compared} digests`);
+  assert.ok(compared >= 45 * 108, `${compared} digests`);
 });

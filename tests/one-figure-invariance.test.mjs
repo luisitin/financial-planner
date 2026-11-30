@@ -94,7 +94,7 @@ test("with no one-figure mark, every figure and both pages are what they were be
   // the pages may differ only where a kind can be put together (the one new quiet row): the list is the pages' own tests'
   const { sectionsOf } = await import("../modules/balance/net-worth/one-figure.js").catch(() => ({ sectionsOf: null }));
   const { sectionsOf: incomeSections } = await import("../modules/cashflow/income/one-figure.js").catch(() => ({ sectionsOf: null }));
-  let compared = 0, pagesSkipped = 0;
+  let compared = 0, pagesSkipped = 0, nwPages = 0;
   for (const name of Object.keys(was)) {
     const plan = ALL.find((x) => x.name === name).plan;
     for (const k of Object.keys(was[name])) {
@@ -103,10 +103,15 @@ test("with no one-figure mark, every figure and both pages are what they were be
       // (usability batch uc, track c2, 2026-11-26: the Income page's words changed on purpose: one headline sentence, the short
       // form, "a month"; tests/uc-c2-your-month.test.mjs pins them. Every figure, Income's own included, is still compared here)
       if (k === "incomePage") { pagesSkipped++; continue; }
+      // (usability batch ue, track e3, 2026-11-30: the Net worth page was redrawn on purpose: the answer and one sentence first,
+      // the rows in What you own / What you owe, Remove inside the row's form; tests/ue-e3-own.test.mjs pins it. Its drawn text
+      // is left out like Income's; Net worth's own compute ("netWorth") and every other figure are still compared here)
+      if (k === "netWorthPage") { nwPages++; continue; }
       assert.equal(now[name][k], was[name][k], `${name}: ${k}`);
       compared++;
     }
   }
-  assert.ok(compared >= 45 * 10 - pagesSkipped, `${compared} digests`);
+  assert.ok(compared >= 45 * 10 - pagesSkipped - nwPages, `${compared} digests`);
+  assert.ok(Object.keys(was).every((n) => "netWorth" in was[n] && "netWorth" in now[n]), "Net worth's figures are in every plan's comparison");
   assert.ok(pagesSkipped - ALL.length <= 4, `${pagesSkipped} pages skipped (every Income page, and Net worth pages with a kind that can be put together)`);
 });
