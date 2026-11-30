@@ -514,3 +514,16 @@ lets a second Use it through when the next row's button lands under the thumb). 
 "+ Add an envelope by hand" while suggestions offer the start; "Spent this month with no envelope" comes after them.
 Before: 17 single taps, and quick ones were swallowed when the page moved under the thumb (the reviewer measured 1 of 5 at
 300 ms; still so for single taps, by the shell's design, which is why "Use all" exists).
+
+## The start from Expenses leads; "$55 over" (usability review 2026-11-26, track ue/e2: p2-budget-first-view, p2-budget-over-wording)
+View only; compute.js untouched (tests/ue-e2-invariance.test.mjs).
+- No envelope, no bank file, the Expenses page to start from (and no other headline): the hero is "Give each kind of spending
+  a limit." / "Your Expenses page has 12 kinds of spending, $5,826 a month. Start from those and change any." with what is
+  left after them, the filled "Use these as my budget", the outlined "Import a bank file instead" and one line on what an
+  envelope is. The kinds follow in "What becomes your budget" (six, then "N more"). It was a "Budget" title, two
+  explanations and a second card saying it again, with the button at y=521. Any other case keeps "Start from your expenses"
+  as its own card, as before.
+- An envelope that is over reads "$55 over" in red with a red bar and no "over" pill (it read "-$55 left" beside an amber
+  pill: three signals). Spending with no kind yet reads "Not sorted yet" with "Sort it ›" to Categorize. The note on
+  "Spending fast" shows only when a row carries that pill.
+- Not done here: the month as chips with a bank file (p2-budget-first-view's second half); the select stays.

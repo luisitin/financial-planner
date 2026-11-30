@@ -280,9 +280,9 @@ test("re-check 5, defect 4: two Chase cards with no files: 'start from Expenses'
   assert.match(text, /^About \$[\d,]+ is free to spend until Sunday\./);
   assert.match(text, /Start from your expenses Your bank files have no whole month to suggest amounts from yet\. August to October 2026 are left out: money went to your Chase cards, whose files aren't in\./);
   assert.doesNotMatch(text, /once a bank file is in/);
-  // with no bank file at all the old words stay true
+  // with no bank file at all the start from Expenses leads (ue-e2 item 8, p2-budget-first-view: words changed on purpose)
   const q = cardGapPlan(T, { withFile: false }); q.budgets = []; q.transactions = [];
-  assert.match(drawText(render, q, (key, params) => (key === "overview/next-best-action" ? next(q, params) : null), T), /Spending against each envelope shows once a bank file is in\./);
+  assert.match(drawText(render, q, (key, params) => (key === "overview/next-best-action" ? next(q, params) : null), T), /^Give each kind of spending a limit\. .*once a bank file shows what you spend\./);
 });
 
 // ================================================================ Safe to spend (gap #5, 2026-11-13)
@@ -597,9 +597,9 @@ test("opt C19 on the page: envelopes over first, six, then N more envelopes (a f
   assert.equal(h1Of(s.root), "About $220 is free to spend until Sunday.");
   const card = everything(s.root).find((e) => e.tagName === "SECTION" && e.querySelector("H2")?.textContent === "Envelopes");
   // which envelopes are over leads their card when Safe to spend is the headline (no second "left" total: critic 1)
-  assert.match(seen(card), /^Envelopes Over on Pets by \$10, with 29 days to go\. 🐾 Pets over/);
+  assert.match(seen(card), /^Envelopes Over on Pets by \$10, with 29 days to go\. 🐾 Pets \$170 of \$160 \$10 over/);   // (ue-e2 item 8: "$10 over", no pill)
   const shown = everything(card).filter((e) => e.tagName === "LI" && !e.closest("details")).map((li) => li.querySelector(".t").textContent.trim());
-  assert.equal(shown[0], "Pets over", "the envelope that is over comes first");
+  assert.equal(shown[0], "Pets", "the envelope that is over comes first");
   assert.ok(shown.some((t) => t.startsWith("Subscriptions spending fast")), "spending fast is kept in sight");
   const more = partNamed(card, "envelopes");
   assert.equal(more.querySelector(".fold-title").textContent, `${10 - shown.length} more envelopes`);
@@ -673,7 +673,7 @@ test("gap #5 critic 1: with Safe to spend as the headline, the Envelopes card sa
   const t = page(a, { query: { month: "2026-06" } });
   assert.equal(h1Of(t.root), "Spending is $150 past this month's plan.");
   const c2 = everything(t.root).find((e) => e.tagName === "SECTION" && e.querySelector("H2")?.textContent === "Envelopes");
-  assert.match(seen(c2), /^Envelopes Over on Eating out by \$150, with 29 days to go\. 🍽️ Eating out over/);
+  assert.match(seen(c2), /^Envelopes Over on Eating out by \$150, with 29 days to go\. 🍽️ Eating out \$450 of \$300 \$150 over/);
   assert.doesNotMatch(seen(t.root), /left in your envelopes/);
 });
 
@@ -1708,7 +1708,7 @@ test("start over, critic M2 on the page: a month before it reads with the kept b
   // August's own amounts (450 and 100), as before starting over; with today's (380 and 140) groceries would read "of $380"
   const ref = page(plan(), { today: SEP, query: { month: "2026-08" } });
   const refCard = everything(ref.root).find((e) => e.tagName === "SECTION" && e.querySelector("H2")?.textContent === "Envelopes");
-  assert.match(words(card), /Eating out over \$140 of \$100 -\$40 left 🛒 Groceries on track \$380 of \$480 \(\$30 rolled over\) · rolls over \$100 left/);
+  assert.match(words(card), /Eating out \$140 of \$100 \$40 over 🛒 Groceries on track \$380 of \$480 \(\$30 rolled over\) · rolls over \$100 left/);
   assert.equal(words(card).split(" Day ")[0], words(refCard).split(" Day ")[0].replace(/ Edit ›/g, ""));
   assert.match(words(card), /August reads with your budget as it was before you started over on September 15, so its envelopes can't be changed here\./);
   assert.doesNotMatch(words(card), /Edit ›|Tap an envelope|Add another envelope|Start the budget over/);

@@ -22,6 +22,13 @@ const WAY_WORDS = {
 };
 
 const SPAN_LABELS = { today: "Today", week: "This week", payday: "Until payday" };
+/** The hero with no envelope and no bank file, the Expenses page to start from (p2-budget-first-view). */
+export const EXP_HEAD = "Give each kind of spending a limit.";
+export const expLede = (n, total) => `Your Expenses page has ${n} kind${n === 1 ? "" : "s"} of spending, ${total} a month. Start from those and change any.`;
+export const EXP_ENVELOPE = "Each becomes an envelope: a limit for the month, and what is left of it once a bank file shows what you spend.";
+/** An envelope's figure: "$40 left", or "$55 over" (p2-budget-over-wording: "-$55 left"). */
+export const leftWords = (left, money) => (left < -0.005 ? `${money(-left)} over` : `${money(Math.max(0, left))} left`);
+
 /** What an envelope is: in the hero before there is anything to measure; else in the first card that offers one. */
 const ENVELOPE_INTRO = "Give each kind of spending an envelope: an amount for the month. The page shows what you have spent so far (from your transactions), what is left, and whether you are on pace.";
 
@@ -99,6 +106,7 @@ export function render(root, ctx) {
   const useAllButton = () => ui.button(`Use all ${d.suggestions.length} as my budget`, () => takeAll(d.suggestions));
   let heroAll = false;   // the hero holds "Use all": the suggestions card does not say it again
   // ---------------------------------------------------------------- the headline
+  const expHero = !lead && !s.drawn && !env && !d.hasBudget && !d.hasData && d.fromExpenses.length > 0 && !keptWords(d);
   const hero = h("section", { class: "card accent hero" });
   if (lead) {
     // the way the person chose leads; Safe to spend, when it is drawn, is the line under it (its alarm stays in amber, R9)
@@ -123,13 +131,18 @@ export function render(root, ctx) {
       h("p", { class: "lede" }, suggestWords(d, money)),
       ui.row(useAllButton()),
       h("p", { class: "muted small", style: { marginTop: "12px" } }, "Each becomes an envelope: an amount for the month, and what is left of it as you spend."));
+  } else if (expHero) {
+    // no envelope and no bank file, the Expenses page to start from: the start is the answer (p2-budget-first-view: a title and
+    // two explanations, the button at y=521). One sentence, one filled button, the bank file the outlined second way.
+    hero.append(h("h1", {}, EXP_HEAD), h("p", { class: "lede" }, expLede(d.fromExpenses.length, money(d.fromExpensesTotal))),
+      ...expStart());
   } else {
     hero.append(h("h1", {}, "Budget"),
       h("p", { class: "lede" }, ENVELOPE_INTRO),
       // with bank files in but no whole month in them, say why none is suggested from, not "once a bank file is in" (re-check 5)
       d.fromExpenses.length ? h("p", { class: "muted small" }, reason ? `Start from the amounts on your Expenses page below. ${reason}` : "Start from the amounts on your Expenses page below. Spending against each envelope shows once a bank file is in.")
         // the way on is a button, not a sentence (CF-1)
-        : !d.hasData ? h("p", { class: "muted small" }, "Import a bank file first and the page will suggest amounts from what you actually spend.", h("span", { class: "row", style: { marginTop: "8px" } }, importBtn()))
+        : !d.hasData ? h("p", { class: "muted small" }, "Or bring in a file from your bank and the page suggests amounts from what you actually spend.", h("span", { class: "row", style: { marginTop: "8px" } }, importBtn()))
         : h("p", { class: "muted small" }, reason));
   }
   if (s.drawn) {
@@ -267,11 +280,11 @@ export function render(root, ctx) {
       onKeydown: (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ev.currentTarget.click(); } } },
       h("span", { class: "ic" }, e.icon),
       h("span", { class: "body" },
-        h("div", { class: "t" }, e.label, " ", !d.hasData ? null : e.pace === "over" ? h("span", { class: "pill warn" }, "over") : e.pace === "ahead" ? h("span", { class: "pill warn" }, "spending fast") : e.pace === "paid" ? h("span", { class: "pill ok" }, "paid") : h("span", { class: "pill ok" }, "on track")),
+        h("div", { class: "t" }, e.label, " ", !d.hasData ? null : e.pace === "over" ? null : e.pace === "ahead" ? h("span", { class: "pill warn" }, "spending fast") : e.pace === "paid" ? h("span", { class: "pill ok" }, "paid") : h("span", { class: "pill ok" }, "on track")),
         d.hasData ? h("div", { class: "progress", style: { margin: "6px 0 2px" } }, h("span", { style: { width: `${Math.round(e.share * 100)}%`, background: e.pace === "over" ? "var(--bad)" : e.pace === "ahead" ? "var(--warn)" : "var(--ok)" } })) : null,
         h("div", { class: "d" }, d.hasData ? `${money(e.spent)} of ${money(e.available)}${moneyNote(e, money)}${e.rollover ? " · rolls over" : ""}` : `a month${e.rollover ? " · rolls over" : ""}`)),
       // "Edit" under the amount, as on Income and Expenses (CF-8: these rows looked like the ones on Bills that cannot be tapped)
-      h("span", { class: "st", style: { textAlign: "right" } }, h("div", { style: { fontWeight: "600", color: e.left < 0 ? "var(--bad)" : "inherit" } }, d.hasData ? `${e.left < 0 ? "-" : ""}${money(Math.abs(e.left))} left` : money(e.amount)), keptSaid ? null : h("div", { class: "muted small" }, "Edit ›")));
+      h("span", { class: "st", style: { textAlign: "right" } }, h("div", { style: { fontWeight: "600", color: e.left < 0 ? "var(--bad)" : "inherit" } }, d.hasData ? leftWords(e.left, money) : money(e.amount)), keptSaid ? null : h("div", { class: "muted small" }, "Edit ›")));
     root.append(ui.card("Envelopes",
       // with Safe to spend as the headline, which envelopes are over leads their card; no total "left" beside the headline's
       // (it counts the envelopes for bills, which Safe to spend leaves out: critic 1)
@@ -280,16 +293,20 @@ export function render(root, ctx) {
       // an envelope over or spending fast is never behind "N more envelopes" (R19)
       ...rest(ctx, { id: "envelopes", items, row: envRow, noun: "envelopes", one: "envelope", list: "page-list", keep: (e) => d.hasData && (e.pace === "over" || e.pace === "ahead") }),
       h("p", { class: "muted small" }, keptSaid ? (d.hasData ? `Day ${d.dayOfMonth} of ${d.daysInMonth}. ${keptSaid}` : keptSaid)
-        : d.hasData ? `Day ${d.dayOfMonth} of ${d.daysInMonth}. "Spending fast" means more than the share of the month that has passed. Tap an envelope to change it.` : "Tap an envelope to change its amount."),
+        : d.hasData ? `Day ${d.dayOfMonth} of ${d.daysInMonth}.${d.envelopes.some((e) => e.pace === "ahead") ? ' "Spending fast" means more than the share of the month that has passed.' : ""} Tap an envelope to change it.` : "Tap an envelope to change its amount."),
       out, formHost,
     ));
   }
   // with no envelope yet and suggestions to start from, this card comes after them (the start first: ue-e2 item 2)
   const unbCard = !d.unbudgeted.length ? null : ui.card("Spent this month with no envelope", introOnce(),
-    ...rest(ctx, { id: "unbudgeted", items: d.unbudgeted, noun: "kinds of spending", one: "kind of spending", list: "page-list", row: (u) => h("li", {},
+    ...rest(ctx, { id: "unbudgeted", items: d.unbudgeted, noun: "kinds of spending", one: "kind of spending", list: "page-list", row: (u) => h("li", !u.category ? {
+      // spending with no kind yet leads to where it is sorted (p2-budget-over-wording): the whole row is the way, as on Where
+      // the money goes (e2-P9: "Sort it" alone was a 52 by 19 target)
+      role: "link", tabindex: "0", style: { cursor: "pointer" }, onClick: () => ctx.go("transactions", "categorize"),
+      onKeydown: (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ev.currentTarget.click(); } } } : {},
       // the amount under the name, so a 320 px row keeps the name on one or two lines beside its button
-      h("span", { class: "ic" }, u.icon), h("span", { class: "body" }, h("div", { class: "t" }, u.label), h("div", { class: "d" }, h("strong", {}, money(u.spent)), " so far")),
-      u.category && !keptSaid ? h("span", { class: "st" }, ui.button("Add envelope", () => { editing = null; drawForm({ category: u.category, amount: Math.round(u.spent) }); formHost.scrollIntoView?.({ behavior: "smooth", block: "start" }); }, { class: "secondary small" })) : null) }));
+      h("span", { class: "ic" }, u.icon), h("span", { class: "body" }, h("div", { class: "t" }, u.category ? u.label : "Not sorted yet"), h("div", { class: "d" }, h("strong", {}, money(u.spent)), " so far")),
+      !u.category ? h("span", { class: "st muted small" }, "Sort it \u203a") : u.category && !keptSaid ? h("span", { class: "st" }, ui.button("Add envelope", () => { editing = null; drawForm({ category: u.category, amount: Math.round(u.spent) }); formHost.scrollIntoView?.({ behavior: "smooth", block: "start" }); }, { class: "secondary small" })) : null) }));
   const unbLater = !d.hasBudget && d.suggestions.length > 1 && !keptSaid;
   if (unbCard && !unbLater) root.append(unbCard);
   const useIt = (sg) => takeAll([sg]);
@@ -314,29 +331,35 @@ export function render(root, ctx) {
   else if (sugLine) root.append(sugLine);
   if (unbCard && unbLater) root.append(unbCard);
   // nothing budgeted and no whole bank month: the amounts already typed on Expenses, in one tap (round 4, 2026-11-02)
-  if (d.fromExpenses.length) {
+  // the start from Expenses: in the hero when it is the page's answer (expHero), else its own card as before
+  function expStart() {
     const nb = nbaOf();
     const spare = nb?.ready ? nb.spare.monthly : null;
     // short only in a lean month (Side income's "count on" holds part of uneven pay back): said as the other pages say it,
     // with what a month that brings the Income page's amount leaves, to the nearest $10 (review 2026-11-02, round 5)
     const lean = nb?.ready && nb.spare.held > 0.5 ? nb.spare : null;
     const n = d.fromExpenses.length;
-    root.append(ui.card("Start from your expenses", introOnce(),
-      s.drawn && reason ? h("p", { class: "muted small" }, reason) : null,
-      h("p", {}, `Your Expenses page has ${n} kind${n === 1 ? "" : "s"} of spending, ${money(d.fromExpensesTotal)} a month in all. Use them as your envelopes, then change any of them.`),
+    return [
+      expHero ? null : h("p", {}, `Your Expenses page has ${n} kind${n === 1 ? "" : "s"} of spending, ${money(d.fromExpensesTotal)} a month in all. Use them as your envelopes, then change any of them.`),
       spare !== null ? h("p", { class: "muted small" }, spare >= 0 ? `After these, tax and your saving, about ${money(spare)} is left each month${lean ? ", counting uneven pay at what you can count on" : ""}: the same figure as the Dashboard.`
         : lean ? `In a lean month, these, tax and your saving come to about ${money(-spare)} more than comes in, counting uneven pay at what you can count on: the same gap as the Dashboard. ${lean.fullKind === "ahead" ? `A month that brings the Income page's amount leaves about ${money(lean.fullAbout)}.` : lean.fullKind === "even" ? "Even a month that brings the Income page's amount only just about breaks even." : `Even a month that brings the Income page's amount is about ${money(-lean.fullAbout)} short.`}`
         : `These, tax and your saving come to about ${money(-spare)} a month more than comes in: the same gap as the Dashboard.`) : null,
       h("div", { class: "row" },
+        // with an Undo, as its twin "Use all" (e2-P8); the line names only what is new: the hero already says the rest
         ui.button("Use these as my budget", () => {
-          pending = { text: `${n} envelope${n === 1 ? "" : "s"} added from your expenses. Spending against them shows once a bank file is in; tap one to change it.`, before: answer };
-          store.update((p) => { useExpenses(p, d.fromExpenses, ui.uid); });
+          const undo = ui.undoable(store, (p) => { useExpenses(p, d.fromExpenses, ui.uid); });
+          if (undo) pending = { text: fromExpensesWords(n, money(d.fromExpensesTotal)), undo: () => undo?.(), undone: `Undone: those ${n === 1 ? "envelope is" : `${n} envelopes are`} gone.` };
         }),
         importBtn("Import a bank file instead")),
-      ...rest(ctx, { id: "fromExpenses", items: d.fromExpenses, noun: "kinds of spending", one: "kind of spending", list: "page-list", row: (x) => h("li", {},
-        h("span", { class: "ic" }, x.icon), h("span", { class: "body" }, h("div", { class: "t" }, x.label)),
-        h("span", { class: "st amount" }, money(x.amount))) }),
-    ));
+      expHero ? h("p", { class: "muted small", style: { marginTop: "12px" } }, EXP_ENVELOPE) : null,
+    ].filter(Boolean);   // (the hero is appended to directly: a null would read "null")
+  }
+  if (d.fromExpenses.length) {
+    const expRows = rest(ctx, { id: "fromExpenses", items: d.fromExpenses, noun: "kinds of spending", one: "kind of spending", list: "page-list", row: (x) => h("li", {},
+      h("span", { class: "ic" }, x.icon), h("span", { class: "body" }, h("div", { class: "t" }, x.label)),
+      h("span", { class: "st amount" }, money(x.amount))) });
+    root.append(expHero ? ui.card("What becomes your budget", ...expRows)
+      : ui.card("Start from your expenses", introOnce(), s.drawn && reason ? h("p", { class: "muted small" }, reason) : null, ...expStart(), ...expRows));
   }
   if (!d.envelopes.length) {
     // with Safe to spend as the headline and nothing else to explain it, why no amount is suggested sits by the form
@@ -375,6 +398,9 @@ export function suggestWords(d, money) {
   const n = d.suggestions.length, m = d.suggestFrom?.length || d.suggestions[0]?.months || 0;
   return `${n} kinds of spending, ${money(d.suggestions.reduce((t, x) => t + x.average, 0))} a month on average over your last ${m === 1 ? "whole month" : `${m} whole months`}. Use them all, then change any.`;
 }
+
+/** The green line after "Use these as my budget": "12 envelopes made from your Expenses page, $5,826 a month. Tap one to change it." */
+export const fromExpensesWords = (n, total) => `${n === 1 ? "1 envelope" : `${n} envelopes`} made from your Expenses page, ${total} a month. Tap one to change it.`;
 
 /** The green line after "Use it" or "Use all": what was added and what it holds a month (ue-e2 item 2). */
 export function useWords(list, money) {

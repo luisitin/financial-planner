@@ -89,3 +89,46 @@ test("Income statement (7): the typical month is the headline in one sentence; p
   const coloured = r.root.all().filter((e) => e.tagName === "SPAN" && /var\(--(ok|bad)\)/.test(e.getAttribute?.("style") ?? ""));
   assert.equal(coloured.length, 0, "no green or red bar for ordinary months");
 });
+
+// ---------------------------------------------------------------- 8. Budget: the start from Expenses leads; "$55 over"
+test("Budget (8): no envelope and no bank file: one sentence, one filled button, the bank file the outlined second way, the rows under it", async () => {
+  const { EXP_HEAD, expLede, EXP_ENVELOPE } = await import("../modules/cashflow/budget/view.js");
+  assert.equal(EXP_HEAD, "Give each kind of spending a limit.");
+  assert.equal(expLede(12, "$5,826"), "Your Expenses page has 12 kinds of spending, $5,826 a month. Start from those and change any.");
+  const p = familyPlan(T); p.budgets = []; p.transactions = [];
+  const r = await renderPage(url("budget"), p, T);
+  const hero = heroOf(r.root);
+  assert.equal(textOf(hero.children.find((c) => c.tagName === "H1")), EXP_HEAD);
+  const words = textOf(hero);
+  assert.ok(words.includes(EXP_ENVELOPE) && !words.includes("null"), words);
+  const btns = hero.all().filter((e) => (e.tagName === "BUTTON" || (e.tagName === "A" && /\bbtn\b/.test(e.className))));
+  assert.deepEqual(btns.map((e) => [textOf(e), /secondary/.test(e.className)]), [["Use these as my budget", false], ["Import a bank file instead", true]]);
+  const filled = r.root.all().filter((e) => (e.tagName === "BUTTON" || (e.tagName === "A" && /\bbtn\b/.test(e.className))) && !/secondary|chip|fold|link/.test(e.className ?? ""));
+  assert.equal(filled.length, 1, "one filled button on the page");
+  assert.ok(!r.text().includes("Start from your expenses"), "said once, in the hero");
+  assert.ok(r.text().includes("What becomes your budget"));
+});
+
+test("Budget (8): an envelope that is over says \"$55 over\", no minus and no second pill; unsorted spending says Not sorted yet with Sort it; the fast note only when a row is fast", async () => {
+  const { leftWords } = await import("../modules/cashflow/budget/view.js");
+  const money = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
+  assert.equal(leftWords(-55, money), "$55 over");
+  assert.equal(leftWords(40, money), "$40 left");
+  assert.equal(leftWords(-0.001, money), "$0 left");
+  const p = withBankLines(familyPlan(T), 3);
+  p.budgets = [{ id: "b1", category: "transport", amount: 100, period: "monthly", rollover: false }, { id: "b2", category: "groceries", amount: 5000, period: "monthly", rollover: false }];
+  const r = await renderPage(url("budget"), p, T, { route: { rest: [], query: { month: "2026-10" } } });   // a whole month of bank lines
+  const text = r.text();
+  assert.doesNotMatch(text, /-\$[\d,]+ left/);
+  assert.match(text, /\$[\d,]+ over/);
+  assert.ok(!r.root.all().some((e) => e.tagName === "SPAN" && /\bpill\b/.test(e.className) && textOf(e) === "over"), "no pill \"over\" beside the red figure");
+  if (text.includes("Uncategorized") || text.includes("Not sorted yet")) {
+    assert.ok(!text.includes("Uncategorized"));
+    // the whole row is the way to sort it (e2-P9: the link alone was 52 by 19)
+    const row = r.root.all().find((e) => e.tagName === "LI" && e.getAttribute("role") === "link" && textOf(e).includes("Not sorted yet"));
+    assert.ok(row && textOf(row).includes("Sort it"), "the Not sorted yet row is one tap target");
+    assert.ok(!r.root.all().some((e) => e.tagName === "A" && textOf(e).startsWith("Sort it")), "no small link inside it");
+  }
+  const fast = r.root.all().some((e) => /\bpill\b/.test(e.className ?? "") && textOf(e) === "spending fast");
+  assert.equal(text.includes("\"Spending fast\" means"), fast, "the note only beside a row that carries it");
+});
