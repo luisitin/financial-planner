@@ -205,3 +205,28 @@ While the plan lacks a person, an account or a spending figure, the page shows t
 "Add what you'll spend ›"), and the checklist "Who lives here", "What you own", "What you spend" with the done lines
 ticked and the others links (the first one highlighted; with one thing left no checklist, only "2 of 3 done" and its
 button: c3 fix P15). The old list of what is missing is not drawn beside it.
+
+## The answer first, five short years (usability review 2026-11-26, p7-cashflow-wall; track uh/h3, builder claude-b)
+The page opened with three dollar totals and then about 37 run-on rows (4,793 px for the invented Pat and Lee). Now:
+- **Headline** (`headWords`): the page's own answer in a sentence. Lasts: "The money lasts to 2062, when Pat is 97 and Lee is
+  95. You take $761,923 from savings in all." Runs out: "The money runs out in 2067, when you are 65. ..." (`whenWords`: one
+  person "when you are 65", two named people both ages, an unnamed first person "at age 65"). Nothing taken: "Nothing is taken
+  from savings." Not known yet: the projection's `unknownWords`, as before. The count "37 years, from 2026 to 2062" is gone (the
+  list starts at retirement). The whole plan's totals ("Over the whole plan: ... of guaranteed income, ... taken from savings,
+  ... of tax on withdrawals.", `totalsWords`) stand under the years (`.cf-totals`), only when the page can answer.
+- **Change the view**: the two choices (Show amounts in, Years) in one part of core/ui/more.js (kind "item", id "view"), shut,
+  with one sentence on what the dollars mean (`VIEW_HELP`); its status says what differs from the usual (`viewStatus`: "each
+  year's dollars", "every year", "2 changed"). A choice redraws with the part open once; it opens too when a change sits in a
+  year hidden by "from retirement on" (the line above points to Years). A choice is never in the plan.
+- **Phone records**: first line the year, the ages and what is left; second line `yearLine`: "Spending $34,729 · Income
+  $40,000 · From savings $2,928 · Tax $1,200", every piece but spending left out at $0; before retirement "Added to savings
+  $19,500" ("Savings grow" at $0). What the line leaves out (`yearDetail`: the health insurance in spending, the income by
+  name, the amount the law requires out of pre-tax accounts) is said first in the panel a tap on the year opens.
+- **Five years, then the rest**: the first `FIRST_YEARS` (5) records, then one "N more years" part (kind "more", status "to
+  2062"); never fewer than three hidden. A year with a change, the open year, the year of the green line and a red year the
+  money does not cover stay in sight, in their place (docs/OPTIONAL.md R9). The folded run of years with nothing left follows
+  the part. The wide-screen table keeps every year (`.only-wide` / `.only-narrow`).
+- Change this year, its marks, Remove and Undo work from every record, shown or behind the part (tests/uh-h3-cash-flow.test.mjs).
+No figure moved: the y2 invariance (module.test.mjs) and tests/year-change-invariance.test.mjs still meet their stored digests,
+with the changed words put back by tests/uh-h3-words-back.mjs. Asked for but not built: the fold's title "All years" (the
+first-view check allows only the vocabulary's "N more years"; qa/ is outside this track).

@@ -152,7 +152,8 @@ test("change this year: tap a year, Spend more, Save: the plan holds that happen
   assert.equal(btn.getAttribute("aria-expanded"), "false");
   s.tap(2060);
   assert.equal(btn.getAttribute("aria-expanded"), "true");
-  assert.equal(s.text(s.row(2060).querySelector(".cf-panel")), "Change this year: Spend more Spend less Money coming in once A big cost once Close");
+  // (uh/h3, p7-cashflow-wall: what the row's short line leaves out is said first in the open year)
+  assert.equal(s.text(s.row(2060).querySelector(".cf-panel")), "Spending includes $10,461 of health insurance. Income: Ana's Social Security, Bo's Social Security. Change this year: Spend more Spend less Money coming in once A big cost once Close");
   assert.match(s.row(2060).className, /\bcf-open\b/, "the open row is tinted");
   assert.equal(s.saves, 0, "opening writes nothing");
   s.button(s.row(2060), "Spend more").click();
@@ -164,7 +165,8 @@ test("change this year: tap a year, Spend more, Save: the plan holds that happen
   const row = s.row(2060);
   assert.equal(row.querySelector(".cf-panel"), null, "the panel is shut: the change is on the row");
   assert.equal(row.querySelector(".pill").textContent, "changed");
-  assert.match(s.text(row), /^2060 · ages 70 and 72 \$[\d,]+ left \$100,461 spent \(\$10,461 health insurance\) .* changed Spending goes up \$500 a month in 2060 Saved\. Your retirement answer: lasts to the end, with about \$12,000 less left at 95 \(today's dollars\)\. Undo$/, "the row says the change; the green line under it does not say it again");
+  // (uh/h3, p7-cashflow-wall: the record's second line reads "Spending $100,461 · Income ...")
+  assert.match(s.text(row), /^2060 · ages 70 and 72 \$[\d,]+ left Spending \$100,461 · .* changed Spending goes up \$500 a month in 2060 Saved\. Your retirement answer: lasts to the end, with about \$12,000 less left at 95 \(today's dollars\)\. Undo$/, "the row says the change; the green line under it does not say it again");
   assert.doesNotMatch(row.className, /\bcf-open\b/);
   const undo = s.button(row.querySelector(".notice"), "Undo");
   assert.match(undo.className, /secondary/, "Undo is outlined");
@@ -172,7 +174,7 @@ test("change this year: tap a year, Spend more, Save: the plan holds that happen
   assert.equal(s.now.retirement.happenings, undefined, "Undo takes the line out again, and the field with it");
   s.draw();
   assert.equal(s.row(2060).querySelector(".pill"), null);
-  assert.match(s.text(s.row(2060)), /\$94,461 spent .* Undone: Spending goes up \$500 a month in 2060\. Your retirement answer: lasts to the end, with about \$12,000 more left at 95 \(today's dollars\)\.$/);
+  assert.match(s.text(s.row(2060)), /Spending \$94,461 · .* Undone: Spending goes up \$500 a month in 2060\. Your retirement answer: lasts to the end, with about \$12,000 more left at 95 \(today's dollars\)\.$/);
   assert.equal(s.button(s.row(2060), "Undo"), null, "an Undo works once");
   s.draw();
   assert.equal(s.row(2060).querySelector(".notice"), null, "the green line is drawn once");
@@ -248,7 +250,8 @@ test("change this year: Remove from the row, then Undo puts the same line back i
   assert.match(s.text(s.row(2060)), /changed An inheritance in 2060: \$100,000 into savings$/, "the mark is on the row before any tap");
   s.tap(2060);
   const panel = s.row(2060).querySelector(".cf-panel");
-  assert.match(s.text(panel), /^An inheritance in 2060: \$100,000 into savings Remove Change this year: Spend more/);
+  // (uh/h3, p7-cashflow-wall: the year's detail first)
+  assert.match(s.text(panel), /^Spending includes \$[\d,]+ of health insurance\. Income: [^.]+\. An inheritance in 2060: \$100,000 into savings Remove Change this year: Spend more/);
   const remove = s.button(panel, "Remove");
   assert.match(remove.className, /secondary/); assert.equal(remove.getAttribute("aria-label"), "Remove: An inheritance in 2060: $100,000 into savings");
   remove.click();
@@ -281,7 +284,8 @@ test("change this year: before retirement, and with a way that sets spending, on
   const p = familyPlan(TY); p.retirement.strategy = "percent";
   const w = await yearPage(p);
   w.tap(2060);
-  assert.equal(w.text(w.row(2060).querySelector(".cf-panel")), `Change this year: ${WAY_WORDS} Money coming in once A big cost once Close`);
+  // (uh/h3, p7-cashflow-wall: the year's detail first)
+  assert.equal(w.text(w.row(2060).querySelector(".cf-panel")).replace(/^Spending includes \$[\d,]+ of health insurance\. Income: [^.]+\. /, ""), `Change this year: ${WAY_WORDS} Money coming in once A big cost once Close`);
 });
 
 test("change this year: an amount the plan cannot count is refused at the box and nothing is saved", async () => {
@@ -560,7 +564,8 @@ test("y2 (b) nothing saved (Riley): a year with nothing left reads Left: not kno
   const y = s.row(2067);
   const value = y.all().find((e) => e.className.split(/\s+/).includes("rec-value"));
   assert.equal(s.text(value), "Left: not known yet"); assert.doesNotMatch(value.className, /\bbad\b/);
-  assert.match(s.text(y), /^2067 · age 65 Left: not known yet \$[\d,]+ spent \(\$[\d,]+ health insurance\) · .* tax \$[\d,]+ of spending not covered this year$/);
+  // (uh/h3, p7-cashflow-wall: the record's second line is "Spending $X · From savings $Y", the $0 pieces left out)
+  assert.match(s.text(y), /^2067 · age 65 Left: not known yet Spending \$[\d,]+( · From savings \$[\d,]+)? \$[\d,]+ of spending not covered this year$/);
   // the folded run of years: "Left: not known yet" and what is not covered, with no "nothing left" under it
   const tail = s.root.all().filter((e) => e.tagName === "LI").at(-1);
   assert.match(s.text(tail), /^2068 to 2097 Left: not known yet about \$[\d,]+ of spending a year not covered$/);
@@ -603,13 +608,16 @@ test("y2 (b) fix P2: the lede leaves out the whole plan's totals under \"we can'
   const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
   const lede = (s) => s.text(s.root.all().find((e) => e.tagName === "P" && e.className === "lede"));
   const riley = await yearPage(renterDebtPlan()); riley.draw();
-  assert.equal(lede(riley), "72 years, from 2026 to 2097. Nothing is saved for retirement, so we can't say whether the money lasts yet. Once you start saving, add it and we can answer.");
+  // (uh/h3, p7-cashflow-wall: the headline is the answer alone; "72 years, from 2026 to 2097." is gone, the list starts later)
+  assert.equal(lede(riley), "Nothing is saved for retirement, so we can't say whether the money lasts yet. Once you start saving, add it and we can answer.");
   const sam = await yearPage(personas.finishSetup("sam", personas.sam(TY), TY)); sam.draw();
   assert.ok(compute(sam.now, { today: TY }).unknown, "Sam: the page cannot answer");
   assert.doesNotMatch(lede(sam), /Over the whole plan|guaranteed income|taken from savings/);
-  assert.match(lede(sam), /^\d+ years, from 2026 to \d{4}\. You haven't told us about retirement savings, so we can't say whether the money lasts yet\. Add what you own and we can answer\.$/);
+  assert.match(lede(sam), /^You haven't told us about retirement savings, so we can't say whether the money lasts yet\. Add what you own and we can answer\.$/);
   const fam = await yearPage(familyPlan(TY)); fam.draw();
-  assert.match(lede(fam), /^\d+ years, from 2026 to \d{4}\. The money (runs out in \d{4}|lasts to the end)\. Over the whole plan: \$[\d,]+ of guaranteed income, \$[\d,]+ taken from savings, \$[\d,]+ of tax on withdrawals\.$/);
+  // (uh/h3: the totals stand under the years now, .cf-totals)
+  assert.match(lede(fam), /^The money (runs out in \d{4}|lasts to \d{4}), when Ana is \d+ and Bo is \d+\. You take \$[\d,]+ from savings in all\.$/);
+  assert.match(fam.text(fam.root.querySelector(".cf-totals")), /^Over the whole plan: \$[\d,]+ of guaranteed income, \$[\d,]+ taken from savings, \$[\d,]+ of tax on withdrawals\.$/);
 });
 
 // (b) invariance: with nothing new typed, Year by year's figures (both dollar choices) are those of 398a01e for every household, and
@@ -622,7 +630,9 @@ test("y2 (b) invariance: the figures for every household, and the words wherever
     const safe = (f) => { try { return f(); } catch (e) { return `THROW ${e.message}`; } };
     const real = safe(() => compute(structuredClone(plan), { today: TY })), nominal = safe(() => compute(structuredClone(plan), { today: TY, real: false }));
     const s = await yearPage(plan, { route: { rest: [], query: {}, name } });
-    const words = safe(() => { s.draw(); return s.text(); });
+    // (uh/h3, p7-cashflow-wall: the headline, the phone records and two folds read in new words; tests/uh-h3-words-back.mjs puts them back)
+    const { h3PageBack } = await import("../../../tests/uh-h3-words-back.mjs");
+    const words = safe(() => { s.draw(); return h3PageBack(s.root, s.now, TY); });
     now[name] = { figures: await y2Digest([real, nominal]), words: await y2Digest(words), unknown: !!real?.unknown, ready: real?.ready !== false };
   }
   if (process.env.PRINT_Y2) { fs.writeFileSync(file, `${JSON.stringify({ note: "digests at 398a01e (y2 leftovers); PRINT_Y2=1 writes them again: only on that code", plans: now }, null, 1)}\n`); return; }
@@ -636,4 +646,33 @@ test("y2 (b) invariance: the figures for every household, and the words wherever
     // a plan that cannot run yet shows the shared 'what it needs' block, whose words changed on purpose (review 2026-11-26, p7-empty-prereq-wall)
     if (!was[name].unknown && now[name].ready) assert.equal(now[name].words, was[name].words, `${name}: words`);
   }
+});
+
+// ---- usability review 2026-11-26, p7-cashflow-wall (uh/h3): the answer first, the choices behind one row, five short years ----
+const partOf = (s, id) => s.root.all().find((e) => e.tagName === "DETAILS" && e.dataset?.part === id) ?? null;
+const isOpen = (el) => !!el && (el.open === true || el.hasAttribute?.("open"));
+test("S11: opening a part writes nothing; a choice keeps Change the view open and no other part; a saved year opens no part", async () => {
+  const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
+  const s = await yearPage(familyPlan(TY), { route: { rest: [], query: {}, name: "s11" } });
+  const view = partOf(s, "view"), years = partOf(s, "years");
+  assert.ok(view && years, "both parts are drawn");
+  assert.equal(isOpen(view), false); assert.equal(isOpen(years), false);
+  view.open = true; view.dispatch?.("toggle"); years.open = true; years.dispatch?.("toggle");
+  assert.equal(s.saves, 0, "opening a part writes nothing");
+  // a choice: the page draws again with Change the view open, the years part shut, and nothing written
+  const sel = s.root.all().find((e) => e.tagName === "SELECT" && e.getAttribute("aria-label") === "Dollars");
+  sel.value = "nominal"; sel.dispatch("change");   // the page draws itself again in place
+  assert.equal(isOpen(partOf(s, "view")), true, "the row stays open on the drawing the choice causes");
+  assert.equal(isOpen(partOf(s, "years")), false);
+  assert.equal(s.saves, 0, "a choice of view is never in the plan");
+  s.draw();
+  assert.equal(isOpen(partOf(s, "view")), false, "once: the next drawing shuts it again");
+  const sel2 = s.root.all().find((e) => e.tagName === "SELECT" && e.getAttribute("aria-label") === "Dollars");
+  sel2.value = "real"; sel2.dispatch("change");
+  s.draw();
+  assert.equal(isOpen(partOf(s, "view")), false);
+  // a save of one year (the first one listed): no part opens, the year says its change
+  s.change(2055, "Spend more", { amount: 300 });
+  assert.equal(isOpen(partOf(s, "view")), false); assert.equal(isOpen(partOf(s, "years")), false);
+  assert.equal(s.row(2055).querySelector(".pill").textContent, "changed");
 });

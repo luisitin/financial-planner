@@ -23,6 +23,7 @@ import * as round8 from "../qa/fixtures/round8-households.mjs";
 import { compute as projection, retirementUnknown } from "../modules/retirement/projection/compute.js";
 import { compute as cashFlow } from "../modules/retirement/cash-flow/compute.js";
 import { answerOf } from "../modules/retirement/levers.js";
+import { h3HeroBack, h3RowsBack } from "./uh-h3-words-back.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const T = "2026-11-16";
@@ -48,6 +49,8 @@ const run = (fn) => { try { return fn(); } catch (e) { return { threw: e.message
 async function page(plan) {
   try {
     const r = await renderPage(VIEW, structuredClone(plan), T);
+    // (uh/h3, p7-cashflow-wall: the headline and the phone records read in new words; tests/uh-h3-words-back.mjs puts them back)
+    if (r.root.all().some((e) => /\bcf-narrow\b/.test(e.className))) return { hero: h3HeroBack(r.root, plan, T), rows: h3RowsBack(r.root, plan, T) };
     const hero = r.root.querySelector(".hero");
     const list = r.root.all().find((e) => e.tagName === "UL" && /\brecords\b/.test(e.className)) ?? null;
     return { hero: textOf(hero), rows: list ? list.children.map((li) => textOf(li)) : null };
