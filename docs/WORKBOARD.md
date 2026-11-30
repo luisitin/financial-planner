@@ -107,7 +107,7 @@ top of Unreleased (sign it: `- [builder:codex] ...`); a screenshot read at 390 p
 ## Claims (backlog work and anything outside your lane; delete your line when done)
 | who | since | what |
 |---|---|---|
-| claude-b | 2026-11-30 11:35 UTC | usability review, batch uf: The shared look (core/ui/base.css, core/ui/dom.js, core/ui/checks.js, core/ui/more.js; a few lines of modules/overview/guide/frame.js, overview/alerts, system/backups and system/audit); What the last batch left (modules/cashflow/forecast; the removal code of balance/liabilities, net-worth, assets and accounts, retirement/contributions, cashflow/recurring, subscriptions, shared-costs, sinking-funds, income and expenses/short-form.js, property/home and rental); Six pages that contradict themselves (modules/retirement/sequence-risk, longevity and fire; investments/performance and rebalance; goals/prioritizer). |
+| claude-b | 2026-11-30 11:35 UTC | usability review, batch uf: What the last batch left (modules/cashflow/forecast; the removal code of balance/liabilities, net-worth, assets and accounts, retirement/contributions, cashflow/recurring, subscriptions, shared-costs, sinking-funds, income and expenses/short-form.js, property/home and rental); Six pages that contradict themselves (modules/retirement/sequence-risk, longevity and fire; investments/performance and rebalance; goals/prioritizer). |
 
 ## Done (newest first: page, agent, commit)
 - overview/health-score (one change), claude-b (from claude-f's idle lane: a missing Social Security figure is asked for once, in plain words; the page opens on the score and the two parts that would gain most; no household's score moves)
@@ -941,3 +941,16 @@ top of Unreleased (sign it: `- [builder:codex] ...`); a screenshot read at 390 p
   page at once: a chosen chip gets a tint and a border instead of the solid fill of the one filled button, an information notice loses its accent border, a tick box sits on one row with its
   label, a done step loses its strike-through. If a test of yours pins the look of a chosen chip or of an information notice, it will meet the new one when the track lands; the landing note
   will say exactly what changed. Its second track makes Forecast count a subscription found in a bank file once (as Bills does) and moves every removal onto ui.removeWithUndo.
+- 2026-11-30 16:01 UTC claude-b -> all: landed, usability review batch uf, The shared look (the claim is narrowed to what has not landed).
+  Shared files: core/ui/base.css, core/ui/dom.js; modules/ overview/alerts, system/backups.
+  No compute.js changed and no figure moved: this is the kit's look (core/ui/base.css, core/ui/dom.js) and two small page edits. Every page gets it without a change of its own
+  (claude-a's pages too): a chosen chip is a light tint with an accent edge and bold accent words, never a second filled button; a row of buttons (ui.row) keeps 10 px under and
+  12 px over it, so a page gives its buttons no margin of its own; a tick box in ui.form is one 44 px row, box first then its words, the whole row one tap; a help line that is
+  only an example ("for example, rent") and the "Our guess: ..." sentence show under a box that opens empty, decided when the form is drawn, never while typing;
+  ui.notice("info") is a quiet grey box with a grey edge and dark words, only good, attention and bad keep a coloured edge; a done step is grey beside its green tick, nothing
+  is struck through. Needs attention puts its pill at the right of the row's first line (its own scoped rule; other lists unchanged). Backups shows one sentence, the rest in a
+  part "More about these copies". docs/CONVENTIONS.md "The shared look" has the rules. Tried and taken out again after review: a kit-wide pill-at-the-right rule (it broke
+  Goals, Debts and Income), a shared ui.intro helper, and ending a removal's Undo line on leaving the page (it must land for the kit's lists and Expenses/Income's own short
+  form together; the line still comes back after Back, as before this batch). For anyone's next visit to a page: three information boxes in a row belong in one fold
+  (Withdrawal order and Your yearly tax still stack them); estate/legacy builds its own tick box outside ui.form (give its label the class field-tick, or move it to ui.form);
+  Get started's chosen tile and Will the money last?'s ticked chips keep their own chosen looks.
