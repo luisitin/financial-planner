@@ -423,3 +423,18 @@ as before (absent field; the invariance test compares it with ce79d70 over the i
 With nothing spent on file the hero is one sentence, "The savings that could pay your living costs without a paycheck. It
 needs what you spend first.", and one filled "Add what you spend ›" to Expenses (it was the purpose, a list repeating the one
 thing in brackets, and a button saying only "Expenses").
+
+## One true sentence first (usability batch uf, track f3, 2026-11-30)
+p7-fire-patlee-headline: "Pat could stop work now" beside "with Lee stopping at 65 as planned", a blank band of about
+100 px, and an 80-word muted paragraph. Now: the adults still working go into the answer's title as its condition ("Pat
+could stop work now if Lee works until 65"; fix P12: ", with Lee working until 65" read as a side note), so "now" stands
+alone only when nobody else is still working; the retired or not working stay in the sentence. Two short lines follow:
+"You have about $556,100 today, savings and investments together." (a later stop: "Robin would have about $384,800 by
+2036, in today's dollars.") and "Social Security would pay about $58,700 a year from 2032 ..., more than the $30,600 a year
+you plan to spend." "Worked out year by year ...", what "even in a bad run of years" means, what is not counted after work
+stops (dividends, a loan you made, a trust) and the spending-rule note are in a third quiet row, "How this is worked out".
+While the careful answer is worked out (after the first paint), only the title and the sentence are drawn; the lines under
+them, the two buttons and the quiet rows come with the answer (fix P6: holding the waiting height left the blank band, and
+letting it go moved the filled button up 44 to 76 px 0.15 s after the page drew; now nothing a thumb aims at moves).
+Tests: tests/uf-f3-sentences.test.mjs, module.test.mjs (#53 rows, S11, N3: no button and no row while waiting, one filled
+button with the answer).

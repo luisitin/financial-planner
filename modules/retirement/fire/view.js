@@ -172,6 +172,15 @@ export function render(root, ctx) {
   // parent at home; recheck 2026-11-05, second pass)
   // reaching the planned age this year while still on pay: "stopping this year, as planned" (seventh pass; it read "already retired")
   const others = (w.others ?? []).map((o) => (o.notWorking ? `${sayName(o.name)} not working` : o.stoppingNow ? `${sayName(o.name)} stopping this year, as planned` : o.retired ? `${sayName(o.name)} already retired` : `${sayName(o.name)} stopping at ${o.retireAge} as planned`));
+  // (usability batch uf, track f3, p7-fire-patlee-headline: "Pat could stop work now" beside "with Lee stopping at 65" read
+  // as the household stopping now) the adults still working go in the answer's title ("while Lee works until 65"), so the
+  // title says "now" alone only when nobody else is still at work; the others (retired, not working) stay in the sentence
+  const still = (w.others ?? []).filter((o) => !o.notWorking && !o.stoppingNow && !o.retired);
+  const rest = (w.others ?? []).filter((o) => !still.includes(o)).map((o) => (o.notWorking ? `${sayName(o.name)} not working` : o.stoppingNow ? `${sayName(o.name)} stopping this year, as planned` : `${sayName(o.name)} already retired`));
+  // the condition, not a side note (uf-f3 fix P12): "Pat could stop work now if Lee works until 65"
+  const ifWords = still.length ? ` if ${listOf(still.map((o) => `${sayName(o.name)} works until ${o.retireAge}`))}` : "";
+  const titled = (t) => `${t}${ifWords && /as planned$/.test(t) ? "," : ""}${ifWords}`;
+  const besides = rest.length ? `, with ${listOf(rest)}` : "";
   // named in one fixed order (pensions, rent, dividends, other income), whatever order the plan lists them in
   const KINDS = { pension: "pensions", rent: "rent", dividends: "dividends", other: "other income" };
   const kinds = Object.keys(KINDS).filter((k) => (w.otherKinds?.length ? w.otherKinds : ["pension"]).includes(k));
@@ -186,7 +195,7 @@ export function render(root, ctx) {
   // more than all the spending is "more than", never a share capped at 100%
   const ssOf = !w.ssShare ? "" : w.ssShare >= 1 ? `, more than the ${money(w.spendingYearly)} a year you plan to spend` : `, ${fmt.pct(w.ssShare, 0)} of the ${money(w.spendingYearly)} a year you plan to spend`;
   const income = w.ssFrom
-    ? `It counts Social Security ${ssWhen}: about ${round100(w.ssYearly)} a year in today's dollars${ssOf}${otherWords ? `, plus ${otherWords}` : ""}.`
+    ? `Social Security ${w.ssPaidNow ? "pays" : "would pay"} about ${round100(w.ssYearly)} a year ${w.ssPaidNow ? ssWhen.replace(/^already being paid/, "now").trim() : ssWhen}, in today's dollars${ssOf}${otherWords ? `, plus ${otherWords}` : ""}.`
     : w.ssNone ? `No Social Security is counted: you said you won't get it.${otherWords ? ` It counts ${otherWords}.` : ""}`
     : otherWords ? `It counts ${otherWords}; no Social Security is in the plan yet.` : "No Social Security is in the plan yet, so this counts only your savings.";
   const how = `Worked out year by year from your plan: what you have and keep putting in, returns after inflation, taxes${w.ssFrom ? ", Social Security" : ""} and your spending once retired.`;
@@ -194,7 +203,13 @@ export function render(root, ctx) {
   const leaves = w.legacy > 0 ? ` and leaves the ${money(w.legacy)} you want to leave` : "";
   const works = (a) => `${who} work${who === "you" ? "" : "s"} until ${a}`;
   const hh = who === "you" ? "You" : others.length ? "The household" : Who;
-  const savedWords = (amount, year, before = "") => [`${before}${before && (hh === "You" || hh === "The household") ? hh.toLowerCase() : hh} would have about `, amount, " at retirement in ", year, ", in today's dollars, savings and investments together."];
+  // one short line (batch uf, f3): "now" when the stop is this year, else the year; savings and investments together
+  const thisYear = Number(String(fmt.today()).slice(0, 4));
+  // (uf-f3 fix P12: "You would have about $556,100 now" for money they have; "Robin would have ... when Robin stops work in 2036")
+  const subject = hh === "You" || hh === "The household" ? "You" : hh;
+  const savedWords = (amount, year, before = "") => String(year) === String(thisYear) && !before
+    ? [`${subject} ${subject === "You" ? "have" : "has"} about `, amount, " today, savings and investments together."]
+    : [`${before}${before ? subject.replace(/^You$/, "you") : subject} would have about `, amount, " by ", year, ", in today's dollars."];
   // the average-market age, as the second sentence (no "little to spare" when stopping now: it would have lasted sooner too)
   const avgWords = () => `If the next years are about average, ${w.now ? "you could stop now" : `stopping at ${age} would do`}${age > (w.ageNow ?? -1) ? ", with little to spare" : ""}.`;
   const hero = ui.h("section", { class: "card accent hero" });
@@ -214,10 +229,10 @@ export function render(root, ctx) {
     head = `Working out when ${who} could stop work...`;
     // room kept for the longest usual answer, "(2 years past the 65 planned)" included: the answer came in a line longer and moved
     // the buttons down 25 px half a second after the page opened (review round 1 N3); the line holds this height once filled
-    lede = [`Stopping at `, slot(ui, String(age)), " ", slot(ui, "(2 years past the 65 planned)"), `, the money lasts ${BAD_RUN}${leaves}${alongside}. ${avgWords()}`];
+    lede = [`Stopping at `, slot(ui, String(age)), " ", slot(ui, "(2 years past the 65 planned)"), `, the money lasts ${BAD_RUN}${leaves}${besides}. ${avgWords()}`];
     saved = savedWords(slot(ui, round100(w.atAgeReal)), slot(ui, String(w.stopYear)));
   }
-  const h1 = ui.h("h1", pending ? { "aria-busy": "true", style: { minHeight: "2.5em", color: "var(--muted)" } } : {}, head);
+  const h1 = ui.h("h1", pending ? { "aria-busy": "true", style: { color: "var(--muted)" } } : {}, head);
   const ledeEl = ui.h("p", { class: "lede", "aria-live": "polite", style: pending ? { color: "var(--muted)" } : {} }, lede);
   const savedEl = saved ? ui.h("p", { style: { color: "var(--muted)" } }, ...saved) : null;
   // the first adult counted as stopped now while the plan still has a later age (review 2026-11-06: this page read "The money
@@ -229,32 +244,63 @@ export function render(root, ctx) {
   // fill in the 9-in-10 age: the same paths and seed as Will the money last?'s careful figure (fire/compute.js carefulAgeSteps)
   // the line keeps the placeholder's exact height (offsetHeight rounds), so a shorter answer leaves at most a line's gap and
   // nothing below moves (review round 1 N3: the answer was a line longer than the placeholder and pushed the buttons 25 px)
+  // (uf-f3 fix P6) while the answer is worked out nothing is drawn under the sentence: the buttons, the lines under the
+  // answer and the quiet rows come with the answer (showRest), so nothing a thumb aims at moves when it lands. Before, the
+  // waiting words held room for the longest answer: a blank band of about 100 px under a short one (p7-fire-patlee-headline),
+  // and letting the hold go moved the filled button up 44 to 76 px 0.15 s after the page drew
   const fill = (c) => {
-    // the heading too: at 320 px "Working out when Ana could stop work..." takes three lines, the answer two (breaker on N3)
-    if (pending) for (const el of [h1, ledeEl]) el.style.minHeight = `${el.getBoundingClientRect?.().height ?? 0}px`;
     ledeEl.style.color = ""; if (savedEl) savedEl.style.color = "";
-    h1.removeAttribute("aria-busy"); h1.style.color = "";   // the held two lines stay: nothing below moves when a one-line answer arrives
+    h1.removeAttribute("aria-busy"); h1.style.color = "";
+    const letGo = () => showRest();
     if (!c) {
       // it could not be worked out: the average-market age, said plainly
-      h1.replaceChildren(age > planned ? `${Who} would need to work until ${age}` : w.now ? `${Who} could stop work now` : `${Who} could stop work at ${age}`);
-      ledeEl.replaceChildren(`If the next years are about average, the money lasts to the end of the plan${leaves}${alongside}, with little to spare; in a bad run of years it would not. Will the money last? shows the margin.`);
+      h1.replaceChildren(titled(age > planned ? `${Who} would need to work until ${age}` : w.now ? `${Who} could stop work now` : `${Who} could stop work at ${age}`));
+      ledeEl.replaceChildren(`If the next years are about average, the money lasts to the end of the plan${leaves}${besides}, with little to spare; in a bad run of years it would not. Will the money last? shows the margin.`);
       savedEl?.replaceChildren(...savedWords(round100(w.atAgeReal), String(w.stopYear)));
+      letGo();
       return;
     }
     if (c.age === null) {
       h1.replaceChildren(`Even working to ${c.upTo}, the money may run short`);
+      letGo();
       // the shared words (odds.js) with the number; the average-market age at the last age is "only just", not "75 would do"
       ledeEl.replaceChildren(`Working to ${c.upTo}${alongside ? `${alongside},` : ","} the money lasts ${chanceWords(c.share)}, which does not cover a bad run of years. ${age === c.upTo ? "If the next years are average, it only just lasts." : avgWords()} Will the money last? shows what would help.`);
       savedEl?.replaceChildren(...savedWords(round100(w.atAgeReal), String(w.stopYear), `Stopping at ${age}, `));
       return;
     }
     const sooner = (w.plannedStopYear ?? c.stopYear) - c.stopYear;
-    h1.replaceChildren(sooner > 0 ? (c.atNow ? `${Who} could stop work now` : `${Who} could stop work at ${c.age}`)
+    h1.replaceChildren(titled(sooner > 0 ? (c.atNow ? `${Who} could stop work now` : `${Who} could stop work at ${c.age}`)
       : sooner === 0 ? (c.atNow ? `${Who} could stop work this year, as planned` : `${Who} could stop work at ${planned}, as planned`)
-      : `${Who} would need to work until ${c.age}`);
-    ledeEl.replaceChildren(`${c.atNow ? (sooner === 0 ? "Stopping this year" : "Stopping now") : `Stopping at ${c.age}`}${sooner < 0 ? ` (${yrs(-sooner)} past the ${planned} planned)` : ""}, the money lasts ${BAD_RUN}${leaves}${alongside}.${c.age !== age ? ` ${avgWords()}` : ""}`);
+      : `${Who} would need to work until ${c.age}`));
+    ledeEl.replaceChildren(`${c.atNow ? (sooner === 0 ? "Stopping this year" : "Stopping now") : `Stopping at ${c.age}`}${sooner < 0 ? ` (${yrs(-sooner)} past the ${planned} planned)` : ""}, the money lasts ${BAD_RUN}${leaves}${besides}.${c.age !== age ? ` ${avgWords()}` : ""}`);
     savedEl?.replaceChildren(...savedWords(round100(c.atAgeReal), String(c.stopYear)));
+    letGo();
   };
+  const needSs = !w.ssFrom && !w.ssNone;
+  hero.append(...[h1, ledeEl, savedEl].filter(Boolean));
+  host.append(hero);
+  let restShown = false;
+  const showRest = () => {
+    if (restShown) return; restShown = true;
+    hero.append(...[
+      psEl,
+      // what is not counted after work stops and how to keep it, then the spending rule both ages use when the plan has another
+      // (recheck 2026-11-05)
+      // (uf-f3 fix P12: what is not counted and the spending rule are in How this is worked out; this line stays short)
+      ui.h("p", { class: "muted small" }, income),
+      ui.row(
+        needSs ? ui.h("a", { class: "btn", href: "#/retirement/social-security" }, "Add Social Security") : ui.h("a", { class: "btn", href: "#/retirement/projection" }, "Will the money last?"),
+        needSs ? ui.h("a", { class: "btn secondary", href: "#/retirement/projection" }, "Will the money last?") : ui.h("a", { class: "btn secondary", href: "#/scenarios/goal-seek" }, "What would change it"),
+      ),
+      needSs ? ui.h("p", { class: "fi-note small muted" }, "Social Security usually pays a large share of retirement spending, so the age above may well come down once it is in.") : null,
+    ].filter(Boolean));
+    // how the answer is worked out, one quiet tap away (batch uf, f3: it made the hero's muted line 80 words long)
+    host.append(ui.h("div", {}, parts(ctx, rulePart, ladderPart(), { id: "how", kind: "how", body: () => [ui.h("p", {}, how),
+      ...(w.left?.length ? [ui.h("p", {}, ...leftWords(ui, money, w.left))] : []),
+      ...(!w.retired && w.strategy && w.strategy !== "fixed-real" ? [ui.h("p", {}, `Both ages spend the same every year; your plan uses another rule, ${RULE_WORDS[w.strategy] ?? "its own"}, so what you spend moves with markets (`, ui.h("a", { href: "#/retirement/withdrawal-strategy" }, "How much to take out"), ").")] : []),
+      ui.h("p", {}, `"Even in a bad run of years" means the plan is replayed through many pretend futures of good and bad years and the money lasts in all but the worst 1 in 10; the age for average years assumes every year is an average one, so it comes sooner and is less safe.`)] })));
+  };
+  if (!pending) showRest();
   if (pending) whenWorked(ctx, ledeEl, {
     // the same plan worked out before on this visit: the age at once (careful.js)
     key: keyOf(["fire", fmt.today(), ctx.store.get(), w.legacy, w.personId, age, w.upTo, w.stopNow]),
@@ -262,23 +308,4 @@ export function render(root, ctx) {
     pick: (out) => out?.withIncome?.careful ?? null,
     steps: () => carefulAgeSteps(ctx.store.get(), { today: fmt.today(), legacy: w.legacy, personId: w.personId, from: age, upTo: w.upTo, stopNow: w.stopNow }),
   }, fill);
-  const needSs = !w.ssFrom && !w.ssNone;
-  hero.append(...[
-    h1,
-    ledeEl,
-    savedEl,
-    psEl,
-    // what is not counted after work stops and how to keep it, then the spending rule both ages use when the plan has another
-    // (recheck 2026-11-05)
-    ui.h("p", { class: "muted small" }, `${income} ${how}`, ...(w.left?.length ? [" ", ...leftWords(ui, money, w.left)] : []),
-      ...(!w.retired && w.strategy && w.strategy !== "fixed-real" ? [` Both ages spend the same every year; your plan uses another rule, ${RULE_WORDS[w.strategy] ?? "its own"}, so what you spend moves with markets (`, ui.h("a", { href: "#/retirement/withdrawal-strategy" }, "How much to take out"), ")."] : [])),
-    ui.row(
-      needSs ? ui.h("a", { class: "btn", href: "#/retirement/social-security" }, "Add Social Security") : ui.h("a", { class: "btn", href: "#/retirement/projection" }, "Will the money last?"),
-      needSs ? ui.h("a", { class: "btn secondary", href: "#/retirement/projection" }, "Will the money last?") : ui.h("a", { class: "btn secondary", href: "#/scenarios/goal-seek" }, "What would change it"),
-    ),
-    needSs ? ui.h("p", { class: "fi-note small muted" }, "Social Security usually pays a large share of retirement spending, so the age above may well come down once it is in.") : null,
-  ].filter(Boolean));
-  host.append(hero);
-
-  host.append(ui.h("div", {}, parts(ctx, rulePart, ladderPart())));
 }

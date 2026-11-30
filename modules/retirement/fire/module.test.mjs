@@ -624,11 +624,23 @@ test("round 8 batch 6 verify: a rental's loan payment that the spending gives ba
   assert.equal(Math.round(incomeAnswer(condoOnlyRentalPlan(), "2026-11-06").otherYearly), 11240);
 });
 
-test("review round 1 N3: the waiting line keeps room for '(2 years past the 65 planned)' and holds its exact height", async () => {
+test("review round 1 N3: the waiting line keeps room for '(2 years past the 65 planned)'; nothing under it moves when the answer lands", async () => {
   const { readFileSync } = await import("node:fs");
   const src = readFileSync(new URL("./view.js", import.meta.url), "utf8");
   assert.match(src, /slot\(ui, "\(2 years past the 65 planned\)"\)/);
-  assert.match(src, /if \(pending\) for \(const el of \[h1, ledeEl\]\) el\.style\.minHeight = `\$\{el\.getBoundingClientRect\?\.\(\)\.height \?\? 0\}px`/);
+  // (usability batch uf, track f3, fix P6: holding the waiting height left a blank band under a short answer, and letting the
+  // hold go moved the filled button up to 76 px when the answer landed; now nothing is drawn under the sentence while it is
+  // worked out: the buttons, the lines under the answer and the quiet rows come with it)
+  const s = drawNow(familyPlan(T53));
+  const busy = () => everything(s.root).some((e) => e.tagName === "H1" && e.getAttribute?.("aria-busy") === "true");
+  assert.ok(busy(), "worked out after the first paint");
+  assert.equal(everything(s.root).filter((e) => e.tagName === "A" && /\bbtn\b/.test(e.className || "")).length, 0, "no button while waiting");
+  assert.equal(partsOf(s.root).length, 0, "no quiet rows while waiting");
+  assert.ok(!everything(s.root).some((e) => e.style?.minHeight), "no held height");
+  for (let i = 0; i < 4000 && busy(); i++) await new Promise((r) => setTimeout(r, 5));
+  assert.ok(!busy());
+  assert.equal(everything(s.root).filter((e) => e.tagName === "A" && /\bbtn\b/.test(e.className || "") && !/\bsecondary\b/.test(e.className || "")).length, 1, "one filled button with the answer");
+  assert.equal(partsOf(s.root).length, 3);
 });
 
 // ---------------------------------------------------------------- years to independence at each saving rate (gap next-60 #53)
@@ -716,7 +728,13 @@ const ui = await import("../../../core/ui/dom.js");
 const fmt = await import("../../../core/format.js");
 const { migrate } = await import("../../../core/schema/migrate.js");
 const view = await import("./view.js");
-function page(plan0) {
+// (uf-f3 fix P6: the buttons and the quiet rows come with the answer, so the page is read once it is in)
+async function page(plan0) {
+  const s = drawNow(plan0);
+  for (let i = 0; i < 4000 && everything(s.root).some((e) => e.tagName === "H1" && e.getAttribute?.("aria-busy") === "true"); i++) await new Promise((r) => setTimeout(r, 5));
+  return s;
+}
+function drawNow(plan0) {
   const plan = migrate(structuredClone(plan0));
   const s = { saved: [] };
   s.root = new FakeElement("main");
@@ -734,12 +752,13 @@ function seen(el) {
   return walk(el).replace(/​/g, "").replace(/\s+/g, " ").trim();
 }
 
-test("#53 the page: the rule of thumb and the years at each saving rate are two quiet rows of one card; no hand-written fold", () => {
-  const s = page(familyPlan(T53));
-  assert.deepEqual(rowsOf(s.root), [["rule", "more", "A quick rule of thumb", "25 times spending", false], ["rates", "more", "Years to independence at each saving rate", "", false]]);
+test("#53 the page: the rule of thumb and the years at each saving rate are two quiet rows of one card; no hand-written fold", async () => {
+  const s = await page(familyPlan(T53));
+  // (usability batch uf, track f3: "Worked out year by year ..." moved from the hero into a third quiet row, How this is worked out)
+  assert.deepEqual(rowsOf(s.root), [["rule", "more", "A quick rule of thumb", "25 times spending", false], ["rates", "more", "Years to independence at each saving rate", "", false], ["how", "how", "How this is worked out", "", false]]);
   assert.equal(everything(s.root).filter((e) => e.dataset?.parts !== undefined).length, 1);
   assert.ok(!everything(s.root).some((e) => e.tagName === "DETAILS" && !e.dataset.part), "no hand-written fold");
-  assert.match(seen(s.root), /A quick rule of thumb 25 times spending › Years to independence at each saving rate ›$/);
+  assert.match(seen(s.root), /A quick rule of thumb 25 times spending › Years to independence at each saving rate › How this is worked out ›$/);
   // the rule's figures, moved as they were
   const rule = seen(partOf(s.root, "rule").querySelector(".fold-body"));
   assert.match(rule, /^A quick rule: savings of 25 times what you spend a year pay for life without a paycheck\./);
@@ -760,8 +779,8 @@ test("#53 the page: the rule of thumb and the years at each saving rate are two 
 
 test("#53 the page: with no rows to show, the one sentence is said with the rule's figures, never a part of one sentence", async () => {
   const { retiredCouplePlan } = await import("../../../qa/fixtures/retired-couple-plan.mjs");
-  const s = page(retiredCouplePlan(T53));
-  assert.deepEqual(rowsOf(s.root).map((r) => r[0]), ["rule"]);
+  const s = await page(retiredCouplePlan(T53));
+  assert.deepEqual(rowsOf(s.root).map((r) => r[0]), ["rule", "how"]);
   // everyone has stopped work: no ladder at all, neither row nor sentence (n1 fix P1: "there is no pay to save from" sat right
   // under the rule's "Saving a year $36,041, 52% of take-home pay", what pensions and Social Security leave over)
   const rule = seen(partOf(s.root, "rule").querySelector(".fold-body"));
@@ -770,7 +789,7 @@ test("#53 the page: with no rows to show, the one sentence is said with the rule
   assert.match(rule, /Real years are far more uneven\.$/);
   // no pay in the plan at all
   const np = familyPlan(T53); np.income = [];
-  const t = page(np);
+  const t = await page(np);
   if (partOf(t.root, "rule")) {
     assert.equal(partOf(t.root, "rates"), null);
     assert.match(seen(partOf(t.root, "rule").querySelector(".fold-body")), /There is no pay in the plan, so there is no share of pay to save: add pay on the Income page to see the years at each saving rate\.$/);
@@ -795,19 +814,19 @@ test("#53 n1 fix F1: nothing going in: the own row has no years from growth alon
   // the listed rates still count their years (something goes in on each)
   assert.ok(d.ladder.rows.filter((r) => !r.own).every((r) => r.saving > 0.5 && r.years !== null));
   // on the page: the own row says "nothing going in", the sentence "You save none of your take-home pay now"
-  const s = page(p);
+  const s = await page(p);
   const body = seen(partOf(s.root, "rates").querySelector(".fold-body"));
   assert.match(body, /You save none of your take-home pay now; at 10%, savings would reach/);
   assert.match(body, /0% of take-home pay \(what you save now\) nothing going in \$0 a year 10% of take-home pay \d+ years/);
   assert.ok(!/0% of take-home pay \(what you save now\) \d+ years/.test(body), body);
 });
 
-test("S11: the page saves nothing; opening a part writes nothing and moves no other part", () => {
-  const s = page(familyPlan(T53));
+test("S11: the page saves nothing; opening a part writes nothing and moves no other part", async () => {
+  const s = await page(familyPlan(T53));
   const states = () => partsOf(s.root).map((p) => [p.dataset.part, opened(p)]);
   const r = partOf(s.root, "rates");
   r.setAttribute("open", ""); r.dispatch("toggle");
-  assert.deepEqual(states(), [["rule", false], ["rates", true]]);
+  assert.deepEqual(states(), [["rule", false], ["rates", true], ["how", false]]);
   assert.equal(s.saved.length, 0);
 });
 
