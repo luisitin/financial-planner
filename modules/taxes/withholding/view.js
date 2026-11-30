@@ -1,7 +1,8 @@
-// modules/taxes/withholding/view.js -- DOM only. Simple first (docs/OPTIONAL.md; opt C12, gap #30): the refund or bill at
-// filing time, one sentence with the W-4 (or W-4P) change that fixes it, and the one thing to do; on request, a sheet of
-// what to write on the form, line by line ("Print what to write"). The four figures, the paycheck boxes and how the W-4
-// works are quiet rows one tap away.
+// modules/taxes/withholding/view.js -- DOM only. Simple first (docs/OPTIONAL.md; opt C12, gap #30; usability review
+// 2026-11-26, p9-withholding-hero-wall): the change to ask for as the headline ("Ask Ana's work to take out $2,627 more per
+// paycheck"), at most two short lines, the form button and "Print what to write" (a sheet of what to write on the form, line
+// by line), then the year's tax, what is taken out by December and what is left in April as figures. The form's name and
+// steps, how the estimate is worked out and the pay stub boxes are quiet rows one tap away.
 import { compute, step3Words, addJanuaryWords, firstMove, w4Changes, w4Sheet, formFor } from "./compute.js";
 import { ratePct } from "../federal/compute.js";
 import { PERIOD_OPTIONS } from "../../../core/math/periods.js";
@@ -173,7 +174,8 @@ export function render(root, ctx) {
   // whose pay is whose, no April answer and no W-4 change for the two of them together
   const pt = d.partners ?? null, unsplit = !!pt && !pt.separate;
   const verdictHead = !d.hasIncome ? null : unsplit ? "You each file your own tax return" : retHead ?? (v === "owe" ? `You would owe about ${money(bal)} in April` : v === "refund" ? `You would get about ${money(-bal)} back` : v === "about right" ? `Your withholding ${guessed ? "looks" : "is"} about right` : null);
-  const head = !d.hasIncome ? "Is enough tax taken out of your pay?" : verdictHead ? `${verdictHead}${unsplit ? "" : ours}` : "Is enough tax coming out of your pay?";
+  // the answer as the April verdict: what the green line after a save compares and names (R7)
+  const answerHead = !d.hasIncome ? "Is enough tax taken out of your pay?" : verdictHead ? `${verdictHead}${unsplit ? "" : ours}` : "Is enough tax coming out of your pay?";
   // each return's own line: its tax, its own withholding, what is left, the W-4 change on it, and its own penalty test
   const retLine = (x) => ui.h("li", {},
     ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `${NameOf(nm(x.name))} return`), ui.h("span", { class: "rec-value" }, x.verdict === "owe" ? `owes ${money(x.balance)}` : x.verdict === "refund" ? `${money(-x.balance)} back` : "about right")),
@@ -205,32 +207,76 @@ export function render(root, ctx) {
   const printBtn = changes.length ? ui.h("button", { type: "button", class: "btn secondary", onClick: () => { sheetFor = ctx.route ?? true; drawSheet(true); } }, "Print what to write") : null;
   const moveRow = !mv ? (printBtn ? ui.row(printBtn) : null)
     : mv.kind === "stub" ? ui.row(stubBtn("btn"), printBtn)
-    : ui.row(ui.h("a", { class: "btn", href: mv.href, ...(mv.kind === "w4" ? { target: "_blank", rel: "noopener" } : {}) }, `${mv.label} ›`), mv.also === "stub" ? stubBtn("btn secondary") : null, printBtn);
+    : ui.row(ui.h("a", { class: "btn", href: mv.href, ...(mv.kind === "w4" ? { target: "_blank", rel: "noopener" } : {}) }, `${mv.label} ›`), printBtn);
   const moveNote = mv?.kind === "w4" ? ui.h("p", { class: "muted small" }, pen
     ? `The W-4P button opens the form on the IRS site: fill in the amount ${rets ? "for that return, under Each return below" : "above"}, send it to whoever pays the pension, and the change starts with the next payment.`
     : `The W-4 button opens the form on the IRS site: fill in the amount ${rets ? "for that return, under Each return below" : "above"}, hand it to whoever runs payroll at work, and the change starts with the next paycheck.`) : null;
   // the typed figures' own sentence (compute's), unless the change is on a pension: then the W-4P words, on that earner
   const typedChange = !rets && !guessed && pen ? w4({ ...d.suggestion, name: changes[0]?.who?.name }, d.creditsBack, true).trim() : d.suggestion.text;
+  // ---- the first card (usability review 2026-11-26, p9-withholding-hero-wall): the answer as one short thing to do ("Ask
+  // Ana's work to take out $2,627 more per paycheck"), at most two short lines, the year's figures as figures, one filled
+  // button and Print what to write. The form's name and steps, how the estimate is worked out and the pay stub box wait one
+  // tap away under "Make this exact". One return only: two returns keep their April line and the Each return card.
+  const one = d.hasIncome && !unsplit && !rets ? (guessed ? sg : d.suggestion) : null;
+  const oneName = one?.name ?? changes[0]?.who?.name;
+  const pay = pen ? "payment" : "paycheck";
+  const isAdd = !!one && v === "owe" && one.kind === "add";
+  const isCut = !!one && v === "refund" && one.kind === "cut" && (one.takeHome ?? one.perPaycheck) >= 1;
+  const COUNT = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
+  const leftLine = (n) => (n === 1 ? `One ${pay} is left this year.` : `${COUNT[n] ?? n} ${pay}s are left this year.`);
+  const head = isAdd ? `Ask ${nameOf(nm(oneName))} ${pen ? "pension payer" : "work"} to take out ${money(one.perPaycheck)} more per ${pay}`
+    : isCut ? `${NameIn(nm(oneName))} could ${pen ? "get" : "take home"} about ${money(one.takeHome ?? one.perPaycheck)} more per ${pay}`
+    : answerHead;
+  // January: a form stays until it is changed (addJanuary, step3Words); the exact figure and the form's step are under Make this exact
+  const janLine = isAdd ? (one.january === null || one.january === undefined ? null
+      : one.january >= 1 ? `In January, ${one.january < one.perPaycheck ? "lower" : "raise"} it to about ${money(one.january)} a ${pay}.` : "In January, take the extra off again.")
+    : isCut ? (one.one ? "The same change does for next year too." : "In January, change the form again: it stays until you change it.") : null;
+  const lines = !d.hasIncome ? ["Add what you earn first, then this page checks whether your paychecks take out enough tax for the year."]
+    : unsplit ? ["We can't yet say what each of you owes or gets back in April: some pay on the Income page names neither of you, so whose paychecks pay whose tax is not known."]
+    : rets && pt ? [`${d.year}: you each file your own return, and each one's tax is paid from their own paychecks, so one's refund cannot pay the other's bill.${owing.length && getting.length ? " Each return's change is below." : ""}`]
+    : rets ? [`${d.year}: filing separately, each of you pays the tax on your own return from your own withholding, and one return's refund cannot pay the other's bill.${owing.length && getting.length ? " Each return's change is below." : ""}`]
+    : isAdd || isCut ? [leftLine(one.paychecks), janLine]
+    : v === "about right" ? ["Within a few hundred dollars either way: nothing to change."]
+    : !guessed && d.verdict === "unknown" ? ["Type what one paycheck takes out for federal tax, and this page tells you whether a year of paychecks covers your tax."]
+    : [guessed ? w4(sg, d.creditsBack, pen).trim() : typedChange];
+  // the figures the old sentence carried: the year's tax, what is taken out by December, and what is left in April
+  const known = guessed || d.verdict !== "unknown";
+  const taken = guessed ? est.projected : d.withholding.projected, paidX = guessed ? paidElse : d.estimatedPaid;
+  const takenSub = [guessed ? (est.from === "mixed" ? (ours && !head.endsWith(ours) ? "partly our estimate from pay" : "partly estimated from pay") : (ours && !head.endsWith(ours) ? "our estimate from your pay" : "estimated from your pay"))
+    : d.withholding.soFar > 0 ? `${money(d.withholding.soFar)} so far, ${money(d.withholding.rest)} from the ${pay}s left`
+    : d.withholding.people.map((p) => `${p.name}: ${money(p.perPaycheck)} × ${p.left} left`).join(" · "),
+  paidX >= 0.5 ? `and ${money(paidX)} paid otherwise` : null].filter(Boolean).join(", ");
+  // nothing typed and no tax: no "$0" figure (the line says what to do)
+  const heroStats = one && (known || back || d.totalTax >= 0.5) ? [
+    back ? ui.stat("Credits back", money(d.creditsBack), "more than the year's tax: they come back with the refund")
+      : ui.stat("Tax for the year", money(d.totalTax), d.seOwn >= 1 ? `with ${money(d.seOwn)} of self-employment tax` : `${ratePct(d.effectiveRate)} of income`),
+    known ? ui.stat("Taken out by December", taken >= 0.5 ? money(taken) : "Nothing yet", takenSub) : null,
+    known && v !== "about right" ? ui.stat(bal >= 0 ? "Still to pay in April" : "Back in April", money(Math.abs(bal)), isAdd || isCut ? "if nothing changes" : "at filing time") : null,
+  ].filter(Boolean) : [];
+  // "Make this exact": how the estimate is worked out (compute-time estimates, smart guesses C8, spec 8.4), the form's name in
+  // plain words with its step, what the form button does, and the pay stub box's way in while the answer is an estimate
+  const formWords = !(isAdd || isCut) ? null
+    : `The form ${pen ? "a pension payer" : "your work"} uses to set this is called a ${pen ? "W-4P" : "W-4"}. ${isAdd
+      ? `On a new one, the extra goes in Step 4(c), "extra withholding": ${money(one.perPaycheck)} for ${one.paychecks === 1 ? `the one ${pay} left` : `the ${one.paychecks} ${pay}s left`} this year.${one.january === null || one.january === undefined ? "" : ` ${addJanuaryWords(one.january, d.year, money, pen)}`}`
+      : guessed ? w4({ ...one, name: oneName }, d.creditsBack, pen).trim() : typedChange}`;
+  const exactBody = [
+    guessed ? ui.h("p", { class: "muted small", dataset: { estimate: "withheld" } }, `${est.from === "mixed" && estNames.length === 1 ? `${NameOf(nm(estNames[0].name))} withholding is our estimate, worked out` : "Worked out"} from pay the way payroll does (${estNames.map((p) => `${nameIn(nm(p.name))} about ${money(p.perPaycheck)} a paycheck`).join(", ")}). Type the "Federal income tax" figure from a pay stub under What a paycheck withholds to make it exact.`) : null,
+    formWords ? ui.h("p", { class: "small" }, formWords) : null,
+    moveNote,
+    mv?.also === "stub" ? ui.row(stubBtn("btn secondary")) : null,
+  ].filter(Boolean);
+  // with no change to make (about right, nothing typed) the few words stay in the first card, as before: a part is worth a tap
+  const exactPart = !!(formWords || rets) && exactBody.length > 0;
   root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, head),
-    // nothing earned on file: say what to do first, with one button, instead of "$0 Tax for the year" (stress test T3, A8)
-    !d.hasIncome ? ui.h("p", { class: "lede" }, "Add what you earn first, then this page checks whether your paychecks take out enough tax for the year.") : null,
+    lines.filter(Boolean).map((t) => ui.h("p", { class: "lede" }, t)),
+    exactPart ? null : exactBody,
+    // nothing earned on file: one button, instead of "$0 Tax for the year" (stress test T3, A8)
     !d.hasIncome ? ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income" }, "Add your income")) : null,
-    !d.hasIncome ? null : ui.h("p", { class: "lede" }, unsplit
-      ? "We can't yet say what each of you owes or gets back in April: some pay on the Income page names neither of you, so whose paychecks pay whose tax is not known."
-      : rets && pt
-      ? `${d.year}: you each file your own return, and each one's tax is paid from their own paychecks, so one's refund cannot pay the other's bill.${owing.length && getting.length ? " Each return's change is below." : ""}`
-      : rets
-      ? `${d.year}: filing separately, each of you pays the tax on your own return from your own withholding, and one return's refund cannot pay the other's bill.${owing.length && getting.length ? " Each return's change is below." : ""}`
-      : guessed
-      ? `${d.year}: ${taxWords}; the paychecks take out about ${money(est.projected)} over the year${paidElse > 0 ? `, and ${money(paidElse)} is paid otherwise` : ""}.${v === "about right" ? " Within a few hundred dollars either way: nothing to change." : w4(sg, d.creditsBack, pen)}`
-      : d.verdict === "unknown"
-      ? `The plan estimates ${back ? `no federal tax for ${d.year}: about ${money(d.creditsBack)} of credits come back` : `${money(d.totalTax)} of federal tax for ${d.year}${seBit}`}. Type what one paycheck withholds, and the page tells you whether a year of paychecks covers your tax or leaves you a bill or a refund.`
-      : `${d.year}: ${taxWords}; ${d.withholding.projected >= 0.5 ? `${money(d.withholding.projected)} withheld over the year` : "nothing withheld yet"}${d.withholding.soFar > 0 ? ` (${money(d.withholding.soFar)} so far, ${money(d.withholding.rest)} from the paychecks left)` : ""}${d.estimatedPaid > 0 ? `, ${money(d.estimatedPaid)} paid in estimates` : ""}. ${d.verdict === "about right" ? "Within a few hundred dollars either way: nothing to change." : typedChange}`),
-    // compute-time estimates (smart guesses C8, spec 8.4): the headline says "(our estimate)"; this line says how it is worked out
-    guessed ? ui.h("p", { class: "muted small", dataset: { estimate: "withheld" } }, `${est.from === "mixed" && estNames.length === 1 ? `${NameOf(nm(estNames[0].name))} withholding is our estimate, worked out` : "Worked out"} from pay the way payroll does (${estNames.map((p) => `${nameIn(nm(p.name))} about ${money(p.perPaycheck)} a paycheck`).join(", ")}). Type the "Federal income tax" figure from a pay stub below to make it exact.`) : null,
     d.penaltyRisk && !guessed && !rets ? ui.h("p", { class: "muted small" }, `Underpayment penalty risk: the safe amount is ${money(d.harbour.required)} (${d.harbour.label}) and the ${pen ? "payments" : "paychecks"} reach ${money(d.withholding.projected + d.estimatedPaid)}.`) : null,
-    moveNote, unsplit && d.hasIncome ? ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income?from=withholding" }, "Say whose pay is whose ›")) : d.hasIncome ? moveRow : null,
+    unsplit && d.hasIncome ? ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income?from=withholding" }, "Say whose pay is whose ›")) : d.hasIncome ? moveRow : null,
+    // the figures under the way to do it, so the button stays on a 320 px screen
+    heroStats.length ? ui.h("div", { class: "row", style: { marginTop: "12px" } }, heroStats) : null,
   ));
   // filing separately each return's change stays in sight: it is the amount to write (docs/OPTIONAL.md R9, the action)
   if (rets) root.append(ui.card("Each return", ui.h("ul", { class: "records" }, rets.map(retLine)),
@@ -241,7 +287,8 @@ export function render(root, ctx) {
 
   // ---- the optional parts: the four figures, the paycheck boxes (a guide step opens them by their title), how the W-4 works
   // partners: no tile adds the two returns' tax up (j2-F35); unsplit, no April tiles at all
-  const tiles = d.hasIncome && !unsplit ? [
+  // two returns: the figures stay one tap away (one return shows them in the first card)
+  const tiles = d.hasIncome && !unsplit && rets ? [
     pt ? null : back ? ui.stat("Credits back", money(d.creditsBack), "more than the year's tax: they come back with the refund")
       : ui.stat("Tax for the year", money(d.totalTax), d.seOwn >= 1 ? `with ${money(d.seOwn)} of self-employment tax` : `${ratePct(d.effectiveRate)} of income`),
     guessed ? ui.stat("Withheld by December", money(est.projected), est.from === "mixed" ? "partly estimated from pay" : "estimated from your pay")
@@ -270,12 +317,14 @@ export function render(root, ctx) {
   const payOf = (person) => (plan.income ?? []).find((x) => x.personId === person?.id && x.type === "salary" && PAYS.includes(x.period))?.period ?? "biweekly";
   const values = { selfPer: w.self?.perPaycheck || null, selfPeriod: w.self?.period ?? payOf(adults.find((p) => p.role === "self") ?? adults[0]), partnerPer: w.partner?.perPaycheck || null, partnerPeriod: w.partner?.period ?? payOf(partner) };
   const form = ui.form(FIELDS, values, (vv) => {
-    pending = { part: "paycheck", said: "Paycheck figures saved.", before: head };
+    pending = { part: "paycheck", said: "Paycheck figures saved.", before: answerHead };
     store.update((p) => { p.taxes.withholding = { ...(p.taxes.withholding ?? {}), self: { perPaycheck: vv.selfPer ?? 0, period: vv.selfPeriod }, partner: partner ? { perPaycheck: vv.partnerPer ?? 0, period: vv.partnerPeriod } : undefined }; });
   }, { submitLabel: "Save" });
   const typedN = d.withholding.people.length;
   root.append(partsEl = parts(ctx,
     tiles.length >= 2 && { id: "numbers", kind: "more", n: tiles.length, noun: "numbers", one: "number", body: () => ui.row(tiles) },
+    // an "own" part with its own title (the page has two): the pay stub figure is how a person makes the answer theirs
+    exactPart && { id: "exact", kind: "own", title: "Make this exact", body: exactBody },
     { id: "paycheck", kind: "own", title: "What a paycheck withholds", set: typedN, missing: !d.withholding.hasSetup, holds: FIELDS.map((f) => f.key), open: just?.part === "paycheck",
       body: [ui.h("p", { class: "muted small" }, "From the latest paystub. Type the amount withheld so far this year on the Federal estimate page (\"Federal tax withheld so far\"); without it, the page assumes the whole year was withheld at this rate."), form] },
     { id: "how", kind: "how", says: "3 points", body: () => ui.h("ul", { class: "records" }, [
@@ -285,7 +334,7 @@ export function render(root, ctx) {
     ].map(([t, s]) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, t)), ui.h("div", { class: "rec-sub" }, s)))) }));
   // the green line names the new answer when the save changed it (R7); at the foot, as Estimated payments does (stress test T4)
   if (just) {
-    const n = ui.notice("ok", head !== just.before ? `${just.said} ${nowHead(head)}.` : just.said);
+    const n = ui.notice("ok", answerHead !== just.before ? `${just.said} ${nowHead(answerHead)}.` : just.said);
     root.append(n);
     setTimeout(() => n.remove(), 4000);
   }

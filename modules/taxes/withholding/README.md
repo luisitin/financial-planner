@@ -273,6 +273,33 @@ byte-identical to bd8595f over 1,408 qa household plans and the fixtures on thre
 differences); the first view on the fake DOM (one filled button, Print what to write outlined, three parts shut, the sheet
 after the tap); S11 and R7 after the paycheck Save.
 
+## The first card says what to do (usability review 2026-11-26, p9-withholding-hero-wall; batch ug/g2)
+The first card was a wall of about 110 words ("Ask for $2,627 more per paycheck on Ana's W-4 (Step 4(c), "extra
+withholding") for the 2 paychecks left this year; that clears it. ...", two grey paragraphs and three buttons). Now, with one
+return (view.js only; compute.js unchanged):
+- **the headline is the change to ask for**: an add "Ask Ana's work to take out $2,627 more per paycheck" (a pension: "Ask
+  your pension payer to take out $X more per payment"); a cut "Ana could take home about $X more per paycheck"; at most two
+  short lines under it: "Two paychecks are left this year." and January's ("In January, lower it to about $203 a paycheck.",
+  "raise it", "take the extra off again"; a cut: "In January, change the form again: it stays until you change it." or "The
+  same change does for next year too."). The other states keep their headline: about right, a bill with no paycheck left or
+  no pay to take tax from ("You would owe about ... in April", with the Estimated payments line), a refund that is all
+  credits, nothing typed ("Is enough tax coming out of your pay?" with one line), no income, two partners whose pay is not
+  split, and two returns (the April line per return and the Each return card, as before);
+- then the one filled button (`firstMove`) and "Print what to write" outlined, then the figures as `ui.stat`s: "Tax for the
+  year", "Taken out by December" (its sub says "our estimate from your pay" when the headline does not: R9 row 5) and "Still
+  to pay in April" / "Back in April" ("if nothing changes"). The "N more numbers" part is gone where these show (it stays
+  for two returns); the green line after a save still names the April answer (`answerHead`, R7);
+- **"Make this exact"** (an `own` part with its own title, the page having two; shut, first in the parts card): the "Worked out from pay
+  the way payroll does ..." line, the form's name said once in plain words with its step ("The form your work uses to set
+  this is called a W-4. On a new one, the extra goes in Step 4(c), "extra withholding": $2,627 for the 2 paychecks left this
+  year. In January 2027, change the extra to about $203 a paycheck: a W-4 stays until you change it."; a cut: the Step 3
+  sentence), the form button's note, and "Type your pay stub figure" (outlined; it opens What a paycheck withholds). The
+  penalty line stays in the first card (an alarm, R9 row 3). With no change to make (about right, nothing typed) these few
+  words stay in the first card, as before (a part must be worth a tap, S7). The print sheet is unchanged.
+Family plan, 390 px: the first card went from about 110 words and three buttons to 64 words (a third of them the figures'
+labels) and two buttons; its entry in tests/first-view.known.json is gone (within the budget). Tests: `tests/ug-g2-withholding-hero.test.mjs` (every state's headline, at most two lines, one filled
+button, the part's contents, opening it writes nothing, every invented household).
+
 ## Our estimate, said as one (smart guesses C8, spec 8.4, 2026-11-14; tests `tests/guess-estimates.test.mjs`)
 - `params.estimates`: compute adds `estimates: [{ key: "withheld", what: "Tax taken out of pay", why: "the tax held back is
   worked out from your pay the way payroll does", people: [names] }]` while the answer rests on withholding worked out from pay

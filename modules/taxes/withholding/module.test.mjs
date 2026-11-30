@@ -620,13 +620,17 @@ test("gap #30: the W-4P words on the page, one per case (R5): more per payment, 
   const p = pensioner({ per: 100 });
   const t = (async () => viewText(p, "2026-10-20"))();
   return t.then((text) => {
-    assert.ok(/Ask for \$[\d,]+ more per payment on Ruth's W-4P \(Step 4\(c\), "extra withholding"\) for the 2 payments left this year; that clears it\./.test(text), text.slice(0, 700));
+    // (ug-g2, p9-withholding-hero-wall: the answer is the thing to do; the form's name and step wait under Make this exact)
+    assert.ok(/Ask Ruth's pension payer to take out \$[\d,]+ more per payment Two payments are left this year\./.test(text), text.slice(0, 700));
+    assert.ok(/The form a pension payer uses to set this is called a W-4P\. On a new one, the extra goes in Step 4\(c\), "extra withholding": \$[\d,]+ for the 2 payments left this year\./.test(text), text);
     assert.ok(/In January 2027, change the extra to about \$[\d,]+ a payment: a W-4P stays until you change it\./.test(text), text.slice(0, 900));
     assert.ok(!/per paycheck on Ruth's W-4 \(/.test(text));
     // one payment left
     return viewText(p, T13);
   }).then((text) => {
-    assert.ok(/Ask for \$[\d,]+ more on the one payment left on Ruth's W-4P \(Step 4\(c\), "extra withholding"\); that clears it\./.test(text), text.slice(0, 700));
+    // (ug-g2: the same, for the one payment left)
+    assert.ok(/Ask Ruth's pension payer to take out \$[\d,]+ more per payment One payment is left this year\./.test(text), text.slice(0, 700));
+    assert.ok(/the extra goes in Step 4\(c\), "extra withholding": \$[\d,]+ for the one payment left this year\./.test(text), text);
     assert.equal(addJanuaryWords(27, 2026, undefined, true), "In January 2027, change the extra to about $27 a payment: a W-4P stays until you change it.");
     assert.equal(addJanuaryWords(0, 2026, undefined, true), "In January 2027, take the extra off again: a W-4P stays until you change it.");
     assert.equal(step3Words({ one: true, january: 1200 }, 2, { year: 2026, whose: "Ruth's", pension: true }), "About $1,200 in Step 3 of Ruth's new W-4P brings your pension payments up and the refund down, this year and next.");
@@ -718,13 +722,15 @@ const button30 = (root, label) => all30(root).find((e) => e.tagName === "BUTTON"
 test("gap #30 / opt C12: the answer, its sentence and one filled button first; Print what to write beside it; three quiet parts", () => {
   const s = page30(famOf(T13));
   const t = seen30(s.root);
-  assert.match(t, /^You would owe about \$[\d,]+ in April \(our estimate\) /);
+  // (ug-g2, p9-withholding-hero-wall: the thing to do as the headline, the year's figures in the first card, the rest under Make this exact)
+  assert.match(t, /^Ask Ana's work to take out \$[\d,]+ more per paycheck Three paychecks are left this year\. In January, lower it to about \$[\d,]+ a paycheck\. /);
   assert.deepEqual(filled30(s.root).map((e) => e.textContent.trim()), ["Get a new W-4 form ›"]);
   const pr = button30(s.root, "Print what to write");
   assert.ok(pr && /\bsecondary\b/.test(pr.className), "an outlined button");
-  assert.deepEqual(parts30(s.root).map((e) => [e.dataset.part, open30(e)]), [["numbers", false], ["paycheck", false], ["how", false]]);
+  assert.deepEqual(parts30(s.root).map((e) => [e.dataset.part, open30(e)]), [["exact", false], ["paycheck", false], ["how", false]]);
   assert.ok(t.includes("What a paycheck withholds not set yet"), t);
-  assert.ok(!t.includes("No more allowances") && !t.includes("Withheld by December"), "the working and the figures are one tap away");
+  assert.ok(t.includes("Taken out by December") && t.includes("Still to pay in April"), "the figures are in the first card");
+  assert.ok(!t.includes("No more allowances") && !t.includes("Step 4(c)") && !t.includes("Worked out from pay"), "the working and the form's steps are one tap away");
   assert.ok(!t.includes("What to write on your W-4"), "the sheet waits for the tap");
   // the tap draws the sheet under the answer: Ana's W-4, Step 4(c) the page's figure
   pr.click();
@@ -741,15 +747,18 @@ test("gap #30 / opt C12: the answer, its sentence and one filled button first; P
   // a W-4P on the hero for a pension
   const pn = page30(pensioner({ per: 100 }));
   assert.deepEqual(filled30(pn.root).map((e) => e.textContent.trim()), ["Get a new W-4P form ›"]);
-  assert.ok(seen30(pn.root).includes("The W-4P button opens the form on the IRS site: fill in the amount above, send it to whoever pays the pension, and the change starts with the next payment."));
+  // (ug-g2: the button's note waits under Make this exact)
+  assert.ok(!seen30(pn.root).includes("The W-4P button opens"));
+  assert.ok(seen30(part30(pn.root, "exact").querySelector(".fold-body")).includes("The W-4P button opens the form on the IRS site: fill in the amount above, send it to whoever pays the pension, and the change starts with the next payment."));
 });
 
 test("S11: after a save only the saved part changes: What a paycheck withholds after Save, and the green line names the new answer (R7)", () => {
   const openOf = (root) => Object.fromEntries(parts30(root).map((e) => [e.dataset.part, open30(e)]));
   const s = page30(famOf(T13));
   const before = openOf(s.root);
-  assert.deepEqual(before, { numbers: false, paycheck: false, how: false });
-  const head = seen30(s.root).match(/^You would owe about \$[\d,]+ in April \(our estimate\)/)[0];
+  // (ug-g2: the headline is the thing to do; the green line still names the April answer)
+  assert.deepEqual(before, { exact: false, paycheck: false, how: false });
+  const head = seen30(s.root).match(/^Ask Ana's work to take out \$[\d,]+ more per paycheck/)[0];
   const f = part30(s.root, "paycheck").querySelector("form");
   f.querySelector('[name="selfPer"]').value = "900";
   f.querySelector('[name="partnerPer"]').value = "700";

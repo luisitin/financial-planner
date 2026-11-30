@@ -75,6 +75,5 @@
   "taxes/capital-gains": {"plan":{"words":300,"figs":19,"boxes":4},"empty":{"words":260,"figs":19}},
   "taxes/estimated": {"plan":{"words":260,"figs":15}},
   "taxes/hsa-fsa": {"plan":{"boxes":4},"empty":{"words":130}},
-  "taxes/withholding": {"plan":{"words":190}},
   "transactions/statements": {"empty":{"words":130}}
 }
