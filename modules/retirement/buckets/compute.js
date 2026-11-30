@@ -48,3 +48,32 @@ export function compute(plan, params = {}) {
   if (!draws.length) warnings.push("The plan has no retirement years.");
   return { ready: true, missing: [], retireYear: firstYear, savings, cashYears, bondYears, draws: draws.slice(0, cashYears + bondYears + 2), buckets, impliedStocks, planStocks, short, bondRealRate, warnings };
 }
+
+/** Under this much in cash and bonds together (today's dollars), the page says "almost nothing" rather than sizing buckets. */
+export const SMALL_NEED = 10000;
+/** A withdrawal the page shows as $0 (it rounds money to the nearest $100). */
+const shownZero = (n) => Math.round(n / 100) === 0;
+
+/**
+ * answerOf(d) -> which sentence the page's first line is, and the figures it uses; d is compute()'s output, unchanged.
+ * Usability review 2026-11-26 (p7-buckets-zeros): a plan whose income covers its first years of retirement showed "$0" cash,
+ * "$0" bonds and ten rows of "$0". Pure and additive: it reads d and works out nothing compute() does not already hold.
+ *   kind  "not-ready" | "none" (no retirement years) | "short" (savings below the cash and bond buckets)
+ *         | "nothing" (every year it covers needs nothing from savings) | "small" (cash + bonds under SMALL_NEED) | "buckets"
+ *   years, from, to   the span (cash years + bond years) of withdrawals it covers
+ *   zeroYears         years in that span whose withdrawal shows as $0
+ *   need              cash + bonds (the bond years discounted, as the buckets hold them)
+ *   drawn             the span's withdrawals added up, undiscounted
+ */
+export function answerOf(d) {
+  if (!d?.ready) return { kind: "not-ready" };
+  const win = (d.draws ?? []).slice(0, d.cashYears + d.bondYears);
+  if (!win.length) return { kind: "none", years: 0, zeroYears: 0, need: 0, drawn: 0 };
+  const need = (d.buckets?.[0]?.amount ?? 0) + (d.buckets?.[1]?.amount ?? 0);
+  const zeroYears = win.filter((x) => shownZero(x.draw)).length;
+  const base = { years: win.length, from: win[0].year, to: win[win.length - 1].year, zeroYears, need, drawn: win.reduce((t, x) => t + x.draw, 0) };
+  if (d.short) return { kind: "short", ...base };
+  if (zeroYears === win.length) return { kind: "nothing", ...base };
+  if (need < SMALL_NEED) return { kind: "small", ...base };
+  return { kind: "buckets", ...base };
+}

@@ -9,6 +9,8 @@ The plan through `retirement/cash-flow` (today's dollars), `retirement.stocksRet
 ## Outputs
 `compute(plan, { today })` -> `{ ready, missing, retireYear, savings, cashYears, bondYears, draws: [{ year, age, draw }], buckets: [{ key, label, from, to, amount, share }], impliedStocks, planStocks, short, bondRealRate, warnings }`.
 
+`answerOf(d)` (pure, reads compute()'s output only) -> `{ kind, years, from, to, zeroYears, need, drawn }`: which first line the page says. `kind`: `not-ready`, `none` (no retirement years), `short` (savings below cash + bonds), `nothing` (every year of the cash and bond span shows a $0 withdrawal), `small` (cash + bonds under `SMALL_NEED` = $10,000, today's dollars), `buckets`. `need` = cash + bonds; `drawn` = the span's withdrawals added up, undiscounted; a withdrawal counts as zero when it rounds to $0 at the page's nearest $100.
+
 ## Formulas
 - Withdrawal each retirement year = spending + tax - guaranteed income (Social Security, pensions, a partner's pay), floored at 0.
 - Savings at retirement = the plan's total at the end of the year before the first retirement year.
@@ -36,3 +38,25 @@ While the plan lacks a person, an account or a spending figure, the page shows t
 "Add what you'll spend ›"), and the checklist "Who lives here", "What you own", "What you spend" with the done lines
 ticked and the others links (the first one highlighted; with one thing left no checklist, only "2 of 3 done" and its
 button: c3 fix P15). The old list of what is missing is not drawn beside it.
+
+## The answer first (usability review 2026-11-26, p7-buckets-zeros)
+
+A plan whose income covers its first years of retirement showed "$0" cash, "$0" bonds and ten rows of "$0" under
+"When you retire (2030): $602,700". Now the hero's line is the answer, one written sentence per `answerOf` kind
+(`answerWords` in view.js):
+- buckets: "Keep about $133,200 in cash for 2055 and 2056 and $248,700 in bonds for 2057 to 2064, so a fall in stocks never makes you sell low; the other $851,800 can stay in stocks."
+- small: "What comes in each year (Social Security, pensions, any pay) covers almost all your spending from 2030 to 2039, so you need almost nothing in cash or bonds: about $5,500 in all."
+- nothing: "... covers all your spending from 2026 to 2035, so you need nothing in cash or bonds for now: your savings can stay invested."
+- short: "By 2055 your plan has about $X saved, less than the $Y the next 10 years of withdrawals need in cash and bonds: keep fewer years in each, or retire later." (its warning is not repeated)
+- none: "Your plan has no years of retirement, so there is nothing to put in cash or bonds yet. ..." with "Will the money last? ›".
+- nothing saved for retirement (projection `retirementUnknown`): the shared "we can't say yet" hero with "Add what you own ›", no buckets.
+- not ready: the purpose line and the shared checklist (`../needs.js`).
+
+A bucket of $0 says "none needed" (stocks: "none left"), never "$0 0%"; the card title drops the savings figure when it
+is $0. The share line reads "Your plan assumes 50% of your savings in stocks in retirement; these buckets would leave 99%
+there." with a reason. The withdrawals moved into "How this is worked out" (core/ui/more.js; status "2 years need money"
+or "none needed"): only the years with money are listed, then "The other 8 years need nothing from savings: ...", then
+how the strategy works. The years setting is the part "Set my own numbers" (status "2 in cash, 8 bonds"), drawn by the
+helper instead of a hand-written fold. The title "10 years of withdrawals" the review asked for is not in the first-view
+check's vocabulary (qa/first-view-lib.mjs S4), so the part keeps the fixed title and its status says what it holds.
+Tests: `module.test.mjs` (answerOf, S11), `tests/uh-h2-buckets.test.mjs`.
