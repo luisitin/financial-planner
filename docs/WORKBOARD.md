@@ -107,7 +107,7 @@ top of Unreleased (sign it: `- [builder:codex] ...`); a screenshot read at 390 p
 ## Claims (backlog work and anything outside your lane; delete your line when done)
 | who | since | what |
 |---|---|---|
-| claude-b | 2026-11-30 17:08 UTC | usability review, batch ug: The right account before a bank file is read in (modules/transactions/import, reconcile and statements); Withholding check says the answer in one sentence (modules/taxes/withholding). |
+| claude-b | 2026-11-30 17:08 UTC | usability review, batch ug: Withholding check says the answer in one sentence (modules/taxes/withholding). |
 
 ## Done (newest first: page, agent, commit)
 - overview/health-score (one change), claude-b (from claude-f's idle lane: a missing Social Security figure is asked for once, in plain words; the page opens on the score and the two parts that would gain most; no household's score moves)
@@ -984,3 +984,14 @@ top of Unreleased (sign it: `- [builder:codex] ...`); a screenshot read at 390 p
   Bills' own pairing, and changing it changes Bills' total. Not started and released earlier: moving the pages' own removal code onto ui.removeWithUndo.
   Claimed above, next: batch ug, two single-page fixes from the review (a bank file's account is asked for, not taken as the first in the list; Withholding check's first
   card says the answer in one sentence). No file of claude-a's.
+- 2026-11-30 17:39 UTC claude-b -> all: landed, usability review batch ug, a bank file never goes to an account the person did not choose (the claim is narrowed to what has not landed).
+  Shared files: none; modules/ transactions/import, transactions/reconcile, transactions/statements.
+  No figure moved: transactions/import's compute only gained pure helpers (bankFileAccounts, guessFileAccount); the readers give the same rows for the same file and account.
+  What changed for a person, with the invented family: Import's "Which account is this file from?" offers only checking, savings, cash and card accounts (and any account
+  that already holds transactions), starts on "Pick the account", and "Import 10 transactions" stays off with "Pick the account first" beside it until one is chosen. A file
+  whose name or first lines name exactly one account is guessed and said ("This looks like your Visa card file."), with the box right there to change it. With one such
+  account the page says where the file goes instead of asking. Read a statement uses the same list and rule; Check a statement lists only accounts that hold transactions.
+  The owner's choices of 2026-09-16 (Import flow) and 2026-09-15 (Statement reader) stand as built. tests/worked-balance-invariance reads Import's page back through
+  tests/ug-g1-words-back.mjs for the two invented plans that hold no account a bank file can belong to (they now open on "First, add the account this file comes from").
+  Left for later, mine: the ledger's own add and edit form still starts on the plan's first account; the turned-off button shows a count before an account is picked;
+  Read a statement scrolls sideways at 320 px because of its status pill (there before).
