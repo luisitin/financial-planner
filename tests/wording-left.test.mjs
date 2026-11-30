@@ -142,7 +142,10 @@ test("w010, p061: years in each bracket and 'until Ana would be about 97'", asyn
   assert.ok(src.includes(" in the ${fmt.pct(x.rate, 0)} bracket`"));
   const lg = await text("retirement/longevity");
   // the advice is a button now, and People a button beside it (stress test 2026-11-11, RC-6)
-  assert.match(lg, /until Ana would be about \d+( \(\d{4}\))?\. Your plan runs to \d{4} now\. Plan to \d{4} instead of \d{4} Change ages on People ›/);
+  // (usability batch uf, track f3: the age and year said once in the first sentence, the plan's end once under it)
+  // (uf-f3 fix P8: the plan's end says how far it is from that year, and the button that follows the advice stands right under it)
+  assert.match(lg, /until Ana would be about \d+, in \d{4}: by then the chance that either of you is still alive is 1 in 10 or less\. Your plan runs to \d{4} now(, \d+ years? (short of|past) that)?\. Plan to \d{4} instead of \d{4} From the Social/);
+  assert.match(lg, /as long as the longer life\. Change ages on People ›/);
 });
 
 test("w035, w017, m005, m007: sentences with a clause that reads on its own", () => {

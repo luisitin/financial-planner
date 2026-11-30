@@ -64,3 +64,17 @@ Review 2026-11-06 (round 7): the suggestion ("(your age)"), the couple card ("At
   income is not counted into an age nobody suggested). The button writes `household.people[].lifeExpectancy`, the People page's box;
   "Change ages on People ›" beside it.
 - One adult has its own "Change the age on People ›" button beside the suggestion (a review of the above).
+
+## One true sentence first (usability batch uf, track f3, 2026-11-30)
+p7-longevity-contradict: "about 100 (Ruth's age)" read as Ruth's own 1 in 10 age (96), and each card said "the plan runs to"
+a different age. The lede is now `planWords(d, plan, today)` (view.js), from compute()'s figures (unchanged): a couple "Plan
+for the money to last until Ruth would be about 100, in 2054: by then the chance that either of you is still alive is 1 in
+10 or less."; one adult "Plan to about 95, in 2097: by then the chance of still being alive is 1 in 10 or less." The plan's
+end is said once under it, with how far it is from that year ("Your plan runs to 2062 now, 2 years short of that.": the
+latest year an adult's Plan to age ends it; "past that" when it runs longer), and the one tap that follows the advice
+("Plan to 2064 instead of 2062", filled) stands right under it in the first card (fix P8: it sat three screens down,
+outlined, after the cards); "Change ages on People ›" stays at the bottom. The cards' "1 in 10 reach" tile has no caption
+(fix P14: "one in ten live this long" repeated its label), and the source line says "pick your health below" only when a
+person is listed. compute()'s `suggestion` string is no longer drawn.
+Tests: tests/uf-f3-sentences.test.mjs (the age, year and chance against compute for every invented household; the button
+in the first card, filled, and the gap's words against compute).
