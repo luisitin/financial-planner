@@ -300,7 +300,7 @@ export function doneWords(r, s, money, netWorth) {
   return `${r.name} is one figure now: ${money(r.sum)}${owed(s)}, in place of ${r.names.length} accounts.${stay} Your net worth is still ${money(netWorth)}.`;
 }
 /** The green line after Item by item (short, for a phone: review 2026-11-16 P4). */
-export const itemizeWords = (r) => `${r.name} is item by item now. List each one: tap Edit on its line to rename it, then + Add another account.`;
+export const itemizeWords = (r) => `${r.name} is item by item now. List each one: tap its line to rename it, then + Add another account.`;
 /** The green line after Undo of a put-together (the rows back) or of Item by item (the figure back). */
 export const undoneWords = (r, money, netWorth) => (r.gone?.length ? `Put back: ${names(r.names)}. Your net worth is still ${money(netWorth)}.` : `Back as it was: ${r.name}. Your net worth is still ${money(netWorth)}.`);
 /** Said with "<name> added." when the add took a section off one figure. */

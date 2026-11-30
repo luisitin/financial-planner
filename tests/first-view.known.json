@@ -4,7 +4,6 @@
   "balance/assets": {"plan":{"boxes":10}},
   "balance/liabilities": {"plan":{"figs":24}},
   "balance/liquidity": {"plan":{"words":310,"figs":18,"boxes":2}},
-  "balance/net-worth": {"plan":{"figs":20}},
   "balance/update": {"plan":{"boxes":10}},
   "career/benefits": {"plan":{"words":470,"figs":27}},
   "career/equity": {"empty":{"words":120}},

@@ -244,11 +244,11 @@ const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
  *   "Your half of EUR 12,000 at $1.08: $6,480"    both
  *   a debt says "owed" after the whole ("EUR 9,000 owed at $1.08 = $9,720"); a whole worked back from a balance written in
  *   dollars somewhere else says "about" ("About EUR 12,000 at $1.08 = $12,960"); a currency with no rate on file:
- *   "In euros: no rate on file. Tap Edit to type one."
+ *   "In euros: no rate on file. Tap the account in the list to type one."
  */
 export function lineOf(w, money, plan) {
   if (!w) return null;
-  if (w.code && w.rate === null) return `In ${currencyName(w.code)}: no rate on file. Tap Edit to type one.`;
+  if (w.code && w.rate === null) return `In ${currencyName(w.code)}: no rate on file. Tap the account in the list to type one.`;
   const whole = `${w.typed ? "" : "about "}${w.code ? ownMoney(w.code, w.full) : money(w.full)}${w.debt ? " owed" : ""}`;
   const at = w.code ? ` at ${rateMoney(w.rate, plan)}` : "";
   if (w.share < 1) return `Your ${shareWords(w.share)} of ${whole}${at}: ${money(w.balance)}`;
@@ -309,4 +309,4 @@ export const TRUST_WORDS = "That fits a living trust you can change: for taxes i
 export const trustCounted = (names = []) => `Counted in what you own${jointWords(names) ? `, ${jointWords(names)}` : ""}.`;
 /** What converting does not cover (said in "How this is worked out"). */
 export const NOT_COVERED = "Bank lines and investments in these accounts still count as dollars. A rate that moves is not counted as a gain or a loss.";
-export const CHANGE_RATE = "To change a rate, tap Edit on one of its accounts, or type it on Update all balances: every account in that currency moves with it in one save, and you can undo it.";
+export const CHANGE_RATE = "To change a rate, tap one of its accounts in the list, or type it on Update all balances: every account in that currency moves with it in one save, and you can undo it.";
