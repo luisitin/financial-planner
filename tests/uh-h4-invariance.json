@@ -1,0 +1,246 @@
+{
+ "note": "digests of career/side-income compute() before finding p5-side-income-open-12 (commit 94c4294); tests/uh-h4-side-income.test.mjs says how to write them again",
+ "today": "2026-11-26",
+ "plans": {
+  "fixture card-gap-plan.mjs:cardGapPlan": {
+   "asIs": "5nW1OiE8vxLthmCJg1HDNl",
+   "typed": "oC5vhUHY-ozzRVyqMTlICs",
+   "same": "uiXZMaPiUwZDnnzaOWfxgH"
+  },
+  "fixture debt-plan.mjs:debtPlan": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "fixture family-plan.mjs:familyPlan": {
+   "asIs": "5nW1OiE8vxLthmCJg1HDNl",
+   "typed": "oC5vhUHY-ozzRVyqMTlICs",
+   "same": "uiXZMaPiUwZDnnzaOWfxgH"
+  },
+  "fixture guessed-plan.mjs:guessedPlan": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "fixture held-plan.mjs:heldPlan": {
+   "asIs": "5nW1OiE8vxLthmCJg1HDNl",
+   "typed": "oC5vhUHY-ozzRVyqMTlICs",
+   "same": "uiXZMaPiUwZDnnzaOWfxgH"
+  },
+  "fixture investments-plan.mjs:investmentsPlan": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "fixture renter-debt-plan.mjs:renterDebtPlan": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "fixture renter-debt-plan.mjs:renterPayingExtraPlan": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "fixture retired-couple-plan.mjs:retiredCouplePlan": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "fixture retirement-plan.mjs:retirementPlan": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "fixture sample-plan.mjs:samplePlan": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "fixture tax-plan.mjs:taxPlan": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "fixture widow-plan.mjs:widowPlan": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "01-single-adult/base": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "02-couple-no-kids/base": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "03-single-parent/base": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "04-two-parents/base": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "05-stay-at-home-parent/base": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "06-blended-family/base": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "07-multigenerational/base": {
+   "asIs": "yiF00LsjnnU7VFz7Ip3Ih_",
+   "typed": "nsgJAsU0HGyUX4NdqLFYNt",
+   "same": "Y9-A1lktj_8vKHU9Ahw25l"
+  },
+  "08-retired/base": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "09-near-retirement/base": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "10-student-and-starter/base": {
+   "asIs": "LPWOHzCsDxV1Ju5t1MuApN",
+   "typed": "dXIJXBHIYJlqmwNTWllNBE",
+   "same": "QbUoieStCxxujv9QEWINUI"
+  },
+  "11-self-employed/base": {
+   "asIs": "2H2LZvDB_1jIaIglRlPqSn",
+   "typed": "aWiBdl57I2X55HdXjIR5Gd",
+   "same": "CEI_dfcmeHm67qWFWX-hFS"
+  },
+  "12-high-net-worth/base": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "13-in-crisis/base": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "14-unusual-structures/base": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "phone casey": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "phone danaLee": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "phone jamie": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "phone morgan": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "phone robin": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "round8 earlyRetireePlan": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "round8 equityPlan": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "round8 firstRmdPlan": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "round8 freelancerPlan": {
+   "asIs": "RLToilPfvWgIm9H-mZd9id",
+   "typed": "71WBSPU7_ljeZYpwtyx_C5",
+   "same": "QXiuzWAw646G_4HoytnItC"
+  },
+  "round8 highFreelancerPlan": {
+   "asIs": "2WAEIV-_Io-copICeKJeO5",
+   "typed": "HFsK7NGCq67usf8MvEmB-V",
+   "same": "u49LOQVcE9a7g5Ey1cl2rK"
+  },
+  "round8 landlordBusinessPlan": {
+   "asIs": "8ScZSRx8FS21e1hZTLUPth",
+   "typed": "dXwcWNNVDZshQaztVymvNB",
+   "same": "5YYj7gqy1OO_FO1f_tJ1PI"
+  },
+  "round8 landlordPlan": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "round8 parentLoanPlan": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "round8 stockAndBusinessPlan": {
+   "asIs": "TA3QjaMnOSMVQLLqegysgx",
+   "typed": "rGTO-OrrcoJWrVsaOZKDFP",
+   "same": "M30YWDbVJKpYUFkStHeHCt"
+  },
+  "round8 studentLoanPlan": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "round8 widowPlan": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "persona sam": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "persona jordan": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "persona patLee": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "persona ruth": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  },
+  "empty plan": {
+   "asIs": "vzwJtufbaJ-L82X9ZAQF7H",
+   "typed": "vzwJtufbaJ-L82X9ZAQF7H",
+   "same": "vzwJtufbaJ-L82X9ZAQF7H"
+  }
+ }
+}

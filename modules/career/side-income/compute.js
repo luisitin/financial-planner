@@ -129,3 +129,15 @@ export function saveMonths(draft, item, months) {
   const old = draft.whatIfs.sideIncome[key]?.months ?? {};
   draft.whatIfs.sideIncome[key] = { ...(draft.whatIfs.sideIncome[key] ?? {}), months: { ...old, ...months } };
 }
+
+/**
+ * sameEachMonth(months, amount): the quick way's months ("About the same each month", one usual month): `amount` in every
+ * one of `months` ({ "YYYY-MM": amount }), for saveMonths. With twelve equal months the month to count on, the average,
+ * the lowest and the highest are all that amount, the cushion is 0, and every figure is worked exactly as from twelve
+ * months typed one by one (usability review 2026-11-26, p5-side-income-open-12). A blank or negative amount gives {}.
+ */
+export function sameEachMonth(months, amount) {
+  const v = num(amount);
+  if (v === null || v < 0) return {};
+  return Object.fromEntries(months.map((m) => [m, v]));
+}

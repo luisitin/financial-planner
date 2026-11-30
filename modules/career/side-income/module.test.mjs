@@ -296,17 +296,15 @@ test("S11: with no month typed the twelve boxes are one shut row; a Save keeps i
   assert.deepEqual(page.open(), { "months-i-side": false, forms: false }, "nothing typed: the twelve boxes wait one tap away");
   assert.equal(page.text(page.part("months-i-side").querySelector("summary")), "The last 12 months none typed ›");
   assert.equal(page.part("months-i-side").dataset.kind, "own");
-  assert.ok(page.text().includes(`The Income page counts ${fmt.money(600, "USD")} a month. Type what came in each of the last 12 months (your bank or the app that pays you shows it) to see how much a month you can safely count on.`));
-  // (a2-P8) the page's one job is a filled button, which opens the row; the hero does not say it a second time
-  const ask = page.root.all().find((e) => e.tagName === "BUTTON" && page.text(e) === "Type the last 12 months");
-  assert.ok(ask, "a button says the way on");
-  assert.ok(!(ask.className ?? "").split(" ").includes("secondary"), "filled: the one filled button on the screen");
-  assert.equal(page.root.all().filter((e) => e.tagName === "BUTTON" && !(e.className ?? "").split(" ").some((c) => ["secondary", "chip", "link"].includes(c)) && !e.closest?.("details:not([open])") && e.getAttribute?.("type") !== "submit").length, 1);
+  // (p5-side-income-open-12: the card asks how it comes in; the quick way's Save is the one filled button, "Up and down" shows
+  // "Type each month", which opens the row; it replaced "Type the last 12 months")
+  assert.ok(page.text().includes(`The Income page counts ${fmt.money(600, "USD")} a month. How does it come in?`));
+  assert.equal(page.root.all().filter((e) => e.tagName === "BUTTON" && !(e.className ?? "").split(" ").some((c) => ["secondary", "chip", "link"].includes(c)) && !page.part("months-i-side").all().includes(e)).length, 1, "the quick way's Save; the row's own Save waits in the shut row");
   assert.ok(!page.text(page.root.all().find((e) => (e.className ?? "").includes("hero"))).includes("type the last 12"), "the hero says it no more");
+  page.root.all().find((e) => e.tagName === "BUTTON" && e.dataset?.shape === "varies").dispatch("click");
+  const ask = page.root.all().find((e) => e.tagName === "BUTTON" && page.text(e) === "Type each month");
   ask.click?.() ?? ask.dispatch?.("click");
   assert.equal(page.part("months-i-side").open, true, "the button opens the row");
-  page.part("months-i-side").dispatch?.("toggle");
-  assert.equal(ask.closest(".row").style.display, "none", "once the row is open its own Save is the one filled button");
   page.draw();
   // the tile is one: the share; the year's tax is one plain sentence under it
   const d = compute(page.plan(), { today: TODAY });
@@ -327,7 +325,7 @@ test("S11: with no month typed the twelve boxes are one shut row; a Save keeps i
   // a later visit with two months on file: open, the answer waits on these boxes
   const again = await livePage(page.plan());
   assert.equal(again.open()["months-i-side"], true);
-  assert.equal(again.text(again.part("months-i-side").querySelector("summary")), "The last 12 months 2 typed ›");
+  assert.equal(again.text(again.part("months-i-side").querySelector("summary")), "The last 12 months 2 months typed ›");   // p5-side-income-open-12: "N months typed"
   // twelve months on file: there is an answer, the row is shut, the forms row did not move
   const full = await livePage(withMonths(VALS));
   assert.deepEqual(full.open(), { "months-i-side": false, forms: false });

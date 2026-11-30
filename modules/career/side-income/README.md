@@ -13,7 +13,7 @@
   typed months at its months' average (the share to set aside); and whether the whole return needs quarterly payments,
   what is behind and the next one (`taxes/estimated`: `needsEstimates`, `overdue`, `nextDue`, `harbour`), worked on the
   plan itself, as the Quarterly payments page works it (round 8, freelancer-2).
-- Writes `whatIfs.sideIncome`; "Count on ..." saves `income[].countOn` (the careful figure); the Income page's amount stays.
+- Writes `whatIfs.sideIncome` (the twelve boxes, or the quick way's usual month in each of them: `sameEachMonth`); "Count on ..." saves `income[].countOn` (the careful figure); the Income page's amount stays.
 
 ## Outputs
 `compute(plan, { today })` -> `{ ready, year, months, items: [{ id, name, personName, monthly, period, typedMonths, stats, enough, countOn, gap, below }], setAside: { rate, yearly, quarter, federal, state, stateKnown, stateAverage, onAverage } | null, estimates: { needed, nextDue, overdue, harbour }, rules, notes }`;
@@ -118,3 +118,30 @@ Test: `module.test.mjs` ("one record for both halves").
 - **Forms and records** is a reading part (kind `more`, a card of its own, pinned title); its status is "2026 rules",
   or "2026 rules (latest)" when the tables are a year behind (the old "2026 rules, the latest known" was 28 characters).
 - Tests: `module.test.mjs` "S11: ...".
+
+## The answer first, a quick way before the twelve boxes (usability review 2026-11-26, p5-side-income-open-12)
+- **The answer first.** Once a side income has at least `MIN_MONTHS` months typed, the page's first line is the month to
+  plan with in plain words, "Count on $600 a month." (the sum of the answered side incomes' `countOn`, " from your side
+  income" or their names when there are several), then one sentence of why: "Pay that jumps around is safer to plan at a
+  low month. At least that came in during 12 of the 12 months typed." When more than 1 month in 4 brought nothing it says
+  "Do not count on it every month." With one side income its card no longer repeats the "Count on" tile (the hero says it);
+  the Average tile, the bars, the "Count on $X a month" button and the buffer sentence stay.
+- **Nothing typed.** The hero says what to do first in one sentence ("Say below how your side income comes in, and this
+  page works out how much a month your plan can safely count on."), never zeros. The card asks "How does it come in?" with
+  two chips, "About the same each month" (chosen to start) and "Up and down", and one box, "A usual month", with its Save
+  "Use it for each month" (the one filled button; a second side income's is outlined).
+- **What that Save writes:** the usual month in each of the last twelve months, `sameEachMonth(months, amount)` through
+  `saveMonths`, exactly what "Save the months" writes when all twelve boxes are typed alike. No new field in the plan.
+  Twelve equal months give count on = average = lowest = highest = that amount and a buffer of 0, worked by the same
+  `compute()`. The green line, in the card: "Weekend photography: $600 put in each of the last 12 months. Change any month
+  under "The last 12 months"." with Undo (`ui.undoable`: one change, taken back exactly; then "...: back as it was, no
+  month typed.").
+- **"Up and down"** asks for the months themselves, since only they show how low a month gets: "Pay that jumps around is
+  safer to plan at a low month, and only the months show how low: type what came in each month you know, at least 3." with
+  an outlined "Type each month" that opens the twelve boxes and puts the cursor in the first. It replaced the filled
+  "Type the last 12 months". A chip changes nothing in the plan (`shapes`, for the visit only).
+- **The twelve boxes** stay one part, "The last 12 months", whose status now says "none typed" or "N months typed" (was
+  "N typed"). Its title stays the pinned one (qa/first-view-lib.mjs PINNED_TITLES, outside this folder).
+- Tests: `tests/uh-h4-side-income.test.mjs` (the digests of `compute()` over every invented household as it is, with
+  uneven months and with the quick way's months, written from commit 94c4294; `sameEachMonth`; the first view; the quick
+  way's Save, line and Undo; chips and the part write nothing), and `module.test.mjs` S11.
