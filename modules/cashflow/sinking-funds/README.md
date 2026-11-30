@@ -139,3 +139,15 @@ One meaning of "bills" on the Cash flow pages: "regular bills" is the figure on 
 the lines marked "I must pay this" on Expenses. The lines here are "costs" (a gift or a trip is not a bill): "Tap a cost
 that comes yearly ...", "Change it on Expenses", "Each cost that comes every three months ...". "The bill due March" still
 names one payment that falls due.
+
+## Add one here (ue-e2 item 10, p2-sinking-add-handoff, 2026-11-30)
+The empty page holds its own add form (card "Add an irregular cost"): What is it; How much each time; How often as chips
+(Once a year · Every three months · One time, over the form's select; the chips sit in a plain `div.field`, never inside a
+`<label>`, where a tap beside them pressed "Once a year": e2-P2); When is it due next (needed for a one-time cost: the form
+says so and keeps what was typed). The date is a one-time cost's `startDate` (spread over the months until then) and a
+yearly or quarterly cost's `nextDue` (e2-G1: as `startDate`, Expenses read it as "starts" and left the cost out of every
+total until that day). "Add it" writes one line to `plan.expenses` (costFrom: the kind guessed from the name with
+Expenses' guessCategory, not a must-pay bill, rises with prices), the same row the Expenses form saves, and says
+"Added Car insurance: $1,200 once a year, $100 a month to set aside." with Undo. With costs on the list the form folds
+behind an outlined "+ Add another irregular cost". Nothing is handed off to Expenses any more; "Change these on Expenses"
+stays for the details Expenses holds.

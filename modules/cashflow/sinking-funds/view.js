@@ -3,6 +3,7 @@
 // it (gap #12), and its next due date; its line then says whether that is on track or how much short by the due date.
 import { compute, nextDueOn, CYCLE } from "./compute.js";
 import { parts, rest } from "../../../core/ui/more.js";
+import { selectChips, guessCategory } from "../expenses/short-form.js";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 // scoped to this page: the right-hand column, the amber words of a short bill, and a row's form or green line taking the
@@ -16,6 +17,58 @@ const RIGHT = "Right column: what to put aside each month. One-time costs are sp
 let pending = null;
 // The bill whose form is open under its line ({ key, li, close, release }); one at a time.
 let opened = null;
+// what the add form here just did: { text, undo, undone } (said once, on the next draw, with its Undo)
+let added = null;
+export const ONCE_NEEDS_DATE = "A one-time cost needs the day it is due: add the date, then Add it.";
+
+/** How often, as the add form offers it (chips over the form's select): the three ways a cost is irregular. */
+export const ADD_PERIODS = Object.freeze([["annual", "Once a year"], ["quarterly", "Every three months"], ["once", "One time"]]);
+/** The chosen chip in the light tint of Expenses' own form, not solid accent (e2-P11): one look for one control. */
+const CHIP_TINT = ".sf-root .chips .chip.on { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); }";
+/** The green line after an add: "Added Car insurance: $1,200 once a year, $100 a month to set aside." */
+export function addedWords(e, monthly, money) {
+  return `Added ${e.name}: ${money(e.amount)} ${periodWord[e.period] ?? e.period}${monthly > 0.5 ? `, ${money(monthly)} a month to set aside` : ""}.`;
+}
+/** The expense row the add form writes (the same shape the Expenses form saves; not a must-pay bill unless marked there). */
+export function costFrom(v, id) {
+  const name = String(v.name ?? "").trim();
+  return { id, name, category: guessCategory(name) ?? "other", amount: Number(v.amount) || 0, period: ADD_PERIODS.some(([k]) => k === v.period) ? v.period : "annual", inflates: true, essential: false, ...dueOf(v) };
+}
+/** Where the form's "When is it due next" goes (e2-G1): a one-time cost's day is its startDate (it is spread over the months
+ * until then); a yearly or quarterly cost's is nextDue, read here as its next due date and by Expenses as no start at all, so
+ * Expenses, Budget and Bills count it from today (as startDate, Expenses read it as "starts" and left it out until then). */
+const dueOf = (v) => (!v.startDate ? {} : v.period === "once" ? { startDate: v.startDate } : { nextDue: v.startDate });
+
+/**
+ * The add form, here on this page (p2-sinking-add-handoff: the button used to drop the person on Expenses with no way back):
+ * What is it; How much each time; How often as chips; When is it due. Saved to plan.expenses, where Expenses shows it too.
+ */
+function addForm(ctx, { onCancel = null } = {}) {
+  const { ui, fmt, store } = ctx;
+  const money = (n) => fmt.money(n, ctx.plan.meta.currency);
+  const fields = [
+    { key: "name", label: "What is it", required: true, placeholder: "Car insurance, birthdays" },
+    { key: "amount", label: "How much each time", type: "money", min: 0, required: true },
+    { key: "period", label: "How often", type: "select", options: ADD_PERIODS.map(([value, label]) => ({ value, label })) },
+    { key: "startDate", label: "When is it due next", type: "date", help: "Leave it blank if you do not know yet; a one-time cost needs it." },
+  ];
+  const f = ui.form(fields, { period: "annual" }, (v) => {
+    const e = costFrom(v, ui.uid());
+    if (!e.name || !(e.amount > 0)) return false;
+    // a one-time cost is spread over the months until its date: without one it cannot be counted (said in the form, kept typed)
+    if (e.period === "once" && !e.startDate) { f.querySelector?.(".sf-ask")?.remove?.(); f.append(ui.h("div", { class: "sf-ask" }, ui.notice("error", ONCE_NEEDS_DATE))); return false; }
+    const after = compute({ ...ctx.plan, expenses: [...(ctx.plan.expenses ?? []), e] }, { today: fmt.today() }).funds.find((x) => x.expenseId === e.id);
+    const undo = ui.undoable(store, (d) => { d.expenses = [...(d.expenses ?? []), e]; });
+    added = { text: addedWords(e, after?.monthly ?? 0, money), undo, undone: `${e.name} is off the list again.` };
+  }, { submitLabel: "Add it", ...(onCancel ? { onCancel } : {}) });
+  const chips = selectChips(ui, f, "period", ADD_PERIODS, "How often");
+  // the chips are not inside a <label> (e2-P2): a tap anywhere in a label presses its first button, so a tap beside "One time"
+  // or on the words "How often" chose "Once a year" without a word; each chip is also named by its own words only
+  const lab = chips?.parentNode;
+  if (lab?.tagName?.toLowerCase() === "label") { const box = ui.h("div", { class: "field" }); box.append(...[...lab.childNodes]); lab.replaceWith(box); }
+  f.append(ui.h("style", {}, CHIP_TINT));
+  return f;
+}
 
 /** When a due date falls, in calendar months from today: { in: "in March" | "this month" | "in March 2028", by, month, cm }. */
 export function whenWords(due, today) {
@@ -136,6 +189,8 @@ export function render(root, ctx) {
   const today = fmt.today();
   const d = compute(plan, { today });
   const saved = pending; pending = null;
+  const was = added; added = null;
+  const addLine = was ? ui.notice("ok", was.text, was.undo ? { undo: was.undo, undone: (r) => { added = { text: ui.undoneWords(r, was.undone) }; } } : {}) : null;
   opened = null;   // a new draw: any form under a line went with the old one
   const wrap = ui.h("div", { class: "sf-root" }, ui.h("style", {}, STYLE));
   root.append(wrap);
@@ -143,9 +198,10 @@ export function render(root, ctx) {
   if (!d.hasData) {
     wrap.append(ui.h("section", { class: "card accent hero" },
       ui.h("h1", {}, "Irregular expenses"),
-      ui.h("p", { class: "lede" }, "The costs that do not come every month: yearly insurance, quarterly taxes, gifts, the summer trip, a repair with a date. Each becomes a monthly amount to set aside so the money is there when the bill lands."),
-      ui.h("p", { class: "muted small" }, "Add them on the Expenses page with \"every three months\", \"once a year\" or \"one time only\" and a date. Yearly payments found in your transactions show up here on their own."),
-      ui.row(ui.h("a", { class: "btn", href: "#/cashflow/expenses" }, "Add an irregular expense"))));
+      ui.h("p", { class: "lede" }, "The costs that do not come every month: yearly insurance, quarterly taxes, gifts, the summer trip. Each becomes a monthly amount to set aside, so the money is there when it lands."),
+      ui.h("p", { class: "muted small" }, "Yearly payments your bank shows come in here on their own.")));
+    // the add form right here, open (nothing on the list yet); it saves to Expenses too (p2-sinking-add-handoff)
+    wrap.append(ui.card("Add an irregular cost", addLine, addForm(ctx)));
     return;
   }
   const trackable = (f) => f.source === "typed" && !!f.expenseId && !!CYCLE[f.period];
@@ -211,14 +267,17 @@ export function render(root, ctx) {
   };
   const followed = d.funds.filter((f) => f.aside);
   const anyTrackable = d.funds.some(trackable);
-  wrap.append(ui.card("Every irregular cost",
+  const addHost = ui.h("div", {});
+  const addBtn = ui.button("+ Add another irregular cost", () => { addBtn.style.display = "none"; addHost.replaceChildren(addForm(ctx, { onCancel: () => { addHost.replaceChildren(); addBtn.style.display = ""; } })); addHost.querySelector?.("input")?.focus?.(); }, { class: "secondary" });
+  wrap.append(ui.card("Every irregular cost", addLine,
     ...rest(ctx, { id: "costs", items: d.funds, row: costRow, noun: "irregular costs", one: "irregular cost", list: "page-list",
       keep: (f) => f.aside?.state === "short" || f.aside?.state === "stale" || (savedIn === "all" && f.key === saved.key) }),
     saved && !d.funds.some((f) => f.key === saved.key) ? ui.notice("ok", "Saved.") : null,
     // nothing followed yet: today's line about the right-hand figure, in place; it moves into the working once there is one
     !followed.length ? ui.h("p", { class: "muted small" }, RIGHT) : null,
     anyTrackable && !followed.length ? ui.h("p", { class: "muted small" }, "Tap a cost that comes yearly or every three months to note what is already set aside for it.") : null,
-    ui.row(ui.h("a", { class: "btn secondary", href: "#/cashflow/expenses" }, "Change these on Expenses")),
+    addHost,
+    ui.row(addBtn, ui.h("a", { class: "btn secondary", href: "#/cashflow/expenses" }, "Change these on Expenses")),
   ));
 
   // How this is worked out, once a bill is followed (before that the page is today's, critic 4): the right-hand figure, each

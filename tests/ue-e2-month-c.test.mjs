@@ -41,3 +41,32 @@ test("Subscriptions (10c): the headline is a sentence; no 'typed' pill; found ro
   assert.ok(quiet.length >= 1 && quiet.every((b) => !/\bbtn\b|secondary/.test(b.className || "")), "a text-weight button, not an outlined one");
   assert.ok(t.includes("Change Spotify on Expenses"), "names the one typed line");
 });
+
+// ---------------------------------------------------------------- 10d. Irregular expenses: add one here, not on Expenses
+test("Irregular expenses (10d): the empty page holds its own add form (chips for how often); Add it writes one expense and says what it set aside, with Undo", async () => {
+  const { costFrom, addedWords, ADD_PERIODS } = await import("../modules/cashflow/sinking-funds/view.js");
+  assert.deepEqual(ADD_PERIODS.map(([, l]) => l), ["Once a year", "Every three months", "One time"]);
+  assert.deepEqual(costFrom({ name: " Car insurance ", amount: "1200", period: "annual", startDate: "2027-03-01" }, "x1"),
+    { id: "x1", name: "Car insurance", category: "insurance", amount: 1200, period: "annual", inflates: true, essential: false, nextDue: "2027-03-01" });
+  const money = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
+  assert.equal(addedWords({ name: "Car insurance", amount: 1200, period: "annual" }, 100, money), "Added Car insurance: $1,200 once a year, $100 a month to set aside.");
+  const r = await renderPage(url("sinking-funds"), emptyPlan(), "2026-11-16");
+  const t = r.text();
+  assert.ok(!t.includes("transactions"), t);
+  const form = r.root.all().find((e) => e.tagName === "FORM");
+  assert.ok(form, "the form is on the page");
+  const chips = r.root.all().filter((e) => e.tagName === "BUTTON" && /\bchip\b/.test(e.className || "")).map((e) => textOf(e));
+  assert.deepEqual(chips, ["Once a year", "Every three months", "One time"]);
+  assert.ok(!r.root.all().some((e) => e.tagName === "A" && e.getAttribute("href") === "#/cashflow/expenses" && /\bbtn\b/.test(e.className || "") && !/secondary/.test(e.className)), "no filled hand-off to Expenses");
+  const box = (n) => form.all().find((e) => (e.tagName === "INPUT" || e.tagName === "SELECT") && e.getAttribute("name") === n);
+  box("name").value = "Car insurance"; box("amount").value = "1200"; box("period").value = "annual"; box("startDate").value = "2027-03-01";
+  form.dispatch("submit");
+  assert.equal(r.saved.length, 1, "one change");
+  const e = r.saved[0].expenses.at(-1);
+  assert.deepEqual({ name: e.name, amount: e.amount, period: e.period, nextDue: e.nextDue, startDate: e.startDate }, { name: "Car insurance", amount: 1200, period: "annual", nextDue: "2027-03-01", startDate: undefined });
+  const next = await renderPage(url("sinking-funds"), r.saved[0], "2026-11-16");
+  const n = next.text();
+  assert.match(n, /\} Set aside \$100 a month/);   // after the page's scoped style
+  assert.ok(n.includes("Added Car insurance: $1,200 once a year, $100 a month to set aside. Undo"), n);
+  assert.ok(n.includes("+ Add another irregular cost"), "with something on the list, the form folds behind an outlined button");
+});
