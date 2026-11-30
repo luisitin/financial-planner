@@ -143,3 +143,12 @@ test("item 4: an information box is quiet: no coloured edge, yet a box with a gr
   assert.equal(rule(".notice.warn")["border-color"], "var(--warn)");
   assert.equal(rule(".notice.error")["border-color"], "var(--bad)");
 });
+
+// ----------------------------------------------------------------------------------------------------------- item 5 (p1-24)
+test("item 5: a done step is grey with its green tick, never struck through", () => {
+  assert.doesNotMatch(css, /line-through/, "no strike-through anywhere in the shared look");
+  assert.equal(rule(".steps li.done .lbl").color, "var(--muted)");
+  const tick = rule(".steps li.done .num");
+  assert.equal(tick.color, "var(--ok)");
+  assert.equal(tick["border-color"], "var(--ok)");
+});

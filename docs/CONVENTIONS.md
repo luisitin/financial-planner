@@ -142,6 +142,8 @@ What every page gets from the kit's classes, so a page adds no look of its own f
   edge (it is still a box: it also answers a tap); green, amber and red
   keep their edges because they mean good, attention and bad. Three or more facts in a row belong in one fold ("What this
   assumes"), not in three boxes.
+- **Done is a green tick, not a line through.** A done step (`.steps li.done`) is grey beside its green tick; nothing is
+  struck through (a struck line reads as removed). A page's own list says done the same way.
 
 ## The ctx object
 | field | what |
