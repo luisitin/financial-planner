@@ -119,7 +119,8 @@ export function render(page, ctx) {
   const root = ui.h("div", { class: "lg-root" }, ui.h("style", {}, STYLE));
   page.append(root);
   const out = ui.h("div");
-  if (pending) { const n = ui.notice("ok", pending); out.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
+  // a removal carries its Undo and stays until the next change (p10-02); other lines go after 4 seconds
+  if (pending) { const said = pending; pending = null; const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said); out.append(n); if (!said.notice) setTimeout(() => n.remove(), 4000); }
   const host = ui.h("div");
   root.append(host);
   host.append(ui.notice("info", "Checking what your plan leaves..."));
@@ -182,10 +183,9 @@ export function render(page, ctx) {
       // changed has a note (nothing of the person's is hidden); opening it changes nothing
       formHost.append(...[ui.h("h2", {}, editing ? `Change ${editing.to}` : "Add someone"), fm,
       editing ? ui.h("p", { style: { marginTop: "12px" } }, ui.button(`Remove ${editing.to}`, () => {
-        if (!ui.confirm(`Remove ${editing.to}?`)) return;
+        // at once, with an Undo (p10-02): no browser pop-up
         const id = editing.id, name = editing.to; editing = null;
-        pending = `${name} removed.`;
-        store.update((p) => { p.estate.legacy.bequests = (p.estate.legacy.bequests ?? []).filter((x) => x.id !== id); });
+        pending = ui.removeWithUndo(store, (p) => { p.estate.legacy.bequests = (p.estate.legacy.bequests ?? []).filter((x) => x.id !== id); }, name);
       }, { class: "danger" })) : null].filter(Boolean));
     };
     drawForm();

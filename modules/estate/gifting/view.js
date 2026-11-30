@@ -27,7 +27,8 @@ export function render(page, ctx) {
   page.append(root);
   let editing = null;
   const out = ui.h("div");
-  if (pending) { const n = ui.notice("ok", pending); out.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
+  // a removal carries its Undo and stays until the next change (p10-02); other lines go after 4 seconds
+  if (pending) { const said = pending; pending = null; const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said); out.append(n); if (!said.notice) setTimeout(() => n.remove(), 4000); }
 
   const each = d.couple ? `each of you can give ${money(d.annualExclusion)} to as many people as you like (${money(d.annualExclusion * 2)} together)` : `you can give ${money(d.annualExclusion)} to as many people as you like`;
   root.append(ui.h("section", { class: d.count ? "card" : "card accent hero" },
@@ -88,10 +89,9 @@ export function render(page, ctx) {
       editing = null;
     }, { submitLabel: editing ? "Save changes" : "Add gift", resetAfter: !editing, onCancel: (editing || d.count) ? () => { editing = null; drawForm(false); } : null }),
     editing ? ui.h("p", { style: { marginTop: "12px" } }, ui.button("Remove this gift", () => {
-      if (!ui.confirm(`Remove the gift to ${editing.to}?`)) return;
-      const id = editing.id; editing = null;
-      pending = "Gift removed.";
-      store.update((p) => { p.estate.gifts = (p.estate.gifts ?? []).filter((x) => x.id !== id); });
+      // at once, with an Undo (p10-02): the green line names the gift
+      const id = editing.id, to = editing.to; editing = null;
+      pending = ui.removeWithUndo(store, (p) => { p.estate.gifts = (p.estate.gifts ?? []).filter((x) => x.id !== id); }, `The gift to ${to}`, { text: `The gift to ${to} removed.` });
     }, { class: "danger" })) : null].filter(Boolean));
   };
   drawForm();

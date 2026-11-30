@@ -207,3 +207,6 @@ card's link stays "Add what you own ›" beside "Once you start saving, add it a
 savings ›"): it is the one label every page gated by the same rule uses for the same link (Will the money last?, Goal seek,
 the twelve retirement pages, the Retirement report), and Net worth is where savings are added, so a second label for the same
 step on one page would make it read two ways.
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+Remove goes at once (no pop-up): "Cy removed." with one Undo.

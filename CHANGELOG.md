@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- [design:claude-b] Estate: an inheritance, a digital account, someone in Legacy or a gift goes at once with an Undo: "The inheritance from Grandma ($50,000) removed." / "The gift to Cy removed."
 - [design:claude-b] Household: a contact, a life event (with its check marks), a reminder or a paper is taken out at once with an Undo; Add allowances to spending writes at once with its Undo; a retirement age already passed is saved and said plainly ("Bo is 66 now and the retirement age is 62, so the plan counts Bo as already retired. If that is not so, tap Undo: the form comes back as you typed it.") instead of an OK/Cancel question.
 - [design:claude-b] Investments: removing a lot, a holding, a coin sale or reward, or a company grant happens at once with an Undo, and says what stays: "Lot of VTI removed (200 shares, bought 3/10/2021). The shares stay on Holdings." / "VTI and its 2 lots removed from Brokerage."
 - [design:claude-b] Insurance and Goals take a thing out at once, with an Undo, instead of the phone's pop-up: "Ana's term life removed.", "Replace Bo's car removed." (the invented family of Ana and Bo), and "Use these amounts" says which goals moved ("Replace Bo's car $200 to $350, ...") with an Undo inside the green line.

@@ -29,3 +29,6 @@ is worked out, four boxes before More details (optional), More on this; S11 (an 
 
 ## Ideas / not yet
 - Done 2026-11-13: the printable list (no secrets) is Reports > If something happens to us.
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+Remove goes at once (no pop-up): "Email account removed." with one Undo.

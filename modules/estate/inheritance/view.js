@@ -53,9 +53,10 @@ export function render(page, ctx) {
     host.replaceChildren();
     let editing = null;
     // the green line (R7: it names the new answer), where the save was: in the saved part, else above the form
-    const confirm = (text) => { const n = ui.notice("ok", text); setTimeout(() => n.remove(), 4000); return n; };
+    const greenLine = (text) => { const n = ui.notice("ok", text); setTimeout(() => n.remove(), 4000); return n; };
     const out = ui.h("div");
-    const line = said && !said.part ? confirm(said.named ? savedLine(said.word, d, money) : said.word) : null;
+    // a removal's line carries its Undo and stays until the next change (p10-02)
+    const line = said?.gone ? said.gone.notice((t) => { pending = { word: t, top: said.top }; }) : said && !said.part ? greenLine(said.named ? savedLine(said.word, d, money) : said.word) : null;
     // the first one added (or the last one removed) redraws the whole page from its top: the line goes where the eye is
     if (line && said.top) host.append(line); else if (line) out.append(line);
 
@@ -104,10 +105,10 @@ export function render(page, ctx) {
         });
       }, { submitLabel: editing ? "Save changes" : "Add", resetAfter: !editing, onCancel: (editing || d.items.length) ? () => { editing = null; drawForm(false); } : null }),
       editing ? ui.h("p", { style: { marginTop: "12px" } }, ui.button("Remove it", () => {
-        if (!ui.confirm("Remove this inheritance?")) return;
-        const id = editing.id; editing = null;
-        pending = { word: "Removed.", top: d.items.length === 1 };
-        store.update((p) => { p.estate.inheritance.items = (p.estate.inheritance.items ?? []).filter((x) => x.id !== id); });
+        // at once, with an Undo (p10-02): the green line names it by who it is from and how much
+        const id = editing.id, what = `The inheritance${editing.from ? ` from ${editing.from}` : ""} (${money(Number(editing.amount) || 0)})`; editing = null;
+        const gone = ui.removeWithUndo(store, (p) => { p.estate.inheritance.items = (p.estate.inheritance.items ?? []).filter((x) => x.id !== id); }, what);
+        if (gone) pending = { word: gone.text, gone, top: d.items.length === 1 };
       }, { class: "danger" })) : null].filter(Boolean));
     };
     drawForm();
@@ -147,7 +148,7 @@ export function render(page, ctx) {
         ui.h("p", { class: "muted small" }, eligibleNote(e)),
         ui.h("p", { class: "muted small" }, roth ? "This holds when the person who died first put money in a Roth IRA at least five years before the money comes out. This page shows what the rules allow; it is not tax advice." : "Federal income tax only, at this year's rates and in today's dollars, counted on top of your other income; your state may tax it too. This page shows what each way would cost; it is not tax advice."),
         roth || E.noIncome ? null : ui.h("p", { class: "muted small" }, bridgeSentence(d.items.find((y) => y.id === e.id)?.net ?? e.amount * (1 - d.taxRate), d.taxRate, money)),
-        said?.part === id ? confirm(emptyingSaved(e, said.word, money)) : null,
+        said?.part === id ? greenLine(emptyingSaved(e, said.word, money)) : null,
         form,
       ] };
     };

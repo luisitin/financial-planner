@@ -98,3 +98,6 @@ year box empty and not required, so its notes or amount can be changed without t
 asked: clearing it is held). Tests: module.test.mjs "C11" (the box empty and required, nothing saved without a year, saved
 with one, a second one's form empty too, an older one counted as before) and "C11 r1" (the help line, an older one saved
 without a year, a dated one's year held).
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+"Remove it" goes at once (no pop-up): "The inheritance from Grandma ($50,000) removed." with one Undo.
