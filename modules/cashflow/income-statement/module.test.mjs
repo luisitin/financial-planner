@@ -367,3 +367,22 @@ test("C7: the bank's mortgage line is compared with loan payments when the mortg
   assert.deepEqual(t.lines.map((l) => [l.category, Math.round(l.more)]), [["shopping", 1500]]);
   assert.equal(Math.round(t.gap), 1500);
 });
+
+// docs/OPTIONAL.md S11 (R17): after a save only the saved part changes. This page saves nothing (ue-e2 made its totals the
+// part "The figures"); opening that part and drawing the page again changes nothing in the plan, and every part keeps its state.
+test("S11: the page saves nothing: opening The figures writes no plan, and a second draw keeps every part as it was", async () => {
+  const { renderPage } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
+  const { withBankLines } = await import("../../../qa/fixtures/bank-lines.mjs");
+  const view = new URL("./view.js", import.meta.url).href, T = "2026-11-16";
+  const plan = withBankLines(familyPlan(T), 3);
+  const states = (root) => Object.fromEntries(root.all().filter((e) => e.tagName === "DETAILS" && e.dataset.part).map((x) => [x.dataset.part, x.hasAttribute("open")]));
+  const r = await renderPage(view, plan, T);
+  assert.deepEqual(states(r.root), { figures: false });
+  const sum = r.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "figures").querySelector("summary");
+  sum.dispatch("click");
+  assert.equal(r.saved.length, 0, "no save");
+  const r2 = await renderPage(view, plan, T);
+  assert.equal(r2.saved.length, 0);
+  assert.deepEqual(Object.keys(states(r2.root)), ["figures"]);
+});

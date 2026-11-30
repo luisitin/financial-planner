@@ -158,3 +158,14 @@ its part and once in the month's in, out and number of transactions (`tests/spli
 unchanged. `bankVsPlan` keeps Expenses' own list: a category of the person's own inside one of Expenses' kinds counts as
 that kind (`rollUpInto`), and one of its kinds stays itself whatever it sits inside. With no category inside another every
 output is what it was at ce79d70 (modules/transactions/categories/invariance.json).
+
+## One sentence first (usability review 2026-11-26, track ue/e2: p2-income-statement-first-view)
+View only; compute.js untouched (tests/ue-e2-invariance.test.mjs).
+- Headline (`statementWords`): "In a typical month you keep $2,125." / "$4,571 comes in and $2,446 goes out, from your last 6 full
+  months of bank files." (a short month: "In a typical month you spend $300 more than comes in."; no whole month yet: "So far
+  you have kept $900." over the months there are). The months left out of the typical month are said under it.
+- The four totals (came in, went out, kept, a typical month) are in the shut part "The figures".
+- Plan versus real in words, no signs (`gapWords`): "Your bank shows $6,827 a month less coming in than your plan says." /
+  "You spend $3,381 a month less than your plan says." (a minus meant bad in one row and good in the next).
+- Month rows: the money-in bar in the accent colour, the money-out bar grey (red only for a month that ends short); the
+  figure says "kept $2,454" or "short $120" instead of a sign; "2 unfiled" became "2 not sorted".

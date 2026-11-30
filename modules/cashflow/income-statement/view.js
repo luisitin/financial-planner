@@ -2,6 +2,7 @@
 // a month-by-month list with bars, and the categories behind the numbers.
 import { compute } from "./compute.js";
 import { monthsWords, theCard, bringWords } from "../../transactions/ledger/compute.js";
+import { part } from "../../../core/ui/more.js";
 
 export function render(root, ctx) {
   const { ui, fmt, plan } = ctx;
@@ -39,12 +40,17 @@ export function render(root, ctx) {
   const withYear = (yms) => { const ys = new Set(yms.map((m) => m.slice(0, 4))); return `${monthsWords(yms)}${ys.size === 1 ? ` ${[...ys][0]}` : ""}`; };
   // with no whole month at all, the same sentences say why there is no typical month yet (re-check 4, 2026-11-02)
   const leftNote = (d.leftOut ?? []).length ? `${d.average ? "" : "There is no typical month yet. "}${(d.leftOut ?? []).slice(0, 2).map((g) => `${withYear(g.yms)} ${g.yms.length > 1 ? "are" : "is"} left out${d.average ? " of the typical month" : ""}: ${g.why}.`).join(" ")}` : null;
-  root.append(ui.card(null, ui.row(
+  // one sentence that answers first (p2-income-statement-first-view: four tiles and no sentence, the usable figure fourth);
+  // the totals over every month one tap away
+  const w = statementWords(d, (n) => fmt.money(n, cur));
+  root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, w.head), ui.h("p", { class: "lede" }, w.lede),
+    leftNote ? ui.h("p", { class: "muted small" }, leftNote) : null));
+  root.append(ui.h("div", { class: "card" }, part(ctx, { id: "figures", kind: "figures", body: () => [ui.row(
     ui.stat("Came in", fmt.money(d.totals.in, cur), `over ${d.rows.length} month${d.rows.length === 1 ? "" : "s"}`),
     ui.stat("Went out", fmt.money(d.totals.out, cur), "transfers not counted"),
     ui.stat(d.totals.net >= 0 ? "Kept" : "Short", fmt.money(Math.abs(d.totals.net), cur), d.totals.rate !== null ? `${fmt.pct(d.totals.rate, 0)} of what came in` : null),
     d.average ? ui.stat("A typical month", fmt.money(d.average.net, cur), `kept, from ${d.average.months} full month${d.average.months === 1 ? "" : "s"}: ${fmt.money(d.average.in, cur)} in, ${fmt.money(d.average.out, cur)} out`) : null,
-  ), leftNote ? ui.h("p", { class: "muted small", style: { marginTop: "10px" } }, leftNote) : null));
+  )] })));
   if (d.planned && d.average) {
     const diffIn = d.inGap ?? (d.average.in - d.planned.takeHomeIn), diffOut = d.average.out - d.planned.out;
     const inSays = d.planned.takeHome ? `Income page says ${fmt.money(d.planned.in, cur)} a month before tax, about ${fmt.money(d.planned.takeHomeIn, cur)} after tax; the bank shows ${fmt.money(d.average.in, cur)}` : `Income page says ${fmt.money(d.planned.in, cur)} a month; the bank shows ${fmt.money(d.average.in, cur)}`;
@@ -57,8 +63,9 @@ export function render(root, ctx) {
       : "A big gap in money out usually means an expense that was never listed.";
     root.append(ui.card("Plan versus real",
       ui.h("ul", { class: "page-list" },
-        ui.h("li", {}, ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, "Money in"), ui.h("div", { class: "d" }, inSays)), ui.h("span", { class: `st ${d.inShort ? "bad" : ""}` }, `${diffIn >= 0 ? "+" : "-"}${fmt.money(Math.abs(diffIn), cur)}`)),
-        ui.h("li", {}, ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, "Money out"), ui.h("div", { class: "d" }, `Expenses page says ${fmt.money(d.planned.out, cur)} a month; the bank shows ${fmt.money(d.average.out, cur)}${cardPart}`)), ui.h("span", { class: `st ${diffOut > 50 && !cardsGap ? "bad" : ""}` }, `${diffOut >= 0 ? "+" : "-"}${fmt.money(Math.abs(diffOut), cur)}`)),
+        // in words, no signs (a minus meant bad in one row and good in the next): the difference says "less" or "more"
+        ui.h("li", {}, ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, gapWords("in", diffIn, (n) => fmt.money(n, cur))), ui.h("div", { class: "d" }, inSays))),
+        ui.h("li", {}, ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, gapWords("out", diffOut, (n) => fmt.money(n, cur))), ui.h("div", { class: "d" }, `Expenses page says ${fmt.money(d.planned.out, cur)} a month; the bank shows ${fmt.money(d.average.out, cur)}${cardPart}`))),
       ),
       ui.h("p", { class: "muted small" }, d.planned.takeHome
         ? `Pay is typed before tax and the bank sees it after tax, so money in is compared after tax (from the Paycheck page). A month with a third paycheck shows more. ${outNote}`
@@ -70,14 +77,15 @@ export function render(root, ctx) {
   root.append(ui.card("Month by month",
     ui.h("ul", { class: "page-list" }, d.rows.map((r) => ui.h("li", { role: "button", tabindex: "0", style: { cursor: "pointer", alignItems: "flex-start" }, onClick: () => ctx.go("transactions", "ledger", ["month", r.ym]) },
       ui.h("span", { class: "body" },
-        ui.h("div", { class: "t" }, r.label, r.complete ? null : ui.h("span", { class: "pill" }, "so far"), r.daysMissing ? ui.h("span", { class: "pill warn" }, "days missing") : null, r.unsure && !r.daysMissing ? ui.h("span", { class: "pill warn" }, "a card's file missing") : null, r.uncategorised ? ui.h("span", { class: "pill warn" }, `${r.uncategorised} unfiled`) : null),
+        ui.h("div", { class: "t" }, r.label, r.complete ? null : ui.h("span", { class: "pill" }, "so far"), r.daysMissing ? ui.h("span", { class: "pill warn" }, "days missing") : null, r.unsure && !r.daysMissing ? ui.h("span", { class: "pill warn" }, "a card's file missing") : null, r.uncategorised ? ui.h("span", { class: "pill warn" }, `${r.uncategorised} not sorted`) : null),
         ui.h("div", { class: "d" }, `in ${fmt.money(r.in, cur)} · out ${fmt.money(r.out, cur)} · ${r.count} transactions`),
         // a month an account's files miss days in says which (the totals leave those days out; re-check 2026-11-02)
         (r.missing ?? []).length ? ui.h("div", { class: "d" }, `${r.missing.slice(0, 2).join("; ")}.`) : null,
-        ui.h("div", { class: "progress", style: { margin: "6px 0 2px", background: "var(--ok-soft)" } }, ui.h("span", { style: { width: `${Math.round((r.in / maxBar) * 100)}%`, background: "var(--ok)" } })),
-        ui.h("div", { class: "progress", style: { margin: "0", background: "var(--bad-soft)" } }, ui.h("span", { style: { width: `${Math.round((r.out / maxBar) * 100)}%`, background: "var(--bad)" } }))),
-      ui.h("span", { class: "st", style: { fontWeight: "600", color: r.net >= 0 ? "var(--ok)" : "var(--bad)" } }, `${r.net >= 0 ? "+" : "-"}${fmt.money(Math.abs(r.net), cur)}`)))),
-    ui.h("p", { class: "muted small" }, "Green bar: money in. Red bar: money out. Tap a month to see its transactions."),
+        // the accent for money in, grey for money out: red only for a month that ends short (red means bad)
+        ui.h("div", { class: "progress", style: { margin: "6px 0 2px", background: "var(--accent-soft)" } }, ui.h("span", { style: { width: `${Math.round((r.in / maxBar) * 100)}%`, background: "var(--accent)" } })),
+        ui.h("div", { class: "progress", style: { margin: "0", background: "var(--line)" } }, ui.h("span", { style: { width: `${Math.round((r.out / maxBar) * 100)}%`, background: r.net < 0 ? "var(--bad)" : "var(--muted)" } }))),
+      ui.h("span", { class: "st", style: { fontWeight: "600", color: r.net >= 0 ? "inherit" : "var(--bad)" } }, r.net >= 0 ? `kept ${fmt.money(r.net, cur)}` : `short ${fmt.money(-r.net, cur)}`)))),
+    ui.h("p", { class: "muted small" }, "Top bar: money in. Bottom bar: money out. Tap a month to see its transactions."),
   ));
   // a card's stand-in line counts its payments, not transactions, and opens the import of its file (re-check 2026-11-02)
   const catList = (list, side) => ui.h("ul", { class: "page-list" }, list.slice(0, 12).map((c) => ui.h("li", c.unimported ? { role: "button", tabindex: "0", style: { cursor: "pointer" }, onClick: () => ctx.go("transactions", "import", [], { accountId: c.cardId }) } : {},
@@ -87,4 +95,26 @@ export function render(root, ctx) {
     ui.h("section", { class: "card", style: { flex: "1 1 300px" } }, ui.h("h2", {}, "Where it came from"), catList(d.byCategory.in, "in")),
     ui.h("section", { class: "card", style: { flex: "1 1 300px" } }, ui.h("h2", {}, "Where it went"), catList(d.byCategory.out, "out")),
   ));
+}
+
+/**
+ * The headline and the sentence under it (p2-income-statement-first-view), from compute's own figures:
+ * "In a typical month you keep $2,125." / "$4,571 comes in and $2,446 goes out, from your last 6 full months of bank files."
+ */
+export function statementWords(d, money) {
+  const a = d.average;
+  if (a) {
+    const n = a.months, from = `from your last ${n === 1 ? "full month" : `${n} full months`} of bank files`;
+    return { head: a.net >= 0 ? `In a typical month you keep ${money(a.net)}.` : `In a typical month you spend ${money(-a.net)} more than comes in.`,
+      lede: `${money(a.in)} comes in and ${money(a.out)} goes out, ${from}.` };
+  }
+  const t = d.totals, n = d.rows?.length ?? 0, over = `over ${n === 1 ? "1 month" : `${n} months`} of bank files`;
+  return { head: t.net >= 0 ? `So far you have kept ${money(t.net)}.` : `So far ${money(-t.net)} more went out than came in.`,
+    lede: `${money(t.in)} came in and ${money(t.out)} went out ${over}, not counting moves between your own accounts.` };
+}
+/** Plan versus real in words: "Your bank shows $6,827 a month less coming in than your plan says." */
+export function gapWords(side, diff, money) {
+  if (Math.abs(diff) < 1) return side === "in" ? "What comes in matches your plan." : "What you spend matches your plan.";
+  const way = diff < 0 ? "less" : "more";
+  return side === "in" ? `Your bank shows ${money(Math.abs(diff))} a month ${way} coming in than your plan says.` : `You spend ${money(Math.abs(diff))} a month ${way} than your plan says.`;
 }

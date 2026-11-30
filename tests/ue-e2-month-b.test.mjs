@@ -63,3 +63,29 @@ test("Forecast (6): chart labels: the lowest label stays inside the chart wherev
     assert.ok(left >= 8 - 0.01 && right <= 352 + 0.01, `${px}: ${left}..${right}`);
   }
 });
+
+// ---------------------------------------------------------------- 7. Income statement: one sentence, signs that mean one thing
+test("Income statement (7): the typical month is the headline in one sentence; plan versus real in words, no signs; bars accent and grey", async () => {
+  const { statementWords, gapWords } = await import("../modules/cashflow/income-statement/view.js");
+  const money = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
+  assert.deepEqual(statementWords({ average: { net: 2125, in: 4571, out: 2446, months: 6 } }, money),
+    { head: "In a typical month you keep $2,125.", lede: "$4,571 comes in and $2,446 goes out, from your last 6 full months of bank files." });
+  assert.equal(statementWords({ average: { net: -300, in: 2000, out: 2300, months: 1 } }, money).head, "In a typical month you spend $300 more than comes in.");
+  assert.equal(statementWords({ average: { net: -300, in: 2000, out: 2300, months: 1 } }, money).lede, "$2,000 comes in and $2,300 goes out, from your last full month of bank files.");
+  assert.deepEqual(statementWords({ average: null, totals: { net: 900, in: 3000, out: 2100 }, rows: [{}] }, money),
+    { head: "So far you have kept $900.", lede: "$3,000 came in and $2,100 went out over 1 month of bank files, not counting moves between your own accounts." });
+  assert.equal(gapWords("in", -6827, money), "Your bank shows $6,827 a month less coming in than your plan says.");
+  assert.equal(gapWords("out", -3381, money), "You spend $3,381 a month less than your plan says.");
+  assert.equal(gapWords("out", 120, money), "You spend $120 a month more than your plan says.");
+  assert.equal(gapWords("in", 0.4, money), "What comes in matches your plan.");
+  const r = await renderPage(url("income-statement"), withBankLines(familyPlan(T), 3), T);
+  const h1 = heroOf(r.root)?.children.find((c) => c.tagName === "H1");
+  assert.match(textOf(h1), /^In a typical month you (keep|spend) \$[\d,]+/);
+  const text = r.text();
+  assert.doesNotMatch(text, /[+-]\$[\d,]+/, "no signed money on the page: kept and short say it");
+  assert.doesNotMatch(text, /unfiled|Green bar|Red bar/);
+  const fig = r.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "figures");
+  assert.ok(fig && !fig.open, "the totals over every month are one tap away");
+  const coloured = r.root.all().filter((e) => e.tagName === "SPAN" && /var\(--(ok|bad)\)/.test(e.getAttribute?.("style") ?? ""));
+  assert.equal(coloured.length, 0, "no green or red bar for ordinary months");
+});
