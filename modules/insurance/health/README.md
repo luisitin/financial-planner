@@ -52,7 +52,14 @@ $8,750 for $9,750 (couple). Test: `tests/hsa-medicare-d.test.mjs`.
 ## Stress test 2026-11-11 (touch and input)
 
 - Premium, deductible and out-of-pocket maximum are required (type 0 for none; the maximum is at least 1). A plan whose maximum is below its deductible is held with the words "The out-of-pocket maximum cannot be lower than the deductible: check the two figures." at the box: the maximum caps the year's cost sharing, deductible included (45 CFR 156.130; the plan's summary of benefits). A blank plan had been saved as free and "won" the comparison (IE-2).
-- While there are no plans, "Your coverage and your bills" comes before the add form (the deductible to type depends on the coverage), and its Save is outlined: Add plan is the one filled button (IE-7).
+- While there are no plans, "Your coverage and your bills" comes before the add form (the deductible to type depends on the coverage), and its Save is outlined: Add plan is the one filled button (IE-7). Replaced 2026-11-26 (p10-03, below).
 
 ## Remove with Undo (usability batch ue, track e1, 2026-11-26)
 Remove takes the plan off at once (no pop-up); the green line names it ("Family PPO removed.") with one Undo (`ui.removeWithUndo`).
+
+## Answer first (usability fix p10-03, 2026-11-26)
+- The first card is the answer, from `compute()`'s own figures (`answerOf(d, money)` in view.js, pure): no plan "Which health plan costs you least?" and one sentence on what to type; one plan "<name>: about $X in a usual year" and to add the others; two or more "<best> costs you least" and "About $gap a year less than <next> in a usual year, with $bills of bills." (gap = the two cheapest usual-year totals, each rounded to the dollar as shown); a gap of $0 "<a> and <b> cost about the same". Under it "Its usual year" (two or more plans) and "Its worst year". No figure changed.
+- The add form is open only while the list is empty; with a plan it waits behind the outlined "+ Add another plan". Remove stays at once with its Undo.
+- The coverage and the usual year's bills are a shut part of `core/ui/more.js` (kind "figures", the vocabulary's "The figures": the check's titles only allow a pinned title for a second "own" part, so "Your coverage and your bills" could not be its title), status "just you · $5,000" / "family · $6,000" (at most 20 characters). No Save of its own: the choice saves at once, the bills when the box is left or on Return (once), never per keystroke; a wrong amount is held at the box. The part opens on the redraw after its save with "Saved: you and your family, about $9,000 of bills a year." Opening or shutting it writes nothing.
+- "More on this" is `links()`: "What does a health savings account save?" (taxes/hsa-fsa) and "What insurance do you have?" (insurance/policies).
+- Tests: `module.test.mjs` ("S11", opening writes nothing), `tests/ui-i2-health.test.mjs`.

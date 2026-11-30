@@ -79,3 +79,52 @@ test("HSA plan rules by year (Rev. Proc. 2025-19 for 2026, 2026-24 for 2027); no
   p.insurance.health.plans[0] = { ...p.insurance.health.plans[0], deductible: 3000, oopMax: "" };
   assert.match(compute(p, { today: "2026-10-30" }).warnings.join(" "), /enter its out-of-pocket maximum/);
 });
+
+// ---- the page (p10-03): drawn in the stand-in document with a live store; the shell's redraw after each update ------------
+const T = "2026-10-30";
+async function live(plan0) {
+  const { FakeElement, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const ui = await import("../../../core/ui/dom.js"), fmt = await import("../../../core/format.js");
+  const { migrate } = await import("../../../core/schema/migrate.js");
+  const V = await import("./view.js");
+  const st = { plan: migrate(structuredClone(plan0)), saves: 0 };
+  const store = { get: () => st.plan, update: (fn) => { const c = structuredClone(st.plan); fn(c); st.plan = c; st.saves++; } };
+  const route = { group: "insurance", id: "health", rest: [], query: {} };
+  const draw = async () => {
+    const root = new FakeElement("main");
+    V.render(root, { ui, fmt: { ...fmt, today: () => T }, plan: st.plan, store, route, module: { group: "insurance", id: "health" } });
+    await new Promise((r) => setTimeout(r, 0));
+    return root;
+  };
+  return { st, draw, textOf };
+}
+const partsOf = (root) => Object.fromEntries(root.all().filter((e) => e.tagName === "DETAILS" && e.dataset.part).map((e) => [e.dataset.part, e.open]));
+
+test("S11: after a save only the saved part changes: the bills saved on leaving the box, the coverage part open saying so, the plans as they were", async () => {
+  const L = await live(planWith({ tier: "family", expected: 6000, plans: [PPO, HSA, HMO] }));
+  let root = await L.draw();
+  assert.deepEqual(partsOf(root), { figures: false }, "shut at first");
+  const plansBefore = JSON.stringify(L.st.plan.insurance.health.plans);
+  const box = root.all().find((e) => e.getAttribute?.("name") === "expected");
+  box.value = "9,000"; box.dispatch("input");
+  assert.equal(L.st.saves, 0, "typing saves nothing");
+  box.dispatch("change");
+  assert.equal(L.st.saves, 1); assert.equal(L.st.plan.insurance.health.expected, 9000);
+  assert.equal(JSON.stringify(L.st.plan.insurance.health.plans), plansBefore, "the plans did not move");
+  root = await L.draw();
+  assert.deepEqual(partsOf(root), { figures: true }, "the saved part stays open");
+  const part = root.all().find((e) => e.dataset?.part === "figures");
+  assert.match(L.textOf(part), /Saved: you and your family, about \$9,000 of bills a year\./);
+  assert.equal(L.textOf(part.querySelector(".fold-status")), "family · $9,000");
+  root = await L.draw();
+  assert.deepEqual(partsOf(root), { figures: false }, "the next visit draws it shut again");
+});
+
+test("opening and shutting the coverage part writes nothing to the plan", async () => {
+  const L = await live(planWith({ tier: "self", plans: [PPO] }));
+  const root = await L.draw();
+  const det = root.all().find((e) => e.dataset?.part === "figures");
+  for (let i = 0; i < 2; i++) { det.open = !det.open; det.dispatch("toggle"); }
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(L.st.saves, 0);
+});

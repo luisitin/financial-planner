@@ -1,9 +1,12 @@
-// modules/insurance/health/view.js -- DOM only. The plans you can choose between, each with what it
-// costs in a quiet year, your usual year and a bad year; the cheapest for your usual year first, when
-// another would win, and one form to add or change a plan.
+// modules/insurance/health/view.js -- DOM only. The answer first (which plan costs you least, and by how much), then the
+// plans you can choose between, each with what it costs in a quiet year, your usual year and a bad year; one form to add
+// or change a plan (behind "+ Add another plan" once there is one); the coverage and a usual year's bills in a shut part
+// (core/ui/more.js) whose boxes save as they are left (p10-03).
 import { compute, QUIET, BAD } from "./compute.js";
+import { parts, links } from "../../../core/ui/more.js";
 
-let pending = null;   // the confirmation shown on the next render
+let pending = null;       // the confirmation shown on the next render
+let figuresSaid = null;   // the coverage part's own green line: the part opens on the redraw after its save and says it there
 
 const STYLE = `
 .hp-root .hp-list { list-style: none; margin: 0; padding: 0; }
@@ -22,7 +25,7 @@ const STYLE = `
 const FIELDS = [
   { key: "name", label: "Plan name", type: "text", required: true, placeholder: "e.g. Gold PPO" },
   { key: "premium", label: "Your premium a month", type: "money", required: true, min: 0, max: 100000, help: "what comes out of your pay, not the employer's share; type 0 if you pay none" },
-  { key: "deductible", label: "Deductible a year", type: "money", required: true, min: 0, max: 1000000, help: `for the coverage under "Your coverage and your bills" (the family deductible for family coverage); type 0 if there is none` },
+  { key: "deductible", label: "Deductible a year", type: "money", required: true, min: 0, max: 1000000, help: "the family deductible if you chose family coverage under The figures; type 0 if there is none" },
   { key: "coinsurance", label: "Your share after the deductible", type: "percent", min: 0, max: 100, help: "e.g. 20 for 20%; 0 if it pays everything after the deductible" },
   { key: "oopMax", label: "Out-of-pocket maximum a year", type: "money", required: true, min: 1, max: 1000000, help: "the most you could pay for care in a year" },
   { key: "hsa", label: "Can have a health savings account (HSA)", type: "checkbox" },
@@ -47,6 +50,22 @@ function oopRule(f, moneyValue) {
   return () => { delete oop.dataset.oopRule; rule(); if (oop.validationMessage) { oop.reportValidity(); return false; } return true; };
 }
 
+/**
+ * The page's headline and one sentence, from compute()'s own figures (p10-03): the question while there are no plans;
+ * one plan's usual year; with two or more, the cheapest and by how much against the next (in whole dollars, as shown);
+ * "about the same" when the two cheapest round to the same dollar. Pure. money(n) formats a whole-dollar amount.
+ */
+export function answerOf(d, money) {
+  if (!d.count) return ["Which health plan costs you least?", "Type the numbers from each plan's summary of benefits; we add up a quiet, a usual and a bad year."];
+  const order = [...d.plans].sort((a, b) => a.usual.total - b.usual.total);
+  const best = d.plans.find((x) => x.best) ?? order[0];
+  if (d.count === 1) return [`${best.name}: about ${money(best.usual.total)} in a usual year`, `Premiums plus your share of ${money(d.expected)} of bills. Add the other plans you can choose from to see which costs least.`];
+  const next = order.find((x) => x.id !== best.id);
+  const gap = Math.round(next.usual.total) - Math.round(best.usual.total);
+  if (gap <= 0) return [`${best.name} and ${next.name} cost about the same`, `Both come to about ${money(best.usual.total)} in a usual year, with ${money(d.expected)} of bills; the bad year below may tip it.`];
+  return [`${best.name} costs you least`, `About ${money(gap)} a year less than ${next.name} in a usual year, with ${money(d.expected)} of bills.`];
+}
+
 export function render(page, ctx) {
   const { ui, fmt, plan, store } = ctx;
   const cur = plan.meta.currency;
@@ -59,20 +78,21 @@ export function render(page, ctx) {
   // a removal carries its Undo and stays until the next change (ue-e1); other lines go after 4 seconds
   if (pending) { const said = pending; pending = null; const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said); out.append(n); if (!said.notice) setTimeout(() => n.remove(), 4000); }
 
-  if (!d.count) root.append(ui.h("section", { class: "card accent hero" },
-    ui.h("h1", {}, "Which health plan?"),
-    ui.h("p", { class: "lede" }, "The cheapest premium is not always the cheapest plan. Enter the plans you can choose from (your open enrollment papers list them). This page adds up what each would really cost you in a quiet year, a usual year and a bad one: premiums plus your share of the bills, minus any HSA money and tax savings."),
-    ui.h("p", { class: "muted small" }, "Each plan's summary of benefits has the four figures: premium, deductible, your share after it, and the out-of-pocket maximum.")));
+  // the answer first (p10-03): the question while there are no plans, then which plan costs least and by how much
+  const [headline, sentence] = answerOf(d, money);
+  const best = d.plans.find((x) => x.best);
+  root.append(ui.h("section", { class: "card accent hero" },
+    ui.h("h1", {}, headline),
+    ui.h("p", { class: "lede" }, sentence),
+    best ? ui.row(
+      d.count > 1 ? ui.stat("Its usual year", money(best.usual.total), "premiums plus your share of the bills, less HSA savings") : null,
+      ui.stat("Its worst year", money(best.worst), "premiums plus the out-of-pocket maximum, less HSA savings"),
+    ) : null));
   for (const w of d.warnings) root.append(ui.notice("warn", w));
 
   if (d.count) {
-    const best = d.plans.find((x) => x.best);
-    root.append(ui.card(null, ui.row(
-      ui.stat("Cheapest for your usual year", best.name, `about ${money(best.usual.total)} all in, with ${money(d.expected)} of bills`),
-      ui.stat("Its worst year", money(best.worst), "premiums plus the out-of-pocket maximum, less HSA savings"),
-    )));
     const list = ui.h("ul", { class: "hp-list" }, [...d.plans].sort((a, b) => a.usual.total - b.usual.total).map((x) => ui.h("li", { class: x.best ? "hp-best" : null, role: "button", tabindex: "0",
-      onClick: () => { editing = (plan.insurance.health.plans ?? []).find((y) => y.id === x.id); drawForm(true); formHost.scrollIntoView({ behavior: "smooth", block: "start" }); },
+      onClick: () => { editing = (plan.insurance.health.plans ?? []).find((y) => y.id === x.id); drawForm(true); formHost.scrollIntoView?.({ behavior: "smooth", block: "start" }); },
       onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } } },
       ui.h("div", { class: "hp-head" }, ui.h("span", {}, x.name, x.hsa ? ui.h("span", { class: "pill", style: { marginLeft: "6px" } }, "HSA") : null), ui.h("span", { class: "hp-v" }, `${money(x.usual.total)} a year`)),
       ui.h("div", { class: "hp-d" }, `${money(x.premiumsYearly)} premiums + ${money(x.usual.oop)} of care${x.hsa ? ` − ${money(x.usual.employer + x.usual.taxSaved)} HSA money and tax saved` : ""}`),
@@ -86,7 +106,7 @@ export function render(page, ctx) {
       d.plans.some((x) => x.hsa) ? ui.h("p", { class: "hp-d" }, d.hsaLimit <= 0 ? "No HSA tax savings are counted: once you're on Medicare you can't add to an HSA. Money already in the account can still pay for care, tax-free." : `HSA tax savings count your care paid through the account, up to the ${money(d.hsaLimit)} ${d.tier === "family" ? "family" : "self-only"} limit, at ${Math.round(d.taxRate * 1000) / 10}% (income tax${d.payrollRate > 0 ? " plus payroll tax" : ""}). Money left in the account keeps growing tax-free.`) : null));
   }
 
-  // add or edit a plan
+  // add or edit a plan: open while the list is empty, behind "+ Add another plan" once there is one
   const formHost = ui.h("div");
   const drawForm = (open = !d.count) => {
     formHost.innerHTML = "";
@@ -116,23 +136,45 @@ export function render(page, ctx) {
     }, { class: "danger" })) : null].filter(Boolean));
   };
   drawForm();
-  const addCard = ui.card(null, out, formHost);
-  root.append(addCard);
+  root.append(ui.card(null, out, formHost));
 
-  // the household's settings: asked first while there are no plans (the deductible to type depends on the coverage)
+  // the coverage and a usual year's bills (p10-03): a shut part whose status says what it holds; the choice saves at once
+  // and the bills when their box is left (never per keystroke), and the green line inside says what was saved
   const h = plan.insurance?.health ?? {};
-  const settings = ui.form([
-      { key: "tier", label: "Coverage for", type: "select", options: [{ value: "self", label: "Just me" }, { value: "family", label: "Me and family" }] },
-      { key: "expected", label: "Medical bills in a usual year", type: "money", min: 0, max: 10000000, help: "what the plan would be charged for your visits, prescriptions and tests (not what you paid). Last year's explanation of benefits shows it; $5,000 if unsure" },
-    ], { tier: d.tier, expected: h.expected ?? "" }, (v) => {
-      pending = "Saved.";
-      store.update((p) => { p.insurance = p.insurance ?? { policies: [] }; p.insurance.health = { ...(p.insurance.health ?? {}), tier: v.tier, expected: v.expected ?? null }; });
-    }, { submitLabel: "Save coverage and bills" });
-  // one filled button per screen: Add plan is it; this Save is outlined
-  settings.querySelector(".form-actions button[type=submit]")?.classList.add("secondary");
-  const settingsCard = ui.h("details", { class: "card fold fold-card", open: d.count ? null : true }, ui.h("summary", {}, ui.h("h2", {}, "Your coverage and your bills"), ui.h("span", { class: "fold-status" }, `${d.tier === "family" ? "family" : "just you"}, ${money(d.expected)} a year`), ui.h("span", { class: "fold-chev" }, "›")),
-    settings,
-    ui.h("p", { class: "muted small" }, `An HSA needs a deductible of at least ${money(d.hdhp.minDeductible)} and an out-of-pocket maximum of at most ${money(d.hdhp.maxOop)} (${d.tier === "family" ? "family" : "self-only"} coverage, ${d.year}).`));
-  if (d.count) root.append(settingsCard); else addCard.before(settingsCard);
-  root.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/taxes/hsa-fsa" }, "HSA and FSA"), ui.h("a", { class: "btn secondary", href: "#/insurance/policies" }, "Your policies"))));
+  const whoOf = (t) => (t === "family" ? "you and your family" : "just you");
+  const saveFigures = (patch) => {
+    const tier = patch.tier ?? d.tier, expected = "expected" in patch ? patch.expected : (h.expected ?? null);
+    figuresSaid = `Saved: ${whoOf(tier)}, about ${money(expected ?? 5000)} of bills a year${expected === null ? " (our guess)" : ""}.`;
+    store.update((p) => { p.insurance = p.insurance ?? { policies: [] }; p.insurance.health = { ...(p.insurance.health ?? {}), tier, expected }; });
+  };
+  const tierBox = ui.select([{ value: "self", label: "Just me" }, { value: "family", label: "Me and family" }], d.tier,
+    { name: "tier", onChange: (e) => saveFigures({ tier: e.target.value === "family" ? "family" : "self" }) });
+  const bills = ui.moneyBox({ name: "expected", value: h.expected ?? "", min: 0, max: 10000000, placeholder: "5,000", label: "Medical bills in a usual year" });
+  let sent = false;   // one save per visit of the box: Return then leaving it says "Saved" once
+  const saveBills = () => {
+    if (sent) return;
+    if (bills.input.checkValidity && !bills.input.checkValidity()) { bills.input.reportValidity?.(); return; }   // the kit's words at the box
+    const v = String(bills.input.value ?? "").trim() === "" ? null : ui.moneyValue(bills.input);
+    if (v !== null && !(v >= 0)) return;
+    if (v === (h.expected ?? null)) return;   // left as it was: nothing to save
+    sent = true;
+    saveFigures({ expected: v });
+  };
+  bills.input.addEventListener("change", saveBills);
+  const said = figuresSaid; figuresSaid = null;
+  const says = `${d.tier === "family" ? "family" : "just you"} · ${money(d.expected)}`;
+  root.append(parts(ctx, { id: "figures", kind: "figures", says: says.length <= 20 ? says : money(d.expected), holds: ["tier", "expected"], open: said ? true : undefined,
+    body: [
+      said ? ui.notice("ok", said) : null,
+      ui.h("p", { class: "muted small" }, `Counted now: ${whoOf(d.tier)}, with about ${money(d.expected)} of medical bills in a usual year. A change here is saved as you leave the box.`),
+      // a form with no Save of its own: each box saves as it is left; Return in the bills box saves too
+      ui.h("form", { class: "form", onSubmit: (e) => { e.preventDefault?.(); saveBills(); } },
+        ui.field("Coverage for", tierBox),
+        ui.field("Medical bills in a usual year", bills.box, "what the plan would be charged for your visits, prescriptions and tests (not what you paid). Last year's explanation of benefits shows it; $5,000 if unsure")),
+      ui.h("p", { class: "muted small" }, `An HSA needs a deductible of at least ${money(d.hdhp.minDeductible)} and an out-of-pocket maximum of at most ${money(d.hdhp.maxOop)} (${d.tier === "family" ? "family" : "self-only"} coverage, ${d.year}).`),
+    ] }));
+  root.append(links(ctx, [
+    { href: "#/taxes/hsa-fsa", ask: "What does a health savings account save?" },
+    { href: "#/insurance/policies", ask: "What insurance do you have?" },
+  ]));
 }
