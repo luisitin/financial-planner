@@ -3,7 +3,7 @@
   "ai/glossary": {"plan":{"words":650},"empty":{"words":610}},
   "balance/assets": {"plan":{"boxes":4}},
   "balance/liabilities": {"plan":{"figs":24}},
-  "balance/liquidity": {"plan":{"words":310,"figs":18,"boxes":2}},
+  "balance/liquidity": {"plan":{"words":200,"figs":7,"boxes":2}},
   "balance/update": {"plan":{"boxes":10}},
   "career/benefits": {"plan":{"words":470,"figs":27}},
   "career/equity": {"empty":{"words":120}},

@@ -113,3 +113,12 @@ Its "Add ..." / "Update this balance" button opens Net worth with that form open
 In the "Usable today" list, a cash account a goal saves in (not the emergency-fund goal) sits under its own line,
 "$11,500 more is set aside for goals (not counted)" (`asideWords`, `setAsideIds` in view.js): the figure is compute's
 `earmarked`, the words are Net worth's cash line's, so the two pages say one figure from one function. No figure changes.
+
+## First view (batch ue, p3-liq-first-view, 2026-11-26)
+The fund card: "0.9 months covered", its pill and bar, one sentence (covers ... of the bills you have to pay; the plan aims
+for N; $X more in savings gets you there), then "Months to aim for:" chips 3 / 6 / 12 / Type my own (`choice()`, writing
+`assumptions.emergencyMonths`, the field Assumptions writes; a green line "Aiming for 3 months now." with Undo, "Back to 6
+months, as before."), and "Choose which bills you have to pay". "Enough for now" (costly debt first) uses the plain pill and
+a muted bar. The tiles keep only what is new (Usable today, After one-time costs, Investments you could sell); the tier
+lists are one part "Where the money is" (kind item). The move card's paragraph drops the "(after tax, bills and saving)"
+aside. Figures unchanged; first view 310 words / 18 figures -> 196 / 7.

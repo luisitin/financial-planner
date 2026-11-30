@@ -6,9 +6,15 @@ import { cushionLater, monthWords } from "../../overview/next-best-action/comput
 import { monthsNear } from "../../../core/words.js";
 import { typeName } from "../net-worth/compute.js";
 import { anyMoving, decidesWords, registryFrom } from "../../overview/guesses/ranges.js";
+import { choice, part } from "../../../core/ui/more.js";
 
 // The shell re-renders after store.update, so the confirmation waits here for the next render: { step } (the move saved for).
 let pending = null;
+// the green line of a change of the months to aim for, with its Undo, shown under the chips on the next render
+let aimSaid = null;
+/** The months-to-aim-for chips: the presets (3, 6, 12) as round reference points, low to high (p3-liq-first-view). */
+export const AIM_PRESETS = [3, 6, 12];
+export const aimWords = (n) => `${n} month${n === 1 ? "" : "s"}`;
 // an emergency goal, in the same words goals/emergency-fund looks for
 const EMERGENCY = /emergency|rainy ?day|cushion/i;
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -76,8 +82,27 @@ export function render(root, ctx) {
   // amounts that rest on our guesses of the bills you have to pay: to $100, as Next best action and Get started's cushion say them
   // "About 0 months" says nothing: with our guesses of the bills, no cash at all is "none yet", under a month is "under 1 month"
   const aboutMonths = (m) => (m === null ? "-" : m < 0.05 ? "None yet" : m < 1 ? "Under 1 month" : `About ${monthsOf(m)}`);
-  const targetNote = () => ui.h("div", { class: "muted small" }, ui.h("p", { style: { margin: "0" } }, `The target is ${d.targetMonths} months of the bills you have to pay.`),
-    ui.h("div", { class: "lq-links" }, ui.h("a", { href: "#/system/assumptions?show=emergencyMonths", class: "lq-link" }, "Change how many months \u203a"), ui.h("a", { href: "#/cashflow/expenses", class: "lq-link" }, "Choose which bills you have to pay \u203a")));
+  // how many months to aim for: chips in place (3, 6, 12, Type my own: the numbers alone under "Months to aim for:", so the four
+  // fit on one line at 320 px and the filled button stays where it was; e3-P6), writing the same field Assumptions writes, with an Undo on
+  // its green line (p3-liq-first-view: the link left the page for Assumptions); which bills count stays one quiet link
+  const targetNote = () => {
+    const pick = (v) => {
+      const was = d.targetMonths, n = Number(v);
+      if (!(n > 0)) return;
+      let undo = null;
+      // (the line is set before the change: the shell draws the page again at once)
+      aimSaid = { text: `Aiming for ${aimWords(n)} now.`, undo: () => { const back = { text: `Back to ${aimWords(was)}, as before.` }; aimSaid = back; const r = undo?.() ?? { done: 0, kept: 0 }; back.text = ui.undoneWords(r, back.text); return r; } };
+      undo = ui.undoable(store, (p) => { p.assumptions = p.assumptions ?? {}; p.assumptions.emergencyMonths = n; });
+      if (!undo) aimSaid = null;
+    };
+    const said = aimSaid; aimSaid = null;
+    return ui.h("div", { class: "small", dataset: { aim: "" } },
+      ui.h("p", { class: "muted", style: { margin: "8px 0 4px" } }, "Months to aim for:"),
+      choice(ctx, { id: "aim", label: "Change how many months to aim for", value: d.targetMonths, presets: AIM_PRESETS.map((n) => ({ value: n, label: String(n) })),
+        own: { type: "number", label: "Months to aim for", min: 1, max: 36, whole: true, show: (v) => String(Number(v)) }, onPick: pick }),
+      said ? ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: () => { } } : {}) : null,
+      ui.h("div", { class: "lq-links" }, ui.h("a", { href: "#/cashflow/expenses", class: "lq-link" }, "Choose which bills you have to pay \u203a")));
+  };
   const billMoney = (n) => fmt.money(d.waits ? Math.round(n / 100) * 100 : n, cur);
   const stage2 = cushionLine(d, monthsOf, months);
   const crossWaits = !d.waits && stage2?.kind === "waits";
@@ -134,8 +159,8 @@ export function render(root, ctx) {
     // the cushion grows from the money left over each month, kept in savings rather than spent
     const where = into ? (into.type === "savings" ? `in ${into.name}` : `in ${into.name} and leave it unspent`) : "in a savings account no goal uses";
     const when = !spare ? ` Once the month leaves money over, keep it ${where}.`
-      : spare >= move.gap ? ` This month's leftover covers it (${fmt.money(spare, cur)} after tax, bills and saving): keep ${fmt.money(move.gap, cur)} of it ${where}.`
-      : ` Keep the ${fmt.money(spare, cur)} left over each month (after tax, bills and saving) ${where}${move.doneDate ? `, and you are there by about ${monthYear(move.doneDate)}` : ""}.`;
+      : spare >= move.gap ? ` This month's leftover covers it: keep ${fmt.money(move.gap, cur)} of it ${where}.`
+      : ` Keep the ${fmt.money(spare, cur)} left over each month ${where}${move.doneDate ? `, and you are there by about ${monthYear(move.doneDate)}` : ""}.`;
     const boxes = cash.map((a) => ({ a, m: ui.moneyBox({ name: a.id, value: Number(a.balance) || 0, label: `${a.name}: balance` }) }));
     for (const b of boxes) b.m.input.setAttribute("enterkeyhint", "done");
     const form = ui.h("form", { novalidate: null, onSubmit: (e) => {
@@ -156,8 +181,8 @@ export function render(root, ctx) {
     moveCard = ui.h("section", { class: "card", "aria-labelledby": "lq-move-h" },
       ui.h("h2", { id: "lq-move-h" }, move.id === "starter" ? "Your next move: one month of bills in cash" : `Your next move: ${d.targetMonths} months of bills in cash`),
       ui.h("p", {}, move.id === "starter"
-        ? `${billMoney(move.gap)} more in cash you can use gets you to one month of the bills you have to pay (${billMoney(essential)}${d.waits ? ", by our guesses of them" : ""}).${when}`
-        : `${billMoney(move.gap)} more in cash you can use gets you to ${d.targetMonths} months of the bills you have to pay (${billMoney(d.target)}${d.waits ? ", by our guesses of them" : ""}).${when}`),
+        ? `${billMoney(move.gap)} more in cash gets you to one month of the bills you have to pay (${billMoney(essential)}${d.waits ? ", by our guesses of them" : ""}).${when}`
+        : `${billMoney(move.gap)} more in cash gets you to ${d.targetMonths} months of the bills you have to pay (${billMoney(d.target)}${d.waits ? ", by our guesses of them" : ""}).${when}`),
       efGoal ? ui.h("div", { class: "notice info", style: { marginTop: "10px" } },
         ui.h("p", { style: { margin: 0 } }, `The money in ${joinAnd((efGoal.fundedBy ?? []).map((id) => d.accounts.find((a) => a.id === id)?.name).filter(Boolean))} is kept for ${goalWords}, so it is not counted in the months above. If you keep that money for emergencies, count it here too.`),
         ui.h("div", { style: { marginTop: "8px" } }, ui.button("Yes, count it as my emergency fund", () => {
@@ -195,15 +220,15 @@ export function render(root, ctx) {
     const above = d.now - d.target;
     root.append(ui.card("Emergency fund",
       ui.h("div", { class: "fund-head" },
-        ui.h("div", {}, ui.h("div", { class: "stat-value" }, d.expenses ? `${monthsOf(d.runwayMonths)} covered` : fmt.money(d.now, cur)),
-          ui.h("div", { class: "muted small" }, `target: ${d.targetMonths} months (${fmt.money(d.target, cur)})`)),
-        ui.h("span", { class: `pill ${d.status === "ok" ? "ok" : "warn"}` }, statusText)),
-      ui.h("div", { class: "progress" }, ui.h("span", { style: { width: `${Math.round((d.fundedShare ?? 0) * 100)}%`, background: d.status === "ok" ? "var(--ok)" : d.status === "warn" || later ? "var(--warn)" : "var(--bad)" } })),
+        ui.h("div", {}, ui.h("div", { class: "stat-value" }, d.expenses ? `${monthsOf(d.runwayMonths)} covered` : fmt.money(d.now, cur))),
+        // "enough for now" is the plan's own order, not a warning: the plain pill and a calm bar (p3-liq-first-view)
+        ui.h("span", { class: later ? "pill" : `pill ${d.status === "ok" ? "ok" : "warn"}` }, statusText)),
+      ui.h("div", { class: "progress" }, ui.h("span", { style: { width: `${Math.round((d.fundedShare ?? 0) * 100)}%`, background: later ? "var(--muted)" : d.status === "ok" ? "var(--ok)" : d.status === "warn" ? "var(--warn)" : "var(--bad)" } })),
       later ? ui.h("p", { class: "small" }, `Your usable cash covers ${monthsOf(d.runwayMonths)} of the bills you have to pay: enough for now. Your plan puts the money left over each month on costly debt first${later.until ? `; once it is paid off (about ${monthWords(later.until)})` : "; after that"} it builds this to ${d.targetMonths} months.`) : null,
       later ? ui.row(ui.h("a", { class: "btn secondary", href: "#/debt/payoff" }, "Open my payoff plan")) : null,
       later ? null : ui.h("p", { class: "small" },
         d.status === "ok" ? `Your usable cash covers ${monthsOf(d.runwayMonths)} of the bills you have to pay; the plan aims for ${d.targetMonths}.${above > 0 ? ` About ${fmt.money(above, cur)} above the target could work harder elsewhere.` : ""}`
-        : `Your usable cash covers ${monthsOf(d.runwayMonths)} of bills; the plan aims for ${d.targetMonths}. ${fmt.money(d.gap, cur)} more in savings gets you there.`),
+        : `Your usable cash covers ${monthsOf(d.runwayMonths)} of the bills you have to pay; the plan aims for ${d.targetMonths}. ${fmt.money(d.gap, cur)} more in savings gets you there.`),
       // stage 2 (spec 8.2): a range said in months only from measured spreads, or the one guess that decides it; one quiet line
       stage2 ? ui.h("p", { class: "small muted", "data-decides": "cushion" }, `${stage2.text} `, ui.h("a", { href: stage2.href, class: "lq-link" }, `${stage2.ask} \u203a`)) : null,
       d.taxOwed > 0.5 ? ui.h("p", { class: "small" }, `${fmt.money(d.taxOwed, cur)} of your cash is this year's federal tax on what you have earned so far, not paid yet, so it is left out of your emergency fund. `, ui.h("a", { href: "#/taxes/estimated" }, d.tax?.overdue && !d.tax.paidTyped ? `No payments typed yet: type what you paid (if none, ${fmt.money(d.tax.overdue.amount, cur)} is past due)` : d.tax?.overdue ? `${fmt.money(d.tax.overdue.amount, cur)} is past due: pay it now` : d.tax?.nextDue ? `Next payment: ${fmt.money(d.tax.nextDue.amount, cur)} by ${fmt.date(d.tax.nextDue.due)}` : "Estimated payments"), ".") : null,
@@ -214,8 +239,7 @@ export function render(root, ctx) {
   root.append(ui.card(null, ui.row(
     ui.stat("Usable today", fmt.money(d.now, cur), [TIERS.now.desc, d.earmarked ? `${fmt.money(d.earmarked, cur)} more is set aside for goals` : null, d.taxOwed > 0.5 ? `${fmt.money(d.taxOwed, cur)} more is this year's tax, not paid yet` : null].filter(Boolean).join("; ")),
     d.oneOffs > 0 ? ui.stat("After one-time costs", fmt.money(d.nowAfterOneOffs, cur), `${fmt.money(d.oneOffs, cur)} of one-time costs are coming up${d.runwayAfterOneOffs !== null ? `: ${monthsOf(d.runwayAfterOneOffs)} of the bills you have to pay after them` : ""}`) : null,
-    d.expenses ? ui.stat("Months of bills covered", calm ? aboutMonths(d.runwayMonths) : months(d.runwayMonths), d.waits ? "by our guesses of your bills" : crossWaits ? "by our guesses" : d.fullRunwayMonths !== null ? `${monthsOf(d.fullRunwayMonths)} of all spending` : null) : null,
-    d.target ? ui.stat("Emergency fund target", billMoney(d.target), d.waits ? `${d.targetMonths} months of the bills you have to pay, by our guesses of them` : `${d.targetMonths} months of the bills you have to pay; ${d.gap ? `${fmt.money(d.gap, cur)} to go` : "you have it"}`) : null,
+    // (the months and the target are said once, in the card above: p3-liq-first-view took their two tiles out)
     ui.stat(TIERS.week.label, fmt.money(d.week, cur), TIERS.week.desc),
   )));
   for (const w of d.warnings) root.append(ui.notice("info", w));
@@ -226,19 +250,22 @@ export function render(root, ctx) {
   const accountRow = (a) => ui.h("li", {},
     ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, a.name), ui.h("div", { class: "d" }, [typeName(a.type), a.institution].filter(Boolean).join(" · "))),
     ui.h("span", { class: "st" }, fmt.money(a.balance, cur)));
+  // the three lists are one quiet part, "Where the money is" (p3-liq-first-view)
+  const groups = [];
   for (const [tier, t] of Object.entries(TIERS)) {
     const rows = d.accounts.filter((a) => a.tier === tier);
     if (!rows.length) continue;
     const kept = tier === "now" ? rows.filter((a) => asideIds.has(a.id)) : [];
     const counted = rows.filter((a) => !kept.includes(a));
-    root.append(ui.card(t.label,
-      ui.h("p", { class: "muted small" }, t.desc),
+    groups.push(ui.h("div", { dataset: { tier } },
+      ui.h("h3", { style: { margin: "0" } }, t.label),
+      ui.h("p", { class: "muted small", style: { margin: "2px 0 0" } }, t.desc),
       counted.length ? ui.h("ul", { class: "page-list" }, counted.map(accountRow)) : null,
       kept.length ? ui.h("p", { class: "small", dataset: { aside: "" }, style: { margin: "14px 0 0" } }, asideWords(d, fmt, cur)) : null,
-      kept.length ? ui.h("ul", { class: "page-list", dataset: { aside: "" } }, kept.map(accountRow)) : null,
-    ));
+      kept.length ? ui.h("ul", { class: "page-list", dataset: { aside: "" } }, kept.map(accountRow)) : null));
   }
+  if (groups.length) root.append(part(ctx, { id: "where", kind: "item", title: "Where the money is", card: true, body: groups }));
   root.append(ui.h("p", { class: "muted small" }, "Balances come from the accounts on ", ui.h("a", { href: "#/balance/net-worth", class: "lq-link" }, "Net worth"), "."), ui.row(ui.h("a", { href: "#/balance/update", class: "btn secondary" }, "Update my balances")));
   // scoped style for the fund headline row and the move's balance boxes
-  root.append(ui.h("style", {}, ".fund-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 6px; } .fund-head .pill { margin-top: 6px; } .lq-links { display: flex; flex-direction: column; } .lq-link { display: inline-flex; align-items: center; min-height: 44px; } .lq-row { display: block; margin-top: 8px; } .lq-name { display: block; font-weight: 600; margin-bottom: 4px; }"));
+  root.append(ui.h("style", {}, ".fund-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 6px; } .fund-head .pill { margin-top: 6px; } .lq-links { display: flex; flex-direction: column; } .lq-link { display: inline-flex; align-items: center; min-height: 44px; } .lq-row { display: block; margin-top: 8px; } .lq-name { display: block; font-weight: 600; margin-bottom: 4px; } [data-aim] [data-choice='aim'] .chip { min-width: 56px; justify-content: center; }"));
 }

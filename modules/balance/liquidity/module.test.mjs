@@ -152,3 +152,38 @@ test("C10: the page shows the plain tiers and kinds, and the months near the tar
   p.accounts[0].balance = 1500;
   assert.match(await pageText(view, p, "2026-11-13"), /1\.5 months covered/);
 });
+
+test("S11: after a save only the saved part changes: a months chip writes only the months to aim for, says so with Undo, and Where the money is stays shut", async () => {
+  const { FakeElement, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const ui = await import("../../../core/ui/dom.js");
+  const fmt = await import("../../../core/format.js");
+  const { render } = await import("./view.js");
+  const { migrate } = await import("../../../core/schema/migrate.js");
+  let p = migrate(emptyPlan());
+  p.accounts = [{ id: "chk", name: "Checking", type: "checking", balance: 2000 }, { id: "brk", name: "Index funds", type: "brokerage", balance: 4000 }];
+  p.expenses = [{ id: "rent", name: "Rent", category: "housing", amount: 1000, period: "monthly", essential: true }];
+  const first = structuredClone(p);
+  let root;
+  const draw = () => { root = new FakeElement("main"); render(root, { ui, fmt: { ...fmt, today: () => "2026-11-13" }, plan: p, route: { rest: [], query: {} }, computeOf: () => null,
+    store: { get: () => p, update: (fn) => { const d = structuredClone(p); fn(d); p = d; draw(); } } }); };
+  draw();
+  const chip = (t) => root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === t);
+  assert.equal(chip("6").getAttribute("aria-pressed"), "true", "the plan's 6 is the chip that is on");
+  // (e3-P6) the four chips are short, so they sit on one line at 320 px and the filled button below does not move down
+  const aim = root.all().find((e) => e.dataset?.choice === "aim");
+  assert.deepEqual(aim.all().filter((e) => e.tagName === "BUTTON").map(textOf), ["3", "6", "12", "Type my own"]);
+  assert.match(textOf(root), /Your usable cash covers 2 months of the bills you have to pay; the plan aims for 6\. \$4,​?000 more in savings gets you there\./);
+  chip("3").dispatch("click");   // (e3-P6: the chips say the number alone, under "Months to aim for:")
+  const { assumptions: a1, ...rest1 } = p, { assumptions: a0, ...rest0 } = first;
+  assert.deepEqual(rest1, rest0, "nothing else in the plan moved");
+  assert.deepEqual(a1, { ...a0, emergencyMonths: 3 });
+  assert.match(textOf(root), /the plan aims for 3\. .*Aiming for 3 months now\. Undo/);
+  const where = root.all().find((e) => e.tagName === "DETAILS" && e.dataset?.part === "where");
+  assert.equal(where.hasAttribute("open"), false, "Where the money is stays shut");
+  assert.match(textOf(where.querySelector("summary")), /^Where the money is/);
+  chip("Undo").dispatch("click");
+  assert.equal(p.assumptions.emergencyMonths, 6);
+  assert.match(textOf(root), /Back to 6 months, as before\./);
+  // the tiles: what is new only (the months and the target are said once, above)
+  assert.doesNotMatch(textOf(root), /Months of bills covered|Emergency fund target|The target is/);
+});
