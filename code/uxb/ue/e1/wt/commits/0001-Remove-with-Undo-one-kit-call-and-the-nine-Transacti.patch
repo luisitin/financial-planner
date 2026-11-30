@@ -1,0 +1,999 @@
+From 144a11b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 23:32:29 +0000
+Subject: [PATCH 1/9] Remove with Undo: one kit call, and the nine Transactions
+ pages use it
+
+ui.removeWithUndo(store, mutate, name) takes one thing out at once and gives the
+green line with one outlined Undo that puts the plan back exactly. The browser's
+pop-up is gone from Transactions: delete a line, remove a rule, hide or remove a
+category, put one inside another, combine two, file a payee or all suggested, take
+out an import or a statement, remove copies, link transfers, remove a check.
+Filing a payee says the rule it writes for next time, and its Undo takes back both.
+The convention "Every Remove asks first" becomes "A Remove happens at once and says
+so, with an Undo"; a confirm stays only for what an Undo cannot put back.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                  |   1 +
+ core/ui/dom.js                                |  18 ++
+ docs/CONVENTIONS.md                           |  14 +-
+ modules/transactions/categories/README.md     |   5 +-
+ .../transactions/categories/module.test.mjs   |  51 +++--
+ modules/transactions/categories/view.js       |  27 ++-
+ modules/transactions/categorize/README.md     |   3 +
+ modules/transactions/categorize/view.js       |  37 +++-
+ modules/transactions/duplicates/README.md     |   3 +
+ .../transactions/duplicates/module.test.mjs   |   2 +-
+ modules/transactions/duplicates/view.js       |   7 +-
+ modules/transactions/import/README.md         |   3 +
+ modules/transactions/import/view.js           |  15 +-
+ modules/transactions/ledger/README.md         |   3 +
+ modules/transactions/ledger/view.js           |  13 +-
+ modules/transactions/reconcile/README.md      |   3 +
+ modules/transactions/reconcile/view.js        |   9 +-
+ modules/transactions/rules/README.md          |   3 +
+ modules/transactions/rules/view.js            |  12 +-
+ modules/transactions/statements/README.md     |   3 +
+ modules/transactions/statements/view.js       |  15 +-
+ modules/transactions/transfers/README.md      |   3 +
+ .../transactions/transfers/module.test.mjs    |   4 +-
+ modules/transactions/transfers/view.js        |  20 +-
+ tests/ue-e1-remove-undo.test.mjs              | 181 ++++++++++++++++++
+ 25 files changed, 363 insertions(+), 92 deletions(-)
+ create mode 100644 tests/ue-e1-remove-undo.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index fd4255b..d270ddb 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Taking one thing out of the plan no longer asks through the phone's own grey pop-up: on the nine Transactions pages a delete, a removed rule, category, import, statement, copy or check, and "File all", "Link all" and filing a payee happen at once, and a green line says what went in your own words with one Undo ("Deleted Green Cart Grocery, $36.32 on 10/4/2026." / "Filed under Groceries: 2 transactions from Corner Market. Every Corner Market from now on goes there too."); the kit has one call for it, ui.removeWithUndo.
+ - [design:claude-b] Batch ud at landing: the stored-digest tests of the whole-app sweep (x3), of usability track a2 and of the Glossary read the changed words of track d3 back before they compare (a goal is "by" a date; two pages were renamed), so every figure is still compared and no stored digest was rewritten.
+ - [design:claude-b] Goals on the Life timeline and the monthly check-in say why and by when in plain words: "$20,000 by June 30. Behind: needs about $1,200 a month." and "$8,000 by October 1. Saving starts in December, once the emergency fund has one month in it." (the invented family's emergency fund and Japan trip), instead of "due" and "when its turn comes on Next best action".
+ - [design:claude-b] Needs attention on a new phone says "Nothing to look at yet" with one "Set up my plan" button instead of four chores; with a plan, the top says "1 to fix now, 3 to check, 2 for when you have time" (the invented family), each row's label sits under its title, and "fix" is red like its dot.
+diff --git a/core/ui/dom.js b/core/ui/dom.js
+index 033fd14..a8f19be 100644
+--- a/core/ui/dom.js
++++ b/core/ui/dom.js
+@@ -655,6 +655,24 @@ export function undoable(store, mutate) {
+     return r;
+   };
+ }
++/**
++ * Take one thing out of the plan at once, with an Undo (owner's review 2026-11-26: no browser pop-up for a removal).
++ * `pending = ui.removeWithUndo(ctx.store, (d) => { d.goals = d.goals.filter((g) => g.id !== id); }, "Replace Bo's car")`
++ * makes the change (ui.undoable: one store.update) and returns null when the tap changed nothing, else
++ * { name, text: "Replace Bo's car removed.", back: "Replace Bo's car is back.", undo, opts(set), notice(set) }. On the next
++ * render draw `pending.notice((t) => { pending = t; })` where the page's confirmation goes (where the row stood, when the page
++ * can): the green line with one outlined Undo; after the Undo `set` gets the words for the line after ("... is back.", or
++ * ui.undoneWords' when part was changed since). `opts(set)` is the same as notice options, for a page that draws its own
++ * line. { text, back } are the page's own words when "X removed." does not say it ("Deleted Green Cart Grocery, $129.12.").
++ */
++export function removeWithUndo(store, mutate, name, { text, back } = {}) {
++  const undo = undoable(store, mutate);
++  if (!undo) return null;
++  const said = { name, text: text ?? `${name} removed.`, back: back ?? `${name} is back.`, undo };
++  said.opts = (set) => ({ undo, undone: (r) => set?.(undoneWords(r, said.back)) });
++  said.notice = (set) => notice("ok", said.text, said.opts(set));
++  return said;
++}
+ /** The words after an Undo: the page's own ("Back to $7,000 a month, as before."), plus one plain line when part was kept. */
+ export const undoneWords = (r, words) => (r?.kept && r.done ? `${words} What you changed after that was left as it is.` : r?.kept ? "Nothing to put back: it was changed again after that." : words);
+ /** A page's own "no" about one box: the same words at the box as the kit's. `return ui.fieldError(box, "...")` keeps the form. */
+diff --git a/docs/CONVENTIONS.md b/docs/CONVENTIONS.md
+index 81ee72a..b541218 100644
+--- a/docs/CONVENTIONS.md
++++ b/docs/CONVENTIONS.md
+@@ -132,7 +132,7 @@ What the shell does around `render` (core/app.js, core/taps.js; wave 1 "taps"):
+ | `store` | `get()`, `update(fn)`, `replace(plan)`, `subscribe(fn)`, `backend()` |
+ | `api` | PC server client: `ready()`, `config()`, `compute(key, params)`, `aiChat()`, `aiModels()` |
+ | `ai` | `chat(messages, options)`, `models()`, `settings()`, `status()`, `planSummary(plan)` |
+-| `ui` | `h, card, row, stat, muted, notice, button, field, input, select, table, form, uid, confirm` (core/ui/dom.js) |
++| `ui` | `h, card, row, stat, muted, notice, button, field, input, select, table, form, uid, undoable, removeWithUndo, confirm` (core/ui/dom.js) |
+ | `fmt` | `money, pct, num, date, today, signed` (core/format.js) |
+ | `features` | `enabled(m)`, `set(key, bool)`, `sourceOf(m)` |
+ | `modules` | `Map<"group/id", manifest>` of every loaded module |
+@@ -310,7 +310,17 @@ The form kit (`core/ui/dom.js`, its words and decisions pure in `core/ui/checks.
+   line of its own and brings itself into view; it lives until the page is drawn again (no timer). Leaving does not
+   lose it: Back or Forward onto the page puts it back where it was while the plan is unchanged (see "Back, Forward").
+   `ui.notice(kind, text, { action: { label, run } })` is the same for any one button.
+-- **Every Remove asks first**, naming what goes (`ui.confirm("Remove Helper A?")`).
++- **A Remove happens at once and says so, with an Undo** (owner's review 2026-11-26): never the browser's pop-up for taking
++  one thing out. `pending = ui.removeWithUndo(ctx.store, (d) => { d.goals = d.goals.filter((g) => g.id !== id); }, goal.name)`
++  makes the change (through `ui.undoable`) and returns `null` when nothing changed, else `{ text: "Replace Bo's car removed.",
++  back: "Replace Bo's car is back.", undo, opts(set), notice(set) }`; on the next render draw
++  `pending.notice((t) => { pending = t; })` where the row stood (or where the page's confirmation goes), with no timer.
++  The green line names the thing in the person's own words (with its figure where it has one: "Deleted Green Cart Grocery,
++  $129.12 on 11/03/2026."), and says what went with it ("VTI and its 2 lots removed."); `{ text, back }` give the page's own
++  words. A bulk action (file all, link all, use these amounts, reset to defaults) is the same: at once, said with its count,
++  with the kit's Undo. `ui.confirm` stays only for what an Undo cannot put back: erasing the whole plan or the copy on a
++  device, a backup or a file laid over the plan. Its words say plainly what will be lost and how to keep it ("Download a
++  copy first"). Tests: `tests/ue-e1-remove-undo.test.mjs`.
+ - **A way on is a 44 px button that names its place** ("Update balances on Net worth"), never a link inside a sentence.
+ - **Read out**: the kit's lines above the buttons are `role="alert"`; the words at a box are its description (read with
+   the box when the cursor goes in), and are `role="alert"` only when they are drawn after the person left the box;
+diff --git a/modules/transactions/categories/README.md b/modules/transactions/categories/README.md
+index 6ab6bff..df3a22b 100644
+--- a/modules/transactions/categories/README.md
++++ b/modules/transactions/categories/README.md
+@@ -17,7 +17,7 @@ For the pages that add up by category: `parentsOf(plan)` (child id -> parent id,
+ The Expenses page's `CATEGORIES` (kind expense, with their must-pay flag), the Income page's `INCOME_TYPES` as `income-<id>` (kind income), and `transfer`. So the three pages always agree on names.
+ 
+ ## Edge cases
+-Hiding or removing a category with transactions asks first and sets those transactions to uncategorised. A new category's id is a slug of its name, made unique with a number. Removing a built-in only hides it; it can be shown again.
++Hiding or removing a category with transactions happens at once, sets those transactions to uncategorised and says so in the green line, with an Undo. A new category's id is a slug of its name, made unique with a number. Removing a built-in only hides it; it can be shown again.
+ 
+ ## Tests
+ `module.test.mjs`: defaults, rename/hide/add, labels and icons for unknown ids, ordering, usage counts.
+@@ -203,3 +203,6 @@ calls no array method on a `querySelectorAll` answer (a NodeList in a browser; t
+ tests could not see "This page could not open"). Recheck leftover y2 (a): both pickers grouped by kind until a pick, "Into" one
+ kind after it, a pick still saving as before; a category of an unknown kind under "Other kinds" in both, every category listed once (F1); and the page's words outside the part and the pickers' categories are those of
+ 398a01e for every household (`y2-invariance.json`, written with `PRINT_Y2=1` on that code).
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++Hide, remove, put inside another and combine happen at once (no pop-up); what the question used to say is in the green line, with one Undo that puts back the category, the transactions that lost it and any split ("Coffee removed. The 2 transactions that used it have no category now." / "Groceries hidden. Show it again under Hidden. The 3 transactions that used it have no category now. Shopping and clothes stands on its own now." / "Groceries is now inside Eating out. Pages that add up your money by category will count it in Eating out; every total stays the same."). Combine: the line above its button says what it does before the tap. After an Undo: "Coffee is back, as before." Where older notes below say "asks first" or "the question", read "the green line".
+diff --git a/modules/transactions/categories/module.test.mjs b/modules/transactions/categories/module.test.mjs
+index f329617..686b789 100644
+--- a/modules/transactions/categories/module.test.mjs
++++ b/modules/transactions/categories/module.test.mjs
+@@ -61,16 +61,16 @@ test("gap #24 fix F4 on the page: removing a category warns that a split purchas
+     const r = await page(p);
+     r.root.querySelectorAll("li").find((l) => l.getAttribute("role") === "button" && textOf(l).includes("Shopping and clothes")).click();
+     r.root.querySelectorAll("button").find((b) => /^(Hide|Remove) Shopping and clothes$/.test(textOf(b))).click();
+-    assert.equal(asked.length, 1);
+-    assert.match(asked[0], /They will become uncategorized\. One of them is a purchase split across categories: it will stop being split and wait for a category again, whole\. Continue\?$/);
++    // no pop-up any more (ue-e1, p11-native-confirm): it goes at once, the green line says it, with an Undo
++    assert.equal(asked.length, 0);
+     const t = r.saved[0].transactions.find((x) => x.id === "s1");
+     assert.equal(t.splits, undefined); assert.equal(t.category, ""); assert.equal(t.amount, -300);
+-    assert.match((await page(r.saved[0])).root.querySelectorAll(".notice.ok").map((n) => textOf(n))[0], /One split purchase is whole again and waiting for a category\.$/);
++    assert.match((await page(r.saved[0])).root.querySelectorAll(".notice.ok").map((n) => textOf(n))[0], /The \d+ transactions that used it have no category now\. One split purchase is whole again and waiting for a category\. Undo$/);
+     // a category no split uses: the question is what it was
+     const r2 = await page(samplePlan());
+     r2.root.querySelectorAll("li").find((l) => l.getAttribute("role") === "button" && textOf(l).includes("Groceries")).click();
+     r2.root.querySelectorAll("button").find((b) => /^(Hide|Remove) Groceries$/.test(textOf(b))).click();
+-    assert.match(asked[1], /They will become uncategorized\. Continue\?$/);
++    assert.equal(asked.length, 0, "no question for a category no split uses either");
+   } finally { globalThis.window.confirm = had; }
+ });
+ 
+@@ -436,15 +436,10 @@ test("gap next-60 #16 on the page: Inside another category waits under More deta
+   await withConfirm(true, async (asked) => {
+     box.value = "dining";
+     f.dispatch("submit");
+-    assert.deepEqual(asked, ["Put Groceries inside Eating out? Pages that add up your money by category will count it in Eating out; every total stays the same."]);
++    assert.deepEqual(asked, [], "no pop-up (ue-e1): what it changes is said in the green line, with its Undo");
+     assert.deepEqual(r.saved[0].categories, [{ id: "groceries", label: "Groceries", icon: "🛒", kind: "expense", essential: true, parent: "dining" }]);
+-    assert.deepEqual((await catPage(r.saved[0])).notices(), ["Groceries is now inside Eating out. Undo"]);
++    assert.deepEqual((await catPage(r.saved[0])).notices(), ["Groceries is now inside Eating out. Pages that add up your money by category will count it in Eating out; every total stays the same. Undo"]);
+   });
+-  // a no: nothing saved, the form as typed
+-  const no = await catPage(samplePlan());
+-  no.rowOf("Groceries").click();
+-  await withConfirm(false, async () => { const g = no.form(); g.querySelector('[name="parent"]').value = "dining"; g.dispatch("submit"); });
+-  assert.equal(no.saved.length, 0);
+   // Undo, on a store that keeps what was saved: the plan exactly as before
+   const live = await liveCats(samplePlan());
+   let root = live.draw();
+@@ -455,17 +450,17 @@ test("gap next-60 #16 on the page: Inside another category waits under More deta
+   live.button(root, "Undo").click();
+   assert.deepEqual(live.plan.categories, samplePlan().categories, "as before");
+   assert.deepEqual(live.notices(live.draw()), ["Undone: Groceries stands on its own again."]);
+-  // taking it out again, and moving it: asked, said, undone
++  // taking it out again, and moving it: said, undone (no pop-up: ue-e1)
+   const q = nestAt(samplePlan(), "groceries", "dining");
+   const t = await liveCats(q);
+   root = t.draw(); t.row(root, "Groceries").click();
+-  await withConfirm(true, async (asked) => { const g = t.form(root); assert.equal(g.querySelector('[name="parent"]').value, "dining"); g.querySelector('[name="parent"]').value = ""; g.dispatch("submit"); assert.deepEqual(asked, ["Take Groceries out of Eating out? It will count on its own again."]); });
++  await withConfirm(true, async (asked) => { const g = t.form(root); assert.equal(g.querySelector('[name="parent"]').value, "dining"); g.querySelector('[name="parent"]').value = ""; g.dispatch("submit"); assert.deepEqual(asked, []); });
+   assert.equal("parent" in t.plan.categories[0], false);
+   root = t.draw(); assert.deepEqual(t.notices(root), ["Groceries stands on its own again. Undo"]);
+   t.button(root, "Undo").click(); assert.equal(t.plan.categories[0].parent, "dining");
+   assert.deepEqual(t.notices(t.draw()), ["Undone: Groceries is inside Eating out again."]);
+   root = t.draw(); t.row(root, "Groceries").click();
+-  await withConfirm(true, async (asked) => { const g = t.form(root); g.querySelector('[name="parent"]').value = "shopping"; g.dispatch("submit"); assert.deepEqual(asked, ["Move Groceries from Eating out into Shopping and clothes?"]); });
++  await withConfirm(true, async (asked) => { const g = t.form(root); g.querySelector('[name="parent"]').value = "shopping"; g.dispatch("submit"); assert.deepEqual(asked, []); });
+   assert.deepEqual(t.notices(t.draw()), ["Groceries is now inside Shopping and clothes. Undo"]);
+ });
+ 
+@@ -489,20 +484,21 @@ test("gap next-60 #16 on the page: a refusal saves nothing; a new one inside ano
+   assert.ok(h.root.querySelectorAll("p").some((x) => h.textOf(x) === "Eating out can't go inside another category while Fun and hobbies and Groceries are inside it."), "says why there is no box (critic P5)");
+   h.form().querySelector('[name="label"]').value = "Food out"; h.form().dispatch("submit");
+   assert.deepEqual(h.saved[0].categories.map((c) => [c.id, c.parent ?? ""]), [["groceries", "dining"], ["fun", "dining"], ["dining", ""]]);
+-  // hiding it: asked, they stand on their own, said again after
++  // hiding it: at once, they stand on their own, said in the green line with its Undo (ue-e1)
+   const hd = await catPage(p);
+   hd.rowOf("Eating out").click();
+   await withConfirm(true, async (asked) => {
+     hd.button("Hide Eating out").click();
+-    assert.deepEqual(asked, ["Hide Eating out? Fun and hobbies and Groceries, which are inside it, will stand on their own. Continue?"], "says what is hidden (critic P3)");
++    assert.deepEqual(asked, [], "no pop-up (ue-e1)");
+   });
+   assert.deepEqual(hd.saved[0].categories.map((c) => [c.id, c.parent ?? "", !!c.hidden]), [["groceries", "", false], ["fun", "", false], ["dining", "", true]]);
+-  assert.deepEqual((await catPage(hd.saved[0])).notices(), ["Eating out hidden. Show it again under Hidden. Fun and hobbies and Groceries stand on their own now."]);
+-  // with lines too: one question with both
++  assert.deepEqual((await catPage(hd.saved[0])).notices(), ["Eating out hidden. Show it again under Hidden. Fun and hobbies and Groceries stand on their own now. Undo"], "says what is hidden (critic P3)");
++  // with lines too: one green line with both
+   const g = nestAt(samplePlan(), "shopping", "groceries");
+   const gp = await catPage(g);
+   gp.rowOf("Groceries").click();
+-  await withConfirm(true, async (asked) => { gp.button("Hide Groceries").click(); assert.deepEqual(asked, ["Hide Groceries? 3 transactions use Groceries. They will become uncategorized. Shopping and clothes, which is inside it, will stand on its own. Continue?"]); });
++  await withConfirm(true, async (asked) => { gp.button("Hide Groceries").click(); assert.deepEqual(asked, []); });
++  assert.deepEqual((await catPage(gp.saved[0])).notices(), ["Groceries hidden. Show it again under Hidden. The 3 transactions that used it have no category now. Shopping and clothes stands on its own now. Undo"]);
+   // its kind changed: the ones inside stand on their own, said in green
+   const k = await catPage(p);
+   k.rowOf("Eating out").click();
+@@ -552,11 +548,12 @@ test("gap next-60 #16 critic M4: inside a category a page reads by its id, the q
+   assert.equal(nestWords("Mine", "", "Rent or mortgage", readAs(base, "mine", "housing")).ask, "Put Mine inside Rent or mortgage? Pages that add up your money by category will count it in Rent or mortgage, and the spending guesses will read a payment in it that looks like your mortgage as that payment, not as spending.");
+   assert.equal(nestWords("Fund payouts", "", "Dividends and interest", readAs(base, "x", "income-investment")).ask, "Put Fund payouts inside Dividends and interest? Pages that add up your money by category will count it in Dividends and interest, and the Dividends page will count it as money your investments paid.");
+   assert.equal(nestWords("Mine", "Taxes not withheld", "", "").ask, "Take Mine out of Taxes not withheld? It will count on its own again.");
+-  // on the page: the question that is asked
++  // on the page: what that page counts is said in the green line (no pop-up: ue-e1)
+   const p = samplePlan(); p.categories.push({ id: "mine", label: "Mine", icon: "📦", kind: "expense" });
+   const r = await catPage(p);
+   r.rowOf("Mine").click();
+-  await withConfirm(true, async (asked) => { const f = r.form(); f.querySelector('[name="parent"]').value = "taxes"; f.dispatch("submit"); assert.match(asked[0], /^Put Mine inside Taxes not withheld\? .*, and the spending guesses will leave it out of your spending, as they do taxes you pay yourself\.$/); });
++  await withConfirm(true, async (asked) => { const f = r.form(); f.querySelector('[name="parent"]').value = "taxes"; f.dispatch("submit"); assert.deepEqual(asked, []); });
++  assert.match((await catPage(r.saved[0])).notices()[0], /^Mine is now inside Taxes not withheld\. Pages that add up .*, and the spending guesses will leave it out of your spending, as they do taxes you pay yourself\. Undo$/);
+   assert.equal(r.saved[0].categories.find((c) => c.id === "mine").parent, "taxes");
+ });
+ 
+@@ -578,7 +575,7 @@ test("gap next-60 #16 critic M5: the box lists the categories of the kind picked
+   assert.equal(gb.value, "dining");
+   gk.value = "expense"; gk.dispatch("change"); assert.equal(gb.value, "dining", "still fits: kept");
+   gk.value = "income"; gk.dispatch("change"); assert.equal(gb.value, "");
+-  await withConfirm(true, async (asked) => { g.dispatch("submit"); assert.deepEqual(asked, ["Take Groceries out of Eating out? It will count on its own again."]); });
++  await withConfirm(true, async (asked) => { g.dispatch("submit"); assert.deepEqual(asked, []); });
+   assert.deepEqual(e.saved[0].categories.find((c) => c.id === "groceries"), { id: "groceries", label: "Groceries", icon: "🛒", kind: "income", essential: true });
+ });
+ 
+@@ -587,8 +584,8 @@ test("gap next-60 #16 hiding a category with one transaction says it in the sing
+   p.transactions = p.transactions.filter((t) => t.category !== "groceries").concat([{ id: "g1", date: "2026-09-02", amount: -20, payee: "Corner Market", accountId: "chk", category: "groceries", tags: [], note: "" }]);
+   const r = await catPage(p);
+   r.rowOf("Groceries").click();
+-  await withConfirm(false, async (asked) => { r.button("Hide Groceries").click(); assert.deepEqual(asked, ["Hide Groceries? 1 transaction uses Groceries. It will become uncategorized. Shopping and clothes, which is inside it, will stand on its own. Continue?"]); });
+-  assert.equal(r.saved.length, 0);
++  await withConfirm(false, async (asked) => { r.button("Hide Groceries").click(); assert.deepEqual(asked, []); });
++  assert.deepEqual((await catPage(r.saved[0])).notices(), ["Groceries hidden. Show it again under Hidden. The 1 transaction that used it has no category now. Shopping and clothes stands on its own now. Undo"]);
+ });
+ 
+ test("gap next-60 #16 critic P4: a category inside another is set in under it", async () => {
+@@ -865,11 +862,9 @@ test("gap next-60 #16 S11 combine on the page: the count as the picks change, a
+   // a refusal saves nothing and asks nothing
+   await withConfirm(true, async (asked) => { f.dispatch("submit"); assert.deepEqual(asked, []); });
+   assert.equal(r.saved.length, 0);
+-  // a no: nothing saved
++  // no pop-up (ue-e1): the line above the button said it; the save happens at once, with its Undo
+   set("to", "dining");
+-  await withConfirm(false, async (asked) => { f.dispatch("submit"); assert.deepEqual(asked, ["Move 4 transactions, 1 sorting rule, 1 budget and 1 category inside it from Coffee into Eating out? Coffee is then removed. The budget for Coffee carries what is left into the next month and the one for Eating out does not, so the joined budget will not."]); });
+-  assert.equal(r.saved.length, 0);
+-  await withConfirm(true, async () => { f.dispatch("submit"); });
++  await withConfirm(false, async (asked) => { f.dispatch("submit"); assert.deepEqual(asked, []); });
+   assert.equal(r.saved.length, 1, "one save");
+   const p = r.saved[0];
+   assert.equal(p.categories.some((c) => c.id === "coffee"), false); assert.equal(p.transactions.filter((t) => t.category === "coffee").length, 0);
+diff --git a/modules/transactions/categories/view.js b/modules/transactions/categories/view.js
+index db346da..d6d80ac 100644
+--- a/modules/transactions/categories/view.js
++++ b/modules/transactions/categories/view.js
+@@ -5,7 +5,7 @@
+ // row, "Combine two categories": everything filed under one moves to another in one save, with a count, a question and Undo.
+ import { compute, KINDS, slug, parentsOf, parentChoices, childrenOf, nestRefused, nestWords, readAs, addedInsideWords, onTheirOwnWords, nowOnTheirOwnWords, holdsOthersWords, unnest,
+   INSIDE_HELP, ON_ITS_OWN, MERGE_LEAD, mergeRefused, mergeWords, mergeCategories } from "./compute.js";
+-import { dropCategory, splitsUsing, splitLossWords, splitBackWords } from "../ledger/compute.js";
++import { dropCategory, splitsUsing, splitBackWords } from "../ledger/compute.js";
+ import { rest, parts } from "../../../core/ui/more.js";
+ 
+ const ICONS = ["📦", "🏠", "💡", "🛒", "🚗", "🛡️", "🩺", "💳", "🧒", "📱", "🧾", "📺", "🍽️", "🎉", "🛍️", "✈️", "🎁", "💇", "🐾", "💼", "🎯", "🛠️", "🏘️", "🏛️", "📈", "💵", "🔁", "🎓", "🏋️", "🍺", "☕", "🚌", "🏥", "🧴", "🎮", "📚", "🌳", "🏦"];
+@@ -72,7 +72,7 @@ export function render(root, ctx) {
+       // a category of yours inside Taxes, Debt or Rent or mortgage (or a dividend one) changes what the spending guesses (or
+       // Dividends) count, so that question says so instead of "every total stays the same" (critic M4)
+       const words = moved ? nestWords(label, labelOf(was), labelOf(parentNow), readAs(plan, editing.id, parentNow)) : null;
+-      if (moved && !ui.confirm(words.ask)) return false;
++      // no pop-up (p11-native-confirm): what the move changes is said in the green line, with its Undo
+       // a category whose kind changes: the ones inside it stand on their own (a category and those inside it are one kind)
+       const kids = editing && v.kind !== editing.kind ? childrenOf(plan, editing.id).map((c) => c.label) : [];
+       const id0 = editing?.id ?? null;
+@@ -91,7 +91,7 @@ export function render(root, ctx) {
+       };
+       const text = !editing ? (parentNow ? addedInsideWords(label, labelOf(parentNow)) : `${label} added.`) : label !== editing.label ? `${editing.label} is now ${label}.` : `${label} saved.`;
+       showForm = false; editing = null;
+-      if (moved) { const undo = ui.undoable(store, write); pending = { text: words.done, undo, undone: words.undone }; }
++      if (moved) { const undo = ui.undoable(store, write); const why = !parentNow ? "" : String(words.ask).replace(/^[^?]*\?\s*/, ""); pending = { text: why ? `${words.done} ${why}` : words.done, undo, undone: words.undone }; }
+       else { pending = { text: kids.length ? `${text} ${nowOnTheirOwnWords(kids)}` : text }; store.update(write); }
+     }, { submitLabel: editing ? "Save changes" : "Add category", resetAfter: !editing, onCancel: () => { editing = null; showForm = false; drawForm(); } });
+     // the box lists the categories of the kind picked: a new income category can go inside an income one (critic M5); a
+@@ -112,23 +112,22 @@ export function render(root, ctx) {
+         editing.hidden
+           ? ui.button("Show it again", () => { const id = editing.id; pending = { text: `${editing.label} is back in the list.` }; editing = null; store.update((p) => { const c = (p.categories ?? []).find((x) => x.id === id); if (c) delete c.hidden; }); }, { class: "secondary" })
+           : ui.button(editing.builtIn ? `Hide ${editing.label}` : `Remove ${editing.label}`, () => {
+-            // a split purchase with a part here stops being split: said before, and again in the green line (gap #24);
+-            // the categories inside it stand on their own: said before and after (gap next-60 #16)
+-            const nSplit = splitsUsing(plan, editing.id), loss = splitLossWords(nSplit);
++            // at once, with an Undo (p11-native-confirm): what the question said (the transactions that lose it, a split that
++            // stops, the categories inside it) is said in the green line, and Undo puts all of it back (gap #24, next-60 #16)
++            const nSplit = splitsUsing(plan, editing.id);
+             const kids = childrenOf(plan, editing.id).map((c) => c.label);
+-            // with others inside it the question says first what is hidden or removed (critic P3)
+-            const ask = [kids.length ? `${editing.builtIn ? "Hide" : "Remove"} ${editing.label}?` : "", editing.count ? `${editing.count === 1 ? `1 transaction uses ${editing.label}. It` : `${editing.count} transactions use ${editing.label}. They`} will become uncategorized.${loss}` : "", onTheirOwnWords(kids)].filter(Boolean);
+-            if (ask.length && !ui.confirm(`${ask.join(" ")} Continue?`)) return;
+-            const id = editing.id, builtIn = editing.builtIn;
+-            pending = { text: `${builtIn ? `${editing.label} hidden. Show it again under Hidden.` : `${editing.label} removed.`}${splitBackWords(nSplit)}${kids.length ? ` ${nowOnTheirOwnWords(kids)}` : ""}` };
++            const id = editing.id, builtIn = editing.builtIn, label = editing.label, n = editing.count || 0;
++            const lost = n ? ` ${n === 1 ? "The 1 transaction that used it has" : `The ${n} transactions that used it have`} no category now.` : "";
+             editing = null;
+-            store.update((p) => {
++            const gone = ui.removeWithUndo(store, (p) => {
+               p.categories = p.categories ?? [];
+               for (const t of p.transactions ?? []) dropCategory(t, id);   // and off the parts of a split purchase (gap #24)
+               unnest(p, id);
+               if (builtIn) { const c = p.categories.find((x) => x.id === id); if (c) c.hidden = true; else p.categories.push({ id, hidden: true }); }
+               else p.categories = p.categories.filter((x) => x.id !== id);
+-            });
++            }, label, { text: `${builtIn ? `${label} hidden. Show it again under Hidden.` : `${label} removed.`}${lost}${splitBackWords(nSplit)}${kids.length ? ` ${nowOnTheirOwnWords(kids)}` : ""}`,
++              back: builtIn ? `${label} is shown again, as before.` : `${label} is back, as before.` });
++            if (gone) pending = { text: gone.text, undo: gone.undo, undone: gone.back };
+           }, { class: "danger" })) : null,
+     ));
+   };
+@@ -211,7 +210,7 @@ function mergePart(ctx, d, said) {
+     const no = mergeRefused(plan, v.from, v.to);
+     if (no) return ui.fieldError(f.querySelector(`[name="${v.from ? "to" : "from"}"]`), no);
+     const words = mergeWords(plan, v.from, v.to);
+-    if (!ui.confirm(words.ask)) return false;
++    // no pop-up (p11-native-confirm): the line above the button already said what combining does; the green line has Undo
+     const undo = ui.undoable(store, (dr) => { mergeCategories(dr, { from: v.from, to: v.to }); });
+     pending = { part: "merge", text: words.done, undo, undone: words.undone };
+   }, { submitLabel: "Combine them" });
+diff --git a/modules/transactions/categorize/README.md b/modules/transactions/categorize/README.md
+index 5a7b790..c03ed4a 100644
+--- a/modules/transactions/categorize/README.md
++++ b/modules/transactions/categorize/README.md
+@@ -61,3 +61,6 @@ amount, the date, category, mark and note, "Open it" (the Transactions page on t
+ Tests ("gap #32"): the flag in the inbox, newest first, the rest of the answer unchanged (spec test 3); a left-out line
+ not waiting; the three sentences and the link; on the page: shut by default, no filled button, the flag taken off and
+ nothing else written, the card staying open once.
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++Filing a payee (a pick or OK) and "File all N suggested" happen at once with an Undo (ui.undoable; p11-categorize-no-undo, p11-native-confirm). The green line stands where the payee's row was and says the rule it wrote: "Filed under Groceries: 2 transactions from Corner Market. Every Corner Market from now on goes there too." Its Undo takes back both the categories and the rule ("Corner Market is back on the list to file, and the rule is gone."). The bulk one: "Filed 8 transactions from 3 payees. From now on, new ones from them go to the same places. Change any on the Transactions page." (`filedWords`, `filedBackWords`, `filedAllWords` in view.js).
+diff --git a/modules/transactions/categorize/view.js b/modules/transactions/categorize/view.js
+index e6251e8..a4a037c 100644
+--- a/modules/transactions/categorize/view.js
++++ b/modules/transactions/categorize/view.js
+@@ -10,10 +10,17 @@ import { aiHealth } from "../../ai/health.js";
+ 
+ let aiSuggestions = {};   // normalized payee -> { category, confidence }; kept across re-renders in this session
+ 
+-let pending = null;   // confirmation kept across the shell re-render
++let pending = null;   // confirmation kept across the shell re-render: words, or { text, undo, back, at } (a filing with its Undo)
+ let flagsOpen = false;   // a flag was just taken off: the part it was in stays open on the next draw
+ /** A line for the next draw of this page, from a page that sends the person here ("Added 10 transactions from x.csv."). */
+ export const say = (text) => { pending = text; };
++/** The green line after filing one payee: the count, and the rule it wrote for next time ("Every Corner Market from now on
++ * goes there too."), so a wrong tap is seen while its Undo is still on screen (p11-categorize-no-undo). */
++export const filedWords = (g, label, rule) => `Filed under ${label}: ${g.count} transaction${g.count === 1 ? "" : "s"} from ${g.payee}.${rule ? ` Every ${g.payee} from now on goes there too.` : ""}`;
++/** The line after its Undo. */
++export const filedBackWords = (g, rule) => `${g.payee} is back on the list to file${rule ? ", and the rule is gone" : ""}.`;
++/** The green line after "File all N suggested". */
++export const filedAllWords = (n, payees) => `Filed ${n} transaction${n === 1 ? "" : "s"} from ${payees} payee${payees === 1 ? "" : "s"}. From now on, new ones from ${payees === 1 ? "it go" : "them go"} to the same place${payees === 1 ? "" : "s"}. Change any on the Transactions page.`;
+ 
+ export function render(root, ctx) {
+   const { ui, fmt, store, plan, ai } = ctx;
+@@ -21,7 +28,12 @@ export function render(root, ctx) {
+   const d = compute(plan);
+   // the confirmation shows on the next render whatever that render is ("All filed" included), and only once
+   const out = ui.h("div");
+-  if (pending) { const n = ui.notice("ok", pending); out.append(n); setTimeout(() => n.remove(), 5000); pending = null; }
++  // a filing carries its Undo (p11-categorize-no-undo); it is drawn where the payee's row stood when there is a list, else here
++  const said = typeof pending === "string" ? { text: pending } : pending;
++  pending = null;
++  const okLine = said ? ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: (r) => { pending = ui.undoneWords(r, said.back); } } : {}) : null;
++  let inList = false;
++  if (okLine && !said.undo) setTimeout(() => okLine.remove(), 5000);
+   root.append(out);
+ 
+   // the lines flagged to look at later on the Transactions page (gap #32), one quiet tap away under the page's first card
+@@ -36,6 +48,8 @@ export function render(root, ctx) {
+           ui.button("Take the flag off", () => { pending = unflagSaid(f); flagsOpen = true; store.update((p) => { for (const t of p.transactions ?? []) if (t.id === f.id) delete t.flag; }); }, { class: "secondary small" }))))),
+       ui.h("p", { class: "muted small" }, "You flagged these on the Transactions page. A flag changes no figure.")] });
+   };
++  if (okLine && (d.total === 0 || d.uncategorised === 0 || said.at === undefined)) out.append(okLine);
++  else if (okLine) inList = true;
+   if (d.total === 0) {
+     root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Categorize"), ui.h("p", { class: "lede" }, "Once transactions are on file, this page lists the ones with no category, grouped by payee, so you can file dozens in a few taps."),
+       ui.row(ui.h("a", { class: "btn", href: "#/transactions/import" }, "Import a bank file"))));
+@@ -59,11 +73,12 @@ export function render(root, ctx) {
+   const cats = categoriesOf(plan);
+   const opt = (c) => ({ value: c.id, label: `${c.icon} ${c.label}` });
+   const optionsFor = (g) => [{ value: "", label: "Pick a category..." }, ...(g.in ? [...cats.filter((c) => c.kind === "income"), ...cats.filter((c) => c.kind !== "income")] : cats).map(opt)];
++  // filing a payee is one tap with an Undo, and the green line says the rule it writes for next time (p11-categorize-no-undo)
+   const apply = (g, category, makeRule = true) => {
+     if (!category) return;
+     const label = cats.find((c) => c.id === category)?.label ?? category;
+-    pending = `${g.payee} filed under ${label} (${g.count} transaction${g.count === 1 ? "" : "s"}).`;
+-    store.update((p) => {
++    const at = d.groups.indexOf(g);
++    const undo = ui.undoable(store, (p) => {
+       const ids = new Set(g.ids);
+       const pretty = ruleFor(g.rawPayee, category);
+       for (const t of p.transactions ?? []) if (ids.has(t.id)) { t.category = category; t.rawPayee = t.rawPayee ?? t.payee; const kept = renamedTo(p.rules, t); if (kept || pretty.payee) t.payee = kept || pretty.payee; }
+@@ -74,14 +89,14 @@ export function render(root, ctx) {
+         else p.rules.push({ id: ui.uid(), ...pretty, hits: g.count, createdAt: fmt.today() });
+       }
+     });
++    if (undo) pending = { text: filedWords(g, label, makeRule && !!ruleFor(g.rawPayee, category).contains), undo, back: filedBackWords(g, makeRule && !!ruleFor(g.rawPayee, category).contains), at };
+   };
+   const applyAll = () => {
+     const ready = d.groups.filter((g) => g.suggestion || aiSuggestions[g.key]);
+     if (!ready.length) return;
+     const n = ready.reduce((s, g) => s + g.count, 0);
+-    if (!ui.confirm(`File ${n} transactions from ${ready.length} payees with the suggested categories?`)) return;
+-    pending = `Filed ${n} transaction${n === 1 ? "" : "s"} from ${ready.length} payee${ready.length === 1 ? "" : "s"}. Change any on the Transactions page.`;
+-    store.update((p) => {
++    // at once, with an Undo (p11-native-confirm): the green line says the count and the rules it wrote
++    const undo = ui.undoable(store, (p) => {
+       p.rules = p.rules ?? [];
+       for (const g of ready) {
+         const category = g.suggestion?.category ?? aiSuggestions[g.key].category;
+@@ -90,6 +105,7 @@ export function render(root, ctx) {
+         if (pretty.contains && !p.rules.some((r) => r.contains === pretty.contains && r.category === category)) p.rules.push({ id: ui.uid(), ...pretty, hits: g.count, createdAt: fmt.today() });
+       }
+     });
++    if (undo) pending = { text: filedAllWords(n, ready.length), undo, back: "Back as before: those payees are on the list to file again." };
+   };
+ 
+   const suggested = d.groups.filter((g) => g.suggestion || aiSuggestions[g.key]).length;
+@@ -116,7 +132,7 @@ export function render(root, ctx) {
+   const listHost = ui.h("div");
+   const drawList = () => {
+     listHost.innerHTML = "";
+-    listHost.append(ui.card(null, ui.h("ul", { class: "page-list" }, d.groups.map((g) => {
++    const items = d.groups.map((g) => {
+       const sug = g.suggestion ?? (aiSuggestions[g.key] ? { category: aiSuggestions[g.key].category, label: categoryLabel(plan, aiSuggestions[g.key].category), why: `the AI thinks so (${Math.round(aiSuggestions[g.key].confidence * 100)}%)` } : null);
+       const sel = ui.select(optionsFor(g), sug?.category ?? "", { "aria-label": `Category for ${g.payee}`, onChange: (e) => apply(g, e.target.value) });
+       return ui.h("li", { style: { alignItems: "flex-start", flexWrap: "wrap" } },
+@@ -127,7 +143,10 @@ export function render(root, ctx) {
+           g.rawPayee && normalizePayee(g.rawPayee) !== normalizePayee(g.payee) ? ui.h("div", { class: "d" }, `bank wrote: ${g.rawPayee}`) : null),
+         ui.h("span", { class: "st", style: { flex: "1 1 100%", marginTop: "6px", display: "flex", gap: "8px", alignItems: "center" } }, sel, sug ? ui.button("OK", () => apply(g, sug.category), { class: "small" }) : null),
+       );
+-    }))));
++    });
++    // the green line of the last filing stands where that payee's row was (the rows under it move up one, not the page)
++    if (inList) { items.splice(Math.min(Math.max(0, said.at), items.length), 0, ui.h("li", { class: "cz-note", style: { display: "block" } }, okLine)); inList = false; }
++    listHost.append(ui.card(null, ui.h("ul", { class: "page-list" }, items)));
+   };
+   drawList();
+   root.append(listHost);
+diff --git a/modules/transactions/duplicates/README.md b/modules/transactions/duplicates/README.md
+index d057512..f6500e2 100644
+--- a/modules/transactions/duplicates/README.md
++++ b/modules/transactions/duplicates/README.md
+@@ -29,3 +29,6 @@ the line that stays and saying so.
+ 
+ ## Ideas / not yet
+ - Remember "keep both" decisions in the plan.
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++"Remove the copy" and "Remove all N copies" happen at once (no pop-up); the green line carries one Undo (ui.undoable) that brings the copies back with their comments as they were: "The copy is back, as before."
+diff --git a/modules/transactions/duplicates/module.test.mjs b/modules/transactions/duplicates/module.test.mjs
+index 64f572e..d5e538f 100644
+--- a/modules/transactions/duplicates/module.test.mjs
++++ b/modules/transactions/duplicates/module.test.mjs
+@@ -61,5 +61,5 @@ test("item 58 on the page: Remove the copy keeps the comment on the line that st
+   assert.deepEqual(after.find((t) => t.id === "t11").comment, said, "its comment is on the line that stays");
+   assert.equal(after.length, p.transactions.length - 1, "nothing else removed");
+   const r2 = await renderPage(new URL("./view.js", import.meta.url).href, r.saved[0], "2026-11-13");
+-  assert.match(textOf(r2.root.querySelector(".notice")), /The one from .* stays\. Its comment moved to the one that stays\.$/);
++  assert.match(textOf(r2.root.querySelector(".notice")), /The one from .* stays\. Its comment moved to the one that stays\. Undo$/);   // its Undo: ue-e1
+ });
+diff --git a/modules/transactions/duplicates/view.js b/modules/transactions/duplicates/view.js
+index d14b30c..55bae1f 100644
+--- a/modules/transactions/duplicates/view.js
++++ b/modules/transactions/duplicates/view.js
+@@ -16,7 +16,8 @@ export function render(root, ctx) {
+     ui.h("p", { class: "lede" }, pairs.length ? "Same account, same amount, same description, within a day. Usually a pending line that posted again. Remove the copy or keep both." : d.total ? "Exact repeats are already refused when you import; nothing near-identical was found either." : "Nothing on file yet. Import a bank file first."),
+   ));
+   // said under the heading, also when the list is now empty ("No duplicates" alone read as if nothing had been there)
+-  if (pending) { root.append(ui.notice("ok", pending)); pending = null; }
++  // a removal carries its Undo (p11-native-confirm): the copies come back as they were, comments and all
++  if (pending) { const said = typeof pending === "string" ? { text: pending } : pending; pending = null; root.append(ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: (r) => { pending = ui.undoneWords(r, said.back); } } : {})); }
+   if (!pairs.length) return;
+   const line = (t) => `${fmt.date(t.date)} · ${t.payee}${t.rawPayee && t.rawPayee !== t.payee ? ` (bank wrote: ${t.rawPayee})` : ""}${t.category ? ` · ${t.category}` : ""}`;
+   root.append(ui.card(null, ui.h("ul", { class: "page-list" }, pairs.map((p) => ui.h("li", { style: { alignItems: "flex-start", flexWrap: "wrap" } },
+@@ -28,8 +29,8 @@ export function render(root, ctx) {
+       ui.h("div", { class: "muted small" }, p.why)),
+     ui.h("span", { class: "st", style: { display: "flex", gap: "8px", flex: "1 1 100%", marginTop: "6px" } },
+       // a comment on the copy moves to the line that stays (or is said, when that line has its own): dropCopies
+-      ui.button("Remove the copy", () => { pending = `Removed the copy: ${p.drop.payee}, ${fmt.date(p.drop.date)}, ${fmt.money(Math.abs(Number(p.drop.amount)), cur, undefined, 2)}. The one from ${fmt.date(p.keep.date)} stays.`; store.update((pl) => { const r = dropCopies(pl.transactions, [p]); pl.transactions = r.transactions; const more = commentsKept(r, true); if (more) pending += ` ${more}`; }); }, { class: "small" }),
++      ui.button("Remove the copy", () => { let text = `Removed the copy: ${p.drop.payee}, ${fmt.date(p.drop.date)}, ${fmt.money(Math.abs(Number(p.drop.amount)), cur, undefined, 2)}. The one from ${fmt.date(p.keep.date)} stays.`; const undo = ui.undoable(store, (pl) => { const r = dropCopies(pl.transactions, [p]); pl.transactions = r.transactions; const more = commentsKept(r, true); if (more) text += ` ${more}`; }); if (undo) pending = { text, undo, back: "The copy is back, as before." }; }, { class: "small" }),
+       ui.button("Keep both", () => { dismissed.add(p.keep.id + "|" + p.drop.id); pending = `Kept both ${p.keep.payee} lines.`; root.innerHTML = ""; render(root, ctx); }, { class: "secondary small" })),
+   )))));
+-  if (pairs.length > 1) root.append(ui.card(null, ui.row(ui.button(`Remove all ${pairs.length} copies`, () => { if (ui.confirm(`Remove ${pairs.length} duplicate transactions?`)) { pending = `Removed ${pairs.length} copies.`; store.update((pl) => { const r = dropCopies(pl.transactions, pairs); pl.transactions = r.transactions; const more = commentsKept(r, false); if (more) pending += ` ${more}`; }); } }, { class: "danger" }))));
++  if (pairs.length > 1) root.append(ui.card(null, ui.row(ui.button(`Remove all ${pairs.length} copies`, () => { let text = `Removed ${pairs.length} copies. The line each was a copy of stays.`; const undo = ui.undoable(store, (pl) => { const r = dropCopies(pl.transactions, pairs); pl.transactions = r.transactions; const more = commentsKept(r, false); if (more) text += ` ${more}`; }); if (undo) pending = { text, undo, back: `The ${pairs.length} copies are back, as before.` }; }, { class: "danger" }))));
+ }
+diff --git a/modules/transactions/import/README.md b/modules/transactions/import/README.md
+index 52727e8..a894135 100644
+--- a/modules/transactions/import/README.md
++++ b/modules/transactions/import/README.md
+@@ -569,3 +569,6 @@ in the currency line, the figures in euros; offered in a EUR plan), P2 (the word
+   `#/balance/net-worth?add=checking&from=import`, so Net worth opens its add form on checking and, after the save, offers
+   "Now import the bank file ›" back here (review N4); the card says to tap it.
+ - "Added 10 transactions from x.csv. Now give them a category." on Categorize (its exported `say`), and Undo of an import says what it removed.
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++Past imports' "Undo" removes the file at once (no pop-up): the green line says how many transactions went, the balance put back and the categories it took ("Removed the 3 transactions from checking-oct.csv."), with one Undo (ui.undoable) that brings the file, its lines, the balance and its categories back: "checking-oct.csv is back, with its 3 transactions." Where the notes below say "its question", read "its green line".
+diff --git a/modules/transactions/import/view.js b/modules/transactions/import/view.js
+index cfc47e7..6c7c127 100644
+--- a/modules/transactions/import/view.js
++++ b/modules/transactions/import/view.js
+@@ -6,7 +6,7 @@
+ // the Import button. A CSV cannot say whose it is, so its account is asked in the preview.
+ // A Quicken QIF file and a European bank's CAMT.053 statement (item 43, 2026-11-14) are read by compute.js into the same shape
+ // and shown in the same preview (isStatement, prepareStatement); their notes sit in "See the lines".
+-import { compute, prepareImport, importRecord, looksLikeBankFile, isStatement, prepareStatement, decodeFile, setBalanceFromFile, canUndoBalance, undoBalance, safeFileName, OFX_A, columnChanges, profileFor, undoCategories, addKindFor, formatSaid, formatNotes, undoCategoryWords, goneWords, categoryLine, tidyName, plainName, fileAccountsWords, pickFirstWords, APP_ACCOUNT_TYPES } from "./compute.js";
++import { compute, prepareImport, importRecord, looksLikeBankFile, isStatement, prepareStatement, decodeFile, setBalanceFromFile, canUndoBalance, undoBalance, safeFileName, OFX_A, columnChanges, profileFor, undoCategories, addKindFor, formatSaid, formatNotes, goneWords, categoryLine, tidyName, plainName, fileAccountsWords, pickFirstWords, APP_ACCOUNT_TYPES } from "./compute.js";
+ import { categoriesOf } from "../categories/compute.js";
+ import { txKey, monthLabel, shortDate, isQuietImport } from "../ledger/compute.js";
+ import { say as sayOnCategorize } from "../categorize/view.js";
+@@ -586,14 +586,15 @@ export function render(root, ctx) {
+         ui.h("span", { class: "st" }, ui.button("Undo", () => {
+           // an import that also set the account's balance puts the old one back, while the account still holds what it set
+           const back = canUndoBalance(plan, im);
+-          const backWords = back ? `${acctName(im.accountId)}'s balance back to ${moneyOf(im.accountId, back.was)}${back.wasAsOf ? ` (${fmt.date(back.wasAsOf)})` : ""}` : "";
+           const kept = im.balance && !back ? ` The balance of ${acctName(im.accountId)} has changed since, so it stays as it is.` : "";
+-          if (!ui.confirm(im.added ? `Remove the ${im.added} transaction${im.added === 1 ? "" : "s"} from ${im.fileName || "this import"}${back ? ` and put ${backWords}` : ""}?${kept}${undoCategoryWords((im.categories ?? []).length)}` : `Forget that ${im.from && im.to ? `${shortDate(im.from)} to ${shortDate(im.to)}` : "these days"} ${im.from === im.to ? "was" : "were"} checked?`)) return;
+-          pending = ["ok", im.added ? `Removed the ${im.added} transaction${im.added === 1 ? "" : "s"} from ${im.fileName || "that import"}.${back ? ` ${acctName(im.accountId)}'s balance is back to ${moneyOf(im.accountId, back.was)}.` : kept}` : "Those days are no longer counted as checked."];
+-          // the categories an app's file added go with it when nothing else uses them (gap #33); said in the same green line
++          // at once, with an Undo (p11-native-confirm): the green line says how many transactions went (and the balance put
++          // back); its Undo brings the file, its lines, the balance and the categories it added back as they were
+           let gone = [];
+-          store.update((p) => { undoBalance(p, im); p.transactions = (p.transactions ?? []).filter((t) => t.importId !== im.id); p.imports = (p.imports ?? []).filter((x) => x.id !== im.id); gone = undoCategories(p, im); });
+-          if (gone.length && pending) pending[1] += goneWords(gone);
++          const undo = ui.undoable(store, (p) => { undoBalance(p, im); p.transactions = (p.transactions ?? []).filter((t) => t.importId !== im.id); p.imports = (p.imports ?? []).filter((x) => x.id !== im.id); gone = undoCategories(p, im); });
++          if (!undo) return;
++          const text = (im.added ? `Removed the ${im.added} transaction${im.added === 1 ? "" : "s"} from ${im.fileName || "that import"}.${back ? ` ${acctName(im.accountId)}'s balance is back to ${moneyOf(im.accountId, back.was)}.` : kept}` : "Those days are no longer counted as checked.") + (gone.length ? goneWords(gone) : "");
++          const again = im.added ? `${im.fileName || "That import"} is back, with its ${im.added} transaction${im.added === 1 ? "" : "s"}.` : "Those days are counted as checked again.";
++          pending = ["ok", text, { undo, undone: (r) => { pending = ["ok", ui.undoneWords(r, again)]; } }];
+         }, { class: "secondary small" })))))], { cls: "card fold fold-card", h2: true }));
+   }
+ }
+diff --git a/modules/transactions/ledger/README.md b/modules/transactions/ledger/README.md
+index 477ac8c..754b5af 100644
+--- a/modules/transactions/ledger/README.md
++++ b/modules/transactions/ledger/README.md
+@@ -542,3 +542,6 @@ Erase; one adult left: the boxes on the line with a comment, clearing it (M3); "
+ The category filter shows the lines of the categories inside the one picked too, and its in and out are theirs
+ (transactions/categories `rollUp`); picking one inside another shows its own lines. With none inside another the filter
+ is what it was (modules/transactions/categories/invariance.json).
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++"Delete this transaction" deletes at once (no browser pop-up); the green line above the list says what went, with its figure and day ("Deleted Green Cart Grocery, $36.32 on 10/4/2026."), and carries one outlined Undo (`ui.removeWithUndo`) that puts the line back, with the pair it was half of linked again; after it: "Green Cart Grocery is back."
+diff --git a/modules/transactions/ledger/view.js b/modules/transactions/ledger/view.js
+index 971deee..ca150f8 100644
+--- a/modules/transactions/ledger/view.js
++++ b/modules/transactions/ledger/view.js
+@@ -175,9 +175,9 @@ export function render(root, ctx) {
+     formHost.innerHTML = "";
+     if (!editing) {
+       if (pending) {
+-        // a save that added, changed or removed a comment carries Undo: the line goes back as it was before that save
++        // a save that added, changed or removed a comment, or a delete, carries Undo: the line goes back as it was before
+         const back = pendingUndo;
+-        formHost.append(ui.notice("ok", pending, back ? { undo: back.undo, undone: (r) => { pending = ui.undoneWords(r, commentUndone(back.payee)); } } : {}));
++        formHost.append(ui.notice("ok", pending, back ? { undo: back.undo, undone: (r) => { pending = ui.undoneWords(r, back.backWords ?? commentUndone(back.payee)); } } : {}));
+         pending = null; pendingUndo = null;
+       }
+       // outlined: the hero's Import is the filled first step; with no account there is nothing to add a line to (T2)
+@@ -267,13 +267,14 @@ export function render(root, ctx) {
+         editing = null;
+       }, { submitLabel: isNew ? "Add transaction" : "Save changes", onCancel: () => { editing = null; drawForm(); }, ...(saved.parts.length || markWas.kind !== "usual" || flagWas ? { moreOpen: true } : {}) })),
+       isNew ? null : ui.h("p", { style: { marginTop: "12px" } }, ui.button("Delete this transaction", () => {
+-        if (!ui.confirm(`Delete "${editing.payee}" on ${fmt.date(editing.date)}?`)) return;
+-        const id = editing.id;
++        // at once, with an Undo in the green line (p11-native-confirm): the line and the pair it was half of come back as they were
++        const id = editing.id, payee = editing.payee || "The transaction", amt = Number(editing.amount);
+         committedAt = Date.now();
+-        pending = `Deleted ${editing.payee}, ${fmt.date(editing.date)}.`;
++        const text = `Deleted ${payee}${Number.isFinite(amt) && amt ? `, ${fmt.money(Math.abs(amt), cur, undefined, 2)}` : ""} on ${fmt.date(editing.date)}.`;
+         editing = null;
+         // a pair it was half of comes apart: the purchase waits again, the money back counts again (gap #32)
+-        store.update((p) => { p.transactions = (p.transactions ?? []).filter((t) => t.id !== id); unlinkGone(p.transactions, id); });
++        const gone = ui.removeWithUndo(store, (p) => { p.transactions = (p.transactions ?? []).filter((t) => t.id !== id); unlinkGone(p.transactions, id); }, payee, { text });
++        if (gone) { pending = gone.text; pendingUndo = { undo: gone.undo, backWords: gone.back }; }
+       }, { class: "danger" })),
+     ));
+     // "Split this across categories" sits with Note and Tags under the form's "More details (optional)" line; money moved
+diff --git a/modules/transactions/reconcile/README.md b/modules/transactions/reconcile/README.md
+index 92f8e85..97f0739 100644
+--- a/modules/transactions/reconcile/README.md
++++ b/modules/transactions/reconcile/README.md
+@@ -108,3 +108,6 @@ saving again (replace, keep, overlaps).
+ The two balance boxes keep the phone's number pad (it has no minus key); under each, a tick box asks the rare case in words:
+ "This balance was below zero (overdrawn)", or for a card "The card owed me money (a credit balance)". Ticked, or a typed
+ minus, makes the balance negative (the Ledger's `signedAmount`).
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++"Remove" on a saved check removes it at once (no pop-up); the green line says what stays ("Removed the check of Chase checking's statement from Sep 1 to Sep 30. Your transactions are unchanged.") with one Undo (`ui.removeWithUndo`) that stays until the next change.
+diff --git a/modules/transactions/reconcile/view.js b/modules/transactions/reconcile/view.js
+index 0ea82a3..041c1be 100644
+--- a/modules/transactions/reconcile/view.js
++++ b/modules/transactions/reconcile/view.js
+@@ -35,7 +35,8 @@ export function render(page, ctx) {
+   const d = compute(plan);
+   const root = ui.h("div", { class: "rc-root" }, ui.h("style", {}, STYLE));
+   page.append(root);
+-  if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 5000); pending = null; }
++  // a removed check carries its Undo and stays until the next change (p11-native-confirm); other lines go after 5 seconds
++  if (pending) { const said = typeof pending === "string" ? { text: pending } : pending; pending = null; const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said.text); root.append(n); if (!said.notice) setTimeout(() => n.remove(), 5000); }
+   const money = (v) => fmt.money(v, cur, "en-US", 2);
+   const signed = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${money(Math.abs(v))}`;
+   const days = (from, to) => `${fmt.date(from)} to ${fmt.date(to)}`;
+@@ -151,10 +152,10 @@ export function render(page, ctx) {
+       ui.h("div", { class: "rec-sub" }, `${days(x.from, x.to)} · ended at ${money(x.endBalance)}${x.liability ? " owed" : ""} · ${x.lines} ${x.lines === 1 ? "transaction" : "transactions"}${x.at ? ` · checked ${fmt.date(x.at)}` : ""}`),
+       ui.h("div", { class: "rec-foot" }, ui.h("span", { class: "rec-actions" }, ui.button("Remove", () => {
+         const latest = d.accounts.find((y) => y.id === x.accountId)?.last?.id === x.id;
+-        if (!ui.confirm(`Remove the check of ${x.accountName}'s statement from ${days(x.from, x.to)}? Your transactions stay as they are${latest ? "; the next statement will no longer start from this one" : ""}.`)) return;
+         // the form was filled in from this check and nothing was checked yet: fill it in again without it
+         if (latest && input?.accountId === x.accountId && !input.to) input = { accountId: x.accountId, fresh: true };
+-        pending = `Removed the check of ${x.accountName}'s statement. Your transactions are unchanged.`;
+-        store.update((q) => { q.reconciliations = (q.reconciliations ?? []).filter((y) => y.id !== x.id); });
++        // at once, with an Undo: the green line says what stays the same and, for the latest, what the next one starts from
++        pending = ui.removeWithUndo(store, (q) => { q.reconciliations = (q.reconciliations ?? []).filter((y) => y.id !== x.id); }, `the check of ${x.accountName}'s statement from ${days(x.from, x.to)}`,
++          { text: `Removed the check of ${x.accountName}'s statement from ${days(x.from, x.to)}. Your transactions are unchanged${latest ? "; the next statement no longer starts from this one" : ""}.`, back: `The check of ${x.accountName}'s statement is back.` });
+       }, { class: "secondary small" }))))))));
+ }
+diff --git a/modules/transactions/rules/README.md b/modules/transactions/rules/README.md
+index 2f16d59..f212b94 100644
+--- a/modules/transactions/rules/README.md
++++ b/modules/transactions/rules/README.md
+@@ -198,3 +198,6 @@ new name, nothing to merge); Undo with `core/ui/undo.js` (exactly as before, and
+ the page (the card, Merge saved only on the tap, its green line with Undo, Undo through a live store, Choose the name and
+ its refusal); Categorize keeping the merged name; the critics' cases (three Netflix spellings and Trader Joe's in one
+ record each; the AI categorizer keeping a merged name and leaving the merge's rule rename-only).
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++"Remove this rule" removes at once (no pop-up); the green line names the rule ("Removed the rule for “corner market”. Transactions it already filed keep their category.") with one Undo (`ui.removeWithUndo`); after it: "The rule for “corner market” is back."
+diff --git a/modules/transactions/rules/view.js b/modules/transactions/rules/view.js
+index 4baac8d..0597d8d 100644
+--- a/modules/transactions/rules/view.js
++++ b/modules/transactions/rules/view.js
+@@ -131,10 +131,12 @@ export function render(root, ctx) {
+       moves.length ? ui.h("div", { class: "row", style: { marginBottom: "12px", gap: "8px", flexWrap: "wrap" } }, ...moves) : null,
+       f,
+       editing ? ui.h("p", { style: { marginTop: "12px" } }, ui.button("Remove this rule", () => {
+-        if (!ui.confirm("Remove this rule? Transactions it already filed keep their category.")) return;
+-        const id = editing.id; editing = null;
+-        pending = { text: "Rule removed." };
+-        store.update((p) => { p.rules = (p.rules ?? []).filter((x) => x.id !== id); });
++        // at once, with an Undo (p11-native-confirm): the green line says which rule went and that nothing filed moves
++        const id = editing.id, words = editing.contains ? `the rule for “${editing.contains}”` : "the rule";
++        editing = null;
++        const gone = ui.removeWithUndo(store, (p) => { p.rules = (p.rules ?? []).filter((x) => x.id !== id); }, words,
++          { text: `Removed ${words}. Transactions it already filed keep their category.`, back: `${words[0].toUpperCase()}${words.slice(1)} is back.` });
++        if (gone) pending = { text: gone.text, undo: gone.undo, undone: gone.back };
+       }, { class: "danger" })) : null,
+     ));
+   };
+@@ -142,7 +144,7 @@ export function render(root, ctx) {
+ 
+   // the green line: where the tap was (a merge's in its card while names are left to merge), Undo kept until used
+   const groups = lookAlike(plan);
+-  const okLine = said?.text ? ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: (r) => { pending = { text: ui.undoneWords(r, MERGE_UNDONE), merge: true }; } } : {}) : null;
++  const okLine = said?.text ? ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: (r) => { pending = said.undone ? { text: ui.undoneWords(r, said.undone) } : { text: ui.undoneWords(r, MERGE_UNDONE), merge: true }; } } : {}) : null;
+   if (okLine && !said.undo) setTimeout(() => okLine.remove(), 4000);
+   const inAlike = !!okLine && !!said.merge && groups.length > 0;
+   const out = ui.h("div");
+diff --git a/modules/transactions/statements/README.md b/modules/transactions/statements/README.md
+index b7a0d23..d3c2d78 100644
+--- a/modules/transactions/statements/README.md
++++ b/modules/transactions/statements/README.md
+@@ -29,3 +29,6 @@ No accounts: asks for one. AI off: text PDFs still work; scans and pictures expl
+ - OFX/QFX files (no reading needed, just parsing).
+ - Brokerage statements into holdings, paystubs into Income: same endpoint with another `kind` and prompt.
+ - Cloud document services (Textract, Document AI) as an optional provider for people who accept sending statements out.
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++"Undo" on a statement read so far removes its transactions at once (no pop-up, `ui.removeWithUndo`); the green line in that card says how many ("Removed the 3 transactions from checking-oct.csv.") with one Undo that brings them back.
+diff --git a/modules/transactions/statements/view.js b/modules/transactions/statements/view.js
+index e72fbac..94da052 100644
+--- a/modules/transactions/statements/view.js
++++ b/modules/transactions/statements/view.js
+@@ -6,6 +6,8 @@ import { prepareRows } from "../import/compute.js";
+ import { txKey } from "../ledger/compute.js";
+ import { isLiability } from "../../balance/net-worth/compute.js";
+ 
++let pending = null;   // a removed statement's green line with its Undo (p11-native-confirm), drawn on the next render
++
+ export function render(root, ctx) {
+   const { ui, fmt, store, plan, api, ai } = ctx;
+   const cur = plan.meta.currency;
+@@ -104,12 +106,21 @@ export function render(root, ctx) {
+   };
+   preview();
+ 
++  const said = pending; pending = null;
++  const okLine = said ? said.notice((t) => { pending = { notice: () => ui.notice("ok", t) }; }) : null;
++  if (okLine && !d.imports.length) root.append(okLine);
+   if (d.imports.length) {
+     const acctName = (id) => d.accounts.find((a) => a.id === id)?.name ?? "account";
+-    root.append(ui.card("Statements read so far",
++    // where the list is: the green line of a statement just taken out, with its Undo
++    root.append(ui.card("Statements read so far", okLine,
+       ui.h("ul", { class: "page-list" }, d.imports.slice(0, 20).map((im) => ui.h("li", {},
+         ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, im.fileName || "statement"), ui.h("div", { class: "d" }, `${fmt.date(String(im.at).slice(0, 10))} · ${acctName(im.accountId)} · ${im.added} added, ${im.skipped} skipped · ${im.method === "vision" ? "read from the picture" : im.method === "text+ai" ? "text with AI help" : "text"}`)),
+-        ui.h("span", { class: "st" }, ui.button("Undo", () => { if (ui.confirm(`Remove the ${im.added} transactions from ${im.fileName || "this statement"}?`)) store.update((p) => { p.transactions = (p.transactions ?? []).filter((t) => t.importId !== im.id); p.imports = (p.imports ?? []).filter((x) => x.id !== im.id); }); }, { class: "secondary small" }))))),
++        ui.h("span", { class: "st" }, ui.button("Undo", () => {
++          // at once, with an Undo: the green line says how many transactions went, and its Undo brings them back
++          const name = im.fileName || "this statement";
++          pending = ui.removeWithUndo(store, (p) => { p.transactions = (p.transactions ?? []).filter((t) => t.importId !== im.id); p.imports = (p.imports ?? []).filter((x) => x.id !== im.id); }, name,
++            { text: `Removed the ${im.added} transaction${im.added === 1 ? "" : "s"} from ${name}.`, back: `${name} is back, with its ${im.added} transaction${im.added === 1 ? "" : "s"}.` });
++        }, { class: "secondary small" }))))),
+     ));
+   }
+ }
+diff --git a/modules/transactions/transfers/README.md b/modules/transactions/transfers/README.md
+index fdc9183..31a3a75 100644
+--- a/modules/transactions/transfers/README.md
++++ b/modules/transactions/transfers/README.md
+@@ -21,3 +21,6 @@ Same-account pairs (a refund) are never suggested. A credit-card payment (checki
+ 
+ ## Ideas / not yet
+ - Suggest a transfer when only one side is on file (the other account not imported yet) and mark it "transfer, other side missing".
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++"Link" and "Link all N" happen at once (no pop-up); the green line carries one Undo (ui.undoable) that unlinks them as they were (split parts included): "Not linked, as before."
+diff --git a/modules/transactions/transfers/module.test.mjs b/modules/transactions/transfers/module.test.mjs
+index db6bf39..fdab23f 100644
+--- a/modules/transactions/transfers/module.test.mjs
++++ b/modules/transactions/transfers/module.test.mjs
+@@ -45,9 +45,9 @@ test("gap #24 fix F4 on the page: linking a split line as a transfer takes its p
+   assert.equal(after.splits, undefined); assert.equal(after.category, "transfer");
+   const said = (await page(r.saved[0])).root.querySelectorAll(".notice.ok").map((n) => textOf(n));
+   assert.equal(said.length, 1);
+-  assert.match(said[0], /^Linked: .* It no longer counts as income or spending\. One of them was split across categories; it is whole again, since a transfer is not spending\.$/);
++  assert.match(said[0], /^Linked: .* It no longer counts as income or spending\. One of them was split across categories; it is whole again, since a transfer is not spending\. Undo$/);   // its Undo: ue-e1
+   // with no split the line is what it was
+   const r2 = await page(samplePlan());
+   r2.root.querySelectorAll("button").find((b) => textOf(b) === "Link").click();
+-  assert.match((await page(r2.saved[0])).root.querySelectorAll(".notice.ok").map((n) => textOf(n))[0], /It no longer counts as income or spending\.$/);
++  assert.match((await page(r2.saved[0])).root.querySelectorAll(".notice.ok").map((n) => textOf(n))[0], /It no longer counts as income or spending\. Undo$/);
+ });
+diff --git a/modules/transactions/transfers/view.js b/modules/transactions/transfers/view.js
+index 52b6cbb..29e38e1 100644
+--- a/modules/transactions/transfers/view.js
++++ b/modules/transactions/transfers/view.js
+@@ -15,18 +15,22 @@ export function render(root, ctx) {
+     ui.h("p", { class: "lede" }, "When you move money between your own accounts it appears twice: out of one, into the other. Linking the two sides keeps the transfer out of income and spending."),
+     d.total ? ui.h("p", { class: "muted small" }, `${d.count} transfer${d.count === 1 ? "" : "s"} linked, ${d.suggested} likely pair${d.suggested === 1 ? "" : "s"} waiting.`) : ui.h("p", { class: "muted small" }, "Nothing to link until transactions from two accounts are on file."),
+   ));
+-  if (pending) { root.append(ui.notice("ok", pending)); pending = null; }
++  // a link carries its Undo (no pop-up for "Link all": p11-native-confirm)
++  if (pending) { const said = typeof pending === "string" ? { text: pending } : pending; pending = null; root.append(ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: (r) => { pending = ui.undoneWords(r, said.back); } } : {})); }
+ 
+   const says = (pr) => `${fmt.money(Math.abs(Number(pr.out.amount)), cur, undefined, 2)} from ${pr.out.accountName} to ${pr.in.accountName}`;
+   const link = (pairs) => {
+     // a line that was split across categories is whole again once it is a transfer: the green line says so (gap #24)
+     const ids = new Set(pairs.flatMap((pr) => [pr.out.id, pr.in.id])), wasSplit = (plan.transactions ?? []).filter((t) => ids.has(t.id) && Array.isArray(t.splits) && t.splits.length).length;
+-    pending = (pairs.length === 1 ? `Linked: ${says(pairs[0])}. It no longer counts as income or spending.` : `Linked ${pairs.length} transfers. They no longer count as income or spending.`) + unsplitWords(wasSplit); store.update((p) => {
+-    for (const pr of pairs) {
+-      const id = ui.uid();
+-      for (const t of p.transactions ?? []) if (t.id === pr.out.id || t.id === pr.in.id) { t.transferId = id; t.category = "transfer"; delete t.splits; }   // a transfer is never split (gap #24)
+-    }
+-  }); };
++    const text = (pairs.length === 1 ? `Linked: ${says(pairs[0])}. It no longer counts as income or spending.` : `Linked ${pairs.length} transfers. They no longer count as income or spending.`) + unsplitWords(wasSplit);
++    const undo = ui.undoable(store, (p) => {
++      for (const pr of pairs) {
++        const id = ui.uid();
++        for (const t of p.transactions ?? []) if (t.id === pr.out.id || t.id === pr.in.id) { t.transferId = id; t.category = "transfer"; delete t.splits; }   // a transfer is never split (gap #24)
++      }
++    });
++    if (undo) pending = { text, undo, back: pairs.length === 1 ? "Not linked, as before." : `Not linked, as before: the ${pairs.length} pairs are waiting again.` };
++  };
+   const row = (pr, action) => ui.h("li", { style: { alignItems: "flex-start" } },
+     ui.h("span", { class: "ic" }, "🔁"),
+     ui.h("span", { class: "body" },
+@@ -37,7 +41,7 @@ export function render(root, ctx) {
+   if (d.pairs.length) root.append(ui.card("Likely transfers",
+     ui.h("p", { class: "muted small" }, "Same amount, opposite direction, different accounts, within a few days. Link the ones that are really you moving money."),
+     ui.h("ul", { class: "page-list" }, d.pairs.map((pr) => row(pr, ui.button("Link", () => link([pr]), { class: "small" })))),
+-    d.pairs.length > 1 ? ui.row(ui.button(`Link all ${d.pairs.length}`, () => { if (ui.confirm(`Link all ${d.pairs.length} pairs as transfers?`)) link(d.pairs); }, { class: "secondary" })) : null,
++    d.pairs.length > 1 ? ui.row(ui.button(`Link all ${d.pairs.length}`, () => link(d.pairs), { class: "secondary" })) : null,
+   ));
+   if (d.linked.length) root.append(ui.card("Linked transfers",
+     ui.h("ul", { class: "page-list" }, d.linked.map((pr) => row(pr, ui.button("Unlink", () => { pending = `Unlinked: ${says(pr)}. Both lines count again; give them a category on the Ledger.`; store.update((p) => { for (const t of p.transactions ?? []) if (t.transferId === pr.transferId) { delete t.transferId; if (t.category === "transfer") t.category = ""; } }); }, { class: "secondary small" })))),
+diff --git a/tests/ue-e1-remove-undo.test.mjs b/tests/ue-e1-remove-undo.test.mjs
+new file mode 100644
+index 0000000..40879a7
+--- /dev/null
++++ b/tests/ue-e1-remove-undo.test.mjs
+@@ -0,0 +1,181 @@
++// tests/ue-e1-remove-undo.test.mjs -- usability batch ue, track e1 "Remove with Undo, everywhere" (2026-11-26 review: j2-F14,
++// p2-remove-browser-dialog-no-undo, p5-remove-native-confirm, p6-native-confirm, p10-02, p11-native-confirm,
++// p11-categorize-no-undo, p13-erase-copy). (1) the kit's ui.removeWithUndo; (2) every converted page, driven in the stand-in
++// document with a live store: tap its Remove (or bulk action), no pop-up is asked, the plan changed, the green line names
++// what went and carries an Undo, the Undo puts the plan back deep-equal to before (meta aside), and the line after says so;
++// (3) the views keep ui.confirm only for what an Undo cannot put back. No compute.js changed in this track.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import fs from "node:fs";
++import { FakeElement, textOf } from "../qa/fixtures/fake-dom.mjs";
++import * as ui from "../core/ui/dom.js";
++import * as fmt from "../core/format.js";
++import { migrate } from "../core/schema/migrate.js";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { withBankLines } from "../qa/fixtures/bank-lines.mjs";
++
++const T = "2026-11-29";
++const ROOT = new URL("../", import.meta.url);
++const strip = (p) => { const c = structuredClone(p); delete c.meta; return c; };
++
++// ---- (1) the helper ------------------------------------------------------------------------------------------------------
++const storeOf = (initial) => { let plan = initial; return { get: () => plan, update(fn) { const next = structuredClone(plan); fn(next); plan = next; } }; };
++const goals = () => ({ meta: { rev: "a" }, goals: [{ id: "g1", name: "Replace Bo's car", target: 18000 }, { id: "g2", name: "Trip to the lake", target: 2400 }, { id: "g3", name: "New roof", target: 12000 }] });
++test("removeWithUndo: the thing goes at once; the line names it; Undo puts the plan back deep-equal, at the same place", () => {
++  const st = storeOf(goals()), before = strip(st.get());
++  const gone = ui.removeWithUndo(st, (d) => { d.goals = d.goals.filter((g) => g.id !== "g2"); }, "Trip to the lake");
++  assert.equal(gone.text, "Trip to the lake removed.");
++  assert.equal(gone.back, "Trip to the lake is back.");
++  assert.deepEqual(st.get().goals.map((g) => g.id), ["g1", "g3"]);
++  assert.deepEqual(gone.undo(), { done: 1, kept: 0 });
++  assert.deepEqual(strip(st.get()), before);
++  assert.deepEqual(gone.undo(), { done: 0, kept: 0 }, "Undo works once");
++  assert.deepEqual(strip(st.get()), before);
++});
++test("removeWithUndo: a tap that took nothing out gives no line (null)", () => {
++  const st = storeOf(goals());
++  assert.equal(ui.removeWithUndo(st, (d) => { d.goals = d.goals.filter((g) => g.id !== "nope"); }, "Nothing"), null);
++});
++test("removeWithUndo: the page's own words; the green line has one outlined Undo, and the words after it reach the page", () => {
++  const st = storeOf(goals()), before = strip(st.get());
++  const gone = ui.removeWithUndo(st, (d) => { d.goals.shift(); }, "Replace Bo's car", { text: "Replace Bo's car removed: $18,000 goal.", back: "Replace Bo's car is back, as before." });
++  let heard = null;
++  const n = gone.notice((t) => { heard = t; });
++  assert.ok(n.classList.contains("notice") && n.classList.contains("ok"));
++  assert.match(textOf(n), /^Replace Bo's car removed: \$18,000 goal\./);
++  const b = n.querySelectorAll("button");
++  assert.equal(b.length, 1);
++  assert.equal(b[0].textContent, "Undo");
++  assert.ok(b[0].classList.contains("secondary"), "outlined");
++  b[0].click();
++  assert.equal(heard, "Replace Bo's car is back, as before.");
++  assert.deepEqual(strip(st.get()), before);
++  b[0].click();   // a second tap does nothing
++  assert.deepEqual(strip(st.get()), before);
++});
++test("removeWithUndo: a later change to the same thing is kept, and the words after say so", () => {
++  const st = storeOf(goals());
++  const gone = ui.removeWithUndo(st, (d) => { d.goals = d.goals.filter((g) => g.id !== "g1"); }, "Replace Bo's car");
++  st.update((d) => { d.goals.unshift({ id: "g1", name: "Replace Bo's car", target: 20000 }); });   // put back by hand meanwhile
++  let heard = null;
++  gone.opts((t) => { heard = t; }).undone(gone.undo());
++  assert.match(heard, /^Nothing to put back/);
++  assert.equal(st.get().goals[0].target, 20000);
++});
++
++// ---- (2) every converted page -------------------------------------------------------------------------------------------
++FakeElement.prototype.reset ??= function () {};
++if (!("parentElement" in FakeElement.prototype)) Object.defineProperty(FakeElement.prototype, "parentElement", { get() { return this.parentNode instanceof FakeElement ? this.parentNode : null; } });
++FakeElement.prototype.insertAdjacentElement ??= function (where, el) { if (where === "afterend") this.after(el); else if (where === "beforebegin") this.before(el); else this.append(el); return el; };
++
++/** A page with a live store: draw() renders it on the plan as it stands now (the shell's redraw after an update). */
++export function live(page, plan0, { backend = "local", query = {} } = {}) {
++  const st = { plan: migrate(structuredClone(plan0)) };
++  const asked = [];
++  const store = { get: () => st.plan, update: (fn) => { const c = structuredClone(st.plan); fn(c); st.plan = c; }, backend: () => backend, sandbox: () => true, syncState: () => ({ state: "local" }), replace() {}, eraseDevice() {} };
++  const kit = { ...ui, confirm: (q) => { asked.push(q); return true; } };
++  const ai = { settings: async () => ({}), status: async () => "unreachable", models: async () => [], chat: async () => { throw new Error("no AI"); }, set() {}, planSummary: () => "" };
++  let V = null;
++  const draw = async () => {
++    V ??= await import(new URL(`modules/${page}/view.js`, ROOT));
++    const root = new FakeElement("main");
++    const ctx = { ui: kit, fmt: { ...fmt, today: () => T }, plan: st.plan, store, route: { group: page.split("/")[0], id: page.split("/")[1], rest: [], query }, modules: new Map(), go() {}, announce() {}, layer: () => () => {}, back: () => false, redraw() {},
++      computeOf: () => null, computeRemote: async () => null, api: { base: () => "", ready: () => Promise.resolve(false), headers: () => ({}) }, ai, features: { enabled: () => true, set() {}, sourceOf: () => "default", overrides: {} },
++      view: { build: false }, live: { ai: false }, shown: () => true, isReady: () => true, guess: () => null, openSearch() {}, cameFrom: () => null, replace() {}, module: { group: page.split("/")[0], id: page.split("/")[1] } };
++    await V.render(root, ctx);
++    await new Promise((r) => setTimeout(r, 0));
++    return root;
++  };
++  return { st, asked, draw };
++}
++const buttons = (root) => root.all().filter((e) => e.tagName === "BUTTON");
++export const byText = (root, want) => {
++  const ok = (e) => (want instanceof RegExp ? want.test(textOf(e)) : textOf(e).trim() === want);
++  return buttons(root).find(ok) ?? root.all().find((e) => (e.getAttribute("role") === "button" || e.tagName === "A") && ok(e));
++};
++/** Tap a row that holds these words (a list row the page opens a form under, or its Edit). */
++export const rowWith = (root, words) => root.all().find((e) => (e.getAttribute("role") === "button" || e.tagName === "LI" || e.tagName === "TR") && textOf(e).includes(words) && (e.getAttribute("role") === "button" || e.listeners?.click?.length))
++  ?? null;
++
++/**
++ * One removal and its Undo on a page: open (taps, in order: { row: words } | { button: words } | fn(root)), tap `remove`,
++ * then the green line that starts with `said` and its Undo. Returns what the test checks.
++ */
++export async function removeAndUndo({ page, plan, open = [], remove, said, back, backend, query, changed }) {
++  const L = live(page, plan, { backend, query });
++  const before = strip(L.st.plan);
++  let root = await L.draw();
++  for (const step of open) {
++    const el = typeof step === "function" ? step(root) : step.row ? rowWith(root, step.row) : byText(root, step.button);
++    assert.ok(el, `${page}: could not find ${JSON.stringify(step)} to open`);
++    el.click();
++    if (step.redraw) root = await L.draw();
++  }
++  const b = typeof remove === "function" ? remove(root) : byText(root, remove);
++  assert.ok(b, `${page}: no "${remove}" button`);
++  b.click();
++  assert.deepEqual(L.asked, [], `${page}: no browser pop-up`);
++  assert.notDeepEqual(strip(L.st.plan), before, `${page}: taken out at once`);
++  changed?.(L.st.plan);
++  root = await L.draw();
++  const note = root.all().find((e) => e.classList.contains("notice") && e.classList.contains("ok") && (said instanceof RegExp ? said.test(textOf(e)) : textOf(e).startsWith(said)));
++  assert.ok(note, `${page}: the green line "${said}" (saw: ${root.all().filter((e) => e.classList.contains("notice")).map(textOf).join(" | ")})`);
++  const undo = note.querySelectorAll("button").find((x) => textOf(x) === "Undo");
++  assert.ok(undo, `${page}: the green line has an Undo`);
++  undo.click();
++  assert.deepEqual(strip(L.st.plan), before, `${page}: the plan after Undo is the plan before`);
++  root = await L.draw();
++  if (back) assert.ok(textOf(root).includes(back), `${page}: after Undo it says "${back}" (page says: ${root.all().filter((e) => e.classList.contains("notice")).map(textOf).join(" | ")})`);
++  return { root, L };
++}
++
++// ---- (2a) Transactions (p11-native-confirm, p11-categorize-no-undo) ------------------------------------------------------
++const bank = () => withBankLines(familyPlan(T));
++const withRule = () => { const p = bank(); p.rules = [{ id: "r1", contains: "corner market", category: "groceries", payee: "Corner Market" }, { id: "r2", contains: "city transit", category: "transportation" }]; return p; };
++const withCategory = () => { const p = bank(); p.categories = [...(p.categories ?? []), { id: "coffee", label: "Coffee", icon: "☕", kind: "expense", essential: false }]; p.transactions[3].category = "coffee"; p.transactions[4].category = "coffee"; return p; };
++const withImport = () => {
++  const p = bank();
++  p.imports = [{ id: "im1", at: "2026-11-02T10:00:00Z", accountId: p.transactions[0].accountId, fileName: "checking-oct.csv", added: 3, skipped: 0 }];
++  for (const t of p.transactions.slice(0, 3)) t.importId = "im1";
++  return p;
++};
++const withStatement = () => { const p = withImport(); p.imports[0].method = "text"; return p; };
++const withCopy = () => { const p = bank(); const t = p.transactions.find((x) => x.payee === "Green Cart Grocery"); p.transactions.push({ ...structuredClone(t), id: "copy-1" }); return p; };
++const withPair = () => {
++  const p = bank();
++  const chk = p.transactions.find((t) => t.payee === "Payroll Deposit").accountId, card = p.transactions.find((t) => t.payee === "Payment Thank You").accountId;
++  p.transactions.push({ id: "tp-1", date: "2026-10-27", amount: -250, payee: "Move to card", rawPayee: "MOVE", accountId: chk, category: "", tags: [] }, { id: "tp-2", date: "2026-10-27", amount: 250, payee: "Money in", rawPayee: "IN", accountId: card, category: "", tags: [] });
++  return p;
++};
++const withCheck = () => {
++  const p = bank(), acct = p.transactions[0].accountId;
++  p.reconciliations = [{ id: "rc1", accountId: acct, from: "2026-09-01", to: "2026-09-30", startBalance: 2500, endBalance: 2710.5, at: "2026-10-03" }];
++  return p;
++};
++
++export const CASES = [
++  { page: "transactions/ledger", plan: bank, open: [{ row: "Green Cart Grocery" }], remove: "Delete this transaction", said: /^Deleted Green Cart Grocery, \$[\d,.]+ on \d\d?\/\d\d?\/2026\./, back: "Green Cart Grocery is back." },
++  { page: "transactions/rules", plan: withRule, open: [{ row: "corner market" }], remove: "Remove this rule", said: "Removed the rule for “corner market”. Transactions it already filed keep their category.", back: "The rule for “corner market” is back." },
++  { page: "transactions/categories", plan: withCategory, open: [{ row: "Coffee" }], remove: "Remove Coffee", said: "Coffee removed. The 2 transactions that used it have no category now.", back: "Coffee is back, as before." },
++  { page: "transactions/categorize", plan: bank, remove: (root) => root.all().find((e) => e.tagName === "SELECT" && /Category for/.test(e.getAttribute("aria-label") ?? "")) && { click() { const s = root.all().find((e) => e.tagName === "SELECT" && /Category for/.test(e.getAttribute("aria-label") ?? "")); s.value = "groceries"; s.dispatch("change", { target: { value: "groceries" } }); } },
++    said: /^Filed under Groceries: \d+ transactions? from .+\. Every .+ from now on goes there too\./, back: "is back on the list to file, and the rule is gone." },
++  { page: "transactions/import", plan: withImport, remove: "Undo", said: "Removed the 3 transactions from checking-oct.csv.", back: "checking-oct.csv is back, with its 3 transactions." },
++  { page: "transactions/statements", plan: withStatement, backend: "server", remove: "Undo", said: "Removed the 3 transactions from checking-oct.csv.", back: "checking-oct.csv is back, with its 3 transactions." },
++  { page: "transactions/duplicates", plan: withCopy, remove: "Remove the copy", said: /^Removed the copy: Green Cart Grocery/, back: "The copy is back, as before." },
++  { page: "transactions/transfers", plan: withPair, remove: "Link", said: /^Linked: \$250\.00 from /, back: "Not linked, as before." },
++  { page: "transactions/reconcile", plan: withCheck, remove: "Remove", said: /^Removed the check of .+'s statement from /, back: "statement is back." },
++];
++
++for (const c of CASES) test(`${c.page}: ${typeof c.remove === "string" ? c.remove : "the tap"} happens at once (no pop-up); its green line has an Undo that puts the plan back exactly`, async () => {
++  await removeAndUndo({ ...c, plan: c.plan() });
++});
++
++// ---- (3) a confirm only for what an Undo cannot put back ----------------------------------------------------------------
++// every page of this track: the view source calls ui.confirm only in the places listed here (whole-plan replacements)
++const PAGES = ["transactions/categorize", "transactions/categories", "transactions/ledger", "transactions/rules", "transactions/import", "transactions/duplicates", "transactions/transfers", "transactions/reconcile", "transactions/statements"];
++const CONFIRM_KEPT = {};
++for (const page of PAGES) test(`${page}: the view asks no pop-up question for taking one thing out`, () => {
++  const src = fs.readFileSync(new URL(`modules/${page}/view.js`, ROOT), "utf8");
++  const calls = (src.match(/\bui\.confirm\(|\bwindow\.confirm\(|(?<![.\w])confirm\(/g) ?? []).length;
++  assert.equal(calls, CONFIRM_KEPT[page] ?? 0, `${page}: ${calls} confirm call(s)`);
++});
+-- 
+2.43.0
+

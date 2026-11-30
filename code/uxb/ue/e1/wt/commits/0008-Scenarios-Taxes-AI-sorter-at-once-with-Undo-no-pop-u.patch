@@ -1,0 +1,305 @@
+From f1d2fbc Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 00:04:02 +0000
+Subject: [PATCH 8/9] Scenarios, Taxes, AI sorter: at once with Undo, no pop-up
+
+Compare scenarios, Goal seek, HSA and FSA, Capital gains, AI categorizer.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                |  1 +
+ modules/ai/categorizer/README.md            |  3 +++
+ modules/ai/categorizer/view.js              | 22 +++++++++++----------
+ modules/scenarios/compare/README.md         |  3 +++
+ modules/scenarios/compare/view.js           | 13 +++++++++---
+ modules/scenarios/goal-seek/README.md       |  3 +++
+ modules/scenarios/goal-seek/module.test.mjs |  9 +++------
+ modules/scenarios/goal-seek/view.js         |  4 ++--
+ modules/taxes/capital-gains/README.md       |  3 +++
+ modules/taxes/capital-gains/view.js         |  5 +++--
+ modules/taxes/hsa-fsa/README.md             |  3 +++
+ modules/taxes/hsa-fsa/view.js               | 10 ++++++----
+ 12 files changed, 52 insertions(+), 27 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 2f290b1..bd84b99 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Scenarios, Taxes and the AI sorter: a what-if, a sale, an HSA receipt goes at once with an Undo ("100 VTI removed from this year's sales."); Use age N on Goal seek and File / File all on the AI sorter happen at once, said in green with an Undo that also puts the AI's answers back.
+ - [design:claude-b] Retirement: a pension or an annuity goes at once with an Undo ("Lee's state pension removed."); Keep a way of drawing the years and Use this mix save at once with their Undo, and the green line says what else changes.
+ - [design:claude-b] Career: shares, a grant, a deferred plan or a job offer goes at once with an Undo ("Northside job is removed."), and Use these (business costs from bank lines) writes at once with its Undo.
+ - [design:claude-b] Estate: an inheritance, a digital account, someone in Legacy or a gift goes at once with an Undo: "The inheritance from Grandma ($50,000) removed." / "The gift to Cy removed."
+diff --git a/modules/ai/categorizer/README.md b/modules/ai/categorizer/README.md
+index 761577d..394aa37 100644
+--- a/modules/ai/categorizer/README.md
++++ b/modules/ai/categorizer/README.md
+@@ -141,3 +141,6 @@ import, and a rule's own name kept; two payees sharing three words, in both orde
+ - Learn from corrections: send the person's last few choices with the question as examples.
+ - Split a payee whose transactions belong in different categories (a supermarket that also sells fuel).
+ - A rule for a PayPal-style payee on its full text, once `normalizePayee` keeps the shop's name.
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++"File" and "File all" write at once (no pop-up); the green line says what was filed and every rule made or changed, and its Undo puts the plan back and the AI's answers back on the list.
+diff --git a/modules/ai/categorizer/view.js b/modules/ai/categorizer/view.js
+index f92a0a0..818d370 100644
+--- a/modules/ai/categorizer/view.js
++++ b/modules/ai/categorizer/view.js
+@@ -149,7 +149,8 @@ export function render(page, ctx) {
+   page.append(root);
+   live = { page, root, ctx };
+   // after filing one row the page scrolls on to the next, so the confirmation floats at the top for a few seconds
+-  if (pending) { const n = ui.notice("ok", pending); if (nextKey) n.classList.add("cz-float"); root.append(n); setTimeout(() => n.remove(), 5000); pending = null; }
++  // a filing carries its Undo and stays until the next change (no pop-up: ue-e1); other lines go after 5 seconds
++  if (pending) { const said = typeof pending === "string" ? { text: pending } : pending; pending = null; const n = ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: (r) => { said.restore?.(); pending = ui.undoneWords(r, said.back); } } : {}); if (nextKey) n.classList.add("cz-float"); root.append(n); if (!said.undo) setTimeout(() => n.remove(), 5000); }
+   if (pendingError) { root.append(ui.notice("error", pendingError)); pendingError = null; }
+ 
+   if (!d.total) {
+@@ -203,22 +204,27 @@ export function render(page, ctx) {
+   const file = (rows, what) => {
+     const choices = rows.map((x) => ({ key: x.key, ids: x.ids, rawPayee: x.rawPayee, category: choiceOf(x) }));
+     const n = rows.reduce((t, x) => t + x.count, 0);
+-    if (what === "all" && !ui.confirm(`File ${plural(n, "transaction", "transactions")} from ${plural(rows.length, "payee", "payees")} as shown in the list? Future imports from them will be filed the same way.`)) return;
++    // at once, with an Undo (no pop-up: ue-e1): the green line says what was filed and every rule made or changed (filedText);
++    // its Undo puts the plan back and the AI's answers back on the list
+     if (what === "one") {
+-      const x = rows[0], c = choiceOf(x);
+-      if (replaces(x, c) && !ui.confirm(changeText(x, c))) return;
++      const x = rows[0];
+       const i = shown.findIndex((y) => y.key === x.key);
+       nextKey = (shown[i + 1] ?? shown[i - 1])?.key ?? null;
+     }
+-    store.update((q) => {
++    const keep = { answers: { ...answers }, chosen: { ...chosen } };
++    let filed = null, keys = [];
++    const undo = ui.undoable(store, (q) => {
+       const res = applyChoices(q, choices, { uid: ui.uid, today: fmt.today(), ...(what === "all" ? { keepRules: true, onlyUnfiled: true } : {}) });
++      keys = res.filedKeys;
+       for (const k of res.filedKeys) { delete answers[k]; delete chosen[k]; filedHere.add(k); }
+-      if (res.payees) { pending = filedText(q, res); return; }
++      if (res.payees) { filed = filedText(q, res); pending = filed; return; }
+       nextKey = null;   // stay at the top, where the error shows
+       pendingError = res.unknown ? "Nothing was filed: that category no longer exists. Pick another one in the list and tap File."
+         : res.skipped ? "Nothing was filed: those transactions were given a category in the meantime."
+         : "Nothing was filed: those transactions have changed since the AI answered. Ask again to see them as they are now.";
+     });
++    if (undo && filed) pending = { text: filed, undo, back: "Back as before: nothing of that is filed, and the rules are as they were.",
++      restore: () => { Object.assign(answers, keep.answers); Object.assign(chosen, keep.chosen); for (const k of keys) filedHere.delete(k); } };
+   };
+   // one tap files only sure answers that fit the money, for payees not filed yet; changing what is filed is row by row
+   const sureRows = r.rows.filter((x) => x.band === "sure" && x.isNew && x.fits);
+@@ -261,10 +267,6 @@ export function render(page, ctx) {
+     return `${list}${x.unfiled ? `, ${x.unfiled} not filed yet` : ""}`;
+   };
+   const nowText = (x) => (x.isNew ? "Not filed yet" : `Filed as ${filedAs(x)}`);
+-  function changeText(x, c) {
+-    const them = x.count === 1 ? "it" : "them";
+-    return `${x.count === 1 ? `File this ${x.payee} transaction` : `File all ${x.count} ${x.payee} transactions`} as ${nameOf(plan, c)}? You filed ${them} as ${filedAs(x)}. The rule for ${x.payee} changes too, so future imports follow.`;
+-  }
+   const pill = (x) => ui.h("span", { class: `pill ${BAND_PILL[x.band]}` }, `${BAND_WORDS[x.band]} · ${Math.round(x.confidence * 100)}%`);
+   const counts = (x) => `${plural(x.count, "transaction", "transactions")}, ${x.in ? "+" : "−"}${money(Math.abs(x.total))}`;
+   const says = (x) => (x.agrees ? `The AI agrees with how you filed it: ${nameOf(plan, x.suggested)}.`
+diff --git a/modules/scenarios/compare/README.md b/modules/scenarios/compare/README.md
+index 2755283..d9dfd05 100644
+--- a/modules/scenarios/compare/README.md
++++ b/modules/scenarios/compare/README.md
+@@ -138,3 +138,6 @@ Final check (2026-11-07): the list of what the plan still needs uses the words e
+     comparison says why, and "Chance the money lasts ›" is offered for the closer figure. On Compare only.
+   - Why not 2,000 futures for every copy: about four seconds on a phone with four copies; and 2,000 for the plan alone skewed
+     every copy by up to 4 points (tried and reverted earlier on 2026-11-11).
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++Remove goes at once (no pop-up): "Bigger house removed." (and, for a version made the plan, that its way back went with it) with one Undo that brings both back (`removedWords`).
+diff --git a/modules/scenarios/compare/view.js b/modules/scenarios/compare/view.js
+index 418728c..a31b780 100644
+--- a/modules/scenarios/compare/view.js
++++ b/modules/scenarios/compare/view.js
+@@ -40,6 +40,11 @@ export function removeWords(name, made) {
+   return made ? `Remove ${name}? Your plan stays as it is now. The way to put it back as it was goes with this version.` : `Remove ${name}?`;
+ }
+ 
++/** The green line after Remove (at once, with an Undo: ue-e1); a version that was made the plan says the way back went too. */
++export function removedWords(name, made) {
++  return made ? `${name} removed. Your plan stays as it is now; the way to put it back as it was went with it. Undo brings both back.` : `${name} removed.`;
++}
++
+ export function render(page, ctx) {
+   const { ui, fmt, plan, store } = ctx;
+   const cur = plan.meta.currency;
+@@ -48,8 +53,10 @@ export function render(page, ctx) {
+   const big = (n) => (Math.abs(n) >= 1e6 ? `${n < 0 ? "−" : ""}${sym}${(Math.abs(n) / 1e6).toFixed(2)}M` : money(n));
+   const root = ui.h("div", { class: "sc-root" }, ui.h("style", {}, STYLE));
+   page.append(root);
+-  const flash = pending && typeof pending === "object" ? pending : null;
++  const flash = pending && typeof pending === "object" && !pending.notice ? pending : null;
+   if (typeof pending === "string") { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); }
++  // a removed what-if carries its Undo and stays until the next change (no pop-up: ue-e1)
++  else if (pending?.notice) { const said = pending; root.append(said.notice((t) => { pending = t; })); }
+   pending = null;
+   const today = fmt.today();
+   const host = ui.h("div");
+@@ -140,7 +147,7 @@ export function render(page, ctx) {
+           return ui.h("li", {}, ui.h("span", {}, label), ui.h("b", {}, show(c.r), i && val && Math.abs(diff) > (label === "Chance it lasts" ? 0.005 : 5) ? ui.h("span", { class: `sc-d ${diff > 0 ? "sc-up" : "sc-down"}` }, delta(diff)) : null));
+         })),
+         ...(i ? (c.notes ?? []).map((t) => ui.notice("warn", t)) : []),
+-        i ? ui.row(ui.button("Edit", () => openEditor(d.scenarios.find((s) => s.id === c.id), d), { class: "secondary" }), ui.button("Remove", () => { if (ui.confirm(removeAsk(c))) save((list) => list.splice(list.findIndex((s) => s.id === c.id), 1), `${c.name} removed.`); }, { class: "secondary" })) : null,
++        i ? ui.row(ui.button("Edit", () => openEditor(d.scenarios.find((s) => s.id === c.id), d), { class: "secondary" }), ui.button("Remove", () => { pending = ui.removeWithUndo(store, (p) => { p.scenarios = p.scenarios ?? []; const at = p.scenarios.findIndex((s) => s.id === c.id); if (at >= 0) p.scenarios.splice(at, 1); }, c.name, { text: removedOf(c) }); }, { class: "secondary" })) : null,
+         i ? folds(usePart(c, false)) : null)));
+       host.append(ui.card("Side by side", ui.h("div", { class: "only-wide" }, table, ui.h("p", { class: "muted small" }, d.scenarios.map((s) => `${s.name}: ${s.described.join("; ") || "nothing changed"}`).join(". "))), ui.h("p", { class: "muted small" }, `Money in today's dollars. Spending is the most each version could spend a month in retirement and still last. ${chanceNote(about)}`)));
+       host.append(ui.h("div", { class: "only-narrow" }, cards));
+@@ -158,7 +165,7 @@ export function render(page, ctx) {
+   }
+ 
+   const folds = (el) => (el ? ui.h("div", { class: "folds", style: { marginTop: "8px" } }, el) : null);
+-  const removeAsk = (c) => removeWords(c.name, !!(plan.scenarios ?? []).find((x) => x?.id === c.id)?.madePlan);
++  const removedOf = (c) => removedWords(c.name, !!(plan.scenarios ?? []).find((x) => x?.id === c.id)?.madePlan);
+ 
+   // make or change a scenario: only the levers filled in change; the placeholders show the plan's own values. The first
+   // boxes are the ones most versions change (retire, spend, save); the rest wait under "More details (optional)"
+diff --git a/modules/scenarios/goal-seek/README.md b/modules/scenarios/goal-seek/README.md
+index ecb08c6..f7eef4d 100644
+--- a/modules/scenarios/goal-seek/README.md
++++ b/modules/scenarios/goal-seek/README.md
+@@ -635,3 +635,6 @@ Fix round (c3 P6, P13): a plan without the basics shows the retirement pages' on
+ "This page needs 3 things first", one button, the checklist). The held headline is "Working out how far each change can
+ go" (`WAITING`): no dots, and two lines at 390 px like the answer that replaces it, so nothing below moves when it lands
+ (the three-line "... a few seconds." moved the page up 27 px).
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++"Use age N" writes at once (no pop-up); the green line names the new age and keeps its Undo.
+diff --git a/modules/scenarios/goal-seek/module.test.mjs b/modules/scenarios/goal-seek/module.test.mjs
+index 61204c2..9b074ce 100644
+--- a/modules/scenarios/goal-seek/module.test.mjs
++++ b/modules/scenarios/goal-seek/module.test.mjs
+@@ -1334,7 +1334,7 @@ const shellOf = async (plan, tag) => {
+ };
+ const partStates = (root) => Object.fromEntries(root.querySelectorAll("details").filter((x) => x.dataset.part !== undefined).map((x) => [x.dataset.part, x.hasAttribute("open")]));
+ 
+-test("o2 (#31) the page: nothing new on the first view; the question first in the ages, answered at once; a chip asks once; Use age N asks first and writes one field", async () => {
++test("o2 (#31) the page: nothing new on the first view; the question first in the ages, answered at once; a chip asks once; Use age N writes one field at once, with Undo", async () => {
+   const more = await import("../../../core/ui/more.js");
+   more._test.reset();
+   const r = await livePage(familyPlan(T13), "o2-page");
+@@ -1395,16 +1395,13 @@ test("o2 (#31) the page: nothing new on the first view; the question first in th
+   assert.equal(answer.style.display, "grid");
+   chipsAt.dispatch("invalid"); chipsAt.dispatch("click");
+   assert.equal(answer.style.display, "grid");
+-  // Cancel at the phone's question: nothing saved
++  // at once, no pop-up (ue-e1): one save, the green line says the new age and carries the Undo
+   const had = globalThis.window.confirm, asked = [];
+   try {
+     globalThis.window.confirm = (text) => { asked.push(text); return false; };
+     use.click();
+-    assert.deepEqual(r.saved, []);
+-    globalThis.window.confirm = (text) => { asked.push(text); return true; };
+-    use.click();
+   } finally { globalThis.window.confirm = had; }
+-  assert.deepEqual(asked, Array(2).fill("Change Ana's retirement age from 65 to 62? Undo puts it back, and so does the People page."));
++  assert.deepEqual(asked, []);
+   assert.equal(r.saved.length, 1, "one save");
+   const { migrate } = await import("../../../core/schema/migrate.js");
+   const after = r.saved[0], was = migrate(structuredClone(familyPlan(T13)));
+diff --git a/modules/scenarios/goal-seek/view.js b/modules/scenarios/goal-seek/view.js
+index 7ff127c..0d90622 100644
+--- a/modules/scenarios/goal-seek/view.js
++++ b/modules/scenarios/goal-seek/view.js
+@@ -4,7 +4,7 @@
+ import { legacyTarget } from "../../estate/legacy/compute.js";
+ import { whenCareful, carefulKey, knownAnswer, monthlyOf, RULE_WORDS } from "../../retirement/careful.js";
+ import { RETIRE_HOW, shownValue, roundUp, roundDown, BAD_LUCK, RETURN_FORECAST, firstLevers, agesFor, agesWords, ageLine,
+-  targetChips, chipLabel, ruleWords, targetDefault, reachWords, stopWords, canUseAge, targetConfirmWords, targetSavedWords, targetUndoneWords } from "./compute.js";
++  targetChips, chipLabel, ruleWords, targetDefault, reachWords, stopWords, canUseAge, targetSavedWords, targetUndoneWords } from "./compute.js";
+ import { needItem } from "../../../core/words.js";
+ import { needsFirst } from "../../retirement/needs.js";
+ import { unknownWords } from "../../retirement/projection/compute.js";
+@@ -327,7 +327,7 @@ function targetBody(ctx, d) {
+  * answered stays the one shown (picked or not), so the next draw has the same chip on. */
+ function useAge(ctx, t, d, cur) {
+   const { ui } = ctx;
+-  if (!ui.confirm(targetConfirmWords(t))) return;
++  // at once, with its Undo (no pop-up: ue-e1); the green line names the new age and what it does
+   target = t.figure;
+   const next = { part: "ages", text: targetSavedWords(t, { legacy: d.legacy, cur }), back: targetUndoneWords(t) };
+   pending = next;
+diff --git a/modules/taxes/capital-gains/README.md b/modules/taxes/capital-gains/README.md
+index 4f67116..1c7688a 100644
+--- a/modules/taxes/capital-gains/README.md
++++ b/modules/taxes/capital-gains/README.md
+@@ -89,3 +89,6 @@ work". No figure changed (compute.js untouched).
+ Fix round (c3 P8, P18): while there is no sale the "If you sold one more thing" calculator is one quiet tap away under "Try a
+ sale first" (nothing is saved; adding a sale changes the Federal estimate). The cost box's rental-depreciation help shows
+ only for a plan with a rental.
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++"Remove this sale" goes at once (no pop-up): "100 VTI removed from this year's sales." with one Undo.
+diff --git a/modules/taxes/capital-gains/view.js b/modules/taxes/capital-gains/view.js
+index 95897e3..c34f8ba 100644
+--- a/modules/taxes/capital-gains/view.js
++++ b/modules/taxes/capital-gains/view.js
+@@ -48,7 +48,8 @@ export function render(root, ctx) {
+     rates,
+   ));
+   const out = ui.h("div");
+-  if (pending) { const n = ui.notice("ok", pending); out.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
++  // a removed sale carries its Undo and stays until the next change (no pop-up: ue-e1); other lines go after 4 seconds
++  if (pending) { const said = pending; pending = null; const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said); out.append(n); if (!said.notice) setTimeout(() => n.remove(), 4000); }
+   root.append(out);
+   // a sale named for a rental (round 8 batch 6 review, item 26's next step): the part of its gain from depreciation is taxed at
+   // up to 25%, which the figures here do not split yet
+@@ -102,7 +103,7 @@ export function render(root, ctx) {
+         store.update((p) => { p.taxes.gains = p.taxes.gains ?? []; if (editing) { const i = p.taxes.gains.findIndex((g) => g?.id === editing.id); if (i >= 0) p.taxes.gains[i] = { ...p.taxes.gains[i], ...clean }; } else p.taxes.gains.push({ id: ui.uid(), ...clean }); });
+         editing = null;
+       }, { submitLabel: editing ? "Save changes" : "Add sale", resetAfter: !editing, onCancel: (editing || d.hasSales || !d.hasIncome) ? () => { editing = null; showForm = false; drawForm(); } : null }),
+-      editing ? ui.h("p", { style: { marginTop: "12px" } }, ui.button("Remove this sale", () => { if (!ui.confirm(`Remove ${editing.name} from this year's sales?`)) return; const id = editing.id, name = editing.name; editing = null; pending = `${name} removed from this year's sales.`; store.update((p) => { p.taxes.gains = (p.taxes.gains ?? []).filter((g) => g?.id !== id); }); }, { class: "danger" })) : null,
++      editing ? ui.h("p", { style: { marginTop: "12px" } }, ui.button("Remove this sale", () => { const id = editing.id, name = editing.name; editing = null; pending = ui.removeWithUndo(store, (p) => { p.taxes.gains = (p.taxes.gains ?? []).filter((g) => g?.id !== id); }, name, { text: `${name} removed from this year's sales.` }); }, { class: "danger" })) : null,
+     ));
+   };
+   drawForm();
+diff --git a/modules/taxes/hsa-fsa/README.md b/modules/taxes/hsa-fsa/README.md
+index 828994e..9677f2b 100644
+--- a/modules/taxes/hsa-fsa/README.md
++++ b/modules/taxes/hsa-fsa/README.md
+@@ -117,3 +117,6 @@ structure check finds anything, also with receipts kept and every part open.
+    only you put money in, "What you put in now, $5,000, saves you about $1,383." when an employer adds some (its money goes in tax-free
+    either way, so it is not in the saving), and "Your employer puts in $1,000, tax-free." when only the employer does. The "Tax saved"
+    tile with a balance and nothing going in says "nothing going in this year".
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++"Remove this receipt" goes at once (no pop-up): "Removed Dentist ($180.00). ..." with one Undo.
+diff --git a/modules/taxes/hsa-fsa/view.js b/modules/taxes/hsa-fsa/view.js
+index b2264ae..52cb8d9 100644
+--- a/modules/taxes/hsa-fsa/view.js
++++ b/modules/taxes/hsa-fsa/view.js
+@@ -162,7 +162,8 @@ export function render(page, ctx) {
+   function receiptsBody() {
+     const status = R && R.waiting > 0 ? cents(R.canPayBack) : rows.some((r) => r.counts) ? "all paid back" : "none yet";
+     const body = [];
+-    if (green && said.part === "receipts") { const n = ui.notice("ok", green); body.push(n); setTimeout(() => n.remove(), 4000); }
++    // a removed receipt's line carries its Undo and stays until the next change (no pop-up: ue-e1)
++    if (green && said.part === "receipts") { const n = ui.notice("ok", green, said.undo ? { undo: said.undo, undone: (r) => { pending = { part: "receipts", say: (dd) => `${ui.undoneWords(r, said.back)} ${left(dd)}` }; } } : {}); body.push(n); if (!said.undo) setTimeout(() => n.remove(), 4000); }
+     body.push(ui.h("p", {}, "Paid a medical bill from your own pocket? Keep the receipt. You can pay yourself back from the HSA, tax-free, at any time, even years from now, and the money stays invested until then."));
+     if (R && R.waiting > 0) {
+       body.push(ui.h("p", {}, ui.h("strong", {}, `You can pay yourself back ${cents(R.canPayBack)} tax-free${R.openedOn ? "" : ", if paid after you opened the HSA"}.`)));
+@@ -227,10 +228,11 @@ export function render(page, ctx) {
+     }, { submitLabel: r ? "Save" : "Add receipt", ...(r || rows.length ? { onCancel: () => { adding = false; editing = null; redraw(); } } : {}) });
+     const out = ui.h("div", {}, ui.h("h3", {}, r ? `Change: ${r.what || "medical bill"}` : rows.length ? "Add a receipt" : "Your first receipt"), f);
+     if (r) out.append(ui.row(ui.button("Remove this receipt", () => {
+-      if (!ui.confirm(`Remove ${r.what || "this receipt"} (${cents(r.amount)})?`)) return;
+-      pending = { part: "receipts", say: (dd) => `Removed ${r.what || "the receipt"}. ${left(dd)}` };
+       editing = null;
+-      store.update((p) => { p.taxes.hsa.receipts = (p.taxes.hsa.receipts ?? []).filter((q) => q.id !== r.id); });
++      const next = { part: "receipts", say: (dd) => `Removed ${r.what || "the receipt"} (${cents(r.amount)}). ${left(dd)}`, back: `${r.what || "The receipt"} is back.` };
++      pending = next;
++      next.undo = ui.undoable(store, (p) => { p.taxes.hsa.receipts = (p.taxes.hsa.receipts ?? []).filter((q) => q.id !== r.id); });
++      if (!next.undo) pending = null;
+     }, { class: "secondary small" })));
+     return out;
+   }
+-- 
+2.43.0
+

@@ -1,0 +1,209 @@
+From db2c134 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 00:04:00 +0000
+Subject: [PATCH 2/9] Insurance and Goals: remove at once with Undo, no pop-up
+
+Policies, Health insurance and Goals remove at once through ui.removeWithUndo; the
+green line names what went and carries one Undo that stays until the next change.
+The prioritizer's Use these amounts writes at once and names the goals it changed;
+its Put back my amounts stays (p10-02, p5-remove-native-confirm).
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                         |  1 +
+ modules/goals/goals/README.md        |  3 +++
+ modules/goals/goals/view.js          | 12 +++++++-----
+ modules/goals/prioritizer/README.md  |  3 +++
+ modules/goals/prioritizer/view.js    | 11 ++++++-----
+ modules/insurance/health/README.md   |  3 +++
+ modules/insurance/health/view.js     |  8 ++++----
+ modules/insurance/policies/README.md |  3 +++
+ modules/insurance/policies/view.js   |  8 ++++----
+ 9 files changed, 34 insertions(+), 18 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index d270ddb..4a29ccc 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Insurance and Goals take a thing out at once, with an Undo, instead of the phone's pop-up: "Ana's term life removed.", "Replace Bo's car removed." (the invented family of Ana and Bo), and "Use these amounts" says which goals moved ("Replace Bo's car $200 to $350, ...") with Put back my amounts.
+ - [design:claude-b] Taking one thing out of the plan no longer asks through the phone's own grey pop-up: on the nine Transactions pages a delete, a removed rule, category, import, statement, copy or check, and "File all", "Link all" and filing a payee happen at once, and a green line says what went in your own words with one Undo ("Deleted Green Cart Grocery, $36.32 on 10/4/2026." / "Filed under Groceries: 2 transactions from Corner Market. Every Corner Market from now on goes there too."); the kit has one call for it, ui.removeWithUndo.
+ - [design:claude-b] Batch ud at landing: the stored-digest tests of the whole-app sweep (x3), of usability track a2 and of the Glossary read the changed words of track d3 back before they compare (a goal is "by" a date; two pages were renamed), so every figure is still compared and no stored digest was rewritten.
+ - [design:claude-b] Goals on the Life timeline and the monthly check-in say why and by when in plain words: "$20,000 by June 30. Behind: needs about $1,200 a month." and "$8,000 by October 1. Saving starts in December, once the emergency fund has one month in it." (the invented family's emergency fund and Japan trip), instead of "due" and "when its turn comes on Next best action".
+diff --git a/modules/goals/goals/README.md b/modules/goals/goals/README.md
+index 504acc5..77913d7 100644
+--- a/modules/goals/goals/README.md
++++ b/modules/goals/goals/README.md
+@@ -253,3 +253,6 @@ moves only when the plan does (said here, not on the page).
+   both a goal at 7 in 10 and one that will miss at today's pace (its record says which).
+ - The title "Chance of reaching each goal" wraps beside its status (57 px tall at 390, 80 px at 320 with "All 4 may be
+   late", under the 102 px the opt spec warns of); kept because a shorter one ("Chances") would not say what it holds.
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++Remove takes the goal off at once (no pop-up); the green line names it ("Replace Bo's car removed.") with one Undo (`ui.removeWithUndo`); after it: "Replace Bo's car is back."
+diff --git a/modules/goals/goals/view.js b/modules/goals/goals/view.js
+index f2c9f64..6b6398a 100644
+--- a/modules/goals/goals/view.js
++++ b/modules/goals/goals/view.js
+@@ -66,13 +66,15 @@ export function render(root, ctx) {
+   if (d.count) try { ch = chances(plan, { today: fmt.today(), rows: d.goals }); } catch { ch = null; }
+   const chanceOf = (id) => ch?.goals.find((x) => x.id === id) ?? null;
+   if (pending) {
+-    let text = pending.text;
++    let text = pending.text ?? "";
+     const x = pending.id ? chanceOf(pending.id) : null;
+     if (x && (x.kind === "run" || x.kind === "reached") && !fromCash.has(x.id)) {
+       const says = chanceWords(x, { money }).says;
+       text = pending.added ? `${text} ${says}` : `${text} ${pending.name}: ${says.charAt(0).toLowerCase()}${says.slice(1)}`;
+     }
+-    const n = ui.notice("ok", text); out.append(n); setTimeout(() => n.remove(), 4000); pending = null;
++    // a removed goal's line carries its Undo and stays until the next change (p5-remove-native-confirm)
++    const said = pending; pending = null;
++    const n = said.gone ? said.gone.notice((t) => { pending = { text: t }; }) : ui.notice("ok", text); out.append(n); if (!said.gone) setTimeout(() => n.remove(), 4000);
+   }
+   // a passed date the goal's own page has a figure for (Education's next bill for a child in college; round 8 verify, UX 4's
+   // rest): that figure, on the row's link, is what is due, so the goal's whole amount ("$103,000 is due now") is not said
+@@ -148,10 +150,10 @@ export function render(root, ctx) {
+           }, { class: "secondary" })), note);
+       })(),
+       editing ? ui.h("p", { style: { marginTop: "12px" } }, ui.button(`Remove ${editing.name}`, () => {
+-        if (!ui.confirm(`Remove the goal ${editing.name}?`)) return;
++        // at once, with an Undo in the green line (p5-remove-native-confirm): no browser pop-up
+         const id = editing.id; const name = editing.name; editing = null;
+-        pending = { text: `${name} removed.` };
+-        store.update((p) => { p.goals = (p.goals ?? []).filter((x) => x.id !== id); });
++        const gone = ui.removeWithUndo(store, (p) => { p.goals = (p.goals ?? []).filter((x) => x.id !== id); }, name);
++        if (gone) pending = { text: gone.text, gone };
+       }, { class: "danger" })) : null,
+     ));
+   };
+diff --git a/modules/goals/prioritizer/README.md b/modules/goals/prioritizer/README.md
+index dc448c9..3d2cdcd 100644
+--- a/modules/goals/prioritizer/README.md
++++ b/modules/goals/prioritizer/README.md
+@@ -34,3 +34,6 @@ its amount if less is needed." ("mark it done" was said where no button does it)
+ - "Use these amounts" asks first, naming the goals and their amounts, keeps the amounts it replaces, and its green line carries
+   "Put back my amounts". Once every goal uses the shared-out amount, a sentence replaces the button (x-4).
+ - "Put back my amounts" restores a blank amount as blank (tester 2026-11-11).
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++"Use these amounts" writes at once (no pop-up); the green line names what changed ("Monthly amounts set on 3 goals: Replace Bo's car $200 to $350, ...") and keeps "Put back my amounts".
+diff --git a/modules/goals/prioritizer/view.js b/modules/goals/prioritizer/view.js
+index c2035a3..8a98e20 100644
+--- a/modules/goals/prioritizer/view.js
++++ b/modules/goals/prioritizer/view.js
+@@ -41,7 +41,8 @@ export function render(page, ctx) {
+     }, { class: "secondary" })));
+     pending = null;
+   }
+-  if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
++  // a removal carries its Undo and stays until the next change (ue-e1); other lines go after 4 seconds
++  if (pending) { const said = pending; pending = null; const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said); root.append(n); if (!said.notice) setTimeout(() => n.remove(), 4000); }
+   const span = (m) => (m >= 12 ? `${Math.round(m / 12 * 10) / 10} years` : `${Math.round(m)} month${Math.round(m) === 1 ? "" : "s"}`);
+ 
+   if (!d.count && !d.pastDue) {
+@@ -62,16 +63,16 @@ export function render(page, ctx) {
+       ui.h("span", { class: "gp-v" }, money(r.allocated), ui.h("span", {}, "a month")));
+   }));
+   root.append(ui.card("How it is divided", ui.h("p", { class: "muted small" }, "Must-haves first, then wants, then nice-to-haves; the nearest date first within each. Each gets what it needs to arrive on time while the money lasts."), list,
+-    // asks first, naming what changes, and keeps the amounts it replaces so they can be put back (x-4: one tap rewrote every
+-    // goal's "Putting in each month" with no way back); once they match, a sentence instead of the button
++    // at once (no pop-up: p5-remove-native-confirm); the green line names what changed, and keeps the amounts it replaced so
++    // "Put back my amounts" puts them back (x-4: one tap rewrote every goal's "Putting in each month" with no way back);
++    // once they match, a sentence instead of the button
+     (() => {
+       const changes = d.rows.filter((r) => Math.round(r.allocated) !== Math.round(r.current));
+       if (!changes.length) return ui.h("div", {}, usedNote, ui.h("p", { class: "muted small" }, "Your goals already use these amounts."), ui.row(ui.h("a", { class: "btn secondary", href: "#/goals/goals" }, "Goals")));
+       return ui.h("div", {}, usedNote, ui.row(ui.button("Use these amounts", () => {
+         const names = changes.slice(0, 3).map((r) => `${r.name} ${money(r.current)} to ${money(r.allocated)}`).join(", ") + (changes.length > 3 ? `, and ${changes.length - 3} more` : "");
+-        if (!ui.confirm(`Change what you put in each month on ${changes.length} goal${changes.length === 1 ? "" : "s"}? ${names}. You can put your own amounts back afterwards.`)) return;
+         before = Object.fromEntries((plan.goals ?? []).filter((g) => d.rows.some((r) => r.id === g.id)).map((g) => [g.id, g.monthly ?? null]));
+-        pending = `Monthly amounts set on ${changes.length} goal${changes.length === 1 ? "" : "s"}.`;
++        pending = `Monthly amounts set on ${changes.length} goal${changes.length === 1 ? "" : "s"}: ${names}.`;
+         store.update((p) => { for (const r of d.rows) { const g = (p.goals ?? []).find((y) => y.id === r.id); if (g) g.monthly = Math.round(r.allocated); } });
+       }), ui.h("a", { class: "btn secondary", href: "#/goals/goals" }, "Goals")));
+     })(),
+diff --git a/modules/insurance/health/README.md b/modules/insurance/health/README.md
+index 93c0734..948485b 100644
+--- a/modules/insurance/health/README.md
++++ b/modules/insurance/health/README.md
+@@ -53,3 +53,6 @@ $8,750 for $9,750 (couple). Test: `tests/hsa-medicare-d.test.mjs`.
+ 
+ - Premium, deductible and out-of-pocket maximum are required (type 0 for none; the maximum is at least 1). A plan whose maximum is below its deductible is held with the words "The out-of-pocket maximum cannot be lower than the deductible: check the two figures." at the box: the maximum caps the year's cost sharing, deductible included (45 CFR 156.130; the plan's summary of benefits). A blank plan had been saved as free and "won" the comparison (IE-2).
+ - While there are no plans, "Your coverage and your bills" comes before the add form (the deductible to type depends on the coverage), and its Save is outlined: Add plan is the one filled button (IE-7).
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++Remove takes the plan off at once (no pop-up); the green line names it ("Family PPO removed.") with one Undo (`ui.removeWithUndo`).
+diff --git a/modules/insurance/health/view.js b/modules/insurance/health/view.js
+index d63c368..a7e9f18 100644
+--- a/modules/insurance/health/view.js
++++ b/modules/insurance/health/view.js
+@@ -56,7 +56,8 @@ export function render(page, ctx) {
+   page.append(root);
+   let editing = null;
+   const out = ui.h("div");
+-  if (pending) { const n = ui.notice("ok", pending); out.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
++  // a removal carries its Undo and stays until the next change (ue-e1); other lines go after 4 seconds
++  if (pending) { const said = pending; pending = null; const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said); out.append(n); if (!said.notice) setTimeout(() => n.remove(), 4000); }
+ 
+   if (!d.count) root.append(ui.h("section", { class: "card accent hero" },
+     ui.h("h1", {}, "Which health plan?"),
+@@ -109,10 +110,9 @@ export function render(page, ctx) {
+     oopOk = oopRule(f, ui.moneyValue) ?? oopOk;
+     formHost.append(...[ui.h("h2", {}, editing ? `Change ${editing.name}` : "Add a plan"), f,
+     editing ? ui.h("p", { style: { marginTop: "12px" } }, ui.button(`Remove ${editing.name}`, () => {
+-      if (!ui.confirm(`Remove ${editing.name}?`)) return;
++      // at once, with an Undo in the green line (p10-02): no browser pop-up
+       const id = editing.id, name = editing.name; editing = null;
+-      pending = `${name} removed.`;
+-      store.update((p) => { p.insurance.health.plans = (p.insurance.health.plans ?? []).filter((x) => x.id !== id); });
++      pending = ui.removeWithUndo(store, (p) => { p.insurance.health.plans = (p.insurance.health.plans ?? []).filter((x) => x.id !== id); }, name);
+     }, { class: "danger" })) : null].filter(Boolean));
+   };
+   drawForm();
+diff --git a/modules/insurance/policies/README.md b/modules/insurance/policies/README.md
+index dc93d58..475a402 100644
+--- a/modules/insurance/policies/README.md
++++ b/modules/insurance/policies/README.md
+@@ -81,3 +81,6 @@ in a year (out-of-pocket maximum) (optional)", "Liability limit, per accident (o
+ disability and care (`PAYS_NEEDED`); every other kind saves with a premium alone, as before the review. The landlord line
+ shows only for Home. No "Premiums a year" tile until a premium is typed; a row with none says "Add what it costs". A new
+ policy passes `moreHeld: false`, so "Show every box in forms" opens the fold.
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++Remove takes the policy off at once (no browser pop-up); the green line names it ("Ana's term life removed.") with one outlined Undo (`ui.removeWithUndo`) that stays until the next change; after it: "Ana's term life is back."
+diff --git a/modules/insurance/policies/view.js b/modules/insurance/policies/view.js
+index 756cdae..e8c3aff 100644
+--- a/modules/insurance/policies/view.js
++++ b/modules/insurance/policies/view.js
+@@ -121,10 +121,9 @@ export function render(root, ctx) {
+         show();
+         return f; })(),
+       editing ? ui.h("p", { style: { marginTop: "12px" } }, ui.button(`Remove ${editing.name}`, () => {
+-        if (!ui.confirm(`Remove ${editing.name}?`)) return;
++        // at once, with an Undo in the green line (p10-02): no browser pop-up
+         const id = editing.id, name = editing.name; editing = null;
+-        pending = `${name} removed.`;
+-        store.update((p) => { p.insurance.policies = (p.insurance?.policies ?? []).filter((x) => x.id !== id); });
++        pending = ui.removeWithUndo(store, (p) => { p.insurance.policies = (p.insurance?.policies ?? []).filter((x) => x.id !== id); }, name);
+       }, { class: "danger" })) : null));
+   };
+   // a link to one policy (Auto, home, umbrella's "Go there": #/insurance/policies?edit=<id>) opens its form, once (review
+@@ -137,7 +136,8 @@ export function render(root, ctx) {
+   if (jump) setTimeout(() => formHost.scrollIntoView({ block: "start" }), 0);
+ 
+   const out = ui.h("div");
+-  if (pending) { const n = ui.notice("ok", pending); out.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
++  // a removal carries its Undo and stays until the next change (ue-e1); other lines go after 4 seconds
++  if (pending) { const said = pending; pending = null; const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said); out.append(n); if (!said.notice) setTimeout(() => n.remove(), 4000); }
+   if (d.count > 0) {
+     const card = ui.card("Your policies");
+     for (const [group, label] of Object.entries(GROUPS)) {
+-- 
+2.43.0
+

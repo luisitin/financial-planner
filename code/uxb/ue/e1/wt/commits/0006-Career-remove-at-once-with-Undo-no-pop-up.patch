@@ -1,0 +1,223 @@
+From 70dfe68 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 00:04:01 +0000
+Subject: [PATCH 6/9] Career: remove at once with Undo, no pop-up
+
+Business, Equity compensation and Compare job offers: no browser pop-up
+(p5-remove-native-confirm).
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                            |  1 +
+ modules/career/business/README.md       |  3 +++
+ modules/career/business/module.test.mjs | 12 ++++--------
+ modules/career/business/view.js         |  7 +++----
+ modules/career/equity/README.md         |  3 +++
+ modules/career/equity/module.test.mjs   |  9 +++++----
+ modules/career/equity/view.js           |  9 +++++----
+ modules/career/offer-compare/README.md  |  3 +++
+ modules/career/offer-compare/view.js    |  5 +++--
+ 9 files changed, 30 insertions(+), 22 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 79d0725..851c6c9 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Career: shares, a grant, a deferred plan or a job offer goes at once with an Undo ("Northside job is removed."), and Use these (business costs from bank lines) writes at once with its Undo.
+ - [design:claude-b] Estate: an inheritance, a digital account, someone in Legacy or a gift goes at once with an Undo: "The inheritance from Grandma ($50,000) removed." / "The gift to Cy removed."
+ - [design:claude-b] Household: a contact, a life event (with its check marks), a reminder or a paper is taken out at once with an Undo; Add allowances to spending writes at once with its Undo; a retirement age already passed is saved and said plainly ("Bo is 66 now and the retirement age is 62, so the plan counts Bo as already retired. If that is not so, tap Undo and change the age.") instead of an OK/Cancel question.
+ - [design:claude-b] Investments: removing a lot, a holding, a coin sale or reward, or a company grant happens at once with an Undo, and says what stays: "Lot of VTI removed (200 shares, bought 3/10/2021). The shares stay on Holdings." / "VTI and its 2 lots removed from Brokerage."
+diff --git a/modules/career/business/README.md b/modules/career/business/README.md
+index f60288f..02a89f4 100644
+--- a/modules/career/business/README.md
++++ b/modules/career/business/README.md
+@@ -394,3 +394,6 @@ on that return (the engine's `separateTo` = the owner), and the 0.9% is worked o
+ 125,000. The family filing separately with 3,750 each, Bo's photography: income tax +642.37, no 0.9%, 1,659.70 in all with
+ the 1,017.33 of self-employment tax (it said -406.32, 60 and 670.85: the business taken off Ana's return, where it was clamped).
+ Filing jointly nothing changed (2,255.01).
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++"Use these" (costs from bank lines) writes at once (no pop-up; the rows above the button show the bank figure beside the typed one); its green line keeps its Undo.
+diff --git a/modules/career/business/module.test.mjs b/modules/career/business/module.test.mjs
+index d48d026..54f4aeb 100644
+--- a/modules/career/business/module.test.mjs
++++ b/modules/career/business/module.test.mjs
+@@ -800,7 +800,7 @@ test("Use these: the bank totals replace what is typed for their kinds, the othe
+   assert.equal(useBank(w2, { ...b, kinds: [] }, () => "x"), 0); assert.deepEqual(w2, p.whatIfs.business);
+ });
+ 
+-test("Use these on the page: asked first; the green line names the new answer, with Undo; the row stays open; no means nothing changes", async () => {
++test("Use these on the page: at once (no pop-up); the green line names the new answer, with Undo; the row stays open", async () => {
+   const a = await drawPage(bankPlan(), { today: BANK_TODAY });
+   let root = a.draw();
+   const part = partEl(root, "bank");
+@@ -812,14 +812,10 @@ test("Use these on the page: asked first; the green line names the new answer, w
+   assert.equal(part.querySelectorAll("a").find((x) => /See the lines on Transactions/.test(a.textOf(x)))?.getAttribute("href"), "#/transactions/ledger?q=%23business");
+   const use = btnOf(part, "Use these");
+   assert.equal(use.className, "secondary", "outlined");
+-  // no: nothing changes
+-  const no = await drawPage(bankPlan(), { today: BANK_TODAY, answer: false });
+-  btnOf(partEl(no.draw(), "bank"), "Use these").click();
+-  assert.equal(no.saved.length, 0); assert.equal(no.asked.length, 1);
+-  // yes
++  // at once, no pop-up (ue-e1): the rows above the button already say the bank figure beside the typed one, and the line
++  // under it says what it replaces; the green line has the Undo
+   use.click();
+-  assert.equal(a.asked.length, 1); assert.match(a.asked[0], /^Use your bank lines' totals for 2026 as the year's expenses for Supplies and materials/);
+-  assert.match(a.asked[0], /They cover January to October only\. Supplies and materials would go down from the \$600 a year typed here to \$190\.$/);
++  assert.equal(a.asked.length, 0);
+   assert.equal(a.saved.length, 1);
+   assert.deepEqual(a.plan().whatIfs.business.expenses.filter((e) => e.bank === 2026).map((e) => e.category), ["supplies", "software", "phone", "meals", "professional", "education", "other"]);
+   const d2 = compute(a.plan(), { today: BANK_TODAY });
+diff --git a/modules/career/business/view.js b/modules/career/business/view.js
+index 1789d8a..4d5d7f3 100644
+--- a/modules/career/business/view.js
++++ b/modules/career/business/view.js
+@@ -8,7 +8,7 @@
+ import { compute, CATEGORIES } from "./compute.js";
+ import { HOME_OFFICE, SCORP_COSTS_EXAMPLE } from "./data/business.js";
+ import { answerFor, drawLine, savedLine, scorpWorth, scorpStatus } from "./words.js";
+-import { checklist, missedStatus, typedByKind, MISSED_TITLE, MISSED_INTRO, MISSED_SOURCES, BANK_TITLE, BANK_TAG, BANK_THEN, BANK_UNDONE, bankCosts, bankSentence, apartLine, bankStatus, usable, inUse, bankAsk, bankSaid, useBank, bankFrom, fromBank, partNote } from "./costs.js";
++import { checklist, missedStatus, typedByKind, MISSED_TITLE, MISSED_INTRO, MISSED_SOURCES, BANK_TITLE, BANK_TAG, BANK_THEN, BANK_UNDONE, bankCosts, bankSentence, apartLine, bankStatus, usable, inUse, bankSaid, useBank, bankFrom, fromBank, partNote } from "./costs.js";
+ import { PERIOD_OPTIONS } from "../../../core/math/periods.js";
+ import { parts, links } from "../../../core/ui/more.js";
+ 
+@@ -215,10 +215,9 @@ export function render(page, ctx) {
+     }
+     return out;
+   };
+-  // asked first; one change Undo takes back; the green line names the new answer (R7)
++  // at once (no pop-up: ue-e1; the line under the button said what it replaces before the tap); one change Undo takes back;
++  // the green line names the new answer (R7)
+   function useThese() {
+-    const seFigure = !(s.expenses ?? []).length && d.seExpenses > 0 ? d.seExpenses : 0;
+-    if (!ui.confirm(bankAsk(B, money, { seFigure, typed }))) return;
+     let text = bankSaid(B, money);
+     try { const p = structuredClone(plan); p.whatIfs = p.whatIfs ?? {}; p.whatIfs.business = p.whatIfs.business ?? {}; useBank(p.whatIfs.business, B, () => "new"); text = savedLine(compute(p, { today }), money, text); } catch { /* the lead alone */ }
+     const next = { text, at: "bank", back: BANK_UNDONE };
+diff --git a/modules/career/equity/README.md b/modules/career/equity/README.md
+index 062aee8..ff44322 100644
+--- a/modules/career/equity/README.md
++++ b/modules/career/equity/README.md
+@@ -278,3 +278,6 @@ engine's six ways in the flat and the brackets setting, the projection and Year
+ fixture plan, the 14 households' base plans, the phone-built and round 8 households, the empty plan and the family with
+ stock pay) and finds each byte for byte as at 7d9ca39. Tests: "the engine: a pretax line ..." and "Will the money last?
+ counts each payout ...".
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++Remove on shares, a grant or a deferred plan goes at once (no pop-up), with one Undo in the green line where it was.
+diff --git a/modules/career/equity/module.test.mjs b/modules/career/equity/module.test.mjs
+index 7e38df0..84095cf 100644
+--- a/modules/career/equity/module.test.mjs
++++ b/modules/career/equity/module.test.mjs
+@@ -668,9 +668,10 @@ test("S11 (R17) add, Undo, edit and remove: the row stays open with its green li
+   assert.equal(a.plan().equity.deferred[0].years, 10);
+   root = a.draw();
+   assert.match(a.textOf(partEl(root, "deferred")), /Saved\. \$10,000 a year from 2042 to 2051, with no federal tax\./);
+-  // remove: asked first, then removed with Undo, which puts it back
++  // remove: at once (no pop-up: ue-e1), with Undo, which puts it back
++  const askedBefore = a.asked.length;
+   btnOf(partEl(root, "deferred"), "Remove").click();
+-  assert.deepEqual(a.asked.at(-1), "Remove \"2026 deferral\"?");
++  assert.equal(a.asked.length, askedBefore, "no question");
+   assert.deepEqual(a.plan().equity.deferred, []);
+   root = a.draw();
+   assert.match(a.textOf(partEl(root, "deferred")), /Removed "2026 deferral"\./);
+@@ -678,10 +679,10 @@ test("S11 (R17) add, Undo, edit and remove: the row stays open with its green li
+   assert.equal(a.plan().equity.deferred.length, 1);
+   root = a.draw();
+   assert.match(a.textOf(partEl(root, "deferred")), /"2026 deferral" is back on the list\./);
+-  // No keeps it
++  // a No at a pop-up is gone with the pop-up: the Remove happens once, at once (ue-e1)
+   const no = await drawPage(solo([PLAN]), { today: T16, answer: false });
+   btnOf(partEl(no.draw(), "deferred"), "Remove").click();
+-  assert.equal(no.saved.length, 0);
++  assert.equal(no.saved.length, 1); assert.deepEqual(no.asked, []);
+ });
+ 
+ test("the form refuses at its box: nothing in it and nothing going in; a last year before this one", async () => {
+diff --git a/modules/career/equity/view.js b/modules/career/equity/view.js
+index cc4985c..e7e8ee8 100644
+--- a/modules/career/equity/view.js
++++ b/modules/career/equity/view.js
+@@ -45,6 +45,8 @@ export function render(page, ctx) {
+   const n0 = (x) => Math.round(x).toLocaleString("en-US");
+   const list = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+   const saveEq = (msg, at, fn) => { pending = { text: msg, at }; store.update((p) => { p.equity = p.equity ?? {}; fn(p.equity); }); };
++  // a removal: at once, with an Undo in the green line where it was (no browser pop-up: p5-remove-native-confirm)
++  const removeEq = (msg, at, back, fn) => { const next = { text: msg, at, back }; pending = next; next.undo = ui.undoable(store, (p) => { p.equity = p.equity ?? {}; fn(p.equity); }); if (!next.undo) pending = null; };
+   // an error shown next to its form, replacing any earlier one
+   const formError = (form, text) => { form.querySelector(".notice.error")?.remove(); form.prepend(ui.notice("error", text)); form.scrollIntoView({ block: "start" }); };
+ 
+@@ -134,7 +136,7 @@ export function render(page, ctx) {
+     if (d.espp.length) root.append(ui.card("Shares from the purchase plan", ui.h("ul", { class: "records" }, d.espp.map((e) => ui.h("li", {},
+       ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `${n0(e.shares)} shares bought ${shortDate(e.purchaseDate)}`), ui.h("span", { class: "rec-value" }, money(e.now.proceeds))),
+       ui.h("div", { class: "rec-sub" }, `Worth ${money(e.now.proceeds)} today. ${e.now.qualifying ? `A qualifying sale now: about ${money(e.taxNow.total)} in tax.` : `Sold now: about ${money(e.taxNow.total)} in tax. From ${shortDate(e.now.qualifiesOn)}: about ${money(e.taxAtQualifying.total)}${e.wait > 0.5 ? `, ${money(e.wait)} less if the price holds` : ""}.`}`),
+-      ui.h("div", { class: "rec-foot" }, ui.button("Edit", () => { editing = e.id; drawLots(); openPart("espp"); }, { class: "secondary small" }), ui.button("Remove", () => { if (!ui.confirm("Remove these shares?")) return; saveEq("Shares removed.", "espp", (q) => { q.espp = (q.espp ?? []).filter((x) => x.id !== e.id); }); }, { class: "secondary small" }))))),
++      ui.h("div", { class: "rec-foot" }, ui.button("Edit", () => { editing = e.id; drawLots(); openPart("espp"); }, { class: "secondary small" }), ui.button("Remove", () => { removeEq(`${Number(e.shares) > 0 ? `${e.shares} shares` : "The shares"} removed.`, "espp", "The shares are back.", (q) => { q.espp = (q.espp ?? []).filter((x) => x.id !== e.id); }); }, { class: "secondary small" }))))),
+       ui.h("p", { class: "muted small" }, "Waiting for a qualifying sale (more than two years after the offering began, and more than one after buying) taxes less of the gain as pay, but leaves the money on one company for longer.")));
+   }
+ 
+@@ -184,7 +186,7 @@ export function render(page, ctx) {
+   const drawGrants = () => grantBody.replaceChildren(...[noteAt("grants"), grants.length ? ui.h("ul", { class: "records" }, grants.map((g) => ui.h("li", {},
+     ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, g.name || KIND.find((k) => k.value === kindOf(g)).label), ui.h("span", { class: "rec-value" }, n0(g.shares))),
+     ui.h("div", { class: "rec-sub" }, `${kindOf(g) === "rsu" ? "Units" : `${kindOf(g) === "iso" ? "Incentive" : "Nonqualified"} options at ${price2(g.strike ?? 0)}`}, vesting from ${g.vestStart ? shortDate(g.vestStart) : "?"} over ${g.vestMonths ?? DEFAULT_GRANT.vestMonths} months`),
+-    editing === g.id ? grantForm(g) : ui.h("div", { class: "rec-foot" }, ui.button("Edit", () => { editing = g.id; drawGrants(); }, { class: "secondary small" }), ui.button("Remove", () => { if (!ui.confirm(`Remove ${g.name || "this grant"}?`)) return; saveEq("Grant removed.", "grants", (q) => { q.grants = (q.grants ?? []).filter((x) => x.id !== g.id); }); }, { class: "secondary small" }))))) : null, addGrant()].filter(Boolean));
++    editing === g.id ? grantForm(g) : ui.h("div", { class: "rec-foot" }, ui.button("Edit", () => { editing = g.id; drawGrants(); }, { class: "secondary small" }), ui.button("Remove", () => { removeEq(`${g.name || "The grant"} removed.`, "grants", `${g.name || "The grant"} is back.`, (q) => { q.grants = (q.grants ?? []).filter((x) => x.id !== g.id); }); }, { class: "secondary small" }))))) : null, addGrant()].filter(Boolean));
+   drawGrants();
+   root.append(ui.card("Grants", grantBody));
+ 
+@@ -284,9 +286,8 @@ export function render(page, ctx) {
+     whose?.addEventListener("change", () => { if (leave) leave.textContent = atWords(people.find((x) => x.id === whose.value)); });
+     return outlined(form);
+   };
+-  // asked first; one change Undo takes back
++  // at once (no pop-up: p5-remove-native-confirm); one change Undo takes back
+   const removePlan = (entry) => {
+-    if (!ui.confirm(deferredSaid.askRemove(entry.name))) return;
+     const next = { text: deferredSaid.removed(entry.name), at: "deferred", back: deferredSaid.removeUndone(entry.name) };
+     pending = next;
+     next.undo = ui.undoable(store, (q) => { if (!Array.isArray(q.equity?.deferred)) return; q.equity.deferred = q.equity.deferred.filter((x) => x.id !== entry.id); });
+diff --git a/modules/career/offer-compare/README.md b/modules/career/offer-compare/README.md
+index f4bf2b9..8a87e35 100644
+--- a/modules/career/offer-compare/README.md
++++ b/modules/career/offer-compare/README.md
+@@ -126,3 +126,6 @@ whose job, offers taking the job now's blanks, the HSA money's owner, a state ra
+ ## Which return it reads (round 8, batch 1 follow-up)
+ 
+ **(a) This household's own tax year.** The offer's own figures are typed (a what-if, so (b) for the pay), but the rest of the household's income it is stacked on is the household's: withdrawals, rentals after costs, the business at its profit (not the stock vesting at the job being compared: that is the job's own pay, from its grants, `taxView(..., { without: "stock" })`). Source: the same function the Federal estimate uses, `known()` in `modules/taxes/federal/known.js` (through `taxView()`), so this page and that one quote one marginal rate, one AGI and one tax. `taxView(..., { without: "stock" })` replaces `taxInputs()` + `withBusiness()`: the job's own units are added from its grants, so they must not also be in the other income. When the units belong to the other adult (not the person being compared) they stay in the household's other income, for federal tax and for the 0.9% Medicare tax.
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++"Remove this offer" goes at once (no pop-up): "Northside job is removed." with one Undo.
+diff --git a/modules/career/offer-compare/view.js b/modules/career/offer-compare/view.js
+index faaeb05..0bf6e00 100644
+--- a/modules/career/offer-compare/view.js
++++ b/modules/career/offer-compare/view.js
+@@ -27,7 +27,8 @@ export function render(page, ctx) {
+   const d = compute(plan, { today });
+   const root = ui.h("div", { class: "oc-root" }, ui.h("style", {}, STYLE));
+   page.append(root);
+-  if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
++  // a removal carries its Undo and stays until the next change (p5-remove-native-confirm); other lines go after 4 seconds
++  if (pending) { const said = pending; pending = null; const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said); root.append(n); if (!said.notice) setTimeout(() => n.remove(), 4000); }
+   const s = plan.whatIfs?.offers ?? {};
+   const offers = s.offers ?? [];
+   const save = (msg, fn) => { pending = msg; store.update((p) => { p.whatIfs = p.whatIfs ?? {}; p.whatIfs.offers = p.whatIfs.offers ?? {}; fn(p.whatIfs.offers); }); };
+@@ -76,7 +77,7 @@ export function render(page, ctx) {
+     const fields = offerFields();
+     root.append(ui.h("details", { class: "card fold fold-card", open: openId === o.id || null }, ui.h("summary", {}, ui.h("h2", {}, `${o.name || `Offer ${i + 1}`}: the figures`), ui.h("span", { class: "fold-status" }, "change"), ui.h("span", { class: "fold-chev" }, "›")),
+       matchHints(ui.form(fields, Object.fromEntries(fields.map((f) => [f.key, o[f.key] ?? null])), (v) => { openId = o.id; save(`${v.name || `Offer ${i + 1}`} is saved.`, (w) => { const x = w.offers.find((y) => y.id === o.id); if (x) Object.assign(x, clean(v)); }); }, { submitLabel: "Save" })),
+-      ui.h("div", { class: "row oc-remove" }, ui.button("Remove this offer", () => { if (!ui.confirm(`Remove ${o.name || "this offer"}?`)) return; openId = null; save(`${o.name || `Offer ${i + 1}`} is removed.`, (w) => { w.offers = w.offers.filter((y) => y.id !== o.id); }); }, { class: "secondary" }))));
++      ui.h("div", { class: "row oc-remove" }, ui.button("Remove this offer", () => { openId = null; pending = ui.removeWithUndo(store, (p) => { const w = p.whatIfs?.offers; if (w?.offers) w.offers = w.offers.filter((y) => y.id !== o.id); }, o.name || `Offer ${i + 1}`, { text: `${o.name || `Offer ${i + 1}`} is removed.` }); }, { class: "secondary" }))));
+   });
+   if (offers.length < MAX_OFFERS) {
+     const fields = offerFields();
+-- 
+2.43.0
+

@@ -1,0 +1,234 @@
+From 4ca598c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 00:04:02 +0000
+Subject: [PATCH 7/9] Retirement: remove at once with Undo, no pop-up
+
+Pensions, Annuities, Will the money last in bad years and Withdrawal order.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                        |  1 +
+ modules/retirement/annuities/README.md              |  3 +++
+ modules/retirement/annuities/view.js                |  8 ++++----
+ modules/retirement/monte-carlo/README.md            |  3 +++
+ modules/retirement/monte-carlo/module.test.mjs      | 10 +++-------
+ modules/retirement/monte-carlo/view.js              |  4 ++--
+ modules/retirement/pensions/README.md               |  3 +++
+ modules/retirement/pensions/view.js                 |  8 ++++----
+ modules/retirement/withdrawal-order/README.md       |  3 +++
+ modules/retirement/withdrawal-order/module.test.mjs |  9 +++------
+ modules/retirement/withdrawal-order/view.js         |  4 ++--
+ 11 files changed, 31 insertions(+), 25 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 851c6c9..2f290b1 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Retirement: a pension or an annuity goes at once with an Undo ("Lee's state pension removed."); Keep a way of drawing the years and Use this mix save at once with their Undo, and the green line says what else changes.
+ - [design:claude-b] Career: shares, a grant, a deferred plan or a job offer goes at once with an Undo ("Northside job is removed."), and Use these (business costs from bank lines) writes at once with its Undo.
+ - [design:claude-b] Estate: an inheritance, a digital account, someone in Legacy or a gift goes at once with an Undo: "The inheritance from Grandma ($50,000) removed." / "The gift to Cy removed."
+ - [design:claude-b] Household: a contact, a life event (with its check marks), a reminder or a paper is taken out at once with an Undo; Add allowances to spending writes at once with its Undo; a retirement age already passed is saved and said plainly ("Bo is 66 now and the retirement age is 62, so the plan counts Bo as already retired. If that is not so, tap Undo and change the age.") instead of an OK/Cancel question.
+diff --git a/modules/retirement/annuities/README.md b/modules/retirement/annuities/README.md
+index 4ef41f0..f844b21 100644
+--- a/modules/retirement/annuities/README.md
++++ b/modules/retirement/annuities/README.md
+@@ -71,3 +71,6 @@ and the form waits behind "+ Add another quote".
+ 
+ Fix round (c3 P4): a new quote passes `moreHeld: false` to the form kit (the boxes under "More details (optional)" hold only
+ the page's own defaults), so "Show every box in forms" and the person's own tap open the fold, and it stays shut otherwise.
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++Remove goes at once (no pop-up), with one Undo (`ui.removeWithUndo`).
+diff --git a/modules/retirement/annuities/view.js b/modules/retirement/annuities/view.js
+index bf6a1cb..298c93a 100644
+--- a/modules/retirement/annuities/view.js
++++ b/modules/retirement/annuities/view.js
+@@ -30,7 +30,8 @@ export function render(page, ctx) {
+   const root = ui.h("div", { class: "an-root" }, ui.h("style", {}, STYLE));
+   page.append(root);
+   const out = ui.h("div");
+-  if (pending) { const n = ui.notice("ok", pending); out.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
++  // a removal carries its Undo and stays until the next change (ue-e1); other lines go after 4 seconds
++  if (pending) { const said = pending; pending = null; const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said); out.append(n); if (!said.notice) setTimeout(() => n.remove(), 4000); }
+   const host = ui.h("div");
+   root.append(host);
+   host.append(ui.notice("info", "Running your plan with each quote..."));
+@@ -111,10 +112,9 @@ export function render(page, ctx) {
+         });
+       }, { moreHeld: editing ? undefined : false, submitLabel: editing ? "Save changes" : "See what it does", resetAfter: !editing, onCancel: (editing || d.quotes.length) ? () => { editing = null; drawForm(false); } : null }),
+       editing ? ui.h("p", { style: { marginTop: "12px" } }, ui.button(`Remove ${editing.name}`, () => {
+-        if (!ui.confirm(`Remove ${editing.name}?`)) return;
++        // at once, with an Undo (no browser pop-up: ue-e1)
+         const id = editing.id, name = editing.name; editing = null;
+-        pending = `${name} removed.`;
+-        store.update((p) => { p.retirement.annuities = (p.retirement.annuities ?? []).filter((y) => y.id !== id); });
++        pending = ui.removeWithUndo(store, (p) => { p.retirement.annuities = (p.retirement.annuities ?? []).filter((y) => y.id !== id); }, name);
+       }, { class: "danger" })) : null].filter(Boolean));
+     };
+     drawForm();
+diff --git a/modules/retirement/monte-carlo/README.md b/modules/retirement/monte-carlo/README.md
+index a491294..0aea2d3 100644
+--- a/modules/retirement/monte-carlo/README.md
++++ b/modules/retirement/monte-carlo/README.md
+@@ -465,3 +465,6 @@ While the plan lacks a person, an account or a spending figure, the page shows t
+ "Add what you'll spend ›"), and the checklist "Who lives here", "What you own", "What you spend" with the done lines
+ ticked and the others links (the first one highlighted; with one thing left no checklist, only "2 of 3 done" and its
+ button: c3 fix P15). The old list of what is missing is not drawn beside it.
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++Keep (a way of drawing the pretend years) saves at once (no pop-up); the green line adds "No other page changes." and keeps its Undo.
+diff --git a/modules/retirement/monte-carlo/module.test.mjs b/modules/retirement/monte-carlo/module.test.mjs
+index 0984381..da62a5d 100644
+--- a/modules/retirement/monte-carlo/module.test.mjs
++++ b/modules/retirement/monte-carlo/module.test.mjs
+@@ -991,7 +991,7 @@ test("#35 the words: one sentence per way and per case, the chips with their cha
+   assert.equal(view.methodWords("prices", A, pct), "Each pretend future picks a random return for stocks and bonds every year, averaging 7.0% and 4.0%, with typical swings of 15% and 5%, and prices that rise by 3.0% a year on average but unevenly, by about 3.9% more or less in a typical year as from 1928 to 2025; a year of high prices tends to be followed by another. The random picks are the same each time, so the answer does not change when you reopen the page.");
+ });
+ 
+-test("#35 the page: try a way (nothing saved), keep it (asked first, one field, the green line with Undo), Undo puts it back", async () => {
++test("#35 the page: try a way (nothing saved), keep it (at once, one field, the green line with Undo), Undo puts it back", async () => {
+   const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
+   const { knownChance } = await import("../careful.js");
+   // the family with cash earning 2.1%: a plan no other test here draws, so each way's chance is not known yet on this visit
+@@ -1034,14 +1034,10 @@ test("#35 the page: try a way (nothing saved), keep it (asked first, one field,
+     assert.equal(knownChance({ store: { get: () => s.plan() }, fmt: { today: () => T17 } }), R.usual, "a way tried is never Compare's figure");
+     const keep = () => everything(s.root).find((e) => e.tagName === "BUTTON" && e.textContent === "Keep years picked from history");
+     assert.equal(keep().className, "secondary", "outlined: never a second filled button");
+-    // Keep asks first; a No saves nothing
++    // Keep: at once, no pop-up (ue-e1); one change, the one field, with its Undo
+     globalThis.window.confirm = (t) => { asked.push(t); return false; };
+     keep().dispatch("click");
+-    assert.equal(s.saved.length, 0);
+-    assert.deepEqual(asked, [view.confirmWords("history")]);
+-    // a Yes: one change, the one field
+-    globalThis.window.confirm = (t) => { asked.push(t); return true; };
+-    keep().dispatch("click");
++    assert.deepEqual(asked, []);
+     assert.equal(s.saved.length, 1);
+     assert.equal(s.plan().assumptions.chanceDraw, "history");
+     const before = migrate(base()); before.assumptions.chanceDraw = "history";
+diff --git a/modules/retirement/monte-carlo/view.js b/modules/retirement/monte-carlo/view.js
+index 41ad17e..253be75 100644
+--- a/modules/retirement/monte-carlo/view.js
++++ b/modules/retirement/monte-carlo/view.js
+@@ -451,8 +451,8 @@ function drawBlock(ctx, draws, said, after = Promise.resolve()) {
+   const known = (w) => chances.get(chanceSlot(key, w));
+   let failed = false;
+   const keep = () => {
+-    if (!ui.confirm(confirmWords(way))) return;
+-    const next = { part: "careful", at: "draw", say: () => keptWords(way, known(way)), back: backWords(kept, known(kept)) };
++    // at once, with its Undo (no pop-up: ue-e1); the green line says no other page changes
++    const next = { part: "careful", at: "draw", say: () => `${keptWords(way, known(way))} No other page changes.`, back: backWords(kept, known(kept)) };
+     pending = next;
+     state.draw = null;
+     next.undo = ui.undoable(ctx.store, (d) => { d.assumptions = d.assumptions ?? {}; if (way === "usual") delete d.assumptions.chanceDraw; else d.assumptions.chanceDraw = way; });
+diff --git a/modules/retirement/pensions/README.md b/modules/retirement/pensions/README.md
+index aafa4f1..ce20f42 100644
+--- a/modules/retirement/pensions/README.md
++++ b/modules/retirement/pensions/README.md
+@@ -44,3 +44,6 @@ Fix round (c3 P9, P18): with people and no pension the hero is one line ("Type t
+ statement; the plan counts it from the age it starts."), so "Add pension" is on the first screen; the fold is named for what
+ it holds, "Lump sum, survivor and raises (optional)"; with nobody in the plan the button is "Add the people in your home ›",
+ the label every page uses.
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++Remove goes at once (no pop-up): "Lee's state pension removed." with one Undo.
+diff --git a/modules/retirement/pensions/view.js b/modules/retirement/pensions/view.js
+index a82ecd1..99e4f1b 100644
+--- a/modules/retirement/pensions/view.js
++++ b/modules/retirement/pensions/view.js
+@@ -28,7 +28,8 @@ export function render(page, ctx) {
+   page.append(root);
+   let editing = null;
+   const out = ui.h("div");
+-  if (pending) { const n = ui.notice("ok", pending); out.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
++  // a removal carries its Undo and stays until the next change (ue-e1); other lines go after 4 seconds
++  if (pending) { const said = pending; pending = null; const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said); out.append(n); if (!said.notice) setTimeout(() => n.remove(), 4000); }
+ 
+   // nobody in the plan: a pension is paid to someone, so the first step is the people (review 2026-11-26, p8-pension-form-first:
+   // a nine-box form with an empty "Whose" list)
+@@ -101,10 +102,9 @@ export function render(page, ctx) {
+       editing = null;
+     }, { submitLabel: editing ? "Save changes" : "Add pension", moreLabel: "Lump sum, survivor and raises (optional)", resetAfter: !editing, onCancel: (editing || d.items.length) ? () => { editing = null; drawForm(false); } : null }),
+     editing ? ui.h("p", { style: { marginTop: "12px" } }, ui.button(`Remove ${editing.name}`, () => {
+-      if (!ui.confirm(`Remove ${editing.name}?`)) return;
++      // at once, with an Undo (no browser pop-up: ue-e1)
+       const id = editing.id, name = editing.name; editing = null;
+-      pending = `${name} removed.`;
+-      store.update((p) => { p.retirement.pensions = (p.retirement.pensions ?? []).filter((y) => y.id !== id); });
++      pending = ui.removeWithUndo(store, (p) => { p.retirement.pensions = (p.retirement.pensions ?? []).filter((y) => y.id !== id); }, name);
+     }, { class: "danger" })) : null].filter(Boolean));
+   };
+   drawForm();
+diff --git a/modules/retirement/withdrawal-order/README.md b/modules/retirement/withdrawal-order/README.md
+index c30f005..924bfcb 100644
+--- a/modules/retirement/withdrawal-order/README.md
++++ b/modules/retirement/withdrawal-order/README.md
+@@ -326,3 +326,6 @@ While the plan lacks a person, an account or a spending figure, the page shows t
+ "Add what you'll spend ›"), and the checklist "Who lives here", "What you own", "What you spend" with the done lines
+ ticked and the others links (the first one highlighted; with one thing left no checklist, only "2 of 3 done" and its
+ button: c3 fix P15). The old list of what is missing is not drawn beside it.
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++"Use this mix" saves at once (no pop-up); the green line names the new answer and that tax is now at the real rates when it is, and keeps its Undo.
+diff --git a/modules/retirement/withdrawal-order/module.test.mjs b/modules/retirement/withdrawal-order/module.test.mjs
+index 62387f2..072d791 100644
+--- a/modules/retirement/withdrawal-order/module.test.mjs
++++ b/modules/retirement/withdrawal-order/module.test.mjs
+@@ -607,7 +607,7 @@ test("x2 nothing to convert: the renter and a couple past required withdrawals g
+   assert.equal(r.tried, 5); assert.equal(r.convert, false); assert.equal(MIX.moveWords(r), "", "no 'other income fills the room' when there is nothing to convert");
+ });
+ 
+-test("x2 the part: one quiet row before the method; nothing runs until it opens; then slices, the answer, Use this mix (asked first) and Undo", async () => {
++test("x2 the part: one quiet row before the method; nothing runs until it opens; then slices, the answer, Use this mix (at once) and Undo", async () => {
+   const p0 = familyPlan(T22);
+   const s = await drawOrder(p0);
+   const before = JSON.stringify(s.p);
+@@ -651,14 +651,11 @@ test("x2 the part: one quiet row before the method; nothing runs until it opens;
+   const uses = () => s.root.all().filter((e) => e.tagName === "BUTTON" && e.textContent === "Use this mix");
+   assert.equal(uses().length, 3); assert.ok(uses().every((b) => /secondary/.test(b.className)), "outlined: the hero's button stays the one filled");
+   assert.equal(s.saved.length, 0, "opening and searching saved nothing");
+-  // asked first: "no" saves nothing
++  // at once, no pop-up (ue-e1): one change, the order and the conversion and the real rates, nothing else
+   const ask = window.confirm; let asked = "";
+   window.confirm = (q) => { asked = q; return false; };
+   try { uses()[0].click(); } finally { window.confirm = ask; }
+-  assert.equal(asked, 'Use this mix? Your plan will take money out in the order "Roth, then taxable, then pre-tax" and move money to a Roth each year up to the 12% tax rate, until age 75, when required withdrawals begin. It will also work out tax at the real rates, which changes the figures on every retirement page. You can undo it.');
+-  assert.equal(s.saved.length, 0);
+-  // "yes": one change, the order and the conversion and the real rates, nothing else
+-  uses()[0].click();
++  assert.equal(asked, "", "no question");
+   assert.equal(s.saved.length, 1);
+   assert.deepEqual(s.p.retirement.withdrawalOrder, ["free", "taxable", "deferred"]);
+   assert.deepEqual(s.p.retirement.rothConversion, { on: true, fillRate: 0.12, untilAge: null });
+diff --git a/modules/retirement/withdrawal-order/view.js b/modules/retirement/withdrawal-order/view.js
+index 2e781b0..72d9497 100644
+--- a/modules/retirement/withdrawal-order/view.js
++++ b/modules/retirement/withdrawal-order/view.js
+@@ -7,7 +7,7 @@ import { needsFirst } from "../needs.js";
+ import { needItem } from "../../../core/words.js";
+ import { compute, chooseOrder, agesIn } from "./compute.js";
+ import { parts, rest } from "../../../core/ui/more.js";
+-import { mixGrid, runsNeeded, runMix, rankMixes, chooseMix, MIX_TITLE, ROTH_WORDS, leadWords, moveWords, rowWords, valueWords, orderTitle, tellWords, bestWords, triedWords, GAINS_WORDS, ownConverts, FLAT_MIX_WORDS, FLAT_CONV_WORDS, confirmMixWords, savedMixWords, backMixWords, busyWords } from "./mix.js";
++import { mixGrid, runsNeeded, runMix, rankMixes, chooseMix, MIX_TITLE, ROTH_WORDS, leadWords, moveWords, rowWords, valueWords, orderTitle, tellWords, bestWords, triedWords, GAINS_WORDS, ownConverts, FLAT_MIX_WORDS, FLAT_CONV_WORDS, savedMixWords, backMixWords, busyWords } from "./mix.js";
+ 
+ let pending = null;
+ let mixPending = null;   // the green line after "Use this mix" (with its Undo) or after that Undo, shown on the next draw
+@@ -319,7 +319,7 @@ function mixPart(ctx, grid, money, open) {
+   const rmdAge = grid.rmdStartAge;
+   const use = (x) => {
+     const withRates = !grid.bracketsOn;
+-    if (!ui.confirm(confirmMixWords(x, { withRates, rmdAge }))) return;
++    // at once, with its Undo (no pop-up: ue-e1); the green line names the new answer and what else changes
+     const pend = { text: savedMixWords(x, { withRates, money, rmdAge }), back: backMixWords({ withRates }), undo: null };
+     mixPending = pend; mixOpen = true;
+     const change = (d) => chooseMix(d, x, { withRates });
+-- 
+2.43.0
+

@@ -1,0 +1,319 @@
+From df6a126 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 00:04:02 +0000
+Subject: [PATCH 9/9] System: undo for reset and fixes; erase in plain words,
+ apart
+
+Assumptions and Diagnostics: at once with Undo. Settings (p13-erase-copy): the erase
+button is renamed and sits apart from Download at the end of Your data; erasing and
+restoring keep a confirmation because an Undo cannot bring the plan back. The track's
+test (tests/ue-e1-remove-undo.test.mjs) drives every converted page.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                         |  1 +
+ modules/system/assumptions/README.md |  3 ++
+ modules/system/assumptions/view.js   |  8 +++--
+ modules/system/backups/README.md     |  3 ++
+ modules/system/diagnostics/README.md |  3 ++
+ modules/system/diagnostics/view.js   | 10 +++---
+ modules/system/settings/README.md    |  3 ++
+ modules/system/settings/view.js      | 42 +++++++++++++++-------
+ tests/ue-e1-remove-undo.test.mjs     | 53 ++++++++++++++++++++++++----
+ 9 files changed, 100 insertions(+), 26 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index bd84b99..2cb9cfe 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] System: Reset to defaults and a Diagnostics fix happen at once with an Undo; Settings' red "Erase the copy on this device" is now "Erase my plan from this phone", moved away from Download under its own small "Start over" heading, and its question says plainly that it cannot be brought back. Restoring a copy keeps its question, in plain words.
+ - [design:claude-b] Scenarios, Taxes and the AI sorter: a what-if, a sale, an HSA receipt goes at once with an Undo ("100 VTI removed from this year's sales."); Use age N on Goal seek and File / File all on the AI sorter happen at once, said in green with an Undo that also puts the AI's answers back.
+ - [design:claude-b] Retirement: a pension or an annuity goes at once with an Undo ("Lee's state pension removed."); Keep a way of drawing the years and Use this mix save at once with their Undo, and the green line says what else changes.
+ - [design:claude-b] Career: shares, a grant, a deferred plan or a job offer goes at once with an Undo ("Northside job is removed."), and Use these (business costs from bank lines) writes at once with its Undo.
+diff --git a/modules/system/assumptions/README.md b/modules/system/assumptions/README.md
+index d84aa21..87b1f3b 100644
+--- a/modules/system/assumptions/README.md
++++ b/modules/system/assumptions/README.md
+@@ -208,3 +208,6 @@ does not count in "Changed from defaults", is not part of the form's Save, and c
+   title) with the same line ("8 more", "8 more, 1 to save", "8 more, 1 changed"), kept up to date as boxes are typed in.
+   Kind `own`: it holds boxes and opening it turns Save into "Save and mark as reviewed", so no switch opens it; the shell
+   keeps it for the visit. Nothing else changed; no figure moved. Test: `module.test.mjs` "S11: ...".
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++"Reset to defaults" writes at once (no pop-up); the green line keeps an Undo: "Your own assumptions are back, as before."
+diff --git a/modules/system/assumptions/view.js b/modules/system/assumptions/view.js
+index efd4620..67b9465 100644
+--- a/modules/system/assumptions/view.js
++++ b/modules/system/assumptions/view.js
+@@ -67,9 +67,11 @@ export function render(root, ctx) {
+     let after = null;
+     if (pending.before) { try { after = answerOf(plan, { today: fmt.today() }); } catch { after = null; } }
+     const w = pending.before && after ? answerChangeWords(pending.before, after, money) : "";
+-    const n = ui.notice("ok", `${pending.text}${pending.review && d.reviewedAt ? ` Reviewed on ${fmt.date(d.reviewedAt)}.` : ""}${w ? ` Your retirement answer: ${w}.` : ""}`);
++    // a reset carries its Undo (no pop-up: ue-e1): it puts every figure back as it was
++    const said = pending;
++    const n = ui.notice("ok", `${said.text}${said.review && d.reviewedAt ? ` Reviewed on ${fmt.date(d.reviewedAt)}.` : ""}${w ? ` Your retirement answer: ${w}.` : ""}`, said.undo ? { undo: said.undo, undone: (r) => { pending = { text: ui.undoneWords(r, "Your own assumptions are back, as before.") }; } } : {});
+     out.append(n);
+-    if (!w) setTimeout(() => n.remove(), 4000);
++    if (!w && !said.undo) setTimeout(() => n.remove(), 4000);
+     pending = null;
+   }
+   root.append(out);
+@@ -180,7 +182,7 @@ export function render(root, ctx) {
+   }
+   root.append(ui.card("The numbers", form,
+     saveLine,
+-    ui.h("div", { style: { marginTop: "12px" } }, ui.button("Reset to defaults", () => { if (ui.confirm("Put every assumption back to its default?")) { pending = { text: "Every assumption is back to its default.", review: true, before: d.changedCount || d.healthGrowth ? answerNow() : null }; store.update((p) => { const keep = p.assumptions?.reviewedAt; p.assumptions = Object.fromEntries(ASSUMPTIONS.map((x) => [x.key, x.def])); if (keep) p.assumptions.reviewedAt = keep; }); } }, { class: "secondary" })),
++    ui.h("div", { style: { marginTop: "12px" } }, ui.button("Reset to defaults", () => { const next = { text: "Every assumption is back to its default.", review: true, before: d.changedCount || d.healthGrowth ? answerNow() : null }; pending = next; next.undo = ui.undoable(store, (p) => { const keep = p.assumptions?.reviewedAt; p.assumptions = Object.fromEntries(ASSUMPTIONS.map((x) => [x.key, x.def])); if (keep) p.assumptions.reviewedAt = keep; }); if (!next.undo) pending = { text: "Every assumption was already at its default." }; }, { class: "secondary" })),
+   ));
+   root.append(ui.h("style", {}, ".as-chips { margin: 6px 0 8px; } .as-forecast { display: block; margin: 0 0 8px; } .as-more { margin-top: 12px; }"));
+ 
+diff --git a/modules/system/backups/README.md b/modules/system/backups/README.md
+index ee76504..6a6697d 100644
+--- a/modules/system/backups/README.md
++++ b/modules/system/backups/README.md
+@@ -77,3 +77,6 @@ records never breaks it; every section of a plan has a plain name; what counts a
+ - Show which records changed (names of accounts or goals), not only how many (the Change log, `system/audit`,
+   names them save by save).
+ - Download one copy as a file (Settings downloads the plan as it is now).
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++"Put this copy back" keeps its question (a copy laid over the whole plan): its words already say what happens to the plan as it is now.
+diff --git a/modules/system/diagnostics/README.md b/modules/system/diagnostics/README.md
+index 68dad56..5b49dc8 100644
+--- a/modules/system/diagnostics/README.md
++++ b/modules/system/diagnostics/README.md
+@@ -101,3 +101,6 @@ in one plan).
+ ## Ideas / not yet
+ - A button on the PC's server to run `npm test` and show the result here; checks of the transactions' categories and the
+   envelopes' categories against the category list.
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++A fix runs at once (no pop-up): "Fixed: 2 items changed." with one Undo ("Back as it was before the fix.").
+diff --git a/modules/system/diagnostics/view.js b/modules/system/diagnostics/view.js
+index 8d16a1b..204b20a 100644
+--- a/modules/system/diagnostics/view.js
++++ b/modules/system/diagnostics/view.js
+@@ -19,7 +19,8 @@ export function render(page, ctx) {
+   const d = compute(plan, { today });
+   const root = ui.h("div", { class: "dg-root" }, ui.h("style", {}, STYLE));
+   page.append(root);
+-  if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
++  // a fix carries its Undo and stays until the next change (no pop-up: ue-e1); other lines go after 4 seconds
++  if (pending) { const said = typeof pending === "string" ? { text: pending } : pending; pending = null; const n = ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: (r) => { pending = ui.undoneWords(r, "Back as it was before the fix."); } } : {}); root.append(n); if (!said.undo) setTimeout(() => n.remove(), 4000); }
+ 
+   const pill = (kind, text) => ui.h("span", { class: `pill ${kind}` }, text);
+   const titleOf = (key) => modules?.get?.(key)?.title ?? key;
+@@ -55,9 +56,10 @@ export function render(page, ctx) {
+     x.names ? ui.h("div", { class: "rec-sub" }, x.names) : null,
+     ui.h("div", { class: "rec-foot" }, ui.h("span", { class: "rec-actions" },
+       x.fix ? ui.button(x.fix.label, () => {
+-        const k = x.changes ?? x.count;
+-        if (!ui.confirm(`${x.fix.label}? This changes ${k === 1 ? "1 item" : `${k} items`} in your plan.`)) return;
+-        store.update((q) => { const n = applyFix(q, x.key); pending = `Fixed: ${n === 1 ? "1 item" : `${n} items`} changed.`; });
++        // at once, with an Undo (no pop-up: ue-e1): the green line says how many items it changed
++        let text = "";
++        const undo = ui.undoable(store, (q) => { const n = applyFix(q, x.key); text = `Fixed: ${n === 1 ? "1 item" : `${n} items`} changed.`; });
++        pending = undo ? { text, undo } : "Nothing needed changing.";
+       }, { class: "small" }) : null,
+       x.page ? open(x.page) : null))))));
+   if (!(empty && !d.issues.length)) root.append(problems);
+diff --git a/modules/system/settings/README.md b/modules/system/settings/README.md
+index 4df3a56..7c672d5 100644
+--- a/modules/system/settings/README.md
++++ b/modules/system/settings/README.md
+@@ -197,3 +197,6 @@ key; the next draw is shut; read back from storage; Erase forgets it; a broken o
+ Brief against the code: the gap brief asked for no hand-written `<details>`; on Settings the new row is drawn like the
+ page's other folded cards, as `looks.js` does, because a `part()` there would make the first-view check refuse the page's
+ own folds (the page topics, Advanced) that the owner reviewed.
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++p13-erase-copy: "Erase the copy on this device" became "Erase my plan from this phone" ("Erase the pretend plan" in the sandbox), moved out of the row beside Download into a quiet row "Start over" at the end of Your data, whose status says "cannot be undone" (or "this phone only" with a computer). Its question stays, in plain words: "Erase your plan from this phone? Everything you typed here is deleted and cannot be brought back. Download a copy first if you may want it." Restoring from a file keeps its question too: "Replace your plan with the copy in plan-2026-11-01.json? Everything in your plan now (...) is replaced by what is in that file. You can undo it right after, on this page."
+diff --git a/modules/system/settings/view.js b/modules/system/settings/view.js
+index 4dc0c98..a0d2781 100644
+--- a/modules/system/settings/view.js
++++ b/modules/system/settings/view.js
+@@ -106,14 +106,26 @@ export function render(root, ctx) {
+     ui.row(
+       ui.button("Download a copy", () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(plan, null, 2)], { type: "application/json" })); a.download = `plan-${fmt.today()}.json`; a.click(); dataOut.say("ok", "A copy of your plan is downloading."); }, { class: "secondary" }),
+       ui.button("Restore from a copy", () => fileIn.click(), { class: "secondary" }),
+-      // through the store: in the sandbox only the pretend plan goes, and the waiting mark goes with the copy it names
+-      ui.button("Erase the copy on this device", () => {
++    ),
++    fileIn, dataOut,
++    ui.h("p", { class: "small muted", style: { marginTop: "10px" } }, "Keep a copy anywhere. Restoring replaces this plan with the file."),
++    // erasing is the one thing here an Undo cannot put back: it sits apart from Download, last, under its own small heading; its
++    // words say which plan goes and from where, and the question before it says what is lost (p13-erase-copy). Not folded:
++    // one line and one button are less than a fold is worth (first-view rule S7)
++    ui.h("div", { style: { marginTop: "20px", paddingTop: "12px", borderTop: "1px solid var(--line)" } },
++      ui.h("h3", {}, "Start over"),
++      ui.h("p", { class: "small" }, eraseLead()),
++      ui.row(eraseButton())),
++  ));
++  // through the store: in the sandbox only the pretend plan goes, and the waiting mark goes with the copy it names
++  function eraseButton() {
++    return ui.button(eraseLabel(), () => {
+         // the PC sentence only when a PC holds the plan; otherwise this is the only copy (stress test F6, design log 2026-11-06)
+         const waiting = store.syncState().pending, onPc = store.backend() === "server";
+         const ask = onPc
+-          ? (waiting ? "Erase the plan stored on this device? Your latest changes have not reached the PC yet, so they would be lost. The copy on the PC is untouched." : "Erase the plan stored on this device? The copy on the PC is untouched.")
+-          : store.sandbox() ? "Erase the pretend plan on this device? Your real plan is not touched."
+-          : "Erase your plan from this device? This is the only copy and it cannot be undone. Download a copy first if you may want it back.";
++          ? (waiting ? "Erase your plan from this phone? Your latest changes have not reached your computer yet, so they would be lost. The plan on your computer stays as it is." : "Erase your plan from this phone? The plan on your computer stays as it is, and this phone gets it again next time.")
++          : store.sandbox() ? "Erase the pretend plan from this phone? Your real plan is not touched."
++          : "Erase your plan from this phone? Everything you typed here is deleted and cannot be brought back. Download a copy first if you may want it.";
+         if (!ui.confirm(ask)) return;
+         try { sessionStorage.setItem("planner.erased", onPc ? "pc" : store.sandbox() ? "sandbox" : "only"); } catch { }
+         forgetWriter();  // who last wrote a comment on this phone goes too (the Ledger's "Who is writing" starts on the plan's "Me")
+@@ -121,11 +133,16 @@ export function render(root, ctx) {
+         forgetLook();    // how this phone looks goes too: amounts show again
+         forgetShown();   // how much this phone shows goes too: both ticks and the rows kept open (the sandbox's own in the sandbox)
+         store.eraseDevice(); location.reload();
+-      }, { class: "danger" }),
+-    ),
+-    fileIn, dataOut,
+-    ui.h("p", { class: "small muted", style: { marginTop: "10px" } }, "A copy is a plain file you can keep anywhere. Restoring replaces what is here with the file."),
+-  ));
++    }, { class: "danger" });
++  }
++  // what the row says shut, its one line and its button: which plan goes, from where
++  function eraseLabel() { return store.sandbox() ? "Erase the pretend plan" : "Erase my plan from this phone"; }
++  function eraseLead() {
++    return store.sandbox() ? "Your real plan is not touched."
++      : store.backend() === "server" ? "The plan on your computer stays as it is."
++      : "Download a copy first: this cannot be undone.";
++  }
++
+   if (pending?.card === "data") {
+     if (pending.undo && beforeRestore) {
+       // the restore stays until the person leaves; Undo puts the plan back as it was
+@@ -140,8 +157,9 @@ export function render(root, ctx) {
+     try { p = JSON.parse(await f.text()); } catch { p = null; }
+     // a file with the right mark but the wrong shape (a list where a list belongs) is refused too (attack, 2026-11-11)
+     if (!p || typeof p !== "object" || Array.isArray(p) || !("schemaVersion" in p) || planShapeProblem(p, emptyPlan())) { dataOut.say("error", "That file is not a copy made by this app. Pick a file you downloaded from this page (it is called plan- and a date, and ends in .json).", false); fileIn.value = ""; return; }
+-    const now = counts.length ? ` Your plan as it is now (${counts.slice(0, 3).join(", ")}${counts.length > 3 ? ", and more" : ""}) will be replaced.` : "";
+-    if (ui.confirm(`Replace your plan with ${f.name}?${now}`)) {
++    // laying a file over the whole plan keeps its question (an Undo comes after, but only on this page): plain words, what goes
++    const now = counts.length ? ` Everything in your plan now (${counts.slice(0, 3).join(", ")}${counts.length > 3 ? ", and more" : ""}) is replaced by what is in that file.` : "";
++    if (ui.confirm(`Replace your plan with the copy in ${f.name}?${now} You can undo it right after, on this page.`)) {
+       beforeRestore = structuredClone(plan);
+       pending = { card: "data", kind: "ok", text: `Restored from ${f.name}.`, undo: true };
+       dispatchEvent(new Event("planner:erased"));   // typing kept for the plan being replaced goes with it (core/place.js forgetAll)
+diff --git a/tests/ue-e1-remove-undo.test.mjs b/tests/ue-e1-remove-undo.test.mjs
+index 40879a7..b7fbf15 100644
+--- a/tests/ue-e1-remove-undo.test.mjs
++++ b/tests/ue-e1-remove-undo.test.mjs
+@@ -65,11 +65,12 @@ test("removeWithUndo: a later change to the same thing is kept, and the words af
+ 
+ // ---- (2) every converted page -------------------------------------------------------------------------------------------
+ FakeElement.prototype.reset ??= function () {};
++FakeElement.prototype.getBoundingClientRect ??= function () { return { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 }; };
+ if (!("parentElement" in FakeElement.prototype)) Object.defineProperty(FakeElement.prototype, "parentElement", { get() { return this.parentNode instanceof FakeElement ? this.parentNode : null; } });
+ FakeElement.prototype.insertAdjacentElement ??= function (where, el) { if (where === "afterend") this.after(el); else if (where === "beforebegin") this.before(el); else this.append(el); return el; };
+ 
+ /** A page with a live store: draw() renders it on the plan as it stands now (the shell's redraw after an update). */
+-export function live(page, plan0, { backend = "local", query = {} } = {}) {
++export function live(page, plan0, { backend = "local", query = {}, remote = null } = {}) {
+   const st = { plan: migrate(structuredClone(plan0)) };
+   const asked = [];
+   const store = { get: () => st.plan, update: (fn) => { const c = structuredClone(st.plan); fn(c); st.plan = c; }, backend: () => backend, sandbox: () => true, syncState: () => ({ state: "local" }), replace() {}, eraseDevice() {} };
+@@ -80,7 +81,7 @@ export function live(page, plan0, { backend = "local", query = {} } = {}) {
+     V ??= await import(new URL(`modules/${page}/view.js`, ROOT));
+     const root = new FakeElement("main");
+     const ctx = { ui: kit, fmt: { ...fmt, today: () => T }, plan: st.plan, store, route: { group: page.split("/")[0], id: page.split("/")[1], rest: [], query }, modules: new Map(), go() {}, announce() {}, layer: () => () => {}, back: () => false, redraw() {},
+-      computeOf: () => null, computeRemote: async () => null, api: { base: () => "", ready: () => Promise.resolve(false), headers: () => ({}) }, ai, features: { enabled: () => true, set() {}, sourceOf: () => "default", overrides: {} },
++      computeOf: () => null, computeRemote: async (k, params = {}) => (remote ? remote(st.plan, { today: T, ...params }) : null), api: { base: () => "", ready: () => Promise.resolve(false), headers: () => ({}) }, ai, features: { enabled: () => true, set() {}, sourceOf: () => "default", overrides: {} },
+       view: { build: false }, live: { ai: false }, shown: () => true, isReady: () => true, guess: () => null, openSearch() {}, cameFrom: () => null, replace() {}, module: { group: page.split("/")[0], id: page.split("/")[1] } };
+     await V.render(root, ctx);
+     await new Promise((r) => setTimeout(r, 0));
+@@ -101,8 +102,8 @@ export const rowWith = (root, words) => root.all().find((e) => (e.getAttribute("
+  * One removal and its Undo on a page: open (taps, in order: { row: words } | { button: words } | fn(root)), tap `remove`,
+  * then the green line that starts with `said` and its Undo. Returns what the test checks.
+  */
+-export async function removeAndUndo({ page, plan, open = [], remove, said, back, backend, query, changed }) {
+-  const L = live(page, plan, { backend, query });
++export async function removeAndUndo({ page, plan, open = [], remove, said, back, backend, query, changed, undoLabel = "Undo", remote = null }) {
++  const L = live(page, plan, { backend, query, remote });
+   const before = strip(L.st.plan);
+   let root = await L.draw();
+   for (const step of open) {
+@@ -110,6 +111,7 @@ export async function removeAndUndo({ page, plan, open = [], remove, said, back,
+     assert.ok(el, `${page}: could not find ${JSON.stringify(step)} to open`);
+     el.click();
+     if (step.redraw) root = await L.draw();
++    await new Promise((r) => setTimeout(r, 0));
+   }
+   const b = typeof remove === "function" ? remove(root) : byText(root, remove);
+   assert.ok(b, `${page}: no "${remove}" button`);
+@@ -120,7 +122,7 @@ export async function removeAndUndo({ page, plan, open = [], remove, said, back,
+   root = await L.draw();
+   const note = root.all().find((e) => e.classList.contains("notice") && e.classList.contains("ok") && (said instanceof RegExp ? said.test(textOf(e)) : textOf(e).startsWith(said)));
+   assert.ok(note, `${page}: the green line "${said}" (saw: ${root.all().filter((e) => e.classList.contains("notice")).map(textOf).join(" | ")})`);
+-  const undo = note.querySelectorAll("button").find((x) => textOf(x) === "Undo");
++  const undo = [...note.querySelectorAll("button"), ...(note.parentNode?.querySelectorAll?.("button") ?? [])].find((x) => textOf(x) === undoLabel);
+   assert.ok(undo, `${page}: the green line has an Undo`);
+   undo.click();
+   assert.deepEqual(strip(L.st.plan), before, `${page}: the plan after Undo is the plan before`);
+@@ -166,14 +168,51 @@ export const CASES = [
+   { page: "transactions/reconcile", plan: withCheck, remove: "Remove", said: /^Removed the check of .+'s statement from /, back: "statement is back." },
+ ];
+ 
++
++// ---- (2b) the other groups -----------------------------------------------------------------------------------------------
++import { investmentsPlan } from "../qa/fixtures/investments-plan.mjs";
++import { startEvent } from "../modules/household/life-events/compute.js";
++import { addPaper } from "../modules/household/documents/compute.js";
++import { compute as inheritanceCompute } from "../modules/estate/inheritance/compute.js";
++const fam = () => familyPlan(T);
++const withFam = (fn) => () => { const p = fam(); fn(p); return p; };
++const withInv = (fn) => () => { const p = investmentsPlan(); fn(p); return p; };
++CASES.push(
++  { page: "insurance/policies", plan: withFam((p) => { p.insurance.policies = [{ id: "pol1", kind: "life", name: "Ana's term life", insuredId: "p-ana", coverage: 500000, premium: 32, premiumPeriod: "monthly" }]; }), open: [{ row: "Ana's term life" }], remove: "Remove Ana's term life", said: "Ana's term life removed.", back: "Ana's term life is back." },
++  { page: "insurance/health", plan: withFam((p) => { p.insurance.health = { plans: [{ id: "hp1", name: "Family PPO", premiumMonthly: 600, deductible: 3000, oopMax: 8000 }] }; }), open: [{ row: "Family PPO" }], remove: "Remove Family PPO", said: "Family PPO removed.", back: "Family PPO is back." },
++  { page: "goals/goals", plan: fam, open: [{ row: "Replace Bo's car" }], remove: "Remove Replace Bo's car", said: "Replace Bo's car removed.", back: "Replace Bo's car is back." },
++  { page: "goals/prioritizer", plan: fam, remove: "Use these amounts", said: /^Monthly amounts set on \d+ goals?: /, undoLabel: "Put back my amounts", back: "Your own monthly amounts are back." },
++  { page: "investments/holdings", plan: investmentsPlan, open: [{ row: "VTI" }], remove: "Remove this holding", said: /^VTI and its 2 lots removed from /, back: "VTI is back." },
++  { page: "investments/tax-lots", plan: investmentsPlan, remove: (root) => root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Remove this lot"), said: /^Lot of VTI removed \(.+\)\. The shares stay on Holdings\./, back: "The lot of VTI is back." },
++  { page: "investments/employer-stock", plan: withFam((p) => { p.equity = { symbol: "ACME", price: 40, grants: [{ id: "gr1", name: "2025 grant", kind: "rsu", shares: 400, vestStart: "2025-03-01", vestMonths: 48 }] }; }), remove: "Remove", said: "2025 grant removed (400 units).", back: "2025 grant is back." },
++  { page: "household/contacts", plan: withFam((p) => { p.contacts = [{ id: "c1", role: "accountant", name: "Pat Example", firm: "Example Tax Co" }]; }), remove: "Remove", said: "Pat Example removed.", back: "Pat Example is back." },
++  { page: "household/life-events", plan: withFam((p) => { startEvent(p, { id: "le1", kind: Object.keys(LIFE)[0], date: "2027-03-01" }, T); }), remove: "Remove this event", said: /removed, with its check marks\. Changes already made to your plan stay\./, back: "is back, with its check marks." },
++  { page: "household/calendar", plan: withFam((p) => { p.reminders = [{ id: "r1", name: "Renew car tags", date: "2027-02-01", repeat: "yearly" }]; }), remove: "Remove", said: 'Removed the reminder "Renew car tags".', back: 'The reminder "Renew car tags" is back.' },
++  { page: "household/documents", plan: withFam((p) => { addPaper(p, "pp1", "Pension letter", { where: "Blue folder" }, T); }), open: [{ button: "Change", redraw: true }], remove: "Remove this paper", said: "Pension letter removed from the list.", back: "Pension letter is back on the list." },
++  { page: "estate/inheritance", plan: withFam((p) => { p.estate = { ...(p.estate ?? {}), inheritance: { items: [{ id: "in1", from: "Grandma", amount: 50000, year: 2030, kind: "cash" }] } }; }), remote: (q, o) => inheritanceCompute(q, o), open: [{ row: "Grandma" }], remove: "Remove it", said: /^The inheritance from Grandma \(\$50,000\) removed\./, back: "The inheritance from Grandma ($50,000) is back." },
++  { page: "estate/digital", plan: withFam((p) => { p.estate = { ...(p.estate ?? {}), digital: [{ id: "d1", name: "Email account", kind: "email", access: "password manager" }] }; }), open: [{ row: "Email account" }], remove: "Remove Email account", said: "Email account removed.", back: "Email account is back." },
++  { page: "estate/gifting", plan: withFam((p) => { p.estate = { ...(p.estate ?? {}), gifts: [{ id: "gf1", to: "Cy", amount: 5000, year: 2026 }] }; }), open: [{ row: "Cy" }], remove: "Remove this gift", said: "The gift to Cy removed.", back: "The gift to Cy is back." },
++  { page: "retirement/pensions", plan: investmentsPlan, open: [{ button: "Edit" }], remove: "Remove Lee's state pension", said: "Lee's state pension removed.", back: "Lee's state pension is back." },
++  { page: "taxes/capital-gains", plan: investmentsPlan, open: [{ row: "100 VTI" }], remove: "Remove this sale", said: "100 VTI removed from this year's sales.", back: "100 VTI is back." },
++  { page: "career/offer-compare", plan: withFam((p) => { p.whatIfs = { ...(p.whatIfs ?? {}), offers: { offers: [{ id: "o1", name: "Northside job", salary: 90000 }, { id: "o2", name: "Riverside job", salary: 95000 }] } }; }), remove: "Remove this offer", said: "Northside job is removed.", back: "Northside job is back." },
++  { page: "system/assumptions", plan: withFam((p) => { p.assumptions = { ...(p.assumptions ?? {}), inflation: 0.04 }; }), remove: "Reset to defaults", said: /^Every assumption is back to its default\./, back: "Your own assumptions are back, as before." },
++);
++import { EVENTS as LIFE } from "../modules/household/life-events/data/events.js";
++
+ for (const c of CASES) test(`${c.page}: ${typeof c.remove === "string" ? c.remove : "the tap"} happens at once (no pop-up); its green line has an Undo that puts the plan back exactly`, async () => {
+   await removeAndUndo({ ...c, plan: c.plan() });
+ });
+ 
+ // ---- (3) a confirm only for what an Undo cannot put back ----------------------------------------------------------------
+ // every page of this track: the view source calls ui.confirm only in the places listed here (whole-plan replacements)
+-const PAGES = ["transactions/categorize", "transactions/categories", "transactions/ledger", "transactions/rules", "transactions/import", "transactions/duplicates", "transactions/transfers", "transactions/reconcile", "transactions/statements"];
+-const CONFIRM_KEPT = {};
++const PAGES = ["transactions/categorize", "transactions/categories", "transactions/ledger", "transactions/rules", "transactions/import", "transactions/duplicates", "transactions/transfers", "transactions/reconcile", "transactions/statements",
++  "insurance/policies", "insurance/health", "goals/goals", "goals/prioritizer", "investments/tax-lots", "investments/crypto", "investments/holdings", "investments/employer-stock",
++  "household/contacts", "household/kids-money", "household/life-events", "household/calendar", "household/documents", "household/people", "estate/inheritance", "estate/digital", "estate/legacy", "estate/gifting",
++  "career/business", "career/equity", "career/offer-compare", "retirement/monte-carlo", "retirement/withdrawal-order", "retirement/annuities", "retirement/pensions", "scenarios/compare", "scenarios/goal-seek",
++  "taxes/hsa-fsa", "taxes/capital-gains", "ai/categorizer", "system/backups", "system/settings", "system/assumptions", "system/diagnostics"];
++// what an Undo cannot put back keeps its question: putting a backup over the plan; erasing the plan from this phone, and
++// laying a downloaded file over the plan
++const CONFIRM_KEPT = { "system/backups": 1, "system/settings": 2 };
+ for (const page of PAGES) test(`${page}: the view asks no pop-up question for taking one thing out`, () => {
+   const src = fs.readFileSync(new URL(`modules/${page}/view.js`, ROOT), "utf8");
+   const calls = (src.match(/\bui\.confirm\(|\bwindow\.confirm\(|(?<![.\w])confirm\(/g) ?? []).length;
+-- 
+2.43.0
+

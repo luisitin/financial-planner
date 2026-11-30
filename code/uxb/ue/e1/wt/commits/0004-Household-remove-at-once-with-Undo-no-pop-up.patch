@@ -1,0 +1,300 @@
+From 263056c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 00:04:01 +0000
+Subject: [PATCH 4/9] Household: remove at once with Undo, no pop-up
+
+Contacts, Life events, Calendar, Documents, Kids and money, People: no browser
+pop-up; each green line carries its Undo.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                 |  1 +
+ modules/household/calendar/README.md         |  3 +++
+ modules/household/calendar/view.js           |  8 ++++----
+ modules/household/contacts/README.md         |  3 +++
+ modules/household/contacts/view.js           |  9 +++++----
+ modules/household/documents/README.md        |  3 +++
+ modules/household/documents/view.js          |  8 ++++----
+ modules/household/kids-money/README.md       |  3 +++
+ modules/household/kids-money/module.test.mjs | 11 +++++------
+ modules/household/kids-money/view.js         |  6 +++---
+ modules/household/life-events/README.md      |  3 +++
+ modules/household/life-events/view.js        |  9 +++++----
+ modules/household/people/README.md           |  3 +++
+ modules/household/people/view.js             |  9 ++++++---
+ 14 files changed, 51 insertions(+), 28 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index b7d531f..18e7578 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Household: a contact, a life event (with its check marks), a reminder or a paper is taken out at once with an Undo; Add allowances to spending writes at once with its Undo; a retirement age already passed is saved and said plainly ("Bo is 66 now and the retirement age is 62, so the plan counts Bo as already retired. If that is not so, tap Undo and change the age.") instead of an OK/Cancel question.
+ - [design:claude-b] Investments: removing a lot, a holding, a coin sale or reward, or a company grant happens at once with an Undo, and says what stays: "Lot of VTI removed (200 shares, bought 3/10/2021). The shares stay on Holdings." / "VTI and its 2 lots removed from Brokerage."
+ - [design:claude-b] Insurance and Goals take a thing out at once, with an Undo, instead of the phone's pop-up: "Ana's term life removed.", "Replace Bo's car removed." (the invented family of Ana and Bo), and "Use these amounts" says which goals moved ("Replace Bo's car $200 to $350, ...") with Put back my amounts.
+ - [design:claude-b] Taking one thing out of the plan no longer asks through the phone's own grey pop-up: on the nine Transactions pages a delete, a removed rule, category, import, statement, copy or check, and "File all", "Link all" and filing a payee happen at once, and a green line says what went in your own words with one Undo ("Deleted Green Cart Grocery, $36.32 on 10/4/2026." / "Filed under Groceries: 2 transactions from Corner Market. Every Corner Market from now on goes there too."); the kit has one call for it, ui.removeWithUndo.
+diff --git a/modules/household/calendar/README.md b/modules/household/calendar/README.md
+index 9e0fbe1..10b309d 100644
+--- a/modules/household/calendar/README.md
++++ b/modules/household/calendar/README.md
+@@ -14,3 +14,6 @@ With a salary that has no payday yet, the "To show your paydays" card's "Show my
+ "Your reminders" form, whose "Add it" was a second filled button on the same first view (the invented family, the retired
+ couple, the renter), now waits behind an outlined "+ Add a reminder" (its Cancel folds it back). With nothing to ask, the empty
+ form stays open as before. The first view of the family went from 7 boxes and 2 filled buttons to 2 and 1 (counts file lowered).
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++Remove on a reminder goes at once (no pop-up): 'Removed the reminder "Renew car tags".' with one Undo.
+diff --git a/modules/household/calendar/view.js b/modules/household/calendar/view.js
+index 69f9d6b..c0c6c58 100644
+--- a/modules/household/calendar/view.js
++++ b/modules/household/calendar/view.js
+@@ -37,7 +37,8 @@ export function render(page, ctx) {
+   const d = only ? compute(plan, { today, range, kinds: [only] }) : all;
+   const root = ui.h("div", { class: "cal-root" }, ui.h("style", {}, STYLE));
+   page.append(root);
+-  if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 5000); pending = null; }
++  // a removal carries its Undo and stays until the next change (ue-e1); other lines go after 5 seconds
++  if (pending) { const said = pending; pending = null; const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said); root.append(n); if (!said.notice) setTimeout(() => n.remove(), 5000); }
+   const rerender = () => { page.replaceChildren(); render(page, ctx); };
+   const signed = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${fmt.money(Math.abs(v), cur, "en-US", 2)}`;
+ 
+@@ -125,9 +126,8 @@ export function render(page, ctx) {
+     ui.h("div", { class: "rec-foot" }, ui.h("span", { class: "rec-actions" },
+       ui.button("Edit", () => { editing = r.id; adding = false; rerender(); }, { class: "secondary small" }),
+       ui.button("Remove", () => {
+-        if (!ui.confirm(`Remove the reminder "${r.name}"?`)) return;
+-        pending = `Removed "${r.name}".`;
+-        store.update((q) => { removeReminder(q, r.id); });
++        // at once, with an Undo (no browser pop-up: ue-e1)
++        pending = ui.removeWithUndo(store, (q) => { removeReminder(q, r.id); }, `The reminder "${r.name}"`, { text: `Removed the reminder "${r.name}".` });
+       }, { class: "secondary small" })))))));
+   // the empty add form stays open only while nothing above holds the page's filled button: with the paydays card asking, it folds
+   // behind an outlined "+ Add a reminder" (whole-app sweep x3, 2026-11-16: "Show my paydays" and "Add it" both filled)
+diff --git a/modules/household/contacts/README.md b/modules/household/contacts/README.md
+index 0a14fb0..affb2ff 100644
+--- a/modules/household/contacts/README.md
++++ b/modules/household/contacts/README.md
+@@ -59,3 +59,6 @@ while no one is listed, one or two simply shown, More on this once someone is li
+ ## Touch and input stress test (2026-11-11, claude-g)
+ - Phone brings up the number pad (type tel); Email the @ keyboard with no capital first letter (F7). Set on the boxes after
+   `ui.form` builds them; a kit-wide tel/email type is wave 1's to add.
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++Remove goes at once (no pop-up): "Pat Example removed." with one Undo (`ui.removeWithUndo`).
+diff --git a/modules/household/contacts/view.js b/modules/household/contacts/view.js
+index 0b11d25..55fbf87 100644
+--- a/modules/household/contacts/view.js
++++ b/modules/household/contacts/view.js
+@@ -28,7 +28,8 @@ export function render(page, ctx) {
+   const root = ui.h("div", { class: "ct-root" }, ui.h("style", {}, STYLE));
+   page.append(root);
+   const just = pending; pending = null;
+-  if (just) { const n = ui.notice("ok", just.text); root.append(n); setTimeout(() => n.remove(), 5000); }
++  // a removal carries its Undo and stays until the next change (ue-e1); other lines go after 5 seconds
++  if (just) { const n = just.gone ? just.gone.notice((t) => { pending = { text: t }; }) : ui.notice("ok", just.text); root.append(n); if (!just.gone) setTimeout(() => n.remove(), 5000); }
+   const rerender = () => { page.replaceChildren(); render(page, ctx); };
+   const accounts = (plan.accounts ?? []).filter((a) => a?.id && !NO_FIRM.includes(a.type));
+   const policies = (plan.insurance?.policies ?? []).filter((p) => p?.id);
+@@ -84,10 +85,10 @@ export function render(page, ctx) {
+       ui.h("div", { class: "rec-foot" }, ui.h("span", { class: "rec-actions" },
+         ui.button("Edit", () => { editing = c.id; adding = false; rerender(); }, { class: "secondary small" }),
+         ui.button("Remove", () => {
+-          if (!ui.confirm(`Remove ${c.name || c.firm || "this contact"}?`)) return;
+-          pending = { text: `${c.name || c.firm || "The contact"} removed.` };
++          // at once, with an Undo (no browser pop-up: ue-e1)
+           if (editing === c.id) editing = null;
+-          store.update((q) => { removeContact(q, c.id); });
++          const gone = ui.removeWithUndo(store, (q) => { removeContact(q, c.id); }, c.name || c.firm || "The contact");
++          if (gone) pending = { text: gone.text, gone };
+         }, { class: "secondary small" }))));
+   }
+ 
+diff --git a/modules/household/documents/README.md b/modules/household/documents/README.md
+index b8678ec..d410d3a 100644
+--- a/modules/household/documents/README.md
++++ b/modules/household/documents/README.md
+@@ -90,3 +90,6 @@ way on opens the paper's group and form; after the save the group stays open and
+ - Done 2026-11-13: the printable packet for the person you trust is Reports > If something happens to us (with the
+   contacts, accounts, online accounts and first steps).
+ - Pets' papers (the EFFAK lists them) as an optional row when the plan knows about pets.
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++"Remove this paper" and "Clear what is written" go at once (no pop-up), with one Undo ("Pension letter is back on the list.").
+diff --git a/modules/household/documents/view.js b/modules/household/documents/view.js
+index b7178e7..fbfbe98 100644
+--- a/modules/household/documents/view.js
++++ b/modules/household/documents/view.js
+@@ -27,7 +27,8 @@ export function render(page, ctx) {
+   const root = ui.h("div", { class: "dv-root" }, ui.h("style", {}, STYLE));
+   page.append(root);
+   const just = pending; pending = null;
+-  if (just) root.append(ui.notice("ok", just.text));
++  // a removal or a clear carries its Undo (no browser pop-up: ue-e1)
++  if (just) root.append(just.gone ? just.gone.notice((t) => { pending = { part: just.part, text: t }; }) : ui.notice("ok", just.text));
+   const redraw = () => (ctx.redraw ? ctx.redraw() : (page.replaceChildren(), render(page, ctx)));
+   const named = (r) => `${r.label}${r.personName ? ` (${r.personName})` : ""}`;
+   // the one filled way on: the next paper to write down (none while a form is open: its Save is the filled button then)
+@@ -117,10 +118,9 @@ export function render(page, ctx) {
+     }, { submitLabel: "Save", onCancel: () => { editing = null; redraw(); } });
+     const out = ui.h("div", {}, ui.h("h3", {}, `${r.label}${r.personName ? ` · ${r.personName}` : ""}`), r.help ? ui.h("p", { class: "dv-help" }, r.help) : null, form);
+     if (r.done) out.append(ui.row(ui.button(r.custom ? "Remove this paper" : "Clear what is written", () => {
+-      if (!ui.confirm(r.custom ? `Remove ${r.label} from the list?` : `Clear where ${r.label} is kept?`)) return;
+-      pending = { part: groupOf(r.key), text: r.custom ? `${r.label} removed.` : `Cleared ${r.label}.` };
+       editing = null;
+-      store.update((q) => { clearPlace(q, r.key); });
++      const gone = ui.removeWithUndo(store, (q) => { clearPlace(q, r.key); }, r.label, { text: r.custom ? `${r.label} removed from the list.` : `Cleared where ${r.label} is kept.`, back: r.custom ? `${r.label} is back on the list.` : `Where ${r.label} is kept is back.` });
++      if (gone) pending = { part: groupOf(r.key), text: gone.text, gone };
+     }, { class: "secondary small" })));
+     return out;
+   }
+diff --git a/modules/household/kids-money/README.md b/modules/household/kids-money/README.md
+index 3c35b7a..e56e829 100644
+--- a/modules/household/kids-money/README.md
++++ b/modules/household/kids-money/README.md
+@@ -176,3 +176,6 @@ plan and Diagnostics' count of the plan's characters aside).
+ - Chores that earn part of the allowance; a child's own goal ("a bike, $180, by June") with weeks to get there.
+ - A child's own money at the bank by name (an account of the child's in `accounts`, kept out of Net worth).
+ - The kiddie tax worked out in dollars (Form 8615) for a custodial account above the line.
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++"Add allowances to spending" writes at once (no pop-up; the line above the button already says what it adds and names a look-alike bill); its green line keeps its Undo.
+diff --git a/modules/household/kids-money/module.test.mjs b/modules/household/kids-money/module.test.mjs
+index 487979f..4a8fc8f 100644
+--- a/modules/household/kids-money/module.test.mjs
++++ b/modules/household/kids-money/module.test.mjs
+@@ -629,15 +629,15 @@ test("page: only what it covers typed shows no Growing it (nothing to grow); a c
+   assert.match(b.text(partEl(b.draw(), "grow")), /Leo: no allowance or savings entered yet\./);
+ });
+ 
+-test("page: a bill on Expenses that looks like the same allowance is named on the spending line and in the question first", async () => {
++test("page: a bill on Expenses that looks like the same allowance is named on the spending line before the tap (no pop-up: ue-e1)", async () => {
+   const p = family({ mia: { allowance: 20, period: "weekly" } });
+   p.expenses.push({ id: "e-1", name: "Mia allowance", category: "other", amount: 20, period: "weekly" });
+   const a = await drawKids(p, { answer: false });
+   const root = a.draw();
+   assert.match(a.text(root), /Expenses already has “Mia allowance”\. If that is this allowance, your budget counts it already, and adding it here would count it twice\. Add the allowance to spending/);
+   btn(root, "Add the allowance to spending").click();
+-  assert.match(a.asked[0], /^Expenses already has “Mia allowance”\. .* Add Mia's allowance, \$87 a month, to your spending on Expenses\?/);
+-  assert.equal(a.saved.length, 0, "No writes nothing");
++  assert.deepEqual(a.asked, [], "no pop-up: the line above the button said it");
++  assert.equal(a.saved.length, 1, "added at once, with its Undo");
+ });
+ 
+ test("page: a custodial account big enough at the rate picked shows the kiddie tax line inside Growing it, with the IRS figure", async () => {
+@@ -646,12 +646,11 @@ test("page: a custodial account big enough at the rate picked shows the kiddie t
+   assert.match(a.text(partEl(root, "grow")), /The kiddie tax: in 2026, a child's interest, dividends and gains over \$2,700 a year can be taxed at your rate instead of the child's \(IRS\)\. Mia's custodial account could earn that much this year, at the rate picked\./);
+ });
+ 
+-test("page: Add allowances to spending asks first; No writes nothing; Yes puts each on Expenses with a green line and Undo", async () => {
++test("page: Add allowances to spending puts each on Expenses at once (no pop-up: ue-e1) with a green line and Undo", async () => {
+   const two = family({ mia: { allowance: 20, period: "weekly" }, leo: { allowance: 10, period: "monthly" } });
+   const no = await drawKids(two, { answer: false });
+   btn(no.draw(), "Add allowances to spending").click();
+-  assert.deepEqual(no.asked, ["Add 2 allowances, $97 a month in all, to your spending on Expenses? Your budget and the other pages will count them from now on. Each stops at the 18th birthday."]);
+-  assert.equal(no.saved.length, 0);
++  assert.deepEqual(no.asked, []);
+   const a = await drawKids(two);
+   let root = a.draw();
+   assert.equal(btn(root, "Add allowances to spending").className, "secondary", "outlined");
+diff --git a/modules/household/kids-money/view.js b/modules/household/kids-money/view.js
+index b89c3b6..72a54c5 100644
+--- a/modules/household/kids-money/view.js
++++ b/modules/household/kids-money/view.js
+@@ -2,9 +2,9 @@
+ // (docs/OPTIONAL.md): the sentence for the case, one line per child (age, allowance a month, what they hold), each child's
+ // form one tap away under their row, and one quiet card of two rows: "Growing it" (two rows of chips) and "How this is
+ // worked out". Every word and figure comes from compute.js. The plan changes only through ctx.store.update: a child's
+-// Save (with Undo), a chip under "Growing it" (whatIfs.kidsMoney), and "Add allowances to spending" (asked first, with Undo).
++// Save (with Undo), a chip under "Growing it" (whatIfs.kidsMoney), and "Add allowances to spending" (at once, with Undo).
+ import {
+-  compute, answerFor, olderLine, rowWords, savedLine, undoneLine, unchangedLine, withMoney, cleanMoney, spendLine, spendConfirm, spendDone,
++  compute, answerFor, olderLine, rowWords, savedLine, undoneLine, unchangedLine, withMoney, cleanMoney, spendLine, spendDone,
+   applySpending, SPEND_UNDONE, growStatus, growLabels, growLine, growSaved, kiddieLine, howSteps, PERIODS, SHARES, GROWS,
+   CUSTODIAL_LINE, CUSTODIAL_HELP, GROW_INTRO, GROW_EXAMPLE,
+ } from "./compute.js";
+@@ -161,7 +161,7 @@ export function render(root, ctx) {
+ 
+   // ---------------------------------------------------------------- the one way this page reaches the budget
+   function addToSpending() {
+-    if (!ui.confirm(spendConfirm(d, money))) return;
++    // at once, with its Undo (no pop-up: ue-e1); the card above the button already said what it adds
+     const p = { at: "spend", text: spendDone(d, money), back: SPEND_UNDONE };
+     pending = p;
+     p.undo = ui.undoable(store, (draft) => applySpending(draft, d.spending));
+diff --git a/modules/household/life-events/README.md b/modules/household/life-events/README.md
+index 7c73a1b..2fb764d 100644
+--- a/modules/household/life-events/README.md
++++ b/modules/household/life-events/README.md
+@@ -92,3 +92,6 @@ Review 2026-11-06 (round 7): a new job's message says "your pay" for the unnamed
+ 
+ ## Touch and input stress test (2026-11-11, claude-g)
+ - Step links name the page they open ("Job offer compare ›") instead of "Open ›", 44 px tall (F8).
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++"Remove this event" goes at once (no pop-up): "Getting married removed, with its check marks. Changes already made to your plan stay." with one Undo that brings the event and its marks back.
+diff --git a/modules/household/life-events/view.js b/modules/household/life-events/view.js
+index 98e9d9e..a28f3c8 100644
+--- a/modules/household/life-events/view.js
++++ b/modules/household/life-events/view.js
+@@ -35,7 +35,8 @@ export function render(page, ctx) {
+   const d = compute(plan, { today });
+   const root = ui.h("div", { class: "le-root" }, ui.h("style", {}, STYLE));
+   page.append(root);
+-  if (pending) { const n = ui.notice(pending.kind, pending.text); root.append(n); if (pending.kind === "ok") setTimeout(() => n.remove(), 5000); pending = null; }
++  // a removal carries its Undo and stays until the next change (ue-e1); other green lines go after 5 seconds
++  if (pending) { const said = pending; pending = null; const n = said.gone ? said.gone.notice((t) => { pending = { kind: "ok", text: t }; }) : ui.notice(said.kind, said.text); root.append(n); if (said.kind === "ok" && !said.gone) setTimeout(() => n.remove(), 5000); }
+   const rerender = () => { page.replaceChildren(); render(page, ctx); };
+   const when = (s) => (s.daysLeft === null ? "" : s.daysLeft < 0 ? `was due ${fmt.date(s.deadline)}` : s.daysLeft === 0 ? "due today" : `by ${fmt.date(s.deadline)} (${s.daysLeft} ${s.daysLeft === 1 ? "day" : "days"})`);
+ 
+@@ -71,9 +72,9 @@ export function render(page, ctx) {
+     det.append(ui.h("p", { class: "muted" }, e.intro), ui.field(e.dateLabel, dateForm),
+       ui.h("div", {}, e.steps.map((s) => step(e, s))),
+       ui.row(ui.button("Remove this event", () => {
+-        if (!ui.confirm(`Remove "${e.label}" and its check marks? Changes already made to your plan stay.`)) return;
+-        pending = { kind: "ok", text: `${e.label} removed. Changes already made to your plan stay.` };
+-        store.update((q) => { removeEvent(q, e.id); });
++        // at once, with an Undo that brings the event and its check marks back (no browser pop-up: ue-e1)
++        const gone = ui.removeWithUndo(store, (q) => { removeEvent(q, e.id); }, e.label, { text: `${e.label} removed, with its check marks. Changes already made to your plan stay.`, back: `${e.label} is back, with its check marks.` });
++        if (gone) pending = { kind: "ok", text: gone.text, gone };
+       }, { class: "secondary small" })));
+     root.append(det);
+   }
+diff --git a/modules/household/people/README.md b/modules/household/people/README.md
+index 515bbb4..10c862d 100644
+--- a/modules/household/people/README.md
++++ b/modules/household/people/README.md
+@@ -71,3 +71,6 @@ paychecks pay their own return, IRC 31(a)) and says "You each file your own retu
+ status) and never the two returns' tax added up as the answer. Where a pay names neither of them (`partners.separate` false)
+ it gives no April figure. Formulas and hand-worked figures: `modules/taxes/federal/README.md` "Unmarried partners".
+ The "Two adults but the tax filing status is Single" check is not shown when an adult's relation is "partner".
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++A retirement age already passed is saved at once (no pop-up question): the green line says "Bo is 66 now and the retirement age is 62, so the plan counts Bo as already retired. If that is not so, tap Undo and change the age." with an Undo.
+diff --git a/modules/household/people/view.js b/modules/household/people/view.js
+index dfdc49c..8d8458b 100644
+--- a/modules/household/people/view.js
++++ b/modules/household/people/view.js
+@@ -83,9 +83,12 @@ export function render(root, ctx) {
+         const refuse = (key, text) => { const box = formHost.querySelector(`input[name="${key}"]`); if (!box) return false; box.setCustomValidity(text); box.reportValidity(); (box.form ?? box).addEventListener("input", () => box.setCustomValidity(""), { once: true }); return false; };
+         if (clean.lifeExpectancy !== null && age !== null && clean.lifeExpectancy <= age) return refuse("lifeExpectancy", `${who} is ${age} now. Plan to age is the age the money should last to, like 95.`);
+         if (clean.lifeExpectancy !== null && clean.lifeExpectancy <= retireAt) return refuse("lifeExpectancy", `Plan to age is the age the money should last to, like 95: it has to be more than the retirement age (${retireAt}).`);
+-        if (clean.retirementAge !== null && age !== null && clean.retirementAge < age && !(editing && Number(editing.retirementAge) === clean.retirementAge)
+-          && !ui.confirm(`${who} is ${age} now and the retirement age is ${clean.retirementAge}. Is ${who} already retired? OK saves it that way; Cancel lets you change it.`)) return false;
+-        pending = { card: "people", text: editing ? "Changes saved." : `${clean.name} added.` };
++        // a retirement age already passed is saved at once and said plainly, with an Undo (no pop-up question: ue-e1)
++        const retired = clean.retirementAge !== null && age !== null && clean.retirementAge < age && !(editing && Number(editing.retirementAge) === clean.retirementAge);
++        const base = editing ? "Changes saved." : `${clean.name} added.`;
++        pending = retired
++          ? { card: "people", text: `${base} ${who} is ${age} now and the retirement age is ${clean.retirementAge}, so the plan counts ${who} as already retired. If that is not so, tap Undo and change the age.`, undo: structuredClone(plan) }
++          : { card: "people", text: base };
+         store.update((p) => {
+           p.household = p.household ?? { people: [], filingStatus: "single", state: "" };
+           p.household.people = p.household.people ?? [];
+-- 
+2.43.0
+

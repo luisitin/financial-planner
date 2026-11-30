@@ -1,0 +1,204 @@
+From 0734f4b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 00:04:01 +0000
+Subject: [PATCH 5/9] Estate: remove at once with Undo, no pop-up
+
+Inheritance, Digital, Legacy and Gifting remove through ui.removeWithUndo (p10-02).
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                         |  1 +
+ modules/estate/digital/README.md     |  3 +++
+ modules/estate/digital/view.js       |  8 ++++----
+ modules/estate/gifting/README.md     |  3 +++
+ modules/estate/gifting/view.js       | 10 +++++-----
+ modules/estate/inheritance/README.md |  3 +++
+ modules/estate/inheritance/view.js   | 15 ++++++++-------
+ modules/estate/legacy/README.md      |  3 +++
+ modules/estate/legacy/view.js        |  8 ++++----
+ 9 files changed, 34 insertions(+), 20 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 18e7578..79d0725 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Estate: an inheritance, a digital account, someone in Legacy or a gift goes at once with an Undo: "The inheritance from Grandma ($50,000) removed." / "The gift to Cy removed."
+ - [design:claude-b] Household: a contact, a life event (with its check marks), a reminder or a paper is taken out at once with an Undo; Add allowances to spending writes at once with its Undo; a retirement age already passed is saved and said plainly ("Bo is 66 now and the retirement age is 62, so the plan counts Bo as already retired. If that is not so, tap Undo and change the age.") instead of an OK/Cancel question.
+ - [design:claude-b] Investments: removing a lot, a holding, a coin sale or reward, or a company grant happens at once with an Undo, and says what stays: "Lot of VTI removed (200 shares, bought 3/10/2021). The shares stay on Holdings." / "VTI and its 2 lots removed from Brokerage."
+ - [design:claude-b] Insurance and Goals take a thing out at once, with an Undo, instead of the phone's pop-up: "Ana's term life removed.", "Replace Bo's car removed." (the invented family of Ana and Bo), and "Use these amounts" says which goals moved ("Replace Bo's car $200 to $350, ...") with Put back my amounts.
+diff --git a/modules/estate/digital/README.md b/modules/estate/digital/README.md
+index c924899..b5bbea5 100644
+--- a/modules/estate/digital/README.md
++++ b/modules/estate/digital/README.md
+@@ -29,3 +29,6 @@ is worked out, four boxes before More details (optional), More on this; S11 (an
+ 
+ ## Ideas / not yet
+ - Done 2026-11-13: the printable list (no secrets) is Reports > If something happens to us.
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++Remove goes at once (no pop-up): "Email account removed." with one Undo.
+diff --git a/modules/estate/digital/view.js b/modules/estate/digital/view.js
+index 1154821..7b40aef 100644
+--- a/modules/estate/digital/view.js
++++ b/modules/estate/digital/view.js
+@@ -26,7 +26,8 @@ export function render(page, ctx) {
+   page.append(root);
+   let editing = null;
+   const out = ui.h("div");
+-  if (pending) { const n = ui.notice("ok", pending); out.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
++  // a removal carries its Undo and stays until the next change (p10-02); other lines go after 4 seconds
++  if (pending) { const said = pending; pending = null; const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said); out.append(n); if (!said.notice) setTimeout(() => n.remove(), 4000); }
+ 
+   if (!d.count) root.append(ui.h("section", { class: "card accent hero" },
+     ui.h("h1", {}, "Your digital life"),
+@@ -72,10 +73,9 @@ export function render(page, ctx) {
+     form.querySelector("select[name=kind]")?.addEventListener("change", (e) => { tip.textContent = KINDS[e.target.value]?.tip ?? ""; });
+     formHost.append(...[ui.h("h2", {}, editing ? `Change ${editing.name}` : "Add an account"), tip, form,
+       editing ? ui.h("p", { style: { marginTop: "12px" } }, ui.button(`Remove ${editing.name}`, () => {
+-        if (!ui.confirm(`Remove ${editing.name}?`)) return;
++        // at once, with an Undo (p10-02): no browser pop-up
+         const id = editing.id, name = editing.name; editing = null;
+-        pending = `${name} removed.`;
+-        store.update((p) => { p.estate.digital = (p.estate.digital ?? []).filter((x) => x.id !== id); });
++        pending = ui.removeWithUndo(store, (p) => { p.estate.digital = (p.estate.digital ?? []).filter((x) => x.id !== id); }, name);
+       }, { class: "danger" })) : null].filter(Boolean));
+   };
+   drawForm();
+diff --git a/modules/estate/gifting/README.md b/modules/estate/gifting/README.md
+index 5838d62..0d7328c 100644
+--- a/modules/estate/gifting/README.md
++++ b/modules/estate/gifting/README.md
+@@ -33,3 +33,6 @@
+ - The 709 summary as a printable page.
+ 
+ Review 2026-11-06 (round 7): the 529 warning and note ("Cy's 529 from you in 2026"), a gift's givers ("You and your spouse"), the over-the-limit line ("Gift tax return: you are $55,000 over in 2026") and the lifetime-exemption line ("you $55,000, your spouse $0") say you/your for the unnamed first adult ("Me") and "your spouse" for the setup's "My spouse"; typed names read as before, and the "From" picker keeps the names as labels (core/words.js). Words only: no figure or rule changed. Test: "the first adult left unnamed ("Me") in a couple: the 529 warning and note say from you".
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++"Remove this gift" goes at once (no pop-up): "The gift to Cy removed." with one Undo.
+diff --git a/modules/estate/gifting/view.js b/modules/estate/gifting/view.js
+index 31dfed4..9844a1b 100644
+--- a/modules/estate/gifting/view.js
++++ b/modules/estate/gifting/view.js
+@@ -27,7 +27,8 @@ export function render(page, ctx) {
+   page.append(root);
+   let editing = null;
+   const out = ui.h("div");
+-  if (pending) { const n = ui.notice("ok", pending); out.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
++  // a removal carries its Undo and stays until the next change (p10-02); other lines go after 4 seconds
++  if (pending) { const said = pending; pending = null; const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said); out.append(n); if (!said.notice) setTimeout(() => n.remove(), 4000); }
+ 
+   const each = d.couple ? `each of you can give ${money(d.annualExclusion)} to as many people as you like (${money(d.annualExclusion * 2)} together)` : `you can give ${money(d.annualExclusion)} to as many people as you like`;
+   root.append(ui.h("section", { class: d.count ? "card" : "card accent hero" },
+@@ -88,10 +89,9 @@ export function render(page, ctx) {
+       editing = null;
+     }, { submitLabel: editing ? "Save changes" : "Add gift", resetAfter: !editing, onCancel: (editing || d.count) ? () => { editing = null; drawForm(false); } : null }),
+     editing ? ui.h("p", { style: { marginTop: "12px" } }, ui.button("Remove this gift", () => {
+-      if (!ui.confirm(`Remove the gift to ${editing.to}?`)) return;
+-      const id = editing.id; editing = null;
+-      pending = "Gift removed.";
+-      store.update((p) => { p.estate.gifts = (p.estate.gifts ?? []).filter((x) => x.id !== id); });
++      // at once, with an Undo (p10-02): the green line names the gift
++      const id = editing.id, to = editing.to; editing = null;
++      pending = ui.removeWithUndo(store, (p) => { p.estate.gifts = (p.estate.gifts ?? []).filter((x) => x.id !== id); }, `The gift to ${to}`, { text: `The gift to ${to} removed.` });
+     }, { class: "danger" })) : null].filter(Boolean));
+   };
+   drawForm();
+diff --git a/modules/estate/inheritance/README.md b/modules/estate/inheritance/README.md
+index e1273ac..51f0e5a 100644
+--- a/modules/estate/inheritance/README.md
++++ b/modules/estate/inheritance/README.md
+@@ -98,3 +98,6 @@ year box empty and not required, so its notes or amount can be changed without t
+ asked: clearing it is held). Tests: module.test.mjs "C11" (the box empty and required, nothing saved without a year, saved
+ with one, a second one's form empty too, an older one counted as before) and "C11 r1" (the help line, an older one saved
+ without a year, a dated one's year held).
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++"Remove it" goes at once (no pop-up): "The inheritance from Grandma ($50,000) removed." with one Undo.
+diff --git a/modules/estate/inheritance/view.js b/modules/estate/inheritance/view.js
+index 808bcaa..ea3c58d 100644
+--- a/modules/estate/inheritance/view.js
++++ b/modules/estate/inheritance/view.js
+@@ -53,9 +53,10 @@ export function render(page, ctx) {
+     host.replaceChildren();
+     let editing = null;
+     // the green line (R7: it names the new answer), where the save was: in the saved part, else above the form
+-    const confirm = (text) => { const n = ui.notice("ok", text); setTimeout(() => n.remove(), 4000); return n; };
++    const greenLine = (text) => { const n = ui.notice("ok", text); setTimeout(() => n.remove(), 4000); return n; };
+     const out = ui.h("div");
+-    const line = said && !said.part ? confirm(said.named ? savedLine(said.word, d, money) : said.word) : null;
++    // a removal's line carries its Undo and stays until the next change (p10-02)
++    const line = said?.gone ? said.gone.notice((t) => { pending = { word: t, top: said.top }; }) : said && !said.part ? greenLine(said.named ? savedLine(said.word, d, money) : said.word) : null;
+     // the first one added (or the last one removed) redraws the whole page from its top: the line goes where the eye is
+     if (line && said.top) host.append(line); else if (line) out.append(line);
+ 
+@@ -104,10 +105,10 @@ export function render(page, ctx) {
+         });
+       }, { submitLabel: editing ? "Save changes" : "Add", resetAfter: !editing, onCancel: (editing || d.items.length) ? () => { editing = null; drawForm(false); } : null }),
+       editing ? ui.h("p", { style: { marginTop: "12px" } }, ui.button("Remove it", () => {
+-        if (!ui.confirm("Remove this inheritance?")) return;
+-        const id = editing.id; editing = null;
+-        pending = { word: "Removed.", top: d.items.length === 1 };
+-        store.update((p) => { p.estate.inheritance.items = (p.estate.inheritance.items ?? []).filter((x) => x.id !== id); });
++        // at once, with an Undo (p10-02): the green line names it by who it is from and how much
++        const id = editing.id, what = `The inheritance${editing.from ? ` from ${editing.from}` : ""} (${money(Number(editing.amount) || 0)})`; editing = null;
++        const gone = ui.removeWithUndo(store, (p) => { p.estate.inheritance.items = (p.estate.inheritance.items ?? []).filter((x) => x.id !== id); }, what);
++        if (gone) pending = { word: gone.text, gone, top: d.items.length === 1 };
+       }, { class: "danger" })) : null].filter(Boolean));
+     };
+     drawForm();
+@@ -147,7 +148,7 @@ export function render(page, ctx) {
+         ui.h("p", { class: "muted small" }, eligibleNote(e)),
+         ui.h("p", { class: "muted small" }, roth ? "This holds when the person who died first put money in a Roth IRA at least five years before the money comes out. This page shows what the rules allow; it is not tax advice." : "Federal income tax only, at this year's rates and in today's dollars, counted on top of your other income; your state may tax it too. This page shows what each way would cost; it is not tax advice."),
+         roth || E.noIncome ? null : ui.h("p", { class: "muted small" }, bridgeSentence(d.items.find((y) => y.id === e.id)?.net ?? e.amount * (1 - d.taxRate), d.taxRate, money)),
+-        said?.part === id ? confirm(emptyingSaved(e, said.word, money)) : null,
++        said?.part === id ? greenLine(emptyingSaved(e, said.word, money)) : null,
+         form,
+       ] };
+     };
+diff --git a/modules/estate/legacy/README.md b/modules/estate/legacy/README.md
+index bf1e038..5c01fa5 100644
+--- a/modules/estate/legacy/README.md
++++ b/modules/estate/legacy/README.md
+@@ -207,3 +207,6 @@ card's link stays "Add what you own ›" beside "Once you start saving, add it a
+ savings ›"): it is the one label every page gated by the same rule uses for the same link (Will the money last?, Goal seek,
+ the twelve retirement pages, the Retirement report), and Net worth is where savings are added, so a second label for the same
+ step on one page would make it read two ways.
++
++## Remove with Undo (usability batch ue, track e1, 2026-11-26)
++Remove goes at once (no pop-up): "Cy removed." with one Undo.
+diff --git a/modules/estate/legacy/view.js b/modules/estate/legacy/view.js
+index 8191e7c..0eed6ef 100644
+--- a/modules/estate/legacy/view.js
++++ b/modules/estate/legacy/view.js
+@@ -119,7 +119,8 @@ export function render(page, ctx) {
+   const root = ui.h("div", { class: "lg-root" }, ui.h("style", {}, STYLE));
+   page.append(root);
+   const out = ui.h("div");
+-  if (pending) { const n = ui.notice("ok", pending); out.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
++  // a removal carries its Undo and stays until the next change (p10-02); other lines go after 4 seconds
++  if (pending) { const said = pending; pending = null; const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said); out.append(n); if (!said.notice) setTimeout(() => n.remove(), 4000); }
+   const host = ui.h("div");
+   root.append(host);
+   host.append(ui.notice("info", "Checking what your plan leaves..."));
+@@ -182,10 +183,9 @@ export function render(page, ctx) {
+       // changed has a note (nothing of the person's is hidden); opening it changes nothing
+       formHost.append(...[ui.h("h2", {}, editing ? `Change ${editing.to}` : "Add someone"), fm,
+       editing ? ui.h("p", { style: { marginTop: "12px" } }, ui.button(`Remove ${editing.to}`, () => {
+-        if (!ui.confirm(`Remove ${editing.to}?`)) return;
++        // at once, with an Undo (p10-02): no browser pop-up
+         const id = editing.id, name = editing.to; editing = null;
+-        pending = `${name} removed.`;
+-        store.update((p) => { p.estate.legacy.bequests = (p.estate.legacy.bequests ?? []).filter((x) => x.id !== id); });
++        pending = ui.removeWithUndo(store, (p) => { p.estate.legacy.bequests = (p.estate.legacy.bequests ?? []).filter((x) => x.id !== id); }, name);
+       }, { class: "danger" })) : null].filter(Boolean));
+     };
+     drawForm();
+-- 
+2.43.0
+

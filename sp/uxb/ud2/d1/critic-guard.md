@@ -1,0 +1,9 @@
+# Critic (guard) report, track ud-d1
+Tests: 1029 run (named files), 8 not ok; 2 are claude-a TODO wording lines (expected). Real failures:
+- tests/ud-d1-invariance.test.mjs: help directory digest fails in the worktree AND against the base checkout (UD_ROOT=base). The new invariance test is red as committed.
+- 7 older invariance tests fail only in the worktree (pass on base): setup module.test "hb1 invariance" (retiredCouple, `start` digest), tests/one-answer-invariance.test (retired-couple, widow, 08-retired, round8 firstRmd, round8 widow, persona ruth: `path` digest). Cause: the rename of the rmd step name moved the stored guide output; the words-back helpers (ub/uc/ud-d3 words-back) were not taught the new name.
+- check: OK. leak-guard: OK. first-view/wording/more/modules/static-host: pass. No dynamic import(), no <details>, no bare px, no model names in the diff. Trailers match history. Other builder's folders untouched.
+Browser: 24 pages x 4 households (new phone, samMidSetup, family, patLee) + 4 more at 390: one way on each, never the page itself, no overflow, no bottom bar. Chain order matches menu order. Import with 12 waiting: "Next: sort the 12 waiting". Empty plan: "Set up my plan" or Settings->Assumptions.
+Found: end-of-topic row on a plan whose first step is under way / finished first step still reads "Continue your plan: Set your first goal" / "Enter what goes out" (retiredCouple, freelancer, patLee, samMidSetup on taxes/hsa-fsa, system/methods, transactions/duplicates ...), not "Back to your plan: <name>".
+Not verified: item 5 walk in browser (could not reach the rate box of the typed card); code reads right.
+L1: journeys.js step "add" (line ~231) still points to balance/net-worth with old ask. L2: health-score/compute.js still says "Next best action" (about line 194).

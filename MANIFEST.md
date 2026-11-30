@@ -1,6 +1,6 @@
-# Manifest (2026-11-29 23:20 UTC)
+# Manifest (2026-11-30 00:37 UTC)
 
-Shared branch tip when this was made: 440d728; main: 521adb8
+Shared branch tip when this was made: 440d728; main: 440d728
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
@@ -221,8 +221,8 @@ worktree: $SP/uxb/ud2/d1/wt
 base (a commit on the shared branch): 521adb8
 head when packaged: 63e14cc
 commits above base: 5 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 329b-c932-3b30-2190-4201-5b7d-d37e-256f-9876-4798
+files with unsaved edits: 31 (uncommitted.diff, on top, git apply --index)
+tree: 712c-0fe3-6228-468f-a837-7809-5c62-539a-e9d3-57c3
   63e14cc Invariance of track ud-d1 against c4e226f
   fbfca50 One short step name, twin page names told apart, a what-if's kept typing
   d3634ab Debts is listed under Debt on All pages and in Help, as in the menu
@@ -232,18 +232,42 @@ tree: 329b-c932-3b30-2190-4201-5b7d-d37e-256f-9876-4798
 ### code/uxb/ue/e1/wt
 worktree: $SP/uxb/ue/e1/wt
 base (a commit on the shared branch): 521adb8
-head when packaged: 521adb8
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: df6a126
+commits above base: 9 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: e26b-b76e-3ee7-21bc-0aa2-854c-18dc-d07f-8467-551d
+tree: 213b-de83-5815-ff03-f605-9b13-b093-c7f3-b323-6b19
+  df6a126 System: undo for reset and fixes; erase in plain words, apart
+  f1d2fbc Scenarios, Taxes, AI sorter: at once with Undo, no pop-up
+  4ca598c Retirement: remove at once with Undo, no pop-up
+  70dfe68 Career: remove at once with Undo, no pop-up
+  0734f4b Estate: remove at once with Undo, no pop-up
+  263056c Household: remove at once with Undo, no pop-up
+  8746264 Investments: remove at once with Undo, no pop-up
+  db2c134 Insurance and Goals: remove at once with Undo, no pop-up
+  144a11b Remove with Undo: one kit call, and the nine Transactions pages use it
 
 ### code/uxb/ue/e2/wt
 worktree: $SP/uxb/ue/e2/wt
 base (a commit on the shared branch): 521adb8
-head when packaged: 521adb8
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 1252f2b
+commits above base: 6 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: e26b-b76e-3ee7-21bc-0aa2-854c-18dc-d07f-8467-551d
+tree: 0c89-18a0-a5f7-4add-7077-9db2-f477-0d96-d3e4-b712
+  1252f2b Paycheck: say health insurance, not health cover
+  1d2e6c7 Budget (50/30/20) leads with the verdict; moving a bill has Undo
+  4c9b38a Where the money goes answers in one sentence first
+  1dc4680 Paycheck opens with what lands in the bank
+  51554b9 Budget: use all the bank's suggestions in one tap, with Undo
+  92ecf61 Bills says one figure with or without a bank file
+
+### code/uxb/ue/e3/wt
+worktree: $SP/uxb/ue/e3/wt
+base (a commit on the shared branch): 521adb8
+head when packaged: 7064fda
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 2c07-38a9-7ea7-6267-b06b-5e8e-7680-4ab6-7191-3719
+  7064fda Net worth: the answer first, rows you tap, Remove with Undo
 
 ### code/w1/build-forms
 worktree: $SP/w1/build-forms
@@ -414,8 +438,26 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/ud2/d1/wt/commits/0003-Debts-is-listed-under-Debt-on-All-pages-and-in-Help-.patch
 - code/uxb/ud2/d1/wt/commits/0004-One-short-step-name-twin-page-names-told-apart-a-wha.patch
 - code/uxb/ud2/d1/wt/commits/0005-Invariance-of-track-ud-d1-against-c4e226f.patch
+- code/uxb/ud2/d1/wt/uncommitted.diff
 - code/uxb/ue/e1/wt/BASE.txt
+- code/uxb/ue/e1/wt/commits/0001-Remove-with-Undo-one-kit-call-and-the-nine-Transacti.patch
+- code/uxb/ue/e1/wt/commits/0002-Insurance-and-Goals-remove-at-once-with-Undo-no-pop-.patch
+- code/uxb/ue/e1/wt/commits/0003-Investments-remove-at-once-with-Undo-no-pop-up.patch
+- code/uxb/ue/e1/wt/commits/0004-Household-remove-at-once-with-Undo-no-pop-up.patch
+- code/uxb/ue/e1/wt/commits/0005-Estate-remove-at-once-with-Undo-no-pop-up.patch
+- code/uxb/ue/e1/wt/commits/0006-Career-remove-at-once-with-Undo-no-pop-up.patch
+- code/uxb/ue/e1/wt/commits/0007-Retirement-remove-at-once-with-Undo-no-pop-up.patch
+- code/uxb/ue/e1/wt/commits/0008-Scenarios-Taxes-AI-sorter-at-once-with-Undo-no-pop-u.patch
+- code/uxb/ue/e1/wt/commits/0009-System-undo-for-reset-and-fixes-erase-in-plain-words.patch
 - code/uxb/ue/e2/wt/BASE.txt
+- code/uxb/ue/e2/wt/commits/0001-Bills-says-one-figure-with-or-without-a-bank-file.patch
+- code/uxb/ue/e2/wt/commits/0002-Budget-use-all-the-bank-s-suggestions-in-one-tap-wit.patch
+- code/uxb/ue/e2/wt/commits/0003-Paycheck-opens-with-what-lands-in-the-bank.patch
+- code/uxb/ue/e2/wt/commits/0004-Where-the-money-goes-answers-in-one-sentence-first.patch
+- code/uxb/ue/e2/wt/commits/0005-Budget-50-30-20-leads-with-the-verdict-moving-a-bill.patch
+- code/uxb/ue/e2/wt/commits/0006-Paycheck-say-health-insurance-not-health-cover.patch
+- code/uxb/ue/e3/wt/BASE.txt
+- code/uxb/ue/e3/wt/commits/0001-Net-worth-the-answer-first-rows-you-tap-Remove-with-.patch
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
 - code/w1/build-place/BASE.txt
@@ -661,6 +703,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/mk-ud.py
 - sp/uxb/mk-ud2.py
 - sp/uxb/mk-ue.py
+- sp/uxb/mk-ue2.py
 - sp/uxb/prep-uc2.sh
 - sp/uxb/prep-ud2.sh
 - sp/uxb/ua-args.json
@@ -759,9 +802,21 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ud/d3/fix.md
 - sp/uxb/ud2-args.json
 - sp/uxb/ud2/d1/build.md
+- sp/uxb/ud2/d1/critic-guard.md
+- sp/uxb/ud2/d1/critic-person.md
 - sp/uxb/ud2/d1/design-log.md
 - sp/uxb/ud2/d1/design.md
 - sp/uxb/ue-args.json
+- sp/uxb/ue/e1/build.md
+- sp/uxb/ue/e1/design-log.md
+- sp/uxb/ue/e1/design.md
+- sp/uxb/ue/e2/build.md
+- sp/uxb/ue/e2/design-log.md
+- sp/uxb/ue/e2/design.md
+- sp/uxb/ue/e3/build.md
+- sp/uxb/ue/e3/design-log.md
+- sp/uxb/ue/e3/design.md
+- sp/uxb/ue2-args.json
 - sp/uxb/ux-fix-batch-2.js
 - sp/uxb/ux-fix-batch-ua.js
 - sp/uxb/ux-fix-batch-ub.js
@@ -770,6 +825,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ux-fix-batch-ud.js
 - sp/uxb/ux-fix-batch-ud2.js
 - sp/uxb/ux-fix-batch-ue.js
+- sp/uxb/ux-fix-batch-ue2.js
 - sp/uxb/ux-fix-batch-wf_4823a96a-aa7.js
 - sp/uxb/ux-review-lean.js
 - sp/uxb/ux-review-wave-1-wf_9fafe5bd-37b.js

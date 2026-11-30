@@ -2,8 +2,8 @@ worktree: $SP/uxb/ud2/d1/wt
 base (a commit on the shared branch): 521adb8
 head when packaged: 63e14cc
 commits above base: 5 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 329b-c932-3b30-2190-4201-5b7d-d37e-256f-9876-4798
+files with unsaved edits: 31 (uncommitted.diff, on top, git apply --index)
+tree: 712c-0fe3-6228-468f-a837-7809-5c62-539a-e9d3-57c3
   63e14cc Invariance of track ud-d1 against c4e226f
   fbfca50 One short step name, twin page names told apart, a what-if's kept typing
   d3634ab Debts is listed under Debt on All pages and in Help, as in the menu
