@@ -44,3 +44,6 @@ Fix round (c3 P9, P18): with people and no pension the hero is one line ("Type t
 statement; the plan counts it from the age it starts."), so "Add pension" is on the first screen; the fold is named for what
 it holds, "Lump sum, survivor and raises (optional)"; with nobody in the plan the button is "Add the people in your home ›",
 the label every page uses.
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+Remove goes at once (no pop-up): "Lee's state pension removed." with one Undo.

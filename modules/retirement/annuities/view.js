@@ -30,7 +30,8 @@ export function render(page, ctx) {
   const root = ui.h("div", { class: "an-root" }, ui.h("style", {}, STYLE));
   page.append(root);
   const out = ui.h("div");
-  if (pending) { const n = ui.notice("ok", pending); out.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
+  // a removal carries its Undo and stays until the next change (ue-e1); other lines go after 4 seconds
+  if (pending) { const said = pending; pending = null; const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said); out.append(n); if (!said.notice) setTimeout(() => n.remove(), 4000); }
   const host = ui.h("div");
   root.append(host);
   host.append(ui.notice("info", "Running your plan with each quote..."));
@@ -111,10 +112,9 @@ export function render(page, ctx) {
         });
       }, { moreHeld: editing ? undefined : false, submitLabel: editing ? "Save changes" : "See what it does", resetAfter: !editing, onCancel: (editing || d.quotes.length) ? () => { editing = null; drawForm(false); } : null }),
       editing ? ui.h("p", { style: { marginTop: "12px" } }, ui.button(`Remove ${editing.name}`, () => {
-        if (!ui.confirm(`Remove ${editing.name}?`)) return;
+        // at once, with an Undo (no browser pop-up: ue-e1)
         const id = editing.id, name = editing.name; editing = null;
-        pending = `${name} removed.`;
-        store.update((p) => { p.retirement.annuities = (p.retirement.annuities ?? []).filter((y) => y.id !== id); });
+        pending = ui.removeWithUndo(store, (p) => { p.retirement.annuities = (p.retirement.annuities ?? []).filter((y) => y.id !== id); }, name);
       }, { class: "danger" })) : null].filter(Boolean));
     };
     drawForm();

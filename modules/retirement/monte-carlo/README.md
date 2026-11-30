@@ -465,3 +465,6 @@ While the plan lacks a person, an account or a spending figure, the page shows t
 "Add what you'll spend ›"), and the checklist "Who lives here", "What you own", "What you spend" with the done lines
 ticked and the others links (the first one highlighted; with one thing left no checklist, only "2 of 3 done" and its
 button: c3 fix P15). The old list of what is missing is not drawn beside it.
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+Keep (a way of drawing the pretend years) saves at once (no pop-up); the green line adds "No other page changes." and keeps its Undo.

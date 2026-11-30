@@ -991,7 +991,7 @@ test("#35 the words: one sentence per way and per case, the chips with their cha
   assert.equal(view.methodWords("prices", A, pct), "Each pretend future picks a random return for stocks and bonds every year, averaging 7.0% and 4.0%, with typical swings of 15% and 5%, and prices that rise by 3.0% a year on average but unevenly, by about 3.9% more or less in a typical year as from 1928 to 2025; a year of high prices tends to be followed by another. The random picks are the same each time, so the answer does not change when you reopen the page.");
 });
 
-test("#35 the page: try a way (nothing saved), keep it (asked first, one field, the green line with Undo), Undo puts it back", async () => {
+test("#35 the page: try a way (nothing saved), keep it (at once, one field, the green line with Undo), Undo puts it back", async () => {
   const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
   const { knownChance } = await import("../careful.js");
   // the family with cash earning 2.1%: a plan no other test here draws, so each way's chance is not known yet on this visit
@@ -1034,14 +1034,10 @@ test("#35 the page: try a way (nothing saved), keep it (asked first, one field, 
     assert.equal(knownChance({ store: { get: () => s.plan() }, fmt: { today: () => T17 } }), R.usual, "a way tried is never Compare's figure");
     const keep = () => everything(s.root).find((e) => e.tagName === "BUTTON" && e.textContent === "Keep years picked from history");
     assert.equal(keep().className, "secondary", "outlined: never a second filled button");
-    // Keep asks first; a No saves nothing
+    // Keep: at once, no pop-up (ue-e1); one change, the one field, with its Undo
     globalThis.window.confirm = (t) => { asked.push(t); return false; };
     keep().dispatch("click");
-    assert.equal(s.saved.length, 0);
-    assert.deepEqual(asked, [view.confirmWords("history")]);
-    // a Yes: one change, the one field
-    globalThis.window.confirm = (t) => { asked.push(t); return true; };
-    keep().dispatch("click");
+    assert.deepEqual(asked, []);
     assert.equal(s.saved.length, 1);
     assert.equal(s.plan().assumptions.chanceDraw, "history");
     const before = migrate(base()); before.assumptions.chanceDraw = "history";

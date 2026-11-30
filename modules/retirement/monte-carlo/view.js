@@ -451,8 +451,8 @@ function drawBlock(ctx, draws, said, after = Promise.resolve()) {
   const known = (w) => chances.get(chanceSlot(key, w));
   let failed = false;
   const keep = () => {
-    if (!ui.confirm(confirmWords(way))) return;
-    const next = { part: "careful", at: "draw", say: () => keptWords(way, known(way)), back: backWords(kept, known(kept)) };
+    // at once, with its Undo (no pop-up: ue-e1); the green line says no other page changes
+    const next = { part: "careful", at: "draw", say: () => `${keptWords(way, known(way))} No other page changes.`, back: backWords(kept, known(kept)) };
     pending = next;
     state.draw = null;
     next.undo = ui.undoable(ctx.store, (d) => { d.assumptions = d.assumptions ?? {}; if (way === "usual") delete d.assumptions.chanceDraw; else d.assumptions.chanceDraw = way; });

@@ -607,7 +607,7 @@ test("x2 nothing to convert: the renter and a couple past required withdrawals g
   assert.equal(r.tried, 5); assert.equal(r.convert, false); assert.equal(MIX.moveWords(r), "", "no 'other income fills the room' when there is nothing to convert");
 });
 
-test("x2 the part: one quiet row before the method; nothing runs until it opens; then slices, the answer, Use this mix (asked first) and Undo", async () => {
+test("x2 the part: one quiet row before the method; nothing runs until it opens; then slices, the answer, Use this mix (at once) and Undo", async () => {
   const p0 = familyPlan(T22);
   const s = await drawOrder(p0);
   const before = JSON.stringify(s.p);
@@ -651,14 +651,11 @@ test("x2 the part: one quiet row before the method; nothing runs until it opens;
   const uses = () => s.root.all().filter((e) => e.tagName === "BUTTON" && e.textContent === "Use this mix");
   assert.equal(uses().length, 3); assert.ok(uses().every((b) => /secondary/.test(b.className)), "outlined: the hero's button stays the one filled");
   assert.equal(s.saved.length, 0, "opening and searching saved nothing");
-  // asked first: "no" saves nothing
+  // at once, no pop-up (ue-e1): one change, the order and the conversion and the real rates, nothing else
   const ask = window.confirm; let asked = "";
   window.confirm = (q) => { asked = q; return false; };
   try { uses()[0].click(); } finally { window.confirm = ask; }
-  assert.equal(asked, 'Use this mix? Your plan will take money out in the order "Roth, then taxable, then pre-tax" and move money to a Roth each year up to the 12% tax rate, until age 75, when required withdrawals begin. It will also work out tax at the real rates, which changes the figures on every retirement page. You can undo it.');
-  assert.equal(s.saved.length, 0);
-  // "yes": one change, the order and the conversion and the real rates, nothing else
-  uses()[0].click();
+  assert.equal(asked, "", "no question");
   assert.equal(s.saved.length, 1);
   assert.deepEqual(s.p.retirement.withdrawalOrder, ["free", "taxable", "deferred"]);
   assert.deepEqual(s.p.retirement.rothConversion, { on: true, fillRate: 0.12, untilAge: null });

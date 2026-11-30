@@ -71,3 +71,6 @@ and the form waits behind "+ Add another quote".
 
 Fix round (c3 P4): a new quote passes `moreHeld: false` to the form kit (the boxes under "More details (optional)" hold only
 the page's own defaults), so "Show every box in forms" and the person's own tap open the fold, and it stays shut otherwise.
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+Remove goes at once (no pop-up), with one Undo (`ui.removeWithUndo`).

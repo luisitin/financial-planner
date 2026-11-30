@@ -7,7 +7,7 @@ import { needsFirst } from "../needs.js";
 import { needItem } from "../../../core/words.js";
 import { compute, chooseOrder, agesIn } from "./compute.js";
 import { parts, rest } from "../../../core/ui/more.js";
-import { mixGrid, runsNeeded, runMix, rankMixes, chooseMix, MIX_TITLE, ROTH_WORDS, leadWords, moveWords, rowWords, valueWords, orderTitle, tellWords, bestWords, triedWords, GAINS_WORDS, ownConverts, FLAT_MIX_WORDS, FLAT_CONV_WORDS, confirmMixWords, savedMixWords, backMixWords, busyWords } from "./mix.js";
+import { mixGrid, runsNeeded, runMix, rankMixes, chooseMix, MIX_TITLE, ROTH_WORDS, leadWords, moveWords, rowWords, valueWords, orderTitle, tellWords, bestWords, triedWords, GAINS_WORDS, ownConverts, FLAT_MIX_WORDS, FLAT_CONV_WORDS, savedMixWords, backMixWords, busyWords } from "./mix.js";
 
 let pending = null;
 let mixPending = null;   // the green line after "Use this mix" (with its Undo) or after that Undo, shown on the next draw
@@ -319,7 +319,7 @@ function mixPart(ctx, grid, money, open) {
   const rmdAge = grid.rmdStartAge;
   const use = (x) => {
     const withRates = !grid.bracketsOn;
-    if (!ui.confirm(confirmMixWords(x, { withRates, rmdAge }))) return;
+    // at once, with its Undo (no pop-up: ue-e1); the green line names the new answer and what else changes
     const pend = { text: savedMixWords(x, { withRates, money, rmdAge }), back: backMixWords({ withRates }), undo: null };
     mixPending = pend; mixOpen = true;
     const change = (d) => chooseMix(d, x, { withRates });
