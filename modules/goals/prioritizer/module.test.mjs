@@ -67,3 +67,27 @@ test("round 8 review UX 4: a goal whose date has passed says what Goals can do, 
   assert.match(text, /Boat: its date has passed, with \$8,000 still to go\. Set a new date for it on Goals, or lower its amount if less is needed\./);
   assert.doesNotMatch(text, /mark it done/);
 });
+
+test("S11: after a save only the saved part changes: How much for goals opens with its green line naming the answer", async () => {
+  const { FakeElement, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const ui = await import("../../../core/ui/dom.js");
+  const fmt = await import("../../../core/format.js");
+  const { migrate } = await import("../../../core/schema/migrate.js");
+  const { render, answerOf } = await import("./view.js");
+  const P = { plan: migrate(familyPlan(TODAY)) };
+  P.draw = () => { P.root = new FakeElement("main"); render(P.root, { ui, fmt: { ...fmt, today: () => TODAY }, plan: P.plan, route: { rest: [] },
+    store: { get: () => P.plan, update: (fn) => { const d = structuredClone(P.plan); fn(d); P.plan = d; } }, redraw: P.draw }); };
+  P.draw();
+  const parts = () => P.root.all().filter((e) => e.tagName === "DETAILS" && e.dataset.part).map((e) => [e.dataset.part, e.hasAttribute("open")]);
+  // (uf-f3 fix P11: how the amounts are chosen is its own quiet row, How this is worked out)
+  assert.deepEqual(parts(), [["amount", false], ["how", false]]);
+  const form = P.root.all().find((e) => e.tagName === "FORM" && e.querySelector('[name="available"]'));
+  form.querySelector('[name="available"]').value = "1000"; form.dispatch("submit");
+  P.draw();
+  assert.equal(P.plan.whatIfs.prioritizer.available, 1000);
+  assert.deepEqual(parts(), [["amount", true], ["how", false]]);
+  const d = compute(P.plan, { today: TODAY });
+  assert.match(textOf(P.root.all().find((e) => e.tagName === "DETAILS")), new RegExp(`Saved\\. ${answerOf(d).title}\\.`));
+  P.draw();
+  assert.deepEqual(parts(), [["amount", false], ["how", false]], "the next draw: shut, as the page draws it");
+});

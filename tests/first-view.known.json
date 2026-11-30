@@ -28,7 +28,7 @@
   "goals/education": {"plan":{"words":180,"figs":14},"empty":{"figs":3}},
   "goals/goals": {"plan":{"figs":21}},
   "goals/house": {"plan":{"words":230,"figs":17},"empty":{"words":180,"figs":10}},
-  "goals/prioritizer": {"plan":{"figs":15}},
+  "goals/prioritizer": {"plan":{"figs":14}},
   "household/calendar": {"plan":{"words":310}},
   "household/people": {"empty":{"words":120,"boxes":7}},
   "insurance/disability": {"plan":{"words":420,"figs":26}},

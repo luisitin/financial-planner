@@ -39,3 +39,28 @@ its amount if less is needed." ("mark it done" was said where no button does it)
 "Use these amounts" writes at once (no pop-up); the green line names what changed ("Monthly amounts set on 3 goals: Replace Bo's car $200 to $350, ...") and keeps "Put back my amounts".
 
 Use these amounts (e1-P4, e1-P7): the kit's green line with its Undo inside it, brought into view; Undo puts every amount back exactly (a blank stays blank): "Your own monthly amounts are back."
+
+## Today, then with these amounts (2026-11-30, usability batch uf, item p5-prioritizer-on-time)
+The page opens on an answer from compute (view.js `answerOf(d, money)`): the title says what is true today, the sentence
+what the amounts below would do, and the one filled button, "Use these amounts", stands under it in the same card (fix P7:
+"Every goal can arrive on time" was the headline while all four were behind, and the button sat below the first screen).
+- every goal already gets what it needs: "Your goals are on track" / "All 4 already get what they need to arrive on time."
+- behind today, the amounts fix it: "All 4 goals are behind today" (one: "Your goal is behind today"; two: "Both goals ...";
+  some: "1 of your 2 goals is behind today") / "These amounts get every one there on time." (what is left, $1,548 a month, is the tile beside it)
+- not enough: "Not every goal can arrive on time" / "With the amounts below, 1 arrives on time, 1 arrives late and 2 get
+  nothing." (fix P3: three outcomes counted, on time, late and nothing left, and each that is not zero named; it said "the
+  rest arrive late" while two got $0); one goal: "Your goal cannot arrive on time" / "There is nothing left for it." (it
+  said "There is not enough for all of them ... it arrives late" for one goal at $0)
+- a goal whose date has passed is said first: "Japan trip's date has passed" / "$6,800 is still to go for it: give it
+  a new date on Goals, or lower its amount if less is needed. For the other 3 goals, ..." (it was never counted, so the page said "Every goal can arrive on time"
+  or, alone, "Your goals have no dates yet"); several: "2 goals' dates have passed"
+- no dates: "Your goals have no dates yet" (one: "Your goal has no date yet ... Give it a date on Goals").
+Each row says what is true today first, in amber when the goal gets less than it needs now ("behind today"), then what
+the amount on the right does ("on time with this amount (6/30/2027)" in green; "2 years late with this amount" in amber;
+"nothing left for it" in red) (`rowStates`). The tiles read "You can put toward goals" and "Left after every goal" (or
+"Short of what they need", "... it needs" for one goal). The card is "The amounts we suggest", with a "Goals" link; "Use
+these amounts" acts at once with the kit's green line and Undo, as batch ue made it. Two quiet rows follow
+(core/ui/more.js): "Set my own numbers", the money-for-goals box with an outlined Save (it opens with "Saved. <the
+answer>." after its Save), and "How this is worked out": must-haves first, then wants, then nice-to-haves, the nearest
+date first within each (fix P11: it was filed under "Set my own numbers", and its Save was a second filled button).
+Test: tests/uf-f3-round2.test.mjs (every invented household and the critic's three cases), module.test.mjs S11.

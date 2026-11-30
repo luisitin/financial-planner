@@ -6,6 +6,9 @@
 //   Rebalance (p6-rebalance-first-view): the answer first (how many kinds are off target, what moving fixes it, the tax),
 //     the trades right under it as stacked records, "I have new money to invest" one quiet tap away; no filled button
 //     on the answer; its save stays open with a green line naming the new answer and an Undo.
+//   Goal prioritizer (p5-prioritizer-on-time): a one-sentence answer that says what is true today and what the amounts
+//     below do; each row says "behind today" in amber when the goal gets less than it needs now, and "on time with this
+//     amount" in green only when the suggested amount gets it there.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { renderPage, textOf } from "../qa/fixtures/fake-dom.mjs";
@@ -19,6 +22,9 @@ import { answerWords } from "../modules/investments/rebalance/view.js";
 import * as fmt from "../core/format.js";
 import { FakeElement } from "../qa/fixtures/fake-dom.mjs";
 import * as ui from "../core/ui/dom.js";
+import { compute as prioOf } from "../modules/goals/prioritizer/compute.js";
+import { answerOf, rowStates } from "../modules/goals/prioritizer/view.js";
+import { familyPlan } from "../qa/fixtures/family-plan.mjs";
 
 const ALL = await plans();
 const url = (k) => new URL(`../modules/${k}/view.js`, import.meta.url).href;
@@ -137,4 +143,99 @@ test("Rebalance: the invented investor household, as the reviewer saw it; new mo
   undo.dispatch("click");
   P.draw();
   assert.equal(P.plan.investments.newMoney ?? 0, 0, "Undo puts it back");
+});
+
+test("Goal prioritizer: the answer and every row are true to compute, for every household", async () => {
+  let n = 0;
+  for (const { name, plan } of ALL) {
+    const d = prioOf(structuredClone(plan), { today: T });
+    if (!d.count && !d.pastDue) continue;
+    n++;
+    const r = await renderPage(url("goals/prioritizer"), plan, T);
+    const a = answerOf(d, money0);
+    assert.equal(h1Of(r.root), a.title, name); assert.equal(lede(r.root), a.lede, name);
+    sayTrue(name, d, a);
+    // the one filled button is in the answer when the amounts differ from the goals' own (uf-f3 fix P7)
+    const hero = r.root.all().find((e) => /\bhero\b/.test(e.className || ""));
+    const changes = d.rows.filter((x) => Math.round(x.allocated) !== Math.round(x.current)).length;
+    assert.equal(/Use these amounts/.test(textOf(hero)), changes > 0, name);
+    // no row says "on time" in green while it gets less than it needs today without saying "behind today" first
+    for (const x of d.rows) {
+      const st = rowStates(x, fmt.date, (m) => `${m} months`);
+      const behindNow = !x.noDate && x.current < x.needed - 0.5;
+      assert.equal(st[0][1] === "behind today", behindNow, `${name}: ${x.name}`);
+      if (behindNow) assert.equal(st[0][0], "gp-late", name);
+      const last = st.at(-1);
+      if (x.onTime) assert.equal(last[0], "gp-ok", name); else if (!x.noDate) assert.notEqual(last[0], "gp-ok", name);
+    }
+  }
+  assert.ok(n >= 3, String(n));
+});
+
+const money0 = (n) => fmt.money(Math.round(n), "USD");
+/**
+ * The answer against compute (uf-f3 fixes P3, P7): the title says today; every outcome that is not zero is named with its
+ * count and none that is zero; a passed date is said first and never under "every goal" or "no dates"; one goal is one.
+ */
+function sayTrue(name, d, a) {
+  const dated = d.rows.filter((x) => !x.noDate), n = dated.length;
+  const behind = dated.filter((x) => x.current < x.needed - 0.5).length, onTime = dated.filter((x) => x.onTime).length;
+  const nothing = dated.filter((x) => !x.onTime && x.allocated <= 0.5).length, late = n - onTime - nothing;
+  const past = d.pastDue ?? [];
+  const text = `${a.title} ${a.lede}`;
+  assert.doesNotMatch(text, /all of them|the rest|every dated goal/, name);
+  if (past.length) {
+    assert.match(a.title, /date(s)? ha(s|ve) passed$/, name);
+    if (past.length === 1) assert.ok(a.title.startsWith(past[0].name), name);
+    assert.doesNotMatch(text, /no dates? yet|Every goal/, name);
+  } else if (!n) assert.match(a.title, /no dates? yet$/, name);
+  else if (onTime === n && !behind) assert.match(a.title, /on track$/, name);
+  else if (onTime === n) assert.match(a.title, /behind today$/, name);
+  else assert.match(a.title, /^(Not every goal can|Your goal cannot) arrive on time$/, name);
+  if (n > 1 && onTime < n) {
+    const has = (k, re) => (k ? assert.match(a.lede, new RegExp(`\\b${k} ${re.source}`), `${name}: ${a.lede}`) : assert.doesNotMatch(a.lede, new RegExp(`\\b\\d+ ${re.source}`), `${name}: ${a.lede}`));
+    has(onTime, /arrives? on time/); has(late, /arrives? late/); has(nothing, /gets? nothing/);
+  }
+  if (n === 1) {
+    assert.doesNotMatch(text, /goals are|they need|\bthem\b|amounts below/, `${name}: one goal is one`);
+    if (!dated[0].onTime && dated[0].allocated <= 0.5) assert.match(a.lede, /nothing left for it/, name);
+  }
+}
+
+test("Goal prioritizer: the three cases the critic found, and one goal said as one (uf-f3 fixes P3, P11)", async () => {
+  const { ARCHETYPES } = await import("../qa/households/lib/catalog.mjs");
+  const crisis = ARCHETYPES.find((x) => x.id === "13-in-crisis").build();
+  const two = familyPlan(T); two.whatIfs = { prioritizer: { available: 2000 } };
+  const past1 = familyPlan(T); past1.goals.find((x) => /japan/i.test(x.name)).targetDate = "2026-06-01";
+  const pastOnly = familyPlan(T); pastOnly.goals = pastOnly.goals.filter((x) => /japan/i.test(x.name)); pastOnly.goals[0].targetDate = "2026-06-01";
+  const said = {};
+  for (const [k, p] of Object.entries({ crisis, two, past1, pastOnly })) {
+    const d = prioOf(migrate(structuredClone(p)), { today: T });
+    said[k] = answerOf(d, money0);
+    sayTrue(k, d, said[k]);
+    const r = await renderPage(url("goals/prioritizer"), p, T);
+    assert.equal(h1Of(r.root), said[k].title, k);
+    // the box saves with an outlined Save: the answer's button is the one filled (fix P11)
+    const save = r.root.all().find((e) => e.tagName === "BUTTON" && e.getAttribute?.("type") === "submit" && /Save/.test(textOf(e)));
+    assert.match(String(save?.className), /\bsecondary\b/, k);
+    assert.match(textOf(r.root.all().find((e) => e.tagName === "DETAILS" && e.dataset?.part === "how")), /^How this is worked out .*must-haves first/, k);
+  }
+  assert.deepEqual([said.crisis.title, said.crisis.lede], ["Your goal cannot arrive on time", "There is nothing left for it."]);
+  assert.equal(said.two.lede, "With the amounts below, 1 arrives on time, 1 arrives late and 2 get nothing.");
+  assert.match(said.past1.title, /^Japan trip's date has passed$/);
+  assert.match(said.past1.lede, /^\$6,800 is still to go for it: give it a new date on Goals, or lower its amount if less is needed\. For the other 3 goals, /);
+  assert.equal(said.pastOnly.lede, "$6,800 is still to go for it: give it a new date on Goals, or lower its amount if less is needed.");
+});
+
+test("Goal prioritizer: the invented family, as the reviewer saw it", async () => {
+  const r = await renderPage(url("goals/prioritizer"), familyPlan(T), T);
+  // (uf-f3 fix P7: the headline is what is true today; the move is the sentence under it, with its one button)
+  assert.equal(h1Of(r.root), "All 4 goals are behind today");
+  assert.equal(lede(r.root), "These amounts get every one there on time.");
+  assert.match(textOf(r.root).replace(/\u200b/g, ""), /\$1,548 Left after every goal/);
+  assert.match(textOf(r.root.all().find((e) => /\bhero\b/.test(e.className || ""))), /on time\. Use these amounts$/);
+  const t = textOf(r.root);
+  assert.match(t, /Emergency fund Must have · needs \$1,189 a month · gets \$400 now behind today · on time with this amount \(6\/30\/2027\)/);
+  assert.match(t, /You can put toward goals/); assert.match(t, /Left after every goal/);
+  assert.ok(!/every dated goal on time/.test(t));
 });
