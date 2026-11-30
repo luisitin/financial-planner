@@ -127,9 +127,15 @@ first fund ›" to Holdings. The sentence says which: "Start with the account yo
 The first view is the answer and its trades. The hero says how many kinds are off target and what moving fixes it, from
 compute's own figures (view.js `answerWords`): "4 kinds of investment are off target. Moving $179,850 fixes it, all in
 accounts where a sale costs no tax." (with sales in taxable accounts: "; $X of the sales are in taxable accounts and may
-be taxed"; with new money: "Your $10,000 of new money helps but is not enough on its own; the full rebalance below moves $X" (the trades are worked out without it, as before) or "... fixes it: nothing has
+be taxed"; with new money: "Your $10,000 of new money helps but is not enough on its own; the trades below move $X" (the trades are worked out without it, as before) or "... fixes it: nothing has
 to be sold"). "The trades" follow right under it as stacked records ("Sell FXAIX $73,250 / Sam's 401(k) · US stocks · no
 tax inside this account"; a buy "pick a fund of this kind"), with no pill repeating the verb. Then three quiet rows: "I
 have new money to invest" (the box, outlined "Show what it buys"; it saves at once and stays open with a green line
 naming the new answer and an Undo), "Try a trade" and "How this is worked out" (where sells come from, and the band).
-No filled button on the answer: nothing on it needs a tap. Test: tests/uf-f3-round2.test.mjs.
+No filled button on the answer: nothing on it needs a tap (the trades are made at the bank or brokerage).
+Fixes after the critics (uf-f3 fix P2, P10): when the new money alone puts the mix back, "The trades" lists what it buys
+("with your new money") and the full rebalance without it is one quiet row, "Without the new money" (it stood under
+"nothing has to be sold" starting with three sales); with some new money the hero says "the trades below move $X" (one
+name for the list). compute's notes come before the trades they qualify, in the page's words (`plainNote`: "kind of
+investment", never "asset class"), and a cash row reads "Keep as cash" ("from what the sales free up"), not "Buy Cash ·
+pick a fund of this kind".

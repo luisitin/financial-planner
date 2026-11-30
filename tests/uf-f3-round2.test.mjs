@@ -4,7 +4,7 @@
 //   Performance (p6-perf-headline): when only some investment accounts have two saved balances, the title names them and
 //     the lede says how much of the whole they hold; when every account counts, the title is the rate alone, as before.
 //   Rebalance (p6-rebalance-first-view): the answer first (how many kinds are off target, what moving fixes it, the tax),
-//     the trades right under it as stacked records, "I have new money to invest" one quiet tap away; no filled button
+//     the trades right under it as stacked records, "New money to invest" one quiet tap away; no filled button
 //     on the answer; its save stays open with a green line naming the new answer and an Undo.
 //   Goal prioritizer (p5-prioritizer-on-time): a one-sentence answer that says what is true today and what the amounts
 //     below do; each row says "behind today" in amber when the goal gets less than it needs now, and "on time with this
@@ -106,11 +106,13 @@ test("Rebalance: the answer is true to compute and the trades come right under i
       assert.ok(said.startsWith(d.flaggedCount === 1 ? "One kind of investment is off target." : `${d.flaggedCount} kinds of investment are off target.`), name);
       if (!d.newMoneyEnough) assert.ok(said.includes(money(d.sells.reduce((s, t) => s + t.amount, 0))), name);
       assert.equal(/may be taxed/.test(said), d.taxableSells > 0 && !d.newMoneyEnough, name);
-      // the card right after the hero is the trades, one record per sell and buy, no pill repeating the verb
-      const cards = r.root.children;
+      // the card right after the hero (and the notes that qualify it, uf-f3 fix P10) is the trades, one record per sell and
+      // buy, no pill repeating the verb; with enough new money, what it buys (fix P2)
+      const cards = r.root.children.filter((c) => !/\bnotice\b/.test(c.className || ""));
       assert.match(textOf(cards[1]), /^The trades/, name);
-      assert.equal(cards[1].all().filter((e) => e.tagName === "LI").length, d.trades.length || 0, name);
+      assert.equal(cards[1].all().filter((e) => e.tagName === "LI").length, d.newMoneyEnough ? d.newMoneyBuys.length : d.trades.length || 0, name);
       assert.equal(cards[1].all().filter((e) => /\bpill\b/.test(e.className || "")).length, 0, name);
+      assert.doesNotMatch(textOf(r.root), /asset class|Buy Cash/, name);
     }
     const fold = r.root.all().find((e) => e.tagName === "DETAILS" && e.dataset?.part === "money");
     assert.ok(fold && !fold.open, `${name}: new money is one quiet tap away`);
@@ -121,8 +123,11 @@ test("Rebalance: the answer is true to compute and the trades come right under i
 test("Rebalance: the invented investor household, as the reviewer saw it; new money saved, said and undone", async () => {
   const P = await live("investments/rebalance", investmentsPlan());
   assert.equal(lede(P.root), "4 kinds of investment are off target. Moving $179,850 fixes it, all in accounts where a sale costs no tax.");
-  assert.match(textOf(P.root.children[1]), /^The trades Sell FXAIX \$73,250 Sam's 401\(k\) · US stocks · no tax inside this account/);
-  assert.match(textOf(P.root.children[1]), /Buy Bonds \$106,600 Lee's IRA · pick a fund of this kind/);
+  // (uf-f3 fix P10: what is left out is said before the trades, in plain words; cash is kept, not bought)
+  assert.match(textOf(P.root.children[1]), /^\$90,000 of holdings have no kind of investment picked yet and are left out; pick one for each on Holdings\./);
+  assert.match(textOf(P.root.children[2]), /^The trades Sell FXAIX \$73,250 Sam's 401\(k\) · US stocks · no tax inside this account/);
+  assert.match(textOf(P.root.children[2]), /Buy Bonds \$106,600 Lee's IRA · pick a fund of this kind/);
+  assert.match(textOf(P.root.children[2]), /Keep as cash \$[\d,]+ Sam's 401\(k\) · from what the sales free up/);
   assert.deepEqual(P.root.all().filter((e) => e.tagName === "DETAILS").map((e) => e.dataset.part), ["money", "trade", "how"]);
   assert.equal(P.filled().length, 0, "no filled button on the answer");
   // the box saves at once, its part stays open with the new answer in green and an Undo
@@ -135,7 +140,7 @@ test("Rebalance: the invented investor household, as the reviewer saw it; new mo
   assert.equal(P.plan.investments.newMoney, 10000);
   const d = rebOf(P.plan, { today: T });
   assert.equal(lede(P.root), answerWords(d, money));
-  assert.match(lede(P.root), /^4 kinds of investment are off target\. Your \$10,000 of new money helps but is not enough on its own; the full rebalance below moves \$179,850, all in accounts where a sale costs no tax\.$/);
+  assert.match(lede(P.root), /^4 kinds of investment are off target\. Your \$10,000 of new money helps but is not enough on its own; the trades below move \$179,850, all in accounts where a sale costs no tax\.$/);
   assert.ok(P.part("money").open, "the saved part stays open");
   const green = P.part("money").all().find((e) => /\bok\b/.test(e.className || "") && /Saved\./.test(textOf(e)));
   assert.ok(green && textOf(green).includes(answerWords(d, money)), "the green line names the new answer");
@@ -143,6 +148,22 @@ test("Rebalance: the invented investor household, as the reviewer saw it; new mo
   undo.dispatch("click");
   P.draw();
   assert.equal(P.plan.investments.newMoney ?? 0, 0, "Undo puts it back");
+});
+
+test("Rebalance: with enough new money, the trades are what it buys and nothing is sold on the first view (uf-f3 fix P2)", async () => {
+  const plan = migrate(investmentsPlan()); plan.investments = { ...(plan.investments ?? {}), newMoney: 600000 };
+  const d = rebOf(structuredClone(plan), { today: T });
+  assert.ok(d.newMoneyEnough && d.newMoneyBuys.length);
+  const P = await live("investments/rebalance", plan);
+  assert.match(lede(P.root), /nothing has to be sold\.$/);
+  const trades = P.root.children.find((c) => /^The trades/.test(textOf(c)));
+  assert.doesNotMatch(textOf(trades), /\bSell\b/);
+  for (const b of d.newMoneyBuys) assert.ok(textOf(trades).includes(money(b.amount)), b.label);
+  // the full rebalance without the new money is one quiet row, closed
+  const without = P.part("without");
+  assert.ok(without && !without.open);
+  assert.match(textOf(without), /^Without the new money/);
+  assert.deepEqual(P.root.all().filter((e) => e.tagName === "DETAILS").map((e) => e.dataset.part), ["without", "money", "trade", "how"]);   // (the kit orders the rows by kind)
 });
 
 test("Goal prioritizer: the answer and every row are true to compute, for every household", async () => {

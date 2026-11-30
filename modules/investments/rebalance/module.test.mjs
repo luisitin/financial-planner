@@ -253,7 +253,7 @@ async function page(plan, today = T) {
   P.part = (id) => P.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === id);
   P.open = (id) => { const d = P.part(id); d.open = true; d.setAttribute?.("open", ""); d.dispatch("toggle"); return d; };
   P.states = () => P.root.all().filter((e) => e.tagName === "DETAILS" && e.dataset.part).map((e) => [e.dataset.part, e.hasAttribute("open"), e.querySelector(".fold-status")?.textContent ?? ""]);
-  // "Try a trade" alone: the page's other two parts ("I have new money to invest", "How this is worked out") are pinned in
+  // "Try a trade" alone: the page's other two parts ("New money to invest", "How this is worked out") are pinned in
   // tests/uf-f3-round2.test.mjs (uf-f3 item 6)
   P.trade = () => P.states().filter((x) => x[0] === "trade");
   P.textOf = textOf;

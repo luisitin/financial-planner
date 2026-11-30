@@ -55,17 +55,23 @@ export function render(root, ctx) {
   } else root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, d.needed ? (d.newMoneyEnough ? "New money alone puts you back on target" : "Time to rebalance") : "No rebalance needed"),
     ui.h("p", { class: "lede" }, answerWords(d, money))));
+  // what the answer leaves out, said before the trades it qualifies, in plain words (uf-f3 fix P10: it came after them)
+  for (const n of d.notes) root.append(ui.notice("info", plainNote(n)));
   // the answer's trades right under it, as stacked records (p6-rebalance-first-view): inside the band, small sells read as
-  // advice to trade anyway, so none are drawn then
-  if (d.needed && !f) root.append(ui.card("The trades",
-    d.trades.length ? ui.h("ul", { class: "records" }, [...d.sells, ...d.buys].map((t) => ui.h("li", {},
-      ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, t.kind === "sell" ? `Sell ${t.symbol}` : `Buy ${t.label}`), ui.h("span", { class: "rec-value" }, money(t.amount))),
-      ui.h("div", { class: "rec-sub" }, `${t.account}${t.kind === "sell" ? ` · ${t.label}` : " · pick a fund of this kind"}${t.taxNote ? ` · ${t.taxNote}` : ""}`)))) : ui.h("p", { class: "small" }, "Nothing to trade."),
+  // advice to trade anyway, so none are drawn then. When the new money alone fixes it, the trades are what it buys, and the
+  // full rebalance without it is one quiet row (uf-f3 fix P2: "nothing has to be sold" stood over three sales)
+  const enough = d.needed && !f && d.newMoneyEnough && d.newMoneyBuys.length > 0;
+  if (enough) root.append(ui.card("The trades",
+    ui.h("ul", { class: "records" }, d.newMoneyBuys.map((b) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, buyTitle(b.label)), ui.h("span", { class: "rec-value" }, money(b.amount))), ui.h("div", { class: "rec-sub" }, "with your new money"))))));
+  else if (d.needed && !f) root.append(ui.card("The trades", tradeList(ui, d, money),
     d.leftover.length ? ui.h("p", { class: "small" }, `Still to buy somewhere: ${d.leftover.map((l) => `${money(l.amount)} of ${l.label}`).join(", ")}.`) : null,
   ));
-  for (const n of d.notes) root.append(ui.notice("info", n));
   const said = pending; pending = null;
-  root.append(ui.h("div", {}, parts(ctx, moneyPart(ctx, d, said, money), tradePart(ctx), {
+  const without = enough && d.trades.length ? { id: "without", kind: "more", title: "Without the new money", says: `${d.trades.length} trades`, body: () => [
+    ui.h("p", { class: "muted small" }, "The trades that would put you back on target from what you hold now, with no new money."),
+    tradeList(ui, d, money),
+  ] } : null;
+  root.append(ui.h("div", {}, parts(ctx, moneyPart(ctx, d, said, money), without, tradePart(ctx), {
     id: "how", kind: "how",
     body: ui.h("p", { class: "muted small" }, `Sells come first from 401(k)s, IRAs and Roths, where a sale costs nothing, and in taxable accounts from the holdings with the smallest gain. Buys use the cash freed in the same account, so no money has to move between accounts. A kind of investment is off target when it is more than ${Math.round(d.band * 100)} points from its target, or more than a quarter of its target away.`),
   })));
@@ -78,6 +84,21 @@ export function render(root, ctx) {
   ));
 }
 
+/** A buy's title: "Buy Bonds"; cash is kept, not bought (uf-f3 fix P10: "Buy Cash · pick a fund of this kind"). */
+const isCash = (label) => /^cash$/i.test(String(label ?? ""));
+const buyTitle = (label) => (isCash(label) ? "Keep as cash" : `Buy ${label}`);
+/** The full rebalance: the sells, then the buys, as stacked records. */
+function tradeList(ui, d, money) {
+  if (!d.trades.length) return ui.h("p", { class: "small" }, "Nothing to trade.");
+  return ui.h("ul", { class: "records" }, [...d.sells, ...d.buys].map((t) => ui.h("li", {},
+    ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, t.kind === "sell" ? `Sell ${t.symbol}` : buyTitle(t.label)), ui.h("span", { class: "rec-value" }, money(t.amount))),
+    ui.h("div", { class: "rec-sub" }, `${t.account}${t.kind === "sell" ? ` · ${t.label}` : isCash(t.label) ? " · from what the sales free up" : " · pick a fund of this kind"}${t.taxNote ? ` · ${t.taxNote}` : ""}`))));
+}
+/** compute's notes in the page's own words: "kind of investment", never "asset class" (uf-f3 fix P10). */
+export const plainNote = (n) => String(n)
+  .replace(/have no asset class yet and are left out; pick classes on the Holdings page\./, "have no kind of investment picked yet and are left out; pick one for each on Holdings.")
+  .replace(/\basset class(es)?\b/g, (m, es) => (es ? "kinds of investment" : "kind of investment"));
+
 // ---------------------------------------------------------------- the answer (uf-f3 item 6, p6-rebalance-first-view)
 /** The hero's sentence: how many kinds are off target and what fixes it, from compute's own figures. */
 export function answerWords(d, money) {
@@ -86,15 +107,15 @@ export function answerWords(d, money) {
   const sold = d.sells.reduce((s, t) => s + t.amount, 0);
   const tax = d.taxableSells > 0 ? `; ${money(d.taxableSells)} of the sales are in taxable accounts and may be taxed` : ", all in accounts where a sale costs no tax";
   if (d.newMoney > 0 && d.newMoneyEnough) return `${kinds} off target. Putting your ${money(d.newMoney)} of new money into the kinds that are short fixes it: nothing has to be sold.`;
-  if (d.newMoney > 0) return `${kinds} off target. Your ${money(d.newMoney)} of new money helps but is not enough on its own; the full rebalance below moves ${money(sold)}${tax}.`;
+  if (d.newMoney > 0) return `${kinds} off target. Your ${money(d.newMoney)} of new money helps but is not enough on its own; the trades below move ${money(sold)}${tax}.`;
   return `${kinds} off target. Moving ${money(sold)} fixes it${tax}.`;
 }
 
-/** "I have new money to invest": the box and what it buys, one quiet tap away; its save stays open with a green line that
+/** "New money to invest": the box and what it buys, one quiet tap away; its save stays open with a green line that
  *  names the new answer, and an Undo. */
 function moneyPart(ctx, d, said, money) {
   const { ui, store } = ctx;
-  const nm = ui.form([{ key: "newMoney", label: "New money to invest", type: "money", min: 0, help: "cash you are about to put in; leave blank for none" }], { newMoney: d.newMoney || null }, (v) => {
+  const nm = ui.form([{ key: "newMoney", label: "How much", type: "money", min: 0, help: "cash you are about to put in; leave blank for none" }], { newMoney: d.newMoney || null }, (v) => {
     const next = { part: "money" };
     pending = next;
     next.undo = ui.undoable(store, (p) => { p.investments ??= {}; p.investments.newMoney = v.newMoney ?? 0; });
@@ -105,13 +126,13 @@ function moneyPart(ctx, d, said, money) {
   const green = said?.part === "money"
     ? (said.text ? ui.notice("ok", said.text) : ui.notice("ok", `Saved. ${answerWords(d, money)}`, said.undo ? { undo: said.undo, undone: (r) => { pending = { part: "money", text: ui.undoneWords(r, "New money put back as it was.") }; } } : {}))
     : null;
-  return { id: "money", kind: "own", title: "I have new money to invest", says: d.newMoney > 0 ? money(d.newMoney) : "none yet", set: d.newMoney > 0 ? true : 0,
+  return { id: "money", kind: "own", title: "New money to invest", says: d.newMoney > 0 ? money(d.newMoney) : "none yet", set: d.newMoney > 0 ? true : 0,
     open: said?.part === "money" ? true : undefined, holds: ["newMoney"],
     body: [
       green,
       ui.h("p", { class: "muted small" }, "The cheapest rebalance is to buy what is short with money you were going to invest anyway."),
       nm,
-      d.newMoneyBuys.length ? ui.h("ul", { class: "records" }, d.newMoneyBuys.map((b) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `Buy ${b.label}`), ui.h("span", { class: "rec-value" }, money(b.amount)))))) : d.newMoney > 0 ? ui.h("p", { class: "small" }, "Nothing is short; spread it by the target.") : null,
+      d.newMoneyBuys.length ? ui.h("ul", { class: "records" }, d.newMoneyBuys.map((b) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, buyTitle(b.label)), ui.h("span", { class: "rec-value" }, money(b.amount)))))) : d.newMoney > 0 ? ui.h("p", { class: "small" }, "Nothing is short; spread it by the target.") : null,
     ] };
 }
 
