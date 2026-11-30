@@ -42,6 +42,15 @@ test("Subscriptions (10c): the headline is a sentence; no 'typed' pill; found ro
   assert.ok(t.includes("Change Spotify on Expenses"), "names the one typed line");
 });
 
+// ---------------------------------------------------------------- 10e. Sharing costs: the title fits one adult too; every row has a status
+test("Sharing costs (10e): titled 'Sharing costs'; the quiet rows say 'what each keeps' and 'none yet'", async () => {
+  const { default: m } = await import("../modules/cashflow/shared-costs/module.js");
+  assert.equal(m.title, "Sharing costs");
+  const r = await renderPage(url("shared-costs"), emptyPlan(), "2026-11-16");
+  const st = r.root.all().filter((e) => e.tagName === "DETAILS" && e.dataset?.part === "bills").map((d) => textOf(d.querySelector(".fold-status")));
+  assert.deepEqual(st, ["none yet"]);
+});
+
 // ---------------------------------------------------------------- 10d. Irregular expenses: add one here, not on Expenses
 test("Irregular expenses (10d): the empty page holds its own add form (chips for how often); Add it writes one expense and says what it set aside, with Undo", async () => {
   const { costFrom, addedWords, ADD_PERIODS } = await import("../modules/cashflow/sinking-funds/view.js");

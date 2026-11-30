@@ -7,7 +7,7 @@ import { render } from "./view.js";
 export default {
   id: "shared-costs",
   group: "cashflow",
-  title: "Sharing costs as a couple",
+  title: "Sharing costs",
   icon: "💵",
   order: 60,
   version: 1,

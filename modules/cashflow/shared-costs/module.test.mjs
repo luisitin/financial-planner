@@ -281,7 +281,7 @@ test("gap #22, page: the answer, its sentence and three chips; costs, what each 
   assert.match(first, /Splitting by income: Ana puts in \$2,340 a month, Bo \$1,560\. That is 60% and 40%, the same shares as your income\./);
   assert.deepEqual(chips(r.root).map((b) => [textOf(b), b.getAttribute("aria-pressed")]), [["By income", "true"], ["Half each", "false"], ["Our own split", "false"]]);
   assert.deepEqual(partsOf(r.root).map((x) => [x.dataset.part, x.dataset.kind, textOf(x.querySelector(".fold-title")), textOf(x.querySelector(".fold-status")), x.hasAttribute("open")]),
-    [["keeps", "more", "4 more numbers", "", false], ["costs", "own", "Which costs are shared", "all 3 shared", false], ["bills", "own", "Bills split with others", "", false], ["how", "how", "How this is worked out", "5 steps", false]]);
+    [["keeps", "more", "4 more numbers", "what each keeps", false], ["costs", "own", "Which costs are shared", "all 3 shared", false], ["bills", "own", "Bills split with others", "none yet", false], ["how", "how", "How this is worked out", "5 steps", false]]);
   assert.ok(!/Rent|Uncheck|takes home|brings in \$|National Bank/.test(first), "the costs, what each keeps and the working are inside their parts");
   assert.match(first, /More on this How much of your take-home goes to needs, wants and savings\?/);
   assert.equal(filled(r.root).length, 0, "no filled button on the first view: the chips are the action");
@@ -396,7 +396,7 @@ test("gap #22, page: one adult, no costs and no pay say what to do first", async
   const s = await pageOf(one);
   // the page is about bills split with others (a single person with roommates splits bills): its hero, one filled "Add a
   // bill", adding a partner a quiet link, then the one quiet row (w1 fix P1: it used to say the page was not for them)
-  assert.equal(outside(s.root).trim(), "Split a bill with friends or roommates Add each bill you share, and this works out who owes whom. Add a bill Sharing costs with a partner? Add them on People Bills split with others ›");
+  assert.equal(outside(s.root).trim(), "Split a bill with friends or roommates Add each bill you share, and this works out who owes whom. Add a bill Sharing costs with a partner? Add them on People Bills split with others none yet ›");   // every row has a status (ue-e2 item 10)
   assert.deepEqual(partsOf(s.root).map((x) => [x.dataset.part, x.hasAttribute("open")]), [["bills", false]]);
   assert.deepEqual(filled(s.root).map((b) => textOf(b)), ["Add a bill"]);
   assert.equal(s.root.querySelectorAll("a").find((a) => textOf(a) === "Add them on People")?.getAttribute("href"), "#/household/people");
@@ -707,7 +707,7 @@ test("split #17, page: one quiet row, shut; inside, what it is for and the add f
   const a = await drawSplit(youCouple());
   const root = a.draw();
   const part = billsEl(root);
-  assert.deepEqual([textOf(part.querySelector(".fold-title")), textOf(part.querySelector(".fold-status")), part.hasAttribute("open"), part.dataset.kind], ["Bills split with others", "", false, "own"]);
+  assert.deepEqual([textOf(part.querySelector(".fold-title")), textOf(part.querySelector(".fold-status")), part.hasAttribute("open"), part.dataset.kind], ["Bills split with others", "none yet", false, "own"]);
   assert.ok(!/roommates/.test(outside(root)), "what it is for is inside the row");
   const t = textOf(part);
   assert.match(t, /For costs you share with roommates, friends or on a trip: add each bill, and this works out who owes whom\./);

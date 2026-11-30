@@ -1,4 +1,4 @@
-# Sharing costs as a couple  (`cashflow/shared-costs`)
+# Sharing costs  (`cashflow/shared-costs`)
 
 **Status:** usable (gap design #22, built 2026-11-13; bills split with others, gap list next 60 item 17, built 2026-11-16)
 **Purpose:** How two people who share costs split them: by what each takes home, half each or your own split, and what
@@ -292,3 +292,8 @@ the calendar ("2024-02-30" or "2026-13-40" in a hand-edited plan shows no day).
 - More than two adults sharing (roommates, a parent living with you): each adult's share by income.
 - A joint account: what each should move into it each payday.
 - Settling up from the bank files: who paid what this month, matched to the bills here.
+
+## Title and statuses (ue-e2 item 10, p2-shared-costs-title, 2026-11-30)
+The page is titled "Sharing costs" (was "Sharing costs as a couple": one adult saw a couple's title over a page for friends
+and roommates). Every quiet row says what it holds: "4 more numbers / what each keeps", "Bills split with others / none yet"
+(or its open payments). compute.js' not-ready head "Sharing costs as a couple" is a compute output and was left as it is.

@@ -1,4 +1,4 @@
-// modules/cashflow/shared-costs/view.js -- DOM only. Sharing costs as a couple (gap design #22), simple first
+// modules/cashflow/shared-costs/view.js -- DOM only. Sharing costs (titled "Sharing costs as a couple" until ue-e2) (gap design #22), simple first
 // (docs/OPTIONAL.md): the answer (what each puts in a month) and one sentence, three chips for how to split, then one card
 // of quiet rows: which costs are shared (checkboxes, all checked by default), bills split with others (gap list next 60,
 // item 17: roommates, friends, a trip; who owes whom, fewest payments, Mark as settled), what each keeps for themselves,
@@ -152,7 +152,7 @@ export function render(root, ctx) {
   // the figures the part adds to the first view: what each takes home (or brings in) and what is left for each, two a person
   // (each one's part is in the answer already); "4 more numbers" for a couple (integ2 check round 2: it said 2, the people)
   const keepsPart = known && {
-    id: "keeps", kind: "more", n: 2 * d.people.length, noun: "numbers", one: "number",
+    id: "keeps", kind: "more", n: 2 * d.people.length, noun: "numbers", one: "number", says: "what each keeps",   // a status on every row (p2-shared-costs-title)
     body: () => ui.h("ul", { class: "records" }, d.people.map((p, i) => {
       const n = i === 0 ? nA : nB, left = p.keeps;
       const gets = d.basis === "take-home" ? `${NameIn(n)} ${verbFor(n, "takes", "take")} home` : `${NameIn(n)} ${verbFor(n, "brings", "bring")} in`;
@@ -340,7 +340,7 @@ function billsPart(ctx, saved, { intro = true } = {}) {
   };
   return {
     spec: {
-      id: "bills", kind: "own", title: "Bills split with others", says: statusWords(s, name, cash), fix: s.fix,
+      id: "bills", kind: "own", title: "Bills split with others", says: statusWords(s, name, cash) || "none yet", fix: s.fix,
       open: saved?.at === "bills" || undefined, holds: ["what", "amount", "among", "others", "paidBy", "on", "split"], body,
     },
     startAdd,
