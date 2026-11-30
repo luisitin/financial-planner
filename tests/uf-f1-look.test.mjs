@@ -184,3 +184,42 @@ test("item 7: Backups' long intro keeps one sentence and folds the rest in a nam
   assert.equal(typeof ui.intro, "undefined");
   assert.doesNotMatch(css, /\.intro-more/);
 });
+
+// ------------------------------------------------------------------------------------ item 9 (p3-guess-line-under-own-value)
+test("item 9: 'Our guess: ...' is said under an empty box only; the person's own figure keeps the field's own help", () => {
+  const RATE = { value: 0.218, why: "the average rate on cards that charge interest" };
+  const PAY = { value: 120, why: "the month's interest plus 1% of what you owe" };
+  const DEBT = [
+    { key: "rate", label: "Interest rate a year", type: "percent", help: "on the statement; type 22.9 for 22.9%", guess: RATE },
+    { key: "payment", label: "Payment a month", type: "money", guess: PAY },
+  ];
+  const helpOf = (f, k) => boxOf(f, k).closest("label").querySelector(".help");
+  const guessOf = (f, k) => helpOf(f, k).querySelector(".help-guess");
+  // an empty box: our guess's line, then the field's own help
+  const empty = ui.form(DEBT, {}, () => {});
+  assert.equal(helpOf(empty, "rate").textContent, "Our guess: the average rate on cards that charge interest. On the statement; type 22.9 for 22.9%.");
+  assert.equal(guessOf(empty, "rate").hidden, false);
+  assert.equal(helpOf(empty, "payment").hidden, false);
+  // the person's own 23.9: the guess's words are hidden (still in the help), the own help stays
+  const own = ui.form(DEBT, { rate: 0.239, payment: 190 }, () => {});
+  assert.equal(guessOf(own, "rate").hidden, true, "no 'Our guess' under the person's own 23.9");
+  assert.equal(helpOf(own, "rate").hidden, false, "the field's own help still shows");
+  assert.equal(helpOf(own, "rate").textContent, "Our guess: the average rate on cards that charge interest. On the statement; type 22.9 for 22.9%.");
+  assert.equal(helpOf(own, "payment").hidden, true, "a field with no help of its own: the whole line goes");
+  // never while typing (review P7: the line went at the first digit and the boxes under it jumped): typing into an empty
+  // guessed box keeps the guess's line until the form is drawn again
+  const box = boxOf(empty, "rate");
+  box.value = "2"; box.dispatch("input"); box.dispatch("change");
+  assert.equal(guessOf(empty, "rate").hidden, false, "typing: nothing under the box moves");
+  const pay = boxOf(own, "payment");
+  pay.value = ""; pay.dispatch("input"); pay.dispatch("change");
+  assert.equal(helpOf(own, "payment").hidden, true, "emptied while typing: nothing moves either");
+  // a guess set after the form is drawn (setGuess) follows the same rule
+  const later = ui.form([{ key: "payment", label: "Payment a month", type: "money", help: "the minimum the lender asks for" }], { payment: 150 }, () => {});
+  assert.equal(ui.setGuess(later, "payment", PAY), true);
+  assert.equal(guessOf(later, "payment").hidden, true);
+  assert.equal(helpOf(later, "payment").hidden, false);
+  boxOf(later, "payment").value = "";
+  assert.equal(ui.setGuess(later, "payment", PAY), true);
+  assert.equal(guessOf(later, "payment").hidden, false, "setGuess on an empty box says the guess");
+});

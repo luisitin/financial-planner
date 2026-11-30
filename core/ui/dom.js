@@ -210,6 +210,27 @@ const asSentence = (t) => { const x = String(t ?? "").trim(); return x ? `${x[0]
 /** The help under a box: our guess's line first, then the field's own help as a new sentence. */
 const helpWith = (fd, g) => (g ? [guessLine(g, { zeroOk: fd.zeroOk }), asSentence(fd.help)].filter(Boolean).join(" ") : fd.help);
 /**
+ * Our guess's line is for an empty box only (uf f1, p3-guess-line-under-own-value: under the person's own 23.9 it still said
+ * "Our guess: the average rate on cards..."). The help is drawn as <span class="help-guess">Our guess: ...</span> and the
+ * field's own help after it; while the box holds something the guess's words are hidden (the whole line when the field has
+ * no help of its own). Decided when the form is drawn (and by setGuess, and at the form's reset), never while typing.
+ * Every word stays in the help, hidden or not.
+ */
+const GUESS_OWN = new WeakMap();   // a help line -> whether it holds the field's own words after the guess's
+function fillGuessHelp(help, fd, g) {
+  const own = asSentence(fd.help);
+  help.textContent = "";
+  help.append(h("span", { class: "help-guess" }, guessLine(g, { zeroOk: fd.zeroOk })), own ? ` ${own}` : "");
+  GUESS_OWN.set(help, !!own);
+}
+function guessSay(x) {
+  const help = x.help, gs = help?.querySelector?.(".help-guess");
+  if (!gs) return;
+  const filled = String(x.input.value ?? "").trim() !== "";
+  gs.hidden = filled;
+  help.hidden = filled && !GUESS_OWN.get(help);
+}
+/**
  * What a form's boxes say, read the way ui.form reads them (pure: the tests read it without a page). raw: { [key]: the
  * box's text, or a tick box's true/false }; guess: { [key]: Estimate | null } (the guesses the boxes show now).
  * -> { values, meta: { guessed: Set<key>, guess: { [key]: Estimate } } }. A blank box that shows our guess reads null
@@ -258,7 +279,8 @@ export function setGuess(f, key, est) {
   const text = helpWith(x.fd, g) ?? "";
   let help = x.help;
   if (!help && text) { help = h("small", { class: "help" }); x.lab.append(help); x.help = help; }
-  if (help) { help.textContent = text; help.hidden = !text; }
+  if (help) { if (g) fillGuessHelp(help, x.fd, g); else help.textContent = text; help.hidden = !text; }
+  guessSay(x);
   return true;
 }
 export function select(options, value, attrs = {}) {
@@ -357,7 +379,17 @@ export function form(fields, values = {}, onSubmit, opts = {}) {
     if (fd.type === "checkbox") lab.classList?.add("field-tick");
     // an example ("for example, rent") is for a box that opens empty: decided when the form is drawn, never while typing
     if (!g && isExample(fd.help) && fd.type !== "checkbox" && fd.type !== "select") exampleHint(c, lab, f);
-    if (GUESSABLE.has(fd.type)) rec.fields[fd.key] = { fd, input: c, lab, help: lab.querySelector?.(".help") ?? null };
+    if (GUESSABLE.has(fd.type)) {
+      const x = { fd, input: c, lab, help: lab.querySelector?.(".help") ?? null };
+      rec.fields[fd.key] = x;
+      // our guess's words under a box that opens empty only; the box's own figure keeps its own help (guessSay). Decided when
+      // the form is drawn and at its reset, never per keystroke: a line that went at the first digit moved every box under it
+      // up under the thumb (uf f1 review, P7)
+      if (g && x.help) fillGuessHelp(x.help, fd, g);
+      const say = () => guessSay(x);
+      say();
+      f.addEventListener?.("reset", () => setTimeout(say, 0));
+    }
     // a box that must be filled in, or that shows our guess, is never folded away
     if (fd.more && !fd.required && !g) extra.push({ fd, lab }); else f.append(lab);
   }

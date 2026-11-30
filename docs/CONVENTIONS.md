@@ -151,6 +151,10 @@ What every page gets from the kit's classes, so a page adds no look of its own f
   sentence in the card as it was drawn and puts the rest in a part (`part()` of core/ui/more.js, kind "item") titled after
   what it holds ("More about these copies"), the words at their old size, shut on each visit. An
   intro of two or three lines stays whole: a fold would save less than its own 44 px row (the Change log). Backups does this.
+- **"Our guess" is for an empty box.** A `ui.form` box with a `guess` draws its help as `<span class="help-guess">Our guess:
+  ...</span>` and then the field's own help; when the form is drawn (or `setGuess` runs) with the person's own figure in the
+  box, the guess's words are hidden (the whole line when the field has no help of its own). It is decided then and at the
+  form's reset, never while typing, so nothing under the box moves under the thumb.
 
 ## The ctx object
 | field | what |
