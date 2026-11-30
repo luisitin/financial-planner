@@ -200,3 +200,10 @@ own folds (the page topics, Advanced) that the owner reviewed.
 
 ## Remove with Undo (usability batch ue, track e1, 2026-11-26)
 p13-erase-copy: "Erase the copy on this device" became "Erase my plan from this phone" ("Erase the pretend plan" in the sandbox), moved out of the row beside Download into a quiet row "Start over" at the end of Your data, whose line says "Download a copy first: it cannot be brought back." (in the sandbox: "This erases only the pretend plan.", which says what goes before it reassures: e1-G3) (or "this phone only" with a computer). Its question stays, in plain words: "Erase your plan from this phone? Everything you typed here is deleted and cannot be brought back. Download a copy first if you may want it." Restoring from a file keeps its question too: "Replace your plan with the copy in plan-2026-11-01.json? Everything in your plan now (...) is replaced by what is in that file. You can undo it right after, on this page."
+
+## Where the plan is kept (p13-where-kept, usability batch ui, track i1, 2026-11-30)
+Your data's quiet line under Download a copy and Restore from a copy says the sentence Help and Backups say
+(`modules/system/help/where.js`), then "Restoring replaces this plan with the file." ("Keep a copy anywhere." went: Download a
+copy says it). The folded PC connection ends with the same sentence (it said "Your plan is saved in this browser only." / "...
+on the PC.") and opens with "Once connected, your plan is saved on your PC, ..." (it said so before anything was connected).
+No button renamed or moved. Tests: `tests/ui-i1-where-kept.test.mjs`.

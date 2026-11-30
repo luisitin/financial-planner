@@ -11,6 +11,7 @@ import { forgetWriter } from "../../transactions/ledger/writer.js";
 import { planShapeProblem } from "./compute.js";
 import { emptyPlan } from "../../../core/schema/migrate.js";
 import { aiHealth, healthWord, healthWords } from "../../ai/health.js";
+import { whereKept } from "../help/where.js";
 
 // Plain names for the plan's list sections, shown in "Your data".
 const SECTION_NAMES = {
@@ -108,7 +109,9 @@ export function render(root, ctx) {
       ui.button("Restore from a copy", () => fileIn.click(), { class: "secondary" }),
     ),
     fileIn, dataOut,
-    ui.h("p", { class: "small muted", style: { marginTop: "10px" } }, "Keep a copy anywhere. Restoring replaces this plan with the file."),
+    // where the plan is kept: the sentence Help and Backups say too (help/where.js, p13-where-kept), in place of "Keep a copy
+    // anywhere." (Download a copy says that); the computer's only while it keeps the plan (store.backend() "server")
+    ui.h("p", { class: "small muted", style: { marginTop: "10px" } }, `${whereKept(store.backend() === "server")} Restoring replaces this plan with the file.`),
     // erasing is the one thing here an Undo cannot put back: it sits apart from Download, last, under its own small heading; its
     // words say which plan goes and from where, and the question before it says what is lost (p13-erase-copy). Not folded:
     // one line and one button are less than a fold is worth (first-view rule S7)
@@ -174,7 +177,7 @@ export function render(root, ctx) {
   const pcFold = ui.h("details", { class: "card fold fold-card" },
     ui.h("summary", {}, ui.h("h2", {}, "PC connection"), ui.h("span", { class: "fold-status" }, onPc ? "Connected" : "Not connected"), ui.h("span", { class: "fold-chev", "aria-hidden": "true" }, "›")),
     ui.h("div", { class: "fold-body" },
-      ui.muted("Your plan is saved on your PC, which also does the heavy math. If you opened this page from the PC's own address, leave the address blank."),
+      ui.muted("Once connected, your plan is saved on your PC, which also does the heavy math. If you opened this page from the PC's own address, leave the address blank."),
       ui.form([
         { key: "serverUrl", label: "PC address", type: "text", placeholder: "http://192.168.1.50:8787", help: "blank = where this page came from" },
         { key: "token", label: "Access token", type: "text", help: "only if you set one up on the PC" },
@@ -186,7 +189,7 @@ export function render(root, ctx) {
         else serverOut.say("error", `Could not reach the PC at ${api.base() || "this address"}. Check the PC is on, the app is running on it, and the phone is on the same Wi-Fi.`, false);
       }, { class: "secondary" })),
       serverOut,
-      ui.muted(onPc ? "Your plan is saved on the PC." : "Your plan is saved in this browser only."),
+      ui.muted(whereKept(onPc)),   // the same sentence as Your data, Help and Backups (help/where.js)
     ));
   root.append(pcFold);
 

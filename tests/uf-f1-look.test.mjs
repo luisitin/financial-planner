@@ -173,7 +173,9 @@ test("item 7: Backups' long intro keeps one sentence and folds the rest in a nam
   const src = fs.readFileSync(new URL("../modules/system/backups/view.js", import.meta.url), "utf8");
   // the kit's part (44 px row, a title that says what it holds, remembered on the phone), not a bare "More" of its own
   assert.match(src, /import \{ part \} from "\.\.\/\.\.\/\.\.\/core\/ui\/more\.js";/);
-  assert.match(src, /ui\.h\("p", \{ class: "lede" \}, "Every time your plan changes, your computer first keeps a copy of how it was\."\),/);
+  // the lede now says where the plan is kept first (help/where.js, p13-where-kept), then this sentence while the computer keeps it
+  assert.match(src, /const COPIES = "Every time your plan changes, your computer first keeps a copy of how it was\.";/);
+  assert.match(src, /ui\.h\("p", \{ class: "lede" \}, `\$\{whereKept\(pcKeeps\)\} \$\{pcKeeps \? COPIES : COPIES_LATER\}`\),/);
   assert.match(src, /part\(ctx, \{ id: "about", kind: "item", title: "More about these copies", body: \[ui\.h\("p", \{ class: "lede" \}, "The newest are at the top/);
   // the card stays the plain one it was (the tinted hero drew the first sentence larger and grey: review P3)
   assert.match(src, /ui\.h\("section", \{ class: "card" \}, ui\.h\("h1", \{\}, "Earlier copies of your plan"\)/);

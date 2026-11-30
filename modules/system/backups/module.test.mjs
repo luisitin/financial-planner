@@ -111,7 +111,8 @@ test("S11: the intro's one sentence, the rest in one part \"More about these cop
   const card = page.all().find((e) => e.tagName === "SECTION" && wordsOf(e).includes("Earlier copies of your plan"));
   assert.ok(card, "the intro card");
   const lede = card.all().find((e) => e.tagName === "P" && e.classList.contains("lede"));
-  assert.equal(lede.textContent, "Every time your plan changes, your computer first keeps a copy of how it was.");
+  // where the plan is kept comes first (help/where.js, p13-where-kept); no computer here, so the copies sentence says when they are made
+  assert.equal(lede.textContent, "This device keeps your plan. Earlier copies are kept only by your own computer, while this device is connected to it.");
   const parts = card.all().filter((e) => e.tagName === "DETAILS");
   assert.equal(parts.length, 1, "one part");
   assert.equal(parts[0].querySelector(".fold-title").textContent, "More about these copies", "it says what it holds");

@@ -56,7 +56,9 @@ const ALL = (await plans()).map((x) => ({ ...x, plan: migrate(structuredClone(x.
 const { d1WordsBack } = await import("./ud-d1-words-back.mjs");
 // (ue/e2: the page title "Sharing costs" read back too, tests/ue-e2-words-back.mjs)
 const { e2WordsBack } = await import("./ue-e2-words-back.mjs");
-const same = (v) => JSON.stringify(e2WordsBack(d1WordsBack(v ?? null)));
+// (ui/i1: Help's "Where is my plan kept?" answer read back too, tests/ui-i1-words-back.mjs)
+const { i1WordsBack } = await import("./ui-i1-words-back.mjs");
+const same = (v) => JSON.stringify(i1WordsBack(e2WordsBack(d1WordsBack(v ?? null))));
 const digest = (v) => crypto.createHash("sha256").update(same(v)).digest("base64url").slice(0, 22);
 const run = (fn) => { try { return fn(); } catch (e) { return { threw: e.message }; } };
 const MANIFESTS = MODS.map((m) => ({ group: m.group, id: m.id, title: m.title, purpose: m.purpose, status: m.status, placeholder: m.placeholder, order: m.order, aliases: m.aliases, enabled: true }));

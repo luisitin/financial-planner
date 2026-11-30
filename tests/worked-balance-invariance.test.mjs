@@ -55,6 +55,8 @@ const { d1WordsBack } = await import("./ud-d1-words-back.mjs");
 const { typeNamesBack, accountsBack } = await import("./ue-e3-words-back.mjs");
 // ug/g1 (2026-11-26): Import opens on its own first step for a plan with no account a bank file can belong to; put back
 const { importPageBack } = await import("./ug-g1-words-back.mjs");
+// ui/i1 (2026-11-30): Help's "Where is my plan kept?" answer starts with the shared sentence (p13-where-kept); put back before the digest
+const { i1WordsBack } = await import("./ui-i1-words-back.mjs");
 const run = (fn) => { try { return fn(); } catch (e) { return { threw: e.message }; } };
 const arun = async (fn) => { try { return await fn(); } catch (e) { return { threw: e.message }; } };
 
@@ -117,7 +119,7 @@ test("with none of them, every reader of accounts, the four pages and the writer
     // (ud/d3, 2026-11-26: the check-in's, the Life timeline's and Needs attention's words changed on purpose; put back)
     // (usability batch uf, track f3: Forecast counts a bank charge a typed line holds once, as Bills does; `pairing: false` keeps
     // the count these digests were written with, and tests/uf-f3-forecast.test.mjs pins the new one)
-    for (const [key, fn] of READERS) row[key] = digest(d1WordsBack(udWordsBack(key, run(() => fn(structuredClone(plan), { today: T, ...(key === "cashflow/forecast" ? { pairing: false } : {}) })), T)));
+    for (const [key, fn] of READERS) row[key] = digest(i1WordsBack(d1WordsBack(udWordsBack(key, run(() => fn(structuredClone(plan), { today: T, ...(key === "cashflow/forecast" ? { pairing: false } : {}) })), T))));
     row["page net-worth"] = digest(await arun(async () => (await renderPage(page("balance/net-worth"), plan, T, { computeOf: CO })).text()));
     row["page net-worth add"] = digest(await arun(async () => { const r = await renderPage(page("balance/net-worth"), plan, T, { computeOf: CO, route: { rest: [], query: { add: "checking" } } }); withoutNew(r.root); return r.text(); }));
     row["page update"] = digest(typeNamesBack(await arun(async () => (await renderPage(page("balance/update"), plan, T, { computeOf: CO })).text())));

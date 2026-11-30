@@ -85,3 +85,12 @@ records never breaks it; every section of a plan has a plain name; what counts a
 The intro card shows its first sentence; the rest of the intro waits in one quiet part, "More about these copies"
 (`part()` of core/ui/more.js, kind "item": a 44 px row that names what it holds), drawn at the size the
 intro had. No words were dropped (p13-hero-size: the intro ran seven lines on a phone, nine at 320 px).
+
+## Where the plan is kept (p13-where-kept, usability batch ui, track i1, 2026-11-30)
+The intro starts with the sentence Help and Settings say (`modules/system/help/where.js`), then what these copies are:
+"Your own computer keeps your plan; this device keeps a copy. Every time your plan changes, your computer first keeps a copy of
+how it was." while the computer keeps the plan; "This device keeps your plan. Earlier copies are kept only by your own
+computer, while this device is connected to it." otherwise, by the same test as Help and Settings (`store.backend()`; in the sandbox the plan on screen is the pretend one,
+kept in this browser, and the sandbox notice says the copies listed are the real plan's). The "Not connected" card no longer repeats where the plan is: "This device is not
+connected to your computer right now, so there are no copies to show. Tap Open Settings and look under PC connection."
+Tests: `tests/ui-i1-where-kept.test.mjs`.

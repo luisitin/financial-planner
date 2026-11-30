@@ -2,6 +2,7 @@
 // done, a search over every page, every page by section with what it is for, and the common questions.
 import { compute, directory, tryAnswer } from "./compute.js";
 import { demoHref } from "../../../core/demo/names.js";
+import { whereKept, whereAnswer } from "./where.js";
 
 const STYLE = `
 .hp-root .hp-steps { list-style: none; margin: 0; padding: 0; }
@@ -37,7 +38,7 @@ export function render(page, ctx) {
   const link = (g, id) => `#/${g}/${id}`;
 
   root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "How this app works"),
-    ui.h("p", { class: "lede" }, "Your whole financial plan in one place, kept on your own computer. Each page answers one question from what you have typed in, and pages share what they know: add an account once and every page that needs it uses it."),
+    ui.h("p", { class: "lede" }, `Your whole financial plan in one place. ${whereKept(ctx.live?.pc)} Each page answers one question from what you have typed in, and pages share what they know: add an account once and every page that needs it uses it.`),
     ui.h("p", { class: "muted small" }, "Numbers come from formulas, never from the AI. Changes save when you press a button; a green line confirms each one.")));
 
   // first steps
@@ -70,10 +71,10 @@ export function render(page, ctx) {
   draw();
 
   // questions
-  // The household's view (core/view.js): no "coming soon" answer, no AI helper answer unless it answers, and no PC
-  // while there is none: where the plan is kept is then this device.
-  const faq = ctx.view.build ? d.faq : d.faq.filter((f) => !/Coming soon/.test(f.q) && (ctx.live.ai || !/AI helper/.test(f.q)))
-    .map((f) => (!ctx.live.pc && /^Where is my plan kept/.test(f.q) ? { q: f.q, a: "On this device, in this browser. Nothing is sent to a company and there is no account to sign up for. Settings has a \"Download a copy\" button if you want a copy somewhere else." } : f));
+  // The household's view (core/view.js): no "coming soon" answer, no AI helper answer unless it answers. Where the plan is kept
+  // is said as it is for this device in both views (where.js, the sentence Backups and Settings say too: p13-where-kept).
+  const faq = (ctx.view.build ? d.faq : d.faq.filter((f) => !/Coming soon/.test(f.q) && (ctx.live.ai || !/AI helper/.test(f.q))))
+    .map((f) => (/^Where is my plan kept/.test(f.q) ? { ...f, a: whereAnswer(!!ctx.live.pc) } : f));
   // "Can I try it without my numbers?": the answer's words follow what is on screen (a pretend family, or the person's
   // plan), and the three pretend families sit under it as plain links. Each opens the app again with the sandbox in the
   // address (core/demo/names.js demoHref), so the plan on this page is never touched by it.

@@ -56,3 +56,15 @@ pretend families are kept apart from the plan, their sources and the date formul
 No money formula. The question is one word shorter than the one it replaces, so the first view's count does not rise.
 Tests: `module.test.mjs` (both sentence cases, the three choices), `tests/demo.test.mjs` (everything else).
 
+
+## Where the plan is kept (p13-where-kept, usability batch ui, track i1, 2026-11-30)
+One sentence says where the plan is kept, in `where.js` (pure), and Help, Backups and Settings all say it from there:
+"This device keeps your plan." while no computer keeps it (`ctx.live.pc` false: the web address on a phone, or the computer
+not answering), "Your own computer keeps your plan; this device keeps a copy." while one does (the computer's plan file;
+every change is also kept in this browser as a working copy, core/store.js). The first card reads "Your whole financial plan
+in one place. <sentence> Each page answers ..." (it said "kept on your own computer" on every device). "Where is my plan
+kept?" starts with the sentence (`whereAnswer(pc)`), in the build view too: with no computer "It is kept in this browser
+only, so another browser or phone does not see it." and the Download a copy line; with one, "Phones and laptops at home open
+that same plan through your computer." Never "a second copy" on a device the computer does not keep the plan for: a computer
+running the app on its own keeps a different plan. Five words with no computer, because Settings' empty first view is at its
+allowed count. Tests: `tests/ui-i1-where-kept.test.mjs`.

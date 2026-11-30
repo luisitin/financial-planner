@@ -3,6 +3,7 @@
 // view passes in), a search over them, and the questions people ask most.
 import { matchRank } from "../../../core/search.js";
 import { DEMOS } from "../../../core/demo/names.js";
+import { whereAnswer } from "./where.js";
 
 /** The first steps, in order, with how to tell each is done. */
 export function startSteps(plan) {
@@ -63,7 +64,9 @@ export function tryAnswer(on = null) {
 
 /** The questions people ask most, in plain words. */
 export const FAQ = [
-  { q: "Where is my plan kept?", a: "In one file on the computer that runs the app. Phones and laptops at home open that same plan through it. Nothing is sent to a company; there is no account to sign up for." },
+  // where.js holds the words (one sentence shared with Backups and Settings, p13-where-kept); this is the computer's answer, and
+  // the view asks whereAnswer() with what it knows (ctx.live.pc)
+  { q: "Where is my plan kept?", a: whereAnswer(true) },
   { q: "How are the numbers worked out?", a: "By formulas written into each page, from published tax tables, Social Security's rules and the figures you type. Each page's notes say which formula and where it comes from.", link: { key: "system/methods", label: "How we work out the answers" } },
   // simple first, and everything one tap away (docs/OPTIONAL.md; the Settings card of opt C7): two plain sentences, and only
   // what is true on every page ("most" forms: two still draw their own "More details (optional)", settings/show.js)

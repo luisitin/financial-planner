@@ -4,6 +4,7 @@
 // Each visit asks the PC afresh (the shell runs the cleanup this returns before every redraw and every new page).
 import { listOf, diffCopy, asPlan, sizeOf, changeWords } from "./compute.js";
 import { part } from "../../../core/ui/more.js";
+import { whereKept } from "../help/where.js";
 
 let pending = null;     // { kind, text } shown on the next render
 let names = null;       // the server's list (null = not asked yet)
@@ -13,6 +14,9 @@ let copies = {};        // name -> the backup's plan, { loading: true } or { err
 let showAll = false;
 let restoring = null;   // { before (the newest copy's name then), tries, at (the restored copy's time, in words) }
 const FIRST = 10;       // backups shown before "Show all"
+// what these copies are, after where.js's sentence: while the computer keeps the plan, and while this device keeps it alone
+const COPIES = "Every time your plan changes, your computer first keeps a copy of how it was.";
+const COPIES_LATER = "Earlier copies are kept only by your own computer, while this device is connected to it.";
 const POLL = 600;       // ms between looks for the copy a restore makes
 const TRIES = 8;        // looks before giving up on it
 
@@ -45,17 +49,22 @@ function draw(page, ctx) {
   const short = (iso) => new Date(iso).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
   const at = (iso) => (listOf(names).filter((b) => short(b.when) === short(iso)).length > 1 ? new Date(iso).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "medium" }) : short(iso));
 
-  // the intro: one sentence, the rest one quiet tap away in a part (uf f1, p13-hero-size: it ran seven lines on a phone; the
-  // folded words keep the lede's size; kind "item": a named row, never a bare "More")
+  // the intro: where the plan is kept (help/where.js, the sentence Help and Settings say too: p13-where-kept), then what these
+  // copies are in one sentence, the rest one quiet tap away in a part (uf f1, p13-hero-size: it ran seven lines on a phone; the
+  // folded words keep the lede's size; kind "item": a named row, never a bare "More"). The copies sentence says "your computer
+  // first keeps" only while the computer keeps the plan; otherwise when it would.
+  // (the same test as Help and Settings: in the sandbox the plan on screen is the pretend one, kept in this browser, and the
+  // sandbox notice says the copies listed are the real plan's)
+  const pcKeeps = store.backend() === "server";
   root.append(ui.h("section", { class: "card" }, ui.h("h1", {}, "Earlier copies of your plan"),
-    ui.h("p", { class: "lede" }, "Every time your plan changes, your computer first keeps a copy of how it was."),
+    ui.h("p", { class: "lede" }, `${whereKept(pcKeeps)} ${pcKeeps ? COPIES : COPIES_LATER}`),
     part(ctx, { id: "about", kind: "item", title: "More about these copies", body: [ui.h("p", { class: "lede" }, "The newest are at the top, and only the most recent ones are kept. If something went wrong, open a copy, see what changed since, and put it back. To keep a copy for good, use Download a copy in Settings.")] }),
     sandbox ? ui.notice("warn", "You are in the sandbox (a pretend plan). The copies listed are your real plan's; putting one back changes only the pretend plan.") : null));
 
   // the sandbox keeps its pretend plan in this browser, so the store is "local" there; the PC may still answer.
   // No PC address at all (the phone link, nothing typed on Settings): there is nobody to ask, in the sandbox too
   if ((store.backend() !== "server" && !sandbox) || !api.base()) {
-    root.append(ui.card("Not connected to your computer", ui.h("p", { class: "muted" }, "Your computer keeps these copies, but this device is not connected to your computer right now, so your plan is only saved here. Tap Open Settings and look under PC connection."),
+    root.append(ui.card("Not connected to your computer", ui.h("p", { class: "muted" }, "This device is not connected to your computer right now, so there are no copies to show. Tap Open Settings and look under PC connection."),
       ui.row(ui.h("a", { class: "btn", href: "#/system/settings" }, "Open Settings"))));
     return;
   }
