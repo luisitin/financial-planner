@@ -24,7 +24,8 @@ export function startSteps(plan) {
 
 /**
  * The page directory: sections in sidebar order, each page with its title, what it is for and whether it is
- * ready. `manifests`: [{ group, id, title, purpose, status, placeholder, enabled }]; `groups`: [{ id, title, icon }].
+ * ready. `manifests`: [{ group, id, title, purpose, status, placeholder, enabled }]; `groups`: [{ id, title, icon, also? }]
+ * (`also`: pages of another topic listed first in this one too, as the menu lists them; core/groups.js).
  * With a query, only matching pages, best first, in one list.
  */
 export function directory(manifests, groups, query = "") {
@@ -36,8 +37,11 @@ export function directory(manifests, groups, query = "") {
     return { query: q, results: list.map((m) => ({ m, r: matchRank(m, title(m.group), q) })).filter((x) => x.r >= 0).sort((a, b) => a.r - b.r || a.m.title.localeCompare(b.m.title)).map((x) => entry(x.m)), sections: [] };
   }
   const sections = groups.map((g) => {
-    const pages = list.filter((m) => m.group === g.id).sort((a, b) => (a.order ?? 999) - (b.order ?? 999) || a.title.localeCompare(b.title)).map(entry);
-    return { id: g.id, title: g.title, icon: g.icon, pages, ready: pages.filter((p) => p.ready).length };
+    // a page another topic also lists first (core/groups.js `also`: Debts under Debt, b2-P14), as the menu does
+    const also = (g.also ?? []).map((k) => list.find((m) => `${m.group}/${m.id}` === k && m.group !== g.id)).filter(Boolean).map(entry);
+    const pages = [...also, ...list.filter((m) => m.group === g.id).sort((a, b) => (a.order ?? 999) - (b.order ?? 999) || a.title.localeCompare(b.title)).map(entry)];
+    // (`also`: how many of `pages` are another topic's, so the section's count is its own pages: "8 pages", d1-P8)
+    return { id: g.id, title: g.title, icon: g.icon, pages, ready: pages.filter((p) => p.ready).length, ...(also.length ? { also: also.length, alsoReady: also.filter((p) => p.ready).length } : {}) };
   }).filter((s) => s.pages.length);
   return { query: "", results: [], sections };
 }

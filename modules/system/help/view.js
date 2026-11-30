@@ -59,7 +59,7 @@ export function render(page, ctx) {
       return;
     }
     for (const s of dir.sections) results.append(ui.h("details", { class: "card fold fold-card" },
-      ui.h("summary", {}, ui.h("h2", {}, `${s.icon} ${s.title}`), ui.h("span", { class: "fold-status" }, s.ready === s.pages.length ? `${s.pages.length} page${s.pages.length === 1 ? "" : "s"}` : `${s.ready} of ${s.pages.length} ready`), ui.h("span", { class: "fold-chev" }, "›")),
+      ui.h("summary", {}, ui.h("h2", {}, `${s.icon} ${s.title}`), ui.h("span", { class: "fold-status" }, ((n, r) => (r === n ? `${n} page${n === 1 ? "" : "s"}` : `${r} of ${n} ready`))(s.pages.length - (s.also ?? 0), s.ready - (s.alsoReady ?? 0))), ui.h("span", { class: "fold-chev" }, "›")),
       ui.h("ul", { class: "hp-pages" }, s.pages.map(entry))));
   };
   function entry(p) {

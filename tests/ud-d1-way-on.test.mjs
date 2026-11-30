@@ -199,3 +199,28 @@ test("d1-P7: Debts says a moved payment guess in one sentence; the shell says no
   const view = fs.readFileSync(new URL("../modules/balance/liabilities/view.js", import.meta.url), "utf8");
   assert.match(view, /payMoved = [^;]*!fmt\.hidden\?\.\(\)/);
 });
+
+// ---------------------------------------------------------------- b2-P14: Debts under Debt on All pages and in Help too
+import { directory } from "../modules/system/help/compute.js";
+import fs from "node:fs";
+test("Help's list of pages: Debt lists Debts first, as the menu does; Own and owe keeps it; a search lists it once", () => {
+  const manifests = MODS.filter((m) => !m.builderOnly).map((m) => ({ group: m.group, id: m.id, title: m.title, purpose: m.purpose, status: m.status, placeholder: m.placeholder, order: m.order, enabled: true }));
+  const d = directory(manifests, GROUPS);
+  const debt = d.sections.find((s) => s.id === "debt"), own = d.sections.find((s) => s.id === "balance");
+  assert.equal(debt.pages[0].key, "balance/liabilities");
+  assert.equal(debt.pages[0].title, "Debts");
+  assert.ok(own.pages.some((p) => p.key === "balance/liabilities"));
+  const q = directory(manifests, GROUPS, "debts");
+  assert.equal(q.results.filter((p) => p.key === "balance/liabilities").length, 1);
+  // the section's count is its own pages (d1-P8: "Debt 9 pages" added up to 159 against All pages' 158)
+  assert.equal(debt.pages.length - (debt.also ?? 0), MODS.filter((m) => m.group === "debt" && !m.builderOnly).length);
+  assert.equal(directory(manifests, GROUPS.map(({ also, ...g }) => g)).sections.find((s) => s.id === "debt").also, undefined, "no field without `also`");
+});
+test("All pages: the Debt card lists Debts first by name, only while no word is typed (source check)", () => {
+  const src = fs.readFileSync(new URL("../modules/overview/pages/view.js", import.meta.url), "utf8");
+  assert.match(src, /g\.also \?\? \[\]/);
+  assert.match(src, /const also = qq \|\|/);
+  // its row says what the page is for, as every other row does (d1-P8)
+  assert.match(src, /ui\.h\("div", \{ class: "t" \}, m\.title\), ui\.h\("div", \{ class: "d" \}, ALSO_LINE\[`\$\{m\.group\}\/\$\{m\.id\}`\] \?\? ""\)/);
+  assert.match(src, /`\$\{shown\} pages\.`/, "the head line lost its words so the first view's count does not rise (fix round: two more for Debts' line)");
+});

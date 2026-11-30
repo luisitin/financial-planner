@@ -13,6 +13,10 @@
 ## Outputs
 `compute(plan)` -> `{ steps: [{ id, title, why, done, go }], done, total, faq }`;
 `directory(manifests, groups, query)` -> `{ query, results: [page], sections: [{ id, title, icon, pages, ready }] }`.
+A topic's `also` pages (core/groups.js: Debts under Debt) come first in its section too, as the menu lists them; a search
+lists each page once (b2-P14, 2026-11-26). The section folds stay shut, so the first view's count does not move. Such a
+section also carries `also` and `alsoReady` (how many of its pages are another topic's), and its fold counts its own pages only
+("Debt 8 pages", as All pages counts them: d1-P8).
 
 ## Formulas
 None with money. Search ranks with `core/search.js` `matchRank` (the drawer's search): page name or alias, then

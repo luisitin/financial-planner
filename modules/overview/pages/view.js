@@ -4,6 +4,9 @@
 import { PHASES, phaseOf } from "../../../core/phases.js";
 import { matches } from "../../../core/search.js";
 import { matchScore } from "../../../core/search.js";   // its own line: the gate before main moves edits the line above as it stands (qa/flows/static-skew.mjs)
+/** The short line under a page another topic lists first (d1-P8: "Debts" stood bare among rows that each say what the page is
+ * for); three words, and the head line two fewer, so the page's first view says no more than before (tests/first-view.known.json). */
+const ALSO_LINE = { "balance/liabilities": "Loans and cards" };
 
 export function render(root, ctx) {
   const { ui, modules, GROUPS, isReady, features, route, derived } = ctx;
@@ -53,9 +56,13 @@ export function render(root, ctx) {
         if (qq && !matches(m, g.title, qq)) return false;   // core/search.js: plain words, first person, aliases
         return true;
       });
-      if (!pages.length) continue;
+      // a page another topic also lists first (core/groups.js `also`: Debts under Debt, b2-P14): its row with what it is for (d1-P8), while
+      // no word is typed; it stays in its own topic too, and is counted there once
+      const also = qq || filter.startsWith("phase-") || filter === "soon" ? [] : (g.also ?? []).map((k) => modules.get(k)).filter((m) => m && m.group !== g.id && features.enabled(m) && ctx.shown(m) && isReady(m));
+      if (!pages.length && !also.length) continue;
       shown += pages.length;
-      list.append(ui.card(`${g.icon} ${g.title}`, ui.h("ul", { class: "page-list" }, pages.map((m) => {
+      list.append(ui.card(`${g.icon} ${g.title}`, ui.h("ul", { class: "page-list" }, also.map((m) => ui.h("li", {}, ui.h("a", { href: `#/${m.group}/${m.id}`, class: "row-link" },
+        ui.h("span", { class: "ic ic-sm" }, m.icon ?? g.icon), ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, m.title), ui.h("div", { class: "d" }, ALSO_LINE[`${m.group}/${m.id}`] ?? ""))))), pages.map((m) => {
         const key = `${m.group}/${m.id}`;
         const ready = isReady(m);
         // A small icon on every row (the page's own, or its topic's) so titles line up (pass 2).
@@ -70,7 +77,7 @@ export function render(root, ctx) {
     if (!shown) list.append(ui.card(null, ui.muted(qq ? `No page matches ${shownQ}. Try another word, like mortgage, Roth or budget.` : "No pages match this filter.")));
     const p = filter.startsWith("phase-") ? phaseOf(filter.slice(6)) : null;
     head.textContent = qq ? (shown ? `${shown} page${shown === 1 ? "" : "s"} match${shown === 1 ? "es" : ""} ${shownQ}.` : "")
-      : p ? `Phase ${p.n}: ${p.title}. ${p.blurb}` : (filter === "ready" ? "Pages you can use today." : filter === "soon" ? "Pages that are planned. Open one to leave notes on what it should do." : `${shown} pages across ${GROUPS.length} topics.`);
+      : p ? `Phase ${p.n}: ${p.title}. ${p.blurb}` : (filter === "ready" ? "Pages you can use today." : filter === "soon" ? "Pages that are planned. Open one to leave notes on what it should do." : `${shown} pages.`);
   }
   // the word goes into the address once typing rests (Safari allows 100 address changes in 30 seconds; one per key would
   // use them up and break Back with the menu open: wave 1, breaker S4), and at once when the box is left or a result opened
