@@ -144,6 +144,9 @@ What every page gets from the kit's classes, so a page adds no look of its own f
   assumes"), not in three boxes.
 - **Done is a green tick, not a line through.** A done step (`.steps li.done`) is grey beside its green tick; nothing is
   struck through (a struck line reads as removed). A page's own list says done the same way.
+- **A status pill is a list's own choice.** The kit draws a `.pill` after the title's words. Needs attention keeps its one
+  pill on the title's first line at the right with its own scoped rule (`.al-t`: the title keeps at least 60% of the row,
+  the pill drops under it otherwise); a list does that only where its rows carry no state at the right already.
 
 ## The ctx object
 | field | what |

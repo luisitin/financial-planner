@@ -152,3 +152,18 @@ test("item 5: a done step is grey with its green tick, never struck through", ()
   assert.equal(tick.color, "var(--ok)");
   assert.equal(tick["border-color"], "var(--ok)");
 });
+
+// ======================================================================================== round 2 (items 6 to 10)
+// ----------------------------------------------------------------------------------------------------------- item 6 (p1-25)
+test("item 6: Needs attention keeps its pill on the title's first line; other lists keep the kit's pill after the words", () => {
+  // a list's own choice (review G1/P5: as a rule for every .page-list it detached Goals' and Debts' pills from their names
+  // and drew "[ended] ended" on Income): the kit has no pill-row rule
+  assert.doesNotMatch(css, /\.page-list \.t:has\(> \.pill\)/, "no shared pill-row rule");
+  const src = fs.readFileSync(new URL("../modules/overview/alerts/view.js", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /al-pill/, "the pill is no longer on a line of its own");
+  assert.match(src, /ui\.h\("div", \{ class: "t al-t" \}, ui\.h\("span", \{ class: "al-tt" \}, a\.title\), pills \? ui\.h\("span", \{ class: pillClass\[a\.level\] \}/);
+  // the title keeps at least 60% of the row; a pill that would leave it less wraps under the words
+  assert.match(src, /\.al-root \.al-t \{ display: flex; flex-wrap: wrap;/);
+  assert.match(src, /\.al-root \.al-t > \.al-tt \{ flex: 1 1 60%; min-width: 0; \}/);
+  assert.match(src, /\.al-root \.al-t > \.pill \{ flex: none;/);
+});

@@ -4,9 +4,12 @@ import { compute } from "./compute.js";
 import { setupCard } from "../start/compute.js";
 
 const STYLE = `
-.al-root .al-pill { margin-top: 2px; }
-.al-root .al-pill .pill { margin-left: 0; }
 .al-root .pill.bad { color: var(--bad); border-color: var(--bad); background: var(--bad-soft); }
+/* the pill on the title's first line, at the right (uf f1, p1-25); this list's own choice, not every list's. The title keeps at
+   least 60% of the row: a pill that would leave it less drops under the words instead of squeezing them (320 px, Largest) */
+.al-root .al-t { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 8px; }
+.al-root .al-t > .al-tt { flex: 1 1 60%; min-width: 0; }
+.al-root .al-t > .pill { flex: none; margin: 1px 0 0; }
 `;
 
 /** The words of the three kinds, as the hero's line says them (ud/d3 P11). */
@@ -42,8 +45,9 @@ export function render(page, ctx) {
     onClick: () => ctx.go(a.go[0], a.go[1], a.rest ?? [], a.id === "history" ? { ...(a.query ?? {}), at: "history" } : a.query ?? {}),
     onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } } },
     ui.h("span", { class: "ic", style: { background: "transparent" } }, ui.h("span", { style: { display: "inline-block", width: "12px", height: "12px", borderRadius: "50%", background: dot[a.level] } })),
-    // the pill under the title, flush left (p1-25: inline, it dropped to a line of its own, indented further than the title)
-    ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, a.title), pills ? ui.h("div", { class: "al-pill" }, ui.h("span", { class: pillClass[a.level] }, pillWord(a))) : null, ui.h("div", { class: "muted small", style: { lineHeight: "1.35" } }, a.detail),
+    // the pill on the title's first line, at the right (STYLE .al-t; uf f1, p1-25: on a line of its own each row was a line
+    // taller)
+    ui.h("span", { class: "body" }, ui.h("div", { class: "t al-t" }, ui.h("span", { class: "al-tt" }, a.title), pills ? ui.h("span", { class: pillClass[a.level] }, pillWord(a)) : null), ui.h("div", { class: "muted small", style: { lineHeight: "1.35" } }, a.detail),
       // what the person does there, in words (stress test 2026-11-11, MR-7: every row said "Open")
       ui.h("div", { class: "small", style: { color: "var(--accent-ink)", fontWeight: "600", marginTop: "6px" } }, `${a.act ?? `Open ${ctx.modules?.get?.(a.go.join("/"))?.title ?? "the page"}`} \u203a`)),
     ui.h("span", { class: "st muted", "aria-hidden": "true", style: { fontSize: "20px" } }, "\u203a"),
