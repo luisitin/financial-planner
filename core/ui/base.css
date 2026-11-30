@@ -175,7 +175,10 @@ p:last-child { margin-bottom: 0; }
 .notice.error { border-color: var(--bad); background: var(--bad-soft); }
 .notice.warn { border-color: var(--warn); background: var(--warn-soft); }
 .notice.ok { border-color: var(--ok); background: var(--ok-soft); }
-.notice.info { border-color: var(--accent); background: var(--accent-soft); }
+/* information is quiet (uf f1, p8-pill-and-notice-colours): no coloured edge, so a stack of facts never reads as an alarm and
+   green, amber and red keep meaning good, attention and bad; still a box (the grey edge of a text box, the page's own dark
+   words), because the same notice also answers a tap ("Everything in this file is already on file.") */
+.notice.info { border-color: var(--line-2); background: var(--panel-2); color: var(--text); }
 /* the shell's bottom copy of a save's confirmation when the page's own notice cannot be read (core/app.js echo). A tap on
    its words closes it and reaches what is under it (pointer-events: none); its ways on are 44 px rows that take their own
    taps; .above: over the thing just tapped */

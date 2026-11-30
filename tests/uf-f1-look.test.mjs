@@ -126,3 +126,20 @@ test("item 3: a heading right over a form keeps 12 px from the form's first labe
   assert.match(ruleWith(":is(h2, h3, h4) + :is(form, .form)") ?? "", /margin-top: 12px/);
   assert.ok(css.includes(":is(h2, h3, h4) + div:empty + :is(form, .form)"), "an empty question holder between is skipped (Income's Add an income)");
 });
+
+// ---------------------------------------------------------------------------------------- item 4 (p8-pill-and-notice-colours)
+test("item 4: an information box is quiet: no coloured edge, yet a box with a grey edge and dark words", () => {
+  const info = rule(".notice.info");
+  assert.doesNotMatch(Object.values(info).join(" "), /--accent/, "blue means chosen or the action, never 'for your information'");
+  // still a box: a grey edge (it also answers a tap, "Everything in this file is already on file."; review P2: with no edge it
+  // was 1.05:1 against a white card and read as loose grey help text) and the page's own dark words
+  assert.equal(info["border-color"], "var(--line-2)", "a grey edge, never transparent");
+  assert.equal(info.background, "var(--panel-2)");
+  assert.equal(info.color, "var(--text)", "dark words, not the grey of help text");
+  const tx = token("--text"), p2 = token("--panel-2");
+  for (const k of ["light", "dark", "media"]) assert.ok(contrast(tx[k], p2[k]) >= 4.5, `${k}: ${contrast(tx[k], p2[k]).toFixed(2)}:1`);
+  // green, amber and red keep their edges: they mean good, attention and bad
+  assert.equal(rule(".notice.ok")["border-color"], "var(--ok)");
+  assert.equal(rule(".notice.warn")["border-color"], "var(--warn)");
+  assert.equal(rule(".notice.error")["border-color"], "var(--bad)");
+});

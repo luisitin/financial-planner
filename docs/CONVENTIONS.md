@@ -138,6 +138,10 @@ What every page gets from the kit's classes, so a page adds no look of its own f
   opens empty and not under one that opens with a value (decided when the form is drawn, never while typing, so nothing
   moves under the thumb); write a help that explains what to type in other
   words ("what you pay each time, for example 1,200"), and it always shows.
+- **Information is quiet.** `ui.notice("info", ...)` is a grey box with a grey edge and the page's own words, no coloured
+  edge (it is still a box: it also answers a tap); green, amber and red
+  keep their edges because they mean good, attention and bad. Three or more facts in a row belong in one fold ("What this
+  assumes"), not in three boxes.
 
 ## The ctx object
 | field | what |
