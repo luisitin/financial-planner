@@ -27,7 +27,14 @@ export function render(page, ctx) {
   const d = compute(plan, { today });
   const root = ui.h("div", { class: "oc-root" }, ui.h("style", {}, STYLE));
   page.append(root);
-  if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
+  // a removal carries its Undo and stays until the next change (p5-remove-native-confirm); other lines go after 4 seconds
+  // an offer just removed (or put back) has its line where its card stood, among the offers (e1-P6)
+  let rowLine = null;
+  if (pending) {
+    const said = pending; pending = null;
+    if (said.at !== undefined && (said.notice || said.back)) rowLine = { at: said.at, n: said.notice ? said.notice((t, at) => { pending = { back: t, at }; }) : ui.notice("ok", said.back) };
+    else { const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said); root.append(n); if (!said.notice) setTimeout(() => n.remove(), 4000); }
+  }
   const s = plan.whatIfs?.offers ?? {};
   const offers = s.offers ?? [];
   const save = (msg, fn) => { pending = msg; store.update((p) => { p.whatIfs = p.whatIfs ?? {}; p.whatIfs.offers = p.whatIfs.offers ?? {}; fn(p.whatIfs.offers); }); };
@@ -73,11 +80,13 @@ export function render(page, ctx) {
 
   // the offers
   offers.forEach((o, i) => {
+    if (rowLine?.at === i) { root.append(rowLine.n); rowLine = null; }
     const fields = offerFields();
     root.append(ui.h("details", { class: "card fold fold-card", open: openId === o.id || null }, ui.h("summary", {}, ui.h("h2", {}, `${o.name || `Offer ${i + 1}`}: the figures`), ui.h("span", { class: "fold-status" }, "change"), ui.h("span", { class: "fold-chev" }, "›")),
       matchHints(ui.form(fields, Object.fromEntries(fields.map((f) => [f.key, o[f.key] ?? null])), (v) => { openId = o.id; save(`${v.name || `Offer ${i + 1}`} is saved.`, (w) => { const x = w.offers.find((y) => y.id === o.id); if (x) Object.assign(x, clean(v)); }); }, { submitLabel: "Save" })),
-      ui.h("div", { class: "row oc-remove" }, ui.button("Remove this offer", () => { if (!ui.confirm(`Remove ${o.name || "this offer"}?`)) return; openId = null; save(`${o.name || `Offer ${i + 1}`} is removed.`, (w) => { w.offers = w.offers.filter((y) => y.id !== o.id); }); }, { class: "secondary" }))));
+      ui.h("div", { class: "row oc-remove" }, ui.button("Remove this offer", () => { openId = null; pending = ui.removeWithUndo(store, (p) => { const w = p.whatIfs?.offers; if (w?.offers) w.offers = w.offers.filter((y) => y.id !== o.id); }, o.name || `Offer ${i + 1}`, { at: i }); }, { class: "secondary" }))));
   });
+  if (rowLine) { root.append(rowLine.n); rowLine = null; }   // the last offer's place: under the others
   if (offers.length < MAX_OFFERS) {
     const fields = offerFields();
     const form = matchHints(ui.form(fields, { name: "" }, (v) => { const id = ui.uid(); openId = null; save(`${v.name || `Offer ${offers.length + 1}`} is added.`, (w) => { w.offers = w.offers ?? []; w.offers.push({ id, ...clean(v) }); }); }, { submitLabel: "Add the offer" }));

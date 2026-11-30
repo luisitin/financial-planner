@@ -668,9 +668,10 @@ test("S11 (R17) add, Undo, edit and remove: the row stays open with its green li
   assert.equal(a.plan().equity.deferred[0].years, 10);
   root = a.draw();
   assert.match(a.textOf(partEl(root, "deferred")), /Saved\. \$10,000 a year from 2042 to 2051, with no federal tax\./);
-  // remove: asked first, then removed with Undo, which puts it back
+  // remove: at once (no pop-up: ue-e1), with Undo, which puts it back
+  const askedBefore = a.asked.length;
   btnOf(partEl(root, "deferred"), "Remove").click();
-  assert.deepEqual(a.asked.at(-1), "Remove \"2026 deferral\"?");
+  assert.equal(a.asked.length, askedBefore, "no question");
   assert.deepEqual(a.plan().equity.deferred, []);
   root = a.draw();
   assert.match(a.textOf(partEl(root, "deferred")), /Removed "2026 deferral"\./);
@@ -678,10 +679,10 @@ test("S11 (R17) add, Undo, edit and remove: the row stays open with its green li
   assert.equal(a.plan().equity.deferred.length, 1);
   root = a.draw();
   assert.match(a.textOf(partEl(root, "deferred")), /"2026 deferral" is back on the list\./);
-  // No keeps it
+  // a No at a pop-up is gone with the pop-up: the Remove happens once, at once (ue-e1)
   const no = await drawPage(solo([PLAN]), { today: T16, answer: false });
   btnOf(partEl(no.draw(), "deferred"), "Remove").click();
-  assert.equal(no.saved.length, 0);
+  assert.equal(no.saved.length, 1); assert.deepEqual(no.asked, []);
 });
 
 test("the form refuses at its box: nothing in it and nothing going in; a last year before this one", async () => {

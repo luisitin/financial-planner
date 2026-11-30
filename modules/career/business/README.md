@@ -394,3 +394,8 @@ on that return (the engine's `separateTo` = the owner), and the 0.9% is worked o
 125,000. The family filing separately with 3,750 each, Bo's photography: income tax +642.37, no 0.9%, 1,659.70 in all with
 the 1,017.33 of self-employment tax (it said -406.32, 60 and 670.85: the business taken off Ana's return, where it was clamped).
 Filing jointly nothing changed (2,255.01).
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+"Use these" (costs from bank lines) writes at once (no pop-up; the rows above the button show the bank figure beside the typed one); its green line keeps its Undo.
+
+An expense's Remove (e1-P5) goes at once with an Undo; its green line, with the answer after, stands where the row stood. After Use these: "Your expenses are back as they were."

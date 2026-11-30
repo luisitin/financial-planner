@@ -762,7 +762,7 @@ test("the row's words: the sentence, each line set apart, the status, the questi
   assert.equal(bankAsk(one, $, { seFigure: 4000 }), "Use your bank lines' totals for 2026 as the year's expenses for Phone and internet? They replace what is typed for that kind; the other kinds stay as typed. The $4,000 typed as one figure on the Self-employment page stops counting here.");
   assert.equal(bankSaid(b, $), "Your bank lines' costs for 2026 are in: $869 in 7 kinds.");
   assert.equal(bankSaid(one, $), "Your bank lines' costs for 2026 are in: $60 in 1 kind.");
-  assert.equal(BANK_UNDONE, "Undone. The expenses are back as they were.");
+  assert.equal(BANK_UNDONE, "Your expenses are back as they were.");
 });
 
 test("Use these: the bank totals replace what is typed for their kinds, the other kinds stay, each marked with its year; then the page counts them", () => {
@@ -800,7 +800,7 @@ test("Use these: the bank totals replace what is typed for their kinds, the othe
   assert.equal(useBank(w2, { ...b, kinds: [] }, () => "x"), 0); assert.deepEqual(w2, p.whatIfs.business);
 });
 
-test("Use these on the page: asked first; the green line names the new answer, with Undo; the row stays open; no means nothing changes", async () => {
+test("Use these on the page: at once (no pop-up); the green line names the new answer, with Undo; the row stays open", async () => {
   const a = await drawPage(bankPlan(), { today: BANK_TODAY });
   let root = a.draw();
   const part = partEl(root, "bank");
@@ -812,14 +812,10 @@ test("Use these on the page: asked first; the green line names the new answer, w
   assert.equal(part.querySelectorAll("a").find((x) => /See the lines on Transactions/.test(a.textOf(x)))?.getAttribute("href"), "#/transactions/ledger?q=%23business");
   const use = btnOf(part, "Use these");
   assert.equal(use.className, "secondary", "outlined");
-  // no: nothing changes
-  const no = await drawPage(bankPlan(), { today: BANK_TODAY, answer: false });
-  btnOf(partEl(no.draw(), "bank"), "Use these").click();
-  assert.equal(no.saved.length, 0); assert.equal(no.asked.length, 1);
-  // yes
+  // at once, no pop-up (ue-e1): the rows above the button already say the bank figure beside the typed one, and the line
+  // under it says what it replaces; the green line has the Undo
   use.click();
-  assert.equal(a.asked.length, 1); assert.match(a.asked[0], /^Use your bank lines' totals for 2026 as the year's expenses for Supplies and materials/);
-  assert.match(a.asked[0], /They cover January to October only\. Supplies and materials would go down from the \$600 a year typed here to \$190\.$/);
+  assert.equal(a.asked.length, 0);
   assert.equal(a.saved.length, 1);
   assert.deepEqual(a.plan().whatIfs.business.expenses.filter((e) => e.bank === 2026).map((e) => e.category), ["supplies", "software", "phone", "meals", "professional", "education", "other"]);
   const d2 = compute(a.plan(), { today: BANK_TODAY });
@@ -838,7 +834,7 @@ test("Use these on the page: asked first; the green line names the new answer, w
   btnOf(p2, "Undo").click();
   assert.deepEqual(a.plan().whatIfs.business.expenses, bankPlan().whatIfs.business.expenses);
   root = a.draw();
-  assert.match(a.textOf(partEl(root, "bank")), /Undone\. The expenses are back as they were\./);
+  assert.match(a.textOf(partEl(root, "bank")), /Your expenses are back as they were\./);   // the one shape after an Undo (e1-P7)
   assert.ok(btnOf(partEl(root, "bank"), "Use these"));
   assert.ok(!root.querySelectorAll(".notice").some((x) => /cover January to October 2026 only/.test(a.textOf(x))), "the caution goes with the bank figures");
 });

@@ -318,7 +318,7 @@ export function bankSaid(b, money) {
   const ks = usable(b), sum = ks.reduce((x, k) => x + k.amount, 0);
   return `Your bank lines' costs for ${b.year} are in: ${money(sum)} in ${ks.length} kind${ks.length === 1 ? "" : "s"}.`;
 }
-export const BANK_UNDONE = "Undone. The expenses are back as they were.";
+export const BANK_UNDONE = "Your expenses are back as they were.";   // the one shape after an Undo: "<what> is back" (e1-P7)
 
 /**
  * useBank(w, b, uid) -> how many kinds it wrote. On the draft of plan.whatIfs.business it is given: for each kind whose

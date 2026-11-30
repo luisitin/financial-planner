@@ -278,3 +278,8 @@ engine's six ways in the flat and the brackets setting, the projection and Year 
 fixture plan, the 14 households' base plans, the phone-built and round 8 households, the empty plan and the family with
 stock pay) and finds each byte for byte as at 7d9ca39. Tests: "the engine: a pretax line ..." and "Will the money last?
 counts each payout ...".
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+Remove on shares, a grant or a deferred plan goes at once (no pop-up), with one Undo in the green line where it was.
+
+Words (e1-P8): "100 shares bought Jun 30, 2025 removed." / "The grant “New hire units” removed." and "... is back." (a typed name may be plural, so it is not the subject).

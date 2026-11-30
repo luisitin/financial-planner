@@ -126,3 +126,8 @@ whose job, offers taking the job now's blanks, the HSA money's owner, a state ra
 ## Which return it reads (round 8, batch 1 follow-up)
 
 **(a) This household's own tax year.** The offer's own figures are typed (a what-if, so (b) for the pay), but the rest of the household's income it is stacked on is the household's: withdrawals, rentals after costs, the business at its profit (not the stock vesting at the job being compared: that is the job's own pay, from its grants, `taxView(..., { without: "stock" })`). Source: the same function the Federal estimate uses, `known()` in `modules/taxes/federal/known.js` (through `taxView()`), so this page and that one quote one marginal rate, one AGI and one tax. `taxView(..., { without: "stock" })` replaces `taxInputs()` + `withBusiness()`: the job's own units are added from its grants, so they must not also be in the other income. When the units belong to the other adult (not the person being compared) they stay in the household's other income, for federal tax and for the 0.9% Medicare tax.
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+"Remove this offer" goes at once (no pop-up): "Northside job is removed." with one Undo.
+
+A removed offer's green line stands where its card stood, among the offers: "Northside job removed." (e1-P6, e1-P8).

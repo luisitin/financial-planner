@@ -45,6 +45,8 @@ export function render(page, ctx) {
   const n0 = (x) => Math.round(x).toLocaleString("en-US");
   const list = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
   const saveEq = (msg, at, fn) => { pending = { text: msg, at }; store.update((p) => { p.equity = p.equity ?? {}; fn(p.equity); }); };
+  // a removal: at once, with an Undo in the green line where it was (no browser pop-up: p5-remove-native-confirm)
+  const removeEq = (msg, at, back, fn) => { const next = { text: msg, at, back }; pending = next; next.undo = ui.undoable(store, (p) => { p.equity = p.equity ?? {}; fn(p.equity); }); if (!next.undo) pending = null; };
   // an error shown next to its form, replacing any earlier one
   const formError = (form, text) => { form.querySelector(".notice.error")?.remove(); form.prepend(ui.notice("error", text)); form.scrollIntoView({ block: "start" }); };
 
@@ -134,7 +136,7 @@ export function render(page, ctx) {
     if (d.espp.length) root.append(ui.card("Shares from the purchase plan", ui.h("ul", { class: "records" }, d.espp.map((e) => ui.h("li", {},
       ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `${n0(e.shares)} shares bought ${shortDate(e.purchaseDate)}`), ui.h("span", { class: "rec-value" }, money(e.now.proceeds))),
       ui.h("div", { class: "rec-sub" }, `Worth ${money(e.now.proceeds)} today. ${e.now.qualifying ? `A qualifying sale now: about ${money(e.taxNow.total)} in tax.` : `Sold now: about ${money(e.taxNow.total)} in tax. From ${shortDate(e.now.qualifiesOn)}: about ${money(e.taxAtQualifying.total)}${e.wait > 0.5 ? `, ${money(e.wait)} less if the price holds` : ""}.`}`),
-      ui.h("div", { class: "rec-foot" }, ui.button("Edit", () => { editing = e.id; drawLots(); openPart("espp"); }, { class: "secondary small" }), ui.button("Remove", () => { if (!ui.confirm("Remove these shares?")) return; saveEq("Shares removed.", "espp", (q) => { q.espp = (q.espp ?? []).filter((x) => x.id !== e.id); }); }, { class: "secondary small" }))))),
+      ui.h("div", { class: "rec-foot" }, ui.button("Edit", () => { editing = e.id; drawLots(); openPart("espp"); }, { class: "secondary small" }), ui.button("Remove", () => { removeEq(`${Number(e.shares) > 0 ? `${n0(e.shares)} shares bought ${shortDate(e.purchaseDate)}` : "The shares"} removed.`, "espp", `The ${Number(e.shares) > 0 ? `${n0(e.shares)} shares bought ${shortDate(e.purchaseDate)}` : "shares"} are back.`, (q) => { q.espp = (q.espp ?? []).filter((x) => x.id !== e.id); }); }, { class: "secondary small" }))))),
       ui.h("p", { class: "muted small" }, "Waiting for a qualifying sale (more than two years after the offering began, and more than one after buying) taxes less of the gain as pay, but leaves the money on one company for longer.")));
   }
 
@@ -184,7 +186,7 @@ export function render(page, ctx) {
   const drawGrants = () => grantBody.replaceChildren(...[noteAt("grants"), grants.length ? ui.h("ul", { class: "records" }, grants.map((g) => ui.h("li", {},
     ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, g.name || KIND.find((k) => k.value === kindOf(g)).label), ui.h("span", { class: "rec-value" }, n0(g.shares))),
     ui.h("div", { class: "rec-sub" }, `${kindOf(g) === "rsu" ? "Units" : `${kindOf(g) === "iso" ? "Incentive" : "Nonqualified"} options at ${price2(g.strike ?? 0)}`}, vesting from ${g.vestStart ? shortDate(g.vestStart) : "?"} over ${g.vestMonths ?? DEFAULT_GRANT.vestMonths} months`),
-    editing === g.id ? grantForm(g) : ui.h("div", { class: "rec-foot" }, ui.button("Edit", () => { editing = g.id; drawGrants(); }, { class: "secondary small" }), ui.button("Remove", () => { if (!ui.confirm(`Remove ${g.name || "this grant"}?`)) return; saveEq("Grant removed.", "grants", (q) => { q.grants = (q.grants ?? []).filter((x) => x.id !== g.id); }); }, { class: "secondary small" }))))) : null, addGrant()].filter(Boolean));
+    editing === g.id ? grantForm(g) : ui.h("div", { class: "rec-foot" }, ui.button("Edit", () => { editing = g.id; drawGrants(); }, { class: "secondary small" }), ui.button("Remove", () => { removeEq(`${g.name ? `The grant “${g.name}”` : "The grant"} removed.`, "grants", `${g.name ? `The grant “${g.name}”` : "The grant"} is back.`, (q) => { q.grants = (q.grants ?? []).filter((x) => x.id !== g.id); }); }, { class: "secondary small" }))))) : null, addGrant()].filter(Boolean));
   drawGrants();
   root.append(ui.card("Grants", grantBody));
 
@@ -284,9 +286,8 @@ export function render(page, ctx) {
     whose?.addEventListener("change", () => { if (leave) leave.textContent = atWords(people.find((x) => x.id === whose.value)); });
     return outlined(form);
   };
-  // asked first; one change Undo takes back
+  // at once (no pop-up: p5-remove-native-confirm); one change Undo takes back
   const removePlan = (entry) => {
-    if (!ui.confirm(deferredSaid.askRemove(entry.name))) return;
     const next = { text: deferredSaid.removed(entry.name), at: "deferred", back: deferredSaid.removeUndone(entry.name) };
     pending = next;
     next.undo = ui.undoable(store, (q) => { if (!Array.isArray(q.equity?.deferred)) return; q.equity.deferred = q.equity.deferred.filter((x) => x.id !== entry.id); });

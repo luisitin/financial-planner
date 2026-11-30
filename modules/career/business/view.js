@@ -8,7 +8,7 @@
 import { compute, CATEGORIES } from "./compute.js";
 import { HOME_OFFICE, SCORP_COSTS_EXAMPLE } from "./data/business.js";
 import { answerFor, drawLine, savedLine, scorpWorth, scorpStatus } from "./words.js";
-import { checklist, missedStatus, typedByKind, MISSED_TITLE, MISSED_INTRO, MISSED_SOURCES, BANK_TITLE, BANK_TAG, BANK_THEN, BANK_UNDONE, bankCosts, bankSentence, apartLine, bankStatus, usable, inUse, bankAsk, bankSaid, useBank, bankFrom, fromBank, partNote } from "./costs.js";
+import { checklist, missedStatus, typedByKind, MISSED_TITLE, MISSED_INTRO, MISSED_SOURCES, BANK_TITLE, BANK_TAG, BANK_THEN, BANK_UNDONE, bankCosts, bankSentence, apartLine, bankStatus, usable, inUse, bankSaid, useBank, bankFrom, fromBank, partNote } from "./costs.js";
 import { PERIOD_OPTIONS } from "../../../core/math/periods.js";
 import { parts, links } from "../../../core/ui/more.js";
 
@@ -39,7 +39,7 @@ export function render(page, ctx) {
   const root = h("div", { class: "bz-root" }, h("style", {}, STYLE));
   page.append(root);
   const said = pending; pending = null;
-  const noteAt = (at) => (said && said.at === at ? ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: (r) => { pending = { text: ui.undoneWords(r, said.back), at }; } } : {}) : null);
+  const noteAt = (at) => (said && said.at === at ? ui.notice("ok", said.text, said.opts ? said.opts((t) => { pending = { text: t, at, idx: said.idx }; }) : said.undo ? { undo: said.undo, undone: (r) => { pending = { text: ui.undoneWords(r, said.back), at, idx: said.idx }; } } : {}) : null);
   // the green line names the answer as saved (R7): the page worked again on the plan the change makes
   const answerAfter = (lead, change) => {
     try { const p = structuredClone(plan); p.whatIfs = p.whatIfs ?? {}; p.whatIfs.business = p.whatIfs.business ?? {}; change(p.whatIfs.business, p); return savedLine(compute(p, { today }), money, lead); } catch { return lead; }
@@ -166,17 +166,22 @@ export function render(page, ctx) {
   };
   const addBox = h("div", { class: "bz-add" });
   if (expenses.length) {
-    expBody.append(h("ul", { class: "records" }, expenses.map((e) => h("li", {},
+    // an expense just taken out (or put back) has its green line where its row stood, with its Undo (e1-P5, e1-P6)
+    expBody.append(h("ul", { class: "records" }, ui.atRow(expenses.map((e, i) => h("li", {},
       h("div", { class: "rec-head" }, h("span", { class: "rec-title" }, e.name), h("span", { class: "rec-value" }, `${money(e.yearly)} a year`)),
       e.fromSelfEmployment ? h("div", { class: "rec-sub" }, "Typed there as one figure. Add your expenses here one by one to replace it.")
         : e.deductible < e.yearly - 0.5 ? h("div", { class: "rec-sub" }, `${e.name === e.label ? "" : `${e.label}: `}half of it counts for tax (${money(e.deductible)})`)
         : e.name !== e.label ? h("div", { class: "rec-sub" }, e.label) : null,
       // put in from the bank lines: which ones, and when they cover part of a year only (P1)
       (() => { const w = bankFrom((s.expenses ?? []).find((x) => x?.id === e.id)); return w ? h("div", { class: "rec-sub" }, w) : null; })(),
-      e.fromSelfEmployment ? null : h("div", { class: "rec-foot" }, ui.button("Remove", () => { save(`${e.name} removed.`, "business", (w) => { w.expenses = (w.expenses ?? []).filter((x) => x.id !== e.id); }); }, { class: "secondary small", "aria-label": `Remove ${e.name}` }))))));
+      e.fromSelfEmployment ? null : h("div", { class: "rec-foot" }, ui.button("Remove", () => {
+        const gone = ui.removeWithUndo(store, (p) => { const w = p.whatIfs?.business; if (w) w.expenses = (w.expenses ?? []).filter((x) => x.id !== e.id); }, e.name,
+          { text: answerAfter(`${e.name} removed.`, (w) => { w.expenses = (w.expenses ?? []).filter((x) => x.id !== e.id); }) });
+        if (gone) pending = { text: gone.text, opts: gone.opts, at: "expense", idx: i };
+      }, { class: "secondary small", "aria-label": `Remove ${e.name}` })))), noteAt("expense"), said?.idx)));
     const b = ui.button("+ Add another expense", () => openAdd("supplies"), { class: "secondary" });
     addBox.append(ui.row(b));
-  } else { addForm = expForm("supplies"); addBox.append(addForm); }
+  } else { const n = noteAt("expense"); if (n) expBody.append(n); addForm = expForm("supplies"); addBox.append(addForm); }
   expBody.append(addBox);
   const bizBody = [noteAt("business"), bizForm, head(expenses.length ? `Expenses, ${money(d.typedTotal ?? 0)} a year` : "Expenses"), expBody];
 
@@ -215,10 +220,9 @@ export function render(page, ctx) {
     }
     return out;
   };
-  // asked first; one change Undo takes back; the green line names the new answer (R7)
+  // at once (no pop-up: ue-e1; the line under the button said what it replaces before the tap); one change Undo takes back;
+  // the green line names the new answer (R7)
   function useThese() {
-    const seFigure = !(s.expenses ?? []).length && d.seExpenses > 0 ? d.seExpenses : 0;
-    if (!ui.confirm(bankAsk(B, money, { seFigure, typed }))) return;
     let text = bankSaid(B, money);
     try { const p = structuredClone(plan); p.whatIfs = p.whatIfs ?? {}; p.whatIfs.business = p.whatIfs.business ?? {}; useBank(p.whatIfs.business, B, () => "new"); text = savedLine(compute(p, { today }), money, text); } catch { /* the lead alone */ }
     const next = { text, at: "bank", back: BANK_UNDONE };
@@ -296,7 +300,7 @@ export function render(page, ctx) {
     { id: "missed", kind: "more", title: MISSED_TITLE, says: missedStatus(C), body: missedBody },
     // the person's own state, not a figure the answer above already says: "4 set by you", "from Income", "not set yet"
     { id: "business", kind: "own", title: "The business", set: typedCount + (s.expenses ?? []).length, says: d.ready && d.revenueFrom === "income" ? "from Income" : "", missing: !d.ready && !typedCount && !expenses.length,
-      open: said?.at === "business" || undefined, holds: [...bizFields.map((f) => f.key), "amount", "category"], body: bizBody },
+      open: said?.at === "business" || said?.at === "expense" || undefined, holds: [...bizFields.map((f) => f.key), "amount", "category"], body: bizBody },
     // the bank lines wait until there is a business to tie them to (person critic P2)
     d.ready && { id: "bank", kind: "own", title: BANK_TITLE, says: bankStatus(B, money), open: said?.at === "bank" || undefined, body: bankBody },
     scorpBody && { id: "scorp", kind: "own", title: "As an S corporation", says: scorpStatus(d, money), open: said?.at === "scorp" || undefined, holds: ["salary", "scorpCosts"], body: scorpBody },
