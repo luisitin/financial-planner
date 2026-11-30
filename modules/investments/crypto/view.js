@@ -11,9 +11,9 @@ import { shareText } from "../tax-lots/compute.js";
 import { orderValue } from "../tax-lots/sell.js";
 import { compute, COINS, FALLS, SHARE } from "./compute.js";
 import { coinOrders, coinsOf, hasWays, methodOf, methodSaid, methodUndone, waysSentence, wayLine, washNote, unitsText, coinsText, METHODS, METHOD_TITLES, METHOD_SHORT, METHOD_CHIPS,
-  recordable, planSale, applySale, removeSale, coinSales, coinSalesSentence, elsewhereSentence, recordedSentence, moneyNote, costNote, costMissing, lineText, recordWay, removeAsk, removedSaid, UNDONE_SALE, form8949Csv, dayText, FORM_NOTE, FORM_SCREEN } from "./sales.js";
+  recordable, planSale, applySale, removeSale, coinSales, coinSalesSentence, elsewhereSentence, recordedSentence, moneyNote, costNote, costMissing, lineText, recordWay, removedSaid, UNDONE_SALE, form8949Csv, dayText, FORM_NOTE, FORM_SCREEN } from "./sales.js";
 import { stakingIn, planReward, applyReward, removeReward, stakingStatus, stakingSentence, othersSentence, TWICE, RULE, rewardLine, rewardTitle, earlierLine,
-  recordedSentence as rewardSaid, removeAsk as rewardAsk, removedSaid as rewardRemoved, UNDONE_RECORD, UNDONE_REMOVE, SHOWN, estimateWorth, estimateText, ESTIMATE_CHIP, ESTIMATE_NEEDS } from "./staking.js";
+  recordedSentence as rewardSaid, removedSaid as rewardRemoved, UNDONE_RECORD, UNDONE_REMOVE, SHOWN, estimateWorth, estimateText, ESTIMATE_CHIP, ESTIMATE_NEEDS } from "./staking.js";
 import { salesYear } from "../tax-lots/sell.js";
 import { txfFile, txfOffer, txfStats, txfName, txfSaid, txfFailed, TXF_FORM_SCREEN, TXF_SCREEN, TXF_SEPARATE } from "./txf.js";
 import { parts, choice, links } from "../../../core/ui/more.js";
@@ -190,7 +190,8 @@ export function render(page, ctx) {
     // the way your exchange counts: three chips; a tap asks first, saves, says so in green and offers Undo
     out.push(ui.h("p", {}, ui.h("b", {}, "The way your exchange counts")),
       choice(ctx, { id: "cryptoMethod", label: "The way your exchange counts", presets: METHODS.map((k) => ({ value: k, label: METHOD_CHIPS[k] })), value: method.key, onPick: (v) => pickMethod(v) }));
-    if (mine?.kind === "method") out.push(ui.notice("ok", mine.text), mine.undo ? ui.row(ui.button("Undo", mine.undo, { class: "secondary" })) : null);
+    // the way back sits in the green line, as the kit draws every Undo (e1-P7)
+    if (mine?.kind === "method") out.push(ui.notice("ok", mine.text, mine.undo ? { action: { label: "Undo", run: mine.undo } } : {}));
     out.push(ui.h("p", { class: "muted small" }, WAYS_IRS));
     return out;
   }
@@ -259,8 +260,8 @@ export function render(page, ctx) {
     const out = [];
     if (mine) {
       // the list above the tapped button changes after a save: the green line is brought under the top bar (ui.reveal)
-      const n = ui.notice("ok", mine.text);
-      out.push(n, mine.note ? ui.h("p", { class: "muted small" }, mine.note) : null, mine.cost ? ui.h("p", { class: "small cr-flag" }, mine.cost) : null, mine.undo ? ui.row(ui.button("Undo", mine.undo, { class: "secondary" })) : null);
+      const n = ui.notice("ok", mine.text, mine.undo ? { action: { label: "Undo", run: mine.undo } } : {});   // the Undo inside the line (e1-P7)
+      out.push(n, mine.note ? ui.h("p", { class: "muted small" }, mine.note) : null, mine.cost ? ui.h("p", { class: "small cr-flag" }, mine.cost) : null);
       ui.reveal?.(n, { block: "start" });
     }
     out.push(ui.h("p", {}, coinSalesSentence(cs, money)));
@@ -273,9 +274,11 @@ export function render(page, ctx) {
         ui.h("div", { class: "rec-sub" }, `sold for ${money(s.proceeds)}, cost ${s.lines.every((l) => l.noCost) ? "not on file" : `${money(s.cost)}${s.lines.some((l) => l.noCost) ? " (part not on file)" : ""}`}`),
         ...s.lines.map((l) => ui.h("div", { class: "rec-sub" }, lineText(l, money))),
         ui.h("div", { class: "rec-foot" }, ui.button("Remove this sale", () => {
-          if (!ui.confirm(removeAsk(s))) return;
-          said = { part: "sales", text: removedSaid(s) };
-          store.update((p) => { removeSale(p, s.id, today); });
+          // at once, with an Undo (p6-native-confirm): the sale and its coins come back as they were
+          let undo = null;
+          said = { part: "sales", text: removedSaid(s), undo: () => { said = { part: "sales", text: "The sale is back, on your list and on Capital gains." }; undo?.(); } };
+          undo = ui.undoable(store, (p) => { removeSale(p, s.id, today); });
+          if (!undo) said = null;
         }, { class: "secondary small" }))))));
       const say = ui.h("div", { "aria-live": "polite" }), sheetHost = ui.h("div");
       // the file for tax software beside the spreadsheet (txf.js): the sentence above names all three ways, the one thing to
@@ -338,8 +341,8 @@ export function render(page, ctx) {
     const out = [];
     if (mine) {
       // the list above the tapped button changes after a save: the green line is brought under the top bar (ui.reveal)
-      const n = mine.error ? ui.notice("error", mine.text) : ui.notice("ok", mine.text);
-      out.push(n, mine.undo ? ui.row(ui.button("Undo", mine.undo, { class: "secondary" })) : null);
+      const n = mine.error ? ui.notice("error", mine.text) : ui.notice("ok", mine.text, mine.undo ? { action: { label: "Undo", run: mine.undo } } : {});   // the Undo inside the line (e1-P7)
+      out.push(n);
       ui.reveal?.(n, { block: "start" });
     }
     out.push(ui.h("p", {}, stakingSentence(st, money)));
@@ -359,9 +362,9 @@ export function render(page, ctx) {
     out.push(ui.h("p", { class: "muted small" }, RULE));
     return out;
   }
-  // a reward taken back asks first, says so, and offers Undo; refused (and said in red) when some of its coins were sold since
+  // a reward taken back goes at once (no pop-up: p6-native-confirm), says so, and offers Undo; refused (and said in red) when
+  // some of its coins were sold since
   function takeBack(r) {
-    if (!ui.confirm(rewardAsk(r, money))) return;
     const can = removeReward(structuredClone(plan), r.id);   // tried on a copy first: a refusal changes nothing
     if (!can.ok) { said = { part: "staking", text: can.error, error: true }; ctx.redraw?.(); return; }
     let undo = null;

@@ -211,4 +211,4 @@ export function recordedSentence(reward, s, money = dollars) {
 export const removeAsk = (r, money = dollars) => `Remove the reward of ${unitsText(r.units)} ${r.symbol} received ${dayText(r.day)}? Its coins come off your list and its ${money(r.value)} off your income.`;
 export const removedSaid = (r) => `Reward removed: ${unitsText(r.units)} ${r.symbol} of ${dayText(r.day)} is off your list and off your income.`;
 export const UNDONE_RECORD = "Undone: the reward is off your list and off your income.";
-export const UNDONE_REMOVE = "Undone: the reward is back on your list and in your income.";
+export const UNDONE_REMOVE = "The reward is back on your list and in your income.";

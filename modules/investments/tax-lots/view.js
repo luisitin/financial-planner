@@ -96,7 +96,14 @@ export function render(root, ctx) {
       : d.taxableCount ? "Every purchase in a taxable account is worth more than you paid. Come back after a fall: that is when selling at a loss cuts your tax." : "All your holdings are in retirement accounts, where lots do not matter for tax: sales there are never taxed on their own."),
   ));
   const out = ui.h("div");
-  if (pending) { const n = ui.notice("ok", pending); out.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
+  // a removal carries its Undo and stays until the next change (ue-e1); other lines go after a few seconds
+  // a lot just removed (or put back) has its line where its row stood, in its fund's card (e1-P6); with no such card, here
+  let rowLine = null, placed = false;
+  if (pending) {
+    const said = pending; pending = null;
+    if (said.at && (said.notice || said.back)) rowLine = { at: said.at, n: said.notice ? said.notice((t, at) => { pending = { back: t, at }; }) : ui.notice("ok", said.back) };
+    else { const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said); out.append(n); if (!said.notice) setTimeout(() => n.remove(), 4000); }
+  }
   root.append(out);
   // the note that asks for lots carries a button to the first taxable fund with shares in no lot, its form open
   const needLots = d.holdings.find((x) => x.bucket === "taxable" && x.unassignedShares > 1e-6);
@@ -234,26 +241,27 @@ export function render(root, ctx) {
       host.append(ui.h("h2", {}, `Add a lot of ${x.symbol}`), f);
     };
     drawAdd();
-    const items = x.lots.map((l) => {
+    const items = x.lots.map((l, lotAt) => {
       const li = ui.h("li", {},
         ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, l.assigned ? `${shareText(l.shares)} shares, ${l.date ? fmt.date(l.date) : "no date"}` : `${shareText(l.shares)} shares not in a lot`, ui.h("span", { class: "pill" }, l.term)), ui.h("span", { class: "rec-value", style: l.gain < 0 ? { color: "var(--bad)" } : null }, signed(l.gain))),
         ui.h("div", { class: "rec-sub" }, `cost ${money(l.cost)} (${money(l.costPerShare)} a share) · worth ${money(l.value)}`),
         l.assigned ? ui.h("div", { class: "rec-foot" }, ui.button("Remove this lot", () => {
-          if (!ui.confirm(`Remove this lot of ${x.symbol} (${lotLine(l)})? The shares stay on Holdings; only the purchase record goes.`)) return;
+          // at once, with an Undo (p6-native-confirm): the green line says what stays, and Undo brings the lot and the total back
           // a lot that changed "What you paid in all" when it was added puts the old total back (if nothing changed it since)
           const raw = ((plan.holdings ?? []).find((y) => y.id === x.id)?.lots ?? []).find((z) => z.id === l.id);
           const hold = (plan.holdings ?? []).find((y) => y.id === x.id);
           const undo = raw && raw.costSet !== undefined && hold && Math.abs((Number(hold.costBasis) || 0) - raw.costSet) < 0.005;
-          pending = `Lot of ${x.symbol} removed (${lotLine(l)}).${undo ? ` What you paid in all is back to ${raw.costWas === null ? "not entered" : money(Number(raw.costWas) || 0)}.` : ""}`;
-          store.update((p) => { const hh = (p.holdings ?? []).find((y) => y.id === x.id); if (hh) { hh.lots = (hh.lots ?? []).filter((z) => z.id !== l.id); if (undo) hh.costBasis = raw.costWas; } });
+          const text = `Lot of ${x.symbol} removed (${lotLine(l)}). The shares stay on Holdings.${undo ? ` What you paid in all is back to ${raw.costWas === null ? "not entered" : money(Number(raw.costWas) || 0)}.` : ""}`;
+          pending = ui.removeWithUndo(store, (p) => { const hh = (p.holdings ?? []).find((y) => y.id === x.id); if (hh) { hh.lots = (hh.lots ?? []).filter((z) => z.id !== l.id); if (undo) hh.costBasis = raw.costWas; } }, `The lot of ${x.symbol}`, { text, at: { card: x.id, index: lotAt } });
         }, { class: "secondary" })) : null);
       if (l.id && l.id === showLot) lotRow = li;
       return li;
     });
     root.append(ui.h("section", { class: "card", "data-holding": x.id }, ui.h("h2", {}, `${x.symbol} · ${x.account}`),
       ui.h("p", { class: "muted small" }, `${x.name ? `${x.name} · ` : ""}${x.priced ? `${money(x.price)} a share` : "no price on file"}${x.bucket !== "taxable" ? " · retirement account: sales here are not taxed, but buying a fund here within 30 days of selling it at a loss elsewhere cancels that loss" : ""}`),
-      ui.h("ul", { class: "records" }, items), host));
+      ui.h("ul", { class: "records" }, rowLine?.at.card === x.id ? (placed = true, ui.atRow(items, rowLine.n, rowLine.at.index)) : items), host));
   }
+  if (rowLine && !placed) out.append(rowLine.n);
   if (lotRow) { const r = lotRow.getBoundingClientRect(); if (r.top < 70 || r.bottom > window.innerHeight) lotRow.scrollIntoView({ block: "center" }); }
   showLot = null;
 }

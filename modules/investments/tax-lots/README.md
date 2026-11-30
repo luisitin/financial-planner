@@ -194,3 +194,8 @@ With nothing to show yet the hero says what the page is for, then the shared fir
 with the account you invest in; then the funds inside it." and one filled button chosen by what is missing: "Add an
 investment account ›" (Net worth's add form for an investment) when no 401(k), IRA, brokerage, HSA or 529 is on file, or
 "Type your first fund ›" (Holdings, whose add form is open while the list is empty) when one is.
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+"Remove this lot" goes at once (no pop-up): "Lot of VTI removed (200 shares, bought 3/10/2021). The shares stay on Holdings." with one Undo that brings the lot and the total paid back.
+
+A removed lot's green line stands where its row stood, in its fund's card, and so does the line after its Undo (e1-P6).

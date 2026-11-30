@@ -28,7 +28,14 @@ export function render(page, ctx) {
   const d = compute(plan, { today });
   const root = ui.h("div", { class: "es-root" }, ui.h("style", {}, STYLE));
   page.append(root);
-  if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
+  // a removal carries its Undo and stays until the next change (ue-e1); other lines go after a few seconds
+  // a grant just removed (or put back) has its line where its row stood, in Your grants (e1-P6); other lines here
+  let rowLine = null;
+  if (pending) {
+    const said = pending; pending = null;
+    if (said.at !== undefined && (said.notice || said.back)) { rowLine = { at: said.at, n: said.notice ? said.notice((t, at) => { pending = { back: t, at }; grantsOpen = true; }) : ui.notice("ok", said.back) }; grantsOpen = true; }
+    else { const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said); root.append(n); if (!said.notice) setTimeout(() => n.remove(), 4000); }
+  }
   const shortDate = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   const eq = plan.equity ?? {};
   const redraw = () => { page.replaceChildren(); render(page, ctx); };
@@ -160,20 +167,21 @@ export function render(page, ctx) {
         else p.equity.grants.push({ id: ui.uid(), granted: clean.vestStart, ...clean });
       });
     }, { submitLabel: editing ? "Save changes" : "Add grant", onCancel: editing ? () => { const was = editing.id; editGrant = null; grantsOpen = true; redraw(); page.querySelector(`[data-grant="${was}"]`)?.scrollIntoView({ block: "center" }); } : null });
-    // each grant can be changed (its row fills the form) or removed, after a question
-    const rows = list.map((g) => ui.h("li", { "data-grant": g.id }, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, label(g))),
+    // each grant can be changed (its row fills the form) or removed at once, with an Undo
+    const rows = list.map((g, gi) => ui.h("li", { "data-grant": g.id }, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, label(g))),
       ui.h("div", { class: "rec-sub" }, `${g.shares} ${g.kind === "option" ? `options at ${money(g.strike)}` : "units"}, from ${shortDate(g.vestStart)} over ${g.vestMonths ?? DEFAULT_GRANT.vestMonths} months`),
       ui.h("div", { class: "rec-foot" },
         ui.button(editGrant === g.id ? "Changing it below" : "Change", () => { editGrant = g.id; redraw(); const f = page.querySelector(".es-grant-form"); f?.scrollIntoView({ block: "start" }); f?.querySelector("input")?.focus({ preventScroll: true }); }, { class: "secondary small" }),
         ui.button("Remove", () => {
-          if (!ui.confirm(`Remove ${label(g)} (${g.shares} ${g.kind === "option" ? "options" : "units"})?`)) return;
+          // at once, with an Undo (p6-native-confirm): no browser pop-up
           if (editGrant === g.id) editGrant = null;
-          pending = `${label(g)} removed.`;
-          store.update((p) => { p.equity.grants = (p.equity.grants ?? []).filter((x) => x.id !== g.id); });
+          pending = ui.removeWithUndo(store, (p) => { p.equity.grants = (p.equity.grants ?? []).filter((x) => x.id !== g.id); }, label(g),
+            { text: `${label(g)} removed (${g.shares} ${g.kind === "option" ? "options" : "units"}).`, at: gi });
+          grantsOpen = true;   // the fold stays open: the green line is in it
         }, { class: "secondary small" }))));
     const open = !list.length || editing || grantsOpen; grantsOpen = false;
     return ui.h("details", { class: "card fold fold-card", open: open ? true : null }, ui.h("summary", {}, ui.h("h2", {}, list.length ? "Your grants" : "Grants from your company"), ui.h("span", { class: "fold-status" }, list.length ? `${list.length} grant${list.length === 1 ? "" : "s"}` : "none yet"), ui.h("span", { class: "fold-chev" }, "›")),
-      list.length ? ui.h("ul", { class: "records" }, rows) : null,
+      list.length ? ui.h("ul", { class: "records" }, ui.atRow(rows, rowLine?.n, rowLine?.at)) : rowLine?.n ?? null,
       ui.h("div", { class: "es-grant-form" }, list.length ? ui.h("h3", {}, editing ? `Change ${label(editing)}` : "Add another grant") : null, form));
   }
 }

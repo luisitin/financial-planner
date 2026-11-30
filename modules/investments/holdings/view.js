@@ -78,7 +78,8 @@ export function render(root, ctx) {
     ...(!accounts.length ? firstStep(ui, plan) : []),
   ));
   const out = ui.h("div");
-  if (pending && pendingAt !== "import") { const n = ui.notice("ok", pending); out.append(n); setTimeout(() => n.remove(), 5000); pending = null; }
+  // a removal carries its Undo and stays until the next change (p6-native-confirm); other lines go after 5 seconds
+  if (pending && pendingAt !== "import") { const said = pending; pending = null; const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said); out.append(n); if (!said.notice) setTimeout(() => n.remove(), 5000); }
   root.append(out);
   for (const w of d.warnings) root.append(ui.notice("warn", w));
   if (d.hasData) root.append(ui.card(null, ui.row(
@@ -143,9 +144,10 @@ export function render(root, ctx) {
   function classify0(h) { return d.items.find((x) => x.id === h.id)?.cls ?? ""; }
   const removeButton = (editing) => ui.button("Remove this holding", () => {
     const lots = (editing.lots ?? []).length;
-    if (!ui.confirm(`Remove ${editing.symbol}${lots ? ` and its ${lots} lot${lots === 1 ? "" : "s"}` : ""} from ${nameOfAccount(editing.accountId)}?`)) return;
-    const id = editing.id; editId = null; pending = `${editing.symbol} removed from ${nameOfAccount(editing.accountId)}.`;
-    store.update((p) => { p.holdings = (p.holdings ?? []).filter((h) => h.id !== id); syncCrypto(p, fmt.today(), editing); });
+    // at once, with an Undo (p6-native-confirm): the green line says what went with it; Undo brings the holding and its lots back
+    const id = editing.id; editId = null;
+    pending = ui.removeWithUndo(store, (p) => { p.holdings = (p.holdings ?? []).filter((h) => h.id !== id); syncCrypto(p, fmt.today(), editing); }, editing.symbol,
+      { text: `${editing.symbol}${lots ? ` and its ${lots} lot${lots === 1 ? "" : "s"}` : ""} removed from ${nameOfAccount(editing.accountId)}.` });
   }, { class: "danger" });
 
   const formCard = ui.card(null);

@@ -402,7 +402,7 @@ test("The way your exchange counts: a chip saves at once (no question), says so 
     const ways = P.part("ways");
     assert.match(P.textOf(ways), /Saved: the sales you record here now count the coins that cost the most first\. Set your exchange the same way before you sell\. Undo/);
     assert.equal(P.button("Highest cost first", ways).getAttribute("aria-pressed"), "true");
-    assert.equal(String(P.button("Undo", ways).className), "secondary");
+    assert.equal(String(P.button("Undo", ways).className), "secondary notice-action");   // inside the green line, as the kit draws it (e1-P7)
     P.button("Undo", ways).click();
     assert.equal(P.saved.length, 2); assert.ok(!("cryptoMethod" in P.plan.investments), "none saved again: the field goes");
     assert.match(P.textOf(P.part("ways")), /Undone: back to oldest first, as before\./);
@@ -744,12 +744,12 @@ test("S11: Sales for your tax return: Record the sale writes it, names it in gre
     assert.equal(P.plan.taxes.gains.length, 2); near(P.plan.holdings[0].shares, 0.1);
     assert.deepEqual(P.states(), [["ways", false, "oldest first"], ["sales", true, "1 in 2026"], ["staking", false, "only if you stake"]], "the saved part open, the other shut as it was");
     const t = P.textOf(P.part("sales"));
-    assert.match(t, /Recorded: 0\.15 BTC sold Oct 3, 2026 for \$14,100, oldest first: a gain of \$7,100 \(\+\$200 short-term, \+\$6,900 long-term\)\. It is now in this year's gains for your tax estimate\. The \$14,100 you got is not added to any account here: add it to the account it went to\. Undo/);
+    assert.match(t, /Recorded: 0\.15 BTC sold Oct 3, 2026 for \$14,100, oldest first: a gain of \$7,100 \(\+\$200 short-term, \+\$6,900 long-term\)\. It is now in this year's gains for your tax estimate\. Undo The \$14,100 you got is not added to any account here: add it to the account it went to\./);
     assert.match(t, /Your 2026 coin sales: a short-term gain of \$200 and a long-term gain of \$6,900\. 0\.15 BTC · Oct 3, 2026 \+\$7,100 sold for \$14,100, cost \$7,000 0\.1 bought Mar 1, 2023: sold for \$9,400, cost \$2,500, \+\$6,900 long-term 0\.05 bought Dec 1, 2025: sold for \$4,700, cost \$4,500, \+\$200 short-term Remove this sale/);
     assert.match(t, /For your tax preparer or your tax program: print this list \(the printout also says where each line goes on the form\) or save it as a spreadsheet or as a file for tax software\. It is not a filing\. Save as a spreadsheet/);
     assert.ok(!/Part I|G to L|adjustment/.test(t), "the form's details are on the printout, not on the phone (P2)");
     const buttons = P.part("sales").all().filter((e) => e.tagName === "BUTTON" && e.getAttribute("type") !== "submit");
-    assert.deepEqual(buttons.map((b) => [P.textOf(b), String(b.className)]), [["Undo", "secondary"], ["Remove this sale", "secondary small"], ["Save as a spreadsheet (CSV)", "secondary"], ["Print this list", "secondary"], ["Save for tax software", "secondary"], ["+ Record another sale", "secondary"]], "all outlined: the page keeps no second filled button");
+    assert.deepEqual(buttons.map((b) => [P.textOf(b), String(b.className)]), [["Undo", "secondary notice-action"], ["Remove this sale", "secondary small"], ["Save as a spreadsheet (CSV)", "secondary"], ["Print this list", "secondary"], ["Save for tax software", "secondary"], ["+ Record another sale", "secondary"]], "all outlined: the page keeps no second filled button");
     // the headline follows the coins left: 0.1 BTC at 100,000
     assert.match(P.text(), /\$10,​?000 Crypto/);
     // Undo takes it back
@@ -762,7 +762,7 @@ test("S11: Sales for your tax return: Record the sale writes it, names it in gre
     f2.querySelector('[name="units"]').value = "0.3"; f2.querySelector('[name="sold"]').value = "2026-10-03"; f2.querySelector('[name="proceeds"]').value = "1";
     f2.dispatch("submit");
     assert.equal(P.saved.length, 2);
-    // record again, then remove it later: asked first; No keeps it
+    // record again, then remove it later: at once, no pop-up (ue-e1), with an Undo
     f2.querySelector('[name="units"]').value = "0.1"; f2.dispatch("submit");
     assert.equal(P.saved.length, 3);
     P.draw();
@@ -772,11 +772,12 @@ test("S11: Sales for your tax return: Record the sale writes it, names it in gre
     const asked = [];
     globalThis.window.confirm = (text) => { asked.push(text); return false; };
     P.button("Remove this sale", opened).click();
-    assert.equal(P.saved.length, 3); assert.equal(asked[0], "Remove the sale of 0.1 BTC on Oct 3, 2026? It comes off Capital gains and its coins go back on your list.");
-    globalThis.window.confirm = () => true;
-    P.button("Remove this sale", P.part("sales")).click();
+    assert.deepEqual(asked, []);
     assert.equal(P.saved.length, 4); assert.equal(P.plan.taxes.gains.length, 0);
     assert.match(P.textOf(P.part("sales")), /Sale removed: 0\.1 BTC back on your list and off Capital gains\./);
+    P.button("Undo", P.part("sales")).click();
+    assert.equal(P.plan.taxes.gains.length, 1, "Undo brings the sale back");
+    assert.match(P.textOf(P.part("sales")), /The sale is back, on your list and on Capital gains\./);
   } finally { globalThis.window.confirm = had; }
 });
 
@@ -1446,7 +1447,7 @@ test("staking, the page: one quiet row; inside, the sentence and the form; Recor
   assert.equal(P.plan.accounts[0].balance, 25400, "the wallet follows its coins");
   assert.deepEqual(P.states(), [["ways", false, "oldest first"], ["sales", false, "none in 2026"], ["staking", true, "$412 in 2026"]], "the saved part stays open (R17), the others as they were");
   const green = P.part("staking").all().find((e) => String(e.className).includes("notice"));
-  assert.equal(P.textOf(green), "Recorded: 0.004 BTC received Oct 31, 2026, worth $412. Your 2026 staking rewards now come to $412, counted as income, and the coins are on your list at that cost.");
+  assert.equal(P.textOf(green), "Recorded: 0.004 BTC received Oct 31, 2026, worth $412. Your 2026 staking rewards now come to $412, counted as income, and the coins are on your list at that cost. Undo");
   assert.match(P.textOf(P.part("staking")), /Your staking rewards in 2026 come to \$412, from 1 reward: income for 2026, which the Federal estimate counts\. The Federal estimate adds them as other income\. If you typed them there yourself, under Other income, take them out there, so they are not counted twice\. 0\.004 BTC · Oct 31, 2026 \$412 on your list at a cost of \$412 Remove this reward \+ Record another reward/);
   // Undo: the plan as it was
   P.button("Undo", P.part("staking")).click();
@@ -1458,7 +1459,7 @@ test("staking, the page: one quiet row; inside, the sentence and the form; Recor
   assert.deepEqual(P.states().at(-1), ["staking", false, "only if you stake"]);
 });
 
-test("staking, the page: Remove this reward asks first, says so with Undo; refused in red when a sale took some of its coins", async () => {
+test("staking, the page: Remove this reward goes at once (no pop-up: ue-e1), says so with Undo; refused in red when a sale took some of its coins", async () => {
   const had = globalThis.window.confirm, asked = [];
   try {
     const P = await page(staked([["r1", reward(0.004, "2026-10-31", 412)]]));
@@ -1467,16 +1468,13 @@ test("staking, the page: Remove this reward asks first, says so with Undo; refus
     assert.ok(P.button("+ Record another reward", st), "a reward this year: the form waits behind an outlined button");
     globalThis.window.confirm = (text) => { asked.push(text); return false; };
     P.button("Remove this reward", st).click();
-    assert.equal(P.saved.length, 0, "No: nothing changes");
-    globalThis.window.confirm = (text) => { asked.push(text); return true; };
-    P.button("Remove this reward", P.part("staking")).click();
-    assert.deepEqual(asked, ["Remove the reward of 0.004 BTC received Oct 31, 2026? Its coins come off your list and its $412 off your income.", "Remove the reward of 0.004 BTC received Oct 31, 2026? Its coins come off your list and its $412 off your income."]);
+    assert.deepEqual(asked, [], "no pop-up");
     assert.equal(P.saved.length, 1);
     assert.deepEqual(P.plan.holdings, wallet().holdings);
-    assert.equal(P.textOf(P.part("staking").all().find((e) => String(e.className).includes("notice"))), "Reward removed: 0.004 BTC of Oct 31, 2026 is off your list and off your income.");
+    assert.equal(P.textOf(P.part("staking").all().find((e) => String(e.className).includes("notice"))), "Reward removed: 0.004 BTC of Oct 31, 2026 is off your list and off your income. Undo");
     P.button("Undo", P.part("staking")).click();
     assert.deepEqual(P.plan.investments.staking.map((r) => r.id), ["r1"]);
-    assert.equal(P.textOf(P.part("staking").all().find((e) => String(e.className).includes("notice"))), "Undone: the reward is back on your list and in your income.");
+    assert.equal(P.textOf(P.part("staking").all().find((e) => String(e.className).includes("notice"))), "The reward is back on your list and in your income.");
     // sold since: refused, said in red, nothing written
     const q = staked([["r1", reward(0.001, "2026-03-31", 85)]]);
     S.applySale(q, S.planSale(q, sell(0.2005, 20050, "2026-11-02"), { today: T2 }), "s1", T2);

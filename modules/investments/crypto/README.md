@@ -549,3 +549,8 @@ remove, Undo of the record and Undo of the removal (core/ui/undo.js `changesOf`/
 unchanged; $0 typed moving to $32 and back; and `y2-invariance.json` (written with `PRINT_Y2=1` on 398a01e): on every invented
 household with a wallet added at $5,000, $4,800, $4,000 and $0 typed, recording and removing a reward write what they wrote at
 398a01e. No new field.
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+"Remove this sale" and "Remove this reward" go at once (no pop-up), each with its Undo ("The sale is back, on your list and on Capital gains."), drawn inside the green line as on every page. A reward some of whose coins were sold since is still refused in red.
+
+Every Undo on this page sits inside its green line, as the kit draws it (e1-P7): a method choice, a recorded or removed sale, a reward. After a removed reward: "The reward is back on your list and in your income."

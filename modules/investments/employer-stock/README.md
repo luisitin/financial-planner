@@ -145,3 +145,8 @@ Review 2026-11-06 (round 7): "at the same time as your 98,000 a year of pay depe
 - **The whole return:** under the set-aside, the page now says what the whole return comes to with the paychecks counted
   too (`taxAnswer`, the Federal estimate's answer). The stock's own gap is not the April bill: the equity couple's stock
   adds 1,398, and the return owes 6,338.
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+Remove on a grant goes at once (no pop-up): "2025 grant removed (400 units)." with one Undo.
+
+A removed grant's green line stands where its row stood in Your grants, which stays open (e1-P6).

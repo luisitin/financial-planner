@@ -67,3 +67,6 @@ investment account ›" (Net worth's add form for an investment) when no 401(k),
 Fix round (c3 P14): `firstLine(plan)` says "Your accounts are in. Now the funds inside them." once an investment account is
 in (the family read "Start with the account you invest in" over "Type your first fund"); Fees, Asset location, Rebalance and
 Glide path use the same first step.
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+"Remove this holding" goes at once (no pop-up): "VTI and its 2 lots removed from Brokerage." with one Undo that brings the holding and its lots back.
