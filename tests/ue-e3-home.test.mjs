@@ -211,3 +211,33 @@ test("j2-F28: the lenders' two rules wait one tap away; the warning that support
   assert.match(textOf(rules), /Lenders like housing under 28% of income before tax/);
   assert.match(P.text(), /"Supports" is not "comfortable": check the budget on Expenses\./);
 });
+
+// ---- (9) j2-F29: the life insurance answer in one sentence, the reasons one tap away (first view only; no figure changes)
+import { familyPlan } from "../qa/fixtures/family-plan.mjs";
+import { render as lifeNeeds } from "../modules/insurance/life-needs/view.js";
+import { compute as lifeCompute } from "../modules/insurance/life-needs/compute.js";
+function lifePage(plan) {
+  const p = migrate(structuredClone(plan)); const root = new FakeElement("main");
+  lifeNeeds(root, { ui, fmt: { ...fmt, today: () => T }, plan: p, route: { rest: [], query: {} }, module: { group: "insurance", id: "life-needs" }, computeOf: () => null,
+    computeRemote: (id, params) => ({ then: (ok) => ok(lifeCompute(p, params)) }), store: { get: () => p, update() {} }, redraw() {} });
+  const hero = root.all().find((e) => /\bhero\b/.test(e.getAttribute?.("class") ?? ""));
+  return { root, hero, why: root.all().find((e) => e.dataset?.part === "why"), d: lifeCompute(p, { today: T }) };
+}
+test("j2-F29: one person short keeps the headline's amount and its two sentences (a fold of one figure is not worth a tap)", () => {
+  const { hero, why, d } = lifePage(familyPlan(T));
+  const ana = d.people.find((p) => p.name === "Ana");
+  const lede = hero.all().filter((e) => e.tagName === "P").map((e) => textOf(e));
+  assert.equal(why, undefined);
+  assert.equal(lede[0], `If Ana died this year, Bo and Cy would need about $${ana.need.toLocaleString("en-US")} to stay on track; no life insurance is on file. Term life insurance until about 2042 (Cy turns 22) is the usual way to buy it.`);
+  assert.match(textOf(hero), new RegExp(`Ana needs about \\$${ana.gap.toLocaleString("en-US")} more life insurance`));
+});
+test("j2-F29: two people short: one line each with the amount, the usual cover said once", () => {
+  const plan = familyPlan(T);
+  plan.income.find((i) => i.id === "i-bo").amount = 12000; plan.income.find((i) => i.id === "i-ana").amount = 1500;
+  const { hero, why, d } = lifePage(plan);
+  const rows = hero.all().filter((e) => /\bln-row\b/.test(e.getAttribute?.("class") ?? "")).map((e) => textOf(e));
+  assert.deepEqual(rows, d.people.filter((p) => p.raise).map((p) => `If ${p.name} died: about $${p.gap.toLocaleString("en-US")} short.`));
+  assert.equal(rows.length, 2);
+  assert.equal((textOf(hero).match(/is the usual way to cover it/g) ?? []).length, 1);
+  assert.equal(textOf(why).split("would need about").length - 1, 2, "both full sentences inside");
+});

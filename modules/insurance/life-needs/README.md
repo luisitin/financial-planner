@@ -542,3 +542,11 @@ pay (taken as 75% of pay, a rough share for a whole working life) for ..." (`mod
 - The two folds by hand, "Two rules of thumb, for comparison" (or "A rule of thumb, ...") and "The need year by year, to
   2046", are rows of the helper's (kind `item`, ids `rules-<person>` and `years-<person>`), same words, shut.
 - No figure moved (no compute in the change). Test: `module.test.mjs` "S11: ...".
+
+## The answer first when two people are short (batch ue, track e3, 2026-11-30; review j2-F29)
+With two or more people short, and each need the plain kind (no cover that ends soon, no larger need in a later year, no
+rule of thumb standing in for a missing birth date), the hero says one line per person, "If Ana died: about $287,000
+short." / "If Bo died: about $306,000 short.", then the usual cover once ("Term life insurance until about 2042 (Cy turns
+22) is the usual way to cover it."), and the full sentences (who would need it, what is on file) sit under "Why these
+amounts". One person short keeps its two sentences under the headline (a fold of one figure is not worth a tap: first-view
+rule S7). First view only: every figure is compute's, unchanged; the chips that would write a policy were not built.

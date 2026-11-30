@@ -199,11 +199,25 @@ export function render(page, ctx) {
       howBtn.setAttribute("aria-expanded", how.hidden ? "false" : "true");
       if (!how.hidden) how.scrollIntoView({ behavior: "smooth", block: "start" });
     }, { "aria-expanded": "false", "aria-controls": "ln-how" }) : null;
+    // the answer first (j2-F29): with two or more people short, while every raised need is the plain kind (no cover that ends, no larger need in a later
+    // year, no rule of thumb standing in), the hero says each amount in one line and the usual cover in one sentence; the
+    // full sentences (who would need it, what is on file) are one quiet tap away. The figures are compute's, unchanged.
+    const plain = (p) => !ending(p) && !peakLater(p, d) && !(p.method === "dime" && p.survivorMissing);
+    const terms = [...new Set(raised.map((p) => (p.termUntil ? `${p.termUntil.year}|${whyOf(p.termUntil)}` : "")))];
+    // one person short keeps the headline's amount and its two sentences (a fold of one figure is not worth a tap, S7)
+    const short = raised.length > 1 && raised.every(plain) ? [
+      ...raised.map((p) => ui.h("p", { class: "lede ln-row" }, `If ${nm(p)} died: about ${money(gapOf(p))} short.`)),
+      ui.h("p", { class: "muted small ln-term" }, terms.length === 1 && terms[0]
+        ? `Term life insurance until about ${terms[0].split("|")[0]} (${terms[0].split("|").slice(1).join("|")}) is the usual way to cover it.`
+        : raised.some((p) => p.termUntil) ? raised.filter((p) => p.termUntil).map((p) => `Term life insurance on ${nm(p)} until about ${p.termUntil.year} (${whyOf(p.termUntil)}) is the usual way to cover it.`).join(" ")
+        : "Term life insurance is the usual way to cover it."),
+      ui.h("div", { class: "folds" }, part(ctx, { id: "why", kind: "item", title: "Why these amounts", body: () => raised.map((p) => ui.h("p", {}, lineOf(p))) })),
+    ] : null;
     host.append(ui.h("section", { class: "card accent hero" },
       ui.h("h1", {}, raised.length === 1 ? `${Nm(raised[0])} ${nm(raised[0]) === "you" ? "need" : "needs"} about ${money(gapOf(raised[0]))} more life insurance${ruleUntil(raised[0])}` : raised.length ? `${NamesIn(raised.map((p) => p.name))} need more life insurance` : small.length ? "Close to covered" : d.people.length && d.people.every((p) => p.plan?.eitherWay && p.need === 0 && !(p.cover > 0)) ? "No life insurance needed now" : depends ? "Your family is covered" : "Nobody depends on one income"),
-      ui.h("p", { class: "lede" }, raised.length ? raised.map(lineOf).join(" ")
+      ...(short ? short : [ui.h("p", { class: "lede" }, raised.length ? raised.map(lineOf).join(" ")
         : small.length ? small.map(smallLine).join(" ")
-        : depends ? coveredLine() : "No one else in the plan lives on one person's pay, so life insurance only needs to pay for a funeral and debts."),
+        : depends ? coveredLine() : "No one else in the plan lives on one person's pay, so life insurance only needs to pay for a funeral and debts.")]),
       // the filled button is the next step (how to buy it); the policies link is secondary beside it
       ui.row(howBtn, ui.h("a", { class: "btn secondary", href: "#/insurance/policies" }, anyCover ? "Your policies" : "Add a policy you have"))));
     if (how) host.append(how);
