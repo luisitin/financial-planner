@@ -2,6 +2,6 @@ worktree: $SP/uxb/ue/e3/wt
 base (a commit on the shared branch): 6a1ff21
 head when packaged: fd67891
 commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 689e-eed0-e8db-9c24-da95-fbd7-c692-c367-3d56-2944
+files with unsaved edits: 2 (uncommitted.diff, on top, git apply --index)
+tree: 4a6f-fd49-c519-780c-b7bf-26c4-89d7-c995-410d-b670
   fd67891 Net worth: the answer first, rows you tap, Remove with Undo

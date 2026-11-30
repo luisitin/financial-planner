@@ -1,4 +1,4 @@
-# Manifest (2026-11-30 02:18 UTC)
+# Manifest (2026-11-30 04:18 UTC)
 
 Shared branch tip when this was made: 6a1ff21; main: 6a1ff21
 
@@ -267,8 +267,8 @@ worktree: $SP/uxb/ue/e3/wt
 base (a commit on the shared branch): 6a1ff21
 head when packaged: fd67891
 commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 689e-eed0-e8db-9c24-da95-fbd7-c692-c367-3d56-2944
+files with unsaved edits: 2 (uncommitted.diff, on top, git apply --index)
+tree: 4a6f-fd49-c519-780c-b7bf-26c4-89d7-c995-410d-b670
   fd67891 Net worth: the answer first, rows you tap, Remove with Undo
 
 ### code/w1/build-forms
@@ -461,6 +461,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/ue/e2/wt/commits/0006-Paycheck-say-health-insurance-not-health-cover.patch
 - code/uxb/ue/e3/wt/BASE.txt
 - code/uxb/ue/e3/wt/commits/0001-Net-worth-the-answer-first-rows-you-tap-Remove-with-.patch
+- code/uxb/ue/e3/wt/uncommitted.diff
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
 - code/w1/build-place/BASE.txt
