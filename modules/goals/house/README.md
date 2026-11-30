@@ -199,3 +199,27 @@ Fix round (c3 P12): while the figures are an example the card on top has two box
 (needed) and "What you can save a month (optional)", and "Work it out" (a box that saved on leaving made the example "yours"
 from a monthly figure alone). The income tile reads "An example home a month"; the "Put the home you have in mind in the
 figures below" line waits until the example is gone.
+
+## An owner who moves (batch ue, track e3, 2026-11-30; review j2-F28, critic e3-P2)
+- When the plan holds a home (property/home compute is ready), the page is "Your next home" and counts what selling it
+  would leave: Your home's own "You would keep" (`sale.net`: value less the mortgage, the selling costs and any tax on the
+  gain; the invented family: worth $380,000, $265,000 owed, $22,800 to sell, $92,200 left), through `movingFrom(plan, today)`
+  in view.js (pure), passed to compute as `params.sale`.
+- Formula (compute.js, `params.sale`): the cash at hand is `have = saved + sale`; `left = max(0, cash.total - have)`;
+  `monthsToGo = solveMonths(cash rate / 12, have, monthly, cash.total)`; `neededMonthly = pmtToReach(rate, months to the
+  date, cash.total, have)` (the goal's own monthly figure is used only with no sale). Opened from a house goal, the home is
+  the one the goal's amount plus the sale buys, `priceForCash(goal + sale)`, never above what the pay supports
+  (`priceFor(budget)`, rounded to $1,000). Without `params.sale` (every other page: Your plan quotes only `maxPrice`)
+  compute is exactly as before, key for key (no `sale` or `have`; pinned by tests/ue-e3-home.test.mjs).
+- On the page: the hero says it once ("Selling your house would leave about $92,200 after its loan and the costs of
+  selling. With your "House down payment" goal of $60,000 on top, that buys a home of about $574,000, the most your pay
+  supports."); the first-time buyer's "your goal of $60,000 buys a home of about $246,000" is never an owner's answer. The
+  cash card lists "From selling your house", "Set aside" and "Still to save" (or "Left over after buying") under "Cash
+  needed", and "When you get there" works from the same cash ("With $92,200 from the sale and $500 a month, you have it in
+  about 5.9 years"). "How the sale is counted" (shut) holds the sums and what changes for someone who keeps the home
+  ("Then only what you set aside counts toward the $140,000 this home needs: $0 now, and $500 a month."). The separate
+  "Moving house" card and its "The figures below count only your savings" are gone (one card per home, one answer).
+- For the lead: Get started should ask "Do you own your home now? Would you sell it to buy the next one?"; until then an
+  owner is taken to sell, and the shut part says what keeping it would mean.
+- The lenders' two rules (28% / 36%, with this household's amounts) moved into a shut "How this is worked out" part under
+  the income card; "Supports is not comfortable" stays in sight.

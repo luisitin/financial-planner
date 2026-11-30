@@ -315,7 +315,8 @@ test("C9 S11 (R17): Work it out with the boxes left empty saves no guess, and on
   const a = await drawHouse(ohio());
   // review 2026-11-26 (p5-empty-confident-answers): while the figures are an example the one price box above asks first and
   // The figures waits shut
-  assert.deepEqual(openParts(a.root), { figures: false }, "the price box above asks first; The figures waits one tap away");
+  // ue-e3 j2-F28: the lenders' two rules moved into a shut "How this is worked out" part (rules): it stays shut through a save
+  assert.deepEqual(openParts(a.root), { rules: false, figures: false }, "the price box above asks first; The figures waits one tap away");
   boxOf(a.root, "rate").value = "";
   boxOf(a.root, "price").closest("form").dispatch("submit");
   assert.equal(a.saved.length, 1);
@@ -324,11 +325,11 @@ test("C9 S11 (R17): Work it out with the boxes left empty saves no guess, and on
   assert.equal(h.downShare, 0.2, "a box that showed a figure saves it");
   assert.equal(a.saved[0].guesses, undefined, "no guess entry either");
   const b = await drawHouse(a.saved[0]);
-  assert.deepEqual(openParts(b.root), { figures: true }, "the part just saved stays open, no other moves");
+  assert.deepEqual(openParts(b.root), { rules: false, figures: true }, "the part just saved stays open, no other moves");
   assert.equal(boxOf(b.root, "price").getAttribute("placeholder"), "250,000", "reopened: still empty and gray");
   assert.match(b.textOf(b.root), /Saved\. A \$250,000 home: about \$\d/);
   const c = await drawHouse(a.saved[0]);
-  assert.deepEqual(openParts(c.root), { figures: false }, "the next visit opens on the answer, the figures folded");
+  assert.deepEqual(openParts(c.root), { rules: false, figures: false }, "the next visit opens on the answer, the figures folded");
   // the person types a price: it is theirs, and the gray figure for it is gone
   boxOf(c.root, "price").value = "300000";
   boxOf(c.root, "price").closest("form").dispatch("submit");

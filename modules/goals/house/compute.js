@@ -134,6 +134,12 @@ export function priceForCash(cash, x) {
  * }
  * params.previews: left out, our own guesses for the boxes the person left empty (previewsOf: what the page shows in gray);
  *   null, none (the DEFAULTS example, as before C9); { price?, rate?, taxRate?, insuranceRate? } numbers, used as given
+ * params.sale: an owner who moves (j2-F28, e3-P2): what selling the present home would leave after its loan, its selling costs
+ *   and any tax (property/home's "If you sold today", sale.net; the house view passes it). Counted with what is set aside:
+ *   `have` = saved + sale is the cash at hand, and monthsToGo, readyDate and neededMonthly work from it. Opened from a house
+ *   goal, the home is the one that cash (the goal's amount + the sale) buys, but never above what the pay supports
+ *   (maxPrice). Left out or 0: exactly as before, key for key (no `sale` or `have` in the answer).
+ * -> with a sale, also { sale, have }
  */
 export function compute(plan, params = {}) {
   const today = params.today ?? null;
@@ -156,18 +162,8 @@ export function compute(plan, params = {}) {
   const goal = findHouseGoal(g.goals);
   const goalTarget = goal && Number(goal.target) > 0 ? Number(goal.target) : null;
   const fromGoal = !plan.whatIfs?.house && goalTarget !== null;
-  if (fromGoal) {
-    x.price = Math.round(priceForCash(goalTarget, x) / 1000) * 1000;
-    if (previewed.includes("price")) previewed.splice(previewed.indexOf("price"), 1);
-    // our insurance guess as a share of the price it is counted on, the goal's (critic e9 F4: it was worked at our typical
-    // price): asked again at that price, and the price worked out again with it (the share moves only near the $350 floor)
-    if (own && previewed.includes("insuranceRate")) for (let i = 0; i < 3; i++) {
-      const v = previewsOf(plan, { today, price: x.price }).insuranceRate?.value;
-      if (typeof v !== "number" || v === x.insuranceRate) break;
-      x.insuranceRate = v;
-      x.price = Math.round(priceForCash(goalTarget, x) / 1000) * 1000;
-    }
-  }
+  // an owner who moves: what the present home leaves is cash at hand too (params.sale; 0 for everyone else)
+  const sale = Number.isFinite(Number(params.sale)) && Number(params.sale) > 0 ? Number(params.sale) : 0;
   const inc = computeIncome(plan, { today });
   const grossMonthly = inc.monthly ?? 0;
   const li = computeLiabilities(plan, { today });
@@ -175,6 +171,23 @@ export function compute(plan, params = {}) {
   const otherDebtMonthly = li.rows.filter((r) => r.type !== "mortgage").reduce((t, r) => t + (r.payment || 0), 0);
   const maxFront = grossMonthly * FRONT, maxBack = Math.max(0, grossMonthly * BACK - otherDebtMonthly);
   const budget = Math.min(maxFront, maxBack);
+  // the home the goal's cash buys (with the sale, for an owner, never above what the pay supports)
+  const goalPrice = () => {
+    const p = priceForCash(goalTarget + sale, x);
+    return Math.round((sale > 0 && grossMonthly > 0 ? Math.min(p, priceFor(budget, x)) : p) / 1000) * 1000;
+  };
+  if (fromGoal) {
+    x.price = goalPrice();
+    if (previewed.includes("price")) previewed.splice(previewed.indexOf("price"), 1);
+    // our insurance guess as a share of the price it is counted on, the goal's (critic e9 F4: it was worked at our typical
+    // price): asked again at that price, and the price worked out again with it (the share moves only near the $350 floor)
+    if (own && previewed.includes("insuranceRate")) for (let i = 0; i < 3; i++) {
+      const v = previewsOf(plan, { today, price: x.price }).insuranceRate?.value;
+      if (typeof v !== "number" || v === x.insuranceRate) break;
+      x.insuranceRate = v;
+      x.price = goalPrice();
+    }
+  }
   const maxPrice = grossMonthly > 0 ? priceFor(budget, x) : null;
   const loan = x.price * (1 - x.downShare);
   const pi = loan > 0 ? pmt(x.rate / 12, x.termYears * 12, loan) : 0;
@@ -185,15 +198,17 @@ export function compute(plan, params = {}) {
   const saved = x.saved !== null ? x.saved : goal ? goal.funded : 0;
   const monthlySaving = x.monthly !== null ? x.monthly : goal ? Number(goal.monthly) || 0 : 0;
   const rate = Number(plan.assumptions?.returnCash ?? 0.02) / 12;
-  const left = Math.max(0, cash.total - saved);
-  const monthsToGo = left <= 0 ? 0 : monthlySaving > 0 ? solveMonths(rate, saved, monthlySaving, cash.total) : null;
+  // the cash at hand: what is set aside, and for an owner who moves what the sale leaves
+  const have = saved + sale;
+  const left = Math.max(0, cash.total - have);
+  const monthsToGo = left <= 0 ? 0 : monthlySaving > 0 ? solveMonths(rate, have, monthlySaving, cash.total) : null;
   const readyDate = today && monthsToGo !== null && Number.isFinite(monthsToGo) ? addMonthsIso(today, monthsToGo) : null;
   const target = x.targetDate || goal?.targetDate || "";
   const monthsToTarget = today && target ? monthsBetween(today, target) : null;
   // opened from the goal: the Goals page's own monthly figure, so the two pages agree
   const goalMonthly = goal?.neededMonthly === null || goal?.neededMonthly === undefined || goal?.neededMonthly === "" ? null : Number(goal.neededMonthly);
-  const neededMonthly = fromGoal && Number.isFinite(goalMonthly) && !x.targetDate ? goalMonthly
-    : monthsToTarget && monthsToTarget > 0 ? Math.max(0, pmtToReach(rate, monthsToTarget, cash.total, saved)) : null;
+  const neededMonthly = fromGoal && !sale && Number.isFinite(goalMonthly) && !x.targetDate ? goalMonthly
+    : monthsToTarget && monthsToTarget > 0 ? Math.max(0, pmtToReach(rate, monthsToTarget, cash.total, have)) : null;
   const warnings = [];
   if (x.downShare < 0.2) warnings.push(`With under 20% down, most lenders add mortgage insurance (often 0.3% to 1.5% of the loan a year) until you reach 20%.`);
   if (maxPrice !== null && x.price > maxPrice) warnings.push(`At ${Math.round(monthly)} a month this home is over what the lenders' rules suggest for your income.`);
@@ -203,6 +218,8 @@ export function compute(plan, params = {}) {
     frontShare: grossMonthly > 0 ? monthly / grossMonthly : null, backShare: grossMonthly > 0 ? (monthly + otherDebtMonthly) / grossMonthly : null,
     cash, saved, goal: goal ? { id: goal.id, name: goal.name, target: goalTarget } : null, monthlySaving, monthsToGo, readyDate, target, neededMonthly, warnings,
     fromGoal, goalTarget,
+    // an owner who moves only (params.sale): without it the answer is exactly as before, key for key
+    ...(sale ? { sale, have } : {}),
     // the boxes whose gray figure the answer counts (none with params.previews: null, as before C9)
     ...(pv ? { previewed } : {}),
   };

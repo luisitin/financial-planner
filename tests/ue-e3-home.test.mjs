@@ -151,3 +151,63 @@ test("p3-home-ahead-unlabelled: the details open on four boxes; the other six fo
   const own = owner(); own.property = [{ id: "x", kind: "home", accountId: "h", hoaMonthly: 120 }];
   assert.ok(draw(home, own, "property", "home").root.all().find((e) => e.tagName === "FORM" && e.querySelector('[name="propertyTax"]')).all().find((e) => /\bform-more\b/.test(e.getAttribute?.("class") ?? "")).hasAttribute("open"));
 });
+
+// ---- (8) j2-F28: the home goal for an owner who moves
+import { render as house, movingFrom } from "../modules/goals/house/view.js";
+import { compute as homeCompute } from "../modules/property/home/compute.js";
+test("j2-F28: an owner's home goal says first what selling the present home leaves, Your home's own figure", () => {
+  const p = owner();
+  const m = movingFrom(p, T), h = homeCompute(p, { today: T });
+  assert.equal(m.net, h.sale.net, "the same figure as Your home's 'You would keep'");
+  assert.equal(m.value, 380000); assert.equal(m.owed, 265000);
+  const P = draw(house, p, "goals", "house");
+  const t = P.text();
+  assert.match(t, /Your next home/);
+  assert.match(t, /Selling your house would leave cash after its loan and the costs of selling: this page counts it toward the next home, under “Cash needed” below\./);
+  assert.match(t, /From selling your house \$92,200/, "the figure itself, once, where it is counted");
+  assert.doesNotMatch(t, /count only your savings/, "the sale is counted, not only mentioned (e3-P2)");
+  const how = P.root.all().find((e) => e.dataset?.part === "move");
+  assert.ok(how && !how.hasAttribute("open"), "the breakdown is one quiet tap away");
+  assert.match(textOf(how), /What it is worth \$380,000/);
+  assert.match(textOf(how), /Keeping your house instead\? Then only what you set aside counts toward the \$[\d,]+ this home needs: \$0 now\./);
+});
+
+// e3-P2: the sale is counted in the answer (compute's params.sale), the goal's "buys" sentence is never an owner's answer, and
+// "When you get there" works from the same cash; without params.sale compute is exactly as before
+import { compute as houseCompute } from "../modules/goals/house/compute.js";
+test("e3-P2: an owner with a house goal: the cash at hand is the sale plus what is set aside, everywhere on the page", () => {
+  const p = owner();
+  p.income = [{ id: "i", name: "Pay", amount: 9000, period: "monthly", personId: "a" }];
+  p.goals = [{ id: "g", name: "House down payment", target: 60000, targetDate: "2031-06-01", priority: 2, saved: 0, fundedBy: [], monthly: 500 }];
+  const net = movingFrom(p, T).net;
+  const was = houseCompute(p, { today: T });
+  const d = houseCompute(p, { today: T, sale: net });
+  assert.equal(d.sale, net); assert.equal(d.have, d.saved + net);
+  assert.ok(d.inputs.price > was.inputs.price, "the goal and the sale buy more home than the goal alone");
+  assert.ok(d.inputs.price <= Math.round(d.maxPrice / 1000) * 1000, "never above what the pay supports");
+  assert.ok(d.monthsToGo === 0 || d.monthsToGo < was.monthsToGo || was.monthsToGo === null, "the sale brings the day nearer");
+  // without params.sale: exactly as before, for every page that quotes this answer
+  assert.ok(!("sale" in was) && !("have" in was), "no new keys in the answer without a sale");
+  assert.deepEqual(houseCompute(p, { today: T, sale: 0 }), was);
+  const t = draw(house, p, "goals", "house").text();
+  assert.doesNotMatch(t, /goal of \$60,000 buys a home/, "never the first-time buyer's sentence for an owner");
+  assert.match(t, /With your "House down payment" goal of \$60,000 on top, that buys a home of about \$[\d,]+/);
+  assert.match(t, /From selling your house \$[\d,]+ (Still to save|Left over after buying) \$[\d,]+/);
+  assert.match(t, new RegExp(`With \\$${Math.round(net / 10) * 10 >= 1000 ? "[\\d,]+" : "\\d+"} from the sale and|You have it: \\$[\\d,]+ from the sale`));
+  assert.doesNotMatch(t, /enough for the cash/, "no second answer beside the first");
+});
+
+test("j2-F28: a renter's home goal is as before, with no Moving house card", () => {
+  const p = earner();
+  assert.equal(movingFrom(p, T), null);
+  const t = draw(house, p, "goals", "house").text();
+  assert.doesNotMatch(t, /Moving house|from the sale|Selling your/);
+  assert.match(t, /Saving for a home/);
+});
+test("j2-F28: the lenders' two rules wait one tap away; the warning that supports is not comfortable stays in sight", () => {
+  const P = draw(house, earner(), "goals", "house");
+  const rules = P.root.all().find((e) => e.dataset?.part === "rules");
+  assert.ok(rules && !rules.hasAttribute("open"));
+  assert.match(textOf(rules), /Lenders like housing under 28% of income before tax/);
+  assert.match(P.text(), /"Supports" is not "comfortable": check the budget on Expenses\./);
+});
