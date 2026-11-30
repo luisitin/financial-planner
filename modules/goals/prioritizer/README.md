@@ -34,3 +34,8 @@ its amount if less is needed." ("mark it done" was said where no button does it)
 - "Use these amounts" asks first, naming the goals and their amounts, keeps the amounts it replaces, and its green line carries
   "Put back my amounts". Once every goal uses the shared-out amount, a sentence replaces the button (x-4).
 - "Put back my amounts" restores a blank amount as blank (tester 2026-11-11).
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+"Use these amounts" writes at once (no pop-up); the green line names what changed ("Monthly amounts set on 3 goals: Replace Bo's car $200 to $350, ...") and keeps "Put back my amounts".
+
+Use these amounts (e1-P4, e1-P7): the kit's green line with its Undo inside it, brought into view; Undo puts every amount back exactly (a blank stays blank): "Your own monthly amounts are back."

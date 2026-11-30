@@ -66,13 +66,15 @@ export function render(root, ctx) {
   if (d.count) try { ch = chances(plan, { today: fmt.today(), rows: d.goals }); } catch { ch = null; }
   const chanceOf = (id) => ch?.goals.find((x) => x.id === id) ?? null;
   if (pending) {
-    let text = pending.text;
+    let text = pending.text ?? "";
     const x = pending.id ? chanceOf(pending.id) : null;
     if (x && (x.kind === "run" || x.kind === "reached") && !fromCash.has(x.id)) {
       const says = chanceWords(x, { money }).says;
       text = pending.added ? `${text} ${says}` : `${text} ${pending.name}: ${says.charAt(0).toLowerCase()}${says.slice(1)}`;
     }
-    const n = ui.notice("ok", text); out.append(n); setTimeout(() => n.remove(), 4000); pending = null;
+    // a removed goal's line carries its Undo and stays until the next change (p5-remove-native-confirm)
+    const said = pending; pending = null;
+    const n = said.gone ? said.gone.notice((t) => { pending = { text: t }; }) : ui.notice("ok", text); out.append(n); if (!said.gone) setTimeout(() => n.remove(), 4000);
   }
   // a passed date the goal's own page has a figure for (Education's next bill for a child in college; round 8 verify, UX 4's
   // rest): that figure, on the row's link, is what is due, so the goal's whole amount ("$103,000 is due now") is not said
@@ -148,10 +150,10 @@ export function render(root, ctx) {
           }, { class: "secondary" })), note);
       })(),
       editing ? ui.h("p", { style: { marginTop: "12px" } }, ui.button(`Remove ${editing.name}`, () => {
-        if (!ui.confirm(`Remove the goal ${editing.name}?`)) return;
+        // at once, with an Undo in the green line (p5-remove-native-confirm): no browser pop-up
         const id = editing.id; const name = editing.name; editing = null;
-        pending = { text: `${name} removed.` };
-        store.update((p) => { p.goals = (p.goals ?? []).filter((x) => x.id !== id); });
+        const gone = ui.removeWithUndo(store, (p) => { p.goals = (p.goals ?? []).filter((x) => x.id !== id); }, name);
+        if (gone) pending = { text: gone.text, gone };
       }, { class: "danger" })) : null,
     ));
   };
@@ -241,6 +243,8 @@ export function render(root, ctx) {
       }));
     }
   } else {
+    // the last goal just removed: its green line stands apart from the "Add a goal" heading under it (e1-P10)
+    if (out.childNodes?.length) out.style.marginBottom = "16px";
     formCard.append(out, formHost);
     root.append(formCard);
   }

@@ -56,7 +56,8 @@ export function render(page, ctx) {
   page.append(root);
   let editing = null;
   const out = ui.h("div");
-  if (pending) { const n = ui.notice("ok", pending); out.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
+  // a removal carries its Undo and stays until the next change (ue-e1); other lines go after 4 seconds
+  if (pending) { const said = pending; pending = null; const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said); out.append(n); if (!said.notice) setTimeout(() => n.remove(), 4000); }
 
   if (!d.count) root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, "Which health plan?"),
@@ -109,10 +110,9 @@ export function render(page, ctx) {
     oopOk = oopRule(f, ui.moneyValue) ?? oopOk;
     formHost.append(...[ui.h("h2", {}, editing ? `Change ${editing.name}` : "Add a plan"), f,
     editing ? ui.h("p", { style: { marginTop: "12px" } }, ui.button(`Remove ${editing.name}`, () => {
-      if (!ui.confirm(`Remove ${editing.name}?`)) return;
+      // at once, with an Undo in the green line (p10-02): no browser pop-up
       const id = editing.id, name = editing.name; editing = null;
-      pending = `${name} removed.`;
-      store.update((p) => { p.insurance.health.plans = (p.insurance.health.plans ?? []).filter((x) => x.id !== id); });
+      pending = ui.removeWithUndo(store, (p) => { p.insurance.health.plans = (p.insurance.health.plans ?? []).filter((x) => x.id !== id); }, name);
     }, { class: "danger" })) : null].filter(Boolean));
   };
   drawForm();

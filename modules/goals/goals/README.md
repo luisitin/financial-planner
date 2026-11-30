@@ -253,3 +253,8 @@ moves only when the plan does (said here, not on the page).
   both a goal at 7 in 10 and one that will miss at today's pace (its record says which).
 - The title "Chance of reaching each goal" wraps beside its status (57 px tall at 390, 80 px at 320 with "All 4 may be
   late", under the 102 px the opt spec warns of); kept because a shorter one ("Chances") would not say what it holds.
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+Remove takes the goal off at once (no pop-up); the green line names it ("Replace Bo's car removed.") with one Undo (`ui.removeWithUndo`); after it: "Replace Bo's car is back."
+
+With the last goal removed, its green line has a 16 px gap before "Add a goal" (e1-P10).

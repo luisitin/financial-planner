@@ -53,3 +53,6 @@ $8,750 for $9,750 (couple). Test: `tests/hsa-medicare-d.test.mjs`.
 
 - Premium, deductible and out-of-pocket maximum are required (type 0 for none; the maximum is at least 1). A plan whose maximum is below its deductible is held with the words "The out-of-pocket maximum cannot be lower than the deductible: check the two figures." at the box: the maximum caps the year's cost sharing, deductible included (45 CFR 156.130; the plan's summary of benefits). A blank plan had been saved as free and "won" the comparison (IE-2).
 - While there are no plans, "Your coverage and your bills" comes before the add form (the deductible to type depends on the coverage), and its Save is outlined: Add plan is the one filled button (IE-7).
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+Remove takes the plan off at once (no pop-up); the green line names it ("Family PPO removed.") with one Undo (`ui.removeWithUndo`).

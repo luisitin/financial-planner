@@ -5,7 +5,6 @@ import { compute } from "./compute.js";
 import { PRIORITIES } from "../goals/compute.js";
 
 let pending = null;   // the confirmation shown on the next render
-let before = null;    // the monthly amounts "Use these amounts" replaced: { [goal id]: amount }, for "Put back my amounts" (x-4)
 
 const STYLE = `
 .gp-root .gp-list { list-style: none; margin: 0; padding: 0; }
@@ -29,19 +28,19 @@ export function render(page, ctx) {
   const d = compute(plan, { today: fmt.today() });
   const root = ui.h("div", { class: "gp-root" }, ui.h("style", {}, STYLE));
   page.append(root);
-  // the line after "Use these amounts" stays (it carries the way back) and is drawn by the button, below; others as before
+  // the line after "Use these amounts" is drawn by the button, below, as the kit's green line with its Undo: it brings itself
+  // into view, so its Undo is on screen (e1-P4, e1-P7); others as before
   let usedNote = null;
-  if (pending && before) {
-    const was = before; before = null;
-    usedNote = ui.notice("ok", pending);
-    usedNote.append(ui.h("div", { class: "row", style: { marginTop: "8px" } }, ui.button("Put back my amounts", () => {
-      pending = "Your own monthly amounts are back.";
-      // a blank amount comes back blank, not $0
-      store.update((p) => { for (const g of p.goals ?? []) if (g.id in was) { if (was[g.id] === null) delete g.monthly; else g.monthly = was[g.id]; } });
-    }, { class: "secondary" })));
-    pending = null;
+  if (pending?.used) {
+    const said = pending; pending = null;
+    usedNote = ui.notice("ok", said.text, { undo: () => said.undo?.() ?? { done: 0, kept: 0 }, undone: (r) => { pending = { back: ui.undoneWords(r, "Your own monthly amounts are back.") }; } });
+  } else if (pending?.back) {
+    // the words after its Undo stand in the same place, and come into view (e1-P4)
+    usedNote = ui.notice("ok", pending.back); pending = null;
+    if (typeof document !== "undefined") ui.reveal?.(usedNote, { block: "nearest" });
   }
-  if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
+  // a removal carries its Undo and stays until the next change (ue-e1); other lines go after 4 seconds
+  if (pending) { const said = pending; pending = null; const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said); root.append(n); if (!said.notice) setTimeout(() => n.remove(), 4000); }
   const span = (m) => (m >= 12 ? `${Math.round(m / 12 * 10) / 10} years` : `${Math.round(m)} month${Math.round(m) === 1 ? "" : "s"}`);
 
   if (!d.count && !d.pastDue) {
@@ -62,17 +61,18 @@ export function render(page, ctx) {
       ui.h("span", { class: "gp-v" }, money(r.allocated), ui.h("span", {}, "a month")));
   }));
   root.append(ui.card("How it is divided", ui.h("p", { class: "muted small" }, "Must-haves first, then wants, then nice-to-haves; the nearest date first within each. Each gets what it needs to arrive on time while the money lasts."), list,
-    // asks first, naming what changes, and keeps the amounts it replaces so they can be put back (x-4: one tap rewrote every
-    // goal's "Putting in each month" with no way back); once they match, a sentence instead of the button
+    // at once (no pop-up: p5-remove-native-confirm); the green line names what changed, and its Undo puts your own amounts
+    // back (x-4: one tap rewrote every goal's "Putting in each month" with no way back); once they match, a sentence instead
+    // of the button
     (() => {
       const changes = d.rows.filter((r) => Math.round(r.allocated) !== Math.round(r.current));
       if (!changes.length) return ui.h("div", {}, usedNote, ui.h("p", { class: "muted small" }, "Your goals already use these amounts."), ui.row(ui.h("a", { class: "btn secondary", href: "#/goals/goals" }, "Goals")));
       return ui.h("div", {}, usedNote, ui.row(ui.button("Use these amounts", () => {
         const names = changes.slice(0, 3).map((r) => `${r.name} ${money(r.current)} to ${money(r.allocated)}`).join(", ") + (changes.length > 3 ? `, and ${changes.length - 3} more` : "");
-        if (!ui.confirm(`Change what you put in each month on ${changes.length} goal${changes.length === 1 ? "" : "s"}? ${names}. You can put your own amounts back afterwards.`)) return;
-        before = Object.fromEntries((plan.goals ?? []).filter((g) => d.rows.some((r) => r.id === g.id)).map((g) => [g.id, g.monthly ?? null]));
-        pending = `Monthly amounts set on ${changes.length} goal${changes.length === 1 ? "" : "s"}.`;
-        store.update((p) => { for (const r of d.rows) { const g = (p.goals ?? []).find((y) => y.id === r.id); if (g) g.monthly = Math.round(r.allocated); } });
+        // one change the kit's Undo takes back exactly (a blank amount comes back blank, not $0)
+        const said = { used: true, text: `Monthly amounts set on ${changes.length} goal${changes.length === 1 ? "" : "s"}: ${names}.`, undo: null };
+        pending = said;
+        said.undo = ui.undoable(store, (p) => { for (const r of d.rows) { const g = (p.goals ?? []).find((y) => y.id === r.id); if (g) g.monthly = Math.round(r.allocated); } });
       }), ui.h("a", { class: "btn secondary", href: "#/goals/goals" }, "Goals")));
     })(),
     d.leftover > 0 ? ui.h("p", { class: "muted small" }, `${money(d.leftover)} a month is left after every goal. ${nbaTitle} (below) says where it does the most good.`) : null,

@@ -81,3 +81,6 @@ in a year (out-of-pocket maximum) (optional)", "Liability limit, per accident (o
 disability and care (`PAYS_NEEDED`); every other kind saves with a premium alone, as before the review. The landlord line
 shows only for Home. No "Premiums a year" tile until a premium is typed; a row with none says "Add what it costs". A new
 policy passes `moreHeld: false`, so "Show every box in forms" opens the fold.
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+Remove takes the policy off at once (no browser pop-up); the green line names it ("Ana's term life removed.") with one outlined Undo (`ui.removeWithUndo`) that stays until the next change; after it: "Ana's term life is back."
