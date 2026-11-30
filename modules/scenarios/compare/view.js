@@ -40,6 +40,11 @@ export function removeWords(name, made) {
   return made ? `Remove ${name}? Your plan stays as it is now. The way to put it back as it was goes with this version.` : `Remove ${name}?`;
 }
 
+/** The green line after Remove (at once, with an Undo: ue-e1); a version that was made the plan says the way back went too. */
+export function removedWords(name, made) {
+  return made ? `${name} removed. Your plan stays as it is now; the way to put it back as it was went with it. Undo brings both back.` : `${name} removed.`;
+}
+
 export function render(page, ctx) {
   const { ui, fmt, plan, store } = ctx;
   const cur = plan.meta.currency;
@@ -48,8 +53,10 @@ export function render(page, ctx) {
   const big = (n) => (Math.abs(n) >= 1e6 ? `${n < 0 ? "−" : ""}${sym}${(Math.abs(n) / 1e6).toFixed(2)}M` : money(n));
   const root = ui.h("div", { class: "sc-root" }, ui.h("style", {}, STYLE));
   page.append(root);
-  const flash = pending && typeof pending === "object" ? pending : null;
+  const flash = pending && typeof pending === "object" && !pending.notice ? pending : null;
   if (typeof pending === "string") { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); }
+  // a removed what-if carries its Undo and stays until the next change (no pop-up: ue-e1)
+  else if (pending?.notice) { const said = pending; root.append(said.notice((t) => { pending = t; })); }
   pending = null;
   const today = fmt.today();
   const host = ui.h("div");
@@ -140,7 +147,7 @@ export function render(page, ctx) {
           return ui.h("li", {}, ui.h("span", {}, label), ui.h("b", {}, show(c.r), i && val && Math.abs(diff) > (label === "Chance it lasts" ? 0.005 : 5) ? ui.h("span", { class: `sc-d ${diff > 0 ? "sc-up" : "sc-down"}` }, delta(diff)) : null));
         })),
         ...(i ? (c.notes ?? []).map((t) => ui.notice("warn", t)) : []),
-        i ? ui.row(ui.button("Edit", () => openEditor(d.scenarios.find((s) => s.id === c.id), d), { class: "secondary" }), ui.button("Remove", () => { if (ui.confirm(removeAsk(c))) save((list) => list.splice(list.findIndex((s) => s.id === c.id), 1), `${c.name} removed.`); }, { class: "secondary" })) : null,
+        i ? ui.row(ui.button("Edit", () => openEditor(d.scenarios.find((s) => s.id === c.id), d), { class: "secondary" }), ui.button("Remove", () => { pending = ui.removeWithUndo(store, (p) => { p.scenarios = p.scenarios ?? []; const at = p.scenarios.findIndex((s) => s.id === c.id); if (at >= 0) p.scenarios.splice(at, 1); }, c.name, { text: removedOf(c) }); }, { class: "secondary" })) : null,
         i ? folds(usePart(c, false)) : null)));
       host.append(ui.card("Side by side", ui.h("div", { class: "only-wide" }, table, ui.h("p", { class: "muted small" }, d.scenarios.map((s) => `${s.name}: ${s.described.join("; ") || "nothing changed"}`).join(". "))), ui.h("p", { class: "muted small" }, `Money in today's dollars. Spending is the most each version could spend a month in retirement and still last. ${chanceNote(about)}`)));
       host.append(ui.h("div", { class: "only-narrow" }, cards));
@@ -158,7 +165,7 @@ export function render(page, ctx) {
   }
 
   const folds = (el) => (el ? ui.h("div", { class: "folds", style: { marginTop: "8px" } }, el) : null);
-  const removeAsk = (c) => removeWords(c.name, !!(plan.scenarios ?? []).find((x) => x?.id === c.id)?.madePlan);
+  const removedOf = (c) => removedWords(c.name, !!(plan.scenarios ?? []).find((x) => x?.id === c.id)?.madePlan);
 
   // make or change a scenario: only the levers filled in change; the placeholders show the plan's own values. The first
   // boxes are the ones most versions change (retire, spend, save); the rest wait under "More details (optional)"

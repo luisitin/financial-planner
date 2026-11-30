@@ -138,3 +138,6 @@ Final check (2026-11-07): the list of what the plan still needs uses the words e
     comparison says why, and "Chance the money lasts ›" is offered for the closer figure. On Compare only.
   - Why not 2,000 futures for every copy: about four seconds on a phone with four copies; and 2,000 for the plan alone skewed
     every copy by up to 4 points (tried and reverted earlier on 2026-11-11).
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+Remove goes at once (no pop-up): "Bigger house removed." (and, for a version made the plan, that its way back went with it) with one Undo that brings both back (`removedWords`).

@@ -1334,7 +1334,7 @@ const shellOf = async (plan, tag) => {
 };
 const partStates = (root) => Object.fromEntries(root.querySelectorAll("details").filter((x) => x.dataset.part !== undefined).map((x) => [x.dataset.part, x.hasAttribute("open")]));
 
-test("o2 (#31) the page: nothing new on the first view; the question first in the ages, answered at once; a chip asks once; Use age N asks first and writes one field", async () => {
+test("o2 (#31) the page: nothing new on the first view; the question first in the ages, answered at once; a chip asks once; Use age N writes one field at once, with Undo", async () => {
   const more = await import("../../../core/ui/more.js");
   more._test.reset();
   const r = await livePage(familyPlan(T13), "o2-page");
@@ -1395,16 +1395,13 @@ test("o2 (#31) the page: nothing new on the first view; the question first in th
   assert.equal(answer.style.display, "grid");
   chipsAt.dispatch("invalid"); chipsAt.dispatch("click");
   assert.equal(answer.style.display, "grid");
-  // Cancel at the phone's question: nothing saved
+  // at once, no pop-up (ue-e1): one save, the green line says the new age and carries the Undo
   const had = globalThis.window.confirm, asked = [];
   try {
     globalThis.window.confirm = (text) => { asked.push(text); return false; };
     use.click();
-    assert.deepEqual(r.saved, []);
-    globalThis.window.confirm = (text) => { asked.push(text); return true; };
-    use.click();
   } finally { globalThis.window.confirm = had; }
-  assert.deepEqual(asked, Array(2).fill("Change Ana's retirement age from 65 to 62? Undo puts it back, and so does the People page."));
+  assert.deepEqual(asked, []);
   assert.equal(r.saved.length, 1, "one save");
   const { migrate } = await import("../../../core/schema/migrate.js");
   const after = r.saved[0], was = migrate(structuredClone(familyPlan(T13)));

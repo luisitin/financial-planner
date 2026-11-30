@@ -89,3 +89,6 @@ work". No figure changed (compute.js untouched).
 Fix round (c3 P8, P18): while there is no sale the "If you sold one more thing" calculator is one quiet tap away under "Try a
 sale first" (nothing is saved; adding a sale changes the Federal estimate). The cost box's rental-depreciation help shows
 only for a plan with a rental.
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+"Remove this sale" goes at once (no pop-up): "100 VTI removed from this year's sales." with one Undo.

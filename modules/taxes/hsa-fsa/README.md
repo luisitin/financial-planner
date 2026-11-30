@@ -117,3 +117,8 @@ structure check finds anything, also with receipts kept and every part open.
    only you put money in, "What you put in now, $5,000, saves you about $1,383." when an employer adds some (its money goes in tax-free
    either way, so it is not in the saving), and "Your employer puts in $1,000, tax-free." when only the employer does. The "Tax saved"
    tile with a balance and nothing going in says "nothing going in this year".
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+"Remove this receipt" goes at once (no pop-up): "Removed Dentist ($180.00). ..." with one Undo.
+
+After a receipt's Undo: "The receipt for Glasses is back." (e1-P8).

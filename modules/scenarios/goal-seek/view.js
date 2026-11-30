@@ -4,7 +4,7 @@
 import { legacyTarget } from "../../estate/legacy/compute.js";
 import { whenCareful, carefulKey, knownAnswer, monthlyOf, RULE_WORDS } from "../../retirement/careful.js";
 import { RETIRE_HOW, shownValue, roundUp, roundDown, BAD_LUCK, RETURN_FORECAST, firstLevers, agesFor, agesWords, ageLine,
-  targetChips, chipLabel, ruleWords, targetDefault, reachWords, stopWords, canUseAge, targetConfirmWords, targetSavedWords, targetUndoneWords } from "./compute.js";
+  targetChips, chipLabel, ruleWords, targetDefault, reachWords, stopWords, canUseAge, targetSavedWords, targetUndoneWords } from "./compute.js";
 import { needItem } from "../../../core/words.js";
 import { needsFirst } from "../../retirement/needs.js";
 import { unknownWords } from "../../retirement/projection/compute.js";
@@ -327,7 +327,7 @@ function targetBody(ctx, d) {
  * answered stays the one shown (picked or not), so the next draw has the same chip on. */
 function useAge(ctx, t, d, cur) {
   const { ui } = ctx;
-  if (!ui.confirm(targetConfirmWords(t))) return;
+  // at once, with its Undo (no pop-up: ue-e1); the green line names the new age and what it does
   target = t.figure;
   const next = { part: "ages", text: targetSavedWords(t, { legacy: d.legacy, cur }), back: targetUndoneWords(t) };
   pending = next;

@@ -149,7 +149,8 @@ export function render(page, ctx) {
   page.append(root);
   live = { page, root, ctx };
   // after filing one row the page scrolls on to the next, so the confirmation floats at the top for a few seconds
-  if (pending) { const n = ui.notice("ok", pending); if (nextKey) n.classList.add("cz-float"); root.append(n); setTimeout(() => n.remove(), 5000); pending = null; }
+  // a filing carries its Undo and stays until the next change (no pop-up: ue-e1); other lines go after 5 seconds
+  if (pending) { const said = typeof pending === "string" ? { text: pending } : pending; pending = null; const n = ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: (r) => { said.restore?.(); pending = ui.undoneWords(r, said.back); } } : {}); if (nextKey) n.classList.add("cz-float"); root.append(n); if (!said.undo) setTimeout(() => n.remove(), 5000); }
   if (pendingError) { root.append(ui.notice("error", pendingError)); pendingError = null; }
 
   if (!d.total) {
@@ -203,22 +204,27 @@ export function render(page, ctx) {
   const file = (rows, what) => {
     const choices = rows.map((x) => ({ key: x.key, ids: x.ids, rawPayee: x.rawPayee, category: choiceOf(x) }));
     const n = rows.reduce((t, x) => t + x.count, 0);
-    if (what === "all" && !ui.confirm(`File ${plural(n, "transaction", "transactions")} from ${plural(rows.length, "payee", "payees")} as shown in the list? Future imports from them will be filed the same way.`)) return;
+    // at once, with an Undo (no pop-up: ue-e1): the green line says what was filed and every rule made or changed (filedText);
+    // its Undo puts the plan back and the AI's answers back on the list
     if (what === "one") {
-      const x = rows[0], c = choiceOf(x);
-      if (replaces(x, c) && !ui.confirm(changeText(x, c))) return;
+      const x = rows[0];
       const i = shown.findIndex((y) => y.key === x.key);
       nextKey = (shown[i + 1] ?? shown[i - 1])?.key ?? null;
     }
-    store.update((q) => {
+    const keep = { answers: { ...answers }, chosen: { ...chosen } };
+    let filed = null, keys = [];
+    const undo = ui.undoable(store, (q) => {
       const res = applyChoices(q, choices, { uid: ui.uid, today: fmt.today(), ...(what === "all" ? { keepRules: true, onlyUnfiled: true } : {}) });
+      keys = res.filedKeys;
       for (const k of res.filedKeys) { delete answers[k]; delete chosen[k]; filedHere.add(k); }
-      if (res.payees) { pending = filedText(q, res); return; }
+      if (res.payees) { filed = filedText(q, res); pending = filed; return; }
       nextKey = null;   // stay at the top, where the error shows
       pendingError = res.unknown ? "Nothing was filed: that category no longer exists. Pick another one in the list and tap File."
         : res.skipped ? "Nothing was filed: those transactions were given a category in the meantime."
         : "Nothing was filed: those transactions have changed since the AI answered. Ask again to see them as they are now.";
     });
+    if (undo && filed) pending = { text: filed, undo, back: "Back as before: nothing of that is filed, and the rules are as they were.",
+      restore: () => { Object.assign(answers, keep.answers); Object.assign(chosen, keep.chosen); for (const k of keys) filedHere.delete(k); } };
   };
   // one tap files only sure answers that fit the money, for payees not filed yet; changing what is filed is row by row
   const sureRows = r.rows.filter((x) => x.band === "sure" && x.isNew && x.fits);
@@ -261,10 +267,6 @@ export function render(page, ctx) {
     return `${list}${x.unfiled ? `, ${x.unfiled} not filed yet` : ""}`;
   };
   const nowText = (x) => (x.isNew ? "Not filed yet" : `Filed as ${filedAs(x)}`);
-  function changeText(x, c) {
-    const them = x.count === 1 ? "it" : "them";
-    return `${x.count === 1 ? `File this ${x.payee} transaction` : `File all ${x.count} ${x.payee} transactions`} as ${nameOf(plan, c)}? You filed ${them} as ${filedAs(x)}. The rule for ${x.payee} changes too, so future imports follow.`;
-  }
   const pill = (x) => ui.h("span", { class: `pill ${BAND_PILL[x.band]}` }, `${BAND_WORDS[x.band]} · ${Math.round(x.confidence * 100)}%`);
   const counts = (x) => `${plural(x.count, "transaction", "transactions")}, ${x.in ? "+" : "−"}${money(Math.abs(x.total))}`;
   const says = (x) => (x.agrees ? `The AI agrees with how you filed it: ${nameOf(plan, x.suggested)}.`

@@ -635,3 +635,6 @@ Fix round (c3 P6, P13): a plan without the basics shows the retirement pages' on
 "This page needs 3 things first", one button, the checklist). The held headline is "Working out how far each change can
 go" (`WAITING`): no dots, and two lines at 390 px like the answer that replaces it, so nothing below moves when it lands
 (the three-line "... a few seconds." moved the page up 27 px).
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+"Use age N" writes at once (no pop-up); the green line names the new age and keeps its Undo.

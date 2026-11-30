@@ -162,7 +162,8 @@ export function render(page, ctx) {
   function receiptsBody() {
     const status = R && R.waiting > 0 ? cents(R.canPayBack) : rows.some((r) => r.counts) ? "all paid back" : "none yet";
     const body = [];
-    if (green && said.part === "receipts") { const n = ui.notice("ok", green); body.push(n); setTimeout(() => n.remove(), 4000); }
+    // a removed receipt's line carries its Undo and stays until the next change (no pop-up: ue-e1)
+    if (green && said.part === "receipts") { const n = ui.notice("ok", green, said.undo ? { undo: said.undo, undone: (r) => { pending = { part: "receipts", say: (dd) => `${ui.undoneWords(r, said.back)} ${left(dd)}` }; } } : {}); body.push(n); if (!said.undo) setTimeout(() => n.remove(), 4000); }
     body.push(ui.h("p", {}, "Paid a medical bill from your own pocket? Keep the receipt. You can pay yourself back from the HSA, tax-free, at any time, even years from now, and the money stays invested until then."));
     if (R && R.waiting > 0) {
       body.push(ui.h("p", {}, ui.h("strong", {}, `You can pay yourself back ${cents(R.canPayBack)} tax-free${R.openedOn ? "" : ", if paid after you opened the HSA"}.`)));
@@ -227,10 +228,11 @@ export function render(page, ctx) {
     }, { submitLabel: r ? "Save" : "Add receipt", ...(r || rows.length ? { onCancel: () => { adding = false; editing = null; redraw(); } } : {}) });
     const out = ui.h("div", {}, ui.h("h3", {}, r ? `Change: ${r.what || "medical bill"}` : rows.length ? "Add a receipt" : "Your first receipt"), f);
     if (r) out.append(ui.row(ui.button("Remove this receipt", () => {
-      if (!ui.confirm(`Remove ${r.what || "this receipt"} (${cents(r.amount)})?`)) return;
-      pending = { part: "receipts", say: (dd) => `Removed ${r.what || "the receipt"}. ${left(dd)}` };
       editing = null;
-      store.update((p) => { p.taxes.hsa.receipts = (p.taxes.hsa.receipts ?? []).filter((q) => q.id !== r.id); });
+      const next = { part: "receipts", say: (dd) => `Removed ${r.what || "the receipt"} (${cents(r.amount)}). ${left(dd)}`, back: r.what ? `The receipt for ${r.what} is back.` : "The receipt is back." };   // a typed name may be plural (e1-P8)
+      pending = next;
+      next.undo = ui.undoable(store, (p) => { p.taxes.hsa.receipts = (p.taxes.hsa.receipts ?? []).filter((q) => q.id !== r.id); });
+      if (!next.undo) pending = null;
     }, { class: "secondary small" })));
     return out;
   }

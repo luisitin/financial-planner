@@ -48,7 +48,8 @@ export function render(root, ctx) {
     rates,
   ));
   const out = ui.h("div");
-  if (pending) { const n = ui.notice("ok", pending); out.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
+  // a removed sale carries its Undo and stays until the next change (no pop-up: ue-e1); other lines go after 4 seconds
+  if (pending) { const said = pending; pending = null; const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said); out.append(n); if (!said.notice) setTimeout(() => n.remove(), 4000); }
   root.append(out);
   // a sale named for a rental (round 8 batch 6 review, item 26's next step): the part of its gain from depreciation is taxed at
   // up to 25%, which the figures here do not split yet
@@ -102,7 +103,7 @@ export function render(root, ctx) {
         store.update((p) => { p.taxes.gains = p.taxes.gains ?? []; if (editing) { const i = p.taxes.gains.findIndex((g) => g?.id === editing.id); if (i >= 0) p.taxes.gains[i] = { ...p.taxes.gains[i], ...clean }; } else p.taxes.gains.push({ id: ui.uid(), ...clean }); });
         editing = null;
       }, { submitLabel: editing ? "Save changes" : "Add sale", resetAfter: !editing, onCancel: (editing || d.hasSales || !d.hasIncome) ? () => { editing = null; showForm = false; drawForm(); } : null }),
-      editing ? ui.h("p", { style: { marginTop: "12px" } }, ui.button("Remove this sale", () => { if (!ui.confirm(`Remove ${editing.name} from this year's sales?`)) return; const id = editing.id, name = editing.name; editing = null; pending = `${name} removed from this year's sales.`; store.update((p) => { p.taxes.gains = (p.taxes.gains ?? []).filter((g) => g?.id !== id); }); }, { class: "danger" })) : null,
+      editing ? ui.h("p", { style: { marginTop: "12px" } }, ui.button("Remove this sale", () => { const id = editing.id, name = editing.name; editing = null; pending = ui.removeWithUndo(store, (p) => { p.taxes.gains = (p.taxes.gains ?? []).filter((g) => g?.id !== id); }, name, { text: `${name} removed from this year's sales.` }); }, { class: "danger" })) : null,
     ));
   };
   drawForm();

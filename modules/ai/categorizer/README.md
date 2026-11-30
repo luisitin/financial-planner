@@ -141,3 +141,6 @@ import, and a rule's own name kept; two payees sharing three words, in both orde
 - Learn from corrections: send the person's last few choices with the question as examples.
 - Split a payee whose transactions belong in different categories (a supermarket that also sells fuel).
 - A rule for a PayPal-style payee on its full text, once `normalizePayee` keeps the shop's name.
+
+## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+"File" and "File all" write at once (no pop-up); the green line says what was filed and every rule made or changed, and its Undo puts the plan back and the AI's answers back on the list.
