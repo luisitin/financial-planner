@@ -707,7 +707,7 @@ test("gap #5 critic 3: spending with no envelope is said when it comes off the e
 });
 
 test("gap #5 critic 4: with Safe to spend leading and no envelope yet, what an envelope is moves to the first card that offers one", () => {
-  const INTRO = "Give each kind of spending an envelope: an amount for the month. The page shows what you have spent so far (from your transactions), what is left, and whether you are on pace.";
+  const INTRO = "Give each kind of spending an envelope: an amount for the month. The page shows what you have spent so far (from your bank files), what is left, and whether you are on pace.";
   const s = page(june(J1));
   assert.equal(h1Of(s.root), "About $320 is free to spend until Sunday.");
   const text = seen(s.root);

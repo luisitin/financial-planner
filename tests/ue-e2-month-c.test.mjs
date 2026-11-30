@@ -1,0 +1,43 @@
+// tests/ue-e2-month-c.test.mjs -- usability review 2026-11-26, batch ue track e2 (third run): one meaning of "bills", the small
+// ones (Bills' fold, typing first, Subscriptions, Irregular expenses' add, Sharing costs, fold labels) and removals with Undo.
+// One block per item, each pinning the words it puts on screen; no figure moves (tests/ue-e2-invariance.test.mjs).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { renderPage, textOf } from "../qa/fixtures/fake-dom.mjs";
+import { emptyPlan } from "../core/schema/migrate.js";
+import { recurringPlan } from "../modules/cashflow/recurring/module.test.mjs";
+
+const url = (id) => new URL(`../modules/cashflow/${id}/view.js`, import.meta.url).href;
+const filled = (root) => root.all().filter((e) => (e.tagName === "BUTTON" || e.tagName === "A") && /\bbtn\b/.test(e.className || "") && !/secondary|chip/.test(e.className || ""));
+
+// ---------------------------------------------------------------- 10b/10c. Subscriptions: typing first; the answer in words
+test("Subscriptions (10b): with nothing yet, typing is the filled way and the bank file the outlined second; no 'transactions' or 'payee'", async () => {
+  const r = await renderPage(url("subscriptions"), emptyPlan(), "2026-09-15");
+  const t = r.text();
+  // typing here, in the page's own form (e2-P4), then the bank file, outlined
+  assert.ok(t.endsWith("Add it Or bring in a file from your bank: the page finds them by itself, the same shop and the same amount every month. Import a bank file"), t);
+  assert.ok(!/transactions|payee/i.test(t), t);
+  assert.deepEqual(filled(r.root).map((e) => textOf(e)), []);
+  assert.ok(r.root.all().some((e) => e.tagName === "FORM"), "the form is on the page");
+});
+
+test("Subscriptions (10c): the headline is a sentence; no 'typed' pill; found rows say 'from your bank'; whole dollars stay whole; a quiet Not a subscription", async () => {
+  const { headWords, detailWords, shortDay } = await import("../modules/cashflow/subscriptions/view.js");
+  const money = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
+  const amount = (n) => (Math.round(n * 100) % 100 ? `$${n.toFixed(2)}` : `$${n}`);
+  assert.equal(headWords(1236, money), "Your subscriptions cost $1,236 a year.");
+  assert.equal(detailWords({ amount: 48, cadenceLabel: "every month", source: "typed", next: null }, { amount, today: "2026-11-11" }), "$48 every month");
+  assert.equal(detailWords({ amount: 15.99, cadenceLabel: "every month", source: "found", next: "2026-12-07" }, { amount, today: "2026-11-11" }), "$15.99 every month · next Dec 7 · from your bank");
+  assert.equal(detailWords({ amount: 15.49, cadenceLabel: "every month", source: "found", next: "2026-12-07" }, { amount, today: "2026-11-11", rise: 17.99 }), "$15.49 every month · now $17.99 · next Dec 7 · from your bank");
+  assert.equal(shortDay("2027-01-07", "2026-11-11"), "Jan 7, 2027");
+  const p = recurringPlan();
+  p.expenses = [{ id: "e-sp", name: "Spotify", category: "subscriptions", amount: 10.99, period: "monthly", essential: false, inflates: true }];
+  const r = await renderPage(url("subscriptions"), p, "2026-09-15");
+  const t = r.text();
+  assert.match(t, /^Your subscriptions cost \$[\d,]+ a year\./);
+  assert.ok(!t.includes("typed"), t);
+  assert.ok(t.includes("from your bank"), t);
+  const quiet = r.root.all().filter((e) => e.tagName === "BUTTON" && textOf(e) === "Not a subscription");
+  assert.ok(quiet.length >= 1 && quiet.every((b) => !/\bbtn\b|secondary/.test(b.className || "")), "a text-weight button, not an outlined one");
+  assert.ok(t.includes("Change Spotify on Expenses"), "names the one typed line");
+});

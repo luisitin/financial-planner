@@ -70,3 +70,17 @@ Each row says "$576 a year", not "$576/yr" (words, not abbreviations).
 - "Not a subscription" asks first and says what it did; "Payees you hid" at the bottom puts one back (F3; shared with Bills).
 - A typed subscription opens its own form on Expenses with a way back; "Change these on Expenses" under the list (CF-5, F2).
   `items[]` of typed ones carry `expenseId`.
+
+## First view, words (ue-e2 item 10, 2026-11-30)
+- Empty: typing comes first, here (e2-P4: the hand-off landed on Expenses' summary with no box to type in): a card "Type a
+  subscription" with the add form (What is it; How much each time; How often as chips, Every month / Once a year, in a plain
+  `div.field`, never a `<label>`); "Add it" writes one line to `plan.expenses` under Subscriptions (`subFrom`, not a must-pay
+  bill) and says "Added Streaming: $15.99 every month, $192 a year." with Undo (`subAddedWords`, ui.undoable). Under the form
+  the bank file is the outlined second way. With subscriptions on the list the form folds behind "+ Add another
+  subscription". No "transactions" or "payee" on screen.
+- With some: H1 "Your subscriptions cost $1,236 a year." (headWords); no "typed" pill, found rows say "from your bank";
+  each row's detail on one line (detailWords): "$48 every month · next Dec 12 · from your bank", cents only when the amount
+  has them; the yearly figure over "a year"; "Not a subscription" is a quiet text button under a found row; the button under
+  the list names the one typed line, "Change Streaming on Expenses", and opens that line's own form on Expenses with a way back
+  (`ctx.go` with `edit` and `back`, as the rows do; e2-P4: it opened the top of Expenses); with more than one typed line each
+  row opens its own form and there is no extra button.

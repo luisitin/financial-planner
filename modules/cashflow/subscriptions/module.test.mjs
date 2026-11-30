@@ -102,7 +102,7 @@ test("with no subscription the page is as short as before: the steps are drawn o
   const none = await renderPage(VIEW, emptyPlan(), TODAY);
   assert.equal(partOf(none.root, "lower"), null, "no row for the steps");
   assert.equal(none.root.all().some((e) => e.dataset && "parts" in e.dataset), false, "no parts card at all");
-  assert.ok(textOf(none.root).endsWith("Import a bank file Type them on Expenses"), textOf(none.root));
+  assert.ok(textOf(none.root).endsWith("Import a bank file"), textOf(none.root));   // the add form, then the bank file (e2-P4)
   const asked = await renderPage(VIEW, emptyPlan(), TODAY, { route: { rest: [], query: { show: "lower" } } });
   assert.equal(isOpen(partOf(asked.root, "lower")), true, "Bills' link still lands on them");
   assert.ok(partOf((await renderPage(VIEW, recurringPlan(), TODAY)).root, "lower"), "with a subscription the steps are one tap away");

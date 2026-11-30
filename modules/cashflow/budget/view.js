@@ -30,7 +30,7 @@ export const EXP_ENVELOPE = "Each becomes an envelope: a limit for the month, an
 export const leftWords = (left, money) => (left < -0.005 ? `${money(-left)} over` : `${money(Math.max(0, left))} left`);
 
 /** What an envelope is: in the hero before there is anything to measure; else in the first card that offers one. */
-const ENVELOPE_INTRO = "Give each kind of spending an envelope: an amount for the month. The page shows what you have spent so far (from your transactions), what is left, and whether you are on pace.";
+const ENVELOPE_INTRO = "Give each kind of spending an envelope: an amount for the month. The page shows what you have spent so far (from your bank files), what is left, and whether you are on pace.";
 
 export function render(root, ctx) {
   const { ui, fmt, store, plan } = ctx;
