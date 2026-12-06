@@ -69,3 +69,20 @@ export function compute(plan, params = {}) {
   const separate = all.separate ? all.separate.map((x) => ({ personId: x.personId, name: x.name, taxableIncome: x.taxableIncome, bracketRate: x.bracketRate, roomInBracket: x.roomInBracket, totalTax: own(x)?.total ?? x.totalTax, shown: x === r })) : null;
   return { separate, whose: all.separate ? r.name : null, ...(all.partners ? { partners: true } : {}), year: b.year, filingStatus: b.filingStatus, taxableIncome: r.taxableIncome, ordinaryTaxable: r.ordinaryTaxable, qualifiedTaxable: r.qualifiedTaxable, qualifiedNote, bracketRate: r.bracketRate, roomInBracket: r.roomInBracket, nextRate: r.nextRate, marginal, careMoves, careCoversTax, ladder, above: above.slice(0, 4), extra, deduction: r.deduction.amount, businessDeduction: Number(r.deduction.qbi) || 0, hasIncome: all.income.gross > 0, income: all.income.gross, totalTax: k ? k.total : all.totalTax, effectiveRate: k ? k.rate : all.effectiveRate, isIndexed: !!b.params.indexed };
 }
+
+/**
+ * The hero's one sentence on a page with income (usability review p9-brackets-length, 2026-11-26): the taxable income, what the
+ * next dollar costs in cents (the true next dollar, `marginal`, so a credit or a benefit pulled along is in it), and how far up
+ * the next rate starts. `money` formats. About 25 words. Pure; null without income.
+ *   "$100,800 of taxable income in 2026. The next dollar costs about 22 cents in federal tax; the 24% rate starts $86,667 further up."
+ */
+export function nextLine(d, money) {
+  if (!d?.hasIncome) return null;
+  const c = Math.round((Number(d.marginal) || 0) * 100);
+  const cost = c <= 0 ? "costs no federal tax" : `costs about ${c} cent${c === 1 ? "" : "s"} in federal tax`;
+  const whose = d.whose ? `On ${d.whose}'s return, ` : "";
+  const income = `${whose}${money(d.ordinaryTaxable)} of taxable income in ${d.year}.`;
+  return Number.isFinite(d.roomInBracket)
+    ? `${income} The next dollar ${cost}; the ${Math.round(d.nextRate * 100)}% rate starts ${money(d.roomInBracket)} further up.`
+    : `${income} You are in the top bracket: the next dollar ${cost}.`;
+}

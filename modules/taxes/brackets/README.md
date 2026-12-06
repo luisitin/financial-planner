@@ -82,3 +82,13 @@ them, this page takes each return's own answer from `taxes/withholding` byReturn
 paychecks pay their own return, IRC 31(a)) and says "You each file your own return", never "filing separately" (a married
 status) and never the two returns' tax added up as the answer. Where a pay names neither of them (`partners.separate` false)
 it gives no April figure. Formulas and hand-worked figures: `modules/taxes/federal/README.md` "Unmarried partners".
+
+## The answer, one sentence, two tiles (usability batch un, track n1, 2026-11-26)
+Review p9-brackets-length and p9-hero-density-everywhere. The hero keeps "You are in the 22% bracket" and one sentence of about 25
+words (`nextLine(d, money)`): "$124,733 of taxable income in 2026. The next dollar costs about 23 cents in federal tax; the 24% rate
+starts $86,667 further up." (the cents are the true next dollar, `marginal`; at the top rate "You are in the top bracket: ...";
+filing separately it starts "On Ana's return, "). Two tiles follow: Room left and Overall rate (the effective rate; "0%" when the
+credits cover the tax). Bracket, Next dollar and Deductions, the separate-returns sentence, "Each rate applies only to the dollars
+inside its bracket: overall you pay 9.3%." and the gains note sit in the shut part "3 more numbers" (core/ui/more.js, status
+"$33,538 deducted"). The what-if, the slices and the bracket list keep every figure; the chips still save nothing. Tests: "S11" in
+module.test.mjs, `tests/un-n1-tax-pages.test.mjs`.

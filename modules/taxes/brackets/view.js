@@ -1,6 +1,7 @@
 // modules/taxes/brackets/view.js -- DOM only. Your bracket and the room left in it first,
 // then what more income would cost, then the whole ladder with your part of each rung filled.
-import { compute } from "./compute.js";
+import { compute, nextLine } from "./compute.js";
+import { parts } from "../../../core/ui/more.js";
 import { ratePct } from "../federal/compute.js";
 import { statusLabel } from "../../../core/math/tax.js";
 
@@ -13,19 +14,29 @@ export function render(root, ctx) {
   const money = (n) => fmt.money(n, cur);
   root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, d.hasIncome ? `${d.whose ? `${d.whose} is` : "You are"} in the ${fmt.pct(d.bracketRate, 0)} bracket` : "Which bracket are you in?"),
-    ui.h("p", { class: "lede" }, d.hasIncome
-      ? `${d.whose ? `${d.partners ? "You each file your own return, so each of you has your own brackets" : "Filing separately, each of you has your own brackets"}; this is ${d.whose}'s return. ` : ""}${money(d.ordinaryTaxable)} of taxable income in ${d.year} (not counting long-term gains)${Number.isFinite(d.roomInBracket) ? `, with ${money(d.roomInBracket)} of room before the ${fmt.pct(d.nextRate, 0)} rate starts` : ", the top rate"}. Each rate applies only to the dollars inside its bracket: ${d.totalTax < -0.5 ? `the credits are more than the tax, so ${d.whose ? "the two of you pay" : "you pay"} no federal income tax and about ${money(-d.totalTax)} of credits come back` : d.totalTax < 0.5 ? `the credits cover the tax, so ${d.whose ? "the two of you pay" : "you pay"} no federal income tax` : `overall ${d.whose ? "the two of you pay" : "you pay"} ${ratePct(d.effectiveRate)}`}.${d.qualifiedNote ? ` ${d.qualifiedNote}` : ""}`
+    // one sentence on what the next dollars cost (nextLine); the rest one tap away under "3 more numbers" (p9-brackets-length)
+    ui.h("p", { class: "lede" }, d.hasIncome ? nextLine(d, money)
       : "Brackets are steps: each slice of income pays its own rate, so moving up a bracket never costs you money on the dollars below it. Add what you earn first, then this page shows where you stand."),
     // nothing earned on file: one way on, not a "$0 extra tax" answer (stress test T3)
     d.hasIncome ? null : ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income" }, "Add your income")),
   ));
+  const pays = d.whose ? "the two of you pay" : "you pay";
+  const overall = d.totalTax < -0.5 ? `the credits are more than the tax, so ${pays} no federal income tax and about ${money(-d.totalTax)} of credits come back`
+    : d.totalTax < 0.5 ? `the credits cover the tax, so ${pays} no federal income tax` : `overall ${pays} ${ratePct(d.effectiveRate)}`;
   if (d.hasIncome) root.append(ui.card(null, ui.row(
-    ui.stat("Bracket", fmt.pct(d.bracketRate, 0), `${statusLabel(d.filingStatus).toLowerCase()}, ${d.year}`),
     ui.stat("Room left", Number.isFinite(d.roomInBracket) ? money(d.roomInBracket) : "no limit", Number.isFinite(d.roomInBracket) ? `before ${fmt.pct(d.nextRate, 0)}` : "the top rate"),
-    ui.stat("Next dollar", fmt.pct(d.marginal, 0), d.marginal > d.bracketRate + 0.005 ? (d.careMoves ? "more than the bracket rate, because the child care credit also shrinks" : "more than the bracket: benefits or gains get pulled along")
-      : d.marginal < d.bracketRate - 0.005 && d.careMoves ? (Math.round(d.marginal * 100) === 0 ? (d.careCoversTax ? "less than the bracket: the child care credit covers the tax on more pay" : "less than the bracket: with the child care credit, the credits cover the tax on more pay") : "less than the bracket: the child care credit covers part of the tax on more pay") : d.marginal < d.bracketRate - 0.005 && d.businessDeduction > 0.5 ? "less than the bracket rate, because the 20% business deduction also grows" : "what it really costs"),
-    ui.stat("Deductions", money(d.deduction + (d.businessDeduction || 0)), d.businessDeduction > 0.5 ? `the usual ${money(d.deduction)} and the business ${money(d.businessDeduction)}, before the brackets` : "come off before the brackets"),
+    ui.stat("Overall rate", d.totalTax < 0.5 ? "0%" : ratePct(d.effectiveRate), d.totalTax < -0.5 ? `and about ${money(-d.totalTax)} of credits back` : d.totalTax < 0.5 ? "the credits cover the tax" : d.whose ? "both returns together" : "of all your income"),
   )));
+  // the other three tiles and the longer words, shut: the bracket's own line, the true next dollar, the deductions
+  if (d.hasIncome) root.append(ui.h("div", {}, parts(ctx, { id: "numbers", kind: "more", n: 3, noun: "numbers", one: "number", says: `${money(d.deduction + (d.businessDeduction || 0))} deducted`, body: () => [
+    ui.row(
+      ui.stat("Bracket", fmt.pct(d.bracketRate, 0), `${statusLabel(d.filingStatus).toLowerCase()}, ${d.year}`),
+      ui.stat("Next dollar", fmt.pct(d.marginal, 0), d.marginal > d.bracketRate + 0.005 ? (d.careMoves ? "more than the bracket rate, because the child care credit also shrinks" : "more than the bracket: benefits or gains get pulled along")
+        : d.marginal < d.bracketRate - 0.005 && d.careMoves ? (Math.round(d.marginal * 100) === 0 ? (d.careCoversTax ? "less than the bracket: the child care credit covers the tax on more pay" : "less than the bracket: with the child care credit, the credits cover the tax on more pay") : "less than the bracket: the child care credit covers part of the tax on more pay") : d.marginal < d.bracketRate - 0.005 && d.businessDeduction > 0.5 ? "less than the bracket rate, because the 20% business deduction also grows" : "what it really costs"),
+      ui.stat("Deductions", money(d.deduction + (d.businessDeduction || 0)), d.businessDeduction > 0.5 ? `the usual ${money(d.deduction)} and the business ${money(d.businessDeduction)}, before the brackets` : "come off before the brackets"),
+    ),
+    ui.h("p", { class: "small" }, `${d.whose ? `${d.partners ? "You each file your own return, so each of you has your own brackets" : "Filing separately, each of you has your own brackets"}; this is ${d.whose}'s return. ` : ""}Each rate applies only to the dollars inside its bracket: ${overall}.${d.qualifiedNote ? ` ${d.qualifiedNote}` : ""}`),
+  ] })));
   if (d.hasIncome && d.separate) root.append(ui.card("Two returns",
     ui.h("ul", { class: "records" }, d.separate.map((x) => ui.h("li", {},
       ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `${x.name ?? "Spouse"}'s return`, x.shown ? ui.h("span", { class: "pill accent" }, "shown here") : null), ui.h("span", { class: "rec-value" }, fmt.pct(x.bracketRate, 0))),

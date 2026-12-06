@@ -159,3 +159,30 @@ test("round 8 fix: the Deductions tile names the business deduction, so income l
   // no business: nothing extra
   assert.equal(compute(widowPlan(), { today: T }).businessDeduction, 0);
 });
+
+// usability review p9-brackets-length (un-n1, 2026-11-26): the answer, one sentence, two tiles; the rest under "3 more numbers"
+test("S11: the page saves nothing; its one part is the helper's (3 more numbers), shut, and opening it or a what-if chip writes nothing", async () => {
+  const { FakeElement, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const ui = await import("../../../core/ui/dom.js");
+  const fmt = await import("../../../core/format.js");
+  const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
+  const { render } = await import("./view.js");
+  const T = "2026-11-26", plan = familyPlan(T), saved = [];
+  const root = new FakeElement("main");
+  render(root, { ui, fmt: { ...fmt, today: () => T }, plan, route: { group: "taxes", id: "brackets", rest: [], query: {} }, module: { group: "taxes", id: "brackets" }, store: { get: () => plan, update: (fn) => saved.push(fn) }, redraw() {} });
+  const parts = root.all().filter((e) => e.tagName === "DETAILS").map((e) => [e.dataset.part, e.dataset.kind, e.hasAttribute("open")]);
+  assert.deepEqual(parts, [["numbers", "more", false]], "one part, shut; no fold by hand");
+  const part = root.all().find((e) => e.dataset.part === "numbers");
+  assert.equal(part.querySelector(".fold-title").textContent, "3 more numbers");
+  assert.match(part.querySelector(".fold-status").textContent, /^\$[\d,]+ deducted$/);
+  const tiles = (r) => r.all().filter((e) => /\bstat\b/.test(e.className ?? "") && !/stat-/.test(e.className ?? ""));
+  const inPart = tiles(part).length;
+  assert.equal(inPart, 3, "Bracket, Next dollar and Deductions inside");
+  assert.match(textOf(part), /Each rate applies only to the dollars inside its bracket: overall you pay [\d.]+%\./);
+  // two tiles before the what-if: Room left and Overall rate
+  const first = tiles(root).filter((e) => !part.all().includes(e)).slice(0, 2).map((e) => textOf(e));
+  assert.match(first[0], /Room left/); assert.match(first[1], /Overall rate/);
+  part.setAttribute("open", ""); part.dispatchEvent?.({ type: "toggle" });
+  for (const c of root.all().filter((e) => e.tagName === "BUTTON" && /\bchip\b/.test(e.className ?? ""))) c.click?.();
+  assert.equal(saved.length, 0, "opening the part and trying a chip write nothing");
+});
