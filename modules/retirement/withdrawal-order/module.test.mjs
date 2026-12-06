@@ -204,9 +204,10 @@ const { migrate } = await import("../../../core/schema/migrate.js");
 test("share page: the family reads that a share from every account works best, uses it with one tap, and can put it back", async () => {
   const s = await drawOrder(familyPlan(T22));
   const t = s.text();
-  assert.ok(t.startsWith('"A share from every account" works best for you'), t.slice(0, 200));
-  // one sentence, the order's name once (in the headline); the tax over the plan is in the row (critic of 2026-11-15, P2)
-  assert.ok(t.includes("This order leaves about $840,251 at the end, after tax and in today's dollars: $3,707 more than yours."), t.slice(0, 600));
+  // (ul-l6, p8-withdrawal-order-three-notices: on one flat rate the headline says the order changes nothing yet; the best is in the lede)
+  assert.ok(t.startsWith("The order changes nothing yet"), t.slice(0, 200));
+  // one sentence, the order's name once; the tax over the plan is in the row (critic of 2026-11-15, P2)
+  assert.ok(t.includes(`At the real rates, "A share from every account" would be the best one: it leaves about $840,251 at the end, after tax and in today's dollars, $3,707 more than yours.`), t.slice(0, 600));
   assert.ok(!t.includes("A share from every account: $840,251") && !t.includes("of federal tax paid over the plan"), t.slice(0, 600));
   // the best order is offered once, by the hero (P4): its row has no button of its own; the other rows keep theirs
   const bestRow = s.root.all().find((e) => e.tagName === "LI" && /^A share from every account ?best/.test(e.textContent.trim()));
@@ -219,7 +220,7 @@ test("share page: the family reads that a share from every account works best, u
   assert.ok(!first.includes("Roth, then taxable, then pre-tax") && !first.includes("Pre-tax money is a tax bill waiting") && !first.includes("Everyday cash always goes first"), first);
   assert.ok(t.includes("Each account pays its share of what comes out, by what it holds at the start of the year, so pre-tax, taxable and Roth money go down together. Left at the end after tax; $880,072 before it. Tax over the plan $174,093; $851,841 of required withdrawals."), t);
   assert.ok(t.includes('"A share from every account": after everyday cash and any required withdrawal, each account pays its share of what the year needs, by what it held at the start of the year. One holding 60% of your savings pays 60%. Tax is worked out the same way as for the other orders.'));
-  // one filled button: the hero's
+  // one filled button: the hero's (ul-l6: on one flat rate, the real rates; "Use ..." beside it, outlined)
   assert.equal(s.root.all().filter((e) => e.tagName === "BUTTON" && !/secondary|chip/.test(e.className)).length, 1);
   s.button('Use "A share from every account" with the real tax rates').click();
   assert.equal(s.p.retirement.withdrawalSplit, "proportional"); assert.equal(s.p.retirement.taxMode, "brackets");
@@ -252,7 +253,8 @@ test("S11: after a save only the saved part changes: the parts keep their state,
   assert.deepEqual(state(), [["orders", "more", false], ["mix", "own", false], ["how", "how", false]]);
   const line = s.root.all().find((e) => /\bnotice\b/.test(e.className) && /\bok\b/.test(e.className));
   assert.ok(line && !s.root.all().filter((e) => e.tagName === "DETAILS").some((d) => d.all().includes(line)), "the green line is outside the parts");
-  assert.equal(line.textContent.replace(/\s+/g, " "), "The plan now draws pre-tax, then taxable, then Roth. It changes nothing until tax is worked out at the real rates (the button below).Put it back");
+  // (ul-l6: the real rates' button is now in the answer, above this line)
+  assert.equal(line.textContent.replace(/\s+/g, " "), "The plan now draws pre-tax, then taxable, then Roth. It changes nothing until tax is worked out at the real rates (the button above).Put it back");
 });
 
 test("the hero: one sentence per case, the order's name once (critic of 2026-11-15, P1 and P2)", async () => {
@@ -283,15 +285,17 @@ test("P1: the plan already on the best order with a flat rate keeps one filled b
   const p0 = familyPlan(T22); p0.retirement = { ...(p0.retirement ?? {}), withdrawalSplit: "proportional" };
   const s = await drawOrder(p0);
   const filled = (x) => x.root.all().filter((e) => e.tagName === "BUTTON" && !/secondary|chip/.test(e.className)).map((e) => e.textContent);
-  assert.ok(s.text().startsWith("Your order is the best one at the real tax rates"), s.text().slice(0, 200));
+  // (ul-l6: on one flat rate the headline says the order changes nothing yet; the lede says yours is the best at the real rates)
+  assert.ok(s.outside().trim().startsWith("The order changes nothing yet Your plan works out tax at one flat rate. At the real rates, your order is the best one"), s.text().slice(0, 200));
   assert.deepEqual(filled(s), ["Work out tax at the real rates"]);
   s.button("Work out tax at the real rates").click();
   assert.equal(s.p.retirement.taxMode, "brackets");
   assert.ok(s.text().startsWith("Your order is the best one for this plan"), s.text().slice(0, 200));
   assert.deepEqual(filled(s), [], "nothing left to do: no filled button");
-  // another order is best on a flat-rate plan: the hero's button is the filled one and the real rates' is outlined
+  // another order is best on a flat-rate plan: (ul-l6) the real rates' button is the filled one and the hero's "Use ..." is outlined
   const t = await drawOrder(familyPlan(T22));
-  assert.deepEqual(filled(t), ['Use "A share from every account" with the real tax rates']);
+  assert.deepEqual(filled(t), ["Work out tax at the real rates"]);
+  assert.ok(/secondary/.test(t.button('Use "A share from every account" with the real tax rates').className));
 });
 
 // ---------------------------------------------------------------- fix round r2: when every order runs out
@@ -379,7 +383,8 @@ test("r2 invariance: the page's compute is untouched (agesIn is not called by it
   const from = src.indexOf("export function compute("), body = src.slice(from, src.indexOf("\n}\n", from));
   assert.ok(!/agesIn/.test(body), "compute() does not call agesIn");
   const s = await drawOrder(familyPlan(T22));
-  assert.ok(s.outside().trim().startsWith('"A share from every account" works best for you This order leaves about $840,251 at the end, after tax and in today\'s dollars: $3,707 more than yours.'), s.outside().slice(0, 200));
+  // (ul-l6: a flat-rate plan's answer says the order changes nothing yet, then what the real rates would show)
+  assert.ok(s.outside().trim().startsWith('The order changes nothing yet Your plan works out tax at one flat rate. At the real rates, "A share from every account" would be the best one: it leaves about $840,251 at the end, after tax and in today\'s dollars, $3,707 more than yours.'), s.outside().slice(0, 200));
 });
 
 // ---------------------------------------------------------------- invariance (gap list, next 60, item 23: one search over the order
@@ -996,7 +1001,19 @@ test("y2 (e) fix P4: the five orders' pills: best, your plan, or one pill when t
   // the retired couple (the critic's case): their order is the best one; its row has one pill, the hero says so
   const { retiredCouplePlan } = await import("../../../qa/fixtures/retired-couple-plan.mjs");
   const s = await drawOrder(retiredCouplePlan());
-  assert.match(s.text(), /^Your order is the best one/);
+  // (ul-l6, p8-withdrawal-order-three-notices: the five orders leave the couple the same, so a tie reads as a tie: "your plan" only)
+  assert.match(s.text(), /^The order changes nothing yet/);
   const row = s.root.all().find((e) => e.tagName === "LI" && e.textContent.startsWith("Taxable, then pre-tax, then Roth"));
-  assert.deepEqual(row.all().filter((c) => /\bpill\b/.test(c.className)).map((c) => c.textContent), ["your plan, the best"]);
+  assert.deepEqual(row.all().filter((c) => /\bpill\b/.test(c.className)).map((c) => c.textContent), ["your plan"]);
+});
+
+// usability review p8-withdrawal-order-three-notices (ul-l6): the plan's givens are one shut part; opening it changes nothing
+test("ul-l6: opening \"What this assumes\" writes nothing to the plan", async () => {
+  const { retiredCouplePlan } = await import("../../../qa/fixtures/retired-couple-plan.mjs");
+  const s = await drawOrder(retiredCouplePlan());
+  const a = s.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "assume");
+  assert.ok(a && !a.hasAttribute("open"));
+  a.setAttribute("open", ""); a.dispatch("toggle"); a.querySelector("summary").dispatch("click", { isTrusted: true });
+  await new Promise((ok) => setTimeout(ok, 5));
+  assert.equal(s.saved.length, 0);
 });

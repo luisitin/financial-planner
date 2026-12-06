@@ -329,3 +329,24 @@ button: c3 fix P15). The old list of what is missing is not drawn beside it.
 
 ## Remove with Undo (usability batch ue, track e1, 2026-11-26)
 "Use this mix" saves at once (no pop-up); the green line names the new answer and that tax is now at the real rates when it is, and keeps its Undo.
+
+## The answer agrees with itself; the givens are one quiet part (usability review p8-withdrawal-order-three-notices, 2026-11-26)
+The page said "Your order is the best one at the real tax rates" over three boxes, the first "Your plan works out tax at one
+flat rate, so the order changes nothing yet". Now (view.js only; compute.js and every figure unchanged):
+- `answerWords(ask, money)` draws the answer, one tested sentence per case (tests/ul-l6-withdrawal-order.test.mjs).
+  On one flat rate the headline is "The order changes nothing yet" and the lede starts "Your plan works out tax at one flat
+  rate. At the real rates, ..." (yours the best / another the best and by how much / yours runs out / it would hardly matter);
+  under it "Working tax out at the real rates changes the figures on every retirement page." and the filled button "Work out
+  tax at the real rates" (name and save unchanged), with `Use "..." with the real tax rates` beside it, outlined. Every order
+  running out keeps the alarm headline (heroWords) and the old flat line (flatWords) in the answer.
+  On the real rates the old answers stand (heroWords), except within a hair (`withinHair`, `HAIR` = $500 between yours and the
+  best, or the best and the worst when yours is the best): "The order you draw from hardly matters for you".
+- Within a hair no row is tinted or called "best": a tie reads as a tie, the plan's row says "your plan".
+- The best row's tint has 12 px inside; its pill sits on its own line under the order's name (`.wo-pills`, inline style).
+- The projection's notes: one that says something is missing or not counted stays a notice (as on Roth conversions); the
+  others, with two standing facts (`STANDING`: today's dollars; every order spends the same each year), are the shut part
+  "What this assumes" (kind item, card) after the orders, its status "N notes" (`factWords`, `factsSays`, `noteSaid`).
+  There is no part when the plan has no such note. Opening it writes nothing.
+- `choseWords(o, { above: true })`: after a row's "Use this order" on a flat plan the line says "(the button above)".
+- One filled button: on one flat rate "Work out tax at the real rates"; on the real rates `Use "..."` when another order is
+  better; none when the plan already draws the best order at the real rates (nothing left to do, as the P1 fix decided).

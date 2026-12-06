@@ -6,7 +6,7 @@
 import { needsFirst } from "../needs.js";
 import { needItem } from "../../../core/words.js";
 import { compute, chooseOrder, agesIn } from "./compute.js";
-import { parts, rest } from "../../../core/ui/more.js";
+import { part, parts, rest } from "../../../core/ui/more.js";
 import { mixGrid, runsNeeded, runMix, rankMixes, chooseMix, MIX_TITLE, ROTH_WORDS, leadWords, moveWords, rowWords, valueWords, orderTitle, tellWords, bestWords, triedWords, GAINS_WORDS, ownConverts, FLAT_MIX_WORDS, FLAT_CONV_WORDS, savedMixWords, backMixWords, busyWords } from "./mix.js";
 
 let pending = null;
@@ -93,10 +93,11 @@ export function noteWords(o, best = false) {
  *   flat rate, with them  -> "The plan now draws pre-tax, then taxable, then Roth and works out tax at the real rates, so the order counts. Every retirement page's figures change with it; to go back, pick the flat rate under Retirement settings on Will the money last?"
  *   flat rate, order only -> "The plan now draws pre-tax, then taxable, then Roth. It changes nothing until tax is worked out at the real rates (the button below)."
  */
-export function choseWords(o, { bracketsOn, withRates = false }) {
+export function choseWords(o, { bracketsOn, withRates = false, above = false }) {
   if (bracketsOn) return `The plan now draws ${said(o)}.`;
   if (withRates) return `The plan now draws ${said(o)} and works out tax at the real rates, so the order counts. Every retirement page's figures change with it; to go back, pick the flat rate under Retirement settings on Will the money last?`;
-  return `The plan now draws ${said(o)}. It changes nothing until tax is worked out at the real rates (the button below).`;
+  // above: the real rates' button is the answer's own, over this line (usability review p8-withdrawal-order-three-notices)
+  return `The plan now draws ${said(o)}. It changes nothing until tax is worked out at the real rates (the button ${above ? "above" : "below"}).`;
 }
 /**
  * The line after "Put it back" (one per case): the order the plan had, by its name, or, for an order that is none of the five
@@ -136,6 +137,76 @@ export function heroWords({ best, current, five, bracketsOn, orders = [], people
   }
   return { title, lede: `${left}. ${five.gainVsWorst > 500 ? `The worst order leaves ${money(five.gainVsWorst)} less.` : "For this plan the order barely matters."}` };
 }
+
+/** Yours and the best within this many dollars at the end: the order hardly matters for you (the page's old "barely matters" line). */
+export const HAIR = 500;
+/**
+ * The order hardly matters for this plan: both last, and the best leaves at most HAIR more than yours (yours the best: the worst
+ * at most HAIR less). An order that is none of the five, or one that runs out, is never within a hair.
+ */
+export function withinHair({ best, current, five }) {
+  if (!best?.success) return false;
+  if (best.current) return (five?.gainVsWorst ?? 0) <= HAIR;
+  if (!current?.success) return false;
+  return Math.round(best.endAfterTaxReal) - Math.round(current.endAfterTaxReal) <= HAIR;
+}
+/** The headline when the order hardly matters at the real rates. */
+export const HARDLY = "The order you draw from hardly matters for you";
+/** The headline on a flat-rate plan where some order lasts: the order changes nothing until the real rates are on. */
+export const NOTHING_YET = "The order changes nothing yet";
+/** The line under it, beside "Work out tax at the real rates": what that button also does. */
+export const PAGES_WORDS = "Working tax out at the real rates changes the figures on every retirement page.";
+/**
+ * The answer the page draws (usability review p8-withdrawal-order-three-notices, 2026-11-26: the headline said "Your order is the
+ * best one at the real tax rates" over a box that said the order changes nothing yet). One per case; tests/ul-l6-*.test.mjs reads each.
+ * Every order runs out: heroWords (the alarm). Otherwise, on the real rates:
+ *   within a hair, yours best -> HARDLY / "Your order leaves about $888,771 at the end, after tax and in today's dollars; the worst leaves only $312 less."
+ *                               (... "; every other order leaves the same." when the worst leaves the same)
+ *   within a hair, another    -> HARDLY / "Yours leaves about $840,000 at the end, after tax and in today's dollars; "A share ..." leaves $251 more."
+ *   any other                 -> heroWords
+ * On one flat rate: NOTHING_YET, the lede "Your plan works out tax at one flat rate. At the real rates, ..." and then
+ *   within a hair  -> "the order would hardly matter for you: yours leaves about $888,771 at the end, after tax and in today's dollars."
+ *   yours best     -> "your order is the best one: it leaves about $840,251 at the end, after tax and in today's dollars."
+ *   another; yours lasts  -> ""A share ..." would be the best one: it leaves about $840,251 at the end, after tax and in today's dollars, $3,707 more than yours."
+ *   another; yours runs out -> ""A share ..." would be the best one and last; under yours the money runs out in 2061."
+ *   another; yours none of the five -> ""A share ..." would be the best one: it leaves about $840,251 at the end, after tax and in today's dollars."
+ */
+export function answerWords(a, money) {
+  const { best, current, five, bracketsOn } = a;
+  if (!best.success) return heroWords(a, money);
+  const hair = withinHair(a);
+  const end = (o) => `about ${money(o.endAfterTaxReal)} at the end, after tax and in today's dollars`;
+  const more = current?.success ? Math.round(best.endAfterTaxReal) - Math.round(current.endAfterTaxReal) : 0;
+  if (bracketsOn) {
+    if (!hair) return heroWords(a, money);
+    if (best.current) {
+      const worst = Math.round(five?.gainVsWorst ?? 0);
+      return { title: HARDLY, lede: `Your order leaves ${end(best)}; ${worst > 0 ? `the worst leaves only ${money(worst)} less` : "every other order leaves the same"}.` };
+    }
+    return { title: HARDLY, lede: `Yours leaves ${end(current)}; "${best.label}" leaves ${more > 0 ? `${money(more)} more` : "as much"}.` };
+  }
+  const pre = "Your plan works out tax at one flat rate. At the real rates,";
+  if (hair) return { title: NOTHING_YET, lede: `${pre} the order would hardly matter for you: yours leaves ${end(current ?? best)}.` };
+  if (best.current) return { title: NOTHING_YET, lede: `${pre} your order is the best one: it leaves ${end(best)}.` };
+  if (current && !current.success) return { title: NOTHING_YET, lede: `${pre} "${best.label}" would be the best one and last; under yours the money runs out in ${current.failYear}.` };
+  if (current) return { title: NOTHING_YET, lede: `${pre} "${best.label}" would be the best one: it leaves ${end(best)}, ${money(more)} more than yours.` };
+  return { title: NOTHING_YET, lede: `${pre} "${best.label}" would be the best one: it leaves ${end(best)}.` };
+}
+/**
+ * The notes the answer rests on, in this page's words (the projection's "on this page" is Will the money last? here), and which stay
+ * in sight: a note that says something is missing or not counted is a reason to doubt a figure (docs/OPTIONAL.md R9 #5), as on
+ * Roth conversions. -> { seen: [notes drawn as notices], facts: [the part's rows: the plan's own givens, then STANDING] }
+ */
+export const STANDING = ["Amounts are in today's dollars.", "Every order spends the same each year; only the tax differs."];
+export const noteSaid = (n) => n.replace("The plan assumes you will spend in retirement what you spend today; set your own figure on this page if it will differ.", "Retirement spending is set to what you spend today; change it under Retirement settings on Will the money last?")
+  .replace(/ on this page\b/, " on Will the money last?").replace(/the federal brackets/g, "the federal tax rates");
+export function factWords(notes = []) {
+  const doubt = (n) => /\b(not|no|none)\b/i.test(n);
+  const own = notes.filter((n) => !doubt(n)).map(noteSaid);
+  return { seen: notes.filter(doubt).map(noteSaid), facts: own.length ? [...own, ...STANDING] : [] };
+}
+/** The part's status: how many it holds ("3 notes"). */
+export const factsSays = (facts) => (facts.length === 1 ? "1 note" : `${facts.length} notes`);
 
 /**
  * When the money runs out, in words: "in 2067, when you are 65" (one person), "in 2067, when Ana is 77 and Bo is 79" (two named
@@ -216,18 +287,26 @@ export function render(root, ctx) {
   // on such a plan names both changes ("... with the real tax rates") and its green line says every page's figures change (stress
   // test 2026-11-11, x-4, and two reviews of it). Every choice has its way back (the kit's undo: only what the tap changed)
   const choose = (o, withRates = false) => {
-    const pend = { text: choseWords(o, { bracketsOn: d.bracketsOn, withRates }), undoText: backWords(current, { withRates }), undo: null };
+    const pend = { text: choseWords(o, { bracketsOn: d.bracketsOn, withRates, above: true }), undoText: backWords(current, { withRates }), undo: null };
     pending = pend;
     const change = (p) => chooseOrder(p, o, { withRates });
     if (ui.undoable) pend.undo = ui.undoable(store, change); else store.update(change);
   };
   const realRates = () => { pending = "Your plan now works out tax at the real rates (the federal brackets), so the order counts. Every retirement page's figures change with it; to go back, pick the flat rate under Retirement settings on Will the money last?"; store.update((p) => { p.retirement = p.retirement ?? {}; p.retirement.taxMode = "brackets"; }); };
-  const words = heroWords({ best, current, five: d.five, bracketsOn: d.bracketsOn, orders: all, people: d.people }, money);
+  const ask = { best, current, five: d.five, bracketsOn: d.bracketsOn, orders: all, people: d.people };
+  const words = answerWords(ask, money);
+  // the order hardly matters: no order is marked best, a tie reads as a tie (usability review p8-withdrawal-order-three-notices)
+  const hair = withinHair(ask);
+  // the best order, one tap away on the first screen (x-4: the three buttons were a screen and more below)
+  const useBest = !best.current ? ui.button(d.bracketsOn ? `Use "${best.label}"` : `Use "${best.label}" with the real tax rates`, () => choose(best, !d.bracketsOn), d.bracketsOn ? {} : { class: "secondary" }) : null;
+  // on one flat rate the order changes nothing yet: the answer says so, and its one filled button is the real rates (the box
+  // below the answer that said it is gone: usability review p8-withdrawal-order-three-notices); "Use ..." beside it, outlined
+  const flatLine = d.bracketsOn ? null : d.five.allFail ? flatWords({ yoursBest: !!best.current, allFail: true, sameYear }) : PAGES_WORDS;
   root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, words.title),
     ui.h("p", { class: "lede" }, ...ledeNodes(ui, words.lede)),
-    // the best order, one tap away on the first screen (x-4: the three buttons were a screen and more below)
-    !best.current ? ui.row(ui.button(d.bracketsOn ? `Use "${best.label}"` : `Use "${best.label}" with the real tax rates`, () => choose(best, !d.bracketsOn))) : null,
+    flatLine ? ui.h("p", { class: "small" }, flatLine) : null,
+    d.bracketsOn ? (useBest ? ui.row(useBest) : null) : ui.row(ui.button("Work out tax at the real rates", realRates), useBest),
   ));
   const out = ui.h("div");
   if (pending) {
@@ -246,23 +325,28 @@ export function render(root, ctx) {
     if (typeof pend === "object" && typeof requestAnimationFrame === "function") requestAnimationFrame(() => { try { if (n.getBoundingClientRect().top < 64) n.scrollIntoView({ block: "center", behavior: "auto" }); } catch { /* a nicety */ } });
   }
   root.append(out);
-  for (const n of d.notes) root.append(ui.notice("info", n));
-  // the plan works out tax at one flat rate: said plainly, with the switch here (x-4)
-  if (!d.bracketsOn) root.append(ui.h("div", { class: "notice info" },
-    ui.h("p", { style: { margin: "0 0 8px" } }, flatWords({ yoursBest: !!best.current, allFail: d.five.allFail, sameYear })),
-    // filled when it is the one thing left to do (the plan already on the best order: no "Use ..." above), outlined beside the
-    // hero's own filled button (critic of 2026-11-15, P1: after the choice the page had no filled button and no next step)
-    ui.row(ui.button("Work out tax at the real rates", realRates, best.current ? {} : { class: "secondary" }))));
-  // the best order and yours in sight, the others one tap away (opt spec C14: "3 more orders")
-  const row = (o) => ui.h("li", { style: isBest(o) && !sameYear ? { background: "var(--accent-soft)", borderRadius: "8px" } : null },
-    ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, o.label, ...orderPills(ui, o, isBest(o) && !sameYear)), ui.h("span", { class: "rec-value" }, o.success ? money(o.endAfterTaxReal) : `runs out ${o.failYear}`)),
+  // a note that is a reason to doubt a figure stays in sight; the plan's givens are one shut part under the orders (factWords)
+  const facts = factWords(d.notes);
+  for (const n of facts.seen) root.append(ui.notice("info", n));
+  // the best order and yours in sight, the others one tap away (opt spec C14: "3 more orders"). The best one's tint has room
+  // inside (12 px), and its pill sits on its own line under the order's name, whole at 320 and 390 px (p8-withdrawal-order-three-notices)
+  const marked = (o) => isBest(o) && !sameYear && !hair;
+  const row = (o) => {
+    const pills = orderPills(ui, o, marked(o));
+    return ui.h("li", { style: marked(o) ? { background: "var(--accent-soft)", borderRadius: "8px", padding: "12px" } : null },
+    ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, o.label, pills.length ? ui.h("span", { class: "wo-pills", style: { display: "block", marginTop: "4px", marginLeft: "-6px" } }, ...pills) : null), ui.h("span", { class: "rec-value" }, o.success ? money(o.endAfterTaxReal) : `runs out ${o.failYear}`)),
     // "Today's dollars." only where the headline does not say it already (every order runs out); the row before "With Roth
     // conversions too" kept the page's first view at its count (gap list, next 60, item 23)
-    ui.h("div", { class: "rec-sub" }, `${noteWords(o, isBest(o) && !sameYear)}. ${o.success ? `Left at the end after tax; ${money(o.endBalanceReal)} before it. ` : ""}Tax over the plan ${money(o.taxesReal)}; ${money(o.rmdReal)} of required withdrawals.${d.five.allFail ? " Today's dollars." : ""}`),
+    ui.h("div", { class: "rec-sub" }, `${noteWords(o, marked(o))}. ${o.success ? `Left at the end after tax; ${money(o.endBalanceReal)} before it. ` : ""}Tax over the plan ${money(o.taxesReal)}; ${money(o.rmdReal)} of required withdrawals.${d.five.allFail ? " Today's dollars." : ""}`),
     // the best order's own button is the hero's (one path: P4, it was offered twice)
     o.current || isBest(o) ? null : ui.h("div", { style: { marginTop: "8px" } }, ui.button(`Use this order`, () => choose(o), { class: "secondary" })));
+  };
   root.append(ui.card("The five orders",
     ...rest(ctx, { id: "orders", items: all, row, first: 0, keep: (o) => isBest(o) || o.current, noun: "orders", one: "order" })));
+  // what the answer rests on: one quiet part, saying how many notes it holds (design log 2026-11-26, "Information is quiet":
+  // three facts in a row go in one fold); opening it changes nothing
+  if (facts.facts.length) root.append(part(ctx, { id: "assume", kind: "item", card: true, title: "What this assumes", says: factsSays(facts.facts),
+    body: () => ui.h("ul", { class: "records" }, facts.facts.map((t) => ui.h("li", {}, ui.h("div", { class: "rec-sub" }, t)))) }));
   // the five orders with Roth conversions, searched together (mix.js): one quiet row, only when there is money to convert and years
   // to do it in (otherwise the search is the five orders above); its green line sits just above it, outside the parts; what it tried,
   // why gains at 0% are not in it and, on a flat-rate plan, the rates it uses are under "How this is worked out" (critic of x2, P5)
