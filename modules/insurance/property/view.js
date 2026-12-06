@@ -2,6 +2,7 @@
 // in the way, then the checks one by one (the home's rebuild cost, the car limits, an umbrella, the
 // deductibles), and the policy terms the Policies form does not ask.
 import { compute } from "./compute.js";
+import { links } from "../../../core/ui/more.js";
 
 let pending = null;   // the confirmation shown on the next render
 
@@ -9,7 +10,8 @@ const STYLE = `
 .pr-root .pr-checks { list-style: none; margin: 0; padding: 0; }
 .pr-root .pr-checks li { display: flex; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .pr-root .pr-checks li:last-child { border-bottom: 0; }
-.pr-root .pr-checks .pr-ic { flex: none; width: 22px; text-align: center; }
+.pr-root .pr-checks .pr-ic { flex: none; width: 10px; height: 10px; margin: 6px 6px 0; border-radius: 50%; background: var(--line-2); }
+.pr-root .pr-checks .pr-ic.ok { background: var(--ok); } .pr-root .pr-checks .pr-ic.warn { background: var(--warn); }
 .pr-root .pr-checks .pr-t { font-weight: 600; }
 .pr-root .pr-checks .pr-d { color: var(--text-2); font-size: var(--fs-sm); margin-top: 2px; }
 .pr-root .pr-checks a { display: inline-block; margin-top: 4px; min-height: 44px; line-height: 44px; }
@@ -37,10 +39,27 @@ export function render(page, ctx) {
   page.append(root);
   if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
 
+  // the checks (usability review 2026-11-26, p10-08): a real gap is an amber dot, a good one green, a suggestion or a note
+  // a quiet grey dot (no emoji carries meaning); the suggested umbrella reads as one ("Worth adding: ..."); each link says
+  // what it does instead of "Go there"
+  const suggestion = (c) => c.id === "umbrella" && d.suggestedUmbrella > 0;
+  const linkFor = (c) => (c.id.startsWith("home-") ? "Add the home policy" : c.id.startsWith("rental-") ? (c.query?.edit ? "Change its kind on Policies" : "Add the landlord policy")
+    : c.id === "renters" ? "Add the renters policy" : c.id === "auto" ? (d.auto ? "Add the car's liability limit" : "Add the car policy")
+    : c.id === "deductibles" ? "See your cash" : "Open Policies");
+  const hrefOf = (c) => `#/${c.go.join("/")}${c.query ? `?${new URLSearchParams(c.query)}` : ""}`;
+  const titleOf = (c) => (suggestion(c) ? `Worth adding: ${c.title.charAt(0).toLowerCase()}${c.title.slice(1)}` : c.title);
+  const dot = (c) => {
+    const tone = suggestion(c) || c.ok === null ? "" : c.ok ? "ok" : "warn";
+    return ui.h("span", { class: `pr-ic${tone ? ` ${tone}` : ""}`, role: "img", "aria-label": tone === "ok" ? "fine" : tone === "warn" ? "needs a look" : "worth knowing" });
+  };
+  // with policies on file, one filled button: the first gap's own step (its link in the list is then not drawn twice), else
+  // Policies, where the limits are changed (p10-15: no filled button on the first view)
+  const lead = d.hasAny ? d.checks.find((c) => c.go && c.ok === false && !suggestion(c)) ?? null : null;
+
   if (!d.hasAny) root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, "Your home, your car, a lawsuit"),
-    ui.h("p", { class: "lede" }, "Home and car insurance pay for damage, but their most important part is liability: what they pay if someone is hurt and sues. This page checks the coverage against what you own."),
-    ui.h("p", { class: "muted small" }, "Add your home or renters, car and any umbrella policies on Policies first, with the limits from the declarations page."),
+    // (two sentences: the words the checks' links now say came out of the hero, p10-05 and the page's word count)
+    ui.h("p", { class: "lede" }, "Home and car insurance matter most for liability: what they pay if someone is hurt and sues. This page checks your coverage against what you own."),
     ui.row(ui.h("a", { class: "btn", href: "#/insurance/policies" }, "Add your policies"))));
   else {
     const weakest = Math.min(...[d.auto ? d.inCar : null, d.homeLiability ? d.atHome : null].filter((x) => x !== null));
@@ -51,12 +70,12 @@ export function render(page, ctx) {
     root.append(ui.card(null, ui.row(
       ui.stat("Not covered by your policies", money(d.uncovered), d.uncovered > 0.5 ? `of the ${reach}, after ${money(d.liabilityCover)} of liability coverage` : `your ${money(d.liabilityCover)} of liability coverage is more than the ${reach}`),
       ui.stat("Liability coverage", money(weakest), d.umbrella > 0 ? "the lower of car and home, umbrella included" : d.auto && d.homeLiability ? "the lower of car and home" : "per accident"),
-    )));
+    ), ui.h("div", { style: { marginTop: "14px" } }, lead ? ui.h("a", { class: "btn", href: hrefOf(lead) }, linkFor(lead)) : ui.h("a", { class: "btn", href: "#/insurance/policies" }, "Change your policies"))));
   }
 
   if (d.checks.length) {
-    const list = ui.h("ul", { class: "pr-checks" }, d.checks.map((c) => ui.h("li", {}, ui.h("span", { class: "pr-ic" }, c.ok === null ? "•" : c.ok ? "✅" : "⚠️"), ui.h("div", {},
-      ui.h("div", { class: "pr-t" }, c.title), ui.h("div", { class: "pr-d" }, c.text), c.go ? ui.h("a", { href: `#/${c.go.join("/")}${c.query ? `?${new URLSearchParams(c.query)}` : ""}` }, "Go there ›") : null))));
+    const list = ui.h("ul", { class: "pr-checks" }, d.checks.map((c) => ui.h("li", {}, dot(c), ui.h("div", {},
+      ui.h("div", { class: "pr-t" }, titleOf(c)), ui.h("div", { class: "pr-d" }, c.text), c.go && c !== lead ? ui.h("a", { href: hrefOf(c) }, `${linkFor(c)} ›`) : null))));
     root.append(ui.card("The checks", list));
   }
 
@@ -73,5 +92,9 @@ export function render(page, ctx) {
     }
     root.append(fold);
   }
-  root.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/insurance/policies" }, "Your policies"), ui.h("a", { class: "btn secondary", href: "#/balance/net-worth" }, "Net worth"))));
+  // the way on, as the questions the pages answer, each naming its page (p10-11)
+  root.append(links(ctx, [
+    { href: "#/insurance/policies", ask: "What policies do you have?", says: "Policies" },
+    { href: "#/balance/net-worth", ask: "What could a lawsuit reach?", says: "Net worth" },
+  ]));
 }

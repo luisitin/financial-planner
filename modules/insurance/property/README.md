@@ -72,3 +72,18 @@
 
 ## Follow-up, 2026-11-07 (workflow wfu1; tests `tests/followups-*.test.mjs`)
 - The lawsuit check's title uses the tile's base: "$218,000 of your net worth outside retirement accounts is not covered" (or "of your net worth" with no retirement accounts).
+
+## Gaps, suggestions and links in plain words (usability review 2026-11-26, batch um m2: p10-08, p10-11, p10-15)
+- Each check starts with a small dot drawn by this page (scoped `.pr-ic`, the app's green and amber): amber for a real gap
+  (`ok: false`), green for a good one, quiet grey for a note (`ok: null`) and for the suggested umbrella. No emoji carries
+  meaning any more (they looked different on every phone). The dot has a spoken name ("needs a look", "fine", "worth knowing").
+- The suggested umbrella reads as one: "Worth adding: an umbrella policy of $1,000,000" (view only; `checks[].title` is unchanged).
+- Each link says what it does instead of "Go there": "Add the home policy", "Add the landlord policy", "Change its kind on
+  Policies" (the one that opens the policy's form), "Add the renters policy", "Add the car policy", "Add the car's liability
+  limit", "See your cash". Policies cannot yet be opened with a kind already chosen, so they open Policies.
+- One filled button on each first view: with nothing on file the hero's "Add your policies" (the hero is two sentences now; its
+  third line, the same advice as the checks, is gone); with policies on file the first gap's own step under the tiles ("Add
+  the home policy"), whose link in the list is then not drawn twice, else "Change your policies".
+- The page ends with "More on this" (core/ui/more.js `links`): "What policies do you have?" Policies, "What could a lawsuit
+  reach?" Net worth. `module.test.mjs` has the S11 test; `tests/um-m2-insurance.test.mjs` pins the words. The page's entry in
+  `tests/first-view.known.json` is gone: 158 words with a plan and 88 empty, both within the budget.

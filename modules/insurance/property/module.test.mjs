@@ -164,3 +164,26 @@ test("batch 6 review (UX 8, 12): a rented-out condo with association dues is not
   d = compute(p, { today: "2026-11-06" });
   assert.match(d.checks.find((c) => c.id === "rental-r-condo").text, /it covers the building/);
 });
+
+// usability review 2026-11-26, batch um m2 (p10-08, p10-11): the page draws "More on this" with core/ui/more.js, so it owns
+// the S11 test: saving one policy's terms writes those terms alone; the checks and More on this are drawn from the saved plan
+test("S11: after a save only the saved part changes: the car's deductible saved, every other figure as it was", async () => {
+  const { renderPage, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const { migrate } = await import("../../../core/schema/migrate.js");
+  const url = new URL("./view.js", import.meta.url).href;
+  const plan = familyPlan(TODAY);
+  plan.insurance = { policies: [{ id: "car", name: "Car", kind: "auto", benefit: 100000, premium: 600, period: "annual" }] };
+  const r = await renderPage(url, plan, TODAY);
+  const box = r.root.all().find((e) => e.tagName === "INPUT" && e.getAttribute("name") === "deductible");
+  box.value = "500";
+  box.closest("form").dispatch("submit");
+  assert.equal(r.saved.length, 1);
+  const before = migrate(structuredClone(plan)), after = r.saved[0];
+  assert.equal(after.insurance.policies[0].deductible, 500);
+  const { deductible, ...carAfter } = after.insurance.policies[0];
+  assert.deepEqual(carAfter, before.insurance.policies[0], "the car policy's other fields did not move");
+  const { insurance: _a, ...restAfter } = after, { insurance: _b, ...restBefore } = before;
+  assert.deepEqual(restAfter, restBefore, "nothing outside the policies changed");
+  const again = textOf((await renderPage(url, after, TODAY)).root);
+  assert.match(again, /More on this What policies do you have\? Policies › What could a lawsuit reach\? Net worth ›$/);
+});

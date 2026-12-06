@@ -59,3 +59,28 @@ test("Policies, none yet: the hero and the add form as before (design log 'Polic
   assert.deepEqual(filled(r.root), ["Add this policy"]);
   assert.doesNotMatch(textOf(r.root), /More on this|See how much cover/);
 });
+
+// ---- Auto, home, umbrella (p10-08, p10-11, p10-15) --------------------------------------------------------------------------
+import { compute as propertyCover } from "../modules/insurance/property/compute.js";
+const dots = (root) => root.all().filter((e) => e.tagName === "SPAN" && e.classList.contains("pr-ic")).map((e) => e.getAttribute("class").replace("pr-ic", "").trim() || "quiet");
+
+test("Auto, home, umbrella, nothing on file: one filled button, gaps amber, the umbrella a suggestion in grey, links that say what they do, no emoji", async () => {
+  const r = await renderPage(url("property"), fam([]), T);
+  const t = textOf(r.root);
+  assert.deepEqual(filled(r.root), ["Add your policies"]);
+  assert.match(t, /Your home, your car, a lawsuit Home and car insurance matter most for liability: what they pay if someone is hurt and sues\. This page checks your coverage against what you own\. Add your policies The checks/);
+  assert.match(t, /House has no home insurance on file .*? Add the home policy › No car insurance on file .*? Add the car policy › Worth adding: an umbrella policy of \$1,000,000 It adds/);
+  assert.doesNotMatch(t, /Go there|⚠️|✅/);
+  const checks = propertyCover(fam([]), { today: T }).checks;
+  assert.deepEqual(dots(r.root), checks.map((c) => (c.id === "umbrella" ? "quiet" : c.ok === null ? "quiet" : c.ok ? "ok" : "warn")));
+  assert.deepEqual(dots(r.root).slice(-1), ["quiet"], "the suggestion is not drawn as a gap");
+  assert.match(t, /More on this What policies do you have\? Policies › What could a lawsuit reach\? Net worth ›$/);
+});
+
+test("Auto, home, umbrella with a car policy: the first gap's step is the one filled button, not drawn twice", async () => {
+  const r = await renderPage(url("property"), fam([{ id: "car", name: "Car", kind: "auto", benefit: 100000, premium: 600, period: "annual" }]), T);
+  const t = textOf(r.root);
+  assert.deepEqual(filled(r.root), ["Add the home policy"]);
+  assert.equal((t.match(/Add the home policy/g) ?? []).length, 1);
+  assert.match(t, /Car liability is low: \$100,000 per accident/);
+});
