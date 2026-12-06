@@ -1,6 +1,6 @@
 // modules/career/salary/compute.js -- PURE. Each job's pay from now until its holder retires: a raise every year, a
 // promotion every few years, and (if set) the age after which pay only keeps up with prices; in dollars of each year
-// and in today's money. With it: what the next raise keeps after tax, the pay still to come before retiring, what one
+// and in today's dollars. With it: what the next raise keeps after tax, the pay still to come before retiring, what one
 // more percent a year or a raise won now is worth over the career, and the average growth to put on the Income page.
 import { compute as computeIncome, chainId } from "../../cashflow/income/compute.js";
 import { taxView } from "../../taxes/federal/known.js";
@@ -37,7 +37,7 @@ export function yearFraction(iso) {
  * retirement birthday. Each calendar year after this one starts with a raise (`raise`; from the year the holder reaches
  * `levelAge`, the smaller of it and `inflation`), and every `promoEvery` years a promotion adds `promoBump` on top while
  * raises still run.
- * Row: { year, age (reached that year), pay (the yearly rate), real (in today's money), weight (share of the year still
+ * Row: { year, age (reached that year), pay (the yearly rate), real (in today's dollars), weight (share of the year still
  * worked), growth (that year's raise), promoted }.
  */
 export function payPath({ pay, from, to, raise, inflation, promoEvery = 0, promoBump = 0, levelAge = null, birthYear = null }) {
@@ -60,7 +60,7 @@ export function payPath({ pay, from, to, raise, inflation, promoEvery = 0, promo
   }
   return rows;
 }
-/** The pay still to come along a path: each year's pay times the share of it still worked, in dollars of each year and in today's money. */
+/** The pay still to come along a path: each year's pay times the share of it still worked, in dollars of each year and in today's dollars. */
 export const lifetime = (rows) => ({ nominal: rows.reduce((s, r) => s + r.pay * r.weight, 0), real: rows.reduce((s, r) => s + r.real * r.weight, 0) });
 
 /**
@@ -105,7 +105,7 @@ export function useAverage(draft, job) {
  *   ready, year, inflation, jobs: [{ incomeId, key (chainId: where its settings are kept, whatIfs.salary[key]), name, personId, personName, pay, ageNow, retireAge, retireYear, knownAge,
  *     settings: { raise, promoEvery, promoBump, levelAge }, raiseFrom ("typed"|"income"|"assumptions"), incomeGrowth,
  *     rows, atEnd: { year, age, pay, real }, lifetime: { nominal, real }, avgGrowth, realGrowth, realRaise,
- *     endsEarly (the income's end date, when before retirement), extraPercent (lifetime in today's money from one more percent
+ *     endsEarly (the income's end date, when before retirement), extraPercent (lifetime in today's dollars from one more percent
  *     a year), raiseNowWorth, nextRaise (keepOfRaise of next year's rise along the path, with its rate and promoted) }],
  *   total: { pay, lifetimeReal, lifetimeNominal }, state: { rate, method, name }, benchmarks, warnings
  * }
@@ -179,4 +179,51 @@ export function compute(plan, params = {}) {
     state: { rate: st.rate, method: st.method, name: st.name },
     benchmarks: BENCHMARKS, warnings,
   };
+}
+
+// ---------------------------------------------------------------- the page's first sentence (usability batch un, n5)
+// Words only: compute() calls none of these, so its output (held by tests/ua-a2-invariance.test.mjs) is unchanged.
+
+/** The years ahead the first sentence looks: ten, or fewer when a job ends sooner. */
+export const LOOK_AHEAD = 10;
+
+/**
+ * whyNotReady(plan, { today }) -> what the page waits for when compute() is not ready: "retired" (no pay from a job, and Social
+ * Security or a pension coming in, or every adult with a birth date at or past their retirement age) or "pay" (nothing typed
+ * yet); null when there is pay from a job, so compute() is ready. Pure.
+ */
+export function whyNotReady(plan, params = {}) {
+  const today = params.today ?? `${new Date().getFullYear()}-01-01`;
+  const year = Number(String(today).slice(0, 4));
+  const a = plan.assumptions ?? {};
+  const active = computeIncome(plan, { today }).active;
+  if (active.some((x) => x.type === "salary" && x.period !== "once" && x.yearly > 0)) return null;
+  const adults = (plan.household?.people ?? []).filter((p) => p.role !== "dependent");
+  const dated = adults.filter((p) => parts(p.birthDate));
+  const past = dated.length > 0 && dated.length === adults.length && dated.every((p) => year - parts(p.birthDate).y >= (num(p.retirementAge) ?? num(a.retirementAge) ?? 65));
+  const pensions = active.some((x) => ["social", "pension"].includes(x.type) && x.yearly > 0);
+  return past || pensions ? "retired" : "pay";
+}
+
+/**
+ * headline(d, { money }) -> { case, title, line, year, now, then } for a ready compute() result: what the pay is now and what it
+ * grows to in today's dollars LOOK_AHEAD years on (or by the year the first job ends, when sooner). case "grows" (more than prices),
+ * "flat" (only keeps up), "shrinks" (less than prices) or "retiring" (no year ahead for any job: said so, and no zero shown).
+ * `now` adds up the jobs that have years ahead; `then` the same jobs' pay that year in today's dollars. line is null unless the
+ * look is shorter than ten years. Pure.
+ */
+export function headline(d, { money = (n) => String(Math.round(n)) } = {}) {
+  if (!d?.ready) return null;
+  const ahead = d.jobs.filter((j) => j.atEnd && j.rows.length > 1);
+  if (!ahead.length) return { case: "retiring", title: `Your pay of ${money(d.total.pay)} a year has no raises left to count`, line: "Retirement is this year, so there are no years ahead to show.", year: d.year, now: d.total.pay, then: null };
+  const span = Math.min(LOOK_AHEAD, ...ahead.map((j) => j.rows.at(-1).year - d.year));
+  const year = d.year + span;
+  const now = ahead.reduce((t, j) => t + j.pay, 0);
+  const then = ahead.reduce((t, j) => t + (j.rows.find((r) => r.year === year)?.real ?? 0), 0);
+  const kind = then > now * 1.005 ? "grows" : then < now * 0.995 ? "shrinks" : "flat";
+  const title = kind === "grows" ? `Your pay of ${money(now)} a year grows to about ${money(then)} by ${year}, in today's dollars`
+    : kind === "shrinks" ? `Your pay of ${money(now)} a year buys less each year: about ${money(then)} by ${year}, in today's dollars`
+      : `Your pay of ${money(now)} a year buys about the same in ${year}: the raises only keep up with prices`;
+  const line = span < LOOK_AHEAD ? `Retirement is ${span} year${span === 1 ? "" : "s"} away, so this looks only to ${year}.` : null;
+  return { case: kind, title, line, year, now, then };
 }

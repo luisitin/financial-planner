@@ -1,7 +1,7 @@
-// modules/career/salary/view.js -- DOM only. Each job's pay from now to retirement in today's money: the household's
-// pay still to come, a chart, and per job the raise against prices, what the next raise keeps after tax, what one more
+// modules/career/salary/view.js -- DOM only. Each job's pay from now to retirement in today's dollars: the answer first (what
+// the pay is now and grows to, headline() in compute.js), the household's pay still to come, a chart, and per job the raise against prices, what the next raise keeps after tax, what one more
 // percent or a raise won now is worth, the years ahead, and the raise, promotions and level-off age in a fold.
-import { compute, useAverage, DEFAULTS, RAISE_NOW } from "./compute.js";
+import { compute, useAverage, DEFAULTS, RAISE_NOW, whyNotReady, headline } from "./compute.js";
 import { lineChart } from "../../retirement/charts.js";
 import { nameIn, NameIn, verbFor } from "../../../core/words.js";
 
@@ -18,6 +18,7 @@ const STYLE = `
 .sl-root .sl-key i.dash { border-top-style: dashed; }
 .sl-root .sl-verdict { font-weight: 650; margin: 10px 0 4px; }
 .sl-root .sl-src { font-size: var(--fs-xs); color: var(--muted); }
+.sl-root .sl-quiet { display: inline-flex; align-items: center; min-height: 44px; }
 `;
 const COLORS = ["var(--accent)", "var(--muted)", "var(--text-2)"];
 
@@ -33,29 +34,34 @@ export function render(page, ctx) {
   const root = ui.h("div", { class: "sl-root" }, ui.h("style", {}, STYLE));
   page.append(root);
   if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
-  const saved = !!plan.whatIfs?.salary && Object.keys(plan.whatIfs.salary).length > 0;
 
+  // Nothing to show yet: one filled step; a retired household is told so, with no zeros (un-n5).
   if (!d.ready) {
-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Your pay ahead"),
-      ui.h("p", { class: "lede" }, "How your pay could grow with raises and promotions until you retire, shown in today's dollars, so you can see what rising prices take away and how much of a raise you really keep."),
-      ui.h("p", { class: "muted small" }, "First add your pay on the Income page as \"Pay from a job\", with its yearly raise."),
-      ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income" }, "Add your pay on Income"))));
+    if (whyNotReady(plan, { today }) === "retired") {
+      root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "No pay from a job to grow"),
+        ui.h("p", { class: "lede" }, "Your income now is a pension, Social Security or savings, not pay from a job, so there are no raises to show."),
+        ui.h("a", { class: "sl-quiet small", href: "#/cashflow/income" }, "Still working? Add your pay ›")));
+      return;
+    }
+    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "How will your pay grow?"),
+      ui.h("p", { class: "lede" }, "Add your pay from a job, with its yearly raise, to see what it grows to in today's dollars."),
+      ui.h("a", { class: "btn", href: "#/cashflow/income" }, "Add your pay")));
     return;
   }
 
-  if (!saved) root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Your pay ahead"),
-    ui.h("p", { class: "lede" }, "Each job's pay from now until retirement, in today's dollars: the raise against rising prices, how much of your next raise you keep after tax, and what your career still brings in."),
-    ui.h("p", { class: "muted small" }, "It starts from the raise on the Income page. Add promotions, or the age your pay stops growing, under each job.")));
+  // The answer first (un-n5): what the pay is now and what it grows to in today's dollars, in one sentence.
+  const A = headline(d, { money });
+  root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, A.title), A.line ? ui.h("p", { class: "lede" }, A.line) : null));
   for (const w of d.warnings) root.append(ui.notice("warn", w));
 
-  // the household
+  // the household: two tiles, each a short label and a line that finishes it
   const multi = d.jobs.length > 1;
-  root.append(ui.card(multi ? "Your pay, together" : "Your pay", ui.row(
-    ui.stat("Pay a year now", money(d.total.pay), `before tax; ${multi ? `${d.jobs.length} jobs` : d.jobs[0].name}`),
-    ui.stat("Still to come before retiring", big(d.total.lifetimeReal), `before tax, in today's dollars; ${big(d.total.lifetimeNominal)} in each year's dollars`),
+  if (A.case !== "retiring") root.append(ui.card(multi ? "Your pay, together" : "Your pay", ui.row(
+    ui.stat("Pay now", money(d.total.pay), `a year before tax, ${multi ? `${d.jobs.length} jobs` : "one job"}`),
+    ui.stat("Still to earn", big(d.total.lifetimeReal), "before retiring, in today's dollars"),
   ), ui.h("p", { class: "muted small" }, `Today's dollars means dollars that buy what a dollar buys now, with prices rising ${pct(d.inflation)} a year (the Assumptions page).`)));
 
-  // the chart, in today's money
+  // the chart, in today's dollars
   const years = [...new Set(d.jobs.flatMap((j) => j.rows.map((r) => r.year)))].sort((a, b) => a - b);
   if (years.length > 1) {
     const dashOf = (i) => (i === 0 ? null : i === 1 ? "6 4" : "2 3");
@@ -75,7 +81,13 @@ export function render(page, ctx) {
   if (src.length) root.append(ui.h("details", { class: "card fold fold-card" }, ui.h("summary", {}, ui.h("h2", {}, "What raises usually are"), ui.h("span", { class: "fold-status" }, b.budget?.short ?? ""), ui.h("span", { class: "fold-chev" }, "›")),
     ui.h("ul", { class: "records" }, src.map((x) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, x.title), ui.h("span", { class: "rec-value" }, x.short)), ui.h("div", { class: "rec-sub" }, x.text), ui.h("div", { class: "sl-src" }, x.source))))));
 
-  root.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/career/offer-compare" }, "Compare a job offer"), ui.h("a", { class: "btn secondary", href: "#/cashflow/income" }, "Income"), ui.h("a", { class: "btn secondary", href: "#/system/assumptions" }, "Assumptions"))));
+  // "More on this": each row asks the question it answers (un-n5), in the rows the shared "More on this" helper draws (links())
+  const ask = (href, q, page) => ui.h("li", {}, ui.h("a", { href, class: "row-link" }, ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, q), ui.h("div", { class: "d" }, page)),
+    ui.h("span", { "aria-hidden": "true", style: { color: "var(--muted)", fontSize: "22px", lineHeight: "1", alignSelf: "center" } }, "›")));
+  root.append(ui.card("More on this", ui.h("ul", { class: "page-list" },
+    ask("#/career/offer-compare", "Would another job pay more?", "Compare a job offer"),
+    ask("#/cashflow/income", "Where do I change my pay or raise?", "Income"),
+    ask("#/system/assumptions", "What if prices rise faster?", "Assumptions"))));
 
   function jobCard(j) {
     const s = j.settings;

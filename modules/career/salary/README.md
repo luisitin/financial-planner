@@ -89,3 +89,20 @@ Review 2026-11-06 (round 7): "When you retire (2055)", "held to prices (you are 
 ## Which return it reads (round 8, batch 1 follow-up)
 
 **(a) This household's own tax year.** What a raise keeps after tax stacks on the household's real income. Source: the same function the Federal estimate uses, `known()` in `modules/taxes/federal/known.js` (through `taxView()`), so this page and that one quote one marginal rate, one AGI and one tax. `keepOfRaise()` runs on the Federal estimate's inputs: a raise for a household in the 24% bracket keeps 76 cents less payroll tax, not 78. The 0.9% extra Medicare tax uses the Federal estimate's Medicare wages (the stock units in), and Social Security wages count the units for the person who holds them. Filing separately, a raise is on its earner's own return (`personId`).
+
+## The answer first (usability batch un, n5, 2026-12-06; p5-hero-long, p5-career-pages-answer, p5-tiles-orphans)
+- The long intro is gone; the page opens with one sentence from `headline(d, { money })` (compute.js, an addition; `compute()`
+  does not call it): what the pay is now and what it is in today's dollars `LOOK_AHEAD` (10) years on, or by the year the first
+  job ends when sooner ("Retirement is 3 years away, so this looks only to 2029."). The sample family: "Your pay of $163,800 a
+  year buys about the same in 2036: the raises only keep up with prices"; a raise above prices "grows to about $X by 2036, in
+  today's dollars"; below prices "buys less each year: about $X by 2036, in today's dollars"; no year ahead: "has no raises left
+  to count". The answer shows whether or not raises were saved (it was hidden once a raise was saved).
+- Tiles: "Pay now / a year before tax, 2 jobs" and "Still to earn / before retiring, in today's dollars". The household's pay
+  still to come in each year's dollars is no longer on the first view (each job's tile still gives its last year in that
+  year's dollars).
+- "More on this" rows ask a question: "Would another job pay more?" (Compare a job offer), "Where do I change my pay or
+  raise?" (Income), "What if prices rise faster?" (Assumptions), drawn in the rows of the shared links helper.
+- Nothing typed: "How will your pay grow?" with one filled "Add your pay" (was "Add your pay on Income"). A household on a
+  pension or Social Security with no pay from a job (`whyNotReady` "retired"): "No pay from a job to grow" and a quiet
+  "Still working? Add your pay ›", no zero. The raise table, "What moves it most" and every fold stand.
+- Tests: tests/un-n5-answer-first.test.mjs.
