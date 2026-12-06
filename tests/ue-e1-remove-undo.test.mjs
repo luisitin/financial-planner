@@ -211,7 +211,8 @@ export const CASES = [
   { page: "transactions/rules", plan: withRule, open: [{ row: "corner market" }], remove: "Remove this rule", said: "Removed the rule for “corner market”. Transactions it already filed keep their category.", back: "The rule for “corner market” is back." },
   { page: "transactions/categories", plan: withCategory, open: [{ row: "Coffee" }], remove: "Remove Coffee", said: "Coffee removed. The 2 transactions that used it have no category now.", back: "Coffee is back, as before." },
   { page: "transactions/categorize", plan: bank, remove: (root) => root.all().find((e) => e.tagName === "SELECT" && /Category for/.test(e.getAttribute("aria-label") ?? "")) && { click() { const s = root.all().find((e) => e.tagName === "SELECT" && /Category for/.test(e.getAttribute("aria-label") ?? "")); s.value = "groceries"; s.dispatch("change", { target: { value: "groceries" } }); } },
-    said: /^Filed under Groceries: \d+ transactions? from .+\. Every .+ from now on goes there too\./, back: "is back on the list to file, and the rule is gone." },
+    // un-n2: the owner's line ("Kroger Dayton filed under Groceries (2 transactions).", design log 2026-09-16)
+    said: /^.+ filed under Groceries \(\d+ transactions?\)\. Every .+ from now on goes there too\./, back: "is back on the list to file, and the rule is gone." },
   { page: "transactions/import", plan: withImport, remove: "Remove", said: "Removed the 3 transactions from checking-oct.csv.", back: "checking-oct.csv is back, with its 3 transactions." },
   { page: "transactions/statements", plan: withStatement, backend: "server", remove: "Remove", said: "Removed the 3 transactions from checking-oct.csv.", back: "checking-oct.csv is back, with its 3 transactions." },
   { page: "transactions/duplicates", plan: withCopy, remove: "Remove the copy", said: /^Removed the copy: Green Cart Grocery/, back: "The copy is back, as before." },

@@ -13,13 +13,13 @@ Plan sections read (`needs`): `transactions`, `rules`, `categories`. Writes: `tr
 ## How suggestions are made
 1. A rule that matches the group's first transaction ("a rule matches").
 2. Else the category the same normalised payee received before, most frequent wins ("N earlier were filed there").
-3. Else, on request, the AI on the PC: the prompt lists category ids with meanings and the raw payee texts only (never amounts, dates or account names). The answer must be JSON; ids not in the category list are dropped. Confidence is shown; nothing is filed until the person picks or presses OK / "File all suggested".
+3. Else, on request, the AI on the PC: the prompt lists category ids with meanings and the raw payee texts only (never amounts, dates or account names). The answer must be JSON; ids not in the category list are dropped. Confidence is shown; nothing is filed until the person picks or presses File / "File all suggested".
 
 Picking a category on a row files every transaction of that payee, renames the payee to its pretty form, and saves a rule (`ruleFor`) so next month's import files itself.
 
 ### Guesses from the line itself (2026-11-01, round 2 of the owner's experience list)
 A first bank file had nothing to go on: every payee showed "Pick a category...". When no rule and no earlier filing says,
-two guesses fill in, each marked `guess: true` and shown as "suggested" with its reason, confirmed with OK or the bulk button:
+two guesses fill in, each marked `guess: true` and shown as "suggested" with its reason, confirmed with File or the bulk button:
 - `transferGuess`: money out to your own savings ("transfer ... sav", "to sav" or "to savings" as a whole word, so "ZELLE TO
   SAVANNAH" is not) when the plan has a savings account, or a card's payment ("crd" or "card" ... "autopay"/"pmt", "payment thank
   you"; never a line that says loan, mortgage or credit union, which are loan payments and count as spending) when it has a credit card: "Transfer between my accounts", so it is not counted as
@@ -63,6 +63,19 @@ not waiting; the three sentences and the link; on the page: shut by default, no 
 nothing else written, the card staying open once.
 
 ## Remove with Undo (usability batch ue, track e1, 2026-11-26)
-Filing a payee (a pick or OK) and "File all N suggested" happen at once with an Undo (ui.undoable; p11-categorize-no-undo, p11-native-confirm). The green line stands where the payee's row was and says the rule it wrote: "Filed under Groceries: 2 transactions from Corner Market. Every Corner Market from now on goes there too." Its Undo takes back both the categories and the rule ("Corner Market is back on the list to file, and the rule is gone."). The bulk one: "Filed 8 transactions from 3 payees. From now on, new ones from them go to the same places. Change any on the Transactions page." (`filedWords`, `filedBackWords`, `filedAllWords` in view.js).
+Filing a payee (a pick or File) and "File all N suggested" happen at once with an Undo (ui.undoable; p11-categorize-no-undo, p11-native-confirm). The green line stands where the payee's row was and says the rule it wrote: "Filed under Groceries: 2 transactions from Corner Market. Every Corner Market from now on goes there too." Its Undo takes back both the categories and the rule ("Corner Market is back on the list to file, and the rule is gone."). The bulk one: "Filed 8 transactions from 3 payees. From now on, new ones from them go to the same places. Change any on the Transactions page." (`filedWords`, `filedBackWords`, `filedAllWords` in view.js).
 
 After a filing's Undo, "<payee> is back on the list to file, and the rule is gone." stands where the row came back and brings itself into view (e1-P9).
+
+## One filled button, the owner's line, cents (usability batch un, n2, 2026-11-26)
+- One filled button on the screen (p11-categorize-filled-ok): "File all N suggested" while any row has a suggestion; each
+  suggested row's own button is outlined and says "File" (aria-label "File <payee> under <category>"), in place of a filled
+  "OK" per row. With no suggestion, "Ask the AI to suggest" is the filled one (it is shown only when the helper answers); once
+  the AI's suggestions are in, "File all N suggested" takes over as the filled button. Nothing to file: "All filed" with the
+  filled "See where the money went".
+- A filing says the owner's line (design log 2026-09-16, Pass 3 round 3) with its Undo: "Pine Street Diner filed under Gifts
+  and giving (3 transactions). Every Pine Street Diner from now on goes there too." (`filedWords`; the words after the first
+  sentence and the Undo as before). "File all" keeps its count and Undo (`filedAllWords`).
+- A row's grey line (p11-cents-mixed, `groupWords(g, { money, date })` in compute.js): one transaction is a single line, so
+  cents and its day ("-$36.32 on 10/4/2026"); two or more a total in whole dollars and their span ("-$106 in total ·
+  5/14/2026 to 9/17/2026").

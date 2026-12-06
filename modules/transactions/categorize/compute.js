@@ -95,6 +95,17 @@ export function compute(plan) {
   return { ...(flags.length ? { flagged: flags } : {}), groups: list, uncategorised: open.length, total: txs.length, done: txs.length - open.length, share: txs.length ? (txs.length - open.length) / txs.length : 1 };
 }
 
+/**
+ * The grey line of a payee's row (p11-cents-mixed, 2026-11-26): one transaction is a single line, so it shows cents and its
+ * day ("-$36.32 on 10/4/2026"); two or more are a total, in whole dollars, and their span ("-$106 in total · 5/14/2026 to
+ * 9/17/2026"). `money(x, decimals)` and `date(iso)` format; the sign is + for money in, - for money out.
+ */
+export function groupWords(g, { money = (x, dp = 0) => `$${Number(x).toFixed(dp)}`, date = (x) => String(x) } = {}) {
+  const sign = g.in ?? (Number(g.total) >= 0) ? "+" : "-", size = Math.abs(Number(g.total) || 0);
+  if (g.count === 1) return `${sign}${money(size, 2)} on ${date(g.first)}`;
+  return `${sign}${money(size, 0)} in total · ${date(g.first)}${g.first !== g.last ? ` to ${date(g.last)}` : ""}`;
+}
+
 /** The status beside "Flagged to look at later": "1 line", "3 lines". */
 export const flaggedSays = (n) => `${n} line${n === 1 ? "" : "s"}`;
 /** The green line after a flag is taken off: "The flag is off Corner cafe, 11/3." */

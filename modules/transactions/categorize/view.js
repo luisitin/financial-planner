@@ -2,7 +2,7 @@
 // category: pick a category in the row and every transaction from that payee gets it, plus
 // a rule so next month's import files itself. An optional "ask the AI" button fills in
 // suggestions (payee names only leave the device) that you still confirm one by one.
-import { compute, buildPrompt, parseSuggestions, flaggedSays, unflagSaid, flaggedHref } from "./compute.js";
+import { compute, groupWords, buildPrompt, parseSuggestions, flaggedSays, unflagSaid, flaggedHref } from "./compute.js";
 import { part } from "../../../core/ui/more.js";
 import { categoriesOf, categoryLabel } from "../categories/compute.js";
 import { ruleFor, normalizePayee, renamedTo } from "../rules/compute.js";   // renamedTo: a merged name is kept when filing (gap #42)
@@ -16,7 +16,8 @@ let flagsOpen = false;   // a flag was just taken off: the part it was in stays 
 export const say = (text) => { pending = text; };
 /** The green line after filing one payee: the count, and the rule it wrote for next time ("Every Corner Market from now on
  * goes there too."), so a wrong tap is seen while its Undo is still on screen (p11-categorize-no-undo). */
-export const filedWords = (g, label, rule) => `Filed under ${label}: ${g.count} transaction${g.count === 1 ? "" : "s"} from ${g.payee}.${rule ? ` Every ${g.payee} from now on goes there too.` : ""}`;
+// in the owner's words ("Kroger Dayton filed under Groceries (2 transactions).", design log 2026-09-16, Pass 3 round 3)
+export const filedWords = (g, label, rule) => `${g.payee} filed under ${label} (${g.count} transaction${g.count === 1 ? "" : "s"}).${rule ? ` Every ${g.payee} from now on goes there too.` : ""}`;
 /** The line after its Undo. */
 export const filedBackWords = (g, rule) => `${g.payee} is back on the list to file${rule ? ", and the rule is gone" : ""}.`;
 /** The green line after "File all N suggested". */
@@ -59,7 +60,8 @@ export function render(root, ctx) {
   }
   if (d.uncategorised === 0) {
     root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "All filed"), ui.h("p", { class: "lede" }, `Every one of your ${d.total} transactions has a category. New imports that match a rule file themselves; the rest show up here.`),
-      ui.row(ui.h("a", { class: "btn secondary", href: "#/cashflow/spending" }, "See where the money went"))));
+      // nothing to file: the way on is the one filled button (p11-categorize-filled-ok)
+      ui.row(ui.h("a", { class: "btn", href: "#/cashflow/spending" }, "See where the money went"))));
     const fp = flagsPart(); if (fp) root.append(fp);
     return;
   }
@@ -110,7 +112,12 @@ export function render(root, ctx) {
     if (undo) pending = { text: filedAllWords(n, ready.length), undo, back: "Back as before: those payees are on the list to file again." };
   };
 
+  // one filled button on the screen (p11-categorize-filled-ok): "File all N suggested" while suggestions exist; with none,
+  // "Ask the AI to suggest" (shown only when the helper answers); each row's own button is outlined and says "File"
   const suggested = d.groups.filter((g) => g.suggestion || aiSuggestions[g.key]).length;
+  const allHost = ui.h("span");
+  const allBtn = (n) => ui.button(`File all ${n} suggested`, applyAll);
+  if (suggested) allHost.append(allBtn(suggested));
   const aiBtn = ui.button("Ask the AI to suggest", async () => {
     aiBtn.disabled = true; aiBtn.textContent = "Asking...";
     try {
@@ -121,11 +128,14 @@ export function render(root, ctx) {
       const got = parseSuggestions(plan, r.content);
       aiSuggestions = { ...aiSuggestions, ...got };
       aiBtn.textContent = `${Object.keys(got).length} suggestion${Object.keys(got).length === 1 ? "" : "s"} from the AI`;
+      // the AI's suggestions can now be filed all at once: that is the one filled button, the AI's turns outlined
+      const now = d.groups.filter((g) => g.suggestion || aiSuggestions[g.key]).length;
+      if (now) { allHost.replaceChildren(allBtn(now)); aiBtn.setAttribute("class", "secondary"); }
       drawList();
     } catch (e) { aiBtn.textContent = "Ask the AI to suggest"; aiBtn.disabled = false; root.insertBefore(ui.notice("warn", `The AI could not help: ${e.message}`), listHost); }
-  }, { class: "secondary" });
+  }, suggested ? { class: "secondary" } : {});
   root.append(ui.card(null, ui.row(
-    suggested ? ui.button(`File all ${suggested} suggested`, applyAll) : null,
+    allHost.firstChild ? allHost : null,
     aiBtn,
   ), ui.h("p", { class: "muted small" }, `Suggestions come from your rules, from what the same payee got before, from what kind of business it is${ctx.view.build || ctx.live.ai ? ", or from the AI on your computer (it only sees the payee names)" : ""}. Nothing is filed until you pick or confirm.`)));
   // the AI button only when the AI helper answers (it failed with a technical message when it did not)
@@ -141,9 +151,9 @@ export function render(root, ctx) {
         ui.h("span", { class: "ic" }, g.in ? "💵" : "🧾"),
         ui.h("span", { class: "body", style: { flex: "1 1 180px" } },
           ui.h("div", { class: "t" }, g.payee, " ", ui.h("span", { class: "pill" }, `${g.count} transaction${g.count === 1 ? "" : "s"}`), sug ? ui.h("span", { class: "pill accent" }, `suggested: ${sug.label}`) : null),
-          ui.h("div", { class: "d" }, `${(g.in ? "+" : "-") + fmt.money(Math.abs(g.total), cur)} in total · ${fmt.date(g.first)}${g.first !== g.last ? ` to ${fmt.date(g.last)}` : ""}${sug ? ` · ${sug.why}` : ""}`),
+          ui.h("div", { class: "d" }, `${groupWords(g, { money: (x, dp) => fmt.money(x, cur, undefined, dp), date: fmt.date })}${sug ? ` · ${sug.why}` : ""}`),
           g.rawPayee && normalizePayee(g.rawPayee) !== normalizePayee(g.payee) ? ui.h("div", { class: "d" }, `bank wrote: ${g.rawPayee}`) : null),
-        ui.h("span", { class: "st", style: { flex: "1 1 100%", marginTop: "6px", display: "flex", gap: "8px", alignItems: "center" } }, sel, sug ? ui.button("OK", () => apply(g, sug.category), { class: "small" }) : null),
+        ui.h("span", { class: "st", style: { flex: "1 1 100%", marginTop: "6px", display: "flex", gap: "8px", alignItems: "center" } }, sel, sug ? ui.button("File", () => apply(g, sug.category), { class: "secondary", "aria-label": `File ${g.payee} under ${sug.label}` }) : null),
       );
     });
     // the green line of the last filing stands where that payee's row was (the rows under it move up one, not the page)
