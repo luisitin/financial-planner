@@ -1,7 +1,0 @@
-worktree: $SP/uxb/uf/f4/wt
-base (a commit on the shared branch): 47dd369
-head when packaged: 8d1cc43
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: d66e-c5ab-9f05-c903-5c1a-f727-8280-c7b2-47cc-f16d
-  8d1cc43 Forecast counts a regular payment once, as Bills does

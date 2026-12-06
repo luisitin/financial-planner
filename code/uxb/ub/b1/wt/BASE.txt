@@ -1,8 +1,0 @@
-worktree: $SP/uxb/ub/b1/wt
-base (a commit on the shared branch): 43cb4f0
-head when packaged: 74dfbc9
-commits above base: 2 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 9484-7559-eb3a-cc14-87dd-095d-9ab5-f626-9a75-44e8
-  74dfbc9 Get started and the seven questions: shorter, forgiving, Continue in sight
-  15f5d09 Form kit: say when a money box holds a letter

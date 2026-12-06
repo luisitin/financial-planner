@@ -9,7 +9,38 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-11-30 20:40 UTC (newest)
+**Update 2026-12-06 12:45 UTC (newest)
+
+WHAT HAPPENED: the session was cut on Mon 30 Nov at about 21:10 UTC (3:10 PM CST) and came back on Sun 6 Dec
+12:31 UTC, after the week reset (08:00 UTC). The scratch folder, the worktrees and the logs all survived.
+THE BINDING WEEKLY METER IS seven_day_overage_included, NOT the plain seven_day one: the cut came with
+status "rejected", rateLimitType seven_day_overage_included at 1.00, while seven_day read 0.94. The note
+below that says to go by the plain meter was WRONG. From now on: read both (list_events, kinds
+["rate_limit_event"], limit 100), plan against the HIGHER one, stop starting jobs at 96 on it, and at 98
+refresh these notes, the pipeline page and give the owner the restart prompt. At 12:32 UTC both read 1%.
+A background Bash has a default limit of 30 minutes: it killed the h2 landing between "push branch" and
+"push main" (finished by hand with bash $SP/land-main.sh; live-check OK). Start every landing with
+timeout 7200000.
+
+LIVE: main = branch = 807bfb9 (uh h2 Three buckets; Mon 30 Nov 3:10 PM CST; 192,809 tests, 0 fail).
+LANDING NOW (started 12:33 UTC, one full test run for five tracks): uh h1 Roth conversions, h3 Year by
+year, h4 Side income, ui i1 where the plan is kept, i2 Health plan compare. Command:
+bash $SP/land-mix-run.sh uh:h1,uh:h3,uh:h4,ui:i1,ui:i2 5 "<subject>" $SP/land-mix5-note.py
+(logs $SP/land-mix5-run.log, $SP/land-mix-h1-h3-h4-i1-i2.log and -test.log; "LANDING-EXIT 0" = live).
+Its notes release the uh row and add the ui row with only i3 (Backtest) left.
+NEW HELPERS: $SP/land-mix-run.sh takes tracks of any batches as <batch>:<track> (base from
+$SP/uxb/<batch>-args.json); $SP/land-note-common2.py is main(batch, track, title_start, headline, body).
+BEING BUILT: ui i3 Backtest (run wf_beceac70-98d, worktree $SP/uxb/ui/i3/wt on 6c50a01).
+THE PLAN FOR THE REST OF THE REVIEW: run wf_b5026acc-662 writes $SP/uxb/plan/plan.json and plan.md (about
+thirty small jobs with briefs from the 9 open severity-4 and about 69 severity-3 findings, plus lists
+"owner" (needs the owner's yes: page renames, owner-chosen things), "shared" (needs core or many pages),
+"notMine", "done"), then an independent check of that plan. Next: make batch scripts from it (copy
+$SP/uxb/ux-lean-batch-ui.js, a TRACKS table per batch of four), claim each batch in a landing's notes
+commit, run four jobs at a time (the machine has 4 cores: more slows the landing's test run), land the
+ready ones together with land-mix-run.sh.
+The stale task list (422 finished entries) was cleared; a copy is in $SP/old-tasks.
+
+**Update 2026-11-30 20:40 UTC
 
 IN FLIGHT AT 20:40 UTC (read this first if the session was cut):
   uh h2 Three buckets: its landing is in the full test run (log $SP/land-uh-h2-run.log; "LANDING-EXIT 0" at
@@ -49,7 +80,7 @@ Landing a uh track or two together: write $SP/land-uh-<key>-note.py like land-uh
 call per track; the start of each track's name as it stands in the Claims row), then
 bash $SP/land-uh-run.sh <key[,key]> <commits in all> "<subject>" <note.py> in a background Bash (no & inside).
 If a run died: git status in its worktree first; uncommitted edits there are the dead agent's.
-WHICH WEEKLY METER: the system's own top-level figure is always the plain seven_day meter, never the
+WHICH WEEKLY METER (SUPERSEDED 2026-12-06: this was wrong, the higher meter binds; see the newest update): the system's own top-level figure is always the plain seven_day meter, never the
 "overage included" one, even when that one is higher, and overage is switched off for this account. So the
 lead now goes by the plain meter (88% at 19:35 UTC; the other read 97% at 19:12 and is often absent). Stop
 starting jobs at 97% on the plain meter; at 99% refresh these notes, the pipeline page and write the prompt.

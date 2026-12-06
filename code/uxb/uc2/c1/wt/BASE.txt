@@ -1,8 +1,0 @@
-worktree: $SP/uxb/uc2/c1/wt
-base (a commit on the shared branch): c4e226f
-head when packaged: b7118a5
-commits above base: 2 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 39b3-329c-00d0-e40f-afc7-bff1-1475-7411-be05-aae3
-  b7118a5 Will the money last?: the button back on the first screen, no empty figure, the shared first-steps block
-  465dab0 Will the money last?: the age in the answer, months, a picture, chips that try a figure
