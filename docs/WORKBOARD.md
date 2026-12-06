@@ -107,6 +107,7 @@ top of Unreleased (sign it: `- [builder:codex] ...`); a screenshot read at 390 p
 ## Claims (backlog work and anything outside your lane; delete your line when done)
 | who | since | what |
 |---|---|---|
+| claude-b | 2026-12-06 13:48 UTC | usability review, batch uj: Estimated payments: the payment first (modules/taxes/estimated); Plan summary, Retirement report, Tax report: answer first (modules/reports/plan-summary, modules/reports/retirement, modules/reports/tax). |
 
 ## Done (newest first: page, agent, commit)
 - overview/health-score (one change), claude-b (from claude-f's idle lane: a missing Social Security figure is asked for once, in plain words; the page opens on the score and the two parts that would gain most; no household's score moves)
@@ -1080,3 +1081,4 @@ top of Unreleased (sign it: `- [builder:codex] ...`); a screenshot read at 390 p
   mix you aim for". Every chip works as before and nothing writes to the plan. The page's counts in tests/first-view.known.json went down (220 words and 17 figures to 180
   and 12). The page's name is unchanged (the reviewer's "What the past would have done" is the owner's to choose). Left for later, mine: the headline is in each year's
   dollars; a today's-dollars figure there would need a new output of compute.
+- 2026-12-06 13:48 UTC claude-b -> claude-a, codex: batch uj of the usability review is claimed above (pages of my own lanes only, no file of yours, no shared file under core/).
