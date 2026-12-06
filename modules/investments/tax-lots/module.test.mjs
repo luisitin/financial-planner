@@ -175,7 +175,8 @@ test("S11: adding a lot saves it and says so; How this is worked out (the helper
   draw();
   const states = () => root.all().filter((e) => e.tagName === "DETAILS" && e.dataset.part).map((e) => [e.dataset.part, e.dataset.kind, e.hasAttribute("open")]);
   const before = states();
-  assert.deepEqual(before, [["how", "how", false], ["sell", "item", false], ["sales", "item", false]], "how (Settings' switch opens it) and the two new rows, shut, in one card; no fold by hand");
+  // uk-k3 (p6-tax-lots-redesign): two more rows, "If you need cash" and "The 30-day rule", shut like the others
+  assert.deepEqual(before, [["how", "how", false], ["sell", "item", false], ["sales", "item", false], ["cash", "item", false], ["wash", "item", false]], "how (Settings' switch opens it) and the two new rows, shut, in one card; no fold by hand");
   assert.ok(root.all().filter((e) => e.tagName === "DETAILS").every((e) => e.dataset.part || String(e.className).includes("form-more")), "every other fold is a form's own line");
   assert.equal(root.all().find((e) => e.dataset.part === "how").querySelector(".fold-title").textContent, "How this is worked out");
   // the note's button opens BND's "+ Add a lot" (a redraw of the page's own, no save)
@@ -418,7 +419,8 @@ test("S11: Compare ways to sell part of a fund: Work it out saves the question, 
   const P = await page(investmentsPlan());
   // two ways until purchases are checked (critic P1: "3 ways" promised a third answer that was only an instruction); its own
   // name, apart from the card "If you need cash, sell these first"
-  assert.deepEqual(P.states(), [["how", false, ""], ["sell", false, "2 ways"], ["sales", false, "2 in 2026"]]);
+  // uk-k3: the two new rows (the order to sell in for cash, the 30-day rule) follow, shut
+  assert.deepEqual(P.states(), [["how", false, ""], ["sell", false, "2 ways"], ["sales", false, "2 in 2026"], ["cash", false, "what to sell first"], ["wash", false, "don't rebuy the fund"]]);
   assert.equal(P.textOf(P.part("sell").querySelector(".fold-title")), "Compare ways to sell part of a fund");
   const sell = P.open("sell");
   const t = P.textOf(sell);
@@ -441,7 +443,7 @@ test("S11: Compare ways to sell part of a fund: Work it out saves the question, 
   form3.dispatch("submit");
   assert.equal(P.saved.length, 1);
   assert.deepEqual(P.plan.whatIfs.taxLots, { holdingId: "h1", by: "shares", amount: 100, picked: [] });
-  assert.deepEqual(P.states(), [["how", false, ""], ["sell", true, "set by you · 2 ways"], ["sales", false, "2 in 2026"]], "the saved part stays open, the others as they were");
+  assert.deepEqual(P.states().slice(0, 3), [["how", false, ""], ["sell", true, "set by you · 2 ways"], ["sales", false, "2 in 2026"]], "the saved part stays open, the others as they were");
   const notice = P.part("sell").all().find((e) => String(e.className).includes("notice"));
   assert.match(P.textOf(notice), /^Worked out for 100 shares of VTI\. Selling the shares that cost the most first costs least: about \$1,950 less federal tax than the oldest first\.$/);
   assert.match(P.textOf(P.part("sell")), /Oldest first \$1,500 of tax A gain of \$10,000, all long-term, from one purchase\. Highest cost first saves \$450 of tax A loss of \$3,000, all short-term, from one purchase\./);
@@ -480,12 +482,12 @@ test("Compare ways to sell part of a fund: only offered when a fund has two or m
   one.holdings[0].shares = 100; one.holdings[0].costBasis = 4000; delete one.holdings[0].lots;
   assert.equal(S.hasChoice(S.sellable(one, { today: T4 }).eligible[0]), false);
   const P = await page(one);
-  assert.deepEqual(P.states().map((x) => x[0]), ["how", "sales"]);
+  assert.deepEqual(P.states().map((x) => x[0]), ["how", "sales", "cash"]);   // uk-k3: "If you need cash" (ZZONE is a gain)
   assert.ok(!/Compare ways to sell/.test(P.text()));
   assert.match(P.text(), /Add the lots for ZZONE/);
   // a typed lot for part of the shares: two purchases (the lot and the shares in no lot), so the row is there
   one.holdings[0].lots = [{ id: "z1", date: "2025-01-02", shares: 40, cost: 2400 }];
-  assert.deepEqual((await page(one)).states().map((x) => x[0]), ["how", "sell", "sales"]);
+  assert.deepEqual((await page(one)).states().map((x) => x[0]).filter((k) => !["cash", "wash"].includes(k)), ["how", "sell", "sales"]);   // uk-k3: the new rows "If you need cash" and "The 30-day rule" beside
   // a fund of one purchase listed first: the question starts on the fund that has a choice
   const two = household({ status: "single", today: T4, interest: 60000, holdings: [{ symbol: "ZZBND", price: 40, lots: [{ date: "2023-01-10", shares: 300, cost: 13000 }] },
     { symbol: "ZZTOT", price: 60, lots: [{ date: "2022-03-14", shares: 400, cost: 20000 }, { date: "2026-06-01", shares: 100, cost: 7000 }] }] });
@@ -495,7 +497,7 @@ test("Compare ways to sell part of a fund: only offered when a fund has two or m
   assert.deepEqual(S.sellable(zero, { today: T4 }).eligible, []);
   const r = S.sellOrders(zero, { today: T4, ask: { holdingId: "h0", by: "dollars", amount: 500 } });
   assert.equal(r.ask, null); assert.equal(r.holding, null); assert.equal(S.leastSentence(r), "");
-  assert.deepEqual((await page(zero)).states().map((x) => x[0]), ["how", "sales"]);
+  assert.deepEqual((await page(zero)).states().map((x) => x[0]).filter((k) => !["cash", "wash"].includes(k)), ["how", "sales"]);   // uk-k3: the new rows "If you need cash" and "The 30-day rule" beside
 });
 
 test("Sales for your tax return: the list, the CSV's green line and the printout; with no sale, how to add one", async () => {

@@ -903,6 +903,7 @@ test("invariance: the file for tax software changes no figure, no spreadsheet an
   const TS = await import("../tax-lots/sell.js");
   const { render: renderCrypto } = await import("./view.js");
   const { render: renderLots } = await import("../tax-lots/view.js");
+  const { taxLotsPageBack: lotsBack } = await import("../../../tests/uk-k3-words-back.mjs");   // uk-k3: the page as laid out before
   FakeElement.prototype.getBoundingClientRect ??= () => ({ top: 100, bottom: 140 });
   const file = new URL("./invariance.json", import.meta.url);
   const digest = (x) => nodeCrypto.createHash("sha256").update(typeof x === "string" ? x : JSON.stringify(x) ?? "undefined").digest("base64url").slice(0, 22);
@@ -943,7 +944,7 @@ test("invariance: the file for tax software changes no figure, no spreadsheet an
       coinOrders: digest(safe(() => S.coinOrders(p, { today: T2 }))), taxLots: digest(safe(() => TL.compute(p, { today: T2 }))),
       yearSales: digest(ys), salesCsv: digest(safe(() => TS.salesCsv(ys, p))),
     };
-    if (!(cs?.count > 0)) { row.cryptoPage = digest(drawn(renderCrypto, structuredClone(p), "investments", "crypto")); row.taxLotsPage = digest(drawn(renderLots, structuredClone(p), "investments", "tax-lots")); }
+    if (!(cs?.count > 0)) { row.cryptoPage = digest(drawn(renderCrypto, structuredClone(p), "investments", "crypto")); row.taxLotsPage = digest(lotsBack(drawn(renderLots, structuredClone(p), "investments", "tax-lots"), p, T2, (r) => drawn(r, structuredClone(p), "investments", "tax-lots"))); }   // uk-k3 laid Tax lots out again on purpose (words, no figure): tests/uk-k3-words-back.mjs draws it as before
     now.plans[name] = row;
   }
   // (batch uc, 2026-11-29: the Tax lots page's empty view changed its words on purpose; the taxLotsPage digests of 31 plans were

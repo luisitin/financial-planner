@@ -199,3 +199,32 @@ investment account ›" (Net worth's add form for an investment) when no 401(k),
 "Remove this lot" goes at once (no pop-up): "Lot of VTI removed (200 shares, bought 3/10/2021). The shares stay on Holdings." with one Undo that brings the lot and the total paid back.
 
 A removed lot's green line stands where its row stood, in its fund's card, and so does the line after its Undo (e1-P6).
+
+## The answer first, one list, lots only where they matter (usability batch uk, track k3, 2026-11-26; p6-tax-lots-redesign, p6-hero-walls, p6-jargon)
+
+The first view is the headline the page works out, one sentence of about 25 words and one filled button, worked out by the pure
+`headline(d, money)` and `pageState(d)` in `compute.js` (tested in `tests/uk-k3-tax-lots.test.mjs`):
+
+| state (`pageState`) | title | the filled button |
+|---|---|---|
+| `losses` (a taxable purchase worth less than it cost) | "Selling at a loss could cut your tax by about $X" (or "$X of losses you could use") | "Add the lots for SYM" when a taxable fund has shares in no lot, else "See which to sell" |
+| `gains` (purchases typed, none at a loss) | "No losses to use right now" | "Add the lots for SYM", else "What to sell first for cash" (opens "If you need cash") |
+| `untyped` (taxable funds, no purchase typed) | "No losses to use right now" | "Add the lots for SYM" |
+| `sheltered` (no taxable account) | "No tax on selling your funds" | "See your holdings ›" |
+| `empty` (nothing invested) | "Tax lots and harvesting" (as before) | the shared first step of `holdings/first.js` |
+
+Then one list, "Worth selling at a loss": each purchase with how long it was held in words (`heldWords`: "held over a year", "held a
+year or less", "counted as held over a year" with no date; the old "long"/"short" pills are gone) and what was paid a share. The
+30-day rule (the wash-sale rule, `washSales`, unchanged) is one line under it (`WASH_SHORT`), amber only when a purchase in the plan
+cancels part of a suggested loss (`washTripped`), and in full in the part "The 30-day rule" (`WASH_FULL`, plain paragraphs, never a
+notice inside a shut part). The order to sell in for cash is the part "If you need cash": `cashRows(d)` is `d.sellFirst` without the
+lots already in `d.harvest` (by the lot itself), so no row repeats and a row only in the second list (a loss of $1 or less, a gain)
+stays. Parts: five at most (how, sell, sales, cash, wash).
+
+Lots are typed only where they matter for tax: taxable holdings keep their cards and "+ Add a lot"; holdings in a retirement account
+(`SHELTERED`: buckets "deferred" and "free": 401(k), IRA, Roth, HSA, 529) are one quiet card, "Accounts with no tax on selling", one
+line per account, unless a lot was typed for one (that holding keeps its card so the lot can still be removed). Plain words: "Each
+purchase is a lot: when you bought, the shares and what you paid" on the first card; "paid" for cost; "purchases not typed" for
+shares in no lot; `sharesText` says "1 share"; a lot with no gain or loss reads "no gain". "Tax-loss harvesting" is named once, in
+"How this is worked out". compute()'s output is unchanged (its `notes` still carry both sentences; the page says them where they
+matter); every new name is an addition. The printout and the sales list are as they were.

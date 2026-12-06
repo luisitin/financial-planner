@@ -187,3 +187,81 @@ export function costFromLots(holding) {
   if (shares < (Number(holding?.shares) || 0) - 1e-9) return null;
   return { count: lots.length, total: Math.round(lots.reduce((t, l) => t + (Number(l.cost) || 0), 0) * 100) / 100 };
 }
+
+// ---- the page's words, worked out here so they are tested (usability review 2026-11-26: p6-tax-lots-redesign) -----------------
+
+/** "1 share", "700 shares", "0.5 shares": the count as shareText writes it, with its noun. */
+export const sharesText = (n) => `${shareText(n)} ${Number(n) === 1 ? "share" : "shares"}`;
+
+/** How long a lot has been held, in words: "held over a year" (long-term), "held a year or less" (short-term); a lot with no
+ *  date counts as long-term (lotsOf), and says so. */
+export function heldWords(lot) {
+  if (!lot) return "";
+  if (lot.term === "short") return "held a year or less";
+  return lot.date ? "held over a year" : "no date, counted as held over a year";
+}
+
+/** The taxable holdings whose shares are not all in typed lots (the first one is what "Add the lots for ..." opens). */
+export const needLots = (d) => (d?.holdings ?? []).filter((x) => x.bucket === "taxable" && x.unassignedShares > 1e-6);
+
+/** The accounts where selling is never taxed (401(k), IRA, Roth, HSA, 529): their holdings need no lots. */
+export const SHELTERED = Object.freeze(["deferred", "free"]);
+
+/**
+ * pageState(d) -> which first view the page shows:
+ *   "empty"     nothing invested (d.ready false)
+ *   "losses"    a purchase in a taxable account is worth less than it cost (d.harvest)
+ *   "sheltered" holdings, but none in a taxable account (selling is never taxed, so lots change nothing)
+ *   "untyped"   taxable holdings, no loss, and not one purchase typed in any of them
+ *   "gains"     taxable holdings, purchases typed, every one worth at least what it cost
+ */
+export function pageState(d) {
+  if (!d?.ready) return "empty";
+  if ((d.harvest ?? []).length) return "losses";
+  if (!d.taxableCount) return "sheltered";
+  const taxable = (d.holdings ?? []).filter((x) => x.bucket === "taxable");
+  return taxable.some((x) => x.lots.some((l) => l.assigned)) ? "gains" : "untyped";
+}
+
+/**
+ * The order to sell in for cash (d.sellFirst, the smallest gain per share first) without the purchases the list "Worth selling at
+ * a loss" already shows: a row only in this list is never dropped (a lot whose loss is $1 or less is not a harvest candidate, so it
+ * stays here). Each row as in d.sellFirst.
+ */
+export function cashRows(d) {
+  const shown = new Set((d?.harvest ?? []).map((x) => x.lot));
+  return (d?.sellFirst ?? []).filter((x) => !shown.has(x.lot));
+}
+
+/** True when a purchase in the plan cancels part of a suggested loss (the wash-sale rule, as washSales works it out). */
+export const washTripped = (d) => (d?.harvest ?? []).some((x) => (x.washedBy ?? []).length > 0);
+
+/** The one line under the losses (the whole rule is one tap away, in "The 30-day rule"). */
+export const WASH_SHORT = "Do not buy the same fund in the 30 days before or after you sell, in any account, or the loss does not count.";
+
+/** The rule in full: the note compute() adds, then what to do instead. */
+export const WASH_FULL = [
+  "Buying the same fund within 30 days before or after you sell it at a loss, in any of your accounts (a retirement account too) or your spouse's, cancels the loss on that many shares. This is called the wash-sale rule.",
+  "A loss canceled by a purchase in a taxable account is not lost: it is added to what you paid for the new shares. One canceled by a purchase in a retirement account is lost for good.",
+  "To keep your mix, buy something similar but not identical that same day, such as another company's total-market fund, or wait 31 days before buying the same fund again.",
+];
+
+/**
+ * headline(d, money) -> { title, lede } for the first view: the answer the page works out, and one sentence of about 25 words.
+ * `money` formats a whole amount ($7,900).
+ */
+export function headline(d, money) {
+  const state = pageState(d);
+  const need = needLots(d)[0] ?? null;
+  if (state === "losses") {
+    const n = d.harvest.length, one = n === 1;
+    return {
+      title: d.taxSavedTotal >= 1 ? `Selling at a loss could cut your tax by about ${money(d.taxSavedTotal)}` : `${money(d.harvestTotal)} of losses you could use`,
+      lede: `${one ? "One purchase is" : `${n} purchases are`} worth less than you paid: selling ${one ? "it" : "them"} counts ${money(d.harvestTotal)} of losses against your tax.${need ? ` ${need.symbol}'s purchases are not typed yet, so it counts as one.` : ""}`,
+    };
+  }
+  if (state === "sheltered") return { title: "No tax on selling your funds", lede: "All your funds are in accounts where selling is not taxed, such as a 401(k) or a Roth, so when you bought and what you paid change nothing here." };
+  if (state === "untyped") return { title: "No losses to use right now", lede: "No purchases are typed for your taxable funds yet, so each counts as one, held over a year. Type them to see each one's gain or loss." };
+  if (state === "gains") return { title: "No losses to use right now", lede: `Every purchase in a taxable account is worth more than you paid. Selling at a loss cuts your tax only after a fall.${need ? ` ${need.symbol}'s purchases are not typed yet.` : ""}` };
+  return { title: "Tax lots and harvesting", lede: "Every purchase is a lot with its own cost and date. Selling the right lot turns a taxable sale into a small gain or a useful loss." };
+}
