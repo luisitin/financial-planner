@@ -9,7 +9,42 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-12-06 14:00 UTC (newest)**
+**Update 2026-12-06 16:05 UTC (newest)**
+
+LIVE: main = branch = 9db2f9a (the claim of batch ul). Landed today from the plan, each with a full test run and a
+live-check on 169 pages:
+- 909c3d7 (about 08:40 AM CST, 192,861 tests, 0 failures): j14 Estimated payments, j02 Plan summary / Retirement
+  report / Tax report (batch uj, complete, its row gone).
+- e93716f (09:47 AM CST, 192,872 tests, 0 failures): j04 Assumptions, j08 Capital gains (batch uk, tracks k1, k4).
+
+CLAIMED, WORKTREES MADE, NOT YET RUN (the 5-hour window was nearly spent; it resets 17:30 UTC and a wake-up is set
+for 17:32 UTC):
+- batch uk, script `$SP/uxb/ux-lean-batch-uk.js`, worktrees at ac6c3de: k2 = j06 Long-term care / Disability /
+  Estate tax, k3 = j07 Tax lots, k5 = j05 Help and Settings, k6 = j01 Federal estimate (j14's asksFirst is in its
+  worktree).
+- batch ul, script `$SP/uxb/ux-lean-batch-ul.js`, worktrees at e93716f: l1 = j03 Pensions, l2 = j09 Chance the
+  money lasts / What history says / Withdrawal strategy, l3 = j10 What matters most, l4 = j11 If something happens
+  to us / Export, l5 = j12 Fees / Risk, l6 = j13 Withdrawal order.
+Launch as two workflows of five, so four agents run at a time: scriptPath `$SP/uxb/ux-wave.js` with args
+`{jobs: [{script: "<batch script>", key: "k2"}, ...]}` (it still takes `{script, keys}` for one batch). Then land
+the ready tracks of both batches in one `land-mix-run.sh uk:k2,...,ul:l1,... <commits> "<subject>" <note.py>`.
+
+NEW HELPERS: `$SP/uxb/claim-any.py` (with CLAIM_BATCH=<batch> under claim-go.sh); `$SP/uxb/ux-wave.js`;
+`$SP/mg/known-merge.py`, which pick2.sh now calls when two tracks lower counts on neighbouring lines of
+tests/first-view.known.json (it merges page by page and refuses when both sides changed one page).
+
+AFTER uk AND ul, from `$SP/uxb/plan/plan.json`: j15 .. j30 (sixteen jobs; make them in batches of five or six),
+then the six pages in no job yet (see the 14:00 update).
+
+LEFT FOR LATER, small, found by the checkers today: Estimated payments has no filled button when a household is
+behind; the Tax report's headline says the figure twice when all of the tax is left to pay and its one-line
+checklist is long; Statements and The year in review keep the print button first; Assumptions says 'After rising
+prices' when prices are set to rise 0%; on Capital gains the headline can sit above the screen after a save.
+
+USAGE: 82% of the 5-hour window at 14:10 UTC, then two more jobs. The week at 14:10 UTC: 11% plain, 18% on the
+binding meter. Measured today: a job costs about 5% of a 5-hour window and about 1 point of the binding meter.
+
+**Update 2026-12-06 14:00 UTC**
 
 LIVE: main = branch = 681b44b (the claim of batch uj). Before it 1c69cbc: Backtest opens on one sentence and the
 chart (batch ui, track i3), live Sun 06 Dec 07:48 AM CST, 192,848 tests, 0 failures, live-check OK on 169 pages.

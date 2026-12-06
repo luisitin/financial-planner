@@ -1,6 +1,6 @@
-# Manifest (2026-12-06 13:56 UTC)
+# Manifest (2026-12-06 15:53 UTC)
 
-Shared branch tip when this was made: 681b44b; main: 681b44b
+Shared branch tip when this was made: 9db2f9a; main: 9db2f9a
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
@@ -27,21 +27,85 @@ tree: c9de-c549-4f15-823f-bbc4-d6bd-6275-84c9-fb8a-ca1a
   fa9b6dd A guess the page itself moved in a save is said on that page
   eae7817 The way on leads to the next page of the topic, then back to the plan by name
 
-### code/uxb/uj/j1/wt
-worktree: $SP/uxb/uj/j1/wt
-base (a commit on the shared branch): 4151937
-head when packaged: 4151937
+### code/uxb/uk/k2/wt
+worktree: $SP/uxb/uk/k2/wt
+base (a commit on the shared branch): 909c3d7
+head when packaged: 909c3d7
 commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 9 (uncommitted.diff, on top, git apply --index)
-tree: a80a-468a-1ac1-6888-03d6-c537-5cf0-215c-a8b1-e922
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 3723-0e0a-b2e8-e6f5-21a2-978e-47d6-0286-9892-6bb7
 
-### code/uxb/uj/j2/wt
-worktree: $SP/uxb/uj/j2/wt
-base (a commit on the shared branch): 4151937
-head when packaged: 4151937
+### code/uxb/uk/k3/wt
+worktree: $SP/uxb/uk/k3/wt
+base (a commit on the shared branch): 909c3d7
+head when packaged: 909c3d7
 commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 10 (uncommitted.diff, on top, git apply --index)
-tree: a3b7-a3da-1e44-2550-8025-9dc3-a25e-8601-4fe7-a694
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 3723-0e0a-b2e8-e6f5-21a2-978e-47d6-0286-9892-6bb7
+
+### code/uxb/uk/k5/wt
+worktree: $SP/uxb/uk/k5/wt
+base (a commit on the shared branch): 909c3d7
+head when packaged: 909c3d7
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 3723-0e0a-b2e8-e6f5-21a2-978e-47d6-0286-9892-6bb7
+
+### code/uxb/uk/k6/wt
+worktree: $SP/uxb/uk/k6/wt
+base (a commit on the shared branch): 909c3d7
+head when packaged: 909c3d7
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 3723-0e0a-b2e8-e6f5-21a2-978e-47d6-0286-9892-6bb7
+
+### code/uxb/ul/l1/wt
+worktree: $SP/uxb/ul/l1/wt
+base (a commit on the shared branch): e93716f
+head when packaged: e93716f
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 2f53-e91a-a25a-ef76-2c06-5e8e-9a3f-348d-a9f2-3b3c
+
+### code/uxb/ul/l2/wt
+worktree: $SP/uxb/ul/l2/wt
+base (a commit on the shared branch): e93716f
+head when packaged: e93716f
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 2f53-e91a-a25a-ef76-2c06-5e8e-9a3f-348d-a9f2-3b3c
+
+### code/uxb/ul/l3/wt
+worktree: $SP/uxb/ul/l3/wt
+base (a commit on the shared branch): e93716f
+head when packaged: e93716f
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 2f53-e91a-a25a-ef76-2c06-5e8e-9a3f-348d-a9f2-3b3c
+
+### code/uxb/ul/l4/wt
+worktree: $SP/uxb/ul/l4/wt
+base (a commit on the shared branch): e93716f
+head when packaged: e93716f
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 2f53-e91a-a25a-ef76-2c06-5e8e-9a3f-348d-a9f2-3b3c
+
+### code/uxb/ul/l5/wt
+worktree: $SP/uxb/ul/l5/wt
+base (a commit on the shared branch): e93716f
+head when packaged: e93716f
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 2f53-e91a-a25a-ef76-2c06-5e8e-9a3f-348d-a9f2-3b3c
+
+### code/uxb/ul/l6/wt
+worktree: $SP/uxb/ul/l6/wt
+base (a commit on the shared branch): e93716f
+head when packaged: e93716f
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 2f53-e91a-a25a-ef76-2c06-5e8e-9a3f-348d-a9f2-3b3c
 
 ### code/w1/build-forms
 worktree: $SP/w1/build-forms
@@ -101,10 +165,16 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/ud/d1/wt/commits/0004-One-short-step-name-twin-page-names-told-apart-a-wha.patch
 - code/uxb/ud/d1/wt/commits/0005-Invariance-of-track-ud-d1-against-c4e226f.patch
 - code/uxb/ud/d1/wt/uncommitted.diff
-- code/uxb/uj/j1/wt/BASE.txt
-- code/uxb/uj/j1/wt/uncommitted.diff
-- code/uxb/uj/j2/wt/BASE.txt
-- code/uxb/uj/j2/wt/uncommitted.diff
+- code/uxb/uk/k2/wt/BASE.txt
+- code/uxb/uk/k3/wt/BASE.txt
+- code/uxb/uk/k5/wt/BASE.txt
+- code/uxb/uk/k6/wt/BASE.txt
+- code/uxb/ul/l1/wt/BASE.txt
+- code/uxb/ul/l2/wt/BASE.txt
+- code/uxb/ul/l3/wt/BASE.txt
+- code/uxb/ul/l4/wt/BASE.txt
+- code/uxb/ul/l5/wt/BASE.txt
+- code/uxb/ul/l6/wt/BASE.txt
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
 - code/w1/build-place/BASE.txt
@@ -257,6 +327,8 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/land-uh-note-common.py
 - sp/land-uh-run.sh
 - sp/land-ui-i3-note.py
+- sp/land-uj-note.py
+- sp/land-uk-a-note.py
 - sp/mg/union-conflict.py
 - sp/opt/c1-smoke.mjs
 - sp/opt/c1.md
@@ -571,9 +643,22 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/uj-claim.txt
 - sp/uxb/uj-tracks.json
 - sp/uxb/uj/j1/build.md
+- sp/uxb/uj/j1/check.md
 - sp/uxb/uj/j1/design-log.md
 - sp/uxb/uj/j2/build.md
 - sp/uxb/uj/j2/design-log.md
+- sp/uxb/uk-args.json
+- sp/uxb/uk-claim.txt
+- sp/uxb/uk-tracks.json
+- sp/uxb/uk/k1/build.md
+- sp/uxb/uk/k1/check.md
+- sp/uxb/uk/k1/design-log.md
+- sp/uxb/uk/k4/build.md
+- sp/uxb/uk/k4/check.md
+- sp/uxb/uk/k4/design-log.md
+- sp/uxb/ul-args.json
+- sp/uxb/ul-claim.txt
+- sp/uxb/ul-tracks.json
 - sp/uxb/ux-fix-batch-2.js
 - sp/uxb/ux-fix-batch-ua.js
 - sp/uxb/ux-fix-batch-ub.js
@@ -590,6 +675,8 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ux-lean-batch-uh.js
 - sp/uxb/ux-lean-batch-ui.js
 - sp/uxb/ux-lean-batch-uj.js
+- sp/uxb/ux-lean-batch-uk.js
+- sp/uxb/ux-lean-batch-ul.js
 - sp/uxb/ux-review-lean.js
 - sp/uxb/ux-review-wave-1-wf_9fafe5bd-37b.js
 - sp/uxb/ux-review-wave-2-wf_f8af071d-d08.js
