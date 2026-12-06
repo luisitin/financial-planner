@@ -406,9 +406,10 @@ test("simple first: the first view is the answer and one card of three quiet row
   const d = compute(migrate(retirementPlan()), { today: T17, paths: 200, careful: false });
   const a = view.answerFor(d, { good: 0.85, ok: 0.7 });
   // the how row says it holds the file (n1 fix P3: "How this is done" gave no hint of one)
-  assert.equal(t, `Chance the money lasts ${a.value} ${a.label} ${a.lede} 8 more numbers › How the pretend futures end › Set my own numbers 9 in 10 › How this is done with a spreadsheet ›`);
-  assert.deepEqual(rowsOf(s.root), [["numbers", "more", "8 more numbers", "", false], ["endings", "more", "How the pretend futures end", "", false], ["careful", "own", "Set my own numbers", "9 in 10", false], ["how", "how", "How this is done", view.FILE_SAYS, false]]);
-  assert.equal(view.FILE_SAYS, "with a spreadsheet");
+  // ul-l2 (p8-monte-carlo-bare): the sentence under 100 of 100, and the two statuses in plain words, on purpose
+  assert.equal(t, `Chance the money lasts ${a.value} ${a.label} ${a.lede} ${view.PROMISE} 8 more numbers › How the pretend futures end › Set my own numbers careful: 9 in 10 › How this is done a file you can save ›`);
+  assert.deepEqual(rowsOf(s.root), [["numbers", "more", "8 more numbers", "", false], ["endings", "more", "How the pretend futures end", "", false], ["careful", "own", "Set my own numbers", "careful: 9 in 10", false], ["how", "how", "How this is done", view.FILE_SAYS, false]]);
+  assert.equal(view.FILE_SAYS, "a file you can save");   // ul-l2: was "with a spreadsheet"
   assert.equal(everything(s.root).filter((e) => e.dataset?.parts !== undefined).length, 1, "the parts are rows of one card");
   assert.ok(!everything(s.root).some((e) => e.tagName === "DETAILS" && !e.dataset.part && !e.className.includes("form-more")), "no hand-written fold");
   // inside the parts: the tiles, the range, still funded at, the way it is done (the lede moved here), the number of pretend futures
@@ -466,7 +467,7 @@ test("gap #17 (R7, R17): a chip saves how careful at once, the green line names 
   assert.equal("carefulChance" in s.plan().assumptions, false);
   await s.settle();
   assert.match(body(), /Saved\. The spending that lasts is back to the usual 9 of 10 pretend futures\./);
-  assert.equal(statusOf(partOf(s.root, "careful")), "9 in 10");
+  assert.equal(statusOf(partOf(s.root, "careful")), "careful: 9 in 10");   // ul-l2: the status says what the 9 in 10 is
 });
 
 test("gap #17: my own lines for strong and fair, under More details (optional); the green line says what the plan now reads", async () => {

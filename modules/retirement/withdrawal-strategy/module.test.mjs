@@ -189,7 +189,8 @@ test("5b page: the widow reads the answer first, in plain words, and each way is
   assert.ok(/This year, take about \$16,078 from Ruth's retirement account: the law requires it\./.test(w.first), w.first.slice(0, 900));
   assert.ok(/Your \$50,400 of Social Security and pension already pays for the \$36,000 you spend\./.test(w.first), w.first.slice(0, 900));
   // the 9-in-10 figure fills in after the first paint (a grey bar until then: no server in a test, so it stays a bar)
-  assert.ok(/You could spend up to about\s+a month and the money lasts even in a bad run of years \(only 1 in 10 is worse\)\. You plan \$[\d,]+ a month\./.test(w.first), w.first.slice(0, 900));
+  // ul-l2 (p8-strategy-big-number-trap): the plan's own figure first, the larger one said as the most, not a target
+  assert.ok(/You plan \$[\d,]+ a month\. The money could bear up to about\s+a month even in a bad run of years \(only 1 in 10 is worse\): the most, not a target\./.test(w.first), w.first.slice(0, 900));
   for (const word of [/bracket/i, /factor/i, /IRMAA/, /premium tax credit/i, /poverty line/i, /Not offered/, /guardrail tests?/i, /withdrawal rate/i]) assert.ok(!word.test(w.first), `${word} on the first screen`);
   // each way: its name, what it lets you spend a month in the first year, one short line, one button (not on her own way)
   for (const [name, spend] of [["Same spending every year", 36000], ["A share of what is left", 64868.24], ["Trim after bad years", 47988.24], ["Spend what the years left can afford", 72379.52]])

@@ -5,7 +5,7 @@
 import { needsFirst, unknownHero } from "../needs.js";
 import { needItem } from "../../../core/words.js";
 import { compute, firstYear, DESCRIPTIONS, wayName, ownNumbers, saveOwnNumbers, ownChanges, floorRisk, TRIM_CHIPS, guardNudgeWords, guardHowWords, guardDoneWords, guardUndoneWords, applyGuardStep } from "./compute.js";
-import { ssNotice, ssAsks } from "../ss-notice.js";
+import { ssLine } from "../ss-notice.js";
 import { whenCareful, monthlyOf, accountName as acct, chanceWords, BAD_RUN, BAD_RUN_NOTE } from "../careful.js";
 // a figure typed for the plan is saved the way Retirement settings saves it (Get started's own figure stops being ours)
 import { saveSpendingFigure, FLOOR_MONTHLY_CEILING, unknownWords } from "../projection/compute.js";
@@ -21,6 +21,20 @@ let pending = null;
 // the part, which stays open (docs/OPTIONAL.md R7, R17)
 let ownPending = null;
 
+/** ssToneFor(fy) -> the tone of the Social Security row (ss-notice.js ssLine): "plain" when nothing needs to come out of savings
+ * this year (the answer cannot get better: a calm line), else "worse". `fy` is compute.js firstYear's answer. */
+export const ssToneFor = (fy) => (fy && fy.need < 0.5 && fy.fromSavings < 0.5 ? "plain" : "worse");
+/** What follows the plan's own figure when a larger one is shown: the most, not a target (ul-l2, p8-strategy-big-number-trap). */
+export const CEILING = "the most, not a target.";
+/** titleWords(name, pill, h) -> the parts of a way's title: its words, the last one held together with "yours" (pill) in a span
+ * that does not wrap, so the pill never drops to a line of its own (ul-l2, p8-strategy-rows-crowd-320). The same text as before:
+ * the name, then the pill. `h`: the kit's ui.h. */
+export function titleWords(name, pill = null, h = null) {
+  if (!pill) return [name];
+  if (!h) return [name, pill];
+  const t = String(name), at = t.lastIndexOf(" ");
+  return [...(at < 0 ? [] : [t.slice(0, at + 1)]), h("span", { class: "ws-keep" }, at < 0 ? t : t.slice(at + 1), pill)];
+}
 /** "a", "a and b", "a, b and c" */
 const list = (xs) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -43,9 +57,9 @@ const sentences = (t) => String(t).split(/(?<=\.) (?=[A-Z])/);
 const decade = (yr) => `the ${Math.floor(Number(yr) / 10) * 10}s`;
 export function render(root, ctx) {
   const { ui, fmt, store, plan } = ctx;
-  const ssCard = ssNotice(ctx); if (ssCard) root.append(ssCard);   // no Social Security in the plan: say so first (ss-notice.js)
-  // its "Add Social Security" is the page's one filled button: the buttons below are outlined then (whole-app sweep x3, 2026-11-16)
-  const quiet = !!ssCard && ssAsks(plan);
+  // no Social Security in the plan: one row under the answer (ss-notice.js ssLine; ul-l2, p8-projection-top-notice-above-answer:
+  // the card above sat over the title with its own filled button). The row has none, so the page's own buttons stay filled
+  const quiet = false;
   const cur = plan.meta.currency;
   const today = fmt.today();
   const d = compute(plan, { today });
@@ -53,12 +67,12 @@ export function render(root, ctx) {
   // "Use this one" tapped inside "2 more ways": that part stays open on this drawing (docs/OPTIONAL.md R17)
   const waysOpen = !!pending && typeof pending === "object" && pending.part === "ways";
   if (!d.ready) {
-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "How much to take out each year"), ...needsFirst(ui, d.missing, "How much to take from savings each year in retirement, and what that lets you spend.", () => [ui.h("p", { class: "lede" }, "How much to take from savings each year in retirement, and what that lets you spend. It needs the answers from Will the money last? first:"), ui.h("ul", {}, (d.missing ?? []).map((m) => ui.h("li", {}, needItem(m)))), ui.row(ui.h("a", { class: quiet ? "btn secondary" : "btn", href: "#/retirement/projection" }, "Open Will the money last?"))], { quiet })));
+    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "How much to take out each year"), ...needsFirst(ui, d.missing, "How much to take from savings each year in retirement, and what that lets you spend.", () => [ui.h("p", { class: "lede" }, "How much to take from savings each year in retirement, and what that lets you spend. It needs the answers from Will the money last? first:"), ui.h("ul", {}, (d.missing ?? []).map((m) => ui.h("li", {}, needItem(m)))), ui.row(ui.h("a", { class: quiet ? "btn secondary" : "btn", href: "#/retirement/projection" }, "Open Will the money last?"))], { quiet }), ssLine(ctx, { tone: "plain" })));
     return;
   }
   // nothing saved for retirement and nothing going in: the same "we can't say yet" as Will the money last?, and nothing under it
   // (whole-app sweep x3, 2026-11-16: "At this spending the money runs out at 65" beside its "We don't know yet")
-  if (d.unknown) { root.append(unknownHero(ui, unknownWords(d.unknown, UNKNOWN_WHAT), { title: "How much to take out each year", quiet })); return; }
+  if (d.unknown) { const hero = unknownHero(ui, unknownWords(d.unknown, UNKNOWN_WHAT), { title: "How much to take out each year", quiet }); const ss = ssLine(ctx, { tone: "plain" }); if (ss) hero.append(ss); root.append(hero); return; }
   // the plan's end age, for wording only: a run that fails in the last year has lasted to the end
   const adults = (plan.household?.people ?? []).filter((p) => p.role !== "dependent");
   const endAge = Math.max(...adults.map((p) => Number(p.lifeExpectancy ?? plan.assumptions?.planEndAge ?? 95)), 0) || Number(plan.assumptions?.planEndAge ?? 95);
@@ -119,8 +133,11 @@ export function render(root, ctx) {
 
   // the spending that lasts even in a bad run of years (Monte Carlo's careful figure), filled in after the first paint; the average-market
   // figure until then, and when it cannot be worked out (not with a held way: it is worked on the plan's own way)
-  const averageWords = fy ? `You could spend up to about ${money(Math.round(fy.affordable / 100) * 100)} a year${onTop} if markets do as well as average.` : "";
-  const carefulWords = (mo) => [`You could spend up to about `, mo, ` a month${onTop} and the money lasts ${BAD_RUN} ${BAD_RUN_NOTE}.${d.spendingYearly > 0 ? ` You plan ${money(d.spendingYearly / 12)} a month.` : ""}`];   // the plan's own figure beside it, so "yours" below is not a surprise (money review UX 9)
+  // the plan's own figure first, then the larger one said in the same breath as the most the money could bear, not a target (ul-l2,
+  // p8-strategy-big-number-trap: "You could spend up to about $6,500 a month" read as leave to spend it, on a $2,780 plan)
+  const yoursFirst = d.spendingYearly > 0 ? `You plan ${money(d.spendingYearly / 12)} a month. ` : "";
+  const averageWords = fy ? `${yoursFirst}If markets do as well as average, the money could bear up to about ${money(Math.round(fy.affordable / 100) * 100)} a year${onTop}: ${CEILING}` : "";
+  const carefulWords = (mo) => [`${yoursFirst}The money could bear up to about `, mo, ` a month${onTop} ${BAD_RUN} ${BAD_RUN_NOTE}: ${CEILING}`];
   // under what the plan spends: say so, with how often the plan's own figure lasts, in the words Will the money last? uses (UX 7)
   // two short lines, not one of four on a phone: the figure that lasts, then how often the plan's own figure does
   const underWords = (mo) => [`To last ${BAD_RUN}, spend up to about `, mo, ` a month${onTop}.`];
@@ -184,6 +201,9 @@ export function render(root, ctx) {
     s1 ? ui.h("p", { class: "lede" }, s1) : ui.h("p", { class: "lede" }, "How much to take from savings each year in retirement, and what that lets you spend."),
     // small lines in the normal text colour: grey on the hero's tint was under 4.5:1 (UX 17)
     ...rest.map((t) => (typeof t === "string" ? ui.h("p", {}, t) : ui.h("p", { class: "small" }, t.small))),
+    // the Social Security not counted yet: one row under the answer, above the line that fills in later, so it never moves;
+    // amber while something comes out of savings (that figure of income would make it smaller); a calm line when nothing does
+    ssLine(ctx, { tone: ssToneFor(fy) }),
     careLine,
     careLine2,
     planOn,
@@ -270,7 +290,7 @@ export function render(root, ctx) {
   const mineNamed = more.find((r) => r.key === d.chosen) ?? null;
   const named = more.filter((r) => r.key !== d.chosen && !r.held);
   const wayRow = (r) => ui.h("li", {},
-    ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, r.name, r.key === d.chosen ? ui.h("span", { class: "pill accent" }, "yours") : null), ui.h("span", { class: "rec-value" }, perMonth(r))),
+    ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, ...titleWords(r.name, r.key === d.chosen ? ui.h("span", { class: "pill accent" }, "yours") : null, ui.h)), ui.h("span", { class: "rec-value" }, perMonth(r))),
     ui.h("div", { class: "rec-sub" }, lineOf(r)),
     // a named rule under "2 more ways": its plain line, then its two runs (they are not in "How this is worked out", which holds its
     // rule in full and its source: critic of 2026-11-15, P3, the rows were a wall with builder detail; all six records there were
@@ -278,14 +298,17 @@ export function render(root, ctx) {
     ...(named.includes(r) ? [ui.h("div", { class: "rec-sub" }, `With your assumptions: ${range(r.expected)}; ${end(r.expected)}.`),
       r.worst ? ui.h("div", { class: "rec-sub" }, `From ${d.worstStartYear}, the worst stretch: ${range(r.worst)}; ${end(r.worst)}.`) : null] : []),
     !r.offer ? null : ui.h("div", { class: "rec-foot" }, ui.button("Use this one", () => { pending = { text: useWords(r), back: { key: plan.retirement?.strategy }, part: named.includes(r) ? "ways" : null }; store.update((p) => { p.retirement = { ...(p.retirement ?? {}), strategy: r.key }; }); }, { class: "secondary" })));
+  // on a phone each way reads name (with "yours" on its line), amount, words, one under the other (ul-l2, p8-strategy-rows-
+  // crowd-320: at 320 px the name wrapped to three lines beside the amount and "yours" dropped under it). Scoped to the page
+  root.append(ui.h("style", {}, "@media (max-width: 480px) { .ws-ways .rec-head { flex-direction: column; align-items: flex-start; gap: 2px; } .ws-ways .rec-value { white-space: normal; } } .ws-ways .ws-keep { white-space: nowrap; }"));
   root.append(ui.card(mineNamed ? "How much you could spend: five ways" : "How much you could spend: four ways",
     // (the card's title says what the figures are; this line says for when and with what. Six words shorter since "Set my own
     // numbers" took a row of the first view: the page's word count may only go down, tests/first-view.known.json)
     ui.h("p", { class: "muted small" }, `A month ${shown[0]?.first ? yearOf(shown[0]) : "in the first year"}${(shown[0]?.first?.income ?? 0) >= 0.5 ? ", with your income" : ""}${onTop}${shown[0]?.first?.year === thisYear ? "" : ", in today's dollars"}.`),
     which,
-    ui.h("ul", { class: "records" }, [...shown, ...(mineNamed ? [mineNamed] : [])].map(wayRow)),
+    ui.h("ul", { class: "records ws-ways" }, [...shown, ...(mineNamed ? [mineNamed] : [])].map(wayRow)),
     // two more named rules, beside the four (gap list, next 60, item 21): "2 more ways", shut unless just used
-    named.length ? ui.h("div", { class: "folds" }, part(ctx, { id: "ways", kind: "more", n: named.length, noun: "ways", one: "way", open: waysOpen, body: () => ui.h("ul", { class: "records" }, named.map(wayRow)) })) : null,
+    named.length ? ui.h("div", { class: "folds" }, part(ctx, { id: "ways", kind: "more", n: named.length, noun: "ways", one: "way", open: waysOpen, body: () => ui.h("ul", { class: "records ws-ways" }, named.map(wayRow)) })) : null,
   ));
 
   // ---- How this is worked out: the rules, each way's first year in full, the ranges and the worst stretch of history -------

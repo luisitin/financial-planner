@@ -8,7 +8,7 @@
 import { needsFirst, unknownBody } from "../needs.js";
 import { unknownWords } from "../projection/compute.js";
 import { lineChart } from "../charts.js";
-import { ssNotice, ssAsks } from "../ss-notice.js";
+import { ssLine } from "../ss-notice.js";
 import { needsWords } from "../../../core/words.js";
 import { parts } from "../../../core/ui/more.js";
 
@@ -85,11 +85,15 @@ export function growthHow(p, pct) {
   return `How: for each start year since ${SINCE}, the share of the savings that could be taken out in the first year, then the same amount raised each year with that year's prices, so that after ${yearsWords(p)} the savings, in today's dollars, are at least what they were at the start. The savings grow with each year's stock and bond returns at your mix once retired (${pct(p.stocks).replace(/\.0%$/, "%")} in stocks); no taxes, fees or income are counted. Your plan's own rate is what Will the money last? takes from savings in its first year retired (the spending, health insurance and tax, less your income) as a share of the savings then, if markets do as well as average. Taking out more than this rate does not mean the money runs out: only that the savings end smaller than they began, as a plan meant to be spent down does (the chance it lasts is the answer at the top).`;
 }
 
+/** ssToneFor(answer) -> the tone of the Social Security row (ss-notice.js ssLine): "best" when the money lasted from every start
+ * year (no figure could make that better), else "worse". */
+export const ssToneFor = (a) => (a?.key === "every" ? "best" : "worse");
+
 export function render(root, ctx) {
   const { ui, fmt, plan } = ctx;
-  const ssCard = ssNotice(ctx); if (ssCard) root.append(ssCard);   // no Social Security in the plan: say so first (ss-notice.js)
-  // its "Add Social Security" is the page's one filled button: the buttons below are outlined then (whole-app sweep x3, 2026-11-16)
-  const quiet = !!ssCard && ssAsks(plan);
+  // no Social Security in the plan: one row under the answer, drawn with it (ss-notice.js ssLine; ul-l2, p7-historical-notice-
+  // above-title: the card above sat over the title). It has no filled button, so the page's own buttons stay filled
+  const quiet = false;
   const cur = plan.meta.currency;
   const money = (n) => fmt.money(n, cur);
   const answer = ui.h("div", {}, ui.h("p", { class: "lede", "aria-busy": "true" }, "Replaying history..."));
@@ -99,14 +103,15 @@ export function render(root, ctx) {
   ctx.computeRemote("retirement/historical", { today: fmt.today(), perpetual: true }).then((d) => {
     answer.replaceChildren();
     if (!d || !d.ready) {
-      answer.append(...needsFirst(ui, d?.missing, "Your plan replayed through every stretch of real market years since 1928.", () => [ui.h("p", {}, d?.missing?.length ? needsWords("First, the plan needs", d.missing) : "First, the plan needs a few answers."), ui.row(ui.h("a", { class: quiet ? "btn secondary" : "btn", href: "#/retirement/projection" }, "Open Will the money last?"))], { quiet }));
+      answer.append(...needsFirst(ui, d?.missing, "Your plan replayed through every stretch of real market years since 1928.", () => [ui.h("p", {}, d?.missing?.length ? needsWords("First, the plan needs", d.missing) : "First, the plan needs a few answers."), ui.row(ui.h("a", { class: quiet ? "btn secondary" : "btn", href: "#/retirement/projection" }, "Open Will the money last?"))], { quiet }), ...[ssLine(ctx, { tone: "plain" })].filter(Boolean));
       return;
     }
     // nothing saved for retirement and nothing going in: the same "we can't say yet" as Will the money last?, and nothing under it
     // (whole-app sweep x3, 2026-11-16: "0 of 27 ... the money ran out from every start year" beside its "We don't know yet")
-    if (d.unknown) { answer.append(...unknownBody(ui, unknownWords(d.unknown, UNKNOWN_WHAT), { quiet })); return; }
+    if (d.unknown) { answer.append(...unknownBody(ui, unknownWords(d.unknown, UNKNOWN_WHAT), { quiet }), ...[ssLine(ctx, { tone: "plain" })].filter(Boolean)); return; }
     const a = answerFor(d);
-    answer.append(ui.stat(a.label, a.value), ui.h("p", {}, a.lede));
+    // the row under the answer: amber "looks worse" only while the answer could get better; from every start year it is calm
+    answer.append(ui.stat(a.label, a.value), ui.h("p", {}, a.lede), ...[ssLine(ctx, { tone: ssToneFor(a) })].filter(Boolean));
     // the chart stays on the first view (opt spec 6.1)
     const years = d.runs.map((r) => r.startYear);
     const ends = d.runs.map((r) => Math.max(0, r.endReal));

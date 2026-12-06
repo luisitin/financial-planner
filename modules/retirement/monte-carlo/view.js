@@ -4,14 +4,14 @@
 // Simple first (opt C14, 2026-11-13): the answer and one sentence; the rest in quiet rows (core/ui/more.js), one of them
 // "Set my own numbers": how careful the spending that lasts is, and my own lines for strong and fair (gap #17); another
 // "How the pretend futures end" (gap next-60 #36), with "Save all 2,000 pretend futures as a spreadsheet" at the foot of How this
-// is done (its status says "with a spreadsheet"). Gap next-60 #35 and #37 add no row (the first view may not grow): "How the
+// is done (its status says "a file you can save"; it said "with a spreadsheet" until ul-l2). Gap next-60 #35 and #37 add no row (the first view may not grow): "How the
 // pretend years are drawn" sits in Set my own numbers (try a way, keep it with Undo), "Money and the odds of living" in How the
 // pretend futures end.
 import { needsFirst, unknownBody } from "../needs.js";
 import { rememberChance, chanceKey, whenCareful, monthlyOf, slot, busyWords, carefulChanceOf, badRunNote, inWords, linesOf, verdictOf, perHundred, CAREFUL_CHANCE, CAREFUL_CHOICES, GOOD_CHANCE, OK_CHANCE } from "../careful.js";
 import { buildInputs, healthAdded, unknownWords } from "../projection/compute.js";
 import { bandChart } from "../charts.js";
-import { ssNotice, ssAsks } from "../ss-notice.js";
+import { ssLine } from "../ss-notice.js";
 import { needsWords, nameIn, namesIn, nameOf, verbFor } from "../../../core/words.js";
 import { parts, choice } from "../../../core/ui/more.js";
 import { runsCsv, DRAWS, drawOf, HISTORY } from "./compute.js";
@@ -24,6 +24,12 @@ const chances = new Map();   // "<plan key>|<pretend futures>|<way>" -> the shar
 let reopen = false;          // a way was just tried: Set my own numbers stays open on the next draw (nothing was saved)
 let pending = null;   // after a save: { part (stays open on the next draw, R17), say(d) -> the green line (R7) }
 let last = null;      // { key, successRate }: the plan's chance as last drawn, so a new line can say at once what the plan now reads
+
+/** The status of "Set my own numbers": how careful the spending that lasts is, in a word a person reads ("careful: 9 in 10";
+ * it was the bare "9 in 10" until ul-l2, p8-monte-carlo-bare). At most 20 characters (core/ui/more.js STATUS_MAX). */
+export const carefulSays = (chance) => `careful: ${inWords(chance)}`;
+/** The sentence under "100 of 100" (ul-l2, p8-monte-carlo-bare). */
+export const PROMISE = "That is a good sign, not a promise.";
 
 const LEAD = { weak: "Look at spending, the retirement age and Social Security timing.", fair: "A little less spending or a little more saving moves this a lot." };
 const WORD = { strong: "strong", fair: "fair", weak: "weak" };
@@ -58,9 +64,9 @@ export function answerFor(d, lines = { good: GOOD_CHANCE, ok: OK_CHANCE }, { try
 
 export function render(root, ctx) {
   const { ui, fmt, plan } = ctx;
-  const ssCard = ssNotice(ctx); if (ssCard) root.append(ssCard);   // no Social Security in the plan: say so first (ss-notice.js)
-  // its "Add Social Security" is the page's one filled button: the buttons below are outlined then (whole-app sweep x3, 2026-11-16)
-  const quiet = !!ssCard && ssAsks(plan);
+  // no Social Security in the plan: one row under the answer, drawn with it (ss-notice.js ssLine; ul-l2, p8-projection-top-
+  // notice-above-answer: the card above sat over the title). It has no filled button, so the page's own buttons stay filled
+  const quiet = false;
   const cur = plan.meta.currency;
   const money = (n) => fmt.money(n, cur);
   const said = pending; pending = null;
@@ -87,7 +93,7 @@ export function render(root, ctx) {
       // the same words as every page that cannot run yet (core/words.js needsWords; wording follow-up l001), never "...: see Will the money last?."
       const missing = d?.missing?.length ? needsWords("First, the plan needs", d.missing) : "First, the plan needs a few answers.";
       // the way on is a button to where each thing is typed, not a small link to a page that lists them again (stress test 2026-11-11, R-A9)
-      answer.append(...needsFirst(ui, d?.missing, "Your plan tried in thousands of made-up futures, good years and bad: how often the money lasts.", () => [ui.h("p", {}, missing), ui.row(ui.h("a", { class: quiet ? "btn secondary" : "btn", href: "#/retirement/projection" }, "Open Will the money last?"))], { quiet }));
+      answer.append(...needsFirst(ui, d?.missing, "Your plan tried in thousands of made-up futures, good years and bad: how often the money lasts.", () => [ui.h("p", {}, missing), ui.row(ui.h("a", { class: quiet ? "btn secondary" : "btn", href: "#/retirement/projection" }, "Open Will the money last?"))], { quiet }), ...[ssLine(ctx, { tone: "plain" })].filter(Boolean));
       return;
     }
     // kept for the visit, so Compare shows this same figure for this same plan (stress test 2026-11-11, W7); only the usual
@@ -96,13 +102,18 @@ export function render(root, ctx) {
     chances.set(chanceSlot(sentFor, way), d.successRate);
     // nothing saved for retirement and nothing going in: the same "we can't say yet" as Will the money last?, and nothing under it
     // (whole-app sweep x3, 2026-11-16: "0 of 100 ... the money ran out in every pretend future" beside its "We don't know yet")
-    if (d.unknown) { answer.append(...unknownBody(ui, unknownWords(d.unknown, UNKNOWN_WHAT), { quiet })); return; }
+    if (d.unknown) { answer.append(...unknownBody(ui, unknownWords(d.unknown, UNKNOWN_WHAT), { quiet }), ...[ssLine(ctx, { tone: "plain" })].filter(Boolean)); return; }
     const lines = linesOf(plan);
     const trying = way !== kept;
     const a = answerFor(d, lines, { trying });
     last = { key: sentFor, successRate: d.successRate };
     const note = wayNote(way, kept);
     answer.append(ui.stat(a.label, a.value), ui.h("p", {}, a.lede));
+    // every pretend future lasted: a good sign, not a promise (ul-l2, p8-monte-carlo-bare: "100 of 100" stood alone)
+    if (a.key === "every") answer.append(ui.h("p", { class: "small", dataset: { promise: "" } }, PROMISE));
+    // the row under the answer: amber "looks worse" only while the chance could get better; at 100 of 100 it is calm
+    const ss = ssLine(ctx, { tone: d.successRate >= 1 ? "best" : "worse" });
+    if (ss) answer.append(ss);
     // while a way is only tried (q1 fix P1, P6): why the answer moved, and the way back to the way the plan keeps, here too
     if (note) answer.append(ui.h("p", { class: "muted small" }, trying ? `${note} ${TRY_NORMAL}` : note));
     if (trying) answer.append(ui.row(ui.button(backToWords(kept), () => tryWay(ctx, kept, kept), { class: "secondary small" })));
@@ -265,7 +276,7 @@ function livingBlock(ctx, L, paths) {
 /** The button's words: the page's own "pretend futures", with how many (n1 fix P3: it said "Save every run as a file"). */
 export const saveWords = (n) => `Save all ${count(n)} pretend futures as a spreadsheet`;
 /** The status of "How this is done" while it holds the file, so the row says a file lives there (n1 fix P3). */
-export const FILE_SAYS = "with a spreadsheet";
+export const FILE_SAYS = "a file you can save";
 /** sizeWords(bytes) -> "890 KB" (to the 10 KB) or "1.2 MB". */
 export const sizeWords = (bytes) => (bytes < 995000 ? `${Math.max(10, Math.round(bytes / 10000) * 10)} KB` : `${(Math.round(bytes / 1e5) / 10).toFixed(1)} MB`);
 /** fileWords(endings, endYear) -> the line above the button: what the file holds and its size (the exact bytes compute counted). */
@@ -383,7 +394,7 @@ function carefulPart(ctx, lines, said, money, draws) {
       form,
     ];
   };
-  return { id: "careful", kind: "own", set: mine, says: inWords(chance), holds: ["carefulChance", "goodChance", "okChance", "chanceDraw"], open: said?.part === "careful" || draws?.again || undefined, lazy: true, body };
+  return { id: "careful", kind: "own", set: mine, says: carefulSays(chance), holds: ["carefulChance", "goodChance", "okChance", "chanceDraw"], open: said?.part === "careful" || draws?.again || undefined, lazy: true, body };
 }
 
 // ---------------------------------------------------------------- how the pretend years are drawn (gap next-60 #35)

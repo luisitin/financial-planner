@@ -319,12 +319,13 @@ test("Will the money last? and Quick answers: an empty 401(k) on file reads 'Not
 
 // ---- 2. one filled button per first view ----------------------------------------------------------------------------------------
 import { freelancerPlan } from "../qa/fixtures/round8-households.mjs";
-test("Chance the money lasts, If history repeated, How much to take out: with Social Security missing, its 'Add Social Security' is the one filled button; the page's own way on is outlined", async () => {
+test("Chance the money lasts, If history repeated, How much to take out: with Social Security missing, the page's own way on is the one filled button and the row's 'Add it ›' a link", async () => {
   const p = migrate(freelancerPlan());
   for (const key of ["retirement/monte-carlo", "retirement/historical", "retirement/withdrawal-strategy"]) {
     const r = await drawn(key, p);
-    assert.deepEqual(r.filled, ["Add Social Security"], `${key}: ${r.filled}`);
-    assert.match(r.text, /Add what you'll spend ›/, `${key}: the way on is still there, outlined`);
+    // ul-l2: the Social Security card above became a row under the answer with a link ("Add it ›"), so the page's own way on is the one filled button
+    assert.deepEqual(r.filled, ["Add what you'll spend ›"], `${key}: ${r.filled}`);
+    assert.match(r.text, /Add it ›/, `${key}: the Social Security row is still there`);
   }
 });
 

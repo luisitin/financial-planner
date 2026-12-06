@@ -14,9 +14,9 @@ The engine's four strategies (see the Projection README). `worstWindow`: every s
 
 ## No Social Security in the plan (2026-11-01)
 When an adult has no Social Security figure and has not said they get none (`overview/setup` `ssMissingFor`, the same check as the
-Dashboard's "Retirement: Needs Social Security"), the page opens with a notice from `modules/retirement/ss-notice.js`: "Social
-Security is not counted yet, so this page looks worse than it is", a filled "Add Social Security" and an outlined "We won't get
-Social Security", which saves the setup's own `guide.setup.ss[personId] = "none"` so it is never asked again. Before, only a
+Dashboard's "Retirement: Needs Social Security"), the page shows one row under its answer from `modules/retirement/ss-notice.js` (`ssLine`; until ul-l2 a card above
+the title, `ssNotice`): "Sam's Social Security is not counted yet, so this page looks worse than it is." with a link "Add it ›" and
+a quiet "Sam won't get it", which saves the setup's own `guide.setup.ss[personId] = "none"` so it is never asked again. Before, only a
 grey sentence at the end of a paragraph said why the plan looked short.
 
 ## The answer first: how much to take out (round 4, 2026-11-02)
@@ -658,7 +658,7 @@ else. For every other plan the result is the same as before (absent field; the i
 invented households).
 
 ## One filled button under the Social Security notice (whole-app sweep x3, 2026-11-16; tests `tests/sweep-x3.test.mjs`)
-With Social Security missing, the notice at the top (ss-notice.js) has the filled "Add Social Security"; the page's own way on
+With Social Security missing, the notice at the top (ss-notice.js) had the filled "Add Social Security" (until ul-l2: now a row under the answer with no filled button, and `quiet` is false); the page's own way on
 (`needButtons` through `needsFirst`, the "we can't say yet" link, the fallback "Open Will the money last?") is then outlined (`quiet`, from
 `ssAsks(plan)`), as Will the money last? already does. The sweep found two filled buttons for the round 8 freelancer ("Add
 Social Security" and "Add what you'll spend ›"). Nothing else changes.
@@ -671,3 +671,24 @@ While the plan lacks a person, an account or a spending figure, the page shows t
 "Add what you'll spend ›"), and the checklist "Who lives here", "What you own", "What you spend" with the done lines
 ticked and the others links (the first one highlighted; with one thing left no checklist, only "2 of 3 done" and its
 button: c3 fix P15). The old list of what is missing is not drawn beside it.
+
+## The Social Security row under the answer (usability batch ul, track l2, 2026-11-26)
+Findings p8-projection-top-notice-above-answer and p7-historical-notice-above-title: the card "Sam's Social Security is not counted
+yet, so this page looks worse than it is" with a filled "Add Social Security" sat above the title and the answer. Now the title and
+the answer come first, and the missing figure is one row under the answer (`ssLine(ctx, { tone })` in
+`modules/retirement/ss-notice.js`, built like Will the money last?'s own row): "... is not counted yet." with "Add it ›" and a quiet
+"Sam won't get it" (saved as Get started's `guide.setup.ss[id] = "none"`, its green line with the kit's Undo on the next drawing).
+The row has no filled button, so the page's own way on is the one filled button in every state (`quiet` is false). Tones: `worse`
+(amber, "so this page looks worse than it is") only while the answer could get better; `best` (a calm line, "The money lasts even
+without it.") when it already is the best it can be; `plain` (a calm line, no claim) while the page has no answer to weigh. Names:
+one missing in a couple names that person ("Sam's", "Sam won't get it"; the person who uses the app "I won't get it"); both missing
+or one adult alone "Your Social Security ..." with "We won't get it" / "I won't get it". The row is drawn with the answer, so it
+never moves when the answer arrives. Tests: `tests/ul-l2-ss-row.test.mjs`.
+Here the row sits after the answer's lines and before the bad-run line that fills in later; the tone is `plain` when nothing
+needs to come out of savings this year, else `worse` (`ssToneFor`). The guide's first line "This year, take about $X from savings."
+stays first. The bad-run line now says the plan's own figure first and the larger one as the most, not a target
+(p8-strategy-big-number-trap): "You plan $2,780 a month. The money could bear up to about $6,500 a month even in a bad run of years
+(only 1 in 10 is worse): the most, not a target." (`CEILING`; it read "You could spend up to about $6,500 a month ..."). The ways'
+rows (p8-strategy-rows-crowd-320): under 480 px wide each reads name, amount, words, one under the other (a scoped `@media` rule on
+`.ws-ways`), and "yours" is held to the name's last word (`titleWords`), so it never drops to a line of its own. "Use this one"
+stays on its own line (owner's choice F3) and its green line names what the plan now spends with "Put it back: ..." (checked).
