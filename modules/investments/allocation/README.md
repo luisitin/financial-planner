@@ -141,9 +141,9 @@ where the drift rule flags it, "on track" in green otherwise), "58% now" beside 
 about $73,250 · $513,000 held" (`words.js`: `rowNow`, `rowValue`, `rowPill`, `rowSub`; "none" for a kind not held or not
 aimed for, "right on it" for a tie, "close enough" inside the band). The legend chips name the kinds only (the two bars'
 percents are in the rows). The first card is the headline (`driftHead`: "4 kinds of investment are off your target") and
-one idea of at most 25 words (`driftLede`): the stock share held and aimed for, as the rows' own whole percents of US,
-international and real estate added up (`stockSum`, so "91%" agrees with 58 + 25 + 8, where `stockShareActual` rounds to
-90%), and the biggest gap. Under it one quiet 44 px link, "See the trades on Rebalance ›", while something is flagged;
+one idea of at most 25 words (`driftLede`): the stock share held and aimed for, the exact shares of US, international and
+real estate added up and rounded once (`stockSum`, the same "90%" as `stockShareActual`, Holdings and Stocks by age; the
+rows' rounded percents 58 + 25 + 8 would add to 91 and are never summed on screen), and the biggest gap. Under it one quiet 44 px link, "See the trades on Rebalance ›", while something is flagged;
 the trades and their total stay on Rebalance (no new number here). The drift rule (formerly "the 5/25 rule" on the
 first card) is in "How this is worked out · over 5 points" (`ruleWords`, `ruleStatus`), with the band saved on the plan.
 `compute.js` is unchanged; the stored `reason` field is kept for other readers and no longer shown.

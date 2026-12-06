@@ -47,16 +47,18 @@ test("Allocation rows: both numbers by name, the pill for the direction, the dol
   assert.equal(W.rowSub(row({ flagged: false, move: -40100 }), "USD"), "Aiming for 50% · close enough · $513,000 held");
 });
 
-test("Allocation first card: the headline and one idea whose stock figures are the rows' own percents added up", () => {
+test("Allocation first card: the headline and one idea whose stock share is the one Holdings and Stocks by age say", () => {
   const d = allocation(migrate(investmentsPlan()), { today: T });
   assert.equal(W.driftHead(d.flaggedCount), "4 kinds of investment are off your target");
   assert.equal(W.driftHead(1), "One kind of investment is off your target");
   assert.equal(W.driftHead(0), "Your mix is close to the target");
   const lede = W.driftLede(d);
-  assert.equal(lede, "You hold 91% in stocks and real estate, aiming for 70%. The biggest gap is bonds: 8% now, aiming for 25%.");
+  assert.equal(lede, "You hold 90% in stocks and real estate, aiming for 70%. The biggest gap is bonds: 8% now, aiming for 25%.");
   assert.ok(lede.split(/\s+/).length <= 25, lede);
-  const shown = d.rows.filter((r) => ["us_stocks", "intl_stocks", "real_estate"].includes(r.cls)).reduce((s, r) => s + Math.round(r.actual * 100), 0);
-  assert.equal(W.stockSum(d.rows, "actual"), shown, "the sum is the rows' own");
+  // one figure on every page: the exact shares added up and rounded once (compute's stockShareActual), never the rows' rounded percents added up (58 + 25 + 8 = 91)
+  assert.equal(W.stockSum(d.rows, "actual"), Math.round(d.stockShareActual * 100), "the plan's own stock share");
+  assert.equal(W.stockSum(d.rows, "actual"), 90);
+  assert.equal(W.stockSum(d.rows, "target"), Math.round(d.stockShareTarget * 100));
   // a single kind of investment, on its target
   const one = { rows: [{ cls: "bonds", label: "Bonds", actual: 1, target: 1, drift: 0 }], flaggedCount: 0, worst: null };
   assert.equal(W.driftLede(one), "You hold no stocks, and your target has none. No kind of investment has drifted too far from its target.");

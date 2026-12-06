@@ -64,7 +64,7 @@ export const guideValues = (x) => {
 
 // ---- the drift card and its rows (usability review 2026-11-26: p6-allocation-words, p6-hero-walls) ----------------
 // Each row says both numbers by name ("58% now, aiming for 50%"), a pill for the direction and the dollars to move in a
-// verb; the first card is the headline and one idea whose stock figures are the rows' own rounded percents added up.
+// verb; the first card is the headline and one idea whose stock figures are the plan's own stock share (the figure Holdings and Stocks by age say).
 
 /** A share as the rows say it: "none" under half a percent, else a whole percent. */
 export const shareWord = (x) => (Math.round((Number(x) || 0) * 100) === 0 ? "none" : pc(x));
@@ -84,13 +84,15 @@ export function rowSub(r, cur) {
   if (r.target <= 0) return `${aim} · sell about ${m(amt)} · ${held}`;
   return `${aim} · ${r.move < 0 ? "sell" : "buy"} about ${m(amt)} · ${held}`;
 }
-/** The stock part of the rows, as the rows show it: the whole percents of the stock kinds (US, international, real estate) added up. */
-export const stockSum = (rows, key) => rows.filter((r) => ASSET_CLASSES[r.cls]?.kind === "stocks").reduce((s, r) => s + Math.round((Number(r[key]) || 0) * 100), 0);
+/** The stock part of the rows as one whole percent: the exact shares of the stock kinds (US, international, real estate) added up, then
+ * rounded once. The same figure as compute's stockShareActual, so this page, Holdings and Stocks by age say one number ("90%"); adding
+ * the rows' own rounded percents (58 + 25 + 8) can come out one point away, and that sum is never said. */
+export const stockSum = (rows, key) => Math.round(rows.filter((r) => ASSET_CLASSES[r.cls]?.kind === "stocks").reduce((s, r) => s + (Number(r[key]) || 0), 0) * 100);
 /** A kind's name inside a sentence: "bonds", "US stocks", "real estate (REITs)". */
 const inSentence = (label) => (/^[A-Z]{2}\b/.test(label) ? label : label.charAt(0).toLowerCase() + label.slice(1));
 /** The drift card's headline. */
 export const driftHead = (n) => (n === 1 ? "One kind of investment is off your target" : n > 1 ? `${n} kinds of investment are off your target` : "Your mix is close to the target");
-/** The drift card's one idea (about 25 words): the stock share held and aimed for, as the rows add up, then the biggest gap. */
+/** The drift card's one idea (about 25 words): the stock share held and aimed for (the plan's own figure), then the biggest gap. */
 export function driftLede(d) {
   const rows = d.rows ?? [], held = stockSum(rows, "actual"), aim = stockSum(rows, "target");
   const what = rows.some((r) => r.cls === "real_estate") ? "in stocks and real estate" : "in stocks";
