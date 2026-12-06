@@ -63,10 +63,15 @@ function seen(el) {
 }
 const words = (t) => t.split(" ").filter((w) => /[A-Za-z0-9]/.test(w)).length;
 
-test("simple first: three lines of Start here; the rest, what counts as planned and the tips in How this is worked out", () => {
+// um m5 (p10-10) on purpose: the three steps moved from a card above the form into a part under it, and the add form asks
+// what kind and which one first
+test("simple first: the three steps one tap away under the form; the rest, what counts as planned and the tips in How this is worked out", () => {
   const root = draw(emptyPlan());
   const t = seen(root);
-  assert.match(t, /Start here Put every login in a password manager and turn on its emergency access\. Name a legacy contact on your main email and phone accounts\. Write the phone passcode and where the crypto recovery phrase is kept in your letter of instruction\./);
+  assert.ok(!t.includes("Put every login"), "the three steps wait in their part");
+  const start = all(root).find((e) => e.tagName === "DETAILS" && e.dataset.part === "start");
+  assert.ok(start && !start.hasAttribute("open"));
+  assert.match(textOf(start), /Three things to do first .*Put every login in a password manager and turn on its emergency access\. Name a legacy contact on your main email and phone accounts\. Write the phone passcode and where the crypto recovery phrase is kept in your letter of instruction\./);
   assert.ok(!t.includes("List the accounts below"), "the fourth line waits in How this is worked out");
   const how = all(root).find((e) => e.tagName === "DETAILS" && e.dataset.part === "how");
   assert.ok(how && !how.hasAttribute("open"));
@@ -76,18 +81,28 @@ test("simple first: three lines of Start here; the rest, what counts as planned 
   assert.match(inside, /counts as planned when someone could get in/);
   for (const k of Object.values(KINDS).filter((x) => x.tip)) assert.ok(inside.includes(k.tip), k.label);
   // every fold is a part, or the form's own More details (optional)
-  assert.deepEqual(all(root).filter((e) => e.tagName === "DETAILS").map((e) => e.dataset.part ?? (/form-more/.test(e.className) ? "form-more" : "by hand")), ["form-more", "how"]);
-  // the add form asks four boxes first; the notes wait under More details (optional)
+  assert.deepEqual(all(root).filter((e) => e.tagName === "DETAILS").map((e) => e.dataset.part ?? (/form-more/.test(e.className) ? "form-more" : "by hand")), ["form-more", "start", "how"]);
+  // the add form asks two boxes first; how someone could get in, who and the notes wait under More details (optional)
   const form = all(root).find((e) => e.tagName === "FORM");
   const shown = all(form).filter((e) => ["INPUT", "SELECT", "TEXTAREA"].includes(e.tagName) && !e.closest("details"));
-  assert.deepEqual(shown.map((e) => e.getAttribute("name")), ["kind", "name", "access", "contact"]);
-  assert.ok(words(t) < 191, `${words(t)} words on the empty plan's first view (191 before)`);
+  assert.deepEqual(shown.map((e) => e.getAttribute("name")), ["kind", "name"]);
+  assert.ok(words(t) < 130, `${words(t)} words on the empty plan's first view (191, then 170 before)`);
 });
 
 test("More on this: the deeper pages as questions, with the family packet", () => {
   const card = all(draw(emptyPlan())).find((e) => e.tagName === "SECTION" && e.dataset.links !== undefined);
   assert.deepEqual(all(card).filter((e) => e.tagName === "A").map((x) => x.getAttribute("href")), ["#/estate/documents", "#/estate/beneficiaries", "#/reports/if-something-happens"]);
   assert.match(textOf(card), /What would your family need if something happened to you\? One packet to print/);
+});
+
+test("opening Three things to do first writes nothing to the plan", () => {
+  const p = migrate(emptyPlan());
+  const saved = [];
+  const root = new FakeElement("main");
+  render(root, { ui, fmt: { ...fmt, today: () => "2026-11-13" }, plan: p, route: { group: "estate", id: "digital", rest: [], query: {} }, module: { group: "estate", id: "digital" }, store: { get: () => p, update: (fn) => saved.push(fn) }, redraw() {} });
+  const start = all(root).find((e) => e.tagName === "DETAILS" && e.dataset.part === "start");
+  start.setAttribute("open", ""); start.dispatch("toggle"); start.removeAttribute("open"); start.dispatch("toggle");
+  assert.equal(saved.length, 0);
 });
 
 test("S11: adding an account saves it and says so; How this is worked out stays as it was", () => {

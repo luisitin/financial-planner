@@ -10,6 +10,8 @@ import * as fmt from "../core/format.js";
 import { migrate, emptyPlan } from "../core/schema/migrate.js";
 import { render as giftingView } from "../modules/estate/gifting/view.js";
 import { compute as gifting } from "../modules/estate/gifting/compute.js";
+import { render as digitalView } from "../modules/estate/digital/view.js";
+import { KINDS as DIGITAL } from "../modules/estate/digital/compute.js";
 import { compute as inheritance } from "../modules/estate/inheritance/compute.js";
 
 FakeElement.prototype.reset ??= function () {};
@@ -80,4 +82,44 @@ test("Gifting, with gifts: the list leads, the form waits behind + Add another g
   all(p2.root()).find((e) => e.tagName === "LI" && /Cy/.test(textOf(e))).dispatch("click");
   const more = all(p2.root()).find((e) => e.tagName === "DETAILS" && /form-more/.test(e.className));
   assert.ok(more && more.hasAttribute("open"), "the 529 tick is not hidden on a gift that has it");
+});
+
+// ---------------------------------------------------------------- Digital assets
+test("Digital assets, nothing on file: the hero, then What kind and Which one with the filled Add; the steps one tap away under the form", () => {
+  const plan = familyPlan(TODAY); plan.estate.digital = [];
+  const pg = draw(digitalView, plan, "digital");
+  const t = seen(pg.root());
+  assert.ok(!/Start here/.test(t) && !t.includes("Put every login"), "no steps between the heading and What kind");
+  assert.ok(t.indexOf("Your digital life") < t.indexOf("What kind") && t.indexOf("What kind") < t.indexOf("Three things to do first"), t);
+  assert.deepEqual(openBoxes(pg.root()), ["kind", "name"]);
+  assert.deepEqual(moreBoxes(pg.root()), ["access", "contact", "notes"]);
+  const notes = all(pg.root()).find((e) => e.tagName === "TEXTAREA" && e.getAttribute("name") === "notes");
+  assert.equal(textOf(notes.closest("label").querySelector(".field-label")), "Notes (never a password)");
+  const more = all(pg.root()).find((e) => e.tagName === "DETAILS" && /form-more/.test(e.className));
+  assert.ok(!more.hasAttribute("open"), "a new account's No plan yet does not open the line by itself");
+  assert.ok(all(pg.root()).some((e) => e.tagName === "BUTTON" && textOf(e) === "Add"));
+  assert.ok(words(t) < 130, `${words(t)} words on the first view (170 before)`);
+});
+
+test("Digital assets: the tip under What kind is the chosen kind's, and follows the choice", () => {
+  const pg = draw(digitalView, emptyPlan(), "digital");
+  const kind = all(pg.root()).find((e) => e.tagName === "SELECT" && e.getAttribute("name") === "kind");
+  const tip = kind.closest("label").querySelector(".help");
+  assert.equal(textOf(tip), DIGITAL.email.tip);
+  kind.value = "crypto"; kind.dispatch("change");
+  assert.equal(textOf(tip), DIGITAL.crypto.tip); assert.ok(!tip.hidden);
+  kind.value = "other"; kind.dispatch("change");
+  assert.ok(tip.hidden, "Other has no tip: no empty line");
+});
+
+test("Digital assets: an account added with the line shut is saved with No plan yet and confirmed; with accounts the list leads", () => {
+  const pg = draw(digitalView, emptyPlan(), "digital");
+  const form = all(pg.root()).find((e) => e.tagName === "FORM");
+  form.querySelector('[name="name"]').value = "Example mail";
+  form.dispatch("submit");
+  assert.equal(pg.plan().estate.digital[0].access, "none");
+  const t = seen(pg.root());
+  assert.match(t, /Example mail added\./);
+  assert.ok(t.indexOf("Your accounts") < t.indexOf("+ Add another account"), t);
+  assert.ok(!all(pg.root()).some((e) => e.tagName === "FORM"));
 });

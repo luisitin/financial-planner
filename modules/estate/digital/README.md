@@ -32,3 +32,6 @@ is worked out, four boxes before More details (optional), More on this; S11 (an 
 
 ## Remove with Undo (usability batch ue, track e1, 2026-11-26)
 Remove goes at once (no pop-up): "Email account removed." with one Undo.
+
+## Form first (usability batch um, track m5, 2026-11-26; p10-10, p10-15)
+Nothing sits between the heading and the form: the add form asks What kind and Which one, then the filled Add; How someone could get in (a new one is "No plan yet"), Who and "Notes (never a password)" wait under "More details (optional)" (`moreHeld: false` for a new one). The chosen kind's tip is the help line under What kind and follows the choice (none for Other). The three steps ("Three things to do first") are a shut part under the form (id `start`, kind "item"), word for word. Tests: `tests/um-m5-estate-forms.test.mjs`; `module.test.mjs` "simple first" and "opening Three things to do first writes nothing".

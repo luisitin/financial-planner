@@ -19,7 +19,7 @@
   "debt/credit-cards": {"plan":{"words":280,"figs":35}},
   "debt/mortgage": {"plan":{"boxes":2}},
   "debt/refinance": {"plan":{"boxes":4}},
-  "estate/digital": {"empty":{"words":170}},
+  "estate/digital": {"empty":{"words":130}},
   "estate/documents": {"plan":{"words":370},"empty":{"words":280}},
   "estate/inheritance": {"empty":{"words":130}},
   "estate/legacy": {"plan":{"boxes":3}},

@@ -1,7 +1,7 @@
 // modules/estate/digital/view.js -- DOM only. The online accounts that matter and who could get into each,
 // the key ones first (email, the password manager, crypto), one form to add or change one. Never a password.
 import { compute, KINDS, ACCESS } from "./compute.js";
-import { parts, links } from "../../../core/ui/more.js";
+import { part, parts, links } from "../../../core/ui/more.js";
 
 let pending = null;   // the confirmation shown on the next render
 
@@ -36,12 +36,6 @@ export function render(page, ctx) {
   else root.append(ui.card(null, ui.row(ui.stat("Accounts with a plan", `${d.planned} of ${d.count}`, "someone could get in"), ui.stat("Still to plan", String(d.missing.length), d.missing.length ? d.missing.map((k) => KINDS[k].label.toLowerCase()).join(", ") : "the key accounts are covered"))));
   for (const w of d.warnings) root.append(ui.notice("warn", w));
 
-  // the three steps that cover most of it (simple first: the rest, the rules and the tips wait in How this is worked out)
-  root.append(ui.card("Start here", ui.h("ol", { class: "dg-steps" },
-    ui.h("li", {}, "Put every login in a password manager and turn on its emergency access."),
-    ui.h("li", {}, "Name a legacy contact on your main email and phone accounts."),
-    ui.h("li", {}, "Write the phone passcode and where the crypto recovery phrase is kept in your letter of instruction."))));
-
   if (d.count) root.append(ui.card("Your accounts", ui.h("p", { class: "muted small" }, "Tap one to change it."), ui.h("ul", { class: "dg-list" }, [...d.items].sort((a, b) => Number(a.planned) - Number(b.planned)).map((x) => ui.h("li", { role: "button", tabindex: "0", onClick: () => { editing = (plan.estate.digital ?? []).find((y) => y.id === x.id); drawForm(true); formHost.scrollIntoView({ behavior: "smooth", block: "start" }); }, onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } } },
     ui.h("span", { class: "dg-ic" }, x.icon),
     ui.h("span", { class: "dg-body" }, ui.h("div", { class: "dg-t" }, x.name || x.kindLabel), ui.h("div", { class: "dg-d" }, `${x.accessLabel}${x.contact ? ` · ${x.contact}` : ""}`)),
@@ -52,12 +46,13 @@ export function render(page, ctx) {
     formHost.innerHTML = "";
     if (!open && !editing) { formHost.append(ui.button("+ Add another account", () => drawForm(true), { class: "secondary" })); return; }
     const values = editing ? { ...editing } : { kind: d.missing[0] ?? "email", access: "none" };
-    const tip = ui.h("p", { class: "muted small" }, KINDS[values.kind]?.tip ?? "");
+    // the form first (um m5, p10-10): what kind and which one, then the filled Add; how someone could get in, who and the
+    // notes wait under "More details (optional)". The chosen kind's tip is the help under What kind, and follows the choice.
     const form = ui.form([
-      { key: "kind", label: "What kind", type: "select", options: Object.entries(KINDS).map(([value, k]) => ({ value, label: k.label })) },
+      { key: "kind", label: "What kind", type: "select", options: Object.entries(KINDS).map(([value, k]) => ({ value, label: k.label })), help: KINDS[values.kind]?.tip || null },
       { key: "name", label: "Which one", type: "text", required: true, placeholder: "e.g. Ana's main email" },
-      { key: "access", label: "How someone could get in", type: "select", options: Object.entries(ACCESS).map(([value, label]) => ({ value, label })) },
-      { key: "contact", label: "Who", type: "text", placeholder: "e.g. Bo; my sister" },
+      { key: "access", label: "How someone could get in", type: "select", options: Object.entries(ACCESS).map(([value, label]) => ({ value, label })), more: true },
+      { key: "contact", label: "Who", type: "text", placeholder: "e.g. Bo; my sister", more: true },
       { key: "notes", label: "Notes (never a password)", type: "textarea", rows: 2, help: "where the recovery codes are kept, what to do with it", more: true },
     ], values, (v) => {
       const clean = { kind: v.kind, name: v.name.trim(), access: v.access, contact: (v.contact ?? "").trim(), notes: v.notes ?? "" };
@@ -69,9 +64,14 @@ export function render(page, ctx) {
         if (id) { const i = p.estate.digital.findIndex((x) => x.id === id); if (i >= 0) p.estate.digital[i] = { ...p.estate.digital[i], ...clean }; }
         else p.estate.digital.push({ id: ui.uid(), ...clean });
       });
-    }, { submitLabel: editing ? "Save changes" : "Add", resetAfter: !editing, onCancel: (editing || d.count) ? () => { editing = null; drawForm(false); } : null });
-    form.querySelector("select[name=kind]")?.addEventListener("change", (e) => { tip.textContent = KINDS[e.target.value]?.tip ?? ""; });
-    formHost.append(...[ui.h("h2", {}, editing ? `Change ${editing.name}` : "Add an account"), tip, form,
+    }, { submitLabel: editing ? "Save changes" : "Add", resetAfter: !editing, moreHeld: editing ? undefined : false, onCancel: (editing || d.count) ? () => { editing = null; drawForm(false); } : null });
+    const kindBox = form.querySelector('[name="kind"]');
+    const kindLabel = kindBox?.closest?.("label");
+    let tip = kindLabel?.querySelector?.(".help") ?? null;
+    if (!tip && kindLabel) { tip = ui.h("small", { class: "help" }); kindLabel.append(tip); }
+    if (tip) tip.hidden = !KINDS[values.kind]?.tip;
+    kindBox?.addEventListener("change", () => { const t = KINDS[kindBox.value]?.tip ?? ""; tip.textContent = t; tip.hidden = !t; });
+    formHost.append(...[ui.h("h2", {}, editing ? `Change ${editing.name}` : "Add an account"), form,
       editing ? ui.h("p", { style: { marginTop: "12px" } }, ui.button(`Remove ${editing.name}`, () => {
         // at once, with an Undo (p10-02): no browser pop-up
         const id = editing.id, name = editing.name; editing = null;
@@ -79,7 +79,11 @@ export function render(page, ctx) {
       }, { class: "danger" })) : null].filter(Boolean));
   };
   drawForm();
-  root.append(ui.card(null, out, formHost));
+  // the three steps that cover most of it stay, one tap away under the form (um m5, p10-10)
+  root.append(ui.card(null, out, formHost, ui.h("div", { class: "folds", style: { marginTop: "12px" } }, part(ctx, { id: "start", kind: "item", title: "Three things to do first", body: [ui.h("ol", { class: "dg-steps" },
+    ui.h("li", {}, "Put every login in a password manager and turn on its emergency access."),
+    ui.h("li", {}, "Name a legacy contact on your main email and phone accounts."),
+    ui.h("li", {}, "Write the phone passcode and where the crypto recovery phrase is kept in your letter of instruction."))] }))));
   root.append(parts(ctx, { id: "how", kind: "how", says: "rules and tips", body: () => [
     ui.h("p", {}, "List the accounts here so the executor knows they exist."),
     ui.h("p", {}, "An account counts as planned when someone could get in: it is in a password manager with emergency access, a legacy contact is named on the account, or the way in is written down in a safe place and you name who knows where."),
