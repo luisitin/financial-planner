@@ -42,6 +42,7 @@ const clamp01 = (x) => Math.min(1, Math.max(0, x));
  *   rows: [{ id, label, help, baseLabel, low: { label, affordableMonthly, endReal, success }, high: {...}, swing (monthly), worse: "low"|"high" }]
  *     sorted by swing, largest first,
  *   biggest: row | null,
+ *   tied: the row that moves the shown measure as far as `biggest` (tiedWith), or null,
  *   headline: the sentence under the page's headline (heroLine), or null,
  *   ssMethod: the method note's Social Security sentence for the rows built (ssMethodNote), or null,
  *   noSavings: true when no retirement savings are on file and nothing goes in (the projection's savingsUnknown): then no rows,
@@ -85,7 +86,7 @@ export function compute(plan, params = {}) {
           usualLine = { affordableMonthly: a, text: `If ${putInWords(usual, cur)}, the plan could pay about ${m(a)} a month${a >= spend - 5 ? `, more than the ${fmtMoney(Math.round(spend), cur)} it plans` : ` of the ${fmtMoney(Math.round(spend), cur)} it plans`}.` };
         }
       }
-      return { ready: true, missing: [], noSavings: true, nothingSaved: said, usualLine, base: { affordableMonthly: null, spendingMonthly: I.spending.yearly / 12, endReal: null, success: null }, rows: [], biggest: null, headline: null, ssMethod: null };
+      return { ready: true, missing: [], noSavings: true, nothingSaved: said, usualLine, base: { affordableMonthly: null, spendingMonthly: I.spending.yearly / 12, endReal: null, success: null }, rows: [], biggest: null, tied: null, headline: null, ssMethod: null };
     }
   }
   const base = { ...measure(I), spendingMonthly: I.spending.yearly / 12 };
@@ -200,7 +201,33 @@ export function compute(plan, params = {}) {
   const shown = measures.includes("spend") ? "spend" : measures.includes("runout") ? "runout" : measures[0] ?? "spend";
   const top = [...rows].filter((r) => r.moves[shown]).sort((a, c) => swingOn(c, shown, runoutCap) - swingOn(a, shown, runoutCap) || moveOn(c, base, shown, runoutCap) - moveOn(a, base, shown, runoutCap))[0] ?? null;
   const headline = shown === "runout" ? runoutLine(top, base, runoutCap) : shown === "spend" ? heroLine(top, base, cur) : null;
-  return { ready: true, missing: [], base, rows, measures, measure: shown, runoutCap, biggest: top, headline, ssMethod: ssMethodNote(claimNames, rows.some((r) => r.id === "ss-cut")) };
+  // a tie (usability review 2026-11-26, p12-09): the next row that moves the shown measure as far as the biggest, within the
+  // smallest move the page counts (MOVES), so the headline names both; null when the biggest stands alone
+  const tied = tiedWith(rows, top, shown, runoutCap);
+  return { ready: true, missing: [], base, rows, measures, measure: shown, runoutCap, biggest: top, tied, headline, ssMethod: ssMethodNote(claimNames, rows.some((r) => r.id === "ss-cut")) };
+}
+
+/**
+ * tiedWith(rows, top, m, cap) -> the first other row (by `rows`' order) that moves measure `m` as far as `top` does, within MOVES[m]
+ * (less than $5 a month, $500 at the end, a year), and moves it at all; null when there is none or no `top`.
+ */
+export function tiedWith(rows, top, m = "spend", cap = 0) {
+  if (!top) return null;
+  const w = swingOn(top, m, cap);
+  return (rows ?? []).find((r) => r !== top && r.id !== top.id && (r.moves ? r.moves[m] : true) && Math.abs(swingOn(r, m, cap) - w) < MOVES[m]) ?? null;
+}
+
+/**
+ * spendFit(base) -> how the most the plan can pay a month (if markets do as well as average) stands against what it plans to
+ * spend, on the figures as shown (to the nearest $10): "above", "equal" or "below"; null when there is no figure (usability
+ * review 2026-11-26, p12-09: "$6,220 against the $2,550 it plans" was read as leave to spend more than twice as much).
+ */
+export function spendFit(base) {
+  if (base?.affordableMonthly === null || base?.affordableMonthly === undefined || base?.spendingMonthly === null || base?.spendingMonthly === undefined) return null;
+  const a = Number(base.affordableMonthly), s = Number(base.spendingMonthly);
+  if (!Number.isFinite(a) || !Number.isFinite(s)) return null;
+  const r = (n) => Math.round(n / 10) * 10;
+  return r(a) > r(s) ? "above" : r(a) === r(s) ? "equal" : "below";
 }
 
 /**

@@ -220,3 +220,18 @@ The "We don't know yet" hero now says retirement/projection's `unknownWords` wit
 and we can answer." (told nothing: "You haven't told us about retirement savings, so ... yet. Add what you own and we can
 answer."). The longer sentence it said before was repeated word for word on twelve other pages; every page now says the one short
 form. The grey line of what the usual saving would let the plan pay stays under it.
+
+## The figure named, plain bars, one block when it cannot answer (usability review 2026-11-26, p12-09, p12-16, p12-08; test `tests/ul-l3-sensitivity.test.mjs`)
+- The hero names the big figure as Will the money last? names it: "If markets do as well as average, the most it can pay and
+  still last is about $6,220 a month." The planned figure is the person's own and the most is a limit: "That is a limit, not a
+  target; you plan $2,550." Equal (to the nearest $10, as shown): "..., just what you plan to spend: nothing to spare." Below:
+  an amber notice, "..., less than the $11,000 you plan to spend, so the money runs out in 2070 (age 80)." The run-out and
+  can't-pay-anything sentences are notices too. `spendFit(base)` (compute, additive) says "above" | "equal" | "below" | null.
+- The caption says "Bars: the most a month at each setting. Line: the plan now." (the figure is in the hero once).
+- A tie: `compute()` adds `tied`, the next row that moves the shown measure as far as `biggest` within `MOVES` (`tiedWith`);
+  the headline then names both ("Inflation and when Social Security starts move your plan the most"). Nothing moves it: "None of
+  these numbers changes the answer", as before.
+- Bars carry no good-or-bad colour: the side under the plan as it is in `--muted`, the side over it in `--accent`; the ends read
+  "less · at 62: $5,210" and "more · at 70: $6,530" (a one-sided bar: "more · in full: $6,220", the plan as it is).
+- A plan that cannot answer: `needsFirst` from `modules/retirement/needs.js` (one purpose line, "This page needs 3 things first",
+  one filled verb button, the three-line checklist with done lines ticked). Its own list only when no line of it applies.

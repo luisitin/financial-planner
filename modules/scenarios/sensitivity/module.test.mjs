@@ -446,7 +446,7 @@ test("simple first (fix round 2): the bars show the page's own measure; the othe
   const r = await renderPage(new URL("./view.js?measure-fold", import.meta.url), casey(), T11, { computeRemote: live });
   // the hero: the answer and the headline, not how the numbers were nudged (that is in "How to read this")
   const hero = r.root.querySelectorAll("section").find((x) => x.classList.contains("hero"));
-  assert.doesNotMatch(hero.textContent, /nudged/); assert.match(hero.textContent, /^.*moves your plan the most\s*As it stands the plan can pay for about \$/);
+  assert.doesNotMatch(hero.textContent, /nudged/); assert.match(hero.textContent, /^.*moves your plan the most\s*If markets do as well as average, the most it can pay and still last is about \$/);   // p12-09: the figure named as Will the money last? names it
   const read = r.root.querySelectorAll("details").find((x) => /How to read this/.test(x.textContent));
   assert.match(read.textContent, /Each of your plan's numbers is nudged down and up, one at a time/);
   // every measure chip is inside the closed fold; its line names the other two
@@ -456,7 +456,7 @@ test("simple first (fix round 2): the bars show the page's own measure; the othe
   const chips = r.root.querySelectorAll(".chip");
   assert.deepEqual(chips.map((c) => c.textContent), ["What you can spend", "How long it lasts"]);
   assert.ok(chips.every((c) => fold.all().includes(c)));
-  assert.match(r.text(), /Bars: the steady spending a month/);
+  assert.match(r.text(), /Bars: the most a month at each setting/);   // p12-09: the caption names the figure as the hero does
   // another measure picked: the line says so, the bars and their caption follow, the fold stays open (a view choice, never the plan)
   fold.setAttribute("open", ""); fold.open = true; fold.dispatch("toggle");
   chips.find((c) => c.textContent === "How long it lasts").click();

@@ -1,8 +1,9 @@
 // modules/scenarios/sensitivity/view.js -- DOM only. The tornado: one bar per input, from the result
 // with its low setting to the result with its high one, around the plan as it is; the widest first.
-import { NUDGE, MOVES, valueOn, swingOn } from "./compute.js";
+import { NUDGE, MOVES, valueOn, swingOn, spendFit } from "./compute.js";
 import { needItem } from "../../../core/words.js";
 import { unknownWords } from "../../retirement/projection/compute.js";
+import { needsFirst } from "../../retirement/needs.js";
 
 let metric = null;      // "spend" | "end" | "runout": what the bars measure, once the person picks it; a view choice on this device
 let restOpen = false;   // whether "N more numbers" is open: kept while the measure is switched; a view choice, never the plan's
@@ -54,9 +55,12 @@ export function render(page, ctx) {
   ctx.computeRemote("scenarios/sensitivity", { today: fmt.today() }).then((d) => {
     host.replaceChildren();
     if (!d || !d.ready) {
+      // a plan that cannot answer yet (usability review 2026-11-26, p12-08): the retirement pages' one block, a checklist with the
+      // done lines ticked and ONE button with a verb (modules/retirement/needs.js); its own list only when no line of it applies
       host.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "What matters most"),
-        ui.h("p", { class: "lede" }, "Each of your plan's numbers nudged down and up, one at a time, to see which ones matter: returns, inflation, when you retire, how much you save, Social Security. It needs the basics of your plan first:"),
-        ui.h("ul", {}, (d?.missing ?? []).map((m) => ui.h("li", {}, needItem(m)))), ui.row(ui.h("a", { class: "btn", href: "#/retirement/projection" }, "Will the money last?"))));
+        ...needsFirst(ui, d?.missing ?? [], "Which of your numbers change the answer most: returns, inflation, when you retire, saving, Social Security.",
+          () => [ui.h("p", { class: "lede" }, "Which of your numbers change the answer most. It needs the basics of your plan first:"),
+            ui.h("ul", {}, (d?.missing ?? []).map((m) => ui.h("li", {}, needItem(m)))), ui.row(ui.h("a", { class: "btn", href: "#/retirement/projection" }, "Check the basics ›"))])));
       return;
     }
     // no retirement savings on file and nothing going in (owner's request 2026-11-11, L1): the same "we don't know yet" as Will the
@@ -76,13 +80,26 @@ export function render(page, ctx) {
     // most" sat over a $0 bar on 131 qa plans); on a plan that cannot pay for any steady spending the page measures how long it lasts
     // simple first (owner, 2026-11-12 and 2026-11-13; fix round 2): the hero is the answer; how the numbers were nudged is in "How
     // to read this"
+    // the figure is named as Will the money last? names it: "if markets do as well as average, the most it can pay" (usability
+    // review 2026-11-26, p12-09: "can pay for about $6,220 ... against the $2,550 it plans" was read as leave to spend twice as
+    // much); the planned figure beside it is the person's own, and the most is a limit, never a target; below the plan it is a warning
+    const fit = spendFit(d.base);
+    const most = `If markets do as well as average, the most it can pay and still last is about ${money(round10(d.base.affordableMonthly))} a month`;
+    const planned = fmt.money(Math.round(d.base.spendingMonthly), cur);
     const lede = d.measure === "runout" ? `As it stands the money runs out in ${runsOut(d.base)}; even spending nothing more, it would not last to the end, so each number here is measured by how long the money lasts.`
       // a plan that can pay for no steady spending says when the money runs out, never "about $0 a month of spending" (fix round 2)
       : !d.base.success && d.base.affordableMonthly < 5 ? `As it stands the money runs out in ${runsOut(d.base)}, and the plan can't yet pay for any of the ${fmt.money(Math.round(d.base.spendingMonthly), cur)} a month it plans.`
-      : `As it stands the plan can pay for about ${money(round10(d.base.affordableMonthly))} a month of spending, after inflation, against the ${fmt.money(Math.round(d.base.spendingMonthly), cur)} it plans.`;
+      : fit === "above" ? `${most}. That is a limit, not a target; you plan ${planned}.`
+      : fit === "equal" ? `${most}, just what you plan to spend: nothing to spare.`
+      : `${most}, less than the ${planned} you plan to spend${d.base.success ? "" : `, so the money runs out in ${runsOut(d.base)}`}.`;
+    // a plan that runs out, or pays less than it plans, is said as a warning (amber), not as a calm sentence
+    const warn = d.measure === "runout" || fit === "below" || (!d.base.success && d.base.affordableMonthly < 5);
+    const said = top || d.base.success ? lede : `With every setting the money still runs out in ${runsOut(d.base)}, so none of your numbers changes the answer. More saved, or less going out, would: see what it would take, below.`;
+    // a tie names both (p12-09); nothing that moves it says so
+    const tie = top && d.tied ? d.tied : null;
     host.append(ui.h("section", { class: "card accent hero" },
-      ui.h("h1", {}, top ? `${top.label} moves your plan the most` : "None of these numbers changes the answer"),
-      ui.h("p", { class: "lede" }, top || d.base.success ? lede : `With every setting the money still runs out in ${runsOut(d.base)}, so none of your numbers changes the answer. More saved, or less going out, would: see what it would take, below.`),
+      ui.h("h1", {}, !top ? "None of these numbers changes the answer" : tie ? `${top.label} and ${lowerFirst(tie.label)} move your plan the most` : `${top.label} moves your plan the most`),
+      warn ? ui.notice("warn", said) : ui.h("p", { class: "lede" }, said),
       // the sentence is built in compute (heroLine; fix round 1, 2026-11-12, B1: "nothing instead of nothing raises it by $0")
       d.headline ? ui.h("p", {}, d.headline) : null));
 
@@ -113,7 +130,7 @@ export function render(page, ctx) {
       const all = live.flatMap((r) => [val(r.low), val(r.high)]).concat(baseVal);
       const lo = Math.min(...all), hi = Math.max(...all);
       caption.textContent = !live.length ? "" : m === "spend"
-        ? `Bars: the steady spending a month (today's dollars) the plan can pay for with each setting. The line is your plan as it is, ${money(round10(baseVal))}.`
+        ? "Bars: the most a month at each setting. Line: the plan now."
         : m === "end" ? `Bars: what is left at the end of the plan (today's dollars) with each setting. The line is your plan as it is, ${money(round1000(baseVal))}.`
         : `Bars: the age the money lasts to with each setting ("lasts": to the end of the plan). The line is your plan as it is: ${baseVal >= cap ? "it lasts" : `to age ${baseVal}`}.`;
       // nothing moves this measure: one line that says why, instead of bars of "$0 / $0" (N1)
@@ -158,7 +175,7 @@ export function render(page, ctx) {
       ui.h("summary", {}, ui.h("span", { class: "fold-title" }, "How it is worked out"), ui.h("span", { class: "fold-chev" }, "›")),
       ui.h("div", { class: "fold-body" }, ui.h("ul", {},
         ui.h("li", {}, `Returns, inflation and pay raises: ${Math.round(NUDGE.returns * 100)} percentage point either way. Retirement age: ${NUDGE.retireYears} years (never earlier than next year). Plan end: ${NUDGE.endYears} years. Saving: ${Math.round(NUDGE.saving * 100)}% less or more. Stocks in retirement: ${Math.round(NUDGE.mix * 100)} points. Flat tax: ${Math.round(NUDGE.tax * 100)} points.${d.ssMethod ? ` ${d.ssMethod}` : ""}`),
-        ui.h("li", {}, "The spending figure is the largest steady, inflation-adjusted spending that still lasts to the end of the plan (the same search as on the Will the money last? page)."),
+        ui.h("li", {}, "The most it can pay a month is the largest steady spending, in today's dollars, that still lasts to the end of the plan if markets do as well as average (the same search as on the Will the money last? page). It is a limit, not a target: in a bad run of years less would last."),
         ui.h("li", {}, "How long it lasts: the age the money runs out at with each setting, from the same year-by-year run (\"lasts\": it reaches the end of the plan). A number that moves the answer by less than $5 a month, less than $500 at the end, or not by a year is listed as no change."),
       ))));
   });
@@ -171,17 +188,21 @@ function bar(r, val, baseVal, lo, hi, label) {
   const a = val(r.low), b = val(r.high);
   const s = svg("svg", { viewBox: `0 0 ${W} 44`, role: "img", "aria-label": `${r.label}: ${r.low.label} gives ${label(a)}, ${r.high.label} gives ${label(b)}` });
   s.append(svg("rect", { x: padX, y, width: W - 2 * padX, height: h, rx: 4, fill: "var(--panel-2)" }));
+  // no good-or-bad colour (usability review 2026-11-26, p12-16: amber and green meant only lower and higher): the side under the
+  // plan as it is in a neutral shade, the side over it in the accent; the ends say "less" and "more"
   for (const v of [a, b]) {
     const x0 = Math.min(x(v), x(baseVal)), w = Math.max(1, Math.abs(x(v) - x(baseVal)));
-    s.append(svg("rect", { x: x0, y, width: w, height: h, rx: 3, fill: v < baseVal ? "var(--warn)" : "var(--ok)", opacity: 0.85 }));
+    s.append(svg("rect", { x: x0, y, width: w, height: h, rx: 3, fill: v < baseVal ? "var(--muted)" : "var(--accent)", opacity: v < baseVal ? 0.55 : 0.9 }));
   }
   s.append(svg("line", { x1: x(baseVal), x2: x(baseVal), y1: 2, y2: y + h + 4, stroke: "var(--text)", "stroke-width": 2 }));
   const left = a <= b ? [a, r.low] : [b, r.high], right = a <= b ? [b, r.high] : [a, r.low];
-  s.append(svg("text", { x: padX, y: 40, "text-anchor": "start", fill: "var(--text-2)" }, `${left[1].label}: ${label(left[0])}`));
-  s.append(svg("text", { x: W - padX, y: 40, "text-anchor": "end", fill: "var(--text-2)" }, `${right[1].label}: ${label(right[0])}`));
+  s.append(svg("text", { x: padX, y: 40, "text-anchor": "start", fill: "var(--text-2)" }, `less · ${left[1].label}: ${label(left[0])}`));
+  s.append(svg("text", { x: W - padX, y: 40, "text-anchor": "end", fill: "var(--text-2)" }, `more · ${right[1].label}: ${label(right[0])}`));
   return s;
 }
 
+// "When Pat retires" -> "when Pat retires" in the middle of a headline; "Social Security ..." keeps its capitals
+const lowerFirst = (t) => (/^Social Security/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
 const round10 = (n) => Math.round(n / 10) * 10;
 const round1000 = (n) => Math.round(n / 1000) * 1000;
 const short = (n, cur, fmt) => fmt.money(round1000(n), cur);

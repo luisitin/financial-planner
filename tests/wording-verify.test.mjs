@@ -55,7 +55,8 @@ test("Your plan: a tax answer that starts with a name keeps its capital ('Bo owe
 test("l001: every retirement page that cannot run yet names what it needs in the same words", async () => {
   // (Goal seek and Stress tests draw the retirement pages' needs block now: c3 fix P6, pinned below)
   // (the Retirement report draws the shared needs block now: usability review 2026-11-26, p12-08; pinned below)
-  const pages = ["insurance/ltc", "insurance/life-needs", "scenarios/sensitivity", "scenarios/compare", "overview/health-score"];
+  // (What matters most draws the shared needs block now: usability review 2026-11-26, p12-08; pinned below)
+  const pages = ["insurance/ltc", "insurance/life-needs", "scenarios/compare", "overview/health-score"];
   for (const p of pages) {
     const t = await text(p, emptyPlan());
     assert.ok(t.includes("a birth date on the People page"), `${p}: ${t.slice(0, 300)}`);
@@ -63,7 +64,7 @@ test("l001: every retirement page that cannot run yet names what it needs in the
     assert.ok(!t.includes("a person with a birth date") && !t.includes("a figure here, or your expenses"), `${p} still shows the projection's own words`);
   }
   // the retirement pages that draw the shared needs block say it as one checklist (review 2026-11-26, p7-empty-prereq-wall)
-  for (const p of ["retirement/historical", "scenarios/goal-seek", "scenarios/stress-tests", "reports/retirement"]) assert.match(await text(p, emptyPlan()), /This page needs 3 things first Add the people in your home › 1 Who lives here › 2 What you own › 3 What you spend ›/, p);
+  for (const p of ["retirement/historical", "scenarios/goal-seek", "scenarios/stress-tests", "reports/retirement", "scenarios/sensitivity"]) assert.match(await text(p, emptyPlan()), /This page needs 3 things first Add the people in your home › 1 Who lives here › 2 What you own › 3 What you spend ›/, p);
   // Monte Carlo needs the shell to render: its notice is built from the same helper, never "...first: see Will the money last?."
   const mc = fs.readFileSync(path.join(ROOT, "modules/retirement/monte-carlo/view.js"), "utf8");
   assert.ok(mc.includes('needsWords("First, the plan needs", d.missing)') && !mc.includes('["see Will the money last?"]'));
@@ -91,9 +92,10 @@ test("Plan summary asks the retirement question as Will the money last? does, an
   const ps = fs.readFileSync(path.join(ROOT, "modules/reports/plan-summary/view.js"), "utf8");
   assert.ok(ps.includes('r.unknown ? ["Does the money last?", "Not known yet"]'));
   const t = await text("scenarios/sensitivity");
-  assert.match(t, /the plan can pay for about \$8,430 a month of spending, after inflation, against the \$7,000 it plans\./);
+  // p12-09 (usability review 2026-11-26): the figure is named as Will the money last? names it; the month planned stays to the dollar
+  assert.match(t, /If markets do as well as average, the most it can pay and still last is about \$8,430 a month\. That is a limit, not a target; you plan \$7,000\./);
   const sv = fs.readFileSync(path.join(ROOT, "modules/scenarios/sensitivity/view.js"), "utf8");
-  assert.ok(sv.includes("against the ${fmt.money(Math.round(d.base.spendingMonthly), cur)} it plans."), "the month planned is to the dollar");
+  assert.ok(sv.includes("const planned = fmt.money(Math.round(d.base.spendingMonthly), cur);"), "the month planned is to the dollar");   // p12-09: the planned month is one name now
 });
 
 test("Your plan: a money that only just lasts reads as one phrase inside In short", () => {
