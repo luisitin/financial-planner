@@ -161,7 +161,7 @@ test("W7 page: 'about', to the nearest 5, until Chance the money lasts has run t
   const before = (await renderPage(url, p, "2026-10-31", opts)).text();
   assert.match(before, /about \d*[05]%/);
   assert.match(before, /rounded to the nearest 5/);
-  assert.match(before, /Chance the money lasts ›/);
+  assert.match(before, /What is my plan's exact chance\?/);   // un-n3 (p12-19): "More on this" rows ask a question
   // the Chance page runs this same plan (as the store holds it) on this visit
   const m = migrate(structuredClone(p));
   const d = mc(m, { today: "2026-10-31", paths: 2000, seed: 1, careful: false });
@@ -404,7 +404,7 @@ test("#25 page: the row is shut and quiet, only on a version the plan can take; 
   assert.match(body, /Not carried: fees are set on the Fees page\./, "the input-only list is shown (test 3)");
   assert.ok(s.button("Make this my plan", rows[0]) && /secondary/.test(s.button("Make this my plan", rows[0]).className), "one outlined button");
   // a wide screen has the same, one row per version, named for it
-  const wide = s.parts().filter((e) => !rows.includes(e));
+  const wide = s.parts().filter((e) => !rows.includes(e) && e.dataset.kind === "item");   // un-n3: the caption's "How this is worked out" part is not a version's row
   assert.deepEqual(wide.map((e) => [e.dataset.part, e.querySelector(".fold-title").textContent]), [["usew-a", "Retire at 60"]]);
   assert.deepEqual([...structure(s.root, { key: "scenarios/compare" }), ...handWritten(s.root)], [], "the helper's parts, worth a tap, nothing folded that must be seen");
   assert.equal(s.saved.length, 0, "drawing and reading change nothing");

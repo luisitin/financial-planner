@@ -3,7 +3,8 @@
 // against the one this app gets with the same assumptions. Runs on the PC when connected.
 import { LEVERS, PATHS, chanceShown } from "../compare/compute.js";
 import { knownChance } from "../../retirement/careful.js";
-import { ADVISOR_LEVERS } from "./compute.js";
+import { ADVISOR_LEVERS, ADVISOR_FIRST } from "./compute.js";
+import { links } from "../../../core/ui/more.js";
 import { needsWords } from "../../../core/words.js";
 import { needsFirst } from "../../retirement/needs.js";
 
@@ -38,8 +39,8 @@ export function render(page, ctx) {
     host.replaceChildren();
     if (!d.entered) host.append(ui.h("section", { class: "card accent hero" },
       ui.h("h1", {}, "Check an advisor's plan"),
-      ui.h("p", { class: "lede" }, "An advisor's plan rests on a few assumptions: the returns, inflation, when you retire, what you spend, and their fee. Enter the ones in their report and this page runs them through the same engine as your plan, so you can see which assumption makes their numbers look the way they do."),
-      ui.h("p", { class: "muted small" }, "The assumptions page of the report usually lists them; ask for it if not.")));
+      // plain sentences, no "engine" (un-n3, p12-11: 65 words)
+      ui.h("p", { class: "lede" }, "Got a plan from an advisor? Type in the figures from their report; a box left empty keeps your own.")));
     // not ready: one button per missing piece and no form, so nothing can be typed that would then compare against nothing
     // (review round 1 N2: the form showed on a blank plan and its button said "Compared: their plan is below" over an empty page)
     if (!d.ready) {
@@ -74,23 +75,30 @@ export function render(page, ctx) {
       if (gap !== null) host.append(ui.card("Their quoted chance", ui.h("p", {}, `They quote ${pct(d.quotedChance)}; with the same assumptions this app gets ${ts.text}. ${Math.abs(gap) < 0.05 ? "Close enough: different simulations differ by a few points." : gap > 0 ? "Theirs is higher. Worth asking whether their figure includes the fee, inflation on spending, and taxes, and how volatile they assume markets are." : "Theirs is lower: their simulation is more cautious than this one."}`)));
     }
     host.append(formCard(d));
-    host.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/scenarios/compare" }, "Compare what-ifs"), ui.h("a", { class: "btn secondary", href: "#/system/assumptions" }, "Your assumptions"))));
+    // each row the question it answers (un-n3, p12-19)
+    host.append(links(ctx, [{ href: "#/scenarios/compare", ask: "What if I change one thing myself?" }, { href: "#/system/assumptions", ask: "What does my own plan assume?" }]));
   }
 
   function formCard(d) {
     const A = plan.advisor ?? {};
     const adults = (plan.household?.people ?? []).filter((p) => p.role !== "dependent");
-    const fields = [
-      { key: "firm", label: "Advisor or firm", type: "text", placeholder: "e.g. the firm's name" },
-      { key: "date", label: "Date of the plan", type: "date" },
-    ];
-    for (const lv of LEVERS.filter((l) => ADVISOR_LEVERS.includes(l.key))) for (const a of lv.person ? adults : [null]) {
+    // first the few figures a report always gives (ADVISOR_FIRST: stock return, inflation, retirement age, spending), then
+    // every other one under "More details (optional)", which opens by itself when it holds a figure (un-n3, p12-11: ~12 boxes)
+    const fields = [];
+    const order = [...ADVISOR_FIRST, ...ADVISOR_LEVERS.filter((k) => !ADVISOR_FIRST.includes(k))];
+    for (const lv of order.map((k) => LEVERS.find((l) => l.key === k)).filter(Boolean)) for (const a of lv.person ? adults : [null]) {
       const k = lv.person ? `${lv.key}:${a.id}` : lv.key;
       // spending: what your plan spends before health cover (the engine's figure), the one an advisor's typed figure is set against
       const now = lv.key === "spendingMonthly" && d?.yours ? Math.round(d.yours.spendingMonthly) : lv.person ? lv.get(plan, a.id) : lv.get(plan);
-      fields.push({ key: k, label: a ? `${a.name}: ${lv.label.charAt(0).toLowerCase() + lv.label.slice(1)}` : lv.label, type: lv.type, min: lv.min ?? 0, max: lv.max, step: lv.type === "number" ? "1" : undefined, help: lv.key === "extraSavingMonthly" ? "what they recommend saving beyond what you save now" : now !== null && now !== undefined && now !== 0 ? `yours: ${lv.type === "percent" ? `${Math.round(now * 1000) / 10}%` : lv.type === "money" ? money(now) : now}` : undefined });
+      fields.push({ key: k, label: a ? `${a.name}: ${lv.label.charAt(0).toLowerCase() + lv.label.slice(1)}` : lv.label, type: lv.type, min: lv.min ?? 0, max: lv.max, step: lv.type === "number" ? "1" : undefined, more: !ADVISOR_FIRST.includes(lv.key), 
+        // the person's own figure is the grey hint inside the empty box (un-n3, p12-11: a line under each box pushed Compare
+        // off the first screen); the box's own "%" or "$" says the unit
+        placeholder: lv.key !== "extraSavingMonthly" && now !== null && now !== undefined && now !== 0 ? `yours: ${lv.type === "percent" ? Math.round(now * 1000) / 10 : lv.type === "money" ? money(now).replace(/^[^\d]+/, "") : now}` : undefined,
+        help: lv.key === "extraSavingMonthly" ? "what they recommend saving beyond what you save now" : undefined });
     }
-    fields.push({ key: "fee", label: "Their fee a year", type: "percent", min: 0, max: 5, help: "the advisory fee, plus the funds' own costs if they say" }, { key: "quotedChance", label: "Chance of success they quote", type: "percent", min: 0, max: 100 }, { key: "notes", label: "Their recommendations", type: "textarea", rows: 3 });
+    fields.push({ key: "fee", label: "Their fee a year", type: "percent", min: 0, max: 5, more: true, help: "the advisory fee, plus the funds' own costs if they say" }, { key: "quotedChance", label: "Chance of success they quote", type: "percent", min: 0, max: 100, more: true },
+      { key: "firm", label: "Advisor or firm", type: "text", more: true, placeholder: "e.g. the firm's name" }, { key: "date", label: "Date of the plan", type: "date", more: true },
+      { key: "notes", label: "Their recommendations", type: "textarea", rows: 3, more: true });
     const said = ui.h("div");   // a refusal, under the form's button
     const values = { firm: A.firm ?? "", date: A.date ?? "", fee: A.fee ?? null, quotedChance: A.quotedChance ?? null, notes: A.notes ?? "", ...(A.changes ?? {}) };
     const form = ui.form(fields, values, (v) => {
@@ -107,7 +115,7 @@ export function render(page, ctx) {
       pending = nothing ? "Their figures are cleared: the page is empty again." : d.entered ? "Advisor's plan saved." : d.ready ? "Compared: their plan is below, next to yours." : "Saved. Their plan shows here once your own plan can run.";
       store.update((p) => { p.advisor = { firm: (v.firm ?? "").trim(), date: v.date || "", fee: v.fee ?? null, quotedChance: v.quotedChance ?? null, notes: v.notes ?? "", changes }; });
     }, { submitLabel: d.entered ? "Save changes" : "Compare" });
-    if (!d.entered) return ui.card("From their report", ui.h("p", { class: "muted small" }, "Fill in only what their report states; anything empty stays as your plan has it."), form, said);
+    if (!d.entered) return ui.card("From their report", form, said);
     return ui.h("details", { class: "card fold fold-card" }, ui.h("summary", {}, ui.h("h2", {}, "Their assumptions"), ui.h("span", { class: "fold-status" }, d.firm || "entered"), ui.h("span", { class: "fold-chev" }, "›")), form, said);
   }
 }

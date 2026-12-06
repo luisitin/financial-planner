@@ -9,6 +9,10 @@ import { applyChanges, results, describe, LEVERS, PATHS } from "../compare/compu
 /** The levers an advisor's plan usually states (the fee is entered on its own). */
 export const ADVISOR_LEVERS = ["returnStocks", "returnBonds", "inflation", "stocksNow", "stocksRetired", "retireAge", "claimAge", "spendingMonthly", "extraSavingMonthly"];
 
+/** The boxes the form shows first (un-n3, p12-11; the lead's choice, at most five under docs/OPTIONAL.md R21): the figures
+ * an advisor's report always gives. Every other one of ADVISOR_LEVERS waits under "More details (optional)". */
+export const ADVISOR_FIRST = Object.freeze(["returnStocks", "inflation", "retireAge", "spendingMonthly"]);
+
 /**
  * compute(plan, { today, paths }) -> {
  *   ready, missing, entered (anything entered), firm, date, fee, quotedChance,

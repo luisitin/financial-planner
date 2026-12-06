@@ -2,13 +2,15 @@
 // screens, one card per scenario on a phone with the difference from the plan; quick starters; one form
 // to make or change a copy (only the levers you fill in change). Runs on the PC when connected.
 import { LEVERS, MAX_SCENARIOS, PATHS, chanceShown, carry, askWords, madeWords, backWords, whatIfOnly, makeMyPlan, putBack, answerFor, offers, EASE_CHOICES, STRATEGY_CHOICES, SAME_AS_PLAN, choiceHelp } from "./compute.js";
-import { part } from "../../../core/ui/more.js";
+import { part, links } from "../../../core/ui/more.js";
 import { knownChance } from "../../retirement/careful.js";
-import { needItem } from "../../../core/words.js";
+import { needItem, needsWords } from "../../../core/words.js";
+import { needsFirst } from "../../retirement/needs.js";
 
 // the confirmation shown on the next render: a sentence (shown at the top), or, after "Make this my plan" or "Undo: put my
 // plan back", { part: the version's id, name, made: how many changes | back: what was put back }, shown in that
-// version's part, which stays open (docs/OPTIONAL.md R17); left: how many things of the version were not carried
+// version's part, which stays open (docs/OPTIONAL.md R17); left: how many things of the version were not carried;
+// or, after a what-if is added or saved, { to: its id, text }: the green line drawn on that what-if's own card, with its result
 let pending = null;
 
 const STYLE = `
@@ -28,12 +30,29 @@ const STYLE = `
 .sc-root .sc-d { display: block; font-size: var(--fs-xs); text-align: right; }
 `;
 
+/** The one sentence under the comparison (un-n3, p12-14: it was 55 words above the numbers); the rest is in its
+ * "How this is worked out" part (howWords). */
+export const CAPTION = `Money in today's dollars; every version is tried on the same ${PATHS} pretend futures.`;
+/** The status beside that part: at most 20 characters (first-view check S3). */
+export const HOW_SAYS = `${PATHS} pretend futures`;
+/** What that part says: what "could spend a month" means, then where the chance comes from (chanceNote). */
+export function howWords(about) {
+  return ["Spending is the most each version could spend a month in retirement and still last.", chanceNote(about)];
+}
+
 /** The line under the comparison that says where the chance comes from (W7). */
 export function chanceNote(about) {
   return about
     ? `Each version is tried on the same ${PATHS} pretend futures, so the differences are fair. The chance is rounded to the nearest 5. Open Chance the money lasts for your plan's exact figure; this page then uses it.`
     : `Your plan's chance is the one from Chance the money lasts. Each copy's goes up or down by how it did against your plan on the same ${PATHS} pretend futures.`;
 }
+
+/** The "More on this" rows, as questions; the exact chance only while the page shows "about" (W7). */
+export const MORE_ROWS = (about) => [
+  { href: "#/scenarios/advisor-plan", ask: "How does an advisor's plan compare with mine?" },
+  { href: "#/scenarios/goal-seek", ask: "How far would one change have to go?" },
+  about ? { href: "#/retirement/monte-carlo", ask: "What is my plan's exact chance?", says: "Chance the money lasts works it out" } : null,
+].filter(Boolean);
 
 /** What Remove asks: a version that was made the plan holds the way back, and says so. */
 export function removeWords(name, made) {
@@ -53,7 +72,8 @@ export function render(page, ctx) {
   const big = (n) => (Math.abs(n) >= 1e6 ? `${n < 0 ? "−" : ""}${sym}${(Math.abs(n) / 1e6).toFixed(2)}M` : money(n));
   const root = ui.h("div", { class: "sc-root" }, ui.h("style", {}, STYLE));
   page.append(root);
-  const flash = pending && typeof pending === "object" && !pending.notice ? pending : null;
+  const flash = pending && typeof pending === "object" && pending.part ? pending : null;
+  const fresh = pending && typeof pending === "object" && pending.to ? pending : null;   // a what-if just added or saved
   if (typeof pending === "string") { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); }
   // a removed what-if carries its Undo and stays until the next change (no pop-up: ue-e1)
   else if (pending?.notice) { const said = pending; root.append(said.notice((t) => { pending = t; })); }
@@ -111,21 +131,28 @@ export function render(page, ctx) {
   function draw(d) {
     host.replaceChildren();
     if (!d || !d.ready) {
+      // the retirement pages' one block: a short heading, one verb button for the first thing missing, the checklist (un-n3, p12-08)
       host.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Compare what-ifs"),
-        ui.h("p", { class: "lede" }, "Make copies of your plan with a few things changed and see them side by side. It needs the basics of your plan first:"),
-        ui.h("ul", {}, (d?.missing ?? []).map((m) => ui.h("li", {}, needItem(m)))), ui.row(ui.h("a", { class: "btn", href: "#/retirement/projection" }, "Will the money last?"))));
+        ...needsFirst(ui, d?.missing ?? [], "Try a change on a copy of your plan, side by side with it.", () => [
+          ui.h("p", { class: "lede" }, "Make copies of your plan with a few things changed and see them side by side. It needs the basics of your plan first:"),
+          ui.h("ul", {}, (d?.missing ?? []).map((m) => ui.h("li", {}, needItem(m)))), ui.row(ui.h("a", { class: "btn", href: "#/retirement/projection" }, "Open Will the money last?"))])));
       return;
     }
-    const starters = ui.h("div", { class: "chips" }, STARTERS(d).map((s) => ui.h("button", { type: "button", class: "chip", disabled: d.scenarios.length >= MAX_SCENARIOS ? true : null, onClick: () => save((list) => list.push({ id: ui.uid(), name: s.name, changes: s.changes, createdAt: fmt.today() }), `${s.name} added.`) }, `+ ${s.name}`)));
+    // the quick starts, and making your own as one more choice in the same row (un-n3, p12-06: it was a card of its own)
+    const full = d.scenarios.length >= MAX_SCENARIOS ? true : null;
+    const starters = ui.h("div", { class: "chips" }, STARTERS(d).map((s) => ui.h("button", { type: "button", class: "chip", disabled: full, onClick: () => { const id = ui.uid(); save((list) => list.push({ id, name: s.name, changes: s.changes, createdAt: fmt.today() }), { to: id, text: `${s.name} added.` }); } }, `+ ${s.name}`)),
+      ui.h("button", { type: "button", class: "chip", disabled: full, onClick: () => openEditor(null, d) }, "+ Make your own"));
     if (!d.scenarios.length) host.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Compare what-ifs"),
-      ui.h("p", { class: "lede" }, "Copy your plan, change a few things (retire earlier, spend less, save more, different returns) and see the results side by side. Your plan only changes if you tap Make this my plan on one of them."),
-      ui.h("p", { class: "muted small" }, "Start from one of these, or make your own below:"), starters));
+      ui.h("p", { class: "lede" }, "Try a change on a copy of your plan and see both side by side. Your plan only changes if you tap Make this my plan on one of them."),
+      starters));
 
     // the chance: the Chance page's own figure for this plan when it ran on this visit, each copy moved from it by its difference
     // on the shared draw; else "about", to the nearest 5 (W7; compute.js chanceShown)
     const known = knownChance(ctx);
     const withChance = (r, own) => ({ ...r, shown: chanceShown(d.base.chance, own ? null : r.chance, known) });
     const cols = [{ name: "Your plan", r: withChance(d.base, true), described: [] }, ...d.scenarios.filter((s) => s.results).map((s) => ({ ...s, r: withChance(s.results, false) }))];
+    // the green line of a what-if just added or saved, drawn with its result (un-n3, p12-06): one per width, brought into view
+    const greenFor = (id) => { if (fresh?.to !== id) return null; const g = ui.notice("ok", fresh.text); greens.push(g); return g; };
     const about = cols.some((c) => c.r.shown.about);
     const ROWS = [
       // one answer per card (stress test 2026-11-11, RC-8: "Does the money last? Yes" over "Chance it lasts 37%"): the chance first,
@@ -141,27 +168,38 @@ export function render(page, ctx) {
       const table = ui.h("table", {}, ui.h("thead", {}, ui.h("tr", {}, ui.h("th", {}, ""), cols.map((c) => ui.h("th", {}, c.name)))),
         ui.h("tbody", {}, ROWS.map(([label, show]) => ui.h("tr", {}, ui.h("td", {}, label), cols.map((c) => ui.h("td", {}, show(c.r)))))));
       // a phone: one card each, with the difference from the plan
-      const cards = ui.h("div", { class: "sc-cards" }, cols.map((c, i) => ui.h("div", { class: "card sc-card" }, ui.h("h3", {}, c.name), i ? ui.h("p", { class: "sc-what" }, c.described.length ? c.described.join("; ") : "Nothing changed yet.") : ui.h("p", { class: "sc-what" }, "As the plan stands."),
+      const moved = (c, label, val) => { const diff = val && val(c.r) !== null && val(cols[0].r) !== null ? val(c.r) - val(cols[0].r) : 0; return Math.abs(diff) > (label === "Chance it lasts" ? 0.005 : 5) ? diff : 0; };
+      const tie = (c) => ROWS.every(([label, show, val]) => !moved(c, label, val) && show(c.r) === show(cols[0].r));
+      const cards = ui.h("div", { class: "sc-cards" }, cols.map((c, i) => ui.h("div", { class: "card sc-card" }, i ? greenFor(c.id) : null, ui.h("h3", {}, c.name), i ? ui.h("p", { class: "sc-what" }, c.described.length ? c.described.join("; ") : "Nothing changed yet.") : ui.h("p", { class: "sc-what" }, "As the plan stands."),
         ui.h("ul", { class: "sc-figs" }, ROWS.map(([label, show, val, delta]) => {
-          const diff = i && val && val(c.r) !== null && val(cols[0].r) !== null ? val(c.r) - val(cols[0].r) : 0;
-          return ui.h("li", {}, ui.h("span", {}, label), ui.h("b", {}, show(c.r), i && val && Math.abs(diff) > (label === "Chance it lasts" ? 0.005 : 5) ? ui.h("span", { class: `sc-d ${diff > 0 ? "sc-up" : "sc-down"}` }, delta(diff)) : null));
+          const diff = i ? moved(c, label, val) : 0;
+          return ui.h("li", {}, ui.h("span", {}, label), ui.h("b", {}, show(c.r), diff ? ui.h("span", { class: `sc-d ${diff > 0 ? "sc-up" : "sc-down"}` }, delta(diff)) : null));
         })),
+        i && tie(c) ? ui.h("p", { class: "sc-what" }, "The same answers as your plan.") : null,
         ...(i ? (c.notes ?? []).map((t) => ui.notice("warn", t)) : []),
         i ? ui.row(ui.button("Edit", () => openEditor(d.scenarios.find((s) => s.id === c.id), d), { class: "secondary" }), ui.button("Remove", () => { pending = ui.removeWithUndo(store, (p) => { p.scenarios = p.scenarios ?? []; const at = p.scenarios.findIndex((s) => s.id === c.id); if (at >= 0) p.scenarios.splice(at, 1); }, c.name, { text: removedOf(c) }); }, { class: "secondary" })) : null,
-        i ? folds(usePart(c, false)) : null)));
-      host.append(ui.card("Side by side", ui.h("div", { class: "only-wide" }, table, ui.h("p", { class: "muted small" }, d.scenarios.map((s) => `${s.name}: ${s.described.join("; ") || "nothing changed"}`).join(". "))), ui.h("p", { class: "muted small" }, `Money in today's dollars. Spending is the most each version could spend a month in retirement and still last. ${chanceNote(about)}`)));
+        i ? folds(usePart(c, false)) : null)),
+        // a what-if that cannot be worked out keeps its card, its green line and its way to change or remove it
+        ...d.scenarios.filter((s) => !s.results).map((s) => ui.h("div", { class: "card sc-card" }, greenFor(s.id), ui.h("h3", {}, s.name), ui.h("p", { class: "sc-what" }, s.described.length ? s.described.join("; ") : "Nothing changed yet."),
+          ui.notice("warn", needsWords("This version cannot be worked out yet. It needs", s.missing)), ...(s.notes ?? []).map((t) => ui.notice("warn", t)),
+          ui.row(ui.button("Edit", () => openEditor(s, d), { class: "secondary" }), ui.button("Remove", () => { pending = ui.removeWithUndo(store, (p) => { p.scenarios = p.scenarios ?? []; const at = p.scenarios.findIndex((x) => x.id === s.id); if (at >= 0) p.scenarios.splice(at, 1); }, s.name, { text: removedOf(s) }); }, { class: "secondary" })))));
+      // one sentence under the figures; the rest one tap away (un-n3, p12-14: 55 words above the numbers)
+      const wideGreen = d.scenarios.map((s) => greenFor(s.id)).find(Boolean) ?? null;
+      host.append(ui.card("Side by side", ui.h("div", { class: "only-wide" }, wideGreen, table, ui.h("p", { class: "muted small" }, d.scenarios.map((s) => `${s.name}: ${s.described.join("; ") || "nothing changed"}`).join(". "))), ui.h("p", { class: "muted small" }, CAPTION),
+        ui.h("div", { class: "folds" }, part(ctx, { id: "how", kind: "how", says: HOW_SAYS, body: howWords(about).map((t) => ui.h("p", { class: "small sc-say" }, t)) }))));
       host.append(ui.h("div", { class: "only-narrow" }, cards));
       host.append(ui.h("div", { class: "only-wide" }, ui.card("Change a scenario", ui.row(...d.scenarios.map((s) => ui.button(s.name, () => openEditor(s, d), { class: "secondary" }))),
         ...d.scenarios.flatMap((s) => (s.notes ?? []).map((t) => ui.notice("warn", `${s.name}: ${t}`))))));
       const wideParts = d.scenarios.filter((s) => s.results).map((s) => usePart(s, true)).filter(Boolean);
       if (wideParts.length) host.append(ui.h("div", { class: "only-wide" }, ui.card("Make a version your plan", ui.h("div", { class: "folds" }, wideParts))));
-      if (d.scenarios.length < MAX_SCENARIOS) host.append(ui.card("Another one", starters, ui.row(ui.button("+ Make your own", () => openEditor(null, d), { class: "secondary" }))));
-    } else host.append(ui.card(null, ui.row(ui.button("+ Make your own", () => openEditor(null, d), { class: "secondary" }))));
+      if (d.scenarios.length < MAX_SCENARIOS) host.append(ui.card("Another one", starters));
+    }
     host.append(editorHost);
     // the page was drawn again from the top of its sums: the green line is where the eye is, whatever its part's height
     const shownGreen = greens.find((g) => g.offsetParent);
     if (shownGreen) setTimeout(() => ui.reveal?.(shownGreen, { block: "start" }), 0);
-    host.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/scenarios/advisor-plan" }, "An advisor's plan"), ui.h("a", { class: "btn secondary", href: "#/scenarios/goal-seek" }, "Goal seek"), about ? ui.h("a", { class: "btn secondary", href: "#/retirement/monte-carlo" }, "Chance the money lasts ›") : null)));
+    // each row the question it answers (un-n3, p12-19: bare page names, one with a chevron)
+    host.append(links(ctx, MORE_ROWS(about)));
   }
 
   const folds = (el) => (el ? ui.h("div", { class: "folds", style: { marginTop: "8px" } }, el) : null);
@@ -209,8 +247,8 @@ export function render(page, ctx) {
       if (changes.lessFrom === undefined && (changes.lessUntil !== undefined || changes.lessShare !== undefined)) return refuse("Type the first year of working less, or clear the last year and the share.");
       if (changes.lessFrom === undefined) delete changes.lessWho; else if (!changes.lessWho && o.workers.length) changes.lessWho = o.workers[0].id;
       const name = v.name.trim() || "A scenario";
-      if (s) save((list) => { const i = list.findIndex((x) => x.id === s.id); if (i >= 0) list[i] = { ...list[i], name, changes }; }, `${name} saved.`);
-      else save((list) => list.push({ id: ui.uid(), name, changes, createdAt: fmt.today() }), `${name} added.`);
+      if (s) save((list) => { const i = list.findIndex((x) => x.id === s.id); if (i >= 0) list[i] = { ...list[i], name, changes }; }, { to: s.id, text: `${name} saved.` });
+      else { const id = ui.uid(); save((list) => list.push({ id, name, changes, createdAt: fmt.today() }), { to: id, text: `${name} added.` }); }
     }, { submitLabel: s ? "Save changes" : "Add scenario", onCancel: () => editorHost.replaceChildren() });
     for (const [key, line] of Object.entries(lines)) { const box = formEl.elements?.[key]; box?.addEventListener("change", () => { line.textContent = choiceHelp(key, box.value, o); }); }
     editorHost.replaceChildren(ui.card(s ? `Change ${s.name}` : "Make your own", ui.h("p", { class: "muted small" }, "Fill in only what changes; anything left empty stays as the plan has it."), formEl));

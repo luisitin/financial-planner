@@ -71,3 +71,31 @@ test("review round 1 N2: a plan that cannot run shows buttons for what is missin
   const d = compute(emptyPlan(), { today: TODAY });
   assert.ok(d.missing.length, "the blank plan names what it needs");
 });
+
+// un-n3 (usability review 2026-11-26, p12-11): the page uses core/ui/more.js ("More on this" as questions), so its S11
+test("S11: after a save only the saved part changes; the first figures are the four a report always gives", async () => {
+  const { FakeElement, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const ui = await import("../../../core/ui/dom.js");
+  const fmt = await import("../../../core/format.js");
+  const { migrate } = await import("../../../core/schema/migrate.js");
+  const { render } = await import("./view.js");
+  const s = { p: migrate(structuredClone(familyPlan(TODAY))), saved: [] };
+  s.draw = () => { s.root = new FakeElement("main"); render(s.root, { ui, fmt: { ...fmt, today: () => TODAY }, plan: s.p, route: { group: "scenarios", id: "advisor-plan", rest: [], query: {} }, module: { group: "scenarios", id: "advisor-plan" },
+    store: { get: () => s.p, update: (fn) => { const d = structuredClone(s.p); fn(d); s.saved.push(d); s.p = d; setTimeout(s.draw, 0); } }, computeRemote: async (k, prm) => compute(s.p, { ...prm, paths: 0 }) }); };
+  const settle = async () => { for (let i = 0; i < 3; i++) await new Promise((r) => setTimeout(r, 0)); };
+  s.draw(); await settle();
+  const linksText = () => textOf(s.root.all().find((e) => e.dataset?.links !== undefined));
+  const before = linksText();
+  const form = s.root.querySelector("form");
+  form.reset = () => {};
+  form.elements.returnStocks.value = "8.5";
+  form.dispatch("submit");
+  await settle();
+  assert.equal(s.saved.length, 1, "one save");
+  const { advisor, meta: m1, ...rest } = s.saved[0]; const { advisor: was, meta: m2, ...restBefore } = migrate(structuredClone(familyPlan(TODAY)));
+  void was; void m1; void m2; assert.deepEqual(rest, restBefore, "only the advisor's figures moved");
+  assert.deepEqual(advisor.changes, { returnStocks: 0.085 });
+  const ok = s.root.all().find((e) => /\bnotice\b/.test(e.className) && /\bok\b/.test(e.className));
+  assert.equal(ok.textContent, "Compared: their plan is below, next to yours.");
+  assert.equal(linksText(), before, "the questions under the page did not change");
+});

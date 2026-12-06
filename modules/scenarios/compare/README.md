@@ -141,3 +141,22 @@ Final check (2026-11-07): the list of what the plan still needs uses the words e
 
 ## Remove with Undo (usability batch ue, track e1, 2026-11-26)
 Remove goes at once (no pop-up): "Bigger house removed." (and, for a version made the plan, that its way back went with it) with one Undo that brings both back (`removedWords`).
+
+## A short start (usability review 2026-11-26, un-n3: p12-06, p12-08, p12-14, p12-19)
+
+- First card, before any what-if: "Compare what-ifs", two short sentences ("Try a change on a copy of your plan and see both
+  side by side. Your plan only changes if you tap Make this my plan on one of them.") and one row of chips, "+ Make your own"
+  the last of them (it was a card of its own). The "Another one" card holds the same row.
+- A what-if added or saved: its green line ("Retire 3 years earlier added.") is the first thing on its own card, over its
+  figures (on a wide screen, over the table), not at the top of the page. Remove keeps its line with Undo at the top.
+- Under the figures one sentence, `CAPTION` ("Money in today's dollars; every version is tried on the same 400 pretend
+  futures."); the rest (`howWords`: what "could spend a month" means, then `chanceNote`) is in the shut part "How this is
+  worked out · 400 pretend futures" (core/ui/more.js, kind "how").
+- A what-if whose answers are all the plan's says "The same answers as your plan." A what-if that cannot be worked out
+  keeps its card with what it needs, Edit and Remove (it vanished from a phone before).
+- A plan that cannot run: the retirement pages' block from `modules/retirement/needs.js` (`needsFirst`), one verb button
+  for the first thing missing, in place of the list and the button named after another page.
+- "More on this" asks questions (`MORE_ROWS`): "How does an advisor's plan compare with mine?", "How far would one change
+  have to go?", and while the chance reads "about", "What is my plan's exact chance?".
+- The page's name stays "Scenario compare" in the menu (a rename is the owner's).
+Tests: `tests/un-n3-compare-advisor.test.mjs`.

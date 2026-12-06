@@ -44,3 +44,15 @@ While the plan lacks a person, an account or a spending figure, the page shows t
 "Add what you'll spend ›"), and the checklist "Who lives here", "What you own", "What you spend" with the done lines
 ticked and the others links (the first one highlighted; with one thing left no checklist, only "2 of 3 done" and its
 button: c3 fix P15). The old list of what is missing is not drawn beside it.
+
+## A short start (usability review 2026-11-26, un-n3: p12-11, p12-19)
+
+The hero is one plain sentence pair ("Got a plan from an advisor? Type in the figures from their report; a box left empty
+keeps your own."), no "engine". The form shows first the figures a report always gives, `ADVISOR_FIRST` in compute.js
+(the lead's choice, at most five boxes under docs/OPTIONAL.md R21): stock return, inflation, retirement age (one box per
+adult) and spending a month; the filled "Compare" sits at about 790 px at 390 x 844 (the page went from 2,513 px to about
+1,110). Every other accepted figure (bond return, stock shares, claiming ages, extra saving, their fee, the chance they
+quote, the firm, the date, their recommendations) waits under the form's "More details (optional)", which opens by itself
+when one of them holds something. The person's own figure is the grey hint inside each empty box ("yours: 65"; the box's
+own "%" or "$" gives the unit). "More on this" asks questions: "What if I change one thing myself?" (Compare what-ifs) and
+"What does my own plan assume?" (Your assumptions). Tests: `module.test.mjs` "S11", `tests/un-n3-compare-advisor.test.mjs`.
