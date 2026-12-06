@@ -101,3 +101,6 @@ without a year, a dated one's year held).
 
 ## Remove with Undo (usability batch ue, track e1, 2026-11-26)
 "Remove it" goes at once (no pop-up): "The inheritance from Grandma ($50,000) removed." with one Undo.
+
+## Form first (usability batch um, track m5, 2026-11-26; p10-05, p10-10, p10-15)
+With nothing on file the hero is the heading and two short sentences; why not to count on it (care in later life, plans change, this page leaves it out of the plan) and "in today's dollars" wait in the shut part "Why not count on it" (id `why`, kind "item", status "plan leaves it out"). The add form asks From, About how much and About when, then the filled Add; In what form (Money or investments unless picked) and Notes wait under "More details (optional)". Tests: `tests/um-m5-estate-forms.test.mjs`.

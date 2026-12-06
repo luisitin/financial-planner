@@ -12,6 +12,7 @@ import { render as giftingView } from "../modules/estate/gifting/view.js";
 import { compute as gifting } from "../modules/estate/gifting/compute.js";
 import { render as digitalView } from "../modules/estate/digital/view.js";
 import { KINDS as DIGITAL } from "../modules/estate/digital/compute.js";
+import { render as inheritanceView } from "../modules/estate/inheritance/view.js";
 import { compute as inheritance } from "../modules/estate/inheritance/compute.js";
 
 FakeElement.prototype.reset ??= function () {};
@@ -121,5 +122,40 @@ test("Digital assets: an account added with the line shut is saved with No plan 
   const t = seen(pg.root());
   assert.match(t, /Example mail added\./);
   assert.ok(t.indexOf("Your accounts") < t.indexOf("+ Add another account"), t);
+  assert.ok(!all(pg.root()).some((e) => e.tagName === "FORM"));
+});
+
+// ---------------------------------------------------------------- Expected inheritance
+test("Expected inheritance, nothing on file: two short sentences, From, how much and when with the filled Add; no advice lost", () => {
+  const plan = familyPlan(TODAY); plan.estate.inheritance = { items: [] };
+  const pg = draw(inheritanceView, plan, "inheritance");
+  const t = seen(pg.root());
+  assert.ok(t.startsWith("An inheritance you might receive Many people expect something from parents or relatives. Here you can see what it would change if it came, without putting it in your plan. Why not count on it plan leaves it out"), t.slice(0, 260));
+  const why = all(pg.root()).find((e) => e.tagName === "DETAILS" && e.dataset.part === "why");
+  assert.ok(!why.hasAttribute("open"));
+  assert.match(textOf(why), /It is wise not to count on it: care in later life can use most of it up, and plans change\./);
+  assert.match(textOf(why), /Enter what you might receive and when, in today's dollars\./);
+  assert.deepEqual(openBoxes(pg.root()), ["from", "amount", "year"]);
+  assert.deepEqual(moreBoxes(pg.root()), ["kind", "notes"]);
+  assert.ok(all(pg.root()).some((e) => e.tagName === "BUTTON" && textOf(e) === "Add"));
+  assert.ok(words(t) < 110, `${words(t)} words on the first view (130 before)`);
+  // opening the part writes nothing
+  why.setAttribute("open", ""); why.dispatch("toggle"); why.removeAttribute("open"); why.dispatch("toggle");
+  assert.equal(pg.saved.length, 0);
+});
+
+test("Expected inheritance: one added with the line shut is money or investments, said with the new answer; then the form waits behind + Add another", () => {
+  const plan = familyPlan(TODAY); plan.estate.inheritance = { items: [] };
+  const pg = draw(inheritanceView, plan, "inheritance");
+  const form = all(pg.root()).find((e) => e.tagName === "FORM");
+  form.querySelector('[name="from"]').value = "Grandma";
+  form.querySelector('[name="amount"]').value = "50,000";
+  form.querySelector('[name="year"]').value = "2035";
+  form.dispatch("submit");
+  assert.equal(pg.saved.length, 1);
+  assert.equal(pg.plan().estate.inheritance.items[0].kind, "cash");
+  const t = seen(pg.root());
+  assert.match(t, /^Added\./);
+  assert.ok(t.includes("+ Add another inheritance"));
   assert.ok(!all(pg.root()).some((e) => e.tagName === "FORM"));
 });

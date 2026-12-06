@@ -347,7 +347,7 @@ test("the first view, nothing entered: what the page is for, the five boxes, one
   assert.match(t, /An inheritance you might receive/);
   assert.match(t, /Add what you might receive/);
   assert.doesNotMatch(t, /Emptying it/); assert.doesNotMatch(t, /no federal inheritance tax/);
-  assert.deepEqual(openOf(root), [["how", false]]);
+  assert.deepEqual(openOf(root), [["why", false], ["how", false]]);   // um m5 (p10-05) on purpose: why not to count on it waits in the hero's part
   const how = partNamed(root, "how");
   assert.equal(textOf(how.querySelector(".fold-title")), "How this is worked out");
   assert.match(textOf(how), /There is no federal inheritance tax/); assert.match(textOf(how), /IRS Publication 590-B \(2025\)/); assert.match(textOf(how), /Read at irs\.gov on November 14, 2026/);

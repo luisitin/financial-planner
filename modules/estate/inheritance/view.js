@@ -5,7 +5,7 @@
 // tap away.
 import { KINDS, LATER_YEARS, EMPTYING_MAX, NO_INCOME, emptying, emptyingSentence, eligibleNote, wayWords, answerSentence, savedLine, emptyingSays, emptyingSaved, bridgeSentence, partTitles } from "./compute.js";
 import { needsWords } from "../../../core/words.js";
-import { parts, rest, links } from "../../../core/ui/more.js";
+import { part, parts, rest, links } from "../../../core/ui/more.js";
 
 let pending = null;   // { word, part? }: the confirmation shown on the next render, and the part that was saved (it stays open)
 /** What Save says when the year is left empty: a rough year is enough; the example is twenty years on (a labelled example, never a
@@ -60,10 +60,15 @@ export function render(page, ctx) {
     // the first one added (or the last one removed) redraws the whole page from its top: the line goes where the eye is
     if (line && said.top) host.append(line); else if (line) out.append(line);
 
+    // simple first (um m5, p10-05): the heading and two short sentences, why not to count on it one quiet tap away
     if (!d.items.length) host.append(ui.h("section", { class: "card accent hero" },
       ui.h("h1", {}, "An inheritance you might receive"),
-      ui.h("p", { class: "lede" }, "Many people expect something from parents or relatives. It is wise not to count on it: care in later life can use most of it up, and plans change. Here you can see what it would change if it came, without putting it in your plan."),
-      ui.h("p", { class: "muted small" }, "Enter what you might receive and when, in today's dollars.")));
+      ui.h("p", { class: "lede" }, "Many people expect something from parents or relatives. Here you can see what it would change if it came, without putting it in your plan."),
+      ui.h("div", { class: "folds" }, part(ctx, { id: "why", kind: "item", title: "Why not count on it", says: "plan leaves it out", body: [
+        ui.h("p", {}, "It is wise not to count on it: care in later life can use most of it up, and plans change."),
+        ui.h("p", {}, "So this page leaves it out of your plan: it only shows what it would change if it came, and you decide what to do once it has arrived."),
+        ui.h("p", {}, "Enter what you might receive and when, in today's dollars."),
+      ] }))));
     else if (d.ready) {
       const w = d.withIt;
       host.append(ui.card("If it comes", ui.row(
@@ -91,8 +96,9 @@ export function render(page, ctx) {
         { key: "amount", label: "About how much, in today's dollars", type: "money", required: true, min: 1, max: 1e9 },
         // only the person knows when (smart guesses C11): asked, never filled in for them; a rough year is enough
         { key: "year", label: "About when (year)", type: "number", min: 1990, max: 2150, step: "1", required: askYear, missing: yearMissing(fmt.today()), help: yearHelp(fmt.today()) },
-        { key: "kind", label: "In what form", type: "select", options: Object.entries(KINDS).map(([value, k]) => ({ value, label: k.label })) },
-        { key: "notes", label: "Notes", type: "text" },
+        // from whom, how much and when first (um m5, p10-10); the form it comes in and the notes under "More details (optional)"
+        { key: "kind", label: "In what form", type: "select", options: Object.entries(KINDS).map(([value, k]) => ({ value, label: k.label })), more: true },
+        { key: "notes", label: "Notes", type: "text", more: true },
       ], editing ? { ...editing } : { kind: "cash" }, (v) => {
         const clean = { from: (v.from ?? "").trim(), amount: v.amount, year: v.year ?? null, kind: v.kind, notes: (v.notes ?? "").trim() };
         if (!(clean.amount > 0) || (askYear && !(clean.year > 0))) return false;   // (the kit holds an empty required box itself, with its words)
