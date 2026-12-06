@@ -70,6 +70,15 @@ export function enrich(h, plan, thisYear) {
 }
 
 /**
+ * differs(a) -> true when an account of compute's byAccount has holdings and they add up to more than $500 and 2% away from
+ * its balance on Net worth: the figure the plan counts (Net worth, the projection and every other page read the account's
+ * balance, never its holdings). A smaller gap is prices moving since the balance was typed.
+ */
+export const differs = (a) => !!a && a.count > 0 && Math.abs(a.gap) > Math.max(500, (Number(a.balance) || 0) * 0.02);
+/** gapWarning(a) -> the warning compute() gives for such an account, word for word (Holdings says it on the account's card instead). */
+export const gapWarning = (a) => `${a.name}: the holdings add up to ${Math.round(a.value).toLocaleString("en-US")} but the account balance on Net worth says ${Math.round(a.balance).toLocaleString("en-US")}.`;
+
+/**
  * compute(plan, { today }) -> {
  *   items[] (enrich), total, costTotal, gain, byAccount: [{ accountId, name, type, bucket, value, balance, gap, count }],
  *   byClass: [{ cls, label, value, share }], stockShare, unknown (count), unpriced (count), feeYearly, incomeYearly,
@@ -100,7 +109,7 @@ export function compute(plan, params = {}) {
   const unpriced = items.filter((h) => !h.priced).length;
   if (unknown) warnings.push(`${unknown} holding${unknown === 1 ? "" : "s"} ${unknown === 1 ? "has" : "have"} no asset class yet: tap ${unknown === 1 ? "it" : "each"} and pick one, so Allocation can count ${unknown === 1 ? "it" : "them"}.`);
   if (unpriced) warnings.push(`${unpriced} holding${unpriced === 1 ? " has" : "s have"} no price, so ${unpriced === 1 ? "its" : "their"} cost stands in for ${unpriced === 1 ? "its" : "their"} value.`);
-  for (const a of byAccount) if (a.count && Math.abs(a.gap) > Math.max(500, a.balance * 0.02)) warnings.push(`${a.name}: the holdings add up to ${Math.round(a.value).toLocaleString("en-US")} but the account balance on Net worth says ${Math.round(a.balance).toLocaleString("en-US")}.`);
+  for (const a of byAccount) if (differs(a)) warnings.push(gapWarning(a));
   if (orphans.length) warnings.push(`${orphans.length} holding${orphans.length === 1 ? "" : "s"} point${orphans.length === 1 ? "s" : ""} to an account that is no longer an investment account.`);
   return {
     items, total, costTotal, gain: total - costTotal, byAccount, orphans, byClass, stockShare: total > 0 ? stocksValue / classified || 0 : 0, classifiedShare: total > 0 ? classified / total : 1,

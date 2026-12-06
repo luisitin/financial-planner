@@ -99,7 +99,7 @@ test("S11: after a save only the saved part changes: an import keeps the importe
   const inside = again.textOf(again.root.querySelector("details .fold-body") ?? again.root.querySelector("details"));
   assert.match(inside, /\d+ added, \d+ updated in Brokerage\. Holdings already on file that the file did not list were left alone\./);
   assert.equal(again.root.querySelectorAll(".notice").filter((n) => !n.closest("details") && n.classList.contains("ok")).length, 0, "said once, inside");
-  // a holding added with the add form: the importer is drawn shut as before, the green line at the top
+  // a holding added with the add form: the importer is drawn shut as before (the green line now under the new row: um-m4)
   const next = await page(again.saved.length ? again.saved.at(-1) : r.saved[0]);
   assert.deepEqual(next.partsOf().map((x) => [x.id, x.open]), [["import", false]]);
   next.button("+ Add a holding").click();

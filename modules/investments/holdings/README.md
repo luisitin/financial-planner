@@ -7,7 +7,7 @@
 `holdings` (`[{ id, accountId, symbol, name, shares, price, priceAsOf, costBasis, assetClass ("" = worked out), expenseRatio, yield, lots, paysEvery? }]`; `paysEvery`: how often it pays, "How often it pays" under More details, read by Dividends' Month by month, written only when chosen), `accounts` (the invested types: brokerage, 401(k), IRA, Roth, HSA, 529, crypto), `data/funds.js` (about 100 common funds: class, expense ratio, typical yield, the split of balanced funds).
 
 ## Outputs
-`compute()`: `items[]` (each holding enriched: value = shares x price or the cost when unpriced, class and `mix` (a target-date or balanced fund is split into US/international/bonds), expense ratio, yield, yearly fee and income, gain, account and tax bucket), `total`, `costTotal`, `gain`, `byAccount[]` (value against the Net worth balance), `byClass[]`, `stockShare`, `classifiedShare`, `unknown`, `unpriced`, `warnings`. Also `classify(symbol, name, year, ownClass)`, `targetDateMix(targetYear, thisYear)`, `parsePositions(text)` (Fidelity, Schwab, Vanguard and similar exports: finds the symbol/name/quantity/price/value/cost/account columns, drops totals and pending rows, treats the sweep line as cash), `mergePositions(holdings, rows, accountId)`.
+`compute()`: `items[]` (each holding enriched: value = shares x price or the cost when unpriced, class and `mix` (a target-date or balanced fund is split into US/international/bonds), expense ratio, yield, yearly fee and income, gain, account and tax bucket), `total`, `costTotal`, `gain`, `byAccount[]` (value against the Net worth balance), `byClass[]`, `stockShare`, `classifiedShare`, `unknown`, `unpriced`, `warnings`. Also `differs(a)` (an account of `byAccount` whose holdings are in and more than $500 and 2% away from its Net worth balance) and `gapWarning(a)` (that warning's words, which the page says on the account's card instead), `classify(symbol, name, year, ownClass)`, `targetDateMix(targetYear, thisYear)`, `parsePositions(text)` (Fidelity, Schwab, Vanguard and similar exports: finds the symbol/name/quantity/price/value/cost/account columns, drops totals and pending rows, treats the sweep line as cash), `mergePositions(holdings, rows, accountId)`.
 
 ## Formulas
 Target-date glide used for a fund named with a year: 90% stocks 25+ years out, gliding to 50% at the year and 30% seven years after; stocks split 60/40 US/international. Bonds are the rest after rounding, so the parts add to 100% (the 2030 fund used to add to 101%, 2026-11-02). Unknown symbols stay "not classified" until the owner picks a class (a warning says so). Vanguard's Target Retirement funds (Investor shares, VTINX and VTWNX to VSVNX) are known by ticker alone: tickers and years from Vanguard's Target Retirement page (investor.vanguard.com/investment-products/mutual-funds/target-retirement-funds), checked 2026-11-02. That page gives no fee or yield, so both stay unknown until typed. The Income fund gets the glide's end mix (30% stocks), the app's own assumption, as for every dated fund.
@@ -70,3 +70,24 @@ Glide path use the same first step.
 
 ## Remove with Undo (usability batch ue, track e1, 2026-11-26)
 "Remove this holding" goes at once (no pop-up): "VTI and its 2 lots removed from Brokerage." with one Undo that brings the holding and its lots back.
+
+## The total once; a failed add; the line under the new row (usability review 2026-11-26, p6-holdings-first-view, p6-holdings-add-errors)
+- The headline says the total ("$969,500 invested"); the tiles add up to it: "What you paid" $738,900 and "Gained so far"
+  $230,600 ("up 31.2%"), then "In stocks". The gain has no sign (its label says "Lost so far" and "down 18.0%" for a loss),
+  so it stays on one line in a tile two across at 390 px with `ui.stat` as it is ("+$230,600" broke after the comma). With
+  nothing paid typed there is no paid or gain tile, and the line under the headline says "what you paid is not typed yet".
+  That line no longer repeats the gain and the share in stocks.
+- Which balance the plan uses: Net worth (and every page after it) counts the account's own balance, never the holdings.
+  When the two are far apart (`differs(a)`, the same bar as the warning), the account's card says "Your plan counts this
+  account at $140,000, its balance on Net worth; these holdings add up to $151,000." with "Change the balance on Net worth ›"
+  (Net worth's `?edit=` form, `back=investments/holdings`); the warning at the top is not drawn again. No one-tap "use the
+  holdings" save: none exists today. A small gap (prices moved since the balance was typed) says nothing.
+- A failed add: the boxes are required, so the form kit says "Choose one first." / "Fill this in first." at each box and
+  "3 boxes need a fix: In which account; Symbol; Shares." over the buttons, the form's heading in view (checked by a walk
+  that waits a second between taps; the reviewer's second tap fell inside the shell's 0.8 s tap guard). What the kit lets
+  through is said at the box too: a symbol of spaces ("Type the symbol, like VTI."), no account ("Pick the account it is
+  in."). With one investment account it is already chosen.
+- After an add or a save the green line sits right under that row (`ui.atRow`), and the row and line are brought into view
+  together; a plain line goes after 5 seconds. A holding whose kind is not known adds "What kind of investment is it? Pick
+  one so Allocation can count it." with one outlined "Pick its kind", which opens its form (More details open). A line
+  whose row a label chip hides is drawn at the top as before. Tests: `tests/um-m4-holdings.test.mjs`.

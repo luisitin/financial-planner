@@ -4,7 +4,7 @@
 // Simple first (opt spec 6.1, done with gap next-60 #8): the form asks five boxes (account, symbol, shares, price, what
 // you paid); the rest wait under "More details (optional)"; the importer is one quiet card drawn by the helper.
 import { firstStep } from "./first.js";
-import { compute, parsePositions, mergePositions, CLASS_OPTIONS, ASSET_CLASSES, holdingLabels, byLabel } from "./compute.js";
+import { compute, differs, gapWarning, parsePositions, mergePositions, CLASS_OPTIONS, ASSET_CLASSES, holdingLabels, byLabel } from "./compute.js";
 import { labelsOf, hasLabel, planLabels, labelChange, labelWords, sameLabel } from "../../balance/net-worth/labels.js";
 import { LABELS_FIELD, labelPicks, readLabels, labelChips } from "../../balance/net-worth/labels-view.js";
 import { costFromLots } from "../tax-lots/compute.js";
@@ -30,6 +30,7 @@ export function labelLine(t, money) {
 export const IMPORT_TITLE = "Import a positions file";
 
 let pending = null;
+let pendingRow = null;      // { id, text }: the green line after an add or a save, drawn right under that row (p6-holdings-add-errors)
 let shownLabel = null;      // the label the list is narrowed to by its chips (gap next-60 #44): this visit's choice, never the plan's
 let pendingAt = null;       // "import": the green line goes inside the importer, which stays open after its save (R17)
 let lastAccountId = null;   // the account the last holding went into: the next add starts there (a second fund landed on the first account)
@@ -71,21 +72,29 @@ export function render(root, ctx) {
   root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, d.hasData ? `${money(d.total)} invested` : "What you hold"),
     ui.h("p", { class: "lede" }, d.hasData
-      ? `${d.items.length} holding${d.items.length === 1 ? "" : "s"} in ${d.byAccount.filter((a) => a.count).length} account${d.byAccount.filter((a) => a.count).length === 1 ? "" : "s"}, ${d.costTotal > 0 ? `${signed(d.gain)} against what you paid` : "cost not entered yet"}; ${fmt.pct(d.stockShare, 0)} in stocks. Allocation, Fees, Dividends and the tax pages all read this list.`
+      // the gain and the share in stocks are the tiles' (p6-holdings-first-view: the page said each twice)
+      ? `${d.items.length} holding${d.items.length === 1 ? "" : "s"} in ${d.byAccount.filter((a) => a.count).length} account${d.byAccount.filter((a) => a.count).length === 1 ? "" : "s"}${d.costTotal > 0 ? "" : "; what you paid is not typed yet"}. Allocation, Fees, Dividends and the tax pages all read this list.`
       : "The funds and stocks in each investment account: symbol, shares, price, what you paid. Type them in or import the positions file your brokerage exports; the app fills in the type for common funds."),
     // no investment account yet: six pages send people here with "Add holdings", and there was nothing to add to
     // (review 2026-11-26, p6-empty-hops: the same first step and words as Allocation, Dividends and Tax lots)
     ...(!accounts.length ? firstStep(ui, plan) : []),
   ));
   const out = ui.h("div");
+  const rowSaid = pendingRow; pendingRow = null;
+  let rowLine = null;   // the li that holds rowSaid's green line, once drawn under its row
   // a removal carries its Undo and stays until the next change (p6-native-confirm); other lines go after 5 seconds
   if (pending && pendingAt !== "import") { const said = pending; pending = null; const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said); out.append(n); if (!said.notice) setTimeout(() => n.remove(), 5000); }
   root.append(out);
-  for (const w of d.warnings) root.append(ui.notice("warn", w));
+  // an account whose holdings and Net worth balance differ says so on its own card (with the way to change it), not here
+  const onCards = d.byAccount.filter(differs).map(gapWarning);
+  for (const w of d.warnings) if (!onCards.includes(w)) root.append(ui.notice("warn", w));
+  // the total is the headline's; the tiles add up to it: what you paid and what it gained (p6-holdings-first-view). The
+  // gain has no sign: its label says up or down, so "$230,600" stays on one line in a tile two across (ui.stat as it is)
   if (d.hasData) root.append(ui.card(null, ui.row(
-    ui.stat("Worth", money(d.total), d.unpriced ? `${d.unpriced} at cost` : "at the prices on file"),
-    ui.stat("Paid", money(d.costTotal), "cost basis"),
-    ui.stat("Gain", signed(d.gain), d.costTotal > 0 ? `${fmt.pct(d.gain / d.costTotal, 1)}` : ""),
+    ...(d.costTotal > 0 ? [
+      ui.stat("What you paid", money(d.costTotal)),
+      ui.stat(d.gain < 0 ? "Lost so far" : "Gained so far", money(Math.abs(d.gain)), `${d.gain < 0 ? "down" : "up"} ${fmt.pct(Math.abs(d.gain) / d.costTotal, 1)}`),
+    ] : []),
     ui.stat("In stocks", fmt.pct(d.stockShare, 0), "of what is classified"),
   )));
 
@@ -101,7 +110,9 @@ export function render(root, ctx) {
     const locked = editing ? costFromLots(editing) : null;
     const fields = locked ? FIELDS.map((fd) => fd.key === "costBasis" ? { ...fd, help: `the total of its ${locked.count} purchases on Tax lots, ${fmt.money(locked.total, cur)}. To change one, remove it on Tax lots and add it again with the right cost` } : fd) : FIELDS;
     const f = ui.form(fields, values, (v) => {
-      if (!v.accountId) return false;
+      // a refusal says what is missing at the box (the kit's required check comes first; these are what it lets through)
+      if (!v.accountId) return ui.fieldError(f.elements.accountId, "Pick the account it is in.");
+      if (!String(v.symbol ?? "").trim()) return ui.fieldError(f.elements.symbol, "Type the symbol, like VTI.");
       // your own labels (gap next-60 #44): written as `labels` only when there are some, taken off when the box is emptied
       const lab = readLabels(v.labelsText, known);
       if (lab.error) { const b = f.elements.labelsText; b.setCustomValidity(lab.error); b.reportValidity(); b.addEventListener("input", () => b.setCustomValidity(""), { once: true }); return false; }
@@ -131,6 +142,7 @@ export function render(root, ctx) {
       if (pays !== (Object.prototype.hasOwnProperty.call(PAYS, editing?.paysEvery ?? "") ? editing.paysEvery : "")) pending += ` Dividends now counts it as paying ${PAYS_WORDS[pays]}.`;
       const relabel = labelChange(editing ? labelsOf(editing) : [], lab.list);
       if (relabel) pending += ` ${labelWords(relabel)}`;
+      pendingRow = { id, text: pending }; pending = null;   // said under its row, which is brought into view
       // the list stays narrowed only when what was saved still shows under that label (else it would vanish from view)
       if (shownLabel && !lab.list.some((l) => sameLabel(l, shownLabel)) && !hasLabel(plan.accounts.find((a) => a.id === clean.accountId), shownLabel)) shownLabel = null;
       editId = null; showId = id;
@@ -168,6 +180,9 @@ export function render(root, ctx) {
   // (a card of its own: the chips' own bottom margin goes, the line keeps its distance)
   if (ownLabels.length) root.append(ui.card(null, labelChips(ui, ownLabels, shownLabel, (l) => { shownLabel = l; redraw(); }, "All holdings", { marginBottom: "0" }),
     shown ? ui.h("p", { class: "small", style: { margin: "10px 0 0" } }, labelLine(shown, money)) : null));
+  // the green line under a row just added or saved; a holding whose kind is not known says so there, with the way to pick it
+  const rowNotice = (h) => h.cls !== "unknown" ? ui.notice("ok", rowSaid.text)
+    : ui.notice("ok", `${rowSaid.text} What kind of investment is it? Pick one so Allocation can count it.`, { action: { label: "Pick its kind", run: () => { editId = h.id; showId = h.id; redraw(); } } });
   // holdings by account; the one being edited opens its form under its row
   let showRow = null, editBox = null;
   for (const a of d.byAccount.filter((x) => x.count)) {
@@ -185,8 +200,17 @@ export function render(root, ctx) {
     };
     const at = mine.findIndex((h) => h.id === editId);
     // the account's own labels as pills on its line, so a holding listed under a label for its account's sake shows why
-    const parts = [ui.h("p", { class: "muted small" }, `${a.typeLabel} · ${money(a.value)} in ${a.count} holding${a.count === 1 ? "" : "s"}${Math.abs(a.gap) > 1 ? ` · Net worth balance ${money(a.balance)}` : ""}`, ...labelsOf((plan.accounts ?? []).find((x) => x.id === a.accountId)).map((l) => ui.h("span", { class: "pill" }, l)))];
-    if (at < 0) parts.push(ui.h("ul", { class: "page-list" }, mine.map(rowOf)));
+    const parts = [ui.h("p", { class: "muted small" }, `${a.typeLabel} · ${money(a.value)} in ${a.count} holding${a.count === 1 ? "" : "s"}`, ...labelsOf((plan.accounts ?? []).find((x) => x.id === a.accountId)).map((l) => ui.h("span", { class: "pill" }, l)))];
+    // the holdings and the balance on Net worth far apart: which one the plan counts, and where to change it (a small gap
+    // is prices moving since the balance was typed, and is not said)
+    if (differs(a)) parts.push(ui.notice("warn", [`Your plan counts this account at ${money(a.balance)}, its balance on Net worth; these holdings add up to ${money(a.value)}. `,
+      ui.h("a", { href: `#/balance/net-worth?edit=${encodeURIComponent(a.accountId)}&back=investments/holdings` }, "Change the balance on Net worth ›")]));
+    if (at < 0) {
+      const rows = mine.map(rowOf);
+      const k = rowSaid ? mine.findIndex((h) => h.id === rowSaid.id) : -1;
+      parts.push(ui.h("ul", { class: "page-list" }, k >= 0 ? ui.atRow(rows, rowNotice(mine[k]), k + 1) : rows));
+      if (k >= 0) rowLine = parts.at(-1).children[k + 1] ?? null;
+    }
     else {
       const editing = { ...plan.holdings.find((x) => x.id === editId) };
       editBox = ui.h("div", { style: { margin: "4px 0 16px" } }, ui.h("h2", {}, `Edit: ${editing.symbol}`), holdingForm(editing), ui.h("p", { style: { marginTop: "12px" } }, removeButton(editing)));
@@ -196,11 +220,15 @@ export function render(root, ctx) {
     root.append(ui.card(a.name, ...parts));
   }
   if (accounts.length) { formCard.append(formHost); root.append(formCard); }
+  // the row's line could not be drawn under it (narrowed away by a label chip): at the top, as before
+  if (rowSaid && !rowLine) { const n = ui.notice("ok", rowSaid.text); out.append(n); setTimeout(() => n.remove(), 5000); }
+  else if (rowLine && !rowLine.querySelector(".notice-action")) setTimeout(() => rowLine.remove(), 5000);
   root.append(importFold(ctx, d));
   // after an add, a save or a Cancel, bring that row back into view; an edit form puts the cursor in its first box
   const firstBox = editBox?.querySelector("input");
   firstBox?.focus({ preventScroll: true });
-  if (showRow && (openedByLink || (firstBox && firstBox.getBoundingClientRect().bottom > window.innerHeight))) showRow.scrollIntoView({ block: "start" });
+  if (showRow && rowLine) ui.reveal?.(ui.spanOf ? ui.spanOf(showRow, rowLine) : showRow, { block: "center" });
+  else if (showRow && (openedByLink || (firstBox && firstBox.getBoundingClientRect().bottom > window.innerHeight))) showRow.scrollIntoView({ block: "start" });
   else if (showRow) { const r = showRow.getBoundingClientRect(); if (r.top < 70 || r.bottom > window.innerHeight) showRow.scrollIntoView({ block: "center" }); }
   openedByLink = false;
   showId = null;
