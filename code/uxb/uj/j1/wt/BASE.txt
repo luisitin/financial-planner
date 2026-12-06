@@ -1,0 +1,6 @@
+worktree: $SP/uxb/uj/j1/wt
+base (a commit on the shared branch): 4151937
+head when packaged: 4151937
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 9 (uncommitted.diff, on top, git apply --index)
+tree: a80a-468a-1ac1-6888-03d6-c537-5cf0-215c-a8b1-e922

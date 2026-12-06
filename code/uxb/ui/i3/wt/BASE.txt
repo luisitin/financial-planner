@@ -1,7 +1,0 @@
-worktree: $SP/uxb/ui/i3/wt
-base (a commit on the shared branch): 6c50a01
-head when packaged: d31a14b
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 3820-4796-5a9d-0b98-1542-4f59-fa0c-afef-aaa4-f2b1
-  d31a14b Backtest opens on one sentence, the picture and three figures (p6-backtest-redesign)

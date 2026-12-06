@@ -1,0 +1,818 @@
+{
+ "counts": {
+  "jobs": 30,
+  "owner": 8,
+  "shared": 10,
+  "notMine": 11,
+  "done": 42
+ },
+ "jobs": [
+  {
+   "key": "j01",
+   "title": "Federal estimate: ask before saying overdue",
+   "pages": [
+    "taxes/federal"
+   ],
+   "findings": [
+    "p9-overdue-on-nothing",
+    "p9-hero-density-everywhere",
+    "p9-federal-empty-folds"
+   ],
+   "severity": 4
+  },
+  {
+   "key": "j02",
+   "title": "Plan summary, Retirement report, Tax report: answer first",
+   "pages": [
+    "reports/plan-summary",
+    "reports/retirement",
+    "reports/tax"
+   ],
+   "findings": [
+    "p12-04",
+    "p12-10",
+    "p12-08",
+    "p12-17"
+   ],
+   "severity": 4
+  },
+  {
+   "key": "j03",
+   "title": "Pensions: say whether a pension is counted once",
+   "pages": [
+    "retirement/pensions"
+   ],
+   "findings": [
+    "p8-pension-double-count",
+    "p8-add-feedback-position"
+   ],
+   "severity": 3
+  },
+  {
+   "key": "j04",
+   "title": "Assumptions: what the plan assumes, in one sentence",
+   "pages": [
+    "system/assumptions"
+   ],
+   "findings": [
+    "p13-assump-banner",
+    "p13-assump-answer",
+    "p13-assump-fold-label",
+    "p13-assump-pct-hint",
+    "p13-assump-help-links"
+   ],
+   "severity": 4
+  },
+  {
+   "key": "j05",
+   "title": "Help, Settings: questions first, no tick for nothing",
+   "pages": [
+    "system/help",
+    "system/settings"
+   ],
+   "findings": [
+    "p13-help-redesign",
+    "p13-help-done-false",
+    "p13-settings-pages-list"
+   ],
+   "severity": 4
+  },
+  {
+   "key": "j06",
+   "title": "Long-term care, Disability, Estate tax: the answer first",
+   "pages": [
+    "insurance/ltc",
+    "insurance/disability",
+    "estate/estate-tax"
+   ],
+   "findings": [
+    "p10-04",
+    "p10-15",
+    "p10-14",
+    "p10-16"
+   ],
+   "severity": 4
+  },
+  {
+   "key": "j07",
+   "title": "Tax lots and harvesting: one list, a shorter page",
+   "pages": [
+    "investments/tax-lots"
+   ],
+   "findings": [
+    "p6-tax-lots-redesign",
+    "p6-hero-walls",
+    "p6-jargon"
+   ],
+   "severity": 4
+  },
+  {
+   "key": "j08",
+   "title": "Capital gains: a save says the new answer",
+   "pages": [
+    "taxes/capital-gains"
+   ],
+   "findings": [
+    "p9-cg-after-add",
+    "p9-hero-density-everywhere",
+    "p9-notice-wording-help"
+   ],
+   "severity": 4
+  },
+  {
+   "key": "j09",
+   "title": "Chance the money lasts and two more: answer before the note",
+   "pages": [
+    "retirement/monte-carlo",
+    "retirement/historical",
+    "retirement/withdrawal-strategy"
+   ],
+   "findings": [
+    "p8-projection-top-notice-above-answer",
+    "p7-historical-notice-above-title",
+    "p8-monte-carlo-bare",
+    "p8-strategy-big-number-trap",
+    "p8-roth-use-this-one-labels",
+    "p8-strategy-rows-crowd-320"
+   ],
+   "severity": 3
+  },
+  {
+   "key": "j10",
+   "title": "What matters most: say what the big figure is",
+   "pages": [
+    "scenarios/sensitivity"
+   ],
+   "findings": [
+    "p12-09",
+    "p12-08",
+    "p12-16"
+   ],
+   "severity": 3
+  },
+  {
+   "key": "j11",
+   "title": "If something happens to us, Export: nothing dead offered",
+   "pages": [
+    "reports/if-something-happens",
+    "reports/export"
+   ],
+   "findings": [
+    "p12-12",
+    "p12-03"
+   ],
+   "severity": 3
+  },
+  {
+   "key": "j12",
+   "title": "Fees, Risk: the avoidable cost first, a short first card",
+   "pages": [
+    "investments/fees",
+    "investments/risk"
+   ],
+   "findings": [
+    "p6-fees-headline",
+    "p6-hero-walls",
+    "p6-jargon"
+   ],
+   "severity": 3
+  },
+  {
+   "key": "j13",
+   "title": "Withdrawal order: the givens in one quiet part",
+   "pages": [
+    "retirement/withdrawal-order"
+   ],
+   "findings": [
+    "p8-withdrawal-order-three-notices"
+   ],
+   "severity": 3
+  },
+  {
+   "key": "j14",
+   "title": "Estimated payments: the payment first",
+   "pages": [
+    "taxes/estimated"
+   ],
+   "findings": [
+    "p9-estimated-hero",
+    "p9-hero-density-everywhere",
+    "p9-record-shape"
+   ],
+   "severity": 3
+  },
+  {
+   "key": "j15",
+   "title": "Goals: one sentence first, shorter rows",
+   "pages": [
+    "goals/goals"
+   ],
+   "findings": [
+    "p5-goals-no-answer",
+    "p5-goals-row-dense",
+    "p5-tiles-orphans"
+   ],
+   "severity": 3
+  },
+  {
+   "key": "j16",
+   "title": "Policies and two more: what is missing, in words",
+   "pages": [
+    "insurance/policies",
+    "insurance/property",
+    "insurance/cash-value"
+   ],
+   "findings": [
+    "p10-07",
+    "p10-08",
+    "p10-09",
+    "p10-05",
+    "p10-11",
+    "p10-15",
+    "p10-16"
+   ],
+   "severity": 3
+  },
+  {
+   "key": "j17",
+   "title": "Allocation, Stocks by age: your mix against the target",
+   "pages": [
+    "investments/allocation",
+    "investments/glide-path"
+   ],
+   "findings": [
+    "p6-allocation-words",
+    "p6-hero-walls",
+    "p6-jargon",
+    "p6-glide-chart",
+    "p6-glide-link-target"
+   ],
+   "severity": 3
+  },
+  {
+   "key": "j18",
+   "title": "Holdings: the total once, an add that says what is missing",
+   "pages": [
+    "investments/holdings"
+   ],
+   "findings": [
+    "p6-holdings-first-view",
+    "p6-holdings-add-errors"
+   ],
+   "severity": 3
+  },
+  {
+   "key": "j19",
+   "title": "Gifting, Digital assets, Expected inheritance: form first",
+   "pages": [
+    "estate/gifting",
+    "estate/digital",
+    "estate/inheritance"
+   ],
+   "findings": [
+    "p10-05",
+    "p10-10",
+    "p10-15"
+   ],
+   "severity": 3
+  },
+  {
+   "key": "j20",
+   "title": "How long to plan for, Healthcare before 65: answer first",
+   "pages": [
+    "retirement/longevity",
+    "retirement/healthcare"
+   ],
+   "findings": [
+    "p7-longevity-jargon-length",
+    "p7-healthcare-intro",
+    "p7-hero-longtext"
+   ],
+   "severity": 3
+  },
+  {
+   "key": "j21",
+   "title": "Tax, year by year, Bracket explorer: a plain first card",
+   "pages": [
+    "taxes/projection",
+    "taxes/brackets"
+   ],
+   "findings": [
+    "p9-projection-dev-notice",
+    "p9-hero-density-everywhere",
+    "p9-projection-rows",
+    "p9-brackets-length"
+   ],
+   "severity": 3
+  },
+  {
+   "key": "j22",
+   "title": "Categorize, Ledger: one filled button, one sentence",
+   "pages": [
+    "transactions/categorize",
+    "transactions/ledger"
+   ],
+   "findings": [
+    "p11-categorize-filled-ok",
+    "p11-ledger-tiles",
+    "p11-cents-mixed"
+   ],
+   "severity": 3
+  },
+  {
+   "key": "j23",
+   "title": "Scenario compare, Advisor's plan: a short start",
+   "pages": [
+    "scenarios/compare",
+    "scenarios/advisor-plan"
+   ],
+   "findings": [
+    "p12-06",
+    "p12-11",
+    "p12-08",
+    "p12-14",
+    "p12-19"
+   ],
+   "severity": 3
+  },
+  {
+   "key": "j24",
+   "title": "Job offer compare: three boxes, then the rest",
+   "pages": [
+    "career/offer-compare"
+   ],
+   "findings": [
+    "p5-offer-first-view",
+    "p5-hero-long"
+   ],
+   "severity": 3
+  },
+  {
+   "key": "j25",
+   "title": "Human capital, Salary and raises: an answer sentence",
+   "pages": [
+    "career/human-capital",
+    "career/salary"
+   ],
+   "findings": [
+    "p5-human-capital-jargon",
+    "p5-hero-long",
+    "p5-career-pages-answer",
+    "p5-tiles-orphans"
+   ],
+   "severity": 3
+  },
+  {
+   "key": "j26",
+   "title": "Social Security: a short first card",
+   "pages": [
+    "retirement/social-security"
+   ],
+   "findings": [
+    "p8-ss-editor-first-view",
+    "p8-empty-wordy-hero"
+   ],
+   "severity": 3
+  },
+  {
+   "key": "j27",
+   "title": "HSA and FSA: a choice first, Save in sight",
+   "pages": [
+    "taxes/hsa-fsa"
+   ],
+   "findings": [
+    "p9-hsa-form-first",
+    "p9-hsa-save-form"
+   ],
+   "severity": 3
+  },
+  {
+   "key": "j28",
+   "title": "Estate documents, Beneficiary audit, Legacy goals: labels",
+   "pages": [
+    "estate/documents",
+    "estate/beneficiaries",
+    "estate/legacy"
+   ],
+   "findings": [
+    "p10-12",
+    "p10-11",
+    "p10-05",
+    "p10-16"
+   ],
+   "severity": 3
+  },
+  {
+   "key": "j29",
+   "title": "Check a statement, Statement reader: shorter, fits 320",
+   "pages": [
+    "transactions/reconcile",
+    "transactions/statements"
+   ],
+   "findings": [
+    "p11-reconcile-form",
+    "p11-statements-nohelper"
+   ],
+   "severity": 3
+  },
+  {
+   "key": "j30",
+   "title": "Asset location, Dividends: plain tax words, names kept",
+   "pages": [
+    "investments/asset-location",
+    "investments/dividends"
+   ],
+   "findings": [
+    "p6-jargon",
+    "p6-us-lowercase"
+   ],
+   "severity": 3
+  }
+ ],
+ "owner": [
+  {
+   "findings": [
+    "p6-page-titles",
+    "p7-titles-two-names",
+    "p9-nav-titles",
+    "p10-06",
+    "p12-07",
+    "p7-fire-term",
+    "p5-human-capital-jargon",
+    "p7-healthcare-intro",
+    "p12-06",
+    "p10-09"
+   ],
+   "what": "Renaming pages in the menu and top bar (module.js title): the investment, retirement, tax, insurance, estate and scenario names the review lists, among them Human capital, Cash-value model, Scenario compare ('Compare what-ifs'), Healthcare before 65 ('Before Medicare') and the page the review calls FIRE. Severity 2 findings p5-title-vs-hero, p8-hero-title-repeats, p11-titles-mismatch and p13-methods-title ask the same.",
+   "why": "A page's name in the menu or top bar is the owner's to change. The jobs fix the rest of those pages and leave the names; the proposed names are in each finding."
+  },
+  {
+   "findings": [
+    "p10-17",
+    "p5-form-first-empty"
+   ],
+   "what": "Folding the add form of an empty list (Policies, Health, Term or permanent, Expected inheritance, Digital assets, Equity compensation) behind a button.",
+   "why": "It changes a rule of AGENTS.md and docs/OPTIONAL.md R20, 'an empty list keeps the form open at its first five boxes (owner, 2026-09-15)'; Owner chose: A, '2026-09-15 Net worth, round 4' F3. The jobs shorten those forms to their first boxes; Equity compensation already opens at three."
+  },
+  {
+   "findings": [
+    "p11-file-word"
+   ],
+   "what": "Replacing 'file' / 'filed' on Categorize and Ledger, and the name 'Sort transactions'.",
+   "why": "Owner chose: A, '2026-09-16 Pass 3, round 3', fixed the confirmation 'Kroger Dayton filed under Groceries (2 transactions).'; the new name is a rename."
+  },
+  {
+   "findings": [
+    "p11-two-sorters"
+   ],
+   "what": "Merging the helper's sorter (Categorizer) into Categorize.",
+   "why": "It removes a page a person can open today. Its two filled buttons are closed by design log 'A chosen chip is a tint, not a second filled button' (2026-11-26)."
+  },
+  {
+   "findings": [
+    "p13-settings-order"
+   ],
+   "what": "Reordering Settings and moving 'How much to show' (also severity 2 p13-pages-fold, p13-how-much-show).",
+   "why": "Owner chose: A, '2026-09-15 Settings, round 6 (phone)' F2 (Plan basics, Pages, Your data, then the folded connection parts) and F1; docs/OPTIONAL.md R9 row 10."
+  },
+  {
+   "findings": [
+    "p13-dev-pages-reachable"
+   ],
+   "what": "Sending a person who lands on Docs or Diagnostics by address back to Help.",
+   "why": "It removes something reachable today and needs core/app.js; the household's view already never lists them (2026-11-06), and the owner chose the Docs picker with 'For you' first (2026-09-15 Docs, round 7)."
+  },
+  {
+   "findings": [
+    "p8-ss-editor-first-view"
+   ],
+   "what": "Only the part that asks to shut every person's fold on Social Security.",
+   "why": "Owner chose: A, '2026-09-16 Pass 4 round 1 (retirement pages)' F4 (one fold per person, the first open). The rest is job j26."
+  },
+  {
+   "findings": [
+    "p13-assump-banner"
+   ],
+   "what": "Only the part that asks to remove Assumptions' review notice and mark the numbers reviewed when the fold opens.",
+   "why": "Owner chose: A, '2026-09-15 Assumptions, round 17 (phone)' F2 (review status as a notice; saving is reviewing). The rest is job j04."
+  }
+ ],
+ "shared": [
+  {
+   "findings": [
+    "p9-hero-density-everywhere",
+    "p6-hero-walls",
+    "p10-05",
+    "p5-hero-long"
+   ],
+   "what": "One rule and helper for a page's first card: a headline that is the answer, one sentence of about 25 words, a warning in development when it runs over (severity 2 p7-hero-longtext and p10-16 ask the same).",
+   "why": "Needs core/ui and a kit-wide rule, far more than three pages. The page halves are in jobs j01, j07, j08, j12, j14, j16, j17, j19, j21, j24, j25, j28."
+  },
+  {
+   "findings": [
+    "p6-jargon"
+   ],
+   "what": "A tap-to-explain helper: a word that opens its Glossary lesson.",
+   "why": "Needs core/ui. Jobs j07, j12, j17, j30 put plain words on their pages; investments/limits and investments/performance wait for the helper."
+  },
+  {
+   "findings": [
+    "p10-15"
+   ],
+   "what": "A check that fails when a usable page has no filled button in its first 844 px.",
+   "why": "Needs qa/. Jobs j06, j16, j19 give their pages the button; insurance/term-vs-permanent is left."
+  },
+  {
+   "findings": [
+    "p10-11"
+   ],
+   "what": "links() in core/ui/more.js asking for a question on every 'More on this' row.",
+   "why": "Needs core/ui/more.js. Jobs j16, j23, j25, j28 write question rows; insurance/term-vs-permanent is left."
+  },
+  {
+   "findings": [
+    "p12-04"
+   ],
+   "what": "The report kit's own first row (the filled 'Print or save as PDF') and the same treatment for Statements and The year in review.",
+   "why": "modules/reports/report-kit.js is read by fourteen pages. Job j02 moves the row inside its three views without touching the kit."
+  },
+  {
+   "findings": [
+    "p12-08"
+   ],
+   "what": "One block for 'this page cannot answer yet' on every gated page of Scenarios and Reports, with one verb button and no second 'Set up my plan' card.",
+   "why": "More than three pages, and the second card is the shell's. Jobs j02, j10, j23 use modules/retirement/needs.js on theirs."
+  },
+  {
+   "findings": [
+    "p9-cg-after-add"
+   ],
+   "what": "Where the screen rests after a save on a long page: at the answer or the new row.",
+   "why": "Needs core/place.js, which already brings a changed row up when the page got shorter (design log 'After Add or Remove, the changed row, never a blank screen'). Job j08 does the page's half."
+  },
+  {
+   "findings": [
+    "p11-import-empty-roundtrip"
+   ],
+   "what": "A short 'add the account' form usable in place on Import, Ledger, Statement reader and Check a statement.",
+   "why": "A kit piece for more than three pages; today's hand-off to Net worth and back follows the settled one-form pattern."
+  },
+  {
+   "findings": [
+    "p11-assistant-down"
+   ],
+   "what": "The words read when the helper does not answer ('On your computer, open Ollama and leave it running, then try again.').",
+   "why": "They live in modules/ai/health.js, read by more than three pages; the household's view lists the helper's pages only while it answers."
+  },
+  {
+   "findings": [
+    "p6-glide-chart"
+   ],
+   "what": "A labelled dot ('You: 90%') drawn inside a line chart.",
+   "why": "Needs modules/retirement/charts.js, shared by many pages. Job j17 fixes colour, words and legend without it."
+  }
+ ],
+ "notes": "All 120 findings of severity 3 or 4 have a status. A finding that names several pages can sit in more than one list: its page part in each page's job, its kit-wide, owner's or other-builder's part under shared, owner or notMine, with the part named. Not in the 30 jobs, next in line: Retirement contributions (p7-contributions-ask: say what the plan has before the three-way question; a guide step with a 977-line view; folding the form for retired people runs into R20, the owner's); Glossary (p11-glossary-first-view); Backups and Change log (p13-sandbox-words, with severity 2 p13-backups-empty-next; Backups is also in the landing batch); House down payment (the goals/house part of p5-hero-long, with p5-gray-figure). Roth conversions' row labels stay as the landing batch left them; severity 2 p13-data-line on Settings waits for the landing batch. Between jobs: j01 imports ASK and its condition from taxes/estimated, which j14 edits and keeps; j02 quotes Bracket explorer's next-dollar words, which j21 keeps; j21 points to 'Work out tax at the real rates', which j13 keeps; j04 and j05 start after the landing batch (where the plan is kept). Shared files no job changes: modules/reports/report-kit.js (fourteen pages), modules/retirement/needs.js, modules/retirement/charts.js, modules/ai/health.js. modules/retirement/ss-notice.js is j09's, additions only (retirement/projection's test pins its words). modules/investments/holdings/first.js is in j18's folder and read by j07, j12, j17, j30. Reviewer checked against the code and found wrong: Fees ('cheaper funds' also drops an advisor's fee), Tax report ('settles at 12%'), Pensions ('counts once' only when person and name or amount match), Assumptions (marking reviewed on opening a fold), Social Security (shutting every fold is the owner's), Tax lots and Withdrawal order (parts already built), and fold titles or statuses the first-view check does not allow. Order: j01 to j05 false or contradictory statements; j06 to j11 answers buried or dead actions offered; j12 to j30 first views that are too long, by reach.",
+ "verify": {
+  "jobs": [
+   {
+    "key": "j01",
+    "ok": false,
+    "problems": [
+     "Outcome 1 says to import both ASK and the asking condition from Estimated payments and to retype neither. Only ASK is exported (modules/taxes/estimated/view.js:12). The condition is an inline `const asking = !rets && !hb && !viaPay && d.hasIncome && d.needsEstimates && !(d.seTax >= 1) && d.withholdingFrom === \"none\" && !plan.taxes?.thisYear?.withheldTyped && !d.paidTyped` inside render() (view.js ~line 103), so j01 cannot import it without editing j14's folder. j14's brief says 'the condition unchanged (job j01 imports it)', which the code does not allow. Fix: j14 adds a pure exported helper, for example `asksWithheld(plan, d)` in taxes/estimated/compute.js, that its own view uses, and j01 starts only after j14 lands. Otherwise j01 must recompute it, and the brief must stop saying 'retype neither'.",
+     "Still true: federal/view.js:68-69 still says '$X of tax is overdue now' over 'you still owe about'."
+    ],
+    "alreadyFixed": []
+   },
+   {
+    "key": "j02",
+    "ok": false,
+    "problems": [
+     "Outcome 4 says every report's gate uses modules/retirement/needs.js with a verb button such as 'Add your birth date'. needs.js only knows the three projection prerequisites (NEEDS people/own/spend), and needKey() matches only projection `missing` strings ('People page', 'Net worth page', 'spend in retirement'). Tax report's gate string is 'what comes in, on the Income page ...' (reports/tax/compute.js:36), and Plan summary's own first gate is 'the people in your household' (plan-summary/compute.js:78). For both, needKey returns null, so needs.js gives no button. Also, needs.js's labels are 'Add the people in your home \u203a' and 'Check the birth dates \u203a', never 'Add your birth date', and it may not be edited. Fix: use needs.js only on Retirement report and on Plan summary's projection gate (pr.missing). Give Tax report one verb button to Income ('Add your income'), and map Plan summary's people gate to NEEDS[0] by hand.",
+     "Still true: reportFrame puts the filled 'Print or save as PDF' first (report-kit.js:68). Plan summary's gate button is a bare 'People' (plan-summary/view.js:36). Tax report's gate button is 'Federal estimate' (tax/view.js:21). The roomWords 'fits in the X% bracket before Y% starts' is in tax/view.js:41."
+    ],
+    "alreadyFixed": []
+   },
+   {
+    "key": "j03",
+    "ok": true,
+    "problems": [
+     "Note only: incomePensions is already exported from modules/retirement/projection/compute.js:101, so the reviewer's fallback 'if the rule is not exported, repeat it' does not apply. The brief should say to import it. Findings still true: pensions/view.js:47 'Add it here too to see the choices.' and :95 '${name} added.'"
+    ],
+    "alreadyFixed": []
+   },
+   {
+    "key": "j04",
+    "ok": true,
+    "problems": [],
+    "alreadyFixed": []
+   },
+   {
+    "key": "j05",
+    "ok": true,
+    "problems": [
+     "Note only: it depends on the landing batch (help and settings words), as the brief says. help/compute.js:19 marks debts done when there are none. settings/view.js:86 counts every page of a topic."
+    ],
+    "alreadyFixed": []
+   },
+   {
+    "key": "j06",
+    "ok": true,
+    "problems": [
+     "Note only: besides Estate tax's 'How the tax is worked out' (estate-tax/view.js:66), these hand-written <details> remain: 'Policy terms' and 'The care to plan for' on Long-term care (ltc/view.js:91,107), and 'Policy terms' on Disability (disability/view.js:78). Outcome 3 ('no fold written by hand remains') covers them; the builder should know there are four."
+    ],
+    "alreadyFixed": []
+   },
+   {
+    "key": "j07",
+    "ok": true,
+    "problems": [],
+    "alreadyFixed": []
+   },
+   {
+    "key": "j08",
+    "ok": true,
+    "problems": [],
+    "alreadyFixed": []
+   },
+   {
+    "key": "j09",
+    "ok": true,
+    "problems": [
+     "Note only: p8-roth-use-this-one-labels has its main evidence on retirement/roth-conversions (landing; not to be touched). Its routes also name retirement/withdrawal-order (j13), which the j13 brief does not mention. ssRow in projection/view.js:630 is not exported, so the row must be rebuilt as an addition in ss-notice.js, which the brief allows."
+    ],
+    "alreadyFixed": []
+   },
+   {
+    "key": "j10",
+    "ok": true,
+    "problems": [],
+    "alreadyFixed": []
+   },
+   {
+    "key": "j11",
+    "ok": true,
+    "problems": [],
+    "alreadyFixed": []
+   },
+   {
+    "key": "j12",
+    "ok": true,
+    "problems": [],
+    "alreadyFixed": []
+   },
+   {
+    "key": "j13",
+    "ok": true,
+    "problems": [],
+    "alreadyFixed": []
+   },
+   {
+    "key": "j14",
+    "ok": false,
+    "problems": [
+     "MUST STAND says 'ASK stays exported, the condition unchanged (job j01 imports it)', but the condition is not exported. It is a local `asking` inside render() in taxes/estimated/view.js. The brief must say whether j14 exports it as a pure helper (preferred, in compute.js, used by its own view) and that j01 starts after j14.",
+     "taxes/estimated/compute.js is imported by taxes/federal/view.js (j01) and reports/tax/compute.js (j02). Outcome 4 (one sum, not even shares per quarter) must stay view-only, or keep every exported field (behind, overdue, nextDue, paid) as it is. Otherwise j01's 'overdue' and the Tax report shift under them."
+    ],
+    "alreadyFixed": []
+   },
+   {
+    "key": "j15",
+    "ok": true,
+    "problems": [],
+    "alreadyFixed": []
+   },
+   {
+    "key": "j16",
+    "ok": true,
+    "problems": [],
+    "alreadyFixed": []
+   },
+   {
+    "key": "j17",
+    "ok": true,
+    "problems": [
+     "Note only: in glide-path/view.js:47 the plan's own path is the default-colour series (var(--accent)). A 'you' mark in the accent colour differs from it only by width. The legend wording must still tell the two apart."
+    ],
+    "alreadyFixed": []
+   },
+   {
+    "key": "j18",
+    "ok": true,
+    "problems": [],
+    "alreadyFixed": []
+   },
+   {
+    "key": "j19",
+    "ok": true,
+    "problems": [],
+    "alreadyFixed": []
+   },
+   {
+    "key": "j20",
+    "ok": true,
+    "problems": [
+     "Note only: outcome 2 'Life expectancy in plain words (the average: half live longer)' is already the tile caption (longevity/view.js:64). The remaining work is the label itself."
+    ],
+    "alreadyFixed": []
+   },
+   {
+    "key": "j21",
+    "ok": true,
+    "problems": [],
+    "alreadyFixed": []
+   },
+   {
+    "key": "j22",
+    "ok": true,
+    "problems": [],
+    "alreadyFixed": []
+   },
+   {
+    "key": "j23",
+    "ok": false,
+    "problems": [
+     "Outcome 3 points to ADVISOR_LEVERS for 'the few figures a report always gives'. ADVISOR_LEVERS (advisor-plan/compute.js:10) is all nine accepted levers (returns x2, inflation, stocksNow, stocksRetired, retireAge, claimAge, spending, extra saving), and the person-level ones repeat per adult (16 boxes). It does not say which few come first. The brief should name the first boxes, for example stock return, inflation, retirement age and spending, or tell the builder to choose at most five under R21 and write the choice in the README.",
+     "Outcome 4: Advisor's plan's gate already uses needsFirst from modules/retirement/needs.js (advisor-plan/view.js:8,46). Only Scenario compare's gate (compare/view.js:115) is left. Say so, so the builder does not redo it."
+    ],
+    "alreadyFixed": []
+   },
+   {
+    "key": "j24",
+    "ok": true,
+    "problems": [
+     "Note only: '+ Add another offer' already exists (offer-compare/view.js:96). The hand-written folds are at :77, :85, :108 and :116."
+    ],
+    "alreadyFixed": []
+   },
+   {
+    "key": "j25",
+    "ok": true,
+    "problems": [],
+    "alreadyFixed": []
+   },
+   {
+    "key": "j26",
+    "ok": true,
+    "problems": [],
+    "alreadyFixed": []
+   },
+   {
+    "key": "j27",
+    "ok": false,
+    "problems": [
+     "Outcome 3, 'After Save the answer leads and the figures fold to a row', goes against docs/OPTIONAL.md R17: 'After a save, the part that was saved stays open and no other part opens or shuts.' The same rule is in the owner's choice F4 that j26 keeps, 'the one just saved stays open'. Folding after a save is a rule change for the owner. Rewrite outcome 3: after Save the answer leads above and the saved part stays open (R17) with its status 'set by you'. Park the fold-after-save part of p9-hsa-save-form (severity 1) under owner."
+    ],
+    "alreadyFixed": []
+   },
+   {
+    "key": "j28",
+    "ok": false,
+    "problems": [
+     "Outcome 3 treats Beneficiary audit's square as a tick box ('checked who is named', 'Mark <account> as checked', 'a tick confirms itself and can be undone'). In the code it is a status icon inside the row button: `!x.primary.length ? \"\u2b1c\" : x.ok ? \"\u2705\" : \"\u26a0\ufe0f\"` (estate/beneficiaries/view.js, the eb-ic span in rowOf). It means 'no one named yet', and tapping the row opens the editor. No 'checked' state exists to tick, save or undo. Rewrite outcome 3: say in words what each mark means (no one named yet / looks right / needs a look), use the app's pill or dot instead of an emoji that carries meaning (as j16 does for Auto, home, umbrella), and give the row button an accessible name ('<account>: no one named yet, add who'). Add no new 'checked' field without a schema note.",
+     "Still true: documents/view.js:53 lists items without personId under 'For the household', and :62 labels rows '${label}: ${personName}'. Legacy and Documents end with bare-name 'More on this' cards (legacy/view.js:205, documents/view.js:115)."
+    ],
+    "alreadyFixed": []
+   },
+   {
+    "key": "j29",
+    "ok": true,
+    "problems": [],
+    "alreadyFixed": []
+   },
+   {
+    "key": "j30",
+    "ok": true,
+    "problems": [],
+    "alreadyFixed": []
+   }
+  ],
+  "overlaps": [
+   "No module folder is in two jobs, and no job plans a landing page or another builder's folder.",
+   "j01 and j14: j01's outcome 1 needs the asking condition, which today lives only inside taxes/estimated/view.js (j14's folder). Run j14 first, exporting a pure helper, then j01; or let j01 own that one addition. Both briefs must say which.",
+   "taxes/estimated/compute.js (j14) is imported by taxes/federal/view.js (j01) and reports/tax/compute.js (j02); its exported fields must not change.",
+   "taxes/projection/compute.js notes and fields (j21) are imported by reports/tax/compute.js (j02) and reports/export/compute.js (j11).",
+   "taxes/federal/compute.js and known.js (j01) are imported by j02, j07, j08, j14, j19, j21, j24, j25, j27 and j30. j01 must stay in view.js.",
+   "investments/holdings/compute.js and first.js (j18) are imported by j07, j12, j17 and j30.",
+   "insurance/policies/compute.js (j16) is imported by j06 (ltc, disability, estate-tax), j08 (capital-gains) and j11 (if-something-happens).",
+   "retirement/social-security/compute.js (j26) is imported by j01, j02, j06, j10, j24, j25 and j27.",
+   "transactions/ledger/compute.js (j22) is imported by j11 (export), j29 (reconcile, statements) and j30 (dividends), and ledger/writer.js by system/settings (j05).",
+   "system/assumptions/compute.js (j04) is imported by retirement/healthcare (j20).",
+   "retirement/monte-carlo, historical and withdrawal-strategy compute (j09) are imported by j02 (reports) and j23 (scenarios/compare). estate/gifting compute and data (j19) are imported by j06 (estate-tax). estate/beneficiaries, digital and documents compute (j28, j19) are imported by j11.",
+   "Shared helpers no job edits but several read: modules/retirement/needs.js (j02, j09, j10, j13, j23), charts.js (j02, j09, j17, j21, j25), careful.js (j09, j23), modules/reports/report-kit.js (j02, j07, j11) and guess-marks.js (j02, j11). modules/retirement/ss-notice.js is j09's, additions only."
+  ],
+  "missingFindings": [
+   "p7-contributions-ask (severity 3, retirement/contributions): named in the plan's notes as 'next in line' but in no list.",
+   "p11-glossary-first-view (severity 3, effort S, ai/glossary): in no list. It is one page, nobody else's folder, and could be a job.",
+   "p13-sandbox-words (severity 3, system/backups and system/audit): in no list. The Backups half is landing; the Change log (system/audit) half is buildable."
+  ],
+  "wronglyParked": [
+   "shared p11-assistant-down: only the words in modules/ai/health.js are shared. The finding's main fix (one line, a filled 'Try again', an outlined way to the plan's own answers, the Ollama step folded) is in the views of ai/assistant, ai/critic and ai/explain. That is three pages, nobody else's folder, small enough for one job that leaves health.js alone.",
+   "shared p10-15 and p10-11 (and owner p10-17's page): insurance/term-vs-permanent is 'left'. Its missing filled button on the first view and its 'More on this' question rows are page-level work in its own view (as j16 and j28 do for theirs), not qa/ or core/ work. It has no job.",
+   "shared p12-04: the 'same treatment for Statements and The year in review' reports pages can be done inside their own views, as j02 does, without report-kit.js. j02 is full at three pages, so they need their own job or an explicit 'later' note.",
+   "owner p8-ss-editor-first-view and p13-assump-banner, and the done entry for p8-projection-top-notice-above-answer: correctly split by part; no change.",
+   "done p8-roth-use-this-one-labels's Roth part: not listed anywhere. Its main evidence is retirement/roth-conversions (landing), so it belongs under done (landing) for that page, with j09 holding only the withdrawal-strategy part."
+  ],
+  "overall": "Thirty jobs, none over three pages, no view.js over 600 lines (the largest is Chance the money lasts at 518), no folder in two jobs, no landing page or other builder's folder planned, and no rename, core/qa/docs edit or first-view-refused title asked for. Seven jobs need their brief changed. j01 and j14: the asking condition both briefs call importable is not exported. j02: needs.js does not cover the Tax report gate or Plan summary's own people gate, and its labels are not 'Add your birth date'. j23: ADVISOR_LEVERS does not say which boxes come first, and Advisor's plan already uses needs.js. j27: folding the figures after Save goes against R17. j28: Beneficiary audit's square is a status icon, not a tick, so 'mark as checked' cannot happen. Coverage: three severity-3 findings are in no list: p7-contributions-ask, p11-glossary-first-view and p13-sandbox-words. Parking: the view half of p11-assistant-down and the insurance/term-vs-permanent parts of p10-15 and p10-11 are buildable without the owner. The owner and done lists held up when checked against the design log and code; the owner items are renames, owner choices, rule changes or removals."
+ }
+}

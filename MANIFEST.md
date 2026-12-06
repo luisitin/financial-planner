@@ -1,6 +1,6 @@
-# Manifest (2026-12-06 13:18 UTC)
+# Manifest (2026-12-06 13:56 UTC)
 
-Shared branch tip when this was made: 4151937; main: 4151937
+Shared branch tip when this was made: 681b44b; main: 681b44b
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
@@ -27,14 +27,21 @@ tree: c9de-c549-4f15-823f-bbc4-d6bd-6275-84c9-fb8a-ca1a
   fa9b6dd A guess the page itself moved in a save is said on that page
   eae7817 The way on leads to the next page of the topic, then back to the plan by name
 
-### code/uxb/ui/i3/wt
-worktree: $SP/uxb/ui/i3/wt
-base (a commit on the shared branch): 6c50a01
-head when packaged: d31a14b
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 3820-4796-5a9d-0b98-1542-4f59-fa0c-afef-aaa4-f2b1
-  d31a14b Backtest opens on one sentence, the picture and three figures (p6-backtest-redesign)
+### code/uxb/uj/j1/wt
+worktree: $SP/uxb/uj/j1/wt
+base (a commit on the shared branch): 4151937
+head when packaged: 4151937
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 9 (uncommitted.diff, on top, git apply --index)
+tree: a80a-468a-1ac1-6888-03d6-c537-5cf0-215c-a8b1-e922
+
+### code/uxb/uj/j2/wt
+worktree: $SP/uxb/uj/j2/wt
+base (a commit on the shared branch): 4151937
+head when packaged: 4151937
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 10 (uncommitted.diff, on top, git apply --index)
+tree: a3b7-a3da-1e44-2550-8025-9dc3-a25e-8601-4fe7-a694
 
 ### code/w1/build-forms
 worktree: $SP/w1/build-forms
@@ -94,8 +101,10 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/ud/d1/wt/commits/0004-One-short-step-name-twin-page-names-told-apart-a-wha.patch
 - code/uxb/ud/d1/wt/commits/0005-Invariance-of-track-ud-d1-against-c4e226f.patch
 - code/uxb/ud/d1/wt/uncommitted.diff
-- code/uxb/ui/i3/wt/BASE.txt
-- code/uxb/ui/i3/wt/commits/0001-Backtest-opens-on-one-sentence-the-picture-and-three.patch
+- code/uxb/uj/j1/wt/BASE.txt
+- code/uxb/uj/j1/wt/uncommitted.diff
+- code/uxb/uj/j2/wt/BASE.txt
+- code/uxb/uj/j2/wt/uncommitted.diff
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
 - code/w1/build-place/BASE.txt
@@ -363,6 +372,8 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/ux/synth/themes/UI-TARGET.md
 - sp/ux/synth/themes/UI-UNDO.md
 - sp/ux/walk-wf.js
+- sp/uxb/claim-any.py
+- sp/uxb/claim-go.sh
 - sp/uxb/claim-ub.py
 - sp/uxb/claim-ue.py
 - sp/uxb/claim-uf.py
@@ -375,6 +386,10 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/mk-ue.py
 - sp/uxb/mk-ue2.py
 - sp/uxb/mk-uf.py
+- sp/uxb/plan/plan.before-check.json
+- sp/uxb/plan/plan.json
+- sp/uxb/plan/plan.md
+- sp/uxb/plan/result.json
 - sp/uxb/prep-uc2.sh
 - sp/uxb/prep-ud2.sh
 - sp/uxb/ua-args.json
@@ -480,6 +495,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ud2/d1/fix.md
 - sp/uxb/ud2/d1/recheck.md
 - sp/uxb/ue-args.json
+- sp/uxb/ue-rebase-check.sh
 - sp/uxb/ue/e1/build.md
 - sp/uxb/ue/e1/critic-guard.md
 - sp/uxb/ue/e1/critic-person.md
@@ -551,6 +567,13 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ui/i3/build.md
 - sp/uxb/ui/i3/check.md
 - sp/uxb/ui/i3/design-log.md
+- sp/uxb/uj-args.json
+- sp/uxb/uj-claim.txt
+- sp/uxb/uj-tracks.json
+- sp/uxb/uj/j1/build.md
+- sp/uxb/uj/j1/design-log.md
+- sp/uxb/uj/j2/build.md
+- sp/uxb/uj/j2/design-log.md
 - sp/uxb/ux-fix-batch-2.js
 - sp/uxb/ux-fix-batch-ua.js
 - sp/uxb/ux-fix-batch-ub.js
@@ -566,9 +589,11 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ux-lean-batch-ug.js
 - sp/uxb/ux-lean-batch-uh.js
 - sp/uxb/ux-lean-batch-ui.js
+- sp/uxb/ux-lean-batch-uj.js
 - sp/uxb/ux-review-lean.js
 - sp/uxb/ux-review-wave-1-wf_9fafe5bd-37b.js
 - sp/uxb/ux-review-wave-2-wf_f8af071d-d08.js
+- sp/uxb/ux-wave.js
 - sp/uxr/r1/backlog.md
 - sp/uxr/r1/digest-lean.md
 - sp/uxr/r1/digest.md

@@ -1,0 +1,905 @@
+{
+ "jobs": [
+  {
+   "key": "j01",
+   "title": "Federal estimate: ask before saying overdue",
+   "pages": [
+    "taxes/federal"
+   ],
+   "findings": [
+    "p9-overdue-on-nothing",
+    "p9-hero-density-everywhere",
+    "p9-federal-empty-folds"
+   ],
+   "severity": 4,
+   "files": "modules/taxes/federal/** plus new tests",
+   "brief": "FINDING p9-overdue-on-nothing, p9-hero-density-everywhere, p9-federal-empty-folds (severity 4; read each in full in $SP/uxr/r1/p9/findings.md and result.json by its id, pictures in $SP/uxr/r1/p9/shots/).\nTODAY: A retired couple who typed no tax withheld and no payments reads the headline '$1,241 of tax is overdue now' over 'You have not entered any tax withheld or any estimated payments yet, so you still owe about $1,839: ...'. For the same plan Estimated payments asks first ('Has any tax been taken out of your income this year?', 'Yes, I'll type it', 'No, none'): the two pages contradict each other (design log 'Ask before saying behind', 2026-11-26, left this headline for later).\nWHAT TO BUILD\n1. While nothing about tax withheld or paid is typed and the plan can see none (the condition Estimated payments asks on: read it, and import its question ASK from modules/taxes/estimated/view.js; retype neither), the headline is that question with its two answers; the words overdue, behind and late appear nowhere.\n2. 'No, none' saves what the sister page saves, with a green line that names the new answer and Undo; only then may the page say overdue. 'Yes, I'll type it' opens the part with 'Federal tax withheld so far', box ready, writing nothing.\n3. Every other state keeps one true written sentence: a refund, money owed after tax was typed, withholding the plan can see, self-employed, a couple, no income yet (one filled 'Show my tax', the Income page as a quiet link, no rows that hold nothing).\n4. Under any headline one idea of about 25 words; the rest in a shut part of core/ui/more.js, with a title and a status the first-view check allows. A test draws both pages for the retired couple and the freelancer of qa/: never one asking while the other accuses.\nREVIEWER'S FIX: an example; a rule in more.js that hides empty parts is core/, not yours: leave the empty rows out in this view.\nMUST STAND: the guide's steps name the answer at the top, the part 'Figures the plan cannot see', the box 'Federal tax withheld so far' and the button 'Save figures': all keep their names, as does 'Show my tax'; saves keep their green line. The test in this module that pins the overdue sentence is yours to rewrite. CHECKER'S CORRECTIONS (an independent check of this brief against the code and the design log; where they differ from the brief above, these win): (1) Outcome 1 says to import both ASK and the asking condition from Estimated payments and to retype neither. Only ASK is exported (modules/taxes/estimated/view.js:12). The condition is an inline `const asking = !rets && !hb && !viaPay && d.hasIncome && d.needsEstimates && !(d.seTax >= 1) && d.withholdingFrom === \"none\" && !plan.taxes?.thisYear?.withheldTyped && !d.paidTyped` inside render() (view.js ~line 103), so j01 cannot import it without editing j14's folder. j14's brief says 'the condition unchanged (job j01 imports it)', which the code does not allow. Fix: j14 adds a pure exported helper, for example `asksWithheld(plan, d)` in taxes/estimated/compute.js, that its own view uses, and j01 starts only after j14 lands. Otherwise j01 must recompute it, and the brief must stop saying 'retype neither'. (2) Still true: federal/view.js:68-69 still says '$X of tax is overdue now' over 'you still owe about'. LEAD'S DECISION: this job starts after Estimated payments (j14) has landed. Import the exported asking helper from modules/taxes/estimated/compute.js and ASK from its view; retype neither. If the helper is not in your worktree, stop and say so in notDone. Stay inside modules/taxes/federal/view.js: compute.js and known.js are imported by ten other pages and must not change. FOR EVERY JOB: other pages import this folder's compute.js and helpers. Never rename, remove or change the meaning of an exported name or field; additions only, each with a test.",
+   "ownerLines": "none found. Earlier rules that stand: 'Ask before saying behind (Estimated payments)' 2026-11-26; '2026-11-12 Simple first' (Owner chose: simple by default, with the detail one quiet tap away.)",
+   "risk": "Reads ASK and the asking condition from taxes/estimated, which job j14 edits and must keep. A stored digest of this page's words is met with a words-back helper."
+  },
+  {
+   "key": "j02",
+   "title": "Plan summary, Retirement report, Tax report: answer first",
+   "pages": [
+    "reports/plan-summary",
+    "reports/retirement",
+    "reports/tax"
+   ],
+   "findings": [
+    "p12-04",
+    "p12-10",
+    "p12-08",
+    "p12-17"
+   ],
+   "severity": 4,
+   "files": "modules/reports/plan-summary/**, modules/reports/retirement/**, modules/reports/tax/** plus new tests",
+   "brief": "FINDING p12-04, p12-10, p12-08, p12-17 (severity 4; read each in full in $SP/uxr/r1/p12/findings.md and result.json by its id, pictures in $SP/uxr/r1/p12/shots/).\nTODAY: Plan summary and Retirement report open with a filled 'Print or save as PDF' and one paragraph of about 70 words ('This plan is for Pat (61) and Lee (59). ... Plan health: 92 out of 100 (strong).'). Tax report tells a retired couple 'Your next dollar of regular income is taxed at 19%; $6,410 more taxable income fits in the 10% bracket before 12% starts.', which reads as a contradiction. A plan with too little offers a button named only 'People'.\nWHAT TO BUILD\n1. Each opens with a one-line headline that is the answer (whether the money lasts and to when; for Tax report the year's tax and what comes back or is owed), true when it lasts, runs out, for one person, a couple, a plan resting on guesses.\n2. Then a short version of three or four lines under 20 words each, from the figures the paragraph holds today; none dropped, the rest reads on in the sheet. Printing stays on the page, working as today, after the answer; one filled button on the first view.\n3. Tax report says why the next dollar costs more than its bracket whenever it does, in the words Bracket explorer uses ('more than the bracket: benefits or gains get pulled along'), and nothing extra when it does not; amounts owed read '-$120,000' or 'owed $120,000', never in brackets; 'Adjusted gross income' in plain words once.\n4. A plan that cannot fill the report says what is missing as a checklist with one verb button ('Add your birth date'), using modules/retirement/needs.js (import, do not edit).\nREVIEWER'S FIX: wrong on Tax report: 'After $6,410 more it settles at 12%' is untrue while more Social Security is still being pulled into tax; give the reason, promise no rate. Its fix through modules/reports/report-kit.js is not yours (fourteen pages read it): move the print row inside your own view, as reports/if-something-happens/view.js does.\nMUST STAND: the guide's rows 'A summary to print' and 'A tax summary to print': printing works from each page and the sheet keeps every section; 'our guess' marks and the foot line stay. CHECKER'S CORRECTIONS (an independent check of this brief against the code and the design log; where they differ from the brief above, these win): (1) Outcome 4 says every report's gate uses modules/retirement/needs.js with a verb button such as 'Add your birth date'. needs.js only knows the three projection prerequisites (NEEDS people/own/spend), and needKey() matches only projection `missing` strings ('People page', 'Net worth page', 'spend in retirement'). Tax report's gate string is 'what comes in, on the Income page ...' (reports/tax/compute.js:36), and Plan summary's own first gate is 'the people in your household' (plan-summary/compute.js:78). For both, needKey returns null, so needs.js gives no button. Also, needs.js's labels are 'Add the people in your home \u203a' and 'Check the birth dates \u203a', never 'Add your birth date', and it may not be edited. Fix: use needs.js only on Retirement report and on Plan summary's projection gate (pr.missing). Give Tax report one verb button to Income ('Add your income'), and map Plan summary's people gate to NEEDS[0] by hand. (2) Still true: reportFrame puts the filled 'Print or save as PDF' first (report-kit.js:68). Plan summary's gate button is a bare 'People' (plan-summary/view.js:36). Tax report's gate button is 'Federal estimate' (tax/view.js:21). The roomWords 'fits in the X% bracket before Y% starts' is in tax/view.js:41. LEAD'S DECISION: do not stretch modules/retirement/needs.js and do not edit it or modules/reports/report-kit.js. Keep each report's own gate condition; write the verb button in the report's own view, naming what to add in plain words (for example 'Add what comes in' leading to the Income page, 'Add who is in the plan' leading to People). FOR EVERY JOB: other pages import this folder's compute.js and helpers. Never rename, remove or change the meaning of an exported name or field; additions only, each with a test.",
+   "ownerLines": "none found. Earlier rules that stand: 'Printing a page (F-035)' 2026-11-26; 'Retirement pages that cannot answer yet: one block, one button, a checklist' 2026-11-26.",
+   "risk": "report-kit.js must not change. The headline must come from the compute the sheet uses, or screen and paper disagree. Quotes Bracket explorer's words, which job j21 keeps."
+  },
+  {
+   "key": "j03",
+   "title": "Pensions: say whether a pension is counted once",
+   "pages": [
+    "retirement/pensions"
+   ],
+   "findings": [
+    "p8-pension-double-count",
+    "p8-add-feedback-position"
+   ],
+   "severity": 3,
+   "files": "modules/retirement/pensions/** plus new tests",
+   "brief": "FINDING p8-pension-double-count, p8-add-feedback-position (severity 3; read each in full in $SP/uxr/r1/p8/findings.md and result.json by its id, pictures in $SP/uxr/r1/p8/shots/).\nTODAY: A couple whose Income page holds a pension reads 'Already counted from the Income page: Sam's pension ($1,500 a month). Add it here too to see the choices.' After adding one the green line is only 'County plan added.' The code counts both unless the new pension has the same person and the same name or a yearly amount within $12 (incomePensions, modules/retirement/projection/compute.js).\nWHAT TO BUILD\n1. The notice offers one tap that fills the form with the Income page pension's person, name and amount, so the one added here is the same pension, counted once; nothing is written until 'Add pension'.\n2. The green line says the truth for this save: counted once (it stands in for the Income page's), or that the plan now counts two pensions, with the yearly sum and what to do; it sits with the new record, title on screen, with Undo.\n3. While an Income-page pension and one typed here for the same person are both counted, an amber line near the answer says so; with none on the Income page, or truly different pensions, nothing extra.\n4. Tests: none on Income, a match by name, by amount, by neither, two people with one each.\nREVIEWER'S FIX: wrong as written: 'The plan still counts this pension once' holds only in the matching case. Changing what the projection counts is not this job; if the rule is not exported, repeat it in this compute.js with a test against incomePensions.\nMUST STAND: design log 'Pensions: people first, four boxes' (2026-11-26); the guide's 'tap Add pension' (name stays); 'Fill this in first.' / 'Type an amount first.'; remove with Undo. CHECKER'S CORRECTIONS (an independent check of this brief against the code and the design log; where they differ from the brief above, these win): (1) Note only: incomePensions is already exported from modules/retirement/projection/compute.js:101, so the reviewer's fallback 'if the rule is not exported, repeat it' does not apply. The brief should say to import it. Findings still true: pensions/view.js:47 'Add it here too to see the choices.' and :95 '${name} added.' LEAD'S DECISION: import incomePensions from modules/retirement/projection/compute.js; do not repeat the rule. FOR EVERY JOB: other pages import this folder's compute.js and helpers. Never rename, remove or change the meaning of an exported name or field; additions only, each with a test.",
+   "ownerLines": "none found. Earlier rules that stand: 'Pensions: people first, four boxes' 2026-11-26; 'A save says the figure back (j2-F44)' 2026-11-26.",
+   "risk": "A wrong sentence here is wrong money (a pension counted twice): test the match rule against retirement/projection's own function, read but not edited."
+  },
+  {
+   "key": "j04",
+   "title": "Assumptions: what the plan assumes, in one sentence",
+   "pages": [
+    "system/assumptions"
+   ],
+   "findings": [
+    "p13-assump-banner",
+    "p13-assump-answer",
+    "p13-assump-fold-label",
+    "p13-assump-pct-hint",
+    "p13-assump-help-links"
+   ],
+   "severity": 4,
+   "files": "modules/system/assumptions/** plus new tests",
+   "brief": "FINDING p13-assump-banner, p13-assump-answer, p13-assump-fold-label, p13-assump-pct-hint, p13-assump-help-links (severity 4; read each in full in $SP/uxr/r1/p13/findings.md and result.json by its id, pictures in $SP/uxr/r1/p13/shots/).\nTODAY: Assumptions opens with an amber 'You have not looked the other numbers over yet. They are under All the numbers; saving with that open marks them as reviewed.', tiles 'Changed from defaults 0 / all defaults' and 'Stocks after inflation 3.9% / bonds 1.0%, cash -1.0%', small print 'Percentages are typed as plain numbers: 7 means 7% a year.' and, under the part, 'Save keeps these two numbers. To look the rest over ... open All the numbers first.'\nWHAT TO BUILD\n1. First, one sentence a person can repeat, from the plan's numbers: what prices and stocks are taken to do each year, and what is left after inflation in words ('cash loses about 1% a year', never '-1.0%'). No tile that is a zero.\n2. The review notice stays in sight (the owner's) as one plain sentence: the other numbers are not looked over yet, with the tap that opens them, or looked over on a date. It no longer explains how saving works.\n3. The button says what it will do, as today ('Save' with the part shut keeps the two numbers and leaves the review date; 'Save and mark as reviewed' with the numbers in view); the green line says which happened. The note under the part and the percent hint go. Opening a part writes nothing.\n4. Inside the part each box has room under its help line; a default reads as the box does ('Default: 3%'); the shut row keeps its count of changed numbers.\nREVIEWER'S FIX: wrong twice: removing the notice is the owner's; 'mark reviewed on opening the fold' breaks 'opening never changes the plan'. 'All the numbers', 'Health costs rise' and 'Where these numbers come from' are pinned by the first-view check: keep all three, do not rename or merge.\nMUST STAND: Owner chose A, '2026-09-15 Assumptions, round 17': F1 one plain line and 'Default: 3%' per field, sources in one fold at the end; F2 review status as a notice, one filled 'Save and mark as reviewed' (saving is reviewing), Reset outlined with Undo, green confirmation. docs/OPTIONAL.md R9 row 10. Links with ?show=<field> still open the box. Counts (240 words, 26 figures) in tests/first-view.known.json only go down. FOR EVERY JOB: other pages import this folder's compute.js and helpers. Never rename, remove or change the meaning of an exported name or field; additions only, each with a test.",
+   "ownerLines": "Owner chose: A, '2026-09-15 Assumptions, round 17 (phone)', F1 and F2 (review status as a notice; saving is reviewing). docs/OPTIONAL.md R9 row 10.",
+   "risk": "Every retirement answer reads these numbers: words and layout only, no default and no save changes."
+  },
+  {
+   "key": "j05",
+   "title": "Help, Settings: questions first, no tick for nothing",
+   "pages": [
+    "system/help",
+    "system/settings"
+   ],
+   "findings": [
+    "p13-help-redesign",
+    "p13-help-done-false",
+    "p13-settings-pages-list"
+   ],
+   "severity": 4,
+   "files": "modules/system/help/**, modules/system/settings/** plus new tests",
+   "brief": "FINDING p13-help-redesign, p13-help-done-false, p13-settings-pages-list (severity 4; read each in full in $SP/uxr/r1/p13/findings.md and result.json by its id, pictures in $SP/uxr/r1/p13/shots/).\nTODAY: Help opens with 'How this app works', a checklist ('Start here: 1 of 7 done' / 'Your plan has the basics'), 'Every page' with a search box and a column of topic cards; 'Questions people ask' is last, about 2,600 px down. On an empty plan 'Each debt's rate and payment' is ticked 'Done.' though no debt exists. Settings says 'System 6 of 6 on' where Help says 'System 4 pages'.\nWHAT TO BUILD\n1. Help's first view: one short sentence, the search box and 'Questions people ask'; one tap opens an answer in place.\n2. The topics and their pages stay one quiet tap away in a shut part of core/ui/more.js, with a title and a status the first-view check allows; search still finds every page.\n3. The first steps come after the questions and count truthfully: a step with nothing to do (no debts) is neither ticked nor counted and says so ('No debts to fill in'); all done takes one line.\n4. Settings counts and lists per topic the pages this phone can show plus any the person switched off (so one can be switched back on): Help's number. No PC or helper wording is added.\nREVIEWER'S FIX: an example; its fold titles and statuses are not yours to choose; greying pages with 'needs the PC' goes against the owner's line; icons for Backups and Change log are those pages' module.js.\nMUST STAND: 'Do not undo: the household's view never shows build progress, soon pages, or PC / AI helper / sync wording' (2026-11-06). Owner chose A, '2026-09-15 Settings, round 6': one fold per topic ('8 of 8 on'), pills only when a page was switched, the order Plan basics, Pages, Your data, then the folded connection parts; green 'Saved.'. The words about where the plan is kept belong to a landing batch (not in 807bfb9): build on a commit that has them, reword nothing. Help's 310 words in tests/first-view.known.json only go down. CHECKER'S CORRECTIONS (an independent check of this brief against the code and the design log; where they differ from the brief above, these win): (1) Note only: it depends on the landing batch (help and settings words), as the brief says. help/compute.js:19 marks debts done when there are none. settings/view.js:86 counts every page of a topic. FOR EVERY JOB: other pages import this folder's compute.js and helpers. Never rename, remove or change the meaning of an exported name or field; additions only, each with a test.",
+   "ownerLines": "Owner chose: A, '2026-09-15 Settings, round 6 (phone)', F1, F2, F4. '2026-11-06 The household's view (user view) is the default' (Do not undo line).",
+   "risk": "Both pages are also edited by the landing batch (where the plan is kept): start after it lands. Check who else imports the step list in help/compute.js before changing what done means."
+  },
+  {
+   "key": "j06",
+   "title": "Long-term care, Disability, Estate tax: the answer first",
+   "pages": [
+    "insurance/ltc",
+    "insurance/disability",
+    "estate/estate-tax"
+   ],
+   "findings": [
+    "p10-04",
+    "p10-15",
+    "p10-14",
+    "p10-16"
+   ],
+   "severity": 4,
+   "files": "modules/insurance/ltc/**, modules/insurance/disability/**, modules/estate/estate-tax/** plus new tests",
+   "brief": "FINDING p10-04, p10-15, p10-14, p10-16 (severity 4; read each in full in $SP/uxr/r1/p10/findings.md and result.json by its id, pictures in $SP/uxr/r1/p10/shots/).\nTODAY: Long-term care opens with 'Care in later life', statistics ('7 in 10 ...') and the table 'What care costs'; 'Your plan can pay for it and still last.' comes about 1,700 px down. Disability starts with loose grey text and a card per earner. Estate tax starts with a legal paragraph, tiles 'Your estate today' and 'Room under the exemption $29,712,900', its answer 'Federal estate tax is very unlikely to touch this estate.' in small grey text. No filled button on any first screen.\nWHAT TO BUILD\n1. Each opens as Life insurance needs does (modules/insurance/life-needs/view.js is the model): a headline that is the household's verdict, one sentence with the two figures behind it, one filled button for the next useful step.\n2. True in every state the code reaches: one adult, a couple (a line each), can pay and cannot, a policy on file and none, too little in the plan (what to add first; no verdict, no zeros), and for Long-term care while the answer is still being worked out.\n3. Statistics, cost tables, the law and the working go below the answer in shut parts of core/ui/more.js, with titles and statuses the first-view check allows; no fold written by hand remains (Estate tax's 'How the tax is worked out').\n4. Estate tax's tiles say what a person can use ('Tax starts at $30,000,000', what would be owed today).\nREVIEWER'S FIX: an example; every proposed headline must be what compute.js works out ('could pay for 3 years of care' included). A hero helper, ui.stat's label height and a qa check are core/ and qa/: not yours.\nMUST STAND: saves with their green line, removes with Undo, the 'More on this' rows; design log 'Folds written by hand, drawn by the helper' (2026-11-26). Counts (310, 420 and 210 words) in tests/first-view.known.json only go down. CHECKER'S CORRECTIONS (an independent check of this brief against the code and the design log; where they differ from the brief above, these win): (1) Note only: besides Estate tax's 'How the tax is worked out' (estate-tax/view.js:66), these hand-written <details> remain: 'Policy terms' and 'The care to plan for' on Long-term care (ltc/view.js:91,107), and 'Policy terms' on Disability (disability/view.js:78). Outcome 3 ('no fold written by hand remains') covers them; the builder should know there are four. FOR EVERY JOB: other pages import this folder's compute.js and helpers. Never rename, remove or change the meaning of an exported name or field; additions only, each with a test.",
+   "ownerLines": "none found. Earlier rules that stand: 'Folds written by hand, drawn by the helper' 2026-11-26; 'Life insurance: two people short answer in two lines (j2-F29)' 2026-11-26.",
+   "risk": "Long-term care works its answer out remotely: the headline needs a waiting and a failed state. A verdict moved up is read as advice: it must be the code's own."
+  },
+  {
+   "key": "j07",
+   "title": "Tax lots and harvesting: one list, a shorter page",
+   "pages": [
+    "investments/tax-lots"
+   ],
+   "findings": [
+    "p6-tax-lots-redesign",
+    "p6-hero-walls",
+    "p6-jargon"
+   ],
+   "severity": 4,
+   "files": "modules/investments/tax-lots/** plus new tests",
+   "brief": "FINDING p6-tax-lots-redesign, p6-hero-walls, p6-jargon (severity 4; read each in full in $SP/uxr/r1/p6/findings.md and result.json by its id, pictures in $SP/uxr/r1/p6/shots/).\nTODAY: About 4,000 px and 666 words for a full plan: a long paragraph with '(this is called tax-loss harvesting)', a notice on funds 'not split into lots' with a filled 'Add the lots for BND', six lines on the wash-sale rule, two lists showing the same funds ('Worth selling at a loss', 'If you need cash, sell these first') with pills 'long' / 'short', then a card for every holding, retirement accounts included, each with '+ Add a lot'.\nWHAT TO BUILD\n1. First view: the headline the page already works out, one sentence of about 25 words, one filled button; true for losses to use, none, only gains, no lots typed, no taxable account, nothing invested.\n2. One list first, the purchases worth selling at a loss, saying how long each was held in words ('held over a year'); the order to sell in for cash is one tap away and repeats no rows.\n3. The 30-day rule: one line where a sale is suggested, in full one tap away, amber only when a purchase in the plan would trip it.\n4. Lots are typed only where they matter for tax: taxable holdings keep their cards and '+ Add a lot'; retirement holdings are one quiet group that says why they need none. Plain words at first use (a lot; cost basis as 'what you paid'); a tie and a single lot read right.\nREVIEWER'S FIX: partly out of date: the headline 'Selling at a loss could cut your tax by about $X' and Undo on 'Remove this lot' exist already. Its fold names are not yours: each is a shut part of core/ui/more.js, with a title and a status the first-view check allows, five parts at most with today's three.\nMUST STAND: saves with green lines, 'Remove this lot' with Undo; what the page prints still prints (modules/reports/report-kit.js is not edited); modules/investments/holdings/first.js read only. FOR EVERY JOB: other pages import this folder's compute.js and helpers. Never rename, remove or change the meaning of an exported name or field; additions only, each with a test.",
+   "ownerLines": "none found. Earlier rules that stand: 'Investment pages: the first step by what is missing' 2026-11-26; 'Information is quiet' 2026-11-26.",
+   "risk": "Both lists come from one compute: dropping the repeat must not drop a row that is only in the second. The wash-sale condition stays the code's."
+  },
+  {
+   "key": "j08",
+   "title": "Capital gains: a save says the new answer",
+   "pages": [
+    "taxes/capital-gains"
+   ],
+   "findings": [
+    "p9-cg-after-add",
+    "p9-hero-density-everywhere",
+    "p9-notice-wording-help"
+   ],
+   "severity": 4,
+   "files": "modules/taxes/capital-gains/** plus new tests",
+   "brief": "FINDING p9-cg-after-add, p9-hero-density-everywhere, p9-notice-wording-help (severity 4; read each in full in $SP/uxr/r1/p9/findings.md and result.json by its id, pictures in $SP/uxr/r1/p9/shots/).\nTODAY: After 'Add sale' the green line says only 'Sale added.' (or 'Sale saved.'), the screen rests near the form and 'How the rates work', and the changed headline 'Your sales add about $1,560 of tax in 2026' is out of sight above. The first card runs to 45 words plus 40 in grey; hints say 'Schedule D' and '3.8% surtax'.\nWHAT TO BUILD\n1. A save names the new answer in its green line (docs/OPTIONAL.md R7): the sale and what the year's sales now add in tax, or that they add none, with Undo; for a gain, a loss, a loss carried over, several sales, the first added and the last removed.\n2. After the save the new row and its line are in sight and the answer within reach: the shell brings a changed row under the top bar (design log 'After Add or Remove, the changed row, never a blank screen', 2026-11-26); give it the row, do not edit core/.\n3. The first card is the headline and one idea of about 25 words; how the rates work waits in a shut part of core/ui/more.js, with a title and a status the first-view check allows.\n4. Plain words at first use: 'Schedule D, the form that lists sales'; 'an extra 3.8% tax on investment income'.\nREVIEWER'S FIX: its scroll fix is core/place.js: not yours. HSA and FSA is another job; Withholding check is done.\nMUST STAND: design log 'Capital gains before any sale' (2026-11-26): the page with no sale and its part 'Try a sale first' stay; button names; remove with Undo. The line's tax is worked from the plan as saved. Counts (300 words, 19 figures, 4 boxes; 260 empty) in tests/first-view.known.json only go down. FOR EVERY JOB: other pages import this folder's compute.js and helpers. Never rename, remove or change the meaning of an exported name or field; additions only, each with a test.",
+   "ownerLines": "none found. Earlier rules that stand: 'Capital gains before any sale' 2026-11-26; 'A save says the figure back (j2-F44)' 2026-11-26; 'A save's line is said once' 2026-11-26.",
+   "risk": "The tax in the green line must equal the headline after the redraw. Stored digests are met with a words-back helper."
+  },
+  {
+   "key": "j09",
+   "title": "Chance the money lasts and two more: answer before the note",
+   "pages": [
+    "retirement/monte-carlo",
+    "retirement/historical",
+    "retirement/withdrawal-strategy"
+   ],
+   "findings": [
+    "p8-projection-top-notice-above-answer",
+    "p7-historical-notice-above-title",
+    "p8-monte-carlo-bare",
+    "p8-strategy-big-number-trap",
+    "p8-roth-use-this-one-labels",
+    "p8-strategy-rows-crowd-320"
+   ],
+   "severity": 3,
+   "files": "modules/retirement/monte-carlo/**, modules/retirement/historical/**, modules/retirement/withdrawal-strategy/**, modules/retirement/ss-notice.js (additions only) plus new tests",
+   "brief": "FINDING p8-projection-top-notice-above-answer, p7-historical-notice-above-title, p8-monte-carlo-bare, p8-strategy-big-number-trap, p8-roth-use-this-one-labels, p8-strategy-rows-crowd-320 (severity 3; read each in full in $SP/uxr/r1/p7/findings.md and $SP/uxr/r1/p8/findings.md, and the result.json beside each, by its id, pictures in $SP/uxr/r1/p7/shots/ and $SP/uxr/r1/p8/shots/).\nTODAY: With one Social Security figure missing, the three pages open with a card above the title: 'Sam's Social Security is not counted yet, so this page looks worse than it is. ...' with a filled 'Add Social Security' and 'Sam won't get Social Security', while the answer below reads '70 of 70' or '100 of 100 ... Strong'. How much to take out says 'You could spend up to about $6,500 a month' and rows of '$7,410 a month' to a couple that plans $2,780.\nWHAT TO BUILD\n1. On all three the title and answer come first; the missing figure is one row under the answer, as Will the money last? draws it (ssRow in modules/retirement/projection/view.js is the model: '... is not counted yet.', 'Add it', a quiet 'Sam won't get it', saved with Undo). One filled button in every state.\n2. The row is amber and says 'looks worse' only when the answer could get better; when it is already the best it can be, a calm line. One missing, both, a single person: names read right.\n3. Chance the money lasts: under '100 of 100' a sentence that it is a good sign, not a promise; statuses on its shut parts plain to a layperson within what the first-view check allows (today '9 in 10', 'with a spreadsheet').\n4. How much to take out: the plan's own monthly figure first; a larger 'could spend' figure says in the same breath that it is the most the money could bear, not a target. At 320 px a row reads name, amount, words; 'yours' stays on the name's line.\nREVIEWER'S FIX: its part titles are not allowed: 'How the pretend futures end', 'How this is done' and 'Never run the savings down' are pinned and stay. It saw no green line after 'Use this one': check; it must confirm and offer the way back.\nMUST STAND: Owner chose A, '2026-09-16 Pass 4 round 1 (retirement pages)': F1 the chart stays on If history repeated's first view; F3 'Use this one' on its own line, 'lasts to the end (95)'. The guide's first line 'This year, take about $X from savings.' stays first of the answer. modules/retirement/ss-notice.js: add, change nothing (retirement/projection's test reads 'so this page looks worse than it is' from ssNotice). retirement/projection and roth-conversions are not edited. Counts (How much to take out 310 words, 13 figures) in tests/first-view.known.json only go down. CHECKER'S CORRECTIONS (an independent check of this brief against the code and the design log; where they differ from the brief above, these win): (1) Note only: p8-roth-use-this-one-labels has its main evidence on retirement/roth-conversions (landing; not to be touched). Its routes also name retirement/withdrawal-order (j13), which the j13 brief does not mention. ssRow in projection/view.js:630 is not exported, so the row must be rebuilt as an addition in ss-notice.js, which the brief allows. FOR EVERY JOB: other pages import this folder's compute.js and helpers. Never rename, remove or change the meaning of an exported name or field; additions only, each with a test.",
+   "ownerLines": "Owner chose: A, '2026-09-16 Pass 4 round 1 (retirement pages)', F1 (phone-size chart on the first view) and F3 (How much to take out: 'lasts to the end (95)', buttons on their own line).",
+   "risk": "ss-notice.js is read by four pages and pinned by retirement/projection's test: additions only. Two pages work slowly: the row must not jump when the answer arrives."
+  },
+  {
+   "key": "j10",
+   "title": "What matters most: say what the big figure is",
+   "pages": [
+    "scenarios/sensitivity"
+   ],
+   "findings": [
+    "p12-09",
+    "p12-08",
+    "p12-16"
+   ],
+   "severity": 3,
+   "files": "modules/scenarios/sensitivity/** plus new tests",
+   "brief": "FINDING p12-09, p12-08, p12-16 (severity 3; read each in full in $SP/uxr/r1/p12/findings.md and result.json by its id, pictures in $SP/uxr/r1/p12/shots/).\nTODAY: Under 'When Social Security starts moves your plan the most' the page says 'As it stands the plan can pay for about $6,220 a month of spending, after inflation, against the $2,550 it plans.', read as leave to spend more than twice as much. Bars are amber on one side and green on the other though the colours only mean lower and higher. With too little in the plan: its own list and a button named 'Will the money last?'.\nWHAT TO BUILD\n1. The big figure says what it is wherever it appears: the most the plan could spend a month and still last, the planned figure beside it as the person's own, and that the most is not a target; true when it is above the plan, equal, or below (then a warning, said as one).\n2. The headline still names what moves the answer most; true on a tie (name both) and when nothing moves it.\n3. Bars carry no good-or-bad colour: a neutral shade and the accent, with 'less' and 'more' and the figures at the ends ('at 62: $5,210', 'at 70: $6,530'); a one-sided bar still reads.\n4. A plan that cannot answer shows a checklist and one verb button, using modules/retirement/needs.js (import, do not edit).\nREVIEWER'S FIX: an example; Goal seek, named in p12-09, is not this job.\nMUST STAND: the ways on 'How far each change could go \u203a' / 'What it would take \u203a' and 'Check the figures we use \u203a'; the page saves nothing. Name the figure as Will the money last? names it. Counts (180 words, 19 figures) in tests/first-view.known.json only go down. FOR EVERY JOB: other pages import this folder's compute.js and helpers. Never rename, remove or change the meaning of an exported name or field; additions only, each with a test.",
+   "ownerLines": "none found. Earlier rules that stand: 'Retirement pages that cannot answer yet: one block, one button, a checklist' 2026-11-26; 'A quick answer says yes or no, and green only for good news (p1-15)' 2026-11-26.",
+   "risk": "The same figure has a name on Will the money last?: two pages must not name one figure two ways."
+  },
+  {
+   "key": "j11",
+   "title": "If something happens to us, Export: nothing dead offered",
+   "pages": [
+    "reports/if-something-happens",
+    "reports/export"
+   ],
+   "findings": [
+    "p12-12",
+    "p12-03"
+   ],
+   "severity": 3,
+   "files": "modules/reports/if-something-happens/**, modules/reports/export/** plus new tests",
+   "brief": "FINDING p12-12, p12-03 (severity 3; read each in full in $SP/uxr/r1/p12/findings.md and result.json by its id, pictures in $SP/uxr/r1/p12/shots/).\nTODAY: If something happens to us says 'Ready to print: 1 of 5 parts filled in' over a filled 'Print the packet' while rows read 'no one listed yet', '0 of 14 found', 'none yet'. Export on an empty plan says 'There is nothing to export yet ...' and then lists every table, each 'empty ... 6 columns Download CSV' with a dead button: 2,394 px.\nWHAT TO BUILD\n1. The packet's headline counts what is filled in and never says 'Ready to print' while parts are empty; the filled button is the next part to fill in (as the empty plan's 'Start with who to call \u203a') until the packet is worth printing; printing what is there stays, outlined. All parts filled: 'Print the packet' is the filled one.\n2. The same with nothing filled, one part, all but one, all five; one adult and a couple.\n3. Export with nothing to export: the sentence and one filled button to where a person starts; no dead rows; what could be exported later one quiet tap away.\n4. Export with some lists filled: those first, with their download; empty lists gathered in a shut part of core/ui/more.js, with a title and a status the first-view check allows; 'N columns' off the first view.\nREVIEWER'S FIX: an example; 'until 2 parts are filled' is its guess: choose the rule from what makes the packet useful and write it in the README.\nMUST STAND: the five parts' rows and saves with green lines; the printed packet holds every part; every download that works today still works; report-kit.js is not edited. Export's 330 empty-plan words in tests/first-view.known.json only go down. FOR EVERY JOB: other pages import this folder's compute.js and helpers. Never rename, remove or change the meaning of an exported name or field; additions only, each with a test.",
+   "ownerLines": "none found. Earlier rules that stand: 'Printing a page (F-035)' 2026-11-26.",
+   "risk": "Never hide the print of a partly filled packet, only stop calling it ready. No table may disappear from Export for a plan that has rows in it."
+  },
+  {
+   "key": "j12",
+   "title": "Fees, Risk: the avoidable cost first, a short first card",
+   "pages": [
+    "investments/fees",
+    "investments/risk"
+   ],
+   "findings": [
+    "p6-fees-headline",
+    "p6-hero-walls",
+    "p6-jargon"
+   ],
+   "severity": 3,
+   "files": "modules/investments/fees/**, modules/investments/risk/** plus new tests",
+   "brief": "FINDING p6-fees-headline, p6-hero-walls, p6-jargon (severity 3; read each in full in $SP/uxr/r1/p6/findings.md and result.json by its id, pictures in $SP/uxr/r1/p6/shots/).\nTODAY: Fees leads with 'Fees cost you about $205,346 over the plan' and six lines ('$11,168,265 instead of $11,373,611', 'In broad index funds at 0.05% it would end at ...: $13,571 more'); what a person could act on is the $13,571. Risk leads with 'A bad year could take about $158,684' and eight lines that repeat the four tiles under them.\nWHAT TO BUILD\n1. Fees: the first sentence is what a person can act on, what the plan would keep at the low-cost fee; the whole cost second. Fees already low: the headline says so ('Your investments cost almost nothing to hold' stays). True with funds only, an advisor's fee typed, unknown fees, nothing invested.\n2. Name the saving for what the code compares: cheapFee in fees/compute.js has no advisory fee, so with an advisor's fee typed the saving includes dropping the advisor. Say that, or show the two amounts apart.\n3. Each first card: the headline and one idea of about 25 words; the eleven-million figures and the history in a shut part of core/ui/more.js, with a title and a status the first-view check allows; one fee rate on the first view.\n4. Risk: the paragraph that repeats the tiles goes; one sentence on how often such a year has come and the worst on record; one large figure first. Plain words at first use ('expense ratio' as the yearly fee a fund takes).\nREVIEWER'S FIX: wrong where it writes 'Cheaper funds could keep you about $13,571' for every plan (see 2).\nMUST STAND: stored digests are met with a words-back helper, never rewritten; figures stay the code's; holdings/first.js read only. Risk's counts (200 words, 15 figures; empty 170, 11, 4 tiles) in tests/first-view.known.json only go down. FOR EVERY JOB: other pages import this folder's compute.js and helpers. Never rename, remove or change the meaning of an exported name or field; additions only, each with a test.",
+   "ownerLines": "none found. Earlier rules that stand: 'Investment pages: the first step by what is missing' 2026-11-26; 'A tile that says its answer twice' 2026-11-26.",
+   "risk": "A headline about money a person could keep is read as advice: it must be the code's comparison and say what it assumes. The headline is built in compute.js: its tests move with it."
+  },
+  {
+   "key": "j13",
+   "title": "Withdrawal order: the givens in one quiet part",
+   "pages": [
+    "retirement/withdrawal-order"
+   ],
+   "findings": [
+    "p8-withdrawal-order-three-notices"
+   ],
+   "severity": 3,
+   "files": "modules/retirement/withdrawal-order/** plus new tests",
+   "brief": "FINDING p8-withdrawal-order-three-notices (severity 3; read each in full in $SP/uxr/r1/p8/findings.md and result.json by its id, pictures in $SP/uxr/r1/p8/shots/).\nTODAY: 'Your order is the best one at the real tax rates' is followed by three boxes before the list: 'Your plan works out tax at one flat rate, so the order changes nothing yet.' with 'Work out tax at the real rates', 'The plan assumes you will spend ...', 'Social Security already paid ...'. Headline and first box pull against each other; the highlighted row's text touches its tinted edge and the pill 'your plan, the best' wraps.\nWHAT TO BUILD\n1. Headline and first sentence never disagree: on one flat rate the headline says the order changes nothing yet and the one action is 'Work out tax at the real rates'; with real rates on, whether the person's order is best, which is, or that the money runs out under every order; orders within a hair: the order hardly matters.\n2. The facts the answer rests on are a shut part of core/ui/more.js, with a title and a status the first-view check allows, which says how many it holds; nothing a person must act on is folded.\n3. The chosen row has room inside its tint, its pill on the title's line or under the words at 320 and 390 px; a tie reads as a tie.\n4. One filled button in every state; choosing an order keeps its green line with 'Put it back'.\nREVIEWER'S FIX: 'The order you draw from barely matters for you' fits a small gap at real rates only, not the flat-rate case; this page's button already names the order.\nMUST STAND: 'Work out tax at the real rates' keeps its name and save (job j21 points to it); 'Try Roth conversions too' is pinned; 'Use this mix' keeps its green line and Undo; design log 'Information is quiet' (2026-11-26). Each headline case has a tested sentence; counts (180 words, 10 figures) in tests/first-view.known.json only go down. FOR EVERY JOB: other pages import this folder's compute.js and helpers. Never rename, remove or change the meaning of an exported name or field; additions only, each with a test.",
+   "ownerLines": "none found. Earlier rules that stand: 'Information is quiet (p8-pill-and-notice-colours)' 2026-11-26: three facts in a row go in one fold.",
+   "risk": "The headline cases are tested sentences: a new case needs its own test; a stored digest is met with a words-back helper."
+  },
+  {
+   "key": "j14",
+   "title": "Estimated payments: the payment first",
+   "pages": [
+    "taxes/estimated"
+   ],
+   "findings": [
+    "p9-estimated-hero",
+    "p9-hero-density-everywhere",
+    "p9-record-shape"
+   ],
+   "severity": 3,
+   "files": "modules/taxes/estimated/** plus new tests",
+   "brief": "FINDING p9-estimated-hero, p9-hero-density-everywhere, p9-record-shape (severity 3; read each in full in $SP/uxr/r1/p9/findings.md and result.json by its id, pictures in $SP/uxr/r1/p9/shots/).\nTODAY: For a family on a paycheck the page is headed 'Raise your withholding: about $3,781 more this year' over 75 words ('The IRS treats tax taken from pay as paid evenly through the year ...') and a filled 'Work out the W-4 change' that leaves the page; two notices repeat it and the four payments come last. A freelancer who typed $4,000 reads '$1,333 paid' under three quarters.\nWHAT TO BUILD\n1. The first card says in a headline and about 25 words what to do and by when, in this page's terms: the next payment and date, the total to cover and, where the code recommends it, that more taken from pay does the same job. Both ways offered; the filled button is the one the code recommends.\n2. Every state keeps its true written sentence (docs/OPTIONAL.md R5): the question, none needed, tax held back from an IRA withdrawal, more withholding, behind now, due by a date, all four in, retired couple, not yet split, no income.\n3. The why (the 90% rule, pay counted as paid evenly) once, in a shut part of core/ui/more.js, with a title and a status the first-view check allows; the repeating notices go.\n4. Payments typed as one sum show as one sum ('paid $4,000 so far'); a quarter's row has date, amount, status, never an even share nobody paid.\nREVIEWER'S FIX: 'Pay $945 by January 15, 2027' as the paycheck family's headline would hide the cheaper way the code found: keep that advice.\nMUST STAND: design log 'Ask before saying behind (Estimated payments)' (2026-11-26): the question, chips, 'Saved: nothing withheld this year.' with Undo, 'You said no tax was taken out. Change'; ASK stays exported, the condition unchanged (job j01 imports it). 'Last year's return' and 'What paying late costs' are pinned. Counts (260 words, 15 figures) in tests/first-view.known.json only go down. CHECKER'S CORRECTIONS (an independent check of this brief against the code and the design log; where they differ from the brief above, these win): (1) MUST STAND says 'ASK stays exported, the condition unchanged (job j01 imports it)', but the condition is not exported. It is a local `asking` inside render() in taxes/estimated/view.js. The brief must say whether j14 exports it as a pure helper (preferred, in compute.js, used by its own view) and that j01 starts after j14. (2) taxes/estimated/compute.js is imported by taxes/federal/view.js (j01) and reports/tax/compute.js (j02). Outcome 4 (one sum, not even shares per quarter) must stay view-only, or keep every exported field (behind, overdue, nextDue, paid) as it is. Otherwise j01's 'overdue' and the Tax report shift under them. LEAD'S DECISION: you own the asking condition. Move it, unchanged, into a pure exported helper in modules/taxes/estimated/compute.js (one function taking the plan and the computed figures and returning true or false), use it from your own view, and test it. Job j01 imports it after you land. No exported name or field of compute.js changes or moves (behind, overdue, nextDue, paid and the rest): modules/taxes/federal/view.js and modules/reports/tax/compute.js read them. Outcome 4 is view-only. FOR EVERY JOB: other pages import this folder's compute.js and helpers. Never rename, remove or change the meaning of an exported name or field; additions only, each with a test.",
+   "ownerLines": "none found. Earlier rules that stand: 'Ask before saying behind (Estimated payments)' 2026-11-26; 'ug-g2: Withholding check says what to do first' 2026-11-26.",
+   "risk": "Ten headline cases, each a tested sentence: change words case by case, never the case logic. Job j01 reads this page's ASK and condition."
+  },
+  {
+   "key": "j15",
+   "title": "Goals: one sentence first, shorter rows",
+   "pages": [
+    "goals/goals"
+   ],
+   "findings": [
+    "p5-goals-no-answer",
+    "p5-goals-row-dense",
+    "p5-tiles-orphans"
+   ],
+   "severity": 3,
+   "files": "modules/goals/goals/** plus new tests",
+   "brief": "FINDING p5-goals-no-answer, p5-goals-row-dense, p5-tiles-orphans (severity 3; read each in full in $SP/uxr/r1/p5/findings.md and result.json by its id, pictures in $SP/uxr/r1/p5/shots/).\nTODAY: With goals on file: three tiles ('Goals 4 / none reached yet', 'Saved so far', 'Needed each month $3,287 / you are putting in $950') and no sentence; the reader subtracts to learn they are $2,337 short. A row has pills ('behind', 'must have', 'check account') and '$11,500 of $20,000 \u00b7 by 6/30/2027 \u00b7 needs $1,189 a month; you put in $400 \u00b7 in Ally savings', then 'What it costs: ... \u203a' and 'Edit \u203a'. A goal with no date shows '$0 Needed each month'.\nWHAT TO BUILD\n1. First, one sentence that is the answer: how far short of all goals the monthly saving is, or every goal on track, or all reached; true for one goal, many, no date (say what to add, never '$0'), nothing put in, saving equal to the need. It uses the rule the Dashboard uses.\n2. Tiles only where they add to the sentence; none a bare count.\n3. A row is two short lines: saved of what by when, then needs against what goes in (the owner's wording). Pills do not wrap the title at 320 and 390 px; 'must have', the account and the cost link stay on the page, none lost.\n4. The row stays one tap to its form; the empty plan stays as now.\nREVIEWER'S FIX: 'Closing the gap takes Prioritizer' names a page where a reason belongs: say what to do, link the page by its screen name.\nMUST STAND: Owner chose A, '2026-09-15 Expenses and Goals, round 16': F1 form folded once goals exist, 'Edit \u203a' rows, green confirmations; F2 'needs $1,993 a month; you put in $200'; F3 the name in the warning opens its form, 'Tap it to pick another.', the 'check account' pill. Guide: '+ Add another goal' and 'Add goal' keep their names. 'Chance of reaching each goal' is pinned. A goal is 'by' a date (2026-11-26). Undo on remove. The 21 figures in tests/first-view.known.json only go down. FOR EVERY JOB: other pages import this folder's compute.js and helpers. Never rename, remove or change the meaning of an exported name or field; additions only, each with a test.",
+   "ownerLines": "Owner chose: A, '2026-09-15 Expenses and Goals, round 16 (phone)', F1, F2 ('needs $1,993 a month; you put in $200'), F3 (tap the name, 'check account' pill).",
+   "risk": "Goals is a guide step and other pages read its on-track rule ('Goals and dots tell the truth', 2026-11-26): no new sum."
+  },
+  {
+   "key": "j16",
+   "title": "Policies and two more: what is missing, in words",
+   "pages": [
+    "insurance/policies",
+    "insurance/property",
+    "insurance/cash-value"
+   ],
+   "findings": [
+    "p10-07",
+    "p10-08",
+    "p10-09",
+    "p10-05",
+    "p10-11",
+    "p10-15",
+    "p10-16"
+   ],
+   "severity": 3,
+   "files": "modules/insurance/policies/**, modules/insurance/property/**, modules/insurance/cash-value/** plus new tests",
+   "brief": "FINDING p10-07, p10-08, p10-09, p10-05, p10-11, p10-15, p10-16 (severity 3; read each in full in $SP/uxr/r1/p10/findings.md and result.json by its id, pictures in $SP/uxr/r1/p10/shots/).\nTODAY: Policies shows tiles like '$0 / Bo: life insurance / disability $3,000 a month' and ends with 'What the policies are for', bare page names. Auto, home, umbrella draws checks with emoji, lists 'An umbrella policy of $1,000,000' (a suggestion) like a failed check and has two 'Go there \u203a' links. Cash-value model shows 'Earned so far ? / enter the years paid below' and an open fold of eight boxes with 'in-force illustration' and 'surrender value'.\nWHAT TO BUILD\n1. Policies leads with one sentence on who has which cover and who has none ('Ana has life cover, Bo has income cover; Bo has no life cover'); a line per kind of protection, 'none' in words, premiums quiet; one adult, a couple, no policies, one kind.\n2. Auto, home, umbrella: a real gap is amber by the app's own pill or dot, a suggestion reads as one ('Worth adding: ...'), no emoji carries meaning; each link says what it does ('Add the home policy \u203a'), opening Policies with that kind chosen if Policies can be opened that way today.\n3. Cash-value model: no '?' tile; while the years paid are missing it asks for that one figure and says what it will then show; the comparison's boxes in a shut part of core/ui/more.js, with a title and a status the first-view check allows (today's fold is hand-written); plain words for the two terms, with where to find them.\n4. All three end with 'More on this' as question rows naming the page; one filled button on each first view.\nREVIEWER'S FIX: renaming 'Cash-value model' is the owner's; rules inside more.js or qa/ are not yours.\nMUST STAND: design log 'Policies: three boxes, then Add' (2026-11-26); the guide's 'tap Add this policy'; saves, green lines, Undo. Auto, home, umbrella's counts (170 words; 110 empty) in tests/first-view.known.json only go down. FOR EVERY JOB: other pages import this folder's compute.js and helpers. Never rename, remove or change the meaning of an exported name or field; additions only, each with a test.",
+   "ownerLines": "none found. Earlier rules that stand: 'Policies: three boxes, then Add' 2026-11-26; 'Folds written by hand, drawn by the helper' 2026-11-26.",
+   "risk": "Policies is a guide step and feeds Life insurance needs and Disability: only its summary and closing card change. Keep the three pages in three commits."
+  },
+  {
+   "key": "j17",
+   "title": "Allocation, Stocks by age: your mix against the target",
+   "pages": [
+    "investments/allocation",
+    "investments/glide-path"
+   ],
+   "findings": [
+    "p6-allocation-words",
+    "p6-hero-walls",
+    "p6-jargon",
+    "p6-glide-chart",
+    "p6-glide-link-target"
+   ],
+   "severity": 3,
+   "files": "modules/investments/allocation/**, modules/investments/glide-path/** plus new tests",
+   "brief": "FINDING p6-allocation-words, p6-hero-walls, p6-jargon, p6-glide-chart, p6-glide-link-target (severity 3; read each in full in $SP/uxr/r1/p6/findings.md and result.json by its id, pictures in $SP/uxr/r1/p6/shots/).\nTODAY: Allocation: '4 kinds of investment have drifted too far from your target' over six lines and a note on 'the 5/25 rule'; rows read 'US stocks [off target] 58% of 50% / $513,000 held; trim $73,250 to match'. Stocks by age marks where the person is with a small red square, explained only by 'Red: where you are now'; red means bad in this app; its blank state links 'People page' in running text.\nWHAT TO BUILD\n1. Rows say both numbers with names ('58% now, aiming for 50%'), a pill for the direction ('too much', 'too little', on track in green) and the amount to move in plain words; no target, not held, a tie, a single kind read right.\n2. First card: headline and one idea of about 25 words whose total agrees with the rows; the flagging rule in a shut part of core/ui/more.js, with a title and a status the first-view check allows; one quiet way on to Rebalance by its screen name.\n3. Stocks by age: the person's mark in the accent colour (amber only where the code flags the gap), said in words by the chart ('you: 90% in stocks, 20 points above your plan's path'); the legend no longer says red.\n4. Before holdings exist the figures are called a typical path; the way to People is a 44 px verb button.\nREVIEWER'S FIX: the axis is fixed already (design log 'Round steps on a chart's side', 2026-11-26); a labelled dot needs modules/retirement/charts.js: shared, not yours.\nMUST STAND: 'Your target mix' and 'Mix by account' are pinned; saving a target keeps its green line; holdings/first.js read only. Stocks by age's counts (110 words, 2 figures empty) in tests/first-view.known.json only go down. CHECKER'S CORRECTIONS (an independent check of this brief against the code and the design log; where they differ from the brief above, these win): (1) Note only: in glide-path/view.js:47 the plan's own path is the default-colour series (var(--accent)). A 'you' mark in the accent colour differs from it only by width. The legend wording must still tell the two apart. FOR EVERY JOB: other pages import this folder's compute.js and helpers. Never rename, remove or change the meaning of an exported name or field; additions only, each with a test.",
+   "ownerLines": "none found. Earlier rules that stand: 'Round steps on a chart's side' 2026-11-26; 'uf-f3 item 6: Rebalance' 2026-11-26.",
+   "risk": "Amber only where the code flags a gap. Rebalance reads the same drift rule: do not restate it in new numbers."
+  },
+  {
+   "key": "j18",
+   "title": "Holdings: the total once, an add that says what is missing",
+   "pages": [
+    "investments/holdings"
+   ],
+   "findings": [
+    "p6-holdings-first-view",
+    "p6-holdings-add-errors"
+   ],
+   "severity": 3,
+   "files": "modules/investments/holdings/** plus new tests",
+   "brief": "FINDING p6-holdings-first-view, p6-holdings-add-errors (severity 3; read each in full in $SP/uxr/r1/p6/findings.md and result.json by its id, pictures in $SP/uxr/r1/p6/shots/).\nTODAY: '$969,500 invested' and then the tile 'Worth $969,500' again; 'Gain' breaks '+$230,600' over two lines; 'Paid / cost basis'. An account reads '... $151,050 in 4 holdings \u00b7 Net worth balance $151,000' with no word on the difference. The reviewer tapped 'Add holding' on an empty form and saw only a focus ring on 'Pick the account'.\nWHAT TO BUILD\n1. The total once: tiles add to the headline (paid, gain, in stocks), one line each at 320 and 390 px through ui.stat as it is, labels in plain words ('What you paid').\n2. When holdings and the Net worth balance differ by more than a small share, one plain line says which figure the plan uses and where to change it; a one-tap fix only if that save exists today.\n3. A failed add says what is missing at the form, heading in sight: no account, no symbol, no shares, all three. One account only: already chosen.\n4. After an add the green line and new row are in sight; a holding without a kind says so there with the way to pick it. States: no accounts, one, many, an empty account, a loss.\nREVIEWER'S FIX: check the empty-form case in code first (the boxes are marked required); changing ui.stat is core/.\nMUST STAND: design log 'Investment pages: the first step by what is missing' (2026-11-26); button names; Undo on remove; 'Import a positions file' is pinned; first.js in this folder is read by other investment pages: change nothing they rely on. FOR EVERY JOB: other pages import this folder's compute.js and helpers. Never rename, remove or change the meaning of an exported name or field; additions only, each with a test.",
+   "ownerLines": "none found. Earlier rules that stand: 'Investment pages: the first step by what is missing' 2026-11-26; 'A tile that says its answer twice' 2026-11-26.",
+   "risk": "Every investment page reads what Holdings stores: words and layout only. Which of two balances the plan uses must be checked in the Net worth code."
+  },
+  {
+   "key": "j19",
+   "title": "Gifting, Digital assets, Expected inheritance: form first",
+   "pages": [
+    "estate/gifting",
+    "estate/digital",
+    "estate/inheritance"
+   ],
+   "findings": [
+    "p10-05",
+    "p10-10",
+    "p10-15"
+   ],
+   "severity": 3,
+   "files": "modules/estate/gifting/**, modules/estate/digital/**, modules/estate/inheritance/** plus new tests",
+   "brief": "FINDING p10-05, p10-10, p10-15 (severity 3; read each in full in $SP/uxr/r1/p10/findings.md and result.json by its id, pictures in $SP/uxr/r1/p10/shots/).\nTODAY: Gifting at 320 px is a heading and 14 lines ('... Form 709 ... lifetime exemption ...'): no box, no button. Digital assets puts 'Start here' with three steps and a tip between heading and 'What kind'; Expected inheritance has 55 words and six boxes with Notes showing; Add is far below.\nWHAT TO BUILD\n1. First card: heading and at most two short sentences a person can act on (Gifting: how much a year per person and as a couple without paperwork, from compute.js); the other rules in a shut part of core/ui/more.js, with a title and a status the first-view check allows; no advice lost.\n2. Empty list: the form open at its first boxes, its filled Add on the first screen at 390 px (Digital assets: kind and which one; Expected inheritance: from whom, how much, when); other boxes under 'More details (optional)'.\n3. With items: the form behind '+ Add another ...', the list leads; saves and removes confirm, removes with Undo.\n4. Digital assets' three steps stay, below the form or one tap away; the tip is the chosen kind's.\nREVIEWER'S FIX: its fold names are not yours; hero helper and qa check are core/ and qa/.\nMUST STAND: 'Notes (never a password)'; docs/OPTIONAL.md R20 'an empty list keeps the form open at its first five boxes (owner, 2026-09-15)'; design log 'Remove with Undo, everywhere' (2026-11-26). Counts (Gifting 6 boxes, 130 words empty; Digital assets 170; Expected inheritance 130) in tests/first-view.known.json only go down. FOR EVERY JOB: other pages import this folder's compute.js and helpers. Never rename, remove or change the meaning of an exported name or field; additions only, each with a test.",
+   "ownerLines": "Owner chose: A, '2026-09-15 Net worth, round 4' F3 (nothing on file keeps the form open), the source of docs/OPTIONAL.md R20.",
+   "risk": "Gifting's limits are the year's law in compute.js: read them from there. Keep the three pages in three commits."
+  },
+  {
+   "key": "j20",
+   "title": "How long to plan for, Healthcare before 65: answer first",
+   "pages": [
+    "retirement/longevity",
+    "retirement/healthcare"
+   ],
+   "findings": [
+    "p7-longevity-jargon-length",
+    "p7-healthcare-intro",
+    "p7-hero-longtext"
+   ],
+   "severity": 3,
+   "files": "modules/retirement/longevity/**, modules/retirement/healthcare/** plus new tests",
+   "brief": "FINDING p7-longevity-jargon-length, p7-healthcare-intro, p7-hero-longtext (severity 3; read each in full in $SP/uxr/r1/p7/findings.md and result.json by its id, pictures in $SP/uxr/r1/p7/shots/).\nTODAY: How long to plan for leads with its answer and 'Plan to 2064 instead of 2062' but then gives a card per person ('Life expectancy 83', '1 in 10 reach 95', five bars, 'Sex: not said / female / male', 'Health') before 'At least one of Pat and Lee', the figure the plan uses. Healthcare before 65 opens with 'Before Medicare' and three sentences on the marketplace and a cliff; only below 'In your plan no one needs marketplace coverage'.\nWHAT TO BUILD\n1. How long to plan for: after the answer a couple reads 'at least one of you' before any one person; each person's chances in a shut part of core/ui/more.js, with a title and a status the first-view check allows; a single person sees theirs at once.\n2. 'Life expectancy' in plain words (the average: half live longer); sex and health a quiet choice with why they matter; a choice saves with a green line naming the new answer.\n3. Healthcare before 65: first this household's answer: who needs cover before 65, how long, about what a year, or that no one does and why; the explainer and cliff after, short. Single, one of two under 65, both over, early retiree, no birth dates (what to add first).\n4. One filled button on each first view.\nREVIEWER'S FIX: the filled 'Plan to 2064 instead of 2062' is there already (design log 'uf-f3 item 3: Longevity', 2026-11-26). Page names stay; the heading inside may say the answer.\nMUST STAND: that entry and 'Retirement pages that cannot answer yet: one block, one button, a checklist' (2026-11-26); the cliff's figures are the year's law: move, do not reword. Counts (250 words, 15 figures, 4 boxes; Healthcare 130 empty) in tests/first-view.known.json only go down. CHECKER'S CORRECTIONS (an independent check of this brief against the code and the design log; where they differ from the brief above, these win): (1) Note only: outcome 2 'Life expectancy in plain words (the average: half live longer)' is already the tile caption (longevity/view.js:64). The remaining work is the label itself. FOR EVERY JOB: other pages import this folder's compute.js and helpers. Never rename, remove or change the meaning of an exported name or field; additions only, each with a test.",
+   "ownerLines": "none found. Earlier rules that stand: 'uf-f3 item 3: Longevity (p7-longevity-contradict)' 2026-11-26.",
+   "risk": "A landing batch edits insurance/health, the sister page: keep the two pages' words for the same cost alike."
+  },
+  {
+   "key": "j21",
+   "title": "Tax, year by year, Bracket explorer: a plain first card",
+   "pages": [
+    "taxes/projection",
+    "taxes/brackets"
+   ],
+   "findings": [
+    "p9-projection-dev-notice",
+    "p9-hero-density-everywhere",
+    "p9-projection-rows",
+    "p9-brackets-length"
+   ],
+   "severity": 3,
+   "files": "modules/taxes/projection/**, modules/taxes/brackets/** plus new tests",
+   "brief": "FINDING p9-projection-dev-notice, p9-hero-density-everywhere, p9-projection-rows, p9-brackets-length (severity 3; read each in full in $SP/uxr/r1/p9/findings.md and result.json by its id, pictures in $SP/uxr/r1/p9/shots/).\nTODAY: Tax, year by year: 'The projection pages still use the flat 15% setting, which comes to $170,917 over the same years; switch Will the money last? to the federal brackets to use these figures.' and a tile 'Flat setting would say', with no way to switch. Rows read '$20,283 ordinary \u00b7 $34,800 Social Security ($29,580 taxed) \u00b7 ...'. Bracket explorer: 'You are in the 22% bracket' over 40 words and four tiles.\nWHAT TO BUILD\n1. Say the difference in a person's words: the retirement pages take one flat rate on withdrawals, $X over these years; at the real rates $Y; and give one verb button to where the switch is, 'Work out tax at the real rates' on Withdrawal order. Already on real rates: notice and tile gone.\n2. No tile repeats the notice; years per bracket is a short value with its sentence.\n3. A row leads with year, ages and tax; its split in plain words ('pay and withdrawals', never 'ordinary') under it or one tap away; three short lines at most at 390 px.\n4. Bracket explorer: headline, one sentence of about 25 words on what the next dollars cost, two tiles; the others in a shut part of core/ui/more.js, with a title and a status the first-view check allows; slices and list keep every figure.\nREVIEWER'S FIX: a switch button here would be a second home for a save Withdrawal order owns: send the person there.\nMUST STAND: 'Gains you could take tax-free' (GAINS_TITLE) is pinned; the notice's words are in compute.js notes: stored digests are met with a words-back helper; what-if chips save nothing; the words 'more than the bracket: benefits or gains get pulled along' stay (job j02 quotes them). Counts (Bracket explorer 270 words, 60 figures, 7 tiles) in tests/first-view.known.json only go down. FOR EVERY JOB: other pages import this folder's compute.js and helpers. Never rename, remove or change the meaning of an exported name or field; additions only, each with a test.",
+   "ownerLines": "none found. Earlier rules that stand: 'Information is quiet' 2026-11-26; 'Will the money last?: the age in the answer, one sentence in months, and chips that try a figure without saving' 2026-11-26.",
+   "risk": "Find who reads the compute.js notes by their words before rewording. Points at a button job j13 keeps by name."
+  },
+  {
+   "key": "j22",
+   "title": "Categorize, Ledger: one filled button, one sentence",
+   "pages": [
+    "transactions/categorize",
+    "transactions/ledger"
+   ],
+   "findings": [
+    "p11-categorize-filled-ok",
+    "p11-ledger-tiles",
+    "p11-cents-mixed"
+   ],
+   "severity": 3,
+   "files": "modules/transactions/categorize/**, modules/transactions/ledger/** plus new tests",
+   "brief": "FINDING p11-categorize-filled-ok, p11-ledger-tiles, p11-cents-mixed (severity 3; read each in full in $SP/uxr/r1/p11/findings.md and result.json by its id, pictures in $SP/uxr/r1/p11/shots/).\nTODAY: Categorize with eight payees shows nine filled buttons: 'File all 8 suggested' and a filled 'OK' per row. Ledger opens with tiles 'Money in / all time', 'Money out / transfers between your accounts not counted ...', 'Kept / 132 transactions, 12 uncategorized', the 'Showing: ...' row, then '12 transactions have no category yet.': the count told three times, 'all time' for six months.\nWHAT TO BUILD\n1. Categorize: one filled button on a screen, 'File all N suggested' while suggestions exist; a row's button is outlined and says what it does. No suggestions left: the next most useful action is filled; nothing to file: say so and where to go.\n2. Saves confirm with the owner's line and Undo; filing all with the count and Undo.\n3. Ledger's totals stay first (the owner's), read as one sentence: since when, in, out, kept, and that moves between own accounts are left out; the real span replaces 'all time'; follows a set filter; no transactions.\n4. Lines without a category are counted once on the first view, filing them one tap away. Single transactions show cents, totals whole dollars.\nREVIEWER'S FIX: chips in place of the select are your call if the row gets shorter; new words for 'file' are the owner's.\nMUST STAND: Owner chose A, '2026-09-15 Transactions, round 18': F1 totals first, filters behind the 'Showing: ...' row that stays open while a filter is set; F2 uncategorised: pill only; F3 '2 transactions' / '1 transaction'. Owner chose A, '2026-09-16 Pass 3, round 3': 'Kroger Dayton filed under Groceries (2 transactions).' The guide's Categorize step stays a few taps. FOR EVERY JOB: other pages import this folder's compute.js and helpers. Never rename, remove or change the meaning of an exported name or field; additions only, each with a test.",
+   "ownerLines": "Owner chose: A, '2026-09-15 Transactions, round 18 (Ledger, Categorise, Where the money goes; phone)', F1, F2, F3. Owner chose: A, '2026-09-16 Pass 3, round 3' (the 'filed under' confirmation).",
+   "risk": "The word 'filed' and both page names are the owner's: touch neither."
+  },
+  {
+   "key": "j23",
+   "title": "Scenario compare, Advisor's plan: a short start",
+   "pages": [
+    "scenarios/compare",
+    "scenarios/advisor-plan"
+   ],
+   "findings": [
+    "p12-06",
+    "p12-11",
+    "p12-08",
+    "p12-14",
+    "p12-19"
+   ],
+   "severity": 3,
+   "files": "modules/scenarios/compare/**, modules/scenarios/advisor-plan/** plus new tests",
+   "brief": "FINDING p12-06, p12-11, p12-08, p12-14, p12-19 (severity 3; read each in full in $SP/uxr/r1/p12/findings.md and result.json by its id, pictures in $SP/uxr/r1/p12/shots/).\nTODAY: Scenario compare: a 45-word paragraph, chips ('+ Retire 3 years earlier' ...), a separate card holding only '+ Make your own', bare names under 'More on this', and a 55-word caption on the result ('... The chance is rounded to the nearest 5. ...'). Advisor's plan: 65 words with 'same engine' and about twelve empty boxes with 'yours: 65'; 2,513 px, no filled button in sight.\nWHAT TO BUILD\n1. Scenario compare's first card: one or two short sentences (a change on a copy; the plan changes only on 'Make this my plan'), the chips, and making your own as one more choice in the row.\n2. A new what-if's green line sits with its result; the caption is one sentence, the rest in a shut part of core/ui/more.js, with a title and a status the first-view check allows; one what-if, several, a tie with the plan, a plan that cannot run.\n3. Advisor's plan: plain sentences, no 'engine'; first the few figures a report always gives (see ADVISOR_LEVERS in its compute.js) with the filled button on the first screen; the rest under 'More details (optional)'; the person's own figure stays as a hint.\n4. Both gates use modules/retirement/needs.js (imported, not edited), one verb button; 'More on this' rows ask a question.\nREVIEWER'S FIX: matching the names ('Compare what-ifs') is a rename: the owner's; keep 'Make this my plan'.\nMUST STAND: 'Make this my plan' with its green line and way back; Edit, Remove with Undo; compare/compute.js exports keep their shape (Advisor's plan, Goal seek and Stress tests read them). Advisor's plan's counts (210 words, 16 boxes; 110 empty) in tests/first-view.known.json only go down. CHECKER'S CORRECTIONS (an independent check of this brief against the code and the design log; where they differ from the brief above, these win): (1) Outcome 3 points to ADVISOR_LEVERS for 'the few figures a report always gives'. ADVISOR_LEVERS (advisor-plan/compute.js:10) is all nine accepted levers (returns x2, inflation, stocksNow, stocksRetired, retireAge, claimAge, spending, extra saving), and the person-level ones repeat per adult (16 boxes). It does not say which few come first. The brief should name the first boxes, for example stock return, inflation, retirement age and spending, or tell the builder to choose at most five under R21 and write the choice in the README. (2) Outcome 4: Advisor's plan's gate already uses needsFirst from modules/retirement/needs.js (advisor-plan/view.js:8,46). Only Scenario compare's gate (compare/view.js:115) is left. Say so, so the builder does not redo it. LEAD'S DECISION: the first boxes on Advisor's plan are stock return, inflation, retirement age and yearly spending; every other accepted figure stays one tap away in a part that says when it holds a figure. Advisor's plan's gate is already done: only Scenario compare's gate is left. FOR EVERY JOB: other pages import this folder's compute.js and helpers. Never rename, remove or change the meaning of an exported name or field; additions only, each with a test.",
+   "ownerLines": "none found. Earlier rules that stand: 'One short name for the required withdrawal step; twin titles told apart; a what-if's kept typing' 2026-11-26.",
+   "risk": "'Make this my plan' rewrites the real plan: its confirmation and way back must not weaken."
+  },
+  {
+   "key": "j24",
+   "title": "Job offer compare: three boxes, then the rest",
+   "pages": [
+    "career/offer-compare"
+   ],
+   "findings": [
+    "p5-offer-first-view",
+    "p5-hero-long"
+   ],
+   "severity": 3,
+   "files": "modules/career/offer-compare/** plus new tests",
+   "brief": "FINDING p5-offer-first-view, p5-hero-long (severity 3; read each in full in $SP/uxr/r1/p5/findings.md and result.json by its id, pictures in $SP/uxr/r1/p5/shots/).\nTODAY: A seven-line intro ('Put your job now next to up to three offers. ...'), two hand-written folds ('Your job now: the first year $83,120 kept', 'Your job now: the figures'), then 'An offer' with ten or more boxes: 2,893 px; the comparison is never seen first.\nWHAT TO BUILD\n1. No offer yet: one line on what the person keeps a year now, and an offer asked in three boxes (whose, salary, bonus) with the filled add button on the first screen; the rest under 'More details (optional)'.\n2. With an offer: the headline is the comparison (which pays more after tax, by how much a year); wins, loses, ties, two or three offers (name the best); the form behind '+ Add another offer'.\n3. Job-now figures and the working are shut parts of core/ui/more.js with titles and statuses the first-view check allows; none hand-written; a part says when it holds a changed figure.\n4. A couple says whose job; no job on file: what to add first, one button.\nREVIEWER'S FIX: check in compute.js which boxes the comparison needs before choosing the three.\nMUST STAND: saves with green lines; remove an offer with Undo; docs/OPTIONAL.md R20; design log 'Folds written by hand, drawn by the helper' (2026-11-26). Counts (330 words, 18 boxes) in tests/first-view.known.json only go down. CHECKER'S CORRECTIONS (an independent check of this brief against the code and the design log; where they differ from the brief above, these win): (1) Note only: '+ Add another offer' already exists (offer-compare/view.js:96). The hand-written folds are at :77, :85, :108 and :116. FOR EVERY JOB: other pages import this folder's compute.js and helpers. Never rename, remove or change the meaning of an exported name or field; additions only, each with a test.",
+   "ownerLines": "Owner chose: A, '2026-09-15 Net worth, round 4' F3 (nothing on file keeps the form open), the source of docs/OPTIONAL.md R20.",
+   "risk": "A headline that says one job pays more is advice: the code's after-tax comparison, saying what it leaves out. No typed figure hidden without its part saying so."
+  },
+  {
+   "key": "j25",
+   "title": "Human capital, Salary and raises: an answer sentence",
+   "pages": [
+    "career/human-capital",
+    "career/salary"
+   ],
+   "findings": [
+    "p5-human-capital-jargon",
+    "p5-hero-long",
+    "p5-career-pages-answer",
+    "p5-tiles-orphans"
+   ],
+   "severity": 3,
+   "files": "modules/career/human-capital/**, modules/career/salary/** plus new tests",
+   "brief": "FINDING p5-human-capital-jargon, p5-hero-long, p5-career-pages-answer, p5-tiles-orphans (severity 3; read each in full in $SP/uxr/r1/p5/findings.md and result.json by its id, pictures in $SP/uxr/r1/p5/shots/).\nTODAY: Human capital has no sentence: tiles 'Your future pay, in today's dollars' and 'Of everything you have 95% / is pay still to come', a row ending '... its future pay is reduced by 6.0% for each year away, to give its value today.'; empty-state buttons 'Income' and 'People'. Salary and raises: 'Your pay ahead' over a long intro, tiles 'Pay a year now' and 'Still to come before retiring', bare names under 'More on this'.\nWHAT TO BUILD\n1. Each opens with one sentence a person can repeat: what the pay still to come is worth today and its share of everything; what pay is now and grows to in today's money. One earner, two, near retiring, retired (say so, no zeros), nothing typed.\n2. Tiles: a short label and a line that finishes a thought ('95% of what you have is pay not yet earned'), level at 390 px.\n3. The discount for an average or uneven job shows as a result on the row ('worth $X today'); rate and reason in the part on how this is worked out.\n4. Empty states: one filled verb button ('Add your pay'), the other a quiet link; 'More on this' rows ask a question.\nREVIEWER'S FIX: renaming 'Human capital' is the owner's; the heading inside may say the answer.\nMUST STAND: 'How steady is each job?' is pinned, its status names who differs ('Bo: uneven', design log 2026-11-27); amber lines on missing life insurance; what-ifs keep their save. Counts (290 words, 13 figures; Salary 450, 37, 6 tiles) in tests/first-view.known.json only go down: fold, do not delete the raise table. FOR EVERY JOB: other pages import this folder's compute.js and helpers. Never rename, remove or change the meaning of an exported name or field; additions only, each with a test.",
+   "ownerLines": "none found. Earlier rules that stand: 'Whose job is uneven (Future pay)' 2026-11-27; 'Folds written by hand, drawn by the helper' 2026-11-26.",
+   "risk": "Salary and raises has the largest first view on file: cut by folding, never by dropping what a person came for."
+  },
+  {
+   "key": "j26",
+   "title": "Social Security: a short first card",
+   "pages": [
+    "retirement/social-security"
+   ],
+   "findings": [
+    "p8-ss-editor-first-view",
+    "p8-empty-wordy-hero"
+   ],
+   "severity": 3,
+   "files": "modules/retirement/social-security/** plus new tests",
+   "brief": "FINDING p8-ss-editor-first-view, p8-empty-wordy-hero (severity 3; read each in full in $SP/uxr/r1/p8/findings.md and result.json by its id, pictures in $SP/uxr/r1/p8/shots/).\nTODAY: '$58,656 a year from Social Security' over seven lines ('In today's dollars, at the claiming ages chosen below. ...' plus top-up and survivor sentences); the first person's part open with five claiming-age rows, a paste box and a select cut off at 'keep earning about the same until I re'. A person with nothing yet is a shut row that does not say money is missing.\nWHAT TO BUILD\n1. Under the headline one line: each person's monthly amount and starting age; survivor and top-up sentences below the people or in a shut part of core/ui/more.js, with a title and a status the first-view check allows.\n2. A person with no figure says so on the shut row in an allowed spelling ('not set yet'); one tap opens the form at the amount box.\n3. No select choice is cut off at 320 or 390 px: shorten the words here (the select is core/).\n4. States: one person, a couple, one missing, 'will not get it' saved elsewhere (said, with the way to change it), an earnings record on file.\nREVIEWER'S FIX: wrong: 'collapse every person row' goes against the owner's choice.\nMUST STAND: Owner chose A, '2026-09-16 Pass 4 round 1 (retirement pages)' F4: one fold per person, the first open, the one just saved stays open, green Saved (docs/OPTIONAL.md R9 row 10). Design log 'Social Security leads with the simplest way' (2026-11-26). The guide's '... then tap Save.'; boxes and save unchanged. Counts (230 words, 19 figures, 2 boxes) in tests/first-view.known.json only go down. FOR EVERY JOB: other pages import this folder's compute.js and helpers. Never rename, remove or change the meaning of an exported name or field; additions only, each with a test.",
+   "ownerLines": "Owner chose: A, '2026-09-16 Pass 4 round 1 (retirement pages)', F4 (one fold per person, first open, the one just saved stays open; green Saved).",
+   "risk": "Every retirement page counts these figures and several link here: the form's boxes, names and save stay as they are."
+  },
+  {
+   "key": "j27",
+   "title": "HSA and FSA: a choice first, Save in sight",
+   "pages": [
+    "taxes/hsa-fsa"
+   ],
+   "findings": [
+    "p9-hsa-form-first",
+    "p9-hsa-save-form"
+   ],
+   "severity": 3,
+   "files": "modules/taxes/hsa-fsa/** plus new tests",
+   "brief": "FINDING p9-hsa-form-first, p9-hsa-save-form (severity 3; read each in full in $SP/uxr/r1/p9/findings.md and result.json by its id, pictures in $SP/uxr/r1/p9/shots/).\nTODAY: 'An HSA can cut your tax three ways', then 'The figures: not set yet' open with two selects ('Health plan for the HSA', 'Who the plan covers') and two money boxes; Save below the first screen. After a save the answer shows ('You could put $1,400 more in your HSA this year and save about $445 of tax') but the form stays open under it.\nWHAT TO BUILD\n1. Nothing typed: one question first, by chips (a plan that allows an HSA for one person, for a family, no, not sure), then one box for what goes in this year with the limit as help; Save on the first screen at 390 px; the rest under 'More details (optional)'.\n2. 'No' and 'not sure' get a written sentence each; an FSA-only household reads right.\n3. After Save the answer leads and the figures fold to a row that says they are set; the green line still names the new answer.\n4. States: single, couple, 55 or over (the extra amount in plain words), at the limit, over it (a warning).\nREVIEWER'S FIX: limits come from compute.js, never from the review's text ('up to $4,400').\nMUST STAND: 'The figures' and its statuses ('not set yet', 'set by you'); the green 'Saved.' with Undo; a chip does not look applied before Save ('A chosen chip is a tint', 2026-11-26). Counts (4 boxes; 130 words empty) in tests/first-view.known.json only go down. CHECKER'S CORRECTIONS (an independent check of this brief against the code and the design log; where they differ from the brief above, these win): (1) Outcome 3, 'After Save the answer leads and the figures fold to a row', goes against docs/OPTIONAL.md R17: 'After a save, the part that was saved stays open and no other part opens or shuts.' The same rule is in the owner's choice F4 that j26 keeps, 'the one just saved stays open'. Folding after a save is a rule change for the owner. Rewrite outcome 3: after Save the answer leads above and the saved part stays open (R17) with its status 'set by you'. Park the fold-after-save part of p9-hsa-save-form (severity 1) under owner. LEAD'S DECISION: nothing folds on a save. After Save the answer leads above and the part that was saved stays open (docs/OPTIONAL.md R17). FOR EVERY JOB: other pages import this folder's compute.js and helpers. Never rename, remove or change the meaning of an exported name or field; additions only, each with a test.",
+   "ownerLines": "none found. Earlier rules that stand: '2026-11-12 Simple first' (chips or presets before an exact box); 'A chosen chip is a tint, not a second filled button' 2026-11-26.",
+   "risk": "The yearly limits are law in compute.js. A chip is a save or it is not: never look applied before Save."
+  },
+  {
+   "key": "j28",
+   "title": "Estate documents, Beneficiary audit, Legacy goals: labels",
+   "pages": [
+    "estate/documents",
+    "estate/beneficiaries",
+    "estate/legacy"
+   ],
+   "findings": [
+    "p10-12",
+    "p10-11",
+    "p10-05",
+    "p10-16"
+   ],
+   "severity": 3,
+   "files": "modules/estate/documents/**, modules/estate/beneficiaries/**, modules/estate/legacy/** plus new tests",
+   "brief": "FINDING p10-12, p10-11, p10-05, p10-16 (severity 3; read each in full in $SP/uxr/r1/p10/findings.md and result.json by its id, pictures in $SP/uxr/r1/p10/shots/).\nTODAY: Estate documents for one adult lists 'Will: You' and 'Financial power of attorney: You' under 'For the household' after four sentences. Beneficiary audit has an empty square before each account with no word on what a tick means. Legacy goals ends with bare page names.\nWHAT TO BUILD\n1. Papers named as people say them: 'Your will', 'Ruth's will'; the household heading holds only what is the household's (a guardian); one adult, a couple, children, nobody on file.\n2. Estate documents' intro: two short sentences, the rest in a shut part of core/ui/more.js, with a title and a status the first-view check allows.\n3. Beneficiary audit says in one line what the square means (checked who is named on that form); each square has a spoken name ('Mark <account> as checked'); a tick confirms itself and can be undone.\n4. Legacy goals and Estate documents end with question rows naming the page; one filled button on each first view.\nREVIEWER'S FIX: a rule inside more.js is not this job.\nMUST STAND: the guide's steps: boxes 'Status' and 'Where the original is kept' and both Save buttons keep their names; 'Who gets what' is pinned; 'Tap the square beside a paper to mark it signed' stays true. Counts (Estate documents 370 words, 280 empty; Legacy goals 3 boxes) in tests/first-view.known.json only go down. CHECKER'S CORRECTIONS (an independent check of this brief against the code and the design log; where they differ from the brief above, these win): (1) Outcome 3 treats Beneficiary audit's square as a tick box ('checked who is named', 'Mark <account> as checked', 'a tick confirms itself and can be undone'). In the code it is a status icon inside the row button: `!x.primary.length ? \"\u2b1c\" : x.ok ? \"\u2705\" : \"\u26a0\ufe0f\"` (estate/beneficiaries/view.js, the eb-ic span in rowOf). It means 'no one named yet', and tapping the row opens the editor. No 'checked' state exists to tick, save or undo. Rewrite outcome 3: say in words what each mark means (no one named yet / looks right / needs a look), use the app's pill or dot instead of an emoji that carries meaning (as j16 does for Auto, home, umbrella), and give the row button an accessible name ('<account>: no one named yet, add who'). Add no new 'checked' field without a schema note. (2) Still true: documents/view.js:53 lists items without personId under 'For the household', and :62 labels rows '${label}: ${personName}'. Legacy and Documents end with bare-name 'More on this' cards (legacy/view.js:205, documents/view.js:115). LEAD'S DECISION: no new 'checked' state on Beneficiary audit. Give the row's status icon words a person and a screen reader can read (no one named yet, looks right, needs a look); tapping the row keeps opening the editor. FOR EVERY JOB: other pages import this folder's compute.js and helpers. Never rename, remove or change the meaning of an exported name or field; additions only, each with a test.",
+   "ownerLines": "none found. Earlier rules that stand: 'A long intro is one sentence on a phone (p13-hero-size)' 2026-11-26: fold an intro only where it saves two lines at 390 px.",
+   "risk": "Two of the three are guide steps: the taps the guide names still work in order. 'You' is how a nameless adult is stored: the label must read right once a name is typed."
+  },
+  {
+   "key": "j29",
+   "title": "Check a statement, Statement reader: shorter, fits 320",
+   "pages": [
+    "transactions/reconcile",
+    "transactions/statements"
+   ],
+   "findings": [
+    "p11-reconcile-form",
+    "p11-statements-nohelper"
+   ],
+   "severity": 3,
+   "files": "modules/transactions/reconcile/**, modules/transactions/statements/** plus new tests",
+   "brief": "FINDING p11-reconcile-form, p11-statements-nohelper (severity 3; read each in full in $SP/uxr/r1/p11/findings.md and result.json by its id, pictures in $SP/uxr/r1/p11/shots/).\nTODAY: Check a statement: 45 words, then Account, two dates, two balances and two ticks each reading 'This balance was below zero (overdrawn)' above a lone box, plus help 'often called Ending balance' under 'Ending balance'. Statement reader on a phone with no computer behind it shows 'AI unreachable: only PDFs with real text can be read', 'This page needs your computer ...' and the three steps anyway; at 320 px it scrolls sideways (353 px).\nWHAT TO BUILD\n1. Check a statement: one sentence, the four things a statement shows; below zero by a minus sign or one tick on its words' row; no help repeating a label; the result leads: matches, or off by how much and where to look.\n2. States: no account (one button), one account (chosen), no transactions in the span, match, difference, overdrawn.\n3. Statement reader without what it needs: one plain line and one filled button to what works here (Import, by its screen name); steps not drawn as if they worked. With it: as the owner chose.\n4. No sideways scroll at 320 px; adding an account is a 44 px verb button.\nREVIEWER'S FIX: keep PC and helper wording to the least needed (the household's view, 2026-11-06).\nMUST STAND: Owner chose A, '2026-09-15 Pass 2, round 8: Statement reader': F2 'Choose a PDF or picture' and 'Take a photo' with the file name beside; F3 disabled until a file is picked, 'Reading... this takes a minute or two for a photo'. The overdrawn tick keeps working for plans that use it; modules/ai/health.js is not edited. Statement reader's 130 empty words in tests/first-view.known.json only go down. FOR EVERY JOB: other pages import this folder's compute.js and helpers. Never rename, remove or change the meaning of an exported name or field; additions only, each with a test.",
+   "ownerLines": "Owner chose: A, '2026-09-15 Pass 2, round 8: Statement reader (new)', F1, F2, F3. Also 'ug-g1: Which account a bank file is from' 2026-11-26.",
+   "risk": "A minus sign changes what the balance box accepts: test the check's sum both ways."
+  },
+  {
+   "key": "j30",
+   "title": "Asset location, Dividends: plain tax words, names kept",
+   "pages": [
+    "investments/asset-location",
+    "investments/dividends"
+   ],
+   "findings": [
+    "p6-jargon",
+    "p6-us-lowercase"
+   ],
+   "severity": 3,
+   "files": "modules/investments/asset-location/**, modules/investments/dividends/** plus new tests",
+   "brief": "FINDING p6-jargon, p6-us-lowercase (severity 3; read each in full in $SP/uxr/r1/p6/findings.md and result.json by its id, pictures in $SP/uxr/r1/p6/shots/).\nTODAY: 'Sell $51,100 of bonds and buy us stocks for the same amount, inside Brokerage.'; 'Ideal: Not classified yet 100%'; '15% on stock dividends taxed at the lower rate (qualified on your 1099)', 'non-qualified dividends', 'foreign tax credit'. Dividends says to 'type that under Qualified dividends and the rest under Other income taxed at regular rates' on the Federal estimate page.\nWHAT TO BUILD\n1. Kinds keep their names as written ('US stocks'), inside sentences too.\n2. An account whose holdings have no kind shows no 'ideal' mix: it names the holding and gives the tap to Holdings.\n3. Asset location's first card: headline and one idea of about 25 words (model: 'Moving two funds between accounts could save about $155 a year in tax', the code's figures); rates and rules of thumb in a shut part of core/ui/more.js, with a title and a status the first-view check allows; a tax word in plain words at first use, the form's word once.\n4. Dividends: a button to the box on the other page, by its screen name, with the two amounts to type. States: one account (nothing to move), all in retirement accounts, a tie, nothing invested, no dividends.\nREVIEWER'S FIX: a tap-to-explain helper is core/ui.\nMUST STAND: Federal estimate's box names are quoted as they read there; design log 'Investment pages: the first step by what is missing' (2026-11-26); holdings/first.js read only; amounts stay the code's. FOR EVERY JOB: other pages import this folder's compute.js and helpers. Never rename, remove or change the meaning of an exported name or field; additions only, each with a test.",
+   "ownerLines": "none found. Earlier rules that stand: 'Investment pages: the first step by what is missing' 2026-11-26.",
+   "risk": "A suggested move between accounts is advice with a tax cost: amounts stay the code's. Job j01 may move Federal estimate's boxes: link by that page's own address for the box."
+  }
+ ],
+ "owner": [
+  {
+   "findings": [
+    "p6-page-titles",
+    "p7-titles-two-names",
+    "p9-nav-titles",
+    "p10-06",
+    "p12-07",
+    "p7-fire-term",
+    "p5-human-capital-jargon",
+    "p7-healthcare-intro",
+    "p12-06",
+    "p10-09"
+   ],
+   "what": "Renaming pages in the menu and top bar (module.js title): the investment, retirement, tax, insurance, estate and scenario names the review lists, among them Human capital, Cash-value model, Scenario compare ('Compare what-ifs'), Healthcare before 65 ('Before Medicare') and the page the review calls FIRE. Severity 2 findings p5-title-vs-hero, p8-hero-title-repeats, p11-titles-mismatch and p13-methods-title ask the same.",
+   "why": "A page's name in the menu or top bar is the owner's to change. The jobs fix the rest of those pages and leave the names; the proposed names are in each finding."
+  },
+  {
+   "findings": [
+    "p10-17",
+    "p5-form-first-empty"
+   ],
+   "what": "Folding the add form of an empty list (Policies, Health, Term or permanent, Expected inheritance, Digital assets, Equity compensation) behind a button.",
+   "why": "It changes a rule of AGENTS.md and docs/OPTIONAL.md R20, 'an empty list keeps the form open at its first five boxes (owner, 2026-09-15)'; Owner chose: A, '2026-09-15 Net worth, round 4' F3. The jobs shorten those forms to their first boxes; Equity compensation already opens at three."
+  },
+  {
+   "findings": [
+    "p11-file-word"
+   ],
+   "what": "Replacing 'file' / 'filed' on Categorize and Ledger, and the name 'Sort transactions'.",
+   "why": "Owner chose: A, '2026-09-16 Pass 3, round 3', fixed the confirmation 'Kroger Dayton filed under Groceries (2 transactions).'; the new name is a rename."
+  },
+  {
+   "findings": [
+    "p11-two-sorters"
+   ],
+   "what": "Merging the helper's sorter (Categorizer) into Categorize.",
+   "why": "It removes a page a person can open today. Its two filled buttons are closed by design log 'A chosen chip is a tint, not a second filled button' (2026-11-26)."
+  },
+  {
+   "findings": [
+    "p13-settings-order"
+   ],
+   "what": "Reordering Settings and moving 'How much to show' (also severity 2 p13-pages-fold, p13-how-much-show).",
+   "why": "Owner chose: A, '2026-09-15 Settings, round 6 (phone)' F2 (Plan basics, Pages, Your data, then the folded connection parts) and F1; docs/OPTIONAL.md R9 row 10."
+  },
+  {
+   "findings": [
+    "p13-dev-pages-reachable"
+   ],
+   "what": "Sending a person who lands on Docs or Diagnostics by address back to Help.",
+   "why": "It removes something reachable today and needs core/app.js; the household's view already never lists them (2026-11-06), and the owner chose the Docs picker with 'For you' first (2026-09-15 Docs, round 7)."
+  },
+  {
+   "findings": [
+    "p8-ss-editor-first-view"
+   ],
+   "what": "Only the part that asks to shut every person's fold on Social Security.",
+   "why": "Owner chose: A, '2026-09-16 Pass 4 round 1 (retirement pages)' F4 (one fold per person, the first open). The rest is job j26."
+  },
+  {
+   "findings": [
+    "p13-assump-banner"
+   ],
+   "what": "Only the part that asks to remove Assumptions' review notice and mark the numbers reviewed when the fold opens.",
+   "why": "Owner chose: A, '2026-09-15 Assumptions, round 17 (phone)' F2 (review status as a notice; saving is reviewing). The rest is job j04."
+  }
+ ],
+ "shared": [
+  {
+   "findings": [
+    "p9-hero-density-everywhere",
+    "p6-hero-walls",
+    "p10-05",
+    "p5-hero-long"
+   ],
+   "what": "One rule and helper for a page's first card: a headline that is the answer, one sentence of about 25 words, a warning in development when it runs over (severity 2 p7-hero-longtext and p10-16 ask the same).",
+   "why": "Needs core/ui and a kit-wide rule, far more than three pages. The page halves are in jobs j01, j07, j08, j12, j14, j16, j17, j19, j21, j24, j25, j28."
+  },
+  {
+   "findings": [
+    "p6-jargon"
+   ],
+   "what": "A tap-to-explain helper: a word that opens its Glossary lesson.",
+   "why": "Needs core/ui. Jobs j07, j12, j17, j30 put plain words on their pages; investments/limits and investments/performance wait for the helper."
+  },
+  {
+   "findings": [
+    "p10-15"
+   ],
+   "what": "A check that fails when a usable page has no filled button in its first 844 px.",
+   "why": "Needs qa/. Jobs j06, j16, j19 give their pages the button; insurance/term-vs-permanent is left."
+  },
+  {
+   "findings": [
+    "p10-11"
+   ],
+   "what": "links() in core/ui/more.js asking for a question on every 'More on this' row.",
+   "why": "Needs core/ui/more.js. Jobs j16, j23, j25, j28 write question rows; insurance/term-vs-permanent is left."
+  },
+  {
+   "findings": [
+    "p12-04"
+   ],
+   "what": "The report kit's own first row (the filled 'Print or save as PDF') and the same treatment for Statements and The year in review.",
+   "why": "modules/reports/report-kit.js is read by fourteen pages. Job j02 moves the row inside its three views without touching the kit."
+  },
+  {
+   "findings": [
+    "p12-08"
+   ],
+   "what": "One block for 'this page cannot answer yet' on every gated page of Scenarios and Reports, with one verb button and no second 'Set up my plan' card.",
+   "why": "More than three pages, and the second card is the shell's. Jobs j02, j10, j23 use modules/retirement/needs.js on theirs."
+  },
+  {
+   "findings": [
+    "p9-cg-after-add"
+   ],
+   "what": "Where the screen rests after a save on a long page: at the answer or the new row.",
+   "why": "Needs core/place.js, which already brings a changed row up when the page got shorter (design log 'After Add or Remove, the changed row, never a blank screen'). Job j08 does the page's half."
+  },
+  {
+   "findings": [
+    "p11-import-empty-roundtrip"
+   ],
+   "what": "A short 'add the account' form usable in place on Import, Ledger, Statement reader and Check a statement.",
+   "why": "A kit piece for more than three pages; today's hand-off to Net worth and back follows the settled one-form pattern."
+  },
+  {
+   "findings": [
+    "p11-assistant-down"
+   ],
+   "what": "The words read when the helper does not answer ('On your computer, open Ollama and leave it running, then try again.').",
+   "why": "They live in modules/ai/health.js, read by more than three pages; the household's view lists the helper's pages only while it answers."
+  },
+  {
+   "findings": [
+    "p6-glide-chart"
+   ],
+   "what": "A labelled dot ('You: 90%') drawn inside a line chart.",
+   "why": "Needs modules/retirement/charts.js, shared by many pages. Job j17 fixes colour, words and legend without it."
+  }
+ ],
+ "notMine": [
+  {
+   "finding": "p5-null-travel",
+   "page": "goals/travel"
+  },
+  {
+   "finding": "p5-travel-form-first",
+   "page": "goals/travel"
+  },
+  {
+   "finding": "p5-charitable-example",
+   "page": "goals/charitable"
+  },
+  {
+   "finding": "p9-filing-status-first-view",
+   "page": "taxes/filing-status"
+  },
+  {
+   "finding": "p9-selfemp-order",
+   "page": "taxes/self-employment"
+  },
+  {
+   "finding": "p9-selfemp-record",
+   "page": "taxes/self-employment"
+  },
+  {
+   "finding": "p5-empty-confident-answers",
+   "page": "goals/vehicle, goals/charitable (goals/house is done)"
+  },
+  {
+   "finding": "p5-hero-long",
+   "page": "goals/charitable, goals/vehicle (career pages: jobs j24, j25)"
+  },
+  {
+   "finding": "p5-form-first-empty",
+   "page": "goals/travel (the Equity compensation part is the owner's)"
+  },
+  {
+   "finding": "p5-remove-native-confirm",
+   "page": "goals/travel (every other page is done)"
+  },
+  {
+   "finding": "p9-nav-titles",
+   "page": "taxes/filing-status, taxes/documents, taxes/state, taxes/self-employment (other names: the owner's)"
+  }
+ ],
+ "done": [
+  {
+   "finding": "p5-remove-native-confirm",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'Remove with Undo, everywhere' (ui.removeWithUndo on 43 pages)."
+  },
+  {
+   "finding": "p6-native-confirm",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'Remove with Undo, everywhere' (ui.removeWithUndo on 43 pages)."
+  },
+  {
+   "finding": "p10-02",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'Remove with Undo, everywhere' (ui.removeWithUndo on 43 pages)."
+  },
+  {
+   "finding": "p11-native-confirm",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'Remove with Undo, everywhere' (ui.removeWithUndo on 43 pages)."
+  },
+  {
+   "finding": "p11-categorize-no-undo",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'Remove with Undo, everywhere' (ui.removeWithUndo on 43 pages)."
+  },
+  {
+   "finding": "p5-prioritizer-on-time",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'uf-f3 item 7: Goal prioritizer'."
+  },
+  {
+   "finding": "p5-empty-confident-answers",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'Saving for a home: an example is called one' (goals/house)."
+  },
+  {
+   "finding": "p5-side-income-open-12",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'Twelve empty boxes on Side income'; the page is also landing."
+  },
+  {
+   "finding": "p5-nowhere-next",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'The way on leads through the topic, then back to the plan by name'."
+  },
+  {
+   "finding": "p6-next-sibling",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'The way on leads through the topic, then back to the plan by name'."
+  },
+  {
+   "finding": "p7-way-on-generic",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'The way on leads through the topic, then back to the plan by name'."
+  },
+  {
+   "finding": "p8-next-leaves-retirement",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'The way on leads through the topic, then back to the plan by name'."
+  },
+  {
+   "finding": "p9-next-island",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'The way on leads through the topic, then back to the plan by name'."
+  },
+  {
+   "finding": "p11-path-next-wrong",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'The way on leads through the topic, then back to the plan by name'."
+  },
+  {
+   "finding": "p12-05",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'The way on leads through the topic, then back to the plan by name'."
+  },
+  {
+   "finding": "p6-empty-hops",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'Investment pages: the first step by what is missing' (modules/investments/holdings/first.js)."
+  },
+  {
+   "finding": "p6-perf-headline",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'uf-f3 item 5: Performance'."
+  },
+  {
+   "finding": "p6-limits-blank",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'Contribution limits: no verdict on nothing, the answer first'."
+  },
+  {
+   "finding": "p6-rebalance-first-view",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'uf-f3 item 6: Rebalance'."
+  },
+  {
+   "finding": "p6-backtest-redesign",
+   "evidence": "Built and landing, not in the worktree (named done in the task): investments/backtest."
+  },
+  {
+   "finding": "p7-annuities-form-first",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'Annuities: two numbers first'."
+  },
+  {
+   "finding": "p7-empty-prereq-wall",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'Retirement pages that cannot answer yet: one block, one button, a checklist' (modules/retirement/needs.js)."
+  },
+  {
+   "finding": "p8-empty-four-chips",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'Retirement pages that cannot answer yet: one block, one button, a checklist' (modules/retirement/needs.js)."
+  },
+  {
+   "finding": "p7-buckets-zeros",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'uh-h2: Three buckets says its answer first, no buckets or years of $0'."
+  },
+  {
+   "finding": "p7-buckets-sam-lowbalance",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'uh-h2: Three buckets says its answer first': its own cases for savings that are short or small; the warning is said once."
+  },
+  {
+   "finding": "p7-cashflow-wall",
+   "evidence": "Built and landing, not in the worktree (named done in the task): retirement/cash-flow (Year by year)."
+  },
+  {
+   "finding": "p7-fire-patlee-headline",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'uf-f3 item 4: Financial independence'."
+  },
+  {
+   "finding": "p7-longevity-contradict",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'uf-f3 item 3: Longevity': the answer and the filled 'Plan to 2064 instead of 2062' come first."
+  },
+  {
+   "finding": "p8-seq-contradicts",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'uf-f3 item 2: Order of returns'."
+  },
+  {
+   "finding": "p8-roth-first-view-dense",
+   "evidence": "Built and landing, not in the worktree (named done in the task): retirement/roth-conversions."
+  },
+  {
+   "finding": "p8-pension-form-first",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'Pensions: people first, four boxes'."
+  },
+  {
+   "finding": "p8-projection-filled-button-scroll",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'Will the money last?: the age in the answer, one sentence in months, and chips that try a figure without saving'."
+  },
+  {
+   "finding": "p8-projection-top-notice-above-answer",
+   "evidence": "Will the money last? only: ssRow in modules/retirement/projection/view.js draws the row under the answer. The other three pages are job j09."
+  },
+  {
+   "finding": "p9-cg-zeros",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'Capital gains before any sale' (the part 'Try a sale first')."
+  },
+  {
+   "finding": "p9-withholding-hero-wall",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'ug-g2: Withholding check says what to do first'."
+  },
+  {
+   "finding": "p10-01",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'Policies: three boxes, then Add'."
+  },
+  {
+   "finding": "p10-03",
+   "evidence": "Built and landing, not in the worktree (named done in the task): insurance/health."
+  },
+  {
+   "finding": "p11-import-account-guess",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'ug-g1: Which account a bank file is from'."
+  },
+  {
+   "finding": "p12-01",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'Goal seek while it works'."
+  },
+  {
+   "finding": "p12-02",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'The year in review waits for the basics'."
+  },
+  {
+   "finding": "p13-where-kept",
+   "evidence": "Built and landing, not in the worktree (named done in the task): the words about where the plan is kept on system/help, system/backups, system/settings."
+  },
+  {
+   "finding": "p13-erase-copy",
+   "evidence": "docs/DESIGN_LOG.md 2026-11-26 'Erase my plan from this phone, apart from Download'."
+  }
+ ],
+ "notes": "All 120 findings of severity 3 or 4 have a status. A finding that names several pages can sit in more than one list: its page part in each page's job, its kit-wide, owner's or other-builder's part under shared, owner or notMine, with the part named. Not in the 30 jobs, next in line: Retirement contributions (p7-contributions-ask: say what the plan has before the three-way question; a guide step with a 977-line view; folding the form for retired people runs into R20, the owner's); Glossary (p11-glossary-first-view); Backups and Change log (p13-sandbox-words, with severity 2 p13-backups-empty-next; Backups is also in the landing batch); House down payment (the goals/house part of p5-hero-long, with p5-gray-figure). Roth conversions' row labels stay as the landing batch left them; severity 2 p13-data-line on Settings waits for the landing batch. Between jobs: j01 imports ASK and its condition from taxes/estimated, which j14 edits and keeps; j02 quotes Bracket explorer's next-dollar words, which j21 keeps; j21 points to 'Work out tax at the real rates', which j13 keeps; j04 and j05 start after the landing batch (where the plan is kept). Shared files no job changes: modules/reports/report-kit.js (fourteen pages), modules/retirement/needs.js, modules/retirement/charts.js, modules/ai/health.js. modules/retirement/ss-notice.js is j09's, additions only (retirement/projection's test pins its words). modules/investments/holdings/first.js is in j18's folder and read by j07, j12, j17, j30. Reviewer checked against the code and found wrong: Fees ('cheaper funds' also drops an advisor's fee), Tax report ('settles at 12%'), Pensions ('counts once' only when person and name or amount match), Assumptions (marking reviewed on opening a fold), Social Security (shutting every fold is the owner's), Tax lots and Withdrawal order (parts already built), and fold titles or statuses the first-view check does not allow. Order: j01 to j05 false or contradictory statements; j06 to j11 answers buried or dead actions offered; j12 to j30 first views that are too long, by reach."
+}

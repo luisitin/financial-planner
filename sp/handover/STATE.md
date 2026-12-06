@@ -9,7 +9,53 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-12-06 12:45 UTC (newest)
+**Update 2026-12-06 14:00 UTC (newest)**
+
+LIVE: main = branch = 681b44b (the claim of batch uj). Before it 1c69cbc: Backtest opens on one sentence and the
+chart (batch ui, track i3), live Sun 06 Dec 07:48 AM CST, 192,848 tests, 0 failures, live-check OK on 169 pages.
+Batch ui is complete and its Claims row is gone; the uj row is on the workboard.
+
+THE PLAN FOR THE REST OF THE REVIEW IS MADE AND CHECKED. `$SP/uxb/plan/plan.json`: 30 jobs j01..j30, each with
+pages, findings, severity, files, brief, ownerLines, risk. `plan.md`: the same to read. `result.json`: the whole
+run (the checker's verdicts under verify: jobs, overlaps, missingFindings, wronglyParked, overall; and the owner,
+shared, notMine and done lists). The checker's corrections and my decisions are already appended to the briefs in
+plan.json; the copy from before that is plan.before-check.json. ORDER RULE: j14 (Estimated payments) lands before
+j01 (Federal estimate) starts, because j01 imports the asking helper that j14 exports.
+
+HOW A WAVE RUNS NOW (few turns of mine):
+1. `python3 $SP/uxb/mk-batch.py <batch> <tip> <port0> $SP/uxb/plan/plan.json jNN=<track> ...` makes the batch
+   script, the worktrees, `<batch>-args.json` and `<batch>-claim.txt`.
+2. Claim: `CLAIM_BATCH=<batch> bash $SP/uxb/claim-go.sh $SP/uxb/claim-any.py "Workboard: claim batch <batch> of
+   the usability review"`. It pushes, so never while a landing is in its test run.
+3. One workflow for the whole wave: scriptPath `$SP/uxb/ux-wave.js`, args `{script: "$SP/uxb/ux-lean-batch-<batch>.js",
+   keys: ["j1", "j2", ...]}`. One notice comes back with every job's build and check result. A workflow runs two
+   agents at a time on this machine, so start two waves when more should run at once. Every agent has an explicit
+   cheaper tier set in the script; never let one inherit the session's own.
+4. Land the ready tracks together: `bash $SP/land-mix-run.sh <batch>:<t1>,<batch>:<t2> <commits in all>
+   "<subject>" <note.py>` in a background Bash with timeout 7200000.
+
+RUNNING at 14:00 UTC: wave uj, run wf_76ffab7d-b53. uj/j1 = j14 Estimated payments; uj/j2 = j02 Plan summary,
+Retirement report, Tax report. Worktrees `$SP/uxb/uj/j1/wt` and `$SP/uxb/uj/j2/wt` (base 4151937).
+
+NEXT, in this order: j04 Assumptions, j06 Long-term care / Disability / Estate tax, j07 Tax lots, j08 Capital
+gains, j05 Help and Settings, j01 Federal estimate (after j14 is live), then the severity 3 jobs j03 and j09..j30.
+IN NO JOB YET (the checker's missing list; write a brief from `$SP/uxr/r1/digest-lean.md` when their turn comes):
+Retirement contributions (p7-contributions-ask), Glossary (p11-glossary-first-view), Change log
+(p13-sandbox-words), the three helper pages when the helper does not answer (p11-assistant-down: views only, the
+shared words file untouched), Term or permanent (p10-15, p10-11), the Statements and Year in review reports
+(p12-04).
+
+WAITING ON THE OWNER (the plan's owner list; no job touches these; told in chat on 6 Dec about 13:40 UTC): page
+renames in the menu and top bar; folding the add form of an empty list (their 2026-09-15 choice keeps it open);
+the words 'file' / 'filed' and the name 'Sort transactions'; merging the helper's sorter into Categorize;
+reordering Settings and moving 'How much to show'; sending a person who opens Docs or Diagnostics by address back
+to Help; shutting every person's fold on Social Security; removing Assumptions' review notice.
+
+USAGE at 13:35 UTC: the 5-hour window 72% (resets 17:30 UTC); the week 10% plain and 17% on the binding meter.
+One turn of mine costs about 1% of a 5-hour window, so they are kept few. Two jobs were started; the bigger wave
+waits for 17:30 UTC.
+
+**Update 2026-12-06 12:45 UTC
 
 WHAT HAPPENED: the session was cut on Mon 30 Nov at about 21:10 UTC (3:10 PM CST) and came back on Sun 6 Dec
 12:31 UTC, after the week reset (08:00 UTC). The scratch folder, the worktrees and the logs all survived.

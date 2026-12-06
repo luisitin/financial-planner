@@ -1,0 +1,606 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 946cc63..65979b8 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Plan summary, Retirement report and Tax report open with the answer: for the invented Pat and Lee "Your money lasts to 2062 and leaves about $1,128,000, if our guesses hold", then four short lines ("For Pat (61) and Lee (59).", what you own and owe, the chance, "Plan health: 92 out of 100 (strong).") and "Print or save as PDF" under them, printing the same sheet as before; the Tax report leads with the year's tax and what is left to pay or comes back, says "Your next dollar of regular income is taxed at 19%, more than the bracket: benefits or gains get pulled along" where it read "fits in the 10% bracket before 12% starts", and names "Income after adjustments"; a report that cannot be drawn yet shows a checklist and one button that says what to add ("Add who is in the plan ›", "Add what comes in ›", "Add the people in your home ›").
+ - [design:claude-b] Help, Backups and Settings now say the same thing about where your plan is kept, as it is for the device you are on: "This device keeps your plan." when no computer keeps it (Help said "kept on your own computer" on a phone), and "Your own computer keeps your plan; this device keeps a copy." when one does; Help's "Where is my plan kept?" starts with that sentence, Backups' intro says it before what the copies are ("Earlier copies are kept only by your own computer, while this device is connected to it." when none is), and Settings says it under Download a copy and at the end of PC connection.
+ - [design:claude-b] Health plan compare answers first: an empty page asks "Which health plan costs you least?" with "Type the numbers from each plan's summary of benefits; we add up a quiet, a usual and a bad year." and the add form; with the invented family's three plans it opens "Bronze HSA plan costs you least" / "About $893 a year less than Silver HMO in a usual year, with $6,000 of bills." (one plan: "Gold PPO: about $9,480 in a usual year" and to add the others; a tie: "... cost about the same"); the add form waits behind "+ Add another plan" once there is a plan; the coverage and the usual year's bills are a shut "The figures  family · $6,000" whose boxes save as you leave them ("Saved: you and your family, about $9,000 of bills a year.") with no Save button of their own; "More on this" asks "What does a health savings account save?" and "What insurance do you have?".
+ - [design:claude-b] Withholding check opens with what to do: "Ask Ana's work to take out $2,627 more per paycheck", then "Two paychecks are left this year." and "In January, lower it to about $203 a paycheck.", the "Get a new W-4 form" button and "Print what to write", and the year's figures as figures ($14,723 Tax for the year, $9,470 Taken out by December, $5,253 Still to pay in April); the Step 4(c) wording, how the estimate is worked out and "Type your pay stub figure" are one tap away under "Make this exact".
+diff --git a/modules/reports/plan-summary/README.md b/modules/reports/plan-summary/README.md
+index b0fa290..c9ef097 100644
+--- a/modules/reports/plan-summary/README.md
++++ b/modules/reports/plan-summary/README.md
+@@ -184,3 +184,16 @@ spending in the plan; "parts": two parts not measured; "basics": the page's "No
+ or spending). The lead then says "Plan health: no score yet (it needs what you spend)." and the section is "Plan health: no
+ score yet" with one line; with two parts not measured the parts' table stays (as the page keeps "The 7 parts" one tap away)
+ under the same heading, with no total. The new field is left out of the invariance digests (tests/uc-c3-invariance.mjs).
++
++## The answer first (usability review 2026-11-26, p12-04 and p12-08; tests `tests/uj-j2-reports-answer.test.mjs`)
++The page opens with one card, before the sheet: a headline that is the answer (`summaryAnswer` in view.js, from this page's
++own compute, so screen and paper agree): "Your money lasts to 2062 and leaves about $1,128,000", "Your money runs out in
++2071, at 83", "We can't say yet whether your money lasts" (nothing saved) or "Whether your money lasts is not known yet"
++(the projection cannot run), with ", if our guesses hold" while the planned spending, the savings by then or Social
++Security rest on our guesses. Then "the short version": the opening paragraph's figures a line each, under 20 words (who
++and their ages; what you own, owe and the net worth; when the spending years start and the chance; the plan's health).
++Then "Print or save as PDF", the one filled button, printing the sheet as before (report-kit `printSheet`; the kit's own
++print row is removed, as on If something happens). With the retirement answer waiting on a page, the shared needs block
++(modules/retirement/needs.js `needButtons`, quiet) sits above it. The sheet keeps its opening paragraph and every section
++for paper; on screen that paragraph is hidden (`@media screen`, scoped), since the card says it. Not ready (no people): a
++checklist of what is missing and one button, "Add who is in the plan ›" (People, needs.js `NEEDS[0].href`).
+diff --git a/modules/reports/plan-summary/view.js b/modules/reports/plan-summary/view.js
+index 36f5617..5da7dc3 100644
+--- a/modules/reports/plan-summary/view.js
++++ b/modules/reports/plan-summary/view.js
+@@ -2,7 +2,8 @@
+ // opening paragraph, then where you stand, each month's money, retirement, protection, goals, debts,
+ // the milestones ahead, the next steps, the plan's health and the assumptions. "Print or save as PDF"
+ // prints the same sheet on its own (report-kit.js). Runs on the PC when connected.
+-import { reportFrame, figs, rtable, section, list, settleReport, marked, markedCell, guessFoot } from "../report-kit.js";
++import { reportFrame, printSheet, figs, rtable, section, list, settleReport, marked, markedCell, guessFoot } from "../report-kit.js";
++import { NEEDS, needButtons } from "../../retirement/needs.js";
+ import { isYou, nameIn } from "../../../core/words.js";
+ import { STATE_NAMES } from "../../taxes/state/compute.js";
+ import { unknownParts } from "../../retirement/projection/compute.js";
+@@ -15,6 +16,58 @@ const said = (p) => (p.role === "self" || !isYou(p.name) ? nameIn(p.name) : p.na
+ const NOT_YET = { spending: "it needs what you spend", parts: "it needs two of its parts worked out first", basics: "it needs who you are, what you own and what you spend" };
+ const NOT_YET_LINE = { spending: "The score appears once the plan knows what you spend.", parts: "The score appears once more of its parts can be worked out.", basics: "The score appears once the plan knows who you are, what you own and what you spend." };
+ 
++// the answer on top (usability review 2026-11-26, p12-04): one line that is the answer, a short version of three or four lines,
++// then printing. Screen only: the printed sheet keeps its opening paragraph, which the answer repeats on screen, so the screen
++// hides that paragraph inside the sheet (the paper keeps it; report-kit's print rules hide this card)
++const ANSWER_CSS = `
++.ps-answer h1 { font-size: 24px; line-height: 1.25; }
++.ps-answer .ps-short { margin: 4px 0 12px; padding-left: 20px; color: var(--text-2); }
++.ps-answer .ps-short li { margin: 4px 0; }
++.ps-answer .needs-block + .row { margin-top: 10px; }
++@media screen { .ps-host .rp-sheet > .rp-lead { display: none; } }
++/* the debts table's five columns inside a 320 px phone (it ran 10 px off the edge) */
++@media screen and (max-width: 360px) { .ps-host .rp-sheet th, .ps-host .rp-sheet td { padding-left: 3px; padding-right: 3px; } .ps-host .rp-sheet th { letter-spacing: 0; } }
++`;
++
++/** Clauses joined by "; " into one sentence with a capital and a full stop, or null with none. */
++const sentence = (parts) => { const t = parts.filter(Boolean).join("; "); return t ? `${t.charAt(0).toUpperCase()}${t.slice(1)}.` : null; };
++/** The guesses a retirement answer rests on (the summary's own marks): true while one of them is ours. */
++const restsOnGuesses = (o) => !!(o && (o.planned || o.savedBy || o.socialSecurity));
++
++/**
++ * summaryAnswer(d, { money, big, pct, who }) -> { head, lines }: the plan summary's answer from its own compute (`d`, ready), so
++ * the screen and the sheet say the same: `head` whether the money lasts and to when (or runs out, or is not known yet), "if our
++ * guesses hold" while the answer rests on them; `lines` the opening paragraph's other figures, a line each, under 20 words.
++ */
++export function summaryAnswer(d, { money, big, pct, who }) {
++  const r = d.retirement ?? {};
++  const guess = restsOnGuesses(d.ours) ? ", if our guesses hold" : "";
++  const head = !r.ready ? "Whether your money lasts is not known yet"
++    : r.unknown ? "We can't say yet whether your money lasts"
++    : r.success ? `Your money lasts to ${r.lastsTo} and leaves about ${big(r.endReal)}${guess}`
++    : `Your money runs out in ${r.shortYear}${r.shortAge ? `, at ${r.shortAge}` : ""}${guess}`;
++  const lines = [
++    `For ${who}.`,
++    `You own ${money(d.netWorth.assets)} and owe ${money(d.netWorth.liabilities)}: a net worth of ${money(d.netWorth.netWorth)}.`,
++    r.ready && r.unknown ? unknownParts({ nothingSaved: !!r.nothingSaved }, "whether the money will last").sentence : null,
++    r.ready && !r.unknown ? sentence([r.retireYear ? `spending years start in ${r.retireYear}` : null, r.chance !== null ? `the money lasts in ${pct(r.chance)} of ${r.paths.toLocaleString("en-US")} pretend futures` : null]) : null,
++    d.health ? (d.health.notYet ? `Plan health: no score yet (${NOT_YET[d.health.notYet]}).` : `Plan health: ${d.health.score} out of 100 (${d.health.band.toLowerCase()}).`) : null,
++  ].filter(Boolean);
++  return { head, lines };
++}
++
++/** What the summary needs before it can be drawn (its own gate: the people), as a checklist with one button that says what to add. */
++function needsCard(ui, missing) {
++  const h = ui.h;
++  const people = NEEDS[0];
++  const cap = (t) => String(t).charAt(0).toUpperCase() + String(t).slice(1);
++  return h("section", { class: "card accent hero" }, h("h1", {}, "Plan summary"),
++    h("p", { class: "lede" }, "A printable overview of your whole plan: where you stand, each month's money, retirement, goals, debts and the next steps. First it needs:"),
++    ui.row(h("a", { class: "btn", href: people.href }, "Add who is in the plan ›")),
++    h("ol", { class: "steps", style: { marginTop: "12px" }, "aria-label": "What this report needs" },
++      ...(missing.length ? missing : ["the people in your household"]).map((m, i) => h("li", { class: i ? null : "next" }, h("span", { class: "num", "aria-hidden": "true" }, String(i + 1)), h("span", { class: "lbl" }, cap(m))))));
++}
++
+ export function render(page, ctx) {
+   const { ui, fmt, plan } = ctx;
+   const cur = plan.meta.currency;
+@@ -26,19 +79,17 @@ export function render(page, ctx) {
+   const pct = (x, d = 0) => fmt.pct(x, d);
+   const longDate = (iso) => new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+   const monthYear = (iso) => iso ? new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, 1).toLocaleDateString("en-US", { month: "short", year: "numeric" }) : "-";
+-  const host = ui.h("div", {}, ui.notice("info", "Putting your plan summary together..."));
++  const host = ui.h("div", { class: "ps-host" }, ui.notice("info", "Putting your plan summary together..."));
+   page.append(host);
+   settleReport(ctx.computeRemote("reports/plan-summary", { today: fmt.today(), estimates: true }), host, ui, "plan summary", (d) => {
+     host.replaceChildren();
+     if (!d || !d.ready) {
+-      host.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Plan summary"),
+-        ui.h("p", { class: "lede" }, "A printable overview of your whole plan, in the style of an advisor's: where you stand, each month's money, retirement, protection, goals, debts and the next steps. It starts from:"),
+-        ui.h("ul", {}, (d?.missing ?? []).map((m) => ui.h("li", {}, m))), ui.row(ui.h("a", { class: "btn", href: "#/household/people" }, "People"))));
++      host.append(needsCard(ui, d?.missing ?? []));
+       return;
+     }
+     const title = `Financial plan summary${d.household.name ? `: ${d.household.name}` : ""}`;
+     const { wrap, sheet } = reportFrame(ui, { title });
+-    host.append(wrap);
++    wrap.querySelector(".row")?.remove();   // the kit's own print button: this page's is under the answer (as If something happens does)
+     const names = d.household.people.map((p) => `${said(p)}${p.age !== null ? ` (${p.age})` : ""}`);
+     const who = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0];
+     const adults = d.household.people.filter((p) => p.role !== "dependent");
+@@ -46,6 +97,15 @@ export function render(page, ctx) {
+     const o = d.ours ?? {};
+     const dm = (x) => o.debts?.[d.debts.indexOf(x)] ?? {};
+ 
++    // the answer first, then printing; with the retirement answer waiting on a page, the shared needs block's way on, outlined
++    // under the one filled Print (as the Retirement report's "Add what you own ›")
++    const ans = summaryAnswer(d, { money, big, pct, who });
++    host.append(ui.h("section", { class: "card accent hero ps-answer" }, ui.h("style", {}, ANSWER_CSS),
++      ui.h("h1", {}, ans.head),
++      ui.h("ul", { class: "ps-short", "aria-label": "The short version" }, ans.lines.map((t) => ui.h("li", {}, t))),
++      r.ready ? null : needButtons(ui, r.missing, { quiet: true }),
++      ui.row(ui.button("Print or save as PDF", () => printSheet(title, sheet)))), wrap);
++
+     // the opening paragraph
+     const lead = [
+       `This plan is for ${who}.`,
+diff --git a/modules/reports/retirement/README.md b/modules/reports/retirement/README.md
+index f057aed..e2a976f 100644
+--- a/modules/reports/retirement/README.md
++++ b/modules/reports/retirement/README.md
+@@ -77,3 +77,14 @@ table shows what is left in the plain colour instead of a red "short", and an ou
+ "Print or save as PDF", outside the sheet so it never prints (report-kit `reportFrame`'s `actions`). On a phone each record's value
+ now says what it is, "$1,000 left" (it was a bare "$1,000" beside the ages; report-kit `wideTable`'s optional `narrow`), for every
+ plan. A plan with savings that runs short keeps its red "short" years.
++
++## The answer first (usability review 2026-11-26, p12-04 and p12-08; tests `tests/uj-j2-reports-answer.test.mjs`)
++One card before the sheet: the headline (`retireAnswer` in view.js, from this report's own compute) "Your money lasts to
++2062 and leaves about $1,128,000" (runs out in, or "We can't say yet whether your money lasts"; ", if our guesses hold"
++while the spending, the savings by then or Social Security rest on our guesses), then the short version, the opening
++paragraph's figures a line each under 20 words (the spending years and the month's spending; the chance in pretend futures;
++history; Social Security and pensions' share of the first year), then "Print or save as PDF", the one filled button, and,
++when it can't say, the outlined "Add what you own ›" beside it (moved here from report-kit's `actions`; the kit's print row
++is removed). The sheet keeps its opening paragraph and every section for paper; on screen that paragraph is hidden. Not
++ready: the shared needs block (needs.js `needsFirst`: "This page needs 3 things first", one button, the checklist); a gate
++it does not know keeps the list and "Check Will the money last? ›".
+diff --git a/modules/reports/retirement/view.js b/modules/reports/retirement/view.js
+index b812d27..bd4ba51 100644
+--- a/modules/reports/retirement/view.js
++++ b/modules/reports/retirement/view.js
+@@ -1,16 +1,48 @@
+ // modules/reports/retirement/view.js -- DOM only. The retirement report as a printable sheet: a
+ // plain-words opening, the range of outcomes chart, the plan's figures, history, Social Security,
+ // how the money comes out, required withdrawals, the plan every five years, the market stress tests.
+-import { reportFrame, figs, rtable, wideTable, section, list, settleReport, marked, markedCell, guessFoot } from "../report-kit.js";
++import { reportFrame, printSheet, figs, rtable, wideTable, section, list, settleReport, marked, markedCell, guessFoot } from "../report-kit.js";
+ import { bandChart } from "../../retirement/charts.js";
+ import { nameIn, NameOf, needItem } from "../../../core/words.js";
+-import { unknownWords } from "../../retirement/projection/compute.js";
++import { unknownWords, unknownParts } from "../../retirement/projection/compute.js";
++import { needsFirst } from "../../retirement/needs.js";
+ 
+ /** The report's question inside the "we can't say yet" sentence (projection unknownWords; whole-app sweep x3). */
+ export const UNKNOWN_WHAT = "whether the money lasts";
+ 
+ const lc = (s) => String(s).charAt(0).toLowerCase() + String(s).slice(1);   // "Taxable, then pre-tax, then Roth" -> "taxable, then pre-tax, then Roth"
+ 
++// the answer on top (usability review 2026-11-26, p12-04): one line that is the answer, a short version, then printing. Screen
++// only: the printed sheet keeps its opening paragraph, which the answer repeats on screen, so the screen hides that paragraph
++// inside the sheet (the paper keeps it; report-kit's print rules hide this card)
++const ANSWER_CSS = `
++.rr-answer h1 { font-size: 24px; line-height: 1.25; }
++.rr-answer .rr-short { margin: 4px 0 12px; padding-left: 20px; color: var(--text-2); }
++.rr-answer .rr-short li { margin: 4px 0; }
++@media screen { .rr-host .rp-sheet > .rp-lead { display: none; } }
++`;
++
++/**
++ * retireAnswer(d, { money, big, pct }) -> { head, lines }: the report's answer from its own compute (`d`, ready), so the screen
++ * and the sheet say the same: `head` whether the money lasts and to when (runs out, or can't say yet), "if our guesses hold"
++ * while it rests on them; `lines` the opening paragraph's other figures, a line each, under 20 words.
++ */
++export function retireAnswer(d, { money, big, pct }) {
++  const p = d.plan, o = d.ours;
++  const guess = o && (o.spending || o.savedBy || Object.keys(o.socialSecurity ?? {}).length) ? ", if our guesses hold" : "";
++  const head = d.unknown ? "We can't say yet whether your money lasts"
++    : p.success ? `Your money lasts to ${p.lastsTo} and leaves about ${big(p.endReal)}${guess}`
++    : `Your money runs out in ${p.shortYear}${p.shortAge ? `, at ${p.shortAge}` : ""}${guess}`;
++  const lines = [
++    p.retireYear ? `Spending years start in ${p.retireYear}, at ${money(p.spendingMonthly)} a month.` : `The plan spends ${money(p.spendingMonthly)} a month.`,
++    d.unknown ? unknownParts(d.unknown, UNKNOWN_WHAT).sentence : null,
++    d.chance && !d.unknown ? `In ${pct(d.chance.rate)} of ${d.chance.paths.toLocaleString("en-US")} pretend futures the money lasts.` : null,
++    d.history && d.chance && !d.unknown ? `Replayed through history since ${d.history.from}, it lasts in ${pct(d.history.rate)} of ${d.history.windows} starting years.` : null,
++    p.coverage !== null ? `Social Security and pensions cover ${pct(p.coverage)} of the first retirement year's spending.` : null,
++  ].filter(Boolean);
++  return { head, lines };
++}
++
+ export function render(page, ctx) {
+   const { ui, fmt, plan } = ctx;
+   const cur = plan.meta.currency;
+@@ -18,21 +50,29 @@ export function render(page, ctx) {
+   const big = (n) => fmt.money(Math.round(n / 1000) * 1000, cur);
+   const ageTxt = (a) => { const y = Math.floor(a + 1e-9), m = Math.round((a - y) * 12); return m ? `${y} and ${m} months` : String(y); };
+   const longDate = (iso) => new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+-  const host = ui.h("div", {}, ui.notice("info", "Putting the retirement report together (this tries your plan thousands of times)..."));
++  const host = ui.h("div", { class: "rr-host" }, ui.notice("info", "Putting the retirement report together (this tries your plan thousands of times)..."));
+   page.append(host);
+   settleReport(ctx.computeRemote("reports/retirement", { today: fmt.today(), estimates: true }), host, ui, "retirement report", (d) => {
+     host.replaceChildren();
+     if (!d || !d.ready) {
++      // the shared needs block (one button for the first thing missing, a ticked checklist); a gate it does not know (a plan
++      // longer than the history) keeps the list and one way on
++      const lead = "Whether the money lasts, the chance it does, Social Security and the plan every five years, in one report to print.";
+       host.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Retirement report"),
+-        ui.h("p", { class: "lede" }, "Your retirement pages in one printable report: whether the money lasts and the chance it does, what history says, Social Security, how the money comes out, and the plan every five years. It needs:"),
+-        ui.h("ul", {}, (d?.missing ?? []).map((m) => ui.h("li", {}, needItem(m)))), ui.row(ui.h("a", { class: "btn", href: "#/retirement/projection" }, "Will the money last?"))));
++        ...needsFirst(ui, d?.missing ?? [], lead, () => [ui.h("p", { class: "lede" }, `${lead} It needs:`),
++          ui.h("ul", {}, (d?.missing ?? []).map((m) => ui.h("li", {}, needItem(m)))), ui.row(ui.h("a", { class: "btn", href: "#/retirement/projection" }, "Check Will the money last? ›"))])));
+       return;
+     }
+-    // nothing saved for retirement and nothing going in: the way on beside the print button, outlined (print stays the one filled
+-    // button), outside the sheet so it never prints (fix round, critic P1: "no way to add savings")
+-    const { wrap, sheet } = reportFrame(ui, { title: "Retirement report", actions: d.unknown ? [ui.h("a", { class: "btn secondary", href: "#/balance/net-worth" }, "Add what you own ›")] : [] });
+-    host.append(wrap);
++    const { wrap, sheet } = reportFrame(ui, { title: "Retirement report" });
++    wrap.querySelector(".row")?.remove();   // the kit's own print button: this page's is under the answer (as If something happens does)
+     const p = d.plan;
++    // the answer first, then printing. Nothing saved for retirement and nothing going in: the way on beside the print button,
++    // outlined (print stays the one filled button), outside the sheet so it never prints (fix round, critic P1: "no way to add savings")
++    const ans = retireAnswer(d, { money, big, pct: (x) => fmt.pct(x, 0) });
++    host.append(ui.h("section", { class: "card accent hero rr-answer" }, ui.h("style", {}, ANSWER_CSS),
++      ui.h("h1", {}, ans.head),
++      ui.h("ul", { class: "rr-short", "aria-label": "The short version" }, ans.lines.map((t) => ui.h("li", {}, t))),
++      ui.row(ui.button("Print or save as PDF", () => printSheet("Retirement report", sheet)), d.unknown ? ui.h("a", { class: "btn secondary", href: "#/balance/net-worth" }, "Add what you own ›") : null)), wrap);
+     const o = d.ours ?? {};
+     sheet.append(ui.h("h1", {}, "Retirement report"), ui.h("p", { class: "rp-sub" }, `${plan.meta?.name ? `${plan.meta.name} · ` : ""}prepared ${longDate(d.today)} · today's dollars unless said otherwise`),
+       ui.h("p", { class: "rp-lead" }, [
+diff --git a/modules/reports/tax/README.md b/modules/reports/tax/README.md
+index 9b9bdca..c443307 100644
+--- a/modules/reports/tax/README.md
++++ b/modules/reports/tax/README.md
+@@ -114,3 +114,17 @@ them, this page takes each return's own answer from `taxes/withholding` byReturn
+ paychecks pay their own return, IRC 31(a)) and says "You each file your own return", never "filing separately" (a married
+ status) and never the two returns' tax added up as the answer. Where a pay names neither of them (`partners.separate` false)
+ it gives no April figure. Formulas and hand-worked figures: `modules/taxes/federal/README.md` "Unmarried partners".
++
++## The answer first, and why the next dollar costs more (usability review 2026-11-26, p12-04, p12-08, p12-10, p12-17; tests `tests/uj-j2-reports-answer.test.mjs`)
++One card before the sheet: the headline (`taxAnswer` in view.js, from this report's own compute) is the year's federal tax
++and what comes back or is left ("About $1,839 of federal tax for 2026; about $1,839 is left to pay at filing"; "No federal
++tax for 2026; about $1,300 comes back next spring"; with two returns, the tax only), then the short version (the share of
++income; the next dollar; the reason it costs more than its bracket, or the room in it), then "Print or save as PDF", the one
++filled button (the kit's print row is removed). When the next dollar is above the bracket rate by more than half a point,
++the report says why in Bracket explorer's words, `nextWhy`: "more than the bracket: benefits or gains get pulled along"
++(more Social Security or gains become taxable with each dollar), or "more than the bracket rate, because the child care
++credit also shrinks" when `thisYear.careMoves` (new, Bracket explorer's own flag) is set; it then gives the room left in the
++bracket without naming a next rate, and "The rates" says it under its figures. Filing separately, a sentence for each return
++whose next dollar is above its bracket. "Adjusted gross income" in the walk reads "Income after adjustments · what the tax
++forms call adjusted gross income: ..." (`STEP_WORDS`; the Federal estimate's steps are unchanged). Not ready: a checklist of
++what is missing and one button, "Add what comes in ›" (Income).
+diff --git a/modules/reports/tax/compute.js b/modules/reports/tax/compute.js
+index 5d8ee0e..a35d22e 100644
+--- a/modules/reports/tax/compute.js
++++ b/modules/reports/tax/compute.js
+@@ -16,6 +16,7 @@ import { compute as computeTaxProjection } from "../../taxes/projection/compute.
+  * compute(plan, { today }) -> {
+  *   ready, missing, today, year, filing, isIndexed,
+  *   thisYear: { steps: [{ label, amount, sub }], totalTax, agi, taxableIncome, effectiveRate, marginal (= nextDollar, the Federal estimate's next dollar), nextDollar, bracketRate, roomInBracket, nextRate,
++ *     careMoves (Bracket explorer's: the child care credit moves the next dollar),
+  *     returns: null | [{ personId, name, taxableIncome, ordinaryTaxable, bracketRate, roomInBracket, nextRate, nextDollar, totalTax, ladder, shown }] (filing
+  *     separately: each return's own figures and ladder; the household's bracket figures above are the shown one's, the
+  *     return more income lands on) },
+@@ -78,7 +79,9 @@ export function compute(plan, params = {}) {
+     ...(fed.partners ? { partners: { separate: !!fed.partners.separate } } : {}),
+     // the next dollar is the Federal estimate's own (nextDollar: over whole steps of the child care credit), the figure its
+     // walk says, not the 1,000 probe (care fourth pass: the report said 12% where its walk said 14 cents)
+-    thisYear: { steps: full.steps, totalTax: full.total, seTax: full.se?.tax ?? 0, incomeTax: r.totalTax, agi: r.agi, taxableIncome: r.taxableIncome, effectiveRate: full.rate, marginal: k.nextDollar, nextDollar: k.nextDollar, bracketRate: r.bracketRate, roomInBracket: r.roomInBracket, nextRate: r.nextRate, returns: sepReturns },
++    thisYear: { steps: full.steps, totalTax: full.total, seTax: full.se?.tax ?? 0, incomeTax: r.totalTax, agi: r.agi, taxableIncome: r.taxableIncome, effectiveRate: full.rate, marginal: k.nextDollar, nextDollar: k.nextDollar, bracketRate: r.bracketRate, roomInBracket: r.roomInBracket, nextRate: r.nextRate, returns: sepReturns,
++      // whether the child care credit moves the next dollar (Bracket explorer's own flag), so the report gives the same reason it does
++      careMoves: !!br.careMoves },
+     ladder: br.ladder.map((l) => ({ rate: l.rate, from: l.from, to: l.to, filled: l.filled, tax: l.tax, current: l.current })),
+     paying: { verdict: known ? (Math.abs(est.balance) < 500 ? "about right" : est.balance > 0 ? "owe" : "refund") : "unknown", balance: known ? est.balance : wh.balance, withheld: known ? est.projected : (wh.withholding?.projected ?? 0), from: est.from ?? "none", noPay, estimatesPaid: (wh.estimatedPaid ?? 0) + (est.otherPaid ?? 0), totalTax: wh.totalTax, needsEstimates: es.needsEstimates, nextDue: es.nextDue, overdue: es.overdue, penaltyRisk: wh.penaltyRisk || es.penaltyRisk, returns,
+       // a retiree's tax on this year's IRA withdrawals: tax held back from a withdrawal counts as paid through the whole year
+diff --git a/modules/reports/tax/view.js b/modules/reports/tax/view.js
+index a20b48f..8bdf8e5 100644
+--- a/modules/reports/tax/view.js
++++ b/modules/reports/tax/view.js
+@@ -1,9 +1,65 @@
+ // modules/reports/tax/view.js -- DOM only. The tax report as a printable sheet: this year's estimate
+ // step by step, the rates, the brackets, how it gets paid, gains, the HSA, and the tax in retirement.
+-import { reportFrame, figs, rtable, section, list, settleReport } from "../report-kit.js";
++import { reportFrame, printSheet, figs, rtable, section, list, settleReport } from "../report-kit.js";
+ import { ratePct } from "../../taxes/federal/compute.js";
+ import { isYou, nameOf, NameOf } from "../../../core/words.js";
+ 
++// the answer on top (usability review 2026-11-26, p12-04): one line, the year's tax and what comes back or is owed, a short
++// version, then printing. Screen only: the printed sheet keeps its opening paragraph, which the answer repeats on screen, so
++// the screen hides that paragraph inside the sheet (the paper keeps it; report-kit's print rules hide this card)
++const ANSWER_CSS = `
++.tr-answer h1 { font-size: 24px; line-height: 1.25; }
++.tr-answer .tr-short { margin: 4px 0 12px; padding-left: 20px; color: var(--text-2); }
++.tr-answer .tr-short li { margin: 4px 0; }
++@media screen { .tr-host .rp-sheet > .rp-lead { display: none; } }
++`;
++
++/** Why the next dollar costs more than its bracket, in Bracket explorer's words (p12-10), or null when it does not. */
++export function nextWhy(x, careMoves = false) {
++  const nd = Number(x?.nextDollar ?? x?.marginal), br = Number(x?.bracketRate);
++  if (!Number.isFinite(nd) || !Number.isFinite(br) || !(nd > br + 0.005)) return null;
++  return careMoves ? "more than the bracket rate, because the child care credit also shrinks" : "more than the bracket: benefits or gains get pulled along";
++}
++
++/** A tax walk's label in plain words: the tax forms' "Adjusted gross income" reads "Income after adjustments" (p12-17). */
++export const STEP_WORDS = { "Adjusted gross income": ["Income after adjustments", "what the tax forms call adjusted gross income: your income after the adjustments above"] };
++
++/**
++ * taxAnswer(d, { money, pct, ratePct }) -> { head, lines }: the report's answer from its own compute (`d`, ready): `head` the
++ * year's federal tax and what comes back or is left to pay; `lines` the opening paragraph's other figures, a line each.
++ */
++export function taxAnswer(d, { money, pct, ratePct, whose = (x) => x.name ?? "One spouse's" }) {
++  const t = d.thisYear, pay = d.paying ?? {};
++  const rets = Array.isArray(t.returns) && t.returns.length > 1 ? t.returns : null;
++  const settles = !d.partners && !rets && !(Array.isArray(pay.returns) && pay.returns.length > 1);
++  const back = settles && pay.verdict === "refund" ? `; about ${money(-pay.balance)} comes back next spring`
++    : settles && pay.verdict === "owe" ? `; about ${money(pay.balance)} is left to pay at filing`
++    : settles && pay.verdict === "about right" ? "; what is paid in is about right" : "";
++  const head = t.totalTax < -0.5 ? `No federal tax for ${d.year}${back || `; about ${money(-t.totalTax)} of credits come back`}`
++    : `About ${money(t.totalTax)} of federal tax for ${d.year}${back}`;
++  const lines = [t.totalTax < -0.5 ? `The credits are about ${money(-t.totalTax)} more than the tax.` : `That is ${ratePct(t.effectiveRate)} of income${t.seTax >= 1 ? `, ${money(t.seTax)} of it self-employment tax` : ""}.`];
++  const room = (x) => (Number.isFinite(x.roomInBracket) ? `${money(x.roomInBracket)} more fits in the ${pct(x.bracketRate)} bracket` : "that is the top bracket");
++  if (d.partners && !d.partners.separate) lines.push("Some pay names neither of you, so this is one return for both and reads high.");
++  else if (rets) for (const x of rets) { const why = nextWhy(x); lines.push(`${whose(x)} return: next dollar taxed at ${pct(x.nextDollar)}${why ? `, ${why}` : `; ${room(x)}`}.`); }
++  else {
++    const why = nextWhy(t, t.careMoves);
++    lines.push(`Your next dollar of regular income is taxed at ${pct(t.nextDollar ?? t.marginal)}.`);
++    lines.push(why ? `That is ${why}.` : Number.isFinite(t.roomInBracket) ? `${money(t.roomInBracket)} more taxable income fits in the ${pct(t.bracketRate)} bracket before ${pct(t.nextRate)} starts.` : "That is the top bracket.");
++  }
++  return { head, lines };
++}
++
++/** What the report needs before it can be drawn (its own gate: what comes in), as a checklist with one button that says what to add. */
++function needsCard(ui, missing) {
++  const h = ui.h;
++  const cap = (t) => String(t).charAt(0).toUpperCase() + String(t).slice(1);
++  return h("section", { class: "card accent hero" }, h("h1", {}, "Tax report"),
++    h("p", { class: "lede" }, "This year's federal tax step by step, your rates and brackets, how it gets paid and the tax in retirement, in one report to print. First it needs:"),
++    ui.row(h("a", { class: "btn", href: "#/cashflow/income" }, "Add what comes in ›")),
++    h("ol", { class: "steps", style: { marginTop: "12px" }, "aria-label": "What this report needs" },
++      ...(missing.length ? missing : ["what comes in, on the Income page"]).map((m, i) => h("li", { class: i ? null : "next" }, h("span", { class: "num", "aria-hidden": "true" }, String(i + 1)), h("span", { class: "lbl" }, cap(m))))));
++}
++
+ export function render(page, ctx) {
+   const { ui, fmt, plan } = ctx;
+   const cur = plan.meta.currency;
+@@ -11,18 +67,16 @@ export function render(page, ctx) {
+   const big = (n) => fmt.money(Math.round(n / 100) * 100, cur);
+   const pct = (x, dg = 1) => fmt.pct(x, dg);
+   const longDate = (iso) => new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+-  const host = ui.h("div", {}, ui.notice("info", "Putting the tax report together..."));
++  const host = ui.h("div", { class: "tr-host" }, ui.notice("info", "Putting the tax report together..."));
+   page.append(host);
+   settleReport(ctx.computeRemote("reports/tax", { today: fmt.today() }), host, ui, "tax report", (d) => {
+     host.replaceChildren();
+     if (!d || !d.ready) {
+-      host.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Tax report"),
+-        ui.h("p", { class: "lede" }, "Your tax pages in one printable report: this year's federal estimate step by step, your rates and brackets, how the tax gets paid, and the tax your retirement plan pays year by year. It needs:"),
+-        ui.h("ul", {}, (d?.missing ?? []).map((m) => ui.h("li", {}, m))), ui.row(ui.h("a", { class: "btn", href: "#/taxes/federal" }, "Federal estimate"))));
++      host.append(needsCard(ui, d?.missing ?? []));
+       return;
+     }
+     const { wrap, sheet } = reportFrame(ui, { title: `Tax report ${d.year}` });
+-    host.append(wrap);
++    wrap.querySelector(".row")?.remove();   // the kit's own print button: this page's is under the answer (as If something happens does)
+     const t = d.thisYear, pay = d.paying;
+     // filing separately: each return's own bracket, room and next dollar, and its own ladder (compute thisYear.returns), not the
+     // two returns' combined taxable income laid on one return's ladder (Review 2026-11-06)
+@@ -39,12 +93,22 @@ export function render(page, ctx) {
+       ? `You each file your own return: ${sepRets.map((x, i) => `about ${money(Math.max(0, x.total ?? x.totalTax))}${i ? "" : ` of federal tax for ${d.year}`} on ${who(x)} return`).join(" and ")}. Each return has its own brackets: ${sepRets.map((x, i) => (i ? `on ${theirs(x)}, the next dollar is taxed at ${pct(x.nextDollar, 0)}, and ${roomWords(x, true)}` : `on ${who(x)} return the next dollar of regular income is taxed at ${pct(x.nextDollar, 0)}, and ${roomWords(x)}`)).join("; ")}.`
+       : "You each file your own return, but some pay on the Income page names neither of you, so the figures below are one return for both and read high. Say whose each pay is on the Income page for each one's own return.");
+     const roomWords = (x, short = false) => (Number.isFinite(x.roomInBracket) ? `${money(x.roomInBracket)} more ${short ? "" : "taxable income "}fits in the ${pct(x.bracketRate, 0)} bracket before ${pct(x.nextRate, 0)} starts` : `that is the top bracket`);
++    // the answer first, then printing (the one filled button)
++    const ans = taxAnswer(d, { money, pct: (x) => pct(x, 0), ratePct, whose: Whose });
++    host.append(ui.h("section", { class: "card accent hero tr-answer" }, ui.h("style", {}, ANSWER_CSS),
++      ui.h("h1", {}, ans.head),
++      ui.h("ul", { class: "tr-short", "aria-label": "The short version" }, ans.lines.map((x) => ui.h("li", {}, x))),
++      ui.row(ui.button("Print or save as PDF", () => printSheet(`Tax report ${d.year}`, sheet)))), wrap);
++    // the next dollar costs more than its bracket: the reason, in Bracket explorer's words, and no promise of a rate after the room (p12-10)
++    const why = nextWhy(t, t.careMoves);
++    const whySep = sepRets ? sepRets.filter((x) => nextWhy(x)).map((x) => ` On ${who(x)} return the next dollar costs ${nextWhy(x)}.`).join("") : "";
+     sheet.append(ui.h("h1", {}, `Tax report, ${d.year}`), ui.h("p", { class: "rp-sub" }, `${plan.meta?.name ? `${plan.meta.name} · ` : ""}federal income tax${d.isIndexed ? " (this year's tables are estimated from the latest published)" : ""} · prepared ${longDate(d.today)}`),
+       ui.h("p", { class: "rp-lead" }, d.partners ? partnersLead() : `${t.totalTax < -0.5 ? `No federal tax for ${d.year}: the credits are about ${money(-t.totalTax)} more than the tax, and that comes back with the refund.` : `Federal tax for ${d.year} comes to about ${money(t.totalTax)}${t.seTax >= 1 ? ` (${money(t.seTax)} of it self-employment tax)` : ""}: ${ratePct(t.effectiveRate)} of income.`} ${sepRets
+-        ? `Filing separately, each return has its own brackets: ${sepRets.map((x, i) => (i ? `on ${theirs(x)}, the next dollar is taxed at ${pct(x.nextDollar, 0)}, and ${roomWords(x, true)}` : `on ${who(x)} return the next dollar of regular income is taxed at ${pct(x.nextDollar, 0)}, and ${roomWords(x)}`)).join("; ")}.`
++        ? `Filing separately, each return has its own brackets: ${sepRets.map((x, i) => (i ? `on ${theirs(x)}, the next dollar is taxed at ${pct(x.nextDollar, 0)}, and ${roomWords(x, true)}` : `on ${who(x)} return the next dollar of regular income is taxed at ${pct(x.nextDollar, 0)}, and ${roomWords(x)}`)).join("; ")}.${whySep}`
++        : why ? `Your next dollar of regular income is taxed at ${pct(t.nextDollar ?? t.marginal, 0)}, ${why}.${Number.isFinite(t.roomInBracket) ? ` ${money(t.roomInBracket)} of room is left in the ${pct(t.bracketRate, 0)} bracket.` : ""}`
+         : `Your next dollar of regular income is taxed at ${pct(t.nextDollar ?? t.marginal, 0)}; ${roomWords(t)}.`}`));
+     sheet.append(section(ui, d.partners ? `${d.year}, step by step (${sepRets ? "your two returns added up, for the household budget only" : "one return for both, so it reads high"})` : `${d.year}, step by step`,
+-      rtable(ui, [{ label: "", get: (s) => ui.h("span", {}, ui.h("b", {}, s.label), s.sub ? ui.h("span", { class: "rp-sub" }, ` · ${s.sub}`) : null) }, { label: "Amount", num: true, get: (s) => money(s.amount) }], d.thisYear.steps)));
++      rtable(ui, [{ label: "", get: (s) => { const [label, sub] = STEP_WORDS[s.label] ?? [s.label, s.sub]; return ui.h("span", {}, ui.h("b", {}, label), sub ? ui.h("span", { class: "rp-sub" }, ` · ${sub}`) : null); } }, { label: "Amount", num: true, get: (s) => money(s.amount) }], d.thisYear.steps)));
+     const head = [t.totalTax < -0.5 ? ["Credits back", money(-t.totalTax)] : ["Federal tax", money(t.totalTax)], t.totalTax < -0.5 ? null : ["Of all income", ratePct(t.effectiveRate)]];
+     // filing separately: the household's tax and rate, then a row a figure (the next dollar, the bracket, the room) with a
+     // column a return, so the table stays inside a 360 px phone (verifier: a row a return with four columns was 329 px in a
+@@ -54,7 +118,8 @@ export function render(page, ctx) {
+       ? section(ui, "The rates", d.partners ? null : figs(ui, head),
+         rtable(ui, [{ label: "", get: ([label]) => ui.h("b", {}, label) }, ...sepRets.map((x) => ({ label: Theirs(x), num: true, get: ([, f]) => f(x) }))], perReturn))
+       : section(ui, "The rates",
+-        figs(ui, [...head, ["The next dollar", pct(t.nextDollar ?? t.marginal, 0)], ["Your bracket", pct(t.bracketRate, 0)], Number.isFinite(t.roomInBracket) ? ["Room left in it", big(t.roomInBracket)] : null])));
++        figs(ui, [...head, ["The next dollar", pct(t.nextDollar ?? t.marginal, 0)], ["Your bracket", pct(t.bracketRate, 0)], Number.isFinite(t.roomInBracket) ? ["Room left in it", big(t.roomInBracket)] : null]),
++        why ? ui.h("p", { class: "rp-sub" }, `The next dollar costs ${why}.`) : null));
+     const ladderTable = (rows, mine) => rtable(ui, [{ label: "Rate", get: (l) => ui.h("span", { class: l.current ? "rp-ok" : null }, pct(l.rate, 0)) }, { label: "Taxable income", get: (l) => (Number.isFinite(l.to) ? `${money(l.from)} to ${money(l.to)}` : `over ${money(l.from)}`) }, { label: mine, num: true, get: (l) => (l.filled > 0 ? money(l.filled) : "-") }, { label: "Tax", num: true, get: (l) => (l.tax > 0 ? money(l.tax) : "-") }], rows);
+     sheet.append(sepRets
+       ? section(ui, "The brackets", ui.h("p", {}, d.partners ? "You each file your own return, so each of you has your own brackets: the ones for a single person." : "Filing separately, each of you has your own brackets: the ones for a separate return."),
+diff --git a/tests/uj-j2-reports-answer.test.mjs b/tests/uj-j2-reports-answer.test.mjs
+new file mode 100644
+index 0000000..6842de7
+--- /dev/null
++++ b/tests/uj-j2-reports-answer.test.mjs
+@@ -0,0 +1,148 @@
++// tests/uj-j2-reports-answer.test.mjs -- usability review 2026-11-26 (p12-04, p12-08, p12-10, p12-17): Plan summary,
++// Retirement report and Tax report open with the answer (one line, then a short version), then printing, one filled button;
++// the sheet keeps every section and its opening paragraph for paper; the Tax report gives the reason when the next dollar
++// costs more than its bracket; a report that cannot be drawn yet says what to add with one verb button.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { migrate, emptyPlan } from "../core/schema/migrate.js";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { renterDebtPlan } from "../qa/fixtures/renter-debt-plan.mjs";
++import { retiredCouplePlan } from "../qa/fixtures/retired-couple-plan.mjs";
++import { compute as taxCompute } from "../modules/reports/tax/compute.js";
++import { compute as bracketsCompute } from "../modules/taxes/brackets/compute.js";
++import { compute as summaryCompute } from "../modules/reports/plan-summary/compute.js";
++import { compute as retireCompute } from "../modules/reports/retirement/compute.js";
++import { nextWhy, taxAnswer, STEP_WORDS } from "../modules/reports/tax/view.js";
++import { summaryAnswer } from "../modules/reports/plan-summary/view.js";
++import { retireAnswer } from "../modules/reports/retirement/view.js";
++
++const T = "2026-11-13";   // qa/first-view-lib's held TODAY
++const PLANS = { family: () => migrate(familyPlan(T)), renterDebt: () => migrate(renterDebtPlan()), retiredCouple: () => migrate(retiredCouplePlan(T)) };
++const textOf = (el) => (el.data !== undefined && !el.tagName ? el.data : el.tagName === "STYLE" ? "" : (el.childNodes ?? []).map(textOf).join(" ")).replace(/\s+/g, " ").trim();
++const cls = (e) => String(e.getAttribute?.("class") ?? "").split(/\s+/);
++let L = null;
++async function drawn(key, plan) {
++  L = L ?? await import("../qa/first-view-lib.mjs");
++  const app = await L.loadApp();
++  app.plans.j2 = migrate(structuredClone(plan));
++  const d = await L.draw(key, "j2");
++  assert.ok(!d.error, `${key}: ${d.error}`);
++  const all = d.root.all();
++  return { root: d.root, all, text: textOf(d.root), filled: all.filter((n) => L.isFilled(n)).map((n) => textOf(n)) };
++}
++const words = (t) => t.split(/\s+/).filter(Boolean).length;
++
++const PAGES = [["reports/plan-summary", "ps"], ["reports/retirement", "rr"], ["reports/tax", "tr"]];
++
++test("each report opens with the answer: a headline, a short version of 3 or 4 lines under 20 words, then Print, the one filled button; the sheet keeps its opening and every section", async () => {
++  for (const [who, mk] of Object.entries(PLANS)) for (const [key, pre] of PAGES) {
++    const r = await drawn(key, mk());
++    const card = r.all.find((e) => e.tagName === "SECTION" && cls(e).includes(`${pre}-answer`));
++    assert.ok(card, `${key} ${who}: the answer card`);
++    // the answer card comes before the sheet, and is not inside it (so it never prints)
++    const sheet = r.all.find((e) => e.tagName === "ARTICLE" && cls(e).includes("rp-sheet"));
++    assert.ok(sheet && r.all.indexOf(card) < r.all.indexOf(sheet), `${key} ${who}: the answer comes first`);
++    assert.ok(!sheet.all?.().includes(card));
++    const head = card.all().find((e) => e.tagName === "H1");
++    assert.ok(head && textOf(head).length > 10 && textOf(head).length < 110, `${key} ${who}: ${head && textOf(head)}`);
++    const lines = card.all().filter((e) => e.tagName === "LI").map(textOf);
++    assert.ok(lines.length >= 3 && lines.length <= 4, `${key} ${who}: ${lines.join(" | ")}`);
++    for (const l of lines) assert.ok(words(l) < 20, `${key} ${who}: "${l}"`);
++    // printing: in the card, after the short version, and the one filled button on the page
++    const btns = card.all().filter((e) => e.tagName === "BUTTON").map(textOf);
++    assert.deepEqual(btns, ["Print or save as PDF"], `${key} ${who}`);
++    assert.deepEqual(r.filled, ["Print or save as PDF"], `${key} ${who}`);
++    // the sheet still opens with its paragraph (paper), and the kit's own print row is gone
++    assert.ok(sheet.all().some((e) => cls(e).includes("rp-lead")), `${key} ${who}: the sheet's opening`);
++    assert.ok(sheet.all().some((e) => cls(e).includes("rp-foot")), `${key} ${who}: the foot line`);
++    assert.equal(r.all.filter((e) => e.tagName === "BUTTON" && textOf(e) === "Print or save as PDF").length, 1);
++  }
++});
++
++test("the headline is the sheet's own answer: lasts to the year the compute says, runs out, or can't say; 'if our guesses hold' only while it rests on them", async () => {
++  const money = (n) => `$${Math.round(n).toLocaleString("en-US")}`, big = (n) => money(Math.round(n / 1000) * 1000), pct = (x) => `${Math.round(x * 100)}%`;
++  const fam = summaryCompute(PLANS.family(), { today: T, estimates: true });
++  const a = summaryAnswer(fam, { money, big, pct, who: "Ana (36), Bo (38) and Cy (6)" });
++  assert.equal(a.head, `Your money lasts to ${fam.retirement.lastsTo} and leaves about ${big(fam.retirement.endReal)}`);
++  assert.ok(a.lines.includes(`You own ${money(fam.netWorth.assets)} and owe ${money(fam.netWorth.liabilities)}: a net worth of ${money(fam.netWorth.netWorth)}.`));
++  assert.ok(a.lines.some((l) => l.includes(`${pct(fam.retirement.chance)} of 1,000 pretend futures`) && l.includes(String(fam.retirement.retireYear))));
++  assert.ok(a.lines.some((l) => l.startsWith("Plan health: ")));
++  // runs out, from the same figures
++  const short = { ...fam, ours: null, retirement: { ...fam.retirement, success: false, shortYear: 2071, shortAge: 83 } };
++  assert.equal(summaryAnswer(short, { money, big, pct, who: "x" }).head, "Your money runs out in 2071, at 83");
++  // the retired couple's spending is our guess: the headline says so
++  const rc = summaryCompute(PLANS.retiredCouple(), { today: T, estimates: true });
++  assert.match(summaryAnswer(rc, { money, big, pct, who: "Ruth (72) and Sam (69)" }).head, /, if our guesses hold$/);
++  // nothing saved: can't say, and the reason in a line
++  const rd = summaryCompute(PLANS.renterDebt(), { today: T, estimates: true });
++  const u = summaryAnswer(rd, { money, big, pct, who: "Riley (24)" });
++  assert.equal(u.head, "We can't say yet whether your money lasts");
++  assert.ok(u.lines.some((l) => /Nothing is saved for retirement/.test(l)) && !u.lines.some((l) => /pretend futures/.test(l)));
++  // the Retirement report the same way, one person or a couple
++  const rr = retireCompute(PLANS.family(), { today: T, estimates: true, maxPaths: 200 });
++  const ra = retireAnswer(rr, { money, big, pct });
++  assert.equal(ra.head, `Your money lasts to ${rr.plan.lastsTo} and leaves about ${big(rr.plan.endReal)}`);
++  assert.ok(ra.lines.some((l) => l.startsWith(`Spending years start in ${rr.plan.retireYear}`)));
++  assert.equal(retireAnswer(retireCompute(PLANS.renterDebt(), { today: T, maxPaths: 50 }), { money, big, pct }).head, "We can't say yet whether your money lasts");
++});
++
++test("Tax report: the next dollar above its bracket says why, in Bracket explorer's words, and promises no rate; nothing extra when it is not", async () => {
++  assert.equal(nextWhy({ nextDollar: 0.19, bracketRate: 0.10 }), "more than the bracket: benefits or gains get pulled along");
++  assert.equal(nextWhy({ nextDollar: 0.23, bracketRate: 0.12 }, true), "more than the bracket rate, because the child care credit also shrinks");
++  assert.equal(nextWhy({ nextDollar: 0.12, bracketRate: 0.12 }), null);
++  assert.equal(nextWhy({ nextDollar: 0.10, bracketRate: 0.12 }), null);
++  const rc = await drawn("reports/tax", PLANS.retiredCouple());
++  const d = taxCompute(PLANS.retiredCouple(), { today: T });
++  assert.ok(d.thisYear.nextDollar > d.thisYear.bracketRate + 0.005, "the retired couple's next dollar is above its bracket");
++  assert.ok(rc.text.includes("Your next dollar of regular income is taxed at 19%, more than the bracket: benefits or gains get pulled along."), rc.text.slice(0, 900));
++  assert.doesNotMatch(rc.text, /fits in the 10% bracket before 12% starts|settles at/);
++  assert.match(rc.text, /The next dollar costs more than the bracket: benefits or gains get pulled along\./);
++  // the renter's next dollar is its bracket: the room as before, no reason
++  const rd = await drawn("reports/tax", PLANS.renterDebt());
++  assert.doesNotMatch(rd.text, /pulled along|child care credit also shrinks/);
++  assert.match(rd.text, /more taxable income fits in the 12% bracket before 22% starts/);
++});
++
++test("Tax report: careMoves is Bracket explorer's own flag; the headline is the year's tax and what comes back or is left to pay", () => {
++  for (const mk of Object.values(PLANS)) {
++    const p = mk();
++    assert.equal(taxCompute(p, { today: T }).thisYear.careMoves, !!bracketsCompute(p, { today: T }).careMoves);
++  }
++  const money = (n) => `$${Math.round(n).toLocaleString("en-US")}`, pct = (x) => `${Math.round(x * 100)}%`, ratePct = (x) => `${(x * 100).toFixed(1)}%`;
++  const d = taxCompute(PLANS.family(), { today: T });
++  const base = { ...d, thisYear: { ...d.thisYear, totalTax: 4000, seTax: 0, returns: null }, partners: undefined };
++  assert.equal(taxAnswer({ ...base, paying: { verdict: "refund", balance: -540 } }, { money, pct, ratePct }).head, `About $4,000 of federal tax for ${d.year}; about $540 comes back next spring`);
++  assert.equal(taxAnswer({ ...base, paying: { verdict: "owe", balance: 1200 } }, { money, pct, ratePct }).head, `About $4,000 of federal tax for ${d.year}; about $1,200 is left to pay at filing`);
++  assert.equal(taxAnswer({ ...base, paying: { verdict: "unknown" } }, { money, pct, ratePct }).head, `About $4,000 of federal tax for ${d.year}`);
++  const neg = { ...base, thisYear: { ...base.thisYear, totalTax: -900 } };
++  assert.equal(taxAnswer({ ...neg, paying: { verdict: "refund", balance: -1300 } }, { money, pct, ratePct }).head, `No federal tax for ${d.year}; about $1,300 comes back next spring`);
++  for (const l of taxAnswer({ ...neg, paying: {} }, { money, pct, ratePct }).lines) assert.doesNotMatch(l, /\(\$/);
++});
++
++test("Tax report: 'Adjusted gross income' reads in plain words once; no amount in brackets", async () => {
++  assert.deepEqual(STEP_WORDS["Adjusted gross income"][0], "Income after adjustments");
++  for (const mk of Object.values(PLANS)) {
++    const r = await drawn("reports/tax", mk());
++    assert.ok(r.text.includes("Income after adjustments") && !r.text.includes("Adjusted gross income"));
++    assert.equal(r.text.split("adjusted gross income").length - 1, 1);
++    assert.doesNotMatch(r.text, /\(\$[\d,]+\)/);
++  }
++});
++
++test("a report that cannot be drawn yet: what to add as a checklist, one verb button to where it is added", async () => {
++  const cases = [["reports/plan-summary", "Add who is in the plan ›", "#/household/people"], ["reports/tax", "Add what comes in ›", "#/cashflow/income"], ["reports/retirement", "Add the people in your home ›", "#/household/people"]];
++  for (const [key, label, href] of cases) {
++    const r = await drawn(key, emptyPlan());
++    assert.deepEqual(r.filled, [label], key);
++    const a = r.all.find((e) => e.tagName === "A" && textOf(e) === label);
++    assert.equal(a.getAttribute("href"), href, key);
++    assert.ok(r.all.some((e) => e.tagName === "OL" && cls(e).includes("steps")), `${key}: a checklist`);
++    assert.doesNotMatch(r.text, /\bPeople\b(?! page)|Federal estimate ›|Will the money last\?$/, key);
++  }
++  // Plan summary with the people but no retirement answer yet: the shared needs block, its button outlined under the one filled Print
++  const p = familyPlan(T); p.expenses = []; p.accounts = []; for (const k of ["spendingYearly", "spendingMonthly", "spending"]) if (p.retirement) delete p.retirement[k];
++  const r = await drawn("reports/plan-summary", p);
++  assert.deepEqual(r.filled, ["Print or save as PDF"]);
++  assert.ok(r.all.some((e) => cls(e).includes("needs-block")), r.text.slice(0, 600));
++  assert.match(r.text, /Whether your money lasts is not known yet/);
++});
+diff --git a/tests/wording-verify.test.mjs b/tests/wording-verify.test.mjs
+index 5711251..73f2042 100644
+--- a/tests/wording-verify.test.mjs
++++ b/tests/wording-verify.test.mjs
+@@ -54,7 +54,8 @@ test("Your plan: a tax answer that starts with a name keeps its capital ('Bo owe
+ 
+ test("l001: every retirement page that cannot run yet names what it needs in the same words", async () => {
+   // (Goal seek and Stress tests draw the retirement pages' needs block now: c3 fix P6, pinned below)
+-  const pages = ["insurance/ltc", "insurance/life-needs", "scenarios/sensitivity", "scenarios/compare", "reports/retirement", "overview/health-score"];
++  // (the Retirement report draws the shared needs block now: usability review 2026-11-26, p12-08; pinned below)
++  const pages = ["insurance/ltc", "insurance/life-needs", "scenarios/sensitivity", "scenarios/compare", "overview/health-score"];
+   for (const p of pages) {
+     const t = await text(p, emptyPlan());
+     assert.ok(t.includes("a birth date on the People page"), `${p}: ${t.slice(0, 300)}`);
+@@ -62,7 +63,7 @@ test("l001: every retirement page that cannot run yet names what it needs in the
+     assert.ok(!t.includes("a person with a birth date") && !t.includes("a figure here, or your expenses"), `${p} still shows the projection's own words`);
+   }
+   // the retirement pages that draw the shared needs block say it as one checklist (review 2026-11-26, p7-empty-prereq-wall)
+-  for (const p of ["retirement/historical", "scenarios/goal-seek", "scenarios/stress-tests"]) assert.match(await text(p, emptyPlan()), /This page needs 3 things first Add the people in your home › 1 Who lives here › 2 What you own › 3 What you spend ›/, p);
++  for (const p of ["retirement/historical", "scenarios/goal-seek", "scenarios/stress-tests", "reports/retirement"]) assert.match(await text(p, emptyPlan()), /This page needs 3 things first Add the people in your home › 1 Who lives here › 2 What you own › 3 What you spend ›/, p);
+   // Monte Carlo needs the shell to render: its notice is built from the same helper, never "...first: see Will the money last?."
+   const mc = fs.readFileSync(path.join(ROOT, "modules/retirement/monte-carlo/view.js"), "utf8");
+   assert.ok(mc.includes('needsWords("First, the plan needs", d.missing)') && !mc.includes('["see Will the money last?"]'));
