@@ -5,11 +5,14 @@ import { matchRank } from "../../../core/search.js";
 import { DEMOS } from "../../../core/demo/names.js";
 import { whereAnswer } from "./where.js";
 
-/** The first steps, in order, with how to tell each is done. */
+/** The accounts the debts step asks about: every debt with a balance (a paid-off one has nothing to fill in). */
+export const debtAccounts = (plan) => (plan.accounts ?? []).filter((a) => ["credit", "loan", "mortgage", "student_loan", "other_liability"].includes(a.type) && Number(a.balance) !== 0);
+
+/** The first steps, in order, with how to tell each is done (`done`: nothing left to do; no debts reads as done here). */
 export function startSteps(plan) {
   const people = plan.household?.people ?? [];
   const has = (k) => (plan[k] ?? []).length > 0;
-  const debts = (plan.accounts ?? []).filter((a) => ["credit", "loan", "mortgage", "student_loan", "other_liability"].includes(a.type) && Number(a.balance) !== 0);
+  const debts = debtAccounts(plan);
   // a 0% card or a family loan has its rate (0) saved too; Liabilities counts any saved detail
   const debtDetail = new Set((plan.debts ?? []).filter((d) => d.rate !== null && d.rate !== undefined && d.rate !== "" && Number(d.rate) >= 0 && Number(d.minPayment) > 0).map((d) => d.accountId));
   return [
@@ -81,6 +84,22 @@ export const FAQ = [
   { q: "How do I keep a copy of my plan?", a: "System > Settings has a \"Download a copy\" button: the whole plan as one file, which the same page can restore. Keep it somewhere safe; it holds your whole financial picture." },
   { q: "Some pages say \"Coming soon\"", a: "They are planned and not built yet. Each says what it will do; you can leave a note on it saying what you want from it." },
 ];
+
+/** The words of a step with nothing to do in this plan (the debts step with no debt). */
+export const NONE_WHY = { debts: "No debts to fill in." };
+/**
+ * The first steps as Help shows them (p13-help-done-false): a step with nothing to do in this plan (no debts) is neither
+ * ticked nor counted, and says so (`none: true`, `why` from NONE_WHY). `done` / `total` count the other steps only.
+ * startSteps() and compute() are kept as they were (their `done` reads "nothing left to do").
+ * -> { steps: [{ ...step, none? }], done, total, all }  (`all`: every counted step done)
+ */
+export function stepsToShow(plan) {
+  const noDebts = debtAccounts(plan).length === 0;
+  const steps = startSteps(plan).map((s) => (s.id === "debts" && noDebts ? { ...s, done: false, none: true, why: NONE_WHY.debts } : s));
+  const counted = steps.filter((s) => !s.none);
+  const done = counted.filter((s) => s.done).length;
+  return { steps, done, total: counted.length, all: done === counted.length };
+}
 
 export function compute(plan) {
   const steps = startSteps(plan);

@@ -18,12 +18,17 @@ lists each page once (b2-P14, 2026-11-26). The section folds stay shut, so the f
 section also carries `also` and `alsoReady` (how many of its pages are another topic's), and its fold counts its own pages only
 ("Debt 8 pages", as All pages counts them: d1-P8).
 
+`stepsToShow(plan)` -> `{ steps: [{ ...step, none? }], done, total, all }`: the steps as the page shows them; a step with
+nothing to do in this plan (`none`, the debts step with no debt) is not done and not counted. `debtAccounts(plan)`: the debts
+with a balance the debts step asks about. `NONE_WHY`: the words of a step with nothing to do.
+
 ## Formulas
 None with money. Search ranks with `core/search.js` `matchRank` (the drawer's search): page name or alias, then
 section name, then purpose, then every word somewhere.
 
 ## Edge cases
-- No debts: the debt step counts as done. A planned page shows "coming soon" and still links (its notes box).
+- No debts: `startSteps`/`compute` count the debt step as done (unchanged; digests read them); the page draws
+  `stepsToShow`, where it is neither ticked nor counted and says "No debts to fill in." (p13-help-done-false). A planned page shows "coming soon" and still links (its notes box).
 - The page's text is the owner-facing explanation; builder details stay in the READMEs and AGENTS.md.
 
 ## Tests
@@ -68,3 +73,16 @@ only, so another browser or phone does not see it." and the Download a copy line
 that same plan through your computer." Never "a second copy" on a device the computer does not keep the plan for: a computer
 running the app on its own keeps a different plan. Five words with no computer, because Settings' empty first view is at its
 allowed count. Tests: `tests/ui-i1-where-kept.test.mjs`.
+
+## Simple first (p13-help-redesign, usability batch uk, track k5, 2026-12-06)
+The first view is the question: a card "Help" with one sentence ("Pick a question below, or type what you want to do."),
+where the plan is kept (`whereKept`, unchanged) and the search box, whose matches show right under it; then "Questions
+people ask", each a row that opens its answer in place (a button with `aria-expanded`; the answer is `hidden="until-found"`,
+so the browser's find-in-page still reaches it and opens it). The topics and their pages are one quiet tap away in one part
+of `core/ui/more.js` (kind "item", its own name "Every page, by topic", status "N topics", built when opened); each topic is a
+row that opens to its pages with "N pages" ("R of N ready" in the build view). The first steps come last: "First steps: D of
+T done", numbered among the counted steps, a dash for a step with nothing to do; all done is the one line "Your plan has the
+basics: every first step is done." Opening anything writes nothing (the S11 test). A topic's count is the number of pages on
+this phone that are switched on: the number Settings' Pages gives as "N of M on" (settings/compute.js `topicPages`).
+The old hero ("How this app works", "Numbers come from formulas, never from the AI") is gone; Methods says how numbers are
+worked out.

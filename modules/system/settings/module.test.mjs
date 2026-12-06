@@ -399,3 +399,19 @@ test("How the helper talks to you: what this phone stores is read with care (ano
   const { TONE_KEY } = await import("../../ai/assistant/tone.js");
   assert.equal(TONE_KEY, "planner.tone", "planner.tone.sandbox in the sandbox (?sandbox in the address)");
 });
+
+test("topicPages: the pages this phone can show in a topic, on or switched off, in order; `on` is Help's count (p13-settings-pages-list)", async () => {
+  const { topicPages } = await import("./compute.js");
+  const mods = [
+    { group: "system", id: "help", order: 80 }, { group: "system", id: "settings", order: 10 },
+    { group: "system", id: "backups", order: 30, requires: "pc" }, { group: "system", id: "docs", order: 90, builderOnly: true },
+    { group: "debt", id: "payoff", order: 10 },
+  ];
+  const shown = (m) => !m.builderOnly && m.requires !== "pc";
+  const off = new Set(["system/help"]);
+  const r = topicPages(mods, "system", { shown, enabled: (m) => !off.has(`${m.group}/${m.id}`) });
+  assert.deepEqual(r.pages.map((m) => m.id), ["settings", "help"], "the page that needs the computer and the builder's page are not listed; the switched-off one is");
+  assert.equal(r.on, 1); assert.equal(r.total, 2);
+  assert.deepEqual(topicPages(mods, "debt").pages.map((m) => m.id), ["payoff"]);
+  assert.equal(topicPages(new Map(mods.map((m) => [m.id, m])).values(), "system", { shown }).total, 2, "takes an iterator (modules.values())");
+});

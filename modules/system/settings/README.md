@@ -207,3 +207,12 @@ Your data's quiet line under Download a copy and Restore from a copy says the se
 copy says it). The folded PC connection ends with the same sentence (it said "Your plan is saved in this browser only." / "...
 on the PC.") and opens with "Once connected, your plan is saved on your PC, ..." (it said so before anything was connected).
 No button renamed or moved. Tests: `tests/ui-i1-where-kept.test.mjs`.
+
+## Pages lists what this phone can show (p13-settings-pages-list, usability batch uk, track k5, 2026-12-06)
+Each topic's fold lists the pages this phone can show (`ctx.shown`, the menu's own test: ready, not a builder's page, and
+answering if it needs the computer or the helper), on or switched off, so a page switched off can be switched back on; the
+build view lists every page, as before. `topicPages(mods, groupId, { shown, enabled })` (compute.js, pure) gives them in
+order with `on` and `total`; the fold says "N of M on", and N is the number Help gives for the topic ("N pages"). Without a
+computer, System no longer lists Backups and Change log (they could not open here). No words about the computer or the
+helper are added; the pills still say only when a page was switched. Not done: the gear icons of Backups and Change log are
+those pages' own module.js (another lane).

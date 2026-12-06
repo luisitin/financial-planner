@@ -54,11 +54,13 @@ test("Help: the first card and the question say this device with no computer, th
       reach.set({ pc });
       const d = await lib.draw("system/help", "family");
       assert.equal(d.error, null, d.error);
-      const hero = d.root.all().find((e) => e.tagName === "SECTION" && wordsOf(e).includes("How this app works"));
-      assert.match(flat(wordsOf(hero)), new RegExp(`Your whole financial plan in one place\\. ${whereKept(pc).replace(/[.;]/g, "\\$&")} Each page answers`), `build ${build}, pc ${pc}`);
-      const q = d.root.all().find((e) => e.tagName === "DETAILS" && /Where is my plan kept\?/.test(wordsOf(e)));
+      // (uk/k5, p13-help-redesign: Help's first card is now "Help", one sentence, then the sentence on its own line; each
+      // question a row that opens in place, its answer hidden until tapped)
+      const hero = d.root.all().find((e) => e.tagName === "SECTION" && wordsOf(e).includes("Pick a question below"));
+      assert.ok(flat(wordsOf(hero)).includes(whereKept(pc)), `build ${build}, pc ${pc}`);
+      const q = d.root.all().find((e) => e.tagName === "LI" && /Where is my plan kept\?/.test(wordsOf(e)));
       assert.ok(q, "the question is there");
-      assert.equal(q.hasAttribute("open"), false, "shut");
+      assert.equal(q.all().find((e) => e.tagName === "BUTTON").getAttribute("aria-expanded"), "false", "shut");
       assert.ok(flat(wordsOf(q)).includes(whereAnswer(pc)), `the answer, pc ${pc}`);
       for (const re of OLD) assert.doesNotMatch(flat(wordsOf(d.root)), re);
       assert.equal(d.calls.update, 0, "drawing writes nothing");

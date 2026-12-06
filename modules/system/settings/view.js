@@ -8,7 +8,7 @@ import { howMuchCard, forgetShown } from "./show.js";
 import { lookCard, forgetLook } from "./looks.js";
 import { talkCard, forgetTalk } from "./talk.js";
 import { forgetWriter } from "../../transactions/ledger/writer.js";
-import { planShapeProblem } from "./compute.js";
+import { planShapeProblem, topicPages } from "./compute.js";
 import { emptyPlan } from "../../../core/schema/migrate.js";
 import { aiHealth, healthWord, healthWords } from "../../ai/health.js";
 import { whereKept } from "../help/where.js";
@@ -81,10 +81,13 @@ export function render(root, ctx) {
   // ---- pages: one fold per topic; a pill only when a page was switched by you or the PC
   const folds = [];
   for (const g of GROUPS) {
-    const pages = [...modules.values()].filter((m) => m.group === g.id && (build || (ctx.isReady(m) && !m.builderOnly))).sort((a, b) => (a.order ?? 100) - (b.order ?? 100));
+    // the pages this phone can show, on or switched off (compute.js topicPages; the build view: every page, as before), so
+    // the count of those on is the one Help gives for the topic (p13-settings-pages-list)
+    const shownHere = (m) => (build ? true : ctx.shown ? ctx.shown(m) : ctx.isReady(m) && !m.builderOnly);
+    const { pages } = topicPages(modules.values(), g.id, { shown: shownHere });
     if (!pages.length) continue;
     const status = ui.h("span", { class: "fold-status" });
-    const setStatus = () => { const n = pages.filter((m) => features.enabled(m)).length; status.textContent = `${n} of ${pages.length} on`; };
+    const setStatus = () => { const n = topicPages(pages, g.id, { enabled: (m) => features.enabled(m) }).on; status.textContent = `${n} of ${pages.length} on`; };
     setStatus();
     folds.push(ui.h("details", { class: "fold" },
       ui.h("summary", {}, ui.h("span", { class: "fold-title" }, `${g.icon} ${g.title}`), status, ui.h("span", { class: "fold-chev", "aria-hidden": "true" }, "›")),

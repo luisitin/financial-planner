@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { compute, directory, startSteps, FAQ, TRY_Q, tryAnswer } from "./compute.js";
+import { compute, directory, startSteps, stepsToShow, debtAccounts, NONE_WHY, FAQ, TRY_Q, tryAnswer } from "./compute.js";
 import { GROUPS } from "../../../core/groups.js";
 import MODULES from "../../registry.js";
 import { familyPlan } from "../../../qa/fixtures/family-plan.mjs";
@@ -97,3 +97,44 @@ test("Can I try it without my numbers? One answer per case: the person's own pla
   assert.equal(tryAnswer("nobody").a, own.a, "a name that is not a family reads as the person's own plan");
 });
 
+
+test("stepsToShow: with no debts the debts step is neither ticked nor counted, and says so (p13-help-done-false)", () => {
+  const d = stepsToShow(emptyPlan());
+  const debts = d.steps.find((s) => s.id === "debts");
+  assert.equal(debts.done, false); assert.equal(debts.none, true);
+  assert.equal(debts.why, "No debts to fill in.");
+  assert.equal(NONE_WHY.debts, debts.why);
+  assert.equal(d.total, 6); assert.equal(d.done, 0); assert.equal(d.all, false);
+  assert.equal(d.steps.length, 7, "the step stays in its place");
+  // compute() and startSteps() keep their meaning (other code and stored digests read them)
+  assert.equal(compute(emptyPlan()).done, 1); assert.equal(startSteps(emptyPlan()).find((s) => s.id === "debts").done, true);
+});
+
+test("stepsToShow: a plan with debts counts the debts step as before; the family has every basic", () => {
+  const p = familyPlan(TODAY);
+  assert.ok(debtAccounts(p).length > 0);
+  const d = stepsToShow(p);
+  assert.equal(d.total, 7); assert.equal(d.done, 7); assert.equal(d.all, true);
+  p.debts = p.debts.filter((x) => x.accountId !== "a-car");
+  const open = stepsToShow(p);
+  assert.equal(open.steps.find((s) => s.id === "debts").none, undefined);
+  assert.equal(open.done, 6); assert.equal(open.all, false);
+});
+
+test("debtAccounts: only debts with a balance", () => {
+  assert.deepEqual(debtAccounts({ accounts: [{ id: "x", type: "credit", balance: 0 }, { id: "y", type: "loan", balance: -50 }, { id: "z", type: "checking", balance: 9 }] }).map((a) => a.id), ["y"]);
+  assert.deepEqual(debtAccounts({}), []);
+});
+
+test("S11: Help has no save; drawing it, tapping a question and opening Every page, by topic write nothing to the plan", async () => {
+  const lib = await import("../../../qa/first-view-lib.mjs");
+  for (const who of ["family", "empty"]) {
+    const d = await lib.draw("system/help", who);
+    assert.equal(d.error, null, d.error);
+    for (const b of d.root.all().filter((e) => e.tagName === "BUTTON" && e.classList.contains("hp-open"))) b.click();
+    const topics = d.root.all().find((e) => e.tagName === "DETAILS" && e.dataset?.part === "topics");
+    topics.open = true; topics.dispatch("toggle");
+    assert.ok(topics.all().some((e) => e.tagName === "A" && /^#\/system\//.test(e.getAttribute("href") ?? "")), `${who}: the topics are built when opened`);
+    assert.equal(d.calls.update, 0, `${who}: nothing written`);
+  }
+});

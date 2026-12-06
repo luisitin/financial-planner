@@ -375,6 +375,7 @@ test("Help: \"How are the numbers worked out?\" has one way on, to this page by 
   const inAnswer = links.filter((a) => a.className === "chip");
   assert.equal(inAnswer.length, 1);
   assert.equal(textOf(inAnswer[0]), "How we work out the answers");
-  assert.equal(textOf(inAnswer[0].closest(".hp-q").children[0]), "How are the numbers worked out?");
+  // (uk/k5, p13-help-redesign: a question is now a button that opens its answer in place; its first child names it)
+  assert.equal(textOf(inAnswer[0].closest(".hp-q").children[0].children[0]), "How are the numbers worked out?");
   assert.equal(helpDraw({ groups, ctx: { features: { enabled: (m) => m.id !== "methods" } } }).filter((a) => a.className === "chip").length, 0, "switched off: the answer stands alone");
 });

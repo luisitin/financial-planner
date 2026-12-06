@@ -24,3 +24,15 @@ export function planShapeProblem(p, template, depth = 2, path = "") {
   }
   return null;
 }
+
+/**
+ * The pages Settings lists under one topic (p13-settings-pages-list): those this phone can show (`shown`: the menu's own
+ * test, ctx.shown, core/view.js: ready, not a builder's page, and answering if it needs the computer or the helper),
+ * whether on or switched off, so a page switched off can be switched back on. `on` counts those switched on: the number
+ * Help gives for the topic ("8 pages"). Pure: `mods` is a list of manifests, `shown` and `enabled` are tests of one.
+ * -> { pages (in the topic's order), on, total }
+ */
+export function topicPages(mods, groupId, { shown = () => true, enabled = () => true } = {}) {
+  const pages = [...mods].filter((m) => m.group === groupId && shown(m)).sort((a, b) => (a.order ?? 100) - (b.order ?? 100));
+  return { pages, on: pages.filter((m) => enabled(m)).length, total: pages.length };
+}
