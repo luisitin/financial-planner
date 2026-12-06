@@ -5,6 +5,7 @@
 // read this list.
 import { perYear, periodLabel } from "../../../core/math/periods.js";
 import { daysBetween } from "../../../core/math/dates.js";
+import { isYou } from "../../../core/words.js";
 
 /** The kinds of policy, what their benefit means and which part of the household's protection they are. */
 export const KINDS = {
@@ -85,6 +86,34 @@ export function pairHomes(homes, policies, { lone = "only" } = {}) {
   if (leftH.length && leftH.length === leftP.length) leftH.forEach((i, k) => { out[i] = leftP[k]; });
   else if (leftH.length === 1 && leftP.length && (leftP.length === 1 || lone === "first")) out[leftH[0]] = leftP[0];
   return out;
+}
+
+/** The kinds of personal insurance the summary names, each with its byPerson field (usability review 2026-11-26, p10-07): life
+ * and income (disability) always, care only when someone has it. */
+export const COVER_KINDS = [
+  { key: "life", label: "Life insurance", field: "life", monthly: false },
+  { key: "income", label: "Disability insurance", field: "disabilityMonthly", monthly: true },
+  { key: "care", label: "Long-term care insurance", field: "ltcMonthly", monthly: true, onlyIfAny: true },
+];
+/**
+ * coverSummary(byPerson) -> { kinds: [{ key, label, monthly, rows: [{ personId, name, amount }] }], sentence | null }
+ * Who has which insurance and who has none, in words (p10-07: tiles mixed life and disability and showed a bare $0). One clause
+ * per adult: "Ana has life insurance but no disability insurance; Bo has disability insurance but no life insurance." The first adult left unnamed
+ * ("Me") reads "You have". No adult on the plan: sentence null.
+ */
+export function coverSummary(byPerson = []) {
+  const adults = byPerson ?? [];
+  const kinds = COVER_KINDS.filter((k) => !k.onlyIfAny || adults.some((p) => Number(p[k.field]) > 0))
+    .map((k) => ({ key: k.key, label: k.label, monthly: k.monthly, rows: adults.map((p) => ({ personId: p.personId, name: p.name, amount: Number(p[k.field]) || 0 })) }));
+  const clause = (p) => {
+    const you = isYou(p.name), who = you ? "You" : String(p.name), has = you ? "have" : "has";
+    const life = Number(p.life) > 0, income = Number(p.disabilityMonthly) > 0;
+    if (life && income) return `${who} ${has} life and disability insurance`;
+    if (life) return `${who} ${has} life insurance but no disability insurance`;
+    if (income) return `${who} ${has} disability insurance but no life insurance`;
+    return `${who} ${has} no life or disability insurance on file`;
+  };
+  return { kinds, sentence: adults.length ? `${adults.map(clause).join("; ")}.` : null };
 }
 
 /** How far ahead a renewal or an end date is flagged. */

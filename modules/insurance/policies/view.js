@@ -1,8 +1,17 @@
 // modules/insurance/policies/view.js -- DOM only. What the policies cost and cover up top, then one
 // tappable list grouped by what each protects, one form to add or edit.
-import { compute, KINDS, GROUPS, HOME_KINDS, namesHome } from "./compute.js";
+import { compute, KINDS, GROUPS, HOME_KINDS, namesHome, coverSummary } from "./compute.js";
+import { links } from "../../../core/ui/more.js";
 import { PERIOD_OPTIONS } from "../../../core/math/periods.js";
 import { isYou } from "../../../core/words.js";
+
+// the summary's lines, scoped to this page (p10-07)
+const STYLE = `
+.pol-sum .pol-lines { display: grid; gap: 8px; margin: 12px 0 4px; }
+.pol-sum .pol-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; }
+.pol-sum .pol-k { font-weight: 600; }
+.pol-sum .pol-none { color: var(--muted); }
+`;
 
 let pending = null;   // the confirmation shown on the next render (the shell re-renders after store.update)
 let opened = null;    // the policy a link opened for editing (#/insurance/policies?edit=<id>), opened once (review 2026-11-06, UX 11)
@@ -59,11 +68,22 @@ export function render(root, ctx) {
       ui.h("p", { class: "lede" }, "Add each policy, and the plan can tell whether a death, an illness or a lawsuit would sink it."),
     ));
   } else {
-    root.append(ui.card(null, ui.row(
-      // no premium typed yet: no "$0 Premiums a year" tile (c3 fix P11)
-      d.premiumYearly > 0 ? ui.stat("Premiums a year", money(d.premiumYearly), `${money(d.premiumMonthly)} a month`) : null,
-      ...d.byPerson.filter((p) => p.life > 0 || p.disabilityMonthly > 0).map((p) => ui.stat(isYou(p.name) ? "Your life insurance" : `${p.name}: life insurance`, money(p.life), p.disabilityMonthly ? `disability ${money(p.disabilityMonthly)} a month` : "no disability insurance on file")),
-    )));
+    // who has which insurance and who has none, one sentence; a line per kind of protection with "none" in words; premiums quiet
+    // (usability review 2026-11-26, p10-07: tiles mixed life with disability and showed a bare "$0"); one filled way on (p10-15)
+    const cov = coverSummary(d.byPerson);
+    const one = cov.kinds[0]?.rows.length === 1;
+    const said = (r, monthly) => (r.amount > 0 ? `${money(r.amount)}${monthly ? " a month" : ""}` : null);
+    const line = (k) => ui.h("div", { class: "pol-line" }, ui.h("span", { class: "pol-k" }, k.label),
+      ui.h("span", {}, ...k.rows.flatMap((r, i) => {
+        const v = said(r, k.monthly);
+        const who = one ? null : `${isYou(r.name) ? "You" : r.name} `;
+        return [i ? " · " : null, who, v ?? ui.h("span", { class: "pol-none" }, "none")];
+      })));
+    root.append(ui.h("section", { class: "card accent hero pol-sum" },
+      ui.h("p", { class: "lede", style: { margin: 0 } }, cov.sentence ?? `${d.count} ${d.count === 1 ? "policy" : "policies"} on file.`),
+      cov.kinds[0]?.rows.length ? ui.h("div", { class: "pol-lines" }, cov.kinds.map(line)) : null,
+      d.premiumYearly > 0 ? ui.h("p", { class: "muted small", style: { margin: "8px 0 0" } }, `They cost ${money(d.premiumYearly)} a year (${money(d.premiumMonthly)} a month).`) : null,
+      ui.row(ui.h("a", { class: "btn", href: "#/insurance/life-needs" }, "See how much coverage you need"))));
   }
   for (const w of d.warnings) root.append(ui.notice("warn", w));
 
@@ -155,9 +175,12 @@ export function render(root, ctx) {
     }
     card.append(ui.h("p", { class: "muted small" }, "Tap a policy to change it."), out, formHost);
     root.append(card);
-    root.append(ui.card("What the policies are for", ui.row(
-      ui.h("a", { class: "btn secondary", href: "#/insurance/life-needs" }, "Life insurance needs"),
-      ui.h("a", { class: "btn secondary", href: "#/scenarios/stress-tests" }, "Stress tests"))));
+    // the way on, as the questions the pages answer, each naming its page (p10-11: "What the policies are for" and bare names)
+    root.append(links(ctx, [
+      { href: "#/insurance/disability", ask: "What if you could not work for months?", says: "Disability" },
+      { href: "#/insurance/property", ask: "Would the home and car policies cover a lawsuit?", says: "Auto, home, umbrella" },
+      { href: "#/scenarios/stress-tests", ask: "What would a death or an illness do to the plan?", says: "Stress tests" },
+    ]));
   } else root.append(ui.card(null, out, formHost));
-  root.append(ui.h("style", {}, ".st.amount { text-align: right; }"));
+  root.append(ui.h("style", {}, `.st.amount { text-align: right; }${STYLE}`));
 }

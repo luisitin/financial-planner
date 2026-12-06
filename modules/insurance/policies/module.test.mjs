@@ -106,3 +106,31 @@ test("batch 6 review: pairHomes pairs by kind before list order: landlord with t
   // with only homeowners policies the order rule is as before (no landlord kind: nothing to tell them apart by)
   assert.deepEqual(ids(pairHomes([{ accountId: "c", name: "Condo", rental: true }, { accountId: "h", name: "Home" }], [{ id: "x", name: "Policy 1", kind: "home" }, { id: "y", name: "Policy 2", kind: "home" }])), ["x", "y"]);
 });
+
+// usability review 2026-11-26, batch um m2 (p10-07, p10-11): the page draws "More on this" with core/ui/more.js, so it owns
+// the S11 test: a save changes only the policies; the summary and "More on this" are drawn again from the saved plan
+test("S11: after a save only the saved part changes: adding a car policy writes the policies alone; the summary and More on this follow", async () => {
+  const { renderPage, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const url = new URL("./view.js", import.meta.url).href;
+  const plan = familyPlan(TODAY); const ana = plan.household.people[0].id;
+  plan.insurance = { policies: [{ id: "t", name: "Ana's term life", kind: "term", personId: ana, benefit: 250000, premium: 40, period: "monthly" }] };
+  const r = await renderPage(url, plan, TODAY);
+  r.root.all().find((e) => e.tagName === "BUTTON" && textOf(e).includes("Add another policy")).click();
+  r.root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Car").click();
+  const kind = r.root.all().find((e) => e.tagName === "SELECT" && e.getAttribute("name") === "kind");
+  r.root.all().find((e) => e.tagName === "INPUT" && e.getAttribute("name") === "premium").value = "600";
+  kind.closest("form").reset = () => {};
+  kind.closest("form").dispatch("submit");
+  assert.equal(r.saved.length, 1);
+  const { migrate } = await import("../../../core/schema/migrate.js");
+  const { insurance: _a, ...restAfter } = r.saved[0], { insurance: _b, ...restBefore } = migrate(structuredClone(plan));
+  const after = r.saved[0];
+  assert.equal(after.insurance.policies.length, 2); assert.equal(after.insurance.policies[1].kind, "auto");
+  assert.deepEqual(after.insurance.policies[0], migrate(structuredClone(plan)).insurance.policies[0], "the policy already on file did not move");
+  assert.deepEqual(restAfter, restBefore, "nothing outside the policies changed");
+  const again = await renderPage(url, after, TODAY);
+  const t = textOf(again.root);
+  assert.match(t, /^Ana has life insurance but no disability insurance/);
+  assert.match(t, /More on this What if you could not work for months\? Disability ›/);
+  assert.ok(!again.root.all().some((e) => e.tagName === "DETAILS" && e.dataset?.part !== undefined), "no part of its own opens or appears");
+});

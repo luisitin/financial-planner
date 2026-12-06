@@ -84,3 +84,17 @@ policy passes `moreHeld: false`, so "Show every box in forms" opens the fold.
 
 ## Remove with Undo (usability batch ue, track e1, 2026-11-26)
 Remove takes the policy off at once (no browser pop-up); the green line names it ("Ana's term life removed.") with one outlined Undo (`ui.removeWithUndo`) that stays until the next change; after it: "Ana's term life is back."
+
+## Who has which insurance (usability review 2026-11-26, batch um m2: p10-07, p10-11, p10-15)
+With policies on file the page opens with one sentence on who has which insurance and who has none ("Ana has life insurance
+but no disability insurance; Bo has disability insurance but no life insurance."; one unnamed adult: "You have ..."), then a
+line per kind of protection ("Life insurance  Ana $250,000 · Bo none", "Disability insurance  Ana none · Bo $3,000 a month";
+"Long-term care insurance" only when someone has it), "none" in grey words instead of a $0 tile, the premiums as one quiet
+line ("They cost $1,380 a year ($115 a month).") and the one filled button "See how much coverage you need" (Life insurance
+needs). The tiles "Premiums a year" and "<name>: life insurance / disability ..." are gone. The page ends with "More on this"
+(core/ui/more.js `links`): "What if you could not work for months?" Disability, "Would the home and car policies cover a
+lawsuit?" Auto, home, umbrella, "What would a death or an illness do to the plan?" Stress tests (was "What the policies are
+for" with two bare names). The empty page, the add form and the list are unchanged. ("cover" is only a verb on screen:
+tests/wording.test.mjs.)
+- `COVER_KINDS`, `coverSummary(byPerson) -> { kinds: [{ key, label, monthly, rows: [{ personId, name, amount }] }], sentence }`
+  (additions; `byPerson` as before). Tests: `tests/um-m2-insurance.test.mjs`; S11 in `module.test.mjs`.
