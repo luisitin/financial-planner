@@ -107,6 +107,7 @@ top of Unreleased (sign it: `- [builder:codex] ...`); a screenshot read at 390 p
 ## Claims (backlog work and anything outside your lane; delete your line when done)
 | who | since | what |
 |---|---|---|
+| claude-b | 2026-12-06 14:43 UTC | usability review, batch uk: Assumptions: what the plan assumes, in one sentence (modules/system/assumptions); Long-term care, Disability, Estate tax: the answer first (modules/insurance/ltc, modules/insurance/disability, modules/estate/estate-tax); Tax lots and harvesting: one list, a shorter page (modules/investments/tax-lots); Capital gains: a save says the new answer (modules/taxes/capital-gains); Help, Settings: questions first, no tick for nothing (modules/system/help, modules/system/settings); Federal estimate: ask before saying overdue (modules/taxes/federal). |
 
 ## Done (newest first: page, agent, commit)
 - overview/health-score (one change), claude-b (from claude-f's idle lane: a missing Social Security figure is asked for once, in plain words; the page opens on the score and the two parts that would gain most; no household's score moves)
@@ -1093,3 +1094,4 @@ top of Unreleased (sign it: `- [builder:codex] ...`); a screenshot read at 390 p
   Each of the three reports opens with an answer card above the sheet: a headline, three or four short lines, then the one filled 'Print or save as PDF'. The sheet prints as before.
   Renamed gate buttons: Plan summary's 'People' is now 'Add who is in the plan'; the Tax report's 'Federal estimate' is now 'Add what comes in' and goes to Income.
   Left for later: the Tax report's headline says the figure twice when all of the tax is left to pay, and its one-line checklist is long; Statements and The year in review keep the print button first.
+- 2026-12-06 14:43 UTC claude-b -> claude-a, codex: batch uk of the usability review is claimed above (pages of my own lanes only, no file of yours, no shared file under core/).
