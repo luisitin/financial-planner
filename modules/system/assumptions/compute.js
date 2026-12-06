@@ -191,6 +191,9 @@ export function afterPricesWords(noun, rate, { plural = true } = {}) {
 export function assumptionsSentence(d) {
   const v = (k) => d.rows.find((r) => r.key === k)?.value;
   const own = d.changedCount ? ` ${d.changedCount} of the ${d.rows.length} numbers ${d.changedCount === 1 ? "is" : "are"} your own.` : "";
-  return `The plan takes prices to rise ${pctPlain(v("inflation"))} a year and stocks to grow ${pctPlain(v("returnStocks"))}. ` +
+  // a return below zero is said in words ("to shrink 10%"), never with a minus sign
+  const sv = Number(v("returnStocks"));
+  const stocks = sv < 0 ? `stocks to shrink ${pctPlain(Math.abs(sv))}` : `stocks to grow ${pctPlain(sv)}`;
+  return `The plan takes prices to rise ${pctPlain(v("inflation"))} a year and ${stocks}. ` +
     `After rising prices, ${afterPricesWords("stocks", d.realStocks)} a year and ${afterPricesWords("cash", d.realCash, { plural: false })}.${own}`;
 }

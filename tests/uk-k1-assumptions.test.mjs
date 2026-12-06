@@ -29,3 +29,10 @@ test("assumptionsSentence: the defaults, and a plan with two numbers of its own"
   assert.match(two, /stocks gain about 1\.9% a year and cash loses about 1\.9%\. 2 of the 10 numbers are your own\.$/);
   assert.doesNotMatch(two, /-/);
 });
+
+test("assumptionsSentence: a stock return below zero is said in words, with no minus sign", () => {
+  const s = assumptionsSentence(compute({ assumptions: { returnStocks: -0.1, inflation: 0.04 } }, { today: "2026-11-26" }));
+  assert.match(s, /stocks to shrink 10%\./);
+  assert.match(s, /stocks lose about 13\.5% a year/);
+  assert.ok(!/-\d/.test(s), s);
+});
