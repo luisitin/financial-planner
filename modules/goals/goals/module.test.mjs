@@ -180,9 +180,10 @@ test("round 8 review UX 1: a bill paid from savings is out of 'Needed each month
   const root = node("root");
   render(root, { ui, fmt: { ...fmt, today: () => T8 }, plan: p, store: { update() {} }, computeOf: (key, prm) => (key === "overview/next-best-action" ? nba(p, prm) : null) });
   const text = root.textContent.replace(/\s+/g, " ");
-  assert.match(text, new RegExp(`Needed each month ${fmt.money(car, "USD").replace(/[$.]/g, "\\$&")}`));
-  // (ud/d3 P1: no page named by the old title "Next best action"; the row says the fact alone)
-  assert.match(text, /\$0 of \$12,930 · by [\d/]+ · paid from savings when it is due(?! \()/);
+  // (um/m1: the "Needed each month" tile became the page's opening sentence, by the Dashboard's rule)
+  assert.match(text, new RegExp(`Nothing goes into New car yet: it needs about ${fmt.money(car, "USD").replace(/[$.]/g, "\\$&")} a month`));
+  // (ud/d3 P1: no page named by the old title "Next best action"; the row says the fact alone; um/m1: two lines, no dots)
+  assert.match(text, /\$0 of \$12,930 by [\d/]+ paid from savings when it is due(?! \()/);
   assert.doesNotMatch(text, /needs \$6,4\d\d a month/);
 });
 
@@ -225,7 +226,8 @@ test("N2/H6: Goals marks our amount as ours and never amber, and asks calmly for
   const row = (name) => rows.find((li) => li.textContent.includes(name));
   const pillOf = (li) => li.querySelectorAll("span").find((s) => /\bpill\b/.test(s.className) && s.textContent !== "must have");
   // ours: said first, in the words Expenses and Income use, the figure "about"; behind, but not amber
-  assert.match(row("House down payment").textContent, /Our guess for now: tap to type yours · \$0 of about \$43,000/);
+  // (um/m1: the row's lines are separate lines now, no " · " between them)
+  assert.match(row("House down payment").textContent, /Our guess for now: tap to type yours\s*\$0 of about \$43,000/);
   assert.equal(pillOf(row("House down payment")).textContent, "behind");
   assert.doesNotMatch(pillOf(row("House down payment")).className, /warn/);
   // the person's own amount, behind: amber as before

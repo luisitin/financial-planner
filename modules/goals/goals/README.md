@@ -258,3 +258,25 @@ moves only when the plan does (said here, not on the page).
 Remove takes the goal off at once (no pop-up); the green line names it ("Replace Bo's car removed.") with one Undo (`ui.removeWithUndo`); after it: "Replace Bo's car is back."
 
 With the last goal removed, its green line has a 16 px gap before "Add a goal" (e1-P10).
+
+## The answer first, two-line rows (usability batch um, track m1, 2026-11-26; p5-goals-no-answer, p5-goals-row-dense, p5-tiles-orphans)
+- The page opens with one sentence (`goalsAnswer(d, gb, { money, date, startWords, dueNow })` in `compute.js`, pure, words
+  only): "You are about $1,897 a month short of what 3 of your 4 goals need to be on time." The figure is `gb.need` of
+  overview/alerts `goalsBehind` (the rule the Dashboard's Goals tile uses: for each goal behind, what it needs a month less
+  what goes in; a goal waiting its turn on Next best action, or paid from savings, is not behind). No new sum.
+  One goal: "... short of what Emergency fund needs to be reached by 6/30/2027."; nothing going in: "Nothing goes into Car
+  yet: it needs about $X a month ..."; none behind: "Every goal is on track: what you put in each month gets each one there
+  on time." (one goal: "Car is on track: ... by <date>"); all reached: "You have reached all 2 goals." A goal with no date
+  never says "$0": "Add a date to New sofa to see what it needs each month." Under it, quiet, what the sentence leaves out:
+  "$9,000 is due now on goals whose date has passed.", "Saving for Japan trip starts in January, once ...", "... is paid from
+  savings when it is due.", "Add an amount to Trip.". `tone` is "warn" when a goal is behind or past its date, "ok" when all
+  are on track or reached.
+- When goals are behind, what to do and the page that helps, by its screen name: "To close the gap, put more in, give a goal a
+  later date or lower its amount." and the link "See which goal to fund first on Goal prioritizer ›".
+- Tiles: only "Saved so far" (of the total, with its bar), and only once something is saved. The tiles "Goals 4 / none reached
+  yet" (a bare count) and "Needed each month" (the reader had to subtract) are gone; each row says its own need.
+- A row: the name alone on its line, the pills (status, "must have", "check account") on their own line under it, then two
+  short lines: "$11,500 of $20,000 by 6/30/2027" and "needs $1,392 a month; you put in $400" (F2). A goal with no date says
+  "add a date to see what it needs a month". Under the bar, quiet: "about $26,700 by then with rising prices · in Ally
+  savings". The cost link and "Edit ›" stay; the whole row still opens its form.
+- Tests: `tests/um-m1-goals-answer.test.mjs`.

@@ -387,3 +387,70 @@ export function chanceStatus(goals, { fromSavings = () => false, money } = {}) {
   if (goals.some((x) => x.kind === "reached" || (x.kind === "run" && !fromSavings(x.id)))) return "None look late";
   return `${n} goals`;
 }
+
+/**
+ * goalsAnswer(d, gb, { money, date, startWords, dueNow }) -> { tone: "warn"|"ok"|"", text, lead, more, short } -- the one sentence the
+ * page opens with (um/m1, p5-goals-no-answer): how far short of all goals the monthly saving is, or that every goal is on
+ * track, or that all are reached; then a short sentence for each goal the lead does not cover (past its date, waiting its
+ * turn, paid from savings, no date, no amount). `d` is compute(); `gb` is overview/alerts goalsBehind(d, ...), the rule the
+ * Dashboard's Goals tile uses: `short` is gb.need, what the goals behind need each month on top of what goes into them (a
+ * goal waiting its turn on Next best action, or paid from savings, is not behind). A goal with no date never says "$0": it
+ * asks for a date. `startWords`: when a waiting goal starts ("in December, once ..."); `dueNow`: what is due now on goals
+ * whose date has passed (default d.dueNow). Words only; no new sum.
+ */
+export function goalsAnswer(d, gb, { money = (n) => moneyText(n), date = (s) => String(s), startWords = "", dueNow } = {}) {
+  const rows = d?.goals ?? [];
+  if (!rows.length) return { tone: "", text: "", lead: "", more: "", short: 0 };
+  const name = (g) => g.name || "this goal";
+  const ids = (list) => new Set((list ?? []).map((g) => g.id));
+  const behind = gb?.behind ?? [], queued = ids(gb?.queued), cash = ids(gb?.fromCash);
+  const short = Math.max(0, Number(gb?.need) || 0);
+  const by = (g) => (g.targetDate ? ` by ${date(g.targetDate)}` : " on time");
+  const lead = [];
+  let tone = "";
+  if (behind.length && short >= 0.5) {
+    tone = "warn";
+    const putIn = behind.reduce((t, g) => t + (Number(g.monthly) || 0), 0);
+    if (behind.length === 1) {
+      const g = behind[0];
+      lead.push(putIn > 0 ? `You are about ${money(short)} a month short of what ${name(g)} needs to be reached${by(g)}.`
+        : `Nothing goes into ${name(g)} yet: it needs about ${money(short)} a month to be reached${by(g)}.`);
+    } else {
+      const who = behind.length === rows.length ? "your goals" : `${behind.length} of your ${rows.length} goals`;
+      lead.push(putIn > 0 ? `You are about ${money(short)} a month short of what ${who} need to be on time.`
+        : `Nothing goes into ${who} yet: they need about ${money(short)} a month to be on time.`);
+    }
+  } else if (rows.every((g) => g.status === "done")) {
+    tone = "ok";
+    lead.push(rows.length === 1 ? `You have reached ${name(rows[0])}.` : `You have reached all ${rows.length} goals.`);
+  } else {
+    const onTrack = rows.filter((g) => (g.status === "on track" || g.status === "behind") && !queued.has(g.id) && !cash.has(g.id));
+    if (onTrack.length) {
+      tone = "ok";
+      const all = onTrack.length + rows.filter((g) => g.status === "done").length === rows.length;
+      lead.push(onTrack.length === 1 ? `${name(onTrack[0])} is on track: what you put in each month gets it there${by(onTrack[0])}.`
+        : `${all ? "Every goal is" : `${onTrack.length} goals are`} on track: what you put in each month gets each one there on time.`);
+    }
+  }
+  const of = (st) => rows.filter((g) => g.status === st);
+  const late = of("past due"), wait = rows.filter((g) => queued.has(g.id)), paid = rows.filter((g) => cash.has(g.id));
+  const noDate = of("no date"), noAmount = of("no amount");
+  const due = Number(dueNow ?? d.dueNow) || 0;
+  const more = [];
+  if (late.length) {
+    tone = "warn";
+    const who = late.length === 1 ? name(late[0]) : `${late.length} goals`;
+    more.push(due >= 0.5 ? `${money(due)} is due now on ${late.length === 1 ? `${name(late[0])}, whose date has passed` : "goals whose date has passed"}.` : `The date for ${who} has passed.`);
+  }
+  if (wait.length) more.push(`Saving for ${wait.length === 1 ? name(wait[0]) : `${wait.length} goals`} starts ${startWords || "later, after your earlier steps"}.`);
+  if (paid.length) more.push(paid.length === 1 ? `${name(paid[0])} is paid from savings when it is due.` : `${paid.length} goals due soon are paid from savings.`);
+  if (noDate.length) {
+    if (tone === "ok") tone = "";
+    more.push(noDate.length === 1 ? `Add a date to ${name(noDate[0])} to see what it needs each month.` : `Add dates to ${noDate.length} goals to see what they need each month.`);
+  }
+  if (noAmount.length) {
+    if (tone === "ok") tone = "";
+    more.push(noAmount.length === 1 ? `Add an amount to ${name(noAmount[0])}.` : `Add amounts to ${noAmount.length} goals.`);
+  }
+  return { tone, text: [...lead, ...more].join(" "), lead: lead.join(" "), more: more.join(" "), short };
+}
