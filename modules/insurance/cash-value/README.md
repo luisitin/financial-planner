@@ -27,3 +27,21 @@ Premiums at the start of each year (annuity due); `rateFor` and `fv` from `core/
 ## Ideas / not yet
 - Universal life: cost of insurance rising with age, the chance it lapses; policy loans.
 - Read the in-force illustration with the AI (the user clicks apply).
+
+## The years paid first, the figures shut (usability review 2026-11-26, batch um m2: p10-09, p10-11, p10-15)
+- No "?" tile: while the years paid are missing, the card shows "Cash in today" alone, the sentence "Tell us how many years
+  you have paid premiums, and this shows what the policy has earned a year on them.", one box "How many years have you paid
+  premiums?" and the filled "See what it has earned" (it saves `yearsPaid` alone). With the years, "Earned so far" is a tile
+  as before.
+- The comparison's boxes are a shut part drawn by core/ui/more.js (kind "figures", title "The figures", status "not set yet"
+  or "N set by you"; drawn open once after its Save), in place of the hand-written fold "From the statement and the
+  illustration" that opened itself. The years paid join them once given. While the comparison waits, the first policy's one
+  filled button "Compare keeping it with cashing in" opens the part (opening writes nothing).
+- Plain words with where to find them: "What the insurer would pay if you canceled today" (the "surrender value" on your
+  yearly statement), "Cash value then, from the insurer's projection" (ask the insurer for an "in-force illustration", a
+  projection of this policy's values from today).
+- The page ends with "More on this" (`links`): "Is the coverage still needed?" Life insurance needs, "Would term or permanent
+  suit you better?" Term vs permanent; with no policy the hero keeps the one filled "Add the policy" and the outlined
+  "Thinking of buying one?" is that second row.
+- `compute` adds `missingKeys` per item (the field each `missing` text is about). Tests: S11 and "opening writes nothing" in
+  `module.test.mjs`; the words in `tests/um-m2-insurance.test.mjs`. The page's name is the owner's to change.

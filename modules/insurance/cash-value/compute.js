@@ -17,7 +17,8 @@ export const DEFAULT_TAX_RATE = 0.22;
  *   laterYears, cashValueLater, termQuote,
  *   keepReturn (the return from here: the surrender value left in plus the premiums still to pay, to the illustrated value),
  *   altValue (cash in after tax, pay term, invest the rest: what it grows to by then), breakeven (the return at which that matches keeping),
- *   verdict: "cash-in" | "keep" | "close" | null, missing: [text] }], count, returnRate, taxRate }
+ *   verdict: "cash-in" | "keep" | "close" | null, missing: [text],
+ *   missingKeys: [the field each missing text is about: yearsPaid | surrenderValue | cashValueLater | termQuote] }], count, returnRate, taxRate }
  */
 export function compute(plan) {
   const pol = computePolicies(plan, {});
@@ -37,11 +38,11 @@ export function compute(plan) {
     const laterYears = num(x.laterYears) > 0 ? Math.round(num(x.laterYears)) : DEFAULT_LATER_YEARS;
     const cashValueLater = num(x.cashValueLater);
     const termQuote = num(x.termQuote);
-    const missing = [];
-    if (yearsPaid === null) missing.push("the years you have paid premiums");
-    if (!(surrender > 0)) missing.push("what cashing it in would pay today (the surrender value)");
-    if (!(cashValueLater > 0)) missing.push(`the cash value in ${laterYears} years from an in-force illustration`);
-    if (termQuote === null) missing.push("a term quote for the same coverage");
+    const missing = [], missingKeys = [];
+    if (yearsPaid === null) { missing.push("the years you have paid premiums"); missingKeys.push("yearsPaid"); }
+    if (!(surrender > 0)) { missing.push("what cashing it in would pay today (the surrender value)"); missingKeys.push("surrenderValue"); }
+    if (!(cashValueLater > 0)) { missing.push(`the cash value in ${laterYears} years from an in-force illustration`); missingKeys.push("cashValueLater"); }
+    if (termQuote === null) { missing.push("a term quote for the same coverage"); missingKeys.push("termQuote"); }
     let keepReturn = null, altValue = null, breakeven = null, verdict = null;
     if (cashValueLater > 0 && (surrender > 0 || premiumYearly > 0)) keepReturn = rateFor(cashValueLater, laterYears, premiumYearly, surrender, true);
     if (cashValueLater > 0 && termQuote !== null) {
@@ -50,7 +51,7 @@ export function compute(plan) {
       breakeven = rest > 0 || netCash > 0 ? rateFor(cashValueLater, laterYears, rest, netCash, true) : null;
       verdict = breakeven === null ? "keep" : returnRate > breakeven + CLOSE ? "cash-in" : returnRate < breakeven - CLOSE ? "keep" : "close";
     }
-    return { id: x.id, name: x.name, personName: x.personName, benefit: Number(x.benefit) || 0, premiumYearly, cashValue, yearsPaid, surrender, basis, gain, tax, netCash, pastReturn, laterYears, cashValueLater, termQuote, keepReturn, altValue, breakeven, verdict, missing };
+    return { id: x.id, name: x.name, personName: x.personName, benefit: Number(x.benefit) || 0, premiumYearly, cashValue, yearsPaid, surrender, basis, gain, tax, netCash, pastReturn, laterYears, cashValueLater, termQuote, keepReturn, altValue, breakeven, verdict, missing, missingKeys };
   });
   return { items, count: items.length, returnRate, taxRate };
 }

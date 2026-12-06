@@ -84,3 +84,46 @@ test("Auto, home, umbrella with a car policy: the first gap's step is the one fi
   assert.equal((t.match(/Add the home policy/g) ?? []).length, 1);
   assert.match(t, /Car liability is low: \$100,000 per accident/);
 });
+
+// ---- Cash-value model (p10-09, p10-11, p10-15) ------------------------------------------------------------------------------
+import { compute as cashValue } from "../modules/insurance/cash-value/compute.js";
+const WHOLE = { id: "w1", kind: "whole", name: "Bo's whole life", benefit: 100000, premium: 1200, period: "annual", cashValue: 20000 };
+
+test("cash-value compute: missingKeys names the field of each missing figure, in the order of missing", () => {
+  const x = cashValue(fam([WHOLE])).items[0];
+  assert.deepEqual(x.missingKeys, ["yearsPaid", "cashValueLater", "termQuote"]);
+  assert.equal(x.missingKeys.length, x.missing.length);
+  assert.deepEqual(cashValue(fam([{ ...WHOLE, yearsPaid: 8, cashValueLater: 30000, termQuote: 200 }])).items[0].missingKeys, []);
+});
+
+test("Cash-value model, years paid missing: no '?' tile; one box asks for them and says what it will show; the figures shut", async () => {
+  const r = await renderPage(url("cash-value"), fam([WHOLE]), T);
+  const t = textOf(r.root);
+  assert.doesNotMatch(t, /Earned so far|\?\s*Earned|enter the years paid below|From the statement and the illustration/);
+  assert.match(t, /Cash in today before any tax Tell us how many years you have paid premiums, and this shows what the policy has earned a year on them\. How many years have you paid premiums\? See what it has earned The figures not set yet ›/);
+  assert.deepEqual(filled(r.root), ["See what it has earned"]);
+  const part = r.root.all().find((e) => e.tagName === "DETAILS" && e.dataset?.part === "figures-w1");
+  assert.ok(part && !part.hasAttribute("open"));
+  assert.match(textOf(part), /What the insurer would pay if you canceled today \$ the "surrender value" on your yearly statement/);
+  assert.match(textOf(part), /ask the insurer for an "in-force illustration", a projection of this policy's values from today/);
+  assert.match(t, /More on this Is the coverage still needed\? Life insurance needs › Would term or permanent suit you better\? Term vs permanent ›$/);
+  const box = r.root.all().find((e) => e.tagName === "INPUT" && e.getAttribute("name") === "yearsPaid");
+  box.value = "12"; box.closest("form").dispatch("submit");
+  assert.equal(r.saved.length, 1); assert.equal(r.saved[0].insurance.policies[0].yearsPaid, 12);
+});
+
+test("Cash-value model, years given: 'Earned so far' as a tile, the one filled button opens the figures", async () => {
+  const r = await renderPage(url("cash-value"), fam([{ ...WHOLE, yearsPaid: 12 }]), T);
+  const t = textOf(r.root);
+  assert.match(t, /5\.0% Earned so far a year on \$14,400 of premiums/);
+  assert.match(t, /To compare keeping it with cashing in, add under The figures: the cash value in 10 years from the insurer's projection; a term quote for the same coverage\./);
+  assert.ok(r.root.all().some((e) => e.tagName === "BUTTON" && textOf(e) === "Compare keeping it with cashing in"));
+});
+
+test("Cash-value model, no permanent policy: one filled button, and 'More on this' at the end", async () => {
+  const r = await renderPage(url("cash-value"), fam([]), T);
+  const t = textOf(r.root);
+  assert.deepEqual(filled(r.root), ["Add the policy"]);
+  assert.doesNotMatch(t, /Thinking of buying one\?/);
+  assert.match(t, /More on this Is the coverage still needed\? Life insurance needs › Would term or permanent suit you better\? Term vs permanent ›$/);
+});
