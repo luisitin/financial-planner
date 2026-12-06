@@ -76,7 +76,10 @@ test("Withholding check's page says the estimate in its headline and how it is w
 test("Will the money last?: the answer says retirement spending taken from today's expenses is \"what you spend today\", once (critic F3; usability review 2026-11-26)", async () => {
   const L = await import("../qa/first-view-lib.mjs");
   const app = await L.loadApp();
-  const textOf = (el) => (el.data !== undefined && !el.tagName ? el.data : el.tagName === "STYLE" ? "" : (el.childNodes ?? []).map(textOf).join(" ")).replace(/\s+/g, " ");
+  // what a person reads: the invisible copy that holds the answer line's height while the bad-run figure is worked out
+  // (heldWords: aria-hidden, visibility hidden) is not read, so the count is the same before and after that figure lands (a
+  // loaded machine left the line waiting past the harness's 3 s and the copy was counted as a second saying)
+  const textOf = (el) => (el.data !== undefined && !el.tagName ? el.data : el.tagName === "STYLE" || el.getAttribute?.("aria-hidden") === "true" ? "" : (el.childNodes ?? []).map(textOf).join(" ")).replace(/\s+/g, " ");
   const draw = async (plan) => { app.plans.c8p = app.migrate(plan); const d = await L.draw("retirement/projection", "c8p"); assert.ok(!d.error, d.error); return textOf(d.root); };
   const p = familyPlan(T);
   assert.doesNotMatch(await draw(p), /our estimate/, "a figure is set: nothing is ours");
