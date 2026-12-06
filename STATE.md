@@ -9,7 +9,53 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-12-06 16:05 UTC (newest)**
+**Update 2026-12-06 21:25 UTC (newest)**
+
+LIVE: main = branch = 33ea24a (the claim of batch um). Nothing new is live since e93716f (09:47 AM CST).
+
+READY BUT NOT LANDED (ten jobs, eleven commits, every one built and independently checked "ready to land"; their
+commits are packaged under code/uxb/<batch>/<track>/wt/commits/ in this hand-over):
+- batch uk: k2 = j06 Long-term care, Disability, Estate tax (17cfe45); k3 = j07 Tax lots (dff9c3c); k5 = j05 Help,
+  Settings (8261e69); k6 = j01 Federal estimate (894818e).
+- batch ul: l1 = j03 Pensions (8650e83); l2 = j09 Chance the money lasts and two more (1eb34f5); l3 = j10 What
+  matters most (8080d9e); l4 = j11 If something happens to us, Export (cf74d13); l5 = j12 Fees, Risk (1f38eac and
+  my fix ee5ba2d: "Your fees are already low" when fees are above $0); l6 = j13 Withdrawal order (78ed960).
+- Their landing notes are written: $SP/land-ukul-note.py (ten main() calls; the dry run leaves uk=0, ul=0, um=1 rows).
+- Land them with:
+  bash $SP/land-mix-run.sh uk:k2,uk:k3,uk:k5,uk:k6,ul:l1,ul:l2,ul:l3,ul:l4,ul:l5,ul:l6 11 "Usability batches uk and ul: ten jobs, seventeen pages lead with the answer" $SP/land-ukul-note.py
+  All ten picked cleanly onto 33ea24a and the wide pre-check passed (570 tests, 0 failures).
+
+WHY THEY ARE NOT LIVE: the landing of 19:50 UTC ran its full suite while six building jobs (two workflows, four
+agents at a time) shared the four cores (load average 13 to 18). The first run failed four tests and all four are
+load, not code: three speed checks ("one Income statement render ... well under 1.5 s", "settle ... under 600 ms",
+"the scan is fast (under 5 s)") and tests/guess-estimates.test.mjs "Will the money last? ... what you spend
+today, once" (2 !== 1 after 8 s; it passes alone in the land tree and in l2's tree). The automatic second run was
+cut at test 3,096 with no summary (the runner was ended from outside; no sign of memory trouble). Nothing was pushed.
+RULE FROM THIS: never run a landing's full suite while more than two agents build. Either land when the workflows
+are back, or run one workflow (two agents) beside a landing, as the morning's landings did without a failure.
+
+BUILDING: batch um (base 9db2f9a, ports 9700+, claimed in 33ea24a): m1 = j15 Goals; m2 = j16 Policies, Property,
+Cash-value; m3 = j17 Allocation, Stocks by age; m4 = j18 Holdings; m5 = j19 Gifting, Digital assets, Expected
+inheritance; m6 = j20 How long to plan for, Healthcare before 65. Two workflows since 19:35 UTC (m1 to m3, m4 to
+m6). Their unfinished work is under code/uxb/um/<track>/wt/ here (commits, and uncommitted.diff where a job was
+mid-edit). Read a finished wave with: python3 $SP/uxb/wave-read.py <task output file>.
+
+NEXT: (1) when um is back, land uk + ul (and the um tracks that are ready, with a notes script whose title_starts
+are "Goals", "Policies and two more", "Allocation, Stocks by age", "Holdings", "Gifting, Digital assets, Expected
+inheritance", "How long to plan for, Healthcare before 65") on a quiet machine; (2) batches un = j21..j25 (ports
+9800+) and uo = j26..j30 (ports 9900+) at the new tip; (3) briefs for the six pages in no job (list in the 16:05
+block's plan notes and $SP/uxr/r1/digest-lean.md).
+
+NEW HELPERS SINCE 16:05: $SP/uxb/wave-read.py (compact reader of a wave's results); $SP/mg/known-merge.py (merges
+tests/first-view.known.json page by page when two tracks change it; pick2.sh calls it); land-track.sh re-runs the
+whole suite once when the first run fails (keeps the first log as <test log>.first); $SP/uxb/ux-wave.js takes
+{jobs: [{script, key}]} for jobs of several batches; $SP/pipe-v60.py (pipeline page, version 60, 12:35 PM CST; the
+next update's window starts there, commits 33ea24a..tip).
+
+USAGE at 19:29 UTC: 5-hour window 39% (resets 22:30 UTC), week 17% plain (binding meter about 24%); week resets
+Sun 13 Dec 08:00 UTC. A job costs about 4 to 5% of a window and half a point of the week.
+
+**Update 2026-12-06 16:05 UTC**
 
 LIVE: main = branch = 9db2f9a (the claim of batch ul). Landed today from the plan, each with a full test run and a
 live-check on 169 pages:

@@ -1,0 +1,251 @@
+From a25515d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 6 Dec 2026 19:54:31 +0000
+Subject: [PATCH 2/3] Digital assets: the add form first, the steps one tap
+ away (p10-10, p10-15)
+
+No card sits between the heading and What kind: the form asks what kind
+and which one, then Add; how someone could get in, who and the notes are
+under More details (optional). The kind's tip is the help line under What
+kind and follows the choice. The three steps are a shut part under the
+form. First-view words entry lowered from 170 to 130.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                           |  1 +
+ modules/estate/digital/README.md       |  3 ++
+ modules/estate/digital/module.test.mjs | 27 +++++++++++++----
+ modules/estate/digital/view.js         | 34 ++++++++++++---------
+ tests/first-view.known.json            |  2 +-
+ tests/um-m5-estate-forms.test.mjs      | 42 ++++++++++++++++++++++++++
+ 6 files changed, 87 insertions(+), 22 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index aef904f..bae5fdd 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Digital assets opens on the form: under "Your digital life" come "Add an account", What kind (with the chosen kind's tip under it, which follows the choice) and Which one, then the filled "Add" on the first screen of a 390 px phone; How someone could get in, Who and "Notes (never a password)" wait under "More details (optional)", the three steps are the shut row "Three things to do first" under the form, and with accounts on file the list comes right after the counts.
+ - [design:claude-b] Gifting opens on one sentence and the form: the invented family reads "Giving while you are alive" / "In 2026 each of you can give $19,000 to as many people as you like ($38,000 together), with no tax and no paperwork." over a shut row "Bigger gifts and school bills  3 rules" (Form 709, the lifetime exemption, school and medical bills, the 529 front-load, word for word), then To whom, Amount, Year and From with "Add gift" on the first screen of a 390 px phone; What, the 529 tick and Notes wait under "More details (optional)", and with gifts on file the list leads and the rules card comes last.
+ - [design:claude-b] Assumptions opens with one sentence from the plan's numbers, for the invented family "The plan takes prices to rise 3% a year and stocks to grow 7%. After rising prices, stocks gain about 3.9% a year and cash loses about 1%.", in place of the tiles "0 Changed from defaults" and "cash -1.0%"; the review notice is one sentence, "You have not looked the other numbers over yet.", with an "Open all the numbers" button; the percent hint and the note under "All the numbers" are gone, defaults read "Default: 3%", and the boxes inside the part have room between them.
+ - [design:claude-b] Capital gains says the new answer after a save, beside the sale: adding the invented family's first sale shows the row "Index fund · sold for $30,000, cost $20,000 · $10,000 gain" with "Sale added. Your first this year: Index fund, a $10,000 long-term gain. Your 2026 sale now adds about $1,560 of tax." and an Undo right under it (the same figure as the headline), a second sale "Sale added. Bond fund, a $5,000 long-term loss. Your 2 sales in 2026 now add about $780 of tax.", a removed last sale "... removed from this year's sales. With no sale on file for 2026, your sales add no tax."; the first card is the headline and one short line ("$10,000 of long-term gain at the 0/15/20% rates. More long-term gain pays 15% or more."), the rates wait shut under "How this is worked out  0, 15 or 20%", and it says "Schedule D, the form that lists sales" and "An extra 3.8% tax on investment income" instead of "surtax".
+diff --git a/modules/estate/digital/README.md b/modules/estate/digital/README.md
+index b5bbea5..e935941 100644
+--- a/modules/estate/digital/README.md
++++ b/modules/estate/digital/README.md
+@@ -32,3 +32,6 @@ is worked out, four boxes before More details (optional), More on this; S11 (an
+ 
+ ## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+ Remove goes at once (no pop-up): "Email account removed." with one Undo.
++
++## Form first (usability batch um, track m5, 2026-11-26; p10-10, p10-15)
++Nothing sits between the heading and the form: the add form asks What kind and Which one, then the filled Add; How someone could get in (a new one is "No plan yet"), Who and "Notes (never a password)" wait under "More details (optional)" (`moreHeld: false` for a new one). The chosen kind's tip is the help line under What kind and follows the choice (none for Other). The three steps ("Three things to do first") are a shut part under the form (id `start`, kind "item"), word for word. Tests: `tests/um-m5-estate-forms.test.mjs`; `module.test.mjs` "simple first" and "opening Three things to do first writes nothing".
+diff --git a/modules/estate/digital/module.test.mjs b/modules/estate/digital/module.test.mjs
+index dd9b23f..c87cb8c 100644
+--- a/modules/estate/digital/module.test.mjs
++++ b/modules/estate/digital/module.test.mjs
+@@ -63,10 +63,15 @@ function seen(el) {
+ }
+ const words = (t) => t.split(" ").filter((w) => /[A-Za-z0-9]/.test(w)).length;
+ 
+-test("simple first: three lines of Start here; the rest, what counts as planned and the tips in How this is worked out", () => {
++// um m5 (p10-10) on purpose: the three steps moved from a card above the form into a part under it, and the add form asks
++// what kind and which one first
++test("simple first: the three steps one tap away under the form; the rest, what counts as planned and the tips in How this is worked out", () => {
+   const root = draw(emptyPlan());
+   const t = seen(root);
+-  assert.match(t, /Start here Put every login in a password manager and turn on its emergency access\. Name a legacy contact on your main email and phone accounts\. Write the phone passcode and where the crypto recovery phrase is kept in your letter of instruction\./);
++  assert.ok(!t.includes("Put every login"), "the three steps wait in their part");
++  const start = all(root).find((e) => e.tagName === "DETAILS" && e.dataset.part === "start");
++  assert.ok(start && !start.hasAttribute("open"));
++  assert.match(textOf(start), /Three things to do first .*Put every login in a password manager and turn on its emergency access\. Name a legacy contact on your main email and phone accounts\. Write the phone passcode and where the crypto recovery phrase is kept in your letter of instruction\./);
+   assert.ok(!t.includes("List the accounts below"), "the fourth line waits in How this is worked out");
+   const how = all(root).find((e) => e.tagName === "DETAILS" && e.dataset.part === "how");
+   assert.ok(how && !how.hasAttribute("open"));
+@@ -76,12 +81,12 @@ test("simple first: three lines of Start here; the rest, what counts as planned
+   assert.match(inside, /counts as planned when someone could get in/);
+   for (const k of Object.values(KINDS).filter((x) => x.tip)) assert.ok(inside.includes(k.tip), k.label);
+   // every fold is a part, or the form's own More details (optional)
+-  assert.deepEqual(all(root).filter((e) => e.tagName === "DETAILS").map((e) => e.dataset.part ?? (/form-more/.test(e.className) ? "form-more" : "by hand")), ["form-more", "how"]);
+-  // the add form asks four boxes first; the notes wait under More details (optional)
++  assert.deepEqual(all(root).filter((e) => e.tagName === "DETAILS").map((e) => e.dataset.part ?? (/form-more/.test(e.className) ? "form-more" : "by hand")), ["form-more", "start", "how"]);
++  // the add form asks two boxes first; how someone could get in, who and the notes wait under More details (optional)
+   const form = all(root).find((e) => e.tagName === "FORM");
+   const shown = all(form).filter((e) => ["INPUT", "SELECT", "TEXTAREA"].includes(e.tagName) && !e.closest("details"));
+-  assert.deepEqual(shown.map((e) => e.getAttribute("name")), ["kind", "name", "access", "contact"]);
+-  assert.ok(words(t) < 191, `${words(t)} words on the empty plan's first view (191 before)`);
++  assert.deepEqual(shown.map((e) => e.getAttribute("name")), ["kind", "name"]);
++  assert.ok(words(t) < 130, `${words(t)} words on the empty plan's first view (191, then 170 before)`);
+ });
+ 
+ test("More on this: the deeper pages as questions, with the family packet", () => {
+@@ -90,6 +95,16 @@ test("More on this: the deeper pages as questions, with the family packet", () =
+   assert.match(textOf(card), /What would your family need if something happened to you\? One packet to print/);
+ });
+ 
++test("opening Three things to do first writes nothing to the plan", () => {
++  const p = migrate(emptyPlan());
++  const saved = [];
++  const root = new FakeElement("main");
++  render(root, { ui, fmt: { ...fmt, today: () => "2026-11-13" }, plan: p, route: { group: "estate", id: "digital", rest: [], query: {} }, module: { group: "estate", id: "digital" }, store: { get: () => p, update: (fn) => saved.push(fn) }, redraw() {} });
++  const start = all(root).find((e) => e.tagName === "DETAILS" && e.dataset.part === "start");
++  start.setAttribute("open", ""); start.dispatch("toggle"); start.removeAttribute("open"); start.dispatch("toggle");
++  assert.equal(saved.length, 0);
++});
++
+ test("S11: adding an account saves it and says so; How this is worked out stays as it was", () => {
+   let p = migrate(emptyPlan());
+   const saved = [];
+diff --git a/modules/estate/digital/view.js b/modules/estate/digital/view.js
+index 7b40aef..4642d7f 100644
+--- a/modules/estate/digital/view.js
++++ b/modules/estate/digital/view.js
+@@ -1,7 +1,7 @@
+ // modules/estate/digital/view.js -- DOM only. The online accounts that matter and who could get into each,
+ // the key ones first (email, the password manager, crypto), one form to add or change one. Never a password.
+ import { compute, KINDS, ACCESS } from "./compute.js";
+-import { parts, links } from "../../../core/ui/more.js";
++import { part, parts, links } from "../../../core/ui/more.js";
+ 
+ let pending = null;   // the confirmation shown on the next render
+ 
+@@ -36,12 +36,6 @@ export function render(page, ctx) {
+   else root.append(ui.card(null, ui.row(ui.stat("Accounts with a plan", `${d.planned} of ${d.count}`, "someone could get in"), ui.stat("Still to plan", String(d.missing.length), d.missing.length ? d.missing.map((k) => KINDS[k].label.toLowerCase()).join(", ") : "the key accounts are covered"))));
+   for (const w of d.warnings) root.append(ui.notice("warn", w));
+ 
+-  // the three steps that cover most of it (simple first: the rest, the rules and the tips wait in How this is worked out)
+-  root.append(ui.card("Start here", ui.h("ol", { class: "dg-steps" },
+-    ui.h("li", {}, "Put every login in a password manager and turn on its emergency access."),
+-    ui.h("li", {}, "Name a legacy contact on your main email and phone accounts."),
+-    ui.h("li", {}, "Write the phone passcode and where the crypto recovery phrase is kept in your letter of instruction."))));
+-
+   if (d.count) root.append(ui.card("Your accounts", ui.h("p", { class: "muted small" }, "Tap one to change it."), ui.h("ul", { class: "dg-list" }, [...d.items].sort((a, b) => Number(a.planned) - Number(b.planned)).map((x) => ui.h("li", { role: "button", tabindex: "0", onClick: () => { editing = (plan.estate.digital ?? []).find((y) => y.id === x.id); drawForm(true); formHost.scrollIntoView({ behavior: "smooth", block: "start" }); }, onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } } },
+     ui.h("span", { class: "dg-ic" }, x.icon),
+     ui.h("span", { class: "dg-body" }, ui.h("div", { class: "dg-t" }, x.name || x.kindLabel), ui.h("div", { class: "dg-d" }, `${x.accessLabel}${x.contact ? ` · ${x.contact}` : ""}`)),
+@@ -52,12 +46,13 @@ export function render(page, ctx) {
+     formHost.innerHTML = "";
+     if (!open && !editing) { formHost.append(ui.button("+ Add another account", () => drawForm(true), { class: "secondary" })); return; }
+     const values = editing ? { ...editing } : { kind: d.missing[0] ?? "email", access: "none" };
+-    const tip = ui.h("p", { class: "muted small" }, KINDS[values.kind]?.tip ?? "");
++    // the form first (um m5, p10-10): what kind and which one, then the filled Add; how someone could get in, who and the
++    // notes wait under "More details (optional)". The chosen kind's tip is the help under What kind, and follows the choice.
+     const form = ui.form([
+-      { key: "kind", label: "What kind", type: "select", options: Object.entries(KINDS).map(([value, k]) => ({ value, label: k.label })) },
++      { key: "kind", label: "What kind", type: "select", options: Object.entries(KINDS).map(([value, k]) => ({ value, label: k.label })), help: KINDS[values.kind]?.tip || null },
+       { key: "name", label: "Which one", type: "text", required: true, placeholder: "e.g. Ana's main email" },
+-      { key: "access", label: "How someone could get in", type: "select", options: Object.entries(ACCESS).map(([value, label]) => ({ value, label })) },
+-      { key: "contact", label: "Who", type: "text", placeholder: "e.g. Bo; my sister" },
++      { key: "access", label: "How someone could get in", type: "select", options: Object.entries(ACCESS).map(([value, label]) => ({ value, label })), more: true },
++      { key: "contact", label: "Who", type: "text", placeholder: "e.g. Bo; my sister", more: true },
+       { key: "notes", label: "Notes (never a password)", type: "textarea", rows: 2, help: "where the recovery codes are kept, what to do with it", more: true },
+     ], values, (v) => {
+       const clean = { kind: v.kind, name: v.name.trim(), access: v.access, contact: (v.contact ?? "").trim(), notes: v.notes ?? "" };
+@@ -69,9 +64,14 @@ export function render(page, ctx) {
+         if (id) { const i = p.estate.digital.findIndex((x) => x.id === id); if (i >= 0) p.estate.digital[i] = { ...p.estate.digital[i], ...clean }; }
+         else p.estate.digital.push({ id: ui.uid(), ...clean });
+       });
+-    }, { submitLabel: editing ? "Save changes" : "Add", resetAfter: !editing, onCancel: (editing || d.count) ? () => { editing = null; drawForm(false); } : null });
+-    form.querySelector("select[name=kind]")?.addEventListener("change", (e) => { tip.textContent = KINDS[e.target.value]?.tip ?? ""; });
+-    formHost.append(...[ui.h("h2", {}, editing ? `Change ${editing.name}` : "Add an account"), tip, form,
++    }, { submitLabel: editing ? "Save changes" : "Add", resetAfter: !editing, moreHeld: editing ? undefined : false, onCancel: (editing || d.count) ? () => { editing = null; drawForm(false); } : null });
++    const kindBox = form.querySelector('[name="kind"]');
++    const kindLabel = kindBox?.closest?.("label");
++    let tip = kindLabel?.querySelector?.(".help") ?? null;
++    if (!tip && kindLabel) { tip = ui.h("small", { class: "help" }); kindLabel.append(tip); }
++    if (tip) tip.hidden = !KINDS[values.kind]?.tip;
++    kindBox?.addEventListener("change", () => { const t = KINDS[kindBox.value]?.tip ?? ""; tip.textContent = t; tip.hidden = !t; });
++    formHost.append(...[ui.h("h2", {}, editing ? `Change ${editing.name}` : "Add an account"), form,
+       editing ? ui.h("p", { style: { marginTop: "12px" } }, ui.button(`Remove ${editing.name}`, () => {
+         // at once, with an Undo (p10-02): no browser pop-up
+         const id = editing.id, name = editing.name; editing = null;
+@@ -79,7 +79,11 @@ export function render(page, ctx) {
+       }, { class: "danger" })) : null].filter(Boolean));
+   };
+   drawForm();
+-  root.append(ui.card(null, out, formHost));
++  // the three steps that cover most of it stay, one tap away under the form (um m5, p10-10)
++  root.append(ui.card(null, out, formHost, ui.h("div", { class: "folds", style: { marginTop: "12px" } }, part(ctx, { id: "start", kind: "item", title: "Three things to do first", body: [ui.h("ol", { class: "dg-steps" },
++    ui.h("li", {}, "Put every login in a password manager and turn on its emergency access."),
++    ui.h("li", {}, "Name a legacy contact on your main email and phone accounts."),
++    ui.h("li", {}, "Write the phone passcode and where the crypto recovery phrase is kept in your letter of instruction."))] }))));
+   root.append(parts(ctx, { id: "how", kind: "how", says: "rules and tips", body: () => [
+     ui.h("p", {}, "List the accounts here so the executor knows they exist."),
+     ui.h("p", {}, "An account counts as planned when someone could get in: it is in a password manager with emergency access, a legacy contact is named on the account, or the way in is written down in a safe place and you name who knows where."),
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 9d27ce0..a720fff 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -19,7 +19,7 @@
+   "debt/credit-cards": {"plan":{"words":280,"figs":35}},
+   "debt/mortgage": {"plan":{"boxes":2}},
+   "debt/refinance": {"plan":{"boxes":4}},
+-  "estate/digital": {"empty":{"words":170}},
++  "estate/digital": {"empty":{"words":130}},
+   "estate/documents": {"plan":{"words":370},"empty":{"words":280}},
+   "estate/estate-tax": {"plan":{"words":210,"figs":11}},
+   "estate/inheritance": {"empty":{"words":130}},
+diff --git a/tests/um-m5-estate-forms.test.mjs b/tests/um-m5-estate-forms.test.mjs
+index 2b340f2..dce08bc 100644
+--- a/tests/um-m5-estate-forms.test.mjs
++++ b/tests/um-m5-estate-forms.test.mjs
+@@ -10,6 +10,8 @@ import * as fmt from "../core/format.js";
+ import { migrate, emptyPlan } from "../core/schema/migrate.js";
+ import { render as giftingView } from "../modules/estate/gifting/view.js";
+ import { compute as gifting } from "../modules/estate/gifting/compute.js";
++import { render as digitalView } from "../modules/estate/digital/view.js";
++import { KINDS as DIGITAL } from "../modules/estate/digital/compute.js";
+ import { compute as inheritance } from "../modules/estate/inheritance/compute.js";
+ 
+ FakeElement.prototype.reset ??= function () {};
+@@ -81,3 +83,43 @@ test("Gifting, with gifts: the list leads, the form waits behind + Add another g
+   const more = all(p2.root()).find((e) => e.tagName === "DETAILS" && /form-more/.test(e.className));
+   assert.ok(more && more.hasAttribute("open"), "the 529 tick is not hidden on a gift that has it");
+ });
++
++// ---------------------------------------------------------------- Digital assets
++test("Digital assets, nothing on file: the hero, then What kind and Which one with the filled Add; the steps one tap away under the form", () => {
++  const plan = familyPlan(TODAY); plan.estate.digital = [];
++  const pg = draw(digitalView, plan, "digital");
++  const t = seen(pg.root());
++  assert.ok(!/Start here/.test(t) && !t.includes("Put every login"), "no steps between the heading and What kind");
++  assert.ok(t.indexOf("Your digital life") < t.indexOf("What kind") && t.indexOf("What kind") < t.indexOf("Three things to do first"), t);
++  assert.deepEqual(openBoxes(pg.root()), ["kind", "name"]);
++  assert.deepEqual(moreBoxes(pg.root()), ["access", "contact", "notes"]);
++  const notes = all(pg.root()).find((e) => e.tagName === "TEXTAREA" && e.getAttribute("name") === "notes");
++  assert.equal(textOf(notes.closest("label").querySelector(".field-label")), "Notes (never a password)");
++  const more = all(pg.root()).find((e) => e.tagName === "DETAILS" && /form-more/.test(e.className));
++  assert.ok(!more.hasAttribute("open"), "a new account's No plan yet does not open the line by itself");
++  assert.ok(all(pg.root()).some((e) => e.tagName === "BUTTON" && textOf(e) === "Add"));
++  assert.ok(words(t) < 130, `${words(t)} words on the first view (170 before)`);
++});
++
++test("Digital assets: the tip under What kind is the chosen kind's, and follows the choice", () => {
++  const pg = draw(digitalView, emptyPlan(), "digital");
++  const kind = all(pg.root()).find((e) => e.tagName === "SELECT" && e.getAttribute("name") === "kind");
++  const tip = kind.closest("label").querySelector(".help");
++  assert.equal(textOf(tip), DIGITAL.email.tip);
++  kind.value = "crypto"; kind.dispatch("change");
++  assert.equal(textOf(tip), DIGITAL.crypto.tip); assert.ok(!tip.hidden);
++  kind.value = "other"; kind.dispatch("change");
++  assert.ok(tip.hidden, "Other has no tip: no empty line");
++});
++
++test("Digital assets: an account added with the line shut is saved with No plan yet and confirmed; with accounts the list leads", () => {
++  const pg = draw(digitalView, emptyPlan(), "digital");
++  const form = all(pg.root()).find((e) => e.tagName === "FORM");
++  form.querySelector('[name="name"]').value = "Example mail";
++  form.dispatch("submit");
++  assert.equal(pg.plan().estate.digital[0].access, "none");
++  const t = seen(pg.root());
++  assert.match(t, /Example mail added\./);
++  assert.ok(t.indexOf("Your accounts") < t.indexOf("+ Add another account"), t);
++  assert.ok(!all(pg.root()).some((e) => e.tagName === "FORM"));
++});
+-- 
+2.43.0
+

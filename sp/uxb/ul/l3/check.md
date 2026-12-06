@@ -1,0 +1,4 @@
+# check: ul/l3 (p12-09, p12-08, p12-16), head 8080d9e
+Finding closed. Pat/Lee 390, family 320 dark, family below-plan 320, retiredCouple 390, empty 390, sam 320: hero names the figure as Will the money last? does, plan beside it, "limit, not a target"; below plan is an amber warning with run-out year; bars grey/accent with less/more ends; empty plan = one filled verb button + 3-line checklist; no overflow (scrollWidth == width).
+Diff: only modules/scenarios/sensitivity/**, new tests, pinned-word updates with comments, one CHANGELOG line, known.json figs 19->18 (down). compute.js additions only (spendFit, tiedWith, tied). No stored digest rewritten.
+Tests (948, 935 pass, 0 fail, 12 todo, 1 skipped), check OK, leak-guard OK. Commit trailers match trailer.txt, Agent: claude-b, no model named. design-log.md true to build. No Owner chose line undone.

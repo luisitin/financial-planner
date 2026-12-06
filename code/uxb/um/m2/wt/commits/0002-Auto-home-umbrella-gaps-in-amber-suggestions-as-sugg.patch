@@ -1,0 +1,217 @@
+From 8be7c1a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 6 Dec 2026 19:45:28 +0000
+Subject: [PATCH 2/3] Auto, home, umbrella: gaps in amber, suggestions as
+ suggestions, links that say what they do (p10-08, p10-11, p10-15)
+
+Coloured dots replace the emoji, the suggested umbrella reads 'Worth adding: ...',
+each link names its step instead of 'Go there', the first gap's step is the one
+filled button once policies are on file, the hero is two sentences and the page
+ends with More on this as questions. The page's first-view entry goes: 158
+words with a plan, 88 empty, both within the budget.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                               |  1 +
+ modules/insurance/property/README.md       | 15 +++++++++
+ modules/insurance/property/module.test.mjs | 23 ++++++++++++++
+ modules/insurance/property/view.js         | 37 ++++++++++++++++++----
+ tests/first-view.known.json                |  1 -
+ tests/um-m2-insurance.test.mjs             | 25 +++++++++++++++
+ 6 files changed, 94 insertions(+), 8 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 54223d4..67091a4 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Auto, home, umbrella marks a real gap with an amber dot and a good one with a green dot instead of emoji, says the suggestion as one ("Worth adding: an umbrella policy of $1,000,000", with a grey dot), and every link says what it does ("Add the home policy ›", "Add the car policy ›" instead of two "Go there ›"); with policies on file the first gap's step is the one filled button under the tiles; the hero is two sentences, and the page ends with "More on this" as questions ("What could a lawsuit reach? Net worth").
+ - [design:claude-b] Policies opens with who has which insurance, for the invented family "Ana has life insurance but no disability insurance; Bo has disability insurance but no life insurance.", then "Life insurance  Ana $250,000 · Bo none" and "Disability insurance  Ana none · Bo $3,000 a month", the premiums as one quiet line "They cost $1,380 a year ($115 a month)." and one filled button "See how much coverage you need", in place of the tiles "$0 / Bo: life insurance / disability $3,000 a month"; it ends with "More on this" as questions naming each page ("What if you could not work for months? Disability") instead of "What the policies are for".
+ - [design:claude-b] Assumptions opens with one sentence from the plan's numbers, for the invented family "The plan takes prices to rise 3% a year and stocks to grow 7%. After rising prices, stocks gain about 3.9% a year and cash loses about 1%.", in place of the tiles "0 Changed from defaults" and "cash -1.0%"; the review notice is one sentence, "You have not looked the other numbers over yet.", with an "Open all the numbers" button; the percent hint and the note under "All the numbers" are gone, defaults read "Default: 3%", and the boxes inside the part have room between them.
+ - [design:claude-b] Capital gains says the new answer after a save, beside the sale: adding the invented family's first sale shows the row "Index fund · sold for $30,000, cost $20,000 · $10,000 gain" with "Sale added. Your first this year: Index fund, a $10,000 long-term gain. Your 2026 sale now adds about $1,560 of tax." and an Undo right under it (the same figure as the headline), a second sale "Sale added. Bond fund, a $5,000 long-term loss. Your 2 sales in 2026 now add about $780 of tax.", a removed last sale "... removed from this year's sales. With no sale on file for 2026, your sales add no tax."; the first card is the headline and one short line ("$10,000 of long-term gain at the 0/15/20% rates. More long-term gain pays 15% or more."), the rates wait shut under "How this is worked out  0, 15 or 20%", and it says "Schedule D, the form that lists sales" and "An extra 3.8% tax on investment income" instead of "surtax".
+diff --git a/modules/insurance/property/README.md b/modules/insurance/property/README.md
+index 7c85ad1..c34546c 100644
+--- a/modules/insurance/property/README.md
++++ b/modules/insurance/property/README.md
+@@ -72,3 +72,18 @@
+ 
+ ## Follow-up, 2026-11-07 (workflow wfu1; tests `tests/followups-*.test.mjs`)
+ - The lawsuit check's title uses the tile's base: "$218,000 of your net worth outside retirement accounts is not covered" (or "of your net worth" with no retirement accounts).
++
++## Gaps, suggestions and links in plain words (usability review 2026-11-26, batch um m2: p10-08, p10-11, p10-15)
++- Each check starts with a small dot drawn by this page (scoped `.pr-ic`, the app's green and amber): amber for a real gap
++  (`ok: false`), green for a good one, quiet grey for a note (`ok: null`) and for the suggested umbrella. No emoji carries
++  meaning any more (they looked different on every phone). The dot has a spoken name ("needs a look", "fine", "worth knowing").
++- The suggested umbrella reads as one: "Worth adding: an umbrella policy of $1,000,000" (view only; `checks[].title` is unchanged).
++- Each link says what it does instead of "Go there": "Add the home policy", "Add the landlord policy", "Change its kind on
++  Policies" (the one that opens the policy's form), "Add the renters policy", "Add the car policy", "Add the car's liability
++  limit", "See your cash". Policies cannot yet be opened with a kind already chosen, so they open Policies.
++- One filled button on each first view: with nothing on file the hero's "Add your policies" (the hero is two sentences now; its
++  third line, the same advice as the checks, is gone); with policies on file the first gap's own step under the tiles ("Add
++  the home policy"), whose link in the list is then not drawn twice, else "Change your policies".
++- The page ends with "More on this" (core/ui/more.js `links`): "What policies do you have?" Policies, "What could a lawsuit
++  reach?" Net worth. `module.test.mjs` has the S11 test; `tests/um-m2-insurance.test.mjs` pins the words. The page's entry in
++  `tests/first-view.known.json` is gone: 158 words with a plan and 88 empty, both within the budget.
+diff --git a/modules/insurance/property/module.test.mjs b/modules/insurance/property/module.test.mjs
+index 15ddc0d..5bad0c5 100644
+--- a/modules/insurance/property/module.test.mjs
++++ b/modules/insurance/property/module.test.mjs
+@@ -164,3 +164,26 @@ test("batch 6 review (UX 8, 12): a rented-out condo with association dues is not
+   d = compute(p, { today: "2026-11-06" });
+   assert.match(d.checks.find((c) => c.id === "rental-r-condo").text, /it covers the building/);
+ });
++
++// usability review 2026-11-26, batch um m2 (p10-08, p10-11): the page draws "More on this" with core/ui/more.js, so it owns
++// the S11 test: saving one policy's terms writes those terms alone; the checks and More on this are drawn from the saved plan
++test("S11: after a save only the saved part changes: the car's deductible saved, every other figure as it was", async () => {
++  const { renderPage, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
++  const { migrate } = await import("../../../core/schema/migrate.js");
++  const url = new URL("./view.js", import.meta.url).href;
++  const plan = familyPlan(TODAY);
++  plan.insurance = { policies: [{ id: "car", name: "Car", kind: "auto", benefit: 100000, premium: 600, period: "annual" }] };
++  const r = await renderPage(url, plan, TODAY);
++  const box = r.root.all().find((e) => e.tagName === "INPUT" && e.getAttribute("name") === "deductible");
++  box.value = "500";
++  box.closest("form").dispatch("submit");
++  assert.equal(r.saved.length, 1);
++  const before = migrate(structuredClone(plan)), after = r.saved[0];
++  assert.equal(after.insurance.policies[0].deductible, 500);
++  const { deductible, ...carAfter } = after.insurance.policies[0];
++  assert.deepEqual(carAfter, before.insurance.policies[0], "the car policy's other fields did not move");
++  const { insurance: _a, ...restAfter } = after, { insurance: _b, ...restBefore } = before;
++  assert.deepEqual(restAfter, restBefore, "nothing outside the policies changed");
++  const again = textOf((await renderPage(url, after, TODAY)).root);
++  assert.match(again, /More on this What policies do you have\? Policies › What could a lawsuit reach\? Net worth ›$/);
++});
+diff --git a/modules/insurance/property/view.js b/modules/insurance/property/view.js
+index 101e9dc..2ad1e15 100644
+--- a/modules/insurance/property/view.js
++++ b/modules/insurance/property/view.js
+@@ -2,6 +2,7 @@
+ // in the way, then the checks one by one (the home's rebuild cost, the car limits, an umbrella, the
+ // deductibles), and the policy terms the Policies form does not ask.
+ import { compute } from "./compute.js";
++import { links } from "../../../core/ui/more.js";
+ 
+ let pending = null;   // the confirmation shown on the next render
+ 
+@@ -9,7 +10,8 @@ const STYLE = `
+ .pr-root .pr-checks { list-style: none; margin: 0; padding: 0; }
+ .pr-root .pr-checks li { display: flex; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+ .pr-root .pr-checks li:last-child { border-bottom: 0; }
+-.pr-root .pr-checks .pr-ic { flex: none; width: 22px; text-align: center; }
++.pr-root .pr-checks .pr-ic { flex: none; width: 10px; height: 10px; margin: 6px 6px 0; border-radius: 50%; background: var(--line-2); }
++.pr-root .pr-checks .pr-ic.ok { background: var(--ok); } .pr-root .pr-checks .pr-ic.warn { background: var(--warn); }
+ .pr-root .pr-checks .pr-t { font-weight: 600; }
+ .pr-root .pr-checks .pr-d { color: var(--text-2); font-size: var(--fs-sm); margin-top: 2px; }
+ .pr-root .pr-checks a { display: inline-block; margin-top: 4px; min-height: 44px; line-height: 44px; }
+@@ -37,10 +39,27 @@ export function render(page, ctx) {
+   page.append(root);
+   if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
+ 
++  // the checks (usability review 2026-11-26, p10-08): a real gap is an amber dot, a good one green, a suggestion or a note
++  // a quiet grey dot (no emoji carries meaning); the suggested umbrella reads as one ("Worth adding: ..."); each link says
++  // what it does instead of "Go there"
++  const suggestion = (c) => c.id === "umbrella" && d.suggestedUmbrella > 0;
++  const linkFor = (c) => (c.id.startsWith("home-") ? "Add the home policy" : c.id.startsWith("rental-") ? (c.query?.edit ? "Change its kind on Policies" : "Add the landlord policy")
++    : c.id === "renters" ? "Add the renters policy" : c.id === "auto" ? (d.auto ? "Add the car's liability limit" : "Add the car policy")
++    : c.id === "deductibles" ? "See your cash" : "Open Policies");
++  const hrefOf = (c) => `#/${c.go.join("/")}${c.query ? `?${new URLSearchParams(c.query)}` : ""}`;
++  const titleOf = (c) => (suggestion(c) ? `Worth adding: ${c.title.charAt(0).toLowerCase()}${c.title.slice(1)}` : c.title);
++  const dot = (c) => {
++    const tone = suggestion(c) || c.ok === null ? "" : c.ok ? "ok" : "warn";
++    return ui.h("span", { class: `pr-ic${tone ? ` ${tone}` : ""}`, role: "img", "aria-label": tone === "ok" ? "fine" : tone === "warn" ? "needs a look" : "worth knowing" });
++  };
++  // with policies on file, one filled button: the first gap's own step (its link in the list is then not drawn twice), else
++  // Policies, where the limits are changed (p10-15: no filled button on the first view)
++  const lead = d.hasAny ? d.checks.find((c) => c.go && c.ok === false && !suggestion(c)) ?? null : null;
++
+   if (!d.hasAny) root.append(ui.h("section", { class: "card accent hero" },
+     ui.h("h1", {}, "Your home, your car, a lawsuit"),
+-    ui.h("p", { class: "lede" }, "Home and car insurance pay for damage, but their most important part is liability: what they pay if someone is hurt and sues. This page checks the coverage against what you own."),
+-    ui.h("p", { class: "muted small" }, "Add your home or renters, car and any umbrella policies on Policies first, with the limits from the declarations page."),
++    // (two sentences: the words the checks' links now say came out of the hero, p10-05 and the page's word count)
++    ui.h("p", { class: "lede" }, "Home and car insurance matter most for liability: what they pay if someone is hurt and sues. This page checks your coverage against what you own."),
+     ui.row(ui.h("a", { class: "btn", href: "#/insurance/policies" }, "Add your policies"))));
+   else {
+     const weakest = Math.min(...[d.auto ? d.inCar : null, d.homeLiability ? d.atHome : null].filter((x) => x !== null));
+@@ -51,12 +70,12 @@ export function render(page, ctx) {
+     root.append(ui.card(null, ui.row(
+       ui.stat("Not covered by your policies", money(d.uncovered), d.uncovered > 0.5 ? `of the ${reach}, after ${money(d.liabilityCover)} of liability coverage` : `your ${money(d.liabilityCover)} of liability coverage is more than the ${reach}`),
+       ui.stat("Liability coverage", money(weakest), d.umbrella > 0 ? "the lower of car and home, umbrella included" : d.auto && d.homeLiability ? "the lower of car and home" : "per accident"),
+-    )));
++    ), ui.h("div", { style: { marginTop: "14px" } }, lead ? ui.h("a", { class: "btn", href: hrefOf(lead) }, linkFor(lead)) : ui.h("a", { class: "btn", href: "#/insurance/policies" }, "Change your policies"))));
+   }
+ 
+   if (d.checks.length) {
+-    const list = ui.h("ul", { class: "pr-checks" }, d.checks.map((c) => ui.h("li", {}, ui.h("span", { class: "pr-ic" }, c.ok === null ? "•" : c.ok ? "✅" : "⚠️"), ui.h("div", {},
+-      ui.h("div", { class: "pr-t" }, c.title), ui.h("div", { class: "pr-d" }, c.text), c.go ? ui.h("a", { href: `#/${c.go.join("/")}${c.query ? `?${new URLSearchParams(c.query)}` : ""}` }, "Go there ›") : null))));
++    const list = ui.h("ul", { class: "pr-checks" }, d.checks.map((c) => ui.h("li", {}, dot(c), ui.h("div", {},
++      ui.h("div", { class: "pr-t" }, titleOf(c)), ui.h("div", { class: "pr-d" }, c.text), c.go && c !== lead ? ui.h("a", { href: hrefOf(c) }, `${linkFor(c)} ›`) : null))));
+     root.append(ui.card("The checks", list));
+   }
+ 
+@@ -73,5 +92,9 @@ export function render(page, ctx) {
+     }
+     root.append(fold);
+   }
+-  root.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/insurance/policies" }, "Your policies"), ui.h("a", { class: "btn secondary", href: "#/balance/net-worth" }, "Net worth"))));
++  // the way on, as the questions the pages answer, each naming its page (p10-11)
++  root.append(links(ctx, [
++    { href: "#/insurance/policies", ask: "What policies do you have?", says: "Policies" },
++    { href: "#/balance/net-worth", ask: "What could a lawsuit reach?", says: "Net worth" },
++  ]));
+ }
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index c674ce1..6376fd7 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -35,7 +35,6 @@
+   "insurance/health": {"plan":{"words":260,"boxes":8},"empty":{"words":260,"figs":5,"boxes":8}},
+   "insurance/life-needs": {"plan":{"words":390,"figs":15}},
+   "insurance/ltc": {"plan":{"words":310,"figs":11},"empty":{"words":120}},
+-  "insurance/property": {"plan":{"words":170},"empty":{"words":110}},
+   "insurance/term-vs-permanent": {"plan":{"words":210,"boxes":7},"empty":{"words":210,"figs":2,"boxes":7}},
+   "investments/backtest": {"plan":{"words":180,"figs":12},"empty":{"words":160,"figs":8}},
+   "investments/crypto": {"plan":{"boxes":6},"empty":{"words":110,"boxes":6}},
+diff --git a/tests/um-m2-insurance.test.mjs b/tests/um-m2-insurance.test.mjs
+index 46a7fe0..d393aa5 100644
+--- a/tests/um-m2-insurance.test.mjs
++++ b/tests/um-m2-insurance.test.mjs
+@@ -59,3 +59,28 @@ test("Policies, none yet: the hero and the add form as before (design log 'Polic
+   assert.deepEqual(filled(r.root), ["Add this policy"]);
+   assert.doesNotMatch(textOf(r.root), /More on this|See how much cover/);
+ });
++
++// ---- Auto, home, umbrella (p10-08, p10-11, p10-15) --------------------------------------------------------------------------
++import { compute as propertyCover } from "../modules/insurance/property/compute.js";
++const dots = (root) => root.all().filter((e) => e.tagName === "SPAN" && e.classList.contains("pr-ic")).map((e) => e.getAttribute("class").replace("pr-ic", "").trim() || "quiet");
++
++test("Auto, home, umbrella, nothing on file: one filled button, gaps amber, the umbrella a suggestion in grey, links that say what they do, no emoji", async () => {
++  const r = await renderPage(url("property"), fam([]), T);
++  const t = textOf(r.root);
++  assert.deepEqual(filled(r.root), ["Add your policies"]);
++  assert.match(t, /Your home, your car, a lawsuit Home and car insurance matter most for liability: what they pay if someone is hurt and sues\. This page checks your coverage against what you own\. Add your policies The checks/);
++  assert.match(t, /House has no home insurance on file .*? Add the home policy › No car insurance on file .*? Add the car policy › Worth adding: an umbrella policy of \$1,000,000 It adds/);
++  assert.doesNotMatch(t, /Go there|⚠️|✅/);
++  const checks = propertyCover(fam([]), { today: T }).checks;
++  assert.deepEqual(dots(r.root), checks.map((c) => (c.id === "umbrella" ? "quiet" : c.ok === null ? "quiet" : c.ok ? "ok" : "warn")));
++  assert.deepEqual(dots(r.root).slice(-1), ["quiet"], "the suggestion is not drawn as a gap");
++  assert.match(t, /More on this What policies do you have\? Policies › What could a lawsuit reach\? Net worth ›$/);
++});
++
++test("Auto, home, umbrella with a car policy: the first gap's step is the one filled button, not drawn twice", async () => {
++  const r = await renderPage(url("property"), fam([{ id: "car", name: "Car", kind: "auto", benefit: 100000, premium: 600, period: "annual" }]), T);
++  const t = textOf(r.root);
++  assert.deepEqual(filled(r.root), ["Add the home policy"]);
++  assert.equal((t.match(/Add the home policy/g) ?? []).length, 1);
++  assert.match(t, /Car liability is low: \$100,000 per accident/);
++});
+-- 
+2.43.0
+

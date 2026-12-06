@@ -1,0 +1,791 @@
+From 1eb34f5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 6 Dec 2026 19:17:15 +0000
+Subject: [PATCH] Retirement pages: the missing Social Security as a row under
+ the answer; the most, not a target
+
+Chance the money lasts, If history repeated and How much to take out open on their title and answer.
+The card above the title ("... so this page looks worse than it is" with a filled "Add Social
+Security") is now one row under the answer from ss-notice.js ssLine (an addition; ssNotice is
+unchanged): amber with "looks worse" only while the answer could get better, a calm line at
+100 of 100 or every start year, a plain line with no answer yet; "Sam won't get it" saves with
+Undo. Under 100 of 100: "That is a good sign, not a promise."; statuses "careful: 9 in 10" and
+"a file you can save". How much to take out says the plan's own figure first and the larger one
+as "the most, not a target"; on a phone each way reads name with "yours", amount, words.
+
+Findings: p8-projection-top-notice-above-answer, p7-historical-notice-above-title,
+p8-monte-carlo-bare, p8-strategy-big-number-trap, p8-roth-use-this-one-labels,
+p8-strategy-rows-crowd-320.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                  |   1 +
+ modules/retirement/historical/README.md       |  23 ++-
+ modules/retirement/historical/view.js         |  19 +-
+ modules/retirement/monte-carlo/README.md      |  24 ++-
+ .../retirement/monte-carlo/module.test.mjs    |   9 +-
+ modules/retirement/monte-carlo/view.js        |  29 ++-
+ modules/retirement/ss-notice.js               |  65 ++++++
+ .../retirement/withdrawal-strategy/README.md  |  29 ++-
+ .../withdrawal-strategy/module.test.mjs       |   3 +-
+ .../retirement/withdrawal-strategy/view.js    |  45 ++++-
+ tests/sweep-x3.test.mjs                       |   7 +-
+ tests/ul-l2-ss-row.test.mjs                   | 188 ++++++++++++++++++
+ 12 files changed, 395 insertions(+), 47 deletions(-)
+ create mode 100644 tests/ul-l2-ss-row.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 23b4c78..943c25c 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Chance the money lasts, If history repeated and How much to take out open on their title and answer: for the invented retired couple "100 of 100 ... Strong: the money lasted in every pretend future. That is a good sign, not a promise." then one calm row "Sam's Social Security is not counted yet. The money lasts even without it. Add it › Sam won't get it" (amber "... so this page looks worse than it is." only where the answer could get better; "Sam won't get it" saves with Undo), in place of the card above the title with its filled "Add Social Security"; the shut parts read "careful: 9 in 10" and "a file you can save"; How much to take out says "You plan $2,780 a month. The money could bear up to about $6,500 a month even in a bad run of years (only 1 in 10 is worse): the most, not a target.", and on a phone each way reads name with "yours", then the amount, then its words.
+ - [design:claude-b] Assumptions opens with one sentence from the plan's numbers, for the invented family "The plan takes prices to rise 3% a year and stocks to grow 7%. After rising prices, stocks gain about 3.9% a year and cash loses about 1%.", in place of the tiles "0 Changed from defaults" and "cash -1.0%"; the review notice is one sentence, "You have not looked the other numbers over yet.", with an "Open all the numbers" button; the percent hint and the note under "All the numbers" are gone, defaults read "Default: 3%", and the boxes inside the part have room between them.
+ - [design:claude-b] Capital gains says the new answer after a save, beside the sale: adding the invented family's first sale shows the row "Index fund · sold for $30,000, cost $20,000 · $10,000 gain" with "Sale added. Your first this year: Index fund, a $10,000 long-term gain. Your 2026 sale now adds about $1,560 of tax." and an Undo right under it (the same figure as the headline), a second sale "Sale added. Bond fund, a $5,000 long-term loss. Your 2 sales in 2026 now add about $780 of tax.", a removed last sale "... removed from this year's sales. With no sale on file for 2026, your sales add no tax."; the first card is the headline and one short line ("$10,000 of long-term gain at the 0/15/20% rates. More long-term gain pays 15% or more."), the rates wait shut under "How this is worked out  0, 15 or 20%", and it says "Schedule D, the form that lists sales" and "An extra 3.8% tax on investment income" instead of "surtax".
+ - [design:claude-b] Estimated payments says what to do and by when in one short sentence: the invented family reads "About $3,781 more tax to cover this year" / "Easiest: have it taken from your pay before December 31; that counts for the quarters already past too. Or pay $2,836 now and $945 by 1/15/2027." over "Work out the W-4 change", someone behind reads "Pay $1,241 now for the quarters already past, then $414 by 1/15/2027: $1,655 in all for 2026."; the year's figures, the 90% rule and why tax from pay counts as paid evenly are one tap away under "How this is worked out  90% of this year" with the four numbers; the payments card says "You have paid $4,000 so far." once instead of "$1,333 paid" under each quarter.
+diff --git a/modules/retirement/historical/README.md b/modules/retirement/historical/README.md
+index 31f9639..2db1a45 100644
+--- a/modules/retirement/historical/README.md
++++ b/modules/retirement/historical/README.md
+@@ -14,9 +14,9 @@ Only start years with enough years of data for the whole plan (`RETURNS.length -
+ 
+ ## No Social Security in the plan (2026-11-01)
+ When an adult has no Social Security figure and has not said they get none (`overview/setup` `ssMissingFor`, the same check as the
+-Dashboard's "Retirement: Needs Social Security"), the page opens with a notice from `modules/retirement/ss-notice.js`: "Social
+-Security is not counted yet, so this page looks worse than it is", a filled "Add Social Security" and an outlined "We won't get
+-Social Security", which saves the setup's own `guide.setup.ss[personId] = "none"` so it is never asked again. Before, only a
++Dashboard's "Retirement: Needs Social Security"), the page shows one row under its answer from `modules/retirement/ss-notice.js` (`ssLine`; until ul-l2 a card above
++the title, `ssNotice`): "Sam's Social Security is not counted yet, so this page looks worse than it is." with a link "Add it ›" and
++a quiet "Sam won't get it", which saves the setup's own `guide.setup.ss[personId] = "none"` so it is never asked again. Before, only a
+ grey sentence at the end of a paragraph said why the plan looked short.
+ 
+ ## Tests
+@@ -120,7 +120,7 @@ past markets", `UNKNOWN_WHAT`) and one filled link, "Add what you own ›"; noth
+ same as before (absent field; the invariance test compares it with ce79d70 over the invented households).
+ 
+ ## One filled button under the Social Security notice (whole-app sweep x3, 2026-11-16; tests `tests/sweep-x3.test.mjs`)
+-With Social Security missing, the notice at the top (ss-notice.js) has the filled "Add Social Security"; the page's own way on
++With Social Security missing, the notice at the top (ss-notice.js) had the filled "Add Social Security" (until ul-l2: now a row under the answer with no filled button, and `quiet` is false); the page's own way on
+ (`needButtons` through `needsFirst`, the "we can't say yet" link, the fallback "Open Will the money last?") is then outlined (`quiet`, from
+ `ssAsks(plan)`), as Will the money last? already does. The sweep found two filled buttons for the round 8 freelancer ("Add
+ Social Security" and "Add what you'll spend ›"). Nothing else changes.
+@@ -133,3 +133,18 @@ While the plan lacks a person, an account or a spending figure, the page shows t
+ "Add what you'll spend ›"), and the checklist "Who lives here", "What you own", "What you spend" with the done lines
+ ticked and the others links (the first one highlighted; with one thing left no checklist, only "2 of 3 done" and its
+ button: c3 fix P15). The old list of what is missing is not drawn beside it.
++
++## The Social Security row under the answer (usability batch ul, track l2, 2026-11-26)
++Findings p8-projection-top-notice-above-answer and p7-historical-notice-above-title: the card "Sam's Social Security is not counted
++yet, so this page looks worse than it is" with a filled "Add Social Security" sat above the title and the answer. Now the title and
++the answer come first, and the missing figure is one row under the answer (`ssLine(ctx, { tone })` in
++`modules/retirement/ss-notice.js`, built like Will the money last?'s own row): "... is not counted yet." with "Add it ›" and a quiet
++"Sam won't get it" (saved as Get started's `guide.setup.ss[id] = "none"`, its green line with the kit's Undo on the next drawing).
++The row has no filled button, so the page's own way on is the one filled button in every state (`quiet` is false). Tones: `worse`
++(amber, "so this page looks worse than it is") only while the answer could get better; `best` (a calm line, "The money lasts even
++without it.") when it already is the best it can be; `plain` (a calm line, no claim) while the page has no answer to weigh. Names:
++one missing in a couple names that person ("Sam's", "Sam won't get it"; the person who uses the app "I won't get it"); both missing
++or one adult alone "Your Social Security ..." with "We won't get it" / "I won't get it". The row is drawn with the answer, so it
++never moves when the answer arrives. Tests: `tests/ul-l2-ss-row.test.mjs`.
++Here the tone is `best` when the money lasted from every start year (`ssToneFor`), else `worse`. The chart stays on the first
++view (owner's choice F1, 2026-09-16).
+diff --git a/modules/retirement/historical/view.js b/modules/retirement/historical/view.js
+index c4c7de4..31ae7fb 100644
+--- a/modules/retirement/historical/view.js
++++ b/modules/retirement/historical/view.js
+@@ -8,7 +8,7 @@
+ import { needsFirst, unknownBody } from "../needs.js";
+ import { unknownWords } from "../projection/compute.js";
+ import { lineChart } from "../charts.js";
+-import { ssNotice, ssAsks } from "../ss-notice.js";
++import { ssLine } from "../ss-notice.js";
+ import { needsWords } from "../../../core/words.js";
+ import { parts } from "../../../core/ui/more.js";
+ 
+@@ -85,11 +85,15 @@ export function growthHow(p, pct) {
+   return `How: for each start year since ${SINCE}, the share of the savings that could be taken out in the first year, then the same amount raised each year with that year's prices, so that after ${yearsWords(p)} the savings, in today's dollars, are at least what they were at the start. The savings grow with each year's stock and bond returns at your mix once retired (${pct(p.stocks).replace(/\.0%$/, "%")} in stocks); no taxes, fees or income are counted. Your plan's own rate is what Will the money last? takes from savings in its first year retired (the spending, health insurance and tax, less your income) as a share of the savings then, if markets do as well as average. Taking out more than this rate does not mean the money runs out: only that the savings end smaller than they began, as a plan meant to be spent down does (the chance it lasts is the answer at the top).`;
+ }
+ 
++/** ssToneFor(answer) -> the tone of the Social Security row (ss-notice.js ssLine): "best" when the money lasted from every start
++ * year (no figure could make that better), else "worse". */
++export const ssToneFor = (a) => (a?.key === "every" ? "best" : "worse");
++
+ export function render(root, ctx) {
+   const { ui, fmt, plan } = ctx;
+-  const ssCard = ssNotice(ctx); if (ssCard) root.append(ssCard);   // no Social Security in the plan: say so first (ss-notice.js)
+-  // its "Add Social Security" is the page's one filled button: the buttons below are outlined then (whole-app sweep x3, 2026-11-16)
+-  const quiet = !!ssCard && ssAsks(plan);
++  // no Social Security in the plan: one row under the answer, drawn with it (ss-notice.js ssLine; ul-l2, p7-historical-notice-
++  // above-title: the card above sat over the title). It has no filled button, so the page's own buttons stay filled
++  const quiet = false;
+   const cur = plan.meta.currency;
+   const money = (n) => fmt.money(n, cur);
+   const answer = ui.h("div", {}, ui.h("p", { class: "lede", "aria-busy": "true" }, "Replaying history..."));
+@@ -99,14 +103,15 @@ export function render(root, ctx) {
+   ctx.computeRemote("retirement/historical", { today: fmt.today(), perpetual: true }).then((d) => {
+     answer.replaceChildren();
+     if (!d || !d.ready) {
+-      answer.append(...needsFirst(ui, d?.missing, "Your plan replayed through every stretch of real market years since 1928.", () => [ui.h("p", {}, d?.missing?.length ? needsWords("First, the plan needs", d.missing) : "First, the plan needs a few answers."), ui.row(ui.h("a", { class: quiet ? "btn secondary" : "btn", href: "#/retirement/projection" }, "Open Will the money last?"))], { quiet }));
++      answer.append(...needsFirst(ui, d?.missing, "Your plan replayed through every stretch of real market years since 1928.", () => [ui.h("p", {}, d?.missing?.length ? needsWords("First, the plan needs", d.missing) : "First, the plan needs a few answers."), ui.row(ui.h("a", { class: quiet ? "btn secondary" : "btn", href: "#/retirement/projection" }, "Open Will the money last?"))], { quiet }), ...[ssLine(ctx, { tone: "plain" })].filter(Boolean));
+       return;
+     }
+     // nothing saved for retirement and nothing going in: the same "we can't say yet" as Will the money last?, and nothing under it
+     // (whole-app sweep x3, 2026-11-16: "0 of 27 ... the money ran out from every start year" beside its "We don't know yet")
+-    if (d.unknown) { answer.append(...unknownBody(ui, unknownWords(d.unknown, UNKNOWN_WHAT), { quiet })); return; }
++    if (d.unknown) { answer.append(...unknownBody(ui, unknownWords(d.unknown, UNKNOWN_WHAT), { quiet }), ...[ssLine(ctx, { tone: "plain" })].filter(Boolean)); return; }
+     const a = answerFor(d);
+-    answer.append(ui.stat(a.label, a.value), ui.h("p", {}, a.lede));
++    // the row under the answer: amber "looks worse" only while the answer could get better; from every start year it is calm
++    answer.append(ui.stat(a.label, a.value), ui.h("p", {}, a.lede), ...[ssLine(ctx, { tone: ssToneFor(a) })].filter(Boolean));
+     // the chart stays on the first view (opt spec 6.1)
+     const years = d.runs.map((r) => r.startYear);
+     const ends = d.runs.map((r) => Math.max(0, r.endReal));
+diff --git a/modules/retirement/monte-carlo/README.md b/modules/retirement/monte-carlo/README.md
+index 0aea2d3..529f6ac 100644
+--- a/modules/retirement/monte-carlo/README.md
++++ b/modules/retirement/monte-carlo/README.md
+@@ -22,9 +22,9 @@ The share of successful runs is a sample proportion `p`; its standard error is `
+ 
+ ## No Social Security in the plan (2026-11-01)
+ When an adult has no Social Security figure and has not said they get none (`overview/setup` `ssMissingFor`, the same check as the
+-Dashboard's "Retirement: Needs Social Security"), the page opens with a notice from `modules/retirement/ss-notice.js`: "Social
+-Security is not counted yet, so this page looks worse than it is", a filled "Add Social Security" and an outlined "We won't get
+-Social Security", which saves the setup's own `guide.setup.ss[personId] = "none"` so it is never asked again. Before, only a
++Dashboard's "Retirement: Needs Social Security"), the page shows one row under its answer from `modules/retirement/ss-notice.js` (`ssLine`; until ul-l2 a card above
++the title, `ssNotice`): "Sam's Social Security is not counted yet, so this page looks worse than it is." with a link "Add it ›" and
++a quiet "Sam won't get it", which saves the setup's own `guide.setup.ss[personId] = "none"` so it is never asked again. Before, only a
+ grey sentence at the end of a paragraph said why the plan looked short.
+ 
+ ## Tests
+@@ -452,7 +452,7 @@ and one filled link, "Add what you own ›"; nothing else. For every other plan
+ the invariance test compares it with ce79d70 over the invented households).
+ 
+ ## One filled button under the Social Security notice (whole-app sweep x3, 2026-11-16; tests `tests/sweep-x3.test.mjs`)
+-With Social Security missing, the notice at the top (ss-notice.js) has the filled "Add Social Security"; the page's own way on
++With Social Security missing, the notice at the top (ss-notice.js) had the filled "Add Social Security" (until ul-l2: now a row under the answer with no filled button, and `quiet` is false); the page's own way on
+ (`needButtons` through `needsFirst`, the "we can't say yet" link, the fallback "Open Will the money last?") is then outlined (`quiet`, from
+ `ssAsks(plan)`), as Will the money last? already does. The sweep found two filled buttons for the round 8 freelancer ("Add
+ Social Security" and "Add what you'll spend ›"). Nothing else changes.
+@@ -468,3 +468,19 @@ button: c3 fix P15). The old list of what is missing is not drawn beside it.
+ 
+ ## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+ Keep (a way of drawing the pretend years) saves at once (no pop-up); the green line adds "No other page changes." and keeps its Undo.
++
++## The Social Security row under the answer (usability batch ul, track l2, 2026-11-26)
++Findings p8-projection-top-notice-above-answer and p7-historical-notice-above-title: the card "Sam's Social Security is not counted
++yet, so this page looks worse than it is" with a filled "Add Social Security" sat above the title and the answer. Now the title and
++the answer come first, and the missing figure is one row under the answer (`ssLine(ctx, { tone })` in
++`modules/retirement/ss-notice.js`, built like Will the money last?'s own row): "... is not counted yet." with "Add it ›" and a quiet
++"Sam won't get it" (saved as Get started's `guide.setup.ss[id] = "none"`, its green line with the kit's Undo on the next drawing).
++The row has no filled button, so the page's own way on is the one filled button in every state (`quiet` is false). Tones: `worse`
++(amber, "so this page looks worse than it is") only while the answer could get better; `best` (a calm line, "The money lasts even
++without it.") when it already is the best it can be; `plain` (a calm line, no claim) while the page has no answer to weigh. Names:
++one missing in a couple names that person ("Sam's", "Sam won't get it"; the person who uses the app "I won't get it"); both missing
++or one adult alone "Your Social Security ..." with "We won't get it" / "I won't get it". The row is drawn with the answer, so it
++never moves when the answer arrives. Tests: `tests/ul-l2-ss-row.test.mjs`.
++Here the tone is `best` at 100 of 100, else `worse`. Under "100 of 100" one more sentence, `PROMISE`: "That is a good sign, not
++a promise." (p8-monte-carlo-bare). The shut parts' statuses say plain words: Set my own numbers "careful: 9 in 10" (`carefulSays`,
++was the bare "9 in 10"), How this is done "a file you can save" (`FILE_SAYS`, was "with a spreadsheet"). The part titles stay.
+diff --git a/modules/retirement/monte-carlo/module.test.mjs b/modules/retirement/monte-carlo/module.test.mjs
+index da62a5d..49de168 100644
+--- a/modules/retirement/monte-carlo/module.test.mjs
++++ b/modules/retirement/monte-carlo/module.test.mjs
+@@ -406,9 +406,10 @@ test("simple first: the first view is the answer and one card of three quiet row
+   const d = compute(migrate(retirementPlan()), { today: T17, paths: 200, careful: false });
+   const a = view.answerFor(d, { good: 0.85, ok: 0.7 });
+   // the how row says it holds the file (n1 fix P3: "How this is done" gave no hint of one)
+-  assert.equal(t, `Chance the money lasts ${a.value} ${a.label} ${a.lede} 8 more numbers › How the pretend futures end › Set my own numbers 9 in 10 › How this is done with a spreadsheet ›`);
+-  assert.deepEqual(rowsOf(s.root), [["numbers", "more", "8 more numbers", "", false], ["endings", "more", "How the pretend futures end", "", false], ["careful", "own", "Set my own numbers", "9 in 10", false], ["how", "how", "How this is done", view.FILE_SAYS, false]]);
+-  assert.equal(view.FILE_SAYS, "with a spreadsheet");
++  // ul-l2 (p8-monte-carlo-bare): the sentence under 100 of 100, and the two statuses in plain words, on purpose
++  assert.equal(t, `Chance the money lasts ${a.value} ${a.label} ${a.lede} ${view.PROMISE} 8 more numbers › How the pretend futures end › Set my own numbers careful: 9 in 10 › How this is done a file you can save ›`);
++  assert.deepEqual(rowsOf(s.root), [["numbers", "more", "8 more numbers", "", false], ["endings", "more", "How the pretend futures end", "", false], ["careful", "own", "Set my own numbers", "careful: 9 in 10", false], ["how", "how", "How this is done", view.FILE_SAYS, false]]);
++  assert.equal(view.FILE_SAYS, "a file you can save");   // ul-l2: was "with a spreadsheet"
+   assert.equal(everything(s.root).filter((e) => e.dataset?.parts !== undefined).length, 1, "the parts are rows of one card");
+   assert.ok(!everything(s.root).some((e) => e.tagName === "DETAILS" && !e.dataset.part && !e.className.includes("form-more")), "no hand-written fold");
+   // inside the parts: the tiles, the range, still funded at, the way it is done (the lede moved here), the number of pretend futures
+@@ -466,7 +467,7 @@ test("gap #17 (R7, R17): a chip saves how careful at once, the green line names
+   assert.equal("carefulChance" in s.plan().assumptions, false);
+   await s.settle();
+   assert.match(body(), /Saved\. The spending that lasts is back to the usual 9 of 10 pretend futures\./);
+-  assert.equal(statusOf(partOf(s.root, "careful")), "9 in 10");
++  assert.equal(statusOf(partOf(s.root, "careful")), "careful: 9 in 10");   // ul-l2: the status says what the 9 in 10 is
+ });
+ 
+ test("gap #17: my own lines for strong and fair, under More details (optional); the green line says what the plan now reads", async () => {
+diff --git a/modules/retirement/monte-carlo/view.js b/modules/retirement/monte-carlo/view.js
+index 253be75..1db6ed4 100644
+--- a/modules/retirement/monte-carlo/view.js
++++ b/modules/retirement/monte-carlo/view.js
+@@ -4,14 +4,14 @@
+ // Simple first (opt C14, 2026-11-13): the answer and one sentence; the rest in quiet rows (core/ui/more.js), one of them
+ // "Set my own numbers": how careful the spending that lasts is, and my own lines for strong and fair (gap #17); another
+ // "How the pretend futures end" (gap next-60 #36), with "Save all 2,000 pretend futures as a spreadsheet" at the foot of How this
+-// is done (its status says "with a spreadsheet"). Gap next-60 #35 and #37 add no row (the first view may not grow): "How the
++// is done (its status says "a file you can save"; it said "with a spreadsheet" until ul-l2). Gap next-60 #35 and #37 add no row (the first view may not grow): "How the
+ // pretend years are drawn" sits in Set my own numbers (try a way, keep it with Undo), "Money and the odds of living" in How the
+ // pretend futures end.
+ import { needsFirst, unknownBody } from "../needs.js";
+ import { rememberChance, chanceKey, whenCareful, monthlyOf, slot, busyWords, carefulChanceOf, badRunNote, inWords, linesOf, verdictOf, perHundred, CAREFUL_CHANCE, CAREFUL_CHOICES, GOOD_CHANCE, OK_CHANCE } from "../careful.js";
+ import { buildInputs, healthAdded, unknownWords } from "../projection/compute.js";
+ import { bandChart } from "../charts.js";
+-import { ssNotice, ssAsks } from "../ss-notice.js";
++import { ssLine } from "../ss-notice.js";
+ import { needsWords, nameIn, namesIn, nameOf, verbFor } from "../../../core/words.js";
+ import { parts, choice } from "../../../core/ui/more.js";
+ import { runsCsv, DRAWS, drawOf, HISTORY } from "./compute.js";
+@@ -25,6 +25,12 @@ let reopen = false;          // a way was just tried: Set my own numbers stays o
+ let pending = null;   // after a save: { part (stays open on the next draw, R17), say(d) -> the green line (R7) }
+ let last = null;      // { key, successRate }: the plan's chance as last drawn, so a new line can say at once what the plan now reads
+ 
++/** The status of "Set my own numbers": how careful the spending that lasts is, in a word a person reads ("careful: 9 in 10";
++ * it was the bare "9 in 10" until ul-l2, p8-monte-carlo-bare). At most 20 characters (core/ui/more.js STATUS_MAX). */
++export const carefulSays = (chance) => `careful: ${inWords(chance)}`;
++/** The sentence under "100 of 100" (ul-l2, p8-monte-carlo-bare). */
++export const PROMISE = "That is a good sign, not a promise.";
++
+ const LEAD = { weak: "Look at spending, the retirement age and Social Security timing.", fair: "A little less spending or a little more saving moves this a lot." };
+ const WORD = { strong: "strong", fair: "fair", weak: "weak" };
+ 
+@@ -58,9 +64,9 @@ export function answerFor(d, lines = { good: GOOD_CHANCE, ok: OK_CHANCE }, { try
+ 
+ export function render(root, ctx) {
+   const { ui, fmt, plan } = ctx;
+-  const ssCard = ssNotice(ctx); if (ssCard) root.append(ssCard);   // no Social Security in the plan: say so first (ss-notice.js)
+-  // its "Add Social Security" is the page's one filled button: the buttons below are outlined then (whole-app sweep x3, 2026-11-16)
+-  const quiet = !!ssCard && ssAsks(plan);
++  // no Social Security in the plan: one row under the answer, drawn with it (ss-notice.js ssLine; ul-l2, p8-projection-top-
++  // notice-above-answer: the card above sat over the title). It has no filled button, so the page's own buttons stay filled
++  const quiet = false;
+   const cur = plan.meta.currency;
+   const money = (n) => fmt.money(n, cur);
+   const said = pending; pending = null;
+@@ -87,7 +93,7 @@ export function render(root, ctx) {
+       // the same words as every page that cannot run yet (core/words.js needsWords; wording follow-up l001), never "...: see Will the money last?."
+       const missing = d?.missing?.length ? needsWords("First, the plan needs", d.missing) : "First, the plan needs a few answers.";
+       // the way on is a button to where each thing is typed, not a small link to a page that lists them again (stress test 2026-11-11, R-A9)
+-      answer.append(...needsFirst(ui, d?.missing, "Your plan tried in thousands of made-up futures, good years and bad: how often the money lasts.", () => [ui.h("p", {}, missing), ui.row(ui.h("a", { class: quiet ? "btn secondary" : "btn", href: "#/retirement/projection" }, "Open Will the money last?"))], { quiet }));
++      answer.append(...needsFirst(ui, d?.missing, "Your plan tried in thousands of made-up futures, good years and bad: how often the money lasts.", () => [ui.h("p", {}, missing), ui.row(ui.h("a", { class: quiet ? "btn secondary" : "btn", href: "#/retirement/projection" }, "Open Will the money last?"))], { quiet }), ...[ssLine(ctx, { tone: "plain" })].filter(Boolean));
+       return;
+     }
+     // kept for the visit, so Compare shows this same figure for this same plan (stress test 2026-11-11, W7); only the usual
+@@ -96,13 +102,18 @@ export function render(root, ctx) {
+     chances.set(chanceSlot(sentFor, way), d.successRate);
+     // nothing saved for retirement and nothing going in: the same "we can't say yet" as Will the money last?, and nothing under it
+     // (whole-app sweep x3, 2026-11-16: "0 of 100 ... the money ran out in every pretend future" beside its "We don't know yet")
+-    if (d.unknown) { answer.append(...unknownBody(ui, unknownWords(d.unknown, UNKNOWN_WHAT), { quiet })); return; }
++    if (d.unknown) { answer.append(...unknownBody(ui, unknownWords(d.unknown, UNKNOWN_WHAT), { quiet }), ...[ssLine(ctx, { tone: "plain" })].filter(Boolean)); return; }
+     const lines = linesOf(plan);
+     const trying = way !== kept;
+     const a = answerFor(d, lines, { trying });
+     last = { key: sentFor, successRate: d.successRate };
+     const note = wayNote(way, kept);
+     answer.append(ui.stat(a.label, a.value), ui.h("p", {}, a.lede));
++    // every pretend future lasted: a good sign, not a promise (ul-l2, p8-monte-carlo-bare: "100 of 100" stood alone)
++    if (a.key === "every") answer.append(ui.h("p", { class: "small", dataset: { promise: "" } }, PROMISE));
++    // the row under the answer: amber "looks worse" only while the chance could get better; at 100 of 100 it is calm
++    const ss = ssLine(ctx, { tone: d.successRate >= 1 ? "best" : "worse" });
++    if (ss) answer.append(ss);
+     // while a way is only tried (q1 fix P1, P6): why the answer moved, and the way back to the way the plan keeps, here too
+     if (note) answer.append(ui.h("p", { class: "muted small" }, trying ? `${note} ${TRY_NORMAL}` : note));
+     if (trying) answer.append(ui.row(ui.button(backToWords(kept), () => tryWay(ctx, kept, kept), { class: "secondary small" })));
+@@ -265,7 +276,7 @@ function livingBlock(ctx, L, paths) {
+ /** The button's words: the page's own "pretend futures", with how many (n1 fix P3: it said "Save every run as a file"). */
+ export const saveWords = (n) => `Save all ${count(n)} pretend futures as a spreadsheet`;
+ /** The status of "How this is done" while it holds the file, so the row says a file lives there (n1 fix P3). */
+-export const FILE_SAYS = "with a spreadsheet";
++export const FILE_SAYS = "a file you can save";
+ /** sizeWords(bytes) -> "890 KB" (to the 10 KB) or "1.2 MB". */
+ export const sizeWords = (bytes) => (bytes < 995000 ? `${Math.max(10, Math.round(bytes / 10000) * 10)} KB` : `${(Math.round(bytes / 1e5) / 10).toFixed(1)} MB`);
+ /** fileWords(endings, endYear) -> the line above the button: what the file holds and its size (the exact bytes compute counted). */
+@@ -383,7 +394,7 @@ function carefulPart(ctx, lines, said, money, draws) {
+       form,
+     ];
+   };
+-  return { id: "careful", kind: "own", set: mine, says: inWords(chance), holds: ["carefulChance", "goodChance", "okChance", "chanceDraw"], open: said?.part === "careful" || draws?.again || undefined, lazy: true, body };
++  return { id: "careful", kind: "own", set: mine, says: carefulSays(chance), holds: ["carefulChance", "goodChance", "okChance", "chanceDraw"], open: said?.part === "careful" || draws?.again || undefined, lazy: true, body };
+ }
+ 
+ // ---------------------------------------------------------------- how the pretend years are drawn (gap next-60 #35)
+diff --git a/modules/retirement/ss-notice.js b/modules/retirement/ss-notice.js
+index 5714987..b983045 100644
+--- a/modules/retirement/ss-notice.js
++++ b/modules/retirement/ss-notice.js
+@@ -3,6 +3,7 @@
+ // "Runs out in 2061") and only a grey sentence said why. This notice says so first, with the two answers: add it, or say
+ // you will not get it (saved as the setup's own "none", so the Dashboard and these pages agree and it never asks again).
+ import { ssMissingFor, lastsWithoutSs } from "../overview/setup/compute.js";
++import { nameOf, isYou } from "../../core/words.js";
+ 
+ let pending = null;   // the confirmation, shown on the next render (the shell re-renders after store.update)
+ 
+@@ -40,3 +41,67 @@ export function ssNotice(ctx, { proj = null } = {}) {
+         store.update((p) => { p.guide = p.guide ?? {}; p.guide.setup = p.guide.setup ?? {}; p.guide.setup.ss = p.guide.setup.ss ?? {}; for (const m of missing) p.guide.setup.ss[m.id] = "none"; });
+       }, { class: "secondary" })));
+ }
++
++// ---------------------------------------------------------------- the same, as one row under a page's answer (ul-l2)
++// p8-projection-top-notice-above-answer, p7-historical-notice-above-title: the card above sat over the page's title and its
++// answer, with its own filled button, and said "looks worse than it is" above "70 of 70" and "100 of 100 ... Strong". Chance the
++// money lasts, If history repeated and How much to take out draw this row instead, directly under their answer, as Will the money
++// last? draws its own (projection/view.js ssRow): "Sam's Social Security is not counted yet." with "Add it ›" and a quiet "Sam
++// won't get it" (saved as Get started's own "none", with the kit's Undo). It has no filled button, so the page's own stays the one.
++let linePending = null;   // { text, undo?, putBack? }: the green line after "won't get it" (or its Undo), drawn on the next render
++
++/** The tones of the row: "worse" (amber: the answer could get better with the figure), "best" (the answer is already the best it
++ * can be: a calm line that says so), "plain" (a calm line with no claim: the page has no answer to weigh yet). */
++export const SS_LINE_TONES = Object.freeze(["worse", "best", "plain"]);
++
++/**
++ * ssLineWords(plan, tone) -> { say, wont, names } or null when no figure is missing. say: the row's sentence; wont: the quiet
++ * button's words. One missing in a household of two names that person ("Sam's Social Security is not counted yet.", "Sam won't
++ * get it"; the person who uses the app: "I won't get it"); both missing, or one adult alone: "Your Social Security ...", "We won't
++ * get it" / "I won't get it".
++ */
++export function ssLineWords(plan, tone = "plain") {
++  const missing = ssMissingFor(plan);
++  if (!missing.length) return null;
++  const adults = (plan.household?.people ?? []).filter((p) => p.role !== "dependent");
++  const self = adults.find((p) => p.role === "self");
++  const one = missing.length === 1 && adults.length > 1 ? missing[0] : null;
++  const me = one && ((self && one.id === self.id) || isYou(one.name));
++  const whose = one ? nameOf(one.name) : "your";
++  const who = `${whose.charAt(0).toUpperCase()}${whose.slice(1)} Social Security is not counted yet`;
++  const wont = one ? `${me ? "I" : one.name} won't get it` : missing.length > 1 ? "We won't get it" : "I won't get it";
++  const say = tone === "worse" ? `${who}, so this page looks worse than it is.` : tone === "best" ? `${who}. The money lasts even without it.` : `${who}.`;
++  return { say, wont, names: missing.map((m) => m.name).filter(Boolean).join(" and "), missing };
++}
++
++/**
++ * ssLine(ctx, { tone }) -> the row (amber notice for "worse", a small calm line otherwise), the green line of a save just made
++ * (with Undo), or null. Drawn by the page where its answer is, at the same time as the answer (so nothing jumps).
++ */
++export function ssLine(ctx, { tone = "plain" } = {}) {
++  const { ui, store, plan } = ctx;
++  if (linePending) {
++    const p = linePending;
++    linePending = null;
++    return p.putBack || !p.undo ? ui.notice("ok", p.text)
++      : ui.notice("ok", p.text, { undo: p.undo, undone: (r) => { linePending = { text: ui.undoneWords ? ui.undoneWords(r, "Put back: Social Security is not counted yet, as before.") : "Put back.", putBack: true }; } });
++  }
++  const w = ssLineWords(plan, SS_LINE_TONES.includes(tone) ? tone : "plain");
++  if (!w) return null;
++  const save = () => {
++    const pend = { text: `Saved: no Social Security for ${w.names || "you"}. Change it on the Social Security page.` };
++    linePending = pend;
++    const write = (p) => { p.guide = p.guide ?? {}; p.guide.setup = p.guide.setup ?? {}; p.guide.setup.ss = p.guide.setup.ss ?? {}; for (const m of w.missing) p.guide.setup.ss[m.id] = "none"; };
++    if (ui.undoable) { const u = ui.undoable(store, write); if (u) pend.undo = u; } else store.update(write);
++  };
++  // inline looks only (no style sheet: its text would be read as the row's words); every tap target 44 px high
++  const links = ui.h("span", { class: "ss-links", style: { display: "inline-flex", flexWrap: "wrap", alignItems: "center", columnGap: "16px", maxWidth: "100%", verticalAlign: "middle" } },
++    ui.h("a", { href: "#/retirement/social-security", class: "ss-add", style: { display: "inline-block", padding: "12px 0", whiteSpace: "nowrap" } }, "Add it \u203a"),
++    ui.h("button", { type: "button", class: "secondary ss-wont", onClick: save, style: { background: "none", border: "0", color: "var(--muted)", fontWeight: "400", padding: "0", minHeight: "44px", textAlign: "left", whiteSpace: "nowrap" } }, w.wont));
++  const words = [ui.h("span", { class: "ss-say" }, w.say), " ", links];
++  if (tone !== "worse") return ui.h("div", { class: "small ss-line", dataset: { ss: tone }, style: { marginTop: "12px" } }, ...words);
++  const n = ui.notice("warn", words);
++  n.classList?.add?.("ss-line");
++  if (n.dataset) n.dataset.ss = tone;
++  return n;
++}
+diff --git a/modules/retirement/withdrawal-strategy/README.md b/modules/retirement/withdrawal-strategy/README.md
+index bd3c308..2e268d2 100644
+--- a/modules/retirement/withdrawal-strategy/README.md
++++ b/modules/retirement/withdrawal-strategy/README.md
+@@ -14,9 +14,9 @@ The engine's four strategies (see the Projection README). `worstWindow`: every s
+ 
+ ## No Social Security in the plan (2026-11-01)
+ When an adult has no Social Security figure and has not said they get none (`overview/setup` `ssMissingFor`, the same check as the
+-Dashboard's "Retirement: Needs Social Security"), the page opens with a notice from `modules/retirement/ss-notice.js`: "Social
+-Security is not counted yet, so this page looks worse than it is", a filled "Add Social Security" and an outlined "We won't get
+-Social Security", which saves the setup's own `guide.setup.ss[personId] = "none"` so it is never asked again. Before, only a
++Dashboard's "Retirement: Needs Social Security"), the page shows one row under its answer from `modules/retirement/ss-notice.js` (`ssLine`; until ul-l2 a card above
++the title, `ssNotice`): "Sam's Social Security is not counted yet, so this page looks worse than it is." with a link "Add it ›" and
++a quiet "Sam won't get it", which saves the setup's own `guide.setup.ss[personId] = "none"` so it is never asked again. Before, only a
+ grey sentence at the end of a paragraph said why the plan looked short.
+ 
+ ## The answer first: how much to take out (round 4, 2026-11-02)
+@@ -658,7 +658,7 @@ else. For every other plan the result is the same as before (absent field; the i
+ invented households).
+ 
+ ## One filled button under the Social Security notice (whole-app sweep x3, 2026-11-16; tests `tests/sweep-x3.test.mjs`)
+-With Social Security missing, the notice at the top (ss-notice.js) has the filled "Add Social Security"; the page's own way on
++With Social Security missing, the notice at the top (ss-notice.js) had the filled "Add Social Security" (until ul-l2: now a row under the answer with no filled button, and `quiet` is false); the page's own way on
+ (`needButtons` through `needsFirst`, the "we can't say yet" link, the fallback "Open Will the money last?") is then outlined (`quiet`, from
+ `ssAsks(plan)`), as Will the money last? already does. The sweep found two filled buttons for the round 8 freelancer ("Add
+ Social Security" and "Add what you'll spend ›"). Nothing else changes.
+@@ -671,3 +671,24 @@ While the plan lacks a person, an account or a spending figure, the page shows t
+ "Add what you'll spend ›"), and the checklist "Who lives here", "What you own", "What you spend" with the done lines
+ ticked and the others links (the first one highlighted; with one thing left no checklist, only "2 of 3 done" and its
+ button: c3 fix P15). The old list of what is missing is not drawn beside it.
++
++## The Social Security row under the answer (usability batch ul, track l2, 2026-11-26)
++Findings p8-projection-top-notice-above-answer and p7-historical-notice-above-title: the card "Sam's Social Security is not counted
++yet, so this page looks worse than it is" with a filled "Add Social Security" sat above the title and the answer. Now the title and
++the answer come first, and the missing figure is one row under the answer (`ssLine(ctx, { tone })` in
++`modules/retirement/ss-notice.js`, built like Will the money last?'s own row): "... is not counted yet." with "Add it ›" and a quiet
++"Sam won't get it" (saved as Get started's `guide.setup.ss[id] = "none"`, its green line with the kit's Undo on the next drawing).
++The row has no filled button, so the page's own way on is the one filled button in every state (`quiet` is false). Tones: `worse`
++(amber, "so this page looks worse than it is") only while the answer could get better; `best` (a calm line, "The money lasts even
++without it.") when it already is the best it can be; `plain` (a calm line, no claim) while the page has no answer to weigh. Names:
++one missing in a couple names that person ("Sam's", "Sam won't get it"; the person who uses the app "I won't get it"); both missing
++or one adult alone "Your Social Security ..." with "We won't get it" / "I won't get it". The row is drawn with the answer, so it
++never moves when the answer arrives. Tests: `tests/ul-l2-ss-row.test.mjs`.
++Here the row sits after the answer's lines and before the bad-run line that fills in later; the tone is `plain` when nothing
++needs to come out of savings this year, else `worse` (`ssToneFor`). The guide's first line "This year, take about $X from savings."
++stays first. The bad-run line now says the plan's own figure first and the larger one as the most, not a target
++(p8-strategy-big-number-trap): "You plan $2,780 a month. The money could bear up to about $6,500 a month even in a bad run of years
++(only 1 in 10 is worse): the most, not a target." (`CEILING`; it read "You could spend up to about $6,500 a month ..."). The ways'
++rows (p8-strategy-rows-crowd-320): under 480 px wide each reads name, amount, words, one under the other (a scoped `@media` rule on
++`.ws-ways`), and "yours" is held to the name's last word (`titleWords`), so it never drops to a line of its own. "Use this one"
++stays on its own line (owner's choice F3) and its green line names what the plan now spends with "Put it back: ..." (checked).
+diff --git a/modules/retirement/withdrawal-strategy/module.test.mjs b/modules/retirement/withdrawal-strategy/module.test.mjs
+index 29e93e9..9ed3daa 100644
+--- a/modules/retirement/withdrawal-strategy/module.test.mjs
++++ b/modules/retirement/withdrawal-strategy/module.test.mjs
+@@ -189,7 +189,8 @@ test("5b page: the widow reads the answer first, in plain words, and each way is
+   assert.ok(/This year, take about \$16,078 from Ruth's retirement account: the law requires it\./.test(w.first), w.first.slice(0, 900));
+   assert.ok(/Your \$50,400 of Social Security and pension already pays for the \$36,000 you spend\./.test(w.first), w.first.slice(0, 900));
+   // the 9-in-10 figure fills in after the first paint (a grey bar until then: no server in a test, so it stays a bar)
+-  assert.ok(/You could spend up to about\s+a month and the money lasts even in a bad run of years \(only 1 in 10 is worse\)\. You plan \$[\d,]+ a month\./.test(w.first), w.first.slice(0, 900));
++  // ul-l2 (p8-strategy-big-number-trap): the plan's own figure first, the larger one said as the most, not a target
++  assert.ok(/You plan \$[\d,]+ a month\. The money could bear up to about\s+a month even in a bad run of years \(only 1 in 10 is worse\): the most, not a target\./.test(w.first), w.first.slice(0, 900));
+   for (const word of [/bracket/i, /factor/i, /IRMAA/, /premium tax credit/i, /poverty line/i, /Not offered/, /guardrail tests?/i, /withdrawal rate/i]) assert.ok(!word.test(w.first), `${word} on the first screen`);
+   // each way: its name, what it lets you spend a month in the first year, one short line, one button (not on her own way)
+   for (const [name, spend] of [["Same spending every year", 36000], ["A share of what is left", 64868.24], ["Trim after bad years", 47988.24], ["Spend what the years left can afford", 72379.52]])
+diff --git a/modules/retirement/withdrawal-strategy/view.js b/modules/retirement/withdrawal-strategy/view.js
+index e265f41..d35e5d5 100644
+--- a/modules/retirement/withdrawal-strategy/view.js
++++ b/modules/retirement/withdrawal-strategy/view.js
+@@ -5,7 +5,7 @@
+ import { needsFirst, unknownHero } from "../needs.js";
+ import { needItem } from "../../../core/words.js";
+ import { compute, firstYear, DESCRIPTIONS, wayName, ownNumbers, saveOwnNumbers, ownChanges, floorRisk, TRIM_CHIPS, guardNudgeWords, guardHowWords, guardDoneWords, guardUndoneWords, applyGuardStep } from "./compute.js";
+-import { ssNotice, ssAsks } from "../ss-notice.js";
++import { ssLine } from "../ss-notice.js";
+ import { whenCareful, monthlyOf, accountName as acct, chanceWords, BAD_RUN, BAD_RUN_NOTE } from "../careful.js";
+ // a figure typed for the plan is saved the way Retirement settings saves it (Get started's own figure stops being ours)
+ import { saveSpendingFigure, FLOOR_MONTHLY_CEILING, unknownWords } from "../projection/compute.js";
+@@ -21,6 +21,20 @@ let pending = null;
+ // the part, which stays open (docs/OPTIONAL.md R7, R17)
+ let ownPending = null;
+ 
++/** ssToneFor(fy) -> the tone of the Social Security row (ss-notice.js ssLine): "plain" when nothing needs to come out of savings
++ * this year (the answer cannot get better: a calm line), else "worse". `fy` is compute.js firstYear's answer. */
++export const ssToneFor = (fy) => (fy && fy.need < 0.5 && fy.fromSavings < 0.5 ? "plain" : "worse");
++/** What follows the plan's own figure when a larger one is shown: the most, not a target (ul-l2, p8-strategy-big-number-trap). */
++export const CEILING = "the most, not a target.";
++/** titleWords(name, pill, h) -> the parts of a way's title: its words, the last one held together with "yours" (pill) in a span
++ * that does not wrap, so the pill never drops to a line of its own (ul-l2, p8-strategy-rows-crowd-320). The same text as before:
++ * the name, then the pill. `h`: the kit's ui.h. */
++export function titleWords(name, pill = null, h = null) {
++  if (!pill) return [name];
++  if (!h) return [name, pill];
++  const t = String(name), at = t.lastIndexOf(" ");
++  return [...(at < 0 ? [] : [t.slice(0, at + 1)]), h("span", { class: "ws-keep" }, at < 0 ? t : t.slice(at + 1), pill)];
++}
+ /** "a", "a and b", "a, b and c" */
+ const list = (xs) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+@@ -43,9 +57,9 @@ const sentences = (t) => String(t).split(/(?<=\.) (?=[A-Z])/);
+ const decade = (yr) => `the ${Math.floor(Number(yr) / 10) * 10}s`;
+ export function render(root, ctx) {
+   const { ui, fmt, store, plan } = ctx;
+-  const ssCard = ssNotice(ctx); if (ssCard) root.append(ssCard);   // no Social Security in the plan: say so first (ss-notice.js)
+-  // its "Add Social Security" is the page's one filled button: the buttons below are outlined then (whole-app sweep x3, 2026-11-16)
+-  const quiet = !!ssCard && ssAsks(plan);
++  // no Social Security in the plan: one row under the answer (ss-notice.js ssLine; ul-l2, p8-projection-top-notice-above-answer:
++  // the card above sat over the title with its own filled button). The row has none, so the page's own buttons stay filled
++  const quiet = false;
+   const cur = plan.meta.currency;
+   const today = fmt.today();
+   const d = compute(plan, { today });
+@@ -53,12 +67,12 @@ export function render(root, ctx) {
+   // "Use this one" tapped inside "2 more ways": that part stays open on this drawing (docs/OPTIONAL.md R17)
+   const waysOpen = !!pending && typeof pending === "object" && pending.part === "ways";
+   if (!d.ready) {
+-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "How much to take out each year"), ...needsFirst(ui, d.missing, "How much to take from savings each year in retirement, and what that lets you spend.", () => [ui.h("p", { class: "lede" }, "How much to take from savings each year in retirement, and what that lets you spend. It needs the answers from Will the money last? first:"), ui.h("ul", {}, (d.missing ?? []).map((m) => ui.h("li", {}, needItem(m)))), ui.row(ui.h("a", { class: quiet ? "btn secondary" : "btn", href: "#/retirement/projection" }, "Open Will the money last?"))], { quiet })));
++    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "How much to take out each year"), ...needsFirst(ui, d.missing, "How much to take from savings each year in retirement, and what that lets you spend.", () => [ui.h("p", { class: "lede" }, "How much to take from savings each year in retirement, and what that lets you spend. It needs the answers from Will the money last? first:"), ui.h("ul", {}, (d.missing ?? []).map((m) => ui.h("li", {}, needItem(m)))), ui.row(ui.h("a", { class: quiet ? "btn secondary" : "btn", href: "#/retirement/projection" }, "Open Will the money last?"))], { quiet }), ssLine(ctx, { tone: "plain" })));
+     return;
+   }
+   // nothing saved for retirement and nothing going in: the same "we can't say yet" as Will the money last?, and nothing under it
+   // (whole-app sweep x3, 2026-11-16: "At this spending the money runs out at 65" beside its "We don't know yet")
+-  if (d.unknown) { root.append(unknownHero(ui, unknownWords(d.unknown, UNKNOWN_WHAT), { title: "How much to take out each year", quiet })); return; }
++  if (d.unknown) { const hero = unknownHero(ui, unknownWords(d.unknown, UNKNOWN_WHAT), { title: "How much to take out each year", quiet }); const ss = ssLine(ctx, { tone: "plain" }); if (ss) hero.append(ss); root.append(hero); return; }
+   // the plan's end age, for wording only: a run that fails in the last year has lasted to the end
+   const adults = (plan.household?.people ?? []).filter((p) => p.role !== "dependent");
+   const endAge = Math.max(...adults.map((p) => Number(p.lifeExpectancy ?? plan.assumptions?.planEndAge ?? 95)), 0) || Number(plan.assumptions?.planEndAge ?? 95);
+@@ -119,8 +133,11 @@ export function render(root, ctx) {
+ 
+   // the spending that lasts even in a bad run of years (Monte Carlo's careful figure), filled in after the first paint; the average-market
+   // figure until then, and when it cannot be worked out (not with a held way: it is worked on the plan's own way)
+-  const averageWords = fy ? `You could spend up to about ${money(Math.round(fy.affordable / 100) * 100)} a year${onTop} if markets do as well as average.` : "";
+-  const carefulWords = (mo) => [`You could spend up to about `, mo, ` a month${onTop} and the money lasts ${BAD_RUN} ${BAD_RUN_NOTE}.${d.spendingYearly > 0 ? ` You plan ${money(d.spendingYearly / 12)} a month.` : ""}`];   // the plan's own figure beside it, so "yours" below is not a surprise (money review UX 9)
++  // the plan's own figure first, then the larger one said in the same breath as the most the money could bear, not a target (ul-l2,
++  // p8-strategy-big-number-trap: "You could spend up to about $6,500 a month" read as leave to spend it, on a $2,780 plan)
++  const yoursFirst = d.spendingYearly > 0 ? `You plan ${money(d.spendingYearly / 12)} a month. ` : "";
++  const averageWords = fy ? `${yoursFirst}If markets do as well as average, the money could bear up to about ${money(Math.round(fy.affordable / 100) * 100)} a year${onTop}: ${CEILING}` : "";
++  const carefulWords = (mo) => [`${yoursFirst}The money could bear up to about `, mo, ` a month${onTop} ${BAD_RUN} ${BAD_RUN_NOTE}: ${CEILING}`];
+   // under what the plan spends: say so, with how often the plan's own figure lasts, in the words Will the money last? uses (UX 7)
+   // two short lines, not one of four on a phone: the figure that lasts, then how often the plan's own figure does
+   const underWords = (mo) => [`To last ${BAD_RUN}, spend up to about `, mo, ` a month${onTop}.`];
+@@ -184,6 +201,9 @@ export function render(root, ctx) {
+     s1 ? ui.h("p", { class: "lede" }, s1) : ui.h("p", { class: "lede" }, "How much to take from savings each year in retirement, and what that lets you spend."),
+     // small lines in the normal text colour: grey on the hero's tint was under 4.5:1 (UX 17)
+     ...rest.map((t) => (typeof t === "string" ? ui.h("p", {}, t) : ui.h("p", { class: "small" }, t.small))),
++    // the Social Security not counted yet: one row under the answer, above the line that fills in later, so it never moves;
++    // amber while something comes out of savings (that figure of income would make it smaller); a calm line when nothing does
++    ssLine(ctx, { tone: ssToneFor(fy) }),
+     careLine,
+     careLine2,
+     planOn,
+@@ -270,7 +290,7 @@ export function render(root, ctx) {
+   const mineNamed = more.find((r) => r.key === d.chosen) ?? null;
+   const named = more.filter((r) => r.key !== d.chosen && !r.held);
+   const wayRow = (r) => ui.h("li", {},
+-    ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, r.name, r.key === d.chosen ? ui.h("span", { class: "pill accent" }, "yours") : null), ui.h("span", { class: "rec-value" }, perMonth(r))),
++    ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, ...titleWords(r.name, r.key === d.chosen ? ui.h("span", { class: "pill accent" }, "yours") : null, ui.h)), ui.h("span", { class: "rec-value" }, perMonth(r))),
+     ui.h("div", { class: "rec-sub" }, lineOf(r)),
+     // a named rule under "2 more ways": its plain line, then its two runs (they are not in "How this is worked out", which holds its
+     // rule in full and its source: critic of 2026-11-15, P3, the rows were a wall with builder detail; all six records there were
+@@ -278,14 +298,17 @@ export function render(root, ctx) {
+     ...(named.includes(r) ? [ui.h("div", { class: "rec-sub" }, `With your assumptions: ${range(r.expected)}; ${end(r.expected)}.`),
+       r.worst ? ui.h("div", { class: "rec-sub" }, `From ${d.worstStartYear}, the worst stretch: ${range(r.worst)}; ${end(r.worst)}.`) : null] : []),
+     !r.offer ? null : ui.h("div", { class: "rec-foot" }, ui.button("Use this one", () => { pending = { text: useWords(r), back: { key: plan.retirement?.strategy }, part: named.includes(r) ? "ways" : null }; store.update((p) => { p.retirement = { ...(p.retirement ?? {}), strategy: r.key }; }); }, { class: "secondary" })));
++  // on a phone each way reads name (with "yours" on its line), amount, words, one under the other (ul-l2, p8-strategy-rows-
++  // crowd-320: at 320 px the name wrapped to three lines beside the amount and "yours" dropped under it). Scoped to the page
++  root.append(ui.h("style", {}, "@media (max-width: 480px) { .ws-ways .rec-head { flex-direction: column; align-items: flex-start; gap: 2px; } .ws-ways .rec-value { white-space: normal; } } .ws-ways .ws-keep { white-space: nowrap; }"));
+   root.append(ui.card(mineNamed ? "How much you could spend: five ways" : "How much you could spend: four ways",
+     // (the card's title says what the figures are; this line says for when and with what. Six words shorter since "Set my own
+     // numbers" took a row of the first view: the page's word count may only go down, tests/first-view.known.json)
+     ui.h("p", { class: "muted small" }, `A month ${shown[0]?.first ? yearOf(shown[0]) : "in the first year"}${(shown[0]?.first?.income ?? 0) >= 0.5 ? ", with your income" : ""}${onTop}${shown[0]?.first?.year === thisYear ? "" : ", in today's dollars"}.`),
+     which,
+-    ui.h("ul", { class: "records" }, [...shown, ...(mineNamed ? [mineNamed] : [])].map(wayRow)),
++    ui.h("ul", { class: "records ws-ways" }, [...shown, ...(mineNamed ? [mineNamed] : [])].map(wayRow)),
+     // two more named rules, beside the four (gap list, next 60, item 21): "2 more ways", shut unless just used
+-    named.length ? ui.h("div", { class: "folds" }, part(ctx, { id: "ways", kind: "more", n: named.length, noun: "ways", one: "way", open: waysOpen, body: () => ui.h("ul", { class: "records" }, named.map(wayRow)) })) : null,
++    named.length ? ui.h("div", { class: "folds" }, part(ctx, { id: "ways", kind: "more", n: named.length, noun: "ways", one: "way", open: waysOpen, body: () => ui.h("ul", { class: "records ws-ways" }, named.map(wayRow)) })) : null,
+   ));
+ 
+   // ---- How this is worked out: the rules, each way's first year in full, the ranges and the worst stretch of history -------
+diff --git a/tests/sweep-x3.test.mjs b/tests/sweep-x3.test.mjs
+index 76857f9..1552723 100644
+--- a/tests/sweep-x3.test.mjs
++++ b/tests/sweep-x3.test.mjs
+@@ -318,12 +318,13 @@ test("Will the money last? and Quick answers: an empty 401(k) on file reads 'Not
+ 
+ // ---- 2. one filled button per first view ----------------------------------------------------------------------------------------
+ import { freelancerPlan } from "../qa/fixtures/round8-households.mjs";
+-test("Chance the money lasts, If history repeated, How much to take out: with Social Security missing, its 'Add Social Security' is the one filled button; the page's own way on is outlined", async () => {
++test("Chance the money lasts, If history repeated, How much to take out: with Social Security missing, the page's own way on is the one filled button and the row's 'Add it ›' a link", async () => {
+   const p = migrate(freelancerPlan());
+   for (const key of ["retirement/monte-carlo", "retirement/historical", "retirement/withdrawal-strategy"]) {
+     const r = await drawn(key, p);
+-    assert.deepEqual(r.filled, ["Add Social Security"], `${key}: ${r.filled}`);
+-    assert.match(r.text, /Add what you'll spend ›/, `${key}: the way on is still there, outlined`);
++    // ul-l2: the Social Security card above became a row under the answer with a link ("Add it ›"), so the page's own way on is the one filled button
++    assert.deepEqual(r.filled, ["Add what you'll spend ›"], `${key}: ${r.filled}`);
++    assert.match(r.text, /Add it ›/, `${key}: the Social Security row is still there`);
+   }
+ });
+ 
+diff --git a/tests/ul-l2-ss-row.test.mjs b/tests/ul-l2-ss-row.test.mjs
+new file mode 100644
+index 0000000..c030bd6
+--- /dev/null
++++ b/tests/ul-l2-ss-row.test.mjs
+@@ -0,0 +1,188 @@
++// tests/ul-l2-ss-row.test.mjs -- usability batch ul, track l2: Chance the money lasts, If history repeated and How much to take
++// out put their title and answer first, and the Social Security not counted yet is one row under the answer (ss-notice.js ssLine),
++// amber with "looks worse" only while the answer could get better (p8-projection-top-notice-above-answer, p7-historical-notice-
++// above-title); "100 of 100" says it is a good sign, not a promise, and its shut parts say plain words (p8-monte-carlo-bare); How
++// much to take out says the plan's own figure first and the larger one as the most, not a target (p8-strategy-big-number-trap),
++// and each way's "yours" stays on its name's line (p8-strategy-rows-crowd-320). The invented retired couple (qa/fixtures) only.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { migrate } from "../core/schema/migrate.js";
++import { retiredCouplePlan } from "../qa/fixtures/retired-couple-plan.mjs";
++import { ssLineWords, ssLine, ssNotice, SS_LINE_TONES } from "../modules/retirement/ss-notice.js";
++import { ssMissingFor } from "../modules/overview/setup/compute.js";
++import { compute as mcCompute, CAREFUL_CHOICES } from "../modules/retirement/monte-carlo/compute.js";
++import { compute as histCompute } from "../modules/retirement/historical/compute.js";
++
++const T = "2026-11-26";
++const VIEWS = {
++  mc: new URL("../modules/retirement/monte-carlo/view.js", import.meta.url).href,
++  hist: new URL("../modules/retirement/historical/view.js", import.meta.url).href,
++  ws: new URL("../modules/retirement/withdrawal-strategy/view.js", import.meta.url).href,
++};
++const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
++const couple = () => migrate(retiredCouplePlan());
++/** the couple with neither figure, and one adult alone with none */
++const bothMissing = () => {
++  const p = couple();
++  p.income = (p.income ?? []).filter((x) => x.type !== "social");
++  if (p.retirement?.socialSecurity) p.retirement.socialSecurity = {};
++  if (p.guide?.setup?.ss) p.guide.setup.ss = {};
++  return p;
++};
++const single = () => { const p = bothMissing(); p.household.people = p.household.people.filter((x) => x.role === "self"); return p; };
++const remote = {
++  "retirement/monte-carlo": (p, q) => mcCompute(p, { ...q, paths: 200 }),
++  "retirement/historical": (p, q) => histCompute(p, q),
++};
++async function draw(view, plan) {
++  const { renderPage, fullSelectors } = await import("../qa/fixtures/fake-dom.mjs");
++  fullSelectors();
++  const r = await renderPage(VIEWS[view], plan, T, { computeRemote: remote });
++  for (let i = 0; i < 200 && r.root.all().some((e) => e.getAttribute("aria-busy") === "true" && e.closest(".hero")); i++) await sleep(20);
++  return r;
++}
++const textOf = (el) => String(el?.textContent ?? "").replace(/\s+/g, " ").trim();
++const filled = (el) => el.all().filter((e) => (e.tagName === "BUTTON" || (e.tagName === "A" && /\bbtn\b/.test(e.className))) && /\bbtn\b|^$/.test(e.className ?? "") && !/secondary|ss-wont|chip|notice-action/.test(e.className ?? "") && (e.tagName === "A" || /\bbtn\b/.test(e.className ?? "")));
++
++test("the row's words: one missing in a couple names that person; both missing and one adult alone read right; three tones", () => {
++  const p = couple();
++  assert.equal(ssMissingFor(p).length, 1, "the couple: Sam's figure is the one missing");
++  assert.deepEqual(SS_LINE_TONES, ["worse", "best", "plain"]);
++  const w = ssLineWords(p, "worse");
++  assert.equal(w.say, "Sam's Social Security is not counted yet, so this page looks worse than it is.");
++  assert.equal(w.wont, "Sam won't get it");
++  assert.equal(ssLineWords(p, "best").say, "Sam's Social Security is not counted yet. The money lasts even without it.");
++  assert.equal(ssLineWords(p, "plain").say, "Sam's Social Security is not counted yet.");
++  const b = ssLineWords(bothMissing(), "plain");
++  assert.equal(b.say, "Your Social Security is not counted yet.");
++  assert.equal(b.wont, "We won't get it");
++  const s = ssLineWords(single(), "worse");
++  assert.equal(s.say, "Your Social Security is not counted yet, so this page looks worse than it is.");
++  assert.equal(s.wont, "I won't get it");
++  // the person who uses the app is the one missing: "I won't get it"
++  const me = couple();
++  me.income = me.income.filter((x) => !(x.type === "social" && x.personId === "p-ruth"));
++  me.income.push({ id: "i-sam-ss", name: "Sam's Social Security", type: "social", personId: "p-sam", amount: 1500, period: "monthly", growth: 0, taxable: true });
++  if (ssMissingFor(me).length === 1 && ssMissingFor(me)[0].id === "p-ruth") assert.equal(ssLineWords(me).wont, "I won't get it");
++  // nothing missing: no row
++  const none = couple(); none.guide = { ...(none.guide ?? {}), setup: { ...(none.guide?.setup ?? {}), ss: { "p-sam": "none" } } };
++  assert.equal(ssLineWords(none), null);
++});
++
++test("the card above is unchanged (other pages and Will the money last?'s test read it)", async () => {
++  await import("../qa/fixtures/fake-dom.mjs");
++  const ui = await import("../core/ui/dom.js");
++  const card = ssNotice({ ui, plan: couple(), store: { update() {} }, fmt: { today: () => T } });
++  assert.match(textOf(card), /so this page looks worse than it is/);
++});
++
++for (const [view, title] of [["mc", "Chance the money lasts"], ["hist", "If history repeated itself"], ["ws", "How much to take out each year"]]) {
++  test(`${title}: the title and the answer come first; the row is under the answer, inside the card; no filled button in it`, async () => {
++    const r = await draw(view, couple());
++    const first = r.root.children.find((k) => /\bcard\b|\bnotice\b/.test(k.className ?? ""));
++    assert.ok(/\bhero\b/.test(first?.className ?? ""), `${title}: the first card is the answer's, not a notice (${textOf(first).slice(0, 80)})`);
++    assert.equal(textOf(first.querySelector("h1")), title);
++    const row = first.all().find((e) => e.dataset?.ss !== undefined);
++    assert.ok(row, `${title}: the row is in the answer's card`);
++    assert.match(textOf(row), /^Sam's Social Security is not counted yet/);
++    assert.match(textOf(row), /Add it ›\s*Sam won't get it$/);
++    assert.equal(filled(row).length, 0, `${title}: the row has no filled button`);
++    // the answer is above the row
++    const t = textOf(first);
++    const at = t.indexOf("Sam's Social Security");
++    if (view === "ws") assert.ok(t.indexOf(textOf(first.querySelector(".lede"))) >= 0 && t.indexOf(textOf(first.querySelector(".lede"))) < at && /^This year, /.test(textOf(first.querySelector(".lede"))), "the guide's first line stays first");
++    else assert.ok(t.indexOf(" of ") > 0 && t.indexOf(" of ") < at, `${title}: the figure comes before the row`);
++    assert.ok(!/Add Social Security/.test(textOf(r.root)), `${title}: no card above with its own button`);
++  });
++}
++
++test("the row's tone: calm where the answer is already the best it can be (100 of 100, every start year), amber where it could get better", async () => {
++  for (const view of ["mc", "hist"]) {
++    const r = await draw(view, couple());
++    const hero = r.root.querySelector(".hero");
++    const row = hero.all().find((e) => e.dataset?.ss !== undefined);
++    const best = /^(\d+) of \1$/.test(textOf(hero.querySelector(".stat-value")).replace(/\u200b/g, ""));
++    if (best) {
++      assert.equal(row.dataset.ss, "best");
++      assert.ok(!/\bnotice\b/.test(row.className), "a calm line, not an amber notice");
++      assert.ok(!/looks worse/.test(textOf(row)));
++    } else {
++      assert.equal(row.dataset.ss, "worse");
++      assert.match(row.className, /notice warn/);
++      assert.match(textOf(row), /looks worse than it is/);
++    }
++  }
++  // How much to take out: amber while something comes out of savings; the couple take nothing out this year, so a calm line
++  const ws = await import(VIEWS.ws);
++  assert.equal(ws.ssToneFor({ need: 0, fromSavings: 0 }), "plain");
++  assert.equal(ws.ssToneFor({ need: 4000, fromSavings: 4000 }), "worse");
++  const w = await draw("ws", couple());
++  const hero = w.root.querySelector(".hero");
++  const row = hero.all().find((e) => e.dataset?.ss !== undefined);
++  assert.equal(row.dataset.ss, /nothing needs to come out of savings/.test(textOf(hero)) ? "plain" : "worse");
++});
++
++test("\"Sam won't get it\" saves Get started's own \"none\" for Sam only; the next drawing says so in green with Undo", async () => {
++  const r = await draw("mc", couple());
++  const btn = r.root.all().find((e) => e.tagName === "BUTTON" && e.textContent === "Sam won't get it");
++  btn.click();
++  assert.equal(r.saved.length, 1);
++  assert.deepEqual(r.saved[0].guide.setup.ss, { ...(couple().guide?.setup?.ss ?? {}), "p-sam": "none" });
++  const ui = await import("../core/ui/dom.js");
++  const n = ssLine({ ui, plan: r.saved[0], store: { get: () => r.saved[0], update() {} } });
++  assert.match(textOf(n), /^Saved: no Social Security for Sam\. Change it on the Social Security page\./);
++  assert.match(n.className, /notice ok/);
++});
++
++test("Chance the money lasts: under 100 of 100 a good sign, not a promise; its shut parts say plain words in at most 20 characters", async () => {
++  const mc = await import(VIEWS.mc);
++  assert.equal(mc.PROMISE, "That is a good sign, not a promise.");
++  for (const c of CAREFUL_CHOICES) assert.ok(mc.carefulSays(c).length <= 20 && /^careful: \d+ in \d+$/.test(mc.carefulSays(c)), mc.carefulSays(c));
++  assert.equal(mc.FILE_SAYS, "a file you can save");
++  const r = await draw("mc", couple());
++  const t = textOf(r.root.querySelector(".hero"));
++  if (/100 of 100/.test(t)) assert.ok(t.indexOf("every pretend future.") < t.indexOf(mc.PROMISE) && t.includes(mc.PROMISE));
++  else assert.ok(!t.includes(mc.PROMISE), "only under every pretend future");
++  // the titles the reviewer would have changed are pinned and stay
++  for (const title of ["How the pretend futures end", "How this is done"]) assert.ok(textOf(r.root).includes(title), title);
++  const h = await draw("hist", couple());
++  assert.ok(textOf(h.root).includes("Never run the savings down"));
++});
++
++test("How much to take out: the plan's own monthly figure first, the larger one as the most, not a target; 'yours' kept with the name's last word", async () => {
++  const ws = await import(VIEWS.ws);
++  const r = await draw("ws", couple());
++  const t = textOf(r.root.querySelector(".hero"));
++  assert.match(t, /You plan \$[\d,]+ a month\. The money could bear up to about\s.*a month even in a bad run of years \(only 1 in 10 is worse\): the most, not a target\./);
++  assert.ok(t.indexOf("You plan") < t.indexOf("could bear"));
++  assert.ok(!/You could spend up to/.test(t));
++  // the rows: the same text as before, the pill inside a span with the name's last word
++  const ui = await import("../core/ui/dom.js");
++  const pill = ui.h("span", { class: "pill accent" }, "yours");
++  const parts = ws.titleWords("Same spending every year", pill, ui.h);
++  assert.equal(parts[0], "Same spending every ");
++  assert.equal(parts[1].className, "ws-keep");
++  assert.equal(textOf(parts[1]), "yearyours");
++  assert.deepEqual(ws.titleWords("Alone"), ["Alone"]);
++  const yours = r.root.all().find((e) => e.className === "ws-keep");
++  assert.ok(yours && yours.closest(".rec-title"), "the pill is on the name's line");
++  assert.ok(r.root.all().some((e) => e.tagName === "STYLE" && /max-width: 480px/.test(e.textContent) && /\.ws-ways \.rec-head/.test(e.textContent)), "rows stack on a phone, scoped to the page");
++  // 'Use this one' still on its own line (owner's choice F3) and it confirms with a way back
++  const use = r.root.all().find((e) => e.tagName === "BUTTON" && e.textContent === "Use this one");
++  assert.ok(use.closest(".rec-foot"));
++});
++
++test("opening or drawing writes nothing to the plan", async () => {
++  for (const view of ["mc", "hist", "ws"]) { const r = await draw(view, couple()); assert.equal(r.saved.length, 0, view); }
++});
++
++test("How much to take out: 'Use this one' confirms in green on the next drawing, with the way back (the reviewer saw none)", async () => {
++  const r = await draw("ws", couple());
++  const use = r.root.all().find((e) => e.tagName === "BUTTON" && e.textContent === "Use this one");
++  use.click();
++  assert.equal(r.saved.length, 1);
++  const next = await draw("ws", r.saved[0]);
++  const ok = next.root.all().find((e) => /\bnotice ok\b/.test(e.className ?? "") && /^Your plan now /.test(textOf(e)));
++  assert.ok(ok, "the green line names what the plan now spends");
++  assert.ok(ok.all().some((e) => e.tagName === "BUTTON" && /^Put it back: /.test(e.textContent)), "with the way back");
++});
+-- 
+2.43.0
+

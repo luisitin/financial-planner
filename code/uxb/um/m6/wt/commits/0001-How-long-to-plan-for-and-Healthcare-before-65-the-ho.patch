@@ -1,0 +1,496 @@
+From 9ea1094 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 6 Dec 2026 21:10:11 +0000
+Subject: [PATCH] How long to plan for and Healthcare before 65: the
+ household's answer first
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+How long to plan for: a couple reads "At least one of you" right after the
+answer, then each adult in a shut part ("Pat, 61 · 1 in 10 reach 95"); one
+adult sees their card at once. "Average lifespan" replaces "Life expectancy";
+sex and health are a quiet choice with one line on why they matter, and a
+choice saves with a green line naming the page's new suggestion.
+
+Healthcare before 65: the first sentence is who needs cover before 65, for
+how long and about what a year, or that no one does and why, or the shared
+needs block; one filled button; the marketplace sentence and the cliff
+(word for word) after the answer, or inside "Premium and rules".
+
+Findings: p7-longevity-jargon-length, p7-healthcare-intro, p7-hero-longtext.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                 |   1 +
+ modules/retirement/healthcare/README.md      |  13 +++
+ modules/retirement/healthcare/view.js        |  65 +++++++++---
+ modules/retirement/longevity/README.md       |  12 +++
+ modules/retirement/longevity/module.test.mjs |  33 ++++++
+ modules/retirement/longevity/view.js         |  97 ++++++++++++-----
+ tests/first-view.known.json                  |   3 +-
+ tests/um-m6-answer-first.test.mjs            | 103 +++++++++++++++++++
+ 8 files changed, 286 insertions(+), 41 deletions(-)
+ create mode 100644 tests/um-m6-answer-first.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 23b4c78..e7c89de 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] How long to plan for and Healthcare before 65 say the answer first: the invented couple reads "Plan to 2064 instead of 2062" and then "At least one of you" with each of them shut under "Each of you" ("Pat, 61  1 in 10 reach 95"), "Average lifespan" in place of "Life expectancy", and a sex or health choice says "Saved: Lee's health is better than most. The page now suggests planning to ..."; Healthcare opens with "In your plan no one needs marketplace coverage: Pat works until 65 and Lee works until 65." (an early retiree: "Fi needs health insurance for 15 years before Medicare (2026 to 2040): about $13,320 a year after the tax credit.") and one filled button, the marketplace and its cliff after it.
+ - [design:claude-b] Assumptions opens with one sentence from the plan's numbers, for the invented family "The plan takes prices to rise 3% a year and stocks to grow 7%. After rising prices, stocks gain about 3.9% a year and cash loses about 1%.", in place of the tiles "0 Changed from defaults" and "cash -1.0%"; the review notice is one sentence, "You have not looked the other numbers over yet.", with an "Open all the numbers" button; the percent hint and the note under "All the numbers" are gone, defaults read "Default: 3%", and the boxes inside the part have room between them.
+ - [design:claude-b] Capital gains says the new answer after a save, beside the sale: adding the invented family's first sale shows the row "Index fund · sold for $30,000, cost $20,000 · $10,000 gain" with "Sale added. Your first this year: Index fund, a $10,000 long-term gain. Your 2026 sale now adds about $1,560 of tax." and an Undo right under it (the same figure as the headline), a second sale "Sale added. Bond fund, a $5,000 long-term loss. Your 2 sales in 2026 now add about $780 of tax.", a removed last sale "... removed from this year's sales. With no sale on file for 2026, your sales add no tax."; the first card is the headline and one short line ("$10,000 of long-term gain at the 0/15/20% rates. More long-term gain pays 15% or more."), the rates wait shut under "How this is worked out  0, 15 or 20%", and it says "Schedule D, the form that lists sales" and "An extra 3.8% tax on investment income" instead of "surtax".
+ - [design:claude-b] Estimated payments says what to do and by when in one short sentence: the invented family reads "About $3,781 more tax to cover this year" / "Easiest: have it taken from your pay before December 31; that counts for the quarters already past too. Or pay $2,836 now and $945 by 1/15/2027." over "Work out the W-4 change", someone behind reads "Pay $1,241 now for the quarters already past, then $414 by 1/15/2027: $1,655 in all for 2026."; the year's figures, the 90% rule and why tax from pay counts as paid evenly are one tap away under "How this is worked out  90% of this year" with the four numbers; the payments card says "You have paid $4,000 so far." once instead of "$1,333 paid" under each quarter.
+diff --git a/modules/retirement/healthcare/README.md b/modules/retirement/healthcare/README.md
+index bd0f6d2..7384750 100644
+--- a/modules/retirement/healthcare/README.md
++++ b/modules/retirement/healthcare/README.md
+@@ -117,3 +117,16 @@ The box in "Premium and rules" asks for the premium of the adults the plan has t
+ is solved for. `benchmarkLabel(adults)`: "Benchmark premium for you today, a month" for one adult, "for the two of you" for
+ two (as before), "for the adults" for more; its help says "your ZIP and age" for one. Before, a household of one was asked
+ "for the two of you" (person critic P1). Test: "the benchmark box is asked for the adults the plan has ...".
++
++## The household's answer first (usability batch um, m6, 2026-12-06)
++p7-healthcare-intro, p7-hero-longtext: the hero opened with three sentences on the marketplace and the cliff, and only below
++said "In your plan no one needs marketplace coverage". Now the hero's first sentence is this household's answer:
++- marketplace years: `coverWords(d, money)`, from compute's years alone: who needs cover, for how many years and which, and
++  about what a year costs (d.total / years priced) after the credit ("Pat needs health insurance for 4 years before Medicare
++  (2027 to 2030), and Lee for 6 (2027 to 2032): about $9,800 a year after the tax credit."); then the filled "Which accounts
++  to draw from ›" when a year is over the cliff, else "Medicare at 65 ›"; then one sentence on the marketplace (`MARKET`) and
++  the cliff sentence, word for word as before;
++- no one needs it: the fifth pass's sentence, then the filled "Compare what-ifs" (someone under 65) or "Medicare at 65 ›";
++  the marketplace sentence and the cliff open "Premium and rules" instead;
++- the plan cannot answer yet: `LEAD` and the retirement pages' shared needs block (modules/retirement/needs.js), the cliff after.
++The separate-returns notice and the work-plan notice follow the hero. compute.js is unchanged.
+diff --git a/modules/retirement/healthcare/view.js b/modules/retirement/healthcare/view.js
+index 1742e33..5f42fce 100644
+--- a/modules/retirement/healthcare/view.js
++++ b/modules/retirement/healthcare/view.js
+@@ -6,10 +6,36 @@ import { SCHEDULES, BENCHMARK_40 } from "./data/aca.js";
+ // said only when the household chose it on Assumptions (gap design #10)
+ import { healthGrowthBridgeWords } from "../../system/assumptions/compute.js";
+ // "you" and "your" for the first adult Get started left unnamed ("Me"), with the verb to match (round 7)
+-import { isYou, nameIn, nameOf, NamesIn, verbFor, needsWords } from "../../../core/words.js";
++import { isYou, nameIn, nameOf, NameIn, NamesIn, verbFor, needsWords } from "../../../core/words.js";
++// a plan that cannot answer yet: the shared block of the retirement pages (one button, a checklist; design log 2026-11-26)
++import { needsFirst } from "../needs.js";
+ 
+ let pending = null;   // the confirmation shown on the next render
+ 
++/** The page's purpose in one line, said first while the plan cannot answer yet (usability batch um, m6). */
++export const LEAD = "Retire before 65 and you need health insurance until Medicare starts. This page works out who needs it, for how long and about what it costs.";
++/** What the marketplace is, in one sentence: said after the household's own answer, never before it (p7-healthcare-intro). */
++export const MARKET = "Before 65, most people buy health insurance on the marketplace (healthcare.gov or the state's site), where a tax credit lowers the premium based on income.";
++
++/**
++ * coverWords(d, money) -> the page's first sentence for a household with marketplace years (usability batch um, m6,
++ * p7-healthcare-intro: the answer sat under 90 words on the marketplace): who needs cover before Medicare, for how many years
++ * and which, and about what a year costs after the credit (d.total over the years priced). From compute's years alone.
++ * "Pat needs health insurance for 4 years before Medicare (2027 to 2030), and Lee for 6 (2027 to 2032): about $9,800 a year
++ * after the tax credit." null when there are no such years.
++ */
++export function coverWords(d, money) {
++  if (!d?.ready || !d.years?.length) return null;
++  const who = [];
++  for (const y of d.years) for (const n of y.covered) { let w = who.find((x) => x.name === n); if (!w) who.push(w = { name: n, years: [] }); w.years.push(y.year); }
++  const span = (ys) => (ys.length === 1 ? `${ys[0]}` : `${ys[0]} to ${ys.at(-1)}`);
++  const parts = who.map((w, i) => (i === 0
++    ? `${NameIn(w.name)} ${verbFor(w.name, "needs", "need")} health insurance for ${w.years.length} year${w.years.length === 1 ? "" : "s"} before Medicare (${span(w.years)})`
++    : `${nameIn(w.name)} for ${w.years.length} (${span(w.years)})`));
++  const list = parts.length < 2 ? parts[0] : parts.length === 2 ? `${parts[0]}, and ${parts[1]}` : `${parts.slice(0, -1).join(", ")}, and ${parts.at(-1)}`;
++  return `${list}: about ${money(d.total / d.years.length)} a year${d.separate ? ", with no tax credit on separate returns" : " after the tax credit"}.`;
++}
++
+ const STYLE = `
+ .hc-root .hc-list { list-style: none; margin: 0; padding: 0; }
+ .hc-root .hc-list li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: var(--fs-sm); }
+@@ -28,17 +54,21 @@ export function render(page, ctx) {
+   page.append(root);
+   if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
+ 
+-  root.append(ui.h("section", { class: "card accent hero" },
+-    ui.h("h1", {}, "Before Medicare"),
+-    ui.h("p", { class: "lede" }, "Retire before 65 and you need health insurance until Medicare starts. Most people buy it on the marketplace (healthcare.gov or the state's site), where a tax credit lowers the premium based on your income. Your income in retirement is partly your choice: which accounts you draw from."),
+-    d.cliffIncome ? ui.h("p", { class: "muted small" }, `Under the law as it stands, a household of ${d.size} with income over ${money(d.cliffIncome)} (four times the poverty line) gets no credit at all: a dollar over can cost thousands.`) : null));
++  // the cliff's sentence: the year's law, word for word wherever it stands (said after the answer, never before it)
++  const cliffLine = () => (d.cliffIncome ? ui.h("p", { class: "muted small" }, `Under the law as it stands, a household of ${d.size} with income over ${money(d.cliffIncome)} (four times the poverty line) gets no credit at all: a dollar over can cost thousands.`) : null);
++  const hero = (...kids) => root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Before Medicare"), ...kids));
+   // married filing separately: no credit (seventh pass), said first, with the one exception and the law
+-  if (d.separate) root.append(ui.notice("warn", "You file separate returns. A married couple filing separately gets no marketplace tax credit, so the full premium is counted here. Only someone living apart from a spouse who abused or abandoned them can still get it; the instructions for IRS Form 8962 say how. (Federal tax law: 26 U.S.C. 36B(c)(1)(C).)"));
+-  if (!d.ready) { root.append(ui.card(null, ui.h("p", { class: "muted" }, needsWords("To work out the years before Medicare, the plan needs", d.missing)))); return; }
++  const separateNotice = () => d.separate ? root.append(ui.notice("warn", "You file separate returns. A married couple filing separately gets no marketplace tax credit, so the full premium is counted here. Only someone living apart from a spouse who abused or abandoned them can still get it; the instructions for IRS Form 8962 say how. (Federal tax law: 26 U.S.C. 36B(c)(1)(C).)")) : null;
++  // no answer yet: what the page is for, then the one thing to add first (the shared block), the law last
++  if (!d.ready) {
++    hero(...needsFirst(ui, d.missing, LEAD, () => [ui.h("p", { class: "lede" }, LEAD), ui.h("p", { class: "muted" }, needsWords("To work out the years before Medicare, the plan needs", d.missing)), ui.row(ui.h("a", { class: "btn", href: "#/retirement/projection" }, "Will the money last? ›"))]), cliffLine());
++    separateNotice();
++    return;
++  }
+ 
+   // someone with no pay and no Get started answer is taken as working until the household retires (fifth pass): say so
+   const presumedWords = (d.presumed ?? []).map((x) => `No pay is listed for ${nameIn(x.name)} and Get started does not say ${nameIn(x.name)} ${verbFor(x.name, "has", "have")} stopped work, so the plan takes ${nameIn(x.name)} as working until ${x.untilYear}.`).join(" ");
+-  if (d.onWorkPlan.length) root.append(ui.notice("info", `${d.onWorkPlan.map((y) => y.year).filter((y, i, a) => i === 0 || i === a.length - 1).join(" to ")}: ${NamesIn(d.onWorkPlan[0].covered)} can usually join ${nameOf(d.onWorkPlan[0].worker)} plan at work, so those years are not counted here.${presumedWords ? ` ${presumedWords}` : ""}`));
++  const onWork = d.onWorkPlan.length ? ui.notice("info", `${d.onWorkPlan.map((y) => y.year).filter((y, i, a) => i === 0 || i === a.length - 1).join(" to ")}: ${NamesIn(d.onWorkPlan[0].covered)} can usually join ${nameOf(d.onWorkPlan[0].worker)} plan at work, so those years are not counted here.${presumedWords ? ` ${presumedWords}` : ""}`) : null;
+   if (d.noBridge) {
+     // the real reason, person by person (fifth pass: a retired couple of 72 and 69 read "everyone works until 65")
+     const why = d.noBridgeWhy ?? [];
+@@ -53,12 +83,21 @@ export function render(page, ctx) {
+           : `${n} ${w.ownUntilAge ? `${works} until ${w.ownUntilAge}, then ${is}` : is} on ${w.worker ? nameOf(w.worker) : "a partner's"} plan at work ${w.endsBefore65 ? "to the end of the plan" : "until 65"}`;
+       }))}.`;
+     const younger = why.some((w) => w.why !== "medicare");
+-    root.append(ui.card(null, ui.h("p", {}, said), presumedWords && !d.onWorkPlan.length ? ui.h("p", { class: "muted small" }, presumedWords) : null,
++    // the answer is the first sentence; the marketplace and its cliff are in "Premium and rules" (nobody here buys it)
++    hero(ui.h("p", { class: "lede" }, said), presumedWords && !d.onWorkPlan.length ? ui.h("p", { class: "muted small" }, presumedWords) : null,
+       younger ? ui.h("p", { class: "muted small" }, "Thinking of retiring earlier? Try it on Compare what-ifs, then come back here.") : null,
+-      younger ? ui.row(ui.h("a", { class: "btn secondary", href: "#/scenarios/compare" }, "Compare what-ifs")) : null));
+-    return settingsCard(d);
++      ui.row(younger ? ui.h("a", { class: "btn", href: "#/scenarios/compare" }, "Compare what-ifs") : ui.h("a", { class: "btn", href: "#/retirement/medicare" }, "Medicare at 65 ›")));
++    separateNotice();
++    if (onWork) root.append(onWork);
++    return settingsCard(d, true);
+   }
+ 
++  // the answer first: who needs cover, for how long, about what a year; then what the marketplace is and its cliff, short
++  hero(ui.h("p", { class: "lede" }, coverWords(d, money)),
++    ui.row(d.cliffYears ? ui.h("a", { class: "btn", href: "#/retirement/withdrawal-order" }, "Which accounts to draw from ›") : ui.h("a", { class: "btn", href: "#/retirement/medicare" }, "Medicare at 65 ›")),
++    ui.h("p", { class: "muted small" }, MARKET), cliffLine());
++  separateNotice();
++  if (onWork) root.append(onWork);
+   root.append(ui.card(null, ui.row(
+     ui.stat("Coverage until 65 costs", money(d.total), `${d.years.length} year${d.years.length === 1 ? "" : "s"}, ${d.separate ? "no credit on separate returns" : `after ${money(d.totalCredit)} of credits`}`),
+     d.separate ? null : ui.stat("Years over the cliff", String(d.cliffYears), d.cliffYears ? "no credit those years" : "income stays under it"),
+@@ -77,9 +116,11 @@ export function render(page, ctx) {
+     ui.h("p", { class: "muted small" }, "The cost is the benchmark plan (the second-cheapest silver plan) for the people covered that year, less the credit, in today's dollars. Income is the plan's own: what it draws and earns that year. Cheaper bronze plans cost less up front and more when you are ill.")));
+   settingsCard(d);
+ 
+-  function settingsCard(dd) {
++  // quiet: nobody here buys marketplace cover, so what it is and its cliff open the fold instead of the page
++  function settingsCard(dd, quiet = false) {
+     const s = plan.retirement?.aca ?? {};
+     root.append(ui.h("details", { class: "card fold fold-card" }, ui.h("summary", {}, ui.h("h2", {}, "Premium and rules"), ui.h("span", { class: "fold-status" }, s.benchmarkMonthly ? `${money(s.benchmarkMonthly)} a month` : "national estimate"), ui.h("span", { class: "fold-chev" }, "›")),
++      quiet ? ui.h("p", { class: "muted small" }, MARKET) : null, quiet ? cliffLine() : null,
+       ui.form([
+         // for the adults the plan has today: one reads "for you" and "your ZIP and age" (critic P1, 2026-11-14)
+         { key: "benchmarkMonthly", label: benchmarkLabel(dd.people.length), type: "money", min: 0, help: `healthcare.gov's plan preview for your ZIP and ${dd.people.length === 1 ? "age" : "ages"}: the second-cheapest silver plan. Empty: a national estimate (about ${money(BENCHMARK_40)} for a 40-year-old)` },
+diff --git a/modules/retirement/longevity/README.md b/modules/retirement/longevity/README.md
+index adc1788..9652b17 100644
+--- a/modules/retirement/longevity/README.md
++++ b/modules/retirement/longevity/README.md
+@@ -78,3 +78,15 @@ outlined, after the cards); "Change ages on People ›" stays at the bottom. The
+ person is listed. compute()'s `suggestion` string is no longer drawn.
+ Tests: tests/uf-f3-sentences.test.mjs (the age, year and chance against compute for every invented household; the button
+ in the first card, filled, and the gap's words against compute).
++
++## The couple's answer first (usability batch um, m6, 2026-12-06)
++p7-longevity-jargon-length: a card per person (two tiles, five bars, "Sex: not said", "Health") stood before "At least one of
++Pat and Lee", the figure the plan uses. Now a couple reads the hero (answer, plan end, the filled "Plan to 2064 instead of
++2062", kept as design log uf-f3 item 3 set it), then "At least one of you", then "Each of you": one shut part per adult
++(core/ui/more.js, kind "item", title "Pat, 61", status "1 in 10 reach 95"; opening writes nothing). One adult sees their card
++at once. The tile is "Average lifespan / half live longer than this"; sex ("not given", female, male) and health sit under one
++quiet line on why they matter. A choice saves at once and the green line, in that person's card or part (which stays open),
++names the page's answer worked from the plan as saved: `savedWords(before, after, id, what, label)` ("Saved: Lee's health is
++better than most. The page now suggests planning to 2065 (it said 2064)."). When the hero has no button, "Change ages on
++People ›" is the filled one. Exports added: `savedWords`, `SEX_CHOICES`, `HEALTH_CHOICES` (tests/um-m6-answer-first.test.mjs,
++module.test.mjs "um-m6"). compute.js is unchanged.
+diff --git a/modules/retirement/longevity/module.test.mjs b/modules/retirement/longevity/module.test.mjs
+index 14031b6..0349dad 100644
+--- a/modules/retirement/longevity/module.test.mjs
++++ b/modules/retirement/longevity/module.test.mjs
+@@ -55,3 +55,36 @@ test("apply: the Plan to ages that make the plan run to the suggested year", asy
+   assert.equal(buildInputs(late, { today }).inputs.endYear, d3.apply.year);
+   assert.equal(compute(late, { today }).apply, null);
+ });
++
++// ---- usability batch um, m6 (p7-longevity-jargon-length): a couple reads "At least one of you" first, each of them in a shut
++// part; a choice saves with a green line naming the page's answer as it now stands, beside the choice, in the part it opened
++const T6 = "2026-11-30";
++const view6 = new URL("./view.js", import.meta.url).href;
++const couple6 = async () => { const P = await import("../../../qa/fixtures/setup-personas.mjs"); return P.finishSetup("patLee", P.patLee(T6), T6); };
++
++test("um-m6: opening a person's part writes nothing to the plan", async () => {
++  const { renderPage } = await import("../../../qa/fixtures/fake-dom.mjs");
++  const r = await renderPage(view6, await couple6(), T6);
++  const parts = r.root.all().filter((e) => e.tagName === "DETAILS" && e.dataset.part?.startsWith("person-"));
++  assert.equal(parts.length, 2);
++  for (const d of parts) { assert.equal(d.open, false); d.open = true; d.dispatch("toggle"); d.querySelector("summary").dispatch("click", { isTrusted: true }); }
++  await new Promise((res) => setTimeout(res, 5));
++  assert.equal(r.saved.length, 0);
++});
++
++test("um-m6 S11: after a health choice only that person's part changes: it stays open with the green line; the other stays shut", async () => {
++  const { renderPage, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
++  const plan = await couple6();
++  const r = await renderPage(view6, plan, T6);
++  const part = (root, i) => root.all().filter((e) => e.tagName === "DETAILS" && e.dataset.part?.startsWith("person-"))[i];
++  const sel = part(r.root, 1).all().find((e) => e.tagName === "SELECT" && e.getAttribute("aria-label") === "Health");
++  sel.value = "better"; sel.dispatch("change");
++  assert.equal(r.saved.length, 1);
++  const again = await renderPage(view6, r.saved[0], T6);
++  const [a, b] = [part(again.root, 0), part(again.root, 1)];
++  assert.equal(a.open, false, "the other person's part stays shut");
++  assert.equal(b.open, true, "the part that holds the choice is open");
++  assert.match(textOf(b), /^Lee, \d+ 1 in 10 reach \d+ › Saved: Lee's health is better than most\. The page (now suggests planning to \d{4} \(it said \d{4}\)|still suggests planning to \d{4})\./);
++  assert.equal(textOf(part(again.root, 0)), textOf(part(r.root, 0)), "the other part reads as before");
++  assert.equal(again.root.all().filter((e) => /\bnotice\b/.test(e.className || "")).length, 1, "one green line");
++});
+diff --git a/modules/retirement/longevity/view.js b/modules/retirement/longevity/view.js
+index 6bcc225..5613db7 100644
+--- a/modules/retirement/longevity/view.js
++++ b/modules/retirement/longevity/view.js
+@@ -2,7 +2,9 @@
+ // for at least one of a couple, and the age the plan should run to; sex and health per person.
+ import { compute } from "./compute.js";
+ // "you" and "your" for the first adult Get started left unnamed ("Me"; round 7)
+-import { namesIn, nameIn, nameOf, NameOf } from "../../../core/words.js";
++import { nameIn, nameOf, NameIn } from "../../../core/words.js";
++// each of a couple in a shut part (usability batch um, m6)
++import { part } from "../../../core/ui/more.js";
+ 
+ let pending = null;
+ 
+@@ -35,6 +37,28 @@ export function planWords(d, plan, today) {
+   return { lede, end, endYear };
+ }
+ 
++/** The choices a person's sex and health offer, in the words the page shows (the value is what the plan keeps). */
++export const SEX_CHOICES = Object.freeze([{ value: "", label: "not given" }, { value: "f", label: "female" }, { value: "m", label: "male" }]);
++export const HEALTH_CHOICES = Object.freeze([{ value: "better", label: "better than most (fit, non-smoker, long-lived family)" }, { value: "average", label: "about average" }, { value: "worse", label: "worse than most" }]);
++
++/**
++ * savedWords(before, after, id, what, label) -> the green line after a sex or health choice (usability batch um, m6,
++ * p7-longevity-jargon-length: "saved: the chances above use it" named no answer). `before` and `after` are compute() of the
++ * plan without and with the choice; it names the choice and the page's suggestion as it now stands, and what it said before
++ * when that moved. A couple: the year the plan should run to; one adult: the age.
++ */
++export function savedWords(before, after, id, what, label) {
++  const p = after.people.find((x) => x.id === id) ?? before.people.find((x) => x.id === id);
++  const head = `Saved: ${nameOf(p?.name)} ${what} is ${String(label).replace(/ \(.*\)$/, "")}.`;
++  if (after.either && before.either) {
++    const a = after.either.planToYear ?? after.either.planTo, b = before.either.planToYear ?? before.either.planTo;
++    return `${head} ${a === b ? `The page still suggests planning to ${a}.` : `The page now suggests planning to ${a} (it said ${b}).`}`;
++  }
++  const a = after.people.find((x) => x.id === id)?.planTo, b = before.people.find((x) => x.id === id)?.planTo;
++  if (a === undefined || a === null) return head;
++  return `${head} ${a === b ? `The page still suggests planning to age ${a}.` : `The page now suggests planning to age ${a} (it said ${b}).`}`;
++}
++
+ export function render(root, ctx) {
+   const { ui, fmt, store, plan } = ctx;
+   const d = compute(plan, { today: fmt.today() });
+@@ -51,40 +75,59 @@ export function render(root, ctx) {
+     said?.end ? ui.h("p", {}, said.end) : null,
+     // the one tap that follows the advice stands right under the plan's end (uf-f3 fix P8: it was three screens down, outlined)
+     applyButton(),
+-    ui.h("p", { class: "muted small" }, `From the Social Security Administration's life tables for the whole US.${d.hasData ? " Healthy non-smokers with long-lived parents tend to live longer: pick your health below." : ""} Not a prediction about you.`),
++    // (um-m6: "pick your health below" moved to the choice itself, with why it matters)
++    ui.h("p", { class: "muted small" }, "From the Social Security Administration's life tables for the whole US. Not a prediction about you."),
+   ));
+-  const out = ui.h("div");
+-  if (pending) { const n = ui.notice("ok", pending); out.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
+-  root.append(out);
++  // a choice's green line stands beside the choice it confirms (the person's card or part); anything else at the top
++  const note = pending; pending = null;
++  const noticeOf = (text) => { const n = ui.notice("ok", text); setTimeout(() => n.remove(), 4000); return n; };
++  if (note && !note.id) root.append(noticeOf(note.text));
+   if (!d.hasData) { root.append(ui.row(ui.h("a", { class: "btn", href: "#/household/people" }, "Add birth dates on People"))); return; }
+-  for (const p of d.people.filter((x) => x.age !== null)) {
+-    const sexSel = ui.select([{ value: "", label: "not said" }, { value: "f", label: "female" }, { value: "m", label: "male" }], p.sex, { "aria-label": "Sex" });
+-    const healthSel = ui.select([{ value: "better", label: "better than most (fit, non-smoker, long-lived family)" }, { value: "average", label: "about average" }, { value: "worse", label: "worse than most" }], p.health, { "aria-label": "Health" });
+-    root.append(ui.card(`${p.name}, ${p.age}`,
+-      ui.row(ui.stat("Life expectancy", `${Math.round(p.expectancy)}`, "the average; half live longer"), ui.stat("1 in 10 reach", `${p.planTo}`)),
+-      ui.h("ul", { class: "records" }, p.ages.map((a) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `Reaching ${a.age}`), ui.h("span", { class: "rec-value" }, fmt.pct(a.p, 0))), ui.h("div", { class: "progress", style: { margin: "6px 0 0" } }, ui.h("span", { style: { width: `${Math.round(a.p * 100)}%` } }))))),
+-      ui.h("div", { class: "form" }, ui.field("Sex", sexSel, "the tables differ; leave it blank for the average"), ui.field("Health", healthSel)),
+-      // a single adult: the advice is the hero's button (stress test 2026-11-11, RC-6; uf-f3 fix P8); the age itself stays on People
+-      !d.either ? ui.row(ui.h("a", { class: "btn secondary", href: "#/household/people" }, "Change the age on People ›")) : null,
+-    ));
+-    // a choice from a list is used the moment it is made (stress test 2026-11-11, RC-5: nothing changed until a separate Save, and
+-    // leaving dropped it): saved, the figures follow, and the green line says so
+-    const choose = (what) => () => {
+-      pending = `${NameOf(p.name)} ${what} saved: the chances above use it.`;
+-      store.update((pl) => { pl.retirement = pl.retirement ?? {}; pl.retirement.longevity = pl.retirement.longevity ?? {}; pl.retirement.longevity[p.id] = { sex: sexSel.value, health: healthSel.value }; });
+-    };
+-    sexSel.addEventListener("change", choose("sex"));
+-    healthSel.addEventListener("change", choose("health"));
+-  }
+-  if (d.either) root.append(ui.card(`At least one of ${namesIn([d.either.first, d.either.second])}`,
++  // a couple: the figure the plan uses comes first, then each of them, shut (usability batch um, m6, p7-longevity-jargon-length:
++  // a card per person, five bars and two choices each stood before it)
++  if (d.either) root.append(ui.card("At least one of you",
+     ui.h("ul", { class: "records" }, d.either.ages.map((a) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `Someone still here when ${nameIn(d.either.first)} would be ${a.age}`), ui.h("span", { class: "rec-value" }, fmt.pct(a.p, 0))), ui.h("div", { class: "progress", style: { margin: "6px 0 0" } }, ui.h("span", { style: { width: `${Math.round(a.p * 100)}%` } }))))),
+     ui.h("p", { class: "muted small" }, "For a couple the plan must last as long as the longer life."),
+     // the advice is the hero's button; the ages themselves stay on People (stress test 2026-11-11, RC-6; uf-f3 fix P8)
+-    ui.row(ui.h("a", { class: "btn secondary", href: "#/household/people" }, "Change ages on People ›")),
++    // filled when the hero has no button: one filled way on in every first view (um-m6)
++    ui.row(ui.h("a", { class: d.apply ? "btn secondary" : "btn", href: "#/household/people" }, "Change ages on People ›")),
+   ));
++  const alive = d.people.filter((x) => x.age !== null);
++  const rows = [];
++  for (const p of alive) {
++    const sexSel = ui.select(SEX_CHOICES.map((c) => ({ ...c })), p.sex, { "aria-label": "Sex" });
++    const healthSel = ui.select(HEALTH_CHOICES.map((c) => ({ ...c })), p.health, { "aria-label": "Health" });
++    const mine = note?.id === p.id ? noticeOf(note.text) : null;
++    const body = [
++      mine,
++      // "Life expectancy" said in plain words (p7-longevity-jargon-length); the caption says what an average means
++      ui.row(ui.stat("Average lifespan", `${Math.round(p.expectancy)}`, "half live longer than this"), ui.stat("1 in 10 reach", `${p.planTo}`)),
++      ui.h("ul", { class: "records" }, p.ages.map((a) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `Reaching ${a.age}`), ui.h("span", { class: "rec-value" }, fmt.pct(a.p, 0))), ui.h("div", { class: "progress", style: { margin: "6px 0 0" } }, ui.h("span", { style: { width: `${Math.round(a.p * 100)}%` } }))))),
++      // a quiet choice, with why it matters; used the moment it is made (stress test 2026-11-11, RC-5)
++      ui.h("p", { class: "muted small" }, "Women tend to live a few years longer than men, and fit non-smokers from long-lived families a few years longer again. Both change the chances above."),
++      ui.h("div", { class: "form" }, ui.field("Sex", sexSel, "not given: the average of everyone"), ui.field("Health", healthSel)),
++      // a single adult: the advice is the hero's button (stress test 2026-11-11, RC-6; uf-f3 fix P8); the age itself stays on People
++      !d.either ? ui.h("div", { style: { marginTop: "16px" } }, ui.row(ui.h("a", { class: d.apply ? "btn secondary" : "btn", href: "#/household/people" }, "Change the age on People ›"))) : null,
++    ];
++    // saved, the figures follow, and the green line names the page's answer as it now stands (savedWords)
++    const choose = (what, sel, list) => () => {
++      const set = (pl) => { pl.retirement = pl.retirement ?? {}; pl.retirement.longevity = pl.retirement.longevity ?? {}; pl.retirement.longevity[p.id] = { sex: sexSel.value, health: healthSel.value }; };
++      const next = structuredClone(plan); set(next);
++      const label = list.find((c) => c.value === sel.value)?.label ?? sel.value;
++      pending = { id: p.id, text: savedWords(d, compute(next, { today: fmt.today() }), p.id, what, label) };
++      store.update(set);
++    };
++    sexSel.addEventListener("change", choose("sex", sexSel, SEX_CHOICES));
++    healthSel.addEventListener("change", choose("health", healthSel, HEALTH_CHOICES));
++    rows.push({ p, body, open: !!mine });
++  }
++  // one adult sees theirs at once; a couple opens each of them in place (a shut part each, core/ui/more.js; opening writes nothing)
++  if (!d.either) for (const { p, body } of rows) root.append(ui.card(`${NameIn(p.name)}, ${p.age}`, ...body));
++  else root.append(ui.card("Each of you", ui.h("div", { class: "folds" }, rows.map(({ p, body, open }) =>
++    part(ctx, { id: `person-${p.id}`, kind: "item", title: `${NameIn(p.name)}, ${p.age}`, says: `1 in 10 reach ${p.planTo}`, open: open || null, body })))));
+   // write the suggested "Plan to age" for each adult it names (household.people[].lifeExpectancy, the People page's box)
+   function setAges(message) {
+-    pending = message;
++    pending = { id: null, text: message };
+     store.update((pl) => { for (const x of pl.household?.people ?? []) if (d.apply.ages[x.id] !== undefined) x.lifeExpectancy = d.apply.ages[x.id]; });
+   }
+ }
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index c674ce1..a833147 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -56,8 +56,7 @@
+   "property/vehicles": {"plan":{"figs":27}},
+   "reports/export": {"empty":{"words":330}},
+   "retirement/buckets": {"plan":{"words":210,"figs":12}},
+-  "retirement/healthcare": {"empty":{"words":130}},
+-  "retirement/longevity": {"plan":{"words":250,"figs":15,"boxes":4}},
++  "retirement/longevity": {"plan":{"boxes":2}},
+   "retirement/medicare": {"plan":{"words":390,"figs":23},"empty":{"words":110,"figs":2}},
+   "retirement/roth-conversions": {"plan":{"words":230,"figs":20}},
+   "retirement/social-security": {"plan":{"words":230,"figs":19,"boxes":2}},
+diff --git a/tests/um-m6-answer-first.test.mjs b/tests/um-m6-answer-first.test.mjs
+new file mode 100644
+index 0000000..853d061
+--- /dev/null
++++ b/tests/um-m6-answer-first.test.mjs
+@@ -0,0 +1,103 @@
++// tests/um-m6-answer-first.test.mjs -- usability batch um, m6 (2026-12-06; p7-longevity-jargon-length, p7-healthcare-intro,
++// p7-hero-longtext): How long to plan for and Healthcare before 65 say this household's answer first, for every invented
++// household (tests/uf-f3-plans.mjs). Only words and their order change: compute() is untouched (tests/uf-f3-invariance.test.mjs).
++//   How long to plan for: a couple reads "At least one of you" before any one person; each person is a shut part; one adult
++//     sees theirs at once; "Average lifespan", never "Life expectancy"; a sex or health choice names the page's new answer.
++//   Healthcare before 65: the first sentence is who needs cover before 65, for how long and about what a year, or that no one
++//     does and why, or the shared block of what to add first; the marketplace and its cliff come after, the cliff word for word.
++//   Both: one filled button in each first view.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { renderPage, textOf } from "../qa/fixtures/fake-dom.mjs";
++import { plans, T } from "./uf-f3-plans.mjs";
++import * as fmt from "../core/format.js";
++import { compute as lifeOf } from "../modules/retirement/longevity/compute.js";
++import { savedWords, SEX_CHOICES, HEALTH_CHOICES } from "../modules/retirement/longevity/view.js";
++import { compute as coverOf } from "../modules/retirement/healthcare/compute.js";
++import { coverWords, LEAD, MARKET } from "../modules/retirement/healthcare/view.js";
++
++const ALL = await plans();
++const url = (k) => new URL(`../modules/${k}/view.js`, import.meta.url).href;
++const cls = (e) => e.className || "";
++const lede = (root) => textOf(root.all().find((e) => /\blede\b/.test(cls(e))));
++const shut = (el, root) => { for (let p = el.parentNode; p && p !== root; p = p.parentNode) if (p.tagName === "DETAILS" && !p.open && !(el.closest?.("summary"))) return true; return false; };
++/** Filled buttons a person sees without opening anything: a plain button, or a link drawn as a button, not outlined. */
++const filled = (root) => root.all().filter((e) => (e.tagName === "BUTTON" || (e.tagName === "A" && /\bbtn\b/.test(cls(e)))) && !/\b(secondary|chip|link|ghost)\b/.test(cls(e)) && !shut(e, root));
++const money = (n) => fmt.money(Math.round(n), "USD");
++
++test("How long to plan for: a couple reads 'At least one of you' first, each person shut; one adult sees theirs at once", async () => {
++  let couples = 0, singles = 0;
++  for (const { name, plan } of ALL) {
++    const d = lifeOf(structuredClone(plan), { today: T });
++    const r = await renderPage(url("retirement/longevity"), plan, T);
++    const text = textOf(r.root);
++    assert.equal(filled(r.root).length, 1, `${name}: one filled button (${filled(r.root).map(textOf).join(" | ")})`);
++    assert.doesNotMatch(text, /Life expectancy|not said/, name);
++    if (!d.hasData) continue;
++    const people = r.root.all().filter((e) => e.tagName === "DETAILS" && e.dataset.part?.startsWith("person-"));
++    if (d.either) {
++      const at = text.indexOf("At least one of you"), each = text.indexOf("Each of you");
++      assert.ok(at > 0 && each > at, `${name}: the couple's figure before any one person`);
++      assert.equal(people.length, d.people.filter((p) => p.age !== null).length, name);
++      for (const p of people) assert.equal(p.open, false, `${name}: shut on arrival`);
++      assert.ok(people.every((p) => p.dataset.kind === "item"), name);
++      couples++;
++    } else {
++      assert.equal(people.length, 0, `${name}: one adult sees theirs at once`);
++      assert.match(text, /Average lifespan half live longer than this/, name);
++      singles++;
++    }
++  }
++  assert.ok(couples >= 10 && singles >= 5, `${couples} couples, ${singles} single adults`);
++});
++
++test("savedWords: names the choice and the page's suggestion now, and what it said when that moved", () => {
++  const before = { people: [{ id: "a", name: "Pat", planTo: 95 }, { id: "b", name: "Lee", planTo: 97 }], either: { planTo: 99, planToYear: 2064 } };
++  const moved = { people: [{ id: "a", name: "Pat", planTo: 95 }, { id: "b", name: "Lee", planTo: 100 }], either: { planTo: 100, planToYear: 2065 } };
++  assert.equal(savedWords(before, moved, "b", "health", HEALTH_CHOICES[0].label), "Saved: Lee's health is better than most. The page now suggests planning to 2065 (it said 2064).");
++  assert.equal(savedWords(before, before, "a", "sex", SEX_CHOICES[0].label), "Saved: Pat's sex is not given. The page still suggests planning to 2064.");
++  const one = { people: [{ id: "m", name: "Me", planTo: 94 }], either: null }, oneAfter = { people: [{ id: "m", name: "Me", planTo: 97 }], either: null };
++  assert.equal(savedWords(one, oneAfter, "m", "sex", "female"), "Saved: your sex is female. The page now suggests planning to age 97 (it said 94).");
++  assert.equal(savedWords(one, one, "m", "health", "about average"), "Saved: your health is about average. The page still suggests planning to age 94.");
++});
++
++test("How long to plan for: a choice saves and the green line names the answer worked from the plan as saved", async () => {
++  for (const { name, plan } of ALL.filter((x) => /persona (patLee|sam)/.test(x.name))) {
++    const r = await renderPage(url("retirement/longevity"), plan, T);
++    const sel = r.root.all().find((e) => e.tagName === "SELECT" && e.getAttribute("aria-label") === "Sex");
++    sel.value = "f"; sel.dispatch("change");
++    assert.equal(r.saved.length, 1, name);
++    const after = lifeOf(structuredClone(r.saved[0]), { today: T });
++    const again = await renderPage(url("retirement/longevity"), r.saved[0], T);
++    const ok = again.root.all().find((e) => /\bnotice\b/.test(cls(e)) && /\bok\b/.test(cls(e)));
++    const said = after.either ? String(after.either.planToYear) : `age ${after.people[0].planTo}`;
++    assert.match(textOf(ok), new RegExp(`^Saved: \\S+ sex is female\\. The page (now|still) suggests planning to ${said}[ .]`), name);
++  }
++});
++
++test("coverWords: who needs cover before 65, for how long, and about what a year", () => {
++  const d = { ready: true, separate: false, total: 30000, years: [2027, 2028, 2029].map((year) => ({ year, covered: year < 2029 ? ["Pat", "Lee"] : ["Lee"] })) };
++  assert.equal(coverWords(d, money), "Pat needs health insurance for 2 years before Medicare (2027 to 2028), and Lee for 3 (2027 to 2029): about $10,000 a year after the tax credit.");
++  assert.equal(coverWords({ ...d, separate: true, years: [{ year: 2030, covered: ["Me"] }], total: 9000 }, money), "You need health insurance for 1 year before Medicare (2030): about $9,000 a year, with no tax credit on separate returns.");
++  assert.equal(coverWords({ ready: true, years: [] }, money), null);
++  assert.equal(coverWords({ ready: false, years: [] }, money), null);
++});
++
++test("Healthcare before 65: the household's answer first, the marketplace and its cliff after; one filled button", async () => {
++  const seen = { bridge: 0, none: 0, empty: 0 };
++  for (const { name, plan } of ALL) {
++    const d = coverOf(structuredClone(plan), { today: T });
++    const r = await renderPage(url("retirement/healthcare"), plan, T);
++    const text = textOf(r.root), first = lede(r.root);
++    assert.equal(filled(r.root).length, 1, `${name}: one filled button (${filled(r.root).map(textOf).join(" | ")})`);
++    const cliff = text.match(/Under the law as it stands, a household of \d+ with income over \$[\d,]+ \(four times the poverty line\) gets no credit at all: a dollar over can cost thousands\./g) ?? [];
++    assert.ok(cliff.length <= 1, name);
++    if (cliff.length) assert.ok(text.indexOf(cliff[0]) > text.indexOf(first), `${name}: the cliff after the answer`);
++    if (text.includes(MARKET)) assert.ok(text.indexOf(MARKET) > text.indexOf(first), `${name}: the marketplace after the answer`);
++    if (!d.ready) { assert.equal(first, LEAD, name); assert.ok(r.root.all().some((e) => e.getAttribute?.("data-needs") !== null && e.getAttribute?.("data-needs") !== undefined) || /Will the money last\?/.test(text), name); seen.empty++; continue; }
++    if (d.noBridge) { assert.match(first, /^(In your plan no one needs marketplace coverage: |.+ 65 or over, so Medicare is the health insurance)/, name); seen.none++; continue; }
++    assert.equal(first, coverWords(d, money), name);
++    seen.bridge++;
++  }
++  assert.ok(seen.bridge >= 3 && seen.none >= 10 && seen.empty >= 1, JSON.stringify(seen));
++});
+-- 
+2.43.0
+

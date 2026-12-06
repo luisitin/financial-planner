@@ -1,0 +1,846 @@
+From dff9c3c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 6 Dec 2026 17:49:14 +0000
+Subject: [PATCH] Tax lots: the answer, one list, lots only where they matter
+
+The first view is the headline, one sentence and one filled button in every
+state; one list of losses with how long each was held in words; the order to
+sell in for cash and the 30-day rule one tap away; retirement funds one quiet
+card (p6-tax-lots-redesign, p6-hero-walls, p6-jargon).
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                 |   1 +
+ modules/investments/crypto/module.test.mjs   |   3 +-
+ modules/investments/tax-lots/README.md       |  29 ++
+ modules/investments/tax-lots/compute.js      |  78 ++++++
+ modules/investments/tax-lots/module.test.mjs |  14 +-
+ modules/investments/tax-lots/view.js         | 106 ++++---
+ tests/uk-k3-tax-lots.test.mjs                | 146 ++++++++++
+ tests/uk-k3-words-back.mjs                   | 279 +++++++++++++++++++
+ 8 files changed, 608 insertions(+), 48 deletions(-)
+ create mode 100644 tests/uk-k3-tax-lots.test.mjs
+ create mode 100644 tests/uk-k3-words-back.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 7b1ef50..3b9c09a 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Tax lots leads with the answer and one list: the invented Sam and Lee read "Selling at a loss could cut your tax by about $810" / "2 purchases are worth less than you paid: selling them counts $7,900 of losses against your tax. BND's purchases are not typed yet, so it counts as one." and one filled "Add the lots for BND"; then "Worth selling at a loss" with "held over a year" or "held a year or less" in place of the long/short pills and the 30-day rule in one line (amber only when a purchase in the plan breaks it); "If you need cash" and "The 30-day rule" are one tap away and repeat no row; only taxable funds keep "+ Add a lot", and 401(k), IRA and Roth funds are one quiet card, "Accounts with no tax on selling" (about 2,300 px and 360 words, was 4,000 and 666).
+ - [design:claude-b] Estimated payments says what to do and by when in one short sentence: the invented family reads "About $3,781 more tax to cover this year" / "Easiest: have it taken from your pay before December 31; that counts for the quarters already past too. Or pay $2,836 now and $945 by 1/15/2027." over "Work out the W-4 change", someone behind reads "Pay $1,241 now for the quarters already past, then $414 by 1/15/2027: $1,655 in all for 2026."; the year's figures, the 90% rule and why tax from pay counts as paid evenly are one tap away under "How this is worked out  90% of this year" with the four numbers; the payments card says "You have paid $4,000 so far." once instead of "$1,333 paid" under each quarter.
+ - [design:claude-b] Plan summary, Retirement report and Tax report open with the answer: for the invented Pat and Lee "Your money lasts to 2062 and leaves about $1,128,000, if our guesses hold", then four short lines ("For Pat (61) and Lee (59).", what you own and owe, the chance, "Plan health: 92 out of 100 (strong).") and "Print or save as PDF" under them, printing the same sheet as before; the Tax report leads with the year's tax and what is left to pay or comes back, says "Your next dollar of regular income is taxed at 19%, more than the bracket: benefits or gains get pulled along" where it read "fits in the 10% bracket before 12% starts", and names "Income after adjustments"; a report that cannot be drawn yet shows a checklist and one button that says what to add ("Add who is in the plan ›", "Add what comes in ›", "Add the people in your home ›").
+ - [design:claude-b] Help, Backups and Settings now say the same thing about where your plan is kept, as it is for the device you are on: "This device keeps your plan." when no computer keeps it (Help said "kept on your own computer" on a phone), and "Your own computer keeps your plan; this device keeps a copy." when one does; Help's "Where is my plan kept?" starts with that sentence, Backups' intro says it before what the copies are ("Earlier copies are kept only by your own computer, while this device is connected to it." when none is), and Settings says it under Download a copy and at the end of PC connection.
+diff --git a/modules/investments/crypto/module.test.mjs b/modules/investments/crypto/module.test.mjs
+index e52c5e9..62417ed 100644
+--- a/modules/investments/crypto/module.test.mjs
++++ b/modules/investments/crypto/module.test.mjs
+@@ -903,6 +903,7 @@ test("invariance: the file for tax software changes no figure, no spreadsheet an
+   const TS = await import("../tax-lots/sell.js");
+   const { render: renderCrypto } = await import("./view.js");
+   const { render: renderLots } = await import("../tax-lots/view.js");
++  const { taxLotsPageBack: lotsBack } = await import("../../../tests/uk-k3-words-back.mjs");   // uk-k3: the page as laid out before
+   FakeElement.prototype.getBoundingClientRect ??= () => ({ top: 100, bottom: 140 });
+   const file = new URL("./invariance.json", import.meta.url);
+   const digest = (x) => nodeCrypto.createHash("sha256").update(typeof x === "string" ? x : JSON.stringify(x) ?? "undefined").digest("base64url").slice(0, 22);
+@@ -943,7 +944,7 @@ test("invariance: the file for tax software changes no figure, no spreadsheet an
+       coinOrders: digest(safe(() => S.coinOrders(p, { today: T2 }))), taxLots: digest(safe(() => TL.compute(p, { today: T2 }))),
+       yearSales: digest(ys), salesCsv: digest(safe(() => TS.salesCsv(ys, p))),
+     };
+-    if (!(cs?.count > 0)) { row.cryptoPage = digest(drawn(renderCrypto, structuredClone(p), "investments", "crypto")); row.taxLotsPage = digest(drawn(renderLots, structuredClone(p), "investments", "tax-lots")); }
++    if (!(cs?.count > 0)) { row.cryptoPage = digest(drawn(renderCrypto, structuredClone(p), "investments", "crypto")); row.taxLotsPage = digest(lotsBack(drawn(renderLots, structuredClone(p), "investments", "tax-lots"), p, T2, (r) => drawn(r, structuredClone(p), "investments", "tax-lots"))); }   // uk-k3 laid Tax lots out again on purpose (words, no figure): tests/uk-k3-words-back.mjs draws it as before
+     now.plans[name] = row;
+   }
+   // (batch uc, 2026-11-29: the Tax lots page's empty view changed its words on purpose; the taxLotsPage digests of 31 plans were
+diff --git a/modules/investments/tax-lots/README.md b/modules/investments/tax-lots/README.md
+index 15c0058..ab6db1b 100644
+--- a/modules/investments/tax-lots/README.md
++++ b/modules/investments/tax-lots/README.md
+@@ -199,3 +199,32 @@ investment account ›" (Net worth's add form for an investment) when no 401(k),
+ "Remove this lot" goes at once (no pop-up): "Lot of VTI removed (200 shares, bought 3/10/2021). The shares stay on Holdings." with one Undo that brings the lot and the total paid back.
+ 
+ A removed lot's green line stands where its row stood, in its fund's card, and so does the line after its Undo (e1-P6).
++
++## The answer first, one list, lots only where they matter (usability batch uk, track k3, 2026-11-26; p6-tax-lots-redesign, p6-hero-walls, p6-jargon)
++
++The first view is the headline the page works out, one sentence of about 25 words and one filled button, worked out by the pure
++`headline(d, money)` and `pageState(d)` in `compute.js` (tested in `tests/uk-k3-tax-lots.test.mjs`):
++
++| state (`pageState`) | title | the filled button |
++|---|---|---|
++| `losses` (a taxable purchase worth less than it cost) | "Selling at a loss could cut your tax by about $X" (or "$X of losses you could use") | "Add the lots for SYM" when a taxable fund has shares in no lot, else "See which to sell" |
++| `gains` (purchases typed, none at a loss) | "No losses to use right now" | "Add the lots for SYM", else "What to sell first for cash" (opens "If you need cash") |
++| `untyped` (taxable funds, no purchase typed) | "No losses to use right now" | "Add the lots for SYM" |
++| `sheltered` (no taxable account) | "No tax on selling your funds" | "See your holdings ›" |
++| `empty` (nothing invested) | "Tax lots and harvesting" (as before) | the shared first step of `holdings/first.js` |
++
++Then one list, "Worth selling at a loss": each purchase with how long it was held in words (`heldWords`: "held over a year", "held a
++year or less", "counted as held over a year" with no date; the old "long"/"short" pills are gone) and what was paid a share. The
++30-day rule (the wash-sale rule, `washSales`, unchanged) is one line under it (`WASH_SHORT`), amber only when a purchase in the plan
++cancels part of a suggested loss (`washTripped`), and in full in the part "The 30-day rule" (`WASH_FULL`, plain paragraphs, never a
++notice inside a shut part). The order to sell in for cash is the part "If you need cash": `cashRows(d)` is `d.sellFirst` without the
++lots already in `d.harvest` (by the lot itself), so no row repeats and a row only in the second list (a loss of $1 or less, a gain)
++stays. Parts: five at most (how, sell, sales, cash, wash).
++
++Lots are typed only where they matter for tax: taxable holdings keep their cards and "+ Add a lot"; holdings in a retirement account
++(`SHELTERED`: buckets "deferred" and "free": 401(k), IRA, Roth, HSA, 529) are one quiet card, "Accounts with no tax on selling", one
++line per account, unless a lot was typed for one (that holding keeps its card so the lot can still be removed). Plain words: "Each
++purchase is a lot: when you bought, the shares and what you paid" on the first card; "paid" for cost; "purchases not typed" for
++shares in no lot; `sharesText` says "1 share"; a lot with no gain or loss reads "no gain". "Tax-loss harvesting" is named once, in
++"How this is worked out". compute()'s output is unchanged (its `notes` still carry both sentences; the page says them where they
++matter); every new name is an addition. The printout and the sales list are as they were.
+diff --git a/modules/investments/tax-lots/compute.js b/modules/investments/tax-lots/compute.js
+index 68ee690..c6fe9b7 100644
+--- a/modules/investments/tax-lots/compute.js
++++ b/modules/investments/tax-lots/compute.js
+@@ -187,3 +187,81 @@ export function costFromLots(holding) {
+   if (shares < (Number(holding?.shares) || 0) - 1e-9) return null;
+   return { count: lots.length, total: Math.round(lots.reduce((t, l) => t + (Number(l.cost) || 0), 0) * 100) / 100 };
+ }
++
++// ---- the page's words, worked out here so they are tested (usability review 2026-11-26: p6-tax-lots-redesign) -----------------
++
++/** "1 share", "700 shares", "0.5 shares": the count as shareText writes it, with its noun. */
++export const sharesText = (n) => `${shareText(n)} ${Number(n) === 1 ? "share" : "shares"}`;
++
++/** How long a lot has been held, in words: "held over a year" (long-term), "held a year or less" (short-term); a lot with no
++ *  date counts as long-term (lotsOf), and says so. */
++export function heldWords(lot) {
++  if (!lot) return "";
++  if (lot.term === "short") return "held a year or less";
++  return lot.date ? "held over a year" : "no date, counted as held over a year";
++}
++
++/** The taxable holdings whose shares are not all in typed lots (the first one is what "Add the lots for ..." opens). */
++export const needLots = (d) => (d?.holdings ?? []).filter((x) => x.bucket === "taxable" && x.unassignedShares > 1e-6);
++
++/** The accounts where selling is never taxed (401(k), IRA, Roth, HSA, 529): their holdings need no lots. */
++export const SHELTERED = Object.freeze(["deferred", "free"]);
++
++/**
++ * pageState(d) -> which first view the page shows:
++ *   "empty"     nothing invested (d.ready false)
++ *   "losses"    a purchase in a taxable account is worth less than it cost (d.harvest)
++ *   "sheltered" holdings, but none in a taxable account (selling is never taxed, so lots change nothing)
++ *   "untyped"   taxable holdings, no loss, and not one purchase typed in any of them
++ *   "gains"     taxable holdings, purchases typed, every one worth at least what it cost
++ */
++export function pageState(d) {
++  if (!d?.ready) return "empty";
++  if ((d.harvest ?? []).length) return "losses";
++  if (!d.taxableCount) return "sheltered";
++  const taxable = (d.holdings ?? []).filter((x) => x.bucket === "taxable");
++  return taxable.some((x) => x.lots.some((l) => l.assigned)) ? "gains" : "untyped";
++}
++
++/**
++ * The order to sell in for cash (d.sellFirst, the smallest gain per share first) without the purchases the list "Worth selling at
++ * a loss" already shows: a row only in this list is never dropped (a lot whose loss is $1 or less is not a harvest candidate, so it
++ * stays here). Each row as in d.sellFirst.
++ */
++export function cashRows(d) {
++  const shown = new Set((d?.harvest ?? []).map((x) => x.lot));
++  return (d?.sellFirst ?? []).filter((x) => !shown.has(x.lot));
++}
++
++/** True when a purchase in the plan cancels part of a suggested loss (the wash-sale rule, as washSales works it out). */
++export const washTripped = (d) => (d?.harvest ?? []).some((x) => (x.washedBy ?? []).length > 0);
++
++/** The one line under the losses (the whole rule is one tap away, in "The 30-day rule"). */
++export const WASH_SHORT = "Do not buy the same fund in the 30 days before or after you sell, in any account, or the loss does not count.";
++
++/** The rule in full: the note compute() adds, then what to do instead. */
++export const WASH_FULL = [
++  "Buying the same fund within 30 days before or after you sell it at a loss, in any of your accounts (a retirement account too) or your spouse's, cancels the loss on that many shares. This is called the wash-sale rule.",
++  "A loss canceled by a purchase in a taxable account is not lost: it is added to what you paid for the new shares. One canceled by a purchase in a retirement account is lost for good.",
++  "To keep your mix, buy something similar but not identical that same day, such as another company's total-market fund, or wait 31 days before buying the same fund again.",
++];
++
++/**
++ * headline(d, money) -> { title, lede } for the first view: the answer the page works out, and one sentence of about 25 words.
++ * `money` formats a whole amount ($7,900).
++ */
++export function headline(d, money) {
++  const state = pageState(d);
++  const need = needLots(d)[0] ?? null;
++  if (state === "losses") {
++    const n = d.harvest.length, one = n === 1;
++    return {
++      title: d.taxSavedTotal >= 1 ? `Selling at a loss could cut your tax by about ${money(d.taxSavedTotal)}` : `${money(d.harvestTotal)} of losses you could use`,
++      lede: `${one ? "One purchase is" : `${n} purchases are`} worth less than you paid: selling ${one ? "it" : "them"} counts ${money(d.harvestTotal)} of losses against your tax.${need ? ` ${need.symbol}'s purchases are not typed yet, so it counts as one.` : ""}`,
++    };
++  }
++  if (state === "sheltered") return { title: "No tax on selling your funds", lede: "All your funds are in accounts where selling is not taxed, such as a 401(k) or a Roth, so when you bought and what you paid change nothing here." };
++  if (state === "untyped") return { title: "No losses to use right now", lede: "No purchases are typed for your taxable funds yet, so each counts as one, held over a year. Type them to see each one's gain or loss." };
++  if (state === "gains") return { title: "No losses to use right now", lede: `Every purchase in a taxable account is worth more than you paid. Selling at a loss cuts your tax only after a fall.${need ? ` ${need.symbol}'s purchases are not typed yet.` : ""}` };
++  return { title: "Tax lots and harvesting", lede: "Every purchase is a lot with its own cost and date. Selling the right lot turns a taxable sale into a small gain or a useful loss." };
++}
+diff --git a/modules/investments/tax-lots/module.test.mjs b/modules/investments/tax-lots/module.test.mjs
+index 67e506e..2c325c1 100644
+--- a/modules/investments/tax-lots/module.test.mjs
++++ b/modules/investments/tax-lots/module.test.mjs
+@@ -175,7 +175,8 @@ test("S11: adding a lot saves it and says so; How this is worked out (the helper
+   draw();
+   const states = () => root.all().filter((e) => e.tagName === "DETAILS" && e.dataset.part).map((e) => [e.dataset.part, e.dataset.kind, e.hasAttribute("open")]);
+   const before = states();
+-  assert.deepEqual(before, [["how", "how", false], ["sell", "item", false], ["sales", "item", false]], "how (Settings' switch opens it) and the two new rows, shut, in one card; no fold by hand");
++  // uk-k3 (p6-tax-lots-redesign): two more rows, "If you need cash" and "The 30-day rule", shut like the others
++  assert.deepEqual(before, [["how", "how", false], ["sell", "item", false], ["sales", "item", false], ["cash", "item", false], ["wash", "item", false]], "how (Settings' switch opens it) and the two new rows, shut, in one card; no fold by hand");
+   assert.ok(root.all().filter((e) => e.tagName === "DETAILS").every((e) => e.dataset.part || String(e.className).includes("form-more")), "every other fold is a form's own line");
+   assert.equal(root.all().find((e) => e.dataset.part === "how").querySelector(".fold-title").textContent, "How this is worked out");
+   // the note's button opens BND's "+ Add a lot" (a redraw of the page's own, no save)
+@@ -418,7 +419,8 @@ test("S11: Compare ways to sell part of a fund: Work it out saves the question,
+   const P = await page(investmentsPlan());
+   // two ways until purchases are checked (critic P1: "3 ways" promised a third answer that was only an instruction); its own
+   // name, apart from the card "If you need cash, sell these first"
+-  assert.deepEqual(P.states(), [["how", false, ""], ["sell", false, "2 ways"], ["sales", false, "2 in 2026"]]);
++  // uk-k3: the two new rows (the order to sell in for cash, the 30-day rule) follow, shut
++  assert.deepEqual(P.states(), [["how", false, ""], ["sell", false, "2 ways"], ["sales", false, "2 in 2026"], ["cash", false, "what to sell first"], ["wash", false, "don't rebuy the fund"]]);
+   assert.equal(P.textOf(P.part("sell").querySelector(".fold-title")), "Compare ways to sell part of a fund");
+   const sell = P.open("sell");
+   const t = P.textOf(sell);
+@@ -441,7 +443,7 @@ test("S11: Compare ways to sell part of a fund: Work it out saves the question,
+   form3.dispatch("submit");
+   assert.equal(P.saved.length, 1);
+   assert.deepEqual(P.plan.whatIfs.taxLots, { holdingId: "h1", by: "shares", amount: 100, picked: [] });
+-  assert.deepEqual(P.states(), [["how", false, ""], ["sell", true, "set by you · 2 ways"], ["sales", false, "2 in 2026"]], "the saved part stays open, the others as they were");
++  assert.deepEqual(P.states().slice(0, 3), [["how", false, ""], ["sell", true, "set by you · 2 ways"], ["sales", false, "2 in 2026"]], "the saved part stays open, the others as they were");
+   const notice = P.part("sell").all().find((e) => String(e.className).includes("notice"));
+   assert.match(P.textOf(notice), /^Worked out for 100 shares of VTI\. Selling the shares that cost the most first costs least: about \$1,950 less federal tax than the oldest first\.$/);
+   assert.match(P.textOf(P.part("sell")), /Oldest first \$1,500 of tax A gain of \$10,000, all long-term, from one purchase\. Highest cost first saves \$450 of tax A loss of \$3,000, all short-term, from one purchase\./);
+@@ -480,12 +482,12 @@ test("Compare ways to sell part of a fund: only offered when a fund has two or m
+   one.holdings[0].shares = 100; one.holdings[0].costBasis = 4000; delete one.holdings[0].lots;
+   assert.equal(S.hasChoice(S.sellable(one, { today: T4 }).eligible[0]), false);
+   const P = await page(one);
+-  assert.deepEqual(P.states().map((x) => x[0]), ["how", "sales"]);
++  assert.deepEqual(P.states().map((x) => x[0]), ["how", "sales", "cash"]);   // uk-k3: "If you need cash" (ZZONE is a gain)
+   assert.ok(!/Compare ways to sell/.test(P.text()));
+   assert.match(P.text(), /Add the lots for ZZONE/);
+   // a typed lot for part of the shares: two purchases (the lot and the shares in no lot), so the row is there
+   one.holdings[0].lots = [{ id: "z1", date: "2025-01-02", shares: 40, cost: 2400 }];
+-  assert.deepEqual((await page(one)).states().map((x) => x[0]), ["how", "sell", "sales"]);
++  assert.deepEqual((await page(one)).states().map((x) => x[0]).filter((k) => !["cash", "wash"].includes(k)), ["how", "sell", "sales"]);   // uk-k3: the new rows "If you need cash" and "The 30-day rule" beside
+   // a fund of one purchase listed first: the question starts on the fund that has a choice
+   const two = household({ status: "single", today: T4, interest: 60000, holdings: [{ symbol: "ZZBND", price: 40, lots: [{ date: "2023-01-10", shares: 300, cost: 13000 }] },
+     { symbol: "ZZTOT", price: 60, lots: [{ date: "2022-03-14", shares: 400, cost: 20000 }, { date: "2026-06-01", shares: 100, cost: 7000 }] }] });
+@@ -495,7 +497,7 @@ test("Compare ways to sell part of a fund: only offered when a fund has two or m
+   assert.deepEqual(S.sellable(zero, { today: T4 }).eligible, []);
+   const r = S.sellOrders(zero, { today: T4, ask: { holdingId: "h0", by: "dollars", amount: 500 } });
+   assert.equal(r.ask, null); assert.equal(r.holding, null); assert.equal(S.leastSentence(r), "");
+-  assert.deepEqual((await page(zero)).states().map((x) => x[0]), ["how", "sales"]);
++  assert.deepEqual((await page(zero)).states().map((x) => x[0]).filter((k) => !["cash", "wash"].includes(k)), ["how", "sales"]);   // uk-k3: the new rows "If you need cash" and "The 30-day rule" beside
+ });
+ 
+ test("Sales for your tax return: the list, the CSV's green line and the printout; with no sale, how to add one", async () => {
+diff --git a/modules/investments/tax-lots/view.js b/modules/investments/tax-lots/view.js
+index d053e59..99d8931 100644
+--- a/modules/investments/tax-lots/view.js
++++ b/modules/investments/tax-lots/view.js
+@@ -1,12 +1,12 @@
+-// modules/investments/tax-lots/view.js -- DOM only. Losses worth harvesting first, the order to
+-// sell in, then one quiet card of optional parts (drawn by core/ui/more.js; docs/OPTIONAL.md): "How this is worked out"
+-// (how short- and long-term losses are counted; Settings' "Show how answers are worked out" opens it), "Compare ways to
+-// sell part of a fund" (which shares to sell first: two ways, and the purchases you pick once checked; only when a fund has
+-// two or more purchases) and "Sales for your tax return" (the year's sales, their totals, a CSV and a printout for a tax
+-// preparer; when the year has a coin sale, the way to Crypto's file for tax software); then each holding's lots, each card
+-// with its own folded "+ Add a lot".
++// modules/investments/tax-lots/view.js -- DOM only. The answer first (compute.js headline: a title, one sentence, one filled
++// button chosen by what is missing), then the one list of purchases worth selling at a loss with the 30-day rule in one line under
++// it, then one quiet card of optional parts (drawn by core/ui/more.js; docs/OPTIONAL.md): "How this is worked out", "Compare ways
++// to sell part of a fund" (only when a fund has two or more purchases), "Sales for your tax return" (the year's sales, a CSV and a
++// printout for a tax preparer), "If you need cash" (the order to sell in, without the rows the losses list shows) and "The 30-day
++// rule" (in full); then each taxable holding's lots, each card with its own folded "+ Add a lot"; holdings in retirement accounts
++// are one quiet group at the foot (usability review 2026-11-26, p6-tax-lots-redesign).
+ import { firstStep } from "../holdings/first.js";
+-import { compute, costAfterLot, shareText } from "./compute.js";
++import { compute, costAfterLot, shareText, sharesText, heldWords, headline, pageState, needLots, cashRows, washTripped, SHELTERED, WASH_SHORT, WASH_FULL } from "./compute.js";
+ import { salesOf } from "../../taxes/federal/compute.js";
+ import { sellOrders, sellable, hasChoice, yearSales, salesYear, salesCsv, leastSentence, orderValue, orderLine, washLine, salesSentence, saleLine, ORDER_TITLES, COIN_TXF, hasCoinSale } from "./sell.js";
+ import { part, parts } from "../../../core/ui/more.js";
+@@ -81,20 +81,25 @@ export function render(root, ctx) {
+     host.replaceChildren(wrap);
+     if (typeof window !== "undefined" && typeof window.print === "function") printSheet(title, sheet);
+   };
++  const head = headline(d, money);
+   if (!d.ready) {
+-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Tax lots and harvesting"), ui.h("p", { class: "lede" }, "Every purchase is a lot with its own cost and date. Selling the right lot turns a taxable sale into a small gain or a useful loss."), ...firstStep(ui, plan)));
++    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, head.title), ui.h("p", { class: "lede" }, head.lede), ...firstStep(ui, plan)));
+     // sales typed on Capital gains still make the list for the tax return (no holdings needed)
+     if (salesN) root.append(parts(ctx, salesPart()));
+     return;
+   }
+-  // the first screen says the one thing in plain words; how short- and long-term losses are counted goes in a fold (the parts card)
++  // the first screen: the answer, one sentence, one filled button chosen by what is missing (p6-tax-lots-redesign); how short- and
++  // long-term losses are counted goes in "How this is worked out"
+   const detail = d.harvest.length ? `${money(d.harvestTotal)} of losses (${money(d.shortLosses)} on purchases held a year or less, ${money(d.longLosses)} on longer ones)${d.disallowedTotal > 0.5 ? `, of which ${money(d.disallowedTotal)} does not count because of a recent purchase (below)` : ""}. Losses first cancel this year's gains, then up to ${money(d.capLimit)} of other income${d.returns > 1 ? ` on each of your returns (${money(d.capLimit * d.returns)} between you; a loss in one spouse's account only uses that spouse's ${money(d.capLimit)})` : d.capLimit === 1500 ? " (married filing separately)" : ""}.${d.carryAdded.total > 0.5 ? ` The other ${money(d.carryAdded.total)} carries to next year, where it can cancel future gains.` : ""}` : "";
+-  root.append(ui.h("section", { class: "card accent hero" },
+-    ui.h("h1", {}, d.harvest.length ? (d.taxSavedTotal >= 1 ? `Selling at a loss could cut your tax by about ${money(d.taxSavedTotal)}` : `${money(d.harvestTotal)} of losses you could use`) : d.taxableCount ? "No losses to use right now" : "Tax lots"),
+-    ui.h("p", { class: "lede" }, d.harvest.length
+-      ? `${d.harvest.length === 1 ? "One purchase" : `${d.harvest.length} purchases`} in your taxable accounts ${d.harvest.length === 1 ? "is" : "are"} worth less than you paid. Selling ${d.harvest.length === 1 ? "it" : "them"} counts ${money(d.harvestTotal)} of losses${d.carryAdded.total > 0.5 ? `: about ${money(Math.max(0, d.harvestTotal - d.carryAdded.total))} against this year's tax and the other ${money(d.carryAdded.total)} against later years` : " against this year's tax"} (this is called tax-loss harvesting). Buy something similar the same day and your mix stays the same.`
+-      : d.taxableCount ? "Every purchase in a taxable account is worth more than you paid. Come back after a fall: that is when selling at a loss cuts your tax." : "All your holdings are in retirement accounts, where lots do not matter for tax: sales there are never taxed on their own."),
+-  ));
++  const state = pageState(d);
++  const need = needLots(d)[0] ?? null;
++  const cash = cashRows(d);
++  const openPart = (id) => { const el = root.querySelector?.(`details[data-part="${id}"]`); if (!el) return; el.open = true; el.scrollIntoView?.({ block: "start" }); };
++  const act = need ? ui.button(`Add the lots for ${need.symbol}`, () => { openFor = need.id; redraw(); const c = root.querySelector(`[data-holding="${need.id}"]`); c?.scrollIntoView({ block: "start" }); c?.querySelector("input")?.focus({ preventScroll: true }); })
++    : state === "losses" ? ui.button("See which to sell", () => root.querySelector?.("[data-harvest]")?.scrollIntoView?.({ block: "start" }))
++    : state === "sheltered" ? ui.h("a", { class: "btn", href: "#/investments/holdings" }, "See your holdings ›")
++    : cash.length ? ui.button("What to sell first for cash", () => openPart("cash")) : null;
++  root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, head.title), ui.h("p", { class: "lede" }, head.lede), act ? ui.row(act) : null));
+   const out = ui.h("div");
+   // a removal carries its Undo and stays until the next change (ue-e1); other lines go after a few seconds
+   // a lot just removed (or put back) has its line where its row stood, in its fund's card (e1-P6); with no such card, here
+@@ -105,29 +110,25 @@ export function render(root, ctx) {
+     else { const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said); out.append(n); if (!said.notice) setTimeout(() => n.remove(), 4000); }
+   }
+   root.append(out);
+-  // the note that asks for lots carries a button to the first taxable fund with shares in no lot, its form open
+-  const needLots = d.holdings.find((x) => x.bucket === "taxable" && x.unassignedShares > 1e-6);
+-  for (const n of d.notes) {
+-    root.append(ui.notice("info", n));
+-    if (needLots && /not split into lots/.test(n)) root.append(ui.row(ui.button(`Add the lots for ${needLots.symbol}`, () => { openFor = needLots.id; redraw(); const c = root.querySelector(`[data-holding="${needLots.id}"]`); c?.scrollIntoView({ block: "start" }); c?.querySelector("input")?.focus({ preventScroll: true }); })));
++  // compute's notes: the one on shares not split into purchases is said where it matters (the hero's button, the fund's card)
++  // and the 30-day rule under the losses and in its own part; any other (a sale today falls in another year) stays a notice
++  for (const n of d.notes) if (!/not split into lots|wash-sale rule/.test(n)) root.append(ui.notice("info", n));
++  const signedLot = (n) => (Math.abs(n) < 0.5 ? "no gain" : signed(n));
++  if (d.harvest.length) {
++    const tripped = washTripped(d);
++    root.append(ui.h("section", { class: "card", dataset: { harvest: "" } }, ui.h("h2", {}, "Worth selling at a loss"),
++      ui.h("ul", { class: "records" }, d.harvest.map((x) => ui.h("li", {},
++        ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `${x.symbol} · ${sharesText(x.lot.shares)}`), ui.h("span", { class: "rec-value" }, `−${money(x.loss)}`)),
++        ui.h("div", { class: "rec-sub" }, `${x.account} · ${x.lot.assigned ? (x.lot.date ? `bought ${fmt.date(x.lot.date)}` : "no date") : "purchases not typed"} · paid ${money(x.lot.costPerShare)} a share · ${heldWords(x.lot).replace(/^no date, /, "")}`),
++        ...x.washedBy.map((m) => ui.h("div", { class: "rec-sub", style: { color: "var(--warn)" } }, m.bucket === "taxable"
++          ? `You bought ${shareText(m.shares)} more ${Number(m.shares) === 1 ? "share" : "shares"} of ${m.symbol} on ${fmt.date(m.date)} in ${m.account}, within 30 days: ${money(m.disallowed)} of this loss does not count now; it is added to what you paid for those shares.`
++          : `You bought ${shareText(m.shares)} more ${Number(m.shares) === 1 ? "share" : "shares"} of ${m.symbol} on ${fmt.date(m.date)} in ${m.account}, a retirement account, within 30 days: ${money(m.disallowed)} of this loss is lost for good.`))))),
++      // the 30-day rule in one line where a sale is suggested; amber only when a purchase in the plan trips it (in full: its part)
++      tripped ? ui.notice("warn", WASH_SHORT) : ui.h("p", { class: "muted small" }, WASH_SHORT)));
+   }
+-  if (d.harvest.length) root.append(ui.card("Worth selling at a loss",
+-    ui.h("ul", { class: "records" }, d.harvest.map((x) => ui.h("li", {},
+-      ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `${x.symbol} · ${shareText(x.lot.shares)} shares`, ui.h("span", { class: x.lot.term === "short" ? "pill warn" : "pill" }, x.lot.term)), ui.h("span", { class: "rec-value" }, `−${money(x.loss)}`)),
+-      ui.h("div", { class: "rec-sub" }, `${x.account} · ${x.lot.date ? `bought ${fmt.date(x.lot.date)}` : "date unknown"} at ${money(x.lot.costPerShare)} a share`),
+-      ...x.washedBy.map((m) => ui.h("div", { class: "rec-sub" }, m.bucket === "taxable"
+-        ? `You bought ${shareText(m.shares)} more ${m.symbol} on ${fmt.date(m.date)} in ${m.account}, within 30 days: ${money(m.disallowed)} of this loss does not count now; it is added to that purchase's cost.`
+-        : `You bought ${shareText(m.shares)} more ${m.symbol} on ${fmt.date(m.date)} in ${m.account}, a retirement account, within 30 days: ${money(m.disallowed)} of this loss is lost for good.`))))),
+-  ));
+-  if (d.sellFirst.length) root.append(ui.card("If you need cash, sell these first",
+-    ui.h("p", { class: "muted small" }, "The smallest gain per share first. Tell the broker which purchase you sell, or the oldest shares count as sold first."),
+-    ui.h("ul", { class: "records" }, d.sellFirst.map((x) => ui.h("li", {},
+-      ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `${x.symbol} · ${shareText(x.lot.shares)} shares`, ui.h("span", { class: "pill" }, x.lot.term)), ui.h("span", { class: "rec-value" }, signed(x.lot.gain))),
+-      ui.h("div", { class: "rec-sub" }, `${x.account} · ${x.lot.date ? `bought ${fmt.date(x.lot.date)}` : "date unknown"} at ${money(x.lot.costPerShare)} a share${x.lot.term === "short" && x.lot.daysToLong > 0 && x.lot.gain > 0 ? ` · long-term in ${x.lot.daysToLong} ${x.lot.daysToLong === 1 ? "day" : "days"}` : ""}`)))),
+-  ));
+   // the optional parts, as rows of one card: how the losses are counted, the ways to sell part of a fund, the year's sales
+   const howPart = { id: "how", kind: "how", body: [
+-    detail ? ui.h("p", { class: "muted small" }, `In all: ${detail}`) : null,
++    detail ? ui.h("p", { class: "muted small" }, `In all: ${detail} Selling at a loss to cut your tax is called tax-loss harvesting.`) : null,
+     ui.h("p", { class: "muted small" }, `Each purchase is a lot with its own cost and date. A lot held a year or less is short-term, longer is long-term; a loss cancels gains of its own kind first, then the other kind. ${d.payIs === "business" ? `The next dollar your business makes is taxed at ${fmt.pct(d.payRate, 0)} (income and self-employment tax)` : `Your next dollar of pay is taxed at ${fmt.pct(d.payRate, 0)}`}, a short-term gain at ${fmt.pct(d.shortRate, 0)} and a long-term gain at ${fmt.pct(d.gainsRate, 0)}. Lots without a date count as long-term.`)] };
+   const funds = sellable(plan, { today }).eligible;
+   const savedFund = plan.whatIfs?.taxLots ? funds.find((x) => x.id === plan.whatIfs.taxLots.holdingId) ?? null : null;
+@@ -193,14 +194,27 @@ export function render(root, ctx) {
+   // only when a fund has two or more purchases: with one, every way sells the same shares (the note above has "Add the lots")
+   const sellPart = funds.some(hasChoice) ? { id: "sell", kind: "item", title: "Compare ways to sell part of a fund", says: `${ways} ways`, set: saved ? true : 0, open: sellJust ? true : undefined, lazy: true, holds: ["amount"], body: sellBody } : null;
+   const salesOn = salesN > 0 || d.taxableCount > 0;
+-  root.append(parts(ctx, howPart, sellPart, salesOn && salesPart()));
++  // the order to sell in for cash, one tap away, without the purchases the losses list already shows (cashRows keeps every other row)
++  const cashPart = cash.length ? { id: "cash", kind: "item", title: "If you need cash", says: "what to sell first", lazy: true, body: () => [
++    ui.h("p", { class: "muted small" }, `${d.harvest.length ? "Sell the purchases worth selling at a loss first; then these, " : "Sell these first, "}the smallest gain per share first. Tell the broker which purchase you sell, or the oldest shares count as sold first.`),
++    ui.h("ul", { class: "records" }, cash.map((x) => ui.h("li", {},
++      ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `${x.symbol} · ${sharesText(x.lot.shares)}`), ui.h("span", { class: "rec-value" }, signedLot(x.lot.gain))),
++      ui.h("div", { class: "rec-sub" }, `${x.account} · ${x.lot.assigned ? (x.lot.date ? `bought ${fmt.date(x.lot.date)}` : "no date") : "purchases not typed"} · paid ${money(x.lot.costPerShare)} a share · ${heldWords(x.lot).replace(/^no date, /, "")}${x.lot.term === "short" && x.lot.daysToLong > 0 && x.lot.gain > 0 ? ` (over a year in ${x.lot.daysToLong} ${x.lot.daysToLong === 1 ? "day" : "days"})` : ""}`)))),
++  ] } : null;
++  // the 30-day rule in full (the line under the losses says it short); plain words, never a notice inside a shut part
++  const washPart = d.harvest.length ? { id: "wash", kind: "item", title: "The 30-day rule", says: "don't rebuy the fund", body: () => WASH_FULL.map((t) => ui.h("p", { class: "muted small" }, t)) } : null;
++  root.append(parts(ctx, howPart, sellPart, salesOn && salesPart(), cashPart, washPart));
+   sellJust = false;
+   // lots per holding; each card ends with "+ Add a lot" for that fund (one form at the foot of the page put the second lot
+   // on the first fund in its list, 3.6 screens away)
+   if (openFor && !d.holdings.some((x) => x.id === openFor)) openFor = null;
+   const lotLine = (l) => `${shareText(l.shares)} shares, ${l.date ? `bought ${fmt.date(l.date)}` : "no date"}`;
+   let lotRow = null;
+-  for (const x of d.holdings) {
++  // lots are typed only where they matter for tax: a holding in a retirement account (401(k), IRA, Roth, HSA, 529) has no card
++  // unless a lot was typed for it (so it can still be removed); the rest are one quiet group at the foot
++  const quiet = d.holdings.filter((x) => SHELTERED.includes(x.bucket) && !x.lots.some((l) => l.assigned));
++  const cards = d.holdings.filter((x) => !quiet.includes(x));
++  for (const x of cards) {
+     const inLots = x.lots.filter((l) => l.assigned).reduce((t, l) => t + l.shares, 0);
+     const room = Math.max(0, x.shares - inLots);
+     const host = ui.h("div", { style: { marginTop: "8px" } });
+@@ -243,8 +257,8 @@ export function render(root, ctx) {
+     drawAdd();
+     const items = x.lots.map((l, lotAt) => {
+       const li = ui.h("li", {},
+-        ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, l.assigned ? `${shareText(l.shares)} shares, ${l.date ? fmt.date(l.date) : "no date"}` : `${shareText(l.shares)} shares not in a lot`, ui.h("span", { class: "pill" }, l.term)), ui.h("span", { class: "rec-value", style: l.gain < 0 ? { color: "var(--bad)" } : null }, signed(l.gain))),
+-        ui.h("div", { class: "rec-sub" }, `cost ${money(l.cost)} (${money(l.costPerShare)} a share) · worth ${money(l.value)}`),
++        ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, l.assigned ? `${sharesText(l.shares)}, ${l.date ? `bought ${fmt.date(l.date)}` : "no date"}` : `${sharesText(l.shares)}, purchases not typed`), ui.h("span", { class: "rec-value", style: l.gain < -0.5 ? { color: "var(--bad)" } : null }, signedLot(l.gain))),
++        ui.h("div", { class: "rec-sub" }, `paid ${money(l.cost)} (${money(l.costPerShare)} a share) · worth ${money(l.value)} · ${heldWords(l).replace(/^no date, /, "")}`),
+         l.assigned ? ui.h("div", { class: "rec-foot" }, ui.button("Remove this lot", () => {
+           // at once, with an Undo (p6-native-confirm): the green line says what stays, and Undo brings the lot and the total back
+           // a lot that changed "What you paid in all" when it was added puts the old total back (if nothing changed it since)
+@@ -258,9 +272,19 @@ export function render(root, ctx) {
+       return li;
+     });
+     root.append(ui.h("section", { class: "card", "data-holding": x.id }, ui.h("h2", {}, `${x.symbol} · ${x.account}`),
+-      ui.h("p", { class: "muted small" }, `${x.name ? `${x.name} · ` : ""}${x.priced ? `${money(x.price)} a share` : "no price on file"}${x.bucket !== "taxable" ? " · retirement account: sales here are not taxed, but buying a fund here within 30 days of selling it at a loss elsewhere cancels that loss" : ""}`),
++      ui.h("p", { class: "muted small" }, `${x.name ? `${x.name} · ` : ""}${x.priced ? `${money(x.price)} a share` : "no price on file"}${SHELTERED.includes(x.bucket) ? " · no tax on selling in this account" : ""}`),
++      // the word at its first use: each purchase is a lot (the first card only)
++      x === cards[0] ? ui.h("p", { class: "muted small" }, "Each purchase is a lot: when you bought, the shares and what you paid. Type them from your broker's site to see each one's gain or loss.") : null,
+       ui.h("ul", { class: "records" }, rowLine?.at.card === x.id ? (placed = true, ui.atRow(items, rowLine.n, rowLine.at.index)) : items), host));
+   }
++  if (quiet.length) {
++    // one line per account: "Sam's 401(k): FXAIX, VFFVX"
++    const byAcct = new Map();
++    for (const x of quiet) byAcct.set(x.account, [...(byAcct.get(x.account) ?? []), x.symbol]);
++    root.append(ui.h("section", { class: "card", dataset: { sheltered: "" } }, ui.h("h2", {}, "Accounts with no tax on selling"),
++      ui.h("p", { class: "muted small" }, "Selling inside these accounts is not taxed, so their purchases need no lots."),
++      ...[...byAcct].map(([a, syms]) => ui.h("p", { class: "small" }, `${a}: ${syms.join(", ")}`))));
++  }
+   if (rowLine && !placed) out.append(rowLine.n);
+   if (lotRow) { const r = lotRow.getBoundingClientRect(); if (r.top < 70 || r.bottom > window.innerHeight) lotRow.scrollIntoView({ block: "center" }); }
+   showLot = null;
+diff --git a/tests/uk-k3-tax-lots.test.mjs b/tests/uk-k3-tax-lots.test.mjs
+new file mode 100644
+index 0000000..05aa1db
+--- /dev/null
++++ b/tests/uk-k3-tax-lots.test.mjs
+@@ -0,0 +1,146 @@
++// tests/uk-k3-tax-lots.test.mjs -- usability batch uk, track k3 (2026-11-26 review: p6-tax-lots-redesign, p6-hero-walls,
++// p6-jargon): Tax lots leads with the answer, one sentence and one filled button in every state; one list of losses first,
++// the order to sell in for cash and the 30-day rule one tap away; retirement holdings one quiet group. Invented households only.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { investmentsPlan } from "../qa/fixtures/investments-plan.mjs";
++import { migrate, emptyPlan } from "../core/schema/migrate.js";
++import { compute, sharesText, heldWords, needLots, pageState, cashRows, washTripped, headline, SHELTERED, WASH_SHORT, WASH_FULL } from "../modules/investments/tax-lots/compute.js";
++import { FakeElement, textOf } from "../qa/fixtures/fake-dom.mjs";
++import * as ui from "../core/ui/dom.js";
++import * as fmt from "../core/format.js";
++import { render } from "../modules/investments/tax-lots/view.js";
++
++const T = "2026-09-16";
++const money = (n) => `$${Math.round(Math.abs(n)).toLocaleString("en-US")}`;
++FakeElement.prototype.getBoundingClientRect ??= () => ({ top: 100, bottom: 140 });
++const words = (s) => s.trim().split(/\s+/).length;
++
++/** The investments couple, changed by `fn`. */
++const plan = (fn = () => {}) => { const p = investmentsPlan(); fn(p); return migrate(p); };
++const H = (p, id) => p.holdings.find((h) => h.id === id);
++const gainsOnly = (p) => { H(p, "h2").price = 90; H(p, "h1").lots[1].cost = 25000; H(p, "h1").costBasis = 63000; };
++const untyped = (p) => { gainsOnly(p); H(p, "h1").lots = []; };
++const sheltered = (p) => { p.holdings = p.holdings.filter((h) => !["h1", "h2", "h3"].includes(h.id)); };
++
++function draw(p) {
++  const P = { plan: p, saved: [] };
++  P.draw = () => { P.root = new FakeElement("main"); render(P.root, { ui, fmt: { ...fmt, today: () => T }, plan: P.plan, route: { group: "investments", id: "tax-lots", rest: [], query: {} }, module: { group: "investments", id: "tax-lots" },
++    store: { get: () => P.plan, update: (fn) => { const d = structuredClone(P.plan); fn(d); P.saved.push(d); P.plan = d; P.draw(); } }, redraw: P.draw }); return P; };
++  P.draw();
++  P.hero = () => P.root.all().find((e) => String(e.className).includes("hero"));
++  P.filled = () => P.root.all().filter((e) => (e.tagName === "BUTTON" || e.tagName === "A") && /(^|\s)btn(\s|$)/.test(String(e.className)) && !/secondary/.test(String(e.className)) && !e.closest("details") || (e.tagName === "BUTTON" && !/secondary|link/.test(String(e.className)) && !e.closest("details") && !e.closest("form"))).map((e) => textOf(e));
++  return P;
++}
++
++test("the small helpers: a share and shares, how long held in words, the accounts that need no lots", () => {
++  assert.equal(sharesText(1), "1 share"); assert.equal(sharesText(700), "700 shares"); assert.equal(sharesText(0.5), "0.5 shares"); assert.equal(sharesText(12900), "12,900 shares");
++  assert.equal(heldWords({ term: "short", date: "2026-05-02" }), "held a year or less");
++  assert.equal(heldWords({ term: "long", date: "2021-03-10" }), "held over a year");
++  assert.equal(heldWords({ term: "long", date: null }), "no date, counted as held over a year");
++  assert.equal(heldWords(null), "");
++  assert.deepEqual([...SHELTERED], ["deferred", "free"]);
++  assert.ok(words(WASH_SHORT) <= 25); assert.equal(WASH_FULL.length, 3);
++});
++
++test("every first view: the answer, about 25 words and one filled button (losses, none, only gains, no lots typed, no taxable account, nothing invested)", () => {
++  const cases = [
++    ["losses", plan(), "Selling at a loss could cut your tax by about", "Add the lots for BND"],
++    ["losses", plan((p) => { H(p, "h2").lots = [{ id: "b1", date: "2023-01-10", shares: 700, cost: 56000 }]; H(p, "h3").lots = [{ id: "s1", date: "2024-01-10", shares: 12900, cost: 12900 }]; }), "Selling at a loss could cut your tax by about", "See which to sell"],
++    ["gains", plan(gainsOnly), "No losses to use right now", "Add the lots for BND"],
++    ["gains", plan((p) => { gainsOnly(p); H(p, "h2").lots = [{ id: "b1", date: "2023-01-10", shares: 700, cost: 56000 }]; H(p, "h3").lots = [{ id: "s1", date: "2024-01-10", shares: 12900, cost: 12900 }]; }), "No losses to use right now", "What to sell first for cash"],
++    ["untyped", plan(untyped), "No losses to use right now", "Add the lots for VTI"],
++    ["sheltered", plan(sheltered), "No tax on selling your funds", "See your holdings ›"],
++    ["empty", migrate(emptyPlan()), "Tax lots and harvesting", "Add an investment account ›"],
++  ];
++  for (const [state, p, title, button] of cases) {
++    const d = compute(p, { today: T });
++    assert.equal(pageState(d), state, title);
++    const h = headline(d, money);
++    assert.ok(h.title.startsWith(title), `${state}: ${h.title}`);
++    assert.ok(words(h.lede) <= 32, `${state}: ${words(h.lede)} words: ${h.lede}`);
++    assert.doesNotMatch(h.lede, /harvesting|cost basis|wash-sale|realize/i, state);
++    const P = draw(p);
++    const hero = P.hero();
++    assert.match(textOf(hero), new RegExp(title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
++    const filled = hero.all().filter((e) => (e.tagName === "BUTTON" && !/secondary/.test(String(e.className))) || (e.tagName === "A" && /(^|\s)btn(\s|$)/.test(String(e.className))));
++    assert.deepEqual(filled.map((e) => textOf(e)), [button], state);
++    // no other filled button outside a shut part or a form
++    const others = P.root.all().filter((e) => e.tagName === "BUTTON" && !/secondary|link|undo/i.test(String(e.className)) && !e.closest("details") && !e.closest("form") && !hero.all().includes(e));
++    assert.deepEqual(others.map((e) => textOf(e)), [], state);
++  }
++});
++
++test("one list first: the losses, held in words, no 'long' or 'short' pill; the cash order one tap away repeats no row and drops none", () => {
++  const p = plan();
++  const d = compute(p, { today: T });
++  const cash = cashRows(d);
++  // every row of the order to sell in is either in the losses list or in cashRows, never both
++  const harvested = new Set(d.harvest.map((x) => x.lot));
++  for (const x of d.sellFirst) assert.ok(harvested.has(x.lot) !== cash.includes(x), x.symbol);
++  assert.deepEqual(cash.map((x) => [x.symbol, x.lot.shares]), [["SPAXX", 12900], ["VTI", 200]]);
++  // a loss of $1 or less is no harvest candidate: it stays in the cash order
++  const tiny = compute(plan((p2) => { H(p2, "h3").costBasis = 12900.8; }), { today: T });
++  assert.ok(cashRows(tiny).some((x) => x.symbol === "SPAXX"));
++  assert.ok(!tiny.harvest.some((x) => x.symbol === "SPAXX"));
++  const P = draw(p);
++  const t = textOf(P.root);
++  assert.equal((t.match(/Worth selling at a loss/g) ?? []).length, 1);
++  assert.match(t, /VTI · 100 shares −\$3,000 Brokerage · bought 5\/2\/2026 · paid \$320 a share · held a year or less/);
++  assert.match(t, /BND · 700 shares −\$4,900 Brokerage · purchases not typed · paid \$80 a share · counted as held over a year/);
++  assert.ok(!P.root.all().some((e) => String(e.className).includes("pill")), "no pill");
++  assert.doesNotMatch(t, /sell these first|this is called tax-loss harvesting\)|not split into lots/);
++  // the cash part: shut, its rows only the ones not above; opening it writes nothing
++  const part = P.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "cash");
++  assert.equal(part.hasAttribute("open"), false);
++  part.open = true; part.setAttribute?.("open", ""); part.dispatch("toggle");
++  const body = textOf(part);
++  assert.match(body, /SPAXX · 12,900 shares no gain/); assert.match(body, /VTI · 200 shares \+\$20,000/);
++  assert.doesNotMatch(body, /BND|100 shares/);
++  assert.equal(P.saved.length, 0, "opening a part changes nothing in the plan");
++});
++
++test("the 30-day rule: one line under the losses, in full one tap away, amber only when a purchase in the plan trips it", () => {
++  const P = draw(plan());
++  const harvest = P.root.all().find((e) => e.dataset?.harvest !== undefined);
++  assert.ok(textOf(harvest).includes(WASH_SHORT));
++  assert.ok(!harvest.all().some((e) => String(e.className).includes("notice")), "quiet when nothing trips it");
++  const wash = P.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "wash");
++  assert.equal(textOf(wash.querySelector(".fold-title")), "The 30-day rule");
++  assert.ok(!wash.all().some((e) => String(e.className).includes("notice")), "no notice inside a shut part");
++  assert.match(textOf(wash), /This is called the wash-sale rule\./);
++  // a purchase of VTI 10 days ago in the IRA: the rule trips, the line turns amber
++  const p = plan((q) => { q.holdings.push({ id: "h9", accountId: "ira", symbol: "VTI", name: "", shares: 20, price: 290, priceAsOf: T, costBasis: 5800, assetClass: "", expenseRatio: null, yield: null, lots: [{ id: "x9", date: "2026-09-06", shares: 20, cost: 5800 }] }); });
++  assert.equal(washTripped(compute(p, { today: T })), true);
++  const Q = draw(p);
++  const h2 = Q.root.all().find((e) => e.dataset?.harvest !== undefined);
++  const n = h2.all().find((e) => String(e.className).includes("notice"));
++  assert.ok(n && String(n.className).includes("warn")); assert.equal(textOf(n), WASH_SHORT);
++  assert.match(textOf(h2), /You bought 20 more shares of VTI on .* a retirement account, within 30 days/);
++  // with no loss, no rule and no line
++  const G = draw(plan(gainsOnly));
++  assert.ok(!G.root.all().some((e) => e.tagName === "DETAILS" && e.dataset.part === "wash"));
++  assert.doesNotMatch(textOf(G.root), /30 days/);
++});
++
++test("lots are typed only where they matter: taxable cards keep + Add a lot, retirement holdings are one quiet group; parts stay five at most", () => {
++  const P = draw(plan());
++  const cards = P.root.all().filter((e) => e.getAttribute?.("data-holding")).map((e) => e.getAttribute("data-holding"));
++  assert.deepEqual(cards, ["h1", "h2", "h3"]);
++  const group = P.root.all().find((e) => e.dataset?.sheltered !== undefined);
++  assert.match(textOf(group), /^Accounts with no tax on selling Selling inside these accounts is not taxed, so their purchases need no lots\. Sam's 401\(k\): FXAIX, VFFVX Lee's IRA: VTIAX, VNQ Sam's Roth: ACME$/);
++  assert.ok(!group.all().some((e) => e.tagName === "BUTTON"));
++  assert.equal(P.root.all().filter((e) => e.tagName === "BUTTON" && textOf(e) === "+ Add a lot").length, 3);
++  // the word at its first use, and what you paid in place of "cost"
++  assert.match(textOf(P.root), /Each purchase is a lot: when you bought, the shares and what you paid\./);
++  assert.match(textOf(P.root), /200 shares, bought 3\/10\/2021 \+\$20,000 paid \$38,000 \(\$190 a share\) · worth \$58,000 · held over a year/);
++  // a retirement holding with a lot typed keeps its card, so the lot can still be removed
++  const R = draw(plan((p) => { H(p, "h4").lots = [{ id: "r1", date: "2020-01-02", shares: 1, cost: 100 }]; }));
++  assert.ok(R.root.all().some((e) => e.getAttribute?.("data-holding") === "h4"));
++  assert.doesNotMatch(textOf(R.root.all().find((e) => e.dataset?.sheltered !== undefined)), /FXAIX/);
++  // a single lot of one share reads right
++  const S = draw(plan((p) => { H(p, "h1").shares = 201; H(p, "h1").lots = [{ id: "l1", date: "2021-03-10", shares: 200, cost: 38000 }, { id: "l2", date: "2026-05-02", shares: 1, cost: 320 }]; }));
++  assert.match(textOf(S.root), /1 share, bought 5\/2\/2026/);
++  // at most five parts, in one card
++  assert.ok(P.root.all().filter((e) => e.tagName === "DETAILS" && e.dataset.part).length <= 5);
++});
+diff --git a/tests/uk-k3-words-back.mjs b/tests/uk-k3-words-back.mjs
+new file mode 100644
+index 0000000..b5dcea8
+--- /dev/null
++++ b/tests/uk-k3-words-back.mjs
+@@ -0,0 +1,279 @@
++// tests/uk-k3-words-back.mjs -- the Tax lots page that usability track uk/k3 (2026-11-26 review: p6-tax-lots-redesign) laid out
++// again on purpose, drawn as it was, for the one older invariance test that digests the whole page's text
++// (modules/investments/crypto/module.test.mjs, "the file for tax software changes no figure ..."). k3 moved words and sections, not
++// figures: the losses list first, the order to sell in for cash and the 30-day rule behind a tap, retirement holdings one quiet
++// group, "long"/"short" said as "held over a year"/"held a year or less", "cost" as "paid". So the old layout is drawn from TODAY's
++// compute.js (any figure that moved still breaks the stored digest), and only when every money figure of the new page is also on
++// the old one (else the new text goes to the digest and the test fails). The empty view did not change and is left as drawn.
++// Below the helper: the page's render as it stood at 909c3d7 (modules/investments/tax-lots/view.js), only its import paths changed.
++import { firstStep } from "../modules/investments/holdings/first.js";
++import { compute, costAfterLot, shareText } from "../modules/investments/tax-lots/compute.js";
++import { salesOf } from "../modules/taxes/federal/compute.js";
++import { sellOrders, sellable, hasChoice, yearSales, salesYear, salesCsv, leastSentence, orderValue, orderLine, washLine, salesSentence, saleLine, ORDER_TITLES, COIN_TXF, hasCoinSale } from "../modules/investments/tax-lots/sell.js";
++import { part, parts } from "../core/ui/more.js";
++import { reportFrame, rtable, printSheet } from "../modules/reports/report-kit.js";
++
++const FIGS = /[−-]?\$[\d,]+(?:\.\d+)?/g;
++/**
++ * taxLotsPageBack(text, plan, today, drawBefore) -> the page text as before k3. `text` is the page drawn now; `drawBefore(render)`
++ * draws the pre-k3 render the same way the test draws the page. With no holdings (the empty view) the text is returned as drawn.
++ */
++export function taxLotsPageBack(text, plan, today, drawBefore) {
++  if (!compute(plan, { today }).ready) return text;
++  const old = drawBefore(renderBefore);
++  const had = new Set(old.match(FIGS) ?? []);
++  return (text.match(FIGS) ?? []).every((f) => had.has(f)) ? old : text;
++}
++let pending = null;
++let openFor = null;   // the holding whose "+ Add a lot" form is open (kept across a redraw, dropped after the add)
++let showLot = null;   // the lot to bring into view on the next render (the one just added)
++let sellJust = false; // "Compare ways to sell part of a fund" was just worked out: it stays open on the redraw that follows (R17)
++let sellSaid = null;  // the green line that names the answer after "Work it out" (R7)
++let draft = null;     // { fund, by, amount } typed but not worked out yet, kept while choosing another fund redraws the form
++
++const LEAD = "Selling part of a fund? See what it does to your federal tax two ways: the oldest shares first (what counts as sold unless you tell the broker otherwise) and the shares that cost the most first (usually the least tax). You can also pick the purchases yourself.";
++const TELL = "Before you sell, tell the broker which shares: choose the purchases on the sell screen (brokers often call it “specific lots”) and keep the confirmation they send. If you do not, the oldest shares count as sold first.";
++const AVERAGE = "A mutual fund may be set to “average cost”, where every share counts as costing the same; then only the split between short- and long-term can change. The broker's cost-basis page says how each fund is set.";
++const DATES = "The dates bought and sold are on the broker's Form 1099-B (boxes 1b and 1c): this list does not keep them.";
++
++export function renderBefore(root, ctx) {
++  const { ui, fmt, store, plan } = ctx;
++  const cur = plan.meta.currency;
++  const d = compute(plan, { today: fmt.today() });
++  const money = (n) => fmt.money(n, cur);
++  const signed = (n) => n < 0 ? `−${money(-n)}` : `+${money(n)}`;
++  const redraw = () => { root.replaceChildren(); renderBefore(root, ctx); };
++  const today = fmt.today();
++  const signed0 = (n) => (n < -0.005 ? `−${money(-n)}` : money(n));   // a total: the tiles, and the printout's line under the title
++  // the year's sales (Capital gains' rows): counted here for the row's status; the list is built when the row is opened
++  const salesN = salesOf(plan.taxes?.gains).length, salesFor = salesYear(plan, today);
++  const salesPart = () => ({ id: "sales", kind: "item", title: "Sales for your tax return", says: salesN ? `${salesN} in ${salesFor}` : `none in ${salesFor}`, lazy: true, body: () => salesBody() });
++  const salesBody = () => {
++    const s = yearSales(plan, { today });
++    if (!s.hasSales) return [ui.h("p", {}, salesSentence(s, money)), ui.row(ui.h("a", { class: "btn secondary", href: "#/taxes/capital-gains" }, "Add a sale on Capital gains ›"))];
++    const say = ui.h("div", { "aria-live": "polite" }), sheetHost = ui.h("div");
++    return [
++      ui.row(ui.stat("Short-term", signed0(s.shortTotal), "held a year or less"), ui.stat("Long-term", signed0(s.longTotal), "held more than a year")),
++      ui.h("p", {}, salesSentence(s, money)),
++      ui.h("ul", { class: "records" }, s.rows.map((r) => ui.h("li", {},
++        ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, r.name), ui.h("span", { class: "rec-value", style: r.gain < 0 ? { color: "var(--bad)" } : null }, signed(r.gain))),
++        ui.h("div", { class: "rec-sub" }, saleLine(r, money))))),
++      ui.h("p", { class: "muted small" }, DATES),
++      // coin sales recorded on Crypto: the way to their file for tax software (typed sales keep no dates, so none here)
++      hasCoinSale(s) ? ui.h("a", { href: "#/investments/crypto", class: "small", style: { display: "inline-flex", alignItems: "center", minHeight: "44px" } }, COIN_TXF) : null,
++      say,
++      ui.row(ui.button("Save as a spreadsheet (CSV)", () => saveCsv(s, say), { class: "secondary" }), ui.button("Print this list", () => printList(s, sheetHost), { class: "secondary" })),
++      ui.h("a", { href: "#/taxes/capital-gains", class: "small", style: { display: "inline-flex", alignItems: "center", minHeight: "44px" } }, "Add or change a sale on Capital gains ›"),
++      sheetHost,
++    ];
++  };
++  // the file for a tax preparer (core/csv.js; made on this phone, nothing sent anywhere); its green line under the buttons' row
++  const saveCsv = (s, say) => {
++    const name = `sales-${s.year}.csv`;
++    try {
++      const a = document.createElement("a");
++      a.href = URL.createObjectURL(new Blob([salesCsv(s, plan)], { type: "text/csv;charset=utf-8" }));
++      a.download = name; a.click();
++      setTimeout(() => { try { URL.revokeObjectURL(a.href); } catch { /* gone */ } }, 5000);
++      say.replaceChildren(ui.notice("ok", `${name} is downloading. Open it with Excel, Numbers or Google Sheets, or send it to your tax preparer.`));
++    } catch (e) { say.replaceChildren(ui.notice("error", `The file could not be made: ${e.message}. Reload the page and try again.`)); }
++  };
++  // the printout: the report kit's sheet, drawn on the tap and shown only by the printer (scoped to this page's own class)
++  const printList = (s, host) => {
++    const title = `Sales in ${s.year}, for your tax preparer`;
++    const { wrap, sheet } = reportFrame(ui, { title });
++    wrap.className = `${wrap.className} tl-print`;
++    wrap.append(ui.h("style", {}, ".tl-print { display: none; } @media print { .tl-print { display: block !important; } }"));
++    const cols = [{ label: "What was sold", get: (r) => r.name }, { label: "Held", get: (r) => (r.held === "long" ? "long-term" : "short-term") },
++      { label: "Sold for", num: true, get: (r) => money(r.proceeds) }, { label: "Cost", num: true, get: (r) => money(r.basis) }, { label: "Gain or loss", num: true, get: (r) => signed(r.gain) }];   // each sale signed as on the screen (critic P4)
++    sheet.append(ui.h("h1", {}, title), ui.h("p", { class: "rp-sub" }, `From the plan on ${fmt.date(today)}: the sales typed on Capital gains.`),
++      ui.h("p", { class: "rp-lead" }, `Short-term: ${signed0(s.shortTotal)}. Long-term: ${signed0(s.longTotal)}. ${salesSentence(s, money)}`),
++      rtable(ui, cols, s.rows),
++      ui.h("p", { class: "rp-foot" }, `${DATES} Short-term sales go on Part I of Form 8949, long-term sales on Part II.`));
++    host.replaceChildren(wrap);
++    if (typeof window !== "undefined" && typeof window.print === "function") printSheet(title, sheet);
++  };
++  if (!d.ready) {
++    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Tax lots and harvesting"), ui.h("p", { class: "lede" }, "Every purchase is a lot with its own cost and date. Selling the right lot turns a taxable sale into a small gain or a useful loss."), ...firstStep(ui, plan)));
++    // sales typed on Capital gains still make the list for the tax return (no holdings needed)
++    if (salesN) root.append(parts(ctx, salesPart()));
++    return;
++  }
++  // the first screen says the one thing in plain words; how short- and long-term losses are counted goes in a fold (the parts card)
++  const detail = d.harvest.length ? `${money(d.harvestTotal)} of losses (${money(d.shortLosses)} on purchases held a year or less, ${money(d.longLosses)} on longer ones)${d.disallowedTotal > 0.5 ? `, of which ${money(d.disallowedTotal)} does not count because of a recent purchase (below)` : ""}. Losses first cancel this year's gains, then up to ${money(d.capLimit)} of other income${d.returns > 1 ? ` on each of your returns (${money(d.capLimit * d.returns)} between you; a loss in one spouse's account only uses that spouse's ${money(d.capLimit)})` : d.capLimit === 1500 ? " (married filing separately)" : ""}.${d.carryAdded.total > 0.5 ? ` The other ${money(d.carryAdded.total)} carries to next year, where it can cancel future gains.` : ""}` : "";
++  root.append(ui.h("section", { class: "card accent hero" },
++    ui.h("h1", {}, d.harvest.length ? (d.taxSavedTotal >= 1 ? `Selling at a loss could cut your tax by about ${money(d.taxSavedTotal)}` : `${money(d.harvestTotal)} of losses you could use`) : d.taxableCount ? "No losses to use right now" : "Tax lots"),
++    ui.h("p", { class: "lede" }, d.harvest.length
++      ? `${d.harvest.length === 1 ? "One purchase" : `${d.harvest.length} purchases`} in your taxable accounts ${d.harvest.length === 1 ? "is" : "are"} worth less than you paid. Selling ${d.harvest.length === 1 ? "it" : "them"} counts ${money(d.harvestTotal)} of losses${d.carryAdded.total > 0.5 ? `: about ${money(Math.max(0, d.harvestTotal - d.carryAdded.total))} against this year's tax and the other ${money(d.carryAdded.total)} against later years` : " against this year's tax"} (this is called tax-loss harvesting). Buy something similar the same day and your mix stays the same.`
++      : d.taxableCount ? "Every purchase in a taxable account is worth more than you paid. Come back after a fall: that is when selling at a loss cuts your tax." : "All your holdings are in retirement accounts, where lots do not matter for tax: sales there are never taxed on their own."),
++  ));
++  const out = ui.h("div");
++  // a removal carries its Undo and stays until the next change (ue-e1); other lines go after a few seconds
++  // a lot just removed (or put back) has its line where its row stood, in its fund's card (e1-P6); with no such card, here
++  let rowLine = null, placed = false;
++  if (pending) {
++    const said = pending; pending = null;
++    if (said.at && (said.notice || said.back)) rowLine = { at: said.at, n: said.notice ? said.notice((t, at) => { pending = { back: t, at }; }) : ui.notice("ok", said.back) };
++    else { const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said); out.append(n); if (!said.notice) setTimeout(() => n.remove(), 4000); }
++  }
++  root.append(out);
++  // the note that asks for lots carries a button to the first taxable fund with shares in no lot, its form open
++  const needLots = d.holdings.find((x) => x.bucket === "taxable" && x.unassignedShares > 1e-6);
++  for (const n of d.notes) {
++    root.append(ui.notice("info", n));
++    if (needLots && /not split into lots/.test(n)) root.append(ui.row(ui.button(`Add the lots for ${needLots.symbol}`, () => { openFor = needLots.id; redraw(); const c = root.querySelector(`[data-holding="${needLots.id}"]`); c?.scrollIntoView({ block: "start" }); c?.querySelector("input")?.focus({ preventScroll: true }); })));
++  }
++  if (d.harvest.length) root.append(ui.card("Worth selling at a loss",
++    ui.h("ul", { class: "records" }, d.harvest.map((x) => ui.h("li", {},
++      ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `${x.symbol} · ${shareText(x.lot.shares)} shares`, ui.h("span", { class: x.lot.term === "short" ? "pill warn" : "pill" }, x.lot.term)), ui.h("span", { class: "rec-value" }, `−${money(x.loss)}`)),
++      ui.h("div", { class: "rec-sub" }, `${x.account} · ${x.lot.date ? `bought ${fmt.date(x.lot.date)}` : "date unknown"} at ${money(x.lot.costPerShare)} a share`),
++      ...x.washedBy.map((m) => ui.h("div", { class: "rec-sub" }, m.bucket === "taxable"
++        ? `You bought ${shareText(m.shares)} more ${m.symbol} on ${fmt.date(m.date)} in ${m.account}, within 30 days: ${money(m.disallowed)} of this loss does not count now; it is added to that purchase's cost.`
++        : `You bought ${shareText(m.shares)} more ${m.symbol} on ${fmt.date(m.date)} in ${m.account}, a retirement account, within 30 days: ${money(m.disallowed)} of this loss is lost for good.`))))),
++  ));
++  if (d.sellFirst.length) root.append(ui.card("If you need cash, sell these first",
++    ui.h("p", { class: "muted small" }, "The smallest gain per share first. Tell the broker which purchase you sell, or the oldest shares count as sold first."),
++    ui.h("ul", { class: "records" }, d.sellFirst.map((x) => ui.h("li", {},
++      ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `${x.symbol} · ${shareText(x.lot.shares)} shares`, ui.h("span", { class: "pill" }, x.lot.term)), ui.h("span", { class: "rec-value" }, signed(x.lot.gain))),
++      ui.h("div", { class: "rec-sub" }, `${x.account} · ${x.lot.date ? `bought ${fmt.date(x.lot.date)}` : "date unknown"} at ${money(x.lot.costPerShare)} a share${x.lot.term === "short" && x.lot.daysToLong > 0 && x.lot.gain > 0 ? ` · long-term in ${x.lot.daysToLong} ${x.lot.daysToLong === 1 ? "day" : "days"}` : ""}`)))),
++  ));
++  // the optional parts, as rows of one card: how the losses are counted, the ways to sell part of a fund, the year's sales
++  const howPart = { id: "how", kind: "how", body: [
++    detail ? ui.h("p", { class: "muted small" }, `In all: ${detail}`) : null,
++    ui.h("p", { class: "muted small" }, `Each purchase is a lot with its own cost and date. A lot held a year or less is short-term, longer is long-term; a loss cancels gains of its own kind first, then the other kind. ${d.payIs === "business" ? `The next dollar your business makes is taxed at ${fmt.pct(d.payRate, 0)} (income and self-employment tax)` : `Your next dollar of pay is taxed at ${fmt.pct(d.payRate, 0)}`}, a short-term gain at ${fmt.pct(d.shortRate, 0)} and a long-term gain at ${fmt.pct(d.gainsRate, 0)}. Lots without a date count as long-term.`)] };
++  const funds = sellable(plan, { today }).eligible;
++  const savedFund = plan.whatIfs?.taxLots ? funds.find((x) => x.id === plan.whatIfs.taxLots.holdingId) ?? null : null;
++  const saved = !!savedFund;
++  // the third way is an answer only once purchases are checked: the row counts the ways it will show (P1)
++  const savedPicks = Array.isArray(plan.whatIfs?.taxLots?.picked) ? plan.whatIfs.taxLots.picked.map(String) : [];
++  const ways = savedFund && hasChoice(savedFund) && savedFund.lots.some((l) => savedPicks.includes(l.key)) ? 3 : 2;
++  const sellBody = () => {
++    const r = sellOrders(plan, { today });
++    const host = ui.h("div", {});
++    const out = [ui.h("p", { class: "muted small" }, LEAD), host];
++    drawSellForm(host, r);
++    // the answer right under "Work it out": just worked out, it is the green line (R7); else a plain sentence
++    if (r.ask) out.push(...sellResults(r, sellSaid));
++    sellSaid = null;
++    out.push(ui.h("p", { class: "muted small" }, TELL), ui.h("p", { class: "muted small" }, AVERAGE));
++    return out;
++  };
++  const lotLabel = (l) => `${shareText(l.shares)} shares${l.assigned ? `, ${l.date ? `bought ${fmt.date(l.date)}` : "no date"}` : " not in a lot"}, ${money(l.costPerShare)} a share`;
++  const drawSellForm = (host, r) => {
++    host.replaceChildren();
++    const fund = r.eligible.find((x) => x.id === (draft?.fund ?? r.ask?.holdingId)) ?? r.holding;
++    const mine = r.ask && r.ask.holdingId === fund.id;
++    const picked = new Set(mine ? r.ask.picked : []);
++    const values = { fund: fund.id, by: draft?.by ?? r.ask?.by ?? "shares", amount: draft ? draft.amount : mine ? r.ask.amount : null, ...Object.fromEntries(fund.lots.map((l) => [`pick-${l.key}`, picked.has(l.key)])) };
++    const fields = [
++      r.eligible.length > 1 ? { key: "fund", label: "Fund", type: "select", options: r.eligible.map((x) => ({ value: x.id, label: `${x.symbol} · ${x.account}` })) } : null,
++      { key: "by", label: "Sell", type: "select", options: [{ value: "shares", label: "a number of shares" }, { value: "dollars", label: "a dollar amount" }] },
++      { key: "amount", label: "Amount", type: "number", required: true, min: 0, max: 1e12, step: "any", help: `${fund.symbol} has ${shareText(fund.shares)} shares at ${money(fund.price)} (worth ${money(fund.value)})` },
++      ...(fund.lots.length > 1 ? fund.lots.map((l) => ({ key: `pick-${l.key}`, label: lotLabel(l), type: "checkbox", more: true })) : []),
++    ].filter(Boolean);
++    const f = ui.form(fields, values, (v) => {
++      const x = r.eligible.find((y) => y.id === (v.fund ?? fund.id)) ?? fund;
++      const amt = Number(v.amount);
++      const box = f.elements?.amount;
++      if (!(amt > 0)) return ui.fieldError(box, "Type how many shares, or how many dollars, you might sell.");
++      const shares = v.by === "dollars" ? amt / x.price : amt;
++      if (shares > x.shares + 1e-9) return ui.fieldError(box, v.by === "dollars" ? `${x.symbol} is worth ${money(x.value)}: type at most that.` : `${x.symbol} has ${shareText(x.shares)} shares: type at most that.`);
++      const ask = { holdingId: x.id, by: v.by === "dollars" ? "dollars" : "shares", amount: amt, picked: x.lots.filter((l) => v[`pick-${l.key}`]).map((l) => l.key) };
++      const r2 = sellOrders(plan, { today, ask });
++      sellSaid = `Worked out for ${shareText(r2.shares)} shares of ${x.symbol}. ${leastSentence(r2, money)}`;
++      sellJust = true; draft = null;
++      store.update((p) => { p.whatIfs = p.whatIfs ?? {}; p.whatIfs.taxLots = ask; });
++    }, { submitLabel: "Work it out", moreLabel: "Pick the purchases yourself (optional)" });
++    // another fund: the form is drawn again for its purchases, keeping what was typed (nothing is saved until "Work it out")
++    f.elements?.fund?.addEventListener?.("change", () => { draft = { fund: f.elements.fund.value, by: f.elements.by?.value ?? "shares", amount: f.elements.amount?.value ?? "" }; drawSellForm(host, r); });
++    host.append(f);
++  };
++  const sellResults = (r, said) => {
++    const sym = r.holding.symbol;
++    if (r.tooMany) return [ui.notice("warn", leastSentence(r, money))];
++    const one = !hasChoice(r.holding);
++    return [
++      said ? ui.notice("ok", said) : ui.h("p", {}, leastSentence(r, money)),
++      ui.h("ul", { class: "records" }, r.orders.filter((o) => o.state !== "none" && !(one && o.key === "picked")).map((o) => ui.h("li", {},
++        ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, ORDER_TITLES[o.key]), ui.h("span", { class: "rec-value" }, orderValue(o, money))),
++        ui.h("div", { class: "rec-sub" }, orderLine(o, money)),
++        washLine(o, sym, money) ? ui.h("div", { class: "rec-sub" }, washLine(o, sym, money)) : null))),
++      one ? ui.h("p", { class: "muted small" }, `All of ${sym}'s shares are one purchase on this page, so every way is the same. Add its purchases with “+ Add a lot” below to compare them.`) : null,
++      ui.h("p", { class: "muted small" }, `Selling ${shareText(r.shares)} shares at the price on file, ${money(r.holding.price)} a share, brings in about ${money(r.proceeds)}. This is ${r.year}'s federal tax only${r.otherYear ? ` (a sale today falls in ${r.year}; the Federal estimate is set to ${r.otherYear})` : ""}; state tax is not counted.`),
++    ];
++  };
++  // only when a fund has two or more purchases: with one, every way sells the same shares (the note above has "Add the lots")
++  const sellPart = funds.some(hasChoice) ? { id: "sell", kind: "item", title: "Compare ways to sell part of a fund", says: `${ways} ways`, set: saved ? true : 0, open: sellJust ? true : undefined, lazy: true, holds: ["amount"], body: sellBody } : null;
++  const salesOn = salesN > 0 || d.taxableCount > 0;
++  root.append(parts(ctx, howPart, sellPart, salesOn && salesPart()));
++  sellJust = false;
++  // lots per holding; each card ends with "+ Add a lot" for that fund (one form at the foot of the page put the second lot
++  // on the first fund in its list, 3.6 screens away)
++  if (openFor && !d.holdings.some((x) => x.id === openFor)) openFor = null;
++  const lotLine = (l) => `${shareText(l.shares)} shares, ${l.date ? `bought ${fmt.date(l.date)}` : "no date"}`;
++  let lotRow = null;
++  for (const x of d.holdings) {
++    const inLots = x.lots.filter((l) => l.assigned).reduce((t, l) => t + l.shares, 0);
++    const room = Math.max(0, x.shares - inLots);
++    const host = ui.h("div", { style: { marginTop: "8px" } });
++    const drawAdd = () => {
++      host.replaceChildren();
++      if (openFor !== x.id) { host.append(ui.button("+ Add a lot", () => { openFor = x.id; drawAdd(); host.querySelector("input")?.focus({ preventScroll: true }); }, { class: "secondary" })); return; }
++      const f = ui.form([
++        { key: "date", label: "Bought on", type: "date" },
++        { key: "shares", label: "Shares", type: "number", required: true, min: 0, max: 1e9, step: "any", help: room > 1e-6 ? `up to ${shareText(room)}: the shares of ${x.symbol} not yet in a lot` : null },
++        { key: "cost", label: "Total cost", type: "money", required: true, min: 0, max: 1e9, help: "for the whole lot, fees included" },
++      ], {}, (v) => {
++        if (!lotRules() || !(v.shares > 0)) return false;
++        pending = `Lot added to ${x.symbol} (${x.account}): ${shareText(v.shares)} shares${v.date ? `, bought ${fmt.date(v.date)}` : ""}.`;
++        const id = ui.uid();
++        openFor = null; showLot = id;
++        // one cost for the holding: a lot for shares that had none raises "What you paid in all" (review N6)
++        const before = (plan.holdings ?? []).find((y) => y.id === x.id);
++        const lot = { id, date: v.date || null, shares: v.shares, cost: v.cost ?? 0 };
++        const costNow = before ? costAfterLot(before, lot) : null;
++        // the lot remembers the total it replaced, so removing it puts that total back
++        if (before && costNow !== null && Math.abs(costNow - (Number(before.costBasis) || 0)) > 0.005) { pending += ` What you paid in all for ${x.symbol} is now ${money(costNow)}${before.costBasis !== null && before.costBasis !== undefined ? ` (was ${money(Number(before.costBasis) || 0)})` : ""}.`; lot.costWas = before.costBasis ?? null; lot.costSet = costNow; }
++        store.update((p) => { const hh = (p.holdings ?? []).find((y) => y.id === x.id); if (hh) { hh.costBasis = costAfterLot(hh, lot); hh.lots = hh.lots ?? []; hh.lots.push(lot); } });
++      }, { submitLabel: `Add lot to ${x.symbol}`, onCancel: () => { openFor = null; drawAdd(); } });
++      // impossible values are held at the box in words: a lot bigger than the shares left, a date still to come
++      const sharesBox = f.elements.shares, dateBox = f.elements.date;
++      const lotRules = () => {
++        const n = Number(sharesBox.value);
++        sharesBox.setCustomValidity(sharesBox.value !== "" && n <= 0 ? "Type how many shares this lot has." : sharesBox.value !== "" && n > room + 1e-6 ? (room > 1e-6 ? (inLots > 1e-6 ? `${x.symbol} has ${shareText(x.shares)} shares and ${shareText(inLots)} are already in lots, so this lot can be at most ${shareText(room)}.` : `${x.symbol} has ${shareText(x.shares)} shares, so a lot can be at most ${shareText(room)}.`) : `All ${shareText(x.shares)} shares of ${x.symbol} are already in lots. Change the shares on Holdings first if you bought more.`) : "");
++        dateBox.setCustomValidity(dateBox.value && dateBox.value > today ? "A purchase date cannot be in the future." : "");
++        if (!sharesBox.checkValidity()) { sharesBox.reportValidity(); return false; }
++        if (!dateBox.checkValidity()) { dateBox.reportValidity(); return false; }
++        return true;
++      };
++      const quiet = () => { sharesBox.setCustomValidity(""); dateBox.setCustomValidity(""); };
++      sharesBox.addEventListener("input", quiet); dateBox.addEventListener("input", quiet);
++      sharesBox.addEventListener("change", () => { const n = Number(sharesBox.value); if (sharesBox.value !== "" && (n <= 0 || n > room + 1e-6)) lotRules(); });
++      dateBox.addEventListener("change", () => { if (dateBox.value > today) lotRules(); });
++      host.append(ui.h("h2", {}, `Add a lot of ${x.symbol}`), f);
++    };
++    drawAdd();
++    const items = x.lots.map((l, lotAt) => {
++      const li = ui.h("li", {},
++        ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, l.assigned ? `${shareText(l.shares)} shares, ${l.date ? fmt.date(l.date) : "no date"}` : `${shareText(l.shares)} shares not in a lot`, ui.h("span", { class: "pill" }, l.term)), ui.h("span", { class: "rec-value", style: l.gain < 0 ? { color: "var(--bad)" } : null }, signed(l.gain))),
++        ui.h("div", { class: "rec-sub" }, `cost ${money(l.cost)} (${money(l.costPerShare)} a share) · worth ${money(l.value)}`),
++        l.assigned ? ui.h("div", { class: "rec-foot" }, ui.button("Remove this lot", () => {
++          // at once, with an Undo (p6-native-confirm): the green line says what stays, and Undo brings the lot and the total back
++          // a lot that changed "What you paid in all" when it was added puts the old total back (if nothing changed it since)
++          const raw = ((plan.holdings ?? []).find((y) => y.id === x.id)?.lots ?? []).find((z) => z.id === l.id);
++          const hold = (plan.holdings ?? []).find((y) => y.id === x.id);
++          const undo = raw && raw.costSet !== undefined && hold && Math.abs((Number(hold.costBasis) || 0) - raw.costSet) < 0.005;
++          const text = `Lot of ${x.symbol} removed (${lotLine(l)}). The shares stay on Holdings.${undo ? ` What you paid in all is back to ${raw.costWas === null ? "not entered" : money(Number(raw.costWas) || 0)}.` : ""}`;
++          pending = ui.removeWithUndo(store, (p) => { const hh = (p.holdings ?? []).find((y) => y.id === x.id); if (hh) { hh.lots = (hh.lots ?? []).filter((z) => z.id !== l.id); if (undo) hh.costBasis = raw.costWas; } }, `The lot of ${x.symbol}`, { text, at: { card: x.id, index: lotAt } });
++        }, { class: "secondary" })) : null);
++      if (l.id && l.id === showLot) lotRow = li;
++      return li;
++    });
++    root.append(ui.h("section", { class: "card", "data-holding": x.id }, ui.h("h2", {}, `${x.symbol} · ${x.account}`),
++      ui.h("p", { class: "muted small" }, `${x.name ? `${x.name} · ` : ""}${x.priced ? `${money(x.price)} a share` : "no price on file"}${x.bucket !== "taxable" ? " · retirement account: sales here are not taxed, but buying a fund here within 30 days of selling it at a loss elsewhere cancels that loss" : ""}`),
++      ui.h("ul", { class: "records" }, rowLine?.at.card === x.id ? (placed = true, ui.atRow(items, rowLine.n, rowLine.at.index)) : items), host));
++  }
++  if (rowLine && !placed) out.append(rowLine.n);
++  if (lotRow) { const r = lotRow.getBoundingClientRect(); if (r.top < 70 || r.bottom > window.innerHeight) lotRow.scrollIntoView({ block: "center" }); }
++  showLot = null;
++}
+-- 
+2.43.0
+

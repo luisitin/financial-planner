@@ -1,6 +1,6 @@
-# Manifest (2026-12-06 15:53 UTC)
+# Manifest (2026-12-06 21:19 UTC)
 
-Shared branch tip when this was made: 9db2f9a; main: 9db2f9a
+Shared branch tip when this was made: 33ea24a; main: 33ea24a
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
@@ -30,82 +30,150 @@ tree: c9de-c549-4f15-823f-bbc4-d6bd-6275-84c9-fb8a-ca1a
 ### code/uxb/uk/k2/wt
 worktree: $SP/uxb/uk/k2/wt
 base (a commit on the shared branch): 909c3d7
-head when packaged: 909c3d7
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 17cfe45
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 3723-0e0a-b2e8-e6f5-21a2-978e-47d6-0286-9892-6bb7
+tree: bca6-763a-b2e8-1b3a-85ef-7d9f-9943-343e-2225-fa7f
+  17cfe45 Long-term care, Disability and Estate tax lead with the answer
 
 ### code/uxb/uk/k3/wt
 worktree: $SP/uxb/uk/k3/wt
 base (a commit on the shared branch): 909c3d7
-head when packaged: 909c3d7
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: dff9c3c
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 3723-0e0a-b2e8-e6f5-21a2-978e-47d6-0286-9892-6bb7
+tree: a2bc-98c8-0e53-abab-2a9f-66f2-f187-857b-f937-395f
+  dff9c3c Tax lots: the answer, one list, lots only where they matter
 
 ### code/uxb/uk/k5/wt
 worktree: $SP/uxb/uk/k5/wt
 base (a commit on the shared branch): 909c3d7
-head when packaged: 909c3d7
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 8261e69
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 3723-0e0a-b2e8-e6f5-21a2-978e-47d6-0286-9892-6bb7
+tree: 6795-ca1e-5ea1-8a43-bdc0-c868-4c0c-8368-d7bb-7ea8
+  8261e69 Help opens on the questions; first steps count truthfully; Settings lists the pages this phone shows (p13-help-redesign, p13-help-done-false, p13-sett
 
 ### code/uxb/uk/k6/wt
 worktree: $SP/uxb/uk/k6/wt
 base (a commit on the shared branch): 909c3d7
-head when packaged: 909c3d7
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 894818e
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 3723-0e0a-b2e8-e6f5-21a2-978e-47d6-0286-9892-6bb7
+tree: 8ace-a10d-e243-c7d5-f3ba-f1bc-55ba-87bf-4c9f-f6cd
+  894818e Federal estimate: ask before saying overdue; one idea under the headline
 
 ### code/uxb/ul/l1/wt
 worktree: $SP/uxb/ul/l1/wt
 base (a commit on the shared branch): e93716f
-head when packaged: e93716f
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 8650e83
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 2f53-e91a-a25a-ef76-2c06-5e8e-9a3f-348d-a9f2-3b3c
+tree: e72f-573f-73c0-8ad3-8c3f-9b16-9dc5-973d-e7c9-3958
+  8650e83 Pensions says whether a pension is counted once or twice
 
 ### code/uxb/ul/l2/wt
 worktree: $SP/uxb/ul/l2/wt
 base (a commit on the shared branch): e93716f
-head when packaged: e93716f
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 1eb34f5
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 2f53-e91a-a25a-ef76-2c06-5e8e-9a3f-348d-a9f2-3b3c
+tree: f5c3-e57a-d52c-bb78-a6c4-a5c1-ed79-1738-b601-dee3
+  1eb34f5 Retirement pages: the missing Social Security as a row under the answer; the most, not a target
 
 ### code/uxb/ul/l3/wt
 worktree: $SP/uxb/ul/l3/wt
 base (a commit on the shared branch): e93716f
-head when packaged: e93716f
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 8080d9e
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 2f53-e91a-a25a-ef76-2c06-5e8e-9a3f-348d-a9f2-3b3c
+tree: 4204-8979-c3f0-6c3b-644d-89a6-7df0-5964-2d77-ad29
+  8080d9e What matters most: name the big figure, plain bars, one block when it cannot answer
 
 ### code/uxb/ul/l4/wt
 worktree: $SP/uxb/ul/l4/wt
 base (a commit on the shared branch): e93716f
-head when packaged: e93716f
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: cf74d13
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 2f53-e91a-a25a-ef76-2c06-5e8e-9a3f-348d-a9f2-3b3c
+tree: 3b43-04fb-af3a-7f57-dcdb-20f4-6ded-f3ac-2d43-7403
+  cf74d13 If something happens: no "Ready to print" while parts are empty; Export shows only what downloads
 
 ### code/uxb/ul/l5/wt
 worktree: $SP/uxb/ul/l5/wt
 base (a commit on the shared branch): e93716f
-head when packaged: e93716f
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: ee5ba2d
+commits above base: 2 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 2f53-e91a-a25a-ef76-2c06-5e8e-9a3f-348d-a9f2-3b3c
+tree: c195-8e1b-7dbd-2de2-2c36-f19e-f3e3-d091-b10f-7e06
+  ee5ba2d Fees: low fees that are not nothing read 'Your fees are already low'
+  1f38eac Fees leads with what lower-cost funds could keep; Risk opens on one figure and one sentence
 
 ### code/uxb/ul/l6/wt
 worktree: $SP/uxb/ul/l6/wt
 base (a commit on the shared branch): e93716f
-head when packaged: e93716f
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 78ed960
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 2f53-e91a-a25a-ef76-2c06-5e8e-9a3f-348d-a9f2-3b3c
+tree: ed82-e343-5bf5-b088-2a50-33a7-0e6f-9c36-d418-a68b
+  78ed960 Withdrawal order: one answer that agrees with itself; the givens in one quiet part
+
+### code/uxb/um/m1/wt
+worktree: $SP/uxb/um/m1/wt
+base (a commit on the shared branch): 9db2f9a
+head when packaged: 9db2f9a
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 6 (uncommitted.diff, on top, git apply --index)
+tree: cdc1-1b21-005b-1350-7e87-ac45-4529-9993-fadf-b7b8
+
+### code/uxb/um/m2/wt
+worktree: $SP/uxb/um/m2/wt
+base (a commit on the shared branch): 9db2f9a
+head when packaged: 5462e73
+commits above base: 3 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: bb6e-55cb-4053-a27a-0bb8-504b-9a90-0cd7-9751-9ed5
+  5462e73 Cash-value model: ask the years paid first, the figures shut in a part, plain words (p10-09, p10-11, p10-15)
+  8be7c1a Auto, home, umbrella: gaps in amber, suggestions as suggestions, links that say what they do (p10-08, p10-11, p10-15)
+  7aa11ba Policies: lead with who has which insurance; More on this as questions (p10-07, p10-11, p10-15)
+
+### code/uxb/um/m3/wt
+worktree: $SP/uxb/um/m3/wt
+base (a commit on the shared branch): 9db2f9a
+head when packaged: 0c5a879
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 7974-d056-e3d9-3a50-b0c4-294c-197c-4f98-ddf4-2d3b
+  0c5a879 Allocation and Stocks by age: rows say now and aiming for; your mark said in words
+
+### code/uxb/um/m4/wt
+worktree: $SP/uxb/um/m4/wt
+base (a commit on the shared branch): 9db2f9a
+head when packaged: 8bde9d1
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: f488-d782-e8e2-7961-0574-4f2d-c6d4-2a8f-7004-1d30
+  8bde9d1 Holdings: the total once, the balance the plan counts, the line under the new row
+
+### code/uxb/um/m5/wt
+worktree: $SP/uxb/um/m5/wt
+base (a commit on the shared branch): 9db2f9a
+head when packaged: 10e051c
+commits above base: 3 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 0bc2-d48d-59c7-0897-2ab2-8ab4-b78f-3190-8483-1899
+  10e051c Expected inheritance: two short sentences and three boxes first (p10-05, p10-10)
+  a25515d Digital assets: the add form first, the steps one tap away (p10-10, p10-15)
+  d5f0015 Gifting: one sentence and the add form first (p10-05, p10-15)
+
+### code/uxb/um/m6/wt
+worktree: $SP/uxb/um/m6/wt
+base (a commit on the shared branch): 9db2f9a
+head when packaged: 9ea1094
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: e4b0-2ace-8e86-046c-7d96-0a67-55c7-b3c4-c51a-7452
+  9ea1094 How long to plan for and Healthcare before 65: the household's answer first
 
 ### code/w1/build-forms
 worktree: $SP/w1/build-forms
@@ -166,15 +234,42 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/ud/d1/wt/commits/0005-Invariance-of-track-ud-d1-against-c4e226f.patch
 - code/uxb/ud/d1/wt/uncommitted.diff
 - code/uxb/uk/k2/wt/BASE.txt
+- code/uxb/uk/k2/wt/commits/0001-Long-term-care-Disability-and-Estate-tax-lead-with-t.patch
 - code/uxb/uk/k3/wt/BASE.txt
+- code/uxb/uk/k3/wt/commits/0001-Tax-lots-the-answer-one-list-lots-only-where-they-ma.patch
 - code/uxb/uk/k5/wt/BASE.txt
+- code/uxb/uk/k5/wt/commits/0001-Help-opens-on-the-questions-first-steps-count-truthf.patch
 - code/uxb/uk/k6/wt/BASE.txt
+- code/uxb/uk/k6/wt/commits/0001-Federal-estimate-ask-before-saying-overdue-one-idea-.patch
 - code/uxb/ul/l1/wt/BASE.txt
+- code/uxb/ul/l1/wt/commits/0001-Pensions-says-whether-a-pension-is-counted-once-or-t.patch
 - code/uxb/ul/l2/wt/BASE.txt
+- code/uxb/ul/l2/wt/commits/0001-Retirement-pages-the-missing-Social-Security-as-a-ro.patch
 - code/uxb/ul/l3/wt/BASE.txt
+- code/uxb/ul/l3/wt/commits/0001-What-matters-most-name-the-big-figure-plain-bars-one.patch
 - code/uxb/ul/l4/wt/BASE.txt
+- code/uxb/ul/l4/wt/commits/0001-If-something-happens-no-Ready-to-print-while-parts-a.patch
 - code/uxb/ul/l5/wt/BASE.txt
+- code/uxb/ul/l5/wt/commits/0001-Fees-leads-with-what-lower-cost-funds-could-keep-Ris.patch
+- code/uxb/ul/l5/wt/commits/0002-Fees-low-fees-that-are-not-nothing-read-Your-fees-ar.patch
 - code/uxb/ul/l6/wt/BASE.txt
+- code/uxb/ul/l6/wt/commits/0001-Withdrawal-order-one-answer-that-agrees-with-itself-.patch
+- code/uxb/um/m1/wt/BASE.txt
+- code/uxb/um/m1/wt/uncommitted.diff
+- code/uxb/um/m2/wt/BASE.txt
+- code/uxb/um/m2/wt/commits/0001-Policies-lead-with-who-has-which-insurance-More-on-t.patch
+- code/uxb/um/m2/wt/commits/0002-Auto-home-umbrella-gaps-in-amber-suggestions-as-sugg.patch
+- code/uxb/um/m2/wt/commits/0003-Cash-value-model-ask-the-years-paid-first-the-figure.patch
+- code/uxb/um/m3/wt/BASE.txt
+- code/uxb/um/m3/wt/commits/0001-Allocation-and-Stocks-by-age-rows-say-now-and-aiming.patch
+- code/uxb/um/m4/wt/BASE.txt
+- code/uxb/um/m4/wt/commits/0001-Holdings-the-total-once-the-balance-the-plan-counts-.patch
+- code/uxb/um/m5/wt/BASE.txt
+- code/uxb/um/m5/wt/commits/0001-Gifting-one-sentence-and-the-add-form-first-p10-05-p.patch
+- code/uxb/um/m5/wt/commits/0002-Digital-assets-the-add-form-first-the-steps-one-tap-.patch
+- code/uxb/um/m5/wt/commits/0003-Expected-inheritance-two-short-sentences-and-three-b.patch
+- code/uxb/um/m6/wt/BASE.txt
+- code/uxb/um/m6/wt/commits/0001-How-long-to-plan-for-and-Healthcare-before-65-the-ho.patch
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
 - code/w1/build-place/BASE.txt
@@ -329,6 +424,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/land-ui-i3-note.py
 - sp/land-uj-note.py
 - sp/land-uk-a-note.py
+- sp/land-ukul-note.py
 - sp/mg/union-conflict.py
 - sp/opt/c1-smoke.mjs
 - sp/opt/c1.md
@@ -653,12 +749,60 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/uk/k1/build.md
 - sp/uxb/uk/k1/check.md
 - sp/uxb/uk/k1/design-log.md
+- sp/uxb/uk/k2/build.md
+- sp/uxb/uk/k2/check.md
+- sp/uxb/uk/k2/design-log.md
+- sp/uxb/uk/k3/build.md
+- sp/uxb/uk/k3/check.md
+- sp/uxb/uk/k3/design-log.md
 - sp/uxb/uk/k4/build.md
 - sp/uxb/uk/k4/check.md
 - sp/uxb/uk/k4/design-log.md
+- sp/uxb/uk/k5/check.md
+- sp/uxb/uk/k5/design-log.md
+- sp/uxb/uk/k6/build.md
+- sp/uxb/uk/k6/check.md
+- sp/uxb/uk/k6/design-log.md
 - sp/uxb/ul-args.json
 - sp/uxb/ul-claim.txt
 - sp/uxb/ul-tracks.json
+- sp/uxb/ul/l1/build.md
+- sp/uxb/ul/l1/check.md
+- sp/uxb/ul/l1/design-log.md
+- sp/uxb/ul/l2/build.md
+- sp/uxb/ul/l2/check.md
+- sp/uxb/ul/l2/design-log.md
+- sp/uxb/ul/l3/build.md
+- sp/uxb/ul/l3/check.md
+- sp/uxb/ul/l3/design-log.md
+- sp/uxb/ul/l4/build.md
+- sp/uxb/ul/l4/check.md
+- sp/uxb/ul/l4/design-log.md
+- sp/uxb/ul/l5/build.md
+- sp/uxb/ul/l5/check.md
+- sp/uxb/ul/l5/design-log.md
+- sp/uxb/ul/l6/build.md
+- sp/uxb/ul/l6/design-log.md
+- sp/uxb/um-args.json
+- sp/uxb/um-claim.txt
+- sp/uxb/um-tracks.json
+- sp/uxb/um/m1/build.md
+- sp/uxb/um/m1/design-log.md
+- sp/uxb/um/m2/build.md
+- sp/uxb/um/m2/check.md
+- sp/uxb/um/m2/design-log.md
+- sp/uxb/um/m3/build.md
+- sp/uxb/um/m3/check.md
+- sp/uxb/um/m3/design-log.md
+- sp/uxb/um/m4/build.md
+- sp/uxb/um/m4/check.md
+- sp/uxb/um/m4/design-log.md
+- sp/uxb/um/m5/build.md
+- sp/uxb/um/m5/check.md
+- sp/uxb/um/m5/design-log.md
+- sp/uxb/um/m5/orig-changelog.md
+- sp/uxb/um/m6/build.md
+- sp/uxb/um/m6/design-log.md
 - sp/uxb/ux-fix-batch-2.js
 - sp/uxb/ux-fix-batch-ua.js
 - sp/uxb/ux-fix-batch-ub.js
@@ -677,10 +821,12 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ux-lean-batch-uj.js
 - sp/uxb/ux-lean-batch-uk.js
 - sp/uxb/ux-lean-batch-ul.js
+- sp/uxb/ux-lean-batch-um.js
 - sp/uxb/ux-review-lean.js
 - sp/uxb/ux-review-wave-1-wf_9fafe5bd-37b.js
 - sp/uxb/ux-review-wave-2-wf_f8af071d-d08.js
 - sp/uxb/ux-wave.js
+- sp/uxb/wave-read.py
 - sp/uxr/r1/backlog.md
 - sp/uxr/r1/digest-lean.md
 - sp/uxr/r1/digest.md

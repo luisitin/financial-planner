@@ -1,6 +1,7 @@
 worktree: $SP/uxb/uk/k6/wt
 base (a commit on the shared branch): 909c3d7
-head when packaged: 909c3d7
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 894818e
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 3723-0e0a-b2e8-e6f5-21a2-978e-47d6-0286-9892-6bb7
+tree: 8ace-a10d-e243-c7d5-f3ba-f1bc-55ba-87bf-4c9f-f6cd
+  894818e Federal estimate: ask before saying overdue; one idea under the headline

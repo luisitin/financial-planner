@@ -1,0 +1,418 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 23b4c78..f270467 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Goals opens with the answer in one sentence, for the invented family "You are about $1,897 a month short of what 3 of your 4 goals need to be on time." with "To close the gap, put more in, give a goal a later date or lower its amount." and "See which goal to fund first on Goal prioritizer ›" (or "Every goal is on track: ...", "You have reached all 2 goals.", "Add a date to New sofa to see what it needs each month." for a goal with no date, never "$0"); the tiles "Goals 4 / none reached yet" and "Needed each month" are gone, leaving "Saved so far"; each goal row has its name alone, its pills ("behind", "must have", "check account") on the line under it, then two lines "$11,500 of $20,000 by 6/30/2027" and "needs $1,392 a month; you put in $400", with "in Ally savings" and rising prices quiet under the bar.
+ - [design:claude-b] Assumptions opens with one sentence from the plan's numbers, for the invented family "The plan takes prices to rise 3% a year and stocks to grow 7%. After rising prices, stocks gain about 3.9% a year and cash loses about 1%.", in place of the tiles "0 Changed from defaults" and "cash -1.0%"; the review notice is one sentence, "You have not looked the other numbers over yet.", with an "Open all the numbers" button; the percent hint and the note under "All the numbers" are gone, defaults read "Default: 3%", and the boxes inside the part have room between them.
+ - [design:claude-b] Capital gains says the new answer after a save, beside the sale: adding the invented family's first sale shows the row "Index fund · sold for $30,000, cost $20,000 · $10,000 gain" with "Sale added. Your first this year: Index fund, a $10,000 long-term gain. Your 2026 sale now adds about $1,560 of tax." and an Undo right under it (the same figure as the headline), a second sale "Sale added. Bond fund, a $5,000 long-term loss. Your 2 sales in 2026 now add about $780 of tax.", a removed last sale "... removed from this year's sales. With no sale on file for 2026, your sales add no tax."; the first card is the headline and one short line ("$10,000 of long-term gain at the 0/15/20% rates. More long-term gain pays 15% or more."), the rates wait shut under "How this is worked out  0, 15 or 20%", and it says "Schedule D, the form that lists sales" and "An extra 3.8% tax on investment income" instead of "surtax".
+ - [design:claude-b] Estimated payments says what to do and by when in one short sentence: the invented family reads "About $3,781 more tax to cover this year" / "Easiest: have it taken from your pay before December 31; that counts for the quarters already past too. Or pay $2,836 now and $945 by 1/15/2027." over "Work out the W-4 change", someone behind reads "Pay $1,241 now for the quarters already past, then $414 by 1/15/2027: $1,655 in all for 2026."; the year's figures, the 90% rule and why tax from pay counts as paid evenly are one tap away under "How this is worked out  90% of this year" with the four numbers; the payments card says "You have paid $4,000 so far." once instead of "$1,333 paid" under each quarter.
+diff --git a/modules/goals/goals/README.md b/modules/goals/goals/README.md
+index 79639a3..5b90d48 100644
+--- a/modules/goals/goals/README.md
++++ b/modules/goals/goals/README.md
+@@ -258,3 +258,25 @@ moves only when the plan does (said here, not on the page).
+ Remove takes the goal off at once (no pop-up); the green line names it ("Replace Bo's car removed.") with one Undo (`ui.removeWithUndo`); after it: "Replace Bo's car is back."
+ 
+ With the last goal removed, its green line has a 16 px gap before "Add a goal" (e1-P10).
++
++## The answer first, two-line rows (usability batch um, track m1, 2026-11-26; p5-goals-no-answer, p5-goals-row-dense, p5-tiles-orphans)
++- The page opens with one sentence (`goalsAnswer(d, gb, { money, date, startWords, dueNow })` in `compute.js`, pure, words
++  only): "You are about $1,897 a month short of what 3 of your 4 goals need to be on time." The figure is `gb.need` of
++  overview/alerts `goalsBehind` (the rule the Dashboard's Goals tile uses: for each goal behind, what it needs a month less
++  what goes in; a goal waiting its turn on Next best action, or paid from savings, is not behind). No new sum.
++  One goal: "... short of what Emergency fund needs to be reached by 6/30/2027."; nothing going in: "Nothing goes into Car
++  yet: it needs about $X a month ..."; none behind: "Every goal is on track: what you put in each month gets each one there
++  on time." (one goal: "Car is on track: ... by <date>"); all reached: "You have reached all 2 goals." A goal with no date
++  never says "$0": "Add a date to New sofa to see what it needs each month." Under it, quiet, what the sentence leaves out:
++  "$9,000 is due now on goals whose date has passed.", "Saving for Japan trip starts in January, once ...", "... is paid from
++  savings when it is due.", "Add an amount to Trip.". `tone` is "warn" when a goal is behind or past its date, "ok" when all
++  are on track or reached.
++- When goals are behind, what to do and the page that helps, by its screen name: "To close the gap, put more in, give a goal a
++  later date or lower its amount." and the link "See which goal to fund first on Goal prioritizer ›".
++- Tiles: only "Saved so far" (of the total, with its bar), and only once something is saved. The tiles "Goals 4 / none reached
++  yet" (a bare count) and "Needed each month" (the reader had to subtract) are gone; each row says its own need.
++- A row: the name alone on its line, the pills (status, "must have", "check account") on their own line under it, then two
++  short lines: "$11,500 of $20,000 by 6/30/2027" and "needs $1,392 a month; you put in $400" (F2). A goal with no date says
++  "add a date to see what it needs a month". Under the bar, quiet: "about $26,700 by then with rising prices · in Ally
++  savings". The cost link and "Edit ›" stay; the whole row still opens its form.
++- Tests: `tests/um-m1-goals-answer.test.mjs`.
+diff --git a/modules/goals/goals/compute.js b/modules/goals/goals/compute.js
+index 2a8765c..cea3f84 100644
+--- a/modules/goals/goals/compute.js
++++ b/modules/goals/goals/compute.js
+@@ -387,3 +387,70 @@ export function chanceStatus(goals, { fromSavings = () => false, money } = {}) {
+   if (goals.some((x) => x.kind === "reached" || (x.kind === "run" && !fromSavings(x.id)))) return "None look late";
+   return `${n} goals`;
+ }
++
++/**
++ * goalsAnswer(d, gb, { money, date, startWords, dueNow }) -> { tone: "warn"|"ok"|"", text, lead, more, short } -- the one sentence the
++ * page opens with (um/m1, p5-goals-no-answer): how far short of all goals the monthly saving is, or that every goal is on
++ * track, or that all are reached; then a short sentence for each goal the lead does not cover (past its date, waiting its
++ * turn, paid from savings, no date, no amount). `d` is compute(); `gb` is overview/alerts goalsBehind(d, ...), the rule the
++ * Dashboard's Goals tile uses: `short` is gb.need, what the goals behind need each month on top of what goes into them (a
++ * goal waiting its turn on Next best action, or paid from savings, is not behind). A goal with no date never says "$0": it
++ * asks for a date. `startWords`: when a waiting goal starts ("in December, once ..."); `dueNow`: what is due now on goals
++ * whose date has passed (default d.dueNow). Words only; no new sum.
++ */
++export function goalsAnswer(d, gb, { money = (n) => moneyText(n), date = (s) => String(s), startWords = "", dueNow } = {}) {
++  const rows = d?.goals ?? [];
++  if (!rows.length) return { tone: "", text: "", lead: "", more: "", short: 0 };
++  const name = (g) => g.name || "this goal";
++  const ids = (list) => new Set((list ?? []).map((g) => g.id));
++  const behind = gb?.behind ?? [], queued = ids(gb?.queued), cash = ids(gb?.fromCash);
++  const short = Math.max(0, Number(gb?.need) || 0);
++  const by = (g) => (g.targetDate ? ` by ${date(g.targetDate)}` : " on time");
++  const lead = [];
++  let tone = "";
++  if (behind.length && short >= 0.5) {
++    tone = "warn";
++    const putIn = behind.reduce((t, g) => t + (Number(g.monthly) || 0), 0);
++    if (behind.length === 1) {
++      const g = behind[0];
++      lead.push(putIn > 0 ? `You are about ${money(short)} a month short of what ${name(g)} needs to be reached${by(g)}.`
++        : `Nothing goes into ${name(g)} yet: it needs about ${money(short)} a month to be reached${by(g)}.`);
++    } else {
++      const who = behind.length === rows.length ? "your goals" : `${behind.length} of your ${rows.length} goals`;
++      lead.push(putIn > 0 ? `You are about ${money(short)} a month short of what ${who} need to be on time.`
++        : `Nothing goes into ${who} yet: they need about ${money(short)} a month to be on time.`);
++    }
++  } else if (rows.every((g) => g.status === "done")) {
++    tone = "ok";
++    lead.push(rows.length === 1 ? `You have reached ${name(rows[0])}.` : `You have reached all ${rows.length} goals.`);
++  } else {
++    const onTrack = rows.filter((g) => (g.status === "on track" || g.status === "behind") && !queued.has(g.id) && !cash.has(g.id));
++    if (onTrack.length) {
++      tone = "ok";
++      const all = onTrack.length + rows.filter((g) => g.status === "done").length === rows.length;
++      lead.push(onTrack.length === 1 ? `${name(onTrack[0])} is on track: what you put in each month gets it there${by(onTrack[0])}.`
++        : `${all ? "Every goal is" : `${onTrack.length} goals are`} on track: what you put in each month gets each one there on time.`);
++    }
++  }
++  const of = (st) => rows.filter((g) => g.status === st);
++  const late = of("past due"), wait = rows.filter((g) => queued.has(g.id)), paid = rows.filter((g) => cash.has(g.id));
++  const noDate = of("no date"), noAmount = of("no amount");
++  const due = Number(dueNow ?? d.dueNow) || 0;
++  const more = [];
++  if (late.length) {
++    tone = "warn";
++    const who = late.length === 1 ? name(late[0]) : `${late.length} goals`;
++    more.push(due >= 0.5 ? `${money(due)} is due now on ${late.length === 1 ? `${name(late[0])}, whose date has passed` : "goals whose date has passed"}.` : `The date for ${who} has passed.`);
++  }
++  if (wait.length) more.push(`Saving for ${wait.length === 1 ? name(wait[0]) : `${wait.length} goals`} starts ${startWords || "later, after your earlier steps"}.`);
++  if (paid.length) more.push(paid.length === 1 ? `${name(paid[0])} is paid from savings when it is due.` : `${paid.length} goals due soon are paid from savings.`);
++  if (noDate.length) {
++    if (tone === "ok") tone = "";
++    more.push(noDate.length === 1 ? `Add a date to ${name(noDate[0])} to see what it needs each month.` : `Add dates to ${noDate.length} goals to see what they need each month.`);
++  }
++  if (noAmount.length) {
++    if (tone === "ok") tone = "";
++    more.push(noAmount.length === 1 ? `Add an amount to ${name(noAmount[0])}.` : `Add amounts to ${noAmount.length} goals.`);
++  }
++  return { tone, text: [...lead, ...more].join(" "), lead: lead.join(" "), more: more.join(" "), short };
++}
+diff --git a/modules/goals/goals/module.test.mjs b/modules/goals/goals/module.test.mjs
+index 96acc79..38b580a 100644
+--- a/modules/goals/goals/module.test.mjs
++++ b/modules/goals/goals/module.test.mjs
+@@ -180,9 +180,10 @@ test("round 8 review UX 1: a bill paid from savings is out of 'Needed each month
+   const root = node("root");
+   render(root, { ui, fmt: { ...fmt, today: () => T8 }, plan: p, store: { update() {} }, computeOf: (key, prm) => (key === "overview/next-best-action" ? nba(p, prm) : null) });
+   const text = root.textContent.replace(/\s+/g, " ");
+-  assert.match(text, new RegExp(`Needed each month ${fmt.money(car, "USD").replace(/[$.]/g, "\\$&")}`));
+-  // (ud/d3 P1: no page named by the old title "Next best action"; the row says the fact alone)
+-  assert.match(text, /\$0 of \$12,930 · by [\d/]+ · paid from savings when it is due(?! \()/);
++  // (um/m1: the "Needed each month" tile became the page's opening sentence, by the Dashboard's rule)
++  assert.match(text, new RegExp(`Nothing goes into New car yet: it needs about ${fmt.money(car, "USD").replace(/[$.]/g, "\\$&")} a month`));
++  // (ud/d3 P1: no page named by the old title "Next best action"; the row says the fact alone; um/m1: two lines, no dots)
++  assert.match(text, /\$0 of \$12,930 by [\d/]+ paid from savings when it is due(?! \()/);
+   assert.doesNotMatch(text, /needs \$6,4\d\d a month/);
+ });
+ 
+@@ -225,7 +226,8 @@ test("N2/H6: Goals marks our amount as ours and never amber, and asks calmly for
+   const row = (name) => rows.find((li) => li.textContent.includes(name));
+   const pillOf = (li) => li.querySelectorAll("span").find((s) => /\bpill\b/.test(s.className) && s.textContent !== "must have");
+   // ours: said first, in the words Expenses and Income use, the figure "about"; behind, but not amber
+-  assert.match(row("House down payment").textContent, /Our guess for now: tap to type yours · \$0 of about \$43,000/);
++  // (um/m1: the row's lines are separate lines now, no " · " between them)
++  assert.match(row("House down payment").textContent, /Our guess for now: tap to type yours\s*\$0 of about \$43,000/);
+   assert.equal(pillOf(row("House down payment")).textContent, "behind");
+   assert.doesNotMatch(pillOf(row("House down payment")).className, /warn/);
+   // the person's own amount, behind: amber as before
+diff --git a/modules/goals/goals/view.js b/modules/goals/goals/view.js
+index 0351bfb..0c2df8e 100644
+--- a/modules/goals/goals/view.js
++++ b/modules/goals/goals/view.js
+@@ -1,6 +1,6 @@
+ // modules/goals/goals/view.js -- DOM only. Totals, a tappable list of goals with progress
+ // bars, one form to add or edit.
+-import { compute, PRIORITIES, GOAL_ICONS, plannerFor, plannerFigure, plannerDiffers, chances, chanceWords, chanceStatus, CHANCE } from "./compute.js";
++import { compute, PRIORITIES, GOAL_ICONS, plannerFor, plannerFigure, plannerDiffers, chances, chanceWords, chanceStatus, CHANCE, goalsAnswer } from "./compute.js";
+ import { goalsBehind } from "../../overview/alerts/compute.js";
+ import { monthOnly, onceWords } from "../../overview/timeline/compute.js";
+ import { isGuess } from "../../../core/estimate/index.js";
+@@ -88,17 +88,26 @@ export function render(root, ctx) {
+       ui.h("p", { class: "muted small" }, "A good first goal is an emergency fund: three to six months of the bills you must pay."),
+     ));
+   } else {
+-    // the numbers drawn (F-024): "saved so far, of the total" as one bar in its tile; nothing while no goal has an amount
++    // the answer first (um/m1, p5-goals-no-answer): one sentence on how far short of all the goals the monthly saving is, by
++    // the Dashboard's rule (alerts' goalsBehind), or that every goal is on track or reached; then what to do and where
++    const gbTop = goalsBehind(d, { nba: nbaNow, today: fmt.today() });
++    const startWords = gbTop.turn ? `in ${monthOnly(gbTop.turn, fmt.today())}, once ${onceWords(nbaNow, gbTop.turn)}` : "";
++    const ans = goalsAnswer(d, gbTop, { money, date: (x) => fmt.date(x), startWords, dueNow: dueNowSaid });
++    // tiles only where they add to the sentence (p5-tiles-orphans): "saved so far, of the total" as one bar in its tile (F-024);
++    // the count of goals and "Needed each month" are gone (the list counts itself; the sentence says the gap, each row its need)
+     const savedTile = ui.stat("Saved so far", fmt.money(d.totalFunded, cur), `of ${fmt.money(d.totalTarget, cur)} in total`);
+     const savedBar = d.totalTarget > 0 ? progress(d.totalFunded / d.totalTarget, { label: `All goals together: ${progressWords(d.totalFunded / d.totalTarget)}` }) : null;
+     if (savedBar) savedTile.append(ui.h("div", { style: { marginTop: "8px" } }, savedBar));
+-    root.append(ui.card(null, ui.row(
+-      ui.stat("Goals", String(d.count), d.done ? `${d.done} reached` : "none reached yet"),
+-      savedTile,
+-      ui.stat("Needed each month", fmt.money(Math.max(0, d.neededMonthly - cashMonthly), cur), [
+-        d.dueNow > 0 ? (dueNowSaid > 0 ? `for the goals still ahead; ${fmt.money(dueNowSaid, cur)} is due now on goals whose date has passed` : "for the goals still ahead; a goal's date has passed (below)") : d.contributing ? `you are putting in ${fmt.money(d.contributing, cur)}` : "to reach every dated goal on time",
+-        fromCash.size ? `; bills due soon (${fmt.money([...fromCash.values()].reduce((t, x) => t + x.amount, 0), cur)}) come from savings` : ""].join("")),
+-    )));
++    root.append(ui.card(null,
++      // the answer in one sentence; what it leaves out (a goal past its date, waiting its turn, with no date) in plain words under it
++      (ans.lead || ans.more) ? ui.h("p", { class: "goals-answer", "data-tone": ans.tone, style: { margin: "0 0 6px", fontSize: "var(--fs-md)", fontWeight: 600, lineHeight: 1.4 } }, ans.lead || ans.more) : null,
++      // what to do, and the page that helps, by its screen name (reviewer: never "takes Prioritizer")
++      gbTop.behind.length && ans.short >= 0.5 ? ui.h("p", { class: "muted small", style: { margin: "0 0 8px" } }, "To close the gap, put more in, give a goal a later date or lower its amount. ",
++        ui.h("a", { href: "#/goals/prioritizer", style: { display: "inline-flex", alignItems: "center", minHeight: "44px" } }, "See which goal to fund first on Goal prioritizer ›")) : null,
++      ans.lead && ans.more ? ui.h("p", { class: "goals-answer-more", style: { margin: "0 0 8px", fontSize: "var(--fs-sm)", color: "var(--text-2)" } }, ans.more) : null,
++      // (nothing saved yet: no "$0" tile; each row says "$0 of ...")
++      d.totalTarget > 0 && d.totalFunded > 0 ? ui.row(savedTile) : null,
++    ));
+   }
+   for (const w of d.warnings) {
+     const g = w.includes("no longer exists") ? (plan.goals ?? []).find((x) => broken.has(x.id) && w.startsWith(x.name)) : null;
+@@ -161,7 +170,7 @@ export function render(root, ctx) {
+ 
+   if (d.count > 0) {
+     // a goal with nothing going in whose turn Next best action gives later is waiting, not behind (alerts' goalsBehind)
+-    const nba = ctx.computeOf?.("overview/next-best-action", { today: fmt.today() }) ?? null;
++    const nba = nbaNow;
+     const gb = goalsBehind(d, { nba, today: fmt.today() });
+     const waiting = new Set(gb.queued.map((g) => g.id));
+     // (ud/d3 P1: the Timeline's and the check-in's words, why it waits: "saving starts in December, once the emergency fund has
+@@ -171,20 +180,29 @@ export function render(root, ctx) {
+     // pages mark theirs; a goal with no amount asks for one, calmly (P7: our own blank never turns anything amber; hand-off N2, H6)
+     const ours = (g) => typeof g.id === "string" && isGuess(plan, `goals[${g.id}].target`);
+     const pill = (g) => waiting.has(g.id) ? ["", "starts later"] : fromCash.has(g.id) ? ["", "from savings"] : ours(g) && (g.status === "behind" || g.status === "past due") ? ["", g.status === "behind" ? "behind" : "date passed"] : ({ done: ["ok", "reached"], "on track": ["ok", "on track"], behind: ["warn", "behind"], "past due": ["warn", "date passed"], "no date": ["", "no date"], "no amount": ["", "add an amount"] })[g.status] ?? ["", g.status];
+-    const sub = (g) => {
+-      // the amount as typed first; what rising prices make it by the date after (a typed $30,000 read as "$0 of $32,782")
+-      const grown = g.targetThen > g.target * 1.005 && g.targetDate;
++    // a row is two short lines (um/m1, p5-goals-row-dense): what is saved of what by when, then what it needs against what
++    // goes in ("needs $1,993 a month; you put in $200", F2); a guessed amount says so first, the account sits under the bar
++    const lines = (g) => {
++      // the amount as typed first; what rising prices make it by the date is under the bar (a typed $30,000 read as "$0 of $32,782")
+       // (our amount: the words Expenses and Income use for a row of ours, first, and "about" before the figure)
+-      const bits = ours(g) ? ["Our guess for now: tap to type yours", `${fmt.money(g.funded, cur)} of about ${fmt.money(g.target, cur)}`] : [g.status === "no amount" ? "No amount yet: tap to add one" : `${fmt.money(g.funded, cur)} of ${fmt.money(g.target, cur)}`];
+-      if (g.targetDate) bits.push(grown ? `about ${fmt.money(Math.round(g.targetThen / 100) * 100, cur)} by ${fmt.date(g.targetDate)} with rising prices` : `by ${fmt.date(g.targetDate)}`);
+-      if (waiting.has(g.id) && turn) bits.push(turn);
+-      else if (fromCash.has(g.id)) bits.push("paid from savings when it is due");
+-      else if (g.status === "behind" || g.status === "on track") bits.push(`needs ${fmt.money(g.neededMonthly, cur)} a month${g.status === "behind" && g.monthly > 0 ? `; you put in ${fmt.money(g.monthly, cur)}` : ""}`);
++      const head = ours(g) ? "Our guess for now: tap to type yours" : null;
++      let one = ours(g) ? `${fmt.money(g.funded, cur)} of about ${fmt.money(g.target, cur)}` : g.status === "no amount" ? "No amount yet: tap to add one" : `${fmt.money(g.funded, cur)} of ${fmt.money(g.target, cur)}`;
++      if (g.targetDate) one += ` by ${fmt.date(g.targetDate)}`;
++      let two = null;
++      if (waiting.has(g.id) && turn) two = turn;
++      else if (fromCash.has(g.id)) two = "paid from savings when it is due";
++      else if (g.status === "behind" || g.status === "on track") two = `needs ${fmt.money(g.neededMonthly, cur)} a month${g.status === "behind" && g.monthly > 0 ? `; you put in ${fmt.money(g.monthly, cur)}` : ""}`;
+       // a date that has passed: what is left is due now, not a month's saving (round 8 item 18)
+-      else if (g.status === "past due" && g.dueNow > 0 && !lateFigure(g)) bits.push(`due now: ${fmt.money(g.dueNow, cur)}`);
+-      if (g.fundedFrom.length) bits.push(`in ${g.fundedFrom.join(", ")}${g.sharedWith.length ? ` (shared with ${g.sharedWith.join(", ")})` : ""}`);
+-      return bits.join(" · ");
++      else if (g.status === "past due" && g.dueNow > 0 && !lateFigure(g)) two = `due now: ${fmt.money(g.dueNow, cur)}`;
++      // no date: what to add, never "$0 a month" (p5-goals-no-answer)
++      else if (g.status === "no date") two = "add a date to see what it needs a month";
++      return [head, one, two].filter(Boolean);
+     };
++    // under the bar, quiet: what rising prices make it by the date, and the account it is kept in
++    const where = (g) => [
++      g.targetThen > g.target * 1.005 && g.targetDate ? `about ${fmt.money(Math.round(g.targetThen / 100) * 100, cur)} by then with rising prices` : "",
++      g.fundedFrom.length ? `in ${g.fundedFrom.join(", ")}${g.sharedWith.length ? ` (shared with ${g.sharedWith.join(", ")})` : ""}` : "",
++    ].filter(Boolean).join(" · ");
+     const plans = new Map((plan.goals ?? []).map((x) => [x.id, x]));
+     const order = { "past due": 0, behind: 1, "on track": 2, "no date": 3, "no amount": 4, done: 5 };
+     const rows = [...d.goals].sort((a, b) => (a.priority ?? 2) - (b.priority ?? 2) || order[a.status] - order[b.status]);
+@@ -194,12 +212,17 @@ export function render(root, ctx) {
+         onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } } },
+         ui.h("span", { class: "ic" }, g.icon || "🎯"),
+         ui.h("span", { class: "body" },
+-          ui.h("div", { class: "t" }, g.name, " ", ui.h("span", { class: `pill ${k}` }, t), g.priority === 1 ? ui.h("span", { class: "pill" }, "must have") : null, broken.has(g.id) ? ui.h("span", { class: "pill warn" }, "check account") : null),
+-          ui.h("div", { class: "d" }, sub(g)),
++          // the name alone on its line, the pills on their own line under it (never wrapping the title at 320 px)
++          ui.h("div", { class: "t" }, g.name),
++          ui.h("div", { class: "goal-pills", style: { display: "flex", flexWrap: "wrap", gap: "4px 6px", margin: "2px 0 4px" } },
++            [[k, t], g.priority === 1 ? ["", "must have"] : null, broken.has(g.id) ? ["warn", "check account"] : null].filter(Boolean)
++              .map(([kk, tt]) => ui.h("span", { class: `pill ${kk}`.trim(), style: { marginLeft: 0 } }, tt))),
++          ...lines(g).map((x) => ui.h("div", { class: "d" }, x)),
+           // its progress as a bar, said in words for a screen reader; green once reached; none for a goal with no amount yet
+           g.status === "no amount" || !(g.targetThen > 0) ? null : ui.h("div", { style: { margin: "6px 0 0" } }, progress(g.progress, { label: `${g.name}: ${progressWords(g.progress)}`, tone: g.status === "done" ? "ok" : "accent" })),
+           // the costing page is the row's last line, under the bar with clear space above it: in the middle of the row a tap
+           // meant for the goal went to the link (F4)
++          where(g) ? ui.h("div", { class: "d", style: { marginTop: "4px" } }, where(g)) : null,
+           (() => { const pl = plannerFor(g); if (!pl) return null; const f = figureOf(plans.get(g.id) ?? g, g); const say = differs(plans.get(g.id) ?? g, f) ? `The ${pl.label} page puts it at ${fmt.money(f.shown ?? f.amount, cur)} ${f.words} ›` : `What it costs: ${pl.label} ›`;
+             return ui.h("a", { class: "small", href: `#/${pl.page}`, style: { display: "inline-flex", alignItems: "center", marginTop: "8px", minHeight: "44px" }, onClick: (e) => e.stopPropagation() }, say); })()),
+         ui.h("span", { class: "st muted" }, "Edit ›"),
+diff --git a/tests/um-m1-goals-answer.test.mjs b/tests/um-m1-goals-answer.test.mjs
+new file mode 100644
+index 0000000..6295856
+--- /dev/null
++++ b/tests/um-m1-goals-answer.test.mjs
+@@ -0,0 +1,150 @@
++// tests/um-m1-goals-answer.test.mjs -- Goals opens with one sentence that is the answer (owner's usability review, 2026-11-26:
++// p5-goals-no-answer, p5-goals-row-dense, p5-tiles-orphans). goalsAnswer() in modules/goals/goals/compute.js says how far short
++// of all the goals the monthly saving is by the Dashboard's rule (overview/alerts goalsBehind's `need`), or that every goal is on
++// track, or that all are reached; a goal with no date asks for one and never says "$0". The page draws it above one tile, and
++// each goal row is two short lines with its pills on their own line.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { compute, goalsAnswer } from "../modules/goals/goals/compute.js";
++import { goalsBehind } from "../modules/overview/alerts/compute.js";
++import { goalsWords } from "../modules/overview/plan/words.js";
++import { emptyPlan } from "../core/schema/migrate.js";
++import { money } from "../core/format.js";
++import { renderPage } from "../qa/fixtures/fake-dom.mjs";
++
++const T = "2026-11-26";
++const VIEW = new URL("../modules/goals/goals/view.js", import.meta.url).href;
++const planOf = (goals, extra = {}) => { const p = emptyPlan(); p.goals = goals; Object.assign(p, extra); return p; };
++const goal = (o) => ({ priority: 2, saved: 0, fundedBy: [], monthly: 0, rate: 0, inflates: false, ...o });
++const answer = (p) => { const d = compute(p, { today: T }); const gb = goalsBehind(d, { today: T }); return { d, gb, a: goalsAnswer(d, gb, { money: (n) => money(n) }) }; };
++
++test("one goal behind: the gap is what it needs less what goes in, by its date", () => {
++  const { d, gb, a } = answer(planOf([goal({ id: "g1", name: "Emergency fund", target: 20000, saved: 11500, targetDate: "2027-06-30", monthly: 400 })]));
++  const g = d.goals[0];
++  assert.equal(g.status, "behind");
++  assert.ok(Math.abs(a.short - (g.neededMonthly - 400)) < 1e-9);
++  assert.equal(a.short, gb.need, "the Dashboard's rule, no new sum");
++  assert.equal(a.tone, "warn");
++  assert.equal(a.lead, `You are about ${money(g.neededMonthly - 400)} a month short of what Emergency fund needs to be reached by 2027-06-30.`);
++  assert.equal(a.more, "");
++});
++
++test("several goals behind: one figure for all of them, the same the Dashboard's Goals line says", () => {
++  const p = planOf([
++    goal({ id: "a", name: "Car", target: 25000, saved: 3500, targetDate: "2029-03-01", monthly: 300 }),
++    goal({ id: "b", name: "College", target: 90000, saved: 4000, targetDate: "2038-08-15", monthly: 250 }),
++  ]);
++  const { d, gb, a } = answer(p);
++  const sum = d.goals.reduce((t, g) => t + g.neededMonthly - g.monthly, 0);
++  assert.ok(Math.abs(a.short - sum) < 1e-9);
++  assert.equal(a.lead, `You are about ${money(sum)} a month short of what your goals need to be on time.`);
++  // the Dashboard's words carry the very same figure
++  assert.ok(goalsWords(d, gb, money).includes(`about ${money(gb.need)} more a month`));
++  assert.ok(!/\$0\b/.test(a.text));
++});
++
++test("nothing put in: it says nothing goes in yet, and what is needed", () => {
++  const { d, a } = answer(planOf([goal({ id: "a", name: "Car", target: 12000, targetDate: "2028-09-15" }), goal({ id: "b", name: "Trip", target: 4000, targetDate: "2027-09-15" })]));
++  assert.equal(a.lead, `Nothing goes into your goals yet: they need about ${money(d.neededMonthly)} a month to be on time.`);
++  const one = answer(planOf([goal({ id: "a", name: "Car", target: 12000, targetDate: "2028-09-15" })]));
++  assert.match(one.a.lead, /^Nothing goes into Car yet: it needs about \$[\d,]+ a month to be reached by 2028-09-15\.$/);
++});
++
++test("saving equal to the need: on track, never short", () => {
++  const p = planOf([goal({ id: "a", name: "Car", target: 12000, targetDate: "2028-09-15" })]);
++  const need = compute(p, { today: T }).goals[0].neededMonthly;
++  p.goals[0].monthly = need;
++  const { d, a } = answer(p);
++  assert.equal(d.goals[0].status, "on track");
++  assert.equal(a.short, 0); assert.equal(a.tone, "ok");
++  assert.equal(a.lead, "Car is on track: what you put in each month gets it there by 2028-09-15.");
++  const two = answer(planOf([goal({ id: "a", name: "Car", target: 1000, targetDate: "2028-09-15", monthly: 500 }), goal({ id: "b", name: "Trip", target: 1000, targetDate: "2027-09-15", monthly: 500 })]));
++  assert.equal(two.a.lead, "Every goal is on track: what you put in each month gets each one there on time.");
++});
++
++test("all reached, and a mix of reached and on track", () => {
++  assert.equal(answer(planOf([goal({ id: "a", name: "Car", target: 1000, saved: 1000 })])).a.lead, "You have reached Car.");
++  assert.equal(answer(planOf([goal({ id: "a", name: "Car", target: 1000, saved: 1000 }), goal({ id: "b", name: "Trip", target: 500, saved: 600 })])).a.lead, "You have reached all 2 goals.");
++  const mix = answer(planOf([goal({ id: "a", name: "Car", target: 1000, saved: 1000 }), goal({ id: "b", name: "Trip", target: 1000, targetDate: "2027-09-15", monthly: 500 }), goal({ id: "c", name: "Sofa", target: 1000, targetDate: "2027-09-15", monthly: 500 })]));
++  assert.equal(mix.a.lead, "Every goal is on track: what you put in each month gets each one there on time.");
++});
++
++test("no date: says what to add, never '$0'", () => {
++  const one = answer(planOf([goal({ id: "a", name: "New sofa", target: 2000 })]));
++  assert.equal(one.a.text, "Add a date to New sofa to see what it needs each month.");
++  assert.equal(one.a.lead, ""); assert.equal(one.a.tone, "");
++  const two = answer(planOf([goal({ id: "a", name: "Sofa", target: 2000 }), goal({ id: "b", name: "Desk", target: 900, monthly: 50 }), goal({ id: "c", name: "Car", target: 1000, targetDate: "2027-09-15", monthly: 500 })]));
++  assert.equal(two.a.text, "Car is on track: what you put in each month gets it there by 2027-09-15. Add dates to 2 goals to see what they need each month.");
++  assert.ok(!/\$0\b/.test(two.a.text));
++});
++
++test("past its date, no amount, and an empty plan", () => {
++  const late = answer(planOf([goal({ id: "a", name: "Boat", target: 9000, targetDate: "2025-06-01" })]));
++  assert.equal(late.a.text, "$9,000 is due now on Boat, whose date has passed."); assert.equal(late.a.tone, "warn");
++  const blank = answer(planOf([goal({ id: "a", name: "Trip", target: 0, targetDate: "2027-09-15" })]));
++  assert.equal(blank.a.text, "Add an amount to Trip.");
++  assert.deepEqual(goalsAnswer(compute(emptyPlan(), { today: T }), null), { tone: "", text: "", lead: "", more: "", short: 0 });
++});
++
++test("a goal waiting its turn or paid from savings is not short", () => {
++  const d = compute(planOf([goal({ id: "a", name: "Trip", target: 8000, saved: 1200, targetDate: "2027-10-01" }), goal({ id: "b", name: "Bill", target: 3000, targetDate: "2027-01-15" })]), { today: T });
++  const gb = { behind: [], need: 0, queued: [d.goals[0]], fromCash: [{ id: "b", amount: 3000 }], turn: "2027-01" };
++  const a = goalsAnswer(d, gb, { money: (n) => money(n), startWords: "in January, once the emergency fund has one month in it" });
++  assert.equal(a.lead, ""); assert.equal(a.short, 0);
++  assert.equal(a.text, "Saving for Trip starts in January, once the emergency fund has one month in it. Bill is paid from savings when it is due.");
++});
++
++// ---- the page --------------------------------------------------------------------------------------------------------------
++const FAMILY = () => planOf([
++  goal({ id: "g-ef", name: "Emergency fund", priority: 1, target: 20000, targetDate: "2027-06-30", monthly: 400, fundedBy: ["a-sav"] }),
++  goal({ id: "g-car", name: "Replace the car", target: 25000, saved: 3500, targetDate: "2029-03-01", monthly: 300, inflates: true }),
++  goal({ id: "g-x", name: "Old account goal", target: 1000, fundedBy: ["gone"] }),
++], { accounts: [{ id: "a-sav", name: "Rainy day savings", type: "savings", balance: 11500, ownerId: "", history: [] }] });
++
++test("the page: the sentence first, no count tile and no 'Needed each month', a link to Goal prioritizer by its name", async () => {
++  const pg = await renderPage(VIEW, FAMILY(), T);
++  const text = pg.text().replace(/\s+/g, " ");
++  const first = pg.root.querySelectorAll("p").find((x) => /goals-answer\b/.test(x.className));
++  assert.ok(first, "the answer is drawn");
++  assert.match(first.textContent, /^You are about \$[\d,]+ a month short of what 2 of your 3 goals need to be on time\.$/);
++  assert.doesNotMatch(text, /Needed each month|none reached yet|\$0 Needed/);
++  assert.equal(pg.root.querySelectorAll("div").filter((x) => /\bstat\b/.test(x.className) && !/stat-/.test(x.className)).length, 1, "one tile: Saved so far");
++  assert.match(text, /Saved so far/);
++  const link = pg.root.querySelectorAll("a").find((x) => x.getAttribute("href") === "#/goals/prioritizer");
++  assert.equal(link.textContent, "See which goal to fund first on Goal prioritizer ›");
++  assert.doesNotMatch(text, /takes Prioritizer/);
++  assert.equal(pg.saved.length, 0, "drawing writes nothing");
++});
++
++test("the page: a row is two short lines; the pills sit on their own line; must have, the account, check account and the cost link stay", async () => {
++  const pg = await renderPage(VIEW, FAMILY(), T);
++  const rows = pg.root.querySelectorAll("li").filter((li) => li.getAttribute("role") === "button");
++  const ef = rows.find((li) => li.textContent.includes("Emergency fund"));
++  const title = ef.querySelectorAll("div").find((x) => x.className === "t");
++  assert.equal(title.textContent, "Emergency fund", "the title holds the name alone");
++  const pills = ef.querySelectorAll("span").filter((s) => /\bpill\b/.test(s.className)).map((s) => s.textContent);
++  assert.deepEqual(pills, ["behind", "must have"]);
++  const lines = ef.querySelectorAll("div").filter((x) => x.className === "d").map((x) => x.textContent);
++  assert.match(lines[0], /^\$11,500 of \$20,000 by 6\/30\/2027$/);
++  assert.match(lines[1], /^needs \$[\d,]+ a month; you put in \$400$/);
++  assert.equal(lines[2], "in Rainy day savings");
++  assert.ok(ef.querySelectorAll("a").some((a) => /^What it costs: Emergency fund ›$/.test(a.textContent)));
++  assert.match(ef.textContent, /Edit ›/);
++  const car = rows.find((li) => li.textContent.includes("Replace the car"));
++  assert.ok(car.querySelectorAll("div").some((x) => x.className === "d" && /^about \$[\d,]+ by then with rising prices$/.test(x.textContent)));
++  const old = rows.find((li) => li.textContent.includes("Old account goal"));
++  assert.ok(old.querySelectorAll("span").some((s) => s.textContent === "check account"));
++  assert.ok(old.querySelectorAll("div").some((x) => x.className === "d" && x.textContent === "add a date to see what it needs a month"));
++  assert.doesNotMatch(old.textContent, /\$0 a month|needs \$0/);
++});
++
++test("the page: a row stays one tap from its form, and the empty plan stays as it was", async () => {
++  const pg = await renderPage(VIEW, FAMILY(), T);
++  const row = pg.root.querySelectorAll("li").find((li) => li.getAttribute("role") === "button");
++  row.click?.();
++  assert.ok(/Edit Emergency fund/.test(pg.text()), "one tap opens its form");
++  assert.equal(pg.saved.length, 0);
++  const empty = (await renderPage(VIEW, emptyPlan(), T)).text().replace(/\s+/g, " ");
++  assert.match(empty, /What are you saving for\?/); assert.match(empty, /Add goal/);
++  assert.doesNotMatch(empty, /short of|on track:/);
++});

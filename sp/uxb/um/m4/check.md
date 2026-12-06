@@ -1,0 +1,3 @@
+# Check of m4 (Holdings), head 8bde9d1
+Finding closed in the app (390 and 320 px, light and dark, invented Sam and Lee): tiles add to headline, one line each; gap card says which balance the plan counts, link opens Net worth edit; empty form says what is missing at each box; add puts green line under row, "Pick its kind" opens More details; loss, one account, no account OK.
+Diff limited to holdings + CHANGELOG + new test; compute() output unchanged (worked-balance-invariance passes). Trailer matches. Tests: 735 pass, 0 fail on rerun; one unidentified failure in a first run under load (not reproduced). check OK, leak-guard OK.

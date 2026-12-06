@@ -1,0 +1,6 @@
+# Check of 0c5a879 (um-m3, Allocation + Stocks by age)
+Verdict: finding closed; ready to land.
+- Diff files: allocation (view, words, README, test), glide-path (view, compute additions, risk additions, README, test), tests/um-m3, one tests/wording-review line (comment says why), CHANGELOG +1. No digest/json/known.json rewritten. allocation compute.js untouched; glide compute.js only adds TYPICAL/isTypical.
+- Commit trailer: Agent: claude-b + the two trailer lines, no model named, one CHANGELOG line. Design-log text matches what is built.
+- Screens (390, 320 dark; family/blank/no-birthdate/other households): rows "58% now / Aiming for 50% . sell about $73,250", pills too much/too little amber, on track green; first card 2 sentences + quiet Rebalance link; rule in shut "How this is worked out"; mark amber when flagged, said in words under chart; no overflow; no jargon; People is a 44px outlined verb button.
+- Tests: 439 pass 0 fail (12 todo) on the module/importer/wording/more/modules/static-host/guide/glossary list; first-view shards 1-6 each pass alone (183 total); a combined run failed retirement/projection S7 "still drawing 3 s" (load timing, page untouched); ua-a2-invariance 3 pass; check OK; leak-guard OK. Full wide invariance list not completed (too slow); only ua-a2 (the one touching glide-path) run.

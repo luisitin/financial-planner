@@ -1,0 +1,485 @@
+From cf74d13 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 6 Dec 2026 18:38:43 +0000
+Subject: [PATCH] If something happens: no "Ready to print" while parts are
+ empty; Export shows only what downloads
+
+The packet's filled button is the next part to fill in (who to call, then the papers)
+until it is worth printing (who to call, and the papers or the accounts); a partly
+filled packet still prints from an outlined "Print what is filled in so far". Export
+lists the lists with rows, each with its download, and gathers the empty ones in one
+shut part; an empty plan shows one sentence and "Add your accounts".
+Findings p12-12, p12-03.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                  |   1 +
+ modules/reports/export/README.md              |  11 ++
+ modules/reports/export/module.test.mjs        |  31 ++++
+ modules/reports/export/view.js                |  46 ++++--
+ .../reports/if-something-happens/README.md    |  13 +-
+ .../reports/if-something-happens/compute.js   |  25 +++-
+ .../if-something-happens/module.test.mjs      |  15 +-
+ modules/reports/if-something-happens/view.js  |  19 ++-
+ tests/first-view.known.json                   |   1 -
+ tests/ul-l4-packet-export.test.mjs            | 135 ++++++++++++++++++
+ 10 files changed, 270 insertions(+), 27 deletions(-)
+ create mode 100644 tests/ul-l4-packet-export.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 23b4c78..b2f4b6b 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] If something happens to us says "1 of 5 parts filled in" for the invented Pat and Lee (no "Ready to print" until all five are) with the filled "Start with who to call ›" and an outlined "Print what is filled in so far", and "Print the packet" becomes the filled button once who to call and the papers or the accounts are filled in; Export on an empty plan shows "There is nothing to export yet ..." with one "Add your accounts ›" and the lists shut under "What you could export later  11 lists", and with some lists filled shows those with their "Download CSV" and the rest shut under "Empty lists  5 lists", without "N columns".
+ - [design:claude-b] Assumptions opens with one sentence from the plan's numbers, for the invented family "The plan takes prices to rise 3% a year and stocks to grow 7%. After rising prices, stocks gain about 3.9% a year and cash loses about 1%.", in place of the tiles "0 Changed from defaults" and "cash -1.0%"; the review notice is one sentence, "You have not looked the other numbers over yet.", with an "Open all the numbers" button; the percent hint and the note under "All the numbers" are gone, defaults read "Default: 3%", and the boxes inside the part have room between them.
+ - [design:claude-b] Capital gains says the new answer after a save, beside the sale: adding the invented family's first sale shows the row "Index fund · sold for $30,000, cost $20,000 · $10,000 gain" with "Sale added. Your first this year: Index fund, a $10,000 long-term gain. Your 2026 sale now adds about $1,560 of tax." and an Undo right under it (the same figure as the headline), a second sale "Sale added. Bond fund, a $5,000 long-term loss. Your 2 sales in 2026 now add about $780 of tax.", a removed last sale "... removed from this year's sales. With no sale on file for 2026, your sales add no tax."; the first card is the headline and one short line ("$10,000 of long-term gain at the 0/15/20% rates. More long-term gain pays 15% or more."), the rates wait shut under "How this is worked out  0, 15 or 20%", and it says "Schedule D, the form that lists sales" and "An extra 3.8% tax on investment income" instead of "surtax".
+ - [design:claude-b] Estimated payments says what to do and by when in one short sentence: the invented family reads "About $3,781 more tax to cover this year" / "Easiest: have it taken from your pay before December 31; that counts for the quarters already past too. Or pay $2,836 now and $945 by 1/15/2027." over "Work out the W-4 change", someone behind reads "Pay $1,241 now for the quarters already past, then $414 by 1/15/2027: $1,655 in all for 2026."; the year's figures, the 90% rule and why tax from pay counts as paid evenly are one tap away under "How this is worked out  90% of this year" with the four numbers; the payments card says "You have paid $4,000 so far." once instead of "$1,333 paid" under each quarter.
+diff --git a/modules/reports/export/README.md b/modules/reports/export/README.md
+index ac58142..60c5eaf 100644
+--- a/modules/reports/export/README.md
++++ b/modules/reports/export/README.md
+@@ -36,3 +36,14 @@ that is our guess, `list,name,column,value` ("income,Jo's pay,amount,66000", "de
+ while a guess is in use. Every other file keeps the columns it had whether or not a guess is in use (critic F4: a last column
+ `our_guess` that came and went with the guesses broke a sheet or an import built on the columns), so a plan with no guess
+ exports exactly as before.
++
++## The first view (ul-l4, finding p12-03, 2026-11-26; tests `tests/ul-l4-packet-export.test.mjs`)
++Only lists with rows in them are shown with their size, what is in them and an outlined "Download CSV" (no "N columns"
++on screen: a builder's detail). The lists with nothing in them wait in one shut part (core/ui/more.js, kind "item")
++titled "Empty lists" with the status "5 lists", each with what it will hold and "nothing yet", never a dead button.
++One or two empty lists are named in one quiet line instead ("Nothing to download yet in Holdings and Net worth history."):
++a shut part must be worth a tap (docs/OPTIONAL.md R14; first-view check S7). `module.test.mjs` "S11": opening it writes nothing.
++An empty plan (no row in any list) shows the hero, the sentence "There is nothing to export yet: start with your accounts
++on the Net worth page." and one filled "Add your accounts ›" (Net worth); every list waits in the shut part "What you
++could export later  11 lists", with the whole plan's JSON download last inside it (it still downloads). With rows in
++some list, "The whole plan, as one file" keeps its own card. Every download that worked still does.
+diff --git a/modules/reports/export/module.test.mjs b/modules/reports/export/module.test.mjs
+index 6f223db..adfa043 100644
+--- a/modules/reports/export/module.test.mjs
++++ b/modules/reports/export/module.test.mjs
+@@ -54,3 +54,34 @@ test("gap #24 test 3: a split purchase exports one row per part with a part_of c
+   assert.ok(Math.abs(sum(d) - sum(before)) < 0.005, "the amounts still add up to the transactions: nothing twice");
+   assert.match(datasetCsv(p, "transactions", TODAY), /part_of/);
+ });
++
++// ul-l4 (p12-03): the page as drawn. Export saves nothing to the plan; a download only shows its green line.
++const { FakeElement, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
++const ui = await import("../../../core/ui/dom.js");
++const fmt = await import("../../../core/format.js");
++const { render } = await import("./view.js");
++const { widowPlan } = await import("../../../qa/fixtures/widow-plan.mjs");
++function drawn(plan) {
++  const saved = [], root = new FakeElement("main");
++  render(root, { ui, fmt: { ...fmt, today: () => TODAY }, plan, route: { group: "reports", id: "export", rest: [], query: {} }, module: { group: "reports", id: "export" },
++    store: { get: () => plan, update: (fn) => { const d = structuredClone(plan); fn(d); saved.push(d); } }, redraw: () => {} });
++  return { root, saved };
++}
++const every = (el) => [el, ...el.all()];
++test("S11: opening the empty lists' part writes nothing, and the lists with rows keep their download", () => {
++  const { root, saved } = drawn(widowPlan());
++  const fold = every(root).find((e) => e.tagName === "DETAILS" && e.dataset.part === "empty");
++  assert.ok(fold && !fold.hasAttribute("open"));
++  fold.open = true; fold.dispatch?.("toggle");
++  assert.equal(saved.length, 0, "opening a part never changes the plan");
++  assert.ok(every(root).some((e) => e.tagName === "BUTTON" && textOf(e) === "Download CSV"));
++});
++test("one or two empty lists are named in one quiet line, not a part (a part must be worth a tap)", () => {
++  const p = familyPlan(TODAY);
++  const none = compute(p, { today: TODAY }).datasets.filter((x) => !x.rows);
++  const { root } = drawn(p);
++  if (none.length > 0 && none.length < 3) {
++    assert.ok(!every(root).some((e) => e.tagName === "DETAILS" && e.dataset.part === "empty"));
++    assert.ok(textOf(root).includes(`Nothing to download yet in ${none.map((x) => x.title).join(" and ")}.`));
++  }
++});
+diff --git a/modules/reports/export/view.js b/modules/reports/export/view.js
+index 96cfaee..940e6a7 100644
+--- a/modules/reports/export/view.js
++++ b/modules/reports/export/view.js
+@@ -1,7 +1,9 @@
+ // modules/reports/export/view.js -- DOM only. Every table as a file a spreadsheet opens: what you typed
+ // in, then what the pages work out, each with its size and a download button; and the whole plan as
+-// one file. Downloads happen in the browser; nothing is sent anywhere.
++// one file. Only lists with rows in them are shown with a download; the empty ones wait in one shut part (core/ui/more.js).
++// An empty plan shows one sentence and one filled way to start. Downloads happen in the browser; nothing is sent anywhere.
+ import { compute, datasetCsv } from "./compute.js";
++import { parts } from "../../../core/ui/more.js";
+ 
+ let pending = null;   // the confirmation shown after a download starts (the shell may re-render)
+ 
+@@ -20,20 +22,42 @@ export function render(root, ctx) {
+     } catch (e) { pending = ["error", `The file could not be made: ${e.message}. Reload the page and try again.`]; }
+     say.replaceChildren(ui.notice(...pending));
+   };
++  const empty = d.total === 0;
+   root.append(ui.h("section", { class: "card accent hero" },
+     ui.h("h1", {}, "Export"),
+     ui.h("p", { class: "lede" }, "Any table in the app as a file a spreadsheet opens (CSV), to check the numbers your own way, share them with an advisor, or keep a copy. The files are made on this device; nothing is sent anywhere."),
+-    d.total === 0 ? ui.h("p", {}, "There is nothing to export yet: start with your accounts on the Net worth page.") : null));
++    empty ? ui.h("p", {}, "There is nothing to export yet: start with your accounts on the Net worth page.") : null,
++    empty ? ui.row(ui.h("a", { class: "btn", href: "#/balance/net-worth" }, "Add your accounts ›")) : null));
+   root.append(say);
+   if (pending) { say.append(ui.notice(...pending)); pending = null; }
+-  const group = (title, kind, note) => ui.h("section", { class: "card" }, ui.h("h2", {}, title), ui.h("p", { class: "muted small" }, note),
+-    ui.h("ul", { class: "records" }, d.datasets.filter((x) => x.kind === kind).map((x) => ui.h("li", {},
+-      ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, x.title), ui.h("span", { class: "rec-value" }, x.rows ? `${x.rows.toLocaleString("en-US")} row${x.rows === 1 ? "" : "s"}` : "empty")),
+-      ui.h("div", { class: "rec-sub" }, x.what),
+-      ui.h("div", { class: "rec-foot" }, ui.h("span", {}, `${x.columns} columns`), ui.h("span", { class: "rec-actions" }, ui.button("Download CSV", () => save(`planner-${x.id}-${today}.csv`, datasetCsv(plan, x.id, today), "text/csv;charset=utf-8"), { class: "secondary small", disabled: x.rows ? null : true })))))));
+-  root.append(group("What you typed in", "typed", "The lists you keep in the app, as they are today."));
+-  root.append(group("What the app works out", "worked", "The plan's own figures, as the pages show them today (money in today's dollars)."));
+-  root.append(ui.card("The whole plan, as one file",
++  // the lists with rows in them come first, each with its download; a list with nothing in it has no dead button: the empty
++  // ones wait in one shut part ("What you could export later" on an empty plan, "Empty lists" otherwise)
++  const download = (x) => ui.button("Download CSV", () => save(`planner-${x.id}-${today}.csv`, datasetCsv(plan, x.id, today), "text/csv;charset=utf-8"), { class: "secondary small" });
++  const group = (title, kind, note) => {
++    const list = d.datasets.filter((x) => x.kind === kind && x.rows);
++    return list.length ? ui.h("section", { class: "card" }, ui.h("h2", {}, title), ui.h("p", { class: "muted small" }, note),
++      ui.h("ul", { class: "records" }, list.map((x) => ui.h("li", {},
++        ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, x.title), ui.h("span", { class: "rec-value" }, `${x.rows.toLocaleString("en-US")} row${x.rows === 1 ? "" : "s"}`)),
++        ui.h("div", { class: "rec-sub" }, x.what),
++        ui.h("div", { class: "rec-foot" }, ui.h("span", { class: "rec-actions" }, download(x))))))) : null;
++  };
++  const typed = group("What you typed in", "typed", "The lists you keep in the app, as they are today.");
++  const worked = group("What the app works out", "worked", "The plan's own figures, as the pages show them today (money in today's dollars).");
++  if (typed) root.append(typed);
++  if (worked) root.append(worked);
++  const none = d.datasets.filter((x) => !x.rows);
++  // the whole plan as one file: its own card, or the last thing in the shut part on an empty plan (it still downloads)
++  const whole = (tag) => [ui.h(tag, {}, "The whole plan, as one file"),
+     ui.h("p", { class: "muted small" }, "Everything in one JSON file: what Settings saves as a backup, and what Settings can load back in."),
+-    ui.row(ui.button("Download the plan (JSON)", () => save(`plan-${today}.json`, JSON.stringify(plan, null, 2), "application/json"), { class: "secondary" }))));
++    ui.row(ui.button("Download the plan (JSON)", () => save(`plan-${today}.json`, JSON.stringify(plan, null, 2), "application/json"), { class: "secondary" }))];
++  // a shut part must be worth a tap (docs/OPTIONAL.md R14): one or two empty lists are named in one quiet line instead
++  const few = !empty && none.length > 0 && none.length < 3;
++  if (few) root.append(ui.h("p", { class: "muted small" }, `Nothing to download yet in ${none.map((x) => x.title).join(" and ")}.`));
++  if (none.length && !few) root.append(parts(ctx, { id: "empty", kind: "item", title: empty ? "What you could export later" : "Empty lists",
++    says: `${none.length} list${none.length === 1 ? "" : "s"}`,
++    body: () => [ui.h("ul", { class: "records" }, none.map((x) => ui.h("li", {},
++      ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, x.title), ui.h("span", { class: "rec-value" }, "nothing yet")),
++      ui.h("div", { class: "rec-sub" }, x.what)))),
++      ...(empty ? whole("h3") : [])] }));
++  if (!empty) root.append(ui.h("section", { class: "card" }, ...whole("h2")));
+ }
+diff --git a/modules/reports/if-something-happens/README.md b/modules/reports/if-something-happens/README.md
+index 0d93850..d72ce6d 100644
+--- a/modules/reports/if-something-happens/README.md
++++ b/modules/reports/if-something-happens/README.md
+@@ -109,8 +109,17 @@ Report kind (opt section 2.2). Simple first (`docs/OPTIONAL.md`):
+ - **Empty plan** (no part filled in): "One packet your family can use if something happens to you."
+   + "Start with who to call: the people your family would phone first." + one filled link "Start with who to call ›"
+   (Contacts). The five rows show what the packet will hold. No "More on this" (one way to start).
+-- **Otherwise**: "Ready to print: 3 of 5 parts filled in" (or "Ready to print: all 5 parts filled in"), one sentence
+-  per case, and the one filled button "Print the packet". An amber line when something was left out as a secret.
++- **Otherwise**: "3 of 5 parts filled in" ("Ready to print: all 5 parts filled in" only when every part is), one
++  sentence per case, and one filled button. An amber line when something was left out as a secret.
++- **Worth printing** (ul-l4, findings p12-12/p12-03, 2026-11-26; `readyOf(d)`, `nextOf(d)` in compute.js): in the first
++  days a family needs someone to phone and a way to the money, so the packet is worth printing once "Who to call" is
++  filled in and so is "Where the papers are" or "Accounts, policies and bills". Until then the filled button is the next
++  part to fill in: "Start with who to call ›" (Contacts) while no one is listed, else "Next: where the papers are ›"
++  (Document vault index), and the lede says the same ("Start with who to call: ..." / "Next, where the papers are: ...").
++  The print of a partly filled packet is never hidden: an outlined "Print what is filled in so far", printing the same
++  sheet with every part. Once worth printing, "Print the packet" is the filled one (all five or not); the empty plan has
++  nothing to print yet. Tests: `tests/ul-l4-packet-export.test.mjs` (nothing, one part either way, two, all but one, all
++  five; one adult and a couple).
+ - **The five rows** (`part()`, kind `item`, one card "What the packet holds"), each a count and what is missing; a part of
+   two sections names each inside (a small heading):
+ 
+diff --git a/modules/reports/if-something-happens/compute.js b/modules/reports/if-something-happens/compute.js
+index 5fc4640..c4f4123 100644
+--- a/modules/reports/if-something-happens/compute.js
++++ b/modules/reports/if-something-happens/compute.js
+@@ -316,15 +316,36 @@ export function leftOutOf(d) {
+   ].filter(Boolean);
+ }
+ 
+-/** The headline, one written sentence per case: nothing yet, some parts, every part. */
++/**
++ * Worth printing (ul-l4, 2026-11-26): the first two things a family needs in the first days are someone to phone and a way
++ * to the money, so the packet is worth printing once "Who to call" is filled in and so is "Where the papers are" or
++ * "Accounts, policies and bills". Before that the page's filled button is the next part to fill in (nextOf); printing
++ * what is there stays, outlined. Pure.
++ */
++export function readyOf(d) {
++  const on = (k) => !!d.groups.find((g) => g.key === k)?.filled;
++  return on("contacts") && (on("papers") || on("accounts"));
++}
++/** The next part to fill in while the packet is not worth printing yet ({ key, href, label }), else null. Pure. */
++export function nextOf(d) {
++  if (readyOf(d)) return null;
++  const on = (k) => !!d.groups.find((g) => g.key === k)?.filled;
++  if (!on("contacts")) return { key: "contacts", href: "#/household/contacts", label: "Start with who to call ›" };
++  return { key: "papers", href: "#/household/documents", label: "Next: where the papers are ›" };
++}
++
++/** The headline, one written sentence per case: nothing yet, some parts, every part. "Ready to print" only when it is. */
+ export function headlineOf(d) {
+   if (d.empty) return "One packet your family can use if something happens to you.";
+   if (d.filled === d.total) return `Ready to print: all ${d.total} parts filled in`;
+-  return `Ready to print: ${d.filled} of ${d.total} parts filled in`;
++  return `${d.filled} of ${d.total} parts filled in`;
+ }
+ /** The line under it, one per case. */
+ export function ledeOf(d) {
+   if (d.empty) return "Start with who to call: the people your family would phone first.";
+   if (d.filled === d.total) return "One packet your family can use if something happens to you. Print it and keep it with your will.";
++  const next = nextOf(d);
++  if (next?.key === "contacts") return "Start with who to call: the people your family would phone first. Each part below says what is still missing.";
++  if (next) return "Next, where the papers are: the will, the deed and the policies. Each part below says what is still missing.";
+   return "One packet your family can use if something happens to you. Each part below says what is still missing.";
+ }
+diff --git a/modules/reports/if-something-happens/module.test.mjs b/modules/reports/if-something-happens/module.test.mjs
+index 0d53eb4..68f231e 100644
+--- a/modules/reports/if-something-happens/module.test.mjs
++++ b/modules/reports/if-something-happens/module.test.mjs
+@@ -101,9 +101,10 @@ test("gap #11, test 2: the counts per part, and the line for each case", () => {
+   // some parts: the family as it comes (accounts only)
+   const f = compute(familyPlan(T), { today: T });
+   assert.equal(f.filled, 1, "the accounts: the first steps alone fill no part");
+-  assert.equal(headlineOf(f), "Ready to print: 1 of 5 parts filled in");
++  // ul-l4 (p12-12): 'Ready to print' only once every part is filled in; the family is not worth printing yet
++  assert.equal(headlineOf(f), "1 of 5 parts filled in");
+   assert.deepEqual(f.groups.map((g) => g.says), ["no one listed yet", "0 of 18 found", "6 have no one named", "none yet", "not set yet"]);
+-  assert.equal(ledeOf(f), "One packet your family can use if something happens to you. Each part below says what is still missing.");
++  assert.equal(ledeOf(f), "Start with who to call: the people your family would phone first. Each part below says what is still missing."); // ul-l4: the next part to fill in
+   const fp = by(f);
+   assert.equal(fp.contacts.says, "none yet"); assert.equal(fp.online.says, "none yet"); assert.equal(fp.bills.says, "none found yet"); assert.equal(fp.wishes.says, "not set yet");
+   assert.equal(fp.accounts.says, "6 have no one named");
+@@ -214,7 +215,8 @@ test("gap #11, test 1 (page): the empty plan's first view is one sentence and on
+ test("gap #11: the cover, then five shut rows with their counts; one filled button, Print the packet", () => {
+   const s = page(familyPlan(T));
+   const t = seen(s.root);
+-  assert.match(t, /^Ready to print: 1 of 5 parts filled in One packet your family can use if something happens to you\. Each part below says what is still missing\. Print the packet What the packet holds Who to call, and the first steps no one listed yet › Where the papers are 0 of 18 found › Accounts, policies and bills 6 have no one named › Online accounts none yet › Final wishes not set yet ›/);
++  // ul-l4 (p12-12): 'Ready to print' only once every part is filled in; the family is not worth printing yet
++  assert.match(t, /^1 of 5 parts filled in Start with who to call: the people your family would phone first\. Each part below says what is still missing\. Start with who to call › Print what is filled in so far What the packet holds Who to call, and the first steps no one listed yet › Where the papers are 0 of 18 found › Accounts, policies and bills 6 have no one named › Online accounts none yet › Final wishes not set yet ›/);
+   assert.deepEqual(partsOf(s.root).map((e) => [e.dataset.part, e.dataset.kind, opened(e)]), GROUPS.map((g) => [g.key, "item", false]));
+   assert.ok(partsOf(s.root).length <= 5, "a report opens at most five rows (docs/OPTIONAL.md R1)");
+   // a part of two sections names each inside, in the packet's order
+@@ -225,7 +227,7 @@ test("gap #11: the cover, then five shut rows with their counts; one filled butt
+   assert.deepEqual(all_(partOf(s.root, "accounts")).filter((e) => e.tagName === "H3").map((e) => textOf(e)), ["Accounts and policies", "Bills that pay themselves"]);
+   assert.match(textOf(partOf(s.root, "accounts")), /Bills that pay themselves Payments that leave your accounts by themselves/);
+   assert.equal(all_(partOf(s.root, "papers")).filter((e) => e.tagName === "H3").length, 0, "one section: no heading inside");
+-  assert.deepEqual(filledButtons(s.root).map((b) => b.textContent), ["Print the packet"]);
++  assert.deepEqual(filledButtons(s.root).map((b) => b.textContent), ["Start with who to call ›"]); // ul-l4: the next part, print outlined
+   // each row opens to its list, what is missing and the page where it is kept
+   const acc = textOf(partOf(s.root, "accounts"));
+   assert.match(acc, /Every account and policy, the firm that holds it/);
+@@ -259,8 +261,9 @@ test("gap #11, test 5, S11: final wishes are saved through store.update with a g
+   assert.ok(opened(after), "the part just saved stays open (R17)");
+   assert.deepEqual(partsOf(s.root).filter(opened).map((e) => e.dataset.part), ["wishes"], "no other part opens");
+   const ok = all_(after).find((e) => e.className === "notice ok");
+-  assert.equal(textOf(ok), "Saved your final wishes. Ready to print: 2 of 5 parts filled in.");
+-  assert.match(seen(s.root), /^Ready to print: 2 of 5 parts filled in/);
++  // ul-l4 (p12-12): no "Ready to print" while parts are empty
++  assert.equal(textOf(ok), "Saved your final wishes. 2 of 5 parts filled in.");
++  assert.match(seen(s.root), /^2 of 5 parts filled in/);
+   assert.match(seen(s.root), /Final wishes 2 of 5 written ›/);
+   // saved again with the same headline: the line says only that it saved
+   const f2 = all_(partOf(s.root, "wishes")).find((e) => e.tagName === "FORM");
+diff --git a/modules/reports/if-something-happens/view.js b/modules/reports/if-something-happens/view.js
+index 9a453bb..5050dea 100644
+--- a/modules/reports/if-something-happens/view.js
++++ b/modules/reports/if-something-happens/view.js
+@@ -1,10 +1,11 @@
+ // modules/reports/if-something-happens/view.js -- DOM only. "If something happens to us": the packet's cover (how many of
+-// its five parts are filled in, and one filled button, "Print the packet"), then the five parts as quiet rows that open
++// its five parts are filled in, and one filled button: the next part to fill in until the packet is worth printing, then
++// "Print the packet"; a partly filled packet prints from an outlined button), then the five parts as quiet rows that open
+ // in place (core/ui/more.js, kind "item"): each one's sections (compute.js GROUPS: the first steps sit with who to call, the
+ // bills with the accounts), with each list, what is still missing and the page where it is kept. Final wishes is the one
+ // part kept here: five boxes, saved through ctx.store.update. The printed sheet (report-kit.js) holds every part; it is
+ // drawn hidden and shown only by the printer. Never a password or a full account number.
+-import { compute, saveWishes, headlineOf, ledeOf, leftOutOf, heldOut, INTROS, WISHES, SSA_PHONE } from "./compute.js";
++import { compute, saveWishes, headlineOf, ledeOf, nextOf, leftOutOf, heldOut, INTROS, WISHES, SSA_PHONE } from "./compute.js";
+ import { part, links } from "../../../core/ui/more.js";
+ import { reportFrame, printSheet, section } from "../report-kit.js";
+ 
+@@ -44,9 +45,7 @@ export function render(page, ctx) {
+   root.append(ui.h("section", { class: "card accent hero" },
+     ui.h("h1", {}, headlineOf(d)),
+     ui.h("p", { class: "lede" }, ledeOf(d)),
+-    d.empty
+-      ? ui.row(ui.h("a", { class: "btn", href: "#/household/contacts" }, "Start with who to call ›"))
+-      : ui.row(ui.button("Print the packet", () => printSheet(TITLE, sheet)))));
++    coverActions()));
+   // a text that looked like a password, or held a long number, is left out of the packet, and the page says so (never folded)
+   for (const line of leftOutOf(d)) root.append(ui.notice("warn", line));
+ 
+@@ -64,6 +63,16 @@ export function render(page, ctx) {
+   if (more) root.append(more);
+   root.append(wrap);
+ 
++  // one filled way on: the next part to fill in until the packet is worth printing (compute.js readyOf), then the print;
++  // a partly filled packet always prints, outlined (the empty plan has nothing to print yet)
++  function coverActions() {
++    const next = nextOf(d);
++    const print = (label, cls) => ui.button(label, () => printSheet(TITLE, sheet), cls ? { class: cls } : undefined);
++    if (!next) return ui.row(print("Print the packet"));
++    const go = ui.h("a", { class: "btn", href: next.href }, next.label);
++    return d.empty ? ui.row(go) : ui.row(go, print("Print what is filled in so far", "secondary"));
++  }
++
+   function bodyOf(p) {
+     const out = [ui.h("p", { class: "sp-intro" }, INTROS[p.key])];
+     if (p.key === "wishes") return [...out, wishesForm()];
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index c674ce1..b50724d 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -54,7 +54,6 @@
+   "property/renovation": {"plan":{"words":380,"figs":30,"boxes":3},"empty":{"words":260,"figs":13,"tiles":2}},
+   "property/rent-vs-buy": {"plan":{"words":270,"figs":15,"boxes":5},"empty":{"words":270,"figs":15,"tiles":2}},
+   "property/vehicles": {"plan":{"figs":27}},
+-  "reports/export": {"empty":{"words":330}},
+   "retirement/buckets": {"plan":{"words":210,"figs":12}},
+   "retirement/healthcare": {"empty":{"words":130}},
+   "retirement/longevity": {"plan":{"words":250,"figs":15,"boxes":4}},
+diff --git a/tests/ul-l4-packet-export.test.mjs b/tests/ul-l4-packet-export.test.mjs
+new file mode 100644
+index 0000000..d3bab3d
+--- /dev/null
++++ b/tests/ul-l4-packet-export.test.mjs
+@@ -0,0 +1,135 @@
++// tests/ul-l4-packet-export.test.mjs -- usability findings p12-12 and p12-03 (2026-11-26).
++// If something happens to us: "Ready to print" only when every part is filled in; until the packet is worth printing
++// (who to call, and the papers or the accounts: compute.js readyOf) the one filled button is the next part to fill in and
++// the print stays, outlined. Export: an empty plan shows one sentence and one filled way to start, no dead download; a plan
++// with some lists shows those first with their download and gathers the empty ones in one shut part.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { compute, headlineOf, readyOf, nextOf } from "../modules/reports/if-something-happens/compute.js";
++import { compute as exportCompute, datasetCsv } from "../modules/reports/export/compute.js";
++import { emptyPlan, migrate } from "../core/schema/migrate.js";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { widowPlan } from "../qa/fixtures/widow-plan.mjs";
++import { retiredCouplePlan } from "../qa/fixtures/retired-couple-plan.mjs";
++
++const T = "2026-11-13";
++const { FakeElement, textOf } = await import("../qa/fixtures/fake-dom.mjs");
++const ui = await import("../core/ui/dom.js");
++const fmt = await import("../core/format.js");
++const packetView = await import("../modules/reports/if-something-happens/view.js");
++const exportView = await import("../modules/reports/export/view.js");
++
++function draw(render, id, plan0) {
++  const plan = migrate(structuredClone(plan0));
++  const saved = [];
++  const root = new FakeElement("main");
++  render(root, { ui, fmt: { ...fmt, today: () => T }, plan, route: { group: "reports", id, rest: [], query: {} }, module: { group: "reports", id },
++    store: { get: () => plan, update: (fn) => { const d = structuredClone(plan); fn(d); saved.push(d); } }, redraw: () => {} });
++  return { root, saved };
++}
++const all_ = (el) => [el, ...el.all()];
++const hidden = (n) => { for (let a = n; a; a = a.parentNode) if (a.hidden) return true; return false; };
++const shut = (n) => { for (let a = n.parentNode; a; a = a.parentNode) if (a.tagName === "DETAILS" && !a.hasAttribute("open")) return true; return false; };
++const buttons = (root) => all_(root).filter((e) => (e.tagName === "BUTTON" || (e.tagName === "A" && /\bbtn\b/.test(e.className))) && e.getAttribute("type") !== "submit" && !hidden(e) && !shut(e));
++const filled = (root) => buttons(root).filter((e) => !/secondary|chip|danger/.test(e.className)).map((e) => textOf(e));
++const outlined = (root) => buttons(root).filter((e) => /secondary/.test(e.className)).map((e) => textOf(e));
++function seen(el) {
++  const walk = (n) => (n.data !== undefined ? n.data : n.hidden ? "" : n.tagName === "DETAILS" && !n.hasAttribute("open") ? walk(n.childNodes.find((c) => c.tagName === "SUMMARY") ?? { data: "" }) : n.tagName === "STYLE" ? "" : n.childNodes.map(walk).join(" "));
++  return walk(el).replace(/\s+/g, " ").trim();
++}
++
++// ---------------------------------------------------------------- the packet's states
++const contacts = [{ id: "k-1", role: "emergency", name: "Dee", firm: "", phone: "555-0100", email: "", notes: "", accountIds: [], policyIds: [], last4: {} }];
++function allFive() {
++  const p = familyPlan(T);
++  p.contacts = structuredClone(contacts);
++  p.papers = [{ key: "taxReturns", where: "Blue box in the attic", copy: "", who: "", none: false, notes: "", updatedAt: T }];
++  p.estate.digital = [{ id: "dg-1", kind: "email", name: "Ana's email", access: "legacy", contact: "Bo", notes: "" }];
++  p.estate.wishes = { funeral: "A small service", written: "", pets: "", tell: "", letterWhere: "", updatedAt: T };
++  return p;
++}
++const CASES = [
++  ["nothing filled", () => emptyPlan(), { filled: 0, ready: false, next: "contacts", head: "One packet your family can use if something happens to you.", main: ["Start with who to call ›"], quiet: [] }],
++  ["one part (the accounts)", () => familyPlan(T), { filled: 1, ready: false, next: "contacts", head: "1 of 5 parts filled in", main: ["Start with who to call ›"], quiet: ["Print what is filled in so far"] }],
++  ["one part (who to call)", () => Object.assign(emptyPlan(), { contacts: structuredClone(contacts) }), { filled: 1, ready: false, next: "papers", head: "1 of 5 parts filled in", main: ["Next: where the papers are ›"], quiet: ["Print what is filled in so far"] }],
++  ["two parts that make it useful", () => Object.assign(familyPlan(T), { contacts: structuredClone(contacts) }), { filled: 2, ready: true, next: null, head: "2 of 5 parts filled in", main: ["Print the packet"], quiet: [] }],
++  ["all but one", () => { const p = allFive(); delete p.estate.wishes; return p; }, { filled: 4, ready: true, next: null, head: "4 of 5 parts filled in", main: ["Print the packet"], quiet: [] }],
++  ["all five", allFive, { filled: 5, ready: true, next: null, head: "Ready to print: all 5 parts filled in", main: ["Print the packet"], quiet: [] }],
++  ["one adult", () => widowPlan(), { ready: false, next: "contacts", main: ["Start with who to call ›"] }],
++  ["a couple", () => retiredCouplePlan(), { ready: false, next: "contacts", main: ["Start with who to call ›"] }],
++];
++for (const [name, make, want] of CASES) {
++  test(`packet, ${name}: the headline counts, and one filled button is the next part or the print`, () => {
++    const d = compute(migrate(make()), { today: T });
++    if (want.filled !== undefined) assert.equal(d.filled, want.filled);
++    assert.equal(readyOf(d), want.ready);
++    assert.equal(nextOf(d)?.key ?? null, want.next);
++    if (want.head) assert.equal(headlineOf(d), want.head);
++    if (d.filled < d.total) assert.ok(!headlineOf(d).includes("Ready to print"), "never 'Ready to print' while a part is empty");
++    const { root } = draw(packetView.render, "if-something-happens", make());
++    assert.deepEqual(filled(root), want.main, "one filled button");
++    if (want.quiet) assert.deepEqual(outlined(root).filter((t) => /^Print/.test(t)), want.quiet);
++    // the print of a partly filled packet is never hidden; the empty plan has nothing to print
++    if (!d.empty) assert.ok(buttons(root).some((b) => /^Print/.test(textOf(b))), "a filled-in part can always be printed");
++    // the printed sheet holds every part, whatever is filled in
++    const sheet = all_(root).find((e) => /\brp-sheet\b/.test(e.className ?? ""));
++    for (const g of d.groups) assert.ok(textOf(sheet).includes(g.title), `the sheet holds ${g.title}`);
++    if (nextOf(d)) assert.equal(buttons(root).find((b) => textOf(b) === nextOf(d).label).getAttribute("href"), nextOf(d).href);
++  });
++}
++
++test("packet: readyOf and nextOf are pure and agree with every group's own filled", () => {
++  const d = compute(migrate(allFive()), { today: T });
++  const before = JSON.stringify(d);
++  readyOf(d); nextOf(d);
++  assert.equal(JSON.stringify(d), before);
++});
++
++// ---------------------------------------------------------------- Export
++test("export, empty plan: the sentence and one filled way to start; no dead download; the rest one quiet tap away", () => {
++  const { root, saved } = draw(exportView.render, "export", emptyPlan());
++  const t = seen(root);
++  assert.match(t, /There is nothing to export yet: start with your accounts on the Net worth page\. Add your accounts ›/);
++  assert.deepEqual(filled(root), ["Add your accounts ›"]);
++  assert.equal(buttons(root).find((b) => textOf(b) === "Add your accounts ›").getAttribute("href"), "#/balance/net-worth");
++  assert.ok(!t.includes("Download CSV"), "no dead button on the first view");
++  assert.ok(!/\d+ columns/.test(t), "'N columns' is off the first view");
++  assert.ok(!all_(root).some((e) => e.tagName === "BUTTON" && e.hasAttribute("disabled")), "no dead button anywhere");
++  const fold = all_(root).find((e) => e.tagName === "DETAILS" && e.dataset.part === "empty");
++  assert.ok(fold && !fold.hasAttribute("open"), "shut");
++  assert.match(textOf(fold.querySelector("summary")), /What you could export later\s+11 lists/);
++  assert.ok(textOf(fold).includes("Accounts") && textOf(fold).includes("Life timeline"), "every list waits inside");
++  assert.ok(textOf(fold).includes("Download the plan (JSON)"), "the whole plan still downloads");
++  const words = t.split(" ").filter((w) => /[A-Za-z0-9]/.test(w)).length;
++  assert.ok(words < 100, `${words} words on the empty plan's first view`);
++  fold.open = true; fold.dispatch?.("toggle");
++  assert.equal(saved.length, 0, "opening the part writes nothing");
++});
++
++test("export, some lists: those first with their download; the empty ones in one shut part; every list with rows still downloads", () => {
++  const p = widowPlan();
++  const d = exportCompute(migrate(structuredClone(p)), { today: T });
++  const full = d.datasets.filter((x) => x.rows), none = d.datasets.filter((x) => !x.rows);
++  assert.ok(full.length && none.length, "a plan with some lists and some empty");
++  const { root } = draw(exportView.render, "export", p);
++  const t = seen(root);
++  assert.ok(!/\d+ columns/.test(t), "'N columns' is off the first view");
++  for (const x of full) assert.ok(t.includes(x.title), `${x.title} on the first view`);
++  const csv = buttons(root).filter((b) => textOf(b) === "Download CSV");
++  assert.equal(csv.length, full.length, "one download per list with rows, none dead");
++  assert.ok(!all_(root).some((e) => e.tagName === "BUTTON" && e.hasAttribute("disabled")));
++  for (const x of full) assert.ok(datasetCsv(migrate(structuredClone(p)), x.id, T).split("\r\n").length > 2);
++  const fold = all_(root).find((e) => e.tagName === "DETAILS" && e.dataset.part === "empty");
++  assert.equal(textOf(fold.querySelector("summary")).replace(/\s+/g, " ").replace(" ›", "").trim(), `Empty lists ${none.length} list${none.length === 1 ? "" : "s"}`);
++  for (const x of none) assert.ok(textOf(fold).includes(x.title));
++  assert.ok(t.includes("Download the plan (JSON)"), "the whole plan on the first view");
++  assert.deepEqual(filled(root), [], "no filled button: every download is outlined, as before");
++});
++
++test("export, the family: every table with rows is there; a shut part only for three or more empty lists", () => {
++  const p = familyPlan(T);
++  const d = exportCompute(migrate(structuredClone(p)), { today: T });
++  const { root } = draw(exportView.render, "export", p);
++  for (const x of d.datasets.filter((y) => y.rows)) assert.ok(seen(root).includes(x.title));
++  assert.equal(all_(root).some((e) => e.tagName === "DETAILS" && e.dataset.part === "empty"), d.datasets.filter((x) => !x.rows).length >= 3);
++});
+-- 
+2.43.0
+

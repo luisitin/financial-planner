@@ -1,0 +1,952 @@
+From 17cfe45 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 6 Dec 2026 18:13:17 +0000
+Subject: [PATCH] Long-term care, Disability and Estate tax lead with the
+ answer
+
+Usability review findings p10-04, p10-14, p10-15, p10-16. Each page opens
+as Life insurance needs does: a headline that is the verdict worked out by
+the page's own compute (a new pure answerOf in each compute.js, read from
+compute's output only), one line of figures (one per adult for two), and
+one filled button for the next step. Long-term care shows its question
+while the answer is worked out, when it could not be, and when the plan
+has too little. The odds, the cost table, the law and the working, each
+adult's detail and the policy terms are shut parts of core/ui/more.js; the
+four hand-written folds are gone. Estate tax's tiles say "Your estate
+today" and "Tax starts at" (or "Tax owed today") and stack on a phone.
+No figure changes. The three pages are now within the answer budget, so
+their entries leave tests/first-view.known.json.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                 |   1 +
+ modules/estate/estate-tax/README.md          |  12 ++
+ modules/estate/estate-tax/compute.js         |  17 ++
+ modules/estate/estate-tax/module.test.mjs    |  30 +++
+ modules/estate/estate-tax/view.js            |  52 +++---
+ modules/insurance/disability/README.md       |  13 ++
+ modules/insurance/disability/compute.js      |  13 ++
+ modules/insurance/disability/module.test.mjs |  27 +++
+ modules/insurance/disability/view.js         |  64 +++++--
+ modules/insurance/ltc/README.md              |  22 +++
+ modules/insurance/ltc/compute.js             |  20 ++
+ modules/insurance/ltc/module.test.mjs        |  32 ++++
+ modules/insurance/ltc/view.js                | 142 ++++++++++----
+ tests/first-view.known.json                  |   3 -
+ tests/sweep-x3.test.mjs                      |   3 +-
+ tests/uk-k2-answer-first.test.mjs            | 185 +++++++++++++++++++
+ 16 files changed, 555 insertions(+), 81 deletions(-)
+ create mode 100644 tests/uk-k2-answer-first.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 7b1ef50..7eec6af 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Long-term care, Disability and Estate tax open with the answer and one filled button, the statistics, cost tables, law and working one tap away in shut parts: the invented family reads "Your plan could pay for 3 years of care for either of you" / "If Ana needed it: about $388,730; the savings could carry up to about 5 years of it and still last." over "Change the care to plan for" (someone short: "Care for Ana would make the money run out" and "Add a care policy you have"; while it is worked out, "Could your savings pay for care?"), "If either of you could not work, nothing would replace the pay" / "If Ana could not work: no insurance on file; 60% of pay is about $5,070 a month." over "Add a disability policy", and "Federal estate tax is very unlikely to touch your estate" with the tiles "Your estate today $287,100" and "Tax starts at $30,000,000 for a couple who keep both exemptions" over "Check my beneficiaries ›"; the hand-written folds "How the tax is worked out", "The care to plan for" and both "Policy terms" are parts of the shared helper now.
+ - [design:claude-b] Estimated payments says what to do and by when in one short sentence: the invented family reads "About $3,781 more tax to cover this year" / "Easiest: have it taken from your pay before December 31; that counts for the quarters already past too. Or pay $2,836 now and $945 by 1/15/2027." over "Work out the W-4 change", someone behind reads "Pay $1,241 now for the quarters already past, then $414 by 1/15/2027: $1,655 in all for 2026."; the year's figures, the 90% rule and why tax from pay counts as paid evenly are one tap away under "How this is worked out  90% of this year" with the four numbers; the payments card says "You have paid $4,000 so far." once instead of "$1,333 paid" under each quarter.
+ - [design:claude-b] Plan summary, Retirement report and Tax report open with the answer: for the invented Pat and Lee "Your money lasts to 2062 and leaves about $1,128,000, if our guesses hold", then four short lines ("For Pat (61) and Lee (59).", what you own and owe, the chance, "Plan health: 92 out of 100 (strong).") and "Print or save as PDF" under them, printing the same sheet as before; the Tax report leads with the year's tax and what is left to pay or comes back, says "Your next dollar of regular income is taxed at 19%, more than the bracket: benefits or gains get pulled along" where it read "fits in the 10% bracket before 12% starts", and names "Income after adjustments"; a report that cannot be drawn yet shows a checklist and one button that says what to add ("Add who is in the plan ›", "Add what comes in ›", "Add the people in your home ›").
+ - [design:claude-b] Help, Backups and Settings now say the same thing about where your plan is kept, as it is for the device you are on: "This device keeps your plan." when no computer keeps it (Help said "kept on your own computer" on a phone), and "Your own computer keeps your plan; this device keeps a copy." when one does; Help's "Where is my plan kept?" starts with that sentence, Backups' intro says it before what the copies are ("Earlier copies are kept only by your own computer, while this device is connected to it." when none is), and Settings says it under Download a copy and at the end of PC connection.
+diff --git a/modules/estate/estate-tax/README.md b/modules/estate/estate-tax/README.md
+index 27645db..1109fab 100644
+--- a/modules/estate/estate-tax/README.md
++++ b/modules/estate/estate-tax/README.md
+@@ -36,3 +36,15 @@ Review 2026-11-06 (round 7): "Gifts already count" says "you have $X left", "you
+ ## Stress test 2026-11-11 (touch and input)
+ 
+ - With nothing owned on file (no accounts and no estate), the page opens on a short intro and one filled "Add what you own" (Net worth) instead of "$0 Your estate today" and a verdict; "People" in the state line is a link (x-4).
++
++## The answer first (usability review 2026-11-26, p10-04, p10-14, p10-15, p10-16; tests `tests/uk-k2-answer-first.test.mjs`, `module.test.mjs` "S11", "answerOf")
++The page opened with a legal paragraph, the tiles "Your estate today" and "Room under the exemption $29,712,900", and its answer
++in small grey text. Now a hero gives the verdict from `answerOf(d, { owned })` (compute.js: `clear` with more than half of the
++exemption unused, `close` with half or less, `owes` when the federal tax at today's values is above zero, `empty` with nothing
++owned on file): "Federal estate tax is very unlikely to touch your estate", "Under the federal estate tax limit, but close" or
++"Your estate could owe federal estate tax"; two tiles a person can use, "Your estate today" and "Tax starts at $30,000,000 for a
++couple who keep both exemptions" ($15,000,000 for one person), or "Tax owed today" when there is tax; one sentence; one filled
++button, "Check my beneficiaries ›" (or "Gifts while you are alive ›" when there is tax). The tiles stack on a phone so
++"$30,000,000" never wraps at a comma. The couple's two deaths and the end of the plan are shut parts (items); the law and the
++working ("How the tax is worked out", a hand-written fold) are "How this is worked out". The state card stays in sight. No
++figure changed; `answerOf` is an addition.
+diff --git a/modules/estate/estate-tax/compute.js b/modules/estate/estate-tax/compute.js
+index 1e8ead1..0507db6 100644
+--- a/modules/estate/estate-tax/compute.js
++++ b/modules/estate/estate-tax/compute.js
+@@ -102,3 +102,20 @@ export function compute(plan, params = {}) {
+   if (couple && headroom < exclusion) warnings.push("When the first spouse dies, file an estate tax return (Form 706) even though no tax is due: it is how the unused exemption carries over to the survivor (portability). Without it, the survivor has only their own.");
+   return { year, exclusion, couple, people: byPerson, estateToday, lifeCover, charity, single, pair, end, headroom, state, warnings };
+ }
++
++/**
++ * answerOf(d, { owned }) -> the page's answer, read from compute()'s output and nothing else (usability review 2026-11-26,
++ * p10-04, p10-14): { state, estate, exemption, tax }
++ *   owned: whether anything owned is on file (the plan has an account, or the estate is above zero)
++ *   state: "empty" (nothing owned on file: what to do first, no verdict) | "owes" (federal estate tax at today's values) |
++ *          "close" (under the exemption, with half of it or less still unused) | "clear" (far under it)
++ *   estate: the estate today, never below zero; exemption: the federal one for this household (a couple who keep both
++ *   exemptions: twice the exclusion); tax: the federal estate tax at today's values (the couple's second death)
++ */
++export function answerOf(d, { owned = true } = {}) {
++  const exemption = d.couple ? d.exclusion * 2 : d.exclusion;
++  const tax = d.couple ? d.pair?.secondDeath?.tax ?? 0 : d.single?.tax ?? 0;
++  const estate = Math.max(0, d.estateToday ?? 0);
++  const state = !owned && !(d.estateToday > 0) ? "empty" : tax > 0 ? "owes" : d.headroom > exemption * 0.5 ? "clear" : "close";
++  return { state, estate, exemption, tax };
++}
+diff --git a/modules/estate/estate-tax/module.test.mjs b/modules/estate/estate-tax/module.test.mjs
+index 28d70cb..e086e8e 100644
+--- a/modules/estate/estate-tax/module.test.mjs
++++ b/modules/estate/estate-tax/module.test.mjs
+@@ -78,3 +78,33 @@ test("gift tax already payable comes off (IRC 2001(b)(2)); a couple shows the co
+   // with portability both orders give 40% x (T + 3,000,000 - 30,000,000 + ...) the same way; the page used to add Bo's gifts and carry Bo's smaller unused part
+   near(d.pair.secondDeath.tax, Math.max(0, 0.4 * (T + 3000000 - 30000000)));
+ });
++
++// ---------------------------------------------------------------- the answer first (usability review 2026-11-26, p10-04, p10-14)
++test("S11: opening every part writes nothing; after a save of the state's figures only that card changes (the green line)", async () => {
++  const L = await import("../../../qa/first-view-lib.mjs");
++  const app = await L.loadApp();
++  const states = (r) => r.all().filter((e) => e.tagName === "DETAILS").map((e) => [e.dataset.part, e.hasAttribute("open")]);
++  const p = familyPlan(L.TODAY); p.household.state = "WA";
++  app.plans.s11et = app.migrate(p);
++  const a = await L.draw("estate/estate-tax", "s11et");
++  const before = states(a.root);
++  assert.deepEqual(before.map((x) => x[0]), ["two-deaths", "plan-end", "how"]);
++  for (const d of a.root.all().filter((e) => e.tagName === "DETAILS")) { d.setAttribute("open", ""); d.dispatch?.("toggle"); }
++  assert.equal(a.calls.update, 0, "opening a part writes nothing");
++  a.root.all().find((e) => e.tagName === "FORM").dispatch("submit");
++  assert.equal(a.calls.update, 1);
++  app.plans.s11et = JSON.parse(a.calls.saved[0]);
++  const b = await L.draw("estate/estate-tax", "s11et");
++  assert.match(b.root.textContent, /Saved\./, "the green line");
++  assert.deepEqual(states(b.root), before, "no part opened or shut");
++});
++
++test("answerOf: clear, close, owes and empty from compute's own output; the exemption a person can use", async () => {
++  const { answerOf } = await import("./compute.js");
++  const d = compute(familyPlan(TODAY), { today: TODAY });
++  assert.deepEqual(answerOf(d), { state: "clear", estate: d.estateToday, exemption: d.exclusion * 2, tax: 0 });
++  const big = familyPlan(TODAY); big.accounts.push({ id: "big", name: "Brokerage", type: "brokerage", balance: 40000000, ownerId: "p-ana" });
++  const o = compute(big, { today: TODAY }), ao = answerOf(o);
++  assert.equal(ao.state, "owes"); assert.equal(ao.tax, o.pair.secondDeath.tax);
++  assert.equal(answerOf(compute(emptyPlan(), { today: TODAY }), { owned: false }).state, "empty");
++});
+diff --git a/modules/estate/estate-tax/view.js b/modules/estate/estate-tax/view.js
+index baf4bae..5e76576 100644
+--- a/modules/estate/estate-tax/view.js
++++ b/modules/estate/estate-tax/view.js
+@@ -1,45 +1,52 @@
+-// modules/estate/estate-tax/view.js -- DOM only. The estate against the exemption in one line, then the
+-// couple's two deaths (with and without portability), the end of the plan, and the state.
+-import { compute } from "./compute.js";
++// modules/estate/estate-tax/view.js -- DOM only. The answer first (usability review 2026-11-26, p10-04, p10-14): a headline
++// that is the verdict (compute's answerOf), two tiles a person can use (the estate today; where the tax starts, or what
++// would be owed today), one sentence and one filled button for the next step. Below it, shut parts: the couple's two
++// deaths (with and without portability) and the end of the plan; then the state, and how the tax is worked out.
++import { compute, answerOf } from "./compute.js";
+ import { RATE_SCHEDULE } from "../gifting/data/transfer-tax.js";
+ import { nameIn, verbFor } from "../../../core/words.js";
+ import { STATE_NAMES } from "../../taxes/state/compute.js";
++import { part, parts } from "../../../core/ui/more.js";
+ 
+ let pending = null;   // the confirmation shown on the next render
+ 
++// the two tiles side by side only where both figures fit on one line each (a phone stacks them: "$30,000,000" never wraps)
++const STYLE = `.et-root .et-tiles > .stat { flex-basis: 230px; }`;
++
+ export function render(page, ctx) {
+   const { ui, fmt, plan, store } = ctx;
+   const cur = plan.meta.currency;
+   const money = (n) => fmt.money(Math.round(n), cur);
+   const d = compute(plan, { today: fmt.today() });
+-  const root = ui.h("div", { class: "et-root" });
++  const root = ui.h("div", { class: "et-root" }, ui.h("style", {}, STYLE));
+   page.append(root);
+   if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
+-  const exemption = d.couple ? d.exclusion * 2 : d.exclusion;
+-  const owes = d.couple ? d.pair.secondDeath.tax > 0 : d.single.tax > 0;
+-
+   // nothing owned on file: a $0 estate with a verdict read as a real answer (stress test x-4); say what to do first
+-  const empty = !(plan.accounts ?? []).length && !(d.estateToday > 0);
++  const a = answerOf(d, { owned: (plan.accounts ?? []).length > 0 });
++  const { exemption } = a;
++  const empty = a.state === "empty";
+   if (empty) root.append(ui.h("section", { class: "card accent hero" },
+     ui.h("h1", {}, "Estate tax"),
+     ui.h("p", { class: "lede" }, `Estate tax only matters for very large estates: in ${d.year} the federal tax starts above ${money(d.exclusion)} a person. Add what you own and this page checks yours.`),
+     ui.row(ui.h("a", { class: "btn", href: "#/balance/net-worth" }, "Add what you own"))));
+-  else root.append(ui.h("section", { class: "card" },
+-    ui.h("p", {}, `In ${d.year} the federal estate tax only reaches estates over ${money(d.exclusion)} a person${d.couple ? ` (${money(d.exclusion * 2)} for a couple who keep both exemptions)` : ""}. Above that, the tax is 40%. Life insurance counts when you own the policy.`),
+-    ui.row(
+-      ui.stat("Your estate today", money(Math.max(0, d.estateToday)), d.lifeCover ? `what you own, plus ${money(d.lifeCover)} of life insurance` : d.estateToday < 0 ? "you owe more than you own today" : "what you own, less what you owe"),
+-      ui.stat(owes ? "Federal estate tax" : "Room under the exemption", owes ? money(d.couple ? d.pair.secondDeath.tax : d.single.tax) : money(Math.min(exemption, Math.max(0, d.headroom))), owes ? "at today's values" : `of ${money(exemption)}`),
++  else root.append(ui.h("section", { class: "card accent hero" },
++    ui.h("h1", {}, a.state === "owes" ? "Your estate could owe federal estate tax" : a.state === "close" ? "Under the federal estate tax limit, but close" : "Federal estate tax is very unlikely to touch your estate"),
++    ui.h("div", { class: "row et-tiles" },
++      ui.stat("Your estate today", money(a.estate), d.lifeCover ? `what you own, plus ${money(d.lifeCover)} of life insurance` : d.estateToday < 0 ? "you owe more than you own today" : "what you own, less what you owe"),
++      a.state === "owes" ? ui.stat("Tax owed today", money(a.tax), "federal, at today's values") : ui.stat("Tax starts at", money(exemption), d.couple ? "for a couple who keep both exemptions" : `for one person, in ${d.year}`),
+     ),
+-    ui.h("p", { class: owes ? "" : "muted" }, owes ? "The estate is over the exemption. An estate lawyer can lower the tax: gifts while you are alive, a trust that holds the life insurance outside the estate, gifts to charity." : d.headroom > exemption * 0.5 ? "Federal estate tax is very unlikely to touch this estate." : "Under the exemption today, but close enough to keep an eye on as it grows.")));
++    ui.h("p", { class: "lede" }, a.state === "owes" ? "An estate lawyer can lower it: gifts while you are alive, a trust that holds the life insurance, gifts to charity." : a.state === "close" ? "Under the exemption today, but close enough to keep an eye on as it grows." : "Above that, the tax is 40%. Life insurance counts when you own the policy."),
++    ui.row(a.state === "owes" ? ui.h("a", { class: "btn", href: "#/estate/gifting" }, "Gifts while you are alive ›") : ui.h("a", { class: "btn", href: "#/estate/beneficiaries" }, "Check my beneficiaries ›"))));
+   for (const w of d.warnings) root.append(ui.notice("warn", w));
+ 
+-  if (d.couple && !empty) {
+-    const s = d.pair.secondDeath;
+-    root.append(ui.card("For a couple: the two deaths",
++  // the two deaths and the end of the plan: below the answer, shut
++  const s = d.pair?.secondDeath;
++  const later = parts(ctx,
++    d.couple && !empty && { id: "two-deaths", kind: "item", title: "For a couple: the two deaths", says: s.tax > 0 ? "tax at the second" : s.taxWithout > 0 ? "portability matters" : "no tax either way", body: () => [
+       ui.h("p", {}, "When the first spouse dies: no federal estate tax when everything goes to the spouse (the marital deduction, for a spouse who is a US citizen)."),
+-      ui.h("p", {}, `When the second spouse dies: the whole estate, about ${money(s.estate)} today, is measured against the survivor's own ${money(s.exemptionWithout)} plus whatever the first spouse did not use (this carry-over is called "portability"): up to ${money(s.exemption)} in all. ${s.tax > 0 ? `The tax would be about ${money(s.tax)}.` : s.taxWithout > 0 ? `No tax with portability; without it, about ${money(s.taxWithout)}. That is why the return at the first death matters.` : "No tax either way."}`)));
+-  }
+-  if (d.end && !empty) root.append(ui.card(`At the end of the plan (${d.end.year})`, ui.h("p", {}, `If the plan runs as expected, it leaves about ${money(Math.round(d.end.estate / 1000) * 1000)} in today's dollars (the investments it projects, the home and other things it keeps, whole life insurance). ${d.end.tax > 0 ? `Against ${money(exemption)} of exemption that would owe about ${money(d.end.tax)}.` : `That is under the ${money(exemption)} exemption, which rises with prices.`}`)));
++      ui.h("p", {}, `When the second spouse dies: the whole estate, about ${money(s.estate)} today, is measured against the survivor's own ${money(s.exemptionWithout)} plus whatever the first spouse did not use (this carry-over is called "portability"): up to ${money(s.exemption)} in all. ${s.tax > 0 ? `The tax would be about ${money(s.tax)}.` : s.taxWithout > 0 ? `No tax with portability; without it, about ${money(s.taxWithout)}. That is why the return at the first death matters.` : "No tax either way."}`)] },
++    d.end && !empty && { id: "plan-end", kind: "item", title: `At the end of the plan (${d.end.year})`, says: d.end.tax > 0 ? "tax owed" : "no tax", body: () => ui.h("p", {}, `If the plan runs as expected, it leaves about ${money(Math.round(d.end.estate / 1000) * 1000)} in today's dollars (the investments it projects, the home and other things it keeps, whole life insurance). ${d.end.tax > 0 ? `Against ${money(exemption)} of exemption that would owe about ${money(d.end.tax)}.` : `That is under the ${money(exemption)} exemption, which rises with prices.`}`) });
++  if (later) root.append(later);
+   if (d.people.some((p) => p.gifts > 0)) root.append(ui.card("Gifts already count", ui.h("p", {}, `Gifts over the yearly limit use the same exemption: ${d.people.map((p) => `${nameIn(p.name)} ${verbFor(p.name, "has", "have")} ${money(p.exemptionLeft)} left`).join(", ")}.`), ui.row(ui.h("a", { class: "btn secondary", href: "#/estate/gifting" }, "Gifting"))));
+ 
+   // the state
+@@ -63,7 +70,8 @@ export function render(page, ctx) {
+     }
+   }
+   root.append(stateCard);
+-  root.append(ui.h("details", { class: "card fold fold-card" }, ui.h("summary", {}, ui.h("h2", {}, "How the tax is worked out"), ui.h("span", { class: "fold-chev" }, "›")),
+-    ui.h("p", { class: "muted small" }, `The tax on the estate plus lifetime taxable gifts, from the rate table (18% on the first $10,000 up to 40% over $1,000,000), less any gift tax already due on those gifts, less a credit equal to the tax on the exemption: in practice 40% of whatever is over the exemption. The table has ${RATE_SCHEDULE.length} steps (Internal Revenue Code section 2001). For a couple the page works out both orders (either of you dying first) and shows the costlier one. Values are today's; the exemption rises with prices from 2027.`)));
++  root.append(part(ctx, { id: "how", kind: "how", card: true, body: () => [
++    ui.h("p", {}, `In ${d.year} the federal estate tax only reaches estates over ${money(d.exclusion)} a person${d.couple ? ` (${money(d.exclusion * 2)} for a couple who keep both exemptions)` : ""}. Above that, the tax is 40%. Life insurance counts when you own the policy.`),
++    ui.h("p", { class: "muted small" }, `The tax on the estate plus lifetime taxable gifts, from the rate table (18% on the first $10,000 up to 40% over $1,000,000), less any gift tax already due on those gifts, less a credit equal to the tax on the exemption: in practice 40% of whatever is over the exemption. The table has ${RATE_SCHEDULE.length} steps (Internal Revenue Code section 2001). For a couple the page works out both orders (either of you dying first) and shows the costlier one. Values are today's; the exemption rises with prices from 2027.`)] }));
+   root.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/estate/beneficiaries" }, "Beneficiaries"), ui.h("a", { class: "btn secondary", href: "#/estate/legacy" }, "Legacy goals"))));
+ }
+diff --git a/modules/insurance/disability/README.md b/modules/insurance/disability/README.md
+index 5855c24..eac00e9 100644
+--- a/modules/insurance/disability/README.md
++++ b/modules/insurance/disability/README.md
+@@ -63,3 +63,16 @@ Fix round (critics F4, F5; tests `module.test.mjs` "with no date given, compute
+   their pay and is not counted anywhere here, so nothing is taken off twice.
+ - The Stress tests' job loss asks the same helper, so the take-home it says missing is six months of this one; Life insurance needs
+   keeps 75% of pay as its planning share for a whole working life and a survivor's pay, and says so on screen (its README says why).
++
++## The answer first (usability review 2026-11-26, p10-04, p10-15, p10-16; tests `tests/uk-k2-answer-first.test.mjs`, `module.test.mjs` "S11", "answerOf")
++The page opened with a loose grey line of odds and a card per earner, with no combined answer and no filled button. Now a hero
++gives the household's verdict from `answerOf(d)` (compute.js: each earner `none` with no policy, `part` under `TARGET_SHARE`,
++`covered` at or above it, the page's half-point tolerance): one earner "If Riley could not work, nothing would replace the pay"
++with "Most planners aim for insurance that pays 60% of pay: about $1,950 of the $3,250 a month Riley earns before tax.", or
++"Ana's disability insurance covers 36% of pay" with what it pays and the extra to reach 60%; two or more earners one line
++each ("If Ana could not work: no insurance on file; 60% of pay is about $5,070 a month.") under "If either of you could not
++work, nothing would replace the pay", "Ana and Bo need more disability insurance" or "Each of you has the disability insurance
++most planners aim for". One filled button: "Add a disability policy" while anyone is short, else "Your policies". The warnings
++stay in sight under the hero. Each earner's checks and policy terms (a heading and a form, no longer a hand-written fold) are a
++shut part "If Ana could not work" (status "no insurance" or "covers 36%"); the odds, the 60% aim and the must-pay bills are
++"How this is worked out". No figure changed; `answerOf` is an addition.
+diff --git a/modules/insurance/disability/compute.js b/modules/insurance/disability/compute.js
+index a491704..86356c8 100644
+--- a/modules/insurance/disability/compute.js
++++ b/modules/insurance/disability/compute.js
+@@ -95,3 +95,16 @@ export function compute(plan, params = {}) {
+   }
+   return { earners, essentialMonthly, cashMonths, count: earners.length, warnings };
+ }
++
++/**
++ * answerOf(d) -> the page's answer, read from compute()'s output and nothing else (usability review 2026-11-26, p10-04):
++ *   { state, earners: [{ id, name, level }] }
++ *   level: "none" (no disability insurance on file) | "part" (some, under TARGET_SHARE of pay) | "covered" (at or above it,
++ *          the page's own half-point tolerance)
++ *   state: "nobody" (no one earns) | "covered" (every earner covered) | "short" (anyone not)
++ */
++export function answerOf(d) {
++  const earners = (d?.earners ?? []).map((e) => ({ id: e.id, name: e.name, level: e.share >= TARGET_SHARE - 0.005 ? "covered" : (e.policies ?? []).length ? "part" : "none" }));
++  if (!earners.length) return { state: "nobody", earners };
++  return { state: earners.every((e) => e.level === "covered") ? "covered" : "short", earners };
++}
+diff --git a/modules/insurance/disability/module.test.mjs b/modules/insurance/disability/module.test.mjs
+index 1bafeda..caf54be 100644
+--- a/modules/insurance/disability/module.test.mjs
++++ b/modules/insurance/disability/module.test.mjs
+@@ -119,3 +119,30 @@ test("with no date given, compute never reads the clock: every line at 75%, as P
+   const dated = compute(p, { today: TODAY }).earners.find((e) => e.id === "p-ana");
+   assert.ok(dated.takeHomeMonthly < dated.grossMonthly * TAKE_HOME - 50, String(dated.takeHomeMonthly));
+ });
++
++// ---------------------------------------------------------------- the answer first (usability review 2026-11-26, p10-04)
++test("S11: opening every part writes nothing; after a save of a policy's terms only that part changes (the green line)", async () => {
++  const L = await import("../../../qa/first-view-lib.mjs");
++  const app = await L.loadApp();
++  const states = (r) => r.all().filter((e) => e.tagName === "DETAILS").map((e) => [e.dataset.part, e.hasAttribute("open")]);
++  app.plans.s11di = app.migrate(withPolicies([LTD]));
++  const a = await L.draw("insurance/disability", "s11di");
++  const before = states(a.root);
++  assert.deepEqual(before.map((x) => x[0]), ["earner-p-ana", "earner-p-bo", "how"]);
++  for (const d of a.root.all().filter((e) => e.tagName === "DETAILS")) { d.setAttribute("open", ""); d.dispatch?.("toggle"); }
++  assert.equal(a.calls.update, 0, "opening a part writes nothing");
++  a.root.all().find((e) => e.tagName === "FORM").dispatch("submit");
++  assert.equal(a.calls.update, 1);
++  app.plans.s11di = JSON.parse(a.calls.saved[0]);
++  const b = await L.draw("insurance/disability", "s11di");
++  assert.match(b.root.textContent, /Ana's LTD saved\./, "the green line");
++  assert.deepEqual(states(b.root), before, "no part opened or shut");
++});
++
++test("answerOf: none, part and covered from each earner's share and policies", async () => {
++  const { answerOf } = await import("./compute.js");
++  assert.deepEqual(answerOf(compute(familyPlan(TODAY), { today: TODAY })).earners.map((e) => e.level), ["none", "none"]);
++  assert.deepEqual(answerOf(compute(withPolicies([LTD]), { today: TODAY })).earners.map((e) => e.level), ["covered", "none"]);
++  assert.deepEqual(answerOf(compute(withPolicies([{ ...LTD, benefit: 3000 }]), { today: TODAY })).earners.map((e) => e.level), ["part", "none"]);
++  assert.equal(answerOf(compute(emptyPlan(), { today: TODAY })).state, "nobody");
++});
+diff --git a/modules/insurance/disability/view.js b/modules/insurance/disability/view.js
+index 43f0915..8152b95 100644
+--- a/modules/insurance/disability/view.js
++++ b/modules/insurance/disability/view.js
+@@ -1,8 +1,11 @@
+-// modules/insurance/disability/view.js -- DOM only. For each person who earns: what their disability
+-// cover pays against their pay, whether the household could still pay the must-pay bills, whether the
+-// cash lasts through the waiting period, Social Security disability, and the policy terms to fill in.
+-import { compute, TARGET_SHARE, ODDS_TEXT, SSDI_WAIT_MONTHS, DEFAULT_WAIT_DAYS, DEFAULT_UNTIL_AGE } from "./compute.js";
+-import { nameIn, nameOf } from "../../../core/words.js";
++// modules/insurance/disability/view.js -- DOM only. The answer first (usability review 2026-11-26, p10-04): a headline that
++// is the household's verdict (compute's answerOf), one line with the figures behind it (one per earner for a couple) and one
++// filled button for the next step. Below it, a shut part for each person who earns: what their disability cover pays
++// against their pay, whether the household could still pay the must-pay bills, whether the cash lasts through the waiting
++// period, Social Security disability, and the policy terms to fill in; then how it is worked out, with the odds.
++import { compute, answerOf, TARGET_SHARE, ODDS_TEXT, SSDI_WAIT_MONTHS, DEFAULT_WAIT_DAYS, DEFAULT_UNTIL_AGE } from "./compute.js";
++import { nameIn, NameIn, nameOf, NameOf, NamesIn, verbFor, isYou } from "../../../core/words.js";
++import { part, parts } from "../../../core/ui/more.js";
+ 
+ let pending = null;   // the confirmation shown on the next render
+ 
+@@ -15,6 +18,8 @@ const STYLE = `
+ .di-root .di-checks .di-ic { flex: none; width: 22px; text-align: center; }
+ .di-root .di-checks .di-t { font-weight: 600; }
+ .di-root .di-checks .di-d { color: var(--text-2); font-size: var(--fs-sm); }
++.di-root .di-line { margin: 0 0 6px; }
++.di-root .di-body h3 { margin: 12px 0 4px; }
+ `;
+ 
+ const TERMS = [
+@@ -43,11 +48,42 @@ export function render(page, ctx) {
+     return;
+   }
+ 
+-  root.append(ui.h("p", { class: "muted" }, `${ODDS_TEXT[0].toUpperCase()}${ODDS_TEXT.slice(1)} of today's 20-year-olds will be unable to work for a while before retirement age. Disability insurance replaces part of the pay while you cannot work.`));
++  // the answer first: the household's verdict, one line per earner when there are two or more, one filled way on
++  const a = answerOf(d);
++  const many = d.earners.length > 1;
++  const short = d.earners.filter((e, i) => a.earners[i].level !== "covered");
++  const one = d.earners[0], lv = a.earners[0].level;
++  const title = !many
++    ? (lv === "none" ? `If ${nameIn(one.name)} could not work, nothing would replace ${isYou(one.name) ? "your" : "the"} pay` : `${NameOf(one.name)} disability insurance covers ${pct(one.share)} of pay`)
++    : a.state === "covered" ? "Each of you has the disability insurance most planners aim for"
++    : a.earners.every((x) => x.level === "none") ? "If either of you could not work, nothing would replace the pay"
++    : short.length === 1 ? `${NameIn(short[0].name)} ${verbFor(short[0].name, "needs", "need")} more disability insurance` : `${NamesIn(short.map((e) => e.name))} need more disability insurance`;
++  const lineOf = (e, level) => {
++    if (!many) return level === "none" ? `Most planners aim for insurance that pays ${pct(TARGET_SHARE)} of pay: about ${money(e.target)} of the ${money(e.grossMonthly)} a month ${nameIn(e.name)} ${verbFor(e.name, "earns", "earn")} before tax.`
++      : level === "part" ? `It pays ${money(e.benefitMonthly)} a month; most planners aim for ${pct(TARGET_SHARE)}: about ${money(e.extraNeeded)} a month more would get there.`
++      : `It pays ${money(e.benefitMonthly)} a month of ${money(e.grossMonthly)} pay before tax: at or above the ${pct(TARGET_SHARE)} most planners aim for.`;
++    const who = `If ${nameIn(e.name)} could not work: `;
++    return who + (level === "none" ? `no insurance on file; ${pct(TARGET_SHARE)} of pay is about ${money(e.target)} a month.`
++      : level === "part" ? `insurance pays ${money(e.benefitMonthly)} a month, ${pct(e.share)} of pay; about ${money(e.extraNeeded)} more would reach ${pct(TARGET_SHARE)}.`
++      : `insurance pays ${money(e.benefitMonthly)} a month, ${pct(e.share)} of pay.`);
++  };
++  root.append(ui.h("section", { class: "card accent hero" },
++    ui.h("h1", {}, title),
++    ...d.earners.map((e, i) => ui.h("p", { class: many ? "lede di-line" : "lede" }, lineOf(e, a.earners[i].level))),
++    ui.row(a.state === "covered" ? ui.h("a", { class: "btn", href: "#/insurance/policies" }, "Your policies") : ui.h("a", { class: "btn", href: "#/insurance/policies" }, "Add a disability policy"))));
+   for (const w of d.warnings) root.append(ui.notice("warn", w));
+ 
+-  for (const e of d.earners) {
+-    const card = ui.card(`If ${nameIn(e.name)} could not work`);
++  // each earner's detail, one shut part each; then how it is worked out (the odds live there)
++  root.append(parts(ctx, ...d.earners.map((e, i) => ({ id: `earner-${e.id}`, kind: "item", title: `If ${nameIn(e.name)} could not work`, says: a.earners[i].level === "none" ? "no insurance" : `covers ${pct(e.share)}`, body: () => earnerBody(e) }))));
++  root.append(part(ctx, { id: "how", kind: "how", card: true, body: () => [
++    ui.h("p", {}, `${ODDS_TEXT[0].toUpperCase()}${ODDS_TEXT.slice(1)} of today's 20-year-olds will be unable to work for a while before retirement age. Disability insurance replaces part of the pay while you cannot work.`),
++    ui.h("p", {}, `Most planners aim for insurance that pays ${pct(TARGET_SHARE)} of pay before tax, the usual benefit of a plan through work. A benefit is taxed when the employer pays the premium; bought with your own pay after tax, it is tax-free.`),
++    ui.h("p", {}, "The must-pay bills are the expenses marked must-pay on the Expenses page. Against them the page sets the rest of the household's take-home pay and the insurance after tax, then checks whether your cash lasts until the money starts."),
++  ] }));
++  root.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/insurance/policies" }, "Your policies"), ui.h("a", { class: "btn secondary", href: "#/scenarios/stress-tests" }, "Stress tests"))));
++
++  function earnerBody(e) {
++    const card = ui.h("div", { class: "di-body" });
+     card.append(ui.row(
+       ui.stat("Coverage would pay", `${money(e.benefitMonthly)}`, e.policies.length ? `a month, ${pct(e.share)} of pay; ${money(e.afterTaxMonthly)} after tax` : "no disability insurance on file"),
+       ui.stat("Pay now", money(e.grossMonthly), `a month before tax; about ${money(e.takeHomeMonthly)} take-home pay`),
+@@ -73,19 +109,17 @@ export function render(page, ctx) {
+     if (e.extraNeeded > 0) check(null, "Closing the gap", `An individual policy that pays about ${money(e.extraNeeded)} a month usually costs ${money(e.costRange[0])} to ${money(e.costRange[1])} a year. Ask first whether work offers extra coverage you can buy: it is usually cheaper. If you buy the policy with your own money, its benefit is tax-free.`);
+     card.append(checks);
+ 
+-    // the terms of each policy, which the Policies form does not ask
++    // the terms of each policy, which the Policies form does not ask (a heading inside the part, never a fold inside a fold)
+     if (e.policies.length) {
+-      const fold = ui.h("details", { class: "fold", style: { marginTop: "12px" } }, ui.h("summary", {}, ui.h("span", { class: "fold-title" }, "Policy terms"), ui.h("span", { class: "fold-status" }, e.policies.length === 1 ? `${e.policies[0].waitDays} days, to ${e.policies[0].untilAge}` : `${e.policies.length} policies`), ui.h("span", { class: "fold-chev" }, "›")));
++      card.append(ui.h("h3", {}, "Policy terms"), ui.h("p", { class: "muted small" }, e.policies.length === 1 ? `Now: ${e.policies[0].waitDays} days' wait, pays to ${e.policies[0].untilAge}.` : `${e.policies.length} policies.`));
+       for (const x of e.policies) {
+         const stored = plan.insurance.policies.find((y) => y.id === x.id) ?? {};
+-        fold.append(ui.h("h3", { style: { margin: "12px 0 4px" } }, x.name), ui.form(TERMS, { waitDays: stored.waitDays ?? "", untilAge: stored.untilAge ?? "", paidBy: stored.paidBy ?? (x.throughWork ? "employer" : "me"), offset: stored.offset ?? x.throughWork }, (v) => {
++        card.append(ui.h("h3", {}, x.name), ui.form(TERMS, { waitDays: stored.waitDays ?? "", untilAge: stored.untilAge ?? "", paidBy: stored.paidBy ?? (x.throughWork ? "employer" : "me"), offset: stored.offset ?? x.throughWork }, (v) => {
+           pending = `${x.name} saved.`;
+           store.update((p) => { const t = p.insurance.policies.find((y) => y.id === x.id); if (t) Object.assign(t, { waitDays: v.waitDays ?? null, untilAge: v.untilAge ?? null, paidBy: v.paidBy, offset: !!v.offset }); });
+         }, { submitLabel: "Save" }));
+       }
+-      card.append(fold);
+-    } else card.append(ui.row(ui.h("a", { class: "btn secondary", href: "#/insurance/policies" }, "Add a disability policy")));
+-    root.append(card);
++    }
++    return card;
+   }
+-  root.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/insurance/policies" }, "Your policies"), ui.h("a", { class: "btn secondary", href: "#/scenarios/stress-tests" }, "Stress tests"))));
+ }
+diff --git a/modules/insurance/ltc/README.md b/modules/insurance/ltc/README.md
+index fcf6a24..09daeb8 100644
+--- a/modules/insurance/ltc/README.md
++++ b/modules/insurance/ltc/README.md
+@@ -56,3 +56,25 @@ when that holds. Each person's card then keeps what care would cost and the chan
+ the verdict, the projection's sentence with this page's question ("whether your savings could pay for care", `UNKNOWN_WHAT`);
+ the first card has the one filled link, "Add what you own ›". For every other plan the result is the same as before (absent
+ field; the invariance test compares it with ce79d70 over the invented households).
++
++## The answer first (usability review 2026-11-26, p10-04, p10-15, p10-16; tests `tests/uk-k2-answer-first.test.mjs`, `module.test.mjs` "S11", "answerOf")
++The page opened with "Care in later life", the odds and the cost table; the verdict sat about 1,700 px down. Now, as Life
++insurance needs does, it opens with the household's verdict from `answerOf(d)` (compute.js, read from compute's own output;
++`pays` is the plan with the adult's policy in it when there is one, `withPolicy`, else on savings alone, `self`):
++- every adult's care paid: "Your plan could pay for 3 years of care for either of you" (one adult: without "for either of
++  you"), one line each with what the care would cost (`costTotal`) and the years the savings could carry (`maxYears`, to the
++  half year; "15 years or more" at `MAX_YEARS`), or what a policy on file pays (`policy.paysTotal`); filled "Change the care to
++  plan for" opens "Set my own numbers" in place (opening it writes nothing);
++- someone's care would make the money run out: "Care for Ana would make the money run out" / "Care for either of you ..." /
++  one adult "12 years of care would make the money run out", each line with the cost and `shortToday` (or, with a policy, the
++  age the money runs out even so); filled "Add a care policy you have" (Policies), or "Will the money last?" when everyone
++  short already has one;
++- the plan runs short without care: "Your plan runs short even without care", the age from `base.failAge`, filled "Will the
++  money last?"; nothing saved for retirement: the question "Could your savings pay for care?" with the projection's own
++  sentence and "Add what you own ›"; too little in the plan: the question, the list of what to add, "Will the money last?";
++- while the answer is worked out (`computeRemote`) and when it could not be: the question, with "Running your plan with years
++  of care in it..." or the error, never a verdict.
++Below the answer, shut parts of core/ui/more.js: "If Ana needed care" for each adult (the two tiles, the verdict sentence, a
++policy on file and its terms as a heading and a form, no fold inside a fold), "What care costs" (the odds, the cost table and
++the sources) and "Set my own numbers" (the care to plan for, which was the hand-written "The care to plan for"). No figure
++changed: compute's output is the same; `answerOf` is an addition.
+diff --git a/modules/insurance/ltc/compute.js b/modules/insurance/ltc/compute.js
+index bee80e3..9272aef 100644
+--- a/modules/insurance/ltc/compute.js
++++ b/modules/insurance/ltc/compute.js
+@@ -141,3 +141,23 @@ export function compute(plan, params = {}) {
+   const unknown = retirementUnknown(plan, { today });
+   return { ready: true, missing: [], primary: I.people[0]?.name ?? "", settings: s0, care: { key: s0.care, label: CARE[s0.care].label, short: CARE[s0.care].short, yearly: CARE[s0.care].yearly * s0.costFactor }, base, people, ...(unknown ? { unknown } : {}) };
+ }
++
++/**
++ * answerOf(d) -> the page's answer, read from compute()'s output and nothing else (usability review 2026-11-26, p10-04):
++ *   { state, people: [{ id, name, pays, byPolicy }] }
++ *   state: "missing" (not ready: the basics first) | "unknown" (nothing saved for retirement: we can't say yet) |
++ *          "short-anyway" (the plan runs short even without care) | "pays" (every adult's care is paid and the plan still
++ *          lasts) | "short" (someone's care would make the money run out)
++ *   pays: the plan lasts with this adult's care in it: with the policy on file when there is one (withPolicy), else on
++ *         savings alone (self). byPolicy: it lasts only because of the policy.
++ */
++export function answerOf(d) {
++  if (!d || !d.ready) return { state: "missing", people: [] };
++  if (d.unknown) return { state: "unknown", people: [] };
++  if (!d.base?.success) return { state: "short-anyway", people: [] };
++  const people = (d.people ?? []).map((p) => {
++    const pays = p.withPolicy ? !!p.withPolicy.success : !!p.self?.success;
++    return { id: p.id, name: p.name, pays, byPolicy: pays && !!p.withPolicy && !p.self?.success };
++  });
++  return { state: people.every((p) => p.pays) ? "pays" : "short", people };
++}
+diff --git a/modules/insurance/ltc/module.test.mjs b/modules/insurance/ltc/module.test.mjs
+index e152a6b..73146db 100644
+--- a/modules/insurance/ltc/module.test.mjs
++++ b/modules/insurance/ltc/module.test.mjs
+@@ -68,3 +68,35 @@ test("care the plan cannot pay for: the money runs out, and the lump sum today t
+   assert.ok(ana.maxYears < 12);
+   assert.ok(ana.shortToday > 0 && ana.shortToday % 1000 === 0);
+ });
++
++// ---------------------------------------------------------------- the answer first (usability review 2026-11-26, p10-04)
++test("S11: opening every part writes nothing; after a save only the saved part changes (the green line, every part as it was)", async () => {
++  const L = await import("../../../qa/first-view-lib.mjs");
++  const app = await L.loadApp();
++  const states = (r) => r.all().filter((e) => e.tagName === "DETAILS").map((e) => [e.dataset.part, e.hasAttribute("open")]);
++  app.plans.s11ltc = app.migrate(familyPlan(L.TODAY));
++  const a = await L.draw("insurance/ltc", "s11ltc");
++  const before = states(a.root);
++  assert.deepEqual(before.map((x) => x[0]), ["care-p-ana", "care-p-bo", "costs", "care"], "each adult, what care costs, the care to plan for");
++  assert.ok(before.every((x) => !x[1]), "all shut on the first view");
++  const form = a.root.all().find((e) => e.tagName === "FORM" && e.closest("details")?.dataset?.part === "care");
++  for (const d of a.root.all().filter((e) => e.tagName === "DETAILS")) { d.setAttribute("open", ""); d.dispatch?.("toggle"); }
++  assert.equal(a.calls.update, 0, "opening a part writes nothing");
++  form.dispatch("submit");
++  assert.equal(a.calls.update, 1);
++  app.plans.s11ltc = JSON.parse(a.calls.saved[0]);
++  const b = await L.draw("insurance/ltc", "s11ltc");
++  assert.match(b.root.textContent, /Care settings saved\./, "the green line");
++  assert.deepEqual(states(b.root), before, "no other part opened or shut");
++});
++
++test("answerOf: the headline's verdict from compute's own output, with a policy on file counted", async () => {
++  const { answerOf } = await import("./compute.js");
++  assert.equal(answerOf(compute(familyPlan(TODAY), { today: TODAY })).state, "pays");
++  assert.equal(answerOf(compute(emptyPlan(), { today: TODAY })).state, "missing");
++  const long = familyPlan(TODAY); long.insurance = { policies: [], ltc: { years: 8 } };
++  assert.deepEqual(answerOf(compute(long, { today: TODAY })).people.map((p) => p.pays), [false, false]);
++  const pol = familyPlan(TODAY); pol.insurance = { policies: [BO_POLICY], ltc: { years: 6 } };
++  const d = compute(pol, { today: TODAY }), a = answerOf(d);
++  assert.equal(a.people[1].pays, d.people[1].withPolicy.success, "Bo's answer is the plan with his policy in it");
++});
+diff --git a/modules/insurance/ltc/view.js b/modules/insurance/ltc/view.js
+index 9f41359..3db5460 100644
+--- a/modules/insurance/ltc/view.js
++++ b/modules/insurance/ltc/view.js
+@@ -1,12 +1,17 @@
+-// modules/insurance/ltc/view.js -- DOM only. The odds and the costs first, then for each adult: the
+-// care dropped into the plan (does the money still last, how many years of care it could carry, what
+-// a policy on file changes), and the care to plan for as a small form. Runs on the PC when connected.
+-import { CARE, COST_YEAR, CHANCE_AFTER_65, AVERAGE_YEARS, DEFAULTS, DEFAULT_WAIT_DAYS, DEFAULT_BENEFIT_YEARS, MAX_YEARS } from "./compute.js";
++// modules/insurance/ltc/view.js -- DOM only. The answer first (usability review 2026-11-26, p10-04): a headline that is
++// the household's verdict (compute's answerOf), one line with the figures behind it (one per adult for a couple) and one
++// filled button for the next step. Below it, shut parts: each adult's care dropped into the plan (does the money still
++// last, how many years of care it could carry, what a policy on file changes, its terms), what care costs with the odds,
++// and the care to plan for as a small form. Runs on the PC when connected.
++import { CARE, COST_YEAR, CHANCE_AFTER_65, AVERAGE_YEARS, DEFAULTS, DEFAULT_WAIT_DAYS, DEFAULT_BENEFIT_YEARS, MAX_YEARS, answerOf } from "./compute.js";
+ import { nameIn, verbFor, needItem } from "../../../core/words.js";
+ import { unknownWords } from "../../retirement/projection/compute.js";
++import { part, parts } from "../../../core/ui/more.js";
+ 
+ /** The page's own question inside the "we can't say yet" sentence (projection unknownWords). */
+ export const UNKNOWN_WHAT = "whether your savings could pay for care";
++/** The headline while there is no verdict (working it out, could not, the basics first, we can't say yet). */
++export const QUESTION = "Could your savings pay for care?";
+ 
+ let pending = null;   // the confirmation shown on the next render
+ 
+@@ -19,6 +24,8 @@ const STYLE = `
+ .ltc-root .ltc-verdict { font-weight: 650; margin: 8px 0 4px; }
+ .ltc-root .ltc-verdict.ok { color: var(--ok); } .ltc-root .ltc-verdict.bad { color: var(--bad); }
+ .ltc-root .ltc-d { color: var(--text-2); }
++.ltc-root .ltc-line { margin: 0 0 6px; }
++.ltc-root .ltc-body h3 { margin: 10px 0 4px; }
+ `;
+ 
+ export function render(page, ctx) {
+@@ -26,71 +33,113 @@ export function render(page, ctx) {
+   const cur = plan.meta.currency;
+   const money = (n) => fmt.money(Math.round(n / 10) * 10, cur);
+   const yrs = (n) => { const r = Math.round(n * 2) / 2; return `${r % 1 ? `${Math.floor(r)}½` : r} year${r === 1 ? "" : "s"}`; };
++  const list = (a) => (a.length > 1 ? `${a.slice(0, -1).join(", ")} and ${a.at(-1)}` : a[0] ?? "");
+   const root = ui.h("div", { class: "ltc-root" }, ui.h("style", {}, STYLE));
+   page.append(root);
+   if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
+   const host = ui.h("div");
+   root.append(host);
+-  host.append(ui.notice("info", "Running your plan with years of care in it..."));
+-  ctx.computeRemote("insurance/ltc", { today: fmt.today() }).then(draw, (e) => host.replaceChildren(ui.notice("error", `Long-term care could not be worked out: ${e}. Reload the page; if it keeps happening, check Will the money last? first.`)));
++  const hero = (title, ...body) => ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, title), ...body);
++  // while the answer is worked out, and when it could not be: the question, never a verdict
++  host.append(hero(QUESTION, ui.notice("info", "Running your plan with years of care in it...")));
++  ctx.computeRemote("insurance/ltc", { today: fmt.today() }).then(draw, (e) => host.replaceChildren(hero(QUESTION, ui.notice("error", `Long-term care could not be worked out: ${e}. Reload the page; if it keeps happening, check Will the money last? first.`))));
+ 
+   function draw(d) {
+     host.replaceChildren();
+-    host.append(ui.h("section", { class: "card accent hero" },
+-      ui.h("h1", {}, "Care in later life"),
+-      ui.h("p", { class: "lede" }, `Almost ${Math.round(CHANCE_AFTER_65 * 10)} in 10 people turning 65 will need help with daily life at some point: at home, in assisted living or in a nursing home. Women need it for ${AVERAGE_YEARS.f} years on average, men for ${AVERAGE_YEARS.m}. Medicare pays for very little of it.`),
+-      ui.h("p", { class: "muted small" }, "Figures: US Administration for Community Living; care costs from the CareScout (Genworth) Cost of Care Survey.")));
+-    if (!d || !d.ready) {
+-      host.append(ui.card(null, ui.h("p", {}, "To see whether your plan could pay for care, it needs the basics first:"), ui.h("ul", {}, (d?.missing ?? []).map((m) => ui.h("li", {}, needItem(m)))), ui.row(ui.h("a", { class: "btn", href: "#/retirement/projection" }, "Will the money last?"))));
++    const a = answerOf(d);
++    if (a.state === "missing") {
++      host.append(hero(QUESTION, ui.h("p", { class: "lede" }, "Your plan needs the basics first:"), ui.h("ul", {}, (d?.missing ?? []).map((m) => ui.h("li", {}, needItem(m)))), ui.row(ui.h("a", { class: "btn", href: "#/retirement/projection" }, "Will the money last?"))));
+       return;
+     }
+-    // what care costs
+-    const costs = ui.h("ul", { class: "ltc-costs" }, Object.entries(CARE).map(([key, c]) => ui.h("li", { class: key === d.care.key ? "on" : null }, ui.h("span", {}, c.label), ui.h("span", { class: "ltc-v" }, `${fmt.money(Math.round(c.yearly * d.settings.costFactor), cur)} a year`))));
+-    host.append(ui.card("What care costs", ui.h("p", { class: "muted small" }, `The middle price across the country in ${COST_YEAR}${d.settings.costFactor !== 1 ? `, times ${Math.round(d.settings.costFactor * 100)}% for where you live` : ""}. Prices differ a lot by state: the survey's site has yours.`), costs));
++    // the age the money runs out, said of the first adult: "you are 83", "Ana is 83"
++    const whenAge = (age) => `${nameIn(d.primary)} ${verbFor(d.primary, "is", "are")} ${age}`;
++    const carry = (p) => (p.maxYears >= MAX_YEARS ? `${MAX_YEARS} years or more` : `up to about ${yrs(p.maxYears ?? 0)}`);
++    const couple = d.people.length > 1;
++    const careParts = parts(ctx, ...d.people.map((p, i) => ({ id: `care-${p.id}`, kind: "item", title: `If ${nameIn(p.name)} needed care`, says: statusFor(p, a.people[i]), body: () => personBody(p, d, whenAge) })),
++      { id: "costs", kind: "item", title: "What care costs", says: `${fmt.money(Math.round(d.care.yearly), cur)} a year`, body: () => costsBody(d) });
++    const own = settingsPart(d);
++    const ownCard = ui.h("section", { class: "card", dataset: { parts: "" } }, ui.h("div", { class: "folds" }, own));
++    // the next step: a filled button (one on every first view)
++    const openOwn = ui.button("Change the care to plan for", () => { own.open = true; try { own.scrollIntoView?.({ behavior: "smooth", block: "start" }); } catch { /* no scroll */ } });
++    const go = (href, label) => ui.h("a", { class: "btn", href }, label);
+ 
+-    d.people.forEach((p, i) => host.append(personCard(p, d, i)));
+-    host.append(settingsCard(d));
++    if (a.state === "unknown") {
++      // nothing saved for retirement and nothing going in: the same "we can't say yet" as Will the money last? (whole-app sweep
++      // x3, 2026-11-16); the one filled link
++      host.append(hero(QUESTION, ui.h("p", { class: "lede" }, unknownWords(d.unknown, UNKNOWN_WHAT)), ui.row(go("#/balance/net-worth", "Add what you own ›"))));
++    } else if (a.state === "short-anyway") {
++      host.append(hero("Your plan runs short even without care",
++        ui.h("p", { class: "lede" }, `${d.base.failAge ? `As it stands the money would run out when ${whenAge(d.base.failAge)}; care` : "Care"} would only make it run out sooner. Fix that first: Will the money last? shows how.`),
++        ui.row(go("#/retirement/projection", "Will the money last?"))));
++    } else {
++      const ok = a.state === "pays";
++      const shortOnes = d.people.filter((p, i) => !a.people[i].pays);
++      const sameYears = d.people.every((p) => p.years === d.people[0].years);
++      // a couple with the same care counted for both: said once under the lines, never twice in them
++      const same = sameYears && d.people.every((p) => p.startAge === d.people[0].startAge);
++      const title = ok
++        ? (sameYears ? `Your plan could pay for ${yrs(d.people[0].years)} of care${couple ? " for either of you" : ""}` : "Your plan could pay for care for either of you")
++        : couple ? (shortOnes.length === d.people.length ? "Care for either of you would make the money run out" : `Care for ${nameIn(shortOnes[0].name)} would make the money run out`)
++        : `${cap(yrs(d.people[0].years))} of care would make the money run out`;
++      // one line per adult: what the care would cost and what the plan does with it (compute's figures)
++      const lineOf = (p, i) => {
++        const what = `${yrs(p.years)} of ${d.care.short} from ${p.startAge}`;
++        const cost = `${couple ? `If ${nameIn(p.name)} needed ${same ? "it" : what}: about ${money(p.costTotal)}` : `${cap(what)} would cost about ${money(p.costTotal)} at today's prices`}`;
++        const pol = p.policy ? `${list(p.policy.names)} paying about ${money(p.policy.paysTotal)} of it` : "";
++        if (a.people[i].pays) return `${cost}; ${pol ? `with ${pol}, the plan still lasts` : `${couple ? "the savings" : "your savings"} could carry ${carry(p)} of it and still last`}.`;
++        if (pol) return `${cost}; even with ${pol}, the money would run out${p.withPolicy?.failAge ? ` when ${whenAge(p.withPolicy.failAge)}` : ""}.`;
++        return `${cost}; about ${money(p.shortToday)} more saved today would pay for it, or a long-term care policy.`;
++      };
++      const lines = d.people.map((p, i) => ui.h("p", { class: couple ? "lede ltc-line" : "lede" }, lineOf(p, i)));
++      const noPolicy = shortOnes.some((p) => !p.policy);
++      host.append(hero(title, ...lines,
++        couple ? ui.h("p", { class: "muted small" }, `${same ? `Counted: ${yrs(d.people[0].years)} of ${d.care.short} from ${d.people[0].startAge}, ` : "Counted "}at today's prices, for one of you at a time.`) : null,
++        ui.row(ok ? openOwn : noPolicy ? go("#/insurance/policies", "Add a care policy you have") : go("#/retirement/projection", "Will the money last?"))));
++    }
++    host.append(careParts, ownCard);
+     host.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/insurance/policies" }, "Your policies"), ui.h("a", { class: "btn secondary", href: "#/retirement/longevity" }, "How long to plan for"))));
+   }
+ 
+-  function personCard(p, d, i = 0) {
+-    // the age the money runs out, said of the first adult: "you are 83", "Ana is 83"
+-    const whenAge = (age) => `${nameIn(d.primary)} ${verbFor(d.primary, "is", "are")} ${age}`;
+-    const card = ui.card(`If ${nameIn(p.name)} needed care`);
++  // a part's status: what the plan does with this adult's care, in a few words (never a figure the line does not say)
++  function statusFor(p, ans) {
++    if (!ans) return "";
++    return ans.pays ? (ans.byPolicy ? "the policy pays" : "the plan pays") : "money runs out";
++  }
++
++  function personBody(p, d, whenAge) {
++    const out = [];
+     const what = `${yrs(p.years)} of ${d.care.short} from ${p.startAge}`;
+-    card.append(ui.row(
++    out.push(ui.row(
+       ui.stat("Care would cost", money(p.costTotal), `${what}, today's prices`),
+       ui.stat("Chance of reaching " + p.startAge, `${Math.round(p.reachChance * 100)}%`, "from How long to plan for"),
+     ));
+     if (d.unknown) {
+-      // nothing saved for retirement and nothing going in: the same "we can't say yet" as Will the money last? (whole-app sweep x3,
+-      // 2026-11-16: "The plan runs short even without care" beside its "We don't know yet"); the one filled link in the first card
+-      card.append(ui.h("p", { class: "ltc-d" }, unknownWords(d.unknown, UNKNOWN_WHAT)), i === 0 ? ui.row(ui.h("a", { class: "btn", href: "#/balance/net-worth" }, "Add what you own ›")) : null);
++      // we can't say yet: the hero says why; nothing here says "runs short"
+     } else if (!d.base.success) {
+-      card.append(ui.h("p", { class: "ltc-verdict bad" }, "The plan runs short even without care."), ui.h("p", { class: "ltc-d" }, `Fix that first on the Will the money last? page. Care would only make the money run out sooner${p.self.failAge ? ` (the money would run out when ${whenAge(p.self.failAge)})` : ""}.`));
++      out.push(ui.h("p", { class: "ltc-verdict bad" }, "The plan runs short even without care."), ui.h("p", { class: "ltc-d" }, `Fix that first on the Will the money last? page. Care would only make the money run out sooner${p.self.failAge ? ` (the money would run out when ${whenAge(p.self.failAge)})` : ""}.`));
+     } else if (p.self.success) {
+-      card.append(ui.h("p", { class: "ltc-verdict ok" }, `Your plan can pay for it and still last.`),
++      out.push(ui.h("p", { class: "ltc-verdict ok" }, `Your plan can pay for it and still last.`),
+         ui.h("p", { class: "ltc-d" }, `The savings could carry ${p.maxYears >= MAX_YEARS ? `${MAX_YEARS} years or more` : `up to about ${yrs(p.maxYears)}`} of ${d.care.short} from ${p.startAge}; after ${what} about ${money(p.self.endReal)} is still left at the end. Paying for care from savings like this is called self-insuring.`));
+     } else {
+-      card.append(ui.h("p", { class: "ltc-verdict bad" }, p.self.failAge ? `The money would run out when ${whenAge(p.self.failAge)}.` : "The money would run out before the end of the plan."),
++      out.push(ui.h("p", { class: "ltc-verdict bad" }, p.self.failAge ? `The money would run out when ${whenAge(p.self.failAge)}.` : "The money would run out before the end of the plan."),
+         ui.h("p", { class: "ltc-d" }, `The savings could carry about ${yrs(p.maxYears ?? 0)} of ${d.care.short}. About ${money(p.shortToday)} more saved today would pay for ${what}; a long-term care policy is the other way to cover it. When savings run out, Medicaid pays for nursing-home care, in most states once savings are down to about $2,000.`));
+     }
+     if (p.policy) {
+       const pol = p.policy;
+       const lost = !pol.inflationProtected;
+-      card.append(ui.h("h3", { style: { margin: "14px 0 4px" } }, `With ${pol.names.join(" and ")}`),
++      out.push(ui.h("h3", {}, `With ${pol.names.join(" and ")}`),
+         ui.h("p", {}, `It pays up to ${money(pol.monthly)} a month for ${pol.years} years after ${pol.waitDays} days. ${lost ? `It has no inflation protection, so by ${p.fromYear} that ${money(pol.monthly)} would buy what about ${money(pol.monthlyThenReal)} buys today.` : "Its benefit rises with prices."} For ${what} it would pay about ${money(pol.paysTotal)} in today's dollars; the premiums until then come to about ${money(pol.premiumsToStart)} in today's dollars${pol.premiumsToStart > pol.paysTotal ? ", more than it would pay out" : ""}.`),
+         p.withPolicy ? ui.h("p", { class: "ltc-d" }, p.withPolicy.success ? `Paying the premiums from savings and counting what it pays, the plan ends with about ${money(p.withPolicy.endReal)}${p.self.success ? ` instead of ${money(p.self.endReal)} without the policy: ${p.withPolicy.endReal >= p.self.endReal ? "the policy comes out ahead" : "the policy costs the plan more than it pays back"}` : ""}.` : `Even with the policy the money would run out when ${whenAge(p.withPolicy.failAge)}.`) : null);
+-      card.append(policyTerms(p));
++      out.push(...policyTerms(p));
+     }
+-    return card;
++    return ui.h("div", { class: "ltc-body" }, ...out.filter(Boolean));
+   }
+ 
+-  // the policy terms the Policies form does not ask
++  // the policy terms the Policies form does not ask (inside the adult's part: a heading, never a fold inside a fold)
+   function policyTerms(p) {
+-    const fold = ui.h("details", { class: "fold", style: { marginTop: "8px" } }, ui.h("summary", {}, ui.h("span", { class: "fold-title" }, "Policy terms"), ui.h("span", { class: "fold-status" }, `${p.policy.waitDays} days, ${p.policy.years} years`), ui.h("span", { class: "fold-chev" }, "›")));
++    const out = [ui.h("h3", {}, "Policy terms"), ui.h("p", { class: "muted small" }, `Now: ${p.policy.waitDays} days' wait, ${p.policy.years} years of benefits.`)];
+     for (const x of plan.insurance.policies.filter((y) => y.kind === "ltc" && y.personId === p.id)) {
+-      fold.append(ui.h("h3", { style: { margin: "10px 0 4px" } }, x.name), ui.form([
++      out.push(ui.h("h3", {}, x.name), ui.form([
+         { key: "waitDays", label: "Waiting period (days)", type: "number", min: 0, step: "1", help: `leave blank for ${DEFAULT_WAIT_DAYS}` },
+         { key: "benefitYears", label: "Years of benefits", type: "number", min: 0.5, step: "0.5", help: `leave blank for ${DEFAULT_BENEFIT_YEARS}` },
+         { key: "inflationProtected", label: "The benefit rises with prices (an inflation rider)", type: "checkbox" },
+@@ -99,13 +148,25 @@ export function render(page, ctx) {
+         store.update((pl) => { const t = pl.insurance.policies.find((y) => y.id === x.id); if (t) Object.assign(t, { waitDays: v.waitDays ?? null, benefitYears: v.benefitYears ?? null, inflationProtected: !!v.inflationProtected }); });
+       }, { submitLabel: "Save" }));
+     }
+-    return fold;
++    return out;
++  }
++
++  // what care costs, with the odds behind it (the statistics live here, below the answer)
++  function costsBody(d) {
++    const costs = ui.h("ul", { class: "ltc-costs" }, Object.entries(CARE).map(([key, c]) => ui.h("li", { class: key === d.care.key ? "on" : null }, ui.h("span", {}, c.label), ui.h("span", { class: "ltc-v" }, `${fmt.money(Math.round(c.yearly * d.settings.costFactor), cur)} a year`))));
++    return [
++      ui.h("p", {}, `Almost ${Math.round(CHANCE_AFTER_65 * 10)} in 10 people turning 65 will need help with daily life at some point: at home, in assisted living or in a nursing home. Women need it for ${AVERAGE_YEARS.f} years on average, men for ${AVERAGE_YEARS.m}. Medicare pays for very little of it.`),
++      ui.h("p", { class: "muted small" }, `The middle price across the country in ${COST_YEAR}${d.settings.costFactor !== 1 ? `, times ${Math.round(d.settings.costFactor * 100)}% for where you live` : ""}. Prices differ a lot by state: the survey's site has yours.`),
++      costs,
++      ui.h("p", { class: "muted small" }, "Figures: US Administration for Community Living; care costs from the CareScout (Genworth) Cost of Care Survey."),
++    ];
+   }
+ 
+-  function settingsCard(d) {
++  // the care to plan for: a part with boxes ("Set my own numbers"), shut until tapped or the hero's button opens it
++  function settingsPart(d) {
+     const s = plan.insurance?.ltc ?? {};
+-    const card = ui.h("details", { class: "card fold fold-card" }, ui.h("summary", {}, ui.h("h2", {}, "The care to plan for"), ui.h("span", { class: "fold-status" }, `${CARE[d.settings.care].short}, from ${d.settings.startAge}`), ui.h("span", { class: "fold-chev" }, "›")));
+-    card.append(ui.form([
++    const set = ["startAge", "years"].filter((k) => s[k] !== null && s[k] !== undefined && s[k] !== "").length + (s.care && s.care !== DEFAULTS.care ? 1 : 0) + (Number(s.costFactor) > 0 && Number(s.costFactor) !== 1 ? 1 : 0);
++    return part(ctx, { id: "care", kind: "own", set, says: `from age ${d.settings.startAge}`, holds: ["care", "startAge", "years", "costFactor"], body: () => ui.form([
+       { key: "care", label: "Kind of care", type: "select", options: Object.entries(CARE).map(([value, c]) => ({ value, label: c.label })) },
+       { key: "startAge", label: "From age", type: "number", min: 50, max: 110, step: "1", help: `leave blank for ${DEFAULTS.startAge}` },
+       { key: "years", label: "For how many years", type: "number", min: 0.5, max: MAX_YEARS, step: "0.5", help: `leave blank to use the average, ${AVERAGE_YEARS.f} for women and ${AVERAGE_YEARS.m} for men (set on How long to plan for), 3 otherwise` },
+@@ -113,7 +174,8 @@ export function render(page, ctx) {
+     ], { care: d.settings.care, startAge: s.startAge ?? "", years: s.years ?? "", costFactor: s.costFactor ?? 1 }, (v) => {
+       pending = "Care settings saved.";
+       store.update((pl) => { pl.insurance = pl.insurance ?? { policies: [] }; pl.insurance.ltc = { care: v.care, startAge: v.startAge ?? null, years: v.years ?? null, costFactor: v.costFactor ?? 1 }; });
+-    }, { submitLabel: "Save" }));
+-    return card;
++    }, { submitLabel: "Save" }) });
+   }
+ }
++
++const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 8d88549..9ed66ad 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -21,7 +21,6 @@
+   "debt/refinance": {"plan":{"boxes":4}},
+   "estate/digital": {"empty":{"words":170}},
+   "estate/documents": {"plan":{"words":370},"empty":{"words":280}},
+-  "estate/estate-tax": {"plan":{"words":210,"figs":11}},
+   "estate/gifting": {"plan":{"boxes":6},"empty":{"words":130,"figs":3,"boxes":6}},
+   "estate/inheritance": {"empty":{"words":130}},
+   "estate/legacy": {"plan":{"boxes":3}},
+@@ -31,10 +30,8 @@
+   "goals/prioritizer": {"plan":{"figs":14}},
+   "household/calendar": {"plan":{"words":310}},
+   "household/people": {"empty":{"words":120,"boxes":7}},
+-  "insurance/disability": {"plan":{"words":420,"figs":26}},
+   "insurance/health": {"plan":{"words":260,"boxes":8},"empty":{"words":260,"figs":5,"boxes":8}},
+   "insurance/life-needs": {"plan":{"words":390,"figs":15}},
+-  "insurance/ltc": {"plan":{"words":310,"figs":11},"empty":{"words":120}},
+   "insurance/property": {"plan":{"words":170},"empty":{"words":110}},
+   "insurance/term-vs-permanent": {"plan":{"words":210,"boxes":7},"empty":{"words":210,"figs":2,"boxes":7}},
+   "investments/backtest": {"plan":{"words":180,"figs":12},"empty":{"words":160,"figs":8}},
+diff --git a/tests/sweep-x3.test.mjs b/tests/sweep-x3.test.mjs
+index 76857f9..3ffc36e 100644
+--- a/tests/sweep-x3.test.mjs
++++ b/tests/sweep-x3.test.mjs
+@@ -167,7 +167,8 @@ test("Stress tests: nothing saved -> the page's own we-can't-say-yet sentence, n
+ 
+ test("Long-term care: nothing saved -> the care costs stay, the verdict is the page's own we-can't-say-yet sentence, no 'runs short'; the family's verdict unchanged", async () => {
+   const { UNKNOWN_WHAT } = await import("../modules/insurance/ltc/view.js");
+-  await saysUnknown("insurance/ltc", UNKNOWN_WHAT, { title: "Care in later life" });
++  // (uk/k2, p10-04: the headline is the question until there is an answer; "Care in later life" was the old title)
++  await saysUnknown("insurance/ltc", UNKNOWN_WHAT, { title: "Could your savings pay for care?" });
+   const r = await drawn("insurance/ltc", rd());
+   assert.match(r.text, /Care would cost/);
+   const f = await drawn("insurance/ltc", fam());
+diff --git a/tests/uk-k2-answer-first.test.mjs b/tests/uk-k2-answer-first.test.mjs
+new file mode 100644
+index 0000000..6cd1350
+--- /dev/null
++++ b/tests/uk-k2-answer-first.test.mjs
+@@ -0,0 +1,185 @@
++// tests/uk-k2-answer-first.test.mjs -- usability review 2026-11-26, p10-04 / p10-14 / p10-15 / p10-16: Long-term care,
++// Disability and Estate tax open with the answer, as Life insurance needs does: a headline that is the household's verdict
++// (each compute's answerOf, read from its own output), one line of figures (one per adult for two), one filled button; the
++// statistics, cost tables, law and working below in shut parts of core/ui/more.js, no fold written by hand. Every household
++// here is invented (qa/fixtures).
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { loadApp, draw, count, structure, handWritten, readKnown, TODAY, HOUSEHOLDS } from "../qa/first-view-lib.mjs";
++import { FakeElement } from "../qa/fixtures/fake-dom.mjs";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { renterDebtPlan } from "../qa/fixtures/renter-debt-plan.mjs";
++import { retiredCouplePlan } from "../qa/fixtures/retired-couple-plan.mjs";
++import * as LTC from "../modules/insurance/ltc/compute.js";
++import * as DI from "../modules/insurance/disability/compute.js";
++import * as ET from "../modules/estate/estate-tax/compute.js";
++
++const app = await loadApp();
++const PAGES = ["insurance/ltc", "insurance/disability", "estate/estate-tax"];
++const fam = () => familyPlan(TODAY);
++const textOf = (el) => (el.data !== undefined && !el.tagName ? el.data : el.tagName === "STYLE" ? "" : (el.childNodes ?? []).map(textOf).join(" ")).replace(/\s+/g, " ").replace(/​/g, "");
++const h1Of = (root) => textOf(root.all().find((e) => e.tagName === "H1") ?? { childNodes: [] }).trim();
++// what a person meets before any tap: the text outside shut sections, and the filled buttons there
++const seen = (el, shut = false) => {
++  if (el.data !== undefined && !el.tagName) return shut ? "" : el.data;
++  if (el.tagName === "STYLE") return "";
++  const closed = el.tagName === "DETAILS" && !el.hasAttribute("open");
++  return (el.childNodes ?? []).map((c) => seen(c, shut || (closed && c.tagName !== "SUMMARY"))).join(" ").replace(/\s+/g, " ").replace(/​/g, "");
++};
++async function drawn(key, plan) {
++  app.plans.k2 = app.migrate(structuredClone(plan));
++  const d = await draw(key, "k2");
++  assert.ok(!d.error, `${key}: ${d.error}`);
++  return d;
++}
++const one = (plan, id) => { plan.household.people = plan.household.people.filter((x) => x.id !== id); return plan; };
++const LTC_POLICY = { id: "l", name: "Bo's care policy", kind: "ltc", personId: "p-bo", benefit: 4500, premium: 150, period: "monthly", benefitYears: 3 };
++const DI_POLICY = { id: "d", name: "Work disability plan", kind: "disability", personId: "p-ana", benefit: 3000, premium: 22, period: "monthly", throughWork: true };
++
++// every state the three pages reach, each with the headline its answerOf gives and the one filled button
++const CASES = [
++  // Long-term care
++  ["insurance/ltc", "couple, both can pay", fam, /^Your plan could pay for 3 years of care for either of you$/, "Change the care to plan for"],
++  ["insurance/ltc", "couple, both short", () => { const p = fam(); p.insurance = { policies: [], ltc: { years: 8 } }; return p; }, /^Care for either of you would make the money run out$/, "Add a care policy you have"],
++  ["insurance/ltc", "couple, one short", () => { const p = fam(); p.insurance = { policies: [], ltc: { costFactor: 1.4 } }; p.retirement.longevity = { "p-ana": { sex: "f" }, "p-bo": { sex: "m" } }; return p; }, /^Care for Ana would make the money run out$/, "Add a care policy you have"],
++  ["insurance/ltc", "a policy on file", () => { const p = fam(); p.insurance = { policies: [LTC_POLICY], ltc: { years: 6 } }; return p; }, /^Care for either of you would make the money run out$/, "Add a care policy you have"],
++  ["insurance/ltc", "one adult, can pay", () => one(retiredCouplePlan(TODAY), "p-sam"), /^Your plan could pay for 3 years of care$/, "Change the care to plan for"],
++  ["insurance/ltc", "one adult, short", () => { const p = one(retiredCouplePlan(TODAY), "p-sam"); p.insurance = { policies: [], ltc: { years: 12 } }; return p; }, /^12 years of care would make the money run out$/, "Add a care policy you have"],
++  ["insurance/ltc", "short even without care", () => { const p = renterDebtPlan(); p.accounts.find((a) => a.type === "401k").balance = 1; return p; }, /^Your plan runs short even without care$/, "Will the money last?"],
++  ["insurance/ltc", "nothing saved", renterDebtPlan, /^Could your savings pay for care\?$/, "Add what you own ›"],
++  ["insurance/ltc", "too little in the plan", () => app.plans.empty, /^Could your savings pay for care\?$/, "Will the money last?"],
++  // Disability
++  ["insurance/disability", "couple, none on file", fam, /^If either of you could not work, nothing would replace the pay$/, "Add a disability policy"],
++  ["insurance/disability", "couple, a policy for one", () => { const p = fam(); p.insurance = { policies: [DI_POLICY] }; return p; }, /^Ana and Bo need more disability insurance$/, "Add a disability policy"],
++  ["insurance/disability", "couple, both covered", () => { const p = fam(); p.insurance = { policies: [{ ...DI_POLICY, benefit: 5070 }, { ...DI_POLICY, id: "e", personId: "p-bo", benefit: 3480, throughWork: false }] }; return p; }, /^Each of you has the disability insurance most planners aim for$/, "Your policies"],
++  ["insurance/disability", "one adult, none on file", renterDebtPlan, /^If Riley could not work, nothing would replace the pay$/, "Add a disability policy"],
++  ["insurance/disability", "one adult, part covered", () => { const p = one(fam(), "p-bo"); p.insurance = { policies: [DI_POLICY] }; return p; }, /^Ana's disability insurance covers 36% of pay$/, "Add a disability policy"],
++  ["insurance/disability", "nobody earns", () => retiredCouplePlan(TODAY), /^If you could not work$/, "Add your pay"],
++  // Estate tax
++  ["estate/estate-tax", "couple, far under", fam, /^Federal estate tax is very unlikely to touch your estate$/, "Check my beneficiaries ›"],
++  ["estate/estate-tax", "couple, close", () => { const p = fam(); p.accounts.push({ id: "big", name: "Brokerage", type: "brokerage", balance: 20000000, ownerId: "p-ana" }); return p; }, /^Under the federal estate tax limit, but close$/, "Check my beneficiaries ›"],
++  ["estate/estate-tax", "couple, owes", () => { const p = fam(); p.accounts.push({ id: "big", name: "Brokerage", type: "brokerage", balance: 40000000, ownerId: "p-ana" }); return p; }, /^Your estate could owe federal estate tax$/, "Gifts while you are alive ›"],
++  ["estate/estate-tax", "one adult, owes more than owned", renterDebtPlan, /^Federal estate tax is very unlikely to touch your estate$/, "Check my beneficiaries ›"],
++  ["estate/estate-tax", "nothing owned", () => app.plans.empty, /^Estate tax$/, "Add what you own"],
++];
++
++const filledOf = (root) => {
++  const out = [];
++  const walk = (n, shut) => {
++    if (!n.tagName) return;
++    if (!shut && n.tagName !== "DETAILS" && (n.tagName === "BUTTON" || n.tagName === "A") && count({ childNodes: [n], all: () => [n] }).filled) out.push(textOf(n).trim());
++    const closed = n.tagName === "DETAILS" && !n.hasAttribute("open");
++    for (const c of n.childNodes ?? []) walk(c, shut || (closed && c.tagName !== "SUMMARY"));
++  };
++  for (const c of root.childNodes ?? []) walk(c, false);
++  return out;
++};
++
++for (const [key, name, plan, head, button] of CASES) {
++  test(`${key}, ${name}: the answer heads the page, one filled button, the rest in parts drawn by the helper`, async () => {
++    const d = await drawn(key, plan());
++    assert.match(h1Of(d.root), head);
++    assert.deepEqual(filledOf(d.root), [button], "one filled button before any tap: the next step");
++    assert.deepEqual(handWritten(d.root), [], "no fold written by hand");
++    assert.deepEqual(structure(d.root, { key }), [], "the structure checks find nothing");
++    // the headline comes before anything else on the page (a notice, a part)
++    const first = d.root.all().find((e) => e.tagName === "SECTION" || (e.className ?? "").includes?.("notice"));
++    assert.ok(first && String(first.className).includes("hero"), "the hero is the first thing drawn");
++    // no zeros or verdict where the plan has too little
++    if (/too little|nothing owned|nothing saved/.test(name)) assert.doesNotMatch(seen(d.root), /\$0\b|very unlikely|could pay for \d|run out|the plan pays/);
++  });
++}
++
++test("the figures in the lines are compute's own: Long-term care for the family, Disability for the family, Estate tax's two tiles", async () => {
++  const p = app.migrate(fam());
++  const l = LTC.compute(structuredClone(p), { today: TODAY });
++  const lt = seen((await drawn("insurance/ltc", fam())).root);
++  const m = (n) => app.fmt.money(Math.round(n / 10) * 10);
++  for (const x of l.people) assert.ok(lt.includes(`If ${x.name} needed it: about ${m(x.costTotal)}`), lt);
++  assert.match(lt, /up to about 5 years .*up to about 4½ years/, "the years of care the savings could carry, as each part says them");
++  const di = DI.compute(structuredClone(p), { today: TODAY });
++  const dt = seen((await drawn("insurance/disability", fam())).root);
++  for (const e of di.earners) assert.ok(dt.includes(`If ${e.name} could not work: no insurance on file; 60% of pay is about ${app.fmt.money(Math.round(e.target))} a month.`), dt);
++  const et = seen((await drawn("estate/estate-tax", fam())).root);
++  assert.match(et, /\$287,100 Your estate today .*\$30,000,000 Tax starts at for a couple who keep both exemptions/);
++  assert.doesNotMatch(et, /Room under the exemption/);
++});
++
++test("answerOf: each page's verdict is read from its compute's output only", () => {
++  // Long-term care
++  assert.deepEqual(LTC.answerOf(null), { state: "missing", people: [] });
++  assert.deepEqual(LTC.answerOf({ ready: false, missing: ["x"] }), { state: "missing", people: [] });
++  assert.equal(LTC.answerOf({ ready: true, unknown: { nothingSaved: true }, base: { success: false }, people: [] }).state, "unknown");
++  assert.equal(LTC.answerOf({ ready: true, base: { success: false }, people: [] }).state, "short-anyway");
++  const P = (id, self, withPolicy = null) => ({ id, name: id, self: { success: self }, withPolicy: withPolicy === null ? null : { success: withPolicy } });
++  assert.deepEqual(LTC.answerOf({ ready: true, base: { success: true }, people: [P("a", true), P("b", true)] }).state, "pays");
++  const mixed = LTC.answerOf({ ready: true, base: { success: true }, people: [P("a", false), P("b", true)] });
++  assert.equal(mixed.state, "short"); assert.deepEqual(mixed.people.map((x) => x.pays), [false, true]);
++  const byPolicy = LTC.answerOf({ ready: true, base: { success: true }, people: [P("a", false, true)] });
++  assert.deepEqual([byPolicy.state, byPolicy.people[0].byPolicy], ["pays", true], "the policy on file counts");
++  assert.equal(LTC.answerOf({ ready: true, base: { success: true }, people: [P("a", true, false)] }).state, "short", "premiums the plan cannot carry");
++  for (const who of HOUSEHOLDS) {
++    const d = LTC.compute(structuredClone(app.plans[who]), { today: TODAY });
++    assert.equal(LTC.answerOf(d).state, { family: "pays", renterDebt: "unknown", retiredCouple: "pays", empty: "missing" }[who], who);
++  }
++  // Disability
++  const E = (share, policies = []) => ({ id: "x", name: "x", share, policies });
++  assert.deepEqual(DI.answerOf({ earners: [] }), { state: "nobody", earners: [] });
++  assert.deepEqual(DI.answerOf({ earners: [E(0)] }).earners.map((e) => e.level), ["none"]);
++  assert.deepEqual(DI.answerOf({ earners: [E(0.3, [{}]), E(0.596, [{}])] }).earners.map((e) => e.level), ["part", "covered"], "the page's half-point tolerance");
++  assert.equal(DI.answerOf({ earners: [E(0.6, [{}]), E(0.7, [{}])] }).state, "covered");
++  assert.equal(DI.answerOf({ earners: [E(0.6, [{}]), E(0)] }).state, "short");
++  // Estate tax
++  const base = { exclusion: 15000000, couple: true, estateToday: 287100, headroom: 29712900, pair: { secondDeath: { tax: 0 } } };
++  assert.deepEqual(ET.answerOf(base), { state: "clear", estate: 287100, exemption: 30000000, tax: 0 });
++  assert.equal(ET.answerOf({ ...base, estateToday: 20287100, headroom: 9712900 }).state, "close");
++  assert.deepEqual(ET.answerOf({ ...base, pair: { secondDeath: { tax: 4114840 } } }).tax, 4114840);
++  assert.equal(ET.answerOf({ ...base, pair: { secondDeath: { tax: 1 } } }).state, "owes");
++  assert.equal(ET.answerOf({ exclusion: 15000000, couple: false, estateToday: 0, headroom: 15000000, single: { tax: 0 } }, { owned: false }).state, "empty");
++  assert.equal(ET.answerOf({ exclusion: 15000000, couple: false, estateToday: -10800, headroom: 15010800, single: { tax: 0 } }, { owned: true }).estate, 0, "never below zero");
++});
++
++test("Long-term care: while the answer is worked out, and when it could not be, the headline is the question, never a verdict", async () => {
++  const m = app.modules.get("insurance/ltc");
++  const d = await drawn("insurance/ltc", fam());
++  for (const [what, remote, words] of [["waiting", () => new Promise(() => {}), /Running your plan with years of care in it/], ["failed", () => Promise.reject(new Error("no answer")), /Long-term care could not be worked out: Error: no answer\./]]) {
++    const root = new FakeElement("div");
++    root.dataset.page = "insurance/ltc";
++    await m.render(root, { ...d.ctx, computeRemote: remote });
++    await new Promise((r) => setTimeout(r, 5));
++    assert.equal(h1Of(root), "Could your savings pay for care?", what);
++    assert.match(textOf(root), words, what);
++    assert.doesNotMatch(textOf(root), /could pay for 3|run out when|runs short/, what);
++  }
++});
++
++test("opening every part writes nothing to the plan, and each page is now within the answer budget (no entry in the counts file)", async () => {
++  const known = readKnown(), B = (await import("./first-view.kinds.mjs")).BUDGETS.answer;
++  for (const key of PAGES) for (const who of HOUSEHOLDS) {
++    const d = await draw(key, who);
++    const parts = d.root.all().filter((e) => e.tagName === "DETAILS");
++    for (const p of parts) { p.setAttribute("open", ""); p.dispatch?.("toggle", { newState: "open" }); }
++    assert.equal(d.calls.update, 0, `${key} for ${who}: opening a part saved something`);
++    if (who === "empty") continue;
++    const c = count((await draw(key, who)).root);
++    assert.equal(known[key], undefined, `${key}: within budget, so no entry (was 310, 420 and 210 words)`);
++    assert.ok(c.words <= B.words && c.figs <= B.figs && c.filled === B.filled && c.tiles <= B.tiles, `${key} for ${who}: ${JSON.stringify(c)}`);
++  }
++});
++
++test("a save still confirms itself: Long-term care's care to plan for, and a policy's terms on Disability", async () => {
++  const l = await drawn("insurance/ltc", fam());
++  const form = l.root.all().find((e) => e.tagName === "FORM" && e.closest?.("details")?.dataset?.part === "care");
++  assert.ok(form, "the care to plan for sits in the part 'Set my own numbers'");
++  form.dispatch("submit");
++  assert.equal(l.calls.update, 1);
++  assert.deepEqual(JSON.parse(l.calls.saved[0]).insurance.ltc, { care: "nursing", startAge: null, years: null, costFactor: 1 });
++  const again = await drawn("insurance/ltc", fam());
++  assert.match(textOf(again.root), /Care settings saved\./, "the green line on the next draw");
++  const p = fam(); p.insurance = { policies: [DI_POLICY] };
++  const di = await drawn("insurance/disability", p);
++  const f2 = di.root.all().find((e) => e.tagName === "FORM");
++  f2.dispatch("submit");
++  assert.equal(di.calls.update, 1);
++  assert.match(textOf((await drawn("insurance/disability", p)).root), /Work disability plan saved\./);
++});
+-- 
+2.43.0
+

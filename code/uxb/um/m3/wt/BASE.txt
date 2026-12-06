@@ -1,0 +1,7 @@
+worktree: $SP/uxb/um/m3/wt
+base (a commit on the shared branch): 9db2f9a
+head when packaged: 0c5a879
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 7974-d056-e3d9-3a50-b0c4-294c-197c-4f98-ddf4-2d3b
+  0c5a879 Allocation and Stocks by age: rows say now and aiming for; your mark said in words

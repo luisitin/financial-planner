@@ -1,0 +1,1 @@
+l3 (p12-09/08/16) sensitivity: hero names the figure; spendFit/tiedWith/tied added; bars neutral+accent with less/more; needsFirst block when not ready. first-view 179 words/18 figs (lowered figs entry).

@@ -1,0 +1,7 @@
+worktree: $SP/uxb/um/m4/wt
+base (a commit on the shared branch): 9db2f9a
+head when packaged: 8bde9d1
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: f488-d782-e8e2-7961-0574-4f2d-c6d4-2a8f-7004-1d30
+  8bde9d1 Holdings: the total once, the balance the plan counts, the line under the new row

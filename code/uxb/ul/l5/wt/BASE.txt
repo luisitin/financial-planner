@@ -1,6 +1,8 @@
 worktree: $SP/uxb/ul/l5/wt
 base (a commit on the shared branch): e93716f
-head when packaged: e93716f
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: ee5ba2d
+commits above base: 2 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 2f53-e91a-a25a-ef76-2c06-5e8e-9a3f-348d-a9f2-3b3c
+tree: c195-8e1b-7dbd-2de2-2c36-f19e-f3e3-d091-b10f-7e06
+  ee5ba2d Fees: low fees that are not nothing read 'Your fees are already low'
+  1f38eac Fees leads with what lower-cost funds could keep; Risk opens on one figure and one sentence

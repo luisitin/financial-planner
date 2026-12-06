@@ -1,6 +1,7 @@
 worktree: $SP/uxb/ul/l6/wt
 base (a commit on the shared branch): e93716f
-head when packaged: e93716f
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 78ed960
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 2f53-e91a-a25a-ef76-2c06-5e8e-9a3f-348d-a9f2-3b3c
+tree: ed82-e343-5bf5-b088-2a50-33a7-0e6f-9c36-d418-a68b
+  78ed960 Withdrawal order: one answer that agrees with itself; the givens in one quiet part

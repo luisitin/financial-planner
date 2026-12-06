@@ -1,6 +1,7 @@
 worktree: $SP/uxb/ul/l4/wt
 base (a commit on the shared branch): e93716f
-head when packaged: e93716f
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: cf74d13
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 2f53-e91a-a25a-ef76-2c06-5e8e-9a3f-348d-a9f2-3b3c
+tree: 3b43-04fb-af3a-7f57-dcdb-20f4-6ded-f3ac-2d43-7403
+  cf74d13 If something happens: no "Ready to print" while parts are empty; Export shows only what downloads
