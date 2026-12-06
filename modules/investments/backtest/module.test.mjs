@@ -219,7 +219,8 @@ test("the page: two quiet rows, shut; the side by side figures moved into \"9 mo
   resetFlow();
   const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
   const P = await page(familyPlan(T));
-  assert.deepEqual(P.states(), [["numbers", false, "9 more numbers", ""], ["flow", false, FLOW_TITLE, ""]]);
+  // p6-backtest-redesign: the second mix, the start year and the dollars moved into a shut part inside "Which mixes"
+  assert.deepEqual(P.states(), [["options", false, "More ways to compare", "60 / 40 · from 1928"], ["numbers", false, "9 more numbers", ""], ["flow", false, FLOW_TITLE, ""]]);
   assert.match(P.textOf(P.part("numbers")), /Ended at \$[\d,]+ 60 \/ 40: \$[\d,]+ Average growth a year/);
   assert.ok(!P.root.all().some((e) => e.tagName === "H2" && P.textOf(e) === "Side by side"), "no card of its own any more");
   // the mix chips, the chart and the growth line stay on the first view
@@ -227,6 +228,7 @@ test("the page: two quiet rows, shut; the side by side figures moved into \"9 mo
   assert.match(P.textOf(P.root), /Solid: your plan's mix\. Dashed: 60 \/ 40\./);
 });
 
+// p6-backtest-redesign: the row is the third part now ("More ways to compare" is drawn first, inside "Which mixes")
 test("S11: Add or take out money each year: one tap to an answer, typed figures, the stretch, Clear; nothing is saved, and only this row changes", async () => {
   resetFlow();
   const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
@@ -235,7 +237,7 @@ test("S11: Add or take out money each year: one tap to an answer, typed figures,
   assert.ok(!P.chips("flowAmount"), "how much is asked once the way is picked");
   // one tap: the plan's own saving, on top of what is invested, over every 30-year stretch since 1928
   P.tap("Put money in");
-  assert.deepEqual(P.states(), [["numbers", false, "9 more numbers", ""], ["flow", true, FLOW_TITLE, "$18,870 in a year"]], "the row stays open and says what is in it; the other row is as it was");
+  assert.deepEqual(P.states(), [["options", false, "More ways to compare", "60 / 40 · from 1928"], ["numbers", false, "9 more numbers", ""], ["flow", true, FLOW_TITLE, "$18,870 in a year"]], "the row stays open and says what is in it; the other row is as it was");
   assert.deepEqual(P.chips("flowAmount"), [["Your yearly saving: $18,870", "true"], ["Type my own", "false"]]);
   assert.deepEqual(P.chips("flowStart"), [["What you have invested: $177,000", "true"], ["Nothing", "false"], ["Type my own", "false"]]);
   const inFamily = compute(P.plan, { today: T, flow: { dir: "in", yearly: 18870, start: 177000, years: 30 } }).flow;
@@ -277,12 +279,12 @@ test("S11: Add or take out money each year: one tap to an answer, typed figures,
   box.value = "40000"; box.dispatch("input"); box.dispatch("change");
   // a chip above the row (the first mix) draws the page again: the row stays open, its answer for the new mix
   P.tap("All stocks", P.root.all().find((e) => e.tagName === "SECTION" && e.querySelector("h2") && P.textOf(e.querySelector("h2")) === "Which mixes"));
-  assert.deepEqual(P.states()[1].slice(0, 2), ["flow", true]);
+  assert.deepEqual(P.states()[2].slice(0, 2), ["flow", true]);
   assert.match(P.answer(), /^Taking out \$40,000 a year from \$1,000,000, all stocks /);
   P.tap("Your plan's mix", P.root.all().find((e) => e.tagName === "SECTION" && e.querySelector("h2") && P.textOf(e.querySelector("h2")) === "Which mixes"));
   // a typed amount stays when the way changes; a shorter stretch has more starts
   P.tap("Put money in");
-  assert.deepEqual(P.states()[1].slice(1, 4), [true, FLOW_TITLE, "$40,000 in a year"]);
+  assert.deepEqual(P.states()[2].slice(1, 4), [true, FLOW_TITLE, "$40,000 in a year"]);
   P.tap("10 years");
   assert.match(P.answer(), /^Putting in \$40,000 a year on top of \$1,000,000, after 10 years/);
   // nothing was ever written to the plan
@@ -291,7 +293,7 @@ test("S11: Add or take out money each year: one tap to an answer, typed figures,
   P.tap("Clear");
   assert.equal(P.answer(), "Pick whether money goes in or comes out each year.");
   assert.match(P.textOf(P.part("flow")), /^Add or take out money each year › Cleared\. Nothing was saved\. Money going in/, "the green line first in the row");
-  assert.deepEqual(P.states()[1], ["flow", true, FLOW_TITLE, ""]);
+  assert.deepEqual(P.states()[2], ["flow", true, FLOW_TITLE, ""]);
   assert.equal(P.saved.length, 0);
 });
 
@@ -307,7 +309,7 @@ test("the start from 2010 is too short for 30 years; another plan starts the row
   P.tap("1928", P.root);
   // the empty plan: no figures of its own, so the amount is typed; nothing at the start to take out of
   const E = await page(emptyPlan());
-  assert.deepEqual(E.states()[1], ["flow", false, FLOW_TITLE, ""], "a new plan: nothing carried over");
+  assert.deepEqual(E.states()[2], ["flow", false, FLOW_TITLE, ""], "a new plan: nothing carried over");
   E.tap("Take money out");
   assert.deepEqual(E.chips("flowAmount"), [["Type my own", "false"]]);
   assert.deepEqual(E.chips("flowStart"), [["Nothing", "true"], ["Type my own", "false"]]);
@@ -350,4 +352,20 @@ test("critic P2: a pick inside the row brings its answer into sight; a chip abov
   P.tap("Your plan's mix", P.root.all().find((e) => e.tagName === "SECTION" && e.querySelector("h2") && P.textOf(e.querySelector("h2")) === "Which mixes"));
   globalThis.innerHeight = was;
   resetFlow();
+});
+
+test("p6-backtest-redesign: opening or shutting \"More ways to compare\" writes nothing; a chip inside changes only the page", async () => {
+  resetFlow();
+  const { resetChoices } = await import("./view.js");
+  resetChoices();
+  const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
+  const P = await page(familyPlan(T));
+  const before = JSON.stringify(P.plan);
+  const el = P.part("options");
+  el.setAttribute("open", ""); el.dispatch?.("toggle"); el.removeAttribute("open"); el.dispatch?.("toggle");
+  P.tap("2010", P.part("options"));
+  assert.equal(P.states()[0][3], "1 set by you");
+  assert.equal(JSON.stringify(P.plan), before);
+  assert.equal(P.saved.length, 0);
+  resetChoices();
 });

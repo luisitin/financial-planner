@@ -1,16 +1,64 @@
-// modules/investments/backtest/view.js -- DOM only. Two mixes through history: the verdict,
-// the growth lines and the choices (mixes, start year, real or nominal) as chips; then one card of quiet rows:
+// modules/investments/backtest/view.js -- DOM only. Two mixes through history: one sentence, the growth lines, three
+// figures, the first mix's chips and "More ways to compare" (the second mix, start year, real or nominal; shut, p6-backtest-
+// redesign); then one card of quiet rows:
 // "9 more numbers" (the figures side by side, opt spec 6.1) and "Add or take out money each year" (gap list, next 60,
 // item 52): an amount put in or taken out at the start of every year, run over every stretch of history; nothing saved.
 import { compute, flowChoices, FLOW_YEARS, FLOW_YEARS_FIRST } from "./compute.js";
 import { lineChart } from "../../retirement/charts.js";
-import { parts, choice } from "../../../core/ui/more.js";
+import { money as fmtMoney } from "../../../core/format.js";
+import { part, parts, choice } from "../../../core/ui/more.js";
 
 // a mix's name inside a sentence: first letter small (a page name keeps its capitals), one stop at the end
 const asPart = (label) => { const t = label.charAt(0).toLowerCase() + label.slice(1); return /[.?!]$/.test(t) ? t : `${t}.`; };
 const inSentence = (label) => asPart(label).slice(0, -1);
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const state = { mixA: null, mixB: "60-40", from: 1928, real: false };   // mixA null: compute's default (your target, else what you hold)
+
+// ---------------------------------------------------------------- the first view (p6-backtest-redesign)
+/** A rounded amount for a sentence: "$39.9 million", "$25,000" (the exact figures stay under the chips and in "9 more
+ *  numbers"). Words only: the figure is compute's, rounded. */
+export const roundedMoney = (n, cur = "USD") => {
+  const v = Number(n) || 0;
+  if (Math.abs(v) >= 1e6) return `${fmtMoney(v / 1e6, cur || "USD", "en-US", 1).replace(/\.0$/, "")} million`;
+  return fmtMoney(Math.abs(v) >= 1e4 ? Math.round(v / 1000) * 1000 : v, cur || "USD");
+};
+/** A mix's name inside the headline: a preset's "80 / 20" is said as its shares; any other as a sentence part. */
+export const mixName = (m) => { const x = /^(\d+) \/ (\d+)$/.exec(m.label ?? ""); return x ? `${x[1]}% stocks and ${x[2]}% bonds` : inSentence(m.label ?? "the mix"); };
+/** heroSentence(d, { money, pct }) -> the one sentence a person can repeat: what $10,000 put in once became, over how
+ *  many years, and what the worst year did (the page's own figures, rounded for a sentence). */
+export function heroSentence(d, { cur = "USD", pct } = {}) {
+  const A = d.a;
+  const start = roundedMoney(10000, cur), end = roundedMoney(A.end, cur);
+  const lead = `With ${mixName(d.mixA)}, ${start} put in once in ${A.from} ${A.end >= 10000 ? "grew to" : "fell to"} ${end}${d.real ? " in today's dollars" : ""} over the ${A.years === 1 ? "year" : `${A.years} years`} to ${A.to}`;
+  const worst = Number(A.stats?.worst);
+  if (!(worst < 0)) return `${cap(lead)}, and it never lost money in a year.`;
+  const lost = pct(-worst, 0);
+  return `${cap(lead)}; in its worst year, ${A.worstYear}, it lost ${lost === "0%" ? "less than 1%" : lost}.`;
+}
+/** The small line under it: which dollars, and that the past is no forecast. */
+export const heroNote = (d) => `${d.real ? "In today's dollars, after rising prices." : "In each year's dollars, before rising prices."} The past shows what markets did, not what they will do.`;
+/** heroStats(d, { money, pct, cur }) -> the three figures under the picture: { label, value, sub }. */
+export function heroStats(d, { cur = "USD", pct } = {}) {
+  const A = d.a, B = d.b, dd = A.drawdown;
+  const fell = Number(dd.depth) >= 0.005;
+  return [
+    { label: "Growth a year, on average", value: pct(A.cagr, 1), sub: `${d.mixB.label}: ${pct(B.cagr, 1)}${d.real ? ", after prices" : ""}` },
+    { label: "Deepest fall", value: fell ? pct(dd.depth, 0) : "None", sub: !fell ? "never below an earlier high" : `from ${dd.peakYear}${dd.recoveryYear ? `, back by ${dd.recoveryYear}` : ", not back yet"}` },
+    { label: `${d.mixB.label} ended at`, value: roundedMoney(B.end, cur), sub: d.real ? "in today's dollars" : null },
+  ];
+}
+/** The shut part's fixed title (R24: a page with two "own" parts names each in two to four words) and its status. */
+export const OPTIONS_TITLE = "More ways to compare";
+/** How many of the part's choices differ from the usual one (60 / 40, from 1928, each year's dollars). */
+export const optionsChanged = (s) => (s.mixB !== "60-40" ? 1 : 0) + (s.from !== 1928 ? 1 : 0) + (s.real ? 1 : 0);
+/** What the part holds, said when it is shut ("60 / 40 · from 1928"; the person's own choices come first, statusOf). */
+export const optionsSays = (d) => `${d.mixB.label} · from ${d.from}`;
+/** The note about what "stocks" means here: compute's last note, read under "9 more numbers" beside the sources. */
+const isSpNote = (n) => /^Stocks are the S&P 500/.test(n);
+/** A tap inside "More ways to compare" draws it open once more (the stand-in without the shell's redraw). */
+let optionsTapped = false;
+/** For tests: the page's choices as a new visit has them. */
+export const resetChoices = () => { Object.assign(state, { mixA: null, mixB: "60-40", from: 1928, real: false }); optionsTapped = false; };
 
 /** "Add or take out money each year": the direction ("in" | "out" | null), the amount ("plan": the plan's own figure
  *  for that direction, or a typed number), the start ("invested", 0 or a typed number; null: what you have invested,
@@ -121,29 +169,50 @@ export function render(root, ctx) {
   const redraw = () => { if (ctx.redraw) ctx.redraw(); else { root.innerHTML = ""; render(root, ctx); } };
   const mixText = (m) => `${Math.round(m.stocks * 100)}% stocks, ${Math.round(m.bonds * 100)}% bonds${m.bills > 0.005 ? `, ${Math.round(m.bills * 100)}% cash` : ""}`;
   const A = d.a, B = d.b;
+  const nothingHeld = !(plan.accounts ?? []).length && !d.held;
+  // the first view (p6-backtest-redesign): one sentence from the page's own figures, then the picture, then three figures
   root.append(ui.h("section", { class: "card accent hero" },
-    ui.h("h1", {}, `${money(10000)} in ${A.from} became ${money(A.end)} by ${A.to}`),
-    ui.h("p", { class: "lede" }, `${d.mixA.label} (${mixText(d.mixA)}): ${fmt.pct(A.cagr, 1)} a year${d.real ? " above inflation" : ""}, the worst year ${fmt.pct(A.stats.worst, 0)} (${A.worstYear}), the deepest fall ${fmt.pct(A.drawdown.depth, 0)} from ${A.drawdown.peakYear}${A.drawdown.recoveryYear ? `, back to its old level by ${A.drawdown.recoveryYear}` : ", not yet back to its old level"}. ${d.mixB.label} (${mixText(d.mixB)}) ended at ${money(B.end)}: ${fmt.pct(B.cagr, 1)} a year, worst year ${fmt.pct(B.stats.worst, 0)}, deepest fall ${fmt.pct(B.drawdown.depth, 0)}.`),
-    ui.h("p", { class: "muted small" }, `${A.years} years of history, ${d.real ? "in today's dollars" : "in each year's dollars"}. The past is a range of what markets do, not a forecast.`),
-  ));
-  for (const n of d.notes) root.append(ui.notice("info", n));
-  const chip = (label, on, fn) => ui.h("button", { type: "button", class: `chip${on ? " on" : ""}`, onClick: fn }, label);
-  const mixChips = (which) => ui.h("div", { class: "chips" }, [
-    chip(d.ownSource === "own" ? "Your target" : "Your plan's mix", (state[which] ?? d.defaultA) === "own", () => { state[which] = "own"; redraw(); }),
-    d.held ? chip("What you hold", (state[which] ?? d.defaultA) === "held", () => { state[which] = "held"; redraw(); }) : null,
-    ...d.presets.map((p) => chip(p.label, state[which] === p.key, () => { state[which] = p.key; redraw(); })),
-  ]);
-  root.append(ui.card("Which mixes",
-    ui.h("div", { class: "muted small" }, "First mix"), mixChips("mixA"),
-    ui.h("div", { class: "muted small", style: { marginTop: "6px" } }, "Compared with"), mixChips("mixB"),
-    ui.h("div", { class: "muted small", style: { marginTop: "6px" } }, "Starting in"), ui.h("div", { class: "chips" }, d.startYears.map((y) => chip(String(y), state.from === y, () => { state.from = y; redraw(); }))),
-    ui.h("div", { class: "chips" }, chip("Dollars of each year", !state.real, () => { state.real = false; redraw(); }), chip("Today's dollars", state.real, () => { state.real = true; redraw(); })),
-    // the answer to each tap, under the chips: the headline is a screen above them (stress test INV-7)
-    ui.h("p", { class: "small", "aria-live": "polite", style: { marginTop: "10px", fontWeight: "600" } }, `${money(10000)} from ${A.from}: ${asPart(d.mixA.label).slice(0, -1)} became ${money(A.end)}${d.real ? " in today's dollars" : ""}; ${asPart(d.mixB.label).slice(0, -1)} became ${money(B.end)}.`),
+    // a sentence, not a title: one size down from a headline, so it reads in four lines on a phone
+    ui.h("h1", { style: { fontSize: "var(--fs-lg)", lineHeight: "1.35" } }, heroSentence(d, { cur, pct: fmt.pct })),
+    ui.h("p", { class: "muted small" }, heroNote(d)),
+    // no mix of the person's own yet (no target, nothing held): what to do first, a 44 px line
+    ...(d.ownSource !== "own" && !d.held ? [
+      ui.h("p", { class: "small" }, `Your plan's mix is the ${Math.round(d.own.stocks * 100)}% in stocks your plan grows its money at, until you set a mix of your own.`),
+      ui.h("a", { href: "#/investments/allocation", class: "small", style: { display: "inline-flex", alignItems: "center", minHeight: "44px" } }, "Set the mix you aim for ›"),
+    ] : []),
   ));
   root.append(ui.card(`Growth of ${money(10000)}`,
     lineChart({ years: A.labels, series: [{ values: A.values, width: 2.5 }, { values: B.values, color: "var(--muted)", dash: "4 3" }], marks: A.drawdown.troughYear ? [{ year: A.drawdown.troughYear, label: "low" }] : [], label: "growth of 10,000, log scale", log: true }),
     ui.h("p", { class: "muted small" }, `Solid: ${asPart(d.mixA.label)} Dashed: ${asPart(d.mixB.label)} Log scale, so equal slopes are equal growth rates.`),
+    // a plan with no account yet keeps to the sentence and the picture (an empty plan shows no tiles); the three
+    // figures are in "9 more numbers" for it too
+    nothingHeld ? null : ui.row(...heroStats(d, { cur, pct: fmt.pct }).map((t) => ui.stat(t.label, t.value, t.sub))),
+  ));
+  const chip = (label, on, fn) => ui.h("button", { type: "button", class: `chip${on ? " on" : ""}`, onClick: fn }, label);
+  const mixChips = (which, after) => ui.h("div", { class: "chips" }, [
+    chip(d.ownSource === "own" ? "Your target" : "Your plan's mix", (state[which] ?? d.defaultA) === "own", () => { state[which] = "own"; after?.(); redraw(); }),
+    d.held ? chip("What you hold", (state[which] ?? d.defaultA) === "held", () => { state[which] = "held"; after?.(); redraw(); }) : null,
+    ...d.presets.map((p) => chip(p.label, state[which] === p.key, () => { state[which] = p.key; after?.(); redraw(); })),
+  ]);
+  // "More ways to compare": the second mix, the start year and the dollars, shut; a tap inside draws it open once
+  const inside = () => { optionsTapped = true; };
+  const wasTapped = optionsTapped;
+  optionsTapped = false;
+  const changed = optionsChanged(state);
+  const options = part(ctx, { id: "options", kind: "own", title: OPTIONS_TITLE, set: changed, says: optionsSays(d), open: wasTapped ? true : undefined, body: () => [
+    ui.h("p", { class: "muted small" }, "The second mix is the dashed line. The years run from the one you pick; today's dollars take rising prices out."),
+    ui.h("div", { class: "muted small" }, "Compared with"), mixChips("mixB", inside),
+    ui.h("div", { class: "muted small", style: { marginTop: "6px" } }, "Starting in"), ui.h("div", { class: "chips" }, d.startYears.map((y) => chip(String(y), state.from === y, () => { state.from = y; inside(); redraw(); }))),
+    ui.h("div", { class: "muted small", style: { marginTop: "6px" } }, "Dollars"),
+    ui.h("div", { class: "chips" }, chip("Dollars of each year", !state.real, () => { state.real = false; inside(); redraw(); }), chip("Today's dollars", state.real, () => { state.real = true; inside(); redraw(); })),
+  ] });
+  root.append(ui.card("Which mixes",
+    ui.h("div", { class: "muted small" }, "First mix"), mixChips("mixA"),
+    // the answer to each tap, under the chips: the headline is a screen above them (stress test INV-7)
+    ui.h("p", { class: "small", "aria-live": "polite", style: { marginTop: "10px", fontWeight: "600" } }, `${money(10000)} from ${A.from}: ${inSentence(d.mixA.label)} became ${money(A.end)}${d.real ? " in today's dollars" : ""}; ${inSentence(d.mixB.label)} became ${money(B.end)}.`),
+    // before 1928 the cash figure is approximate: said where the year is picked, never inside a shut part
+    ...d.notes.filter((n) => !isSpNote(n)).map((n) => ui.notice("info", n)),
+    options,
   ));
   root.append(ui.h("div", {}, parts(ctx, numbersPart(ctx, d, money), flowPart(ctx, d, c, ask, money, redraw))));
 }
@@ -166,6 +235,7 @@ function numbersPart(ctx, d, money) {
   ].filter(Boolean);
   return { id: "numbers", kind: "more", n: rows.length, noun: "numbers", body: () => [
     ui.h("ul", { class: "records" }, rows),
+    ...d.notes.filter(isSpNote).map((n) => ui.h("p", { class: "muted small" }, n)),
     ui.h("p", { class: "muted small" }, "Sources: Robert Shiller's monthly data (1871-1927) and Aswath Damodaran's yearly returns (1928 on): the S&P 500 with dividends, 10-year Treasuries, 3-month bills, CPI."),
   ] };
 }
