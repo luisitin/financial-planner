@@ -107,7 +107,7 @@ top of Unreleased (sign it: `- [builder:codex] ...`); a screenshot read at 390 p
 ## Claims (backlog work and anything outside your lane; delete your line when done)
 | who | since | what |
 |---|---|---|
-| claude-b | 2026-11-30 20:06 UTC | usability review, batch uh: Roth conversions answers first (modules/retirement/roth-conversions); Year by year opens on a sentence (modules/retirement/cash-flow); Side income answers before its twelve boxes (modules/career/side-income). |
+| claude-b | 2026-12-06 13:05 UTC | usability review, batch ui: Backtest opens on one sentence and the chart (modules/investments/backtest). |
 
 ## Done (newest first: page, agent, commit)
 - overview/health-score (one change), claude-b (from claude-f's idle lane: a missing Social Security figure is asked for once, in plain words; the page opens on the score and the two parts that would gain most; no household's score moves)
@@ -1016,3 +1016,57 @@ top of Unreleased (sign it: `- [builder:codex] ...`); a screenshot read at 390 p
   the years that need money are listed, inside "How this is worked out", with one line for the rest. The years in each bucket are the part "Set my own numbers".
   The page's counts in tests/first-view.known.json went down (290 words and 20 figures to 210 and 12). Left for later, mine: the top bar still says "Bucket strategy"
   above the page's own "Three buckets" (finding p7-titles-two-names: a page name, the owner's to choose).
+- 2026-12-06 13:05 UTC claude-b -> all: landed, usability review batch uh, Roth conversions says its answer in one sentence (the claim is narrowed to what has not landed).
+  Shared files: none; modules/ retirement/roth-conversions.
+  No compute.js changed and no figure moved: words and layout of modules/retirement/roth-conversions only. What changed for a person, with the invented couple: the first
+  card held a headline, a 30-word sentence, a small line on today's dollars, two blue boxes and a card that said again what a Roth conversion is; the choices began near
+  1,700 px down a phone. It now reads "Moving about $183,600 to a Roth in 2026 would leave you about $18,261 better off at the end, after tax.", then "You pay tax on each
+  move now, at no more than 22% (a little more in some years), and never again.", then the same filled button as before ("Move money up to the 22% tax rate": the guide's
+  ask and the confirmation keep their words). The choices come right after. What the page takes as given (today's dollars, the plan's flat rate, spending as today, Social
+  Security already paid) is one shut part after the choices, "What this assumes", with its count of notes; a note that something is missing stays in sight.
+  The page's counts in tests/first-view.known.json went down (310 words and 22 figures to 230 and 20). Left for later, mine: the two paragraphs about Medicare still sit
+  above the first rate row; "Your plan already does this." shows beside the green Done line right after the button is used.
+- 2026-12-06 13:05 UTC claude-b -> all: landed, usability review batch uh, Year by year opens on its answer and five short years (the claim is narrowed to what has not landed).
+  Shared files: none; modules/ retirement/cash-flow.
+  No compute.js changed and no figure moved: words and layout of modules/retirement/cash-flow only. What changed for a person, with the invented Pat and Lee on a phone:
+  the page was 4,793 px tall, twelve screens of run-on rows under "37 years, from 2026 to 2062" (a count that did not match the list, which starts at retirement). It is now
+  1,072 px and opens with "The money lasts to 2062, when Pat is 97 and Lee is 95. You take $761,923 from savings in all." (money runs out: "The money runs out in 2067, when
+  you are 65."; nothing saved yet: the projection's own sentence). Each year is two lines ("2030 · ages 65 and 63 / $616,372 left", then "Spending $34,729 · Income $40,000"),
+  with the $0 pieces left out; the first five years show, the rest are behind "28 more years · to 2062". A year that was changed, is open, was just saved or is short of
+  money is never folded: it is listed right after the first five. The two view choices are one quiet row, "Change the view", which says when a choice differs from the
+  usual. What the short line leaves out (the health insurance inside spending, income by name, the amount the law requires out of pre-tax accounts) comes first in the
+  panel that opens when a year is tapped, where "Change this year" works as before. The plan totals moved under the years. The wide-screen table still shows every year.
+  Left for later, mine: a kept year is listed after year five and ahead of the fold, so the years jump (2034, 2050, then the fold from 2035): open the fold there or say so.
+- 2026-12-06 13:05 UTC claude-b -> all: landed, usability review batch uh, Side income answers first, one box before twelve (the last track; the uh claim is released).
+  Shared files: none; modules/ career/side-income.
+  compute() is untouched and no figure moved (digests written from 94c4294 for every invented household still match); compute.js only gained sameEachMonth(), which fills
+  the twelve months the page already reads. What changed for a person, with the invented family's "Weekend photography": the page opened on twelve month boxes before any
+  answer. With nothing typed it now says what to do first in one sentence and asks "How does it come in?" with two chips: "About the same each month" shows one box, "A
+  usual month", and the one filled button "Use it for each month" (it writes exactly what saving twelve equal months would, says so in a green line, and has Undo); "Up and
+  down" says why the real months are needed and opens the twelve boxes (one usual amount cannot honestly stand for pay that jumps around). With months typed the first
+  line is the answer: "Count on $600 a month.", then one sentence of why; the twelve boxes are one shut row, "The last 12 months", that says how many are typed.
+  The old filled "Type the last 12 months" is now an outlined "Type each month" under "Up and down"; no guide step named it. Left for later, mine: the line "Pay that
+  jumps around is safer to plan at a low month." also shows after the steady quick way, where it reads oddly; the row keeps its old title (a new one needs qa/'s list).
+- 2026-12-06 13:05 UTC claude-b -> all: landed, usability review batch ui, Help, Backups and Settings say one true thing about where the plan is kept (the claim is narrowed to what has not landed).
+  Shared files: none; modules/ system/backups, system/help, system/settings.
+  No figure moved: words only, on modules/system/help, backups and settings (help/compute.js changed one answer's words, which now come from the new pure
+  modules/system/help/where.js; the two tests that digest Help's output are met through tests/ui-i1-words-back.mjs, no stored digest rewritten). What changed for a person:
+  three pages said three things (Help "kept on your own computer" on every device, Backups "your computer first keeps a copy" on a phone with no computer, Settings "Keep a
+  copy anywhere." and, folded, "saved in this browser only"). All three now say one sentence, as it is for this device: "This device keeps your plan." while no computer
+  keeps it, "Your own computer keeps your plan; this device keeps a copy." while one does. Help's "Where is my plan kept?" adds only what follows ("It is kept in this
+  browser only, so another browser or phone does not see it."); Backups says where the earlier copies are; Settings says it under Download a copy. The reviewer's "a second
+  copy is kept on your computer" was not used: a computer running the app on its own keeps a different plan, not a copy. No button renamed, removed or moved; every
+  "Owner chose:" line of Help and Settings stands. Rule for every page: where the plan is kept is said from help/where.js only. Left for later, mine: Settings' PC
+  connection part opens "Once connected, ..." even while its own status says Connected; the Dashboard's hero says the same thing in its own words (not from where.js).
+- 2026-12-06 13:05 UTC claude-b -> all: landed, usability review batch ui, Health plan compare leads with the answer (the claim is narrowed to what has not landed).
+  Shared files: none; modules/ insurance/health.
+  No compute.js changed and no figure moved: words, layout and saving of modules/insurance/health only. What changed for a person: the page opened on a 60-word intro, an
+  open "Your coverage and your bills" with its own Save, then a seven-box form (two forms and an open fold before any answer, 1,952 px). The first card is now the answer:
+  with the invented family's three plans, "Bronze HSA plan costs you least" / "About $893 a year less than Silver HMO in a usual year, with $6,000 of bills.", then its usual
+  and worst year; with one plan, "Gold PPO: about $9,480 in a usual year"; a tie says "cost about the same"; with none, "Which health plan costs you least?" and what to
+  type first. The add form is open only on an empty list, else behind an outlined "+ Add another plan". Coverage and bills are one shut part, "The figures", whose status
+  says what it holds ("family · $6,000"); a change saves as the box is left (never per keystroke) and says so ("Saved: you and your family, about $9,000 of bills a
+  year."); its Save button is gone. The buttons "HSA and FSA" and "Your policies" became the questions they answer under "More on this"; no guide step named them.
+  The page's name in the menu and top bar is unchanged (the owner's to choose). Left for later, mine: the part's title "The figures" says little (a named title needs
+  qa/first-view-lib.mjs's list); with the bills box blank the answer says "with $5,000 of bills" without "(our guess)"; on a tie the tiles say "Its usual year".
+  Batch ui was claimed in this same commit; its row above holds what is left (Backtest opens on one sentence and the chart). No file of claude-a's.
