@@ -92,3 +92,25 @@ only for a plan with a rental.
 
 ## Remove with Undo (usability batch ue, track e1, 2026-11-26)
 "Remove this sale" goes at once (no pop-up): "100 VTI removed from this year's sales." with one Undo.
+
+## After a save, and the first card (usability review 2026-11-26: p9-cg-after-add, p9-hero-density-everywhere, p9-notice-wording-help)
+- **The green line names the new answer** (docs/OPTIONAL.md R7), worked on the next draw from the plan as saved, so its tax is
+  the headline's own figure (`taxOnGains`, `lossSaves`): "Sale added. Index fund, a $10,000 long-term gain. Your 2026 sale now
+  adds about $1,560 of tax." The year's first sale reads "Sale added. Your first this year: ..."; several sales "Your 2 sales
+  in 2026 now add about ..."; a net loss "... now take about $X off your tax, and $Y of the loss carries to next year."; sales
+  that add nothing "... now add no tax."; Save changes "Sale saved. ..."; Remove this sale "100 VTI removed from this year's
+  sales." and then the same tax words ("With no sale on file for 2026, your sales add no tax." for the last one). Each has one
+  Undo (`ui.undoable` for an add or a change, `ui.removeWithUndo` for a remove); the line after Undo is the kit's ("100 VTI is
+  off the list again.", "100 VTI is back as it was.", "100 VTI is back.").
+- **Where it stands:** right under the row it names, between two runs of the list (not a row of its own, so the shell's
+  "changed row" is the sale itself; design log 2026-11-26 "After Add or Remove, the changed row"); after a remove, where the
+  row stood; with no row left, under the headline. The page also asks for the row and its line to be on screen together
+  (`ui.reveal` of the two, only when they are not already): at 320 px the shell had brought only the line under the top bar.
+- **The first card** is the headline and about 25 words: the first sentence (`leadOf`, unchanged) and "$X more long-term gain
+  would still pay 0%." or "More long-term gain pays 15% or more."; with no income and no sale, "Add what you earn first, then
+  this page works out the tax on what you sell." and "Add your income". The year's rates paragraph and the four notes on how
+  the rates work moved into one shut part, "How this is worked out · 0, 15 or 20%" (`core/ui/more.js`, kind "how").
+- **Plain words:** "Schedule D, the form that lists sales"; "An extra 3.8% tax on investment income" (was "The 3.8% surtax");
+  the tiles say "the extra 3.8% included" and "0, 15, 20% and the extra 3.8%".
+- Pure helpers in `view.js` (additions): `taxWords(d, money)`, `saleWords(row, money)`, `savedLine(d, { kind, id, first }, money)`.
+- No figure changed (compute.js untouched). Tests: `tests/uk-k4-capital-gains.test.mjs`.

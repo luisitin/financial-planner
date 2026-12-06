@@ -72,7 +72,7 @@
   "system/help": {"plan":{"words":310},"empty":{"words":310}},
   "system/settings": {"plan":{"words":220},"empty":{"words":200},"checks":{"S5":4}},
   "taxes/brackets": {"plan":{"words":270,"figs":60,"tiles":7},"empty":{"words":120,"figs":20}},
-  "taxes/capital-gains": {"plan":{"words":300,"figs":19,"boxes":4},"empty":{"words":260,"figs":19}},
+  "taxes/capital-gains": {"plan":{"boxes":4}},
   "taxes/estimated": {"plan":{"words":170}},
   "taxes/hsa-fsa": {"plan":{"boxes":4},"empty":{"words":130}},
   "transactions/statements": {"empty":{"words":130}}
