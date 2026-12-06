@@ -22,6 +22,7 @@ import * as phone from "../qa/fixtures/phone-households.mjs";
 import * as round8 from "../qa/fixtures/round8-households.mjs";
 import * as personas from "../qa/fixtures/setup-personas.mjs";
 import { renderPage } from "../qa/fixtures/fake-dom.mjs";
+import { j2Back } from "./uj-j2-words-back.mjs";
 import registry from "../modules/registry.js";
 import { compute as netWorth } from "../modules/balance/net-worth/compute.js";
 import { compute as update, saveAll, slipsIn } from "../modules/balance/update/compute.js";
@@ -119,7 +120,8 @@ test("with none of them, every reader of accounts, the four pages and the writer
     // (ud/d3, 2026-11-26: the check-in's, the Life timeline's and Needs attention's words changed on purpose; put back)
     // (usability batch uf, track f3: Forecast counts a bank charge a typed line holds once, as Bills does; `pairing: false` keeps
     // the count these digests were written with, and tests/uf-f3-forecast.test.mjs pins the new one)
-    for (const [key, fn] of READERS) row[key] = digest(i1WordsBack(d1WordsBack(udWordsBack(key, run(() => fn(structuredClone(plan), { today: T, ...(key === "cashflow/forecast" ? { pairing: false } : {}) })), T))));
+    // (uj/j2, 2026-11-26: the Tax report's compute gained thisYear.careMoves on purpose; taken back out, tests/uj-j2-words-back.mjs)
+    for (const [key, fn] of READERS) row[key] = digest(j2Back(key, i1WordsBack(d1WordsBack(udWordsBack(key, run(() => fn(structuredClone(plan), { today: T, ...(key === "cashflow/forecast" ? { pairing: false } : {}) })), T)))));
     row["page net-worth"] = digest(await arun(async () => (await renderPage(page("balance/net-worth"), plan, T, { computeOf: CO })).text()));
     row["page net-worth add"] = digest(await arun(async () => { const r = await renderPage(page("balance/net-worth"), plan, T, { computeOf: CO, route: { rest: [], query: { add: "checking" } } }); withoutNew(r.root); return r.text(); }));
     row["page update"] = digest(typeNamesBack(await arun(async () => (await renderPage(page("balance/update"), plan, T, { computeOf: CO })).text())));

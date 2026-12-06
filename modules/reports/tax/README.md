@@ -114,3 +114,17 @@ them, this page takes each return's own answer from `taxes/withholding` byReturn
 paychecks pay their own return, IRC 31(a)) and says "You each file your own return", never "filing separately" (a married
 status) and never the two returns' tax added up as the answer. Where a pay names neither of them (`partners.separate` false)
 it gives no April figure. Formulas and hand-worked figures: `modules/taxes/federal/README.md` "Unmarried partners".
+
+## The answer first, and why the next dollar costs more (usability review 2026-11-26, p12-04, p12-08, p12-10, p12-17; tests `tests/uj-j2-reports-answer.test.mjs`)
+One card before the sheet: the headline (`taxAnswer` in view.js, from this report's own compute) is the year's federal tax
+and what comes back or is left ("About $1,839 of federal tax for 2026; about $1,839 is left to pay at filing"; "No federal
+tax for 2026; about $1,300 comes back next spring"; with two returns, the tax only), then the short version (the share of
+income; the next dollar; the reason it costs more than its bracket, or the room in it), then "Print or save as PDF", the one
+filled button (the kit's print row is removed). When the next dollar is above the bracket rate by more than half a point,
+the report says why in Bracket explorer's words, `nextWhy`: "more than the bracket: benefits or gains get pulled along"
+(more Social Security or gains become taxable with each dollar), or "more than the bracket rate, because the child care
+credit also shrinks" when `thisYear.careMoves` (new, Bracket explorer's own flag) is set; it then gives the room left in the
+bracket without naming a next rate, and "The rates" says it under its figures. Filing separately, a sentence for each return
+whose next dollar is above its bracket. "Adjusted gross income" in the walk reads "Income after adjustments · what the tax
+forms call adjusted gross income: ..." (`STEP_WORDS`; the Federal estimate's steps are unchanged). Not ready: a checklist of
+what is missing and one button, "Add what comes in ›" (Income).

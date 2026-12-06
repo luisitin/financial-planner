@@ -77,3 +77,14 @@ table shows what is left in the plain colour instead of a red "short", and an ou
 "Print or save as PDF", outside the sheet so it never prints (report-kit `reportFrame`'s `actions`). On a phone each record's value
 now says what it is, "$1,000 left" (it was a bare "$1,000" beside the ages; report-kit `wideTable`'s optional `narrow`), for every
 plan. A plan with savings that runs short keeps its red "short" years.
+
+## The answer first (usability review 2026-11-26, p12-04 and p12-08; tests `tests/uj-j2-reports-answer.test.mjs`)
+One card before the sheet: the headline (`retireAnswer` in view.js, from this report's own compute) "Your money lasts to
+2062 and leaves about $1,128,000" (runs out in, or "We can't say yet whether your money lasts"; ", if our guesses hold"
+while the spending, the savings by then or Social Security rest on our guesses), then the short version, the opening
+paragraph's figures a line each under 20 words (the spending years and the month's spending; the chance in pretend futures;
+history; Social Security and pensions' share of the first year), then "Print or save as PDF", the one filled button, and,
+when it can't say, the outlined "Add what you own ›" beside it (moved here from report-kit's `actions`; the kit's print row
+is removed). The sheet keeps its opening paragraph and every section for paper; on screen that paragraph is hidden. Not
+ready: the shared needs block (needs.js `needsFirst`: "This page needs 3 things first", one button, the checklist); a gate
+it does not know keeps the list and "Check Will the money last? ›".

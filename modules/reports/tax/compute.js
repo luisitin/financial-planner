@@ -16,6 +16,7 @@ import { compute as computeTaxProjection } from "../../taxes/projection/compute.
  * compute(plan, { today }) -> {
  *   ready, missing, today, year, filing, isIndexed,
  *   thisYear: { steps: [{ label, amount, sub }], totalTax, agi, taxableIncome, effectiveRate, marginal (= nextDollar, the Federal estimate's next dollar), nextDollar, bracketRate, roomInBracket, nextRate,
+ *     careMoves (Bracket explorer's: the child care credit moves the next dollar),
  *     returns: null | [{ personId, name, taxableIncome, ordinaryTaxable, bracketRate, roomInBracket, nextRate, nextDollar, totalTax, ladder, shown }] (filing
  *     separately: each return's own figures and ladder; the household's bracket figures above are the shown one's, the
  *     return more income lands on) },
@@ -78,7 +79,9 @@ export function compute(plan, params = {}) {
     ...(fed.partners ? { partners: { separate: !!fed.partners.separate } } : {}),
     // the next dollar is the Federal estimate's own (nextDollar: over whole steps of the child care credit), the figure its
     // walk says, not the 1,000 probe (care fourth pass: the report said 12% where its walk said 14 cents)
-    thisYear: { steps: full.steps, totalTax: full.total, seTax: full.se?.tax ?? 0, incomeTax: r.totalTax, agi: r.agi, taxableIncome: r.taxableIncome, effectiveRate: full.rate, marginal: k.nextDollar, nextDollar: k.nextDollar, bracketRate: r.bracketRate, roomInBracket: r.roomInBracket, nextRate: r.nextRate, returns: sepReturns },
+    thisYear: { steps: full.steps, totalTax: full.total, seTax: full.se?.tax ?? 0, incomeTax: r.totalTax, agi: r.agi, taxableIncome: r.taxableIncome, effectiveRate: full.rate, marginal: k.nextDollar, nextDollar: k.nextDollar, bracketRate: r.bracketRate, roomInBracket: r.roomInBracket, nextRate: r.nextRate, returns: sepReturns,
+      // whether the child care credit moves the next dollar (Bracket explorer's own flag), so the report gives the same reason it does
+      careMoves: !!br.careMoves },
     ladder: br.ladder.map((l) => ({ rate: l.rate, from: l.from, to: l.to, filled: l.filled, tax: l.tax, current: l.current })),
     paying: { verdict: known ? (Math.abs(est.balance) < 500 ? "about right" : est.balance > 0 ? "owe" : "refund") : "unknown", balance: known ? est.balance : wh.balance, withheld: known ? est.projected : (wh.withholding?.projected ?? 0), from: est.from ?? "none", noPay, estimatesPaid: (wh.estimatedPaid ?? 0) + (est.otherPaid ?? 0), totalTax: wh.totalTax, needsEstimates: es.needsEstimates, nextDue: es.nextDue, overdue: es.overdue, penaltyRisk: wh.penaltyRisk || es.penaltyRisk, returns,
       // a retiree's tax on this year's IRA withdrawals: tax held back from a withdrawal counts as paid through the whole year

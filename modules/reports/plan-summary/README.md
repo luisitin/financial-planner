@@ -184,3 +184,16 @@ spending in the plan; "parts": two parts not measured; "basics": the page's "No 
 or spending). The lead then says "Plan health: no score yet (it needs what you spend)." and the section is "Plan health: no
 score yet" with one line; with two parts not measured the parts' table stays (as the page keeps "The 7 parts" one tap away)
 under the same heading, with no total. The new field is left out of the invariance digests (tests/uc-c3-invariance.mjs).
+
+## The answer first (usability review 2026-11-26, p12-04 and p12-08; tests `tests/uj-j2-reports-answer.test.mjs`)
+The page opens with one card, before the sheet: a headline that is the answer (`summaryAnswer` in view.js, from this page's
+own compute, so screen and paper agree): "Your money lasts to 2062 and leaves about $1,128,000", "Your money runs out in
+2071, at 83", "We can't say yet whether your money lasts" (nothing saved) or "Whether your money lasts is not known yet"
+(the projection cannot run), with ", if our guesses hold" while the planned spending, the savings by then or Social
+Security rest on our guesses. Then "the short version": the opening paragraph's figures a line each, under 20 words (who
+and their ages; what you own, owe and the net worth; when the spending years start and the chance; the plan's health).
+Then "Print or save as PDF", the one filled button, printing the sheet as before (report-kit `printSheet`; the kit's own
+print row is removed, as on If something happens). With the retirement answer waiting on a page, the shared needs block
+(modules/retirement/needs.js `needButtons`, quiet) sits above it. The sheet keeps its opening paragraph and every section
+for paper; on screen that paragraph is hidden (`@media screen`, scoped), since the card says it. Not ready (no people): a
+checklist of what is missing and one button, "Add who is in the plan ›" (People, needs.js `NEEDS[0].href`).

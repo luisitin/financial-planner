@@ -1,15 +1,47 @@
 // modules/reports/retirement/view.js -- DOM only. The retirement report as a printable sheet: a
 // plain-words opening, the range of outcomes chart, the plan's figures, history, Social Security,
 // how the money comes out, required withdrawals, the plan every five years, the market stress tests.
-import { reportFrame, figs, rtable, wideTable, section, list, settleReport, marked, markedCell, guessFoot } from "../report-kit.js";
+import { reportFrame, printSheet, figs, rtable, wideTable, section, list, settleReport, marked, markedCell, guessFoot } from "../report-kit.js";
 import { bandChart } from "../../retirement/charts.js";
 import { nameIn, NameOf, needItem } from "../../../core/words.js";
-import { unknownWords } from "../../retirement/projection/compute.js";
+import { unknownWords, unknownParts } from "../../retirement/projection/compute.js";
+import { needsFirst } from "../../retirement/needs.js";
 
 /** The report's question inside the "we can't say yet" sentence (projection unknownWords; whole-app sweep x3). */
 export const UNKNOWN_WHAT = "whether the money lasts";
 
 const lc = (s) => String(s).charAt(0).toLowerCase() + String(s).slice(1);   // "Taxable, then pre-tax, then Roth" -> "taxable, then pre-tax, then Roth"
+
+// the answer on top (usability review 2026-11-26, p12-04): one line that is the answer, a short version, then printing. Screen
+// only: the printed sheet keeps its opening paragraph, which the answer repeats on screen, so the screen hides that paragraph
+// inside the sheet (the paper keeps it; report-kit's print rules hide this card)
+const ANSWER_CSS = `
+.rr-answer h1 { font-size: 24px; line-height: 1.25; }
+.rr-answer .rr-short { margin: 4px 0 12px; padding-left: 20px; color: var(--text-2); }
+.rr-answer .rr-short li { margin: 4px 0; }
+@media screen { .rr-host .rp-sheet > .rp-lead { display: none; } }
+`;
+
+/**
+ * retireAnswer(d, { money, big, pct }) -> { head, lines }: the report's answer from its own compute (`d`, ready), so the screen
+ * and the sheet say the same: `head` whether the money lasts and to when (runs out, or can't say yet), "if our guesses hold"
+ * while it rests on them; `lines` the opening paragraph's other figures, a line each, under 20 words.
+ */
+export function retireAnswer(d, { money, big, pct }) {
+  const p = d.plan, o = d.ours;
+  const guess = o && (o.spending || o.savedBy || Object.keys(o.socialSecurity ?? {}).length) ? ", if our guesses hold" : "";
+  const head = d.unknown ? "We can't say yet whether your money lasts"
+    : p.success ? `Your money lasts to ${p.lastsTo} and leaves about ${big(p.endReal)}${guess}`
+    : `Your money runs out in ${p.shortYear}${p.shortAge ? `, at ${p.shortAge}` : ""}${guess}`;
+  const lines = [
+    p.retireYear ? `Spending years start in ${p.retireYear}, at ${money(p.spendingMonthly)} a month.` : `The plan spends ${money(p.spendingMonthly)} a month.`,
+    d.unknown ? unknownParts(d.unknown, UNKNOWN_WHAT).sentence : null,
+    d.chance && !d.unknown ? `In ${pct(d.chance.rate)} of ${d.chance.paths.toLocaleString("en-US")} pretend futures the money lasts.` : null,
+    d.history && d.chance && !d.unknown ? `Replayed through history since ${d.history.from}, it lasts in ${pct(d.history.rate)} of ${d.history.windows} starting years.` : null,
+    p.coverage !== null ? `Social Security and pensions cover ${pct(p.coverage)} of the first retirement year's spending.` : null,
+  ].filter(Boolean);
+  return { head, lines };
+}
 
 export function render(page, ctx) {
   const { ui, fmt, plan } = ctx;
@@ -18,21 +50,29 @@ export function render(page, ctx) {
   const big = (n) => fmt.money(Math.round(n / 1000) * 1000, cur);
   const ageTxt = (a) => { const y = Math.floor(a + 1e-9), m = Math.round((a - y) * 12); return m ? `${y} and ${m} months` : String(y); };
   const longDate = (iso) => new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
-  const host = ui.h("div", {}, ui.notice("info", "Putting the retirement report together (this tries your plan thousands of times)..."));
+  const host = ui.h("div", { class: "rr-host" }, ui.notice("info", "Putting the retirement report together (this tries your plan thousands of times)..."));
   page.append(host);
   settleReport(ctx.computeRemote("reports/retirement", { today: fmt.today(), estimates: true }), host, ui, "retirement report", (d) => {
     host.replaceChildren();
     if (!d || !d.ready) {
+      // the shared needs block (one button for the first thing missing, a ticked checklist); a gate it does not know (a plan
+      // longer than the history) keeps the list and one way on
+      const lead = "Whether the money lasts, the chance it does, Social Security and the plan every five years, in one report to print.";
       host.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Retirement report"),
-        ui.h("p", { class: "lede" }, "Your retirement pages in one printable report: whether the money lasts and the chance it does, what history says, Social Security, how the money comes out, and the plan every five years. It needs:"),
-        ui.h("ul", {}, (d?.missing ?? []).map((m) => ui.h("li", {}, needItem(m)))), ui.row(ui.h("a", { class: "btn", href: "#/retirement/projection" }, "Will the money last?"))));
+        ...needsFirst(ui, d?.missing ?? [], lead, () => [ui.h("p", { class: "lede" }, `${lead} It needs:`),
+          ui.h("ul", {}, (d?.missing ?? []).map((m) => ui.h("li", {}, needItem(m)))), ui.row(ui.h("a", { class: "btn", href: "#/retirement/projection" }, "Check Will the money last? ›"))])));
       return;
     }
-    // nothing saved for retirement and nothing going in: the way on beside the print button, outlined (print stays the one filled
-    // button), outside the sheet so it never prints (fix round, critic P1: "no way to add savings")
-    const { wrap, sheet } = reportFrame(ui, { title: "Retirement report", actions: d.unknown ? [ui.h("a", { class: "btn secondary", href: "#/balance/net-worth" }, "Add what you own ›")] : [] });
-    host.append(wrap);
+    const { wrap, sheet } = reportFrame(ui, { title: "Retirement report" });
+    wrap.querySelector(".row")?.remove();   // the kit's own print button: this page's is under the answer (as If something happens does)
     const p = d.plan;
+    // the answer first, then printing. Nothing saved for retirement and nothing going in: the way on beside the print button,
+    // outlined (print stays the one filled button), outside the sheet so it never prints (fix round, critic P1: "no way to add savings")
+    const ans = retireAnswer(d, { money, big, pct: (x) => fmt.pct(x, 0) });
+    host.append(ui.h("section", { class: "card accent hero rr-answer" }, ui.h("style", {}, ANSWER_CSS),
+      ui.h("h1", {}, ans.head),
+      ui.h("ul", { class: "rr-short", "aria-label": "The short version" }, ans.lines.map((t) => ui.h("li", {}, t))),
+      ui.row(ui.button("Print or save as PDF", () => printSheet("Retirement report", sheet)), d.unknown ? ui.h("a", { class: "btn secondary", href: "#/balance/net-worth" }, "Add what you own ›") : null)), wrap);
     const o = d.ours ?? {};
     sheet.append(ui.h("h1", {}, "Retirement report"), ui.h("p", { class: "rp-sub" }, `${plan.meta?.name ? `${plan.meta.name} · ` : ""}prepared ${longDate(d.today)} · today's dollars unless said otherwise`),
       ui.h("p", { class: "rp-lead" }, [

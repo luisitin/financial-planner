@@ -1,8 +1,64 @@
 // modules/reports/tax/view.js -- DOM only. The tax report as a printable sheet: this year's estimate
 // step by step, the rates, the brackets, how it gets paid, gains, the HSA, and the tax in retirement.
-import { reportFrame, figs, rtable, section, list, settleReport } from "../report-kit.js";
+import { reportFrame, printSheet, figs, rtable, section, list, settleReport } from "../report-kit.js";
 import { ratePct } from "../../taxes/federal/compute.js";
 import { isYou, nameOf, NameOf } from "../../../core/words.js";
+
+// the answer on top (usability review 2026-11-26, p12-04): one line, the year's tax and what comes back or is owed, a short
+// version, then printing. Screen only: the printed sheet keeps its opening paragraph, which the answer repeats on screen, so
+// the screen hides that paragraph inside the sheet (the paper keeps it; report-kit's print rules hide this card)
+const ANSWER_CSS = `
+.tr-answer h1 { font-size: 24px; line-height: 1.25; }
+.tr-answer .tr-short { margin: 4px 0 12px; padding-left: 20px; color: var(--text-2); }
+.tr-answer .tr-short li { margin: 4px 0; }
+@media screen { .tr-host .rp-sheet > .rp-lead { display: none; } }
+`;
+
+/** Why the next dollar costs more than its bracket, in Bracket explorer's words (p12-10), or null when it does not. */
+export function nextWhy(x, careMoves = false) {
+  const nd = Number(x?.nextDollar ?? x?.marginal), br = Number(x?.bracketRate);
+  if (!Number.isFinite(nd) || !Number.isFinite(br) || !(nd > br + 0.005)) return null;
+  return careMoves ? "more than the bracket rate, because the child care credit also shrinks" : "more than the bracket: benefits or gains get pulled along";
+}
+
+/** A tax walk's label in plain words: the tax forms' "Adjusted gross income" reads "Income after adjustments" (p12-17). */
+export const STEP_WORDS = { "Adjusted gross income": ["Income after adjustments", "what the tax forms call adjusted gross income: your income after the adjustments above"] };
+
+/**
+ * taxAnswer(d, { money, pct, ratePct }) -> { head, lines }: the report's answer from its own compute (`d`, ready): `head` the
+ * year's federal tax and what comes back or is left to pay; `lines` the opening paragraph's other figures, a line each.
+ */
+export function taxAnswer(d, { money, pct, ratePct, whose = (x) => x.name ?? "One spouse's" }) {
+  const t = d.thisYear, pay = d.paying ?? {};
+  const rets = Array.isArray(t.returns) && t.returns.length > 1 ? t.returns : null;
+  const settles = !d.partners && !rets && !(Array.isArray(pay.returns) && pay.returns.length > 1);
+  const back = settles && pay.verdict === "refund" ? `; about ${money(-pay.balance)} comes back next spring`
+    : settles && pay.verdict === "owe" ? `; about ${money(pay.balance)} is left to pay at filing`
+    : settles && pay.verdict === "about right" ? "; what is paid in is about right" : "";
+  const head = t.totalTax < -0.5 ? `No federal tax for ${d.year}${back || `; about ${money(-t.totalTax)} of credits come back`}`
+    : `About ${money(t.totalTax)} of federal tax for ${d.year}${back}`;
+  const lines = [t.totalTax < -0.5 ? `The credits are about ${money(-t.totalTax)} more than the tax.` : `That is ${ratePct(t.effectiveRate)} of income${t.seTax >= 1 ? `, ${money(t.seTax)} of it self-employment tax` : ""}.`];
+  const room = (x) => (Number.isFinite(x.roomInBracket) ? `${money(x.roomInBracket)} more fits in the ${pct(x.bracketRate)} bracket` : "that is the top bracket");
+  if (d.partners && !d.partners.separate) lines.push("Some pay names neither of you, so this is one return for both and reads high.");
+  else if (rets) for (const x of rets) { const why = nextWhy(x); lines.push(`${whose(x)} return: next dollar taxed at ${pct(x.nextDollar)}${why ? `, ${why}` : `; ${room(x)}`}.`); }
+  else {
+    const why = nextWhy(t, t.careMoves);
+    lines.push(`Your next dollar of regular income is taxed at ${pct(t.nextDollar ?? t.marginal)}.`);
+    lines.push(why ? `That is ${why}.` : Number.isFinite(t.roomInBracket) ? `${money(t.roomInBracket)} more taxable income fits in the ${pct(t.bracketRate)} bracket before ${pct(t.nextRate)} starts.` : "That is the top bracket.");
+  }
+  return { head, lines };
+}
+
+/** What the report needs before it can be drawn (its own gate: what comes in), as a checklist with one button that says what to add. */
+function needsCard(ui, missing) {
+  const h = ui.h;
+  const cap = (t) => String(t).charAt(0).toUpperCase() + String(t).slice(1);
+  return h("section", { class: "card accent hero" }, h("h1", {}, "Tax report"),
+    h("p", { class: "lede" }, "This year's federal tax step by step, your rates and brackets, how it gets paid and the tax in retirement, in one report to print. First it needs:"),
+    ui.row(h("a", { class: "btn", href: "#/cashflow/income" }, "Add what comes in ›")),
+    h("ol", { class: "steps", style: { marginTop: "12px" }, "aria-label": "What this report needs" },
+      ...(missing.length ? missing : ["what comes in, on the Income page"]).map((m, i) => h("li", { class: i ? null : "next" }, h("span", { class: "num", "aria-hidden": "true" }, String(i + 1)), h("span", { class: "lbl" }, cap(m))))));
+}
 
 export function render(page, ctx) {
   const { ui, fmt, plan } = ctx;
@@ -11,18 +67,16 @@ export function render(page, ctx) {
   const big = (n) => fmt.money(Math.round(n / 100) * 100, cur);
   const pct = (x, dg = 1) => fmt.pct(x, dg);
   const longDate = (iso) => new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
-  const host = ui.h("div", {}, ui.notice("info", "Putting the tax report together..."));
+  const host = ui.h("div", { class: "tr-host" }, ui.notice("info", "Putting the tax report together..."));
   page.append(host);
   settleReport(ctx.computeRemote("reports/tax", { today: fmt.today() }), host, ui, "tax report", (d) => {
     host.replaceChildren();
     if (!d || !d.ready) {
-      host.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Tax report"),
-        ui.h("p", { class: "lede" }, "Your tax pages in one printable report: this year's federal estimate step by step, your rates and brackets, how the tax gets paid, and the tax your retirement plan pays year by year. It needs:"),
-        ui.h("ul", {}, (d?.missing ?? []).map((m) => ui.h("li", {}, m))), ui.row(ui.h("a", { class: "btn", href: "#/taxes/federal" }, "Federal estimate"))));
+      host.append(needsCard(ui, d?.missing ?? []));
       return;
     }
     const { wrap, sheet } = reportFrame(ui, { title: `Tax report ${d.year}` });
-    host.append(wrap);
+    wrap.querySelector(".row")?.remove();   // the kit's own print button: this page's is under the answer (as If something happens does)
     const t = d.thisYear, pay = d.paying;
     // filing separately: each return's own bracket, room and next dollar, and its own ladder (compute thisYear.returns), not the
     // two returns' combined taxable income laid on one return's ladder (Review 2026-11-06)
@@ -39,12 +93,22 @@ export function render(page, ctx) {
       ? `You each file your own return: ${sepRets.map((x, i) => `about ${money(Math.max(0, x.total ?? x.totalTax))}${i ? "" : ` of federal tax for ${d.year}`} on ${who(x)} return`).join(" and ")}. Each return has its own brackets: ${sepRets.map((x, i) => (i ? `on ${theirs(x)}, the next dollar is taxed at ${pct(x.nextDollar, 0)}, and ${roomWords(x, true)}` : `on ${who(x)} return the next dollar of regular income is taxed at ${pct(x.nextDollar, 0)}, and ${roomWords(x)}`)).join("; ")}.`
       : "You each file your own return, but some pay on the Income page names neither of you, so the figures below are one return for both and read high. Say whose each pay is on the Income page for each one's own return.");
     const roomWords = (x, short = false) => (Number.isFinite(x.roomInBracket) ? `${money(x.roomInBracket)} more ${short ? "" : "taxable income "}fits in the ${pct(x.bracketRate, 0)} bracket before ${pct(x.nextRate, 0)} starts` : `that is the top bracket`);
+    // the answer first, then printing (the one filled button)
+    const ans = taxAnswer(d, { money, pct: (x) => pct(x, 0), ratePct, whose: Whose });
+    host.append(ui.h("section", { class: "card accent hero tr-answer" }, ui.h("style", {}, ANSWER_CSS),
+      ui.h("h1", {}, ans.head),
+      ui.h("ul", { class: "tr-short", "aria-label": "The short version" }, ans.lines.map((x) => ui.h("li", {}, x))),
+      ui.row(ui.button("Print or save as PDF", () => printSheet(`Tax report ${d.year}`, sheet)))), wrap);
+    // the next dollar costs more than its bracket: the reason, in Bracket explorer's words, and no promise of a rate after the room (p12-10)
+    const why = nextWhy(t, t.careMoves);
+    const whySep = sepRets ? sepRets.filter((x) => nextWhy(x)).map((x) => ` On ${who(x)} return the next dollar costs ${nextWhy(x)}.`).join("") : "";
     sheet.append(ui.h("h1", {}, `Tax report, ${d.year}`), ui.h("p", { class: "rp-sub" }, `${plan.meta?.name ? `${plan.meta.name} · ` : ""}federal income tax${d.isIndexed ? " (this year's tables are estimated from the latest published)" : ""} · prepared ${longDate(d.today)}`),
       ui.h("p", { class: "rp-lead" }, d.partners ? partnersLead() : `${t.totalTax < -0.5 ? `No federal tax for ${d.year}: the credits are about ${money(-t.totalTax)} more than the tax, and that comes back with the refund.` : `Federal tax for ${d.year} comes to about ${money(t.totalTax)}${t.seTax >= 1 ? ` (${money(t.seTax)} of it self-employment tax)` : ""}: ${ratePct(t.effectiveRate)} of income.`} ${sepRets
-        ? `Filing separately, each return has its own brackets: ${sepRets.map((x, i) => (i ? `on ${theirs(x)}, the next dollar is taxed at ${pct(x.nextDollar, 0)}, and ${roomWords(x, true)}` : `on ${who(x)} return the next dollar of regular income is taxed at ${pct(x.nextDollar, 0)}, and ${roomWords(x)}`)).join("; ")}.`
+        ? `Filing separately, each return has its own brackets: ${sepRets.map((x, i) => (i ? `on ${theirs(x)}, the next dollar is taxed at ${pct(x.nextDollar, 0)}, and ${roomWords(x, true)}` : `on ${who(x)} return the next dollar of regular income is taxed at ${pct(x.nextDollar, 0)}, and ${roomWords(x)}`)).join("; ")}.${whySep}`
+        : why ? `Your next dollar of regular income is taxed at ${pct(t.nextDollar ?? t.marginal, 0)}, ${why}.${Number.isFinite(t.roomInBracket) ? ` ${money(t.roomInBracket)} of room is left in the ${pct(t.bracketRate, 0)} bracket.` : ""}`
         : `Your next dollar of regular income is taxed at ${pct(t.nextDollar ?? t.marginal, 0)}; ${roomWords(t)}.`}`));
     sheet.append(section(ui, d.partners ? `${d.year}, step by step (${sepRets ? "your two returns added up, for the household budget only" : "one return for both, so it reads high"})` : `${d.year}, step by step`,
-      rtable(ui, [{ label: "", get: (s) => ui.h("span", {}, ui.h("b", {}, s.label), s.sub ? ui.h("span", { class: "rp-sub" }, ` · ${s.sub}`) : null) }, { label: "Amount", num: true, get: (s) => money(s.amount) }], d.thisYear.steps)));
+      rtable(ui, [{ label: "", get: (s) => { const [label, sub] = STEP_WORDS[s.label] ?? [s.label, s.sub]; return ui.h("span", {}, ui.h("b", {}, label), sub ? ui.h("span", { class: "rp-sub" }, ` · ${sub}`) : null); } }, { label: "Amount", num: true, get: (s) => money(s.amount) }], d.thisYear.steps)));
     const head = [t.totalTax < -0.5 ? ["Credits back", money(-t.totalTax)] : ["Federal tax", money(t.totalTax)], t.totalTax < -0.5 ? null : ["Of all income", ratePct(t.effectiveRate)]];
     // filing separately: the household's tax and rate, then a row a figure (the next dollar, the bracket, the room) with a
     // column a return, so the table stays inside a 360 px phone (verifier: a row a return with four columns was 329 px in a
@@ -54,7 +118,8 @@ export function render(page, ctx) {
       ? section(ui, "The rates", d.partners ? null : figs(ui, head),
         rtable(ui, [{ label: "", get: ([label]) => ui.h("b", {}, label) }, ...sepRets.map((x) => ({ label: Theirs(x), num: true, get: ([, f]) => f(x) }))], perReturn))
       : section(ui, "The rates",
-        figs(ui, [...head, ["The next dollar", pct(t.nextDollar ?? t.marginal, 0)], ["Your bracket", pct(t.bracketRate, 0)], Number.isFinite(t.roomInBracket) ? ["Room left in it", big(t.roomInBracket)] : null])));
+        figs(ui, [...head, ["The next dollar", pct(t.nextDollar ?? t.marginal, 0)], ["Your bracket", pct(t.bracketRate, 0)], Number.isFinite(t.roomInBracket) ? ["Room left in it", big(t.roomInBracket)] : null]),
+        why ? ui.h("p", { class: "rp-sub" }, `The next dollar costs ${why}.`) : null));
     const ladderTable = (rows, mine) => rtable(ui, [{ label: "Rate", get: (l) => ui.h("span", { class: l.current ? "rp-ok" : null }, pct(l.rate, 0)) }, { label: "Taxable income", get: (l) => (Number.isFinite(l.to) ? `${money(l.from)} to ${money(l.to)}` : `over ${money(l.from)}`) }, { label: mine, num: true, get: (l) => (l.filled > 0 ? money(l.filled) : "-") }, { label: "Tax", num: true, get: (l) => (l.tax > 0 ? money(l.tax) : "-") }], rows);
     sheet.append(sepRets
       ? section(ui, "The brackets", ui.h("p", {}, d.partners ? "You each file your own return, so each of you has your own brackets: the ones for a single person." : "Filing separately, each of you has your own brackets: the ones for a separate return."),
