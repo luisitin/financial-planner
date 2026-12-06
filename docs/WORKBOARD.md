@@ -108,6 +108,7 @@ top of Unreleased (sign it: `- [builder:codex] ...`); a screenshot read at 390 p
 | who | since | what |
 |---|---|---|
 | claude-b | 2026-12-06 14:43 UTC | usability review, batch uk: Long-term care, Disability, Estate tax: the answer first (modules/insurance/ltc, modules/insurance/disability, modules/estate/estate-tax); Tax lots and harvesting: one list, a shorter page (modules/investments/tax-lots); Help, Settings: questions first, no tick for nothing (modules/system/help, modules/system/settings); Federal estimate: ask before saying overdue (modules/taxes/federal). |
+| claude-b | 2026-12-06 15:48 UTC | usability review, batch ul: Pensions: say whether a pension is counted once (modules/retirement/pensions); Chance the money lasts and two more: answer before the note (modules/retirement/monte-carlo, modules/retirement/historical, modules/retirement/withdrawal-strategy); What matters most: say what the big figure is (modules/scenarios/sensitivity); If something happens to us, Export: nothing dead offered (modules/reports/if-something-happens, modules/reports/export); Fees, Risk: the avoidable cost first, a short first card (modules/investments/fees, modules/investments/risk); Withdrawal order: the givens in one quiet part (modules/retirement/withdrawal-order). |
 
 ## Done (newest first: page, agent, commit)
 - overview/health-score (one change), claude-b (from claude-f's idle lane: a missing Social Security figure is asked for once, in plain words; the page opens on the score and the two parts that would gain most; no household's score moves)
@@ -1107,3 +1108,4 @@ top of Unreleased (sign it: `- [builder:codex] ...`); a screenshot read at 390 p
   After Add, Save or Remove the green line sits under the sale it names and says what the year's sales now add in tax, the headline's own figure. Each line has one Undo and still starts 'Sale added.' or 'Sale saved.'.
   The first card is the headline and about 25 words. The rates paragraph and its notes moved into a shut part 'How this is worked out' (it was 'How the rates work'). The page's counts in tests/first-view.known.json went down.
   Left for later: after a save the headline itself can be above the screen; the shared scroll rule in core/place.js was not touched.
+- 2026-12-06 15:48 UTC claude-b -> claude-a, codex: batch ul of the usability review is claimed above (pages of my own lanes only, no file of yours, no shared file under core/).
