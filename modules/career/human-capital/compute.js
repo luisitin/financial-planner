@@ -141,3 +141,54 @@ export function compute(plan, params = {}) {
     path, crossYear: cross ? cross.year : null, real: { growth: realOf(growth), inflation }, raiseGain,
   };
 }
+
+// ---------------------------------------------------------------- the page's first sentence (usability batch un, n5)
+// Words only: compute() calls none of these, so its output (held by tests/ua-a2-invariance.test.mjs) is unchanged.
+
+/** Income kinds that say a household lives on retirement income (cashflow/income types). */
+const RETIRED_TYPES = ["social", "pension"];
+
+/**
+ * whyNotReady(plan, { today }) -> what the page waits for when compute() is not ready: "retired" (no pay from work now, and
+ * Social Security or a pension coming in, or every adult with a birth date at or past their retirement age), "pay" (no pay
+ * from work, birth dates on file), "birth" (pay, but no birth date on the earner who has it), "both" (neither); null when an
+ * earner has both, so compute() is ready. Pure.
+ */
+export function whyNotReady(plan, params = {}) {
+  const today = params.today ?? null;
+  const year = today ? Number(String(today).slice(0, 4)) : 2026;
+  const a = plan.assumptions ?? {};
+  const active = (plan.income ?? []).length ? computeIncome(plan, { today }).active : [];
+  const pay = active.filter((x) => PAY_TYPES.includes(x.type) && x.yearly > 0);
+  const adults = (plan.household?.people ?? []).filter((p) => p.role !== "dependent");
+  const dated = adults.filter((p) => p.birthDate);
+  if (dated.some((p) => pay.some((x) => x.personId === p.id))) return null;
+  if (!pay.length) {
+    const past = dated.length > 0 && dated.length === adults.length && dated.every((p) => year - Number(String(p.birthDate).slice(0, 4)) >= Number(p.retirementAge ?? a.retirementAge ?? 65));
+    if (past || active.some((x) => RETIRED_TYPES.includes(x.type) && x.yearly > 0)) return "retired";
+    return dated.length ? "pay" : "both";
+  }
+  return "birth";
+}
+
+/**
+ * headline(d, { money }) -> { case, title, line } for a ready compute() result: the one sentence a person can repeat, what the
+ * pay still to come is worth today and its share of everything they have. case "one" (one earner), "two" (two), "many" (three
+ * or more), "near" (retirement three years away or less) or "retired" (every earner at or past retirement age: no pay is
+ * left to value, and no zero is shown). `money` formats a figure (the view's). line is null when nothing needs adding. Pure.
+ */
+export function headline(d, { money = (n) => String(Math.round(n)) } = {}) {
+  if (!d?.ready) return null;
+  if (!(d.total > 0)) return { case: "retired", title: "No pay from work is left to value", line: "Every earner has reached the retirement age on People, so no pay is still to come." };
+  const n = d.people.filter((p) => p.years > 0).length;
+  const who = n >= 3 ? "The pay you all have yet to earn" : n === 2 ? "The pay you both have yet to earn" : "The pay you have yet to earn";
+  const s = d.share;
+  const share = s === null || !(d.financial > 0) ? "" : s >= 0.9995 ? ", all of what you have" : s >= 0.995 ? ", nearly all of what you have" : `, ${Math.round(s * 100)}% of everything you have`;
+  const near = Math.max(...d.people.map((p) => p.years)) <= 3;
+  const line = near ? "Retirement is close, so little pay is left to earn; from here your savings carry more of the plan."
+    : !(d.financial > 0) ? "Nothing is saved yet, so for now this pay is everything you have." : null;
+  return { case: near ? "near" : n >= 3 ? "many" : n === 2 ? "two" : "one", title: `${who} is worth ${money(d.total)} today${share}`, line };
+}
+
+/** The words for how each kind of job's pay is counted down (the "How this is worked out" part). */
+export const RATE_WORDS = { steady: "the plan's bond return", average: "the plan's bond return plus 2 percentage points", volatile: "the plan's stock return" };

@@ -78,3 +78,20 @@ and no figure to type, so "Set my own numbers" would be untrue (docs/OPTIONAL.md
   uneven, "Saved. Your future pay is now worth $3,041,230 in today's dollars." (it was $3,157,155; the first tile then shows the same figure); a
   Save that changes nothing says "Saved.". What is saved is unchanged: `plan.whatIfs.humanCapital[personId]`.
 - No figure moves: `tests/ua-a2-invariance.test.mjs` holds `compute()` to what it said before, for 48 invented households.
+
+## The answer first (usability batch un, n5, 2026-12-06; p5-human-capital-jargon, p5-hero-long, p5-career-pages-answer, p5-tiles-orphans)
+- The page opens with one sentence from `headline(d, { money })` (compute.js, an addition; `compute()` does not call it, so its
+  output is unchanged): "The pay you both have yet to earn is worth $3,157,155 today, 95% of everything you have" for the
+  sample family Ana and Bo. One earner "The pay you have yet to earn ...", three or more "you all". Nothing saved: no share in
+  the sentence and "Nothing is saved yet, so for now this pay is everything you have."; three years or less to retirement:
+  "Retirement is close ..."; every earner at retirement age: "No pay from work is left to value" (no zero shown).
+- Two tiles inside the answer card, each a short label and a line that finishes it: "After tax / what the household would keep
+  of it" and "Saved now / the rest of what you have" (left out when nothing is saved).
+- Each earner's row gives the result: "$101,400 a year for 29 more years (to 65) is worth $1,967,269 today, as an average job."
+  The rate (6.0% a year for an average job), its reason (`RATE_WORDS`) and each earner's after-tax value moved to the shut
+  "How this is worked out" part, in one parts card with "How steady is each job?" (title, status and Save unchanged). The
+  amber lines on missing life insurance stand.
+- Nothing to value: `whyNotReady(plan, { today })` says "pay", "birth", "both" or "retired". One filled button ("Add your pay",
+  or "Add birth dates" when only those are missing) and a quiet link ("Birth dates go on People ›"); a household on a pension
+  or Social Security with no pay from work reads "No pay from work is left to value" with a quiet "Still working? Add your pay ›".
+- Tests: tests/un-n5-answer-first.test.mjs; module.test.mjs S11 (the how part sits shut beside the steady part).

@@ -192,9 +192,10 @@ test("ua a2: the line beside the shut row is never over 20 characters: the words
 test("S11: after a save only the saved part changes: 'How steady is each job?' stays open with the new answer in its green line; nothing else moves", async () => {
   const page = await livePage(familyPlan(TODAY));
   // one quiet row, drawn by the helper: shut, its line beside the title, and no fold written by hand on the page
-  assert.deepEqual(page.open(), { steady: false });
+  // (un-n5: "How this is worked out", the discount rate and its reason, shares one parts card with it)
+  assert.deepEqual(page.open(), { steady: false, how: false });
   const row = page.part("steady");
-  assert.equal(row.className, "card fold fold-card"); assert.equal(row.dataset.kind, "own");
+  assert.equal(row.className, "fold"); assert.ok(page.root.all().some((e) => e.dataset?.parts !== undefined && e.all().includes(row))); assert.equal(row.dataset.kind, "own");
   assert.equal(page.text(row.querySelector("summary")), "How steady is each job? both average ›");
   // R24's pin: the part holds picks from a list and its Save, no figure to type
   const boxes = row.all().filter((e) => ["INPUT", "SELECT", "TEXTAREA"].includes(e.tagName));
@@ -210,18 +211,18 @@ test("S11: after a save only the saved part changes: 'How steady is each job?' s
   const after = compute(page.plan(), { today: TODAY });
   assert.ok(after.total < before.total, "uneven pay is worth less today");
   const fmt = await import("../../../core/format.js");
-  assert.deepEqual(page.open(), { steady: true }, "the saved part stays open (R17)");
+  assert.deepEqual(page.open(), { steady: true, how: false }, "the saved part stays open (R17)");   // (un-n5: the how part beside it)
   assert.equal(page.text(page.part("steady").querySelector(".notice.ok")), `Saved. Your future pay is now worth ${fmt.money(Math.round(after.total), "USD")} in today's dollars.`, "the green line names the new answer (R7)");
   assert.equal(page.text(page.part("steady").querySelector("summary")), "How steady is each job? Bo: uneven ›");
   assert.ok(page.text().includes(`${fmt.money(Math.round(after.total), "USD")}`), "and the tile above says the same figure");
   // the next draw without a save: shut again, the line gone
   page.draw();
-  assert.deepEqual(page.open(), { steady: false });
+  assert.deepEqual(page.open(), { steady: false, how: false });   // (un-n5: the how part beside it)
   assert.ok(!page.text().includes("Saved."));
   // a Save that changes nothing says only "Saved."
   save(page, bo.id); page.draw();
   assert.equal(page.text(page.part("steady").querySelector(".notice.ok")), "Saved.");
-  assert.deepEqual(page.open(), { steady: true });
+  assert.deepEqual(page.open(), { steady: true, how: false });   // (un-n5: the how part beside it)
   // a plan with nothing to value: the hero, no part, and a line left over from another draw is not shown
   const empty = await livePage(emptyPlan());
   assert.deepEqual(empty.open(), {});
