@@ -1,7 +1,0 @@
-worktree: $SP/uxb/uk/k3/wt
-base (a commit on the shared branch): 909c3d7
-head when packaged: dff9c3c
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: a2bc-98c8-0e53-abab-2a9f-66f2-f187-857b-f937-395f
-  dff9c3c Tax lots: the answer, one list, lots only where they matter

@@ -9,7 +9,40 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-12-06 21:25 UTC (newest)**
+**Update 2026-12-06 22:25 UTC (newest)**
+
+LIVE: main = branch = bf8abd9 (the claim of batches un and uo). Before it, 430c94a went live at 04:10 PM CST:
+thirteen jobs in one landing, 193,002 tests, 0 failures, live-check on 169 pages (the full run took 28 minutes on
+a quiet machine). In it: uk k2 j06 Long-term care / Disability / Estate tax, k3 j07 Tax lots, k5 j05 Help /
+Settings, k6 j01 Federal estimate; ul l1 j03 Pensions, l2 j09 Chance the money lasts and two more, l3 j10 What
+matters most, l4 j11 If something happens to us / Export, l5 j12 Fees / Risk, l6 j13 Withdrawal order; um m4 j18
+Holdings, m5 j19 Gifting / Digital assets / Expected inheritance, m6 j20 How long to plan for / Healthcare before
+65 (with my fix 6e086a7: the yearly cost says when only some years get the tax credit). Batches uk and ul are
+complete, their rows gone. The "READY BUT NOT LANDED" list of the 21:25 block below is therefore done.
+
+IN A LANDING NOW (started 22:17 UTC; log $SP/land-um2-run.log, must end "LANDING-EXIT 0" after "END main="):
+um m1 j15 Goals (0b90e27), m2 j16 Policies / Auto home umbrella / Cash-value model (7aa11ba, 8be7c1a, 5462e73),
+m3 j17 Allocation / Stocks by age (0c5a879 and my fix 11f7e7b: the first card says the same stock share as
+Holdings and Stocks by age, 90%, not the rows' rounded percents added up). Notes: $SP/land-um2-note.py. Command:
+  bash $SP/land-mix-run.sh um:m1,um:m2,um:m3 6 "Usability batch um: Goals, three insurance pages, Allocation and Stocks by age lead with the answer" $SP/land-um2-note.py
+
+BUILDING: batch un (base 430c94a, ports 9800+, script $SP/uxb/ux-lean-batch-un.js): n1 j21 Tax, year by year /
+Bracket explorer; n2 j22 Categorize / Ledger; n3 j23 Scenario compare / Advisor's plan; n4 j24 Job offer compare;
+n5 j25 Human capital / Salary and raises. One workflow (two agents at a time) since 22:18 UTC.
+CLAIMED, NOT STARTED: batch uo (base 430c94a, ports 9900+, script $SP/uxb/ux-lean-batch-uo.js): o1 j26 Social
+Security; o2 j27 HSA and FSA; o3 j28 Estate documents / Beneficiary audit / Legacy goals; o4 j29 Check a statement
+/ Statement reader; o5 j30 Asset location / Dividends. Start it when the um landing has finished:
+  Workflow({scriptPath: "$SP/uxb/ux-wave.js", args: {script: "$SP/uxb/ux-lean-batch-uo.js", keys: ["o1","o2","o3","o4","o5"]}})
+
+AFTER THESE the plan's thirty jobs are all built. Then: briefs for the six pages in no job (Retirement
+contributions p7-contributions-ask; Glossary p11-glossary-first-view; Change log and Backups p13-sandbox-words;
+the three helper pages when the helper does not answer p11-assistant-down, views only; Term or permanent p10-15,
+p10-11; the Statements and Year in review reports p12-04), each one line in $SP/uxr/r1/digest-lean.md; then the
+"left for later" lists in the landing messages of docs/WORKBOARD.md (small items, good for one mixed batch).
+
+USAGE at 21:21 UTC: 5-hour window 77% (reset 22:30 UTC), week 22%. Week resets Sun 13 Dec 08:00 UTC.
+
+**Update 2026-12-06 21:25 UTC**
 
 LIVE: main = branch = 33ea24a (the claim of batch um). Nothing new is live since e93716f (09:47 AM CST).
 

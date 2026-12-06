@@ -1,7 +1,0 @@
-worktree: $SP/uxb/um/m6/wt
-base (a commit on the shared branch): 9db2f9a
-head when packaged: 9ea1094
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: e4b0-2ace-8e86-046c-7d96-0a67-55c7-b3c4-c51a-7452
-  9ea1094 How long to plan for and Healthcare before 65: the household's answer first

@@ -1,7 +1,8 @@
 worktree: $SP/uxb/um/m3/wt
 base (a commit on the shared branch): 9db2f9a
-head when packaged: 0c5a879
-commits above base: 1 (commits/*.patch, in order, git am -3)
+head when packaged: 11f7e7b
+commits above base: 2 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 7974-d056-e3d9-3a50-b0c4-294c-197c-4f98-ddf4-2d3b
+tree: 144f-a938-1493-0839-f40b-4bb2-4886-74b9-cdb0-4052
+  11f7e7b Allocation: the first card says the same stock share as Holdings and Stocks by age
   0c5a879 Allocation and Stocks by age: rows say now and aiming for; your mark said in words

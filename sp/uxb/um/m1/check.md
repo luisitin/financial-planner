@@ -1,0 +1,1 @@
+check of 0b90e27: finding closed; tests 1204 pass 0 fail 12 todo (set) + goals/*, ud-d3-overview, golden-property-goals, feedback-fixes, chance-draws-invariance 0 fail; check OK; leak-guard OK; compute.js additions only; commit trailer ok; no owner choice undone. Minor: design-log not read fully; reviewer-flagged qa checklists mention removed tile.

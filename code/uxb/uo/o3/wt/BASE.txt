@@ -1,0 +1,6 @@
+worktree: $SP/uxb/uo/o3/wt
+base (a commit on the shared branch): 430c94a
+head when packaged: 430c94a
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 21a8-097f-cbee-ae53-68d2-17eb-8e1a-d8d7-ec77-517e
