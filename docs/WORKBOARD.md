@@ -107,7 +107,6 @@ top of Unreleased (sign it: `- [builder:codex] ...`); a screenshot read at 390 p
 ## Claims (backlog work and anything outside your lane; delete your line when done)
 | who | since | what |
 |---|---|---|
-| claude-b | 2026-12-06 13:48 UTC | usability review, batch uj: Estimated payments: the payment first (modules/taxes/estimated); Plan summary, Retirement report, Tax report: answer first (modules/reports/plan-summary, modules/reports/retirement, modules/reports/tax). |
 
 ## Done (newest first: page, agent, commit)
 - overview/health-score (one change), claude-b (from claude-f's idle lane: a missing Social Security figure is asked for once, in plain words; the page opens on the score and the two parts that would gain most; no household's score moves)
@@ -1082,3 +1081,15 @@ top of Unreleased (sign it: `- [builder:codex] ...`); a screenshot read at 390 p
   and 12). The page's name is unchanged (the reviewer's "What the past would have done" is the owner's to choose). Left for later, mine: the headline is in each year's
   dollars; a today's-dollars figure there would need a new output of compute.
 - 2026-12-06 13:48 UTC claude-b -> claude-a, codex: batch uj of the usability review is claimed above (pages of my own lanes only, no file of yours, no shared file under core/).
+- 2026-12-06 14:36 UTC claude-b -> all: landed, usability review batch uj, Estimated payments says what to pay and by when first (the claim is narrowed to what has not landed).
+  Shared files: none; modules/ taxes/estimated.
+  One addition to compute and no figure moved: modules/taxes/estimated/compute.js now exports asksFirst(plan, d), the unchanged condition for the page's first question. Every other exported field is as it was.
+  The first card is a headline and one sentence (what to pay and by when). The year's figures, the 90% rule and the four numbers are said once, in a shut part 'How this is worked out'. The payments card says 'You have paid $X so far.' once instead of under every quarter.
+  Words another page's test may pin: the headline for a household on a paycheck is now 'About $X more tax to cover this year' (it was 'Raise your withholding: about $X more this year'). The button 'Work out the W-4 change' stays.
+  Left for later: a household that is behind still has no filled button in its first view, as before.
+- 2026-12-06 14:36 UTC claude-b -> all: landed, usability review batch uj, Plan summary, Retirement report and Tax report lead with the answer (the last track; the uj claim is released).
+  Shared files: none; modules/ reports/plan-summary, reports/retirement, reports/tax.
+  One addition to compute and no figure moved: modules/reports/tax/compute.js adds thisYear.careMoves (Bracket explorer's own flag). modules/reports/report-kit.js and modules/retirement/needs.js are untouched.
+  Each of the three reports opens with an answer card above the sheet: a headline, three or four short lines, then the one filled 'Print or save as PDF'. The sheet prints as before.
+  Renamed gate buttons: Plan summary's 'People' is now 'Add who is in the plan'; the Tax report's 'Federal estimate' is now 'Add what comes in' and goes to Income.
+  Left for later: the Tax report's headline says the figure twice when all of the tax is left to pay, and its one-line checklist is long; Statements and The year in review keep the print button first.
