@@ -110,7 +110,7 @@ export function compute(plan, params = {}) {
   const withCheap = growWithFees(h.total, years, rate, cheapFee, yearly, contribYears, growth, other ? other.planDollars : 0);
   const notes = [];
   const unknownCount = items.length - priced.length;
-  if (unknownCount) notes.push(`${unknownCount} holding${unknownCount === 1 ? " has" : "s have"} no expense ratio on file (not a common fund); type it on the Holdings page. Individual stocks cost nothing to hold: enter 0.`);
+  if (unknownCount) notes.push(`${unknownCount} holding${unknownCount === 1 ? " has" : "s have"} no yearly fee on file (the "expense ratio" on a fund's statement; not a common fund); type it on the Holdings page. Individual stocks cost nothing to hold: enter 0.`);
   return {
     ready: h.hasData, total: h.total, items, fundFees, advisoryFee, advisoryYearly, feesYearly, weightedEr, allIn, years, rate, contributions: { yearly, years: contribYears },
     withFees, withoutFees, lifetimeCost: withoutFees - withFees, withCheap, cheapSaves: withCheap - withFees, priciest: items.filter((x) => x.er !== null && x.er > 0.002).slice(0, 5), unknownCount, notes, endAge,
@@ -123,8 +123,44 @@ export function compute(plan, params = {}) {
 export const rateText = (x) => `${(x * 100).toFixed(2)}%`;
 const list = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 
-/** The headline: what the fees do to the person. */
-export const headlineOf = (d, money) => (d.feesYearly > 0 ? `Fees cost you about ${money(d.lifetimeCost)} over the plan` : "Your investments cost almost nothing to hold");
+/**
+ * keepsMore(d) -> true when the page's own comparison (every fund at CHEAP_ER, no advisor's fee, no trading fees, a plan
+ * at work's own fee still paid) ends more than $1,000 ahead of the fees paid now: the one thing a person could act on.
+ */
+export const keepsMore = (d) => d.feesYearly > 0 && d.cheapSaves > 1000;
+/** notOnFile(d) -> true when nothing is counted because no holding's yearly fee is known yet (all of them unknown). */
+export const notOnFile = (d) => !(d.feesYearly > 0) && d.unknownCount > 0 && d.unknownCount === d.items.length;
+/**
+ * cheapDrops(d) -> what the index-fund comparison leaves out besides the funds' own fee, in words, as the code compares:
+ * cheapFee in compute() has no advisory fee and no trading fees, so a saving with either typed includes dropping it.
+ */
+export const cheapDrops = (d) => [d.advisoryYearly > 0 ? "no advisor's fee" : null, d.tradingYearly > 0 ? "no trading fees" : null].filter(Boolean);
+
+/**
+ * The headline (usability review p6-fees-headline, 2026-11-26): what a person could act on first. Above $1,000 to keep:
+ * "Lower-cost funds could keep you about $13,571 more", naming the advisor and trading fees when the comparison drops
+ * them; otherwise the fees are already low ("Your investments cost almost nothing to hold"), or not on file yet.
+ */
+export function headlineOf(d, money) {
+  if (keepsMore(d)) return `${list(["Lower-cost funds", ...cheapDrops(d)])} could keep you about ${money(d.cheapSaves)} more`;
+  if (notOnFile(d)) return "Your funds' yearly fees are not on file yet";
+  return "Your investments cost almost nothing to hold";
+}
+
+/**
+ * sentenceOf(d, money) -> the one sentence under the headline (about 25 words): what the comparison assumes, then the
+ * whole cost. The long line with the end balances (ledeOf) waits in "How this is worked out".
+ */
+export function sentenceOf(d, money) {
+  const whole = `${money(d.feesYearly)} a year now, about ${money(d.lifetimeCost)} over ${d.years} years`;
+  if (keepsMore(d)) {
+    const plans = (d.planFees?.length ?? 0) > 1;
+    return `That assumes every fund at ${rateText(CHEAP_ER)} a year, what a broad index fund charges${d.planYearly > 0 ? `, still paying your ${plans ? "plans' own fees" : "plan's own fee"}` : ""}. Your fees take ${whole}.`;
+  }
+  if (notOnFile(d)) return "Type each fund's yearly fee (the \"expense ratio\" on its statement) on the Holdings page. Individual stocks cost nothing to hold: enter 0.";
+  if (d.feesYearly > 0) return `Your fees take ${whole}; ${d.cheapSaves > 0 ? `funds at ${rateText(CHEAP_ER)}, what a broad index fund charges, would keep you less than ${money(1000)} more` : `a broad index fund at ${rateText(CHEAP_ER)} would not cost less`}.`;
+  return `${rateText(d.weightedEr)} on average across ${money(d.total)}: index-fund territory. Nothing to change here.`;
+}
 
 /**
  * The line under the headline. With no plan fee and no trading fees typed it is word for word what it was before #34:
@@ -154,6 +190,7 @@ export function ledeOf(d, money, pct) {
 /** The green line after a save in "Set my own numbers" (R7): the new answer when the headline changed. */
 export function savedWords(wasHeadline, d, money) {
   if (!d.ready) return "Saved. These fees count once your funds are on the Holdings page.";
+  if (notOnFile(d)) return "Saved.";
   if (headlineOf(d, money) === wasHeadline) return "Saved.";
   return d.feesYearly > 0 ? `Saved. Fees now cost you about ${money(d.lifetimeCost)} over the plan, ${money(d.feesYearly)} a year today.` : "Saved. Your investments now cost almost nothing to hold.";
 }

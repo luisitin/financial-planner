@@ -4,10 +4,21 @@
 **Purpose:** What your funds and any advisor charge each year and what that costs over a lifetime.
 
 ## What a person sees
-- **By default** (unchanged by gap #34): the headline ("Fees cost you about $205,346 over the plan"), one line with the
-  yearly cost and how it splits, the tiles (a year, the average fund fee, over the plan, what index funds would keep), the
-  holdings with their fee a year, and one quiet card with one shut row, **"Set my own numbers"** (status "none typed",
-  or "3 set by you"). With no holdings: the hero, "Add holdings" (the one filled button) and the same row.
+- **By default** (usability review p6-fees-headline, p6-hero-walls, p6-jargon, 2026-11-26): the headline is what a person
+  could act on, the page's own comparison (`headlineOf`): "Lower-cost funds could keep you about $13,571 more", naming
+  what else the comparison drops ("Lower-cost funds and no advisor's fee could keep you about $3,245,561 more"; "... and
+  no trading fees ..."), since `cheapFee` has no advisory fee and no trading fees. Under it one sentence (`sentenceOf`)
+  says what it assumes and the whole cost second: "That assumes every fund at 0.05% a year, what a broad index fund
+  charges. Your fees take $519 a year now, about $205,346 over 37 years." (with a plan fee: "..., still paying your
+  plan's own fee."). One fee rate on the first card. Fees already low (switching keeps $1,000 or less): "Your
+  investments cost almost nothing to hold" and what they take; nothing to pay: as before; every fee unknown: "Your
+  funds' yearly fees are not on file yet" and what to type (the notice is then not drawn). No tiles (they said the
+  sentence again). Then the holdings with their fee a year ("yearly fee not on file" for an unknown one), and one quiet
+  card: **"Set my own numbers"** (status "none typed", or "3 set by you") and **"How this is worked out"** (status
+  "$205,346 in all"): the old line under the headline word for word (`ledeOf`: the yearly cost, its split, the end
+  balances with and without fees, the index-fund end balance), the horizon, and where fund fees come from ("Each fund's
+  yearly fee (its "expense ratio") ..."). With no holdings: the hero, the first step (the one filled button) and
+  "Set my own numbers".
 - **On request**, "Set my own numbers" (kind `own`, `core/ui/more.js`) holds one form:
   - "Advisory fee a year" (%), as before (it was its own hand-written fold "Advisory fee": now a `part()`, simple-first
     class A);
@@ -42,7 +53,9 @@ dollars, yearly }), `planYearly`, `tradingYearly`, `tradingYear`, `otherYearly`.
 exactly what it gave before #34 (no new keys; the invariance test).
 
 Pure helpers: `planFeeAccounts(plan, { today })` (the plans at work with funds on Holdings, with what is typed for each,
-and the ones still waiting), `isPlanAtWork(plan, account)`, `headlineOf`, `ledeOf`, `savedWords`, `rateText`.
+and the ones still waiting), `isPlanAtWork(plan, account)`, `headlineOf`, `ledeOf`, `savedWords`, `rateText`; and (2026-11-26) `sentenceOf(d, money)`
+(the one sentence under the headline), `keepsMore(d)` (feesYearly > 0 and cheapSaves > $1,000), `notOnFile(d)` (nothing
+counted, every holding's fee unknown), `cheapDrops(d)` (what the comparison drops besides the funds' fee, in words).
 
 ## Formulas
 - `growWithFees(start, years, rate, fee, yearly, contribYears, growth)`: the balance grown at rate minus fee,
@@ -52,8 +65,9 @@ and the ones still waiting), `isPlanAtWork(plan, account)`, `headlineOf`, `ledeO
   work (value of its funds on Holdings × plan % + plan dollars) + trading fees. `allIn` = yearly cost ÷ portfolio.
 - **Lifetime cost**: the page's existing method, unchanged: `growWithFees` with fee = `allIn`. A flat dollar fee and
   the trading figure therefore count as their share of today's portfolio, every year.
-- **Index funds would keep**: `growWithFees` with fee = 0.05% + plan fees ÷ portfolio (the plan's own fee is charged
-  whatever fund you pick inside the plan), less the end value with every fee.
+- **Index funds would keep** (the headline's figure): `growWithFees` with fee = 0.05% + plan fees ÷ portfolio (the plan's
+  own fee is charged whatever fund you pick inside the plan), no advisory fee and no trading fees, less the end value with
+  every fee. The headline names the advisor and trading fees when they are typed, because the saving includes them.
 - **A plan at work**: an account of type `401k` (401(k), 403(b), 457, TSP), or a `roth` account that Contributions'
   `limitKind` counts against the 401(k) limit (a match, or a 401(k)/403(b)/457/TSP name). A Roth IRA is not one.
 - **Source** (read 2026-11-13): the participant fee disclosure rule, 29 CFR 2550.404a-5 (Cornell LII copy,
@@ -78,8 +92,7 @@ and the ones still waiting), `isPlanAtWork(plan, account)`, `headlineOf`, `ledeO
 4. **Trading fees count every year**, as a typical year, whatever year they were typed for; the help says when the figure
    is from an earlier year. The index-fund line drops them (buy and hold), as it already drops the advisor.
 5. **Status "none typed"** when nothing is typed (the spec's own example); otherwise "N set by you".
-6. The holdings note under "Each holding" is unchanged ("trading spreads are not counted"): the design leaves the first
-   view as it was.
+6. (Superseded 2026-11-26, p6-hero-walls.) The holdings note moved into "How this is worked out", in plain words.
 
 ## Edge cases
 Holdings with no expense ratio on file are listed as unknown and left out of the average (individual stocks: enter 0).
@@ -96,6 +109,9 @@ two plans; nothing to pay); the green line (R7); invariance over the invented ho
 empty plan on three days; the page on the fake DOM (first view unchanged and one shut part, no hand-written fold, the
 boxes and the fold, the empty page's one filled button and its waiting line; S11 and R7 after a save, the status after a
 reload, clearing every box takes the fields away, a trading figure saved again keeps its year).
+`tests/ul-l5-fees-risk.test.mjs` (2026-11-26): the headline and sentence for funds only, an advisor's fee, trading fees,
+a plan fee, fees already low, nothing to pay, every fee unknown and nothing invested; one rate on the first card; the end
+balances only in "How this is worked out"; opening it writes nothing.
 
 ## Ideas / not yet
 - Fees as a share of expected return; fund alternatives by class.

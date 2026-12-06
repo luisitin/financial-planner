@@ -102,17 +102,17 @@ test("#34 the plans at work with funds on Holdings get a box; a plan at work wit
 test("#34 one written sentence per case (R5): the headline and the line under it, with nothing typed, a plan fee, trading only, all of them, and nothing to pay", () => {
   const draw = (set) => { const p = investmentsPlan(); set?.(p); const d = compute(p, { today: T }); return [headlineOf(d, money), ledeOf(d, money, pct1)]; };
   const [h0, l0] = draw();
-  assert.equal(h0, "Fees cost you about $205,346 over the plan");
+  assert.equal(h0, "Lower-cost funds could keep you about $13,571 more");   // p6-fees-headline (2026-11-26): what a person can act on first
   assert.equal(l0, "$519 a year today: 0.05% of $969,500 (fund fees at 0.06% on average). Grown at 6.1% for 37 years with your contributions, the money ends at $11,168,265 instead of $11,373,611. In broad index funds at 0.05% it would end at $11,181,836: $13,571 more.");
   const [h1, l1] = draw((p) => { p.investments.planFees = { k401: { pct: 0.002, dollars: 60 } }; });
-  assert.equal(h1, "Fees cost you about $611,752 over the plan");
+  assert.equal(h1, "Lower-cost funds could keep you about $13,092 more");   // p6-fees-headline: the headline moved on purpose
   assert.equal(l1, "$1,615 a year today: 0.17% of $969,500 ($519 in fund fees at 0.06% on average and $1,096 charged by your plan at work). Grown at 6.1% for 37 years with your contributions, the money ends at $10,761,858 instead of $11,373,611. In broad index funds at 0.05%, still paying your plan's own fee, it would end at $10,774,951: $13,092 more.");
   const [, l2] = draw((p) => { p.investments.tradingFees = { year: 2026, amount: 240 }; });
   assert.equal(l2, "$759 a year today: 0.08% of $969,500 ($519 in fund fees at 0.06% on average and $240 in trading fees). Grown at 6.1% for 37 years with your contributions, the money ends at $11,137,395 instead of $11,373,611. In broad index funds at 0.05% it would end at $11,181,836: $44,441 more.");
   const [, l3] = draw((p) => { p.investments.advisoryFee = 0.01; p.investments.planFees = { k401: { dollars: 100 } }; p.investments.tradingFees = { year: 2026, amount: 240 }; });
   assert.equal(l3, "$10,554 a year today: 1.09% of $969,500 ($519 in fund fees at 0.06% on average, $9,695 to an advisor at 1.00%, $100 charged by your plan at work and $240 in trading fees). Grown at 6.1% for 37 years with your contributions, the money ends at $7,901,364 instead of $11,373,611. In broad index funds at 0.05%, still paying your plan's own fee, it would end at $11,168,963: $3,267,599 more.");
   const [h4, l4] = draw((p) => { p.accounts.push({ id: "k2", name: "Lee's 403(b)", type: "401k", balance: 1000 }); p.holdings.push({ id: "z", accountId: "k2", symbol: "VTI", shares: 10, price: 100, costBasis: 1000 }); p.investments.planFees = { k401: { dollars: 100 }, k2: { dollars: 50 } }; p.investments.advisoryFee = 0.01; });
-  assert.equal(h4.startsWith("Fees cost you about"), true);
+  assert.equal(h4.startsWith("Lower-cost funds and no advisor's fee could keep you about"), true);   // p6-fees-headline: names the advisor the comparison drops
   assert.match(l4, / and \$150 charged by your plans at work\)\..* In broad index funds at 0\.05%, still paying your plans' own fees, it would end at /);
   const [h5, l5] = draw((p) => { for (const x of p.holdings) x.expenseRatio = 0; });
   assert.equal(h5, "Your investments cost almost nothing to hold");
@@ -182,10 +182,11 @@ const okLines = (root) => every(root).filter((x) => /\bnotice\b/.test(x.classNam
 test("#34 page: the first view is as before, the fees the funds hide wait in one shut part \"Set my own numbers\", and no <details> is written by hand", () => {
   const s = page(investmentsPlan());
   const parts = partsOf(s.root);
-  assert.deepEqual(parts.map((e) => [e.dataset.part, e.dataset.kind, titleIn(e), statusIn(e), isOpen(e)]), [["own", "own", "Set my own numbers", "none typed", false]]);
+  // p6-hero-walls (2026-11-26): the end balances moved into a second shut part, "How this is worked out"
+  assert.deepEqual(parts.map((e) => [e.dataset.part, e.dataset.kind, titleIn(e), statusIn(e), isOpen(e)]), [["own", "own", "Set my own numbers", "none typed", false], ["how", "how", "How this is worked out", "$205,346 in all", false]]);
   assert.ok(every(s.root).filter((e) => e.tagName === "DETAILS").every((e) => e.dataset.part || /\bform-more\b/.test(e.className)), "every fold is a part (or the form's own More details)");
   const words = seen(s.root);
-  assert.match(words, /^Fees cost you about \$\d[\d,]* over the plan /);
+  assert.match(words, /^Lower-cost funds could keep you about \$\d[\d,]* more /);   // p6-fees-headline: the headline moved on purpose
   assert.ok(!/plan at work|trading fees|plan's own/i.test(words), "nothing new on the first view");
   assert.equal(boxesSeen(s.root).length, 0);
   assert.equal(filled(s.root).length, 0);
@@ -219,16 +220,16 @@ test("S11 and R7 (#34): saving inside \"Set my own numbers\" writes the fees, ke
   assert.deepEqual(inv.planFees, { k401: { pct: 0.002, dollars: 60 } });
   assert.deepEqual(inv.tradingFees, { year: 2026, amount: 240 });
   assert.equal(inv.advisoryFee, 0);
-  assert.deepEqual(partsOf(s.root).map((e) => [e.dataset.part, isOpen(e)]), [["own", true]], "the part just saved stays open (R17)");
+  assert.deepEqual(partsOf(s.root).map((e) => [e.dataset.part, isOpen(e)]), [["own", true], ["how", false]], "the part just saved stays open (R17)");   // p6-hero-walls: a second part
   assert.deepEqual(okLines(s.root), ["Saved. Fees now cost you about $641,879 over the plan, $1,855 a year today."]);
   assert.notEqual(seen(s.root).slice(0, 60), before);
   assert.equal(statusIn(partOf(s.root, "own")), "3 set by you");
-  assert.match(seen(s.root), /charged by your plan at work and \$240 in trading fees\)/);
+  assert.match(partOf(s.root, "how").textContent, /charged by your plan at work and \$240 in trading fees\)/);   // p6-hero-walls: the split line is in "How this is worked out"
   // inside, what is counted
   assert.match(partOf(s.root, "own").textContent, /Sam's 401\(k\): \$1,096 a year/);
   // a new visit: the part shut, its status kept
   const again = page(s.plan());
-  assert.deepEqual(partsOf(again.root).map((e) => [isOpen(e), statusIn(e)]), [[false, "3 set by you"]]);
+  assert.deepEqual(partsOf(again.root).map((e) => [isOpen(e), statusIn(e)]), [[false, "3 set by you"], [false, "$641,879 in all"]]);   // p6-hero-walls: a second part
   assert.deepEqual(okLines(again.root), []);
   // clearing every box takes the fields away again: the plan is as it was
   for (const k of ["planDollars-k401", "planPct-k401", "tradingFees"]) input(again.root, k).value = "";

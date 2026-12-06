@@ -1,7 +1,7 @@
-// modules/investments/fees/view.js -- DOM only. The lifetime cost first, this year's fees and the
-// average rate, the priciest holdings, then one shut part "Set my own numbers": the advisor's fee,
-// each plan at work's own fee and this year's trading fees (gap #34; docs/OPTIONAL.md).
-import { compute, planFeeAccounts, headlineOf, ledeOf, savedWords, rateText } from "./compute.js";
+// modules/investments/fees/view.js -- DOM only. What lower-cost funds could keep you first, the whole cost second (one
+// sentence), each holding's fee a year, then two shut parts: "Set my own numbers" (the advisor's fee, each plan at
+// work's own fee and this year's trading fees; gap #34, docs/OPTIONAL.md) and "How this is worked out" (the end balances).
+import { compute, planFeeAccounts, headlineOf, ledeOf, sentenceOf, notOnFile, savedWords, rateText } from "./compute.js";
 import { parts } from "../../../core/ui/more.js";
 import { firstStep } from "../holdings/first.js";
 
@@ -22,28 +22,39 @@ export function render(root, ctx) {
     root.append(parts(ctx, own));
     return;
   }
+  // the first card (usability review p6-fees-headline, p6-hero-walls, 2026-11-26): the headline and one sentence; the long
+  // line with the end balances, the horizon and the fee table's small print wait in "How this is worked out"
   root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, headlineOf(d, money)),
-    ui.h("p", { class: "lede" }, ledeOf(d, money, (x) => fmt.pct(x, 1))),
-    ui.h("p", { class: "muted small" }, `Fees compound like returns do, in reverse. The plan's blended return and the ages on the People page set the ${d.years}-year horizon; today's dollars are not adjusted.`),
+    ui.h("p", { class: "lede" }, sentenceOf(d, money)),
   ));
   const out = ui.h("div");
   if (green) out.append(okLine(ui, green));
   root.append(out);
-  for (const n of d.notes) root.append(ui.notice("info", n));
-  root.append(ui.card(null, ui.row(
-    ui.stat("A year", money(d.feesYearly), `${rateText(d.allIn)} of the portfolio`),
-    ui.stat("Average fund fee", rateText(d.weightedEr), "weighted by what you hold"),
-    ui.stat("Over the plan", money(d.lifetimeCost), `${d.years} years of compounding`),
-    d.cheapSaves > 0 ? ui.stat("Index funds would keep", money(d.cheapSaves), "at 0.05% a year") : null,
-  )));
+  // with every fee unknown the sentence under the headline already says what to type
+  if (!notOnFile(d)) for (const n of d.notes) root.append(ui.notice("info", n));
   root.append(ui.card("Each holding",
     ui.h("ul", { class: "records" }, d.items.map((x) => ui.h("li", {},
       ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, x.symbol, x.er !== null && x.er > 0.005 ? ui.h("span", { class: "pill warn" }, "pricey") : null), ui.h("span", { class: "rec-value" }, x.er !== null ? `${money(x.feeYearly)} a year` : "unknown")),
-      ui.h("div", { class: "rec-sub" }, `${x.name ? `${x.name} · ` : ""}${x.account} · ${money(x.value)}${x.er !== null ? ` at ${rateText(x.er)}` : " · expense ratio not on file"}`)))),
-    ui.h("p", { class: "muted small" }, "Expense ratios come from a table of common funds or what you typed on the Holdings page. Sales loads, 12b-1 fees and trading spreads are not counted."),
+      ui.h("div", { class: "rec-sub" }, `${x.name ? `${x.name} · ` : ""}${x.account} · ${money(x.value)}${x.er !== null ? ` at ${rateText(x.er)}` : " · yearly fee not on file"}`)))),
   ));
-  root.append(parts(ctx, own));
+  root.append(parts(ctx, own, howPart(ctx, d, money)));
+}
+
+/**
+ * "How this is worked out": the line with the yearly cost, its split and the end balances with and without fees (ledeOf,
+ * word for word), the horizon, and where the fund fees come from. Shut; its status is the whole cost.
+ */
+function howPart(ctx, d, money) {
+  const { ui, fmt } = ctx;
+  return {
+    id: "how", kind: "how", says: d.feesYearly > 0 ? `${money(d.lifetimeCost)} in all` : "",
+    body: [
+      d.feesYearly > 0 ? ui.h("p", {}, ledeOf(d, money, (x) => fmt.pct(x, 1))) : null,
+      ui.h("p", { class: "muted small" }, `Fees compound like returns do, in reverse. The plan's blended return and the ages on the People page set the ${d.years}-year horizon; today's dollars are not adjusted.`),
+      ui.h("p", { class: "muted small" }, `Each fund's yearly fee (its "expense ratio") comes from a table of common funds or what you typed on the Holdings page. Charges when you buy or sell and a fund's yearly marketing fee are not counted.`),
+    ],
+  };
 }
 
 function okLine(ui, words) { const n = ui.notice("ok", words); setTimeout(() => n.remove(), 4000); return n; }

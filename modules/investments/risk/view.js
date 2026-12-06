@@ -60,6 +60,24 @@ export function pairRow(p) {
   return { title, words: p.words, sub };
 }
 
+const IN_WORDS = { 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten" };
+/**
+ * heroSentence(main, amount, money, pct) -> the one sentence under the headline (usability review p6-hero-walls,
+ * 2026-11-26): the mix by the name the page gives it, how often such a year has come, and the worst year on record.
+ * With money: the "bad year" of the headline (the kind that comes about one year in six) and the worst year in your
+ * dollars. With none: how often the mix lost money (one year in N, N = 1 / its share of losing years, rounded).
+ * pct: the shell's percent with no decimals.
+ */
+export function heroSentence(m, amount, money, pct) {
+  const who = `${m.label} (${Math.round(m.weights.stocks * 100)}% stocks)`;
+  const worst = m.worstYear < 0 ? `the worst on record, ${m.worstYearWhen}, lost ${pct(-m.worstYear)}${amount > 0 ? ` (${money(-m.worstYearDollars)} of yours)` : ""}`
+    : `even its worst year on record, ${m.worstYearWhen}, grew ${pct(m.worstYear)}`;
+  if (amount > 0) return `${who}: a bad year is the kind that comes about one year in six; ${worst}.`;
+  if (!(m.lossShare > 0)) return `${who} has not lost money in any year since 1871; ${worst}.`;
+  const n = Math.max(1, Math.round(1 / m.lossShare));
+  return `${who} has lost money in about ${n === 1 ? "every year" : `one year in ${IN_WORDS[n] ?? n}`} since 1871; ${worst}.`;
+}
+
 export function render(root, ctx) {
   const { ui, fmt, plan } = ctx;
   const cur = plan.meta.currency;
@@ -69,17 +87,16 @@ export function render(root, ctx) {
   const mixText = (w) => `${Math.round(w.stocks * 100)}% stocks, ${Math.round(w.bonds * 100)}% bonds${w.bills > 0.005 ? `, ${Math.round(w.bills * 100)}% cash` : ""}`;
   // the shell draws the page again in place (open rows and the scroll stay); a stand-in without it draws this root again
   const redraw = () => { if (ctx.redraw) ctx.redraw(); else { root.innerHTML = ""; render(root, ctx); } };
+  // the first card (usability review p6-hero-walls, 2026-11-26): one large figure, then one sentence on how often such a
+  // year comes and the worst on record; the paragraph that said the tiles again waits in "How this is worked out"
   root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, d.amount > 0 ? `A bad year could take about ${money(-m.badYear)}` : "How rough is the ride?"),
-    ui.h("p", { class: "lede" }, `${m.label} (${mixText(m.weights)})${d.amount > 0 ? ` on your ${money(d.amount)}` : ""}: since 1871, a mix like this has averaged ${fmt.pct(m.mean, 1)} a year, with a typical swing of ${fmt.pct(m.stdev, 0)} up or down. It lost money in ${Math.round(m.lossShare * 100)}% of years; its worst year was ${m.worstYearWhen} (${fmt.pct(m.worstYear, 0)}${d.amount > 0 ? `, or ${money(-m.worstYearDollars)} of yours` : ""}). The deepest fall was ${fmt.pct(m.drawdown.depth, 0)} from ${m.drawdown.peakYear} to ${m.drawdown.troughYear}${d.amount > 0 ? ` (${money(m.drawdownDollars)})` : ""}${m.drawdown.recoveryYear ? `, back to its old level by ${m.drawdown.recoveryYear}` : ""}.`),
-    // what "a bad year" in the headline means; with no money to put a dollar on it the headline does not say it
-    d.amount > 0 ? ui.h("p", { class: "muted small" }, `A "bad year" here is the kind that comes about one year in six.`) : null,
+    ui.h("p", { class: "lede" }, heroSentence(m, d.amount, money, (x) => fmt.pct(x, 0))),
   ));
   for (const n of d.notes) root.append(ui.notice(n.includes("Retirement is") ? "warn" : "info", n));
   root.append(ui.card(null, ui.row(
+    ui.stat("Average year", fmt.pct(m.mean, 1), "since 1871, before fees"),
     ui.stat("Ups and downs", fmt.pct(m.stdev, 0), "typical swing in a year"),
-    ui.stat("Losing years", `${Math.round(m.lossShare * 100)}%`, "of years since 1871"),
-    ui.stat("Worst year", fmt.pct(m.worstYear, 0), String(m.worstYearWhen)),
     ui.stat("Deepest fall", fmt.pct(m.drawdown.depth, 0), `${m.drawdown.peakYear} to ${m.drawdown.troughYear}`),
   )));
   if (d.held && d.target && Math.abs(d.held.weights.stocks - d.target.weights.stocks) > 0.02) root.append(ui.card(d.targetSource === "own" ? "What you hold against your target" : "What you hold against your plan's mix",
@@ -89,7 +106,7 @@ export function render(root, ctx) {
   root.append(ui.card("What to do with this",
     ui.h("ul", { class: "records" }, todo("Pick the fall you can sit through", "The right mix is the most stock you can hold through a fall like 1929-32, 1973-74 or 2008 without selling at the bottom. Everything else is detail.")),
   ));
-  root.append(ui.h("div", {}, parts(ctx, mixesPart(ctx, d, money), longerPart(ctx, d, redraw), howPart(ctx, d, todo))));
+  root.append(ui.h("div", {}, parts(ctx, mixesPart(ctx, d, money), longerPart(ctx, d, redraw), howPart(ctx, d, todo, money, mixText))));
 }
 
 // ---------------------------------------------------------------- "6 more mixes": the standard mixes on your money (moved, opt spec 6.1)
@@ -147,10 +164,13 @@ function longerPart(ctx, d, redraw) {
 }
 
 // ---------------------------------------------------------------- "How this is worked out": the small print and the rest of what to do (moved)
-function howPart(ctx, d, todo) {
+function howPart(ctx, d, todo, money, mixText) {
   const { ui, fmt } = ctx;
   const m = d.main;
   return { id: "how", kind: "how", body: () => [
+    // the line that was under the headline until 2026-11-26 (p6-hero-walls), word for word: the mix, the average, the
+    // swing, the losing years, the worst year and the deepest fall, in your dollars
+    ui.h("p", {}, `${m.label} (${mixText(m.weights)})${d.amount > 0 ? ` on your ${money(d.amount)}` : ""}: since 1871, a mix like this has averaged ${fmt.pct(m.mean, 1)} a year, with a typical swing of ${fmt.pct(m.stdev, 0)} up or down. It lost money in ${Math.round(m.lossShare * 100)}% of years; its worst year was ${m.worstYearWhen} (${fmt.pct(m.worstYear, 0)}${d.amount > 0 ? `, or ${money(-m.worstYearDollars)} of yours` : ""}). The deepest fall was ${fmt.pct(m.drawdown.depth, 0)} from ${m.drawdown.peakYear} to ${m.drawdown.troughYear}${d.amount > 0 ? ` (${money(m.drawdownDollars)})` : ""}${m.drawdown.recoveryYear ? `, back to its old level by ${m.drawdown.recoveryYear}` : ""}.`),
     ui.h("p", { class: "small" }, `A "bad year" is one swing below zero: ${fmt.pct(m.stdev, 0)} of the money. Since 1970 the same mix has swung about ${fmt.pct(m.recentStdev, 0)} a year with a worst year of ${fmt.pct(m.recentWorst, 0)} (${m.recentWorstWhen}). The plan assumes typical swings of ${fmt.pct(d.plan.stdev, 0)} a year around ${fmt.pct(d.plan.mean, 1)} (Assumptions page).`),
     ui.h("ul", { class: "records" },
       todo("Time heals stocks, not always bonds", "Every ten-year stretch of a 60/40 mix has ended up ahead, before counting inflation; all-stock mixes had decades that lost money. The Backtest page shows the worst ten years of any mix."),

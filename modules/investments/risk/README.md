@@ -3,6 +3,15 @@
 **Status:** usable (phase 7)
 **Purpose:** How rough the ride of your mix is: the worst year and deepest fall history has dealt a mix like yours, in your own dollars.
 
+## What a person sees (usability review p6-hero-walls, 2026-11-26)
+The headline is the one large figure ("A bad year could take about $158,684"; no money: "How rough is the ride?"), then
+one sentence (`heroSentence` in view.js): the mix by the page's name for it, how often such a year comes and the worst
+year on record: "What you hold (90% stocks): a bad year is the kind that comes about one year in six; the worst on
+record, 1931, lost 40% ($386,090 of yours)." With no money: "Your plan's mix (70% stocks) has lost money in about one
+year in four since 1871; the worst on record, 1931, lost 31%." (one year in N, N = 1 / the share of losing years,
+rounded). Three tiles: Average year, Ups and downs, Deepest fall. The paragraph that used to sit under the headline and
+said the tiles again opens "How this is worked out", word for word.
+
 ## Inputs
 Holdings (the mix held, collapsed to stocks/bonds/cash), the Allocation target, the history 1871-2025 (`investments/backtest`), the Assumptions page's volatility figures, the People page (years to retirement).
 The history is Robert Shiller's monthly data (1871-1927) and Aswath Damodaran's yearly returns (1928-2025), bundled
@@ -97,6 +106,8 @@ The stretch chosen is kept for the visit only, a choice of view (never in the pl
 itself again with the shell's `ctx.redraw()`, so the open row and the scroll stay.
 
 ## Tests
+`tests/ul-l5-fees-risk.test.mjs` (2026-11-26): the sentence with money, without, and for a mix that never lost money;
+three tiles and the old paragraph only inside "How this is worked out", on three households.
 `tests/investments.test.mjs`, `module.test.mjs`: on a made-up four-year history by hand, the 1-, 2- and 3-year stretches
 (rates, years, the median for an even and an odd count, the losses before and after inflation), the Sharpe ratio, the
 correlations (+1, -1, 0.8 and the made-up stocks and bonds), every band's words at its edges; every sentence; the drawn
