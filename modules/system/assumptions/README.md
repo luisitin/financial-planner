@@ -29,6 +29,9 @@ The reference data behind Damodaran and Shiller is vendored (see `docs/RESOURCES
 - Real return = (1 + nominal) / (1 + inflation) - 1 (`core/math/finance.js` `realRate`).
 - Stale = never reviewed, or reviewed more than 365 days before `today`.
 - Warnings: stocks below bonds; stocks more than 8 points above inflation; retirement age at or past the plan end age.
+- The answer sentence (`assumptionsSentence`): inflation and the stock return as typed (`pctPlain`: one decimal at most,
+  no trailing zero), then the real return of stocks and of cash in words (`afterPricesWords`; bonds stay in the part, one figure fewer): "gain about x%" above zero, "lose about x%" below,
+  "just keep(s) pace with prices" within 0.05 points; then "n of the 10 numbers are your own" when any differ from the default.
 
 ## Edge cases
 Missing keys fall back to defaults (older plans). Reset keeps the review date. Percent fields are typed as whole numbers (7) and stored as fractions (0.07) by `ui.form`.
@@ -211,3 +214,16 @@ does not count in "Changed from defaults", is not part of the form's Save, and c
 
 ## Remove with Undo (usability batch ue, track e1, 2026-11-26)
 "Reset to defaults" writes at once (no pop-up); the green line keeps an Undo: "Your own assumptions are back, as before."
+
+## The answer first (usability review 2026-11-26: p13-assump-banner, -answer, -fold-label, -pct-hint, -help-links; tests `module.test.mjs` "usability review 2026-11-26 ...", `tests/uk-k1-assumptions.test.mjs`)
+- The hero's lede is the plan's own sentence: "The plan takes prices to rise 3% a year and stocks to grow 7%. After rising
+  prices, stocks gain about 3.9% a year and cash loses about 1%." (compute.js `assumptionsSentence`), with
+  "Ours are middle-of-the-road figures; change any you want to try." under it. The two tiles ("0 Changed from defaults",
+  "Stocks after inflation 3.9% / bonds 1.0%, cash -1.0%") and the line "Percentages are typed as plain numbers" are gone.
+- The review status stays a notice (round 17, F2), one plain sentence: "You have not looked the other numbers over yet." or
+  "You last looked these numbers over on <date>, more than a year ago." with an outlined "Open all the numbers" that opens the
+  part (it writes nothing); "Looked over on <date>." in green otherwise. The line under the part about what Save does is gone:
+  the button says it ("Save" shut, "Save and mark as reviewed" open) and the green line after says which happened.
+- A default reads as its box: "Default: 3%" (was "3.0%"), also in "Where these numbers come from". Boxes inside "All the
+  numbers" keep 16 px between one help line and the next label. "All the numbers", "Health costs rise" and "Where these
+  numbers come from" keep their pinned titles. No default, key or save changed.

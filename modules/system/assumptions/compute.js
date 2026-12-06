@@ -170,3 +170,27 @@ export function compute(plan, params = {}) {
     ...(healthGrowthOf(plan) > 0 ? { healthGrowth: healthGrowthOf(plan) } : {}),
   };
 }
+
+// ---- the page's answer in one sentence (usability review 2026-11-26, p13-assump-answer) ----------------------------------
+/** A share of a year as the boxes show it: 0.03 -> "3%", 0.0388 -> "3.9%" (one decimal at most, no trailing zero). */
+export const pctPlain = (x) => `${Number((Number(x) * 100).toFixed(1))}%`;
+/**
+ * What is left of a return after prices rise, in words, for a noun that is plural ("stocks gain about 3.9%") or not
+ * ("cash loses about 1%"); within 0.05% of nothing it "just keeps pace with prices". Never a minus sign.
+ */
+export function afterPricesWords(noun, rate, { plural = true } = {}) {
+  const r = Number(rate);
+  if (!Number.isFinite(r) || Math.abs(r) < 0.0005) return `${noun} just ${plural ? "keep" : "keeps"} pace with prices`;
+  return `${noun} ${r > 0 ? (plural ? "gain" : "gains") : (plural ? "lose" : "loses")} about ${pctPlain(Math.abs(r))}`;
+}
+/**
+ * assumptionsSentence(d) -> the sentence a person can repeat, from compute()'s result: what prices and stocks are taken to do
+ * each year, what is left after prices for stocks and for cash (bonds stay under "All the numbers": one figure fewer on the
+ * first view), and how many of the ten numbers are the person's own.
+ */
+export function assumptionsSentence(d) {
+  const v = (k) => d.rows.find((r) => r.key === k)?.value;
+  const own = d.changedCount ? ` ${d.changedCount} of the ${d.rows.length} numbers ${d.changedCount === 1 ? "is" : "are"} your own.` : "";
+  return `The plan takes prices to rise ${pctPlain(v("inflation"))} a year and stocks to grow ${pctPlain(v("returnStocks"))}. ` +
+    `After rising prices, ${afterPricesWords("stocks", d.realStocks)} a year and ${afterPricesWords("cash", d.realCash, { plural: false })}.${own}`;
+}

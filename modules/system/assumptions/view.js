@@ -2,7 +2,7 @@
 // first, the other eight one tap away), a plain line under each field, the sources in one fold at the end, a "reviewed" status
 // and a reset.
 // Layout and wording per docs/DESIGN_LOG.md 2026-09-15 (Assumptions round 17).
-import { compute, ASSUMPTIONS, RETURN_PRESETS, INFLATION_PRESETS, HOPEFUL_MAX, HOPEFUL_WORDS, FORECAST_LINE, FORECAST_SOURCE, saveAssumptions,
+import { compute, assumptionsSentence, pctPlain, ASSUMPTIONS, RETURN_PRESETS, INFLATION_PRESETS, HOPEFUL_MAX, HOPEFUL_WORDS, FORECAST_LINE, FORECAST_SOURCE, saveAssumptions,
   HEALTH_PRESETS, HEALTH_GROWTH_MAX, HEALTH_SOURCE, HEALTH_SOURCE_LINE, healthGrowthOf, healthPoints, healthSays, healthGapPoints, healthHighWords, saveHealthGrowth } from "./compute.js";
 // health costs that rise faster than prices (gap design #10): what the choice does to this plan, one sentence per case
 import { healthEffect, healthEffectWords } from "./health.js";
@@ -34,7 +34,8 @@ const shown = new WeakSet();
 export function render(root, ctx) {
   const { ui, fmt, store, plan } = ctx;
   const d = compute(plan, { today: fmt.today() });
-  const defText = (x) => x.kind === "percent" ? fmt.pct(x.def, 1) : String(x.def);
+  // a default reads as its box does: "Default: 3%", not "3.0%" (usability review 2026-11-26, p13-assump-pct-hint)
+  const defText = (x) => x.kind === "percent" ? pctPlain(x.def) : String(x.def);
   // a link that names one number (?show=returnStocks, from "What this rests on" and other pages): that number alone, with its
   // own Save right under it, and the other nine one quiet tap away (review 2026-11-12, P4: a tapped chip looked applied, Save
   // was a screen and a half down, and Back lost it without a word; simple first, detail on request: owner, 2026-11-12)
@@ -44,12 +45,14 @@ export function render(root, ctx) {
   // 2,468 px tall; owner, 2026-11-13: "it should stay simple by default")
   const shownKeys = focusKey ? [focusKey] : ["inflation", "returnStocks"];
   let moreFold = null;
+  let sayNow = null;   // the Save button's words, said again when the notice's tap opens the part
 
   root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, "Assumptions"),
-    // the lede in plain words (spec 13.1, C10): what the page is about, the other eight numbers are under "All the numbers"
-    ui.h("p", { class: "lede" }, "What the plan assumes about prices and markets. The defaults are middle-of-the-road; change any that your advisor set differently."),
-    ui.h("p", { class: "muted small" }, "Percentages are typed as plain numbers: 7 means 7% a year."),
+    // the answer first, one sentence a person can repeat, from the plan's own numbers (usability review 2026-11-26,
+    // p13-assump-answer: it was two tiles, one of them a zero, and "cash -1.0%"); the "%" on each box says how to type them
+    ui.h("p", { class: "lede" }, assumptionsSentence(d)),
+    ui.h("p", { class: "muted small" }, "Ours are middle-of-the-road figures; change any you want to try."),
   ));
 
   // Review status as a notice, not a tile; right after a save its own notice says it (the shell repeats the first new green
@@ -57,9 +60,12 @@ export function render(root, ctx) {
   const justSaved = !!pending;
   // the part a save was made in stays open on the draw after it (docs/OPTIONAL.md R17)
   const savedPart = pending?.part ?? null;
-  if (!d.reviewedAt) root.append(ui.notice("warn", "You have not looked the other numbers over yet. They are under \"All the numbers\"; saving with that open marks them as reviewed."));
-  else if (d.stale) root.append(ui.notice("warn", `Reviewed on ${fmt.date(d.reviewedAt)}, more than a year ago. Open "All the numbers", look them over and save to mark them reviewed again.`));
-  else if (!justSaved) root.append(ui.notice("ok", `Reviewed on ${fmt.date(d.reviewedAt)}.`));
+  // one plain sentence and, when they are due a look, the tap that opens them (usability review 2026-11-26, p13-assump-banner:
+  // it explained how saving works); the tap only opens the part, it writes nothing
+  const openRest = { label: "Open all the numbers", run: () => { if (!moreFold) return; moreFold.open = true; sayNow?.(); moreFold.scrollIntoView?.({ block: "start", behavior: "smooth" }); } };
+  if (!d.reviewedAt) root.append(ui.notice("warn", "You have not looked the other numbers over yet.", { action: openRest }));
+  else if (d.stale) root.append(ui.notice("warn", `You last looked these numbers over on ${fmt.date(d.reviewedAt)}, more than a year ago.`, { action: openRest }));
+  else if (!justSaved) root.append(ui.notice("ok", `Looked over on ${fmt.date(d.reviewedAt)}.`));
   const out = ui.h("div");
   const money = (n) => fmt.money(n, plan.meta.currency);
   if (pending) {
@@ -76,10 +82,6 @@ export function render(root, ctx) {
   }
   root.append(out);
 
-  root.append(ui.card(null, ui.row(
-    ui.stat("Changed from defaults", String(d.changedCount), d.changedCount ? "fields with your own number" : "all defaults"),
-    ui.stat("Stocks after inflation", fmt.pct(d.realStocks, 1), `bonds ${fmt.pct(d.realBonds, 1)}, cash ${fmt.pct(d.realCash, 1)}`),
-  )));
   // (the hopeful-return line is said under the stock box itself, where the figure is typed)
   for (const w of d.warnings) if (!w.includes(HOPEFUL_WORDS)) root.append(ui.notice("warn", w));
 
@@ -127,10 +129,7 @@ export function render(root, ctx) {
   };
   const stockBox = presets("returnStocks", RETURN_PRESETS, "Careful, middle or hopeful", ui.h("small", { class: "help as-forecast" }, FORECAST_LINE));
   presets("inflation", INFLATION_PRESETS, "A lower or higher figure");
-  // the line under the form says what Save does: keep the numbers in view (and any changed under the fold), or, with the fold
-  // open, mark them all as reviewed (round 17)
-  const saveLine = ui.h("p", { class: "muted small", style: { marginTop: "12px" } });
-  const these = shownKeys.length === 1 ? "this number" : "these two numbers";
+  // (no line under the form: the button says what it will do and the green line says what it did; usability review 2026-11-26)
   {
     const labelOf = (key) => form.querySelector(`[name="${key}"]`)?.closest("label");
     const firsts = ASSUMPTIONS.filter((x) => shownKeys.includes(x.key)).map((x) => labelOf(x.key)).filter(Boolean);
@@ -160,11 +159,9 @@ export function render(root, ctx) {
         status.textContent = `${rest.length} more${typed ? `, ${typed} to save` : changedRest ? `, ${changedRest} changed` : ""}`;
         // opening the fold changes nothing but what Save will say it does
         if (save) save.textContent = moreFold.open ? "Save and mark as reviewed" : "Save";
-        saveLine.textContent = moreFold.open ? "Saving marks the setup step on the dashboard as done and dates it, so a year from now the plan can remind you to look again."
-          : typed ? `Save keeps ${these} and what you changed under "All the numbers".`
-          : `Save keeps ${these}. To look the rest over and mark them all as reviewed, open "All the numbers" first.`;
       };
       say();
+      sayNow = say;
       moreFold.addEventListener?.("toggle", say);
       form.addEventListener?.("input", say);
       form.addEventListener?.("change", say);
@@ -181,10 +178,9 @@ export function render(root, ctx) {
     stockBox.closest("label")?.after(amber);
   }
   root.append(ui.card("The numbers", form,
-    saveLine,
     ui.h("div", { style: { marginTop: "12px" } }, ui.button("Reset to defaults", () => { const next = { text: "Every assumption is back to its default.", review: true, before: d.changedCount || d.healthGrowth ? answerNow() : null }; pending = next; next.undo = ui.undoable(store, (p) => { const keep = p.assumptions?.reviewedAt; p.assumptions = Object.fromEntries(ASSUMPTIONS.map((x) => [x.key, x.def])); if (keep) p.assumptions.reviewedAt = keep; }); if (!next.undo) pending = { text: "Every assumption was already at its default." }; }, { class: "secondary" })),
   ));
-  root.append(ui.h("style", {}, ".as-chips { margin: 6px 0 8px; } .as-forecast { display: block; margin: 0 0 8px; } .as-more { margin-top: 12px; }"));
+  root.append(ui.h("style", {}, ".as-chips { margin: 6px 0 8px; } .as-forecast { display: block; margin: 0 0 8px; } .as-more { margin-top: 12px; } .as-more label.field + label.field { margin-top: 16px; }"));
 
   // health costs that rise faster than prices (gap design #10, 2026-11-13): one quiet row, "with prices" unless chosen. A chip
   // saves at once (one choice, no other box), the green line names the retirement answer, and the row stays open after it

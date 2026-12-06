@@ -138,13 +138,14 @@ test("P4: ?show=returnStocks opens the stock figure alone with its chips, the fo
   const psave = pf.querySelectorAll("button").find((b) => /^Save/.test(b.textContent));
   assert.equal(psave.textContent, "Save");
   assert.equal(pf.querySelectorAll("button").filter((b) => /^Save/.test(b.textContent)).length, 1, "one Save");
-  assert.match(plain.text(), /Save keeps these two numbers\. To look the rest over and mark them all as reviewed, open "All the numbers" first\./);
+  // the note under the part is gone (usability review 2026-11-26, p13-assump-fold-label): the button says what it will do
+  assert.doesNotMatch(plain.text(), /Save keeps/);
   pf.reset = () => {};
   pf.dispatch("submit");
   assert.equal(plain.saved[0].assumptions.reviewedAt ?? null, null, "folded: saved, not marked as reviewed");
   pfold.open = true; pfold.dispatch("toggle");
   assert.equal(psave.textContent, "Save and mark as reviewed");
-  assert.match(plain.text(), /Saving marks the setup step on the dashboard as done and dates it/);
+  assert.doesNotMatch(plain.text(), /Saving marks the setup step/);   // the line under the part is gone (review 2026-11-26)
   pf.dispatch("submit");
   assert.equal(plain.saved[1].assumptions.reviewedAt, "2026-11-11");
 });
@@ -162,7 +163,7 @@ test("F3 (review 2026-11-13): a figure changed under the closed \"All the number
   form.querySelector('[name="inflation"]').value = "4";
   form.dispatch("input");
   assert.match(fold.textContent, /^All the numbers 9 more, 1 to save›/);
-  assert.match(r.text(), /Save keeps this number and what you changed under "All the numbers"\./);
+  assert.doesNotMatch(r.text(), /Save keeps/);   // the line under the part is gone (review 2026-11-26); the part's own line says "1 to save"
   // opening and closing changes nothing in the plan
   fold.open = true; fold.dispatch("toggle"); fold.open = false; fold.dispatch("toggle");
   assert.equal(r.saved.length, 0);
@@ -192,7 +193,7 @@ test("C10 plain words: 'How bumpy stocks are, in a typical year'; the lede says 
   assert.equal(p.assumptions.stdevStocks, 0.18);
   const { pageText } = await import("../../../qa/fixtures/fake-dom.mjs");
   const t = await pageText(new URL("./view.js", import.meta.url), emptyPlan(), TODAY);
-  assert.match(t, /What the plan assumes about prices and markets\./);
+  assert.match(t, /The plan takes prices to rise 3% a year and stocks to grow 7%\./);   // the lede is now the answer itself (review 2026-11-26, p13-assump-answer)
   assert.doesNotMatch(t, /Ten numbers drive every projection|How much stocks swing|How much bonds swing/);
   const fs = await import("node:fs");
   const view = fs.readFileSync(new URL("./view.js", import.meta.url), "utf8");
@@ -416,4 +417,22 @@ test("S11: after a save only the saved part changes: a chip opens 'Health costs 
   assert.equal(f.saved.at(-1).assumptions.returnStocks, 0.06);
   assert.equal(f.saved.at(-1).assumptions.healthGrowth, 0.02, "the form's Save leaves the choice alone");
   assert.deepEqual(openOf(await renderPage(view, f.saved.at(-1), T)), { all: false, health: false, sources: false });
+});
+
+test("usability review 2026-11-26 (p13-assump-*): the answer in one sentence, no zero tile, the review notice with its tap, which opens the part and writes nothing", async () => {
+  const { renderPage } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const view = new URL("./view.js", import.meta.url).href;
+  const r = await renderPage(view, emptyPlan(), "2026-11-26", { route: { rest: [], query: {} } });
+  assert.match(r.text(), /The plan takes prices to rise 3% a year and stocks to grow 7%\. After rising prices, stocks gain about 3\.9% a year and cash loses about 1%\./);
+  assert.doesNotMatch(r.text(), /Changed from defaults|-1\.0%|Percentages are typed|Save keeps/);
+  assert.equal(r.root.querySelectorAll(".stat").length, 0, "no tiles");
+  assert.match(r.text(), /Default: 3%\./);
+  const fold = r.root.querySelectorAll("details").find((x) => /as-more/.test(x.className));
+  assert.equal(fold.open, false);
+  const tap = r.root.querySelectorAll("button").find((b) => b.textContent === "Open all the numbers");
+  assert.ok(tap, "the notice's tap");
+  tap.click();
+  assert.equal(fold.open, true, "the tap opens the part");
+  assert.equal(r.saved.length, 0, "opening writes nothing");
+  assert.equal(r.root.querySelector("form").querySelectorAll("button").find((b) => /^Save/.test(b.textContent)).textContent, "Save and mark as reviewed");
 });
