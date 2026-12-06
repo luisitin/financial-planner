@@ -36,3 +36,15 @@ Review 2026-11-06 (round 7): "Gifts already count" says "you have $X left", "you
 ## Stress test 2026-11-11 (touch and input)
 
 - With nothing owned on file (no accounts and no estate), the page opens on a short intro and one filled "Add what you own" (Net worth) instead of "$0 Your estate today" and a verdict; "People" in the state line is a link (x-4).
+
+## The answer first (usability review 2026-11-26, p10-04, p10-14, p10-15, p10-16; tests `tests/uk-k2-answer-first.test.mjs`, `module.test.mjs` "S11", "answerOf")
+The page opened with a legal paragraph, the tiles "Your estate today" and "Room under the exemption $29,712,900", and its answer
+in small grey text. Now a hero gives the verdict from `answerOf(d, { owned })` (compute.js: `clear` with more than half of the
+exemption unused, `close` with half or less, `owes` when the federal tax at today's values is above zero, `empty` with nothing
+owned on file): "Federal estate tax is very unlikely to touch your estate", "Under the federal estate tax limit, but close" or
+"Your estate could owe federal estate tax"; two tiles a person can use, "Your estate today" and "Tax starts at $30,000,000 for a
+couple who keep both exemptions" ($15,000,000 for one person), or "Tax owed today" when there is tax; one sentence; one filled
+button, "Check my beneficiaries ›" (or "Gifts while you are alive ›" when there is tax). The tiles stack on a phone so
+"$30,000,000" never wraps at a comma. The couple's two deaths and the end of the plan are shut parts (items); the law and the
+working ("How the tax is worked out", a hand-written fold) are "How this is worked out". The state card stays in sight. No
+figure changed; `answerOf` is an addition.

@@ -141,3 +141,23 @@ export function compute(plan, params = {}) {
   const unknown = retirementUnknown(plan, { today });
   return { ready: true, missing: [], primary: I.people[0]?.name ?? "", settings: s0, care: { key: s0.care, label: CARE[s0.care].label, short: CARE[s0.care].short, yearly: CARE[s0.care].yearly * s0.costFactor }, base, people, ...(unknown ? { unknown } : {}) };
 }
+
+/**
+ * answerOf(d) -> the page's answer, read from compute()'s output and nothing else (usability review 2026-11-26, p10-04):
+ *   { state, people: [{ id, name, pays, byPolicy }] }
+ *   state: "missing" (not ready: the basics first) | "unknown" (nothing saved for retirement: we can't say yet) |
+ *          "short-anyway" (the plan runs short even without care) | "pays" (every adult's care is paid and the plan still
+ *          lasts) | "short" (someone's care would make the money run out)
+ *   pays: the plan lasts with this adult's care in it: with the policy on file when there is one (withPolicy), else on
+ *         savings alone (self). byPolicy: it lasts only because of the policy.
+ */
+export function answerOf(d) {
+  if (!d || !d.ready) return { state: "missing", people: [] };
+  if (d.unknown) return { state: "unknown", people: [] };
+  if (!d.base?.success) return { state: "short-anyway", people: [] };
+  const people = (d.people ?? []).map((p) => {
+    const pays = p.withPolicy ? !!p.withPolicy.success : !!p.self?.success;
+    return { id: p.id, name: p.name, pays, byPolicy: pays && !!p.withPolicy && !p.self?.success };
+  });
+  return { state: people.every((p) => p.pays) ? "pays" : "short", people };
+}

@@ -68,3 +68,35 @@ test("care the plan cannot pay for: the money runs out, and the lump sum today t
   assert.ok(ana.maxYears < 12);
   assert.ok(ana.shortToday > 0 && ana.shortToday % 1000 === 0);
 });
+
+// ---------------------------------------------------------------- the answer first (usability review 2026-11-26, p10-04)
+test("S11: opening every part writes nothing; after a save only the saved part changes (the green line, every part as it was)", async () => {
+  const L = await import("../../../qa/first-view-lib.mjs");
+  const app = await L.loadApp();
+  const states = (r) => r.all().filter((e) => e.tagName === "DETAILS").map((e) => [e.dataset.part, e.hasAttribute("open")]);
+  app.plans.s11ltc = app.migrate(familyPlan(L.TODAY));
+  const a = await L.draw("insurance/ltc", "s11ltc");
+  const before = states(a.root);
+  assert.deepEqual(before.map((x) => x[0]), ["care-p-ana", "care-p-bo", "costs", "care"], "each adult, what care costs, the care to plan for");
+  assert.ok(before.every((x) => !x[1]), "all shut on the first view");
+  const form = a.root.all().find((e) => e.tagName === "FORM" && e.closest("details")?.dataset?.part === "care");
+  for (const d of a.root.all().filter((e) => e.tagName === "DETAILS")) { d.setAttribute("open", ""); d.dispatch?.("toggle"); }
+  assert.equal(a.calls.update, 0, "opening a part writes nothing");
+  form.dispatch("submit");
+  assert.equal(a.calls.update, 1);
+  app.plans.s11ltc = JSON.parse(a.calls.saved[0]);
+  const b = await L.draw("insurance/ltc", "s11ltc");
+  assert.match(b.root.textContent, /Care settings saved\./, "the green line");
+  assert.deepEqual(states(b.root), before, "no other part opened or shut");
+});
+
+test("answerOf: the headline's verdict from compute's own output, with a policy on file counted", async () => {
+  const { answerOf } = await import("./compute.js");
+  assert.equal(answerOf(compute(familyPlan(TODAY), { today: TODAY })).state, "pays");
+  assert.equal(answerOf(compute(emptyPlan(), { today: TODAY })).state, "missing");
+  const long = familyPlan(TODAY); long.insurance = { policies: [], ltc: { years: 8 } };
+  assert.deepEqual(answerOf(compute(long, { today: TODAY })).people.map((p) => p.pays), [false, false]);
+  const pol = familyPlan(TODAY); pol.insurance = { policies: [BO_POLICY], ltc: { years: 6 } };
+  const d = compute(pol, { today: TODAY }), a = answerOf(d);
+  assert.equal(a.people[1].pays, d.people[1].withPolicy.success, "Bo's answer is the plan with his policy in it");
+});

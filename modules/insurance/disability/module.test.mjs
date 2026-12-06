@@ -119,3 +119,30 @@ test("with no date given, compute never reads the clock: every line at 75%, as P
   const dated = compute(p, { today: TODAY }).earners.find((e) => e.id === "p-ana");
   assert.ok(dated.takeHomeMonthly < dated.grossMonthly * TAKE_HOME - 50, String(dated.takeHomeMonthly));
 });
+
+// ---------------------------------------------------------------- the answer first (usability review 2026-11-26, p10-04)
+test("S11: opening every part writes nothing; after a save of a policy's terms only that part changes (the green line)", async () => {
+  const L = await import("../../../qa/first-view-lib.mjs");
+  const app = await L.loadApp();
+  const states = (r) => r.all().filter((e) => e.tagName === "DETAILS").map((e) => [e.dataset.part, e.hasAttribute("open")]);
+  app.plans.s11di = app.migrate(withPolicies([LTD]));
+  const a = await L.draw("insurance/disability", "s11di");
+  const before = states(a.root);
+  assert.deepEqual(before.map((x) => x[0]), ["earner-p-ana", "earner-p-bo", "how"]);
+  for (const d of a.root.all().filter((e) => e.tagName === "DETAILS")) { d.setAttribute("open", ""); d.dispatch?.("toggle"); }
+  assert.equal(a.calls.update, 0, "opening a part writes nothing");
+  a.root.all().find((e) => e.tagName === "FORM").dispatch("submit");
+  assert.equal(a.calls.update, 1);
+  app.plans.s11di = JSON.parse(a.calls.saved[0]);
+  const b = await L.draw("insurance/disability", "s11di");
+  assert.match(b.root.textContent, /Ana's LTD saved\./, "the green line");
+  assert.deepEqual(states(b.root), before, "no part opened or shut");
+});
+
+test("answerOf: none, part and covered from each earner's share and policies", async () => {
+  const { answerOf } = await import("./compute.js");
+  assert.deepEqual(answerOf(compute(familyPlan(TODAY), { today: TODAY })).earners.map((e) => e.level), ["none", "none"]);
+  assert.deepEqual(answerOf(compute(withPolicies([LTD]), { today: TODAY })).earners.map((e) => e.level), ["covered", "none"]);
+  assert.deepEqual(answerOf(compute(withPolicies([{ ...LTD, benefit: 3000 }]), { today: TODAY })).earners.map((e) => e.level), ["part", "none"]);
+  assert.equal(answerOf(compute(emptyPlan(), { today: TODAY })).state, "nobody");
+});

@@ -63,3 +63,16 @@ Fix round (critics F4, F5; tests `module.test.mjs` "with no date given, compute 
   their pay and is not counted anywhere here, so nothing is taken off twice.
 - The Stress tests' job loss asks the same helper, so the take-home it says missing is six months of this one; Life insurance needs
   keeps 75% of pay as its planning share for a whole working life and a survivor's pay, and says so on screen (its README says why).
+
+## The answer first (usability review 2026-11-26, p10-04, p10-15, p10-16; tests `tests/uk-k2-answer-first.test.mjs`, `module.test.mjs` "S11", "answerOf")
+The page opened with a loose grey line of odds and a card per earner, with no combined answer and no filled button. Now a hero
+gives the household's verdict from `answerOf(d)` (compute.js: each earner `none` with no policy, `part` under `TARGET_SHARE`,
+`covered` at or above it, the page's half-point tolerance): one earner "If Riley could not work, nothing would replace the pay"
+with "Most planners aim for insurance that pays 60% of pay: about $1,950 of the $3,250 a month Riley earns before tax.", or
+"Ana's disability insurance covers 36% of pay" with what it pays and the extra to reach 60%; two or more earners one line
+each ("If Ana could not work: no insurance on file; 60% of pay is about $5,070 a month.") under "If either of you could not
+work, nothing would replace the pay", "Ana and Bo need more disability insurance" or "Each of you has the disability insurance
+most planners aim for". One filled button: "Add a disability policy" while anyone is short, else "Your policies". The warnings
+stay in sight under the hero. Each earner's checks and policy terms (a heading and a form, no longer a hand-written fold) are a
+shut part "If Ana could not work" (status "no insurance" or "covers 36%"); the odds, the 60% aim and the must-pay bills are
+"How this is worked out". No figure changed; `answerOf` is an addition.

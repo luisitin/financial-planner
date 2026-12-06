@@ -78,3 +78,33 @@ test("gift tax already payable comes off (IRC 2001(b)(2)); a couple shows the co
   // with portability both orders give 40% x (T + 3,000,000 - 30,000,000 + ...) the same way; the page used to add Bo's gifts and carry Bo's smaller unused part
   near(d.pair.secondDeath.tax, Math.max(0, 0.4 * (T + 3000000 - 30000000)));
 });
+
+// ---------------------------------------------------------------- the answer first (usability review 2026-11-26, p10-04, p10-14)
+test("S11: opening every part writes nothing; after a save of the state's figures only that card changes (the green line)", async () => {
+  const L = await import("../../../qa/first-view-lib.mjs");
+  const app = await L.loadApp();
+  const states = (r) => r.all().filter((e) => e.tagName === "DETAILS").map((e) => [e.dataset.part, e.hasAttribute("open")]);
+  const p = familyPlan(L.TODAY); p.household.state = "WA";
+  app.plans.s11et = app.migrate(p);
+  const a = await L.draw("estate/estate-tax", "s11et");
+  const before = states(a.root);
+  assert.deepEqual(before.map((x) => x[0]), ["two-deaths", "plan-end", "how"]);
+  for (const d of a.root.all().filter((e) => e.tagName === "DETAILS")) { d.setAttribute("open", ""); d.dispatch?.("toggle"); }
+  assert.equal(a.calls.update, 0, "opening a part writes nothing");
+  a.root.all().find((e) => e.tagName === "FORM").dispatch("submit");
+  assert.equal(a.calls.update, 1);
+  app.plans.s11et = JSON.parse(a.calls.saved[0]);
+  const b = await L.draw("estate/estate-tax", "s11et");
+  assert.match(b.root.textContent, /Saved\./, "the green line");
+  assert.deepEqual(states(b.root), before, "no part opened or shut");
+});
+
+test("answerOf: clear, close, owes and empty from compute's own output; the exemption a person can use", async () => {
+  const { answerOf } = await import("./compute.js");
+  const d = compute(familyPlan(TODAY), { today: TODAY });
+  assert.deepEqual(answerOf(d), { state: "clear", estate: d.estateToday, exemption: d.exclusion * 2, tax: 0 });
+  const big = familyPlan(TODAY); big.accounts.push({ id: "big", name: "Brokerage", type: "brokerage", balance: 40000000, ownerId: "p-ana" });
+  const o = compute(big, { today: TODAY }), ao = answerOf(o);
+  assert.equal(ao.state, "owes"); assert.equal(ao.tax, o.pair.secondDeath.tax);
+  assert.equal(answerOf(compute(emptyPlan(), { today: TODAY }), { owned: false }).state, "empty");
+});

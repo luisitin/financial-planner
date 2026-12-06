@@ -95,3 +95,16 @@ export function compute(plan, params = {}) {
   }
   return { earners, essentialMonthly, cashMonths, count: earners.length, warnings };
 }
+
+/**
+ * answerOf(d) -> the page's answer, read from compute()'s output and nothing else (usability review 2026-11-26, p10-04):
+ *   { state, earners: [{ id, name, level }] }
+ *   level: "none" (no disability insurance on file) | "part" (some, under TARGET_SHARE of pay) | "covered" (at or above it,
+ *          the page's own half-point tolerance)
+ *   state: "nobody" (no one earns) | "covered" (every earner covered) | "short" (anyone not)
+ */
+export function answerOf(d) {
+  const earners = (d?.earners ?? []).map((e) => ({ id: e.id, name: e.name, level: e.share >= TARGET_SHARE - 0.005 ? "covered" : (e.policies ?? []).length ? "part" : "none" }));
+  if (!earners.length) return { state: "nobody", earners };
+  return { state: earners.every((e) => e.level === "covered") ? "covered" : "short", earners };
+}

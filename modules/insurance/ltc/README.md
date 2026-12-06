@@ -56,3 +56,25 @@ when that holds. Each person's card then keeps what care would cost and the chan
 the verdict, the projection's sentence with this page's question ("whether your savings could pay for care", `UNKNOWN_WHAT`);
 the first card has the one filled link, "Add what you own ›". For every other plan the result is the same as before (absent
 field; the invariance test compares it with ce79d70 over the invented households).
+
+## The answer first (usability review 2026-11-26, p10-04, p10-15, p10-16; tests `tests/uk-k2-answer-first.test.mjs`, `module.test.mjs` "S11", "answerOf")
+The page opened with "Care in later life", the odds and the cost table; the verdict sat about 1,700 px down. Now, as Life
+insurance needs does, it opens with the household's verdict from `answerOf(d)` (compute.js, read from compute's own output;
+`pays` is the plan with the adult's policy in it when there is one, `withPolicy`, else on savings alone, `self`):
+- every adult's care paid: "Your plan could pay for 3 years of care for either of you" (one adult: without "for either of
+  you"), one line each with what the care would cost (`costTotal`) and the years the savings could carry (`maxYears`, to the
+  half year; "15 years or more" at `MAX_YEARS`), or what a policy on file pays (`policy.paysTotal`); filled "Change the care to
+  plan for" opens "Set my own numbers" in place (opening it writes nothing);
+- someone's care would make the money run out: "Care for Ana would make the money run out" / "Care for either of you ..." /
+  one adult "12 years of care would make the money run out", each line with the cost and `shortToday` (or, with a policy, the
+  age the money runs out even so); filled "Add a care policy you have" (Policies), or "Will the money last?" when everyone
+  short already has one;
+- the plan runs short without care: "Your plan runs short even without care", the age from `base.failAge`, filled "Will the
+  money last?"; nothing saved for retirement: the question "Could your savings pay for care?" with the projection's own
+  sentence and "Add what you own ›"; too little in the plan: the question, the list of what to add, "Will the money last?";
+- while the answer is worked out (`computeRemote`) and when it could not be: the question, with "Running your plan with years
+  of care in it..." or the error, never a verdict.
+Below the answer, shut parts of core/ui/more.js: "If Ana needed care" for each adult (the two tiles, the verdict sentence, a
+policy on file and its terms as a heading and a form, no fold inside a fold), "What care costs" (the odds, the cost table and
+the sources) and "Set my own numbers" (the care to plan for, which was the hand-written "The care to plan for"). No figure
+changed: compute's output is the same; `answerOf` is an addition.

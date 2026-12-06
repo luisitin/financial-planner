@@ -102,3 +102,20 @@ export function compute(plan, params = {}) {
   if (couple && headroom < exclusion) warnings.push("When the first spouse dies, file an estate tax return (Form 706) even though no tax is due: it is how the unused exemption carries over to the survivor (portability). Without it, the survivor has only their own.");
   return { year, exclusion, couple, people: byPerson, estateToday, lifeCover, charity, single, pair, end, headroom, state, warnings };
 }
+
+/**
+ * answerOf(d, { owned }) -> the page's answer, read from compute()'s output and nothing else (usability review 2026-11-26,
+ * p10-04, p10-14): { state, estate, exemption, tax }
+ *   owned: whether anything owned is on file (the plan has an account, or the estate is above zero)
+ *   state: "empty" (nothing owned on file: what to do first, no verdict) | "owes" (federal estate tax at today's values) |
+ *          "close" (under the exemption, with half of it or less still unused) | "clear" (far under it)
+ *   estate: the estate today, never below zero; exemption: the federal one for this household (a couple who keep both
+ *   exemptions: twice the exclusion); tax: the federal estate tax at today's values (the couple's second death)
+ */
+export function answerOf(d, { owned = true } = {}) {
+  const exemption = d.couple ? d.exclusion * 2 : d.exclusion;
+  const tax = d.couple ? d.pair?.secondDeath?.tax ?? 0 : d.single?.tax ?? 0;
+  const estate = Math.max(0, d.estateToday ?? 0);
+  const state = !owned && !(d.estateToday > 0) ? "empty" : tax > 0 ? "owes" : d.headroom > exemption * 0.5 ? "clear" : "close";
+  return { state, estate, exemption, tax };
+}

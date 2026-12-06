@@ -167,7 +167,8 @@ test("Stress tests: nothing saved -> the page's own we-can't-say-yet sentence, n
 
 test("Long-term care: nothing saved -> the care costs stay, the verdict is the page's own we-can't-say-yet sentence, no 'runs short'; the family's verdict unchanged", async () => {
   const { UNKNOWN_WHAT } = await import("../modules/insurance/ltc/view.js");
-  await saysUnknown("insurance/ltc", UNKNOWN_WHAT, { title: "Care in later life" });
+  // (uk/k2, p10-04: the headline is the question until there is an answer; "Care in later life" was the old title)
+  await saysUnknown("insurance/ltc", UNKNOWN_WHAT, { title: "Could your savings pay for care?" });
   const r = await drawn("insurance/ltc", rd());
   assert.match(r.text, /Care would cost/);
   const f = await drawn("insurance/ltc", fam());
