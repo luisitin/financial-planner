@@ -78,3 +78,15 @@ outlined, after the cards); "Change ages on People ›" stays at the bottom. The
 person is listed. compute()'s `suggestion` string is no longer drawn.
 Tests: tests/uf-f3-sentences.test.mjs (the age, year and chance against compute for every invented household; the button
 in the first card, filled, and the gap's words against compute).
+
+## The couple's answer first (usability batch um, m6, 2026-12-06)
+p7-longevity-jargon-length: a card per person (two tiles, five bars, "Sex: not said", "Health") stood before "At least one of
+Pat and Lee", the figure the plan uses. Now a couple reads the hero (answer, plan end, the filled "Plan to 2064 instead of
+2062", kept as design log uf-f3 item 3 set it), then "At least one of you", then "Each of you": one shut part per adult
+(core/ui/more.js, kind "item", title "Pat, 61", status "1 in 10 reach 95"; opening writes nothing). One adult sees their card
+at once. The tile is "Average lifespan / half live longer than this"; sex ("not given", female, male) and health sit under one
+quiet line on why they matter. A choice saves at once and the green line, in that person's card or part (which stays open),
+names the page's answer worked from the plan as saved: `savedWords(before, after, id, what, label)` ("Saved: Lee's health is
+better than most. The page now suggests planning to 2065 (it said 2064)."). When the hero has no button, "Change ages on
+People ›" is the filled one. Exports added: `savedWords`, `SEX_CHOICES`, `HEALTH_CHOICES` (tests/um-m6-answer-first.test.mjs,
+module.test.mjs "um-m6"). compute.js is unchanged.

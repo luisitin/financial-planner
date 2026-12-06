@@ -117,3 +117,16 @@ The box in "Premium and rules" asks for the premium of the adults the plan has t
 is solved for. `benchmarkLabel(adults)`: "Benchmark premium for you today, a month" for one adult, "for the two of you" for
 two (as before), "for the adults" for more; its help says "your ZIP and age" for one. Before, a household of one was asked
 "for the two of you" (person critic P1). Test: "the benchmark box is asked for the adults the plan has ...".
+
+## The household's answer first (usability batch um, m6, 2026-12-06)
+p7-healthcare-intro, p7-hero-longtext: the hero opened with three sentences on the marketplace and the cliff, and only below
+said "In your plan no one needs marketplace coverage". Now the hero's first sentence is this household's answer:
+- marketplace years: `coverWords(d, money)`, from compute's years alone: who needs cover, for how many years and which, and
+  about what a year costs (d.total / years priced) after the credit ("Pat needs health insurance for 4 years before Medicare
+  (2027 to 2030), and Lee for 6 (2027 to 2032): about $9,800 a year after the tax credit."); then the filled "Which accounts
+  to draw from ›" when a year is over the cliff, else "Medicare at 65 ›"; then one sentence on the marketplace (`MARKET`) and
+  the cliff sentence, word for word as before;
+- no one needs it: the fifth pass's sentence, then the filled "Compare what-ifs" (someone under 65) or "Medicare at 65 ›";
+  the marketplace sentence and the cliff open "Premium and rules" instead;
+- the plan cannot answer yet: `LEAD` and the retirement pages' shared needs block (modules/retirement/needs.js), the cliff after.
+The separate-returns notice and the work-plan notice follow the hero. compute.js is unchanged.

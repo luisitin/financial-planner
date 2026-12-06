@@ -55,3 +55,36 @@ test("apply: the Plan to ages that make the plan run to the suggested year", asy
   assert.equal(buildInputs(late, { today }).inputs.endYear, d3.apply.year);
   assert.equal(compute(late, { today }).apply, null);
 });
+
+// ---- usability batch um, m6 (p7-longevity-jargon-length): a couple reads "At least one of you" first, each of them in a shut
+// part; a choice saves with a green line naming the page's answer as it now stands, beside the choice, in the part it opened
+const T6 = "2026-11-30";
+const view6 = new URL("./view.js", import.meta.url).href;
+const couple6 = async () => { const P = await import("../../../qa/fixtures/setup-personas.mjs"); return P.finishSetup("patLee", P.patLee(T6), T6); };
+
+test("um-m6: opening a person's part writes nothing to the plan", async () => {
+  const { renderPage } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const r = await renderPage(view6, await couple6(), T6);
+  const parts = r.root.all().filter((e) => e.tagName === "DETAILS" && e.dataset.part?.startsWith("person-"));
+  assert.equal(parts.length, 2);
+  for (const d of parts) { assert.equal(d.open, false); d.open = true; d.dispatch("toggle"); d.querySelector("summary").dispatch("click", { isTrusted: true }); }
+  await new Promise((res) => setTimeout(res, 5));
+  assert.equal(r.saved.length, 0);
+});
+
+test("um-m6 S11: after a health choice only that person's part changes: it stays open with the green line; the other stays shut", async () => {
+  const { renderPage, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const plan = await couple6();
+  const r = await renderPage(view6, plan, T6);
+  const part = (root, i) => root.all().filter((e) => e.tagName === "DETAILS" && e.dataset.part?.startsWith("person-"))[i];
+  const sel = part(r.root, 1).all().find((e) => e.tagName === "SELECT" && e.getAttribute("aria-label") === "Health");
+  sel.value = "better"; sel.dispatch("change");
+  assert.equal(r.saved.length, 1);
+  const again = await renderPage(view6, r.saved[0], T6);
+  const [a, b] = [part(again.root, 0), part(again.root, 1)];
+  assert.equal(a.open, false, "the other person's part stays shut");
+  assert.equal(b.open, true, "the part that holds the choice is open");
+  assert.match(textOf(b), /^Lee, \d+ 1 in 10 reach \d+ › Saved: Lee's health is better than most\. The page (now suggests planning to \d{4} \(it said \d{4}\)|still suggests planning to \d{4})\./);
+  assert.equal(textOf(part(again.root, 0)), textOf(part(r.root, 0)), "the other part reads as before");
+  assert.equal(again.root.all().filter((e) => /\bnotice\b/.test(e.className || "")).length, 1, "one green line");
+});
