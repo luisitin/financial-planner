@@ -470,14 +470,15 @@ exported for the tests; a module test reads each case):
 | start | nothing earned on file | "Federal tax for 2026" | "Add what you earn first ..." with the pay box and "Show my tax" (stress test A8) |
 | owe | at least $500 to pay in April | "You would owe about $5,253 in April" | the year's tax and what the paychecks take out by December |
 | back | at least $500 back | "You would get about $3,470 back in April" | the same; with credits over the tax, "No federal tax for 2026: about $3,400 of credits come back." first |
-| right | within $500 of the tax | "You would owe about $320 in April", "... back in April" or "Nothing to pay or get back in April" | the same, then "That is about right: within a few hundred dollars of the tax." |
+| ask | nothing withheld or paid typed and none the plan sees (Estimated payments' `asksFirst`; uk/k6, 2026-12-06) | "Has any tax been taken out of your income this year?" (Estimated payments' `ASK`) | "A pension, an IRA withdrawal or a paycheck often has some taken out. Until we know, we can't say what is left to pay." and the chips "Yes, I'll type it" / "No, none" |
+| right | within $500 of the tax | "You would owe about $320 in April", "... back in April" or "Nothing to pay or get back in April" | the same, then "That is about right." (what it means is `more`) |
 | nothing | no tax, under $500 either way | "No federal tax to pay for 2026" | "Your deductions and credits cover the tax on your $45,271 of income." (and what comes back) |
-| overdue | no pay, estimates behind | "$1,241 of tax is overdue now" (the alarm, F6) | the tax, what is paid, "so you still owe about $1,839: $1,241 is overdue now, $414 is due by 1/15/2027, and the rest when you file." |
+| overdue | no pay, estimates behind | "$1,241 of tax is overdue now" (the alarm, F6) | "You still owe about $1,839: $1,241 is overdue now, $414 is due by 1/15/2027, and the rest when you file." (the tax and what is paid are `more`) |
 | due | no pay, the next estimate due | "$414 of tax is due by 1/15/2027" | the same without the overdue part |
-| holdback | a retiree whose tax is on an IRA withdrawal | "You still owe about $3,965 of tax for 2026" | the tax and what is paid, then "Ask the IRA firm to hold back about $3,600 ..." |
+| holdback | a retiree whose tax is on an IRA withdrawal | "You still owe about $3,965 of tax for 2026" | "Ask the IRA firm to hold back about $3,600 of tax from a withdrawal before December 31." (the tax, what is paid and why it covers past quarters are `more`) |
 | unknown | pay counted, what it takes out unknown | "Your federal tax for 2026 is about $5,020" | "... depends on the tax taken out of your pay: type it under Figures the plan cannot see, below." |
 | credits | the same with credits over the tax | "No federal tax for 2026: about $1,200 of credits come back" | the same |
-| split | filing separately | "Ana would get about $2,200 back, and Bo would owe about $1,660" | the two returns added up, what is paid, "Filing separately, each return settles on its own: one return's refund cannot pay the other's bill." |
+| split | filing separately | "Ana would get about $2,200 back, and Bo would owe about $1,660" | the two returns added up and what is paid ("Filing separately, each return settles on its own ..." is `more`) |
 
 Then the one action (filled "Fix it in your paychecks" / "Plan the estimated payments" / "How to have tax held back" when
 there is a bill of $500 or more; outlined "Check your paychecks" when it is about right with pay; nothing with no pay and no
@@ -773,3 +774,24 @@ tax, and the left-over figure was about $660 a month too low.
   the plan does not ask about); the 0.9% extra Medicare tax is still worked on the household's pay against the Single line.
 - Married couples, married filing separately and one adult: the same figures as before, for every invented household
   (tests/ub-b3-plan.test.mjs, digests against 43cb4f0).
+
+## Ask before saying overdue; one idea under the headline (uk/k6, 2026-12-06; p9-overdue-on-nothing, p9-hero-density-everywhere, p9-federal-empty-folds)
+- **The question first.** When nothing about tax withheld or paid is typed and the plan can see none, the page asks Estimated
+  payments' question on Estimated payments' own condition: `asksFirst(plan, d)` from `taxes/estimated/compute.js` (j14) with
+  `d` that page's compute, and the words `ASK` from its view; neither is retyped here. The headline is the question, the line
+  under it `ASK_LEDE` (exported), then two chips; no filled button, and "overdue", "behind" and "late" are nowhere on the page.
+  "No, none" saves what Estimated payments saves (`taxes.thisYear.withheld = 0`, `withheldTyped: true`), and its green line
+  names the new answer ("Saved: nothing withheld this year. $1,241 of tax is overdue now.") with Undo (10 s), which puts the
+  year's figures back as they were. "Yes, I'll type it" opens "Figures the plan cannot see" at "Federal tax withheld so far"
+  with the cursor in it and writes nothing. Once "none" is said, the working says "You said no tax is taken out".
+- **One idea under each headline** (about 25 words): `answerFor` returns `more` beside `lede` (null when there is nothing
+  more); `more` is the first paragraph of the shut part "How this is worked out". Overdue and due: what is left and by when;
+  the year's tax and what is paid toward it are `more`. Hold-back: what to ask the IRA firm; why it covers the past quarters
+  is `more`. About right: "That is about right."; "within a few hundred dollars of the tax, either way" is `more`. Filing
+  separately: why one return's refund cannot pay the other's bill is `more`. No figure changed.
+- **No income yet**: one filled "Show my tax"; the Income page is a quiet link ("Or add all your income on the Income page ›");
+  of the parts only "How this is worked out" (sources). "Figures the plan cannot see", "Itemized deductions" and "Year and
+  people" come back as soon as something in them is set, after a save in them, or on a step of a guide (which opens the
+  first by its title). Left out in this view, not by a rule in `core/ui/more.js`.
+- Tests: `tests/uk-k6-federal-ask.test.mjs` (both pages for the retired couple and the freelancer, and after "No, none": never
+  one asking while the other accuses; the save equals Estimated payments' save; Undo; word counts; the empty page).

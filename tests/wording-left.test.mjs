@@ -164,7 +164,8 @@ test("p059: debts that are never paid off say so, not 'debt-free in never' and a
 
 test("a003, a006, a028: the tax pages say what is paid, what is owed and what is behind", async () => {
   const fed = fs.readFileSync(path.join(ROOT, "modules/taxes/federal/view.js"), "utf8");
-  for (const s of ["You have not entered any tax withheld", "No tax is taken out of your pay", "You have paid ${money(ans.paid)} in estimates so far", ", so you still owe about ${money(owes)}", "is overdue now"]) assert.ok(fed.includes(s), s);
+  // uk/k6 (p9-hero-density-everywhere): the lede starts "You still owe about"; what is paid moved to "How this is worked out"
+  for (const s of ["You have not entered any tax withheld", "No tax is taken out of your pay", "You have paid ${money(ans.paid)} in estimates so far", "You still owe about ${money(owes)}: ", "is overdue now"]) assert.ok(fed.includes(s), s);
   assert.ok(!fed.includes("Nothing is taken out of pay") && !fed.includes("held back is on file"));
   const est = fs.readFileSync(path.join(ROOT, "modules/taxes/estimated/view.js"), "utf8");
   // j14 (2026-12-06): the hero keeps the overdue quarter; why the penalty grows moved to "How this is worked out"

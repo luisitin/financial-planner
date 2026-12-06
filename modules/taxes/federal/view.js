@@ -11,7 +11,8 @@ import { compute, ratePct, partnersAnswer } from "./compute.js";
 import { withheldSoFar, fromPlan as planFigures, planSentence, hintSentence, helpFor } from "./blanks.js";
 import { known } from "./known.js";
 import { taxAnswer, fullSteps } from "../withholding/compute.js";
-import { compute as computeEstimated } from "../estimated/compute.js";
+import { compute as computeEstimated, asksFirst } from "../estimated/compute.js";
+import { ASK } from "../estimated/view.js";
 import { FILING_STATUSES } from "../../../core/math/tax.js";
 import { isYou, nameIn, nameOf, NameOf, verbFor } from "../../../core/words.js";
 import { parts, links } from "../../../core/ui/more.js";
@@ -28,15 +29,21 @@ const upFirst = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 // once, so a refused try never reads as saved (critic, opt C3: the two lines stood together for up to 4 s)
 const refusedEnds = (form, green) => { if (green) form.addEventListener("invalid", () => green.remove(), true); };
 
+/** Under the question (uk/k6, p9-overdue-on-nothing): why it is asked, in one idea; never "overdue", "behind" or "late". */
+export const ASK_LEDE = "A pension, an IRA withdrawal or a paycheck often has some taken out. Until we know, we can't say what is left to pay.";
+
 /**
- * answerFor(a, { money, date }) -> { case, head, now, lede }: the page's answer, one written sentence per case
+ * answerFor(a, { money, date }) -> { case, head, now, lede, more }: the page's answer, one written sentence per case
  * (docs/OPTIONAL.md R3 to R5): the headline, the same headline as the green line after a save says it ("You would now owe
  * ..."), and the sentence under it. `a`: { year, hasIncome, total (the year's federal tax; below 0 when credits come back),
  * owes (what is left to pay in April, below 0 a refund; null when what the pay takes out is not known), gross (the year's
  * income), paidBy (what is already being paid toward the tax, a sentence without its full stop), retWords (filing
  * separately: each return's own refund or bill, else ""), sched ({ behind, next: { amount, due } | null, later }: estimates
  * still to pay with no pay to take them from, else null), holdBack ({ amount, whole }: tax a retiree can have held back from
- * an IRA withdrawal, else null) }.
+ * an IRA withdrawal, else null), ask (true: nothing withheld or paid is typed and the plan sees none, the condition
+ * Estimated payments asks on: its compute's asksFirst) }.
+ * `lede` is one idea of about 25 words (p9-hero-density-everywhere); `more` (or null) is the rest, said at the top of the shut
+ * part "How this is worked out".
  */
 export function answerFor(a, { money, date }) {
   const { year, total, owes, paidBy } = a;
@@ -46,34 +53,39 @@ export function answerFor(a, { money, date }) {
   // the year's tax and what is already paid toward it; after "credits come back" (a colon already in it) as two sentences
   const andPaid = total < -0.5 ? `${taxWords}. ${paidBy}.` : `${taxWords}, and ${lowFirst(paidBy)}.`;
   if (!a.hasIncome) return { case: "start", head: `Federal tax for ${year}`, now: `Federal tax for ${year}`,
-    lede: "Add what you earn first, then this page works out your tax. Type your pay here, or add all your income on the Income page." };
+    lede: "Add what you earn first, then this page works out your tax. Type your pay here, or add all your income on the Income page.", more: null };
+  // nothing about tax withheld or paid is known: Estimated payments' question, never a bill built on a $0 nobody typed
+  // (uk/k6, p9-overdue-on-nothing; design log 2026-11-26 "Ask before saying behind")
+  if (a.ask) return { case: "ask", head: ASK, now: ASK, lede: ASK_LEDE, more: `${taxWords}. ${paidBy}.` };
   // two unmarried partners (Pub. 501: each files their own return): each one's own April and figures, person by person, or each
   // return's tax when the paychecks are not known; never a figure for the two of them together (j2-F35)
-  if (a.partners) { const w = partnersAnswer(a.partners.each, { year, money, rets: a.partners.rets }); return { case: w.case, head: w.head, now: w.now, lede: w.lede }; }
+  if (a.partners) { const w = partnersAnswer(a.partners.each, { year, money, rets: a.partners.rets }); return { case: w.case, head: w.head, now: w.now, lede: w.lede, more: null }; }
   if (a.retWords) return { case: "split", head: upFirst(a.retWords), now: `Now ${a.retWords}`,
-    lede: `${taxWords}, the two returns added up. ${paidBy}. Filing separately, each return settles on its own: one return's refund cannot pay the other's bill.` };
+    lede: `${taxWords}, the two returns added up. ${paidBy}.`, more: "Filing separately, each return settles on its own: one return's refund cannot pay the other's bill." };
   if (owes === null) return total < -0.5
-    ? { case: "credits", head: taxWords, now: `Now ${lowFirst(taxWords)}`, lede: `What comes back in April depends on the tax taken out of your pay: ${typeIt}` }
+    ? { case: "credits", head: taxWords, now: `Now ${lowFirst(taxWords)}`, lede: `What comes back in April depends on the tax taken out of your pay: ${typeIt}`, more: null }
     : { case: "unknown", head: `Your federal tax for ${year} is about ${money(total)}`, now: `Your federal tax for ${year} is now about ${money(total)}`,
-      lede: `What you would owe or get back in April depends on the tax taken out of your pay: ${typeIt}` };
+      lede: `What you would owe or get back in April depends on the tax taken out of your pay: ${typeIt}`, more: null };
   if (Math.abs(owes) < 500) {
     if (total < 0.5) return { case: "nothing", head: `No federal tax to pay for ${year}`, now: `Now no federal tax to pay for ${year}`,
       lede: owes <= -0.5 ? `Your deductions and credits cover the tax on your ${money(a.gross)} of income, and about ${money(-owes)} comes back in April.`
-        : `Your deductions and credits cover the tax on your ${money(a.gross)} of income.` };
+        : `Your deductions and credits cover the tax on your ${money(a.gross)} of income.`, more: null };
     const head = owes >= 0.5 ? `You would owe about ${money(owes)} in April` : owes <= -0.5 ? `You would get about ${money(-owes)} back in April` : "Nothing to pay or get back in April";
     const now = owes >= 0.5 ? `You would now owe about ${money(owes)} in April` : owes <= -0.5 ? `You would now get about ${money(-owes)} back in April` : "Now nothing to pay or get back in April";
-    return { case: "right", head, now, lede: `${andPaid} That is about right: within a few hundred dollars of the tax.` };
+    return { case: "right", head, now, lede: `${andPaid} That is about right.`, more: "About right means within a few hundred dollars of the tax, either way." };
   }
+  // what is left to pay and by when, in one sentence; the year's tax and what is already paid toward it go to `more`
   const s = a.sched;
   if (owes > 0 && s && s.behind > 0.5) return { case: "overdue", head: `${money(s.behind)} of tax is overdue now`, now: `${money(s.behind)} of tax is overdue now`,
-    lede: `${taxWords}. ${paidBy}, so you still owe about ${money(owes)}: ${money(s.behind)} is overdue now${s.next ? `, ${money(s.next.amount)} is due by ${date(s.next.due)}` : ""}${rest(s)}.` };
+    lede: `You still owe about ${money(owes)}: ${money(s.behind)} is overdue now${s.next ? `, ${money(s.next.amount)} is due by ${date(s.next.due)}` : ""}${rest(s)}.`, more: `${taxWords}. ${paidBy}.` };
   if (owes > 0 && s && s.next) return { case: "due", head: `${money(s.next.amount)} of tax is due by ${date(s.next.due)}`, now: `Now ${money(s.next.amount)} of tax is due by ${date(s.next.due)}`,
-    lede: `${taxWords}. ${paidBy}, so you still owe about ${money(owes)}: ${money(s.next.amount)} is due by ${date(s.next.due)}${rest(s)}.` };
+    lede: `You still owe about ${money(owes)}: ${money(s.next.amount)} is due by ${date(s.next.due)}${rest(s)}.`, more: `${taxWords}. ${paidBy}.` };
   const hb = a.holdBack;
   if (owes > 0 && hb) return { case: "holdback", head: `You still owe about ${money(owes)} of tax for ${year}`, now: `Now about ${money(owes)} of tax is still to pay for ${year}`,
-    lede: `${andPaid} Ask the IRA firm to hold back about ${money(hb.amount)} of tax from a withdrawal before December 31: tax held back counts as paid through the whole year, so the quarters already past are covered too${hb.whole > hb.amount + 50 ? ` (that is enough to avoid the penalty; about ${money(hb.whole)} leaves nothing to pay in April)` : ""}.` };
-  if (owes > 0) return { case: "owe", head: `You would owe about ${money(owes)} in April`, now: `You would now owe about ${money(owes)} in April`, lede: andPaid };
-  return { case: "back", head: `You would get about ${money(-owes)} back in April`, now: `You would now get about ${money(-owes)} back in April`, lede: andPaid };
+    lede: `Ask the IRA firm to hold back about ${money(hb.amount)} of tax from a withdrawal before December 31.`,
+    more: `${andPaid} Tax held back counts as paid through the whole year, so the quarters already past are covered too${hb.whole > hb.amount + 50 ? ` (that is enough to avoid the penalty; about ${money(hb.whole)} leaves nothing to pay in April)` : ""}.` };
+  if (owes > 0) return { case: "owe", head: `You would owe about ${money(owes)} in April`, now: `You would now owe about ${money(owes)} in April`, lede: andPaid, more: null };
+  return { case: "back", head: `You would get about ${money(-owes)} back in April`, now: `You would now get about ${money(-owes)} back in April`, lede: andPaid, more: null };
 }
 
 export function render(root, ctx) {
@@ -115,30 +127,45 @@ export function render(root, ctx) {
   const oweMost = rets ? Math.max(...rets.map((x) => x.balance)) : owes;
   // no pay and estimates needed (a freelancer, a retiree): what Estimated payments says is behind now and due next, not one
   // April figure (round 8, freelancer-4: "about $11,898 still to pay in April" while $6,731 was already past due)
-  let es = null;
-  if (owes !== null && noPay && !rets) { try { es = computeEstimated(plan, { today: fmt.today() }); } catch { es = null; } }
+  let est = null;
+  if (hasIncome) { try { est = computeEstimated(plan, { today: fmt.today() }); } catch { est = null; } }
+  const es = owes !== null && noPay && !rets ? est : null;
+  // nothing withheld or paid typed and none the plan can see: the question Estimated payments asks, on the same condition
+  // (its compute's asksFirst), so the two pages never have one asking while the other says overdue (uk/k6, p9-overdue-on-nothing)
+  const asking = hasIncome && asksFirst(plan, est);
   const sched = es && es.needsEstimates && es.remaining > 0.5 && !es.holdBack ? es : null;
   const laterQuarters = sched?.nextDue ? sched.quarters.filter((q) => q.due > sched.nextDue.due).length : 0;
   // stock vesting this year: the employer holds back tax from it, inside `projected` (withholding withholdingEstimate)
   const stockHeld = Number(ans?.stock) || 0;
   // nothing withheld: "out of pay" for someone with a business; a retiree's pension or IRA may have tax held back the plan
   // has not been told about (typed under "Federal tax withheld so far")
-  const noneHeld = full.se ? "No tax is taken out of your pay" : "You have not entered any tax withheld";
-  const paidBy = !ans ? "" : ans.from === "none" ? (ans.paid > 0 ? `${noneHeld}. You have paid ${money(ans.paid)} in estimates so far` : full.se ? `${noneHeld}, and you have not entered any estimated payments yet` : `${noneHeld} or any estimated payments yet`)
+  // "No, none" answered (withheld 0, typed): said as the person's answer, not as something still to enter (uk/k6)
+  const saidNone = plan.taxes?.thisYear?.withheldTyped === true && !(Number(plan.taxes.thisYear.withheld) > 0);
+  const noneHeld = full.se ? "No tax is taken out of your pay" : saidNone ? "You said no tax is taken out" : "You have not entered any tax withheld";
+  const paidBy = !ans ? "" : ans.from === "none" ? (ans.paid > 0 ? `${noneHeld}. You have paid ${money(ans.paid)} in estimates so far` : full.se || saidNone ? `${noneHeld}, and you have not entered any estimated payments yet` : `${noneHeld} or any estimated payments yet`)
     : `${ans.from === "typed" ? "The paychecks take out" : "Your paychecks take out about"} ${money(ans.projected)} by December${ans.from === "paycheck" ? ` (estimated from your pay${stockHeld >= 0.5 ? `, with about ${money(stockHeld)} held back from the stock as it vests` : ""})` : ans.from === "mixed" ? " (partly estimated from pay)" : stockHeld >= 0.5 ? `, with about ${money(stockHeld)} held back from the stock as it vests` : ""}${ans.paid > 0 ? ` and ${money(ans.paid)} is already paid` : ""}`;
   // unmarried partners: each one's own return (full.returns: a business's self-employment tax on its owner's) and, with the
   // paychecks known, each one's own April (withholding byReturn on the two Single returns)
   const pt = hasIncome && d.partners ? d.partners : null;
   const ptRets = pt?.separate ? (Array.isArray(full.returns) && full.returns.length > 1 ? full.returns.map((x) => ({ name: x.name, tax: Number(x.total) || 0 })) : (r.separate ?? []).map((x) => ({ name: x.name, tax: x.totalTax }))) : null;
-  const answer = answerFor({ year: d.year, hasIncome, total, owes, gross: r.income.gross, paidBy, retWords, partners: pt ? { each: ptRets?.length > 1 ? ptRets : null, rets: rets ? rets.map((x) => ({ name: x.name, tax: Number(x.tax) || 0, withheld: Number(x.withheld) || 0, balance: x.balance, verdict: verdictOf(x) })) : null } : null,
+  const answer = answerFor({ year: d.year, hasIncome, ask: asking, total, owes, gross: r.income.gross, paidBy, retWords, partners: pt ? { each: ptRets?.length > 1 ? ptRets : null, rets: rets ? rets.map((x) => ({ name: x.name, tax: Number(x.tax) || 0, withheld: Number(x.withheld) || 0, balance: x.balance, verdict: verdictOf(x) })) : null } : null,
     sched: sched ? { behind: sched.behind, next: sched.nextDue ? { amount: sched.nextDue.amount, due: sched.nextDue.due } : null, later: laterQuarters > 0 } : null,
     holdBack: es?.holdBack ? { amount: es.holdBack.amount, whole: es.holdBack.whole } : null }, { money, date: fmt.date });
   const head = answer.head;
   // the green line after a save names the new answer (R7): the headline when it changed, else the tax when that did
-  const said = just ? (head !== just.head ? `${just.said} ${answer.now}.`
+  const said = just ? (just.plain ? just.said : head !== just.head ? `${just.said} ${answer.now}.`
     : hasIncome && Math.abs(total - just.total) >= 0.5 ? `${just.said} ${total < -0.5 ? `No federal tax for ${d.year} now: about ${money(-total)} of credits come back.` : `Federal tax for ${d.year} is now about ${money(total)}.`}`
     : just.said) : null;
-  const green = () => { const n = ui.notice("ok", said); setTimeout(() => n.remove(), 4000); return n; };
+  const green = () => {
+    const n = ui.notice("ok", said);
+    // "No, none" is taken back from its green line: the year's figures go back as they were, and the page asks again
+    if (just.undo) n.append(" ", ui.button("Undo", () => {
+      pending = { part: null, plain: true, said: "Undone: the page asks again whether tax was taken out.", head, total };
+      store.update((p) => { p.taxes = p.taxes ?? {}; if (just.undo.was) p.taxes.thisYear = structuredClone(just.undo.was); else delete p.taxes.thisYear; });
+    }, { class: "secondary small" }));
+    setTimeout(() => n.remove(), just.undo ? 10000 : 4000);
+    return n;
+  };
   const saved = (part) => (said && just.part === part ? green() : null);
   const remember = (part, words) => { pending = { part, said: words, head, total }; };
 
@@ -167,13 +194,22 @@ export function render(root, ctx) {
   // estimated payments" when nothing is owed)
   // partners: each paycheck is checked on the Withholding check (their own returns); a pay that names neither of them, say
   // whose it is first (critic b3-P3: the page had no way on)
-  const action = pt && !pt.separate ? ui.h("a", { class: "btn", href: "#/cashflow/income?from=federal" }, "Say whose pay is whose ›")
+  const action = asking ? null : pt && !pt.separate ? ui.h("a", { class: "btn", href: "#/cashflow/income?from=federal" }, "Say whose pay is whose ›")
     : owes === null || (pt && !rets) ? null : noPay
     ? (oweMost >= 500 ? ui.h("a", { class: "btn", href: "#/taxes/estimated" }, es?.holdBack ? "How to have tax held back" : "Plan the estimated payments") : null)
     : ui.h("a", { class: oweMost >= 500 ? "btn" : "btn secondary", href: "#/taxes/withholding" }, oweMost >= 500 ? "Fix it in your paychecks" : pt ? "Check each paycheck" : "Check your paychecks");
   root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, head),
     ui.h("p", { class: "lede" }, answer.lede),
+    // the question's two answers: "No, none" saves what Estimated payments saves (withheld 0, typed); "Yes, I'll type it" opens
+    // "Figures the plan cannot see" at its box and writes nothing
+    asking ? ui.h("div", { class: "chips", role: "group", "aria-label": ASK },
+      ui.h("button", { type: "button", class: "chip", onClick: () => toBox(root, ui, "withheld") }, "Yes, I'll type it"),
+      ui.h("button", { type: "button", class: "chip", onClick: () => {
+        const was = plan.taxes?.thisYear ? structuredClone(plan.taxes.thisYear) : null;
+        pending = { part: null, said: "Saved: nothing withheld this year.", head, total, undo: { was } };
+        store.update((p) => { p.taxes = p.taxes ?? {}; p.taxes.thisYear = { ...(p.taxes.thisYear ?? {}), withheld: 0, withheldTyped: true }; });
+      } }, "No, none")) : null,
     mtLine ? ui.h("p", { dataset: { mt: "" }, style: { margin: "0" } }, mtLine) : null,
     // nothing earned on file: one box and one filled button instead of four $0 tiles (stress test A8, T3)
     hasIncome ? null : quickPay(ctx, remember),
@@ -228,12 +264,16 @@ export function render(root, ctx) {
   // adds to the tax, so every other household's first view is as it was
   const numbers = hasIncome && tiles.length ? { id: "numbers", kind: "more", n: tiles.length, noun: "numbers", one: "number", says: howSays(mt, money) ?? "", body: () => [ui.row(...tiles),
     ui.h("p", { class: "muted small", style: { margin: "0" } }, `${statusLabel}, ${money(r.income.gross)} of income${twoOwn ? " between you" : ""}. ${negative ? "The credits are more than the tax, so the rest comes back with the refund" : `That is ${ratePct(full.rate)} of it overall`}; ${noPay && full.se ? `the next dollar the business makes costs ${Math.round(full.se.nextDollar * 100)} cents (the ${fmt.pct(r.bracketRate, 0)} rate and self-employment tax, less its deductions)` : `the next dollar ${r.separate ? earnsWords(r) : "you earn"} costs ${cents} cents (${why})`}.${full.se ? ` It includes ${money(full.se.tax)} of self-employment tax on the business.` : ""}`),
-    ...(mt ? minimumTaxBody(ctx, mt, money, { year: d.year, toBox: () => toIsoBox(root, ui) }) : [])] } : null;
+    ...(mt ? minimumTaxBody(ctx, mt, money, { year: d.year, toBox: () => toBox(root, ui, "isoSpread") }) : [])] } : null;
   const figures = figuresPart(ctx, { year: d.year, owes, hasIncome, open: just?.part === "figures", green: saved("figures"), remember, known: hasIncome ? knownBody(ctx, { d, k, statusLabel: twoOwn ? "single, each of you" : statusLabel, money }) : null });
   const itemized = deductionsPart(ctx, d, r, { open: just?.part === "itemized", green: saved("itemized"), remember, own });
   const year = yearPart(ctx, d, { open: just?.part === "year", green: saved("year"), remember });
-  const how = { id: "how", kind: "how", says: hasIncome ? `${full.steps.length} steps` : "sources", body: () => howBody(ctx, { d, full, rets: r.separate, hasIncome, money }) };
-  root.append(parts(ctx, numbers, figures, itemized, year, how));
+  const how = { id: "how", kind: "how", says: hasIncome ? `${full.steps.length} steps` : "sources", body: () => [answer.more ? ui.h("p", { style: { margin: "0" } }, answer.more) : null, ...howBody(ctx, { d, full, rets: r.separate, hasIncome, money })].filter(Boolean) };
+  // nothing earned on file: no rows that hold nothing yet (p9-federal-empty-folds). A form part stays when something in it is
+  // set, it was just saved in, or a step of a guide opens it by its title
+  const onGuide = !!ctx.route?.query?.guide;
+  const keep = (x) => hasIncome || (x && (x.set > 0 || x.open || (onGuide && x.id === "figures")));
+  root.append(parts(ctx, numbers, keep(figures) ? figures : null, keep(itemized) ? itemized : null, keep(year) ? year : null, how));
   // a save outside the parts (the pay box at the top, "Use the Income page's pay") says itself at the foot of the page, and
   // the shell repeats it at the bottom of the screen: nothing above the button moves
   if (said && !just.part) root.append(green());
@@ -264,7 +304,9 @@ function quickPay(ctx, remember) {
     remember(null, "Pay saved.");
     store.update((p) => { p.taxes = p.taxes ?? {}; p.taxes.thisYear = { ...(p.taxes.thisYear ?? {}), wages: n }; });
   } }, ui.field("Your pay this year, before tax", m.box, "wages or salary, before anything is taken out. Used for the tax until you add your pay on the Income page (then one tap switches to it)"),
-    ui.h("div", { class: "form-actions" }, ui.h("button", { type: "submit" }, "Show my tax"), ui.h("a", { class: "btn secondary", href: "#/cashflow/income" }, "Add income on the Income page")));
+    ui.h("div", { class: "form-actions" }, ui.h("button", { type: "submit" }, "Show my tax")),
+    // the other way in, quiet: one filled button on the first view (p9-federal-empty-folds)
+    ui.h("a", { class: "small", href: "#/cashflow/income", style: { display: "inline-flex", alignItems: "center", minHeight: "44px" } }, "Or add all your income on the Income page ›"));
 }
 
 /**
@@ -301,10 +343,11 @@ function minimumTaxBody(ctx, mt, money, { year, toBox }) {
     line ? ui.h("a", { class: "small", href: "#/career/equity", style: { display: "inline-flex", alignItems: "center", minHeight: "44px", justifySelf: "start" } }, "See Equity compensation ›") : null];
 }
 
-/** "Type the gain on them": opens "Figures the plan cannot see" and its "More details (optional)", brings the box under the
- * top bar and puts the cursor in it. Opening changes nothing in the plan; a part a script opens is never remembered. */
-function toIsoBox(root, ui) {
-  const box = root?.querySelector?.('[data-part="figures"] [name="isoSpread"]');
+/** "Type the gain on them" (isoSpread), "Yes, I'll type it" (withheld): opens "Figures the plan cannot see" (and its "More
+ * details (optional)" when the box is in it), brings the box under the top bar and puts the cursor in it. Opening changes
+ * nothing in the plan; a part a script opens is never remembered. */
+function toBox(root, ui, name) {
+  const box = root?.querySelector?.(`[data-part="figures"] [name="${name}"]`);
   if (!box) return;
   for (let d = box.closest?.("details:not([open])"); d; d = d.parentNode?.closest?.("details:not([open])")) d.open = true;
   ui.reveal?.(box.closest?.(".field") ?? box.closest?.("label") ?? box, { block: "start" });

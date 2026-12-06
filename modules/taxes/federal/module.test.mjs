@@ -1284,52 +1284,64 @@ const W = { money: usd, date: (iso) => iso };
 const A = (o) => answerFor({ year: 2026, hasIncome: true, total: 14723, owes: 5253, gross: 158780, paidBy: "Your paychecks take out about $9,470 by December (estimated from your pay)", retWords: "", sched: null, holdBack: null, ...o }, W);
 
 test("C3 R5: one written sentence per case: start, owe, back, about right, nothing", () => {
+  // uk/k6 (p9-hero-density-everywhere): each answer carries `more`, the rest said in "How this is worked out" (null when none)
   assert.deepEqual(A({ hasIncome: false }), { case: "start", head: "Federal tax for 2026", now: "Federal tax for 2026",
-    lede: "Add what you earn first, then this page works out your tax. Type your pay here, or add all your income on the Income page." });
+    lede: "Add what you earn first, then this page works out your tax. Type your pay here, or add all your income on the Income page.", more: null });
   assert.deepEqual(A({}), { case: "owe", head: "You would owe about $5,253 in April", now: "You would now owe about $5,253 in April",
-    lede: "About $14,723 of federal tax for 2026, and your paychecks take out about $9,470 by December (estimated from your pay)." });
+    lede: "About $14,723 of federal tax for 2026, and your paychecks take out about $9,470 by December (estimated from your pay).", more: null });
   assert.deepEqual(A({ total: 6000, owes: -3470 }), { case: "back", head: "You would get about $3,470 back in April", now: "You would now get about $3,470 back in April",
-    lede: "About $6,000 of federal tax for 2026, and your paychecks take out about $9,470 by December (estimated from your pay)." });
+    lede: "About $6,000 of federal tax for 2026, and your paychecks take out about $9,470 by December (estimated from your pay).", more: null });
   // credits worth more than the tax: the colon already in the first sentence, so the paychecks are a sentence of their own
   assert.deepEqual(A({ total: -3400, owes: -5548, paidBy: "Your paychecks take out about $2,148 by December (estimated from your pay)" }), { case: "back", head: "You would get about $5,548 back in April", now: "You would now get about $5,548 back in April",
-    lede: "No federal tax for 2026: about $3,400 of credits come back. Your paychecks take out about $2,148 by December (estimated from your pay)." });
+    lede: "No federal tax for 2026: about $3,400 of credits come back. Your paychecks take out about $2,148 by December (estimated from your pay).", more: null });
   // about right: within a few hundred dollars either way, said with what is left in April
   const right = (owes) => A({ total: 2500, owes, paidBy: "Your paychecks take out about $2,500 by December (estimated from your pay)" });
   assert.deepEqual(right(0), { case: "right", head: "Nothing to pay or get back in April", now: "Now nothing to pay or get back in April",
-    lede: "About $2,500 of federal tax for 2026, and your paychecks take out about $2,500 by December (estimated from your pay). That is about right: within a few hundred dollars of the tax." });
+    // uk/k6: the lede is one idea; what "about right" means is in `more`
+    lede: "About $2,500 of federal tax for 2026, and your paychecks take out about $2,500 by December (estimated from your pay). That is about right.", more: "About right means within a few hundred dollars of the tax, either way." });
   assert.equal(right(320).head, "You would owe about $320 in April"); assert.equal(right(320).now, "You would now owe about $320 in April");
   assert.equal(right(-499).head, "You would get about $499 back in April"); assert.equal(right(-499).case, "right");
   // a zero is said in words (owner, 2026-09-15): no tax at all, and what was taken out comes back
   assert.deepEqual(A({ total: 0, owes: 0, gross: 45271, paidBy: "You have not entered any tax withheld or any estimated payments yet" }), { case: "nothing", head: "No federal tax to pay for 2026", now: "Now no federal tax to pay for 2026",
-    lede: "Your deductions and credits cover the tax on your $45,271 of income." });
+    lede: "Your deductions and credits cover the tax on your $45,271 of income.", more: null });
   assert.equal(A({ total: 0, owes: -300, gross: 30000 }).lede, "Your deductions and credits cover the tax on your $30,000 of income, and about $300 comes back in April.");
   assert.equal(A({ total: -200, owes: -200, gross: 20000 }).case, "nothing", "a little of the credits back is still no tax to pay");
 });
 
 test("C3 R5: one written sentence per case: overdue now, due next, held back from a withdrawal, not known yet, two returns", () => {
   const none = "You have not entered any tax withheld or any estimated payments yet";
-  // the alarm is the headline (F6): what is overdue now, then what is due next
+  // the alarm is the headline (F6): what is overdue now, then what is due next. uk/k6 (p9-hero-density-everywhere): the lede is
+  // what is left and by when; the year's tax and what is paid toward it are `more` ("How this is worked out")
   assert.deepEqual(A({ total: 1839, owes: 1839, paidBy: none, sched: { behind: 1241, next: { amount: 414, due: "1/15/2027" }, later: false } }), { case: "overdue", head: "$1,241 of tax is overdue now", now: "$1,241 of tax is overdue now",
-    lede: "About $1,839 of federal tax for 2026. You have not entered any tax withheld or any estimated payments yet, so you still owe about $1,839: $1,241 is overdue now, $414 is due by 1/15/2027, and the rest when you file." });
+    lede: "You still owe about $1,839: $1,241 is overdue now, $414 is due by 1/15/2027, and the rest when you file.",
+    more: "About $1,839 of federal tax for 2026. You have not entered any tax withheld or any estimated payments yet." });
   assert.equal(A({ total: 9000, owes: 9000, paidBy: none, sched: { behind: 2000, next: { amount: 2250, due: "6/15/2026" }, later: true } }).lede,
-    "About $9,000 of federal tax for 2026. You have not entered any tax withheld or any estimated payments yet, so you still owe about $9,000: $2,000 is overdue now, $2,250 is due by 6/15/2026, and the Estimated payments page has the rest of the year.");
+    "You still owe about $9,000: $2,000 is overdue now, $2,250 is due by 6/15/2026, and the Estimated payments page has the rest of the year.");
   assert.equal(A({ total: 3000, owes: 3000, paidBy: none, sched: { behind: 3000, next: null, later: false } }).lede,
-    "About $3,000 of federal tax for 2026. You have not entered any tax withheld or any estimated payments yet, so you still owe about $3,000: $3,000 is overdue now, and the rest when you file.");
+    "You still owe about $3,000: $3,000 is overdue now, and the rest when you file.");
   assert.deepEqual(A({ total: 8000, owes: 6000, paidBy: "No tax is taken out of your pay. You have paid $2,000 in estimates so far", sched: { behind: 0, next: { amount: 2000, due: "1/15/2027" }, later: false } }), { case: "due", head: "$2,000 of tax is due by 1/15/2027", now: "Now $2,000 of tax is due by 1/15/2027",
-    lede: "About $8,000 of federal tax for 2026. No tax is taken out of your pay. You have paid $2,000 in estimates so far, so you still owe about $6,000: $2,000 is due by 1/15/2027, and the rest when you file." });
+    lede: "You still owe about $6,000: $2,000 is due by 1/15/2027, and the rest when you file.",
+    more: "About $8,000 of federal tax for 2026. No tax is taken out of your pay. You have paid $2,000 in estimates so far." });
   // a retiree whose tax is on an IRA withdrawal: have it held back before December 31 (round 8, widow-2)
   assert.deepEqual(A({ total: 3965, owes: 3965, paidBy: none, holdBack: { amount: 3600, whole: 4000 } }), { case: "holdback", head: "You still owe about $3,965 of tax for 2026", now: "Now about $3,965 of tax is still to pay for 2026",
-    lede: "About $3,965 of federal tax for 2026, and you have not entered any tax withheld or any estimated payments yet. Ask the IRA firm to hold back about $3,600 of tax from a withdrawal before December 31: tax held back counts as paid through the whole year, so the quarters already past are covered too (that is enough to avoid the penalty; about $4,000 leaves nothing to pay in April)." });
-  assert.ok(A({ total: 3965, owes: 3965, paidBy: none, holdBack: { amount: 3960, whole: 3980 } }).lede.endsWith("so the quarters already past are covered too."));
+    lede: "Ask the IRA firm to hold back about $3,600 of tax from a withdrawal before December 31.",
+    more: "About $3,965 of federal tax for 2026, and you have not entered any tax withheld or any estimated payments yet. Tax held back counts as paid through the whole year, so the quarters already past are covered too (that is enough to avoid the penalty; about $4,000 leaves nothing to pay in April)." });
+  assert.ok(A({ total: 3965, owes: 3965, paidBy: none, holdBack: { amount: 3960, whole: 3980 } }).more.endsWith("so the quarters already past are covered too."));
+  // nothing withheld or paid typed and none seen (uk/k6, p9-overdue-on-nothing): Estimated payments' question, never a bill
+  const ask = A({ total: 1839, owes: 1839, paidBy: none, ask: true, sched: { behind: 1241, next: { amount: 414, due: "1/15/2027" }, later: false } });
+  assert.deepEqual(ask, { case: "ask", head: "Has any tax been taken out of your income this year?", now: "Has any tax been taken out of your income this year?",
+    lede: "A pension, an IRA withdrawal or a paycheck often has some taken out. Until we know, we can't say what is left to pay.",
+    more: "About $1,839 of federal tax for 2026. You have not entered any tax withheld or any estimated payments yet." });
   // what the pay takes out is not known (pay typed on this page, no paycheck to work it from)
   assert.deepEqual(A({ total: 5020, owes: null, paidBy: none }), { case: "unknown", head: "Your federal tax for 2026 is about $5,020", now: "Your federal tax for 2026 is now about $5,020",
-    lede: "What you would owe or get back in April depends on the tax taken out of your pay: type it under Figures the plan cannot see, below." });
+    lede: "What you would owe or get back in April depends on the tax taken out of your pay: type it under Figures the plan cannot see, below.", more: null });
   assert.deepEqual(A({ total: -1200, owes: null, paidBy: none }), { case: "credits", head: "No federal tax for 2026: about $1,200 of credits come back", now: "Now no federal tax for 2026: about $1,200 of credits come back",
-    lede: "What comes back in April depends on the tax taken out of your pay: type it under Figures the plan cannot see, below." });
+    lede: "What comes back in April depends on the tax taken out of your pay: type it under Figures the plan cannot see, below.", more: null });
   // filing separately: each return's own refund or bill (Review 2026-11-06)
   assert.deepEqual(A({ total: 14282, owes: -540, retWords: "Ana would get about $2,200 back, and Bo would owe about $1,660", paidBy: "Your paychecks take out about $14,823 by December (estimated from your pay)" }), { case: "split",
     head: "Ana would get about $2,200 back, and Bo would owe about $1,660", now: "Now Ana would get about $2,200 back, and Bo would owe about $1,660",
-    lede: "About $14,282 of federal tax for 2026, the two returns added up. Your paychecks take out about $14,823 by December (estimated from your pay). Filing separately, each return settles on its own: one return's refund cannot pay the other's bill." });
+    lede: "About $14,282 of federal tax for 2026, the two returns added up. Your paychecks take out about $14,823 by December (estimated from your pay).",
+    more: "Filing separately, each return settles on its own: one return's refund cannot pay the other's bill." });
   assert.equal(A({ total: 9000, owes: 0, retWords: "you would owe about $900, and your spouse would get about $900 back" }).head, "You would owe about $900, and your spouse would get about $900 back");
 });
 
@@ -1401,10 +1413,15 @@ test("C3: the other households' answers, and what is never folded", async () => 
   const rd = await pageOf(renterDebtPlan());
   assert.equal(head(rd), "Nothing to pay or get back in April");
   assert.deepEqual(actions(rd), [["Check your paychecks", true]]);
-  // the alarm is the headline, with the deadline beside it, and one filled way to act
-  const rc = await pageOf(retiredCouplePlan());
+  // uk/k6 (p9-overdue-on-nothing): nothing withheld or paid typed, so the page asks first; once "No, none" is said, the alarm
+  // is the headline, with the deadline beside it, and one filled way to act
+  const rc0 = await pageOf(retiredCouplePlan());
+  assert.equal(head(rc0), "Has any tax been taken out of your income this year?");
+  assert.deepEqual(actions(rc0), []);
+  const none0 = retiredCouplePlan(); none0.taxes.thisYear = { ...(none0.taxes.thisYear ?? {}), withheld: 0, withheldTyped: true };
+  const rc = await pageOf(none0);
   assert.equal(head(rc), "$1,241 of tax is overdue now");
-  assert.ok(firstView(rc.root).includes("so you still owe about $1,839: $1,241 is overdue now, $414 is due by 1/15/2027, and the rest when you file."));
+  assert.ok(firstView(rc.root).includes("You still owe about $1,839: $1,241 is overdue now, $414 is due by 1/15/2027, and the rest when you file."));
   assert.deepEqual(actions(rc), [["Plan the estimated payments", false]]);
   // a retiree with no tax: a zero in words, and no "See the estimated payments" (opt spec 6.1, L1)
   const g = await pageOf(guardRetiree());
@@ -1413,7 +1430,8 @@ test("C3: the other households' answers, and what is never folded", async () => 
   // the empty plan: one sentence and one filled way to start; no numbers, no working
   const e = await pageOf(emptyPlan());
   assert.equal(head(e), "Federal tax for 2026");
-  assert.deepEqual(partsOf(e.root).map((x) => x.dataset.part), ["figures", "itemized", "year", "how"]);
+  // uk/k6 (p9-federal-empty-folds): no rows that hold nothing yet before there is an income
+  assert.deepEqual(partsOf(e.root).map((x) => x.dataset.part), ["how"]);
   assert.equal(textOf(partOf(e.root, "how").querySelector(".fold-status")), "sources");
   // a hint worth money stays on the first view (R9 item 6, G3): the single parent with no child care on Expenses
   const jo = await pageOf(singleParent((p) => { p.expenses = p.expenses.filter((x) => x.id !== "care"); }));
