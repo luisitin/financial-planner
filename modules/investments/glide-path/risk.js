@@ -4,6 +4,8 @@
 // the plan, and compute() in compute.js is not changed by any of this (the view calls these beside it). Also the hero's
 // words, one written sentence per case (opt spec R3, R5), so each case is tested here.
 
+import { isTypical } from "./compute.js";
+
 /** The five questions, in the order shown. `cap` (question 1) is the highest band the date allows; `points` the rest. */
 export const QUESTIONS = Object.freeze([
   { key: "when", ask: "When will you need most of this money?", help: "Taking it out over years? Pick the middle year.",
@@ -124,9 +126,10 @@ export function heroWords(d) {
   if (d.actual === null || d.actual === undefined) {
     const lede = "Add your holdings to see where you stand against this path.";
     const thisYear = d.rows?.[0]?.year ?? null;
-    if (thisYear !== null && !(d.retireYear > thisYear)) return { case: "retired", head: `${pct(d.stocksRetired)} in stocks, your plan's share in retirement`, lede };
+    // the schema's shares, never chosen: called a typical path, so a default never reads as the person's own answer (p6-glide-link-target)
+    if (thisYear !== null && !(d.retireYear > thisYear)) return { case: "retired", head: isTypical(d) ? `A typical share in retirement: ${pct(d.stocksRetired)} in stocks` : `${pct(d.stocksRetired)} in stocks, your plan's share in retirement`, lede };
     if (pct(d.stocksNow) === pct(d.stocksRetired)) return { case: "flat", head: `${pct(d.stocksNow)} in stocks now and when you retire, on your plan's path`, lede };
-    return { case: "glides", head: `${pct(d.stocksNow)} in stocks now; about ${pct(d.stocksRetired)} when you retire, on your plan's path`, lede };
+    return { case: "glides", head: isTypical(d) ? `A typical path: ${pct(d.stocksNow)} in stocks now, about ${pct(d.stocksRetired)} when you retire` : `${pct(d.stocksNow)} in stocks now; about ${pct(d.stocksRetired)} when you retire, on your plan's path`, lede };
   }
   const head = `You hold ${pct(d.actual)} in stocks; ${SAYS[d.rule] ?? SAYS.plan} ${pct(d.suggested)}`;
   const off = Math.round(Math.abs(d.gap) * 100);
@@ -134,3 +137,19 @@ export function heroWords(d) {
   if (d.verdict === "more stocks than the path") return { case: "more", head, lede: `That is ${off} points more than the path: a bad year would hit harder than the plan assumes.` };
   return { case: "fewer", head, lede: `That is ${off} points less than the path: growth would lag what the plan assumes.` };
 }
+
+/** The path measured against, inside a sentence. */
+const PATH_WORDS = { plan: "your plan's path", age: "110 minus your age", "target-date": "a target-date fund's path" };
+/**
+ * youWords(d) -> the chart's own sentence about the person's mark, or "" with no holdings (p6-glide-chart):
+ * "You: 90% in stocks, 20 points above your plan's path." / "... below ..." / "You: 72% in stocks, within five points of your plan's path."
+ * The gap is compute()'s own (`gap`, `verdict`: within five points is on the path).
+ */
+export function youWords(d) {
+  if (d.actual === null || d.actual === undefined) return "";
+  const path = PATH_WORDS[d.rule] ?? PATH_WORDS.plan;
+  if (d.verdict === "on path") return `You: ${pct(d.actual)} in stocks, within five points of ${path}.`;
+  return `You: ${pct(d.actual)} in stocks, ${Math.round(Math.abs(d.gap) * 100)} points ${d.gap > 0 ? "above" : "below"} ${path}.`;
+}
+/** The mark's colour: the accent on the path; amber only where compute() flags the gap (more than five points off). */
+export const youColor = (d) => (d.verdict === "more stocks than the path" || d.verdict === "fewer stocks than the path" ? "var(--warn)" : "var(--accent)");

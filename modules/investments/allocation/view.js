@@ -1,5 +1,5 @@
 // modules/investments/allocation/view.js -- DOM only. The drift verdict first, the actual and
-// target mixes as two bars, each class with its drift; then ONE card of quiet rows (core/ui/more.js, docs/OPTIONAL.md):
+// target mixes as two bars, each kind with "58% now", "Aiming for 50%" and a too much / too little / on track pill; then ONE card of quiet rows (core/ui/more.js, docs/OPTIONAL.md):
 // "Mix by account", "Regions and sectors" (a fund's own split, copied from its own page, with Undo; gap list, next 60,
 // item 49) and "Your target mix" (the form). With no target of your own: what you hold and a few mixes to pick in one tap.
 import { firstStep } from "../holdings/first.js";
@@ -34,7 +34,6 @@ export function render(root, ctx) {
     root.append(ui.h("div", {}, parts(ctx, targetPart(ctx, d, said))));
     return;
   }
-  const w = d.worst;
   // a target of your own is judged only once most of the money is classified: on a guess, show what is held
   const own = d.targetSource === "own" && d.verdict !== "partial";
   const out = ui.h("div");
@@ -67,9 +66,11 @@ export function render(root, ctx) {
           ui.button("Type my own", () => { const f = root.querySelector("details[data-part='target']"); if (f) { f.open = true; f.scrollIntoView({ behavior: "smooth", block: "start" }); f.querySelector("input")?.focus({ preventScroll: true }); } }, { class: "secondary" }))));
     }
   } else root.append(ui.h("section", { class: "card accent hero" },
-    ui.h("h1", {}, d.flaggedCount ? `${d.flaggedCount === 1 ? "One kind of investment has" : `${d.flaggedCount} kinds of investment have`} drifted too far from your target` : "Your mix is close to the target"),
-    ui.h("p", { class: "lede" }, `${pts(d.stockShareActual)} in stocks against a target of ${pts(d.stockShareTarget)}, across ${money(d.total)} of holdings sorted into kinds. ${w && d.flaggedCount ? `The biggest gap is ${w.label}: ${pts(w.actual)} held, ${pts(w.target)} wanted (${w.drift > 0 ? "over" : "under"} by ${money(Math.abs(w.move))}).` : "No kind of investment has drifted too far from its target."}${d.flaggedCount ? " The Rebalance page says how to move back." : ""}`),
-    ui.h("p", { class: "muted small" }, `A class is flagged when it is more than ${Math.round(d.band * 100)} points off, or more than a quarter of its own target off (the 5/25 rule). Balanced and target-date funds are split into their parts.`),
+    // the headline and one idea; the drift rule is in "How this is worked out" (p6-hero-walls, p6-allocation-words)
+    ui.h("h1", {}, W.driftHead(d.flaggedCount)),
+    ui.h("p", { class: "lede" }, W.driftLede(d)),
+    // one quiet way on: the trades live on Rebalance, under its own name (never restated here in new numbers)
+    d.flaggedCount ? ui.h("a", { href: "#/investments/rebalance", style: { display: "inline-flex", alignItems: "center", minHeight: "44px" } }, "See the trades on Rebalance ›") : null,
   ));
   if (d.verdict === "drift" || d.verdict === "ok") root.append(out);
   for (const n of d.notes) root.append(ui.notice("info", n));
@@ -77,10 +78,14 @@ export function render(root, ctx) {
   root.append(ui.card(own ? "Actual and target" : "What you hold",
     own ? ui.h("div", { class: "muted small", style: { marginBottom: "4px" } }, "What you hold") : null, bar(d.rows, "actual"),
     own ? ui.h("div", { class: "muted small", style: { margin: "10px 0 4px" } }, "What you aim for") : null, own ? bar(d.rows, "target") : null,
-    ui.h("div", { class: "chips", style: { marginTop: "10px" } }, d.rows.map((r) => ui.h("span", { class: "chip", style: { cursor: "default", minHeight: "32px", padding: "2px 10px" } }, ui.h("span", { style: { display: "inline-block", width: "10px", height: "10px", borderRadius: "3px", background: COLORS[r.cls], marginRight: "6px", verticalAlign: "middle" } }), `${r.label} ${pts(r.actual)}`))),
-    ui.h("ul", { class: "records" }, d.rows.map((r) => ui.h("li", {},
-      ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, r.icon ? `${r.icon} ` : "", r.label, own && d.verdict === "drift" && r.flagged ? ui.h("span", { class: "pill warn" }, "off target") : null), ui.h("span", { class: "rec-value" }, own ? `${pts(r.actual)} of ${pts(r.target)}` : pts(r.actual))),
-      ui.h("div", { class: "rec-sub" }, own ? `${money(r.value)} held; ${Math.abs(r.move) < 1 ? "on target" : `${r.move > 0 ? "add" : "trim"} ${money(Math.abs(r.move))} to match`}${r.flagged ? ` · ${r.reason}` : ""}` : `${money(r.value)} held`)))),
+    ui.h("div", { class: "chips", style: { marginTop: "10px" } }, d.rows.map((r) => ui.h("span", { class: "chip", style: { cursor: "default", minHeight: "32px", padding: "2px 10px" } }, ui.h("span", { style: { display: "inline-block", width: "10px", height: "10px", borderRadius: "3px", background: COLORS[r.cls], marginRight: "6px", verticalAlign: "middle" } }), own ? r.label : `${r.label} ${pts(r.actual)}`))),
+    ui.h("ul", { class: "records" }, d.rows.map((r) => {
+      // judged against a target of your own: both numbers by name, a pill for the direction, the dollars in a verb
+      const judged = own, pill = judged ? W.rowPill(r) : null;
+      return ui.h("li", { dataset: { cls: r.cls } },
+        ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, r.icon ? `${r.icon} ` : "", r.label, pill ? ui.h("span", { class: `pill ${pill.tone}` }, pill.text) : null), ui.h("span", { class: "rec-value" }, judged ? W.rowNow(r) : pts(r.actual))),
+        ui.h("div", { class: "rec-sub" }, judged ? W.rowSub(r, cur) : `${money(r.value)} held`));
+    })),
   ));
   root.append(ui.h("div", {}, parts(ctx,
     d.byAccountClass.length > 1 && { id: "accounts", kind: "more", title: "Mix by account", says: `${d.byAccountClass.length} accounts`,
@@ -89,7 +94,9 @@ export function render(root, ctx) {
         ui.h("div", { class: "rec-sub" }, Object.entries(a.classes).filter(([, v]) => v > 0).sort((x, y) => y[1] - x[1]).map(([cls, v]) => `${ASSET_CLASSES[cls].label} ${a.value > 0 ? pts(v / a.value) : "-"}`).join(" · ")),
         bar(Object.entries(a.classes).map(([cls, v]) => ({ cls, label: ASSET_CLASSES[cls].label, share: a.value > 0 ? v / a.value : 0 })), "share")))) },
     splitsPart(ctx, d, said, again),
-    targetPart(ctx, d, said))));
+    targetPart(ctx, d, said),
+    own && { id: "how", kind: "how", says: W.ruleStatus(d.band),
+      body: [ui.h("p", { class: "small" }, W.ruleWords(d.band)), ui.h("p", { class: "small" }, "Balanced and target-date funds count by the parts they hold. Funds with no kind picked yet are left out until you pick one on Holdings.")] })));
 }
 
 /** "Regions and sectors": the stocks by region and by kind of business, and each fund's own split, copied from its own page. */

@@ -6,7 +6,7 @@ import { compute, RULES } from "./compute.js";
 import { lineChart } from "../../retirement/charts.js";
 import { parts, choice } from "../../../core/ui/more.js";
 import { firstAct } from "../holdings/first.js";
-import { QUESTIONS, KEYS, riskRange, answersOf, answersLine, sameAnswers, compareShare, rangeText, rangeShort, progressSentence, capSentence, compareSentence, planAlsoSentence, heroWords, NOT_ADVICE } from "./risk.js";
+import { QUESTIONS, KEYS, riskRange, answersOf, answersLine, sameAnswers, compareShare, rangeText, rangeShort, progressSentence, capSentence, compareSentence, planAlsoSentence, heroWords, youWords, youColor, NOT_ADVICE } from "./risk.js";
 
 /** The green line after a save, in the part that was saved (R17): { part, text, undo?, undone? }. */
 let pending = null;
@@ -37,15 +37,20 @@ export function render(root, ctx) {
     // (c3 fix P14: the button is chosen by what is missing, as on Allocation)
     d.actual === null ? ui.row(h("a", { class: "btn", href: firstAct(plan).href }, firstAct(plan).label)) : null,
   ));
-  // the People note links to People (a reason to doubt the ages: never folded); the holdings note is the button above
+  // the People note: one short sentence and a 44 px verb button to People (p6-glide-link-target); the holdings note is the button above
   for (const n of d.notes) {
     if (/^Add your holdings/.test(n)) continue;
-    root.append(ui.notice("info", /People page/.test(n) ? [n.split("People page")[0], h("a", { href: "#/household/people" }, "People page"), n.split("People page").slice(1).join("People page")] : n));
+    root.append(/People page/.test(n)
+      ? ui.notice("info", [h("span", {}, "Without a birth date, the path starts 20 years before you retire. "), ui.row(h("a", { class: "btn secondary", href: "#/household/people" }, "Add a birth date on People ›"))])
+      : ui.notice("info", n));
   }
   const years = d.rows.map((r) => r.age);
+  // your mark: the accent colour on the path, amber only where compute() flags the gap; said in words under the chart
+  const you = youWords(d);
   root.append(ui.card("Stock share by age",
-    lineChart({ years, series: [{ values: d.rows.map((r) => r.plan * 100), width: 2.5 }, { values: d.rows.map((r) => r.age110 * 100), color: "var(--muted)", dash: "4 3" }, { values: d.rows.map((r) => r.targetDate * 100), color: "#d6a06b", dash: "2 3" }, ...(d.actual !== null ? [{ values: d.rows.map((r, i) => i <= 1 ? d.actual * 100 : NaN), color: "var(--bad)", width: 6 }] : [])], marks: [{ year: d.retireAge, label: "retire" }], label: "stock share by age, percent" }),
-    h("p", { class: "muted small" }, `Solid: your plan's path. Dashed: 110 minus your age. Dotted: a target-date fund.${d.actual !== null ? " Red: where you are now." : ""}`),
+    lineChart({ years, series: [{ values: d.rows.map((r) => r.plan * 100), width: 2.5 }, { values: d.rows.map((r) => r.age110 * 100), color: "var(--muted)", dash: "4 3" }, { values: d.rows.map((r) => r.targetDate * 100), color: "#d6a06b", dash: "2 3" }, ...(d.actual !== null ? [{ values: d.rows.map((r, i) => i <= 1 ? d.actual * 100 : NaN), color: youColor(d), width: 8 }] : [])], marks: [{ year: d.retireAge, label: "retire" }], label: `stock share by age, percent${you ? `. ${you}` : ""}` }),
+    you ? h("p", { dataset: { you: "" } }, you) : null,
+    h("p", { class: "muted small" }, `Thin solid line: your plan's path. Dashed: 110 minus your age. Dotted: a target-date fund.${d.actual !== null ? " The square at the left: you now." : ""}`),
   ));
 
   // ---- the parts

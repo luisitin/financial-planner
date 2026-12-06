@@ -125,7 +125,7 @@ test("D12, D14: Plan summary names the state; the score is 'out of'; Roth conver
   const h = src("modules/overview/health-score/view.js");
   assert.ok(h.includes('"out of 100"') && h.includes("out of ${p.max}`") && !h.includes("of ${p.max}`, }"));
   assert.ok(!src("modules/retirement/roth-conversions/view.js").includes("changing each year"));
-  assert.ok(src("modules/investments/allocation/view.js").includes("No kind of investment has drifted too far from its target."));
+  assert.ok(src("modules/investments/allocation/words.js").includes("No kind of investment has drifted too far from its target.")); // um-m3: the drift card's words moved to words.js
   assert.ok(!src("modules/overview/setup/compute.js").includes("${cov} of ${c.months} months"));
 });
 

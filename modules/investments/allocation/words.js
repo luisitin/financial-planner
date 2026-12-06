@@ -2,6 +2,7 @@
 // one written sentence per case (docs/OPTIONAL.md R5), each read by a test in module.test.mjs.
 import { money } from "../../../core/format.js";
 import { REGIONS, SECTORS } from "./compute.js";
+import { ASSET_CLASSES } from "../holdings/compute.js";
 
 const pc = (x) => `${Math.round((Number(x) || 0) * 100)}%`;
 const and = (list) => (list.length <= 1 ? list.join("") : `${list.slice(0, -1).join(", ")} and ${list.at(-1)}`);
@@ -60,3 +61,47 @@ export const guideValues = (x) => {
   const us = Math.round((x.table?.us ?? 0) * 100);
   return us > 0 ? { us } : {};
 };
+
+// ---- the drift card and its rows (usability review 2026-11-26: p6-allocation-words, p6-hero-walls) ----------------
+// Each row says both numbers by name ("58% now, aiming for 50%"), a pill for the direction and the dollars to move in a
+// verb; the first card is the headline and one idea whose stock figures are the rows' own rounded percents added up.
+
+/** A share as the rows say it: "none" under half a percent, else a whole percent. */
+export const shareWord = (x) => (Math.round((Number(x) || 0) * 100) === 0 ? "none" : pc(x));
+/** The row's value: "58% now, aiming for 50%" ("none now, aiming for 5%", "8% now, aiming for none"). */
+export const rowValue = (r) => `${shareWord(r.actual)} now, aiming for ${shareWord(r.target)}`;
+/** The row's pill against a target of your own: "too much" / "too little" (amber, flagged by the drift rule) or "on track" (green). */
+export const rowPill = (r) => (r.flagged ? { text: r.drift > 0 ? "too much" : "too little", tone: "warn" } : { text: "on track", tone: "ok" });
+/** The row's value, kept short so the kind's name keeps its line at 320 px: "58% now" ("none now"). */
+export const rowNow = (r) => `${shareWord(r.actual)} now`;
+/** The row's line under it: what you aim for, the dollars to move in a plain verb, then the dollars held
+ * ("Aiming for 50% · sell about $73,250 · $513,000 held"). */
+export function rowSub(r, cur) {
+  const m = (n) => money(n, cur), amt = Math.abs(Number(r.move) || 0);
+  const aim = `Aiming for ${shareWord(r.target)}`, held = r.value > 0.5 ? `${m(r.value)} held` : "none held yet";
+  if (amt < 1) return `${aim} · right on it · ${held}`;
+  if (!r.flagged) return `${aim} · close enough · ${held}`;
+  if (r.target <= 0) return `${aim} · sell about ${m(amt)} · ${held}`;
+  return `${aim} · ${r.move < 0 ? "sell" : "buy"} about ${m(amt)} · ${held}`;
+}
+/** The stock part of the rows, as the rows show it: the whole percents of the stock kinds (US, international, real estate) added up. */
+export const stockSum = (rows, key) => rows.filter((r) => ASSET_CLASSES[r.cls]?.kind === "stocks").reduce((s, r) => s + Math.round((Number(r[key]) || 0) * 100), 0);
+/** A kind's name inside a sentence: "bonds", "US stocks", "real estate (REITs)". */
+const inSentence = (label) => (/^[A-Z]{2}\b/.test(label) ? label : label.charAt(0).toLowerCase() + label.slice(1));
+/** The drift card's headline. */
+export const driftHead = (n) => (n === 1 ? "One kind of investment is off your target" : n > 1 ? `${n} kinds of investment are off your target` : "Your mix is close to the target");
+/** The drift card's one idea (about 25 words): the stock share held and aimed for, as the rows add up, then the biggest gap. */
+export function driftLede(d) {
+  const rows = d.rows ?? [], held = stockSum(rows, "actual"), aim = stockSum(rows, "target");
+  const what = rows.some((r) => r.cls === "real_estate") ? "in stocks and real estate" : "in stocks";
+  const first = held === 0 && aim === 0 ? "You hold no stocks, and your target has none." : `You hold ${held}% ${what}, aiming for ${aim}%.`;
+  const w = d.worst;
+  return `${first} ${d.flaggedCount && w ? `The biggest gap is ${inSentence(w.label)}: ${rowValue(w)}.` : "No kind of investment has drifted too far from its target."}`;
+}
+/** "How this is worked out" on the drift card: the drift rule in plain words, with the band saved on the plan. */
+export const ruleWords = (band) => {
+  const b = Math.round((Number(band) || 0.05) * 100);
+  return `A kind is marked too much or too little when it is more than ${b} points away from what you aim for, or more than a quarter of its own aim away (aiming for 4%, under 3% or over 5%). The Rebalance page uses the same rule.`;
+};
+/** The status of that part (one line at 320 px). */
+export const ruleStatus = (band) => `over ${Math.round((Number(band) || 0.05) * 100)} points`;

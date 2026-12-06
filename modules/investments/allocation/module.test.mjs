@@ -202,7 +202,8 @@ test("S11: after a split is saved only Regions and sectors opens, with the green
   const { _test } = await import("./view.js"); _test.reset();
   const h = await harness(investmentsPlan());
   const before = JSON.stringify(h.plan);
-  assert.deepEqual(h.states(), [["accounts", false], ["splits", false], ["target", false]], "three rows, in the helper's order, shut");
+  // um-m3 (p6-hero-walls): the drift rule moved from the first card into a fourth row, "How this is worked out"
+  assert.deepEqual(h.states(), [["accounts", false], ["splits", false], ["target", false], ["how", false]], "four rows, in the helper's order, shut");
   assert.equal(h.partOf("splits").querySelector(".fold-status").textContent, "not set yet");
   assert.equal(h.partOf("target").querySelector(".fold-status").textContent, "70% stocks");
   assert.equal(h.partOf("splits").querySelector("form"), null, "no box until a fund is picked");
@@ -211,7 +212,7 @@ test("S11: after a split is saved only Regions and sectors opens, with the green
   const vffvx = () => h.partOf("splits").querySelectorAll("li").find((li) => li.querySelector(".rec-title")?.textContent.startsWith("VFFVX"));
   btn("Split VFFVX by region", vffvx()).click();
   assert.deepEqual(_test.editing, { id: "h5", kind: "region" });
-  assert.deepEqual(h.states(), [["accounts", false], ["splits", true], ["target", false]]);
+  assert.deepEqual(h.states(), [["accounts", false], ["splits", true], ["target", false], ["how", false]]);
   const form = vffvx().querySelector("form");
   const box = (n) => form.querySelectorAll("input").find((x) => x.getAttribute("name") === n);
   assert.deepEqual(form.querySelectorAll("input").map((x) => x.getAttribute("name")), ["us", "rich", "emerging"]);
@@ -228,11 +229,11 @@ test("S11: after a split is saved only Regions and sectors opens, with the green
   assert.equal(JSON.stringify(strip(h.plan)), JSON.stringify(strip(was)), "nothing else in the plan");
   // the shell's redraw: only Regions and sectors open, its green line names the new mix, with Undo
   h.draw();
-  assert.deepEqual(h.states(), [["accounts", false], ["splits", true], ["target", false]]);
+  assert.deepEqual(h.states(), [["accounts", false], ["splits", true], ["target", false], ["how", false]]);
   const ok = h.partOf("splits").querySelector(".notice.ok");
   assert.ok(textOf(ok).startsWith("Saved for VFFVX. Your stocks are now 68% in the United States, 7% in other rich countries, 5% in emerging countries and 20% outside the US, not split yet."), textOf(ok));
   assert.equal(h.partOf("splits").querySelector(".fold-status").textContent, "1 set by you");
-  assert.match(textOf(h.root), /US stocks 56%/, "the first view's rows use the split");
+  assert.match(textOf(h.root), /US stocks too much 56% now Aiming for 50%/, "the first view's rows use the split"); // um-m3: rows say "56% now" and "Aiming for 50%" with a pill
   // Undo: the field goes, the next draw says so
   btn("Undo", ok).click();
   assert.equal(h.plan.holdings.find((x) => x.id === "h5").regions, undefined);
@@ -280,7 +281,7 @@ test("S11: after a split is saved only Regions and sectors opens, with the green
   vffvx().querySelector("form").dispatch("submit");
   assert.equal(h.saved.length, m, "the same split again writes nothing: no update at all");
   assert.equal(textOf(h.partOf("splits").querySelector(".notice.ok")), "Nothing to save: VFFVX's split is as it was.");
-  assert.deepEqual(h.states(), [["accounts", false], ["splits", true], ["target", false]], "its row stays open");
+  assert.deepEqual(h.states(), [["accounts", false], ["splits", true], ["target", false], ["how", false]], "its row stays open");
   btn("Change VFFVX's split", vffvx()).click();
   btn("Use our rough guide again", vffvx()).click();
   h.draw();

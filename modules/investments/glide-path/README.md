@@ -120,3 +120,15 @@ non-heavy page's compute is byte-identical over the fixtures and the 14 househol
 ## No holdings yet (usability review 2026-11-26, c3 fix P14)
 The hero's button is chosen by what is missing (`modules/investments/holdings/first.js` `firstAct`): "Add an investment
 account ›" to Net worth's add form, or "Type your first fund ›" to Holdings once an account is in.
+
+## Your mark said in words, a typical path, People as a button (usability review 2026-11-26, p6-glide-chart, p6-glide-link-target)
+The person's mark on the chart (a short thick series at the left, drawn by the shared `retirement/charts.js`, which this
+page does not change) is the accent colour while within five points of the path and amber (`--warn`) only where
+`compute()` flags the gap (`youColor`); red is gone. Under the chart the chart says it (`risk.js` `youWords`): "You: 90%
+in stocks, 20 points above your plan's path." ("below", "within five points of", and the path chosen: "110 minus your
+age", "a target-date fund's path"); the legend reads "Thin solid line: your plan's path ... The square at the left: you
+now." While the plan still holds the schema's own 70% now / 50% in retirement (`TYPICAL`, `isTypical(d)` in compute.js; `compute()`'s output is unchanged), the
+headline before holdings says "A typical path: 70% in stocks now, about 50% when you retire" (retired: "A typical share
+in retirement: 50% in stocks"), so a default never reads as the person's own answer. With no birth date the note is
+"Without a birth date, the path starts 20 years before you retire." with an outlined button "Add a birth date on People
+›" (44 px) in place of a "People page" link in running text. Not done: a labelled dot on the chart needs `charts.js`.

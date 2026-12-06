@@ -11,6 +11,12 @@ export const RULES = {
   "target-date": { label: "Target-date fund shape", note: "90% stocks far out, 50% at the retirement year, 30% seven years after" },
 };
 
+/** The stock shares a new plan starts with (core/schema): the path is "a typical path" while the plan still holds these
+ * (isTypical; read by the headline only, so compute()'s output is as it was). */
+export const TYPICAL = Object.freeze({ stocksNow: 0.7, stocksRetired: 0.5 });
+/** isTypical(d) -> true while the path's two shares are the schema's own (70% now, 50% in retirement), never chosen. */
+export const isTypical = (d) => Math.abs(Number(d?.stocksNow) - TYPICAL.stocksNow) < 1e-9 && Math.abs(Number(d?.stocksRetired) - TYPICAL.stocksRetired) < 1e-9;
+
 /** Stock share by age for each rule, for one person: { age, plan, age110, targetDate } for ages from now to the plan's end. */
 export function paths(plan, params = {}) {
   const b = buildInputs(plan, params);

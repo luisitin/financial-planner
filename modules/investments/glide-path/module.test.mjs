@@ -113,9 +113,10 @@ const withStocks = (p, stocks) => { p.accounts = [{ id: "brk", name: "Brokerage"
 
 test("headline: the six cases, each its own written sentence", () => {
   const w = (p) => heroWords(compute(p, { today: T }));
-  assert.deepEqual(w(person("1986-01-01")), { case: "glides", head: "70% in stocks now; about 50% when you retire, on your plan's path", lede: "Add your holdings to see where you stand against this path." });
+  // um-m3 (p6-glide-link-target): the schema's own 70% / 50%, never chosen, is called a typical path
+  assert.deepEqual(w(person("1986-01-01")), { case: "glides", head: "A typical path: 70% in stocks now, about 50% when you retire", lede: "Add your holdings to see where you stand against this path." });
   assert.deepEqual(w(person("1986-01-01", { stocksNow: 0.6, stocksRetired: 0.6 })), { case: "flat", head: "60% in stocks now and when you retire, on your plan's path", lede: "Add your holdings to see where you stand against this path." });
-  assert.deepEqual(w(person("1950-01-01")), { case: "retired", head: "50% in stocks, your plan's share in retirement", lede: "Add your holdings to see where you stand against this path." });
+  assert.deepEqual(w(person("1950-01-01")), { case: "retired", head: "A typical share in retirement: 50% in stocks", lede: "Add your holdings to see where you stand against this path." });
   assert.deepEqual(w(withStocks(person("1986-01-01"), 0.72)), { case: "on", head: "You hold 72% in stocks; your plan's path says 70%", lede: "That is within five points: you are on the path." });
   assert.deepEqual(w(withStocks(person("1986-01-01"), 0.9)), { case: "more", head: "You hold 90% in stocks; your plan's path says 70%", lede: "That is 20 points more than the path: a bad year would hit harder than the plan assumes." });
   assert.deepEqual(w(withStocks(person("1986-01-01"), 0.55)), { case: "fewer", head: "You hold 55% in stocks; your plan's path says 70%", lede: "That is 15 points less than the path: growth would lag what the plan assumes." });
@@ -161,7 +162,7 @@ test("page: the first view leads with the answer; the milestones, the questions,
   // no "Use N% on Will the money last?": this page has no save path for the stock share
   assert.ok(!P.root.all().some((e) => e.tagName === "BUTTON" && /^Use \d+%/.test(P.textOf(e))));
   const empty = await page(emptyPlan());
-  assert.equal(P.textOf(empty.root.querySelector("h1")), "70% in stocks now; about 50% when you retire, on your plan's path");
+  assert.equal(P.textOf(empty.root.querySelector("h1")), "A typical path: 70% in stocks now, about 50% when you retire"); // um-m3: a typical path before anything is chosen
   assert.ok(empty.root.all().some((e) => e.tagName === "A" && P.textOf(e) === "Add an investment account ›"));   // (c3 fix P14: chosen by what is missing)
 });
 
