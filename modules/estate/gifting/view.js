@@ -4,6 +4,7 @@
 import { compute, KINDS } from "./compute.js";
 import { SUPERFUND_YEARS, FIRST_YEAR } from "./data/transfer-tax.js";
 import { isYou, nameIn, NamesIn } from "../../../core/words.js";
+import { part } from "../../../core/ui/more.js";
 
 let pending = null;   // the confirmation shown on the next render
 
@@ -30,11 +31,19 @@ export function render(page, ctx) {
   // a removal carries its Undo and stays until the next change (p10-02); other lines go after 4 seconds
   if (pending) { const said = pending; pending = null; const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said); out.append(n); if (!said.notice) setTimeout(() => n.remove(), 4000); }
 
+  // simple first (um m5, p10-05): the yearly amount in one sentence a person can act on; the bigger-gift rules (the gift tax
+  // return, the lifetime exemption, school and medical bills, the 529 front-load) one quiet tap away, the words unchanged
   const each = d.couple ? `each of you can give ${money(d.annualExclusion)} to as many people as you like (${money(d.annualExclusion * 2)} together)` : `you can give ${money(d.annualExclusion)} to as many people as you like`;
-  root.append(ui.h("section", { class: d.count ? "card" : "card accent hero" },
+  const intro = ui.h("section", { class: d.count ? "card" : "card accent hero" },
     d.count ? null : ui.h("h1", {}, "Giving while you are alive"),
-    ui.h("p", { class: d.count ? "" : "lede" }, `In ${d.year} ${each}, with no tax and no paperwork. Above that you file a gift tax return (Form 709), but you owe no tax: the extra only uses up part of your ${money(d.lifetimeExclusion)} lifetime exemption. School tuition and medical bills paid straight to the school or the hospital do not count at all.`),
-    ui.h("p", { class: "muted small" }, `A 529 college plan can take ${SUPERFUND_YEARS} years of gifts at once: up to ${money(d.superfund.perGiver)} from one giver${d.couple ? `, ${money(d.superfund.couple)} from a couple` : ""}, per child, counted as one-fifth each year.`)));
+    ui.h("p", { class: d.count ? "" : "lede" }, `In ${d.year} ${each}, with no tax and no paperwork.`),
+    ui.h("div", { class: "folds" }, part(ctx, { id: "rules", kind: "item", title: "Bigger gifts and school bills", says: "3 rules", body: [
+      ui.h("p", {}, `Above that you file a gift tax return (Form 709), but you owe no tax: the extra only uses up part of your ${money(d.lifetimeExclusion)} lifetime exemption.`),
+      ui.h("p", {}, "School tuition and medical bills paid straight to the school or the hospital do not count at all."),
+      ui.h("p", {}, `A 529 college plan can take ${SUPERFUND_YEARS} years of gifts at once: up to ${money(d.superfund.perGiver)} from one giver${d.couple ? `, ${money(d.superfund.couple)} from a couple` : ""}, per child, counted as one-fifth each year.`),
+    ] })));
+  // nothing on file: the rules card leads, the form under it; with gifts the list leads and the rules card goes last
+  if (!d.count) root.append(intro);
   for (const w of d.warnings) root.append(ui.notice("warn", w));
   for (const n of d.notes) root.append(ui.notice("info", n));
 
@@ -66,16 +75,20 @@ export function render(page, ctx) {
     { key: "to", label: "To whom", type: "text", required: true, placeholder: "e.g. Cy" },
     { key: "amount", label: "Amount", type: "money", required: true, min: 1, max: 1e9 },
     { key: "year", label: "Year", type: "number", min: FIRST_YEAR, max: 2100, step: "1", help: `${FIRST_YEAR} or later` },
-    { key: "from", label: "From", type: "select", options: [...d.givers.map((g) => ({ value: g.id, label: g.name })), ...(d.couple ? [{ value: "both", label: "Both of us, split half each (needs a gift tax return)" }] : [])], help: d.couple ? "Pick the one of you who gives it. Splitting a gift between you only matters for gifts above one person's yearly limit." : null },
-    { key: "kind", label: "What", type: "select", options: Object.entries(KINDS).map(([value, label]) => ({ value, label })) },
-    { key: "superfund", label: `529 only: spread it over ${SUPERFUND_YEARS} years (front-load)`, type: "checkbox" },
-    { key: "notes", label: "Notes", type: "textarea", rows: 2 },
+    { key: "from", label: "From", type: "select", options: [...d.givers.map((g) => ({ value: g.id, label: g.name })), ...(d.couple ? [{ value: "both", label: "Both of us, split half each (needs a gift tax return)" }] : [])], help: d.couple ? "Pick who gives it. Splitting a gift between you matters only above one person's yearly limit." : null },
+    // to whom, how much, when and from whom open, with Add on the first screen at 390 px (docs/OPTIONAL.md R20: at most five);
+    // what it is (money unless picked), the 529 tick and the notes wait under "More details (optional)"
+    { key: "kind", label: "What", type: "select", options: Object.entries(KINDS).map(([value, label]) => ({ value, label })), more: true },
+    { key: "superfund", label: `529 only: spread it over ${SUPERFUND_YEARS} years (front-load)`, type: "checkbox", more: true },
+    { key: "notes", label: "Notes", type: "textarea", rows: 2, more: true },
   ];
   const drawForm = (open = !d.count) => {
     formHost.innerHTML = "";
     if (!open && !editing) { formHost.append(ui.button("+ Add another gift", () => drawForm(true), { class: "secondary" })); return; }
     const values = editing ? { ...editing } : { year: d.year, from: d.givers[0]?.id ?? "", kind: "cash", superfund: false };
-    // append() writes a null as the text "null": only real elements go in
+    // append() writes a null as the text "null": only real elements go in. A new gift opens with "More details (optional)" shut
+    // (its Money is the page's default, not a choice: moreHeld); a gift being changed opens it when a box there holds something
+    // (the kit; Money is not the list's first, as "529" sorts first), and a 529 spread over five years always (moreOpen)
     formHost.append(...[ui.h("h2", {}, editing ? `Change the gift to ${editing.to}` : "Add a gift"), ui.form(fields, values, (v) => {
       const clean = { to: v.to.trim(), amount: v.amount, year: v.year ?? d.year, from: v.from, kind: v.kind, superfund: v.kind === "529" && !!v.superfund, notes: v.notes ?? "" };
       if (!clean.to || !(clean.amount > 0)) return false;
@@ -87,7 +100,7 @@ export function render(page, ctx) {
         else p.estate.gifts.push({ id: ui.uid(), ...clean });
       });
       editing = null;
-    }, { submitLabel: editing ? "Save changes" : "Add gift", resetAfter: !editing, onCancel: (editing || d.count) ? () => { editing = null; drawForm(false); } : null }),
+    }, { submitLabel: editing ? "Save changes" : "Add gift", resetAfter: !editing, moreOpen: editing?.superfund || undefined, moreHeld: editing ? undefined : false, onCancel: (editing || d.count) ? () => { editing = null; drawForm(false); } : null }),
     editing ? ui.h("p", { style: { marginTop: "12px" } }, ui.button("Remove this gift", () => {
       // at once, with an Undo (p10-02): the green line names the gift
       const id = editing.id, to = editing.to; editing = null;
@@ -96,5 +109,6 @@ export function render(page, ctx) {
   };
   drawForm();
   root.append(ui.card(null, out, formHost));
+  if (d.count) root.append(intro);
   root.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/estate/estate-tax" }, "Estate tax"), ui.h("a", { class: "btn secondary", href: "#/goals/education" }, "College"))));
 }

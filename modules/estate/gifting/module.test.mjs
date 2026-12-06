@@ -119,3 +119,44 @@ test("splitOnly: a return due only because small gifts are entered as split betw
   y = y26([{ id: "1", to: "Sam", from: "p-ana", amount: 500, year: 2026, kind: "cash" }]);
   assert.equal(y.needs709, false); assert.equal(y.splitOnly, false);
 });
+
+// ---------------------------------------------------------------- the page (simple first, docs/OPTIONAL.md), drawn on the fake DOM
+const { FakeElement, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
+FakeElement.prototype.reset ??= function () {};   // the stand-in DOM has no form reset (the add form empties itself after Add)
+const ui = await import("../../../core/ui/dom.js");
+const fmt = await import("../../../core/format.js");
+const { migrate } = await import("../../../core/schema/migrate.js");
+const { render } = await import("./view.js");
+const allOf = (el) => [el, ...el.all()];
+function page(plan0) {
+  let p = migrate(structuredClone(plan0));
+  const saved = [];
+  let root;
+  const go = () => { root = new FakeElement("main"); render(root, { ui, fmt: { ...fmt, today: () => TODAY }, plan: p, route: { group: "estate", id: "gifting", rest: [], query: {} }, module: { group: "estate", id: "gifting" },
+    store: { get: () => p, update: (fn) => { const d = structuredClone(p); fn(d); saved.push(d); p = d; go(); } }, redraw: go }); };
+  go();
+  return { root: () => root, saved, plan: () => p };
+}
+const partsOf = (root) => allOf(root).filter((e) => e.tagName === "DETAILS" && e.dataset.part).map((e) => [e.dataset.part, e.hasAttribute("open")]);
+
+test("S11: adding a gift saves it and says so; the rules part stays as it was", () => {
+  const pg = page(emptyPlan());
+  const before = partsOf(pg.root());
+  assert.deepEqual(before, [["rules", false]]);
+  const form = allOf(pg.root()).find((e) => e.tagName === "FORM");
+  form.querySelector('[name="to"]').value = "Cy";
+  form.querySelector('[name="amount"]').value = "5,000";
+  form.dispatch("submit");
+  assert.equal(pg.saved.length, 1);
+  assert.equal(pg.plan().estate.gifts[0].to, "Cy"); assert.equal(pg.plan().estate.gifts[0].amount, 5000);
+  assert.match(textOf(pg.root()), /Gift to Cy added\./);
+  assert.deepEqual(partsOf(pg.root()), before);
+});
+
+test("opening the rules part writes nothing to the plan", () => {
+  const pg = page(emptyPlan());
+  const rules = allOf(pg.root()).find((e) => e.tagName === "DETAILS" && e.dataset.part === "rules");
+  rules.setAttribute("open", ""); rules.dispatch("toggle");
+  rules.removeAttribute("open"); rules.dispatch("toggle");
+  assert.equal(pg.saved.length, 0);
+});
