@@ -1,6 +1,8 @@
 worktree: $SP/uxb/un/n2/wt
 base (a commit on the shared branch): 430c94a
-head when packaged: 430c94a
-commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 2 (uncommitted.diff, on top, git apply --index)
-tree: 921d-df3f-7d51-142b-36d6-cdfa-23e3-3da5-af25-5812
+head when packaged: 103a0b9
+commits above base: 2 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: d9c3-4938-3763-5dc2-3bac-1869-c006-c6a9-992c-b0fc
+  103a0b9 Ledger: the totals read as one sentence over the real span
+  a6588f6 Categorize: one filled button, a row says File, the owner's filed line

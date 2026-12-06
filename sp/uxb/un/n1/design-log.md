@@ -1,0 +1,13 @@
+## 2026-11-26  Tax, year by year: the flat rate in a person's words, a way to the switch, a year that leads with its tax (p9-projection-dev-notice, p9-projection-rows)
+Finding: the page said "The projection pages still use the flat 15% setting ... switch Will the money last? to the federal brackets", repeated it in a "Flat setting would say" tile, gave no way to switch, and each year read "$20,283 ordinary · $34,800 Social Security ($29,580 taxed) · ..." over three grey lines.
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: the note says "The retirement pages take one flat 15% off money taken from pre-tax accounts: $X over these years. At the real rates it comes to $Y. To use them, tap Work out tax at the real rates on Withdrawal order." with one outlined "Open Withdrawal order" (the switch's save stays Withdrawal order's own); no tile repeats it; "Years by bracket" is a short value ("30 of 31 years") with its sentence; a year leads with year, ages and tax and says under it "Counts $X pay and withdrawals, $Y of Social Security, $Z gains · 10% bracket".
+Changed: modules/taxes/projection (compute.js flatNote, FLAT_NOTE_END, FLAT_NOTE_HREF, mainBracket, rowLine; view.js; README); tests/un-n1-tax-pages.test.mjs; tests/un-n1-words-back.mjs.
+Rule: a page that is not the home of a setting never saves it: it says what the setting changes in figures and sends the person to the page that owns it with one outlined button. Money words on screen are "pay and withdrawals", never "ordinary".
+
+## 2026-11-26  Bracket explorer: the answer, one sentence, two tiles (p9-brackets-length, p9-hero-density-everywhere)
+Finding: "You are in the 22% bracket" sat over a 40-word paragraph and four tiles before the what-if, the slices and the bracket list.
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: the headline, then one sentence of about 25 words ("$124,733 of taxable income in 2026. The next dollar costs about 23 cents in federal tax; the 24% rate starts $86,667 further up."), then two tiles, Room left and Overall rate; Bracket, Next dollar, Deductions and the longer sentences sit in the shut part "3 more numbers" with the status "$33,538 deducted". The what-if chips, the slices and the bracket list keep every figure.
+Changed: modules/taxes/brackets (compute.js nextLine; view.js; module.test.mjs "S11"; README); tests/un-n1-tax-pages.test.mjs.
+Rule: a hero body is one sentence of about 25 words that answers the page's question; the other figures go one tap away in a part of core/ui/more.js.

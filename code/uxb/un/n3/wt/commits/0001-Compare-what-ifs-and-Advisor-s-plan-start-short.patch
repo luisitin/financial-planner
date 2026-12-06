@@ -1,0 +1,589 @@
+From 1aca66d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 6 Dec 2026 23:12:40 +0000
+Subject: [PATCH] Compare what-ifs and Advisor's plan start short
+
+Compare: two short sentences and one row of chips ending "+ Make your own"; a new
+what-if's green line on its own card; a one-sentence caption with the rest under
+"How this is worked out"; the shared needs block when the plan cannot run; "More on
+this" asks questions. Advisor's plan: one plain sentence, the four first figures
+(ADVISOR_FIRST) with the filled Compare on the first screen, the rest under
+"More details (optional)".
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                  |   1 +
+ modules/scenarios/advisor-plan/README.md      |  12 ++
+ modules/scenarios/advisor-plan/compute.js     |   4 +
+ .../scenarios/advisor-plan/module.test.mjs    |  28 +++
+ modules/scenarios/advisor-plan/view.js        |  32 ++--
+ modules/scenarios/compare/README.md           |  19 ++
+ modules/scenarios/compare/module.test.mjs     |   4 +-
+ modules/scenarios/compare/view.js             |  76 ++++++--
+ tests/un-n3-compare-advisor.test.mjs          | 167 ++++++++++++++++++
+ tests/wording-verify.test.mjs                 |   5 +-
+ 10 files changed, 313 insertions(+), 35 deletions(-)
+ create mode 100644 tests/un-n3-compare-advisor.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 8a5a87e..a10962a 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Compare what-ifs and Advisor's plan start short: Compare opens on "Try a change on a copy of your plan and see both side by side. Your plan only changes if you tap Make this my plan on one of them." with one row of chips ending "+ Make your own"; a new what-if's "Retire 3 years earlier added." sits on its own card over its figures, the caption under them is one sentence with the rest in "How this is worked out · 400 pretend futures", a tie reads "The same answers as your plan.", a plan without the basics shows the checklist with one "Add the people in your home ›", and "More on this" asks "How does an advisor's plan compare with mine?"; Advisor's plan says "Got a plan from an advisor? Type in the figures from their report; a box left empty keeps your own." over five boxes for the invented Ana and Bo (stock return, inflation, each one's retirement age, spending, with "yours: 65" grey inside) and the filled "Compare" on the first screen, everything else under "More details (optional)".
+ - [design:claude-b] Pensions says whether a pension is counted once or twice: the retired couple reads "Already counted from the Income page: Sam's pension ($1,500 a month). To see its choices, tap Fill in Sam's pension, then Add pension: it is still counted once." with an outlined "Fill in Sam's pension" that fills the form; after Add pension the line under the new pension's title reads "Sam's pension added: $1,500 a month from 69. It stands in for Sam's pension on the Income page, so the plan counts this pension once." with an Undo, and a different one for Sam reads "County plan added: ... The plan now counts two pensions for Sam ...: $39,600 a year together. If they are one pension, tap Edit and give this one the same name, Sam's pension.", with an amber line by the total while both are counted.
+ - [design:claude-b] Chance the money lasts, If history repeated and How much to take out open on their title and answer: for the invented retired couple "100 of 100 ... Strong: the money lasted in every pretend future. That is a good sign, not a promise." then one calm row "Sam's Social Security is not counted yet. The money lasts even without it. Add it › Sam won't get it" (amber "... so this page looks worse than it is." only where the answer could get better; "Sam won't get it" saves with Undo), in place of the card above the title with its filled "Add Social Security"; the shut parts read "careful: 9 in 10" and "a file you can save"; How much to take out says "You plan $2,780 a month. The money could bear up to about $6,500 a month even in a bad run of years (only 1 in 10 is worse): the most, not a target.", and on a phone each way reads name with "yours", then the amount, then its words.
+ - [design:claude-b] What matters most names its big figure and keeps the colours honest: for the invented Pat and Lee "If markets do as well as average, the most it can pay and still last is about $6,220 a month. That is a limit, not a target; you plan $2,550." (below the plan it is an amber warning that says when the money runs out; a tie names both numbers), the bars are grey and blue with "less · at 62: $5,210" and "more · at 70: $6,530" at the ends, and a plan without the basics shows the checklist "This page needs 3 things first" with one button, "Add the people in your home ›".
+diff --git a/modules/scenarios/advisor-plan/README.md b/modules/scenarios/advisor-plan/README.md
+index 87456e9..d4fe5b5 100644
+--- a/modules/scenarios/advisor-plan/README.md
++++ b/modules/scenarios/advisor-plan/README.md
+@@ -44,3 +44,15 @@ While the plan lacks a person, an account or a spending figure, the page shows t
+ "Add what you'll spend ›"), and the checklist "Who lives here", "What you own", "What you spend" with the done lines
+ ticked and the others links (the first one highlighted; with one thing left no checklist, only "2 of 3 done" and its
+ button: c3 fix P15). The old list of what is missing is not drawn beside it.
++
++## A short start (usability review 2026-11-26, un-n3: p12-11, p12-19)
++
++The hero is one plain sentence pair ("Got a plan from an advisor? Type in the figures from their report; a box left empty
++keeps your own."), no "engine". The form shows first the figures a report always gives, `ADVISOR_FIRST` in compute.js
++(the lead's choice, at most five boxes under docs/OPTIONAL.md R21): stock return, inflation, retirement age (one box per
++adult) and spending a month; the filled "Compare" sits at about 790 px at 390 x 844 (the page went from 2,513 px to about
++1,110). Every other accepted figure (bond return, stock shares, claiming ages, extra saving, their fee, the chance they
++quote, the firm, the date, their recommendations) waits under the form's "More details (optional)", which opens by itself
++when one of them holds something. The person's own figure is the grey hint inside each empty box ("yours: 65"; the box's
++own "%" or "$" gives the unit). "More on this" asks questions: "What if I change one thing myself?" (Compare what-ifs) and
++"What does my own plan assume?" (Your assumptions). Tests: `module.test.mjs` "S11", `tests/un-n3-compare-advisor.test.mjs`.
+diff --git a/modules/scenarios/advisor-plan/compute.js b/modules/scenarios/advisor-plan/compute.js
+index fa51a6f..90398ab 100644
+--- a/modules/scenarios/advisor-plan/compute.js
++++ b/modules/scenarios/advisor-plan/compute.js
+@@ -9,6 +9,10 @@ import { applyChanges, results, describe, LEVERS, PATHS } from "../compare/compu
+ /** The levers an advisor's plan usually states (the fee is entered on its own). */
+ export const ADVISOR_LEVERS = ["returnStocks", "returnBonds", "inflation", "stocksNow", "stocksRetired", "retireAge", "claimAge", "spendingMonthly", "extraSavingMonthly"];
+ 
++/** The boxes the form shows first (un-n3, p12-11; the lead's choice, at most five under docs/OPTIONAL.md R21): the figures
++ * an advisor's report always gives. Every other one of ADVISOR_LEVERS waits under "More details (optional)". */
++export const ADVISOR_FIRST = Object.freeze(["returnStocks", "inflation", "retireAge", "spendingMonthly"]);
++
+ /**
+  * compute(plan, { today, paths }) -> {
+  *   ready, missing, entered (anything entered), firm, date, fee, quotedChance,
+diff --git a/modules/scenarios/advisor-plan/module.test.mjs b/modules/scenarios/advisor-plan/module.test.mjs
+index 3d31b96..d4f2978 100644
+--- a/modules/scenarios/advisor-plan/module.test.mjs
++++ b/modules/scenarios/advisor-plan/module.test.mjs
+@@ -71,3 +71,31 @@ test("review round 1 N2: a plan that cannot run shows buttons for what is missin
+   const d = compute(emptyPlan(), { today: TODAY });
+   assert.ok(d.missing.length, "the blank plan names what it needs");
+ });
++
++// un-n3 (usability review 2026-11-26, p12-11): the page uses core/ui/more.js ("More on this" as questions), so its S11
++test("S11: after a save only the saved part changes; the first figures are the four a report always gives", async () => {
++  const { FakeElement, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
++  const ui = await import("../../../core/ui/dom.js");
++  const fmt = await import("../../../core/format.js");
++  const { migrate } = await import("../../../core/schema/migrate.js");
++  const { render } = await import("./view.js");
++  const s = { p: migrate(structuredClone(familyPlan(TODAY))), saved: [] };
++  s.draw = () => { s.root = new FakeElement("main"); render(s.root, { ui, fmt: { ...fmt, today: () => TODAY }, plan: s.p, route: { group: "scenarios", id: "advisor-plan", rest: [], query: {} }, module: { group: "scenarios", id: "advisor-plan" },
++    store: { get: () => s.p, update: (fn) => { const d = structuredClone(s.p); fn(d); s.saved.push(d); s.p = d; setTimeout(s.draw, 0); } }, computeRemote: async (k, prm) => compute(s.p, { ...prm, paths: 0 }) }); };
++  const settle = async () => { for (let i = 0; i < 3; i++) await new Promise((r) => setTimeout(r, 0)); };
++  s.draw(); await settle();
++  const linksText = () => textOf(s.root.all().find((e) => e.dataset?.links !== undefined));
++  const before = linksText();
++  const form = s.root.querySelector("form");
++  form.reset = () => {};
++  form.elements.returnStocks.value = "8.5";
++  form.dispatch("submit");
++  await settle();
++  assert.equal(s.saved.length, 1, "one save");
++  const { advisor, meta: m1, ...rest } = s.saved[0]; const { advisor: was, meta: m2, ...restBefore } = migrate(structuredClone(familyPlan(TODAY)));
++  void was; void m1; void m2; assert.deepEqual(rest, restBefore, "only the advisor's figures moved");
++  assert.deepEqual(advisor.changes, { returnStocks: 0.085 });
++  const ok = s.root.all().find((e) => /\bnotice\b/.test(e.className) && /\bok\b/.test(e.className));
++  assert.equal(ok.textContent, "Compared: their plan is below, next to yours.");
++  assert.equal(linksText(), before, "the questions under the page did not change");
++});
+diff --git a/modules/scenarios/advisor-plan/view.js b/modules/scenarios/advisor-plan/view.js
+index c0e7d8e..6306890 100644
+--- a/modules/scenarios/advisor-plan/view.js
++++ b/modules/scenarios/advisor-plan/view.js
+@@ -3,7 +3,8 @@
+ // against the one this app gets with the same assumptions. Runs on the PC when connected.
+ import { LEVERS, PATHS, chanceShown } from "../compare/compute.js";
+ import { knownChance } from "../../retirement/careful.js";
+-import { ADVISOR_LEVERS } from "./compute.js";
++import { ADVISOR_LEVERS, ADVISOR_FIRST } from "./compute.js";
++import { links } from "../../../core/ui/more.js";
+ import { needsWords } from "../../../core/words.js";
+ import { needsFirst } from "../../retirement/needs.js";
+ 
+@@ -38,8 +39,8 @@ export function render(page, ctx) {
+     host.replaceChildren();
+     if (!d.entered) host.append(ui.h("section", { class: "card accent hero" },
+       ui.h("h1", {}, "Check an advisor's plan"),
+-      ui.h("p", { class: "lede" }, "An advisor's plan rests on a few assumptions: the returns, inflation, when you retire, what you spend, and their fee. Enter the ones in their report and this page runs them through the same engine as your plan, so you can see which assumption makes their numbers look the way they do."),
+-      ui.h("p", { class: "muted small" }, "The assumptions page of the report usually lists them; ask for it if not.")));
++      // plain sentences, no "engine" (un-n3, p12-11: 65 words)
++      ui.h("p", { class: "lede" }, "Got a plan from an advisor? Type in the figures from their report; a box left empty keeps your own.")));
+     // not ready: one button per missing piece and no form, so nothing can be typed that would then compare against nothing
+     // (review round 1 N2: the form showed on a blank plan and its button said "Compared: their plan is below" over an empty page)
+     if (!d.ready) {
+@@ -74,23 +75,30 @@ export function render(page, ctx) {
+       if (gap !== null) host.append(ui.card("Their quoted chance", ui.h("p", {}, `They quote ${pct(d.quotedChance)}; with the same assumptions this app gets ${ts.text}. ${Math.abs(gap) < 0.05 ? "Close enough: different simulations differ by a few points." : gap > 0 ? "Theirs is higher. Worth asking whether their figure includes the fee, inflation on spending, and taxes, and how volatile they assume markets are." : "Theirs is lower: their simulation is more cautious than this one."}`)));
+     }
+     host.append(formCard(d));
+-    host.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/scenarios/compare" }, "Compare what-ifs"), ui.h("a", { class: "btn secondary", href: "#/system/assumptions" }, "Your assumptions"))));
++    // each row the question it answers (un-n3, p12-19)
++    host.append(links(ctx, [{ href: "#/scenarios/compare", ask: "What if I change one thing myself?" }, { href: "#/system/assumptions", ask: "What does my own plan assume?" }]));
+   }
+ 
+   function formCard(d) {
+     const A = plan.advisor ?? {};
+     const adults = (plan.household?.people ?? []).filter((p) => p.role !== "dependent");
+-    const fields = [
+-      { key: "firm", label: "Advisor or firm", type: "text", placeholder: "e.g. the firm's name" },
+-      { key: "date", label: "Date of the plan", type: "date" },
+-    ];
+-    for (const lv of LEVERS.filter((l) => ADVISOR_LEVERS.includes(l.key))) for (const a of lv.person ? adults : [null]) {
++    // first the few figures a report always gives (ADVISOR_FIRST: stock return, inflation, retirement age, spending), then
++    // every other one under "More details (optional)", which opens by itself when it holds a figure (un-n3, p12-11: ~12 boxes)
++    const fields = [];
++    const order = [...ADVISOR_FIRST, ...ADVISOR_LEVERS.filter((k) => !ADVISOR_FIRST.includes(k))];
++    for (const lv of order.map((k) => LEVERS.find((l) => l.key === k)).filter(Boolean)) for (const a of lv.person ? adults : [null]) {
+       const k = lv.person ? `${lv.key}:${a.id}` : lv.key;
+       // spending: what your plan spends before health cover (the engine's figure), the one an advisor's typed figure is set against
+       const now = lv.key === "spendingMonthly" && d?.yours ? Math.round(d.yours.spendingMonthly) : lv.person ? lv.get(plan, a.id) : lv.get(plan);
+-      fields.push({ key: k, label: a ? `${a.name}: ${lv.label.charAt(0).toLowerCase() + lv.label.slice(1)}` : lv.label, type: lv.type, min: lv.min ?? 0, max: lv.max, step: lv.type === "number" ? "1" : undefined, help: lv.key === "extraSavingMonthly" ? "what they recommend saving beyond what you save now" : now !== null && now !== undefined && now !== 0 ? `yours: ${lv.type === "percent" ? `${Math.round(now * 1000) / 10}%` : lv.type === "money" ? money(now) : now}` : undefined });
++      fields.push({ key: k, label: a ? `${a.name}: ${lv.label.charAt(0).toLowerCase() + lv.label.slice(1)}` : lv.label, type: lv.type, min: lv.min ?? 0, max: lv.max, step: lv.type === "number" ? "1" : undefined, more: !ADVISOR_FIRST.includes(lv.key), 
++        // the person's own figure is the grey hint inside the empty box (un-n3, p12-11: a line under each box pushed Compare
++        // off the first screen); the box's own "%" or "$" says the unit
++        placeholder: lv.key !== "extraSavingMonthly" && now !== null && now !== undefined && now !== 0 ? `yours: ${lv.type === "percent" ? Math.round(now * 1000) / 10 : lv.type === "money" ? money(now).replace(/^[^\d]+/, "") : now}` : undefined,
++        help: lv.key === "extraSavingMonthly" ? "what they recommend saving beyond what you save now" : undefined });
+     }
+-    fields.push({ key: "fee", label: "Their fee a year", type: "percent", min: 0, max: 5, help: "the advisory fee, plus the funds' own costs if they say" }, { key: "quotedChance", label: "Chance of success they quote", type: "percent", min: 0, max: 100 }, { key: "notes", label: "Their recommendations", type: "textarea", rows: 3 });
++    fields.push({ key: "fee", label: "Their fee a year", type: "percent", min: 0, max: 5, more: true, help: "the advisory fee, plus the funds' own costs if they say" }, { key: "quotedChance", label: "Chance of success they quote", type: "percent", min: 0, max: 100, more: true },
++      { key: "firm", label: "Advisor or firm", type: "text", more: true, placeholder: "e.g. the firm's name" }, { key: "date", label: "Date of the plan", type: "date", more: true },
++      { key: "notes", label: "Their recommendations", type: "textarea", rows: 3, more: true });
+     const said = ui.h("div");   // a refusal, under the form's button
+     const values = { firm: A.firm ?? "", date: A.date ?? "", fee: A.fee ?? null, quotedChance: A.quotedChance ?? null, notes: A.notes ?? "", ...(A.changes ?? {}) };
+     const form = ui.form(fields, values, (v) => {
+@@ -107,7 +115,7 @@ export function render(page, ctx) {
+       pending = nothing ? "Their figures are cleared: the page is empty again." : d.entered ? "Advisor's plan saved." : d.ready ? "Compared: their plan is below, next to yours." : "Saved. Their plan shows here once your own plan can run.";
+       store.update((p) => { p.advisor = { firm: (v.firm ?? "").trim(), date: v.date || "", fee: v.fee ?? null, quotedChance: v.quotedChance ?? null, notes: v.notes ?? "", changes }; });
+     }, { submitLabel: d.entered ? "Save changes" : "Compare" });
+-    if (!d.entered) return ui.card("From their report", ui.h("p", { class: "muted small" }, "Fill in only what their report states; anything empty stays as your plan has it."), form, said);
++    if (!d.entered) return ui.card("From their report", form, said);
+     return ui.h("details", { class: "card fold fold-card" }, ui.h("summary", {}, ui.h("h2", {}, "Their assumptions"), ui.h("span", { class: "fold-status" }, d.firm || "entered"), ui.h("span", { class: "fold-chev" }, "›")), form, said);
+   }
+ }
+diff --git a/modules/scenarios/compare/README.md b/modules/scenarios/compare/README.md
+index d9dfd05..29d6cf7 100644
+--- a/modules/scenarios/compare/README.md
++++ b/modules/scenarios/compare/README.md
+@@ -141,3 +141,22 @@ Final check (2026-11-07): the list of what the plan still needs uses the words e
+ 
+ ## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+ Remove goes at once (no pop-up): "Bigger house removed." (and, for a version made the plan, that its way back went with it) with one Undo that brings both back (`removedWords`).
++
++## A short start (usability review 2026-11-26, un-n3: p12-06, p12-08, p12-14, p12-19)
++
++- First card, before any what-if: "Compare what-ifs", two short sentences ("Try a change on a copy of your plan and see both
++  side by side. Your plan only changes if you tap Make this my plan on one of them.") and one row of chips, "+ Make your own"
++  the last of them (it was a card of its own). The "Another one" card holds the same row.
++- A what-if added or saved: its green line ("Retire 3 years earlier added.") is the first thing on its own card, over its
++  figures (on a wide screen, over the table), not at the top of the page. Remove keeps its line with Undo at the top.
++- Under the figures one sentence, `CAPTION` ("Money in today's dollars; every version is tried on the same 400 pretend
++  futures."); the rest (`howWords`: what "could spend a month" means, then `chanceNote`) is in the shut part "How this is
++  worked out · 400 pretend futures" (core/ui/more.js, kind "how").
++- A what-if whose answers are all the plan's says "The same answers as your plan." A what-if that cannot be worked out
++  keeps its card with what it needs, Edit and Remove (it vanished from a phone before).
++- A plan that cannot run: the retirement pages' block from `modules/retirement/needs.js` (`needsFirst`), one verb button
++  for the first thing missing, in place of the list and the button named after another page.
++- "More on this" asks questions (`MORE_ROWS`): "How does an advisor's plan compare with mine?", "How far would one change
++  have to go?", and while the chance reads "about", "What is my plan's exact chance?".
++- The page's name stays "Scenario compare" in the menu (a rename is the owner's).
++Tests: `tests/un-n3-compare-advisor.test.mjs`.
+diff --git a/modules/scenarios/compare/module.test.mjs b/modules/scenarios/compare/module.test.mjs
+index eaaf6ab..f343f1f 100644
+--- a/modules/scenarios/compare/module.test.mjs
++++ b/modules/scenarios/compare/module.test.mjs
+@@ -161,7 +161,7 @@ test("W7 page: 'about', to the nearest 5, until Chance the money lasts has run t
+   const before = (await renderPage(url, p, "2026-10-31", opts)).text();
+   assert.match(before, /about \d*[05]%/);
+   assert.match(before, /rounded to the nearest 5/);
+-  assert.match(before, /Chance the money lasts ›/);
++  assert.match(before, /What is my plan's exact chance\?/);   // un-n3 (p12-19): "More on this" rows ask a question
+   // the Chance page runs this same plan (as the store holds it) on this visit
+   const m = migrate(structuredClone(p));
+   const d = mc(m, { today: "2026-10-31", paths: 2000, seed: 1, careful: false });
+@@ -404,7 +404,7 @@ test("#25 page: the row is shut and quiet, only on a version the plan can take;
+   assert.match(body, /Not carried: fees are set on the Fees page\./, "the input-only list is shown (test 3)");
+   assert.ok(s.button("Make this my plan", rows[0]) && /secondary/.test(s.button("Make this my plan", rows[0]).className), "one outlined button");
+   // a wide screen has the same, one row per version, named for it
+-  const wide = s.parts().filter((e) => !rows.includes(e));
++  const wide = s.parts().filter((e) => !rows.includes(e) && e.dataset.kind === "item");   // un-n3: the caption's "How this is worked out" part is not a version's row
+   assert.deepEqual(wide.map((e) => [e.dataset.part, e.querySelector(".fold-title").textContent]), [["usew-a", "Retire at 60"]]);
+   assert.deepEqual([...structure(s.root, { key: "scenarios/compare" }), ...handWritten(s.root)], [], "the helper's parts, worth a tap, nothing folded that must be seen");
+   assert.equal(s.saved.length, 0, "drawing and reading change nothing");
+diff --git a/modules/scenarios/compare/view.js b/modules/scenarios/compare/view.js
+index a31b780..afcfd31 100644
+--- a/modules/scenarios/compare/view.js
++++ b/modules/scenarios/compare/view.js
+@@ -2,13 +2,15 @@
+ // screens, one card per scenario on a phone with the difference from the plan; quick starters; one form
+ // to make or change a copy (only the levers you fill in change). Runs on the PC when connected.
+ import { LEVERS, MAX_SCENARIOS, PATHS, chanceShown, carry, askWords, madeWords, backWords, whatIfOnly, makeMyPlan, putBack, answerFor, offers, EASE_CHOICES, STRATEGY_CHOICES, SAME_AS_PLAN, choiceHelp } from "./compute.js";
+-import { part } from "../../../core/ui/more.js";
++import { part, links } from "../../../core/ui/more.js";
+ import { knownChance } from "../../retirement/careful.js";
+-import { needItem } from "../../../core/words.js";
++import { needItem, needsWords } from "../../../core/words.js";
++import { needsFirst } from "../../retirement/needs.js";
+ 
+ // the confirmation shown on the next render: a sentence (shown at the top), or, after "Make this my plan" or "Undo: put my
+ // plan back", { part: the version's id, name, made: how many changes | back: what was put back }, shown in that
+-// version's part, which stays open (docs/OPTIONAL.md R17); left: how many things of the version were not carried
++// version's part, which stays open (docs/OPTIONAL.md R17); left: how many things of the version were not carried;
++// or, after a what-if is added or saved, { to: its id, text }: the green line drawn on that what-if's own card, with its result
+ let pending = null;
+ 
+ const STYLE = `
+@@ -28,6 +30,16 @@ const STYLE = `
+ .sc-root .sc-d { display: block; font-size: var(--fs-xs); text-align: right; }
+ `;
+ 
++/** The one sentence under the comparison (un-n3, p12-14: it was 55 words above the numbers); the rest is in its
++ * "How this is worked out" part (howWords). */
++export const CAPTION = `Money in today's dollars; every version is tried on the same ${PATHS} pretend futures.`;
++/** The status beside that part: at most 20 characters (first-view check S3). */
++export const HOW_SAYS = `${PATHS} pretend futures`;
++/** What that part says: what "could spend a month" means, then where the chance comes from (chanceNote). */
++export function howWords(about) {
++  return ["Spending is the most each version could spend a month in retirement and still last.", chanceNote(about)];
++}
++
+ /** The line under the comparison that says where the chance comes from (W7). */
+ export function chanceNote(about) {
+   return about
+@@ -35,6 +47,13 @@ export function chanceNote(about) {
+     : `Your plan's chance is the one from Chance the money lasts. Each copy's goes up or down by how it did against your plan on the same ${PATHS} pretend futures.`;
+ }
+ 
++/** The "More on this" rows, as questions; the exact chance only while the page shows "about" (W7). */
++export const MORE_ROWS = (about) => [
++  { href: "#/scenarios/advisor-plan", ask: "How does an advisor's plan compare with mine?" },
++  { href: "#/scenarios/goal-seek", ask: "How far would one change have to go?" },
++  about ? { href: "#/retirement/monte-carlo", ask: "What is my plan's exact chance?", says: "Chance the money lasts works it out" } : null,
++].filter(Boolean);
++
+ /** What Remove asks: a version that was made the plan holds the way back, and says so. */
+ export function removeWords(name, made) {
+   return made ? `Remove ${name}? Your plan stays as it is now. The way to put it back as it was goes with this version.` : `Remove ${name}?`;
+@@ -53,7 +72,8 @@ export function render(page, ctx) {
+   const big = (n) => (Math.abs(n) >= 1e6 ? `${n < 0 ? "−" : ""}${sym}${(Math.abs(n) / 1e6).toFixed(2)}M` : money(n));
+   const root = ui.h("div", { class: "sc-root" }, ui.h("style", {}, STYLE));
+   page.append(root);
+-  const flash = pending && typeof pending === "object" && !pending.notice ? pending : null;
++  const flash = pending && typeof pending === "object" && pending.part ? pending : null;
++  const fresh = pending && typeof pending === "object" && pending.to ? pending : null;   // a what-if just added or saved
+   if (typeof pending === "string") { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); }
+   // a removed what-if carries its Undo and stays until the next change (no pop-up: ue-e1)
+   else if (pending?.notice) { const said = pending; root.append(said.notice((t) => { pending = t; })); }
+@@ -111,21 +131,28 @@ export function render(page, ctx) {
+   function draw(d) {
+     host.replaceChildren();
+     if (!d || !d.ready) {
++      // the retirement pages' one block: a short heading, one verb button for the first thing missing, the checklist (un-n3, p12-08)
+       host.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Compare what-ifs"),
+-        ui.h("p", { class: "lede" }, "Make copies of your plan with a few things changed and see them side by side. It needs the basics of your plan first:"),
+-        ui.h("ul", {}, (d?.missing ?? []).map((m) => ui.h("li", {}, needItem(m)))), ui.row(ui.h("a", { class: "btn", href: "#/retirement/projection" }, "Will the money last?"))));
++        ...needsFirst(ui, d?.missing ?? [], "Try a change on a copy of your plan, side by side with it.", () => [
++          ui.h("p", { class: "lede" }, "Make copies of your plan with a few things changed and see them side by side. It needs the basics of your plan first:"),
++          ui.h("ul", {}, (d?.missing ?? []).map((m) => ui.h("li", {}, needItem(m)))), ui.row(ui.h("a", { class: "btn", href: "#/retirement/projection" }, "Open Will the money last?"))])));
+       return;
+     }
+-    const starters = ui.h("div", { class: "chips" }, STARTERS(d).map((s) => ui.h("button", { type: "button", class: "chip", disabled: d.scenarios.length >= MAX_SCENARIOS ? true : null, onClick: () => save((list) => list.push({ id: ui.uid(), name: s.name, changes: s.changes, createdAt: fmt.today() }), `${s.name} added.`) }, `+ ${s.name}`)));
++    // the quick starts, and making your own as one more choice in the same row (un-n3, p12-06: it was a card of its own)
++    const full = d.scenarios.length >= MAX_SCENARIOS ? true : null;
++    const starters = ui.h("div", { class: "chips" }, STARTERS(d).map((s) => ui.h("button", { type: "button", class: "chip", disabled: full, onClick: () => { const id = ui.uid(); save((list) => list.push({ id, name: s.name, changes: s.changes, createdAt: fmt.today() }), { to: id, text: `${s.name} added.` }); } }, `+ ${s.name}`)),
++      ui.h("button", { type: "button", class: "chip", disabled: full, onClick: () => openEditor(null, d) }, "+ Make your own"));
+     if (!d.scenarios.length) host.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Compare what-ifs"),
+-      ui.h("p", { class: "lede" }, "Copy your plan, change a few things (retire earlier, spend less, save more, different returns) and see the results side by side. Your plan only changes if you tap Make this my plan on one of them."),
+-      ui.h("p", { class: "muted small" }, "Start from one of these, or make your own below:"), starters));
++      ui.h("p", { class: "lede" }, "Try a change on a copy of your plan and see both side by side. Your plan only changes if you tap Make this my plan on one of them."),
++      starters));
+ 
+     // the chance: the Chance page's own figure for this plan when it ran on this visit, each copy moved from it by its difference
+     // on the shared draw; else "about", to the nearest 5 (W7; compute.js chanceShown)
+     const known = knownChance(ctx);
+     const withChance = (r, own) => ({ ...r, shown: chanceShown(d.base.chance, own ? null : r.chance, known) });
+     const cols = [{ name: "Your plan", r: withChance(d.base, true), described: [] }, ...d.scenarios.filter((s) => s.results).map((s) => ({ ...s, r: withChance(s.results, false) }))];
++    // the green line of a what-if just added or saved, drawn with its result (un-n3, p12-06): one per width, brought into view
++    const greenFor = (id) => { if (fresh?.to !== id) return null; const g = ui.notice("ok", fresh.text); greens.push(g); return g; };
+     const about = cols.some((c) => c.r.shown.about);
+     const ROWS = [
+       // one answer per card (stress test 2026-11-11, RC-8: "Does the money last? Yes" over "Chance it lasts 37%"): the chance first,
+@@ -141,27 +168,38 @@ export function render(page, ctx) {
+       const table = ui.h("table", {}, ui.h("thead", {}, ui.h("tr", {}, ui.h("th", {}, ""), cols.map((c) => ui.h("th", {}, c.name)))),
+         ui.h("tbody", {}, ROWS.map(([label, show]) => ui.h("tr", {}, ui.h("td", {}, label), cols.map((c) => ui.h("td", {}, show(c.r)))))));
+       // a phone: one card each, with the difference from the plan
+-      const cards = ui.h("div", { class: "sc-cards" }, cols.map((c, i) => ui.h("div", { class: "card sc-card" }, ui.h("h3", {}, c.name), i ? ui.h("p", { class: "sc-what" }, c.described.length ? c.described.join("; ") : "Nothing changed yet.") : ui.h("p", { class: "sc-what" }, "As the plan stands."),
++      const moved = (c, label, val) => { const diff = val && val(c.r) !== null && val(cols[0].r) !== null ? val(c.r) - val(cols[0].r) : 0; return Math.abs(diff) > (label === "Chance it lasts" ? 0.005 : 5) ? diff : 0; };
++      const tie = (c) => ROWS.every(([label, show, val]) => !moved(c, label, val) && show(c.r) === show(cols[0].r));
++      const cards = ui.h("div", { class: "sc-cards" }, cols.map((c, i) => ui.h("div", { class: "card sc-card" }, i ? greenFor(c.id) : null, ui.h("h3", {}, c.name), i ? ui.h("p", { class: "sc-what" }, c.described.length ? c.described.join("; ") : "Nothing changed yet.") : ui.h("p", { class: "sc-what" }, "As the plan stands."),
+         ui.h("ul", { class: "sc-figs" }, ROWS.map(([label, show, val, delta]) => {
+-          const diff = i && val && val(c.r) !== null && val(cols[0].r) !== null ? val(c.r) - val(cols[0].r) : 0;
+-          return ui.h("li", {}, ui.h("span", {}, label), ui.h("b", {}, show(c.r), i && val && Math.abs(diff) > (label === "Chance it lasts" ? 0.005 : 5) ? ui.h("span", { class: `sc-d ${diff > 0 ? "sc-up" : "sc-down"}` }, delta(diff)) : null));
++          const diff = i ? moved(c, label, val) : 0;
++          return ui.h("li", {}, ui.h("span", {}, label), ui.h("b", {}, show(c.r), diff ? ui.h("span", { class: `sc-d ${diff > 0 ? "sc-up" : "sc-down"}` }, delta(diff)) : null));
+         })),
++        i && tie(c) ? ui.h("p", { class: "sc-what" }, "The same answers as your plan.") : null,
+         ...(i ? (c.notes ?? []).map((t) => ui.notice("warn", t)) : []),
+         i ? ui.row(ui.button("Edit", () => openEditor(d.scenarios.find((s) => s.id === c.id), d), { class: "secondary" }), ui.button("Remove", () => { pending = ui.removeWithUndo(store, (p) => { p.scenarios = p.scenarios ?? []; const at = p.scenarios.findIndex((s) => s.id === c.id); if (at >= 0) p.scenarios.splice(at, 1); }, c.name, { text: removedOf(c) }); }, { class: "secondary" })) : null,
+-        i ? folds(usePart(c, false)) : null)));
+-      host.append(ui.card("Side by side", ui.h("div", { class: "only-wide" }, table, ui.h("p", { class: "muted small" }, d.scenarios.map((s) => `${s.name}: ${s.described.join("; ") || "nothing changed"}`).join(". "))), ui.h("p", { class: "muted small" }, `Money in today's dollars. Spending is the most each version could spend a month in retirement and still last. ${chanceNote(about)}`)));
++        i ? folds(usePart(c, false)) : null)),
++        // a what-if that cannot be worked out keeps its card, its green line and its way to change or remove it
++        ...d.scenarios.filter((s) => !s.results).map((s) => ui.h("div", { class: "card sc-card" }, greenFor(s.id), ui.h("h3", {}, s.name), ui.h("p", { class: "sc-what" }, s.described.length ? s.described.join("; ") : "Nothing changed yet."),
++          ui.notice("warn", needsWords("This version cannot be worked out yet. It needs", s.missing)), ...(s.notes ?? []).map((t) => ui.notice("warn", t)),
++          ui.row(ui.button("Edit", () => openEditor(s, d), { class: "secondary" }), ui.button("Remove", () => { pending = ui.removeWithUndo(store, (p) => { p.scenarios = p.scenarios ?? []; const at = p.scenarios.findIndex((x) => x.id === s.id); if (at >= 0) p.scenarios.splice(at, 1); }, s.name, { text: removedOf(s) }); }, { class: "secondary" })))));
++      // one sentence under the figures; the rest one tap away (un-n3, p12-14: 55 words above the numbers)
++      const wideGreen = d.scenarios.map((s) => greenFor(s.id)).find(Boolean) ?? null;
++      host.append(ui.card("Side by side", ui.h("div", { class: "only-wide" }, wideGreen, table, ui.h("p", { class: "muted small" }, d.scenarios.map((s) => `${s.name}: ${s.described.join("; ") || "nothing changed"}`).join(". "))), ui.h("p", { class: "muted small" }, CAPTION),
++        ui.h("div", { class: "folds" }, part(ctx, { id: "how", kind: "how", says: HOW_SAYS, body: howWords(about).map((t) => ui.h("p", { class: "small sc-say" }, t)) }))));
+       host.append(ui.h("div", { class: "only-narrow" }, cards));
+       host.append(ui.h("div", { class: "only-wide" }, ui.card("Change a scenario", ui.row(...d.scenarios.map((s) => ui.button(s.name, () => openEditor(s, d), { class: "secondary" }))),
+         ...d.scenarios.flatMap((s) => (s.notes ?? []).map((t) => ui.notice("warn", `${s.name}: ${t}`))))));
+       const wideParts = d.scenarios.filter((s) => s.results).map((s) => usePart(s, true)).filter(Boolean);
+       if (wideParts.length) host.append(ui.h("div", { class: "only-wide" }, ui.card("Make a version your plan", ui.h("div", { class: "folds" }, wideParts))));
+-      if (d.scenarios.length < MAX_SCENARIOS) host.append(ui.card("Another one", starters, ui.row(ui.button("+ Make your own", () => openEditor(null, d), { class: "secondary" }))));
+-    } else host.append(ui.card(null, ui.row(ui.button("+ Make your own", () => openEditor(null, d), { class: "secondary" }))));
++      if (d.scenarios.length < MAX_SCENARIOS) host.append(ui.card("Another one", starters));
++    }
+     host.append(editorHost);
+     // the page was drawn again from the top of its sums: the green line is where the eye is, whatever its part's height
+     const shownGreen = greens.find((g) => g.offsetParent);
+     if (shownGreen) setTimeout(() => ui.reveal?.(shownGreen, { block: "start" }), 0);
+-    host.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/scenarios/advisor-plan" }, "An advisor's plan"), ui.h("a", { class: "btn secondary", href: "#/scenarios/goal-seek" }, "Goal seek"), about ? ui.h("a", { class: "btn secondary", href: "#/retirement/monte-carlo" }, "Chance the money lasts ›") : null)));
++    // each row the question it answers (un-n3, p12-19: bare page names, one with a chevron)
++    host.append(links(ctx, MORE_ROWS(about)));
+   }
+ 
+   const folds = (el) => (el ? ui.h("div", { class: "folds", style: { marginTop: "8px" } }, el) : null);
+@@ -209,8 +247,8 @@ export function render(page, ctx) {
+       if (changes.lessFrom === undefined && (changes.lessUntil !== undefined || changes.lessShare !== undefined)) return refuse("Type the first year of working less, or clear the last year and the share.");
+       if (changes.lessFrom === undefined) delete changes.lessWho; else if (!changes.lessWho && o.workers.length) changes.lessWho = o.workers[0].id;
+       const name = v.name.trim() || "A scenario";
+-      if (s) save((list) => { const i = list.findIndex((x) => x.id === s.id); if (i >= 0) list[i] = { ...list[i], name, changes }; }, `${name} saved.`);
+-      else save((list) => list.push({ id: ui.uid(), name, changes, createdAt: fmt.today() }), `${name} added.`);
++      if (s) save((list) => { const i = list.findIndex((x) => x.id === s.id); if (i >= 0) list[i] = { ...list[i], name, changes }; }, { to: s.id, text: `${name} saved.` });
++      else { const id = ui.uid(); save((list) => list.push({ id, name, changes, createdAt: fmt.today() }), { to: id, text: `${name} added.` }); }
+     }, { submitLabel: s ? "Save changes" : "Add scenario", onCancel: () => editorHost.replaceChildren() });
+     for (const [key, line] of Object.entries(lines)) { const box = formEl.elements?.[key]; box?.addEventListener("change", () => { line.textContent = choiceHelp(key, box.value, o); }); }
+     editorHost.replaceChildren(ui.card(s ? `Change ${s.name}` : "Make your own", ui.h("p", { class: "muted small" }, "Fill in only what changes; anything left empty stays as the plan has it."), formEl));
+diff --git a/tests/un-n3-compare-advisor.test.mjs b/tests/un-n3-compare-advisor.test.mjs
+new file mode 100644
+index 0000000..c32b1fc
+--- /dev/null
++++ b/tests/un-n3-compare-advisor.test.mjs
+@@ -0,0 +1,167 @@
++// tests/un-n3-compare-advisor.test.mjs -- usability review 2026-11-26, findings p12-06, p12-08, p12-11, p12-14, p12-19:
++// Compare what-ifs starts with two short sentences and one row of choices (making your own is the last chip); a new
++// what-if's green line sits on its own card; the caption under the figures is one sentence, the rest in "How this is
++// worked out"; the gate is the retirement pages' block; "More on this" asks questions. Advisor's plan opens with one
++// plain sentence and four figures (stock return, inflation, retirement age, spending), the rest under
++// "More details (optional)". The invented family of qa/fixtures only.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { FakeElement, textOf } from "../qa/fixtures/fake-dom.mjs";
++import * as ui from "../core/ui/dom.js";
++import * as fmt from "../core/format.js";
++import { migrate, emptyPlan } from "../core/schema/migrate.js";
++import { compute } from "../modules/scenarios/compare/compute.js";
++import { compute as advisorCompute, ADVISOR_FIRST, ADVISOR_LEVERS } from "../modules/scenarios/advisor-plan/compute.js";
++import { render, CAPTION, HOW_SAYS, howWords, MORE_ROWS } from "../modules/scenarios/compare/view.js";
++import { render as renderAdvisor } from "../modules/scenarios/advisor-plan/view.js";
++import { structure, handWritten } from "../qa/first-view-lib.mjs";
++
++const T = "2026-11-26";
++const tick = () => new Promise((r) => setTimeout(r, 0));
++const words = (t) => String(t).trim().split(/\s+/).filter(Boolean).length;
++
++async function page(plan0, { draw = render, key = "scenarios/compare", remote } = {}) {
++  const s = { p: plan0, saved: [] };
++  const [group, id] = key.split("/");
++  s.draw = () => {
++    s.root = new FakeElement("main");
++    draw(s.root, { ui, fmt: { ...fmt, today: () => T }, plan: s.p, route: { group, id, rest: [], query: {} }, module: { group, id },
++      store: { get: () => s.p, update: (fn) => { const d = structuredClone(s.p); fn(d); s.saved.push(d); s.p = d; setTimeout(s.draw, 0); } }, redraw: s.draw,
++      computeRemote: async (k, params) => (remote ? remote(s.p, params) : (key === "scenarios/compare" ? compute : advisorCompute)(s.p, { ...params, paths: 0 })) });
++  };
++  s.draw();
++  s.settle = async () => { await tick(); await tick(); };
++  await s.settle();
++  s.narrow = () => s.root.all().find((e) => /\bonly-narrow\b/.test(e.className));
++  s.button = (text, within = s.root) => within.all().find((e) => e.tagName === "BUTTON" && e.textContent === text);
++  s.greens = (within = s.root) => within.all().filter((e) => /\bnotice\b/.test(e.className) && /\bok\b/.test(e.className));
++  return s;
++}
++const family = () => migrate(structuredClone(familyPlan(T)));
++
++test("Compare, no what-if yet: two short sentences, the chips and '+ Make your own' in one row, no card of its own", async () => {
++  const s = await page(family());
++  const hero = s.root.all().find((e) => e.tagName === "SECTION" && /\bhero\b/.test(e.className));
++  const lede = hero.all().find((e) => /\blede\b/.test(e.className)).textContent;
++  assert.ok(words(lede) <= 30, lede);
++  assert.match(lede, /Make this my plan/);
++  const chips = hero.all().find((e) => /\bchips\b/.test(e.className));
++  const labels = chips.all().filter((e) => e.tagName === "BUTTON").map((e) => e.textContent);
++  assert.equal(labels.at(-1), "+ Make your own");
++  assert.ok(labels.length >= 4 && labels.slice(0, -1).every((l) => l.startsWith("+ ")));
++  assert.equal(s.root.all().filter((e) => e.tagName === "BUTTON" && e.textContent === "+ Make your own").length, 1, "no second card holding only '+ Make your own'");
++  s.button("+ Make your own").click();
++  assert.ok(s.root.querySelector("form"), "the chip opens the form");
++  assert.equal(s.saved.length, 0, "opening the form writes nothing");
++});
++
++test("Compare: a new what-if's green line sits on its own card, with its result; one what-if, then several", async () => {
++  const s = await page(family());
++  s.button("+ Save $500 more a month").click();
++  await s.settle();
++  assert.equal(s.saved.length, 1);
++  const cards = s.narrow().all().filter((e) => /\bsc-card\b/.test(e.className));
++  assert.equal(cards.length, 2);
++  const g = s.greens(cards[1]);
++  assert.deepEqual(g.map((e) => e.textContent), ["Save $500 more a month added."]);
++  assert.equal(cards[1].children[0], g[0], "first on its card, over its figures");
++  assert.equal(s.greens(cards[0]).length, 0, "not on the plan's card");
++  assert.ok(!s.root.children.some((e) => /\bnotice\b/.test(e.className)), "not at the top of the page");
++  await new Promise((r) => setTimeout(r, 1000));
++  s.button("+ Spend 10% less").click();
++  await s.settle();
++  const after = s.narrow().all().filter((e) => /\bsc-card\b/.test(e.className));
++  assert.equal(after.length, 3);
++  assert.deepEqual(s.greens(after[1]).map((e) => e.textContent), [], "the first one's line was said once");
++  assert.deepEqual(s.greens(after[2]).map((e) => e.textContent), ["Spend 10% less added."]);
++  // Remove keeps its Undo, at the top as before
++  s.button("Remove", after[2]).click();
++  await s.settle();
++  assert.match(textOf(s.root), /Spend 10% less removed\./);
++  assert.ok(s.button("Undo"), "Undo stands");
++});
++
++test("Compare: the caption is one sentence; the rest is in a shut 'How this is worked out' with a status the first-view check allows", async () => {
++  const p = family();
++  p.scenarios = [{ id: "a", name: "Retire at 60", changes: { "retireAge:p-ana": 60, "retireAge:p-bo": 60 } }];
++  const s = await page(p, { remote: (pl, prm) => compute(pl, { ...prm, paths: 40 }) });
++  assert.equal(CAPTION.split(/[.;]\s/).length <= 2 && (CAPTION.match(/\./g) ?? []).length, 1, CAPTION);
++  assert.ok(words(CAPTION) <= 16, CAPTION);
++  const how = s.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "how");
++  assert.ok(how && !how.hasAttribute("open"), "shut");
++  assert.equal(how.querySelector(".fold-title").textContent, "How this is worked out");
++  assert.equal(how.querySelector(".fold-status").textContent, HOW_SAYS);
++  assert.ok(HOW_SAYS.length <= 20);
++  for (const t of howWords(true)) assert.ok(textOf(how).includes(t));
++  assert.match(textOf(how), /rounded to the nearest 5/);
++  assert.deepEqual([...structure(s.root, { key: "scenarios/compare" }), ...handWritten(s.root)], []);
++  how.open = true; how.dispatch?.("toggle");
++  assert.equal(s.saved.length, 0, "opening the part writes nothing");
++});
++
++test("Compare: a what-if that ties with the plan says so; one that cannot be worked out keeps its card, Edit and Remove", async () => {
++  const p = family();
++  const age = p.household.people.find((x) => x.id === "p-ana").retirementAge ?? 65;
++  p.scenarios = [{ id: "t", name: "As it is", changes: { "retireAge:p-ana": age } }, { id: "n", name: "Broken", changes: {} }];
++  const s = await page(p, { remote: (pl, prm) => { const d = compute(pl, { ...prm, paths: 0 }); d.scenarios[1] = { ...d.scenarios[1], results: null, missing: ["what you plan to spend in retirement"] }; return d; } });
++  const cards = s.narrow().all().filter((e) => /\bsc-card\b/.test(e.className));
++  assert.equal(cards.length, 3);
++  assert.match(textOf(cards[1]), /The same answers as your plan\./);
++  assert.ok(!/The same answers/.test(textOf(cards[0])));
++  assert.match(textOf(cards[2]), /This version cannot be worked out yet\. It needs /);
++  assert.ok(s.button("Edit", cards[2]) && s.button("Remove", cards[2]));
++});
++
++test("Compare, a plan that cannot run: the retirement pages' block, one verb button", async () => {
++  const s = await page(migrate(emptyPlan()));
++  const block = s.root.all().find((e) => /\bneeds-block\b/.test(e.className));
++  assert.ok(block, "modules/retirement/needs.js's block");
++  const filled = s.root.all().filter((e) => e.tagName === "A" && e.className === "btn");
++  assert.equal(filled.length, 1);
++  assert.match(filled[0].textContent, /^Add /);
++  assert.ok(!/Will the money last\?/.test(filled[0].textContent));
++});
++
++test("'More on this' rows ask a question, on both pages", async () => {
++  for (const about of [true, false]) for (const r of MORE_ROWS(about)) assert.match(r.ask, /\?$/);
++  assert.equal(MORE_ROWS(false).length, 2); assert.equal(MORE_ROWS(true).length, 3);
++  const s = await page(family(), { draw: renderAdvisor, key: "scenarios/advisor-plan" });
++  const card = s.root.all().find((e) => e.dataset?.links !== undefined);
++  const asks = card.all().filter((e) => e.className === "t").map((e) => e.textContent);
++  assert.equal(asks.length, 2);
++  for (const a of asks) assert.match(a, /\?$/);
++});
++
++test("Advisor's plan: one plain sentence, the four first figures and the filled Compare, the rest under More details (optional)", async () => {
++  assert.deepEqual([...ADVISOR_FIRST], ["returnStocks", "inflation", "retireAge", "spendingMonthly"]);
++  assert.ok(ADVISOR_FIRST.every((k) => ADVISOR_LEVERS.includes(k)));
++  const s = await page(family(), { draw: renderAdvisor, key: "scenarios/advisor-plan" });
++  const text = textOf(s.root);
++  assert.ok(!/engine/i.test(text));
++  const lede = s.root.all().find((e) => /\blede\b/.test(e.className)).textContent;
++  assert.ok(words(lede) <= 25, lede);
++  const form = s.root.querySelector("form");
++  const fold = form.all().find((e) => e.tagName === "DETAILS" && /form-more/.test(e.className));
++  assert.equal(fold.querySelector(".fold-title").textContent, "More details (optional)");
++  assert.ok(!fold.hasAttribute("open"), "nothing typed yet: shut");
++  const names = (el) => el.all().filter((e) => /^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName)).map((e) => e.getAttribute("name"));
++  const folded = names(fold);
++  assert.deepEqual(names(form).filter((n) => !folded.includes(n)), ["returnStocks", "inflation", "retireAge:p-ana", "retireAge:p-bo", "spendingMonthly"]);
++  for (const k of ["returnBonds", "stocksNow", "stocksRetired", "claimAge:p-ana", "extraSavingMonthly", "fee", "quotedChance", "firm", "date", "notes"]) assert.ok(folded.includes(k), k);
++  assert.match(form.elements["retireAge:p-ana"].getAttribute("placeholder"), /^yours: \d+$/, "the person's own figure stays as a hint");
++  assert.match(form.elements.returnStocks.getAttribute("placeholder"), /^yours: [\d.]+$/, "the box's own % says the unit");
++  const submit = form.all().find((e) => e.tagName === "BUTTON" && e.getAttribute("type") === "submit");
++  assert.equal(submit.textContent, "Compare"); assert.ok(!/secondary/.test(submit.className));
++  fold.open = true; fold.dispatch?.("toggle");
++  assert.equal(s.saved.length, 0, "opening it writes nothing");
++});
++
++test("Advisor's plan: a figure kept under More details opens it by itself, so nothing typed is hidden", async () => {
++  const p = family();
++  p.advisor = { firm: "Northgate", fee: 0.01, changes: { returnStocks: 0.08 } };
++  const s = await page(p, { draw: renderAdvisor, key: "scenarios/advisor-plan" });
++  const form = s.root.querySelector("form");
++  const fold = form.all().find((e) => e.tagName === "DETAILS" && /form-more/.test(e.className));
++  assert.ok(fold.hasAttribute("open"));
++});
+diff --git a/tests/wording-verify.test.mjs b/tests/wording-verify.test.mjs
+index b3ed6ad..921f430 100644
+--- a/tests/wording-verify.test.mjs
++++ b/tests/wording-verify.test.mjs
+@@ -56,7 +56,8 @@ test("l001: every retirement page that cannot run yet names what it needs in the
+   // (Goal seek and Stress tests draw the retirement pages' needs block now: c3 fix P6, pinned below)
+   // (the Retirement report draws the shared needs block now: usability review 2026-11-26, p12-08; pinned below)
+   // (What matters most draws the shared needs block now: usability review 2026-11-26, p12-08; pinned below)
+-  const pages = ["insurance/ltc", "insurance/life-needs", "scenarios/compare", "overview/health-score"];
++  // (Scenario compare draws the shared needs block now: usability review 2026-11-26, un-n3 p12-08; pinned below)
++  const pages = ["insurance/ltc", "insurance/life-needs", "overview/health-score"];
+   for (const p of pages) {
+     const t = await text(p, emptyPlan());
+     assert.ok(t.includes("a birth date on the People page"), `${p}: ${t.slice(0, 300)}`);
+@@ -64,7 +65,7 @@ test("l001: every retirement page that cannot run yet names what it needs in the
+     assert.ok(!t.includes("a person with a birth date") && !t.includes("a figure here, or your expenses"), `${p} still shows the projection's own words`);
+   }
+   // the retirement pages that draw the shared needs block say it as one checklist (review 2026-11-26, p7-empty-prereq-wall)
+-  for (const p of ["retirement/historical", "scenarios/goal-seek", "scenarios/stress-tests", "reports/retirement", "scenarios/sensitivity"]) assert.match(await text(p, emptyPlan()), /This page needs 3 things first Add the people in your home › 1 Who lives here › 2 What you own › 3 What you spend ›/, p);
++  for (const p of ["retirement/historical", "scenarios/goal-seek", "scenarios/stress-tests", "reports/retirement", "scenarios/sensitivity", "scenarios/compare"]) assert.match(await text(p, emptyPlan()), /This page needs 3 things first Add the people in your home › 1 Who lives here › 2 What you own › 3 What you spend ›/, p);
+   // Monte Carlo needs the shell to render: its notice is built from the same helper, never "...first: see Will the money last?."
+   const mc = fs.readFileSync(path.join(ROOT, "modules/retirement/monte-carlo/view.js"), "utf8");
+   assert.ok(mc.includes('needsWords("First, the plan needs", d.missing)') && !mc.includes('["see Will the money last?"]'));
+-- 
+2.43.0
+

@@ -1,8 +1,9 @@
 worktree: $SP/uxb/um/m3/wt
 base (a commit on the shared branch): 9db2f9a
-head when packaged: 11f7e7b
-commits above base: 2 (commits/*.patch, in order, git am -3)
+head when packaged: 507c827
+commits above base: 3 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 144f-a938-1493-0839-f40b-4bb2-4886-74b9-cdb0-4052
+tree: 14bd-52cf-ae67-1573-21e9-32f4-149b-6737-8cfa-45e2
+  507c827 Will the money last?: the said-once check reads the page as a person does
   11f7e7b Allocation: the first card says the same stock share as Holdings and Stocks by age
   0c5a879 Allocation and Stocks by age: rows say now and aiming for; your mark said in words

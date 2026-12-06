@@ -1,0 +1,256 @@
+From a6588f6 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 6 Dec 2026 23:00:45 +0000
+Subject: [PATCH 1/2] Categorize: one filled button, a row says File, the
+ owner's filed line
+
+Finding p11-categorize-filled-ok, p11-cents-mixed: nine filled buttons (File all and an OK per row)
+become one; a row's own button is outlined "File"; a filing says the owner's line
+("<payee> filed under <category> (N transactions).") with its Undo; a row of one transaction
+shows cents (groupWords, an addition to compute.js).
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                               |  1 +
+ modules/transactions/categorize/README.md  | 19 +++++--
+ modules/transactions/categorize/compute.js | 11 ++++
+ modules/transactions/categorize/view.js    | 24 ++++++---
+ tests/ue-e1-remove-undo.test.mjs           |  3 +-
+ tests/un-n2-categorize.test.mjs            | 59 ++++++++++++++++++++++
+ 6 files changed, 106 insertions(+), 11 deletions(-)
+ create mode 100644 tests/un-n2-categorize.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 8a5a87e..710d273 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Categorize has one filled button: for the invented family "File all 8 suggested", and each suggested row's own button is an outlined "File" in place of a filled "OK"; a filing says "Pine Street Diner filed under Gifts and giving (3 transactions). Every Pine Street Diner from now on goes there too." with its Undo; with no suggestion the filled one is "Ask the AI to suggest" (when the helper answers), "All filed" has the filled "See where the money went", and a row of one transaction shows its cents and day ("-$36.32 on 10/4/2026").
+ - [design:claude-b] Pensions says whether a pension is counted once or twice: the retired couple reads "Already counted from the Income page: Sam's pension ($1,500 a month). To see its choices, tap Fill in Sam's pension, then Add pension: it is still counted once." with an outlined "Fill in Sam's pension" that fills the form; after Add pension the line under the new pension's title reads "Sam's pension added: $1,500 a month from 69. It stands in for Sam's pension on the Income page, so the plan counts this pension once." with an Undo, and a different one for Sam reads "County plan added: ... The plan now counts two pensions for Sam ...: $39,600 a year together. If they are one pension, tap Edit and give this one the same name, Sam's pension.", with an amber line by the total while both are counted.
+ - [design:claude-b] Chance the money lasts, If history repeated and How much to take out open on their title and answer: for the invented retired couple "100 of 100 ... Strong: the money lasted in every pretend future. That is a good sign, not a promise." then one calm row "Sam's Social Security is not counted yet. The money lasts even without it. Add it › Sam won't get it" (amber "... so this page looks worse than it is." only where the answer could get better; "Sam won't get it" saves with Undo), in place of the card above the title with its filled "Add Social Security"; the shut parts read "careful: 9 in 10" and "a file you can save"; How much to take out says "You plan $2,780 a month. The money could bear up to about $6,500 a month even in a bad run of years (only 1 in 10 is worse): the most, not a target.", and on a phone each way reads name with "yours", then the amount, then its words.
+ - [design:claude-b] What matters most names its big figure and keeps the colours honest: for the invented Pat and Lee "If markets do as well as average, the most it can pay and still last is about $6,220 a month. That is a limit, not a target; you plan $2,550." (below the plan it is an amber warning that says when the money runs out; a tie names both numbers), the bars are grey and blue with "less · at 62: $5,210" and "more · at 70: $6,530" at the ends, and a plan without the basics shows the checklist "This page needs 3 things first" with one button, "Add the people in your home ›".
+diff --git a/modules/transactions/categorize/README.md b/modules/transactions/categorize/README.md
+index 2415b83..8700a2d 100644
+--- a/modules/transactions/categorize/README.md
++++ b/modules/transactions/categorize/README.md
+@@ -13,13 +13,13 @@ Plan sections read (`needs`): `transactions`, `rules`, `categories`. Writes: `tr
+ ## How suggestions are made
+ 1. A rule that matches the group's first transaction ("a rule matches").
+ 2. Else the category the same normalised payee received before, most frequent wins ("N earlier were filed there").
+-3. Else, on request, the AI on the PC: the prompt lists category ids with meanings and the raw payee texts only (never amounts, dates or account names). The answer must be JSON; ids not in the category list are dropped. Confidence is shown; nothing is filed until the person picks or presses OK / "File all suggested".
++3. Else, on request, the AI on the PC: the prompt lists category ids with meanings and the raw payee texts only (never amounts, dates or account names). The answer must be JSON; ids not in the category list are dropped. Confidence is shown; nothing is filed until the person picks or presses File / "File all suggested".
+ 
+ Picking a category on a row files every transaction of that payee, renames the payee to its pretty form, and saves a rule (`ruleFor`) so next month's import files itself.
+ 
+ ### Guesses from the line itself (2026-11-01, round 2 of the owner's experience list)
+ A first bank file had nothing to go on: every payee showed "Pick a category...". When no rule and no earlier filing says,
+-two guesses fill in, each marked `guess: true` and shown as "suggested" with its reason, confirmed with OK or the bulk button:
++two guesses fill in, each marked `guess: true` and shown as "suggested" with its reason, confirmed with File or the bulk button:
+ - `transferGuess`: money out to your own savings ("transfer ... sav", "to sav" or "to savings" as a whole word, so "ZELLE TO
+   SAVANNAH" is not) when the plan has a savings account, or a card's payment ("crd" or "card" ... "autopay"/"pmt", "payment thank
+   you"; never a line that says loan, mortgage or credit union, which are loan payments and count as spending) when it has a credit card: "Transfer between my accounts", so it is not counted as
+@@ -63,6 +63,19 @@ not waiting; the three sentences and the link; on the page: shut by default, no
+ nothing else written, the card staying open once.
+ 
+ ## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+-Filing a payee (a pick or OK) and "File all N suggested" happen at once with an Undo (ui.undoable; p11-categorize-no-undo, p11-native-confirm). The green line stands where the payee's row was and says the rule it wrote: "Filed under Groceries: 2 transactions from Corner Market. Every Corner Market from now on goes there too." Its Undo takes back both the categories and the rule ("Corner Market is back on the list to file, and the rule is gone."). The bulk one: "Filed 8 transactions from 3 payees. From now on, new ones from them go to the same places. Change any on the Transactions page." (`filedWords`, `filedBackWords`, `filedAllWords` in view.js).
++Filing a payee (a pick or File) and "File all N suggested" happen at once with an Undo (ui.undoable; p11-categorize-no-undo, p11-native-confirm). The green line stands where the payee's row was and says the rule it wrote: "Filed under Groceries: 2 transactions from Corner Market. Every Corner Market from now on goes there too." Its Undo takes back both the categories and the rule ("Corner Market is back on the list to file, and the rule is gone."). The bulk one: "Filed 8 transactions from 3 payees. From now on, new ones from them go to the same places. Change any on the Transactions page." (`filedWords`, `filedBackWords`, `filedAllWords` in view.js).
+ 
+ After a filing's Undo, "<payee> is back on the list to file, and the rule is gone." stands where the row came back and brings itself into view (e1-P9).
++
++## One filled button, the owner's line, cents (usability batch un, n2, 2026-11-26)
++- One filled button on the screen (p11-categorize-filled-ok): "File all N suggested" while any row has a suggestion; each
++  suggested row's own button is outlined and says "File" (aria-label "File <payee> under <category>"), in place of a filled
++  "OK" per row. With no suggestion, "Ask the AI to suggest" is the filled one (it is shown only when the helper answers); once
++  the AI's suggestions are in, "File all N suggested" takes over as the filled button. Nothing to file: "All filed" with the
++  filled "See where the money went".
++- A filing says the owner's line (design log 2026-09-16, Pass 3 round 3) with its Undo: "Pine Street Diner filed under Gifts
++  and giving (3 transactions). Every Pine Street Diner from now on goes there too." (`filedWords`; the words after the first
++  sentence and the Undo as before). "File all" keeps its count and Undo (`filedAllWords`).
++- A row's grey line (p11-cents-mixed, `groupWords(g, { money, date })` in compute.js): one transaction is a single line, so
++  cents and its day ("-$36.32 on 10/4/2026"); two or more a total in whole dollars and their span ("-$106 in total ·
++  5/14/2026 to 9/17/2026").
+diff --git a/modules/transactions/categorize/compute.js b/modules/transactions/categorize/compute.js
+index 8d8542b..5caa85b 100644
+--- a/modules/transactions/categorize/compute.js
++++ b/modules/transactions/categorize/compute.js
+@@ -95,6 +95,17 @@ export function compute(plan) {
+   return { ...(flags.length ? { flagged: flags } : {}), groups: list, uncategorised: open.length, total: txs.length, done: txs.length - open.length, share: txs.length ? (txs.length - open.length) / txs.length : 1 };
+ }
+ 
++/**
++ * The grey line of a payee's row (p11-cents-mixed, 2026-11-26): one transaction is a single line, so it shows cents and its
++ * day ("-$36.32 on 10/4/2026"); two or more are a total, in whole dollars, and their span ("-$106 in total · 5/14/2026 to
++ * 9/17/2026"). `money(x, decimals)` and `date(iso)` format; the sign is + for money in, - for money out.
++ */
++export function groupWords(g, { money = (x, dp = 0) => `$${Number(x).toFixed(dp)}`, date = (x) => String(x) } = {}) {
++  const sign = g.in ?? (Number(g.total) >= 0) ? "+" : "-", size = Math.abs(Number(g.total) || 0);
++  if (g.count === 1) return `${sign}${money(size, 2)} on ${date(g.first)}`;
++  return `${sign}${money(size, 0)} in total · ${date(g.first)}${g.first !== g.last ? ` to ${date(g.last)}` : ""}`;
++}
++
+ /** The status beside "Flagged to look at later": "1 line", "3 lines". */
+ export const flaggedSays = (n) => `${n} line${n === 1 ? "" : "s"}`;
+ /** The green line after a flag is taken off: "The flag is off Corner cafe, 11/3." */
+diff --git a/modules/transactions/categorize/view.js b/modules/transactions/categorize/view.js
+index 63a82ba..6e847ae 100644
+--- a/modules/transactions/categorize/view.js
++++ b/modules/transactions/categorize/view.js
+@@ -2,7 +2,7 @@
+ // category: pick a category in the row and every transaction from that payee gets it, plus
+ // a rule so next month's import files itself. An optional "ask the AI" button fills in
+ // suggestions (payee names only leave the device) that you still confirm one by one.
+-import { compute, buildPrompt, parseSuggestions, flaggedSays, unflagSaid, flaggedHref } from "./compute.js";
++import { compute, groupWords, buildPrompt, parseSuggestions, flaggedSays, unflagSaid, flaggedHref } from "./compute.js";
+ import { part } from "../../../core/ui/more.js";
+ import { categoriesOf, categoryLabel } from "../categories/compute.js";
+ import { ruleFor, normalizePayee, renamedTo } from "../rules/compute.js";   // renamedTo: a merged name is kept when filing (gap #42)
+@@ -16,7 +16,8 @@ let flagsOpen = false;   // a flag was just taken off: the part it was in stays
+ export const say = (text) => { pending = text; };
+ /** The green line after filing one payee: the count, and the rule it wrote for next time ("Every Corner Market from now on
+  * goes there too."), so a wrong tap is seen while its Undo is still on screen (p11-categorize-no-undo). */
+-export const filedWords = (g, label, rule) => `Filed under ${label}: ${g.count} transaction${g.count === 1 ? "" : "s"} from ${g.payee}.${rule ? ` Every ${g.payee} from now on goes there too.` : ""}`;
++// in the owner's words ("Kroger Dayton filed under Groceries (2 transactions).", design log 2026-09-16, Pass 3 round 3)
++export const filedWords = (g, label, rule) => `${g.payee} filed under ${label} (${g.count} transaction${g.count === 1 ? "" : "s"}).${rule ? ` Every ${g.payee} from now on goes there too.` : ""}`;
+ /** The line after its Undo. */
+ export const filedBackWords = (g, rule) => `${g.payee} is back on the list to file${rule ? ", and the rule is gone" : ""}.`;
+ /** The green line after "File all N suggested". */
+@@ -59,7 +60,8 @@ export function render(root, ctx) {
+   }
+   if (d.uncategorised === 0) {
+     root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "All filed"), ui.h("p", { class: "lede" }, `Every one of your ${d.total} transactions has a category. New imports that match a rule file themselves; the rest show up here.`),
+-      ui.row(ui.h("a", { class: "btn secondary", href: "#/cashflow/spending" }, "See where the money went"))));
++      // nothing to file: the way on is the one filled button (p11-categorize-filled-ok)
++      ui.row(ui.h("a", { class: "btn", href: "#/cashflow/spending" }, "See where the money went"))));
+     const fp = flagsPart(); if (fp) root.append(fp);
+     return;
+   }
+@@ -110,7 +112,12 @@ export function render(root, ctx) {
+     if (undo) pending = { text: filedAllWords(n, ready.length), undo, back: "Back as before: those payees are on the list to file again." };
+   };
+ 
++  // one filled button on the screen (p11-categorize-filled-ok): "File all N suggested" while suggestions exist; with none,
++  // "Ask the AI to suggest" (shown only when the helper answers); each row's own button is outlined and says "File"
+   const suggested = d.groups.filter((g) => g.suggestion || aiSuggestions[g.key]).length;
++  const allHost = ui.h("span");
++  const allBtn = (n) => ui.button(`File all ${n} suggested`, applyAll);
++  if (suggested) allHost.append(allBtn(suggested));
+   const aiBtn = ui.button("Ask the AI to suggest", async () => {
+     aiBtn.disabled = true; aiBtn.textContent = "Asking...";
+     try {
+@@ -121,11 +128,14 @@ export function render(root, ctx) {
+       const got = parseSuggestions(plan, r.content);
+       aiSuggestions = { ...aiSuggestions, ...got };
+       aiBtn.textContent = `${Object.keys(got).length} suggestion${Object.keys(got).length === 1 ? "" : "s"} from the AI`;
++      // the AI's suggestions can now be filed all at once: that is the one filled button, the AI's turns outlined
++      const now = d.groups.filter((g) => g.suggestion || aiSuggestions[g.key]).length;
++      if (now) { allHost.replaceChildren(allBtn(now)); aiBtn.setAttribute("class", "secondary"); }
+       drawList();
+     } catch (e) { aiBtn.textContent = "Ask the AI to suggest"; aiBtn.disabled = false; root.insertBefore(ui.notice("warn", `The AI could not help: ${e.message}`), listHost); }
+-  }, { class: "secondary" });
++  }, suggested ? { class: "secondary" } : {});
+   root.append(ui.card(null, ui.row(
+-    suggested ? ui.button(`File all ${suggested} suggested`, applyAll) : null,
++    allHost.firstChild ? allHost : null,
+     aiBtn,
+   ), ui.h("p", { class: "muted small" }, `Suggestions come from your rules, from what the same payee got before, from what kind of business it is${ctx.view.build || ctx.live.ai ? ", or from the AI on your computer (it only sees the payee names)" : ""}. Nothing is filed until you pick or confirm.`)));
+   // the AI button only when the AI helper answers (it failed with a technical message when it did not)
+@@ -141,9 +151,9 @@ export function render(root, ctx) {
+         ui.h("span", { class: "ic" }, g.in ? "💵" : "🧾"),
+         ui.h("span", { class: "body", style: { flex: "1 1 180px" } },
+           ui.h("div", { class: "t" }, g.payee, " ", ui.h("span", { class: "pill" }, `${g.count} transaction${g.count === 1 ? "" : "s"}`), sug ? ui.h("span", { class: "pill accent" }, `suggested: ${sug.label}`) : null),
+-          ui.h("div", { class: "d" }, `${(g.in ? "+" : "-") + fmt.money(Math.abs(g.total), cur)} in total · ${fmt.date(g.first)}${g.first !== g.last ? ` to ${fmt.date(g.last)}` : ""}${sug ? ` · ${sug.why}` : ""}`),
++          ui.h("div", { class: "d" }, `${groupWords(g, { money: (x, dp) => fmt.money(x, cur, undefined, dp), date: fmt.date })}${sug ? ` · ${sug.why}` : ""}`),
+           g.rawPayee && normalizePayee(g.rawPayee) !== normalizePayee(g.payee) ? ui.h("div", { class: "d" }, `bank wrote: ${g.rawPayee}`) : null),
+-        ui.h("span", { class: "st", style: { flex: "1 1 100%", marginTop: "6px", display: "flex", gap: "8px", alignItems: "center" } }, sel, sug ? ui.button("OK", () => apply(g, sug.category), { class: "small" }) : null),
++        ui.h("span", { class: "st", style: { flex: "1 1 100%", marginTop: "6px", display: "flex", gap: "8px", alignItems: "center" } }, sel, sug ? ui.button("File", () => apply(g, sug.category), { class: "secondary", "aria-label": `File ${g.payee} under ${sug.label}` }) : null),
+       );
+     });
+     // the green line of the last filing stands where that payee's row was (the rows under it move up one, not the page)
+diff --git a/tests/ue-e1-remove-undo.test.mjs b/tests/ue-e1-remove-undo.test.mjs
+index e112dd0..0c45e04 100644
+--- a/tests/ue-e1-remove-undo.test.mjs
++++ b/tests/ue-e1-remove-undo.test.mjs
+@@ -211,7 +211,8 @@ export const CASES = [
+   { page: "transactions/rules", plan: withRule, open: [{ row: "corner market" }], remove: "Remove this rule", said: "Removed the rule for “corner market”. Transactions it already filed keep their category.", back: "The rule for “corner market” is back." },
+   { page: "transactions/categories", plan: withCategory, open: [{ row: "Coffee" }], remove: "Remove Coffee", said: "Coffee removed. The 2 transactions that used it have no category now.", back: "Coffee is back, as before." },
+   { page: "transactions/categorize", plan: bank, remove: (root) => root.all().find((e) => e.tagName === "SELECT" && /Category for/.test(e.getAttribute("aria-label") ?? "")) && { click() { const s = root.all().find((e) => e.tagName === "SELECT" && /Category for/.test(e.getAttribute("aria-label") ?? "")); s.value = "groceries"; s.dispatch("change", { target: { value: "groceries" } }); } },
+-    said: /^Filed under Groceries: \d+ transactions? from .+\. Every .+ from now on goes there too\./, back: "is back on the list to file, and the rule is gone." },
++    // un-n2: the owner's line ("Kroger Dayton filed under Groceries (2 transactions).", design log 2026-09-16)
++    said: /^.+ filed under Groceries \(\d+ transactions?\)\. Every .+ from now on goes there too\./, back: "is back on the list to file, and the rule is gone." },
+   { page: "transactions/import", plan: withImport, remove: "Remove", said: "Removed the 3 transactions from checking-oct.csv.", back: "checking-oct.csv is back, with its 3 transactions." },
+   { page: "transactions/statements", plan: withStatement, backend: "server", remove: "Remove", said: "Removed the 3 transactions from checking-oct.csv.", back: "checking-oct.csv is back, with its 3 transactions." },
+   { page: "transactions/duplicates", plan: withCopy, remove: "Remove the copy", said: /^Removed the copy: Green Cart Grocery/, back: "The copy is back, as before." },
+diff --git a/tests/un-n2-categorize.test.mjs b/tests/un-n2-categorize.test.mjs
+new file mode 100644
+index 0000000..5cb3fe9
+--- /dev/null
++++ b/tests/un-n2-categorize.test.mjs
+@@ -0,0 +1,59 @@
++// un-n2 (p11-categorize-filled-ok, p11-cents-mixed, 2026-11-26): Categorize has one filled button, a row's own button is
++// outlined and says "File", a filing says the owner's line with its Undo, and a single transaction shows cents.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { compute as categorize, groupWords } from "../modules/transactions/categorize/compute.js";
++import { filedWords } from "../modules/transactions/categorize/view.js";
++import { samplePlan } from "../qa/fixtures/sample-plan.mjs";
++import { FakeElement, textOf } from "../qa/fixtures/fake-dom.mjs";
++import * as ui from "../core/ui/dom.js";
++import * as fmt from "../core/format.js";
++import { migrate } from "../core/schema/migrate.js";
++
++test("groupWords: one transaction shows cents and its day, two or more a whole-dollar total and their span", () => {
++  const m2 = (x, dp) => `$${x.toFixed(dp)}`;
++  assert.equal(groupWords({ count: 1, total: -36.32, in: false, first: "2026-10-04", last: "2026-10-04" }, { money: m2 }), "-$36.32 on 2026-10-04");
++  assert.equal(groupWords({ count: 3, total: -106.4, in: false, first: "2026-05-14", last: "2026-09-17" }, { money: m2 }), "-$106 in total · 2026-05-14 to 2026-09-17");
++  assert.equal(groupWords({ count: 2, total: 50, in: true, first: "2026-05-14", last: "2026-05-14" }, { money: m2 }), "+$50 in total · 2026-05-14");
++});
++
++test("filedWords: the owner's line, with the rule said after", () => {
++  assert.equal(filedWords({ payee: "Kroger Dayton", count: 2 }, "Groceries", false), "Kroger Dayton filed under Groceries (2 transactions).");
++  assert.equal(filedWords({ payee: "Corner Market", count: 1 }, "Groceries", true), "Corner Market filed under Groceries (1 transaction). Every Corner Market from now on goes there too.");
++});
++
++const ctxOf = (p, saved, extra = {}) => ({ ui, fmt: { ...fmt, today: () => "2026-11-14" }, plan: p, route: { rest: [], query: {} }, view: {}, live: {}, replace: () => {},
++  ai: { status: async () => "off", health: async () => ({ st: "off" }) },
++  store: { get: () => p, update: (fn) => { const d = structuredClone(p); fn(d); saved.push(d); } }, ...extra });
++const cls = (e) => e.getAttribute("class") ?? "";
++// a filled button: a <button> that is not outlined (secondary), plain or danger, or an <a class="btn"> that is not outlined
++const filled = (root) => [...root.querySelectorAll("button").filter((b) => !/secondary|danger|link|chip/.test(cls(b))), ...root.querySelectorAll("a").filter((a) => /\bbtn\b/.test(cls(a)) && !/secondary/.test(cls(a)))];
++
++test("Categorize on the page: one filled button; each row's button is outlined and says File; all filed has one filled way on", async () => {
++  const { render } = await import("../modules/transactions/categorize/view.js");
++  const draw = async (plan) => { const p = migrate(structuredClone(plan)), saved = [], root = new FakeElement("main"); render(root, ctxOf(p, saved)); await new Promise((r) => setTimeout(r, 0)); return { root, saved, p }; };
++  const p = samplePlan(); p.rules.push({ id: "r", contains: "netflix", category: "subscriptions" });
++  const { root, saved } = await draw(p);
++  const sug = categorize(migrate(structuredClone(p))).groups.filter((g) => g.suggestion).length;
++  assert.ok(sug >= 1);
++  assert.deepEqual(filled(root).map(textOf), [`File all ${sug} suggested`]);
++  const rows = root.querySelectorAll("button").filter((b) => textOf(b) === "File");
++  assert.equal(rows.length, sug);
++  assert.ok(rows.every((b) => /secondary/.test(b.getAttribute("class")) && /^File .+ under .+/.test(b.getAttribute("aria-label"))));
++  assert.equal(root.querySelectorAll("button").some((b) => textOf(b) === "OK"), false);
++  // tapping File writes once, and the next draw says the owner's line with its Undo
++  rows[0].click();
++  assert.equal(saved.length, 1);
++  const again = new FakeElement("main"); render(again, ctxOf(saved[0], []));
++  const ok = again.querySelectorAll(".notice").find((n) => / filed under .+ \(\d+ transactions?\)\./.test(textOf(n)));
++  assert.ok(ok, "the owner's line"); assert.ok(ok.querySelectorAll("button").some((b) => textOf(b) === "Undo"));
++  // no suggestions and the AI off: no filled button at all on the list, and nothing else claims to be the main action
++  const bare = samplePlan(); for (const t of bare.transactions) if (!t.category) t.payee = t.rawPayee = `Qzx ${t.id}`;
++  const b = await draw(bare);
++  if (!categorize(migrate(structuredClone(bare))).groups.some((g) => g.suggestion)) assert.ok(filled(b.root).length <= 1);
++  // nothing to file: says so and where to go, as the one filled button
++  const all = samplePlan(); for (const t of all.transactions) t.category ||= "groceries";
++  const done = await draw(all);
++  assert.match(textOf(done.root), /All filed/);
++  assert.deepEqual(filled(done.root).map(textOf), ["See where the money went"]);
++});
+-- 
+2.43.0
+

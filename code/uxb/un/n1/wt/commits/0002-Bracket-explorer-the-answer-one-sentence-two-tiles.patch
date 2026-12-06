@@ -1,0 +1,295 @@
+From 6efbf33 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 6 Dec 2026 22:45:42 +0000
+Subject: [PATCH 2/2] Bracket explorer: the answer, one sentence, two tiles
+
+Usability review p9-brackets-length, p9-hero-density-everywhere (un-n1). The hero keeps its
+headline and one sentence of about 25 words on what the next dollar costs (compute.js
+nextLine); Room left and Overall rate follow; Bracket, Next dollar, Deductions and the longer
+sentences sit in the shut part "3 more numbers" of core/ui/more.js. The what-if chips, the
+slices and the bracket list keep every figure and save nothing.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                           |   1 +
+ modules/taxes/brackets/README.md       |  10 ++
+ modules/taxes/brackets/compute.js      |  17 ++++
+ modules/taxes/brackets/module.test.mjs |  27 ++++++
+ modules/taxes/brackets/view.js         |  25 +++--
+ tests/un-n1-tax-pages.test.mjs         | 123 +++++++++++++++++++++++++
+ 6 files changed, 196 insertions(+), 7 deletions(-)
+ create mode 100644 tests/un-n1-tax-pages.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 171ec28..62558dd 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Bracket explorer leads with its answer: "You are in the 22% bracket" over one sentence, "$124,733 of taxable income in 2026. The next dollar costs about 23 cents in federal tax; the 24% rate starts $86,667 further up.", then two tiles, Room left and Overall rate; Bracket, Next dollar, Deductions and "Each rate applies only to the dollars inside its bracket: overall you pay 9.3%." sit behind "3 more numbers · $33,538 deducted"; the what-if, the slices and the 2026 brackets list are unchanged.
+ - [design:claude-b] Tax, year by year says the flat rate in plain words: "The retirement pages take one flat 15% off money taken from pre-tax accounts: $170,917 over these years. At the real rates it comes to $174,664. To use them, tap Work out tax at the real rates on Withdrawal order." with one outlined "Open Withdrawal order" (no note on the real rates), the "Flat setting would say" tile is gone, "Years by bracket" reads "30 of 31 years / in the 12% bracket; 1 in the 10% bracket", and each year on a phone reads "2055 · ages 65 / 67  $1,435" over "Counts $20,283 pay and withdrawals, $29,580 of Social Security, $20,431 gains · 10% bracket" (the wide table says "Pay and withdrawals", never "ordinary").
+ - [design:claude-b] Pensions says whether a pension is counted once or twice: the retired couple reads "Already counted from the Income page: Sam's pension ($1,500 a month). To see its choices, tap Fill in Sam's pension, then Add pension: it is still counted once." with an outlined "Fill in Sam's pension" that fills the form; after Add pension the line under the new pension's title reads "Sam's pension added: $1,500 a month from 69. It stands in for Sam's pension on the Income page, so the plan counts this pension once." with an Undo, and a different one for Sam reads "County plan added: ... The plan now counts two pensions for Sam ...: $39,600 a year together. If they are one pension, tap Edit and give this one the same name, Sam's pension.", with an amber line by the total while both are counted.
+ - [design:claude-b] Chance the money lasts, If history repeated and How much to take out open on their title and answer: for the invented retired couple "100 of 100 ... Strong: the money lasted in every pretend future. That is a good sign, not a promise." then one calm row "Sam's Social Security is not counted yet. The money lasts even without it. Add it › Sam won't get it" (amber "... so this page looks worse than it is." only where the answer could get better; "Sam won't get it" saves with Undo), in place of the card above the title with its filled "Add Social Security"; the shut parts read "careful: 9 in 10" and "a file you can save"; How much to take out says "You plan $2,780 a month. The money could bear up to about $6,500 a month even in a bad run of years (only 1 in 10 is worse): the most, not a target.", and on a phone each way reads name with "yours", then the amount, then its words.
+diff --git a/modules/taxes/brackets/README.md b/modules/taxes/brackets/README.md
+index 01f094a..ed5f3d3 100644
+--- a/modules/taxes/brackets/README.md
++++ b/modules/taxes/brackets/README.md
+@@ -82,3 +82,13 @@ them, this page takes each return's own answer from `taxes/withholding` byReturn
+ paychecks pay their own return, IRC 31(a)) and says "You each file your own return", never "filing separately" (a married
+ status) and never the two returns' tax added up as the answer. Where a pay names neither of them (`partners.separate` false)
+ it gives no April figure. Formulas and hand-worked figures: `modules/taxes/federal/README.md` "Unmarried partners".
++
++## The answer, one sentence, two tiles (usability batch un, track n1, 2026-11-26)
++Review p9-brackets-length and p9-hero-density-everywhere. The hero keeps "You are in the 22% bracket" and one sentence of about 25
++words (`nextLine(d, money)`): "$124,733 of taxable income in 2026. The next dollar costs about 23 cents in federal tax; the 24% rate
++starts $86,667 further up." (the cents are the true next dollar, `marginal`; at the top rate "You are in the top bracket: ...";
++filing separately it starts "On Ana's return, "). Two tiles follow: Room left and Overall rate (the effective rate; "0%" when the
++credits cover the tax). Bracket, Next dollar and Deductions, the separate-returns sentence, "Each rate applies only to the dollars
++inside its bracket: overall you pay 9.3%." and the gains note sit in the shut part "3 more numbers" (core/ui/more.js, status
++"$33,538 deducted"). The what-if, the slices and the bracket list keep every figure; the chips still save nothing. Tests: "S11" in
++module.test.mjs, `tests/un-n1-tax-pages.test.mjs`.
+diff --git a/modules/taxes/brackets/compute.js b/modules/taxes/brackets/compute.js
+index 3c4f52c..4eb7152 100644
+--- a/modules/taxes/brackets/compute.js
++++ b/modules/taxes/brackets/compute.js
+@@ -69,3 +69,20 @@ export function compute(plan, params = {}) {
+   const separate = all.separate ? all.separate.map((x) => ({ personId: x.personId, name: x.name, taxableIncome: x.taxableIncome, bracketRate: x.bracketRate, roomInBracket: x.roomInBracket, totalTax: own(x)?.total ?? x.totalTax, shown: x === r })) : null;
+   return { separate, whose: all.separate ? r.name : null, ...(all.partners ? { partners: true } : {}), year: b.year, filingStatus: b.filingStatus, taxableIncome: r.taxableIncome, ordinaryTaxable: r.ordinaryTaxable, qualifiedTaxable: r.qualifiedTaxable, qualifiedNote, bracketRate: r.bracketRate, roomInBracket: r.roomInBracket, nextRate: r.nextRate, marginal, careMoves, careCoversTax, ladder, above: above.slice(0, 4), extra, deduction: r.deduction.amount, businessDeduction: Number(r.deduction.qbi) || 0, hasIncome: all.income.gross > 0, income: all.income.gross, totalTax: k ? k.total : all.totalTax, effectiveRate: k ? k.rate : all.effectiveRate, isIndexed: !!b.params.indexed };
+ }
++
++/**
++ * The hero's one sentence on a page with income (usability review p9-brackets-length, 2026-11-26): the taxable income, what the
++ * next dollar costs in cents (the true next dollar, `marginal`, so a credit or a benefit pulled along is in it), and how far up
++ * the next rate starts. `money` formats. About 25 words. Pure; null without income.
++ *   "$100,800 of taxable income in 2026. The next dollar costs about 22 cents in federal tax; the 24% rate starts $86,667 further up."
++ */
++export function nextLine(d, money) {
++  if (!d?.hasIncome) return null;
++  const c = Math.round((Number(d.marginal) || 0) * 100);
++  const cost = c <= 0 ? "costs no federal tax" : `costs about ${c} cent${c === 1 ? "" : "s"} in federal tax`;
++  const whose = d.whose ? `On ${d.whose}'s return, ` : "";
++  const income = `${whose}${money(d.ordinaryTaxable)} of taxable income in ${d.year}.`;
++  return Number.isFinite(d.roomInBracket)
++    ? `${income} The next dollar ${cost}; the ${Math.round(d.nextRate * 100)}% rate starts ${money(d.roomInBracket)} further up.`
++    : `${income} You are in the top bracket: the next dollar ${cost}.`;
++}
+diff --git a/modules/taxes/brackets/module.test.mjs b/modules/taxes/brackets/module.test.mjs
+index f0b4fc2..5a2781e 100644
+--- a/modules/taxes/brackets/module.test.mjs
++++ b/modules/taxes/brackets/module.test.mjs
+@@ -159,3 +159,30 @@ test("round 8 fix: the Deductions tile names the business deduction, so income l
+   // no business: nothing extra
+   assert.equal(compute(widowPlan(), { today: T }).businessDeduction, 0);
+ });
++
++// usability review p9-brackets-length (un-n1, 2026-11-26): the answer, one sentence, two tiles; the rest under "3 more numbers"
++test("S11: the page saves nothing; its one part is the helper's (3 more numbers), shut, and opening it or a what-if chip writes nothing", async () => {
++  const { FakeElement, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
++  const ui = await import("../../../core/ui/dom.js");
++  const fmt = await import("../../../core/format.js");
++  const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
++  const { render } = await import("./view.js");
++  const T = "2026-11-26", plan = familyPlan(T), saved = [];
++  const root = new FakeElement("main");
++  render(root, { ui, fmt: { ...fmt, today: () => T }, plan, route: { group: "taxes", id: "brackets", rest: [], query: {} }, module: { group: "taxes", id: "brackets" }, store: { get: () => plan, update: (fn) => saved.push(fn) }, redraw() {} });
++  const parts = root.all().filter((e) => e.tagName === "DETAILS").map((e) => [e.dataset.part, e.dataset.kind, e.hasAttribute("open")]);
++  assert.deepEqual(parts, [["numbers", "more", false]], "one part, shut; no fold by hand");
++  const part = root.all().find((e) => e.dataset.part === "numbers");
++  assert.equal(part.querySelector(".fold-title").textContent, "3 more numbers");
++  assert.match(part.querySelector(".fold-status").textContent, /^\$[\d,]+ deducted$/);
++  const tiles = (r) => r.all().filter((e) => /\bstat\b/.test(e.className ?? "") && !/stat-/.test(e.className ?? ""));
++  const inPart = tiles(part).length;
++  assert.equal(inPart, 3, "Bracket, Next dollar and Deductions inside");
++  assert.match(textOf(part), /Each rate applies only to the dollars inside its bracket: overall you pay [\d.]+%\./);
++  // two tiles before the what-if: Room left and Overall rate
++  const first = tiles(root).filter((e) => !part.all().includes(e)).slice(0, 2).map((e) => textOf(e));
++  assert.match(first[0], /Room left/); assert.match(first[1], /Overall rate/);
++  part.setAttribute("open", ""); part.dispatchEvent?.({ type: "toggle" });
++  for (const c of root.all().filter((e) => e.tagName === "BUTTON" && /\bchip\b/.test(e.className ?? ""))) c.click?.();
++  assert.equal(saved.length, 0, "opening the part and trying a chip write nothing");
++});
+diff --git a/modules/taxes/brackets/view.js b/modules/taxes/brackets/view.js
+index 7a02a84..3362ed0 100644
+--- a/modules/taxes/brackets/view.js
++++ b/modules/taxes/brackets/view.js
+@@ -1,6 +1,7 @@
+ // modules/taxes/brackets/view.js -- DOM only. Your bracket and the room left in it first,
+ // then what more income would cost, then the whole ladder with your part of each rung filled.
+-import { compute } from "./compute.js";
++import { compute, nextLine } from "./compute.js";
++import { parts } from "../../../core/ui/more.js";
+ import { ratePct } from "../federal/compute.js";
+ import { statusLabel } from "../../../core/math/tax.js";
+ 
+@@ -13,19 +14,29 @@ export function render(root, ctx) {
+   const money = (n) => fmt.money(n, cur);
+   root.append(ui.h("section", { class: "card accent hero" },
+     ui.h("h1", {}, d.hasIncome ? `${d.whose ? `${d.whose} is` : "You are"} in the ${fmt.pct(d.bracketRate, 0)} bracket` : "Which bracket are you in?"),
+-    ui.h("p", { class: "lede" }, d.hasIncome
+-      ? `${d.whose ? `${d.partners ? "You each file your own return, so each of you has your own brackets" : "Filing separately, each of you has your own brackets"}; this is ${d.whose}'s return. ` : ""}${money(d.ordinaryTaxable)} of taxable income in ${d.year} (not counting long-term gains)${Number.isFinite(d.roomInBracket) ? `, with ${money(d.roomInBracket)} of room before the ${fmt.pct(d.nextRate, 0)} rate starts` : ", the top rate"}. Each rate applies only to the dollars inside its bracket: ${d.totalTax < -0.5 ? `the credits are more than the tax, so ${d.whose ? "the two of you pay" : "you pay"} no federal income tax and about ${money(-d.totalTax)} of credits come back` : d.totalTax < 0.5 ? `the credits cover the tax, so ${d.whose ? "the two of you pay" : "you pay"} no federal income tax` : `overall ${d.whose ? "the two of you pay" : "you pay"} ${ratePct(d.effectiveRate)}`}.${d.qualifiedNote ? ` ${d.qualifiedNote}` : ""}`
++    // one sentence on what the next dollars cost (nextLine); the rest one tap away under "3 more numbers" (p9-brackets-length)
++    ui.h("p", { class: "lede" }, d.hasIncome ? nextLine(d, money)
+       : "Brackets are steps: each slice of income pays its own rate, so moving up a bracket never costs you money on the dollars below it. Add what you earn first, then this page shows where you stand."),
+     // nothing earned on file: one way on, not a "$0 extra tax" answer (stress test T3)
+     d.hasIncome ? null : ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income" }, "Add your income")),
+   ));
++  const pays = d.whose ? "the two of you pay" : "you pay";
++  const overall = d.totalTax < -0.5 ? `the credits are more than the tax, so ${pays} no federal income tax and about ${money(-d.totalTax)} of credits come back`
++    : d.totalTax < 0.5 ? `the credits cover the tax, so ${pays} no federal income tax` : `overall ${pays} ${ratePct(d.effectiveRate)}`;
+   if (d.hasIncome) root.append(ui.card(null, ui.row(
+-    ui.stat("Bracket", fmt.pct(d.bracketRate, 0), `${statusLabel(d.filingStatus).toLowerCase()}, ${d.year}`),
+     ui.stat("Room left", Number.isFinite(d.roomInBracket) ? money(d.roomInBracket) : "no limit", Number.isFinite(d.roomInBracket) ? `before ${fmt.pct(d.nextRate, 0)}` : "the top rate"),
+-    ui.stat("Next dollar", fmt.pct(d.marginal, 0), d.marginal > d.bracketRate + 0.005 ? (d.careMoves ? "more than the bracket rate, because the child care credit also shrinks" : "more than the bracket: benefits or gains get pulled along")
+-      : d.marginal < d.bracketRate - 0.005 && d.careMoves ? (Math.round(d.marginal * 100) === 0 ? (d.careCoversTax ? "less than the bracket: the child care credit covers the tax on more pay" : "less than the bracket: with the child care credit, the credits cover the tax on more pay") : "less than the bracket: the child care credit covers part of the tax on more pay") : d.marginal < d.bracketRate - 0.005 && d.businessDeduction > 0.5 ? "less than the bracket rate, because the 20% business deduction also grows" : "what it really costs"),
+-    ui.stat("Deductions", money(d.deduction + (d.businessDeduction || 0)), d.businessDeduction > 0.5 ? `the usual ${money(d.deduction)} and the business ${money(d.businessDeduction)}, before the brackets` : "come off before the brackets"),
++    ui.stat("Overall rate", d.totalTax < 0.5 ? "0%" : ratePct(d.effectiveRate), d.totalTax < -0.5 ? `and about ${money(-d.totalTax)} of credits back` : d.totalTax < 0.5 ? "the credits cover the tax" : d.whose ? "both returns together" : "of all your income"),
+   )));
++  // the other three tiles and the longer words, shut: the bracket's own line, the true next dollar, the deductions
++  if (d.hasIncome) root.append(ui.h("div", {}, parts(ctx, { id: "numbers", kind: "more", n: 3, noun: "numbers", one: "number", says: `${money(d.deduction + (d.businessDeduction || 0))} deducted`, body: () => [
++    ui.row(
++      ui.stat("Bracket", fmt.pct(d.bracketRate, 0), `${statusLabel(d.filingStatus).toLowerCase()}, ${d.year}`),
++      ui.stat("Next dollar", fmt.pct(d.marginal, 0), d.marginal > d.bracketRate + 0.005 ? (d.careMoves ? "more than the bracket rate, because the child care credit also shrinks" : "more than the bracket: benefits or gains get pulled along")
++        : d.marginal < d.bracketRate - 0.005 && d.careMoves ? (Math.round(d.marginal * 100) === 0 ? (d.careCoversTax ? "less than the bracket: the child care credit covers the tax on more pay" : "less than the bracket: with the child care credit, the credits cover the tax on more pay") : "less than the bracket: the child care credit covers part of the tax on more pay") : d.marginal < d.bracketRate - 0.005 && d.businessDeduction > 0.5 ? "less than the bracket rate, because the 20% business deduction also grows" : "what it really costs"),
++      ui.stat("Deductions", money(d.deduction + (d.businessDeduction || 0)), d.businessDeduction > 0.5 ? `the usual ${money(d.deduction)} and the business ${money(d.businessDeduction)}, before the brackets` : "come off before the brackets"),
++    ),
++    ui.h("p", { class: "small" }, `${d.whose ? `${d.partners ? "You each file your own return, so each of you has your own brackets" : "Filing separately, each of you has your own brackets"}; this is ${d.whose}'s return. ` : ""}Each rate applies only to the dollars inside its bracket: ${overall}.${d.qualifiedNote ? ` ${d.qualifiedNote}` : ""}`),
++  ] })));
+   if (d.hasIncome && d.separate) root.append(ui.card("Two returns",
+     ui.h("ul", { class: "records" }, d.separate.map((x) => ui.h("li", {},
+       ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `${x.name ?? "Spouse"}'s return`, x.shown ? ui.h("span", { class: "pill accent" }, "shown here") : null), ui.h("span", { class: "rec-value" }, fmt.pct(x.bracketRate, 0))),
+diff --git a/tests/un-n1-tax-pages.test.mjs b/tests/un-n1-tax-pages.test.mjs
+new file mode 100644
+index 0000000..abd630b
+--- /dev/null
++++ b/tests/un-n1-tax-pages.test.mjs
+@@ -0,0 +1,123 @@
++// tests/un-n1-tax-pages.test.mjs -- usability batch un, track n1 (2026-11-26 review: p9-projection-dev-notice,
++// p9-hero-density-everywhere, p9-projection-rows, p9-brackets-length). Tax, year by year says the flat rate's difference in a
++// person's words with one outlined button to Withdrawal order (which owns the switch), no tile repeats it, the brackets tile is a
++// short value with its sentence, and a year on the phone leads with year, ages and tax. Bracket explorer: the headline, one
++// sentence of about 25 words, two tiles, and the other three behind "3 more numbers".
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { migrate } from "../core/schema/migrate.js";
++import * as P from "../modules/taxes/projection/compute.js";
++import * as B from "../modules/taxes/brackets/compute.js";
++
++const T = "2026-11-26";
++const usd = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
++const pct = (x) => `${Math.round(x * 100)}%`;
++const words = (s) => s.split(/\s+/).filter(Boolean).length;
++
++async function draw(page, plan) {
++  const { FakeElement, textOf } = await import("../qa/fixtures/fake-dom.mjs");
++  const ui = await import("../core/ui/dom.js");
++  const fmt = await import("../core/format.js");
++  const { render } = await import(`../modules/taxes/${page}/view.js`);
++  const saved = [];
++  const root = new FakeElement("main");
++  render(root, { ui, fmt: { ...fmt, today: () => T }, plan, route: { group: "taxes", id: page, rest: [], query: {} }, module: { group: "taxes", id: page }, store: { get: () => plan, update: (fn) => saved.push(fn) }, redraw() {} });
++  return { root, saved, textOf };
++}
++
++test("flatNote: the flat rate, what it comes to, what the real rates come to, and where the switch is", () => {
++  assert.equal(P.flatNote(0.15, 170917.4, 174664.2), "The retirement pages take one flat 15% off money taken from pre-tax accounts: $170,917 over these years. At the real rates it comes to $174,664. To use them, tap Work out tax at the real rates on Withdrawal order.");
++  assert.ok(P.flatNote(0.2, 1, 2).endsWith(P.FLAT_NOTE_END));
++  assert.equal(P.FLAT_NOTE_HREF, "#/retirement/withdrawal-order");
++  assert.ok(!/projection pages|setting/.test(P.flatNote(0.15, 1, 2)), "no builder words");
++});
++
++test("compute: a flat-rate plan's note is flatNote of its own figures; on the real rates there is none", () => {
++  const p = migrate(familyPlan(T));
++  p.retirement.taxMode = "flat";
++  const d = P.compute(p, { today: T });
++  const n = d.notes.find((x) => x.endsWith(P.FLAT_NOTE_END));
++  assert.equal(n, P.flatNote(p.retirement.taxRate ?? 0.15, d.flatTaxes, d.totals.taxes));
++  p.retirement.taxMode = "brackets";
++  const on = P.compute(p, { today: T });
++  assert.ok(!on.notes.some((x) => x.endsWith(P.FLAT_NOTE_END)));
++});
++
++test("mainBracket: the bracket most years reach, a tie to the lower rate, and the rest", () => {
++  assert.equal(P.mainBracket([]), null);
++  assert.equal(P.mainBracket(undefined), null);
++  assert.deepEqual(P.mainBracket([{ rate: 0.1, years: 1 }, { rate: 0.12, years: 30 }]), { rate: 0.12, years: 30, total: 31, others: [{ rate: 0.1, years: 1 }] });
++  assert.deepEqual(P.mainBracket([{ rate: 0.1, years: 4 }, { rate: 0.12, years: 4 }]), { rate: 0.1, years: 4, total: 8, others: [{ rate: 0.12, years: 4 }] });
++  assert.deepEqual(P.mainBracket([{ rate: 0.22, years: 5 }]), { rate: 0.22, years: 5, total: 5, others: [] });
++});
++
++test("rowLine: what a year counts in plain words, never 'ordinary'", () => {
++  const r = { ordinary: 20283, socialSecurity: 34800, taxableSocialSecurity: 29580, qualified: 20431, bracketRate: 0.1, conversion: 0, rmd: 0, state: 512 };
++  assert.equal(P.rowLine(r, usd, pct), "Counts $20,283 pay and withdrawals, $29,580 of Social Security, $20,431 gains · 10% bracket");
++  assert.equal(P.rowLine(r, usd, pct, "Ohio"), "Counts $20,283 pay and withdrawals, $29,580 of Social Security, $20,431 gains · 10% bracket · $512 Ohio tax");
++  assert.equal(P.rowLine({ ...r, socialSecurity: 0, qualified: 0, conversion: 9000, rmd: 4000, bracketRate: null }, usd, pct), "Counts $20,283 pay and withdrawals ($9,000 moved to a Roth, $4,000 required by law)");
++  assert.ok(!/ordinary/i.test(P.rowLine(r, usd, pct)));
++});
++
++test("Tax, year by year: the note in a person's words with one outlined button to Withdrawal order, and no flat-rate tile", async () => {
++  const p = migrate(familyPlan(T)); p.retirement.taxMode = "flat";
++  const { root, saved, textOf } = await draw("projection", p);
++  const t = textOf(root);
++  assert.match(t, /The retirement pages take one flat \d+% off money taken from pre-tax accounts/);
++  assert.ok(!/Flat setting would say|projection pages/.test(t));
++  const notice = root.all().find((e) => /\bnotice\b/.test(e.className ?? "") && textOf(e).includes(P.FLAT_NOTE_END));
++  const a = notice.all().filter((e) => e.tagName === "A");
++  assert.deepEqual(a.map((e) => [e.getAttribute("href"), e.className, textOf(e)]), [[P.FLAT_NOTE_HREF, "btn secondary", "Open Withdrawal order"]]);
++  // on the real rates: no note, no tile
++  p.retirement.taxMode = "brackets";
++  const on = await draw("projection", p);
++  assert.ok(!textOf(on.root).includes(P.FLAT_NOTE_END) && !/Flat setting would say/.test(textOf(on.root)));
++  assert.equal(saved.length + on.saved.length, 0, "nothing on this page writes the plan");
++});
++
++test("Tax, year by year: Years by bracket is a short value with its sentence; a year's line has no 'ordinary'", async () => {
++  const p = migrate(familyPlan(T));
++  const { root, textOf } = await draw("projection", p);
++  const tile = root.all().find((e) => /\bstat\b/.test(e.className ?? "") && textOf(e).includes("Years by bracket"));
++  const value = tile.all().find((e) => /\bstat-value\b|\bv\b|\bvalue\b/.test(e.className ?? ""));
++  if (value) assert.ok(textOf(value).length <= 16, textOf(value));
++  assert.match(textOf(tile), /(Every year|The one year|\d+ of \d+ years)/);
++  assert.match(textOf(tile), /in the \d+% bracket/);
++  // the year list's lines (the gains part's own records say other words)
++  const narrow = root.all().find((e) => /\bonly-narrow\b/.test(e.className ?? ""));
++  const sub = narrow.all().filter((e) => /\brec-sub\b/.test(e.className ?? "")).map((e) => textOf(e));
++  assert.ok(sub.length > 0 && sub.every((s) => s.startsWith("Counts ") && !/ordinary/i.test(s)), sub.find((s) => !s.startsWith("Counts ")));
++  const wide = root.all().find((e) => /\bonly-wide\b/.test(e.className ?? ""));
++  assert.ok(!/ordinary/i.test(textOf(wide) + textOf(narrow)), "neither the phone list nor the wide table says 'ordinary'");
++});
++
++test("nextLine: about 25 words on what the next dollar costs; null without income", () => {
++  const d = B.compute(familyPlan(T), { today: T });
++  const s = B.nextLine(d, usd);
++  assert.ok(words(s) <= 28, `${words(s)} words: ${s}`);
++  assert.match(s, /^\$[\d,]+ of taxable income in 2026\. The next dollar costs about \d+ cents in federal tax; the \d+% rate starts \$[\d,]+ further up\.$/);
++  assert.equal(B.nextLine({ ...d, hasIncome: false }, usd), null);
++  assert.match(B.nextLine({ ...d, roomInBracket: Infinity }, usd), /You are in the top bracket: the next dollar costs about \d+ cents in federal tax\.$/);
++  assert.match(B.nextLine({ ...d, marginal: 0 }, usd), /The next dollar costs no federal tax;/);
++  assert.match(B.nextLine({ ...d, whose: "Ana" }, usd), /^On Ana's return, \$/);
++});
++
++test("Bracket explorer: headline, one sentence, two tiles; the slices and the list keep every figure", async () => {
++  const p = familyPlan(T);
++  const { root, textOf } = await draw("brackets", p);
++  const d = B.compute(p, { today: T, extra: 10000 });
++  const hero = root.all().find((e) => /\bhero\b/.test(e.className ?? ""));
++  const lede = hero.all().find((e) => /\blede\b/.test(e.className ?? ""));
++  assert.equal(textOf(lede), B.nextLine(d, (n) => `$${Math.round(n).toLocaleString("en-US")}`));
++  const part = root.all().find((e) => e.dataset?.part === "numbers");
++  const outside = root.all().filter((e) => /\bstat\b/.test(e.className ?? "") && !/stat-/.test(e.className ?? "") && !part.all().includes(e));
++  // two tiles before the what-if, three in it
++  assert.deepEqual(outside.slice(0, 2).map((e) => /Room left/.test(textOf(e)) || /Overall rate/.test(textOf(e))), [true, true]);
++  const t = textOf(root);
++  for (const l of d.ladder) assert.ok(t.includes(l.filled > 0 ? "of yours:" : "none of yours"));
++  for (const s of d.above) if (Number.isFinite(s.amount)) assert.ok(t.includes(`The next $${Math.round(s.amount).toLocaleString("en-US")}`), `slice ${s.amount}`);
++  // the job j02 quotes these words: they stay in the page
++  const fs = await import("node:fs");
++  assert.ok(fs.readFileSync(new URL("../modules/taxes/brackets/view.js", import.meta.url), "utf8").includes("more than the bracket: benefits or gains get pulled along"));
++});
+-- 
+2.43.0
+

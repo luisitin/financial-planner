@@ -9,7 +9,35 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-12-06 22:25 UTC (newest)**
+**Update 2026-12-07 00:10 UTC (newest)**
+
+- The um landing of m1, m2, m3 (Goals; Policies, Auto home umbrella, Cash-value model; Allocation, Stocks by age)
+  FAILED TWICE at 23:40 UTC and pushed nothing: tests/guess-estimates.test.mjs "Will the money last? ... what you
+  spend today, once" read 2, not 1, in both full runs. Cause found and proved (16 busy loops beside the test
+  reproduce it): while the bad-run figure is worked out the answer line holds its height with an invisible copy of
+  the sentence (heldWords in modules/retirement/projection/view.js: aria-hidden, visibility hidden); on a loaded
+  machine the figure takes longer than the harness's 3 s (qa/first-view-lib.mjs SETTLE_MS) and the test counted the
+  copy. Not an app fault. Fix: the test's reader leaves out aria-hidden text (commit 507c827 in
+  $SP/uxb/um/m3/wt, with a CHANGELOG line); it passes loaded and quiet.
+- Landing again now (background task bt8fci3qb, log $SP/land-um3-run.log, 7 commits):
+  `bash $SP/land-mix-run.sh um:m1,um:m2,um:m3 7 "Usability batch um: Goals, three insurance pages, Allocation and Stocks by age lead with the answer" $SP/land-um2-note.py`
+  Success = "END main=<hash>", "# fail 0", both refs equal. Then remove the three um worktrees and start uo.
+- un (n1..n5) still building as workflow wl5qn5pfu. uo claimed, not started (start after the um landing).
+- ROUND 2 PLANNING is running as workflow wn51ry0op (run wf_cc9c8d02-a7c; planners read the tip in
+  $SP/uxb/plan2/wt, a detached tree at bf8abd9; each brief is checked by a second reader). Nine groups: Retirement
+  contributions; Glossary; Backups and Change log; House down payment; Ask the plan, Critic, Explain and the words
+  in modules/ai/health.js; Statements and The year in review; Term or permanent; Limits and Performance; and a
+  sweep of the "left for later" items into at most three jobs. When it returns: write its jobs as j31.. into
+  $SP/uxb/plan/plan2.json ({"jobs": [...]}, same fields as plan.json; mk-batch.py takes the plan file as its
+  fourth argument), read the dropped and ownerItems lists, then batch (up, uq), claim, build, land as before.
+- After round 2's page jobs, the kit-wide pieces listed under "shared" in $SP/uxb/plan/plan.json (links() asking
+  for a question per row; a first-view check for "no filled button in the first 844 px"; a tap-to-explain word; one
+  "cannot answer yet" block; the report kit's print row; a labelled dot in charts.js; where the screen rests after
+  a save; an add-the-account form in place) need their own briefs and touch core/ui or qa: one at a time, never
+  beside a batch that edits the same pages. Then a second whole-app review of the live site (phone shots of every
+  page, critics by group) for what thirty separate jobs left inconsistent between pages.
+
+**Update 2026-12-06 22:25 UTC**
 
 LIVE: main = branch = bf8abd9 (the claim of batches un and uo). Before it, 430c94a went live at 04:10 PM CST:
 thirteen jobs in one landing, 193,002 tests, 0 failures, live-check on 169 pages (the full run took 28 minutes on

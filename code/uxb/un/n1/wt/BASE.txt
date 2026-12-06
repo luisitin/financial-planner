@@ -1,6 +1,8 @@
 worktree: $SP/uxb/un/n1/wt
 base (a commit on the shared branch): 430c94a
-head when packaged: 430c94a
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 6efbf33
+commits above base: 2 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 21a8-097f-cbee-ae53-68d2-17eb-8e1a-d8d7-ec77-517e
+tree: a4f1-6eeb-4756-74dc-2561-6217-cc7d-e8d0-5175-b665
+  6efbf33 Bracket explorer: the answer, one sentence, two tiles
+  3100cbf Tax, year by year: the flat rate in plain words, a way to the switch, a year that leads with its tax

@@ -1,6 +1,8 @@
 worktree: $SP/uxb/un/n5/wt
 base (a commit on the shared branch): 430c94a
-head when packaged: 430c94a
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 6bb6ff4
+commits above base: 2 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 21a8-097f-cbee-ae53-68d2-17eb-8e1a-d8d7-ec77-517e
+tree: b96f-a983-f2a9-da1d-abf8-e7f3-309f-4420-4282-e534
+  6bb6ff4 Salary and raises opens on what the pay is now and grows to
+  ec793d6 Human capital opens on what the pay still to come is worth today

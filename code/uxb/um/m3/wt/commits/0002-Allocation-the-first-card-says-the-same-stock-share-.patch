@@ -1,7 +1,7 @@
 From 11f7e7b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 6 Dec 2026 21:43:30 +0000
-Subject: [PATCH 2/2] Allocation: the first card says the same stock share as
+Subject: [PATCH 2/3] Allocation: the first card says the same stock share as
  Holdings and Stocks by age
 
 The card added up the rows' rounded percents (58 + 25 + 8 = 91%) while Holdings and Stocks by age

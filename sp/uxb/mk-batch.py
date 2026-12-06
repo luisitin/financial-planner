@@ -3,7 +3,7 @@
 import sys, json, os, subprocess, re
 SP = "$SP"
 REPO = "$REPO"
-batch, base, port0, planf = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
+batch, base, port0, planf = sys.argv[1], sys.argv[2][:12], int(sys.argv[3]), sys.argv[4]
 pairs = [a.split("=") for a in sys.argv[5:]]
 plan = json.load(open(planf)); jobs = {j["key"]: j for j in plan["jobs"]}
 s = open(SP + "/uxb/ux-lean-batch-ui.js").read()

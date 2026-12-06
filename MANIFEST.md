@@ -1,4 +1,4 @@
-# Manifest (2026-12-06 22:17 UTC)
+# Manifest (2026-12-06 23:51 UTC)
 
 Shared branch tip when this was made: bf8abd9; main: bf8abd9
 
@@ -50,52 +50,61 @@ tree: bb6e-55cb-4053-a27a-0bb8-504b-9a90-0cd7-9751-9ed5
 ### code/uxb/um/m3/wt
 worktree: $SP/uxb/um/m3/wt
 base (a commit on the shared branch): 9db2f9a
-head when packaged: 11f7e7b
-commits above base: 2 (commits/*.patch, in order, git am -3)
+head when packaged: 507c827
+commits above base: 3 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 144f-a938-1493-0839-f40b-4bb2-4886-74b9-cdb0-4052
+tree: 14bd-52cf-ae67-1573-21e9-32f4-149b-6737-8cfa-45e2
+  507c827 Will the money last?: the said-once check reads the page as a person does
   11f7e7b Allocation: the first card says the same stock share as Holdings and Stocks by age
   0c5a879 Allocation and Stocks by age: rows say now and aiming for; your mark said in words
 
 ### code/uxb/un/n1/wt
 worktree: $SP/uxb/un/n1/wt
 base (a commit on the shared branch): 430c94a
-head when packaged: 430c94a
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 6efbf33
+commits above base: 2 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 21a8-097f-cbee-ae53-68d2-17eb-8e1a-d8d7-ec77-517e
+tree: a4f1-6eeb-4756-74dc-2561-6217-cc7d-e8d0-5175-b665
+  6efbf33 Bracket explorer: the answer, one sentence, two tiles
+  3100cbf Tax, year by year: the flat rate in plain words, a way to the switch, a year that leads with its tax
 
 ### code/uxb/un/n2/wt
 worktree: $SP/uxb/un/n2/wt
 base (a commit on the shared branch): 430c94a
-head when packaged: 430c94a
-commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 2 (uncommitted.diff, on top, git apply --index)
-tree: 921d-df3f-7d51-142b-36d6-cdfa-23e3-3da5-af25-5812
+head when packaged: 103a0b9
+commits above base: 2 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: d9c3-4938-3763-5dc2-3bac-1869-c006-c6a9-992c-b0fc
+  103a0b9 Ledger: the totals read as one sentence over the real span
+  a6588f6 Categorize: one filled button, a row says File, the owner's filed line
 
 ### code/uxb/un/n3/wt
 worktree: $SP/uxb/un/n3/wt
 base (a commit on the shared branch): 430c94a
-head when packaged: 430c94a
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 1aca66d
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 21a8-097f-cbee-ae53-68d2-17eb-8e1a-d8d7-ec77-517e
+tree: a354-8c27-70fc-e01e-69df-d1e5-8897-3241-2f32-220a
+  1aca66d Compare what-ifs and Advisor's plan start short
 
 ### code/uxb/un/n4/wt
 worktree: $SP/uxb/un/n4/wt
 base (a commit on the shared branch): 430c94a
-head when packaged: 430c94a
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 3e2381c
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 21a8-097f-cbee-ae53-68d2-17eb-8e1a-d8d7-ec77-517e
+tree: bee8-1bdf-7411-2773-802e-928c-dfda-6671-97c2-e4c9
+  3e2381c Job offer compare leads with the answer (p5-offer-first-view, p5-hero-long)
 
 ### code/uxb/un/n5/wt
 worktree: $SP/uxb/un/n5/wt
 base (a commit on the shared branch): 430c94a
-head when packaged: 430c94a
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 6bb6ff4
+commits above base: 2 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 21a8-097f-cbee-ae53-68d2-17eb-8e1a-d8d7-ec77-517e
+tree: b96f-a983-f2a9-da1d-abf8-e7f3-309f-4420-4282-e534
+  6bb6ff4 Salary and raises opens on what the pay is now and grows to
+  ec793d6 Human capital opens on what the pay still to come is worth today
 
 ### code/uxb/uo/o1/wt
 worktree: $SP/uxb/uo/o1/wt
@@ -204,12 +213,20 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/um/m3/wt/BASE.txt
 - code/uxb/um/m3/wt/commits/0001-Allocation-and-Stocks-by-age-rows-say-now-and-aiming.patch
 - code/uxb/um/m3/wt/commits/0002-Allocation-the-first-card-says-the-same-stock-share-.patch
+- code/uxb/um/m3/wt/commits/0003-Will-the-money-last-the-said-once-check-reads-the-pa.patch
 - code/uxb/un/n1/wt/BASE.txt
+- code/uxb/un/n1/wt/commits/0001-Tax-year-by-year-the-flat-rate-in-plain-words-a-way-.patch
+- code/uxb/un/n1/wt/commits/0002-Bracket-explorer-the-answer-one-sentence-two-tiles.patch
 - code/uxb/un/n2/wt/BASE.txt
-- code/uxb/un/n2/wt/uncommitted.diff
+- code/uxb/un/n2/wt/commits/0001-Categorize-one-filled-button-a-row-says-File-the-own.patch
+- code/uxb/un/n2/wt/commits/0002-Ledger-the-totals-read-as-one-sentence-over-the-real.patch
 - code/uxb/un/n3/wt/BASE.txt
+- code/uxb/un/n3/wt/commits/0001-Compare-what-ifs-and-Advisor-s-plan-start-short.patch
 - code/uxb/un/n4/wt/BASE.txt
+- code/uxb/un/n4/wt/commits/0001-Job-offer-compare-leads-with-the-answer-p5-offer-fir.patch
 - code/uxb/un/n5/wt/BASE.txt
+- code/uxb/un/n5/wt/commits/0001-Human-capital-opens-on-what-the-pay-still-to-come-is.patch
+- code/uxb/un/n5/wt/commits/0002-Salary-and-raises-opens-on-what-the-pay-is-now-and-g.patch
 - code/uxb/uo/o1/wt/BASE.txt
 - code/uxb/uo/o2/wt/BASE.txt
 - code/uxb/uo/o3/wt/BASE.txt
@@ -755,6 +772,16 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/un-args.json
 - sp/uxb/un-claim.txt
 - sp/uxb/un-tracks.json
+- sp/uxb/un/n1/build.md
+- sp/uxb/un/n1/check.md
+- sp/uxb/un/n1/design-log.md
+- sp/uxb/un/n2/build.md
+- sp/uxb/un/n2/design-log.md
+- sp/uxb/un/n3/build.md
+- sp/uxb/un/n3/design-log.md
+- sp/uxb/un/n4/build.md
+- sp/uxb/un/n4/design-log.md
+- sp/uxb/un/n5/design-log.md
 - sp/uxb/uo-args.json
 - sp/uxb/uo-claim.txt
 - sp/uxb/uo-tracks.json

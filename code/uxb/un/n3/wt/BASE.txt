@@ -1,6 +1,7 @@
 worktree: $SP/uxb/un/n3/wt
 base (a commit on the shared branch): 430c94a
-head when packaged: 430c94a
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 1aca66d
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 21a8-097f-cbee-ae53-68d2-17eb-8e1a-d8d7-ec77-517e
+tree: a354-8c27-70fc-e01e-69df-d1e5-8897-3241-2f32-220a
+  1aca66d Compare what-ifs and Advisor's plan start short

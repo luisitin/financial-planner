@@ -1,0 +1,225 @@
+From 103a0b9 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 6 Dec 2026 23:00:52 +0000
+Subject: [PATCH 2/2] Ledger: the totals read as one sentence over the real
+ span
+
+Finding p11-ledger-tiles, p11-cents-mixed: three tiles ("all time", "transfers between your
+accounts not counted", "12 uncategorized") become one sentence over what is showing, still first,
+with "Moves between your own accounts are left out." under it; the count of lines with no category
+is said once. totalsWords and spanOf are additions to compute.js; compute's own result is unchanged.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                           |  1 +
+ modules/transactions/ledger/README.md  | 12 +++++
+ modules/transactions/ledger/compute.js | 42 ++++++++++++++++
+ modules/transactions/ledger/view.js    | 18 +++----
+ tests/un-n2-ledger.test.mjs            | 67 ++++++++++++++++++++++++++
+ 5 files changed, 131 insertions(+), 9 deletions(-)
+ create mode 100644 tests/un-n2-ledger.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 710d273..b1847dc 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] The Ledger opens on one sentence in place of three tiles: for the invented family "From May to Oct 2026 you took in $27,426, spent $13,948 and kept $13,478." with "Moves between your own accounts are left out." under it (a month set: "In Oct 2026 ..."; a category or money out only: just "... you spent $250."; none matching: "No transactions match what is showing."), no more "all time", and the 12 lines with no category are counted once, in the box with "File them in a few taps".
+ - [design:claude-b] Categorize has one filled button: for the invented family "File all 8 suggested", and each suggested row's own button is an outlined "File" in place of a filled "OK"; a filing says "Pine Street Diner filed under Gifts and giving (3 transactions). Every Pine Street Diner from now on goes there too." with its Undo; with no suggestion the filled one is "Ask the AI to suggest" (when the helper answers), "All filed" has the filled "See where the money went", and a row of one transaction shows its cents and day ("-$36.32 on 10/4/2026").
+ - [design:claude-b] Pensions says whether a pension is counted once or twice: the retired couple reads "Already counted from the Income page: Sam's pension ($1,500 a month). To see its choices, tap Fill in Sam's pension, then Add pension: it is still counted once." with an outlined "Fill in Sam's pension" that fills the form; after Add pension the line under the new pension's title reads "Sam's pension added: $1,500 a month from 69. It stands in for Sam's pension on the Income page, so the plan counts this pension once." with an Undo, and a different one for Sam reads "County plan added: ... The plan now counts two pensions for Sam ...: $39,600 a year together. If they are one pension, tap Edit and give this one the same name, Sam's pension.", with an amber line by the total while both are counted.
+ - [design:claude-b] Chance the money lasts, If history repeated and How much to take out open on their title and answer: for the invented retired couple "100 of 100 ... Strong: the money lasted in every pretend future. That is a good sign, not a promise." then one calm row "Sam's Social Security is not counted yet. The money lasts even without it. Add it › Sam won't get it" (amber "... so this page looks worse than it is." only where the answer could get better; "Sam won't get it" saves with Undo), in place of the card above the title with its filled "Add Social Security"; the shut parts read "careful: 9 in 10" and "a file you can save"; How much to take out says "You plan $2,780 a month. The money could bear up to about $6,500 a month even in a bad run of years (only 1 in 10 is worse): the most, not a target.", and on a phone each way reads name with "yours", then the amount, then its words.
+diff --git a/modules/transactions/ledger/README.md b/modules/transactions/ledger/README.md
+index b63712c..660439e 100644
+--- a/modules/transactions/ledger/README.md
++++ b/modules/transactions/ledger/README.md
+@@ -547,3 +547,15 @@ is what it was (modules/transactions/categories/invariance.json).
+ "Delete this transaction" deletes at once (no browser pop-up); the green line above the list says what went, with its figure and day ("Deleted Green Cart Grocery, $36.32 on 10/4/2026."), and carries one outlined Undo (`ui.removeWithUndo`) that puts the line back, with the pair it was half of linked again; after it: "Green Cart Grocery is back."
+ 
+ After a delete's Undo, "Green Cart Grocery is back." stands right above that line in the list and brings it into view (e1-P6).
++
++## The totals as one sentence (usability batch un, n2, p11-ledger-tiles, 2026-11-26)
++The three tiles ("Money in / all time", "Money out / transfers between your accounts not counted ...", "Kept / 132
++transactions, 12 uncategorized") are one sentence over what is showing, still first on the page (design log 2026-09-15, F1):
++"From May to Oct 2026 you took in $27,426, spent $13,948 and kept $13,478." with "Moves between your own accounts are left
++out." under it (and, with a card whose file isn't in, "$300 of the spending went to the Visa card, whose file isn't in.").
++`totalsWords(d, { month, money })` in compute.js builds it from `compute`'s figures and `spanOf(plan, params, d)` -> `{ from, to }`
++(the first and last date of the matched lines; compute's own keys are unchanged): a month set or every line in one month reads "In Oct 2026"; a span across a year
++end "From Nov 2025 to Feb 2026"; only the sides that are not zero are named (a category or "money out only" set: "you spent
++$250."); more out than in: "... and spent $150 more than came in."; nothing matching: "No transactions match what is
++showing.". Totals are whole dollars; a row is a single transaction and keeps its cents. The lines with no category are said
++once on the first view, in the box under "Showing" with "File them in a few taps" (the tile no longer counts them).
+diff --git a/modules/transactions/ledger/compute.js b/modules/transactions/ledger/compute.js
+index 9819898..8c4f577 100644
+--- a/modules/transactions/ledger/compute.js
++++ b/modules/transactions/ledger/compute.js
+@@ -1231,3 +1231,45 @@ export function compute(plan, params = {}) {
+     hasMore: offset + limit < matched.length,
+   };
+ }
++
++/**
++ * spanOf(plan, params, d?) -> { from, to } (p11-ledger-tiles, 2026-11-26): the first and the last date ("YYYY-MM-DD") of the
++ * lines compute(plan, params) matches, so the totals say the real span instead of "all time"; both null with none. The list
++ * is newest first, so `to` is the first matched row and `from` the last (read with offset matched - 1). `d`: that compute
++ * result when the caller has it already. compute's own result is unchanged (its keys are pinned by stored digests).
++ */
++export function spanOf(plan, params = {}, d = null) {
++  const r = d ?? compute(plan, { ...params, limit: 1, offset: 0 });
++  if (!r.matched) return { from: null, to: null };
++  const day = (t) => String(t?.date ?? "").slice(0, 10) || null;
++  const newest = r.rows[0] && !(params.offset > 0) ? r.rows[0] : compute(plan, { ...params, limit: 1, offset: 0 }).rows[0];
++  const oldest = compute(plan, { ...params, limit: 1, offset: r.matched - 1 }).rows[0];
++  return { from: day(oldest), to: day(newest) };
++}
++
++/**
++ * totalsWords(d, { month, money }) -> { text, note } (p11-ledger-tiles, 2026-11-26): the Ledger's totals as one sentence, over
++ * what is showing (d = compute(...) with the filters set).
++ *   when: a month picked, or every line in one month: "In Oct 2026"; else "From May to Oct 2026" (one year) or
++ *         "From Nov 2025 to Feb 2026" (d.from, d.to: spanOf's dates; the real span, never "all time").
++ *   then the parts that are not zero: "you took in <in>", "spent <out>"; with both, "and kept <in - out>" (in >= out) or
++ *   "and spent <out - in> more than came in". Neither: "nothing counts as money in or out".
++ *   note: "Moves between your own accounts are left out." and, when d.cardsOut >= 1, "<cardsOut> of the spending went to
++ *         <the card>, whose file isn't in." (or "to cards whose files aren't in").
++ * No matched line: text "No transactions match what is showing.", note "". Totals are whole dollars; `money` formats them.
++ */
++export function totalsWords(d, { month = "", money = (x) => `$${Math.round(Number(x) || 0).toLocaleString("en-US")}` } = {}) {
++  if (!d?.matched) return { text: "No transactions match what is showing.", note: "" };
++  const ym = (x) => String(x ?? "").slice(0, 7), a = ym(d.from), b = ym(d.to);
++  const mon = (x) => monthLabel(x).split(" ")[0];
++  const when = month ? `In ${monthLabel(month)}` : !a || !b || a === b ? `In ${monthLabel(b || a)}`
++    : a.slice(0, 4) === b.slice(0, 4) ? `From ${mon(a)} to ${monthLabel(b)}` : `From ${monthLabel(a)} to ${monthLabel(b)}`;
++  const inn = Number(d.in) || 0, out = Number(d.out) || 0, r = (x) => Math.round(x);
++  let said;
++  if (r(inn) && r(out)) said = `you took in ${money(inn)}, spent ${money(out)} and ${r(inn - out) >= 0 ? `kept ${money(inn - out)}` : `spent ${money(out - inn)} more than came in`}`;
++  else if (r(inn)) said = `you took in ${money(inn)}`;
++  else if (r(out)) said = `you spent ${money(out)}`;
++  else said = "nothing counts as money in or out";
++  const cards = (Number(d.cardsOut) || 0) >= 1 ? ` ${money(d.cardsOut)} of the spending went to ${d.cardsOutNames?.length === 1 ? `${theCard(d.cardsOutNames[0])}, whose file isn't in` : "cards whose files aren't in"}.` : "";
++  return { text: `${when} ${said}.`, note: `Moves between your own accounts are left out.${cards}` };
++}
+diff --git a/modules/transactions/ledger/view.js b/modules/transactions/ledger/view.js
+index 5053f9d..8b44904 100644
+--- a/modules/transactions/ledger/view.js
++++ b/modules/transactions/ledger/view.js
+@@ -8,7 +8,7 @@
+ // under the same line, right under Note; a row shows the comment under its grey line ("Bo wrote on Nov 14: “What was
+ // this?”"); a save that adds, changes or removes one says so in green with Undo; "Only lines with a comment" waits in Showing.
+ // "Who is writing" starts on whoever last wrote a comment on this phone (writer.js), else the plan's "Me".
+-import { compute, txKey, theCard, signedAmount, directionOf, monthLabel, makeSplit, splitForm, splitWords, restWords, cleanTags, tagsOf,
++import { compute, txKey, totalsWords, spanOf, signedAmount, directionOf, monthLabel, makeSplit, splitForm, splitWords, restWords, cleanTags, tagsOf,
+   markOf, markChoices, applyMark, unlinkGone, markHelp, markSaid, backGap, notCounted, lineWords, MARK_LABELS,
+   commentOf, commentsOn, writerChoices, commentWords, commentHelp, nextComment, commentSaid, commentUndone, commentedCount, COMMENT_MAX, LONG_LIST } from "./compute.js";
+ import { categoriesOf } from "../categories/compute.js";
+@@ -41,7 +41,8 @@ const STYLE = `.lg-show > summary .fold-status { white-space: normal; text-align
+ .lg-count { display: grid; gap: 14px; }
+ .lg-count .lg-flag { display: flex; flex-direction: row; align-items: center; gap: 10px; min-height: 44px; }
+ .lg-count .lg-flag .field-label { order: 2; margin: 0; }
+-.lg-left { margin-top: 12px; }`;
++.lg-left { margin-top: 12px; }
++.lg-sum { font-size: var(--fs-md); line-height: 1.45; margin: 0 0 6px; }`;
+ 
+ const FIELDS = (plan, line = null, today = null, who = null) => [
+   { key: "date", label: "Date", type: "date", required: true },
+@@ -132,14 +133,13 @@ export function render(root, ctx) {
+     const search = ui.h("input", { type: "search", placeholder: "Search payee, note or #tag", value: state.q, "aria-label": "Search", enterkeyhint: "search", onInput: (e) => { state.q = e.target.value; clearTimeout(search._t); search._t = setTimeout(refresh, 250); },
+       onKeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(search._t); refresh(); } } });
+     // Totals first; the four filters fold behind one row that says what is showing
+-    // (design log 2026-09-15).
+-    const totals = () => ui.card(null, ui.row(
+-      ui.stat("Money in", fmt.money(d.in, cur), state.month ? "this month" : "all time"),
+-      ui.stat("Money out", fmt.money(d.out, cur), `transfers between your accounts not counted${d.cardsOut >= 1 ? `; ${fmt.money(d.cardsOut, cur)} of it went to ${d.cardsOutNames?.length === 1 ? `${theCard(d.cardsOutNames[0])}, whose file isn't in` : "cards whose files aren't in"}` : ""}`),
+-      ui.stat(d.net >= 0 ? "Kept" : "Short", fmt.money(Math.abs(d.net), cur), `${d.matched} transaction${d.matched === 1 ? "" : "s"}${d.uncategorised ? `, ${d.uncategorised} uncategorized` : ""}`),
+-    ),
++    // (design log 2026-09-15). The totals read as one sentence over what is showing, with its real span, and the lines
++    // with no category are said once, in the box under "Showing" (p11-ledger-tiles, 2026-11-26).
++    const totals = () => { const w = totalsWords({ ...d, ...spanOf(plan, { ...state, today: fmt.today() }, d) }, { month: state.month, money: (x) => fmt.money(x, cur) }); return ui.card(null,
++      ui.h("p", { class: "lg-sum" }, w.text),
++      w.note ? ui.h("p", { class: "muted small" }, w.note) : null,
+     // the lines in none of these totals (gap #32): how many, and one tap lists them
+-    d.leftOut && !state.only ? ui.row(ui.button(notCounted(d.leftOut), () => { state.only = "left"; redraw(); }, { class: "secondary small lg-left" })) : null);
++    d.leftOut && !state.only ? ui.row(ui.button(notCounted(d.leftOut), () => { state.only = "left"; redraw(); }, { class: "secondary small lg-left" })) : null); };
+     totalsHost.append(totals());
+     root.append(totalsHost);
+     const showingText = () => [
+diff --git a/tests/un-n2-ledger.test.mjs b/tests/un-n2-ledger.test.mjs
+new file mode 100644
+index 0000000..37f9f66
+--- /dev/null
++++ b/tests/un-n2-ledger.test.mjs
+@@ -0,0 +1,67 @@
++// un-n2 (p11-ledger-tiles, p11-cents-mixed, 2026-11-26): the Ledger's totals read as one sentence over the real span,
++// moves between own accounts left out; the lines with no category are said once; rows keep their cents.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { compute as ledger, totalsWords, spanOf } from "../modules/transactions/ledger/compute.js";
++import { samplePlan } from "../qa/fixtures/sample-plan.mjs";
++import { FakeElement, textOf } from "../qa/fixtures/fake-dom.mjs";
++import * as ui from "../core/ui/dom.js";
++import * as fmt from "../core/format.js";
++import { migrate } from "../core/schema/migrate.js";
++
++const money = (x) => `$${Math.round(x).toLocaleString("en-US")}`;
++const tx = (date, amount, category = "") => ({ id: `t${date}${amount}`, date, amount, payee: "Corner Market", accountId: "a1", category });
++const planOf = (txs) => ({ accounts: [{ id: "a1", name: "Checking", type: "checking" }], transactions: txs, rules: [] });
++
++test("spanOf: the first and last date of what matches; compute's own result keeps its keys", () => {
++  const p = planOf([tx("2026-05-03", 100, "salary"), tx("2026-10-27", -40, "groceries"), tx("2026-07-01", -10, "groceries")]);
++  const d = ledger(p);
++  assert.deepEqual(spanOf(p), { from: "2026-05-03", to: "2026-10-27" });
++  assert.deepEqual(spanOf(p, {}, d), { from: "2026-05-03", to: "2026-10-27" });
++  assert.deepEqual(spanOf(p, { month: "2026-07" }), { from: "2026-07-01", to: "2026-07-01" });
++  assert.deepEqual(spanOf(p, { category: "groceries" }), { from: "2026-07-01", to: "2026-10-27" });
++  assert.deepEqual(spanOf(p, { month: "2026-01" }), { from: null, to: null });
++  assert.equal("from" in d || "to" in d, false);
++});
++
++test("totalsWords: one sentence with the real span, in, out and kept; moves between own accounts left out", () => {
++  const d = { matched: 132, from: "2026-05-03", to: "2026-10-27", in: 27426, out: 13948, cardsOut: 0 };
++  assert.deepEqual(totalsWords(d, { money }), { text: "From May to Oct 2026 you took in $27,426, spent $13,948 and kept $13,478.", note: "Moves between your own accounts are left out." });
++  // a month set: that month; across a year end both years; one month of lines
++  assert.equal(totalsWords(d, { month: "2026-10", money }).text, "In Oct 2026 you took in $27,426, spent $13,948 and kept $13,478.");
++  assert.match(totalsWords({ ...d, from: "2025-11-02" }, { money }).text, /^From Nov 2025 to Oct 2026 /);
++  assert.match(totalsWords({ ...d, from: "2026-10-01" }, { money }).text, /^In Oct 2026 /);
++  // more out than in; one side only (a category or "money out only" set); neither; nothing matches
++  assert.equal(totalsWords({ ...d, in: 100, out: 250 }, { money }).text, "From May to Oct 2026 you took in $100, spent $250 and spent $150 more than came in.");
++  assert.equal(totalsWords({ ...d, in: 0, out: 250 }, { money }).text, "From May to Oct 2026 you spent $250.");
++  assert.equal(totalsWords({ ...d, in: 90, out: 0 }, { money }).text, "From May to Oct 2026 you took in $90.");
++  assert.equal(totalsWords({ ...d, in: 0, out: 0 }, { money }).text, "From May to Oct 2026 nothing counts as money in or out.");
++  assert.deepEqual(totalsWords({ ...d, matched: 0 }, { money }), { text: "No transactions match what is showing.", note: "" });
++  // a card whose file is missing: said in the note, as the tile used to
++  assert.equal(totalsWords({ ...d, cardsOut: 300, cardsOutNames: ["Visa card"] }, { money }).note, "Moves between your own accounts are left out. $300 of the spending went to the Visa card, whose file isn't in.");
++  assert.match(totalsWords({ ...d, cardsOut: 300, cardsOutNames: ["A", "B"] }, { money }).note, /to cards whose files aren't in\.$/);
++  // the default money is whole dollars
++  assert.match(totalsWords({ ...d, in: 1234.56, out: 0.4 }).text, /took in \$1,235\.$/);
++});
++
++const ctxOf = (p, saved, extra = {}) => ({ ui, fmt: { ...fmt, today: () => "2026-11-14" }, plan: p, route: { rest: [], query: {} }, view: {}, live: {}, replace: () => {},
++  ai: { status: async () => "off", health: async () => ({ st: "off" }) },
++  store: { get: () => p, update: (fn) => { const d = structuredClone(p); fn(d); saved.push(d); } }, ...extra });
++const cls = (e) => e.getAttribute("class") ?? "";
++// a filled button: a <button> that is not outlined (secondary), plain or danger, or an <a class="btn"> that is not outlined
++const filled = (root) => [...root.querySelectorAll("button").filter((b) => !/secondary|danger|link|chip/.test(cls(b))), ...root.querySelectorAll("a").filter((a) => /\bbtn\b/.test(cls(a)) && !/secondary/.test(cls(a)))];
++
++test("Ledger on the page: the totals are one sentence with the real span, never 'all time'; no category is said once", async () => {
++  const { render } = await import("../modules/transactions/ledger/view.js");
++  const p = migrate(samplePlan()), root = new FakeElement("main");
++  render(root, ctxOf(p, []));
++  const text = textOf(root);
++  assert.doesNotMatch(text, /all time/);
++  const d = ledger(p);
++  assert.ok(text.includes(totalsWords({ ...d, ...spanOf(p, {}, d) }, { money: (x) => fmt.money(x, p.meta.currency) }).text));
++  assert.match(text, /Moves between your own accounts are left out\./);
++  assert.equal((text.match(/uncategori[sz]ed/gi) ?? []).length, (text.match(/Uncategorized \(\d+\)/g) ?? []).length, "only the filter's own choice names it");
++  if (d.uncategorisedAll) assert.equal((text.match(/have no category yet|has no category yet/g) ?? []).length, 1);
++  // the rows are single transactions: cents
++  assert.match(text, /[-+]\$\d[\d,]*\.\d\d/);
++});
+-- 
+2.43.0
+
