@@ -50,7 +50,7 @@ test("fees headline: with an advisor's fee typed the saving says it drops the ad
 test("fees headline: already low, nothing to pay, every fee unknown, nothing invested", () => {
   const low = feesOf((p) => { for (const x of p.holdings) x.expenseRatio = 0.0003; });
   assert.equal(keepsMore(low), false);
-  assert.equal(headlineOf(low, money), "Your investments cost almost nothing to hold");
+  assert.equal(headlineOf(low, money), "Your fees are already low");
   assert.match(sentenceOf(low, money), /^Your fees take \$291 a year now, about \$[\d,]+ over 37 years; a broad index fund at 0\.05% would not cost less\.$/);
   const zero = feesOf((p) => { for (const x of p.holdings) x.expenseRatio = 0; });
   assert.equal(headlineOf(zero, money), "Your investments cost almost nothing to hold");

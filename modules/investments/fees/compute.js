@@ -139,12 +139,14 @@ export const cheapDrops = (d) => [d.advisoryYearly > 0 ? "no advisor's fee" : nu
 /**
  * The headline (usability review p6-fees-headline, 2026-11-26): what a person could act on first. Above $1,000 to keep:
  * "Lower-cost funds could keep you about $13,571 more", naming the advisor and trading fees when the comparison drops
- * them; otherwise the fees are already low ("Your investments cost almost nothing to hold"), or not on file yet.
+ * them; otherwise the fees are already low ("Your fees are already low", or "Your investments cost almost nothing to hold"
+ * when they are $0), or not on file yet.
  */
 export function headlineOf(d, money) {
   if (keepsMore(d)) return `${list(["Lower-cost funds", ...cheapDrops(d)])} could keep you about ${money(d.cheapSaves)} more`;
   if (notOnFile(d)) return "Your funds' yearly fees are not on file yet";
-  return "Your investments cost almost nothing to hold";
+  // fees that are low but not nothing: "almost nothing" would sit above "$485 a year now, about $191,775 over 37 years"
+  return d.feesYearly > 0 ? "Your fees are already low" : "Your investments cost almost nothing to hold";
 }
 
 /**
