@@ -1231,3 +1231,45 @@ export function compute(plan, params = {}) {
     hasMore: offset + limit < matched.length,
   };
 }
+
+/**
+ * spanOf(plan, params, d?) -> { from, to } (p11-ledger-tiles, 2026-11-26): the first and the last date ("YYYY-MM-DD") of the
+ * lines compute(plan, params) matches, so the totals say the real span instead of "all time"; both null with none. The list
+ * is newest first, so `to` is the first matched row and `from` the last (read with offset matched - 1). `d`: that compute
+ * result when the caller has it already. compute's own result is unchanged (its keys are pinned by stored digests).
+ */
+export function spanOf(plan, params = {}, d = null) {
+  const r = d ?? compute(plan, { ...params, limit: 1, offset: 0 });
+  if (!r.matched) return { from: null, to: null };
+  const day = (t) => String(t?.date ?? "").slice(0, 10) || null;
+  const newest = r.rows[0] && !(params.offset > 0) ? r.rows[0] : compute(plan, { ...params, limit: 1, offset: 0 }).rows[0];
+  const oldest = compute(plan, { ...params, limit: 1, offset: r.matched - 1 }).rows[0];
+  return { from: day(oldest), to: day(newest) };
+}
+
+/**
+ * totalsWords(d, { month, money }) -> { text, note } (p11-ledger-tiles, 2026-11-26): the Ledger's totals as one sentence, over
+ * what is showing (d = compute(...) with the filters set).
+ *   when: a month picked, or every line in one month: "In Oct 2026"; else "From May to Oct 2026" (one year) or
+ *         "From Nov 2025 to Feb 2026" (d.from, d.to: spanOf's dates; the real span, never "all time").
+ *   then the parts that are not zero: "you took in <in>", "spent <out>"; with both, "and kept <in - out>" (in >= out) or
+ *   "and spent <out - in> more than came in". Neither: "nothing counts as money in or out".
+ *   note: "Moves between your own accounts are left out." and, when d.cardsOut >= 1, "<cardsOut> of the spending went to
+ *         <the card>, whose file isn't in." (or "to cards whose files aren't in").
+ * No matched line: text "No transactions match what is showing.", note "". Totals are whole dollars; `money` formats them.
+ */
+export function totalsWords(d, { month = "", money = (x) => `$${Math.round(Number(x) || 0).toLocaleString("en-US")}` } = {}) {
+  if (!d?.matched) return { text: "No transactions match what is showing.", note: "" };
+  const ym = (x) => String(x ?? "").slice(0, 7), a = ym(d.from), b = ym(d.to);
+  const mon = (x) => monthLabel(x).split(" ")[0];
+  const when = month ? `In ${monthLabel(month)}` : !a || !b || a === b ? `In ${monthLabel(b || a)}`
+    : a.slice(0, 4) === b.slice(0, 4) ? `From ${mon(a)} to ${monthLabel(b)}` : `From ${monthLabel(a)} to ${monthLabel(b)}`;
+  const inn = Number(d.in) || 0, out = Number(d.out) || 0, r = (x) => Math.round(x);
+  let said;
+  if (r(inn) && r(out)) said = `you took in ${money(inn)}, spent ${money(out)} and ${r(inn - out) >= 0 ? `kept ${money(inn - out)}` : `spent ${money(out - inn)} more than came in`}`;
+  else if (r(inn)) said = `you took in ${money(inn)}`;
+  else if (r(out)) said = `you spent ${money(out)}`;
+  else said = "nothing counts as money in or out";
+  const cards = (Number(d.cardsOut) || 0) >= 1 ? ` ${money(d.cardsOut)} of the spending went to ${d.cardsOutNames?.length === 1 ? `${theCard(d.cardsOutNames[0])}, whose file isn't in` : "cards whose files aren't in"}.` : "";
+  return { text: `${when} ${said}.`, note: `Moves between your own accounts are left out.${cards}` };
+}

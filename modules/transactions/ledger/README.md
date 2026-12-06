@@ -547,3 +547,15 @@ is what it was (modules/transactions/categories/invariance.json).
 "Delete this transaction" deletes at once (no browser pop-up); the green line above the list says what went, with its figure and day ("Deleted Green Cart Grocery, $36.32 on 10/4/2026."), and carries one outlined Undo (`ui.removeWithUndo`) that puts the line back, with the pair it was half of linked again; after it: "Green Cart Grocery is back."
 
 After a delete's Undo, "Green Cart Grocery is back." stands right above that line in the list and brings it into view (e1-P6).
+
+## The totals as one sentence (usability batch un, n2, p11-ledger-tiles, 2026-11-26)
+The three tiles ("Money in / all time", "Money out / transfers between your accounts not counted ...", "Kept / 132
+transactions, 12 uncategorized") are one sentence over what is showing, still first on the page (design log 2026-09-15, F1):
+"From May to Oct 2026 you took in $27,426, spent $13,948 and kept $13,478." with "Moves between your own accounts are left
+out." under it (and, with a card whose file isn't in, "$300 of the spending went to the Visa card, whose file isn't in.").
+`totalsWords(d, { month, money })` in compute.js builds it from `compute`'s figures and `spanOf(plan, params, d)` -> `{ from, to }`
+(the first and last date of the matched lines; compute's own keys are unchanged): a month set or every line in one month reads "In Oct 2026"; a span across a year
+end "From Nov 2025 to Feb 2026"; only the sides that are not zero are named (a category or "money out only" set: "you spent
+$250."); more out than in: "... and spent $150 more than came in."; nothing matching: "No transactions match what is
+showing.". Totals are whole dollars; a row is a single transaction and keeps its cents. The lines with no category are said
+once on the first view, in the box under "Showing" with "File them in a few taps" (the tile no longer counts them).

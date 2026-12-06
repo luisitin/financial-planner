@@ -8,7 +8,7 @@
 // under the same line, right under Note; a row shows the comment under its grey line ("Bo wrote on Nov 14: “What was
 // this?”"); a save that adds, changes or removes one says so in green with Undo; "Only lines with a comment" waits in Showing.
 // "Who is writing" starts on whoever last wrote a comment on this phone (writer.js), else the plan's "Me".
-import { compute, txKey, theCard, signedAmount, directionOf, monthLabel, makeSplit, splitForm, splitWords, restWords, cleanTags, tagsOf,
+import { compute, txKey, totalsWords, spanOf, signedAmount, directionOf, monthLabel, makeSplit, splitForm, splitWords, restWords, cleanTags, tagsOf,
   markOf, markChoices, applyMark, unlinkGone, markHelp, markSaid, backGap, notCounted, lineWords, MARK_LABELS,
   commentOf, commentsOn, writerChoices, commentWords, commentHelp, nextComment, commentSaid, commentUndone, commentedCount, COMMENT_MAX, LONG_LIST } from "./compute.js";
 import { categoriesOf } from "../categories/compute.js";
@@ -41,7 +41,8 @@ const STYLE = `.lg-show > summary .fold-status { white-space: normal; text-align
 .lg-count { display: grid; gap: 14px; }
 .lg-count .lg-flag { display: flex; flex-direction: row; align-items: center; gap: 10px; min-height: 44px; }
 .lg-count .lg-flag .field-label { order: 2; margin: 0; }
-.lg-left { margin-top: 12px; }`;
+.lg-left { margin-top: 12px; }
+.lg-sum { font-size: var(--fs-md); line-height: 1.45; margin: 0 0 6px; }`;
 
 const FIELDS = (plan, line = null, today = null, who = null) => [
   { key: "date", label: "Date", type: "date", required: true },
@@ -132,14 +133,13 @@ export function render(root, ctx) {
     const search = ui.h("input", { type: "search", placeholder: "Search payee, note or #tag", value: state.q, "aria-label": "Search", enterkeyhint: "search", onInput: (e) => { state.q = e.target.value; clearTimeout(search._t); search._t = setTimeout(refresh, 250); },
       onKeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(search._t); refresh(); } } });
     // Totals first; the four filters fold behind one row that says what is showing
-    // (design log 2026-09-15).
-    const totals = () => ui.card(null, ui.row(
-      ui.stat("Money in", fmt.money(d.in, cur), state.month ? "this month" : "all time"),
-      ui.stat("Money out", fmt.money(d.out, cur), `transfers between your accounts not counted${d.cardsOut >= 1 ? `; ${fmt.money(d.cardsOut, cur)} of it went to ${d.cardsOutNames?.length === 1 ? `${theCard(d.cardsOutNames[0])}, whose file isn't in` : "cards whose files aren't in"}` : ""}`),
-      ui.stat(d.net >= 0 ? "Kept" : "Short", fmt.money(Math.abs(d.net), cur), `${d.matched} transaction${d.matched === 1 ? "" : "s"}${d.uncategorised ? `, ${d.uncategorised} uncategorized` : ""}`),
-    ),
+    // (design log 2026-09-15). The totals read as one sentence over what is showing, with its real span, and the lines
+    // with no category are said once, in the box under "Showing" (p11-ledger-tiles, 2026-11-26).
+    const totals = () => { const w = totalsWords({ ...d, ...spanOf(plan, { ...state, today: fmt.today() }, d) }, { month: state.month, money: (x) => fmt.money(x, cur) }); return ui.card(null,
+      ui.h("p", { class: "lg-sum" }, w.text),
+      w.note ? ui.h("p", { class: "muted small" }, w.note) : null,
     // the lines in none of these totals (gap #32): how many, and one tap lists them
-    d.leftOut && !state.only ? ui.row(ui.button(notCounted(d.leftOut), () => { state.only = "left"; redraw(); }, { class: "secondary small lg-left" })) : null);
+    d.leftOut && !state.only ? ui.row(ui.button(notCounted(d.leftOut), () => { state.only = "left"; redraw(); }, { class: "secondary small lg-left" })) : null); };
     totalsHost.append(totals());
     root.append(totalsHost);
     const showingText = () => [
