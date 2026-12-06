@@ -316,15 +316,36 @@ export function leftOutOf(d) {
   ].filter(Boolean);
 }
 
-/** The headline, one written sentence per case: nothing yet, some parts, every part. */
+/**
+ * Worth printing (ul-l4, 2026-11-26): the first two things a family needs in the first days are someone to phone and a way
+ * to the money, so the packet is worth printing once "Who to call" is filled in and so is "Where the papers are" or
+ * "Accounts, policies and bills". Before that the page's filled button is the next part to fill in (nextOf); printing
+ * what is there stays, outlined. Pure.
+ */
+export function readyOf(d) {
+  const on = (k) => !!d.groups.find((g) => g.key === k)?.filled;
+  return on("contacts") && (on("papers") || on("accounts"));
+}
+/** The next part to fill in while the packet is not worth printing yet ({ key, href, label }), else null. Pure. */
+export function nextOf(d) {
+  if (readyOf(d)) return null;
+  const on = (k) => !!d.groups.find((g) => g.key === k)?.filled;
+  if (!on("contacts")) return { key: "contacts", href: "#/household/contacts", label: "Start with who to call ›" };
+  return { key: "papers", href: "#/household/documents", label: "Next: where the papers are ›" };
+}
+
+/** The headline, one written sentence per case: nothing yet, some parts, every part. "Ready to print" only when it is. */
 export function headlineOf(d) {
   if (d.empty) return "One packet your family can use if something happens to you.";
   if (d.filled === d.total) return `Ready to print: all ${d.total} parts filled in`;
-  return `Ready to print: ${d.filled} of ${d.total} parts filled in`;
+  return `${d.filled} of ${d.total} parts filled in`;
 }
 /** The line under it, one per case. */
 export function ledeOf(d) {
   if (d.empty) return "Start with who to call: the people your family would phone first.";
   if (d.filled === d.total) return "One packet your family can use if something happens to you. Print it and keep it with your will.";
+  const next = nextOf(d);
+  if (next?.key === "contacts") return "Start with who to call: the people your family would phone first. Each part below says what is still missing.";
+  if (next) return "Next, where the papers are: the will, the deed and the policies. Each part below says what is still missing.";
   return "One packet your family can use if something happens to you. Each part below says what is still missing.";
 }

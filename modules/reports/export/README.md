@@ -36,3 +36,14 @@ that is our guess, `list,name,column,value` ("income,Jo's pay,amount,66000", "de
 while a guess is in use. Every other file keeps the columns it had whether or not a guess is in use (critic F4: a last column
 `our_guess` that came and went with the guesses broke a sheet or an import built on the columns), so a plan with no guess
 exports exactly as before.
+
+## The first view (ul-l4, finding p12-03, 2026-11-26; tests `tests/ul-l4-packet-export.test.mjs`)
+Only lists with rows in them are shown with their size, what is in them and an outlined "Download CSV" (no "N columns"
+on screen: a builder's detail). The lists with nothing in them wait in one shut part (core/ui/more.js, kind "item")
+titled "Empty lists" with the status "5 lists", each with what it will hold and "nothing yet", never a dead button.
+One or two empty lists are named in one quiet line instead ("Nothing to download yet in Holdings and Net worth history."):
+a shut part must be worth a tap (docs/OPTIONAL.md R14; first-view check S7). `module.test.mjs` "S11": opening it writes nothing.
+An empty plan (no row in any list) shows the hero, the sentence "There is nothing to export yet: start with your accounts
+on the Net worth page." and one filled "Add your accounts ›" (Net worth); every list waits in the shut part "What you
+could export later  11 lists", with the whole plan's JSON download last inside it (it still downloads). With rows in
+some list, "The whole plan, as one file" keeps its own card. Every download that worked still does.

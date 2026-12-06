@@ -1,10 +1,11 @@
 // modules/reports/if-something-happens/view.js -- DOM only. "If something happens to us": the packet's cover (how many of
-// its five parts are filled in, and one filled button, "Print the packet"), then the five parts as quiet rows that open
+// its five parts are filled in, and one filled button: the next part to fill in until the packet is worth printing, then
+// "Print the packet"; a partly filled packet prints from an outlined button), then the five parts as quiet rows that open
 // in place (core/ui/more.js, kind "item"): each one's sections (compute.js GROUPS: the first steps sit with who to call, the
 // bills with the accounts), with each list, what is still missing and the page where it is kept. Final wishes is the one
 // part kept here: five boxes, saved through ctx.store.update. The printed sheet (report-kit.js) holds every part; it is
 // drawn hidden and shown only by the printer. Never a password or a full account number.
-import { compute, saveWishes, headlineOf, ledeOf, leftOutOf, heldOut, INTROS, WISHES, SSA_PHONE } from "./compute.js";
+import { compute, saveWishes, headlineOf, ledeOf, nextOf, leftOutOf, heldOut, INTROS, WISHES, SSA_PHONE } from "./compute.js";
 import { part, links } from "../../../core/ui/more.js";
 import { reportFrame, printSheet, section } from "../report-kit.js";
 
@@ -44,9 +45,7 @@ export function render(page, ctx) {
   root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, headlineOf(d)),
     ui.h("p", { class: "lede" }, ledeOf(d)),
-    d.empty
-      ? ui.row(ui.h("a", { class: "btn", href: "#/household/contacts" }, "Start with who to call ›"))
-      : ui.row(ui.button("Print the packet", () => printSheet(TITLE, sheet)))));
+    coverActions()));
   // a text that looked like a password, or held a long number, is left out of the packet, and the page says so (never folded)
   for (const line of leftOutOf(d)) root.append(ui.notice("warn", line));
 
@@ -63,6 +62,16 @@ export function render(page, ctx) {
   ]);
   if (more) root.append(more);
   root.append(wrap);
+
+  // one filled way on: the next part to fill in until the packet is worth printing (compute.js readyOf), then the print;
+  // a partly filled packet always prints, outlined (the empty plan has nothing to print yet)
+  function coverActions() {
+    const next = nextOf(d);
+    const print = (label, cls) => ui.button(label, () => printSheet(TITLE, sheet), cls ? { class: cls } : undefined);
+    if (!next) return ui.row(print("Print the packet"));
+    const go = ui.h("a", { class: "btn", href: next.href }, next.label);
+    return d.empty ? ui.row(go) : ui.row(go, print("Print what is filled in so far", "secondary"));
+  }
 
   function bodyOf(p) {
     const out = [ui.h("p", { class: "sp-intro" }, INTROS[p.key])];

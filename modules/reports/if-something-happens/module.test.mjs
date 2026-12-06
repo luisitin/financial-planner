@@ -101,9 +101,10 @@ test("gap #11, test 2: the counts per part, and the line for each case", () => {
   // some parts: the family as it comes (accounts only)
   const f = compute(familyPlan(T), { today: T });
   assert.equal(f.filled, 1, "the accounts: the first steps alone fill no part");
-  assert.equal(headlineOf(f), "Ready to print: 1 of 5 parts filled in");
+  // ul-l4 (p12-12): 'Ready to print' only once every part is filled in; the family is not worth printing yet
+  assert.equal(headlineOf(f), "1 of 5 parts filled in");
   assert.deepEqual(f.groups.map((g) => g.says), ["no one listed yet", "0 of 18 found", "6 have no one named", "none yet", "not set yet"]);
-  assert.equal(ledeOf(f), "One packet your family can use if something happens to you. Each part below says what is still missing.");
+  assert.equal(ledeOf(f), "Start with who to call: the people your family would phone first. Each part below says what is still missing."); // ul-l4: the next part to fill in
   const fp = by(f);
   assert.equal(fp.contacts.says, "none yet"); assert.equal(fp.online.says, "none yet"); assert.equal(fp.bills.says, "none found yet"); assert.equal(fp.wishes.says, "not set yet");
   assert.equal(fp.accounts.says, "6 have no one named");
@@ -214,7 +215,8 @@ test("gap #11, test 1 (page): the empty plan's first view is one sentence and on
 test("gap #11: the cover, then five shut rows with their counts; one filled button, Print the packet", () => {
   const s = page(familyPlan(T));
   const t = seen(s.root);
-  assert.match(t, /^Ready to print: 1 of 5 parts filled in One packet your family can use if something happens to you\. Each part below says what is still missing\. Print the packet What the packet holds Who to call, and the first steps no one listed yet › Where the papers are 0 of 18 found › Accounts, policies and bills 6 have no one named › Online accounts none yet › Final wishes not set yet ›/);
+  // ul-l4 (p12-12): 'Ready to print' only once every part is filled in; the family is not worth printing yet
+  assert.match(t, /^1 of 5 parts filled in Start with who to call: the people your family would phone first\. Each part below says what is still missing\. Start with who to call › Print what is filled in so far What the packet holds Who to call, and the first steps no one listed yet › Where the papers are 0 of 18 found › Accounts, policies and bills 6 have no one named › Online accounts none yet › Final wishes not set yet ›/);
   assert.deepEqual(partsOf(s.root).map((e) => [e.dataset.part, e.dataset.kind, opened(e)]), GROUPS.map((g) => [g.key, "item", false]));
   assert.ok(partsOf(s.root).length <= 5, "a report opens at most five rows (docs/OPTIONAL.md R1)");
   // a part of two sections names each inside, in the packet's order
@@ -225,7 +227,7 @@ test("gap #11: the cover, then five shut rows with their counts; one filled butt
   assert.deepEqual(all_(partOf(s.root, "accounts")).filter((e) => e.tagName === "H3").map((e) => textOf(e)), ["Accounts and policies", "Bills that pay themselves"]);
   assert.match(textOf(partOf(s.root, "accounts")), /Bills that pay themselves Payments that leave your accounts by themselves/);
   assert.equal(all_(partOf(s.root, "papers")).filter((e) => e.tagName === "H3").length, 0, "one section: no heading inside");
-  assert.deepEqual(filledButtons(s.root).map((b) => b.textContent), ["Print the packet"]);
+  assert.deepEqual(filledButtons(s.root).map((b) => b.textContent), ["Start with who to call ›"]); // ul-l4: the next part, print outlined
   // each row opens to its list, what is missing and the page where it is kept
   const acc = textOf(partOf(s.root, "accounts"));
   assert.match(acc, /Every account and policy, the firm that holds it/);
@@ -259,8 +261,9 @@ test("gap #11, test 5, S11: final wishes are saved through store.update with a g
   assert.ok(opened(after), "the part just saved stays open (R17)");
   assert.deepEqual(partsOf(s.root).filter(opened).map((e) => e.dataset.part), ["wishes"], "no other part opens");
   const ok = all_(after).find((e) => e.className === "notice ok");
-  assert.equal(textOf(ok), "Saved your final wishes. Ready to print: 2 of 5 parts filled in.");
-  assert.match(seen(s.root), /^Ready to print: 2 of 5 parts filled in/);
+  // ul-l4 (p12-12): no "Ready to print" while parts are empty
+  assert.equal(textOf(ok), "Saved your final wishes. 2 of 5 parts filled in.");
+  assert.match(seen(s.root), /^2 of 5 parts filled in/);
   assert.match(seen(s.root), /Final wishes 2 of 5 written ›/);
   // saved again with the same headline: the line says only that it saved
   const f2 = all_(partOf(s.root, "wishes")).find((e) => e.tagName === "FORM");

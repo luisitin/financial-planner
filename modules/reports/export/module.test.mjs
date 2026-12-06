@@ -54,3 +54,34 @@ test("gap #24 test 3: a split purchase exports one row per part with a part_of c
   assert.ok(Math.abs(sum(d) - sum(before)) < 0.005, "the amounts still add up to the transactions: nothing twice");
   assert.match(datasetCsv(p, "transactions", TODAY), /part_of/);
 });
+
+// ul-l4 (p12-03): the page as drawn. Export saves nothing to the plan; a download only shows its green line.
+const { FakeElement, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
+const ui = await import("../../../core/ui/dom.js");
+const fmt = await import("../../../core/format.js");
+const { render } = await import("./view.js");
+const { widowPlan } = await import("../../../qa/fixtures/widow-plan.mjs");
+function drawn(plan) {
+  const saved = [], root = new FakeElement("main");
+  render(root, { ui, fmt: { ...fmt, today: () => TODAY }, plan, route: { group: "reports", id: "export", rest: [], query: {} }, module: { group: "reports", id: "export" },
+    store: { get: () => plan, update: (fn) => { const d = structuredClone(plan); fn(d); saved.push(d); } }, redraw: () => {} });
+  return { root, saved };
+}
+const every = (el) => [el, ...el.all()];
+test("S11: opening the empty lists' part writes nothing, and the lists with rows keep their download", () => {
+  const { root, saved } = drawn(widowPlan());
+  const fold = every(root).find((e) => e.tagName === "DETAILS" && e.dataset.part === "empty");
+  assert.ok(fold && !fold.hasAttribute("open"));
+  fold.open = true; fold.dispatch?.("toggle");
+  assert.equal(saved.length, 0, "opening a part never changes the plan");
+  assert.ok(every(root).some((e) => e.tagName === "BUTTON" && textOf(e) === "Download CSV"));
+});
+test("one or two empty lists are named in one quiet line, not a part (a part must be worth a tap)", () => {
+  const p = familyPlan(TODAY);
+  const none = compute(p, { today: TODAY }).datasets.filter((x) => !x.rows);
+  const { root } = drawn(p);
+  if (none.length > 0 && none.length < 3) {
+    assert.ok(!every(root).some((e) => e.tagName === "DETAILS" && e.dataset.part === "empty"));
+    assert.ok(textOf(root).includes(`Nothing to download yet in ${none.map((x) => x.title).join(" and ")}.`));
+  }
+});

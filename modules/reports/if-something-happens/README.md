@@ -109,8 +109,17 @@ Report kind (opt section 2.2). Simple first (`docs/OPTIONAL.md`):
 - **Empty plan** (no part filled in): "One packet your family can use if something happens to you."
   + "Start with who to call: the people your family would phone first." + one filled link "Start with who to call ›"
   (Contacts). The five rows show what the packet will hold. No "More on this" (one way to start).
-- **Otherwise**: "Ready to print: 3 of 5 parts filled in" (or "Ready to print: all 5 parts filled in"), one sentence
-  per case, and the one filled button "Print the packet". An amber line when something was left out as a secret.
+- **Otherwise**: "3 of 5 parts filled in" ("Ready to print: all 5 parts filled in" only when every part is), one
+  sentence per case, and one filled button. An amber line when something was left out as a secret.
+- **Worth printing** (ul-l4, findings p12-12/p12-03, 2026-11-26; `readyOf(d)`, `nextOf(d)` in compute.js): in the first
+  days a family needs someone to phone and a way to the money, so the packet is worth printing once "Who to call" is
+  filled in and so is "Where the papers are" or "Accounts, policies and bills". Until then the filled button is the next
+  part to fill in: "Start with who to call ›" (Contacts) while no one is listed, else "Next: where the papers are ›"
+  (Document vault index), and the lede says the same ("Start with who to call: ..." / "Next, where the papers are: ...").
+  The print of a partly filled packet is never hidden: an outlined "Print what is filled in so far", printing the same
+  sheet with every part. Once worth printing, "Print the packet" is the filled one (all five or not); the empty plan has
+  nothing to print yet. Tests: `tests/ul-l4-packet-export.test.mjs` (nothing, one part either way, two, all but one, all
+  five; one adult and a couple).
 - **The five rows** (`part()`, kind `item`, one card "What the packet holds"), each a count and what is missing; a part of
   two sections names each inside (a small heading):
 
