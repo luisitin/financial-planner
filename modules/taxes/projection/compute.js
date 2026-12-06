@@ -64,7 +64,8 @@ export function compute(plan, params = {}) {
   const byBracket = [...byBracketMap.entries()].sort((a, b) => a[0] - b[0]).map(([rate, years]) => ({ rate, years }));
   const flatTaxes = flat.rows.filter((x) => x.retired).reduce((s, x) => s + (real ? x.taxes / x.priceLevel : x.taxes), 0);
   const notes = [...b.notes];
-  if ((plan.retirement?.taxMode ?? "flat") !== "brackets") notes.push(`The projection pages still use the flat ${Math.round((plan.retirement?.taxRate ?? 0.15) * 100)}% setting, which comes to $${Math.round(flatTaxes).toLocaleString("en-US")} over the same years; switch Will the money last? to the federal brackets to use these figures.`);
+  // (usability review p9-projection-dev-notice, 2026-11-26: in a person's words, and where the switch is: flatNote below)
+  if ((plan.retirement?.taxMode ?? "flat") !== "brackets") notes.push(flatNote(plan.retirement?.taxRate ?? 0.15, flatTaxes, totals.taxes));
   return { ready: true, missing: [], rows, totals, ...(withState ? { state } : {}), average: rows.length ? totals.taxes / rows.length : 0, peak: peak ? { year: peak.year, taxes: peak.taxes, why: peakWhy } : null, byBracket, flatTaxes, bracketsOn: (plan.retirement?.taxMode ?? "flat") === "brackets", notes, people: b.people, filingStatus: tax.filingStatus, zeroYears: rows.filter((x) => x.taxes < 1).length, real, retireYear: b.inputs.retireYear, success: r.success, failYear: r.failYear,
     noYears: rows.length ? null : noYearsWhy(b.people, b.inputs.startYear ?? (params.today ? Number(String(params.today).slice(0, 4)) : null)),
     ...(params.gains === true ? { gains: gainsRoom(plan, { run: r, inputs: b.inputs, tax, real, code, withState, today: params.today ?? null }) } : {}),
@@ -73,6 +74,42 @@ export function compute(plan, params = {}) {
     ...(r.success ? {} : unknownOf(plan, params)) };
 }
 const unknownOf = (plan, params) => { const u = retirementUnknown(plan, { today: params.today ?? null }); return u ? { unknown: u } : {}; };
+
+/** The last sentence of the flat-rate note: where the switch is (Withdrawal order's own button, which saves it; this page only
+ * sends a person there: usability review p9-projection-dev-notice, 2026-11-26). */
+export const FLAT_NOTE_END = "To use them, tap Work out tax at the real rates on Withdrawal order.";
+/** Where FLAT_NOTE_END sends a person: the page that owns the switch. */
+export const FLAT_NOTE_HREF = "#/retirement/withdrawal-order";
+/**
+ * The note on a plan whose retirement pages take one flat rate (plan.retirement.taxMode not "brackets"): that rate and what it
+ * comes to over the retirement years, what the real rates come to over the same years, and where to switch. Pure.
+ *   flatNote(0.15, 170917, 174664) -> "The retirement pages take one flat 15% off money taken from pre-tax accounts: $170,917
+ *   over these years. At the real rates it comes to $174,664. To use them, tap Work out tax at the real rates on Withdrawal order."
+ */
+export function flatNote(rate, flatTaxes, realTaxes) {
+  const usd = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
+  return `The retirement pages take one flat ${Math.round(rate * 100)}% off money taken from pre-tax accounts: ${usd(flatTaxes)} over these years. At the real rates it comes to ${usd(realTaxes)}. ${FLAT_NOTE_END}`;
+}
+/**
+ * The line under one year on the phone (p9-projection-rows): what the year's tax counts, in plain words, then the bracket and the
+ * state's tax. `money` and `pct` format; `stateName` only when the state's tax is shown. Pure.
+ *   "Counts $20,283 pay and withdrawals, $29,580 of Social Security, $20,431 gains · 10% bracket"
+ */
+export function rowLine(r, money, pct, stateName = null) {
+  const inside = [r.conversion > 0 ? `${money(r.conversion)} moved to a Roth` : null, r.rmd > 0 ? `${money(r.rmd)} required by law` : null].filter(Boolean);
+  const what = [`${money(r.ordinary)} pay and withdrawals${inside.length ? ` (${inside.join(", ")})` : ""}`,
+    r.socialSecurity >= 0.5 ? `${money(r.taxableSocialSecurity)} of Social Security` : null,
+    r.qualified >= 0.5 ? `${money(r.qualified)} gains` : null].filter(Boolean);
+  return `Counts ${what.join(", ")}${r.bracketRate !== null && r.bracketRate !== undefined ? ` · ${pct(r.bracketRate)} bracket` : ""}${stateName ? ` · ${money(r.state ?? 0)} ${stateName} tax` : ""}`;
+}
+/** The years in the bracket most years reach, and the rest, for the page's one tile (p9-projection-rows): { rate, years,
+ * total, others: [{ rate, years }] } from compute()'s byBracket, or null with none. The most years wins; a tie, the lower rate. */
+export function mainBracket(byBracket) {
+  const list = Array.isArray(byBracket) ? byBracket.filter((x) => x && x.years > 0) : [];
+  if (!list.length) return null;
+  const main = list.reduce((a, x) => (x.years > a.years ? x : a), list[0]);
+  return { rate: main.rate, years: main.years, total: list.reduce((s, x) => s + x.years, 0), others: list.filter((x) => x !== main) };
+}
 
 // ---- gains at the 0% rate, year by year (gap list, next 60, item 25) ------------------------------------------------------------
 /** The top of the 0% band for long-term gains for a status in a year's params (taxable income up to it: Rev. Proc. 2025-32 sec. 4.03). */

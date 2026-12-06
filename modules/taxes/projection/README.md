@@ -358,3 +358,18 @@ own rule) only when the run falls short and that rule holds, and the lede says i
 page's question ("whether the money lasts", `UNKNOWN_WHAT`), then "These years count only your income." (`UNKNOWN_COUNTS`). The
 tax figures are unchanged: they are the tax on the income the plan has. For every other plan the result is the same as before
 (absent field; the invariance test compares it with ce79d70 over the invented households).
+
+## The flat rate in a person's words, and a year that leads with its tax (usability batch un, track n1, 2026-11-26)
+Review p9-projection-dev-notice, p9-projection-rows and p9-hero-density-everywhere.
+- **The note** (`flatNote(rate, flatTaxes, realTaxes)`, its last sentence `FLAT_NOTE_END`): on a plan whose retirement pages take
+  one flat rate, "The retirement pages take one flat 15% off money taken from pre-tax accounts: $170,917 over these years. At the
+  real rates it comes to $174,664. To use them, tap Work out tax at the real rates on Withdrawal order." The page draws it with one
+  outlined "Open Withdrawal order" (`FLAT_NOTE_HREF`): the switch and its save belong to Withdrawal order, so this page only sends a
+  person there. On the real rates there is no note. Older invariance digests meet the old words through `tests/un-n1-words-back.mjs`.
+- **No tile repeats it:** the "Flat setting would say" tile is gone (`flatTaxes` stays in the output: the Tax report reads it).
+- **Years by bracket** (`mainBracket(byBracket)`): the bracket most years reach (a tie: the lower rate) as a short value ("30 of 31
+  years", "Every year") and its sentence ("in the 12% bracket; 1 in the 10% bracket").
+- **A year on the phone** (`rowLine(r, money, pct, stateName)`): the year, the ages and the tax on the first line; under it "Counts
+  $20,283 pay and withdrawals, $29,580 of Social Security, $20,431 gains · 10% bracket" (a Roth conversion and the withdrawals the
+  law requires in brackets after the pay; the state's tax last). The wide table's column is "Pay and withdrawals", never "ordinary".
+  Tests: `tests/un-n1-tax-pages.test.mjs`.

@@ -5,7 +5,7 @@
 // that go deeper.
 import { needItem } from "../../../core/words.js";
 import { parts, rest, links } from "../../../core/ui/more.js";
-import { compute, stateLine, stateNames, stateNameOf, GAINS_TITLE, gainsStatus, gainsWords, gainsUseLine } from "./compute.js";
+import { compute, stateLine, stateNames, stateNameOf, GAINS_TITLE, gainsStatus, gainsWords, gainsUseLine, FLAT_NOTE_END, FLAT_NOTE_HREF, mainBracket, rowLine } from "./compute.js";
 import { lineChart } from "../../retirement/charts.js";
 import { statusLabel } from "../../../core/math/tax.js";
 import { unknownWords } from "../../retirement/projection/compute.js";
@@ -43,15 +43,22 @@ export function render(root, ctx) {
     // the state's one sentence stays in sight (R9: "not counted yet" is never folded); how brackets rise is under How this is worked out
     ui.h("p", { class: "muted small" }, stateLine(d.state, money, d.rows.length === 1, d.state ? null : stateNameOf(plan.household?.state))),
   ));
-  for (const n of d.notes) root.append(ui.notice("info", n));
+  // the flat-rate note says where the switch is, with one outlined button there: Withdrawal order owns the save (p9-projection-dev-notice)
+  for (const n of d.notes) {
+    const box = ui.notice("info", n);
+    if (n.endsWith(FLAT_NOTE_END)) box.append(ui.h("div", { class: "notice-actions" }, ui.h("a", { class: "btn secondary", href: FLAT_NOTE_HREF }, "Open Withdrawal order")));
+    root.append(box);
+  }
   // the state's tax as a second line on the chart and a tile of its own when there is some (gap #40); the tile takes the place
   // of "A year" (the hero already gives the yearly average), so the page keeps four tiles
   const st = d.state && !d.state.none && d.state.total >= 1 ? d.state : null;
+  const main = mainBracket(d.byBracket);
   root.append(ui.card(null, ui.row(
     ui.stat(st ? "Federal tax" : "Over the plan", money(d.totals.taxes), st ? `over the plan, ${d.real ? "today's dollars" : "nominal"}` : d.real ? "today's dollars" : "nominal"),
     st ? ui.stat(`${st.name} tax`, money(st.total), `over the plan, ${money(st.average)} a year`) : ui.stat("A year", money(d.average), "on average"),
-    ui.stat("Flat setting would say", money(d.flatTaxes), `${Math.round((plan.retirement?.taxRate ?? 0.15) * 100)}% on pre-tax withdrawals only`),
-    d.byBracket.length ? ui.stat("Years by bracket", d.byBracket.map((x, i) => `${x.years}${i === 0 ? ` year${x.years === 1 ? "" : "s"}` : ""} in the ${fmt.pct(x.rate, 0)} bracket`).join(", "), "the top bracket each year reaches") : null,
+    // the flat rate's figure is the note's alone (no tile repeats it); the brackets as a short value and its sentence (p9-projection-rows)
+    main ? ui.stat("Years by bracket", main.years === main.total ? (main.total === 1 ? "The one year" : "Every year") : `${main.years} of ${main.total} years`,
+      `in the ${fmt.pct(main.rate, 0)} bracket${main.others.length ? `; ${main.others.map((x) => `${x.years} in the ${fmt.pct(x.rate, 0)} bracket`).join(", ")}` : ""}`) : null,
   )));
   const years = d.rows.map((r) => r.year);
   // a key under the chart for the two lines: a short sample of each beside its name (inline, scoped to these two spans)
@@ -64,11 +71,12 @@ export function render(root, ctx) {
   const stateCol = d.state && !d.state.none;
   const recordRow = (r) => ui.h("li", {},
     ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `${r.year} · ${d.people.length > 1 ? "ages" : "age"} ${r.ages.join(" / ")}`), ui.h("span", { class: "rec-value" }, money(r.taxes))),
-    ui.h("div", { class: "rec-sub" }, `${money(r.ordinary)} ordinary${r.socialSecurity > 0 ? ` · ${money(r.socialSecurity)} Social Security (${money(r.taxableSocialSecurity)} taxed)` : ""}${r.qualified > 0 ? ` · ${money(r.qualified)} gains and dividends` : ""} · ${money(r.taxableIncome)} taxable${r.bracketRate !== null ? ` · ${fmt.pct(r.bracketRate, 0)} bracket` : ""}${r.conversion > 0 ? ` · ${money(r.conversion)} converted` : ""}${r.rmd > 0 ? ` · ${money(r.rmd)} required` : ""}${stateCol ? ` · ${money(r.state)} ${d.state.name} tax` : ""}`));
+    // the year, the ages and the tax first; what it counts under it in plain words (rowLine, p9-projection-rows)
+    ui.h("div", { class: "rec-sub" }, rowLine(r, money, (x) => fmt.pct(x, 0), stateCol ? d.state.name : null)));
   root.append(ui.card("Year by year",
     ui.h("div", { class: "only-wide" }, ui.table([
       { key: "year", label: "Year" }, { key: "ages", label: d.people.length > 1 ? "Ages" : "Age", render: (r) => r.ages.join(" / ") },
-      { key: "ordinary", label: "Ordinary income", align: "right", render: (r) => money(r.ordinary) },
+      { key: "ordinary", label: "Pay and withdrawals", align: "right", render: (r) => money(r.ordinary) },
       { key: "socialSecurity", label: "Social Security", align: "right", render: (r) => r.socialSecurity > 0 ? `${money(r.socialSecurity)} (${money(r.taxableSocialSecurity)} taxed)` : "-" },
       { key: "qualified", label: "Gains, dividends", align: "right", render: (r) => r.qualified > 0 ? money(r.qualified) : "-" },
       { key: "taxableIncome", label: "Taxable", align: "right", render: (r) => money(r.taxableIncome) },

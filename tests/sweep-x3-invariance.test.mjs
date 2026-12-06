@@ -77,6 +77,7 @@ const run = (fn) => { try { return fn(); } catch (e) { return { threw: String(e.
 // (usability batch ud, track d3, 2026-11-29: a goal on the Timeline reads "by <date>", never "due"; tests/ud-d3-words-back.mjs
 // puts those words back before the digest, so the stored digests stand and every figure is still compared)
 const { udWordsBack } = await import("./ud-d3-words-back.mjs");
+const { n1Back } = await import("./un-n1-words-back.mjs");   // (un/n1, 2026-11-26: Tax, year by year's flat-rate note reworded on purpose; its old words put back)
 const mods = {};
 for (const [key] of PAGES) mods[key] = await imp(`modules/${key}/compute.js`);
 const goalSeek = await imp("modules/scenarios/goal-seek/compute.js");
@@ -127,7 +128,7 @@ if (process.env.PRINT) {
           assert.deepEqual(v.unknown, u, `${name} ${key}: the projection's own answer`);
           mine = { ...v }; delete mine.unknown;
         }
-        assert.equal(digest(udWordsBack(key, mine, T)), was[key], `${name}: ${key} changed`);
+        assert.equal(digest(udWordsBack(key, n1Back(key, mine), T)), was[key], `${name}: ${key} changed`);
       }
     });
   }

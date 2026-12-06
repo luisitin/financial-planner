@@ -161,7 +161,8 @@ test("S11: the page saves nothing; its parts are the helper's (N more years, Gai
   const nyD = compute(migrate(couple("NY")), { today: NOV });
   assert.ok(tiles.includes(`${money(nyD.state.total)} New York tax over the plan, ${money(nyD.state.average)} a year`), tiles.join(" | "));
   assert.ok(tiles.includes(`${money(nyD.totals.taxes)} Federal tax over the plan, today's dollars`), tiles.join(" | "));
-  assert.equal(tiles.length, 4, "four tiles: the state's takes the place of A year"); assert.ok(!tiles.some((t) => / A year on average$/.test(t)));
+  assert.equal(tiles.length, 3, "three tiles: the state's takes the place of A year");   // un-n1 (p9-projection-dev-notice): the flat-rate tile went, its figure is the note's
+  assert.ok(!tiles.some((t) => / A year on average$/.test(t)));
   assert.equal(saved.length, 0, "nothing on this page writes the plan");
   // a state without brackets in the app: today's sentence, and How this is worked out says where its tax is
   const az = draw(migrate(couple("AZ"))).root;
