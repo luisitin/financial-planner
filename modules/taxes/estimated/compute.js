@@ -127,6 +127,23 @@ export function compute(plan, params = {}) {
 }
 
 /**
+ * asksFirst(plan, d) -> true | false: Estimated payments asks "Has any tax been taken out of your income this year?" (view's
+ * ASK) before it says "behind" (design log 2026-11-26, "Ask before saying behind"). `d` is compute(plan)'s output. True when:
+ * one return (not filing separately: `returns` has at most one), no IRA hold-back to suggest, no pay withholding on the
+ * route, some income, estimates needed, no self-employment tax (nothing is taken out of it), no withholding from any source
+ * on file (withholdingFrom "none"), nothing typed as withheld (taxes.thisYear.withheldTyped) and no payment typed (paidTyped).
+ * The same condition the view drew inline until 2026-12-06 (j14), moved unchanged so other pages can read it.
+ */
+export function asksFirst(plan, d) {
+  if (!d) return false;
+  const rets = Array.isArray(d.returns) && d.returns.length > 1;
+  // with one return the schedule shown is the household's (the view's S = d)
+  const viaPay = !rets && !!d.needsEstimates && d.withholding > 0 && d.remaining > 0 && d.withholdingFrom !== "none";
+  const hb = !rets && !viaPay ? d.holdBack ?? null : null;
+  return !rets && !hb && !viaPay && !!d.hasIncome && !!d.needsEstimates && !(d.seTax >= 1) && d.withholdingFrom === "none" && !plan?.taxes?.thisYear?.withheldTyped && !d.paidTyped;
+}
+
+/**
  * taxOwedNow(plan, { today }) -> null | { year, owedNow, earnedShare, monthly, totalTax, withholding, paid, overdue, nextDue, atFiling }:
  * this year's federal tax (self-employment tax included) on what has already been earned and is not yet paid: cash in the
  * bank that belongs to the IRS, so the cushion and the next move leave it out (round 4, 2026-11-02: a freelancer's $16,900

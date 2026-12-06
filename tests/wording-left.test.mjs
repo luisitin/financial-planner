@@ -167,7 +167,8 @@ test("a003, a006, a028: the tax pages say what is paid, what is owed and what is
   for (const s of ["You have not entered any tax withheld", "No tax is taken out of your pay", "You have paid ${money(ans.paid)} in estimates so far", ", so you still owe about ${money(owes)}", "is overdue now"]) assert.ok(fed.includes(s), s);
   assert.ok(!fed.includes("Nothing is taken out of pay") && !fed.includes("held back is on file"));
   const est = fs.readFileSync(path.join(ROOT, "modules/taxes/estimated/view.js"), "utf8");
-  assert.ok(est.includes("behind starting with the ${d.overdue.label} (due ${fmt.date(d.overdue.due)}). The penalty grows like interest"));
+  // j14 (2026-12-06): the hero keeps the overdue quarter; why the penalty grows moved to "How this is worked out"
+  assert.ok(est.includes("behind starting with the ${d.overdue.label} (due ${fmt.date(d.overdue.due)}).") && est.includes("The penalty grows like interest from each due date"));
   const rep = fs.readFileSync(path.join(ROOT, "modules/reports/tax/view.js"), "utf8");
   assert.ok(rep.includes("You could still take about ${money(d.gains.zeroRoom)} of long-term gains this year and pay 0% tax on them."));
   assert.ok(fs.readFileSync(path.join(ROOT, "modules/taxes/hsa-fsa/view.js"), "utf8").includes("Money for a tax year can go in until that year's April tax deadline"));

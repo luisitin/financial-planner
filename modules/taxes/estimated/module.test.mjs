@@ -468,10 +468,11 @@ test("gap #15 / opt C12: Rae (no tax taken from pay, the next payment due): the 
   const list = t.slice(t.indexOf("The four payments for 2026"));
   assert.ok(list.includes("4th quarter") && list.includes("due 1/15/2027"), list);
   assert.ok(!/1st quarter|2nd quarter|3rd quarter/.test(list), list);
-  // the parts card: 4 more numbers, What you paid, Last year's return, What paying late costs, in that order, all shut
+  // the parts card: What you paid, Last year's return, What paying late costs, How this is worked out, in that order, all shut
   const card = every(s.root).find((e) => e.dataset?.parts !== undefined);
   assert.deepEqual(partsOf(card).map((e) => [e.dataset.part, titleOf(e), isOpen(e)]), [
-    ["numbers", "4 more numbers", false], ["paid", "What you paid", false], ["prior", "Last year's return", false], ["late", "What paying late costs", false]]);
+    // j14 (2026-12-06): the year's figures, the safe amount and the four numbers are in "How this is worked out"
+    ["paid", "What you paid", false], ["prior", "Last year's return", false], ["late", "What paying late costs", false], ["why", "How this is worked out", false]]);
   assert.equal(statusIn(partOf(s.root, "paid")), "$6,300 paid"); assert.equal(statusIn(partOf(s.root, "prior")), "tax $8,400");
   assert.equal(statusIn(partOf(s.root, "late")), "about $12");
   assert.ok(partOf(s.root, "late").textContent.includes("Paying the $2,100 due 1/15/2027 one month late costs about $12."));
@@ -512,7 +513,7 @@ test("gap #15 / opt C12 (R7, R17): a save names the new answer in the green line
   assert.match(t, /^All four payments for 2026 are in /);
   assert.ok(t.includes("Payments saved. All four payments for 2026 are in."), t.slice(-300));
   assert.ok(isOpen(partOf(s.root, "paid")), "the saved part stays open");
-  assert.ok(!isOpen(partOf(s.root, "prior")) && !isOpen(partOf(s.root, "numbers")), "no other part opens");
+  assert.ok(!isOpen(partOf(s.root, "prior")) && !isOpen(partOf(s.root, "why")), "no other part opens");   // j14: the numbers are in "why"
   assert.equal(statusIn(partOf(s.root, "late")), "no penalty");
   // a save that changes nothing in the answer says only that it saved
   const u = page(rae([2100, 2100, 2100, 0], 8400));
@@ -529,7 +530,7 @@ test("S11: after a save only the saved part changes: What you paid after Save pa
   };
   const s = page(rae([2100, 2100, 2100, 0], 8400));
   const before = openOf(s.root);
-  assert.deepEqual(before, { payments: false, numbers: false, paid: false, prior: false, late: false });
+  assert.deepEqual(before, { payments: false, paid: false, prior: false, late: false, why: false });   // j14: the four numbers are in the why part
   const f = partOf(s.root, "paid").querySelector("form");
   f.querySelector('[name="q3"]').value = "1000";
   f.dispatch("submit");

@@ -3,6 +3,20 @@
 **Status:** usable (phase 6)
 **Purpose:** Quarterly estimated payments: the safe-harbor amount, what is due each quarter and when, and where you stand today.
 
+## The first card (j14, usability review 2026-11-26: p9-estimated-hero, p9-hero-density-everywhere, p9-record-shape)
+The headline and one sentence of about 25 words say what to do and by when (`ledeOf`, one written sentence per case,
+docs/OPTIONAL.md R5): no income; none needed; more from pay ("About $3,781 more tax to cover this year" / "Easiest: have
+it taken from your pay before December 31; that counts for the quarters already past too. Or pay $2,836 now and $945 by
+1/15/2027.", with "Work out the W-4 change" the filled button, the way the page recommends); behind ("Pay $1,241 now for
+the quarters already past, then $414 by 1/15/2027: $1,655 in all for 2026."); due by a date; all four in; the IRA
+hold-back ("Ask the firm that holds your IRA to hold it back ..." and "Or pay it yourself: ..."); the question; not yet
+split; separate returns. The case logic did not change. The why (the 90% rule, pay counted as paid evenly) is said once,
+in "How this is worked out". The payments card says "You have paid $4,000 so far." once over the rows; a row has its
+date, amount and status, never a box's share (a sum typed once on Get started is spread over the boxes there).
+The question's condition is `asksFirst(plan, d)` in compute.js (moved unchanged from the view; the Federal estimate can
+read it). The two info notices stay in sight: one says the withholding is our estimate (R9 row 5), the other names a
+cheaper safe amount (R9 row 6).
+
 ## What a person sees (simple first, opt C12; 2026-11-13)
 **First view:** the headline (what to pay and by when, what is behind, or that nothing is needed; "All four payments for
 2026 are in" once they are, where it said only "Estimated payments"), the sentences under it as before, the one action of
@@ -11,8 +25,11 @@ notices, and the payments card with the next payment's row. A quarter that is be
 is never folded); the others wait under "3 more payments".
 
 **One tap away**, as rows of one card after the payments (`core/ui/more.js`):
-- "4 more numbers" (`more`): Safe amount, Withholding covers, By estimates, At filing time (each return's balance when
-  filing separately: "2 more numbers").
+- "How this is worked out" (`how`, status "90% of this year" or "last year's tax"; j14, 2026-12-06) wherever estimates
+  are needed: the four numbers (Safe amount, Withholding covers, By estimates, At filing time), the year's tax, what is
+  withheld and the safe amount in one sentence (the 90% rule), and on the pay or IRA route why tax taken out before
+  December 31 counts as paid evenly (IRC 6654(g)) and what to type afterwards (`whyOf`). Elsewhere "4 more numbers"
+  (`more`) holds the four numbers (each return's balance when filing separately: "2 more numbers").
 - "What you paid" (`own`, status "$6,300 paid" or "not set yet"): the four payment boxes and "Save payments". It opens by
   itself when a payment is behind, nothing is typed yet and the fix is paying by quarter: Needs attention and Next best
   action send people here to "type what you paid", so the boxes and the one filled button are in sight on arrival
