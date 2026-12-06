@@ -24,6 +24,10 @@ export const PAYROLL = { ss: 0.062, medicare: 0.0145, extraMedicare: 0.009 };
  * and office days are plain examples, said so on the form.
  */
 export const DEFAULTS = { years: 4, hoursWeek: 40, ptoDays: 19, officeDays: 5 };
+/** Two jobs whose kept money a year (net over the years / years) is within this many dollars read "about the same". */
+export const SAME_WITHIN = 250;
+/** What an offer's blank boxes leave at nothing while the job now counts something for it (the verdict says so). */
+export const LEFT_OUT = Object.freeze(["match", "stock", "hsa", "other"]);
 
 const num = (v) => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
 const pos = (v) => Math.max(0, num(v) ?? 0);
@@ -84,8 +88,11 @@ export function taxYear(pay, { inputs, params, otherWages, otherMedicare = other
  *   { id, name, current, inputs, yearly: { salary, bonus, stock, match, hsa, other, premium, total }, signOn, moving,
  *     tax: { federal, payroll, state, total } (year one, with the sign-on), afterTax (year one, before the commute),
  *     steadyAfterTax (a year without the one-offs), time, perHour, overYears: { gross, afterTax, commute, net },
- *     stockYears, stockShare, ifStockHalves (net over the years with the share price halved), rows, rank, vsCurrent },
- *   best (id), runnerUp (id), forfeit (unvested stock at the current employer, today's price), stateNow, notes
+ *     stockYears, stockShare, ifStockHalves (net over the years with the share price halved), rows, rank, vsCurrent,
+ *     perYear (net / years), vsCurrentYear (vsCurrent / years), ifStockHalvesYear, leftOut (LEFT_OUT keys an offer's blanks leave at nothing) },
+ *   best (id), runnerUp (id), verdict: null (no offer) | { kind: "offer" | "now" | "same" | "noJob", best (the best offer's
+ *   id), other ("current", the next offer's id, or null), byYear (best against other, a year; null with one offer and no job) },
+ *   forfeit (unvested stock at the current employer, today's price), stateNow, notes
  * }
  */
 export function compute(plan, params = {}) {
@@ -219,6 +226,24 @@ export function compute(plan, params = {}) {
   options.forEach((o, i) => { o.ifStockHalves = build(i === 0 ? currentIn : offersIn[i - 1], i === 0, 0.5).overYears.net; });
   const ranked = [...options].sort((a, b) => b.overYears.net - a.overYears.net);
   ranked.forEach((o, i) => { o.rank = i + 1; o.vsCurrent = o.overYears.net - options[0].overYears.net; });
+  // a year: the net over the years spread evenly over them, and each against the job now
+  for (const o of options) { o.perYear = o.overYears.net / years; o.vsCurrentYear = o.vsCurrent / years; o.ifStockHalvesYear = o.ifStockHalves / years; o.leftOut = []; }
+  const now = options[0];
+  offersIn.forEach((o, i) => {
+    const x = options[i + 1], blank = (k) => num((s.offers ?? [])[i]?.[k]) === null;
+    const typedMatch = !blank("matchYearly") || !blank("matchRate") || !blank("matchUpTo");
+    if (!typedMatch && now.yearly.match > 0.5) x.leftOut.push("match");
+    if (blank("stockYearly") && now.stockYears > 0.5) x.leftOut.push("stock");
+    if (blank("hsaEmployer") && now.yearly.hsa > 0.5) x.leftOut.push("hsa");
+    if (blank("otherYearly") && now.yearly.other > 0.5) x.leftOut.push("other");
+  });
+  // the verdict: the best against the job now (or, with no job, against the next offer), "same" within SAME_WITHIN a year
+  const top = ranked[0], next = ranked[1] ?? null;
+  const [o1, o2 = null] = ranked.filter((o) => !o.current);
+  const verdict = !offersIn.length ? null
+    : !hasJob ? { kind: "noJob", best: o1.id, other: o2?.id ?? null, byYear: o2 ? (o1.overYears.net - o2.overYears.net) / years : null }
+    : top.current ? { kind: (top.overYears.net - next.overYears.net) / years < SAME_WITHIN ? "same" : "now", best: next.id, other: "current", byYear: (top.overYears.net - next.overYears.net) / years }
+    : { kind: top.vsCurrentYear < SAME_WITHIN ? "same" : "offer", best: top.id, other: "current", byYear: top.vsCurrentYear };
   if (hasOptions) notes.push("Stock options at your employer are counted at their value over the strike price as they vest, as if bought and taxed as wages then; incentive options are taxed differently (Equity compensation).");
-  return { ready: true, person: person ? { id: pid, name: person.name } : null, years, hasJob, options, best: ranked[0].id, runnerUp: ranked[1]?.id ?? null, forfeit: offersIn.length ? forfeit : 0, stateNow, notes };
+  return { ready: true, person: person ? { id: pid, name: person.name } : null, years, hasJob, options, best: ranked[0].id, runnerUp: ranked[1]?.id ?? null, verdict, forfeit: offersIn.length ? forfeit : 0, stateNow, notes };
 }

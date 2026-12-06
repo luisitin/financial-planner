@@ -265,3 +265,50 @@ test("Review 2026-11-06: filing separately, Bo's job is on his own return with h
   p.whatIfs = { benefits: { "p-ana": { dcfsaElect: 3750, planYear: 2026 }, "p-bo": { dcfsaElect: 3750, planYear: 2026 } }, offers: { personId: "p-bo", years: 1, offers: [] } };
   near(compute(p, { today: TODAY }).options[0].tax.federal, 5500.37, 0.005);
 });
+
+// ---- the page drawn (un-n4: simple first; the job now's figures and the working are parts of core/ui/more.js)
+async function livePage(plan0, today = TODAY) {
+  const { FakeElement, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const ui = await import("../../../core/ui/dom.js");
+  const fmt = await import("../../../core/format.js");
+  const { migrate } = await import("../../../core/schema/migrate.js");
+  const view = await import("./view.js");
+  view._reset();
+  let cur = migrate(structuredClone(plan0));
+  const page = { saves: 0, root: null };
+  const store = { get: () => cur, update: (fn) => { const d = structuredClone(cur); fn(d); cur = d; page.saves++; } };
+  page.draw = () => { page.root = new FakeElement("main"); view.render(page.root, { ui, fmt: { ...fmt, today: () => today }, plan: cur, route: { group: "career", id: "offer-compare", rest: [], query: {} }, module: { group: "career", id: "offer-compare" }, store }); return page; };
+  page.plan = () => cur;
+  page.part = (id) => page.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === id);
+  page.text = (el = page.root) => textOf(el).replace(/\s+/g, " ").trim();
+  page.open = () => Object.fromEntries(page.root.all().filter((e) => e.tagName === "DETAILS" && e.dataset.part !== undefined).map((e) => [e.dataset.part, e.hasAttribute("open")]));
+  return page.draw();
+}
+
+test("S11: after a save only the saved part changes: the job now's Save keeps 'Set my own numbers' open with its green line; the next draw shuts it", async () => {
+  const page = await livePage(withOffers([{ id: "o1", name: "Northside job", salary: 90000 }]));
+  assert.deepEqual(page.open(), { own: false, how: false });
+  assert.equal(page.part("own").dataset.kind, "own");
+  assert.equal(page.text(page.part("own").querySelector("summary")), "Set my own numbers ›");
+  const box = page.part("own").querySelector('[name="commuteMinutes"]');
+  box.value = "30"; box.dispatch("change");
+  box.closest("form").dispatch("submit");
+  assert.equal(page.saves, 1);
+  assert.equal(page.plan().whatIfs.offers.current.commuteMinutes, 30);
+  assert.equal(page.plan().whatIfs.offers.offers.length, 1, "the offer is as it was");
+  page.draw();
+  assert.deepEqual(page.open(), { own: true, how: false }, "the saved part stays open (R17); the working stays shut");
+  assert.equal(page.text(page.part("own").querySelector(".notice.ok")), "Your job now is saved.");
+  assert.equal(page.text(page.part("own").querySelector("summary")), "Set my own numbers 1 set by you ›", "the part says it holds a figure typed");
+  page.draw();
+  assert.deepEqual(page.open(), { own: false, how: false }, "the next draw: shut again, the line gone");
+  assert.ok(!page.text().includes("is saved."));
+});
+
+test("opening and shutting a part writes nothing to the plan", async () => {
+  const page = await livePage(withOffers([{ id: "o1", name: "Northside job", salary: 90000 }]));
+  const before = JSON.stringify(page.plan());
+  for (const d of page.root.all().filter((e) => e.tagName === "DETAILS")) { d.setAttribute("open", ""); d.dispatch("toggle"); d.removeAttribute("open"); d.dispatch("toggle"); }
+  assert.equal(page.saves, 0);
+  assert.equal(JSON.stringify(page.plan()), before);
+});

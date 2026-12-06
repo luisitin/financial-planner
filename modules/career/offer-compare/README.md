@@ -21,7 +21,8 @@
 `compute(plan, { today })` -> `{ ready, person, years, options: [job now, ...offers], best, forfeit, baseFederal, stateNow, notes }`;
 each option: `{ id, name, current, inputs, yearly: { salary, bonus, stock, match, hsa, other, premium, total }, signOn, moving,
 tax: { federal, payroll, state, total }, afterTax, steadyAfterTax, time: { weeks, work, commuteHours, commuteCost, commuteDays },
-perHour, overYears: { gross, afterTax, commute, net }, stockYears, stockShare, ifStockHalves, rows, rank, vsCurrent }`.
+perHour, overYears: { gross, afterTax, commute, net }, stockYears, stockShare, ifStockHalves, rows, rank, vsCurrent,
+perYear, vsCurrentYear, ifStockHalvesYear, leftOut }`; and `verdict` (un-n4, below).
 
 ## Formulas
 - **Retirement match** (`matchFor`) = a typed yearly amount, else match rate × min(the cap (share of pay) ×
@@ -131,3 +132,25 @@ whose job, offers taking the job now's blanks, the HSA money's owner, a state ra
 "Remove this offer" goes at once (no pop-up): "Northside job is removed." with one Undo.
 
 A removed offer's green line stands where its card stood, among the offers: "Northside job removed." (e1-P6, e1-P8).
+
+## The first view (usability batch un, finding p5-offer-first-view and p5-hero-long, 2026-11-26)
+- **A year** (`perYear`) = the net over the years compared ÷ the years (`vsCurrentYear`, `ifStockHalvesYear` the same way).
+  The page's figures are this average; "How this is worked out" keeps each job's first year in lines.
+- **The verdict** (`verdict`): no offer, `null`. With a job now: the best of all against the job now (`"offer"`), or the
+  job now against the best offer (`"now"`); `"same"` when the gap is under `SAME_WITHIN` ($250) a year. With no job now
+  (`"noJob"`): the best offer against the next one (`byYear` null with one offer).
+- **What it leaves out** (`leftOut`, keys of `LEFT_OUT`): an offer's blank box that counts as nothing while the job now
+  counts something for it: the match (no match box typed and the job now has one), stock, health account money, other
+  benefits. The headline says so ("Not typed for Northside job: a retirement match, which Ana's job now has.").
+  Why the three first boxes are who, salary and bonus: compute needs only the salary; blank hours, days off and raise are
+  the job now's, and blank office days with no commute cost nothing; the match is the one blank that is not like for
+  like, so the page names it instead of asking two percentages first.
+- **The page**: no job on file and no offer: "First add your pay on the Income page" with one filled "Add my pay", and the
+  offer form open with an outlined "Add the offer" (R20). A job now and no offer: what it keeps a year, then three boxes
+  and the filled "Add the offer"; the rest under "More details (optional)". With offers: "Which pays more" (a `ui.stat`),
+  the jobs as rows in the order typed (the best marked), each offer with Change (its whole form under its row,
+  `ui.openUnder`; after Save it stays open once with its green line) and "Remove this offer" (Undo, the line where the row
+  was), "+ Add another offer". The job now's figures and the comparison's settings (whose job, years) are one part,
+  "Set my own numbers" (it says "N set by you", or "not set yet" with no job); the first-year lines are "How this is
+  worked out". No fold is written by hand. Offer ids are `offer-N`, the next free N (the same Save writes the same plan).
+- Tests: `tests/un-n4-offer-first-view.test.mjs`; S11 and "opening a part writes nothing" in `module.test.mjs`.

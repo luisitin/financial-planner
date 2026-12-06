@@ -295,7 +295,8 @@ test("e1-P6: Tax lots, Employer stock, Reconcile, Job offers: the green line sta
     { page: "investments/tax-lots", plan: investmentsPlan(), tap: (r) => buttons(r).filter((b) => textOf(b) === "Remove this lot")[1], inList: true },
     { page: "investments/employer-stock", plan: withFam((p) => { p.equity = { symbol: "ACME", price: 40, grants: [{ id: "gr1", name: "2024 grant", kind: "rsu", shares: 200, vestStart: "2024-03-01", vestMonths: 48 }, { id: "gr2", name: "2025 grant", kind: "rsu", shares: 400, vestStart: "2025-03-01", vestMonths: 48 }] }; })(), tap: (r) => buttons(r).filter((b) => textOf(b) === "Remove")[0], inList: true },
     { page: "transactions/reconcile", plan: (() => { const p = withCheck(); p.reconciliations.push({ ...p.reconciliations[0], id: "rc2", from: "2026-10-01", to: "2026-10-31", at: "2026-11-03" }); return p; })(), tap: (r) => buttons(r).filter((b) => textOf(b) === "Remove")[0], inList: true },
-    { page: "career/offer-compare", plan: withFam((p) => { p.whatIfs = { ...(p.whatIfs ?? {}), offers: { offers: [{ id: "o1", name: "Northside job", salary: 90000 }, { id: "o2", name: "Riverside job", salary: 95000 }] } }; })(), tap: (r) => byText(r, "Remove this offer"), inList: false },
+    // un-n4: the offers are rows of the list of jobs now (no fold per offer), so the line stands in the list where the row was
+    { page: "career/offer-compare", plan: withFam((p) => { p.whatIfs = { ...(p.whatIfs ?? {}), offers: { offers: [{ id: "o1", name: "Northside job", salary: 90000 }, { id: "o2", name: "Riverside job", salary: 95000 }] } }; })(), tap: (r) => byText(r, "Remove this offer"), inList: true },
   ];
   for (const c of cases) {
     const L = live(c.page, c.plan), before = strip(L.st.plan);
