@@ -1,11 +1,13 @@
 // modules/retirement/pensions/view.js -- DOM only. Each pension: what it pays and what inflation does to
 // it, what it is worth over a lifetime, the lump sum against the monthly payments, the survivor option;
 // one form to add or change a pension (the projection counts them).
-import { compute } from "./compute.js";
+import { compute, savedLine, twiceLine } from "./compute.js";
 // "you" and "your" for the first adult Get started left unnamed ("Me"), with the verb to match (round 7)
 import { nameIn, NameIn, nameOf, verbFor } from "../../../core/words.js";
 
-let pending = null;   // the confirmation shown on the next render
+// the confirmation shown on the next render: a removal's (ui.removeWithUndo), { kind: "add" | "save", id, undo, back } drawn in
+// that pension's card (review p8-add-feedback-position), or { kind: "back", words } after an Undo
+let pending = null;
 
 const STYLE = `
 .pn-root .pn-list { list-style: none; margin: 0; padding: 0; }
@@ -26,10 +28,16 @@ export function render(page, ctx) {
   const people = (plan.household?.people ?? []).filter((p) => p.role !== "dependent");
   const root = ui.h("div", { class: "pn-root" }, ui.h("style", {}, STYLE));
   page.append(root);
-  let editing = null;
+  let editing = null, prefill = null;   // prefill: an Income page pension's figures for a new one (o from d.offers)
   const out = ui.h("div");
   // a removal carries its Undo and stays until the next change (ue-e1); other lines go after 4 seconds
-  if (pending) { const said = pending; pending = null; const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said); out.append(n); if (!said.notice) setTimeout(() => n.remove(), 4000); }
+  let saved = null;   // { id, line }: the green line after an add or a save, drawn under that pension's title
+  if (pending) {
+    const said = pending; pending = null;
+    if (said.notice) out.append(said.notice((t) => { pending = { kind: "back", words: t }; }));
+    else if (said.kind === "back") { const n = ui.notice("ok", said.words); out.append(n); setTimeout(() => n.remove(), 4000); }
+    else if (said.id && d.items.some((x) => x.id === said.id)) saved = { id: said.id, line: ui.notice("ok", savedLine(d, said.id, said.kind === "add", money), said.undo ? { undo: said.undo, undone: (r) => { pending = { kind: "back", words: ui.undoneWords(r, said.back) }; } } : {}) };
+  }
 
   // nobody in the plan: a pension is paid to someone, so the first step is the people (review 2026-11-26, p8-pension-form-first:
   // a nine-box form with an empty "Whose" list)
@@ -44,11 +52,17 @@ export function render(page, ctx) {
     // one line (c3 fix P9: 85 words pushed "Add pension" off the first screen; the lump sum and survivor choices are in the fold
     // named for them)
     ui.h("p", { class: "lede" }, "Type the monthly amount from the pension's yearly statement; the plan counts it from the age it starts."),
-    d.fromIncome.length ? ui.h("p", { class: "muted small" }, `Already counted from the Income page: ${d.fromIncome.map((x) => `${x.name} (${money(x.monthly)} a month)`).join(", ")}. Add it here too to see the choices.`) : null));
-  else root.append(ui.card(null, ui.row(ui.stat("Pensions a month", money(d.totalMonthly), `${d.items.length} pension${d.items.length === 1 ? "" : "s"}, in the plan`), ui.stat("Worth over a lifetime", money(d.items.reduce((s, x) => s + x.lifetime, 0)), "expected, in today's dollars"))));
+    // one tap fills the form with the Income page's figures, so the pension added here is the same one, counted once (review
+    // p8-pension-double-count); nothing is written until "Add pension"
+    d.fromIncome.length ? ui.h("p", { class: "muted small" }, `Already counted from the Income page: ${d.fromIncome.map((x) => `${x.name} (${money(x.monthly)} a month)`).join(", ")}. ${!d.offers.length ? "Add it here too to see the choices." : d.offers.length === 1 ? `To see its choices, tap Fill in ${d.offers[0].name}, then Add pension: it is still counted once.` : "To see a pension's choices, tap Fill in with its name, then Add pension: it is still counted once."}`) : null,
+    d.offers.length ? ui.row(...d.offers.map((o) => ui.button(`Fill in ${o.name}`, () => { prefill = o; editing = null; drawForm(true); ui.reveal?.(formHost, { block: "start" }); }, { class: "secondary" }))) : null));
+  else root.append(ui.card(null, ui.row(ui.stat("Pensions a month", money(d.totalMonthly), `${d.items.length} pension${d.items.length === 1 ? "" : "s"}, in the plan`), ui.stat("Worth over a lifetime", money(d.items.reduce((s, x) => s + x.lifetime, 0)), "expected, in today's dollars")),
+    // a person's pension here and one from the Income page, both counted: said next to the total (review p8-pension-double-count)
+    ...d.twice.map((t) => ui.notice("warn", twiceLine(t, money)))));
 
   for (const x of d.items) {
     const card = ui.card(x.name);
+    if (saved?.id === x.id) { card.append(saved.line); ui.reveal?.(ui.spanOf ? ui.spanOf(card.firstChild, saved.line) : card, { block: "start" }); }
     card.append(ui.h("p", { class: "pn-d" }, `${NameIn(x.personName)}: ${money(x.monthly)} a month from ${x.startAge} (${x.startYear})${x.endAge ? ` to ${x.endAge}` : " for life"}, ${x.cola ? "rising with prices each year" : "the same dollars every year"}.`));
     const list = ui.h("ul", { class: "pn-list" });
     list.append(ui.h("li", {}, ui.h("div", { class: "pn-t" }, "Against inflation"), ui.h("div", { class: "pn-d" }, x.cola ? "It rises with prices, so it keeps what it buys." : `With no cost-of-living raises, by ${nameOf(x.personName)} 85th birthday ${money(x.monthly)} buys what about ${money(x.atEightyFive)} buys today, at ${pct(d.inflation)} inflation.`)));
@@ -88,19 +102,23 @@ export function render(page, ctx) {
   const drawForm = (open = !d.items.length) => {
     formHost.innerHTML = "";
     if (!open && !editing) { formHost.append(ui.button("+ Add a pension", () => drawForm(true), { class: "secondary" })); return; }
-    const values = editing ? { ...editing, survivorShare: editing.survivorShare ? String(editing.survivorShare) : "", cola: editing.cola !== false } : { personId: people.find((p) => p.role === "self")?.id ?? people[0]?.id ?? "", startAge: startFor(people.find((p) => p.role === "self")?.id ?? people[0]?.id), cola: false };
+    const values = editing ? { ...editing, survivorShare: editing.survivorShare ? String(editing.survivorShare) : "", cola: editing.cola !== false }
+      : prefill ? { name: prefill.name, personId: prefill.personId, monthly: prefill.monthly, startAge: prefill.startAge, cola: prefill.cola } : { personId: people.find((p) => p.role === "self")?.id ?? people[0]?.id ?? "", startAge: startFor(people.find((p) => p.role === "self")?.id ?? people[0]?.id), cola: false };
     formHost.append(...[ui.h("h2", {}, editing ? `Change ${editing.name}` : "Add a pension"), ui.form(fields, values, (v) => {
       const clean = { name: v.name.trim(), personId: v.personId, monthly: v.monthly ?? 0, startAge: v.startAge ?? 65, cola: !!v.cola, endAge: v.endAge ?? null, lumpSum: v.lumpSum ?? null, jointMonthly: v.jointMonthly ?? null, survivorShare: v.survivorShare ? Number(v.survivorShare) : null };
       if (!clean.name) return;
-      pending = editing ? "Changes saved." : `${clean.name} added.`;
-      const id = editing?.id;
-      store.update((p) => {
+      // the words are worked on the next draw, from the plan as saved: the figure, and whether it is counted once or twice;
+      // one Undo takes the add or the change back
+      const was = editing, id = editing?.id ?? ui.uid();
+      const said = { kind: was ? "save" : "add", id, back: was ? `${was.name} is back as it was.` : `${clean.name} is off the list again.` };
+      pending = said; prefill = null;
+      said.undo = ui.undoable(store, (p) => {
         p.retirement = p.retirement ?? {}; p.retirement.pensions = p.retirement.pensions ?? [];
-        if (id) { const i = p.retirement.pensions.findIndex((y) => y.id === id); if (i >= 0) p.retirement.pensions[i] = { ...p.retirement.pensions[i], ...clean }; }
-        else p.retirement.pensions.push({ id: ui.uid(), ...clean });
+        if (was) { const i = p.retirement.pensions.findIndex((y) => y.id === id); if (i >= 0) p.retirement.pensions[i] = { ...p.retirement.pensions[i], ...clean }; }
+        else p.retirement.pensions.push({ id, ...clean });
       });
       editing = null;
-    }, { submitLabel: editing ? "Save changes" : "Add pension", moreLabel: "Lump sum, survivor and raises (optional)", resetAfter: !editing, onCancel: (editing || d.items.length) ? () => { editing = null; drawForm(false); } : null }),
+    }, { submitLabel: editing ? "Save changes" : "Add pension", moreLabel: "Lump sum, survivor and raises (optional)", resetAfter: !editing, onCancel: (editing || d.items.length) ? () => { editing = null; prefill = null; drawForm(false); } : null }),
     editing ? ui.h("p", { style: { marginTop: "12px" } }, ui.button(`Remove ${editing.name}`, () => {
       // at once, with an Undo (no browser pop-up: ue-e1)
       const id = editing.id, name = editing.name; editing = null;

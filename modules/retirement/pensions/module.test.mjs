@@ -55,3 +55,16 @@ test("a raise with prices keeps its value; a stop age ends it; a partner's optio
   assert.equal(d.items[1].survivor, null);
   assert.equal(d.totalMonthly, 1900);
 });
+
+test("Income's pension against one here, by the projection's own rule (ul-l1): offered, counted once on a match, twice otherwise", () => {
+  const p = familyPlan(TODAY); p.income.push({ id: "ip", name: "Old job pension", type: "pension", personId: "p-ana", amount: 500, period: "monthly" });
+  const d0 = compute(p, { today: TODAY });
+  assert.deepEqual(d0.offers.map((o) => [o.name, o.personId, o.monthly]), [["Old job pension", "p-ana", 500]]);
+  p.retirement.pensions = [{ id: "a", name: "Old job pension", personId: "p-ana", monthly: 520, startAge: 65 }];
+  const d1 = compute(p, { today: TODAY });
+  assert.deepEqual(d1.items[0].standsFor, [{ name: "Old job pension", monthly: 500 }]); assert.deepEqual(d1.twice, []);
+  p.retirement.pensions = [{ id: "a", name: "City plan", personId: "p-ana", monthly: 520, startAge: 65 }];
+  const d2 = compute(p, { today: TODAY });
+  assert.deepEqual(d2.items[0].standsFor, []);
+  assert.deepEqual(d2.twice.map((t) => [t.personId, t.count, t.yearly]), [["p-ana", 2, 520 * 12 + 500 * 12]]);
+});

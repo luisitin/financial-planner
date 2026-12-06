@@ -6,6 +6,9 @@
 import { survival } from "../longevity/compute.js";
 import { rateFor } from "../../../core/math/finance.js";
 import { ageOn } from "../../../core/math/dates.js";
+// the projection's own rule for when an Income page pension and one typed here are the same pension (read, never repeated here)
+import { incomePensions } from "../projection/compute.js";
+import { nameIn } from "../../../core/words.js";
 
 /** The oldest age the sums run to. */
 export const TO_AGE = 115;
@@ -36,7 +39,8 @@ export function impliedRate(lump, payments, alive) {
  *     atEightyFive (the monthly at 85 in today's dollars), lifetime (expected value at the start, today's dollars, discounted at the real bond return),
  *     lump: { amount, rate (the nominal return the pension pays like), breakevenAge (when the payments, undiscounted, pass the lump), verdict } | null,
  *     survivor: { monthly (the joint option), share, partnerName, single (expected value of the single-life option), joint, better: "joint"|"single"|"close", survivorMonthly } | null }],
- *   fromIncome: [{ name, monthly }] (pensions on the Income page, counted by the plan, edited there), realRate, nominalRate, totalMonthly
+ *   fromIncome: [{ name, monthly }] (pensions on the Income page, counted by the plan, edited there), realRate, nominalRate, totalMonthly,
+ *   offers, twice (see incomeCount); each item also has standsFor: [{ name, monthly }] (the Income page pensions it stands in for)
  * }
  */
 export function compute(plan, params = {}) {
@@ -91,5 +95,73 @@ export function compute(plan, params = {}) {
     return { id: x.id, name: x.name || "Pension", personId: person?.id ?? "", personName: person?.name ?? "", monthly, startAge, cola, ageNow, startYear: year + Math.max(0, startAge - ageNow), endAge: Number(x.endAge) || null, atEightyFive: cola ? monthly : monthly * Math.pow(1 + inflation, -(Math.max(85, start) - ageNow)), lifetime, lump, survivor };
   });
   const fromIncome = (plan.income ?? []).filter((x) => x.type === "pension").map((x) => ({ name: x.name, monthly: (Number(x.amount) || 0) * ({ weekly: 52, biweekly: 26, semimonthly: 24, monthly: 12, quarterly: 4, annual: 1 }[x.period] ?? 12) / 12 }));
-  return { items, fromIncome, realRate, nominalRate, inflation, totalMonthly: items.reduce((s, x) => s + x.monthly, 0) };
+  const day = today ?? `${year}-01-01`;
+  const counts = incomeCount(plan, day);
+  for (const x of items) x.standsFor = counts.standsFor((plan.retirement?.pensions ?? []).find((y) => y.id === x.id) ?? {});
+  return { items, fromIncome, realRate, nominalRate, inflation, totalMonthly: items.reduce((s, x) => s + x.monthly, 0), offers: counts.offers, twice: counts.twice };
+}
+
+/** The adults the projection reads, in its order (the first adult first, a birth date needed), as incomePensions takes them. */
+export function projectionPeople(plan) {
+  const adults = (plan.household?.people ?? []).filter((p) => p.role !== "dependent" && p.birthDate);
+  const self = adults.find((p) => p.role === "self") ?? adults[0];
+  return self ? [self, ...adults.filter((p) => p !== self)].map((p) => ({ id: p.id, name: p.name, birthYear: Number(String(p.birthDate).slice(0, 4)) })) : [];
+}
+
+const round2 = (n) => Math.round(n * 100) / 100;
+const keyOf = (x) => `${x.personId}\u0000${x.name}\u0000${x.yearly}`;
+/** What is in `all` and not in `some` (incomePensions' outputs, one list a part of the other, repeats counted). */
+function missingFrom(all, some) {
+  const left = new Map();
+  for (const x of some) left.set(keyOf(x), (left.get(keyOf(x)) ?? 0) + 1);
+  return all.filter((x) => { const n = left.get(keyOf(x)) ?? 0; if (n > 0) { left.set(keyOf(x), n - 1); return false; } return true; });
+}
+
+/**
+ * How the plan counts the Income page's pensions against the ones typed here, by the projection's own incomePensions.
+ * incomeCount(plan, today) -> {
+ *   offers: [{ name, personId, personName, monthly, startAge, cola }] (Income page pensions the plan counts from there: the
+ *     figures that fill the form, so one added here is the same pension, counted once),
+ *   twice: [{ personId, personName, here: [{ id, name, monthly }], income: [{ name, monthly }], count, yearly }] (a person with a
+ *     pension here and one from the Income page, both counted; yearly = all of them for a year),
+ *   standsFor(pension) -> [{ name, monthly }] (the Income page pensions the plan leaves out because of this one)
+ * }
+ */
+export function incomeCount(plan, today) {
+  const people = projectionPeople(plan);
+  const pensions = plan.retirement?.pensions ?? [];
+  const all = incomePensions(plan, people, [], today);
+  const counted = incomePensions(plan, people, pensions, today);
+  const nameOfId = (id) => (plan.household?.people ?? []).find((p) => p.id === id)?.name ?? "";
+  const offers = counted.map((x) => ({ name: x.name, personId: x.personId, personName: nameOfId(x.personId), monthly: round2(x.yearly / 12), startAge: Math.min(80, Math.max(40, x.startAge)), cola: !!x.cola }));
+  const twice = [];
+  for (const who of people) {
+    const here = pensions.filter((pn) => Number(pn.monthly) > 0 && (pn.personId || people[0].id) === who.id).map((pn) => ({ id: pn.id, name: pn.name || "Pension", monthly: Number(pn.monthly) }));
+    const income = counted.filter((x) => x.personId === who.id).map((x) => ({ name: x.name, monthly: round2(x.yearly / 12) }));
+    if (here.length && income.length) twice.push({ personId: who.id, personName: who.name, here, income, count: here.length + income.length, yearly: here.reduce((s, x) => s + x.monthly * 12, 0) + counted.filter((x) => x.personId === who.id).reduce((s, x) => s + x.yearly, 0) });
+  }
+  const standsFor = (pn) => (Number(pn?.monthly) > 0 || pn?.name ? missingFrom(all, incomePensions(plan, people, [pn], today)).map((x) => ({ name: x.name, monthly: round2(x.yearly / 12) })) : []);
+  return { offers, twice, standsFor };
+}
+
+const andList = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+const countWord = (n) => ["", "one", "two", "three", "four", "five"][n] ?? String(n);
+
+/** The amber line while a person's pension here and one from the Income page are both counted (twice entry, money formatter). */
+export function twiceLine(t, money) {
+  const here = andList(t.here.map((x) => `${x.name} here (${money(x.monthly)} a month)`));
+  const inc = andList(t.income.map((x) => `${x.name} from the Income page (${money(x.monthly)} a month)`));
+  return `The plan counts ${countWord(t.count)} pensions for ${nameIn(t.personName)}: ${here} and ${inc}, ${money(t.yearly)} a year together. If they are one pension, tap Edit on ${t.here[0].name} and give it the same name, ${t.income[0].name}.`;
+}
+
+/** The green line after a pension is added or saved here: its figure, and whether the plan counts it once or now counts two. */
+export function savedLine(d, id, added, money) {
+  const x = d.items.find((y) => y.id === id);
+  if (!x) return added ? "Pension added." : "Changes saved.";
+  const said = `${x.name} ${added ? "added" : "saved"}: ${money(x.monthly)} a month from ${x.startAge}.`;
+  if (x.standsFor?.length) return `${said} It stands in for ${andList(x.standsFor.map((y) => y.name))} on the Income page, so the plan counts this pension once.`;
+  const t = (d.twice ?? []).find((y) => y.here.some((z) => z.id === id));
+  if (!t) return said;
+  const others = andList(t.income.map((y) => y.name));
+  return `${said} The plan now counts ${countWord(t.count)} pensions for ${nameIn(t.personName)}, this one and ${others} from the Income page: ${money(t.yearly)} a year together. If they are one pension, tap Edit and give this one the same name, ${t.income[0].name}.`;
 }

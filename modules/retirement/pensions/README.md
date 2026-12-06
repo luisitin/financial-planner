@@ -7,7 +7,8 @@
 `household.people`, `retirement.pensions`, `retirement.longevity` (sex and health for the survival curve), `assumptions.inflation` and `returnBonds`, `income` (pensions entered there are listed, edited on Income). Writes `retirement.pensions[]`: `{ id, name, personId, monthly, startAge, cola, endAge, lumpSum, jointMonthly, survivorShare }` (the projection already counts `monthly`, `startAge`, `endAge`, `cola`).
 
 ## Outputs
-`compute(plan, { today })` -> `{ items[], fromIncome[], realRate, nominalRate, inflation, totalMonthly }`; each item `{ id, name, personId, personName, monthly, startAge, cola, ageNow, startYear, endAge, atEightyFive, lifetime, lump, survivor }`.
+`compute(plan, { today })` -> `{ items[], fromIncome[], realRate, nominalRate, inflation, totalMonthly, offers[], twice[] }`; each item `{ id, name, personId, personName, monthly, startAge, cola, ageNow, startYear, endAge, atEightyFive, lifetime, lump, survivor, standsFor[] }`.
+Also exported: `projectionPeople(plan)`, `incomeCount(plan, today)` -> `{ offers, twice, standsFor(pension) }`, `savedLine(d, id, added, money)`, `twiceLine(t, money)` (see "Counted once or twice" below).
 
 ## Formulas
 - Payments in today's dollars (`realPayment`), as the projection treats a pension: level with a cost-of-living raise; without one, fixed in dollars from today, so divided by (1 + inflation)^(years from now). At 85: the monthly amount that way.
@@ -17,7 +18,7 @@
 
 ## Edge cases
 - No birth date: age 60 is assumed for the arithmetic.
-- A pension on Income (type "pension") is counted by the projection already; it is listed, not analysed, unless added here too (the projection skips the duplicate).
+- A pension on Income (type "pension") is counted by the projection already; it is listed, not analysed, unless added here too (the projection skips the duplicate only when it is the same pension by its rule; see below).
 
 ## Tests
 `module.test.mjs`: real payments, expected value, the implied rate (and both infinities), Income's pensions listed, the county pension by hand (lifetime, breakeven age, the survivor option), a COLA pension with a stop age, a survivor option needing both figures.
@@ -47,3 +48,27 @@ the label every page uses.
 
 ## Remove with Undo (usability batch ue, track e1, 2026-11-26)
 Remove goes at once (no pop-up): "Lee's state pension removed." with one Undo.
+
+## Counted once or twice (usability batch ul, track l1, 2026-11-26: p8-pension-double-count, p8-add-feedback-position)
+The rule is the projection's, imported, never repeated: `incomePensions(plan, people, pensions, today)` from
+`retirement/projection/compute.js` leaves out an Income page pension when a pension here is for the same person and has the
+same name (case and spaces aside) or a yearly amount within $12. `projectionPeople(plan)` hands it the projection's own
+people (adults with a birth date, the first adult first: `buildInputs(plan).people`; tested equal).
+- `offers`: the Income page pensions the plan counts from there, with person, name, monthly (yearly / 12, to the cent), start
+  age (clamped 40-80, the form's limits) and whether it rises with prices. With no pension here the hero says "Already
+  counted from the Income page: Sam's pension ($1,500 a month). To see its choices, tap Fill in Sam's pension, then Add
+  pension: it is still counted once." and one outlined button per offer, "Fill in Sam's pension", fills the four boxes
+  (and the raise box); nothing is written until "Add pension".
+- `standsFor` (per item): the Income page pensions left out because of this one = incomePensions with no pensions here
+  minus incomePensions with this one alone (repeats counted).
+- `twice`: per person with a pension here (monthly > 0, no person = the projection's first adult) and one still counted from
+  the Income page: both lists, the count, and `yearly` = the monthly amounts here x 12 + the Income page yearly amounts.
+- After an add or a save the green line is drawn right under that pension's title, with one Undo, and the page brings the
+  title and the line into view: "County plan added: $1,800 a month from 65." plus "It stands in for Sam's pension on the
+  Income page, so the plan counts this pension once." or "The plan now counts two pensions for Sam, this one and Sam's
+  pension from the Income page: $39,600 a year together. If they are one pension, tap Edit and give this one the same name,
+  Sam's pension." After Undo: "County plan is off the list again." (an add) or "County plan is back as it was." (a save).
+- While `twice` holds a person, an amber line in the totals card: "The plan counts two pensions for Sam: County plan here
+  ($1,800 a month) and Sam's pension from the Income page ($1,500 a month), $39,600 a year together. If they are one
+  pension, tap Edit on County plan and give it the same name, Sam's pension." Different people, or none on the Income
+  page: nothing extra. Tests: `tests/ul-l1-pensions.test.mjs`, and one in `module.test.mjs`.
