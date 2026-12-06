@@ -22,7 +22,9 @@ export const MARKET = "Before 65, most people buy health insurance on the market
  * p7-healthcare-intro: the answer sat under 90 words on the marketplace): who needs cover before Medicare, for how many years
  * and which, and about what a year costs after the credit (d.total over the years priced). From compute's years alone.
  * "Pat needs health insurance for 4 years before Medicare (2027 to 2030), and Lee for 6 (2027 to 2032): about $9,800 a year
- * after the tax credit." null when there are no such years.
+ * after the tax credit." The last words follow the years priced: "after the tax credit" when every year gets one, ", with no
+ * tax credit" when none does, "on average, after the tax credit in 1 of the 15 years" when only some do. null when there are
+ * no such years.
  */
 export function coverWords(d, money) {
   if (!d?.ready || !d.years?.length) return null;
@@ -33,7 +35,10 @@ export function coverWords(d, money) {
     ? `${NameIn(w.name)} ${verbFor(w.name, "needs", "need")} health insurance for ${w.years.length} year${w.years.length === 1 ? "" : "s"} before Medicare (${span(w.years)})`
     : `${nameIn(w.name)} for ${w.years.length} (${span(w.years)})`));
   const list = parts.length < 2 ? parts[0] : parts.length === 2 ? `${parts[0]}, and ${parts[1]}` : `${parts.slice(0, -1).join(", ")}, and ${parts.at(-1)}`;
-  return `${list}: about ${money(d.total / d.years.length)} a year${d.separate ? ", with no tax credit on separate returns" : " after the tax credit"}.`;
+  // the words after the figure are true of the years priced: a credit in every year, in none, or in some (then the figure is an average)
+  const credited = d.years.filter((y) => y.credit > 0).length, n = d.years.length;
+  const tail = d.separate ? ", with no tax credit on separate returns" : credited === n ? " after the tax credit" : credited === 0 ? ", with no tax credit" : ` on average, after the tax credit in ${credited} of the ${n} years`;
+  return `${list}: about ${money(d.total / n)} a year${tail}.`;
 }
 
 const STYLE = `

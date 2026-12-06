@@ -123,7 +123,9 @@ p7-healthcare-intro, p7-hero-longtext: the hero opened with three sentences on t
 said "In your plan no one needs marketplace coverage". Now the hero's first sentence is this household's answer:
 - marketplace years: `coverWords(d, money)`, from compute's years alone: who needs cover, for how many years and which, and
   about what a year costs (d.total / years priced) after the credit ("Pat needs health insurance for 4 years before Medicare
-  (2027 to 2030), and Lee for 6 (2027 to 2032): about $9,800 a year after the tax credit."); then the filled "Which accounts
+  (2027 to 2030), and Lee for 6 (2027 to 2032): about $9,800 a year after the tax credit."; the last words follow the years
+  priced: "after the tax credit" when every year gets one, ", with no tax credit" when none does, and "on average, after the
+  tax credit in 1 of the 15 years" when only some do); then the filled "Which accounts
   to draw from ›" when a year is over the cliff, else "Medicare at 65 ›"; then one sentence on the marketplace (`MARKET`) and
   the cliff sentence, word for word as before;
 - no one needs it: the fifth pass's sentence, then the filled "Compare what-ifs" (someone under 65) or "Medicare at 65 ›";

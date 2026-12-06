@@ -76,9 +76,13 @@ test("How long to plan for: a choice saves and the green line names the answer w
 });
 
 test("coverWords: who needs cover before 65, for how long, and about what a year", () => {
-  const d = { ready: true, separate: false, total: 30000, years: [2027, 2028, 2029].map((year) => ({ year, covered: year < 2029 ? ["Pat", "Lee"] : ["Lee"] })) };
+  const d = { ready: true, separate: false, total: 30000, years: [2027, 2028, 2029].map((year) => ({ year, covered: year < 2029 ? ["Pat", "Lee"] : ["Lee"], credit: 4000 })) };
   assert.equal(coverWords(d, money), "Pat needs health insurance for 2 years before Medicare (2027 to 2028), and Lee for 3 (2027 to 2029): about $10,000 a year after the tax credit.");
   assert.equal(coverWords({ ...d, separate: true, years: [{ year: 2030, covered: ["Me"] }], total: 9000 }, money), "You need health insurance for 1 year before Medicare (2030): about $9,000 a year, with no tax credit on separate returns.");
+  // the words after the figure are true of the years priced: a credit in only some years makes the figure an average; in none, it says so
+  const some = { ...d, years: d.years.map((y, i) => ({ ...y, credit: i === 0 ? 4000 : 0 })) };
+  assert.match(coverWords(some, money), /: about \$10,000 a year on average, after the tax credit in 1 of the 3 years\.$/);
+  assert.match(coverWords({ ...d, years: d.years.map((y) => ({ ...y, credit: 0 })) }, money), /: about \$10,000 a year, with no tax credit\.$/);
   assert.equal(coverWords({ ready: true, years: [] }, money), null);
   assert.equal(coverWords({ ready: false, years: [] }, money), null);
 });
