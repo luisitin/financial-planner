@@ -113,8 +113,9 @@ test("Auto, home, umbrella, a retired couple: draws, one filled button", async (
 
 // ---- Policy terms status ----------------------------------------------------------------------------------------------------
 const status = async (policies) => { const r = await renderPage(url("property"), fam(policies), T); return textOf(r.root.all().find((e) => e.classList?.contains("fold-status") && /entered|missing|blank/.test(textOf(e)))); };
-test("Policy terms: 'rebuild cost or liability missing', else 'deductible blank', else 'all entered'", async () => {
-  assert.equal(await status([{ id: "h", kind: "home", name: "Home", benefit: 400000, deductible: 1000 }]), "rebuild cost or liability missing");
+// (ux x1, p10-03: the part's status is at most 20 characters, so the home's two blank boxes say "home figures blank")
+test("Policy terms: 'home figures blank', else 'deductible blank', else 'all entered'", async () => {
+  assert.equal(await status([{ id: "h", kind: "home", name: "Home", benefit: 400000, deductible: 1000 }]), "home figures blank");
   assert.equal(await status([{ id: "h", kind: "home", name: "Home", benefit: 400000, rebuildCost: 400000, liability: 300000 }]), "deductible blank");
   assert.equal(await status([{ id: "h", kind: "home", name: "Home", benefit: 400000, rebuildCost: 400000, liability: 300000, deductible: 1000 }, { id: "c", kind: "auto", name: "Car", benefit: 300000 }]), "deductible blank");
   assert.equal(await status([{ id: "h", kind: "home", name: "Home", benefit: 400000, rebuildCost: 400000, liability: 300000, deductible: 1000 }, { id: "c", kind: "auto", name: "Car", benefit: 300000, deductible: 0 }]), "all entered");

@@ -1,9 +1,9 @@
-// modules/insurance/property/view.js -- DOM only. What a lawsuit could reach and how much cover stands
-// in the way, then the checks one by one (the home's rebuild cost, the car limits, an umbrella, the
-// deductibles), and the policy terms the Policies form does not ask.
-import { compute } from "./compute.js";
-import { compute as computePolicies } from "../policies/compute.js";
-import { links } from "../../../core/ui/more.js";
+// modules/insurance/property/view.js -- DOM only. The headline: how much more than the insurance covers a lawsuit could
+// reach; then the checks one by one (the home's rebuild cost, the car limits, an umbrella, the deductibles), and two shut
+// parts: how the headline is worked out, and the policy terms the Policies form does not ask.
+import { compute, HOME_LIABILITY_DEFAULT } from "./compute.js";
+import { compute as computePolicies, HOME_KINDS } from "../policies/compute.js";
+import { links, parts } from "../../../core/ui/more.js";
 
 let pending = null;   // the confirmation shown on the next render
 
@@ -68,39 +68,57 @@ export function render(page, ctx) {
     ui.h("p", { class: "lede" }, "Home and car insurance matter most for liability: what they pay if someone is hurt and sues. This page checks your coverage against what you own."),
     ui.row(ui.h("a", { class: "btn", href: "#/insurance/policies" }, "Add your policies"))));
   else {
-    const weakest = Math.min(...[d.auto ? d.inCar : null, d.homeLiability ? d.atHome : null].filter((x) => x !== null));
-    // one phrase, one figure (round 8 batch 6, landlord-7): "a lawsuit could reach" is only ever the net worth less retirement
-    // accounts; what the policies leave over is "not covered"
-    // (review 2026-11-06, money 7: "what you own outside retirement accounts" is $718,000 on the landlord plan; the figure is net worth)
-    const reach = `${money(d.exposed)} a lawsuit could reach (${d.shielded > 0 ? "your net worth outside retirement accounts" : "your net worth"})`;
-    root.append(ui.card(null, ui.row(
-      ui.stat("Not covered by your policies", money(d.uncovered), d.uncovered > 0.5 ? `of the ${reach}, after ${money(d.liabilityCover)} of liability coverage` : `your ${money(d.liabilityCover)} of liability coverage is more than the ${reach}`),
-      ui.stat("Liability coverage", money(weakest), d.umbrella > 0 ? "the lower of car and home, umbrella included" : d.auto && d.homeLiability ? "the lower of car and home" : "per accident"),
-    ), ui.h("div", { style: { marginTop: "14px" } }, lead ? ui.h("a", { class: "btn", href: hrefOf(lead) }, linkFor(lead)) : ui.h("a", { class: "btn", href: "#/insurance/policies" }, "Change your policies"))));
+    // the headline is the answer (usability review 2026-11-26, p10-01, p10-02): what a lawsuit could reach (compute's
+    // exposed: net worth less retirement accounts) less the weaker liability coverage (liabilityCover) is `uncovered`; the
+    // tiles said the same figure three times and are gone, every figure they held is in the headline and the line under it
+    const reachOf = `${money(d.exposed)}, ${d.shielded > 0 ? "your net worth outside retirement accounts" : "your net worth"}`;
+    const homePol = (plan.insurance?.policies ?? []).some((x) => HOME_KINDS.includes(x.kind)) && d.homeLiability > 0;
+    const assumed = homePol && !d.homeLiabilityKnown ? ` The home policy's limit is taken as ${money(HOME_LIABILITY_DEFAULT)} until you enter it under Policy terms.` : "";
+    let h1, lede;
+    if (!d.auto && !d.homeLiability) {
+      // only an umbrella (or an umbrella and a renters policy): compute counts no liability coverage under it
+      if (d.exposed > 0.5) { h1 = `A lawsuit could reach ${money(d.exposed)}; no car or home policy is on file`; lede = "Add the car or home policy, so this page can check what stands in the way."; }
+      else { h1 = "Your liability coverage is enough for what a lawsuit could reach"; lede = `It could reach ${reachOf}.`; }
+    } else {
+      h1 = d.uncovered > 0.5 ? `A lawsuit could reach ${money(d.uncovered)} more than your insurance covers` : "Your liability coverage is enough for what a lawsuit could reach";
+      const say = (both) => `It could reach ${reachOf}; your liability coverage is ${money(d.liabilityCover)}${both && d.auto && d.homeLiability ? ", the lower of car and home" : ""}.${assumed}`;
+      lede = say(true);
+      if (lede.split(/\s+/).length > 40) lede = say(false);   // the first card stays at 40 words or fewer
+    }
+    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, h1), ui.h("p", { class: "lede" }, lede),
+      ui.row(lead ? ui.h("a", { class: "btn", href: hrefOf(lead) }, linkFor(lead)) : ui.h("a", { class: "btn", href: "#/insurance/policies" }, "Change your policies"))));
   }
 
-  if (d.checks.length) {
-    const list = ui.h("ul", { class: "pr-checks" }, d.checks.map((c) => ui.h("li", {}, dot(c), ui.h("div", {},
+  // the checks from what the plan knows (p10-03): with no account and no person, nothing says where anyone lives, so no
+  // renters check; the liability check is the headline, its arithmetic in "How this is worked out" below
+  const blankPlan = (plan.accounts ?? []).length === 0 && (plan.household?.people ?? []).length === 0;
+  const shown = d.checks.filter((c) => !(c.id === "renters" && blankPlan) && !(c.id === "liability" && d.hasAny));
+  if (shown.length) {
+    const list = ui.h("ul", { class: "pr-checks" }, shown.map((c) => ui.h("li", {}, dot(c), ui.h("div", {},
       ui.h("div", { class: "pr-t" }, titleOf(c)), ui.h("div", { class: "pr-d" }, c.text), c.go && c !== lead ? ui.h("a", { href: hrefOf(c) }, `${linkFor(c)} ›`) : null))));
     root.append(ui.card("The checks", list));
   }
+  const liability = d.hasAny ? d.checks.find((c) => c.id === "liability") ?? null : null;
 
-  // the terms the Policies form does not ask
+  // the terms the Policies form does not ask, as an item part (it stays shut after a Save: the green line confirms it)
   const editable = (plan.insurance?.policies ?? []).filter((x) => TERMS[x.kind]);
+  let terms = null;
   if (editable.length) {
     const missing = editable.filter((x) => (x.kind === "home" || x.kind === "landlord") && !(Number(x.rebuildCost) > 0 && Number(x.liability) > 0)).length;
     // "all entered" only when every box below holds a figure (a deductible of 0 is a figure); a blank deductible says so (ur r2)
     const blankDeductible = editable.some((x) => x.deductible == null || x.deductible === "" || !Number.isFinite(Number(x.deductible)));
-    const termsStatus = missing ? "rebuild cost or liability missing" : blankDeductible ? "deductible blank" : "all entered";
-    const fold = ui.h("details", { class: "card fold fold-card" }, ui.h("summary", {}, ui.h("h2", {}, "Policy terms"), ui.h("span", { class: "fold-status" }, termsStatus), ui.h("span", { class: "fold-chev" }, "›")));
+    const termsStatus = missing ? "home figures blank" : blankDeductible ? "deductible blank" : "all entered";
+    const body = [];
     for (const x of editable) {
-      fold.append(ui.h("h3", { style: { margin: "12px 0 4px" } }, x.name), ui.form(TERMS[x.kind], Object.fromEntries(TERMS[x.kind].map((f) => [f.key, x[f.key] ?? null])), (v) => {
+      body.push(ui.h("h3", { style: { margin: "12px 0 4px" } }, x.name), ui.form(TERMS[x.kind], Object.fromEntries(TERMS[x.kind].map((f) => [f.key, x[f.key] ?? null])), (v) => {
         pending = `${x.name} saved.`;
         store.update((p) => { const t = p.insurance.policies.find((y) => y.id === x.id); if (t) for (const f of TERMS[x.kind]) t[f.key] = v[f.key] ?? null; });
       }, { submitLabel: "Save" }));
     }
-    root.append(fold);
+    terms = { id: "terms", kind: "item", title: "Policy terms", says: termsStatus, body };
   }
+  const folds = parts(ctx, liability && { id: "how", kind: "how", says: "net worth and limits", body: ui.h("p", {}, liability.text) }, terms);
+  if (folds) root.append(folds);
   // the way on, as the questions the pages answer, each naming its page (p10-11)
   root.append(links(ctx, [
     { href: "#/insurance/policies", ask: "What policies do you have?", says: "Policies" },

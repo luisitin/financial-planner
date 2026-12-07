@@ -187,3 +187,16 @@ test("S11: after a save only the saved part changes: the car's deductible saved,
   const again = textOf((await renderPage(url, after, TODAY)).root);
   assert.match(again, /More on this What policies do you have\? Policies › What could a lawsuit reach\? Net worth ›$/);
 });
+
+// usability review 2026-11-26, batch ux x1 (p10-01, p10-02): the liability check's arithmetic is a "how" part and Policy terms
+// an item part; opening either writes nothing to the plan
+test("opening 'How this is worked out' or 'Policy terms' writes nothing", async () => {
+  const { renderPage } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const plan = familyPlan(TODAY);
+  plan.insurance = { policies: [{ ...AUTO, benefit: 100000 }, HOME] };
+  const r = await renderPage(new URL("./view.js", import.meta.url).href, plan, TODAY);
+  const parts = r.root.all().filter((e) => e.tagName === "DETAILS" && e.dataset?.part !== undefined);
+  assert.deepEqual(parts.map((e) => e.dataset.part), ["how", "terms"]);
+  for (const p of parts) { assert.ok(!p.hasAttribute("open")); p.setAttribute("open", ""); p.dispatch?.("toggle"); }
+  assert.equal(r.saved.length, 0);
+});
