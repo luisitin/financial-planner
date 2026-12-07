@@ -4,7 +4,8 @@
 import { compute, saveContact, removeContact, lastFour, ROLES, NO_FIRM } from "./compute.js";
 import { part, links } from "../../../core/ui/more.js";
 
-let pending = null;   // { text, part? }: the confirmation shown on the next render, and the part that stays open (R17)
+let pending = null;   // { text, part?, at?, undo? }: the confirmation shown on the next render, the part that stays open (R17), the
+                      // contact whose open form it is drawn over (uz-z6), and its Undo
 let editing = null;   // the id of the contact whose form is open
 let adding = false;   // the add form is open on a page that already has contacts
 
@@ -28,8 +29,16 @@ export function render(page, ctx) {
   const root = ui.h("div", { class: "ct-root" }, ui.h("style", {}, STYLE));
   page.append(root);
   const just = pending; pending = null;
+  // an add from the suggestions: its line with an Undo, drawn over that contact's open form (uz-z6, p4-contacts-add-notice-lies)
+  // an add from the suggestions (one, or all): its line carries an Undo that takes back exactly that save; one added is drawn
+  // over that contact's open form (uz-z6, p4-contacts-add-notice-lies). The words after are set before the Undo's own redraw
+  const added = just?.undo ? ui.notice("ok", just.text, {
+    undo: () => { editing = null; adding = false; pending = { text: just.back, part: "suggestions" }; return just.undo(); },
+    undone: (r) => { if (pending) pending.text = ui.undoneWords(r, just.back); },
+  }) : null;
+  const atForm = added && just.at && just.at === editing ? added : null;
   // a removal carries its Undo and stays until the next change (ue-e1); other lines go after 5 seconds
-  if (just) { const n = just.gone ? just.gone.notice((t) => { pending = { text: t }; }) : ui.notice("ok", just.text); root.append(n); if (!just.gone) setTimeout(() => n.remove(), 5000); }
+  if (just && !atForm) { const n = just.gone ? just.gone.notice((t) => { pending = { text: t }; }) : added ?? ui.notice("ok", just.text); root.append(n); if (!just.gone && !added) setTimeout(() => n.remove(), 5000); }
   const rerender = () => { page.replaceChildren(); render(page, ctx); };
   const accounts = (plan.accounts ?? []).filter((a) => a?.id && !NO_FIRM.includes(a.type));
   const policies = (plan.insurance?.policies ?? []).filter((p) => p?.id);
@@ -44,7 +53,7 @@ export function render(page, ctx) {
   if (!d.empty) {
     const card = ui.card("Your contacts");
     for (const g of d.byRole) {
-      card.append(ui.h("h3", {}, g.label), ui.h("ul", { class: "records" }, g.contacts.map((c) => (c.id === editing ? ui.h("li", {}, contactForm(c)) : record(c)))));
+      card.append(ui.h("h3", {}, g.label), ui.h("ul", { class: "records" }, g.contacts.map((c) => (c.id === editing ? formRow(c) : record(c)))));
     }
     if (adding) card.append(ui.h("h3", {}, "Add someone"), contactForm(null));
     else if (!editing) card.append(ui.row(ui.button("+ Add someone else", () => { adding = true; rerender(); }, { class: "secondary" })));
@@ -55,14 +64,24 @@ export function render(page, ctx) {
   // one or two are simply shown (a part is worth a tap only with three rows or more)
   const suggest = () => [
     ui.h("p", { class: "muted small" }, "These banks, lenders and insurers come from the accounts and policies you already have. Add one, then fill in the phone number."),
+    // all of them in one tap, said back with the total and an Undo (design log 2026-11-26 Budget)
+    d.suggestions.length >= 2 ? ui.row(ui.button(`Add all ${d.suggestions.length}`, () => {
+      const list = d.suggestions, total = list.length;
+      let undo = null;
+      pending = { part: "suggestions", text: `${total} contacts added from your accounts and policies. Type a phone number for each.`, back: `Those ${total} contacts are off your list again.`, undo: () => undo?.() };
+      editing = null; adding = false;
+      undo = ui.undoable(store, (q) => { for (const s of list) saveContact(q, { id: ui.uid(), role: s.role, firm: s.firm, accountIds: s.accountIds, policyIds: s.policyIds }); });
+    }, { class: "secondary" })) : null,
     ui.h("ul", { class: "records" }, d.suggestions.map((s) => ui.h("li", {},
-      ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, s.firm), ui.h("span", { class: "rec-value" }, s.role === "bank" ? "Bank or lender" : "Insurer")),
-      ui.h("div", { class: "rec-sub" }, s.what),
+      ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, s.firm)),
+      ui.h("div", { class: "rec-sub" }, `${s.role === "bank" ? "Bank or lender" : "Insurer"} · ${s.what}`),
       ui.h("div", { class: "rec-foot" }, ui.button(`Add ${s.firm}`, () => {
+        // saved at once; the form opens for its phone number, with the line and an Undo right above it (uz-z6)
         const id = ui.uid();
-        pending = { part: "suggestions", text: `Added ${s.firm}. Add a phone number so it is ready when you need it.` };
+        let undo = null;
+        pending = { part: "suggestions", at: id, text: `Added ${s.firm}. Type its phone number below, then tap Save.`, back: `${s.firm} is off your contacts again.`, undo: () => undo?.() };
         editing = id; adding = false;
-        store.update((q) => { saveContact(q, { id, role: s.role, firm: s.firm, accountIds: s.accountIds, policyIds: s.policyIds }); });
+        undo = ui.undoable(store, (q) => { saveContact(q, { id, role: s.role, firm: s.firm, accountIds: s.accountIds, policyIds: s.policyIds }); });
       }, { class: "secondary small" })))))];
   if (d.suggestions.length >= 3) root.append(part(ctx, { id: "suggestions", kind: "item", card: true, title: "From your accounts and policies", says: `${d.suggestions.length} to add`,
     open: d.empty || d.suggestions.length <= 3 || just?.part === "suggestions" ? true : undefined, body: suggest }));
@@ -70,8 +89,16 @@ export function render(page, ctx) {
 
   root.append(ui.h("p", { class: "muted small" }, "Never put passwords, full account numbers or Social Security numbers here."));
   // "More on this" once someone is listed: while the page is empty it keeps to its one way to start (no busier, critic F3)
-  const more = d.contacts.length ? links(ctx, [{ href: "#/reports/if-something-happens", ask: "What would your family need if something happened to you?", says: "One packet to print" }]) : null;
+  const more = d.contacts.length ? links(ctx, [{ href: "#/reports/if-something-happens", ask: "What would your family need if something happened to you?", says: "If something happens to us" }]) : null;
   if (more) root.append(more);
+
+  // the open form of a contact; a contact just added from the suggestions has its line and Undo right above, and the two are
+  // brought into view together
+  function formRow(c) {
+    const li = ui.h("li", {}, atForm && c.id === just.at ? atForm : null, contactForm(c));
+    if (atForm && c.id === just.at) ui.reveal?.(li, { block: "center" });
+    return li;
+  }
 
   function record(c) {
     return ui.h("li", {},

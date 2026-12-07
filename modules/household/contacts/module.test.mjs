@@ -108,7 +108,8 @@ test("More on this: the family packet, as the question it answers, once someone 
   assert.ok(card, "a More on this card");
   const a = all(card).filter((e) => e.tagName === "A");
   assert.deepEqual(a.map((x) => x.getAttribute("href")), ["#/reports/if-something-happens"]);
-  assert.match(textOf(card), /^More on this What would your family need if something happened to you\? One packet to print ›$/);
+  // uz-z6 (kit j88): the row names the page by its menu name
+  assert.match(textOf(card), /^More on this What would your family need if something happened to you\? If something happens to us ›$/);
 });
 
 test("one or two suggestions are simply shown: a fold is worth a tap only with three rows or more", () => {

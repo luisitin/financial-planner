@@ -23,7 +23,8 @@ Also exported: `saveContact`, `removeContact`, `lastFour`, `ROLES`, `NO_FIRM`.
   refused (never cut down to four, so a full number typed by mistake is not half-kept); the form says so.
 - **Suggestions**: every account institution and every policy insurer, grouped by name (capitals and punctuation
   ignored), that no contact handles yet and no contact is named after; "Add" makes a contact of the firm with those
-  accounts and policies tied to it and opens it for the phone number.
+  accounts and policies tied to it and opens it for the phone number; "Add all N" (two or more) does the same for every
+  suggestion in one save.
 - **Order**: by role as `ROLES` lists them (the emergency contact first), then by name.
 - **Things worth a look**: nobody to call in an emergency; contacts with no phone or email (named when three or fewer);
   accounts and policies with no firm named and no contact tying them (`NO_FIRM`: a house, a car, cash and other assets
@@ -62,3 +63,13 @@ while no one is listed, one or two simply shown, More on this once someone is li
 
 ## Remove with Undo (usability batch ue, track e1, 2026-11-26)
 Remove goes at once (no pop-up): "Pat Example removed." with one Undo (`ui.removeWithUndo`).
+
+## Adding from the suggestions (usability batch uz, track z6, 2026-11-26)
+Review p4-contacts-add-notice-lies, p4-contacts-suggestions-wall, kit j88. "Add <firm>" still saves at once and opens that
+contact's form; its green line now sits right above that form, "Added <firm>. Type its phone number below, then tap Save.", with
+an Undo (`ui.undoable`: it takes the contact out again, "<firm> is off your contacts again."), and the form is brought into view.
+With two or more suggestions an outlined "Add all N" under the part's sentence saves them all in one update ("N contacts added
+from your accounts and policies. Type a phone number for each.", with an Undo that takes back exactly that update: design log
+2026-11-26 Budget rule). Each suggestion row is the firm, then "Bank or lender · <accounts>" or "Insurer · <policies>". The
+packet row of "More on this" says "If something happens to us", the page's menu name (it said "One packet to print"; the same
+row on Documents and the estate pages keeps its old words until a later sweep). Tests: `tests/uz-z6-household-calendar-contacts.test.mjs`.
