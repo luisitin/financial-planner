@@ -9,7 +9,24 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-12-07 12:12 UTC (newest)**
+**Update 2026-12-07 12:32 UTC (newest)**
+
+- Batch ut is LIVE: 6bcfe7119d7a at 6:18 AM CST Mon 7 Dec (193,339 tests, 0 fail, live-check OK on 169 pages). main = branch =
+  6a437e2484e5 (the claim of batch uv, workboard only).
+- Batch uv is made on 6bcfe7119d7a and CLAIMED (`$SP/uxb/ux-lean-batch-uv.js`, ports 10600 on, plain tracks): v1 = j112 Order of returns
+  + Chance the money lasts, v2 = j113 Roth conversions, v3 = j114 Withdrawal order, v4 = j115 Social Security, v5 = j116 Medicare and
+  IRMAA + Pensions, v6 = j107 Monthly check-in + Update my balances (moved here from batch uu: the uu worktree u4 is removed and the uu
+  claim row holds five jobs now; `$SP/uxb/claim-uv.py` did both). START after 13:30 UTC:
+  `Workflow({scriptPath: "$SP/uxb/ux-wave.js", args: {script: "$SP/uxb/ux-lean-batch-uv.js", keys: ["v1","v2","v3","v4","v5","v6"]}})`.
+- uu (u1, u2, u3, u5, u6) is still building (workflow wepv58qem). Its notes script is not written yet.
+- The planners' tree `$SP/uxr/app2` is at 6bcfe7119d7a.
+- Pipeline page: version 65 at 12:30 UTC ("as of Mon 7 Dec, 6:30 AM CST": ut live, uu building, uv next; 29 waiting-on-you items; the
+  script is `$SP/pipe-v65.py`, the copy before it `planner-pipeline.v64.html`). The next window starts 6:30 AM CST; it holds whatever
+  lands after 6a437e2.
+- To look into (found by a planner, not the owner's to decide): Side income and Small business show different tax for the same money
+  ($2,225 against $2,255 for the invented family; $19,330 against $19,088 for the freelancer). j123's brief does not settle it.
+
+**Update 2026-12-07 12:12 UTC**
 
 - Third planning run done (workflow w4gq5tspq): insest, setup, debt, retA, scen gave 19 more jobs, j130 to j148, appended to
   `$SP/uxb/plan/plan4.json` with `add.py ... C` (51 jobs in the plan now; raw output `$SP/uxb/plan4/raw-C.json`, owner items and later in

@@ -1,6 +1,6 @@
-# Manifest (2026-12-07 12:11 UTC)
+# Manifest (2026-12-07 12:27 UTC)
 
-Shared branch tip when this was made: 6bcfe71; main: 8adb8a7
+Shared branch tip when this was made: 6a437e2; main: 6a437e2
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
@@ -135,14 +135,6 @@ files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
 tree: a048-d033-3a1a-e174-409a-0589-ffa1-6cbc-7429-0731
   8b228b0 Budget: the check-in's month, one heading in every state, a blank kind of spending
 
-### code/uxb/uu/u4/wt
-worktree: $SP/uxb/uu/u4/wt
-base (a commit on the shared branch): 16abeae
-head when packaged: 16abeae
-commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 7636-48c0-64e1-4eb7-c1cc-6c8c-9824-94ef-6a6d-0b6a
-
 ### code/uxb/uu/u5/wt
 worktree: $SP/uxb/uu/u5/wt
 base (a commit on the shared branch): 16abeae
@@ -161,6 +153,54 @@ files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
 tree: a387-6174-e1a7-9fd8-f245-a852-00e8-5eac-ed6c-5d20
   23af4f2 Tax, year by year: one sentence with the start ages, no tile that repeats it, one filled step
   ad337d4 Bracket explorer: the reason beside the cents, the ladder first, one filled step
+
+### code/uxb/uv/v1/wt
+worktree: $SP/uxb/uv/v1/wt
+base (a commit on the shared branch): 6bcfe71
+head when packaged: 6bcfe71
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: c3fd-8d2a-7f7b-b46e-0413-17ed-298a-392b-5727-003d
+
+### code/uxb/uv/v2/wt
+worktree: $SP/uxb/uv/v2/wt
+base (a commit on the shared branch): 6bcfe71
+head when packaged: 6bcfe71
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: c3fd-8d2a-7f7b-b46e-0413-17ed-298a-392b-5727-003d
+
+### code/uxb/uv/v3/wt
+worktree: $SP/uxb/uv/v3/wt
+base (a commit on the shared branch): 6bcfe71
+head when packaged: 6bcfe71
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: c3fd-8d2a-7f7b-b46e-0413-17ed-298a-392b-5727-003d
+
+### code/uxb/uv/v4/wt
+worktree: $SP/uxb/uv/v4/wt
+base (a commit on the shared branch): 6bcfe71
+head when packaged: 6bcfe71
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: c3fd-8d2a-7f7b-b46e-0413-17ed-298a-392b-5727-003d
+
+### code/uxb/uv/v5/wt
+worktree: $SP/uxb/uv/v5/wt
+base (a commit on the shared branch): 6bcfe71
+head when packaged: 6bcfe71
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: c3fd-8d2a-7f7b-b46e-0413-17ed-298a-392b-5727-003d
+
+### code/uxb/uv/v6/wt
+worktree: $SP/uxb/uv/v6/wt
+base (a commit on the shared branch): 6bcfe71
+head when packaged: 6bcfe71
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: c3fd-8d2a-7f7b-b46e-0413-17ed-298a-392b-5727-003d
 
 ### code/w1/build-forms
 worktree: $SP/w1/build-forms
@@ -251,12 +291,17 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/uu/u2/wt/commits/0001-Quick-answers-the-questions-before-the-calculator-th.patch
 - code/uxb/uu/u3/wt/BASE.txt
 - code/uxb/uu/u3/wt/commits/0001-Budget-the-check-in-s-month-one-heading-in-every-sta.patch
-- code/uxb/uu/u4/wt/BASE.txt
 - code/uxb/uu/u5/wt/BASE.txt
 - code/uxb/uu/u5/wt/commits/0001-HSA-and-FSA-opens-on-your-own-saving-Capital-gains-s.patch
 - code/uxb/uu/u6/wt/BASE.txt
 - code/uxb/uu/u6/wt/commits/0001-Bracket-explorer-the-reason-beside-the-cents-the-lad.patch
 - code/uxb/uu/u6/wt/commits/0002-Tax-year-by-year-one-sentence-with-the-start-ages-no.patch
+- code/uxb/uv/v1/wt/BASE.txt
+- code/uxb/uv/v2/wt/BASE.txt
+- code/uxb/uv/v3/wt/BASE.txt
+- code/uxb/uv/v4/wt/BASE.txt
+- code/uxb/uv/v5/wt/BASE.txt
+- code/uxb/uv/v6/wt/BASE.txt
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
 - code/w1/build-place/BASE.txt
@@ -545,6 +590,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/claim-ub.py
 - sp/uxb/claim-ue.py
 - sp/uxb/claim-uf.py
+- sp/uxb/claim-uv.py
 - sp/uxb/claim-ux.py
 - sp/uxb/mix-args.json
 - sp/uxb/mk-batch.py
@@ -931,9 +977,13 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/uu/u3/check.md
 - sp/uxb/uu/u3/design-log.md
 - sp/uxb/uu/u5/build.md
+- sp/uxb/uu/u5/check.md
 - sp/uxb/uu/u5/design-log.md
 - sp/uxb/uu/u6/build.md
 - sp/uxb/uu/u6/design-log.md
+- sp/uxb/uv-args.json
+- sp/uxb/uv-claim.txt
+- sp/uxb/uv-tracks.json
 - sp/uxb/ux-fix-batch-2.js
 - sp/uxb/ux-fix-batch-ua.js
 - sp/uxb/ux-fix-batch-ub.js
@@ -962,6 +1012,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ux-lean-batch-us.js
 - sp/uxb/ux-lean-batch-ut.js
 - sp/uxb/ux-lean-batch-uu.js
+- sp/uxb/ux-lean-batch-uv.js
 - sp/uxb/ux-plan-r3.js
 - sp/uxb/ux-review-lean.js
 - sp/uxb/ux-review-r2.js
