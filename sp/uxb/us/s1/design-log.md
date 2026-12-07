@@ -1,0 +1,1 @@
+<!-- j44 (S18) wrote its own entry here by mistake through the s2/wt symlink and overwrote j43's (S17) entry; j44's entry is now in uxb/us/s2/design-log.md. The j43 entry must be rebuilt from commit a395fbf. -->

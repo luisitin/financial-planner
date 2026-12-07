@@ -1,6 +1,6 @@
-# Manifest (2026-12-07 04:56 UTC)
+# Manifest (2026-12-07 05:44 UTC)
 
-Shared branch tip when this was made: 5dd80fe; main: 5dd80fe
+Shared branch tip when this was made: c389d57; main: c389d57
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
@@ -27,60 +27,32 @@ tree: c9de-c549-4f15-823f-bbc4-d6bd-6275-84c9-fb8a-ca1a
   fa9b6dd A guess the page itself moved in a save is said on that page
   eae7817 The way on leads to the next page of the topic, then back to the plan by name
 
-### code/uxb/ur/r1/wt
-worktree: $SP/uxb/ur/r1/wt
-base (a commit on the shared branch): ef68759
-head when packaged: 2b3750e
-commits above base: 3 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: c543-b8d4-fe4e-329a-4f45-dac4-55a4-24a6-3aed-7b5c
-  2b3750e First-view counts lowered to what the pages now show
-  72f229f Estimated payments: 'Pay on irs.gov ›' in the first card (ur-r1)
-  bbdafe7 Tax report and Assumptions: one figure said once, flat prices said as flat (ur-r1)
-
-### code/uxb/ur/r2/wt
-worktree: $SP/uxb/ur/r2/wt
-base (a commit on the shared branch): ef68759
-head when packaged: dd88c5a
-commits above base: 3 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 9fac-b813-6e70-f49c-6f28-9169-a7b1-711b-221a-b74c
-  dd88c5a Policies: a second tap on 'Add the ... policy' opens the form again
-  c07f17b Auto, home, umbrella: "Add the ... policy" opens Policies' add form on that kind; "deductible blank"
-  94fb189 Holdings: pills wrap at 320 px, "No price yet" in place of $0, "kind not known"
-
-### code/uxb/ur/r3/wt
-worktree: $SP/uxb/ur/r3/wt
-base (a commit on the shared branch): ef68759
-head when packaged: cf4be4c
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 4bc0-eafa-06dc-2afd-aa29-4f96-54aa-7783-3629-bb2d
-  cf4be4c Gifting, Healthcare before 65 and Expected inheritance: More on this asks a question, never the hero's button twice
-
 ### code/uxb/us/s1/wt
 worktree: $SP/uxb/us/s1/wt
 base (a commit on the shared branch): 93592eb
-head when packaged: 93592eb
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: a395fbf
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 7 (uncommitted.diff, on top, git apply --index)
-tree: f3ac-bbc5-1c8b-870f-73bc-293b-e6d9-726c-a1f6-3a82
+tree: a6e0-ee19-dc1e-6fc1-419a-6017-51aa-96ac-6124-344a
+  a395fbf More on this: each row a question with its page's name, kept by first-view check S17 (p10-11)
 
 ### code/uxb/us/s2/wt
 worktree: $SP/uxb/us/s2/wt
 base (a commit on the shared branch): 93592eb
-head when packaged: 93592eb
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: a395fbf
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 7 (uncommitted.diff, on top, git apply --index)
-tree: f3ac-bbc5-1c8b-870f-73bc-293b-e6d9-726c-a1f6-3a82
+tree: a6e0-ee19-dc1e-6fc1-419a-6017-51aa-96ac-6124-344a
+  a395fbf More on this: each row a question with its page's name, kept by first-view check S17 (p10-11)
 
 ### code/uxb/us/s3/wt
 worktree: $SP/uxb/us/s3/wt
 base (a commit on the shared branch): 93592eb
-head when packaged: 93592eb
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: a395fbf
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 7 (uncommitted.diff, on top, git apply --index)
-tree: f3ac-bbc5-1c8b-870f-73bc-293b-e6d9-726c-a1f6-3a82
+tree: a6e0-ee19-dc1e-6fc1-419a-6017-51aa-96ac-6124-344a
+  a395fbf More on this: each row a question with its page's name, kept by first-view check S17 (p10-11)
 
 ### code/w1/build-forms
 worktree: $SP/w1/build-forms
@@ -140,21 +112,14 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/ud/d1/wt/commits/0004-One-short-step-name-twin-page-names-told-apart-a-wha.patch
 - code/uxb/ud/d1/wt/commits/0005-Invariance-of-track-ud-d1-against-c4e226f.patch
 - code/uxb/ud/d1/wt/uncommitted.diff
-- code/uxb/ur/r1/wt/BASE.txt
-- code/uxb/ur/r1/wt/commits/0001-Tax-report-and-Assumptions-one-figure-said-once-flat.patch
-- code/uxb/ur/r1/wt/commits/0002-Estimated-payments-Pay-on-irs.gov-in-the-first-card-.patch
-- code/uxb/ur/r1/wt/commits/0003-First-view-counts-lowered-to-what-the-pages-now-show.patch
-- code/uxb/ur/r2/wt/BASE.txt
-- code/uxb/ur/r2/wt/commits/0001-Holdings-pills-wrap-at-320-px-No-price-yet-in-place-.patch
-- code/uxb/ur/r2/wt/commits/0002-Auto-home-umbrella-Add-the-.-policy-opens-Policies-a.patch
-- code/uxb/ur/r2/wt/commits/0003-Policies-a-second-tap-on-Add-the-.-policy-opens-the-.patch
-- code/uxb/ur/r3/wt/BASE.txt
-- code/uxb/ur/r3/wt/commits/0001-Gifting-Healthcare-before-65-and-Expected-inheritanc.patch
 - code/uxb/us/s1/wt/BASE.txt
+- code/uxb/us/s1/wt/commits/0001-More-on-this-each-row-a-question-with-its-page-s-nam.patch
 - code/uxb/us/s1/wt/uncommitted.diff
 - code/uxb/us/s2/wt/BASE.txt
+- code/uxb/us/s2/wt/commits/0001-More-on-this-each-row-a-question-with-its-page-s-nam.patch
 - code/uxb/us/s2/wt/uncommitted.diff
 - code/uxb/us/s3/wt/BASE.txt
+- code/uxb/us/s3/wt/commits/0001-More-on-this-each-row-a-question-with-its-page-s-nam.patch
 - code/uxb/us/s3/wt/uncommitted.diff
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
@@ -779,6 +744,10 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/us-args.json
 - sp/uxb/us-claim.txt
 - sp/uxb/us-tracks.json
+- sp/uxb/us/s1/build.md
+- sp/uxb/us/s1/check.md
+- sp/uxb/us/s1/design-log.md
+- sp/uxb/us/s2/design-log.md
 - sp/uxb/ux-fix-batch-2.js
 - sp/uxb/ux-fix-batch-ua.js
 - sp/uxb/ux-fix-batch-ub.js

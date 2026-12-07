@@ -9,7 +9,20 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-12-07 05:00 UTC (newest)**
+**Update 2026-12-07 05:50 UTC (newest)**
+
+- LIVE: main = branch = c389d57, live 11:43 PM CST Sun 6 Dec (193,257 tests, 0 fail, live-check OK): batch ur
+  (Estimated payments, Tax report, Assumptions; Policies, Auto home umbrella, Holdings; Gifting, Expected
+  inheritance, Healthcare before 65). ROUND 2 IS COMPLETE: all twelve jobs live; 42 jobs since Sunday morning. No
+  landing is running; ur's worktrees are removed.
+- us (three checks) still BUILDING as workflow w24n3q8en.
+- THE SECOND REVIEW IS RUNNING on $SP/uxr/app2 (a detached tree at c389d57), results in $SP/uxr/r2/<key>/: workflow
+  wb4muya6p (run wf_79171799-02f: j1, j3, j7, j8, p1..p4) and workflow whc2c40va (run wf_142a699c-18f: p5..p13).
+  A reviewer cut off leaves its findings.md; re-run only the missing keys with args {tip: "c389d57", only: [...]}.
+  When both return: compare pageScores with r1 (per page and mean), collect findings of severity 3 and up, and
+  make the combined plan (step 3 of the 04:50 block) with the 52 kit page briefs in plan3.json "pageJobs".
+
+**Update 2026-12-07 05:00 UTC**
 
 - LIVE: main = branch = 5dd80fe (the claim of batch us). Before it 93592eb, live 10:49 PM CST Sun 6 Dec (193,232
   tests, 0 fail): batch uq (House down payment; Term vs permanent; Glossary; Backups, Change log). uq's worktrees

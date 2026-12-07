@@ -1,9 +1,0 @@
-worktree: $SP/uxb/ur/r2/wt
-base (a commit on the shared branch): ef68759
-head when packaged: dd88c5a
-commits above base: 3 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 9fac-b813-6e70-f49c-6f28-9169-a7b1-711b-221a-b74c
-  dd88c5a Policies: a second tap on 'Add the ... policy' opens the form again
-  c07f17b Auto, home, umbrella: "Add the ... policy" opens Policies' add form on that kind; "deductible blank"
-  94fb189 Holdings: pills wrap at 320 px, "No price yet" in place of $0, "kind not known"

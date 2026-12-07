@@ -1,7 +1,0 @@
-worktree: $SP/uxb/ur/r3/wt
-base (a commit on the shared branch): ef68759
-head when packaged: cf4be4c
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 4bc0-eafa-06dc-2afd-aa29-4f96-54aa-7783-3629-bb2d
-  cf4be4c Gifting, Healthcare before 65 and Expected inheritance: More on this asks a question, never the hero's button twice
