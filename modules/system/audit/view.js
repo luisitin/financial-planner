@@ -35,8 +35,9 @@ function draw(page, ctx) {
   const get = (p) => fetch(`${api.base()}${p}`, { headers: api.headers(), cache: "no-store" });
 
   root.append(ui.h("section", { class: "card" }, ui.h("h1", {}, "What changed in your plan"),
-    ui.h("p", { class: "lede" }, "Each time your plan is saved, your computer keeps a copy of how it was just before. Putting the copies in order shows what every save changed, newest first."),
-    store.sandbox() ? ui.notice("warn", "You are in the sandbox (a pretend plan). The changes listed are your real plan's, not the pretend one's.") : null));
+    ui.h("p", { class: "lede" }, "Each time your plan is saved, your computer keeps a copy of how it was just before. Putting the copies in order shows what every save changed, newest first.")));
+  // in the sandbox, a quiet line under the heading of the card that lists changes, not above every state (p13-sandbox-words)
+  const pretend = (text) => (store.sandbox() ? ui.notice("info", `You are trying things out on a pretend plan. ${text}`) : null);
 
   // the sandbox keeps its pretend plan in this browser, so the store is "local" there; the PC may still answer.
   // No PC address at all (the phone link, nothing typed on Settings): there is nobody to ask, in the sandbox too
@@ -64,7 +65,8 @@ function draw(page, ctx) {
 
   const list = listOf(names);   // newest first
   if (!list.length) {
-    root.append(ui.card("Changes", ui.h("p", { class: "muted" }, "Nothing recorded yet. The first change shows here after your plan is saved twice: change something on any page, then come back.")));
+    // a fresh computer's first save makes no copy (server.mjs keeps a copy only of a plan file already there), so "after your first save"
+    root.append(ui.card("Changes", pretend("Nothing is recorded for your real plan yet."), ui.h("p", { class: "muted" }, "Nothing yet. Change something on any page, then come back; each change after your first save shows here.")));
     return;
   }
   const slice = list.slice(0, Math.min(want, list.length));
@@ -138,6 +140,7 @@ function draw(page, ctx) {
   const shownSaves = known.length;
   const loadingMore = missing.length > 0;
   root.append(ui.card(shownSaves === 1 ? "Your last save" : `Your last ${shownSaves} saves`,
+    pretend("The changes below are your real plan's."),
     entries.length ? ui.h("div", {}, items) : ui.h("p", { class: "muted" }, shownSaves === 1 ? "Your plan was saved, but nothing in it changed." : "Your plan was saved, but nothing in it changed in these saves."),
     quiet && entries.length ? ui.h("p", { class: "muted small" }, `${quiet} ${quiet === 1 ? "save" : "saves"} changed nothing you can see and ${quiet === 1 ? "is" : "are"} left out.`) : null,
     loadingMore ? ui.h("p", { class: "muted" }, "Loading earlier changes…")

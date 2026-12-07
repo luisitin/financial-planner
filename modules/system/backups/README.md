@@ -52,8 +52,10 @@ in a temporary folder to check it, path tricks and a malformed name included).
   same "Not connected to your computer" card, in the sandbox too, and nothing is asked. Decision 2026-11-11: it used to ask
   the site's own `/api/plan/backups` in the sandbox (a 404) and show a red "Your PC did not send..." notice about a PC
   that was never set up (`tests/api-base.test.mjs`, `qa/flows/static-stall.mjs` scenario `no-pc`).
-- The sandbox with a PC: the store reports "local" there, so the page asks the PC anyway. A notice says the copies are the real
-  plan's; the comparison is labelled "This copy of your real plan" and "Your pretend plan now"; the confirm says the
+- The sandbox with a PC: the store reports "local" there, so the page asks the PC anyway. Only once the list is drawn, a quiet
+  grey line at the foot of the "Copies (N)" card, after the rows and "Show all": "You are trying things out on a pretend plan.
+  These are copies of your real plan. Putting one back changes the pretend plan only." (p13-sandbox-words, usability batch
+  uq, track q4: it was an amber notice in the intro, above every state, the "Not connected" card included); the comparison is labelled "This copy of your real plan" and "Your pretend plan now"; the confirm says the
   pretend plan is filled with the copy and the pretend plan you have now is not kept (no copy of it is made).
 - The list cannot be read: a plain error with a filled Try again (the technical text under "Show details"); a 401
   (only reachable in the sandbox, which asks the PC anyway) asks for the PC's access code instead.
@@ -61,7 +63,12 @@ in a temporary folder to check it, path tricks and a malformed name included).
   newer copies were made): Read the list again; not sent (no network, another status): Try again. Each has Close.
 - A copy is fetched once while it loads (a redraw does not ask again); the opened copy sits in a tinted box so its
   changes do not look like more copies.
-- No copies yet: says the first one is made at the next save.
+- No copies yet: "No copies yet. Your computer makes the first one the next time your plan is saved after a change, so you
+  can go back if something goes wrong." (p13-backups-empty-next: it says what a copy is for).
+- The way on: only beside a drawn list, a "More on this" card (`links()` from `core/ui/more.js`) at the page's foot, two
+  questions: "What did each save change?" (to the Change log, "Every save, with its day and time") and "How do I keep a copy
+  for good?" (to Settings, "Download a copy under Your data"). None in the Not connected, asking, failed or empty states;
+  an empty plan's way on stays the shell's one "Set up my plan" row. Tests: `tests/uq-q4-backups-sandbox.test.mjs`.
 - More than 10 copies: the newest 10, then "Show all".
 - The page never redraws after you have left it (each async step checks the page is still on screen).
 
@@ -91,6 +98,6 @@ The intro starts with the sentence Help and Settings say (`modules/system/help/w
 "Your own computer keeps your plan; this device keeps a copy. Every time your plan changes, your computer first keeps a copy of
 how it was." while the computer keeps the plan; "This device keeps your plan. Earlier copies are kept only by your own
 computer, while this device is connected to it." otherwise, by the same test as Help and Settings (`store.backend()`; in the sandbox the plan on screen is the pretend one,
-kept in this browser, and the sandbox notice says the copies listed are the real plan's). The "Not connected" card no longer repeats where the plan is: "This device is not
+kept in this browser, and the quiet sandbox line at the foot of the list says the copies listed are the real plan's). The "Not connected" card no longer repeats where the plan is: "This device is not
 connected to your computer right now, so there are no copies to show. Tap Open Settings and look under PC connection."
 Tests: `tests/ui-i1-where-kept.test.mjs`.

@@ -63,14 +63,20 @@ Comparing them in order gives a change log with no new storage. Read-only: putti
   same "Not connected to your computer" card, in the sandbox too, and nothing is asked. Decision 2026-11-11: it used to ask
   the site's own `/api/plan/backups` in the sandbox (a 404) and show a red notice about a PC that was never set up
   (`tests/api-base.test.mjs`, `qa/flows/static-stall.mjs` scenario `no-pc`).
-- The sandbox with a PC: a notice that the changes listed are the real plan's (the copies and `GET /api/plan` are the
-  PC's). The store reports "local" in the sandbox, so the page asks the PC anyway there.
+- The sandbox with a PC: a quiet grey line directly under the heading of the saves card ("Your last N saves"), above the first
+  day: "You are trying things out on a pretend plan. The changes below are your real plan's." (the copies and `GET /api/plan`
+  are the PC's); in the empty "Changes" card: "... Nothing is recorded for your real plan yet." Never in the intro, the Not
+  connected card, an error or while reading (p13-sandbox-words, usability batch uq, track q4: it was an amber notice in the
+  intro above every state). The store reports "local" in the sandbox, so the page asks the PC anyway there.
 - Two saves in the same second: the server names copies to the second and keeps the first copy of a second (it never
   overwrites one; fixed in `server/server.mjs` `writePlan` with this page), so both saves show as one save.
 - The list, the plan or a copy cannot be read (no network, another status): a plain error with a filled Try again (the
   technical text under "Show details"); Try again fetches only what is missing. A copy no longer on the PC (404:
   removed as newer copies were made while the page was open): the list is read again.
-- No copies yet: says the first change shows after two saves; one save: "Your last save".
+- No copies yet: "Nothing yet. Change something on any page, then come back; each change after your first save shows here."
+  (a fresh computer's first save makes no copy: `server/server.mjs` `writePlan` copies the plan file only when one is there;
+  p13-backups-empty-next replaced "after your plan is saved twice", which read like a rule); one save: "Your last save".
+  Tests: `tests/uq-q4-backups-sandbox.test.mjs`.
 - Each visit starts fresh (`render` returns a cleanup the shell runs before every redraw and page: the list, the plan,
   the copies and the saves are forgotten; answers from an earlier visit are ignored); the page never redraws after
   you have left it.

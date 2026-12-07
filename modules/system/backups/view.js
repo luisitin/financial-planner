@@ -4,6 +4,7 @@
 // Each visit asks the PC afresh (the shell runs the cleanup this returns before every redraw and every new page).
 import { listOf, diffCopy, asPlan, sizeOf, changeWords } from "./compute.js";
 import { part } from "../../../core/ui/more.js";
+import { links } from "../../../core/ui/more.js";   // the way on beside the list (its own line: tests/uf-f1-look.test.mjs pins the one above)
 import { whereKept } from "../help/where.js";
 
 let pending = null;     // { kind, text } shown on the next render
@@ -53,13 +54,12 @@ function draw(page, ctx) {
   // copies are in one sentence, the rest one quiet tap away in a part (uf f1, p13-hero-size: it ran seven lines on a phone; the
   // folded words keep the lede's size; kind "item": a named row, never a bare "More"). The copies sentence says "your computer
   // first keeps" only while the computer keeps the plan; otherwise when it would.
-  // (the same test as Help and Settings: in the sandbox the plan on screen is the pretend one, kept in this browser, and the
-  // sandbox notice says the copies listed are the real plan's)
+  // (the same test as Help and Settings: in the sandbox the plan on screen is the pretend one, kept in this browser; the
+  // quiet sandbox line sits at the foot of the list, where putting a copy back is, not here above every state: p13-sandbox-words)
   const pcKeeps = store.backend() === "server";
   root.append(ui.h("section", { class: "card" }, ui.h("h1", {}, "Earlier copies of your plan"),
     ui.h("p", { class: "lede" }, `${whereKept(pcKeeps)} ${pcKeeps ? COPIES : COPIES_LATER}`),
-    part(ctx, { id: "about", kind: "item", title: "More about these copies", body: [ui.h("p", { class: "lede" }, "The newest are at the top, and only the most recent ones are kept. If something went wrong, open a copy, see what changed since, and put it back. To keep a copy for good, use Download a copy in Settings.")] }),
-    sandbox ? ui.notice("warn", "You are in the sandbox (a pretend plan). The copies listed are your real plan's; putting one back changes only the pretend plan.") : null));
+    part(ctx, { id: "about", kind: "item", title: "More about these copies", body: [ui.h("p", { class: "lede" }, "The newest are at the top, and only the most recent ones are kept. If something went wrong, open a copy, see what changed since, and put it back. To keep a copy for good, use Download a copy in Settings.")] })));
 
   // the sandbox keeps its pretend plan in this browser, so the store is "local" there; the PC may still answer.
   // No PC address at all (the phone link, nothing typed on Settings): there is nobody to ask, in the sandbox too
@@ -99,7 +99,7 @@ function draw(page, ctx) {
 
   const list = listOf(names);
   if (!list.length) {
-    root.append(ui.card("Copies", ui.h("p", { class: "muted" }, "No copies yet. The first one is made the next time your plan is saved after a change.")));
+    root.append(ui.card("Copies", ui.h("p", { class: "muted" }, "No copies yet. Your computer makes the first one the next time your plan is saved after a change, so you can go back if something goes wrong.")));
     return;
   }
   const shown = showAll ? list : list.slice(0, FIRST);
@@ -107,7 +107,14 @@ function draw(page, ctx) {
     ui.h("ul", { class: "records" }, shown.map((b, i) => ui.h("li", {},
       ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, at(b.when)), ui.h("span", { class: "rec-value" }, i === 0 ? ui.h("span", { class: "pill" }, "newest") : "")),
       b.name === picked ? detail(b) : ui.h("div", { class: "rec-foot" }, ui.button("See what is different", () => { picked = b.name; redraw(); }, { class: "secondary small" }))))),
-    list.length > FIRST && !showAll ? ui.row(ui.button(`Show all ${list.length}`, () => { showAll = true; redraw(); }, { class: "secondary" })) : null));
+    list.length > FIRST && !showAll ? ui.row(ui.button(`Show all ${list.length}`, () => { showAll = true; redraw(); }, { class: "secondary" })) : null,
+    // in the sandbox, quiet information where putting a copy back is (p13-sandbox-words; design log 2026-11-26 'Information is quiet')
+    sandbox ? ui.notice("info", "You are trying things out on a pretend plan. These are copies of your real plan. Putting one back changes the pretend plan only.") : null));
+  // the way on, only beside the list: each row a question (p13-backups-empty-next; 2026-11-26 'More on this on Mortgage and Refinance')
+  root.append(links(ctx, [
+    { href: "#/system/audit", ask: "What did each save change?", says: "Every save, with its day and time" },
+    { href: "#/system/settings", ask: "How do I keep a copy for good?", says: "Download a copy under Your data" },
+  ]));
 
   function detail(b) {
     const box = ui.h("div", { class: "bk-detail" });
