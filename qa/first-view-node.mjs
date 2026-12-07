@@ -61,7 +61,7 @@ if (shards) {
 console.log(`Done in ${((performance.now() - t0) / 1000).toFixed(1)} s.`);
 if (jsonOut) fs.writeFileSync(jsonOut, JSON.stringify(results));
 if (write) {
-  const next = { ...known, _read: "Counts a page's first view may not rise above (tests/first-view.kinds.mjs has the budgets; qa/first-view-lib.mjs the rule). Only pages over a budget are here: plan = the worst of family, renterDebt, retiredCouple (words rounded up to the next ten), empty = the empty plan, checks = how often a structure check finds something (docs/OPTIONAL.md S1 to S17, L = an error after the draw), cannotDraw = households the page cannot be drawn for in Node yet. A count may only go down: lower it in the same commit as the change that brought it down. Rewritten by node qa/first-view-node.mjs --write; read the diff like code." };
+  const next = { ...known, _read: "Counts a page's first view may not rise above (tests/first-view.kinds.mjs has the budgets; qa/first-view-lib.mjs the rule). Only pages over a budget are here: plan = the worst of family, renterDebt, retiredCouple (words rounded up to the next ten), empty = the empty plan, checks = how often a structure check finds something (docs/OPTIONAL.md S1 to S18, L = an error after the draw), cannotDraw = households the page cannot be drawn for in Node yet. A count may only go down: lower it in the same commit as the change that brought it down. Rewritten by node qa/first-view-node.mjs --write; read the diff like code." };
   for (const key of pick) {
     if (K.CLAUDE_A_LANE.includes(key)) { delete next[key]; continue; }
     const e = entryFor(results[key], K.KINDS[key]?.[0] ?? "answer", K);

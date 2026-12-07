@@ -456,7 +456,8 @@ part and form line open; S14 every section a guide step opens is drawn, holds a 
 first; S15 no box inside the parts card outside a form; S16 on a step of the path "More on this" is one shut row; S17 every row
 of "More on this" is a question with the page it leads to named under it as the menu shows it, never this page and
 never a page outside the menu, no "More on this" or "Next" card is drawn by hand, and an answer page that is not a
-resting page draws one or calls `links(` (R33). A check
+resting page draws one or calls `links(` (R33); S18 at least one filled button on each household's first view, unless the
+page marks the state data-no-filled with a reason in NO_FILLED (qa/first-view-lib.mjs). A check
 that finds something fails, unless the page's entry counts it (`checks`), and then it may only go down. S11 (after a save
 only the saved part changes) lives in each adopted page's own module test, in a test whose name holds "S11"; the check
 fails a page that uses the helper without one.

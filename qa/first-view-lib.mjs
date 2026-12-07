@@ -18,9 +18,9 @@
 // sections that open (parts; wave 1's form line "More details (optional)" counted apart); list rows; and, reported
 // only, the words behind shut sections (proof that nothing was deleted).
 //
-// The structure checks (S1..S17, docs/OPTIONAL.md section 13): structure(root, ...) for one drawing; S8, S9, S13, S14, S16 need
+// The structure checks (S1..S18, docs/OPTIONAL.md section 13): structure(root, ...) for one drawing; S8, S9, S13, S14, S16 need
 // more than one drawing and run in measurePage; S17 ("More on this": wayOn on each household's drawing, nowhereNext once
-// per page) runs there too.
+// per page) and S18 (one filled button: oneAction on each household's drawing) run there too.
 //
 // Each node --test file is its own process: the globals set here (the stand-in DOM, a held clock, location) never reach
 // another file's tests.
@@ -419,6 +419,40 @@ export function handWritten(root) {
   return all(root, (e) => e.tagName === "DETAILS" && e.dataset?.part === undefined && !has(e, "form-more")).map((d) => ({ id: "S10", what: `a <details> by hand: "${titleOf(d)}"` }));
 }
 
+// ---------------------------------------------------------------- S18: the first view shows one filled button, the next step
+/**
+ * The states where docs/DESIGN_LOG.md chose no filled button, each with its source. A page marks such a state on its hero
+ * with ui.h(..., { dataset: { noFilled: "<id>" } }) (data-no-filled in a browser); oneAction then lets it pass.
+ */
+export const NO_FILLED = {
+  "does-not-apply": "a page that does not apply says so in one plain sentence with one quiet way (design log 2026-11-26 'Empty debt pages: one way, in plain words; a renter is told what the page is for')",
+  "asking": "no filled button over a question the page asks first (design log 2026-11-26 'Federal estimate asks before it says overdue'; tests/uk-k6-federal-ask.test.mjs, tests/uc-c3-empty-pages.test.mjs)",
+  "at-the-bank": "an answer acted on at the bank has none (design log 2026-11-26 'uf-f3 item 6: Rebalance'; the log marks it a judgement for the lead)",
+  "chips": "the first card is two sentences and one row of chips, and the chips are its actions (design log 2026-11-26 'Compare what-ifs and Advisor's plan: a short start')",
+  "downloads": "every download is outlined (design log 2026-11-26 'If something happens: Ready to print only when it is; Export shows only what can be downloaded'; tests/ul-l4-packet-export.test.mjs)",
+};
+/** The first data-no-filled reason a person could see (outside shut sections, summaries read), or null. */
+export function noFilledReason(root) {
+  let found = null;
+  walk(root, (n, shut, text) => {
+    if (found !== null || text || shut) return;
+    const r = n.dataset?.noFilled;
+    if (typeof r === "string" && r !== "") found = r;
+  });
+  return found;
+}
+/**
+ * oneAction(c, root) -> [] or [{ id: "S18", what }]: a household's first view (counts c of drawing root) shows at least one
+ * filled button, unless the page marks the state data-no-filled with a reason in NO_FILLED. Run by measurePage only.
+ */
+export function oneAction(c, root) {
+  if (!c || c.error || c.filled > 0) return [];
+  const r = root ? noFilledReason(root) : null;
+  if (r !== null && Object.hasOwn(NO_FILLED, r)) return [];
+  if (r !== null) return [{ id: "S18", what: `data-no-filled="${r}" is not a reason in NO_FILLED (qa/first-view-lib.mjs); use one of: ${Object.keys(NO_FILLED).join(", ")}` }];
+  return [{ id: "S18", what: "no filled button on the first view (a button inside a shut part does not count). Make the page's next step a filled button: its form's Add or Save when the form is open, else a link with class btn to where the person goes next. Where the design log chose no filled button for this state, mark the hero data-no-filled with a reason from NO_FILLED (docs/CONVENTIONS.md)" }];
+}
+
 // ---------------------------------------------------------------- S17: "More on this", each row a question with its page's name
 const targetOf = (href) => String(href ?? "").replace(/^#\/?/, "").split(/[?#]/)[0];
 const normS17 = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9$%]+/g, " ").trim();
@@ -504,6 +538,7 @@ export async function measurePage(key, { moved = [], kind } = {}) {
     if (d.unsettled) r.notes.push(`${who}: still drawing after ${SETTLE_MS / 1000} s of work (counted as it stood then)`);
     if (d.error) { r.households[who] = { error: d.error }; return; }
     r.households[who] = count(d.root);
+    add(who, oneAction(r.households[who], d.root));
     if (all(d.root, (e) => e.dataset?.part !== undefined).length) adopted = true;
     add(who, structure(d.root, { key, moved }));
     if (adopted) add(who, handWritten(d.root));
