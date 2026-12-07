@@ -103,7 +103,9 @@ test("item 10: the tiles say 'Going out each month', 'Must-pay bills' and 'Could
   const V = await import("../modules/cashflow/expenses/view.js");
   const S = drawPage(V, renterDebtPlan());
   const t = S.text();
-  for (const w of ["Going out each month", "Must-pay bills", "a month, the ones that cannot wait", "a month, nice to have but not needed", "Just one number"]) assert.ok(t.includes(w), w);
+  // (uw-w6, 2026-12-07: the top tile became the answer "$X goes out each month."; the two tiles in the list's part stay)
+  assert.match(t, /\$[\d,]+ goes out each month\./);
+  for (const w of ["Must-pay bills", "a month, the ones that cannot wait", "a month, nice to have but not needed", "Just one number"]) assert.ok(t.includes(w), w);
   for (const w of ["Per month", "per month", "Bills you have to pay", "Set your month in one number"]) assert.ok(!t.includes(w), w);
   const month = S.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "month");
   assert.match(textOf(month), /Give one total instead of bill by bill/);

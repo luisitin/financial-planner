@@ -23,7 +23,7 @@ export function groupNamesWords(names, max = 4) {
 import { missingCard, registryOf, sayNotice, undoOf } from "../../overview/guesses/view.js";
 import { useFillGuesses } from "../../overview/guesses/compute.js";
 import { progress } from "../../../core/ui/spark.js";
-import { part, parts } from "../../../core/ui/more.js";
+import { part, parts, links } from "../../../core/ui/more.js";
 import { periodChips, foldStatus, expenseMoreWords, guessCategory, savedWords, removeWithUndo, placeNote, undoWhole, rewriteWords, eachWords } from "./short-form.js";
 
 /** A share of the month as whole percent in words: "34%", and "under 1%" for a sliver (never "0%" for something paid). */
@@ -92,7 +92,44 @@ export function oneNumberWords(before, after, o, money) {
   const goals = o.mode === "left" && o.amount > 0 && o.goals >= 1 ? ` Your goals take ${money(o.goals)} of it, so the top of the page will say ${money(Math.max(0, o.after ?? o.amount - o.goals))} left over.` : "";
   return { text: `Your spending adds up to ${money(o.now)} a month. ${aim}, ${what}${goals}`, button: one ? "Add that line" : "Change them" };
 }
-/** The empty page's one sentence: "People like you (one adult renting in Texas on about $48,000 a year) spend about $2,910 a month." */
+/**
+ * The answer at the top of a page with bills (p2-expenses-no-answer-first-view): what goes out, and what is left over in the
+ * one left-over figure of the app (Next best action's spare), in a sentence each. Words only: every figure is compute's.
+ * d: this page's compute; spare: Next best action's `spare` when it is ready, else null; o: { money, miss (the guesses'
+ * "Is something missing?" answer, or null), waits (most of the month is our guesses), drawing (retired, living on savings as
+ * the plan intends) }. -> { head, lede, guess } (guess: "" when no line of the month is ours).
+ */
+export function heroWords(d, spare, { money = String, miss = null, waits = !!spare?.waits, drawing = false } = {}) {
+  const head = `${money(d.monthly)} goes out each month.`;
+  let lede;
+  if (!d.income) lede = "Add what comes in on Income to see what is left over.";
+  // (our guesses more than comes in: said plainly, as the old tile did, part 3 review)
+  else if (spare && waits) lede = spare.monthly < 0 ? "Most of this is our guess, and it is more than comes in, so it is probably too high. Type your real bills below."
+    : "Most of this is our guess, so what is left over waits for your real bills.";
+  else if (spare && miss) lede = `Your list may be missing about ${money(Math.round(miss.rest / 10) * 10)} a month: see "Is something missing?" just below.`;
+  else if (spare) {
+    const v = spare.monthly, held = spare.held > 0.5;
+    if (v >= 0) lede = `After tax, spending and saving${spare.debtExtra > 0 ? `, and ${money(spare.debtExtra)} extra on debts` : ""}, ${money(v)} a month${held ? ", counting uneven pay at what you can count on," : ""} is left over.`;
+    else if (drawing) lede = `About ${money(-v)} a month comes from your savings, as your retirement plan intends.`;
+    else if (held) lede = `In a lean month, ${money(-v)} more goes out than comes in; when all your uneven pay comes in, ${spare.fullKind === "ahead" ? `about ${money(spare.fullAbout)} is left` : spare.fullKind === "even" ? "it only just about breaks even" : `it is still about ${money(-spare.fullAbout)} short`}.`;
+    else lede = `After tax and saving, ${money(-v)} a month more goes out than comes in.`;
+  } else lede = d.leftOver >= 0 ? `Before tax, ${money(d.leftOver)} a month of your pay is not spent; tax and saving are not taken out yet.`
+    : `Before tax, ${money(-d.leftOver)} a month more goes out than your pay brings in; tax and saving are not taken out yet.`;
+  const guess = !(d.guessedMonthly > 0) ? "" : d.monthly - d.guessedMonthly < 5 ? "All of it is our guess for now." : `About ${money(Math.round(d.guessedMonthly / 10) * 10)} of it is our guess for now.`;
+  return { head, lede, guess };
+}
+/**
+ * The hero's one filled link, or null while another filled button is on the first view (other: the "Is something missing?"
+ * card, a card file to bring in, the bank showing more, a paid-off debt's Stop). Same inputs as heroWords. -> { label, href } | null.
+ */
+export function heroAction(d, spare, { waits = !!spare?.waits, drawing = false, other = false } = {}) {
+  if (other) return null;
+  if (!d.income) return { label: "Add what comes in ›", href: "#/cashflow/income" };
+  if (!spare || waits || drawing) return { label: "See how it is worked out ›", href: "#/overview/next-best-action" };
+  if (spare.monthly >= 100) return { label: "Choose where it goes ›", href: "#/overview/next-best-action" };
+  return { label: "Set spending limits ›", href: "#/cashflow/budget" };
+}
+/** The empty page's one sentence:"People like you (one adult renting in Texas on about $48,000 a year) spend about $2,910 a month." */
 export const emptyWords = (spend, money) => `People like you (${spend.who}) spend about ${money(spend.total)} a month${spend.mortgage ? ", besides the mortgage" : ""}.`;
 /** What the list adds up to: { lines (counted this month), monthly (the headline's figure), notNow (ended, not yet, one time: the rows) }. */
 export function linesTotal(d, debtRows = []) {
@@ -155,22 +192,9 @@ export function render(root, ctx) {
   let miss = null;
   if (gOpts && d.count > 0) { try { miss = spendMissing(plan, gOpts); } catch { miss = null; } }
   if (!miss?.rows?.length) miss = null;
-  const leftTile = () => {
-    if (!d.income) return null;
-    // the tile opens Next best action's "Each month's money", which shows how the figure is reached
-    const linked = (t) => { t.append(ui.h("span", { class: "stat-chev", "aria-hidden": "true" }, "\u203a")); return ui.h("a", { href: "#/overview/next-best-action", class: "stat-link", "aria-label": `${t.textContent.replace("\u203a", "").trim()}. See how it is worked out` }, t); };
-    // short on the careful month (uneven pay counted at what you can count on): said so, with what a month that brings the
-    // Income page's amount leaves (review 2026-11-02)
-    // (the full-month figure to the nearest $10, as every page says it: Next best action's spare.fullAbout; round 5)
-    // within $5 of $0 the full month "only just about breaks even" (spare.fullKind), never "about $0" (round 5)
-    // most of the spending is our guesses (spec 8.1): the figure waits for the real spending, said calmly
-    if (nba?.ready && nba.spare.waits) return linked(ui.stat("Left over", "Depends on your spending", nba.spare.monthly < 0 ? `Our guess is more than comes in, so it is probably too high. Open "See or change each bill" to type your real month.` : `With our guesses, about ${fmt.money(Math.round(Math.abs(nba.spare.monthly) / 10) * 10, cur)} spare each month. Open "See or change each bill" to type yours.`, { link: true }));
-    // the list is far below what households like this spend ("Is something missing?" just below): the figure waits on it, calm
-    // (C7 UX review 2: "$4,368 Left over" right above the question read as money to spare)
-    if (nba?.ready && miss) return linked(ui.stat("Left over", "Depends on your spending", `Your list may be missing about ${fmt.money(Math.round(miss.rest / 10) * 10, cur)} a month. See "Is something missing?" just below.`, { link: true }));
-    if (nba?.ready) { const v = nba.spare.monthly, held = nba.spare.held > 0.5, kind = nba.spare.fullKind, about = nba.spare.fullAbout; return linked(ui.stat(v >= 0 ? "Left over" : nba.drawing ? "From savings" : "Short", fmt.money(Math.abs(v), cur), v >= 0 ? `each month, after tax, spending and saving${nba.spare.debtExtra > 0 ? `, and ${fmt.money(nba.spare.debtExtra, cur)} extra on debts` : ""}${held ? `, counting uneven pay at what you can count on` : ""}` : nba.drawing ? "each month, as your retirement plan intends" : held ? `in a lean month; when all your uneven pay comes in, ${kind === "ahead" ? `about ${fmt.money(about, cur)} is left` : kind === "even" ? "it only just about breaks even" : `it is still about ${fmt.money(-about, cur)} short`}` : "more goes out than comes in, after tax and saving", { link: true })); }
-    return ui.stat("Before tax", fmt.money(d.leftOver, cur), "pay minus spending each month; tax and saving not taken out yet");
-  };
+  // (the left-over tile became a sentence of the hero, heroWords: p2-expenses-no-answer-first-view; the same cases and words)
+  const spare = nba?.ready ? nba.spare : null;
+  const drawing = !!(spare && nba.drawing && spare.monthly < 0);
   // "Set your month in one number" (owner, 2026-11-07): the month said as what is left over in checking, or as one spending
   // figure; the other is worked out and written into the same rows Get started's spending question writes (setup compute.js
   // applyLeftOver / applyMonthTotal). The bills typed on this page stay; the rows are what is not listed here.
@@ -327,7 +351,7 @@ export function render(root, ctx) {
 
   // "How this is worked out" (j1-expenses-step: "Next year about ..." left the first view): how the month adds up, next year, the
   // one-time costs not in it
-  const howPart = () => ({ id: "how", kind: "how", says: d.oneTime ? "next year, one-time" : "next year",
+  const howPart = () => ({ id: "how", kind: "how", says: "year and next year",
     body: [
       ui.h("p", {}, "Each line counts at what it comes to in a month: a weekly bill is 52 payments spread over 12 months, a yearly one a twelfth. Loan payments kept only on your Debts page are counted too, as their own lines."),
       // (with our guesses in the month, to three figures: it is not known to the dollar)
@@ -366,6 +390,7 @@ export function render(root, ctx) {
   // "+ Add an expense", and the card's "I'll type mine" opens it (whole-app sweep x3, 2026-11-16: "Use these guesses" and "Add
   // expense" both filled on one first view)
   let offered = false;
+  let act = null;   // the answer's one filled link (a page with bills), read again by "More on this" at the foot
   if (d.count === 0) {
     // one start (p2-expenses-empty-four-starts, 2026-11-26): one heading, one sentence with what households like this one spend
     // (our estimator, the figure the Dashboard's card gives), one filled "Start with $X", one outlined "I'll type my own bills",
@@ -398,10 +423,20 @@ export function render(root, ctx) {
     const card = parts(ctx, mp ? { ...mp, title: "Give one total instead", says: "" } : null, how);
     if (card) root.append(card);
   } else {
-    root.append(ui.card(null, ui.row(
-      ui.stat("Going out each month", fmt.money(d.monthly, cur), d.guessedMonthly > 0 ? (d.monthly - d.guessedMonthly < 5 ? "all of it our guesses for now" : `about ${fmt.money(Math.round(d.guessedMonthly / 10) * 10, cur)} of it our guesses for now`) : `${fmt.money(d.yearly, cur)} a year`),
-      leftTile(),
-    )));
+    // the bank files compared with this list (bankVsPlan), worked out before the answer is drawn: its cards below carry a filled
+    // button of their own, and the first view has one (the cards stay where they were)
+    let bk = null;
+    try { bk = bankVsPlan(plan, { today: fmt.today() }); } catch { bk = null; }
+    const cf = bk?.cardFile;
+    // the answer first (p2-expenses-no-answer-first-view): what goes out and what is left over, one sentence each, and one
+    // filled link to the next step only while no card below has the page's filled button
+    const hw = heroWords(d, spare, { money: (v) => fmt.money(v, cur), miss, drawing });
+    act = heroAction(d, spare, { drawing, other: !!miss || !!cf || !!bk?.over || (d.ended ?? []).length > 0 });
+    root.append(ui.h("section", { class: "card accent hero" },
+      ui.h("h1", {}, hw.head),
+      ui.h("p", { class: "lede" }, hw.lede),
+      hw.guess ? ui.h("p", { class: "muted small" }, hw.guess) : null,
+      act ? ui.row(ui.h("a", { class: "btn", href: act.href }, act.label)) : null));
     // "Is something missing?" (spec 11.6): the list typed here is far below what households like this spend; one question with
     // our guesses for the rows not listed (overview/guesses spendMissing; nothing is written before a tap)
     const sayMissing = (kind, text, undo = null) => { missingSaid = { kind, text, undo }; };
@@ -420,15 +455,12 @@ export function render(root, ctx) {
     if (bankNote) root.append(ui.h("p", { class: "muted small", style: { margin: "0 0 12px" } }, bankNote.text, " ", ui.h("a", { href: bankNote.link.href }, bankNote.link.label)));
     // the bank files show more going out than this page lists (bankVsPlan): each kind the bank shows more of, one tap to add
     // the rest, so every figure in the plan follows (round 4, 2026-11-02)
-    let bk = null;
-    try { bk = bankVsPlan(plan, { today: fmt.today() }); } catch { bk = null; }
     const ten = (v) => Math.round(v / 10) * 10;
     // months left out for a payment that went to one of two cards (ledger unsureWords), said under the card that compares
     const unsureNote = () => ((bk?.unsure ?? []).length ? ui.h("p", { class: "muted small" }, bk.unsure.map((u) => u.text).join(" ")) : null);
     // the gap is mostly payments to a card whose file isn't in: nobody has seen what they bought, so its file comes first,
     // never an "Add" for it (re-check 4, 2026-11-02)
     // (two cards at one bank with no file for either: "Bring in the card files", over the months whole but for them; re-check 5)
-    const cf = bk?.cardFile;
     if (cf) root.append(ui.h("section", { class: "card" }, ui.h("h2", {}, `${cf.title} before adding more here`),
       ui.h("p", {}, `Over the last ${cf.months}${cf.whole ? " whole" : ""} months about ${fmt.money(ten(cf.monthly), cur)} a month went to ${cf.the} from your bank, but ${cf.plural ? "their own files aren't in, so what they bought isn't sorted into kinds yet. Bring them in" : "its own file isn't in, so what it bought isn't sorted into kinds yet. Bring it in"}, then compare again.`),
       ui.row(ui.h("a", { class: "btn", href: cf.href }, cf.title)), unsureNote()));
@@ -640,6 +672,12 @@ export function render(root, ctx) {
     const card = parts(ctx, { id: "bills", kind: "more", title: "See or change each bill", says: linesWords(linesTotal(d, debtLines(plan, d)).lines), open: billsOpen, body: foldBody }, mp, howPart());
     fold = card?.querySelector?.('[data-part="bills"]') ?? [...(card?.querySelectorAll?.("details") ?? [])].at(-1) ?? null;
     root.append(out, card);
+    // the way on, at the foot (kit j61): how the left-over figure is reached (left out while the answer's own button goes
+    // there), and the bills that come back
+    const linkCard = links(ctx, [
+      act?.href === "#/overview/next-best-action" ? null : { href: "#/overview/next-best-action", ask: "How is what is left over worked out?", says: "What to do with spare money" },
+      { href: "#/cashflow/recurring", ask: "Which bills come back every month?", says: "Bills and regular payments" }]);
+    if (linkCard) root.append(linkCard);
   } else {
     formCard.append(out, formHost);
     // (an empty card says nothing: it shows once it holds the form or a line)

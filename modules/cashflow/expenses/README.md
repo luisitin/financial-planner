@@ -292,3 +292,28 @@ No formula changed: no `compute.js` is in this change. What the page draws:
 after a change the guesses' refresh follows); `removeWithUndo(ui, store, list, id)` is the shape for
 `ui.removeWithUndo`; `periodChips` and `foldStatus` belong in `ui.form` (a field option `chips: true`, and a status on
 `moreFold`); `savedWords` next to `ui.notice`. Income imports them from here until then.
+
+## The answer first (usability batch uw, track w6, 2026-12-07; tests `tests/uw-w6-expenses-answer.test.mjs`)
+Findings p2-expenses-no-answer-first-view, p2-leftover-words, j1-month, kit j61. With bills, the page opens on one card
+(`.card.accent.hero`) in place of the two tiles "Going out each month" and "Left over":
+- `heroWords(d, spare, { money, miss, waits, drawing })` -> `{ head, lede, guess }`, words only. head: "$5,826 goes out each
+  month." (this page's `monthly`). lede: the old left-over tile's cases as one sentence, with the figure Next best action's
+  `spare.monthly` (the Dashboard's): ready "After tax, spending and saving[, and $50 extra on debts], $3,884 a month[, counting
+  uneven pay at what you can count on,] is left over."; short "After tax and saving, $X a month more goes out than comes in."
+  (held back: the lean-month sentence with `fullAbout` / `fullKind`); drawing as planned "About $X a month comes from your
+  savings, as your retirement plan intends."; mostly our guesses "Most of this is our guess, so what is left over waits for
+  your real bills." (more than comes in: "... probably too high. Type your real bills below."); a list far short "Your list may
+  be missing about $X a month: see "Is something missing?" just below." (`miss.rest` to $10); tax not worked out "Before tax,
+  $X a month of your pay is not spent; tax and saving are not taken out yet."; no income "Add what comes in on Income to see
+  what is left over." guess: "About $X of it is our guess for now." / "All of it is our guess for now." / "".
+- `heroAction(d, spare, { waits, drawing, other })` -> `{ label, href }` or null: the card's one filled link. None while
+  another filled button is on the first view (`other`: the "Is something missing?" card, a card file to bring in, the bank
+  showing more, a paid-off debt's Stop; worked out before the card is drawn). Else no income "Add what comes in ›"
+  (Income); waits, drawing or no after-tax figure "See how it is worked out ›" (Next best action); $100 or more spare
+  "Choose where it goes ›" (Next best action); under $100 or short "Set spending limits ›" (Budget).
+- "More on this" at the foot: "How is what is left over worked out?" (What to do with spare money; left out while the
+  card's link goes there) and "Which bills come back every month?" (Bills and regular payments).
+- The two tiles "Must-pay bills" and "Could be cut" stay inside "See or change each bill" (F-024). "How this is worked
+  out" says "year and next year" (it said "next year", read as "coming next year": j1-month).
+No figure is added to the first view (the first-view count went from 24 to 23); no compute changed.
+

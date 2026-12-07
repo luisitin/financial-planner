@@ -229,7 +229,8 @@ test("short only in a lean month: the tile and Close the gap give the full month
   };
   const text = (p) => drawText(render, p, (key, params) => (key === "overview/next-best-action" ? next(p, params) : null), D);
   const lean = text(at(297));
-  assert.match(lean, /in a lean month; when all your uneven pay comes in, about \$300 is left/);
+  // (uw-w6, 2026-12-07: the tile became the answer's sentence, p2-expenses-no-answer-first-view; the same words, one sentence)
+  assert.match(lean, /In a lean month, \$\d[\d,]* more goes out than comes in; when all your uneven pay comes in, about \$300 is left\./);
   assert.match(lean, /A month that brings the Income page's amount leaves about \$300, so this is about the lean months\./);
   assert.doesNotMatch(lean, /The rest has to come from cutting must-pay|The biggest must-pay bills/, "no must-pay to cut when good months make up for lean ones");
   const short = text(at(-123));
@@ -251,7 +252,8 @@ test("a full month within $5 of $0: the tile and Close the gap say 'only just ab
   for (const left of [3, -2]) {
     const p = at(left);
     const text = drawText(render, p, (key, params) => (key === "overview/next-best-action" ? next(p, params) : null), D);
-    assert.match(text, /in a lean month; when all your uneven pay comes in, it only just about breaks even/);
+    // (uw-w6, 2026-12-07: the tile became the answer's sentence, p2-expenses-no-answer-first-view)
+    assert.match(text, /In a lean month, \$\d[\d,]* more goes out than comes in; when all your uneven pay comes in, it only just about breaks even\./);
     assert.match(text, /Even a month that brings the Income page's amount only just about breaks even\. This is the first thing to fix\./);
     assert.doesNotMatch(text, /about \$0\b/);
   }

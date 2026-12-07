@@ -1947,13 +1947,15 @@ test("C7 fix UX 2: Expenses' left-over tile waits while 'Is something missing?' 
   const p = missing7({ transport: 700, insurance: 300, dining: 500, shopping: 300 });
   const miss = G7.spendMissing(p, OPTS);
   const pg = await drawPage(p, EXPENSES), root = pg.draw(), t = pg.text(root);
-  const tile = pg.all(root, (n) => /\bstat\b/.test(n.attrs.class ?? "") && /^Left over/.test(pg.text(n).trim()))[0];
-  assert.equal(pg.text(tile).trim(), `Left over Depends on your spending Your list may be missing about ${tens(miss.rest)} a month. See "Is something missing?" just below. ›`);
-  assert.ok(t.indexOf("Is something missing?") > t.indexOf("Depends on your spending"), "the question right under the tiles");
-  // answered: the tile has its figure again
+  // (uw-w6, 2026-12-07: Expenses' left-over tile became a sentence of its answer card, p2-expenses-no-answer-first-view)
+  const hero = pg.all(root, (n) => /\bhero\b/.test(n.attrs.class ?? ""))[0];
+  assert.ok(pg.text(hero).includes(`Your list may be missing about ${tens(miss.rest)} a month: see "Is something missing?" just below.`), pg.text(hero));
+  assert.match(t.slice(t.indexOf("just below.") + 11), /Is something missing\?/, "the question right under the answer");
+  // answered: the answer has its figure again
   const done = structuredClone(p); G7.spendIsComplete(done, T0);
   const pg2 = await drawPage(done, EXPENSES), t2 = pg2.text(pg2.draw());
-  assert.doesNotMatch(t2, /Depends on your spending/);
+  assert.doesNotMatch(t2, /Your list may be missing/);
+  assert.match(t2, /a month is left over\.|more goes out than comes in/);
 });
 
 test("C7 fix UX 3: bank files that set no spending row say why, and what to do, on Expenses and on the page", async () => {
