@@ -21,6 +21,8 @@ const STYLE = `
 .pl-root .pl-lede { color: var(--text); margin: 0 0 12px; line-height: 1.45; text-wrap: pretty; }
 .pl-root .pl-short { margin: 0 0 12px; font-weight: 600; line-height: 1.45; text-wrap: pretty; }
 .pl-root .pl-small { color: var(--text-2); font-size: var(--fs-sm); margin: 8px 0 0; }
+.pl-root .pl-where { color: var(--text-2); font-size: var(--fs-sm); margin: -4px 0 10px; }
+.pl-root .pl-fold .pl-rows { margin-top: 4px; }
 .pl-root .pl-check { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--ok-soft); color: var(--ok); border: 1px solid var(--ok); font-weight: 700; margin-bottom: 8px; }
 .pl-root .pl-bar { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; margin: 4px 0 12px; }
 .pl-root .pl-bar > span { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
@@ -90,8 +92,9 @@ export function render(root, ctx) {
   const put = (el, ...xs) => el.append(...xs.filter(Boolean));   // (Element.append turns a null into the text "null")
   let headBtn = false;
   if (h.state === "empty") {
-    put(head, title("Your plan"),
-      ui.h("p", { class: "pl-lede" }, "It starts with a few easy questions, then a quick look at each step. About 20 minutes in all; stop any time."),
+    // the Dashboard's own figures for the time it takes (p1-time-promises)
+    put(head, title("Your plan starts with a few easy questions"),
+      ui.h("p", { class: "pl-lede" }, "About five minutes for those, about 20 for your whole plan. Stop any time."),
       filled("#/overview/setup", "Set up my plan ›"));   // the Dashboard's words and place: the intro, not Question 1 (attack on N5; review N21)
     headBtn = true;
   } else if (h.state === "going") {
@@ -101,7 +104,15 @@ export function render(root, ctx) {
     // a plan built on the pages, the questions never opened: the first missing basic, as the Dashboard says it (review N5)
     let basics = null; try { basics = h.next?.key === "answers" && !inQuestions ? firstStep(ctx.plan) : null; } catch { basics = null; }
     if (basics?.kind !== "basics" && basics?.kind !== "start") basics = null;
-    put(head, title("Your plan so far"),
+    // the questions done: the answer is the headline, the Dashboard's own sentence (j1-order 7), and the page's name and the
+    // step a small line under the bar; the questions not done: as before
+    if (!inQuestions && !basics && h.answer) put(head, title(h.answer),
+      ui.h("div", { class: "pl-bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(h.total), "aria-valuenow": String(Math.max(0, (h.step ?? 1) - 1)), "aria-label": "Steps behind you" },
+        ui.h("span", { style: { width: `${h.total ? Math.max(4, Math.round(100 * Math.max(0, (h.step ?? 1) - 1) / h.total)) : 4}%` } })),
+      ui.h("p", { class: "pl-where" }, h.step ? `Your plan so far · step ${h.step} of ${h.total}` : `Your plan so far · ${h.total} steps`),
+      h.inShort ? ui.h("p", { class: "pl-short" }, h.inShort) : null,
+      h.next ? filled(h.next.href, `Continue your plan: ${h.next.name} ›`, follow) : null);
+    else put(head, title("Your plan so far"),
       // the same count as the Dashboard and Get started: the step you are on, not how many count as done by your figures
       // (stress test 2026-11-11: "step 2 of 7" there and "done 3 of 7" here; j-first-retiree/x-3)
       ui.h("p", { class: "pl-lede" }, `${inQuestions ? `You're part way through the questions: question ${sc.q} of ${sc.total} is next.` : basics?.kind === "start" ? "It starts with a few easy questions." : h.step ? `You're on step ${h.step} of ${h.total}.` : `${h.total} steps.`} ${h.gaps ? "What we can work out so far is below; the next steps fill in the rest." : "Everything below is worked out already; the next steps go through it with you."}`),
@@ -132,7 +143,7 @@ export function render(root, ctx) {
   wrap.append(ui.h("section", { class: "card", "aria-labelledby": "pl-m" },
     ui.h("h2", { id: "pl-m" }, "What to do next"),
     h.state === "complete" && !h.ready ? ui.h("p", { class: "pl-help" }, "First, fill in the gaps below. Then this list tells you what to do next.")
-      : d.moves.length ? [ui.h("p", { class: "pl-help" }, "In this order; each opens its page."),
+      : d.moves.length ? [ui.h("p", { class: "pl-help" }, "In this order."),
       ui.h("ol", { class: "pl-moves" }, d.moves.map((m, i) => ui.h("li", {}, ui.h("a", { href: m.href },
         ui.h("span", { class: "pl-num", "aria-hidden": "true" }, String(i + 1)),
         ui.h("span", { class: "pl-k" }, m.title, m.help || m.detail ? ui.h("span", { class: "pl-s" }, m.help ?? firstSentence(m.detail)) : null),
@@ -155,7 +166,8 @@ export function render(root, ctx) {
     const dot = r.status === "ok" ? "ok" : r.status === "warn" ? "warn" : r.status === "bad" ? "bad" : "";
     const open = r.status === "open";
     // the small "(our guess)" beside the title only when the sentence does not already say it (critic b3-P10)
-    const tag = r.guessed && !/our guess/i.test(sentence);
+    // (the tax worked out from the pay says so in its own sentence, "estimated from your pay": no tag beside it)
+    const tag = r.guessed && !/our guess/i.test(sentence) && !/estimated from your pay/i.test(sentence);
     return ui.h("li", {}, ui.h("a", { href: r.href, "aria-label": `${r.label}${tag ? " (our guess)" : ""}: ${sentence}` },
       ui.h("span", { class: `pl-dot ${dot}`, "aria-hidden": "true" }),
       ui.h("span", { class: "pl-k", "aria-hidden": "true" }, ui.h("span", { class: "pl-t" }, r.label, tag ? ui.h("span", { class: "pl-g" }, " (our guess)") : null), ui.h("span", { class: "pl-s" }, sentence), r.note ? ui.h("span", { class: "pl-n" }, r.note) : null),
@@ -165,20 +177,36 @@ export function render(root, ctx) {
     // "Add it ›"; plan/compute.js retire, z1 fix round P2)
     r.add ? ui.h("a", { class: "pl-add", href: r.add.href }, `${r.add.words} ›`) : null);
   };
-  // a group of one row has no heading of its own: "This year's tax" over "This year's tax" said it twice (critic b3-P15)
-  d.groups.forEach((g, gi) => wrap.append(g.rows.length > 1
-    ? ui.h("section", { class: "card", "aria-labelledby": `pl-g-${gi}` }, ui.h("h2", { id: `pl-g-${gi}` }, g.title), ui.h("ul", { class: "pl-rows pl-ans" }, g.rows.map(rowLink)))
-    : ui.h("section", { class: "card", "aria-label": g.title }, ui.h("ul", { class: "pl-rows pl-ans" }, g.rows.map(rowLink)))));
+  // a group of one row has no heading of its own: "This year's tax" over "This year's tax" said it twice (critic b3-P15).
+  // "Right now" stays open; each other headed group is a part, shut on first open with how many answers it holds, and open
+  // whenever it holds an amber, red or not-worked-out row: nothing that must be seen is folded (p1-plan-long)
+  d.groups.forEach((g, gi) => {
+    if (g.rows.length < 2) { wrap.append(ui.h("section", { class: "card", "aria-label": g.title }, ui.h("ul", { class: "pl-rows pl-ans" }, g.rows.map(rowLink)))); return; }
+    if ((g.at ?? gi) === 0) { wrap.append(ui.h("section", { class: "card", "aria-labelledby": `pl-g-${gi}` }, ui.h("h2", { id: `pl-g-${gi}` }, g.title), ui.h("ul", { class: "pl-rows pl-ans" }, g.rows.map(rowLink)))); return; }
+    const gaps = g.rows.filter((r) => r.status === "open").length;
+    const look = g.rows.some((r) => ["bad", "warn", "open"].includes(r.status));
+    // (open, its rows are the status: no "2 answers" beside the title)
+    wrap.append(part(ctx, { id: `answers-${g.at ?? gi}`, kind: "item", title: g.title, says: look ? "" : gaps ? `${gaps} not worked out` : `${g.rows.length} answers`, card: true, open: look || undefined,
+      body: () => ui.h("ul", { class: "pl-rows pl-ans pl-fold" }, g.rows.map(rowLink)) }));
+  });
 
   // ---- make it fit you better
   const shown = d.guesses.slice(0, GUESSES_SHOWN);
+  const allRows = d.groups.flatMap((g) => g.rows);
+  const fromPay = allRows.some((r) => r.fromPay);
+  const tagged = allRows.some((r) => r.guessed);
   wrap.append(ui.h("section", { class: "card", "aria-labelledby": "pl-f" },
     ui.h("h2", { id: "pl-f" }, "Make it fit you better"),
     shown.length ? [ui.h("p", { class: "pl-help" }, "We filled these in where you didn't know. They're typical for a household like yours. Type the real figure when you have it, and every page updates."),
       ui.h("ul", { class: "pl-rows" }, shown.map((g) => ui.h("li", {}, ui.h("a", { href: g.href }, ui.h("span", { class: "pl-dot", "aria-hidden": "true" }), ui.h("span", { class: "pl-k" }, g.label), ui.h("span", { class: "pl-chev", "aria-hidden": "true" }, "›"))))),
       ui.h("a", { class: "pl-link", href: "#/overview/guesses" }, guessLink(Math.max(d.guessCount, d.guesses.length)))]
-      // (never "every figure is yours" above a line that says some of it rests on our guesses: stress test retest)
-      : d.someGuessed || /our guesses/.test(h.inShort ?? "") ? [ui.h("p", { class: "pl-help" }, "Some figures are typical ones we filled in."), ui.h("a", { class: "pl-link", href: "#/overview/guesses" }, "See our guesses ›")]
+      // (never "every figure is yours" above a line that says some of it rests on our guesses: stress test retest; and "See our
+      // guesses" only when Our guesses for you has rows, p1-guesses-contradict)
+      : d.someGuessed || /our guesses/.test(h.inShort ?? "") ? [ui.h("p", { class: "pl-help" }, "Some figures are typical ones we filled in."), d.someGuessed ? ui.h("a", { class: "pl-link", href: "#/overview/guesses" }, "See our guesses ›") : null]
+      // the tax the paychecks take out, worked out from the pay: said as that, with where to type it
+      : fromPay ? [ui.h("p", { class: "pl-help" }, "The tax your paychecks take out is worked out from your pay until you type it."), ui.h("a", { class: "pl-link", href: "#/taxes/federal" }, "Type it on Federal estimate ›")]
+      // never "every figure is one you gave us" under a row tagged ours
+      : tagged ? ui.h("p", { class: "pl-help" }, "Some figures are typical ones we filled in.")
       : ui.h("p", { class: "pl-help" }, "Every figure here is one you gave us."),
     d.notCounted.length ? [ui.h("h3", { class: "pl-help", style: { marginTop: "14px", fontWeight: "650" } }, "Not counted yet"),
       ui.h("ul", { class: "pl-rows" }, d.notCounted.map((g) => ui.h("li", {}, ui.h("a", { href: g.href }, ui.h("span", { class: "pl-dot", "aria-hidden": "true" }), ui.h("span", { class: "pl-k" }, g.label), ui.h("span", { class: "pl-chev", "aria-hidden": "true" }, "›")))))] : null));

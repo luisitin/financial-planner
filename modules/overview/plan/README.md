@@ -38,8 +38,8 @@ No heavy simulation runs here (Monte Carlo, stress tests, goal seek and the heal
 Plan summary; the test reads this file's imports). Life-needs is heavy-marked but Next best action already runs it.
 
 ## Outputs
-`{ head: { state: empty | going | complete, ready, title, lede, step, total, doneCount, next, name, inShort, gaps, firstGap }, groups: [{ title,
-rows: [{ key, label, value, line, short, status: ok | warn | bad | calm | open, guessed, href, figure, note, needs, fixHref }] }],
+`{ head: { state: empty | going | complete, ready, title, lede, step, total, doneCount, next, name, inShort, gaps, firstGap, answer }, groups: [{ title, at,
+rows: [{ key, label, value, line, short, status: ok | warn | bad | calm | open, guessed, fromPay?, href, figure, note, needs, fixHref }] }],
 moves, guesses, guessCount, notCounted, assumptions, checkIn: { due, next, nextName }, madeOn, someGuessed }`.
 - A row shows when its step applies (guide/compute.js `resultOrder`) and its page is not off. "What you own, minus what you
   owe" and "Your goals" also show whenever there is data.
@@ -47,7 +47,8 @@ moves, guesses, guessCount, notCounted, assumptions, checkIn: { due, next, nextN
   open (a gap: "Not worked out yet: needs ...").
 - A row that rests mostly on guesses is never warn or bad (`mostlyGuessed`).
 - `head.inShort` joins up to three rows' `short` phrases, the red ones first, then amber, then green; it ends "Some of this
-  rests on our guesses." when one of those rows is `guessed` (the tax row is until the paycheck's tax is typed).
+  rests on our guesses." when one of those rows is `guessed`, or "The tax is estimated from your pay." when the only guessed
+  one is the tax worked out from the pay and Our guesses for you has nothing (`someGuessed` false; ut/t1 below).
 - `head.ready` is true only when the steps are all done and no row is open. With a gap the title is "Your plan is not
   finished yet" (no check mark, no "ready"), "What to do next" says to fill the gaps first, and the closing "You're done for now"
   lines are left out (review of the first build: an empty plan that skipped every question read "ready" and "Nothing urgent").
@@ -213,3 +214,38 @@ Credit cards and Car loan: debt-free by March 2029" / "That is the $400 they ask
 - **Partners' tax row**: each one's own April, from Quick answers' words (taxes/federal README "Unmarried partners").
 - Figures: none moved (tests/ub-b3-plan.test.mjs digests every invented household's tax, standing, every row's figure, and the
   pages that say April, against 43cb4f0).
+
+## Your plan agrees with the rest of the app (2026-11-26 review, track ut/t1: j1-order, p1-guesses-contradict, j1-third, p1-plan-long, p1-time-promises; tests `tests/ut-t1-plan-agree.test.mjs`)
+- **Order of What to do next.** The acts come in What to do with spare money's order (overview/next-best-action `steps`:
+  bills, starter cushion, match, high-debt, full fund, ...), as Get started's `standing().moves` gives them (open[0], the
+  guides, open.slice(1)); Your plan keeps every move that is not a guide (`id` not `guide-...`) in that order, then the guides,
+  three at most. Two acts are never reordered: the order of the acts is the advice. (It sorted moves with a dollar sign first,
+  which put "Build your emergency fund to 6 months" over a 22% card.) "Type your pay" is one of the acts and comes first there.
+- **Which debt date.** The debts row and "In short" quote Pay off debts' own headline, the plain case (today's payments, or the
+  saved plan: quick/compute.js `answerFor("debt")` = payoff `compute().chosen`), and say so: "debt-free by October 2031 at what
+  you pay now"; payments under the interest read "your debt payments don't cover the interest" (the row keeps "This plan never
+  ends"). The better date sits on the debt move, from Pay off debts' own `offer(plan, { today, amount: nba.spare.monthly,
+  stepId })`, the call its "Put $X a month on it" card makes, under the same conditions (What to do with spare money ready, its
+  next step high-debt or mid-debt and not paid from savings, no extra saved on Pay off debts): "Visa card about 22% a year. Put
+  $840 a month on it and it is gone by about February 2027." ("them" / "they are" for several).
+- **The tax "guess".** `words.js taxFromPay(plan, { today })`: true while `taxes.thisYear.withheldTyped` is not true and
+  Withholding's `taxAnswer().from` is "paycheck" or "mixed". It is the tax row's `guessed` (with `fromPay: true`), so a retiree
+  with no paycheck is not tagged. It is not one of our guesses (core/estimate's ledger), so with nothing on Our guesses for you,
+  "In short" ends "The tax is estimated from your pay.", "Make it fit you better" says "The tax your paychecks take out is
+  worked out from your pay until you type it." with "Type it on Federal estimate ›" (#/taxes/federal, its "Federal tax withheld
+  so far"), and "See our guesses ›" shows only when that page has rows. "(our guess)" is not drawn beside a sentence that says
+  "estimated from your pay"; "Every figure here is one you gave us." never stands under a guessed row.
+- **Tax words.** "Owe about $5,253 in April" reads "about $5,253 of tax to pay in April" in "In short" (Needs attention's words
+  for a bill); a headline that starts with a name keeps it ("Bo owes about").
+- **You, not a name.** Get started's match step and its Social Security lines call the person using the app "you" (their role
+  is "self"): "Ask if your employer adds money when you save for retirement"; a partner keeps the name.
+- **The head.** With the questions done, the headline is the answer, the Dashboard's own sentence (`head.answer`: dashboard
+  `calmHeadline(standing().headline, { underWay: true })`), except the calm one ("You're in good shape.", "Your month and your
+  emergency fund look good ...", `CALM_HEAD`) while a row is red, amber or not worked out: "This year's tax needs a look
+  first." Under the bar, small: "Your plan so far · step 2 of 8"; then "In short" and the filled button. While the questions are
+  not done the head is as before. Empty: "Your plan starts with a few easy questions" / "About five minutes for those, about 20
+  for your whole plan. Stop any time." (the Dashboard's figures).
+- **Shorter page.** "Right now" stays open; each other group with a heading is a `core/ui/more.js` part (kind "item",
+  `answers-<at>`, `groups[].at` its place in `GROUP_TITLES`), shut with "2 answers" / "1 not worked out", and open (no status)
+  whenever it holds an amber, red or not-worked-out row. A group of one row is never folded. Opening writes nothing.
+- "What to do next" says "In this order." (was "In this order; each opens its page.": the rows' chevrons say it).

@@ -2877,7 +2877,9 @@ export function revealWords(step, plan, { today = null, retired = false } = {}) 
     }
     case "match": {
       // a 401(k) with nothing going in: a question first (it may be from a job left, or the job may not match)
-      const who = (step.ask ?? []).map((a) => (a.name === "Me" || !a.name ? "your" : `${a.name}'s`));
+      // the person using the app is "you", whatever name they gave (j1-third); a partner keeps the name
+      const isSelf = (a) => a.personId != null && (plan?.household?.people ?? []).some((p) => p.id === a.personId && p.role === "self");
+      const who = (step.ask ?? []).map((a) => (a.name === "Me" || !a.name || isSelf(a) ? "your" : `${a.name}'s`));
       if (step.status === "check" && who.length) return { title: who.length === 1 ? `Ask if ${who[0]} employer adds money when ${who[0] === "your" ? "you save" : `${who[0].replace(/'s$/, "")} saves`} for retirement` : "Ask if your employers add money when you save for retirement", detail: "Money an employer adds when you save for retirement. If there is a match, put in at least enough to get every dollar of it." };
       return { title: "Get all of your employer's match", detail: "Money your employer adds when you save for retirement. Put in at least enough to get every dollar of it." };
     }
@@ -3095,9 +3097,10 @@ export function standing(plan, { today }) {
   // its Income line, follow-up lane 2) is typed where it is paid, on Income
   const avgOf = estimated.filter((p) => !(yearlyPay(plan, p.id) > 0));
   const paidGuess = avgOf.some((p) => { const l = lineNow(L(plan, "income"), `setup-ss-${p.id}`, today); return !!l && isSetupId(l.id) && isGuess(plan, `income[${l.id}].amount`); });
-  const one = estimated.length === 1 && estimated[0].name !== "Me" ? estimated[0].name : null;
+  // the person using the app is "you", whatever name they gave (j1-third); a partner keeps the name
+  const one = estimated.length === 1 && estimated[0].name !== "Me" && estimated[0].role !== "self" ? estimated[0].name : null;
   if (estimated.length && avgOf.length === estimated.length) later.push({ label: `${one ? `${one}'s` : "Your"} Social Security is the average for retired workers ${estimated.length > 1 ? "your ages" : one ? "that age" : "your age"}: ${paidGuess ? `type what ${one ? `${one} gets` : "you get"} a month to make it exact` : "the statement at ssa.gov/myaccount is exact"}`, href: paidGuess ? "#/cashflow/income" : "#/retirement/social-security", key: "ss-estimate" });
-  else if (estimated.length) later.push({ label: `Social Security is estimated from ${estimated.length > 1 ? "your pay" : `${estimated[0].name === "Me" ? "your" : `${estimated[0].name}'s`} pay`}: the statement at ssa.gov/myaccount is exact`, href: "#/retirement/social-security", key: "ss-estimate" });
+  else if (estimated.length) later.push({ label: `Social Security is estimated from ${estimated.length > 1 ? "your pay" : `${estimated[0].name === "Me" || estimated[0].role === "self" ? "your" : `${estimated[0].name}'s`} pay`}: the statement at ssa.gov/myaccount is exact`, href: "#/retirement/social-security", key: "ss-estimate" });
   // debts with a figure we filled in: the rate and payment (the flags core/estimate mirrors), and what is still owed (a
   // balance that is one of our guesses; `owed` is there only then)
   const owedGuess = (d) => { const a = byId(L(plan, "accounts"), d.accountId); return a && typeof a.id === "string" && isGuess(plan, `accounts[${a.id}].balance`) ? Math.abs(Number(a.balance) || 0) : null; };

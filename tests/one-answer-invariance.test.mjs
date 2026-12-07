@@ -66,6 +66,7 @@ const healthWords = await import("./health-score-words.mjs");
 // track b3 (2026-11-26): the match step's words put back, and Your plan's output left out (its figures are checked against
 // 43cb4f0 by tests/ub-b3-plan.test.mjs); tests/ub-b3-words-back.mjs says which words moved
 const { wordsBack, B3_WORDS_MOVED } = await import("./ub-b3-words-back.mjs");
+const { t1WordsBack } = await import("./ut-t1-words-back.mjs");   // (ut/t1, j1-third: the self person is "you" now; the name put back first)
 const { ucWordsBack } = await import("./uc-words-back.mjs");
 // ud/d3 (2026-11-26): the Life timeline's goal sentence and two of Needs attention's set-up lines read in new words; put back
 const { udWordsBack } = await import("./ud-d3-words-back.mjs");
@@ -179,7 +180,7 @@ if (process.env.PRINT) {
       assert.ok(Math.abs(listed - (Number(s?.taxesListed) || 0)) < 1e-9, `${name}: the search asks the same rule Next best action does`);
       for (const [k, v0] of Object.entries(now)) {
         if (B3_WORDS_MOVED.has(k)) continue;
-        const v = d1WordsBack(udWordsBack(k, ucWordsBack(wordsBack(v0)), T));
+        const v = d1WordsBack(udWordsBack(k, ucWordsBack(wordsBack(t1WordsBack(v0, plan))), T));
         const full = digest(v);
         if (full === was.full[k]) continue;
         if (stands && MAY_MOVE.includes(k)) { assert.equal(digest(STRIP[k](v)), was.stripped[k], `${name}: ${k} moved outside its retirement answer`); continue; }

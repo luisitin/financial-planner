@@ -102,7 +102,8 @@ test("Plan summary asks the retirement question as Will the money last? does, an
 test("Your plan: a money that only just lasts reads as one phrase inside In short", () => {
   const a = planOf(migrate(bridgeCouple(T)), { today: T }).head.inShort;
   // (track b3, j3-01, 2026-11-26: the phrase names the age it is about, "the money only just lasts if you both stop at 62")
-  assert.match(a, /, the money only just lasts(?: if [^,.]+?)? and you owe about \$[\d,]+ in April\./, a);
+  // (track ut/t1: the tax said as a bill, "about $4,300 of tax to pay in April", the words Needs attention uses)
+  assert.match(a, /, the money only just lasts(?: if [^,.]+?)? and about \$[\d,]+ of tax to pay in April\./, a);
   assert.match(planOf(migrate(guardRetiree(T)), { today: T }).head.inShort, /and the money only just lasts(?: if [^,.]+?)?\.$/);
   assert.ok(!/lasts, just/.test(a));
 });

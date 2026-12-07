@@ -20,7 +20,9 @@ import { money as fmtMoney } from "../../../core/format.js";
 import { pathSummary, resultOrder, PATH_ID } from "../guide/compute.js";
 import { overTarget, monthsNear } from "../../../core/words.js";
 import { ACCOUNT_TYPES } from "../../balance/net-worth/compute.js";
-import { goalsWords, guessedGoals, guessList, notCounted, monthYear, smallChangesHelp, notStartedGoal } from "./words.js";
+import { goalsWords, guessedGoals, guessList, notCounted, monthYear, smallChangesHelp, notStartedGoal, taxFromPay } from "./words.js";
+import { compute as payoffOf, offer as payoffOffer } from "../../debt/payoff/compute.js";
+import { calmHeadline } from "../dashboard/compute.js";
 const setupFocus = (plan) => (Array.isArray(plan?.guide?.setup?.focus) ? plan.guide.setup.focus : []);
 import { savingVerdict } from "../../retirement/projection/compute.js";
 import { compute as federalOf, partnersAnswer } from "../../taxes/federal/compute.js";
@@ -209,7 +211,11 @@ const ROW = {
     const st = S.st();
     const g = (st?.guessed ?? []).some((x) => x.rate !== null);
     const words = a.status === "warn" ? `${a.headline}. ${a.line}` : `${a.headline}: ${a.line}`;
-    return { value: null, line: g ? `${words} Some rates are our guesses.` : words, status: a.status === "warn" ? "warn" : "ok", short: lower(a.headline), guessed: g, figure: a.headline };
+    // the date says what it counts (j1-order): Pay off debts' plain case, at today's payments; the better date, with the
+    // spare money on it, sits on the debt move below. Payments under the interest: said as that, never "this plan never ends"
+    // inside "In short", which read as if the whole plan never ends
+    const short = a.status === "warn" && /never ends/i.test(a.headline) ? "your debt payments don't cover the interest" : `${lower(a.headline)} at what you pay now`;
+    return { value: null, line: g ? `${words} Some rates are our guesses.` : words, status: a.status === "warn" ? "warn" : "ok", short, guessed: g, figure: a.headline };
   },
   cushion(S) {
     const st = S.st();
@@ -347,17 +353,28 @@ const ROW = {
     // "In short" either way
     const pt = S.partners();
     if (pt) return pt.each
-      ? { value: null, line: `${a.headline}. ${a.line}`, status: a.status === "warn" ? "warn" : "ok", short: null, guessed: plan?.taxes?.thisYear?.withheldTyped !== true, figure: null }
+      ? { value: null, line: `${a.headline}. ${a.line}`, status: a.status === "warn" ? "warn" : "ok", short: null, ...fromPay(S, plan), figure: null }
       : { value: null, line: `${a.headline}. ${partnersAnswer(null, { year: pt.year, money: S.money }).lede}`, status: "calm", short: null, guessed: false, figure: null, href: "#/cashflow/income?from=plan" };
-    return { value: a.headline.length <= VALUE_MAX ? a.headline : null, line: a.headline.length <= VALUE_MAX ? a.line : `${a.headline}. ${a.line}`, status: a.status === "warn" ? "warn" : "ok", short: /^About right/.test(a.headline) ? "no big tax bill or refund" : /^Owe /.test(a.headline) ? `you ${lower(a.headline)}` : startsWithName(a.headline, plan) ? a.headline : lower(a.headline), guessed: plan?.taxes?.thisYear?.withheldTyped !== true, figure: a.headline };
+    // "about $5,253 of tax to pay in April", the words Needs attention uses for a bill, never "you owe about ..." beside debts
+    // (p1-plan-long); a headline that starts with a person's name keeps its words ("Bo owes about")
+    const owe = (h) => h.replace(/^Owe (about )?(\$[\d,]+)/, "$1$2 of tax to pay");
+    return { value: a.headline.length <= VALUE_MAX ? a.headline : null, line: a.headline.length <= VALUE_MAX ? a.line : `${a.headline}. ${a.line}`, status: a.status === "warn" ? "warn" : "ok", short: /^About right/.test(a.headline) ? "no big tax bill or refund" : /^Owe /.test(a.headline) ? owe(a.headline) : startsWithName(a.headline, plan) ? a.headline : lower(a.headline), ...fromPay(S, plan), figure: a.headline };
   },
 };
+/**
+ * The tax row's guess flag (p1-guesses-contradict): the tax the paychecks take out is worked out from the pay until it is typed
+ * (words.js taxFromPay); a retiree with no paycheck has nothing worked out, so nothing is tagged. `fromPay` says which it is.
+ */
+function fromPay(S, plan) {
+  const on = taxFromPay(plan, { today: S.today });
+  return on ? { guessed: true, fromPay: true } : { guessed: false };
+}
 function monthDay(iso) { const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(String(iso ?? "")); return m ? `${monthYear(`2000-${m[1]}`).split(" ")[0]} ${Number(m[2])}` : "the deadline"; }
 
 /**
  * compute(plan, { today, off }) -> {
- *   head: { state: "empty" | "going" | "complete", step, total, doneCount, next, name, inShort, gaps, firstGap },
- *   groups: [{ title, rows: [{ key, label, value, line, short, status: ok | warn | bad | calm | open, guessed, href (the row's page, or
+ *   head: { state: "empty" | "going" | "complete", step, total, doneCount, next, name, inShort, gaps, firstGap, answer (the headline: the Dashboard's sentence) },
+ *   groups: [{ title, at, rows: [{ key, label, value, line, short, status: ok | warn | bad | calm | open, guessed, href (the row's page, or
  *     where its builder says: `href`), figure, note }] }],
  *   moves: [{ title, detail, href }], guesses: [{ label, href }], guessCount, notCounted: [{ label, href }],
  *   assumptions: { inflation, returnStocks, returnBonds, planEndAge, emergencyMonths, looked },
@@ -374,14 +391,21 @@ export function compute(plan, params = {}) {
     // a row that rests mostly on guesses is never red or amber
     if (b.mostlyGuessed && (b.status === "warn" || b.status === "bad")) b = { ...b, status: "calm" };
     // (a row may open somewhere else than its page: the left-over waiting on our pay guess opens the pay question)
-    return { key: r.key, label: r.name, group: r.group, value: b.value ?? null, line: b.line, short: b.short ?? null, status: b.status, guessed: !!b.guessed, href: b.href ?? `#/${r.page}?from=plan`, figure: b.figure ?? null, note: b.note ?? null, needs: b.needs ?? null, fixHref: b.fixHref ?? null, ...(b.add ? { add: b.add } : {}), ...(b.holds ? { holds: true } : {}) };
+    return { key: r.key, label: r.name, group: r.group, value: b.value ?? null, line: b.line, short: b.short ?? null, status: b.status, guessed: !!b.guessed, href: b.href ?? `#/${r.page}?from=plan`, figure: b.figure ?? null, note: b.note ?? null, needs: b.needs ?? null, fixHref: b.fixHref ?? null, ...(b.add ? { add: b.add } : {}), ...(b.holds ? { holds: true } : {}), ...(b.fromPay ? { fromPay: true } : {}) };
   });
-  const groups = GROUP_TITLES.map((title, gi) => ({ title, rows: rows.filter((r) => r.group === gi) })).filter((g) => g.rows.length).map((g) => ({ ...g, title: groupTitle(g.title, g.rows) }));
+  // `at`: the group's place in GROUP_TITLES (0 is "Right now"), a stable name for the view's folds
+  const groups = GROUP_TITLES.map((title, gi) => ({ title, at: gi, rows: rows.filter((r) => r.group === gi) })).filter((g) => g.rows.length).map((g) => ({ ...g, title: groupTitle(g.title, g.rows) }));
   // "In short": the worst answers first (red, then amber, then green), at most three, each in its own words
   const used = ["bad", "warn", "ok"].flatMap((s) => rows.filter((r) => r.status === s && r.short)).slice(0, 3);
   const shorts = used.map((r) => r.short);
-  // a phrase that rests on a figure we filled in says so (the tax row is an estimate until the paycheck's tax is typed)
-  const inShort = shorts.length ? `In short: ${join(shorts)}.${used.some((r) => r.guessed) ? " Some of this rests on our guesses." : ""}` : "";
+  const gl = (() => { try { return guessList(plan, { today, st: S.st() }); } catch { return []; } })();
+  const count = (() => { try { return guessesInUse(plan).length; } catch { return 0; } })();
+  const someGuessed = count > 0 || gl.length > 0;
+  // a phrase that rests on a figure we filled in says so; when the only one is the tax worked out from the pay and nothing is
+  // on Our guesses for you, it says that instead (p1-guesses-contradict: "rests on our guesses" over "Nothing to look over")
+  const usedGuessed = used.filter((r) => r.guessed);
+  const taxOnly = usedGuessed.length > 0 && usedGuessed.every((r) => r.key === "taxes" && r.fromPay) && !someGuessed;
+  const inShort = shorts.length ? `In short: ${join(shorts)}.${taxOnly ? " The tax is estimated from your pay." : usedGuessed.length ? " Some of this rests on our guesses." : ""}` : "";
   const gapRows = rows.filter((r) => r.status === "open");
   const self = (plan?.household?.people ?? []).find((p) => p.role === "self");
   const name = self?.name && self.name !== "Me" ? self.name : null;
@@ -397,12 +421,15 @@ export function compute(plan, params = {}) {
       const st = S.st();
       // (Get started's own moves start with it now, as id "pay"; its link is given Your plan's way back here)
       const holds = rows.some((x) => x.key === "month" && x.holds);
-      const all = (st?.moves ?? []).map((m) => ({ title: m.title, detail: m.detail ?? null, help: moveHelp(m, { holds, money: S.money }), ...(m.id === "pay" ? { first: true } : {}), href: m.id === "pay" ? SETUP("money") : m.href }));
-      // a real-life act with an amount first, a guide to go through after (the brief's item 6; critic b3-P16), each kept in
-      // Get started's order otherwise
-      // (typing our pay guess stays first: the month waits on it, critic F3)
-      const amount = (m) => m.first || /\$\d/.test(`${m.title} ${m.help ?? ""}`);
-      return [...all.filter(amount), ...all.filter((m) => !amount(m))].slice(0, 3).map(({ first, ...m }) => m);
+      const all = (st?.moves ?? []).map((m) => ({ id: m.id, guide: /^guide-/.test(String(m.id ?? "")), title: m.title, detail: m.detail ?? null, help: moveHelp(m, { holds, money: S.money }), href: m.id === "pay" ? SETUP("money") : m.href }));
+      // the debt move carries the better date, in Pay off debts' own words (its "Put $X a month on it" card, the same offer):
+      // the spare money on the costly debt until it is gone (j1-order). Only while no extra is saved there
+      const better = debtOffer(S, plan, today);
+      for (const m of all) if (better && m.id === better.id) m.help = `${m.help ? `${m.help} ` : ""}${better.words}`;
+      // real-life acts first, in What to do with spare money's order as Get started's standing() gives it (typing our pay guess
+      // is one of them and comes first there: critic F3), then the guides to go through (critic b3-P16). Two acts are never
+      // reordered: the order of the acts is the advice (j1-order: a dollar test lifted the emergency fund over a 22% card)
+      return [...all.filter((m) => !m.guide), ...all.filter((m) => m.guide)].slice(0, 3).map(({ id, guide, ...m }) => m);
     } catch { return []; }
   })();
   // nothing to do and nothing waiting, but an answer is amber or red: name the worst and open it, never "Nothing urgent" above a
@@ -418,18 +445,49 @@ export function compute(plan, params = {}) {
     const n = gapRows.length, are = n === 1 ? "One answer below is" : `${n} answers below are`;
     return { n, line: needs.length === 1 ? `${are} waiting for ${needs[0]}.` : `${are} waiting for a few figures. The first is ${first.needs ?? "one more answer"}.`, link: `Add ${first.needs ?? "it"} ›`, href: first.fixHref ?? first.href };
   })() : null;
-  const gl = (() => { try { return guessList(plan, { today, st: S.st() }); } catch { return []; } })();
   const nc = (() => { try { return notCounted(plan, { today, st: S.st() }); } catch { return []; } })();
-  const count = (() => { try { return guessesInUse(plan).length; } catch { return 0; } })();
   const a = plan?.assumptions ?? {};
   const due = (() => { try { return today ? checkInDue(plan, today) : null; } catch { return null; } })();
   const nextYm = today ? nextMonth(today.slice(0, 7)) : null;
   return {
-    head: { state, ready, title, lede, step: ps.step, attention, total: ps.total, doneCount: ps.doneCount, next: ps.next, name, inShort, gaps: gapN, waiting, firstGap: gapRows[0] ? { what: gapRows[0].needs, href: gapRows[0].fixHref } : null },
+    head: { state, ready, title, lede, answer: headAnswer(S, rows), step: ps.step, attention, total: ps.total, doneCount: ps.doneCount, next: ps.next, name, inShort, gaps: gapN, waiting, firstGap: gapRows[0] ? { what: gapRows[0].needs, href: gapRows[0].fixHref } : null },
     groups, moves, guesses: gl, guessCount: count, notCounted: nc,
     assumptions: { inflation: a.inflation ?? 0.03, returnStocks: a.returnStocks ?? 0.07, returnBonds: a.returnBonds ?? 0.04, planEndAge: a.planEndAge ?? 95, emergencyMonths: a.emergencyMonths ?? 6, looked: !!a.reviewedAt },
     checkIn: { due, next: nextYm, nextName: nextYm ? monthLabel(nextYm).split(" ")[0] : null },
-    madeOn: today, someGuessed: count > 0 || gl.length > 0,
+    madeOn: today, someGuessed,
   };
+}
+
+/**
+ * debtOffer(S, plan, today) -> { id, words } | null: the better debt-free date for the debt move (j1-order), from Pay off debts'
+ * own offer() with What to do with spare money's left-over, as Pay off debts' view makes it: only while that step is next
+ * (high-debt or mid-debt), not paid from savings, and no extra is saved on Pay off debts. "Put $840 a month on it and it is
+ * gone by about February 2027."
+ */
+function debtOffer(S, plan, today) {
+  try {
+    const nba = S.nba();
+    const next = nba?.ready ? nba.next : null;
+    if (!next || (next.id !== "high-debt" && next.id !== "mid-debt") || Number(next.fromSavings) > 0) return null;
+    if (payoffOf(plan, { today }).extraSaved) return null;
+    const of = payoffOffer(plan, { today, amount: nba.spare?.monthly, stepId: next.id });
+    if (!of || !monthYear(of.soon)) return null;
+    const one = of.targets.length === 1;
+    return { id: next.id, words: `Put ${S.money(of.amount)} a month on ${one ? "it" : "them"} and ${one ? "it is" : "they are"} gone by about ${monthYear(of.soon)}.` };
+  } catch { return null; }
+}
+
+/**
+ * The answer the head says (j1-order 7): the Dashboard's own sentence while the path is under way (calmHeadline of setup's
+ * standing().headline), except the calm one ("You're in good shape.", "Your month and your emergency fund look good ...")
+ * while a row is red, amber or not worked out: then that row, "This year's tax needs a look first." -> string | null.
+ */
+export const CALM_HEAD = /^(You're in good shape\.|Your month and your emergency fund look good)/;
+function headAnswer(S, rows) {
+  let said = null;
+  try { const st = S.st(); said = st?.headline ? calmHeadline(st.headline, { underWay: true }) : null; } catch { said = null; }
+  if (!said) return null;
+  const worst = rows.find((r) => r.status === "bad") ?? rows.find((r) => r.status === "warn") ?? rows.find((r) => r.status === "open") ?? null;
+  return CALM_HEAD.test(said) && worst ? `${worst.label} needs a look first.` : said;
 }
 export { ROW as ROWS };

@@ -4,6 +4,7 @@
 //   goalsWords     the goals line, said once for the Dashboard's Goals tile and Your plan's row (guessedGoals: whose amount is ours)
 //   protectionAsks the first test of life-needs' protectionGaps: is there anyone who would need life cover, and pay to replace
 //   MONTH_NAMES / monthYear small date words
+//   taxFromPay     whether this year's tax the paychecks take out is worked out from the pay (not typed yet)
 // (Moves to make later are listed in the build report: alerts/compute.js could export goalsWords, and
 // insurance/life-needs/asks.js could hold protectionAsks.)
 import { householdRetired } from "../../retirement/projection/compute.js";
@@ -11,6 +12,7 @@ import { standing, adults, picks, estimators as SETUP_ESTIMATORS } from "../setu
 import { guessTwins, rowOf, estimators as GUESS_ESTIMATORS, TABLES } from "../guesses/compute.js";
 import { isGuess, guessesInUse, mergeEstimators } from "../../../core/estimate/index.js";
 import { money as fmtMoney } from "../../../core/format.js";
+import { taxAnswer } from "../../taxes/withholding/compute.js";
 
 export const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 export const monthYear = (ym) => (/^\d{4}-\d{2}/.test(String(ym ?? "")) ? `${MONTH_NAMES[Number(String(ym).slice(5, 7)) - 1]} ${String(ym).slice(0, 4)}` : "");
@@ -24,6 +26,19 @@ export const monthYear = (ym) => (/^\d{4}-\d{2}/.test(String(ym ?? "")) ? `${MON
 export const SMALL_CHANGES_AT = 0.85;
 export const fitRatio = (v) => (v && Number(v.spendingYearly) > 0 && Number.isFinite(Number(v.affordable)) ? Number(v.affordable) / Number(v.spendingYearly) : null);
 export const smallChangesHelp = (v) => { const r = fitRatio(v); return r !== null && r >= SMALL_CHANGES_AT; };
+
+/**
+ * taxFromPay(plan, { today }) -> true while the tax the paychecks take out this year is worked out from the pay: nobody has
+ * typed it (`taxes.thisYear.withheldTyped` not true) and Withholding's answer says it comes from a paycheck ("paycheck", or
+ * "mixed" with some typed). A retiree with no paycheck has nothing worked out from pay: false. No answer: false. PURE.
+ * This is not one of our guesses (core/estimate's ledger): Your plan says it as "The tax is estimated from your pay." (p1-guesses-contradict).
+ */
+export function taxFromPay(plan, { today = null } = {}) {
+  if (plan?.taxes?.thisYear?.withheldTyped === true) return false;
+  let a = null;
+  try { a = taxAnswer(plan, { today }); } catch { a = null; }
+  return !!a && (a.from === "paycheck" || a.from === "mixed");
+}
 
 /** The goals whose amount is our guess (Get started's home or education goal left blank: `goals[<id>].target` in the ledger). */
 export const guessedGoals = (plan) => new Set((plan?.goals ?? []).filter((g) => g && typeof g.id === "string" && isGuess(plan, `goals[${g.id}].target`)).map((g) => g.id));

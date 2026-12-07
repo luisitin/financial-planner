@@ -44,6 +44,7 @@ import { smallChangesHelp } from "../modules/overview/plan/words.js";
 import { monthsTaxOf } from "../modules/cashflow/forecast/compute.js";
 // (track b3, 2026-11-26: the match step's words moved on purpose; put back before the digest, tests/ub-b3-words-back.mjs)
 import { wordsBack } from "./ub-b3-words-back.mjs";
+import { t1WordsBack } from "./ut-t1-words-back.mjs";   // (ut/t1, j1-third: the self person is "you" now; the name put back first)
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const T = "2026-11-16";
@@ -78,7 +79,7 @@ function figures(plan) {
     forecast: run(() => forecast(p(), { today: T, pairing: false })),
     expenses: run(() => expenses(p(), { today: T })),
     dashboard: run(() => dashboard(p(), { today: T })),
-    standing: run(() => wordsBack(standing(p(), { today: T }))),
+    standing: run(() => wordsBack(t1WordsBack(standing(p(), { today: T }), plan))),
   };
 }
 /** The two left-over figures, to the cent (null where the page does not work one out). */

@@ -81,7 +81,7 @@ test("Your plan, by household: the retired widow gets the retirement steps and t
 test("the tax row's short phrase reads in a sentence: owe, back, about right", () => {
   const p = HOUSEHOLDS().sam;
   const tax = rowsOf(compute(p, { today: T })).taxes;
-  assert.ok(tax.short === "no big tax bill or refund" || /^(you owe about|about) \$[\d,]+ (in April|back in April)|left to pay|federal tax/.test(tax.short), tax.short);
+  assert.ok(tax.short === "no big tax bill or refund" || /^about \$[\d,]+ (of tax to pay in April|back in April)|left to pay|federal tax/.test(tax.short), tax.short);
   assert.ok(!/^about right/.test(tax.short));
 });
 
@@ -282,7 +282,8 @@ test("'In short' says so when a phrase rests on a figure we filled in (the tax i
   const d = compute(p, { today: T });
   const tax = rowsOf(d).taxes;
   assert.equal(tax.guessed, p.taxes?.thisYear?.withheldTyped !== true);
-  if (tax.guessed && d.head.inShort.includes(tax.short)) assert.match(d.head.inShort, /Some of this rests on our guesses\.$/);
+  // (track ut/t1, p1-guesses-contradict: with nothing on Our guesses for you, the tax worked out from pay is said as that)
+  if (tax.guessed && d.head.inShort.includes(tax.short)) assert.match(d.head.inShort, d.someGuessed ? /Some of this rests on our guesses\.$/ : /(Some of this rests on our guesses|The tax is estimated from your pay)\.$/);
   const q = structuredClone(p); q.taxes = { ...(q.taxes ?? {}), thisYear: { ...(q.taxes?.thisYear ?? {}), withheldTyped: true } };
   const e = rowsOf(compute(q, { today: T })).taxes;
   assert.equal(e.guessed, false);
@@ -399,15 +400,17 @@ test("F3: 'What to do next' starts with Type your pay while the month waits on o
   const mq = compute(q, { today: T }).moves;
   assert.equal(mq[0].title, "Type your pay");
   assert.ok(!mq.some((m) => m.title === "Type what you really spend"));
-  // the pay typed: the moves are Get started's, those with an amount first (track b3 fix round, critic b3-P16: a real-life act
-  // with an amount before a guide), each in Get started's order otherwise
+  // the pay typed: the moves are Get started's, the acts first in Get started's order, the guides after (track ut/t1, j1-order:
+  // two acts are never reordered; was "those with an amount first", critic b3-P16)
   const r = await everyBoxOurs({ pay: "52000" });
   const st = standing(r, { today: T });
   const mine = compute(r, { today: T }).moves;
-  const hasAmt = (m) => /\$\d/.test(`${m.title} ${m.help ?? ""}`);
+  const isGuide = (m) => /^guide-/.test(st.moves.find((x) => x.title === m.title)?.id ?? "");
   assert.equal(mine.length, 3);
   assert.ok(mine.every((m) => st.moves.some((x) => x.title === m.title)), "only Get started's own moves");
-  assert.ok(mine.findIndex((m) => !hasAmt(m)) === -1 || mine.slice(mine.findIndex((m) => !hasAmt(m))).every((m) => !hasAmt(m)), "amounts first");
+  assert.ok(mine.findIndex(isGuide) === -1 || mine.slice(mine.findIndex(isGuide)).every(isGuide), "acts first, guides after");
+  const acts = st.moves.filter((x) => !/^guide-/.test(x.id)).map((x) => x.title);
+  assert.deepEqual(mine.filter((m) => !isGuide(m)).map((m) => m.title), acts.filter((t) => mine.some((m) => m.title === t)), "acts in Get started's order");
   assert.ok(!compute(r, { today: T }).moves.some((m) => m.title === "Type your pay"));
   // Get started's own moves start with it too (its done card, Start and every moves[0] reader; F3 follow-on), once, never twice here
   const sp = standing(p, { today: T }).moves, sq = standing(q, { today: T }).moves;

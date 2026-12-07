@@ -601,7 +601,8 @@ test("what is not counted yet names only what is missing, an unmarried couple's 
   assert.match(S.standing(c, { today: T }).later.find((l) => l.key === "couple")?.label ?? "", /^Say whose pay is whose: until then your tax is worked out as one return/);
   assert.ok(!S.standing(family(), { today: T }).later.some((l) => l.key === "couple"), "spouses file together");
   const f = family();
-  assert.ok(S.standing(f, { today: T }).later.some((l) => l.key === "ss-estimate" && /Ana's pay/.test(l.label)));
+  // Ana is the family's self person: "your pay", never her name (track ut/t1, j1-third)
+  assert.ok(S.standing(f, { today: T }).later.some((l) => l.key === "ss-estimate" && /from your pay/.test(l.label)));
   f.retirement.socialSecurity["setup-self"].monthlyAtFRA = 2500;   // typed from the statement
   assert.ok(!S.standing(f, { today: T }).later.some((l) => l.key === "ss-estimate"));
 });
@@ -3547,6 +3548,7 @@ const hbStartBack = (d) => (d?.featured?.line === HB_PATH_LINE_NOW ? { ...d, fea
 // The words track b3 changed on purpose (j1-words 1, 2026-11-26), put back before the digest so every other byte is still checked
 // and the words track ud/d1 changed (tests/ud-d1-words-back.mjs: the required withdrawal step's name, the debt guide's first step)
 const { d1WordsBack } = await import("../../../tests/ud-d1-words-back.mjs");
+const { t1WordsBack } = await import("../../../tests/ut-t1-words-back.mjs");   // track ut/t1 (j1-third): the self person is "you" now
 const oldWords = (v) => (v && typeof v === "object" ? d1WordsBack(JSON.parse(JSON.stringify(v)
   .replace(/Ask if your employers add money when you save for retirement/g, "Check if your jobs match retirement saving")
   .replace(/Ask if your employer adds money when you save for retirement/g, "Check if your job matches retirement saving")
@@ -3560,11 +3562,12 @@ test("hb1 invariance: the done screen's compute, standing(), the tile's words an
   const now = {};
   for (const { name, plan } of plans) {
     const st = run(() => S.standing(structuredClone(plan), { today: D }));
+    const back = (v) => oldWords(t1WordsBack(v, plan));   // the self person's name put back first (tests/ut-t1-words-back.mjs)
     now[name] = {
-      done: dig(oldWords(run(() => S.compute(structuredClone(plan), { screen: "done", today: D })))),
-      standing: dig(oldWords(st)),
+      done: dig(back(run(() => S.compute(structuredClone(plan), { screen: "done", today: D })))),
+      standing: dig(back(st)),
       tile: run(() => (st && !st.threw ? S.retireTileWords(st) : null)),
-      start: dig(oldWords(run(() => hbStartBack(start(structuredClone(plan), { today: D }))))),
+      start: dig(back(run(() => hbStartBack(start(structuredClone(plan), { today: D }))))),
     };
   }
   const file = new URL("./hb-invariance.json", import.meta.url);

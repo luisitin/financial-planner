@@ -25,7 +25,8 @@ import { renderPage } from "../qa/fixtures/fake-dom.mjs";
 import { j2Back } from "./uj-j2-words-back.mjs";
 import { n1Back } from "./un-n1-words-back.mjs";   // (un/n1, 2026-11-26: Tax, year by year's flat-rate note reworded on purpose; its old words put back)
 import { n4Back } from "./un-n4-words-back.mjs";   // un/n4: Job offer compare's compute gained a year and the verdict on purpose
-import { l3Back } from "./ul-l3-words-back.mjs";   // (ul/l3, 2026-11-26: What matters most's compute gained `tied` on purpose; taken back out)
+import { l3Back } from "./ul-l3-words-back.mjs";
+import { t1Back } from "./ut-t1-words-back.mjs";   // (ut/t1, 2026-11-26: Your plan's order and words, and "you" for the self person, changed on purpose; put back)   // (ul/l3, 2026-11-26: What matters most's compute gained `tied` on purpose; taken back out)
 import registry from "../modules/registry.js";
 import { compute as netWorth } from "../modules/balance/net-worth/compute.js";
 import { compute as update, saveAll, slipsIn } from "../modules/balance/update/compute.js";
@@ -124,7 +125,7 @@ test("with none of them, every reader of accounts, the four pages and the writer
     // (usability batch uf, track f3: Forecast counts a bank charge a typed line holds once, as Bills does; `pairing: false` keeps
     // the count these digests were written with, and tests/uf-f3-forecast.test.mjs pins the new one)
     // (uj/j2, 2026-11-26: the Tax report's compute gained thisYear.careMoves on purpose; taken back out, tests/uj-j2-words-back.mjs)
-    for (const [key, fn] of READERS) row[key] = digest(n4Back(key, n1Back(key, l3Back(key, j2Back(key, i1WordsBack(d1WordsBack(udWordsBack(key, run(() => fn(structuredClone(plan), { today: T, ...(key === "cashflow/forecast" ? { pairing: false } : {}) })), T))))))));
+    for (const [key, fn] of READERS) row[key] = digest(n4Back(key, n1Back(key, l3Back(key, j2Back(key, i1WordsBack(d1WordsBack(udWordsBack(key, t1Back(key, plan, run(() => fn(structuredClone(plan), { today: T, ...(key === "cashflow/forecast" ? { pairing: false } : {}) })), T), T))))))));
     row["page net-worth"] = digest(await arun(async () => (await renderPage(page("balance/net-worth"), plan, T, { computeOf: CO })).text()));
     row["page net-worth add"] = digest(await arun(async () => { const r = await renderPage(page("balance/net-worth"), plan, T, { computeOf: CO, route: { rest: [], query: { add: "checking" } } }); withoutNew(r.root); return r.text(); }));
     row["page update"] = digest(typeNamesBack(await arun(async () => (await renderPage(page("balance/update"), plan, T, { computeOf: CO })).text())));
