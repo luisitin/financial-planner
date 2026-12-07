@@ -3,8 +3,10 @@
 // most of the money unclassified) only what to do first. One quiet row, "Try a trade" (gap list, next 60, item 50): a sale
 // and a buy tried in place, the new mix beside the target and the gain or loss; nothing is saved.
 import { compute } from "./compute.js";
-import { parts } from "../../../core/ui/more.js";
+import { parts, links } from "../../../core/ui/more.js";
 import { firstStep } from "../holdings/first.js";
+import { compute as holdingsOf } from "../holdings/compute.js";
+import { FULL_REBALANCE, unsortedWords, unsortedLink } from "../allocation/words.js";
 import { sellChoices, buyChoices, tryTrade, nothingAsked, sellNote, tradeLead, tooMuchSentence, mixSentence, outsideSentence, gainSentence, gainNotes, shareTexts } from "./trade.js";
 
 let pending = null;
@@ -23,7 +25,7 @@ export function render(root, ctx) {
   const d = compute(plan, { today: fmt.today() });
   const money = (n) => fmt.money(n, cur);
   if (!d.ready) {
-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Rebalance"), ui.h("p", { class: "lede" }, "The trades that bring your mix back to its target, selling where it costs no tax and buying with the cash that frees up. It works from your funds and the mix you aim for."), ...firstStep(ui, plan)));   // (c3 fix P14: one first step, not "Holdings" and "Allocation")
+    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Rebalance"), ui.h("p", { class: "lede" }, "The trades that bring your mix back to its target: sell where it costs no tax, buy with the cash that frees up."), ...firstStep(ui, plan)));   // (c3 fix P14: one first step, not "Holdings" and "Allocation")
     return;
   }
   // no mix of your own chosen, or most of the money not classified: nothing to trade yet, and what to do first
@@ -56,7 +58,11 @@ export function render(root, ctx) {
     ui.h("h1", {}, d.needed ? (d.newMoneyEnough ? "New money alone puts you back on target" : "Time to rebalance") : "No rebalance needed"),
     ui.h("p", { class: "lede" }, answerWords(d, money))));
   // what the answer leaves out, said before the trades it qualifies, in plain words (uf-f3 fix P10: it came after them)
-  for (const n of d.notes) root.append(ui.notice("info", plainNote(n)));
+  // the holdings with no kind are named in one sentence with a way to pick one (p6-unknown-class-hidden): one notice for
+  // compute's one note, so the notices and the trades keep their places
+  const unsorted = holdingsOf(plan, { today: fmt.today() }), noKind = unsorted.items.filter((x) => x.cls === "unknown");
+  const noKindValue = unsorted.byClass.find((c) => c.cls === "unknown")?.value ?? 0;
+  for (const n of d.notes) root.append(/^\$[\d,]+ of holdings have no asset class yet/.test(n) && noKind.length ? unsortedNotice(ui, noKind, noKindValue, money) : ui.notice("info", plainNote(n)));
   // the answer's trades right under it, as stacked records (p6-rebalance-first-view): inside the band, small sells read as
   // advice to trade anyway, so none are drawn then. When the new money alone fixes it, the trades are what it buys, and the
   // full rebalance without it is one quiet row (uf-f3 fix P2: "nothing has to be sold" stood over three sales)
@@ -73,7 +79,7 @@ export function render(root, ctx) {
   ] } : null;
   root.append(ui.h("div", {}, parts(ctx, moneyPart(ctx, d, said, money), without, tradePart(ctx), {
     id: "how", kind: "how",
-    body: ui.h("p", { class: "muted small" }, `Sells come first from 401(k)s, IRAs and Roths, where a sale costs nothing, and in taxable accounts from the holdings with the smallest gain. Buys use the cash freed in the same account, so no money has to move between accounts. A kind of investment is off target when it is more than ${Math.round(d.band * 100)} points from its target, or more than a quarter of its target away.`),
+    body: [ui.h("p", { class: "muted small" }, "It works from your funds and the mix you aim for."), ui.h("p", { class: "muted small" }, `Sells come first from 401(k)s, IRAs and Roths, where a sale costs nothing, and in taxable accounts from the holdings with the smallest gain. Buys use the cash freed in the same account, so no money has to move between accounts. A kind of investment is off target when it is more than ${Math.round(d.band * 100)} points from its target, or more than a quarter of its target away. ${FULL_REBALANCE}`)],
   })));
   root.append(ui.card("Rules of thumb",
     ui.h("ul", { class: "records" }, [
@@ -82,17 +88,31 @@ export function render(root, ctx) {
       ["One fund can do it", "A balanced or target-date fund rebalances itself every day. If this page keeps finding work to do, that is the simpler answer."],
     ].map(([t, s]) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, t)), ui.h("div", { class: "rec-sub" }, s)))),
   ));
+  // More on this (S17): the target behind the trades, and selling with less tax
+  root.append(links(ctx, [
+    { href: "#/investments/allocation", ask: "Is my target mix right?", says: "Allocation" },
+    { href: "#/investments/tax-lots", ask: "Can I sell with less tax?", says: "Tax lots and harvesting" },
+  ]));
+}
+
+/** The holdings with no kind: one quiet sentence naming them (allocation/words.js, the same on Allocation and Stocks by
+ *  age) and a 44 px way to pick a kind for the first. */
+function unsortedNotice(ui, list, total, money) {
+  const go = unsortedLink(list);
+  return ui.notice("info", [ui.h("span", {}, `${unsortedWords(list, total, money)} `), ui.row(ui.h("a", { class: "btn secondary", href: go.href, dataset: { unsorted: "" } }, go.text))]);
 }
 
 /** A buy's title: "Buy Bonds"; cash is kept, not bought (uf-f3 fix P10: "Buy Cash · pick a fund of this kind"). */
 const isCash = (label) => /^cash$/i.test(String(label ?? ""));
 const buyTitle = (label) => (isCash(label) ? "Keep as cash" : `Buy ${label}`);
-/** The full rebalance: the sells, then the buys, as stacked records. */
+/** The full rebalance: the sells, then the buys, as stacked records. A trade of a kind that is close enough on its own
+ *  (its row not marked) says why it is in the list (p6-rebalance-contradict). */
 function tradeList(ui, d, money) {
   if (!d.trades.length) return ui.h("p", { class: "small" }, "Nothing to trade.");
+  const why = (t) => (d.rows?.find((r) => r.cls === t.cls)?.flagged === false ? (t.kind === "sell" ? " · close enough on its own; sold so the buys can be paid for" : " · close enough on its own; topped up with the rest") : "");
   return ui.h("ul", { class: "records" }, [...d.sells, ...d.buys].map((t) => ui.h("li", {},
     ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, t.kind === "sell" ? `Sell ${t.symbol}` : buyTitle(t.label)), ui.h("span", { class: "rec-value" }, money(t.amount))),
-    ui.h("div", { class: "rec-sub" }, `${t.account}${t.kind === "sell" ? ` · ${t.label}` : isCash(t.label) ? " · from what the sales free up" : " · pick a fund of this kind"}${t.taxNote ? ` · ${t.taxNote}` : ""}`))));
+    ui.h("div", { class: "rec-sub" }, `${t.account}${t.kind === "sell" ? ` · ${t.label}` : isCash(t.label) ? " · from what the sales free up" : " · pick a fund of this kind"}${why(t)}${t.taxNote ? ` · ${t.taxNote}` : ""}`))));
 }
 /** compute's notes in the page's own words: "kind of investment", never "asset class" (uf-f3 fix P10). */
 export const plainNote = (n) => String(n)

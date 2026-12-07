@@ -76,10 +76,13 @@ export const rowPill = (r) => (r.flagged ? { text: r.drift > 0 ? "too much" : "t
 export const rowNow = (r) => `${shareWord(r.actual)} now`;
 /** The row's line under it: what you aim for, the dollars to move in a plain verb, then the dollars held
  * ("Aiming for 50% · sell about $73,250 · $513,000 held"). */
-export function rowSub(r, cur) {
+export function rowSub(r, cur, opts = {}) {
   const m = (n) => money(n, cur), amt = Math.abs(Number(r.move) || 0);
   const aim = `Aiming for ${shareWord(r.target)}`, held = r.value > 0.5 ? `${m(r.value)} held` : "none held yet";
   if (amt < 1) return `${aim} · right on it · ${held}`;
+  // while a rebalance is due (opts.due: some kind is marked), Rebalance brings every kind back to its aim, this one too
+  // (p6-rebalance-contradict): the row says so, so "close enough" here and "Sell VTIAX" there never read as a contradiction
+  if (!r.flagged && opts?.due) return `${aim} · close enough, but the rebalance ${r.move < 0 ? "sells" : "buys"} about ${m(amt)} · ${held}`;
   if (!r.flagged) return `${aim} · close enough · ${held}`;
   if (r.target <= 0) return `${aim} · sell about ${m(amt)} · ${held}`;
   return `${aim} · ${r.move < 0 ? "sell" : "buy"} about ${m(amt)} · ${held}`;
@@ -104,6 +107,28 @@ export function driftLede(d) {
 export const ruleWords = (band) => {
   const b = Math.round((Number(band) || 0.05) * 100);
   return `A kind is marked too much or too little when it is more than ${b} points away from what you aim for, or more than a quarter of its own aim away (aiming for 4%, under 3% or over 5%). The Rebalance page uses the same rule.`;
+};
+/** The sentence Allocation's and Rebalance's "How this is worked out" end on: the rule only decides that a rebalance is
+ *  due; the rebalance itself is a full one (p6-rebalance-contradict). */
+export const FULL_REBALANCE = "When any kind is marked, Rebalance brings every kind back to what you aim for, so it also trims or tops up a kind that is close enough.";
+/** ruleWords(band) with its last sentence ("The Rebalance page uses the same rule.") said truly: FULL_REBALANCE. */
+export const ruleWordsFull = (band) => ruleWords(band).replace(/ The Rebalance page uses the same rule\.$/, ` ${FULL_REBALANCE}`);
+/**
+ * unsortedWords(list, total, money) -> the one sentence for holdings with no kind picked (p6-unknown-class-hidden), the same
+ * on Allocation, Rebalance and Stocks by age: list = [{ id, symbol, value }] (holdings compute's items with cls "unknown"),
+ * total = the dollars with no kind (compute's own figure), money = (n) => "$90,000". "" when the list is empty.
+ */
+export function unsortedWords(list, total, money) {
+  const xs = (list ?? []).filter(Boolean);
+  if (!xs.length) return "";
+  const name = (x) => x.symbol || x.name || "a holding";
+  if (xs.length === 1) return `${name(xs[0])} (${money(xs[0].value)}) has no kind yet (stocks, bonds and so on), so it is left out of these figures.`;
+  return `${xs.length} holdings (${money(total)}) have no kind yet (stocks, bonds and so on), so they are left out of these figures: ${and(xs.map(name))}.`;
+}
+/** The link under that sentence: Holdings' form for the first of them, opened by ?edit=<id>. */
+export const unsortedLink = (list) => {
+  const x = (list ?? [])[0];
+  return x ? { href: x.id ? `#/investments/holdings?edit=${encodeURIComponent(x.id)}` : "#/investments/holdings", text: `Pick a kind for ${x.symbol || x.name || "it"} ›` } : null;
 };
 /** The status of that part (one line at 320 px). */
 export const ruleStatus = (band) => `over ${Math.round((Number(band) || 0.05) * 100)} points`;

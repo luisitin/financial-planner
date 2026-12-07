@@ -269,7 +269,8 @@ test("S11: Try a trade: one quiet row; trying shows the new mix and the gain, sa
   assert.equal(P.textOf(P.part("trade").querySelector(".fold-title")), "Try a trade");
   // the parts card sits after the trades, before the rules of thumb
   const order = P.root.children.map((c) => (c.all?.().some((e) => e.dataset?.part === "trade") ? "trade" : P.textOf(c.querySelector?.("h2") ?? c).slice(0, 20)));
-  assert.ok(order.indexOf("trade") === order.length - 2 && /^Rules of thumb/.test(order.at(-1)), order.join(" | "));
+  // uw-w1 (j89): "More on this" is now the last card, after the rules of thumb
+  assert.ok(order.indexOf("trade") === order.length - 3 && /^Rules of thumb/.test(order.at(-2)) && /^More on this/.test(order.at(-1)), order.join(" | "));
   P.open("trade");
   assert.deepEqual(P.form().all().filter((e) => ["INPUT", "SELECT"].includes(e.tagName)).map((e) => e.getAttribute("name")), ["sell", "amount", "all", "buy"]);
   // under Sell, the fund's name and kind (critic P6); the tick beside its words on one line, the box first (critic P4)
@@ -364,4 +365,18 @@ test("try a trade on the page: no target yet, a mix that is a guess, no holdings
   assert.equal((await page(g)).states().length, 0);
   // no holdings: the page asks for them first
   assert.equal((await page(emptyPlan())).states().length, 0);
+});
+
+// uw-w1 (j49, p6-rebalance-contradict, p6-unknown-class-hidden): the no-holdings hero, why a close-enough kind is traded,
+// the holding with no kind named; opening a part writes nothing
+test("the page's words: the no-holdings hero, a close-enough trade, ACME named, parts open without a write", async () => {
+  const { renderPage, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const view = new URL("./view.js", import.meta.url).href, route = { group: "investments", id: "rebalance", rest: [] };
+  const E = await renderPage(view, emptyPlan(), "2026-11-30", { route });
+  assert.equal(textOf(E.root.all().find((e) => /\blede\b/.test(e.className || ""))), "The trades that bring your mix back to its target: sell where it costs no tax, buy with the cash that frees up.");
+  const R = await renderPage(view, investmentsPlan(), "2026-11-30", { route });
+  assert.match(R.text(), /Sell VTIAX \$40,100 Lee's IRA · International stocks · close enough on its own; sold so the buys can be paid for · no tax inside this account/);
+  assert.match(textOf(R.root.children[1]), /^ACME \(\$90,000\) has no kind yet \(stocks, bonds and so on\), so it is left out of these figures\. Pick a kind for ACME ›$/);
+  for (const d of R.root.all().filter((e) => e.tagName === "DETAILS")) { d.open = true; d.dispatch("toggle"); }
+  assert.equal(R.saved.length, 0);
 });

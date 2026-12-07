@@ -132,3 +132,11 @@ headline before holdings says "A typical path: 70% in stocks now, about 50% when
 in retirement: 50% in stocks"), so a default never reads as the person's own answer. With no birth date the note is
 "Without a birth date, the path starts 20 years before you retire." with an outlined button "Add a birth date on People
 ›" (44 px) in place of a "People page" link in running text. Not done: a labelled dot on the chart needs `charts.js`.
+
+## The holding left out of the share, and More on this (usability batch uw, 2026-12-07; p6-unknown-class-hidden, j89)
+- The share held is holdings' stockShare over the holdings with a kind. When some have none (holdings compute's byClass row
+  "unknown"), the page says so right under the hero, before the chart, in Allocation's sentence (`unsortedWords` from
+  allocation/words.js): "ACME ($90,000) has no kind yet (stocks, bonds and so on), so it is left out of these figures." with an
+  outlined "Pick a kind for ACME ›" to Holdings' form (`?edit=<id>`). Read only from holdings/compute.js.
+- More on this, once there is a mix (`d.actual !== null`): "What is my mix today?" (Allocation), "What would I buy or sell?"
+  (Rebalance). The hero, the mark and "A typical path" are unchanged; no compute is changed.

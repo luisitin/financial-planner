@@ -4,8 +4,10 @@
 // "Which path to measure against" and "How this is worked out".
 import { compute, RULES } from "./compute.js";
 import { lineChart } from "../../retirement/charts.js";
-import { parts, choice } from "../../../core/ui/more.js";
+import { parts, choice, links } from "../../../core/ui/more.js";
 import { firstAct } from "../holdings/first.js";
+import { compute as holdingsOf } from "../holdings/compute.js";
+import { unsortedWords, unsortedLink } from "../allocation/words.js";
 import { QUESTIONS, KEYS, riskRange, answersOf, answersLine, sameAnswers, compareShare, rangeText, rangeShort, progressSentence, capSentence, compareSentence, planAlsoSentence, heroWords, youWords, youColor, NOT_ADVICE } from "./risk.js";
 
 /** The green line after a save, in the part that was saved (R17): { part, text, undo?, undone? }. */
@@ -37,6 +39,16 @@ export function render(root, ctx) {
     // (c3 fix P14: the button is chosen by what is missing, as on Allocation)
     d.actual === null ? ui.row(h("a", { class: "btn", href: firstAct(plan).href }, firstAct(plan).label)) : null,
   ));
+  // holdings with no kind are left out of the share above: named in one sentence, with a way to pick a kind, right under
+  // the hero (p6-unknown-class-hidden; the same sentence as Allocation and Rebalance)
+  if (d.actual !== null) {
+    const hs = holdingsOf(plan, { today }), noKind = hs.items.filter((x) => x.cls === "unknown");
+    const value = hs.byClass.find((c) => c.cls === "unknown")?.value ?? 0;
+    if (value > 0 && noKind.length) {
+      const go = unsortedLink(noKind);
+      root.append(ui.notice("info", [h("span", {}, `${unsortedWords(noKind, value, (n) => fmt.money(n, plan.meta.currency))} `), ui.row(h("a", { class: "btn secondary", href: go.href, dataset: { unsorted: "" } }, go.text))]));
+    }
+  }
   // the People note: one short sentence and a 44 px verb button to People (p6-glide-link-target); the holdings note is the button above
   for (const n of d.notes) {
     if (/^Add your holdings/.test(n)) continue;
@@ -171,4 +183,9 @@ export function render(root, ctx) {
     { id: "path", kind: "own", title: "Which path to measure against", says: RULE_STATUS[d.rule], open: just?.part === "path" ? true : undefined, body: pathBody },
     { id: "how", kind: "how", says: "3 paths", body: howBody },
   )));
+  // More on this (S17): only once there is a mix to measure
+  if (d.actual !== null) root.append(links(ctx, [
+    { href: "#/investments/allocation", ask: "What is my mix today?", says: "Allocation" },
+    { href: "#/investments/rebalance", ask: "What would I buy or sell?", says: "Rebalance" },
+  ]));
 }

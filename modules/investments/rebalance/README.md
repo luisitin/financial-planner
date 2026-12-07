@@ -139,3 +139,20 @@ Fixes after the critics (uf-f3 fix P2, P10): when the new money alone puts the m
 name for the list). compute's notes come before the trades they qualify, in the page's words (`plainNote`: "kind of
 investment", never "asset class"), and a cash row reads "Keep as cash" ("from what the sales free up"), not "Buy Cash ·
 pick a fund of this kind".
+
+## One story with Allocation, and the holding with no kind (usability batch uw, 2026-12-07; p6-rebalance-contradict, p6-unknown-class-hidden, j49, j89)
+- **Why a close-enough kind is traded.** The drift rule only decides that a rebalance is due; the trades are a full rebalance
+  to the target (every row with `move` < -1 sold, > 1 bought), because the sells pay for the buys. A trade whose kind is not
+  marked (its row in `d.rows` has `flagged: false`) now says why, after the account and kind: " · close enough on its own; sold
+  so the buys can be paid for" (sell) or " · close enough on its own; topped up with the rest" (buy). "How this is worked out"
+  opens with "It works from your funds and the mix you aim for." and ends with Allocation's sentence (`FULL_REBALANCE` from
+  allocation/words.js): "When any kind is marked, Rebalance brings every kind back to what you aim for, so it also trims or
+  tops up a kind that is close enough." Allocation's row for the same kind says "close enough, but the rebalance sells about
+  $40,100", the same figure.
+- **A holding with no kind**: compute's "$... of holdings have no asset class yet" note is drawn as Allocation's sentence
+  (`unsortedWords`), naming the holdings, with "Pick a kind for ACME ›" to Holdings' form; one notice for the one note, so the
+  trades card keeps its place. The list is read from holdings/compute.js (read only); the total is its byClass row "unknown".
+- **No holdings**: the hero is "The trades that bring your mix back to its target: sell where it costs no tax, buy with the cash
+  that frees up." and the first step (S19: about 25 words, it was 44 to 47).
+- **More on this** (ready, not waiting): "Is my target mix right?" (Allocation), "Can I sell with less tax?" (Tax lots and
+  harvesting), last on the page. No compute is changed.

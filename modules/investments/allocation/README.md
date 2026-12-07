@@ -147,3 +147,23 @@ rows' rounded percents 58 + 25 + 8 would add to 91 and are never summed on scree
 the trades and their total stay on Rebalance (no new number here). The drift rule (formerly "the 5/25 rule" on the
 first card) is in "How this is worked out · over 5 points" (`ruleWords`, `ruleStatus`), with the band saved on the plan.
 `compute.js` is unchanged; the stored `reason` field is kept for other readers and no longer shown.
+
+## One story with Rebalance, and the holding with no kind (usability batch uw, 2026-12-07; p6-rebalance-contradict, p6-unknown-class-hidden, j89)
+- **Why a close-enough kind is still traded.** A row is marked by the drift rule (more than 5 points, or more than a quarter of
+  its aim, from what you aim for). Once any row is marked, Rebalance does a *full* rebalance: every kind back to its aim, the
+  standard way, because the sells pay for the buys (on the investments fixture the sells 73,250 + 40,100 + 66,500 = 179,850
+  equal the buys; trading only the marked kinds would leave 40,100 of the buys unpaid). So while a rebalance is due, a row that
+  is not marked but has dollars to move says so: `rowSub(r, cur, { due: true })` -> "Aiming for 20% · close enough, but the
+  rebalance sells about $40,100 · $216,000 held" (`move` from compute; the pill stays "on track"). Without `{ due }` the words
+  are as before. "How this is worked out" uses `ruleWordsFull(band)`: `ruleWords` with its last sentence ("The Rebalance page
+  uses the same rule.", half true) replaced by `FULL_REBALANCE`: "When any kind is marked, Rebalance brings every kind back to
+  what you aim for, so it also trims or tops up a kind that is close enough." `ruleWords` itself is unchanged (pinned).
+- **A holding with no kind** (compute's class "unknown") is left out of every share. Compute's note "$90,000 of holdings have no
+  asset class yet ..." is drawn as one sentence that names them, `unsortedWords(list, total, money)`, the same on this page,
+  Rebalance and Stocks by age: "ACME ($90,000) has no kind yet (stocks, bonds and so on), so it is left out of these figures."
+  (several: "3 holdings ($100,000) have no kind yet (stocks, bonds and so on), so they are left out of these figures: ACME, ZYX
+  and QRS."), in the quiet info box, with an outlined 44 px "Pick a kind for ACME ›" to `#/investments/holdings?edit=<id>`
+  (`unsortedLink`), as Asset location says it. The list is compute's `holdings.items` with cls "unknown"; the total is
+  `unknownValue`. Compute's note is unchanged (module.test reads it).
+- **More on this** (drift and ok; with no target of your own, the Risk row alone, as there is nothing to trade back to): "What should I buy or sell to get back?" (Rebalance), "How much could it drop in a bad
+  year?" (Risk). No compute is changed by any of this.

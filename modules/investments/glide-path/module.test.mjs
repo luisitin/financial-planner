@@ -308,3 +308,16 @@ test("invariance: with whatIfs.riskCheck saved, every page's compute gives byte-
   const readers = [...walk(path.join(ROOT, "modules")), ...walk(path.join(ROOT, "core"))].filter((f) => !f.includes(`${path.sep}glide-path${path.sep}`) && /riskCheck\b/.test(fs.readFileSync(f, "utf8")));
   assert.deepEqual(readers, []);
 });
+
+// uw-w1 (p6-unknown-class-hidden, j89): the holding left out of the share is named under the hero; More on this once there is a mix
+test("the page's words: ACME named under the hero, More on this, parts open without a write", async () => {
+  const { renderPage, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const view = new URL("./view.js", import.meta.url).href, route = { group: "investments", id: "glide-path", rest: [] };
+  const G = await renderPage(view, investmentsPlan(), "2026-11-30", { route });
+  assert.equal(textOf(G.root.children[1]), "ACME ($90,000) has no kind yet (stocks, bonds and so on), so it is left out of these figures. Pick a kind for ACME ›");
+  assert.match(G.text(), /More on this What is my mix today\? Allocation › What would I buy or sell\? Rebalance ›$/);
+  for (const d of G.root.all().filter((e) => e.tagName === "DETAILS")) { d.open = true; d.dispatch("toggle"); }
+  assert.equal(G.saved.length, 0);
+  const E = await renderPage(view, emptyPlan(), "2026-11-30", { route });
+  assert.doesNotMatch(E.text(), /has no kind yet|More on this/);
+});

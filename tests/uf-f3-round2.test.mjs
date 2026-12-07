@@ -124,7 +124,7 @@ test("Rebalance: the invented investor household, as the reviewer saw it; new mo
   const P = await live("investments/rebalance", investmentsPlan());
   assert.equal(lede(P.root), "4 kinds of investment are off target. Moving $179,850 fixes it, all in accounts where a sale costs no tax.");
   // (uf-f3 fix P10: what is left out is said before the trades, in plain words; cash is kept, not bought)
-  assert.match(textOf(P.root.children[1]), /^\$90,000 of holdings have no kind of investment picked yet and are left out; pick one for each on Holdings\./);
+  assert.match(textOf(P.root.children[1]), /^ACME \(\$90,000\) has no kind yet \(stocks, bonds and so on\), so it is left out of these figures\./);   // uw-w1 (p6-unknown-class-hidden): the holding named
   assert.match(textOf(P.root.children[2]), /^The trades Sell FXAIX \$73,250 Sam's 401\(k\) · US stocks · no tax inside this account/);
   assert.match(textOf(P.root.children[2]), /Buy Bonds \$106,600 Lee's IRA · pick a fund of this kind/);
   assert.match(textOf(P.root.children[2]), /Keep as cash \$[\d,]+ Sam's 401\(k\) · from what the sales free up/);

@@ -5,7 +5,7 @@
 import { firstStep } from "../holdings/first.js";
 import { compute, TARGET_CLASSES, REGIONS, SECTORS, checkSplit } from "./compute.js";
 import { ASSET_CLASSES } from "../holdings/compute.js";
-import { parts } from "../../../core/ui/more.js";
+import { parts, links } from "../../../core/ui/more.js";
 import * as W from "./words.js";
 
 let pending = null;   // the green line after a save: a string or { text, stocks?, part? } (the target), or { part: "splits", saved, symbol, undo, back }
@@ -73,7 +73,10 @@ export function render(root, ctx) {
     d.flaggedCount ? ui.h("a", { href: "#/investments/rebalance", style: { display: "inline-flex", alignItems: "center", minHeight: "44px" } }, "See the trades on Rebalance ›") : null,
   ));
   if (d.verdict === "drift" || d.verdict === "ok") root.append(out);
-  for (const n of d.notes) root.append(ui.notice("info", n));
+  // compute's "$... of holdings have no asset class yet" note is said as the one sentence that names them, with a way to
+  // pick a kind (p6-unknown-class-hidden); every other note as compute says it
+  const unsorted = (d.holdings?.items ?? []).filter((x) => x.cls === "unknown");
+  for (const n of d.notes) root.append(/^\$[\d,]+ of holdings have no asset class yet/.test(n) && unsorted.length ? unsortedNotice(ui, unsorted, d.unknownValue, money) : ui.notice("info", n));
   const bar = (mixRows, key) => ui.h("div", { class: "alloc-bar", style: { display: "flex", height: "28px", borderRadius: "8px", overflow: "hidden", background: "var(--line)" } }, mixRows.filter((r) => r[key] > 0.001).map((r) => ui.h("span", { title: `${r.label} ${pts(r[key])}`, style: { width: `${r[key] * 100}%`, background: COLORS[r.cls] ?? "var(--muted)", display: "inline-block" } })));
   root.append(ui.card(own ? "Actual and target" : "What you hold",
     own ? ui.h("div", { class: "muted small", style: { marginBottom: "4px" } }, "What you hold") : null, bar(d.rows, "actual"),
@@ -84,7 +87,7 @@ export function render(root, ctx) {
       const judged = own, pill = judged ? W.rowPill(r) : null;
       return ui.h("li", { dataset: { cls: r.cls } },
         ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, r.icon ? `${r.icon} ` : "", r.label, pill ? ui.h("span", { class: `pill ${pill.tone}` }, pill.text) : null), ui.h("span", { class: "rec-value" }, judged ? W.rowNow(r) : pts(r.actual))),
-        ui.h("div", { class: "rec-sub" }, judged ? W.rowSub(r, cur) : `${money(r.value)} held`));
+        ui.h("div", { class: "rec-sub" }, judged ? W.rowSub(r, cur, { due: d.flaggedCount > 0 }) : `${money(r.value)} held`));
     })),
   ));
   root.append(ui.h("div", {}, parts(ctx,
@@ -96,7 +99,23 @@ export function render(root, ctx) {
     splitsPart(ctx, d, said, again),
     targetPart(ctx, d, said),
     own && { id: "how", kind: "how", says: W.ruleStatus(d.band),
-      body: [ui.h("p", { class: "small" }, W.ruleWords(d.band)), ui.h("p", { class: "small" }, "Balanced and target-date funds count by the parts they hold. Funds with no kind picked yet are left out until you pick one on Holdings.")] })));
+      body: [ui.h("p", { class: "small" }, W.ruleWordsFull(d.band)), ui.h("p", { class: "small" }, "Balanced and target-date funds count by the parts they hold. Funds with no kind picked yet are left out until you pick one on Holdings.")] })));
+  // More on this (S17): where the answer leads next; with no target of your own there is nothing to trade back to, so no
+  // Rebalance row (tests/um-m3-allocation-glide.test.mjs: no Rebalance link while a mix is to be picked)
+  if (d.verdict === "drift" || d.verdict === "ok") root.append(links(ctx, WAY_ON));
+  else if (d.verdict === "pick") root.append(links(ctx, WAY_ON.filter((r) => r.says !== "Rebalance")));
+}
+
+/** More on this: the trades, then how far the mix could fall. */
+const WAY_ON = [
+  { href: "#/investments/rebalance", ask: "What should I buy or sell to get back?", says: "Rebalance" },
+  { href: "#/investments/risk", ask: "How much could it drop in a bad year?", says: "Risk" },
+];
+
+/** The holdings with no kind: one quiet sentence naming them (W.unsortedWords) and a 44 px way to pick a kind for the first. */
+export function unsortedNotice(ui, list, total, money) {
+  const go = W.unsortedLink(list);
+  return ui.notice("info", [ui.h("span", {}, `${W.unsortedWords(list, total, money)} `), ui.row(ui.h("a", { class: "btn secondary", href: go.href, dataset: { unsorted: "" } }, go.text))]);
 }
 
 /** "Regions and sectors": the stocks by region and by kind of business, and each fund's own split, copied from its own page. */

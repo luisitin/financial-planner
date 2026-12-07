@@ -82,6 +82,32 @@ import { REGIONS, SECTORS, checkSplit, splitOf, regionMix, stockPart } from "./c
 import * as W from "./words.js";
 import { migrate } from "../../../core/schema/migrate.js";
 const T2 = "2026-11-13";
+
+// uw-w1 (p6-rebalance-contradict, p6-unknown-class-hidden): additions to words.js, each pinned
+test("rowSub with { due }: a close-enough row says what the rebalance does to it; without it, today's words", () => {
+  const r = { cls: "intl_stocks", target: 0.2, actual: 0.246, value: 216000, move: -40100, flagged: false };
+  assert.equal(W.rowSub(r, "USD"), "Aiming for 20% · close enough · $216,000 held");
+  assert.equal(W.rowSub(r, "USD", { due: false }), "Aiming for 20% · close enough · $216,000 held");
+  assert.equal(W.rowSub(r, "USD", { due: true }), "Aiming for 20% · close enough, but the rebalance sells about $40,100 · $216,000 held");
+  assert.equal(W.rowSub({ ...r, move: 12000 }, "USD", { due: true }), "Aiming for 20% · close enough, but the rebalance buys about $12,000 · $216,000 held");
+  assert.equal(W.rowSub({ ...r, move: 0.4 }, "USD", { due: true }), "Aiming for 20% · right on it · $216,000 held");
+  assert.equal(W.rowSub({ ...r, flagged: true }, "USD", { due: true }), "Aiming for 20% · sell about $40,100 · $216,000 held");
+  assert.deepEqual(W.rowPill(r), { text: "on track", tone: "ok" });
+});
+test("ruleWordsFull: ruleWords with the full rebalance said truly", () => {
+  assert.equal(W.ruleWordsFull(0.05), "A kind is marked too much or too little when it is more than 5 points away from what you aim for, or more than a quarter of its own aim away (aiming for 4%, under 3% or over 5%). When any kind is marked, Rebalance brings every kind back to what you aim for, so it also trims or tops up a kind that is close enough.");
+  assert.match(W.ruleWords(0.05), / The Rebalance page uses the same rule\.$/);
+});
+test("unsortedWords and unsortedLink: one holding, several, none", () => {
+  const m = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
+  const one = [{ id: "h8", symbol: "ACME", value: 90000 }];
+  assert.equal(W.unsortedWords(one, 90000, m), "ACME ($90,000) has no kind yet (stocks, bonds and so on), so it is left out of these figures.");
+  const three = [...one, { id: "h9", symbol: "ZYX", value: 5000 }, { id: "h10", symbol: "QRS", value: 5000 }];
+  assert.equal(W.unsortedWords(three, 100000, m), "3 holdings ($100,000) have no kind yet (stocks, bonds and so on), so they are left out of these figures: ACME, ZYX and QRS.");
+  assert.equal(W.unsortedWords([], 0, m), "");
+  assert.deepEqual(W.unsortedLink(three), { href: "#/investments/holdings?edit=h8", text: "Pick a kind for ACME ›" });
+  assert.equal(W.unsortedLink([]), null);
+});
 const near = (a, b, tol = 1e-9, msg = "") => assert.ok(Math.abs(a - b) <= tol, `${msg} ${a} vs ${b}`);
 const rowOf = (d, cls) => d.rows.find((r) => r.cls === cls);
 
