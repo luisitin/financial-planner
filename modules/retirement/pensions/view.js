@@ -4,6 +4,7 @@
 import { compute, savedLine, twiceLine } from "./compute.js";
 // "you" and "your" for the first adult Get started left unnamed ("Me"), with the verb to match (round 7)
 import { nameIn, NameIn, nameOf, verbFor } from "../../../core/words.js";
+import { links } from "../../../core/ui/more.js";
 
 // the confirmation shown on the next render: a removal's (ui.removeWithUndo), { kind: "add" | "save", id, undo, back } drawn in
 // that pension's card (review p8-add-feedback-position), or { kind: "back", words } after an Undo
@@ -47,14 +48,17 @@ export function render(page, ctx) {
       ui.row(ui.h("a", { class: "btn", href: "#/household/people" }, "Add the people in your home \u203a"))));
     return;
   }
+  const oneOffer = d.fromIncome.length > 0 && d.offers.length === 1;
   if (!d.items.length) root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, "Pensions"),
     // one line (c3 fix P9: 85 words pushed "Add pension" off the first screen; the lump sum and survivor choices are in the fold
     // named for them)
-    ui.h("p", { class: "lede" }, "Type the monthly amount from the pension's yearly statement; the plan counts it from the age it starts."),
+    // one pension from the Income page and one "Fill in": the lede says it, one tap at a time (usability review 2026-11-26,
+    // p8-pensions-income-note: it explained two taps in 46 words); "Added as filled in ..." waits under Add pension
+    oneOffer ? ui.h("p", { class: "lede" }, incomeLede(d, money)) : ui.h("p", { class: "lede" }, "Type the monthly amount from the pension's yearly statement; the plan counts it from the age it starts."),
     // one tap fills the form with the Income page's figures, so the pension added here is the same one, counted once (review
     // p8-pension-double-count); nothing is written until "Add pension"
-    d.fromIncome.length ? ui.h("p", { class: "muted small" }, `Already counted from the Income page: ${d.fromIncome.map((x) => `${x.name} (${money(x.monthly)} a month)`).join(", ")}. ${!d.offers.length ? "Add it here too to see the choices." : d.offers.length === 1 ? `To see its choices, tap Fill in ${d.offers[0].name}, then Add pension: it is still counted once.` : "To see a pension's choices, tap Fill in with its name, then Add pension: it is still counted once."}`) : null,
+    d.fromIncome.length && !oneOffer ? ui.h("p", { class: "muted small" }, `Already counted from the Income page: ${d.fromIncome.map((x) => `${x.name} (${money(x.monthly)} a month)`).join(", ")}. ${!d.offers.length ? "Add it here too to see the choices." : "To see a pension's choices, tap Fill in with its name, then Add pension: it is still counted once."}`) : null,
     d.offers.length ? ui.row(...d.offers.map((o) => ui.button(`Fill in ${o.name}`, () => { prefill = o; editing = null; drawForm(true); ui.reveal?.(formHost, { block: "start" }); }, { class: "secondary" }))) : null));
   else root.append(ui.card(null, ui.row(ui.stat("Pensions a month", money(d.totalMonthly), `${d.items.length} pension${d.items.length === 1 ? "" : "s"}, in the plan`), ui.stat("Worth over a lifetime", money(d.items.reduce((s, x) => s + x.lifetime, 0)), "expected, in today's dollars")),
     // a person's pension here and one from the Income page, both counted: said next to the total (review p8-pension-double-count)
@@ -66,7 +70,7 @@ export function render(page, ctx) {
     card.append(ui.h("p", { class: "pn-d" }, `${NameIn(x.personName)}: ${money(x.monthly)} a month from ${x.startAge} (${x.startYear})${x.endAge ? ` to ${x.endAge}` : " for life"}, ${x.cola ? "rising with prices each year" : "the same dollars every year"}.`));
     const list = ui.h("ul", { class: "pn-list" });
     list.append(ui.h("li", {}, ui.h("div", { class: "pn-t" }, "Against inflation"), ui.h("div", { class: "pn-d" }, x.cola ? "It rises with prices, so it keeps what it buys." : `With no cost-of-living raises, by ${nameOf(x.personName)} 85th birthday ${money(x.monthly)} buys what about ${money(x.atEightyFive)} buys today, at ${pct(d.inflation)} inflation.`)));
-    list.append(ui.h("li", {}, ui.h("div", { class: "pn-t" }, `Worth about ${money(x.lifetime)}`), ui.h("div", { class: "pn-d" }, `The payments over the years ${nameIn(x.personName)} ${verbFor(x.personName, "is", "are")} likely to live, in today's dollars, discounted at what safe bonds earn above inflation (${pct(d.realRate)}). It is what the same income would cost to buy.`)));
+    list.append(ui.h("li", {}, ui.h("div", { class: "pn-t" }, `Worth about ${money(x.lifetime)}`), ui.h("div", { class: "pn-d" }, `The payments over the years ${nameIn(x.personName)} ${verbFor(x.personName, "is", "are")} likely to live, in today's dollars: what a lump sum would need to be to pay the same.`)));
     if (x.lump) {
       const l = x.lump;
       const verdict = l.verdict === "monthly" ? ["ok", "The monthly payments look better."] : l.verdict === "lump" ? ["warn", "The lump sum looks better."] : ["", "About even."];
@@ -123,9 +127,21 @@ export function render(page, ctx) {
       // at once, with an Undo (no browser pop-up: ue-e1)
       const id = editing.id, name = editing.name; editing = null;
       pending = ui.removeWithUndo(store, (p) => { p.retirement.pensions = (p.retirement.pensions ?? []).filter((y) => y.id !== id); }, name);
-    }, { class: "danger" })) : null].filter(Boolean));
+    }, { class: "danger" })) : null,
+    // while the Income page's figures are in the form: the one thing left to know before Add pension (p8-pensions-income-note)
+    !editing && prefill ? ui.h("p", { class: "muted small", style: { marginTop: "8px" } }, "Added as filled in, it is still counted once.") : null].filter(Boolean));
   };
   drawForm();
   root.append(ui.card(null, out, formHost));
-  root.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/retirement/projection" }, "Will the money last?"), ui.h("a", { class: "btn secondary", href: "#/retirement/longevity" }, "How long to plan for"))));
+  // "More on this" as questions with each page's name (j85 item 4)
+  root.append(links(ctx, [
+    { href: "#/retirement/projection", ask: "Will the money last?" },
+    { href: "#/retirement/longevity", ask: people.length === 1 ? "How long might I live?" : "How long might we live?", says: "How long to plan for" },
+  ]));
+}
+
+/** The lede while one pension from the Income page can be filled in here: "Sam's pension ($1,500 a month) is already counted
+ * from Income. To see its choices, tap Fill in Sam's pension." */
+export function incomeLede(d, money) {
+  return `${d.fromIncome.map((x) => `${x.name} (${money(x.monthly)} a month)`).join(", ")} is already counted from Income. To see its choices, tap Fill in ${d.offers[0].name}.`;
 }

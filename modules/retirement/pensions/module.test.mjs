@@ -68,3 +68,31 @@ test("Income's pension against one here, by the projection's own rule (ul-l1): o
   assert.deepEqual(d2.items[0].standsFor, []);
   assert.deepEqual(d2.twice.map((t) => [t.personId, t.count, t.yearly]), [["p-ana", 2, 520 * 12 + 500 * 12]]);
 });
+
+// ---- S11 (uv-v5, j85 item 4: "More on this" through links()): a save changes only what was saved -----------------------------
+test("S11: an add redraws the page with its pension; 'More on this' and every fold are as they were; drawing writes nothing", async () => {
+  const { FakeElement, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const ui = await import("../../../core/ui/dom.js"); const fmt = await import("../../../core/format.js");
+  const { render } = await import("./view.js");
+  const { migrate } = await import("../../../core/schema/migrate.js");
+  FakeElement.prototype.reset ??= function () {};
+  FakeElement.prototype.getBoundingClientRect ??= function () { return { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 }; };
+  const st = { plan: migrate(familyPlan(TODAY)), writes: 0 };
+  const store = { get: () => st.plan, update: (fn) => { const c = structuredClone(st.plan); fn(c); st.plan = c; st.writes++; }, backend: () => "local", sandbox: () => true };
+  const draw = () => { const root = new FakeElement("main"); render(root, { ui, fmt: { ...fmt, today: () => TODAY }, plan: st.plan, store, route: { group: "retirement", id: "pensions", rest: [], query: {} } }); return root; };
+  const more = (root) => textOf(root.all().find((e) => e.dataset?.links !== undefined));
+  const folds = (root) => root.all().filter((e) => e.tagName === "DETAILS").map((e) => e.hasAttribute("open"));
+  let root = draw();
+  assert.equal(st.writes, 0);
+  const rows = more(root), shut = folds(root);
+  assert.match(rows, /Will the money last\?.*How long might we live\?.*How long to plan for/);
+  const box = (name) => root.all().find((e) => (e.tagName === "INPUT" || e.tagName === "SELECT") && e.getAttribute("name") === name);
+  box("name").value = "County plan"; box("monthly").value = "900";
+  root.all().find((e) => e.tagName === "FORM").dispatch("submit");
+  assert.equal(st.writes, 1);
+  root = draw();
+  assert.ok(root.all().some((e) => e.tagName === "H2" && textOf(e) === "County plan"), "the saved pension is drawn");
+  assert.equal(more(root), rows, "'More on this' as it was");
+  assert.ok(folds(root).every((o) => o === false) && shut.every((o) => o === false), "nothing opened by the save");
+  assert.equal(st.writes, 1, "drawing writes nothing");
+});

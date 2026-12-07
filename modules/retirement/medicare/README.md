@@ -120,3 +120,30 @@ Chosen (`assumptions.healthGrowth` = h, read through `healthGrowthOf`):
   `healthGrowth` only when chosen.
 - Not grown: the Part B deductible (shown, never counted) and what is listed under "Not counted".
 Source and read date for the rate: `modules/system/assumptions/README.md`. Tests: `module.test.mjs` "#10 ...".
+
+## The answer first: the cost a month (usability batch uv, track v5, 2026-11-26)
+Findings p8-medicare-first and p8-gate-two-voices, kit j51 item 1, j64 item 7, j85 item 3. The hero used to open with a 46-word
+lesson on Parts A, B, D and IRMAA under "Medicare at 65" for every household; the person's own cost came after, in a second card.
+- **Helper:** `eachMonthly(d)` in compute.js = `d.partB + d.partD + (d.supplement || 0)`: what one person on Medicare pays a month
+  today (the supplement is the household's own figure, else the 2025 national Medigap Plan G average, 0 when they typed none).
+  `compute()`'s output is unchanged.
+- **First card, people on file, the page answers** (family, renter, retired couple): h1 "Medicare from 65 costs each of you
+  about $436 a month" ("you" for one adult; the figure is `eachMonthly`); the lede, one sentence (view.js `lede`): "Part B $203,
+  a drug plan about $39 and a supplement about $194 (our guess), in 2026; your income adds no surcharge." (or "a higher income
+  adds a surcharge in N years"; "(our guess)" only while the supplement is the national average). Then the sign-up list and the
+  late-penalty line, in sight as before (R9), and one filled button (`nextStep`): "Lower the income surcharge ›" to Roth
+  conversions while a year has a surcharge; else "Health costs before 65 ›" to Healthcare before 65 while someone is under 65
+  or has no birth date; else "Will the money last? ›". "What it costs" keeps its two tiles; its muted line starts at the
+  deductible ("On top of the premiums: the Part B deductible ...").
+- **People on file, not ready** (no accounts or spending yet): the same headline and lede ending "a higher income costs more",
+  then the shared block of ../needs.js (`needsFirst`) under the purpose line "What Medicare costs you each year, and the years a
+  higher income adds a surcharge." (it was a 35-word sentence), and "How this is worked out" with the lesson.
+- **Nobody with a birth date:** h1 "Medicare at 65", "Medicare starts at 65. Part B costs $203 a month in 2026 and a drug plan
+  about $39; a higher income costs more." and the filled "Add your birth dates ›" to People.
+- **Where the lesson went:** word for word ("Medicare starts at 65 for nearly everyone. Hospital insurance (Part A) is free ...
+  the income surcharge, called IRMAA.") to the first lines of "How this is worked out" (part `lines`), so the income surcharge
+  (IRMAA) is spelled out where its lines are met.
+- **More on this** is `links()`: "Would a Roth move lower the surcharge?" / Roth conversions, "And before 65?" / Healthcare
+  before 65, "Will the money last?", leaving out the hero button's address. Other pages still call this page "Medicare at 65"
+  (the guide, Assumptions, Healthcare's link): a name for the page, kept.
+- Tests: tests/uv-v5-medicare-pensions.test.mjs.

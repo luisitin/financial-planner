@@ -160,3 +160,10 @@ export function compute(plan, params = {}) {
     ...(h > 0 ? { healthGrowth: h } : {}),
   };
 }
+
+/**
+ * eachMonthly(d) -> what one person on Medicare pays a month today: Part B plus the drug plan plus the supplement (the
+ * household's own figure, else the national Medigap Plan G average; 0 when they typed none), from compute()'s own fields
+ * (usability review 2026-11-26, p8-medicare-first: the page's headline figure; it was added up in the view).
+ */
+export const eachMonthly = (d) => d.partB + d.partD + (d.supplement || 0);

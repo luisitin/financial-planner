@@ -111,7 +111,8 @@ const box = (root, name) => root.all().find((e) => (e.tagName === "INPUT" || e.t
 test("page: 'Fill in Sam's pension' fills the four boxes and writes nothing; Add pension then counts it once, said under its title, with Undo", async () => {
   const L = live(couple());
   let root = await L.draw();
-  assert.match(textOf(root), /Already counted from the Income page: Sam's pension \(\$1,500 a month\)\. To see its choices, tap Fill in Sam's pension, then Add pension: it is still counted once\./);
+  // p8-pensions-income-note (uv-v5): one tap in the lede; "still counted once" waits under Add pension after the fill
+  assert.match(textOf(root), /Sam's pension \(\$1,500 a month\) is already counted from Income\. To see its choices, tap Fill in Sam's pension\./);
   const fill = btn(root, "Fill in Sam's pension");
   assert.ok(fill && fill.classList.contains("secondary"), "one outlined button");
   assert.ok(btn(root, "Add pension"), "the guide's 'tap Add pension' still names a button");

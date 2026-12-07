@@ -2,10 +2,12 @@
 // retirement, the income surcharge (IRMAA) year by year from the plan's own income, the tiers with yours
 // marked, and the drug-plan and supplement premiums to plan for.
 import { tiersFor, YEAR, PART_D_BASE, PART_D_BASE_NEXT, MEDIGAP_G } from "./data/medicare.js";
-import { compute } from "./compute.js";
+import { compute, eachMonthly } from "./compute.js";
 // "you" and "your" for the first adult Get started left unnamed ("Me"), with the verb to match (round 7)
-import { isYou, nameIn, NameIn, nameOf, verbFor, needsWords } from "../../../core/words.js";
-import { parts, rest } from "../../../core/ui/more.js";
+import { isYou, nameIn, NameIn, nameOf, verbFor } from "../../../core/words.js";
+import { parts, rest, links } from "../../../core/ui/more.js";
+// the one block a retirement page that cannot answer yet shows (2026-11-26, "Retirement pages that cannot answer yet")
+import { needsFirst } from "../needs.js";
 // said only when the household chose it on Assumptions (gap design #10)
 import { healthGrowthWords } from "../../system/assumptions/compute.js";
 
@@ -34,21 +36,41 @@ export function render(page, ctx) {
   page.append(root);
   if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
 
+  // the lesson on Parts A, B, D and the surcharge, word for word as the hero said it until the usability review 2026-11-26
+  // (p8-medicare-first): now the first lines of "How this is worked out", so the income surcharge (IRMAA) is spelled out where
+  // it is met; the hero answers with the person's own cost a month
+  const lesson = () => ui.h("p", {}, `Medicare starts at 65 for nearly everyone. Hospital insurance (Part A) is free for most people; medical insurance (Part B) costs ${cents(d.partB)} a month in ${d.year}, and a drug plan (Part D) about ${cents(d.partD)}. With a higher income both cost more: the income surcharge, called IRMAA.`);
+  // nobody with a birth date: the page's name, one sentence and the one way on
+  if (!d.people.length) {
+    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Medicare at 65"),
+      ui.h("p", { class: "lede" }, ledeEmpty(d, cents)),
+      ui.row(ui.h("a", { class: "btn", href: "#/household/people" }, "Add your birth dates \u203a"))));
+    return;
+  }
+  // the hero's one filled button, the next step (j64): the surcharge's way down, the years before 65, or the plan's verdict
+  const next = !d.ready ? null : nextStep(d);
   root.append(ui.h("section", { class: "card accent hero" },
-    ui.h("h1", {}, "Medicare at 65"),
-    ui.h("p", { class: "lede" }, `Medicare starts at 65 for nearly everyone. Hospital insurance (Part A) is free for most people; medical insurance (Part B) costs ${cents(d.partB)} a month in ${d.year}, and a drug plan (Part D) about ${cents(d.partD)}. With a higher income both cost more: the income surcharge, called IRMAA.`),
+    ui.h("h1", {}, headline(d, cents)),
+    ui.h("p", { class: "lede" }, lede(d, cents)),
     // past 65 the sign-up is done: a fact, not a window that closed years ago (round 4, 2026-11-02); the window, the
     // employer-cover note and the late penalty are for those who have not reached 65
-    d.people.length ? ui.h("ul", {}, d.people.map((p) => ui.h("li", {}, p.age !== null && p.age >= 65
+    ui.h("ul", {}, d.people.map((p) => ui.h("li", {}, p.age !== null && p.age >= 65
       ? `${NameIn(p.name)}: old enough for Medicare since ${monthName(p.signup.month)}. This page works out what it costs each year.`
-      : `${NameIn(p.name)}: sign up between ${monthName(p.signup.from)} and ${monthName(p.signup.to)}, around the 65th birthday (${monthName(p.signup.month)}).`))) : ui.h("p", { class: "muted small" }, "Add birth dates on People to see when each of you signs up."),
-    d.people.some((p) => p.age === null || p.age < 65) ? ui.h("p", { class: "muted small" }, `Still working, with health insurance from a large employer? You can wait without a penalty. Otherwise signing up late adds ${Math.round(d.latePenalty * 100)}% to Part B for every full year missed, for life.`) : null));
-  if (!d.ready) { root.append(ui.card(null, ui.h("p", { class: "muted" }, needsWords("To work out the costs year by year, the plan needs", d.missing)))); return; }
+      : `${NameIn(p.name)}: sign up between ${monthName(p.signup.from)} and ${monthName(p.signup.to)}, around the 65th birthday (${monthName(p.signup.month)}).`))),
+    d.people.some((p) => p.age === null || p.age < 65) ? ui.h("p", { class: "muted small" }, `Still working, with health insurance from a large employer? You can wait without a penalty. Otherwise signing up late adds ${Math.round(d.latePenalty * 100)}% to Part B for every full year missed, for life.`) : null,
+    next ? ui.row(ui.h("a", { class: "btn", href: next.href }, next.label)) : null));
+  // not ready: the shared block (needs.js), and the lesson behind "How this is worked out"
+  if (!d.ready) {
+    root.append(ui.card(null, ...needsFirst(ui, d.missing, NEEDS_LEAD, () => [ui.h("p", {}, NEEDS_LEAD), ui.row(ui.h("a", { class: "btn", href: "#/retirement/projection" }, "Will the money last? \u203a"))])));
+    root.append(parts(ctx, { id: "lines", kind: "how", body: [lesson()] }));
+    return;
+  }
 
   root.append(ui.card("What it costs", ui.row(
     ui.stat("Over retirement", money(d.lifetime), "all premiums, today's dollars"),
     ui.stat("Income surcharge", d.surcharge > 0 ? money(d.surcharge) : "None", d.surcharge > 0 ? `in ${d.surchargeYears} year${d.surchargeYears === 1 ? "" : "s"}` : "on the plan's income"),
-  ), ui.h("p", { class: "muted small" }, `Each person pays about ${cents(d.partB + d.partD + (d.supplement || 0))} a month: Part B ${cents(d.partB)}, a drug plan ${cents(d.partD)}${d.supplement ? ` and a supplement ${cents(d.supplement)}` : ""}, plus the Part B deductible of ${money(d.deductible)} a year when you use it.${d.supplementDefault ? ` You have not entered a supplement, so the page uses the ${d.supplementYear} national average for Medigap Plan G; type yours below.` : d.supplement ? "" : " You entered $0 for a supplement, so none is counted."}`),
+  ), // the month's cost is the headline now (p8-medicare-first): the deductible and the supplement note stay here
+    ui.h("p", { class: "muted small" }, `On top of the premiums: the Part B deductible of ${money(d.deductible)} a year when you use it.${d.supplementDefault ? ` You have not entered a supplement, so the page uses the ${d.supplementYear} national average for Medigap Plan G; type yours below.` : d.supplement ? "" : " You entered $0 for a supplement, so none is counted."}`),
     // health costs set to rise faster than prices: why the total is more than the months above times the years (never shown with prices)
     d.healthGrowth ? ui.h("p", { class: "muted small" }, `${healthGrowthWords(d.healthGrowth)} `, ui.h("a", { href: "#/system/assumptions?show=health", style: "display:inline-block;padding:13px 6px;margin:-13px -6px" }, "Change it")) : null,
     // what is not counted, in one plain sentence (seventh pass)
@@ -94,7 +116,7 @@ export function render(page, ctx) {
     ui.h("ul", { class: "mc-list" }, t.map(([upTo, b, dAdd], i) => ui.h("li", { class: used.has(i) ? "on" : null }, ui.h("span", {}, i === 0 ? `Up to ${money(upTo)}` : upTo === Infinity ? `Over ${money(t[i - 1][0])}` : `${money(t[i - 1][0])} to ${money(upTo)}`, ui.h("span", { class: "mc-s" }, used.has(i) ? "your plan reaches this" : "")), ui.h("b", {}, `${cents(b)} + ${cents(dAdd)}`, ui.h("span", { class: "mc-s" }, "Part B + drug surcharge")))) ),
     ui.h("p", { class: "muted small" }, "The income Medicare uses is your total income on the tax return before deductions (line 11 of Form 1040, \"adjusted gross income\"), plus any tax-free interest. The lines rise with prices every year, except the top one ($500,000; $750,000 joint), which starts rising in 2028; the plan keeps them in today's dollars. A life-changing event (retiring, a spouse's death) lets you ask Social Security to use a more recent year: form SSA-44.")];
   if (!d.roomNow && !d.firstSurcharge) surcharge.append(rule);   // no answer line: the rule is the card's one sentence
-  const linesPart = { id: "lines", kind: "how", says: `${t.length} income lines`, body: d.roomNow || d.firstSurcharge ? lines : lines.slice(1) };
+  const linesPart = { id: "lines", kind: "how", says: `${t.length} income lines`, body: [lesson(), ...(d.roomNow || d.firstSurcharge ? lines : lines.slice(1))] };
   root.append(surcharge);
 
   // the years on Medicare, one line each: six, then "N more years" (docs/OPTIONAL.md R19; it used to show 12 and a count)
@@ -117,5 +139,33 @@ export function render(page, ctx) {
       store.update((p) => { p.retirement = p.retirement ?? {}; p.retirement.medicare = { ...(p.retirement.medicare ?? {}), partDPremium: v.partDPremium ?? null, supplementPremium: v.supplementPremium ?? null }; });
     }, { submitLabel: "Save" })] }, linesPart));
   premiumsOpen = false;
-  root.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/retirement/roth-conversions" }, "Roth conversions"), ui.h("a", { class: "btn secondary", href: "#/retirement/healthcare" }, "Before 65"))));
+  // "More on this" as questions with each page's name (j85 item 3), never the hero button's own address
+  root.append(links(ctx, MORE.filter((r) => r.href !== next?.href)));
+}
+
+const MORE = [
+  { href: "#/retirement/roth-conversions", ask: "Would a Roth move lower the surcharge?", says: "Roth conversions" },
+  { href: "#/retirement/healthcare", ask: "And before 65?", says: "Healthcare before 65" },
+  { href: "#/retirement/projection", ask: "Will the money last?" },
+];
+// the purpose line above the shared block while the plan cannot answer yet
+export const NEEDS_LEAD = "What Medicare costs you each year, and the years a higher income adds a surcharge.";
+
+/** The hero's headline with people on file: the cost a month for each person, from compute (eachMonthly). */
+export function headline(d, cents) {
+  return `Medicare from 65 costs ${d.people.length === 1 ? "you" : "each of you"} about ${cents(eachMonthly(d))} a month`;
+}
+/** The lede under it: the parts of that figure and the surcharge in one sentence (the supplement marked while it is our guess). */
+export function lede(d, cents) {
+  const sup = d.supplement ? ` and a supplement about ${cents(d.supplement)}${d.supplementDefault ? " (our guess)" : ""}` : "";
+  const tail = d.ready ? (d.surchargeYears > 0 ? `a higher income adds a surcharge in ${d.surchargeYears} ${d.surchargeYears === 1 ? "year" : "years"}` : "your income adds no surcharge") : "a higher income costs more";
+  return `Part B ${cents(d.partB)}, a drug plan about ${cents(d.partD)}${sup}, in ${d.year}; ${tail}.`;
+}
+/** The lede with nobody on file. */
+export const ledeEmpty = (d, cents) => `Medicare starts at 65. Part B costs ${cents(d.partB)} a month in ${d.year} and a drug plan about ${cents(d.partD)}; a higher income costs more.`;
+/** The hero's one filled button when the page answers: { href, label }. */
+export function nextStep(d) {
+  if (d.surchargeYears > 0) return { href: "#/retirement/roth-conversions", label: "Lower the income surcharge \u203a" };
+  if (d.people.some((p) => p.age === null || p.age < 65)) return { href: "#/retirement/healthcare", label: "Health costs before 65 \u203a" };
+  return { href: "#/retirement/projection", label: "Will the money last? \u203a" };
 }

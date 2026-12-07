@@ -72,3 +72,21 @@ people (adults with a birth date, the first adult first: `buildInputs(plan).peop
   ($1,800 a month) and Sam's pension from the Income page ($1,500 a month), $39,600 a year together. If they are one
   pension, tap Edit on County plan and give it the same name, Sam's pension." Different people, or none on the Income
   page: nothing extra. Tests: `tests/ul-l1-pensions.test.mjs`, and one in `module.test.mjs`.
+
+## The Income page's pension in one tap; the worth line in plain words (usability batch uv, track v5, 2026-11-26)
+Findings p8-pensions-income-note, p8-pension-add-ok, kit j59 item 3 and j85 item 4.
+- **First card, nothing saved here, one pension on the Income page** (the retired couple): h1 "Pensions" (kept, logged "Pensions:
+  people first"), the lede `incomeLede(d, money)`: "Sam's pension ($1,500 a month) is already counted from Income. To see its
+  choices, tap Fill in Sam's pension." (19 words; it was 46 words explaining two taps), then the outlined "Fill in Sam's pension".
+  Once the fill is in the form, a muted line directly under the form's "Add pension": "Added as filled in, it is still counted
+  once." (only while a prefill from Income is in the form, never while editing). Several pensions on Income, or none to offer,
+  keep the earlier lede and muted sentence. With nothing on Income the lede is "Type the monthly amount ...", as before; with
+  pensions saved the first card is the two tiles, as before.
+- **Worth line:** "The payments over the years Sam is likely to live, in today's dollars: what a lump sum would need to be to pay
+  the same." The rate is no longer said on screen ("discounted at what safe bonds earn above inflation" was jargon). It is
+  compute's `realRate` = (1 + `assumptions.returnBonds`, 4% by default) / (1 + `assumptions.inflation`, 3%) - 1, about 1.0%, and
+  `lifetime` = the sum over the years from the start of payment_t x survival_t / (1 + realRate)^t (Formulas above).
+- **More on this** is `links()` of core/ui/more.js: "Will the money last?" and "How long might we live?" ("How long might I
+  live?" for one adult) / "How long to plan for". Never this page.
+- Tests: tests/uv-v5-medicare-pensions.test.mjs; the S11 test in module.test.mjs (a save redraws the pension, "More on this" and
+  every fold as they were).

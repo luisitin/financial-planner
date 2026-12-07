@@ -102,7 +102,9 @@ test("l001: what a page still needs is one sentence with a count, the same on ev
 
 test("l004, l005, l013: Medicare, risk and limits read as sentences", async () => {
   const m = await text("retirement/medicare");
-  assert.match(m, /Each person pays about \$436 a month: Part B \$203, a drug plan \$39 and a supplement \$194, plus the Part B deductible of \$283 a year when you use it\. You have not entered a supplement, so the page uses the 2025 national average for Medigap Plan G; type yours below\./);
+  // p8-medicare-first (uv-v5): the cost a month is the headline now; the muted line keeps the deductible and the supplement note
+  assert.match(m, /Medicare from 65 costs each of you about \$436 a month/);
+  assert.match(m, /On top of the premiums: the Part B deductible of \$283 a year when you use it\. You have not entered a supplement, so the page uses the 2025 national average for Medigap Plan G; type yours below\./);
   const r = await text("investments/risk");
   assert.match(r, /on your \$177,000: since 1871, a mix like this has averaged 8\.1% a year, with a typical swing of 13% up or down\. It lost money in 23% of years; its worst year was 1931 \(-31%, or \$55,673 of yours\)\./);
   const lim = fs.readFileSync(path.join(ROOT, "modules/investments/limits/view.js"), "utf8");
