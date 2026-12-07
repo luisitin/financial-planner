@@ -1,12 +1,13 @@
-// modules/ai/glossary/view.js -- DOM only. Every money word the app uses, in plain words: a search box, topics to
-// browse, the words for this household, and the list, each word folded to one line until tapped (its meaning, an
+// modules/ai/glossary/view.js -- DOM only. Every money word the app uses, in plain words: a search box, the words for
+// this household (five, the rest behind "N more words"), the topics as one quiet row, and the list (ending with one "Back
+// to top"; then "More on this"), each word folded to one line until tapped (its meaning, an
 // example, the pages that use it and its source); behind the words met on the most pages, one more quiet row, "A
 // two-minute lesson". When nothing matches and the AI helper is on, it can be asked; its answer is labelled as not
 // checked. Typing filters the list without touching the plan. `#/ai/glossary/<id>` opens one word. Every row that opens
 // is a part of core/ui/more.js (kind "item": opened only by a tap, never remembered, never opened by the switches).
-import { compute, search, shortNames, norm, find, askMessages, sourceLabel, lessonOf, tryItOf, LESSON } from "./compute.js";
+import { compute, search, shortNames, norm, find, askMessages, sourceLabel, lessonOf, tryItOf, LESSON, planWordsFirst } from "./compute.js";
 import { TERMS } from "./data/terms.js";
-import { part } from "../../../core/ui/more.js";
+import { part, links } from "../../../core/ui/more.js";
 
 let query = "";       // kept until the app reloads, so Back from a page an entry links to returns to the same search
 let topic = "all";    // browsing only: a typed word searches every topic
@@ -35,6 +36,9 @@ const STYLE = `
 .gl-root .gl-lesson h4 { margin: 0 0 4px; font-size: var(--fs); }
 .gl-root .gl-lesson p { margin: 0 0 8px; }
 .gl-root .gl-lesson .gl-src p { margin: 0; }
+.gl-root ul.chips { list-style: none; margin: 0; padding: 0; }
+.gl-root .gl-mine .folds { margin-top: 8px; }
+.gl-root .gl-topics { margin-top: 12px; }
 `;
 
 export function render(page, ctx) {
@@ -61,18 +65,39 @@ export function render(page, ctx) {
     box.scrollIntoView({ block: "start" });
     globalThis.document?.getElementById?.(`gl-${t.id}`)?.querySelector("summary")?.focus({ preventScroll: true });
   };
-  // the topic chips are made once and only change state, so a pressed chip keeps the focus
+  // the topic chips are made once and only change state, so a pressed chip keeps the focus; they sit in one quiet row,
+  // "Browse by topic", whose status says the topic chosen (shut on every drawing: kind "item" is never remembered)
   const chipEls = [{ key: "all", label: "All" }, ...d.topics].map((x) => ui.h("button", { type: "button", class: "chip", dataset: { key: x.key }, onClick: () => { topic = x.key; syncChips(); draw(); } }, x.label));
-  const syncChips = () => chipEls.forEach((b) => { const on = b.dataset.key === topic; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+  const topicLabel = () => d.topics.find((x) => x.key === topic)?.label ?? null;
+  const topicStatus = () => topicLabel() ?? `${d.topics.length} topics`;
+  let topicsPart = null;
+  const syncChips = () => {
+    chipEls.forEach((b) => { const on = b.dataset.key === topic; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+    const st = topicsPart?.querySelector?.(".fold-status");
+    if (st) st.textContent = topicStatus();
+  };
   syncChips();
-  const chips = ui.h("div", { class: "chips", role: "group", "aria-label": "Topic" }, chipEls);
+  const chipList = (els, label) => ui.h("ul", { class: "chips", "aria-label": label }, els.map((b) => ui.h("li", {}, b)));
+  topicsPart = part(ctx, { id: "topics", kind: "item", title: "Browse by topic", says: topicStatus(), body: () => chipList(chipEls, "Topic") });
+  // the household's words, short: the first five as chips (ages and family first), the others behind "N more words"
+  const mine = planWordsFirst(d.mine);
+  const wordChip = (t) => ui.h("button", { type: "button", class: "chip", onClick: () => pick(t) }, t.term);
   const browse = ui.h("div", {},
     d.mine.length ? ui.h("div", { class: "gl-mine" }, ui.h("h3", {}, "Words for your plan"), ui.h("p", { class: "muted small" }, "From what your plan holds: your accounts, your work, your family and your ages."),
-      ui.h("div", { class: "chips", role: "group", "aria-label": "Words for your plan" }, d.mine.map((t) => ui.h("button", { type: "button", class: "chip", onClick: () => pick(t) }, t.term)))) : null,
-    ui.h("h3", {}, "Browse by topic"), chips);
+      ui.h("div", { class: "chips", role: "group", "aria-label": "Words for your plan" }, mine.shown.map(wordChip)),
+      mine.more.length ? ui.h("div", { class: "folds" }, part(ctx, { id: "mine-more", kind: "more", n: mine.more.length, noun: "words", one: "word", body: () => chipList(mine.more.map(wordChip), "More words for your plan") })) : null) : null,
+    ui.h("div", { class: "folds gl-topics" }, topicsPart));
   root.append(ui.h("section", { class: "card" }, ui.h("h2", {}, "Money words, in plain English"),
-    ui.h("p", { class: "muted small" }, `${d.count} money words the app uses, each explained in a sentence or two of plain English, most with an example. Tap a word to open it.`),
+    ui.h("p", { class: "muted small" }, `${d.count} money words the app uses, in plain English; tap one to open it.`),
     box, browse, count, list));
+  // the way on: the pages behind the words, each row its question alone (the page's name under it would take the empty
+  // plan past its first-view words); a page that is off, not built or not shown gets no row. The shell's own quiet row
+  // ("Next in Helpers") stays the one Next
+  root.append(links(ctx, [
+    ["system/methods", "Where do the app's numbers come from?"],
+    ["system/assumptions", "What does the plan assume?"],
+    ["overview/guesses", "Which figures are guesses?"],
+  ].map(([key, ask]) => (titleOf(key) ? { href: `#/${key}`, ask } : null))));
 
   // the lesson behind a word: three short parts, one page to try it on (left out when that page is off or not built;
   // Velocity banking's Mortgage page only when it works out this plan's mortgage, else a line saying what comes first:
@@ -157,7 +182,8 @@ export function render(page, ctx) {
       list.replaceChildren(empty);
       return;
     }
-    count.textContent = q ? (found.length === 1 ? "1 match." : `${found.length} matches, the closest first.`) : `${found.length} words, A to Z.`;
+    const label = topicLabel();
+    count.textContent = q ? (found.length === 1 ? "1 match." : `${found.length} matches, the closest first.`) : label ? `${found.length} words on ${label.toLowerCase()}, A to Z.` : `${found.length} words, A to Z.`;
     const open = q && found.length <= OPEN_UP_TO;
     const exact = q ? find(q) : null;   // a word typed or tapped exactly is always open
     if (q) { list.replaceChildren(ui.h("div", { class: "folds" }, found.map((t) => entry(t, open || t === opened || t === exact)))); return; }
@@ -169,7 +195,14 @@ export function render(page, ctx) {
       if (l !== letter) { letter = l; group = ui.h("div", { class: "folds" }); out.push(ui.h("p", { class: "gl-letter" }, l), group); }
       group.append(entry(t, false));
     }
-    list.replaceChildren(...out);
+    // the foot: one way back up (a long page ends with "Back to top", owner, 2026-09-15); from the keyboard the focus goes
+    // to the search box, from a touch it does not, so no keyboard opens
+    const top = ui.h("a", { href: "#top", class: "btn secondary", onClick: (e) => {
+      e?.preventDefault?.();
+      globalThis.scrollTo?.({ top: 0, behavior: "smooth" });
+      if (e?.detail === 0) box.focus?.({ preventScroll: true });
+    } }, "Back to top");
+    list.replaceChildren(...out, ui.h("div", { class: "doc-foot" }, ui.row(top)));
   }
   box.addEventListener("input", () => { query = box.value; draw(); });
   draw();

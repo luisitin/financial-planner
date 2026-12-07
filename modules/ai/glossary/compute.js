@@ -104,6 +104,25 @@ export function forPlan(plan, { today = null, terms = TERMS } = {}) {
 }
 
 /**
+ * The household's words, short (usability review p11, 2026-12-07): planWordsFirst(mine, { first = 5 }) -> { shown, more }.
+ * The words that come from ages and family lead, in this order: 60 or over (PLAN_WORDS.age60), 50 or over (age50), children
+ * (children); the rest keep forPlan()'s order. The first `first` are shown, the others go behind "N more words"; never
+ * fewer than three behind it (the rule of core/ui/more.js rest()): then every word is shown and `more` is empty. Pure.
+ */
+export function planWordsFirst(mine = [], { first = 5, terms = TERMS } = {}) {
+  const list = [...(mine ?? [])];
+  const lead = [];
+  for (const w of [...PLAN_WORDS.age60, ...PLAN_WORDS.age50, ...PLAN_WORDS.children]) {
+    const t = find(w, terms);
+    const hit = t ? list.find((x) => x === t || x?.id === t.id) : null;
+    if (hit && !lead.includes(hit)) lead.push(hit);
+  }
+  const ordered = [...lead, ...list.filter((x) => !lead.includes(x))];
+  if (ordered.length - first < 3) return { shown: ordered, more: [] };
+  return { shown: ordered.slice(0, first), more: ordered.slice(first) };
+}
+
+/**
  * The question sent to the AI helper for a word the glossary does not have: the word only (cut to 80 characters),
  * never anything from the plan, and an instruction to answer plainly with no yearly dollar limits.
  */

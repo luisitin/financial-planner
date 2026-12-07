@@ -21,7 +21,8 @@ AI helper), `sourceLabel(name)` (a source's name as shown), `norm`, `PLAN_WORDS`
 id)` (the lesson or null), `lessonWords(lesson)` (its length), `metOn(entry, isBuilt)` (pages it is met on, the count
 below), `LESSON` (the words around a lesson: "A two-minute lesson", "What it is", "Why it matters to you", "An
 example", "Try it with your own numbers:", "Sources:") and `tryItOf(lesson, plan, { today })` (the lesson's one page for
-this plan, `{ page, says }`; `{ page: null, says }` for a line with no button; or null). `compute()` is unchanged.
+this plan, `{ page, says }`; `{ page: null, says }` for a line with no button; or null); `planWordsFirst(mine, { first
+= 5 })` (the household's words for the page: `{ shown, more }`, below). `compute()` and `forPlan()` are unchanged.
 
 `data/terms.js`: `TOPICS` (six: taxes, retirement, investing, borrowing and home, everyday money, insurance and
 estate) and `TERMS`, each `{ id, term, aka[], topic, plain, example, pages[], sourceName, sourceUrl }`.
@@ -46,6 +47,28 @@ No money math. The rules the page follows:
   "ESPP"; a child "Child tax credit"; an adult 50 or over (age = this year − birth year; a dependent's age does not
   count) "Catch-up contribution"; 60 or over "Medicare", "Full retirement age" and "Required minimum distribution".
   Each word once, in that order.
+- **Your words, short** (`planWordsFirst`, usability review p11, 2026-12-07): the words that come from ages and family
+  lead, in this order: 60 or over (Medicare, Full retirement age, Required minimum distribution), 50 or over (Catch-up
+  contribution), children (Child tax credit), each matched to the household's words by `find()`; the rest keep
+  `forPlan()`'s order. The first five are `shown`, the others are `more`, never fewer than three in `more` (the rule of
+  core/ui/more.js `rest()`): with six or seven words all are shown. The invented family: Child tax credit, 401(k), Roth
+  IRA, Cost basis, Capital gain and 5 more; the retired couple: Medicare, Full retirement age, Required minimum
+  distribution, Catch-up contribution, IRA and 4 more; the renter: all 4; the empty plan: none.
+- **The page, first view** (2026-12-07): the heading, one sentence ("222 money words the app uses, in plain English;
+  tap one to open it."), the search box; "Words for your plan" with its line, the five shown as chips and the others in
+  one shut part "5 more words" (kind "more", id `mine-more`: a person's tap on it is remembered on the phone, and the
+  owner's "show everything" switch opens it); then one quiet row "Browse by topic" (kind "item", id `topics`, shut on
+  every drawing) whose status is "6 topics" while All is chosen and the topic's name ("Taxes") otherwise, holding the
+  seven topic chips (the chosen one a tint, `aria-pressed`); the count line names a chosen topic ("42 words on taxes, A
+  to Z."). Both parts' chips sit in `li` rows of a `ul.chips`. While a word is typed both rows and the foot are hidden.
+- **The foot and the way on**: with nothing typed the list ends with one outlined "Back to top" in a `.doc-foot` (as
+  Docs does, owner 2026-09-15): it scrolls to the top, and from the keyboard (`event.detail` 0) also puts the focus in
+  the search box (a touch opens no keyboard). Not one per letter: 23 rows of three words for a screen reader. After the
+  card, "More on this" (core/ui/more.js `links()`): "Where do the app's numbers come from?" (How we work out the
+  answers), "What does the plan assume?" (Assumptions), "Which figures are guesses?" (Our guesses for you); a row only
+  when its page is built, on and shown. The rows carry the question alone: the page's name under each would take the
+  empty plan past its first-view words (tests/first-view.known.json). The shell's quiet row ("Next in Helpers: Voice
+  notes") stays the one Next.
 - **Short names** (`shortNames`): up to two other names that are abbreviations (a capital letter, then capitals or
   digits, 2 to 7 characters; form numbers such as "1099-NEC" are not) and not already in the word's name ("FICA"
   beside "Social Security and Medicare tax").
@@ -293,7 +316,13 @@ names and form numbers are not checked. So a new page with a new abbreviation fa
 the tokenizer itself; search ranking on fixed lists (each tier, own name before other name, ties A to Z) and the
 review's probes ("w-2" one match, "todays dollars", "ira roth", plurals, "magi", "$"); the words for the family plan,
 for every account type, for ages 49, 50 and 60 and a dependent, and for each kind of share grant; short names; the
-question to the AI; source labels.
+question to the AI; source labels; `planWordsFirst` (the family, the retired couple, the renter and the empty plan, the
+never-fewer-than-three rule, purity). tests/uq-q3-glossary-first-view.test.mjs draws the page for the four invented
+households: the chips shown, "N more words" shut with one `li` per word, "Browse by topic" shut with "6 topics" and a
+tap on Taxes changing it and the count, the foot present with nothing typed and gone with a word typed, the one-sentence
+intro, the "More on this" rows (and one gone when its page is off), `#/ai/glossary/roth-ira`, the first-view structure
+checks, no filled button and nothing written by opening a part. The invariance test reads the page through
+tests/uq-q3-words-back.mjs, which puts the 2026-12-07 words back, so the stored digests stand unchanged.
 Lessons: one behind each of the 20 words met on the most pages (the cut, the tie-break, the counting); every lesson's
 word exists and its page is a real, usable page; 250 to 350 words in three parts; no sentence over 32 words, nothing
 abbreviated with "e.g." and the like, the wording rules ("today's dollars", nothing straight after "Will the money

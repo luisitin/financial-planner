@@ -185,6 +185,35 @@ test("words for this household, from its accounts, work, shares and ages", () =>
   assert.ok(d.topics.every((x) => x.count > 0 && x.label));
 });
 
+test("planWordsFirst: ages and family first (60, 50, children), the rest in forPlan's order, five shown, never fewer than three behind", async () => {
+  const { planWordsFirst } = await import("./compute.js");
+  const { retiredCouplePlan } = await import("../../../qa/fixtures/retired-couple-plan.mjs");
+  const { renterDebtPlan } = await import("../../../qa/fixtures/renter-debt-plan.mjs");
+  const terms = (xs) => xs.map((t) => t.term);
+  const of = (plan) => planWordsFirst(forPlan(plan, { today: TODAY }));
+  const fam = of(familyPlan(TODAY));
+  assert.deepEqual(terms(fam.shown), ["Child tax credit", "401(k)", "Roth IRA", "Cost basis", "Capital gain"]);
+  assert.deepEqual(terms(fam.more), ["Annual percentage rate (APR)", "Credit utilization", "Amortization", "Escrow account", "Self-employment tax"]);
+  const old = of(retiredCouplePlan());
+  assert.deepEqual(terms(old.shown), ["Medicare", "Full retirement age", "Required minimum distribution", "Catch-up contribution", "IRA"]);
+  assert.deepEqual(terms(old.more), ["Roth IRA", "Cost basis", "Capital gain", "Self-employment tax"]);
+  const renter = of(renterDebtPlan());
+  assert.deepEqual(terms(renter.shown), ["401(k)", "Annual percentage rate (APR)", "Credit utilization", "Amortization"]);
+  assert.deepEqual(renter.more, []);
+  assert.deepEqual(of(emptyPlan()), { shown: [], more: [] });
+  // never fewer than three behind "N more words": seven words show all seven, eight show five and three
+  const lead = new Set([...PLAN_WORDS.age60, ...PLAN_WORDS.age50, ...PLAN_WORDS.children].map((w) => find(w)));
+  const plainWords = TERMS.filter((t) => !lead.has(t)), seven = plainWords.slice(0, 7), eight = plainWords.slice(0, 8);
+  assert.deepEqual(planWordsFirst(seven), { shown: seven, more: [] });
+  assert.deepEqual(planWordsFirst(eight), { shown: eight.slice(0, 5), more: eight.slice(5) });
+  assert.equal(planWordsFirst(eight, { first: 3 }).shown.length, 3);
+  // pure: the list given is not changed, and the same list gives the same answer
+  const mine = forPlan(familyPlan(TODAY), { today: TODAY }), copy = [...mine];
+  planWordsFirst(mine); assert.deepEqual(mine, copy);
+  assert.deepEqual(planWordsFirst(mine), planWordsFirst(copy));
+  assert.deepEqual(planWordsFirst(), { shown: [], more: [] });
+});
+
 test("the short other names beside a word: abbreviations only, at most two, none already in its name", () => {
   assert.deepEqual(shortNames({ term: "Social Security and Medicare tax", aka: ["FICA", "payroll tax", "Medicare tax"] }), ["FICA"]);
   assert.deepEqual(shortNames({ term: "Health savings account (HSA)", aka: ["HSA", "health savings"] }), [], "HSA is already in the name");
@@ -254,6 +283,7 @@ const PROBES = [...new Set([...OLD_TERMS.flatMap((t) => [t.term, ...(t.aka ?? []
 const vUi = await import("../../../core/ui/dom.js");
 const vFmt = await import("../../../core/format.js");
 const { render: renderGlossary } = await import("./view.js");
+const { glossaryWordsBack } = await import("../../../tests/uq-q3-words-back.mjs");
 const fieldOf = (src, k) => (new RegExp(`^\\s*${k}:\\s*"([^"]*)"`, "m").exec(src) ?? [])[1] ?? null;
 const PAGES = new Map();
 for (const g of fs.readdirSync(MODULES, { withFileTypes: true })) {
@@ -281,8 +311,11 @@ const line = (s) => s.replace(/\s+/g, " ").trim();
 const entryEls = (root) => root.all().filter((e) => e.tagName === "DETAILS" && /^gl-/.test(e.getAttribute("id") ?? ""));
 const lessonEls = (root) => root.all().filter((e) => e.tagName === "DETAILS" && /^lesson-/.test(e.dataset?.part ?? ""));
 /** The page's words as the code before the change drew them: the new words' rows and every lesson row taken out, the counts back by one per new word. */
-function pageAsBefore(root) {
+function pageAsBefore(root, plan = emptyPlan()) {
   let text = line(wordsOf(root));
+  // (usability batch uq, track q3, 2026-12-07: a shorter intro, the household's words five first, the topics in one row, a
+  // foot and "More on this"; tests/uq-q3-words-back.mjs puts the old words back so the stored digests stand as they are)
+  text = line(glossaryWordsBack(root, text, { read: (n) => line(wordsOf(n)), mine: compute(plan, { today: INV_TODAY }).mine }));
   for (const e of entryEls(root).filter((x) => NEW_WORDS.has(x.getAttribute("id").slice(3)))) text = text.replace(line(wordsOf(e)), " ");
   for (const l of lessonEls(root)) text = text.replace(line(wordsOf(l)), " ");
   const n = TERMS.length, was = n - TERMS.filter((t) => NEW_WORDS.has(t.id)).length;
@@ -295,7 +328,7 @@ async function measureNow() {
   const out = { compute: {}, terms: digest(OLD_TERMS), search: digest(PROBES.map((q) => [q, search(q).filter((t) => !NEW_WORDS.has(t.id)).map((t) => t.id)])), page: {} };
   for (const { name, plan } of await invariancePlans()) out.compute[name] = digest(asBefore(compute(plan, { today: INV_TODAY })));
   const homes = { empty: emptyPlan(), family: familyPlan(INV_TODAY), renterDebt: (await import("../../../qa/fixtures/renter-debt-plan.mjs")).renterDebtPlan(), retiredCouple: (await import("../../../qa/fixtures/retired-couple-plan.mjs")).retiredCouplePlan() };
-  for (const [name, plan] of Object.entries(homes)) out.page[name] = digest(pageAsBefore(drawGlossary(plan).root));
+  for (const [name, plan] of Object.entries(homes)) out.page[name] = digest(pageAsBefore(drawGlossary(plan).root, plan));
   out.page["empty, \"tax\" typed"] = digest((() => { const { root } = drawGlossary(); const box = root.all().find((e) => e.tagName === "INPUT"); box.value = "tax"; box.dispatch("input"); const t = pageAsBefore(root); box.value = ""; box.dispatch("input"); return t; })());   // typed back to nothing: the page keeps the search until the app reloads
   return out;
 }
