@@ -214,11 +214,12 @@ test("share page: the family reads that a share from every account works best, u
   assert.ok(bestRow && !bestRow.all().some((e) => e.tagName === "BUTTON"), "no 'Use this order' on the best row");
   assert.equal(s.root.all().filter((e) => e.tagName === "BUTTON" && e.textContent === "Use this order").length, 3, "the three others, inside 3 more orders");
   // the best and yours in sight; the three others one quiet tap away; the method and why it matters in "How this is worked out"
-  assert.deepEqual(s.parts(), ["orders", "mix", "how"]);
+  assert.deepEqual(s.parts(), ["orders", "assume", "mix", "how"]);   // j3-25: on a flat rate "What this assumes" holds PAGES_WORDS
   const first = s.outside();
   assert.ok(first.includes("The five orders") && first.includes("3 more orders") && first.includes("Try Roth conversions too") && first.includes("How this is worked out"), first);
   assert.ok(!first.includes("Roth, then taxable, then pre-tax") && !first.includes("Pre-tax money is a tax bill waiting") && !first.includes("Everyday cash always goes first"), first);
-  assert.ok(t.includes("Each account pays its share of what comes out, by what it holds at the start of the year, so pre-tax, taxable and Roth money go down together. Left at the end after tax; $880,072 before it. Tax over the plan $174,093; $851,841 of required withdrawals."), t);
+  // (j94 item 3: the fifth order's row note is short, SHARE_NOTE; how its share is worked out is under "How this is worked out")
+  assert.ok(t.includes("Each account pays its share, so pre-tax, taxable and Roth money go down together. Left at the end after tax; $880,072 before it. Tax over the plan $174,093; $851,841 of required withdrawals."), t);
   assert.ok(t.includes('"A share from every account": after everyday cash and any required withdrawal, each account pays its share of what the year needs, by what it held at the start of the year. One holding 60% of your savings pays 60%. Tax is worked out the same way as for the other orders.'));
   // one filled button: the hero's (ul-l6: on one flat rate, the real rates; "Use ..." beside it, outlined)
   assert.equal(s.root.all().filter((e) => e.tagName === "BUTTON" && !/secondary|chip/.test(e.className)).length, 1);
@@ -245,12 +246,12 @@ test("share page: the family reads that a share from every account works best, u
 test("S11: after a save only the saved part changes: the parts keep their state, the green line and its way back are outside them", async () => {
   const s = await drawOrder(familyPlan(T22));
   const state = () => s.root.all().filter((e) => e.tagName === "DETAILS").map((e) => [e.dataset.part, e.dataset.kind, e.hasAttribute("open")]);
-  assert.deepEqual(state(), [["orders", "more", false], ["mix", "own", false], ["how", "how", false]], "three parts, shut; no fold by hand");
+  assert.deepEqual(state(), [["orders", "more", false], ["assume", "item", false], ["mix", "own", false], ["how", "how", false]], "four parts, shut; no fold by hand");   // j3-25: "What this assumes" (PAGES_WORDS) on a flat rate
   // "Use this order" on a row inside "3 more orders" (pre-tax first): the plan takes it, the parts are as they were
   const inside = s.root.all().find((e) => e.dataset?.part === "orders").all().find((e) => e.tagName === "BUTTON" && e.textContent === "Use this order");
   inside.click();
   assert.deepEqual(s.p.retirement.withdrawalOrder, ["deferred", "taxable", "free"]);
-  assert.deepEqual(state(), [["orders", "more", false], ["mix", "own", false], ["how", "how", false]]);
+  assert.deepEqual(state(), [["orders", "more", false], ["assume", "item", false], ["mix", "own", false], ["how", "how", false]]);
   const line = s.root.all().find((e) => /\bnotice\b/.test(e.className) && /\bok\b/.test(e.className));
   assert.ok(line && !s.root.all().filter((e) => e.tagName === "DETAILS").some((d) => d.all().includes(line)), "the green line is outside the parts");
   // (ul-l6: the real rates' button is now in the answer, above this line)
@@ -291,7 +292,9 @@ test("P1: the plan already on the best order with a flat rate keeps one filled b
   s.button("Work out tax at the real rates").click();
   assert.equal(s.p.retirement.taxMode, "brackets");
   assert.ok(s.text().startsWith("Your order is the best one for this plan"), s.text().slice(0, 200));
-  assert.deepEqual(filled(s), [], "nothing left to do: no filled button");
+  assert.deepEqual(filled(s), [], "no filled button");
+  // j3-25: the next step instead, the one filled link to Will the money last?
+  assert.deepEqual(s.root.all().filter((e) => e.tagName === "A" && e.className === "btn").map((e) => e.textContent), ["Will the money last? ›"]);
   // another order is best on a flat-rate plan: (ul-l6) the real rates' button is the filled one and the hero's "Use ..." is outlined
   const t = await drawOrder(familyPlan(T22));
   assert.deepEqual(filled(t), ["Work out tax at the real rates"]);
@@ -347,7 +350,9 @@ test("r2 the page: the renter, every order to 2067: the alarm first, no order ca
   assert.ok(!/best one|works best|lasts longest/.test(first), "nothing reads as good news");
   // said once: the notice does not repeat that every order runs out the same year (a person critic's P3)
   assert.equal(first.match(/run(s)? out/g).length, 3, first);
-  assert.match(first, /Your plan works out tax at one flat rate, so the order changes nothing yet\. Working tax out at the real rates changes the figures on every retirement page\./);
+  // j3-25: the hero keeps its first sentence; PAGES_WORDS is the first fact of the shut "What this assumes"
+  assert.match(first, /Your plan works out tax at one flat rate, so the order changes nothing yet\./);
+  assert.ok(!first.includes("Working tax out at the real rates changes the figures on every retirement page."), first);
   assert.ok(!/same year/.test(first), first);
   // the page to fix it on is its link, at the end of the line under the headline
   const lede = s.root.all().find((e) => e.tagName === "P" && /\blede\b/.test(e.className ?? ""));
@@ -691,7 +696,7 @@ test("x2 the part: one quiet row before the method; nothing runs until it opens;
   undo.click();
   assert.equal(JSON.stringify({ ...s.p, meta: null }), JSON.stringify({ ...JSON.parse(before), meta: null }));
   assert.ok(s.text().includes("Back to your plan as it was, with the flat tax rate."), s.text().slice(0, 900));
-  assert.deepEqual(state(), [["orders", false], ["mix", true], ["how", false]]);
+  assert.deepEqual(state(), [["orders", false], ["assume", false], ["mix", true], ["how", false]]);   // j3-25: back on the flat rate, "What this assumes" again
   assert.ok(s.text().includes("The best of the 35 mixes we tried leaves about $874,277"), "the first answer again, at once: every run of the plan as it was is kept");
 });
 

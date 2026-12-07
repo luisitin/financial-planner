@@ -6,7 +6,7 @@
 import { needsFirst } from "../needs.js";
 import { needItem } from "../../../core/words.js";
 import { compute, chooseOrder, agesIn } from "./compute.js";
-import { part, parts, rest } from "../../../core/ui/more.js";
+import { part, parts, rest, links } from "../../../core/ui/more.js";
 import { mixGrid, runsNeeded, runMix, rankMixes, chooseMix, MIX_TITLE, ROTH_WORDS, leadWords, moveWords, rowWords, valueWords, orderTitle, tellWords, bestWords, triedWords, GAINS_WORDS, ownConverts, FLAT_MIX_WORDS, FLAT_CONV_WORDS, savedMixWords, backMixWords, busyWords } from "./mix.js";
 
 let pending = null;
@@ -156,6 +156,13 @@ export const HARDLY = "The order you draw from hardly matters for you";
 export const NOTHING_YET = "The order changes nothing yet";
 /** The line under it, beside "Work out tax at the real rates": what that button also does. */
 export const PAGES_WORDS = "Working tax out at the real rates changes the figures on every retirement page.";
+/** The green line after "Work out tax at the real rates" (j3-25), and the line after its "Put it back". */
+export const RATES_WORDS = "Your plan now works out tax at the real rates, so the order counts. Every retirement page's figures change with it.";
+export const RATES_BACK = "Back to the flat tax rate, as before.";
+/** The hero's next step on the real rates when it has no "Use ..." (j3-25): the page the figures feed. */
+export const NEXT_WORDS = "Will the money last? ›";
+/** The hero's flat-rate line without PAGES_WORDS (it is the first fact of "What this assumes"); any other line as it is. */
+export const heroFlat = (line) => (line.endsWith(` ${PAGES_WORDS}`) ? line.slice(0, -PAGES_WORDS.length - 1) : line);
 /**
  * The answer the page draws (usability review p8-withdrawal-order-three-notices, 2026-11-26: the headline said "Your order is the
  * best one at the real tax rates" over a box that said the order changes nothing yet). One per case; tests/ul-l6-*.test.mjs reads each.
@@ -198,8 +205,21 @@ export function answerWords(a, money) {
  * Roth conversions. -> { seen: [notes drawn as notices], facts: [the part's rows: the plan's own givens, then STANDING] }
  */
 export const STANDING = ["Amounts are in today's dollars.", "Every order spends the same each year; only the tax differs."];
+// (j3-26: the projection's notes named a page in brackets, "(What you save for retirement)", "(Social Security page)"; the name
+// leaves the sentence and the note ends with that page's link instead: noteLink. The same words as on Roth conversions.)
 export const noteSaid = (n) => n.replace("The plan assumes you will spend in retirement what you spend today; set your own figure on this page if it will differ.", "Retirement spending is set to what you spend today; change it under Retirement settings on Will the money last?")
-  .replace(/ on this page\b/, " on Will the money last?").replace(/the federal brackets/g, "the federal tax rates");
+  .replace(/ on this page\b/, " on Will the money last?").replace(/the federal brackets/g, "the federal tax rates")
+  .replace(" (What you save for retirement)", "").replace(" (Social Security page)", "");
+/**
+ * The link a note ends with (j3-26), for a note as the projection writes it or as noteSaid says it; null for any other note.
+ *   "You have not entered any retirement saving, ..." and "You said about $X a month is left over. ..." -> "Add what you save ›" (#/retirement/contributions)
+ *   "No Social Security estimate yet: ..." -> "Add Social Security ›" (#/retirement/social-security)
+ */
+export function noteLink(n = "") {
+  if (/^You have not entered any retirement saving\b/.test(n) || (/^You said about \$[\d,]+ a month is left over\./.test(n) && /only what you put into retirement accounts\b/.test(n))) return { href: "#/retirement/contributions", label: "Add what you save ›" };
+  if (/^No Social Security estimate yet\b/.test(n)) return { href: "#/retirement/social-security", label: "Add Social Security ›" };
+  return null;
+}
 export function factWords(notes = []) {
   const doubt = (n) => /\b(not|no|none)\b/i.test(n);
   const own = notes.filter((n) => !doubt(n)).map(noteSaid);
@@ -292,7 +312,14 @@ export function render(root, ctx) {
     const change = (p) => chooseOrder(p, o, { withRates });
     if (ui.undoable) pend.undo = ui.undoable(store, change); else store.update(change);
   };
-  const realRates = () => { pending = "Your plan now works out tax at the real rates (the federal brackets), so the order counts. Every retirement page's figures change with it; to go back, pick the flat rate under Retirement settings on Will the money last?"; store.update((p) => { p.retirement = p.retirement ?? {}; p.retirement.taxMode = "brackets"; }); };
+  // the real rates, with their way back as every other choice here (j3-25: it was words only, "to go back, pick the flat rate under
+  // Retirement settings on ..."): the same object choose() builds, so its line keeps "Put it back" until the next change
+  const realRates = () => {
+    const pend = { text: RATES_WORDS, undoText: RATES_BACK, undo: null };
+    pending = pend;
+    const change = (p) => { p.retirement = p.retirement ?? {}; p.retirement.taxMode = "brackets"; };
+    if (ui.undoable) pend.undo = ui.undoable(store, change); else store.update(change);
+  };
   const ask = { best, current, five: d.five, bracketsOn: d.bracketsOn, orders: all, people: d.people };
   const words = answerWords(ask, money);
   // the order hardly matters: no order is marked best, a tie reads as a tie (usability review p8-withdrawal-order-three-notices)
@@ -301,12 +328,16 @@ export function render(root, ctx) {
   const useBest = !best.current ? ui.button(d.bracketsOn ? `Use "${best.label}"` : `Use "${best.label}" with the real tax rates`, () => choose(best, !d.bracketsOn), d.bracketsOn ? {} : { class: "secondary" }) : null;
   // on one flat rate the order changes nothing yet: the answer says so, and its one filled button is the real rates (the box
   // below the answer that said it is gone: usability review p8-withdrawal-order-three-notices); "Use ..." beside it, outlined
-  const flatLine = d.bracketsOn ? null : d.five.allFail ? flatWords({ yoursBest: !!best.current, allFail: true, sameYear }) : PAGES_WORDS;
+  // PAGES_WORDS is the first fact of "What this assumes" on a flat rate, not the hero's (j46 item 5, the first card's words; design
+  // log 2026-11-26 "The first card": the rest in a shut part); the tap's own green line still says it, with its Undo
+  const flatLine = d.bracketsOn ? null : d.five.allFail ? heroFlat(flatWords({ yoursBest: !!best.current, allFail: true, sameYear })) : null;
+  // on the real rates with no "Use ..." in the answer, the next step is the page the figures feed (j3-25): one filled button always
+  const onward = d.bracketsOn && !useBest ? ui.row(ui.h("a", { class: "btn", href: FIX_HREF }, NEXT_WORDS)) : null;
   root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, words.title),
     ui.h("p", { class: "lede" }, ...ledeNodes(ui, words.lede)),
     flatLine ? ui.h("p", { class: "small" }, flatLine) : null,
-    d.bracketsOn ? (useBest ? ui.row(useBest) : null) : ui.row(ui.button("Work out tax at the real rates", realRates), useBest),
+    d.bracketsOn ? (useBest ? ui.row(useBest) : onward) : ui.row(ui.button("Work out tax at the real rates", realRates), useBest),
   ));
   const out = ui.h("div");
   if (pending) {
@@ -327,7 +358,16 @@ export function render(root, ctx) {
   root.append(out);
   // a note that is a reason to doubt a figure stays in sight; the plan's givens are one shut part under the orders (factWords)
   const facts = factWords(d.notes);
-  for (const n of facts.seen) root.append(ui.notice("info", n));
+  // a note that names a page ends with that page's link (j3-26), on its own line under the sentence, outlined, 44 px
+  for (const n of facts.seen) {
+    const box = ui.notice("info", n);
+    const go = noteLink(n);
+    if (go) box.append(ui.row(ui.h("a", { class: "btn secondary", href: go.href }, go.label)));
+    root.append(box);
+  }
+  // on a flat rate the part holds PAGES_WORDS first, unless the hero's own line says it (every order runs out, one lasting longer);
+  // with no note of the plan's own it then holds the standing two as well (a part of one line would be a fold for nothing: S7)
+  const assumed = d.bracketsOn || (flatLine && flatLine.includes("every retirement page")) ? facts.facts : [PAGES_WORDS, ...(facts.facts.length ? facts.facts : STANDING)];
   // the best order and yours in sight, the others one tap away (opt spec C14: "3 more orders"). The best one's tint has room
   // inside (12 px), and its pill sits on its own line under the order's name, whole at 320 and 390 px (p8-withdrawal-order-three-notices)
   const marked = (o) => isBest(o) && !sameYear && !hair;
@@ -337,7 +377,7 @@ export function render(root, ctx) {
     ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, o.label, pills.length ? ui.h("span", { class: "wo-pills", style: { display: "block", marginTop: "4px", marginLeft: "-6px" } }, ...pills) : null), ui.h("span", { class: "rec-value" }, o.success ? money(o.endAfterTaxReal) : `runs out ${o.failYear}`)),
     // "Today's dollars." only where the headline does not say it already (every order runs out); the row before "With Roth
     // conversions too" kept the page's first view at its count (gap list, next 60, item 23)
-    ui.h("div", { class: "rec-sub" }, `${noteWords(o, marked(o))}. ${o.success ? `Left at the end after tax; ${money(o.endBalanceReal)} before it. ` : ""}Tax over the plan ${money(o.taxesReal)}; ${money(o.rmdReal)} of required withdrawals.${d.five.allFail ? " Today's dollars." : ""}`),
+    ui.h("div", { class: "rec-sub" }, `${noteWords(o.key === d.share.key ? { ...o, note: SHARE_NOTE } : o, marked(o))}. ${o.success ? `Left at the end after tax; ${money(o.endBalanceReal)} before it. ` : ""}Tax over the plan ${money(o.taxesReal)}; ${money(o.rmdReal)} of required withdrawals.${d.five.allFail ? " Today's dollars." : ""}`),
     // the best order's own button is the hero's (one path: P4, it was offered twice)
     o.current || isBest(o) ? null : ui.h("div", { style: { marginTop: "8px" } }, ui.button(`Use this order`, () => choose(o), { class: "secondary" })));
   };
@@ -345,8 +385,8 @@ export function render(root, ctx) {
     ...rest(ctx, { id: "orders", items: all, row, first: 0, keep: (o) => isBest(o) || o.current, noun: "orders", one: "order" })));
   // what the answer rests on: one quiet part, saying how many notes it holds (design log 2026-11-26, "Information is quiet":
   // three facts in a row go in one fold); opening it changes nothing
-  if (facts.facts.length) root.append(part(ctx, { id: "assume", kind: "item", card: true, title: "What this assumes", says: factsSays(facts.facts),
-    body: () => ui.h("ul", { class: "records" }, facts.facts.map((t) => ui.h("li", {}, ui.h("div", { class: "rec-sub" }, t)))) }));
+  if (assumed.length) root.append(part(ctx, { id: "assume", kind: "item", card: true, title: "What this assumes", says: factsSays(assumed),
+    body: () => ui.h("ul", { class: "records" }, assumed.map((t) => ui.h("li", {}, ui.h("div", { class: "rec-sub" }, t)))) }));
   // the five orders with Roth conversions, searched together (mix.js): one quiet row, only when there is money to convert and years
   // to do it in (otherwise the search is the five orders above); its green line sits just above it, outside the parts; what it tried,
   // why gains at 0% are not in it and, on a flat-rate plan, the rates it uses are under "How this is worked out" (critic of x2, P5)
@@ -376,7 +416,20 @@ export function render(root, ctx) {
     ].map(([t, s]) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, t)), ui.h("div", { class: "rec-sub" }, s)))),
     ...(mix ? mixHow(ui, grid) : []),
   ] }));
+  // the deeper pages, as questions, last (j94 item 3)
+  const more = links(ctx, MORE_ROWS);
+  if (more) root.append(more);
 }
+/**
+ * The fifth order's note in its row, short (j94 item 3: "More on this" fits the page's first-view words): how its share is worked
+ * out, "by what it holds at the start of the year", is under "How this is worked out" word for word. compute's note is unchanged.
+ */
+export const SHARE_NOTE = "each account pays its share, so pre-tax, taxable and Roth money go down together";
+/** "More on this" (j94 item 3): each row a question with its page's name. */
+export const MORE_ROWS = [
+  { href: "#/retirement/rmd", ask: "When must I start taking money out?", says: "Required withdrawals" },
+  { href: "#/retirement/roth-conversions", ask: "Would moving money to a Roth help?", says: "Roth conversions" },
+];
 
 /** The search's method, under "How this is worked out": what was tried, why gains at 0% are not in it (with its link), and on a
  * flat-rate plan whose own setting moves nothing to a Roth, that the figures use the real rates (with conversions saved that is said

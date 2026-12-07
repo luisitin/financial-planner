@@ -94,10 +94,10 @@ test("withinHair, factWords, factsSays and choseWords' new case", () => {
   const ss = "Social Security already paid, from the Income page: Ruth's Social Security $25,200 a year.";
   const doubt = "No Social Security estimate yet (Social Security page): the plan assumes none.";
   assert.deepEqual(V.factWords([spend, ss, doubt]), {
-    seen: [doubt],
+    seen: ["No Social Security estimate yet: the plan assumes none."],   // j3-26: the page's name leaves the sentence (its link ends the notice)
     facts: ["Retirement spending is set to what you spend today; change it under Retirement settings on Will the money last?", ss, "Amounts are in today's dollars.", "Every order spends the same each year; only the tax differs."],
   });
-  assert.deepEqual(V.factWords([doubt]), { seen: [doubt], facts: [] }, "no part for the standing facts alone");
+  assert.deepEqual(V.factWords([doubt]), { seen: ["No Social Security estimate yet: the plan assumes none."], facts: [] }, "no part for the standing facts alone");
   assert.deepEqual(V.factWords(), { seen: [], facts: [] });
   assert.equal(V.factsSays(["a"]), "1 note"); assert.equal(V.factsSays(["a", "b", "c"]), "3 notes");
   assert.equal(V.choseWords({ label: "Pre-tax, then taxable, then Roth" }, { bracketsOn: false, above: true }), "The plan now draws pre-tax, then taxable, then Roth. It changes nothing until tax is worked out at the real rates (the button above).");
@@ -106,7 +106,8 @@ test("withinHair, factWords, factsSays and choseWords' new case", () => {
 
 test("the retired couple on one flat rate: the answer and its first sentence agree, no box before the list, one filled button", () => {
   const s = draw(retiredCouplePlan());
-  assert.ok(s.outside().startsWith("The order changes nothing yet Your plan works out tax at one flat rate. At the real rates, the order would hardly matter for you: yours leaves about $888,771 at the end, after tax and in today's dollars. Working tax out at the real rates changes the figures on every retirement page. Work out tax at the real rates The five orders"), s.outside().slice(0, 400));
+  // j3-25: PAGES_WORDS is the first fact of "What this assumes", no longer under the lede
+  assert.ok(s.outside().startsWith("The order changes nothing yet Your plan works out tax at one flat rate. At the real rates, the order would hardly matter for you: yours leaves about $888,771 at the end, after tax and in today's dollars. Work out tax at the real rates The five orders"), s.outside().slice(0, 400));
   assert.equal(s.notices().length, 0, "no box between the answer and the list");
   assert.deepEqual(s.filled(), ["Work out tax at the real rates"]);
   assert.ok(s.hero().all().includes(s.button("Work out tax at the real rates")), "in the answer");
@@ -127,9 +128,9 @@ test("What this assumes: one shut part after the orders that says how many notes
   assert.ok(a && !a.hasAttribute("open"), "shut");
   assert.equal(a.dataset.kind, "item");
   assert.equal(a.querySelector(".fold-title").textContent, "What this assumes");
-  assert.equal(a.querySelector(".fold-status").textContent, "4 notes");
+  assert.equal(a.querySelector(".fold-status").textContent, "5 notes");   // j3-25: PAGES_WORDS first, on a flat rate
   const t = a.textContent;
-  for (const w of ["Retirement spending is set to what you spend today; change it under Retirement settings on Will the money last?", "Social Security already paid, from the Income page: Ruth's Social Security $25,200 a year.", "Amounts are in today's dollars.", "Every order spends the same each year; only the tax differs."]) assert.ok(t.includes(w), w);
+  for (const w of [V.PAGES_WORDS, "Retirement spending is set to what you spend today; change it under Retirement settings on Will the money last?", "Social Security already paid, from the Income page: Ruth's Social Security $25,200 a year.", "Amounts are in today's dollars.", "Every order spends the same each year; only the tax differs."]) assert.ok(t.includes(w), w);
   const kids = s.root.children.map((e) => e.dataset?.part ?? (/\bhero\b/.test(e.className) ? "hero" : e.children.find((k) => k.tagName === "H2")?.textContent ?? e.tagName));
   assert.ok(kids.indexOf("assume") > kids.indexOf("The five orders"), kids.join(" | "));
   a.setAttribute("open", ""); a.dispatch("toggle"); a.querySelector("summary").dispatch("click", { isTrusted: true });

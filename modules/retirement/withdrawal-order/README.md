@@ -350,3 +350,25 @@ flat rate, so the order changes nothing yet". Now (view.js only; compute.js and 
 - `choseWords(o, { above: true })`: after a row's "Use this order" on a flat plan the line says "(the button above)".
 - One filled button: on one flat rate "Work out tax at the real rates"; on the real rates `Use "..."` when another order is
   better; none when the plan already draws the best order at the real rates (nothing left to do, as the P1 fix decided).
+
+## The real rates have an Undo; the notes link their page; a way on (usability review j3-25, j3-26, j46 item 5, j94 item 3, 2026-11-26)
+- "Work out tax at the real rates" builds the same green line as every other choice here: `RATES_WORDS` ("Your plan now works
+  out tax at the real rates, so the order counts. Every retirement page's figures change with it.") with "Put it back", made with
+  `ui.undoable`, so it takes back `retirement.taxMode` and nothing else (one save each way); after it, `RATES_BACK` ("Back to the
+  flat tax rate, as before."). The old words-only way back ("to go back, pick the flat rate under Retirement settings ...") is gone.
+- On the real rates, when the answer has no "Use ..." (yours is the best), it ends with a filled "Will the money last? ›"
+  (`NEXT_WORDS`, to `#/retirement/projection`): every state of the page keeps one filled button. The flat-rate states keep "Work
+  out tax at the real rates" filled and "Use ... with the real tax rates" outlined (design log).
+- `PAGES_WORDS` left the first card (design log 2026-11-26 "The first card"): on a flat rate it is the first fact of the shut
+  "What this assumes", which is then drawn even with no note of the plan's own (it then holds the two standing facts too: a part of
+  one line is a fold for nothing, check S7); its status counts it. When every order runs out the same year, the hero's flat-rate
+  line keeps its first sentence only (`heroFlat`). First card: family 40 words, renter 37, retired couple 33.
+- The projection's notes named a page in brackets. `noteSaid` now drops " (What you save for retirement)" and " (Social Security
+  page)" (every other note keeps its words), and `noteLink` gives the notice its link on a row under the sentence, outlined, 44 px:
+  "Add what you save ›" (`#/retirement/contributions`) after "You have not entered any retirement saving, so the plan adds nothing
+  to savings before you retire." and after the left-over note; "Add Social Security ›" (`#/retirement/social-security`) after "No
+  Social Security estimate yet: the plan assumes none." They stay notices in sight. The same words and links as Roth conversions.
+- "More on this" closes the page (`MORE_ROWS`): "When must I start taking money out?" (Required withdrawals) and "Would moving
+  money to a Roth help?" (Roth conversions). To keep the first view within its 180 words, the fifth order's row note is short
+  (`SHARE_NOTE`: "Each account pays its share, so pre-tax, taxable and Roth money go down together."); how the share is worked
+  out is under "How this is worked out" as before; compute's note is unchanged. The invented family reads 177 words.
