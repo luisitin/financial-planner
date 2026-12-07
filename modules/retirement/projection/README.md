@@ -52,6 +52,29 @@ commit 0ab3d75 for every invented household):
    the line says both in one row);
    its chips are "As today" (or "$3,000 (now)" for a typed figure), "+$500", "+$1,000" and "Type my own" (an empty box with
    today's figure grey). The app's own presets stay readable with amounts hidden (`data-not-money`, core/look.js).
+
+**The tries after the usability review (track ut/t3, findings j3-01, j3-02, j3-03, p8-proj-checking, p8-small-targets)**
+- *The typed box is a total.* "Type my own" under "Spend each month" opens a box labelled "Total a month, not the extra" (today's
+  figure grey, blank). The "Trying:" line says the total and how far it is from now (`spendTryWords`): "Trying: spending $800 a
+  month, $1,750 less than now. Nothing is saved unless you keep it." The figure is before health insurance, as the settings box's
+  is; the words never say it includes everything. Keep's green line is unchanged ("Saved: spending in retirement $3,050 a month.").
+- *"Meant $800 more?"* A total typed under half of today's may have been meant as an extra (Pat typed 800 for "$800 more"): one
+  quiet button under the live line, "Meant $800 more? Try $3,350" (`meantMore`). It tries today's figure plus the one typed,
+  saves nothing, and is gone once taken. The figure typed is still the one tried: a real cut to $800 is tested as typed.
+- *"Lee at 62 too".* After a tap on Pat's age in the different-years reading, a quiet "Lee at 62 too" stands after "Both in the
+  same year" (which is unchanged: it lines Lee up by the calendar year, so Lee gets 60). It sets Lee's tried age to Pat's ("Pat
+  stops in 2027 (62), Lee in 2029 (62).", "Keep Pat 62, Lee 62"); drawn only when that age is still ahead for Lee, Lee is not at it
+  already, and the toggle would give another age. Nothing is saved.
+- *The wait names the question* (`checkingWords`): the page's headline while the bad-run check runs reads "Checking whether the
+  money lasts if Pat and Lee stop at 65" (nobody working: "... to the end"), a try's "... if Pat stops at 62 and Lee at 65", and the
+  live line under the row "Checking this try against bad years." No verdict is shown before it is known (HC-2 stands); aria-busy,
+  the muted colour and the held heights are as before. No working ahead of the chips (careful.js has no way to stop a run).
+- The tries' chips are at least 44 px wide (`.pj-tries .chip`, scoped in the page's style).
+
+Formulas: `spendTryWords(tried, base, money)`: difference = round(tried) − round(base), the two figures as shown; "more" above 0,
+"less" below, "the same as now" at 0. `meantMore(tried, base, ceiling = 100000)`: base + tried when 0 < tried < base / 2 and base +
+tried ≤ ceiling (the page passes its spending ceiling, $100,000 a month), else null. `checkingWords(stop)`: "Checking whether the
+money lasts" + `stopWho`'s tail, or "... to the end" when nobody works. Tests: tests/ut-t3-money-lasts-tries.test.mjs.
 Then the card "What this answer rests on" (its line is `restsStatus`: "2 not counted", the tags' own word, else "2 we guessed",
 "our guess", "6 numbers": one count, never over 20 characters), the parts ("4 more numbers": the average-markets answer "If
 markets do as well as average, it could pay about $6,200 a month ($74,600 a year).", the chance at the plan's figure and the four

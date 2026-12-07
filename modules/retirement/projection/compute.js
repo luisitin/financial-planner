@@ -1996,3 +1996,36 @@ export function stopChips(now, ageNow) {
   if (list.length < 3 && Number.isFinite(now)) list = [...new Set([...list, now + 1, now + 2, now + 3])].filter((a) => a > ageNow && a <= 80).sort((x, y) => x - y).slice(0, 4);
   return list.map((a) => ({ value: a, label: a === now ? `${a} (now)` : String(a) }));
 }
+
+/**
+ * The waiting headline while a plan (or a try) is checked against bad years (review j3-03, p8-proj-checking): it names the
+ * question and the ages it is about, with no dots (Goal seek's rule, p12-01). `stop` is stopWho(). "Checking whether the money
+ * lasts if Pat and Lee stop at 65"; nobody working: "Checking whether the money lasts to the end".
+ */
+export function checkingWords(stop) {
+  if (!stop || stop.nobody || !stop.tail) return "Checking whether the money lasts to the end";
+  return `Checking whether the money lasts${stop.tail}`;
+}
+
+/**
+ * The spending part of a try's "Trying:" line (review j3-01): the total a month tried, and how far it is from now, on the two
+ * figures as shown (Math.round of each). "spending $800 a month, $1,750 less than now"; "spending $3,050 a month, $500 more
+ * than now"; "spending $2,550 a month, the same as now". The figure is before health insurance, as the box's own is.
+ */
+export function spendTryWords(tried, base, money) {
+  const t = Math.round(Number(tried) || 0), b = Math.round(Number(base) || 0), diff = t - b;
+  const tail = diff === 0 ? "the same as now" : `${money(Math.abs(diff))} ${diff > 0 ? "more" : "less"} than now`;
+  return `spending ${money(t)} a month, ${tail}`;
+}
+
+/**
+ * A total typed far under today's that may have been meant as an extra (review j3-01: "+$500" chips beside a box that takes the
+ * total; Pat typed 800 meaning $800 more). base + tried when 0 < tried < base / 2 and base + tried is at most the ceiling, else
+ * null. Only an offer: the figure typed is still the one tried.
+ */
+export function meantMore(tried, base, ceiling = 100000) {
+  const t = Number(tried), b = Number(base);
+  if (!Number.isFinite(t) || !Number.isFinite(b)) return null;
+  if (!(t > 0 && t < b / 2)) return null;
+  return b + t <= ceiling ? b + t : null;
+}

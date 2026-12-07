@@ -5,7 +5,7 @@
 import { part, parts, rest, choice, links } from "../../../core/ui/more.js";
 import { listOf as happeningsOf, effects as happeningEffects, lineWords, effectSay, noteWords, howWords, check as checkHappening, saveHappening, removeHappening, nextId, homeFacts, datedGoals, whoWords, clean as cleanHappening, AMOUNT_CEILING, MONTHLY_CEILING, MOVE_FROM, MOVE_INTO, MOVE_BUCKET, moveTail, wantsBrackets, moveHolds } from "../happenings.js";
 import { buildInputs, compute, earlyNote, earlyTaxWords, savingsUnknown, nothingSaved, unknownWords, healthAdded, healthSummary, incomeWords, onJobWords, spouseWords, saveSpendingFigure, spendingLoanWords, middleWords, SPEND_RULES, easeWords, easeSaveWords, easeAgeCheck, EASE_CHIPS,
-  roundShown, monthShown, stopWho, headWords, spendWords as spendSay, badRunWords, BAD_RUN_WAIT, healthOnceWords, planToWords, startSaving, startWords, START_CHIPS, stopChips } from "./compute.js";
+  roundShown, monthShown, stopWho, headWords, spendWords as spendSay, badRunWords, BAD_RUN_WAIT, healthOnceWords, planToWords, startSaving, startWords, START_CHIPS, stopChips, checkingWords, spendTryWords, meantMore } from "./compute.js";
 import { twoDates } from "../../debt/payoff/compute.js";
 import { STRATEGIES, EASE_MAX } from "../../../core/math/retirement.js";
 import { lineChart } from "../charts.js";
@@ -148,7 +148,7 @@ export function render(root, ctx) {
   // action on the screen, "Add it" or "Save"; critic of gap design #1, F5)
   // (an inline link is 44 px tall and at least 44 px wide: "Ages ›" alone was 40 px wide; the padding is taken back by the margin,
   // so the words do not move; z1 fix round, critic P5)
-  root.append(ui.h("style", {}, ".pj-link { display: inline; padding: 14px 4px; margin: -14px -4px; } [data-part=\"happenings\"] .chip.on, .pj-tries .chip.on, .pj-start .chip.on, .pj-settings .chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--text); } [data-part=\"happenings\"] .chip.on::before, .pj-tries .chip.on::before, .pj-start .chip.on::before, .pj-settings .chip.on::before { content: \"\\2713\\00a0\"; color: var(--accent-ink); } .pj-tries { margin-top: 8px; } .pj-also { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; margin: 0; } .pj-tries .field { margin-bottom: 4px; } .pj-real h1 .muted, .pj-trybox h1 .muted { white-space: nowrap; } .pj-chart { margin: 8px 0; } .pj-chart-cap { margin: 0 0 2px; } button.pj-quiet { background: none; border: 0; color: var(--accent-ink); font-weight: 400; padding: 0; min-height: 44px; vertical-align: middle; text-decoration: none; text-align: left; } .pj-ss { margin-top: 12px; } .pj-ss .pj-ss-links { display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 16px; max-width: 100%; vertical-align: middle; } .pj-ss .pj-ss-links > * { white-space: nowrap; } .pj-ss button.pj-ss-wont { color: var(--muted); } .pj-result { margin: 4px 0; } .pj-result-box { margin-bottom: 8px; }"));
+  root.append(ui.h("style", {}, ".pj-link { display: inline; padding: 14px 4px; margin: -14px -4px; } [data-part=\"happenings\"] .chip.on, .pj-tries .chip.on, .pj-start .chip.on, .pj-settings .chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--text); } [data-part=\"happenings\"] .chip.on::before, .pj-tries .chip.on::before, .pj-start .chip.on::before, .pj-settings .chip.on::before { content: \"\\2713\\00a0\"; color: var(--accent-ink); } .pj-tries { margin-top: 8px; } .pj-tries .chip { min-width: 44px; } .pj-reading .pj-two { display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 16px; max-width: 100%; vertical-align: middle; } .pj-two > * { white-space: nowrap; } .pj-also { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; margin: 0; } .pj-tries .field { margin-bottom: 4px; } .pj-real h1 .muted, .pj-trybox h1 .muted { white-space: nowrap; } .pj-chart { margin: 8px 0; } .pj-chart-cap { margin: 0 0 2px; } button.pj-quiet { background: none; border: 0; color: var(--accent-ink); font-weight: 400; padding: 0; min-height: 44px; vertical-align: middle; text-decoration: none; text-align: left; } .pj-ss { margin-top: 12px; } .pj-ss .pj-ss-links { display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 16px; max-width: 100%; vertical-align: middle; } .pj-ss .pj-ss-links > * { white-space: nowrap; } .pj-ss button.pj-ss-wont { color: var(--muted); } .pj-result { margin: 4px 0; } .pj-result-box { margin-bottom: 8px; }"));
   const money = (n) => fmt.money(n, cur);
   // taps let go just after one that scrolled the page (B4): the second of a double tap lands on whatever slid under the finger
   // (the press too: it would move the focus to the link under the finger)
@@ -292,7 +292,7 @@ export function render(root, ctx) {
   const guessMark = () => (stop.guessed && !unknownYet ? [" ", ui.h("span", { class: "muted", dataset: { guess: "" }, style: { fontSize: "var(--fs-md)", fontWeight: "400" } }, "(our guess)")] : []);
   const setHead = (el, core) => el.replaceChildren(headWords(core, d, stop), ...guessMark());
   const headline = waiting
-    ? ui.h("h1", { "aria-busy": "true", style: { minHeight: "2.5em", color: "var(--muted)" } }, "Checking your plan against bad years...")
+    ? ui.h("h1", { "aria-busy": "true", style: { minHeight: "2.5em", color: "var(--muted)" } }, checkingWords(stop))   // names what is checked, with its ages (j3-03)
     : ui.h("h1", {}, headWords(canTurn ? finalHead(known) : averageHead, d, stop), ...guessMark());
   // what waits for the headline's own words while they are being checked (the "Before your change" line, review 2026-11-12, F5)
   const onHead = [];
@@ -722,6 +722,9 @@ function triesArea(ctx, d, { money, moneyR, stop, spendNow, realBox, tryBox, rea
     if (spendMoved()) parts.push(`spending in retirement ${money(trial.spend)} a month`);
     return parts;
   };
+  // the "Trying:" line: as keepWords, with the spending said as a total and how far it is from now (j3-01: 800 typed meaning
+  // "$800 more" read as a try of $800 a month with nothing to say so)
+  const tryWords = () => { const parts = keepWords(); if (spendMoved()) parts[parts.length - 1] = spendTryWords(trial.spend, base, money); return parts; };
   // the button names everything it writes (P2, G4): "Keep 62" for one adult, "Keep Pat 62, Lee 60", "Keep $3,050 a month"
   const keepLabel = () => {
     const parts = movedPeople().map((w) => (stop.people.length > 1 || (d.people?.length ?? 1) > 1 ? `${NameIn(w.name)} ${trial.ages[w.id]}` : String(trial.ages[w.id])));
@@ -769,11 +772,11 @@ function triesArea(ctx, d, { money, moneyR, stop, spendNow, realBox, tryBox, rea
     if (steadyT) {
       // the same chance check as the page's own headline, with the same waiting words (P1)
       head.setAttribute?.("aria-busy", "true"); head.style.color = "var(--muted)";
-      head.append("Checking your plan against bad years...");
+      head.append(checkingWords(st));   // the try's own ages (j3-03)
       // (in words while it is worked out, never a sentence with a hole: N1)
       lede.style.display = "grid"; lede.dataset.waiting = "";
       lede.append(...heldWords(ui, `${sp} ${BAD_RUN_WAIT}`, `${sp} ${dt.verdict === "on track" ? badRunWords(Math.max(10, planned * 2), money) : badRunWords(Math.max(10, planned - 990), money, planned)}`));
-      line?.replaceChildren("Working out what this try does...");
+      line?.replaceChildren("Checking this try against bad years.");
       let inputs = null;
       try { inputs = buildInputs(copy, { today }).inputs ?? null; } catch { inputs = null; }
       whenWorked(ctx, lede, { key: keyOf(["careful", today, 0, inputs]), steps: () => (inputs ? carefulSettled(copy, (q) => buildInputs(q, { today }).inputs ?? null, { legacy: 0, chance: CAREFUL_CHANCE }) : null) },
@@ -794,7 +797,7 @@ function triesArea(ctx, d, { money, moneyR, stop, spendNow, realBox, tryBox, rea
     }
     const hs = healthOnceWords(dt.health, money);
     tryBox.replaceChildren(...[
-      ui.h("p", { class: "small", dataset: { trying: "" } }, ui.h("strong", {}, "Trying: "), `${keepWords().join("; ")}. Nothing is saved unless you keep it.`),
+      ui.h("p", { class: "small", dataset: { trying: "" } }, ui.h("strong", {}, "Trying: "), `${tryWords().join("; ")}. Nothing is saved unless you keep it.`),
       head,
       lede,
     ]);
@@ -822,15 +825,20 @@ function triesArea(ctx, d, { money, moneyR, stop, spendNow, realBox, tryBox, rea
   const refocus = (sel) => { const el = sel ? area.querySelector?.(sel) : null; el?.focus?.(); };
   const pressedIn = (id) => `[data-choice="${id}"] [aria-pressed="true"]`;
   const plainChips = (node, labels) => { for (const b of node.querySelectorAll?.("button") ?? []) if (labels.includes(b.textContent)) b.setAttribute("data-not-money", ""); return node; };
-  const resultBlock = () => {
+  const resultBlock = (where) => {
     resultLine = ui.h("p", { class: "pj-result", "aria-live": "polite" });
-    return ui.h("div", { class: "pj-result-box" }, resultLine,
+    // a total far under today's may have been meant as an extra (j3-01): one quiet offer of the "more" reading; the figure typed
+    // is still the one tried, and nothing is saved
+    const more = where === "spend" && spendMoved() ? meantMore(trial.spend, base, SPEND_MONTHLY_CEILING) : null;
+    const meant = more === null ? null : ui.h("button", { type: "button", class: "secondary pj-quiet", dataset: { meantMore: "" }, style: { display: "block" },
+      onClick: () => { const x = t(); x.last = "spend"; x.spend = more; draw(pressedIn("spend-month")); drawTry(); } }, `Meant ${money(trial.spend)} more? Try ${money(more)}`);
+    return ui.h("div", { class: "pj-result-box" }, resultLine, meant,
       ui.h("div", { class: "row pj-keep" }, ui.h("button", { type: "button", class: "btn secondary", onClick: keep }, keepLabel()), ui.h("button", { type: "button", class: "btn secondary", onClick: letGo }, "Back to my plan")));
   };
   const draw = (focus = null) => {
     const rows = [], alsoTry = [];
     resultLine = null;
-    const after = (where) => (changed() && (trial.last ?? "lead") === where ? resultBlock() : null);
+    const after = (where) => (changed() && (trial.last ?? "lead") === where ? resultBlock(where) : null);
     const put = (where) => { const r = after(where); if (r) rows.push(r); };
     if (lead) {
       const presets = stopChips(lead.age, ageNow(leadP));
@@ -877,8 +885,16 @@ function triesArea(ctx, d, { money, moneyR, stop, spendNow, realBox, tryBox, rea
               if (x.split) { delete x.ages[partner.id]; x.partnerOpen = true; } else { align(x); x.partnerOpen = false; }
               draw("[data-split]"); drawTry();
             } }, split() ? "Both in the same year" : "Different years");
+          // "Lee at 62 too" beside the toggle (j3-02): the toggle lines Lee up by the calendar year, so Lee got 60 when Pat wanted
+          // "both at 62"; this one sets the same age. Only where the toggle would give another age, and the age is open to Lee
+          const la = ageOf(lead), yearAge = partner && partP ? Math.max(ageNow(partP) + 1, leadP.birthYear + la - partP.birthYear) : la;
+          const same = split() && agesMoved() && la >= ageNow(partP) + 1 && ageOf(partner) !== la && yearAge !== la
+            ? ui.h("button", { type: "button", class: "secondary pj-quiet", dataset: { same: "" },
+              onClick: () => { const x = t(); setAge(x, partner, ageOf(lead)); x.partnerOpen = true; x.last = "lead"; draw("[data-split]"); drawTry(); } }, `${NameIn(partner.name)} at ${la} too`)
+            : null;
           const r = reading();
-          rows.push(ui.h("p", { class: "small muted pj-reading" }, r ? `${r} ` : null, toggle));
+          // (the two quiet links keep 16 px between them, and wrap whole: "Buttons keep room from their neighbours", 2026-11-26)
+          rows.push(ui.h("p", { class: "small muted pj-reading" }, r ? `${r} ` : null, same ? ui.h("span", { class: "pj-two" }, toggle, " ", same) : toggle));
         }
       }
     }
@@ -888,7 +904,7 @@ function triesArea(ctx, d, { money, moneyR, stop, spendNow, realBox, tryBox, rea
       const v = trial?.spend ?? base;
       const ch = choice(ctx, { id: "spend-month", label: "Spend each month", value: v,
         presets: [{ value: base, label: fromToday ? "As today" : `${money(base)} (now)` }, { value: base + 500, label: "+$500" }, { value: base + 1000, label: "+$1,000" }],
-        own: { type: "money", label: "Spend each month", min: 0, max: SPEND_MONTHLY_CEILING, blank: true, placeholder: Math.round(base).toLocaleString("en-US") },
+        own: { type: "money", label: "Total a month, not the extra", min: 0, max: SPEND_MONTHLY_CEILING, blank: true, placeholder: Math.round(base).toLocaleString("en-US") },
         onPick: (val) => { const x = t(); x.last = "spend"; x.spend = Math.round(val) === base ? null : val; draw(pressedIn("spend-month")); drawTry(); } });
       rows.push(ui.h("div", { class: "field", dataset: { spendTry: "" } }, ui.h("span", { class: "field-label" }, "Spend each month"), plainChips(ch, ["+$500", "+$1,000"])));
     } else {

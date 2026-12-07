@@ -21,7 +21,8 @@ async function draw(plan, route = { rest: [], query: {} }) {
   fullSelectors();   // ".pj-tries .notice", as a browser reads it
   const { compute: nba } = await import("../modules/overview/next-best-action/compute.js");
   const r = await renderPage(VIEW, plan, T, { route, computeOf: { "overview/next-best-action": nba } });
-  for (let i = 0; i < 200; i++) { const h1 = r.root.all().find((e) => e.tagName === "H1")?.textContent ?? ""; if (!/Checking your plan/.test(h1) && !r.root.all().some((e) => e.getAttribute("aria-busy") === "true" && e.closest(".hero"))) break; await sleep(50); }
+  // (the waiting headline names what it checks since ut/t3, j3-03: "Checking whether the money lasts if ...")
+  for (let i = 0; i < 200; i++) { const h1 = r.root.all().find((e) => e.tagName === "H1")?.textContent ?? ""; if (!/^Checking/.test(h1) && !r.root.all().some((e) => e.getAttribute("aria-busy") === "true" && e.closest(".hero"))) break; await sleep(50); }
   return r;
 }
 const button = (root, text, within = null) => (within ?? root).all().find((e) => e.tagName === "BUTTON" && e.textContent === text);
@@ -145,7 +146,7 @@ async function settled(r) {
   for (let i = 0; i < 200; i++) {
     const h = r.root.querySelector(".pj-trybox h1");
     const busy = r.root.all().some((e) => e.getAttribute?.("aria-busy") === "true" && (e.closest?.(".pj-trybox") || e.closest?.(".pj-tries")));
-    if ((!h || !/Checking your plan/.test(h.textContent)) && !busy) return r;
+    if ((!h || !/^Checking/.test(h.textContent)) && !busy) return r;   // the waiting words name the question since ut/t3 (j3-03)
     await sleep(50);
   }
   return r;
@@ -166,7 +167,7 @@ test("(3) Pat and Lee stop in different years: 'Pat 62' moves only Pat, the answ
   assert.equal(tryBox.hidden, false); assert.equal(r.root.querySelector(".pj-real").hidden, true);
   assert.match(tryBox.textContent, /^Trying: Pat stops at 62\. Nothing is saved unless you keep it\./);
   assert.match(tryBox.querySelector("h1").textContent, / if Pat stops at 62 and Lee at 65$/);
-  assert.match(readingOf(r).textContent, /^Pat stops in 2027 \(62\), Lee in 2032 \(65\)\. Both in the same year$/);
+  assert.match(readingOf(r).textContent, /^Pat stops in 2027 \(62\), Lee in 2032 \(65\)\. Both in the same year Lee at 62 too$/);   // "Lee at 62 too" beside the toggle since ut/t3 (j3-02)
   assert.equal(keepButton(r.root).textContent, "Keep Pat 62");
   button(r.root, "Back to my plan").click();
   assert.equal(r.root.querySelector(".pj-trybox").hidden, true); assert.equal(r.root.querySelector(".pj-real").hidden, false);
@@ -288,7 +289,7 @@ test("(4) spending: one quiet tap away for a couple; '+$500' tries $3,050 a mont
   assert.equal(own.getAttribute("placeholder"), "2,550");
   await tap(r, "+$500", "spend-month");
   assert.equal(r.saved.length, 0);
-  assert.match(r.root.querySelector(".pj-trybox").textContent, /^Trying: spending in retirement \$3,050 a month\./);
+  assert.match(r.root.querySelector(".pj-trybox").textContent, /^Trying: spending \$3,050 a month, \$500 more than now\./);   // the try says the total and its difference since ut/t3 (j3-01)
   assert.match(r.root.querySelector(".pj-trybox").textContent, /You plan to spend about \$3,050 a month\./);
   assert.doesNotMatch(r.root.querySelector(".pj-tries").textContent, /stops in 20\d\d/, "no ages line on a spending-only try (P14)");
   keepButton(r.root).click();

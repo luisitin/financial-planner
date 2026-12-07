@@ -27,8 +27,8 @@ async function settled(r, { head = false } = {}) {
   // the card's rows (and, with `head`, the headline's own words) are worked out after the first paint
   for (let i = 0; i < 200; i++) {
     const busy = r.root.querySelector(".lv-rows")?.getAttribute("aria-busy");
-    const checking = head && /Checking your plan/.test(r.root.all().find((e) => e.tagName === "H1")?.textContent ?? "");
-    if (!busy && !checking) return;
+    const checking = head && /^Checking/.test(r.root.all().find((e) => e.tagName === "H1")?.textContent ?? "");
+    if (!busy && !checking) return;   // (the waiting words name the question since ut/t3, j3-03)
     await sleep(50);
   }
 }

@@ -1766,7 +1766,8 @@ async function sfDraw(plan, { route = { rest: [], query: {} } } = {}) {
   // the headline, the bad-run line and (under a short answer) the card's rows are worked out after the first paint
   for (let i = 0; i < 200; i++) {
     const h1 = r.root.all().find((e) => e.tagName === "H1")?.textContent ?? "";
-    if (!/Checking your plan/.test(h1) && !r.root.all().some((e) => e.getAttribute("aria-busy") === "true" && e.closest(".hero"))) break;
+    // (the waiting words name the question since ut/t3, j3-03: "Checking whether the money lasts ...")
+    if (!/^Checking/.test(h1) && !r.root.all().some((e) => e.getAttribute("aria-busy") === "true" && e.closest(".hero"))) break;
     await sleepSF(50);
   }
   return r;
