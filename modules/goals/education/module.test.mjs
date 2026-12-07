@@ -890,3 +890,40 @@ test("the three rows sit in one quiet card of their own, right under the childre
   const c = await drawEdu(inCollege());
   assert.equal(c.root.querySelectorAll("section").filter((x) => x.dataset.whatIfs !== undefined).length, 0);
 });
+
+// ---- the first card's answer (uy-y2, p5-education-first-view): coverAnswer sums compute()'s own children; coverWords says it
+import { coverAnswer, coverWords } from "./compute.js";
+const cwMoney = (n) => `$${Math.round(n / 10) * 10 >= 1000 ? (Math.round(n / 10) * 10).toLocaleString("en-US") : Math.round(n / 10) * 10}`;
+const cwPct = (x) => `${Math.round(x * 100)}%`;
+const kid = (o) => ({ name: "Cy", started: false, neededMonthly: 750.23, monthly: 250, coveredShare: 0.367, share: 1, total: 175747, years: 4, ...o });
+test("coverAnswer: one child still to start: the sums are that child's; the family's figures from compute()", () => {
+  const d = compute(familyPlan(TODAY), { today: TODAY });
+  const a = coverAnswer(d), c = d.children[0];
+  assert.equal(a.case, "one");
+  assert.deepEqual([a.monthly, a.putIn, a.covered, a.total, a.share], [c.neededMonthly, c.monthly, c.coveredShare, c.total, c.share]);
+  assert.equal(coverAnswer({ children: [] }).case, "none");
+});
+test("coverWords: one child, short: the monthly in the title, what goes in and the share it covers in the lede", () => {
+  const w = coverWords(coverAnswer({ children: [kid()] }), cwMoney, cwPct);
+  assert.equal(w.title, "To pay for all of Cy's college, put in about $750 a month");
+  assert.equal(w.lede, "Today $250 a month goes in: with what is set aside, that covers about 37% of the $175,750 four years would cost.");
+  assert.match(coverWords(coverAnswer({ children: [kid({ share: 0.5 })] }), cwMoney, cwPct).title, /^To pay for 50% of Cy's college/);
+});
+test("coverWords: nothing going in never says $0; a share set aside is said when it is 1% or more", () => {
+  const w = coverWords(coverAnswer({ children: [kid({ monthly: 0, coveredShare: 0.12 })] }), cwMoney, cwPct);
+  assert.equal(w.lede, "Nothing goes in each month yet. What is set aside covers about 12% of the $175,750 four years would cost.");
+  assert.equal(coverWords(coverAnswer({ children: [kid({ monthly: 0, coveredShare: 0 })] }), cwMoney, cwPct).lede, "Nothing goes in each month yet.");
+});
+test("coverWords: several children: the sum in all; already covered; only in college; every child finished", () => {
+  const two = coverAnswer({ children: [kid(), kid({ name: "Bo", neededMonthly: 400, monthly: 0 })] });
+  assert.equal(two.case, "several"); assert.equal(two.covered, null);
+  assert.deepEqual(coverWords(two, cwMoney, cwPct), { title: "To pay for your children's college, put in about $1,150 a month in all", lede: "Today $250 a month goes in." });
+  assert.equal(coverWords(coverAnswer({ children: [kid({ monthly: 0 }), kid({ name: "Bo", monthly: 0 })] }), cwMoney, cwPct).lede, "Nothing goes in each month yet.");
+  const on = coverAnswer({ children: [kid({ neededMonthly: 200, monthly: 250 })] });
+  assert.equal(on.case, "covered");
+  assert.deepEqual(coverWords(on, cwMoney, cwPct), { title: "Cy's college is on track", lede: "$250 a month covers the $175,750 it would cost." });
+  assert.equal(coverWords(coverAnswer({ children: [kid({ neededMonthly: 0, monthly: 0 })] }), cwMoney, cwPct).lede, "What is set aside already covers the $175,750 it would cost.");
+  const inCollege = { name: "Ann", started: true, finished: false, left: [{}], stillToPay: 51700, nextYearCost: 13440, nextBill: "2027-01-15" };
+  assert.deepEqual(coverWords(coverAnswer({ children: [inCollege] }), cwMoney, cwPct), { title: "Ann: about $51,700 still to pay", lede: "The next bill, about $13,440, is due by January 2027." });
+  assert.deepEqual(coverWords(coverAnswer({ children: [{ name: "Eli", started: true, finished: true, left: [] }] }), cwMoney, cwPct), { title: "College is paid for", lede: "" });
+});

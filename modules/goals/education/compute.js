@@ -360,3 +360,65 @@ export function schoolFirst(plan, { today = null, d = null, yearly } = {}) {
   return { limit: SCHOOL.limit, before: SCHOOL.before, from: SCHOOL.from, yearly: A, picked, capped: picked !== null && picked > SCHOOL.limit, returnRate: R,
     case: A === null ? "ask" : A === 0 ? "none" : children.length === 1 ? "one" : "several", children };
 }
+
+// ---------------------------------------------------------------- the first card's answer (uy-y2, p5-education-first-view)
+/**
+ * coverAnswer(d) -> what the first card says, from compute()'s own children (nothing new is worked out; compute() is unchanged):
+ *   { case, names, monthly, putIn, covered, share, total, years, child }
+ *   case  "none" (no child), "one" / "several" (children still to start, not yet covered), "covered" (what goes in each month
+ *         already covers them: putIn >= monthly - 0.5), "college" (only children in college: the first one's next bill),
+ *         "done" (every child's college is behind them)
+ *   monthly  sum of neededMonthly over the children still to start (neededMonthly not null); putIn  sum of their monthly;
+ *   covered  that one child's coveredShare (null for several); share  that one child's share (null for several);
+ *   total  sum of their total (four years, in the dollars of those years); child  the child the "college" case is about.
+ */
+export function coverAnswer(d) {
+  const kids = d?.children ?? [];
+  if (!kids.length) return { case: "none", names: [], monthly: 0, putIn: 0, covered: null, share: null, total: 0, years: null, child: null };
+  const toStart = kids.filter((c) => !c.started && c.neededMonthly !== null && c.neededMonthly !== undefined);
+  if (toStart.length) {
+    const one = toStart.length === 1 ? toStart[0] : null;
+    const monthly = toStart.reduce((t, c) => t + c.neededMonthly, 0);
+    const putIn = toStart.reduce((t, c) => t + (Number(c.monthly) || 0), 0);
+    return { case: putIn >= monthly - 0.5 ? "covered" : one ? "one" : "several", names: toStart.map((c) => c.name), monthly, putIn,
+      covered: one ? one.coveredShare : null, share: one ? one.share : null, total: toStart.reduce((t, c) => t + (Number(c.total) || 0), 0), years: one ? one.years : null, child: null };
+  }
+  const inCollege = kids.find((c) => c.started && c.left && !c.finished);
+  if (inCollege) return { case: "college", names: [inCollege.name], monthly: 0, putIn: 0, covered: null, share: null, total: 0, years: null, child: inCollege };
+  return { case: "done", names: kids.map((c) => c.name), monthly: 0, putIn: 0, covered: null, share: null, total: 0, years: null, child: null };
+}
+
+const YEAR_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"];
+const monthYearOf = (iso) => { const m = /^(\d{4})-(\d{2})/.exec(String(iso ?? "")); return m ? `${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][Number(m[2]) - 1]} ${m[1]}` : String(iso ?? ""); };
+
+/**
+ * coverWords(a, money, pct, monthYear?) -> { title, lede } for the first card, one written out for each coverAnswer case.
+ * A lede never says "$0": with nothing going in it says so in words. Pure (money and pct are the page's formatters).
+ */
+export function coverWords(a, money, pct, monthYear = monthYearOf) {
+  const name = a.names[0];
+  const years = a.years ? `${YEAR_WORDS[a.years] ?? a.years} year${a.years === 1 ? "" : "s"}` : "four years";
+  const nothing = a.putIn < 0.5;
+  switch (a.case) {
+    case "one": {
+      const part = a.share !== null && a.share < 1 ? pct(a.share) : "all";
+      const lede = nothing
+        ? `Nothing goes in each month yet.${a.covered >= 0.01 ? ` What is set aside covers about ${pct(a.covered)} of the ${money(a.total)} ${years} would cost.` : ""}`
+        : `Today ${money(a.putIn)} a month goes in: with what is set aside, that covers about ${pct(a.covered)} of the ${money(a.total)} ${years} would cost.`;
+      return { title: `To pay for ${part} of ${name}'s college, put in about ${money(a.monthly)} a month`, lede };
+    }
+    case "several":
+      return { title: `To pay for your children's college, put in about ${money(a.monthly)} a month in all`, lede: nothing ? "Nothing goes in each month yet." : `Today ${money(a.putIn)} a month goes in.` };
+    case "covered": {
+      const who = a.names.length === 1 ? `${name}'s college is` : "Your children's college is";
+      const of = a.share !== null && a.share < 1 ? `${pct(a.share)} of the ${money(a.total)}` : `the ${money(a.total)}`;
+      return { title: `${who} on track`, lede: nothing ? `What is set aside already covers ${of} it would cost.` : `${money(a.putIn)} a month covers ${of} it would cost.` };
+    }
+    case "college": {
+      const c = a.child;
+      return { title: `${c.name}: about ${money(c.stillToPay)} still to pay`, lede: `The next bill, about ${money(c.nextYearCost)}, is due by ${monthYear(c.nextBill)}.` };
+    }
+    case "done": return { title: "College is paid for", lede: "" };
+    default: return { title: "Saving for college", lede: "" };
+  }
+}

@@ -1,9 +1,10 @@
 // modules/goals/education/view.js -- DOM only. Each child's college: what it would cost when they get
 // there, what is set aside, the monthly saving that covers the share you choose, and how much today's
 // saving covers; the kind of college and the share per child in a fold; a button to set the goal.
-import { compute, COSTS, DEFAULTS, DEFAULT_GROWTH, shownAmount, previewsOf, stateBreak, STATE_EXAMPLE, saveOrBorrow, LOAN, schoolFirst, SCHOOL } from "./compute.js";
+import { compute, COSTS, DEFAULTS, DEFAULT_GROWTH, shownAmount, previewsOf, stateBreak, STATE_EXAMPLE, saveOrBorrow, LOAN, schoolFirst, SCHOOL, coverAnswer, coverWords } from "./compute.js";
 import { previewText } from "../house/compute.js";
-import { part, choice } from "../../../core/ui/more.js";
+import { plannerFigure, plannerDiffers } from "../goals/compute.js";
+import { part, choice, links } from "../../../core/ui/more.js";
 
 let pending = null;   // the confirmation shown on the next render: { text, part } (the part just saved stays open, R17)
 
@@ -178,14 +179,33 @@ export function render(page, ctx) {
   // a row's own Save is outlined: two rows open at once would otherwise show two filled buttons on one screen (critic q4 P4)
   const outlined = (f) => { f?.querySelector?.('[type="submit"]')?.classList?.add("secondary"); return f; };
   const rises = `College prices have risen faster than prices in general; the plan assumes ${(d.growth * 100).toFixed(1)}% a year.`;
-
-  root.append(ui.h("section", { class: d.children.length ? "card" : "card accent hero" },
-    d.children.length ? null : ui.h("h1", {}, "Saving for college"),
-    ui.h("p", { class: d.children.length ? "" : "lede" }, `A year of a public college in your state costs about ${money(COSTS.public.yearly)} with room and board; a private one about ${money(COSTS.private.yearly)} (${d.costYear}-${String(d.costYear + 1).slice(2)} published prices). ${rises} Many families pay less after grants.`),
-    d.children.length ? null : ui.h("p", { class: "muted small" }, "Add your children on People with their birth dates."),
-    d.children.length ? null : ui.row(ui.h("a", { class: "btn", href: "#/household/people" }, "People"))));
-
+  const prices = `A year of a public college in your state costs about ${money(COSTS.public.yearly)} with room and board; a private one about ${money(COSTS.private.yearly)} (${d.costYear}-${String(d.costYear + 1).slice(2)} published prices). ${rises} Many families pay less after grants.`;
   const monthYear = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+
+  // the first card is the answer (uy-y2, p5-education-first-view): the monthly that pays for college, and what goes in today
+  // (coverAnswer / coverWords in compute.js quote compute()'s own figures); the prices paragraph moved into "How this is
+  // worked out" under the children's cards. With no child: the prices in short, and the one way on, filled.
+  const answer = coverAnswer(d);
+  if (d.children.length) {
+    const cw = coverWords(answer, money, pct, monthYear);
+    root.append(ui.h("section", { class: "card accent hero", dataset: { cover: answer.case } }, ui.h("h1", {}, cw.title), cw.lede ? ui.h("p", { class: "lede" }, cw.lede) : null));
+  } else {
+    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Saving for college"),
+      ui.h("p", { class: "lede" }, `A year of public college in your state costs about ${money(COSTS.public.yearly)} with room and board, a private one about ${money(COSTS.private.yearly)} (${d.costYear}-${String(d.costYear + 1).slice(2)} prices). Prices rise about ${(d.growth * 100).toFixed(1)}% a year; many families pay less after grants.`),
+      ui.row(ui.h("a", { class: "btn", href: "#/household/people" }, "Add your children on People \u203a"))));
+  }
+  // one filled button on the first view (S18): the first child card's goal button, unless that card already has its filled
+  // "Use ..." button; every later card's stays outlined
+  let filledYet = false;
+  // the goal button names the amount it writes when the goal holds another figure (the Goals page's own test, plannerDiffers)
+  const goalLabel = (c, amount) => {
+    const g = c.goal ? (plan.goals ?? []).find((y) => y.id === c.goal.id) : null;
+    const differs = g && plannerDiffers(g, plannerFigure(g, null, "goals/education", d, plan));
+    return c.goal ? `Update "${c.goal.name}"${differs ? ` to ${fmt.money(amount, cur)}` : ""}` : `Make it ${c.name}'s goal`;
+  };
+  // one child still to start: the hero says what goes in and the share it covers, so the card says what is set aside (the
+  // growth rate is in "How this is worked out")
+  const oneToStart = answer.case === "one" || (answer.case === "covered" && answer.names.length === 1);
   for (const c of d.children) {
     // already in college (round 8 item 18): what is still to pay leads, and the goal is the next school year's, dated at its
     // next bill (it said "0% covered" and wrote a goal dated at the first bill, years ago)
@@ -216,9 +236,11 @@ export function render(page, ctx) {
           else p.goals.push({ id: ui.uid(), name, icon: "🎓", target, targetDate: c.nextBill, priority: 2, saved: 0, fundedBy: [], monthly: 0, rate: null, inflates: false });
         });
       };
+      const fillThis = !filledYet && !generic;
+      filledYet = true;
       card.append(ui.h("div", { class: "row", style: { flexWrap: "wrap", gap: "8px" } },
         generic ? ui.button(`Use "${generic.name}" for ${c.name}`, setGoal(generic.id)) : null,
-        ui.button(c.goal ? `Update "${c.goal.name}"` : generic ? "Add a new goal instead" : `Make it ${c.name}'s goal`, setGoal(c.goal?.id ?? null), { class: "secondary" })),
+        ui.button(generic ? "Add a new goal instead" : goalLabel(c, target), setGoal(c.goal?.id ?? null), fillThis ? {} : { class: "secondary" })),
         ui.h("p", { class: "muted small" }, generic ? `"${generic.name}" names no child: using it for ${c.name} keeps one goal for each child, with what is set aside for it.` : "The goal is the next bill, due by its date; update it each school year."));
       root.append(card);
       continue;
@@ -229,12 +251,14 @@ export function render(page, ctx) {
       ui.stat(c.started ? "Started" : "To cover " + pct(c.share), c.started ? "-" : money(c.neededMonthly), c.started ? "college has begun" : `a month for ${c.monthsLeft >= 24 ? `about ${Math.round(c.monthsLeft / 12)} years` : fmt.yearsMonthsWords(c.monthsLeft)}`),
     ));
     card.append(ui.h("div", { class: "ed2-bar", role: "img", "aria-label": `today's saving covers ${pct(c.coveredShare)}` }, ui.h("span", { style: { width: `${c.coveredShare * 100}%` } })),
-      ui.h("p", { class: "ed2-d" }, `${money(c.saved)} set aside${c.goal ? ` ("${c.goal.name}")` : ""} and ${money(c.monthly)} a month would cover about ${pct(c.coveredShare)} of it, growing at ${(d.returnRate * 100).toFixed(1)}% a year in a 529 plan.`),
+      ui.h("p", { class: "ed2-d" }, oneToStart ? `${money(c.saved)} set aside${c.goal ? ` ("${c.goal.name}")` : ""}.` : `${money(c.saved)} set aside${c.goal ? ` ("${c.goal.name}")` : ""} and ${money(c.monthly)} a month would cover about ${pct(c.coveredShare)} of it, growing at ${(d.returnRate * 100).toFixed(1)}% a year in a 529 plan.`),
 );
     // a cost the person chose to enter and has not: our gray figure counts, and says so outside the fold (R9 #5)
     if (c.previewed) card.append(ui.h("p", { class: "muted small" }, PREVIEW_LINE));
     if (c.fafsa) card.append(ui.h("p", { class: "ed2-d" }, fafsaWords(c.fafsa)));
-    card.append(ui.row(ui.button(c.goal ? `Update "${c.goal.name}"` : `Make it ${c.name}'s goal`, () => {
+    const fillThis = !filledYet;
+    filledYet = true;
+    card.append(ui.row(ui.button(goalLabel(c, Math.round(c.totalToday * c.share / 1000) * 1000), () => {
       pending = { text: c.goal ? "Goal updated." : "Goal added on the Goals page." };
       store.update((p) => {
         p.goals = p.goals ?? [];
@@ -243,7 +267,7 @@ export function render(page, ctx) {
         if (g) Object.assign(g, { target, targetDate: `${c.startYear}-08-15` });
         else p.goals.push({ id: ui.uid(), name: `${c.name}'s college`, icon: "🎓", target, targetDate: `${c.startYear}-08-15`, priority: 2, saved: 0, fundedBy: [], monthly: 0, rate: null, inflates: true });
       });
-    }, { class: "secondary" })));
+    }, fillThis ? {} : { class: "secondary" })));
     // per child: the kind of college, the share, the years (one row of its own in the child's card: an item part)
     const s = plan.whatIfs?.college?.[c.id] ?? {};
     const pid = `college-${c.id}`;
@@ -344,11 +368,17 @@ export function render(page, ctx) {
     d.aotc ? ui.h("li", {}, `The American Opportunity tax credit takes up to ${money(d.aotc.perStudent)} a year off your tax for each student in the first four years of college (Form 8863)${d.aotc.status === "partial" ? "; at your income it is smaller, and it ends at " + money(d.aotc.range[1]) : ""}.`) : null),
     // how fast prices rise: its box, with what the rate does to the first child's first year, one quiet row (its title as
     // before; an item part with its own name: the page's one row about all the children, beside one row per child)
+    // the prices paragraph moved here from the first card (uy-y2; never deleted), with the growth the 529 money is counted at
+    // (moved from the child's card): in the page's one row about prices, so the first view keeps its five rows
     ui.h("div", { class: "folds" }, part(ctx, { id: "growth", kind: "item", title: "How fast prices rise", says: `${(d.growth * 100).toFixed(1)}% a year`, set: growthSet, open: said?.part === "growth", holds: ["growth"], body: [
+      ui.h("p", { class: "ed2-d", dataset: { prices: "" } }, prices),
+      ui.h("p", { class: "ed2-d" }, `Money in a 529 plan is counted growing ${(d.returnRate * 100).toFixed(1)}% a year.`),
       ui.h("p", { class: "ed2-d" }, growthExample(d, money)),
       ui.form([{ key: "growth", label: "How much college prices rise each year", type: "percent", min: 0, max: 15, placeholder: "", help: `Left empty, we count ${(DEFAULT_GROWTH * 100).toFixed(0)}% a year.` }], { growth: plan.whatIfs?.college?.growth ?? null }, (v) => {
         pending = { text: "Saved.", part: "growth" };
         store.update((p) => { p.whatIfs = p.whatIfs ?? {}; p.whatIfs.college = { ...(p.whatIfs.college ?? {}), growth: v.growth ?? null }; });
       }, { submitLabel: "Save" })] })),
     ui.row(ui.h("a", { class: "btn secondary", href: "#/estate/gifting" }, "Gifting"), ui.h("a", { class: "btn secondary", href: "#/goals/goals" }, "Goals"))));
+  // More on this (S17): each row a question and its page's name
+  if (d.children.length) root.append(links(ctx, [{ href: "#/household/kids-money", ask: "What does each child have saved?", says: "Children's money" }, { href: "#/goals/goals", ask: "Do our other goals still fit?", says: "Goals" }]));
 }

@@ -349,3 +349,26 @@ module.test.mjs "school before college", "critic q4 M4", "critic q4 P6".
   120 and 12 now (116 before the two statuses); every row taps open and shut with 0 px moved, 44 px tall, the tallest open
   row 713 px (Save or borrow),
   nothing stored changes, nothing wider than 320 px.
+
+## The answer first (batch uy, track y2, 2026-12-07; review p5-education-first-view, S17, S18, S19)
+The first card is the answer, from `coverAnswer(d)` and `coverWords(a, money, pct, monthYear?)` in compute.js (pure;
+compute() is unchanged). coverAnswer sums compute()'s own children still to start (`neededMonthly` not null):
+- `monthly = Σ neededMonthly`, `putIn = Σ monthly` (what goes in now), `total = Σ total` (the years of college in the
+  dollars of those years), `covered = coveredShare` and `share` of one child (null for several).
+- case: `covered` when `putIn >= monthly - 0.5`, else `one` or `several`; with no child to start, `college` (the first child
+  in college: `stillToPay`, `nextYearCost`, `nextBill`) or `done`; `none` with no child.
+Words: one child "To pay for all of Cy's college, put in about $750 a month" (the share when under 100%), "Today $250 a
+month goes in: with what is set aside, that covers about 37% of the $175,750 four years would cost."; nothing going in
+never reads "$0" ("Nothing goes in each month yet.", then what is set aside covers when 1% or more); several "To pay for
+your children's college, put in about $X a month in all"; covered "Cy's college is on track"; in college "Ann: about
+$51,700 still to pay" and the next bill; "College is paid for".
+- With one child still to start, the child's card says only what is set aside (the share and the monthly are in the first
+  card, the share also in the bar's label); the growth rate of 529 money and the prices paragraph moved into "How fast
+  prices rise" (moved, never deleted; one row so the first view keeps five).
+- With no child: "Saving for college", the two prices in short, and one filled button "Add your children on People ›".
+- One filled button (S18): the first child card's "Update ..." or "Make it ...'s goal"; later cards stay outlined, and a
+  card with its filled "Use ... for ..." keeps the other outlined. When the goal's amount is 5% or more away from this
+  page's figure (goals/compute.js `plannerFigure`, `plannerDiffers`, as the Goals row tests it), the button names what it
+  writes: `Update "Cy's college" to $118,000` (`round(totalToday x share / 1000) x 1000`). The Goals page counts the goal
+  its own way, so its monthly need not match this page's.
+- "More on this" (S17): "What does each child have saved? / Children's money" and "Do our other goals still fit? / Goals".

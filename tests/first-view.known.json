@@ -34,7 +34,7 @@
   "estate/estate-tax": {"checks":{"S17":4}},
   "estate/inheritance": {"empty":{"words":110},"checks":{"S17":4}},
   "estate/legacy": {"plan":{"boxes":3}},
-  "goals/education": {"plan":{"words":180,"figs":14},"empty":{"figs":3},"checks":{"S17":1,"S18":1,"S19":3},"hero":60},
+  "goals/education": {"plan":{"words":180,"figs":13},"empty":{"figs":3}},
   "goals/goals": {"plan":{"figs":21}},
   "goals/house": {"plan":{"words":170,"figs":10},"empty":{"words":130,"figs":3}},
   "goals/prioritizer": {"plan":{"figs":14}},
