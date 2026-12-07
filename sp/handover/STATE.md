@@ -9,7 +9,25 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-12-07 12:32 UTC (newest)**
+**Update 2026-12-07 13:28 UTC (newest)**
+
+- Batch uu is LIVE: 94f61ef76399 at 7:21 AM CST Mon 7 Dec (193,379 tests, 0 fail, live-check OK on 169 pages; five jobs, six commits;
+  notes script `$SP/land-uu-note.py`, log `$SP/uu-run.log`). main = branch = af7d3f0cfcc5 (the claim of batch uw, workboard only).
+- Round 3 so far: 13 jobs live (ut 8, uu 5). CLAIMED and ready to build:
+  uv (base 6bcfe7119d7a, ports 10600 on): v1 j112, v2 j113, v3 j114, v4 j115, v5 j116, v6 j107.
+  uw (base 94f61ef76399, ports 10700 on): w1 = j117 Allocation + Rebalance + Stocks by age, w2 = j118 Holdings, w3 = j119 Crypto,
+  w4 = j123 Side income + Small business, w5 = j126 Paycheck + Income, w6 = j128 Expenses.
+  START both after 13:30 UTC (a wake-up is set for 13:32 UTC), each with ux-wave.js and its six keys. Two waves side by side are four
+  builders: about 16 to 20 points of a five-hour window per hour, so do not plan anything beside them.
+- Still to batch, severity 4 first: j122 (shares tests/uf-f3-round2.test.mjs with j117, so after uw lands), j127 (shares ue-e2-month
+  with j126 and wording-left with j116), j130, j131, j132, j133, j134, j136, j137, j138, j139, j141, j142, j143, j144, j145, j146; then
+  severity 3: j120, j121, j124, j125, j129, j135, j140, j147, j148 (j148 carries "CHECK: title").
+- Left for a later job by uu: Capital gains after a sale still says "Room at 0%" and "at the 0/15/20% rates"; the Dashboard's first
+  card can say "One thing needs a look" over a Needs attention tile that says "2 things" (the tile counts info-level alerts).
+- Meters at 12:44 UTC: five-hour 94% (resets 13:30 UTC), week 60%.
+- Pipeline page: version 66 (as of 6:31 AM CST). The next window starts 6:31 AM CST: uu's push at 7:21 AM and the two claims.
+
+**Update 2026-12-07 12:32 UTC**
 
 - Batch ut is LIVE: 6bcfe7119d7a at 6:18 AM CST Mon 7 Dec (193,339 tests, 0 fail, live-check OK on 169 pages). main = branch =
   6a437e2484e5 (the claim of batch uv, workboard only).

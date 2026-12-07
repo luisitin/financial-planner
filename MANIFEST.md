@@ -1,6 +1,6 @@
-# Manifest (2026-12-07 12:27 UTC)
+# Manifest (2026-12-07 13:27 UTC)
 
-Shared branch tip when this was made: 6a437e2; main: 6a437e2
+Shared branch tip when this was made: af7d3f0; main: af7d3f0
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
@@ -202,6 +202,54 @@ commits above base: 0 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
 tree: c3fd-8d2a-7f7b-b46e-0413-17ed-298a-392b-5727-003d
 
+### code/uxb/uw/w1/wt
+worktree: $SP/uxb/uw/w1/wt
+base (a commit on the shared branch): 94f61ef
+head when packaged: 94f61ef
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: b693-b058-666a-7dd9-8ba0-6299-953c-335f-ffb3-0ef1
+
+### code/uxb/uw/w2/wt
+worktree: $SP/uxb/uw/w2/wt
+base (a commit on the shared branch): 94f61ef
+head when packaged: 94f61ef
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: b693-b058-666a-7dd9-8ba0-6299-953c-335f-ffb3-0ef1
+
+### code/uxb/uw/w3/wt
+worktree: $SP/uxb/uw/w3/wt
+base (a commit on the shared branch): 94f61ef
+head when packaged: 94f61ef
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: b693-b058-666a-7dd9-8ba0-6299-953c-335f-ffb3-0ef1
+
+### code/uxb/uw/w4/wt
+worktree: $SP/uxb/uw/w4/wt
+base (a commit on the shared branch): 94f61ef
+head when packaged: 94f61ef
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: b693-b058-666a-7dd9-8ba0-6299-953c-335f-ffb3-0ef1
+
+### code/uxb/uw/w5/wt
+worktree: $SP/uxb/uw/w5/wt
+base (a commit on the shared branch): 94f61ef
+head when packaged: 94f61ef
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: b693-b058-666a-7dd9-8ba0-6299-953c-335f-ffb3-0ef1
+
+### code/uxb/uw/w6/wt
+worktree: $SP/uxb/uw/w6/wt
+base (a commit on the shared branch): 94f61ef
+head when packaged: 94f61ef
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: b693-b058-666a-7dd9-8ba0-6299-953c-335f-ffb3-0ef1
+
 ### code/w1/build-forms
 worktree: $SP/w1/build-forms
 base (a commit on the shared branch): ee09f6e
@@ -302,6 +350,12 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/uv/v4/wt/BASE.txt
 - code/uxb/uv/v5/wt/BASE.txt
 - code/uxb/uv/v6/wt/BASE.txt
+- code/uxb/uw/w1/wt/BASE.txt
+- code/uxb/uw/w2/wt/BASE.txt
+- code/uxb/uw/w3/wt/BASE.txt
+- code/uxb/uw/w4/wt/BASE.txt
+- code/uxb/uw/w5/wt/BASE.txt
+- code/uxb/uw/w6/wt/BASE.txt
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
 - code/w1/build-place/BASE.txt
@@ -470,6 +524,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/land-ur-note.py
 - sp/land-us-note.py
 - sp/land-ut-note.py
+- sp/land-uu-note.py
 - sp/mg/union-conflict.py
 - sp/opt/c1-smoke.mjs
 - sp/opt/c1.md
@@ -970,8 +1025,10 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/uu-claim.txt
 - sp/uxb/uu-tracks.json
 - sp/uxb/uu/u1/build.md
+- sp/uxb/uu/u1/check.md
 - sp/uxb/uu/u1/design-log.md
 - sp/uxb/uu/u2/build.md
+- sp/uxb/uu/u2/check.md
 - sp/uxb/uu/u2/design-log.md
 - sp/uxb/uu/u3/build.md
 - sp/uxb/uu/u3/check.md
@@ -984,6 +1041,9 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/uv-args.json
 - sp/uxb/uv-claim.txt
 - sp/uxb/uv-tracks.json
+- sp/uxb/uw-args.json
+- sp/uxb/uw-claim.txt
+- sp/uxb/uw-tracks.json
 - sp/uxb/ux-fix-batch-2.js
 - sp/uxb/ux-fix-batch-ua.js
 - sp/uxb/ux-fix-batch-ub.js
@@ -1013,6 +1073,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ux-lean-batch-ut.js
 - sp/uxb/ux-lean-batch-uu.js
 - sp/uxb/ux-lean-batch-uv.js
+- sp/uxb/ux-lean-batch-uw.js
 - sp/uxb/ux-plan-r3.js
 - sp/uxb/ux-review-lean.js
 - sp/uxb/ux-review-r2.js
