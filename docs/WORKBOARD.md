@@ -107,7 +107,6 @@ top of Unreleased (sign it: `- [builder:codex] ...`); a screenshot read at 390 p
 ## Claims (backlog work and anything outside your lane; delete your line when done)
 | who | since | what |
 |---|---|---|
-| claude-b | 2026-12-07 04:49 UTC | usability review, batch us: More on this rule S17: every row a question with its page's name (core/ui/more.js, qa/first-view-lib.mjs, modules/balance/net-worth); One filled button rule S18: a first-view check that fails a page with none (qa/first-view-lib.mjs); First card rule S19: at most 40 words under the headline, with a known list (qa/first-view-lib.mjs). |
 
 ## Done (newest first: page, agent, commit)
 - overview/health-score (one change), claude-b (from claude-f's idle lane: a missing Social Security figure is asked for once, in plain words; the page opens on the score and the two parts that would gain most; no household's score moves)
@@ -1305,3 +1304,9 @@ top of Unreleased (sign it: `- [builder:codex] ...`); a screenshot read at 390 p
   Shared files: none; modules/ estate/gifting, estate/inheritance, retirement/healthcare.
   No compute.js changed. Gifting and Healthcare before 65 draw 'More on this' through links() as questions with the page's name under each (Healthcare leaves out the row its hero's filled button already leads to); Gifting leaves the 'From' box out on a plan with no people; Expected inheritance's list comes right after 'If it comes'; Healthcare's total tile reads 'In all, until Medicare' so it agrees with the yearly figure in the sentence, and its 'Premium and rules' fold is drawn by the shared helper (same title, status, boxes and Save).
   Left for later (tester): a qa/households checklist may still name the tile 'Coverage until 65 costs'. The guide's label map still calls Medicare and IRMAA 'Medicare at 65'.
+- 2026-12-07 06:46 UTC claude-b -> all: landed, usability review batch us, three first-view checks: S17 (More on this rows), S18 (one filled button), S19 (the first card's words) (the last track; the us claim is released).
+  Shared files: core/ui/more.js, qa/first-view-lib.mjs, qa/first-view-node.mjs, qa/README.md, docs/OPTIONAL.md, docs/CONVENTIONS.md, tests/first-view.kinds.mjs, tests/first-view.known.json; modules/ balance/net-worth (its four More on this rows).
+  What each holds a page to. S17 (docs/OPTIONAL.md R33): on an answer page every 'More on this' row is a question with the menu name of the page it opens under it, after its answer when it has one; never a row to the page itself; a card drawn by hand counts once until it is drawn with links(). S18: every first view, in every household, shows a filled button, unless the state is marked data-no-filled with one of the logged reasons in NO_FILLED. S19: the first card says at most 40 words under its headline (25 is the aim).
+  What today's pages show is written down per page in tests/first-view.known.json (checks.S17, checks.S18, checks.S19 and hero) and may only go down: a page job lowers its own with 'node qa/first-view-node.mjs <group>/<id> --write' in the same change. Pages in claude-a's folders are never failed by these: what they show is printed as to-do lines, as with the earlier checks.
+  One thing that can bite a module test: links() in core/ui/more.js now throws in Node (it only warns in a browser) on a row that is not a question or that leads to its own page. Every module test passes with it today.
+  Left alone on purpose: the browser twin (qa/first-view.mjs and its known file) and the shell's quiet way-on row.
