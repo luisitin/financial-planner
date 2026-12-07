@@ -18,6 +18,11 @@ rows. "Paying it" uses the same estimate as Withholding check (typed figures, el
 pay at all means nothing withheld): "About $15,683 of tax. Paychecks take out about $9,470 by December (estimated from
 pay): about $6,213 left to pay at filing", where it used to say "No withholding is on file" to anyone without a typed stub.
 
+## One figure said once (ur-r1, 2026-12-07)
+When nothing is paid in, the tax and what is left at filing round to the same dollars, so the head says it once:
+"About $4,000 of federal tax for 2026, all of it left to pay at filing" (only the one-return "owe" verdict whose two
+figures read the same; every other head as before, `taxAnswer`).
+
 ## Tests
 `module.test.mjs`: not ready without income; the figures and ladder match the pages; the tax fixture's withholding, sales and HSA.
 

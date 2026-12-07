@@ -32,6 +32,9 @@ The reference data behind Damodaran and Shiller is vendored (see `docs/RESOURCES
 - The answer sentence (`assumptionsSentence`): inflation and the stock return as typed (`pctPlain`: one decimal at most,
   no trailing zero), then the real return of stocks and of cash in words (`afterPricesWords`; bonds stay in the part, one figure fewer): "gain about x%" above zero, "lose about x%" below,
   "just keep(s) pace with prices" within 0.05 points; then "n of the 10 numbers are your own" when any differ from the default.
+  Prices set to rise 0% (`pctPlain` reads "0%", so under 0.05%; ur-r1, 2026-12-07): "The plan takes prices to stay the
+  same each year and stocks to grow 7%. With prices flat, stocks gain about 7% a year and cash gains about 2%."; a real
+  rate itself within 0.05 points of nothing then "stays about the same" (no prices to keep pace with). 0.1% still "rises".
 
 ## Edge cases
 Missing keys fall back to defaults (older plans). Reset keeps the review date. Percent fields are typed as whole numbers (7) and stored as fractions (0.07) by `ui.form`.

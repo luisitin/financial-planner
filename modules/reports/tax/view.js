@@ -32,7 +32,10 @@ export function taxAnswer(d, { money, pct, ratePct, whose = (x) => x.name ?? "On
   const t = d.thisYear, pay = d.paying ?? {};
   const rets = Array.isArray(t.returns) && t.returns.length > 1 ? t.returns : null;
   const settles = !d.partners && !rets && !(Array.isArray(pay.returns) && pay.returns.length > 1);
+  // nothing paid in yet: the two figures are the same, said once (ur-r1, 2026-12-07: "about $4,000 ... about $4,000 is left")
+  const allLeft = settles && pay.verdict === "owe" && t.totalTax >= -0.5 && money(pay.balance) === money(t.totalTax);
   const back = settles && pay.verdict === "refund" ? `; about ${money(-pay.balance)} comes back next spring`
+    : allLeft ? ", all of it left to pay at filing"
     : settles && pay.verdict === "owe" ? `; about ${money(pay.balance)} is left to pay at filing`
     : settles && pay.verdict === "about right" ? "; what is paid in is about right" : "";
   const head = t.totalTax < -0.5 ? `No federal tax for ${d.year}${back || `; about ${money(-t.totalTax)} of credits come back`}`

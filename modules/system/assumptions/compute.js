@@ -194,6 +194,13 @@ export function assumptionsSentence(d) {
   // a return below zero is said in words ("to shrink 10%"), never with a minus sign
   const sv = Number(v("returnStocks"));
   const stocks = sv < 0 ? `stocks to shrink ${pctPlain(Math.abs(sv))}` : `stocks to grow ${pctPlain(sv)}`;
+  // prices set to rise 0% (ur-r1, 2026-12-07): "rise 0%" and "after rising prices" read wrong, so prices "stay the same",
+  // and a real rate of nothing "stays about the same" rather than "keeps pace with prices"
+  if (pctPlain(v("inflation")) === "0%") {
+    const flat = (noun, rate, plural = true) => Number.isFinite(Number(rate)) && Math.abs(Number(rate)) >= 0.0005 ? afterPricesWords(noun, rate, { plural }) : `${noun} ${plural ? "stay" : "stays"} about the same`;
+    return `The plan takes prices to stay the same each year and ${stocks}. ` +
+      `With prices flat, ${flat("stocks", d.realStocks)} a year and ${flat("cash", d.realCash, false)}.${own}`;
+  }
   return `The plan takes prices to rise ${pctPlain(v("inflation"))} a year and ${stocks}. ` +
     `After rising prices, ${afterPricesWords("stocks", d.realStocks)} a year and ${afterPricesWords("cash", d.realCash, { plural: false })}.${own}`;
 }
