@@ -55,6 +55,25 @@ export function taxNote(taxable, qualified, currency = "USD") {
     : `${lands} None of it looks like the kind taxed at a lower rate: on the Federal estimate page, type it under \u201cOther income taxed at regular rates\u201d.`;
 }
 
+/**
+ * taxBoxes(d) -> null | { case, qualified, other }: what to type in the Federal estimate's two boxes, from this page's own
+ * figures (usability review 2026-11-26, p6-jargon: the two amounts written out, so nobody subtracts). null when under 50
+ * cents lands in taxable accounts (everything in retirement accounts, or no dividends): nothing to type.
+ *   "both"       qualified = qualifiedGuess; other = taxable - qualifiedGuess (a tie, the two equal, is this case too)
+ *   "qualified"  all of it looks taxed at the lower rate: other is 0
+ *   "other"      none of it does (under 50 cents): qualified is 0, other = taxable
+ * The same 50-cent lines as taxNote, so the two never disagree.
+ */
+export function taxBoxes(d) {
+  const taxable = Number(d?.taxable) || 0, q = Number(d?.qualifiedGuess) || 0;
+  if (!(taxable >= 0.5)) return null;
+  if (!(q >= 0.5)) return { case: "other", qualified: 0, other: taxable };
+  const other = Math.max(0, taxable - q);
+  return other >= 0.5 ? { case: "both", qualified: q, other } : { case: "qualified", qualified: q, other: 0 };
+}
+/** Where the two boxes are: the Federal estimate, opened at the part that holds them (its own ?show=<box> address). */
+export const BOXES_HREF = "#/taxes/federal?show=qualifiedIncome";
+
 // ---------------------------------------------------------------- month by month (gap next-60 #8; README "Month by month")
 /** How often a holding pays, as typed on Holdings (`paysEvery`): payments a year. */
 export const PAYS = Object.freeze({ month: 12, quarter: 4, half: 2, year: 1 });

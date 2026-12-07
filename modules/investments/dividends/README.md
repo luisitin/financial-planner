@@ -125,3 +125,17 @@ With nothing to show yet the hero says what the page is for, then the shared fir
 with the account you invest in; then the funds inside it." and one filled button chosen by what is missing: "Add an
 investment account ›" (Net worth's add form for an investment) when no 401(k), IRA, brokerage, HSA or 529 is on file, or
 "Type your first fund ›" (Holdings, whose add form is open while the list is empty) when one is.
+
+## The two boxes, written out (usability review 2026-11-26, p6-jargon)
+The long tax note ("... type that under “Qualified dividends” and the rest under ...") is no longer drawn as a notice;
+`compute()` still returns it in `notes`, unchanged. In its place, after "Month by month", a card "On your tax return":
+the kind said in plain words first ("About $1,044 of that is dividends from stock funds, which are taxed at a lower
+rate."), then one row per box with its amount, each box named as it reads on the Federal estimate page ("Qualified
+dividends" $1,044, "Other income taxed at regular rates" $2,560 for Sam and Lee), and one outlined button "Type them on
+Federal estimate ›" to `BOXES_HREF` (`#/taxes/federal?show=qualifiedIncome`: that page's own address for the box opens
+the part that holds both boxes). `taxBoxes(d)` (compute.js, new export) gives the two amounts from this page's figures:
+qualified = `qualifiedGuess`, other = `taxable - qualifiedGuess`, with taxNote's 50-cent lines; cases "both" (a tie is
+this case), "qualified", "other", and null (all in retirement accounts, or no dividends: no card).
+With holdings worth something that pay nothing on file (total under 50 cents) the hero says "No dividends or interest on
+file" (`noneFor` in view.js: none on file, some on file, or all paying nothing) instead of "About $0 a year" and four
+tiles of $0. Tests: `tests/uo-o5-plain-tax-words.test.mjs`.

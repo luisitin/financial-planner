@@ -3,7 +3,7 @@
 // this month and the next eleven as a small calendar (each month's amount written, a bar for its size), what came in by
 // your transactions, and the yield on what you paid beside today's value.
 import { firstStep } from "../holdings/first.js";
-import { compute } from "./compute.js";
+import { compute, taxBoxes, taxNote, BOXES_HREF } from "./compute.js";
 import { withA } from "../../../core/words.js";
 import { parts } from "../../../core/ui/more.js";
 
@@ -117,6 +117,28 @@ export function monthsPart(ctx, d, money) {
   ] };
 }
 
+/** The Federal estimate's two boxes, named as they read there (modules/taxes/federal/view.js FIELDS). */
+export const BOX_NAMES = Object.freeze({ qualified: "Qualified dividends", other: "Other income taxed at regular rates" });
+/**
+ * boxesFor(b, taxable, money) -> { key, lead, rows: [{ box, amount }], button } | null: the card that replaces the long tax
+ * note (usability review 2026-11-26, p6-jargon). The kind is said in plain words first; each box's own name once, beside
+ * the amount to type in it; one outlined button to the part of the Federal estimate that holds both boxes.
+ */
+export function boxesFor(b, taxable, money) {
+  if (!b) return null;
+  const lands = `${money(taxable)} of it lands in taxable accounts and is taxed every year, even when reinvested.`;
+  const kind = { both: ` About ${money(b.qualified)} of that is dividends from stock funds, which are taxed at a lower rate.`, qualified: " All of it looks like dividends from stock funds, which are taxed at a lower rate.", other: " None of it looks like dividends from stock funds, the kind taxed at a lower rate." }[b.case];
+  const rows = [b.qualified >= 0.5 ? { box: BOX_NAMES.qualified, amount: b.qualified } : null, b.other >= 0.5 ? { box: BOX_NAMES.other, amount: b.other } : null].filter(Boolean);
+  return { key: b.case, lead: lands + kind, rows, button: `Type ${rows.length === 1 ? "it" : "them"} on Federal estimate ›` };
+}
+/** noneFor(d) -> the hero's sentence when the holdings pay nothing on file (the total under 50 cents). */
+export function noneFor(d) {
+  const n = d.unknownCount;
+  if (!(n > 0)) return "Your holdings pay no dividends or interest, so there is nothing to type on your tax return for them.";
+  if (n >= d.items.length) return "None of your holdings has a yield on file yet. Type each one's yield on Holdings (the fund's own page shows it), and this page works out what they pay each year.";
+  return `${n} of your holdings ${n === 1 ? "has" : "have"} no yield on file, and the others pay nothing. Type ${n === 1 ? "its" : "their"} yield on Holdings (the fund's own page shows it), and this page works out what they pay.`;
+}
+
 export function render(root, ctx) {
   const { ui, fmt, plan } = ctx;
   const cur = plan.meta.currency;
@@ -137,12 +159,22 @@ export function render(root, ctx) {
     if (later) root.append(later);
     return;
   }
+  // holdings worth something that pay nothing on file: say so, instead of "About $0 a year" and four tiles of $0
+  if (!(d.total >= 0.5)) {
+    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "No dividends or interest on file"), ui.h("p", { class: "lede" }, noneFor(d)), d.unknownCount > 0 ? ui.row(ui.h("a", { class: "btn", href: "#/investments/holdings" }, "Open Holdings")) : null));
+    const later = parts(ctx, monthsPart(ctx, d, money));
+    if (later) root.append(later);
+    holdingsCard(ui, d, money, fmt, root);
+    return;
+  }
   root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, `About ${money(d.total)} a year in dividends and interest`),
     ui.h("p", { class: "lede" }, `${money(d.monthly)} a month, ${withA(fmt.pct(d.yieldOverall, 2))} yield on ${money(d.portfolio)}.${d.coversShare !== null ? ` That covers ${fmt.pct(d.coversShare, 0)} of your monthly spending.` : ""}${d.sheltered > 0 ? ` ${money(d.sheltered)} of it grows untaxed inside retirement accounts.` : ""}`),
     ui.h("p", { class: "muted small" }, "Yields are typical figures for each fund's class unless you typed the fund's own; distributions vary quarter to quarter. Income you reinvest still counts as income, and is still taxed in a taxable account."),
   ));
-  for (const n of d.notes) root.append(ui.notice("info", n));
+  // the long tax note becomes its own card below, with the two amounts and the way to the boxes
+  const note = d.taxable >= 0.5 ? taxNote(d.taxable, d.qualifiedGuess, plan.meta?.currency ?? "USD") : null;
+  for (const n of d.notes) if (n !== note) root.append(ui.notice("info", n));
   root.append(ui.card(null, ui.row(
     ui.stat("A year", money(d.total), `${fmt.pct(d.yieldOverall, 2)} yield`),
     ui.stat("A month", money(d.monthly), d.coversShare !== null ? `${fmt.pct(d.coversShare, 0)} of spending` : ""),
@@ -151,12 +183,22 @@ export function render(root, ctx) {
   )));
   const months = parts(ctx, monthsPart(ctx, d, money));
   if (months) root.append(months);
+  const boxes = boxesFor(taxBoxes(d), d.taxable, money);
+  if (boxes) root.append(ui.card("On your tax return", ui.h("p", {}, boxes.lead),
+    ui.h("ul", { class: "records", dataset: { boxes: boxes.key } }, boxes.rows.map((r) => ui.h("li", {},
+      ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `\u201c${r.box}\u201d`), ui.h("span", { class: "rec-value" }, money(r.amount)))))),
+    ui.h("p", { class: "muted small" }, "Type these in the boxes of that name on the Federal estimate page."),
+    ui.row(ui.h("a", { class: "btn secondary", href: BOXES_HREF }, boxes.button))));
+  holdingsCard(ui, d, money, fmt, root);
+  if (d.byAccount.length > 1) root.append(ui.card("By account",
+    ui.h("ul", { class: "records" }, d.byAccount.map((a) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, a.name), ui.h("span", { class: "rec-value" }, `${money(a.income)} a year`))))),
+  ));
+}
+
+function holdingsCard(ui, d, money, fmt, root) {
   root.append(ui.card("By holding",
     ui.h("ul", { class: "records" }, d.items.map((x) => ui.h("li", {},
       ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, x.symbol), ui.h("span", { class: "rec-value" }, x.known ? `${money(x.income)} a year` : "yield unknown")),
       ui.h("div", { class: "rec-sub" }, `${x.name ? `${x.name} · ` : ""}${x.account} · ${money(x.value)}${x.known ? ` at ${fmt.pct(x.yield, 2)}` : ""}`)))),
-  ));
-  if (d.byAccount.length > 1) root.append(ui.card("By account",
-    ui.h("ul", { class: "records" }, d.byAccount.map((a) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, a.name), ui.h("span", { class: "rec-value" }, `${money(a.income)} a year`))))),
   ));
 }
