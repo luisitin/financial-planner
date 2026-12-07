@@ -147,8 +147,8 @@ test("simple first: the family's first view is the answer, the card-use line and
   assert.deepEqual(parts.map((x) => [x.id, x.kind, x.title, x.status, x.open]), [["numbers", "more", "3 more numbers", "", false], ["how", "how", "How this is worked out", "what each one means", false]]);
   assert.match(parts[0].text, /Income a month/); assert.match(parts[0].text, /You owe in total/);
   assert.match(parts[1].text, /Card limits in use/); assert.match(parts[1].text, /rules of thumb from US lending/);
-  // no filled button once there is an answer; "More on this" asks the credit score question
-  assert.ok(!root.querySelectorAll("a").some((a) => a.className === "btn"));
+  // ux x5 (j66, S18): exactly one filled button once there is an answer, the way on from the card-use line; "More on this" asks the credit score question
+  assert.deepEqual(root.querySelectorAll("a").filter((a) => a.className === "btn").map((a) => a.textContent), ["Open my payoff plan"]);
   assert.ok(root.querySelectorAll("a").some((a) => a.getAttribute("href") === "#/debt/credit-score" && /What is my credit score\?/.test(a.textContent)));
   assert.ok(first.split(" ").length <= 160, String(first.split(" ").length));
 });

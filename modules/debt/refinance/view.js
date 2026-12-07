@@ -3,7 +3,7 @@
 // lenders' quotes with points, a lender credit and the costs paid or added to the loan, side by side. Inside "The
 // figures", "Share these figures" builds a link that carries only the offer (core/share-link.js); opened on any phone it
 // is compared with that phone's own mortgage for the visit, and only "Keep these" (asked first, with Undo) saves it.
-import { compute, twoOffers, offerInputs, keepOf, blankCost, KEEP_CHIPS, TERM_CHIPS, POINT_CHIPS, TIE } from "./compute.js";
+import { compute, sameEndYears, twoOffers, offerInputs, keepOf, blankCost, KEEP_CHIPS, TERM_CHIPS, POINT_CHIPS, TIE } from "./compute.js";
 import { parts, choice, links } from "../../../core/ui/more.js";
 import { homeLoanEmpty } from "../mortgage/view.js";
 import { defineShare, visitOf, sharedTop, shareBlock, visitGo, VISIT_TAIL, NO_LINK } from "../../../core/share-link.js";
@@ -12,7 +12,8 @@ import { defineShare, visitOf, sharedTop, shareBlock, visitGo, VISIT_TAIL, NO_LI
  * What a link may carry from this page (core/share-link.js): the offer, never the mortgage it is compared with (the other
  * phone compares it with its own: the `note` said after a share) and not "Compare two offers" (its offers and years stay
  * on the phone they were typed on). Ranges are the form's own; the costs up to $10 million. A box the link leaves out
- * is not a guess here (blank costs mean "not known yet", a blank term or stay the form's 30 and 7), hence its own `rest`.
+ * is not a guess here (blank costs mean "not known yet", a blank term starts at the
+ * years left on the loan, sameEndYears, or 30 when they are not known; a blank stay the form's 7), hence its own `rest`.
  */
 export const SHARE_SPEC = defineShare({ page: "debt/refinance", path: ["debtPlan", "refinance"],
   note: "The other phone compares the offer with its own mortgage.",
@@ -64,9 +65,13 @@ export function render(root, ctx) {
     return;
   }
   const rf = plan.debtPlan?.refinance ?? {};
+  // the term box starts at the years left on the loan, so the first compare is like with like (ux x5, p4-refi-default-term:
+  // at 30 years the family's first answer was "$86,476 more interest"); its help says what 30 years would do instead
+  const left = Number.isFinite(d.current.months) && d.current.months > 0 ? fmt.yearsMonthsWords(d.current.months) : null;
+  const sameEnd = sameEndYears(d.current.months);
   const FIELDS = [
     { key: "rate", label: "Offered rate per year", type: "percent", required: true, min: 0, max: 30, help: "e.g. 5.5 for 5.5%" },
-    { key: "termYears", label: "New term in years", type: "number", required: true, min: 1, max: 40, step: "1" },
+    { key: "termYears", label: "New term in years", type: "number", required: true, min: 1, max: 40, step: "1", ...(left ? { help: `your loan has ${left} left; ${sameEnd} years keeps about the same end date, 30 years lowers the payment but usually costs more interest` } : {}) },
     { key: "closingCosts", label: "Closing costs", type: "money", min: 0, help: "from the lender's quote: fees, points, appraisal. Leave blank if you do not know yet." },
     { key: "yearsStaying", label: "Years you expect to keep this home", type: "number", min: 1, max: 40, step: "1", help: "the comparison only counts interest over these years" },
   ];
@@ -81,9 +86,9 @@ export function render(root, ctx) {
   root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, d.needsOffer ? "Refinance" : both?.costsMore ? both.text : headline(d, fmt, cur)),
     both ? ui.h("p", { class: "lede" }, both.costsMore ? `${headline(d, fmt, cur)}.` : both.text) : null,
-    ui.h("p", { class: both ? "muted small" : "lede" }, `Your mortgage: ${fmt.money(d.current.balance, cur)} at ${fmt.pct(d.current.rate, 2)}, ${fmt.money(d.current.payment, cur)} a month.${d.needsOffer ? savedLine ?? " Type an offer below." : ""}`),
+    ui.h("p", { class: both ? "muted small" : "lede" }, `Your mortgage: ${fmt.money(d.current.balance, cur)} at ${fmt.pct(d.current.rate, 2)}, ${fmt.money(d.current.payment, cur)} a month${left ? `, ${left} left` : ""}.${d.needsOffer ? savedLine ?? " Type an offer below." : ""}`),
   ));
-  const offerForm = ui.form(FIELDS, { rate: rf.rate ?? null, termYears: rf.termYears ?? 30, closingCosts: rf.closingCosts ?? null, yearsStaying: rf.yearsStaying ?? 7 }, (v) => {
+  const offerForm = ui.form(FIELDS, { rate: rf.rate ?? null, termYears: rf.termYears ?? sameEnd, closingCosts: rf.closingCosts ?? null, yearsStaying: rf.yearsStaying ?? 7 }, (v) => {
     // a shared link: compared for this visit (the offer goes into the address), never saved
     if (sv.live) { pending = true; const r = visitGo(ctx, SHARE_SPEC, v); if (r !== true) { pending = false; if (r) ui.fieldError(offerForm.querySelector?.(`[name="${r}"]`), NO_LINK); } return; }
     pending = true;
@@ -191,12 +196,12 @@ export function stayWords(d, fmt, cur) {
 /**
  * The tile "Costs paid back in": [value, the line under it].
  *   the payment does not go down -> ["never", "the payment does not go down"]
- *   costs left blank             -> ["Not known yet", "Type the closing costs under “The figures” to see when they are paid back."]
+ *   costs left blank             -> ["Not known yet", "Type the closing costs in “The figures” below to see when they are paid back."]
  *   costs typed (0 included)     -> ["13 months", "$6,000 of closing costs"]
  */
 export function paidBack(d, fmt, cur) {
   if (!(d.monthlySaving > 0)) return ["never", "the payment does not go down"];
-  if (d.costsMissing) return ["Not known yet", `Type the closing costs under \u201c${FIGURES}\u201d to see when they are paid back.`];
+  if (d.costsMissing) return ["Not known yet", `Type the closing costs in \u201c${FIGURES}\u201d below to see when they are paid back.`];
   return [`${d.breakEvenMonths} month${d.breakEvenMonths === 1 ? "" : "s"}`, `${fmt.money(d.offer.closingCosts, cur)} of closing costs`];
 }
 /** The title of the part that holds the offer's boxes once it is compared (core/ui/more.js kind "figures"). */

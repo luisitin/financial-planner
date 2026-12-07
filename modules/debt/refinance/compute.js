@@ -19,6 +19,12 @@ import { compute as computeMortgage } from "../mortgage/compute.js";
 /** A closing-cost box left blank (absent, null, "" or not a number): not typed yet, which is not $0. */
 export const blankCost = (x) => x === null || x === undefined || x === "" || !Number.isFinite(Number(x));
 
+/**
+ * The new term that keeps about the same end date as the loan you have: its months left in whole years, 1 to 40
+ * (230 months, 19 years 2 months left: 19). Months not known (or 0 or less): 30, the usual new loan. The form's first value.
+ */
+export const sameEndYears = (months) => { const m = Number(months); return Number.isFinite(m) && m > 0 ? Math.min(40, Math.max(1, Math.round(m / 12))) : 30; };
+
 export function compute(plan, params = {}) {
   const today = params.today ?? null;
   const m = computeMortgage(plan, { today });

@@ -97,3 +97,8 @@ The headline leads with the worst verdict, in its row's words ("Lenders would se
 lot"), and the line under it then says the debt payments in full ("Your debt payments, not counting rent, are 21% of your
 income: over the guideline for renters."). The fold's status is "what each one means". No debts: "You have no debts here.
 Nothing for a lender to worry about."
+
+## The next step is filled (ux x5, 2026-12-07, claude-b; tests `tests/ux-x5-home-loan.test.mjs`)
+Kit j66 (S18): the first view had no filled button once there was income. "Add your debts" (income, no debts) and "Open my
+payoff plan" (cards over 30% of their limits) are now filled; on an empty plan "Add your income" stays the one filled with
+"Add your debts" outlined beside it. compute() unchanged.

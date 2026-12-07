@@ -307,3 +307,18 @@ opens the short debt form on Debts set to Mortgage and comes back here (`#/balan
 ## More on this (d2 item 11, 2026-11-29, claude-b)
 The page ends with the "More on this" card its sister pages have (links() from core/ui/more.js; one shut row on a step of the path):
 "What would paying the mortgage faster save?" (Mortgage) and "How would a lender see my debts?" (What lenders see).
+
+## Like with like first (ux x5, 2026-12-07, claude-b; tests `tests/ux-x5-home-loan.test.mjs`)
+Review findings p4-refi-default-term, p4-refi-figures-ghost. The box "New term in years" used to start at 30, so the invented
+family's first compare stretched a loan with 19 years 2 months left by eleven years and read "$475 less a month, but $86,476
+more interest and 10 years 10 months longer." It now starts at the years left:
+- `sameEndYears(months)` (compute.js, pure, new export): `min(40, max(1, round(months / 12)))` for finite months > 0, else 30.
+  19 years 2 months left, 230 months: round(19.17) = 19. compute() itself is unchanged (a blank term is still 30 there), and a
+  save keeps `termYears ?? 30`; only the form's first value moved. A shared link with a term starts from the link's term.
+- the box's help: "your loan has 19 years 2 months left; 19 years keeps about the same end date, 30 years lowers the payment but
+  usually costs more interest" (so the 19-year figure is never read as the only choice); the hero's muted line: "Your mortgage:
+  $265,000 at 6.25%, $1,980 a month, 19 years 2 months left." (both only when the months left are known).
+- the family at 5.5% as drawn (19 years): "$104 less a month and $27,491 less interest over the whole loan."; the green
+  "Compared: 5.5% over 19 years." line and bothSides() stay (design log 2026-11-26).
+- the tile "Costs paid back in" with the costs blank: "Type the closing costs in “The figures” below to see when they are
+  paid back." ("under" read as a heading above; the part is drawn below the answer).

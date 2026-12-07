@@ -157,3 +157,15 @@ The page ends with the "More on this" card its sister pages have (links() from c
 ### After the critics (d2 fix, 2026-11-29)
 "On your payoff plan it ends in ..." only once a plan is saved on Pay off debts. The biweekly tile alone (before an extra is
 typed) sits in a card titled "Another way".
+
+## The what-if is the page's one step (ux x5, 2026-12-07, claude-b; tests `tests/ux-x5-home-loan.test.mjs`)
+Review finding p4-mortgage-headline-static and kit j66 (S18): typing 200 in "Extra each month" left the top of the page alone
+and added a tile far below, and the page had no filled button.
+- the hero ends with one filled "Try paying a little extra": it scrolls the what-if card into view (block center) and focuses
+  the box "extra"; it writes nothing. With a saved payoff plan the outlined "Open my payoff plan" stands beside it.
+- a hero line, empty and hidden until an extra above 0 is typed: "With $200 more a month: paid off in <month year>." (in
+  "N years M months" without a date); the headline "Paid off in January 2046" never changes (it is what is true if nothing changes).
+- the card is "What if I pay more?" and the box's help "on top of the required payment. A what-if only: nothing is saved here;
+  the extra you really pay is set on Debts."
+- `homeLoanEmpty()` marks a renter's hero `data-no-filled="does-not-apply"` (design log 2026-11-26 'Empty debt pages'); it
+  covers Refinance, which draws the same hero. compute() unchanged.

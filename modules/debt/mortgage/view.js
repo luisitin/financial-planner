@@ -21,7 +21,8 @@ export const renting = (plan) => !(plan.accounts ?? []).some((a) => a?.type === 
  */
 export function homeLoanEmpty(ctx, { title, back, what }) {
   const { ui, plan } = ctx;
-  if (renting(plan)) return ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, title),
+  // marked: the design log chose no filled button for a renter here (2026-11-26 'Empty debt pages'; qa/first-view-lib.mjs NO_FILLED)
+  if (renting(plan)) return ui.h("section", { class: "card accent hero", dataset: { noFilled: "does-not-apply" } }, ui.h("h1", {}, title),
     ui.h("p", { class: "lede" }, `This page is for a home loan. You rent, so there is nothing to work out here yet.`),
     ui.row(ui.h("a", { class: "btn secondary", href: "#/goals/house" }, "Saving to buy a home ›")));
   return ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, title),
@@ -61,6 +62,12 @@ export function render(root, ctx) {
   // only once a plan is saved on Pay off debts (d2-P7: "On your payoff plan it ends in March 2039" stood here while Pay off
   // debts, with no plan saved, said "Mortgage gone by January 2046")
   if (plan.debtPlan?.order) try { rolled = twoDates(plan, { today: fmt.today() })[m.id] ?? null; } catch { rolled = null; }
+  // the what-if's answer said in the hero while an extra is typed (ux x5, p4-mortgage-headline-static: typing 200 left the
+  // top alone and added a tile far below); the headline itself stays what is true if nothing changes. Filled by drawAnswers.
+  const extraLine = ui.h("p", { "aria-live": "polite", hidden: true, dataset: { extraLine: "" } });
+  // the page's one step (ux x5, j66): brings the what-if into view with its box ready; it writes nothing
+  let whatIf = null, extra = null;
+  const tryExtra = ui.button("Try paying a little extra", () => { whatIf?.scrollIntoView?.({ block: "center" }); extra?.input?.focus?.({ preventScroll: true }); });
   // the headline is the answer (d2 item 6, p4-mortgage-headline): when it is paid off and the interest still to come
   root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, headWords(d, monthYear, monthsText)),
@@ -68,11 +75,12 @@ export function render(root, ctx) {
     // the home it is on, when there is more than one loan or it is a rental's (UX 6)
     d.home && (d.others?.length || d.home.rental) ? ui.h("p", { class: "muted" }, `On ${d.home.name}${d.home.rental ? ", which you rent out" : ""}`) : null,
     ui.h("p", { class: "muted small" }, `${m.name}: ${fmt.money(m.balance, cur)} left at ${rateText(fmt, m.rate)} interest, ${fmt.money(m.payment, cur)} a month${m.escrow > 0.5 ? `, of which ${fmt.money(m.escrow, cur)} is property tax and home insurance${m.escrowOurs ? " (our guess)" : ""}; the other ${fmt.money(m.toLoan, cur)} pays the loan` : ""}.`),
+    extraLine,
     // the payoff plan's date, which the Timeline and the Plan summary show: said here with the reason (round 4, 2026-11-02)
     pick,
     rolled ? ui.h("p", {}, `On your payoff plan it ends in ${monthYear(rolled.plan)} instead: ${rolled.from.length ? `once the ${listWords(rolled.from)} ${rolled.from.length > 1 ? "are" : "is"} paid off, ${rolled.from.length > 1 ? "their payments move" : "its payment moves"} onto ${d.others?.length ? "this loan" : "the mortgage"}` : "the plan's payments move onto it"}${rolled.extra > 0 ? `, with the ${fmt.money(rolled.extra, cur)} extra a month` : ""}.`) : null,
-    // its own 44 px row, not a 19 px link at the end of the sentence (FF8)
-    rolled ? ui.row(ui.h("a", { class: "btn secondary", href: "#/debt/payoff" }, "Open my payoff plan")) : null,
+    // its own 44 px row, not a 19 px link at the end of the sentence (FF8); the what-if's button first, the one filled
+    ui.row(tryExtra, rolled ? ui.h("a", { class: "btn secondary", href: "#/debt/payoff" }, "Open my payoff plan") : null),
   ));
   // how the years left were worked out, in one plain line, and a way to change the year the home was bought
   const st = d.start;
@@ -128,16 +136,21 @@ export function render(root, ctx) {
   // The what-if boxes are the kit's money boxes ($ in front, commas) and change only the answers under them, as you type: the
   // whole page used to be rebuilt when a box was left, so the tap on the next box was lost and the keyboard closed (x-1, x-4)
   // $0 shows as an empty box with a grey 0 (typing 200 into a box holding 0 read "0200")
-  const extra = ui.moneyBox({ name: "extra", value: d.withExtra.extra || "", placeholder: "0", min: 0, label: "Extra each month" });
+  extra = ui.moneyBox({ name: "extra", value: d.withExtra.extra || "", placeholder: "0", min: 0, label: "Extra each month" });
   const lump = ui.moneyBox({ name: "lump", value: state.lump || "", min: 0, placeholder: "e.g. 20,000", label: "Lump sum" });
-  root.append(ui.card("What if", ui.h("div", { class: "form" },
-    ui.field("Extra each month", extra.box, "on top of the required payment; the Debts page keeps the extra you really pay"),
+  whatIf = ui.card("What if I pay more?", ui.h("div", { class: "form" },
+    ui.field("Extra each month", extra.box, "on top of the required payment. A what-if only: nothing is saved here; the extra you really pay is set on Debts."),
     // plain words (spec 13.1, C10): what the money does first; "recast", the word a lender uses, in the help line
     ui.field("Pay a lump sum to lower the monthly payment", lump.box, "the lender works out a lower payment with the same end date (a \"recast\"); lenders charge a small fee")),
-  ));
+  );
+  root.append(whatIf);
   const answers = ui.h("div");
   root.append(answers);
   const drawAnswers = (x) => {
+    // the hero's line: what the extra typed does to the end date, empty at 0
+    const w = x.withExtra;
+    extraLine.textContent = w.extra > 0 ? `With ${fmt.money(w.extra, cur)} more a month: ${w.endDate ? `paid off in ${monthYear(w.endDate)}` : Number.isFinite(w.months) ? `paid off in ${monthsText(w.months)}` : "still not paid off at this payment"}.` : "";
+    extraLine.hidden = !(w.extra > 0);
     // a tile alone gets a title (d2-P20: "Half a payment every two weeks" sat in an untitled card under "What if")
     const alone = !(x.withExtra.extra > 0) && !x.recast && !x.pmi?.rental && !x.pmi?.applies;
     answers.replaceChildren(ui.card(alone ? "Another way" : null, ui.h("div", { "aria-live": "polite" }, ui.row(

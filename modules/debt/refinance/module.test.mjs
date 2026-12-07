@@ -316,7 +316,8 @@ test("first view: nothing new before an offer is compared; once one is, the comp
   // to type an offer (a person critic's P3: the part asked the same questions again under other names)
   const none = await livePage(await family());
   assert.equal(none.part("offers"), undefined, "no comparison before an offer is compared");
-  assert.match(none.first(), /^Refinance Your mortgage: \$265,000 at 6\.25%, \$1,980 a month\. Type an offer below\. The offer/);
+  // ux x5 (p4-refi-default-term): the muted line says the years left (new words only)
+  assert.match(none.first(), /^Refinance Your mortgage: \$265,000 at 6\.25%, \$1,980 a month, 19 years 2 months left\. Type an offer below\. The offer/);
   assert.ok(!/Compare two offers/.test(none.text()));
   assert.ok(!/usually 2 to 5%/.test(none.text()), "no unsourced share of the loan on screen");
   // an offer compared: one shut row, nothing of it on the first view, one tap away
@@ -360,7 +361,8 @@ test("the part asks in the page's own words: the same labels as the offer above,
 test("two offers saved and none compared above: the hero says their answer, not \u201cType an offer below.\u201d", async () => {
   await fresh();
   const both = await livePage(await withRefi({ offers: [ONE, TWO], keep: 7 }));
-  assert.match(both.first(), /^Refinance Your mortgage: \$265,000 at 6\.25%, \$1,980 a month\. Your saved offers: over 7 years, offer 1 costs \$3,309 less than offer 2; offer 2 would cost less if you move or pay it off within 3 years 9 months\. The offer/);
+  // ux x5 (p4-refi-default-term): the muted line says the years left (new words only)
+  assert.match(both.first(), /^Refinance Your mortgage: \$265,000 at 6\.25%, \$1,980 a month, 19 years 2 months left\. Your saved offers: over 7 years, offer 1 costs \$3,309 less than offer 2; offer 2 would cost less if you move or pay it off within 3 years 9 months\. The offer/);
   assert.ok(!/Type an offer below/.test(both.first()));
   assert.match(both.part("offers").querySelector(".fold-status").textContent, /set by you/);
   await fresh();
@@ -369,7 +371,7 @@ test("two offers saved and none compared above: the hero says their answer, not 
   assert.ok(!/Type the other offer|Type an offer below/.test(one.first()));
   // nothing saved: as before
   await fresh();
-  assert.match((await livePage(await family())).first(), /a month\. Type an offer below\./);
+  assert.match((await livePage(await family())).first(), /a month, 19 years 2 months left\. Type an offer below\./);   // ux x5: the years left (new words only)
 });
 
 test("offer 1 starts from the offer compared above; chips and boxes change the answer at once and save nothing until Save these offers", async () => {
@@ -506,7 +508,7 @@ test("R8: once an offer is compared the answer leads; its four boxes fold into T
   const first = page.first();
   // d2 item 4, d2-P3: when the whole loan costs more, both sides in one sentence are the headline, the verdict under it,
   // and the same sentence in amber first in "What this offer does" (where the page lands after Compare)
-  assert.match(first, /^\$475 less a month, but \$86,476 more interest and 10 years 10 months longer\. A close call\. Your mortgage: \$265,000 at 6\.25%, \$1,980 a month\. What this offer does /);
+  assert.match(first, /^\$475 less a month, but \$86,476 more interest and 10 years 10 months longer\. A close call\. Your mortgage: \$265,000 at 6\.25%, \$1,980 a month, 19 years 2 months left\. What this offer does /);   // ux x5: the years left (new words only)
   assert.match(page.text(), /What this offer does (These figures are for the offer you last compared\. Tap Compare to see the one typed below\. )?\$475 less a month, but \$86,476 more interest and 10 years 10 months longer\. \$265,000 at 5\.50%/);
   assert.ok(!/Offered rate per year|Type an offer below|under the boxes/.test(first), "no boxes on the first view");
   assert.match(first, /The figures 5\.5%, 30 years › Compare two offers ›/);
@@ -525,7 +527,8 @@ test("with no offer saved, offer 1 follows the offer compared above; once offers
   await fresh();
   const page = await livePage(await family());
   assert.equal(page.part("offers"), undefined, "the offer's own boxes first");
-  typeIn(page, "rate", "5.5"); typeIn(page, "closingCosts", "6,000");
+  // ux x5 (p4-refi-default-term): the term box starts at the years left (19); this test compares the 30-year offer it always did
+  typeIn(page, "rate", "5.5"); typeIn(page, "termYears", "30"); typeIn(page, "closingCosts", "6,000");
   submitOf(page, "rate");
   page.draw();
   assert.match(page.body("offers"), /Offer 1: 5\.5%, 30 years, no points, costs paid at closing Change/);
@@ -615,9 +618,9 @@ test("r2: the single offer's words, one per case: the headline, the years you st
   const words = (x) => [headline(x, fmt, "USD"), stayWords(x, fmt, "USD"), ...paidBack(x, fmt, "USD")];
   assert.deepEqual(words(d(undefined)), ["Pays for itself if the closing costs are under $6,567",
     "Over the 7 years you plan to stay you pay $6,567 less interest, so it pays for itself if the closing costs come to less than that.",
-    "Not known yet", "Type the closing costs under \u201cThe figures\u201d to see when they are paid back."]);
+    "Not known yet", "Type the closing costs in \u201cThe figures\u201d below to see when they are paid back."]);   // ux x5: new words (p4-refi-figures-ghost)
   assert.deepEqual(words(d(undefined, { rate: 0.065 })), ["Not worth it", "Over the 7 years you plan to stay you pay $11,982 more interest, even before any closing costs.",
-    "Not known yet", "Type the closing costs under \u201cThe figures\u201d to see when they are paid back."]);
+    "Not known yet", "Type the closing costs in \u201cThe figures\u201d below to see when they are paid back."]);   // ux x5: new words (p4-refi-figures-ghost)
   // typed: as before
   assert.deepEqual(words(d(0)), ["Worth it", "Over the 7 years you plan to stay, you come out $6,567 ahead after the closing costs.", "0 months", "$0 of closing costs"]);
   assert.deepEqual(words(d(6000)), ["A close call", "Over the 7 years you plan to stay, you come out $567 ahead after the closing costs.", "13 months", "$6,000 of closing costs"]);
@@ -632,13 +635,14 @@ test("r2: the single offer's words, one per case: the headline, the years you st
 test("r2 the page: a blank box is saved blank and said in words; a typed 0 is saved 0 and is no costs", async () => {
   await fresh();
   const page = await livePage(await family());
-  typeIn(page, "rate", "5.5");
+  // ux x5 (p4-refi-default-term): the term box starts at the years left (19); this test compares the 30-year offer it always did
+  typeIn(page, "rate", "5.5"); typeIn(page, "termYears", "30");
   submitOf(page, "rate"); page.draw();
   assert.equal(page.plan().debtPlan.refinance.closingCosts, null, "blank stays blank");
   const first = page.first();
-  assert.match(first, /^\$475 less a month, but \$86,476 more interest and 10 years 10 months longer\. Pays for itself if the closing costs are under \$6,567\. Your mortgage: \$265,000 at 6\.25%, \$1,980 a month\./);
+  assert.match(first, /^\$475 less a month, but \$86,476 more interest and 10 years 10 months longer\. Pays for itself if the closing costs are under \$6,567\. Your mortgage: \$265,000 at 6\.25%, \$1,980 a month, 19 years 2 months left\./);   // ux x5: the years left (new words only)
   assert.match(first, /Over the 7 years you plan to stay you pay \$6,567 less interest, so it pays for itself if the closing costs come to less than that\./);
-  assert.match(first, /Not known yet Costs paid back in Type the closing costs under \u201cThe figures\u201d to see when they are paid back\./);
+  assert.match(first, /Not known yet Costs paid back in Type the closing costs in \u201cThe figures\u201d below to see when they are paid back\./);   // ux x5: new words (p4-refi-figures-ghost)
   // the box itself says a blank is fine (a person critic's P5)
   assert.match(page.body("figures"), /Closing costs \$ from the lender's quote: fees, points, appraisal\. Leave blank if you do not know yet\./);
   assert.ok(!/(^|\s)0 months|\$0 of closing costs|Worth it|ahead after the closing costs/.test(first), first);
