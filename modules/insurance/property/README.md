@@ -96,4 +96,4 @@
   wins. The first gap's filled button carries the same address. compute.js and its checks are unchanged.
 - "Policy terms" status: "rebuild cost or liability missing" first (as before), else "deductible blank" when any policy in
   the fold has no deductible (0 counts as a figure), else "all entered".
-- Tests: `tests/ur-r2-insurance-holdings.test.mjs`.
+- Tests: `tests/ur-r2-insurance.test.mjs`.

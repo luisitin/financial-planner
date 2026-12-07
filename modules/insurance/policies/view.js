@@ -15,7 +15,7 @@ const STYLE = `
 
 let pending = null;   // the confirmation shown on the next render (the shell re-renders after store.update)
 let opened = null;    // the policy a link opened for editing (#/insurance/policies?edit=<id>), opened once (review 2026-11-06, UX 11)
-let addOpened = null; // the kind a link opened the add form on (#/insurance/policies?add=auto), opened once per address (ur r2)
+let addOpened = null; // the arrival (ctx.route: one object per arrival, kept across redraws) whose link opened the add form (#/insurance/policies?add=auto): once per arrival, so a redraw after Save or Cancel does not open it again and a second tap on the link does (ur r2 and its check)
 
 // three boxes first, in the order a person thinks of a policy: what kind, who, what it pays if the worst happens; everything
 // else under "More details (optional)", the name too (left empty it is "<kind> for <person>"; review 2026-11-26, p10-01:
@@ -156,10 +156,10 @@ export function render(root, ctx) {
   if (!want) opened = null;
   else if (want !== opened) { const x = (plan.insurance?.policies ?? []).find((y) => y.id === want); if (x) { editing = x; showForm = true; jump = true; } opened = want; }
   // a link to add one kind (Auto, home, umbrella's "Add the car policy": ?add=auto) opens the add form on that kind, once per
-  // address, writing nothing; ?edit wins when both are there; an unknown kind is ignored (ur r2)
+  // arrival (as ?type=spending on Will the money last? and the Document reader's ?kind= do: the shell keeps one route object
+  // for a visit), writing nothing; ?edit wins when both are there; an unknown kind is ignored (ur r2)
   const wantKind = addKindOf(ctx.route?.query);
-  if (!wantKind) addOpened = null;
-  else if (wantKind !== addOpened) { if (!editing) { startKind = wantKind; showForm = true; jump = true; } addOpened = wantKind; }
+  if (wantKind && addOpened !== ctx.route) { addOpened = ctx.route; if (!editing) { startKind = wantKind; showForm = true; jump = true; } }
   drawForm();
   if (jump) setTimeout(() => formHost.scrollIntoView({ block: "start" }), 0);
 

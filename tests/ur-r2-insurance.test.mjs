@@ -66,7 +66,7 @@ test("Policies: an unknown ?add is ignored; ?edit wins over ?add; no ?add starts
   assert.equal(listShown(empty.root), false);
 });
 
-test("Policies ?add opens once per address: a second draw at the same address keeps the form shut", async () => {
+test("Policies ?add opens once per arrival: a redraw at the same address keeps the form shut, a second tap on the link opens it again", async () => {
   const pol = [{ id: "t1", kind: "term", name: "Life", benefit: 100000 }];
   const route = { rest: [], query: { add: "umbrella" } };
   await renderPage(url("policies"), fam([]), T, { route: { rest: [], query: {} } });   // (a draw with no ?add clears the module's memory)
@@ -74,6 +74,9 @@ test("Policies ?add opens once per address: a second draw at the same address ke
   assert.match(textOf(first.root), /Add a policy/);
   const again = await renderPage(url("policies"), fam(pol), T, { route });   // the shell's re-render after the save
   assert.doesNotMatch(textOf(again.root), /Add a policy/);
+  // (check of ur/r2) a second tap on the same link is a new arrival at the same address: the form opens again
+  const back = await renderPage(url("policies"), fam(pol), T, { route: { rest: [], query: { add: "umbrella" } } });
+  assert.match(textOf(back.root), /Add a policy/);
 });
 
 // ---- Auto, home, umbrella: the links carry the kind --------------------------------------------------------------------------

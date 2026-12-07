@@ -99,4 +99,4 @@ Glide path use the same first step.
 - A holding with no price and nothing under "What you paid in all" shows a muted "No price yet" where its value would read
   $0. The headline, the tiles and compute() are unchanged (compute.js is not touched).
 - A holding of unknown kind has the amber pill "kind not known" (it said "pick a class").
-- Tests: `tests/ur-r2-insurance-holdings.test.mjs`.
+- Tests: `tests/ur-r2-holdings.test.mjs`.

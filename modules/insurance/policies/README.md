@@ -102,9 +102,10 @@ tests/wording.test.mjs.)
 ## A link that names a kind (usability batch ur, track r2, 2026-12-07)
 - `#/insurance/policies?add=<kind>` (a key of `KINDS`; Auto, home, umbrella's "Add the home policy", "Add the renters
   policy", "Add the landlord policy" and "Add the car policy" carry `home`, `landlord` or `auto`) opens the add form on that
-  kind, once per address (module variable `addOpened`, beside `opened` for `?edit`), and brings it into view. A kind with a
+  kind, once per arrival (module variable `addOpened` holds the visit's route object, so a redraw after Save or Cancel does not
+  open it again and a second tap on the link does; `opened` does the same for `?edit` by the policy's id), and brings it into view. A kind with a
   chip has that chip tinted; one without (landlord, umbrella, whole, long-term care, other) shows the "Other kinds" list with
   it picked. It writes nothing; an unknown value is ignored; `?edit` wins when both are there; after the save the form does
   not open again at the same address.
 - `addKindOf(query)` (compute.js, pure, added) -> that `KINDS` key or null (own keys only, so "constructor" is null).
-- Tests: `tests/ur-r2-insurance-holdings.test.mjs`.
+- Tests: `tests/ur-r2-insurance.test.mjs`.
