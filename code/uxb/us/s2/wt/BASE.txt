@@ -1,9 +1,0 @@
-worktree: $SP/uxb/us/s2/wt
-base (a commit on the shared branch): 93592eb
-head when packaged: be826a3
-commits above base: 3 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: f051-cb6e-abef-80f3-620d-5798-1ba1-9af8-ef06-72b9
-  be826a3 The first card: a headline and about 25 words, kept by first-view check S19 (p9-hero-density-everywhere)
-  22ffef1 One filled button on every first view, kept by first-view check S18 (p10-15)
-  a395fbf More on this: each row a question with its page's name, kept by first-view check S17 (p10-11)

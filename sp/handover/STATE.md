@@ -9,7 +9,32 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-12-07 06:30 UTC (newest)**
+**Update 2026-12-07 07:05 UTC (newest)**
+
+- The three checks are LIVE: 16abeaed5ef4 at 12:57 AM CST (193,276 tests, live-check OK on 169 pages). main = branch = 8adb8a7acb2c (the
+  claim of batches ut and uu, workboard only). The us worktree is removed; `land-track-us.sh` is not to be used again.
+- Round 3, first four groups planned and checked (workflow wi5y324jj, raw output `$SP/uxb/plan4/raw-A.json`, owner items, later and dropped in
+  `$SP/uxb/plan4/notes-A.json`): fourteen jobs j98 to j111 in `$SP/uxb/plan/plan4.json` (NOTE FROM THE LEAD prepended: the three checks
+  have landed, lower your pages' counts with `--write`, a stored digest is never skipped: words-back helpers).
+- Batches made with `$SP/uxb/mk-batch2.py` (like mk-batch.py, plus `jNN=track@head`: that job is built second in the head's worktree, its
+  `wt` is a link), base 16abeaed5ef4, both CLAIMED:
+  ut (ports 10400 on): t1 = j98 Your plan, t2@t1 = j100 Our guesses for you and Step by step, t3 = j102 and t4@t3 = j103 (Will the money
+  last?, two jobs), t5 = j104 Income statement, t6@t5 = j106 Where the money goes, t7 = j108 Withholding check, t8 = j109 Federal estimate
+  and Estimated payments.
+  uu (ports 10500 on): u1 = j99 Dashboard, u2 = j101 Quick answers, u3 = j105 Budget, u4 = j107 Monthly check-in and Update my balances,
+  u5 = j110 HSA and FSA with Capital gains, u6 = j111 Bracket explorer with Tax, year by year.
+- TO START at 08:30 UTC (the five-hour meter was at about 90% at 07:00 UTC; nothing is building now):
+  `Workflow({scriptPath: "$SP/uxb/ux-lanes.js", args: {script: "$SP/uxb/ux-lean-batch-ut.js", lanes: [["t1","t2"],["t3","t4"],["t5","t6"],["t7"],["t8"]]}})`
+  and beside it `Workflow({scriptPath: "$SP/uxb/ux-plan-r3.js", args: {only: ["retB2","inv","goals","cash1"]}})`. Then uu with ux-wave.js
+  (keys u1 to u6) when the meter allows. Landing a chained batch: pick only the head tracks (`ut:t1,ut:t3,ut:t5,ut:t7,ut:t8`), the notes
+  script still calls main() once per track (t1 to t8), each with its own design-log.md.
+- Budget arithmetic (measured tonight): one five-hour window is about 13 points of the week; a build job or a planning group is about 5
+  points of a window. From 47% that is room for about 50 more jobs before 96%, so NOT every group gets planned: after retB2, inv, goals and
+  cash1 take insest, setup, debt, retA, scen, and leave bal, tx, find, sys, ovans unless budget remains.
+- Pipeline page: version 64 at 07:05 UTC ("as of Mon 7 Dec, 1:05 AM CST": the checks live, fourteen jobs ready). To build the next one start
+  from the file as it is, not from the v61 copy.
+
+**Update 2026-12-07 06:30 UTC**
 
 - Live: main = branch = c389d57 (round 2 complete, 42 jobs live). The three checks (batch us: S17 More on this rows, S18 one filled
   button, S19 the first card's words) are LANDING: the land tree holds four commits on c389d57 (the three check commits picked with the

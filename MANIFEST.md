@@ -1,6 +1,6 @@
-# Manifest (2026-12-07 06:24 UTC)
+# Manifest (2026-12-07 07:04 UTC)
 
-Shared branch tip when this was made: c389d57; main: c389d57
+Shared branch tip when this was made: 8adb8a7; main: 8adb8a7
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
@@ -27,38 +27,117 @@ tree: c9de-c549-4f15-823f-bbc4-d6bd-6275-84c9-fb8a-ca1a
   fa9b6dd A guess the page itself moved in a save is said on that page
   eae7817 The way on leads to the next page of the topic, then back to the plan by name
 
-### code/uxb/us/s1/wt
-worktree: $SP/uxb/us/s1/wt
-base (a commit on the shared branch): 93592eb
-head when packaged: be826a3
-commits above base: 3 (commits/*.patch, in order, git am -3)
+### code/uxb/ut/t1/wt
+worktree: $SP/uxb/ut/t1/wt
+base (a commit on the shared branch): 16abeae
+head when packaged: 16abeae
+commits above base: 0 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: f051-cb6e-abef-80f3-620d-5798-1ba1-9af8-ef06-72b9
-  be826a3 The first card: a headline and about 25 words, kept by first-view check S19 (p9-hero-density-everywhere)
-  22ffef1 One filled button on every first view, kept by first-view check S18 (p10-15)
-  a395fbf More on this: each row a question with its page's name, kept by first-view check S17 (p10-11)
+tree: 7636-48c0-64e1-4eb7-c1cc-6c8c-9824-94ef-6a6d-0b6a
 
-### code/uxb/us/s2/wt
-worktree: $SP/uxb/us/s2/wt
-base (a commit on the shared branch): 93592eb
-head when packaged: be826a3
-commits above base: 3 (commits/*.patch, in order, git am -3)
+### code/uxb/ut/t2/wt
+worktree: $SP/uxb/ut/t2/wt
+base (a commit on the shared branch): 16abeae
+head when packaged: 16abeae
+commits above base: 0 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: f051-cb6e-abef-80f3-620d-5798-1ba1-9af8-ef06-72b9
-  be826a3 The first card: a headline and about 25 words, kept by first-view check S19 (p9-hero-density-everywhere)
-  22ffef1 One filled button on every first view, kept by first-view check S18 (p10-15)
-  a395fbf More on this: each row a question with its page's name, kept by first-view check S17 (p10-11)
+tree: 7636-48c0-64e1-4eb7-c1cc-6c8c-9824-94ef-6a6d-0b6a
 
-### code/uxb/us/s3/wt
-worktree: $SP/uxb/us/s3/wt
-base (a commit on the shared branch): 93592eb
-head when packaged: be826a3
-commits above base: 3 (commits/*.patch, in order, git am -3)
+### code/uxb/ut/t3/wt
+worktree: $SP/uxb/ut/t3/wt
+base (a commit on the shared branch): 16abeae
+head when packaged: 16abeae
+commits above base: 0 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: f051-cb6e-abef-80f3-620d-5798-1ba1-9af8-ef06-72b9
-  be826a3 The first card: a headline and about 25 words, kept by first-view check S19 (p9-hero-density-everywhere)
-  22ffef1 One filled button on every first view, kept by first-view check S18 (p10-15)
-  a395fbf More on this: each row a question with its page's name, kept by first-view check S17 (p10-11)
+tree: 7636-48c0-64e1-4eb7-c1cc-6c8c-9824-94ef-6a6d-0b6a
+
+### code/uxb/ut/t4/wt
+worktree: $SP/uxb/ut/t4/wt
+base (a commit on the shared branch): 16abeae
+head when packaged: 16abeae
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 7636-48c0-64e1-4eb7-c1cc-6c8c-9824-94ef-6a6d-0b6a
+
+### code/uxb/ut/t5/wt
+worktree: $SP/uxb/ut/t5/wt
+base (a commit on the shared branch): 16abeae
+head when packaged: 16abeae
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 7636-48c0-64e1-4eb7-c1cc-6c8c-9824-94ef-6a6d-0b6a
+
+### code/uxb/ut/t6/wt
+worktree: $SP/uxb/ut/t6/wt
+base (a commit on the shared branch): 16abeae
+head when packaged: 16abeae
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 7636-48c0-64e1-4eb7-c1cc-6c8c-9824-94ef-6a6d-0b6a
+
+### code/uxb/ut/t7/wt
+worktree: $SP/uxb/ut/t7/wt
+base (a commit on the shared branch): 16abeae
+head when packaged: 16abeae
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 7636-48c0-64e1-4eb7-c1cc-6c8c-9824-94ef-6a6d-0b6a
+
+### code/uxb/ut/t8/wt
+worktree: $SP/uxb/ut/t8/wt
+base (a commit on the shared branch): 16abeae
+head when packaged: 16abeae
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 7636-48c0-64e1-4eb7-c1cc-6c8c-9824-94ef-6a6d-0b6a
+
+### code/uxb/uu/u1/wt
+worktree: $SP/uxb/uu/u1/wt
+base (a commit on the shared branch): 16abeae
+head when packaged: 16abeae
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 7636-48c0-64e1-4eb7-c1cc-6c8c-9824-94ef-6a6d-0b6a
+
+### code/uxb/uu/u2/wt
+worktree: $SP/uxb/uu/u2/wt
+base (a commit on the shared branch): 16abeae
+head when packaged: 16abeae
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 7636-48c0-64e1-4eb7-c1cc-6c8c-9824-94ef-6a6d-0b6a
+
+### code/uxb/uu/u3/wt
+worktree: $SP/uxb/uu/u3/wt
+base (a commit on the shared branch): 16abeae
+head when packaged: 16abeae
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 7636-48c0-64e1-4eb7-c1cc-6c8c-9824-94ef-6a6d-0b6a
+
+### code/uxb/uu/u4/wt
+worktree: $SP/uxb/uu/u4/wt
+base (a commit on the shared branch): 16abeae
+head when packaged: 16abeae
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 7636-48c0-64e1-4eb7-c1cc-6c8c-9824-94ef-6a6d-0b6a
+
+### code/uxb/uu/u5/wt
+worktree: $SP/uxb/uu/u5/wt
+base (a commit on the shared branch): 16abeae
+head when packaged: 16abeae
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 7636-48c0-64e1-4eb7-c1cc-6c8c-9824-94ef-6a6d-0b6a
+
+### code/uxb/uu/u6/wt
+worktree: $SP/uxb/uu/u6/wt
+base (a commit on the shared branch): 16abeae
+head when packaged: 16abeae
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 7636-48c0-64e1-4eb7-c1cc-6c8c-9824-94ef-6a6d-0b6a
 
 ### code/w1/build-forms
 worktree: $SP/w1/build-forms
@@ -118,18 +197,20 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/ud/d1/wt/commits/0004-One-short-step-name-twin-page-names-told-apart-a-wha.patch
 - code/uxb/ud/d1/wt/commits/0005-Invariance-of-track-ud-d1-against-c4e226f.patch
 - code/uxb/ud/d1/wt/uncommitted.diff
-- code/uxb/us/s1/wt/BASE.txt
-- code/uxb/us/s1/wt/commits/0001-More-on-this-each-row-a-question-with-its-page-s-nam.patch
-- code/uxb/us/s1/wt/commits/0002-One-filled-button-on-every-first-view-kept-by-first-.patch
-- code/uxb/us/s1/wt/commits/0003-The-first-card-a-headline-and-about-25-words-kept-by.patch
-- code/uxb/us/s2/wt/BASE.txt
-- code/uxb/us/s2/wt/commits/0001-More-on-this-each-row-a-question-with-its-page-s-nam.patch
-- code/uxb/us/s2/wt/commits/0002-One-filled-button-on-every-first-view-kept-by-first-.patch
-- code/uxb/us/s2/wt/commits/0003-The-first-card-a-headline-and-about-25-words-kept-by.patch
-- code/uxb/us/s3/wt/BASE.txt
-- code/uxb/us/s3/wt/commits/0001-More-on-this-each-row-a-question-with-its-page-s-nam.patch
-- code/uxb/us/s3/wt/commits/0002-One-filled-button-on-every-first-view-kept-by-first-.patch
-- code/uxb/us/s3/wt/commits/0003-The-first-card-a-headline-and-about-25-words-kept-by.patch
+- code/uxb/ut/t1/wt/BASE.txt
+- code/uxb/ut/t2/wt/BASE.txt
+- code/uxb/ut/t3/wt/BASE.txt
+- code/uxb/ut/t4/wt/BASE.txt
+- code/uxb/ut/t5/wt/BASE.txt
+- code/uxb/ut/t6/wt/BASE.txt
+- code/uxb/ut/t7/wt/BASE.txt
+- code/uxb/ut/t8/wt/BASE.txt
+- code/uxb/uu/u1/wt/BASE.txt
+- code/uxb/uu/u2/wt/BASE.txt
+- code/uxb/uu/u3/wt/BASE.txt
+- code/uxb/uu/u4/wt/BASE.txt
+- code/uxb/uu/u5/wt/BASE.txt
+- code/uxb/uu/u6/wt/BASE.txt
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
 - code/w1/build-place/BASE.txt
@@ -419,6 +500,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/claim-ux.py
 - sp/uxb/mix-args.json
 - sp/uxb/mk-batch.py
+- sp/uxb/mk-batch2.py
 - sp/uxb/mk-uc2.py
 - sp/uxb/mk-ud.py
 - sp/uxb/mk-ud2.py
@@ -765,6 +847,12 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/us/s3/build.md
 - sp/uxb/us/s3/check.md
 - sp/uxb/us/s3/design-log.md
+- sp/uxb/ut-args.json
+- sp/uxb/ut-claim.txt
+- sp/uxb/ut-tracks.json
+- sp/uxb/uu-args.json
+- sp/uxb/uu-claim.txt
+- sp/uxb/uu-tracks.json
 - sp/uxb/ux-fix-batch-2.js
 - sp/uxb/ux-fix-batch-ua.js
 - sp/uxb/ux-fix-batch-ub.js
@@ -777,6 +865,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ux-fix-batch-uf.js
 - sp/uxb/ux-fix-batch-uf.stop.js
 - sp/uxb/ux-fix-batch-wf_4823a96a-aa7.js
+- sp/uxb/ux-lanes.js
 - sp/uxb/ux-lean-batch-ug.js
 - sp/uxb/ux-lean-batch-uh.js
 - sp/uxb/ux-lean-batch-ui.js
@@ -790,6 +879,8 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ux-lean-batch-uq.js
 - sp/uxb/ux-lean-batch-ur.js
 - sp/uxb/ux-lean-batch-us.js
+- sp/uxb/ux-lean-batch-ut.js
+- sp/uxb/ux-lean-batch-uu.js
 - sp/uxb/ux-plan-r3.js
 - sp/uxb/ux-review-lean.js
 - sp/uxb/ux-review-r2.js
