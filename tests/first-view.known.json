@@ -53,7 +53,6 @@
   "insurance/term-vs-permanent": {"plan":{"boxes":5},"empty":{"words":130}},
   "investments/asset-location": {"checks":{"S17":1,"S19":4},"hero":70},
   "investments/backtest": {"plan":{"words":180,"figs":12},"empty":{"words":160,"figs":8},"checks":{"S17":1,"S18":4,"S19":4},"hero":50},
-  "investments/crypto": {"plan":{"boxes":6},"empty":{"words":110,"boxes":6},"checks":{"S19":4},"hero":60},
   "investments/dividends": {"checks":{"S17":1}},
   "investments/employer-stock": {"checks":{"S19":4},"hero":60},
   "investments/fees": {"checks":{"S17":1,"S19":4},"hero":60},

@@ -77,6 +77,22 @@ export function compute(plan, params = {}) {
   const level = share === null ? "large" : share <= SHARE.small ? "small" : share <= SHARE.large ? "medium" : "large";
   const loss = vol * STRESS_DROP;
 
+  const tx = taxOf(plan, today, items);
+  return {
+    ready: true, items, total, cost, gain, volatile: vol, share, level, netWorth: nw.netWorth,
+    stress: { drop: STRESS_DROP, loss, share: nw.netWorth > 0 ? loss / nw.netWorth : null },
+    tax: tx.tax, harvest: tx.harvest, harvestSaved: tx.harvestSaved, harvestCarry: tx.harvestCarry, harvestDisallowed: tx.harvestDisallowed,
+    waitLong: tx.waitLong, staleCount: items.filter((i) => i.stale).length,
+    ...stakingOf(plan, today),
+  };
+}
+
+/**
+ * taxOf(plan, today, items) -> { tax, harvest, harvestSaved, harvestCarry, harvestDisallowed, waitLong }: the tax if every
+ * taxable lot of `items` (compute's list, or a part of it) were sold today. compute() calls it once with all its items;
+ * costGaps with the items that have a cost. Lifted out of compute() unchanged (uw-w3), so compute's output is the same.
+ */
+function taxOf(plan, today, items) {
   // tax if sold today, taxable accounts only: the federal total with the lots sold (each lot's gain or loss added to the
   // year's sales, short or long by its term) less the total without. The engine nets them with the year's other sales
   // (short against short, long against long, then across), stacks long-term gains at 0/15/20%, adds the 3.8% on investment
@@ -151,12 +167,40 @@ export function compute(plan, params = {}) {
     else why = limitUsed ? "limit" : under ? "under" : "zero";
   }
   return {
-    ready: true, items, total, cost, gain, volatile: vol, share, level, netWorth: nw.netWorth,
-    stress: { drop: STRESS_DROP, loss, share: nw.netWorth > 0 ? loss / nw.netWorth : null },
     tax: { shortGain, longGain, net, addShort: sold.short, addLong: sold.long, total: sold.change, carry: carryOf(sold.carry), disallowed: soldFunds.reduce((s, c) => s + c.disallowed, 0), lossLimit, returns: parts?.length || 1, why, year: yr.year, otherYear: yr.other, marginal, gainsRate },
     harvest: harvest.sort((a, b) => b.saved - a.saved), harvestSaved: Math.max(0, -banked.change), harvestCarry: carryOf(banked.carry), harvestDisallowed: harvest.reduce((s, x) => s + x.disallowed, 0),
-    waitLong: waitLong.sort((a, b) => a.longOn.localeCompare(b.longOn)), staleCount: items.filter((i) => i.stale).length,
-    ...stakingOf(plan, today),
+    waitLong: waitLong.sort((a, b) => a.longOn.localeCompare(b.longOn)),
+  };
+}
+
+/** A cost typed (0 included), as against one left blank: null, undefined, "" or not a number (sales.js onFile, the same rule). */
+const typed = (v) => v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v));
+
+/**
+ * costGaps(plan, { today }) -> null when every coin has a cost, else { noCost: [{ id, symbol, value }], costed: { cost, gain,
+ * count }, taxCosted }. A coin, stablecoin or fund lacks a cost when its own holding's costBasis was left blank and none of its
+ * purchases has a cost typed: Holdings reads that blank as $0, so compute() counts the whole worth as gain; a blank is not
+ * known, not zero. costed: the sums of cost and gain over the items with a cost; taxCosted: taxOf those items (compute's tax,
+ * the same code, with the coins that have no cost left out).
+ */
+export function costGaps(plan, params = {}) {
+  const today = params.today ?? null;
+  const d = compute(plan, { today });
+  if (!d.ready) return null;
+  const raw = new Map((plan.holdings ?? []).map((h) => [h?.id, h]));
+  const lacks = (i) => {
+    if (!["coin", "stable", "fund"].includes(i.kind)) return false;
+    const h = raw.get(i.id);
+    return !!h && !typed(h.costBasis) && !(Array.isArray(h.lots) ? h.lots : []).some((l) => typed(l?.cost));
+  };
+  const gap = new Set(d.items.filter(lacks).map((i) => i.id));
+  if (!gap.size) return null;
+  const withCost = d.items.filter((i) => !gap.has(i.id));
+  const known = withCost.filter((i) => i.cost !== null);
+  return {
+    noCost: d.items.filter((i) => gap.has(i.id)).map((i) => ({ id: i.id, symbol: i.symbol, value: i.value })),
+    costed: { cost: known.reduce((s, i) => s + i.cost, 0), gain: known.reduce((s, i) => s + i.gain, 0), count: known.length },
+    taxCosted: taxOf(plan, today, withCost).tax,
   };
 }
 

@@ -22,8 +22,8 @@
   sold out goes), the crypto account's balance following its coins; Undo and "Remove this sale" put them back.
 
 ## Outputs
-`{ ready, items: [{ id, symbol, name, kind, account, bucket, shares, value, cost, gain, gainPct, price, priceAsOf, stale, lots }], total, cost, gain, volatile, share, level, netWorth, stress: { drop, loss, share }, tax: { shortGain, longGain, net, addShort, addLong, total, carry, disallowed, lossLimit, returns, why, year, otherYear, marginal, gainsRate }, harvest, harvestSaved, harvestCarry, harvestDisallowed, waitLong, staleCount, staking? }` (`staking` only when a reward is on file:
-`stakingIn` for the Federal estimate's year).
+`compute()` (unchanged by uw-w3): `{ ready, items: [{ id, symbol, name, kind, account, bucket, shares, value, cost, gain, gainPct, price, priceAsOf, stale, lots }], total, cost, gain, volatile, share, level, netWorth, stress: { drop, loss, share }, tax: { shortGain, longGain, net, addShort, addLong, total, carry, disallowed, lossLimit, returns, why, year, otherYear, marginal, gainsRate }, harvest, harvestSaved, harvestCarry, harvestDisallowed, waitLong, staleCount, staking? }` (`staking` only when a reward is on file:
+`stakingIn` for the Federal estimate's year). `costGaps(plan, { today })` beside it: the coins with no cost typed, and the cost, gain and tax without them (below).
 
 `sales.js` (pure, called by the view beside `compute()`, which it does not change): `coinsOf`, `coinOrders`, `methodOf`
 and the sentences, below. `txf.js` (pure, the same): the year's coin sales as a file for tax software, "A file for tax
@@ -118,7 +118,7 @@ sale" and Cancel; every coin sold; two coins); invariance: the `coin` object cha
 
 ## First view and the parts (simple first; docs/OPTIONAL.md, opt spec C17's crypto row, done in this page's gap commit)
 
-- First view, as before: the two tiles, how far it can fall, what you hold, if you sold everything today, worth knowing.
+- First view (as laid out again by uw-w3, below): the worth in a headline, one "Gained so far" tile, how far it can fall, what you hold, if you sold everything today, worth knowing.
   The add form is a card open while there are no coins ("Add a coin"), else behind one outlined "+ Add another coin" at
   the foot of the coin list that opens the form in its place under a hairline (Cancel puts the button back, with the
   focus on it); it was a hand-written fold, which a page that uses
@@ -554,3 +554,43 @@ household with a wallet added at $5,000, $4,800, $4,000 and $0 typed, recording 
 "Remove this sale" and "Remove this reward" go at once (no pop-up), each with its Undo ("The sale is back, on your list and on Capital gains."), drawn inside the green line as on every page. A reward some of whose coins were sold since is still refused in red.
 
 Every Undo on this page sits inside its green line, as the kit draws it (e1-P7): a method choice, a recorded or removed sale, a reward. After a removed reward: "The reward is back on your list and in your income."
+
+## A blank cost stays unknown; the worth on top; a shorter first form (usability track uw-w3, 2026-11-26: p6-crypto-no-cost, p6-crypto-empty-first-view)
+- **The rule**: "What you paid for them, in all" left blank is not known, not zero and not today's worth. The add form used to
+  save a blank as shares x price, so a coin added that way read "+$0 on $30,000 paid" and "No tax: nothing has gained or
+  lost.", a confident tax answer built on a missing number. Now a blank is saved as `costBasis: null` (and `cost: null` on
+  the purchase when a date is typed), as `sales.js` already read it (`onFile`). Source: the IRS asks for the basis you can
+  show (Publication 551, Basis of Assets; digital asset FAQs on basis), so the page asks for it rather than guess one.
+- **Coins saved before this change** with a blank cost hold cost = value and cannot be told apart from a cost typed: they
+  keep reading "+$0" until the cost is changed on Holdings.
+- **`costGaps(plan, { today })`** (pure, beside `compute()`, which it does not change): `null` when no coin lacks a cost, else
+  `{ noCost: [{ id, symbol, value }], costed: { cost, gain, count }, taxCosted }`. A coin, stablecoin or fund lacks a cost
+  when its own holding's `costBasis` is blank (null, undefined, "" or not a number: `sales.js` `onFile`'s rule) and none of
+  its purchases has a cost typed. Holdings reads that blank as $0, so `compute()` counts its whole worth as gain;
+  `costed` = the sums of `cost` and `gain` over the items that have a cost (`count` of them); `taxCosted` = the tax if sold
+  today of those items only (`taxOf`, below), which is `compute()`'s `tax` on the plan with the coins that have no cost
+  taken off. Tests: tests/uw-w3-crypto-blank-cost.test.mjs (hand sums: BTC paid $17,000 worth $25,000 gains $8,000, ETH
+  with no cost left out; taxCosted against compute() without the coin).
+- **`taxOf(plan, today, items)`** (not exported): the "tax if sold today" block of `compute()`, lifted out unchanged; compute()
+  calls it once with all its items, so its output is the same key for key (deep-equal test against the code at 94f61ef over
+  every fixture and household, and every stored digest stands).
+- **The page with coins**: a headline "Your crypto is worth $X" with the share said in its sentence ("12% of your net worth:
+  more than the 5% many planners suggest as a ceiling."; no net worth: "More than everything else you own, net."), then one
+  tile, "Gained so far" or "Lost so far", from `costGaps.costed` (else compute's cost and gain), "on $Y paid, not counting
+  ETH" when a coin has no cost. With no coin's cost typed, no tile, and the sentence adds "What you paid is not typed yet,
+  so the gain and the tax are not known." A balance with no coins listed still reads "What you paid is not entered."
+  Each coin with no cost has a money box "What you paid for them, in all" and an outlined "Save what I paid" under its row:
+  it writes the holding's `costBasis` and, when the holding has one purchase that holds all its coins and no cost, that
+  purchase's cost; green "Saved: you paid $25,000 for BTC."; a blank or 0 is refused in red ("Type what you paid in all,
+  with fees."). The tax card uses `taxCosted`: every taxable coin without a cost reads "Type what you paid for BTC to see
+  the tax if you sold."; some without add "ETH is left out: what you paid is not typed yet."; a "wait until" line for a
+  coin with no cost is not drawn (the list filtered, no arithmetic in the view).
+- **The empty page**: "Crypto", "What your coins and coin funds are worth against what you paid, the tax if you sold, and how
+  much they could swing.", "Add a coin below."; the fund sentence (bought in a brokerage account, shows up once it is on
+  Holdings) is the first line of the "Add a coin" card. "Its symbol, if another" is hidden until the coin reads "Another
+  coin (type it below)", then shown with the cursor in it: five boxes, not six (both add forms). "More on this": the
+  Holdings row says "Holdings".
+- The two older digests of the whole page (module.test.mjs, "the file for tax software ..." and "with no staking reward
+  ...") meet their stored values through tests/uw-w3-crypto-words-back.mjs, which draws the page as it was when every
+  money figure of the new page is also on the old one.
+- Later (another page, not this round): Tax lots reads the same holding, and a blank purchase cost there still counts as $0.

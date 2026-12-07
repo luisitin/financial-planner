@@ -9,9 +9,9 @@
 // on this".
 import { shareText } from "../tax-lots/compute.js";
 import { orderValue } from "../tax-lots/sell.js";
-import { compute, COINS, FALLS, SHARE } from "./compute.js";
+import { compute, costGaps, COINS, FALLS, SHARE } from "./compute.js";
 import { coinOrders, coinsOf, hasWays, methodOf, methodSaid, methodUndone, waysSentence, wayLine, washNote, unitsText, coinsText, METHODS, METHOD_TITLES, METHOD_SHORT, METHOD_CHIPS,
-  recordable, planSale, applySale, removeSale, coinSales, coinSalesSentence, elsewhereSentence, recordedSentence, moneyNote, costNote, costMissing, lineText, recordWay, removedSaid, UNDONE_SALE, form8949Csv, dayText, FORM_NOTE, FORM_SCREEN } from "./sales.js";
+  onFile, recordable, planSale, applySale, removeSale, coinSales, coinSalesSentence, elsewhereSentence, recordedSentence, moneyNote, costNote, costMissing, lineText, recordWay, removedSaid, UNDONE_SALE, form8949Csv, dayText, FORM_NOTE, FORM_SCREEN } from "./sales.js";
 import { stakingIn, planReward, applyReward, removeReward, stakingStatus, stakingSentence, othersSentence, TWICE, RULE, rewardLine, rewardTitle, earlierLine,
   recordedSentence as rewardSaid, removedSaid as rewardRemoved, UNDONE_RECORD, UNDONE_REMOVE, SHOWN, estimateWorth, estimateText, ESTIMATE_CHIP, ESTIMATE_NEEDS } from "./staking.js";
 import { salesYear } from "../tax-lots/sell.js";
@@ -37,6 +37,10 @@ const STYLE = `
 .cr-root .cr-price input { width: 9em; min-height: 44px; }
 .cr-root .cr-add { margin-top: 12px; }
 .cr-root .cr-add.open { border-top: 1px solid var(--line); padding-top: 12px; }
+.cr-root .field[hidden] { display: none; }
+.cr-root .cr-paid { margin-top: 12px; }
+.cr-root .cr-paid .money-in { width: 9em; max-width: 100%; }
+.cr-root .cr-paid input { width: 100%; min-height: 44px; }
 `;
 
 /** What the row says first, in plain words (R5: one sentence). */
@@ -59,8 +63,8 @@ export function render(page, ctx) {
 
   if (!d.ready) {
     root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Crypto"),
-      ui.h("p", { class: "lede" }, "Bitcoin, ether and other coins, and the funds that hold them: what they are worth against what you paid, the tax if you sold, and how much they could swing."),
-      ui.h("p", { class: "muted small" }, "Add a coin below. A bitcoin or ether fund bought in a brokerage account (IBIT, FBTC, ETHA ...) shows up here once it is on Holdings.")));
+      ui.h("p", { class: "lede" }, "What your coins and coin funds are worth against what you paid, the tax if you sold, and how much they could swing."),
+      ui.h("p", { class: "muted small" }, "Add a coin below.")));
     root.append(addCard(true));
     // every coin sold this year: the list for the tax return is still there
     const left = coinSales(plan, { today });
@@ -70,12 +74,22 @@ export function render(page, ctx) {
     return;
   }
 
-  // the headline
+  // the headline: what it is worth, and how big a slice (uw-w3); a coin whose cost was left blank is not counted as gain
+  // (costGaps): what was paid is not known, so neither is the gain nor the tax
+  const gaps = costGaps(plan, { today });
+  const noCostIds = new Set((gaps?.noCost ?? []).map((x) => x.id));
+  const listOf = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}` : xs[0] ?? "");
+  const symbolsOf = (xs) => listOf([...new Set(xs.map((x) => x.symbol || "a coin"))]);
   const levelText = { small: "a small slice", medium: "more than the 5% many planners suggest as a ceiling", large: d.share === null ? "more than everything else you own, net" : "a large bet" }[d.level];
-  root.append(ui.card(null, ui.row(
-    ui.stat("Crypto", money(d.total), d.cost ? `${d.gain >= 0 ? "+" : "−"}${money(Math.abs(d.gain))} on ${money(d.cost)} paid` : "what you paid is not entered"),
-    ui.stat("Of your net worth", d.share === null ? "—" : pct(d.share), levelText),
-  ), d.level !== "small" ? ui.h("p", { class: d.level === "large" ? "cr-bad" : "cr-flag" }, d.level === "large" ? "A fall in crypto would change your whole plan. Decide how much you could watch drop by three quarters and still sleep." : `Above ${pct(SHARE.small)} of net worth: fine if chosen on purpose, but it is the most volatile thing you own.`) : null));
+  const c = gaps?.costed ?? { cost: d.cost, gain: d.gain, count: null };
+  const allMissing = !!gaps && !(c.cost > 0) && !c.count;
+  root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, `Your crypto is worth ${money(d.total)}`),
+    ui.h("p", { class: "lede" }, `${d.share === null ? "More than everything else you own, net." : `${pct(d.share)} of your net worth: ${levelText}.`}${allMissing ? " What you paid is not typed yet, so the gain and the tax are not known." : ""}`)));
+  const tile = c.cost > 0 ? ui.stat(c.gain < 0 ? "Lost so far" : "Gained so far", money(Math.abs(c.gain)), `on ${money(c.cost)} paid${gaps ? `, not counting ${symbolsOf(gaps.noCost)}` : ""}`) : null;
+  const levelLine = d.level !== "small" ? ui.h("p", { class: d.level === "large" ? "cr-bad" : "cr-flag" }, d.level === "large" ? "A fall in crypto would change your whole plan. Decide how much you could watch drop by three quarters and still sleep." : `Above ${pct(SHARE.small)} of net worth: fine if chosen on purpose, but it is the most volatile thing you own.`) : null;
+  // nothing paid on file and no coin missing one (a balance with no coins listed): said in muted words, never $0
+  const notEntered = !tile && !gaps ? ui.h("p", { class: "muted" }, "What you paid is not entered.") : null;
+  if (tile || levelLine || notEntered) root.append(ui.card(null, tile ? ui.row(tile) : null, notEntered, levelLine));
 
   // the swing
   root.append(ui.card("How far it can fall", ui.h("p", {}, `Bitcoin fell about ${FALLS.map((f) => `${pct(f.drop)} from ${f.from} to ${f.to}`).join(", and ")}. Smaller coins usually fell further.`),
@@ -86,10 +100,11 @@ export function render(page, ctx) {
   const holdCard = ui.card("What you hold", ui.h("ul", { class: "records" }, d.items.map((i) => {
     const kindLabel = { coin: "coin", stable: "stablecoin", fund: "fund", account: "account balance" }[i.kind];
     const lots = i.lots.filter((l) => l.assigned);
+    const unknown = noCostIds.has(i.id);   // no cost typed: no gain is said (Holdings' $0 is not what was paid)
     const li = ui.h("li", {},
       ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `${i.symbol ? `${i.symbol} · ` : ""}${i.name}`), ui.h("span", { class: "rec-value" }, money(i.value))),
-      ui.h("div", { class: "rec-sub" }, [`${kindLabel} in ${i.account}`, i.shares !== null && i.kind !== "account" ? `${+i.shares.toFixed(8)} at ${exact(i.price)}` : null, i.gain !== null && Math.abs(i.gain) >= 1 ? ui.h("span", { class: i.gain >= 0 ? "cr-up" : "cr-down" }, `${i.gain >= 0 ? "+" : "−"}${money(Math.abs(i.gain))}${i.gainPct !== null ? ` (${i.gain >= 0 ? "+" : "−"}${pct(Math.abs(i.gainPct))})` : ""}`) : null].filter(Boolean).flatMap((x, k) => (k ? [" · ", x] : [x]))),
-      lots.length ? ui.h("div", { class: "rec-sub" }, lots.map((l) => `${l.date ? shortDate(l.date) : "no date"}: ${money(l.cost)} paid, ${l.gain >= 0 ? "+" : "−"}${money(Math.abs(l.gain))}${l.term === "short" ? ` (held a year or less${l.longOn ? `; long-term from ${shortDate(l.longOn)}` : ""})` : ""}`).join(" · ")) : null,
+      ui.h("div", { class: "rec-sub" }, [`${kindLabel} in ${i.account}`, i.shares !== null && i.kind !== "account" ? `${+i.shares.toFixed(8)} at ${exact(i.price)}` : null, !unknown && i.gain !== null && Math.abs(i.gain) >= 1 ? ui.h("span", { class: i.gain >= 0 ? "cr-up" : "cr-down" }, `${i.gain >= 0 ? "+" : "−"}${money(Math.abs(i.gain))}${i.gainPct !== null ? ` (${i.gain >= 0 ? "+" : "−"}${pct(Math.abs(i.gainPct))})` : ""}`) : null].filter(Boolean).flatMap((x, k) => (k ? [" · ", x] : [x]))),
+      lots.length ? ui.h("div", { class: "rec-sub" }, lots.map((l) => unknown ? `${l.date ? `bought ${shortDate(l.date)}` : "no date"}: what you paid is not typed yet` : `${l.date ? shortDate(l.date) : "no date"}: ${money(l.cost)} paid, ${l.gain >= 0 ? "+" : "−"}${money(Math.abs(l.gain))}${l.term === "short" ? ` (held a year or less${l.longOn ? `; long-term from ${shortDate(l.longOn)}` : ""})` : ""}`).join(" · ")) : null,
       i.stale ? ui.h("div", { class: "rec-sub cr-flag" }, i.priceAsOf ? `Price from ${shortDate(i.priceAsOf)}: crypto moves daily, update it.` : "No price date: update it.") : null);
     // a typo in a coin (0.5 for 0.05) is fixed on Holdings, which opens on that coin's form; adding it again made two coins
     if (i.kind !== "account") li.append(ui.h("div", { class: "rec-foot" }, ui.h("a", { class: "btn secondary small", href: `#/investments/holdings?edit=${encodeURIComponent(i.id)}` }, "Change or remove ›")));
@@ -105,12 +120,33 @@ export function render(page, ctx) {
         });
       }, { class: "secondary" })));
     }
+    // what was paid left blank when it was added: typed here, under the row (uw-w3)
+    if (noCostIds.has(i.id)) {
+      const paid = ui.moneyBox({ name: `paid-${i.id}`, min: 0, max: 1e10, label: "What you paid for them, in all" });
+      li.append(ui.h("div", { class: "cr-paid" }, ui.h("div", { class: "field-label" }, "What you paid for them, in all"), ui.h("div", { class: "cr-price" }, paid.box, ui.button("Save what I paid", () => {
+        const v = ui.moneyValue(paid.input);
+        if (!(v > 0)) { li.append(ui.notice("error", "Type what you paid in all, with fees.")); return; }
+        pending = `Saved: you paid ${money(v)} for ${i.symbol || "the coin"}.`;
+        store.update((p) => {
+          const h = (p.holdings ?? []).find((x) => x && x.id === i.id);
+          if (!h) return;
+          h.costBasis = v;
+          // one purchase that holds all its coins, with no cost: it is that purchase's cost
+          const lots = Array.isArray(h.lots) ? h.lots : [];
+          if (lots.length === 1 && !onFile(lots[0].cost) && Math.abs((Number(lots[0].shares) || 0) - (Number(h.shares) || 0)) < 1e-9) lots[0].cost = v;
+        });
+      }, { class: "secondary" }))));
+    }
     return li;
   })));
   root.append(holdCard);
 
-  // tax
-  const t = d.tax;
+  // tax: the coins with a cost (costGaps.taxCosted, compute's own tax when every coin has one)
+  const t = gaps?.taxCosted ?? d.tax;
+  const taxableGaps = (gaps?.noCost ?? []).filter((x) => d.items.find((i) => i.id === x.id)?.bucket === "taxable");
+  const noneCosted = taxableGaps.length > 0 && d.items.filter((i) => i.bucket === "taxable" && i.kind !== "account").every((i) => noCostIds.has(i.id));
+  const gapSyms = new Set(taxableGaps.map((x) => x.symbol));
+  const waitLong = d.waitLong.filter((w) => !gapSyms.has(w.symbol));
   const limitText = t.returns > 1 ? `up to ${money(t.lossLimit)} off other income on each of your returns (${money(t.lossLimit * t.returns)} between you; a loss in one spouse's account only uses that spouse's ${money(t.lossLimit)})` : `up to ${money(t.lossLimit)} off other income${t.lossLimit === 1500 ? " (filing separately)" : ""}`;
   const carryText = (lead) => t.carry > 0.5 ? ` ${lead}${money(t.carry)} carries to next year, where it can cancel future gains.` : "";
   const added = [t.addLong > 0.5 ? `${money(t.addLong)} of gains held over a year` : null, t.addShort > 0.5 ? `${money(t.addShort)} held a year or less, taxed like pay` : null].filter(Boolean);
@@ -129,10 +165,12 @@ export function render(page, ctx) {
       ? `It would lower this year's federal tax by about ${money(-t.total)}: a net loss of ${money(-t.net)} cancels this year's other gains first, then takes ${limitText}.${carryText("The other ")}`
       : `It would lower this year's federal tax by about ${money(-t.total)}, though the lots gain overall: their losses cancel gains taxed at a higher rate than their own gains.`)
     : NO_CHANGE[t.why] ?? "No change this year.";
-  const taxCard = ui.card("If you sold everything today", ui.h("p", {}, taxText),
+  const taxSaid = noneCosted ? `Type what you paid for ${symbolsOf(taxableGaps)} to see the tax if you sold.`
+    : taxableGaps.length ? `${taxText} ${symbolsOf(taxableGaps)} ${gapSyms.size > 1 ? "are" : "is"} left out: what you paid is not typed yet.` : taxText;
+  const taxCard = ui.card("If you sold everything today", ui.h("p", {}, taxSaid),
     t.disallowed > 0.5 ? ui.h("p", { class: "small" }, `${money(t.disallowed)} of the fund losses would not count: the same fund was bought within the last 30 days in a retirement account (the wash-sale rule), and that part is lost for good.`) : null,
     t.otherYear ? ui.h("p", { class: "muted small" }, `A sale today falls in ${t.year}, so this is ${t.year}'s tax, without the ${t.otherYear} sales on Capital gains (the Federal estimate is set to ${t.otherYear}).`) : null,
-    ui.h("p", { class: "muted small" }, [t.total > 0.5 || d.waitLong.length ? `Gains held over a year are taxed at ${pct(t.gainsRate)} on your next dollar, those held a year or less at ${pct(t.marginal)}, like pay.` : null, "Funds in a 401(k) or IRA are left out: selling inside them is not taxed."].filter(Boolean).join(" ")));
+    ui.h("p", { class: "muted small" }, [t.total > 0.5 || waitLong.length ? `Gains held over a year are taxed at ${pct(t.gainsRate)} on your next dollar, those held a year or less at ${pct(t.marginal)}, like pay.` : null, "Funds in a 401(k) or IRA are left out: selling inside them is not taxed."].filter(Boolean).join(" ")));
   if (d.harvest.length) {
     const direct = d.harvest.some((h) => h.kind !== "fund"), fund = d.harvest.some((h) => h.kind === "fund");
     const rule = direct && fund ? "Coins held directly are property, not securities, so as of 2026 the wash-sale rule does not stop you buying the same coin back at once; for a fund it does (wait 31 days)."
@@ -143,7 +181,7 @@ export function render(page, ctx) {
       ? `You bought ${shareText(m.shares)} more ${m.symbol} on ${shortDate(m.date)} in ${m.account}, within 30 days: ${money(m.disallowed)} of the loss on ${h.symbol} does not count now; it is added to that purchase's cost.`
       : `You bought ${shareText(m.shares)} more ${m.symbol} on ${shortDate(m.date)} in ${m.account}, a retirement account, within 30 days: ${money(m.disallowed)} of the loss on ${h.symbol} is lost for good.`));
   }
-  for (const w of d.waitLong) taxCard.append(ui.h("p", {}, `${w.symbol} bought ${shortDate(w.date)}: wait until ${shortDate(w.longOn)} to sell and its ${money(w.gain)} gain is taxed as a long-term gain instead of like pay, about ${money(w.saved)} less.`));
+  for (const w of waitLong) taxCard.append(ui.h("p", {}, `${w.symbol} bought ${shortDate(w.date)}: wait until ${shortDate(w.longOn)} to sell and its ${money(w.gain)} gain is taxed as a long-term gain instead of like pay, about ${money(w.saved)} less.`));
   root.append(taxCard);
 
   root.append(ui.card("Worth knowing", ui.h("ul", {},
@@ -173,7 +211,7 @@ export function render(page, ctx) {
   root.append(ui.h("div", {}, parts(ctx, waysPart, rec.length || cs.count || cs.elsewhere ? salesPartOf(cs, rec) : null, rec.length || st.any ? stakingPartOf(st, rec) : null)));
 
   root.append(ui.h("div", {}, links(ctx, [
-    { href: "#/investments/holdings", ask: "Where is everything I hold?", says: "every account, coins and funds" },
+    { href: "#/investments/holdings", ask: "Where is everything I hold?", says: "Holdings" },
     { href: "#/investments/tax-lots", ask: "Which shares of a fund should I sell?", says: "Tax lots and harvesting" },
     { href: "#/estate/digital", ask: "Could my family find my coins?", says: "Digital assets" },
   ])));
@@ -461,7 +499,7 @@ export function render(page, ctx) {
     const wallets = (plan.accounts ?? []).filter((a) => a.type === "crypto");
     const form = ui.form([
       { key: "symbol", label: "Coin", type: "select", options: [...Object.entries(COINS).map(([value, name]) => ({ value, label: `${name} (${value})` })), { value: "", label: "Another coin (type it below)" }] },
-      { key: "other", label: "Its symbol, if another", type: "text", placeholder: "e.g. ARB" },
+      { key: "other", label: "Its symbol, if another", type: "text", placeholder: "e.g. ARB" },   // shown only for "Another coin" (uw-w3)
       { key: "shares", label: "How many coins", type: "number", required: true, min: 0, max: 1e12, step: "any" },
       { key: "price", label: "Price of one coin today", type: "money", required: true, min: 0, max: 1e7 },
       { key: "cost", label: "What you paid for them, in all", type: "money", min: 0, max: 1e10, help: "with fees; leave blank if you do not know" },
@@ -477,7 +515,7 @@ export function render(page, ctx) {
         p.accounts = p.accounts ?? [];
         let acct = p.accounts.find((a) => a.id === v.accountId && a.type === "crypto") ?? p.accounts.find((a) => a.type === "crypto");
         if (!acct) { acct = { id: ui.uid(), name: "Crypto wallet", type: "crypto", institution: "", balance: 0, asOf: today, ownerId: "", history: [] }; p.accounts.push(acct); }
-        const cost = v.cost ?? v.shares * v.price;
+        const cost = v.cost === "" || v.cost === undefined ? null : v.cost ?? null;   // left blank: not known (uw-w3), never today's worth
         p.holdings = [...(p.holdings ?? []), { id: ui.uid(), accountId: acct.id, symbol, name: COINS[symbol] ?? "", shares: v.shares, price: v.price, priceAsOf: today, costBasis: cost, assetClass: "other", expenseRatio: null, yield: null, lots: v.date ? [{ id: ui.uid(), date: v.date, shares: v.shares, cost }] : [] }];
         syncCrypto(p);
       });
@@ -486,7 +524,11 @@ export function render(page, ctx) {
     const when = form.elements.date;
     const dateRule = () => when.setCustomValidity(when.value && when.value > today ? "A purchase date cannot be in the future." : "");
     when.addEventListener("input", dateRule); when.addEventListener("change", dateRule); dateRule();
-    return first ? ui.h("section", { class: "card" }, ui.h("h2", {}, "Add a coin"), form) : ui.h("div", {}, ui.h("h3", {}, "Add another coin"), form);
+    // "Its symbol, if another" waits until "Another coin" is picked, then takes the cursor (five boxes, not six)
+    const pick = form.elements.symbol, other = form.elements.other, otherField = other?.closest?.(".field");
+    const showOther = (focus) => { if (!otherField) return; otherField.hidden = pick.value !== ""; if (focus && !otherField.hidden) other.focus?.(); };
+    pick?.addEventListener?.("change", () => showOther(true)); showOther(false);
+    return first ? ui.h("section", { class: "card" }, ui.h("h2", {}, "Add a coin"), ui.h("p", { class: "muted small" }, "A bitcoin or ether fund bought in a brokerage account (IBIT, FBTC, ETHA ...) shows up here once it is on Holdings."), form) : ui.h("div", {}, ui.h("h3", {}, "Add another coin"), form);
   }
   // a crypto account's balance follows its coins (only accounts that have coins listed)
   function syncCrypto(p) {

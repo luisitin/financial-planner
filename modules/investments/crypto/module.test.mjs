@@ -439,7 +439,8 @@ test("The page: no coins, the add form open in a card; one purchase per coin, no
   assert.equal(P.saved.length, 1); assert.ok(P.plan.holdings.some((h) => h.symbol === "ETH" && h.shares === 2));
   assert.match(P.text(), /ETH added\./); assert.ok(P.button("+ Add another coin"));
   // More on this: the deeper pages as questions
-  assert.match(P.text(), /More on this Where is everything I hold\? every account, coins and funds › Which shares of a fund should I sell\? Tax lots and harvesting › Could my family find my coins\? Digital assets ›/);
+  // uw-w3: the Holdings row names its page ("Holdings")
+  assert.match(P.text(), /More on this Where is everything I hold\? Holdings › Which shares of a fund should I sell\? Tax lots and harvesting › Could my family find my coins\? Digital assets ›/);
 });
 
 // ---- invariance (gap spec 3.5): the saved way and the question change no page's figures --------------------------------------
@@ -751,7 +752,7 @@ test("S11: Sales for your tax return: Record the sale writes it, names it in gre
     const buttons = P.part("sales").all().filter((e) => e.tagName === "BUTTON" && e.getAttribute("type") !== "submit");
     assert.deepEqual(buttons.map((b) => [P.textOf(b), String(b.className)]), [["Undo", "secondary notice-action"], ["Remove this sale", "secondary small"], ["Save as a spreadsheet (CSV)", "secondary"], ["Print this list", "secondary"], ["Save for tax software", "secondary"], ["+ Record another sale", "secondary"]], "all outlined: the page keeps no second filled button");
     // the headline follows the coins left: 0.1 BTC at 100,000
-    assert.match(P.text(), /\$10,​?000 Crypto/);
+    assert.match(P.text(), /Your crypto is worth \$10,​?000/);   // uw-w3: the worth is the headline
     // Undo takes it back
     P.button("Undo", P.part("sales")).click();
     assert.equal(P.saved.length, 2); assert.equal(P.plan.taxes.gains.length, 0); assert.deepEqual(P.plan.holdings, wallet().holdings);
@@ -904,6 +905,7 @@ test("invariance: the file for tax software changes no figure, no spreadsheet an
   const { render: renderCrypto } = await import("./view.js");
   const { render: renderLots } = await import("../tax-lots/view.js");
   const { taxLotsPageBack: lotsBack } = await import("../../../tests/uk-k3-words-back.mjs");   // uk-k3: the page as laid out before
+  const { cryptoPageBack: cryptoBack } = await import("../../../tests/uw-w3-crypto-words-back.mjs");   // uw-w3: the Crypto page as laid out before
   FakeElement.prototype.getBoundingClientRect ??= () => ({ top: 100, bottom: 140 });
   const file = new URL("./invariance.json", import.meta.url);
   const digest = (x) => nodeCrypto.createHash("sha256").update(typeof x === "string" ? x : JSON.stringify(x) ?? "undefined").digest("base64url").slice(0, 22);
@@ -944,7 +946,7 @@ test("invariance: the file for tax software changes no figure, no spreadsheet an
       coinOrders: digest(safe(() => S.coinOrders(p, { today: T2 }))), taxLots: digest(safe(() => TL.compute(p, { today: T2 }))),
       yearSales: digest(ys), salesCsv: digest(safe(() => TS.salesCsv(ys, p))),
     };
-    if (!(cs?.count > 0)) { row.cryptoPage = digest(drawn(renderCrypto, structuredClone(p), "investments", "crypto")); row.taxLotsPage = digest(lotsBack(drawn(renderLots, structuredClone(p), "investments", "tax-lots"), p, T2, (r) => drawn(r, structuredClone(p), "investments", "tax-lots"))); }   // uk-k3 laid Tax lots out again on purpose (words, no figure): tests/uk-k3-words-back.mjs draws it as before
+    if (!(cs?.count > 0)) { row.cryptoPage = digest(cryptoBack(drawn(renderCrypto, structuredClone(p), "investments", "crypto"), p, (r) => drawn(r, structuredClone(p), "investments", "crypto"))); row.taxLotsPage = digest(lotsBack(drawn(renderLots, structuredClone(p), "investments", "tax-lots"), p, T2, (r) => drawn(r, structuredClone(p), "investments", "tax-lots"))); }   // uk-k3 laid Tax lots out again on purpose (words, no figure): tests/uk-k3-words-back.mjs draws it as before
     now.plans[name] = row;
   }
   // (batch uc, 2026-11-29: the Tax lots page's empty view changed its words on purpose; the taxLotsPage digests of 31 plans were
@@ -1197,6 +1199,7 @@ test("invariance: with no staking reward, Crypto's figures, the Federal estimate
   const fmt = await import("../../../core/format.js");
   const { known } = await import("../../taxes/federal/known.js");
   const { render: renderCrypto } = await import("./view.js");
+  const { cryptoPageBack: cryptoBack } = await import("../../../tests/uw-w3-crypto-words-back.mjs");   // uw-w3: the Crypto page as laid out before
   FakeElement.prototype.getBoundingClientRect ??= () => ({ top: 100, bottom: 140 });
   const file = new URL("./staking-invariance.json", import.meta.url);
   const digest = (x) => nodeCrypto.createHash("sha256").update(typeof x === "string" ? x : JSON.stringify(x, (k, v) => (v instanceof Map ? [...v] : v)) ?? "undefined").digest("base64url").slice(0, 22);
@@ -1211,10 +1214,10 @@ test("invariance: with no staking reward, Crypto's figures, the Federal estimate
   for (const [name, fn] of Object.entries(round8)) if (typeof fn === "function" && /Plan$/.test(name)) plans.push([`round8 ${name}`, fn()]);
   for (const n of ["sam", "jordan", "patLee", "ruth"]) plans.push([`persona ${n}`, personas.finishSetup(n, personas[n](T2), T2)]);
   plans.push(["empty plan", emptyPlan()], ["coins: wallet", wallet()], ["coins: with funds", withCoins()]);
-  const drawn = (p) => {
+  const drawn = (p, render = renderCrypto) => {
     const root = new FakeElement("main");
     try {
-      renderCrypto(root, { ui, fmt: { ...fmt, today: () => T2 }, plan: p, route: { group: "investments", id: "crypto", rest: [], query: {} }, module: { group: "investments", id: "crypto" }, store: { get: () => p, update: () => {} }, redraw: () => {} });
+      render(root, { ui, fmt: { ...fmt, today: () => T2 }, plan: p, route: { group: "investments", id: "crypto", rest: [], query: {} }, module: { group: "investments", id: "crypto" }, store: { get: () => p, update: () => {} }, redraw: () => {} });
       // the one new quiet row, "Rewards from staking", is the only addition (its own tests read it)
       for (const d of root.all().filter((e) => e.tagName === "DETAILS" && e.dataset?.part === "staking")) d.remove();
       return textOf(root);
@@ -1224,7 +1227,7 @@ test("invariance: with no staking reward, Crypto's figures, the Federal estimate
   const now = { today: T2, plans: {} };
   for (const [name, raw] of plans) {
     const p = migrate(structuredClone(raw));
-    now.plans[name] = { crypto: digest(safe(() => compute(structuredClone(p), { today: T2 }))), federal: digest(safe(() => known(structuredClone(p), { today: T2 }))), cryptoPage: digest(drawn(structuredClone(p))) };
+    now.plans[name] = { crypto: digest(safe(() => compute(structuredClone(p), { today: T2 }))), federal: digest(safe(() => known(structuredClone(p), { today: T2 }))), cryptoPage: digest(cryptoBack(drawn(structuredClone(p)), p, (r) => drawn(structuredClone(p), r))) };   // uw-w3 laid the page out again on purpose (words, no figure)
   }
   if (process.env.PRINT) { fs.writeFileSync(file, `${JSON.stringify({ note: "digests at dca545e, before the rewards from staking; module.test.mjs says how to write them again", ...now }, null, 1)}\n`); return; }
   const was = JSON.parse(fs.readFileSync(file, "utf8"));
