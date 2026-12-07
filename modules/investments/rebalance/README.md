@@ -147,7 +147,7 @@ pick a fund of this kind".
   so the buys can be paid for" (sell) or " · close enough on its own; topped up with the rest" (buy). "How this is worked out"
   opens with "It works from your funds and the mix you aim for." and ends with Allocation's sentence (`FULL_REBALANCE` from
   allocation/words.js): "When any kind is marked, Rebalance brings every kind back to what you aim for, so it also trims or
-  tops up a kind that is close enough." Allocation's row for the same kind says "close enough, but the rebalance sells about
+  tops up a kind that is close enough." Allocation's row for the same kind says "close enough, but a full rebalance sells about
   $40,100", the same figure.
 - **A holding with no kind**: compute's "$... of holdings have no asset class yet" note is drawn as Allocation's sentence
   (`unsortedWords`), naming the holdings, with "Pick a kind for ACME ›" to Holdings' form; one notice for the one note, so the

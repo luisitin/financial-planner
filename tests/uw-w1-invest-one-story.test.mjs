@@ -1,7 +1,7 @@
 // tests/uw-w1-invest-one-story.test.mjs -- usability batch uw, track w1 (2026-12-07): Allocation, Rebalance and Stocks by
 // age tell one story.
 //   p6-rebalance-contradict: while a rebalance is due, an Allocation row that is close enough says what the rebalance does
-//     to it ("close enough, but the rebalance sells about $40,100"), and Rebalance's trade of that kind says why it is in the
+//     to it ("close enough, but a full rebalance sells about $40,100"), and Rebalance's trade of that kind says why it is in the
 //     list ("close enough on its own; ..."); the figures are compute's own and agree.
 //   p6-unknown-class-hidden: a holding with no kind is named in one sentence, the same on the three pages, with a 44 px way
 //     to Holdings' form for it.
@@ -55,7 +55,7 @@ test("(a) the investments fixture: Allocation's dollars to move are Rebalance's 
   const A = await draw("allocation", plan);
   const intl = rowsOf(A.root).find((e) => e.dataset.cls === "intl_stocks");
   assert.match(textOf(intl), /on track/);
-  assert.match(textOf(intl), /close enough, but the rebalance sells about \$40,100/);
+  assert.match(textOf(intl), /close enough, but a full rebalance sells about \$40,100/);
   // a marked row reads as before
   assert.match(textOf(rowsOf(A.root).find((e) => e.dataset.cls === "us_stocks")), /Aiming for 50% · sell about \$73,250 · \$513,000 held/);
   const R = await draw("rebalance", plan);
@@ -70,10 +70,10 @@ test("(a) the investments fixture: Allocation's dollars to move are Rebalance's 
   }
 });
 
-test("(b) every household and the empty plan: no row says 'but the rebalance', no trade is drawn", async () => {
+test("(b) every household and the empty plan: no row says 'but a full rebalance', no trade is drawn", async () => {
   for (const { name, plan } of HOUSEHOLDS) {
     const A = await draw("allocation", plan);
-    assert.doesNotMatch(A.text(), /but the rebalance/, name);
+    assert.doesNotMatch(A.text(), /but a full rebalance/, name);
     const R = await draw("rebalance", plan);
     assert.equal(tradeRecords(R.root).length, 0, name);
   }

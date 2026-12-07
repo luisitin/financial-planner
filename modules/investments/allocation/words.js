@@ -82,7 +82,7 @@ export function rowSub(r, cur, opts = {}) {
   if (amt < 1) return `${aim} · right on it · ${held}`;
   // while a rebalance is due (opts.due: some kind is marked), Rebalance brings every kind back to its aim, this one too
   // (p6-rebalance-contradict): the row says so, so "close enough" here and "Sell VTIAX" there never read as a contradiction
-  if (!r.flagged && opts?.due) return `${aim} · close enough, but the rebalance ${r.move < 0 ? "sells" : "buys"} about ${m(amt)} · ${held}`;
+  if (!r.flagged && opts?.due) return `${aim} · close enough, but a full rebalance ${r.move < 0 ? "sells" : "buys"} about ${m(amt)} · ${held}`;
   if (!r.flagged) return `${aim} · close enough · ${held}`;
   if (r.target <= 0) return `${aim} · sell about ${m(amt)} · ${held}`;
   return `${aim} · ${r.move < 0 ? "sell" : "buy"} about ${m(amt)} · ${held}`;

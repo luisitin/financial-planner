@@ -88,8 +88,8 @@ test("rowSub with { due }: a close-enough row says what the rebalance does to it
   const r = { cls: "intl_stocks", target: 0.2, actual: 0.246, value: 216000, move: -40100, flagged: false };
   assert.equal(W.rowSub(r, "USD"), "Aiming for 20% · close enough · $216,000 held");
   assert.equal(W.rowSub(r, "USD", { due: false }), "Aiming for 20% · close enough · $216,000 held");
-  assert.equal(W.rowSub(r, "USD", { due: true }), "Aiming for 20% · close enough, but the rebalance sells about $40,100 · $216,000 held");
-  assert.equal(W.rowSub({ ...r, move: 12000 }, "USD", { due: true }), "Aiming for 20% · close enough, but the rebalance buys about $12,000 · $216,000 held");
+  assert.equal(W.rowSub(r, "USD", { due: true }), "Aiming for 20% · close enough, but a full rebalance sells about $40,100 · $216,000 held");
+  assert.equal(W.rowSub({ ...r, move: 12000 }, "USD", { due: true }), "Aiming for 20% · close enough, but a full rebalance buys about $12,000 · $216,000 held");
   assert.equal(W.rowSub({ ...r, move: 0.4 }, "USD", { due: true }), "Aiming for 20% · right on it · $216,000 held");
   assert.equal(W.rowSub({ ...r, flagged: true }, "USD", { due: true }), "Aiming for 20% · sell about $40,100 · $216,000 held");
   assert.deepEqual(W.rowPill(r), { text: "on track", tone: "ok" });
