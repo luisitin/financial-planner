@@ -82,8 +82,8 @@ All in cents, so sums do not drift.
 - Removing the latest saved check of the account in the form, before anything was checked: the form fills in again
   without it.
 - A saved check whose account was removed: shown as "An account no longer in the plan" and can be removed.
-- A credit balance on a card (it owes you): type it below 0, as the help says. The balance fields have no decimal
-  keypad on a phone, because that keypad has no minus key.
+- A credit balance on a card (it owes you), or an overdrawn account: type a minus sign, or tick the balance's line under
+  "A balance below zero?".
 
 ## Tests
 `module.test.mjs` (14): a matching checking statement (change, running balance, both days counted, a shorter period);
@@ -119,3 +119,17 @@ none, the page opens on its plain first step, "Once your bank's transactions are
 "Remove" on a saved check removes it at once (no pop-up); the green line says what stays ("Removed the check of Chase checking's statement from Sep 1 to Sep 30. Your transactions are unchanged.") with one Undo (`ui.removeWithUndo`) that stays until the next change.
 
 A removed check's green line stands where its row stood, in "Statements checked" (kept open), and so does the line after its Undo (e1-P6).
+
+## Shorter, the answer first (usability track uo/o4, p11-reconcile-form, 2026-11-26)
+- One sentence on top: "Type four things from your statement (its first and last day, its starting and ending balance) and
+  this page checks them against your transactions." With one account that holds transactions, no Account box: its name is
+  in that sentence ("from your Chase checking statement").
+- Below zero: a typed minus sign, or a tick. The two ticks wait under one quiet line, "A balance below zero?", each on its
+  own words' row and naming its balance ("The starting balance was below zero (overdrawn)", "The ending balance ...";
+  for a card "The card owed me money at the start / at the end (a credit balance)"). The fold opens by itself when a
+  checked balance was below zero. A typed minus, a tick, or both: the balance is below zero (`signedAmount`); the sum is
+  the same either way (tests/uo-o4-statement-pages.test.mjs).
+- No help that repeats its label (the checking account's "often called Ending balance" went; the card's "New balance"
+  help stays, as it says something new).
+- The answer leads: "It matches: your transactions agree with the statement", or "Off by $58.88: the statement ends
+  lower"; the ideas card is called "Where to look".

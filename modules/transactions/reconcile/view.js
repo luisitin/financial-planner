@@ -65,29 +65,32 @@ export function render(page, ctx) {
   const listed = d.accounts.filter((a) => held.has(a.id));
   if (!input || input.fresh || !listed.some((a) => a.id === input.accountId)) input = fresh(listed.some((a) => a.id === input?.accountId) ? input.accountId : listed[0].id);
   const acct = d.accounts.find((a) => a.id === input.accountId);
-  const belowZero = acct?.liability ? "The card owed me money (a credit balance)" : "This balance was below zero (overdrawn)";
+  // below zero: a typed minus, or the tick on its own words' row, folded under one quiet line (the phone's number pad has no
+  // minus key on some phones); each tick names its balance, so the two never read the same (uo/o4, p11-reconcile-form)
+  const belowZero = (end) => (acct?.liability ? `The card owed me money at the ${end} (a credit balance)` : `The ${end === "start" ? "starting" : "ending"} balance was below zero (overdrawn)`);
   const abs = (n) => (n === null || n === undefined || n === "" ? n : Math.abs(Number(n)));
+  const one = listed.length === 1;   // the only account: chosen and said in words, no box (ug/g1)
   const options = listed.map((a) => ({ value: a.id, label: `${a.name} (${a.lines} ${a.lines === 1 ? "transaction" : "transactions"})` }));
   const form = ui.form([
-    { key: "accountId", label: "Account", type: "select", options },
+    ...(one ? [] : [{ key: "accountId", label: "Account", type: "select", options }]),
     { key: "from", label: "First day on the statement", type: "date", required: true },
     { key: "startBalance", label: "Starting balance", type: "money", required: true, help: acct?.liability ? "called \"Previous balance\" on most card statements: what you owed on the first day, like 640.22" : "often called \"Beginning balance\", like 2,103.77" },
     // the rare case asked in words, so the balances keep the phone's number pad, which has no minus key (stress test T8)
-    { key: "startNeg", label: belowZero, type: "checkbox" },
+    { key: "startNeg", label: belowZero("start"), type: "checkbox", more: true },
     { key: "to", label: "Last day on the statement", type: "date", required: true },
-    { key: "endBalance", label: "Ending balance", type: "money", required: true, help: acct?.liability ? "called \"New balance\": what you owed on the last day" : "often called \"Ending balance\"" },
-    { key: "endNeg", label: belowZero, type: "checkbox" },
+    { key: "endBalance", label: "Ending balance", type: "money", required: true, ...(acct?.liability ? { help: "called \"New balance\": what you owed on the last day" } : {}) },
+    { key: "endNeg", label: belowZero("end"), type: "checkbox", more: true },
   ], { ...input, startBalance: abs(input.startBalance), startNeg: Number(input.startBalance) < 0, endBalance: abs(input.endBalance), endNeg: Number(input.endBalance) < 0 }, (v) => {
     // ticked (or a typed minus) makes the balance negative; signedAmount is the Ledger's rule for a line typed by hand
-    input = { accountId: v.accountId, from: v.from, to: v.to, startBalance: signedAmount(v.startNeg ? "out" : "in", v.startBalance), endBalance: signedAmount(v.endNeg ? "out" : "in", v.endBalance) };
+    input = { accountId: v.accountId ?? input.accountId, from: v.from, to: v.to, startBalance: signedAmount(v.startNeg ? "out" : "in", v.startBalance), endBalance: signedAmount(v.endNeg ? "out" : "in", v.endBalance) };
     rerender();
     page.querySelector(".rc-result, .rc-root > .notice.error")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, { submitLabel: "Check" });
+  }, { submitLabel: "Check", moreLabel: "A balance below zero?", moreOpen: Number(input.startBalance) < 0 || Number(input.endBalance) < 0 ? true : undefined });   // a ticked balance is never hidden
   form.querySelector("select[name=accountId]")?.addEventListener("change", (e) => { input = fresh(e.target.value); rerender(); });
   const last = acct?.last;
   const prefilled = !!last && input.from === nextStart(plan, acct.id)?.from;
   root.append(ui.h("section", { class: "card" }, ui.h("h2", {}, "Your statement"),
-    ui.h("p", { class: "muted small" }, "Pick the account, then type four things from its statement: the first and last day, and the balance at the start and at the end. The page adds up your transactions in the app for the same days and compares. Pressing Check doesn't change your plan."),
+    ui.h("p", { class: "muted small" }, `Type four things from your ${one ? `${acct.name} ` : ""}statement (its first and last day, its starting and ending balance) and this page checks them against your transactions.`),
     last ? ui.h("p", { class: "muted small" }, `Last statement checked: ${days(last.from, last.to)}, ending at ${money(last.endBalance)}.${prefilled ? " The first day and starting balance below are filled in from it; make sure they match your new statement." : ""}`) : null,
     form));
 
@@ -97,7 +100,7 @@ export function render(page, ctx) {
     const n = r.lines.length;
     const differ = r.liability ? (r.gap > 0 ? "the statement says you owe more" : "the statement says you owe less") : (r.gap > 0 ? "the statement ends higher" : "the statement ends lower");
     const same = r.overlaps.filter((x) => x.same), other = r.overlaps.filter((x) => !x.same);
-    root.append(ui.h("section", { class: "card rc-result" }, ui.h("h2", {}, r.matches ? "Your transactions match the statement" : "Your transactions and the statement don't agree"),
+    root.append(ui.h("section", { class: "card rc-result" }, ui.h("h2", {}, r.matches ? "It matches: your transactions agree with the statement" : `Off by ${money(Math.abs(r.gap))}: ${differ}`),
       ui.row(
         ui.stat("Change on the statement", signed(r.statementChange), r.liability ? `you owed ${money(r.startBalance)}, then ${money(r.endBalance)}` : `${money(r.startBalance)} to ${money(r.endBalance)}`),
         ui.stat("Change in your transactions", signed(r.ledgerChange), `${n} ${n === 1 ? "transaction" : "transactions"} from ${days(input.from, input.to)}`),
@@ -131,7 +134,7 @@ export function render(page, ctx) {
         const list = h.kind === "swap" && h.ids.length ? ACTIONS.extra : ACTIONS[h.kind];
         return list ? ui.h("div", { class: "rec-foot" }, ui.h("span", { class: "rec-actions" }, list.map(([label, href]) => ui.h("a", { class: "btn secondary small", href: href(on) }, label)))) : null;
       };
-      root.append(ui.card("What could explain it", ui.h("ul", { class: "records rc-hints" }, r.hints.map((h) => ui.h("li", {},
+      root.append(ui.card("Where to look", ui.h("ul", { class: "records rc-hints" }, r.hints.map((h) => ui.h("li", {},
         ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, titleOf(h)), ui.h("span", { class: "rec-value" }, valueOf(h))),
         ui.h("div", { class: "rec-sub" }, `${h.text[0].toUpperCase()}${h.text.slice(1)}.`),
         linksOf(h))))));
