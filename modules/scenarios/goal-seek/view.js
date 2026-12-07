@@ -4,11 +4,11 @@
 import { legacyTarget } from "../../estate/legacy/compute.js";
 import { whenCareful, carefulKey, knownAnswer, monthlyOf, RULE_WORDS } from "../../retirement/careful.js";
 import { RETIRE_HOW, shownValue, roundUp, roundDown, BAD_LUCK, RETURN_FORECAST, firstLevers, agesFor, agesWords, ageLine,
-  targetChips, chipLabel, ruleWords, targetDefault, reachWords, stopWords, canUseAge, targetSavedWords, targetUndoneWords } from "./compute.js";
+  targetChips, chipLabel, ruleWords, targetDefault, reachWords, stopWords, canUseAge, targetSavedWords, targetUndoneWords, spendShown, spendingWords, limitWords } from "./compute.js";
 import { needItem } from "../../../core/words.js";
 import { needsFirst } from "../../retirement/needs.js";
 import { unknownWords } from "../../retirement/projection/compute.js";
-import { part, parts, choice } from "../../../core/ui/more.js";
+import { part, parts, choice, links } from "../../../core/ui/more.js";
 
 let legacy = null;   // what the plan should leave; a view choice on this device, starting from Legacy goals' amount
 let scale = 1;       // 1 = the spending as planned; BAD_LUCK (1.15) = room for bad luck: every answer is worked out for 15% more spending
@@ -50,7 +50,6 @@ const STYLE = `
 .gs-root .gs-ages { display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; font-size: var(--fs-xs); color: var(--muted); text-align: center; }
 .gs-root .gs-ages small { display: block; white-space: nowrap; font-size: inherit; }
 .gs-root .gs-info { margin: 16px 0 0; }
-.gs-root .gs-more { margin-top: 12px; }
 .gs-root .gs-opts { margin-top: 8px; border-top: 1px solid var(--line); }
 .gs-root .gs-rest { margin-top: 12px; border-top: 1px solid var(--line); }
 .gs-root .gs-each > summary { min-height: 44px; }
@@ -121,14 +120,22 @@ export function render(page, ctx) {
       : known === undefined ? ui.h("h1", { "aria-busy": "true", style: { minHeight: "2.5em", color: "var(--muted)" } }, WAITING)
       : ui.h("h1", {}, meetsHead(tightOf(known, d)));
     const answered = (c) => { if (!turns) return; heroH1.textContent = meetsHead(tightOf(c, d)); heroH1.removeAttribute("aria-busy"); heroH1.style.color = ""; };   // the held two lines stay (nothing below moves)
+    // the answer a person came for, in the hero (usability review 2026-11-26, j3-18, p12-04): the most it can pay, said as What
+    // matters most says it, a limit and never a target; under "Room for bad luck", or when the goal is not met, the old sentence with
+    // the yardstick it was worked out on ("if markets do as well as average", j3-19)
+    const avg = " if markets do as well as average";
+    const left = () => money(Math.round(d.endReal / 1000) * 1000);
+    const limitLede = d.meets && !d.noSavings && (d.scale ?? 1) === 1 && !!spendLever;
     host.append(ui.h("section", { class: "card accent hero" },
       heroH1,
       // no retirement savings on file: never "the money runs out in 2065" (the Will the money last? page says "we don't know yet")
       // told rather than untold (fix round 1, 2026-11-12, B4): an empty 401(k) on file, or "None" in Get started
-      d.noSavings ? ui.h("p", { class: "lede" }, unknownWords({ nothingSaved: d.nothingSaved }, "what it would take")) : ui.h("p", { class: "lede" }, d.meets
-        ? `${stands} lasts and leaves about ${money(Math.round(d.endReal / 1000) * 1000)} (today's dollars)${d.legacy ? `, more than the ${money(d.legacy)} you want to leave` : ""}. Below: how far each change could go and still get there.`
-        : d.success ? `${stands} lasts but leaves about ${money(Math.round(d.endReal / 1000) * 1000)}, short of the ${money(d.legacy)} you want to leave. Below: what each change would have to be.` : `${stands} runs out in ${d.failYear}. Below: what each change would have to be for it to last${d.legacy ? ` and leave ${money(d.legacy)}` : ""}.`),
-      d.noSavings ? ui.row(ui.h("a", { class: "btn", href: "#/balance/net-worth" }, "Add what you own ›")) : null));
+      d.noSavings ? ui.h("p", { class: "lede" }, unknownWords({ nothingSaved: d.nothingSaved }, "what it would take")) : ui.h("p", { class: "lede" }, limitLede
+        ? limitWords(spendLever, { planned: d.spendingMonthly, legacy: d.legacy, cur })
+        : d.meets ? `${stands} lasts and leaves about ${left()}${avg} (today's dollars)${d.legacy ? `, more than the ${money(d.legacy)} you want to leave` : ""}.`
+        : d.success ? `${stands} lasts but leaves about ${left()}${avg}, short of the ${money(d.legacy)} you want to leave. Below: what each change would have to be.` : `${stands} runs out in ${d.failYear}${avg}. Below: what each change would have to be for it to last${d.legacy ? ` and leave ${money(d.legacy)}` : ""}.`),
+      // the next step after seeing how far each change could go: try one on a copy (kit j68, S18); the noSavings hero keeps its own
+      ui.row(d.noSavings ? ui.h("a", { class: "btn", href: "#/balance/net-worth" }, "Add what you own ›") : ui.h("a", { class: "btn", href: "#/scenarios/compare" }, "Try a change side by side ›"))));
     // no retirement savings on file: no exact answers under "we can't say" (stress test 2026-11-11, F4: "$60,930 short" one line
     // below it); the hero is the page until there is a forecast to improve
     if (d.noSavings) return;
@@ -155,15 +162,18 @@ export function render(page, ctx) {
         legacy = Math.max(0, v ?? 0); optsOpen = true; load();
       } }, ui.field("Or leave at least", boxWrap), ui.h("button", { type: "submit", class: "secondary" }, "Use this")), boxSaid] });
     opts.addEventListener?.("toggle", () => { optsOpen = !!opts.open; });
-    host.append(ui.h("section", { class: "card" }, ui.h("h2", {}, "The goal"),
-      ui.h("p", { class: "muted small" }, "Most people choose \"Just last\": the money simply lasts. Pick an amount to leave something behind (in today's dollars)."),
+    // the goal comes after the answers (p12-05), asked as a question, with what the plan leaves as it is (j3-19: average markets)
+    const leaves = !d.success ? `If markets do as well as average, the money runs out in ${d.failYear}, so nothing is left.`
+      : `If markets do as well as average${(d.scale ?? 1) !== 1 ? ` and you spend ${Math.round((d.scale - 1) * 100)}% more` : ""}, your plan leaves about ${left()}.`;
+    const goalCard = ui.h("section", { class: "card", dataset: { goal: "" } }, ui.h("h2", {}, "Want to leave something behind?"),
+      ui.h("p", { class: "muted small" }, leaves),
       ui.h("div", { class: "chips", role: "group", "aria-label": "Leave at least" }, GOAL_CHIPS.map((v) => ui.h("button", { type: "button", class: `chip${legacy === v ? " on" : ""}`, "aria-pressed": legacy === v ? "true" : "false", onClick: () => { legacy = v; load(); } }, v ? `Leave ${money(v)}` : "Just last"))),
-      ui.h("div", { class: "folds gs-opts" }, opts)));
+      ui.h("div", { class: "folds gs-opts" }, opts));
 
     // the levers
     // an age in years and months is "now" only when compute says it is now for everyone it moves (nowForAll)
     // what must be reached rounds up and a limit rounds down, so doing what the page says always works (shownValue)
-    const val = (l) => l.value === null || l.value === undefined ? "-" : l.unit === "month" ? money(shownValue(l, d.scale)) : l.unit === "once" ? money(shownValue(l)) : l.unit === "rate" ? `${(Math.round(shownValue(l) * 1000) / 10).toFixed(1)}%` : Number.isInteger(l.value) ? `age ${l.value}` : l.nowForAll && l.value === l.nowAge ? "now" : `age ${ageWords(l.value)}`;
+    const val = (l) => l.value === null || l.value === undefined ? "-" : l.id === "spending" ? money(spendShown(l, d.scale)) : l.unit === "month" ? money(shownValue(l, d.scale)) : l.unit === "once" ? money(shownValue(l)) : l.unit === "rate" ? `${(Math.round(shownValue(l) * 1000) / 10).toFixed(1)}%` : Number.isInteger(l.value) ? `age ${l.value}` : l.nowForAll && l.value === l.nowAge ? "now" : `age ${ageWords(l.value)}`;
     const unit = (l) => (l.unit === "month" ? "a month" : l.unit === "rate" ? "a year" : "");
     // the return it needs is information, not a change you can make (owner's request 2026-11-11, L1): one grey line under the
     // cards, with the forecasts it is measured against, and no button
@@ -180,7 +190,8 @@ export function render(page, ctx) {
         ui.h("div", { class: "gs-top" }, ui.h("span", { class: "gs-ic", "aria-hidden": "true" }, l.icon), ui.h("span", { class: "gs-t" }, l.title), pillEl = checking ? ui.h("span", { class: "pill", "data-was": label }, "checking") : ui.h("span", { class: `pill ${known !== undefined && turns && tone === "ok" && l.id === "spending" && tightOf(known, d) ? "warn" : tone}` }, known !== undefined && turns && tone === "ok" && l.id === "spending" && tightOf(known, d) ? "tight" : label)),
         l.status === "cannot" ? null : ui.h("div", { class: "gs-v" }, val(l), unit(l) ? ui.h("span", { class: "gs-u" }, unit(l)) : null),
         l.id === "spending" && l.status !== "cannot" ? carefulLine(ctx, d.legacy, money, moneyUp, moneyDown, d.spendingMonthly / d.scale, d.scale, pillEl, answered) : null,
-        ui.h("div", { class: "gs-s" }, l.sentence),
+        // what you can spend to the nearest $10, as the other pages say it (p12-03); its sentence from the same shown figures
+        ui.h("div", { class: "gs-s" }, l.id === "spending" ? spendingWords(l, { scale: d.scale ?? 1, cur, short: limitLede }) : l.sentence),
         // the spending at each claiming age: one quiet tap away (the sentence above names the age that spends the most); a part of
         // kind item, the card's own row, so it may sit inside "N more changes" (docs/OPTIONAL.md R11)
         l.id === "claim" && l.results?.length ? (() => {
@@ -193,15 +204,14 @@ export function render(page, ctx) {
         ui.h("div", {}, ui.h("a", { class: "btn secondary small", href: `#/${l.go[0]}/${l.go[1]}` }, `${GO_WORDS[l.id] ?? ctx.modules?.get?.(l.go.join("/"))?.title ?? "Open the page"} ›`)));
     };
     host.append(ui.h("section", { class: "card" }, ui.h("h2", {}, d.meets ? "How far each change could go" : "What each change would have to be"),
-      ui.h("p", { class: "muted small" }, "Each answer changes just that one thing and keeps everything else as your plan has it. Move two at once and each needs to move less."),
+      ui.h("p", { class: "muted small" }, "Each answer changes one thing and keeps the rest of your plan as it is."),
       ui.h("div", { class: "grid" }, shown.map(card)),
       // "N more changes" (kind more): its status names what is inside when that fits in 20 characters ("retiring, saving")
       more.length ? ui.h("div", { class: "folds gs-rest" }, part(ctx, { id: "changes", kind: "more", n: more.length, noun: "changes", one: "change",
         says: (() => { const s = more.map((l) => SHORT[l.id] ?? l.title).join(", "); return s.length <= 20 ? s : ""; })(),
         body: ui.h("div", { class: "grid" }, more.map(card)) })) : null,
-      ...infoLines.map((l) => ui.h("p", { class: "muted small gs-info", "data-lever": l.id }, l.line ?? l.sentence)),
-      // the way on to which numbers matter most (fix round 1, 2026-11-12, P7: no path from here); outlined, never a filled button
-      ui.h("div", { class: "gs-more" }, ui.h("a", { class: "btn secondary small", href: "#/scenarios/sensitivity" }, "What matters most? ›"))));
+      ...infoLines.map((l) => ui.h("p", { class: "muted small gs-info", "data-lever": l.id }, l.line ?? l.sentence))));
+    host.append(goalCard);
     // the page's parts, one card (docs/OPTIONAL.md R12): a row for each retirement age (gap #21: lazy, worked out when opened, on the
     // computer when it is connected), then how it is worked out
     const retireLever = d.levers.find((l) => l.id === "retire");
@@ -223,6 +233,9 @@ export function render(page, ctx) {
         // what "your savings" counts is said under "When will your savings reach a figure?" itself (fix round 1: a line here made
         // this part 1,448 px tall for the family at 390, over R15's 1,300; it was 1,246)
       ) }));
+    // the way on (fix round 1, P7: to which numbers matter most), as "More on this" (kit j96, S17)
+    host.append(links(ctx, [{ href: "#/scenarios/sensitivity", ask: "Which of my numbers matter most?", says: "What matters most" },
+      { href: "#/scenarios/stress-tests", ask: "Would my plan survive a crash or a death?", says: "Stress tests" }]));
   };
   load();
 }

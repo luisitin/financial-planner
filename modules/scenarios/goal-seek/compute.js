@@ -962,3 +962,46 @@ export function shownValue(l, scale = 1) {
   if (l.unit === "once") return l.status === "needs" ? roundUp(l.value) : roundDown(l.value);
   return l.value;
 }
+
+/**
+ * spendShown(lever, scale = 1) -> the figure the page prints for a lever, with what you can spend to the nearest $10 in the plan's
+ * terms (usability review 2026-11-26, p12-03: What matters most, Scenario compare, Plan summary and the Retirement report all
+ * round the most a plan can pay to the nearest $10; this page rounded it down and read $10 lower). Said as "about" and "a limit",
+ * it can be up to $5 above the exact figure. Every other lever is shownValue's (what you must reach up, a limit down). An addition:
+ * shownValue itself is unchanged (the Plan health score, Legacy goals and Financial independence read it).
+ */
+export function spendShown(l, scale = 1) {
+  if (l?.id !== "spending" || l.value === null || l.value === undefined) return shownValue(l, scale);
+  return Math.round(l.value / scale / 10) * 10;
+}
+
+/**
+ * spendingWords(lever, { scale, cur }) -> the spending card's sentence, in the shape compute()'s `sentence` has, built from the
+ * shown figures (spendShown, and the plan's spending to the nearest $10) so the difference is the two shown figures' and they add
+ * up ("$6,220 ... $3,670 more than the $2,550"). "on top of / before health insurance" exactly when the lever's own sentence
+ * carries them. A lever that cannot reach the goal keeps its own sentence. `short: true` (the hero has just said the limit sentence, with
+ * the same two figures) gives only the room between them: "That is $1,430 more than you plan before health insurance." (the
+ * first view's word and figure budget, review 2026-11-26); a plan short of its goal always gets the whole sentence.
+ */
+export function spendingWords(l, { scale = 1, cur = "USD", short = false } = {}) {
+  if (!l || l.status === "cannot" || l.value === null || l.value === undefined) return l?.sentence ?? "";
+  const h = / on top of health insurance/.test(l.sentence ?? "");
+  const onTop = h ? " on top of health insurance" : "", before = h ? " before health insurance" : "";
+  const x = spendShown(l, scale), p = Math.round(l.current / scale / 10) * 10, m = (n) => fmtMoney(n, cur);
+  if (short && l.value >= l.current) return x > p ? `That is ${m(x - p)} more than you plan${before}.` : `About what you plan${before}.`;
+  const plan = `the ${m(p)} the plan spends${before}`;
+  if (l.value >= l.current) return x > p ? `If markets do as well as average, up to about ${m(x)} a month${onTop}, ${m(x - p)} more than ${plan}.` : `If markets do as well as average, up to about ${m(x)} a month${onTop}, about ${plan}.`;
+  return p > x ? `If markets do as well as average, about ${m(x)} a month${onTop}: ${m(p - x)} less than ${plan}.` : `If markets do as well as average, about ${m(x)} a month${onTop}, just under ${plan}.`;
+}
+
+/**
+ * limitWords(lever, { planned, legacy, cur }) -> the hero's sentence when the plan meets its goal (design log 2026-11-26, What
+ * matters most: the most a plan can pay is named "if markets do as well as average, the most it can pay", a limit, never a
+ * target), word for word What matters most's: "If markets do as well as average, the most it can pay and still last is about
+ * $6,220 a month. That is a limit, not a target; you plan $2,550." With an amount to leave, "... still last and leave $500,000
+ * is about ...". `planned` is the plan's spending a month, said to the nearest $10.
+ */
+export function limitWords(l, { planned = 0, legacy = 0, cur = "USD" } = {}) {
+  const m = (n) => fmtMoney(n, cur);
+  return `If markets do as well as average, the most it can pay and still last${legacy > 0 ? ` and leave ${m(legacy)}` : ""} is about ${m(spendShown(l))} a month. That is a limit, not a target; you plan ${m(Math.round(planned / 10) * 10)}.`;
+}

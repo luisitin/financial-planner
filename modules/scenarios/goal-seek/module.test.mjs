@@ -354,12 +354,13 @@ test("verify: with Room for bad luck on, the hero speaks of 15% more spending, n
   const route = { group: "scenarios", id: "goal-seek", rest: [], query: { target: "last" } };   // starts from just last, chip off
   const r = await renderPage(new URL("./view.js", import.meta.url), p, "2026-11-07", { computeRemote: live, route });
   // the headline waits for the bad-run figure (stress test 2026-11-11, W5): "Checking ..." until it is in, then the one verdict
-  assert.match(r.text(), /Your plan works, with room to spare|Working out how far each change can go/); assert.match(r.text(), /As it stands the money lasts and leaves about/);
+  // uz-z10 (review 2026-11-26, j3-18, p12-04): a plan that meets its goal says the limit sentence; the yardstick follows the year (j3-19)
+  assert.match(r.text(), /Your plan works, with room to spare|Working out how far each change can go/); assert.match(r.text(), /If markets do as well as average, the most it can pay and still last is about \$[\d,]+ a month\. That is a limit, not a target; you plan \$7,600\./);
   r.root.querySelectorAll(".chip").find((c) => c.textContent === "Room for bad luck").click(); await new Promise((ok) => setTimeout(ok, 0));
-  assert.match(r.text(), /With 15% more spending than you plan, the money runs out in 20\d\d\./);
+  assert.match(r.text(), /With 15% more spending than you plan, the money runs out in 20\d\d if markets do as well as average\./);
   assert.ok(!/As it stands the money runs out/.test(r.text()), "the plan as it stands does not run out");
   r.root.querySelectorAll(".chip").find((c) => c.textContent === "Room for bad luck").click(); await new Promise((ok) => setTimeout(ok, 0));
-  assert.match(r.text(), /As it stands the money lasts/);
+  assert.match(r.text(), /the most it can pay and still last is about/);   // uz-z10: the limit sentence again, as planned
   delete globalThis.history; delete globalThis.location;
 });
 
@@ -432,8 +433,9 @@ test("L1: the return it needs is information with the sourced forecasts, never a
   assert.ok(!r.root.querySelectorAll("a").some((a) => String(a.getAttribute("href")).includes("assumptions")), "no Assumptions button");
   assert.ok(!/The return it needs/.test(r.text()));
   const more = r.root.querySelectorAll("a").filter((a) => a.getAttribute("href") === "#/scenarios/sensitivity");
-  assert.equal(more.length, 1); assert.equal(more[0].textContent, "What matters most? ›");
-  assert.ok(more[0].classList.contains("secondary"), "outlined, never a second filled button");
+  // uz-z10 (kit j96, S17): the way on is a "More on this" row, never a second filled button
+  assert.equal(more.length, 1); assert.equal(more[0].textContent, "Which of my numbers matter most?What matters most›");
+  assert.ok(!more[0].classList.contains("btn"), "a row of More on this, never a second filled button");
 });
 
 test("fix round 1 (B2): a plan that does not need growth prints no growth figure, never the search's edge", async () => {
@@ -668,7 +670,7 @@ test("simple first (owner, 2026-11-12 and 2026-11-13; fix round 2): three change
   assert.deepEqual(first.map((x) => x.querySelector(".gs-t").textContent), ["What you can spend", "What you need to save", "What it is short today"]);
   assert.equal(inRest.length, 2);
   // the goal: four chips, then "Set my own numbers" (closed; "More options" until gap #21), whose status says what is in it
-  const goal = r.root.querySelectorAll("section").find((x) => /The goal/.test(x.textContent));
+  const goal = r.root.querySelectorAll("section").find((x) => /Want to leave something behind\?/.test(x.textContent));   // uz-z10: the goal asked as a question (p12-05)
   const opts = details("goal");
   assert.ok(opts && !opts.hasAttribute("open") && goal.querySelectorAll("details").includes(opts));
   assert.equal(opts.dataset.kind, "own");
@@ -1340,7 +1342,7 @@ test("o2 (#31) the page: nothing new on the first view; the question first in th
   const r = await livePage(familyPlan(T13), "o2-page");
   // the first view: the same sections as before, shut; nothing asked about savings yet
   assert.deepEqual(r.root.querySelectorAll("details").filter((x) => x.dataset.part !== undefined).map((x) => [x.dataset.part, x.hasAttribute("open")]),
-    [["goal", false], ["claim-ages", false], ["changes", false], ["ages", false], ["how", false]]);
+    [["claim-ages", false], ["changes", false], ["goal", false], ["ages", false], ["how", false]]);   // uz-z10 (p12-05): the goal card comes after the changes
   assert.doesNotMatch(r.root.querySelectorAll("details").filter((x) => !x.hasAttribute("open")).map((x) => x.querySelector("summary").textContent).join(" "), /savings reach/);
   assert.equal(targetCalls(r).length, 0); assert.equal(r.remote.filter((x) => x.key === "retirement/fire").length, 0);
   // "How this is worked out" is as it was (fix round 1: a line on the savings there made it 1,448 px tall for the family at 390,

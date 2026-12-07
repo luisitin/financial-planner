@@ -638,3 +638,42 @@ go" (`WAITING`): no dots, and two lines at 390 px like the answer that replaces 
 
 ## Remove with Undo (usability batch ue, track e1, 2026-11-26)
 "Use age N" writes at once (no pop-up); the green line names the new age and keeps its Undo.
+
+## The answer in the hero, one rounding, the goal below (usability review 2026-11-26, j3-18, j3-19, p12-03, p12-04, p12-05; kit j68, j96)
+- **The hero says the figure a person came for.** When the plan meets its goal, as planned (no "Room for bad luck") and with a
+  spending answer, the lede is What matters most's sentence word for word (design log 2026-11-26, "What matters most names its
+  figure": the most a plan can pay is "if markets do as well as average, the most it can pay", a limit, never a target):
+  `limitWords(lever, { planned, legacy, cur })` -> "If markets do as well as average, the most it can pay and still last is about
+  $6,220 a month. That is a limit, not a target; you plan $2,550." With an amount to leave: "... still last and leave $500,000 is
+  about ...". Never "you could spend": that reads as a target. The careful (bad-run) figure stays on the spending card.
+- **Every other state keeps its sentence, with the yardstick** (j3-19): "... lasts and leaves about $X if markets do as well as
+  average (today's dollars)." (Room for bad luck on: the limit sentence would drop the 15%), "... lasts but leaves about $X if
+  markets do as well as average, short of ...", "... runs out in 2070 if markets do as well as average. Below: ...". The plan with
+  nothing saved and the empty plan are unchanged.
+- **One rounding for one figure** (p12-03). `spendShown(lever, scale)`: what you can spend to the nearest $10 in the plan's terms,
+  `Math.round(value / scale / 10) * 10`; every other lever is `shownValue`'s (a need up, a limit down). What matters most,
+  Scenario compare, Plan summary and the Retirement report all say the nearest $10; this page said the round-down ($6,210 against
+  $6,220 for Pat). `shownValue` and `compute()` are unchanged: the Plan health score, Legacy goals and Financial independence read
+  them, and no button or link passes the shown spending into the plan (the spending card's button only opens Will the money last?).
+  Two caveats:
+  (a) This page's search and What matters most's (affordableSpending) differ by under a dollar (Pat 6,216.97 against 6,217), so on
+  a plan whose figure sits within a dollar of a $5 boundary the two pages could still differ by $10. The test
+  (tests/uz-z10-goal-seek-answer.test.mjs) runs every household it can build: Pat Lee, the family, the retired couple and the 23
+  plans of qa/fixtures that Goal seek can answer (26 on 2026-12-07); all agree with What matters most and Scenario compare. That
+  is every household tried, not a proof for every plan.
+  (b) The shown figure can be up to $5 above the exact limit ($3 for Pat): it is said as "about" and as "a limit", and both words stay.
+- **The spending card's sentence** is `spendingWords(lever, { scale, cur, short })`, built from the two shown figures so they add up
+  ("up to about $6,220 a month on top of health insurance, $3,670 more than the $2,550 the plan spends before health insurance");
+  the health words exactly when the lever's own sentence has them; a lever that cannot reach the goal keeps its sentence. Under the
+  limit sentence (`short: true`) the card says only the room between the two figures the hero just named, "That is $3,670 more
+  than you plan before health insurance.": the first view holds at most 300 words and 17 figures (tests/first-view.known.json), and
+  the full sentence there was 7 words and 2 figures over (family 306 words, 19 figures). A plan short of its goal always gets the
+  full sentence.
+- **One filled button** in the hero (S18): "Try a change side by side ›" to Scenario compare, which tries a change on a copy without
+  touching the plan; the plan with nothing saved keeps its "Add what you own ›".
+- **The goal after the answers** (p12-05): the levers card ("Each answer changes one thing and keeps the rest of your plan as it
+  is."), then "Want to leave something behind?" with "If markets do as well as average, your plan leaves about $1,128,000."
+  (to the nearest $1,000; with Room for bad luck "... and you spend 15% more, ..."; a plan that runs out: "... the money runs out in
+  YEAR, so nothing is left."), the four chips and "Set my own numbers" as before.
+- **More on this** at the foot (S17), after the parts: "Which of my numbers matter most?" (What matters most) and "Would my plan
+  survive a crash or a death?" (Stress tests). The outlined "What matters most? ›" under the cards is gone.

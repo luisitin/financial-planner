@@ -76,7 +76,7 @@
   "retirement/withdrawal-order": {"plan":{"words":180,"figs":10}},
   "retirement/withdrawal-strategy": {"plan":{"words":310,"figs":13},"checks":{"S17":1,"S18":2,"S19":1},"hero":100},
   "scenarios/advisor-plan": {"plan":{"boxes":5}},
-  "scenarios/goal-seek": {"plan":{"words":300,"figs":17},"checks":{"S17":1,"S18":2}},
+  "scenarios/goal-seek": {"plan":{"words":300,"figs":17}},
   "scenarios/sensitivity": {"plan":{"words":180,"figs":18},"checks":{"S17":1,"S18":2,"S19":3},"hero":60},
   "scenarios/stress-tests": {"plan":{"words":210,"parts":13},"checks":{"S17":1,"S18":2}},
   "system/assumptions": {"plan":{"words":210,"figs":26,"boxes":4},"empty":{"words":210,"figs":26},"checks":{"S17":1}},
