@@ -12,6 +12,7 @@ import { clearGuess, isGuess, markGuess } from "../../../core/estimate/index.js"
 import { jobPayOf as payOf, matchTerms } from "../../overview/guesses/estimators/saving.js";
 import { BUCKET_OF } from "../projection/compute.js";
 import { nameIn, NameIn, nameOf, NameOf, verbFor } from "../../../core/words.js";
+import { leadOf } from "./lead.js";
 import { leftWords } from "../../overview/next-best-action/compute.js";
 import { workLanding, workRows, matchLanding, matchChecks, answerOf, answerChangeWords, usualMatchAt, mixAtRetirement, mixWords } from "../levers.js";
 
@@ -143,6 +144,15 @@ export function render(root, ctx) {
     const had = new Set(people.filter((p) => hasMatch(plan, p.id)).map((p) => p.id));
     store.update((p) => { fn(p); matchTakesBackNo(p, had); });
   };
+  /** The same save through the kit's Undo (ui.undoable): -> undo(), or null (nothing changed, or a kit without it). */
+  const undoableUpdate = (fn) => {
+    if (typeof ui.undoable !== "function") { update(fn); return null; }
+    try { before = { answer: answerOf(plan, { today }), rows: rowsKey(plan), verdict: verdictNow }; } catch { before = null; }
+    const had = new Set(people.filter((p) => hasMatch(plan, p.id)).map((p) => p.id));
+    return ui.undoable(store, (p) => { fn(p); matchTakesBackNo(p, had); });
+  };
+  /** A one-tap answer: its green line in today's words, with the kit's outlined Undo; `back`, the line after the Undo. */
+  const answer = (text, back, fn) => { const said = { text }; pending = said; const undo = undoableUpdate(fn); if (undo) Object.assign(said, { undo, back }); };
   // a record saved from "6%" keeps the share beside the dollars; it is shown only while the dollars still are that share of the person's pay now
   const shareOf = (c) => {
     const pay = Number(c?.pctOfPay) > 0 && c.personId ? payOf(plan, c.personId, fmt.today()) : 0;
@@ -166,20 +176,26 @@ export function render(root, ctx) {
   // money that stays in a checking or savings account (the answer "It stays in the bank" on Will the money last?) is not in
   // the figure: it is said on its own line (review 2026-11-12, M3)
   const bankRows = d.items.filter((i) => i.bank && i.yearly > 0);
-  const saves = d.hasData && (d.totalYearly > 0 || !bankRows.length);
   const listOf = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
-  root.append(ui.h("section", { class: "card accent hero" },
-    ui.h("h1", {}, saves ? `${fmt.money(d.totalYearly, cur)} a year into retirement accounts` : "Retirement contributions"),
-    ui.h("p", { class: "lede" }, saves ? `${fmt.money(d.yearly, cur)} of your own money and ${fmt.money(d.matchYearly, cur)} from employers. The plan adds these every year until each person retires.` : "Money you put into retirement accounts each paycheck, and what your employer adds. The plan uses it to grow your savings until you retire."),
-    bankRows.length ? ui.h("p", { class: "small" }, `${fmt.money(Math.round(d.bankYearly / 12), cur)} a month stays in ${listOf([...new Set(bankRows.map((i) => i.accountName))])}, counted for later${saves ? ": it is not in the figure above" : ""}.`) : null,
+  const bankWords = (saving) => `${fmt.money(Math.round(d.bankYearly / 12), cur)} a month stays in ${listOf([...new Set(bankRows.map((i) => i.accountName))])}, counted for later${saving ? ": it is not in the figure above" : ""}.`;
+  // the first card says what the plan has, then the action (p7-contributions-ask; lead.js): money going in, a 401(k) with
+  // nothing going in (its question's answers in this card), an answer card below, accounts with nothing going in, or none
+  const lead = leadOf({ hasRows: d.hasData, totalYearly: d.totalYearly, bankRows: bankRows.length, hasAccounts: accounts.length > 0, ask: ask[0] ?? null,
+    accounts: plan.accounts ?? [], rows: plan.retirement?.contributions ?? [], bankLine: bankRows.length ? bankWords(false) : null });
+  const saves = lead.state === "saving";
+  // state "ask": the 401(k) question's three answers stand in this card, under the sentence; no card of its own below
+  const askHere = lead.state === "ask" ? askParts(ask[0]) : null;
+  const hero = ui.h("section", { class: "card accent hero" },
+    ui.h("h1", {}, saves ? `${fmt.money(d.totalYearly, cur)} a year into retirement accounts` : lead.headline),
+    ui.h("p", { class: "lede" }, saves ? `${fmt.money(d.yearly, cur)} of your own money and ${fmt.money(d.matchYearly, cur)} from employers. The plan adds these every year until each person retires.` : lead.sentence),
+    saves && bankRows.length ? ui.h("p", { class: "small" }, bankWords(true)) : null,
+    askHere ? [askHere.buttons, askHere.sure] : null,
     // no retirement account yet: a paid adult's 401(k) starts from the question below in one tap (round 8); the rest on Net worth
-    // (review UX 8: "starts a 401(k) at work" claimed more than a plan can do; the plan gets it, work starts it)
-    // (R-A9: the way to Net worth is a button, not a small word in the sentence; outlined when the 401(k) question below is the
-    // filled way on)
-    !accounts.length ? ui.h("p", { class: "muted small" }, startable ? "No retirement account yet: one tap below adds your 401(k) to the plan. An IRA, Roth or HSA goes on Net worth." : "First add the retirement accounts themselves (401(k), IRA, Roth, HSA, brokerage).") : null,
+    // (R-A9: the way to Net worth is a button; outlined when the 401(k) question below is the filled way on)
     !accounts.length ? ui.row(ui.h("a", { class: startable ? "btn secondary" : "btn", href: "#/balance/net-worth" }, "Add your accounts ›")) : null,
     d.hasData ? enoughLine() : null,
-  ));
+  );
+  root.append(hero);
   // "are we saving enough?": the share of pay, then the plan's own answer (Will the money last?), the same one the
   // Dashboard, How am I doing? and Next best action give
   function enoughLine() {
@@ -214,15 +230,24 @@ export function render(root, ctx) {
   // a change of when the tax is paid: its one-sentence notice is brought into view, and the line under the rows opens (P3)
   const taxSaved = !!(pending && typeof pending === "object" && pending.tax);
   let taxNotice = null;
-  if (pending && typeof pending === "object") {
+  // a removed row's green line stands where the row stood in the Contributions list (ui.atRow), said once: { el, at }
+  let rowLine = null;
+  if (pending && typeof pending === "object" && (pending.removed || pending.backAt !== undefined)) {
+    const said = pending.removed;
+    rowLine = said
+      ? { el: ui.notice("ok", moved ? `${said.text} ${moved}` : said.text, said.opts((t, at) => { pending = { text: t, backAt: at }; })), at: said.at }
+      : { el: ui.notice("ok", pending.text), at: pending.backAt };
+    pending = null;
+  } else if (pending && typeof pending === "object") {
     // an answer to the match question: say what the next move is now, from the Dashboard's own list
     const mv = ctx.computeOf?.("overview/setup", { today: fmt.today(), screen: "done" })?.standing?.moves?.[0] ?? null;
-    const n = ui.notice("ok", pending.text);
-    if (moved) n.append(" ", moved);
-    if (pending.tax) { taxNotice = n; n.setAttribute("tabindex", "-1"); afterPaint(() => { if (n.isConnected === false) return; n.focus?.({ preventScroll: true }); }); }
     // what the month has left now, after a start that takes from take-home pay (review D2)
-    if (pending.left) { const w = leftWords(nba, cur); if (w) n.append(" ", w); }
-    if (mv && !taxSaved) n.append(" ", ui.h("a", { href: mv.href }, `Your next move: ${mv.title} ›`));
+    const left = pending.left ? leftWords(nba, cur) : "";
+    const said = pending;
+    // a one-tap answer carries the kit's outlined Undo, under the words (ui.undoable); the line after it says the question is back
+    const n = ui.notice("ok", [said.text, moved ? ` ${moved}` : null, left ? ` ${left}` : null, mv && !taxSaved ? [" ", ui.h("a", { href: mv.href }, `Your next move: ${mv.title} ›`)] : null],
+      said.undo ? { undo: said.undo, undone: (r) => { pending = { text: ui.undoneWords(r, said.back) }; } } : {});
+    if (said.tax) { taxNotice = n; n.setAttribute("tabindex", "-1"); afterPaint(() => { if (n.isConnected === false) return; n.focus?.({ preventScroll: true }); }); }
     out.append(n); pending = null;
   } else if (pending) {
     // a plain "saved" goes after 4 seconds; one with the answer stays to be read
@@ -240,6 +265,36 @@ export function render(root, ctx) {
   // the form's own rules, scoped to its card: the box a link lands on is outlined; the tax line and its answers; the two lines
   // whose room is kept by the longest sentence each can hold, unseen behind the words (P1); the landing's chip
   formCard.append(ui.h("style", {}, ".ct-form .ct-show { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: var(--radius-sm); } .ct-form .ct-tax { display: block; margin: 0 0 12px; } .ct-form .ct-tax-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; } .ct-form .ct-chips { margin: 6px 0 8px; flex-wrap: wrap; } .ct-form .ct-live { display: grid; margin: 4px 0; } .ct-form .ct-live::before { content: attr(data-size); visibility: hidden; grid-area: 1 / 1; } .ct-form .ct-live > span { grid-area: 1 / 1; } .ct-form .ct-use { margin: 0 0 12px; flex-wrap: wrap; }"));
+  /**
+   * The three answers to "does the job add money?" (a 401(k) on file, nothing going in) and the "Not sure?" line under them:
+   * add what goes in (opens the form on that 401(k); it claims no match), no match at the job, or the 401(k) is from a job left
+   * (one per account; none when the job's plan was said in Set up my plan). The two one-tap answers carry the kit's Undo.
+   * The filled one reads "Add what Riley puts in", in the first card or in the question's own card: it opens the form and
+   * claims no match (p7-contributions-ask: it read "Yes, it matches", an answer the person had not given).
+   */
+  function askParts(a) {
+    const whose = nameOf(a.name), who = nameIn(a.name), verb = (one, you) => verbFor(a.name, one, you);
+    const buttons = ui.h("div", { class: "row", style: { flexWrap: "wrap", gap: "8px" } },
+      ui.button(`Add what ${who} ${verb("puts", "put")} in`, () => {
+        // the 401(k) at the job now: one whose name does not say it is an old one
+        const cur = a.accounts.map((id) => (plan.accounts ?? []).find((x) => x.id === id)).filter(Boolean);
+        const now = cur.find((x) => !/\b(old|former|previous|prior|rollover)\b/i.test(x.name ?? "")) ?? cur[0];
+        landing = null; prefill = { personId: a.personId, accountId: now?.id ?? accounts[0]?.id };
+        editing = null; showForm = true; drawForm(); formCard.scrollIntoView({ behavior: "smooth", block: "start" });
+      }),
+      ui.button(`No match at ${whose} job`, () => {
+        answer(`Noted: no match at ${whose} job.`, `The question about ${whose} job is back.`, (p) => { p.retirement.workPlans = { ...(p.retirement.workPlans ?? {}), [a.personId]: { ...(p.retirement.workPlans?.[a.personId] ?? {}), match: false } }; });
+      }, { class: "secondary" }),
+      // one button per 401(k) when there are several, so only the old one is marked (none when the job's plan was said in Get started)
+      ...(a.saidPlan ? [] : a.accounts.length > 1 ? a.accounts : [a.accounts[0]]).map((id) => {
+        const x = (plan.accounts ?? []).find((y) => y.id === id);
+        return ui.button(a.accounts.length > 1 ? `${x?.name ?? "This 401(k)"} is from a job ${who} left` : `That 401(k) is from a job ${who} left`, () => {
+          answer(`Noted: ${x?.name ?? "that 401(k)"} is from a job ${who} left, so no money goes in.`, `The question about ${whose} job is back.`, (p) => { const y = (p.accounts ?? []).find((z) => z.id === id); if (y) y.formerJob = true; });
+        }, { class: "secondary" });
+      }));
+    const sure = ui.h("p", { class: "muted small", style: { marginTop: "10px" } }, "Not sure? Your pay stub or your job's benefits site shows what goes in each paycheck and what the employer adds.");
+    return { buttons, sure };
+  }
   for (const a of ask.slice(0, 1)) {
     // the unnamed first adult ("Me") reads "you", the partner "your spouse" (review 2026-11-06, round 7)
     const whose = nameOf(a.name), who = nameIn(a.name), Who = NameIn(a.name), verb = (one, you) => verbFor(a.name, one, you);
@@ -277,7 +332,7 @@ export function render(root, ctx) {
         continue;
       }
     }
-    const noPlanAnswer = () => { pending = { text: `Noted: no plan or no match at ${whose} job.` }; update((p) => { p.retirement.workPlans = { ...(p.retirement.workPlans ?? {}), [a.personId]: { ...(p.retirement.workPlans?.[a.personId] ?? {}), match: false } }; }); };
+    const noPlanAnswer = () => { answer(`Noted: no plan or no match at ${whose} job.`, `The question about ${whose} job is back.`, (p) => { p.retirement.workPlans = { ...(p.retirement.workPlans ?? {}), [a.personId]: { ...(p.retirement.workPlans?.[a.personId] ?? {}), match: false } }; }); };
     // no 401(k) on file at all (round 8 item 1): one tap starts it -- a $0 401(k) for this person on Net worth, plus what goes
     // in when the match is known (typed on Work benefits), else the add form opened on it
     if (a.noAccount) {
@@ -342,35 +397,20 @@ export function render(root, ctx) {
         continue;
       }
     }
+    // the question's answers stand in the first card when nothing goes in at all (state "ask", drawn there); with money going
+    // in elsewhere, or a row in the bank, it keeps its own card
+    if (askHere) continue;
     const acct = (plan.accounts ?? []).find((x) => x.id === a.accounts[0]);
+    const parts = askParts(a);
     root.append(ui.h("section", { class: "card" },
       ui.h("h2", {}, `Does ${whose} job add money when ${who} ${verb("saves", "save")} for retirement?`),
       a.saidPlan ? ui.h("p", {}, `${NameOf(a.name)} job has a retirement plan (you said so in Set up my plan), but nothing goes into it yet. Many employers add money when you put some in (a match): free money worth getting in full.`) :
       ui.h("p", {}, `${Who} ${verb("earns a paycheck and has", "earn a paycheck and have")} ${a.accounts.length > 1 ? `${a.accounts.length} 401(k)s (${a.accounts.map((id) => (plan.accounts ?? []).find((x) => x.id === id)?.name).filter(Boolean).join(", ")})` : acct && /401/.test(acct.name ?? "") ? acct.name : `a 401(k)${acct?.name ? ` (${acct.name})` : ""}`}, but nothing goes into ${a.accounts.length > 1 ? "them" : "it"} in this plan. Many employers add money when you put some in (a match): free money worth getting in full.`),
-      ui.h("div", { class: "row", style: { flexWrap: "wrap", gap: "8px" } },
-        ui.button(`Yes, it matches: add what ${who} ${verb("puts", "put")} in`, () => {
-          // the 401(k) at the job now: one whose name does not say it is an old one
-          const cur = a.accounts.map((id) => (plan.accounts ?? []).find((x) => x.id === id)).filter(Boolean);
-          const now = cur.find((x) => !/\b(old|former|previous|prior|rollover)\b/i.test(x.name ?? "")) ?? cur[0];
-          landing = null; prefill = { personId: a.personId, accountId: now?.id ?? accounts[0]?.id };
-          editing = null; showForm = true; drawForm(); formCard.scrollIntoView({ behavior: "smooth", block: "start" });
-        }),
-        ui.button(`No match at ${whose} job`, () => {
-          pending = { text: `Noted: no match at ${whose} job.` };
-          update((p) => { p.retirement.workPlans = { ...(p.retirement.workPlans ?? {}), [a.personId]: { ...(p.retirement.workPlans?.[a.personId] ?? {}), match: false } }; });
-        }, { class: "secondary" }),
-        // one button per 401(k) when there are several, so only the old one is marked (none when the job's plan was said in Get started)
-        ...(a.saidPlan ? [] : a.accounts.length > 1 ? a.accounts : [a.accounts[0]]).map((id) => {
-          const x = (plan.accounts ?? []).find((y) => y.id === id);
-          return ui.button(a.accounts.length > 1 ? `${x?.name ?? "This 401(k)"} is from a job ${who} left` : `That 401(k) is from a job ${who} left`, () => {
-            pending = { text: `Noted: ${x?.name ?? "that 401(k)"} is from a job ${who} left, so no money goes in.` };
-            update((p) => { const y = (p.accounts ?? []).find((z) => z.id === id); if (y) y.formerJob = true; });
-          }, { class: "secondary" });
-        })),
-      ui.h("p", { class: "muted small", style: { marginTop: "10px" } }, "Not sure? Your pay stub or your job's benefits site shows what goes in each paycheck and what the employer adds.")));
+      parts.buttons,
+      parts.sure));
   }
-  // the card for the question above, when a link should land on it
-  const askEl = ask.length ? (root.lastElementChild ?? root.children?.at?.(-1) ?? null) : null;
+  // the card for the question above, when a link should land on it: the first card when the answers stand there
+  const askEl = !ask.length ? null : askHere ? hero : (root.lastElementChild ?? root.children?.at?.(-1) ?? null);
   const nameFor = (pid) => people.find((p) => p.id === pid)?.name ?? "";
   // the match check (spec L3): money of one's own goes in at work, no match is on file, and nobody was asked. One question at a
   // time: not while a question above is showing. "That's right" saves the answer Get started and "No match" save; "It matches"
@@ -444,6 +484,21 @@ export function render(root, ctx) {
   // is one quiet line (review 2026-11-12, P10: every edit of a row at work opened with three chips, a rule of thumb and a
   // citation, and Save was off the first screen)
   let taxFor = null, taxChoice = null, taxOpen = false;
+  /**
+   * "Remove this contribution": the row goes at once, with the kit's Undo (owner's review 2026-11-26, "Remove with Undo,
+   * everywhere"). The green line names the row ("Removed: $250 a month into Ana's 401(k).") and stands where it stood in the
+   * Contributions list; the Undo puts back the row and the leftover answer that went with it.
+   */
+  function removeRow(id) {
+    const at = d.items.findIndex((x) => x.id === id), it = d.items[at];
+    const words = it ? `${fmt.money(Number(it.amount) || 0, cur)} ${PER[it.period] ?? "each time"} into ${it.accountName}` : "This contribution";
+    const drop = (p) => { p.retirement.contributions = (p.retirement.contributions ?? []).filter((c) => c.id !== id); if (p.retirement.leftover?.rowId === id) delete p.retirement.leftover; };
+    editing = null; landing = null;
+    if (typeof ui.removeWithUndo !== "function") { pending = "Contribution removed."; update(drop); return; }
+    try { before = { answer: answerOf(plan, { today }), rows: rowsKey(plan), verdict: verdictNow }; } catch { before = null; }
+    const gone = ui.removeWithUndo(store, drop, words, { text: `Removed: ${words}.`, back: `${words} is back.`, at: Math.max(0, at) });
+    pending = gone ? { removed: gone } : null;
+  }
   const drawForm = () => {
     formHost.innerHTML = "";
     if (!accounts.length) return;
@@ -563,7 +618,7 @@ export function render(root, ctx) {
         });
         editing = null; prefill = null; prefillNote = null; landing = null;
       }, { submitLabel: editing ? "Save changes" : "Add contribution", resetAfter: !editing, onCancel: (editing || d.hasData || prefill || offered) ? () => { editing = null; prefill = null; prefillNote = null; editNote = null; noteAt = null; landing = null; showForm = !d.hasData && !offered; drawForm(); } : null }),
-      editing ? ui.h("p", { class: "ct-remove", style: { marginTop: "12px" } }, ui.button("Remove this contribution", () => { const id = editing.id; editing = null; landing = null; pending = "Contribution removed."; update((p) => { p.retirement.contributions = (p.retirement.contributions ?? []).filter((c) => c.id !== id); if (p.retirement.leftover?.rowId === id) delete p.retirement.leftover; }); }, { class: "danger" })) : null,
+      editing ? ui.h("p", { class: "ct-remove", style: { marginTop: "12px" } }, ui.button("Remove this contribution", () => removeRow(editing.id), { class: "danger" })) : null,
     ));
     const form = formHost.querySelector("form");
     const amountBox = form?.querySelector('[name="amount"]'), matchBox = form?.querySelector('[name="employerMatch"]');
@@ -960,15 +1015,18 @@ export function render(root, ctx) {
   drawForm();
   if (landOn === "match") focusBox("employerMatch", false);
   else if (landOn === "amount") focusBox("amount", false);
-  else if (landOn && typeof landOn === "object") afterPaint(() => { landOn.scrollIntoView?.({ block: "start" }); const h2 = landOn.querySelector?.("h2"); if (h2) { h2.setAttribute("tabindex", "-1"); h2.focus?.({ preventScroll: true }); } });
+  else if (landOn && typeof landOn === "object") afterPaint(() => { landOn.scrollIntoView?.({ block: "start" }); const h2 = landOn.querySelector?.("h2") ?? landOn.querySelector?.("h1"); if (h2) { h2.setAttribute("tabindex", "-1"); h2.focus?.({ preventScroll: true }); } });
+  // a removed row's line where the row stood (ui.atRow); with no row left, at the top, where a save's line goes
+  if (rowLine && !d.items.length) out.append(rowLine.el);
+  const listed = (items) => (rowLine && d.items.length && typeof ui.atRow === "function" ? ui.atRow(items, rowLine.el, rowLine.at) : items);
   if (d.items.length) root.append(ui.card("Contributions",
-    ui.h("ul", { class: "page-list" }, d.items.map((c) => ui.h("li", { role: "button", tabindex: "0", style: { cursor: "pointer" },
+    ui.h("ul", { class: "page-list" }, listed(d.items.map((c) => ui.h("li", { role: "button", tabindex: "0", style: { cursor: "pointer" },
       onClick: () => { editing = plan.retirement.contributions.find((x) => x.id === c.id); editing = { ...editing, accountName: c.accountName }; editNote = null; landing = null; noteAt = null; taxFor = null; showForm = true; drawForm(); formCard.scrollIntoView({ behavior: "smooth", block: "start" }); },
       onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } } },
       ui.h("span", { class: "ic" }, "🏦"),
       ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, c.accountName), ui.h("div", { class: "d" }, `${c.personName} · ${fmt.money(c.amount, cur)} ${c.periodLabel.toLowerCase()}${shareOf(plan.retirement.contributions.find((x) => x.id === c.id)) ? ` (${Number((plan.retirement.contributions.find((x) => x.id === c.id).pctOfPay * 100).toFixed(2))}% of pay)` : ""}${isGuess(plan, `retirement.contributions[${c.id}].amount`) ? " (our guess)" : ""}${c.matchYearly ? ` · employer adds ${fmt.money(c.matchYearly, cur)} a year${isGuess(plan, `retirement.contributions[${c.id}].employerMatch`) ? " (our guess)" : ""}` : ""}${c.bank ? " · stays in the bank, counted for later" : ""}`)),
       // "Edit ›" under the amount, as on Income and Expenses (stress test 2026-11-11, CF-8: the rows could be tapped and did not say so)
-      ui.h("span", { class: "st amount" }, ui.h("div", {}, fmt.money(c.totalYearly, cur)), ui.h("div", { class: "muted small" }, "a year"), ui.h("div", { class: "muted small" }, "Edit \u203a"))))),
+      ui.h("span", { class: "st amount" }, ui.h("div", {}, fmt.money(c.totalYearly, cur)), ui.h("div", { class: "muted small" }, "a year"), ui.h("div", { class: "muted small" }, "Edit \u203a")))))),
     taxFold(),
   ));
   formCard.append(formHost);

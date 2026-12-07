@@ -364,8 +364,7 @@ The form kit (`core/ui/dom.js`, its words and decisions pure in `core/ui/checks.
   button. Tests: `tests/ue-e1-remove-undo.test.mjs`.
   Not converted yet (still ask through `ui.confirm` for one thing, or remove with no Undo), for whoever owns them next:
   balance/accounts, balance/assets, balance/liabilities, balance/net-worth, cashflow/recurring, cashflow/shared-costs,
-  property/home, property/rental, goals/travel, and retirement/contributions ("Remove this contribution", no Undo). New
-  code follows the rule above.
+  property/home, property/rental and goals/travel. New code follows the rule above.
 - **A way on is a 44 px button that names its place** ("Update balances on Net worth"), never a link inside a sentence.
 - **Read out**: the kit's lines above the buttons are `role="alert"`; the words at a box are its description (read with
   the box when the cursor goes in), and are `role="alert"` only when they are drawn after the person left the box;

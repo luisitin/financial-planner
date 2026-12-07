@@ -243,7 +243,8 @@ test("round 8 review D2 / UX 2 / UX 8: the cost before the tap, the month after 
   const p = renter();
   const { draw, all } = await page(p);
   const root = draw();
-  assert.match(root.textContent, /No retirement account yet: one tap below adds your 401\(k\) to the plan\./);
+  // (p7-contributions-ask: the first card says what the plan has, "No retirement account in the plan yet", then the one tap)
+  assert.match(root.textContent, /No retirement account in the plan yet One tap below adds your 401\(k\) to the plan\./);
   assert.match(root.textContent, /This takes about \$83 a month from take-home pay, and about \$3 is left each month: put the \$50 a month extra on Visa card \(Pay off debts\) toward it instead/);
   all(root, "button").find((b) => /^Start it at 3%/.test(b.textContent)).onClick();
   const after = draw().textContent;

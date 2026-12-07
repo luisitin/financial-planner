@@ -392,3 +392,39 @@ button is the page's filled one; the empty add form, whose "Add contribution" wa
 (Riley, 24, the renter), now waits behind an outlined "+ Add a contribution", and the card's "Type my own amount" opens it filled
 in as before (its Cancel folds it back). With no card, the empty form stays open as before. The counts file entry (2 filled
 buttons) is gone: the page is within its budget.
+
+## The first card says what the plan has (usability review 2026-11-26, p7-contributions-ask; tests `tests/up-p3-contributions-lead.test.mjs`)
+The page opened on a three-way question with a filled "Yes, it matches", an answer the person had never given, and on an
+empty or retired plan on the page name and "until you retire". The first card now leads with what the plan has, then the
+action. `lead.js` (pure, no DOM; imports only `core/words.js`) holds the words:
+- `leadOf({ hasRows, totalYearly, bankRows, hasAccounts, ask, accounts, rows, bankLine })` -> `{ state, headline, sentence }`.
+  Order: rows that stay in the bank only (`bank`: "Nothing goes into retirement accounts in this plan" over today's bank
+  line); money going in (`saving`: headline and sentence null, the view keeps "$18,870 a year into retirement accounts" and its
+  money sentence as before); the first ask of Next best action (`noAccount` with no account at all: "No retirement account in
+  the plan yet" / "One tap below adds your 401(k) to the plan. An IRA, Roth or HSA goes on Net worth."; the generic question:
+  `ask`, "Nothing goes into Riley's 401(k) in this plan" / "Many employers add money when you put some in, called a match:
+  free money worth getting in full.", opened by "You said Riley's job has a retirement plan." when it was said in Set up my
+  plan, and naming several 401(k)s as the question did; any other answer card: `answer`, "Nothing goes into retirement
+  accounts in this plan" / "What you put in each paycheck, and what an employer adds, grows your savings until you retire.");
+  accounts and no ask (`none`, the retired couple: "... Still putting money into an IRA, a Roth or another account? Add it
+  below. If not, nothing is needed here."); else `empty` ("No retirement accounts in the plan yet" / "First add your 401(k),
+  IRA, Roth or HSA on Net worth, then say here what goes into each one.", with the filled "Add your accounts ›").
+- `askKind(a, { accounts, rows })` names the card an ask gets here ("start", "noAccount", "newJob", "guessed", "generic"),
+  the same routing as the view's loop, so the hero and the cards never disagree.
+- State `ask`: the question's three answers stand in the first card under the sentence: the filled "Add what Riley puts in"
+  (opens the form on that 401(k); it claims no match and writes nothing), the outlined "No match at Riley's job" and "That
+  401(k) is from a job Riley left" (one per account, none when the plan was said), then the muted "Not sure? ..." line. No
+  question card of its own is drawn, the form waits behind "+ Add a contribution", and a landing `?add=` with nothing to
+  start the form from lands on the first card (its headline takes the focus). With money going in elsewhere (the family's
+  Bo) the question keeps its own card, its filled button reading "Add what Bo puts in" too.
+- A $0 row (Set up my plan's "None") is state `ask` while Next best action asks, else `none`.
+
+## Remove and the one-tap answers with Undo (owner's review 2026-11-26, "Remove with Undo, everywhere")
+- "Remove this contribution" goes through `ui.removeWithUndo`: the row goes at once, and the green line "Removed: $300 a
+  month into Bo's Roth IRA." (plus "Your retirement answer: ..." when it moved) stands where the row stood in the
+  Contributions list (`ui.atRow`), said once, not also at the top (at the top only when no row is left). Its Undo puts back
+  the row and the leftover answer (`retirement.leftover`) that went with it; the line after reads "$300 a month into Bo's
+  Roth IRA is back.".
+- "No match at Riley's job", "That 401(k) is from a job Riley left" and "No plan or no match at Riley's job" go through
+  `ui.undoable`: today's green line ("Noted: no match at Riley's job.") with the "Your next move: ... ›" link, and the kit's
+  outlined Undo under it; after the Undo, "The question about Riley's job is back.".
