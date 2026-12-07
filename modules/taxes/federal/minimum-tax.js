@@ -140,10 +140,10 @@ export function sentence(s, money = fmtInt) {
   if (!s) return "";
   if (s.case === "under") return `It adds nothing for you: this check counts ${money(Math.max(0, s.amti))} of your income, under the ${money(s.exemption)} it leaves untaxed.`;
   if (s.case === "even") return `It adds nothing for you: worked out this second way, the tax would be ${money(s.tentative)}, the same as the usual way.`;
-  if (s.case === "below") return `It adds nothing for you: worked out this second way, the tax would be ${money(s.tentative)}, less than the ${money(s.regular)} worked out the usual way.`;
-  if (s.case === "applies") return `It adds ${money(s.amt)} to your tax: worked out this second way, the tax is ${money(s.tentative)}, more than the ${money(s.regular)} worked out the usual way.`;
+  if (s.case === "below") return `It adds nothing for you: worked out this second way, the tax would be ${money(s.tentative)}, less than the ${money(s.regular)} worked out the usual way, before credits.`;
+  if (s.case === "applies") return `It adds ${money(s.amt)} to your tax: worked out this second way, the tax is ${money(s.tentative)}, more than the ${money(s.regular)} worked out the usual way, before credits.`;
   if (s.case === "separate-none") return "It adds nothing to either return: worked out this second way, each return's tax is no more than the usual way.";
-  if (s.case === "separate-one") return `It adds ${money(s.amt)} to your tax: worked out this second way, ${s.name ? W.nameOf(s.name) : "one"} return's tax is ${money(s.tentative)}, more than the ${money(s.regular)} worked out the usual way.`;
+  if (s.case === "separate-one") return `It adds ${money(s.amt)} to your tax: worked out this second way, ${s.name ? W.nameOf(s.name) : "one"} return's tax is ${money(s.tentative)}, more than the ${money(s.regular)} worked out the usual way, before credits.`;
   if (s.case === "separate-both") return `It adds ${money(s.amt)} to your tax: worked out this second way, each return's tax is more than the usual way.`;
   return "";
 }

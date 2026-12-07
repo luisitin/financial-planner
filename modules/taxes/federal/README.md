@@ -481,7 +481,7 @@ exported for the tests; a module test reads each case):
 | split | filing separately | "Ana would get about $2,200 back, and Bo would owe about $1,660" | the two returns added up and what is paid ("Filing separately, each return settles on its own ..." is `more`) |
 
 Then the one action (filled "Fix it in your paychecks" / "Plan the estimated payments" / "How to have tax held back" when
-there is a bill of $500 or more; outlined "Check your paychecks" when it is about right with pay; nothing with no pay and no
+there is a bill of $500 or more; "Check your paychecks" (filled too since ut-t8, S18: it is then the one step) when it is about right with pay; nothing with no pay and no
 bill: no "See the estimated payments" when nothing is owed), "An estimate, not tax advice." (with the year's "No official
 figures yet" when the tables are inflated), every notice of the engine and of `known.js` (never folded), and the child care
 line with its link when a credit or the account's money is to be had (`data-worth`, R9 item 6).
@@ -499,7 +499,9 @@ line with its link when a credit or the account's money is to be had (`data-wort
 Then "More on this", each row the question it answers: "What would more income cost?" (with the next dollar under it, the
 Bracket explorer's own figure; none for a business with no pay, whose next dollar here includes self-employment tax),
 "What is the tax in later years?", "What is the tax on what you sell?", "What does your state take?", "Can you print all
-of this on one page?" (Tax report). On a step of a guide it is one shut row (R6).
+of this on one page?" (Tax report). Each row names its page under it (ut-t8, S17): "23% on the next dollar · Bracket
+explorer", "Tax, year by year", "Capital gains", "State", "Tax report". On a step of a guide it is one shut row (R6). The
+question's hero ("Has any tax been taken out ...") is marked `data-no-filled="asking"`.
 
 **After a save** the part saved stays open with its green line under its Save, no other part moves (S11, R17), and the
 line names the new answer when the headline changed: "Figures saved. You would now owe about $1,730 in April." (R7);
@@ -619,7 +621,9 @@ characters). For everyone it adds nothing for, the first view is as it was. Insi
 heading "A second tax check (the alternative minimum tax)", one sentence on what it is ("The IRS works your tax out a
 second way that allows fewer deductions, and you pay whichever is more."), one written sentence for the case ("It adds
 nothing for you: this check counts $60,000 of your income, under the $90,100 it leaves untaxed."; "... worked out this
-second way, the tax would be $31,148, less than the $37,900 worked out the usual way."; "It adds $16,840 to your tax: ..."),
+second way, the tax would be $31,148, less than the $37,900 worked out the usual way, before credits."; "It adds $16,840 to
+your tax: ..."; "before credits" since ut-t8, j8-fed-figures: the usual way's figure is income tax before credits, while the
+headline is after credits, self-employment tax included),
 one more for the figure that pushes it most (the gain on the options, the state and local taxes, income over the line where
 the exemption shrinks, the standard deduction, the deduction for 65 and over), and the working as rows only when it adds
 to the tax (critic t1 F1: nine rows of $0 working for every household; the taxable income is in the words of "Income this

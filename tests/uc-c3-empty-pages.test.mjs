@@ -126,7 +126,7 @@ test("Estimated payments: after 'No, none' (withheld 0, typed) the page says beh
   const p = migrate(retiredCouplePlan(T)); p.taxes.thisYear = { ...(p.taxes.thisYear ?? {}), withheld: 0, withheldTyped: true };
   const r = await drawn("taxes/estimated", p);
   // j14 (2026-12-06): the line under the headline says what to pay and by when; the year's figures moved to "How this is worked out"
-  assert.match(r.text, /^\$1,241 behind: pay it now You said no tax was taken out\. Change Pay \$1,241 now for the quarters already past, then \$414 by 1\/15\/2027: \$1,655 in all for 2026\./);
+  assert.match(r.text, /^\$1,241 behind: pay it now You said no tax was taken out\. Change Pay \$1,241 now for the quarters already past, then \$414 by 1\/15\/2027\. The other \$184 is due when you file: \$1,839 in all\./); // ut-t8: the April figure the Federal estimate says
   assert.ok(r.text.includes("2026: about $1,839 of federal tax and nothing withheld yet."));
   const f = await drawn("taxes/estimated", migrate(freelancerPlan()));
   assert.doesNotMatch(f.text, /only \$0 withheld/);

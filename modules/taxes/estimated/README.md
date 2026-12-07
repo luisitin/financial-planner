@@ -13,6 +13,25 @@ hold-back ("Ask the firm that holds your IRA to hold it back ..." and "Or pay it
 split; separate returns. The case logic did not change. The why (the 90% rule, pay counted as paid evenly) is said once,
 in "How this is worked out". The payments card says "You have paid $4,000 so far." once over the rows; a row has its
 date, amount and status, never a box's share (a sum typed once on Get started is spread over the boxes there).
+
+**What is left at filing, one figure (ut-t8, p9-est-vs-owe).** The page said "About $3,781 more tax to cover this year"
+while the Federal estimate said "You would owe about $5,253 in April". Both are right: `remaining` (here, $3,781) is the
+least that keeps the underpayment penalty away (the safe harbor less withholding, less what is paid), while the April
+figure is the whole balance at filing. The view reads that figure from withholding `taxAnswer(plan, { today }).balance`
+(the one the Federal estimate and Withholding check say; it also counts the "Other payments" typed on the Federal
+estimate, which compute's `balanceAtFiling` leaves out) and passes it to `ledeOf` and `whyOf` as `april` (default
+`balanceAtFiling`) and to the "At filing time" tile. When later = round(april) - round(remaining) is $1 or more, the lede
+says it in one more sentence: pay route "... Or pay $2,836 now and $945 by 1/15/2027. $1,472 more can wait until filing:
+$5,253 in all."; behind "Pay $6,731 now for the quarters already past, then $3,577 by 1/15/2027. The other $1,589 is due
+when you file: $11,898 in all." (the freelancer; the Federal estimate says "You still owe about $11,898"); next due "Pay it
+by then to stay clear of the penalty; $3,781 is left to pay by the due dates, and $1,472 more when you file." (the last
+payment: "... it is the last payment for 2026, and $X more is due when you file."); all four in "About $X is left to pay
+when you file in April" with april. Otherwise the sentences are as before. Each is at most 40 words (S19). compute.js is
+unchanged (its golden `balance_at_filing` stays). The notice for last year's figures says "under Last year's return"
+(the row's name) in place of "below"; the where-to-pay line ("Pay at irs.gov/payments (Direct Pay, free) ...") moved from
+under the payments into "What you paid". The page ends with "More on this": "Is enough withheld?" (Withholding check) and
+"What's owed in April?" (Federal estimate) (S17). "No estimated payments needed" with tax taken from pay has the filled
+"Check your paychecks ›" (S18); the question's hero is marked `data-no-filled="asking"`.
 The question's condition is `asksFirst(plan, d)` in compute.js (moved unchanged from the view; the Federal estimate can
 read it). The two info notices stay in sight: one says the withholding is our estimate (R9 row 5), the other names a
 cheaper safe amount (R9 row 6).

@@ -190,15 +190,15 @@ export function render(root, ctx) {
   const mt = hasIncome ? minimumTaxSummary(plan, k) : null;
   const mtLine = heroLine(mt, money);
   // the page's one action: the paychecks (Withholding check) or, with no pay, Estimated payments; filled when there is a
-  // bill to fix, outlined when it is about right; nothing to plan with no pay and no bill (opt spec 6.1: no "See the
+  // bill to fix, and filled too when it is about right (ut-t8, S18: it is then the one step); nothing to plan with no pay and no bill (opt spec 6.1: no "See the
   // estimated payments" when nothing is owed)
   // partners: each paycheck is checked on the Withholding check (their own returns); a pay that names neither of them, say
   // whose it is first (critic b3-P3: the page had no way on)
   const action = asking ? null : pt && !pt.separate ? ui.h("a", { class: "btn", href: "#/cashflow/income?from=federal" }, "Say whose pay is whose ›")
     : owes === null || (pt && !rets) ? null : noPay
     ? (oweMost >= 500 ? ui.h("a", { class: "btn", href: "#/taxes/estimated" }, es?.holdBack ? "How to have tax held back" : "Plan the estimated payments") : null)
-    : ui.h("a", { class: oweMost >= 500 ? "btn" : "btn secondary", href: "#/taxes/withholding" }, oweMost >= 500 ? "Fix it in your paychecks" : pt ? "Check each paycheck" : "Check your paychecks");
-  root.append(ui.h("section", { class: "card accent hero" },
+    : ui.h("a", { class: "btn", href: "#/taxes/withholding" }, oweMost >= 500 ? "Fix it in your paychecks" : pt ? "Check each paycheck" : "Check your paychecks");
+  root.append(ui.h("section", { class: "card accent hero", ...(asking ? { dataset: { noFilled: "asking" } } : {}) },
     ui.h("h1", {}, head),
     ui.h("p", { class: "lede" }, answer.lede),
     // the question's two answers: "No, none" saves what Estimated payments saves (withheld 0, typed); "Yes, I'll type it" opens
@@ -279,11 +279,12 @@ export function render(root, ctx) {
   if (said && !just.part) root.append(green());
   // the deeper pages, each row the question it answers (R24, G8); one shut row on a step of a guide (R6)
   const more = hasIncome ? links(ctx, [
-    { href: "#/taxes/brackets", ask: "What would more income cost?", says: noPay && full.se ? null : `${fmt.pct(k.nextDollar, 0)} on the next dollar` },
-    { href: "#/taxes/projection", ask: "What is the tax in later years?" },
-    { href: "#/taxes/capital-gains", ask: "What is the tax on what you sell?" },
-    { href: "#/taxes/state", ask: "What does your state take?" },
-    { href: "#/reports/tax", ask: "Can you print all of this on one page?" },
+    // each row names its page (S17)
+    { href: "#/taxes/brackets", ask: "What would more income cost?", says: noPay && full.se ? "Bracket explorer" : `${fmt.pct(k.nextDollar, 0)} on the next dollar · Bracket explorer` },
+    { href: "#/taxes/projection", ask: "What is the tax in later years?", says: "Tax, year by year" },
+    { href: "#/taxes/capital-gains", ask: "What is the tax on what you sell?", says: "Capital gains" },
+    { href: "#/taxes/state", ask: "What does your state take?", says: "State" },
+    { href: "#/reports/tax", ask: "Can you print all of this on one page?", says: "Tax report" },
   ]) : null;
   if (more) root.append(more);
 }

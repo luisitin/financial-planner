@@ -53,19 +53,23 @@ const base = { hasIncome: true, needsEstimates: true, year: 2026, totalTax: 1472
 const CASES = {
   "no income": [{ ...base, hasIncome: false, needsEstimates: false }, {}, /^When money comes in with no tax taken out, .* Add your income first\.$/],
   "none needed": [{ ...base, needsEstimates: false, balanceAfterWithholding: 600 }, {}, /^2026: about \$14,723 of federal tax, \$9,470 of it withheld from pay\. You would owe less than \$1,000 when you file, so you do not need to pay quarterly\.$/],
-  "more from pay": [{ ...base, behind: 2836, nextDue: { due: "2027-01-15", amount: 945 } }, { viaPay: true }, /^Easiest: have it taken from your pay before December 31; that counts for the quarters already past too\. Or pay \$2,836 now and \$945 by 1\/15\/2027\.$/],
-  "more from pay, nothing behind": [{ ...base, nextDue: { due: "2027-01-15", amount: 945 } }, { viaPay: true }, /Or pay \$945 by 1\/15\/2027 and the rest by the later due dates\.$/],
-  "behind now": [{ ...base, withholdingFrom: "none", withholding: 0, behind: 1241, remaining: 1655, nextDue: { due: "2027-01-15", amount: 414 } }, {}, /^Pay \$1,241 now for the quarters already past, then \$414 by 1\/15\/2027: \$1,655 in all for 2026\.$/],
+  "more from pay": [{ ...base, behind: 2836, nextDue: { due: "2027-01-15", amount: 945 } }, { viaPay: true }, /^Easiest: have it taken from your pay before December 31; that counts for the quarters already past too\. Or pay \$2,836 now and \$945 by 1\/15\/2027\. \$1,472 more can wait until filing: \$5,253 in all\.$/],
+  "more from pay, nothing behind": [{ ...base, nextDue: { due: "2027-01-15", amount: 945 } }, { viaPay: true }, /Or pay \$945 by 1\/15\/2027 and the rest by the later due dates\. \$1,472 more can wait until filing: \$5,253 in all\.$/],
+  "behind now": [{ ...base, withholdingFrom: "none", withholding: 0, behind: 1241, remaining: 1655, nextDue: { due: "2027-01-15", amount: 414 } }, {}, /^Pay \$1,241 now for the quarters already past, then \$414 by 1\/15\/2027\. The other \$3,598 is due when you file: \$5,253 in all\.$/],
+  "behind now, nothing more at filing": [{ ...base, withholdingFrom: "none", withholding: 0, behind: 1241, remaining: 1655, balanceAtFiling: 1655, nextDue: { due: "2027-01-15", amount: 414 } }, {}, /^Pay \$1,241 now for the quarters already past, then \$414 by 1\/15\/2027: \$1,655 in all for 2026\.$/],
   "behind, nothing more due": [{ ...base, behind: 900, remaining: 900 }, {}, /^Pay it now for the quarters already past: the charge for paying late grows each day it waits\.$/],
-  "due by a date": [{ ...base, remaining: 2100 + 2100, nextDue: { due: "2027-01-15", amount: 2100 } }, {}, /^Pay it by then to stay clear of the penalty; \$4,200 is left to pay for 2026 in all\.$/],
-  "the last payment": [{ ...base, remaining: 2100, nextDue: { due: "2027-01-15", amount: 2100 } }, {}, /^Pay it by then to stay clear of the penalty: it is the last payment for 2026\.$/],
+  "due by a date": [{ ...base, remaining: 2100 + 2100, nextDue: { due: "2027-01-15", amount: 2100 } }, {}, /^Pay it by then to stay clear of the penalty; \$4,200 is left to pay by the due dates, and \$1,053 more when you file\.$/],
+  "due by a date, nothing more at filing": [{ ...base, remaining: 4200, balanceAtFiling: 4200, nextDue: { due: "2027-01-15", amount: 2100 } }, {}, /^Pay it by then to stay clear of the penalty; \$4,200 is left to pay for 2026 in all\.$/],
+  "the last payment": [{ ...base, remaining: 2100, nextDue: { due: "2027-01-15", amount: 2100 } }, {}, /^Pay it by then to stay clear of the penalty: it is the last payment for 2026, and \$3,153 more is due when you file\.$/],
+  "the last payment, nothing more at filing": [{ ...base, remaining: 2100, balanceAtFiling: 2100, nextDue: { due: "2027-01-15", amount: 2100 } }, {}, /^Pay it by then to stay clear of the penalty: it is the last payment for 2026\.$/],
   "all four in": [{ ...base, paid: 8400, remaining: 0, balanceAtFiling: 300 }, {}, /^\$8,400 paid in, enough to stay clear of the penalty\. About \$300 is left to pay when you file in April\.$/],
 };
 test("ledeOf: one written sentence per case, about 25 words, saying what to do and by when", () => {
   for (const [name, [d, o, re]] of Object.entries(CASES)) {
     const s = ledeOf(d, { money, date, ...o });
     assert.match(s, re, name);
-    assert.ok(words(s) <= 32, `${name}: ${words(s)} words`);
+    // ut-t8 (p9-est-vs-owe): one sentence more says what waits until filing; at most 40 words (S19)
+    assert.ok(words(s) <= 40, `${name}: ${words(s)} words`);
     assert.ok(!/undefined|NaN|null/.test(s), name);
   }
 });
@@ -88,8 +92,9 @@ const filled = (root) => root.all().filter((e) => (e.tagName === "BUTTON" || (e.
 test("the family on a paycheck: what to cover, more from pay first (the filled button), paying the quarters as the other way; the why shut", async () => {
   const r = await renderPage(URL_, familyPlan(G), G);
   const h = heroText(r.root);
-  assert.match(h, /^About \$3,781 more tax to cover this year Easiest: have it taken from your pay before December 31; that counts for the quarters already past too\. Or pay \$2,836 now and \$945 by 1\/15\/2027\. Work out the W-4 change$/);
-  assert.ok(words(h) <= 45, `${words(h)} words in the first card`);
+  assert.match(h, /^About \$3,781 more tax to cover this year Easiest: have it taken from your pay before December 31; that counts for the quarters already past too\. Or pay \$2,836 now and \$945 by 1\/15\/2027\. \$1,472 more can wait until filing: \$5,253 in all\. Work out the W-4 change$/); // ut-t8: what waits until April
+  // ut-t8: one sentence more (what waits until filing); the lede itself stays within S19's 40 words
+  assert.ok(words(h) <= 50, `${words(h)} words in the first card`);
   assert.deepEqual(filled(r.root).map((b) => textOf(b)), ["Work out the W-4 change"]);
   const why = partOf(r.root, "why");
   assert.ok(why && !why.hasAttribute("open"), "the why is shut");

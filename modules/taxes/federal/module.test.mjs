@@ -1350,7 +1350,8 @@ test("C3: the family's first view is the answer, one sentence, one action, five 
   const r = await pageOf(familyPlan(C3));
   assert.equal(firstView(r.root), "You would owe about $5,253 in April About $14,723 of federal tax for 2026, and your paychecks take out about $9,470 by December (estimated from your pay). Fix it in your paychecks An estimate, not tax advice. "
     + "4 more numbers › Figures the plan cannot see none typed › Itemized deductions standard is better › Year and people 2026 › How this is worked out 11 steps › "
-    + "More on this What would more income cost? 23% on the next dollar › What is the tax in later years? › What is the tax on what you sell? › What does your state take? › Can you print all of this on one page? ›");
+    // ut-t8 (S17): each row of More on this names its page
+    + "More on this What would more income cost? 23% on the next dollar · Bracket explorer › What is the tax in later years? Tax, year by year › What is the tax on what you sell? Capital gains › What does your state take? State › Can you print all of this on one page? Tax report ›");
   assert.deepEqual(partsOf(r.root).map((x) => [x.dataset.part, x.dataset.kind, x.hasAttribute("open")]),
     [["numbers", "more", false], ["figures", "own", false], ["itemized", "own", false], ["year", "own", false], ["how", "how", false]]);
   assert.ok(partsOf(r.root).every((x) => x.closest(".card") && x.parentNode.parentNode.dataset.parts !== undefined), "five rows of one card");
@@ -1412,7 +1413,8 @@ test("C3: the other households' answers, and what is never folded", async () => 
   const actions = (r) => r.root.all().filter((e) => e.tagName === "A" && e.classList.contains("btn") && !e.closest("details")).map((a) => [textOf(a), a.classList.contains("secondary")]);
   const rd = await pageOf(renterDebtPlan());
   assert.equal(head(rd), "Nothing to pay or get back in April");
-  assert.deepEqual(actions(rd), [["Check your paychecks", true]]);
+  // ut-t8 (S18): about right, "Check your paychecks" is the one step, so filled
+  assert.deepEqual(actions(rd), [["Check your paychecks", false]]);
   // uk/k6 (p9-overdue-on-nothing): nothing withheld or paid typed, so the page asks first; once "No, none" is said, the alarm
   // is the headline, with the deadline beside it, and one filled way to act
   const rc0 = await pageOf(retiredCouplePlan());
@@ -1860,7 +1862,7 @@ test("minimum tax, a high-income single person: $150,000 of pay and a $1,000,000
   const k = mtK(p), s = MTX.summary(p, k);
   assert.equal(s.case, "applies"); assert.equal(Math.round(s.amt), 14266); assert.equal(s.push, "income");
   assert.equal(Math.round(k.result.minimumTax.amt), 14266);
-  assert.equal(MTX.sentence(s), "It adds $14,266 to your tax: worked out this second way, the tax is $218,420, more than the $204,154 worked out the usual way.");
+  assert.equal(MTX.sentence(s), "It adds $14,266 to your tax: worked out this second way, the tax is $218,420, more than the $204,154 worked out the usual way, before credits.");
   assert.equal(MTX.pushSentence(s), "It comes mostly from income over $500,000, which takes away $90,100 of the $90,100 this check leaves untaxed.");
   assert.equal(MTX.howSays(s), "second check $14,266");
   assert.equal(MTX.heroLine(s), "Your tax includes $14,266 from a second tax check (the alternative minimum tax).");
@@ -1888,7 +1890,7 @@ test("minimum tax, a couple with large state taxes itemized: $300,000 of pay, $4
   assert.equal(s.amti, 260000); assert.equal(s.exemption, 140200); assert.equal(s.excess, 119800);
   assert.equal(s.tentative, 0.26 * 119800);                                            // 31,148
   assert.equal(s.case, "below"); assert.equal(k.inputs.amt, undefined, "under the usual tax: nothing put on the return");
-  assert.equal(MTX.sentence(s), "It adds nothing for you: worked out this second way, the tax would be $31,148, less than the $37,900 worked out the usual way.");
+  assert.equal(MTX.sentence(s), "It adds nothing for you: worked out this second way, the tax would be $31,148, less than the $37,900 worked out the usual way, before credits.");
   // it adds nothing: the sentence alone, no rows (critic t1 F1); the rows the same figures would show if it added
   assert.deepEqual(MTX.rowsOf(s), []);
   assert.deepEqual(MTX.rowsOf({ ...s, amt: 1 }).map((x) => [x.label, Math.round(x.amount), x.sub]), [
@@ -1952,7 +1954,7 @@ test("minimum tax, filing separately: each return its own exemption; the spread 
   assert.equal(me.regular, 24734); assert.equal(me.amt, 0);
   assert.equal(s.case, "separate-one"); assert.equal(Math.round(s.amt), 16954);
   assert.equal(Math.round(k.result.minimumTax.amt), 16954); assert.equal(k.result.minimumTax.separate, true);
-  assert.equal(MTX.sentence(s), "It adds $16,954 to your tax: worked out this second way, Bo's return's tax is $20,774, more than the $3,820 worked out the usual way.");
+  assert.equal(MTX.sentence(s), "It adds $16,954 to your tax: worked out this second way, Bo's return's tax is $20,774, more than the $3,820 worked out the usual way, before credits.");
   assert.equal(MTX.pushSentence(s), "It comes mostly from the $100,000 gain on the incentive stock options you exercised, which only this check counts.");
   assert.deepEqual(MTX.returnRows(s).map((x) => [x.label, Math.round(x.amount), x.sub]), [
     ["Your return", 0, "adds nothing: this check counts $150,000 of its income; worked out this second way $20,774, the usual way $24,734"],
@@ -2003,7 +2005,7 @@ test("minimum tax: one written sentence per case, and one per figure that pushes
   assert.equal(MTX.sentence({ ...b, case: "even", tentative: 37900.2 }), "It adds nothing for you: worked out this second way, the tax would be $37,900, the same as the usual way.");
   assert.equal(MTX.sentence({ ...b, case: "separate-none" }), "It adds nothing to either return: worked out this second way, each return's tax is no more than the usual way.");
   assert.equal(MTX.sentence({ ...b, case: "separate-both", amt: 9000 }), "It adds $9,000 to your tax: worked out this second way, each return's tax is more than the usual way.");
-  assert.equal(MTX.sentence({ ...b, case: "separate-one", amt: 900, name: "Me" }), "It adds $900 to your tax: worked out this second way, your return's tax is $31,148, more than the $37,900 worked out the usual way.");
+  assert.equal(MTX.sentence({ ...b, case: "separate-one", amt: 900, name: "Me" }), "It adds $900 to your tax: worked out this second way, your return's tax is $31,148, more than the $37,900 worked out the usual way, before credits.");
   assert.equal(MTX.sentence(null), "");
   const a = { ...b, amt: 2000, exemption: 15100, exemptionFull: 90100 };
   assert.equal(MTX.pushSentence({ ...a, push: "salt" }), "It comes mostly from the $40,400 of state and local taxes you deduct, which this check does not allow.");
@@ -2053,7 +2055,7 @@ test("minimum tax on the page: inside \"N more numbers\", its row's status only 
   const mtLine = (root) => root.all().find((e) => e.dataset?.mt !== undefined) ?? null;
   assert.equal(mtLine(f.root), null, "nothing in the answer");
   const ft = textOf(nums);
-  assert.ok(ft.endsWith("A second tax check (the alternative minimum tax) The IRS works your tax out a second way that allows fewer deductions, and you pay whichever is more. It adds nothing for you: worked out this second way, the tax would be $4,351, less than the $16,865 worked out the usual way."), ft);
+  assert.ok(ft.endsWith("A second tax check (the alternative minimum tax) The IRS works your tax out a second way that allows fewer deductions, and you pay whichever is more. It adds nothing for you: worked out this second way, the tax would be $4,351, less than the $16,865 worked out the usual way, before credits."), ft);
   for (const gone of ["Not taxed in this check", "Income this check counts", "Added to your tax", "Left untaxed", "rarer parts", "this tax"]) assert.ok(!ft.includes(gone), gone);
   assert.equal((ft.match(/Taxable income/g) ?? []).length, 1, "the tile only, never a row again");
   const how = textOf(partOf(f.root, "how"));
@@ -2070,7 +2072,7 @@ test("minimum tax on the page: inside \"N more numbers\", its row's status only 
   assert.equal(textOf(line), "Your tax includes $16,840 from a second tax check (the alternative minimum tax).");
   assert.ok(line.closest(".hero"), "in the answer card, the first view");
   const nt = textOf(partOf(r.root, "numbers"));
-  assert.ok(nt.includes("A second tax check (the alternative minimum tax) The IRS works your tax out a second way that allows fewer deductions, and you pay whichever is more. It adds $16,840 to your tax: worked out this second way, the tax is $41,574, more than the $24,734 worked out the usual way. It comes mostly from the $100,000 gain on the incentive stock options you exercised, which only this check counts."), nt);
+  assert.ok(nt.includes("A second tax check (the alternative minimum tax) The IRS works your tax out a second way that allows fewer deductions, and you pay whichever is more. It adds $16,840 to your tax: worked out this second way, the tax is $41,574, more than the $24,734 worked out the usual way, before credits. It comes mostly from the $100,000 gain on the incentive stock options you exercised, which only this check counts."), nt);
   assert.ok(nt.includes("Gain on the options $100,000 incentive stock options you exercised and kept: only this check counts it"), nt);
   assert.ok(nt.includes("Income this check counts $250,000 your taxable income, $133,900, with the figures above added"), nt);
   assert.ok(nt.includes("Added to your tax $16,840 the first less the second"), nt);
