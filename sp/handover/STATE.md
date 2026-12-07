@@ -9,7 +9,26 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-12-07 01:05 UTC (newest)**
+**Update 2026-12-07 02:05 UTC (newest)**
+
+- LIVE: main = branch = 5ea7c76, live 07:57 PM CST Sun 6 Dec (193,078 tests, 0 fail, passed on the first run,
+  live-check OK 169 pages): batch un, five jobs on nine pages (Tax, year by year, Bracket explorer; Categorize,
+  Ledger; Scenario compare, Advisor's plan; Job offer compare; Human capital, Salary and raises) plus the
+  processor-time speed checks. un is complete; its worktrees are removed. 25 of the first
+  plan's 30 jobs are live (j01..j25); the last five (j26..j30 = uo) are in their landing.
+- uo (o1..o5) all built and checked READY; LANDING NOW: background task b1obium8s, log $SP/land-uo-run.log, 12
+  commits, notes $SP/land-uo-note.py:
+  `bash $SP/land-mix-run.sh uo:o1,uo:o2,uo:o3,uo:o4,uo:o5 12 "Usability batch uo: Social Security, HSA and FSA, the estate papers, the statement pages, Asset location and Dividends" $SP/land-uo-note.py`
+  In o1's worktree also: "First-view check: a page gets 3 s of its own work to come to rest" (qa/first-view-lib.mjs
+  SETTLE_MS now counts processor time, SETTLE_WALL_MS 20 s; the idea noted in the block below is done).
+- up (p1..p5) BUILDING as workflow wbxhpnwbb (run wf_dfa20103-385) since 01:42 UTC. Then uq, then ur, as below.
+- Left for later, new: Social Security's hero for a household paid through an Income line (hasData is compute's);
+  HSA and FSA 'Not sure' saved with an empty box shows no chip; Scenario compare has no filled button; Advisor's
+  plan shows the person's own figure only as a grey hint; Categorize has no filled button with no suggestion and
+  the helper off; Tax, year by year's 'How this is worked out' still says 'as ordinary income'; nextPaper()'s
+  'Start here: Will for Ruth'; a statement check's result is not kept after a reload.
+
+**Update 2026-12-07 01:05 UTC**
 
 - LIVE: main = branch = b3852a9 (the claim of batches up, uq, ur). Before it ef68759, live 06:49 PM CST Sun 6 Dec
   (193,033 tests, 0 fail, live-check OK 169 pages): um m1, m2, m3 (Goals; Policies, Auto home umbrella, Cash-value

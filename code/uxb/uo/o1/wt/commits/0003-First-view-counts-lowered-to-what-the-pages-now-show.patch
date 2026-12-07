@@ -1,0 +1,28 @@
+From ac29d39 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 01:44:23 +0000
+Subject: [PATCH 3/3] First-view counts lowered to what the pages now show
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ tests/first-view.known.json | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 11f203a..9183141 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -54,7 +54,7 @@
+   "retirement/longevity": {"plan":{"boxes":2}},
+   "retirement/medicare": {"plan":{"words":390,"figs":23},"empty":{"words":110,"figs":2}},
+   "retirement/roth-conversions": {"plan":{"words":230,"figs":20}},
+-  "retirement/social-security": {"plan":{"words":230,"figs":19,"boxes":2}},
++  "retirement/social-security": {"plan":{"words":190,"figs":19,"boxes":2}},
+   "retirement/withdrawal-order": {"plan":{"words":180,"figs":10}},
+   "retirement/withdrawal-strategy": {"plan":{"words":310,"figs":13}},
+   "scenarios/advisor-plan": {"plan":{"words":210,"boxes":16},"empty":{"words":110}},
+-- 
+2.43.0
+

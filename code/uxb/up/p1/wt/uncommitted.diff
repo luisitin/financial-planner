@@ -1,0 +1,722 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index fc2387a..1330ac1 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Financial statements and Annual review pack open with the answer: for the invented family "Your net worth is $287,100" with "You own $572,700 and owe $285,600.", the year in and out and what is left, and "Your net worth is up $30,100 since January 1, 2026, to $287,100" with months checked in on, goals and the health score, then the one filled "Print or save as PDF"; the statements say "What you own and owe (the balance sheet)", "Whose / Owns / Owes / Net worth", "Short $480" and no amounts in brackets; an empty plan's statements read "First add what you own on Net worth, or what comes in on Income." with "Add what you own ›"; the review leaves empty sections out and names them once ("Not in this review yet: ... the Monthly check-in page ..."), and a year chip no longer saves the plan.
+ - [design:claude-b] Pensions says whether a pension is counted once or twice: the retired couple reads "Already counted from the Income page: Sam's pension ($1,500 a month). To see its choices, tap Fill in Sam's pension, then Add pension: it is still counted once." with an outlined "Fill in Sam's pension" that fills the form; after Add pension the line under the new pension's title reads "Sam's pension added: $1,500 a month from 69. It stands in for Sam's pension on the Income page, so the plan counts this pension once." with an Undo, and a different one for Sam reads "County plan added: ... The plan now counts two pensions for Sam ...: $39,600 a year together. If they are one pension, tap Edit and give this one the same name, Sam's pension.", with an amber line by the total while both are counted.
+ - [design:claude-b] Chance the money lasts, If history repeated and How much to take out open on their title and answer: for the invented retired couple "100 of 100 ... Strong: the money lasted in every pretend future. That is a good sign, not a promise." then one calm row "Sam's Social Security is not counted yet. The money lasts even without it. Add it › Sam won't get it" (amber "... so this page looks worse than it is." only where the answer could get better; "Sam won't get it" saves with Undo), in place of the card above the title with its filled "Add Social Security"; the shut parts read "careful: 9 in 10" and "a file you can save"; How much to take out says "You plan $2,780 a month. The money could bear up to about $6,500 a month even in a bad run of years (only 1 in 10 is worse): the most, not a target.", and on a phone each way reads name with "yours", then the amount, then its words.
+ - [design:claude-b] What matters most names its big figure and keeps the colours honest: for the invented Pat and Lee "If markets do as well as average, the most it can pay and still last is about $6,220 a month. That is a limit, not a target; you plan $2,550." (below the plan it is an amber warning that says when the money runs out; a tie names both numbers), the bars are grey and blue with "less · at 62: $5,210" and "more · at 70: $6,530" at the ends, and a plan without the basics shows the checklist "This page needs 3 things first" with one button, "Add the people in your home ›".
+diff --git a/modules/reports/annual-review/README.md b/modules/reports/annual-review/README.md
+index 0611da5..35d3d67 100644
+--- a/modules/reports/annual-review/README.md
++++ b/modules/reports/annual-review/README.md
+@@ -87,3 +87,25 @@ the opening says "The plan's health score: not yet (it needs what you spend)." i
+ 
+ Fix round (c3 P18): one name on the screen, the page's title: the gate's heading is "Annual review pack" and its line "This
+ review needs the basics first: your accounts on the Net worth page."
++
++## The answer first (usability review 2026-11-26, p12-04, p12-18)
++Under the year chips, a card before the sheet (`section.card.accent.hero.ar-answer`, never printed): a headline, "The short
++version" (one to four lines under 20 words), the bank files' caveats in one quiet line (`cardSay` + `gapSay`, and a finished
++year's last saved date, the words the sheet's opening carries), then the one filled "Print or save as PDF" (`printSheet`; the
++kit's own print row is removed). The words come from `reviewAnswer(d, { money, pct, longDate })` in `view.js`, from the
++compute's own figures, nothing summed in the view:
++- headline: `netWorth.change` with `netWorth.first.date` and `netWorth.last` ("Your net worth is up $30,100 since January 1,
++  2026, to $287,100"; a finished year "In 2025 your net worth went up $X, to $Y"); else `money.rate` and `money.in` ("In 2026 so
++  far you kept 41% of the $44,234 that came in"; `money.in` and `money.out` when the rate is unknown or below zero); else
++  `netWorth.last` ("Your net worth today is $X", "You owe $X more than you own today"); else "Nothing from 2025 is in the plan yet".
++  "(partly our guesses)" ends a net-worth headline when `ours` is set.
++- lines: money in and out; `reviews.count` of the months so far ("0 of 11 months checked in on yet"); the goals open and
++  reached; the plan's health in the sheet's sentence (`healthWords`); with no change, "Save your totals each month on Net worth
++  and next year's review shows the change." At most four: the least needed is left to the sheet.
++The sheet's opening paragraph stays for paper and is hidden on screen. The year chips only redraw the page (`ctx.redraw`):
++opening a year writes nothing to the plan. Sections with nothing in them are left out of the sheet ("The months reviewed",
++"Goals", "What <year> holds") and named in one line before the foot: "Not in this review yet: months you checked in on (the
++Monthly check-in page walks through one in ten minutes), goals and next year's moments." With no goal reached, Goals lists the
++open ones and then "None reached yet." With no total saved this year the opening says "No totals were saved on Net worth this
++year: save one each month and next year's review will show the change."
++Tests: `module.test.mjs` "the answer" and "opening a year writes nothing", `tests/up-p1-reports-statements-review.test.mjs`.
+diff --git a/modules/reports/annual-review/module.test.mjs b/modules/reports/annual-review/module.test.mjs
+index 4576ab6..8b12642 100644
+--- a/modules/reports/annual-review/module.test.mjs
++++ b/modules/reports/annual-review/module.test.mjs
+@@ -165,3 +165,30 @@ test("#35: the sheet has the section only then: the sentence, both figures, toda
+   // the rest of the sheet says what it said
+   assert.equal(text.replace(/Savings against your earlier plan.*?saved on Net worth\. /, ""), plain);
+ });
++
++test("the answer (review 2026-11-26, p12-04): the year's net worth change in a line from the compute's own figures; empty sections named once (p12-18)", async () => {
++  const { reviewAnswer } = await import("./view.js");
++  const { renderPage } = await import("../../../qa/fixtures/fake-dom.mjs");
++  const { migrate } = await import("../../../core/schema/migrate.js");
++  const T = "2026-11-13", money = (n) => `$${Math.round(n).toLocaleString("en-US")}`, pct = (x) => `${Math.round(x * 100)}%`;
++  const longDate = (iso) => new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
++  const p = migrate(familyPlan(T)), d = compute(p, { today: T });
++  assert.equal(reviewAnswer(d, { money, pct, longDate }).head, `Your net worth is up ${money(d.netWorth.change)} since January 1, 2026, to ${money(d.netWorth.last.netWorth)}`);
++  const text = (await renderPage(new URL("./view.js", import.meta.url), p, T, { computeRemote: { "reports/annual-review": compute } })).text();
++  assert.doesNotMatch(text, /No months were marked reviewed/);
++  assert.match(text, /Not in this review yet: months you checked in on \(the Monthly check-in page/);
++});
++
++test("opening a year writes nothing: the chip redraws the page and never saves the plan", async () => {
++  const L = await import("../../../qa/first-view-lib.mjs");
++  const { migrate } = await import("../../../core/schema/migrate.js");
++  const app = await L.loadApp();
++  app.plans.yr = migrate(familyPlan("2026-11-13"));
++  const before = JSON.stringify(app.plans.yr);
++  const d = await L.draw("reports/annual-review", "yr");
++  const chip = d.root.all().find((e) => e.tagName === "BUTTON" && /^2025$/.test(String(e.textContent ?? "").trim()));
++  assert.ok(chip, "the 2025 chip");
++  chip.click();
++  assert.equal(d.calls.redraw, 1); assert.equal(d.calls.update, 0);
++  assert.equal(JSON.stringify(d.ctx.plan), before);
++});
+diff --git a/modules/reports/annual-review/view.js b/modules/reports/annual-review/view.js
+index 6a68acb..b59ac1f 100644
+--- a/modules/reports/annual-review/view.js
++++ b/modules/reports/annual-review/view.js
+@@ -1,7 +1,7 @@
+ // modules/reports/annual-review/view.js -- DOM only. The year in review as a printable sheet: an
+ // opening, net worth over the year, the money in and out, where it went, the months reviewed and
+ // their notes, the goals, the plan's health, and what next year holds.
+-import { reportFrame, figs, rtable, wideTable, section, list, settleReport, marked, guessFoot } from "../report-kit.js";
++import { reportFrame, printSheet, figs, rtable, wideTable, section, list, settleReport, marked, guessFoot } from "../report-kit.js";
+ import { lineChart } from "../../retirement/charts.js";
+ import { theCard, monthsWords, shortDate } from "../../transactions/ledger/compute.js";
+ import { sentenceOf, staleWords } from "../../balance/net-worth/path.js";
+@@ -10,8 +10,68 @@ let year = null;   // the year picked on this device
+ /** What the page says while there is nothing to review (p12-02). */
+ export const GATE = "This review needs the basics first: your accounts on the Net worth page.";
+ 
++// the answer on top (usability review 2026-11-26, p12-04), as the Retirement report does: one line that is the answer, a short
++// version, then printing. Screen only: the printed sheet keeps its opening paragraph, which the answer repeats on screen, so the
++// screen hides that paragraph inside the sheet (the paper keeps it; report-kit's print rules hide this card)
++const ANSWER_CSS = `
++.ar-answer h1 { font-size: 24px; line-height: 1.25; }
++.ar-answer .ar-short { margin: 4px 0 12px; padding-left: 20px; color: var(--text-2); }
++.ar-answer .ar-short li { margin: 4px 0; }
++.ar-answer .ar-note { margin: 0 0 12px; }
++@media screen { .ar-host .rp-sheet > .rp-lead { display: none; } }
++`;
++
++/** The plan's health in the sheet's own words (one sentence on screen and on paper). */
++export const healthWords = (h) => (!h ? null : h.notYet ? `The plan's health score: not yet (${h.notYet === "spending" ? "it needs what you spend" : "two of its parts cannot be worked out yet"}).` : `The plan's health today: ${h.score} out of 100 (${String(h.band).toLowerCase()}).`);
++
++/**
++ * reviewAnswer(d, { money, pct, longDate }) -> { head, lines }: the year's answer from the review's own compute (`d`, ready),
++ * every figure as the compute returns it (nothing summed here): `head` how net worth moved over the year, else what was kept of
++ * what came in, else the net worth, else that nothing from the year is in the plan; `lines` the rest, a line each, under 20
++ * words, at most four (the least needed left for the sheet). A net-worth head that rests on our guesses says so.
++ */
++export function reviewAnswer(d, { money, pct, longDate }) {
++  const nw = d.netWorth, m = d.money;
++  const when = d.partial ? `In ${d.year} so far` : `In ${d.year}`;
++  const kept = m && m.rate !== null && m.rate >= 0;
++  const mark = (t) => (d.ours ? marked(t, "partly") : t);
++  const at = (x) => (x.live ? "today" : `on ${longDate(x.date)}`);
++  let head, used = null;
++  if (nw && nw.change !== null) {
++    const same = Math.abs(nw.change) < 0.5, dir = nw.change >= 0 ? "up" : "down";
++    head = mark(nw.last.live
++      ? (same ? `Your net worth is the same as on ${longDate(nw.first.date)}: ${money(nw.last.netWorth)}` : `Your net worth is ${dir} ${money(Math.abs(nw.change))} since ${longDate(nw.first.date)}, to ${money(nw.last.netWorth)}`)
++      : (same ? `In ${d.year} your net worth stayed at ${money(nw.last.netWorth)}` : `In ${d.year} your net worth went ${dir} ${money(Math.abs(nw.change))}, to ${money(nw.last.netWorth)}`));
++    used = "nw";
++  } else if (m) {
++    head = kept ? `${when} you kept ${pct(m.rate)} of the ${money(m.in)} that came in` : `${when} ${money(m.in)} came in and ${money(m.out)} went out`;
++    used = "money";
++  } else if (nw) {
++    head = mark(nw.last.netWorth >= 0
++      ? (nw.last.live ? `Your net worth today is ${money(nw.last.netWorth)}` : `Your net worth on ${longDate(nw.last.date)} was ${money(nw.last.netWorth)}`)
++      : `You owe ${money(-nw.last.netWorth)} more than you own ${at(nw.last)}`);
++    used = "nw";
++  } else head = `Nothing from ${d.year} is in the plan yet`;
++  const monthsIn = d.partial ? Number(d.today.slice(5, 7)) : 12, n = d.reviews.count;
++  const g = d.goals, open = g.open.length, reached = g.reached.length;
++  const goalLine = !open && !reached ? null
++    : !reached ? `${open} goal${open === 1 ? "" : "s"} still open, none reached yet.`
++    : `${reached > 2 ? `${reached} goals reached` : `Reached: ${g.reached.join(" and ")}`}${open ? `; ${open} still open` : ""}.`;
++  // each line with how much it is needed (the lowest goes first when there are more than four)
++  const all = [
++    [1, used !== "money" && m ? `${money(m.in)} came in and ${money(m.out)} went out${kept ? `; ${pct(m.rate)} of it was kept` : ""}.` : null],
++    [5, used === "money" && nw ? `${nw.last.netWorth >= 0 ? `Your net worth ${nw.last.live ? "today is" : `on ${longDate(nw.last.date)} was`} ${money(nw.last.netWorth)}` : `You owe ${money(-nw.last.netWorth)} more than you own ${at(nw.last)}`}.` : null],
++    [2, `${n} of ${monthsIn} ${monthsIn === 1 ? "month" : "months"} checked in on${n ? "" : " yet"}.`],
++    [4, goalLine],
++    [3, healthWords(d.health)],
++    [6, !nw || nw.change === null ? "Save your totals each month on Net worth and next year's review shows the change." : null],
++  ].filter(([, t]) => t);
++  const keep = new Set(all.map(([w]) => w).sort((a, b) => a - b).slice(0, 4));
++  return { head, lines: all.filter(([w]) => keep.has(w)).map(([, t]) => t) };
++}
++
+ export function render(page, ctx) {
+-  const { ui, fmt, plan, store } = ctx;
++  const { ui, fmt, plan } = ctx;
+   const cur = plan.meta.currency;
+   const money = (n) => fmt.money(Math.round(n), cur);
+   const today = fmt.today();
+@@ -28,7 +88,7 @@ export function render(page, ctx) {
+   // the days an account's files miss: "Chase checking has no lines from 7/31 to 8/2, so July and August leave out what happened then."
+   // a payment counted for neither card is its own sentence: "$2,610 went to one of your Chase cards in October; bring in ..." (re-check 4)
+   const gapSay = (m) => (m.gaps ?? []).slice(0, 2).map((g) => (g.unsure ? ` ${g.why}.` : ` ${g.why}, so ${monthsWords(g.yms)} ${g.yms.length > 1 ? "leave" : "leaves"} out what happened then.`)).join("");
+-  const host = ui.h("div", {}, ui.notice("info", "Rolling the year up..."));
++  const host = ui.h("div", { class: "ar-host" }, ui.notice("info", "Rolling the year up..."));
+   page.append(host);
+   settleReport(ctx.computeRemote("reports/annual-review", { today, year }), host, ui, "year in review", (d) => {
+     host.replaceChildren();
+@@ -42,19 +102,29 @@ export function render(page, ctx) {
+       return;
+     }
+     const thisYear = Number(today.slice(0, 4));
+-    host.append(ui.h("div", { class: "chips", role: "group", "aria-label": "Year" }, [thisYear, thisYear - 1].map((y) => ui.h("button", { type: "button", class: `chip${d.year === y ? " on" : ""}`, "aria-pressed": d.year === y ? "true" : "false", onClick: () => { year = y; store.update(() => {}); } }, y === thisYear ? `${y} so far` : String(y)))));
++    host.append(ui.h("div", { class: "chips", role: "group", "aria-label": "Year" }, [thisYear, thisYear - 1].map((y) => ui.h("button", { type: "button", class: `chip${d.year === y ? " on" : ""}`, "aria-pressed": d.year === y ? "true" : "false", onClick: () => { year = y; ctx.redraw(); } }, y === thisYear ? `${y} so far` : String(y)))));
++    // (a year chip only redraws the page: opening a year writes nothing to the plan)
+     const { wrap, sheet } = reportFrame(ui, { title: `${d.year} in review` });
+-    host.append(wrap);
++    wrap.querySelector(".row")?.remove();   // the kit's own print button: this page's is under the answer (as the Retirement report does)
+     const nw = d.netWorth, m = d.money;
++    const ans = reviewAnswer(d, { money, pct: (x) => fmt.pct(x, 0), longDate });
++    // the caveats the sheet's opening paragraph carries, kept on screen (that paragraph is hidden there): a card's file or an
++    // account's days not in, and the date of a finished year's last saved total
++    const note = [m ? `${cardSay(m)}${gapSay(m)}`.trim() : "", nw?.lastSaved ? `The last total saved that year is from ${longDate(nw.lastSaved)}.` : ""].filter(Boolean).join(" ");
++    host.append(ui.h("section", { class: "card accent hero ar-answer" }, ui.h("style", {}, ANSWER_CSS),
++      ui.h("h1", {}, ans.head),
++      ui.h("ul", { class: "ar-short", "aria-label": "The short version" }, ans.lines.map((t) => ui.h("li", {}, t))),
++      note ? ui.h("p", { class: "muted small ar-note" }, note) : null,
++      ui.row(ui.button("Print or save as PDF", () => printSheet(`${d.year} in review`, sheet)))), wrap);
+     const monthsIn = d.partial ? Number(d.today.slice(5, 7)) : 12;
+     sheet.append(ui.h("h1", {}, `${d.year} in review`), ui.h("p", { class: "rp-sub" }, `${plan.meta?.name ? `${plan.meta.name} · ` : ""}${d.partial ? "the year so far · " : ""}prepared ${longDate(d.today)}`),
+       ui.h("p", { class: "rp-lead" }, [
+-        !nw ? "No net-worth points were saved this year: save one each month on Net worth and next year's review will show the change."
++        !nw ? "No totals were saved on Net worth this year: save one each month and next year's review will show the change."
+           : nw.change === null ? `Net worth is ${money(nw.last.netWorth)} ${nw.last.live ? "today" : `on ${longDate(nw.last.date)}`}. Save it each month on Net worth and the review will show the change through the year.`
+           : `Net worth went from ${money(nw.first.netWorth)} on ${longDate(nw.first.date)} to ${money(nw.last.netWorth)} ${nw.last.live ? "today" : `on ${longDate(nw.last.date)}`}: ${Math.abs(nw.change) < 0.5 ? "no change" : `${nw.change >= 0 ? "up" : "down"} ${money(Math.abs(nw.change))}`}.${nw.lastSaved ? ` (The last total saved that year is from ${longDate(nw.lastSaved)}.)` : ""}`,
+         m ? `${money(m.in)} came in and ${money(m.out)} went out${m.rate !== null ? `; ${fmt.pct(m.rate, 0)} of it was kept` : ""}.${cardSay(m)}${gapSay(m)}` : "",
+         `${d.reviews.count} of ${monthsIn} ${monthsIn === 1 ? "month" : "months"} ${d.reviews.count === 1 ? "was" : "were"} reviewed.`,
+-        d.health ? (d.health.notYet ? `The plan's health score: not yet (${d.health.notYet === "spending" ? "it needs what you spend" : "two of its parts cannot be worked out yet"}).` : `The plan's health today: ${d.health.score} out of 100 (${d.health.band.toLowerCase()}).`) : "",
++        healthWords(d.health) ?? "",
+       ].filter(Boolean).join(" ")));
+     if (nw) sheet.append(section(ui, "Net worth",
+       figs(ui, [nw.first ? [`On ${longDate(nw.first.date)}`, money(nw.first.netWorth)] : null, [marked(nw.last.live ? "Today" : `On ${longDate(nw.last.date)}`, d.ours?.netWorth), money(nw.last.netWorth)], nw.change === null ? null : ["Change", `${nw.change >= 0 ? "+" : "-"}${money(Math.abs(nw.change))}`, nw.change >= 0 ? "good" : "bad"]].filter(Boolean)),
+@@ -69,11 +139,18 @@ export function render(page, ctx) {
+     if (m) sheet.append(section(ui, "Money in and out (the bank files)",
+       wideTable(ui, [{ label: "Month", get: (r) => r.label }, { label: "In", num: true, get: (r) => money(r.in) }, { label: "Out", num: true, get: (r) => money(r.out) }, { label: "Kept", num: true, get: (r) => money(r.net) }], m.months),
+       d.categories.length ? rtable(ui, [{ label: "Where it went", get: (c) => c.label }, { label: "", num: true, get: (c) => money(c.total) }, { label: "Share", num: true, get: (c) => fmt.pct(c.share, 0) }], d.categories.slice(0, 10)) : null));
+-    sheet.append(section(ui, "The months reviewed", d.reviews.count ? list(ui, d.reviews.months.map((r) => ui.h("span", {}, ui.h("b", {}, r.label), r.note ? `: ${r.note}` : ""))) : ui.h("p", {}, "No months were marked reviewed: the Monthly review page walks through one in ten minutes.")));
+-    sheet.append(section(ui, "Goals", list(ui, [d.goals.reached.length ? `Reached: ${d.goals.reached.join(", ")}.` : "No goal is marked reached yet.", d.goals.open.length ? `Still open: ${d.goals.open.map((g) => `${g.name} (${g.status})`).join(", ")}.` : null])));
+-    sheet.append(section(ui, `What ${d.ahead.year} holds`,
+-      d.ahead.moments.length ? rtable(ui, [{ label: "When", get: (e) => (e.date ? new Date(Number(e.date.slice(0, 4)), Number(e.date.slice(5, 7)) - 1, 1).toLocaleDateString("en-US", { month: "short" }) : "") }, { label: "", get: (e) => `${e.icon} ${e.title}` }], d.ahead.moments) : ui.h("p", {}, "No dated moments on the timeline next year."),
++    // a section only when it holds something; the ones left out named in one line before the foot, with the way to fill them
++    // (review 2026-11-26, p12-18: "No goal is marked reached yet." read as a failure)
++    const missing = [];
++    if (d.reviews.count) sheet.append(section(ui, "The months reviewed", list(ui, d.reviews.months.map((r) => ui.h("span", {}, ui.h("b", {}, r.label), r.note ? `: ${r.note}` : "")))));
++    else missing.push("months you checked in on (the Monthly check-in page walks through one in ten minutes)");
++    if (d.goals.reached.length || d.goals.open.length) sheet.append(section(ui, "Goals", list(ui, d.goals.reached.length ? [`Reached: ${d.goals.reached.join(", ")}.`, d.goals.open.length ? `Still open: ${d.goals.open.map((g) => `${g.name} (${g.status})`).join(", ")}.` : null] : [`Still open: ${d.goals.open.map((g) => `${g.name} (${g.status})`).join(", ")}.`, "None reached yet."])));
++    else missing.push("goals");
++    if (d.ahead.moments.length || d.ahead.steps.length) sheet.append(section(ui, `What ${d.ahead.year} holds`,
++      d.ahead.moments.length ? rtable(ui, [{ label: "When", get: (e) => (e.date ? new Date(Number(e.date.slice(0, 4)), Number(e.date.slice(5, 7)) - 1, 1).toLocaleDateString("en-US", { month: "short" }) : "") }, { label: "", get: (e) => `${e.icon} ${e.title}` }], d.ahead.moments) : null,
+       d.ahead.steps.length ? ui.h("ol", { class: "rp-list" }, d.ahead.steps.map((s) => ui.h("li", {}, ui.h("b", {}, `${s.title}. `), s.detail))) : null));
++    else missing.push("next year's moments");
++    if (missing.length) sheet.append(ui.h("p", { class: "rp-sub" }, `Not in this review yet: ${missing.length > 1 ? `${missing.slice(0, -1).join(", ")} and ${missing[missing.length - 1]}` : missing[0]}.`));
+     if (d.ours) sheet.append(guessFoot(ui));
+     sheet.append(ui.h("p", { class: "rp-foot" }, `Prepared with Financial Planner on ${longDate(d.today)} from the plan's saved points, monthly reviews and bank files.`));
+   });
+diff --git a/modules/reports/statements/README.md b/modules/reports/statements/README.md
+index d9dea8d..39653b6 100644
+--- a/modules/reports/statements/README.md
++++ b/modules/reports/statements/README.md
+@@ -13,7 +13,7 @@
+ - **Balance sheet** (today): assets in `ASSET_GROUPS` order, most liquid first (cash; investments; retirement accounts; health and education accounts; home, property and vehicles; other), each account with its owner; liabilities split into owed within a year (`SHORT_TERM_DEBT`: cards) and over years (loans); totals and net worth; a by-owner table (an account with no owner is "Joint").
+ - **Income statement** (a year, from the plan): income by type (Income page), federal income tax (Federal estimate) and payroll tax (Next best action's `FICA`), spending by category (Expenses page), saving for retirement (own contributions) and goals, what is left. When there are transactions, the last twelve complete months from the bank files beside it (Income statement page; transfers left out).
+ - **Cash-flow statement** (a year): cash from living (income less taxes and spending, loan payments counted as typed on the Expenses page), money put to work (retirement accounts, goals), left in cash; a memo splitting the Debts page's loan and card payments into interest and principal; and how much net worth grows a year from saving and paying down debt, before investment returns.
+-Amounts in brackets are owed or going out. Prints through `../report-kit.js`.
++Money owed and money going out are plain amounts under a label that says so ("Owed within a year (cards)", "Taxes", "Spending"), taken off the total above them; the foot says it once. Prints through `../report-kit.js`.
+ 
+ ## Tests
+ `module.test.mjs`: the balance sheet adds up (groups, short and long debt, owners); the income and cash-flow statements close; the bank files use complete months only.
+@@ -30,6 +30,25 @@ estimated tax above the month's tax). Before, Nadia's (invented, 11-self-employe
+ spending of $66,400; now both are $69,547 (her $16,800 a year of estimated tax, less the $13,653 the tax lines hold,
+ leaves $3,147). Test: `module.test.mjs` "gy1 fix F1" (the lines add up for every one of the 14 households).
+ 
++## The answer first (usability review 2026-11-26, p12-04, p12-08, p12-17)
++The page opens with a card before the sheet (`section.card.accent.hero.fs-answer`, never printed: the kit's print rules hide
++everything outside `.rp-sheet`): a headline, "The short version" (one to four lines under 20 words), then the one filled
++"Print or save as PDF" (`printSheet`; the kit's own print row is removed on this page, as on the Retirement report). The words
++come from `statementsAnswer(d, { money })` in `view.js`, from the compute's own figures, nothing summed in the view:
++- headline: `balance.netWorth` ("Your net worth is $287,100"; below zero "You owe $10,800 more than you own"); with no
++  accounts, `income.net` ("A year from the plan leaves $X over" or "comes up $X short");
++- lines: `balance.assets` and `balance.liabilities`; `income.total`, `cashflow.taxes` and `income.expensesTotal`;
++  `cashflow.saving` and `income.net`; the bank files' `actual.months`, `actual.in`, `actual.out`; with no year of money, a line
++  and an outlined "Add what comes in ›".
++- "(partly our guesses)" ends the headline and the own-and-owe line when `balance.ours` is set, the year's lines when `income.ours` is.
++The sheet opens with the same words in an `rp-lead` paragraph for paper, hidden on screen.
++Plain words on the sheet: "What you own and owe (the balance sheet), <date>", "A year of money in and out, from the plan (the
++income statement)", "Where a year's money goes (the cash-flow statement)"; the owners' table reads "Whose / Owns / Owes / Net
++worth"; no amount in brackets; a total below zero says so in words with the amount positive ("Short $480", "Taken from cash
++$480"); a net worth below zero keeps its minus sign in the table. With nothing to put on the sheet (no accounts and no income)
++the page says what it is and has one filled "Add what you own ›" (Net worth) and an outlined "Add what comes in ›" (Income).
++Tests: `module.test.mjs` "the answer", `tests/up-p1-reports-statements-review.test.mjs`.
++
+ ## Ideas / not yet
+ - Last year's balance sheet beside this year's (from the net-worth history); the statements over the bank files' categories (operating, investing, financing) once transfers to investment accounts are tagged.
+ 
+diff --git a/modules/reports/statements/module.test.mjs b/modules/reports/statements/module.test.mjs
+index 83663bc..6454047 100644
+--- a/modules/reports/statements/module.test.mjs
++++ b/modules/reports/statements/module.test.mjs
+@@ -79,3 +79,17 @@ test("gy1 fix F1: Spending's lines add up to Total spending, a tax filed on Expe
+   assert.ok(!s.expenses.some((e) => /^Taxes not withheld/.test(e.label)));
+   near(s.expenses.reduce((t, e) => t + e.yearly, 0), s.expensesTotal, 0.5);
+ });
++
++test("the answer (review 2026-11-26, p12-04, p12-17): the net worth in a line from the compute's own figures, a debt said in words, no amount in brackets", async () => {
++  const { statementsAnswer } = await import("./view.js");
++  const { renderPage } = await import("../../../qa/fixtures/fake-dom.mjs");
++  const { migrate } = await import("../../../core/schema/migrate.js");
++  const { renterDebtPlan } = await import("../../../qa/fixtures/renter-debt-plan.mjs");
++  const T = "2026-11-13", money = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
++  const d = compute(migrate(familyPlan(T)), { today: T });
++  assert.equal(statementsAnswer(d, { money }).head, `Your net worth is ${money(d.balance.netWorth)}`);
++  assert.equal(statementsAnswer(compute(migrate(renterDebtPlan()), { today: T }), { money }).head, "You owe $10,800 more than you own");
++  const text = (await renderPage(new URL("./view.js", import.meta.url), migrate(renterDebtPlan()), T, { computeRemote: { "reports/statements": compute } })).text();
++  assert.doesNotMatch(text, /\(\$/);
++  assert.match(text, /Total you owe \$23,800/);
++});
+diff --git a/modules/reports/statements/view.js b/modules/reports/statements/view.js
+index 849ce4e..134ec65 100644
+--- a/modules/reports/statements/view.js
++++ b/modules/reports/statements/view.js
+@@ -1,80 +1,121 @@
+ // modules/reports/statements/view.js -- DOM only. The three statements as a printable sheet: the
+ // balance sheet (by kind and by owner), the income statement (a year from the plan, and the last
+ // twelve months from the bank files), and the cash-flow statement.
+-import { marked, guessFoot, reportFrame, rtable, section, list, settleReport } from "../report-kit.js";
++import { marked, guessFoot, reportFrame, printSheet, rtable, section, list, settleReport } from "../report-kit.js";
++
++// the answer on top (usability review 2026-11-26, p12-04), as the Retirement report does: one line that is the answer, a short
++// version, then printing. Screen only: the printed sheet keeps its opening paragraph, which the answer repeats on screen, so the
++// screen hides that paragraph inside the sheet (the paper keeps it; report-kit's print rules hide this card)
++const ANSWER_CSS = `
++.fs-answer h1 { font-size: 24px; line-height: 1.25; }
++.fs-answer .fs-short { margin: 4px 0 12px; padding-left: 20px; color: var(--text-2); }
++.fs-answer .fs-short li { margin: 4px 0; }
++@media screen { .fs-host .rp-sheet > .rp-lead { display: none; } }
++`;
++
++/**
++ * statementsAnswer(d, { money }) -> { head, lines }: the statements' answer from their own compute (`d`, ready), every figure as
++ * the compute returns it (nothing summed here): `head` the net worth (or, with no accounts, what a year from the plan leaves);
++ * `lines` what you own and owe, a year of money in and out, what goes to saving and what is left, the bank files, a line each,
++ * under 20 words. A head or line that rests on our guesses ends "(partly our guesses)".
++ */
++export function statementsAnswer(d, { money }) {
++  const b = d.balance, i = d.income, c = d.cashflow, a = d.actual;
++  const owns = b.groups.length > 0 || b.short.accounts.length > 0 || b.long.accounts.length > 0;
++  const bal = b.ours ? "partly" : null, inc = i?.ours ? "partly" : null;
++  const head = owns
++    ? marked(b.netWorth >= 0 ? `Your net worth is ${money(b.netWorth)}` : `You owe ${money(-b.netWorth)} more than you own`, bal)
++    : i ? marked(i.net >= 0 ? `A year from the plan leaves ${money(i.net)} over` : `A year from the plan comes up ${money(-i.net)} short`, inc)
++    : "Financial statements";
++  const left = i ? (i.net >= 0 ? `${money(i.net)} is left over` : `the year comes up ${money(-i.net)} short`) : null;
++  const lines = [
++    owns ? `${marked(`You own ${money(b.assets)} and ${b.liabilities >= 0.5 ? `owe ${money(b.liabilities)}` : "owe nothing"}`, bal)}.` : null,
++    i && c ? `${marked(`In a year from the plan, ${money(i.total)} comes in, ${money(c.taxes)} goes to tax and ${money(i.expensesTotal)} is spent`, inc)}.` : null,
++    i ? `${marked(c && c.saving >= 0.5 ? `${money(c.saving)} goes to retirement and goals; ${left}` : `Nothing goes to retirement or goals; ${left}`, inc)}.` : null,
++    a ? `Your bank files, the last ${a.months} full month${a.months === 1 ? "" : "s"}: ${money(a.in)} came in and ${money(a.out)} went out.` : null,
++    !i ? "Add what comes in and what you spend for a year of money in and out." : null,
++  ].filter(Boolean);
++  return { head, lines };
++}
+ 
+ export function render(page, ctx) {
+   const { ui, fmt, plan } = ctx;
+   const cur = plan.meta.currency;
+   const money = (n) => fmt.money(Math.round(n), cur);
+-  const neg = (n) => `(${money(Math.abs(n))})`;
+   const longDate = (iso) => new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+   const monthYear = (ym) => new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+-  const host = ui.h("div", {}, ui.notice("info", "Drawing up the statements..."));
++  const host = ui.h("div", { class: "fs-host" }, ui.notice("info", "Drawing up the statements..."));
+   page.append(host);
+   settleReport(ctx.computeRemote("reports/statements", { today: fmt.today() }), host, ui, "financial statements", (d) => {
+     host.replaceChildren();
+     if (!d || !d.ready) {
++      // nothing to put on the sheet yet: what it is, what to add first, one verb button (review 2026-11-26, p12-08)
+       host.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Financial statements"),
+-        ui.h("p", { class: "lede" }, "Your household's three statements, the way a business keeps them: a balance sheet (what you own and owe), an income statement (a year of income, tax, spending and saving) and a cash-flow statement (where a year's money goes). It needs:"),
+-        ui.h("ul", {}, (d?.missing ?? []).map((m) => ui.h("li", {}, m))), ui.row(ui.h("a", { class: "btn", href: "#/balance/net-worth" }, "Net worth"))));
++        ui.h("p", { class: "lede" }, "What you own and owe, and what a year of money in and out leaves, on one sheet to print. First add what you own on Net worth, or what comes in on Income."),
++        ui.row(ui.h("a", { class: "btn", href: "#/balance/net-worth" }, "Add what you own \u203a"), ui.h("a", { class: "btn secondary", href: "#/cashflow/income" }, "Add what comes in \u203a"))));
+       return;
+     }
+     const { wrap, sheet } = reportFrame(ui, { title: "Financial statements" });
+-    host.append(wrap);
++    wrap.querySelector(".row")?.remove();   // the kit's own print button: this page's is under the answer (as the Retirement report does)
++    const ans = statementsAnswer(d, { money });
++    host.append(ui.h("section", { class: "card accent hero fs-answer" }, ui.h("style", {}, ANSWER_CSS),
++      ui.h("h1", {}, ans.head),
++      ui.h("ul", { class: "fs-short", "aria-label": "The short version" }, ans.lines.map((t) => ui.h("li", {}, t))),
++      ui.row(ui.button("Print or save as PDF", () => printSheet("Financial statements", sheet)), d.income ? null : ui.h("a", { class: "btn secondary", href: "#/cashflow/income" }, "Add what comes in \u203a"))), wrap);
+     const b = d.balance;
+     const line = (label, amount, opts = {}) => ({ label, amount, ...opts });
+-    const stmt = (rows) => rtable(ui, [{ label: "", get: (r) => (r.bold ? ui.h("b", {}, r.label) : r.indent ? ui.h("span", { style: { paddingLeft: "14px", display: "inline-block" } }, r.label) : r.label) }, { label: "", num: true, get: (r) => (r.amount === null ? "" : r.bold ? ui.h("b", {}, r.paren ? neg(r.amount) : money(r.amount)) : r.paren ? neg(r.amount) : money(r.amount)) }], rows);
+-    sheet.append(ui.h("h1", {}, "Financial statements"), ui.h("p", { class: "rp-sub" }, `${plan.meta?.name ? `${plan.meta.name} · ` : ""}prepared ${longDate(d.today)}`));
++    const stmt = (rows) => rtable(ui, [{ label: "", get: (r) => (r.bold ? ui.h("b", {}, r.label) : r.indent ? ui.h("span", { style: { paddingLeft: "14px", display: "inline-block" } }, r.label) : r.label) }, { label: "", num: true, get: (r) => (r.amount === null ? "" : r.bold ? ui.h("b", {}, money(r.amount)) : money(r.amount)) }], rows);
++    sheet.append(ui.h("h1", {}, "Financial statements"), ui.h("p", { class: "rp-sub" }, `${plan.meta?.name ? `${plan.meta.name} · ` : ""}prepared ${longDate(d.today)}`),
++      ui.h("p", { class: "rp-lead" }, [`${ans.head}.`, ...ans.lines].join(" ")));
+ 
+     // the balance sheet
+     const bs = [];
+     for (const g of b.groups) { bs.push(line(g.label, null, { bold: true })); for (const a of g.accounts) bs.push(line(marked(`${a.name}${a.owner !== "Joint" ? ` (${a.owner})` : ""}`, a.ours), a.balance, { indent: true })); }
+     bs.push(line(marked("Total you own", b.ours?.assets), b.assets, { bold: true }));
+-    if (b.short.accounts.length) { bs.push(line("Owed within a year (cards)", null, { bold: true })); for (const a of b.short.accounts) bs.push(line(marked(a.name, a.ours), a.balance, { indent: true, paren: true })); }
+-    if (b.long.accounts.length) { bs.push(line("Owed over years (loans)", null, { bold: true })); for (const a of b.long.accounts) bs.push(line(marked(a.name, a.ours), a.balance, { indent: true, paren: true })); }
+-    bs.push(line(marked("Total you owe", b.ours?.liabilities), b.liabilities, { bold: true, paren: true }), line(marked("Net worth", b.ours?.netWorth), b.netWorth, { bold: true }));
+-    sheet.append(section(ui, `Balance sheet, ${longDate(d.today)}`, stmt(bs),
+-      b.byOwner.length > 1 ? rtable(ui, [{ label: "By owner", get: (o) => o.name }, { label: "Own", num: true, get: (o) => money(o.assets) }, { label: "Owe", num: true, get: (o) => (o.liabilities ? neg(o.liabilities) : "-") }, { label: "Net", num: true, get: (o) => money(o.netWorth) }], b.byOwner) : null));
++    if (b.short.accounts.length) { bs.push(line("Owed within a year (cards)", null, { bold: true })); for (const a of b.short.accounts) bs.push(line(marked(a.name, a.ours), a.balance, { indent: true })); }
++    if (b.long.accounts.length) { bs.push(line("Owed over years (loans)", null, { bold: true })); for (const a of b.long.accounts) bs.push(line(marked(a.name, a.ours), a.balance, { indent: true })); }
++    bs.push(line(marked("Total you owe", b.ours?.liabilities), b.liabilities, { bold: true }), line(marked("Net worth", b.ours?.netWorth), b.netWorth, { bold: true }));
++    sheet.append(section(ui, `What you own and owe (the balance sheet), ${longDate(d.today)}`, stmt(bs),
++      b.byOwner.length > 1 ? rtable(ui, [{ label: "Whose", get: (o) => o.name }, { label: "Owns", num: true, get: (o) => money(o.assets) }, { label: "Owes", num: true, get: (o) => (o.liabilities ? money(o.liabilities) : "-") }, { label: "Net worth", num: true, get: (o) => money(o.netWorth) }], b.byOwner) : null));
+ 
+     // the income statement
+     if (d.income) {
+       const i = d.income, is = [line("Income", null, { bold: true }), ...i.lines.map((l) => line(marked(l.label, l.ours), l.yearly, { indent: true })), line(marked("Total income", i.ours?.total), i.total, { bold: true }),
+-        i.businessCosts > 0.5 ? line("Business costs", i.businessCosts, { paren: true }) : null,
+-        i.careLost > 0.5 ? line("Child care account money it would lose", i.careLost, { paren: true }) : null,
+-        i.rentCosts > 0.5 ? line("Rental running costs (Rental analysis)", i.rentCosts, { paren: true }) : null,
+-        i.rentLoan > 0.5 ? line("Rental loan payment (Rental analysis)", i.rentLoan, { paren: true }) : null,
+-        line("Taxes", null, { bold: true }), line("Federal income tax", i.federalTax, { indent: true, paren: true }), line("Social Security and Medicare", i.payrollTax, { indent: true, paren: true }),
+-        i.stateTax > 0.5 ? line("State income tax", i.stateTax, { indent: true, paren: true }) : null,
+-        line("Spending", null, { bold: true }), ...i.expenses.map((e) => line(marked(e.label, e.ours), e.yearly, { indent: true, paren: true })), line(marked("Total spending", i.ours?.expensesTotal), i.expensesTotal, { bold: true, paren: true }),
+-        line("Saved for retirement", i.retirementSaving, { paren: true }), line("Saved for goals", i.goalSaving, { paren: true }),
+-        i.debtExtra > 0.5 ? line("Extra on debts (Pay off debts)", i.debtExtra, { paren: true }) : null,
+-        i.held > 0.5 ? line("Uneven pay not counted on, after its tax (Side income)", i.held, { paren: true }) : null,
+-        line(i.net >= 0 ? "Left over" : "Short", i.net, { bold: true })].filter(Boolean);
+-      sheet.append(section(ui, "Income statement, a year (from the plan)", stmt(is), ui.h("p", { class: "rp-sub" }, "From the Income, Expenses, Contributions and Goals pages, at today's amounts: the same month as the Dashboard's leftover figure, a year of it. Local income tax is not included.")));
++        i.businessCosts > 0.5 ? line("Business costs", i.businessCosts) : null,
++        i.careLost > 0.5 ? line("Child care account money it would lose", i.careLost) : null,
++        i.rentCosts > 0.5 ? line("Rental running costs (Rental analysis)", i.rentCosts) : null,
++        i.rentLoan > 0.5 ? line("Rental loan payment (Rental analysis)", i.rentLoan) : null,
++        line("Taxes", null, { bold: true }), line("Federal income tax", i.federalTax, { indent: true }), line("Social Security and Medicare", i.payrollTax, { indent: true }),
++        i.stateTax > 0.5 ? line("State income tax", i.stateTax, { indent: true }) : null,
++        line("Spending", null, { bold: true }), ...i.expenses.map((e) => line(marked(e.label, e.ours), e.yearly, { indent: true })), line(marked("Total spending", i.ours?.expensesTotal), i.expensesTotal, { bold: true }),
++        line("Saved for retirement", i.retirementSaving), line("Saved for goals", i.goalSaving),
++        i.debtExtra > 0.5 ? line("Extra on debts (Pay off debts)", i.debtExtra) : null,
++        i.held > 0.5 ? line("Uneven pay not counted on, after its tax (Side income)", i.held) : null,
++        line(i.net >= 0 ? "Left over" : "Short", Math.abs(i.net), { bold: true })].filter(Boolean);
++      sheet.append(section(ui, "A year of money in and out, from the plan (the income statement)", stmt(is), ui.h("p", { class: "rp-sub" }, "From the Income, Expenses, Contributions and Goals pages, at today's amounts: the same month as the Dashboard's leftover figure, a year of it. Local income tax is not included.")));
+     }
+     if (d.actual) sheet.append(section(ui, `The bank files: ${monthYear(d.actual.from)} to ${monthYear(d.actual.to)}`,
+-      stmt([line("Money in", d.actual.in), line("Money out", d.actual.out, { paren: true }), line(d.actual.net >= 0 ? "Kept" : "Short", d.actual.net, { bold: true })]),
++      stmt([line("Money in", d.actual.in), line("Money out", d.actual.out), line(d.actual.net >= 0 ? "Kept" : "Short", Math.abs(d.actual.net), { bold: true })]),
+       ui.h("p", { class: "rp-sub" }, `${d.actual.months} complete month${d.actual.months === 1 ? "" : "s"} of transactions${d.actual.rate !== null ? `: ${fmt.pct(d.actual.rate, 0)} of what came in was kept` : ""}. Transfers between your own accounts are left out.`)));
+ 
+     // the cash-flow statement
+     if (d.cashflow) {
+       const c = d.cashflow;
+-      sheet.append(section(ui, "Cash-flow statement, a year",
+-        stmt([line("Everyday money", null, { bold: true }), line("Income", c.income, { indent: true }), line("Taxes", c.taxes, { indent: true, paren: true }), line("Spending, loan payments as typed", c.living, { indent: true, paren: true }),
+-          c.businessCosts > 0.5 ? line("Business costs", c.businessCosts, { indent: true, paren: true }) : null,
+-          c.held > 0.5 ? line("Uneven pay not counted on, after its tax", c.held, { indent: true, paren: true }) : null,
+-          c.careLost > 0.5 ? line("Child care account money it would lose", c.careLost, { indent: true, paren: true }) : null,
+-          c.rentCosts > 0.5 ? line("Rental running costs (Rental analysis)", c.rentCosts, { indent: true, paren: true }) : null,
+-          c.rentLoan > 0.5 ? line("Rental loan payment (Rental analysis)", c.rentLoan, { indent: true, paren: true }) : null,
++      sheet.append(section(ui, "Where a year's money goes (the cash-flow statement)",
++        stmt([line("Everyday money", null, { bold: true }), line("Income", c.income, { indent: true }), line("Taxes", c.taxes, { indent: true }), line("Spending, loan payments as typed", c.living, { indent: true }),
++          c.businessCosts > 0.5 ? line("Business costs", c.businessCosts, { indent: true }) : null,
++          c.held > 0.5 ? line("Uneven pay not counted on, after its tax", c.held, { indent: true }) : null,
++          c.careLost > 0.5 ? line("Child care account money it would lose", c.careLost, { indent: true }) : null,
++          c.rentCosts > 0.5 ? line("Rental running costs (Rental analysis)", c.rentCosts, { indent: true }) : null,
++          c.rentLoan > 0.5 ? line("Rental loan payment (Rental analysis)", c.rentLoan, { indent: true }) : null,
+           line("Everyday cash (pay in, bills out)", c.fromLiving, { bold: true }),
+-          line("Put to work", null, { bold: true }), line("Retirement accounts", c.retirement, { indent: true, paren: true }), line("Goals", c.goals, { indent: true, paren: true }),
+-          c.debtExtra > 0.5 ? line("Extra on debts", c.debtExtra, { indent: true, paren: true }) : null,
+-          line(c.net >= 0 ? "Left in cash" : "Taken from cash", c.net, { bold: true })].filter(Boolean)),
++          line("Put to work", null, { bold: true }), line("Retirement accounts", c.retirement, { indent: true }), line("Goals", c.goals, { indent: true }),
++          c.debtExtra > 0.5 ? line("Extra on debts", c.debtExtra, { indent: true }) : null,
++          line(c.net >= 0 ? "Left in cash" : "Taken from cash", Math.abs(c.net), { bold: true })].filter(Boolean)),
+         c.debt.payments > 0 ? ui.h("p", {}, `Of the ${money(c.debt.payments)} a year of loan and card payments on the Debts page, about ${money(c.debt.interest)} is interest and ${money(c.debt.principal)} pays down what you owe.`) : null,
+         list(ui, [c.netWorthGrowth >= 0 ? `Net worth grows by about ${money(c.netWorthGrowth)} a year from saving and paying down debt, before investment returns and changes in what the house is worth.` : `Net worth shrinks by about ${money(-c.netWorthGrowth)} a year: more goes out than comes in, so savings are used up, before investment returns and changes in what the house is worth.`])));
+     }
+     if (d.balance.ours || d.income?.ours || d.balance.groups.some((g) => g.accounts.some((a) => a.ours)) || [...d.balance.short.accounts, ...d.balance.long.accounts].some((a) => a.ours) || (d.income?.lines ?? []).some((l) => l.ours) || (d.income?.expenses ?? []).some((e) => e.ours)) sheet.append(guessFoot(ui));
+-    sheet.append(ui.h("p", { class: "rp-foot" }, `Prepared with Financial Planner on ${longDate(d.today)} from the balances and amounts in the plan. Amounts in parentheses are money owed or going out.`));
++    sheet.append(ui.h("p", { class: "rp-foot" }, `Prepared with Financial Planner on ${longDate(d.today)} from the balances and amounts in the plan. Money owed and money going out are taken off the totals above them.`));
+   });
+ }
+diff --git a/probe3.tmp.mjs b/probe3.tmp.mjs
+new file mode 100644
+index 0000000..2600f7a
+--- /dev/null
++++ b/probe3.tmp.mjs
+@@ -0,0 +1,16 @@
++import { migrate, emptyPlan } from "./core/schema/migrate.js";
++import { familyPlan } from "./qa/fixtures/family-plan.mjs";
++import { renterDebtPlan } from "./qa/fixtures/renter-debt-plan.mjs";
++import { retiredCouplePlan } from "./qa/fixtures/retired-couple-plan.mjs";
++import { cardGapPlan } from "./qa/fixtures/card-gap-plan.mjs";
++const L = await import("./qa/first-view-lib.mjs");
++const app = await L.loadApp();
++app.plans.cg = migrate(cardGapPlan("2026-11-02"));
++const textOf = (el) => (el.data !== undefined && !el.tagName ? el.data : el.tagName === "STYLE" ? "" : (el.childNodes ?? []).map(textOf).join(" ")).replace(/\s+/g, " ").trim();
++for (const key of ["reports/statements", "reports/annual-review"]) for (const who of ["family", "renterDebt", "retiredCouple", "empty", "cg"]) {
++  const d = await L.draw(key, who);
++  if (d.error) { console.log(key, who, "ERR", d.error); continue; }
++  const all = d.root.all();
++  console.log("\n==", key, who, "filled:", all.filter((n) => L.isFilled(n)).map(textOf));
++  console.log(textOf(d.root).slice(0, 1400));
++}
+diff --git a/tests/up-p1-reports-statements-review.test.mjs b/tests/up-p1-reports-statements-review.test.mjs
+new file mode 100644
+index 0000000..ff278b2
+--- /dev/null
++++ b/tests/up-p1-reports-statements-review.test.mjs
+@@ -0,0 +1,244 @@
++// tests/up-p1-reports-statements-review.test.mjs -- usability review 2026-11-26 (p12-04, p12-08, p12-17, p12-18): Financial
++// statements and Annual review pack open with the answer (one line, a short version, then printing, the one filled button), as
++// Plan summary, Retirement report and Tax report do (tests/uj-j2-reports-answer.test.mjs, the model). The sheet keeps its
++// opening paragraph, foot and every section with something in it; the statements say debts in words, not brackets; the year
++// chips only redraw; empty review sections fold into one "Not in this review yet" line; the statements' gate has one verb button.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { migrate, emptyPlan } from "../core/schema/migrate.js";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { renterDebtPlan } from "../qa/fixtures/renter-debt-plan.mjs";
++import { retiredCouplePlan } from "../qa/fixtures/retired-couple-plan.mjs";
++import { cardGapPlan } from "../qa/fixtures/card-gap-plan.mjs";
++import { rivera, WALK_TODAY } from "../qa/fixtures/guess-walk.mjs";
++import { compute as stCompute } from "../modules/reports/statements/compute.js";
++import { compute as arCompute } from "../modules/reports/annual-review/compute.js";
++import { statementsAnswer } from "../modules/reports/statements/view.js";
++import { reviewAnswer, GATE } from "../modules/reports/annual-review/view.js";
++
++const T = "2026-11-13";   // qa/first-view-lib's held TODAY
++const PLANS = { family: () => migrate(familyPlan(T)), renterDebt: () => migrate(renterDebtPlan()), retiredCouple: () => migrate(retiredCouplePlan(T)) };
++const textOf = (el) => (el.data !== undefined && !el.tagName ? el.data : el.tagName === "STYLE" ? "" : (el.childNodes ?? []).map(textOf).join(" ")).replace(/\s+/g, " ").trim();
++const cls = (e) => String(e.getAttribute?.("class") ?? "").split(/\s+/);
++let L = null;
++async function drawn(key, plan) {
++  L = L ?? await import("../qa/first-view-lib.mjs");
++  const app = await L.loadApp();
++  app.plans.p1 = migrate(structuredClone(plan));
++  const before = JSON.stringify(app.plans.p1);
++  const d = await L.draw(key, "p1");
++  assert.ok(!d.error, `${key}: ${d.error}`);
++  const all = d.root.all();
++  return { d, before, root: d.root, all, text: textOf(d.root), filled: all.filter((n) => L.isFilled(n)).map((n) => textOf(n)) };
++}
++const words = (t) => t.split(/\s+/).filter(Boolean).length;
++const money = (n) => `${n < 0 ? "-" : ""}$${Math.abs(Math.round(n)).toLocaleString("en-US")}`;
++const pct = (x) => `${Math.round(x * 100)}%`;
++const longDate = (iso) => new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
++
++// ---------------------------------------------------------------- Financial statements: the words
++test("statementsAnswer: the net worth, what you own and owe, a year of money in and out, from the compute's own figures", () => {
++  const f = stCompute(PLANS.family(), { today: T });
++  const a = statementsAnswer(f, { money });
++  assert.equal(a.head, `Your net worth is ${money(f.balance.netWorth)}`);
++  assert.equal(a.head, "Your net worth is $287,100");
++  assert.deepEqual(a.lines, [
++    "You own $572,700 and owe $285,600.",
++    `In a year from the plan, ${money(f.income.total)} comes in, ${money(f.cashflow.taxes)} goes to tax and ${money(f.income.expensesTotal)} is spent.`,
++    `${money(f.cashflow.saving)} goes to retirement and goals; ${money(f.income.net)} is left over.`]);
++  assert.equal(a.lines[1], "In a year from the plan, $171,000 comes in, $27,253 goes to tax and $69,916 is spent.");
++  assert.equal(a.lines[2], "$27,220 goes to retirement and goals; $46,611 is left over.");
++  // owes more than it owns: said in words, the amount positive
++  const r = statementsAnswer(stCompute(PLANS.renterDebt(), { today: T }), { money });
++  assert.equal(r.head, "You owe $10,800 more than you own");
++  assert.deepEqual(r.lines, ["You own $13,000 and owe $23,800.", "In a year from the plan, $39,000 comes in, $5,840 goes to tax and $32,520 is spent.", "Nothing goes to retirement or goals; $40 is left over."]);
++  const rc = statementsAnswer(stCompute(PLANS.retiredCouple(), { today: T }), { money });
++  assert.equal(rc.head, "Your net worth is $1,063,000");
++  assert.equal(rc.lines[0], "You own $1,063,000 and owe nothing.");
++  assert.equal(rc.lines[2], "Nothing goes to retirement or goals; $36,041 is left over.");
++  for (const x of [a, r, rc]) for (const l of x.lines) assert.ok(words(l) < 20, l);
++});
++
++test("statementsAnswer: accounts with no year of money; a year with no accounts; a short year; the bank files; the marks", () => {
++  const noInc = PLANS.family(); noInc.income = []; noInc.expenses = [];
++  const d1 = stCompute(noInc, { today: T });
++  assert.equal(d1.income, null);
++  const a1 = statementsAnswer(d1, { money });
++  assert.equal(a1.head, "Your net worth is $287,100");
++  assert.deepEqual(a1.lines, ["You own $572,700 and owe $285,600.", "Add what comes in and what you spend for a year of money in and out."]);
++  const noAcc = PLANS.family(); noAcc.accounts = []; noAcc.debts = [];
++  const d2 = stCompute(noAcc, { today: T });
++  assert.equal(d2.balance.groups.length + d2.balance.short.accounts.length + d2.balance.long.accounts.length, 0);
++  const a2 = statementsAnswer(d2, { money });
++  assert.equal(a2.head, `A year from the plan leaves ${money(d2.income.net)} over`);
++  assert.ok(!a2.lines.some((l) => /You own/.test(l)));
++  // a short year (the compute's own figures, its net below zero)
++  const short = { ...d2, income: { ...d2.income, net: -480 }, cashflow: { ...d2.cashflow, saving: 0, net: -480 } };
++  assert.equal(statementsAnswer(short, { money }).head, "A year from the plan comes up $480 short");
++  assert.equal(statementsAnswer(short, { money }).lines.at(-1), "Nothing goes to retirement or goals; the year comes up $480 short.");
++  // the bank files
++  const cg = stCompute(cardGapPlan("2026-11-02"), { today: "2026-11-02" });
++  const a3 = statementsAnswer(cg, { money });
++  assert.equal(a3.lines.at(-1), `Your bank files, the last ${cg.actual.months} full months: ${money(cg.actual.in)} came in and ${money(cg.actual.out)} went out.`);
++  assert.equal(a3.lines.at(-1), "Your bank files, the last 4 full months: $39,692 came in and $26,085 went out.");
++  // our guesses: the head and what you own when the balance rests on them; the year's lines when the income statement does
++  const rv = stCompute(rivera(), { today: WALK_TODAY });
++  assert.ok(rv.balance.ours && rv.income?.ours, "the walk household leaves both to us");
++  const a4 = statementsAnswer(rv, { money });
++  assert.match(a4.head, / \(partly our guesses\)$/);
++  assert.match(a4.lines[0], /^You own .* \(partly our guesses\)\.$/);
++  assert.match(a4.lines[1], /is spent \(partly our guesses\)\.$/);
++  assert.match(a4.lines[2], / \(partly our guesses\)\.$/);
++  assert.doesNotMatch(statementsAnswer(stCompute(PLANS.family(), { today: T }), { money }).head, /guess/);
++});
++
++// ---------------------------------------------------------------- Annual review pack: the words
++test("reviewAnswer: the year's net worth, else what was kept, else the net worth, else nothing yet; the lines the sheet's own", () => {
++  const f = arCompute(PLANS.family(), { today: T });
++  const a = reviewAnswer(f, { money, pct, longDate });
++  assert.equal(a.head, `Your net worth is up ${money(f.netWorth.change)} since ${longDate(f.netWorth.first.date)}, to ${money(f.netWorth.last.netWorth)}`);
++  assert.equal(a.head, "Your net worth is up $30,100 since January 1, 2026, to $287,100");
++  assert.deepEqual(a.lines, ["0 of 11 months checked in on yet.", "4 goals still open, none reached yet.", "The plan's health today: 76 out of 100 (good)."]);
++  const r = reviewAnswer(arCompute(PLANS.renterDebt(), { today: T }), { money, pct, longDate });
++  assert.equal(r.head, "You owe $10,800 more than you own today");
++  assert.deepEqual(r.lines, ["0 of 11 months checked in on yet.", "1 goal still open, none reached yet.", "The plan's health score: not yet (two of its parts cannot be worked out yet).", "Save your totals each month on Net worth and next year's review shows the change."]);
++  const rc = reviewAnswer(arCompute(PLANS.retiredCouple(), { today: T }), { money, pct, longDate });
++  assert.equal(rc.head, "Your net worth today is $1,063,000");
++  assert.ok(!rc.lines.some((l) => /goal/.test(l)), "no goals in the plan: no goal line");
++  // the 2025 chip: nothing from that year
++  const y = arCompute(PLANS.family(), { today: T, year: 2025 });
++  assert.equal(y.netWorth, null); assert.equal(y.money, null);
++  const ya = reviewAnswer(y, { money, pct, longDate });
++  assert.equal(ya.head, "Nothing from 2025 is in the plan yet");
++  assert.ok(ya.lines.includes("0 of 12 months checked in on yet.") && ya.lines.length <= 4);
++  // the bank files: the net worth heads, the money is a line
++  const cg = arCompute(cardGapPlan("2026-11-02"), { today: "2026-11-02", year: 2026 });
++  const ca = reviewAnswer(cg, { money, pct, longDate });
++  assert.equal(ca.lines[0], "$44,234 came in and $26,132 went out; 41% of it was kept.");
++  assert.ok(ca.lines.length <= 4);
++  // no net-worth change: what was kept heads; nothing came in, or more went out: in and out said plainly
++  const noNw = { ...cg, netWorth: null };
++  assert.equal(reviewAnswer(noNw, { money, pct, longDate }).head, "In 2026 so far you kept 41% of the $44,234 that came in");
++  assert.equal(reviewAnswer({ ...noNw, money: { ...cg.money, rate: null } }, { money, pct, longDate }).head, "In 2026 so far $44,234 came in and $26,132 went out");
++  assert.equal(reviewAnswer({ ...noNw, money: { ...cg.money, rate: -0.2 } }, { money, pct, longDate }).head, "In 2026 so far $44,234 came in and $26,132 went out");
++  assert.equal(reviewAnswer({ ...noNw, partial: false, year: 2025 }, { money, pct, longDate }).head, "In 2025 you kept 41% of the $44,234 that came in");
++  for (const x of [a, r, rc, ya, ca]) for (const l of x.lines) assert.ok(words(l) < 20, l);
++});
++
++test("reviewAnswer: a finished year ends at its last saved total; the head carries the mark when net worth rests on our guesses", () => {
++  const p = familyPlan("2026-11-02");
++  p.netWorthHistory = [{ date: "2025-01-01", assets: 1, liabilities: 0, netWorth: 200000 }, { date: "2025-09-30", assets: 1, liabilities: 0, netWorth: 230000 }];
++  const d = arCompute(p, { today: "2026-11-02", year: 2025 });
++  assert.equal(d.netWorth.lastSaved, "2025-09-30");
++  assert.equal(reviewAnswer(d, { money, pct, longDate }).head, "In 2025 your net worth went up $30,000, to $230,000");
++  const down = { ...d, netWorth: { ...d.netWorth, change: -5000 } };
++  assert.equal(reviewAnswer(down, { money, pct, longDate }).head, "In 2025 your net worth went down $5,000, to $230,000");
++  const one = { ...d, netWorth: { ...d.netWorth, first: null, change: null } };
++  assert.equal(reviewAnswer(one, { money, pct, longDate }).head, "Your net worth on September 30, 2025 was $230,000");
++  const rv = arCompute(rivera(), { today: WALK_TODAY });
++  assert.ok(rv.ours);
++  assert.match(reviewAnswer(rv, { money, pct, longDate }).head, / \(partly our guesses\)$/);
++});
++
++// ---------------------------------------------------------------- the pages as drawn
++const PAGES = [["reports/statements", "fs"], ["reports/annual-review", "ar"]];
++test("each page opens with the answer card: before the sheet, not in it, a headline, a short version under 20 words a line, Print the one filled button", async () => {
++  for (const [who, mk] of Object.entries(PLANS)) for (const [key, pre] of PAGES) {
++    const r = await drawn(key, mk());
++    const card = r.all.find((e) => e.tagName === "SECTION" && cls(e).includes(`${pre}-answer`));
++    assert.ok(card, `${key} ${who}: the answer card`);
++    const sheet = r.all.find((e) => e.tagName === "ARTICLE" && cls(e).includes("rp-sheet"));
++    assert.ok(sheet && r.all.indexOf(card) < r.all.indexOf(sheet), `${key} ${who}: the answer comes first`);
++    assert.ok(!sheet.all().includes(card));
++    const head = card.all().find((e) => e.tagName === "H1");
++    assert.ok(head && textOf(head).length > 10 && textOf(head).length < 110, `${key} ${who}: ${head && textOf(head)}`);
++    const ul = card.all().find((e) => e.tagName === "UL" && cls(e).includes(`${pre}-short`));
++    assert.equal(ul.getAttribute("aria-label"), "The short version");
++    const lines = card.all().filter((e) => e.tagName === "LI").map(textOf);
++    assert.ok(lines.length >= 1 && lines.length <= 4, `${key} ${who}: ${lines.join(" | ")}`);
++    for (const l of lines) assert.ok(words(l) < 20, `${key} ${who}: "${l}"`);
++    assert.deepEqual(card.all().filter((e) => e.tagName === "BUTTON").map(textOf), ["Print or save as PDF"], `${key} ${who}`);
++    assert.deepEqual(r.filled, ["Print or save as PDF"], `${key} ${who}`);
++    assert.equal(r.all.filter((e) => e.tagName === "BUTTON" && textOf(e) === "Print or save as PDF").length, 1, "the kit's own print row is gone");
++    assert.ok(sheet.all().some((e) => cls(e).includes("rp-lead")), `${key} ${who}: the sheet's opening`);
++    assert.ok(sheet.all().some((e) => cls(e).includes("rp-foot")), `${key} ${who}: the foot line`);
++    // the card's style is the page's own: every selector under its prefix
++    const css = textOf({ childNodes: card.all().filter((e) => e.tagName === "STYLE").flatMap((s) => s.childNodes ?? []) });
++    assert.match(css, new RegExp(`\\.${pre}-host \\.rp-sheet > \\.rp-lead \\{ display: none; \\}`));
++    assert.equal(JSON.stringify(r.d.ctx.plan), r.before, "drawing writes nothing");
++  }
++});
++
++test("Financial statements: every section with its plain name, no amount in brackets, a short total in words, the owners' table in words", async () => {
++  for (const [who, mk] of Object.entries(PLANS)) {
++    const r = await drawn("reports/statements", mk());
++    assert.doesNotMatch(r.text, /\(\$/, who);
++    assert.match(r.text, /What you own and owe \(the balance sheet\), November 13, 2026/);
++    assert.match(r.text, /A year of money in and out, from the plan \(the income statement\)/);
++    assert.match(r.text, /Where a year's money goes \(the cash-flow statement\)/);
++    assert.match(r.text, /Money owed and money going out are taken off the totals above them\./);
++    assert.doesNotMatch(r.text, /parentheses|By owner|Balance sheet,|Cash-flow statement, a year/);
++  }
++  const fam = await drawn("reports/statements", PLANS.family());
++  assert.match(fam.text, /Whose Owns Owes Net worth Ana/);
++  const rd = await drawn("reports/statements", PLANS.renterDebt());
++  assert.match(rd.text, /Net worth -\$10,800/, "a net worth below zero keeps its sign in the table");
++  // the bank files' section stays; a year with no income: the outlined way to add it beside Print
++  const cg = await drawn("reports/statements", cardGapPlan("2026-11-02"));
++  assert.match(cg.text, /The bank files: July 2026 to October 2026/);
++  assert.doesNotMatch(cg.text, /\(\$/);
++  const noInc = PLANS.family(); noInc.income = []; noInc.expenses = [];
++  const ni = await drawn("reports/statements", noInc);
++  assert.deepEqual(ni.filled, ["Print or save as PDF"]);
++  const add = ni.all.find((e) => e.tagName === "A" && textOf(e) === "Add what comes in ›");
++  assert.equal(add.getAttribute("href"), "#/cashflow/income"); assert.ok(cls(add).includes("secondary"));
++});
++
++test("Financial statements gate: what it is, what to add first, one filled verb button and an outlined one, no list", async () => {
++  const r = await drawn("reports/statements", emptyPlan());
++  assert.equal(r.text, "Financial statements What you own and owe, and what a year of money in and out leaves, on one sheet to print. First add what you own on Net worth, or what comes in on Income. Add what you own › Add what comes in ›");
++  assert.deepEqual(r.filled, ["Add what you own ›"]);
++  assert.equal(r.all.find((e) => e.tagName === "A" && textOf(e) === "Add what you own ›").getAttribute("href"), "#/balance/net-worth");
++  assert.equal(r.all.find((e) => e.tagName === "A" && textOf(e) === "Add what comes in ›").getAttribute("href"), "#/cashflow/income");
++  assert.ok(!r.all.some((e) => e.tagName === "UL" || e.tagName === "OL"));
++  assert.ok(words(r.text) < 100);
++});
++
++test("Annual review pack: empty sections are left out and named once; the caveats stay on screen; the gate as it was", async () => {
++  const rc = await drawn("reports/annual-review", PLANS.retiredCouple());
++  assert.doesNotMatch(rc.text, /No months were marked reviewed|No goal is marked reached|No dated moments|Monthly review page/);
++  assert.ok(!rc.all.some((e) => e.tagName === "H2" && /^(The months reviewed|Goals)$/.test(textOf(e))));
++  assert.equal(rc.text.split("Not in this review yet:").length - 1, 1);
++  assert.match(rc.text, /Not in this review yet: months you checked in on \(the Monthly check-in page walks through one in ten minutes\) and goals\./);
++  const fam = await drawn("reports/annual-review", PLANS.family());
++  assert.match(fam.text, /Goals Still open: .*\. None reached yet\./);
++  assert.ok(fam.all.some((e) => e.tagName === "H2" && textOf(e) === "What 2027 holds"));
++  // a plan with nothing ahead: all three named in one line
++  const bare = PLANS.retiredCouple(); bare.reviews = []; bare.goals = [];
++  const d = arCompute(bare, { today: T });
++  if (!d.ahead.moments.length && !d.ahead.steps.length) assert.match((await drawn("reports/annual-review", bare)).text, /next year's moments/);
++  // the bank files' caveats: hidden in the sheet's paragraph on screen, so the card repeats them under its list
++  const cg = await drawn("reports/annual-review", cardGapPlan("2026-11-02"));
++  const card = cg.all.find((e) => cls(e).includes("ar-answer"));
++  const note = card.all().find((e) => e.tagName === "P" && cls(e).includes("muted"));
++  assert.match(textOf(note), /went to the Visa card; its files for those months aren't in/);
++  assert.match(textOf(note), /Chase checking has no lines from 7\/31 to 8\/2/);
++  // the gate: unchanged
++  const e = await drawn("reports/annual-review", emptyPlan());
++  assert.ok(e.text.startsWith(`Annual review pack ${GATE} Add what you own ›`));
++  assert.deepEqual(e.filled, ["Add what you own ›"]);
++});
++
++test("Annual review pack: a year chip only redraws the page (ctx.redraw once), never writes the plan", async () => {
++  const r = await drawn("reports/annual-review", PLANS.family());
++  const chip = r.all.find((e) => e.tagName === "BUTTON" && textOf(e) === "2025");
++  assert.ok(chip && cls(chip).includes("chip"));
++  const card = r.all.find((e) => cls(e).includes("ar-answer"));
++  assert.ok(r.all.indexOf(chip) < r.all.indexOf(card) && !card.all().includes(chip), "the chips sit above the card, not in it");
++  chip.click();
++  assert.equal(r.d.calls.redraw, 1);
++  assert.equal(r.d.calls.update, 0);
++  assert.equal(JSON.stringify(r.d.ctx.plan), r.before);
++  // put the page's year back for the next drawing in this process
++  r.all.find((e) => e.tagName === "BUTTON" && textOf(e) === "2026 so far").click();
++});

@@ -1,0 +1,395 @@
+From 309fb87 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 01:51:41 +0000
+Subject: [PATCH] Contribution limits: no room said without pay, plain account
+ words, a way on
+
+The gate asks for pay (payKnown), not any income, so a retired household with a
+pension and Social Security reads "Add your pay to see your room" and why. The
+hero, the extra-with-age, HSA, FSA, gift and Roth words are plain; the page ends
+with a "More on this" card. compute.js untouched; first view 276 words, 23 figures.
+
+Findings: p6-limits-blank, p6-jargon, p6-hero-walls.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                               |   1 +
+ modules/investments/limits/README.md       |  20 +++
+ modules/investments/limits/module.test.mjs |  13 ++
+ modules/investments/limits/view.js         |  43 +++--
+ tests/up-p2-limits-page.test.mjs           | 181 +++++++++++++++++++++
+ 5 files changed, 242 insertions(+), 16 deletions(-)
+ create mode 100644 tests/up-p2-limits-page.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index fc2387a..a69262c 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Contribution limits gives no room without pay: the invented retired couple and the widow (a pension and Social Security, no pay) read "Add your pay to see your room" and "A 401(k) or IRA takes only pay from work or business profit, not a pension, Social Security or withdrawals. An HSA needs a high-deductible health plan, not pay." with one "Add your pay ›"; the family reads "$15,820 a year goes into your 401(k)s, IRAs and HSAs (retirement and health accounts with a tax break), out of $56,500 allowed for the accounts you have.", rows say "(includes $8,000 extra allowed from age 50)" instead of "catch-up", the HSA, FSA, gift and Roth words are spelled out, and the page ends with "More on this": What goes in from pay?, Who gets a health savings account?, Convert to a Roth?
+ - [design:claude-b] Pensions says whether a pension is counted once or twice: the retired couple reads "Already counted from the Income page: Sam's pension ($1,500 a month). To see its choices, tap Fill in Sam's pension, then Add pension: it is still counted once." with an outlined "Fill in Sam's pension" that fills the form; after Add pension the line under the new pension's title reads "Sam's pension added: $1,500 a month from 69. It stands in for Sam's pension on the Income page, so the plan counts this pension once." with an Undo, and a different one for Sam reads "County plan added: ... The plan now counts two pensions for Sam ...: $39,600 a year together. If they are one pension, tap Edit and give this one the same name, Sam's pension.", with an amber line by the total while both are counted.
+ - [design:claude-b] Chance the money lasts, If history repeated and How much to take out open on their title and answer: for the invented retired couple "100 of 100 ... Strong: the money lasted in every pretend future. That is a good sign, not a promise." then one calm row "Sam's Social Security is not counted yet. The money lasts even without it. Add it › Sam won't get it" (amber "... so this page looks worse than it is." only where the answer could get better; "Sam won't get it" saves with Undo), in place of the card above the title with its filled "Add Social Security"; the shut parts read "careful: 9 in 10" and "a file you can save"; How much to take out says "You plan $2,780 a month. The money could bear up to about $6,500 a month even in a bad run of years (only 1 in 10 is worse): the most, not a target.", and on a phone each way reads name with "yours", then the amount, then its words.
+ - [design:claude-b] What matters most names its big figure and keeps the colours honest: for the invented Pat and Lee "If markets do as well as average, the most it can pay and still last is about $6,220 a month. That is a limit, not a target; you plan $2,550." (below the plan it is an amber warning that says when the money runs out; a tie names both numbers), the bars are grey and blue with "less · at 62: $5,210" and "more · at 70: $6,530" at the ends, and a plan without the basics shows the checklist "This page needs 3 things first" with one button, "Add the people in your home ›".
+diff --git a/modules/investments/limits/README.md b/modules/investments/limits/README.md
+index 24e6438..34416d2 100644
+--- a/modules/investments/limits/README.md
++++ b/modules/investments/limits/README.md
+@@ -30,6 +30,15 @@
+ - used = pre-tax + Roth 401(k); room = max(0, limit - used); over = max(0, used - limit). The employer match is not counted.
+ 
+ **IRA.** Traditional and Roth IRA money (limitKind `ira`) share one limit + catch-up from 50 (219(b)(5); 408A(c)(2)). The pay is assumed to cover it (as the answer key assumes).
++The page asks for pay before it says any room (j38, usability review 2026-11-26, p6-limits-blank): an IRA takes money only
++up to the year's pay from work or business profit (IRC 219(b)(1)(B), 219(f)(1); 408A(c)(2) for a Roth); a pension, Social
++Security, rent and withdrawals do not count. So with adults on file, no pay on the Income page (`payKnown` false: salary,
++bonus or business income, the Federal estimate's k401 compensation) and nothing typed on Retirement contributions, the
++page shows only the gate "Add your pay to see your room" with one filled "Add your pay ›" (#/cashflow/income) and the
++shut "This year's limits". An HSA needs no pay, only a high-deductible health plan (IRC 223(c)(1)); the gate says so and
++the HSA limits are in that row. Known limit: a person whose wages are typed only on the Federal estimate (no salary on the
++Income page) also sees "Add your pay"; the button sends them to the Income page, which is where pay belongs. Money already
++typed on Retirement contributions is an answer of its own: no gate.
+ 
+ **The traditional IRA deduction (IRC 219(g), round 8).** `iraDeduction({ traditional, full, magi, covered, spouseCovered,
+ filingStatus, livedApart, year })` -> `{ deductible, limit, rule, range, reduced }`: someone covered by a plan at work (an
+@@ -240,3 +249,14 @@ empty plan and the 1,400 households (digests), and with the answers saved every
+ 
+ Fix round (c3 P18): with no limit shown above it the row is "This year's limits"; with an adult and no pay the heading says
+ what its button does, "Add your pay to see your room".
++
++Round j38 (p6-limits-blank, p6-jargon, p6-hero-walls): the gate asks for pay (`payKnown`), not any income, so a retired
++household with a pension and Social Security reads "Add your pay to see your room" and "A 401(k) or IRA takes only pay from
++work or business profit, not a pension, Social Security or withdrawals. An HSA needs a high-deductible health plan, not
++pay." The hero's second sentence says the accounts in plain words ("... goes into your 401(k)s, IRAs and HSAs (retirement
++and health accounts with a tax break), out of $X allowed for the accounts you have."; when full, "Anything more goes to an
++ordinary investment account, taxed as it earns."); the "next dollar" line moved to the last line of "This year's limits".
++The rows say "(includes $X extra allowed from age 50)" (55 for an HSA; "at 60 to 63" for a 401(k) then; "the most the pay
++allows" when capped) and nothing under the age. The HSA, FSA, 529 gift and Roth words are spelled out; the Deadlines'
++button row gave way to a "More on this" card last (Retirement contributions, HSA and FSA, and Roth conversions when the Roth
++card is drawn). First view 276 words, 23 figures for the family (no rise).
+diff --git a/modules/investments/limits/module.test.mjs b/modules/investments/limits/module.test.mjs
+index 84bc3da..cdaee12 100644
+--- a/modules/investments/limits/module.test.mjs
++++ b/modules/investments/limits/module.test.mjs
+@@ -681,3 +681,16 @@ test("invariance: the two answers change no page's figures: with both saved for
+   const added = [...walk(path.join(ROOT, "modules")), ...walk(path.join(ROOT, "core"))].filter((f) => /\bannualAdditions\b/.test(fs.readFileSync(f, "utf8"))).map(rel).filter((f) => !f.endsWith(".test.mjs"));
+   assert.deepEqual(added.sort(), ["modules/investments/limits/compute.js", "modules/retirement/contributions/data/limits.js"]);
+ });
++
++test("no pay on file (j38): the retired couple reads the gate, no room and no Roth verdict; the family's page ends with the way on; drawing writes nothing", async () => {
++  await fresh();
++  const { retiredCouplePlan } = await import("../../../qa/fixtures/retired-couple-plan.mjs");
++  const rc = await livePage(retiredCouplePlan());
++  assert.ok(rc.text().startsWith("Add your pay to see your room A 401(k) or IRA takes only pay from work or business profit, not a pension, Social Security or withdrawals. An HSA needs a high-deductible health plan, not pay."));
++  assert.ok(!/of room left|Roth IRA directly|Each of you can put up to/.test(rc.text()));
++  const fam = await livePage(await familyOf());
++  const last = fam.root.childNodes.at(-1);
++  assert.ok(last.dataset.links !== undefined);
++  assert.deepEqual(last.all().filter((e) => e.tagName === "A").map((a) => a.getAttribute("href")), ["#/retirement/contributions", "#/taxes/hsa-fsa", "#/retirement/roth-conversions"]);
++  assert.equal(rc.saves + fam.saves, 0);
++});
+diff --git a/modules/investments/limits/view.js b/modules/investments/limits/view.js
+index ad4e34c..2ebdd75 100644
+--- a/modules/investments/limits/view.js
++++ b/modules/investments/limits/view.js
+@@ -2,7 +2,7 @@
+ // person's limits with a bar, what each adult may put in a Roth IRA directly, and the deadlines.
+ import { compute, afterTaxRoom, afterTaxWords, setAfterTaxAnswer } from "./compute.js";
+ import { nameIn, NameIn, nameOf, verbFor } from "../../../core/words.js";
+-import { part, parts, choice } from "../../../core/ui/more.js";
++import { part, parts, choice, links } from "../../../core/ui/more.js";
+ 
+ /** The after-tax part's id and its title (pinned in qa/first-view-lib.mjs PINNED_TITLES, with its reason). */
+ export const AFTER_TAX_PART = "aftertax";
+@@ -40,21 +40,25 @@ export function render(root, ctx) {
+   // the limits this year, the FSA, 529 and gift figures: one quiet row under the answer (review 2026-11-26, p6-limits-blank:
+   // two seven-line paragraphs stood above everything)
+   const generalLimits = () => [
+-    ui.h("p", { class: "small" }, `This year each person may put ${money(d.base["401k"])} into a 401(k), ${money(d.base.ira)} into IRAs (traditional and Roth together) and ${money(d.base.hsa)} into an HSA (${money(d.base.hsaFamily)} with family coverage). From age 50 you can put in more (from 55 for the HSA).`),
++    ui.h("p", { class: "small" }, `This year each person may put ${money(d.base["401k"])} into a 401(k), ${money(d.base.ira)} into IRAs (traditional and Roth together) and ${money(d.base.hsa)} into an HSA (health savings account: ${money(d.base.hsaFamily)} with family coverage). From age 50 you can put in more (from 55 for the HSA).`),
+     ui.h("p", { class: "small" }, `${yearNote} Employer matches do not count against the 401(k) limit; employer HSA money does count against the HSA limit.`),
+-    ui.h("p", { class: "small" }, `Health FSA ${money(d.fsa.limit)}; 529 college plans have no yearly limit, but a gift of more than ${money(d.gift.exclusion)} a year to one child from one giver needs a gift tax return (or up to ${money(d.gift.superfund)} at once, counted over five years).`)];
++    ui.h("p", { class: "small" }, `A health FSA (pay set aside for this year's medical bills; unused money is mostly lost) takes up to ${money(d.fsa.limit)}. 529 college savings plans have no yearly limit, but one giver's gift of more than ${money(d.gift.exclusion)} a year to one child is reported on a gift tax return (Form 709), or up to ${money(d.gift.superfund)} at once, counted over five years.`),
++    // the "cheapest place for the next dollar" idea, out of the hero (p6-hero-walls), drawn whatever the room
++    ui.h("p", { class: "small" }, "Room in these accounts is usually the best place for the next dollar you save: the tax break comes on top of the growth.")];
+   const LIMITS_PART = { id: "limits", kind: "more", n: 3, noun: "limits", body: generalLimits };
+   // with no limit shown above it the row is "This year's limits", not "3 more limits" (c3 fix P18)
+   const otherLimits = () => ui.h("div", {}, parts(ctx, { id: "limits", kind: "item", title: "This year's limits", body: generalLimits }));
+-  // no adult, or no income on file: the room cannot be said yet, so no verdict and no limits per person (p6-limits-blank: "You
++  // no adult, or no pay on file (j38: a pension, Social Security or rent is income but not pay, and an IRA or 401(k) takes only
++  // pay, IRC 219(b)(1)(B), 219(f)(1), 408A(c)(2)): the room cannot be said yet, so no verdict and no limits per person (p6-limits-blank: "You
+   // can put up to $7,500 in a Roth IRA directly" for a plan with nobody in it)
+   // (money already going in is an answer of its own: the room is worked from the dollar limits)
+-  const noAdults = !d.people.length, noIncome = !noAdults && !d.hasContributions && !((d.roth?.magi ?? 0) > 0);
++  const noAdults = !d.people.length, noIncome = !noAdults && !d.hasContributions && !d.payKnown;
+   if (noAdults || noIncome) {
+     root.append(ui.h("section", { class: "card accent hero" },
+       // the heading says what its one button does (c3 fix P18: "Add who earns the money" over "Add your pay")
+       ui.h("h1", {}, noAdults ? "Add who earns the money to see your room" : "Add your pay to see your room"),
+-      ui.h("p", { class: "lede" }, "Limits are per person, and the Roth one depends on income."),
++      ui.h("p", { class: "lede" }, noAdults ? "Limits are per person, and the Roth one depends on income."
++        : "A 401(k) or IRA takes only pay from work or business profit, not a pension, Social Security or withdrawals. An HSA needs a high-deductible health plan, not pay."),
+       ui.row(noAdults ? ui.h("a", { class: "btn", href: "#/household/people" }, "Add the people in your home ›") : ui.h("a", { class: "btn", href: "#/cashflow/income" }, "Add your pay ›"))));
+     root.append(otherLimits());
+     return;
+@@ -66,7 +70,7 @@ export function render(root, ctx) {
+   const lede = d.totals.limit <= 0
+     ? "There is no 401(k), IRA or HSA on file yet. Add one on Net worth, or type what goes in on Retirement contributions."
+     : d.hasContributions
+-      ? `${money(d.totals.used)} a year is going into 401(k)s, IRAs and HSAs against ${money(d.totals.limit)} of limits for the accounts you have. ${room > 0 ? "Room in a tax-advantaged account is the cheapest place for the next dollar you save." : "Anything more goes to a taxable brokerage account."}`
++      ? `${money(d.totals.used)} a year goes into your 401(k)s, IRAs and HSAs (retirement and health accounts with a tax break), out of ${money(d.totals.limit)} allowed for the accounts you have.${room > 0 ? "" : " Anything more goes to an ordinary investment account, taxed as it earns."}`
+       : "Nothing is going in yet, so all of it is open. Type what goes in on Retirement contributions to see what is left.";
+   root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, head), ui.h("p", { class: "lede" }, lede)));
+   for (const w of d.warnings) root.append(ui.notice("warn", w));
+@@ -75,14 +79,17 @@ export function render(root, ctx) {
+ 
+   const others = (p) => d.people.filter((q) => q !== p).map((q) => nameIn(q.name)).join(" and ");
+   const noHsaWhy = (p) => d.hsa.coverage === "none"
+-    ? "The HSA page says there is no high-deductible health plan, and only people on one can put money in an HSA."
+-    : `Only ${d.hsa.coveredName ? `${nameIn(d.hsa.coveredName)} ${verbFor(d.hsa.coveredName, "is", "are")}` : "the person on the plan is"} on the self-only high-deductible health plan. If ${nameIn(p.name)} ${verbFor(p.name, "is", "are")} covered too, set family coverage on the HSA and FSA page.`;
++    ? "The HSA and FSA page says no one is on a high-deductible health plan (you pay more of each bill before the insurer pays), and only that kind of plan allows HSA money."
++    : `Only ${d.hsa.coveredName ? `${nameIn(d.hsa.coveredName)} ${verbFor(d.hsa.coveredName, "is", "are")}` : "the person on the plan is"} on the health plan that allows an HSA (a high-deductible plan, here covering ${d.hsa.coveredName ? nameIn(d.hsa.coveredName) : "that person"} alone). If ${nameIn(p.name)} ${verbFor(p.name, "is", "are")} covered too, set family coverage on the HSA and FSA page.`;
+   const sub = (p, r) => {
+     if (r.kind === "hsa" && !r.eligible) return r.over > 0 ? `${money(r.over)} over: ${noHsaWhy(p)} Money put in anyway is taxed as wages.` : noHsaWhy(p);
+     const parts = [r.over > 0 ? `${money(r.over)} over the limit` : `${money(r.room)} of room`];
+-    if (r.catchUp) parts[0] += ` (includes the ${money(r.catchUp)} catch-up${r.catchUpCapped ? ", the most the pay allows" : ` from ${r.kind === "401k" && p.age >= 60 && p.age <= 63 ? "60 to 63" : r.catchUpAge}`})`;
+-    else if (r.catchUpCapped) parts[0] += " (no catch-up: it cannot be more than the pay left after the other 401(k) money)";
+-    else if (p.age !== null && r.catchUpAge && p.age < r.catchUpAge) parts.push(`catch-up from ${r.catchUpAge}`);
++    // the extra allowed with age, in plain words (j38: "catch-up" left the first view); under the age the row says nothing of it,
++    // the shut "This year's limits" row does
++    if (r.catchUp) parts[0] += r.catchUpCapped ? ` (includes ${money(r.catchUp)} extra, the most the pay allows)`
++      : r.kind === "401k" && p.age >= 60 && p.age <= 63 ? ` (includes ${money(r.catchUp)} extra allowed at 60 to 63)`
++      : ` (includes ${money(r.catchUp)} extra allowed from age ${r.catchUpAge})`;
++    else if (r.catchUpCapped) parts[0] += " (no extra from age 50: it cannot be more than the pay left after the other 401(k) money)";
+     if (r.shared) parts.push(`shares the family limit with ${others(p)}`);
+     if (r.year !== d.limitsYear) parts.push(`${r.year} limit`);
+     parts.push(r.accounts.length ? r.accounts.join(", ") : r.hasAccount ? null : "no such account on file");
+@@ -108,7 +115,7 @@ export function render(root, ctx) {
+     const band = x.range ? ` (the deduction fades out between ${money(x.range[0])} and ${money(x.range[1])} of income; ${incomeIs} about ${money(x.magi)})` : "";
+     const after = Math.max(0, x.traditional - x.deductible);
+     // only what goes in after tax comes out tax-free; what it earns is taxed (Pub. 590-B): not as good as a Roth IRA
+-    const basis = `The ${money(after)} put in after tax comes out tax-free later; what it earns is taxed. Keep a record of it (Form 8606).`;
++    const basis = `The ${money(after)} put in after tax comes out tax-free later; what it earns is taxed. Keep a record of it on your tax return (Form 8606).`;
+     // this year's contribution can still be moved to a Roth IRA before the return is filed (a recharacterization, IRC
+     // 408A(d)(6); Pub. 590-A), when this adult is under the Roth IRA's income limit
+     const rp = (d.roth?.people ?? []).find((y) => y.id === p.id);
+@@ -147,7 +154,7 @@ export function render(root, ctx) {
+     root.append(ui.card("Roth IRA: how much can go in directly",
+       ui.h("ul", { class: "records" }, r.people.map(line)),
+       ui.h("div", { class: "folds" }, part(ctx, { id: "roth-how", kind: "how", body: () => [
+-        ui.h("p", { class: "small" }, "A Roth IRA has an income limit. Under it, each adult can put in the full IRA amount; across a band of income the amount shrinks; above it nothing can go in directly. The income that counts is the total on the tax return before the standard deduction, with any traditional IRA deduction added back."),
++        ui.h("p", { class: "small" }, "A Roth IRA is taxed now: what goes in has already been taxed, and what it grows comes out tax-free later. A traditional IRA is the other way round. A Roth IRA has an income limit. Under it, each adult can put in the full IRA amount; across a band of income the amount shrinks; above it nothing can go in directly. The income that counts is the total on the tax return before the standard deduction (the fixed amount everyone may take off), with any traditional IRA deduction added back."),
+         ui.h("p", { class: "small" }, how)] })),
+     ));
+   }
+@@ -164,11 +171,15 @@ export function render(root, ctx) {
+     afterTax = { id: AFTER_TAX_PART, kind: "own", title: AFTER_TAX_TITLE, set: at.set, says, open: !!saved, body: () => afterTaxBody(ctx, at, { money, saved }) };
+   }
+   root.append(ui.h("div", {}, parts(ctx, LIMITS_PART, afterTax)));
+-  const hsaOff = d.people.some((p) => p.rows.some((r) => r.kind === "hsa" && !r.eligible));
+   root.append(ui.card("Deadlines",
+     ui.h("ul", { class: "records" }, d.deadlines.map((x) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, x.label), ui.h("span", { class: "rec-value" }, fmt.date(x.date))), ui.h("div", { class: "rec-sub" }, x.note)))),
+-    ui.row(ui.h("a", { class: "btn secondary", href: "#/retirement/contributions" }, "Edit retirement contributions"), hsaOff ? ui.h("a", { class: "btn secondary", href: "#/taxes/hsa-fsa" }, "HSA coverage") : null),
+   ));
++  // the way on, last (j38): through the topic, the Roth row only when the Roth card is drawn; no "says", to keep the first view small
++  root.append(links(ctx, [
++    { href: "#/retirement/contributions", ask: "What goes in from pay?" },
++    { href: "#/taxes/hsa-fsa", ask: "Who gets a health savings account?" },
++    d.roth ? { href: "#/retirement/roth-conversions", ask: "Convert to a Roth?" } : null,
++  ]));
+ }
+ 
+ /**
+diff --git a/tests/up-p2-limits-page.test.mjs b/tests/up-p2-limits-page.test.mjs
+new file mode 100644
+index 0000000..5d06f30
+--- /dev/null
++++ b/tests/up-p2-limits-page.test.mjs
+@@ -0,0 +1,181 @@
++// tests/up-p2-limits-page.test.mjs -- usability review 2026-11-26, batch up track p2 (p6-limits-blank, p6-jargon,
++// p6-hero-walls): Contribution limits asks for pay before it says any room (an IRA or 401(k) takes only pay from work,
++// IRC 219(b)(1)(B), 219(f)(1); a pension, Social Security or rent is not pay), says its account words in plain words and
++// ends with a way on. Only invented households of qa/ are drawn.
++import test from "node:test";
++import assert from "node:assert/strict";
++import { migrate, emptyPlan } from "../core/schema/migrate.js";
++import { textOf } from "../qa/fixtures/fake-dom.mjs";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { retiredCouplePlan } from "../qa/fixtures/retired-couple-plan.mjs";
++import { widowPlan } from "../qa/fixtures/widow-plan.mjs";
++import { renterDebtPlan } from "../qa/fixtures/renter-debt-plan.mjs";
++import { investmentsPlan } from "../qa/fixtures/investments-plan.mjs";
++import { compute } from "../modules/investments/limits/compute.js";
++
++const T = "2026-11-26";
++let L = null, n = 0;
++const filledOf = (root) => {
++  const out = [];
++  const walk = (x, shut) => {
++    if (!x.tagName || L.unseen(x)) return;
++    if (!shut && L.isFilled(x)) out.push(textOf(x).trim());
++    const closed = x.tagName === "DETAILS" && !x.hasAttribute("open");
++    for (const c of x.childNodes ?? []) walk(c, shut || (closed && c.tagName !== "SUMMARY"));
++  };
++  for (const c of root.childNodes ?? []) walk(c, false);
++  return out;
++};
++/** What a phone shows before any tap: shut parts give only their summary. */
++const firstOf = (root) => {
++  const walk = (x) => (x.data !== undefined ? x.data : x.hidden ? "" : x.tagName === "DETAILS" && !x.hasAttribute("open") ? walk(x.childNodes.find((c) => c.tagName === "SUMMARY") ?? { data: "" }) : x.tagName === "STYLE" ? "" : x.childNodes.map(walk).join(" "));
++  return walk(root).replace(/\s+/g, " ").trim();
++};
++/** The page drawn as the first-view check draws it. */
++async function drawn(plan) {
++  L = L ?? await import("../qa/first-view-lib.mjs");
++  const app = await L.loadApp();
++  const who = `upp2_${++n}`;
++  app.plans[who] = migrate(structuredClone(plan ?? emptyPlan()));
++  const d = await L.draw("investments/limits", who);
++  assert.ok(!d.error, d.error);
++  return { root: d.root, text: textOf(d.root), first: firstOf(d.root), filled: filledOf(d.root), all: d.root.all() };
++}
++const GATE = "Add your pay to see your room A 401(k) or IRA takes only pay from work or business profit, not a pension, Social Security or withdrawals. An HSA needs a high-deductible health plan, not pay. Add your pay › This year's limits ›";
++
++/** One adult (Ana, born 1980 unless said), pay a year on the Income page, a 401(k) with k401 a year going in, HSA coverage none. */
++function one({ birth = "1980-06-01", pay = 0, k401 = 0, ira = 0 } = {}) {
++  const p = emptyPlan();
++  p.household.filingStatus = "single";
++  p.household.people = [{ id: "a", name: "Ana", role: "self", birthDate: birth }];
++  p.income = pay > 0 ? [{ id: "pay-a", name: "Pay", type: "salary", personId: "a", amount: pay, period: "annual", growth: 0, taxable: true }] : [];
++  p.accounts = [{ id: "k", name: "401(k)", type: "401k", balance: 0, ownerId: "a" }];
++  p.retirement.contributions = k401 > 0 ? [{ id: "ck", accountId: "k", personId: "a", amount: k401, period: "annual", employerMatch: 0 }] : [];
++  if (ira > 0) { p.accounts.push({ id: "i", name: "Traditional IRA", type: "ira", balance: 0, ownerId: "a" }); p.retirement.contributions.push({ id: "ci", accountId: "i", personId: "a", amount: ira, period: "annual", employerMatch: 0 }); }
++  p.taxes.hsa = { coverage: "none", contribution: 0, employer: 0, fsa: 0, fsaSpent: 0 };
++  return p;
++}
++
++// ---- 1. the gate asks for pay -------------------------------------------------------------------------------------------
++test("retired couple and widow (a pension, Social Security, rent; no pay): the gate, one filled 'Add your pay ›', no room and no Roth verdict", async () => {
++  for (const plan of [retiredCouplePlan(), widowPlan()]) {
++    const d = compute(migrate(structuredClone(plan)), { today: T });
++    assert.equal(d.payKnown, false); assert.equal(d.hasContributions, false);
++    const r = await drawn(plan);
++    assert.deepEqual(r.filled, ["Add your pay ›"]);
++    assert.ok(r.text.startsWith("Add your pay to see your room A 401(k) or IRA takes only pay from work or business profit"), r.text.slice(0, 120));
++    assert.equal(r.first, GATE);
++    for (const w of ["of room left", "Roth IRA directly", "Each of you can put up to", "$8,600"]) assert.ok(!r.text.includes(w), w);
++    assert.ok(r.all.some((e) => e.tagName === "A" && e.getAttribute("href") === "#/cashflow/income"));
++    // the gate view has no way-on card (only its one button)
++    assert.ok(!r.all.some((e) => e.dataset?.links !== undefined));
++  }
++});
++test("the gate's lede: one adult with nothing on the Income page reads the two pay sentences; the empty plan keeps its own", async () => {
++  const r = await drawn(one());
++  assert.equal(r.first, GATE);
++  const e = await drawn(null);
++  assert.equal(e.first, "Add who earns the money to see your room Limits are per person, and the Roth one depends on income. Add the people in your home › This year's limits ›");
++});
++test("money typed on Retirement contributions with no pay on the Income page is not gated (money going in is an answer of its own)", async () => {
++  const plan = one({ k401: 6000 });
++  const d = compute(migrate(structuredClone(plan)), { today: T });
++  assert.equal(d.payKnown, false); assert.equal(d.hasContributions, true);
++  const r = await drawn(plan);
++  assert.ok(r.text.startsWith("You have "), r.text.slice(0, 80));
++  assert.ok(!r.text.includes("Add your pay to see your room"));
++  assert.deepEqual(r.filled, []);
++});
++test("renter household (pay on file, nothing going in): unchanged", async () => {
++  const r = await drawn(renterDebtPlan());
++  assert.ok(r.text.startsWith("You have $24,500 of room left this year Nothing is going in yet, so all of it is open. Type what goes in on Retirement contributions to see what is left."), r.text.slice(0, 200));
++  assert.deepEqual(r.filled, []);
++});
++
++// ---- 2. the hero's second sentence, one per case ------------------------------------------------------------------------
++test("family, room left: the plain-words lede, no 'catch-up' and no 'tax-advantaged' on the first view", async () => {
++  const r = await drawn(familyPlan(T));
++  assert.ok(r.first.startsWith("You have $40,680 of room left this year $15,820 a year goes into your 401(k)s, IRAs and HSAs (retirement and health accounts with a tax break), out of $56,500 allowed for the accounts you have. Ana, 36"), r.first.slice(0, 260));
++  for (const w of ["catch-up", "tax-advantaged", "cheapest place", "Anything more goes", "Edit retirement contributions", "HSA coverage"]) assert.ok(!r.first.includes(w), w);
++  assert.deepEqual(r.filled, []);
++});
++test("every account full: the same sentence, then where more money goes", async () => {
++  const plan = one({ birth: "1990-01-01", pay: 90000, k401: 24500, ira: 7500 });
++  const r = await drawn(plan);
++  assert.match(r.first, /^Every account is filled to its limit \$32,000 a year goes into your 401\(k\)s, IRAs and HSAs \(retirement and health accounts with a tax break\), out of \$32,000 allowed for the accounts you have\. Anything more goes to an ordinary investment account, taxed as it earns\. /);
++});
++test("investor household: the room and the lede; Sam's 401(k) says the extra allowed from age 50 in plain words", async () => {
++  const r = await drawn(investmentsPlan());
++  assert.ok(r.first.startsWith("You have $53,950 of room left this year $38,000 a year goes into your 401(k)s, IRAs and HSAs (retirement and health accounts with a tax break), out of $91,950 allowed for the accounts you have."), r.first.slice(0, 220));
++  assert.ok(r.text.includes("$14,500 of room (includes $8,000 extra allowed from age 50) · Sam's 401(k)"));
++  // the HSA's extra is from 55, never a fixed 50
++  assert.ok(r.text.includes("$3,750 of room (includes $1,000 extra allowed from age 55)"));
++  assert.ok(!r.first.includes("catch-up"));   // (the shut after-tax part keeps compute's own words)
++});
++
++// ---- 3. the extra allowed with age, each case -----------------------------------------------------------------------------
++test("the extra with age: at 60 to 63, capped by pay, none because of pay; nothing on the row under the age", async () => {
++  // 61, pay well over: the larger extra from 60 to 63
++  let r = await drawn(one({ birth: "1965-03-01", pay: 150000, k401: 10000 }));
++  assert.match(r.text, /\$25,750 of room \(includes \$11,250 extra allowed at 60 to 63\) · 401\(k\)/);
++  // 55, pay 30,000 with 24,500 going in: only 5,500 of the extra fits
++  r = await drawn(one({ birth: "1971-03-01", pay: 30000, k401: 24500 }));
++  assert.match(r.text, /\$5,500 of room \(includes \$5,500 extra, the most the pay allows\)/);
++  // 55, pay 24,500 all going in: no extra at all
++  r = await drawn(one({ birth: "1971-03-01", pay: 24500, k401: 24500 }));
++  assert.ok(r.text.includes("$0 of room (no extra from age 50: it cannot be more than the pay left after the other 401(k) money)"), r.text);
++  // 46: nothing about it on the row (the shut "This year's limits" row says it)
++  r = await drawn(one({ birth: "1980-06-01", pay: 90000, k401: 10000 }));
++  assert.ok(!/extra allowed|catch-up/.test(r.first), r.first);
++});
++
++// ---- 4, 5, 6. the HSA, the limits row and the Roth in plain words -----------------------------------------------------------
++test("HSA row: self cover names the one person and the plan in plain words; no cover says what the plan is", async () => {
++  const r = await drawn(familyPlan(T));
++  assert.ok(r.first.includes("HSA (self-only coverage) None this year Only Ana is on the health plan that allows an HSA (a high-deductible plan, here covering Ana alone). If Bo is covered too, set family coverage on the HSA and FSA page."));
++  const p = familyPlan(T); p.taxes.hsa = { ...(p.taxes.hsa ?? {}), coverage: "none" };
++  const r2 = await drawn(p);
++  assert.ok(r2.text.includes("The HSA and FSA page says no one is on a high-deductible health plan (you pay more of each bill before the insurer pays), and only that kind of plan allows HSA money."));
++});
++test("'This year's limits' in plain words, the next-dollar line last; the Roth explained one tap away", async () => {
++  const r = await drawn(familyPlan(T));
++  const body = (id) => textOf(r.all.find((e) => e.tagName === "DETAILS" && e.dataset.part === id)?.querySelector(".fold-body"));
++  const lim = body("limits");
++  assert.match(lim, /^This year each person may put \$24,500 into a 401\(k\), \$7,500 into IRAs \(traditional and Roth together\) and \$4,400 into an HSA \(health savings account: \$8,750 with family coverage\)\. From age 50 you can put in more \(from 55 for the HSA\)\./);
++  assert.match(lim, /A health FSA \(pay set aside for this year's medical bills; unused money is mostly lost\) takes up to \$[\d,]+\. 529 college savings plans have no yearly limit, but one giver's gift of more than \$[\d,]+ a year to one child is reported on a gift tax return \(Form 709\), or up to \$[\d,]+ at once, counted over five years\./);
++  assert.ok(lim.endsWith("Room in these accounts is usually the best place for the next dollar you save: the tax break comes on top of the growth."), lim);
++  const how = body("roth-how");
++  assert.ok(how.startsWith("A Roth IRA is taxed now: what goes in has already been taxed, and what it grows comes out tax-free later. A traditional IRA is the other way round."), how);
++  assert.ok(how.includes("before the standard deduction (the fixed amount everyone may take off), with any traditional IRA deduction added back."));
++  // shut on arrival, and opening them writes nothing (they are drawn shut; nothing saved by drawing)
++  assert.ok(!r.first.includes("health savings account: $"));
++});
++test("deductSay: 'Keep a record of it on your tax return (Form 8606).'", async () => {
++  const src = (await import("node:fs")).readFileSync(new URL("../modules/investments/limits/view.js", import.meta.url), "utf8");
++  assert.ok(src.includes("Keep a record of it on your tax return (Form 8606)."));
++  assert.ok(!src.includes("Keep a record of it (Form 8606)."));
++});
++
++// ---- 7. the way on -------------------------------------------------------------------------------------------------------
++test("the way on: the links card drawn last, three rows with the Roth card, two without; no button row in Deadlines", async () => {
++  const rowsOf = (r) => {
++    const card = r.root.childNodes.at(-1);
++    assert.ok(card.dataset?.links !== undefined, "the links card is the page's last element");
++    return card.all().filter((e) => e.tagName === "A").map((a) => [a.getAttribute("href"), textOf(a.querySelector(".t"))]);
++  };
++  const r = await drawn(familyPlan(T));
++  assert.deepEqual(rowsOf(r), [["#/retirement/contributions", "What goes in from pay?"], ["#/taxes/hsa-fsa", "Who gets a health savings account?"], ["#/retirement/roth-conversions", "Convert to a Roth?"]]);
++  assert.ok(!r.all.some((e) => /\bbtn\b/.test(e.className ?? "") && /Edit retirement contributions|HSA coverage/.test(textOf(e))));
++  // without the Roth card: two rows (a view drawn on a compute with no roth)
++  const { FakeElement } = await import("../qa/fixtures/fake-dom.mjs");
++  const ui = await import("../core/ui/dom.js"), fmt = await import("../core/format.js");
++  const view = await import("../modules/investments/limits/view.js");
++  const plan = migrate(familyPlan(T));
++  // the Roth card is drawn whenever compute gives a roth; a plan without it is not reachable from a fixture, so the rows
++  // are read from the source: the Roth row is guarded by d.roth
++  const src = (await import("node:fs")).readFileSync(new URL("../modules/investments/limits/view.js", import.meta.url), "utf8");
++  assert.match(src, /d\.roth \? \{ href: "#\/retirement\/roth-conversions", ask: "Convert to a Roth\?" \} : null/);
++  const root = new FakeElement("main");
++  view.render(root, { ui, fmt: { ...fmt, today: () => T }, plan, route: { group: "investments", id: "limits", rest: [], query: {} }, store: { get: () => plan, update() { throw new Error("drawing writes nothing"); } } });
++  assert.ok(root.childNodes.at(-1).dataset?.links !== undefined);
++});
+-- 
+2.43.0
+

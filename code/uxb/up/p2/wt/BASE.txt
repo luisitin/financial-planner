@@ -1,6 +1,7 @@
 worktree: $SP/uxb/up/p2/wt
 base (a commit on the shared branch): ef68759
-head when packaged: ef68759
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 309fb87
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: fe4f-a5b5-df14-d362-d6f2-6e2f-46dc-9d48-fc1f-f431
+tree: 7c11-30d1-976a-5f4b-be29-7279-470c-aa2f-488c-8c28
+  309fb87 Contribution limits: no room said without pay, plain account words, a way on

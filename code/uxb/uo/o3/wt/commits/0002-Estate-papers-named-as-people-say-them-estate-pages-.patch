@@ -1,5 +1,32 @@
+From 405d4db Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 01:02:53 +0000
+Subject: [PATCH 2/3] Estate papers named as people say them; estate pages end
+ with questions (p10-12, p10-11, p10-05)
+
+Estate documents: Your will / Ruth's will under Your papers or For each
+of you, the household heading holds only the guardian; the intro is two
+short sentences with the rest in one shut part. Estate documents and
+Legacy goals end with More on this rows that ask the question and name
+the page.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                             |   1 +
+ modules/estate/documents/README.md       |  12 +++
+ modules/estate/documents/compute.js      |  34 ++++++-
+ modules/estate/documents/module.test.mjs |  31 ++++++
+ modules/estate/documents/view.js         |  37 +++++--
+ modules/estate/legacy/README.md          |   7 ++
+ modules/estate/legacy/view.js            |  13 ++-
+ tests/uo-o3-estate.test.mjs              | 118 +++++++++++++++++++++++
+ 8 files changed, 239 insertions(+), 14 deletions(-)
+ create mode 100644 tests/uo-o3-estate.test.mjs
+
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 8a5a87e..76b0ff0 100644
+index e6477a6..57887bb 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -1,6 +1,7 @@
@@ -7,134 +34,9 @@ index 8a5a87e..76b0ff0 100644
  
  ## Unreleased
 +- [design:claude-b] Estate documents names each paper as people say it: one adult reads "Your papers" with "Your will", "Your financial power of attorney" (was "Will: You" under "For the household"), a couple "For each of you" with "Ana's will", "Bo's will", and "For the household" holds only "Guardian for the children"; the intro is two sentences with the rest under "More about these papers · one lawyer visit"; Estate documents and Legacy goals end with "More on this" questions ("Who is named on each account and policy? Beneficiary audit ›", "Would the estate or a state tax it? Estate tax ›").
+ - [design:claude-b] Beneficiary audit says each row's mark in words after the account's name, "no one named yet", "looks right" or "needs a look", in place of an empty square, a check mark or a warning sign; a screen reader hears "Chase checking: no one named yet, add who", and a tap still opens the row's form.
  - [design:claude-b] Pensions says whether a pension is counted once or twice: the retired couple reads "Already counted from the Income page: Sam's pension ($1,500 a month). To see its choices, tap Fill in Sam's pension, then Add pension: it is still counted once." with an outlined "Fill in Sam's pension" that fills the form; after Add pension the line under the new pension's title reads "Sam's pension added: $1,500 a month from 69. It stands in for Sam's pension on the Income page, so the plan counts this pension once." with an Undo, and a different one for Sam reads "County plan added: ... The plan now counts two pensions for Sam ...: $39,600 a year together. If they are one pension, tap Edit and give this one the same name, Sam's pension.", with an amber line by the total while both are counted.
  - [design:claude-b] Chance the money lasts, If history repeated and How much to take out open on their title and answer: for the invented retired couple "100 of 100 ... Strong: the money lasted in every pretend future. That is a good sign, not a promise." then one calm row "Sam's Social Security is not counted yet. The money lasts even without it. Add it › Sam won't get it" (amber "... so this page looks worse than it is." only where the answer could get better; "Sam won't get it" saves with Undo), in place of the card above the title with its filled "Add Social Security"; the shut parts read "careful: 9 in 10" and "a file you can save"; How much to take out says "You plan $2,780 a month. The money could bear up to about $6,500 a month even in a bad run of years (only 1 in 10 is worse): the most, not a target.", and on a phone each way reads name with "yours", then the amount, then its words.
- - [design:claude-b] What matters most names its big figure and keeps the colours honest: for the invented Pat and Lee "If markets do as well as average, the most it can pay and still last is about $6,220 a month. That is a limit, not a target; you plan $2,550." (below the plan it is an amber warning that says when the money runs out; a tie names both numbers), the bars are grey and blue with "less · at 62: $5,210" and "more · at 70: $6,530" at the ends, and a plan without the basics shows the checklist "This page needs 3 things first" with one button, "Add the people in your home ›".
-diff --git a/modules/estate/beneficiaries/README.md b/modules/estate/beneficiaries/README.md
-index 565213e..50a0ebf 100644
---- a/modules/estate/beneficiaries/README.md
-+++ b/modules/estate/beneficiaries/README.md
-@@ -27,7 +27,7 @@
-   the sum counts every account with no one named, and a joint account may still pass straight to the other owner; critic
-   F4, 2026-11-13), or, when those hold nothing yet, "Name someone on it now, so it goes straight to the people you
-   choose." ("on each now, so they go ..." for more than one);
--- "Everyone has someone named; 2 need a look" with "Tap the ones marked ⚠️ to see what to fix.";
-+- "Everyone has someone named; 2 need a look" with "Tap the ones marked “needs a look” to see what to fix.";
- - "Every account and policy has someone named, and a backup" with "Check them again every few years, and after a birth,
-   a death, a marriage or a divorce."
- One filled button: the next one to do ("Name someone on Chase checking", or "See what to fix: ..."), which opens that
-@@ -54,3 +54,10 @@ button and More on this, the six-row cut, and S11 (the green line names the new
- - Done 2026-11-13: the list prints in Reports > If something happens to us (who is named on each account and policy).
- 
- Review 2026-11-06 (round 7): the 401(k) spouse flag ("you are not the main beneficiary ... unless you signed a waiver", "your spouse is not ...") and the born-after flag ("you were born after it was last checked") say you/your for the unnamed first adult ("Me") and "your spouse" for the setup's "My spouse", with the verb to match; typed names read as before, and the quick-pick chips keep the names as labels (core/words.js). Words only. Test: "the first adult left unnamed ("Me") and the setup's "My spouse": the flags say you and your spouse".
-+
-+## Usability review 2026-11-26 (uo-o3: p10-12, p10-16)
-+Each row's mark is words in the app's pill after the account's name, never an emoji: "no one named yet" (amber), "looks
-+right" (green), "needs a look" (amber), from `markOf(x)` in view.js. The row button's spoken name says it first
-+(`rowLabel(x)`: "Chase checking: no one named yet, add who"), then the names, the flags and the value. It never was a tick
-+box: tapping the row still opens its form, and there is no "checked" state (lead's decision). Tests: module.test.mjs,
-+tests/uo-o3-estate.test.mjs.
-diff --git a/modules/estate/beneficiaries/module.test.mjs b/modules/estate/beneficiaries/module.test.mjs
-index 0d221e0..0925920 100644
---- a/modules/estate/beneficiaries/module.test.mjs
-+++ b/modules/estate/beneficiaries/module.test.mjs
-@@ -130,10 +130,11 @@ test("the headline, one written sentence per case (R3, R5)", () => {
-   const look = everyone(); look.estate.beneficiaries[0].contingent = [];
-   const l = compute(look, { today: TODAY });
-   assert.equal(headlineOf(l), "Everyone has someone named; 1 needs a look");
--  assert.equal(ledeOf(l, usd), "Tap the one marked ⚠️ to see what to fix.");
-+  // (uo-o3, p10-12: the mark is the words "needs a look", no longer an emoji)
-+  assert.equal(ledeOf(l, usd), "Tap the one marked “needs a look” to see what to fix.");
-   const look2 = everyone(); look2.estate.beneficiaries[0].contingent = []; look2.estate.beneficiaries[1].contingent = [];
-   assert.equal(headlineOf(compute(look2, { today: TODAY })), "Everyone has someone named; 2 need a look");
--  assert.equal(ledeOf(compute(look2, { today: TODAY }), usd), "Tap the ones marked ⚠️ to see what to fix.");
-+  assert.equal(ledeOf(compute(look2, { today: TODAY }), usd), "Tap the ones marked “needs a look” to see what to fix.");   // (uo-o3: words, not ⚠️)
-   const ok = compute(everyone(), { today: TODAY });
-   assert.equal(headlineOf(ok), "Every account and policy has someone named, and a backup");
-   assert.equal(ledeOf(ok, usd), "Check them again every few years, and after a birth, a death, a marriage or a divorce.");
-@@ -146,12 +147,13 @@ test("simple first: the sentence, one filled way on (the next one to fill in), t
-   const t = said(s.root);
-   // no busier than the two tiles it replaced (critic F3): the sentence, the way on, then straight to the list; how to
-   // copy the names waits in the form, where it is used
--  assert.match(t, /^4 of 6 accounts and policies have no one named \$75,700 could go through the courts before anyone gets it\. Name someone on Chase checking Accounts and policies ⬜ Chase checking/);
-+  assert.match(t, /^4 of 6 accounts and policies have no one named \$75,700 could go through the courts before anyone gets it\. Name someone on Chase checking Accounts and policies Chase checking no one named yet/);   // (uo-o3, p10-12: the mark in words after the name)
-   assert.ok(!t.includes("Copy each name"), "the copying hint is in the form, not on the first view");
-   const words = (x) => x.split(" ").filter((w) => /[A-Za-z0-9$]/.test(w)).length;
-   // the family with nothing named: 97 words before this page opened simple first, 141 with the long lede, the hint and
-   // the questions; now the hint is in the form and the lede is short (the rest is the packet's row in More on this)
--  assert.ok(words(said(draw(withRows([])).root)) <= 110, `${words(said(draw(withRows([])).root))} words on the first view`);
-+  // (uo-o3, p10-12: each row's mark is now words, "no one named yet", where an emoji said nothing: 6 rows, 24 words)
-+  assert.ok(words(said(draw(withRows([])).root)) <= 135, `${words(said(draw(withRows([])).root))} words on the first view`);
-   assert.deepEqual(filled(s.root).map((b) => textOf(b)), ["Name someone on Chase checking"], "one filled button");
-   assert.ok(!all(s.root).some((e) => /\bstat\b/.test(e.className)), "the two tiles became the sentence");
-   // the filled button opens that row's form, which starts with where to copy the names from; while a form is open its
-@@ -189,5 +191,5 @@ test("a long list shows six rows, then the rest under one quiet row; a row with
-   assert.equal(textOf(more.querySelector(".fold-title")), "6 more accounts and policies");
-   const shown = all(root).filter((e) => e.className === "eb-t" && !e.closest("details")).map((e) => textOf(e));
-   assert.equal(shown.length, 7);
--  assert.ok(shown.includes("New savings"), "the one with no one named is kept in sight");
-+  assert.ok(shown.some((t) => t.startsWith("New savings")), "the one with no one named is kept in sight");   // (uo-o3: the row's title now carries its mark)
- });
-diff --git a/modules/estate/beneficiaries/view.js b/modules/estate/beneficiaries/view.js
-index 9c2396c..9c8acb9 100644
---- a/modules/estate/beneficiaries/view.js
-+++ b/modules/estate/beneficiaries/view.js
-@@ -22,10 +22,21 @@ export function ledeOf(d, money) {
-   if (missing > 0 && d.missingValue > 0) return `${money(d.missingValue)} could go through the courts before anyone gets it.`;
-   if (missing === 1) return "Name someone on it now, so it goes straight to the people you choose.";
-   if (missing > 1) return "Name someone on each now, so they go straight to the people you choose.";
--  if (look === 1) return "Tap the one marked ⚠️ to see what to fix.";
--  if (look > 1) return "Tap the ones marked ⚠️ to see what to fix.";
-+  if (look === 1) return "Tap the one marked “needs a look” to see what to fix.";
-+  if (look > 1) return "Tap the ones marked “needs a look” to see what to fix.";
-   return "Check them again every few years, and after a birth, a death, a marriage or a divorce.";
- }
-+/** Each row's mark, in words a person and a screen reader can read (usability review 2026-11-26, p10-12: an empty square
-+ * said nothing; it never was a tick box, tapping the row opens its form): [words, pill tone]. */
-+export function markOf(x) {
-+  if (!x.primary.length) return ["no one named yet", "warn"];
-+  return x.ok ? ["looks right", "ok"] : ["needs a look", "warn"];
-+}
-+/** The row button's spoken name: "<account>: no one named yet, add who", "<account>: needs a look, see what to fix". */
-+export function rowLabel(x) {
-+  const [w] = markOf(x);
-+  return `${x.name}: ${w}${!x.primary.length ? ", add who" : x.ok ? "" : ", see what to fix"}`;
-+}
- /** The one to do next: the first with no one named, else the first that needs a look. */
- const nextOf = (d) => d.items.find((x) => !x.primary.length) ?? d.items.find((x) => !x.ok) ?? null;
- 
-@@ -37,7 +48,7 @@ const STYLE = `
- .eb-root .eb-list > li { border-bottom: 1px solid var(--line); }
- .eb-root .eb-list > li:last-child { border-bottom: 0; }
- .eb-root .eb-row { display: flex; gap: 12px; align-items: flex-start; width: 100%; min-height: 52px; padding: 10px 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
--.eb-root .eb-ic { flex: none; width: 24px; text-align: center; }
-+.eb-root .eb-t .pill { margin-left: 0; font-weight: 400; }
- .eb-root .eb-body { flex: 1; min-width: 0; }
- .eb-root .eb-t { font-weight: 600; }
- .eb-root .eb-d { color: var(--text-2); font-size: var(--fs-sm); }
-@@ -87,12 +98,16 @@ export function render(page, ctx) {
-     const others = x.flags.filter((f) => !minorText.has(f));
-     const sentence = (f) => f[0].toUpperCase() + f.slice(1) + ".";
-     const draw = () => {
--      li.replaceChildren(ui.h("button", { type: "button", class: "eb-row", "aria-expanded": openKey === x.key ? "true" : "false", onClick: () => { openKey = openKey === x.key ? null : x.key; redraw(); } },
--        ui.h("span", { class: "eb-ic" }, !x.primary.length ? "⬜" : x.ok ? "✅" : "⚠️"),
--        ui.h("span", { class: "eb-body" }, ui.h("div", { class: "eb-t" }, x.name),
--          ui.h("div", { class: "eb-d" }, x.primary.length ? `${names(x.primary)}${x.contingent.length ? `; then ${names(x.contingent)}` : ""}` : `${x.typeLabel}: ${x.form}`),
--          x.primary.length ? [...minorText].map((t) => ui.h("div", { class: "eb-f eb-minor" }, sentence(t))) : null,
--          others.length && x.primary.length ? ui.h("div", { class: "eb-f" }, others.map((f) => f[0].toUpperCase() + f.slice(1)).join(". ") + ".") : null),
-+      // the mark is words in the app's pill, after the name (p10-12), and the button says it too
-+      const [mark, tone] = markOf(x);
-+      const line = x.primary.length ? `${names(x.primary)}${x.contingent.length ? `; then ${names(x.contingent)}` : ""}` : `${x.typeLabel}: ${x.form}`;
-+      const minorLines = x.primary.length ? [...minorText].map(sentence) : [];
-+      const otherLine = others.length && x.primary.length ? others.map((f) => f[0].toUpperCase() + f.slice(1)).join(". ") + "." : "";
-+      li.replaceChildren(ui.h("button", { type: "button", class: "eb-row", "aria-label": [`${rowLabel(x)}.`, `${line}.`, ...minorLines, otherLine, money(x.value)].filter(Boolean).join(" "), "aria-expanded": openKey === x.key ? "true" : "false", onClick: () => { openKey = openKey === x.key ? null : x.key; redraw(); } },
-+        ui.h("span", { class: "eb-body" }, ui.h("div", { class: "eb-t" }, `${x.name} `, ui.h("span", { class: `pill ${tone}` }, mark)),
-+          ui.h("div", { class: "eb-d" }, line),
-+          minorLines.map((t) => ui.h("div", { class: "eb-f eb-minor" }, t)),
-+          otherLine ? ui.h("div", { class: "eb-f" }, otherLine) : null),
-         ui.h("span", { class: "eb-v" }, money(x.value))));
-       if (openKey === x.key) li.append(editor(x, () => { openKey = null; redraw(); }));
-     };
 diff --git a/modules/estate/documents/README.md b/modules/estate/documents/README.md
 index 9dc5761..5b96b3c 100644
 --- a/modules/estate/documents/README.md
@@ -502,3 +404,6 @@ index 0000000..1322c71
 +  assert.equal(chase.getAttribute("aria-expanded"), "false");
 +  assert.equal(r.saved.length, 0, "no new 'checked' state: nothing is written by drawing");
 +});
+-- 
+2.43.0
+

@@ -1,0 +1,128 @@
+From 8af289e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 01:22:09 +0000
+Subject: [PATCH 1/3] Check a statement: one sentence, below zero by a minus or
+ a folded tick, the answer first
+
+Finding p11-reconcile-form (usability review r1, page 11).
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                             |  1 +
+ modules/transactions/reconcile/README.md | 18 ++++++++++++++++--
+ modules/transactions/reconcile/view.js   | 23 +++++++++++++----------
+ 3 files changed, 30 insertions(+), 12 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 8a5a87e..2977f35 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Check a statement opens on one sentence, "Type four things from your statement (its first and last day, its starting and ending balance) and this page checks them against your transactions.", with no Account box when only one account holds transactions; a balance below zero is a typed minus or a tick under "A balance below zero?" ("The starting balance was below zero (overdrawn)", "The ending balance ..."), the repeated "often called Ending balance" is gone, and the answer leads: "It matches: your transactions agree with the statement" or "Off by $58.88: the statement ends lower", then "Where to look".
+ - [design:claude-b] Pensions says whether a pension is counted once or twice: the retired couple reads "Already counted from the Income page: Sam's pension ($1,500 a month). To see its choices, tap Fill in Sam's pension, then Add pension: it is still counted once." with an outlined "Fill in Sam's pension" that fills the form; after Add pension the line under the new pension's title reads "Sam's pension added: $1,500 a month from 69. It stands in for Sam's pension on the Income page, so the plan counts this pension once." with an Undo, and a different one for Sam reads "County plan added: ... The plan now counts two pensions for Sam ...: $39,600 a year together. If they are one pension, tap Edit and give this one the same name, Sam's pension.", with an amber line by the total while both are counted.
+ - [design:claude-b] Chance the money lasts, If history repeated and How much to take out open on their title and answer: for the invented retired couple "100 of 100 ... Strong: the money lasted in every pretend future. That is a good sign, not a promise." then one calm row "Sam's Social Security is not counted yet. The money lasts even without it. Add it › Sam won't get it" (amber "... so this page looks worse than it is." only where the answer could get better; "Sam won't get it" saves with Undo), in place of the card above the title with its filled "Add Social Security"; the shut parts read "careful: 9 in 10" and "a file you can save"; How much to take out says "You plan $2,780 a month. The money could bear up to about $6,500 a month even in a bad run of years (only 1 in 10 is worse): the most, not a target.", and on a phone each way reads name with "yours", then the amount, then its words.
+ - [design:claude-b] What matters most names its big figure and keeps the colours honest: for the invented Pat and Lee "If markets do as well as average, the most it can pay and still last is about $6,220 a month. That is a limit, not a target; you plan $2,550." (below the plan it is an amber warning that says when the money runs out; a tie names both numbers), the bars are grey and blue with "less · at 62: $5,210" and "more · at 70: $6,530" at the ends, and a plan without the basics shows the checklist "This page needs 3 things first" with one button, "Add the people in your home ›".
+diff --git a/modules/transactions/reconcile/README.md b/modules/transactions/reconcile/README.md
+index b71f5b8..c50797c 100644
+--- a/modules/transactions/reconcile/README.md
++++ b/modules/transactions/reconcile/README.md
+@@ -82,8 +82,8 @@ All in cents, so sums do not drift.
+ - Removing the latest saved check of the account in the form, before anything was checked: the form fills in again
+   without it.
+ - A saved check whose account was removed: shown as "An account no longer in the plan" and can be removed.
+-- A credit balance on a card (it owes you): type it below 0, as the help says. The balance fields have no decimal
+-  keypad on a phone, because that keypad has no minus key.
++- A credit balance on a card (it owes you), or an overdrawn account: type a minus sign, or tick the balance's line under
++  "A balance below zero?".
+ 
+ ## Tests
+ `module.test.mjs` (14): a matching checking statement (change, running balance, both days counted, a shorter period);
+@@ -119,3 +119,17 @@ none, the page opens on its plain first step, "Once your bank's transactions are
+ "Remove" on a saved check removes it at once (no pop-up); the green line says what stays ("Removed the check of Chase checking's statement from Sep 1 to Sep 30. Your transactions are unchanged.") with one Undo (`ui.removeWithUndo`) that stays until the next change.
+ 
+ A removed check's green line stands where its row stood, in "Statements checked" (kept open), and so does the line after its Undo (e1-P6).
++
++## Shorter, the answer first (usability track uo/o4, p11-reconcile-form, 2026-11-26)
++- One sentence on top: "Type four things from your statement (its first and last day, its starting and ending balance) and
++  this page checks them against your transactions." With one account that holds transactions, no Account box: its name is
++  in that sentence ("from your Chase checking statement").
++- Below zero: a typed minus sign, or a tick. The two ticks wait under one quiet line, "A balance below zero?", each on its
++  own words' row and naming its balance ("The starting balance was below zero (overdrawn)", "The ending balance ...";
++  for a card "The card owed me money at the start / at the end (a credit balance)"). The fold opens by itself when a
++  checked balance was below zero. A typed minus, a tick, or both: the balance is below zero (`signedAmount`); the sum is
++  the same either way (tests/uo-o4-statement-pages.test.mjs).
++- No help that repeats its label (the checking account's "often called Ending balance" went; the card's "New balance"
++  help stays, as it says something new).
++- The answer leads: "It matches: your transactions agree with the statement", or "Off by $58.88: the statement ends
++  lower"; the ideas card is called "Where to look".
+diff --git a/modules/transactions/reconcile/view.js b/modules/transactions/reconcile/view.js
+index a73177b..50cc282 100644
+--- a/modules/transactions/reconcile/view.js
++++ b/modules/transactions/reconcile/view.js
+@@ -65,29 +65,32 @@ export function render(page, ctx) {
+   const listed = d.accounts.filter((a) => held.has(a.id));
+   if (!input || input.fresh || !listed.some((a) => a.id === input.accountId)) input = fresh(listed.some((a) => a.id === input?.accountId) ? input.accountId : listed[0].id);
+   const acct = d.accounts.find((a) => a.id === input.accountId);
+-  const belowZero = acct?.liability ? "The card owed me money (a credit balance)" : "This balance was below zero (overdrawn)";
++  // below zero: a typed minus, or the tick on its own words' row, folded under one quiet line (the phone's number pad has no
++  // minus key on some phones); each tick names its balance, so the two never read the same (uo/o4, p11-reconcile-form)
++  const belowZero = (end) => (acct?.liability ? `The card owed me money at the ${end} (a credit balance)` : `The ${end === "start" ? "starting" : "ending"} balance was below zero (overdrawn)`);
+   const abs = (n) => (n === null || n === undefined || n === "" ? n : Math.abs(Number(n)));
++  const one = listed.length === 1;   // the only account: chosen and said in words, no box (ug/g1)
+   const options = listed.map((a) => ({ value: a.id, label: `${a.name} (${a.lines} ${a.lines === 1 ? "transaction" : "transactions"})` }));
+   const form = ui.form([
+-    { key: "accountId", label: "Account", type: "select", options },
++    ...(one ? [] : [{ key: "accountId", label: "Account", type: "select", options }]),
+     { key: "from", label: "First day on the statement", type: "date", required: true },
+     { key: "startBalance", label: "Starting balance", type: "money", required: true, help: acct?.liability ? "called \"Previous balance\" on most card statements: what you owed on the first day, like 640.22" : "often called \"Beginning balance\", like 2,103.77" },
+     // the rare case asked in words, so the balances keep the phone's number pad, which has no minus key (stress test T8)
+-    { key: "startNeg", label: belowZero, type: "checkbox" },
++    { key: "startNeg", label: belowZero("start"), type: "checkbox", more: true },
+     { key: "to", label: "Last day on the statement", type: "date", required: true },
+-    { key: "endBalance", label: "Ending balance", type: "money", required: true, help: acct?.liability ? "called \"New balance\": what you owed on the last day" : "often called \"Ending balance\"" },
+-    { key: "endNeg", label: belowZero, type: "checkbox" },
++    { key: "endBalance", label: "Ending balance", type: "money", required: true, ...(acct?.liability ? { help: "called \"New balance\": what you owed on the last day" } : {}) },
++    { key: "endNeg", label: belowZero("end"), type: "checkbox", more: true },
+   ], { ...input, startBalance: abs(input.startBalance), startNeg: Number(input.startBalance) < 0, endBalance: abs(input.endBalance), endNeg: Number(input.endBalance) < 0 }, (v) => {
+     // ticked (or a typed minus) makes the balance negative; signedAmount is the Ledger's rule for a line typed by hand
+-    input = { accountId: v.accountId, from: v.from, to: v.to, startBalance: signedAmount(v.startNeg ? "out" : "in", v.startBalance), endBalance: signedAmount(v.endNeg ? "out" : "in", v.endBalance) };
++    input = { accountId: v.accountId ?? input.accountId, from: v.from, to: v.to, startBalance: signedAmount(v.startNeg ? "out" : "in", v.startBalance), endBalance: signedAmount(v.endNeg ? "out" : "in", v.endBalance) };
+     rerender();
+     page.querySelector(".rc-result, .rc-root > .notice.error")?.scrollIntoView({ behavior: "smooth", block: "start" });
+-  }, { submitLabel: "Check" });
++  }, { submitLabel: "Check", moreLabel: "A balance below zero?", moreOpen: Number(input.startBalance) < 0 || Number(input.endBalance) < 0 ? true : undefined });   // a ticked balance is never hidden
+   form.querySelector("select[name=accountId]")?.addEventListener("change", (e) => { input = fresh(e.target.value); rerender(); });
+   const last = acct?.last;
+   const prefilled = !!last && input.from === nextStart(plan, acct.id)?.from;
+   root.append(ui.h("section", { class: "card" }, ui.h("h2", {}, "Your statement"),
+-    ui.h("p", { class: "muted small" }, "Pick the account, then type four things from its statement: the first and last day, and the balance at the start and at the end. The page adds up your transactions in the app for the same days and compares. Pressing Check doesn't change your plan."),
++    ui.h("p", { class: "muted small" }, `Type four things from your ${one ? `${acct.name} ` : ""}statement (its first and last day, its starting and ending balance) and this page checks them against your transactions.`),
+     last ? ui.h("p", { class: "muted small" }, `Last statement checked: ${days(last.from, last.to)}, ending at ${money(last.endBalance)}.${prefilled ? " The first day and starting balance below are filled in from it; make sure they match your new statement." : ""}`) : null,
+     form));
+ 
+@@ -97,7 +100,7 @@ export function render(page, ctx) {
+     const n = r.lines.length;
+     const differ = r.liability ? (r.gap > 0 ? "the statement says you owe more" : "the statement says you owe less") : (r.gap > 0 ? "the statement ends higher" : "the statement ends lower");
+     const same = r.overlaps.filter((x) => x.same), other = r.overlaps.filter((x) => !x.same);
+-    root.append(ui.h("section", { class: "card rc-result" }, ui.h("h2", {}, r.matches ? "Your transactions match the statement" : "Your transactions and the statement don't agree"),
++    root.append(ui.h("section", { class: "card rc-result" }, ui.h("h2", {}, r.matches ? "It matches: your transactions agree with the statement" : `Off by ${money(Math.abs(r.gap))}: ${differ}`),
+       ui.row(
+         ui.stat("Change on the statement", signed(r.statementChange), r.liability ? `you owed ${money(r.startBalance)}, then ${money(r.endBalance)}` : `${money(r.startBalance)} to ${money(r.endBalance)}`),
+         ui.stat("Change in your transactions", signed(r.ledgerChange), `${n} ${n === 1 ? "transaction" : "transactions"} from ${days(input.from, input.to)}`),
+@@ -131,7 +134,7 @@ export function render(page, ctx) {
+         const list = h.kind === "swap" && h.ids.length ? ACTIONS.extra : ACTIONS[h.kind];
+         return list ? ui.h("div", { class: "rec-foot" }, ui.h("span", { class: "rec-actions" }, list.map(([label, href]) => ui.h("a", { class: "btn secondary small", href: href(on) }, label)))) : null;
+       };
+-      root.append(ui.card("What could explain it", ui.h("ul", { class: "records rc-hints" }, r.hints.map((h) => ui.h("li", {},
++      root.append(ui.card("Where to look", ui.h("ul", { class: "records rc-hints" }, r.hints.map((h) => ui.h("li", {},
+         ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, titleOf(h)), ui.h("span", { class: "rec-value" }, valueOf(h))),
+         ui.h("div", { class: "rec-sub" }, `${h.text[0].toUpperCase()}${h.text.slice(1)}.`),
+         linksOf(h))))));
+-- 
+2.43.0
+

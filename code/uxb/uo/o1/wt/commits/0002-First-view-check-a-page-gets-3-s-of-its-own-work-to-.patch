@@ -1,0 +1,82 @@
+From c6d300f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 01:44:08 +0000
+Subject: [PATCH 2/3] First-view check: a page gets 3 s of its own work to come
+ to rest
+
+The settle limit was a wall clock. On a machine busy with other work a
+page still working out a figure was counted half drawn and failed a rule
+it passes on a quiet one. The limit now counts the process's own
+processor time, with a 20 s wall-clock stop for a page that never rests.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md          |  1 +
+ qa/first-view-lib.mjs | 13 +++++++++----
+ 2 files changed, 10 insertions(+), 4 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 1b95a71..1bb2dc4 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [builder:claude-b] The first-view check gives a page 3 seconds of its own processor work to come to rest, not 3 seconds on the wall clock (with a 20-second stop for a page that never rests): on a machine busy with other work, Will the money last? was sometimes counted half drawn and failed a rule it passes on a quiet one. The whole check still runs in about half a minute and no page reaches either limit.
+ - [design:claude-b] Social Security opens on its answer and one line: for the invented Pat and Lee "$58,656 a year from Social Security" then "Pat's $3,044 a month from 67, Lee's $1,844 a month from 67."; the survivor sentence sits in a shut row under the people, "If one of you dies · the smaller stops"; "In today's dollars" and "Nothing is sent anywhere" moved into How this is worked out; a person with no figure reads "not set yet" on their row and it opens at the amount box; "won't get it" says how to change it; Future earnings reads "Same pay until I retire" or "No more pay from now", whole at 320 px.
+ - [design:claude-b] Pensions says whether a pension is counted once or twice: the retired couple reads "Already counted from the Income page: Sam's pension ($1,500 a month). To see its choices, tap Fill in Sam's pension, then Add pension: it is still counted once." with an outlined "Fill in Sam's pension" that fills the form; after Add pension the line under the new pension's title reads "Sam's pension added: $1,500 a month from 69. It stands in for Sam's pension on the Income page, so the plan counts this pension once." with an Undo, and a different one for Sam reads "County plan added: ... The plan now counts two pensions for Sam ...: $39,600 a year together. If they are one pension, tap Edit and give this one the same name, Sam's pension.", with an amber line by the total while both are counted.
+ - [design:claude-b] Chance the money lasts, If history repeated and How much to take out open on their title and answer: for the invented retired couple "100 of 100 ... Strong: the money lasted in every pretend future. That is a good sign, not a promise." then one calm row "Sam's Social Security is not counted yet. The money lasts even without it. Add it › Sam won't get it" (amber "... so this page looks worse than it is." only where the answer could get better; "Sam won't get it" saves with Undo), in place of the card above the title with its filled "Add Social Security"; the shut parts read "careful: 9 in 10" and "a file you can save"; How much to take out says "You plan $2,780 a month. The money could bear up to about $6,500 a month even in a bad run of years (only 1 in 10 is worse): the most, not a target.", and on a phone each way reads name with "yours", then the amount, then its words.
+diff --git a/qa/first-view-lib.mjs b/qa/first-view-lib.mjs
+index f28acc1..674e872 100644
+--- a/qa/first-view-lib.mjs
++++ b/qa/first-view-lib.mjs
+@@ -89,6 +89,10 @@ process.on("uncaughtException", late);
+ // page's sums 30 ms later). While a page draws, its short timers (600 ms or less, and the ones they set) are kept in
+ // `timers`, and the drawing is counted once they have all run, at most SETTLE_MS later. A longer one (a green line
+ // taken away after 4 s) is the page's own business and not waited for.
++// SETTLE_MS is counted in this process's own processor time, not on the wall clock: on a machine busy with other work a
++// page still working out a figure (Will the money last?'s bad-run answer) was counted half drawn and failed a rule it
++// passes on a quiet one ("What this answer rests on holds 0 figures", seen in three checkers' runs). SETTLE_WALL_MS is
++// the wall-clock stop for a page that never comes to rest.
+ const realSetTimeout = globalThis.setTimeout, realClearTimeout = globalThis.clearTimeout;
+ let timers = null;
+ const owner = new Map();
+@@ -100,7 +104,8 @@ globalThis.setTimeout = function (fn, ms = 0, ...a) {
+   return id;
+ };
+ globalThis.clearTimeout = function (id) { owner.get(id)?.delete(id); owner.delete(id); return realClearTimeout(id); };
+-export const SETTLE_MS = 3000;
++export const SETTLE_MS = 3000, SETTLE_WALL_MS = 20000;
++const cpuMs = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; };
+ const tick = (ms = 0) => new Promise((r) => realSetTimeout(r, ms));
+ const AI_DEFAULTS = { provider: "ollama", host: "127.0.0.1", port: 11434, model: "", baseUrl: "", apiKey: "", source: "defaults" };
+ 
+@@ -153,11 +158,11 @@ export async function draw(key, who, { query = {}, boxes = false } = {}) {
+   const mine = (timers = new Set());
+   try {
+     await m.render(root, ctx);
+-    const until = performance.now() + SETTLE_MS;
++    const until = cpuMs() + SETTLE_MS, wallUntil = performance.now() + SETTLE_WALL_MS;
+     for (let i = 0; ; i++) {
+       if (waits.size) await Promise.allSettled([...waits]);
+       if (!waits.size && !mine.size && i >= 1) break;   // one turn of the event loop has run every promise the draw started
+-      if (performance.now() > until) { unsettled = true; break; }
++      if (cpuMs() > until || performance.now() > wallUntil) { unsettled = true; break; }
+       await tick(mine.size ? 2 : 0);
+     }
+   } catch (e) { error = String(e?.message ?? e).slice(0, 160); }
+@@ -444,7 +449,7 @@ export async function measurePage(key, { moved = [] } = {}) {
+   let adopted = adoptedSource(key);
+   const take = (who, d) => {
+     if (d.late.length) r.late.push(...d.late.map((x) => `${who}: ${x}`));
+-    if (d.unsettled) r.notes.push(`${who}: still drawing ${SETTLE_MS / 1000} s after the first paint (counted as it stood then)`);
++    if (d.unsettled) r.notes.push(`${who}: still drawing after ${SETTLE_MS / 1000} s of work (counted as it stood then)`);
+     if (d.error) { r.households[who] = { error: d.error }; return; }
+     r.households[who] = count(d.root);
+     if (all(d.root, (e) => e.dataset?.part !== undefined).length) adopted = true;
+-- 
+2.43.0
+

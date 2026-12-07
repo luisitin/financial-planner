@@ -1,6 +1,9 @@
 worktree: $SP/uxb/uo/o3/wt
 base (a commit on the shared branch): 430c94a
-head when packaged: 430c94a
-commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 11 (uncommitted.diff, on top, git apply --index)
-tree: e9ae-345a-1a5b-5a65-a551-13cb-7679-c009-eaba-7b01
+head when packaged: 93ca13f
+commits above base: 3 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 8c82-e692-565c-75a6-c89d-f335-56dd-177f-2d1d-6242
+  93ca13f First-view counts lowered to what the pages now show
+  405d4db Estate papers named as people say them; estate pages end with questions (p10-12, p10-11, p10-05)
+  a4e4334 Beneficiary audit says each row's mark in words (p10-12, p10-16)
