@@ -128,6 +128,7 @@ export function render(page, ctx) {
     const items = [];
     d.options.forEach((o, k) => {   // in the order typed (the job now first): a row never jumps when its figures change
       if (rowLine?.at === k) { items.push(ui.h("li", { class: "row-line" }, rowLine.n)); rowLine = null; }
+      if (o.current && !d.hasJob) return;   // no job on file: no row saying "$0 a year kept" for a job there is not (check of un/n4)
       items.push(...jobRow(o, k));
     });
     if (rowLine) { items.push(ui.h("li", { class: "row-line" }, rowLine.n)); rowLine = null; }
@@ -141,12 +142,14 @@ export function render(page, ctx) {
     return card;
   }
   function jobRow(o, k) {
+    // "best" needs two rows on screen to be the best of (with no job on file the job-now row is not drawn)
+    const rowsShown = d.options.filter((x) => d.hasJob || !x.current).length;
     const i = offers.findIndex((x) => x.id === o.id);
     const more = o.vsCurrentYear >= 0;
     const sub = [o.current ? "a year kept" : d.hasJob ? `${big(Math.abs(o.vsCurrentYear))} a year ${more ? "more" : "less"} than now` : "a year kept",
       o.stockYears > 0 ? `if its stock halved, ${big(o.ifStockHalvesYear)}` : null].filter(Boolean).join("; ");
     const li = ui.h("li", {},
-      ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, nameOf(o), o.id === d.best && d.options.length > 1 ? " " : null, o.id === d.best && d.options.length > 1 ? ui.h("span", { class: "pill ok" }, "best") : null), ui.h("span", { class: "rec-value" }, big(o.perYear))),
+      ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, nameOf(o), o.id === d.best && rowsShown > 1 ? " " : null, o.id === d.best && rowsShown > 1 ? ui.h("span", { class: "pill ok" }, "best") : null), ui.h("span", { class: "rec-value" }, big(o.perYear))),
       ui.h("div", { class: "rec-sub" }, sub));
     if (o.current) return [li];
     const raw = offers[i] ?? {};

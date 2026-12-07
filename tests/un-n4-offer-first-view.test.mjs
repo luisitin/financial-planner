@@ -168,3 +168,17 @@ test("no job on file: what to add first, one filled button; an offer can still b
     assert.deepEqual(handWritten(page.root), []);
   }
 });
+
+test("no job on file and an offer: no row for a job there is not, and one offer alone is not called best (check of un/n4)", async () => {
+  const noJob = () => { const p = emptyPlan(); p.household = { people: [{ id: "p1", name: "Sam", role: "self", birthYear: 1990 }] }; return p; };
+  const one = await livePage(withOffers([{ id: "a", name: "Shop job", salary: 50000 }], {}, noJob()));
+  const rows = (page) => page.root.all().filter((e) => (e.className ?? "").split(" ").includes("rec-title")).map((e) => page.text(e));
+  assert.deepEqual(rows(one), ["Shop job"], "the offer only: no 'Your job now $0 a year kept'");
+  assert.doesNotMatch(one.text(one.root.all().find((e) => (e.className ?? "").split(" ").includes("records"))), /\$0 a year kept|job now/i);
+  const two = await livePage(withOffers([{ id: "a", name: "Shop job", salary: 50000 }, { id: "b", name: "Office job", salary: 70000 }], {}, noJob()));
+  assert.deepEqual(rows(two), ["Shop job", "Office job best"], "two offers: the better one is marked, in the order typed");
+  // with a job on file its row is still first
+  const withJob = await livePage(withOffers([{ id: "a", name: "Shop job", salary: 50000 }], {}, single()));
+  assert.equal(rows(withJob).length, 2);
+  assert.match(rows(withJob)[0], /^Your job now/);
+});

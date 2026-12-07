@@ -148,7 +148,8 @@ A removed offer's green line stands where its card stood, among the offers: "Nor
 - **The page**: no job on file and no offer: "First add your pay on the Income page" with one filled "Add my pay", and the
   offer form open with an outlined "Add the offer" (R20). A job now and no offer: what it keeps a year, then three boxes
   and the filled "Add the offer"; the rest under "More details (optional)". With offers: "Which pays more" (a `ui.stat`),
-  the jobs as rows in the order typed (the best marked), each offer with Change (its whole form under its row,
+  the jobs as rows in the order typed (the best marked when two or more rows are shown; with no job on file the job-now
+  row is not drawn, so no "$0 a year kept" for a job there is not), each offer with Change (its whole form under its row,
   `ui.openUnder`; after Save it stays open once with its green line) and "Remove this offer" (Undo, the line where the row
   was), "+ Add another offer". The job now's figures and the comparison's settings (whose job, years) are one part,
   "Set my own numbers" (it says "N set by you", or "not set yet" with no job); the first-year lines are "How this is
