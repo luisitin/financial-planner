@@ -79,6 +79,8 @@ test("retired couple: Ruth's Income line is the answer; one filled button opens 
   assert.equal(focused, true, "the cursor in the amount box");
   assert.equal(r.saved.length, 0, "opening writes nothing (S8)");
   assert.equal(partOf(r.root, "person-p-ruth").hasAttribute("open"), true, "the first part stays open (owner, pass 4)");
+  // once Sam's part is open its own Save is in sight: the hero's button leaves, so two filled buttons never stand together
+  assert.equal(hero(r.root).querySelector("button"), null);
 });
 
 test("retired couple with Sam first: his open part's Save is the one filled button; the hero draws none", async () => {

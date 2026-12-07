@@ -599,22 +599,23 @@ test("page: one person's button says 'Use this age' and a partner with no figure
   assert.match(c.outside(), /Bo's Social Security is not in the plan yet, so only what Bo would get as a widow or widower is counted\. Use this age Add Bo's Social Security ›/);
 });
 
-test("Social Security page: one 'More on this' row with the answer under it (and none without one)", async () => {
+test("Social Security page: the best ages in the first card under the hero (j3-10; none without an answer)", async () => {
   const { renderPage, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
   const ss = new URL("../social-security/view.js", import.meta.url).href;
   const r = await renderPage(ss, retirementPlan(), T, { computeOf: { "retirement/claiming": compute }, route: { rest: [], query: {} } });
   const t = textOf(r.root);
-  assert.match(t, /More on this When should each of us start\? Sam at 70, Lee at 62: about \$\d[\d,]* more over your lives/);
+  // j3-10: the answer moved from "More on this" to the card under the hero
+  assert.match(t, /Best ages to start: Sam at 70, Lee at 62: about \$\d[\d,]* more over your lives\. When to start Social Security ›/);
   // the row names money the couple gets by choosing the ages: a hint worth money (docs/OPTIONAL.md R9 item 6), marked so the
   // check holds it out of every shut part (S5), and in no shut part on the first view
   const worth = r.root.all().filter((x) => x.dataset?.worth !== undefined);
   assert.equal(worth.length, 1);
-  assert.match(textOf(worth[0]), /^When should each of us start\? Sam at 70, Lee at 62: about \$\d[\d,]* more over your lives/);
+  assert.match(textOf(worth[0]), /^Best ages to start: Sam at 70, Lee at 62: about \$\d[\d,]* more over your lives/);
   for (let a = worth[0].parentNode; a; a = a.parentNode) assert.ok(!(a.tagName === "DETAILS" && !a.hasAttribute("open")), "not inside a shut part");
   const e = await renderPage(ss, emptyPlan(), T, { computeOf: { "retirement/claiming": compute }, route: { rest: [], query: {} } });
-  assert.doesNotMatch(textOf(e.root), /When should/);
+  assert.doesNotMatch(textOf(e.root), /Best ages? to start/);
   const n = await renderPage(ss, retirementPlan(), T, { route: { rest: [], query: {} } });
-  assert.doesNotMatch(textOf(n.root), /When should/, "no claiming compute at hand: no row");
+  assert.doesNotMatch(textOf(n.root), /Best ages? to start/, "no claiming compute at hand: no card");
 });
 
 // ---------------------------------------------------------------- invariance (gap spec 3.5)

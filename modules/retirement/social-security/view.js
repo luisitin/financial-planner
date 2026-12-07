@@ -80,9 +80,11 @@ export function render(root, ctx) {
   const toSetOpen = !!toSet && (d.people[0]?.id === toSet.id || openFor === toSet.id);   // its own Save is then in sight
   const paidSays = (p) => (p.paidLine.period === "annual" ? `${money(p.paidLine.amount)} a year` : `${money(p.paidLine.period === "monthly" ? p.paidLine.amount : perMonth(p.paidLine.amount, p.paidLine.period))} a month`);
   const partsBy = {}, amountBy = {};   // filled in as the people's parts are drawn: the hero's button opens one
+  let addRow = null;   // the hero's button row: it leaves once the part is open, so the part's own Save is the one filled button
   const openToSet = () => {
     const el = partsBy[toSet.id]; if (!el) return;
     el.open = true; el.setAttribute?.("open", "");
+    addRow?.remove?.();
     el.scrollIntoView?.({ behavior: "smooth", block: "start" });
     amountBy[toSet.id]?.focus?.({ preventScroll: true });
   };
@@ -105,7 +107,7 @@ export function render(root, ctx) {
     // the simplest way first (usability review 2026-11-26: the hero led with pasting the ssa.gov earnings table); the record
     // is one tap away under the form's "More details (optional)"; "Nothing is sent anywhere" is under How this is worked out (j59)
     !d.people.length || d.hasData || paid.length ? null : ui.h("p", { class: "muted small" }, "No statement? Sign in at ssa.gov to see it, or paste your earnings under More details (optional)."),
-    toSet && !toSetOpen ? ui.row(ui.button(`Add ${nameOf(toSet.name)} Social Security`, openToSet, { dataset: { addSs: toSet.id } })) : null,
+    toSet && !toSetOpen ? (addRow = ui.row(ui.button(`Add ${nameOf(toSet.name)} Social Security`, openToSet, { dataset: { addSs: toSet.id } }))) : null,
   ));
   root.append(out);
   // the best ages to start, worked out on When to start Social Security (gap design #7), in sight right under the hero
