@@ -453,3 +453,20 @@ has died) is not worked out. The limits are a table in code, not an input: see t
   from your earnings record ($2,793 a month at 67). To use this amount instead, clear the record under "More details
   (optional)" and tap Save." (a2-P1: a typed amount was ignored without a word; the old label began "If you have no
   record:"). No arithmetic changed. Test: "ua a2 fix".
+
+## The first view: the answer and one line (usability review 2026-11-26, p8-ss-editor-first-view, p8-empty-wordy-hero)
+- With a figure on file the hero is the yearly figure and one line, each person's monthly amount and the age it starts
+  (`heroLine`, exported and tested): "Pat's $3,044 a month from 67, Lee's $1,844 a month from 67." One adult alone is not
+  named ("$2,650 a month from 67."); someone already paid reads "now"; someone with no figure is left out.
+- "In today's dollars, at the claiming ages chosen above ..." and "Nothing is sent anywhere ..." moved word for word into
+  "How this is worked out". A couple's "If one of you dies, the one left keeps ..." and the top-up sentence
+  (`heroTopUpWords`) moved to a shut row of their own under the people (part "together", kind item): "If one of you dies
+  · the smaller stops" (or "A spouse's benefit" when only the top-up applies).
+- The owner's fold rule stands (design log 2026-09-16, pass 4): one fold per person, the first open, the one just saved
+  stays open, green Saved.
+- A person with no figure says "not set yet" on the shut row (the helper's own spelling, `missing`); the row opens at the
+  form, the amount box first. Someone who "won't get it" (saved here, on Get started or on the projection) reads "Saved:
+  Bo won't get Social Security, so the plan counts none. If that changes, tap "Undo: Bo may get it" below."
+- "Future earnings" choices are `FUTURE_LABELS`: "Same pay until I retire" and "No more pay from now" (were "keep earning
+  about the same until I retire", cut off in the select at 390 px). Values unchanged ("same", "none").
+- No arithmetic changed; the form's boxes, names and Save are as they were. Test: tests/uo-o1-ss-first-view.test.mjs.

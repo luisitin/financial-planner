@@ -763,7 +763,8 @@ test("S11: after a save only the saved part changes: a person's Save opens that 
     return p;
   };
   const r = await renderPage(VIEW, couple(), T);
-  assert.deepEqual(states(r.root), { "person-a": true, "person-b": false, how: false }, "the first person's part is open by default (owner, pass 4), every part drawn by the helper; How this is worked out shut");
+  // (uo-o1: a couple's survivor sentence moved from the hero to a shut row of its own, "together")
+  assert.deepEqual(states(r.root), { "person-a": true, "person-b": false, together: false, how: false }, "the first person's part is open by default (owner, pass 4), every part drawn by the helper; How this is worked out shut");
   assert.equal(r.root.all().filter((e) => e.tagName === "DETAILS" && !e.dataset?.part && !e.classList.contains("form-more")).length, 0, "no fold by hand (each form's More details (optional) is the kit's own line)");
   // Bo's Save, inside Bo's part: Bo's part opens on the redraw and Ana's stays open (before, saving Bo shut Ana's)
   const bo = partOf(r.root, "person-b");
@@ -772,7 +773,7 @@ test("S11: after a save only the saved part changes: a person's Save opens that 
   assert.equal(r.saved.length, 1);
   assert.equal(r.saved[0].retirement.socialSecurity.b.monthlyAtFRA, 3000);
   const r2 = await renderPage(VIEW, r.saved[0], T);
-  assert.deepEqual(states(r2.root), { "person-a": true, "person-b": true, how: false }, "only the part saved in changed");
+  assert.deepEqual(states(r2.root), { "person-a": true, "person-b": true, together: false, how: false }, "only the part saved in changed");
   assert.match(textOf(r2.root), /Bo's Social Security saved\./, "the green line (never folded)");
   // someone already paid: the figures fold under Correct these figures (round 4); a Save there keeps it open on the redraw
   const paid = () => {
@@ -1340,9 +1341,9 @@ test("ua a2 item 10: the hero leads with typing the statement's monthly figure; 
   assert.equal(fold.hasAttribute("open"), false);
   assert.ok(fold.all().some((e) => e.tagName === "TEXTAREA"), "the earnings record is one tap away");
   assert.match(t(fold), /^More details \(optional\) › Earnings record from ssa\.gov sign in at ssa\.gov, open Earnings Record, copy the year and earnings columns and paste them here: one year per line Future earnings/);
-  // a figure on file: the hero's small line says only that nothing is sent
+  // a figure on file: the hero has no small line (uo-o1: "Nothing is sent anywhere" moved to How this is worked out)
   const r2 = await renderPage(VIEW, soloPlan(), T27);
-  assert.equal(t(r2.root.all().find((e) => e.classList.contains("hero")).querySelector(".small")), "Nothing is sent anywhere: this device does the math with the Social Security Administration's own formula.");
+  assert.equal(r2.root.all().find((e) => e.classList.contains("hero")).querySelector(".small"), null);
   assert.equal(foldOf(r2.root).hasAttribute("open"), false);
   // a record pasted in the shut line is saved as before (the record is read whether the line is open or shut)
   const box = foldOf(r2.root).all().find((e) => e.tagName === "TEXTAREA");
