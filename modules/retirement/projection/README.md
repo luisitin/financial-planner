@@ -20,9 +20,14 @@ commit 0ab3d75 for every invented household):
    run of years is being worked out."), never a sentence with a hole; an invisible copy of the sentence's likely filled form
    (the warning form only for an answer already tight at average markets) holds the line's height, so nothing moves when the
    figure lands (round 2, N1). The "Before your change ... Now:" line says "being checked against bad years" the same way.
-3. **Health insurance said once** (`healthOnceWords`): "Health insurance is counted separately (about $470 a month before 65)."; a
-   wide range (top more than 1.25 times the bottom) by its top: "(up to about $2,730 a month before 65)".
-4. **The money over the years, small** (the line chart at 120 units tall, under the words "Your savings each year, in today's
+3. **Health insurance said once** (`healthOnceWords`): "Health insurance comes on top: about $470 a month before 65."; a
+   wide range (top more than 1.25 times the bottom) by its top: "up to about $2,730 a month before 65"; Medicare: "Health
+   insurance comes on top: Medicare, about $870 a month from 65."; no figure: "Health insurance comes on top of these figures.".
+   "Comes on top" (ut/t4, j3-28; it read "is counted separately", which did not say whether "could pay about $X a month" already
+   took it off): the bad-run figure is spending before health insurance. carefulSettled searches the spending figure with the
+   health line kept as events; tests/ut-t4-money-lasts-words.test.mjs proves it on Pat and Lee at 62 (a plan spending the
+   bad-run figure still adds the health line, and its spending is that figure). Health insurance already in the spending: "".
+4. **The money over the years, small** (the line chart at 120 units tall, under the words "Savings each year, in today's
    dollars"; this page asks charts.js `yearSpots` for 40 units of clear space between two year labels, about 36 px at 390 px
    and 28 px at 320 px, the last label always kept; other charts keep their rule) and **how long the plan runs in ages**
    (`planToWords`): "We plan to age 95 (the year 2049). Plan to a different age ›" (to Longevity). Since round 2 (P4) items 3
@@ -53,6 +58,21 @@ commit 0ab3d75 for every invented household):
    its chips are "As today" (or "$3,000 (now)" for a typed figure), "+$500", "+$1,000" and "Type my own" (an empty box with
    today's figure grey). The app's own presets stay readable with amounts hidden (`data-not-money`, core/look.js).
 
+**The words after the usability review (track ut/t4, findings j3-05, j3-08, j3-09, j3-28, j75)**
+- *The lowest point* (`lowPoint(d)`): among the retired rows, the one with the least savings in today's dollars. Said only when it
+  is a dip: its year after the retirement year and before the last, its figure above 0 and below the savings at retirement. Then
+  the caption reads "Savings each year, in today's dollars Lowest: about $460,000 in 2031." (Pat and Lee both at 62, a try), the
+  "Lowest" words said to a screen reader too and added to the chart's label. A line that only falls (lowest in its last year: the
+  family), only rises (lowest when work stops: Pat and Lee as planned) or runs out (the headline says so) says nothing new. Why:
+  on the both-62 try the line dipped and climbed, and nothing said how low (j3-05). The point is not marked on the line: that
+  needs ../charts.js, which other retirement pages draw with.
+- *The left-over row* (in "What this answer rests on"; levers.js keeps its own words, which other pages and tests read): the view
+  draws its "Answer" as "Say where it goes" (the question offers invested, the bank, or spent; "Answer again" and "Change my
+  answer" stay), and prints "As it is, counted as spent:" as "Right now we count it as spent:" (j3-08).
+- *Two yardsticks* (j3-09): under a Social Security row whose "Claimed at 70:" effect has less left at the end, one muted line:
+  "Waiting to 70 gives bigger checks for life, but savings pay more until then. When to start Social Security counts the checks
+  over your lives, which can favour 70." (that page said 70 pays the most while this row said less is left at 97).
+
 **The tries after the usability review (track ut/t3, findings j3-01, j3-02, j3-03, p8-proj-checking, p8-small-targets)**
 - *The typed box is a total.* "Type my own" under "Spend each month" opens a box labelled "Total a month, not the extra" (today's
   figure grey, blank). The "Trying:" line says the total and how far it is from now (`spendTryWords`): "Trying: spending $800 a
@@ -79,8 +99,13 @@ Then the card "What this answer rests on" (its line is `restsStatus`: "2 not cou
 "our guess", "6 numbers": one count, never over 20 characters), the parts ("4 more numbers": the average-markets answer "If
 markets do as well as average, it could pay about $6,200 a month ($74,600 a year).", the chance at the plan's figure and the four
 tiles, the bad-run one month first "$5,600 a month ($67,900 a year)"; "Things that will happen"; "How this is worked out"),
-Retirement settings, and **"More on this"** at the foot (links(): "Could you stop sooner?", "How likely is it to last?", "What
-matters most?", "How do two plans compare?" or "Money before 59½?", "What if history repeated?"; one shut row on the path).
+Retirement settings, and **"More on this"** at the foot (links(): "Could you stop sooner?" over "Goal seek", "How likely is it
+to last?" over "Chance the money lasts" (or "How much to take out?"), "What matters most?", "Compare two plans?" over "Scenario
+compare" (or "Money before 59½?"), "What if history repeated?"; one shut row on the path). Each row names its page under the
+question, as the menu shows it (ut/t4, j75, first-view rule S17), unless the question is that page's title ("What matters
+most?"). "What if history repeated?" has no "If history repeated" under it yet: those three words took the family's first view
+to 161 of its 160 (the caption shortened for it is hidden from the count), so its S17 count stays at 2 in
+tests/first-view.known.json until a word is found elsewhere.
 
 **The page cannot answer yet** (no people, nothing owned or no spending): the shared first-steps block of
 `modules/retirement/needs.js` (`needsFirst`, as Year by year and Chance the money lasts draw it) under one line, "Your plan run

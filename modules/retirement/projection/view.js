@@ -5,7 +5,7 @@
 import { part, parts, rest, choice, links } from "../../../core/ui/more.js";
 import { listOf as happeningsOf, effects as happeningEffects, lineWords, effectSay, noteWords, howWords, check as checkHappening, saveHappening, removeHappening, nextId, homeFacts, datedGoals, whoWords, clean as cleanHappening, AMOUNT_CEILING, MONTHLY_CEILING, MOVE_FROM, MOVE_INTO, MOVE_BUCKET, moveTail, wantsBrackets, moveHolds } from "../happenings.js";
 import { buildInputs, compute, earlyNote, earlyTaxWords, savingsUnknown, nothingSaved, unknownWords, healthAdded, healthSummary, incomeWords, onJobWords, spouseWords, saveSpendingFigure, spendingLoanWords, middleWords, SPEND_RULES, easeWords, easeSaveWords, easeAgeCheck, EASE_CHIPS,
-  roundShown, monthShown, stopWho, headWords, spendWords as spendSay, badRunWords, BAD_RUN_WAIT, healthOnceWords, planToWords, startSaving, startWords, START_CHIPS, stopChips, checkingWords, spendTryWords, meantMore } from "./compute.js";
+  roundShown, monthShown, stopWho, headWords, spendWords as spendSay, badRunWords, BAD_RUN_WAIT, healthOnceWords, planToWords, startSaving, startWords, START_CHIPS, stopChips, checkingWords, spendTryWords, meantMore, lowPoint } from "./compute.js";
 import { twoDates } from "../../debt/payoff/compute.js";
 import { STRATEGIES, EASE_MAX } from "../../../core/math/retirement.js";
 import { lineChart } from "../charts.js";
@@ -514,12 +514,15 @@ export function render(root, ctx) {
   // the average-markets answer, and the chance at the plan's own figure: in the fold with the four figures (j3-04)
   const avgLine = avgText && !(d.verdict === "short") ? ui.h("p", {}, avgText) : null;
   // the deeper pages, each the question it answers (docs/OPTIONAL.md "More on this"; j3-07: they sat inside "5 more numbers"):
-  // at most five; "Money before 59½" takes the place of "two plans side by side" when retirement starts before 59½
+  // at most five; "Money before 59½" takes the place of "two plans side by side" when retirement starts before 59½. Each row
+  // names its page under the question (`says`, the menu title; ut/t4, j75 and S17), unless the question is that title already
   const deeper = unknownYet ? [] : [
-    { href: "#/scenarios/goal-seek", ask: stop.nobody ? "What would change it?" : "Could you stop sooner?" },
-    noCare ? null : steady ? { href: "#/retirement/monte-carlo", ask: "How likely is it to last?" } : { href: "#/retirement/withdrawal-strategy", ask: "How much to take out?" },
+    { href: "#/scenarios/goal-seek", ask: stop.nobody ? "What would change it?" : "Could you stop sooner?", says: "Goal seek" },
+    noCare ? null : steady ? { href: "#/retirement/monte-carlo", ask: "How likely is it to last?", says: "Chance the money lasts" } : { href: "#/retirement/withdrawal-strategy", ask: "How much to take out?" },
     { href: "#/scenarios/sensitivity", ask: "What matters most?" },
-    early?.before ? { href: "#/retirement/early-access", ask: "Money before 59½?" } : { href: "#/scenarios/compare", ask: "How do two plans compare?" },
+    early?.before ? { href: "#/retirement/early-access", ask: "Money before 59½?" } : { href: "#/scenarios/compare", ask: "Compare two plans?", says: "Scenario compare" },
+    // (no name under this one yet: "If history repeated" took the family's first view to 161 words of 160, ut/t4; the caption the
+    // brief meant to shorten for it is hidden from the count)
     { href: "#/retirement/historical", ask: "What if history repeated?" },
   ].filter(Boolean);
   // the loans the spending holds (buildInputs `loans`): each paid as a fixed amount until Debts' payoff, then gone; the tax and
@@ -577,6 +580,8 @@ export function render(root, ctx) {
   if (more) root.append(more);
 }
 
+/** Under a Social Security row whose claim at 70 leaves less at the end (ut/t4, j3-09). */
+const SS_YARDSTICKS = "Waiting to 70 gives bigger checks for life, but savings pay more until then. When to start Social Security counts the checks over your lives, which can favour 70.";
 /** A line drawn while its figure is worked out: the words that say so, over an invisible copy of the longest sentence the figure
  * can make (both in one grid cell, so the line is as tall as the taller of the two and keeps that height when the figure lands;
  * the copy is hidden from screen readers). Its <p> carries display: grid until it is filled. (Round 2 of uc/c1, N1.) */
@@ -587,15 +592,22 @@ function heldWords(ui, words, ghost) {
 
 // ---- the answer's picture, the chips that try a figure, nothing saved, Social Security (usability review 2026-11-26, uc/c1) --------
 /** The money over the years, small (about 120 px on a phone: j3-04, j3-07), with the year work stops marked. */
-function smallChart(d, moneyR) {
+function smallChart(d, moneyR, low = lowPoint(d)) {
   const rows = d.rows ?? [];
   const r = d.atRetirement;
   return lineChart({ years: rows.map((x) => x.year), series: [{ values: rows.map((x) => x.totalReal) }], height: 120, yearGap: 40,
     marks: r && r.year > (d.inputs?.startYear ?? 0) ? [{ year: r.year, label: "retire" }] : [],
-    label: `Money over the years, in today's dollars: ${moneyR(rows[0]?.totalReal ?? 0)} now${r ? `, ${moneyR(r.totalReal)} in ${r.year}` : ""}, ${moneyR(Math.max(0, d.atEnd?.totalReal ?? 0))} in ${d.atEnd?.year}` });
+    label: `Money over the years, in today's dollars: ${moneyR(rows[0]?.totalReal ?? 0)} now${r ? `, ${moneyR(r.totalReal)} in ${r.year}` : ""}, ${moneyR(Math.max(0, d.atEnd?.totalReal ?? 0))} in ${d.atEnd?.year}${low ? `; ${lowWords(low, moneyR)}` : ""}` });
 }
+/** The dip, in words (lowPoint; ut/t4, j3-05): "Lowest: about $460,000 in 2031." The point is not marked on the line: the chart
+ * is the one every retirement page draws with (../charts.js). */
+const lowWords = (low, moneyR) => `Lowest: about ${moneyR(low.real)} in ${low.year}.`;
 /** The picture with words that say what it is (critic of uc/c1, P11: a line under "500k, 1M" and nothing else on screen). */
-const chartBox = (ui, d, moneyR) => ui.h("div", { class: "pj-chart" }, ui.h("p", { class: "small muted pj-chart-cap", "aria-hidden": "true" }, "Your savings each year, in today's dollars"), smallChart(d, moneyR));
+const chartBox = (ui, d, moneyR) => {
+  const low = lowPoint(d);
+  // the caption is hidden from screen readers (the chart's label says it); the lowest point is said to both, after it
+  return ui.h("div", { class: "pj-chart" }, ui.h("p", { class: "small muted pj-chart-cap" }, ui.h("span", { "aria-hidden": "true" }, "Savings each year, in today's dollars"), low ? ui.h("span", { dataset: { low: "" } }, ` ${lowWords(low, moneyR)}`) : null), smallChart(d, moneyR, low));
+};
 
 /**
  * Nothing saved for retirement (j1-retire-nonanswer): what starting would do, in one sentence with a real figure (startSaving,
@@ -1655,8 +1667,9 @@ function leversCard(ctx, d, list, { unknownYet, money, notice = null, leftJust =
       panel.querySelector?.("button")?.focus?.({ preventScroll: true });
       panel.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
     };
+    // the left-over row's first question says what it asks (ut/t4, j3-08: a bare "Answer"); levers.js keeps its own word
     const acts = (x.acts ?? []).map((a) => (a.answer
-      ? ui.h("button", { type: "button", class: "btn secondary small", "aria-expanded": "false", onClick: (e) => toggle(e.currentTarget) }, a.label)
+      ? ui.h("button", { type: "button", class: "btn secondary small", "aria-expanded": "false", onClick: (e) => toggle(e.currentTarget) }, x.key === "leftover" && a.label === "Answer" ? "Say where it goes" : a.label)
       : a.keep
       ? ui.h("button", { type: "button", class: "btn secondary small", onClick: () => keepLeftover(ctx, x, money) }, a.label)
       : a.lower !== undefined
@@ -1678,7 +1691,10 @@ function leversCard(ctx, d, list, { unknownYet, money, notice = null, leftJust =
       ui.h("div", { class: "rec-sub" }, x.value),
       changed[x.key] ? ui.h("p", { class: "small", style: { margin: "4px 0 0" } }, ui.h("strong", {}, "You just changed this: "), changed[x.key], ".") : null,
       // (the intro says "in today's dollars" once: j4-03)
-      x.effects?.length ? ui.h("div", { class: "lv-eff small" }, x.effects.map((t) => ui.h("p", {}, String(t).replace(/ \(today's dollars\)/g, "")))) : null,
+      x.effects?.length ? ui.h("div", { class: "lv-eff small" }, x.effects.map((t) => ui.h("p", {}, String(t).replace(/ \(today's dollars\)/g, "").replace("As it is, counted as spent:", "Right now we count it as spent:")))) : null,
+      // Social Security at 70 with less left at the end: the two yardsticks named (ut/t4, j3-09: When to start Social Security
+      // counts the checks over your lives, this row the savings left at the end)
+      /^ss:/.test(x.key) && (x.effects ?? []).some((t) => /^Claimed at 70:/.test(t) && t.includes(" less left at ")) ? ui.h("p", { class: "muted small", style: { margin: "4px 0 0" }, dataset: { yardsticks: "" } }, SS_YARDSTICKS) : null,
       x.note ? ui.h("p", { class: "muted small", style: { margin: "4px 0 0" } }, x.note) : null,
       acts.length ? ui.h("div", { class: "rec-foot" }, ...acts) : null].filter(Boolean));
     return li;

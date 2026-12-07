@@ -274,7 +274,8 @@ test("the page's one filled button is 'Check the numbers behind this'; with noth
   assert.match(s.text(), /If you have some saved: Add what you own ›/);
   // the deeper pages are "More on this" at the foot, each row the question it answers (j3-07)
   const more = j.root.all().find((e) => e.dataset?.links !== undefined);
-  for (const t of ["What matters most?", "How do two plans compare?", "What if history repeated?", "How likely is it to last?"]) assert.ok(more.all().some((e) => e.tagName === "A" && e.textContent.startsWith(t)), t);
+  // (ut/t4, j75: "How do two plans compare?" is "Compare two plans?")
+  for (const t of ["What matters most?", "Compare two plans?", "What if history repeated?", "How likely is it to last?"]) assert.ok(more.all().some((e) => e.tagName === "A" && e.textContent.startsWith(t)), t);
   assert.doesNotMatch(j.text(), /Two more pages, Chance the money lasts and If history repeated, show/);
 });
 

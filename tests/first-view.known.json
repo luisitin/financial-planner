@@ -92,7 +92,7 @@
   "retirement/medicare": {"plan":{"words":390,"figs":23},"empty":{"words":110,"figs":2},"checks":{"S17":3,"S18":4,"S19":4},"hero":60},
   "retirement/monte-carlo": {"checks":{"S17":1,"S18":2}},
   "retirement/pensions": {"checks":{"S17":3,"S19":1},"hero":50},
-  "retirement/projection": {"checks":{"S17":8}},
+  "retirement/projection": {"checks":{"S17":2}},
   "retirement/rmd": {"checks":{"S17":1,"S18":3,"S19":2},"hero":60},
   "retirement/roth-conversions": {"plan":{"words":230,"figs":20},"checks":{"S17":1,"S18":2,"S19":2},"hero":50},
   "retirement/sequence-risk": {"checks":{"S17":1,"S18":2,"S19":2},"hero":60},

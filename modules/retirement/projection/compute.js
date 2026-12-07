@@ -1937,8 +1937,10 @@ export const BAD_RUN_WAIT = "What your money could pay in a bad run of years is 
 
 /**
  * Health insurance said once, as its own line (review j3-06: "on top of health insurance" three times on one screen):
- * "Health insurance is counted separately (about $480 a month before 65)." / "(Medicare, about $240 a month from 65)." / ""
- * when the plan adds none (included in the spending, or nothing to add). Months rounded to $10, the first part's range.
+ * "Health insurance comes on top: about $480 a month before 65." / "...: Medicare, about $240 a month from 65." / "" when the
+ * plan adds none (included in the spending, or nothing to add). Months rounded to $10, the first part's range. "Comes on top"
+ * (usability review ut/t4, j3-28: "counted separately" did not say whether "could pay about $X a month" already took it off):
+ * the bad-run figure is spending before health insurance; tests/ut-t4-money-lasts-words.test.mjs proves it on Pat and Lee.
  */
 export function healthOnceWords(h, money = (n) => `$${Math.round(n).toLocaleString("en-US")}`) {
   if (!healthAdded(h)) return "";
@@ -1946,9 +1948,25 @@ export function healthOnceWords(h, money = (n) => `$${Math.round(n).toLocaleStri
   // a wide range is said by its top ("up to about $2,730"): "about $90 to $2,730" told a person nothing (critic of uc/c1, P15a)
   const range = (lo, hi) => (hi > lo * 1.25 ? `up to about ${around(hi)}` : `about ${around(lo)}`);
   const b = h.bridge?.parts?.[0] ?? h.bridge ?? null, m = h.medicare ?? null;
-  if (b && Number.isFinite(b.monthlyLow)) return `Health insurance is counted separately (${range(b.monthlyLow, b.monthlyHigh)} a month before 65).`;
-  if (m && Number.isFinite(m.monthlyLow)) return `Health insurance is counted separately (Medicare, ${range(m.monthlyLow, m.monthlyHigh)} a month from 65).`;
-  return "Health insurance is counted separately.";
+  if (b && Number.isFinite(b.monthlyLow)) return `Health insurance comes on top: ${range(b.monthlyLow, b.monthlyHigh)} a month before 65.`;
+  if (m && Number.isFinite(m.monthlyLow)) return `Health insurance comes on top: Medicare, ${range(m.monthlyLow, m.monthlyHigh)} a month from 65.`;
+  return "Health insurance comes on top of these figures.";
+}
+
+/**
+ * lowPoint(d) -> { year, real } or null (usability review ut/t4, j3-05: on Pat and Lee both at 62 the line dipped and climbed
+ * again, and nothing said how low it went). Among the retired rows, the one with the least savings in today's dollars; said only
+ * when it is a dip: after the retirement year, before the last year, above 0 and below the savings at retirement. A line that
+ * only falls (its lowest is the last year), only rises (its lowest is the retirement year) or runs out (the headline says so)
+ * says nothing new, so null.
+ */
+export function lowPoint(d) {
+  const r = d?.atRetirement, end = d?.atEnd;
+  if (!r || !end) return null;
+  let low = null;
+  for (const row of d.rows ?? []) if (row.retired && Number.isFinite(row.totalReal) && (!low || row.totalReal < low.totalReal)) low = row;
+  if (!low || !(low.year > r.year) || !(low.year < end.year) || !(low.totalReal > 0) || !(low.totalReal < r.totalReal)) return null;
+  return { year: low.year, real: low.totalReal };
 }
 
 /** How long the plan runs, in ages (review j4-02): "We plan to age 95 (the year 2049)."

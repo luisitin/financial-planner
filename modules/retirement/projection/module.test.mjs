@@ -1812,8 +1812,9 @@ test("simple first (usability review 2026-11-26): the retired couple's first vie
     "Retirement money today", "$543,000: $53,000 in cash, $120,000 in regular savings, $310,000 in retirement accounts you pay tax on later, $60,000 you already paid tax on", "Health insurance", "Taxes"]);
   assert.equal(partOf(r.root, "links"), null, "off the path the deeper pages are a card, not a fold");
   const links = r.root.all().find((e) => e.dataset?.links !== undefined);
+  // (ut/t4, j75: "How do two plans compare?" is "Compare two plans?")
   assert.deepEqual(links.querySelectorAll("a").map((a) => [a.getAttribute("href"), a.querySelector(".t").textContent]), [["#/scenarios/goal-seek", "Could you stop sooner?"], ["#/retirement/monte-carlo", "How likely is it to last?"],
-    ["#/scenarios/sensitivity", "What matters most?"], ["#/scenarios/compare", "How do two plans compare?"], ["#/retirement/historical", "What if history repeated?"]]);
+    ["#/scenarios/sensitivity", "What matters most?"], ["#/scenarios/compare", "Compare two plans?"], ["#/retirement/historical", "What if history repeated?"]]);
   const card = r.root.all().find((e) => e.dataset?.parts !== undefined);
   assert.deepEqual(card.querySelectorAll("details").map((d) => d.dataset.part), ["numbers", "happenings", "how"]);
   const settings = r.root.querySelectorAll("details").find((x) => /pj-settings/.test(x.className));
@@ -1828,8 +1829,9 @@ test("simple first (usability review 2026-11-26): the family's line of what it r
   const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
   const r = await sfDraw(familyPlan(SF));
   const first = await firstViewOf(r.root);
+  // (ut/t4, j3-28: the health line says "comes on top")
   inOrder(first, ["It lasts in most cases, not all, if Ana stops at 65 and Bo at 62", "You plan to spend about $7,000 a month.",
-    "Check the numbers behind this ↓", "Health insurance is counted separately (Medicare, about $870 a month from 65).", "What this answer rests on", "1 not counted"]);
+    "Check the numbers behind this ↓", "Health insurance comes on top: Medicare, about $870 a month from 65.", "What this answer rests on", "1 not counted"]);
   assert.ok(!first.includes("This answer rests on"), "the hero's line went into the card's status");
   assert.deepEqual(filledIn(r.root, first), ["Check the numbers behind this ↓"]);
   // the card the filled button opens: a fold that says what it holds not counted yet; on track, worked out when first opened
@@ -3300,4 +3302,23 @@ test("z1 fix P3, p8 (usability review 2026-11-26): the Social Security not count
   const { ssNotice } = await import("../ss-notice.js");
   const card = ssNotice({ ui, fmt: { ...fmt, today: () => SF }, plan: retiredCouplePlan(), store: { update() {} } });
   assert.match(textOf(card), /so this page looks worse than it is/);
+});
+
+test("More on this names where each row leads (ut/t4, j75, S17): a question, with its page's menu title under it or as the question", async () => {
+  const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
+  const { retiredCouplePlan } = await import("../../../qa/fixtures/retired-couple-plan.mjs");
+  for (const [who, plan] of [["family", familyPlan(SF)], ["retired couple", retiredCouplePlan()]]) {
+    const r = await sfDraw(plan);
+    const more = r.root.all().find((e) => e.dataset?.links !== undefined);
+    assert.ok(more, `${who}: More on this`);
+    for (const a of more.querySelectorAll("a")) {
+      const t = a.querySelector(".t").textContent, d = a.querySelector(".d")?.textContent ?? null;
+      const [g, id] = a.getAttribute("href").replace(/^#\//, "").split("/");
+      const { default: m } = await import(`../../${g}/${id}/module.js`);
+      assert.ok(t.endsWith("?"), `${who}: "${t}" is a question`);
+      // (the one row without its name yet: "If history repeated" under it took the family's first view over 160 words)
+      if (id === "historical") { assert.equal(t, "What if history repeated?"); assert.equal(d, null); continue; }
+      assert.ok(d === m.title || t === `${m.title}?`, `${who}: "${t}" names ${m.title} (under it: ${d})`);
+    }
+  }
 });

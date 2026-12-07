@@ -113,7 +113,8 @@ test("(2) Pat and Lee's first card: the headline, one sentence, the picture, the
   assert.doesNotMatch(numbers.textContent, /Go deeper|Chance the money lasts ›/);
   const more = r.root.all().find((e) => e.dataset?.links !== undefined);
   assert.equal(more.querySelector("h2").textContent, "More on this");
-  assert.deepEqual(more.querySelectorAll(".t").map((e) => e.textContent), ["Could you stop sooner?", "How likely is it to last?", "What matters most?", "How do two plans compare?", "What if history repeated?"]);
+  // (ut/t4, j75: "How do two plans compare?" is "Compare two plans?", with "Scenario compare" under it)
+  assert.deepEqual(more.querySelectorAll(".t").map((e) => e.textContent), ["Could you stop sooner?", "How likely is it to last?", "What matters most?", "Compare two plans?", "What if history repeated?"]);
   // on a step of the path it is one shut row (R6)
   const g = await draw(household("patLee"), { rest: [], query: { guide: "plan" } });
   assert.equal(g.root.querySelectorAll("details").filter((d) => d.dataset.part === "links").length, 1);
@@ -367,15 +368,16 @@ test("(7) the row comes after the answer, with no filled button of its own", asy
 test("healthOnceWords: health insurance said once, with what it costs a month", () => {
   assert.equal(healthOnceWords(null), "");
   assert.equal(healthOnceWords({ included: true, bridge: { monthlyLow: 400, monthlyHigh: 480 } }), "");
-  assert.equal(healthOnceWords({ bridge: { monthlyLow: 474, monthlyHigh: 520 } }, money), "Health insurance is counted separately (about $470 a month before 65).");
-  assert.equal(healthOnceWords({ bridge: { parts: [{ monthlyLow: 210, monthlyHigh: 1440 }] } }, money), "Health insurance is counted separately (up to about $1,440 a month before 65).", "a wide range by its top (P15a)");
-  assert.equal(healthOnceWords({ medicare: { monthlyLow: 868, monthlyHigh: 900 } }, money), "Health insurance is counted separately (Medicare, about $870 a month from 65).");
+  // (ut/t4, j3-28: "comes on top", proved in tests/ut-t4-money-lasts-words.test.mjs)
+  assert.equal(healthOnceWords({ bridge: { monthlyLow: 474, monthlyHigh: 520 } }, money), "Health insurance comes on top: about $470 a month before 65.");
+  assert.equal(healthOnceWords({ bridge: { parts: [{ monthlyLow: 210, monthlyHigh: 1440 }] } }, money), "Health insurance comes on top: up to about $1,440 a month before 65.", "a wide range by its top (P15a)");
+  assert.equal(healthOnceWords({ medicare: { monthlyLow: 868, monthlyHigh: 900 } }, money), "Health insurance comes on top: Medicare, about $870 a month from 65.");
 });
 
 test("(9) Pat and Lee's page says 'on top of health insurance' nowhere outside the record of what goes in", async () => {
   const r = await draw(household("patLee"));
   const hero = r.root.querySelector(".hero").textContent;
-  assert.equal((hero.match(/Health insurance is counted separately/g) ?? []).length, 1);
+  assert.equal((hero.match(/Health insurance comes on top/g) ?? []).length, 1);   // (ut/t4, j3-28: "comes on top")
   assert.doesNotMatch(hero, /on top of health insurance/);
   assert.doesNotMatch(r.root.querySelectorAll("details").find((d) => d.dataset.part === "numbers").textContent, /on top of health insurance/);
 });
@@ -460,7 +462,7 @@ test("P10, G1 the Social Security row: its own block, the sentence and 'Add it' 
 
 test("P4, P11, P12, P17 the filled button after the tries (round 2), 12 px each side; the picture says what it is; the tile says the month first", async () => {
   const r = await draw(household("patLee"));
-  assert.equal(r.root.querySelector(".pj-real-pic .pj-chart-cap").textContent, "Your savings each year, in today's dollars");
+  assert.equal(r.root.querySelector(".pj-real-pic .pj-chart-cap").textContent, "Savings each year, in today's dollars");   // (ut/t4: one word fewer)
   const btn = r.root.all().find((e) => e.tagName === "BUTTON" && e.textContent === "Check the numbers behind this ↓").parentNode;
   assert.equal(btn.style.marginTop, "12px"); assert.equal(btn.style.marginBottom, "12px");
   const hero = r.root.querySelector(".hero");
