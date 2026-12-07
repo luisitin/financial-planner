@@ -91,26 +91,43 @@ session; every rule above was read on secure.ssa.gov's POMS pages, 2026-11-13.
 
 ## First view and parts
 Simple first (`docs/OPTIONAL.md`), an answer page.
-- **Headline** (`h1`) and **one written sentence per case** (`words()`, each tested):
-  - couple, both choose (gain): "Ana at 62, Bo at 70" / "Starting Ana's at 62 and Bo's at 70 pays the most over your
-    lives: about $73,000 more than the ages in your plan (Ana at 67, Bo at 67)." Each age in the plan is named, so
-    ages with months never run together ("68 and 8 months and 66 and 4 months"); "you at 67" for the unnamed first adult.
-  - one of a couple chooses (the other already paid): "Start Bo's at 70" / "Starting Bo's at 70 pays the most over your
-    lives: about $X more than at 62, the age in your plan."
-  - one person: "Start at 70" / "Starting at 70 pays the most over your life: about $8,600 more than at 67, the age in
-    your plan."
+- **Headline** (`h1`) and **one written sentence per case** (`words()`, each tested). Job j142 (usability batch uz, z8;
+  j3-12): the ledes of gain and best name each person's own check a month at the shown ages, `Math.round(monthlyAtBest)`
+  (today's dollars, rounded as the Social Security page rounds its own figure, which equals it once the ages are saved):
+  - couple, both choose (gain): "Ana at 62, Bo at 70" / "Ana's own check would be about $1,855 a month from 62 and Bo's
+    $3,596 from 70: about $73,000 more in checks over your lives than the ages in your plan (Ana at 67, Bo at 67)." Each
+    age in the plan is named, so ages with months never run together; "you at 67" and "Your own check" for the unnamed
+    first adult.
+  - one of a couple chooses (the other already paid): "Start Bo's at 70" / "Bo's own check would be about $X a month from
+    70: about $Y more in checks over your lives than at 62, the age in your plan."
+  - one person: "Start at 70" / "Your own check would be about $2,253 a month from 70: about $8,600 more in checks over
+    your life than at 67, the age in your plan."
   - close: the same headline / "... pays the most, but only about $X more than the ages in your plan (Sam at 69, Lee at 62).
-    Several pairs come within 2% of each other; any of them is a sound choice." (ages for one person).
-  - already the best: "Keep the ages in your plan" / "Starting Sam's at 70 and Lee's at 62, the ages in your plan,
-    already pays the most over your lives." (and the one-age forms).
-  - nothing to choose: "No age left to choose" / "Riley already gets Social Security, so there is no age left to
-    choose." or "You both already get Social Security, so there is no age left to choose."
+    Several pairs come within 2% of each other; any of them is a sound choice." (ages for one person). Kept word for word
+    by job j142: it already says the choice hardly matters, it would run past 40 words with two amounts in it, and none
+    of the four test households draws it; each check stays on the Social Security page.
+  - already the best (j3-13: a headline that says what the plan has, not an instruction): "Your plan already has Pat at
+    70, Lee at 62" / "Pat's own check would be about $3,775 a month from 70 and Lee's $1,291 from 62: the most in checks
+    over your lives."; one person "Your plan already starts it at 70" / "Your own check would be about $X a month from
+    70: the most in checks over your life."
+  - a partner who can still choose but has no figure (state fixed, `stillToChoose(d)`: why "noFigure", under 70; the
+    retired couple): "Sam can still choose when to start" / "Ruth already gets Social Security. Add Sam's figure and this
+    page shows the age that pays the most; waiting past 70 adds nothing." with the filled "Add Sam's Social Security ›".
+  - nothing to choose (everyone already paid): "No age left to choose" / "Riley already gets Social Security, so there is
+    no age left to choose." or "You both already get Social Security, so there is no age left to choose." The hero is
+    marked `data-no-filled="does-not-apply"` (first-view check S18); "More on this" is the quiet way on.
   - past 70: "Start now" / "Waiting past 70 adds nothing, so starting now pays the most."
   - no figure: "When to start Social Security" / "The best age to start depends on what you would get. Add your Social
     Security figure first, from your ssa.gov account or your statement." with the filled "Add your Social Security
     first ›"; no adult: "First add the adults in your home, with their birth dates." and "Add the people in your home ›".
-  - the unnamed first adult reads "you" / "yours" ("Starting yours at 70 and Lee's at 62 ...").
-- **The survivor's sentence** (married couple, when it holds): "If Ana outlives Bo, Ana keeps Bo's larger check."
+- **The yardstick** (j3-09), muted under the action row in states gain, close and best when anyone's shown start age is
+  above 62 (`words().yardstick`, `YARDSTICK`): "Later checks are bigger, but savings or pay carry the years before them;
+  Will the money last? shows what is left at the end." This page adds up checks over your lives; Will the money last?
+  measures money left at the end, so claiming at 70 can pay the most here and leave less there. It never says savings
+  cover the wait: this page does not run the plan.
+- **The survivor's sentence** (married couple, when it holds): "If Ana outlives Bo, Ana keeps Bo's larger check." is the
+  first paragraph of "How this is worked out" (job j142: what-ifs about a death are a shut row, as on Social Security),
+  so the first card stays at 40 words or fewer.
 - **Never folded**: a partner with no figure ("Bo's Social Security is not in the plan yet, so only what Bo would get as
   a widow or widower is counted.") with an outlined "Add Bo's Social Security ›"; a claim age in the plan gone by, in the
   Social Security page's own words ("The plan has Ana claiming at 66, which has passed, so it counts $2,484 a month.");
@@ -119,7 +136,8 @@ Simple first (`docs/OPTIONAL.md`), an answer page.
 - **One filled button**: "Use these ages" ("Use this age" for one): writes each choosing person's `claimAge`, nothing
   else; the green line where the button was names the new answer and the retirement verdict ("Saved: your plan now
   starts Sam's at 70 and Lee's at 62. Will the money last? now says the money lasts to the end of the plan."), with
-  Undo ("Back to the ages you had: Sam at 67, Lee at 67.").
+  Undo ("Back to the ages you had: Sam at 67, Lee at 67."). In state best the filled button is "Will the money last? ›"
+  (to `#/retirement/projection`), and that page's "More on this" row is left out while the hero carries it.
 
 | part | kind and title | holds | status |
 |---|---|---|---|
@@ -132,8 +150,10 @@ the answer now: "Saved: each later year now counts 2% less. The ages that pay th
 "are now ..."). The chip rows sit in a `div.field`, not the kit's `<label>` field: a tap on a label's words presses its
 first button.
 
-"More on this": "What would each of us get?" ($ a year in your plan, Social Security), "How long might we live?" (How long
-to plan for), "Will the money last?". Social Security's own page gets one row: "When should each of us start?" / "When
+"More on this": "What would each of us get?" (says "$58,800 a year in your plan · Social Security", or "Social Security"),
+"How long might we live?" (says "How long to plan for"), "Will the money last?" (first-view check S17: each row names its
+page). Never twice: the Will the money last? row is left out in state best, and the Social Security row while the hero's
+filled button goes there (a partner who can still choose). Social Security's own page gets one row: "When should each of us start?" / "When
 should I start?" with `words().link` under it ("Ana at 62, Bo at 70: about $73,000 more over your lives", "The ages in
 your plan already pay the most"); no row while there is no age to choose.
 
@@ -176,7 +196,11 @@ ages" writes two claim ages and nothing else with Undo and the retirement verdic
 and health, stays open, names the answer and puts no chip in a label, "How this is worked out" holds the rules and the
 odds, the empty states, nothing to choose, one person's "Use this age", the partner with no figure, and Social Security's
 row; a claim age gone by (the plan's age, its total, the sentence, named ages, Undo), a rate outside 0 to 10%, and the
-adults left out (critic g16 #1, #3, #4).
+adults left out (critic g16 #1, #3, #4). `tests/uz-z8-claiming-words.test.mjs` (job j142): each state's title and lede for
+the invented households and personas, built from compute's own fields; the amount in the lede is `Math.round(monthlyAtBest)`
+and equals the Social Security page's monthly once the ages are saved; the yardstick line; one filled button per first view
+(the retired couple's "Add Sam's Social Security ›", "Will the money last? ›" after "Use these ages", none with the
+does-not-apply mark when everyone already gets it); the first card at most 40 words; each "More on this" row names its page.
 Invariance (gap spec 3.5): Social Security's figures (the household's year; each person's claim age, monthly check and
 widow(er)'s amount; the counted top-ups) for every fixture plan and nine harder samples are the ones recorded on the base
 before this page (c5779a2), so a change to that file's `compute()` shows; no other module or core file names

@@ -194,10 +194,13 @@ const strip = (people) => people.map(({ src, ...p }) => p);
 const whose = (p) => (isYou(p.name) ? "yours" : nameOf(p.name));   // "Starting yours at 70", "Starting Ana's at 70"
 const A = (x) => ageWords(x);
 /**
- * words(d, money) -> { title, lede, survivor, link, ask, noFigure, passed, left }: the headline, its sentence for the case,
- * the sentence on the survivor, and what Social Security's "More on this" row says under its question (null: no row);
- * never folded: a partner with no figure, a claim age gone by (the Social Security page's own sentence) and the adults
- * this page leaves out. `money` formats an amount ("$38,000").
+ * words(d, money) -> { title, lede, survivor, link, ask, noFigure, passed, left, yardstick }: the headline, its sentence for
+ * the case, the sentence on the survivor, and what Social Security's "More on this" row says under its question (null: no
+ * row); never folded: a partner with no figure, a claim age gone by (the Social Security page's own sentence) and the adults
+ * this page leaves out. `money` formats an amount ("$38,000"). yardstick (job j142, j3-09): where this page's measure meets
+ * Will the money last?'s, said when anyone's shown start age is above 62 (states gain, close and best), else "".
+ * The ledes of gain and best name each person's own check a month at the shown ages (j3-12: Math.round(monthlyAtBest), the
+ * Social Security page's figure for that age); close keeps its words (it says the choice hardly matters).
  */
 export function words(d, money) {
   const two = d.people.length === 2;
@@ -210,11 +213,17 @@ export function words(d, money) {
   // a claim age gone by, as the Social Security page says it (critic g16 #1)
   const passed = d.people.filter((p) => p.pastAge !== null && p.pastAge !== undefined)
     .map((p) => `The plan has ${nameIn(p.name)} claiming at ${A(p.pastAge)}, which has passed, so it counts ${money(p.planMonthly)} a month.`).join(" ");
-  const out = { title: "When to start Social Security", lede: "", survivor: "", link: null, ask, noFigure, passed, left: d.state === "noPeople" ? "" : leftWords(d.left ?? []) };
+  const out = { title: "When to start Social Security", lede: "", survivor: "", link: null, ask, noFigure, passed, left: d.state === "noPeople" ? "" : leftWords(d.left ?? []), yardstick: "" };
   if (d.state === "noPeople") return { ...out, lede: "First add the adults in your home, with their birth dates." };
   if (d.state === "empty") return { ...out, lede: "The best age to start depends on what you would get. Add your Social Security figure first, from your ssa.gov account or your statement." };
   if (d.state === "fixed") {
     const withFig = d.people.filter((p) => p.why === "claimed");
+    // a partner who can still choose but has no figure yet (job j142: "No age left to choose" was untrue for them)
+    const later = stillToChoose(d);
+    if (later && withFig.length) {
+      return { ...out, title: `${NameIn(later.name)} can still choose when to start`,
+        lede: `${NameIn(withFig[0].name)} already ${verbFor(withFig[0].name, "gets", "get")} Social Security. Add ${nameOf(later.name)} figure and this page shows the age that pays the most; waiting past 70 adds nothing.` };
+    }
     const lede = withFig.length === 2 ? "You both already get Social Security, so there is no age left to choose."
       : `${NameIn(withFig[0].name)} already ${verbFor(withFig[0].name, "gets", "get")} Social Security, so there is no age left to choose.`;
     return { ...out, title: "No age left to choose", lede };
@@ -226,20 +235,23 @@ export function words(d, money) {
     return `If ${nameIn(l.name)} ${verbFor(l.name, "outlives", "outlive")} ${nameIn(h.name)}, ${nameIn(l.name)} ${verbFor(l.name, "keeps", "keep")} ${nameOf(h.name)} larger check.`;
   })() : "";
   out.survivor = sv;
+  out.yardstick = d.people.some((p) => (B[p.id] ?? 0) > 62 + 1e-9) ? YARDSTICK : "";
   const kind = vary.length === 2 ? "pair" : two ? "oneOfTwo" : "one";
+  // each person's own check a month at the shown ages (j3-12), rounded as the Social Security page rounds its own
+  const M = (p) => money(Math.round(p.monthlyAtBest));
+  const checks = kind === "pair" ? `${NameOf(a.name)} own check would be about ${M(a)} a month from ${A(B[a.id])} and ${whose(b)} ${M(b)} from ${A(B[b.id])}`
+    : `${kind === "one" ? "Your" : NameOf(a.name)} own check would be about ${M(a)} a month from ${A(B[a.id])}`;
+  const lives = kind === "one" ? "your life" : "your lives";
   if (d.state === "best") {
-    const lede = kind === "pair" ? `Starting ${whose(a)} at ${A(B[a.id])} and ${whose(b)} at ${A(B[b.id])}, the ages in your plan, already pays the most over your lives.`
-      : kind === "oneOfTwo" ? `Starting ${whose(a)} at ${A(B[a.id])}, the age in your plan, already pays the most over your lives.`
-      : `Starting at ${A(B[a.id])}, the age in your plan, already pays the most over your life.`;
-    return { ...out, title: kind === "pair" ? "Keep the ages in your plan" : "Keep the age in your plan", lede, link: kind === "pair" ? "The ages in your plan already pay the most" : "The age in your plan already pays the most" };
+    // j3-13: after "Use these ages" the headline says what the plan now has, not an instruction
+    const title = kind === "one" ? `Your plan already starts it at ${A(B[a.id])}` : `Your plan already has ${pairName(d, B, { mid: true })}`;
+    return { ...out, title, lede: `${checks}: the most in checks over ${lives}.`, link: kind === "pair" ? "The ages in your plan already pay the most" : "The age in your plan already pays the most" };
   }
   const title = kind === "pair" ? `${NameIn(a.name)} at ${A(B[a.id])}, ${nameIn(b.name)} at ${A(B[b.id])}` : kind === "oneOfTwo" ? `Start ${whose(a)} at ${A(B[a.id])}` : `Start at ${A(B[a.id])}`;
   const link = kind === "pair" ? `${NameIn(a.name)} at ${A(B[a.id])}, ${nameIn(b.name)} at ${A(B[b.id])}: about ${g} more over your lives`
     : kind === "oneOfTwo" ? `${NameIn(a.name)} at ${A(B[a.id])}: about ${g} more over your lives` : `At ${A(B[a.id])}: about ${g} more over your life`;
   if (d.state === "gain") {
-    const lede = kind === "pair" ? `Starting ${whose(a)} at ${A(B[a.id])} and ${whose(b)} at ${A(B[b.id])} pays the most over your lives: about ${g} more than the ages in your plan (${pairName(d, P, { mid: true })}).`
-      : kind === "oneOfTwo" ? `Starting ${whose(a)} at ${A(B[a.id])} pays the most over your lives: about ${g} more than at ${A(P[a.id])}, the age in your plan.`
-      : `Starting at ${A(B[a.id])} pays the most over your life: about ${g} more than at ${A(P[a.id])}, the age in your plan.`;
+    const lede = `${checks}: about ${g} more in checks over ${lives} than ${kind === "pair" ? `the ages in your plan (${pairName(d, P, { mid: true })})` : `at ${A(P[a.id])}, the age in your plan`}.`;
     return { ...out, title, lede, link };
   }
   // close: the plan's ages come within 2% of the best
@@ -249,6 +261,14 @@ export function words(d, money) {
   return { ...out, title, lede, link };
 }
 
+/** The line under the answer where this page's measure (checks over your lives, weighed by the chance of being alive) meets
+ * Will the money last?'s (what is left at the end): j3-09, both true with different yardsticks. Never says savings cover the wait. */
+export const YARDSTICK = "Later checks are bigger, but savings or pay carry the years before them; Will the money last? shows what is left at the end.";
+/** In state "fixed": the partner who can still choose a start age but has no Social Security figure yet (under 70), or null. */
+export function stillToChoose(d) {
+  if (d?.state !== "fixed") return null;
+  return d.people.find((p) => p.why === "noFigure" && Number.isFinite(p.ageNow) && p.ageNow < 70 - 1 / 24) ?? null;
+}
 /** What a pair is called in the list of pairs: "Ana at 69, Bo at 67", "At 69" (one person), "Sam at 69" (one of two).
  * `mid`: inside a sentence ("you at 66, Bo at 67"). Each age is named, so two ages with months never read as one
  * ("68 and 8 months and 66 and 4 months", critic g16 #1). */

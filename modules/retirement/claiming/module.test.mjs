@@ -261,14 +261,16 @@ test("words: gain, for a couple, for one of a couple and for one person", () => 
   const d = compute(retirementPlan(), { today: T });
   const w = words(d, money);
   assert.equal(w.title, "Sam at 70, Lee at 62");
-  assert.equal(w.lede, `Starting Sam's at 70 and Lee's at 62 pays the most over your lives: about ${money(roundAbout(d.gain))} more than the ages in your plan (Sam at 67, Lee at 67).`);
+  // (job j142, j3-12: the lede names each person's own check a month at the shown ages)
+  assert.equal(w.lede, `Sam's own check would be about ${money(Math.round(d.people.find((x) => x.id === "sam").monthlyAtBest))} a month from 70 and Lee's ${money(Math.round(d.people.find((x) => x.id === "lee").monthlyAtBest))} from 62: about ${money(roundAbout(d.gain))} more in checks over your lives than the ages in your plan (Sam at 67, Lee at 67).`);
   assert.equal(w.survivor, "If Lee outlives Sam, Lee keeps Sam's larger check.");
   assert.equal(w.ask, "When should each of us start?");
   assert.equal(w.link, `Sam at 70, Lee at 62: about ${money(roundAbout(d.gain))} more over your lives`);
   const s = compute(one({ claimAge: 62 }), { today: T });
   const ws = words(s, money);
   assert.equal(ws.title, "Start at 70");
-  assert.equal(ws.lede, `Starting at 70 pays the most over your life: about ${money(roundAbout(s.gain))} more than at 62, the age in your plan.`);
+  // (job j142, j3-12: the lede names each person's own check a month at the shown ages)
+  assert.equal(ws.lede, `Your own check would be about ${money(Math.round(s.people.find((x) => x.id === "a").monthlyAtBest))} a month from 70: about ${money(roundAbout(s.gain))} more in checks over your life than at 62, the age in your plan.`);
   assert.equal(ws.ask, "When should I start?");
   assert.equal(ws.link, `At 70: about ${money(roundAbout(s.gain))} more over your life`);
   assert.equal(ws.survivor, "");
@@ -280,7 +282,8 @@ test("words: gain, for a couple, for one of a couple and for one person", () => 
   assert.equal(o.state, "gain");
   const wo = words(o, money);
   assert.equal(wo.title, `Start Bo's at ${o.best.ages.b}`);
-  assert.equal(wo.lede, `Starting Bo's at ${o.best.ages.b} pays the most over your lives: about ${money(roundAbout(o.gain))} more than at 62, the age in your plan.`);
+  // (job j142, j3-12: the lede names each person's own check a month at the shown ages)
+  assert.equal(wo.lede, `Bo's own check would be about ${money(Math.round(o.people.find((x) => x.id === "b").monthlyAtBest))} a month from ${o.best.ages.b}: about ${money(roundAbout(o.gain))} more in checks over your lives than at 62, the age in your plan.`);
 });
 
 test("words: the unnamed first adult reads 'you' and 'yours'", () => {
@@ -288,7 +291,8 @@ test("words: the unnamed first adult reads 'you' and 'yours'", () => {
   p.household.people[0].name = "Me";
   const w = words(compute(p, { today: T }), money);
   assert.equal(w.title, "You at 70, Lee at 62");
-  assert.match(w.lede, /^Starting yours at 70 and Lee's at 62 pays the most over your lives: about \$[\d,]+ more than the ages in your plan \(you at 67, Lee at 67\)\.$/);
+  // (job j142, j3-12: the lede names each person's own check a month at the shown ages)
+  assert.match(w.lede, /^Your own check would be about \$[\d,]+ a month from 70 and Lee's \$[\d,]+ from 62: about \$[\d,]+ more in checks over your lives than the ages in your plan \(you at 67, Lee at 67\)\.$/);
   assert.equal(w.survivor, "If Lee outlives you, Lee keeps your larger check.");
 });
 
@@ -314,7 +318,8 @@ test("a claim age gone by stays the age in the plan, valued as the plan counts i
   assert.equal(d.state, "gain");
   const w = words(d, money);
   assert.equal(w.title, "Ana at 70, Bo at 66 and 4 months");
-  assert.equal(w.lede, `Starting Ana's at 70 and Bo's at 66 and 4 months pays the most over your lives: about ${money(roundAbout(d.gain))} more than the ages in your plan (Ana at 66, Bo at 67).`);
+  // (job j142, j3-12: the lede names each person's own check a month at the shown ages)
+  assert.equal(w.lede, `Ana's own check would be about ${money(Math.round(d.people.find((x) => x.id === "a").monthlyAtBest))} a month from 70 and Bo's ${money(Math.round(d.people.find((x) => x.id === "b").monthlyAtBest))} from 66 and 4 months: about ${money(roundAbout(d.gain))} more in checks over your lives than the ages in your plan (Ana at 66, Bo at 67).`);
   assert.equal(w.passed, "The plan has Ana claiming at 66, which has passed, so it counts $2,484 a month.");
   assert.equal(undoWords(d), "Back to the ages you had: Ana at 66, Bo at 67.");
   const pg = await page(p);
@@ -334,7 +339,7 @@ test("a claim age gone by stays the age in the plan, valued as the plan counts i
   // one person, and past 70 (start now): the age gone by is said too
   const s = compute(one({ birth: "1960-01-10", claimAge: 63 }), { today: T });
   assert.equal(s.plan.ages.a, 63);
-  assert.match(words(s, money).lede, /about \$[\d,]+ more than at 63, the age in your plan\.$/);
+  assert.match(words(s, money).lede, /about \$[\d,]+ more in checks over your life than at 63, the age in your plan\.$/);   // (job j142: "in checks over your life")
   const o = compute(one({ birth: "1955-01-10", claimAge: 66 }), { today: T });
   assert.equal(o.state, "now");
   assert.equal(words(o, money).passed, "The plan has Riley claiming at 66, which has passed, so it counts $2,373 a month.");
@@ -401,17 +406,20 @@ test("words: close (within 2%) for a couple and for one; best for a couple and f
   const b = compute(p, { today: T });
   assert.equal(b.state, "best");
   const wb = words(b, money);
-  assert.equal(wb.title, "Keep the ages in your plan");
-  assert.equal(wb.lede, "Starting Sam's at 70 and Lee's at 62, the ages in your plan, already pays the most over your lives.");
+  // (job j142, j3-13: the headline says what the plan has, not an instruction; the lede names each check)
+  assert.equal(wb.title, "Your plan already has Sam at 70, Lee at 62");
+  assert.equal(wb.lede, `Sam's own check would be about ${money(Math.round(b.people.find((x) => x.id === "sam").monthlyAtBest))} a month from 70 and Lee's ${money(Math.round(b.people.find((x) => x.id === "lee").monthlyAtBest))} from 62: the most in checks over your lives.`);
   assert.equal(wb.link, "The ages in your plan already pay the most");
   const s = compute(one({ claimAge: 70 }), { today: T });
-  assert.equal(words(s, money).title, "Keep the age in your plan");
-  assert.equal(words(s, money).lede, "Starting at 70, the age in your plan, already pays the most over your life.");
+  // (job j142)
+  assert.equal(words(s, money).title, "Your plan already starts it at 70");
+  assert.equal(words(s, money).lede, `Your own check would be about ${money(Math.round(s.people.find((x) => x.id === "a").monthlyAtBest))} a month from 70: the most in checks over your life.`);
   // one of two, already the best
   const q = two({ a: { birth: "1958-03-15", pia: 2600 }, b: { birth: "1966-07-20", pia: 2400, claimAge: 70 } });
   q.income.push({ id: "ss-a", name: "Ana's Social Security", type: "social", personId: "a", amount: 2700, period: "monthly" });
   const ob = compute(q, { today: T });
-  if (ob.state === "best") assert.equal(words(ob, money).lede, "Starting Bo's at 70, the age in your plan, already pays the most over your lives.");
+  // (job j142)
+  if (ob.state === "best") assert.equal(words(ob, money).lede, `Bo's own check would be about ${money(Math.round(ob.people.find((x) => x.id === "b").monthlyAtBest))} a month from 70: the most in checks over your lives.`);
 });
 
 test("words: nothing left to choose (already collecting) and past 70", () => {
@@ -481,8 +489,10 @@ test("page: the answer, the survivor, one filled button 'Use these ages', and th
   const p = await page(retirementPlan());
   const first = p.outside();
   assert.match(first, /Sam at 70, Lee at 62/);
-  assert.match(first, /Starting Sam's at 70 and Lee's at 62 pays the most over your lives/);
-  assert.match(first, /If Lee outlives Sam, Lee keeps Sam's larger check\./);
+  // (job j142: each check named; the survivor's sentence is the first paragraph of How this is worked out)
+  assert.match(first, /Sam's own check would be about \$[\d,]+ a month from 70 and Lee's \$[\d,]+ from 62: about/);
+  assert.doesNotMatch(first, /outlives/);
+  assert.match(p.partText("how"), /If Lee outlives Sam, Lee keeps Sam's larger check\. 1\. Every pair/);
   assert.deepEqual(p.filled().map((b) => b.textContent), ["Use these ages"]);
   assert.deepEqual(p.partsOf().map((e) => e.dataset.part), ["pairs", "own", "how"]);
   assert.ok(p.partsOf().every((e) => !e.hasAttribute("open")), "every part shut on the first view");
@@ -508,9 +518,10 @@ test("page: 'Use these ages' writes the two claim ages and nothing else, and say
   const again = await page(p.saved[0], { computeOf: { "retirement/projection": () => ({ ready: true, verdict: "on track" }) } });
   const t = again.outside();
   assert.match(t, /Saved: your plan now starts Sam's at 70 and Lee's at 62\. Will the money last\? now says the money lasts to the end of the plan\./);
-  assert.match(t, /Keep the ages in your plan/);
+  // (job j142, j3-13: the headline says what the plan has; the one filled button is the way on, Will the money last?)
+  assert.match(t, /Your plan already has Sam at 70, Lee at 62/);
   assert.ok(again.buttons().some((b) => b.textContent === "Undo"), "Undo");
-  assert.equal(again.filled().length, 0, "no filled button once the plan's ages are the best");
+  assert.deepEqual(again.filled().map((b) => [b.textContent, b.getAttribute("href")]), [["Will the money last? ›", "#/retirement/projection"]], "the one filled button once the plan's ages are the best");
 });
 
 test("page: 'Set my own numbers' writes the rate and a person's health, stays open after the save and names the answer", async () => {

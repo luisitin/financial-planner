@@ -1,8 +1,8 @@
 // modules/retirement/claiming/view.js -- DOM only. When to start Social Security: the ages that pay the most, one sentence
 // per case, one filled button "Use these ages" (with Undo), and three quiet parts: every pair with its total, "Set my own
 // numbers" (how much later years count, each person's health) and "How this is worked out". Simple first (docs/OPTIONAL.md):
-// the first view is the answer, the survivor's sentence and the button; the rest is one tap away (core/ui/more.js).
-import { compute, words, pairName, roundAbout, nowWords, savedWords, undoWords, retireWords, RATE_PRESETS, RATE_MAX } from "./compute.js";
+// the first view is the answer, each person's check and the button; the rest is one tap away (core/ui/more.js).
+import { compute, words, pairName, roundAbout, nowWords, savedWords, undoWords, retireWords, stillToChoose, RATE_PRESETS, RATE_MAX } from "./compute.js";
 import { parts, links, choice } from "../../../core/ui/more.js";
 import { NameIn, NameOf, nameIn, verbFor } from "../../../core/words.js";
 
@@ -20,21 +20,29 @@ export function render(root, ctx) {
   const said = pending; pending = null;
   const two = d.people.length === 2;
 
-  // ---- the answer: headline, its sentence, the survivor's sentence, the one filled button
+  // ---- the answer: headline, its sentence (each person's check, j3-12), the one filled button. The survivor's sentence is
+  // in How this is worked out (job j142: what-ifs about a death are a shut row, as on Social Security)
   const noFig = d.people.find((p) => p.why === "noFigure");
+  const later = stillToChoose(d);
+  // the one filled way on: after "Use these ages" (state best) it is Will the money last? (j3-13); a partner who can still
+  // choose but has no figure goes to Social Security to add it; everyone already collecting: nothing to do (does-not-apply)
   const action = d.state === "noPeople" ? ui.h("a", { class: "btn", href: "#/household/people" }, "Add the people in your home ›")
     : d.state === "empty" ? ui.h("a", { class: "btn", href: "#/retirement/social-security" }, "Add your Social Security first ›")
+    : later ? ui.h("a", { class: "btn", href: "#/retirement/social-security" }, `Add ${nameOfLower(later.name)} Social Security ›`)
+    : d.state === "best" ? ui.h("a", { class: "btn", href: "#/retirement/projection" }, "Will the money last? ›")
     : d.apply ? ui.button(Object.keys(d.apply).length === 2 ? "Use these ages" : "Use this age", useThese) : null;
-  root.append(ui.h("section", { class: "card accent hero" },
+  const nothingToDo = d.state === "fixed" && !later;
+  root.append(ui.h("section", { class: "card accent hero", ...(nothingToDo ? { dataset: { noFilled: "does-not-apply" } } : {}) },
     ui.h("h1", {}, w.title),
     ui.h("p", { class: "lede" }, w.lede),
-    w.survivor ? ui.h("p", {}, w.survivor) : null,
     // a reason to doubt the answer is never folded (docs/OPTIONAL.md R9): a partner with no figure yet, a claim age in the
     // plan gone by (the Social Security page's sentence), the adults this page leaves out
     w.noFigure ? ui.h("p", { class: "small" }, w.noFigure) : null,
     w.passed ? ui.h("p", { class: "small" }, w.passed) : null,
     w.left ? ui.h("p", { class: "small" }, w.left) : null,
     action || (w.noFigure && noFig) ? ui.row(action, w.noFigure && noFig ? ui.h("a", { class: "btn secondary", href: "#/retirement/social-security" }, `Add ${nameOfLower(noFig.name)} Social Security ›`) : null) : null,
+    // where this page's yardstick meets Will the money last?'s (j3-09), after the button
+    w.yardstick ? ui.h("p", { class: "muted small" }, w.yardstick) : null,
   ));
   // the green line of "Use these ages", where the button was
   if (said?.kind === "use") {
@@ -56,10 +64,11 @@ export function render(root, ctx) {
     d.ready ? { id: "how", kind: "how", says: `${steps().length} steps`, body: () => howBody() } : null,
   );
   if (folded) root.append(folded);
+  // each row names its page (S17); a page the hero's filled button already leads to is not a row too (never twice)
   const deeper = links(ctx, [
-    { href: "#/retirement/social-security", ask: two ? "What would each of us get?" : "What would I get?", says: d.yearly > 0 ? `${money(d.yearly)} a year in your plan` : null },
-    { href: "#/retirement/longevity", ask: two ? "How long might we live?" : "How long might I live?" },
-    { href: "#/retirement/projection", ask: "Will the money last?" },
+    later ? null : { href: "#/retirement/social-security", ask: two ? "What would each of us get?" : "What would I get?", says: d.yearly > 0 ? `${money(d.yearly)} a year in your plan · Social Security` : "Social Security" },
+    { href: "#/retirement/longevity", ask: two ? "How long might we live?" : "How long might I live?", says: "How long to plan for" },
+    d.state === "best" ? null : { href: "#/retirement/projection", ask: "Will the money last?" },
   ]);
   if (deeper) root.append(deeper);
 
@@ -128,10 +137,11 @@ export function render(root, ctx) {
   }
   function howBody() {
     return [
+      w.survivor ? ui.h("p", {}, w.survivor) : null,
       ...steps().map((s, i) => ui.h("p", {}, `${i + 1}. ${s}`)),
       ui.h("p", { class: "muted small" }, "Left out: tax on the checks, the limit on earnings while working before full retirement age, a widow's or widower's check started before full retirement age (it can start at 60, smaller), checks for children or a former spouse, and more years of work raising the full-age amount."),
       ui.h("p", { class: "muted small" }, "From the Social Security Administration's own rules, read November 13, 2026. A guide to compare, not advice: the right age also depends on your health, your savings and what you need now."),
-    ];
+    ].filter(Boolean);
   }
 }
 
