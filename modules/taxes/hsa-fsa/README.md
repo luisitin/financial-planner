@@ -9,7 +9,7 @@
 ## Outputs
 `hsa`: coverage, coverageChosen, coveredId, base (the cover's amount), catchUpAmount, catchUpAge, limit (household: the cover's amount + the catch-ups of the adults it covers), catchUp, contribution (the household's own money from pay), employer, total, room, over, excess (money taxed as pay), deducted (money kept out of income), taxSaved (the federal return without the money less with it), ficaSaved, socialSecuritySaved, medicareSaved, savedTotal, marginal (taxSaved / deducted), years to 65, growthRate, kept (money within the limit), futureValue of that amount repeated, balance, balanceGrown, atSixtyFive, aboveWageBase (names), `people` (per adult: eligible, catchUp, limit, payroll, employer, used, room, over, excess, pay, ficaWith, ficaWithout, socialSecuritySaved, medicareSaved, ficaSaved, aboveWageBase). `fsa` (election, limit, spent, unspent, daysLeft, carryover, taxSaved, over), `wageBase`, `limitsYear` (the HSA figures' year), `fsaYear`, `notes`. `receipts` only when the plan has `taxes.hsa.receipts` or `taxes.hsa.openedOn` (so a plan without them gets exactly the answer it got before): `{ openedOn, list, canPayBack, waiting, before: { n, amount }, beforePaid: { n, amount }, paidBack: { n, amount }, years: 20, realReturn, grows }`.
 
-Also exported: `payrollTaxSaved(without, withIt, wageBase)`, `withoutHsaPayroll(plan)`, `receiptsOf(hsa, { realReturn })`, `roomSaving(plan, params, d?)` (what putting this year's room in would save; the headline) and `RECEIPT_YEARS` (20). The view exports `answerFor(d, money, { roomSaves, hasAccount, figures })` (the headline and its sentence, one case each).
+Also exported: `payrollTaxSaved(without, withIt, wageBase)`, `withoutHsaPayroll(plan)`, `receiptsOf(hsa, { realReturn })`, `roomSaving(plan, params, d?)` (what putting this year's room in would save; the headline), `coverLimits(plan, year)` (the limit for each answer to the cover question) and `RECEIPT_YEARS` (20). The view exports `answerFor(d, money, { roomSaves, hasAccount, figures })` (the headline and its sentence, one case each).
 
 ## Formulas
 - **Limits** from `modules/retirement/contributions/data/limits.js`, read through `limitsFor(year)`: each kind from the newest year that has it, so a 2027 date has 2027's HSA limits ($4,500 self-only, $9,000 family; Rev. Proc. 2026-24 s.3.01(1), read 2026-10-31) and 2026's FSA ones. HSA: Rev. Proc. 2024-25 (2025) / 2025-19 (2026); FSA: Rev. Proc. 2024-40 / 2025-32.
@@ -122,3 +122,28 @@ structure check finds anything, also with receipts kept and every part open.
 "Remove this receipt" goes at once (no pop-up): "Removed Dentist ($180.00). ..." with one Undo.
 
 After a receipt's Undo: "The receipt for Glasses is back." (e1-P8).
+
+## One question first (usability batch uo, track o2, 2026-11-26; p9-hsa-form-first)
+The form under "The figures" ("This year's figures" beside the receipts) asks one thing first, by chips: "Does your health plan allow an
+HSA?" Yes, just me / Yes, a family / No / Not sure. Then one box, "What you put in this year", whose help is the limit for the answer
+picked ("The most for 2026 is $4,400 for one person, with the employer's money.", "... with $1,000 extra for being 55 or over"), and as
+it is typed "That is the most allowed." or "That is $300 over the limit: type less, or the extra is taxed." With no answer yet: "The
+most that can go in for 2026 depends on your answer above." (one figure on the empty first view). Who a self-only plan covers, the
+employer's money and the FSA boxes wait under "More details (optional)". Save is on the first screen at 390 px.
+- **The limits are the law's, from compute.js**: `coverLimits(plan, year)` (new export) gives the household limit for self-only and for
+  family cover, from `hsaPictureMedicare` (the Contributions page's `hsaPicture` with Medicare): the cover's amount + the catch-ups from 55
+  of the adults it covers (IRC 223(b)(2), (b)(3), (b)(7); Rev. Proc. 2025-19 for 2026). The view never types a limit.
+- **A chip is a choice, not a save** (design log 2026-11-26 "A chosen chip is a tint"): it tints, changes the help and the sentence, and
+  the plan changes only at Save. A new plan starts on `coverage: "self"` (core/schema), which nobody chose: with nothing typed no chip is
+  on. Save with no answer is held: "Pick one of the four answers at the top first: does your health plan allow an HSA?"
+- **No**: "Then no new money can go into an HSA. Money already in one still pays medical bills tax-free. A flexible spending account
+  (FSA) from work goes under "More details"." An empty money box is not shown with No (one that holds money stays, so it can be cleared).
+- **Not sure**: "Look for "HSA-eligible" on your health plan's papers, or ask whoever runs benefits at work. Until you know, this page
+  counts it as a plan for one person." Saved, it leaves `taxes.hsa.coverage` out, which every page reads as self-only, as before (no new
+  field, no new meaning); drawn again with figures on file, "Not sure" is the chip on.
+- **An FSA with no high-deductible plan** (`answerFor` key `fsaOnly`): "Your FSA saves you about $X of tax this year" (or "Your FSA holds
+  $X for 2026" when it saves nothing), "Without a high-deductible health plan no money can go into an HSA, so your flexible spending
+  account (FSA) through work is the one that cuts your tax."
+- **After Save** the answer leads, the green line names it when it changed ("Saved. You are putting $250 more in your HSA than the 2026
+  limit allows.") with an Undo (`ui.undoable`; "Your figures are back as they were."), and the part just saved stays open with "set by
+  you" (docs/OPTIONAL.md R17; folding it after a save is the owner's call, parked). Tests: `tests/uo-o2-hsa-first.test.mjs`.

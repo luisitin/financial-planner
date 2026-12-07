@@ -2,7 +2,7 @@
 // you this year (one written case each, answerFor), the alarms and the FSA deadline; then the parts, rows of one card:
 // the figures behind the answer, this year's figures (the form), the receipts to pay yourself back later (gap #16), and
 // how it is worked out with why an HSA comes first; then "More on this".
-import { compute, roomSaving } from "./compute.js";
+import { compute, roomSaving, coverLimits } from "./compute.js";
 import { isYou, nameIn, NameIn, NameOf } from "../../../core/words.js";
 import { dueDay } from "../../household/calendar/compute.js";
 import { part, parts, links } from "../../../core/ui/more.js";
@@ -33,6 +33,10 @@ export function answerFor(d, money, { roomSaves = 0, hasAccount = false, figures
   if (H.total > 0 && H.coverage === "none") return { key: "noPlanMoney",
     title: "HSA money needs a high-deductible health plan",
     lede: `You said you have no high-deductible health plan, so the ${money(H.total)} going into an HSA for ${d.year} saves no tax. If you do have such a plan, change the coverage under "${figures}".` };
+  // no high-deductible plan but an FSA through work (uo-o2): the FSA is what cuts the tax here, so the answer is about it
+  if (H.coverage === "none" && d.hasFsa) return { key: "fsaOnly",
+    title: d.fsa.taxSaved >= 1 ? `Your FSA saves you about ${money(d.fsa.taxSaved)} of tax this year` : `Your FSA holds ${money(d.fsa.election)} for ${d.year}`,
+    lede: "Without a high-deductible health plan no money can go into an HSA, so your flexible spending account (FSA) through work is the one that cuts your tax." };
   if (H.coverage === "none") return { key: "noPlan",
     title: "Without a high-deductible health plan, no money can go into an HSA",
     lede: `Money already in an HSA can still pay medical bills tax-free. If you pick such a plan, change the coverage under "${figures}".` };
@@ -83,7 +87,9 @@ export function render(page, ctx) {
   root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, ans.title), ui.h("p", { class: "lede" }, ans.lede)));
   const said = pending; pending = null;
   const green = said ? said.say(d, ans) : null;
-  if (green && said.part !== "receipts") { const n = ui.notice("ok", green); root.append(n); setTimeout(() => n.remove(), 4000); }
+  // the form's Save carries its Undo (uo-o2) and stays until the next draw; the receipts' lines stand in their own part
+  if (green && said.part === "figures" && said.undo) root.append(ui.notice("ok", green, { undo: said.undo, undone: (r) => { pending = { part: "figures", say: () => ui.undoneWords(r, "Your figures are back as they were.") }; } }));
+  else if (green && said.part !== "receipts") { const n = ui.notice("ok", green); root.append(n); setTimeout(() => n.remove(), 4000); }
   for (const n of d.notes) root.append(ui.notice("warn", n));
   // a bill from before the HSA marked paid back: the HSA paid out for something it may not (Pub. 969), an alarm (R9)
   const early = d.receipts?.beforePaid ?? { n: 0 };
@@ -129,32 +135,91 @@ export function render(page, ctx) {
   ] } : null;
 
   // ---------------------------------------------------------------- part: this year's figures (the form)
+  // One question first, by chips (uo-o2, p9-hsa-form-first): does the health plan allow an HSA, for one person, a family, no,
+  // or not sure; then one box, what goes in this year, with the limit for the answer picked as its help (coverLimits: the law's
+  // figures, never typed here); who a self-only plan covers, the employer's money and the FSA wait under "More details
+  // (optional)". A chip is a choice inside the form, not a save: the plan changes only at Save. "Not sure" saves no cover
+  // (taxes.hsa.coverage left out reads as one person, as it always has) and says so.
   const h = plan.taxes?.hsa ?? {};
   const adults = H.people.filter((p) => p.id !== null);
   const meAdult = adults.find((p) => p.role === "self") ?? adults[0], partnerName = adults.find((p) => p !== meAdult)?.name ?? "Partner";
+  const CL = coverLimits(plan, d.year);
   const FIELDS = [
-    { key: "coverage", label: "Health plan for the HSA", type: "select", options: [{ value: "self", label: "High-deductible, self-only" }, { value: "family", label: "High-deductible, family" }, { value: "none", label: "No high-deductible plan" }], help: "only a high-deductible health plan allows an HSA" },
-    adults.length > 1 ? { key: "coveredId", label: "Who the plan covers", type: "select", options: adults.map((p) => ({ value: p.id, label: p.name })), help: "with self-only coverage only this person can have an HSA" } : null,
-    { key: "contribution", label: "You put in this year", type: "money", min: 0, help: "your own money for the year, from pay" },
-    { key: "employer", label: "Employer puts in", type: "money", min: 0, help: "counts against the same limit" },
+    { key: "contribution", label: "What you put in this year", type: "money", min: 0, help: " " },
+    adults.length > 1 ? { key: "coveredId", label: "Who the plan covers", type: "select", more: true, options: adults.map((p) => ({ value: p.id, label: p.name })), help: "with a plan for one person only this person can have an HSA" } : null,
+    { key: "employer", label: "Employer puts in", type: "money", min: 0, more: true, help: "counts against the same limit" },
     { key: "fsa", label: adults.length > 1 ? `${NameOf(meAdult?.name)} FSA election this year` : "FSA election this year", type: "money", min: 0, more: true, help: "leave blank if you have no FSA" },
     adults.length > 1 ? { key: "fsaPartner", label: `${NameOf(partnerName)} FSA election this year`, type: "money", min: 0, more: true, help: "through their own employer; each person can put in up to the limit" } : null,
     { key: "fsaSpent", label: "FSA spent so far", type: "money", min: 0, more: true },
   ].filter(Boolean);
   const coveredNow = H.coveredId ?? adults.find((p) => p.role === "self")?.id ?? adults[0]?.id ?? "";
-  const form = ui.form(FIELDS, { coverage: H.coverage, coveredId: coveredNow, contribution: h.contribution || null, employer: h.employer || null, fsa: h.fsa || null, fsaPartner: h.fsaPartner || null, fsaSpent: h.fsaSpent || null }, (v) => {
-    // the green line names the new answer when the headline changed (R7)
-    const was = ans.title;
-    pending = { part: "figures", say: (_, now) => (now.title !== was ? `Saved. ${now.title}.` : "Saved.") };
-    store.update((p) => { p.taxes.hsa = { ...(p.taxes.hsa ?? {}), coverage: v.coverage, ...(v.coveredId ? { coveredId: v.coveredId } : {}), contribution: v.contribution ?? 0, employer: v.employer ?? 0, fsa: v.fsa ?? 0, ...(adults.length > 1 ? { fsaPartner: v.fsaPartner ?? 0 } : {}), fsaSpent: v.fsaSpent ?? 0 }; });
-  }, { submitLabel: "Save" });
-  // "Who the plan covers" matters only for self-only cover: shown while that is the choice
-  const coverSelect = form.querySelector?.('select[name="coverage"]'), whoField = form.querySelector?.('select[name="coveredId"]')?.closest(".field");
-  if (coverSelect && whoField) { const sync = () => { whoField.style.display = coverSelect.value === "self" ? "" : "none"; }; coverSelect.addEventListener("change", sync); sync(); }
   const typed = ["contribution", "employer", "fsa", "fsaPartner", "fsaSpent"].some((k) => Number(h[k]) > 0);
+  // the answer on file. A new plan starts on "self" (core/schema), which nobody chose: with nothing typed it picks no chip.
+  // Otherwise the cover saved, or "Not sure" when none is (a plan with figures and no cover reads as one person, as before)
+  const saved = !H.coverageChosen ? (typed ? "unsure" : null) : !typed && H.coverage === "self" ? null : H.coverage;
+  let picked = saved;
+  const form = ui.form(FIELDS, { coveredId: coveredNow, contribution: h.contribution || null, employer: h.employer || null, fsa: h.fsa || null, fsaPartner: h.fsaPartner || null, fsaSpent: h.fsaSpent || null }, (v) => {
+    if (!picked) { form.append(ui.notice("error", "Pick one of the four answers at the top first: does your health plan allow an HSA?")); return; }
+    // the green line names the new answer when the headline changed (R7), and carries its Undo (no timer)
+    const was = ans.title;
+    // (the shell may draw again inside store.update: the Undo is reached through a box filled right after)
+    let undo = null;
+    pending = { part: "figures", say: (_, now) => (now.title !== was ? `Saved. ${now.title}.` : "Saved."), undo: () => undo?.() };
+    undo = ui.undoable(store, (p) => {
+      p.taxes ??= {};
+      const hsa = { ...(p.taxes.hsa ?? {}), contribution: v.contribution ?? 0, employer: v.employer ?? 0, fsa: v.fsa ?? 0, ...(adults.length > 1 ? { fsaPartner: v.fsaPartner ?? 0 } : {}), fsaSpent: v.fsaSpent ?? 0 };
+      if (picked === "unsure") delete hsa.coverage; else hsa.coverage = picked;
+      if (v.coveredId) hsa.coveredId = v.coveredId;
+      p.taxes.hsa = hsa;
+    });
+    // nothing changed: nothing to take back; the page still says it was saved
+    if (!undo) { pending = { part: "figures", say: () => "Saved." }; redraw(); }
+  }, { submitLabel: "Save" });
+  const boxOf = (k) => form.querySelector?.(`[name="${k}"]`);
+  const fieldOf = (k) => boxOf(k)?.closest?.(".field") ?? null;
+  const ownHelp = fieldOf("contribution")?.querySelector?.(".help") ?? null;
+  // the sentence under the question for "No" and "Not sure"; for a yes, the box's help says the limit
+  const said1 = ui.h("p", { class: "small hsa-said" });
+  const extraWords = (c) => (c > 0.005 ? `, with ${money(c)} extra for being ${CL.catchUpAge} or over` : "");
+  const limitOf = (c) => (c === "family" ? CL.family.limit : c === "none" ? 0 : CL.self.limit);
+  const syncWords = () => {
+    const c = picked;
+    said1.textContent = c === "none" ? "Then no new money can go into an HSA. Money already in one still pays medical bills tax-free. A flexible spending account (FSA) from work goes under \"More details\"."
+      : c === "unsure" ? "Look for \"HSA-eligible\" on your health plan's papers, or ask whoever runs benefits at work. Until you know, this page counts it as a plan for one person."
+      : "";
+    said1.hidden = !said1.textContent;
+    const read = (k) => { const b = boxOf(k); if (!b) return 0; const n = ui.moneyValue ? ui.moneyValue(b) : Number(b.value); return Number(n) || 0; };
+    const own = read("contribution"), boss = read("employer");
+    const lim = limitOf(c), sum = (Number(own) || 0) + (Number(boss) || 0);
+    const limitWords = c === "self" ? `The most for ${CL.year} is ${money(lim)} for one person${extraWords(CL.self.catchUp)}, with the employer's money.`
+      : c === "family" ? `The most for ${CL.year} is ${money(lim)} for a family${extraWords(CL.family.catchUp)}, with the employer's money.`
+      : c === "none" ? "Leave it blank: without such a plan nothing can go in."
+      : c === "unsure" ? `The most for ${CL.year} is ${money(CL.self.limit)} for one person or ${money(CL.family.limit)} for a family.`
+      : `The most that can go in for ${CL.year} depends on your answer above.`;
+    const against = c === "self" || c === "family" ? (sum > lim + 0.005 ? ` That is ${money(sum - lim)} over the limit: type less, or the extra is taxed.` : sum > 0 && Math.abs(sum - lim) <= 0.005 ? " That is the most allowed." : "") : "";
+    if (ownHelp) ownHelp.textContent = limitWords + against;
+    // a box that holds money stays in sight with "No" (so it can be cleared); an empty one is not asked for
+    const f = fieldOf("contribution");
+    if (f) f.style.display = c === "none" && !(Number(own) > 0) ? "none" : "";
+    const who = fieldOf("coveredId");
+    if (who) who.style.display = c === "self" || c === "unsure" ? "" : "none";
+  };
+  const CHOICES = [["self", "Yes, just me"], ["family", "Yes, a family"], ["none", "No"], ["unsure", "Not sure"]];
+  const chips = ui.h("div", { class: "chips", role: "group", "aria-label": "Does your health plan allow an HSA?" }, CHOICES.map(([k, label]) => ui.h("button", {
+    type: "button", class: k === picked ? "chip on" : "chip", "aria-pressed": k === picked ? "true" : "false", dataset: { cover: k },
+    onClick: () => {
+      if (k === picked) return;
+      picked = k;
+      for (const b of chips.querySelectorAll("button")) { const on = b.dataset.cover === picked; b.className = on ? "chip on" : "chip"; b.setAttribute("aria-pressed", on ? "true" : "false"); }
+      for (const n of form.querySelectorAll?.(".notice.error") ?? []) n.remove();
+      syncWords();
+    } }, label)));
+  form.prepend(ui.h("div", { class: "field hsa-cover" }, ui.h("span", { class: "field-label" }, "Does your health plan allow an HSA?"), chips, said1));
+  for (const k of ["contribution", "employer"]) boxOf(k)?.addEventListener("input", syncWords);
+  syncWords();
   const figuresPart = { id: "figures", kind: withReceipts ? "own" : "figures", title: figuresTitle,
-    holds: FIELDS.map((f) => f.key), set: typed || noCover, says: H.total > 0 ? money(H.total) : "", missing: !typed && !noCover && !onMedicare,
-    // open while nothing is typed (the page asks first, R8); shut once anything is set
+    holds: ["coverage", ...FIELDS.map((f) => f.key)], set: typed || noCover, says: H.total > 0 ? money(H.total) : "", missing: !typed && !noCover && !onMedicare,
+    // open while nothing is typed (the page asks first, R8); shut once anything is set; the part just saved stays open (R17)
     open: said?.part === "figures" || (!onMedicare && !typed && !noCover && !d.hasFsa), body: [form] };
 
   // ---------------------------------------------------------------- part: receipts to pay yourself back later (gap #16)

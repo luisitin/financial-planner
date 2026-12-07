@@ -444,7 +444,8 @@ test("simple first: the first view is the answer, the alarms and one card of par
   const e = page(emptyPlan());
   assert.deepEqual(rowsOf(e.root), [["figures", "figures", "The figures", "not set yet", true], ["how", "how", "How this is worked out", "", false]]);
   const shown = everything(e.root).filter((x) => ["INPUT", "SELECT"].includes(x.tagName) && !x.closest(".form-more") && x.closest("details")?.hasAttribute("open"));
-  assert.deepEqual(shown.map((x) => x.getAttribute("name")), ["coverage", "contribution", "employer"]);
+  // uo-o2: the cover is asked by chips, so one box shows; who is covered and the employer's money wait under More details
+  assert.deepEqual(shown.map((x) => x.getAttribute("name")), ["contribution"]);
   assert.ok(seen(e.root).split(" ").length < 140, `${seen(e.root).split(" ").length} words on the first view (387 before)`);
 });
 

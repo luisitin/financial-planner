@@ -67,6 +67,6 @@
   "taxes/brackets": {"plan":{"words":240,"figs":56,"tiles":5},"empty":{"words":120,"figs":20}},
   "taxes/capital-gains": {"plan":{"boxes":4}},
   "taxes/estimated": {"plan":{"words":170}},
-  "taxes/hsa-fsa": {"plan":{"boxes":4},"empty":{"words":130}},
+  "taxes/hsa-fsa": {"empty":{"words":130}},
   "transactions/statements": {"empty":{"words":130}}
 }

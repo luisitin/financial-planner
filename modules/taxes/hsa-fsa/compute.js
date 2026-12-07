@@ -9,6 +9,7 @@ import { taxView } from "../federal/known.js";
 import { daysBetween, isValidDate } from "../../../core/math/dates.js";
 import { realRate } from "../../../core/math/finance.js";
 import { NameIn, nameIn, nameOf, NameOf, verbFor } from "../../../core/words.js";
+import { hsaPictureMedicare } from "../federal/hsa-medicare.js";
 
 /** Employee payroll tax: Social Security 6.2% up to the year's pay limit (IRC 3101(a), 3121(a)(1)), Medicare 1.45% on all pay (3101(b)(1)). */
 export const PAYROLL = { ss: 0.062, medicare: 0.0145 };
@@ -279,4 +280,19 @@ export function roomSaving(plan, params = {}, d = null) {
     taxes: { ...t, hsa: { ...(t.hsa ?? {}), contribution: now.hsa.contribution + room }, ...(typed ? { thisYear: { ...ty, wages: Number(ty.wages) - room } } : {}) } };
   const then = compute(more, params);
   return { room, saves: Math.max(0, then.hsa.savedTotal - now.hsa.savedTotal) };
+}
+
+/**
+ * coverLimits(plan, year) -> { year (the HSA figures' year), self: { limit, catchUp }, family: { limit, catchUp },
+ *   catchUpAmount, catchUpAge }: the household's HSA limit for each cover the page's question offers ("Yes, just me",
+ *   "Yes, a family"), from the same picture compute() reads (the Contributions page's hsaPicture with Medicare worked in):
+ *   the self-only or family amount of the IRS's yearly figures (IRC 223(b)(2); Rev. Proc. 2025-19 for 2026) plus the
+ *   catch-up from 55 of each adult the cover takes in (223(b)(3)), 0 for anyone on Medicare all year (223(b)(7)). A self-only
+ *   plan covers the adult the page names (taxes.hsa.coveredId), else the adult marked "Me". The plan is not changed. Pure.
+ */
+export function coverLimits(plan, year) {
+  const t = plan.taxes ?? {};
+  const one = (coverage) => { const pic = hsaPictureMedicare({ ...plan, taxes: { ...t, hsa: { ...(t.hsa ?? {}), coverage } } }, year); return { pic, limit: pic.household.limit, catchUp: pic.household.catchUp }; };
+  const self = one("self"), family = one("family");
+  return { year: self.pic.kindYear, self: { limit: self.limit, catchUp: self.catchUp }, family: { limit: family.limit, catchUp: family.catchUp }, catchUpAmount: self.pic.catchUpAmount, catchUpAge: self.pic.catchUpAge };
 }
