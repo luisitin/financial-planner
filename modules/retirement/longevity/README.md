@@ -90,3 +90,20 @@ names the page's answer worked from the plan as saved: `savedWords(before, after
 better than most. The page now suggests planning to 2065 (it said 2064)."). When the hero has no button, "Change ages on
 People ›" is the filled one. Exports added: `savedWords`, `SEX_CHOICES`, `HEALTH_CHOICES` (tests/um-m6-answer-first.test.mjs,
 module.test.mjs "um-m6"). compute.js is unchanged.
+
+## Each row "At 80", the save said back, a way on (usability batch uz, z8, job j142)
+p7-long-repeat: "Someone still here when Ana would be 80" repeated five times, each wrapping. The card "At least one of you"
+now opens with one muted line, "The chance that at least one of you is still alive, by Ana's age. From US life tables, not a
+prediction about you." (`eitherLead(first)` and `SOURCE_SHORT`), and its rows read "At 80" ... "At 100" with the percent and
+the bar. One adult keeps "Reaching 80" and their card opens with `SOURCE_SHORT`; the empty plan shows it under "Add birth
+dates on People" and its lede is "Plans usually run to 95; this page shows the chance of reaching each age once the adults
+have birth dates on People." The full source, "From the Social Security Administration's life tables for the whole US. Not
+a prediction about you." (`SOURCE_FULL`), sits in each adult's card or part after the bars. It left the hero (first-view
+check S19: the hero was up to 53 words; family stays at 42, the lede and end line pinned by tests/uf-f3-sentences.test.mjs).
+p7-long-notice: the green line after "Plan to 2064 instead of 2062" says the answer as it now stands, `appliedWords(d)`:
+"Saved: your plan now runs to 2064, when Pat would be 97. Will the money last? now checks to that year." (one adult: "Saved:
+your plan now runs to age 97, in 2077. Will the money last? now checks to that age."), with Undo (`ui.undoable`: each Plan to
+age goes back, an absent one stays absent; then "Back to 2062, as your plan had it."). It no longer names "Plan to age on
+People". The page ends with "More on this": "When should we start Social Security?" (When to start Social Security) and
+"Will the money last?" (first-view check S17). Tests: tests/uz-z8-longevity.test.mjs, module.test.mjs "job j142".
+compute.js is unchanged.

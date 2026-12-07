@@ -4,9 +4,25 @@ import { compute } from "./compute.js";
 // "you" and "your" for the first adult Get started left unnamed ("Me"; round 7)
 import { nameIn, nameOf, NameIn } from "../../../core/words.js";
 // each of a couple in a shut part (usability batch um, m6)
-import { part } from "../../../core/ui/more.js";
+import { part, links } from "../../../core/ui/more.js";
 
 let pending = null;
+/** The source, short (the first line of the card after the hero) and in full (inside each adult's card or part, after the
+ * bars): job j142, p7 S19 (it stood in the hero, 10 words over the first card's budget). */
+export const SOURCE_SHORT = "From US life tables, not a prediction about you.";
+export const SOURCE_FULL = "From the Social Security Administration's life tables for the whole US. Not a prediction about you.";
+/** The line that says what the couple's percents are (p7-long-repeat: "Someone still here when Ana would be 80" five times). */
+export const eitherLead = (first) => `The chance that at least one of you is still alive, by ${nameOf(first)} age.`;
+/**
+ * appliedWords(d) -> the green line after "Plan to ... instead of ...", the answer as it now stands (p7-long-notice: it named
+ * "Plan to age on People"). A couple: the year and the first adult's age then; one adult: the age (and the year when known).
+ */
+export function appliedWords(d) {
+  if (!d?.apply) return "";
+  if (d.either) return `Saved: your plan now runs to ${d.apply.year}, when ${nameIn(d.either.first)} would be ${d.either.planTo}. Will the money last? now checks to that year.`;
+  const id = Object.keys(d.apply.ages)[0];
+  return `Saved: your plan now runs to age ${d.apply.ages[id]}${d.apply.year ? `, in ${d.apply.year}` : ""}. Will the money last? now checks to that age.`;
+}
 
 /**
  * planWords(d, plan, today) -> { lede, end, endYear } | null: the page's first sentence, true to compute's own figures
@@ -65,28 +81,35 @@ export function render(root, ctx) {
   const said = planWords(d, plan, fmt.today());
   function applyButton() {
     if (!d.apply) return null;
-    if (d.either) return ui.row(ui.button(`Plan to ${d.apply.year} instead of ${d.apply.fromYear}`, () => setAges(`Your plan now runs to ${d.apply.year} (${d.people.filter((p) => d.apply.ages[p.id] !== undefined).map((p) => `${nameOf(p.name)} age ${d.apply.ages[p.id]}`).join(" and ")}: Plan to age on People). Will the money last? uses it.`)));
+    if (d.either) return ui.row(ui.button(`Plan to ${d.apply.year} instead of ${d.apply.fromYear}`, () => setAges(appliedWords(d))));
     const p = d.people.find((x) => d.apply.ages[x.id] !== undefined);
-    return p ? ui.row(ui.button(`Plan to ${d.apply.ages[p.id]} instead of ${d.apply.from[p.id]}`, () => setAges(`Your plan now runs to ${nameOf(p.name)} age ${d.apply.ages[p.id]}${d.apply.year ? ` (${d.apply.year})` : ""}. Will the money last? uses it; Plan to age on People changes it back.`))) : null;
+    return p ? ui.row(ui.button(`Plan to ${d.apply.ages[p.id]} instead of ${d.apply.from[p.id]}`, () => setAges(appliedWords(d)))) : null;
   }
   root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, "How long might the money need to last?"),
-    ui.h("p", { class: "lede" }, said ? said.lede : "Plans usually run to 95; whether that is cautious or optimistic depends on you. This page shows the chance of reaching each age, once the adults have birth dates on the People page."),
+    ui.h("p", { class: "lede" }, said ? said.lede : "Plans usually run to 95; this page shows the chance of reaching each age once the adults have birth dates on People."),
     said?.end ? ui.h("p", {}, said.end) : null,
     // the one tap that follows the advice stands right under the plan's end (uf-f3 fix P8: it was three screens down, outlined)
     applyButton(),
-    // (um-m6: "pick your health below" moved to the choice itself, with why it matters)
-    ui.h("p", { class: "muted small" }, "From the Social Security Administration's life tables for the whole US. Not a prediction about you."),
+    // (um-m6: "pick your health below" moved to the choice itself, with why it matters; job j142: the source line moved to
+    // the card after this one, short, and in full inside each adult's card or part)
   ));
   // a choice's green line stands beside the choice it confirms (the person's card or part); anything else at the top
   const note = pending; pending = null;
   const noticeOf = (text) => { const n = ui.notice("ok", text); setTimeout(() => n.remove(), 4000); return n; };
-  if (note && !note.id) root.append(noticeOf(note.text));
-  if (!d.hasData) { root.append(ui.row(ui.h("a", { class: "btn", href: "#/household/people" }, "Add birth dates on People"))); return; }
+  // the hero's button: its green line stays with Undo (ui.undoable puts each Plan to age back, absent stays absent)
+  if (note && !note.id) root.append(note.undo ? ui.notice("ok", note.text, { undo: note.undo, undone: (r) => { pending = { id: null, text: ui.undoneWords(r, note.undoText) }; } }) : noticeOf(note.text));
+  if (!d.hasData) {
+    root.append(ui.row(ui.h("a", { class: "btn", href: "#/household/people" }, "Add birth dates on People")));
+    root.append(ui.h("p", { class: "muted small" }, SOURCE_SHORT));
+    return;
+  }
   // a couple: the figure the plan uses comes first, then each of them, shut (usability batch um, m6, p7-longevity-jargon-length:
   // a card per person, five bars and two choices each stood before it)
+  // (job j142, p7-long-repeat: one line says what the percents are, and each row is "At 80")
   if (d.either) root.append(ui.card("At least one of you",
-    ui.h("ul", { class: "records" }, d.either.ages.map((a) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `Someone still here when ${nameIn(d.either.first)} would be ${a.age}`), ui.h("span", { class: "rec-value" }, fmt.pct(a.p, 0))), ui.h("div", { class: "progress", style: { margin: "6px 0 0" } }, ui.h("span", { style: { width: `${Math.round(a.p * 100)}%` } }))))),
+    ui.h("p", { class: "muted small" }, `${eitherLead(d.either.first)} ${SOURCE_SHORT}`),
+    ui.h("ul", { class: "records" }, d.either.ages.map((a) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `At ${a.age}`), ui.h("span", { class: "rec-value" }, fmt.pct(a.p, 0))), ui.h("div", { class: "progress", style: { margin: "6px 0 0" } }, ui.h("span", { style: { width: `${Math.round(a.p * 100)}%` } }))))),
     ui.h("p", { class: "muted small" }, "For a couple the plan must last as long as the longer life."),
     // the advice is the hero's button; the ages themselves stay on People (stress test 2026-11-11, RC-6; uf-f3 fix P8)
     // filled when the hero has no button: one filled way on in every first view (um-m6)
@@ -100,10 +123,13 @@ export function render(root, ctx) {
     const mine = note?.id === p.id ? noticeOf(note.text) : null;
     const body = [
       mine,
+      // one adult: this is the card after the hero, so the short source comes first (job j142)
+      !d.either ? ui.h("p", { class: "muted small" }, SOURCE_SHORT) : null,
       // "Life expectancy" said in plain words (p7-longevity-jargon-length); the caption says what an average means
       ui.row(ui.stat("Average lifespan", `${Math.round(p.expectancy)}`, "half live longer than this"), ui.stat("1 in 10 reach", `${p.planTo}`)),
       ui.h("ul", { class: "records" }, p.ages.map((a) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `Reaching ${a.age}`), ui.h("span", { class: "rec-value" }, fmt.pct(a.p, 0))), ui.h("div", { class: "progress", style: { margin: "6px 0 0" } }, ui.h("span", { style: { width: `${Math.round(a.p * 100)}%` } }))))),
       // a quiet choice, with why it matters; used the moment it is made (stress test 2026-11-11, RC-5)
+      ui.h("p", { class: "muted small" }, SOURCE_FULL),
       ui.h("p", { class: "muted small" }, "Women tend to live a few years longer than men, and fit non-smokers from long-lived families a few years longer again. Both change the chances above."),
       ui.h("div", { class: "form" }, ui.field("Sex", sexSel, "not given: the average of everyone"), ui.field("Health", healthSel)),
       // a single adult: the advice is the hero's button (stress test 2026-11-11, RC-6; uf-f3 fix P8); the age itself stays on People
@@ -125,9 +151,17 @@ export function render(root, ctx) {
   if (!d.either) for (const { p, body } of rows) root.append(ui.card(`${NameIn(p.name)}, ${p.age}`, ...body));
   else root.append(ui.card("Each of you", ui.h("div", { class: "folds" }, rows.map(({ p, body, open }) =>
     part(ctx, { id: `person-${p.id}`, kind: "item", title: `${NameIn(p.name)}, ${p.age}`, says: `1 in 10 reach ${p.planTo}`, open: open || null, body })))));
+  // the way on (S17: this page had nowhere to go next)
+  const two = !!d.either;
+  const deeper = links(ctx, [
+    { href: "#/retirement/claiming", ask: two ? "When should we start Social Security?" : "When should I start Social Security?", says: "When to start Social Security" },
+    { href: "#/retirement/projection", ask: "Will the money last?" },
+  ]);
+  if (deeper) root.append(deeper);
   // write the suggested "Plan to age" for each adult it names (household.people[].lifeExpectancy, the People page's box)
   function setAges(message) {
-    pending = { id: null, text: message };
-    store.update((pl) => { for (const x of pl.household?.people ?? []) if (d.apply.ages[x.id] !== undefined) x.lifeExpectancy = d.apply.ages[x.id]; });
+    const id = Object.keys(d.apply.ages)[0];
+    pending = { id: null, text: message, undoText: d.either && d.apply.fromYear ? `Back to ${d.apply.fromYear}, as your plan had it.` : `Back to age ${d.apply.from[id]}, as your plan had it.` };
+    pending.undo = ui.undoable(store, (pl) => { for (const x of pl.household?.people ?? []) if (d.apply.ages[x.id] !== undefined) x.lifeExpectancy = d.apply.ages[x.id]; });
   }
 }

@@ -146,7 +146,8 @@ test("w010, p061: years in each bracket and 'until Ana would be about 97'", asyn
   // the advice is a button now, and People a button beside it (stress test 2026-11-11, RC-6)
   // (usability batch uf, track f3: the age and year said once in the first sentence, the plan's end once under it)
   // (uf-f3 fix P8: the plan's end says how far it is from that year, and the button that follows the advice stands right under it)
-  assert.match(lg, /until Ana would be about \d+, in \d{4}: by then the chance that either of you is still alive is 1 in 10 or less\. Your plan runs to \d{4} now(, \d+ years? (short of|past) that)?\. Plan to \d{4} instead of \d{4} From the Social/);
+  // (job j142: the source line left the hero; the card after it opens with what its percents are)
+  assert.match(lg, /until Ana would be about \d+, in \d{4}: by then the chance that either of you is still alive is 1 in 10 or less\. Your plan runs to \d{4} now(, \d+ years? (short of|past) that)?\. Plan to \d{4} instead of \d{4} At least one of you The chance that at least one of you is still alive, by/);
   assert.match(lg, /as long as the longer life\. Change ages on People ›/);
 });
 

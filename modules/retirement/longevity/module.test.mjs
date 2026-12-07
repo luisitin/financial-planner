@@ -88,3 +88,13 @@ test("um-m6 S11: after a health choice only that person's part changes: it stays
   assert.equal(textOf(part(again.root, 0)), textOf(part(r.root, 0)), "the other part reads as before");
   assert.equal(again.root.all().filter((e) => /\bnotice\b/.test(e.className || "")).length, 1, "one green line");
 });
+
+test("job j142: the green line after the hero's button says where the plan now runs, never 'Plan to age on People'", async () => {
+  const { appliedWords } = await import("./view.js");
+  const couple = { either: { first: "Ana", planTo: 97 }, apply: { year: 2064, fromYear: 2062, ages: { a: 97 }, from: { a: 95 } } };
+  assert.equal(appliedWords(couple), "Saved: your plan now runs to 2064, when Ana would be 97. Will the money last? now checks to that year.");
+  const one = { either: null, apply: { year: 2077, ages: { a: 97 }, from: { a: 95 } } };
+  assert.equal(appliedWords(one), "Saved: your plan now runs to age 97, in 2077. Will the money last? now checks to that age.");
+  assert.equal(appliedWords({ ...one, apply: { ...one.apply, year: null } }), "Saved: your plan now runs to age 97. Will the money last? now checks to that age.");
+  assert.equal(appliedWords({ apply: null }), "");
+});
