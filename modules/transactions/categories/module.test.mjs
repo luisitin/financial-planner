@@ -602,7 +602,8 @@ test("gap next-60 #16 Where the money goes: a category with others inside it say
   const p = nestAt(nestAt(samplePlan(), "groceries", "shopping"), "transport", "shopping");
   const r = await renderPage(new URL("../../cashflow/spending/view.js", import.meta.url).href, p, "2026-09-20");
   const li = r.root.querySelectorAll("li").find((l) => textOf(l).replace(/^\S+ /, "").startsWith("Shopping and clothes"));
-  assert.match(textOf(li), /of the month( · [^I]*)? Inside: Groceries \$60 · Car, gas, transit \$48 \$108$/);   // (ue-e2: the row says its share of the month, not a count of transactions)
+  // ut-t6: the row says its share of spending
+  assert.match(textOf(li), /of spending( · [^I]*)? Inside: Groceries \$60 · Car, gas, transit \$48 \$108$/);   // (ue-e2: the row says its share of the month, not a count of transactions)
   const flat = await renderPage(new URL("../../cashflow/spending/view.js", import.meta.url).href, samplePlan(), "2026-09-20");
   assert.doesNotMatch(flat.text(), /Inside:/);
 });

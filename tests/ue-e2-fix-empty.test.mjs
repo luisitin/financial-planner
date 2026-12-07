@@ -23,7 +23,7 @@ test("Where the money goes (e2-P12): no bank file, Expenses typed: the plan's fi
   assert.match(textOf(heroOf(r.root)), /^Your plan says \$[\d,]+ a month goes out\. The most goes to Mortgage payment/);
   assert.deepEqual(ways(r.root), [["See it on Expenses", "filled", "#/cashflow/expenses"], ["Import a bank file", "outlined", "#/transactions/import"]]);
   const blank = await renderPage(url("spending"), emptyPlan(), T);
-  assert.equal(textOf(heroOf(blank.root).children.find((c) => c.tagName === "H1")), "Where the money goes");
+  assert.equal(textOf(heroOf(blank.root).children.find((c) => c.tagName === "H1")), "Add what you spend to see where it goes.");   // ut-t6: what to do first, in one sentence
   assert.deepEqual(ways(blank.root).map((w) => w.slice(0, 2)), [["Type what you spend", "filled"], ["Import a bank file", "outlined"]]);
 });
 

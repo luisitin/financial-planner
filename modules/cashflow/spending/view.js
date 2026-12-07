@@ -17,8 +17,10 @@ export function render(root, ctx) {
   const cur = plan.meta.currency;
   const said = pending;
   pending = null;
-  // opened from the Monthly review with ?month=2026-10: that month, until a month is picked here
-  const qm = /^\d{4}-\d{2}$/.test(ctx.route?.query?.month ?? "") ? ctx.route.query.month : null;
+  // opened from the Monthly review with ?month=2026-10 (or only ?review=2026-10): that month, until a month is picked here
+  const ym = (v) => (/^\d{4}-\d{2}$/.test(v ?? "") ? v : null);
+  const review = ym(ctx.route?.query?.review);
+  const qm = ym(ctx.route?.query?.month) ?? review;
   // each arrival (a new route; a redraw after a save keeps the same one) takes the address's month; a month picked here stays
   if (qm && ctx.route !== state.route) state.month = qm;
   state.route = ctx.route;
@@ -39,6 +41,11 @@ export function render(root, ctx) {
   const monthSel = ui.select(d.months.map((m) => ({ value: m.ym, label: m.cardOnly ? `${m.label} (card purchases not all in)` : m.holes ? `${m.label} (some days missing)` : m.full || !m.firstDay ? m.label : `${m.label} (${m.firstDay === 1 ? `to the ${ord(m.lastDay)}` : `from the ${ord(m.firstDay)}`})` })), d.month, { "aria-label": "Month", onChange: (e) => { state.month = e.target.value; root.innerHTML = ""; render(root, ctx); } });
   const today = fmt.today();
   const prevLabel = d.previous?.label ?? "";
+  // the address named a month the bank files hold nothing in (ut-t6, j7: the November check-in opened on September): said
+  const missing = qm && state.month === qm && d.months.length && !d.months.some((m) => m.ym === qm) ? `Nothing dated in ${monthName(qm, today)} is in your bank files yet, so this shows ${monthName(d.month, today)}.` : null;
+  const fuller = fullerMonth(d, today);
+  const fullerNote = fuller ? `Only ${d.cover.days === 1 ? `1 day of ${monthName(d.month, today)} is` : `${d.cover.days} days of ${monthName(d.month, today)} are`} in your file; ${monthName(fuller.ym, today)} ${fuller.full ? "is complete" : `has ${fuller.days}`}.` : null;
+  const seeFuller = fuller ? ui.button(`See ${monthName(fuller.ym, today)}`, () => { state.month = fuller.ym; root.innerHTML = ""; render(root, ctx); }, { class: "secondary" }) : null;
   const coverNote = !d.cover ? null
     : !d.cover.full && d.cover.to === today ? `So far this month: ${span(d.label, d.cover.firstDay, d.cover.lastDay)}.${d.sameDays && d.previous ? ` Compared with ${span(prevLabel, d.sameDays.lo, d.sameDays.hi)}.` : ""}`
     : !d.cover.full ? `Your bank file covers ${span(d.label, d.cover.firstDay, d.cover.lastDay)} only (it ${d.cover.firstDay > 1 ? `starts on ${fmt.date(d.cover.from)}` : `stops on ${fmt.date(d.cover.to)}`}).${d.sameDays && d.previous ? ` Compared with ${span(prevLabel, d.sameDays.lo, d.sameDays.hi)}, the same days.` : d.noOverlap ? " Last month's days in the file are not the same days, so there is no change to show." : ""} Import a longer file to see the whole month.`
@@ -59,7 +66,10 @@ export function render(root, ctx) {
   root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, spendHead(d, (n) => fmt.money(n, cur), today)),
     ui.h("p", { class: "lede" }, spendLede(d, (n) => fmt.money(n, cur)))));
-  root.append(ui.card(null, ui.h("div", { class: "form" }, ui.field("Month", monthSel)), coverNote ? ui.h("p", { class: "muted small", style: { marginTop: "10px" } }, coverNote) : null,
+  root.append(ui.card(null, missing ? ui.h("p", { class: "small", style: { marginBottom: "10px" } }, missing) : null,
+    ui.h("div", { class: "form" }, ui.field("Month", monthSel)), coverNote ? ui.h("p", { class: "muted small", style: { marginTop: "10px" } }, coverNote) : null,
+    fullerNote ? ui.h("p", { class: "small", style: { marginTop: "10px" } }, fullerNote) : null,
+    seeFuller ? ui.row(seeFuller) : null,
     holeNote ? ui.h("p", { class: "small", style: { marginTop: "10px" } }, holeNote) : null,
     holeNote ? ui.row(...bring.map((id) => ui.h("a", { class: "btn secondary", href: `#/transactions/import?accountId=${encodeURIComponent(id)}` }, bringWords(nameOf(id)).replace(/\.$/, "")))) : null,
     unsure ? ui.h("p", { class: "small", style: { marginTop: "10px" } }, `${unsure.text} Until then, ${d.label}'s total leaves it out.`) : null,
@@ -88,9 +98,11 @@ export function render(root, ctx) {
   // gap #24: what each tag came to, one tap away (only when a line carries a tag). Listed in the order the screen shows
   // them: parts() puts a part with the person's own choices ("Watch") before a plain list ("Tags").
   root.append(ui.h("div", {}, parts(ctx, shops, biggest, yearPart(ctx, d), watchPart(ctx, d, said), tagsPart(ctx, d))));
+  // Budget opens on the same month: the check-in's month when this page came from it, else the month shown (ut-t6)
+  const budgetYm = review ?? d.month;
   const deeper = links(ctx, [
-    { href: "#/cashflow/budget", ask: "Am I inside my budget this month?" },
-    { href: "#/cashflow/recurring", ask: "Which bills come back every month?" },
+    { href: `#/cashflow/budget?month=${budgetYm}${review ? `&from=review&review=${review}` : ""}`, ask: "Am I inside my budget this month?", says: "Budget" },
+    { href: "#/cashflow/recurring", ask: "Which bills come back every month?", says: "Bills and regular payments" },
   ]);
   if (deeper) root.append(deeper);
 }
@@ -98,6 +110,23 @@ export function render(root, ctx) {
 // ---------------------------------------------------------------- the answer (usability batch ue, track e2, item 4)
 /** "October", or "October 2025" in another year than today's. */
 const monthName = (ym, today) => { const t = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1, 1); const w = t.toLocaleDateString("en-US", { month: "long" }); return ym.slice(0, 4) === String(today ?? "").slice(0, 4) ? w : `${w} ${ym.slice(0, 4)}`; };
+/**
+ * A month in the files with more days than the one shown, when the one shown is a finished month the files hold under 7
+ * days of (never the month in progress, today's month): the whole month first, else the most days; the newest on a tie. Null otherwise.
+ *   { ym, full, days }   e.g. September holds Sep 1 to 2, August Aug 12 to 31: { ym: "2026-08", full: false, days: 20 }
+ */
+export function fullerMonth(d, today) {
+  if (!d?.cover || d.cover.full || d.cover.to === today || d.month === String(today ?? "").slice(0, 7) || !(d.cover.days < 7)) return null;
+  let best = null;
+  for (const m of d.months ?? []) {
+    if (m.ym === d.month) continue;
+    const days = m.full ? new Date(Number(m.ym.slice(0, 4)), Number(m.ym.slice(5, 7)), 0).getDate() : m.lastDay - m.firstDay + 1;
+    if (!(m.full || days > d.cover.days)) continue;
+    const score = m.full ? 99 : days;
+    if (!best || score > best.score) best = { ym: m.ym, full: !!m.full, days, score };
+  }
+  return best && { ym: best.ym, full: best.full, days: best.days };
+}
 /**
  * The headline, one sentence per case (tests/ue-e2-month.test.mjs reads each):
  *   "You spent $2,577 in October, $449 more than September."      a whole month against the one before
@@ -121,20 +150,21 @@ export function spendHead(d, money, today) {
  * With no bank file, what the Expenses page says (e2-P12): { head, lede, typed }.
  *   typed  "Your plan says $5,826 a month goes out." / "The most goes to Mortgage payment, $1,980 a month. Bring in a file
  *          from your bank to see where it really went, by kind and by shop."
- *   none   "Where the money goes" / what the page does, typing first.
+ *   none   "Add what you spend to see where it goes." / "Type it on Expenses, or bring in a file from your bank to see each
+ *          shop." (ut-t6: what to do first, in one sentence)
  */
 export function planWords(exp, money) {
   const top = [...(exp?.active ?? [])].filter((x) => x.monthly > 0).sort((a, b) => b.monthly - a.monthly)[0];
-  if (!(exp?.monthly > 0.5)) return { typed: false, head: "Where the money goes", lede: "Where your money goes, by kind and by shop. Type what you spend each month on Expenses, or bring in a file from your bank and this page shows where it really went." };
+  if (!(exp?.monthly > 0.5)) return { typed: false, head: "Add what you spend to see where it goes.", lede: "Type it on Expenses, or bring in a file from your bank to see each shop." };
   return { typed: true, head: `Your plan says ${money(exp.monthly)} a month goes out.`, lede: `${top ? `The most goes to ${top.name}, ${money(top.monthly)} a month. ` : ""}Bring in a file from your bank to see where it really went, by kind and by shop.` };
 }
 export function spendLede(d, money) {
   const top = d.byCategory.find((c) => c.category && !c.unimported);
   return `${top ? `The most went to ${top.label} (${money(top.total)}). ` : ""}${d.count} purchase${d.count === 1 ? "" : "s"}, about ${money(d.perDay)} a day.`;
 }
-/** The line under a kind of spending: its share and how it moved, in dollars when a percent would be silly (under -90% or over +300%). */
+/** The line under a kind of spending: its share of the month's spending ("67% of spending") and how it moved, in dollars when a percent would be silly (under -90% or over +300%). */
 export function rowChange(c, d, money, prevShort) {
-  const share = `${Math.round(c.share * 100) || (c.share > 0 ? "under 1" : 0)}% of the month`;
+  const share = `${Math.round(c.share * 100) || (c.share > 0 ? "under 1" : 0)}% of spending`;
   if (c.change === null) return c.previous === 0 && d.previous && !d.cmpGap ? `${share} · ${d.sameDays ? `none on the same days of ${prevShort}` : "new this month"}` : share;
   if (Math.abs(c.change) < 0.005) return `${share} · the same as ${prevShort}`;
   if (c.change > 3 || c.change < -0.9) return `${share} · ${money(Math.abs(c.total - c.previous))} ${c.change > 0 ? "more" : "less"} than ${prevShort}`;

@@ -104,9 +104,10 @@ test("Where the money goes (4): one written sentence per case, the biggest kind 
   assert.equal(spendHead({ ...base, month: "2025-12", previous: null }, money, T), "You spent $2,577 in December 2025.");
   assert.equal(spendLede(base, money), "The most went to Car, gas, transit ($1,312). 21 purchases, about $83 a day.");
   const d = { previous: { ym: "2026-09" }, cmpGap: null, sameDays: null };
-  assert.equal(rowChange({ share: 0.04, change: 26.76, total: 280, previous: 10 }, d, money, "Sep"), "4% of the month · $270 more than Sep");
-  assert.equal(rowChange({ share: 0.51, change: 0.1, total: 1312, previous: 1193 }, d, money, "Sep"), "51% of the month · up 10% from Sep");
-  assert.equal(rowChange({ share: 0.02, change: null, total: 50, previous: 0 }, d, money, "Sep"), "2% of the month · new this month");
+  // ut-t6 (j7-spending-percent): the share is of the month's spending, so the row says "of spending"
+  assert.equal(rowChange({ share: 0.04, change: 26.76, total: 280, previous: 10 }, d, money, "Sep"), "4% of spending · $270 more than Sep");
+  assert.equal(rowChange({ share: 0.51, change: 0.1, total: 1312, previous: 1193 }, d, money, "Sep"), "51% of spending · up 10% from Sep");
+  assert.equal(rowChange({ share: 0.02, change: null, total: 50, previous: 0 }, d, money, "Sep"), "2% of spending · new this month");
   const r = await renderPage(url("spending"), withBankLines(familyPlan(T), 3), T);
   assert.ok(textOf(heroOf(r.root)).startsWith("You spent $"), textOf(heroOf(r.root)));
   assert.ok(r.text().includes("More on this"), "a way on");

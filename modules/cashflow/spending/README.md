@@ -69,7 +69,20 @@ purchases was missing from this page ("$4,843 spent in October"). Now (from `tra
   Card 4321's ($7,453.62).
 
 ## Opened from the Monthly review (2026-11-02)
-`?month=2026-10` opens that month (the review's), until a month is picked here.
+`?month=2026-10` opens that month (the review's), until a month is picked here. Since ut-t6 (2026-12-07) `?review=2026-10`
+alone does the same (`?month=` wins when both are there); each arrival takes the address's month again.
+
+When the address names a month the bank files hold nothing in (j7: the November check-in, a file from Aug 12 to Sep 2), the
+page shows compute's own month as before (the latest whole month, else the latest the files span) and the month card's first
+line says so: "Nothing dated in November is in your bank files yet, so this shows September." Never drawn with no bank
+file, for a month the files hold, or once another month is picked here.
+
+The fuller month (`fullerMonth(d, today)`, ut-t6): when the month shown is a finished month the files hold fewer than 7 days
+of (not "so far", not today's month) and another month in the files covers more days (a whole month, or
+`lastDay - firstDay + 1` over `cover.days`), the card says "Only 2 days of September are in your file; August has 20."
+("... ; August is complete." for a whole month) with an outlined "See August" that picks that month exactly as the select
+does. The pick is the whole month first, else the most days, the newest on a tie. Nothing in the plan changes; compute's
+default month is unchanged on purpose (Monthly check-in and the Annual review pack read it).
 
 ## Edge cases
 No spending at all: empty state. A month asked for that has no spending falls back to the default (the latest whole month, else the latest). No whole month at all (a file shorter than a month): the latest month, said to be partial.
@@ -235,5 +248,12 @@ the month and its change, in dollars when a percent is under -90% or over +300% 
 With no bank file (e2-P12, 2026-11-30): what the plan knows answers first (`planWords`, from Expenses' own compute): "Your
 plan says $5,826 a month goes out." and "The most goes to Mortgage payment, $1,980 a month. Bring in a file from your bank to
 see where it really went, by kind and by shop.", with a filled "See it on Expenses" and the bank file the outlined second
-way; a blank plan says what to type first ("Type what you spend", filled). A month the file only partly covers is compared
+way; a blank plan says what to type first ("Type what you spend", filled). Since ut-t6 that state reads "Add what you spend
+to see where it goes." over "Type it on Expenses, or bring in a file from your bank to see each shop." (the empty plan and
+the freelancer; Income statement's mirror is "Add what you spend to see what you keep.").
+
+Since ut-t6 (j7-spending-percent) a row says "67% of spending" (its share of the month's spending, "under 1% of spending"),
+never "of the month". "More on this" names each page under its question ("Budget", "Bills and regular payments"); the
+Budget row opens Budget on the same month: `#/cashflow/budget?month=<ym>`, where ym is the check-in's `review` when this page
+came from it (then also `&from=review&review=<ym>`), else the month shown. A month the file only partly covers is compared
 with the days named: "12% more than October 1 to 16." (e2-P11: it was "the same days of October").
