@@ -738,7 +738,8 @@ test("gap #30 / opt C12: the answer, its sentence and one filled button first; P
   const after = seen30(s.root);
   assert.ok(after.includes("What to write on your W-4"), after.slice(0, 400));
   assert.ok(after.includes("Form W-4 for Ana's salary"));
-  assert.ok(after.includes("Step 4(c) $1,752"), after);
+  // usability batch ut/t7: the family's catch-up is over half a paycheck, so the sheet carries January's figure, as the headline does
+  assert.ok(after.includes("Step 4(c) $203 This covers 2027's tax as the year goes.") && !after.includes("Step 4(c) $1,752"), after);
   assert.ok(after.includes("Bo's W-4: no change needed."));
   assert.equal(s.saved.length, 0, "printing writes nothing to the plan");
   // about right: no change, no Print what to write

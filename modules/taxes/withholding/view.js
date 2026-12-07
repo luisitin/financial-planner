@@ -25,11 +25,13 @@ export const nowHead = (head) => String(head)
   .replace(/^Your withholding (is|looks) about right( \(our estimate\))?$/, (m, v, o) => `Your withholding ${v === "is" ? "is now" : "now looks"} about right${o ?? ""}`);
 
 /**
- * sheetRows(f, { money, year }) -> [{ step, write, note }]: one form of w4Sheet in words, line by line, as the 2026 Form W-4 or
- * W-4P has its steps. `write` is what goes on the line ("Leave blank", "As on your W-4 now", a figure, a ticked box); `note`
- * says why in plain words. Never a line for Step 1(b): the plan holds no such number and the person writes it in.
+ * sheetRows(f, { money, year, later }) -> [{ step, write, note }]: one form of w4Sheet in words, line by line, as the 2026 Form
+ * W-4 or W-4P has its steps. `write` is what goes on the line ("Leave blank", "As on your W-4 now", a figure, a ticked box);
+ * `note` says why in plain words. Never a line for Step 1(b): the plan holds no such number and the person writes it in.
+ * `later` (the page's too-big case: the catch-up is over half a paycheck's take-home): Step 4(c) carries January's figure, as
+ * the headline asks, and says this year's bill waits for filing; without it the sheet is as before.
  */
-export function sheetRows(f, { money, year }) {
+export function sheetRows(f, { money, year, later = false }) {
   const W = f.form, pen = W === "W-4P", pay = pen ? "payment" : "paycheck";
   const k = f.known, asNow = `As on your ${W} now`;
   const next = Number(year) + 1;
@@ -75,7 +77,13 @@ export function sheetRows(f, { money, year }) {
   }
   // Step 4(c): the page's own figure (the extra for the paychecks left), and the whole year's for January
   const c = f.step4c;
-  if (f.change === "add") {
+  if (f.change === "add" && later) {
+    // usability review 2026-12-07 (p9-wh-headline): the sheet asks what the headline asks, never the whole catch-up
+    const j = c.january ?? c.more;
+    const each = f.left === 1 ? left : `each of ${left}`;
+    if (j >= 1) rows.push({ step: "Step 4(c)", write: k ? money(c.now + j) : `${money(j)} more than now`, note: `${k && c.now >= 0.5 ? `${money(j)} more than the ${money(c.now)} there now. ` : ""}This covers ${next}'s tax as the year goes. Clearing this year's bill would take ${money(c.more)} more from ${each}, over half of ${f.left === 1 ? "it" : "each"}, so that bill is paid when you file.` });
+    else rows.push({ step: "Step 4(c)", write: k ? blankOr(c.now) : asNow, note: `No change here: ${next} needs no extra, and this year's bill is paid when you file.` });
+  } else if (f.change === "add") {
     const jan = c.january === null || c.january === undefined ? ""
       : c.january >= 1 ? ` In January ${next}, change it to ${k ? money(c.now + c.january) : `${money(c.january)} more than before this change`}: a ${W} stays until you change it.`
       : ` In January ${next}, take the extra off again${k && c.now >= 0.5 ? ` (back to ${money(c.now)})` : ""}: a ${W} stays until you change it.`;
@@ -89,7 +97,7 @@ export function sheetRows(f, { money, year }) {
 }
 
 /** The sheet of what to write, as nodes: one form per earner (per pension for a W-4P), in the report kit's sheet. */
-export function sheetNode(ctx, sheet, { today } = {}) {
+export function sheetNode(ctx, sheet, { today, later = false } = {}) {
   const { ui, fmt } = ctx;
   const money = (n) => fmt.money(n, ctx.plan?.meta?.currency);
   const kinds = [...new Set(sheet.forms.map((f) => f.form))];
@@ -111,7 +119,7 @@ export function sheetNode(ctx, sheet, { today } = {}) {
     el.append(ui.h("section", { class: "wh-form" },
       ui.h("h2", {}, "Form ", nb(f.form), ` for ${f.payer ?? `${nameOf(nm(f.name))} ${pen ? "pension" : "job"}`}`),
       ui.h("p", {}, lead),
-      ui.h("ul", { class: "rp-recs" }, sheetRows(f, { money, year: sheet.year }).map((r) => ui.h("li", {},
+      ui.h("ul", { class: "rp-recs" }, sheetRows(f, { money, year: sheet.year, later }).map((r) => ui.h("li", {},
         ui.h("div", { class: "rp-rh" }, ui.h("span", {}, r.step), ui.h("span", {}, r.write)),
         r.note ? ui.h("div", { class: "rp-rs" }, r.note) : null)))));
   }
@@ -215,7 +223,8 @@ export function render(root, ctx) {
   const drawSheet = (print) => {
     const sheet = w4Sheet(plan, d, { today });
     if (!sheet) return;
-    const { wrap, sheet: el, title } = sheetNode(ctx, sheet, { today });
+    // the too-big case (worked out below, before the first draw): the sheet carries January's ask, as the headline does
+    const { wrap, sheet: el, title } = sheetNode(ctx, sheet, { today, later: tooBig });
     sheetHost.replaceChildren?.(wrap);
     if (!print) return;
     ui.reveal?.(sheetHost, { block: "start" });

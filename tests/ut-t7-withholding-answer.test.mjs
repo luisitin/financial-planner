@@ -83,6 +83,41 @@ test("family on 2026-12-07: one paycheck left, all of the bill on it, so the pag
   assert.deepEqual(filled(s), ["Get a new W-4 form ›"]);
 });
 
+test("the print sheet asks what the headline asks: January's figure in Step 4(c) when the catch-up is too big, the catch-up when it fits", async () => {
+  const { sheetRows } = await import("../modules/taxes/withholding/view.js");
+  const { w4Sheet } = await import("../modules/taxes/withholding/compute.js");
+  const row = (plan0, today, later) => {
+    const plan = migrate(structuredClone(plan0));
+    const d = compute(plan, { today, estimates: true });
+    const sheet = w4Sheet(plan, d, { today });
+    const f = sheet.forms.find((x) => x.change === "add");
+    return { f, r: sheetRows(f, { money: (n) => fmtM.money(n), year: d.year, later }).find((x) => x.step === "Step 4(c)") };
+  };
+  // too big (the family, three paychecks left): the headline's $203 from January, the $1,752 only as the reason
+  const big = row(familyPlan(T), T, true);
+  assert.equal(big.f.step4c.january, 203);
+  assert.equal(big.r.write, fmtM.money(big.f.step4c.now + 203));
+  assert.equal(big.r.note, "This covers 2027's tax as the year goes. Clearing this year's bill would take $1,752 more from each of the 3 paychecks left, over half of each, so that bill is paid when you file.");
+  // one paycheck left
+  const dec = row(familyPlan(T), DEC, true);
+  assert.match(dec.r.note, /would take \$5,25\d more from the one paycheck left, over half of it, so that bill is paid when you file\.$/);
+  assert.equal(dec.r.write, fmtM.money(dec.f.step4c.now + (dec.f.step4c.january ?? dec.f.step4c.more)));
+  // the same form without `later` is the sheet as it was: the catch-up for the paychecks left
+  const was = row(familyPlan(T), T, false);
+  assert.equal(was.r.write, fmtM.money(was.f.step4c.write));
+  assert.match(was.r.note, /^For the 3 paychecks left this year: that clears the bill\./);
+  // the drawn page: Print what to write on the too-big family never writes the catch-up on the form's line
+  const s = page(familyPlan(T));
+  button(s, "Print what to write").click();
+  const li = all(s.root).filter((e) => e.tagName === "LI").map(seen).find((t) => /^Step 4\(c\)/.test(t));
+  assert.ok(li && li.startsWith(`Step 4(c) ${big.r.write} This covers 2027's tax`), li);
+  // and a catch-up that fits keeps the catch-up
+  const fit = page(typed(250, 200));
+  button(fit, "Print what to write").click();
+  const li2 = all(fit.root).filter((e) => e.tagName === "LI").map(seen).find((t) => /^Step 4\(c\)/.test(t));
+  assert.ok(li2 && /this year: that clears the bill\./.test(li2), li2);
+});
+
 test("the fits case keeps its words: a share of the paycheck under one half asks for the extra per paycheck", () => {
   const p = typed(250, 200);
   const d = compute(migrate(p), { today: T });

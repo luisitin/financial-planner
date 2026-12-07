@@ -197,7 +197,11 @@ words, 8 figures, no box and 1 filled button; the empty plan from 159 words to 4
 
 **"Print what to write"** draws a sheet (the report kit's `reportFrame`, its print button outlined so the page keeps one
 filled button) under the answer and prints it in place. It stays on the page through the redraw after a save on the same
-visit (`sheetFor`, the route object) and not on a new visit. Nothing is written to the plan.
+visit (`sheetFor`, the route object) and not on a new visit. Nothing is written to the plan. In the too-big case (the
+catch-up is over `CATCH_UP_SHARE` of the paycheck's take-home, so the headline says the April bill and asks for January's
+figure) the sheet's Step 4(c) carries January's figure too (`sheetRows(..., { later: true })`: what is there now plus
+`step4c.january`, else plus `step4c.more` when the two are about the same), and its note says what clearing this year's
+bill would take and that the bill is paid when filing. The sheet never asks for more than the headline does.
 
 ### The sheet (`w4Sheet(plan, d, { today })`, `w4Changes(d)`, `formFor`, `sheetRows`, `sheetNode`)
 One form per earner whose W-4 the page changes (`w4Changes`: the same choice as the page, the typed figures' suggestion on
