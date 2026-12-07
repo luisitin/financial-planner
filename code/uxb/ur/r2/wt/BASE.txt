@@ -1,6 +1,8 @@
 worktree: $SP/uxb/ur/r2/wt
 base (a commit on the shared branch): ef68759
-head when packaged: ef68759
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: c07f17b
+commits above base: 2 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: fe4f-a5b5-df14-d362-d6f2-6e2f-46dc-9d48-fc1f-f431
+tree: d8a6-aa9f-14a1-16ab-45cd-429d-272c-e37f-a1f3-86d9
+  c07f17b Auto, home, umbrella: "Add the ... policy" opens Policies' add form on that kind; "deductible blank"
+  94fb189 Holdings: pills wrap at 320 px, "No price yet" in place of $0, "kind not known"

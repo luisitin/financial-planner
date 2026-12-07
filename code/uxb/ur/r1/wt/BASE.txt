@@ -1,6 +1,8 @@
 worktree: $SP/uxb/ur/r1/wt
 base (a commit on the shared branch): ef68759
-head when packaged: ef68759
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 72f229f
+commits above base: 2 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: fe4f-a5b5-df14-d362-d6f2-6e2f-46dc-9d48-fc1f-f431
+tree: d7e9-9534-08e5-39c7-ac35-69f9-c01e-2167-e48f-cd18
+  72f229f Estimated payments: 'Pay on irs.gov ›' in the first card (ur-r1)
+  bbdafe7 Tax report and Assumptions: one figure said once, flat prices said as flat (ur-r1)

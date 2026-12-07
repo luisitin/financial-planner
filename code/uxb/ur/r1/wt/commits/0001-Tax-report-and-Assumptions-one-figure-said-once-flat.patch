@@ -1,0 +1,98 @@
+From bbdafe7 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 04:14:46 +0000
+Subject: [PATCH 1/2] Tax report and Assumptions: one figure said once, flat
+ prices said as flat (ur-r1)
+
+The Tax report head reads 'About $X of federal tax for <year>, all of it left to pay at filing' when nothing is paid in
+(the two figures read the same); Assumptions at 0% inflation says prices 'stay the same' and 'With prices flat, ...'.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                          | 1 +
+ modules/reports/tax/README.md         | 5 +++++
+ modules/reports/tax/view.js           | 3 +++
+ modules/system/assumptions/README.md  | 3 +++
+ modules/system/assumptions/compute.js | 7 +++++++
+ 5 files changed, 19 insertions(+)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index fc2387a..d02113f 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] The Tax report and Assumptions say one thing once: with nothing paid in, the retired couple's Tax report reads "About $1,839 of federal tax for 2026, all of it left to pay at filing" (no figure said twice), and Assumptions with prices set to rise 0% reads "The plan takes prices to stay the same each year and stocks to grow 7%. With prices flat, stocks gain about 7% a year and cash gains about 2%."
+ - [design:claude-b] Pensions says whether a pension is counted once or twice: the retired couple reads "Already counted from the Income page: Sam's pension ($1,500 a month). To see its choices, tap Fill in Sam's pension, then Add pension: it is still counted once." with an outlined "Fill in Sam's pension" that fills the form; after Add pension the line under the new pension's title reads "Sam's pension added: $1,500 a month from 69. It stands in for Sam's pension on the Income page, so the plan counts this pension once." with an Undo, and a different one for Sam reads "County plan added: ... The plan now counts two pensions for Sam ...: $39,600 a year together. If they are one pension, tap Edit and give this one the same name, Sam's pension.", with an amber line by the total while both are counted.
+ - [design:claude-b] Chance the money lasts, If history repeated and How much to take out open on their title and answer: for the invented retired couple "100 of 100 ... Strong: the money lasted in every pretend future. That is a good sign, not a promise." then one calm row "Sam's Social Security is not counted yet. The money lasts even without it. Add it › Sam won't get it" (amber "... so this page looks worse than it is." only where the answer could get better; "Sam won't get it" saves with Undo), in place of the card above the title with its filled "Add Social Security"; the shut parts read "careful: 9 in 10" and "a file you can save"; How much to take out says "You plan $2,780 a month. The money could bear up to about $6,500 a month even in a bad run of years (only 1 in 10 is worse): the most, not a target.", and on a phone each way reads name with "yours", then the amount, then its words.
+ - [design:claude-b] What matters most names its big figure and keeps the colours honest: for the invented Pat and Lee "If markets do as well as average, the most it can pay and still last is about $6,220 a month. That is a limit, not a target; you plan $2,550." (below the plan it is an amber warning that says when the money runs out; a tie names both numbers), the bars are grey and blue with "less · at 62: $5,210" and "more · at 70: $6,530" at the ends, and a plan without the basics shows the checklist "This page needs 3 things first" with one button, "Add the people in your home ›".
+diff --git a/modules/reports/tax/README.md b/modules/reports/tax/README.md
+index c443307..82e08a7 100644
+--- a/modules/reports/tax/README.md
++++ b/modules/reports/tax/README.md
+@@ -18,6 +18,11 @@ rows. "Paying it" uses the same estimate as Withholding check (typed figures, el
+ pay at all means nothing withheld): "About $15,683 of tax. Paychecks take out about $9,470 by December (estimated from
+ pay): about $6,213 left to pay at filing", where it used to say "No withholding is on file" to anyone without a typed stub.
+ 
++## One figure said once (ur-r1, 2026-12-07)
++When nothing is paid in, the tax and what is left at filing round to the same dollars, so the head says it once:
++"About $4,000 of federal tax for 2026, all of it left to pay at filing" (only the one-return "owe" verdict whose two
++figures read the same; every other head as before, `taxAnswer`).
++
+ ## Tests
+ `module.test.mjs`: not ready without income; the figures and ladder match the pages; the tax fixture's withholding, sales and HSA.
+ 
+diff --git a/modules/reports/tax/view.js b/modules/reports/tax/view.js
+index 8bdf8e5..db3dea8 100644
+--- a/modules/reports/tax/view.js
++++ b/modules/reports/tax/view.js
+@@ -32,7 +32,10 @@ export function taxAnswer(d, { money, pct, ratePct, whose = (x) => x.name ?? "On
+   const t = d.thisYear, pay = d.paying ?? {};
+   const rets = Array.isArray(t.returns) && t.returns.length > 1 ? t.returns : null;
+   const settles = !d.partners && !rets && !(Array.isArray(pay.returns) && pay.returns.length > 1);
++  // nothing paid in yet: the two figures are the same, said once (ur-r1, 2026-12-07: "about $4,000 ... about $4,000 is left")
++  const allLeft = settles && pay.verdict === "owe" && t.totalTax >= -0.5 && money(pay.balance) === money(t.totalTax);
+   const back = settles && pay.verdict === "refund" ? `; about ${money(-pay.balance)} comes back next spring`
++    : allLeft ? ", all of it left to pay at filing"
+     : settles && pay.verdict === "owe" ? `; about ${money(pay.balance)} is left to pay at filing`
+     : settles && pay.verdict === "about right" ? "; what is paid in is about right" : "";
+   const head = t.totalTax < -0.5 ? `No federal tax for ${d.year}${back || `; about ${money(-t.totalTax)} of credits come back`}`
+diff --git a/modules/system/assumptions/README.md b/modules/system/assumptions/README.md
+index 4955465..f074f6c 100644
+--- a/modules/system/assumptions/README.md
++++ b/modules/system/assumptions/README.md
+@@ -32,6 +32,9 @@ The reference data behind Damodaran and Shiller is vendored (see `docs/RESOURCES
+ - The answer sentence (`assumptionsSentence`): inflation and the stock return as typed (`pctPlain`: one decimal at most,
+   no trailing zero), then the real return of stocks and of cash in words (`afterPricesWords`; bonds stay in the part, one figure fewer): "gain about x%" above zero, "lose about x%" below,
+   "just keep(s) pace with prices" within 0.05 points; then "n of the 10 numbers are your own" when any differ from the default.
++  Prices set to rise 0% (`pctPlain` reads "0%", so under 0.05%; ur-r1, 2026-12-07): "The plan takes prices to stay the
++  same each year and stocks to grow 7%. With prices flat, stocks gain about 7% a year and cash gains about 2%."; a real
++  rate itself within 0.05 points of nothing then "stays about the same" (no prices to keep pace with). 0.1% still "rises".
+ 
+ ## Edge cases
+ Missing keys fall back to defaults (older plans). Reset keeps the review date. Percent fields are typed as whole numbers (7) and stored as fractions (0.07) by `ui.form`.
+diff --git a/modules/system/assumptions/compute.js b/modules/system/assumptions/compute.js
+index 325ad57..93e6f30 100644
+--- a/modules/system/assumptions/compute.js
++++ b/modules/system/assumptions/compute.js
+@@ -194,6 +194,13 @@ export function assumptionsSentence(d) {
+   // a return below zero is said in words ("to shrink 10%"), never with a minus sign
+   const sv = Number(v("returnStocks"));
+   const stocks = sv < 0 ? `stocks to shrink ${pctPlain(Math.abs(sv))}` : `stocks to grow ${pctPlain(sv)}`;
++  // prices set to rise 0% (ur-r1, 2026-12-07): "rise 0%" and "after rising prices" read wrong, so prices "stay the same",
++  // and a real rate of nothing "stays about the same" rather than "keeps pace with prices"
++  if (pctPlain(v("inflation")) === "0%") {
++    const flat = (noun, rate, plural = true) => Number.isFinite(Number(rate)) && Math.abs(Number(rate)) >= 0.0005 ? afterPricesWords(noun, rate, { plural }) : `${noun} ${plural ? "stay" : "stays"} about the same`;
++    return `The plan takes prices to stay the same each year and ${stocks}. ` +
++      `With prices flat, ${flat("stocks", d.realStocks)} a year and ${flat("cash", d.realCash, false)}.${own}`;
++  }
+   return `The plan takes prices to rise ${pctPlain(v("inflation"))} a year and ${stocks}. ` +
+     `After rising prices, ${afterPricesWords("stocks", d.realStocks)} a year and ${afterPricesWords("cash", d.realCash, { plural: false })}.${own}`;
+ }
+-- 
+2.43.0
+

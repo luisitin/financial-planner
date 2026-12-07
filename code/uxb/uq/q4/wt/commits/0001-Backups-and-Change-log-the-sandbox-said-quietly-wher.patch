@@ -1,3 +1,29 @@
+From fa37000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 03:48:14 +0000
+Subject: [PATCH] Backups and Change log: the sandbox said quietly where it
+ matters; empty lists say what comes next
+
+p13-sandbox-words, p13-backups-empty-next: the amber sandbox box leaves both intros; in the
+sandbox a grey info line sits at the foot of Backups' "Copies (N)" and under the Change log's
+"Your last N saves" (and in its empty card), never in the Not connected, asking or failed
+states. The empty lists say what a copy is for and keep the first-save truth in plain words.
+Backups' list ends with "More on this": the Change log and Download a copy, as questions.
+Tests: tests/uq-q4-backups-sandbox.test.mjs.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                         |   1 +
+ modules/system/audit/README.md       |  12 ++-
+ modules/system/audit/view.js         |   9 +-
+ modules/system/backups/README.md     |  15 +++-
+ modules/system/backups/view.js       |  19 +++--
+ tests/uq-q4-backups-sandbox.test.mjs | 118 +++++++++++++++++++++++++++
+ 6 files changed, 158 insertions(+), 16 deletions(-)
+ create mode 100644 tests/uq-q4-backups-sandbox.test.mjs
+
 diff --git a/CHANGELOG.md b/CHANGELOG.md
 index fc2387a..713a2dd 100644
 --- a/CHANGELOG.md
@@ -289,3 +315,6 @@ index 0000000..dabff42
 +    assert.ok(rows.every((a) => !a.classList.contains("btn")), "rows, no filled button");
 +  }
 +});
+-- 
+2.43.0
+

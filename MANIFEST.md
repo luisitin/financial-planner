@@ -1,4 +1,4 @@
-# Manifest (2026-12-07 03:47 UTC)
+# Manifest (2026-12-07 04:28 UTC)
 
 Shared branch tip when this was made: da5872b; main: da5872b
 
@@ -57,34 +57,39 @@ tree: e67b-7163-6ae7-4e6a-90cd-0639-2505-0b0b-fbe2-df67
 ### code/uxb/uq/q4/wt
 worktree: $SP/uxb/uq/q4/wt
 base (a commit on the shared branch): ef68759
-head when packaged: ef68759
-commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 6 (uncommitted.diff, on top, git apply --index)
+head when packaged: fa37000
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
 tree: 6764-7750-fefd-e472-d44d-73f1-a4e6-ea18-5e77-cb2e
+  fa37000 Backups and Change log: the sandbox said quietly where it matters; empty lists say what comes next
 
 ### code/uxb/ur/r1/wt
 worktree: $SP/uxb/ur/r1/wt
 base (a commit on the shared branch): ef68759
-head when packaged: ef68759
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 72f229f
+commits above base: 2 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: fe4f-a5b5-df14-d362-d6f2-6e2f-46dc-9d48-fc1f-f431
+tree: d7e9-9534-08e5-39c7-ac35-69f9-c01e-2167-e48f-cd18
+  72f229f Estimated payments: 'Pay on irs.gov ›' in the first card (ur-r1)
+  bbdafe7 Tax report and Assumptions: one figure said once, flat prices said as flat (ur-r1)
 
 ### code/uxb/ur/r2/wt
 worktree: $SP/uxb/ur/r2/wt
 base (a commit on the shared branch): ef68759
-head when packaged: ef68759
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: c07f17b
+commits above base: 2 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: fe4f-a5b5-df14-d362-d6f2-6e2f-46dc-9d48-fc1f-f431
+tree: d8a6-aa9f-14a1-16ab-45cd-429d-272c-e37f-a1f3-86d9
+  c07f17b Auto, home, umbrella: "Add the ... policy" opens Policies' add form on that kind; "deductible blank"
+  94fb189 Holdings: pills wrap at 320 px, "No price yet" in place of $0, "kind not known"
 
 ### code/uxb/ur/r3/wt
 worktree: $SP/uxb/ur/r3/wt
 base (a commit on the shared branch): ef68759
 head when packaged: ef68759
 commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: fe4f-a5b5-df14-d362-d6f2-6e2f-46dc-9d48-fc1f-f431
+files with unsaved edits: 9 (uncommitted.diff, on top, git apply --index)
+tree: 4bc0-eafa-06dc-2afd-aa29-4f96-54aa-7783-3629-bb2d
 
 ### code/w1/build-forms
 worktree: $SP/w1/build-forms
@@ -151,10 +156,15 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/uq/q3/wt/BASE.txt
 - code/uxb/uq/q3/wt/commits/0001-Glossary-search-first-your-words-short-topics-in-one.patch
 - code/uxb/uq/q4/wt/BASE.txt
-- code/uxb/uq/q4/wt/uncommitted.diff
+- code/uxb/uq/q4/wt/commits/0001-Backups-and-Change-log-the-sandbox-said-quietly-wher.patch
 - code/uxb/ur/r1/wt/BASE.txt
+- code/uxb/ur/r1/wt/commits/0001-Tax-report-and-Assumptions-one-figure-said-once-flat.patch
+- code/uxb/ur/r1/wt/commits/0002-Estimated-payments-Pay-on-irs.gov-in-the-first-card-.patch
 - code/uxb/ur/r2/wt/BASE.txt
+- code/uxb/ur/r2/wt/commits/0001-Holdings-pills-wrap-at-320-px-No-price-yet-in-place-.patch
+- code/uxb/ur/r2/wt/commits/0002-Auto-home-umbrella-Add-the-.-policy-opens-Policies-a.patch
 - code/uxb/ur/r3/wt/BASE.txt
+- code/uxb/ur/r3/wt/uncommitted.diff
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
 - code/w1/build-place/BASE.txt
@@ -316,6 +326,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/land-un-note.py
 - sp/land-uo-note.py
 - sp/land-up-note.py
+- sp/land-uq-note.py
 - sp/mg/union-conflict.py
 - sp/opt/c1-smoke.mjs
 - sp/opt/c1.md
@@ -753,6 +764,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/uq-claim.txt
 - sp/uxb/uq-tracks.json
 - sp/uxb/uq/q1/build.md
+- sp/uxb/uq/q1/check.md
 - sp/uxb/uq/q1/design-log.md
 - sp/uxb/uq/q2/build.md
 - sp/uxb/uq/q2/check.md
@@ -760,10 +772,17 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/uq/q3/build.md
 - sp/uxb/uq/q3/design-log.md
 - sp/uxb/uq/q4/build.md
+- sp/uxb/uq/q4/check.md
 - sp/uxb/uq/q4/design-log.md
 - sp/uxb/ur-args.json
 - sp/uxb/ur-claim.txt
 - sp/uxb/ur-tracks.json
+- sp/uxb/ur/r1/build.md
+- sp/uxb/ur/r1/check.md
+- sp/uxb/ur/r1/design-log.md
+- sp/uxb/ur/r2/check.md
+- sp/uxb/ur/r2/design-log.md
+- sp/uxb/ur/r3/design-log.md
 - sp/uxb/ux-fix-batch-2.js
 - sp/uxb/ux-fix-batch-ua.js
 - sp/uxb/ux-fix-batch-ub.js
@@ -791,6 +810,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ux-review-lean.js
 - sp/uxb/ux-review-wave-1-wf_9fafe5bd-37b.js
 - sp/uxb/ux-review-wave-2-wf_f8af071d-d08.js
+- sp/uxb/ux-seq.js
 - sp/uxb/ux-wave.js
 - sp/uxb/wave-read.py
 - sp/uxr/r1/backlog.md

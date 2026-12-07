@@ -1,0 +1,187 @@
+From 72f229f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 04:14:46 +0000
+Subject: [PATCH 2/2] =?UTF-8?q?Estimated=20payments:=20'Pay=20on=20irs.gov?=
+ =?UTF-8?q?=20=E2=80=BA'=20in=20the=20first=20card=20(ur-r1)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+One return paying its own quarters gets a link out to the IRS's payment page; filled unless 'Save payments' is open
+(askPaid worked out before the hero). Tests for all three changes in tests/ur-r1-left-for-later.test.mjs.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                        |  1 +
+ modules/taxes/estimated/README.md   |  8 ++++
+ modules/taxes/estimated/view.js     | 12 ++++-
+ tests/ur-r1-left-for-later.test.mjs | 73 +++++++++++++++++++++++++++++
+ 4 files changed, 92 insertions(+), 2 deletions(-)
+ create mode 100644 tests/ur-r1-left-for-later.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index d02113f..f15ddf0 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Estimated payments says where to pay in its first card: for one return paying its own quarters ("$6,731 behind: pay it now" or "$3,509 due by 1/15/2027") a "Pay on irs.gov ›" button opens the IRS's payment page in a new tab; it is the filled button, outlined while "What you paid" is open with its filled "Save payments" (a quarter behind and nothing typed), and the pay route, the IRA hold-back, two returns, the question and "All four payments ... are in" are as before.
+ - [design:claude-b] The Tax report and Assumptions say one thing once: with nothing paid in, the retired couple's Tax report reads "About $1,839 of federal tax for 2026, all of it left to pay at filing" (no figure said twice), and Assumptions with prices set to rise 0% reads "The plan takes prices to stay the same each year and stocks to grow 7%. With prices flat, stocks gain about 7% a year and cash gains about 2%."
+ - [design:claude-b] Pensions says whether a pension is counted once or twice: the retired couple reads "Already counted from the Income page: Sam's pension ($1,500 a month). To see its choices, tap Fill in Sam's pension, then Add pension: it is still counted once." with an outlined "Fill in Sam's pension" that fills the form; after Add pension the line under the new pension's title reads "Sam's pension added: $1,500 a month from 69. It stands in for Sam's pension on the Income page, so the plan counts this pension once." with an Undo, and a different one for Sam reads "County plan added: ... The plan now counts two pensions for Sam ...: $39,600 a year together. If they are one pension, tap Edit and give this one the same name, Sam's pension.", with an amber line by the total while both are counted.
+ - [design:claude-b] Chance the money lasts, If history repeated and How much to take out open on their title and answer: for the invented retired couple "100 of 100 ... Strong: the money lasted in every pretend future. That is a good sign, not a promise." then one calm row "Sam's Social Security is not counted yet. The money lasts even without it. Add it › Sam won't get it" (amber "... so this page looks worse than it is." only where the answer could get better; "Sam won't get it" saves with Undo), in place of the card above the title with its filled "Add Social Security"; the shut parts read "careful: 9 in 10" and "a file you can save"; How much to take out says "You plan $2,780 a month. The money could bear up to about $6,500 a month even in a bad run of years (only 1 in 10 is worse): the most, not a target.", and on a phone each way reads name with "yours", then the amount, then its words.
+diff --git a/modules/taxes/estimated/README.md b/modules/taxes/estimated/README.md
+index 6bd8461..93f5009 100644
+--- a/modules/taxes/estimated/README.md
++++ b/modules/taxes/estimated/README.md
+@@ -53,6 +53,14 @@ safe amount after last year's figures change it, else just "Payments saved." (R7
+ 3. With no estimates needed the payments card is not drawn (it listed four $0 rows); the boxes stay in "What you paid".
+ 4. The part's status says the person's state in plain words ("not set yet") where the opt plan wrote "not entered" (R26).
+ 
++## Where to pay, from the first card (ur-r1, 2026-12-07)
++One return paying its quarters itself (the head "$X behind: pay it now" or "$X due by <date>"; not the pay route, the IRA
++hold-back, two returns, the partners' case or the question) gets a link out, "Pay on irs.gov ›", to
++https://www.irs.gov/payments (the address the payments card names; new tab, `rel="noopener"`; it writes nothing). It is
++the filled button, since the first view had none (choice 1 below). When a quarter is behind and no payment is typed,
++"What you paid" opens with its filled "Save payments" (`askPaid`, now worked out before the hero), so the link is outlined
++then, as it is just after a payments save: the first view keeps one filled button. "All four payments ... are in" has no link.
++
+ ## Inputs
+ `taxes.estimated.paid` (four amounts, edited here), `taxes.priorYear` (`{ tax, agi }`, edited here), the projected withholding (Withholding check), everything the Federal estimate reads.
+ No new plan field for what paying late costs (gap #15): it is worked from these.
+diff --git a/modules/taxes/estimated/view.js b/modules/taxes/estimated/view.js
+index 727b2e5..84ad848 100644
+--- a/modules/taxes/estimated/view.js
++++ b/modules/taxes/estimated/view.js
+@@ -10,6 +10,8 @@ let pending = null;
+ 
+ /** The question asked while no withheld or paid figure is typed (p9-overdue-on-nothing). */
+ export const ASK = "Has any tax been taken out of your income this year?";
++// the IRS's own payment page, the address the payments card already names (Direct Pay is free)
++const PAY_URL = "https://www.irs.gov/payments";
+ const about = (n, money) => (n < 1 ? "less than $1" : `about ${money(n)}`);
+ const pctOf = (r) => `${Number((r * 100).toPrecision(6))}%`;
+ const QUARTER_WORDS = ["January to March", "April to June", "July to September", "October to December"];
+@@ -167,6 +169,13 @@ export function render(root, ctx) {
+     pending = { part: "withheld", plain: true, said: "Taken back: the page asks again whether tax was taken out.", before: head, safe: null };
+     store.update((p) => { const t = p.taxes?.thisYear; if (t) { delete t.withheld; delete t.withheldTyped; } });
+   };
++  // the schedule the payments card and the boxes use (the one return that needs payments, else the household's), and whether
++  // "What you paid" opens on its own (a quarter behind and no payment typed: its "Save payments" is then the filled button)
++  const Q = needing.length === 1 ? S : d;
++  const askPaid = Q.needsEstimates && Q.behind > 0 && !d.paidTyped && !viaPay && !hb && !asking;
++  // one return paying the quarters itself ("behind: pay it now" or "due by"): where to pay, as a link out to the IRS's own
++  // payment page (ur-r1, 2026-12-07; it writes nothing); outlined while "Save payments" is the filled button below
++  const payLink = !rets && !hb && !unsplit && !viaPay && !asking && d.hasIncome && d.needsEstimates && (d.behind > 0 || !!d.nextDue);
+   if (!asking) root.append(ui.h("section", { class: "card accent hero" },
+     ui.h("h1", {}, head),
+     saidNone ? ui.h("p", { class: "muted small" }, "You said no tax was taken out. ", ui.button("Change", changeNone, { class: "secondary small" })) : null,
+@@ -188,6 +197,7 @@ export function render(root, ctx) {
+     // the pay route is the one the page recommends: its button is the filled one; paying the quarters is the line above
+     !rets && !unsplit && viaPay ? ui.row(ui.h("a", { class: "btn", href: "#/taxes/withholding" }, "Work out the W-4 change")) : null,
+     !rets && !hb && !unsplit && d.penaltyRisk && !viaPay ? ui.h("p", { class: "muted small" }, d.overdue ? `You are behind starting with the ${d.overdue.label} (due ${fmt.date(d.overdue.due)}).` : `The ${d.lateQuarter.label}'s payment came after its due date (${fmt.date(d.lateQuarter.due)}), so a small charge, like interest, ran until it was paid.`) : null,
++    payLink ? ui.row(ui.h("a", { class: askPaid || just?.part === "paid" ? "btn secondary" : "btn", href: PAY_URL, target: "_blank", rel: "noopener" }, "Pay on irs.gov ›")) : null,
+     // nothing earned on file: one button, no $0 tiles (stress test T3)
+     !d.hasIncome && !rets && !hb ? ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income" }, "Add your income")) : null,
+   ));
+@@ -200,7 +210,6 @@ export function render(root, ctx) {
+   // the payments: the next one's row on the first view (with any that is behind or due now: a deadline is never folded),
+   // the others under "3 more payments" (rest()); paying through withholding instead, a past quarter is not "behind": it is
+   // covered once the withholding is raised
+-  const Q = needing.length === 1 ? S : d;
+   // a quarter covered after its due date says so (critic F1): the charge ran from that date (lateCosts); paying through pay or
+   // a withdrawal instead, the extra counts as paid evenly through the year, the earlier quarters included (IRC 6654(g))
+   const badge = (q, s = q.status) => s === "paid" ? (q.late && !viaPay && !hb ? ui.h("span", { class: "pill" }, "paid late") : ui.h("span", { class: "pill ok" }, "paid")) : s === "short" ? (viaPay || hb ? ui.h("span", { class: "pill" }, "not paid") : ui.h("span", { class: "pill warn" }, "behind")) : s === "due" ? ui.h("span", { class: "pill accent" }, "due now") : s === "upcoming" ? ui.h("span", { class: "pill" }, "upcoming") : null;
+@@ -227,7 +236,6 @@ export function render(root, ctx) {
+     pending = { part: "paid", said: "Payments saved.", before: head, safe: Q.harbour?.required ?? null };
+     store.update((p) => { p.taxes.estimated = { ...(p.taxes.estimated ?? {}), paid: [0, 1, 2, 3].map((i) => v[`q${i}`] ?? 0), typedAt: fmt.today() }; });
+   }, { submitLabel: "Save payments" });
+-  const askPaid = Q.needsEstimates && Q.behind > 0 && !d.paidTyped && !viaPay && !hb && !asking;
+ 
+   const pr = plan.taxes?.priorYear ?? {};
+   // the 110% line is half for a married person filing separately (IRC 6654(d)(1)(C); safeHarbour already works it so)
+diff --git a/tests/ur-r1-left-for-later.test.mjs b/tests/ur-r1-left-for-later.test.mjs
+new file mode 100644
+index 0000000..8c10263
+--- /dev/null
++++ b/tests/ur-r1-left-for-later.test.mjs
+@@ -0,0 +1,73 @@
++// tests/ur-r1-left-for-later.test.mjs -- ur-r1 (2026-12-07): three things the checkers left for later on 2026-12-06.
++// Estimated payments' one-return hero gets "Pay on irs.gov ›" (filled unless "Save payments" is open), the Tax report says
++// one figure once when nothing is paid in, and Assumptions says prices "stay the same" at 0%.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { migrate } from "../core/schema/migrate.js";
++import { renderPage, textOf } from "../qa/fixtures/fake-dom.mjs";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { retiredCouplePlan } from "../qa/fixtures/retired-couple-plan.mjs";
++import { freelancerPlan, widowPlan } from "../qa/fixtures/round8-households.mjs";
++import { compute as taxCompute } from "../modules/reports/tax/compute.js";
++import { taxAnswer } from "../modules/reports/tax/view.js";
++import { compute, assumptionsSentence } from "../modules/system/assumptions/compute.js";
++
++const URL_ = new URL("../modules/taxes/estimated/view.js", import.meta.url).href;
++const D = "2026-11-06";
++const heroOf = (root) => root.all().find((e) => e.tagName === "SECTION" && /\bhero\b/.test(e.className));
++const shutAround = (e) => { for (let p = e.parentNode; p; p = p.parentNode) if (p.tagName === "DETAILS" && !p.hasAttribute("open")) return true; return false; };
++// the page's own filled() helper (tests/uj-j1-estimated.test.mjs)
++const filled = (root) => root.all().filter((e) => (e.tagName === "BUTTON" || (e.tagName === "A" && /\bbtn\b/.test(e.className))) && !/secondary|chip|link|ghost|small|danger/.test(e.className) && !shutAround(e));
++const link = (root) => root.all().find((e) => e.tagName === "A" && textOf(e) === "Pay on irs.gov ›") ?? null;
++const withPaid = (paid) => { const p = migrate(freelancerPlan()); p.taxes.estimated = paid ? { paid, typedAt: D } : { paid: [0, 0, 0, 0] }; return p; };
++
++test("Estimated payments: behind with payments typed, the hero's filled button is 'Pay on irs.gov ›', a link out that writes nothing", async () => {
++  const r = await renderPage(URL_, freelancerPlan(), D);
++  assert.match(textOf(heroOf(r.root)), /^\$6,731 behind: pay it now .*Pay on irs\.gov ›$/);
++  assert.deepEqual(filled(r.root).map(textOf), ["Pay on irs.gov ›"]);
++  const a = link(r.root);
++  assert.equal(a.getAttribute("href"), "https://www.irs.gov/payments");
++  assert.equal(a.getAttribute("target"), "_blank");
++  assert.equal(a.getAttribute("rel"), "noopener");
++  assert.equal(r.saved.length, 0);
++});
++
++test("Estimated payments: behind with none typed, the link is outlined and 'Save payments' is the one filled button", async () => {
++  const r = await renderPage(URL_, withPaid(null), D);
++  assert.match(textOf(heroOf(r.root)), /behind: pay it now/);
++  assert.match(link(r.root).className, /\bbtn secondary\b/);
++  assert.deepEqual(filled(r.root).map(textOf), ["Save payments"]);
++});
++
++test("Estimated payments: the next payment due, the link is filled; all four in, no link", async () => {
++  const due = await renderPage(URL_, withPaid([3600, 3600, 3600, 0]), D);
++  assert.match(textOf(heroOf(due.root)), /^\$3,509 due by 1\/15\/2027 /);
++  assert.deepEqual(filled(due.root).map(textOf), ["Pay on irs.gov ›"]);
++  const all = await renderPage(URL_, withPaid([5000, 5000, 5000, 5000]), D);
++  assert.match(textOf(heroOf(all.root)), /^All four payments for 2026 are in/);
++  assert.equal(link(all.root), null);
++});
++
++test("Estimated payments: the pay route, the IRA hold-back and the question get no link", async () => {
++  for (const [p, t] of [[familyPlan("2026-11-13"), "2026-11-13"], [widowPlan(), D], [retiredCouplePlan("2026-11-13"), "2026-11-13"]]) {
++    const r = await renderPage(URL_, p, t);
++    assert.equal(link(r.root), null);
++  }
++});
++
++test("Tax report: nothing paid in, the head says the figure once; other heads as before", () => {
++  const money = (n) => `$${Math.round(n).toLocaleString("en-US")}`, pct = (x) => `${Math.round(x * 100)}%`, ratePct = (x) => `${(x * 100).toFixed(1)}%`;
++  const d = taxCompute(migrate(familyPlan("2026-11-13")), { today: "2026-11-13" });
++  const base = { ...d, thisYear: { ...d.thisYear, totalTax: 4000, seTax: 0, returns: null }, partners: undefined };
++  assert.equal(taxAnswer({ ...base, paying: { verdict: "owe", balance: 4000.2 } }, { money, pct, ratePct }).head, `About $4,000 of federal tax for ${d.year}, all of it left to pay at filing`);
++  assert.equal(taxAnswer({ ...base, paying: { verdict: "owe", balance: 3999 } }, { money, pct, ratePct }).head, `About $4,000 of federal tax for ${d.year}; about $3,999 is left to pay at filing`);
++});
++
++test("Assumptions: prices set to rise 0% (or under 0.05%) stay the same; 0.1% still rises", () => {
++  const say = (a) => assumptionsSentence(compute({ assumptions: a }, { today: "2026-11-26" }));
++  assert.equal(say({ inflation: 0, returnCash: 0.025 }),
++    "The plan takes prices to stay the same each year and stocks to grow 7%. With prices flat, stocks gain about 7% a year and cash gains about 2.5%. 2 of the 10 numbers are your own.");
++  assert.match(say({ inflation: 0.0004 }), /^The plan takes prices to stay the same each year and stocks to grow 7%\. With prices flat, stocks gain about 7% a year and cash gains about 2%\. 1 of the 10 numbers is your own\.$/);
++  assert.match(say({ inflation: 0, returnCash: 0 }), /and cash stays about the same\. 2 of the 10 numbers are your own\.$/);
++  assert.match(say({ inflation: 0.001 }), /^The plan takes prices to rise 0\.1% a year and stocks to grow 7%\. After rising prices, /);
++});
+-- 
+2.43.0
+

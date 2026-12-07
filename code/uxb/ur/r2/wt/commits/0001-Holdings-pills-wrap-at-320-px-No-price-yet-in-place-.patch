@@ -1,0 +1,178 @@
+From 94fb189 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 04:13:10 +0000
+Subject: [PATCH 1/2] Holdings: pills wrap at 320 px, "No price yet" in place
+ of $0, "kind not known"
+
+A scoped style on the holdings lists lets the kind and label pills wrap; a holding with no price and
+nothing paid shows a muted "No price yet"; the unknown-kind pill reads "kind not known". compute.js
+unchanged. Landing notes of batch um track m4 (p6-holdings-add-errors).
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                 |  2 +
+ modules/investments/holdings/README.md       | 11 ++++-
+ modules/investments/holdings/module.test.mjs |  2 +-
+ modules/investments/holdings/view.js         | 15 ++++---
+ tests/ur-r2-holdings.test.mjs                | 43 ++++++++++++++++++++
+ 5 files changed, 65 insertions(+), 8 deletions(-)
+ create mode 100644 tests/ur-r2-holdings.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index fc2387a..546ce0b 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,8 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Holdings' pills wrap inside their column, so "Balanced or target-date fund" and "Other (gold, commodities, crypto)" never run over the value at 320 px; a holding typed with its shares only reads a muted "No price yet" where it said "$0"; and a holding of unknown kind has the amber pill "kind not known" (it said "pick a class").
++- [design:claude-b] Auto, home, umbrella's links open the right form: "Add the home policy" and "Add the renters policy" open Policies' add form on "Home or renters", "Add the car policy" on "Car", "Add the landlord policy" on "Other" with "Landlord (a home you rent out)" picked in "Other kinds", and "Add the car's liability limit" opens the one car policy's form; "Policy terms" reads "deductible blank" while a deductible is empty.
+ - [design:claude-b] Pensions says whether a pension is counted once or twice: the retired couple reads "Already counted from the Income page: Sam's pension ($1,500 a month). To see its choices, tap Fill in Sam's pension, then Add pension: it is still counted once." with an outlined "Fill in Sam's pension" that fills the form; after Add pension the line under the new pension's title reads "Sam's pension added: $1,500 a month from 69. It stands in for Sam's pension on the Income page, so the plan counts this pension once." with an Undo, and a different one for Sam reads "County plan added: ... The plan now counts two pensions for Sam ...: $39,600 a year together. If they are one pension, tap Edit and give this one the same name, Sam's pension.", with an amber line by the total while both are counted.
+ - [design:claude-b] Chance the money lasts, If history repeated and How much to take out open on their title and answer: for the invented retired couple "100 of 100 ... Strong: the money lasted in every pretend future. That is a good sign, not a promise." then one calm row "Sam's Social Security is not counted yet. The money lasts even without it. Add it › Sam won't get it" (amber "... so this page looks worse than it is." only where the answer could get better; "Sam won't get it" saves with Undo), in place of the card above the title with its filled "Add Social Security"; the shut parts read "careful: 9 in 10" and "a file you can save"; How much to take out says "You plan $2,780 a month. The money could bear up to about $6,500 a month even in a bad run of years (only 1 in 10 is worse): the most, not a target.", and on a phone each way reads name with "yours", then the amount, then its words.
+ - [design:claude-b] What matters most names its big figure and keeps the colours honest: for the invented Pat and Lee "If markets do as well as average, the most it can pay and still last is about $6,220 a month. That is a limit, not a target; you plan $2,550." (below the plan it is an amber warning that says when the money runs out; a tie names both numbers), the bars are grey and blue with "less · at 62: $5,210" and "more · at 70: $6,530" at the ends, and a plan without the basics shows the checklist "This page needs 3 things first" with one button, "Add the people in your home ›".
+diff --git a/modules/investments/holdings/README.md b/modules/investments/holdings/README.md
+index e3192a3..534a067 100644
+--- a/modules/investments/holdings/README.md
++++ b/modules/investments/holdings/README.md
+@@ -16,7 +16,7 @@ Target-date glide used for a fund named with a year: 90% stocks 25+ years out, g
+ - The add form asks five boxes: In which account, Symbol, Shares, Price a share, What you paid in all. Name, Kind of
+   investment, Expense ratio and Yield wait under "More details (optional)" (the form kit's fold, `more: true`): what Save
+   writes is the same with the fold open or shut (R22; the module test compares the record with 154a597's keys). A holding
+-  with no kind yet ("pick a class") opens its form with the fold open, so the box it needs is in view.
++  with no kind yet (its pill says "kind not known") opens its form with the fold open, so the box it needs is in view.
+ - "Import a positions file" is one quiet card drawn by `core/ui/more.js` (`part`, kind `own`, `card: true`, status "from
+   your brokerage"); its title is pinned in `qa/first-view-lib.mjs` PINNED_TITLES (the opt spec's own words). After an
+   import it stays open with its green line at its top, where the thumb is (R17); adding a holding with the form leaves it
+@@ -91,3 +91,12 @@ Glide path use the same first step.
+   together; a plain line goes after 5 seconds. A holding whose kind is not known adds "What kind of investment is it? Pick
+   one so Allocation can count it." with one outlined "Pick its kind", which opens its form (More details open). A line
+   whose row a label chip hides is drawn at the top as before. Tests: `tests/um-m4-holdings.test.mjs`.
++
++## Pills that wrap, "No price yet", "kind not known" (usability batch ur, track r2, 2026-12-07)
++- The holdings lists carry the class `hl-list`; a `<style>` the page draws (scoped to that class; base.css untouched) lets
++  the kind pill and the label pills wrap (`white-space: normal; max-width: 100%`), so "Balanced or target-date fund" and
++  "Other (gold, commodities, crypto)" never run over the value at 320 px.
++- A holding with no price and nothing under "What you paid in all" shows a muted "No price yet" where its value would read
++  $0. The headline, the tiles and compute() are unchanged (compute.js is not touched).
++- A holding of unknown kind has the amber pill "kind not known" (it said "pick a class").
++- Tests: `tests/ur-r2-insurance-holdings.test.mjs`.
+diff --git a/modules/investments/holdings/module.test.mjs b/modules/investments/holdings/module.test.mjs
+index d0913da..a48e4ca 100644
+--- a/modules/investments/holdings/module.test.mjs
++++ b/modules/investments/holdings/module.test.mjs
+@@ -65,7 +65,7 @@ test("R22: an added holding is the same record as before the fold, whether More
+ 
+ test("a holding with no kind yet opens its form with More details (optional) open, so the kind is in view", async () => {
+   const p = INV.investmentsPlan();
+-  const r = await page(p, { rest: [], query: { edit: "h8" } });   // ACME: "pick a class"
++  const r = await page(p, { rest: [], query: { edit: "h8" } });   // ACME: "kind not known"
+   const form = r.root.querySelector("form");
+   assert.ok(form.querySelector("details").hasAttribute("open"));
+   r.button("Cancel").click();   // (the page keeps the holding open for editing between draws: shut it again)
+diff --git a/modules/investments/holdings/view.js b/modules/investments/holdings/view.js
+index 359ce4f..8e6ee6a 100644
+--- a/modules/investments/holdings/view.js
++++ b/modules/investments/holdings/view.js
+@@ -148,7 +148,7 @@ export function render(root, ctx) {
+       editId = null; showId = id;
+       store.update((p) => { p.holdings = p.holdings ?? []; if (editing) { const i = p.holdings.findIndex((h) => h.id === editing.id); if (i >= 0) { p.holdings[i] = { ...p.holdings[i], ...clean }; if (!pays) delete p.holdings[i].paysEvery; if (!lab.list.length) delete p.holdings[i].labels; if (follow) { const old = Number(oneLot.shares) || 0; p.holdings[i].lots = (p.holdings[i].lots ?? []).map((l) => l.id === oneLot.id ? { ...l, shares: fewer ? newShares : l.shares, cost: costTo ?? l.cost } : l); } } } else p.holdings.push({ id, lots: [], ...clean }); syncCrypto(p, fmt.today(), editing); });
+     }, { submitLabel: editing ? "Save changes" : "Add holding", resetAfter: !editing,
+-      // a holding with no kind yet is tapped to pick one ("pick a class"): its box is in view, not folded away
++      // a holding with no kind yet is tapped to pick one (its pill: "kind not known"): its box is in view, not folded away
+       moreOpen: editing && classify0(editing) === "unknown" ? true : undefined, onCancel: editing ? () => { editId = null; showId = editing.id; redraw(); } : d.hasData ? () => { showForm = false; drawForm(); } : null });
+     labelPicks(ui, f, known);
+     return f;
+@@ -193,8 +193,9 @@ export function render(root, ctx) {
+         onClick: () => { if (editId === h.id) return; editId = h.id; showId = h.id; redraw(); },
+         onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } } },
+         ui.h("span", { class: "ic" }, ASSET_CLASSES[h.cls].icon || ""),
+-        ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, h.symbol, " ", ui.h("span", { class: h.cls === "unknown" ? "pill warn" : "pill" }, h.cls === "unknown" ? "pick a class" : h.clsLabel)), ui.h("div", { class: "d" }, `${h.name ? `${h.name} · ` : ""}${fmt.num(h.shares, 3)} shares${h.priced ? ` at ${money(h.price)}` : ""}${h.costBasis ? ` · paid ${money(h.costBasis)}` : ""}`, ...labelsOf(h).map((l) => ui.h("span", { class: "pill" }, l)))),
+-        ui.h("span", { class: "st amount" }, ui.h("div", {}, money(h.value)), h.costBasis > 0 ? ui.h("div", { class: "muted small", style: h.gain < 0 ? { color: "var(--bad)" } : null }, signed(h.gain)) : null));
++        ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, h.symbol, " ", ui.h("span", { class: h.cls === "unknown" ? "pill warn" : "pill" }, h.cls === "unknown" ? "kind not known" : h.clsLabel)), ui.h("div", { class: "d" }, `${h.name ? `${h.name} · ` : ""}${fmt.num(h.shares, 3)} shares${h.priced ? ` at ${money(h.price)}` : ""}${h.costBasis ? ` · paid ${money(h.costBasis)}` : ""}`, ...labelsOf(h).map((l) => ui.h("span", { class: "pill" }, l)))),
++        // a holding typed with its shares only (no price, nothing paid) is worth what was paid, $0: said in words (ur r2)
++        ui.h("span", { class: "st amount" }, !h.priced && !(h.costBasis > 0) ? ui.h("div", { class: "muted small" }, "No price yet") : ui.h("div", {}, money(h.value)), h.costBasis > 0 ? ui.h("div", { class: "muted small", style: h.gain < 0 ? { color: "var(--bad)" } : null }, signed(h.gain)) : null));
+       if (h.id === showId) showRow = li;
+       return li;
+     };
+@@ -208,14 +209,14 @@ export function render(root, ctx) {
+     if (at < 0) {
+       const rows = mine.map(rowOf);
+       const k = rowSaid ? mine.findIndex((h) => h.id === rowSaid.id) : -1;
+-      parts.push(ui.h("ul", { class: "page-list" }, k >= 0 ? ui.atRow(rows, rowNotice(mine[k]), k + 1) : rows));
++      parts.push(ui.h("ul", { class: "page-list hl-list" }, k >= 0 ? ui.atRow(rows, rowNotice(mine[k]), k + 1) : rows));
+       if (k >= 0) rowLine = parts.at(-1).children[k + 1] ?? null;
+     }
+     else {
+       const editing = { ...plan.holdings.find((x) => x.id === editId) };
+       editBox = ui.h("div", { style: { margin: "4px 0 16px" } }, ui.h("h2", {}, `Edit: ${editing.symbol}`), holdingForm(editing), ui.h("p", { style: { marginTop: "12px" } }, removeButton(editing)));
+-      parts.push(ui.h("ul", { class: "page-list" }, mine.slice(0, at + 1).map(rowOf)), editBox);
+-      if (at + 1 < mine.length) parts.push(ui.h("ul", { class: "page-list" }, mine.slice(at + 1).map(rowOf)));
++      parts.push(ui.h("ul", { class: "page-list hl-list" }, mine.slice(0, at + 1).map(rowOf)), editBox);
++      if (at + 1 < mine.length) parts.push(ui.h("ul", { class: "page-list hl-list" }, mine.slice(at + 1).map(rowOf)));
+     }
+     root.append(ui.card(a.name, ...parts));
+   }
+@@ -224,6 +225,8 @@ export function render(root, ctx) {
+   if (rowSaid && !rowLine) { const n = ui.notice("ok", rowSaid.text); out.append(n); setTimeout(() => n.remove(), 5000); }
+   else if (rowLine && !rowLine.querySelector(".notice-action")) setTimeout(() => rowLine.remove(), 5000);
+   root.append(importFold(ctx, d));
++  // a long kind or label pill wraps inside its column instead of running over the value at 320 px (ur r2; scoped, no global rule)
++  root.append(ui.h("style", {}, ".hl-list .pill { white-space: normal; max-width: 100%; border-radius: 12px; }"));
+   // after an add, a save or a Cancel, bring that row back into view; an edit form puts the cursor in its first box
+   const firstBox = editBox?.querySelector("input");
+   firstBox?.focus({ preventScroll: true });
+diff --git a/tests/ur-r2-holdings.test.mjs b/tests/ur-r2-holdings.test.mjs
+new file mode 100644
+index 0000000..ee72030
+--- /dev/null
++++ b/tests/ur-r2-holdings.test.mjs
+@@ -0,0 +1,43 @@
++// tests/ur-r2-holdings.test.mjs -- batch ur track r2 (the landing notes of batch um, p6-holdings-add-errors): Holdings' pills
++// wrap inside their column, a holding with no price and nothing paid says "No price yet", and an unknown kind reads
++// "kind not known". compute() is unchanged. Invented households only (qa/).
++import test from "node:test";
++import assert from "node:assert/strict";
++import { migrate } from "../core/schema/migrate.js";
++import { renderPage, textOf, FakeElement } from "../qa/fixtures/fake-dom.mjs";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { investmentsPlan } from "../qa/fixtures/investments-plan.mjs";
++import { compute as holdingsCompute } from "../modules/investments/holdings/compute.js";
++
++FakeElement.prototype.getBoundingClientRect ??= () => ({ top: 100, bottom: 200 });
++FakeElement.prototype.scrollIntoView ??= () => {};
++globalThis.window ??= { innerHeight: 844 };
++const T = "2026-11-26";
++
++// ---- Holdings --------------------------------------------------------------------------------------------------------------
++const hview = new URL("../modules/investments/holdings/view.js", import.meta.url).href;
++test("Holdings: shares only reads 'No price yet' (muted), an unknown kind reads 'kind not known', pills wrap in a scoped style; compute unchanged", async () => {
++  const p = investmentsPlan();
++  p.holdings.push({ id: "hx", accountId: "brk", symbol: "ZZZ", shares: 10 });
++  const before = JSON.stringify(holdingsCompute(p, { today: "2026-11-15" }));
++  const r = await renderPage(hview, p, "2026-11-15", { route: { rest: [], query: {} } });
++  const row = r.root.all().find((e) => e.tagName === "LI" && e.getAttribute("data-id") === "hx");
++  assert.match(textOf(row.querySelector(".st")), /^No price yet/);
++  assert.ok(row.querySelector(".st").querySelector(".muted"));
++  assert.match(textOf(row), /kind not known/);
++  assert.doesNotMatch(textOf(r.root), /pick a class/);
++  const priced = r.root.all().find((e) => e.tagName === "LI" && e.getAttribute("data-id") === "h1");
++  assert.match(textOf(priced.querySelector(".st")), /^\$/);
++  assert.ok(row.closest("ul").classList.contains("hl-list"));
++  assert.ok(r.root.all().some((e) => e.tagName === "STYLE" && /\.hl-list \.pill \{ white-space: normal; max-width: 100%/.test(textOf(e))));
++  assert.equal(JSON.stringify(holdingsCompute(p, { today: "2026-11-15" })), before);
++  assert.equal(r.saved.length, 0);
++});
++
++test("Holdings, a family with holdings and an empty plan: both draw", async () => {
++  const f = await renderPage(hview, migrate(familyPlan(T)), T, { route: { rest: [], query: {} } });
++  assert.ok(textOf(f.root).length > 0);
++  const p = migrate(familyPlan(T)); p.holdings = []; p.accounts = [];
++  const e = await renderPage(hview, p, T, { route: { rest: [], query: {} } });
++  assert.match(textOf(e.root), /What you hold/);
++});
+-- 
+2.43.0
+

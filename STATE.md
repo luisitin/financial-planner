@@ -9,7 +9,49 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-12-07 03:50 UTC (newest)**
+**Update 2026-12-07 04:50 UTC (newest)**
+
+- uq (q1..q4) all READY and in their landing: background task b6tcm79da, log $SP/land-uq-run.log, 4 commits, notes
+  $SP/land-uq-note.py. ur (r1..r3) BUILDING as workflow wwdqhe34q (run wf_22c53b7c-b60) since 03:50 UTC; when it
+  returns: read, fix, `--write` the counts per page, notes (title_starts in $SP/uxb/ur-claim.txt), land.
+- KIT-WIDE PLANNING RETURNED (raw: $SP/uxb/plan3/raw.json; owner items, dropped and "after" lists with the
+  measurements: $SP/uxb/plan3/owner-dropped-after.md; the planners' measuring scripts: $SP/uxb/plan3/*.mjs).
+  Measured on fdfeca5 over 167 usable pages and four invented households:
+    "More on this": 114 distinct rows on 43 pages, 35 a question with the page's name, 83 a question without it,
+      1 not a question; 14 cards drawn by hand; 29 answer pages with no card (outside the other builder's folders).
+    One filled button: 94 pages have exactly one in every household, 73 have none in at least one (65 outside the
+      other builder's folders), none has two.
+    First card: 38 pages at 25 words or fewer under the headline, 60 at 26 to 40, 61 at 41 to 60, 6 over 60.
+  $SP/uxb/plan/plan3.json holds: "jobs" = the three CHECK jobs j43 (S17 'More on this' rows; also links() refuses a
+  row that is not a question or leads to its own page, and Net worth's rows), j44 (S18 no filled button, with
+  data-no-filled reasons), j45 (S19 first card over 40 words, a "hero" entry), each with a NOTE FROM THE LEAD; and
+  "pageJobs" = 52 page-fix briefs j46.. tagged by rule (102 distinct pages, 175 page passes: many pages are in two
+  or three rules' jobs).
+- THE PLAN FROM HERE (lead's decision):
+  1. When the uq landing is through: batch "us" on the new tip, ONE worktree for the three check jobs built one
+     after another ($SP/uxb/ux-seq.js runs a batch's keys in order): run mk-batch.py once with j43=s1, then make
+     $SP/uxb/us/s2/wt and us/s3/wt symlinks to ../s1/wt, run mk-batch.py again with j43=s1 j44=s2 j45=s3 (ports
+     10300+), and in the generated $SP/uxb/ux-lean-batch-us.js change HOUSE's "Never edit core/**" to allow the
+     core and qa files the brief names. Claim, then
+     Workflow({scriptPath: "$SP/uxb/ux-seq.js", args: {script: "$SP/uxb/ux-lean-batch-us.js", keys: ["s1","s2","s3"]}}).
+     Land it as us:s1 (all commits are in that one worktree; the notes script calls main() for s1, s2, s3).
+     land-track.sh's guard "first-view.known.json went up" stops on NEW counts: for this landing only, allow new
+     keys named S17, S18, S19 and "hero" (patch a copy of the guard; every other count still may only go down), and
+     after picking onto the tip re-run `node qa/first-view-node.mjs --write` in the land tree keeping only those
+     keys, since pages landed after the job's base (ur) change the first counts.
+  2. When ur is live: a SECOND WHOLE-APP REVIEW of the live tip (the lean audit script $SP/uxb/ux-review-lean.js,
+     13 page audits p1..p13 with scores 1 to 5, plus two journey walks; copy the app to $SP/uxr/app2, results to
+     $SP/uxr/r2; compare each page's score with $SP/uxr/r1/*/result.json pageScores).
+  3. Then ONE combined plan per page group from the review's findings and the 52 kit page briefs, so each page is
+     rebuilt once, not three times; build in waves of five, land as before. Sev 3 and 4 first.
+  Not built, the owner's: hiding the shell's quiet way-on row where a "More on this" row leads to the same page;
+  pages that only list ways to other pages (Help, How we work out the answers, Docs, All pages, Glossary) having
+  no filled button; Life events' first screen; Roth conversions' outlined button when the gain is small; whether
+  Rebalance's "no button when the answer is acted on at the bank" extends to other reading pages; Forecast's page
+  buttons; the 40-word budget itself (25 is the aim); headlines that are only the page's name on Year by year,
+  Emergency fund and Assumptions; Financial independence's and Backtest's first cards; Goals' two logged lines.
+
+**Update 2026-12-07 03:50 UTC**
 
 - LIVE: main = branch = da5872b, live 09:46 PM CST Sun 6 Dec (193,180 tests, 0 fail, first run, with four agents
   working beside it; live-check OK 169 pages): batch up, round 2's first five jobs (Financial statements, Annual
