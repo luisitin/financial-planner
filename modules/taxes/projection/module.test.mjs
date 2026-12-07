@@ -59,7 +59,8 @@ test("Review 2026-11-06: no retirement year in the plan says why, here and on th
   assert.equal(compute(one, { today: "2026-10-30" }).rows.length, 1);
   // the hero is drawn first; the chart under it needs a real DOM (svg), which this stub does not have
   const r1 = node("root"); try { render(r1, { ui, fmt: { ...fmt, today: () => "2026-10-30" }, plan: one }); } catch { /* the chart */ }
-  assert.ok(r1.textContent.includes("1 year, 2026, in today's dollars, filing single.") && !/1 years|a year on average|The biggest year/.test(r1.textContent), r1.textContent.slice(0, 400));
+  // uu-u6 (kit j47): the filing status went under How this is worked out; the one year's sentence ends at the dollars
+  assert.ok(r1.textContent.includes("1 year, 2026, in today's dollars.") && !/1 years|a year on average|The biggest year/.test(r1.textContent), r1.textContent.slice(0, 400));
 });
 
 // --- gap design #40: the state's income tax in each retirement year, from its own brackets (core/math/state-tax.js) ----------
@@ -160,8 +161,9 @@ test("S11: the page saves nothing; its parts are the helper's (N more years, Gai
   const tiles = tilesOf(root);
   const nyD = compute(migrate(couple("NY")), { today: NOV });
   assert.ok(tiles.includes(`${money(nyD.state.total)} New York tax over the plan, ${money(nyD.state.average)} a year`), tiles.join(" | "));
-  assert.ok(tiles.includes(`${money(nyD.totals.taxes)} Federal tax over the plan, today's dollars`), tiles.join(" | "));
-  assert.equal(tiles.length, 3, "three tiles: the state's takes the place of A year");   // un-n1 (p9-projection-dev-notice): the flat-rate tile went, its figure is the note's
+  // uu-u6 (p9-proj-dup): the federal total is the headline's alone, so its tile went; the state's and the brackets stay
+  assert.ok(!tiles.some((t) => / Federal tax over the plan/.test(t)), tiles.join(" | "));
+  assert.equal(tiles.length, 2, "two tiles: the state's and Years by bracket");
   assert.ok(!tiles.some((t) => / A year on average$/.test(t)));
   assert.equal(saved.length, 0, "nothing on this page writes the plan");
   // a state without brackets in the app: today's sentence, and How this is worked out says where its tax is
@@ -169,7 +171,8 @@ test("S11: the page saves nothing; its parts are the helper's (N more years, Gai
   assert.match(textOf(az), /Arizona income tax is not counted yet\./);
   assert.ok(!/is shown here only/.test(textOf(az)));
   const azTiles = tilesOf(az);
-  assert.ok(azTiles.some((t) => / Over the plan today's dollars$/.test(t)) && azTiles.some((t) => / A year on average$/.test(t)), `no state tile, the tiles as before: ${azTiles.join(" | ")}`);
+  // uu-u6 (p9-proj-dup): Over the plan and A year repeated the headline and its sentence; Years by bracket is left
+  assert.ok(!azTiles.some((t) => / Over the plan today's dollars$/.test(t) || / A year on average$/.test(t)) && azTiles.some((t) => /Years by bracket/.test(t)), `no state tile, the brackets only: ${azTiles.join(" | ")}`);
   assert.match(textOf(az.all().find((e) => e.dataset.part === "how")), /For Arizona, the State tax page works out this year's tax from your own figures\./);
   const samples = (r) => r.all().filter((e) => /border-top:2px/.test(e.getAttribute("style") ?? "")).length;
   assert.equal(samples(az), 0, "no key without a state line"); assert.equal(samples(root), 2, "a solid and a dashed sample");
@@ -523,7 +526,7 @@ test("next-60 #25 S11: Gains you could take tax-free is one shut reading row; op
   assert.match(textOf(root.all().find((e) => e.dataset.part === "how")), /Brackets and deductions rise with the plan's inflation rate\. By law the Social Security thresholds do not, so more of the benefit gets taxed over time\./);
   // More on this: the three rows of before (the Capital gains question lives in the part)
   const more = root.all().find((e) => e.dataset.links !== undefined);
-  assert.deepEqual(more.all().filter((e) => e.tagName === "A").map((e) => e.getAttribute?.("href") ?? e.href), ["#/taxes/state", "#/retirement/roth-conversions", "#/retirement/projection"]);
+  assert.deepEqual(more.all().filter((e) => e.tagName === "A").map((e) => e.getAttribute?.("href") ?? e.href), ["#/taxes/state", "#/retirement/projection"]);   // uu-u6 (kit j67): the Roth row is the hero's filled step here
   // no taxable money in any retirement year: no row, How this is worked out alone
   const none = draw(migrate(ARCH["01-single-adult"].build())).root;
   assert.deepEqual(none.all().filter((e) => e.tagName === "DETAILS").map((e) => e.dataset.part).filter((x) => x !== "years"), ["how"]);

@@ -373,3 +373,19 @@ Review p9-projection-dev-notice, p9-projection-rows and p9-hero-density-everywhe
   $20,283 pay and withdrawals, $29,580 of Social Security, $20,431 gains · 10% bracket" (a Roth conversion and the withdrawals the
   law requires in brackets after the pay; the state's tax last). The wide table's column is "Pay and withdrawals", never "ordinary".
   Tests: `tests/un-n1-tax-pages.test.mjs`.
+
+## One sentence with the start ages, no tile that repeats it, one filled step (usability batch uu, track u6, 2026-11-26)
+Review p9-proj-dup; kit j47, j67, j76.
+- **Headline** `headWords(d, money)`: "About $174,664 of federal tax over retirement", or "No federal tax over retirement" under
+  half a dollar (a zero in words, docs/OPTIONAL.md R3).
+- **One sentence** with tax: "31 years from 2055 (ages 65 and 67), in today's dollars: about $5,634 a year; the most is $6,916
+  in 2079." (one year: "1 year, 2026, in today's dollars."); none without tax. The unknown-savings sentence, the money-runs-out
+  sentence and the state's line stay in the hero (R9: "not counted yet" is never folded).
+- **Moved to the top of How this is worked out:** "These years are worked out filing <status>; the biggest year, <year>, is
+  driven by <why>." then "<n> years owe nothing at all, and <x>% of Social Security ends up taxed."
+- **Tiles:** the federal total ("Over the plan" / "Federal tax") and "A year" went (the hero says both); the state's tile, when
+  it has tax, and "Years by bracket" stay; no tile left, no tile card.
+- **One filled step:** with tax and savings on file "See if a Roth move lowers it ›" (Roth conversions: a question, not advice),
+  else "Open Will the money last? ›"; that page's row leaves More on this, so two rows remain, each naming its page ("State",
+  "Roth conversions"). "Open Withdrawal order" in the flat note stays outlined.
+Tests: tests/uu-u6-brackets-projection.test.mjs.

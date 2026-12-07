@@ -5,7 +5,7 @@
 // that go deeper.
 import { needItem } from "../../../core/words.js";
 import { parts, rest, links } from "../../../core/ui/more.js";
-import { compute, stateLine, stateNames, stateNameOf, GAINS_TITLE, gainsStatus, gainsWords, gainsUseLine, FLAT_NOTE_END, FLAT_NOTE_HREF, mainBracket, rowLine } from "./compute.js";
+import { compute, stateLine, stateNames, stateNameOf, GAINS_TITLE, gainsStatus, gainsWords, gainsUseLine, FLAT_NOTE_END, FLAT_NOTE_HREF, mainBracket, rowLine, headWords } from "./compute.js";
 import { lineChart } from "../../retirement/charts.js";
 import { statusLabel } from "../../../core/math/tax.js";
 import { unknownWords } from "../../retirement/projection/compute.js";
@@ -34,14 +34,26 @@ export function render(root, ctx) {
       ui.row(ui.h("a", { class: "btn", href: "#/household/people" }, "People"))));
     return;
   }
-  const first = d.rows[0], last = d.rows[d.rows.length - 1];
+  const first = d.rows[0];
+  const taxed = d.totals.taxes >= 0.5;
+  const dollars = d.real ? "in today's dollars" : "in each year's dollars";
+  // one idea: the years with the ages they start at, the yearly tax and the most in one year (kit j47, p9-proj-dup). Filing
+  // status, the biggest year's cause, the years that owe nothing and the share of Social Security taxed are at the top of How
+  // this is worked out. No tax: no span sentence (the headline says it). What is not counted stays here (R9: never folded).
+  const span = !taxed ? "" : d.rows.length === 1 ? `1 year, ${first.year}, ${dollars}.`
+    : `${d.rows.length} years from ${first.year} (${d.people.length > 1 ? "ages" : "age"} ${first.ages.join(" and ")}), ${dollars}: about ${money(d.average)} a year; the most is ${money(d.peak.taxes)} in ${d.peak.year}.`;
+  const after = d.unknown ? `${unknownWords(d.unknown, UNKNOWN_WHAT)} ${UNKNOWN_COUNTS}` : !d.success ? `The money runs out in ${d.failYear}: the years after it show no tax because there is nothing left to tax.` : "";
+  const lede = [span, after].filter(Boolean).join(" ");
+  // the one filled step: with tax and savings on file, whether a Roth move lowers it (a question, not advice); otherwise the
+  // page these years come from. That row leaves "More on this" (kit j67, j76)
+  const roth = taxed && !d.unknown;
+  const step = roth ? { href: "#/retirement/roth-conversions", says: "See if a Roth move lowers it ›" } : { href: "#/retirement/projection", says: "Open Will the money last? ›" };
   root.append(ui.h("section", { class: "card accent hero" },
-    ui.h("h1", {}, `About ${money(d.totals.taxes)} of federal tax over retirement`),
-    // one retirement year: "1 year, 2026", with no average and no biggest year (Review 2026-11-06, verifier: "1 years from 2026
-    // to 2026 ... $813 a year on average ... The biggest year is 2026", as the Tax report read before this round)
-    ui.h("p", { class: "lede" }, `${d.rows.length === 1 ? `1 year, ${first.year}` : `${d.rows.length} years from ${first.year} to ${last.year}`}, ${d.real ? "in today's dollars" : "in each year's dollars"}${d.rows.length === 1 ? "" : `: ${money(d.average)} a year on average`}, filing ${statusLabel(d.filingStatus).toLowerCase()}. ${d.peak && d.rows.length > 1 ? `The biggest year is ${d.peak.year} at ${money(d.peak.taxes)}, driven by ${d.peak.why}.` : ""} ${d.zeroYears ? `${d.zeroYears} year${d.zeroYears === 1 ? "" : "s"} owe nothing at all.` : ""}${d.totals.taxableSocialSecurity > 0 ? ` ${fmt.pct(d.totals.taxableSocialSecurity / d.totals.socialSecurity, 0)} of Social Security ends up taxed.` : ""}${d.unknown ? ` ${unknownWords(d.unknown, UNKNOWN_WHAT)} ${UNKNOWN_COUNTS}` : !d.success ? ` The money runs out in ${d.failYear}: the years after it show no tax because there is nothing left to tax.` : ""}`),
+    ui.h("h1", {}, headWords(d, money)),
+    lede ? ui.h("p", { class: "lede" }, lede) : null,
     // the state's one sentence stays in sight (R9: "not counted yet" is never folded); how brackets rise is under How this is worked out
     ui.h("p", { class: "muted small" }, stateLine(d.state, money, d.rows.length === 1, d.state ? null : stateNameOf(plan.household?.state))),
+    ui.row(ui.h("a", { class: "btn", href: step.href }, step.says)),
   ));
   // the flat-rate note says where the switch is, with one outlined button there: Withdrawal order owns the save (p9-projection-dev-notice)
   for (const n of d.notes) {
@@ -49,17 +61,18 @@ export function render(root, ctx) {
     if (n.endsWith(FLAT_NOTE_END)) box.append(ui.h("div", { class: "notice-actions" }, ui.h("a", { class: "btn secondary", href: FLAT_NOTE_HREF }, "Open Withdrawal order")));
     root.append(box);
   }
-  // the state's tax as a second line on the chart and a tile of its own when there is some (gap #40); the tile takes the place
-  // of "A year" (the hero already gives the yearly average), so the page keeps four tiles
+  // the state's tax as a second line on the chart and a tile of its own when there is some (gap #40)
   const st = d.state && !d.state.none && d.state.total >= 1 ? d.state : null;
   const main = mainBracket(d.byBracket);
-  root.append(ui.card(null, ui.row(
-    ui.stat(st ? "Federal tax" : "Over the plan", money(d.totals.taxes), st ? `over the plan, ${d.real ? "today's dollars" : "nominal"}` : d.real ? "today's dollars" : "nominal"),
-    st ? ui.stat(`${st.name} tax`, money(st.total), `over the plan, ${money(st.average)} a year`) : ui.stat("A year", money(d.average), "on average"),
+  // the federal total and the yearly average are the hero's words; the state's tile (when it has tax) and the brackets stay
+  // (p9-proj-dup); no tile left, no tile card
+  const tiles = [
+    st ? ui.stat(`${st.name} tax`, money(st.total), `over the plan, ${money(st.average)} a year`) : null,
     // the flat rate's figure is the note's alone (no tile repeats it); the brackets as a short value and its sentence (p9-projection-rows)
     main ? ui.stat("Years by bracket", main.years === main.total ? (main.total === 1 ? "The one year" : "Every year") : `${main.years} of ${main.total} years`,
       `in the ${fmt.pct(main.rate, 0)} bracket${main.others.length ? `; ${main.others.map((x) => `${x.years} in the ${fmt.pct(x.rate, 0)} bracket`).join(", ")}` : ""}`) : null,
-  )));
+  ].filter(Boolean);
+  if (tiles.length) root.append(ui.card(null, ui.row(...tiles)));
   const years = d.rows.map((r) => r.year);
   // a key under the chart for the two lines: a short sample of each beside its name (inline, scoped to these two spans)
   const sample = (style) => ui.h("span", { "aria-hidden": "true", style: `display:inline-block; width:24px; margin-right:6px; vertical-align:middle; border-top:2px ${style}` });
@@ -92,9 +105,9 @@ export function render(root, ctx) {
     d.gains && { id: "gains", kind: "more", title: GAINS_TITLE, says: gainsStatus(d.gains), body: () => gainsBody(ui, d, money) },
     { id: "how", kind: "how", says: d.state && !d.state.none ? d.state.name : "", body: () => howBody(ui, d, plan) })));
   root.append(ui.h("div", {}, links(ctx, [
-    { href: "#/taxes/state", ask: "What is my state's income tax this year?" },
-    { href: "#/retirement/roth-conversions", ask: "Would moving money to a Roth lower these taxes?" },
-    { href: "#/retirement/projection", ask: "Will the money last?" },
+    { href: "#/taxes/state", ask: "What is my state's income tax this year?", says: "State" },
+    roth ? null : { href: "#/retirement/roth-conversions", ask: "Would moving money to a Roth lower these taxes?", says: "Roth conversions" },
+    roth ? { href: "#/retirement/projection", ask: "Will the money last?" } : null,
   ])));
 }
 
@@ -102,7 +115,13 @@ const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
 /** The words inside "How this is worked out": what each year taxes, then the state's rules or why it has none here. */
 export function howBody(ui, d, plan) {
   const s = d.state;
+  // what the hero's one sentence leaves out (kit j47): the filing status and the biggest year's cause, then the years that owe
+  // nothing and the share of Social Security taxed
+  const big = d.peak && d.rows.length > 1 && d.totals.taxes >= 0.5 ? `; the biggest year, ${d.peak.year}, is driven by ${d.peak.why}` : "";
+  const also = [d.zeroYears ? `${d.zeroYears} year${d.zeroYears === 1 ? "" : "s"} owe${d.zeroYears === 1 ? "s" : ""} nothing at all` : null,
+    d.totals.taxableSocialSecurity > 0 ? `${Math.round((d.totals.taxableSocialSecurity / d.totals.socialSecurity) * 100)}% of Social Security ends up taxed` : null].filter(Boolean);
   const out = [
+    ui.h("p", { class: "small" }, `These years are worked out filing ${statusLabel(d.filingStatus).toLowerCase()}${big}.${also.length ? ` ${cap(also.join(", and "))}.` : ""}`),
     ui.h("p", { class: "small" }, "Each year of retirement goes through that year's federal brackets: pensions, a partner's pay, money taken out of pre-tax accounts and Roth conversions as ordinary income; part of what is taken from taxable accounts as gains, with their dividends; and the part of Social Security the law taxes. The tax is paid from your savings in the plan's withdrawal order, so it counts the tax on the money taken out to pay it."),
     ui.h("p", { class: "small" }, "Brackets and deductions rise with the plan's inflation rate. By law the Social Security thresholds do not, so more of the benefit gets taxed over time."),
   ];

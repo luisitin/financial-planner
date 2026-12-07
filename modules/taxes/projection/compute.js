@@ -436,3 +436,13 @@ export function stateLine(s, money, one = false, outside = null) {
   if (s.total < 1) return `${s.name} takes no income tax from this retirement income.`;
   return one ? `${s.name} income tax adds about ${money(s.total)} that year.` : `${s.name} income tax adds about ${money(s.total)} over the same years, ${money(s.average)} a year on average.`;
 }
+
+/**
+ * The page's headline (kit j47, p9-proj-dup, 2026-11-26): a zero is said in words (docs/OPTIONAL.md R3), never "About $0".
+ * `d` is compute()'s output; `money` formats. Pure.
+ *   "About $174,664 of federal tax over retirement" | "No federal tax over retirement"
+ */
+export function headWords(d, money) {
+  const t = Number(d?.totals?.taxes) || 0;
+  return t < 0.5 ? "No federal tax over retirement" : `About ${money(t)} of federal tax over retirement`;
+}
