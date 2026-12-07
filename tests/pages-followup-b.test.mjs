@@ -101,12 +101,16 @@ test("Roth conversions: the first screen says what 'the 22% rate' means and give
     assert.ok(!/bracket/i.test(first), `${name}: 'bracket' on the first screen`);
     assert.ok(!/IRMAA|premium tax credit/i.test(first), `${name}: a hard name on the first screen`);
     // uh-h1: where the answer is "move money", the answer itself says what a Roth is; elsewhere the card's sentence does
-    assert.match(first, /A Roth conversion moves money from your regular retirement account into a Roth account\. You pay tax on it now, and later withdrawals are tax-free\.|You pay tax on each move now, [^.]*, and never again\.|each taxed now, [^.]*, and never again\./);
+    // j3-21 (uv/v2): the small case says "Each move is taxed now, ..." as its own sentence
+    assert.match(first, /A Roth conversion moves money from your regular retirement account into a Roth account\. You pay tax on it now, and later withdrawals are tax-free\.|You pay tax on each move now, [^.]*, and never again\.|[Ee]ach (move is )?taxed now, [^.]*, and never again\./);
     assert.match(first, /Each rate is a ceiling: each year the plan converts only as much as stays taxed at that rate or lower\. At the 22% rate, none of it reaches 24%\./);
   }
   const t = await pageText(URL_OF("retirement/roth-conversions"), migrate(rc.taxedDrawRetiree()), "2026-11-06");
   // the sentence names the rate it is about: here the best answer is "No conversions", so the 22% rate is the one shown
-  assert.match(t, /Medicare also charges extra on its monthly premiums, from 65, when your income two years earlier passes about \$109,000 \(in today's dollars\)\. Converting at the 22% rate in 2026 to 2030 would pass it\. The figures below count that charge\./);
+  // j3-21 (uv/v2, kit j94): what Medicare's charge is now opens "How this is worked out"; what converting does to it stays before the rows
+  assert.match(t, /Converting at the 22% rate in 2026 to 2030 would raise your Medicare premiums\. The figures below count that charge\./);
+  assert.match(t, /How this is worked out[^]*Medicare also charges extra on its monthly premiums, from 65, when your income two years earlier passes about \$109,000 \(in today's dollars\)\./);
+
   assert.match(t, /IRMAA \(income-related monthly adjustment amount: Medicare's extra charge\)/);
   assert.match(t, /Other choices: each ends with less than not converting/);
   // a household that never passes the line is not told about it

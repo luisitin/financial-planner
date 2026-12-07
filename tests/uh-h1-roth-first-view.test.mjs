@@ -27,7 +27,9 @@ test("the invented retired couple: the answer is one sentence with the page's ow
   const { root } = await renderPage(VIEW, retiredCouplePlan(), DAY);
   const h = hero(root);
   const ps = h.all().filter((e) => e.tagName === "P").map((p) => p.textContent);
-  assert.equal(ps[0], `Moving about $183,600 to a Roth in 2026 would leave you about $${gain} better off at the end, after tax.`);
+  // j3-21, j3-22 (uv/v2): the gain is the heading, to the nearest $100 (the row keeps $18,261); the move opens the line under it
+  assert.equal(h.all().find((e) => e.tagName === "H1").textContent, "Moving money to a Roth could leave you about $18,300 better off");
+  assert.equal(ps[0], "Move about $183,600 to a Roth in 2026.");
   assert.equal(gain, "18,261", "the figure the reviewer read, unchanged");
   assert.equal(ps[1], "You pay tax on each move now, at no more than 22% (a little more in some years), and never again.");
   assert.equal(ps.length, 2, "nothing else in the answer");
@@ -73,8 +75,9 @@ test("a note that says something is not counted stays in sight; the answer keeps
   const a = partOf(root, "assume");
   assert.ok(a && !/No Social Security estimate yet/.test(textOf(a)), "not also in the part");
   const ps = hero(root).all().filter((e) => e.tagName === "P").map((x) => x.textContent);
-  assert.match(ps[0], /^Converting makes little difference for you: about \$[\d,]+ more at the end, after tax\.$/);
-  assert.match(ps[1], /^It would move about \$[\d,]+ to a Roth in 2026, each taxed now, at no more than 22%, and never again\.$/);
+  // j3-21 (uv/v2): "little difference" is the heading; the figure and the move under it, the rate said short (kit j59)
+  assert.match(ps[0], /^About \$[\d,]+00 more at the end, after tax, from moving about \$[\d,]+00 to a Roth in 2026\.$/);
+  assert.match(ps[1], /^Each move is taxed now, at no more than 22%, and never again\.$/);
 });
 
 test("Use this: the tap saves, confirms in green, and the redrawn answer says the plan already does it, with no button", async () => {
@@ -87,7 +90,8 @@ test("Use this: the tap saves, confirms in green, and the redrawn answer says th
   const ok = after.root.all().find((e) => /\bnotice\b/.test(e.className) && /\bok\b/.test(e.className));
   assert.match(ok?.textContent ?? "", /^Done: your plan now converts at the 22% rate/);
   const ps = hero(after.root).all().filter((e) => e.tagName === "P").map((x) => x.textContent);
-  assert.match(ps[0], /^Moving about \$183,600 to a Roth in 2026 would leave you about \$18,261 better off at the end, after tax\.$/);
+  assert.equal(ps[0], "Move about $183,600 to a Roth in 2026.");   // j3-21 (uv/v2): the gain is the heading now
+
   assert.ok(ps.includes("Your plan already does this."), ps.join(" | "));
   assert.equal(filled(after.root).length, 0, "nothing left to press: the plan already uses the best");
   // the other ways stay one tap away, with their own outlined buttons

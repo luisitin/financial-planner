@@ -202,9 +202,9 @@ test("5b page: the couple at 60 retiring at 62 read how much to move each year, 
   // batch 5b UX review 4: the amounts to move, year by year, in dollars ("Convert up to 10% each year" read as 10% of the account).
   // Moves: 2028, then 2033 to 2040 (today's dollars); 6,702 on 376,838 is under 2%: "little difference" (UX 13), outlined button
   assert.deepEqual(best.moves.map((m) => m.year), [2028, 2033, 2034, 2035, 2036, 2037, 2038, 2039, 2040]);
-  const later = best.moves.slice(1).reduce((t, m) => t + m.real, 0) / 8;
   assert.ok(best.endAfterTaxReal - d.none.endAfterTaxReal < 0.02 * d.none.endAfterTaxReal);
-  assert.ok(new RegExp(`^Roth conversions Converting makes little difference for you: about ${$(best.endAfterTaxReal - d.none.endAfterTaxReal)} more at the end, after tax\\. It would move about ${h(best.moves[0].real)} to a Roth in 2028, then about ${h(later)} a year from 2033 to 2040, each taxed now, at the lowest rate \\(10%\\), and never again\\.`).test(w.first), w.first.slice(0, 700));   // uh-h1: what a Roth is, where first met
+  // j3-21 (uv/v2): the answer is the heading; the moves are said whole (two runs: the total from the first year to the last), the gain to $100
+  assert.ok(new RegExp(`^Moving money to a Roth makes little difference for you About ${h(best.endAfterTaxReal - d.none.endAfterTaxReal)} more at the end, after tax, from moving about ${h(best.moves.reduce((t, m) => t + m.real, 0))} to a Roth from 2028 to 2040\\. Each move is taxed now, at the lowest rate \\(10%\\), and never again\\.`).test(w.first), w.first.slice(0, 700));   // uh-h1: what a Roth is, where first met
   // UX 3: the plan's flat rate is named before the tap (uh-h1: in "What this assumes", one tap from the answer), and the confirmation names the switch
   assert.ok(/This page uses the actual tax rates for each year; your plan uses a flat 15% tax rate until you turn conversions on\./.test(w.assume), w.assume);
   for (const word of JARGON) assert.ok(!word.test(w.first), `${word} on the first screen: ${w.first}`);
@@ -215,9 +215,10 @@ test("5b page: the couple at 60 retiring at 62 read how much to move each year, 
   go[0].click();
   assert.deepEqual([w.saved().retirement.rothConversion.on, w.saved().retirement.rothConversion.fillRate, w.saved().retirement.taxMode], [true, 0.10, "brackets"]);
   const after = await firstScreen(w.saved());
-  assert.ok(new RegExp(`Done: your plan now converts at the 10% rate: it moves about ${h(best.moves[0].real)} to a Roth in 2028, then about ${h(later)} a year from 2033 to 2040\\. It also works out tax at the real rates now, not a flat 15%: that alone changes what Will the money last\\? says\\.`).test(after.first), after.first.slice(0, 900));
+  assert.ok(new RegExp(`Done: your plan now converts at the 10% rate: it moves about ${h(best.moves.reduce((t, m) => t + m.real, 0))} to a Roth from 2028 to 2040\\. It also works out tax at the real rates now, not a flat 15%: that alone changes what Will the money last\\? says\\.`).test(after.first), after.first.slice(0, 900));
   // UX 10 and 11: each rate against not converting; the ones that leave less are folded away with no button
-  assert.ok(/No conversions yours Leaves it where it is; you pay tax as you take it out\. At the 10% rate best \$6,702 more Moves about \$113,780 in all\./.test(w.first), w.first);
+  // j3-21 (uv/v2): the row's total to the nearest $100, as the answer says it; the difference stays to the dollar
+  assert.ok(/No conversions yours Leaves it where it is; you pay tax as you take it out\. At the 10% rate best \$6,702 more Moves about \$113,800 in all\./.test(w.first), w.first);
   assert.ok(!/At the 12% rate/.test(w.first), "12% leaves less: folded");
   const all = await rothPage(migrate(bridgeCouple()));
   assert.ok(/Other choices: each ends with less than not converting \(3\) › At the 12% rate \$[\d,]+ less/.test(all.text), all.text);
@@ -268,14 +269,16 @@ test("5b page: the early retirees' plan (saved on 12%) and the widow read plain 
   const e = await firstScreen(earlyRetirees(0.12));
   // follow-up 2026-11-07 (5b R4): the household's brokerage dividends no longer use up the 10% rate; with every year before 65 converting up
   // to the top (verify 2026-11-07) no rate leaves more than not converting: 10% saves $121,042 of tax and gives up $111,262 of the help
-  assert.ok(/^Roth conversions Moving money to a Roth would not leave you more at the end \(\$2,207,021 after tax\): the tax now is about what it would be later\./.test(e.first), e.first.slice(0, 700));
+  // j3-22 (uv/v2): the answer is the heading, the figure under it
+  assert.ok(/^Moving money to a Roth would not leave you more Not converting leaves \$2,207,021 at the end, after tax: the tax now is about what it would be later\./.test(e.first), e.first.slice(0, 700));
   assert.ok(/Before 65, what you convert counts as income for the help with health insurance, which stops once income passes about \$86,560 a year\./.test(e.first), e.first.slice(0, 900));
   for (const word of JARGON) assert.ok(!word.test(e.first), `${word}: ${e.first}`);
   assert.ok(e.paras.every((p) => p.length <= 160), e.paras.filter((p) => p.length > 160).join(" | "));
   // the widow: what she can still do, and why it can pay, in two short lines
   const w = await firstScreen(widow());
   // batch 5b UX review 12: a do or don't, in two short lines
-  assert.ok(/^Roth conversions You can still move money into a Roth account once this year's required amount is out\. A Roth is one you pay the tax on now and never owe tax on again\. It pays off only if your children would pay tax at a higher rate on what you leave them\./.test(w.first), w.first.slice(0, 600));
+  // j3-22 (uv/v2): the answer is the heading; the line under it does not say it twice
+  assert.ok(/^You can still move money to a Roth Do it once this year's required amount is out\. A Roth is one you pay the tax on now and never owe tax on again\. It pays off only if your children would pay tax at a higher rate on what you leave them\./.test(w.first), w.first.slice(0, 600));
   assert.ok(/only works out conversions before 73/.test(w.fold), w.fold);
   assert.ok(w.paras.every((p) => p.length <= 160), w.paras.filter((p) => p.length > 160).join(" | "));
 });
@@ -285,7 +288,8 @@ test("5b review: when the money runs out either way, the page says so in plain w
   const d = compute(plan, { today: "2026-11-06" });
   assert.equal(d.verdict, "fails");
   const w = await firstScreen(plan);
-  assert.ok(new RegExp(`^Roth conversions The money runs out in ${d.none.failYear} with or without conversions\\. Conversions move tax around; they do not add money\\. To see what would fix the plan, open \"Will the money last\\?\"\\. Will the money last\\?`).test(w.first), w.first.slice(0, 400));
+  // j3-22 (uv/v2): the year is the heading
+  assert.ok(new RegExp(`^The money runs out in ${d.none.failYear} either way Conversions move tax around; they do not add money\\. To see what would fix the plan, open \"Will the money last\\?\"\\. Will the money last\\?`).test(w.first), w.first.slice(0, 400));
   // no link inside a sentence: every paragraph on the first screen is words only
   const { render } = await import("./view.js");
   const fmt = await import("../../../core/format.js");
@@ -307,7 +311,8 @@ test("money review M2: where the loss is the help with health insurance, the fir
   // Kim: converting at 10% pays $31,097 LESS tax over the plan and gives up $101,116 of the help (the reviewer's hand figures)
   assert.ok(Math.abs((d.none.taxesReal - ten.taxesReal) - 31097) < 2 && Math.abs(ten.creditLostReal - 101116) < 2, JSON.stringify([d.none.taxesReal - ten.taxesReal, ten.creditLostReal]));
   const w = await firstScreen(migrate(earlyRetiree()));
-  assert.ok(/would not leave you more at the end \(\$351,378 after tax\)\./.test(w.first), w.first.slice(0, 400));
+  assert.ok(/would not leave you more Not converting leaves \$351,378 at the end, after tax\./.test(w.first), w.first.slice(0, 400));   // j3-22 (uv/v2): the answer is the heading
+
   assert.ok(/Even at the lowest rate you would end with less\. Before 65, what you convert counts as income, and that costs more of the help with health insurance than it saves in tax \(at the 10% rate, about \$101,116 of help lost for \$31,097 less tax\)/.test(w.first), w.first.slice(0, 700));
   assert.ok(!/about what it would be later/.test(w.first), "the false reason is gone where the help is the loss");
   // the old reason stays for a household that loses no help
@@ -698,4 +703,51 @@ test("P2: the stop ages offered are the ones still ahead, and the words about 63
   const young = await renderPage(VIEW, earlyRetiree(), T);
   assert.deepEqual(options(young).slice(1), UNTIL_AGES.map((a) => `until age ${a}`));
   assert.match(young.text(), /stop early to keep the years from 63 clear of Medicare's extra charge for higher incomes/);
+});
+
+// ---- j3-21, j3-22, j3-26 (uv/v2): the moves said whole, the answer as heading, the notes with their button ------------------------
+const usd = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
+test("movesSaid: one year", async () => {
+  const { movesSaid } = await import("./view.js");
+  assert.equal(movesSaid([{ year: 2026, real: 183555 }], usd), "about $183,600 to a Roth in 2026");
+  assert.equal(movesSaid([], usd), "");
+});
+test("movesSaid: a steady run is a year's amount and its span", async () => {
+  const { movesSaid } = await import("./view.js");
+  assert.equal(movesSaid([18400, 18500, 18600, 18700].map((real, i) => ({ year: 2033 + i, real })), usd), "about $18,600 a year to a Roth from 2033 to 2036");
+});
+test("movesSaid: any other run is the total, the span and the least and most a year (the family's 2055 to 2062)", async () => {
+  const { movesSaid } = await import("./view.js");
+  const m = [72451, 35500, 36000, 37000, 38000, 39000, 40000, 40200].map((real, i) => ({ year: 2055 + i, real }));
+  const total = m.reduce((t, x) => t + x.real, 0);
+  assert.equal(movesSaid(m, usd), `about ${usd(Math.round(total / 100) * 100)} to a Roth from 2055 to 2062, about $35,500 to $72,500 a year`);
+  // rising each year is said the same way: never two years alone
+  assert.equal(movesSaid([{ year: 2030, real: 18700 }, { year: 2031, real: 28200 }], usd), "about $46,900 to a Roth from 2030 to 2031, about $18,700 to $28,200 a year");
+});
+test("movesSaid: more than one run is the total from the first year to the last", async () => {
+  const { movesSaid } = await import("./view.js");
+  const m = [{ year: 2028, real: 4300 }, ...[2033, 2034, 2035].map((year) => ({ year, real: 18500 }))];
+  assert.equal(movesSaid(m, usd), "about $59,800 to a Roth from 2028 to 2035");
+});
+test("headlineOf: one sentence per answer", async () => {
+  const { headlineOf } = await import("./view.js");
+  assert.equal(headlineOf({ verdict: "helps", gain: 18261 }, usd), "Moving money to a Roth could leave you about $18,300 better off");
+  assert.equal(headlineOf({ verdict: "helps", small: true, gain: 6153 }, usd), "Moving money to a Roth makes little difference for you");
+  assert.equal(headlineOf({ verdict: "no-help" }, usd), "Moving money to a Roth would not leave you more");
+  assert.equal(headlineOf({ verdict: "fails", failYear: 2051 }, usd), "The money runs out in 2051 either way");
+  assert.equal(headlineOf({ verdict: "no-pretax" }, usd), "Nothing to move to a Roth");
+  assert.equal(headlineOf({ verdict: "no-years", reason: "started" }, usd), "You can still move money to a Roth");
+  assert.equal(headlineOf({ verdict: "no-years", reason: "owner-younger" }, usd), "You can still move money to a Roth");
+  assert.equal(headlineOf({ verdict: "no-years", reason: "until" }, usd), "No years left to move money to a Roth");
+  assert.equal(headlineOf({ verdict: "no-years", reason: "window" }, usd), "No years left to move money to a Roth");
+});
+test("noteLink: the three notes lose the bracketed page name and gain a button to it", async () => {
+  const { noteLink } = await import("./view.js");
+  assert.deepEqual(noteLink("You have not entered any retirement saving (What you save for retirement), so the plan adds nothing to savings before you retire."),
+    { text: "You have not entered any retirement saving, so the plan adds nothing to savings before you retire.", href: "#/retirement/contributions", label: "Add what you save ›" });
+  assert.equal(noteLink("You said about $400 a month is left over. That stays in checking and savings and is not added to your retirement savings here; only what you put into retirement accounts (What you save for retirement) is.").text,
+    "You said about $400 a month is left over. That stays in checking and savings and is not added to your retirement savings here; only what you put into retirement accounts is.");
+  assert.deepEqual(noteLink("No Social Security estimate yet (Social Security page): the plan assumes none."),
+    { text: "No Social Security estimate yet: the plan assumes none.", href: "#/retirement/social-security", label: "Add Social Security ›" });
+  assert.deepEqual(noteLink("Anything else."), { text: "Anything else.", href: null, label: null });
 });

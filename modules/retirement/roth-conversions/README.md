@@ -426,3 +426,35 @@ projection note that says something is missing or not counted ("No Social Securi
 "no" or "none") stays a notice in sight (docs/OPTIONAL.md R9 #5). The card's sentence "A Roth conversion moves money ..." is
 drawn only where the answer has not said what a Roth is. No figure moved: compute.js and ceiling.js are untouched.
 Tests: `tests/uh-h1-roth-first-view.test.mjs`; S11 in `module.test.mjs` now names four parts.
+
+## The answer as the heading, the moves said whole (usability review 2026-12-07: j3-21, j3-22, p8-roth-headline, j3-26, kit j59 and j94)
+- **The heading is the answer**, one sentence per verdict (`headlineOf()` in view.js, a test each): helps "Moving money to a
+  Roth could leave you about $18,300 better off" (best against none from compute.js, to the nearest $100; the best row keeps
+  "$18,261 more" to the dollar: the same figure at two roundings); helps but under 2% of what none leaves "Moving money to a
+  Roth makes little difference for you"; no-help "Moving money to a Roth would not leave you more"; fails "The money runs out
+  in 2051 either way"; no-pretax "Nothing to move to a Roth"; no-years when one can still convert (reason started or
+  owner-younger) "You can still move money to a Roth", other no-years "No years left to move money to a Roth". The page that
+  waits for its answers keeps "Roth conversions".
+- **Under it**: helps "Move about $183,600 to a Roth in 2026." then the logged sentence (uh-h1) "You pay tax on each move now,
+  at no more than 22% (a little more in some years), and never again."; small "About $6,200 more at the end, after tax, from
+  moving about $349,300 to a Roth from 2055 to 2062, about $35,500 to $72,500 a year." then "Each move is taxed now, at no more
+  than 12%, and never again." (the "a little more" reason stays as the gainsLine in "What this assumes"; 38 words). Each is two
+  paragraphs, each under 160 characters. The other verdicts keep their sentences, without saying the heading twice.
+- **`movesSaid(moves, money)`** (exported, pure; every amount to the nearest $100): one year "about $183,600 to a Roth in
+  2026"; one steady run (most within 25% of least) "about $18,500 a year to a Roth from 2033 to 2040"; any other single
+  run "about $349,300 to a Roth from 2055 to 2062, about $35,500 to $72,500 a year" (its real least and most); more than one
+  run "about $113,800 to a Roth from 2028 to 2040" (the total). It never names two years alone ("about $72,500 in 2055, then
+  about $40,200 in 2062" hid six years and $276,800). The green line after "Move money up to ..." uses it too.
+- **One figure for one thing**: each row says "Moves about $X in all." to the nearest $100, the same total as the answer.
+- **Medicare**: "Medicare also charges extra on its monthly premiums, from 65, when your income two years earlier passes about
+  $X (in today's dollars)." now opens "How this is worked out"; before the rows stays what converting costs, naming Medicare
+  now that the sentence before it moved: "Converting at the 22% rate in 2026 would raise your Medicare premiums. The figures
+  below count that charge. "Stop sooner" in Conversion settings avoids it."
+- **Notes from Will the money last?** (`noteLink()`, `NOTE_LINKS`): the three that named a page in brackets are said without it
+  and end with an outlined button, as on Withdrawal order: "You have not entered any retirement saving, so the plan adds nothing
+  to savings before you retire." and the left-over note with "Add what you save ›" (#/retirement/contributions); "No Social
+  Security estimate yet: the plan assumes none." with "Add Social Security ›" (#/retirement/social-security). They stay notices
+  in sight (R9 #5).
+- **More on this**, last, once the page can answer: "What is my tax in later years?" (Tax, year by year) and "When must I start
+  taking money out?" (Required withdrawals). The plan's first-view words stay at 229 of 230.
+- Tests: module.test.mjs (movesSaid, headlineOf, noteLink) and tests/uv-v2-roth-answer.test.mjs (every household in qa/).

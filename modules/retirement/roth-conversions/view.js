@@ -10,15 +10,68 @@ import { NameIn, nameIn, nameOf, verbFor, needItem } from "../../../core/words.j
 // every fold is drawn by the one helper (docs/OPTIONAL.md), titles unchanged: "How this is worked out" (kind how) opens with
 // Settings' "Show how answers are worked out" and a person's own tap on it is kept on this phone; the costlier rates and the
 // settings are items, never opened by a switch
-import { part, choice } from "../../../core/ui/more.js";
+import { part, choice, links } from "../../../core/ui/more.js";
 // "Stop sooner" (gap design #26): chips inside Conversion settings, shown only for a line that changes a year of this plan; the
 // sentences are ceiling.js's own (each has a test)
 import { CHIP, whyWords, diffWords, costWords, savedWords, heroWords, statusWords, idleWords } from "./ceiling.js";
 
 let pending = null;
+
+const r100of = (money, n) => money(Math.round(n / 100) * 100);
+/**
+ * movesSaid(moves, money) -> the moves to a Roth in a few words, every amount to the nearest $100 (j3-21: "about $72,500 in
+ * 2055, then about $40,200 in 2062" dropped the six years between and their $276,800). The clause carries "to a Roth" once.
+ *   one year                       "about $183,600 to a Roth in 2026"
+ *   one run, steady (within 25%)   "about $18,500 a year to a Roth from 2033 to 2040"
+ *   one run, any other             "about $349,300 to a Roth from 2055 to 2062, about $35,500 to $72,500 a year"
+ *   more than one run              "about $113,800 to a Roth from 2028 to 2040" (the total, the first and the last year)
+ * It never names two years alone. moves: [{ year, real }] in year order (compute.js's option.moves); money: the page's formatter.
+ */
+export function movesSaid(moves = [], money) {
+  const list = moves ?? [];
+  if (!list.length) return "";
+  const r100 = (n) => r100of(money, n);
+  if (list.length === 1) return `about ${r100(list[0].real)} to a Roth in ${list[0].year}`;
+  const oneRun = list.every((m, i) => i === 0 || m.year === list[i - 1].year + 1);
+  const xs = list.map((m) => m.real), lo = Math.min(...xs), hi = Math.max(...xs), total = xs.reduce((a, b) => a + b, 0);
+  const y0 = list[0].year, yN = list.at(-1).year;
+  if (oneRun && hi <= lo * 1.25) return `about ${r100(total / xs.length)} a year to a Roth from ${y0} to ${yN}`;
+  return `about ${r100(total)} to a Roth from ${y0} to ${yN}${oneRun ? `, about ${r100(lo)} to ${r100(hi)} a year` : ""}`;
+}
+
+/**
+ * headlineOf({ verdict, small, gain, failYear, reason }, money) -> the answer as the page's heading, one sentence a person can
+ * repeat (j3-22: the heading was the page's own name). gain is best against none from compute(), to the nearest $100.
+ */
+export function headlineOf({ verdict, small = false, gain = 0, failYear = null, reason = null } = {}, money) {
+  if (verdict === "no-pretax") return "Nothing to move to a Roth";
+  if (verdict === "no-years") return reason === "started" || reason === "owner-younger" ? "You can still move money to a Roth" : "No years left to move money to a Roth";
+  if (failYear) return `The money runs out in ${failYear} either way`;
+  if (verdict === "helps") return small ? "Moving money to a Roth makes little difference for you" : `Moving money to a Roth could leave you about ${r100of(money, gain)} better off`;
+  return "Moving money to a Roth would not leave you more";
+}
+
+/** The three notes of Will the money last? that name a page in brackets, said without it and with a button to that page
+ * (j3-26). The same words and links as Withdrawal order. */
+export const NOTE_LINKS = [
+  { from: " (What you save for retirement)", href: "#/retirement/contributions", label: "Add what you save ›" },
+  { from: " (Social Security page)", href: "#/retirement/social-security", label: "Add Social Security ›" },
+];
+export function noteLink(n) {
+  const hit = NOTE_LINKS.find((x) => String(n).includes(x.from));
+  return hit ? { text: String(n).replace(hit.from, ""), href: hit.href, label: hit.label } : { text: String(n), href: null, label: null };
+}
 let openAfter = null;   // the part a save was made in ("settings"): drawn open on the redraw that follows, then forgotten (R17)
 
 export function render(root, ctx) {
+  // "More on this", last (kit j94, S17): the questions this page leads to, each with its page's name; not while the page waits
+  if (drawPage(root, ctx)) root.append(links(ctx, [
+    { href: "#/taxes/projection", ask: "What is my tax in later years?", says: "Tax, year by year" },
+    { href: "#/retirement/rmd", ask: "When must I start taking money out?", says: "Required withdrawals" },
+  ]));
+}
+
+function drawPage(root, ctx) {
   const { ui, fmt, store, plan } = ctx;
   const justSaved = openAfter === "settings";   // read once, on the draw after the save
   openAfter = null;
@@ -27,7 +80,7 @@ export function render(root, ctx) {
   const money = (n) => fmt.money(n, cur);
   if (!d.ready) {
     root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Roth conversions"), ...needsFirst(ui, d.missing, "Moving money from a 401(k) or IRA into a Roth in a year when its tax is low.", () => [ui.h("p", { class: "lede" }, "Moving money from a 401(k) or IRA into a Roth in a year when its tax is low. It needs the same answers as the Will the money last? page:"), ui.h("ul", {}, d.missing.map((m) => ui.h("li", {}, needItem(m)))), ui.row(ui.h("a", { class: "btn", href: "#/retirement/projection" }, "Open Will the money last?"))])));
-    return;
+    return false;
   }
   const best = d.options.find((o) => o.best), none = d.none;
   const pct = (r) => `${Math.round(r * 100)}%`;
@@ -35,25 +88,9 @@ export function render(root, ctx) {
   const wayName = (o) => (o.fillRate ? `At the ${pct(o.fillRate)} rate` : "No conversions");
   const rateWords = (r) => (r === 0.1 ? "the lowest rate, 10%" : `no more than ${pct(r)}`);
   const years = (ys) => (ys.length > 1 ? `${ys[0]} to ${ys.at(-1)}` : String(ys[0]));
-  const r100 = (n) => money(Math.round(n / 100) * 100);
-  // the amounts to tell the 401(k) or IRA firm, year by year in a few words: "about $4,300 in 2028, then about $18,500 a year from
-  // 2033 to 2040" (runs of years; a run that grows says where it starts and ends; more than two runs: the total and the span)
-  // the moves in words, the amount first so the sentence reads "move about $18,700 to a Roth in 2030, rising each year to about
-  // $28,200 in 2039" (wording follow-up w001); the clause carries "to a Roth" itself, once
-  const movesWords = (moves = []) => {
-    const runs = [];
-    for (const m of moves) { const last = runs.at(-1); if (last && m.year === last.at(-1).year + 1) last.push(m); else runs.push([m]); }
-    const runWords = (run, first) => {
-      const to = first ? " to a Roth" : "";
-      if (run.length === 1) return `about ${r100(run[0].real)}${to} in ${run[0].year}`;
-      const xs = run.map((m) => m.real), lo = Math.min(...xs), hi = Math.max(...xs);
-      if (hi <= lo * 1.25) return `about ${r100(xs.reduce((a, b) => a + b, 0) / xs.length)} a year${to} from ${run[0].year} to ${run.at(-1).year}`;
-      const up = xs.every((x, i) => i === 0 || x >= xs[i - 1] - 0.5), down = xs.every((x, i) => i === 0 || x <= xs[i - 1] + 0.5);
-      return `about ${r100(run[0].real)}${to} in ${run[0].year}, ${up ? "rising each year to" : down ? "falling each year to" : "then"} about ${r100(run.at(-1).real)} in ${run.at(-1).year}`;
-    };
-    if (!runs.length) return "";
-    return runs.length <= 2 ? runs.map((r, i) => runWords(r, i === 0)).join(", then ") : `about ${r100(moves.reduce((t, m) => t + m.real, 0))} in all to a Roth, from ${moves[0].year} to ${moves.at(-1).year}`;
-  };
+  const r100 = (n) => r100of(money, n);
+  // the moves in words, whole: the span and the total, never two years alone (j3-21; movesSaid above)
+  const movesWords = (moves = []) => movesSaid(moves, money);
   // the plan works tax out at a flat rate until conversions are on, and turning them on switches it to the real rates: said before
   // and after the tap, so the change in Will the money last? is not taken for the conversions' doing (UX review 3)
   const flatNow = (plan.retirement?.taxMode ?? "flat") !== "brackets";
@@ -97,6 +134,8 @@ export function render(root, ctx) {
   const gainsUp = !!best && best.fillRate !== null && d.shown === best.fillRate && (d.table ?? []).some((r) => r.gainsMoved >= 1);
   // on the first view the extra is a few words; the whole reason is a line of "What this assumes" (review p8-roth-first-view-dense)
   // what a Roth is, said where it is first met: taxed once, now, and never again
+  // the short one, for the small case: the reason for "a little more" is already the gainsLine in "What this assumes" (kit j59)
+  const onceShort = (r) => `at ${r === 0.1 ? "the lowest rate (10%)" : `no more than ${pct(r)}`}`;
   const onceWords = (r) => `at ${r === 0.1 ? "the lowest rate (10%)" : `no more than ${pct(r)}`}${gainsUp ? " (a little more in some years)" : ""}`;
   const gainsLine = gainsUp ? `Each move is taxed at ${rateWords(best.fillRate)}, or a little more in years it also raises the tax on your investment earnings.` : null;
   // the page's things taken as given, in one quiet part (review p8-roth-first-view-dense): filled in as the page is drawn
@@ -110,17 +149,19 @@ export function render(root, ctx) {
   const stopLine = heroWords(myStop);
 
   // ---- the answer ------------------------------------------------------------------------------------------------------------------
-  const hero = ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Roth conversions"));
+  // the answer is the heading (j3-22, S19): one sentence by verdict, then at most about 40 words under it
+  const head = headlineOf({ verdict: d.verdict, small, gain, failYear: canConvert && !none.success ? none.failYear : null, reason: nw?.reason ?? null }, money);
+  const hero = ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, head));
   const heroSaysRoth = canConvert && none.success && !!d.helps;   // the answer's own branches say what a Roth is
   const say = (text, cls) => hero.append(ui.h("p", cls ? { class: cls } : {}, ...[text].flat()));
   if (d.verdict === "no-pretax") {
-    say("There is nothing to convert: a conversion moves money from a 401(k) or traditional IRA into a Roth, and none is on file.", "lede");
+    say("A conversion moves money from a 401(k) or traditional IRA into a Roth, and none is on file.", "lede");
     say("If you have one, add it on Net worth.");
     hero.append(ui.row(ui.h("a", { class: "btn secondary", href: "#/balance/net-worth" }, "Add it on Net worth ›")));   // RB3: a button, not a word in the sentence
   } else if (d.verdict === "no-years") {
     if (nw.reason === "started") {
       // a do-or-don't in two short lines (UX review 12: "It can pay for your heirs" left her asking "so should I?")
-      say("You can still move money into a Roth account once this year's required amount is out. A Roth is one you pay the tax on now and never owe tax on again.", "lede");
+      say("Do it once this year's required amount is out. A Roth is one you pay the tax on now and never owe tax on again.", "lede");
       for (const y of youngerWords) say(y);
       say("It pays off only if your children would pay tax at a higher rate on what you leave them.");
     } else if (nw.reason === "owner-younger") {
@@ -137,20 +178,29 @@ export function render(root, ctx) {
       say(heirsShort);
     }
   } else if (!none.success) {
-    say(`The money runs out in ${none.failYear} with or without conversions${best.fillRate !== null && best.failYear !== none.failYear ? `; converting at the ${pct(best.fillRate)} rate moves that to ${best.failYear}` : ""}.`, "lede");
+    // the year is the headline (j3-22); the line under it says what converting does to it, when anything
+    const later = best.fillRate !== null && best.failYear !== none.failYear;
+    if (later) say(`Converting at the ${pct(best.fillRate)} rate moves that to ${best.failYear}.`, "lede");
     // one outlined button, not a link inside the sentence (batch 5b UX review: links in a sentence are hard to tap on a phone)
-    say("Conversions move tax around; they do not add money. To see what would fix the plan, open \"Will the money last?\".");
+    say("Conversions move tax around; they do not add money. To see what would fix the plan, open \"Will the money last?\".", later ? undefined : "lede");
     hero.append(ui.row(ui.h("a", { class: "btn secondary", href: "#/retirement/projection" }, "Will the money last?")));
   } else if (d.helps && small) {
-    say(`Converting makes little difference for you: about ${money(gain)} more at the end, after tax.`, "lede");
-    say(`It would move ${movesWords(best.moves)}, ${untaxed ? "with no tax to pay in those years or later" : `each taxed now, ${onceWords(best.fillRate)}, and never again`}.`);
+    // the headline says "little difference"; the figure and the moves in one short line under it (kit j59: at most 40 words)
+    // two short paragraphs, each under 160 characters on a phone
+    say(`About ${gain >= 100 ? r100(gain) : money(gain)} more at the end, after tax, from moving ${movesWords(best.moves)}.`, "lede");
+    say(untaxed ? "No tax is due on these moves, now or later." : `Each move is taxed now, ${onceShort(best.fillRate)}, and never again.`);
     if (stopLine) say(stopLine, "small");
     assumed.push(dollarsWords, waitWords, gainsLine);
   } else if (d.helps) {
     // the answer in one sentence a person can repeat: the amounts to move and what that leaves at the end (UX review 4: the
     // hero gave a rate, never a dollar figure; review p8-roth-first-view-dense: one sentence, then what a Roth is in a few words)
-    say(`Moving ${movesWords(best.moves)} would leave you about ${money(gain)} better off at the end, after tax.`, "lede");
-    say(untaxed ? "No tax is due on these moves, and a Roth is never taxed again." : `You pay tax on each move now, ${onceWords(best.fillRate)}, and never again.`);
+    // hero gave a rate, never a dollar figure; review p8-roth-first-view-dense: one sentence, then what a Roth is in a few words).
+    // j3-21: the gain is the headline; the moves, whole, open the line under it, then the logged sentence word for word
+    const mv = movesWords(best.moves);
+    const taxSaid = untaxed ? "No tax is due on these moves, and a Roth is never taxed again." : `You pay tax on each move now, ${onceWords(best.fillRate)}, and never again.`;
+    if (mv) say(`Move ${mv}.`, "lede");
+    say(taxSaid, mv ? undefined : "lede");
+
     if (stopLine) say(stopLine, "small");
     // the plan already converts this way: said, so the page with no button still says where the plan stands
     if (best.chosen) say("Your plan already does this.", "small");
@@ -161,7 +211,7 @@ export function render(root, ctx) {
     const near = d.options.find((o) => o.fillRate && o.success);   // the lowest rate: the one that should cost least
     const taxLess = near ? none.taxesReal - near.taxesReal : 0;
     const helpWords = !!near && near.creditLostReal >= 1000 && near.creditLostReal > Math.max(0, taxLess);   // exactly what the sentence says: more help lost than tax saved
-    say(`Moving money to a Roth would not leave you more at the end (${money(none.endAfterTaxReal)} after tax)${helpWords ? "." : ": the tax now is about what it would be later."}`, "lede");
+    say(`Not converting leaves ${money(none.endAfterTaxReal)} at the end, after tax${helpWords ? "." : ": the tax now is about what it would be later."}`, "lede");
     if (helpWords) say(`Even at the lowest rate you would end with less. Before 65, what you convert counts as income, and that costs more of the help with health insurance than it saves in tax (at the ${pct(near.fillRate)} rate, about ${money(near.creditLostReal)} of help lost for ${taxLess >= 1 ? `${money(taxLess)} less tax` : `${money(Math.max(0, -taxLess))} more tax`}).`);
     if (d.span) say("Worth another look if your income in retirement turns out lower than planned.", "muted small");
   }
@@ -182,12 +232,14 @@ export function render(root, ctx) {
   root.append(out);
   // the projection's own notes, plainly: its "on this page" is Will the money last? here (the page's own name, not "the Projection
   // page"), its "brackets" the federal rates (round 8 review UX 9; batch 5b UX 18: the spending note says where to change it)
-  const noteWords = (n) => n.replace("The plan assumes you will spend in retirement what you spend today; set your own figure on this page if it will differ.", "Retirement spending is set to what you spend today; change it under Retirement settings on Will the money last?")
+  const noteWords = (n) => noteLink(n).text.replace("The plan assumes you will spend in retirement what you spend today; set your own figure on this page if it will differ.", "Retirement spending is set to what you spend today; change it under Retirement settings on Will the money last?")
     .replace(/ on this page\b/, " on Will the money last?").replace(/the federal brackets/g, "the federal tax rates");
   // a note that says something is missing or not counted is a reason to doubt a figure: it stays in sight (docs/OPTIONAL.md R9 #5);
   // the others (spending as today, Social Security already paid) go with the page's other givens into "What this assumes"
   const doubt = (n) => /\b(not|no|none)\b/i.test(n);
-  if (canConvert) for (const n of d.notes) { if (doubt(n)) root.append(ui.notice("info", noteWords(n))); else assumed.push(noteWords(n)); }
+  // a note that names a page in brackets says it without them and ends with an outlined button to that page (j3-26)
+  const noteBox = (n) => { const l = noteLink(n); return ui.notice("info", l.href ? [ui.h("div", {}, noteWords(n)), ui.row(ui.h("a", { class: "btn secondary", href: l.href }, l.label))] : noteWords(n)); };
+  if (canConvert) for (const n of d.notes) { if (doubt(n)) root.append(noteBox(n)); else assumed.push(noteWords(n)); }
 
   // ---- the ways: one line each, its figure against not converting, one button ---------------------------------------------------
   // each way as a difference from not converting (UX review 11: totals here and on Will the money last? were different figures);
@@ -197,7 +249,7 @@ export function render(root, ctx) {
   const record = (o, button) => ui.h("li", {},
     // green only means good: the plan's setting well behind the best is amber (round 8 review UX 3)
     ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, wayName(o), o.best ? ui.h("span", { class: "pill accent" }, "best") : null, o.chosen ? ui.h("span", { class: o === behind ? "pill warn" : o.best ? "pill ok" : "pill" }, "yours") : null), ui.h("span", { class: "rec-value" }, diffOf(o))),
-    ui.h("div", { class: "rec-sub" }, `${o.fillRate ? (o.totalConvertedReal >= 1 ? `Moves about ${money(o.totalConvertedReal)} in all.` : "Moves nothing: your other income already uses up the room under that rate.") : "Leaves it where it is; you pay tax as you take it out."}${o.creditLostReal >= 1 ? ` ${money(o.creditLostReal)} less help with health insurance before 65 than with no conversions.` : ""}`),
+    ui.h("div", { class: "rec-sub" }, `${o.fillRate ? (o.totalConvertedReal >= 1 ? `Moves about ${r100(o.totalConvertedReal)} in all.` : "Moves nothing: your other income already uses up the room under that rate.") : "Leaves it where it is; you pay tax as you take it out."}${o.creditLostReal >= 1 ? ` ${money(o.creditLostReal)} less help with health insurance before 65 than with no conversions.` : ""}`),
     // the best one's button is the filled one above
     !button || !o.offer || (o.best && (bb || offerBest)) ? null : ui.h("div", { class: "rec-foot" }, ui.button(o.fillRate ? "Use this one" : "Turn conversions off", () => useWay(o), { class: "secondary" })));
   const keep = d.options.filter((o) => !worse(o)), rest = d.options.filter(worse);
@@ -215,8 +267,9 @@ export function render(root, ctx) {
     // named by its row ("Stop sooner") and by what it keeps you under (critic P3: "Conversion settings can stop under it." was an orphan)
     market && stops.some((x) => x.key === "marketplace" && !x.chosen) ? ui.h("p", { class: "small" }, "\"Stop sooner\" in Conversion settings keeps you under that line.") : null,
     // Medicare's extra charge, in one sentence with the figure (follow-up 2026-11-07): the official name is under "How this is worked out"
-    medicareYears.length ? ui.h("p", { class: "small" }, `Medicare also charges extra on its monthly premiums, from 65, when your income two years earlier passes about ${money(medicareLine)} (in today's dollars).`) : null,
-    medicareYears.length ? ui.h("p", { class: "small" }, `Converting at ${shownRate} in ${years(medicareYears)} would pass it. The figures below count that charge.${stops.some((x) => x.key === "medicare" && !x.chosen) ? " \"Stop sooner\" in Conversion settings avoids it." : ""}`) : null,
+    // what Medicare's charge is moved, word for word, to the start of "How this is worked out" (j94); what it costs stays here,
+    // naming Medicare itself now that the sentence before it has moved ("would pass it" had nothing to point to)
+    medicareYears.length ? ui.h("p", { class: "small" }, `Converting at ${shownRate} in ${years(medicareYears)} would raise your Medicare premiums. The figures below count that charge.${stops.some((x) => x.key === "medicare" && !x.chosen) ? " \"Stop sooner\" in Conversion settings avoids it." : ""}`) : null,
     ui.h("ul", { class: "records" }, keep.map((o) => record(o, true))),
     // its title is pinned by two tests and names the group it holds, so it is an item, not "N more ways"
     rest.length ? part(ctx, { id: "other", kind: "item", title: `Other choices: each ends with less than not converting (${rest.length})`,
@@ -235,6 +288,7 @@ export function render(root, ctx) {
     : nw?.reason === "owner-younger" ? [`This page works out conversions by ${nameOf(who)} age only, and ${nameIn(who)} ${verbFor(who, "is", "are")} ${nw.age}, past the age required withdrawals start.`] : [];
   const showTable = canConvert && d.table.length;
   root.append(part(ctx, { id: "how", kind: "how", card: true, body: [
+    medicareYears.length ? ui.h("p", { class: "small" }, `Medicare also charges extra on its monthly premiums, from 65, when your income two years earlier passes about ${money(medicareLine)} (in today's dollars).`) : null,
     ui.h("p", { class: "small" }, "A conversion moves money from a 401(k) or traditional IRA into a Roth. It is taxed as income that year, and never again."),
     ...why.map((t) => ui.h("p", { class: "small" }, t)),
     ...(d.verdict === "no-years" && nw.reason !== "until" ? heirs.map((t) => ui.h("p", { class: "small" }, t)) : []),
@@ -284,7 +338,7 @@ export function render(root, ctx) {
   ] : [];
   if (!canConvert && !(d.noWindow?.reason === "until")) {
     if (idleStop.length) root.append(part(ctx, { id: "settings", kind: "item", card: true, title: "Conversion settings", says: statusWords(d), body: ui.h("div", { class: "form" }, ...idleStop) }));
-    return;
+    return true;
   }
   // only stop ages still ahead of the first person (the engine converts by that age), and the saved one (critic P2: a couple of
   // 72 and 69 were offered 60 to 72); with none to offer the box is left out, as a list of one is no choice
@@ -319,7 +373,8 @@ export function render(root, ctx) {
       ui.h("div", { class: "rec-sub" }, costWords(x, { money }))))),
   ] : [];
   const noCliffLine = noCliff && !stops.includes(noCliff) ? ui.h("p", { class: "muted small" }, `The marketplace credit line: ${whyWords(noCliff, { money }).replace(/^No cliff/, "no cliff")}`) : null;
-  if (!untilField && !stopBlock.length && !idleStop.length && !noCliffLine) return;   // nothing left to set
+  if (!untilField && !stopBlock.length && !idleStop.length && !noCliffLine) return true;   // nothing left to set
   root.append(part(ctx, { id: "settings", kind: "item", card: true, title: "Conversion settings", says: statusWords(d), open: justSaved || undefined,
     body: ui.h("div", { class: "form" }, untilField, ...stopBlock, ...idleStop, noCliffLine) }));
+  return true;
 }
