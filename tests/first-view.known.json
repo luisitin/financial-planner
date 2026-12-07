@@ -31,7 +31,7 @@
   "household/people": {"empty":{"words":120,"boxes":7}},
   "insurance/health": {"plan":{"words":260,"boxes":8},"empty":{"words":260,"figs":5,"boxes":8}},
   "insurance/life-needs": {"plan":{"words":390,"figs":15}},
-  "insurance/term-vs-permanent": {"plan":{"words":210,"boxes":7},"empty":{"words":210,"figs":2,"boxes":7}},
+  "insurance/term-vs-permanent": {"plan":{"boxes":5},"empty":{"words":130}},
   "investments/backtest": {"plan":{"words":180,"figs":12},"empty":{"words":160,"figs":8}},
   "investments/crypto": {"plan":{"boxes":6},"empty":{"words":110,"boxes":6}},
   "investments/glide-path": {"empty":{"words":110,"figs":2}},
