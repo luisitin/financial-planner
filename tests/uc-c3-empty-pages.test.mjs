@@ -279,8 +279,11 @@ test("Pensions: nobody in the plan -> 'Pensions', one line, one filled 'Add the 
 });
 test("Pensions with people: one line, four boxes on the first view, five behind a fold named for them; a person past 65 starts at their age", async () => {
   const r = await drawn("retirement/pensions", migrate(retiredCouplePlan(T)));
-  // (c3 fix P9: one line in the hero, the fold named for what it holds)
-  assert.match(r.text, /Pensions Type the monthly amount from the pension's yearly statement; the plan counts it from the age it starts\. /);
+  // (c3 fix P9: one line in the hero, the fold named for what it holds; batch uv, p8-pensions-income-note: this household has one
+  // pension on Income to fill in here, so the one line says that; the general line stays for a household with none)
+  assert.match(r.text, /\} Pensions Sam's pension \(\$1,500 a month\) is already counted from Income\. To see its choices, tap Fill in Sam's pension\. Fill in Sam's pension Add a pension /);
+  const none = migrate(retiredCouplePlan(T)); none.income = (none.income ?? []).filter((x) => x.type !== "pension");
+  assert.match((await drawn("retirement/pensions", none)).text, /Pensions Type the monthly amount from the pension's yearly statement; the plan counts it from the age it starts\. /);
   const more = r.root.all().find((e) => e.tagName === "DETAILS" && e.classList.contains("form-more"));
   assert.ok(more && !more.hasAttribute("open"));
   assert.match(textOf(more), /Lump sum, survivor and raises \(optional\)/);
