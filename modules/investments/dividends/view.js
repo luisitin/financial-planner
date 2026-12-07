@@ -5,7 +5,8 @@
 import { firstStep } from "../holdings/first.js";
 import { compute, taxBoxes, taxNote, BOXES_HREF } from "./compute.js";
 import { withA } from "../../../core/words.js";
-import { parts } from "../../../core/ui/more.js";
+import { parts, links } from "../../../core/ui/more.js";
+import { compute as holdingsOf } from "../holdings/compute.js";
 
 /** The row's title (pinned in qa/first-view-lib.mjs PINNED_TITLES, with its reason). */
 export const MONTHS_TITLE = "Month by month";
@@ -139,6 +140,27 @@ export function noneFor(d) {
   return `${n} of your holdings ${n === 1 ? "has" : "have"} no yield on file, and the others pay nothing. Type ${n === 1 ? "its" : "their"} yield on Holdings (the fund's own page shows it), and this page works out what they pay.`;
 }
 
+/** compute's note on unknown yields, matched by its opening so compute.js stays as it is (p6-dividends-unknown-yield). */
+export const UNKNOWN_NOTE = /^\d+ holdings? (has|have) no yield on file/;
+const andList = (xs) => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+/** unknownWords(symbols) -> the notice naming the holdings with no yield on file: they are left out of the total. */
+export function unknownWords(symbols) {
+  const s = (symbols ?? []).map((x) => String(x || "").trim() || "a holding");
+  if (!s.length) return null;
+  return s.length === 1 ? `${s[0]} has no yield on file, so it is not counted.` : `${andList(s)} have no yield on file, so they are not counted.`;
+}
+/** unknownLink(plan, d, today) -> { href, text }: the way to the first unknown holding's form on Holdings (its yield box is
+ * under the form's More details), found by symbol and account; Holdings itself when it cannot be found. */
+export function unknownLink(plan, d, today) {
+  const x = d.items.find((i) => !i.known);
+  if (!x) return null;
+  let id = null;
+  try { id = holdingsOf(plan, { today }).items.find((h) => h.symbol === x.symbol && h.accountName === x.account)?.id ?? null; } catch { id = null; }
+  return { href: id ? `#/investments/holdings?edit=${encodeURIComponent(id)}` : "#/investments/holdings", text: `Type ${String(x.symbol || "its").trim() || "its"}'s yield on Holdings ›` };
+}
+/** The answer's headline: "At least" while a yield is unknown (an unknown yield is never below zero, so the total can only be low). */
+export const headlineFor = (d, money) => `${d.unknownCount > 0 ? "At least" : "About"} ${money(d.total)} a year in dividends and interest`;
+
 export function render(root, ctx) {
   const { ui, fmt, plan } = ctx;
   const cur = plan.meta.currency;
@@ -167,19 +189,28 @@ export function render(root, ctx) {
     holdingsCard(ui, d, money, fmt, root);
     return;
   }
+  // with a yield unknown the total and the yield are both low: "At least", and no yield in the lede (p6-dividends-unknown-yield);
+  // the money in retirement accounts is said once, by its tile
+  const covers = d.coversShare !== null ? ` That covers ${fmt.pct(d.coversShare, 0)} of your monthly spending.` : "";
   root.append(ui.h("section", { class: "card accent hero" },
-    ui.h("h1", {}, `About ${money(d.total)} a year in dividends and interest`),
-    ui.h("p", { class: "lede" }, `${money(d.monthly)} a month, ${withA(fmt.pct(d.yieldOverall, 2))} yield on ${money(d.portfolio)}.${d.coversShare !== null ? ` That covers ${fmt.pct(d.coversShare, 0)} of your monthly spending.` : ""}${d.sheltered > 0 ? ` ${money(d.sheltered)} of it grows untaxed inside retirement accounts.` : ""}`),
+    ui.h("h1", {}, headlineFor(d, money)),
+    ui.h("p", { class: "lede" }, d.unknownCount > 0 ? `${money(d.monthly)} a month.${covers}` : `${money(d.monthly)} a month, ${withA(fmt.pct(d.yieldOverall, 2))} yield on ${money(d.portfolio)}.${covers}`),
     ui.h("p", { class: "muted small" }, "Yields are typical figures for each fund's class unless you typed the fund's own; distributions vary quarter to quarter. Income you reinvest still counts as income, and is still taxed in a taxable account."),
   ));
   // the long tax note becomes its own card below, with the two amounts and the way to the boxes
   const note = d.taxable >= 0.5 ? taxNote(d.taxable, d.qualifiedGuess, plan.meta?.currency ?? "USD") : null;
-  for (const n of d.notes) if (n !== note) root.append(ui.notice("info", n));
+  for (const n of d.notes) {
+    if (n === note) continue;
+    if (UNKNOWN_NOTE.test(n)) {
+      // the holdings named, and one 44 px way to the first one's yield box
+      const go = unknownLink(plan, d, fmt.today());
+      root.append(ui.notice("info", [ui.h("span", {}, `${unknownWords(d.items.filter((x) => !x.known).map((x) => x.symbol))} `), go ? ui.row(ui.h("a", { class: "btn secondary", href: go.href, dataset: { unknownYield: "" } }, go.text)) : null]));
+    } else root.append(ui.notice("info", n));
+  }
+  // the year and the month are the headline and the lede: the tiles say only where it lands (rule: a tile never repeats the headline)
   root.append(ui.card(null, ui.row(
-    ui.stat("A year", money(d.total), `${fmt.pct(d.yieldOverall, 2)} yield`),
-    ui.stat("A month", money(d.monthly), d.coversShare !== null ? `${fmt.pct(d.coversShare, 0)} of spending` : ""),
     ui.stat("In taxable accounts", money(d.taxable), "taxed each year"),
-    ui.stat("Sheltered", money(d.sheltered), "401(k), IRA, Roth, HSA"),
+    ui.stat("In retirement accounts", money(d.sheltered), "401(k), IRA, Roth, HSA: not taxed each year"),
   )));
   const months = parts(ctx, monthsPart(ctx, d, money));
   if (months) root.append(months);
@@ -193,7 +224,15 @@ export function render(root, ctx) {
   if (d.byAccount.length > 1) root.append(ui.card("By account",
     ui.h("ul", { class: "records" }, d.byAccount.map((a) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, a.name), ui.h("span", { class: "rec-value" }, `${money(a.income)} a year`))))),
   ));
+  // nothing lands in a taxable account: nothing to add to the tax, so no row to the Federal estimate
+  root.append(links(ctx, boxes ? LINKS : LINKS.filter((l) => l.href !== "#/taxes/federal")));
 }
+
+/** "More on this" (S17), last on the answer (the Federal estimate's row only when something is taxed each year). */
+export const LINKS = Object.freeze([
+  { href: "#/taxes/federal", ask: "What do they add to my tax?", says: "Federal estimate" },
+  { href: "#/investments/holdings", ask: "What do I hold?", says: "Holdings" },
+]);
 
 function holdingsCard(ui, d, money, fmt, root) {
   root.append(ui.card("By holding",

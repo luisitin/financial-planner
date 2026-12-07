@@ -50,7 +50,7 @@ Income = value x yield. Yields are typical figures by class for the funds in the
   two things. No current figure (a rate, a limit, a price) enters these formulas.
 
 ## The page
-- First view: the hero, the notes, the four tiles; then one quiet row "Month by month" (kind `more`, a reading part:
+- First view: the hero, the notes, the two tiles (since 2026-12-07; see "A yield not on file" below); then one quiet row "Month by month" (kind `more`, a reading part:
   kept open or shut on this phone, opened by "Show how answers are worked out"); then By holding and By account.
 - Holdings worth $0 (no price and no what-you-paid on any of them): no zeros; the hero says the one next step,
   `priceFirst` ("Add the price of VTI (or what you paid for it) on Holdings, and this page works out what it pays each
@@ -139,3 +139,23 @@ this case), "qualified", "other", and null (all in retirement accounts, or no di
 With holdings worth something that pay nothing on file (total under 50 cents) the hero says "No dividends or interest on
 file" (`noneFor` in view.js: none on file, some on file, or all paying nothing) instead of "About $0 a year" and four
 tiles of $0. Tests: `tests/uo-o5-plain-tax-words.test.mjs`.
+
+## A yield not on file (usability batch uy, track y5, 2026-12-07; p6-dividends-unknown-yield)
+A holding with no yield on file (compute's `known: false`) is counted as paying nothing, so `total` can only be low, and
+`yieldOverall` (total / every holding's value) is low too. While `unknownCount > 0`:
+- the headline reads "At least $14,267 a year in dividends and interest" (`headlineFor` in view.js; "About" when every
+  yield is known, as before), and the lede drops the yield: "$1,189 a month. That covers 17% of your monthly spending.";
+- compute's note ("2 holdings have no yield on file; type one ...", matched by its opening, `UNKNOWN_NOTE`; compute.js is
+  unchanged) is said instead as "VFFVX and ACME have no yield on file, so they are not counted." (`unknownWords`) with an
+  outlined 44 px "Type VFFVX's yield on Holdings ›" to that holding's form (`#/investments/holdings?edit=<id>`, the id
+  found among Holdings' compute items by symbol and account; the yield box is under the form's More details).
+- Known limit, said on purpose: the two amounts on "On your tax return" still count only the known yields (they are
+  compute's `taxBoxes`, unchanged), so with a yield unknown in a taxable account they can be low too.
+
+The tiles say only where the money lands: "In taxable accounts" (taxed each year) and "In retirement accounts" ("401(k),
+IRA, Roth, HSA: not taxed each year"; it was "Sheltered"). "A year" and "A month" went: they repeated the headline and
+the lede (design log 2026-11-26 Holdings: a tile never repeats the headline); so did the lede's "of it grows untaxed
+inside retirement accounts", which the second tile says.
+
+"More on this" ends the answer (`LINKS`, core/ui/more.js `links`): "What do they add to my tax?" (Federal estimate, only
+when something lands in a taxable account) and "What do I hold?" (Holdings). Tests: `tests/uy-y5-invest-starts.test.mjs`.

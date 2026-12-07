@@ -328,3 +328,35 @@ test("round 8 review UX 4: next year's set-aside counts every vest dated in that
   assert.equal(w27.value, all27); assert.equal(w27.vests, 4);
   assert.equal(d.wholeYears.find((y) => y.year === 2026).gap, d.wholeYear.gap);
 });
+
+// ---- the page's two parts (uy-y5: drawn by core/ui/more.js since "More on this" became its rows)
+const { FakeElement } = await import("../../../qa/fixtures/fake-dom.mjs");
+const kit = await import("../../../core/ui/dom.js");
+const fmtKit = await import("../../../core/format.js");
+const { render: drawPage } = await import("./view.js");
+function page(plan0) {
+  const s = { plan: structuredClone(plan0), saved: [] };
+  s.draw = () => { s.root = new FakeElement("main"); drawPage(s.root, { ui: kit, fmt: { ...fmtKit, today: () => TODAY }, plan: s.plan, module: { group: "investments", id: "employer-stock" }, route: { group: "investments", id: "employer-stock", rest: [], query: {} },
+    store: { get: () => s.plan, update: (fn) => { const d = structuredClone(s.plan); fn(d); s.saved.push(d); s.plan = d; s.draw(); } }, redraw: () => s.draw() }); return s; };
+  return s.draw();
+}
+const every = (el) => [el, ...el.all()];
+const partsNow = (root) => every(root).filter((e) => e.tagName === "DETAILS").map((e) => [e.dataset.part, e.hasAttribute("open")]);
+const formOf = (root, box) => every(root).find((e) => e.tagName === "FORM" && e.querySelector(`[name="${box}"]`));
+
+test("S11 (R17): a save inside The company or the grants keeps that part open and opens or shuts no other; every <details> is a part", () => {
+  const s = page(acme());
+  assert.deepEqual(partsNow(s.root), [["company", false], ["grants", false]]);
+  formOf(s.root, "symbol").dispatch("submit");
+  assert.equal(s.saved.length, 1);
+  assert.deepEqual(partsNow(s.root), [["company", true], ["grants", false]], "the company just saved stays open");
+  assert.ok(every(s.root).some((e) => /\bnotice\b/.test(e.className || "") && e.textContent === "Saved."));
+  s.draw();
+  assert.deepEqual(partsNow(s.root), [["company", false], ["grants", false]], "the next visit shuts it again");
+  const g = formOf(s.root, "shares");
+  g.querySelector('[name="shares"]').value = "100"; g.querySelector('[name="vestStart"]').value = "2026-01-01";
+  g.dispatch("submit");
+  assert.equal(s.saved.length, 2);
+  assert.equal(s.plan.equity.grants.length, 3);
+  assert.deepEqual(partsNow(s.root), [["company", false], ["grants", true]], "the grants just saved stay open");
+});

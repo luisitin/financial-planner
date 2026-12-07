@@ -134,7 +134,7 @@ test("Dividends: the card names the Federal estimate's boxes as they read there,
   assert.ok(a[0].getAttribute("class").includes("secondary"));
   // the long note is not said twice; the other notes stay
   assert.ok(!r.root.querySelectorAll(".notice").some((n) => /Federal estimate/.test(textOf(n))));
-  assert.ok(r.root.querySelectorAll(".notice").some((n) => /2 holdings have no yield on file/.test(textOf(n))));
+  assert.ok(r.root.querySelectorAll(".notice").some((n) => /VFFVX and ACME have no yield on file, so they are not counted/.test(textOf(n))));   // uy-y5 p6-dividends-unknown-yield: the notice names them now
   // "qualified" only inside the box's own name
   assert.doesNotMatch(textOf(card).replace(/“Qualified dividends”/, ""), /qualified/i);
   assert.equal(r.saved.length, 0);
@@ -146,7 +146,7 @@ test("Dividends, the other states: one account, all in retirement accounts, all 
   assert.ok(!/By account/.test(brk.text()) && /On your tax return/.test(brk.text()));
   // all in retirement accounts: nothing to type, no card
   const ret = await draw(DIV, only(["h4", "h5", "h6", "h7"]));
-  assert.match(ret.text(), /^About \$\d/);
+  assert.match(ret.text(), /^At least \$\d/);   // uy-y5 p6-dividends-unknown-yield: VFFVX's yield is unknown here, so "At least"
   assert.doesNotMatch(ret.text(), /On your tax return|Federal estimate/);
   // only a stock fund in the brokerage: one box, "it"
   const q = boxesFor(taxBoxes(dividends(only(["h1"]), { today: T })), dividends(only(["h1"]), { today: T }).taxable, money);

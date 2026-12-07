@@ -2,7 +2,7 @@
 // sentence), each holding's fee a year, then two shut parts: "Set my own numbers" (the advisor's fee, each plan at
 // work's own fee and this year's trading fees; gap #34, docs/OPTIONAL.md) and "How this is worked out" (the end balances).
 import { compute, planFeeAccounts, headlineOf, ledeOf, sentenceOf, notOnFile, savedWords, rateText } from "./compute.js";
-import { parts } from "../../../core/ui/more.js";
+import { parts, links } from "../../../core/ui/more.js";
 import { firstStep } from "../holdings/first.js";
 
 let pending = null;   // the green line for the next draw: { part (the part just saved stays open, R17), say(d) }
@@ -17,7 +17,7 @@ export function render(root, ctx) {
   const green = said ? said.say(d) : null;
   const own = ownPart(ctx, d, money, said?.part === "own");
   if (!d.ready) {
-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "What your investments cost"), ui.h("p", { class: "lede" }, "The yearly fee inside each fund (the \"expense ratio\" on your statement) and an advisor's fee look tiny and cost a fortune: a 1% fee takes about a quarter of a lifetime's growth. This page adds yours up once the holdings are in."), ...firstStep(ui, plan)));   // (c3 fix P14: one first step chosen by what is missing)
+    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "What your investments cost"), ui.h("p", { class: "lede" }, "A 1% yearly fee takes about a quarter of a lifetime's growth; this page adds yours up once your funds are in."), ...firstStep(ui, plan)));   // (c3 fix P14: one first step chosen by what is missing)
     if (green) root.append(okLine(ui, green));
     root.append(parts(ctx, own));
     return;
@@ -39,7 +39,16 @@ export function render(root, ctx) {
       ui.h("div", { class: "rec-sub" }, `${x.name ? `${x.name} · ` : ""}${x.account} · ${money(x.value)}${x.er !== null ? ` at ${rateText(x.er)}` : " · yearly fee not on file"}`)))),
   ));
   root.append(parts(ctx, own, howPart(ctx, d, money)));
+  root.append(links(ctx, LINKS));
 }
+
+/** "More on this" (S17), last on the answer. A question that is the page's own name needs no second line. */
+export const LINKS = Object.freeze([
+  { href: "#/investments/holdings", ask: "Which funds do I hold?", says: "Holdings" },
+  { href: "#/retirement/projection", ask: "Will the money last?" },
+]);
+/** Where a fee is found, said first where it is typed ("Set my own numbers"; it was the empty page's lede). */
+export const WHERE_WORDS = "The yearly fee inside each fund (the \"expense ratio\" on your statement) and an advisor's fee look tiny and cost a fortune.";
 
 /**
  * "How this is worked out": the line with the yearly cost, its split and the end balances with and without fees (ledeOf,
@@ -112,6 +121,7 @@ function ownPart(ctx, d, money, justSaved) {
   return {
     id: "own", kind: "own", set, says: set ? "" : "none typed", open: justSaved, holds: fields.map((f) => f.key),
     body: [
+      ui.h("p", {}, WHERE_WORDS),
       ui.h("p", { class: "muted small" }, "Fees the fund table cannot see. Each one you type joins the yearly cost and the lifetime cost above. An advisor charging 1% takes 1% every year, in good years and bad; flat-fee advice is not a percentage and does not belong here."),
       counted.length ? ui.h("ul", { class: "records" }, counted.map(([title, sub]) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, title)), sub ? ui.h("div", { class: "rec-sub" }, sub) : null))) : null,
       waits ? ui.h("p", { class: "small" }, waits, " ", ui.h("a", { href: "#/investments/holdings" }, "Holdings ›")) : null,

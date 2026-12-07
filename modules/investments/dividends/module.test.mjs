@@ -232,7 +232,7 @@ test("the page: one quiet row, Month by month, shut, after the four tiles; its w
   assert.deepEqual(r.partsOf(), [{ id: "months", open: false, title: MONTHS_TITLE, status: "most in December" }]);
   const sections = r.root.children.filter((x) => x.tagName === "SECTION");
   const at = sections.findIndex((s) => s.dataset.parts !== undefined);
-  assert.ok(at > 0 && sections[at - 1].querySelectorAll(".stat").length === 4, "the parts card follows the tiles");
+  assert.ok(at > 0 && sections[at - 1].querySelectorAll(".stat").length === 2, "the parts card follows the tiles");   // uy-y5: "A year" and "A month" went (they repeated the headline and the lede)
   const { textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
   const body = textOf(r.root.querySelector(".fold-body"));
   // every month's amount is written in its cell, the year where it starts and where it turns (critic P2): no hover needed

@@ -123,3 +123,10 @@ The button is chosen by what is missing, as on Allocation (`modules/investments/
 investment account, "Add an investment account ›" straight to Net worth's add form; an account but no fund, "Type your
 first fund ›" to Holdings. The sentence says which: "Start with the account you invest in; then the funds inside it." or
 "Your accounts are in. Now the funds inside them."
+
+## A shorter start, and More on this (usability batch uy, track y5, 2026-12-07; j49, j89)
+The empty hero's lede is "A 1% yearly fee takes about a quarter of a lifetime's growth; this page adds yours up once your
+funds are in." The words on where a fee is found ("The yearly fee inside each fund (the "expense ratio" on your
+statement) and an advisor's fee look tiny and cost a fortune.", `WHERE_WORDS`) lead "Set my own numbers", where the fee is
+typed. The answer ends with "More on this" (`LINKS`): "Which funds do I hold?" (Holdings) and "Will the money last?" (that
+page's own name, so no second line). Tests: `tests/uy-y5-invest-starts.test.mjs`.

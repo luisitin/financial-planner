@@ -150,3 +150,22 @@ Review 2026-11-06 (round 7): "at the same time as your 98,000 a year of pay depe
 Remove on a grant goes at once (no pop-up): "2025 grant removed (400 units)." with one Undo.
 
 A removed grant's green line stands where its row stood in Your grants, which stays open (e1-P6).
+
+## A shorter start, and the company filled in from Holdings (usability batch uy, track y5, 2026-12-07)
+p6-employer-prefill, j54, j91. The empty first card reads "Stock in the company you work for puts your pay and your
+savings on the same bet; this page shows how big it is and how to shrink it." over "Start with the stock's symbol and
+today's price."; the grants line ("Grants (restricted stock units or options, from your company's stock plan site) are
+added once the company is saved.", `GRANTS_LATER`) is under the company's form, since the grants card waits for a saved
+company.
+
+While no company is saved, the holdings on Holdings that are not in the common-fund list (`outsideList`: Holdings'
+compute items with `known: false`, not cash and not a target-date fund) are offered: one fills the symbol and the price
+boxes (the investments fixture: ACME at $180) under "ACME is the only holding that is not a common fund, so it is filled
+in: tap Save if it is your employer's stock."; several are named and nothing is filled ("One of these in Holdings may be
+your company's stock: ACME, XYZ."). Such a holding may be a bond fund the list does not know, so the words never say it is
+the employer's stock, and nothing is saved until Save (green "Saved.").
+
+"The company" and the grants are now parts of core/ui/more.js (kind `item`, a folded card each; no hand-written
+<details>): a save inside either keeps that part open on the redraw and opens or shuts no other (R17; module test "S11").
+"More on this" is the helper's rows: "Where is the rest of my money?" (Holdings) and "Is my mix still right?" (Allocation).
+Tests: `tests/uy-y5-invest-starts.test.mjs`, the S11 test here.

@@ -5,9 +5,27 @@
 import { compute, LIMIT, SUPPLEMENTAL, DEFAULT_GRANT } from "./compute.js";
 import { nameOf, withA } from "../../../core/words.js";
 import { taxAnswer } from "../../taxes/withholding/compute.js";
+import { compute as holdingsOf } from "../holdings/compute.js";
+import { links, part } from "../../../core/ui/more.js";
+
+/** The holdings on Holdings that are not in the common-fund list (not cash, not a target-date fund): one may be the
+ * employer's stock, or a bond fund the list does not know, so the words never say it is (p6-employer-prefill). */
+export function outsideList(plan, today) {
+  try { return holdingsOf(plan, { today }).items.filter((x) => !x.known && x.cls !== "cash" && x.cls !== "balanced"); } catch { return []; }
+}
+/** The line above the company's boxes: one such holding filled in, or several named; null with none. */
+export function prefillLine(list) {
+  const syms = [...new Set(list.map((x) => x.symbol).filter(Boolean))];
+  if (!syms.length) return null;
+  if (syms.length === 1) return `${syms[0]} is the only holding that is not a common fund, so it is filled in: tap Save if it is your employer's stock.`;
+  return `One of these in Holdings may be your company's stock: ${syms.join(", ")}.`;
+}
+/** Where the grants are added, said under the company's form while the company is not saved (the grants card waits till then). */
+export const GRANTS_LATER = "Grants (restricted stock units or options, from your company's stock plan site) are added once the company is saved.";
 
 let pending = null;   // the confirmation shown on the next render
 let editGrant = null;
+let companyOpen = false; // "The company" stays open on the redraw after its Save (R17: the part just saved stays open)
 let grantsOpen = false; // "Your grants" stays open on the redraw after a Cancel there // the grant open in the form for changes (a typo in a grant could only be fixed by removing it)
 
 const STYLE = `
@@ -42,8 +60,8 @@ export function render(page, ctx) {
 
   if (!d.ready) {
     root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Your employer's stock"),
-      ui.h("p", { class: "lede" }, "Shares of the company you work for, and stock it has promised you, put your pay and your savings on the same bet. This page shows how big that bet is and how to shrink it."),
-      ui.h("p", { class: "muted small" }, "Start with the company's stock symbol and today's price; then add any grants (restricted stock units or options) from your company's stock plan site.")));
+      ui.h("p", { class: "lede" }, "Stock in the company you work for puts your pay and your savings on the same bet; this page shows how big it is and how to shrink it."),
+      ui.h("p", { class: "muted small" }, "Start with the stock's symbol and today's price.")));
     root.append(companyForm(true));
     return;
   }
@@ -123,23 +141,35 @@ export function render(page, ctx) {
 
   root.append(companyForm(false));
   root.append(grantsFold());
-  root.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/investments/holdings" }, "Holdings"), ui.h("a", { class: "btn secondary", href: "#/investments/allocation" }, "Allocation"))));
+  root.append(links(ctx, [
+    { href: "#/investments/holdings", ask: "Where is the rest of my money?", says: "Holdings" },
+    { href: "#/investments/allocation", ask: "Is my mix still right?", says: "Allocation" },
+  ]));
 
   function companyForm(open) {
+    // not saved yet: one holding outside the common-fund list fills the boxes (nothing is saved until Save); several are named
+    const cands = !d.ready && !eq.symbol ? outsideList(plan, today) : [];
+    const one = cands.length === 1 && new Set(cands.map((x) => x.symbol)).size === 1 ? cands[0] : null;
+    const line = prefillLine(cands);
     const form = ui.form([
       { key: "symbol", label: "Company stock symbol", type: "text", placeholder: "e.g. ACME", help: "the letters the stock trades under, like ACME" },
       { key: "price", label: "Price of one share today", type: "money", min: 0, max: 1e6 },
       { key: "personId", label: "Who works there", type: "select", options: [{ value: "", label: "Whoever has a salary" }, ...(plan.household?.people ?? []).filter((p) => p.role !== "dependent").map((p) => ({ value: p.id, label: p.name }))] },
-    ], { symbol: eq.symbol ?? "", price: eq.price ?? "", personId: eq.personId ?? "" }, (v) => {
+    ], { symbol: eq.symbol || one?.symbol || "", price: eq.price ?? one?.price ?? "", personId: eq.personId ?? "" }, (v) => {
       if (!String(v.symbol ?? "").trim() && !(eq.grants ?? []).length) { form.prepend(ui.notice("error", "Type the company's stock symbol first.")); return; }
       pending = "Saved.";
+      companyOpen = true;
       store.update((p) => { p.equity = { ...(p.equity ?? {}), symbol: String(v.symbol ?? "").trim().toUpperCase(), price: v.price ?? null, priceAsOf: v.price ? today : (p.equity?.priceAsOf ?? null), personId: v.personId || "" }; });
     }, { submitLabel: "Save" });
     // a symbol is letters (a dot or a dash for a class of shares): "acme!!" was saved as "ACME!! stock" with a green Saved.
     const sym = form.elements.symbol;
     const symRule = () => sym.setCustomValidity(sym.value.trim() && !/^[A-Za-z][A-Za-z.\-]{0,9}$/.test(sym.value.trim()) ? "A symbol is letters, like ACME." : "");
     sym.addEventListener("input", symRule); symRule();
-    return ui.h("details", { class: "card fold fold-card", open: open ? true : null }, ui.h("summary", {}, ui.h("h2", {}, "The company"), ui.h("span", { class: "fold-status" }, d.ready && d.symbol ? `${d.symbol} at ${money(d.price)}` : "symbol and price"), ui.h("span", { class: "fold-chev" }, "›")), form);
+    const shown = open || companyOpen; companyOpen = false;
+    // drawn by core/ui/more.js (a part of its own, S10): its title, its status, open while the company is not saved or just saved
+    return part(ctx, { id: "company", kind: "item", title: "The company", says: d.ready && d.symbol ? `${d.symbol} at ${money(d.price)}` : "symbol and price", open: shown, card: true, holds: ["symbol", "price", "personId"], body: [
+      line ? ui.h("p", { class: "small", dataset: { prefill: one ? "one" : "several" } }, line) : null, form,
+      d.ready ? null : ui.h("p", { class: "muted small" }, GRANTS_LATER)] });
   }
   function grantsFold() {
     const list = eq.grants ?? [];
@@ -161,6 +191,7 @@ export function render(page, ctx) {
       const id = editing?.id;
       pending = id ? `${clean.name || label(editing)} saved.` : `${clean.name || "Grant"} added.`;
       editGrant = null;
+      grantsOpen = true;   // the part just saved stays open (R17)
       store.update((p) => {
         p.equity = p.equity ?? {}; p.equity.grants = p.equity.grants ?? [];
         if (id) { const i = p.equity.grants.findIndex((x) => x.id === id); if (i >= 0) p.equity.grants[i] = { ...p.equity.grants[i], ...clean, granted: p.equity.grants[i].granted === p.equity.grants[i].vestStart ? clean.vestStart : p.equity.grants[i].granted }; }
@@ -180,8 +211,8 @@ export function render(page, ctx) {
           grantsOpen = true;   // the fold stays open: the green line is in it
         }, { class: "secondary small" }))));
     const open = !list.length || editing || grantsOpen; grantsOpen = false;
-    return ui.h("details", { class: "card fold fold-card", open: open ? true : null }, ui.h("summary", {}, ui.h("h2", {}, list.length ? "Your grants" : "Grants from your company"), ui.h("span", { class: "fold-status" }, list.length ? `${list.length} grant${list.length === 1 ? "" : "s"}` : "none yet"), ui.h("span", { class: "fold-chev" }, "›")),
+    return part(ctx, { id: "grants", kind: "item", title: list.length ? "Your grants" : "Grants from your company", says: list.length ? `${list.length} grant${list.length === 1 ? "" : "s"}` : "none yet", open: !!open, card: true, body: [
       list.length ? ui.h("ul", { class: "records" }, ui.atRow(rows, rowLine?.n, rowLine?.at)) : rowLine?.n ?? null,
-      ui.h("div", { class: "es-grant-form" }, list.length ? ui.h("h3", {}, editing ? `Change ${label(editing)}` : "Add another grant") : null, form));
+      ui.h("div", { class: "es-grant-form" }, list.length ? ui.h("h3", {}, editing ? `Change ${label(editing)}` : "Add another grant") : null, form)] });
   }
 }
