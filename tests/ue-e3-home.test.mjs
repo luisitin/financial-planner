@@ -163,7 +163,8 @@ test("j2-F28: an owner's home goal says first what selling the present home leav
   const P = draw(house, p, "goals", "house");
   const t = P.text();
   assert.match(t, /Your next home/);
-  assert.match(t, /Selling your house would leave cash after its loan and the costs of selling: this page counts it toward the next home, under “Cash needed” below\./);
+  // uq-q1 (p5-hero-long): the first card names the sale's own figure (the old "would leave cash ... under Cash needed" sentence went)
+  assert.match(t, /Selling your house would leave about \$92,200 after its loan and the costs of selling\. Type a price below to see what your next home would cost you\./);
   assert.match(t, /From selling your house \$92,200/, "the figure itself, once, where it is counted");
   assert.doesNotMatch(t, /count only your savings/, "the sale is counted, not only mentioned (e3-P2)");
   const how = P.root.all().find((e) => e.dataset?.part === "move");
@@ -202,7 +203,7 @@ test("j2-F28: a renter's home goal is as before, with no Moving house card", () 
   assert.equal(movingFrom(p, T), null);
   const t = draw(house, p, "goals", "house").text();
   assert.doesNotMatch(t, /Moving house|from the sale|Selling your/);
-  assert.match(t, /Saving for a home/);
+  assert.match(t, /Your income supports a home of up to about \$[\d,]+/);   // uq-q1 (p5-hero-long): the renter's heading is the answer
 });
 test("j2-F28: the lenders' two rules wait one tap away; the warning that supports is not comfortable stays in sight", () => {
   const P = draw(house, earner(), "goals", "house");

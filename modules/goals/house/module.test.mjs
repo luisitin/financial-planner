@@ -297,10 +297,12 @@ test("C9 the page: empty boxes show our gray figures, the answer counts them, th
   assert.match(t, /Example, not yours: a \$250,000 home/);
   assert.match(t, /Our guess: a typical Ohio home\./);
   assert.match(t, /Our guess: the average new 30-year rate so far this year\./);
-  assert.match(t, /Leave a box empty and we count the gray figure, what is typical for Ohio\./);
-  const hero = root.querySelectorAll("p").find((x) => /^How much home your income supports/.test(textOf(x)));
-  assert.ok(hero && outsideShut(hero), "while nothing is saved, the hero says the gray figures count, outside any fold");
-  assert.doesNotMatch(t, /Our guesses for now/, "the line waits for a save (the hero says it)");
+  // uq-q1 (p5-gray-figure): the faint figures are said inside The figures, where the boxes are; the guesses line shows from the
+  // first visit, outside any fold, without the price (the Example line names it)
+  assert.match(t, /An empty box uses a typical figure for Ohio, shown faint in the box\./);
+  const hero = root.querySelectorAll("p").find((x) => /^Our guesses for now: the rate, property tax and insurance\.$/.test(textOf(x)));
+  assert.ok(hero && outsideShut(hero), "while nothing is saved, the line names our guesses, outside any fold");
+  assert.doesNotMatch(t, /gray figure/, "no 'gray figure' on the page");
   // once saved with the boxes left empty: the line under the answer names them, outside the shut figures
   const p = ohio(); p.whatIfs = { ...(p.whatIfs ?? {}), house: { price: null, rate: null, taxRate: null, insuranceRate: null, downShare: 0.2 } };
   const sv = await drawHouse(p);
@@ -316,7 +318,8 @@ test("C9 S11 (R17): Work it out with the boxes left empty saves no guess, and on
   // review 2026-11-26 (p5-empty-confident-answers): while the figures are an example the one price box above asks first and
   // The figures waits shut
   // ue-e3 j2-F28: the lenders' two rules moved into a shut "How this is worked out" part (rules): it stays shut through a save
-  assert.deepEqual(openParts(a.root), { rules: false, figures: false }, "the price box above asks first; The figures waits one tap away");
+  // uq-q1: the home's breakdown is one shut "5 more numbers" part (numbers), shut throughout
+  assert.deepEqual(openParts(a.root), { rules: false, numbers: false, figures: false }, "the price box above asks first; The figures waits one tap away");
   boxOf(a.root, "rate").value = "";
   boxOf(a.root, "price").closest("form").dispatch("submit");
   assert.equal(a.saved.length, 1);
@@ -325,11 +328,11 @@ test("C9 S11 (R17): Work it out with the boxes left empty saves no guess, and on
   assert.equal(h.downShare, 0.2, "a box that showed a figure saves it");
   assert.equal(a.saved[0].guesses, undefined, "no guess entry either");
   const b = await drawHouse(a.saved[0]);
-  assert.deepEqual(openParts(b.root), { rules: false, figures: true }, "the part just saved stays open, no other moves");
+  assert.deepEqual(openParts(b.root), { rules: false, numbers: false, figures: true }, "the part just saved stays open, no other moves");
   assert.equal(boxOf(b.root, "price").getAttribute("placeholder"), "250,000", "reopened: still empty and gray");
   assert.match(b.textOf(b.root), /Saved\. A \$250,000 home: about \$\d/);
   const c = await drawHouse(a.saved[0]);
-  assert.deepEqual(openParts(c.root), { rules: false, figures: false }, "the next visit opens on the answer, the figures folded");
+  assert.deepEqual(openParts(c.root), { rules: false, numbers: false, figures: false }, "the next visit opens on the answer, the figures folded");
   // the person types a price: it is theirs, and the gray figure for it is gone
   boxOf(c.root, "price").value = "300000";
   boxOf(c.root, "price").closest("form").dispatch("submit");
@@ -344,7 +347,9 @@ test("C9 no guesses (another country, or outside the U.S.): the page is as befor
   const away = ohio(); away.guide = { ...(away.guide ?? {}), setup: { ...(away.guide?.setup ?? {}), outsideUS: true } };
   for (const { root, textOf } of [await drawHouse(eur), await drawHouse(away)]) {
     assert.equal(boxOf(root, "price").value, "400,000");
-    assert.match(textOf(root), /The figures below are an example: put in the home you have in mind\./);
+    // uq-q1 (p5-hero-long): the first card is the answer; the example is said by its own line above the figures
+    assert.match(textOf(root), /Your income supports a home of up to about [€$][\d,]+ That is the most lenders usually allow/);
+    assert.match(textOf(root), /Example, not yours: a [€$]400,000 home/);
     assert.doesNotMatch(textOf(root), /Our guess/);
   }
   // the page no longer leans on ctx.guess for its figures (compute counts them): a shell without it draws the same page
@@ -375,6 +380,31 @@ test("one filled button after Work it out: \"Make it a goal\" is outlined, as it
   assert.doesNotMatch(work.className ?? "", /\bsecondary\b/, "Work it out stays the page's one filled button");
   const filled = root.querySelectorAll("button").filter((b) => !/\b(secondary|ghost|link)\b/.test(b.className ?? "") && !b.closest("summary"));
   assert.deepEqual(filled.map((b) => textOf(b)), ["Work it out"]);
+});
+
+// uq-q1 (p5-hero-long, j2-F28): the one home of "What your income supports", the amber lines the page draws, and the
+// breakdown's shut part (tests/uq-q1-house.test.mjs has every state of the first card)
+import { mostHome, pageWarnings } from "./compute.js";
+test("mostHome: the most the income supports costs the lenders' budget a month; pageWarnings drops only the over-the-income line", () => {
+  for (const p of [familyPlan(T13), renterDebtPlan(), retiredCouplePlan(T13)]) {
+    const d = compute(p, { today: T13 }), m = mostHome(d);
+    assert.equal(m.price, d.maxPrice);
+    near(m.monthly, Math.min(d.maxFront, d.maxBack), 1);
+  }
+  assert.equal(mostHome(compute(emptyPlan(), { today: T13 })), null);
+  const w = compute(withHouse({ price: 2000000, downShare: 0.1 }), { today: TODAY });
+  assert.equal(w.warnings.length, 2);
+  assert.deepEqual(pageWarnings(w), [w.warnings[0]]);
+  const ok = compute(withHouse({ price: 300000, downShare: 0.1 }), { today: TODAY });
+  assert.deepEqual(pageWarnings(ok), ok.warnings);
+});
+test("the breakdown is one shut '5 more numbers'; opening it, or any part, writes nothing", async () => {
+  const { root, saved, textOf } = await drawHouse(ohio());
+  const n = root.querySelectorAll("details").find((x) => x.dataset.part === "numbers");
+  assert.ok(n && !n.hasAttribute("open"));
+  assert.match(textOf(n.querySelector("summary")), /^5 more numbers/);
+  for (const x of root.querySelectorAll("details")) x.setAttribute("open", "");
+  assert.equal(saved.length, 0);
 });
 
 // ---------------------------------------------------------------- share a link (gap list, next 60, item 33)

@@ -319,3 +319,25 @@ export const estimators = {
     },
   },
 };
+
+/**
+ * mostHome(d) -> { price, monthly } | null: the most the income supports (d.maxPrice) and what that one home costs a month
+ * (monthlyCost at that price with the page's own figures: principal and interest, property tax, insurance, HOA). It equals the
+ * lenders' budget, min(maxFront, maxBack), unless the HOA alone is above it. null when there is no income (maxPrice null).
+ * "What your income supports" shows this one home, never the price beside another home's payment (j2-F28). PURE.
+ */
+export function mostHome(d) {
+  if (!d || d.maxPrice === null || d.maxPrice === undefined || !d.inputs) return null;
+  return { price: d.maxPrice, monthly: monthlyCost(d.maxPrice, d.inputs) };
+}
+/**
+ * pageWarnings(d) -> the amber lines the page draws: compute()'s warnings without the over-the-income line (its raw number
+ * named the example home, p5-hero-long). That line is the one compute pushes, last, when maxPrice !== null and the price is
+ * above it; it is found by the same condition, never by its words. The page says it in its first card with money instead.
+ * compute() itself is unchanged (other pages and the stored digests quote it). PURE.
+ */
+export function pageWarnings(d) {
+  const w = Array.isArray(d?.warnings) ? [...d.warnings] : [];
+  if (d && d.maxPrice !== null && d.maxPrice !== undefined && d.inputs && d.inputs.price > d.maxPrice && w.length) w.pop();
+  return w;
+}

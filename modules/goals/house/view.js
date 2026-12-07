@@ -5,7 +5,7 @@
 // saved; opening the page writes nothing. Inside "The figures", "Share these figures" builds a link that carries only the
 // home's own figures (core/share-link.js); opened on any phone it fills this page for that visit, and only "Keep these"
 // (asked first, with Undo) puts them in the plan.
-import { compute, DEFAULTS, FRONT, BACK, guessedWords, previewText, placeOf, previewsOf } from "./compute.js";
+import { compute, DEFAULTS, FRONT, BACK, guessedWords, previewText, placeOf, previewsOf, mostHome, pageWarnings } from "./compute.js";
 import { part, parts, links } from "../../../core/ui/more.js";
 import { compute as homeOf } from "../../property/home/compute.js";
 import { defineShare, visitOf, sharedTop, shareBlock, visitGo, NO_LINK } from "../../../core/share-link.js";
@@ -53,7 +53,9 @@ export function shareWords(d, money) {
   };
 }
 
-let pending = null;   // the confirmation shown on the next render
+// the confirmation shown on the next render: a string, WORKED, or { text, back, undo, at: "goal" } (a goal written in one
+// tap, with the kit's Undo: design log 2026-11-26 "Remove with Undo, everywhere")
+let pending = null;
 let worked = false;
 const WORKED = Symbol("worked");   // "Work it out" was tapped: the green line says the answer, and "The figures" stays open for the next try (A1, F6)
 
@@ -62,7 +64,64 @@ const STYLE = `
 .hs-root .hs-list li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: var(--fs-sm); }
 .hs-root .hs-list li:last-child { border-bottom: 0; }
 .hs-root .hs-list b { white-space: nowrap; }
+.hs-root .hs-way { display: flex; align-items: center; min-height: 44px; font-weight: 600; }
 `;
+
+/**
+ * The first card's heading and one sentence (p5-hero-long, j2-F28): the answer, on every visit. Only quotes compute()'s
+ * fields and movingFrom(); no figure is worked out here. An owner whose sale leaves nothing reads as a renter.
+ *   A  no income, an example          "See what a home would cost you"
+ *   B  income, an example             "Your income supports a home of up to about $77,440"
+ *   C  an owner, an example           "Your next home" + what the sale leaves
+ *   D  a house goal, a renter         "Your "House down payment" goal of $30,000 buys a home of about $124,000"
+ *   E  a house goal, an owner         "Your next home" + the design log's sentence
+ *   F  saved, or a shared link        "A $450,000 home would cost about $3,130 a month" (an owner: "Your next home")
+ * w = { money, exact, pct, monthYear, homeName }. -> { state, title, says }
+ */
+export function heroWords(d, { move = null, saved = false, live = false } = {}, w) {
+  const { money, exact, pct, monthYear, homeName } = w;
+  const x = d.inputs, owner = !!(move && move.net > 0);
+  const over = d.maxPrice !== null && x.price > d.maxPrice;
+  const overWords = `That is more than lenders would likely allow for your income: up to about ${money(d.maxPrice)}.`;
+  const sale = owner ? money(move.net) : "";
+  if (saved || live) {
+    const T = money(d.cash.total), M = money(d.monthlySaving), when = d.readyDate ? monthYear(d.readyDate) : "";
+    if (!owner) {
+      const title = `A ${money(x.price)} home would cost about ${money(d.monthly)} a month`;
+      const says = over ? overWords
+        : live ? `It takes about ${T} in cash to buy it.`
+        : d.monthsToGo === 0 ? `You have the ${T} in cash it takes to buy it.`
+        : d.monthsToGo === null ? `It takes about ${T} in cash to buy. Type what you can save a month below to see when you have it.`
+        : !Number.isFinite(d.monthsToGo) ? `At ${M} a month you would not reach the ${T} it takes.`
+        : d.saved > 0 ? `With ${money(d.saved)} set aside and ${M} a month you have the ${T} it takes to buy by ${when}.`
+        : `It takes about ${T} in cash to buy; at ${M} a month you have it by ${when}.`;
+      return { state: "F", title, says };
+    }
+    const leaves = `Selling ${homeName} leaves about ${sale}`;
+    const of = d.saved > 0 ? `${leaves} and you have ${money(d.saved)} set aside: ${money(d.have ?? d.saved)} of the ${T} in cash it takes` : `${leaves} of the ${T} in cash it takes`;
+    const says = over ? `${leaves}, but a ${money(x.price)} home is more than lenders would likely allow for your income: up to about ${money(d.maxPrice)}.`
+      : live ? `A ${money(x.price)} home takes about ${T} in cash to buy.`
+      : d.monthsToGo === 0 ? (d.saved > 0 ? `${leaves} and you have ${money(d.saved)} set aside, enough for the ${T} in cash it takes.` : `${leaves}, enough for the ${T} in cash it takes.`)
+      : d.monthsToGo === null ? `${of}. Type what you can save a month below to see when you have the rest.`
+      : !Number.isFinite(d.monthsToGo) ? `${of}; at ${M} a month you would not reach the rest.`
+      : `${of}; at ${M} a month you have the rest by ${when}.`;
+    return { state: "F", title: "Your next home", says };
+  }
+  if (d.fromGoal) {
+    if (owner) {
+      // the design log's sentence word for word (2026-11-26 "The home goal for an owner who moves"), "pay" included
+      const most = d.maxPrice !== null && x.price >= Math.round(d.maxPrice / 1000) * 1000 - 1000 ? ", the most your pay supports" : "";
+      return { state: "E", title: "Your next home", says: `Selling ${homeName} would leave about ${sale} after its loan and the costs of selling. With your "${d.goal.name}" goal of ${exact(d.goalTarget)} on top, that buys a home of about ${money(x.price)}${most}. Change the figures below to try another home.` };
+    }
+    // a long typed name cannot fill the phone: past 30 characters the goal is "Your home goal"
+    const named = String(d.goal?.name ?? "").length > 30 ? "Your home goal" : `Your "${d.goal.name}" goal`;
+    return { state: "D", title: `${named} of ${exact(d.goalTarget)} buys a home of about ${money(x.price)}`,
+      says: `That counts ${pct(x.downShare)} down, closing costs and ${x.reserveMonths} months of payments kept in reserve.${over ? ` ${overWords}` : ""} Change the figures below to try another home.` };
+  }
+  if (owner) return { state: "C", title: "Your next home", says: `Selling ${homeName} would leave about ${sale} after its loan and the costs of selling. Type a price below to see what your next home would cost you.` };
+  if (d.maxPrice === null) return { state: "A", title: "See what a home would cost you", says: "Type a price below and we work out the payment each month and the cash it takes to buy. Add your income to see how much home it supports." };
+  return { state: "B", title: `Your income supports a home of up to about ${money(d.maxPrice)}`, says: "That is the most lenders usually allow with your income and your other loans. Type a price below to see what a home would cost you." };
+}
 
 export function render(page, ctx) {
   const { ui, fmt, store } = ctx;
@@ -90,35 +149,36 @@ export function render(page, ctx) {
   const root = ui.h("div", { class: "hs-root" }, ui.h("style", {}, STYLE));
   page.append(root);
   if (pending === WORKED) pending = d.monthly !== null && Number.isFinite(d.monthly) ? `Saved. A ${money(x.price)} home: about ${money(d.monthly)} a month.` : "Saved.";
-  if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
+  // a goal written in one tap: its green line, with Undo, is drawn where the button was (in "When you get there")
+  const goalSaid = pending && typeof pending === "object" ? pending : null;
+  if (pending && !goalSaid) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); }
+  pending = null;
   root.append(...sharedTop(ctx, SHARE_SPEC, sv, shareWords(d, money)));
   const keepOpen = worked; worked = false;
   const saved = !!plan.whatIfs?.house;
 
   const example = !saved && !d.fromGoal && !sv.live;
-  const homeName = move ? (/^(house|home)$/i.test(move.name.trim()) ? `your ${move.name.trim().toLowerCase()}` : move.name) : "";
-  const leaves = move ? `Selling ${homeName} would leave about ${money(Math.max(0, move.net))} after its loan and the costs of selling` : "";
-  if (!saved) root.append(ui.h("section", { class: "card accent hero" },
-    ui.h("h1", {}, move ? "Your next home" : "Saving for a home"),
-    // an owner: the sale first, counted, and never the first-time buyer's "your goal buys" sentence (e3-P2)
-    ui.h("p", { class: "lede" }, move
-      ? (d.fromGoal
-        ? `${leaves}. With your "${d.goal.name}" goal of ${fmt.money(d.goalTarget, cur)} on top, that buys a home of about ${money(x.price)}${d.maxPrice !== null && x.price >= Math.round(d.maxPrice / 1000) * 1000 - 1000 ? ", the most your pay supports" : ""}. Change the figures below to try another home.`
-        : `Selling ${homeName} would leave cash after its loan and the costs of selling: this page counts it toward the next home, under \u201cCash needed\u201d below. ${shown.size ? "Leave a box empty and we count a typical figure." : "Put in the home you have in mind below."}`)
-      : d.fromGoal
-      ? `Your "${d.goal.name}" goal of ${fmt.money(d.goalTarget, cur)} buys a home of about ${money(x.price)}: ${pct(x.downShare)} down, closing costs and ${x.reserveMonths} months of payments kept in reserve. Change the figures below to try another home.`
-      : `How much home your income supports, what a home would cost a month, the cash you need at closing, and when you will have it. ${shown.size ? `Leave a box empty and we count the gray figure, what is typical for ${where}${where.endsWith(".") ? "" : "."}` : "The figures below are an example: put in the home you have in mind."}`)));
-  for (const w of d.warnings) root.append(ui.notice("warn", w));
+  // an owner whose sale leaves nothing reads as a renter: nothing is said about the sale
+  const owner = !!(move && move.net > 0);
+  const homeName = owner ? (/^(house|home)$/i.test(move.name.trim()) ? `your ${move.name.trim().toLowerCase()}` : move.name) : "";
+  // the first card, on every visit: the answer as a heading and one sentence (p5-hero-long; heroWords above)
+  const hero = heroWords(d, { move, saved, live: sv.live }, { money, exact: (n) => fmt.money(n, cur), pct, monthYear, homeName });
+  root.append(ui.h("section", { class: "card accent hero", dataset: { hero: hero.state } },
+    ui.h("h1", {}, hero.title),
+    ui.h("p", { class: "lede" }, hero.says),
+    // no income: one quiet row to the Income page (no second card and button)
+    d.maxPrice === null ? ui.h("a", { class: "hs-way", href: "#/cashflow/income" }, "Add your income \u203a") : null));
+  // the amber lines, without the over-the-income one: the first card says that with money (pageWarnings in compute.js)
+  for (const w of pageWarnings(d)) root.append(ui.notice("warn", w));
 
-  // nothing typed and no house goal: the figures are an invented home (p5-empty-confident-answers); its tile says so too
-  // (c3 fix P12: "This home a month $2,220" sat two cards above "Example, not yours")
-  if (d.maxPrice !== null) root.append(ui.card("What your income supports", ui.row(
-    ui.stat("Up to about", money(d.maxPrice), `at a ${(x.rate * 100).toFixed(2)}% mortgage rate`),
-    ui.stat(example ? "An example home a month" : "This home a month", money(d.monthly), `${pct(d.frontShare)} of income before tax`),
+  // one home only (j2-F28): the most the income supports and that same home's payment; the home in the boxes has its own card
+  const most = mostHome(d);
+  if (most) root.append(ui.card("What your income supports", ui.row(
+    ui.stat("Up to about", money(most.price), `at a ${Number((x.rate * 100).toFixed(2))}% mortgage rate`),
+    ui.stat("Its payment a month", money(most.monthly), "with property tax and insurance"),
   ), ui.h("p", { class: "muted small" }, `"Supports" is not "comfortable": check the budget on Expenses.`),
   // the lenders' two rules, one quiet tap away (simple first; the answer above is what they give)
   ui.h("div", { class: "folds" }, part(ctx, { id: "rules", kind: "how", body: () => [ui.h("p", { class: "muted small" }, `Lenders like housing under ${pct(FRONT)} of income before tax (${money(d.maxFront)} a month for you) and all debt payments under ${pct(BACK)} (${money(d.maxBack)} left after your other loans and cards). The ${d.rule === "front" ? "first" : "second"} is the tighter one for you.`)] }))));
-  else root.append(ui.card(null, ui.h("p", { class: "muted" }, "Add your pay on the Income page to see what it supports."), ui.row(ui.h("a", { class: "btn secondary", href: "#/cashflow/income" }, "Income"))));
 
   // nothing typed and no house goal: the figures are an invented home, said so above them, with the one box that makes them
   // yours right above (review 2026-11-26, p5-empty-confident-answers: "A $370,000 home ... Cash needed $89,700" read as an
@@ -136,30 +196,34 @@ export function render(page, ctx) {
     }, { submitLabel: "Work it out", moreLabel: "What you can save a month (optional)" });
     root.append(ui.card(null, first));
   }
-  root.append(ui.card(example ? null : `A ${money(x.price)} home`, example ? ui.h("p", { class: "muted small", dataset: { example: "" } }, `Example, not yours: a ${money(x.price)} home`) : null, ui.h("ul", { class: "hs-list" },
-    ui.h("li", {}, ui.h("span", {}, "Mortgage (principal and interest)"), ui.h("b", {}, money(d.parts.principalInterest))),
-    ui.h("li", {}, ui.h("span", {}, "Property tax and insurance"), ui.h("b", {}, money(d.parts.taxInsurance))),
-    d.parts.hoa ? ui.h("li", {}, ui.h("span", {}, "HOA"), ui.h("b", {}, money(d.parts.hoa))) : null,
-    ui.h("li", {}, ui.h("span", {}, ui.h("b", {}, "A month")), ui.h("b", {}, money(d.monthly)))),
-    ui.h("h3", { style: { margin: "14px 0 4px" } }, "Cash needed at closing"),
-    ui.h("ul", { class: "hs-list" },
-      ui.h("li", {}, ui.h("span", {}, `Down payment (${pct(x.downShare)})`), ui.h("b", {}, money(d.cash.down))),
-      ui.h("li", {}, ui.h("span", {}, `Closing costs (about ${pct(x.closingShare)})`), ui.h("b", {}, money(d.cash.closing))),
-      ui.h("li", {}, ui.h("span", {}, `Cash left over after buying (${x.reserveMonths} months of the payment)`), ui.h("b", {}, money(d.cash.reserves))),
-      ui.h("li", {}, ui.h("span", {}, ui.h("b", {}, "Cash needed")), ui.h("b", {}, money(d.cash.total)))),
+  // the home in the boxes: its month and its cash in sight, the breakdown in one shut "N more numbers" (simple first)
+  const li = (label, value, bold) => ui.h("li", {}, ui.h("span", {}, bold ? ui.h("b", {}, label) : label), ui.h("b", {}, value));
+  const breakdown = [
+    li("Mortgage (principal and interest)", money(d.parts.principalInterest)),
+    li("Property tax and insurance", money(d.parts.taxInsurance)),
+    d.parts.hoa ? li("Home owners' association fee (HOA)", money(d.parts.hoa)) : null,
+    li(`Down payment (${pct(x.downShare)})`, money(d.cash.down)),
+    li(`Closing costs (about ${pct(x.closingShare)})`, money(d.cash.closing)),
+    li(`Cash left over after buying (${x.reserveMonths} months of the payment)`, money(d.cash.reserves)),
+  ].filter(Boolean);
+  // which figures are our guesses: said next to the answer, never folded away (docs/OPTIONAL.md R9 #5), saved or not; while
+  // the figures are an example the Example line names the price, so the price is left out here (p5-gray-figure)
+  const guessLine = guessedWords([...shown].filter((k) => !(example && k === "price")));
+  root.append(ui.card(example ? null : `A ${money(x.price)} home`, example ? ui.h("p", { class: "muted small", dataset: { example: "" } }, `Example, not yours: a ${money(x.price)} home`) : null,
+    ui.h("ul", { class: "hs-list" }, li("A month", money(d.monthly), true), li("Cash needed", money(d.cash.total), true)),
     // an owner who moves: what the sale leaves and what is set aside, against the cash needed (e3-P2: counted, not only said)
-    move ? ui.h("ul", { class: "hs-list", dataset: { sale: "" } },
+    owner ? ui.h("ul", { class: "hs-list", dataset: { sale: "" } },
       ui.h("li", {}, ui.h("span", {}, `From selling ${homeName}`), ui.h("b", {}, money(d.sale ?? 0))),
       d.saved > 0 ? ui.h("li", {}, ui.h("span", {}, "Set aside"), ui.h("b", {}, money(d.saved))) : null,
       ui.h("li", {}, ui.h("span", {}, ui.h("b", {}, (d.have ?? d.saved) >= d.cash.total ? "Left over after buying" : "Still to save")), ui.h("b", {}, money(Math.abs(d.cash.total - (d.have ?? d.saved)))))) : null,
-    move ? ui.h("div", { class: "folds" }, part(ctx, { id: "move", kind: "item", title: "How the sale is counted", body: () => saleBody() })) : null,
-    // which figures are our guesses: said next to the answer, never folded away (docs/OPTIONAL.md R9 #5); while nothing is saved
-    // the hero's sentence says it ("Leave a box empty and we count the gray figure, ..."), so the line waits for the save
-    shown.size && saved ? ui.h("p", { class: "muted small" }, guessedWords([...shown])) : null));
+    ui.h("div", { class: "folds" },
+      part(ctx, { id: "numbers", kind: "more", n: breakdown.length, noun: "numbers", one: "number", body: () => [ui.h("ul", { class: "hs-list" }, ...breakdown)] }),
+      owner ? part(ctx, { id: "move", kind: "item", title: "How the sale is counted", body: () => saleBody() }) : null),
+    guessLine ? ui.h("p", { class: "muted small" }, guessLine) : null));
 
   // when
   const when = ui.card("When you get there");
-  const have = move ? `${money(d.sale ?? 0)} from the sale${d.saved > 0 ? ` and ${money(d.saved)} set aside` : ""}` : `${money(d.saved)} set aside${d.goal ? ` (the "${d.goal.name}" goal)` : ""}`;
+  const have = owner ? `${money(d.sale ?? 0)} from the sale${d.saved > 0 ? ` and ${money(d.saved)} set aside` : ""}` : `${money(d.saved)} set aside${d.goal ? ` (the "${d.goal.name}" goal)` : ""}`;
   if (d.monthsToGo === 0) when.append(ui.h("p", {}, `You have it: ${have}.`));
   else if (d.monthsToGo !== null) when.append(ui.h("p", {}, Number.isFinite(d.monthsToGo) ? `With ${have} and ${money(d.monthlySaving)} a month, you have it in about ${Math.ceil(d.monthsToGo / 12 * 10) / 10} years (${monthYear(d.readyDate)}).` : `At ${money(d.monthlySaving)} a month it is not reached in 100 years.`));
   // while a shared link shows, the savings boxes are not drawn (a link never carries them): the line does not point at them
@@ -174,16 +238,25 @@ export function render(page, ctx) {
   const goalButton = !saved || sv.live ? null : d.goal ? (changes ? ui.button(`Change the goal from ${fmt.money(d.goal.target ?? 0, cur)} to ${fmt.money(newTarget, cur)}`, () => goalWrite(), { class: "secondary" }) : null) : ui.button(`Make it a goal (${fmt.money(newTarget, cur)})`, () => goalWrite(), { class: "secondary" });
   // (not while the example's own boxes are on top: they say it; c3 fix P12)
   if (!saved && !d.goal && !example) when.append(ui.h("p", { class: "muted small" }, "Put the home you have in mind in the figures below and save; then it can become a goal."));
+  // one tap writes the goal, with the kit's Undo (design log 2026-11-26 "Remove with Undo, everywhere"); after the Undo the
+  // words say what is back, or ui.undoneWords' when the goal was changed since
   const goalWrite = () => {
-    pending = d.goal ? "Goal updated." : "Goal added on the Goals page.";
-    store.update((p) => {
+    const name = d.goal ? d.goal.name : "House down payment";
+    let undo = null;
+    pending = d.goal
+      ? { at: "goal", text: `Goal changed to ${fmt.money(newTarget, cur)}.`, back: `The ${name} goal is back at ${fmt.money(d.goal.target ?? 0, cur)}.`, undo: () => undo?.() ?? { done: 0, kept: 0 } }
+      : { at: "goal", text: `Goal added: ${name}, ${fmt.money(newTarget, cur)}.`, back: `The ${name} goal is taken off the Goals page.`, undo: () => undo?.() ?? { done: 0, kept: 0 } };
+    undo = ui.undoable(store, (p) => {
       p.goals = p.goals ?? [];
       const g = d.goal ? p.goals.find((y) => y.id === d.goal.id) : null;
-      const target = Math.round(d.cash.total / 100) * 100;
+      const target = newTarget;
       if (g) Object.assign(g, { target, targetDate: d.target || g.targetDate, monthly: x.monthly ?? g.monthly });
       else p.goals.push({ id: ui.uid(), name: "House down payment", icon: "🏠", target, targetDate: d.target || "", priority: 2, saved: x.saved ?? 0, fundedBy: [], monthly: x.monthly ?? 0, rate: null, inflates: true });
     });
   };
+  if (goalSaid) when.append(goalSaid.back
+    ? ui.notice("ok", goalSaid.text, { undo: goalSaid.undo, undone: (r) => { pending = ui.undoneWords(r, goalSaid.back); } })
+    : ui.notice("ok", goalSaid.text));
   when.append(ui.row(goalButton, ui.h("a", { class: "btn secondary", href: "#/goals/goals" }, "Goals")));
   root.append(when);
 
@@ -217,7 +290,7 @@ export function render(page, ctx) {
     { key: "termYears", label: "Mortgage length (years)", type: "number", min: 5, max: 40, step: "1", help: `Left empty, we count ${DEFAULTS.termYears} years.`, more: true },
     pctField("taxRate", "Property tax a year, share of value", ours("taxRate", shown.has("taxRate") ? "" : `Left empty, we count ${pct1(DEFAULTS.taxRate)} of the value.`), true),
     pctField("insuranceRate", "Home insurance a year, share of value", ours("insuranceRate", shown.has("insuranceRate") ? "" : `Left empty, we count ${pct1(DEFAULTS.insuranceRate)} of the value.`), true),
-    { key: "hoaMonthly", label: "HOA a month", type: "money", min: 0, help: "Leave it empty if there is none.", more: true },
+    { key: "hoaMonthly", label: "Home owners' association fee a month (HOA)", type: "money", min: 0, help: "Leave it empty if there is none.", more: true },
     { key: "reserveMonths", label: "Months of payments kept in reserve", type: "number", min: 0, max: 12, step: "1", help: `Left empty, we count ${DEFAULTS.reserveMonths} months, what lenders often like to see.`, more: true },
     { key: "targetDate", label: "Buy by", type: "date", help: "Leave it empty to use the house goal's date.", more: true },
   ];
@@ -242,9 +315,12 @@ export function render(page, ctx) {
   // one shows and the visitor sees where to change them: critic P5), then folds under the answer (docs/OPTIONAL.md R8)
   // (while the figures are an example, the one price box above is the first step: the other boxes wait one tap away)
   // under the form, "Share these figures" (only when a figure is typed): a link with this page's own figures and nothing else
-  root.append(ui.h("div", {}, parts(ctx, { id: "figures", kind: "figures", says: money(x.price), guess: shown.size, open: (!saved && !example) || keepOpen || sv.live, holds: boxes.map((f) => f.key), body: [form, ...shareBlock(ctx, SHARE_SPEC, s)] })));
+  root.append(ui.h("div", {}, parts(ctx, { id: "figures", kind: "figures", says: money(x.price), guess: shown.size, open: (!saved && !example) || keepOpen || sv.live, holds: boxes.map((f) => f.key), body: [
+    // what a faint figure in a box is, said where the boxes are (p5-gray-figure); nothing with no guess at all
+    shown.size ? ui.h("p", { class: "muted small" }, `An empty box uses a typical figure for ${where}, shown faint in the box.`) : null,
+    form, ...shareBlock(ctx, SHARE_SPEC, s)].filter(Boolean) })));
   root.append(ui.h("div", {}, links(ctx, [
-    { href: "#/property/rent-vs-buy", ask: "Rent or buy?" },
-    { href: "#/debt/ratios", ask: "What do lenders see?" },
+    { href: "#/property/rent-vs-buy", ask: "Is it better to rent or buy?", says: "Rent vs buy" },
+    { href: "#/debt/ratios", ask: "How would a lender see my debts?", says: "What lenders see" },
   ])));
 }

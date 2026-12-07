@@ -11,7 +11,10 @@
 `previews` and `previewed`: see "Our guesses in the boxes" below. Also exported: `estimators` (re-exported by `module.js`),
 `previewsOf(plan, { today, price? })` (our guesses for the empty boxes, as Estimates), `PREVIEWED`, `guessedWords`,
 `previewText`, `placeOf`, `typicalPrice`, `newLoanRate`, `taxShare`, `insuranceShare` (Rent vs buy uses the same four
-estimators and the same line).
+estimators and the same line), and two page helpers (uq-q1): `mostHome(d)` -> `{ price: d.maxPrice, monthly:
+monthlyCost(d.maxPrice, d.inputs) }` or null with no income (the one home of "What your income supports"; its monthly equals
+min(maxFront, maxBack) unless the HOA alone is above the budget), and `pageWarnings(d)` -> `d.warnings` without the
+over-the-income line (dropped by its own condition, `maxPrice !== null && inputs.price > maxPrice`, never by its words).
 
 ## Formulas
 - Monthly cost(price) = pmt(rate / 12, term x 12, price x (1 - down)) + price x (property tax + insurance) / 12 + HOA. It is linear in the price, so the price a budget buys = (budget - HOA) / the cost of one dollar of price (`priceFor`).
@@ -51,8 +54,9 @@ An empty **Home price**, **Mortgage rate a year**, **Property tax** or **Home in
 figure written as the person would type it ("250,000", "6.5", "1.22", "0.46"), with one line under it, "Our guess: ...".
 The answer counts that figure while the box stays empty: an empty box saves `null` (nothing new is
 ever written, no `plan.guesses` entry), so the gray figure follows the plan (the state on People) and goes the moment a
-figure is typed. Opening the page writes nothing. While nothing is saved the hero says it ("Leave a box empty and we count
-the gray figure, what is typical for Ohio."); once saved, one muted line under the answer names the guesses still in use
+figure is typed. Opening the page writes nothing. The first line inside "The figures" says it in plain words ("An empty box
+uses a typical figure for Ohio, shown faint in the box."; "the U.S." with no state), and from the first visit one muted line
+under the answer names the guesses still in use (while the figures are an example without "the price": the Example line names it)
 ("Our guesses for now: the price, the rate, property tax and insurance."; `guessedWords`, one sentence each for one, two and
 more), and "The figures" says "4 we guessed" while shut (docs/OPTIONAL.md R9 #5: a reason to doubt a figure is never folded
 away).
@@ -99,8 +103,7 @@ Choices made here (the spec said "K3 previews" only):
   renter's first view; left for the owner.
 
 ## The page, simple first (2026-11-14)
-First view: the hero while nothing is saved (with "Leave a box empty and we count the gray figure, what is typical for
-Ohio." when there are guesses), any warning, what the income supports, the home a month with the cash needed (and, once saved,
+First view (before uq-q1, see the last section): the hero while nothing is saved, any warning, what the income supports, the home a month with the cash needed (and, once saved,
 the guesses line), when you get there, then "The figures" (a part: open with its five boxes until the page is saved, after that shut with the price or "4 our
 guesses" as its status; after "Work it out" it stays open for the next try, R17), then "More on this" (`links()`: "Rent or
 buy?", "What do lenders see?"; one shut row on a step of the path). No hand-written `<details>` remain.
@@ -223,3 +226,30 @@ figures below" line waits until the example is gone.
   owner is taken to sell, and the shut part says what keeping it would mean.
 - The lenders' two rules (28% / 36%, with this household's amounts) moved into a shut "How this is worked out" part under
   the income card; "Supports is not comfortable" stays in sight.
+
+## The answer first (batch uq, track q1, 2026-12-07; review p5-hero-long, p5-gray-figure, j2-F28)
+- The first card (`section.card.accent.hero`, `heroWords` in view.js) is drawn on every visit: a heading that is the answer
+  and one sentence that quotes compute()'s own fields and `movingFrom()`; nothing is worked out in the view.
+  A no income, an example: "See what a home would cost you". B income, an example: "Your income supports a home of up to
+  about $77,440" (renterDebt). C an owner whose sale leaves cash: "Your next home" / "Selling your house would leave about
+  $92,200 after its loan and the costs of selling. Type a price below ...". D a renter's house goal: "Your "House down
+  payment" goal of $30,000 buys a home of about $124,000" (past 30 characters: "Your home goal of ..."), with "That is more
+  than lenders would likely allow for your income: up to about $X." when the home is above `maxPrice`. E an owner's goal:
+  the design log's sentence word for word. F saved or a shared link: "A $450,000 home would cost about $3,130 a month"
+  (an owner: "Your next home" and the sale first), the sentence by case (covered, a date, nothing a month, never, over the
+  income; a link: only the cash). An owner whose sale leaves nothing reads as a renter. With no income the card ends with
+  one quiet 44 px row "Add your income ›" (`.hs-way`); the "Add your pay" card and its button are gone.
+- "What your income supports" shows one home: "Up to about" `mostHome().price` beside "Its payment a month"
+  `mostHome().monthly` ("with property tax and insurance"). The home in the boxes has its month only in its own card.
+- compute()'s over-the-income warning ("At 1614 a month ...") is not drawn (`pageWarnings`); the first card says it with
+  money in D and F. compute() is unchanged, key for key and word for word.
+- The home card: the Example line or the title, then "A month" and "Cash needed", an owner's sale rows, and one shut
+  "5 more numbers" (6 with the association fee: `part` kind "more", id `numbers`) holding the mortgage, property tax and
+  insurance, "Home owners' association fee (HOA)", down payment, closing costs and cash left over; "How the sale is
+  counted" stays an item part. The box label reads "Home owners' association fee a month (HOA)"; its key is `hoaMonthly`.
+- "Make it a goal ($X)" and "Change the goal from $X to $Y" write in one tap with the kit's Undo (`ui.undoable`): "Goal
+  added: House down payment, $109,800." / "Goal changed to $109,800."; after Undo "The House down payment goal is taken
+  off the Goals page." / "... is back at $30,000." (`ui.undoneWords` when changed since). The line is drawn in "When you
+  get there", where the button was.
+- "More on this": "Is it better to rent or buy?" (Rent vs buy), "How would a lender see my debts?" (What lenders see).
+- Tests: tests/uq-q1-house.test.mjs (every state, the helpers, the guesses line, Undo, one filled button) and module.test.mjs.

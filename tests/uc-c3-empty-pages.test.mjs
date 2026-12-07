@@ -381,7 +381,7 @@ test("Home: an empty plan reads 'Example, not yours: a $370,000 home' under the 
   const fig = r.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "figures");
   assert.ok(fig && !fig.hasAttribute("open"), "the other boxes wait one tap away");
   const f = await drawn("goals/house", fam());
-  if (/What your income supports/.test(f.text)) assert.match(f.text, /An example home a month|This home a month/);
+  if (/What your income supports/.test(f.text)) assert.match(f.text, /Its payment a month/);   // uq-q1 (j2-F28): one home in the tiles, the most the income supports
 });
 test("Home: 'Work it out' under the two boxes saves the price and the monthly saving", async () => {
   const { renderPage } = await import("../qa/fixtures/fake-dom.mjs");
