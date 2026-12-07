@@ -163,7 +163,7 @@ Test: `module.test.mjs` ("one record for both halves").
   month." The invented family reads "Set aside about $185 a month for tax from your $600"; the freelancer (round 8)
   "Set aside about $1,591 a month for tax from your $6,500" ($1,611 before the state part was worked on the profit less
   half the self-employment tax, 2026-12-07). The tax card's year sentence moved up there (said once);
-  the card keeps its title, its tile, the quarterly sentence and the two links. No new sum: compute() is unchanged.
+  the card keeps its title, its tile, the quarterly sentence and the two links. No new sum in that change (batch uy later moved the state part to Small business's base: see stateBase above).
   Several side incomes, an average from typed months or no tax keep the old hero; an answer keeps "Count on $X a month."
 - Not ready: "This page works out what your plan can count on each month, and the tax to set aside." and "First add it on
   Income as "Self-employment / business", with a rough monthly amount." (31 words, S19).
