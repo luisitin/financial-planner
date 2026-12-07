@@ -379,7 +379,7 @@ test("Home: an empty plan reads 'Example, not yours: a $370,000 home' under the 
   const r = await drawn("goals/house", null);
   // (c3 fix P12: the monthly box beside the price, one button, the tile says it is an example, no stale "figures below" line)
   assert.match(r.text, /Price of the home you have in mind \$ What you can save a month \(optional\) › Saved toward it a month \$ Work it out Example, not yours: a \$[\d,]+ home/);
-  assert.match(r.text, /When you get there Open “What you can save a month” above to see when you get there\./);
+  assert.match(r.text, /When you get there Add what you can save a month/);   // uy-y2 (p5-fold-label-late): the hint is an outlined button
   assert.doesNotMatch(r.text, /\$0 set aside|Put the home you have in mind in the figures below|leave the box/);
   assert.deepEqual(r.filled, ["Work it out"]);
   const fig = r.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "figures");

@@ -72,7 +72,7 @@ const STYLE = `
  * fields and movingFrom(); no figure is worked out here. An owner whose sale leaves nothing reads as a renter.
  *   A  no income, an example          "See what a home would cost you"
  *   B  income, an example             "Your income supports a home of up to about $77,440"
- *   C  an owner, an example           "Your next home" + what the sale leaves
+ *   C  an owner, an example           "Your next home" + the home the income supports (mostHome) + what the sale leaves
  *   D  a house goal, a renter         "Your "House down payment" goal of $30,000 buys a home of about $124,000"
  *   E  a house goal, an owner         "Your next home" + the design log's sentence
  *   F  saved, or a shared link        "A $450,000 home would cost about $3,130 a month" (an owner: "Your next home")
@@ -118,6 +118,10 @@ export function heroWords(d, { move = null, saved = false, live = false } = {}, 
     return { state: "D", title: `${named} of ${exact(d.goalTarget)} buys a home of about ${money(x.price)}`,
       says: `That counts ${pct(x.downShare)} down, closing costs and ${x.reserveMonths} months of payments kept in reserve.${over ? ` ${overWords}` : ""} Change the figures below to try another home.` };
   }
+  // C: the owner's answer first (j8-house-hero): the home the income supports, as the tiles under it quote it (mostHome), then
+  // the sale's sentence word for word; with no income, the sale's sentence and the way to type a price, as before
+  const mh = owner && d.maxPrice !== null ? mostHome(d) : null;
+  if (owner && mh) return { state: "C", title: "Your next home", says: `Your income supports a home of up to about ${money(mh.price)}, or ${money(mh.monthly)} a month. Selling ${homeName} would leave about ${sale} after its loan and the costs of selling.` };
   if (owner) return { state: "C", title: "Your next home", says: `Selling ${homeName} would leave about ${sale} after its loan and the costs of selling. Type a price below to see what your next home would cost you.` };
   if (d.maxPrice === null) return { state: "A", title: "See what a home would cost you", says: "Type a price below and we work out the payment each month and the cash it takes to buy. Add your income to see how much home it supports." };
   return { state: "B", title: `Your income supports a home of up to about ${money(d.maxPrice)}`, says: "That is the most lenders usually allow with your income and your other loans. Type a price below to see what a home would cost you." };
@@ -185,8 +189,9 @@ export function render(page, ctx) {
   // answer on an empty plan). Leaving the box saves it, as "Work it out" would; the page then shows that home.
   // two boxes, the price and what can be saved a month, and one button (c3 fix P12: the line "Type what you can save a
   // month" pointed into a shut part; a box that saved on leaving made the example "yours" from a monthly figure alone)
+  let first = null;
   if (example) {
-    const first = ui.form([
+    first = ui.form([
       { key: "firstPrice", label: "Price of the home you have in mind", type: "money", min: 0, required: true, missing: "Type the price of a home you have in mind.", placeholder: money(x.price).replace(/^\$/, "") },
       // one box on the first view (the answer page's budget); the monthly saving one tap away, named for what it holds
       { key: "firstMonthly", label: "Saved toward it a month", type: "money", min: 0, more: true },
@@ -208,6 +213,10 @@ export function render(page, ctx) {
   ].filter(Boolean);
   // which figures are our guesses: said next to the answer, never folded away (docs/OPTIONAL.md R9 #5), saved or not; while
   // the figures are an example the Example line names the price, so the price is left out here (p5-gray-figure)
+  // an owner whose sale covers the example home (uy-y2): the first card now also names the home the income supports, so the
+  // figures said twice go one tap away: what is left over moves into "How the sale is counted", and "When you get there"
+  // says it in words
+  const coveredExample = example && owner && (d.have ?? d.saved) >= d.cash.total;
   const guessLine = guessedWords([...shown].filter((k) => !(example && k === "price")));
   root.append(ui.card(example ? null : `A ${money(x.price)} home`, example ? ui.h("p", { class: "muted small", dataset: { example: "" } }, `Example, not yours: a ${money(x.price)} home`) : null,
     ui.h("ul", { class: "hs-list" }, li("A month", money(d.monthly), true), li("Cash needed", money(d.cash.total), true)),
@@ -215,7 +224,7 @@ export function render(page, ctx) {
     owner ? ui.h("ul", { class: "hs-list", dataset: { sale: "" } },
       ui.h("li", {}, ui.h("span", {}, `From selling ${homeName}`), ui.h("b", {}, money(d.sale ?? 0))),
       d.saved > 0 ? ui.h("li", {}, ui.h("span", {}, "Set aside"), ui.h("b", {}, money(d.saved))) : null,
-      ui.h("li", {}, ui.h("span", {}, ui.h("b", {}, (d.have ?? d.saved) >= d.cash.total ? "Left over after buying" : "Still to save")), ui.h("b", {}, money(Math.abs(d.cash.total - (d.have ?? d.saved)))))) : null,
+      coveredExample ? null : ui.h("li", {}, ui.h("span", {}, ui.h("b", {}, (d.have ?? d.saved) >= d.cash.total ? "Left over after buying" : "Still to save")), ui.h("b", {}, money(Math.abs(d.cash.total - (d.have ?? d.saved)))))) : null,
     ui.h("div", { class: "folds" },
       part(ctx, { id: "numbers", kind: "more", n: breakdown.length, noun: "numbers", one: "number", body: () => [ui.h("ul", { class: "hs-list" }, ...breakdown)] }),
       owner ? part(ctx, { id: "move", kind: "item", title: "How the sale is counted", body: () => saleBody() }) : null),
@@ -223,12 +232,17 @@ export function render(page, ctx) {
 
   // when
   const when = ui.card("When you get there");
+  const saveWay = d.monthsToGo === null && !sv.live && example && !((d.have ?? d.saved) > 0) && !(d.monthlySaving > 0) && !d.goal
+    ? ui.button("Add what you can save a month", () => openMonthly(), { class: "secondary small" }) : null;
   const have = owner ? `${money(d.sale ?? 0)} from the sale${d.saved > 0 ? ` and ${money(d.saved)} set aside` : ""}` : `${money(d.saved)} set aside${d.goal ? ` (the "${d.goal.name}" goal)` : ""}`;
-  if (d.monthsToGo === 0) when.append(ui.h("p", {}, `You have it: ${have}.`));
+  if (d.monthsToGo === 0) when.append(ui.h("p", {}, coveredExample ? "You have it: the sale covers the cash it takes." : `You have it: ${have}.`));
   else if (d.monthsToGo !== null) when.append(ui.h("p", {}, Number.isFinite(d.monthsToGo) ? `With ${have} and ${money(d.monthlySaving)} a month, you have it in about ${Math.ceil(d.monthsToGo / 12 * 10) / 10} years (${monthYear(d.readyDate)}).` : `At ${money(d.monthlySaving)} a month it is not reached in 100 years.`));
   // while a shared link shows, the savings boxes are not drawn (a link never carries them): the line does not point at them
   // nothing set aside and nothing a month: no "$0 set aside", just what to type (p5-empty-confident-answers)
-  else when.append(ui.h("p", {}, sv.live ? `${have[0].toUpperCase()}${have.slice(1)}. Your savings stay your own: the link does not carry them.` : !((d.have ?? d.saved) > 0) && !(d.monthlySaving > 0) && !d.goal ? (example ? "Open \u201cWhat you can save a month\u201d above to see when you get there." : "Type what you can save a month in the figures below to see when you get there.") : `${have[0].toUpperCase()}${have.slice(1)}; enter what you save a month below to see when.`));
+  // while the example shows, that line is a way instead (p5-fold-label-late): an outlined button, in the row under it, that
+  // opens the first form's "What you can save a month" line and puts the cursor in its box; opening it writes nothing
+  else if (saveWay) { /* the button, in the row below */ }
+  else when.append(ui.h("p", {}, sv.live ? `${have[0].toUpperCase()}${have.slice(1)}. Your savings stay your own: the link does not carry them.` : !((d.have ?? d.saved) > 0) && !(d.monthlySaving > 0) && !d.goal ? "Type what you can save a month in the figures below to see when you get there." : `${have[0].toUpperCase()}${have.slice(1)}; enter what you save a month below to see when.`));
   if (d.neededMonthly !== null) when.append(ui.h("p", {}, `To have it by ${monthYear(d.target)}: about ${money(d.neededMonthly)} a month.`));
   // The goal button only once the figures are the person's own: before, a filled "Update the goal" with the example's
   // figures replaced a $50,000 goal with $97,000 in one tap. It names both amounts, and it is outlined (Save is the action).
@@ -257,8 +271,16 @@ export function render(page, ctx) {
   if (goalSaid) when.append(goalSaid.back
     ? ui.notice("ok", goalSaid.text, { undo: goalSaid.undo, undone: (r) => { pending = ui.undoneWords(r, goalSaid.back); } })
     : ui.notice("ok", goalSaid.text));
-  when.append(ui.row(goalButton, ui.h("a", { class: "btn secondary", href: "#/goals/goals" }, "Goals")));
+  when.append(ui.row(saveWay, goalButton, ui.h("a", { class: "btn secondary", href: "#/goals/goals" }, "Goals")));
   root.append(when);
+
+  function openMonthly() {
+    const fold = first?.querySelector?.(".form-more");
+    if (fold) fold.open = true;
+    const box = first?.querySelector?.('[name="firstMonthly"]');
+    box?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+    box?.focus?.({ preventScroll: true });
+  }
 
   // "How the sale is counted": Your home's own "If you sold today", and what changes for someone who keeps the home (only
   // what is set aside counts, toward the same home), so the assumption is never hidden
@@ -268,7 +290,8 @@ export function render(page, ctx) {
       ui.h("li", {}, ui.h("span", {}, "Still owed on it"), ui.h("b", {}, `\u2212${money(move.owed)}`)),
       ui.h("li", {}, ui.h("span", {}, "Selling costs"), ui.h("b", {}, `\u2212${money(move.sellCosts)}`)),
       move.tax > 0.5 ? ui.h("li", {}, ui.h("span", {}, "Tax on the gain"), ui.h("b", {}, `\u2212${money(move.tax)}`)) : null,
-      ui.h("li", {}, ui.h("span", {}, ui.h("b", {}, "Left from the sale")), ui.h("b", {}, money(Math.max(0, move.net))))),
+      ui.h("li", {}, ui.h("span", {}, ui.h("b", {}, "Left from the sale")), ui.h("b", {}, money(Math.max(0, move.net)))),
+      coveredExample ? ui.h("li", {}, ui.h("span", {}, "Left over after buying this home"), ui.h("b", {}, money((d.have ?? d.saved) - d.cash.total))) : null),
     ui.h("p", { class: "muted small" }, "As Your home works out \u201cIf you sold today\u201d: today\u2019s value, less the mortgage, the selling costs and any tax on the gain."),
     ui.h("p", { class: "muted small" }, `Keeping ${homeName} instead? Then only what you set aside counts toward the ${money(d.cash.total)} this home needs: ${money(d.saved)} now${d.monthlySaving > 0 ? `, and ${money(d.monthlySaving)} a month` : ""}.`)];
   }

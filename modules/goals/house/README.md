@@ -253,3 +253,17 @@ figures below" line waits until the example is gone.
   get there", where the button was.
 - "More on this": "Is it better to rent or buy?" (Rent vs buy), "How would a lender see my debts?" (What lenders see).
 - Tests: tests/uq-q1-house.test.mjs (every state, the helpers, the guesses line, Undo, one filled button) and module.test.mjs.
+
+## The owner's answer first (batch uy, track y2, 2026-12-07; review j8-house-hero, p5-fold-label-late, p5-house-two-buttons)
+- State C (an owner, the figures an example) with an income: the first card keeps "Your next home" and says
+  `Your income supports a home of up to about {mostHome(d).price}, or {mostHome(d).monthly} a month. Selling {home} would
+  leave about {move.net} after its loan and the costs of selling.` Both figures are `mostHome(d)`'s, the same home as the
+  tiles of "What your income supports" under it (no new sum). Without an income (maxPrice null) the old C sentence stays.
+- So the first view holds no more figures than before: while an owner's sale covers the example home, "Left over after
+  buying" moves into "How the sale is counted" ("Left over after buying this home"), and "When you get there" says
+  "You have it: the sale covers the cash it takes."
+- While the figures are an example and nothing is set aside, "When you get there" is an outlined small button
+  "Add what you can save a month": it opens the first form's "What you can save a month (optional)" line, scrolls to its
+  box and puts the cursor there. It writes nothing.
+- A blank "Work it out" is held back by the browser (the price box is required) with "Type the price of a home you have in
+  mind." (`missing`); nothing is saved. Pinned in tests/uy-y2-house-education.test.mjs.

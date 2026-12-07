@@ -69,11 +69,11 @@ test("C: an owner whose sale leaves cash: 'Your next home' and the sale's own fi
   const P = page(familyPlan(T));
   assert.equal(movingFrom(P.plan(), T).net > 0, true);
   assert.equal(P.title(), "Your next home");
-  assert.equal(P.says(), "Selling your house would leave about $92,200 after its loan and the costs of selling. Type a price below to see what your next home would cost you.");
+  assert.equal(P.says(), "Your income supports a home of up to about $574,250, or $3,990 a month. Selling your house would leave about $92,200 after its loan and the costs of selling.");   // uy-y2 (j8-house-hero): the income's answer first
   assert.doesNotMatch(P.text(), /under “Cash needed” below/);
   const r = page(retiredCouplePlan(T));
   assert.equal(r.title(), "Your next home");
-  assert.match(r.says(), /^Selling your house would leave about \$488,800 after its loan/);
+  assert.match(r.says(), /^Your income supports a home of up to about \$[\d,]+, or \$[\d,]+ a month\. Selling your house would leave about \$488,800 after its loan/);   // uy-y2 (j8-house-hero)
 });
 test("D: a renter's house goal: what it buys is the heading; over the income it says so with money; a long name is cut", () => {
   const p = renterDebtPlan(T); noHouseGoals(p); p.goals.push(goal("House down payment", 30000));
