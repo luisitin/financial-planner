@@ -1,7 +1,0 @@
-worktree: $SP/uxb/uq/q1/wt
-base (a commit on the shared branch): ef68759
-head when packaged: ea2e1a4
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 0c7a-edac-532f-c7c5-90ea-11d9-6d67-0cf1-1b57-4d66
-  ea2e1a4 Saving for a home opens on its answer, one home to a row of tiles

@@ -1,0 +1,28 @@
+From 2b3750e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 04:41:14 +0000
+Subject: [PATCH 3/3] First-view counts lowered to what the pages now show
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ tests/first-view.known.json | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 44c10d7..6335725 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -60,7 +60,7 @@
+   "scenarios/goal-seek": {"plan":{"words":300,"figs":17}},
+   "scenarios/sensitivity": {"plan":{"words":180,"figs":18}},
+   "scenarios/stress-tests": {"plan":{"words":210,"parts":13}},
+-  "system/assumptions": {"plan":{"words":240,"figs":26,"boxes":4},"empty":{"words":240,"figs":26,"tiles":2}},
++  "system/assumptions": {"plan":{"words":210,"figs":26,"boxes":4},"empty":{"words":210,"figs":26}},
+   "system/diagnostics": {"empty":{"words":210}},
+   "system/help": {"empty":{"words":190}},
+   "system/settings": {"plan":{"words":220},"empty":{"words":200},"checks":{"S5":4}},
+-- 
+2.43.0
+

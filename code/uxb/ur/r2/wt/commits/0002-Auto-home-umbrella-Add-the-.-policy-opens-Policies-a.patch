@@ -1,7 +1,7 @@
 From c07f17b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 7 Dec 2026 04:13:21 +0000
-Subject: [PATCH 2/2] Auto, home, umbrella: "Add the ... policy" opens
+Subject: [PATCH 2/3] Auto, home, umbrella: "Add the ... policy" opens
  Policies' add form on that kind; "deductible blank"
 
 The links keep their words and carry the kind (?add=home, landlord, auto); Policies reads ?add once per

@@ -1,3 +1,32 @@
+From cf4be4c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 04:35:00 +0000
+Subject: [PATCH] Gifting, Healthcare before 65 and Expected inheritance: More
+ on this asks a question, never the hero's button twice
+
+Gifting and Healthcare before 65 draw "More on this" through links() (a question with the page's name
+under it); Healthcare leaves out the row the hero's filled button already gives and draws "Premium and
+rules" with part() (same title, status, words and Save). Gifting draws no From box while the plan has no
+people (a gift saved then has from ""). Healthcare's total tile reads "In all, until Medicare".
+Expected inheritance puts What you might receive and its form under If it comes, before the cases.
+Usability review ur r3 (p10-11). No compute.js changed.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                  |   1 +
+ modules/estate/gifting/README.md              |   8 +
+ modules/estate/gifting/view.js                |  15 +-
+ modules/estate/inheritance/README.md          |   7 +-
+ modules/estate/inheritance/view.js            |   7 +-
+ modules/retirement/healthcare/README.md       |  11 +
+ modules/retirement/healthcare/module.test.mjs |  38 ++++
+ modules/retirement/healthcare/view.js         |  25 ++-
+ tests/ur-r3-more-on-this.test.mjs             | 195 ++++++++++++++++++
+ 9 files changed, 292 insertions(+), 15 deletions(-)
+ create mode 100644 tests/ur-r3-more-on-this.test.mjs
+
 diff --git a/CHANGELOG.md b/CHANGELOG.md
 index fc2387a..da7905b 100644
 --- a/CHANGELOG.md
@@ -462,3 +491,6 @@ index 0000000..1e6377f
 +    assert.ok(found, "a household with years over the cliff");
 +  }
 +});
+-- 
+2.43.0
+

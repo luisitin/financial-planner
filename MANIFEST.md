@@ -1,6 +1,6 @@
-# Manifest (2026-12-07 04:28 UTC)
+# Manifest (2026-12-07 04:56 UTC)
 
-Shared branch tip when this was made: da5872b; main: da5872b
+Shared branch tip when this was made: 5dd80fe; main: 5dd80fe
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
@@ -27,69 +27,60 @@ tree: c9de-c549-4f15-823f-bbc4-d6bd-6275-84c9-fb8a-ca1a
   fa9b6dd A guess the page itself moved in a save is said on that page
   eae7817 The way on leads to the next page of the topic, then back to the plan by name
 
-### code/uxb/uq/q1/wt
-worktree: $SP/uxb/uq/q1/wt
-base (a commit on the shared branch): ef68759
-head when packaged: ea2e1a4
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 0c7a-edac-532f-c7c5-90ea-11d9-6d67-0cf1-1b57-4d66
-  ea2e1a4 Saving for a home opens on its answer, one home to a row of tiles
-
-### code/uxb/uq/q2/wt
-worktree: $SP/uxb/uq/q2/wt
-base (a commit on the shared branch): ef68759
-head when packaged: 6f355c9
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 10eb-104b-e4f9-cc31-425a-bf92-77c2-0666-3ee1-f4f7
-  6f355c9 Term vs permanent asks first, then answers (p10-05, p10-11, p10-15, p10-18)
-
-### code/uxb/uq/q3/wt
-worktree: $SP/uxb/uq/q3/wt
-base (a commit on the shared branch): ef68759
-head when packaged: cb7a685
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: e67b-7163-6ae7-4e6a-90cd-0639-2505-0b0b-fbe2-df67
-  cb7a685 Glossary: search first, your words short, topics in one row
-
-### code/uxb/uq/q4/wt
-worktree: $SP/uxb/uq/q4/wt
-base (a commit on the shared branch): ef68759
-head when packaged: fa37000
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 6764-7750-fefd-e472-d44d-73f1-a4e6-ea18-5e77-cb2e
-  fa37000 Backups and Change log: the sandbox said quietly where it matters; empty lists say what comes next
-
 ### code/uxb/ur/r1/wt
 worktree: $SP/uxb/ur/r1/wt
 base (a commit on the shared branch): ef68759
-head when packaged: 72f229f
-commits above base: 2 (commits/*.patch, in order, git am -3)
+head when packaged: 2b3750e
+commits above base: 3 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: d7e9-9534-08e5-39c7-ac35-69f9-c01e-2167-e48f-cd18
+tree: c543-b8d4-fe4e-329a-4f45-dac4-55a4-24a6-3aed-7b5c
+  2b3750e First-view counts lowered to what the pages now show
   72f229f Estimated payments: 'Pay on irs.gov ›' in the first card (ur-r1)
   bbdafe7 Tax report and Assumptions: one figure said once, flat prices said as flat (ur-r1)
 
 ### code/uxb/ur/r2/wt
 worktree: $SP/uxb/ur/r2/wt
 base (a commit on the shared branch): ef68759
-head when packaged: c07f17b
-commits above base: 2 (commits/*.patch, in order, git am -3)
+head when packaged: dd88c5a
+commits above base: 3 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: d8a6-aa9f-14a1-16ab-45cd-429d-272c-e37f-a1f3-86d9
+tree: 9fac-b813-6e70-f49c-6f28-9169-a7b1-711b-221a-b74c
+  dd88c5a Policies: a second tap on 'Add the ... policy' opens the form again
   c07f17b Auto, home, umbrella: "Add the ... policy" opens Policies' add form on that kind; "deductible blank"
   94fb189 Holdings: pills wrap at 320 px, "No price yet" in place of $0, "kind not known"
 
 ### code/uxb/ur/r3/wt
 worktree: $SP/uxb/ur/r3/wt
 base (a commit on the shared branch): ef68759
-head when packaged: ef68759
-commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 9 (uncommitted.diff, on top, git apply --index)
+head when packaged: cf4be4c
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
 tree: 4bc0-eafa-06dc-2afd-aa29-4f96-54aa-7783-3629-bb2d
+  cf4be4c Gifting, Healthcare before 65 and Expected inheritance: More on this asks a question, never the hero's button twice
+
+### code/uxb/us/s1/wt
+worktree: $SP/uxb/us/s1/wt
+base (a commit on the shared branch): 93592eb
+head when packaged: 93592eb
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 7 (uncommitted.diff, on top, git apply --index)
+tree: f3ac-bbc5-1c8b-870f-73bc-293b-e6d9-726c-a1f6-3a82
+
+### code/uxb/us/s2/wt
+worktree: $SP/uxb/us/s2/wt
+base (a commit on the shared branch): 93592eb
+head when packaged: 93592eb
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 7 (uncommitted.diff, on top, git apply --index)
+tree: f3ac-bbc5-1c8b-870f-73bc-293b-e6d9-726c-a1f6-3a82
+
+### code/uxb/us/s3/wt
+worktree: $SP/uxb/us/s3/wt
+base (a commit on the shared branch): 93592eb
+head when packaged: 93592eb
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 7 (uncommitted.diff, on top, git apply --index)
+tree: f3ac-bbc5-1c8b-870f-73bc-293b-e6d9-726c-a1f6-3a82
 
 ### code/w1/build-forms
 worktree: $SP/w1/build-forms
@@ -149,22 +140,22 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/ud/d1/wt/commits/0004-One-short-step-name-twin-page-names-told-apart-a-wha.patch
 - code/uxb/ud/d1/wt/commits/0005-Invariance-of-track-ud-d1-against-c4e226f.patch
 - code/uxb/ud/d1/wt/uncommitted.diff
-- code/uxb/uq/q1/wt/BASE.txt
-- code/uxb/uq/q1/wt/commits/0001-Saving-for-a-home-opens-on-its-answer-one-home-to-a-.patch
-- code/uxb/uq/q2/wt/BASE.txt
-- code/uxb/uq/q2/wt/commits/0001-Term-vs-permanent-asks-first-then-answers-p10-05-p10.patch
-- code/uxb/uq/q3/wt/BASE.txt
-- code/uxb/uq/q3/wt/commits/0001-Glossary-search-first-your-words-short-topics-in-one.patch
-- code/uxb/uq/q4/wt/BASE.txt
-- code/uxb/uq/q4/wt/commits/0001-Backups-and-Change-log-the-sandbox-said-quietly-wher.patch
 - code/uxb/ur/r1/wt/BASE.txt
 - code/uxb/ur/r1/wt/commits/0001-Tax-report-and-Assumptions-one-figure-said-once-flat.patch
 - code/uxb/ur/r1/wt/commits/0002-Estimated-payments-Pay-on-irs.gov-in-the-first-card-.patch
+- code/uxb/ur/r1/wt/commits/0003-First-view-counts-lowered-to-what-the-pages-now-show.patch
 - code/uxb/ur/r2/wt/BASE.txt
 - code/uxb/ur/r2/wt/commits/0001-Holdings-pills-wrap-at-320-px-No-price-yet-in-place-.patch
 - code/uxb/ur/r2/wt/commits/0002-Auto-home-umbrella-Add-the-.-policy-opens-Policies-a.patch
+- code/uxb/ur/r2/wt/commits/0003-Policies-a-second-tap-on-Add-the-.-policy-opens-the-.patch
 - code/uxb/ur/r3/wt/BASE.txt
-- code/uxb/ur/r3/wt/uncommitted.diff
+- code/uxb/ur/r3/wt/commits/0001-Gifting-Healthcare-before-65-and-Expected-inheritanc.patch
+- code/uxb/us/s1/wt/BASE.txt
+- code/uxb/us/s1/wt/uncommitted.diff
+- code/uxb/us/s2/wt/BASE.txt
+- code/uxb/us/s2/wt/uncommitted.diff
+- code/uxb/us/s3/wt/BASE.txt
+- code/uxb/us/s3/wt/uncommitted.diff
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
 - code/w1/build-place/BASE.txt
@@ -327,6 +318,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/land-uo-note.py
 - sp/land-up-note.py
 - sp/land-uq-note.py
+- sp/land-ur-note.py
 - sp/mg/union-conflict.py
 - sp/opt/c1-smoke.mjs
 - sp/opt/c1.md
@@ -782,7 +774,11 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ur/r1/design-log.md
 - sp/uxb/ur/r2/check.md
 - sp/uxb/ur/r2/design-log.md
+- sp/uxb/ur/r3/check.md
 - sp/uxb/ur/r3/design-log.md
+- sp/uxb/us-args.json
+- sp/uxb/us-claim.txt
+- sp/uxb/us-tracks.json
 - sp/uxb/ux-fix-batch-2.js
 - sp/uxb/ux-fix-batch-ua.js
 - sp/uxb/ux-fix-batch-ub.js
@@ -807,7 +803,9 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ux-lean-batch-up.js
 - sp/uxb/ux-lean-batch-uq.js
 - sp/uxb/ux-lean-batch-ur.js
+- sp/uxb/ux-lean-batch-us.js
 - sp/uxb/ux-review-lean.js
+- sp/uxb/ux-review-r2.js
 - sp/uxb/ux-review-wave-1-wf_9fafe5bd-37b.js
 - sp/uxb/ux-review-wave-2-wf_f8af071d-d08.js
 - sp/uxb/ux-seq.js

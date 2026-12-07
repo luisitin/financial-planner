@@ -9,7 +9,28 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-12-07 04:50 UTC (newest)**
+**Update 2026-12-07 05:00 UTC (newest)**
+
+- LIVE: main = branch = 5dd80fe (the claim of batch us). Before it 93592eb, live 10:49 PM CST Sun 6 Dec (193,232
+  tests, 0 fail): batch uq (House down payment; Term vs permanent; Glossary; Backups, Change log). uq's worktrees
+  are removed.
+- ur (r1..r3) built, checked, r2's fault fixed by the lead (Policies' ?add form now opens once per arrival, by the
+  visit's route object; duplicate changelog line; README paths). LANDING NOW: background task bjzmlmi2i, log
+  $SP/land-ur-run.log, 7 commits, notes $SP/land-ur-note.py.
+- us (the three first-view checks) BUILDING one after another in ONE worktree ($SP/uxb/us/s1/wt; s2/wt and s3/wt
+  are symlinks to it) as workflow w24n3q8en (run wf_6c587447-de0, $SP/uxb/ux-seq.js). Landing it: see step 1 of
+  the 04:50 block (tracks spec "us:s1", the notes script calls main("us","s1"|"s2"|"s3", ...) with title_starts
+  "More on this rule S17", "One filled button rule S18", "First card rule S19"; the known-file guard needs the new
+  keys allowed for this one landing).
+- THE SECOND REVIEW IS READY TO START when ur is live: script $SP/uxb/ux-review-r2.js (17 reviewers: walks j1, j3,
+  j7, j8 and audits p1..p13, each told the first review's score of its pages; args {tip: "<short hash>", only:
+  [...keys]}). First: `git -C $REPO worktree add --detach $SP/uxr/app2 <tip>` (the reviewers serve it on port 9910
+  themselves through $SP/ux/kit.mjs ensure()), mkdir $SP/uxr/r2. Run it as two workflows so four reviewers work at
+  a time: only ["j1","j3","j7","j8","p1","p2","p3","p4"] and only ["p5",...,"p13"]. Results: each reviewer writes
+  $SP/uxr/r2/<key>/result.json and findings.md; the first review's are in $SP/uxr/r1 (139 pages scored, mean 2.88:
+  42 pages at 2, 71 at 3, 26 at 4).
+
+**Update 2026-12-07 04:50 UTC**
 
 - uq (q1..q4) all READY and in their landing: background task b6tcm79da, log $SP/land-uq-run.log, 4 commits, notes
   $SP/land-uq-note.py. ur (r1..r3) BUILDING as workflow wwdqhe34q (run wf_22c53b7c-b60) since 03:50 UTC; when it
