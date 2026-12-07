@@ -35,7 +35,17 @@ const STYLE = `
 .ih-root .ih-way { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .ih-root .ih-way .ih-v { font-weight: 600; }
 .ih-root .ih-how li { margin: 6px 0; }
+.ih-root .hero .row + .row { margin-top: 14px; }
 `;
+
+/** The ready answer's headline (uz z5, p10-01), read from compute()'s fields: savedLine's own words when the money lasts and the
+ * extra is at least $10 a month; the money running out even with it; or little change. The lede is answerSentence. */
+export function inheritanceHero(d, money) {
+  const w = d.withIt;
+  const title = !w.success ? "Even with it, the money could run out before the plan ends"
+    : Math.round(d.extraMonthly / 10) >= 1 ? `If it comes, you could spend about ${money(d.extraMonthly)} a month more` : "If it comes, it changes little";
+  return { state: !w.success ? "short" : title.startsWith("If it comes, you") ? "more" : "little", title, lede: answerSentence(d, money) };
+}
 
 export function render(page, ctx) {
   const { ui, fmt, plan, store } = ctx;
@@ -72,15 +82,24 @@ export function render(page, ctx) {
       ] }))));
     else if (d.ready) {
       const w = d.withIt;
-      host.append(ui.card("If it comes", ui.row(
-        ui.stat("What arrives", money(d.net), d.net < d.total ? `of ${money(d.total)}, after tax and selling costs` : "in today's dollars"),
-        ui.stat("You could spend", `${d.extraMonthly >= 0 ? "+" : ""}${money(d.extraMonthly)}`, `a month more in retirement, about ${money(w.affordableMonthly)} in all`),
-      ), ui.h("p", { class: "ih-d" }, answerSentence(d, money))));
+      // uz z5 (p10-01): "If it comes" is the hero, the answer in words first; the tiles say what arrives and the month in all
+      const h = inheritanceHero(d, money);
+      host.append(ui.h("section", { class: "card accent hero" },
+        ui.h("h1", {}, h.title), ui.h("p", { class: "lede" }, h.lede),
+        ui.row(
+          ui.stat("What arrives", money(d.net), d.net < d.total ? `of ${money(d.total)}, after tax and selling costs` : "in today's dollars"),
+          ui.stat("In all, a month", money(w.affordableMonthly), "what the plan could spend in retirement with it"),
+        ),
+        ui.row(ui.h("a", { class: "btn", href: "#/insurance/ltc" }, "Could care in later life use it up? ›"))));
       const cases = [["Without it (your plan)", d.base], ["If it comes as expected", w], ["Half as much", d.half], [`${LATER_YEARS} years later`, d.later]];
       // ur r3: the cases come after the list and its form, so what you might receive sits right under the answer
       casesCard = ui.card("If it is smaller, or later", ui.h("ul", { class: "ih-cases" }, cases.map(([t, r]) => ui.h("li", {}, ui.h("span", {}, t), ui.h("span", { class: "ih-v" }, `${money(r.affordableMonthly)} a month`, ui.h("span", {}, r.success ? `ends with ${money(r.endReal)}` : `runs out in ${r.failYear}`))))),
         ui.h("p", { class: "muted small" }, "What the plan could spend a month in retirement and still last, in each case. Spend it only once it has arrived."));
-    } else host.append(ui.card(null, ui.h("p", { class: "muted" }, needsWords("To see what it would change, the plan needs", d.missing))));
+    } else host.append(ui.h("section", { class: "card accent hero" },
+      // uz z5: not ready, the question and what the plan needs, with the one filled button to where it is filled in
+      ui.h("h1", {}, "What would it change if it came?"),
+      ui.h("p", { class: "lede" }, needsWords("To see what it would change, the plan needs", d.missing)),
+      ui.row(ui.h("a", { class: "btn", href: "#/retirement/projection" }, "Will the money last? ›"))));
 
     if (d.items.length) host.append(ui.card("What you might receive", ui.h("p", { class: "muted small" }, "Tap one to change it."), ...rest(ctx, { id: "items", items: d.items, noun: "inheritances", list: "ih-list", row: (x) => ui.h("li", { role: "button", tabindex: "0", onClick: () => { editing = (plan.estate.inheritance.items ?? []).find((y) => y.id === x.id); drawForm(true); formHost.scrollIntoView({ behavior: "smooth", block: "start" }); }, onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } } },
       ui.h("div", { class: "ih-body" }, ui.h("div", { class: "ih-t" }, x.from ? `From ${x.from}` : "An inheritance"), ui.h("div", { class: "ih-d" }, `${x.kindLabel} · about ${x.year}${x.net < x.amount ? ` · ${money(x.net)} after tax and costs` : ""}`)),
@@ -175,9 +194,10 @@ export function render(page, ctx) {
     host.append(folds);
     if ((E?.items.length ?? 0) > shown.length) host.append(ui.h("p", { class: "muted small" }, `The first ${EMPTYING_MAX} inherited accounts each have a row here. The same rules hold for the ${E.items.length - shown.length === 1 ? "other one" : "others"}.`));
     host.append(ui.h("div", {}, links(ctx, [
-      { href: "#/insurance/ltc", ask: "Could care in later life use it up first?", says: "Long-term care" },
+      // uz z5: the ready hero carries Long-term care as its filled button; More on this never repeats it
+      d.items.length && d.ready ? null : { href: "#/insurance/ltc", ask: "Could care in later life use it up first?", says: "Long-term care" },
       { href: "#/estate/estate-tax", ask: "Would the estate or a state tax it?", says: "Estate tax" },
-      { href: "#/taxes/brackets", ask: "What does more income cost you this year?", says: "Your tax bracket" },
+      { href: "#/taxes/brackets", ask: "What does more income cost you this year?", says: "Bracket explorer" },
     ])));
   }
 }

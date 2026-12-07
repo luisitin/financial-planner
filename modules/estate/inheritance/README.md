@@ -37,8 +37,8 @@ engine inputs). The one figure this page prints as "spending" is the figure itse
 years after a payoff. Left as it is: Inheritance compares runs, and each run has the payoff in it.
 
 ## Simple first (2026-11-13, with gap #36; docs/OPTIONAL.md)
-**First view.** Nothing entered: the hero and the five-box add form. With something entered: "If it comes" (two tiles and one sentence, written per case in `answerSentence`: the money lasts only with it; lasts either way; runs out either way, later or in the same year), the list (six rows, then "N more inheritances" by `rest()`), "+ Add another inheritance", then "If it is smaller, or later" (four rows; after the list and its form since ur r3). One filled button (the add form's, or none).
-**One tap away**, as rows of one card: "How this is worked out" (the three rules the page used to print at its foot as "Good to know", what arrives per kind, how the ten years are worked, the sources with their read date) and one row per inherited IRA or Roth IRA. **More on this**: three questions (Long-term care, Estate tax, Your tax bracket).
+**First view.** Nothing entered: the hero and the five-box add form. With something entered: "If it comes" (since uz z5 a hero: a headline, one sentence and two tiles; the sentence written per case in `answerSentence`: the money lasts only with it; lasts either way; runs out either way, later or in the same year), the list (six rows, then "N more inheritances" by `rest()`), "+ Add another inheritance", then "If it is smaller, or later" (four rows; after the list and its form since ur r3). One filled button (the add form's; since uz z5 with something entered, the hero's).
+**One tap away**, as rows of one card: "How this is worked out" (the three rules the page used to print at its foot as "Good to know", what arrives per kind, how the ten years are worked, the sources with their read date) and one row per inherited IRA or Roth IRA. **More on this**: three questions (Long-term care, Estate tax, Bracket explorer); with an answer Long-term care is the hero's button instead (uz z5).
 **After a save** the green line names the answer (`savedLine`: "Added. If it comes, you could spend about $2,660 a month more in retirement."); the first one added redraws the page from its top, so the line is drawn at the top; a save inside an IRA's part keeps that part open with its line above the form (S11 in the module test).
 **Counts.** `tests/first-view.known.json`: the empty plan's words 180 -> 130 (budget 100; what is left is the hero's three sentences, the five labels and the three questions).
 
@@ -109,3 +109,14 @@ With nothing on file the hero is the heading and two short sentences; why not to
 might receive" with its form (and the green line after an add or a save), then "If it is smaller, or later" (the same card,
 word for word), then the parts and "More on this". The page already has up to five parts, so the cases stay a card. The
 not-ready card stays before the list. No figure, word or part changed. Test: `tests/ur-r3-more-on-this.test.mjs`.
+
+## The answer first (usability batch uz, track z5, 2026-12-07; p10-01)
+With something on file and an answer (`d.ready`), "If it comes" is the hero, its headline from `inheritanceHero(d, money)` in
+view.js, read from compute()'s fields (no new formula): `withIt.success` and `Math.round(extraMonthly / 10) >= 1`: "If it
+comes, you could spend about <extraMonthly> a month more" (savedLine's own words); `!withIt.success`: "Even with it, the money
+could run out before the plan ends"; otherwise "If it comes, it changes little". The lede is `answerSentence`. Two tiles:
+"What arrives" (unchanged) and "In all, a month" (`withIt.affordableMonthly`, what the plan could spend in retirement with it);
+the "+$X" tile that repeated the headline is gone. One filled button, "Could care in later life use it up? ›" to Long-term
+care, and that row leaves More on this. Not ready: a hero "What would it change if it came?", the needsWords sentence, and
+"Will the money last? ›" filled. The card order (If it comes, What you might receive and its form, If it is smaller, or later)
+and the empty hero stay. More on this row 3 says "Bracket explorer", the menu's name. Tests: tests/uz-z5-gifting-inheritance.test.mjs.

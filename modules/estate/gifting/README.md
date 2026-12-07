@@ -47,3 +47,25 @@ each"). "More on this" is drawn by `links()` of core/ui/more.js, still the page'
 tax? / Estate tax" and "What will college cost? / Education (529)", in place of two outlined buttons. Test:
 `tests/ur-r3-more-on-this.test.mjs`.
 
+
+## The answer first, with gifts (usability batch uz, track z5, 2026-12-07; p10-01, p10-05)
+Nothing on file: unchanged (the sentence, "Bigger gifts and school bills . 3 rules", the open form with Add gift filled).
+With gifts the first card is a hero drawn by `giftingHero(d, money)` in view.js from compute()'s fields only (no new formula),
+for the first year `b` in `byYear` whose `needs709` is true:
+- no such year: "Your gifts need no tax and no forms"; "In <year> you give <sum of thisYear.rows' counted> in all, each within
+  the <annualExclusion> a giver can give one person." (no gift this year: "Each is within the yearly <annualExclusion> a giver
+  can give one person."). Filled button: "Could the estate owe estate tax? ›" to Estate tax, and that row leaves More on this.
+- `b.overTotal > 0`: "Your <b.year> gifts need a gift tax return (Form 709), but no tax"; "<overTotal> is over the yearly limit
+  and uses part of your lifetime exemption; the form is due April 15, <b.year + 1>."
+- `b.splitOnly`: "Your <b.year> gifts need a gift tax return only because they are split"; "Entered as from one of you, no form
+  is needed: tap the gift and change From."
+- a return with no overTotal: a 529 spread that year ("Spreading a 529 gift over five years is chosen on that form, due April
+  15, <b.year + 1>.") or gifts split between a couple ("Splitting the gifts between you is chosen on that form, ...").
+- any `lifetimeLeft` at 0 (checked first; no household in qa/ reaches it): "Your gifts go past the lifetime exemption: gift
+  tax may be due".
+With a return the filled button is "See the gift tax returns": it scrolls to "Gift tax returns to file" (`ui.reveal`) and
+writes nothing. The yearly limit is per person given to, per giver, so the page never says a household total. The two
+tiles are gone: the year's total is in the lede; "Lifetime exemption left: $X, the lower of yours." is the last line of the
+rules part (status still "3 rules"). "Lifetime exemption these gifts use" names only givers whose `lifetimeUsed` is above
+0 and is left out when none is. Order under the hero: Your gifts, Gift tax returns to file, the add form behind "+ Add
+another gift", the sentence and rules card, More on this. Tests: tests/uz-z5-gifting-inheritance.test.mjs.

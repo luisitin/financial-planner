@@ -92,8 +92,13 @@ test("Gifting: 'More on this' is two questions with the page's name under each, 
   const empty = draw(giftingView, emptyPlan(), "estate", "gifting");
   const fam = familyPlan(TODAY); fam.estate.gifts = [{ id: "gf1", to: "Cy", amount: 5000, year: 2026, from: fam.household.people[0].id, kind: "cash" }];
   const full = draw(giftingView, fam, "estate", "gifting");
-  for (const pg of [empty, full]) {
-    assert.deepEqual(moreRows(pg.root()), [
+  // uz z5: two rows while nothing is on file or a year needs a return; with gifts and no return the Estate tax row is the hero's button
+  const over = familyPlan(TODAY); over.estate.gifts = [{ id: "gf1", to: "Cy", amount: 30000, year: 2026, from: over.household.people[0].id, kind: "cash" }];
+  const due = draw(giftingView, over, "estate", "gifting");
+  assert.deepEqual(moreRows(full.root()), [{ href: "#/goals/education", ask: "What will college cost?", says: "Education (529)" }]);
+  assert.ok(all(full.root()).some((e) => e.tagName === "A" && e.getAttribute("href") === "#/estate/estate-tax" && /\bbtn\b/.test(e.className || "")), "the hero carries Estate tax");
+  for (const pg of [empty, full, due]) {
+    if (pg !== full) assert.deepEqual(moreRows(pg.root()), [
       { href: "#/estate/estate-tax", ask: "Could your estate owe estate tax?", says: "Estate tax" },
       { href: "#/goals/education", ask: "What will college cost?", says: "Education (529)" },
     ]);
