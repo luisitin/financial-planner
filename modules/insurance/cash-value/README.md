@@ -29,7 +29,7 @@ Premiums at the start of each year (annuity due); `rateFor` and `fv` from `core/
 - Read the in-force illustration with the AI (the user clicks apply).
 
 ## The years paid first, the figures shut (usability review 2026-11-26, batch um m2: p10-09, p10-11, p10-15)
-- No "?" tile: while the years paid are missing, the card shows "Cash in today" alone, the sentence "Tell us how many years
+- No "?" tile: while the years paid are missing, the card shows (before batch ux x2) "Cash in today" alone, the sentence "Tell us how many years
   you have paid premiums, and this shows what the policy has earned a year on them.", one box "How many years have you paid
   premiums?" and the filled "See what it has earned" (it saves `yearsPaid` alone). With the years, "Earned so far" is a tile
   as before.
@@ -45,3 +45,29 @@ Premiums at the start of each year (annuity due); `rateFor` and `fv` from `core/
   "Thinking of buying one?" is that second row.
 - `compute` adds `missingKeys` per item (the field each `missing` text is about). Tests: S11 and "opening writes nothing" in
   `module.test.mjs`; the words in `tests/um-m2-insurance.test.mjs`. The page's name is the owner's to change.
+
+## The answer in words, the workings one tap away (usability review 2026-11-26, batch ux x2: p10-01, p10-04, p10-09)
+No tiles. Each policy's card opens on a headline and a lede in words, built by `headlineOf(x, money, pct)` and
+`ledeOf(x, money, pct)` (pure exports of `view.js`, from compute's item fields; no new math). The first policy's card is the
+page's hero (h1); a later policy's card has the same shape with an h2, and its buttons are outlined.
+- No policy: "Is your whole-life policy worth keeping?" / "Add it on Policies with the cash value from its latest statement,
+  and this page shows what it has earned and whether to keep it." and the filled "Add the policy" to
+  `#/insurance/policies?add=whole` (the add form opens on whole life).
+- Years missing: "<name>: cashing in today would pay about $X, before any tax" (net cash is the surrender value before tax
+  while the premiums paid are unknown); with a typed "Premiums paid in total": "<name>: about $X if you cashed it in today,
+  after tax"; no cash value: "<name>: no cash value on file yet". Lede: "Tell us how many years ...", the box, the filled
+  "See what it has earned".
+- Earned known, no verdict: "<name> has earned about X% a year" (or, for a loss, "<name>: cashing in would pay less than the
+  premiums paid") / "Cashing it in today would give you $N after about $T of tax, for $B paid over Y years. To compare it
+  with cashing in, add 2 figures from the insurer." and the filled "Compare keeping it with cashing in" (opens "The figures").
+- Years known, no return: the cash-in headline; lede "To see what it has earned, it needs what it costs (on Policies) and its
+  cash value."
+- Verdict: the verdict sentence as the headline (with several policies it starts "<name>: "); "It has earned about X% a year so far; cashing in today would give you $N."
+  ("made a loss of about X% a year" when negative); the warning never to cancel first stays in sight in the same card;
+  the filled "Change the figures" opens "The figures" (writes nothing).
+- The paragraphs "If you keep paying ... is a return of ..." and "The other way, ... comes to about ..." moved word for word
+  into one shut item part per policy, "How this is worked out" (several policies: "<name>: how it is worked out"), after
+  "The figures". The step no longer names "The figures" as a place.
+- Formulas unchanged (compute's): the return so far is rateFor on the premiums; net cash = surrender less tax on the gain.
+- Tests: `tests/ux-x2-cash-value.test.mjs` (every state, the first card at most 40 words, one filled button, no tile, the
+  moved paragraphs); `module.test.mjs` (opening the workings or tapping "Change the figures" writes nothing).

@@ -88,3 +88,14 @@ test("opening and shutting the figures, or tapping 'Compare keeping it with cash
   fig.open = false;
   assert.equal(r.saved.length, 0);
 });
+
+// usability review 2026-11-26, batch ux x2 (p10-04): the verdict's workings are an item part; "Change the figures" opens the figures
+test("opening 'How this is worked out' or tapping 'Change the figures' writes nothing to the plan", async () => {
+  const r = await drawPage(planWith([WHOLE]));
+  const how = r.root.all().find((e) => e.tagName === "DETAILS" && e.dataset?.part === "how-w");
+  assert.ok(how && !how.hasAttribute("open"));
+  how.open = true; how.open = false;
+  r.root.all().find((e) => e.tagName === "BUTTON" && r.textOf(e) === "Change the figures").click();
+  assert.ok(partOf(r.root).open || partOf(r.root).hasAttribute("open"));
+  assert.equal(r.saved.length, 0);
+});

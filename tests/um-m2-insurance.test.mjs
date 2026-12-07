@@ -100,7 +100,8 @@ test("Cash-value model, years paid missing: no '?' tile; one box asks for them a
   const r = await renderPage(url("cash-value"), fam([WHOLE]), T);
   const t = textOf(r.root);
   assert.doesNotMatch(t, /Earned so far|\?\s*Earned|enter the years paid below|From the statement and the illustration/);
-  assert.match(t, /Cash in today before any tax Tell us how many years you have paid premiums, and this shows what the policy has earned a year on them\. How many years have you paid premiums\? See what it has earned The figures not set yet ›/);
+  // ux x2 (p10-04): the headline in words replaces the "Cash in today" tile; "before any tax" stays while the tax is unknown
+  assert.match(t, /Bo's whole life: cashing in today would pay about \$20,000, before any tax Tell us how many years you have paid premiums, and this shows what the policy has earned a year on them\. How many years have you paid premiums\? See what it has earned The figures not set yet ›/);
   assert.deepEqual(filled(r.root), ["See what it has earned"]);
   const part = r.root.all().find((e) => e.tagName === "DETAILS" && e.dataset?.part === "figures-w1");
   assert.ok(part && !part.hasAttribute("open"));
@@ -112,11 +113,13 @@ test("Cash-value model, years paid missing: no '?' tile; one box asks for them a
   assert.equal(r.saved.length, 1); assert.equal(r.saved[0].insurance.policies[0].yearsPaid, 12);
 });
 
-test("Cash-value model, years given: 'Earned so far' as a tile, the one filled button opens the figures", async () => {
+test("Cash-value model, years given: what it has earned as the headline, the one filled button opens the figures", async () => {
   const r = await renderPage(url("cash-value"), fam([{ ...WHOLE, yearsPaid: 12 }]), T);
   const t = textOf(r.root);
-  assert.match(t, /5\.0% Earned so far a year on \$14,400 of premiums/);
-  assert.match(t, /To compare keeping it with cashing in, add under The figures: the cash value in 10 years from the insurer's projection; a term quote for the same coverage\./);
+  // ux x2 (p10-04, p10-09): the tile became the headline; the step counts the figures and no longer names "The figures"
+  assert.match(t, /Bo's whole life has earned about 5\.0% a year Cashing it in today would give you \$[\d,]+ after about \$[\d,]+ of tax, for \$14,400 paid over 12 years\./);
+  assert.match(t, /To compare it with cashing in, add 2 figures from the insurer\. Compare keeping it with cashing in/);
+  assert.match(textOf(r.root.all().find((e) => e.tagName === "DETAILS" && e.dataset?.part === "figures-w1")), /the cash value in 10 years|Cash value then, from the insurer's projection/);
   assert.ok(r.root.all().some((e) => e.tagName === "BUTTON" && textOf(e) === "Compare keeping it with cashing in"));
 });
 
