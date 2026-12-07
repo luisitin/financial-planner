@@ -270,7 +270,8 @@ if (OWN) {
     assert.ok(seen.includes("What changed Netflix went up from $15.49 to $17.99 in October. New: Gym Co"), seen);
     assert.ok(seen.includes("New: Gym Co, $39 a month since October 3. A new bill? Add to Expenses Not a regular bill"), seen);   // its own word for a bill (e2-P11)
     assert.ok(seen.includes("How to ask for a lower price"), "a bill went up: the way to ask for less is right there");
-    assert.ok(seen.includes("Biggest first 🧾 Rent every month $1,500 a month Edit ›"), seen);   // the typed rent, once (ue-e2)
+    // (usability batch uy, track y3: changed on purpose): a typed bill shows its Expenses icon
+    assert.ok(seen.includes("Biggest first 🏠 Rent every month $1,500 a month Edit ›"), seen);   // the typed rent, once (ue-e2)
     for (const label of ["Found in your bank files", "How this is worked out", "More on this"]) assert.ok(seen.includes(label), label);
     const outside = (b) => !shut(root).some((d) => d.all().includes(b));
     assert.equal(buttons(root, "Not a regular bill").filter(outside).length, 1, "outside the shut parts only the new line's (each row's is one tap away)");

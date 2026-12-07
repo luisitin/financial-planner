@@ -2,7 +2,7 @@
 // date. A bill that comes yearly or every three months opens a small form under its line: what is already set aside for
 // it (gap #12), and its next due date; its line then says whether that is on track or how much short by the due date.
 import { compute, nextDueOn, CYCLE } from "./compute.js";
-import { parts, rest } from "../../../core/ui/more.js";
+import { parts, rest, links } from "../../../core/ui/more.js";
 import { selectChips, guessCategory } from "../expenses/short-form.js";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -14,6 +14,21 @@ const periodWord = { quarterly: "every three months", annual: "once a year", onc
 // statuses); the one-time rule is said only when a one-time cost is on the list
 export const COLUMN = "to set aside";
 export const ONCE_SPREAD = "One-time costs are spread over the months until their date.";
+// usability batch uy, track y3 (p2-sinking-row-action-label): the row's action is "Track it ›", not "Set aside ›" (the
+// headline's own verb, read as the monthly amount); the lede names the one-time costs only when there is one
+export const TRACK = "Track it ›";
+export const OWN_ACCOUNT = "A savings account of its own for this works best.";
+export const EMPTY_LEDE = "Costs that do not come every month, like yearly insurance, quarterly taxes, gifts or the summer trip, become a monthly amount to set aside.";
+/** "More on this": questions, each with its page's menu name. */
+export const WAYS_ON = Object.freeze([
+  { href: "#/cashflow/recurring", ask: "Which bills come back every month?", says: "Bills and regular payments" },
+  { href: "#/cashflow/subscriptions", ask: "What renews by itself?", says: "Subscriptions" },
+]);
+/** The sentence under the headline: how many costs, what they come to a year, and the one-time ones only when there are any. */
+export function ledeWords(d, money) {
+  const n = d.funds.length, anyOnce = d.funds.some((f) => f.period === "once");
+  return `That covers ${n} irregular cost${n === 1 ? "" : "s"}, ${money(d.yearly)} a year${anyOnce ? ", plus the one-time ones" : ""}, without a scramble when they land.`;
+}
 
 // The shell draws the page again after store.update: the bill just saved waits here for its green line ({ key, was, list:
 // "due" when its form was opened under "Coming up", else "all"), so the line lands under the row that was tapped.
@@ -100,7 +115,7 @@ export function asideLine(f, today, money) {
     if (Math.round(a.extra) >= 1) return { text: w ? `${s} set aside, ${money(a.extra)} more than the bill · due ${w.in}` : `${s} set aside, ${money(a.extra)} more than the bill`, alarm: null, next: null };
     return { text: w ? `All ${A} set aside · due ${w.in}` : `All ${A} set aside`, alarm: null, next: null };
   }
-  if (a.state === "no-date") return { text: `${s} of ${A} set aside · no date yet: tap to add one`, alarm: null, next: null };
+  if (a.state === "no-date") return { text: `${s} of ${A} set aside · no date yet`, alarm: null, next: null };
   if (a.state === "on-track") return { text: `${s} of ${A} set aside · due ${w.in} · on track`, alarm: null, next: null };
   // short
   if (w.cm <= 0) { const alarm = `short ${money(a.short)}, due this month`; return { text: `${s} of ${A} set aside · ${alarm}`, alarm, next: null }; }
@@ -153,8 +168,8 @@ function workedFor(f, today, fmt, money) {
 }
 
 /**
- * The bill's own form, drawn under its line: [form, the way to change the bill itself on Expenses]. "Already set aside"
- * first; "Next due" under "More details (optional)" when Expenses has a date, in sight when there is none (the answer needs
+ * The bill's own form, drawn under its line: [form, the way to change the bill itself on Expenses]. "Saved for this so far"
+ * first; "Date it is due next" under "More details (optional)" when Expenses has a date, in sight when there is none (the answer needs
  * it). Save writes `setAside` (dated today) and `nextDue` on the expense; a blank box takes them away.
  */
 export function asideForm(ctx, f, expense, { onCancel, list = "all" } = {}) {
@@ -162,9 +177,9 @@ export function asideForm(ctx, f, expense, { onCancel, list = "all" } = {}) {
   const today = fmt.today();
   const fromExpenses = nextDueOn(expense?.startDate, CYCLE[f.period] ?? 12, today);
   const fields = [
-    { key: "setAside", label: "Already set aside", type: "money", min: 0,
+    { key: "setAside", label: "Saved for this so far", type: "money", min: 0,
       help: f.aside ? `${f.aside.at ? `Last noted ${fmt.date(f.aside.at)}${f.aside.lastDue ? `, for the bill due ${fmt.date(f.aside.lastDue)}` : ""}. ` : ""}Empty the box and save to stop tracking it.` : `What you have put aside for ${f.name} so far. We date it today.` },
-    { key: "nextDue", label: "Next due", type: "date", more: !!fromExpenses,
+    { key: "nextDue", label: "Date it is due next", type: "date", more: !!fromExpenses,
       help: fromExpenses ? `Blank: ${fmt.date(fromExpenses)}, from Expenses.` : "The day the next bill comes." },
   ];
   const values = { setAside: f.aside ? f.aside.amount : "", nextDue: expense?.nextDue ?? "" };
@@ -201,7 +216,7 @@ export function render(root, ctx) {
   if (!d.hasData) {
     wrap.append(ui.h("section", { class: "card accent hero" },
       ui.h("h1", {}, "Irregular expenses"),
-      ui.h("p", { class: "lede" }, "The costs that do not come every month: yearly insurance, quarterly taxes, gifts, the summer trip. Each becomes a monthly amount to set aside, so the money is there when it lands."),
+      ui.h("p", { class: "lede" }, EMPTY_LEDE),
       ui.h("p", { class: "muted small" }, "Yearly payments your bank shows come in here on their own.")));
     // the add form right here, open (nothing on the list yet); it saves to Expenses too (p2-sinking-add-handoff)
     wrap.append(ui.card("Add an irregular cost", addLine, addForm(ctx)));
@@ -237,7 +252,10 @@ export function render(root, ctx) {
 
   wrap.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, `Set aside ${money(d.monthly)} a month`),
-    ui.h("p", { class: "lede" }, `That covers ${d.funds.length} irregular cost${d.funds.length === 1 ? "" : "s"} (${money(d.yearly)} a year plus the one-time ones) without a scramble when they land. A savings account of its own for this works best.`),
+    ui.h("p", { class: "lede" }, ledeWords(d, money)),
+    // the one filled button: where this monthly amount goes next, the month's own plan (not Expenses: the outlined
+    // "Change these on Expenses" below is the way to the costs themselves)
+    ui.row(ui.h("a", { class: "btn", href: "#/cashflow/budget-percent" }, "See what is left each month ›")),
   ));
   // the green line after a bill's form was saved: right under the row that was tapped, said once (R7, R9 item 8); under its
   // line in the list when the save took it out of the next three months
@@ -255,7 +273,7 @@ export function render(root, ctx) {
   if (d.dueNext.length) wrap.append(ui.card("Coming up in the next three months", ui.h("ul", { class: "page-list" }, d.dueNext.map(dueRow))));
 
   const detailOf = (f) => {
-    if (!f.aside) return [ui.h("div", { class: "d" }, `${money(f.amount)} ${periodWord[f.period] ?? f.period}${f.next ? ` · next ${fmt.date(f.next)}` : f.source === "typed" ? " · no date yet: tap to add one" : " · no date yet"}`)];
+    if (!f.aside) return [ui.h("div", { class: "d" }, `${money(f.amount)} ${periodWord[f.period] ?? f.period}${f.next ? ` · next ${fmt.date(f.next)}` : " · no date yet"}`)];
     const a = asideLine(f, today, money);
     const at = a.alarm ? a.text.indexOf(a.alarm) : -1;
     return [ui.h("div", { class: "d" }, ...(at >= 0 ? [a.text.slice(0, at), ui.h("span", { class: "sf-short" }, a.alarm), a.text.slice(at + a.alarm.length)] : [a.text])),
@@ -265,7 +283,7 @@ export function render(root, ctx) {
     const li = ui.h("li", { ...tapTo(f, "all"), dataset: { key: f.key } },
       ui.h("span", { class: "ic" }, f.icon),
       ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, f.name, f.source === "found" ? ui.h("span", { class: "pill" }, "found in transactions") : null), ...detailOf(f)),
-      ui.h("span", { class: "st amount" }, ui.h("div", {}, money(f.monthly)), ui.h("div", { class: "muted small" }, "a month"), f.source === "typed" ? ui.h("div", { class: "muted small" }, trackable(f) ? "Set aside ›" : "Edit ›") : null));
+      ui.h("span", { class: "st amount" }, ui.h("div", {}, money(f.monthly)), ui.h("div", { class: "muted small" }, "a month"), f.source === "typed" ? (trackable(f) ? ui.h("div", { class: "muted small", "aria-label": `Note what is set aside for ${f.name} and when it is due` }, TRACK) : ui.h("div", { class: "muted small" }, "Edit ›")) : null));
     return savedIn === "all" && saved.key === f.key ? [li, said(f)] : li;
   };
   const followed = d.funds.filter((f) => f.aside);
@@ -281,15 +299,19 @@ export function render(root, ctx) {
     anyTrackable && !followed.length ? ui.h("p", { class: "muted small" }, "Tap a cost that comes yearly or every three months to note what is already set aside for it.") : null,
     addHost,
     ui.row(addBtn, ui.h("a", { class: "btn secondary", href: "#/cashflow/expenses" }, "Change these on Expenses")),
+    // the advice that left the lede: here while the How part is not drawn, else that part's last paragraph
+    !followed.length ? ui.h("p", { class: "muted small" }, OWN_ACCOUNT) : null,
   ));
+  wrap.append(links(ctx, WAYS_ON));
 
   // How this is worked out, once a bill is followed (before that the page is today's, critic 4): the right-hand figure, each
   // followed bill's sum with the person's own figures, what it leaves out, and where the method comes from (read 2026-11-13)
   if (!followed.length) return;
   wrap.append(ui.h("div", {}, parts(ctx, { id: "how", kind: "how", set: followed.length, body: () => [
-    ui.h("p", {}, "Each cost that comes every three months or once a year: what it costs in a year ÷ 12. A one-time cost: its amount ÷ the months until its date. That is the figure on the right of each line; the total at the top adds them up."),
+    ui.h("p", {}, "Each cost becomes a monthly amount to set aside, so the money is there when it lands. A cost that comes every three months or once a year: what it costs in a year ÷ 12. A one-time cost: its amount ÷ the months until its date. That is the figure on the right of each line; the total at the top adds them up."),
     ui.h("ul", { class: "page-list" }, followed.map((f) => ui.h("li", { class: "sf-said" }, workedFor(f, today, fmt, money)))),
     ui.h("p", {}, "What should be set aside by now: the cost × the months since it last came ÷ the months between payments, which is where a steady amount each month would have got to. It does not know what you add after you note a figure: change it when you put more aside."),
     ui.h("p", { class: "muted small" }, "Where this comes from: the Consumer Financial Protection Bureau's savings plan worksheet (Your Money, Your Goals) asks whether money is set aside for costs that come one to four times a year, such as car or renter's insurance. Read November 13, 2026."),
+    ui.h("p", {}, OWN_ACCOUNT),
   ] })));
 }

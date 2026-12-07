@@ -166,11 +166,13 @@ test("Forecast: pay on file and no bills -> only 'Add your bills' (c3 fix P5); p
   assert.doesNotMatch(sam.text, /When are you paid/);
   const p = samMid(); p.expenses = [{ id: "rent", name: "Rent", amount: 900, period: "monthly", category: "housing", essential: true }];
   const one = await drawn("cashflow/forecast", p);
-  assert.match(one.text, /^No shortfall in the next 90 days\. Your lowest day is /);
+  // (usability batch uy, track y3: a lowest day that is today gives way to the biggest day out, on purpose)
+  assert.match(one.text, /^No shortfall in the next 90 days\. (Your lowest day is |Your cash barely dips\. The biggest day out is )/);
 });
 test("Forecast: a full plan keeps its answer; thinForecast reads compute's own output", async () => {
   const r = await drawn("cashflow/forecast", fam());
-  assert.match(r.text, /^No shortfall in the next 90 days\. Your lowest day is /);
+  // (usability batch uy, track y3: a lowest day that is today gives way to the biggest day out, on purpose)
+  assert.match(r.text, /^No shortfall in the next 90 days\. (Your lowest day is |Your cash barely dips\. The biggest day out is )/);
   assert.equal(thinForecast({ hasData: false }), null);
   const day = (amount) => ({ events: [{ amount }] });
   assert.deepEqual(thinForecast({ hasData: true, days: [day(-100)] }), { noPay: true, noBills: false });

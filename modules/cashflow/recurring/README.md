@@ -205,3 +205,9 @@ and this README, and the part links to All our methods and sources.
 ("Ironworks Gym taken off this list and off Bills and regular payments. Your bank lines stay as they are." from
 Subscriptions; from Bills only "Tidewater Power taken off this list. ...", e2-P11) with an Undo
 (ui.undoable), as Expenses' Remove does. Put back under "Payees you hid" still works as before.
+
+## Icons and ways on (usability batch uy, track y3, 2026-12-07; p2-recurring-generic-icons-no-dates, p2-next-names-drift)
+- A bill typed on Expenses shows its Expenses category's icon (`CATEGORIES[category].icon`, 🧾 when it has none); it was 🧾
+  for every typed bill. No day of the month is claimed: an Expenses line's start date is when it starts, not its due day.
+- "More on this" names each page: "<$X a year> · Subscriptions" (or "Subscriptions"), "Cash-flow forecast", "Expenses".
+- Tests: tests/uy-y3-irregular.test.mjs.

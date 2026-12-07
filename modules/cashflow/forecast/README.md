@@ -327,3 +327,20 @@ View only; compute.js untouched (tests/ue-e2-invariance.test.mjs).
   label is "lowest $11,242, Dec 12", placed right of the point when it fits, else left, else from the left edge
   (`lowLabel`, kept inside the chart), with a halo of the card's colour where it crosses the line.
 - p2-forecast-alarm-on-nothing (batch uc) still holds: tests/uc-c3-empty-pages.test.mjs passes ("Not enough to go on yet").
+
+## The biggest day out (usability batch uy, track y3, 2026-12-07; p2-forecast-lowest-day-trivial)
+- `biggestDayOut(d)` (compute.js, reads compute's output only; compute() itself is unchanged): the day in `d.days` with the
+  largest sum of outgoing amounts, `out = Σ −amount` over the day's events with amount < 0, rounded to cents; the earliest
+  day on a tie; null when nothing goes out. Family at 2026-11-13: Monday, February 1, 2027, $4,983.
+- `lowIsToday(d, today)` (view.js): the lowest day says nothing when it is within 7 days of today and at least 0.95 × today's
+  balance. Then, with no shortfall, the lede reads "Your cash barely dips. The biggest day out is Monday, February 1, 2027:
+  $4,983 goes out." and the "Lowest point" tile becomes "Biggest day out" (figures on the first view stay 26). The headline
+  "No shortfall in the next 90 days." stays; the renter's real lowest day ($372 on February 1) is said as before.
+- "How this is worked out" starts "Built from 14 bills and pay items you typed and 1 debt payment[ and N regular payments
+  found in your bank files]." (it led with "0 regular payments found in your bank files" with no file), and now also holds
+  "Under What is expected, the figure on the right of each day is what is left after that day." (it was on the first view).
+- "More on this" (`WAYS_ON`): "Which bills come next?" (Bills and regular payments), "How long would my cash last?"
+  (Emergency fund). A third row, Expenses, took the family's first view past the answer page's 160 words, so it is left out.
+- Empty page: "Where your everyday cash is heading over the next three months, day by day." / "It needs a checking, savings
+  or cash account with a balance, and bills on Expenses or a bank file." (`EMPTY_LEDE`).
+- Tests: tests/uy-y3-irregular.test.mjs.

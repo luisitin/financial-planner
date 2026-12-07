@@ -22,10 +22,12 @@ test("Forecast (6): the verdict is the headline, the lowest day in words; the ch
   assert.deepEqual(forecastWords({ shortfallDate: "2027-01-15", lowest: { date: "2027-01-15", balance: -6809 } }, { days: 90, today: T, money }),
     { head: "You run short on Friday, January 15, 2027.", lede: "At this pace your everyday accounts go below zero that day. Move money in before then, or push back a bill." });
   assert.equal(dayWords("2026-12-06", T, "short"), "Sun, Dec 6");
-  assert.match(howWords({ sources: { found: 4, planned: 12, fromDebts: 1 }, takeHome: true }), /^4 regular payments found in your bank files, 12 from the Expenses and Income pages, 1 from the Debts page\. Pay counts as take-home/);
+  // (usability batch uy, track y3: How starts with what was typed, on purpose)
+  assert.match(howWords({ sources: { found: 4, planned: 12, fromDebts: 1 }, takeHome: true }), /^Built from 12 bills and pay items you typed and 1 debt payment and 4 regular payments found in your bank files\. Pay counts as take-home/);
   const r = await renderPage(url("forecast"), withBankLines(familyPlan(T), 3), T);
   const text = r.text();
-  assert.match(text, /^No shortfall in the next 90 days\. Your lowest day is \w+day, \w+ \d+, with \$[\d,]+\./);
+  // (usability batch uy, track y3: the lowest day here, $15,480 six days out, barely dips, so the biggest day out is said, on purpose)
+  assert.match(text, /^No shortfall in the next 90 days\. Your cash barely dips\. The biggest day out is \w+day, \w+ \d+, \d{4}: \$[\d,]+ goes out\./);
   assert.ok(!r.root.all().some((e) => e.tagName === "SELECT"), "no select boxes between the answer and its figures");
   const chips = r.root.all().filter((e) => e.tagName === "BUTTON" && /\bchip\b/.test(e.className)).map((e) => textOf(e));
   assert.deepEqual(chips.slice(0, 3), ["30 days", "60 days", "90 days"]);

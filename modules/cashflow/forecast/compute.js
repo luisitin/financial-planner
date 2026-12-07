@@ -562,3 +562,17 @@ function debtLines(plan, today, exp) {
   if (Math.abs(total(pick) - exp.debtFromDebts) > 0.5) return [{ id: "debt-all", name: "Loan and card payments (from Debts)", period: "monthly", kind: "expense", signed: -exp.debtFromDebts, fromDebts: true, words: [] }];
   return pick.filter((r) => r.owed > 0).map(line);
 }
+
+/**
+ * biggestDayOut(d) -> { date, out } | null: the day in d.days (compute's own output) with the most going out, `out` the sum of
+ * that day's negative event amounts as a positive figure; the earliest such day on a tie; null when nothing goes out on any
+ * day. The page says it when the lowest day is today and says nothing (usability batch uy, track y3). Reads d only.
+ */
+export function biggestDayOut(d) {
+  let best = null;
+  for (const x of d?.days ?? []) {
+    const out = Math.round((x.events ?? []).reduce((s, e) => s + (e.amount < 0 ? -e.amount : 0), 0) * 100) / 100;
+    if (out > 0 && (!best || out > best.out + 0.004)) best = { date: x.date, out };
+  }
+  return best;
+}

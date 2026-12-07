@@ -1,8 +1,8 @@
 // modules/cashflow/forecast/view.js -- DOM only. The lowest day ahead, a simple bar strip of
 // the daily balance (inline, no library), and the dated list of what is expected.
-import { compute } from "./compute.js";
+import { compute, biggestDayOut } from "./compute.js";
 import { compute as recurringOf } from "../recurring/compute.js";
-import { part } from "../../../core/ui/more.js";
+import { part, links } from "../../../core/ui/more.js";
 
 const state = { days: 90, accountId: "", touched: false };   // touched: a pick inside "The figures" keeps it open on the redraw
 // what a tap did ("They are the same pay"), said on the next draw under the answer: { text, undo?, undone? }
@@ -17,7 +17,8 @@ export function render(root, ctx) {
   if (!d.hasData) {
     root.append(ui.h("section", { class: "card accent hero" },
       ui.h("h1", {}, "Cash-flow forecast"),
-      ui.h("p", { class: "lede" }, "Where your everyday cash is heading over the next three months, day by day, from the payments the plan knows about. It needs a checking, savings or cash account with a balance, and either bills typed on Expenses or a file from your bank."),
+      ui.h("p", { class: "lede" }, EMPTY_LEDE[0]),
+      ui.h("p", {}, EMPTY_LEDE[1]),
       ui.row(ui.h("a", { class: "btn", href: "#/balance/net-worth?add=checking&back=cashflow/forecast" }, "Add an account"), ui.h("a", { class: "btn secondary", href: "#/transactions/import" }, "Import a bank file"))));
     return;
   }
@@ -46,10 +47,14 @@ export function render(root, ctx) {
     root.append(ui.h("div", { class: "card" }, part(ctx, { id: "figures", kind: "figures", lazy: true, open: state.touched, body: () => { drawFull(holder, false); return [holder]; } })));
     return;
   }
+  // the day with the most going out: said in place of a lowest day that is today itself (usability batch uy, track y3)
+  const big = biggestDayOut(d);
+  const flat = !d.shortfallDate && !!big && lowIsToday(d, fmt.today());
   drawFull(root, true);
+  root.append(links(ctx, WAYS_ON));
   function drawFull(root, hero) {
   if (hero) {
-    const w = forecastWords(d, { days: state.days, drifts, today: fmt.today(), money: (n) => fmt.money(n, cur) });
+    const w = forecastWords(d, { days: state.days, drifts, today: fmt.today(), money: (n) => fmt.money(n, cur), big });
     root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, w.head), ui.h("p", { class: "lede" }, w.lede)));
   }
   const said = pending; pending = null;
@@ -66,7 +71,8 @@ export function render(root, ctx) {
   } } }));
   root.append(ui.card(null, ui.row(
     ui.stat("Today", fmt.money(d.start, cur), d.accounts.map((a) => a.name).join(", ")),
-    ui.stat("Lowest point", fmt.money(d.lowest.balance, cur), `on ${dayWords(d.lowest.date, fmt.today(), "short")}`),
+    hero && flat ? ui.stat("Biggest day out", fmt.money(big.out, cur), `on ${dayWords(big.date, fmt.today(), "short")}`)
+      : ui.stat("Lowest point", fmt.money(d.lowest.balance, cur), `on ${dayWords(d.lowest.date, fmt.today(), "short")}`),
     ui.stat(`In ${state.days} days`, fmt.money(d.end, cur), `${fmt.money(d.income, cur)} in, ${fmt.money(d.spending, cur)} out`),
   )));
   // the two choices as chips under the chart (p2-forecast-first-view): how far ahead, and the account only when there is more
@@ -83,6 +89,9 @@ export function render(root, ctx) {
     // the footnote, one quiet tap away (it was 60 words of builder talk under the chart)
     ui.h("div", { class: "folds" }, part(ctx, { id: "how", kind: "how", body: () => [
       ui.h("p", { class: "muted small" }, howWords(d)),
+      // (moved here from above "What is expected" to keep the first view within the answer page's 160 words: usability
+      // batch uy, track y3)
+      ui.h("p", { class: "muted small" }, RIGHT_COLUMN),
       // the two pages it names, as buttons (F2: named with no link)
       d.sources.planned ? ui.row(ui.h("a", { class: "btn secondary", href: "#/cashflow/expenses" }, "Change bills on Expenses"), ui.h("a", { class: "btn secondary", href: "#/cashflow/income" }, "Change what comes in")) : null,
     ] }))));
@@ -103,7 +112,6 @@ export function render(root, ctx) {
     ui.h("span", { class: "st", style: { fontWeight: "600", color: x.balance < 0 ? "var(--bad)" : "inherit" } }, fmt.money(x.balance, cur)))));
   const leftOut = leftOutWords(d, (n) => fmt.money(n, cur, undefined, Math.abs(n - Math.round(n)) > 0.004 ? 2 : 0));
   root.append(ui.card("What is expected",
-    ui.h("p", { class: "muted small" }, "On the right: what is left after that day."),
     // each month one row of the helper (no fold written by hand), the first open
     ui.h("div", { class: "folds" }, months.map((m, k) => part(ctx, { id: `month-${m.ym}`, kind: "item", title: m.label, says: `ends at ${fmt.money(m.days[m.days.length - 1].balance, cur)}`, open: k === 0, body: () => dayRows(m.days) }))),
     // the charges left out, named under the days they are missing from (uf-f3 fix P5: only a count, in the closed fold)
@@ -135,14 +143,36 @@ export function thinLede(t) {
   return "Your pay is in. Add your bills to see the lows.";
 }
 
+/** The empty page's two sentences: what the page shows, then what it needs. */
+export const EMPTY_LEDE = Object.freeze(["Where your everyday cash is heading over the next three months, day by day.", "It needs a checking, savings or cash account with a balance, and bills on Expenses or a bank file."]);
+/** The words for the right-hand figure of each day under "What is expected" (in "How this is worked out"). */
+export const RIGHT_COLUMN = "Under What is expected, the figure on the right of each day is what is left after that day.";
+/** "More on this" under the forecast: questions, each with its page's menu name (two: a third, Expenses, took the first view
+ * past the answer page's 160 words). */
+export const WAYS_ON = Object.freeze([
+  { href: "#/cashflow/recurring", ask: "Which bills come next?", says: "Bills and regular payments" },
+  { href: "#/balance/liquidity", ask: "How long would my cash last?", says: "Emergency fund" },
+]);
 /**
- * The headline and the sentence under it (p2-forecast-first-view): the verdict is the headline, the lowest day in words.
- * forecastWords(d, { days, drifts, today, money }) -> { head, lede }. Reads compute's own output only.
+ * lowIsToday(d, today) -> true when the lowest day says nothing: it falls within 7 days of today and is at least 95% of
+ * today's balance (the balance only climbs from here). Reads compute's own output only.
  */
-export function forecastWords(d, { days, drifts = false, today, money }) {
+export function lowIsToday(d, today) {
+  if (!d?.lowest || !today) return false;
+  const gap = (new Date(`${String(d.lowest.date).slice(0, 10)}T12:00:00`) - new Date(`${String(today).slice(0, 10)}T12:00:00`)) / 864e5;
+  return gap >= 0 && gap <= 7 && d.lowest.balance >= 0.95 * d.start;
+}
+/**
+ * The headline and the sentence under it (p2-forecast-first-view): the verdict is the headline, the lowest day in words; when
+ * that day is today and says nothing (lowIsToday), the biggest day out instead (`big`, biggestDayOut; usability batch uy).
+ * forecastWords(d, { days, drifts, today, money, big }) -> { head, lede }. Reads compute's own output only.
+ */
+export function forecastWords(d, { days, drifts = false, today, money, big = null }) {
   if (d.shortfallDate) return { head: `You run short on ${dayWords(d.shortfallDate, today)}.`, lede: "At this pace your everyday accounts go below zero that day. Move money in before then, or push back a bill." };
   const end = drifts ? ` They end ${money(d.start - d.end)} lower than today.` : "";
-  return { head: `No shortfall in the next ${days} days.`, lede: `Your lowest day is ${dayWords(d.lowest.date, today)}, with ${money(d.lowest.balance)}.${end}` };
+  const head = `No shortfall in the next ${days} days.`;
+  if (big && lowIsToday(d, today)) return { head, lede: `Your cash barely dips. The biggest day out is ${dayWords(big.date, today)}: ${money(big.out)} goes out.${end}` };
+  return { head, lede: `Your lowest day is ${dayWords(d.lowest.date, today)}, with ${money(d.lowest.balance)}.${end}` };
 }
 /** A day in words: "Saturday, December 12" ("short": "Sat, Dec 12"); the year only when it is not this year's. */
 export function dayWords(iso, today = "", form = "long") {
@@ -209,7 +239,10 @@ export function howWords(d) {
   const s = d.sources ?? {};
   // (batch uf, track f3: a bank charge a counted line on Expenses may hold is left out, as on Bills, and said so)
   const paired = s.paired ? ` ${s.paired === 1 ? "One charge your bank shows may already be in a line on Expenses, so it is counted once, in that line, as on Bills." : `${s.paired} charges your bank shows may already be in lines on Expenses, so they are counted once, in those lines, as on Bills.`}` : "";
-  return `${s.found ?? 0} regular payment${s.found === 1 ? "" : "s"} found in your bank files, ${s.planned ?? 0} from the Expenses and Income pages${s.fromDebts ? `, ${s.fromDebts} from the Debts page` : ""}.${paired}${d.takeHome ? " Pay counts as take-home: what reaches the bank after tax (from the Paycheck page)." : ""} Typed items land on the 1st (bills) or the 15th (pay) unless they have a start date; estimated tax lands on the tax office's due dates (January 15, April 15, June 15, September 15). Touch the line for a day's balance.`;
+  // (usability batch uy, track y3: "0 regular payments found in your bank files" led the part when there was no file)
+  const pl = s.planned ?? 0, fd = s.fromDebts ?? 0, fo = s.found ?? 0;
+  const built = `Built from ${pl} bill${pl === 1 ? "" : "s"} and pay item${pl === 1 ? "" : "s"} you typed${fd ? ` and ${fd} debt payment${fd === 1 ? "" : "s"}` : ""}${fo ? ` and ${fo} regular payment${fo === 1 ? "" : "s"} found in your bank files` : ""}.`;
+  return `${built}${paired}${d.takeHome ? " Pay counts as take-home: what reaches the bank after tax (from the Paycheck page)." : ""} Typed items land on the 1st (bills) or the 15th (pay) unless they have a start date; estimated tax lands on the tax office's due dates (January 15, April 15, June 15, September 15). Touch the line for a day's balance.`;
 }
 
 function monthName(iso) { const dt = new Date(`${String(iso).slice(0, 10)}T12:00:00`); return dt.toLocaleDateString(undefined, { month: "long", year: "numeric" }); }

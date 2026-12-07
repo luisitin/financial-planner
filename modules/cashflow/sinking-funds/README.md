@@ -155,3 +155,18 @@ stays for the details Expenses holds.
 ## Labels (ue-e2 item 10, p2-fold-labels-and-statuses, 2026-11-30)
 The right-hand figure is named by a small label over the column, "to set aside"; the sentence "Right column: ..." is gone, and
 "One-time costs are spread over the months until their date." shows only when a one-time cost is on the list.
+
+## Plain rows and a way on (usability batch uy, track y3, 2026-12-07; p2-sinking-row-action-label)
+- The row's action reads "Track it ›" (aria-label "Note what is set aside for <name> and when it is due"); it read
+  "Set aside ›", the headline's own verb, and was taken for the monthly amount. "Edit ›" on a one-time cost stays.
+- The form under a row asks "Saved for this so far" and "Date it is due next" (were "Already set aside" and "Next due").
+- A cost with no date reads "· no date yet" (": tap to add one" is gone: the row's action says what a tap does).
+- Lede (`ledeWords`): "That covers N irregular costs, $X a year, plus the one-time ones, without a scramble when they land."
+  The one-time clause only when a one-time cost is listed. "A savings account of its own for this works best." moved to
+  the last paragraph of "How this is worked out" when that part is drawn, else the last muted line of "Every irregular cost".
+- One filled button in the hero: "See what is left each month ›" to Budget (not Expenses: "Change these on Expenses" stays
+  outlined). "More on this" (`WAYS_ON`): "Which bills come back every month?" (Bills and regular payments) and "What renews
+  by itself?" (Subscriptions).
+- Empty page: "Costs that do not come every month, like yearly insurance, quarterly taxes, gifts or the summer trip, become a
+  monthly amount to set aside." (34 words with the muted line). "so the money is there when it lands" opens the How part.
+- Tests: tests/uy-y3-irregular.test.mjs.

@@ -176,7 +176,8 @@ test("gap #12 words: the line on each bill, one per case", () => {
   assert.deepEqual(lineOf({ setAside: 1200 }), { text: "All $1,200 set aside", alarm: null, next: null });
   assert.deepEqual(lineOf({ nextDue: "2027-03-01", setAside: 1300 }), { text: "$1,300 set aside, $100 more than the bill · due in March", alarm: null, next: null });
   assert.deepEqual(lineOf({ setAside: 1300 }), { text: "$1,300 set aside, $100 more than the bill", alarm: null, next: null });
-  assert.deepEqual(lineOf({ setAside: 640 }), { text: "$640 of $1,200 set aside · no date yet: tap to add one", alarm: null, next: null });
+  // (usability batch uy, track y3: new words on purpose)
+  assert.deepEqual(lineOf({ setAside: 640 }), { text: "$640 of $1,200 set aside · no date yet", alarm: null, next: null });
   assert.deepEqual(lineOf({ startDate: "2026-11-12", setAside: 1200, setAsideAt: "2026-10-01" }), { text: "$1,200 noted for the bill due November 12 · tap to update", alarm: null, next: null });
   assert.deepEqual(lineOf({ startDate: "2025-03-01", setAside: 600, setAsideAt: "2025-01-10" }), { text: "$600 noted for the bill due March 1, 2025 · tap to update", alarm: null, next: null });
 });
@@ -255,10 +256,12 @@ test("gap #12 page: nothing followed yet: the first view is today's, with one li
   const s = page(familyPlan(T));
   const t = seen(s.root);
   assert.match(t, /^Set aside \$\d[\d,]* a month /);
-  assert.ok(t.includes("$3,000 once a year · no date yet: tap to add one"), t);
+  // (usability batch uy, track y3: new words on purpose)
+  assert.ok(t.includes("$3,000 once a year · no date yet"), t);
   assert.ok(t.includes("Tap a cost that comes yearly or every three months to note what is already set aside for it."), t);
   assert.ok(!t.includes("set aside ·"), "no set-aside line before a figure is noted");
-  assert.equal(filled(s.root).length, 0); assert.equal(boxesSeen(s.root).length, 0);
+  // (usability batch uy, track y3: one filled button, "See what is left each month", on purpose)
+  assert.equal(filled(s.root).length, 1); assert.equal(boxesSeen(s.root).length, 0);
   // today's line about the right-hand figure stays where it was, and no part is added while nothing is followed (critic 4)
   assert.ok(t.includes(RIGHT), t);
   assert.equal(partOf(s.root, "how"), null);
@@ -274,12 +277,13 @@ test("gap #12 page: once a bill is followed, \"How this is worked out\" holds th
   assert.ok(!seen(s.root).includes("Right column"), "no sentence about the layout");
 });
 
-test("gap #12 page: a bill that comes back says \"Set aside ›\" (its tap opens the set-aside form); a one-time cost keeps \"Edit ›\" (its tap opens Expenses)", () => {
+test("gap #12 page: a bill that comes back says \"Track it ›\" (its tap opens the set-aside form); a one-time cost keeps \"Edit ›\" (its tap opens Expenses)", () => {
   const p = emptyPlan();
   p.expenses = [bill({ startDate: "2027-05-01" }), { id: "roof", name: "Roof repair", category: "housing", amount: 8000, period: "once", startDate: "2027-06-15" }];
   const s = page(p);
   const right = (key) => seen(rowsOf(s.root).find((r) => r.dataset.key === key).querySelector(".st"));
-  assert.equal(right("typed-car"), "$100 a month Set aside ›");
+  // (usability batch uy, track y3: new words on purpose)
+  assert.equal(right("typed-car"), "$100 a month Track it ›");
   assert.equal(right("typed-roof"), "$1,143 a month Edit ›");
   assert.ok(!seen(s.root).includes("Edit › Set aside") && !rowsOf(s.root).some((r) => r.dataset.key === "typed-car" && seen(r).includes("Edit ›")));
 });
@@ -374,7 +378,8 @@ test("gap #12 page: a short bill's line is on the first view in amber with its c
   assert.ok(how.textContent.includes("Set aside by now: $1,200 × 9 ÷ 12 = $900."), how.textContent);
   assert.ok(how.textContent.includes("$1,200 − $640 = $560, ÷ 3 months = $187 a month."), how.textContent);
   assert.ok(how.textContent.includes("You noted $640 on 11/13/2026: $260 short."), how.textContent);
-  assert.equal(filled(s.root).length, 0); assert.equal(boxesSeen(s.root).length, 0);
+  // (usability batch uy, track y3: one filled button, "See what is left each month", on purpose)
+  assert.equal(filled(s.root).length, 1); assert.equal(boxesSeen(s.root).length, 0);
 });
 
 test("gap #12 page: the working with one month or less to go says the whole rest, before it is due; a whole bill set aside says so", () => {
@@ -391,12 +396,14 @@ test("gap #12 page: the bill's form: the set-aside box, the date folded when Exp
   p.expenses = [bill({ startDate: "2026-03-01" }), { id: "trip", name: "Summer trip", category: "travel", amount: 3000, period: "annual" }];
   const s = page(p);
   const car = one(bill({ startDate: "2026-03-01" }));
-  // with a date on Expenses: "Next due" waits under "More details (optional)"
+  // with a date on Expenses: "Date it is due next" waits under "More details (optional)"
   const [form] = asideForm(s.ctx(), car, p.expenses[0], {});
   const fold = every(form).find((e) => e.tagName === "DETAILS");
   assert.ok(fold && fold.className.includes("form-more") && !isOpen(fold));
-  assert.ok(fold.textContent.includes("Next due") && fold.textContent.includes("Blank: 3/1/2027, from Expenses."), fold.textContent);
-  assert.ok(form.textContent.includes("Already set aside"));
+  // (usability batch uy, track y3: new words on purpose)
+  assert.ok(fold.textContent.includes("Date it is due next") && fold.textContent.includes("Blank: 3/1/2027, from Expenses."), fold.textContent);
+  // (usability batch uy, track y3: new words on purpose)
+  assert.ok(form.textContent.includes("Saved for this so far"));
   // with no date anywhere: the date box is in sight (the answer needs it)
   const trip = one({ id: "trip", name: "Summer trip", category: "travel", amount: 3000, period: "annual" });
   const [form2] = asideForm(s.ctx(), trip, p.expenses[1], {});
@@ -423,7 +430,8 @@ test("gap #12 page: a next due date is saved, then the figure is cleared: the bi
   const p = emptyPlan();
   p.expenses = [bill({ setAside: 640, setAsideAt: "2026-10-01" })];
   const s = page(p);
-  assert.ok(seen(s.root).includes("$640 of $1,200 set aside · no date yet: tap to add one"));
+  // (usability batch uy, track y3: new words on purpose)
+  assert.ok(seen(s.root).includes("$640 of $1,200 set aside · no date yet"));
   const [form] = asideForm(s.ctx(), compute(s.plan(), { today: T }).funds[0], s.plan().expenses[0], {});
   assert.equal(input(form, "setAside").value, "640");
   assert.ok(form.textContent.includes("Last noted 10/1/2026."), form.textContent);

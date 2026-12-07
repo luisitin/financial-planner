@@ -253,7 +253,7 @@ export function render(root, ctx) {
   const typedRow = (x) => ui.h("li", { role: "link", tabindex: "0", style: { cursor: "pointer" },
     onClick: () => ctx.go("cashflow", "expenses", [], { edit: x.id, back: "cashflow/recurring" }),
     onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } } },
-    ui.h("span", { class: "ic" }, "🧾"),
+    ui.h("span", { class: "ic" }, CATEGORIES[x.category]?.icon ?? "🧾"),
     ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, x.name), ui.h("div", { class: "d" }, x.period === "monthly" ? x.periodLabel.toLowerCase() : `${whole(-x.amount)} ${x.periodLabel.toLowerCase()}`)),
     ui.h("span", { class: "st amount" }, ui.h("div", {}, whole(x.monthly)), ui.h("div", { class: "muted small" }, "a month"), ui.h("div", { class: "muted small" }, "Edit ›")));
   const notCountedLine = () => notCounted.length ? ui.h("p", { class: "muted small" }, `Not counted: ${notCounted.map((x) => `${x.name} (${x.state === "ended" ? `ended ${dayWord(x.endDate, today)}` : `starts ${dayWord(x.startDate, today)}`})`).join(", ")}.`) : null;
@@ -323,9 +323,9 @@ export function render(root, ctx) {
   let subs = null;
   try { subs = ctx.computeOf?.("cashflow/subscriptions") ?? null; } catch { subs = null; }
   const deeper = links(ctx, [
-    { href: "#/cashflow/subscriptions", ask: "What renews by itself, and what does it cost a year?", says: subs?.hasData ? `${whole(subs.yearly)} a year` : undefined },
-    { href: "#/cashflow/forecast", ask: "Will my checking account run low before payday?" },
-    { href: "#/cashflow/expenses", ask: "What do I spend each month?" },
+    { href: "#/cashflow/subscriptions", ask: "What renews by itself, and what does it cost a year?", says: subs?.hasData ? `${whole(subs.yearly)} a year · Subscriptions` : "Subscriptions" },
+    { href: "#/cashflow/forecast", ask: "Will my checking account run low before payday?", says: "Cash-flow forecast" },
+    { href: "#/cashflow/expenses", ask: "What do I spend each month?", says: "Expenses" },
   ]);
   if (deeper) root.append(deeper);
 }

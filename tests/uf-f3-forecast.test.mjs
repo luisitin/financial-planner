@@ -75,7 +75,7 @@ test("the page: Streamwell and Ironworks Gym are not in the day list, and How th
   assert.doesNotMatch(days, /Streamwell|Ironworks Gym|Tidewater Power/);
   assert.match(days, /Streaming/);
   // (track f4: Tidewater Power is named too, beside "Electric, water, gas"; three charges, as Bills says "3 more charges")
-  assert.match(`Left out:${after}`, /^Left out: Streamwell \$15\.99 and Ironworks Gym \$39 a month, which may already be in "Streaming"; Tidewater Power \$62 a month, which may already be in "Electric, water, gas"\. Settle them on Bills ›$/);
+  assert.match(`Left out:${after}`, /^Left out: Streamwell \$15\.99 and Ironworks Gym \$39 a month, which may already be in "Streaming"; Tidewater Power \$62 a month, which may already be in "Electric, water, gas"\. Settle them on Bills › More on this /);   // (usability batch uy, track y3: "More on this" follows, on purpose)
   assert.match(text, /3 charges your bank shows may already be in lines on Expenses, so they are counted once, in those lines, as on Bills\./);
   assert.match(text, /lowest day is Sunday, December 6, with \$11,037/);
 });
@@ -98,7 +98,8 @@ test("Bills names as next due only a bill it counts (uf-f3 fix P5)", async () =>
 });
 
 test("how words: one and several paired charges, and none", () => {
-  assert.match(howWords({ sources: { found: 4, planned: 12, paired: 1 } }), /^4 regular payments found in your bank files, 12 from the Expenses and Income pages\. One charge your bank shows may already be in a line on Expenses, so it is counted once, in that line, as on Bills\. Typed items/);
+  // (usability batch uy, track y3: How starts with what was typed, on purpose)
+  assert.match(howWords({ sources: { found: 4, planned: 12, paired: 1 } }), /^Built from 12 bills and pay items you typed and 4 regular payments found in your bank files\. One charge your bank shows may already be in a line on Expenses, so it is counted once, in that line, as on Bills\. Typed items/);
   assert.doesNotMatch(howWords({ sources: { found: 4, planned: 12 } }), /may already be/);
 });
 
