@@ -30,6 +30,15 @@
 - used = pre-tax + Roth 401(k); room = max(0, limit - used); over = max(0, used - limit). The employer match is not counted.
 
 **IRA.** Traditional and Roth IRA money (limitKind `ira`) share one limit + catch-up from 50 (219(b)(5); 408A(c)(2)). The pay is assumed to cover it (as the answer key assumes).
+The page asks for pay before it says any room (j38, usability review 2026-11-26, p6-limits-blank): an IRA takes money only
+up to the year's pay from work or business profit (IRC 219(b)(1)(B), 219(f)(1); 408A(c)(2) for a Roth); a pension, Social
+Security, rent and withdrawals do not count. So with adults on file, no pay on the Income page (`payKnown` false: salary,
+bonus or business income, the Federal estimate's k401 compensation) and nothing typed on Retirement contributions, the
+page shows only the gate "Add your pay to see your room" with one filled "Add your pay ›" (#/cashflow/income) and the
+shut "This year's limits". An HSA needs no pay, only a high-deductible health plan (IRC 223(c)(1)); the gate says so and
+the HSA limits are in that row. Known limit: a person whose wages are typed only on the Federal estimate (no salary on the
+Income page) also sees "Add your pay"; the button sends them to the Income page, which is where pay belongs. Money already
+typed on Retirement contributions is an answer of its own: no gate.
 
 **The traditional IRA deduction (IRC 219(g), round 8).** `iraDeduction({ traditional, full, magi, covered, spouseCovered,
 filingStatus, livedApart, year })` -> `{ deductible, limit, rule, range, reduced }`: someone covered by a plan at work (an
@@ -240,3 +249,14 @@ empty plan and the 1,400 households (digests), and with the answers saved every 
 
 Fix round (c3 P18): with no limit shown above it the row is "This year's limits"; with an adult and no pay the heading says
 what its button does, "Add your pay to see your room".
+
+Round j38 (p6-limits-blank, p6-jargon, p6-hero-walls): the gate asks for pay (`payKnown`), not any income, so a retired
+household with a pension and Social Security reads "Add your pay to see your room" and "A 401(k) or IRA takes only pay from
+work or business profit, not a pension, Social Security or withdrawals. An HSA needs a high-deductible health plan, not
+pay." The hero's second sentence says the accounts in plain words ("... goes into your 401(k)s, IRAs and HSAs (retirement
+and health accounts with a tax break), out of $X allowed for the accounts you have."; when full, "Anything more goes to an
+ordinary investment account, taxed as it earns."); the "next dollar" line moved to the last line of "This year's limits".
+The rows say "(includes $X extra allowed from age 50)" (55 for an HSA; "at 60 to 63" for a 401(k) then; "the most the pay
+allows" when capped) and nothing under the age. The HSA, FSA, 529 gift and Roth words are spelled out; the Deadlines'
+button row gave way to a "More on this" card last (Retirement contributions, HSA and FSA, and Roth conversions when the Roth
+card is drawn). First view 276 words, 23 figures for the family (no rise).

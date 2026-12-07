@@ -681,3 +681,16 @@ test("invariance: the two answers change no page's figures: with both saved for 
   const added = [...walk(path.join(ROOT, "modules")), ...walk(path.join(ROOT, "core"))].filter((f) => /\bannualAdditions\b/.test(fs.readFileSync(f, "utf8"))).map(rel).filter((f) => !f.endsWith(".test.mjs"));
   assert.deepEqual(added.sort(), ["modules/investments/limits/compute.js", "modules/retirement/contributions/data/limits.js"]);
 });
+
+test("no pay on file (j38): the retired couple reads the gate, no room and no Roth verdict; the family's page ends with the way on; drawing writes nothing", async () => {
+  await fresh();
+  const { retiredCouplePlan } = await import("../../../qa/fixtures/retired-couple-plan.mjs");
+  const rc = await livePage(retiredCouplePlan());
+  assert.ok(rc.text().startsWith("Add your pay to see your room A 401(k) or IRA takes only pay from work or business profit, not a pension, Social Security or withdrawals. An HSA needs a high-deductible health plan, not pay."));
+  assert.ok(!/of room left|Roth IRA directly|Each of you can put up to/.test(rc.text()));
+  const fam = await livePage(await familyOf());
+  const last = fam.root.childNodes.at(-1);
+  assert.ok(last.dataset.links !== undefined);
+  assert.deepEqual(last.all().filter((e) => e.tagName === "A").map((a) => a.getAttribute("href")), ["#/retirement/contributions", "#/taxes/hsa-fsa", "#/retirement/roth-conversions"]);
+  assert.equal(rc.saves + fam.saves, 0);
+});
