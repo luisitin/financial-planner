@@ -61,6 +61,7 @@ export function render(page, ctx) {
     if (line && said.top) host.append(line); else if (line) out.append(line);
 
     // simple first (um m5, p10-05): the heading and two short sentences, why not to count on it one quiet tap away
+    let casesCard = null;
     if (!d.items.length) host.append(ui.h("section", { class: "card accent hero" },
       ui.h("h1", {}, "An inheritance you might receive"),
       ui.h("p", { class: "lede" }, "Many people expect something from parents or relatives. Here you can see what it would change if it came, without putting it in your plan."),
@@ -76,8 +77,9 @@ export function render(page, ctx) {
         ui.stat("You could spend", `${d.extraMonthly >= 0 ? "+" : ""}${money(d.extraMonthly)}`, `a month more in retirement, about ${money(w.affordableMonthly)} in all`),
       ), ui.h("p", { class: "ih-d" }, answerSentence(d, money))));
       const cases = [["Without it (your plan)", d.base], ["If it comes as expected", w], ["Half as much", d.half], [`${LATER_YEARS} years later`, d.later]];
-      host.append(ui.card("If it is smaller, or later", ui.h("ul", { class: "ih-cases" }, cases.map(([t, r]) => ui.h("li", {}, ui.h("span", {}, t), ui.h("span", { class: "ih-v" }, `${money(r.affordableMonthly)} a month`, ui.h("span", {}, r.success ? `ends with ${money(r.endReal)}` : `runs out in ${r.failYear}`))))),
-        ui.h("p", { class: "muted small" }, "What the plan could spend a month in retirement and still last, in each case. Spend it only once it has arrived.")));
+      // ur r3: the cases come after the list and its form, so what you might receive sits right under the answer
+      casesCard = ui.card("If it is smaller, or later", ui.h("ul", { class: "ih-cases" }, cases.map(([t, r]) => ui.h("li", {}, ui.h("span", {}, t), ui.h("span", { class: "ih-v" }, `${money(r.affordableMonthly)} a month`, ui.h("span", {}, r.success ? `ends with ${money(r.endReal)}` : `runs out in ${r.failYear}`))))),
+        ui.h("p", { class: "muted small" }, "What the plan could spend a month in retirement and still last, in each case. Spend it only once it has arrived."));
     } else host.append(ui.card(null, ui.h("p", { class: "muted" }, needsWords("To see what it would change, the plan needs", d.missing))));
 
     if (d.items.length) host.append(ui.card("What you might receive", ui.h("p", { class: "muted small" }, "Tap one to change it."), ...rest(ctx, { id: "items", items: d.items, noun: "inheritances", list: "ih-list", row: (x) => ui.h("li", { role: "button", tabindex: "0", onClick: () => { editing = (plan.estate.inheritance.items ?? []).find((y) => y.id === x.id); drawForm(true); formHost.scrollIntoView({ behavior: "smooth", block: "start" }); }, onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } } },
@@ -119,6 +121,7 @@ export function render(page, ctx) {
     };
     drawForm();
     host.append(ui.card(null, out, formHost));
+    if (casesCard) host.append(casesCard);
 
     // ---- one tap away: each inherited IRA's ten years, then how the page works its answer out
     let E = null;

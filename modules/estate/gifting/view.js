@@ -4,7 +4,7 @@
 import { compute, KINDS } from "./compute.js";
 import { SUPERFUND_YEARS, FIRST_YEAR } from "./data/transfer-tax.js";
 import { isYou, nameIn, NamesIn } from "../../../core/words.js";
-import { part } from "../../../core/ui/more.js";
+import { part, links } from "../../../core/ui/more.js";
 
 let pending = null;   // the confirmation shown on the next render
 
@@ -75,13 +75,14 @@ export function render(page, ctx) {
     { key: "to", label: "To whom", type: "text", required: true, placeholder: "e.g. Cy" },
     { key: "amount", label: "Amount", type: "money", required: true, min: 1, max: 1e9 },
     { key: "year", label: "Year", type: "number", min: FIRST_YEAR, max: 2100, step: "1", help: `${FIRST_YEAR} or later` },
-    { key: "from", label: "From", type: "select", options: [...d.givers.map((g) => ({ value: g.id, label: g.name })), ...(d.couple ? [{ value: "both", label: "Both of us, split half each (needs a gift tax return)" }] : [])], help: d.couple ? "Pick who gives it. Splitting a gift between you matters only above one person's yearly limit." : null },
+    // ur r3: no From box while the plan has no people (a list with nothing to pick); one adult or more, it is there
+    d.givers.length ? { key: "from", label: "From", type: "select", options: [...d.givers.map((g) => ({ value: g.id, label: g.name })), ...(d.couple ? [{ value: "both", label: "Both of us, split half each (needs a gift tax return)" }] : [])], help: d.couple ? "Pick who gives it. Splitting a gift between you matters only above one person's yearly limit." : null } : null,
     // to whom, how much, when and from whom open, with Add on the first screen at 390 px (docs/OPTIONAL.md R20: at most five);
     // what it is (money unless picked), the 529 tick and the notes wait under "More details (optional)"
     { key: "kind", label: "What", type: "select", options: Object.entries(KINDS).map(([value, label]) => ({ value, label })), more: true },
     { key: "superfund", label: `529 only: spread it over ${SUPERFUND_YEARS} years (front-load)`, type: "checkbox", more: true },
     { key: "notes", label: "Notes", type: "textarea", rows: 2, more: true },
-  ];
+  ].filter(Boolean);
   const drawForm = (open = !d.count) => {
     formHost.innerHTML = "";
     if (!open && !editing) { formHost.append(ui.button("+ Add another gift", () => drawForm(true), { class: "secondary" })); return; }
@@ -90,7 +91,7 @@ export function render(page, ctx) {
     // (its Money is the page's default, not a choice: moreHeld); a gift being changed opens it when a box there holds something
     // (the kit; Money is not the list's first, as "529" sorts first), and a 529 spread over five years always (moreOpen)
     formHost.append(...[ui.h("h2", {}, editing ? `Change the gift to ${editing.to}` : "Add a gift"), ui.form(fields, values, (v) => {
-      const clean = { to: v.to.trim(), amount: v.amount, year: v.year ?? d.year, from: v.from, kind: v.kind, superfund: v.kind === "529" && !!v.superfund, notes: v.notes ?? "" };
+      const clean = { to: v.to.trim(), amount: v.amount, year: v.year ?? d.year, from: d.givers.length ? (v.from ?? "") : (editing?.from ?? ""), kind: v.kind, superfund: v.kind === "529" && !!v.superfund, notes: v.notes ?? "" };
       if (!clean.to || !(clean.amount > 0)) return false;
       pending = editing ? "Changes saved." : `Gift to ${clean.to} added.`;
       const id = editing?.id;
@@ -110,5 +111,9 @@ export function render(page, ctx) {
   drawForm();
   root.append(ui.card(null, out, formHost));
   if (d.count) root.append(intro);
-  root.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/estate/estate-tax" }, "Estate tax"), ui.h("a", { class: "btn secondary", href: "#/goals/education" }, "College"))));
+  // ur r3 (p10-11): "More on this" in the one shape, a question and the page's name, still the last card
+  root.append(ui.h("div", {}, links(ctx, [
+    { href: "#/estate/estate-tax", ask: "Could your estate owe estate tax?", says: "Estate tax" },
+    { href: "#/goals/education", ask: "What will college cost?", says: "Education (529)" },
+  ])));
 }

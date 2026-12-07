@@ -132,3 +132,14 @@ said "In your plan no one needs marketplace coverage". Now the hero's first sent
   the marketplace sentence and the cliff open "Premium and rules" instead;
 - the plan cannot answer yet: `LEAD` and the retirement pages' shared needs block (modules/retirement/needs.js), the cliff after.
 The separate-returns notice and the work-plan notice follow the hero. compute.js is unchanged.
+
+**Usability review ur, r3 (2026-12-07; p10-11).** The total tile reads "In all, until Medicare" (was "Coverage until 65
+costs"): its value is `d.total`, all the years together; the first sentence (`coverWords`) gives `d.total / d.years.length`
+a year, so the two agree. "More on this" is drawn by `links()` of core/ui/more.js: "Which account should pay first? /
+Withdrawal order" and "What does Medicare cost from 65? / Medicare and IRMAA", leaving out the row whose address is the
+hero's own filled button (over the cliff: no Withdrawal order row; under it, or everyone on Medicare: no Medicare row;
+"Compare what-ifs": both). A page that uses the helper draws no `<details>` by hand (docs/OPTIONAL.md S10), so "Premium and
+rules" is drawn by `part()` (id `premium`, kind "item", a folded card of its own): the same title, status, words, boxes and
+Save; it stays shut after a Save, as before. Tests: `tests/ur-r3-more-on-this.test.mjs`, and "S11" in `module.test.mjs`.
+compute.js is unchanged.
+

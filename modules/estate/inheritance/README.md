@@ -37,7 +37,7 @@ engine inputs). The one figure this page prints as "spending" is the figure itse
 years after a payoff. Left as it is: Inheritance compares runs, and each run has the payoff in it.
 
 ## Simple first (2026-11-13, with gap #36; docs/OPTIONAL.md)
-**First view.** Nothing entered: the hero and the five-box add form. With something entered: "If it comes" (two tiles and one sentence, written per case in `answerSentence`: the money lasts only with it; lasts either way; runs out either way, later or in the same year), "If it is smaller, or later" (four rows), the list (six rows, then "N more inheritances" by `rest()`), and "+ Add another inheritance". One filled button (the add form's, or none).
+**First view.** Nothing entered: the hero and the five-box add form. With something entered: "If it comes" (two tiles and one sentence, written per case in `answerSentence`: the money lasts only with it; lasts either way; runs out either way, later or in the same year), the list (six rows, then "N more inheritances" by `rest()`), "+ Add another inheritance", then "If it is smaller, or later" (four rows; after the list and its form since ur r3). One filled button (the add form's, or none).
 **One tap away**, as rows of one card: "How this is worked out" (the three rules the page used to print at its foot as "Good to know", what arrives per kind, how the ten years are worked, the sources with their read date) and one row per inherited IRA or Roth IRA. **More on this**: three questions (Long-term care, Estate tax, Your tax bracket).
 **After a save** the green line names the answer (`savedLine`: "Added. If it comes, you could spend about $2,660 a month more in retirement."); the first one added redraws the page from its top, so the line is drawn at the top; a save inside an IRA's part keeps that part open with its line above the form (S11 in the module test).
 **Counts.** `tests/first-view.known.json`: the empty plan's words 180 -> 130 (budget 100; what is left is the hero's three sentences, the five labels and the three questions).
@@ -104,3 +104,8 @@ without a year, a dated one's year held).
 
 ## Form first (usability batch um, track m5, 2026-11-26; p10-05, p10-10, p10-15)
 With nothing on file the hero is the heading and two short sentences; why not to count on it (care in later life, plans change, this page leaves it out of the plan) and "in today's dollars" wait in the shut part "Why not count on it" (id `why`, kind "item", status "plan leaves it out"). The add form asks From, About how much and About when, then the filled Add; In what form (Money or investments unless picked) and Notes wait under "More details (optional)". Tests: `tests/um-m5-estate-forms.test.mjs`.
+
+**Usability review ur, r3 (2026-12-07).** With something on file and an answer, the order is "If it comes", then "What you
+might receive" with its form (and the green line after an add or a save), then "If it is smaller, or later" (the same card,
+word for word), then the parts and "More on this". The page already has up to five parts, so the cases stay a card. The
+not-ready card stays before the list. No figure, word or part changed. Test: `tests/ur-r3-more-on-this.test.mjs`.

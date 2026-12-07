@@ -239,3 +239,41 @@ test("the benchmark box is asked for the adults the plan has: one reads \"for yo
     assert.match(two, /plan preview for your ZIP and ages:/);
   }
 });
+
+// ur r3: "More on this" is drawn by links(), so "Premium and rules" is drawn by part() (no <details> by hand, S10); its Save
+// is as before. S11 (docs/OPTIONAL.md R17): after a save only the saved part changes.
+test("S11: Save in 'Premium and rules' writes only the premium and the rules, says Saved., and opens or shuts no part", async () => {
+  const { FakeElement, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const ui = await import("../../../core/ui/dom.js");
+  const fmt = await import("../../../core/format.js");
+  const { migrate } = await import("../../../core/schema/migrate.js");
+  const { render } = await import("./view.js");
+  const T = "2026-11-14";
+  let p = migrate(familyPlan(T));
+  const saved = [];
+  let root;
+  const go = () => { root = new FakeElement("main"); render(root, { ui, fmt: { ...fmt, today: () => T }, plan: p, route: { rest: [], query: {} }, module: { group: "retirement", id: "healthcare" },
+    store: { get: () => p, update: (fn) => { const d = structuredClone(p); fn(d); saved.push(d); p = d; go(); } } }); };
+  go();
+  const all = () => [root, ...root.all()];
+  const partsOpen = () => Object.fromEntries(all().filter((e) => e.tagName === "DETAILS" && e.dataset.part !== undefined).map((e) => [e.dataset.part, e.hasAttribute("open")]));
+  const fold = all().find((e) => e.dataset?.part === "premium");
+  assert.ok(fold && /\bfold-card\b/.test(fold.className), "a folded card of its own, as before");
+  assert.equal(textOf(fold.querySelector(".fold-title")), "Premium and rules");
+  assert.equal(textOf(fold.querySelector(".fold-status")), "national estimate");
+  assert.ok(!all().some((e) => e.tagName === "DETAILS" && e.dataset.part === undefined && !/form-more/.test(e.className || "")), "no <details> by hand");
+  const before = partsOpen(), plan0 = structuredClone(p);
+  // opening and shutting it writes nothing
+  fold.setAttribute("open", ""); fold.dispatch("toggle"); fold.removeAttribute("open"); fold.dispatch("toggle");
+  assert.equal(saved.length, 0);
+  const form = all(fold).find((e) => e.tagName === "FORM");
+  all(form).find((e) => e.getAttribute("name") === "benchmarkMonthly").value = "1500";
+  form.dispatch("submit");
+  assert.equal(saved.length, 1);
+  assert.deepEqual(p.retirement.aca, { benchmarkMonthly: 1500, rules: plan0.retirement?.aca?.rules ?? compute(plan0, { today: T }).rules });
+  const rest = structuredClone(p); rest.retirement.aca = plan0.retirement?.aca; if (rest.retirement.aca === undefined) delete rest.retirement.aca;
+  assert.deepEqual(rest, plan0, "nothing else written");
+  assert.match(textOf(root), /Saved\./);
+  assert.deepEqual(partsOpen(), before, "no part opens or shuts");
+  assert.match(textOf(all().find((e) => e.dataset?.part === "premium").querySelector(".fold-status")), /\$1,​?500 a month/);
+});

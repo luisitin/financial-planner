@@ -9,6 +9,7 @@ import { healthGrowthBridgeWords } from "../../system/assumptions/compute.js";
 import { isYou, nameIn, nameOf, NameIn, NamesIn, verbFor, needsWords } from "../../../core/words.js";
 // a plan that cannot answer yet: the shared block of the retirement pages (one button, a checklist; design log 2026-11-26)
 import { needsFirst } from "../needs.js";
+import { part, links } from "../../../core/ui/more.js";
 
 let pending = null;   // the confirmation shown on the next render
 
@@ -94,7 +95,7 @@ export function render(page, ctx) {
       ui.row(younger ? ui.h("a", { class: "btn", href: "#/scenarios/compare" }, "Compare what-ifs") : ui.h("a", { class: "btn", href: "#/retirement/medicare" }, "Medicare at 65 ›")));
     separateNotice();
     if (onWork) root.append(onWork);
-    return settingsCard(d, true);
+    return settingsCard(d, true, younger ? "#/scenarios/compare" : "#/retirement/medicare");
   }
 
   // the answer first: who needs cover, for how long, about what a year; then what the marketplace is and its cliff, short
@@ -104,7 +105,8 @@ export function render(page, ctx) {
   separateNotice();
   if (onWork) root.append(onWork);
   root.append(ui.card(null, ui.row(
-    ui.stat("Coverage until 65 costs", money(d.total), `${d.years.length} year${d.years.length === 1 ? "" : "s"}, ${d.separate ? "no credit on separate returns" : `after ${money(d.totalCredit)} of credits`}`),
+    // ur r3: the total of all the years, said as one (the sentence above gives a year's share of it)
+    ui.stat("In all, until Medicare", money(d.total), `${d.years.length} year${d.years.length === 1 ? "" : "s"}, ${d.separate ? "no credit on separate returns" : `after ${money(d.totalCredit)} of credits`}`),
     d.separate ? null : ui.stat("Years over the cliff", String(d.cliffYears), d.cliffYears ? "no credit those years" : "income stays under it"),
   )));
   if (d.cliffYears) {
@@ -119,12 +121,15 @@ export function render(page, ctx) {
     ui.h("span", {}, `${y.year}: ${y.covered.join(", ")}`, ui.h("span", { class: "hc-s" }, `income ${money(y.magi)}${y.room !== null ? `, ${money(y.room)} under the cliff` : y.overCliff ? `, ${money(y.overCliff)} over the cliff` : ""}${y.conversion > 1 ? ` (a Roth conversion of ${money(y.conversion)})` : ""}`)),
     ui.h("b", { class: y.overCliff ? "hc-bad" : null }, money(y.cost), ui.h("span", { class: "hc-s" }, y.credit > 0 ? `after ${money(y.credit)} credit` : d.separate ? "no credit: separate returns" : y.underLine ? "no credit: under the poverty line" : "no credit"))))),
     ui.h("p", { class: "muted small" }, "The cost is the benchmark plan (the second-cheapest silver plan) for the people covered that year, less the credit, in today's dollars. Income is the plan's own: what it draws and earns that year. Cheaper bronze plans cost less up front and more when you are ill.")));
-  settingsCard(d);
+  settingsCard(d, false, d.cliffYears ? "#/retirement/withdrawal-order" : "#/retirement/medicare");
 
   // quiet: nobody here buys marketplace cover, so what it is and its cliff open the fold instead of the page
-  function settingsCard(dd, quiet = false) {
+  // heroHref: the address of the hero's own filled button, left out of "More on this" (never the same way on twice)
+  function settingsCard(dd, quiet = false, heroHref = null) {
     const s = plan.retirement?.aca ?? {};
-    root.append(ui.h("details", { class: "card fold fold-card" }, ui.h("summary", {}, ui.h("h2", {}, "Premium and rules"), ui.h("span", { class: "fold-status" }, s.benchmarkMonthly ? `${money(s.benchmarkMonthly)} a month` : "national estimate"), ui.h("span", { class: "fold-chev" }, "›")),
+    // the same fold, title, status, words and Save, drawn by the parts helper (a page that draws "More on this" through
+    // links() draws no <details> by hand: docs/OPTIONAL.md S10); a folded card of its own, shut as before, after a Save too
+    root.append(part(ctx, { id: "premium", kind: "item", card: true, title: "Premium and rules", says: s.benchmarkMonthly ? `${money(s.benchmarkMonthly)} a month` : "national estimate", holds: ["benchmarkMonthly", "rules"], body: [
       quiet ? ui.h("p", { class: "muted small" }, MARKET) : null, quiet ? cliffLine() : null,
       ui.form([
         // for the adults the plan has today: one reads "for you" and "your ZIP and age" (critic P1, 2026-11-14)
@@ -134,7 +139,13 @@ export function render(page, ctx) {
         pending = "Saved.";
         store.update((p) => { p.retirement = p.retirement ?? {}; p.retirement.aca = { benchmarkMonthly: v.benchmarkMonthly ?? null, rules: v.rules }; });
       }, { submitLabel: "Save" }),
-      ui.h("p", { class: "muted small" }, "The larger credits of 2021 to 2025 (no cliff, at most 8.5% of income) ended with 2025. Congress may bring them back; switch the rules above to see the difference.")));
-    root.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/retirement/withdrawal-order" }, "Withdrawal order"), ui.h("a", { class: "btn secondary", href: "#/retirement/medicare" }, "Medicare at 65"))));
+      ui.h("p", { class: "muted small" }, "The larger credits of 2021 to 2025 (no cliff, at most 8.5% of income) ended with 2025. Congress may bring them back; switch the rules above to see the difference."),
+    ] }));
+    // ur r3 (p10-11): the one shape, a question and the page's name
+    const more = links(ctx, [
+      { href: "#/retirement/withdrawal-order", ask: "Which account should pay first?", says: "Withdrawal order" },
+      { href: "#/retirement/medicare", ask: "What does Medicare cost from 65?", says: "Medicare and IRMAA" },
+    ].filter((r) => r.href !== heroHref));
+    if (more) root.append(ui.h("div", {}, more));
   }
 }

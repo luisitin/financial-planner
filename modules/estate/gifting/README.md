@@ -39,3 +39,11 @@ Review 2026-11-06 (round 7): the 529 warning and note ("Cy's 529 from you in 202
 
 ## Form first (usability batch um, track m5, 2026-11-26; p10-05, p10-15)
 The first card is the heading and one sentence from `compute()`'s `annualExclusion` ("In 2026 each of you can give $19,000 to as many people as you like ($38,000 together), with no tax and no paperwork."). The gift tax return (Form 709) and the lifetime exemption, school and medical bills, and the 529 five-year front-load wait, word for word, in the shut part "Bigger gifts and school bills" (`part()` of core/ui/more.js, id `rules`, kind "item", status "3 rules"). With nothing on file the add form opens at To whom, Amount, Year and From, with "Add gift" on the first screen at 390 px; What, the 529 tick and Notes wait under "More details (optional)" (a new gift's Money does not open it: `moreHeld: false`; a 529 spread over five years opens it when changed). With gifts the list leads, the form waits behind "+ Add another gift" and the rules card goes last. Tests: `tests/um-m5-estate-forms.test.mjs`, and "S11" and "opening the rules part writes nothing" in `module.test.mjs`. Words only: no figure or rule changed.
+
+**Usability review ur, r3 (2026-12-07; p10-11).** With no people on the plan the form draws no From box (a list with
+nothing to pick); a gift saved then has `from: ""` (a gift being changed keeps its own), which compute() and Estate tax
+read as from you, as before. With one adult or more the From box is as before (a couple still has "Both of us, split half
+each"). "More on this" is drawn by `links()` of core/ui/more.js, still the page's last card: "Could your estate owe estate
+tax? / Estate tax" and "What will college cost? / Education (529)", in place of two outlined buttons. Test:
+`tests/ur-r3-more-on-this.test.mjs`.
+
