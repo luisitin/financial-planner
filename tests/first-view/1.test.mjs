@@ -61,7 +61,8 @@ test("the counts file names only usable pages outside claude-a's folders, with t
     if (key.startsWith("_")) continue;
     assert.ok(app.usable.includes(key), `${key} has an entry but is not a usable page: delete it`);
     assert.ok(!K.CLAUDE_A_LANE.includes(key), `${key} is claude-a's: its counts are to-do lines, never an entry`);
-    for (const k of Object.keys(e)) assert.ok(["plan", "empty", "checks", "cannotDraw"].includes(k), `${key}: unknown part "${k}"`);
+    // "hero" is S19's worst first card (qa/first-view-lib.mjs entryFor), added with the check
+    for (const k of Object.keys(e)) assert.ok(["plan", "empty", "checks", "hero", "cannotDraw"].includes(k), `${key}: unknown part "${k}"`);
     for (const scope of ["plan", "empty"]) for (const [f, n] of Object.entries(e[scope] ?? {})) {
       assert.ok(FIELDS.has(f), `${key}.${scope}: unknown count "${f}"`);
       assert.ok(Number.isInteger(n) && n > 0, `${key}.${scope}.${f}: ${n}`);

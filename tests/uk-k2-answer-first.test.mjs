@@ -162,7 +162,7 @@ test("opening every part writes nothing to the plan, and each page is now within
     assert.equal(d.calls.update, 0, `${key} for ${who}: opening a part saved something`);
     if (who === "empty") continue;
     const c = count((await draw(key, who)).root);
-    assert.equal(known[key], undefined, `${key}: within budget, so no entry (was 310, 420 and 210 words)`);
+    assert.equal(known[key]?.plan, undefined, `${key}: within budget, so no entry (was 310, 420 and 210 words)`);   // S19's first-card entry (checks, hero) is no budget count
     assert.ok(c.words <= B.words && c.figs <= B.figs && c.filled === B.filled && c.tiles <= B.tiles, `${key} for ${who}: ${JSON.stringify(c)}`);
   }
 });

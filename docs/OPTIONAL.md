@@ -67,7 +67,7 @@ there is an alarm, the alarm is the headline ("$1,241 of tax is overdue now"). A
 to pay for 2026"; owner, 2026-09-15). **M** per case; **S**
 
 **R4. An answer page reads in this order**, top to bottom: (1) the headline; (2) at most two sentences, at most three
-figures; (3) the one filled button; (4) alarms, guess marks, a hint worth money; (5) at most four tiles or six rows a
+figures (S19: at most 40 words under the headline, aim 25); (3) the one filled button; (4) alarms, guess marks, a hint worth money; (5) at most four tiles or six rows a
 person would act on; (6) the parts card; (7) the "More on this" card; (8) the shell's way on. **N** for 6 to 8; **S**
 
 **R5. One written sentence per case.** The sentence under the headline is written out for every verdict the page can
@@ -457,7 +457,11 @@ first; S15 no box inside the parts card outside a form; S16 on a step of the pat
 of "More on this" is a question with the page it leads to named under it as the menu shows it, never this page and
 never a page outside the menu, no "More on this" or "Next" card is drawn by hand, and an answer page that is not a
 resting page draws one or calls `links(` (R33); S18 at least one filled button on each household's first view, unless the
-page marks the state data-no-filled with a reason in NO_FILLED (qa/first-view-lib.mjs). A check
+page marks the state data-no-filled with a reason in NO_FILLED (qa/first-view-lib.mjs); S19 the first card a person meets
+(the first card or hero outside a shut section, unless the parts or links card comes first) says at most 40 words, aim
+25, under its headline (an h1-h3, else a tile before any text) before its first button, box, part, list, tile, chips or
+picture, a notice's words apart (`hero` in the entry: its worst count rounded up to ten); N only: the browser check
+qa/first-view.mjs and qa/first-view.known.json do not measure it (text, no layout). A check
 that finds something fails, unless the page's entry counts it (`checks`), and then it may only go down. S11 (after a save
 only the saved part changes) lives in each adopted page's own module test, in a test whose name holds "S11"; the check
 fails a page that uses the helper without one.

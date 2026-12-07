@@ -28,7 +28,7 @@ const cell = (v) => (v === null || v === undefined ? "-" : String(v));
 for (const key of pick) {
   const [kind, shard] = K.KINDS[key] ?? ["answer", 0];
   const lane = K.CLAUDE_A_LANE.includes(key);
-  const r = await measurePage(key, { moved: K.MOVED_NOTICES[key] ?? [], kind: K.KINDS[key]?.[0] });
+  const r = await measurePage(key, { moved: K.MOVED_NOTICES[key] ?? [], kind: K.KINDS[key]?.[0], heroWords: K.FIRST_CARD.words });
   results[key] = r;
   const v = judge(r, kind, lane ? null : known[key], K);
   const w = worst(r);
@@ -52,6 +52,8 @@ console.log(`With a plan entry in the counts file, by kind: ${Object.entries(byK
 console.log(`Words behind shut sections (the worst household of each page, summed): ${behind}.`);
 const checks = {};
 for (const r of Object.values(results)) for (const c of r.checks) checks[c.id] = (checks[c.id] ?? 0) + 1;
+{ const over = Object.values(results).map((r) => r.checks.filter((c) => c.id === "S19").length).filter((n) => n > 0);
+  console.log(`First card: ${over.length} pages over ${K.FIRST_CARD.words} words under the headline (${over.reduce((a, b) => a + b, 0)} drawings); aim ${K.FIRST_CARD.aim}.`); }
 console.log(`Structure checks that found something: ${Object.entries(checks).map(([k, n]) => `${k} ${n}`).join(", ") || "none"}.`);
 if (shards) {
   const by = {};
@@ -61,7 +63,7 @@ if (shards) {
 console.log(`Done in ${((performance.now() - t0) / 1000).toFixed(1)} s.`);
 if (jsonOut) fs.writeFileSync(jsonOut, JSON.stringify(results));
 if (write) {
-  const next = { ...known, _read: "Counts a page's first view may not rise above (tests/first-view.kinds.mjs has the budgets; qa/first-view-lib.mjs the rule). Only pages over a budget are here: plan = the worst of family, renterDebt, retiredCouple (words rounded up to the next ten), empty = the empty plan, checks = how often a structure check finds something (docs/OPTIONAL.md S1 to S18, L = an error after the draw), cannotDraw = households the page cannot be drawn for in Node yet. A count may only go down: lower it in the same commit as the change that brought it down. Rewritten by node qa/first-view-node.mjs --write; read the diff like code." };
+  const next = { ...known, _read: "Counts a page's first view may not rise above (tests/first-view.kinds.mjs has the budgets; qa/first-view-lib.mjs the rule). Only pages over a budget are here: plan = the worst of family, renterDebt, retiredCouple (words rounded up to the next ten), empty = the empty plan, checks = how often a structure check finds something (docs/OPTIONAL.md S1 to S19, L = an error after the draw; S19 = how many households' first card is over FIRST_CARD.words, hero = its worst count rounded up to ten), cannotDraw = households the page cannot be drawn for in Node yet. A count may only go down: lower it in the same commit as the change that brought it down. Rewritten by node qa/first-view-node.mjs --write; read the diff like code." };
   for (const key of pick) {
     if (K.CLAUDE_A_LANE.includes(key)) { delete next[key]; continue; }
     const e = entryFor(results[key], K.KINDS[key]?.[0] ?? "answer", K);

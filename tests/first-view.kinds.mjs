@@ -35,6 +35,12 @@ export const FIRST_SCREEN = { answer: { words: 110, figs: 8 } };
 /** Any kind on the empty plan: one sentence on what to do first and one filled way to start. */
 export const EMPTY_BUDGET = { words: 100, figs: 1, boxes: 5, tiles: 0, filled: 1, parts: null };
 
+/** S19, the first card (qa/first-view-lib.mjs firstCard): at most `words` words under its headline before its first
+ * button, tile, list or part, aiming at `aim`. 25 is the owner's "about 25 words" (design log 2026-11-26: Bracket
+ * explorer, Asset location, Federal estimate); 40 is two short sentences, the smallest round number that passes every
+ * first card a design-log entry fixed (Compare what-ifs 30 words, Check a statement 37). */
+export const FIRST_CARD = { words: 40, aim: 25 };
+
 /** claude-a's 13 folders (as tests/wording.test.mjs lists them): measured and printed as to-do lines, never failed, never
  * in the counts file. Their hand-over is the spec's commit C11. */
 export const CLAUDE_A_LANE = [

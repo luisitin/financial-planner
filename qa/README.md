@@ -49,6 +49,9 @@ node qa/first-view.mjs                   every page in a browser on a phone (sev
                                          qa/first-view.known.json; --json and --compare give a before and after table
 ```
 
+The Node check also reads each page's first card (S19, `firstCard` in `first-view-lib.mjs`): at most 40 words under
+its headline before its first button, tile, list or part, aim 25; the browser check does not measure it.
+
 A page over its budget today has its counts in the known file; a count there may only go down, a lower one prints
 "lower me". The builder runs the browser check at the start of every phase beside `smoke-all.mjs`, and before a push
 that touches a view. Neither check can judge meaning: the 390 px screenshot is still read by eye (AGENTS.md rule 13).

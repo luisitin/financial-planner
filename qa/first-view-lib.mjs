@@ -18,9 +18,10 @@
 // sections that open (parts; wave 1's form line "More details (optional)" counted apart); list rows; and, reported
 // only, the words behind shut sections (proof that nothing was deleted).
 //
-// The structure checks (S1..S18, docs/OPTIONAL.md section 13): structure(root, ...) for one drawing; S8, S9, S13, S14, S16 need
+// The structure checks (S1..S19, docs/OPTIONAL.md section 13): structure(root, ...) for one drawing; S8, S9, S13, S14, S16 need
 // more than one drawing and run in measurePage; S17 ("More on this": wayOn on each household's drawing, nowhereNext once
-// per page) and S18 (one filled button: oneAction on each household's drawing) run there too.
+// per page), S18 (one filled button: oneAction on each household's drawing) and S19 (the first card: firstCard on each
+// household's drawing, at most FIRST_CARD.words words under its headline) run there too.
 //
 // Each node --test file is its own process: the globals set here (the stand-in DOM, a held clock, location) never reach
 // another file's tests.
@@ -500,6 +501,86 @@ export function nowhereNext({ key = "", kind = "", drewCard = false, src = "" } 
 const hasCard = (root) => root.all().some((e) => e.dataset?.links !== undefined || (e.tagName === "DETAILS" && e.dataset?.kind === "links")
   || (e.tagName === "H2" && ["More on this", "Next"].includes(squeeze(e.textContent)) && seenAll(e)));
 
+// ---------------------------------------------------------------- S19: the first card, a headline and about 25 words
+// ui.stat puts a zero-width space after each comma so a long figure wraps there: dropped, so "$1,234,567" stays one word
+// (as count() reads it) and a headline reads as a person sees it
+const squeezeCard = (s) => squeeze(String(s).replace(/​/g, ""));
+const NOT_A_BOX = new Set(["hidden", "checkbox", "radio"]);
+/** What ends the first card's words: the kind of stopper el is, or null. */
+function cardStopper(el) {
+  const t = el.tagName;
+  if (t === "BUTTON" || (t === "A" && has(el, "btn"))) return "button";
+  if ((t === "INPUT" && !NOT_A_BOX.has(el.getAttribute("type") ?? "text")) || t === "SELECT" || t === "TEXTAREA") return "box";
+  if (t === "DETAILS") return "part";
+  if (t === "FORM") return "form";
+  if (t === "UL" || t === "OL" || t === "TABLE" || has(el, "records")) return "list";
+  if (has(el, "stat")) return "tile";
+  if (has(el, "row") || has(el, "grid")) return "tiles";
+  if (has(el, "chips")) return "chips";
+  if (t === "SVG" || t === "CANVAS" || has(el, "chart") || has(el, "bars") || has(el, "progress") || el.getAttribute("role") === "progressbar") return "picture";
+  if (has(el, "card") || el.dataset?.parts !== undefined || el.dataset?.links !== undefined) return "card";
+  return null;
+}
+/** Read one card: its heading (given, or found on the way: an h1-h3, or a .stat met before any text) and its words. */
+function readCard(card, given = null) {
+  let heading = given, stop = null, words = 0, after = 0, seenText = false;
+  const text = [];
+  const inside = (x, a) => { for (let p = x.parentNode; p; p = p.parentNode) if (p === a) return true; return false; };
+  const go = (n, inNotice) => {
+    if (!isEl(n)) {
+      const t = squeezeCard(n.data ?? "");
+      if (!t || inNotice || (heading && inside(n, heading))) return;
+      if (stop) { after += wordsIn(t); return; }
+      seenText = true; words += wordsIn(t); text.push(t); return;
+    }
+    if (unseen(n)) return;
+    if (!stop && !heading && /^H[1-3]$/.test(n.tagName)) { heading = n; return; }
+    if (!stop && !heading && !seenText && has(n, "stat")) { heading = n; return; }
+    // a stopper ends the words; its own words are neither the card's words nor loose text after it
+    if (n !== card && n !== heading) { const s = cardStopper(n); if (s) { stop ??= s; return; } }
+    const notice = inNotice || has(n, "notice");
+    for (const k of n.childNodes) go(k, notice);
+  };
+  go(card, false);
+  return { heading, words, stop: stop ?? "end", text: text.join(" "), after };
+}
+/**
+ * firstCard(root) -> null or { heading, words, stop, text, after } (docs/OPTIONAL.md S19): the first element with class
+ * card or hero a person meets (unseen ones and the inside of a shut <details> skipped, its summary read); null when the
+ * page opens on its parts or links card, or has no card. heading: its first h1-h3, else a .stat met before any text, else
+ * the first p, div, strong or b holding text of its own. words: the words after the heading and before the first stopper
+ * (a button, a box, a part, a form, a list, a tile or a row of them, chips, a picture, a card inside it), a notice's not
+ * counted; stop: that stopper's kind ("end": none); text: the words counted; after: loose words after the stopper.
+ */
+export function firstCard(root) {
+  let found = null;
+  const go = (n, shut) => {
+    if (found || !isEl(n) || unseen(n)) return;
+    if (!shut) {
+      if (n.dataset?.parts !== undefined || n.dataset?.links !== undefined) { found = { none: true }; return; }
+      if (has(n, "card") || has(n, "hero")) { found = { el: n }; return; }
+    }
+    if (n.tagName === "DETAILS" && !isOpen(n)) { for (const k of n.childNodes) if (isEl(k) && k.tagName === "SUMMARY") go(k, shut); return; }
+    for (const k of n.childNodes) go(k, shut);
+  };
+  for (const k of root.childNodes) go(k, false);
+  if (!found || found.none) return null;
+  const card = found.el;
+  let r = readCard(card);
+  if (!r.heading) {   // no h1-h3 and no leading tile: the block that holds the card's first words is its heading
+    const seen = (e) => { for (let p = e; p && p !== card; p = p.parentNode) if (unseen(p) || has(p, "notice") || (p.tagName === "DETAILS" && !isOpen(p))) return false; return true; };
+    const first = card.all().find((e) => /^(P|DIV|STRONG|B)$/.test(e.tagName) && seen(e) && e.childNodes.some((k) => !isEl(k) && squeezeCard(k.data ?? "")));
+    if (first) r = readCard(card, first);
+  }
+  return { heading: r.heading ? squeezeCard(r.heading.textContent) : "", words: r.words, stop: r.stop, text: r.text, after: r.after };
+}
+const normTitle = (s) => squeeze(String(s ?? "").toLowerCase().replace(/[^a-z0-9\s]/g, ""));
+/** S19 for one household's drawing (run by measurePage): over heroWords words under the first card's headline. */
+const heroCheck = (fc, heroWords) => {
+  if (!fc || fc.words <= heroWords) return [];
+  return [{ id: "S19", what: `the first card says ${fc.words} words under "${fc.heading.slice(0, 60)}" (at most ${heroWords}, aim 25): keep one sentence of about 25 words that answers the page's question; move the rest into a shut part of core/ui/more.js (How this is worked out, N more ...), never below the button and never deleted` }];
+};
+
 // ---------------------------------------------------------------- a page, every household and every check
 const srcOf = (key, file) => { try { return fs.readFileSync(path.join(ROOT, "modules", key, file), "utf8"); } catch { return ""; } };
 export const adoptedSource = (key) => /core\/ui\/more\.js/.test(srcOf(key, "view.js"));
@@ -518,18 +599,19 @@ const labelOf = (b) => squeeze(b.closest("label")?.querySelector(".field-label")
 const flip = (d) => { const s = summaryOf(d); try { s?.dispatch("click", { isTrusted: false }); } catch { } d.open = !isOpen(d); try { d.dispatch("toggle", { newState: isOpen(d) ? "open" : "closed" }); } catch { } };
 
 /**
- * measurePage(key, { moved, kind }) -> { key, households: { who: counts | { error } }, checks: [{ id, who, what }], late, guide,
- * notes, adopted, ms }. Draws the page for the empty plan, renterDebt and retiredCouple (counts and the one-drawing
+ * measurePage(key, { moved, kind, heroWords }) -> { key, households: { who: counts | { error } }, checks: [{ id, who, what }], late, guide,
+ * notes, adopted, hero: { who: { words, heading, stop, after } | null }, ms }. Draws the page for the empty plan, renterDebt and retiredCouple (counts and the one-drawing
  * checks); then on a step of the path with ?guide=plan (S16: no open "More on this" card); on a step that opens a section,
  * with its guide (S14); an adopted view twice more, as it is and with every part and form line open (S13); then for the
  * family last, whose drawing is then opened and shut section by section (S8): opening changes a page's own state (a page
  * keeps what was opened), so nothing is drawn after it but the forms with a "More details (optional)", each submitted
  * shut and open on fresh drawings (S9).
  */
-export async function measurePage(key, { moved = [], kind } = {}) {
+export async function measurePage(key, { moved = [], kind, heroWords = 40 } = {}) {
   const app = await loadApp();
   const t0 = performance.now();
-  const r = { key, households: {}, checks: [], late: [], notes: [], ms: 0 };
+  const r = { key, households: {}, checks: [], late: [], notes: [], hero: {}, ms: 0 };
+  const title = app.modules.get(key)?.title ?? "";
   const add = (who, list) => { for (const c of list) r.checks.push({ ...c, who }); };
   let adopted = adoptedSource(key);
   let drewCard = false;
@@ -539,6 +621,13 @@ export async function measurePage(key, { moved = [], kind } = {}) {
     if (d.error) { r.households[who] = { error: d.error }; return; }
     r.households[who] = count(d.root);
     add(who, oneAction(r.households[who], d.root));
+    // S19: the first card, a headline that is the answer and about 25 words before its first button, tile, list or part
+    const fc = firstCard(d.root);
+    r.hero[who] = fc ? { words: fc.words, heading: fc.heading, stop: fc.stop, after: fc.after } : null;
+    add(who, heroCheck(fc, heroWords));
+    if (fc && PLAN_HOUSEHOLDS.includes(who) && title && normTitle(fc.heading) === normTitle(title) && r.households[who].figs > 0)
+      r.notes.push(`${who}: the first card's headline is only the page's name "${title}" while ${r.households[who].figs} figures show: say the answer (R3)`);
+    if (fc && fc.after > 40) r.notes.push(`${who}: ${fc.after} more words sit in the first card after its first ${fc.stop}: keep them short too`);
     if (all(d.root, (e) => e.dataset?.part !== undefined).length) adopted = true;
     add(who, structure(d.root, { key, moved }));
     if (adopted) add(who, handWritten(d.root));
@@ -648,6 +737,9 @@ export function entryFor(r, kind, { BUDGETS, EMPTY_BUDGET }) {
   const checks = {};
   for (const c of r.checks) checks[c.id] = (checks[c.id] ?? 0) + 1;
   if (Object.keys(checks).length) e.checks = checks;
+  // S19: the worst first card among the households that fired it, rounded up to ten (a count that may only go down)
+  const heroWho = [...new Set(r.checks.filter((c) => c.id === "S19").map((c) => c.who))];
+  if (heroWho.length) e.hero = ceil10(Math.max(...heroWho.map((who) => r.hero?.[who]?.words ?? 0)));
   const cannot = HOUSEHOLDS.filter((who) => r.households[who]?.error);
   if (cannot.length) e.cannotDraw = cannot;
   return Object.keys(e).length ? e : null;
@@ -657,7 +749,7 @@ export function entryFor(r, kind, { BUDGETS, EMPTY_BUDGET }) {
  * its entry, fails; a count below its entry is a note ("lower me"), never a failure. Drawing errors and structure checks
  * the same: a household that cannot draw, or a check that fails more often than the entry says, fails.
  */
-export function judge(r, kind, entry, { BUDGETS, EMPTY_BUDGET }) {
+export function judge(r, kind, entry, { BUDGETS, EMPTY_BUDGET, FIRST_CARD = { words: 40 } }) {
   const fails = [], notes = [];
   const w = worst(r), ent = entry ?? {};
   const field = (scope, f, b) => {
@@ -684,6 +776,14 @@ export function judge(r, kind, entry, { BUDGETS, EMPTY_BUDGET }) {
   for (const [id, list] of Object.entries(by)) {
     const allowed = ent.checks?.[id] ?? 0;
     if (list.length > allowed) fails.push(`${id}: ${list.length} time(s)${allowed ? `, the entry allows ${allowed}` : ""}. ${list.slice(0, 3).map((c) => `${c.who}: ${c.what}`).join("; ")}`);
+  }
+  // S19's words: never above the page's "hero" (its count of drawings rides on the checks above)
+  if (ent.hero !== undefined) {
+    const heroes = Object.entries(r.hero ?? {}).filter(([, x]) => x).sort((a, b) => b[1].words - a[1].words);
+    const [who, top] = heroes[0] ?? ["-", { words: 0 }];
+    if (top.words > ent.hero) fails.push(`first card: ${top.words} words under the headline (${who}), above this page's entry ${ent.hero} in tests/first-view.known.json (budget ${FIRST_CARD.words}): a count there may only go down`);
+    else if (top.words <= FIRST_CARD.words) notes.push(`lower me: first card ${top.words} words (${who}) is within the budget ${FIRST_CARD.words} now: delete "hero" from this page's entry`);
+    else if (ceil10(top.words) < ent.hero) notes.push(`lower me: first card ${top.words} words (${who}), the entry says ${ent.hero}: lower "hero" to ${ceil10(top.words)}`);
   }
   for (const [id, n] of Object.entries(ent.checks ?? {})) { const now = by[id]?.length ?? 0; if (now < n) notes.push(`lower me: ${id} happens ${now} time(s), the entry says ${n}${now ? "" : " (delete it)"}`); }
   for (const x of r.notes) notes.push(x);
@@ -717,7 +817,7 @@ export async function defineShard(test, n, K) {
     const [kind] = K.KINDS[key];
     const lane = K.CLAUDE_A_LANE.includes(key);
     test(`${key} (${kind})${lane ? " claude-a's folder: to-do lines only" : ""}`, async (t) => {
-      const r = await measurePage(key, { moved: K.MOVED_NOTICES[key] ?? [], kind });
+      const r = await measurePage(key, { moved: K.MOVED_NOTICES[key] ?? [], kind, heroWords: K.FIRST_CARD.words });
       const v = judge(r, kind, lane ? null : known[key], K);
       totals.pages++;
       if (lane) { totals.lane++; for (const x of [...v.fails, ...v.notes]) t.diagnostic(`to-do (claude-a's folder): ${x}`); return; }
