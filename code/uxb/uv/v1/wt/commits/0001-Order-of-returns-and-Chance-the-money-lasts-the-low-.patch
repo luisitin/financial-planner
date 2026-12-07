@@ -1,0 +1,556 @@
+From bb12269 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 15:01:35 +0000
+Subject: [PATCH] Order of returns and Chance the money lasts: the low point,
+ the plan tested, one next step
+
+p8-seq-contradiction, j3-15, S17, S18, S19. Order of returns compares the low points where the bad
+years first end higher (never 'do not lower'), moves the general lesson into How this is worked out,
+and offers a cash buffer only where the bad years first rank lowest (orderSays().hurt). Chance the
+money lasts says who stops at what age and the monthly spending, with Will the money last?'s own
+figures, and ends in one filled button. Both end with More on this. compute.js unchanged.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                  |   1 +
+ modules/retirement/monte-carlo/README.md      |  15 +++
+ .../retirement/monte-carlo/module.test.mjs    |  31 ++++-
+ modules/retirement/monte-carlo/view.js        |  42 ++++++-
+ modules/retirement/sequence-risk/README.md    |  23 ++++
+ .../retirement/sequence-risk/module.test.mjs  |  46 ++++++++
+ modules/retirement/sequence-risk/view.js      |  45 ++++++--
+ tests/first-view.known.json                   |   2 -
+ tests/uf-f3-sentences.test.mjs                |   3 +-
+ tests/uv-v1-order-and-chance.test.mjs         | 106 ++++++++++++++++++
+ 10 files changed, 295 insertions(+), 19 deletions(-)
+ create mode 100644 tests/uv-v1-order-and-chance.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 3cfde77..cac64b9 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Order of returns and Chance the money lasts each say what they tested and end in one next step (review p8-seq-contradiction, j3-15, S17, S18, S19): the invented retired couple now reads "Your savings last in every order of the years. With the bad years first they fall to about $297,000 at their lowest, against about $532,000 in the order they really came, then recover." (it said the bad years first "do not lower where you end up: about $980,000"), the general lesson moved into "How this is worked out", with a filled "Plan a cash buffer ›" only where the bad years first rank lowest (the family) and "Will the money last? ›" otherwise; Chance the money lasts says under the answer "Your plan as it is: Ana stops at 65 and Bo at 62, and about $7,000 a month of spending." (the same figures as Will the money last?, "(our guess)" for an age not typed) with a filled "Try another age to stop ›" (nobody working: "What would change the chance? ›"); both pages end with "More on this".
+ - [design:claude-b] Our guesses for you and Step-by-step guides each end in one clear next step (review p1-guesses-contradict, S18, kit j63 item 7): Our guesses' headline is the answer ("3 to look over", "All looked over", "Nothing guessed yet"), and for the invented family it reads "Nothing to look over / Every figure you were asked for is one you typed. The tax your paychecks take out is worked out from your pay until you type it." with a filled "Type it on Federal estimate ›" and an outlined "Back to the Dashboard" (it said "Every figure in your plan is one you typed." while Your plan tagged the tax as estimated; a retired couple with no paycheck reads only the first sentence over a filled "Back to the Dashboard"); the guides list carries the path's next step as its filled button under the lede ("Continue your plan: Your month ›", "Set up my plan ›" on an empty plan, "See your plan ›" once done), and its lede is "Each guide takes you through a few pages in order. Stop any time; it remembers where you were."
+ - [design:claude-b] Your plan agrees with the rest of the app (review j1-order, p1-guesses-contradict, j1-third, p1-plan-long, p1-time-promises): "What to do next" keeps What to do with spare money's order, acts first and guides after, so the invented Riley-like renter with a 22% card reads "1 Pay down the cards first / Visa card about 22% a year. Put $840 a month on it and it is gone by about February 2027.", "2 Ask if your employer adds money when you save for retirement", "3 Build your emergency fund to 6 months" (it put the fund first); "In short" says what its date counts ("debt-free by October 2031 at what you pay now"), the tax as a bill ("about $5,253 of tax to pay in April") and, with nothing on Our guesses for you, "The tax is estimated from your pay." in place of "Some of this rests on our guesses." ("Make it fit you better" then says "The tax your paychecks take out is worked out from your pay until you type it." with "Type it on Federal estimate ›", no "See our guesses", and a retiree with no paycheck has no "(our guess)" on the tax); with the questions done the headline is the Dashboard's sentence ("Your month works. Your emergency fund is thin.", never "You're in good shape." over a red or amber row: "This year's tax needs a look first.") over the bar and a small "Your plan so far · step 2 of 8"; Get started calls the person using the app "you", never by their own name; the empty page says "Your plan starts with a few easy questions" / "About five minutes for those, about 20 for your whole plan. Stop any time."; the answer groups under "Right now" fold with "2 answers" unless they hold an amber, red or missing answer (the Riley-like page is about 2,330 px at 320 px; the invented family's groups all hold an amber or red answer, so its page stays about 2,670 px: the gain is for calmer households).
+ - [design:claude-b] Will the money last? names where things lead and what they count: "More on this" reads "Could you stop sooner?" over "Goal seek", "How likely is it to last?" over "Chance the money lasts", "Compare two plans?" over "Scenario compare" ("What if history repeated?" keeps no page name under it for now: "If history repeated" would take the invented family's first view to 161 words of its 160, because the shortened caption "Savings each year, in today's dollars" is not counted); the health line reads "Health insurance comes on top: Medicare, about $870 a month from 65." (a test first proves the bad-run figure is spending before health insurance); a dip says how low it goes ("Lowest: about $460,000 in 2031." on Pat and Lee both at 62); in "What this answer rests on" the left-over row's button reads "Say where it goes" and its line "Right now we count it as spent: lasts to the end", and under Social Security claimed at 70 with less left: "Waiting to 70 gives bigger checks for life, but savings pay more until then. When to start Social Security counts the checks over your lives, which can favour 70."
+diff --git a/modules/retirement/monte-carlo/README.md b/modules/retirement/monte-carlo/README.md
+index 529f6ac..a1c928b 100644
+--- a/modules/retirement/monte-carlo/README.md
++++ b/modules/retirement/monte-carlo/README.md
+@@ -484,3 +484,18 @@ never moves when the answer arrives. Tests: `tests/ul-l2-ss-row.test.mjs`.
+ Here the tone is `best` at 100 of 100, else `worse`. Under "100 of 100" one more sentence, `PROMISE`: "That is a good sign, not
+ a promise." (p8-monte-carlo-bare). The shut parts' statuses say plain words: Set my own numbers "careful: 9 in 10" (`carefulSays`,
+ was the bare "9 in 10"), How this is done "a file you can save" (`FILE_SAYS`, was "with a spreadsheet"). The part titles stay.
++
++## The plan it tested, one next step (usability batch uv, track v1, 2026-11-26)
++j3-15: the page never said which plan it tested. Under the answer tile, before the sentence, one small line,
++`testedWords(stop, monthly, money)` (view.js, pure): someone still working, "Your plan as it is: Ana stops at 65 and Bo at 62,
++and about $7,000 a month of spending." (the family); nobody working, "Your plan as it is: about $2,780 a month of spending.";
++an age the plan guessed (not typed) is followed by the muted "(our guess)", drawn as Will the money last? draws it. The
++figures are Will the money last?'s own: the ages are `stopWho` of the projection's `buildInputs(plan).inputs.people` (built
++once per draw, with the same typed-age rule), the spending `monthShown(d.spendingYearly)` of this page's own compute answer,
++which is the projection's figure (tests pin that both pages say the same). Not drawn while the page cannot answer.
++After the Social Security row and the lines of a way being tried, inside the answer, one filled button, `nextOf(stop)`: "Try
++another age to stop ›" to Will the money last? (it tries stop ages without saving) while someone works, else "What would
++change the chance? ›" to What matters most. "Back to the usual way" stays outlined; the Social Security row is unchanged.
++"More on this" is last: "What if history repeated?" (If history repeated) and the row the button does not lead to: "Which
++number changes the answer most?" (What matters most) or "What if I/we stop at a different age?" (Will the money last?).
++Tests: `tests/uv-v1-order-and-chance.test.mjs`, module.test.mjs ("uv-v1: testedWords ...", and the first-view text test).
+diff --git a/modules/retirement/monte-carlo/module.test.mjs b/modules/retirement/monte-carlo/module.test.mjs
+index 49de168..1851000 100644
+--- a/modules/retirement/monte-carlo/module.test.mjs
++++ b/modules/retirement/monte-carlo/module.test.mjs
+@@ -370,6 +370,9 @@ const titleOf = (d) => d.querySelector(".fold-title").textContent;
+ const statusOf = (d) => d.querySelector(".fold-status")?.textContent ?? "";
+ const rowsOf = (root) => partsOf(root).map((p) => [p.dataset.part, p.dataset.kind, titleOf(p), statusOf(p), opened(p)]);
+ /** The words a person sees without opening anything: a shut part shows only its summary. */
++// uv-v1 (j3-15, S18): the hero now says the plan tested under the answer and ends with one filled button; the tests below
++// that read the hero's own words take both out (bare), and the first-view test pins them
++const bare = (t) => t.replace(/ Your plan as it is: [^.]*\.(?= )/, "").replace(/ (Try another age to stop|What would change the chance\?) ›$/, "");
+ function seen(el) {
+   const walk = (n) => (n.data !== undefined ? n.data : n.hidden ? "" : n.tagName === "DETAILS" && !opened(n) ? walk(n.childNodes.find((c) => c.tagName === "SUMMARY") ?? { data: "" }) : n.childNodes.map(walk).join(" "));
+   return walk(el).replace(/​/g, "").replace(/\s+/g, " ").trim();
+@@ -407,7 +410,10 @@ test("simple first: the first view is the answer and one card of three quiet row
+   const a = view.answerFor(d, { good: 0.85, ok: 0.7 });
+   // the how row says it holds the file (n1 fix P3: "How this is done" gave no hint of one)
+   // ul-l2 (p8-monte-carlo-bare): the sentence under 100 of 100, and the two statuses in plain words, on purpose
+-  assert.equal(t, `Chance the money lasts ${a.value} ${a.label} ${a.lede} ${view.PROMISE} 8 more numbers › How the pretend futures end › Set my own numbers careful: 9 in 10 › How this is done a file you can save ›`);
++  // uv-v1 (j3-15, S18, S17): the plan tested under the answer, one filled button, and More on this last
++  const tested = seen(everything(s.root).find((e) => e.dataset?.tested !== undefined));
++  assert.match(tested, /^Your plan as it is: .* about \$[\d,]+ a month of spending\.$/);
++  assert.equal(t, `Chance the money lasts ${a.value} ${a.label} ${tested} ${a.lede} ${view.PROMISE} Try another age to stop › 8 more numbers › How the pretend futures end › Set my own numbers careful: 9 in 10 › How this is done a file you can save › More on this What if history repeated? If history repeated › Which number changes the answer most? What matters most ›`);
+   assert.deepEqual(rowsOf(s.root), [["numbers", "more", "8 more numbers", "", false], ["endings", "more", "How the pretend futures end", "", false], ["careful", "own", "Set my own numbers", "careful: 9 in 10", false], ["how", "how", "How this is done", view.FILE_SAYS, false]]);
+   assert.equal(view.FILE_SAYS, "a file you can save");   // ul-l2: was "with a spreadsheet"
+   assert.equal(everything(s.root).filter((e) => e.dataset?.parts !== undefined).length, 1, "the parts are rows of one card");
+@@ -1026,7 +1032,7 @@ test("#35 the page: try a way (nothing saved), keep it (at once, one field, the
+     assert.equal(s.runs.at(-1).params.draw, "history");
+     assert.ok(opened(part()), "Set my own numbers stays open");
+     assert.deepEqual(rowsOf(s.root).map((r) => r[4]), [false, false, true, false]);
+-    const hero = seen(s.root).split(" 8 more numbers")[0];
++    const hero = bare(seen(s.root).split(" 8 more numbers")[0]);   // uv-v1: the tested line and the button out
+     assert.ok(hero.includes(`${view.answerFor({ successRate: R.history, endYear: 2085 }).value} pretend futures where the money lasts to 2085`), hero);
+     assert.ok(hero.endsWith(`Trying years picked from history: this page only, nothing saved. ${view.TRY_NORMAL} Back to the usual way`), hero);
+     assert.equal(chipOf(s.root, view.chipWords("history", R.history)).getAttribute("aria-pressed"), "true");
+@@ -1050,7 +1056,7 @@ test("#35 the page: try a way (nothing saved), keep it (at once, one field, the
+     const ok = everything(part()).filter((e) => e.className === "notice ok");
+     assert.equal(ok.length, 1);
+     assert.ok(ok[0].textContent.startsWith(view.keptWords("history", R.history)), ok[0].textContent);
+-    assert.ok(seen(s.root).split(" 8 more numbers")[0].endsWith("Drawn with years picked from history, as you chose."));
++    assert.ok(bare(seen(s.root).split(" 8 more numbers")[0]).endsWith("Drawn with years picked from history, as you chose."));   // uv-v1: bare
+     assert.ok(!keep(), "kept: no Keep button");
+     // the next visit opens drawn that way, asked for by the page (compute never reads the field)
+     const next = await page(s.plan());
+@@ -1123,7 +1129,7 @@ test("q1 fix P1, P6: a way tried: the hero drops the advice, says a different an
+   for (const keptWay of ["usual", "history"]) {
+     const p0 = familyPlan(T35); if (keptWay !== "usual") p0.assumptions.chanceDraw = keptWay;
+     const s = await page(p0, { query: { show: "careful" } });
+-    const hero = () => seen(s.root).split(" 8 more numbers")[0];
++    const hero = () => bare(seen(s.root).split(" 8 more numbers")[0]);   // uv-v1: the tested line and the button out
+     const backBtn = () => everything(s.root).find((e) => e.tagName === "BUTTON" && e.textContent.startsWith("Back to ")) ?? null;
+     const chip = (start) => everything(s.root).find((e) => e.tagName === "BUTTON" && e.className.includes("chip") && e.textContent.startsWith(start));
+     try {
+@@ -1308,3 +1314,20 @@ test("#37 the page: in How the pretend futures end, the heading, the sentence, a
+   if (nb) assert.ok(!seen(nb.querySelector(".fold-body")).includes("Money and the odds of living"));
+   assert.equal(s.saved.length, 0, "reading changes nothing in the plan");
+ });
++
++// uv-v1 (j3-15): the plan the chance is for, one test per case of testedWords (R5), and the button by who still works
++test("uv-v1: testedWords says who stops at what age and the monthly spending; '(our guess)' when the age is not typed", async () => {
++  const { testedWords, nextOf } = await import("./view.js");
++  const m = (n) => `$${n.toLocaleString("en-US")}`;
++  const two = { nobody: false, people: [{}, {}], tail: " if Ana stops at 65 and Bo at 62", guessed: false };
++  assert.equal(testedWords(two, 7000, m).text, "Your plan as it is: Ana stops at 65 and Bo at 62, and about $7,000 a month of spending.");
++  const one = { nobody: false, people: [{}], tail: " if you stop at 65", guessed: false };
++  assert.equal(testedWords(one, 4000, m).text, "Your plan as it is: you stop at 65 and about $4,000 a month of spending.");
++  const guessed = testedWords({ ...one, guessed: true }, 4000, m);
++  assert.equal(guessed.text, "Your plan as it is: you stop at 65 (our guess) and about $4,000 a month of spending.");
++  assert.deepEqual([guessed.before, guessed.after, guessed.guessed], ["Your plan as it is: you stop at 65", " and about $4,000 a month of spending.", true]);
++  const none = { nobody: true, people: [], tail: "", guessed: false };
++  assert.equal(testedWords(none, 2780, m).text, "Your plan as it is: about $2,780 a month of spending.");
++  assert.deepEqual(nextOf(one), { href: "#/retirement/projection", label: "Try another age to stop ›" });
++  assert.deepEqual(nextOf(none), { href: "#/scenarios/sensitivity", label: "What would change the chance? ›" });
++});
+diff --git a/modules/retirement/monte-carlo/view.js b/modules/retirement/monte-carlo/view.js
+index 1db6ed4..c1cc9d0 100644
+--- a/modules/retirement/monte-carlo/view.js
++++ b/modules/retirement/monte-carlo/view.js
+@@ -9,11 +9,11 @@
+ // pretend futures end.
+ import { needsFirst, unknownBody } from "../needs.js";
+ import { rememberChance, chanceKey, whenCareful, monthlyOf, slot, busyWords, carefulChanceOf, badRunNote, inWords, linesOf, verdictOf, perHundred, CAREFUL_CHANCE, CAREFUL_CHOICES, GOOD_CHANCE, OK_CHANCE } from "../careful.js";
+-import { buildInputs, healthAdded, unknownWords } from "../projection/compute.js";
++import { buildInputs, healthAdded, unknownWords, stopWho, monthShown } from "../projection/compute.js";
+ import { bandChart } from "../charts.js";
+ import { ssLine } from "../ss-notice.js";
+ import { needsWords, nameIn, namesIn, nameOf, verbFor } from "../../../core/words.js";
+-import { parts, choice } from "../../../core/ui/more.js";
++import { parts, choice, links } from "../../../core/ui/more.js";
+ import { runsCsv, DRAWS, drawOf, HISTORY } from "./compute.js";
+ /** The page's own question inside the "we can't say yet" sentence (projection unknownWords). */
+ export const UNKNOWN_WHAT = "the chance the money lasts";
+@@ -62,6 +62,25 @@ export function answerFor(d, lines = { good: GOOD_CHANCE, ok: OK_CHANCE }, { try
+   return { key, value, label, lede };
+ }
+ 
++/**
++ * testedWords(stop, monthly, money) -> { text, before, after, guessed } (uv-v1, j3-15): the plan the chance is for, said under the
++ * answer. stop is stopWho() from the projection's own people, monthly monthShown() of the same yearly spending Will the money
++ * last? builds. Working: "Your plan as it is: Ana stops at 65 and Bo at 62, and about $7,000 a month of spending."; nobody
++ * working: "Your plan as it is: about $2,780 a month of spending.". guessed: the stop age is the plan's own, not typed; the view
++ * then draws the muted "(our guess)" between before and after (text holds it too, as words).
++ */
++export function testedWords(stop, monthly, money) {
++  const spend = `about ${money(monthly)} a month of spending.`;
++  if (!stop || stop.nobody) { const text = `Your plan as it is: ${spend}`; return { text, before: text, after: "", guessed: false }; }
++  const who = String(stop.tail ?? "").replace(/^ if /, "");
++  const before = `Your plan as it is: ${who}`;
++  const after = `${(stop.people?.length ?? 0) > 1 ? "," : ""} and ${spend}`;
++  const guessed = !!stop.guessed;
++  return { text: `${before}${guessed ? " (our guess)" : ""}${after}`, before, after, guessed };
++}
++/** The one filled button under the answer (uv-v1): a stop age to try while someone works, else what would change the chance. */
++export const nextOf = (stop) => (stop && !stop.nobody ? { href: "#/retirement/projection", label: "Try another age to stop ›" } : { href: "#/scenarios/sensitivity", label: "What would change the chance? ›" });
++
+ export function render(root, ctx) {
+   const { ui, fmt, plan } = ctx;
+   // no Social Security in the plan: one row under the answer, drawn with it (ss-notice.js ssLine; ul-l2, p8-projection-top-
+@@ -108,7 +127,13 @@ export function render(root, ctx) {
+     const a = answerFor(d, lines, { trying });
+     last = { key: sentFor, successRate: d.successRate };
+     const note = wayNote(way, kept);
+-    answer.append(ui.stat(a.label, a.value), ui.h("p", {}, a.lede));
++    // the plan this chance is for (uv-v1, j3-15): who stops at what age and the spending, the projection's own figures
++    const b = (() => { try { return buildInputs(plan, { today: fmt.today() }); } catch { return null; } })();
++    const typed = (id) => Number((plan.household?.people ?? []).find((p) => p.id === id)?.retirementAge) > 0;
++    const stop = b?.inputs ? stopWho(b.inputs.people, b.inputs.startYear, typed) : { nobody: true, people: [], tail: "", guessed: false };
++    const t = testedWords(stop, monthShown(d.spendingYearly), money);
++    const guess = t.guessed ? [" ", ui.h("span", { class: "muted", dataset: { guess: "" }, style: { fontSize: "var(--fs-md)", fontWeight: "400" } }, "(our guess)")] : [];
++    answer.append(ui.stat(a.label, a.value), ui.h("p", { class: "small", dataset: { tested: "" } }, ...(t.guessed ? [t.before, ...guess, t.after] : [t.text])), ui.h("p", {}, a.lede));
+     // every pretend future lasted: a good sign, not a promise (ul-l2, p8-monte-carlo-bare: "100 of 100" stood alone)
+     if (a.key === "every") answer.append(ui.h("p", { class: "small", dataset: { promise: "" } }, PROMISE));
+     // the row under the answer: amber "looks worse" only while the chance could get better; at 100 of 100 it is calm
+@@ -117,8 +142,19 @@ export function render(root, ctx) {
+     // while a way is only tried (q1 fix P1, P6): why the answer moved, and the way back to the way the plan keeps, here too
+     if (note) answer.append(ui.h("p", { class: "muted small" }, trying ? `${note} ${TRY_NORMAL}` : note));
+     if (trying) answer.append(ui.row(ui.button(backToWords(kept), () => tryWay(ctx, kept, kept), { class: "secondary small" })));
++    // the one filled button, inside the answer holder (uv-v1): the next step, never inside a shut part
++    const next = nextOf(stop);
++    answer.append(ui.row(ui.h("a", { class: "btn", href: next.href }, next.label)));
+     const draws = { way, kept, key: sentFor, again };
+     host.append(ui.h("div", {}, parts(ctx, numbersPart(ctx, d, lines, money), endingsPart(ctx, d, money), carefulPart(ctx, lines, said, money, draws), howPart(ctx, lines, d, way))));
++    // "More on this" last, never a second way to where the filled button leads
++    const adults = (plan.household?.people ?? []).filter((p) => p.role !== "dependent").length;
++    host.append(ui.h("div", {}, links(ctx, [
++      { href: "#/retirement/historical", ask: "What if history repeated?", says: "If history repeated" },
++      next.href === "#/scenarios/sensitivity"
++        ? { href: "#/retirement/projection", ask: adults > 1 ? "What if we stop at a different age?" : "What if I stop at a different age?", says: "Will the money last?" }
++        : { href: "#/scenarios/sensitivity", ask: "Which number changes the answer most?", says: "What matters most" },
++    ])));
+   }).catch((e) => { answer.replaceChildren(); host.append(ui.notice("error", `Could not run it: ${e.message}`)); });
+ }
+ 
+diff --git a/modules/retirement/sequence-risk/README.md b/modules/retirement/sequence-risk/README.md
+index 38fa67a..c4dee49 100644
+--- a/modules/retirement/sequence-risk/README.md
++++ b/modules/retirement/sequence-risk/README.md
+@@ -86,3 +86,26 @@ Amounts in the sentence are rounded (`roundedMoney`: "$1.8 million", "$980,000")
+ The years, averages and the four runs are one quiet tap away under "How this is worked out" (status "4 runs").
+ Tests: tests/uf-f3-sentences.test.mjs (every invented household: the ages said are the runs' own, every run that runs out
+ is said, "hurt" only when bad years first rank lowest), module.test.mjs S11.
++
++## The low point, the lesson in the runs, one next step (usability batch uv, track v1, 2026-11-26)
++p8-seq-contradiction: the retired couple read "the bad years first do not lower where you end up: about $980,000, against
++about $899,000", which a layperson takes as "bad years help". compute() is unchanged (worst-first ends $980,116 but falls to
++$297,011 at its lowest; as it happened ends $898,517, lowest $532,442). `orderSays` keeps its five keys and `text`, and adds
++`hurt` and `why`:
++- `notWorse`, case a (the bad years first fall lower on the way, by the rounded figures shown): "Your savings last in every
++  order of the years. With the bad years first they fall to about $297,000 at their lowest, against about $532,000 in the
++  order they really came, then recover." (the retired couple, 33 words). Case b (the low points round the same): "Your
++  savings last in every order of the years: they end between about $X and $Y whichever comes first." It never says "do not
++  lower" beside an ending.
++- `hurt`: the bad years first rank lowest of the three by `rankOf` (only `someOut` and `matters` can be true).
++- `why`: the general lesson, said as general, moved out of the first card and drawn as the first line of "How this is worked
++  out": `matters` "Bad years early, while you take money out, hurt more than the same years later." (left `text`; the family's
++  first card is 35 words); `notWorse` "Ending higher with the bad years first can happen when little comes out of savings each
++  year; what matters then is how low the savings fall on the way." (left `text`); `small`, `sameOut`, `someOut`: none
++  (`someOut` keeps its last sentence: it is the household's own ranking).
++The hero ends with one filled button, `nextOf(said)`, chosen by `hurt`, never by the words: "Plan a cash buffer ›"
++(`#/retirement/buckets`) when hurt, else "Will the money last? ›" (`#/retirement/projection`). "More on this" is last, from
++`MORE` less the row the button leads to: "Would a cash buffer help?" (Bucket strategy), "What if history repeated?" (If
++history repeated), "Will the money last?". The not-ready and nothing-saved states are unchanged. Tests:
++`tests/uv-v1-order-and-chance.test.mjs` (every invented household), module.test.mjs (each case of `orderSays`, the lesson in the
++part, opening it writes nothing), `tests/uf-f3-sentences.test.mjs` (the retired couple's sentence, updated).
+diff --git a/modules/retirement/sequence-risk/module.test.mjs b/modules/retirement/sequence-risk/module.test.mjs
+index e412ef0..a320675 100644
+--- a/modules/retirement/sequence-risk/module.test.mjs
++++ b/modules/retirement/sequence-risk/module.test.mjs
+@@ -20,3 +20,49 @@ test("S11: the page saves nothing; opening How this is worked out writes nothing
+   assert.match(textOf(part), /As it happened from \d{4}.*Worst years first.*Best years first.*Steady, as assumed/);
+   assert.equal(r.saved.length, 0);
+ });
++
++// uv-v1 (p8-seq-contradiction, S18, S19): orderSays adds hurt and why; the hero's one filled button is chosen by hurt
++test("uv-v1: notWorse compares the low points (or gives the range), never 'do not lower'; hurt and why per case; the button by hurt", async () => {
++  const { orderSays, nextOf, roundedMoney } = await import("./view.js");
++  const run = (key, endReal, lowestReal, success = true, failAge = null) => ({ key, endReal, lowestReal, success, failAge });
++  // case a: the bad years first end higher but fall lower on the way
++  const a = orderSays({ runs: [run("worst-first", 980116, 297011), run("actual", 898517, 532442), run("best-first", 887834, 645908)] });
++  assert.equal(a.key, "notWorse");
++  assert.equal(a.text, "Your savings last in every order of the years. With the bad years first they fall to about $297,000 at their lowest, against about $532,000 in the order they really came, then recover.");
++  assert.equal(a.hurt, false);
++  assert.match(a.why, /^Ending higher with the bad years first can happen when little comes out of savings each year/);
++  // case b: the low points round the same: the range of the three endings
++  const b = orderSays({ runs: [run("worst-first", 980116, 500100), run("actual", 898517, 500200), run("best-first", 700000, 500300)] });
++  assert.equal(b.text, `Your savings last in every order of the years: they end between about ${roundedMoney(700000)} and ${roundedMoney(980116)} whichever comes first.`);
++  for (const x of [a, b]) assert.doesNotMatch(x.text, /do not lower/);
++  // matters: the lesson leaves the first sentence for why; hurt when the bad years first rank lowest
++  const m = orderSays({ runs: [run("worst-first", 1e6, 1e5), run("actual", 2e6, 1e5), run("best-first", 4e6, 1e5)] });
++  assert.equal(m.key, "matters");
++  assert.equal(m.hurt, true);
++  assert.equal(m.why, "Bad years early, while you take money out, hurt more than the same years later.");
++  assert.doesNotMatch(m.text, /hurt/);
++  // someOut: hurt follows the ranking its last sentence says; small and sameOut: no lesson, no hurt
++  const so = orderSays({ runs: [run("worst-first", 0, 0, false, 77), run("actual", 0, 0, false, 87), run("best-first", 3.8e6, 1e6)] });
++  assert.equal(so.key, "someOut"); assert.equal(so.hurt, true); assert.equal(so.why, "");
++  const so2 = orderSays({ runs: [run("worst-first", 1e6, 1e5), run("actual", 0, 0, false, 87), run("best-first", 3.8e6, 1e6)] });
++  assert.equal(so2.key, "someOut"); assert.equal(so2.hurt, false);
++  const sm = orderSays({ runs: [run("worst-first", 1e6, 1e5), run("actual", 1.01e6, 1e5), run("best-first", 1.02e6, 1e5)] });
++  assert.deepEqual([sm.key, sm.hurt, sm.why], ["small", false, ""]);
++  const same = orderSays({ runs: [run("worst-first", 0, 0, false, 66), run("actual", 0, 0, false, 66), run("best-first", 0, 0, false, 67)] });
++  assert.deepEqual([same.key, same.hurt, same.why], ["sameOut", false, ""]);
++  assert.deepEqual(nextOf(m), { href: "#/retirement/buckets", label: "Plan a cash buffer ›" });
++  assert.deepEqual(nextOf(a), { href: "#/retirement/projection", label: "Will the money last? ›" });
++});
++
++test("uv-v1: the lesson is the first line inside the runs part; opening it writes nothing; More on this never repeats the button", async () => {
++  const { renderPage, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
++  const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
++  const r = await renderPage(new URL("./view.js", import.meta.url).href, familyPlan("2026-11-13"), "2026-11-13");
++  const part = r.root.all().find((e) => e.tagName === "DETAILS" && e.dataset?.part === "runs");
++  part.setAttribute("open", ""); part.dispatch("toggle");
++  assert.match(textOf(part.querySelector(".fold-body")), /^Bad years early, while you take money out, hurt more than the same years later\./);
++  const btn = r.root.all().find((e) => e.tagName === "A" && /\bbtn\b/.test(e.className));
++  const rows = r.root.all().filter((e) => e.tagName === "A" && e.className === "row-link").map((e) => e.getAttribute("href"));
++  assert.ok(rows.length >= 2 && !rows.includes(btn.getAttribute("href")));
++  assert.equal(r.saved.length, 0);
++});
+diff --git a/modules/retirement/sequence-risk/view.js b/modules/retirement/sequence-risk/view.js
+index d9654d1..892ce3e 100644
+--- a/modules/retirement/sequence-risk/view.js
++++ b/modules/retirement/sequence-risk/view.js
+@@ -5,7 +5,7 @@
+ // runs are one quiet tap away, under How this is worked out.
+ import { needsFirst, unknownHero } from "../needs.js";
+ import { unknownWords } from "../projection/compute.js";
+-import { parts } from "../../../core/ui/more.js";
++import { parts, links } from "../../../core/ui/more.js";
+ import { compute } from "./compute.js";
+ import { money } from "../../../core/format.js";
+ 
+@@ -33,7 +33,7 @@ export const roundedMoney = (n, cur = "USD") => {
+ export const rankOf = (r) => (r.success ? 1e15 + Math.max(0, r.endReal) : Number(r.failAge) || 0);
+ 
+ /**
+- * orderSays(d, cur) -> { key, text }: the page's first words, true to its own three historical runs (d.runs), ranked by
++ * orderSays(d, cur) -> { key, text, hurt, why }: the page's first words, true to its own three historical runs (d.runs), ranked by
+  * rankOf (lasts or not, the age it runs out, what is left). The steady run is the plan's assumption, not an order of the
+  * same years, so it never decides.
+  *   sameOut   all three run out, within 2 years of each other: the order is not what decides it;
+@@ -41,6 +41,11 @@ export const rankOf = (r) => (r.success ? 1e15 + Math.max(0, r.endReal) : Number
+  *   small     all last and the endings are within SMALL_SHARE of the highest;
+  *   notWorse  all last and the bad years first end no lower than the years in their real order;
+  *   matters   all last and the bad years first end lower: how much less than with the good years first.
++ * hurt (uv-v1, p8-seq-contradiction): the bad years first rank lowest of the three by rankOf (someOut and matters only); the
++ * page offers a cash buffer only then. why: the general lesson, said as general, drawn first inside the runs part (never in
++ * the first card); "" where there is none (sameOut, small, someOut, whose last sentence is this household's own ranking).
++ * notWorse (uv-v1): the bad years first may end higher; the sentence compares the low points (lowestReal) when the bad years
++ * first fall lower on the way, else it gives the range of the three endings. It never says "do not lower" next to an ending.
+  */
+ export function orderSays(d, cur = "USD") {
+   const by = Object.fromEntries(d.runs.map((r) => [r.key, r]));
+@@ -51,27 +56,33 @@ export function orderSays(d, cur = "USD") {
+     const ages = three.map((r) => r.failAge), lo = Math.min(...ages), hi = Math.max(...ages);
+     if (hi - lo <= 2) {
+       const when = hi - lo <= 1 ? `at about ${lo}` : `between ${lo} and ${hi}`;
+-      return { key: "sameOut", text: `Your savings run out ${when} whichever order the good and bad years come in. The order is not what decides it: Will the money last? shows what would help.` };
++      return { key: "sameOut", text: `Your savings run out ${when} whichever order the good and bad years come in. The order is not what decides it: Will the money last? shows what would help.`, hurt: false, why: "" };
+     }
+   }
+   if (three.some((r) => !r.success)) {
+     const first = worst.success ? `${about(worst.endReal)} is left` : `your savings run out at ${worst.failAge}`;
+     const then = (r) => (r.success ? `${about(r.endReal)} is left` : `at ${r.failAge}`);
+     const hurt = rankOf(worst) < rankOf(real) && rankOf(worst) < rankOf(best);
+-    return { key: "someOut", text: `With the bad years first, ${first}; in the order they really came, ${then(real)}; with the good years first, ${then(best)}. ${hurt ? "Bad years early, while you take money out, hurt most." : "The order moves how long the money lasts by a few years."}` };
++    return { key: "someOut", text: `With the bad years first, ${first}; in the order they really came, ${then(real)}; with the good years first, ${then(best)}. ${hurt ? "Bad years early, while you take money out, hurt most." : "The order moves how long the money lasts by a few years."}`, hurt, why: "" };
+   }
+   const ends = three.map((r) => r.endReal), hi = Math.max(...ends), lo = Math.min(...ends);
+   const lasts = "Your savings last whichever order the years come in";
+   if (hi > 0 && (hi - lo) / hi <= SMALL_SHARE) {
+     const said = roundedMoney(lo, cur) === roundedMoney(hi, cur) ? `${about(hi)} either way` : `between ${about(lo)} and ${roundedMoney(hi, cur)}`;
+-    return { key: "small", text: `${lasts}, and the order hardly changes where you end up: ${said}.` };
++    return { key: "small", text: `${lasts}, and the order hardly changes where you end up: ${said}.`, hurt: false, why: "" };
+   }
+   if (worst.endReal >= real.endReal) {
+-    return { key: "notWorse", text: `${lasts}. For you, the bad years first do not lower where you end up: ${about(worst.endReal)}, against ${about(real.endReal)} in the order they really came. Bad years early hurt most when what you take out each year is large next to your savings.` };
++    // uv-v1 (p8-seq-contradiction): "do not lower where you end up" beside the higher ending read as "bad years help"; the
++    // low point is the honest comparison (compute's own lowestReal), else the range of the three endings
++    const why = "Ending higher with the bad years first can happen when little comes out of savings each year; what matters then is how low the savings fall on the way.";
++    const text = roundedMoney(worst.lowestReal, cur) !== roundedMoney(real.lowestReal, cur) && worst.lowestReal < real.lowestReal
++      ? `Your savings last in every order of the years. With the bad years first they fall to ${about(worst.lowestReal)} at their lowest, against ${about(real.lowestReal)} in the order they really came, then recover.`
++      : `Your savings last in every order of the years: they end between ${about(lo)} and ${roundedMoney(hi, cur)} whichever comes first.`;
++    return { key: "notWorse", text, hurt: false, why };
+   }
+   const share = best.endReal > 0 ? worst.endReal / best.endReal : 1;
+   const drop = share <= 0.5 ? "less than half as much" : `about ${Math.max(1, Math.round((1 - share) * 100))}% less`;
+-  return { key: "matters", text: `${lasts}, but with the bad years first you end with ${drop}: ${about(worst.endReal)}, against ${about(best.endReal)} with the good years first. Bad years early, while you take money out, hurt more than the same years later.` };
++  return { key: "matters", text: `${lasts}, but with the bad years first you end with ${drop}: ${about(worst.endReal)}, against ${about(best.endReal)} with the good years first.`, hurt: rankOf(worst) < rankOf(real) && rankOf(worst) < rankOf(best), why: "Bad years early, while you take money out, hurt more than the same years later." };
+ }
+ 
+ export function render(root, ctx) {
+@@ -86,16 +97,32 @@ export function render(root, ctx) {
+   // nothing saved for retirement and nothing going in: the same "we can't say yet" as Will the money last?, and nothing under it
+   // (whole-app sweep x3, 2026-11-16: "runs out at 65" in all four rows beside its "We don't know yet")
+   if (d.unknown) { root.append(unknownHero(ui, unknownWords(d.unknown, UNKNOWN_WHAT), { title: TITLE })); return; }
++  const said = orderSays(d, cur);
++  // the one filled button (uv-v1): a cash buffer only where this household's own runs rank the bad years first lowest
++  const next = nextOf(said);
+   root.append(ui.h("section", { class: "card accent hero" },
+     ui.h("h1", {}, TITLE),
+-    ui.h("p", { class: "lede" }, orderSays(d, cur).text),
++    ui.h("p", { class: "lede" }, said.text),
++    ui.row(ui.h("a", { class: "btn", href: next.href }, next.label)),
+   ));
+   const rows = [...d.runs, { ...d.steady, key: "steady" }];
+   root.append(ui.h("div", {}, parts(ctx, { id: "runs", kind: "how", says: "4 runs", body: () => [
++    said.why ? ui.h("p", {}, said.why) : null,
+     ui.h("p", {}, `The ${d.years} years of actual returns starting in ${d.startYear} (average ${fmt.pct(d.average.stocks, 1)} a year for stocks, ${fmt.pct(d.average.bonds, 1)} for bonds, ${fmt.pct(d.average.inflation, 1)} inflation), in three orders after retirement, beside the steady growth your plan assumes.`),
+     ui.h("ul", { class: "records" }, rows.map((r) => ui.h("li", {},
+       ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, r.name), ui.h("span", { class: `rec-value ${r.success ? "" : "bad"}` }, r.success ? money(r.endReal) : `runs out at ${r.failAge}`)),
+       ui.h("div", { class: "rec-sub" }, `${r.note}${r.success ? `; lowest point ${money(r.lowestReal)}` : ""}`)))),
+     ui.h("p", { class: "muted small" }, "Right column: what is left at the end, in today's dollars, at your planned spending. This is sequence-of-returns risk: it is why the first ten years of retirement matter most, and why a cash buffer or a flexible spending rule (How much to take out) helps."),
+-  ] })));
++  ].filter(Boolean) })));
++  // "More on this" last, never a second way to where the filled button leads
++  root.append(ui.h("div", {}, links(ctx, MORE.filter((r) => r.href !== next.href))));
+ }
++
++/** The hero's one filled button (uv-v1), chosen by orderSays' fields, never by its words. */
++export const nextOf = (said) => (said?.hurt ? { href: "#/retirement/buckets", label: "Plan a cash buffer ›" } : { href: "#/retirement/projection", label: "Will the money last? ›" });
++/** "More on this" (uv-v1): the row the filled button leads to is left out. */
++export const MORE = Object.freeze([
++  { href: "#/retirement/buckets", ask: "Would a cash buffer help?", says: "Bucket strategy" },
++  { href: "#/retirement/historical", ask: "What if history repeated?", says: "If history repeated" },
++  { href: "#/retirement/projection", ask: "Will the money last?" },
++]);
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 49b884e..496eefe 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -89,12 +89,10 @@
+   "retirement/historical": {"checks":{"S17":1,"S18":2}},
+   "retirement/longevity": {"plan":{"boxes":2},"checks":{"S17":1,"S19":4},"hero":60},
+   "retirement/medicare": {"plan":{"words":390,"figs":23},"empty":{"words":110,"figs":2},"checks":{"S17":3,"S18":4,"S19":4},"hero":60},
+-  "retirement/monte-carlo": {"checks":{"S17":1,"S18":2}},
+   "retirement/pensions": {"checks":{"S17":3,"S19":1},"hero":50},
+   "retirement/projection": {"checks":{"S17":2}},
+   "retirement/rmd": {"checks":{"S17":1,"S18":3,"S19":2},"hero":60},
+   "retirement/roth-conversions": {"plan":{"words":230,"figs":20},"checks":{"S17":1,"S18":2,"S19":2},"hero":50},
+-  "retirement/sequence-risk": {"checks":{"S17":1,"S18":2,"S19":2},"hero":60},
+   "retirement/social-security": {"plan":{"words":190,"figs":19,"boxes":2},"checks":{"S17":2,"S18":1,"S19":1},"hero":60},
+   "retirement/withdrawal-order": {"plan":{"words":180,"figs":10},"checks":{"S17":1,"S19":3},"hero":60},
+   "retirement/withdrawal-strategy": {"plan":{"words":310,"figs":13},"checks":{"S17":1,"S18":2,"S19":1},"hero":100},
+diff --git a/tests/uf-f3-sentences.test.mjs b/tests/uf-f3-sentences.test.mjs
+index f710d33..4814091 100644
+--- a/tests/uf-f3-sentences.test.mjs
++++ b/tests/uf-f3-sentences.test.mjs
+@@ -72,7 +72,8 @@ test("Order of returns: the first sentence matches the page's own runs, ages inc
+ 
+ test("Order of returns: the households the reviewer and the critic used", async () => {
+   const say = async (n) => lede((await renderPage(url("retirement/sequence-risk"), ALL.find((x) => x.name === n).plan, T)).root);
+-  assert.match(await say("fixture retired-couple-plan.mjs:retiredCouplePlan"), /^Your savings last whichever order the years come in\. For you, the bad years first do not lower where you end up: about \$980,000, against about \$899,000 in the order they really came\./);
++  // uv-v1 (p8-seq-contradiction): notWorse compares the low points, never "do not lower" beside the higher ending
++  assert.equal(await say("fixture retired-couple-plan.mjs:retiredCouplePlan"), "Your savings last in every order of the years. With the bad years first they fall to about $297,000 at their lowest, against about $532,000 in the order they really came, then recover.");
+   assert.match(await say("persona patLee"), /^Your savings last whichever order the years come in, and the order hardly changes where you end up: about \$1\.2 million either way\.$/);
+   assert.equal(await say("09-near-retirement/base"), "With the bad years first, your savings run out at 77; in the order they really came, at 87; with the good years first, about $3.8 million is left. Bad years early, while you take money out, hurt most.");
+   assert.match(await say("01-single-adult/base"), /^Your savings run out at about 66 whichever order the good and bad years come in\. The order is not what decides it/);
+diff --git a/tests/uv-v1-order-and-chance.test.mjs b/tests/uv-v1-order-and-chance.test.mjs
+new file mode 100644
+index 0000000..348c027
+--- /dev/null
++++ b/tests/uv-v1-order-and-chance.test.mjs
+@@ -0,0 +1,106 @@
++// tests/uv-v1-order-and-chance.test.mjs -- usability batch uv, track v1 (p8-seq-contradiction, j3-15; S17, S18, S19 for these
++// two pages). Order of returns: when the bad years first end higher, the first sentence compares the low points (or gives the
++// range of endings), never "do not lower"; the one filled button offers a cash buffer only where the household's own runs
++// rank the bad years first lowest. Chance the money lasts: the plan it tested (who stops at what age, the monthly spending) is
++// said under the answer, with the same figures Will the money last? uses. Both pages end with "More on this".
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { renderPage, textOf } from "../qa/fixtures/fake-dom.mjs";
++import { plans, T } from "./uf-f3-plans.mjs";
++import * as fmt from "../core/format.js";
++import { compute as seqOf } from "../modules/retirement/sequence-risk/compute.js";
++import { orderSays, rankOf, roundedMoney, nextOf as seqNext } from "../modules/retirement/sequence-risk/view.js";
++import { compute as chanceOf } from "../modules/retirement/monte-carlo/compute.js";
++import { testedWords, nextOf as chanceNext } from "../modules/retirement/monte-carlo/view.js";
++import { compute as projOf, stopWho, monthShown } from "../modules/retirement/projection/compute.js";
++import { loadApp, draw, firstCard, isFilled } from "../qa/first-view-lib.mjs";
++
++const ALL = await plans();
++const url = (k) => new URL(`../modules/${k}/view.js`, import.meta.url).href;
++const lede = (root) => textOf(root.all().find((e) => /\blede\b/.test(e.className || "")) ?? root);
++const filled = (root) => root.all().filter((e) => (e.tagName === "A" && /\bbtn\b/.test(e.className || "") && !/\bsecondary\b/.test(e.className || "")));
++const money = (n) => fmt.money(n, "USD");
++const words = (s) => String(s).trim().split(/\s+/).filter(Boolean).length;
++
++test("Order of returns: notWorse never says 'do not lower'; case a names both low points; the cushion only where hurt", async () => {
++  let a = 0, cushion = 0;
++  for (const { name, plan } of ALL) {
++    const d = seqOf(structuredClone(plan), { today: T });
++    if (!d.ready || d.unknown) continue;
++    const said = orderSays(d, "USD");
++    const r = await renderPage(url("retirement/sequence-risk"), plan, T);
++    assert.equal(lede(r.root), said.text, name);
++    const by = Object.fromEntries(d.runs.map((x) => [x.key, x]));
++    if (said.key === "notWorse") {
++      assert.doesNotMatch(said.text, /do not lower/, name);
++      if (by["worst-first"].lowestReal < by.actual.lowestReal && roundedMoney(by["worst-first"].lowestReal) !== roundedMoney(by.actual.lowestReal)) {
++        a++;
++        assert.ok(said.text.includes(`about ${roundedMoney(by["worst-first"].lowestReal)} at their lowest`), name);
++        assert.ok(said.text.includes(`against about ${roundedMoney(by.actual.lowestReal)} in the order they really came`), name);
++      }
++    }
++    const btns = filled(r.root);
++    assert.equal(btns.length, 1, `${name}: one filled button`);
++    assert.equal(btns[0].textContent === "Plan a cash buffer ›", said.hurt, name);
++    assert.deepEqual({ href: btns[0].getAttribute("href"), label: btns[0].textContent }, seqNext(said), name);
++    if (said.hurt) {
++      cushion++;
++      const w = rankOf(by["worst-first"]);
++      assert.ok(w < rankOf(by.actual) && w < rankOf(by["best-first"]), `${name}: the cushion without the bad years first ranking lowest`);
++    }
++    // More on this: never the page itself, never where the button leads
++    const rows = r.root.all().filter((e) => e.tagName === "A" && e.className === "row-link").map((e) => e.getAttribute("href"));
++    assert.ok(rows.length >= 2 && !rows.includes(btns[0].getAttribute("href")) && !rows.includes("#/retirement/sequence-risk"), name);
++  }
++  assert.ok(a >= 1 && cushion >= 1, `case a seen ${a}, cushion seen ${cushion}`);
++});
++
++test("Chance the money lasts: the plan tested is Will the money last?'s own spending and stop ages", async () => {
++  let n = 0;
++  for (const { name, plan } of ALL) {
++    const p = projOf(structuredClone(plan), { today: T });
++    if (!p?.inputs) continue;
++    const r = await renderPage(url("retirement/monte-carlo"), plan, T, { computeRemote: { "retirement/monte-carlo": (q, params) => chanceOf(q, { ...params, paths: 50 }) } });
++    for (let i = 0; i < 5; i++) await new Promise((res) => setTimeout(res, 0));
++    const line = r.root.all().find((e) => e.dataset?.tested !== undefined);
++    const d = chanceOf(structuredClone(plan), { today: T, paths: 50, careful: false });
++    if (!d.ready || d.unknown) { assert.ok(!line, `${name}: no tested line without an answer`); continue; }
++    n++;
++    assert.equal(monthShown(d.spendingYearly), monthShown(p.spendingYearly), `${name}: the same spending as Will the money last?`);
++    const typed = (id) => Number((plan.household?.people ?? []).find((x) => x.id === id)?.retirementAge) > 0;
++    const stop = stopWho(p.people, p.inputs.startYear, typed);
++    const t = testedWords(stop, monthShown(p.spendingYearly), money);
++    // (textOf puts a space between text nodes; the phone draws "(our guess)," with none)
++    assert.equal(textOf(line).replace(/\s+/g, " ").replace(" ,", ","), t.text, name);
++    assert.ok(t.text.includes(`about ${money(monthShown(p.spendingYearly))} a month`), name);
++    const btns = filled(r.root);
++    assert.equal(btns.length, 1, `${name}: one filled button`);
++    assert.deepEqual({ href: btns[0].getAttribute("href"), label: btns[0].textContent }, chanceNext(stop), name);
++  }
++  assert.ok(n >= 5, `${n} households with an answer`);
++});
++
++test("first view for family, renterDebt, retiredCouple: one filled button, short first card, More on this", async () => {
++  await loadApp();
++  const want = {
++    "retirement/sequence-risk": { family: ["Plan a cash buffer ›", "#/retirement/buckets"], renterDebt: ["Add what you own ›", "#/balance/net-worth"], retiredCouple: ["Will the money last? ›", "#/retirement/projection"] },
++    "retirement/monte-carlo": { family: ["Try another age to stop ›", "#/retirement/projection"], renterDebt: ["Add what you own ›", "#/balance/net-worth"], retiredCouple: ["Try another age to stop ›", "#/retirement/projection"] },
++  };
++  for (const [key, by] of Object.entries(want)) for (const [who, [label, href]] of Object.entries(by)) {
++    const r = await draw(key, who);
++    assert.equal(r.error, null, `${key} ${who}`);
++    const f = r.root.all().filter((e) => isFilled(e));
++    assert.equal(f.length, 1, `${key} ${who}: ${f.map((e) => e.textContent).join(" | ")}`);
++    assert.deepEqual([f[0].textContent, f[0].getAttribute("href")], [label, href], `${key} ${who}`);
++    assert.ok(label.length <= 32);
++    const fc = firstCard(r.root);
++    if (key === "retirement/sequence-risk") assert.ok(fc.words <= 40, `${who}: ${fc.words} words`);
++    const tested = r.root.all().find((e) => e.dataset?.tested !== undefined);
++    if (key === "retirement/monte-carlo" && who !== "renterDebt") assert.ok(tested && words(textOf(tested)) <= 25, `${who}: ${tested && textOf(tested)}`);
++    const card = r.root.all().find((e) => e.dataset?.links !== undefined);
++    if (who === "renterDebt") continue;   // no answer yet: the shared block alone, as before
++    assert.ok(card, `${key} ${who}: More on this`);
++    const rows = card.all().filter((e) => e.tagName === "A").map((e) => e.getAttribute("href"));
++    assert.ok(rows.length >= 2 && !rows.includes(`#/${key}`) && !rows.includes(href), `${key} ${who}: ${rows}`);
++  }
++});
+-- 
+2.43.0
+

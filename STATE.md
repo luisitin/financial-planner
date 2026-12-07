@@ -9,7 +9,34 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-12-07 13:37 UTC (newest)**
+**Update 2026-12-07 15:55 UTC (newest)**
+
+- Batch uw is BUILT, checked and LANDING: background job bmafamogz, log `$SP/land-uw-run.log` (success = "END main=<hash>",
+  "# fail 0", "LANDING-EXIT 0"; if cut off: `bash $SP/land-mix-resume.sh uw:w1,uw:w2,uw:w3,uw:w4,uw:w5,uw:w6 8 "<subject>"
+  $SP/land-uw-note.py`). Eight commits: w1 8df7101 + 137354e (mine: "a full rebalance"), w2 0682408, w3 db4416f (the builder left
+  it uncommitted; I looked at it at 390 and 320 px, ran its tests and committed it, with a line in docs/DATA_MODEL.md: costBasis
+  null = left blank), w4 cc902e4 + b66b048 (mine: a pinned check that a mid-line comment had switched off), w5 2d8edfc, w6 0cfecfc.
+  The notes script also posts the message to claude-a about taxes/self-employment (`$SP/note-to-a.txt`).
+- Batch uv (workflow wbexphrzb) was still building at 15:55 UTC. When it returns: read, fix, `$SP/land-uv-note.py` on the model of
+  `$SP/land-uw-note.py` (without the extra message), land AFTER the uw landing has finished.
+- Batch ux is CLAIMED (main = branch = 8bd59b0de47a, workboard only) and BUILDING: base af7d3f0cfcc5, ports 10800 on, script
+  `$SP/uxb/ux-lean-batch-ux.js`: x1 = j130 Auto, home, umbrella; x2 = j131 Cash-value model (built second in x1's worktree: both edit
+  tests/um-m2-insurance.test.mjs); x3 = j133 Health plan compare; x4 = j134 Digital assets + Legacy goals + Beneficiary audit;
+  x5 = j138 Refinance + Mortgage + What lenders see; x6 = j143 Financial independence + Year by year; x7 = j144 Money before 59 1/2 +
+  Bucket strategy. Workflow ws131cojb (run wf_4bc3f2e6-cac, ux-wave.js) builds x3 to x6; x1, x2, x7 start as a second workflow
+  (ux-lanes.js, lanes [[x1, x2, x7]]) once uv has returned.
+- Usage at 15:39 UTC: five-hour 45% (resets 18:30 UTC), week 66%. A job with its check is about 0.55 of a weekly point; four
+  builders and the lead use about 21 points of a five-hour window an hour, so three builders until 18:30 UTC, four after.
+- Still to batch (27 less ux's 7 = 20): AFTER uv lands: j132 (ur-r3-more-on-this with j116), j136 (overview/setup/compute.js with
+  j115), j137, j139, j141, j147, j148 (tests/worked-balance-invariance.test.mjs with j107, and with each other: one per batch or in
+  one lane), j142 (uf-f3-sentences with j112), j145 (ur-r3-more-on-this), j146 and j140 (pages-followup-b with j113), j120, j127,
+  j135 (wording-left with j116). AFTER uw lands: j122 (uf-f3-round2), j127 (ue-e2-month), j149 (Side income). Free now: j121, j124,
+  j125, j129 (j124 and j129 share uc-c3-empty-pages: one lane or two batches). Other shared files to keep apart or chain:
+  ud-d2-debts (j137, j140), um-m5-estate-forms + core/words.js (j132, j135), sweep-x3 (j139, j145, j146, j147), uc-c3-empty-pages
+  (j141, j146, j124, j129), ue-e3-home (j124, j135), wording-review/verify (j145, j146, j147), guess-reports (j147, j148),
+  goals/goals/compute.js (j122, j124).
+
+**Update 2026-12-07 13:37 UTC**
 
 - BUILDING since 13:33 UTC, two waves side by side: uv = workflow wbexphrzb (run wf_a6b1ceec-2f7, keys v1 to v6) and uw = workflow
   whqhhqcyn (run wf_a8b8c7bb-9e8, keys w1 to w6). The five-hour window began 13:30 UTC (resets 18:30 UTC); week 60% at 13:32 UTC.

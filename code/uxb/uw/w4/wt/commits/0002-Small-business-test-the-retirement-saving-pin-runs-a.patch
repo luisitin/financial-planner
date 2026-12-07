@@ -1,0 +1,32 @@
+From b66b048 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 15:36:17 +0000
+Subject: [PATCH 2/2] Small business test: the retirement-saving pin runs again
+
+A comment placed mid-line had turned the "Putting in the most saves" check into
+comment text. The comment now sits on its own line and the check is live.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ modules/career/business/module.test.mjs | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/modules/career/business/module.test.mjs b/modules/career/business/module.test.mjs
+index 43b0089..9e4f236 100644
+--- a/modules/career/business/module.test.mjs
++++ b/modules/career/business/module.test.mjs
+@@ -513,7 +513,8 @@ test("the page opens simple: the answer, the plans for retirement, then quiet ro
+   assert.equal(boxesShown(root).length, 0, "no box on the first view");
+   assert.deepEqual(filledOf(root).map((b) => a.textOf(b)), ["Use this profit on Income"], "the one filled button");
+   // the retirement plans stay in sight (each saving is worth money), the SIMPLE IRA too late on October 30
+-  assert.match(t, /Retirement plans for the business/); assert.match(t, /SIMPLE IRA\s*too late for 2026/);   // plain words (p5-business-retirement-words): the year, not "now" assert.match(t, /Putting in the most saves about \$[\d,]+ in tax this year\./);
++  // plain words (p5-business-retirement-words): the year, not "now"
++  assert.match(t, /Retirement plans for the business/); assert.match(t, /SIMPLE IRA\s*too late for 2026/); assert.match(t, /Putting in the most saves about \$[\d,]+ in tax this year\./);
+   // moved, never deleted: the profit, the tax and the plans' rules are in How this is worked out
+   const how = a.textOf(partEl(root, "how"));
+   for (const re of [/What customers paid\s*\$60,000/, /Home office \(\$5 a square foot\)\s*−\$750/, /Self-employment tax \(Social Security and Medicare\)/, /Only the business puts in: 20% of your earnings/, /Costs a month: \$[\d,]+, what must come in each month to break even\./]) assert.match(how, re);
+-- 
+2.43.0
+

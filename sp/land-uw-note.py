@@ -1,0 +1,30 @@
+import os, sys
+here = os.path.dirname(os.path.abspath(__file__))
+c2 = {}; exec(open(os.path.join(here, "land-note-common3.py")).read(), c2)
+m = c2["main"]
+m("uw", "w1", "Allocation, Rebalance, Stocks by age:", "Allocation, Rebalance and Stocks by age tell one story", [
+"  No compute.js changed. allocation/words.js gains rowSub's { due }, FULL_REBALANCE, ruleWordsFull, unsortedWords and unsortedLink (additions only); Rebalance and Stocks by age import the last two, so the sentence for a holding with no kind has one source. While a rebalance is due, a close-enough row adds 'but a full rebalance sells about $40,100' and Rebalance's trade of that kind says 'close enough on its own; sold so the buys can be paid for'. The three pages name the holdings with no kind and link to their form on Holdings (?edit=<id>). Each page ends with More on this.",
+"  Allocation with no mix picked yet shows only the Risk row there (tests/um-m3-allocation-glide.test.mjs pins no Rebalance link in that state). One pin changed in place in tests/uf-f3-round2.test.mjs and one in modules/investments/rebalance/module.test.mjs. tests/first-view.known.json: investments/allocation and investments/rebalance are gone, investments/glide-path loses S17.",
+])
+m("uw", "w2", "Holdings:", "Holdings names each holding it cannot count, with the button that fixes it", [
+"  Only view.js changed (compute.js and first.js untouched). A holding with no price is named in the headline or the lede ('VTI has no price yet') with an outlined 'Add VTI's price' that opens its form with the cursor in Price a share; no '0% In stocks' tile and no '$0 in 1 holding' while nothing is priced. A holding with no kind is named with 'Pick a kind for ACME'. A form with Price a share and What you paid in all both blank is refused at the price box. With data the hero carries an outlined '+ Add a holding'.",
+"  Two pins changed in place in tests/um-m4-holdings.test.mjs. tests/first-view.known.json: the investments/holdings entry is gone.",
+])
+m("uw", "w3", "Crypto:", "Crypto: a cost left blank stays unknown", [
+"  A coin added with 'What you paid' left blank is saved with costBasis null (docs/DATA_MODEL.md says so), never at today's worth. compute() gives the same output as before (its tax block is lifted into taxOf, checked against the old code over every fixture); the new export costGaps gives the cost, gain and tax without the coins that have no cost. The page opens on 'Your crypto is worth $X', says which coins are left out of the gain and the tax, and asks for what was paid in the coin's row ('Save what I paid'). The empty page's first card is 23 words; 'Its symbol, if another' shows only for 'Another coin'.",
+"  The two stored page digests are compared through tests/uw-w3-crypto-words-back.mjs (the stored digests are untouched). tests/first-view.known.json: the investments/crypto entry is gone. Left for later: Tax lots still reads a blank purchase cost as $0; a coin saved before this change at its worth cannot be told from a typed cost.",
+])
+m("uw", "w4", "Side income, Small business:", "Side income opens on the tax to set aside; Small business has one way on", [
+"  compute.js of both pages unchanged. Side income with one side income and nothing typed opens on 'Set aside about $185 a month for tax from your $600' (its own setAside); the year's sentence is said once, in the hero. With no side income the card is 31 words over 'Add it on Income'. Small business gets a filled 'See when to pay the tax' only when 'Use this profit on Income' is not offered, the SIMPLE IRA row says 'too late for 2026', and More on this names its pages on both.",
+"  Pins changed in place: both module tests and tests/uh-h4-side-income.test.mjs. tests/first-view.known.json: career/business is gone; career/side-income keeps only its plan words (250). The two pages still differ on the tax for the same money ($2,225 against $2,255 for the family, $19,330 against $19,088 for the freelancer): the state part is a job of mine that follows; the federal part is in the message to claude-a below.",
+])
+m("uw", "w5", "Paycheck, Income:", "Paycheck and Income: one take-home, said the same way on both pages", [
+"  New pure export bankOf(plan, { today }) in cashflow/paycheck/compute.js -> { ready, paychecks, bank, other, onIncome }; compute() and takeHome() are unchanged. Paycheck's headline says what it counts ('lands in your account from your paychecks') and a line under it gives Income's figure when business income makes them differ. With no paycheck the page says why (self-employed, retired, or no pay yet) and where to go. Income has one filled step ('See what is left each month' or 'Add what goes out'). The two-jobs notice no longer has a button of its own; the filled 'Check the tax from my pay' does that job.",
+"  Pins changed in place in tests/ue-e2-month.test.mjs, tests/ue-e2-fix-paycheck.test.mjs and the Paycheck module test. tests/first-view.known.json: both pages' S17 and S18 counts are gone.",
+])
+m("uw", "w6", "Expenses:", "Expenses opens on its answer: what goes out and what is left over", [
+"  compute.js unchanged; view.js gains the pure exports heroWords and heroAction, and no figure changed. With bills typed the page opens on one answer card ('$5,826 goes out each month.' / 'After tax, spending and saving, $3,884 a month is left over.') with one filled link chosen by the state (spare money, Budget, Income); the card has no button while a card below already holds the page's filled one. 'Must-pay bills' and 'Could be cut' stay inside 'See or change each bill'. More on this is new at the foot.",
+"  Pins changed in place: the Expenses module test, tests/uc-c2-your-month.test.mjs and modules/overview/guesses/module.test.mjs (test 'C7 fix UX 2' pinned the removed tile's words). tests/first-view.known.json: cashflow/expenses loses S18 and its figures go 24 -> 23.",
+])
+x = {}; exec(open(os.path.join(here, "land-note-extra.py")).read(), x)
+x["extra"](sys.argv[1], sys.argv[2], open(os.path.join(here, "note-to-a.txt")).read().strip())

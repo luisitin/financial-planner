@@ -1,0 +1,632 @@
+From 8df7101 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 14:19:49 +0000
+Subject: [PATCH 1/2] Allocation, Rebalance, Stocks by age: one story for the
+ trades and for a holding with no kind
+
+Allocation's close-enough row says what the rebalance does to it while one is due; Rebalance's
+trade of an unmarked kind says why it is there; both "How this is worked out" parts say the
+rebalance is a full one. A holding with no kind is named in one sentence on the three pages,
+with a way to pick its kind. More on this on each page; Rebalance's no-holdings hero shortened.
+No compute.js changed. (p6-rebalance-contradict, p6-unknown-class-hidden, j49, j89)
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                  |   1 +
+ modules/investments/allocation/README.md      |  20 +++
+ .../investments/allocation/module.test.mjs    |  26 +++
+ modules/investments/allocation/view.js        |  27 +++-
+ modules/investments/allocation/words.js       |  27 +++-
+ modules/investments/glide-path/README.md      |   8 +
+ .../investments/glide-path/module.test.mjs    |  13 ++
+ modules/investments/glide-path/view.js        |  19 ++-
+ modules/investments/rebalance/README.md       |  17 ++
+ modules/investments/rebalance/module.test.mjs |  17 +-
+ modules/investments/rebalance/view.js         |  32 +++-
+ tests/first-view.known.json                   |   4 +-
+ tests/uf-f3-round2.test.mjs                   |   2 +-
+ tests/uw-w1-invest-one-story.test.mjs         | 153 ++++++++++++++++++
+ 14 files changed, 349 insertions(+), 17 deletions(-)
+ create mode 100644 tests/uw-w1-invest-one-story.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 8528c6e..038c3e4 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Allocation, Rebalance and Stocks by age tell one story (review p6-rebalance-contradict, p6-unknown-class-hidden, j89, j49): on the invented investor household Allocation's International stocks row reads "on track · Aiming for 20% · close enough, but the rebalance sells about $40,100 · $216,000 held" while a rebalance is due, and Rebalance's trade reads "Sell VTIAX $40,100 Lee's IRA · International stocks · close enough on its own; sold so the buys can be paid for"; both "How this is worked out" parts end "When any kind is marked, Rebalance brings every kind back to what you aim for, so it also trims or tops up a kind that is close enough."; the three pages say "ACME ($90,000) has no kind yet (stocks, bonds and so on), so it is left out of these figures." with an outlined "Pick a kind for ACME ›" to its form on Holdings; each ends with "More on this" (Rebalance and Risk; Allocation and Tax lots and harvesting; Allocation and Rebalance); and Rebalance with no holdings reads "The trades that bring your mix back to its target: sell where it costs no tax, buy with the cash that frees up."
+ - [design:claude-b] Our guesses for you and Step-by-step guides each end in one clear next step (review p1-guesses-contradict, S18, kit j63 item 7): Our guesses' headline is the answer ("3 to look over", "All looked over", "Nothing guessed yet"), and for the invented family it reads "Nothing to look over / Every figure you were asked for is one you typed. The tax your paychecks take out is worked out from your pay until you type it." with a filled "Type it on Federal estimate ›" and an outlined "Back to the Dashboard" (it said "Every figure in your plan is one you typed." while Your plan tagged the tax as estimated; a retired couple with no paycheck reads only the first sentence over a filled "Back to the Dashboard"); the guides list carries the path's next step as its filled button under the lede ("Continue your plan: Your month ›", "Set up my plan ›" on an empty plan, "See your plan ›" once done), and its lede is "Each guide takes you through a few pages in order. Stop any time; it remembers where you were."
+ - [design:claude-b] Your plan agrees with the rest of the app (review j1-order, p1-guesses-contradict, j1-third, p1-plan-long, p1-time-promises): "What to do next" keeps What to do with spare money's order, acts first and guides after, so the invented Riley-like renter with a 22% card reads "1 Pay down the cards first / Visa card about 22% a year. Put $840 a month on it and it is gone by about February 2027.", "2 Ask if your employer adds money when you save for retirement", "3 Build your emergency fund to 6 months" (it put the fund first); "In short" says what its date counts ("debt-free by October 2031 at what you pay now"), the tax as a bill ("about $5,253 of tax to pay in April") and, with nothing on Our guesses for you, "The tax is estimated from your pay." in place of "Some of this rests on our guesses." ("Make it fit you better" then says "The tax your paychecks take out is worked out from your pay until you type it." with "Type it on Federal estimate ›", no "See our guesses", and a retiree with no paycheck has no "(our guess)" on the tax); with the questions done the headline is the Dashboard's sentence ("Your month works. Your emergency fund is thin.", never "You're in good shape." over a red or amber row: "This year's tax needs a look first.") over the bar and a small "Your plan so far · step 2 of 8"; Get started calls the person using the app "you", never by their own name; the empty page says "Your plan starts with a few easy questions" / "About five minutes for those, about 20 for your whole plan. Stop any time."; the answer groups under "Right now" fold with "2 answers" unless they hold an amber, red or missing answer (the Riley-like page is about 2,330 px at 320 px; the invented family's groups all hold an amber or red answer, so its page stays about 2,670 px: the gain is for calmer households).
+ - [design:claude-b] Will the money last? names where things lead and what they count: "More on this" reads "Could you stop sooner?" over "Goal seek", "How likely is it to last?" over "Chance the money lasts", "Compare two plans?" over "Scenario compare" ("What if history repeated?" keeps no page name under it for now: "If history repeated" would take the invented family's first view to 161 words of its 160, because the shortened caption "Savings each year, in today's dollars" is not counted); the health line reads "Health insurance comes on top: Medicare, about $870 a month from 65." (a test first proves the bad-run figure is spending before health insurance); a dip says how low it goes ("Lowest: about $460,000 in 2031." on Pat and Lee both at 62); in "What this answer rests on" the left-over row's button reads "Say where it goes" and its line "Right now we count it as spent: lasts to the end", and under Social Security claimed at 70 with less left: "Waiting to 70 gives bigger checks for life, but savings pay more until then. When to start Social Security counts the checks over your lives, which can favour 70."
+diff --git a/modules/investments/allocation/README.md b/modules/investments/allocation/README.md
+index 957618d..e829b8e 100644
+--- a/modules/investments/allocation/README.md
++++ b/modules/investments/allocation/README.md
+@@ -147,3 +147,23 @@ rows' rounded percents 58 + 25 + 8 would add to 91 and are never summed on scree
+ the trades and their total stay on Rebalance (no new number here). The drift rule (formerly "the 5/25 rule" on the
+ first card) is in "How this is worked out · over 5 points" (`ruleWords`, `ruleStatus`), with the band saved on the plan.
+ `compute.js` is unchanged; the stored `reason` field is kept for other readers and no longer shown.
++
++## One story with Rebalance, and the holding with no kind (usability batch uw, 2026-12-07; p6-rebalance-contradict, p6-unknown-class-hidden, j89)
++- **Why a close-enough kind is still traded.** A row is marked by the drift rule (more than 5 points, or more than a quarter of
++  its aim, from what you aim for). Once any row is marked, Rebalance does a *full* rebalance: every kind back to its aim, the
++  standard way, because the sells pay for the buys (on the investments fixture the sells 73,250 + 40,100 + 66,500 = 179,850
++  equal the buys; trading only the marked kinds would leave 40,100 of the buys unpaid). So while a rebalance is due, a row that
++  is not marked but has dollars to move says so: `rowSub(r, cur, { due: true })` -> "Aiming for 20% · close enough, but the
++  rebalance sells about $40,100 · $216,000 held" (`move` from compute; the pill stays "on track"). Without `{ due }` the words
++  are as before. "How this is worked out" uses `ruleWordsFull(band)`: `ruleWords` with its last sentence ("The Rebalance page
++  uses the same rule.", half true) replaced by `FULL_REBALANCE`: "When any kind is marked, Rebalance brings every kind back to
++  what you aim for, so it also trims or tops up a kind that is close enough." `ruleWords` itself is unchanged (pinned).
++- **A holding with no kind** (compute's class "unknown") is left out of every share. Compute's note "$90,000 of holdings have no
++  asset class yet ..." is drawn as one sentence that names them, `unsortedWords(list, total, money)`, the same on this page,
++  Rebalance and Stocks by age: "ACME ($90,000) has no kind yet (stocks, bonds and so on), so it is left out of these figures."
++  (several: "3 holdings ($100,000) have no kind yet (stocks, bonds and so on), so they are left out of these figures: ACME, ZYX
++  and QRS."), in the quiet info box, with an outlined 44 px "Pick a kind for ACME ›" to `#/investments/holdings?edit=<id>`
++  (`unsortedLink`), as Asset location says it. The list is compute's `holdings.items` with cls "unknown"; the total is
++  `unknownValue`. Compute's note is unchanged (module.test reads it).
++- **More on this** (drift and ok; with no target of your own, the Risk row alone, as there is nothing to trade back to): "What should I buy or sell to get back?" (Rebalance), "How much could it drop in a bad
++  year?" (Risk). No compute is changed by any of this.
+diff --git a/modules/investments/allocation/module.test.mjs b/modules/investments/allocation/module.test.mjs
+index 87c5210..e7bab6f 100644
+--- a/modules/investments/allocation/module.test.mjs
++++ b/modules/investments/allocation/module.test.mjs
+@@ -82,6 +82,32 @@ import { REGIONS, SECTORS, checkSplit, splitOf, regionMix, stockPart } from "./c
+ import * as W from "./words.js";
+ import { migrate } from "../../../core/schema/migrate.js";
+ const T2 = "2026-11-13";
++
++// uw-w1 (p6-rebalance-contradict, p6-unknown-class-hidden): additions to words.js, each pinned
++test("rowSub with { due }: a close-enough row says what the rebalance does to it; without it, today's words", () => {
++  const r = { cls: "intl_stocks", target: 0.2, actual: 0.246, value: 216000, move: -40100, flagged: false };
++  assert.equal(W.rowSub(r, "USD"), "Aiming for 20% · close enough · $216,000 held");
++  assert.equal(W.rowSub(r, "USD", { due: false }), "Aiming for 20% · close enough · $216,000 held");
++  assert.equal(W.rowSub(r, "USD", { due: true }), "Aiming for 20% · close enough, but the rebalance sells about $40,100 · $216,000 held");
++  assert.equal(W.rowSub({ ...r, move: 12000 }, "USD", { due: true }), "Aiming for 20% · close enough, but the rebalance buys about $12,000 · $216,000 held");
++  assert.equal(W.rowSub({ ...r, move: 0.4 }, "USD", { due: true }), "Aiming for 20% · right on it · $216,000 held");
++  assert.equal(W.rowSub({ ...r, flagged: true }, "USD", { due: true }), "Aiming for 20% · sell about $40,100 · $216,000 held");
++  assert.deepEqual(W.rowPill(r), { text: "on track", tone: "ok" });
++});
++test("ruleWordsFull: ruleWords with the full rebalance said truly", () => {
++  assert.equal(W.ruleWordsFull(0.05), "A kind is marked too much or too little when it is more than 5 points away from what you aim for, or more than a quarter of its own aim away (aiming for 4%, under 3% or over 5%). When any kind is marked, Rebalance brings every kind back to what you aim for, so it also trims or tops up a kind that is close enough.");
++  assert.match(W.ruleWords(0.05), / The Rebalance page uses the same rule\.$/);
++});
++test("unsortedWords and unsortedLink: one holding, several, none", () => {
++  const m = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
++  const one = [{ id: "h8", symbol: "ACME", value: 90000 }];
++  assert.equal(W.unsortedWords(one, 90000, m), "ACME ($90,000) has no kind yet (stocks, bonds and so on), so it is left out of these figures.");
++  const three = [...one, { id: "h9", symbol: "ZYX", value: 5000 }, { id: "h10", symbol: "QRS", value: 5000 }];
++  assert.equal(W.unsortedWords(three, 100000, m), "3 holdings ($100,000) have no kind yet (stocks, bonds and so on), so they are left out of these figures: ACME, ZYX and QRS.");
++  assert.equal(W.unsortedWords([], 0, m), "");
++  assert.deepEqual(W.unsortedLink(three), { href: "#/investments/holdings?edit=h8", text: "Pick a kind for ACME ›" });
++  assert.equal(W.unsortedLink([]), null);
++});
+ const near = (a, b, tol = 1e-9, msg = "") => assert.ok(Math.abs(a - b) <= tol, `${msg} ${a} vs ${b}`);
+ const rowOf = (d, cls) => d.rows.find((r) => r.cls === cls);
+ 
+diff --git a/modules/investments/allocation/view.js b/modules/investments/allocation/view.js
+index fcc80d0..326b9f7 100644
+--- a/modules/investments/allocation/view.js
++++ b/modules/investments/allocation/view.js
+@@ -5,7 +5,7 @@
+ import { firstStep } from "../holdings/first.js";
+ import { compute, TARGET_CLASSES, REGIONS, SECTORS, checkSplit } from "./compute.js";
+ import { ASSET_CLASSES } from "../holdings/compute.js";
+-import { parts } from "../../../core/ui/more.js";
++import { parts, links } from "../../../core/ui/more.js";
+ import * as W from "./words.js";
+ 
+ let pending = null;   // the green line after a save: a string or { text, stocks?, part? } (the target), or { part: "splits", saved, symbol, undo, back }
+@@ -73,7 +73,10 @@ export function render(root, ctx) {
+     d.flaggedCount ? ui.h("a", { href: "#/investments/rebalance", style: { display: "inline-flex", alignItems: "center", minHeight: "44px" } }, "See the trades on Rebalance ›") : null,
+   ));
+   if (d.verdict === "drift" || d.verdict === "ok") root.append(out);
+-  for (const n of d.notes) root.append(ui.notice("info", n));
++  // compute's "$... of holdings have no asset class yet" note is said as the one sentence that names them, with a way to
++  // pick a kind (p6-unknown-class-hidden); every other note as compute says it
++  const unsorted = (d.holdings?.items ?? []).filter((x) => x.cls === "unknown");
++  for (const n of d.notes) root.append(/^\$[\d,]+ of holdings have no asset class yet/.test(n) && unsorted.length ? unsortedNotice(ui, unsorted, d.unknownValue, money) : ui.notice("info", n));
+   const bar = (mixRows, key) => ui.h("div", { class: "alloc-bar", style: { display: "flex", height: "28px", borderRadius: "8px", overflow: "hidden", background: "var(--line)" } }, mixRows.filter((r) => r[key] > 0.001).map((r) => ui.h("span", { title: `${r.label} ${pts(r[key])}`, style: { width: `${r[key] * 100}%`, background: COLORS[r.cls] ?? "var(--muted)", display: "inline-block" } })));
+   root.append(ui.card(own ? "Actual and target" : "What you hold",
+     own ? ui.h("div", { class: "muted small", style: { marginBottom: "4px" } }, "What you hold") : null, bar(d.rows, "actual"),
+@@ -84,7 +87,7 @@ export function render(root, ctx) {
+       const judged = own, pill = judged ? W.rowPill(r) : null;
+       return ui.h("li", { dataset: { cls: r.cls } },
+         ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, r.icon ? `${r.icon} ` : "", r.label, pill ? ui.h("span", { class: `pill ${pill.tone}` }, pill.text) : null), ui.h("span", { class: "rec-value" }, judged ? W.rowNow(r) : pts(r.actual))),
+-        ui.h("div", { class: "rec-sub" }, judged ? W.rowSub(r, cur) : `${money(r.value)} held`));
++        ui.h("div", { class: "rec-sub" }, judged ? W.rowSub(r, cur, { due: d.flaggedCount > 0 }) : `${money(r.value)} held`));
+     })),
+   ));
+   root.append(ui.h("div", {}, parts(ctx,
+@@ -96,7 +99,23 @@ export function render(root, ctx) {
+     splitsPart(ctx, d, said, again),
+     targetPart(ctx, d, said),
+     own && { id: "how", kind: "how", says: W.ruleStatus(d.band),
+-      body: [ui.h("p", { class: "small" }, W.ruleWords(d.band)), ui.h("p", { class: "small" }, "Balanced and target-date funds count by the parts they hold. Funds with no kind picked yet are left out until you pick one on Holdings.")] })));
++      body: [ui.h("p", { class: "small" }, W.ruleWordsFull(d.band)), ui.h("p", { class: "small" }, "Balanced and target-date funds count by the parts they hold. Funds with no kind picked yet are left out until you pick one on Holdings.")] })));
++  // More on this (S17): where the answer leads next; with no target of your own there is nothing to trade back to, so no
++  // Rebalance row (tests/um-m3-allocation-glide.test.mjs: no Rebalance link while a mix is to be picked)
++  if (d.verdict === "drift" || d.verdict === "ok") root.append(links(ctx, WAY_ON));
++  else if (d.verdict === "pick") root.append(links(ctx, WAY_ON.filter((r) => r.says !== "Rebalance")));
++}
++
++/** More on this: the trades, then how far the mix could fall. */
++const WAY_ON = [
++  { href: "#/investments/rebalance", ask: "What should I buy or sell to get back?", says: "Rebalance" },
++  { href: "#/investments/risk", ask: "How much could it drop in a bad year?", says: "Risk" },
++];
++
++/** The holdings with no kind: one quiet sentence naming them (W.unsortedWords) and a 44 px way to pick a kind for the first. */
++export function unsortedNotice(ui, list, total, money) {
++  const go = W.unsortedLink(list);
++  return ui.notice("info", [ui.h("span", {}, `${W.unsortedWords(list, total, money)} `), ui.row(ui.h("a", { class: "btn secondary", href: go.href, dataset: { unsorted: "" } }, go.text))]);
+ }
+ 
+ /** "Regions and sectors": the stocks by region and by kind of business, and each fund's own split, copied from its own page. */
+diff --git a/modules/investments/allocation/words.js b/modules/investments/allocation/words.js
+index 9b01c6a..4083574 100644
+--- a/modules/investments/allocation/words.js
++++ b/modules/investments/allocation/words.js
+@@ -76,10 +76,13 @@ export const rowPill = (r) => (r.flagged ? { text: r.drift > 0 ? "too much" : "t
+ export const rowNow = (r) => `${shareWord(r.actual)} now`;
+ /** The row's line under it: what you aim for, the dollars to move in a plain verb, then the dollars held
+  * ("Aiming for 50% · sell about $73,250 · $513,000 held"). */
+-export function rowSub(r, cur) {
++export function rowSub(r, cur, opts = {}) {
+   const m = (n) => money(n, cur), amt = Math.abs(Number(r.move) || 0);
+   const aim = `Aiming for ${shareWord(r.target)}`, held = r.value > 0.5 ? `${m(r.value)} held` : "none held yet";
+   if (amt < 1) return `${aim} · right on it · ${held}`;
++  // while a rebalance is due (opts.due: some kind is marked), Rebalance brings every kind back to its aim, this one too
++  // (p6-rebalance-contradict): the row says so, so "close enough" here and "Sell VTIAX" there never read as a contradiction
++  if (!r.flagged && opts?.due) return `${aim} · close enough, but the rebalance ${r.move < 0 ? "sells" : "buys"} about ${m(amt)} · ${held}`;
+   if (!r.flagged) return `${aim} · close enough · ${held}`;
+   if (r.target <= 0) return `${aim} · sell about ${m(amt)} · ${held}`;
+   return `${aim} · ${r.move < 0 ? "sell" : "buy"} about ${m(amt)} · ${held}`;
+@@ -105,5 +108,27 @@ export const ruleWords = (band) => {
+   const b = Math.round((Number(band) || 0.05) * 100);
+   return `A kind is marked too much or too little when it is more than ${b} points away from what you aim for, or more than a quarter of its own aim away (aiming for 4%, under 3% or over 5%). The Rebalance page uses the same rule.`;
+ };
++/** The sentence Allocation's and Rebalance's "How this is worked out" end on: the rule only decides that a rebalance is
++ *  due; the rebalance itself is a full one (p6-rebalance-contradict). */
++export const FULL_REBALANCE = "When any kind is marked, Rebalance brings every kind back to what you aim for, so it also trims or tops up a kind that is close enough.";
++/** ruleWords(band) with its last sentence ("The Rebalance page uses the same rule.") said truly: FULL_REBALANCE. */
++export const ruleWordsFull = (band) => ruleWords(band).replace(/ The Rebalance page uses the same rule\.$/, ` ${FULL_REBALANCE}`);
++/**
++ * unsortedWords(list, total, money) -> the one sentence for holdings with no kind picked (p6-unknown-class-hidden), the same
++ * on Allocation, Rebalance and Stocks by age: list = [{ id, symbol, value }] (holdings compute's items with cls "unknown"),
++ * total = the dollars with no kind (compute's own figure), money = (n) => "$90,000". "" when the list is empty.
++ */
++export function unsortedWords(list, total, money) {
++  const xs = (list ?? []).filter(Boolean);
++  if (!xs.length) return "";
++  const name = (x) => x.symbol || x.name || "a holding";
++  if (xs.length === 1) return `${name(xs[0])} (${money(xs[0].value)}) has no kind yet (stocks, bonds and so on), so it is left out of these figures.`;
++  return `${xs.length} holdings (${money(total)}) have no kind yet (stocks, bonds and so on), so they are left out of these figures: ${and(xs.map(name))}.`;
++}
++/** The link under that sentence: Holdings' form for the first of them, opened by ?edit=<id>. */
++export const unsortedLink = (list) => {
++  const x = (list ?? [])[0];
++  return x ? { href: x.id ? `#/investments/holdings?edit=${encodeURIComponent(x.id)}` : "#/investments/holdings", text: `Pick a kind for ${x.symbol || x.name || "it"} ›` } : null;
++};
+ /** The status of that part (one line at 320 px). */
+ export const ruleStatus = (band) => `over ${Math.round((Number(band) || 0.05) * 100)} points`;
+diff --git a/modules/investments/glide-path/README.md b/modules/investments/glide-path/README.md
+index 1928de2..fc62873 100644
+--- a/modules/investments/glide-path/README.md
++++ b/modules/investments/glide-path/README.md
+@@ -132,3 +132,11 @@ headline before holdings says "A typical path: 70% in stocks now, about 50% when
+ in retirement: 50% in stocks"), so a default never reads as the person's own answer. With no birth date the note is
+ "Without a birth date, the path starts 20 years before you retire." with an outlined button "Add a birth date on People
+ ›" (44 px) in place of a "People page" link in running text. Not done: a labelled dot on the chart needs `charts.js`.
++
++## The holding left out of the share, and More on this (usability batch uw, 2026-12-07; p6-unknown-class-hidden, j89)
++- The share held is holdings' stockShare over the holdings with a kind. When some have none (holdings compute's byClass row
++  "unknown"), the page says so right under the hero, before the chart, in Allocation's sentence (`unsortedWords` from
++  allocation/words.js): "ACME ($90,000) has no kind yet (stocks, bonds and so on), so it is left out of these figures." with an
++  outlined "Pick a kind for ACME ›" to Holdings' form (`?edit=<id>`). Read only from holdings/compute.js.
++- More on this, once there is a mix (`d.actual !== null`): "What is my mix today?" (Allocation), "What would I buy or sell?"
++  (Rebalance). The hero, the mark and "A typical path" are unchanged; no compute is changed.
+diff --git a/modules/investments/glide-path/module.test.mjs b/modules/investments/glide-path/module.test.mjs
+index cd81660..335995f 100644
+--- a/modules/investments/glide-path/module.test.mjs
++++ b/modules/investments/glide-path/module.test.mjs
+@@ -308,3 +308,16 @@ test("invariance: with whatIfs.riskCheck saved, every page's compute gives byte-
+   const readers = [...walk(path.join(ROOT, "modules")), ...walk(path.join(ROOT, "core"))].filter((f) => !f.includes(`${path.sep}glide-path${path.sep}`) && /riskCheck\b/.test(fs.readFileSync(f, "utf8")));
+   assert.deepEqual(readers, []);
+ });
++
++// uw-w1 (p6-unknown-class-hidden, j89): the holding left out of the share is named under the hero; More on this once there is a mix
++test("the page's words: ACME named under the hero, More on this, parts open without a write", async () => {
++  const { renderPage, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
++  const view = new URL("./view.js", import.meta.url).href, route = { group: "investments", id: "glide-path", rest: [] };
++  const G = await renderPage(view, investmentsPlan(), "2026-11-30", { route });
++  assert.equal(textOf(G.root.children[1]), "ACME ($90,000) has no kind yet (stocks, bonds and so on), so it is left out of these figures. Pick a kind for ACME ›");
++  assert.match(G.text(), /More on this What is my mix today\? Allocation › What would I buy or sell\? Rebalance ›$/);
++  for (const d of G.root.all().filter((e) => e.tagName === "DETAILS")) { d.open = true; d.dispatch("toggle"); }
++  assert.equal(G.saved.length, 0);
++  const E = await renderPage(view, emptyPlan(), "2026-11-30", { route });
++  assert.doesNotMatch(E.text(), /has no kind yet|More on this/);
++});
+diff --git a/modules/investments/glide-path/view.js b/modules/investments/glide-path/view.js
+index b763cf8..2cae097 100644
+--- a/modules/investments/glide-path/view.js
++++ b/modules/investments/glide-path/view.js
+@@ -4,8 +4,10 @@
+ // "Which path to measure against" and "How this is worked out".
+ import { compute, RULES } from "./compute.js";
+ import { lineChart } from "../../retirement/charts.js";
+-import { parts, choice } from "../../../core/ui/more.js";
++import { parts, choice, links } from "../../../core/ui/more.js";
+ import { firstAct } from "../holdings/first.js";
++import { compute as holdingsOf } from "../holdings/compute.js";
++import { unsortedWords, unsortedLink } from "../allocation/words.js";
+ import { QUESTIONS, KEYS, riskRange, answersOf, answersLine, sameAnswers, compareShare, rangeText, rangeShort, progressSentence, capSentence, compareSentence, planAlsoSentence, heroWords, youWords, youColor, NOT_ADVICE } from "./risk.js";
+ 
+ /** The green line after a save, in the part that was saved (R17): { part, text, undo?, undone? }. */
+@@ -37,6 +39,16 @@ export function render(root, ctx) {
+     // (c3 fix P14: the button is chosen by what is missing, as on Allocation)
+     d.actual === null ? ui.row(h("a", { class: "btn", href: firstAct(plan).href }, firstAct(plan).label)) : null,
+   ));
++  // holdings with no kind are left out of the share above: named in one sentence, with a way to pick a kind, right under
++  // the hero (p6-unknown-class-hidden; the same sentence as Allocation and Rebalance)
++  if (d.actual !== null) {
++    const hs = holdingsOf(plan, { today }), noKind = hs.items.filter((x) => x.cls === "unknown");
++    const value = hs.byClass.find((c) => c.cls === "unknown")?.value ?? 0;
++    if (value > 0 && noKind.length) {
++      const go = unsortedLink(noKind);
++      root.append(ui.notice("info", [h("span", {}, `${unsortedWords(noKind, value, (n) => fmt.money(n, plan.meta.currency))} `), ui.row(h("a", { class: "btn secondary", href: go.href, dataset: { unsorted: "" } }, go.text))]));
++    }
++  }
+   // the People note: one short sentence and a 44 px verb button to People (p6-glide-link-target); the holdings note is the button above
+   for (const n of d.notes) {
+     if (/^Add your holdings/.test(n)) continue;
+@@ -171,4 +183,9 @@ export function render(root, ctx) {
+     { id: "path", kind: "own", title: "Which path to measure against", says: RULE_STATUS[d.rule], open: just?.part === "path" ? true : undefined, body: pathBody },
+     { id: "how", kind: "how", says: "3 paths", body: howBody },
+   )));
++  // More on this (S17): only once there is a mix to measure
++  if (d.actual !== null) root.append(links(ctx, [
++    { href: "#/investments/allocation", ask: "What is my mix today?", says: "Allocation" },
++    { href: "#/investments/rebalance", ask: "What would I buy or sell?", says: "Rebalance" },
++  ]));
+ }
+diff --git a/modules/investments/rebalance/README.md b/modules/investments/rebalance/README.md
+index 5a5f9de..3efa2fa 100644
+--- a/modules/investments/rebalance/README.md
++++ b/modules/investments/rebalance/README.md
+@@ -139,3 +139,20 @@ Fixes after the critics (uf-f3 fix P2, P10): when the new money alone puts the m
+ name for the list). compute's notes come before the trades they qualify, in the page's words (`plainNote`: "kind of
+ investment", never "asset class"), and a cash row reads "Keep as cash" ("from what the sales free up"), not "Buy Cash ·
+ pick a fund of this kind".
++
++## One story with Allocation, and the holding with no kind (usability batch uw, 2026-12-07; p6-rebalance-contradict, p6-unknown-class-hidden, j49, j89)
++- **Why a close-enough kind is traded.** The drift rule only decides that a rebalance is due; the trades are a full rebalance
++  to the target (every row with `move` < -1 sold, > 1 bought), because the sells pay for the buys. A trade whose kind is not
++  marked (its row in `d.rows` has `flagged: false`) now says why, after the account and kind: " · close enough on its own; sold
++  so the buys can be paid for" (sell) or " · close enough on its own; topped up with the rest" (buy). "How this is worked out"
++  opens with "It works from your funds and the mix you aim for." and ends with Allocation's sentence (`FULL_REBALANCE` from
++  allocation/words.js): "When any kind is marked, Rebalance brings every kind back to what you aim for, so it also trims or
++  tops up a kind that is close enough." Allocation's row for the same kind says "close enough, but the rebalance sells about
++  $40,100", the same figure.
++- **A holding with no kind**: compute's "$... of holdings have no asset class yet" note is drawn as Allocation's sentence
++  (`unsortedWords`), naming the holdings, with "Pick a kind for ACME ›" to Holdings' form; one notice for the one note, so the
++  trades card keeps its place. The list is read from holdings/compute.js (read only); the total is its byClass row "unknown".
++- **No holdings**: the hero is "The trades that bring your mix back to its target: sell where it costs no tax, buy with the cash
++  that frees up." and the first step (S19: about 25 words, it was 44 to 47).
++- **More on this** (ready, not waiting): "Is my target mix right?" (Allocation), "Can I sell with less tax?" (Tax lots and
++  harvesting), last on the page. No compute is changed.
+diff --git a/modules/investments/rebalance/module.test.mjs b/modules/investments/rebalance/module.test.mjs
+index 86c4960..06b097c 100644
+--- a/modules/investments/rebalance/module.test.mjs
++++ b/modules/investments/rebalance/module.test.mjs
+@@ -269,7 +269,8 @@ test("S11: Try a trade: one quiet row; trying shows the new mix and the gain, sa
+   assert.equal(P.textOf(P.part("trade").querySelector(".fold-title")), "Try a trade");
+   // the parts card sits after the trades, before the rules of thumb
+   const order = P.root.children.map((c) => (c.all?.().some((e) => e.dataset?.part === "trade") ? "trade" : P.textOf(c.querySelector?.("h2") ?? c).slice(0, 20)));
+-  assert.ok(order.indexOf("trade") === order.length - 2 && /^Rules of thumb/.test(order.at(-1)), order.join(" | "));
++  // uw-w1 (j89): "More on this" is now the last card, after the rules of thumb
++  assert.ok(order.indexOf("trade") === order.length - 3 && /^Rules of thumb/.test(order.at(-2)) && /^More on this/.test(order.at(-1)), order.join(" | "));
+   P.open("trade");
+   assert.deepEqual(P.form().all().filter((e) => ["INPUT", "SELECT"].includes(e.tagName)).map((e) => e.getAttribute("name")), ["sell", "amount", "all", "buy"]);
+   // under Sell, the fund's name and kind (critic P6); the tick beside its words on one line, the box first (critic P4)
+@@ -365,3 +366,17 @@ test("try a trade on the page: no target yet, a mix that is a guess, no holdings
+   // no holdings: the page asks for them first
+   assert.equal((await page(emptyPlan())).states().length, 0);
+ });
++
++// uw-w1 (j49, p6-rebalance-contradict, p6-unknown-class-hidden): the no-holdings hero, why a close-enough kind is traded,
++// the holding with no kind named; opening a part writes nothing
++test("the page's words: the no-holdings hero, a close-enough trade, ACME named, parts open without a write", async () => {
++  const { renderPage, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
++  const view = new URL("./view.js", import.meta.url).href, route = { group: "investments", id: "rebalance", rest: [] };
++  const E = await renderPage(view, emptyPlan(), "2026-11-30", { route });
++  assert.equal(textOf(E.root.all().find((e) => /\blede\b/.test(e.className || ""))), "The trades that bring your mix back to its target: sell where it costs no tax, buy with the cash that frees up.");
++  const R = await renderPage(view, investmentsPlan(), "2026-11-30", { route });
++  assert.match(R.text(), /Sell VTIAX \$40,100 Lee's IRA · International stocks · close enough on its own; sold so the buys can be paid for · no tax inside this account/);
++  assert.match(textOf(R.root.children[1]), /^ACME \(\$90,000\) has no kind yet \(stocks, bonds and so on\), so it is left out of these figures\. Pick a kind for ACME ›$/);
++  for (const d of R.root.all().filter((e) => e.tagName === "DETAILS")) { d.open = true; d.dispatch("toggle"); }
++  assert.equal(R.saved.length, 0);
++});
+diff --git a/modules/investments/rebalance/view.js b/modules/investments/rebalance/view.js
+index 5170d35..daa46d4 100644
+--- a/modules/investments/rebalance/view.js
++++ b/modules/investments/rebalance/view.js
+@@ -3,8 +3,10 @@
+ // most of the money unclassified) only what to do first. One quiet row, "Try a trade" (gap list, next 60, item 50): a sale
+ // and a buy tried in place, the new mix beside the target and the gain or loss; nothing is saved.
+ import { compute } from "./compute.js";
+-import { parts } from "../../../core/ui/more.js";
++import { parts, links } from "../../../core/ui/more.js";
+ import { firstStep } from "../holdings/first.js";
++import { compute as holdingsOf } from "../holdings/compute.js";
++import { FULL_REBALANCE, unsortedWords, unsortedLink } from "../allocation/words.js";
+ import { sellChoices, buyChoices, tryTrade, nothingAsked, sellNote, tradeLead, tooMuchSentence, mixSentence, outsideSentence, gainSentence, gainNotes, shareTexts } from "./trade.js";
+ 
+ let pending = null;
+@@ -23,7 +25,7 @@ export function render(root, ctx) {
+   const d = compute(plan, { today: fmt.today() });
+   const money = (n) => fmt.money(n, cur);
+   if (!d.ready) {
+-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Rebalance"), ui.h("p", { class: "lede" }, "The trades that bring your mix back to its target, selling where it costs no tax and buying with the cash that frees up. It works from your funds and the mix you aim for."), ...firstStep(ui, plan)));   // (c3 fix P14: one first step, not "Holdings" and "Allocation")
++    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Rebalance"), ui.h("p", { class: "lede" }, "The trades that bring your mix back to its target: sell where it costs no tax, buy with the cash that frees up."), ...firstStep(ui, plan)));   // (c3 fix P14: one first step, not "Holdings" and "Allocation")
+     return;
+   }
+   // no mix of your own chosen, or most of the money not classified: nothing to trade yet, and what to do first
+@@ -56,7 +58,11 @@ export function render(root, ctx) {
+     ui.h("h1", {}, d.needed ? (d.newMoneyEnough ? "New money alone puts you back on target" : "Time to rebalance") : "No rebalance needed"),
+     ui.h("p", { class: "lede" }, answerWords(d, money))));
+   // what the answer leaves out, said before the trades it qualifies, in plain words (uf-f3 fix P10: it came after them)
+-  for (const n of d.notes) root.append(ui.notice("info", plainNote(n)));
++  // the holdings with no kind are named in one sentence with a way to pick one (p6-unknown-class-hidden): one notice for
++  // compute's one note, so the notices and the trades keep their places
++  const unsorted = holdingsOf(plan, { today: fmt.today() }), noKind = unsorted.items.filter((x) => x.cls === "unknown");
++  const noKindValue = unsorted.byClass.find((c) => c.cls === "unknown")?.value ?? 0;
++  for (const n of d.notes) root.append(/^\$[\d,]+ of holdings have no asset class yet/.test(n) && noKind.length ? unsortedNotice(ui, noKind, noKindValue, money) : ui.notice("info", plainNote(n)));
+   // the answer's trades right under it, as stacked records (p6-rebalance-first-view): inside the band, small sells read as
+   // advice to trade anyway, so none are drawn then. When the new money alone fixes it, the trades are what it buys, and the
+   // full rebalance without it is one quiet row (uf-f3 fix P2: "nothing has to be sold" stood over three sales)
+@@ -73,7 +79,7 @@ export function render(root, ctx) {
+   ] } : null;
+   root.append(ui.h("div", {}, parts(ctx, moneyPart(ctx, d, said, money), without, tradePart(ctx), {
+     id: "how", kind: "how",
+-    body: ui.h("p", { class: "muted small" }, `Sells come first from 401(k)s, IRAs and Roths, where a sale costs nothing, and in taxable accounts from the holdings with the smallest gain. Buys use the cash freed in the same account, so no money has to move between accounts. A kind of investment is off target when it is more than ${Math.round(d.band * 100)} points from its target, or more than a quarter of its target away.`),
++    body: [ui.h("p", { class: "muted small" }, "It works from your funds and the mix you aim for."), ui.h("p", { class: "muted small" }, `Sells come first from 401(k)s, IRAs and Roths, where a sale costs nothing, and in taxable accounts from the holdings with the smallest gain. Buys use the cash freed in the same account, so no money has to move between accounts. A kind of investment is off target when it is more than ${Math.round(d.band * 100)} points from its target, or more than a quarter of its target away. ${FULL_REBALANCE}`)],
+   })));
+   root.append(ui.card("Rules of thumb",
+     ui.h("ul", { class: "records" }, [
+@@ -82,17 +88,31 @@ export function render(root, ctx) {
+       ["One fund can do it", "A balanced or target-date fund rebalances itself every day. If this page keeps finding work to do, that is the simpler answer."],
+     ].map(([t, s]) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, t)), ui.h("div", { class: "rec-sub" }, s)))),
+   ));
++  // More on this (S17): the target behind the trades, and selling with less tax
++  root.append(links(ctx, [
++    { href: "#/investments/allocation", ask: "Is my target mix right?", says: "Allocation" },
++    { href: "#/investments/tax-lots", ask: "Can I sell with less tax?", says: "Tax lots and harvesting" },
++  ]));
++}
++
++/** The holdings with no kind: one quiet sentence naming them (allocation/words.js, the same on Allocation and Stocks by
++ *  age) and a 44 px way to pick a kind for the first. */
++function unsortedNotice(ui, list, total, money) {
++  const go = unsortedLink(list);
++  return ui.notice("info", [ui.h("span", {}, `${unsortedWords(list, total, money)} `), ui.row(ui.h("a", { class: "btn secondary", href: go.href, dataset: { unsorted: "" } }, go.text))]);
+ }
+ 
+ /** A buy's title: "Buy Bonds"; cash is kept, not bought (uf-f3 fix P10: "Buy Cash · pick a fund of this kind"). */
+ const isCash = (label) => /^cash$/i.test(String(label ?? ""));
+ const buyTitle = (label) => (isCash(label) ? "Keep as cash" : `Buy ${label}`);
+-/** The full rebalance: the sells, then the buys, as stacked records. */
++/** The full rebalance: the sells, then the buys, as stacked records. A trade of a kind that is close enough on its own
++ *  (its row not marked) says why it is in the list (p6-rebalance-contradict). */
+ function tradeList(ui, d, money) {
+   if (!d.trades.length) return ui.h("p", { class: "small" }, "Nothing to trade.");
++  const why = (t) => (d.rows?.find((r) => r.cls === t.cls)?.flagged === false ? (t.kind === "sell" ? " · close enough on its own; sold so the buys can be paid for" : " · close enough on its own; topped up with the rest") : "");
+   return ui.h("ul", { class: "records" }, [...d.sells, ...d.buys].map((t) => ui.h("li", {},
+     ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, t.kind === "sell" ? `Sell ${t.symbol}` : buyTitle(t.label)), ui.h("span", { class: "rec-value" }, money(t.amount))),
+-    ui.h("div", { class: "rec-sub" }, `${t.account}${t.kind === "sell" ? ` · ${t.label}` : isCash(t.label) ? " · from what the sales free up" : " · pick a fund of this kind"}${t.taxNote ? ` · ${t.taxNote}` : ""}`))));
++    ui.h("div", { class: "rec-sub" }, `${t.account}${t.kind === "sell" ? ` · ${t.label}` : isCash(t.label) ? " · from what the sales free up" : " · pick a fund of this kind"}${why(t)}${t.taxNote ? ` · ${t.taxNote}` : ""}`))));
+ }
+ /** compute's notes in the page's own words: "kind of investment", never "asset class" (uf-f3 fix P10). */
+ export const plainNote = (n) => String(n)
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 95c2363..110c327 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -51,17 +51,15 @@
+   "insurance/life-needs": {"plan":{"words":390,"figs":15},"checks":{"S17":3,"S18":2,"S19":1},"hero":50},
+   "insurance/ltc": {"checks":{"S17":3,"S19":2},"hero":60},
+   "insurance/term-vs-permanent": {"plan":{"boxes":5},"empty":{"words":130}},
+-  "investments/allocation": {"checks":{"S17":1}},
+   "investments/asset-location": {"checks":{"S17":1,"S19":4},"hero":70},
+   "investments/backtest": {"plan":{"words":180,"figs":12},"empty":{"words":160,"figs":8},"checks":{"S17":1,"S18":4,"S19":4},"hero":50},
+   "investments/crypto": {"plan":{"boxes":6},"empty":{"words":110,"boxes":6},"checks":{"S19":4},"hero":60},
+   "investments/dividends": {"checks":{"S17":1}},
+   "investments/employer-stock": {"checks":{"S19":4},"hero":60},
+   "investments/fees": {"checks":{"S17":1,"S19":4},"hero":60},
+-  "investments/glide-path": {"empty":{"words":110,"figs":2},"checks":{"S17":1}},
++  "investments/glide-path": {"empty":{"words":110,"figs":2}},
+   "investments/holdings": {"checks":{"S19":1},"hero":50},
+   "investments/limits": {"plan":{"words":280,"figs":23},"checks":{"S17":6,"S18":2}},
+-  "investments/rebalance": {"checks":{"S17":1,"S19":4},"hero":50},
+   "investments/risk": {"plan":{"words":200,"figs":15},"empty":{"words":170,"figs":11,"tiles":4},"checks":{"S17":1,"S18":4}},
+   "overview/alerts": {"plan":{"words":270},"checks":{"S18":3}},
+   "overview/benchmarks": {"plan":{"words":210,"figs":15},"checks":{"S17":1,"S18":3}},
+diff --git a/tests/uf-f3-round2.test.mjs b/tests/uf-f3-round2.test.mjs
+index c8d3fff..1b74558 100644
+--- a/tests/uf-f3-round2.test.mjs
++++ b/tests/uf-f3-round2.test.mjs
+@@ -124,7 +124,7 @@ test("Rebalance: the invented investor household, as the reviewer saw it; new mo
+   const P = await live("investments/rebalance", investmentsPlan());
+   assert.equal(lede(P.root), "4 kinds of investment are off target. Moving $179,850 fixes it, all in accounts where a sale costs no tax.");
+   // (uf-f3 fix P10: what is left out is said before the trades, in plain words; cash is kept, not bought)
+-  assert.match(textOf(P.root.children[1]), /^\$90,000 of holdings have no kind of investment picked yet and are left out; pick one for each on Holdings\./);
++  assert.match(textOf(P.root.children[1]), /^ACME \(\$90,000\) has no kind yet \(stocks, bonds and so on\), so it is left out of these figures\./);   // uw-w1 (p6-unknown-class-hidden): the holding named
+   assert.match(textOf(P.root.children[2]), /^The trades Sell FXAIX \$73,250 Sam's 401\(k\) · US stocks · no tax inside this account/);
+   assert.match(textOf(P.root.children[2]), /Buy Bonds \$106,600 Lee's IRA · pick a fund of this kind/);
+   assert.match(textOf(P.root.children[2]), /Keep as cash \$[\d,]+ Sam's 401\(k\) · from what the sales free up/);
+diff --git a/tests/uw-w1-invest-one-story.test.mjs b/tests/uw-w1-invest-one-story.test.mjs
+new file mode 100644
+index 0000000..e6dc5bd
+--- /dev/null
++++ b/tests/uw-w1-invest-one-story.test.mjs
+@@ -0,0 +1,153 @@
++// tests/uw-w1-invest-one-story.test.mjs -- usability batch uw, track w1 (2026-12-07): Allocation, Rebalance and Stocks by
++// age tell one story.
++//   p6-rebalance-contradict: while a rebalance is due, an Allocation row that is close enough says what the rebalance does
++//     to it ("close enough, but the rebalance sells about $40,100"), and Rebalance's trade of that kind says why it is in the
++//     list ("close enough on its own; ..."); the figures are compute's own and agree.
++//   p6-unknown-class-hidden: a holding with no kind is named in one sentence, the same on the three pages, with a 44 px way
++//     to Holdings' form for it.
++//   j89 / j49: "More on this" on each page; Rebalance's no-holdings hero in about 25 words.
++// Words only: no compute.js is changed. Every plan is an invented household from qa/.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { renderPage, textOf } from "../qa/fixtures/fake-dom.mjs";
++import { investmentsPlan } from "../qa/fixtures/investments-plan.mjs";
++import { ARCHETYPES } from "../qa/households/lib/catalog.mjs";
++import { emptyPlan, migrate } from "../core/schema/migrate.js";
++import { compute as allocOf } from "../modules/investments/allocation/compute.js";
++import { compute as rebOf } from "../modules/investments/rebalance/compute.js";
++import { compute as holdingsOf } from "../modules/investments/holdings/compute.js";
++import { unsortedWords } from "../modules/investments/allocation/words.js";
++import { money as moneyOf } from "../core/format.js";
++
++const T = "2026-11-30";
++const url = (k) => new URL(`../modules/investments/${k}/view.js`, import.meta.url).href;
++const route = (id) => ({ group: "investments", id, rest: [] });
++const draw = (id, plan) => renderPage(url(id), plan, T, { route: route(id) });
++const inv = () => migrate(investmentsPlan(T));
++const money = (n) => moneyOf(n, "USD");
++const HOUSEHOLDS = [...ARCHETYPES.map((a) => ({ name: a.id, plan: migrate(a.build()) })), { name: "empty plan", plan: migrate(emptyPlan()) }];
++const rowsOf = (root) => root.all().filter((e) => e.tagName === "LI" && e.dataset?.cls);
++const linksOf = (root) => {
++  const card = root.all().find((e) => e.dataset && "links" in e.dataset);
++  return card ? card.all().filter((e) => e.tagName === "A").map((a) => [textOf(a.all().find((x) => x.className === "t")), textOf(a.all().find((x) => x.className === "d")), a.getAttribute("href")]) : null;
++};
++const unsortedNotices = (root) => root.all().filter((e) => /\bnotice\b/.test(e.className || "") && e.all().some((x) => x.dataset && "unsorted" in x.dataset));
++const tradeRecords = (root) => {
++  const card = root.children.find((c) => /^The trades/.test(textOf(c)));
++  return card ? card.all().filter((e) => e.tagName === "LI").map(textOf) : [];
++};
++
++test("(a) the investments fixture: Allocation's dollars to move are Rebalance's trades, and both say why", async () => {
++  const plan = inv();
++  const a = allocOf(structuredClone(plan), { today: T }), r = rebOf(structuredClone(plan), { today: T });
++  assert.ok(a.flaggedCount > 0 && r.needed);
++  let close = 0;
++  for (const row of a.rows.filter((x) => Math.abs(x.move) >= 1)) {
++    const mine = r.trades.filter((t) => t.cls === row.cls);
++    if (row.move < 0) assert.ok(Math.abs(mine.filter((t) => t.kind === "sell").reduce((s, t) => s + t.amount, 0) + row.move) < 1, row.cls);
++    else {
++      const left = r.leftover.filter((l) => l.cls === row.cls).reduce((s, l) => s + l.amount, 0);
++      assert.ok(Math.abs(mine.filter((t) => t.kind === "buy").reduce((s, t) => s + t.amount, 0) + left - row.move) < 1, row.cls);
++    }
++    if (!row.flagged) close++;
++  }
++  assert.ok(close >= 1, "the fixture has a kind that is close enough and still traded");
++  const A = await draw("allocation", plan);
++  const intl = rowsOf(A.root).find((e) => e.dataset.cls === "intl_stocks");
++  assert.match(textOf(intl), /on track/);
++  assert.match(textOf(intl), /close enough, but the rebalance sells about \$40,100/);
++  // a marked row reads as before
++  assert.match(textOf(rowsOf(A.root).find((e) => e.dataset.cls === "us_stocks")), /Aiming for 50% · sell about \$73,250 · \$513,000 held/);
++  const R = await draw("rebalance", plan);
++  const vtiax = tradeRecords(R.root).find((t) => /^Sell VTIAX/.test(t));
++  assert.match(vtiax, /close enough on its own; sold so the buys can be paid for/);
++  assert.ok(tradeRecords(R.root).filter((t) => /close enough on its own/.test(t)).length === r.trades.filter((t) => !r.rows.find((x) => x.cls === t.cls).flagged).length);
++  // both "How this is worked out" parts say the rebalance is a full one
++  for (const P of [A, R]) {
++    const how = P.root.all().find((e) => e.tagName === "DETAILS" && e.dataset?.part === "how");
++    how.open = true; how.dispatch("toggle");
++    assert.match(textOf(how), /When any kind is marked, Rebalance brings every kind back to what you aim for, so it also trims or tops up a kind that is close enough\./);
++  }
++});
++
++test("(b) every household and the empty plan: no row says 'but the rebalance', no trade is drawn", async () => {
++  for (const { name, plan } of HOUSEHOLDS) {
++    const A = await draw("allocation", plan);
++    assert.doesNotMatch(A.text(), /but the rebalance/, name);
++    const R = await draw("rebalance", plan);
++    assert.equal(tradeRecords(R.root).length, 0, name);
++  }
++});
++
++test("(c) a holding with no kind is named word for word on the three pages; with a kind picked, none is", async () => {
++  const plan = inv();
++  const h = holdingsOf(structuredClone(plan), { today: T });
++  const list = h.items.filter((x) => x.cls === "unknown");
++  assert.deepEqual(list.map((x) => x.symbol), ["ACME"]);
++  const words = unsortedWords(list, h.byClass.find((c) => c.cls === "unknown").value, money);
++  assert.equal(words, "ACME ($90,000) has no kind yet (stocks, bonds and so on), so it is left out of these figures.");
++  for (const id of ["allocation", "rebalance", "glide-path"]) {
++    const P = await draw(id, plan);
++    const n = unsortedNotices(P.root);
++    assert.equal(n.length, 1, id);
++    assert.equal(textOf(n[0]), `${words} Pick a kind for ACME ›`, id);
++    const a = n[0].all().find((x) => x.tagName === "A");
++    assert.equal(a.getAttribute("href"), "#/investments/holdings?edit=h8", id);
++    assert.match(String(a.className), /\bbtn secondary\b/, id);
++    assert.doesNotMatch(P.text(), /no asset class yet|no kind of investment picked yet/, id);
++  }
++  // Stocks by age: right under the hero, before the chart
++  const G = await draw("glide-path", plan);
++  assert.equal(G.root.children[1], unsortedNotices(G.root)[0]);
++  const sorted = inv();
++  sorted.holdings.find((x) => x.id === "h8").assetClass = "us_stocks";
++  for (const id of ["allocation", "rebalance", "glide-path"]) {
++    const P = await draw(id, sorted);
++    assert.equal(unsortedNotices(P.root).length, 0, id);
++    assert.doesNotMatch(P.text(), /has no kind yet|have no kind yet/, id);
++  }
++});
++
++test("(d) More on this: each page's questions, names and addresses", async () => {
++  const plan = inv();
++  assert.deepEqual(linksOf((await draw("allocation", plan)).root), [
++    ["What should I buy or sell to get back?", "Rebalance", "#/investments/rebalance"],
++    ["How much could it drop in a bad year?", "Risk", "#/investments/risk"]]);
++  assert.deepEqual(linksOf((await draw("rebalance", plan)).root), [
++    ["Is my target mix right?", "Allocation", "#/investments/allocation"],
++    ["Can I sell with less tax?", "Tax lots and harvesting", "#/investments/tax-lots"]]);
++  assert.deepEqual(linksOf((await draw("glide-path", plan)).root), [
++    ["What is my mix today?", "Allocation", "#/investments/allocation"],
++    ["What would I buy or sell?", "Rebalance", "#/investments/rebalance"]]);
++  // Allocation with no target of its own ("pick"): Risk only (nothing to trade back to); Rebalance while waiting: none;
++  // none with no holdings
++  const pick = inv(); pick.investments.target = null;
++  assert.deepEqual(linksOf((await draw("allocation", pick)).root), [["How much could it drop in a bad year?", "Risk", "#/investments/risk"]]);
++  assert.equal(linksOf((await draw("rebalance", pick)).root), null, "waiting");
++  for (const id of ["allocation", "rebalance", "glide-path"]) assert.equal(linksOf((await draw(id, migrate(emptyPlan()))).root), null, id);
++});
++
++test("(e) Rebalance with no holdings: the hero is at most 40 words in every household", async () => {
++  for (const { name, plan } of HOUSEHOLDS) {
++    const R = await draw("rebalance", plan);
++    const hero = R.root.children[0];
++    const lede = textOf(hero.all().find((e) => /\blede\b/.test(e.className || "")));
++    assert.equal(lede, "The trades that bring your mix back to its target: sell where it costs no tax, buy with the cash that frees up.", name);
++    const words = textOf(hero).replace(/^Rebalance\s*/, "").split(/\s+/).filter(Boolean).length;
++    assert.ok(words <= 40, `${name}: ${words} words`);
++  }
++  // the dropped sentence opens "How this is worked out" once there are trades
++  const R = await draw("rebalance", inv());
++  const how = R.root.all().find((e) => e.tagName === "DETAILS" && e.dataset?.part === "how");
++  how.open = true; how.dispatch("toggle");
++  assert.match(textOf(how), /It works from your funds and the mix you aim for\. Sells come first/);
++});
++
++test("(f) opening any part on the three pages writes nothing", async () => {
++  for (const plan of [inv(), migrate(emptyPlan())]) for (const id of ["allocation", "rebalance", "glide-path"]) {
++    const P = await draw(id, plan);
++    for (const d of P.root.all().filter((e) => e.tagName === "DETAILS")) { d.open = true; d.dispatch("toggle"); d.open = false; d.dispatch("toggle"); }
++    await new Promise((r) => setTimeout(r, 0));
++    assert.equal(P.saved.length, 0, id);
++  }
++});
+-- 
+2.43.0
+

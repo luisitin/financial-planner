@@ -1,5 +1,86 @@
+From 6999a02 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 14:07:44 +0000
+Subject: [PATCH] Roth conversions: the answer as the heading, the moves said
+ whole
+
+Review j3-21, j3-22, p8-roth-headline, j3-26, kit j59 and j94. The heading is the
+answer by verdict (the gain best against none to $100); the moves are said whole by
+movesSaid() (one year, a steady amount a year, or the total with its span), never two
+years alone; each row's total is the same figure to $100; Medicare's "also charges
+extra" sentence opens How this is worked out; the projection's three notes lose their
+bracketed page name and end with an outlined button; More on this, last.
+compute.js and ceiling.js unchanged.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                  |   1 +
+ modules/retirement/roth-conversions/README.md |  32 +++++
+ .../roth-conversions/module.test.mjs          |  68 +++++++--
+ modules/retirement/roth-conversions/view.js   | 131 +++++++++++++-----
+ tests/first-view.known.json                   |   2 +-
+ tests/pages-followup-b.test.mjs               |   8 +-
+ tests/uh-h1-roth-first-view.test.mjs          |  12 +-
+ tests/uv-v2-roth-answer.test.mjs              | 108 +++++++++++++++
+ 8 files changed, 309 insertions(+), 53 deletions(-)
+ create mode 100644 tests/uv-v2-roth-answer.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 3cfde77..00a671c 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Roth conversions says its answer as the heading and the moves whole (review j3-21, j3-22, p8-roth-headline, j3-26, kit j59, j94): the retired couple reads "Moving money to a Roth could leave you about $18,300 better off" over "Move about $183,600 to a Roth in 2026." and the logged tax sentence; the invented family reads "Moving money to a Roth makes little difference for you" over "About $6,200 more at the end, after tax, from moving about $349,300 to a Roth from 2055 to 2062, about $35,500 to $72,500 a year." (it named only 2055 and 2062 against a row of $349,294); each row says "Moves about $349,300 in all.", the same figure; Medicare's "also charges extra" sentence opens "How this is worked out" while "Converting at the 22% rate in 2026 would raise your Medicare premiums." stays in sight; the notes lose "(What you save for retirement)" and "(Social Security page)" and end with "Add what you save ›" or "Add Social Security ›"; and "More on this" asks "What is my tax in later years?" and "When must I start taking money out?".
+ - [design:claude-b] Our guesses for you and Step-by-step guides each end in one clear next step (review p1-guesses-contradict, S18, kit j63 item 7): Our guesses' headline is the answer ("3 to look over", "All looked over", "Nothing guessed yet"), and for the invented family it reads "Nothing to look over / Every figure you were asked for is one you typed. The tax your paychecks take out is worked out from your pay until you type it." with a filled "Type it on Federal estimate ›" and an outlined "Back to the Dashboard" (it said "Every figure in your plan is one you typed." while Your plan tagged the tax as estimated; a retired couple with no paycheck reads only the first sentence over a filled "Back to the Dashboard"); the guides list carries the path's next step as its filled button under the lede ("Continue your plan: Your month ›", "Set up my plan ›" on an empty plan, "See your plan ›" once done), and its lede is "Each guide takes you through a few pages in order. Stop any time; it remembers where you were."
+ - [design:claude-b] Your plan agrees with the rest of the app (review j1-order, p1-guesses-contradict, j1-third, p1-plan-long, p1-time-promises): "What to do next" keeps What to do with spare money's order, acts first and guides after, so the invented Riley-like renter with a 22% card reads "1 Pay down the cards first / Visa card about 22% a year. Put $840 a month on it and it is gone by about February 2027.", "2 Ask if your employer adds money when you save for retirement", "3 Build your emergency fund to 6 months" (it put the fund first); "In short" says what its date counts ("debt-free by October 2031 at what you pay now"), the tax as a bill ("about $5,253 of tax to pay in April") and, with nothing on Our guesses for you, "The tax is estimated from your pay." in place of "Some of this rests on our guesses." ("Make it fit you better" then says "The tax your paychecks take out is worked out from your pay until you type it." with "Type it on Federal estimate ›", no "See our guesses", and a retiree with no paycheck has no "(our guess)" on the tax); with the questions done the headline is the Dashboard's sentence ("Your month works. Your emergency fund is thin.", never "You're in good shape." over a red or amber row: "This year's tax needs a look first.") over the bar and a small "Your plan so far · step 2 of 8"; Get started calls the person using the app "you", never by their own name; the empty page says "Your plan starts with a few easy questions" / "About five minutes for those, about 20 for your whole plan. Stop any time."; the answer groups under "Right now" fold with "2 answers" unless they hold an amber, red or missing answer (the Riley-like page is about 2,330 px at 320 px; the invented family's groups all hold an amber or red answer, so its page stays about 2,670 px: the gain is for calmer households).
+ - [design:claude-b] Will the money last? names where things lead and what they count: "More on this" reads "Could you stop sooner?" over "Goal seek", "How likely is it to last?" over "Chance the money lasts", "Compare two plans?" over "Scenario compare" ("What if history repeated?" keeps no page name under it for now: "If history repeated" would take the invented family's first view to 161 words of its 160, because the shortened caption "Savings each year, in today's dollars" is not counted); the health line reads "Health insurance comes on top: Medicare, about $870 a month from 65." (a test first proves the bad-run figure is spending before health insurance); a dip says how low it goes ("Lowest: about $460,000 in 2031." on Pat and Lee both at 62); in "What this answer rests on" the left-over row's button reads "Say where it goes" and its line "Right now we count it as spent: lasts to the end", and under Social Security claimed at 70 with less left: "Waiting to 70 gives bigger checks for life, but savings pay more until then. When to start Social Security counts the checks over your lives, which can favour 70."
+diff --git a/modules/retirement/roth-conversions/README.md b/modules/retirement/roth-conversions/README.md
+index 1ce10c1..7fecb55 100644
+--- a/modules/retirement/roth-conversions/README.md
++++ b/modules/retirement/roth-conversions/README.md
+@@ -426,3 +426,35 @@ projection note that says something is missing or not counted ("No Social Securi
+ "no" or "none") stays a notice in sight (docs/OPTIONAL.md R9 #5). The card's sentence "A Roth conversion moves money ..." is
+ drawn only where the answer has not said what a Roth is. No figure moved: compute.js and ceiling.js are untouched.
+ Tests: `tests/uh-h1-roth-first-view.test.mjs`; S11 in `module.test.mjs` now names four parts.
++
++## The answer as the heading, the moves said whole (usability review 2026-12-07: j3-21, j3-22, p8-roth-headline, j3-26, kit j59 and j94)
++- **The heading is the answer**, one sentence per verdict (`headlineOf()` in view.js, a test each): helps "Moving money to a
++  Roth could leave you about $18,300 better off" (best against none from compute.js, to the nearest $100; the best row keeps
++  "$18,261 more" to the dollar: the same figure at two roundings); helps but under 2% of what none leaves "Moving money to a
++  Roth makes little difference for you"; no-help "Moving money to a Roth would not leave you more"; fails "The money runs out
++  in 2051 either way"; no-pretax "Nothing to move to a Roth"; no-years when one can still convert (reason started or
++  owner-younger) "You can still move money to a Roth", other no-years "No years left to move money to a Roth". The page that
++  waits for its answers keeps "Roth conversions".
++- **Under it**: helps "Move about $183,600 to a Roth in 2026." then the logged sentence (uh-h1) "You pay tax on each move now,
++  at no more than 22% (a little more in some years), and never again."; small "About $6,200 more at the end, after tax, from
++  moving about $349,300 to a Roth from 2055 to 2062, about $35,500 to $72,500 a year." then "Each move is taxed now, at no more
++  than 12%, and never again." (the "a little more" reason stays as the gainsLine in "What this assumes"; 38 words). Each is two
++  paragraphs, each under 160 characters. The other verdicts keep their sentences, without saying the heading twice.
++- **`movesSaid(moves, money)`** (exported, pure; every amount to the nearest $100): one year "about $183,600 to a Roth in
++  2026"; one steady run (most within 25% of least) "about $18,500 a year to a Roth from 2033 to 2040"; any other single
++  run "about $349,300 to a Roth from 2055 to 2062, about $35,500 to $72,500 a year" (its real least and most); more than one
++  run "about $113,800 to a Roth from 2028 to 2040" (the total). It never names two years alone ("about $72,500 in 2055, then
++  about $40,200 in 2062" hid six years and $276,800). The green line after "Move money up to ..." uses it too.
++- **One figure for one thing**: each row says "Moves about $X in all." to the nearest $100, the same total as the answer.
++- **Medicare**: "Medicare also charges extra on its monthly premiums, from 65, when your income two years earlier passes about
++  $X (in today's dollars)." now opens "How this is worked out"; before the rows stays what converting costs, naming Medicare
++  now that the sentence before it moved: "Converting at the 22% rate in 2026 would raise your Medicare premiums. The figures
++  below count that charge. "Stop sooner" in Conversion settings avoids it."
++- **Notes from Will the money last?** (`noteLink()`, `NOTE_LINKS`): the three that named a page in brackets are said without it
++  and end with an outlined button, as on Withdrawal order: "You have not entered any retirement saving, so the plan adds nothing
++  to savings before you retire." and the left-over note with "Add what you save ›" (#/retirement/contributions); "No Social
++  Security estimate yet: the plan assumes none." with "Add Social Security ›" (#/retirement/social-security). They stay notices
++  in sight (R9 #5).
++- **More on this**, last, once the page can answer: "What is my tax in later years?" (Tax, year by year) and "When must I start
++  taking money out?" (Required withdrawals). The plan's first-view words stay at 229 of 230.
++- Tests: module.test.mjs (movesSaid, headlineOf, noteLink) and tests/uv-v2-roth-answer.test.mjs (every household in qa/).
 diff --git a/modules/retirement/roth-conversions/module.test.mjs b/modules/retirement/roth-conversions/module.test.mjs
-index 4abc8d3..10e1bcb 100644
+index 4abc8d3..4f7ae31 100644
 --- a/modules/retirement/roth-conversions/module.test.mjs
 +++ b/modules/retirement/roth-conversions/module.test.mjs
 @@ -202,9 +202,9 @@ test("5b page: the couple at 60 retiring at 62 read how much to move each year,
@@ -66,6 +147,57 @@ index 4abc8d3..10e1bcb 100644
    assert.ok(/Even at the lowest rate you would end with less\. Before 65, what you convert counts as income, and that costs more of the help with health insurance than it saves in tax \(at the 10% rate, about \$101,116 of help lost for \$31,097 less tax\)/.test(w.first), w.first.slice(0, 700));
    assert.ok(!/about what it would be later/.test(w.first), "the false reason is gone where the help is the loss");
    // the old reason stays for a household that loses no help
+@@ -699,3 +704,50 @@ test("P2: the stop ages offered are the ones still ahead, and the words about 63
+   assert.deepEqual(options(young).slice(1), UNTIL_AGES.map((a) => `until age ${a}`));
+   assert.match(young.text(), /stop early to keep the years from 63 clear of Medicare's extra charge for higher incomes/);
+ });
++
++// ---- j3-21, j3-22, j3-26 (uv/v2): the moves said whole, the answer as heading, the notes with their button ------------------------
++const usd = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
++test("movesSaid: one year", async () => {
++  const { movesSaid } = await import("./view.js");
++  assert.equal(movesSaid([{ year: 2026, real: 183555 }], usd), "about $183,600 to a Roth in 2026");
++  assert.equal(movesSaid([], usd), "");
++});
++test("movesSaid: a steady run is a year's amount and its span", async () => {
++  const { movesSaid } = await import("./view.js");
++  assert.equal(movesSaid([18400, 18500, 18600, 18700].map((real, i) => ({ year: 2033 + i, real })), usd), "about $18,600 a year to a Roth from 2033 to 2036");
++});
++test("movesSaid: any other run is the total, the span and the least and most a year (the family's 2055 to 2062)", async () => {
++  const { movesSaid } = await import("./view.js");
++  const m = [72451, 35500, 36000, 37000, 38000, 39000, 40000, 40200].map((real, i) => ({ year: 2055 + i, real }));
++  const total = m.reduce((t, x) => t + x.real, 0);
++  assert.equal(movesSaid(m, usd), `about ${usd(Math.round(total / 100) * 100)} to a Roth from 2055 to 2062, about $35,500 to $72,500 a year`);
++  // rising each year is said the same way: never two years alone
++  assert.equal(movesSaid([{ year: 2030, real: 18700 }, { year: 2031, real: 28200 }], usd), "about $46,900 to a Roth from 2030 to 2031, about $18,700 to $28,200 a year");
++});
++test("movesSaid: more than one run is the total from the first year to the last", async () => {
++  const { movesSaid } = await import("./view.js");
++  const m = [{ year: 2028, real: 4300 }, ...[2033, 2034, 2035].map((year) => ({ year, real: 18500 }))];
++  assert.equal(movesSaid(m, usd), "about $59,800 to a Roth from 2028 to 2035");
++});
++test("headlineOf: one sentence per answer", async () => {
++  const { headlineOf } = await import("./view.js");
++  assert.equal(headlineOf({ verdict: "helps", gain: 18261 }, usd), "Moving money to a Roth could leave you about $18,300 better off");
++  assert.equal(headlineOf({ verdict: "helps", small: true, gain: 6153 }, usd), "Moving money to a Roth makes little difference for you");
++  assert.equal(headlineOf({ verdict: "no-help" }, usd), "Moving money to a Roth would not leave you more");
++  assert.equal(headlineOf({ verdict: "fails", failYear: 2051 }, usd), "The money runs out in 2051 either way");
++  assert.equal(headlineOf({ verdict: "no-pretax" }, usd), "Nothing to move to a Roth");
++  assert.equal(headlineOf({ verdict: "no-years", reason: "started" }, usd), "You can still move money to a Roth");
++  assert.equal(headlineOf({ verdict: "no-years", reason: "owner-younger" }, usd), "You can still move money to a Roth");
++  assert.equal(headlineOf({ verdict: "no-years", reason: "until" }, usd), "No years left to move money to a Roth");
++  assert.equal(headlineOf({ verdict: "no-years", reason: "window" }, usd), "No years left to move money to a Roth");
++});
++test("noteLink: the three notes lose the bracketed page name and gain a button to it", async () => {
++  const { noteLink } = await import("./view.js");
++  assert.deepEqual(noteLink("You have not entered any retirement saving (What you save for retirement), so the plan adds nothing to savings before you retire."),
++    { text: "You have not entered any retirement saving, so the plan adds nothing to savings before you retire.", href: "#/retirement/contributions", label: "Add what you save ›" });
++  assert.equal(noteLink("You said about $400 a month is left over. That stays in checking and savings and is not added to your retirement savings here; only what you put into retirement accounts (What you save for retirement) is.").text,
++    "You said about $400 a month is left over. That stays in checking and savings and is not added to your retirement savings here; only what you put into retirement accounts is.");
++  assert.deepEqual(noteLink("No Social Security estimate yet (Social Security page): the plan assumes none."),
++    { text: "No Social Security estimate yet: the plan assumes none.", href: "#/retirement/social-security", label: "Add Social Security ›" });
++  assert.deepEqual(noteLink("Anything else."), { text: "Anything else.", href: null, label: null });
++});
 diff --git a/modules/retirement/roth-conversions/view.js b/modules/retirement/roth-conversions/view.js
 index 1bf31d3..7096f98 100644
 --- a/modules/retirement/roth-conversions/view.js
@@ -320,6 +452,19 @@ index 1bf31d3..7096f98 100644
      body: ui.h("div", { class: "form" }, untilField, ...stopBlock, ...idleStop, noCliffLine) }));
 +  return true;
  }
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 49b884e..3d83e62 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -93,7 +93,7 @@
+   "retirement/pensions": {"checks":{"S17":3,"S19":1},"hero":50},
+   "retirement/projection": {"checks":{"S17":2}},
+   "retirement/rmd": {"checks":{"S17":1,"S18":3,"S19":2},"hero":60},
+-  "retirement/roth-conversions": {"plan":{"words":230,"figs":20},"checks":{"S17":1,"S18":2,"S19":2},"hero":50},
++  "retirement/roth-conversions": {"plan":{"words":230,"figs":19},"checks":{"S18":2}},
+   "retirement/sequence-risk": {"checks":{"S17":1,"S18":2,"S19":2},"hero":60},
+   "retirement/social-security": {"plan":{"words":190,"figs":19,"boxes":2},"checks":{"S17":2,"S18":1,"S19":1},"hero":60},
+   "retirement/withdrawal-order": {"plan":{"words":180,"figs":10},"checks":{"S17":1,"S19":3},"hero":60},
 diff --git a/tests/pages-followup-b.test.mjs b/tests/pages-followup-b.test.mjs
 index fc69c24..1633ca0 100644
 --- a/tests/pages-followup-b.test.mjs
@@ -343,3 +488,157 @@ index fc69c24..1633ca0 100644
    assert.match(t, /IRMAA \(income-related monthly adjustment amount: Medicare's extra charge\)/);
    assert.match(t, /Other choices: each ends with less than not converting/);
    // a household that never passes the line is not told about it
+diff --git a/tests/uh-h1-roth-first-view.test.mjs b/tests/uh-h1-roth-first-view.test.mjs
+index 7b0621c..5e3a869 100644
+--- a/tests/uh-h1-roth-first-view.test.mjs
++++ b/tests/uh-h1-roth-first-view.test.mjs
+@@ -27,7 +27,9 @@ test("the invented retired couple: the answer is one sentence with the page's ow
+   const { root } = await renderPage(VIEW, retiredCouplePlan(), DAY);
+   const h = hero(root);
+   const ps = h.all().filter((e) => e.tagName === "P").map((p) => p.textContent);
+-  assert.equal(ps[0], `Moving about $183,600 to a Roth in 2026 would leave you about $${gain} better off at the end, after tax.`);
++  // j3-21, j3-22 (uv/v2): the gain is the heading, to the nearest $100 (the row keeps $18,261); the move opens the line under it
++  assert.equal(h.all().find((e) => e.tagName === "H1").textContent, "Moving money to a Roth could leave you about $18,300 better off");
++  assert.equal(ps[0], "Move about $183,600 to a Roth in 2026.");
+   assert.equal(gain, "18,261", "the figure the reviewer read, unchanged");
+   assert.equal(ps[1], "You pay tax on each move now, at no more than 22% (a little more in some years), and never again.");
+   assert.equal(ps.length, 2, "nothing else in the answer");
+@@ -73,8 +75,9 @@ test("a note that says something is not counted stays in sight; the answer keeps
+   const a = partOf(root, "assume");
+   assert.ok(a && !/No Social Security estimate yet/.test(textOf(a)), "not also in the part");
+   const ps = hero(root).all().filter((e) => e.tagName === "P").map((x) => x.textContent);
+-  assert.match(ps[0], /^Converting makes little difference for you: about \$[\d,]+ more at the end, after tax\.$/);
+-  assert.match(ps[1], /^It would move about \$[\d,]+ to a Roth in 2026, each taxed now, at no more than 22%, and never again\.$/);
++  // j3-21 (uv/v2): "little difference" is the heading; the figure and the move under it, the rate said short (kit j59)
++  assert.match(ps[0], /^About \$[\d,]+00 more at the end, after tax, from moving about \$[\d,]+00 to a Roth in 2026\.$/);
++  assert.match(ps[1], /^Each move is taxed now, at no more than 22%, and never again\.$/);
+ });
+ 
+ test("Use this: the tap saves, confirms in green, and the redrawn answer says the plan already does it, with no button", async () => {
+@@ -87,7 +90,8 @@ test("Use this: the tap saves, confirms in green, and the redrawn answer says th
+   const ok = after.root.all().find((e) => /\bnotice\b/.test(e.className) && /\bok\b/.test(e.className));
+   assert.match(ok?.textContent ?? "", /^Done: your plan now converts at the 22% rate/);
+   const ps = hero(after.root).all().filter((e) => e.tagName === "P").map((x) => x.textContent);
+-  assert.match(ps[0], /^Moving about \$183,600 to a Roth in 2026 would leave you about \$18,261 better off at the end, after tax\.$/);
++  assert.equal(ps[0], "Move about $183,600 to a Roth in 2026.");   // j3-21 (uv/v2): the gain is the heading now
++
+   assert.ok(ps.includes("Your plan already does this."), ps.join(" | "));
+   assert.equal(filled(after.root).length, 0, "nothing left to press: the plan already uses the best");
+   // the other ways stay one tap away, with their own outlined buttons
+diff --git a/tests/uv-v2-roth-answer.test.mjs b/tests/uv-v2-roth-answer.test.mjs
+new file mode 100644
+index 0000000..81eadeb
+--- /dev/null
++++ b/tests/uv-v2-roth-answer.test.mjs
+@@ -0,0 +1,108 @@
++// tests/uv-v2-roth-answer.test.mjs -- usability review j3-21, j3-22, p8-roth-headline, j3-26 and kit j59 / j94 (2026-12-07):
++// Roth conversions says its answer as the heading (the gain to $100, best against none from compute.js), the moves whole
++// (the span and the total, never two years alone), the same total in the line under the heading and in the best row, at most
++// 40 words under the heading, the projection's three notes without a bracketed page name and with a button to that page, and
++// "More on this" last. compute.js is untouched: every figure here is read from it. Invented households only (qa/).
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { firstCard } from "../qa/first-view-lib.mjs";
++import { renderPage } from "../qa/fixtures/fake-dom.mjs";
++import { migrate } from "../core/schema/migrate.js";
++import { ARCHETYPES } from "../qa/households/lib/catalog.mjs";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { retiredCouplePlan } from "../qa/fixtures/retired-couple-plan.mjs";
++import { renterDebtPlan } from "../qa/fixtures/renter-debt-plan.mjs";
++import * as rc from "../qa/fixtures/retiree-cases.mjs";
++import * as round8 from "../qa/fixtures/round8-households.mjs";
++import * as personas from "../qa/fixtures/setup-personas.mjs";
++import { compute } from "../modules/retirement/roth-conversions/compute.js";
++
++const VIEW = new URL("../modules/retirement/roth-conversions/view.js", import.meta.url).href;
++const T = "2026-11-13";
++const r100 = (n) => `$${(Math.round(n / 100) * 100).toLocaleString("en-US")}`;
++const hero = (root) => root.all().find((e) => e.tagName === "SECTION" && /\bhero\b/.test(e.className));
++const filled = (root) => root.all().filter((e) => (e.tagName === "BUTTON" || (e.tagName === "A" && /\bbtn\b/.test(e.className))) && !/\b(secondary|chip|row-link)\b/.test(e.className));
++const PLANS = [
++  ...ARCHETYPES.map((a) => [`${a.id}/base`, a.build]),
++  ["family", () => familyPlan(T)], ["retiredCouple", retiredCouplePlan], ["renterDebt", renterDebtPlan],
++  ...Object.entries(rc).filter(([, f]) => typeof f === "function").map(([k, f]) => [k, () => f()]),
++  ...Object.entries(round8).filter(([k, f]) => typeof f === "function" && /Plan$/.test(k)).map(([k, f]) => [k, () => f()]),
++  ...["sam", "jordan", "patLee", "ruth"].map((n) => [`persona ${n}`, () => personas.finishSetup(n, personas[n](T), T)]),
++];
++
++test("every household the page answers for: the heading is the answer, the totals agree, at most 40 words under it", async () => {
++  let helps = 0;
++  for (const [name, build] of PLANS) {
++    const plan = migrate(structuredClone(build()));
++    const d = compute(plan, { today: T });
++    if (!d.ready) continue;
++    const { root, text } = await renderPage(VIEW, plan, T);
++    const h = hero(root);
++    const h1 = h.all().find((e) => e.tagName === "H1").textContent;
++    assert.notEqual(h1, "Roth conversions", `${name}: the heading is the answer, not the page's name`);
++    const fc = firstCard(root);
++    // the answers this job rewrote (helps, small) stay at 40 words; the others keep their sentences (not changed here)
++    if (d.verdict === "helps") assert.ok(fc && fc.words <= 40, `${name}: ${fc?.words} words under "${fc?.heading}"`);
++    const words = h.all().filter((e) => e.tagName === "P").map((p) => p.textContent).join(" ");
++    const best = d.options.find((o) => o.best);
++    if (d.verdict === "helps") {
++      const gain = best.endAfterTaxReal - d.none.endAfterTaxReal;
++      const small = gain < 0.02 * Math.max(1, d.none.endAfterTaxReal);
++      if (!small) { helps++; assert.equal(h1, `Moving money to a Roth could leave you about ${r100(gain)} better off`, name); }
++      else assert.equal(h1, "Moving money to a Roth makes little difference for you", name);
++      // the total under the heading is the best row's, to $100
++      const moves = best.moves;
++      const total = moves.length === 1 ? moves[0].real : moves.reduce((t, m) => t + m.real, 0);
++      const steady = moves.length > 1 && moves.every((m, i) => i === 0 || m.year === moves[i - 1].year + 1) && Math.max(...moves.map((m) => m.real)) <= 1.25 * Math.min(...moves.map((m) => m.real));
++      if (!steady) assert.ok(words.includes(`about ${r100(total)} to a Roth`), `${name}: ${words}`);
++      assert.ok(text().includes(`Moves about ${r100(best.totalConvertedReal)} in all.`), `${name}: the best row's total`);
++      assert.ok(Math.abs(best.totalConvertedReal - total) < 1, `${name}: the moves add up to the row's total`);
++      // a line that names years names the first and the last of the moves
++      const ys = [...words.matchAll(/\b(20\d\d)\b/g)].map((m) => Number(m[1]));
++      if (ys.length) assert.deepEqual([ys[0], ys.at(-1)], [moves[0].year, moves.at(-1).year], `${name}: ${words}`);
++      assert.ok(!/, then about/.test(words), `${name}: two years alone`);
++      // one filled button where there was one; the small case keeps its outlined button (the owner's to decide)
++      assert.ok(filled(root).length <= 1, name);
++      if (small) assert.equal(filled(root).length, 0, `${name}: the small case's button stays outlined`);
++    } else if (d.verdict === "fails") assert.equal(h1, `The money runs out in ${d.none.failYear} either way`, name);
++    else if (d.verdict === "no-help") assert.equal(h1, "Moving money to a Roth would not leave you more", name);
++    else if (d.verdict === "no-pretax") assert.equal(h1, "Nothing to move to a Roth", name);
++    // the projection's notes: no bracketed page name, and each with its button to that page
++    const t = text();
++    assert.ok(!/\((What you save for retirement|Social Security page)\)/.test(t), `${name}: a page name in brackets`);
++    const notices = root.all().filter((e) => /\bnotice\b/.test(e.className));
++    for (const [said, href, label] of [["You have not entered any retirement saving", "#/retirement/contributions", "Add what you save ›"], ["is left over. That stays in checking", "#/retirement/contributions", "Add what you save ›"], ["No Social Security estimate yet", "#/retirement/social-security", "Add Social Security ›"]]) {
++      const n = notices.find((x) => x.textContent.includes(said));
++      if (!n) continue;
++      const a = n.all().find((e) => e.tagName === "A");
++      assert.ok(a && a.attrs?.href === href && a.textContent === label && /\bbtn secondary\b/.test(a.className), `${name}: ${said}`);
++    }
++    // "More on this" is last
++    const links = root.childNodes.at(-1);
++    assert.ok(links?.dataset?.links !== undefined, `${name}: More on this last`);
++  }
++  assert.ok(helps >= 2, "at least two households read a gain in the heading");
++});
++
++test("the invented retired couple and family: the figures a person reads", async () => {
++  const rcp = await renderPage(VIEW, migrate(retiredCouplePlan()), T);
++  const ps = hero(rcp.root).all().filter((e) => e.tagName === "P").map((p) => p.textContent);
++  assert.equal(hero(rcp.root).all().find((e) => e.tagName === "H1").textContent, "Moving money to a Roth could leave you about $18,300 better off");
++  assert.deepEqual(ps, ["Move about $183,600 to a Roth in 2026.", "You pay tax on each move now, at no more than 22% (a little more in some years), and never again."]);
++  assert.ok(rcp.text().includes("$18,261 more Moves about $183,600 in all."), "the row keeps its difference to the dollar");
++  const fam = await renderPage(VIEW, migrate(familyPlan(T)), T);
++  const fps = hero(fam.root).all().filter((e) => e.tagName === "P").map((p) => p.textContent);
++  assert.equal(fps[0], "About $6,200 more at the end, after tax, from moving about $349,300 to a Roth from 2055 to 2062, about $35,500 to $72,500 a year.");
++  assert.equal(fps[1], "Each move is taxed now, at no more than 12%, and never again.");
++  assert.ok(fam.text().includes("Moves about $349,300 in all."));
++});
++
++test("Medicare's charge: what it is opens 'How this is worked out'; what converting does to it stays before the rows", async () => {
++  const r = await renderPage(VIEW, migrate(retiredCouplePlan()), T);
++  const how = r.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "how");
++  const first = how.all().find((e) => e.tagName === "P");
++  assert.match(first.textContent, /^Medicare also charges extra on its monthly premiums, from 65, when your income two years earlier passes about \$[\d,]+ \(in today's dollars\)\.$/);
++  const card = r.root.all().find((e) => e.tagName === "SECTION" && /How much to convert/.test(e.textContent) && !/\bhero\b/.test(e.className));
++  assert.ok(!/Medicare also charges/.test(card.textContent.split("No conversions")[0]));
++  assert.match(card.textContent, /Converting at the 22% rate in 2026 would raise your Medicare premiums\. The figures below count that charge\./);
++});
+-- 
+2.43.0
+

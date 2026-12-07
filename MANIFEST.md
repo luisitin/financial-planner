@@ -1,6 +1,6 @@
-# Manifest (2026-12-07 13:37 UTC)
+# Manifest (2026-12-07 15:54 UTC)
 
-Shared branch tip when this was made: af7d3f0; main: af7d3f0
+Shared branch tip when this was made: 8bd59b0; main: 8bd59b0
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
@@ -157,98 +157,168 @@ tree: a387-6174-e1a7-9fd8-f245-a852-00e8-5eac-ed6c-5d20
 ### code/uxb/uv/v1/wt
 worktree: $SP/uxb/uv/v1/wt
 base (a commit on the shared branch): 6bcfe71
-head when packaged: 6bcfe71
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: bb12269
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: c3fd-8d2a-7f7b-b46e-0413-17ed-298a-392b-5727-003d
+tree: 1dce-f5e7-26b0-3b44-6bbf-5c00-52ff-2c71-2962-7e20
+  bb12269 Order of returns and Chance the money lasts: the low point, the plan tested, one next step
 
 ### code/uxb/uv/v2/wt
 worktree: $SP/uxb/uv/v2/wt
 base (a commit on the shared branch): 6bcfe71
-head when packaged: 6bcfe71
-commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 3 (uncommitted.diff, on top, git apply --index)
-tree: 0a8a-419f-0de8-38e9-79dd-d7a0-5eae-6f0e-d6bd-fecb
+head when packaged: 6999a02
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 8a4b-9413-6eb8-74d6-e697-6e8b-8136-6bec-c632-f4d0
+  6999a02 Roth conversions: the answer as the heading, the moves said whole
 
 ### code/uxb/uv/v3/wt
 worktree: $SP/uxb/uv/v3/wt
 base (a commit on the shared branch): 6bcfe71
-head when packaged: 6bcfe71
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 101ce85
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: c3fd-8d2a-7f7b-b46e-0413-17ed-298a-392b-5727-003d
+tree: 810b-1787-415d-4c32-88f1-fbb1-0d01-29ad-46e6-e42e
+  101ce85 Withdrawal order: an Undo after the real rates, the notes linked, a way on (j3-25, j3-26, j46, j94)
 
 ### code/uxb/uv/v4/wt
 worktree: $SP/uxb/uv/v4/wt
 base (a commit on the shared branch): 6bcfe71
-head when packaged: 6bcfe71
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 9872195
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: c3fd-8d2a-7f7b-b46e-0413-17ed-298a-392b-5727-003d
+tree: 0ea4-8ec9-ea7b-4c2b-35f7-052a-6266-fc0b-1023-393a
+  9872195 Social Security answers every household: best ages in sight, our guess marked
 
 ### code/uxb/uv/v5/wt
 worktree: $SP/uxb/uv/v5/wt
 base (a commit on the shared branch): 6bcfe71
-head when packaged: 6bcfe71
-commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 11 (uncommitted.diff, on top, git apply --index)
-tree: cbd3-fc99-c22c-465f-caa9-9727-8aef-ec01-e4d4-919b
+head when packaged: a2735a8
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 41c7-e36e-e64b-09a0-3413-e943-6a49-8801-7ea6-3569
+  a2735a8 Medicare answers first, Pensions says one tap (p8-medicare-first, p8-gate-two-voices, p8-pensions-income-note, p8-pension-add-ok)
 
 ### code/uxb/uv/v6/wt
 worktree: $SP/uxb/uv/v6/wt
 base (a commit on the shared branch): 6bcfe71
-head when packaged: 6bcfe71
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 3726e7c
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: c3fd-8d2a-7f7b-b46e-0413-17ed-298a-392b-5727-003d
+tree: b023-d487-2d7c-9589-cac0-e0ef-293e-8ced-8442-c3c3
+  3726e7c The check-in waits for the balances; Update my balances says their age
 
 ### code/uxb/uw/w1/wt
 worktree: $SP/uxb/uw/w1/wt
 base (a commit on the shared branch): 94f61ef
-head when packaged: 94f61ef
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 137354e
+commits above base: 2 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: b693-b058-666a-7dd9-8ba0-6299-953c-335f-ffb3-0ef1
+tree: 409f-2038-7ed4-4dd6-53cb-1c6b-5d31-f375-266f-1703
+  137354e Allocation's close-enough row says "a full rebalance"
+  8df7101 Allocation, Rebalance, Stocks by age: one story for the trades and for a holding with no kind
 
 ### code/uxb/uw/w2/wt
 worktree: $SP/uxb/uw/w2/wt
 base (a commit on the shared branch): 94f61ef
-head when packaged: 94f61ef
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 0682408
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: b693-b058-666a-7dd9-8ba0-6299-953c-335f-ffb3-0ef1
+tree: a2f2-1e9f-147c-4ca9-ce64-7fb0-8683-0a3f-f05c-31aa
+  0682408 Holdings names each holding it cannot count, with the button that fixes it
 
 ### code/uxb/uw/w3/wt
 worktree: $SP/uxb/uw/w3/wt
 base (a commit on the shared branch): 94f61ef
-head when packaged: 94f61ef
-commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 5 (uncommitted.diff, on top, git apply --index)
-tree: 1a6c-8f96-4d61-ac0c-6808-19a5-ca1d-dc8c-2e6a-43c9
+head when packaged: db4416f
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 811e-f4c5-f894-8a72-07b6-0abe-d2c8-f135-124f-77a8
+  db4416f Crypto: a cost left blank stays unknown, the worth on top, a shorter first form
 
 ### code/uxb/uw/w4/wt
 worktree: $SP/uxb/uw/w4/wt
 base (a commit on the shared branch): 94f61ef
-head when packaged: 94f61ef
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: b66b048
+commits above base: 2 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: b693-b058-666a-7dd9-8ba0-6299-953c-335f-ffb3-0ef1
+tree: 7a12-9158-149c-3277-e26e-3a3e-fda9-3455-b584-d2ce
+  b66b048 Small business test: the retirement-saving pin runs again
+  cc902e4 Side income opens on the tax to set aside; Small business has one way on
 
 ### code/uxb/uw/w5/wt
 worktree: $SP/uxb/uw/w5/wt
 base (a commit on the shared branch): 94f61ef
-head when packaged: 94f61ef
-commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 11 (uncommitted.diff, on top, git apply --index)
+head when packaged: 2d8edfc
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
 tree: 6311-abb5-3134-2d3f-97dc-473c-e122-3998-0502-3a78
+  2d8edfc Paycheck and Income: one take-home, said the same way on both pages
 
 ### code/uxb/uw/w6/wt
 worktree: $SP/uxb/uw/w6/wt
 base (a commit on the shared branch): 94f61ef
-head when packaged: 94f61ef
+head when packaged: 0cfecfc
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 9733-4fec-2f85-91d1-893b-d6f2-c624-9ffc-50eb-56bd
+  0cfecfc Expenses opens on its answer: what goes out and what is left over
+
+### code/uxb/ux/x1/wt
+worktree: $SP/uxb/ux/x1/wt
+base (a commit on the shared branch): af7d3f0
+head when packaged: af7d3f0
 commits above base: 0 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: b693-b058-666a-7dd9-8ba0-6299-953c-335f-ffb3-0ef1
+tree: d226-e0ab-a5e5-f039-20cd-67e7-e59d-580d-1379-5090
+
+### code/uxb/ux/x2/wt
+worktree: $SP/uxb/ux/x2/wt
+base (a commit on the shared branch): af7d3f0
+head when packaged: af7d3f0
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: d226-e0ab-a5e5-f039-20cd-67e7-e59d-580d-1379-5090
+
+### code/uxb/ux/x3/wt
+worktree: $SP/uxb/ux/x3/wt
+base (a commit on the shared branch): af7d3f0
+head when packaged: af7d3f0
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 4 (uncommitted.diff, on top, git apply --index)
+tree: af69-4288-8d89-17be-fd2c-76d9-1ffa-b4c5-db75-9b75
+
+### code/uxb/ux/x4/wt
+worktree: $SP/uxb/ux/x4/wt
+base (a commit on the shared branch): af7d3f0
+head when packaged: af7d3f0
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: d226-e0ab-a5e5-f039-20cd-67e7-e59d-580d-1379-5090
+
+### code/uxb/ux/x5/wt
+worktree: $SP/uxb/ux/x5/wt
+base (a commit on the shared branch): af7d3f0
+head when packaged: af7d3f0
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: d226-e0ab-a5e5-f039-20cd-67e7-e59d-580d-1379-5090
+
+### code/uxb/ux/x6/wt
+worktree: $SP/uxb/ux/x6/wt
+base (a commit on the shared branch): af7d3f0
+head when packaged: af7d3f0
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 1 (uncommitted.diff, on top, git apply --index)
+tree: b075-158a-b9da-617b-a2bc-438e-28d3-4cd5-b437-cdf8
+
+### code/uxb/ux/x7/wt
+worktree: $SP/uxb/ux/x7/wt
+base (a commit on the shared branch): af7d3f0
+head when packaged: af7d3f0
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: d226-e0ab-a5e5-f039-20cd-67e7-e59d-580d-1379-5090
 
 ### code/w1/build-forms
 worktree: $SP/w1/build-forms
@@ -345,21 +415,40 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/uu/u6/wt/commits/0001-Bracket-explorer-the-reason-beside-the-cents-the-lad.patch
 - code/uxb/uu/u6/wt/commits/0002-Tax-year-by-year-one-sentence-with-the-start-ages-no.patch
 - code/uxb/uv/v1/wt/BASE.txt
+- code/uxb/uv/v1/wt/commits/0001-Order-of-returns-and-Chance-the-money-lasts-the-low-.patch
 - code/uxb/uv/v2/wt/BASE.txt
-- code/uxb/uv/v2/wt/uncommitted.diff
+- code/uxb/uv/v2/wt/commits/0001-Roth-conversions-the-answer-as-the-heading-the-moves.patch
 - code/uxb/uv/v3/wt/BASE.txt
+- code/uxb/uv/v3/wt/commits/0001-Withdrawal-order-an-Undo-after-the-real-rates-the-no.patch
 - code/uxb/uv/v4/wt/BASE.txt
+- code/uxb/uv/v4/wt/commits/0001-Social-Security-answers-every-household-best-ages-in.patch
 - code/uxb/uv/v5/wt/BASE.txt
-- code/uxb/uv/v5/wt/uncommitted.diff
+- code/uxb/uv/v5/wt/commits/0001-Medicare-answers-first-Pensions-says-one-tap-p8-medi.patch
 - code/uxb/uv/v6/wt/BASE.txt
+- code/uxb/uv/v6/wt/commits/0001-The-check-in-waits-for-the-balances-Update-my-balanc.patch
 - code/uxb/uw/w1/wt/BASE.txt
+- code/uxb/uw/w1/wt/commits/0001-Allocation-Rebalance-Stocks-by-age-one-story-for-the.patch
+- code/uxb/uw/w1/wt/commits/0002-Allocation-s-close-enough-row-says-a-full-rebalance.patch
 - code/uxb/uw/w2/wt/BASE.txt
+- code/uxb/uw/w2/wt/commits/0001-Holdings-names-each-holding-it-cannot-count-with-the.patch
 - code/uxb/uw/w3/wt/BASE.txt
-- code/uxb/uw/w3/wt/uncommitted.diff
+- code/uxb/uw/w3/wt/commits/0001-Crypto-a-cost-left-blank-stays-unknown-the-worth-on-.patch
 - code/uxb/uw/w4/wt/BASE.txt
+- code/uxb/uw/w4/wt/commits/0001-Side-income-opens-on-the-tax-to-set-aside-Small-busi.patch
+- code/uxb/uw/w4/wt/commits/0002-Small-business-test-the-retirement-saving-pin-runs-a.patch
 - code/uxb/uw/w5/wt/BASE.txt
-- code/uxb/uw/w5/wt/uncommitted.diff
+- code/uxb/uw/w5/wt/commits/0001-Paycheck-and-Income-one-take-home-said-the-same-way-.patch
 - code/uxb/uw/w6/wt/BASE.txt
+- code/uxb/uw/w6/wt/commits/0001-Expenses-opens-on-its-answer-what-goes-out-and-what-.patch
+- code/uxb/ux/x1/wt/BASE.txt
+- code/uxb/ux/x2/wt/BASE.txt
+- code/uxb/ux/x3/wt/BASE.txt
+- code/uxb/ux/x3/wt/uncommitted.diff
+- code/uxb/ux/x4/wt/BASE.txt
+- code/uxb/ux/x5/wt/BASE.txt
+- code/uxb/ux/x6/wt/BASE.txt
+- code/uxb/ux/x6/wt/uncommitted.diff
+- code/uxb/ux/x7/wt/BASE.txt
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
 - code/w1/build-place/BASE.txt
@@ -530,6 +619,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/land-us-note.py
 - sp/land-ut-note.py
 - sp/land-uu-note.py
+- sp/land-uw-note.py
 - sp/mg/union-conflict.py
 - sp/opt/c1-smoke.mjs
 - sp/opt/c1.md
@@ -1046,11 +1136,41 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/uv-args.json
 - sp/uxb/uv-claim.txt
 - sp/uxb/uv-tracks.json
+- sp/uxb/uv/v1/build.md
+- sp/uxb/uv/v1/check.md
+- sp/uxb/uv/v1/design-log.md
+- sp/uxb/uv/v2/build.md
+- sp/uxb/uv/v2/check.md
+- sp/uxb/uv/v2/design-log.md
+- sp/uxb/uv/v3/design-log.md
+- sp/uxb/uv/v4/build.md
+- sp/uxb/uv/v4/design-log.md
+- sp/uxb/uv/v5/build.md
+- sp/uxb/uv/v5/check.md
+- sp/uxb/uv/v5/design-log.md
+- sp/uxb/uv/v6/design-log.md
 - sp/uxb/uw-args.json
 - sp/uxb/uw-claim.txt
 - sp/uxb/uw-tracks.json
+- sp/uxb/uw/w1/build.md
+- sp/uxb/uw/w1/check.md
+- sp/uxb/uw/w1/design-log.md
+- sp/uxb/uw/w2/build.md
+- sp/uxb/uw/w2/check.md
+- sp/uxb/uw/w2/design-log.md
+- sp/uxb/uw/w3/build.md
+- sp/uxb/uw/w3/check.md
+- sp/uxb/uw/w3/design-log.md
+- sp/uxb/uw/w4/build.md
+- sp/uxb/uw/w4/check.md
+- sp/uxb/uw/w4/design-log.md
 - sp/uxb/uw/w5/build.md
+- sp/uxb/uw/w5/check.md
 - sp/uxb/uw/w5/design-log.md
+- sp/uxb/uw/w6/check.md
+- sp/uxb/uw/w6/design-log.md
+- sp/uxb/ux-args.json
+- sp/uxb/ux-claim.txt
 - sp/uxb/ux-fix-batch-2.js
 - sp/uxb/ux-fix-batch-ua.js
 - sp/uxb/ux-fix-batch-ub.js
@@ -1081,12 +1201,14 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ux-lean-batch-uu.js
 - sp/uxb/ux-lean-batch-uv.js
 - sp/uxb/ux-lean-batch-uw.js
+- sp/uxb/ux-lean-batch-ux.js
 - sp/uxb/ux-plan-r3.js
 - sp/uxb/ux-review-lean.js
 - sp/uxb/ux-review-r2.js
 - sp/uxb/ux-review-wave-1-wf_9fafe5bd-37b.js
 - sp/uxb/ux-review-wave-2-wf_f8af071d-d08.js
 - sp/uxb/ux-seq.js
+- sp/uxb/ux-tracks.json
 - sp/uxb/ux-wave.js
 - sp/uxb/wave-read.py
 - sp/uxr/r1/backlog.md

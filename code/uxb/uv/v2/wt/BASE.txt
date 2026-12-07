@@ -1,6 +1,7 @@
 worktree: $SP/uxb/uv/v2/wt
 base (a commit on the shared branch): 6bcfe71
-head when packaged: 6bcfe71
-commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 3 (uncommitted.diff, on top, git apply --index)
-tree: 0a8a-419f-0de8-38e9-79dd-d7a0-5eae-6f0e-d6bd-fecb
+head when packaged: 6999a02
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 8a4b-9413-6eb8-74d6-e697-6e8b-8136-6bec-c632-f4d0
+  6999a02 Roth conversions: the answer as the heading, the moves said whole

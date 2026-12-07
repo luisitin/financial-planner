@@ -1,3 +1,37 @@
+From 2d8edfc Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 14:06:49 +0000
+Subject: [PATCH] Paycheck and Income: one take-home, said the same way on both
+ pages
+
+Paycheck says what its headline counts ("About $10,799 a month lands in your
+account from your paychecks.") and gives Income's "reaches your bank" figure
+beside it from a new pure export, bankOf; one filled "Check the tax from my
+pay" under the two-jobs line; plain heads for self-employed pay, income with
+no job, and nothing yet. Income gets one filled step by state and plain empty
+words. First-view counts lowered for both pages.
+
+Findings: p2-take-home-four-numbers, p2-paycheck-self-employed-empty,
+p2-income-reaches-bank-missing-freelancer, p2-empty-intros-jargon.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                              |   1 +
+ modules/cashflow/income/README.md         |  12 +++
+ modules/cashflow/income/view.js           |  24 ++++-
+ modules/cashflow/paycheck/README.md       |  28 ++++++
+ modules/cashflow/paycheck/compute.js      |  20 ++++
+ modules/cashflow/paycheck/module.test.mjs |  19 +++-
+ modules/cashflow/paycheck/view.js         |  79 ++++++++++++---
+ tests/first-view.known.json               |   4 +-
+ tests/ue-e2-fix-paycheck.test.mjs         |   8 +-
+ tests/ue-e2-month.test.mjs                |   3 +-
+ tests/uw-w5-take-home.test.mjs            | 114 ++++++++++++++++++++++
+ 11 files changed, 289 insertions(+), 23 deletions(-)
+ create mode 100644 tests/uw-w5-take-home.test.mjs
+
 diff --git a/CHANGELOG.md b/CHANGELOG.md
 index 8528c6e..006fc72 100644
 --- a/CHANGELOG.md
@@ -481,3 +515,6 @@ index 0000000..d5fb310
 +  assert.ok(fi.includes("Nobody takes tax out of business income for you."), fi.join(" | "));
 +  assert.ok(!words(await draw("cashflow/income", "family")).some((t) => /Nobody takes tax/.test(t)), "never beside a salary");
 +});
+-- 
+2.43.0
+

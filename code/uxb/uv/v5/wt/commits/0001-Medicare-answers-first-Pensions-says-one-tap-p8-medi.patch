@@ -1,3 +1,37 @@
+From a2735a8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 14:04:32 +0000
+Subject: [PATCH] Medicare answers first, Pensions says one tap
+ (p8-medicare-first, p8-gate-two-voices, p8-pensions-income-note,
+ p8-pension-add-ok)
+
+Medicare's headline is the cost a month for each person, from a new pure helper
+eachMonthly in compute.js (compute() unchanged), with one sentence of its parts and
+the surcharge; the lesson on Parts A, B, D and the income surcharge moves word for
+word into How this is worked out; one filled button in the hero for the next step;
+with nobody on file one sentence and Add your birth dates; not ready, the shared
+needs block. Pensions: the Income page's pension in one sentence and one tap, the
+still-counted-once line under Add pension after the fill, the worth line without
+the bond-rate jargon. Both pages' More on this go through links().
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                |   1 +
+ modules/retirement/medicare/README.md       |  27 +++
+ modules/retirement/medicare/compute.js      |   7 +
+ modules/retirement/medicare/view.js         |  74 +++++++--
+ modules/retirement/pensions/README.md       |  18 ++
+ modules/retirement/pensions/module.test.mjs |  28 ++++
+ modules/retirement/pensions/view.js         |  26 ++-
+ tests/first-view.known.json                 |   3 +-
+ tests/ul-l1-pensions.test.mjs               |   3 +-
+ tests/uv-v5-medicare-pensions.test.mjs      | 175 ++++++++++++++++++++
+ tests/wording-left.test.mjs                 |   4 +-
+ 11 files changed, 345 insertions(+), 21 deletions(-)
+ create mode 100644 tests/uv-v5-medicare-pensions.test.mjs
+
 diff --git a/CHANGELOG.md b/CHANGELOG.md
 index 3cfde77..f26bcca 100644
 --- a/CHANGELOG.md
@@ -236,7 +270,7 @@ index a516abb..238e1de 100644
 +  assert.equal(st.writes, 1, "drawing writes nothing");
 +});
 diff --git a/modules/retirement/pensions/view.js b/modules/retirement/pensions/view.js
-index 36a7593..f2b8b38 100644
+index 36a7593..61566ad 100644
 --- a/modules/retirement/pensions/view.js
 +++ b/modules/retirement/pensions/view.js
 @@ -4,6 +4,7 @@
@@ -283,7 +317,7 @@ index 36a7593..f2b8b38 100644
 -    }, { class: "danger" })) : null].filter(Boolean));
 +    }, { class: "danger" })) : null,
 +    // while the Income page's figures are in the form: the one thing left to know before Add pension (p8-pensions-income-note)
-+    !editing && prefill ? ui.h("p", { class: "muted small" }, "Added as filled in, it is still counted once.") : null].filter(Boolean));
++    !editing && prefill ? ui.h("p", { class: "muted small", style: { marginTop: "8px" } }, "Added as filled in, it is still counted once.") : null].filter(Boolean));
    };
    drawForm();
    root.append(ui.card(null, out, formHost));
@@ -525,3 +559,6 @@ index 2f7c18b..06ba6ee 100644
    const r = await text("investments/risk");
    assert.match(r, /on your \$177,000: since 1871, a mix like this has averaged 8\.1% a year, with a typical swing of 13% up or down\. It lost money in 23% of years; its worst year was 1931 \(-31%, or \$55,673 of yours\)\./);
    const lim = fs.readFileSync(path.join(ROOT, "modules/investments/limits/view.js"), "utf8");
+-- 
+2.43.0
+

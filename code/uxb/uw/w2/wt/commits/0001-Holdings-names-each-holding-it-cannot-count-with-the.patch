@@ -1,0 +1,356 @@
+From 0682408 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 13:59:22 +0000
+Subject: [PATCH] Holdings names each holding it cannot count, with the button
+ that fixes it
+
+Review p6-unpriced-holding, p6-unknown-class-hidden, p6-holdings-first-view (view only;
+compute.js and first.js unchanged). A holding with no price and nothing paid is named and
+not counted (never $0), its notice opens its price box; an unknown kind is named with its
+worth and the In stocks tile says what it leaves out; a holding with neither price nor
+cost is refused at the price box; the lede loses the builder's reason and the hero carries
+an outlined "+ Add a holding".
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                           |   1 +
+ modules/investments/holdings/README.md |  25 +++++
+ modules/investments/holdings/view.js   |  70 +++++++++++---
+ tests/first-view.known.json            |   1 -
+ tests/um-m4-holdings.test.mjs          |   4 +-
+ tests/uw-w2-holdings-named.test.mjs    | 124 +++++++++++++++++++++++++
+ 6 files changed, 210 insertions(+), 15 deletions(-)
+ create mode 100644 tests/uw-w2-holdings-named.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 8528c6e..9911aa3 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Holdings names each holding it cannot count, with the button that fixes it (review p6-unpriced-holding, p6-unknown-class-hidden, p6-holdings-first-view): the invented family with only VTI, 10 shares, reads "VTI has no price yet" / "Type the price of one share (it is on your statement) so it counts." and one notice "VTI has no price yet, so it is not counted." whose "Add VTI's price" opens VTI's form with the cursor in the price box (it read "$0 invested", "0% In stocks" and "its cost stands in for its value" with no cost typed); a holding of no known kind is named with its worth, "ACME ($90,000) has no kind yet (stocks, bonds and so on), so Allocation, Rebalance and Stocks by age leave it out." with "Pick a kind for ACME", and the In stocks tile says "not counting ACME"; adding a holding with no price and nothing paid is refused at the price box; the lede is "8 funds and stocks in 4 accounts." with an outlined "+ Add a holding" in the hero, and the empty page says "The funds and stocks in each investment account. Type them in, or import the file your brokerage exports."
+ - [design:claude-b] Our guesses for you and Step-by-step guides each end in one clear next step (review p1-guesses-contradict, S18, kit j63 item 7): Our guesses' headline is the answer ("3 to look over", "All looked over", "Nothing guessed yet"), and for the invented family it reads "Nothing to look over / Every figure you were asked for is one you typed. The tax your paychecks take out is worked out from your pay until you type it." with a filled "Type it on Federal estimate ›" and an outlined "Back to the Dashboard" (it said "Every figure in your plan is one you typed." while Your plan tagged the tax as estimated; a retired couple with no paycheck reads only the first sentence over a filled "Back to the Dashboard"); the guides list carries the path's next step as its filled button under the lede ("Continue your plan: Your month ›", "Set up my plan ›" on an empty plan, "See your plan ›" once done), and its lede is "Each guide takes you through a few pages in order. Stop any time; it remembers where you were."
+ - [design:claude-b] Your plan agrees with the rest of the app (review j1-order, p1-guesses-contradict, j1-third, p1-plan-long, p1-time-promises): "What to do next" keeps What to do with spare money's order, acts first and guides after, so the invented Riley-like renter with a 22% card reads "1 Pay down the cards first / Visa card about 22% a year. Put $840 a month on it and it is gone by about February 2027.", "2 Ask if your employer adds money when you save for retirement", "3 Build your emergency fund to 6 months" (it put the fund first); "In short" says what its date counts ("debt-free by October 2031 at what you pay now"), the tax as a bill ("about $5,253 of tax to pay in April") and, with nothing on Our guesses for you, "The tax is estimated from your pay." in place of "Some of this rests on our guesses." ("Make it fit you better" then says "The tax your paychecks take out is worked out from your pay until you type it." with "Type it on Federal estimate ›", no "See our guesses", and a retiree with no paycheck has no "(our guess)" on the tax); with the questions done the headline is the Dashboard's sentence ("Your month works. Your emergency fund is thin.", never "You're in good shape." over a red or amber row: "This year's tax needs a look first.") over the bar and a small "Your plan so far · step 2 of 8"; Get started calls the person using the app "you", never by their own name; the empty page says "Your plan starts with a few easy questions" / "About five minutes for those, about 20 for your whole plan. Stop any time."; the answer groups under "Right now" fold with "2 answers" unless they hold an amber, red or missing answer (the Riley-like page is about 2,330 px at 320 px; the invented family's groups all hold an amber or red answer, so its page stays about 2,670 px: the gain is for calmer households).
+ - [design:claude-b] Will the money last? names where things lead and what they count: "More on this" reads "Could you stop sooner?" over "Goal seek", "How likely is it to last?" over "Chance the money lasts", "Compare two plans?" over "Scenario compare" ("What if history repeated?" keeps no page name under it for now: "If history repeated" would take the invented family's first view to 161 words of its 160, because the shortened caption "Savings each year, in today's dollars" is not counted); the health line reads "Health insurance comes on top: Medicare, about $870 a month from 65." (a test first proves the bad-run figure is spending before health insurance); a dip says how low it goes ("Lowest: about $460,000 in 2031." on Pat and Lee both at 62); in "What this answer rests on" the left-over row's button reads "Say where it goes" and its line "Right now we count it as spent: lasts to the end", and under Social Security claimed at 70 with less left: "Waiting to 70 gives bigger checks for life, but savings pay more until then. When to start Social Security counts the checks over your lives, which can favour 70."
+diff --git a/modules/investments/holdings/README.md b/modules/investments/holdings/README.md
+index 2a0657f..2d81ee7 100644
+--- a/modules/investments/holdings/README.md
++++ b/modules/investments/holdings/README.md
+@@ -100,3 +100,28 @@ Glide path use the same first step.
+   $0. The headline, the tiles and compute() are unchanged (compute.js is not touched).
+ - A holding of unknown kind has the amber pill "kind not known" (it said "pick a class").
+ - Tests: `tests/ur-r2-holdings.test.mjs`.
++
++## Each holding not counted is named, with the box that fixes it (usability batch uw, track w2, 2026-12-07)
++Review findings p6-unpriced-holding, p6-unknown-class-hidden and p6-holdings-first-view. View only: compute.js and first.js
++are unchanged (13 investment pages, Crypto and the tax pages read them); the view reads compute's flags and does no sums.
++- "Not counted" = a holding with no price and nothing under "What you paid in all" (`!priced && !(costBasis > 0)`). Only
++  such holdings: the headline is "VTI has no price yet" ("2 holdings have no price yet"), the lede "Type the price of one
++  share (it is on your statement) so it counts.", no tiles (they read "0% In stocks"), and the account line "Brokerage
++  (taxable) · 1 holding, no price yet" (it said "$0 in 1 holding"; the Net worth gap notice says "these holdings have no
++  price yet" in place of "add up to $0"). Some counted, some not: "$969,500 invested" / "9 funds and stocks in 4 accounts;
++  VXUS has no price yet, so it is not counted."
++- One notice per problem, each with one outlined button: "VTI has no price yet, so it is not counted." with "Add VTI's
++  price" (opens VTI's form with the cursor in Price a share); "ACME ($90,000) has no kind yet (stocks, bonds and so on), so
++  Allocation, Rebalance and Stocks by age leave it out." with "Pick a kind for ACME" (opens its form, More details open).
++  Several: "2 holdings have no price yet, so they are not counted: VTI and BND." A holding priced from its cost only keeps
++  compute's own sentence ("1 holding has no price, so its cost stands in for its value.", counted over those holdings only).
++  compute's two general sentences are matched and not drawn; every other warning is drawn as before.
++- The "In stocks" tile's sub line says what the share leaves out: "not counting ACME" ("not counting 2 holdings"), else "of
++  all your holdings" (it said "of what is classified"). Its value and label are unchanged; the tiles still add up.
++- The form refuses a holding with both Price a share and What you paid in all blank, at the price box: "Type the price of
++  one share (it is on your statement), or what you paid in all, so this holding counts." An edit is held the same way (an
++  imported row with neither is fixed by typing its price).
++- First view: the lede is "8 funds and stocks in 4 accounts." (the builder's "Allocation, Fees, Dividends and the tax pages
++  all read this list." went); with holdings the hero carries an outlined "+ Add a holding" that opens the form at the foot
++  and puts the cursor in its first box (the foot button stays). The empty lede is "The funds and stocks in each investment
++  account. Type them in, or import the file your brokerage exports." Tests: `tests/uw-w2-holdings-named.test.mjs`.
+diff --git a/modules/investments/holdings/view.js b/modules/investments/holdings/view.js
+index 8e6ee6a..870ad79 100644
+--- a/modules/investments/holdings/view.js
++++ b/modules/investments/holdings/view.js
+@@ -38,6 +38,14 @@ let editId = null;          // the holding open for editing: its form opens unde
+ let showId = null;          // the row to bring into view on the next render (a new holding, or the one just saved or closed)
+ let routeSeen = null;
+ let openedByLink = false;  // opened from another page on this holding: its row goes to the top, its form under it       // ?edit=<id> (from Crypto's "Change or remove") is read once per address
++let focusBox = null;        // "price": the edit form opened by a notice's "Add <symbol>'s price" puts the cursor in its price box, not the first
++
++/** "a", "a and b", "a, b and c". */
++const andList = (xs) => xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;
++/** compute()'s two warnings the page says in its own, named words (p6-unpriced-holding, p6-unknown-class-hidden): matched,
++ * so compute.js and the other pages that read its warnings are unchanged. */
++const NO_CLASS_WARNING = / no asset class yet: tap /;
++const NO_PRICE_WARNING = / no price, so (its|their) cost stands in for /;
+ 
+ export function render(root, ctx) {
+   const { ui, fmt, store, plan } = ctx;
+@@ -69,12 +77,29 @@ export function render(root, ctx) {
+     LABELS_FIELD,
+   ];
+   const known = planLabels(plan);
++  // a holding with no price and nothing paid is worth nothing the plan can count: named, never "$0" (p6-unpriced-holding;
++  // design log 2026-11-26 "a value that is not known is said in muted words, never $0"). Read from compute's flags.
++  const unvalued = d.items.filter((h) => !h.priced && !(h.costBasis > 0));
++  const fromCost = d.items.filter((h) => !h.priced && h.costBasis > 0);
++  const unknownKind = d.items.filter((h) => h.cls === "unknown");
++  const syms = (xs) => xs.map((h) => h.symbol);
++  const onlyUnvalued = d.hasData && d.total === 0 && unvalued.length > 0;
++  const noPrice = unvalued.length === 1 ? `${unvalued[0].symbol} has no price yet` : `${unvalued.length} holdings have no price yet`;
++  const heldIn = d.byAccount.filter((a) => a.count).length;
++  const lede = !d.hasData ? "The funds and stocks in each investment account. Type them in, or import the file your brokerage exports."
++    : onlyUnvalued ? `Type the price of one share (it is on your statement) so ${unvalued.length === 1 ? "it counts" : "they count"}.`
++    // the gain and the share in stocks are the tiles' (p6-holdings-first-view: the page said each twice)
++    : `${d.items.length} ${d.items.length === 1 ? "fund or stock" : "funds and stocks"} in ${heldIn} account${heldIn === 1 ? "" : "s"}${unvalued.length ? `; ${noPrice}, so ${unvalued.length === 1 ? "it is" : "they are"} not counted` : d.costTotal > 0 ? "" : "; what you paid is not typed yet"}.`;
++  // with holdings, the way to add one more is in the hero too (the form sits at the foot, after every account card)
++  const heroAdd = d.hasData && accounts.length && !onlyUnvalued ? [ui.row(ui.button("+ Add a holding", () => {
++    if (!showForm) { showForm = true; drawForm(); }
++    ui.reveal?.(formHost, { block: "start" });
++    formHost.querySelector("select, input")?.focus({ preventScroll: true });
++  }, { class: "secondary" }))] : [];
+   root.append(ui.h("section", { class: "card accent hero" },
+-    ui.h("h1", {}, d.hasData ? `${money(d.total)} invested` : "What you hold"),
+-    ui.h("p", { class: "lede" }, d.hasData
+-      // the gain and the share in stocks are the tiles' (p6-holdings-first-view: the page said each twice)
+-      ? `${d.items.length} holding${d.items.length === 1 ? "" : "s"} in ${d.byAccount.filter((a) => a.count).length} account${d.byAccount.filter((a) => a.count).length === 1 ? "" : "s"}${d.costTotal > 0 ? "" : "; what you paid is not typed yet"}. Allocation, Fees, Dividends and the tax pages all read this list.`
+-      : "The funds and stocks in each investment account: symbol, shares, price, what you paid. Type them in or import the positions file your brokerage exports; the app fills in the type for common funds."),
++    ui.h("h1", {}, onlyUnvalued ? noPrice : d.hasData ? `${money(d.total)} invested` : "What you hold"),
++    ui.h("p", { class: "lede" }, lede),
++    ...heroAdd,
+     // no investment account yet: six pages send people here with "Add holdings", and there was nothing to add to
+     // (review 2026-11-26, p6-empty-hops: the same first step and words as Allocation, Dividends and Tax lots)
+     ...(!accounts.length ? firstStep(ui, plan) : []),
+@@ -87,15 +112,31 @@ export function render(root, ctx) {
+   root.append(out);
+   // an account whose holdings and Net worth balance differ says so on its own card (with the way to change it), not here
+   const onCards = d.byAccount.filter(differs).map(gapWarning);
+-  for (const w of d.warnings) if (!onCards.includes(w)) root.append(ui.notice("warn", w));
++  // one notice per problem, each naming the holdings and opening the box that fixes it; compute's two general sentences
++  // are said here in these words instead (every other warning as before)
++  const openEdit = (h, box = null) => { editId = h.id; showId = h.id; focusBox = box; redraw(); };
++  if (unvalued.length) root.append(ui.notice("warn", unvalued.length === 1 ? `${unvalued[0].symbol} has no price yet, so it is not counted.`
++    : `${unvalued.length} holdings have no price yet, so they are not counted: ${andList(syms(unvalued))}.`,
++  { action: { label: `Add ${unvalued[0].symbol}'s price`, run: () => openEdit(unvalued[0], "price") } }));
++  if (fromCost.length) root.append(ui.notice("warn", `${fromCost.length} holding${fromCost.length === 1 ? " has" : "s have"} no price, so ${fromCost.length === 1 ? "its" : "their"} cost stands in for ${fromCost.length === 1 ? "its" : "their"} value.`));
++  if (unknownKind.length) {
++    const worth = d.byClass.find((c) => c.cls === "unknown")?.value ?? 0;
++    root.append(ui.notice("warn", unknownKind.length === 1
++      ? `${unknownKind[0].symbol}${unknownKind[0].value > 0 ? ` (${money(unknownKind[0].value)})` : ""} has no kind yet (stocks, bonds and so on), so Allocation, Rebalance and Stocks by age leave it out.`
++      : `${unknownKind.length} holdings${worth > 0 ? ` (${money(worth)})` : ""} have no kind yet (stocks, bonds and so on), so Allocation, Rebalance and Stocks by age leave them out: ${andList(syms(unknownKind))}.`,
++    { action: { label: `Pick a kind for ${unknownKind[0].symbol}`, run: () => openEdit(unknownKind[0]) } }));
++  }
++  for (const w of d.warnings) if (!onCards.includes(w) && !NO_CLASS_WARNING.test(w) && !NO_PRICE_WARNING.test(w)) root.append(ui.notice("warn", w));
+   // the total is the headline's; the tiles add up to it: what you paid and what it gained (p6-holdings-first-view). The
+-  // gain has no sign: its label says up or down, so "$230,600" stays on one line in a tile two across (ui.stat as it is)
+-  if (d.hasData) root.append(ui.card(null, ui.row(
++  // gain has no sign: its label says up or down, so "$230,600" stays on one line in a tile two across (ui.stat as it is).
++  // Nothing valued yet: no tiles ("0% In stocks" said nothing true)
++  if (d.hasData && d.total > 0) root.append(ui.card(null, ui.row(
+     ...(d.costTotal > 0 ? [
+       ui.stat("What you paid", money(d.costTotal)),
+       ui.stat(d.gain < 0 ? "Lost so far" : "Gained so far", money(Math.abs(d.gain)), `${d.gain < 0 ? "down" : "up"} ${fmt.pct(Math.abs(d.gain) / d.costTotal, 1)}`),
+     ] : []),
+-    ui.stat("In stocks", fmt.pct(d.stockShare, 0), "of what is classified"),
++    // the share is of the holdings whose kind is known: the sub line names what it leaves out (p6-unknown-class-hidden)
++    ui.stat("In stocks", fmt.pct(d.stockShare, 0), !d.unknown ? "of all your holdings" : unknownKind.length === 1 ? `not counting ${unknownKind[0].symbol}` : `not counting ${unknownKind.length} holdings`),
+   )));
+ 
+   // one form for a holding: to add (at the foot of the page, folded once there is data) or to edit (under its row)
+@@ -113,6 +154,8 @@ export function render(root, ctx) {
+       // a refusal says what is missing at the box (the kit's required check comes first; these are what it lets through)
+       if (!v.accountId) return ui.fieldError(f.elements.accountId, "Pick the account it is in.");
+       if (!String(v.symbol ?? "").trim()) return ui.fieldError(f.elements.symbol, "Type the symbol, like VTI.");
++      // no price and nothing paid: the holding would count as nothing (p6-unpriced-holding); an edit is held the same way
++      if ((v.price ?? null) === null && (v.costBasis ?? null) === null) return ui.fieldError(f.elements.price, "Type the price of one share (it is on your statement), or what you paid in all, so this holding counts.");
+       // your own labels (gap next-60 #44): written as `labels` only when there are some, taken off when the box is emptied
+       const lab = readLabels(v.labelsText, known);
+       if (lab.error) { const b = f.elements.labelsText; b.setCustomValidity(lab.error); b.reportValidity(); b.addEventListener("input", () => b.setCustomValidity(""), { once: true }); return false; }
+@@ -201,10 +244,12 @@ export function render(root, ctx) {
+     };
+     const at = mine.findIndex((h) => h.id === editId);
+     // the account's own labels as pills on its line, so a holding listed under a label for its account's sake shows why
+-    const parts = [ui.h("p", { class: "muted small" }, `${a.typeLabel} · ${money(a.value)} in ${a.count} holding${a.count === 1 ? "" : "s"}`, ...labelsOf((plan.accounts ?? []).find((x) => x.id === a.accountId)).map((l) => ui.h("span", { class: "pill" }, l)))];
++    // an account whose holdings have no price yet says so, not "$0" (p6-unpriced-holding)
++    const unpricedHere = a.value === 0 && unvalued.some((h) => h.accountId === a.accountId);
++    const parts = [ui.h("p", { class: "muted small" }, unpricedHere ? `${a.typeLabel} · ${a.count} holding${a.count === 1 ? "" : "s"}, no price yet` : `${a.typeLabel} · ${money(a.value)} in ${a.count} holding${a.count === 1 ? "" : "s"}`, ...labelsOf((plan.accounts ?? []).find((x) => x.id === a.accountId)).map((l) => ui.h("span", { class: "pill" }, l)))];
+     // the holdings and the balance on Net worth far apart: which one the plan counts, and where to change it (a small gap
+     // is prices moving since the balance was typed, and is not said)
+-    if (differs(a)) parts.push(ui.notice("warn", [`Your plan counts this account at ${money(a.balance)}, its balance on Net worth; these holdings add up to ${money(a.value)}. `,
++    if (differs(a)) parts.push(ui.notice("warn", [`Your plan counts this account at ${money(a.balance)}, its balance on Net worth; ${unpricedHere ? "these holdings have no price yet" : `these holdings add up to ${money(a.value)}`}. `,
+       ui.h("a", { href: `#/balance/net-worth?edit=${encodeURIComponent(a.accountId)}&back=investments/holdings` }, "Change the balance on Net worth ›")]));
+     if (at < 0) {
+       const rows = mine.map(rowOf);
+@@ -228,7 +273,8 @@ export function render(root, ctx) {
+   // a long kind or label pill wraps inside its column instead of running over the value at 320 px (ur r2; scoped, no global rule)
+   root.append(ui.h("style", {}, ".hl-list .pill { white-space: normal; max-width: 100%; border-radius: 12px; }"));
+   // after an add, a save or a Cancel, bring that row back into view; an edit form puts the cursor in its first box
+-  const firstBox = editBox?.querySelector("input");
++  const firstBox = (focusBox === "price" ? editBox?.querySelector("form")?.elements?.price : null) ?? editBox?.querySelector("input");
++  focusBox = null;
+   firstBox?.focus({ preventScroll: true });
+   if (showRow && rowLine) ui.reveal?.(ui.spanOf ? ui.spanOf(showRow, rowLine) : showRow, { block: "center" });
+   else if (showRow && (openedByLink || (firstBox && firstBox.getBoundingClientRect().bottom > window.innerHeight))) showRow.scrollIntoView({ block: "start" });
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 95c2363..ba874dd 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -59,7 +59,6 @@
+   "investments/employer-stock": {"checks":{"S19":4},"hero":60},
+   "investments/fees": {"checks":{"S17":1,"S19":4},"hero":60},
+   "investments/glide-path": {"empty":{"words":110,"figs":2},"checks":{"S17":1}},
+-  "investments/holdings": {"checks":{"S19":1},"hero":50},
+   "investments/limits": {"plan":{"words":280,"figs":23},"checks":{"S17":6,"S18":2}},
+   "investments/rebalance": {"checks":{"S17":1,"S19":4},"hero":50},
+   "investments/risk": {"plan":{"words":200,"figs":15},"empty":{"words":170,"figs":11,"tiles":4},"checks":{"S17":1,"S18":4}},
+diff --git a/tests/um-m4-holdings.test.mjs b/tests/um-m4-holdings.test.mjs
+index 91a8e22..2778c20 100644
+--- a/tests/um-m4-holdings.test.mjs
++++ b/tests/um-m4-holdings.test.mjs
+@@ -36,9 +36,9 @@ test("compute (additions only): differs() marks an account more than $500 and 2%
+ test("the total once: the headline says it; the tiles are what you paid, what it gained (no sign) and the share in stocks", async () => {
+   const r = await page(investmentsPlan());
+   assert.match(textOf(r.root.querySelector("h1")), /^\$969,500 invested$/);
+-  assert.deepEqual(r.tiles(), [["What you paid", "$738,900", ""], ["Gained so far", "$230,600", "up 31.2%"], ["In stocks", "90%", "of what is classified"]]);
++  assert.deepEqual(r.tiles(), [["What you paid", "$738,900", ""], ["Gained so far", "$230,600", "up 31.2%"], ["In stocks", "90%", "not counting ACME"]]);   // uw w2: the sub names what the share leaves out (was "of what is classified")
+   const lede = textOf(r.root.querySelector(".lede"));
+-  assert.equal(lede, "8 holdings in 4 accounts. Allocation, Fees, Dividends and the tax pages all read this list.", "the gain and the stock share are the tiles'");
++  assert.equal(lede, "8 funds and stocks in 4 accounts.", "the gain and the stock share are the tiles'");   // uw w2: the builder's reason left the lede
+   assert.doesNotMatch(r.text(), /Worth\b|cost basis|Net worth balance/);
+   // no sign on a figure: "+$230,600" was 9 characters and broke over two lines in a tile two across at 390 px
+   for (const [, v] of r.tiles()) assert.match(v, /^[$\d]/, v);
+diff --git a/tests/uw-w2-holdings-named.test.mjs b/tests/uw-w2-holdings-named.test.mjs
+new file mode 100644
+index 0000000..bcc50b3
+--- /dev/null
++++ b/tests/uw-w2-holdings-named.test.mjs
+@@ -0,0 +1,124 @@
++// tests/uw-w2-holdings-named.test.mjs -- batch uw track w2 (usability review 2026-11-26: p6-unpriced-holding,
++// p6-unknown-class-hidden, p6-holdings-first-view): Holdings names each holding that is not counted (no price and nothing
++// paid: never "$0"; no kind yet: left out of the stock share) with the button that opens its box, refuses a holding with
++// neither price nor cost, and its first card is short with the add button in reach. compute.js is unchanged. Invented
++// households only (qa/).
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import fs from "node:fs";
++import { renderPage, textOf, FakeElement } from "../qa/fixtures/fake-dom.mjs";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { investmentsPlan } from "../qa/fixtures/investments-plan.mjs";
++import { compute } from "../modules/investments/holdings/compute.js";
++
++FakeElement.prototype.getBoundingClientRect ??= () => ({ top: 100, bottom: 200 });
++globalThis.window ??= { innerHeight: 844 };
++// the box the page puts the cursor in (the stand-in DOM's focus() does nothing)
++let focused = null;
++FakeElement.prototype.focus = function () { focused = this; };
++const T = "2026-11-26";
++const view = new URL("../modules/investments/holdings/view.js", import.meta.url);
++const route = { rest: [], query: {} };
++const page = async (plan) => {
++  const r = await renderPage(view, plan, T, { route });
++  return { ...r, button: (w) => r.root.querySelectorAll("button").find((b) => textOf(b) === w), notices: () => r.root.children.filter((c) => c.classList?.contains("notice")) };
++};
++const vtiOnly = () => { const p = familyPlan(T); p.holdings = [{ id: "hv", accountId: "a-brk", symbol: "VTI", shares: 10 }]; return p; };
++
++test("(a) VTI with 10 shares and nothing else: no $0 in the first card, named headline, no tiles, one notice whose button opens VTI's price box", async () => {
++  const before = JSON.stringify(compute(vtiOnly(), { today: T }));
++  const r = await page(vtiOnly());
++  const hero = r.root.querySelector(".hero");
++  assert.doesNotMatch(textOf(hero), /\$0\b/);
++  assert.equal(textOf(hero.querySelector("h1")), "VTI has no price yet");
++  assert.equal(textOf(hero.querySelector(".lede")), "Type the price of one share (it is on your statement) so it counts.");
++  assert.equal(r.root.querySelectorAll(".stat").length, 0, "no tile card: '0% In stocks' said nothing true");
++  const n = r.notices();
++  assert.equal(n.length, 1);
++  assert.equal(textOf(n[0]), "VTI has no price yet, so it is not counted. Add VTI's price");
++  assert.doesNotMatch(r.text(), /cost stands in|\$0 in 1 holding|add up to \$0/);
++  assert.match(r.text(), /Brokerage \(taxable\) · 1 holding, no price yet/);
++  focused = null;
++  r.button("Add VTI's price").click();
++  assert.match(r.text(), /Edit: VTI/);
++  assert.equal(focused?.getAttribute("name"), "price", "the cursor goes in the price box");
++  assert.equal(r.saved.length, 0, "opening the form writes nothing");
++  assert.equal(JSON.stringify(compute(vtiOnly(), { today: T })), before, "compute unchanged");
++  // two of them: counted and named
++  const two = vtiOnly(); two.holdings.push({ id: "hb", accountId: "a-roth", symbol: "BND", shares: 4 });
++  const t = await page(two);
++  assert.equal(textOf(t.root.querySelector("h1")), "2 holdings have no price yet");
++  assert.equal(textOf(t.notices()[0]), "2 holdings have no price yet, so they are not counted: VTI and BND. Add VTI's price");
++});
++
++test("(a') some valued, some not: the total, and the lede names the one not counted; cost alone keeps compute's sentence", async () => {
++  const p = investmentsPlan(); p.holdings.push({ id: "hz", accountId: "brk", symbol: "VXUS", shares: 3 });
++  const r = await page(p);
++  assert.equal(textOf(r.root.querySelector("h1")), "$969,500 invested");
++  assert.equal(textOf(r.root.querySelector(".lede")), "9 funds and stocks in 4 accounts; VXUS has no price yet, so it is not counted.");
++  const q = investmentsPlan(); q.holdings.push({ id: "hc", accountId: "brk", symbol: "VXUS", shares: 3, costBasis: 150 });
++  const c = await page(q);
++  assert.ok(c.notices().some((n) => textOf(n) === "1 holding has no price, so its cost stands in for its value."));
++});
++
++test("(b) the investments fixture: ACME named with its worth, its button opens h8, the tile says what it leaves out", async () => {
++  const r = await page(investmentsPlan());
++  const n = r.notices().find((x) => /ACME/.test(textOf(x)));
++  assert.equal(textOf(n), "ACME ($90,000) has no kind yet (stocks, bonds and so on), so Allocation, Rebalance and Stocks by age leave it out. Pick a kind for ACME");
++  assert.doesNotMatch(r.text(), /asset class/);
++  const tile = r.root.querySelectorAll(".stat").find((s) => textOf(s.querySelector(".stat-label")) === "In stocks");
++  assert.equal(textOf(tile.querySelector(".stat-sub")), "not counting ACME");
++  r.button("Pick a kind for ACME").click();
++  assert.equal(r.root.querySelectorAll("li").find((li) => li.getAttribute("aria-expanded") === "true").getAttribute("data-id"), "h8");
++  assert.match(r.text(), /Edit: ACME/);
++  assert.equal(r.saved.length, 0);
++  // all known: the share is of every holding
++  const k = investmentsPlan(); k.holdings.find((h) => h.id === "h8").assetClass = "us_stocks";
++  const a = await page(k);
++  assert.equal(textOf(a.root.querySelectorAll(".stat").find((s) => textOf(s.querySelector(".stat-label")) === "In stocks").querySelector(".stat-sub")), "of all your holdings");
++});
++
++test("(c) adding with price and what you paid both blank is refused at the price box, with nothing saved", async () => {
++  const p = investmentsPlan(); p.holdings = [];
++  const r = await page(p);
++  const form = r.root.querySelector("form");
++  for (const [k, v] of Object.entries({ accountId: "brk", symbol: "VTI", shares: "10", price: "", costBasis: "" })) form.querySelector(`[name="${k}"]`).value = v;
++  form.reset = () => {};
++  form.dispatch("submit");
++  assert.equal(r.saved.length, 0, "no store.update");
++  const src = fs.readFileSync(view, "utf8");
++  assert.ok(src.includes(`ui.fieldError(f.elements.price, "Type the price of one share (it is on your statement), or what you paid in all, so this holding counts.")`));
++  // with a price it goes in
++  form.querySelector('[name="price"]').value = "250";
++  form.dispatch("submit");
++  assert.equal(r.saved.length, 1);
++});
++
++test("(d) every household's first card is at most 40 words; with holdings the hero carries the outlined add", async () => {
++  const { loadApp, draw, firstCard, HOUSEHOLDS } = await import("../qa/first-view-lib.mjs");
++  await loadApp();
++  for (const who of HOUSEHOLDS) {
++    const d = await draw("investments/holdings", who);
++    const fc = firstCard(d.root);
++    assert.ok(fc.words <= 40, `${who}: ${fc.words} words: ${fc.text}`);
++    assert.equal(d.calls.update, 0);
++  }
++  const r = await page(investmentsPlan());
++  const hero = r.root.querySelector(".hero");
++  const add = hero.querySelectorAll("button").find((b) => textOf(b) === "+ Add a holding");
++  assert.ok(add?.classList.contains("secondary"));
++  assert.doesNotMatch(textOf(hero), /all read this list/);
++  focused = null;
++  add.click();
++  assert.ok(r.root.querySelectorAll("h2").some((h) => textOf(h) === "Add a holding"), "the form at the foot opens");
++  assert.equal(focused?.getAttribute("name"), "accountId", "the cursor in its first box");
++  assert.equal(r.saved.length, 0);
++});
++
++test("(e) opening the importer part writes nothing", async () => {
++  const r = await page(investmentsPlan());
++  const imp = r.root.querySelectorAll("details").find((x) => x.dataset.part === "import");
++  imp.open = true; imp.setAttribute("open", ""); imp.dispatch("toggle");
++  assert.match(textOf(imp), /Choose the file/);
++  assert.equal(r.saved.length, 0);
++});
+-- 
+2.43.0
+

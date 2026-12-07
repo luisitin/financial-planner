@@ -1,0 +1,461 @@
+From 3726e7c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 14:44:43 +0000
+Subject: [PATCH] The check-in waits for the balances; Update my balances says
+ their age
+
+Step 2 of the monthly check-in is no longer saved from balances step 1 calls
+old: while the balances are to do it opens Update my balances, whose save
+writes today's totals. The bar says "0 of 4 done"; finishing with steps open
+says how many and names them. Update my balances opens on the balances' age,
+counts an emptied box in its green line, and says "No accounts to update yet."
+(j7-nw-before-balances, j7-finish-unchecked, p1-monthly-month-and-bar)
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                              |   1 +
+ modules/balance/update/README.md          |  16 +++
+ modules/balance/update/view.js            |  35 ++++-
+ modules/overview/monthly-review/README.md |  16 +++
+ modules/overview/monthly-review/view.js   |  23 +++-
+ tests/first-view.known.json               |   2 +-
+ tests/uv-v6-checkin-agree.test.mjs        | 157 ++++++++++++++++++++++
+ tests/uv-v6-words-back.mjs                |  25 ++++
+ tests/worked-balance-invariance.test.mjs  |   4 +-
+ 9 files changed, 264 insertions(+), 15 deletions(-)
+ create mode 100644 tests/uv-v6-checkin-agree.test.mjs
+ create mode 100644 tests/uv-v6-words-back.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 3cfde77..360a1e2 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] The monthly check-in and Update my balances agree (review findings j7-nw-before-balances, j7-finish-unchecked, p1-monthly-month-and-bar): while the balances are still to do, "Save the month's net worth" reads "Saved along with the balances in the step above." and opens Update my balances, whose "Save all balances" finishes both steps (with fresh balances the row still saves in place, "Saved: $287,100 on 11/13/2026." with Undo); the bar reads "0 of 4 done" under it; a month finished with steps open shows an outlined "Finish with 2 steps left" and "November check-in finished, with 2 steps not done: update the balances, save the month's net worth."; Update my balances opens on the balances' age ("All 10 balances were last updated 24 days ago." over "Type each balance from its app or statement; a box left as it is counts as still right today."), its green line counts an emptied box ("1 left empty and kept as it was"), and with no account reads "No accounts to update yet."
+ - [design:claude-b] Our guesses for you and Step-by-step guides each end in one clear next step (review p1-guesses-contradict, S18, kit j63 item 7): Our guesses' headline is the answer ("3 to look over", "All looked over", "Nothing guessed yet"), and for the invented family it reads "Nothing to look over / Every figure you were asked for is one you typed. The tax your paychecks take out is worked out from your pay until you type it." with a filled "Type it on Federal estimate ›" and an outlined "Back to the Dashboard" (it said "Every figure in your plan is one you typed." while Your plan tagged the tax as estimated; a retired couple with no paycheck reads only the first sentence over a filled "Back to the Dashboard"); the guides list carries the path's next step as its filled button under the lede ("Continue your plan: Your month ›", "Set up my plan ›" on an empty plan, "See your plan ›" once done), and its lede is "Each guide takes you through a few pages in order. Stop any time; it remembers where you were."
+ - [design:claude-b] Your plan agrees with the rest of the app (review j1-order, p1-guesses-contradict, j1-third, p1-plan-long, p1-time-promises): "What to do next" keeps What to do with spare money's order, acts first and guides after, so the invented Riley-like renter with a 22% card reads "1 Pay down the cards first / Visa card about 22% a year. Put $840 a month on it and it is gone by about February 2027.", "2 Ask if your employer adds money when you save for retirement", "3 Build your emergency fund to 6 months" (it put the fund first); "In short" says what its date counts ("debt-free by October 2031 at what you pay now"), the tax as a bill ("about $5,253 of tax to pay in April") and, with nothing on Our guesses for you, "The tax is estimated from your pay." in place of "Some of this rests on our guesses." ("Make it fit you better" then says "The tax your paychecks take out is worked out from your pay until you type it." with "Type it on Federal estimate ›", no "See our guesses", and a retiree with no paycheck has no "(our guess)" on the tax); with the questions done the headline is the Dashboard's sentence ("Your month works. Your emergency fund is thin.", never "You're in good shape." over a red or amber row: "This year's tax needs a look first.") over the bar and a small "Your plan so far · step 2 of 8"; Get started calls the person using the app "you", never by their own name; the empty page says "Your plan starts with a few easy questions" / "About five minutes for those, about 20 for your whole plan. Stop any time."; the answer groups under "Right now" fold with "2 answers" unless they hold an amber, red or missing answer (the Riley-like page is about 2,330 px at 320 px; the invented family's groups all hold an amber or red answer, so its page stays about 2,670 px: the gain is for calmer households).
+ - [design:claude-b] Will the money last? names where things lead and what they count: "More on this" reads "Could you stop sooner?" over "Goal seek", "How likely is it to last?" over "Chance the money lasts", "Compare two plans?" over "Scenario compare" ("What if history repeated?" keeps no page name under it for now: "If history repeated" would take the invented family's first view to 161 words of its 160, because the shortened caption "Savings each year, in today's dollars" is not counted); the health line reads "Health insurance comes on top: Medicare, about $870 a month from 65." (a test first proves the bad-run figure is spending before health insurance); a dip says how low it goes ("Lowest: about $460,000 in 2031." on Pat and Lee both at 62); in "What this answer rests on" the left-over row's button reads "Say where it goes" and its line "Right now we count it as spent: lasts to the end", and under Social Security claimed at 70 with less left: "Waiting to 70 gives bigger checks for life, but savings pay more until then. When to start Social Security counts the checks over your lives, which can favour 70."
+diff --git a/modules/balance/update/README.md b/modules/balance/update/README.md
+index 31022e9..001a99d 100644
+--- a/modules/balance/update/README.md
++++ b/modules/balance/update/README.md
+@@ -99,3 +99,19 @@ F2).
+ ## One list of type names (batch ue, track e3, 2026-11-30; p3-realestate-word)
+ Each row's type is Net worth's plain name (`typeName`): "A home or land", "Roth (tax-free later)", not "Real estate",
+ "Roth IRA / 401(k)"; compute's `typeLabel` is unchanged and still used for a row with no account behind it.
++
++## The headline is the balances' age (uv/v6, 2026-12-07; walk j7)
++The check-in called balances 24 days old "more than three weeks old" (`FRESH_DAYS` 20) while this page said "All 10 balances
++are from the last month." (`STALE_DAYS` 31). Both rules stay; the page now says the age, from compute's own `r.days` in the
++rows' own `age()` words (`ageHeadline(rows)`, exported from view.js):
++- all dated, the same age: "All 10 balances were last updated 24 days ago." ("... were updated today."; one account: "Your
++  balance was last updated 24 days ago.");
++- different ages: "Your balances were last updated between today and 24 days ago.";
++- some undated: "2 of your balances have no date yet."; all undated: "Your balances have no date yet.".
++The h1 "Update my balances" is gone (the top bar names the page); one lede: "Type each balance from its app or statement; a
++box left as it is counts as still right today." The rows' "updated ..." words and amber pills stay.
++The save notice counts every box: an emptied box is not saved and is said ("..., 1 left empty and kept as it was"), so the
++parts add up to the number of balances. With no account: "No accounts to update yet." over "Add your accounts first:
++checking, savings, retirement, the mortgage and cards; then this page updates every balance in one go." and the same two
++buttons. Saving here also finishes the check-in's step 2 (today's totals). Tests: `tests/uv-v6-checkin-agree.test.mjs`;
++`tests/uv-v6-words-back.mjs` puts the old first-card words back for tests/worked-balance-invariance.test.mjs.
+diff --git a/modules/balance/update/view.js b/modules/balance/update/view.js
+index 8d2e139..ca6ccf4 100644
+--- a/modules/balance/update/view.js
++++ b/modules/balance/update/view.js
+@@ -22,6 +22,25 @@ const STYLE = `
+ /** "today", "yesterday", "12 days ago", "about 3 months ago", "not dated" */
+ const age = (days) => days === null ? "not dated" : days === 0 ? "today" : days === 1 ? "yesterday" : days < 45 ? `${days} days ago` : days < 365 ? `about ${Math.round(days / 30.4)} months ago` : "over a year ago";
+ 
++/**
++ * ageHeadline(rows) -> the page's headline: how old the balances are, from compute's own rows (r.days) in the rows' own
++ * age() words, so it never says "from the last month" beside a check-in that calls the same balances three weeks old
++ * (uv/v6: both pages say the age, each keeps its own rule). "All 10 balances were last updated 24 days ago."
++ */
++export function ageHeadline(rows) {
++  const n = rows.length;
++  const dated = rows.filter((r) => r.days !== null && r.days !== undefined);
++  const undated = n - dated.length;
++  if (!dated.length) return n === 1 ? "Your balance has no date yet." : "Your balances have no date yet.";
++  if (undated) return `${undated} of your balances ${undated === 1 ? "has" : "have"} no date yet.`;
++  const days = dated.map((r) => r.days);
++  const lo = age(Math.min(...days)), hi = age(Math.max(...days));
++  const when = (w) => (w === "today" ? "updated today" : `last updated ${w}`);
++  if (n === 1) return `Your balance was ${when(lo)}.`;
++  if (lo === hi) return `All ${n} balances were ${when(lo)}.`;
++  return `Your balances were last updated between ${lo} and ${hi}.`;
++}
++
+ export function render(root, ctx) {
+   const { ui, fmt, store, plan } = ctx;
+   const cur = plan.meta.currency;
+@@ -32,17 +51,16 @@ export function render(root, ctx) {
+ 
+   if (!d.count) {
+     wrap.append(ui.h("section", { class: "card accent hero" },
+-      ui.h("h1", {}, "Update my balances"),
+-      ui.h("p", { class: "lede" }, "Once your accounts are in the plan, this page brings every balance up to date in one go: type today's amounts, save once."),
+-      ui.h("p", { class: "muted small" }, "Start by adding your accounts: checking, savings, retirement, the mortgage and cards."),
++      ui.h("h1", {}, "No accounts to update yet."),
++      ui.h("p", { class: "lede" }, "Add your accounts first: checking, savings, retirement, the mortgage and cards; then this page updates every balance in one go."),
+       ui.row(ui.h("a", { href: "#/overview/setup", class: "btn" }, "Set up my plan"), ui.h("a", { href: "#/balance/net-worth", class: "btn secondary" }, "Add accounts on Net worth"))));
+     return;
+   }
+ 
+   const head = ui.h("section", { class: "card" },
+-    ui.h("h1", {}, "Update my balances"),
+-    ui.h("p", { class: "lede" }, d.stale ? `${d.stale} of your ${d.count} balances ${d.stale === 1 ? "is" : "are"} more than a month old.` : (d.count === 1 ? "Your balance is from the last month." : `All ${d.count} balances are from the last month.`)),
+-    ui.h("p", { class: "muted small" }, "Open each account's app or statement and type today's balance. If you leave a box as it is, the app counts that balance as still right today. Save once at the bottom."));
++    // the answer is how old the balances are (the top bar names the page); one sentence says what to do
++    ui.h("h1", {}, ageHeadline(d.rows)),
++    ui.h("p", { class: "lede" }, "Type each balance from its app or statement; a box left as it is counts as still right today."));
+   if (pending) {
+     const n = ui.notice(pending.kind, pending.text);
+     if (pending.kind === "ok") n.append(" ", ui.h("a", { href: "#/balance/net-worth" }, "See net worth ›"));
+@@ -101,7 +119,10 @@ export function render(root, ctx) {
+     if (!r || !r.saved) { pending = { kind: "error", text: noRate ? `Nothing was saved. ${noRate}` : "Nothing was saved: every box was empty. Type at least one balance, then save." }; return; }
+     const kept = r.saved - r.changed - r.corrected;
+     const move = r.before && r.netWorth !== null ? (Math.abs(r.netWorth - r.before.netWorth) < 0.5 ? `, the same as on ${fmt.date(r.before.date)}` : `, ${r.netWorth >= r.before.netWorth ? "up" : "down"} ${fmt.money(Math.abs(r.netWorth - r.before.netWorth), cur)} since ${fmt.date(r.before.date)}`) : "";
+-    const parts = [r.changed || (!r.corrected && !kept) ? `${r.changed} changed` : null, r.corrected ? `${r.corrected} typing mistake${r.corrected === 1 ? "" : "s"} fixed in the history` : null, kept ? `${kept} still right` : null].filter(Boolean);
++    // every box is counted: an emptied one is not saved, and is said (uv/v6; one passed over for a rate is said below)
++    const emptied = boxes.filter((b) => typed[b.id] === null || typed[b.id] === undefined).length;
++    const parts = [r.changed || (!r.corrected && !kept) ? `${r.changed} changed` : null, r.corrected ? `${r.corrected} typing mistake${r.corrected === 1 ? "" : "s"} fixed in the history` : null, kept ? `${kept} still right` : null,
++      emptied ? `${emptied} left empty and kept as ${emptied === 1 ? "it was" : "they were"}` : null].filter(Boolean);
+     const rateSaid = (r.rated ?? []).map((x) => ` The ${currencyName(x.code, 1)} rate is now ${rateMoney(x.to, plan)} (was ${rateMoney(x.from, plan)}).`).join("");
+     pending = { kind: "ok", text: `Balances saved for today: ${parts.join(", ")}. Net worth is ${fmt.money(r.netWorth, cur)}${move}.${rateSaid}${noRate ? ` Left as it was: ${noRate}` : ""}`, undo: before };
+   };
+diff --git a/modules/overview/monthly-review/README.md b/modules/overview/monthly-review/README.md
+index ee9c580..3a8fe00 100644
+--- a/modules/overview/monthly-review/README.md
++++ b/modules/overview/monthly-review/README.md
+@@ -154,3 +154,19 @@ The heading is "Your October check-in" (the year only when the month is not in t
+ spending with your budget", with "(optional)" in the line while they are optional (no pill). The month chips sit in their own
+ card under the hero with the label "Which month", the older month first. A done step is the green tick and the small word
+ "Done" under its title, never gray or struck through.
++
++## Step 2 waits for the balances; the bar's words; finishing with steps open (uv/v6, 2026-12-07; walk j7)
++- **Step 2 while step 1 is to do** (j7-nw-before-balances): the month's net worth is never saved from balances step 1 calls
++  old. While the "balances" step's status is `todo`, the view draws the net-worth step (still `todo` in compute, with its
++  figure) as a plain row: "Saved along with the balances in the step above.", opening Update my balances
++  (`#/balance/update?from=review&review=<month>`, the view's `hrefOf({ ...s, go: ["balance", "update"] })`). That page's
++  `saveAll` writes today's `netWorthHistory` point, so one save finishes steps 1 and 2. Once the balances are fresh, the row
++  saves in place as before ("Tap to save them.", the green line and Undo unchanged). `compute.js` is untouched: its whole
++  output is digested by four invariance tests.
++- **The bar** has a muted line under it, `${barDone} of ${barAll} done`, the two counts the bar draws (p1-monthly-month-and-bar).
++  The hero's sentence is "About ten minutes; it keeps the whole app up to date." (shorter, so the first view keeps its words).
++- **Finishing with steps open** (j7-finish-unchecked): in a month that has ended, with `left = todo - done > 0`, the outlined
++  button reads "Finish with 2 steps left" and its green line "November check-in finished, with 2 steps not done: update the
++  balances, save the month's net worth." (the titles of the `todo` steps, first letters lower-case). With nothing to do
++  left, the button and line are as before ("Finish the October check-in", "October check-in finished."). No pop-up.
++- Tests: `tests/uv-v6-checkin-agree.test.mjs`.
+diff --git a/modules/overview/monthly-review/view.js b/modules/overview/monthly-review/view.js
+index 131447b..64351bd 100644
+--- a/modules/overview/monthly-review/view.js
++++ b/modules/overview/monthly-review/view.js
+@@ -32,6 +32,7 @@ const STYLE = `
+ .mr-root .mr-doneword { font-size: var(--fs-xs); font-weight: 600; color: var(--ok); margin-top: 2px; }
+ .mr-root .mr-opt { font-weight: 400; color: var(--muted); }
+ .mr-root .mr-months { margin-top: 0; }
++.mr-root .mr-count { margin: 6px 0 0; }
+ .mr-root .mr-months .field-label { display: block; font-size: var(--fs-sm); color: var(--text-2); font-weight: 600; margin-bottom: 6px; }
+ `;
+ 
+@@ -69,7 +70,8 @@ export function render(page, ctx) {
+   // ("check-in" never breaks at its hyphen, in the lede as in the heading: ud/d3 P4)
+   const ci = () => ui.h("span", { class: "mr-nowrap" }, "check-in");
+   const worth = (n) => (n === 1 ? "One thing is" : `${n} things are`);
+-  const heroLine = left > 0 ? `${things(left)} left to do${firstWords ? (left === 1 ? `: ${firstWords}` : "") : ""}.${looks} About ten minutes, once a month; it keeps every page in the app up to date.`
++  // (uv/v6: "once a month; it keeps every page in the app" made shorter, so the bar's count line fits the first view's words)
++  const heroLine = left > 0 ? `${things(left)} left to do${firstWords ? (left === 1 ? `: ${firstWords}` : "") : ""}.${looks} About ten minutes; it keeps the whole app up to date.`
+     : d.lookLeft ? (d.ended ? [`Everything to do is done. ${worth(d.lookLeft)} worth a look, then finish the `, ci(), " below."] : `Everything to do is done. ${worth(d.lookLeft)} worth a look.`)
+     : d.ended ? ["Everything is done. Finish the ", ci(), " below."] : `Everything so far is done. ${monthWord(d.month)} is still going: finish it in early ${d.finishIn}.`;
+   const hrefOf = (s) => `#/${s.go[0]}/${s.go[1]}?${new URLSearchParams({ ...(s.query ?? {}), from: "review", review: d.month })}`;
+@@ -96,6 +98,8 @@ export function render(page, ctx) {
+     d.reviewed ? ui.h("p", { class: "lede" }, d.summary.length ? `${cap(d.summary.join(" · "))}.` : `Checked in on ${long(d.reviewed.at)}.`) : null,
+     ui.h("p", { class: d.reviewed ? "muted small" : "lede" }, d.reviewed ? `${d.summary.length ? `Checked in on ${long(d.reviewed.at)}. ` : ""}${d.streak > 1 ? `${d.streak} months in a row. ` : ""}Next check-in: early ${d.nextCheck.when}, for ${monthWord(d.nextCheck.month)}.` : heroLine),
+     barAll && !d.reviewed ? ui.h("div", { class: "progress" }, ui.h("span", { style: { width: `${Math.round((barDone / barAll) * 100)}%` } })) : null,
++    // the bar says what it counts (uv/v6, p1-monthly-month-and-bar): the same two counts it draws
++    barAll && !d.reviewed ? ui.h("p", { class: "muted small mr-count" }, `${barDone} of ${barAll} done`) : null,
+     // the first thing left to do, as the line above names it, is the filled button on the first screen: for the month still
+     // running (OV-3) and for the month to close (review 2026-11-11 N7), whose Finish button waits outlined until it is done
+     // the month's net worth is saved here, in place (p1-12: the step sent the person to the foot of Net worth to find a button)
+@@ -134,21 +138,28 @@ export function render(page, ctx) {
+   const linksRow = (s) => (s.status !== "todo" || !(s.links ?? []).length ? null : ui.h("div", { class: "mr-quiet" }, ...s.links.map((l) => ui.h("a", { class: "btn secondary small", href: linkHref(l) }, l.label))));
+   // the month's net worth, while it is to do, is saved from its own row too (ud/d3 P3: the row opened Net worth with its button
+   // 1,900 px down); every other row opens its page
+-  const savesHere = (s) => s.id === "net-worth" && s.status === "todo";
++  // while the balances are still to do, the month's net worth is not saved from old balances (uv/v6, j7-nw-before-balances):
++  // the row says it is saved along with them and opens Update my balances, whose own save writes today's totals
++  const balancesOpen = d.steps.some((x) => x.id === "balances" && x.status === "todo");
++  const afterBalances = (s) => s.id === "net-worth" && s.status === "todo" && balancesOpen;
++  const savesHere = (s) => s.id === "net-worth" && s.status === "todo" && !balancesOpen;
+   const list = ui.h("ol", { class: "mr-steps" }, d.steps.map((s, i) => {
+     const inner = [
+       ui.h("span", { class: "mr-num", "aria-hidden": "true" }, s.status === "done" ? "✓" : String(i + 1)),
+       // "(optional)" in the line where it is true, no pill (p1-13); a done step: the green tick and the small word "Done" (p1-24)
+       ui.h("span", { class: "mr-body" }, ui.h("div", { class: "mr-t" }, s.title, s.status === "skip" && !/^Waits/.test(s.detail) ? ui.h("span", { class: "mr-opt" }, " (optional)") : null),
+-        s.status === "done" ? ui.h("div", { class: "mr-doneword" }, "Done") : null, ui.h("div", { class: "mr-d" }, savesHere(s) ? `${s.detail} Tap to save them.` : s.detail)),
++        s.status === "done" ? ui.h("div", { class: "mr-doneword" }, "Done") : null, ui.h("div", { class: "mr-d" }, savesHere(s) ? `${s.detail} Tap to save them.` : afterBalances(s) ? "Saved along with the balances in the step above." : s.detail)),
+       ui.h("span", { class: "mr-chev", "aria-hidden": "true" }, "›")];
+     return ui.h("li", { class: `mr-step ${s.status}${s.state === "todo" ? " look-todo" : ""}` },
+-      savesHere(s) ? ui.h("button", { type: "button", class: "mr-row", onClick: saveNow }, ...inner) : ui.h("a", { href: hrefOf(s) }, ...inner), linksRow(s), quietRow(s));
++      savesHere(s) ? ui.h("button", { type: "button", class: "mr-row", onClick: saveNow }, ...inner) : ui.h("a", { href: hrefOf(afterBalances(s) ? { ...s, go: ["balance", "update"] } : s) }, ...inner), linksRow(s), quietRow(s));
+   }));
+   const stepsCard = d.reviewed
+     ? ui.h("details", { class: "card fold fold-card" }, ui.h("summary", {}, `Everything in this check-in (${d.steps.length})`), list)
+     : ui.h("section", { class: "card" }, ui.h("h2", {}, "The steps"), list);
+   if (!finishFirst) root.append(stepsCard);
++  // finishing with steps still to do says so on the button and in its green line (uv/v6, j7-finish-unchecked): true when said
++  const openLeft = !d.reviewed && d.ended && (firstStep || firstLook) && left > 0;
++  const openTitles = d.steps.filter((s) => s.status === "todo").map((s) => `${s.title.charAt(0).toLowerCase()}${s.title.slice(1)}`).join(", ");
+   const note = ui.h("textarea", { rows: 3, placeholder: "What happened this month, what to change next month (optional)", "aria-label": "Note" }, d.reviewed?.note ?? d.draftNote ?? "");
+   // the month still running: its steps can be done now, the marking waits until it is over
+   if (!d.reviewed && !d.ended) root.append(ui.h("section", { class: "card" }, ui.h("h2", {}, `${monthWord(d.month)} is still going`),
+@@ -156,8 +167,8 @@ export function render(page, ctx) {
+     d.choices[1] && d.choices[1] !== d.month ? ui.row(ui.button((plan.reviews ?? []).some((r) => r.month === d.choices[1]) ? `Open ${monthWord(d.choices[1])}` : `Do the ${monthWord(d.choices[1])} check-in instead`, () => { month = d.choices[1]; store.update(() => {}); }, { class: "secondary" })) : null));
+   else root.append(ui.h("section", { class: "card" }, ui.h("h2", {}, d.reviewed ? `${monthWord(d.month)}: checked in` : `Done with ${monthWord(d.month)}?`),
+     ui.field("A note for the month", note),
+-    ui.row(ui.button(d.reviewed ? "Save the note" : `Finish the ${monthWord(d.month)} check-in`, () => {
+-      try { pending = d.reviewed ? ["ok", "Note saved."] : ["ok", `${monthWord(d.month)} check-in finished.`, "finished", d.month]; month = d.month; store.update((draft) => markReviewed(draft, d.month, today, note.value)); }
++    ui.row(ui.button(d.reviewed ? "Save the note" : openLeft ? `Finish with ${left} step${left === 1 ? "" : "s"} left` : `Finish the ${monthWord(d.month)} check-in`, () => {
++      try { pending = d.reviewed ? ["ok", "Note saved."] : ["ok", openLeft ? `${monthWord(d.month)} check-in finished, with ${left === 1 ? "one step" : `${left} steps`} not done: ${openTitles}.` : `${monthWord(d.month)} check-in finished.`, "finished", d.month]; month = d.month; store.update((draft) => markReviewed(draft, d.month, today, note.value)); }
+       catch (e) { pending = ["error", `Could not save: ${e.message}. Try again; if it keeps failing, check the connection in Settings.`]; store.update(() => {}); }
+     }, { class: d.reviewed || firstStep || firstLook ? "secondary" : null }),
+     d.reviewed ? ui.button("Open this month again", () => reopen(d.month, `${monthWord(d.month)} is open again. Finish it when you are ready.`), { class: "secondary" }) : null)));
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 49b884e..581da3b 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -8,7 +8,7 @@
+   "balance/liabilities": {"plan":{"figs":24}},
+   "balance/liquidity": {"plan":{"words":200,"figs":7,"boxes":2},"checks":{"S17":1,"S18":1}},
+   "balance/net-worth": {"checks":{"S19":1},"hero":50},
+-  "balance/update": {"plan":{"boxes":10},"checks":{"S19":1},"hero":50},
++  "balance/update": {"plan":{"boxes":10}},
+   "career/benefits": {"plan":{"words":470,"figs":27},"checks":{"S17":6,"S19":3},"hero":60},
+   "career/business": {"checks":{"S17":16,"S18":1}},
+   "career/equity": {"empty":{"words":120},"checks":{"S17":12}},
+diff --git a/tests/uv-v6-checkin-agree.test.mjs b/tests/uv-v6-checkin-agree.test.mjs
+new file mode 100644
+index 0000000..cf65d6b
+--- /dev/null
++++ b/tests/uv-v6-checkin-agree.test.mjs
+@@ -0,0 +1,157 @@
++// tests/uv-v6-checkin-agree.test.mjs -- usability track uv/v6 (2026-12-07, walk j7, the monthly check-in): the month's net worth is
++// not saved from balances step 1 calls old (j7-nw-before-balances), finishing with steps open says so (j7-finish-unchecked), the
++// bar says what it counts (p1-monthly-month-and-bar), and Update my balances says the balances' age, so the two pages agree.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { renterDebtPlan } from "../qa/fixtures/renter-debt-plan.mjs";
++import { retiredCouplePlan } from "../qa/fixtures/retired-couple-plan.mjs";
++import { renderPage, FakeElement, textOf } from "../qa/fixtures/fake-dom.mjs";
++import { emptyPlan, migrate } from "../core/schema/migrate.js";
++import { firstCard } from "../qa/first-view-lib.mjs";
++import { compute as checkIn, saveTotals } from "../modules/overview/monthly-review/compute.js";
++import { compute as update, saveAll } from "../modules/balance/update/compute.js";
++
++const STALE = "2026-12-07", FRESH = "2026-11-13";
++const MR = new URL("../modules/overview/monthly-review/view.js", import.meta.url).href;
++const BU = new URL("../modules/balance/update/view.js", import.meta.url).href;
++const CO = { "balance/update": update };
++const said = (r) => r.text().replace(/ /g, " ");
++// the page keeps the month picked on this device between drawings: each drawing here names its month, as a step's back link does
++const at = (month) => ({ route: { rest: [], query: { month } } });
++const rowOf = (r, title) => r.root.all().find((e) => e.tagName === "LI" && /\bmr-step\b/.test(e.className) && textOf(e).includes(title));
++
++test("(a) balances old: step 2 is to do but no button; it opens Update my balances, whose save finishes steps 1 and 2", async () => {
++  const plan = familyPlan(FRESH);
++  const d = checkIn(plan, { today: STALE });
++  assert.equal(d.month, "2026-11");
++  assert.deepEqual(d.steps.filter((s) => s.id === "balances" || s.id === "net-worth").map((s) => s.status), ["todo", "todo"]);
++  const r = await renderPage(MR, plan, STALE, at("2026-11"));
++  assert.equal(r.root.querySelectorAll("button").filter((b) => b.classList.contains("mr-row")).length, 0, "no row saves in place");
++  const li = rowOf(r, "Save the month's net worth");
++  assert.match(textOf(li), /Save the month's net worth Saved along with the balances in the step above\./);
++  assert.doesNotMatch(textOf(li), /Tap to save them/);
++  assert.equal(li.querySelector("a").getAttribute("href"), "#/balance/update?from=review&review=2026-11");
++  // the hero is as it was: two things, the filled way on is the balances
++  assert.match(said(r), /2 things left to do\./);
++  assert.ok(r.root.all().some((e) => e.tagName === "A" && e.className === "btn" && textOf(e) === "Next: Update the balances ›"));
++  // Save all balances with every box as it is
++  const draft = structuredClone(plan);
++  const typed = Object.fromEntries(update(draft, { today: STALE }).rows.map((x) => [x.id, x.balance]));
++  assert.ok(saveAll(draft, typed, STALE).saved > 0);
++  const after = checkIn(draft, { today: STALE });
++  assert.deepEqual(after.steps.filter((s) => s.id === "balances" || s.id === "net-worth").map((s) => s.status), ["done", "done"]);
++});
++
++test("(b) balances fresh: the row still saves in place, its green line and Undo unchanged", async () => {
++  const r = await renderPage(MR, familyPlan(FRESH), FRESH, at("2026-10"));
++  const btn = r.root.querySelectorAll("button").filter((b) => b.classList.contains("mr-row"));
++  assert.equal(btn.length, 1);
++  assert.match(textOf(btn[0]), /Today's totals: \$287,100\. Tap to save them\./);
++  btn[0].click();
++  assert.equal(r.saved.length, 1);
++  const r2 = await renderPage(MR, r.saved[0], FRESH, at("2026-10"));
++  const n = r2.root.all().find((e) => /\bnotice\b/.test(e.className));
++  assert.match(textOf(n), /^Saved: \$287,100 on 11\/13\/2026\. Undo$/);
++});
++
++test("(c) finishing November with steps 1 and 2 open says so on the button and in the green line; with none open, the old words", async () => {
++  const plan = familyPlan(FRESH);
++  const r = await renderPage(MR, plan, STALE, at("2026-11"));
++  const fin = r.root.all().find((e) => e.tagName === "BUTTON" && /^Finish/.test(textOf(e)));
++  assert.equal(textOf(fin), "Finish with 2 steps left");
++  assert.match(fin.className, /secondary/);
++  fin.click();
++  assert.equal(r.saved.length, 1);
++  const r2 = await renderPage(MR, r.saved[0], STALE, at("2026-11"));
++  assert.match(said(r2), /November check-in finished, with 2 steps not done: update the balances, save the month's net worth\. Undo/);
++  // October with the totals saved: nothing to do is open
++  const done = familyPlan(FRESH); saveTotals(done, FRESH);
++  assert.equal(checkIn(done, { today: FRESH }).todo - checkIn(done, { today: FRESH }).done, 0);
++  const r3 = await renderPage(MR, done, FRESH, at("2026-10"));
++  const fin3 = r3.root.all().find((e) => e.tagName === "BUTTON" && /^Finish/.test(textOf(e)));
++  assert.equal(textOf(fin3), "Finish the October check-in");
++  fin3.click();
++  const r4 = await renderPage(MR, r3.saved[0], FRESH, at("2026-10"));
++  assert.match(said(r4), /October check-in finished\. Undo/);
++  assert.doesNotMatch(said(r4), /not done/);
++});
++
++test("(d) the bar says what it counts, in the same counts it draws", async () => {
++  const plan = familyPlan(FRESH);
++  const d = checkIn(plan, { today: STALE });
++  const r = await renderPage(MR, plan, STALE, at("2026-11"));
++  const all = d.todo + d.lookTotal, done = d.done + (d.lookTotal - d.lookLeft);
++  assert.equal(done, 0);
++  const line = r.root.all().find((e) => /\bmr-count\b/.test(e.className));
++  assert.equal(textOf(line), `0 of ${all} done`);
++  // under the bar, in the hero
++  assert.ok(line.closest(".hero"));
++  const hero = firstCard(r.root);
++  assert.ok(hero.words <= 40, `${hero.words} words in the first card`);
++});
++
++test("(e) the two pages agree: old balances are never 'from the last month' beside a check-in that calls them old", async () => {
++  const plan = familyPlan(FRESH);
++  const step = checkIn(plan, { today: STALE }).steps.find((s) => s.id === "balances");
++  assert.match(step.detail, /^10 of 10 are more than three weeks old/);
++  const r = await renderPage(BU, plan, STALE, { computeOf: CO });
++  assert.equal(textOf(r.root.querySelector("h1")), "All 10 balances were last updated 24 days ago.");
++  assert.doesNotMatch(said(r), /from the last month/);
++  // each household, from the same r.days its rows' "updated ..." words use
++  const cases = [[familyPlan(FRESH), "All 10 balances were updated today.", "updated today"],
++    [renterDebtPlan(), "All 8 balances were last updated 7 days ago.", "updated 7 days ago"],
++    [retiredCouplePlan(), "All 6 balances were last updated about 2 months ago.", "updated about 2 months ago"]];
++  for (const [p, h1, row] of cases) {
++    const x = await renderPage(BU, p, FRESH, { computeOf: CO });
++    assert.equal(textOf(x.root.querySelector("h1")), h1);
++    const n = update(migrate(structuredClone(p)), { today: FRESH }).count;
++    const rows = x.root.all().filter((e) => /\bbu-row\b/.test(e.className));
++    assert.equal(rows.length, n);
++    for (const el of rows) assert.ok(textOf(el).includes(row), `${h1}: ${textOf(el)}`);
++  }
++  // a small plan: mixed ages, one account, some and all undated
++  const acct = (id, asOf) => ({ id, name: `Account ${id}`, type: "checking", balance: 100, ...(asOf ? { asOf } : {}), history: [] });
++  const of = (accounts) => ({ ...emptyPlan(), accounts });
++  const h1Of = async (p) => textOf((await renderPage(BU, p, FRESH, { computeOf: CO })).root.querySelector("h1"));
++  assert.equal(await h1Of(of([acct("a", "2026-11-13"), acct("b", "2026-10-20")])), "Your balances were last updated between today and 24 days ago.");
++  assert.equal(await h1Of(of([acct("a", "2026-10-20")])), "Your balance was last updated 24 days ago.");
++  assert.equal(await h1Of(of([acct("a", "2026-11-13")])), "Your balance was updated today.");
++  assert.equal(await h1Of(of([acct("a", "2026-11-13"), acct("b"), acct("c")])), "2 of your balances have no date yet.");
++  assert.equal(await h1Of(of([acct("b"), acct("c")])), "Your balances have no date yet.");
++});
++
++test("(f) Update my balances: a short first card, one filled button, a notice that counts every box, and the empty plan", async () => {
++  const ui = await import("../core/ui/dom.js");
++  const fmt = await import("../core/format.js");
++  const { render } = await import(BU);
++  const filled = (root) => root.all().filter((e) => (e.tagName === "BUTTON" || (e.tagName === "A" && /\bbtn\b/.test(e.className))) && !/\b(secondary|chip)\b/.test(e.className) && !e.closest("details:not([open])") && e.style?.display !== "none");
++  for (const p of [familyPlan(FRESH), renterDebtPlan(), retiredCouplePlan()]) {
++    const r = await renderPage(BU, p, FRESH, { computeOf: CO });
++    const fc = firstCard(r.root);
++    assert.ok(fc.words <= 40, `${fc.words} words under ${fc.heading}`);
++    assert.deepEqual(filled(r.root).map((e) => textOf(e)), ["Save all balances"]);
++  }
++  // one box emptied, Save: the notice's parts add up to the 10 balances
++  const x = { plan: migrate(familyPlan(FRESH)) };
++  x.draw = () => { x.root = new FakeElement("main"); render(x.root, { ui, fmt: { ...fmt, today: () => STALE }, plan: x.plan, route: { rest: [] },
++    computeOf: (k, pr = {}) => (k === "balance/update" ? update(x.plan, { today: STALE, ...pr }) : null),
++    store: { get: () => x.plan, update: (fn) => { const d = structuredClone(x.plan); fn(d); x.plan = d; } } }); };
++  x.draw();
++  const boxes = x.root.all().filter((e) => e.tagName === "INPUT");
++  assert.equal(boxes.length, 10);
++  boxes[0].value = "";
++  x.root.all().find((e) => e.tagName === "FORM").dispatch("submit");
++  x.draw();
++  const note = textOf(x.root.all().find((e) => /\bnotice\b/.test(e.className))).replace(/ /g, " ");
++  const m = /^Balances saved for today: (.*?)\. Net worth is/.exec(note);
++  assert.ok(m, note);
++  assert.match(m[1], /1 left empty and kept as it was$/);
++  const sum = [...m[1].matchAll(/(\d+) (changed|still right|left empty|typing mistakes? fixed)/g)].reduce((t, y) => t + Number(y[1]), 0);
++  assert.equal(sum, 10, m[1]);
++  // no account yet
++  const e = await renderPage(BU, emptyPlan(), FRESH, { computeOf: CO });
++  assert.equal(textOf(e.root.querySelector("h1")), "No accounts to update yet.");
++  assert.match(said(e), /Add your accounts first: checking, savings, retirement, the mortgage and cards; then this page updates every balance in one go\./);
++  assert.deepEqual(filled(e.root).map((y) => textOf(y)), ["Set up my plan"]);
++});
+diff --git a/tests/uv-v6-words-back.mjs b/tests/uv-v6-words-back.mjs
+new file mode 100644
+index 0000000..618d976
+--- /dev/null
++++ b/tests/uv-v6-words-back.mjs
+@@ -0,0 +1,25 @@
++// tests/uv-v6-words-back.mjs -- the words usability track uv/v6 (2026-12-07: j7-nw-before-balances, j7-finish-unchecked) changed
++// on purpose on Update my balances, put back as they were, for the older invariance test that digests the drawn page
++// (tests/worked-balance-invariance.test.mjs, key "page update"). No figure is put back: the words only, rebuilt from the same
++// compute rows; every other word on the page is read as drawn.
++//   - The first card's headline was "Update my balances" with a lede saying how many balances are more than a month old and a
++//     muted paragraph on what to do; it is now the balances' age ("All 10 balances were last updated 24 days ago.") and one
++//     sentence (view.js ageHeadline).
++//   - With no account, the card said "Update my balances" and two sentences; it says "No accounts to update yet." and one.
++import { compute } from "../modules/balance/update/compute.js";
++import { ageHeadline } from "../modules/balance/update/view.js";
++
++const LEDE = "Type each balance from its app or statement; a box left as it is counts as still right today.";
++const OLD_DO = "Open each account's app or statement and type today's balance. If you leave a box as it is, the app counts that balance as still right today. Save once at the bottom.";
++const NEW_EMPTY = "No accounts to update yet. Add your accounts first: checking, savings, retirement, the mortgage and cards; then this page updates every balance in one go.";
++const OLD_EMPTY = "Update my balances Once your accounts are in the plan, this page brings every balance up to date in one go: type today's amounts, save once. Start by adding your accounts: checking, savings, retirement, the mortgage and cards.";
++
++/** Update my balances' drawn text (no save notice) for `plan` on `today`, with its first card in the words before uv/v6. */
++export function updatePageBack(plan, today, text) {
++  if (typeof text !== "string") return text;
++  let d;
++  try { d = compute(plan, { today }); } catch { return text; }
++  if (!d.count) return text.split(NEW_EMPTY).join(OLD_EMPTY);
++  const oldLede = d.stale ? `${d.stale} of your ${d.count} balances ${d.stale === 1 ? "is" : "are"} more than a month old.` : (d.count === 1 ? "Your balance is from the last month." : `All ${d.count} balances are from the last month.`);
++  return text.split(`${ageHeadline(d.rows)} ${LEDE}`).join(`Update my balances ${oldLede} ${OLD_DO}`);
++}
+diff --git a/tests/worked-balance-invariance.test.mjs b/tests/worked-balance-invariance.test.mjs
+index 89e210c..e68aac3 100644
+--- a/tests/worked-balance-invariance.test.mjs
++++ b/tests/worked-balance-invariance.test.mjs
+@@ -62,6 +62,8 @@ const { typeNamesBack, accountsBack } = await import("./ue-e3-words-back.mjs");
+ const { importPageBack } = await import("./ug-g1-words-back.mjs");
+ // ui/i1 (2026-11-30): Help's "Where is my plan kept?" answer starts with the shared sentence (p13-where-kept); put back before the digest
+ const { i1WordsBack } = await import("./ui-i1-words-back.mjs");
++// uv/v6 (2026-12-07): Update my balances' first card says the balances' age and one sentence; its old words put back
++const { updatePageBack } = await import("./uv-v6-words-back.mjs");
+ const run = (fn) => { try { return fn(); } catch (e) { return { threw: e.message }; } };
+ const arun = async (fn) => { try { return await fn(); } catch (e) { return { threw: e.message }; } };
+ 
+@@ -128,7 +130,7 @@ test("with none of them, every reader of accounts, the four pages and the writer
+     for (const [key, fn] of READERS) row[key] = digest(n4Back(key, n1Back(key, l3Back(key, j2Back(key, i1WordsBack(d1WordsBack(udWordsBack(key, t1Back(key, plan, run(() => fn(structuredClone(plan), { today: T, ...(key === "cashflow/forecast" ? { pairing: false } : {}) })), T), T))))))));
+     row["page net-worth"] = digest(await arun(async () => (await renderPage(page("balance/net-worth"), plan, T, { computeOf: CO })).text()));
+     row["page net-worth add"] = digest(await arun(async () => { const r = await renderPage(page("balance/net-worth"), plan, T, { computeOf: CO, route: { rest: [], query: { add: "checking" } } }); withoutNew(r.root); return r.text(); }));
+-    row["page update"] = digest(typeNamesBack(await arun(async () => (await renderPage(page("balance/update"), plan, T, { computeOf: CO })).text())));
++    row["page update"] = digest(typeNamesBack(updatePageBack(plan, T, await arun(async () => (await renderPage(page("balance/update"), plan, T, { computeOf: CO })).text()))));
+     const firstId = (plan.accounts ?? [])[0]?.id;
+     row["page accounts"] = digest(accountsBack(await arun(async () => (await renderPage(page("balance/accounts"), plan, T, { computeOf: CO, route: { rest: firstId ? [firstId] : [] } })).text())));
+     row["page import"] = digest(importPageBack(plan, await arun(async () => (await renderPage(page("transactions/import"), plan, T, { computeOf: CO })).text())));
+-- 
+2.43.0
+

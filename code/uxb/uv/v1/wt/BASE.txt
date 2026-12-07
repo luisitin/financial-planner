@@ -1,6 +1,7 @@
 worktree: $SP/uxb/uv/v1/wt
 base (a commit on the shared branch): 6bcfe71
-head when packaged: 6bcfe71
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: bb12269
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: c3fd-8d2a-7f7b-b46e-0413-17ed-298a-392b-5727-003d
+tree: 1dce-f5e7-26b0-3b44-6bbf-5c00-52ff-2c71-2962-7e20
+  bb12269 Order of returns and Chance the money lasts: the low point, the plan tested, one next step

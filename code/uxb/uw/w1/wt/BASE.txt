@@ -1,6 +1,8 @@
 worktree: $SP/uxb/uw/w1/wt
 base (a commit on the shared branch): 94f61ef
-head when packaged: 94f61ef
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 137354e
+commits above base: 2 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: b693-b058-666a-7dd9-8ba0-6299-953c-335f-ffb3-0ef1
+tree: 409f-2038-7ed4-4dd6-53cb-1c6b-5d31-f375-266f-1703
+  137354e Allocation's close-enough row says "a full rebalance"
+  8df7101 Allocation, Rebalance, Stocks by age: one story for the trades and for a holding with no kind

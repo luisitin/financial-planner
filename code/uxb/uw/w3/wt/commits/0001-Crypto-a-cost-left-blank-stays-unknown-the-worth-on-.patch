@@ -1,3 +1,128 @@
+From db4416f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 15:39:15 +0000
+Subject: [PATCH] Crypto: a cost left blank stays unknown, the worth on top, a
+ shorter first form
+
+Usability review p6-crypto-no-cost, p6-crypto-empty-first-view. A coin added with
+"What you paid" left blank was saved at today's worth, so the page said "+$0" and
+"No tax: nothing has gained or lost." It is now saved blank: the headline is what
+the crypto is worth, the gain and the tax leave that coin out and say so, and the
+coin's row asks for what was paid with "Save what I paid". compute() gives the same
+output (its tax block lifted into taxOf); costGaps adds the figures without the
+coins that have no cost. The empty page's first card is 23 words and the add form
+shows five boxes.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                               |   1 +
+ docs/DATA_MODEL.md                         |   2 +-
+ modules/investments/crypto/README.md       |  46 +-
+ modules/investments/crypto/compute.js      |  52 +-
+ modules/investments/crypto/module.test.mjs |  15 +-
+ modules/investments/crypto/view.js         |  82 ++-
+ tests/first-view.known.json                |   1 -
+ tests/uw-w3-crypto-blank-cost.test.mjs     | 233 ++++++++
+ tests/uw-w3-crypto-words-back.mjs          | 637 +++++++++++++++++++++
+ 9 files changed, 1034 insertions(+), 35 deletions(-)
+ create mode 100644 tests/uw-w3-crypto-blank-cost.test.mjs
+ create mode 100644 tests/uw-w3-crypto-words-back.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 8528c6e..de6e18d 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Crypto never builds a tax answer on a missing number (review p6-crypto-no-cost, p6-crypto-empty-first-view): a coin added with "What you paid" left blank stays unknown, so 0.5 BTC at $60,000 now reads "Your crypto is worth $30,000" over "100% of your net worth: a large bet. What you paid is not typed yet, so the gain and the tax are not known.", the tax card says "Type what you paid for BTC to see the tax if you sold." and the coin's row has a "What you paid for them, in all" box with "Save what I paid" (green "Saved: you paid $25,000 for BTC."); with costs typed, one "Gained so far" tile; the empty page's first card is 23 words, the fund sentence moves into "Add a coin", "Its symbol, if another" shows only for "Another coin" (five boxes), and More on this says "Holdings". Coins saved earlier with a blank cost were stored at their worth and still read "+$0" until the cost is changed.
+ - [design:claude-b] Our guesses for you and Step-by-step guides each end in one clear next step (review p1-guesses-contradict, S18, kit j63 item 7): Our guesses' headline is the answer ("3 to look over", "All looked over", "Nothing guessed yet"), and for the invented family it reads "Nothing to look over / Every figure you were asked for is one you typed. The tax your paychecks take out is worked out from your pay until you type it." with a filled "Type it on Federal estimate ›" and an outlined "Back to the Dashboard" (it said "Every figure in your plan is one you typed." while Your plan tagged the tax as estimated; a retired couple with no paycheck reads only the first sentence over a filled "Back to the Dashboard"); the guides list carries the path's next step as its filled button under the lede ("Continue your plan: Your month ›", "Set up my plan ›" on an empty plan, "See your plan ›" once done), and its lede is "Each guide takes you through a few pages in order. Stop any time; it remembers where you were."
+ - [design:claude-b] Your plan agrees with the rest of the app (review j1-order, p1-guesses-contradict, j1-third, p1-plan-long, p1-time-promises): "What to do next" keeps What to do with spare money's order, acts first and guides after, so the invented Riley-like renter with a 22% card reads "1 Pay down the cards first / Visa card about 22% a year. Put $840 a month on it and it is gone by about February 2027.", "2 Ask if your employer adds money when you save for retirement", "3 Build your emergency fund to 6 months" (it put the fund first); "In short" says what its date counts ("debt-free by October 2031 at what you pay now"), the tax as a bill ("about $5,253 of tax to pay in April") and, with nothing on Our guesses for you, "The tax is estimated from your pay." in place of "Some of this rests on our guesses." ("Make it fit you better" then says "The tax your paychecks take out is worked out from your pay until you type it." with "Type it on Federal estimate ›", no "See our guesses", and a retiree with no paycheck has no "(our guess)" on the tax); with the questions done the headline is the Dashboard's sentence ("Your month works. Your emergency fund is thin.", never "You're in good shape." over a red or amber row: "This year's tax needs a look first.") over the bar and a small "Your plan so far · step 2 of 8"; Get started calls the person using the app "you", never by their own name; the empty page says "Your plan starts with a few easy questions" / "About five minutes for those, about 20 for your whole plan. Stop any time."; the answer groups under "Right now" fold with "2 answers" unless they hold an amber, red or missing answer (the Riley-like page is about 2,330 px at 320 px; the invented family's groups all hold an amber or red answer, so its page stays about 2,670 px: the gain is for calmer households).
+ - [design:claude-b] Will the money last? names where things lead and what they count: "More on this" reads "Could you stop sooner?" over "Goal seek", "How likely is it to last?" over "Chance the money lasts", "Compare two plans?" over "Scenario compare" ("What if history repeated?" keeps no page name under it for now: "If history repeated" would take the invented family's first view to 161 words of its 160, because the shortened caption "Savings each year, in today's dollars" is not counted); the health line reads "Health insurance comes on top: Medicare, about $870 a month from 65." (a test first proves the bad-run figure is spending before health insurance); a dip says how low it goes ("Lowest: about $460,000 in 2031." on Pat and Lee both at 62); in "What this answer rests on" the left-over row's button reads "Say where it goes" and its line "Right now we count it as spent: lasts to the end", and under Social Security claimed at 70 with less left: "Waiting to 70 gives bigger checks for life, but savings pay more until then. When to start Social Security counts the checks over your lives, which can favour 70."
+diff --git a/docs/DATA_MODEL.md b/docs/DATA_MODEL.md
+index 423df69..054705b 100644
+--- a/docs/DATA_MODEL.md
++++ b/docs/DATA_MODEL.md
+@@ -33,7 +33,7 @@ number in `meta.currency`, rates are fractions (0.07), people are referenced by
+ | `debtPlan` | `{ extra, order: avalanche\|snowball\|custom, customOrder: [accountId], mortgageAccountId?, transfer: { months, feePct }, refinance: { rate, termYears, closingCosts, yearsStaying, offers?, keep? }, lumps? }`. `refinance.closingCosts`: the offer's closing costs in money; `null` or absent means the box was left blank (not typed yet: the sums use no costs and Refinance says the costs are missing), `0` means no costs (since 2026-11-15, fix round r2, no version bump: Compare used to save a blank as 0, so an older 0 may be a blank). `refinance.offers?: [offer \| null, offer \| null]`, an offer `{ rate (a fraction, 0 to 0.3), termYears (1 to 40), points (0 to 5; each 1% of the new loan), credit (the lender credit in money), costs (the other closing costs; `null` or absent: left blank, counted as nothing and said, as for `closingCosts`), rollIn (true: the costs are added to the loan) }`, and `refinance.keep?`: the years the person expects to keep the loan (1 to 40) or `"payoff"` (Refinance's "Compare two offers", gap list next 60 #1, 2026-11-14; optional, no version bump; written only by that part's "Save these offers"; absent: offer 1 starts from the single offer and `keep` from `yearsStaying`, else 7; `compute()` never reads them). `lumps?: [{ id, month: "YYYY-MM", amount (> 0 paid on top that month; < 0 extra not paid that month), debtId? ("" = the next debt in the order) }]` (Pay off debts, gap #3, 2026-11-13; optional, absent or empty changes nothing; a month before today's is left out). `startedAt?: "YYYY-MM-DD"`: the day the plan started counting, set the first time the plan is saved on Pay off debts and again only by its "Start counting from today"; read by its "Against your plan" row (gap #29, 2026-11-13; optional, no version bump) | debt/* |
+ | `debts` | `[{ id, accountId, rate (fraction), minPayment, extra, termMonths?, startDate?, securedBy?, creditLimit?, rateGuessed? (a fraction: the typical rate overview/setup put in when no rate was typed; the rate counts as a guess only while it still equals this, so a rate typed later is never taken for one; optional, added 2026-11-01), paymentGuessed? (the typical payment a month overview/setup put in when the payment box was left blank, so the debt's cost is counted; a guess only while minPayment still equals it; optional, added 2026-11-01), escrowMonthly? (a number: the tax and insurance inside a mortgage's monthly payment, so only `minPayment` less this pays the loan; the pages work it out themselves while the balance or the payment is our guess, and this overrides that; optional, no version bump, 2026-11-07. Since the loans build (2026-11-07, no version bump) it is also written by the question "Does this payment include property tax and home insurance?" on Debts and on Get started's question 5b (Yes and a figure: that figure; No: 0; Yes with no figure, or Not sure: the usual figure for the home, marked as our guess in `guesses` under the key `debt.mortgage.escrow`), and (fix round 2, 2026-11-11, no version bump) by "Keep" on a guessed mortgage balance while the payment is still our guess: the usual figure that payment was worked out around, marked as our guess, which follows the home again once its value, tax or insurance is typed; and by "Keep" or the same payment typed over a guessed payment that held tax and insurance (the figure it held, still marked as our guess). Debts' payoff, the retirement figure and Will the money last? pay the loan with `minPayment` less this, and the Home page shows it as its property tax and home insurance once. Fix round 1 (2026-11-11, no version bump): a figure the person typed is used as typed, up to the payment (it is stored at most the payment); one that is our guess is read at most half the payment and at most what the payment can hold and still pay the loan off in 30 years, and one kept with its payment is not worked out again), escrowSaid? ("yes" \| "no" \| "unsure": the answer to "Does this payment include property tax and home insurance?" for this loan, kept beside the figure so "Yes" or "Not sure" stays said when no figure could be worked out and so one mortgage's answer never speaks for another; optional, added 2026-11-11, no version bump; a row without it is read from `escrowMonthly` as before), private? (true: a private student loan, which is not cancelled when its borrower dies; a student loan without it is read as federal, cancelled at death (34 CFR 685.212(a)), so Life insurance needs leaves it out of the debts a death leaves the family; optional, added 2026-11-06, round 8; no page writes it yet: debt/student-loans is asked to) }]` -- loan detail, one per liability account; the balance stays on the account (read as guesses by core/estimate `guessAt`). Voice notes (ai/notes, gap next-60 #59, 2026-11-16) writes the same shape for a debt said in a note, `{ id, accountId, rate, minPayment, extra: 0 }`, with the liability account as Net worth adds one (`notes: "from a voice note"`): with both the rate and the payment said, both are the person's; with one, the other is our guess, marked in `guesses` as Debts marks a box left blank (with no guess for it, no row: the account goes in alone, so Debts never shows a silent $0 a month); with neither, no row. For a debt already in the plan it sets only the rate or payment said; no new field, no version bump | balance/liabilities, ai/notes |
+ | `goals` | `[{ id, name, icon, target (today's money), targetDate, priority: 1\|2\|3, saved, fundedBy: [accountId] (also written by Get started's question 7b "Is any of your savings already for this?": the cash accounts ticked, never `saved`, so Liquidity takes them off the cushion, up to what the goal needs; recorded in `guide.setup.goalFunds`; 2026-11-06, round 8), monthly, rate (fraction or null = plan default), inflates, isEmergencyFund? (the emergency fund itself: its money counts as usable cash, set on goals/emergency-fund) }]` | goals/goals |
+-| `holdings` | `[{ id, accountId, symbol, name, shares, price, priceAsOf, costBasis (total paid), assetClass ("" = worked out from the symbol; else ASSET_CLASSES in investments/holdings), expenseRatio, yield, lots: [{ id, date, shares, cost, costWas?, costSet? }] }]` (optional `costWas`/`costSet`: a lot added on Tax lots that changed `costBasis` remembers the total it replaced and the one it set, so removing it puts the old total back); `paysEvery?` (optional, gap next-60 #8, added 2026-11-15, no version bump): `"month"` \| `"quarter"` \| `"half"` \| `"year"`, how often the holding pays its dividends, chosen under the Holdings form's "More details (optional)" ("How often it pays"); Dividends' "Month by month" spreads its yearly amount over that many equal payments (every month; March, June, September and December; June and December; December). Absent (the form's "As usual for its kind" removes it), or any other value: bond funds and cash every month, every other kind every 3 months, the app's assumption. It changes no yearly figure; `labels?` (optional, gap next-60 #44, added 2026-11-15, no version bump): the holding's own labels, as `accounts[].labels` (same rules, same box under "More details (optional)"); Holdings' chips list the holdings that carry a label or sit in an account that does, with their worth (`byLabel`); no figure of any page reads it; `regions?` and `sectors?` (optional, gap next-60 #49, added 2026-11-15, no version bump): the person's own split of the holding's stocks, typed from its fact sheet in Allocation's row "Regions and sectors" and written only there, with Undo: `regions` `{ us, rich, emerging }` (United States, other rich countries, emerging countries) and `sectors` `{ tech, health, money, shops, rest }` (technology and communication, health care, banks and insurance, shops and brands, everything else), fractions adding to 1. A region split re-splits the holding's stock part (`us_stocks + intl_stocks` of its mix) into US and international on Allocation, and so on Rebalance (its rows, the funds it sells and "Try a trade"); a sector split changes no figure, it only shows the stocks by kind of business. Absent, or not adding to 100%: our fund table, as before; "Use our rough guide again" removes it | investments/holdings (regions, sectors: investments/allocation) |
++| `holdings` | `[{ id, accountId, symbol, name, shares, price, priceAsOf, costBasis (total paid; null = left blank when the coin was added on Crypto: not known, never today's worth and never 0 there), assetClass ("" = worked out from the symbol; else ASSET_CLASSES in investments/holdings), expenseRatio, yield, lots: [{ id, date, shares, cost, costWas?, costSet? }] }]` (optional `costWas`/`costSet`: a lot added on Tax lots that changed `costBasis` remembers the total it replaced and the one it set, so removing it puts the old total back); `paysEvery?` (optional, gap next-60 #8, added 2026-11-15, no version bump): `"month"` \| `"quarter"` \| `"half"` \| `"year"`, how often the holding pays its dividends, chosen under the Holdings form's "More details (optional)" ("How often it pays"); Dividends' "Month by month" spreads its yearly amount over that many equal payments (every month; March, June, September and December; June and December; December). Absent (the form's "As usual for its kind" removes it), or any other value: bond funds and cash every month, every other kind every 3 months, the app's assumption. It changes no yearly figure; `labels?` (optional, gap next-60 #44, added 2026-11-15, no version bump): the holding's own labels, as `accounts[].labels` (same rules, same box under "More details (optional)"); Holdings' chips list the holdings that carry a label or sit in an account that does, with their worth (`byLabel`); no figure of any page reads it; `regions?` and `sectors?` (optional, gap next-60 #49, added 2026-11-15, no version bump): the person's own split of the holding's stocks, typed from its fact sheet in Allocation's row "Regions and sectors" and written only there, with Undo: `regions` `{ us, rich, emerging }` (United States, other rich countries, emerging countries) and `sectors` `{ tech, health, money, shops, rest }` (technology and communication, health care, banks and insurance, shops and brands, everything else), fractions adding to 1. A region split re-splits the holding's stock part (`us_stocks + intl_stocks` of its mix) into US and international on Allocation, and so on Rebalance (its rows, the funds it sells and "Try a trade"); a sector split changes no figure, it only shows the stocks by kind of business. Absent, or not adding to 100%: our fund table, as before; "Use our rough guide again" removes it | investments/holdings (regions, sectors: investments/allocation) |
+ | `equity` | `{ symbol, price, priceAsOf, personId (who works there; "" = whoever has a salary), grants: [{ id, kind: "rsu"\|"option", optionType?: "nso"\|"iso" (options; blank = nonqualified, career/equity), name, granted, vestStart, shares, strike (options), vestMonths (48), cliffMonths (12), every (3) }], espp?: [{ id, offeringDate, purchaseDate, shares, price (paid a share), fmvOffering, fmvPurchase, discount }] (purchase-plan shares, career/equity), deferred?: [{ id, name, personId (whose; absent = `equity.personId`, else the first adult), balance (what is in it now, today's dollars), yearly (what goes in each year from next year), untilYear (the last year it goes in; absent = the year before it pays), years (the yearly parts it pays in; 1 = one year; absent = 1; at most 30), startYear (the first year it pays; absent or null = the year its owner stops work), growth (a year, after prices; absent = 0) }] (pay held for later: deferred pay plans from work, career/equity; an entry with nothing in it and nothing going in is ignored) }` -- the employer's stock and its grants; optional | investments/employer-stock (career/equity to reuse) |
+ | `investments` | `{ target: { us_stocks, intl_stocks, bonds, cash, real_estate, other } fractions or null (= from retirement.stocksNow), band (0.05), advisoryFee (fraction), newMoney, glide: "plan"\|"age"\|"target-date", planFees?: { [accountId]: { pct?, dollars? } } (a plan at work's own yearly fee from its fee notice: pct a fraction of what is in the account, dollars a year, either or both; counted for a 401(k)-type account, or a Roth 401(k), with funds on Holdings; Fees, gap #34; optional, added 2026-11-13), tradingFees?: { year, amount } (trading and crypto fees in that year, counted as a typical year; Fees, gap #34; optional, added 2026-11-13), benchmark?: { stocks, bonds, bills } (fractions adding to 1: the person's own mix of the bundled yearly returns, the S&P 500, 10-year Treasury bonds and 3-month Treasury bills, that Performance's "Compare with" sets beside their return; saved by a chip or three boxes, with Undo; absent, or not adding to 100%: the plan's stock share against bonds, as before; gap next-60 #48, optional, added 2026-11-15, no version bump), cryptoMethod?: "oldest"\|"cost"\|"picked" (the way the person's exchange counts which coins a sale takes: the oldest purchases first (first in, first out), the purchases that cost the most first, or the purchases they pick at each sale; saved on Crypto's "Which coins count as sold" by a chip, at once, with Undo (which removes the field when none was saved before); read only by Crypto's `sales.js` (`methodOf`); absent or unknown = oldest first, what the IRS counts when no units are named (IRS FAQs on digital asset transactions 86, 87, 92); gap list next 60 item 46, optional, added 2026-11-16, no version bump), staking?: [{ id, holdingId, accountId, symbol, units, day ("YYYY-MM-DD", the day the coins could first be sold or moved), value (what they were worth that day, dollars; the page records more than $0) }] (rewards from staking recorded on Crypto's "Rewards from staking"; each reward is also a purchase on its coin, `holdings[].lots` { id: the reward's id, date: day, shares: units, cost: value }, the coin's `shares` and `costBasis` up by as much, and its crypto account's `balance` by units x the coin's price, the rest of the balance kept; income in the year of its day, which the Federal estimate adds as other income through `known.js` `stakingStep` (Rev. Rul. 2023-14; Schedule 1 line 8v); removed with its purchase, refused once a sale took part of it; the list goes when empty; gap list next 60 item 45, optional, added 2026-11-16, no version bump) }` | investments/* |
+ | `insurance` | `{ policies: [{ id, name, kind: "term"\|"whole"\|"disability"\|"ltc"\|"health"\|"home"\|"landlord" (a home rented out to others; added 2026-11-06, round 8 batch 6, optional value, no version bump)\|"auto"\|"umbrella"\|"other", personId ("" = the household), insurer, benefit (life: death benefit; disability, care: monthly; health: out-of-pocket maximum; home: dwelling cover; auto, umbrella: liability limit), premium, period, endDate?, renewalDate?, cashValue? (whole only), throughWork?, notes?, waitDays?, untilAge?, paidBy?: "employer"\|"me", offset? (disability: the terms, set on insurance/disability), benefitYears?, inflationProtected? (ltc, with waitDays: set on insurance/ltc), rebuildCost?, liability?, deductible? (home and landlord; auto: deductible; set on insurance/property), accountId? (home and landlord: the Real estate account the policy insures, "Which home" on insurance/policies; kept only when one is picked; read first when pairing policies with homes, insurance/policies `pairHomes`; written since 2026-11-06, round 8 batch 6, optional, no version bump), yearsPaid?, surrenderValue?, basis?, laterYears?, cashValueLater?, termQuote? (whole: set on insurance/cash-value) }], health?: { tier: "self"\|"family", expected, plans: [{ id, name, premium, deductible, coinsurance, oopMax, hsa, employerHsa }] } (insurance/health), compare?: { deathBenefit, wholePremium, termPremium, termYears, cashValue, cashValueGuaranteed, taxed, returnRate } (insurance/term-vs-permanent), ltc?: { care: "nursing"\|"semi"\|"assisted"\|"home"\|"day", startAge, years, costFactor } (the care to plan for, insurance/ltc) }` | insurance/policies |
+diff --git a/modules/investments/crypto/README.md b/modules/investments/crypto/README.md
+index 0177098..5be2522 100644
+--- a/modules/investments/crypto/README.md
++++ b/modules/investments/crypto/README.md
+@@ -22,8 +22,8 @@
+   sold out goes), the crypto account's balance following its coins; Undo and "Remove this sale" put them back.
+ 
+ ## Outputs
+-`{ ready, items: [{ id, symbol, name, kind, account, bucket, shares, value, cost, gain, gainPct, price, priceAsOf, stale, lots }], total, cost, gain, volatile, share, level, netWorth, stress: { drop, loss, share }, tax: { shortGain, longGain, net, addShort, addLong, total, carry, disallowed, lossLimit, returns, why, year, otherYear, marginal, gainsRate }, harvest, harvestSaved, harvestCarry, harvestDisallowed, waitLong, staleCount, staking? }` (`staking` only when a reward is on file:
+-`stakingIn` for the Federal estimate's year).
++`compute()` (unchanged by uw-w3): `{ ready, items: [{ id, symbol, name, kind, account, bucket, shares, value, cost, gain, gainPct, price, priceAsOf, stale, lots }], total, cost, gain, volatile, share, level, netWorth, stress: { drop, loss, share }, tax: { shortGain, longGain, net, addShort, addLong, total, carry, disallowed, lossLimit, returns, why, year, otherYear, marginal, gainsRate }, harvest, harvestSaved, harvestCarry, harvestDisallowed, waitLong, staleCount, staking? }` (`staking` only when a reward is on file:
++`stakingIn` for the Federal estimate's year). `costGaps(plan, { today })` beside it: the coins with no cost typed, and the cost, gain and tax without them (below).
+ 
+ `sales.js` (pure, called by the view beside `compute()`, which it does not change): `coinsOf`, `coinOrders`, `methodOf`
+ and the sentences, below. `txf.js` (pure, the same): the year's coin sales as a file for tax software, "A file for tax
+@@ -118,7 +118,7 @@ sale" and Cancel; every coin sold; two coins); invariance: the `coin` object cha
+ 
+ ## First view and the parts (simple first; docs/OPTIONAL.md, opt spec C17's crypto row, done in this page's gap commit)
+ 
+-- First view, as before: the two tiles, how far it can fall, what you hold, if you sold everything today, worth knowing.
++- First view (as laid out again by uw-w3, below): the worth in a headline, one "Gained so far" tile, how far it can fall, what you hold, if you sold everything today, worth knowing.
+   The add form is a card open while there are no coins ("Add a coin"), else behind one outlined "+ Add another coin" at
+   the foot of the coin list that opens the form in its place under a hairline (Cancel puts the button back, with the
+   focus on it); it was a hand-written fold, which a page that uses
+@@ -554,3 +554,43 @@ household with a wallet added at $5,000, $4,800, $4,000 and $0 typed, recording
+ "Remove this sale" and "Remove this reward" go at once (no pop-up), each with its Undo ("The sale is back, on your list and on Capital gains."), drawn inside the green line as on every page. A reward some of whose coins were sold since is still refused in red.
+ 
+ Every Undo on this page sits inside its green line, as the kit draws it (e1-P7): a method choice, a recorded or removed sale, a reward. After a removed reward: "The reward is back on your list and in your income."
++
++## A blank cost stays unknown; the worth on top; a shorter first form (usability track uw-w3, 2026-11-26: p6-crypto-no-cost, p6-crypto-empty-first-view)
++- **The rule**: "What you paid for them, in all" left blank is not known, not zero and not today's worth. The add form used to
++  save a blank as shares x price, so a coin added that way read "+$0 on $30,000 paid" and "No tax: nothing has gained or
++  lost.", a confident tax answer built on a missing number. Now a blank is saved as `costBasis: null` (and `cost: null` on
++  the purchase when a date is typed), as `sales.js` already read it (`onFile`). Source: the IRS asks for the basis you can
++  show (Publication 551, Basis of Assets; digital asset FAQs on basis), so the page asks for it rather than guess one.
++- **Coins saved before this change** with a blank cost hold cost = value and cannot be told apart from a cost typed: they
++  keep reading "+$0" until the cost is changed on Holdings.
++- **`costGaps(plan, { today })`** (pure, beside `compute()`, which it does not change): `null` when no coin lacks a cost, else
++  `{ noCost: [{ id, symbol, value }], costed: { cost, gain, count }, taxCosted }`. A coin, stablecoin or fund lacks a cost
++  when its own holding's `costBasis` is blank (null, undefined, "" or not a number: `sales.js` `onFile`'s rule) and none of
++  its purchases has a cost typed. Holdings reads that blank as $0, so `compute()` counts its whole worth as gain;
++  `costed` = the sums of `cost` and `gain` over the items that have a cost (`count` of them); `taxCosted` = the tax if sold
++  today of those items only (`taxOf`, below), which is `compute()`'s `tax` on the plan with the coins that have no cost
++  taken off. Tests: tests/uw-w3-crypto-blank-cost.test.mjs (hand sums: BTC paid $17,000 worth $25,000 gains $8,000, ETH
++  with no cost left out; taxCosted against compute() without the coin).
++- **`taxOf(plan, today, items)`** (not exported): the "tax if sold today" block of `compute()`, lifted out unchanged; compute()
++  calls it once with all its items, so its output is the same key for key (deep-equal test against the code at 94f61ef over
++  every fixture and household, and every stored digest stands).
++- **The page with coins**: a headline "Your crypto is worth $X" with the share said in its sentence ("12% of your net worth:
++  more than the 5% many planners suggest as a ceiling."; no net worth: "More than everything else you own, net."), then one
++  tile, "Gained so far" or "Lost so far", from `costGaps.costed` (else compute's cost and gain), "on $Y paid, not counting
++  ETH" when a coin has no cost. With no coin's cost typed, no tile, and the sentence adds "What you paid is not typed yet,
++  so the gain and the tax are not known." A balance with no coins listed still reads "What you paid is not entered."
++  Each coin with no cost has a money box "What you paid for them, in all" and an outlined "Save what I paid" under its row:
++  it writes the holding's `costBasis` and, when the holding has one purchase that holds all its coins and no cost, that
++  purchase's cost; green "Saved: you paid $25,000 for BTC."; a blank or 0 is refused in red ("Type what you paid in all,
++  with fees."). The tax card uses `taxCosted`: every taxable coin without a cost reads "Type what you paid for BTC to see
++  the tax if you sold."; some without add "ETH is left out: what you paid is not typed yet."; a "wait until" line for a
++  coin with no cost is not drawn (the list filtered, no arithmetic in the view).
++- **The empty page**: "Crypto", "What your coins and coin funds are worth against what you paid, the tax if you sold, and how
++  much they could swing.", "Add a coin below."; the fund sentence (bought in a brokerage account, shows up once it is on
++  Holdings) is the first line of the "Add a coin" card. "Its symbol, if another" is hidden until the coin reads "Another
++  coin (type it below)", then shown with the cursor in it: five boxes, not six (both add forms). "More on this": the
++  Holdings row says "Holdings".
++- The two older digests of the whole page (module.test.mjs, "the file for tax software ..." and "with no staking reward
++  ...") meet their stored values through tests/uw-w3-crypto-words-back.mjs, which draws the page as it was when every
++  money figure of the new page is also on the old one.
++- Later (another page, not this round): Tax lots reads the same holding, and a blank purchase cost there still counts as $0.
 diff --git a/modules/investments/crypto/compute.js b/modules/investments/crypto/compute.js
 index f6991ce..4bc6d19 100644
 --- a/modules/investments/crypto/compute.js
@@ -141,7 +266,7 @@ index 62417ed..3cfdbd7 100644
    if (process.env.PRINT) { fs.writeFileSync(file, `${JSON.stringify({ note: "digests at dca545e, before the rewards from staking; module.test.mjs says how to write them again", ...now }, null, 1)}\n`); return; }
    const was = JSON.parse(fs.readFileSync(file, "utf8"));
 diff --git a/modules/investments/crypto/view.js b/modules/investments/crypto/view.js
-index d24cf1b..64c133d 100644
+index d24cf1b..37ecad4 100644
 --- a/modules/investments/crypto/view.js
 +++ b/modules/investments/crypto/view.js
 @@ -9,9 +9,9 @@
@@ -156,16 +281,18 @@ index d24cf1b..64c133d 100644
  import { stakingIn, planReward, applyReward, removeReward, stakingStatus, stakingSentence, othersSentence, TWICE, RULE, rewardLine, rewardTitle, earlierLine,
    recordedSentence as rewardSaid, removedSaid as rewardRemoved, UNDONE_RECORD, UNDONE_REMOVE, SHOWN, estimateWorth, estimateText, ESTIMATE_CHIP, ESTIMATE_NEEDS } from "./staking.js";
  import { salesYear } from "../tax-lots/sell.js";
-@@ -37,6 +37,8 @@ const STYLE = `
+@@ -37,6 +37,10 @@ const STYLE = `
  .cr-root .cr-price input { width: 9em; min-height: 44px; }
  .cr-root .cr-add { margin-top: 12px; }
  .cr-root .cr-add.open { border-top: 1px solid var(--line); padding-top: 12px; }
-+.cr-root .cr-paid { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin-top: 8px; }
-+.cr-root .cr-paid .field { flex: 1 1 12em; min-width: 0; margin: 0; }
++.cr-root .field[hidden] { display: none; }
++.cr-root .cr-paid { margin-top: 12px; }
++.cr-root .cr-paid .money-in { width: 9em; max-width: 100%; }
++.cr-root .cr-paid input { width: 100%; min-height: 44px; }
  `;
  
  /** What the row says first, in plain words (R5: one sentence). */
-@@ -59,8 +61,8 @@ export function render(page, ctx) {
+@@ -59,8 +63,8 @@ export function render(page, ctx) {
  
    if (!d.ready) {
      root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Crypto"),
@@ -176,7 +303,7 @@ index d24cf1b..64c133d 100644
      root.append(addCard(true));
      // every coin sold this year: the list for the tax return is still there
      const left = coinSales(plan, { today });
-@@ -70,12 +72,22 @@ export function render(page, ctx) {
+@@ -70,12 +74,22 @@ export function render(page, ctx) {
      return;
    }
  
@@ -204,14 +331,28 @@ index d24cf1b..64c133d 100644
  
    // the swing
    root.append(ui.card("How far it can fall", ui.h("p", {}, `Bitcoin fell about ${FALLS.map((f) => `${pct(f.drop)} from ${f.from} to ${f.to}`).join(", and ")}. Smaller coins usually fell further.`),
-@@ -105,12 +117,33 @@ export function render(page, ctx) {
+@@ -86,10 +100,11 @@ export function render(page, ctx) {
+   const holdCard = ui.card("What you hold", ui.h("ul", { class: "records" }, d.items.map((i) => {
+     const kindLabel = { coin: "coin", stable: "stablecoin", fund: "fund", account: "account balance" }[i.kind];
+     const lots = i.lots.filter((l) => l.assigned);
++    const unknown = noCostIds.has(i.id);   // no cost typed: no gain is said (Holdings' $0 is not what was paid)
+     const li = ui.h("li", {},
+       ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `${i.symbol ? `${i.symbol} · ` : ""}${i.name}`), ui.h("span", { class: "rec-value" }, money(i.value))),
+-      ui.h("div", { class: "rec-sub" }, [`${kindLabel} in ${i.account}`, i.shares !== null && i.kind !== "account" ? `${+i.shares.toFixed(8)} at ${exact(i.price)}` : null, i.gain !== null && Math.abs(i.gain) >= 1 ? ui.h("span", { class: i.gain >= 0 ? "cr-up" : "cr-down" }, `${i.gain >= 0 ? "+" : "−"}${money(Math.abs(i.gain))}${i.gainPct !== null ? ` (${i.gain >= 0 ? "+" : "−"}${pct(Math.abs(i.gainPct))})` : ""}`) : null].filter(Boolean).flatMap((x, k) => (k ? [" · ", x] : [x]))),
+-      lots.length ? ui.h("div", { class: "rec-sub" }, lots.map((l) => `${l.date ? shortDate(l.date) : "no date"}: ${money(l.cost)} paid, ${l.gain >= 0 ? "+" : "−"}${money(Math.abs(l.gain))}${l.term === "short" ? ` (held a year or less${l.longOn ? `; long-term from ${shortDate(l.longOn)}` : ""})` : ""}`).join(" · ")) : null,
++      ui.h("div", { class: "rec-sub" }, [`${kindLabel} in ${i.account}`, i.shares !== null && i.kind !== "account" ? `${+i.shares.toFixed(8)} at ${exact(i.price)}` : null, !unknown && i.gain !== null && Math.abs(i.gain) >= 1 ? ui.h("span", { class: i.gain >= 0 ? "cr-up" : "cr-down" }, `${i.gain >= 0 ? "+" : "−"}${money(Math.abs(i.gain))}${i.gainPct !== null ? ` (${i.gain >= 0 ? "+" : "−"}${pct(Math.abs(i.gainPct))})` : ""}`) : null].filter(Boolean).flatMap((x, k) => (k ? [" · ", x] : [x]))),
++      lots.length ? ui.h("div", { class: "rec-sub" }, lots.map((l) => unknown ? `${l.date ? `bought ${shortDate(l.date)}` : "no date"}: what you paid is not typed yet` : `${l.date ? shortDate(l.date) : "no date"}: ${money(l.cost)} paid, ${l.gain >= 0 ? "+" : "−"}${money(Math.abs(l.gain))}${l.term === "short" ? ` (held a year or less${l.longOn ? `; long-term from ${shortDate(l.longOn)}` : ""})` : ""}`).join(" · ")) : null,
+       i.stale ? ui.h("div", { class: "rec-sub cr-flag" }, i.priceAsOf ? `Price from ${shortDate(i.priceAsOf)}: crypto moves daily, update it.` : "No price date: update it.") : null);
+     // a typo in a coin (0.5 for 0.05) is fixed on Holdings, which opens on that coin's form; adding it again made two coins
+     if (i.kind !== "account") li.append(ui.h("div", { class: "rec-foot" }, ui.h("a", { class: "btn secondary small", href: `#/investments/holdings?edit=${encodeURIComponent(i.id)}` }, "Change or remove ›")));
+@@ -105,12 +120,33 @@ export function render(page, ctx) {
          });
        }, { class: "secondary" })));
      }
 +    // what was paid left blank when it was added: typed here, under the row (uw-w3)
 +    if (noCostIds.has(i.id)) {
 +      const paid = ui.moneyBox({ name: `paid-${i.id}`, min: 0, max: 1e10, label: "What you paid for them, in all" });
-+      li.append(ui.h("div", { class: "cr-paid" }, ui.field("What you paid for them, in all", paid.box), ui.button("Save what I paid", () => {
++      li.append(ui.h("div", { class: "cr-paid" }, ui.h("div", { class: "field-label" }, "What you paid for them, in all"), ui.h("div", { class: "cr-price" }, paid.box, ui.button("Save what I paid", () => {
 +        const v = ui.moneyValue(paid.input);
 +        if (!(v > 0)) { li.append(ui.notice("error", "Type what you paid in all, with fees.")); return; }
 +        pending = `Saved: you paid ${money(v)} for ${i.symbol || "the coin"}.`;
@@ -223,7 +364,7 @@ index d24cf1b..64c133d 100644
 +          const lots = Array.isArray(h.lots) ? h.lots : [];
 +          if (lots.length === 1 && !onFile(lots[0].cost) && Math.abs((Number(lots[0].shares) || 0) - (Number(h.shares) || 0)) < 1e-9) lots[0].cost = v;
 +        });
-+      }, { class: "secondary" })));
++      }, { class: "secondary" }))));
 +    }
      return li;
    })));
@@ -240,7 +381,7 @@ index d24cf1b..64c133d 100644
    const limitText = t.returns > 1 ? `up to ${money(t.lossLimit)} off other income on each of your returns (${money(t.lossLimit * t.returns)} between you; a loss in one spouse's account only uses that spouse's ${money(t.lossLimit)})` : `up to ${money(t.lossLimit)} off other income${t.lossLimit === 1500 ? " (filing separately)" : ""}`;
    const carryText = (lead) => t.carry > 0.5 ? ` ${lead}${money(t.carry)} carries to next year, where it can cancel future gains.` : "";
    const added = [t.addLong > 0.5 ? `${money(t.addLong)} of gains held over a year` : null, t.addShort > 0.5 ? `${money(t.addShort)} held a year or less, taxed like pay` : null].filter(Boolean);
-@@ -129,10 +162,12 @@ export function render(page, ctx) {
+@@ -129,10 +165,12 @@ export function render(page, ctx) {
        ? `It would lower this year's federal tax by about ${money(-t.total)}: a net loss of ${money(-t.net)} cancels this year's other gains first, then takes ${limitText}.${carryText("The other ")}`
        : `It would lower this year's federal tax by about ${money(-t.total)}, though the lots gain overall: their losses cancel gains taxed at a higher rate than their own gains.`)
      : NO_CHANGE[t.why] ?? "No change this year.";
@@ -255,7 +396,7 @@ index d24cf1b..64c133d 100644
    if (d.harvest.length) {
      const direct = d.harvest.some((h) => h.kind !== "fund"), fund = d.harvest.some((h) => h.kind === "fund");
      const rule = direct && fund ? "Coins held directly are property, not securities, so as of 2026 the wash-sale rule does not stop you buying the same coin back at once; for a fund it does (wait 31 days)."
-@@ -143,7 +178,7 @@ export function render(page, ctx) {
+@@ -143,7 +181,7 @@ export function render(page, ctx) {
        ? `You bought ${shareText(m.shares)} more ${m.symbol} on ${shortDate(m.date)} in ${m.account}, within 30 days: ${money(m.disallowed)} of the loss on ${h.symbol} does not count now; it is added to that purchase's cost.`
        : `You bought ${shareText(m.shares)} more ${m.symbol} on ${shortDate(m.date)} in ${m.account}, a retirement account, within 30 days: ${money(m.disallowed)} of the loss on ${h.symbol} is lost for good.`));
    }
@@ -264,7 +405,7 @@ index d24cf1b..64c133d 100644
    root.append(taxCard);
  
    root.append(ui.card("Worth knowing", ui.h("ul", {},
-@@ -173,7 +208,7 @@ export function render(page, ctx) {
+@@ -173,7 +211,7 @@ export function render(page, ctx) {
    root.append(ui.h("div", {}, parts(ctx, waysPart, rec.length || cs.count || cs.elsewhere ? salesPartOf(cs, rec) : null, rec.length || st.any ? stakingPartOf(st, rec) : null)));
  
    root.append(ui.h("div", {}, links(ctx, [
@@ -273,7 +414,7 @@ index d24cf1b..64c133d 100644
      { href: "#/investments/tax-lots", ask: "Which shares of a fund should I sell?", says: "Tax lots and harvesting" },
      { href: "#/estate/digital", ask: "Could my family find my coins?", says: "Digital assets" },
    ])));
-@@ -461,7 +496,7 @@ export function render(page, ctx) {
+@@ -461,7 +499,7 @@ export function render(page, ctx) {
      const wallets = (plan.accounts ?? []).filter((a) => a.type === "crypto");
      const form = ui.form([
        { key: "symbol", label: "Coin", type: "select", options: [...Object.entries(COINS).map(([value, name]) => ({ value, label: `${name} (${value})` })), { value: "", label: "Another coin (type it below)" }] },
@@ -282,7 +423,7 @@ index d24cf1b..64c133d 100644
        { key: "shares", label: "How many coins", type: "number", required: true, min: 0, max: 1e12, step: "any" },
        { key: "price", label: "Price of one coin today", type: "money", required: true, min: 0, max: 1e7 },
        { key: "cost", label: "What you paid for them, in all", type: "money", min: 0, max: 1e10, help: "with fees; leave blank if you do not know" },
-@@ -477,7 +512,7 @@ export function render(page, ctx) {
+@@ -477,7 +515,7 @@ export function render(page, ctx) {
          p.accounts = p.accounts ?? [];
          let acct = p.accounts.find((a) => a.id === v.accountId && a.type === "crypto") ?? p.accounts.find((a) => a.type === "crypto");
          if (!acct) { acct = { id: ui.uid(), name: "Crypto wallet", type: "crypto", institution: "", balance: 0, asOf: today, ownerId: "", history: [] }; p.accounts.push(acct); }
@@ -291,7 +432,7 @@ index d24cf1b..64c133d 100644
          p.holdings = [...(p.holdings ?? []), { id: ui.uid(), accountId: acct.id, symbol, name: COINS[symbol] ?? "", shares: v.shares, price: v.price, priceAsOf: today, costBasis: cost, assetClass: "other", expenseRatio: null, yield: null, lots: v.date ? [{ id: ui.uid(), date: v.date, shares: v.shares, cost }] : [] }];
          syncCrypto(p);
        });
-@@ -486,7 +521,11 @@ export function render(page, ctx) {
+@@ -486,7 +524,11 @@ export function render(page, ctx) {
      const when = form.elements.date;
      const dateRule = () => when.setCustomValidity(when.value && when.value > today ? "A purchase date cannot be in the future." : "");
      when.addEventListener("input", dateRule); when.addEventListener("change", dateRule); dateRule();
@@ -304,9 +445,260 @@ index d24cf1b..64c133d 100644
    }
    // a crypto account's balance follows its coins (only accounts that have coins listed)
    function syncCrypto(p) {
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 95c2363..bbdba94 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -54,7 +54,6 @@
+   "investments/allocation": {"checks":{"S17":1}},
+   "investments/asset-location": {"checks":{"S17":1,"S19":4},"hero":70},
+   "investments/backtest": {"plan":{"words":180,"figs":12},"empty":{"words":160,"figs":8},"checks":{"S17":1,"S18":4,"S19":4},"hero":50},
+-  "investments/crypto": {"plan":{"boxes":6},"empty":{"words":110,"boxes":6},"checks":{"S19":4},"hero":60},
+   "investments/dividends": {"checks":{"S17":1}},
+   "investments/employer-stock": {"checks":{"S19":4},"hero":60},
+   "investments/fees": {"checks":{"S17":1,"S19":4},"hero":60},
+diff --git a/tests/uw-w3-crypto-blank-cost.test.mjs b/tests/uw-w3-crypto-blank-cost.test.mjs
+new file mode 100644
+index 0000000..babf151
+--- /dev/null
++++ b/tests/uw-w3-crypto-blank-cost.test.mjs
+@@ -0,0 +1,233 @@
++// tests/uw-w3-crypto-blank-cost.test.mjs -- usability track uw/w3 (2026-11-26 review: p6-crypto-no-cost, p6-crypto-empty-first-view):
++// a coin added with "What you paid" left blank stays unknown (never today's worth, never $0), the page says so and asks for it
++// in the coin's row; compute() is unchanged (its tax block lifted into taxOf), costGaps adds the figures without those coins;
++// the empty page's first card is short and its form shows five boxes.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import fs from "node:fs";
++import path from "node:path";
++import { pathToFileURL } from "node:url";
++import { FakeElement, textOf } from "../qa/fixtures/fake-dom.mjs";
++import * as ui from "../core/ui/dom.js";
++import * as fmt from "../core/format.js";
++import { emptyPlan, migrate } from "../core/schema/migrate.js";
++import { ARCHETYPES } from "../qa/households/lib/catalog.mjs";
++import * as phone from "../qa/fixtures/phone-households.mjs";
++import * as round8 from "../qa/fixtures/round8-households.mjs";
++import * as personas from "../qa/fixtures/setup-personas.mjs";
++import { compute, costGaps } from "../modules/investments/crypto/compute.js";
++import { render } from "../modules/investments/crypto/view.js";
++import { computeBefore } from "./uw-w3-crypto-words-back.mjs";
++
++const T2 = "2026-11-16";
++FakeElement.prototype.getBoundingClientRect ??= () => ({ top: 100, bottom: 140 });
++const money = (n) => fmt.money(Math.round(n), "USD");
++
++/** One adult filing single, pay 100,000 a year, an empty crypto wallet (the coins are added by the test). */
++function person(holdings = []) {
++  const p = emptyPlan();
++  p.household.people = [{ id: "a1", name: "Adult 1", role: "self", birthDate: "1980-01-01" }];
++  p.household.filingStatus = "single";
++  p.income = [{ id: "pay", name: "Pay", type: "salary", personId: "a1", amount: 100000, period: "annual", taxable: true }];
++  p.accounts = [{ id: "w", name: "Wallet", type: "crypto", balance: holdings.reduce((s, h) => s + h.shares * h.price, 0), history: [] }];
++  p.holdings = holdings;
++  return migrate(p);
++}
++const btc = (extra = {}) => ({ id: "c1", accountId: "w", symbol: "BTC", shares: 0.25, price: 100000, priceAsOf: T2, costBasis: 17000, lots: [{ id: "l1", date: "2023-03-01", shares: 0.1, cost: 2500 }, { id: "l2", date: "2025-12-01", shares: 0.15, cost: 14500 }], ...extra });
++const eth = (extra = {}) => ({ id: "c2", accountId: "w", symbol: "ETH", shares: 2, price: 3000, priceAsOf: T2, costBasis: null, lots: [], ...extra });
++
++function page(plan) {
++  const P = { plan: migrate(structuredClone(plan)), saved: [] };
++  P.draw = () => { P.root = new FakeElement("main"); render(P.root, { ui, fmt: { ...fmt, today: () => T2 }, plan: P.plan, route: { group: "investments", id: "crypto", rest: [], query: {} }, module: { group: "investments", id: "crypto" },
++    store: { get: () => P.plan, update: (fn) => { const d = structuredClone(P.plan); fn(d); P.saved.push(d); P.plan = d; P.draw(); } }, redraw: () => P.draw() }); return P; };
++  P.text = () => textOf(P.root).replace(/​/g, "");
++  P.button = (t) => P.root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === t);
++  return P.draw();
++}
++const shown = (e) => { for (let x = e; x; x = x.parentNode) if (x.hidden || (x.tagName === "DETAILS" && !x.open && x !== e && !x.hasAttribute?.("open"))) return false; return true; };
++const boxes = (root) => root.all().filter((e) => (e.tagName === "SELECT" || e.tagName === "TEXTAREA" || (e.tagName === "INPUT" && !["checkbox", "radio", "hidden", "submit", "button"].includes(e.getAttribute("type") ?? "text"))) && shown(e));
++const words = (s) => s.replace(/​/g, "").split(/\s+/).filter((w) => /[\p{L}\p{N}$]/u.test(w)).length;
++
++function addBtc(P, { cost = "", date = "" } = {}) {
++  const f = P.root.all().find((e) => e.tagName === "FORM" && e.querySelector('[name="symbol"]'));
++  f.querySelector('[name="symbol"]').value = "BTC"; f.querySelector('[name="shares"]').value = "0.5"; f.querySelector('[name="price"]').value = "60000";
++  f.querySelector('[name="cost"]').value = cost; f.querySelector('[name="date"]').value = date;
++  f.dispatch("submit");
++}
++
++test("(a) adding BTC 0.5 at $60,000 with What you paid left blank saves no cost: costBasis null, and the purchase's cost null", () => {
++  const P = page(person());
++  addBtc(P);
++  assert.equal(P.saved.length, 1);
++  const h = P.plan.holdings.find((x) => x.symbol === "BTC");
++  assert.equal(h.costBasis, null, "a blank is not known, never today's worth");
++  assert.deepEqual(h.lots, []);
++  const Q = page(person()); addBtc(Q, { date: "2026-01-15" });
++  const q = Q.plan.holdings.find((x) => x.symbol === "BTC");
++  assert.equal(q.costBasis, null); assert.equal(q.lots.length, 1); assert.equal(q.lots[0].cost, null);
++  // a typed cost is kept as typed, on the holding and its purchase
++  const R = page(person()); addBtc(R, { cost: "20,000", date: "2026-01-15" });
++  const r = R.plan.holdings.find((x) => x.symbol === "BTC");
++  assert.equal(r.costBasis, 20000); assert.equal(r.lots[0].cost, 20000);
++  assert.equal(R.plan.accounts[0].balance, 30000, "the wallet's balance follows its coins");
++});
++
++test("(b) a coin with no cost: never +$0 or 'nothing has gained or lost'; the tax card asks for what was paid; the lede says the gain is not known", () => {
++  const P = page(person()); addBtc(P, { date: "2026-01-15" });
++  const t = P.text();
++  assert.ok(!/\+\$0\b/.test(t), t);
++  assert.ok(!t.includes("No tax: nothing has gained or lost."));
++  assert.ok(t.includes("Type what you paid for BTC to see the tax if you sold."));
++  assert.ok(t.includes("Your crypto is worth $30,000"));
++  assert.ok(t.includes("What you paid is not typed yet, so the gain and the tax are not known."));
++  assert.ok(!t.includes("Gained so far"), "no tile: nothing to count");
++  assert.ok(!t.includes("$0 paid") && !t.includes("+$30,000"), "the row says no gain either");
++  assert.ok(t.includes("bought Jan 15, 2026: what you paid is not typed yet"));
++  assert.ok(P.button("Save what I paid"), "the box to type it, in the coin's row");
++  assert.ok(P.button("Update price"), "beside Update price");
++  assert.equal(String(P.button("Save what I paid").className), "secondary", "outlined");
++});
++
++test("(c) Save what I paid writes the cost and the purchase's, says so in green, and the tax card is compute's for a $5,000 gain; a blank or 0 is refused", () => {
++  const P = page(person()); addBtc(P, { date: "2026-01-15" });
++  const id = P.plan.holdings[0].id;
++  const box = P.root.all().find((e) => e.tagName === "INPUT" && e.getAttribute("name") === `paid-${id}`);
++  assert.ok(box, "the money box");
++  assert.ok(P.text().includes("What you paid for them, in all"));
++  // refused: blank, then 0
++  P.button("Save what I paid").click();
++  assert.equal(P.saved.length, 1, "nothing saved"); assert.ok(P.text().includes("Type what you paid in all, with fees."));
++  P.root.all().find((e) => e.tagName === "INPUT" && e.getAttribute("name") === `paid-${id}`).value = "0";
++  P.button("Save what I paid").click();
++  assert.equal(P.saved.length, 1, "nothing saved");
++  P.root.all().find((e) => e.tagName === "INPUT" && e.getAttribute("name") === `paid-${id}`).value = "25,000";
++  P.button("Save what I paid").click();
++  assert.equal(P.saved.length, 2);
++  const h = P.plan.holdings[0];
++  assert.equal(h.costBasis, 25000); assert.equal(h.lots[0].cost, 25000, "the one purchase that holds all its coins");
++  const t = P.text();
++  assert.ok(t.includes("Saved: you paid $25,000 for BTC."), t.slice(0, 600));
++  assert.equal(costGaps(P.plan, { today: T2 }), null);
++  const d = compute(P.plan, { today: T2 });
++  assert.equal(d.tax.shortGain, 5000);
++  assert.ok(d.tax.total > 0.5);
++  assert.ok(t.includes(`About ${money(d.tax.total)} more federal tax this year.`));
++  assert.ok(t.includes("Gained so far") && t.includes("on $25,000 paid"));
++  assert.ok(!P.button("Save what I paid"), "the box goes once a cost is on file");
++  // two purchases, or one that does not hold all the coins: only the holding's cost is written
++  const Q = page(person([eth({ lots: [{ id: "x1", date: "2026-02-01", shares: 1, cost: null }, { id: "x2", date: "2026-03-01", shares: 1, cost: null }] })]));
++  Q.root.all().find((e) => e.tagName === "INPUT" && e.getAttribute("name") === "paid-c2").value = "4000";
++  Q.button("Save what I paid").click();
++  assert.equal(Q.plan.holdings[0].costBasis, 4000); assert.deepEqual(Q.plan.holdings[0].lots.map((l) => l.cost), [null, null]);
++});
++
++test("costGaps: null when every coin has a cost; the coins without one, and the cost, gain and count of the others (hand sums)", () => {
++  assert.equal(costGaps(person([btc()]), { today: T2 }), null);
++  assert.equal(costGaps(emptyPlan(), { today: T2 }), null);
++  // a cost typed on a purchase is a cost (sales.js onFile); 0 typed is a cost
++  assert.equal(costGaps(person([eth({ lots: [{ id: "x", date: "2026-01-01", shares: 2, cost: 5000 }] })]), { today: T2 }), null);
++  assert.equal(costGaps(person([eth({ costBasis: 0 })]), { today: T2 }), null);
++  for (const blank of [null, undefined, ""]) {
++    const g = costGaps(person([btc(), eth({ costBasis: blank })]), { today: T2 });
++    assert.deepEqual(g.noCost, [{ id: "c2", symbol: "ETH", value: 6000 }]);
++    // BTC: worth 25,000, paid 17,000, gain 8,000; ETH left out
++    assert.deepEqual(g.costed, { cost: 17000, gain: 8000, count: 1 });
++  }
++  // compute() itself counts the blank as $0 (Holdings' reading), unchanged
++  const d = compute(person([btc(), eth()]), { today: T2 });
++  assert.equal(d.cost, 17000); assert.equal(d.gain, 14000);
++});
++
++test("(d) compute() is what it was, key for key, over every stored plan, the fixtures and every household (taxOf lifted out unchanged)", async () => {
++  const plans = [];
++  const dir = path.resolve("qa/fixtures");
++  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith("-plan.mjs")).sort()) {
++    const m = await import(pathToFileURL(path.join(dir, f)).href);
++    for (const [name, fn] of Object.entries(m)) if (typeof fn === "function" && /Plan$/.test(name)) plans.push([name, fn(T2)]);
++  }
++  for (const a of ARCHETYPES) plans.push([a.id, a.build()]);
++  for (const [name, fn] of Object.entries(phone)) if (typeof fn === "function") plans.push([name, fn()]);
++  for (const [name, fn] of Object.entries(round8)) if (typeof fn === "function" && /Plan$/.test(name)) plans.push([name, fn()]);
++  for (const n of ["sam", "jordan", "patLee", "ruth"]) plans.push([n, personas.finishSetup(n, personas[n](T2), T2)]);
++  plans.push(["empty", emptyPlan()], ["btc", person([btc()])], ["btc + eth with no cost", person([btc(), eth()])], ["eth only, no cost", person([eth()])]);
++  assert.ok(plans.length > 40, `${plans.length} plans`);
++  for (const [name, raw] of plans) {
++    const p = migrate(structuredClone(raw));
++    const now = compute(structuredClone(p), { today: T2 }), was = computeBefore(structuredClone(p), { today: T2 });
++    assert.deepEqual(now, was, name);
++    assert.equal(JSON.stringify(now), JSON.stringify(was), `${name}: the same keys in the same order`);
++    if (!p.holdings?.some((h) => h && (h.costBasis === null || h.costBasis === undefined || h.costBasis === ""))) assert.equal(costGaps(p, { today: T2 }), null, name);
++  }
++});
++
++test("(e) costGaps(...).taxCosted is compute()'s tax with the coin that has no cost taken off the plan", () => {
++  for (const extra of [{}, { lots: [{ id: "x", date: "2026-06-01", shares: 2, cost: null }] }]) {
++    const p = person([btc(), eth(extra)]);
++    const without = structuredClone(p); without.holdings = without.holdings.filter((h) => h.id !== "c2");
++    assert.deepEqual(costGaps(p, { today: T2 }).taxCosted, compute(without, { today: T2 }).tax);
++  }
++});
++
++test("the tax card with some coins costed: the tax of those, and the others named as left out; a wait-for-long-term line of a coin with no cost is not drawn", () => {
++  const P = page(person([btc(), eth()]));
++  const t = P.text();
++  const g = costGaps(P.plan, { today: T2 });
++  assert.ok(t.includes(`About ${money(g.taxCosted.total)} more federal tax this year.`), t);
++  assert.ok(t.includes("ETH is left out: what you paid is not typed yet."));
++  assert.ok(t.includes("Gained so far") && t.includes("on $17,000 paid, not counting ETH"));
++  assert.ok(!t.includes("$14,000"), "never the gain counted with ETH at $0");
++  // two coins without: "are", and "BTC and ETH" when none has a cost
++  const Q = page(person([btc({ costBasis: null, lots: [] }), eth()]));
++  assert.ok(Q.text().includes("Type what you paid for BTC and ETH to see the tax if you sold."));
++  // a short-term purchase with no cost, 60 days from long-term: no "wait until" line for it
++  const lot = { id: "y", date: "2026-01-15", shares: 2, cost: null };
++  const R = page(person([eth({ lots: [lot] })]));
++  assert.ok(compute(R.plan, { today: T2 }).waitLong.some((w) => w.symbol === "ETH"), "compute still lists it");
++  assert.ok(!/ETH bought .* wait until/.test(R.text()));
++});
++
++test("(f) the empty page and every household: the first card is at most 40 words, the form five boxes; 'Its symbol' opens with Another coin", () => {
++  const all = [["empty", emptyPlan()], ...ARCHETYPES.map((a) => [a.id, a.build()])];
++  for (const [name, plan] of all) {
++    const P = page(plan);
++    const hero = P.root.all().find((e) => e.tagName === "SECTION" && String(e.className).includes("hero"));
++    assert.ok(hero, name);
++    assert.ok(words(textOf(hero)) <= 40, `${name}: ${words(textOf(hero))} words: ${textOf(hero)}`);
++    assert.ok(boxes(P.root).length <= 5, `${name}: ${boxes(P.root).length} boxes`);
++  }
++  const E = page(emptyPlan());
++  assert.equal(boxes(E.root).length, 5);
++  const hero = E.root.all().find((e) => e.tagName === "SECTION" && String(e.className).includes("hero"));
++  assert.equal(textOf(hero), "Crypto What your coins and coin funds are worth against what you paid, the tax if you sold, and how much they could swing. Add a coin below.");
++  assert.match(E.text(), /Add a coin A bitcoin or ether fund bought in a brokerage account \(IBIT, FBTC, ETHA \.\.\.\) shows up here once it is on Holdings\. Coin/);
++  // Another coin: the symbol box shows (six boxes) and an empty symbol is still refused
++  const sel = E.root.all().find((e) => e.tagName === "SELECT" && e.getAttribute("name") === "symbol");
++  const other = E.root.all().find((e) => e.getAttribute?.("name") === "other");
++  assert.ok(!shown(other));
++  sel.value = ""; sel.dispatch("change");
++  assert.ok(shown(other)); assert.equal(boxes(E.root).length, 6);
++  sel.value = "ETH"; sel.dispatch("change");
++  assert.ok(!shown(other));
++  sel.value = ""; sel.dispatch("change");
++  const f = E.root.all().find((e) => e.tagName === "FORM" && e.querySelector('[name="symbol"]'));
++  f.querySelector('[name="shares"]').value = "1"; f.querySelector('[name="price"]').value = "10";
++  f.dispatch("submit");
++  assert.equal(E.saved.length, 0); assert.ok(E.text().includes("Choose the coin, or type its symbol."));
++  other.value = "ARB"; f.dispatch("submit");
++  assert.equal(E.saved.length, 1); assert.ok(E.plan.holdings.some((h) => h.symbol === "ARB"));
++  // the second form, behind + Add another coin, the same
++  const P = page(person([btc()]));
++  P.button("+ Add another coin").click();
++  const o2 = P.root.all().find((e) => e.getAttribute?.("name") === "other");
++  assert.ok(o2 && !shown(o2));
++  // a household with a crypto balance and no coins listed: what was paid is said in muted words, never $0
++  const hn = ARCHETYPES.find((a) => a.id === "12-high-net-worth");
++  if (hn) { const H = page(hn.build()); assert.ok(H.text().includes("What you paid is not entered."), "12-high-net-worth"); assert.ok(!H.text().includes("Gained so far")); }
++});
++
++test("(g) More on this: each row a question with its page's name", () => {
++  const P = page(person([btc()]));
++  assert.match(P.text(), /More on this Where is everything I hold\? Holdings › Which shares of a fund should I sell\? Tax lots and harvesting › Could my family find my coins\? Digital assets ›/);
++  const E = page(emptyPlan());
++  assert.ok(!E.text().includes("More on this"), "the empty page as before: no links");
++});
 diff --git a/tests/uw-w3-crypto-words-back.mjs b/tests/uw-w3-crypto-words-back.mjs
 new file mode 100644
-index 0000000..bb5e39c
+index 0000000..0b01838
 --- /dev/null
 +++ b/tests/uw-w3-crypto-words-back.mjs
 @@ -0,0 +1,637 @@
@@ -341,7 +733,7 @@ index 0000000..bb5e39c
 +import { taxView } from "../modules/taxes/federal/known.js";
 +import { federalTax } from "../core/math/tax.js";
 +import { daysBetween, isoOf } from "../core/math/dates.js";
-+import { cryptoKind, COINS as COINS0, FUNDS, STRESS_DROP } from "../modules/investments/crypto/compute.js";
++import { cryptoKind, COINS as COINS0, FUNDS, STRESS_DROP, STALE_DAYS } from "../modules/investments/crypto/compute.js";
 +
 +const FIGS = /[−-]?\$[\d,]+(?:\.\d+)?/g;
 +/**
@@ -947,40 +1339,6 @@ index 0000000..bb5e39c
 +    }
 +  }
 +}
-diff --git a/tests/uw-w3-tmp-diff.mjs b/tests/uw-w3-tmp-diff.mjs
-new file mode 100644
-index 0000000..b12a91d
---- /dev/null
-+++ b/tests/uw-w3-tmp-diff.mjs
-@@ -0,0 +1,31 @@
-+import fs from "node:fs"; import path from "node:path"; import { pathToFileURL } from "node:url";
-+import { FakeElement, textOf } from "../qa/fixtures/fake-dom.mjs";
-+import * as ui from "../core/ui/dom.js"; import * as fmt from "../core/format.js";
-+import { render } from "../modules/investments/crypto/view.js";
-+import { renderBefore } from "./uw-w3-crypto-words-back.mjs";
-+import { migrate, emptyPlan } from "../core/schema/migrate.js";
-+import { ARCHETYPES } from "../qa/households/lib/catalog.mjs";
-+import * as phone from "../qa/fixtures/phone-households.mjs";
-+FakeElement.prototype.getBoundingClientRect ??= () => ({ top: 100, bottom: 140 });
-+const T2 = "2026-11-16";
-+const plans = [];
-+const dir = "qa/fixtures";
-+for (const f of fs.readdirSync(dir).filter((x) => x.endsWith("-plan.mjs")).sort()) { const m = await import(pathToFileURL(path.resolve(dir, f)).href); for (const [n, fn] of Object.entries(m)) if (typeof fn === "function" && /Plan$/.test(n)) plans.push([n, fn(T2)]); }
-+for (const a of ARCHETYPES) plans.push([a.id, a.build()]);
-+for (const [n, fn] of Object.entries(phone)) if (typeof fn === "function") plans.push([n, fn()]);
-+plans.push(["empty", emptyPlan()]);
-+const drawn = (r, p) => { const root = new FakeElement("main"); r(root, { ui, fmt: { ...fmt, today: () => T2 }, plan: p, route: { group: "investments", id: "crypto", rest: [], query: {} }, module: { group: "investments", id: "crypto" }, store: { get: () => p, update: () => {} }, redraw: () => {} }); for (const d of root.all().filter((e) => e.tagName === "DETAILS" && e.dataset?.part === "staking")) d.remove(); return textOf(root); };
-+const FIGS = /[−-]?\$[\d,]+(?:\.\d+)?/g;
-+for (const [n, raw] of plans) { const p = migrate(structuredClone(raw)); const a = drawn(render, structuredClone(p)), b = drawn(renderBefore, structuredClone(p)); const had = new Set(b.match(FIGS) ?? []); const miss = (a.match(FIGS) ?? []).filter((f) => !had.has(f)); if (miss.length) console.log(n, miss, "\nNEW:", a.slice(0, 900), "\nOLD:", b.slice(0, 900)); }
-+{
-+  const p = emptyPlan();
-+  p.household.people = [{ id: "a1", name: "Adult 1", role: "self", birthDate: "1980-01-01" }];
-+  p.household.filingStatus = "single";
-+  p.income = [{ id: "pay", name: "Pay", type: "salary", personId: "a1", amount: 100000, period: "annual", taxable: true }];
-+  p.accounts = [{ id: "w", name: "Wallet", type: "crypto", balance: 25000, history: [] }];
-+  p.holdings = [{ id: "c1", accountId: "w", symbol: "BTC", shares: 0.25, price: 100000, priceAsOf: T2, costBasis: 17000, lots: [
-+    { id: "l1", date: "2023-03-01", shares: 0.1, cost: 2500 }, { id: "l2", date: "2025-12-01", shares: 0.1, cost: 9000 }, { id: "l3", date: "2026-06-01", shares: 0.05, cost: 5500 }] }];
-+  const q = migrate(p);
-+  const a = drawn(render, structuredClone(q)), b = drawn(renderBefore, structuredClone(q));
-+  console.log("NEW", a.match(FIGS).join(" "), "\nOLD", b.match(FIGS).join(" "));
-+}
+-- 
+2.43.0
+

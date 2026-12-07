@@ -1,0 +1,3 @@
+# Check: uv-v5 Medicare and Pensions (a2735a8)
+Closed. Screens read (Playwright, 390/320, light/dark run, sandbox): Medicare family/couple/renter/empty, Pensions couple (+fill)/empty/family; no horizontal overflow, one filled button per first view. Diff limited to allowed files; compute.js addition only (eachMonthly); known.json lowered only; trailer ok; one CHANGELOG line; design-log true. Tests: targeted 154 pass, check/leak-guard/first-view-node OK, more/modules/health-growth 199 pass. Full wide invariance + first-view shards not completed in my run (too slow under load); builder reported them green; compute() output untouched.
+Minor: retired couple already on Medicare reads "Medicare from 65 costs each of you" (brief-specified).

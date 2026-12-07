@@ -1,0 +1,5 @@
+# Check of 8df7101 (p6-rebalance-contradict, p6-unknown-class-hidden)
+- Finding closed: Allocation International row now reads "close enough, but the rebalance sells about $40,100"; Rebalance's Sell VTIAX says "close enough on its own; sold so the buys can be paid for". ACME named on all three pages with a 44 px "Pick a kind for ACME" button; gone once ACME has a kind. No overflow at 320/390, light/dark, empty/held/investor plans; no filled button on the answers.
+- Diff only touches allowed files; no compute.js; first-view.known lowered only; uf-f3 line 127 changed with comment; one CHANGELOG line; trailers right.
+- Tests: 622 pass, 0 fail, 12 todo (claude-a wording). check OK, leak-guard OK. ua-a2 and worked-balance digests pass. Full invariance sweep timed out under machine load (only those two digest these pages).
+- Minor: Allocation "pick" state omits the Rebalance row (um-m3 pin); row sentence "the rebalance sells" also shows when Rebalance headline says new money alone fixes it (sev 2).
