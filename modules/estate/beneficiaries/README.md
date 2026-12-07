@@ -27,7 +27,7 @@
   the sum counts every account with no one named, and a joint account may still pass straight to the other owner; critic
   F4, 2026-11-13), or, when those hold nothing yet, "Name someone on it now, so it goes straight to the people you
   choose." ("on each now, so they go ..." for more than one);
-- "Everyone has someone named; 2 need a look" with "Tap the ones marked ⚠️ to see what to fix.";
+- "Everyone has someone named; 2 need a look" with "Tap the ones marked “needs a look” to see what to fix.";
 - "Every account and policy has someone named, and a backup" with "Check them again every few years, and after a birth,
   a death, a marriage or a divorce."
 One filled button: the next one to do ("Name someone on Chase checking", or "See what to fix: ..."), which opens that
@@ -54,3 +54,10 @@ button and More on this, the six-row cut, and S11 (the green line names the new 
 - Done 2026-11-13: the list prints in Reports > If something happens to us (who is named on each account and policy).
 
 Review 2026-11-06 (round 7): the 401(k) spouse flag ("you are not the main beneficiary ... unless you signed a waiver", "your spouse is not ...") and the born-after flag ("you were born after it was last checked") say you/your for the unnamed first adult ("Me") and "your spouse" for the setup's "My spouse", with the verb to match; typed names read as before, and the quick-pick chips keep the names as labels (core/words.js). Words only. Test: "the first adult left unnamed ("Me") and the setup's "My spouse": the flags say you and your spouse".
+
+## Usability review 2026-11-26 (uo-o3: p10-12, p10-16)
+Each row's mark is words in the app's pill after the account's name, never an emoji: "no one named yet" (amber), "looks
+right" (green), "needs a look" (amber), from `markOf(x)` in view.js. The row button's spoken name says it first
+(`rowLabel(x)`: "Chase checking: no one named yet, add who"), then the names, the flags and the value. It never was a tick
+box: tapping the row still opens its form, and there is no "checked" state (lead's decision). Tests: module.test.mjs,
+tests/uo-o3-estate.test.mjs.

@@ -22,9 +22,20 @@ export function ledeOf(d, money) {
   if (missing > 0 && d.missingValue > 0) return `${money(d.missingValue)} could go through the courts before anyone gets it.`;
   if (missing === 1) return "Name someone on it now, so it goes straight to the people you choose.";
   if (missing > 1) return "Name someone on each now, so they go straight to the people you choose.";
-  if (look === 1) return "Tap the one marked ⚠️ to see what to fix.";
-  if (look > 1) return "Tap the ones marked ⚠️ to see what to fix.";
+  if (look === 1) return "Tap the one marked “needs a look” to see what to fix.";
+  if (look > 1) return "Tap the ones marked “needs a look” to see what to fix.";
   return "Check them again every few years, and after a birth, a death, a marriage or a divorce.";
+}
+/** Each row's mark, in words a person and a screen reader can read (usability review 2026-11-26, p10-12: an empty square
+ * said nothing; it never was a tick box, tapping the row opens its form): [words, pill tone]. */
+export function markOf(x) {
+  if (!x.primary.length) return ["no one named yet", "warn"];
+  return x.ok ? ["looks right", "ok"] : ["needs a look", "warn"];
+}
+/** The row button's spoken name: "<account>: no one named yet, add who", "<account>: needs a look, see what to fix". */
+export function rowLabel(x) {
+  const [w] = markOf(x);
+  return `${x.name}: ${w}${!x.primary.length ? ", add who" : x.ok ? "" : ", see what to fix"}`;
 }
 /** The one to do next: the first with no one named, else the first that needs a look. */
 const nextOf = (d) => d.items.find((x) => !x.primary.length) ?? d.items.find((x) => !x.ok) ?? null;
@@ -37,7 +48,7 @@ const STYLE = `
 .eb-root .eb-list > li { border-bottom: 1px solid var(--line); }
 .eb-root .eb-list > li:last-child { border-bottom: 0; }
 .eb-root .eb-row { display: flex; gap: 12px; align-items: flex-start; width: 100%; min-height: 52px; padding: 10px 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.eb-root .eb-ic { flex: none; width: 24px; text-align: center; }
+.eb-root .eb-t .pill { margin-left: 0; font-weight: 400; }
 .eb-root .eb-body { flex: 1; min-width: 0; }
 .eb-root .eb-t { font-weight: 600; }
 .eb-root .eb-d { color: var(--text-2); font-size: var(--fs-sm); }
@@ -87,12 +98,16 @@ export function render(page, ctx) {
     const others = x.flags.filter((f) => !minorText.has(f));
     const sentence = (f) => f[0].toUpperCase() + f.slice(1) + ".";
     const draw = () => {
-      li.replaceChildren(ui.h("button", { type: "button", class: "eb-row", "aria-expanded": openKey === x.key ? "true" : "false", onClick: () => { openKey = openKey === x.key ? null : x.key; redraw(); } },
-        ui.h("span", { class: "eb-ic" }, !x.primary.length ? "⬜" : x.ok ? "✅" : "⚠️"),
-        ui.h("span", { class: "eb-body" }, ui.h("div", { class: "eb-t" }, x.name),
-          ui.h("div", { class: "eb-d" }, x.primary.length ? `${names(x.primary)}${x.contingent.length ? `; then ${names(x.contingent)}` : ""}` : `${x.typeLabel}: ${x.form}`),
-          x.primary.length ? [...minorText].map((t) => ui.h("div", { class: "eb-f eb-minor" }, sentence(t))) : null,
-          others.length && x.primary.length ? ui.h("div", { class: "eb-f" }, others.map((f) => f[0].toUpperCase() + f.slice(1)).join(". ") + ".") : null),
+      // the mark is words in the app's pill, after the name (p10-12), and the button says it too
+      const [mark, tone] = markOf(x);
+      const line = x.primary.length ? `${names(x.primary)}${x.contingent.length ? `; then ${names(x.contingent)}` : ""}` : `${x.typeLabel}: ${x.form}`;
+      const minorLines = x.primary.length ? [...minorText].map(sentence) : [];
+      const otherLine = others.length && x.primary.length ? others.map((f) => f[0].toUpperCase() + f.slice(1)).join(". ") + "." : "";
+      li.replaceChildren(ui.h("button", { type: "button", class: "eb-row", "aria-label": [`${rowLabel(x)}.`, `${line}.`, ...minorLines, otherLine, money(x.value)].filter(Boolean).join(" "), "aria-expanded": openKey === x.key ? "true" : "false", onClick: () => { openKey = openKey === x.key ? null : x.key; redraw(); } },
+        ui.h("span", { class: "eb-body" }, ui.h("div", { class: "eb-t" }, `${x.name} `, ui.h("span", { class: `pill ${tone}` }, mark)),
+          ui.h("div", { class: "eb-d" }, line),
+          minorLines.map((t) => ui.h("div", { class: "eb-f eb-minor" }, t)),
+          otherLine ? ui.h("div", { class: "eb-f" }, otherLine) : null),
         ui.h("span", { class: "eb-v" }, money(x.value))));
       if (openKey === x.key) li.append(editor(x, () => { openKey = null; redraw(); }));
     };

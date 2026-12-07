@@ -130,10 +130,11 @@ test("the headline, one written sentence per case (R3, R5)", () => {
   const look = everyone(); look.estate.beneficiaries[0].contingent = [];
   const l = compute(look, { today: TODAY });
   assert.equal(headlineOf(l), "Everyone has someone named; 1 needs a look");
-  assert.equal(ledeOf(l, usd), "Tap the one marked ⚠️ to see what to fix.");
+  // (uo-o3, p10-12: the mark is the words "needs a look", no longer an emoji)
+  assert.equal(ledeOf(l, usd), "Tap the one marked “needs a look” to see what to fix.");
   const look2 = everyone(); look2.estate.beneficiaries[0].contingent = []; look2.estate.beneficiaries[1].contingent = [];
   assert.equal(headlineOf(compute(look2, { today: TODAY })), "Everyone has someone named; 2 need a look");
-  assert.equal(ledeOf(compute(look2, { today: TODAY }), usd), "Tap the ones marked ⚠️ to see what to fix.");
+  assert.equal(ledeOf(compute(look2, { today: TODAY }), usd), "Tap the ones marked “needs a look” to see what to fix.");   // (uo-o3: words, not ⚠️)
   const ok = compute(everyone(), { today: TODAY });
   assert.equal(headlineOf(ok), "Every account and policy has someone named, and a backup");
   assert.equal(ledeOf(ok, usd), "Check them again every few years, and after a birth, a death, a marriage or a divorce.");
@@ -146,12 +147,13 @@ test("simple first: the sentence, one filled way on (the next one to fill in), t
   const t = said(s.root);
   // no busier than the two tiles it replaced (critic F3): the sentence, the way on, then straight to the list; how to
   // copy the names waits in the form, where it is used
-  assert.match(t, /^4 of 6 accounts and policies have no one named \$75,700 could go through the courts before anyone gets it\. Name someone on Chase checking Accounts and policies ⬜ Chase checking/);
+  assert.match(t, /^4 of 6 accounts and policies have no one named \$75,700 could go through the courts before anyone gets it\. Name someone on Chase checking Accounts and policies Chase checking no one named yet/);   // (uo-o3, p10-12: the mark in words after the name)
   assert.ok(!t.includes("Copy each name"), "the copying hint is in the form, not on the first view");
   const words = (x) => x.split(" ").filter((w) => /[A-Za-z0-9$]/.test(w)).length;
   // the family with nothing named: 97 words before this page opened simple first, 141 with the long lede, the hint and
   // the questions; now the hint is in the form and the lede is short (the rest is the packet's row in More on this)
-  assert.ok(words(said(draw(withRows([])).root)) <= 110, `${words(said(draw(withRows([])).root))} words on the first view`);
+  // (uo-o3, p10-12: each row's mark is now words, "no one named yet", where an emoji said nothing: 6 rows, 24 words)
+  assert.ok(words(said(draw(withRows([])).root)) <= 135, `${words(said(draw(withRows([])).root))} words on the first view`);
   assert.deepEqual(filled(s.root).map((b) => textOf(b)), ["Name someone on Chase checking"], "one filled button");
   assert.ok(!all(s.root).some((e) => /\bstat\b/.test(e.className)), "the two tiles became the sentence");
   // the filled button opens that row's form, which starts with where to copy the names from; while a form is open its
@@ -189,5 +191,5 @@ test("a long list shows six rows, then the rest under one quiet row; a row with 
   assert.equal(textOf(more.querySelector(".fold-title")), "6 more accounts and policies");
   const shown = all(root).filter((e) => e.className === "eb-t" && !e.closest("details")).map((e) => textOf(e));
   assert.equal(shown.length, 7);
-  assert.ok(shown.includes("New savings"), "the one with no one named is kept in sight");
+  assert.ok(shown.some((t) => t.startsWith("New savings")), "the one with no one named is kept in sight");   // (uo-o3: the row's title now carries its mark)
 });
