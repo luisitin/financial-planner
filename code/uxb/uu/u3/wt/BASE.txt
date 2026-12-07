@@ -1,7 +1,0 @@
-worktree: $SP/uxb/uu/u3/wt
-base (a commit on the shared branch): 16abeae
-head when packaged: 8b228b0
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: a048-d033-3a1a-e174-409a-0589-ffa1-6cbc-7429-0731
-  8b228b0 Budget: the check-in's month, one heading in every state, a blank kind of spending

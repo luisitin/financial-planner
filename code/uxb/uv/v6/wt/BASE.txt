@@ -1,7 +1,0 @@
-worktree: $SP/uxb/uv/v6/wt
-base (a commit on the shared branch): 6bcfe71
-head when packaged: 3726e7c
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: b023-d487-2d7c-9589-cac0-e0ef-293e-8ced-8442-c3c3
-  3726e7c The check-in waits for the balances; Update my balances says their age

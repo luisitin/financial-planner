@@ -1,6 +1,7 @@
 worktree: $SP/uxb/uz/z1/wt
 base (a commit on the shared branch): 33b8524
-head when packaged: 33b8524
-commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 7 (uncommitted.diff, on top, git apply --index)
-tree: 17e7-b974-58c6-1d38-6f7c-a8d5-a571-5bfc-3955-bcea
+head when packaged: 72b0905
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 2e25-d031-b8b3-eb40-0e15-fb93-3e4b-2bdc-ce34-ebf8
+  72b0905 The first answer says where you stand and the first move

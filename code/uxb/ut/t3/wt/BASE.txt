@@ -1,8 +1,0 @@
-worktree: $SP/uxb/ut/t3/wt
-base (a commit on the shared branch): 16abeae
-head when packaged: afceb29
-commits above base: 2 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 0e3b-476a-0a27-c3cd-f9ef-cbd5-ce42-165f-5927-5783
-  afceb29 Will the money last?: More on this names its pages, health insurance "comes on top", a dip says how low, two yardsticks
-  8809f19 Will the money last?: typed spending is a total, "Lee at 62 too", a wait that names its question

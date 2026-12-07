@@ -1,7 +1,0 @@
-worktree: $SP/uxb/uw/w3/wt
-base (a commit on the shared branch): 94f61ef
-head when packaged: db4416f
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 811e-f4c5-f894-8a72-07b6-0abe-d2c8-f135-124f-77a8
-  db4416f Crypto: a cost left blank stays unknown, the worth on top, a shorter first form

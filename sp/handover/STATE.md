@@ -9,7 +9,31 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-12-07 20:55 UTC (newest)**
+**Update 2026-12-07 22:45 UTC (newest)**
+
+- Batches ux and uy are LIVE: f82e162b8685 (pushed about 4:00 PM CST Mon 7 Dec, the live site checked 4:10 PM; 193,577 tests,
+  fail 0; 169 pages opened). The note to claude-a (`$SP/note-to-a2.txt`) went on the workboard with it.
+  main = branch = 174a3af34b8b now (workboard only: the claim of batch va, 4:35 PM CST).
+- DISK. The session's disk allowance (about 40 GB) was full at 22:10 UTC: the gate's test server then answers
+  net::ERR_FAILED for hundreds of files and says "FAILED: do not move main" on a workboard-only commit (two claim tries
+  failed; nothing was pushed). I deleted November's scratch folders (`$SP/gap/g?`, `h?`), the worktrees and shots of every
+  batch that is live (all before uz), `/tmp/planner-main-gate-*` and the old full-run logs: 26 GB down to 4.4 GB, 23 GB
+  free. AFTER EVERY LANDING remove that batch's worktrees (`git -C $REPO worktree remove --force <wt>`, then
+  `git worktree prune`) and `rm -rf /tmp/planner-main-gate-*`; before a claim or landing look at `df -h /` (Avail).
+- Batch uz (claimed, base 33b8524de880): at 22:40 UTC z1, z2, z3, z4 had their commits, z9's worktree two (z9 and z10), and
+  z5, z6, z13 were being built. Running: w7s8f0q2a (run wf_1c7e31f6-60f, lanes [[z1,z3,z5,z7],[z2,z4,z6,z8]]) and w7plwqinm
+  (run wf_00a46263-268, lanes [[z9,z10,z13]]). NOT started: z11 (j151) and z12 (j158): launch them after 23:30 UTC with
+  `Workflow({scriptPath: "$SP/uxb/ux-lanes.js", args: {script: "$SP/uxb/ux-lean-batch-uz.js", lanes: [["z11","z12"]]}})`.
+- Batch va is CLAIMED, not started: base f82e162b8685, ports 11200 on, script `$SP/uxb/ux-lean-batch-va.js`: a1 = j159 Plan
+  health score + How am I doing?; a2 = j152 Account detail + Asset register + Debts; a3 = j155 Categorize + Import; a4 = j140
+  People + Credit cards + Your credit score; a5 = j135 Life insurance needs + Long-term care; a6 = j153 Home + Vehicles +
+  Rental analysis; a7 = j156 Rules + Categories + Transfers; a8 = j157 Check a statement + Duplicates + Voice notes; a9 = j148
+  Tax report + Retirement report + Annual review pack. Start its jobs as builder slots free up, in that order, and only
+  while the week's meter is under 96. Jobs still in no batch: j120, j147, j160 (next week).
+- Usage at 22:01 UTC: five-hour 60% (resets 23:30 UTC), week 80%. A job has been costing about 0.67 of a weekly point with
+  the landings and the lead's own work counted in: uz's ten open jobs take the week to about 87, va's nine to about 93.
+
+**Update 2026-12-07 20:55 UTC**
 
 - Batch uv is LIVE: main moved 2:34 PM CST Mon 7 Dec to 33b8524 (193,474 tests, fail 0; 169 pages opened on the live site).
   main = branch = 0c07ebd3ddea now (workboard only: the claim of batch uz).

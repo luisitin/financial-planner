@@ -1,8 +1,0 @@
-worktree: $SP/uxb/uw/w4/wt
-base (a commit on the shared branch): 94f61ef
-head when packaged: b66b048
-commits above base: 2 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 7a12-9158-149c-3277-e26e-3a3e-fda9-3455-b584-d2ce
-  b66b048 Small business test: the retirement-saving pin runs again
-  cc902e4 Side income opens on the tax to set aside; Small business has one way on

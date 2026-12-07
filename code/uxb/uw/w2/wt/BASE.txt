@@ -1,7 +1,0 @@
-worktree: $SP/uxb/uw/w2/wt
-base (a commit on the shared branch): 94f61ef
-head when packaged: 0682408
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: a2f2-1e9f-147c-4ca9-ce64-7fb0-8683-0a3f-f05c-31aa
-  0682408 Holdings names each holding it cannot count, with the button that fixes it

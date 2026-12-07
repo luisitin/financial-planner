@@ -1,7 +1,0 @@
-worktree: $SP/uxb/uv/v3/wt
-base (a commit on the shared branch): 6bcfe71
-head when packaged: 101ce85
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 810b-1787-415d-4c32-88f1-fbb1-0d01-29ad-46e6-e42e
-  101ce85 Withdrawal order: an Undo after the real rates, the notes linked, a way on (j3-25, j3-26, j46, j94)

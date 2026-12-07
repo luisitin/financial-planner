@@ -1,7 +1,0 @@
-worktree: $SP/uxb/ux/x5/wt
-base (a commit on the shared branch): af7d3f0
-head when packaged: 4f22f1c
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: dc5a-1a48-42b5-2dcc-91ba-7d13-ded0-9faf-6c85-547c
-  4f22f1c Refinance compares like with like first; Mortgage's what-if is its one step

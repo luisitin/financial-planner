@@ -1,8 +1,0 @@
-worktree: $SP/uxb/uu/u6/wt
-base (a commit on the shared branch): 16abeae
-head when packaged: 23af4f2
-commits above base: 2 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: a387-6174-e1a7-9fd8-f245-a852-00e8-5eac-ed6c-5d20
-  23af4f2 Tax, year by year: one sentence with the start ages, no tile that repeats it, one filled step
-  ad337d4 Bracket explorer: the reason beside the cents, the ladder first, one filled step

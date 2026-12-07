@@ -1,0 +1,409 @@
+diff --git a/modules/household/calendar/view.js b/modules/household/calendar/view.js
+index c0c6c58..0f30db6 100644
+--- a/modules/household/calendar/view.js
++++ b/modules/household/calendar/view.js
+@@ -8,6 +8,7 @@ let range = "quarter";      // how far ahead
+ let only = null;            // the kind chosen in the chips (null = all)
+ let editing = null;         // the reminder being changed
+ let adding = false;         // the add form is open
++const RANGE_WORDS = { month: "next month", quarter: "next 3 months", year: "next 12 months" };
+ 
+ const STYLE = `
+ .cal-root .cal-day { display: flex; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+@@ -25,6 +26,7 @@ const STYLE = `
+ .cal-root .cal-item a, .cal-root .cal-item button { min-height: 44px; }
+ .cal-root .cal-link { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; font-size: var(--fs-sm); }
+ .cal-root .cal-today { color: var(--accent); }
++.cal-root .cal-head1 { overflow-wrap: anywhere; }
+ .cal-root .rec-foot { flex-wrap: wrap; gap: 8px; }
+ `;
+ 
+@@ -49,20 +51,55 @@ export function render(page, ctx) {
+   const kindChips = kinds.length > 1 ? ui.h("div", { class: "chips", role: "group", "aria-label": "Which dates" },
+     ui.h("button", { type: "button", class: `chip${!only ? " on" : ""}`, "aria-pressed": !only ? "true" : "false", onclick: () => { only = null; rerender(); } }, `All (${all.events.length})`),
+     ...kinds.map(([k, x]) => ui.h("button", { type: "button", class: `chip${only === k ? " on" : ""}`, "aria-pressed": only === k ? "true" : "false", onclick: () => { only = only === k ? null : k; rerender(); } }, `${x.label} (${all.counts[k]})`))) : null;
+-  root.append(ui.h("section", { class: "card" }, ui.h("p", { class: "muted small" }, "Bills and paydays come from the payments that repeat in your bank files. Tax, Medicare and insurance dates come from the rest of your plan."), rangeChips, kindChips));
++  // the answer first (uz-z6, p4-calendar-first-view): the next date and how many, then why bills or paydays are missing; the
++  // chips under it. No amount in the headline: the list says whether it comes in or goes out
++  const asking = all.needPayday ?? [], given = all.paydays ?? [];
++  const rangeWords = RANGE_WORDS[range] ?? RANGE_WORDS.quarter;
++  const n = d.events.length, next = d.events[0];
++  const when = (date) => (date === today ? "today" : new Date(`${date}T00:00:00`).toLocaleDateString("en-US", { month: "long", day: "numeric" }));
++  const noBills = !all.counts.bill;
++  const lede = !n && !asking.length ? "Tax dates, paydays and your own reminders show here. Add a reminder below."
++    // with no date the headline already says so: the lede keeps to why (no "No dates in the next month" under it)
++    : `${n ? `${n} date${n === 1 ? "" : "s"} in the ${rangeWords}. ` : ""}${noBills ? `Bills show once you load a bank file${asking.length ? "; paydays once you add one below." : "."}` : ""}`.trim();
++  root.append(ui.h("section", { class: "card accent hero" },
++    ui.h("h1", { class: "cal-head1" }, next ? `Next: ${next.title}, ${when(next.date)}` : `Nothing due in the ${rangeWords}`),
++    ui.h("p", { class: "lede" }, lede), rangeChips, kindChips));
++  // bills come only from a bank file: one outlined way there, under the dates (p4-calendar-sparse)
++  const loadBank = noBills && ctx.modules?.get?.("transactions/import")
++    ? ui.row(ui.h("a", { class: "btn secondary", href: "#/transactions/import" }, "Load a bank file ›")) : null;
+ 
+-  for (const n of all.notes) root.append(ui.notice("warn", n));
+-  // salaries with no date to count paydays from: one card that asks for a recent payday, right here (F9: a notice sent people
+-  // to a "first payday" box Income does not have, and the date typed in "Starts" took the salary out of the plan)
++  for (const w of all.notes) root.append(ui.notice("warn", w));
++  // the list, by month
++  if (!d.events.length) {
++    root.append(ui.h("section", { class: "card" }, ui.h("h2", {}, "Nothing scheduled in these weeks"),
++      ui.h("p", { class: "muted" }, "Import your bank files to see your bills and paydays, add your insurance renewals on Policies, or add a reminder of your own below."), loadBank));
++  }
++  for (const m of d.months) {
++    const card = ui.card(new Date(`${m.month}-01T00:00:00`).toLocaleDateString("en-US", { month: "long", year: "numeric" }));
++    const days = new Map();
++    for (const e of m.events) { if (!days.has(e.date)) days.set(e.date, []); days.get(e.date).push(e); }
++    for (const [date, list] of days) {
++      const dt = new Date(`${date}T00:00:00`);
++      card.append(ui.h("div", { class: "cal-day" },
++        ui.h("div", { class: `cal-date${date === today ? " cal-today" : ""}` }, ui.h("b", {}, String(dt.getDate())), ui.h("span", {}, date === today ? "today" : dt.toLocaleDateString("en-US", { weekday: "short" }))),
++        ui.h("div", { class: "cal-items" }, list.map((e) => ui.h("div", { class: "cal-item" },
++          ui.h("div", { class: "cal-head" }, ui.h("span", { class: "cal-title" }, `${KINDS[e.kind].icon} ${e.title}`), e.amount !== null ? ui.h("span", { class: "cal-amt" }, signed(e.amount)) : null),
++          e.detail ? ui.h("div", { class: "cal-sub" }, e.detail) : null,
++          // named after the page it opens (F8: every one read "Open ›")
++          e.go && e.kind !== "pay" && e.kind !== "bill" ? ui.h("a", { class: "cal-link", href: `#/${e.go.join("/")}` }, `${ctx.modules?.get?.(e.go.slice(0, 2).join("/"))?.title ?? "Open"} ›`) : null)))));
++    }
++    root.append(card);
++  }
++  if (d.events.length && loadBank) root.append(loadBank);
+   // salaries with no date to count paydays from get a card that asks for a recent payday, right here (F9: a notice sent people to
+   // a "first payday" box Income does not have, and the date typed in "Starts" took the salary out of the plan); one already given
+-  // can be changed in a folded card (tester 2026-11-11: a wrong date shifted every payday for good)
+-  const asking = all.needPayday ?? [], given = all.paydays ?? [];
++  // can be changed in a folded card (tester 2026-11-11: a wrong date shifted every payday for good). Under the dates since
++  // uz-z6: the answer comes first, and this card still holds the page's one filled step while it asks
+   if (asking.length || given.length) {
+     const say = (x) => x.words.charAt(0).toUpperCase() + x.words.slice(1);
+     const rows = [...asking, ...given];
+     const oldest = (() => { const t = new Date(`${today}T12:00:00`); t.setDate(t.getDate() - 366); return t.toISOString().slice(0, 10); })();
+-    const fields = rows.map((x) => ({ key: x.id, label: `A recent payday for ${x.words}`, type: "date", help: x.rhythm ? `any payday in the last year; we count it ${x.rhythm} (the Paycheck page can change that)` : "any payday in the last year, like the last one" }));
++    const fields = rows.map((x) => ({ key: x.id, label: `A recent payday for ${x.words.replace(/^"|"$/g, "")}`, type: "date", help: x.rhythm ? `any payday in the last year; we count it ${x.rhythm} (the Paycheck page can change that)` : "any payday in the last year, like the last one" }));
+     const form = ui.form(fields, Object.fromEntries(given.map((x) => [x.id, x.payday])), (v) => {
+       const typed = rows.filter((x) => v[x.id]);
+ 
+@@ -86,31 +123,10 @@ export function render(page, ctx) {
+     // the picker's range only for a box with nothing stored; a stored one older than a year keeps its date (N4)
+     for (const x of rows) { const inp = form.querySelector(`input[name="${CSS.escape(x.id)}"]`); if (!inp) continue; if (!x.payday || x.payday <= today) inp.max = today; if (!x.payday || x.payday >= oldest) inp.min = oldest; }
+     const intro = ui.h("p", { class: "muted small" }, "Tell us one payday that has already come and the rest follow from how often you are paid. This does not change when your pay starts.");
+-    root.append(asking.length ? ui.h("section", { class: "card" }, ui.h("h2", {}, "To show your paydays"), intro, form)
++    root.append(asking.length ? ui.h("section", { class: "card" }, ui.h("h2", {}, "Add your paydays"), intro, form)
+       : ui.h("details", { class: "card fold fold-card" }, ui.h("summary", {}, ui.h("span", { class: "fold-title" }, "Change a payday"), ui.h("span", { class: "fold-chev" }, "›")), ui.h("div", { class: "fold-body" }, intro, form)));
+   }
+ 
+-  // the list, by month
+-  if (!d.events.length) {
+-    root.append(ui.h("section", { class: "card" }, ui.h("h2", {}, "Nothing scheduled in these weeks"),
+-      ui.h("p", { class: "muted" }, "Import your bank files to see your bills and paydays, add your insurance renewals on Policies, or add a reminder of your own below.")));
+-  }
+-  for (const m of d.months) {
+-    const card = ui.card(new Date(`${m.month}-01T00:00:00`).toLocaleDateString("en-US", { month: "long", year: "numeric" }));
+-    const days = new Map();
+-    for (const e of m.events) { if (!days.has(e.date)) days.set(e.date, []); days.get(e.date).push(e); }
+-    for (const [date, list] of days) {
+-      const dt = new Date(`${date}T00:00:00`);
+-      card.append(ui.h("div", { class: "cal-day" },
+-        ui.h("div", { class: `cal-date${date === today ? " cal-today" : ""}` }, ui.h("b", {}, String(dt.getDate())), ui.h("span", {}, date === today ? "today" : dt.toLocaleDateString("en-US", { weekday: "short" }))),
+-        ui.h("div", { class: "cal-items" }, list.map((e) => ui.h("div", { class: "cal-item" },
+-          ui.h("div", { class: "cal-head" }, ui.h("span", { class: "cal-title" }, `${KINDS[e.kind].icon} ${e.title}`), e.amount !== null ? ui.h("span", { class: "cal-amt" }, signed(e.amount)) : null),
+-          e.detail ? ui.h("div", { class: "cal-sub" }, e.detail) : null,
+-          // named after the page it opens (F8: every one read "Open ›")
+-          e.go && e.kind !== "pay" && e.kind !== "bill" ? ui.h("a", { class: "cal-link", href: `#/${e.go.join("/")}` }, `${ctx.modules?.get?.(e.go.slice(0, 2).join("/"))?.title ?? "Open"} ›`) : null)))));
+-    }
+-    root.append(card);
+-  }
+   if (d.events.length) root.append(ui.row(ui.button("Save to your phone's calendar", () => {
+     const blob = new Blob([toIcs(d.events, { stamp: `${today.replace(/-/g, "")}T000000Z` })], { type: "text/calendar" });
+     const a = ui.h("a", { href: URL.createObjectURL(blob), download: `money-calendar-${today}.ics` });
+@@ -137,6 +153,7 @@ export function render(page, ctx) {
+ 
+   root.append(ui.h("details", { class: "card fold fold-card" },
+     ui.h("summary", {}, ui.h("h2", {}, "Where the dates come from"), ui.h("span", { class: "fold-chev" }, "›")),
++    ui.h("p", {}, "Bills and paydays come from the payments that repeat in your bank files. Tax, Medicare and insurance dates come from the rest of your plan."),
+     ui.h("p", {}, "Federal tax dates move to the next business day when they fall on a weekend or a holiday. State tax dates are not here: most follow the federal ones, but check your state."),
+     ui.h("p", {}, "Required withdrawals from 401(k)s and traditional IRAs: the first is due by April 1 of the year after you reach the starting age, then by December 31 every year."),
+     ui.h("p", {}, "Marketplace open enrollment is shown only for years the app has checked, and only if you buy your own health insurance.")));
+diff --git a/modules/household/contacts/module.test.mjs b/modules/household/contacts/module.test.mjs
+index 7d9dd2f..ac4cf29 100644
+--- a/modules/household/contacts/module.test.mjs
++++ b/modules/household/contacts/module.test.mjs
+@@ -108,7 +108,8 @@ test("More on this: the family packet, as the question it answers, once someone
+   assert.ok(card, "a More on this card");
+   const a = all(card).filter((e) => e.tagName === "A");
+   assert.deepEqual(a.map((x) => x.getAttribute("href")), ["#/reports/if-something-happens"]);
+-  assert.match(textOf(card), /^More on this What would your family need if something happened to you\? One packet to print ›$/);
++  // uz-z6 (kit j88): the row names the page by its menu name
++  assert.match(textOf(card), /^More on this What would your family need if something happened to you\? If something happens to us ›$/);
+ });
+ 
+ test("one or two suggestions are simply shown: a fold is worth a tap only with three rows or more", () => {
+diff --git a/modules/household/contacts/view.js b/modules/household/contacts/view.js
+index 55fbf87..c26163f 100644
+--- a/modules/household/contacts/view.js
++++ b/modules/household/contacts/view.js
+@@ -4,7 +4,8 @@
+ import { compute, saveContact, removeContact, lastFour, ROLES, NO_FIRM } from "./compute.js";
+ import { part, links } from "../../../core/ui/more.js";
+ 
+-let pending = null;   // { text, part? }: the confirmation shown on the next render, and the part that stays open (R17)
++let pending = null;   // { text, part?, at?, undo? }: the confirmation shown on the next render, the part that stays open (R17), the
++                      // contact whose open form it is drawn over (uz-z6), and its Undo
+ let editing = null;   // the id of the contact whose form is open
+ let adding = false;   // the add form is open on a page that already has contacts
+ 
+@@ -28,8 +29,16 @@ export function render(page, ctx) {
+   const root = ui.h("div", { class: "ct-root" }, ui.h("style", {}, STYLE));
+   page.append(root);
+   const just = pending; pending = null;
++  // an add from the suggestions: its line with an Undo, drawn over that contact's open form (uz-z6, p4-contacts-add-notice-lies)
++  // an add from the suggestions (one, or all): its line carries an Undo that takes back exactly that save; one added is drawn
++  // over that contact's open form (uz-z6, p4-contacts-add-notice-lies). The words after are set before the Undo's own redraw
++  const added = just?.undo ? ui.notice("ok", just.text, {
++    undo: () => { editing = null; adding = false; pending = { text: just.back, part: "suggestions" }; return just.undo(); },
++    undone: (r) => { if (pending) pending.text = ui.undoneWords(r, just.back); },
++  }) : null;
++  const atForm = added && just.at && just.at === editing ? added : null;
+   // a removal carries its Undo and stays until the next change (ue-e1); other lines go after 5 seconds
+-  if (just) { const n = just.gone ? just.gone.notice((t) => { pending = { text: t }; }) : ui.notice("ok", just.text); root.append(n); if (!just.gone) setTimeout(() => n.remove(), 5000); }
++  if (just && !atForm) { const n = just.gone ? just.gone.notice((t) => { pending = { text: t }; }) : added ?? ui.notice("ok", just.text); root.append(n); if (!just.gone && !added) setTimeout(() => n.remove(), 5000); }
+   const rerender = () => { page.replaceChildren(); render(page, ctx); };
+   const accounts = (plan.accounts ?? []).filter((a) => a?.id && !NO_FIRM.includes(a.type));
+   const policies = (plan.insurance?.policies ?? []).filter((p) => p?.id);
+@@ -44,7 +53,7 @@ export function render(page, ctx) {
+   if (!d.empty) {
+     const card = ui.card("Your contacts");
+     for (const g of d.byRole) {
+-      card.append(ui.h("h3", {}, g.label), ui.h("ul", { class: "records" }, g.contacts.map((c) => (c.id === editing ? ui.h("li", {}, contactForm(c)) : record(c)))));
++      card.append(ui.h("h3", {}, g.label), ui.h("ul", { class: "records" }, g.contacts.map((c) => (c.id === editing ? formRow(c) : record(c)))));
+     }
+     if (adding) card.append(ui.h("h3", {}, "Add someone"), contactForm(null));
+     else if (!editing) card.append(ui.row(ui.button("+ Add someone else", () => { adding = true; rerender(); }, { class: "secondary" })));
+@@ -55,14 +64,24 @@ export function render(page, ctx) {
+   // one or two are simply shown (a part is worth a tap only with three rows or more)
+   const suggest = () => [
+     ui.h("p", { class: "muted small" }, "These banks, lenders and insurers come from the accounts and policies you already have. Add one, then fill in the phone number."),
++    // all of them in one tap, said back with the total and an Undo (design log 2026-11-26 Budget)
++    d.suggestions.length >= 2 ? ui.row(ui.button(`Add all ${d.suggestions.length}`, () => {
++      const list = d.suggestions, total = list.length;
++      let undo = null;
++      pending = { part: "suggestions", text: `${total} contacts added from your accounts and policies. Type a phone number for each.`, back: `Those ${total} contacts are off your list again.`, undo: () => undo?.() };
++      editing = null; adding = false;
++      undo = ui.undoable(store, (q) => { for (const s of list) saveContact(q, { id: ui.uid(), role: s.role, firm: s.firm, accountIds: s.accountIds, policyIds: s.policyIds }); });
++    }, { class: "secondary" })) : null,
+     ui.h("ul", { class: "records" }, d.suggestions.map((s) => ui.h("li", {},
+-      ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, s.firm), ui.h("span", { class: "rec-value" }, s.role === "bank" ? "Bank or lender" : "Insurer")),
+-      ui.h("div", { class: "rec-sub" }, s.what),
++      ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, s.firm)),
++      ui.h("div", { class: "rec-sub" }, `${s.role === "bank" ? "Bank or lender" : "Insurer"} · ${s.what}`),
+       ui.h("div", { class: "rec-foot" }, ui.button(`Add ${s.firm}`, () => {
++        // saved at once; the form opens for its phone number, with the line and an Undo right above it (uz-z6)
+         const id = ui.uid();
+-        pending = { part: "suggestions", text: `Added ${s.firm}. Add a phone number so it is ready when you need it.` };
++        let undo = null;
++        pending = { part: "suggestions", at: id, text: `Added ${s.firm}. Type its phone number below, then tap Save.`, back: `${s.firm} is off your contacts again.`, undo: () => undo?.() };
+         editing = id; adding = false;
+-        store.update((q) => { saveContact(q, { id, role: s.role, firm: s.firm, accountIds: s.accountIds, policyIds: s.policyIds }); });
++        undo = ui.undoable(store, (q) => { saveContact(q, { id, role: s.role, firm: s.firm, accountIds: s.accountIds, policyIds: s.policyIds }); });
+       }, { class: "secondary small" })))))];
+   if (d.suggestions.length >= 3) root.append(part(ctx, { id: "suggestions", kind: "item", card: true, title: "From your accounts and policies", says: `${d.suggestions.length} to add`,
+     open: d.empty || d.suggestions.length <= 3 || just?.part === "suggestions" ? true : undefined, body: suggest }));
+@@ -70,9 +89,17 @@ export function render(page, ctx) {
+ 
+   root.append(ui.h("p", { class: "muted small" }, "Never put passwords, full account numbers or Social Security numbers here."));
+   // "More on this" once someone is listed: while the page is empty it keeps to its one way to start (no busier, critic F3)
+-  const more = d.contacts.length ? links(ctx, [{ href: "#/reports/if-something-happens", ask: "What would your family need if something happened to you?", says: "One packet to print" }]) : null;
++  const more = d.contacts.length ? links(ctx, [{ href: "#/reports/if-something-happens", ask: "What would your family need if something happened to you?", says: "If something happens to us" }]) : null;
+   if (more) root.append(more);
+ 
++  // the open form of a contact; a contact just added from the suggestions has its line and Undo right above, and the two are
++  // brought into view together
++  function formRow(c) {
++    const li = ui.h("li", {}, atForm && c.id === just.at ? atForm : null, contactForm(c));
++    if (atForm && c.id === just.at) ui.reveal?.(li, { block: "center" });
++    return li;
++  }
++
+   function record(c) {
+     return ui.h("li", {},
+       ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, c.name || c.firm || "Someone")),
+diff --git a/tests/uz-z6-household-calendar-contacts.test.mjs b/tests/uz-z6-household-calendar-contacts.test.mjs
+new file mode 100644
+index 0000000..c30e9a0
+--- /dev/null
++++ b/tests/uz-z6-household-calendar-contacts.test.mjs
+@@ -0,0 +1,176 @@
++// tests/uz-z6-household-calendar-contacts.test.mjs -- usability batch uz, track z6 (2026-11-26 review: p4-calendar-first-view,
++// p4-calendar-sparse, p4-contacts-add-notice-lies, p4-contacts-suggestions-wall, kit j88). Money calendar opens on its answer
++// (the next date, how many, why bills or paydays are missing) with the chips under it, a way to load a bank file under the dates,
++// and the paydays card below them; Contacts says an add from the suggestions right over the open form with an Undo, takes all of
++// them in one tap with an Undo, and names the family packet by its menu name. Drawn as the shell draws them, at 2026-11-13.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import * as L from "../qa/first-view-lib.mjs";
++import { FakeElement, textOf } from "../qa/fixtures/fake-dom.mjs";
++import * as ui from "../core/ui/dom.js";
++import * as fmt from "../core/format.js";
++import { migrate } from "../core/schema/migrate.js";
++import { compute as calendar } from "../modules/household/calendar/compute.js";
++import { compute as contacts } from "../modules/household/contacts/compute.js";
++import { render as renderContacts } from "../modules/household/contacts/view.js";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++
++const T = L.TODAY;   // 2026-11-13
++const all = (el) => [el, ...el.all()];
++const squeeze = (s) => String(s).replace(/\s+/g, " ").trim();
++const monthDay = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { month: "long", day: "numeric" });
++// the filled buttons a person meets before any tap (outside every shut <details>), as tests/sweep-x3 counts them
++const filledOf = (root) => {
++  const out = [];
++  const walk = (n, shut) => {
++    if (!n.tagName || L.unseen(n)) return;
++    if (!shut && L.isFilled(n)) out.push(squeeze(textOf(n)));
++    const closed = n.tagName === "DETAILS" && !n.hasAttribute("open");
++    for (const c of n.childNodes ?? []) walk(c, shut || (closed && c.tagName !== "SUMMARY"));
++  };
++  for (const c of root.childNodes ?? []) walk(c, false);
++  return out;
++};
++async function cal(who) {
++  const d = await L.draw("household/calendar", who);
++  assert.ok(!d.error, d.error);
++  return d;
++}
++const hero = (root) => all(root).find((e) => e.tagName === "SECTION" && e.classList.contains("hero"));
++
++// ---- Money calendar --------------------------------------------------------------------------------------------------------
++const STATES = {
++  renterDebt: (n) => `${n} date${n === 1 ? "" : "s"} in the next 3 months. Bills show once you load a bank file; paydays once you add one below.`,
++  family: (n) => `${n} dates in the next 3 months. Bills show once you load a bank file; paydays once you add one below.`,
++  retiredCouple: (n) => `${n} dates in the next 3 months. Bills show once you load a bank file; paydays once you add one below.`,
++};
++for (const who of Object.keys(STATES)) {
++  test(`Money calendar, ${who}: the answer first (the next date and how many, why bills and paydays are missing), the chips under it`, async () => {
++    await L.loadApp();
++    const c = calendar(L.planOf(who), { today: T, range: "quarter" });
++    assert.ok(c.events.length && !c.counts.bill && c.needPayday.length, "the state this test is about");
++    const { root } = await cal(who);
++    const h = hero(root);
++    assert.ok(h.classList.contains("accent"), "an accent hero card");
++    assert.equal(squeeze(textOf(h.querySelector("h1"))), `Next: ${c.events[0].title}, ${monthDay(c.events[0].date)}`);
++    assert.doesNotMatch(textOf(h.querySelector("h1")), /\$/, "no amount in the headline");
++    assert.equal(squeeze(textOf(h.querySelector(".lede"))), STATES[who](c.events.length));
++    assert.ok(h.querySelector(".chips"), "the range chips are in the same card");
++    const fc = L.firstCard(root);
++    assert.ok(fc.words <= 40, `the first card says ${fc.words} words`);
++    // the grey paragraph is the first line of the shut "Where the dates come from"
++    const fold = all(root).filter((e) => e.tagName === "DETAILS").find((e) => /Where the dates come from/.test(textOf(e.querySelector("summary"))));
++    assert.ok(fold && !fold.hasAttribute("open"));
++    assert.equal(squeeze(textOf(fold.querySelector("p"))), "Bills and paydays come from the payments that repeat in your bank files. Tax, Medicare and insurance dates come from the rest of your plan.");
++    assert.ok(!all(h).some((e) => e.tagName === "P" && /payments that repeat/.test(textOf(e))), "not in the hero any more");
++    // one filled button: the paydays card's, under the dates
++    assert.deepEqual(filledOf(root), ["Show my paydays"]);
++    const paydays = all(root).find((e) => e.tagName === "SECTION" && /^Add your paydays/.test(squeeze(textOf(e))));
++    assert.ok(paydays, "the paydays card is titled 'Add your paydays'");
++    const months = all(root).filter((e) => e.tagName === "SECTION" && /^(January|February|March|November|December) 20\d\d/.test(squeeze(textOf(e))));
++    const order = all(root);
++    assert.ok(months.length && order.indexOf(paydays) > order.indexOf(months.at(-1)), "the paydays card is below the dates");
++    for (const lab of all(paydays).filter((e) => e.classList?.contains("field-label"))) assert.doesNotMatch(textOf(lab), /"/, "no quotes round the name");
++  });
++}
++
++test("Money calendar, renterDebt: an outlined 'Load a bank file ›' under the dates, before the paydays card; the payday box without quotes", async () => {
++  const { root } = await cal("renterDebt");
++  const a = all(root).filter((e) => e.tagName === "A" && squeeze(textOf(e)) === "Load a bank file ›");
++  assert.equal(a.length, 1);
++  assert.equal(a[0].getAttribute("href"), "#/transactions/import");
++  assert.ok(a[0].classList.contains("secondary") && !L.isFilled(a[0]), "outlined, never filled");
++  const order = all(root);
++  const paydays = order.find((e) => e.tagName === "SECTION" && /^Add your paydays/.test(squeeze(textOf(e))));
++  assert.ok(order.indexOf(a[0]) < order.indexOf(paydays));
++  assert.ok(all(paydays).some((e) => e.classList?.contains("field-label") && squeeze(textOf(e)) === "A recent payday for Riley's pay"));
++});
++
++test("Money calendar, the empty plan: 'Nothing due in the next 3 months', the reminder form open with its filled 'Add it'", async () => {
++  const { root } = await cal("empty");
++  const h = hero(root);
++  assert.equal(squeeze(textOf(h.querySelector("h1"))), "Nothing due in the next 3 months");
++  assert.equal(squeeze(textOf(h.querySelector(".lede"))), "Tax dates, paydays and your own reminders show here. Add a reminder below.");
++  assert.deepEqual(filledOf(root), ["Add it"]);
++});
++
++test("Money calendar: a range chip changes the lede's range words and writes nothing", async () => {
++  const d = await cal("family");
++  const tap = (label) => all(d.root).find((e) => e.tagName === "BUTTON" && e.classList.contains("chip") && squeeze(textOf(e)) === label).click();
++  try {
++    await L.loadApp();
++    const plan = L.planOf("family");
++    for (const [label, range, said] of [["A year", "year", "next 12 months"], ["Next month", "month", "next month"]]) {
++      tap(label);
++      const n = calendar(plan, { today: T, range }).events.length;
++      const h = hero(d.root);
++      if (n) assert.match(squeeze(textOf(h.querySelector(".lede"))), new RegExp(`^${n} dates? in the ${said}\\.`));
++      else assert.equal(squeeze(textOf(h.querySelector("h1"))), `Nothing due in the ${said}`, "no date: the headline says the range");
++      assert.match(squeeze(textOf(h.querySelector(".lede"))), /Bills show once you load a bank file; paydays once you add one below\.$/);
++    }
++    assert.equal(d.calls.update, 0, "a chip writes nothing");
++  } finally { tap("3 months"); }
++});
++
++// ---- Contacts --------------------------------------------------------------------------------------------------------------
++FakeElement.prototype.insertBefore ??= function (n, ref) { if (n.parentNode) n.remove(); n.parentNode = this; const i = ref ? this.childNodes.indexOf(ref) : -1; if (i < 0) this.childNodes.push(n); else this.childNodes.splice(i, 0, n); return n; };
++function live(plan0) {
++  let p = migrate(structuredClone(plan0));
++  const saved = [];
++  const s = { root: null, saved, get plan() { return p; } };
++  const go = () => { s.root = new FakeElement("main"); renderContacts(s.root, { ui, fmt: { ...fmt, today: () => T }, plan: p, route: { group: "household", id: "contacts", rest: [], query: {} }, module: { group: "household", id: "contacts" },
++    store: { get: () => p, update: (fn) => { const d = structuredClone(p); fn(d); saved.push(d); p = d; go(); } }, redraw: go }); };
++  go();
++  return s;
++}
++const button = (root, label) => all(root).find((e) => e.tagName === "BUTTON" && squeeze(textOf(e)) === label);
++
++test("Contacts, family: 'Add <first suggestion>' saves one contact; the green line sits right over its open form; Undo leaves none", () => {
++  const s = live(familyPlan(T));
++  const first = contacts(s.plan).suggestions[0];
++  assert.ok(!all(s.root).some((e) => e.classList?.contains("rec-value")), "no suggestion row has a value beside its name");
++  assert.ok(all(s.root).some((e) => e.classList?.contains("rec-sub") && squeeze(textOf(e)).startsWith(`${first.role === "bank" ? "Bank or lender" : "Insurer"} · `)));
++  button(s.root, `Add ${first.firm}`).click();
++  assert.equal(s.saved.length, 1);
++  assert.equal(s.plan.contacts.length, 1);
++  assert.equal(s.plan.contacts[0].firm, first.firm);
++  const line = all(s.root).find((e) => e.className === "notice ok");
++  assert.match(squeeze(textOf(line)), new RegExp(`^Added ${first.firm}\\. Type its phone number below, then tap Save\\.`));
++  const li = line.parentNode;
++  assert.equal(li.tagName, "LI");
++  assert.ok(li.querySelector("form"), "the line is inside the li that holds the open form");
++  assert.ok(li.childNodes.indexOf(line) < li.childNodes.indexOf(li.querySelector("form")), "above the form");
++  button(line, "Undo").click();
++  assert.equal(s.saved.length, 2);
++  assert.equal((s.plan.contacts ?? []).length, 0, "the Undo leaves no contact");
++  assert.ok(!all(s.root).some((e) => e.tagName === "FORM" && e.querySelector('input[name="phone"]') && e.closest("li")), "no contact's form is left open");
++  assert.match(squeeze(textOf(all(s.root).find((e) => e.className === "notice ok"))), new RegExp(`^${first.firm} is off your contacts again\\.`));
++});
++
++test("Contacts, family: 'Add all N' writes the N suggestions in one update, says so, and its Undo writes them back out", () => {
++  const s = live(familyPlan(T));
++  const sug = contacts(s.plan).suggestions;
++  assert.ok(sug.length >= 2);
++  const b = button(s.root, `Add all ${sug.length}`);
++  assert.ok(b && b.classList.contains("secondary"), "outlined");
++  b.click();
++  assert.equal(s.saved.length, 1, "one update");
++  assert.deepEqual(s.plan.contacts.map((c) => c.firm).sort(), sug.map((x) => x.firm).sort());
++  assert.deepEqual(contacts(s.plan).suggestions, []);
++  const line = all(s.root).find((e) => e.className === "notice ok");
++  assert.match(squeeze(textOf(line)), new RegExp(`^${sug.length} contacts added from your accounts and policies\\. Type a phone number for each\\.`));
++  button(line, "Undo").click();
++  assert.equal(s.saved.length, 2);
++  assert.equal((s.plan.contacts ?? []).length, 0, "the Undo takes back exactly that update");
++  assert.equal(contacts(s.plan).suggestions.length, sug.length);
++});
++
++test("Contacts: 'Add someone' in the hero stays the one filled button; the packet row says 'If something happens to us'", async () => {
++  const d = await L.draw("household/contacts", "family");
++  assert.ok(!d.error, d.error);
++  assert.deepEqual(filledOf(d.root), ["Add someone"]);
++  const p = familyPlan(T);
++  p.contacts = [{ id: "c1", role: "emergency", name: "Pat Example", phone: "555-0100" }];
++  const s = live(p);
++  assert.match(squeeze(textOf(s.root)), /What would your family need if something happened to you\? If something happens to us ›/);
++});

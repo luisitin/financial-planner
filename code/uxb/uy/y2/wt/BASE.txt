@@ -1,8 +1,0 @@
-worktree: $SP/uxb/uy/y2/wt
-base (a commit on the shared branch): b3326ba
-head when packaged: 390280c
-commits above base: 2 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: bac8-e640-a69a-c2a5-550c-c61b-c5c5-d509-b4a1-fd5a
-  390280c Education: the monthly that pays for college first, one filled button, More on this
-  334977d House down payment: the owner's first card names the home the income supports; the save-a-month hint is a button

@@ -1,0 +1,539 @@
+From 6c9315e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 22:10:36 +0000
+Subject: [PATCH] Emergency fund and Net worth say one cash figure the same
+ way; the goal question comes first
+
+Review p3-cash-figures-differ, p3-liquidity-first, p3-nw-first-action, p3-empty-pages-heading-sentence; kit j93, j60.
+Both pages show balance/liquidity compute().now and say, from compute, what is set aside for goals, this year's
+unpaid tax and the total in all cash accounts. The question about a goal kept as the emergency fund moves into the
+first card with the months it would give (new pure helper ifCounted). Emergency fund gains "More on this" (Stress
+tests); Net worth's fold says "cash and invested"; both empty cards are shorter.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                              |   1 +
+ modules/balance/liquidity/README.md       |  22 ++++
+ modules/balance/liquidity/compute.js      |  15 +++
+ modules/balance/liquidity/module.test.mjs |  39 ++++++
+ modules/balance/liquidity/view.js         |  46 ++++---
+ modules/balance/net-worth/README.md       |  11 ++
+ modules/balance/net-worth/module.test.mjs |  22 ++++
+ modules/balance/net-worth/view.js         |  14 +-
+ tests/first-view.known.json               |   3 +-
+ tests/pages-followup-b.test.mjs           |   4 +-
+ tests/uz-z3-cash-one-figure.test.mjs      | 153 ++++++++++++++++++++++
+ 11 files changed, 306 insertions(+), 24 deletions(-)
+ create mode 100644 tests/uz-z3-cash-one-figure.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index c0d9906..ef13a08 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Emergency fund and Net worth say one cash figure the same way, and the goal question comes first (review p3-cash-figures-differ, p3-liquidity-first, p3-nw-first-action, p3-empty-pages-heading-sentence; kit j93, j60): for the invented family Emergency fund's first card reads "0.9 months covered" (thin) and right under its sentence "The money in Ally savings is kept for your "Emergency fund" goal, so it is not counted here. Counting it, your cash would cover 3 months." with the outlined "Yes, count it as my emergency fund" (it sat in the second card, with "If not, leave it as it is."); the "Usable today" tile reads "cash, checking, savings; $11,500 more is set aside for goals; $15,700 in all" and Net worth's "2 more numbers · cash and invested" reads "covers 0.9 months of the bills you have to pay; $11,500 more is set aside for goals; $15,700 in all", so 4,200 + 11,500 adds up to the Balance sheet's $15,700; the page ends with "More on this": "What if I lost my job?" (Stress tests); an empty Emergency fund reads "Add your accounts and your expenses, and this page says how many months of bills your cash would cover." and an empty Net worth "No accounts yet" / "Net worth is what you own minus what you owe; add each account with today's balance and this page tracks it over time."
+ - [design:claude-b] Allocation, Rebalance and Stocks by age tell one story (review p6-rebalance-contradict, p6-unknown-class-hidden, j89, j49): on the invented investor household Allocation's International stocks row reads "on track · Aiming for 20% · close enough, but a full rebalance sells about $40,100 · $216,000 held" while a rebalance is due, and Rebalance's trade reads "Sell VTIAX $40,100 Lee's IRA · International stocks · close enough on its own; sold so the buys can be paid for"; both "How this is worked out" parts end "When any kind is marked, Rebalance brings every kind back to what you aim for, so it also trims or tops up a kind that is close enough."; the three pages say "ACME ($90,000) has no kind yet (stocks, bonds and so on), so it is left out of these figures." with an outlined "Pick a kind for ACME ›" to its form on Holdings; each ends with "More on this" (Rebalance and Risk; Allocation and Tax lots and harvesting; Allocation and Rebalance); and Rebalance with no holdings reads "The trades that bring your mix back to its target: sell where it costs no tax, buy with the cash that frees up."
+ - [design:claude-b] Holdings names each holding it cannot count, with the button that fixes it (review p6-unpriced-holding, p6-unknown-class-hidden, p6-holdings-first-view): the invented family with only VTI, 10 shares, reads "VTI has no price yet" / "Type the price of one share (it is on your statement) so it counts." and one notice "VTI has no price yet, so it is not counted." whose "Add VTI's price" opens VTI's form with the cursor in the price box (it read "$0 invested", "0% In stocks" and "its cost stands in for its value" with no cost typed); a holding of no known kind is named with its worth, "ACME ($90,000) has no kind yet (stocks, bonds and so on), so Allocation, Rebalance and Stocks by age leave it out." with "Pick a kind for ACME", and the In stocks tile says "not counting ACME"; adding a holding with no price and nothing paid is refused at the price box; the lede is "8 funds and stocks in 4 accounts." with an outlined "+ Add a holding" in the hero, and the empty page says "The funds and stocks in each investment account. Type them in, or import the file your brokerage exports."
+ - [design:claude-b] Crypto never builds a tax answer on a missing number (review p6-crypto-no-cost, p6-crypto-empty-first-view): a coin added with "What you paid" left blank stays unknown, so 0.5 BTC at $60,000 now reads "Your crypto is worth $30,000" over "100% of your net worth: a large bet. What you paid is not typed yet, so the gain and the tax are not known.", the tax card says "Type what you paid for BTC to see the tax if you sold." and the coin's row has a "What you paid for them, in all" box with "Save what I paid" (green "Saved: you paid $25,000 for BTC."); with costs typed, one "Gained so far" tile; the empty page's first card is 23 words, the fund sentence moves into "Add a coin", "Its symbol, if another" shows only for "Another coin" (five boxes), and More on this says "Holdings". Coins saved earlier with a blank cost were stored at their worth and still read "+$0" until the cost is changed.
+diff --git a/modules/balance/liquidity/README.md b/modules/balance/liquidity/README.md
+index cea2bba..57259e1 100644
+--- a/modules/balance/liquidity/README.md
++++ b/modules/balance/liquidity/README.md
+@@ -122,3 +122,25 @@ months, as before."), and "Choose which bills you have to pay". "Enough for now"
+ a muted bar. The tiles keep only what is new (Usable today, After one-time costs, Investments you could sell); the tier
+ lists are one part "Where the money is" (kind item). The move card's paragraph drops the "(after tax, bills and saving)"
+ aside. Figures unchanged; first view 310 words / 18 figures -> 196 / 7.
++
++## One cash figure said one way; the goal question first (batch uz, track z3, 2026-11-26; p3-cash-figures-differ, p3-liquidity-first, j93)
++- `ifCounted(plan, params, goalId) -> { now, runwayMonths, status, added }` (new export, pure): `compute()` of a
++  `structuredClone` of the plan with that one goal's `isEmergencyFund` set true. `added = compute(plan).earmarked -
++  compute(copy).earmarked`, the money the goal was claiming (not `now - now`, which also moves when this year's tax binds:
++  `taxOwed = min(owedNow, nowAll - earmarked)`). A goal id that is not in the plan gives the plan's own answer with `added = 0`.
++  `compute()`'s output is unchanged.
++- The goal question ("The money in Ally savings is kept for your "Emergency fund" goal, so it is not counted here. Counting it,
++  your cash would cover 3 months.") moved from the move card into the first card, in the same grey notice, before the chips;
++  it shows whenever money is set aside and the cushion is not covered. The months are `ifCounted().runwayMonths` said by
++  `monthsNear`; the pill keeps `compute().status` (the plan's own figures; the person has not said otherwise). "If not, leave
++  it as it is." is gone: no answer writes nothing. The goal's amount is not repeated in the notice: the tile under the card
++  says it ("$11,500 more is set aside for goals"), and the first view's figure count may only go down.
++- The "Usable today" tile's line ends with `"<nowAll> in all"` when `nowAll` differs from `now`, so the parts add up to every
++  cash, checking and savings account, the Balance sheet's total: `nowAll = now + earmarked + taxOwed` (family: 4,200 + 11,500
++  = 15,700). Net worth's cash line says the same clauses (balance/net-worth `cashLine`).
++- "More on this" at the foot: one row, "What if I lost my job?" (Stress tests). Never goals/emergency-fund (same title) and
++  never Net worth (the muted line already links it).
++- Empty page: "Add your accounts and your expenses, and this page says how many months of bills your cash would cover."
++- The move card's "keep $568 of it" reads "keep that much of it": the amount is said once, at the start of the sentence.
++- Tests: `tests/uz-z3-cash-one-figure.test.mjs` (every invariance plan: both pages' figure is `compute().now`, the clauses are
++  `earmarked`, `taxOwed`, `nowAll`), this module's tests.
+diff --git a/modules/balance/liquidity/compute.js b/modules/balance/liquidity/compute.js
+index 4572cf8..4496dbb 100644
+--- a/modules/balance/liquidity/compute.js
++++ b/modules/balance/liquidity/compute.js
+@@ -76,6 +76,21 @@ export function compute(plan, params = {}) {
+   return { now, nowAll, earmarked, taxOwed, tax, week, later, accounts, expenses, oneOffs, nowAfterOneOffs, runwayMonths, runwayAfterOneOffs, fullRunwayMonths, targetMonths, target, gap, fundedShare, status, warnings, ...waits, ...(range ? { range } : {}) };
+ }
+ 
++/**
++ * ifCounted(plan, params, goalId) -> { now, runwayMonths, status, added }: the answer if that one goal's money were counted as
++ * the emergency fund (its isEmergencyFund set true, as "Yes, count it as my emergency fund" does), worked out by compute() on a
++ * copy of the plan. added = the money the goal was claiming: compute(plan).earmarked less the copy's earmarked (not now less
++ * now, which also moves when this year's tax binds). Pure: the plan is not changed.
++ */
++export function ifCounted(plan, params = {}, goalId) {
++  const base = compute(plan, { ...params, ranges: false });
++  const copy = structuredClone(plan);
++  const g = (copy.goals ?? []).find((x) => x.id === goalId);
++  if (g) g.isEmergencyFund = true;
++  const c = compute(copy, { ...params, ranges: false });
++  return { now: c.now, runwayMonths: c.runwayMonths, status: c.status, added: base.earmarked - c.earmarked };
++}
++
+ /** A guess the months rest on: the balance of a cash account, a must-pay bill, a debt's payment (what a month must pay). */
+ const CASH_TYPES = new Set(TIERS.now.types);
+ export function cushionKeep(e, plan) {
+diff --git a/modules/balance/liquidity/module.test.mjs b/modules/balance/liquidity/module.test.mjs
+index 6e66d69..a796e98 100644
+--- a/modules/balance/liquidity/module.test.mjs
++++ b/modules/balance/liquidity/module.test.mjs
+@@ -187,3 +187,42 @@ test("S11: after a save only the saved part changes: a months chip writes only t
+   // the tiles: what is new only (the months and the target are said once, above)
+   assert.doesNotMatch(textOf(root), /Months of bills covered|Emergency fund target|The target is/);
+ });
++
++// ---- usability batch uz, track z3 (p3-liquidity-first, j93, p3-empty-pages-heading-sentence) ------------------------------------
++test("ifCounted: the answer with that goal counted as the emergency fund; added is what the goal claimed", async () => {
++  const { ifCounted } = await import("./compute.js");
++  const p = emptyPlan();
++  p.accounts = [{ id: "chk", name: "Checking", type: "checking", balance: 1000 }, { id: "sav", name: "Savings", type: "savings", balance: 5000 }];
++  p.expenses = [{ id: "rent", name: "Rent", category: "housing", amount: 1000, period: "monthly", essential: true }];
++  p.goals = [{ id: "g", name: "Rainy day", target: 5000, fundedBy: ["sav"], priority: 1 }];
++  const d = compute(p, {});
++  const c = ifCounted(p, {}, "g");
++  assert.equal(d.earmarked, 5000);
++  assert.deepEqual(c, { now: 6000, runwayMonths: 6, status: "ok", added: 5000 });
++  assert.equal(p.goals[0].isEmergencyFund, undefined, "the plan is not changed");
++  assert.deepEqual(ifCounted(p, {}, "none"), { now: d.now, runwayMonths: d.runwayMonths, status: d.status, added: 0 });
++});
++
++test("uz-z3: the empty page in one short sentence; the goal question in the first card; one 'More on this' row to Stress tests", async () => {
++  const { renderPage } = await import("../../../qa/fixtures/fake-dom.mjs");
++  const view = new URL("./view.js", import.meta.url).href;
++  const e = await renderPage(view, emptyPlan(), "2026-11-13");
++  assert.match(e.text(), /Add your accounts and your expenses, and this page says how many months of bills your cash would cover\./);
++  assert.ok(e.root.all().some((x) => x.tagName === "A" && x.textContent === "Add your expenses"), "the lede's word matches the button");
++  const p = emptyPlan();
++  p.accounts = [{ id: "chk", name: "Checking", type: "checking", balance: 1000 }, { id: "sav", name: "Savings", type: "savings", balance: 5000 }];
++  p.expenses = [{ id: "rent", name: "Rent", category: "housing", amount: 1000, period: "monthly", essential: true }];
++  p.goals = [{ id: "g", name: "Rainy day", target: 5000, fundedBy: ["sav"], priority: 1 }];
++  const r = await renderPage(view, p, "2026-11-13");
++  const first = r.root.all().find((x) => x.tagName === "SECTION" && /months? covered/.test(x.textContent));
++  assert.match(first.textContent, /The money in Savings is kept for your "Rainy day" goal, so it is not counted here\. Counting it, your cash would cover 6 months\./);
++  const btn = first.all().find((x) => x.tagName === "BUTTON" && x.textContent === "Yes, count it as my emergency fund");
++  assert.match(btn.className, /secondary/, "outlined: the question is not the page's main action");
++  btn.click();
++  assert.equal(r.saved.at(-1).goals[0].isEmergencyFund, true);
++  const rows = r.root.all().find((x) => x.dataset?.links !== undefined);
++  assert.deepEqual(rows.all().filter((x) => x.tagName === "A").map((a) => a.getAttribute("href")), ["#/scenarios/stress-tests"]);
++  // covered: no question
++  p.goals[0].isEmergencyFund = true;
++  assert.doesNotMatch((await renderPage(view, p, "2026-11-13")).text(), /count it as my emergency fund/);
++});
+diff --git a/modules/balance/liquidity/view.js b/modules/balance/liquidity/view.js
+index c0dfbb6..16ed96c 100644
+--- a/modules/balance/liquidity/view.js
++++ b/modules/balance/liquidity/view.js
+@@ -1,12 +1,12 @@
+ // modules/balance/liquidity/view.js -- DOM only. The emergency-fund check: months of bills
+ // covered, the target, and every asset account sorted by how fast it turns into cash.
+-import { compute, TIERS } from "./compute.js";
++import { compute, ifCounted, TIERS } from "./compute.js";
+ import { saveAll } from "../update/compute.js";
+ import { cushionLater, monthWords } from "../../overview/next-best-action/compute.js";
+ import { monthsNear } from "../../../core/words.js";
+ import { typeName } from "../net-worth/compute.js";
+ import { anyMoving, decidesWords, registryFrom } from "../../overview/guesses/ranges.js";
+-import { choice, part } from "../../../core/ui/more.js";
++import { choice, part, links } from "../../../core/ui/more.js";
+ 
+ // The shell re-renders after store.update, so the confirmation waits here for the next render: { step } (the move saved for).
+ let pending = null;
+@@ -111,7 +111,7 @@ export function render(root, ctx) {
+   if (!d.accounts.length) {
+     root.append(ui.h("section", { class: "card accent hero" },
+       ui.h("h1", {}, "How long could you last?"),
+-      ui.h("p", { class: "lede" }, "This page shows how many months of bills the cash you can reach would cover, and whether your emergency fund is big enough. It needs two things: your accounts and your expenses."),
++      ui.h("p", { class: "lede" }, "Add your accounts and your expenses, and this page says how many months of bills your cash would cover."),
+       ui.row(ui.h("a", { class: "btn", href: "#/balance/net-worth" }, "Add your accounts"), ui.h("a", { class: "btn secondary", href: "#/cashflow/expenses" }, "Add your expenses")),
+     ));
+     return;
+@@ -146,6 +146,24 @@ export function render(root, ctx) {
+   // the move card goes right under the fund card: the owner put the fund card first, months as the headline (DESIGN_LOG
+   // 2026-09-15, round 13, Finding 2), so the move follows it instead of pushing it down
+   let moveCard = null;
++  // a goal that is the emergency fund itself in all but the tick (F-034's opt-in, the same tick as on goals/emergency-fund): the
++  // question goes in the first card, beside the months it would change, with the months it would give (ifCounted, from compute;
++  // p3-liquidity-first). The pill keeps the plan's own figure: the person has not said otherwise yet.
++  const efGoal = d.earmarked > 0 && d.status !== "ok" ? (plan.goals ?? []).find((g) => !g.isEmergencyFund && (EMERGENCY.test(g.name ?? "") || g.icon === "🛟") && (g.fundedBy ?? []).some((id) => d.accounts.some((a) => a.id === id && a.tier === "now"))) ?? null : null;
++  const goalQuestion = () => {
++    if (!efGoal) return null;
++    const c = ifCounted(plan, { today }, efGoal.id);
++    const goalName = String(efGoal.name ?? "").trim();
++    const goalWords = goalName ? `your "${goalName}" goal` : "one of your goals (it has no name)";
++    const goalOwn = goalName ? `the "${goalName}" goal's` : "that goal's";
++    const names = joinAnd((efGoal.fundedBy ?? []).map((id) => d.accounts.find((a) => a.id === id)?.name).filter(Boolean));
++    return ui.h("div", { class: "notice info", dataset: { efGoal: "" }, style: { marginTop: "10px" } },
++      ui.h("p", { style: { margin: 0 } }, `The money in ${names} is kept for ${goalWords}, so it is not counted here.${c.runwayMonths === null ? "" : ` Counting it, your cash would cover ${monthsOf(c.runwayMonths)}.`}`),
++      ui.h("div", { style: { marginTop: "8px" } }, ui.button("Yes, count it as my emergency fund", () => {
++        pending = { step: move?.id, goalId: efGoal.id, text: `Done: ${goalOwn} money now counts as your emergency fund.` };
++        store.update((p) => { const g = (p.goals ?? []).find((y) => y.id === efGoal.id); if (g) g.isEmergencyFund = true; });
++      }, { class: "secondary" })));
++  };
+   if (move) {
+     const spare = Math.max(0, nba.spare.monthly);
+     const essential = d.expenses?.essentialMonthly ?? 0;
+@@ -155,11 +173,11 @@ export function render(root, ctx) {
+     const claimed = new Set((plan.goals ?? []).filter((g) => !g.isEmergencyFund).flatMap((g) => g.fundedBy ?? []));
+     const cash = d.accounts.filter((a) => a.tier === "now" && !claimed.has(a.id));
+     const into = cash.find((a) => a.type === "savings") ?? cash[0] ?? null;
+-    const efGoal = d.earmarked > 0 ? (plan.goals ?? []).find((g) => !g.isEmergencyFund && (EMERGENCY.test(g.name ?? "") || g.icon === "🛟") && (g.fundedBy ?? []).some((id) => d.accounts.some((a) => a.id === id && a.tier === "now"))) ?? null : null;
+     // the cushion grows from the money left over each month, kept in savings rather than spent
+     const where = into ? (into.type === "savings" ? `in ${into.name}` : `in ${into.name} and leave it unspent`) : "in a savings account no goal uses";
+     const when = !spare ? ` Once the month leaves money over, keep it ${where}.`
+-      : spare >= move.gap ? ` This month's leftover covers it: keep ${fmt.money(move.gap, cur)} of it ${where}.`
++      // (the amount is said once, at the start of the sentence: a first view counts each figure it shows)
++      : spare >= move.gap ? ` This month's leftover covers it: keep that much of it ${where}.`
+       : ` Keep the ${fmt.money(spare, cur)} left over each month ${where}${move.doneDate ? `, and you are there by about ${monthYear(move.doneDate)}` : ""}.`;
+     const boxes = cash.map((a) => ({ a, m: ui.moneyBox({ name: a.id, value: Number(a.balance) || 0, label: `${a.name}: balance` }) }));
+     for (const b of boxes) b.m.input.setAttribute("enterkeyhint", "done");
+@@ -175,20 +193,13 @@ export function render(root, ctx) {
+       boxes.length ? ui.h("p", { class: "small", style: { margin: "12px 0 6px" } }, `When the money is in, type the new balance${cash.length === 1 ? "" : "s"}:`) : null,
+       ...boxes.map((b) => ui.h("label", { class: "lq-row" }, ui.h("span", { class: "lq-name" }, b.a.name), b.m.box)),
+       boxes.length ? ui.h("div", { style: { marginTop: "12px" } }, ui.h("button", { type: "submit" }, cash.length === 1 ? "Save the new balance" : "Save the new balances")) : ui.row(ui.h("a", { class: "btn", href: "#/balance/net-worth?add=savings&back=balance/liquidity" }, "Add a savings account")));
+-    const goalName = String(efGoal?.name ?? "").trim();
+-    const goalWords = goalName ? `your "${goalName}" goal` : "one of your goals (it has no name)";
+-    const goalOwn = goalName ? `the "${goalName}" goal's` : "that goal's";
+     moveCard = ui.h("section", { class: "card", "aria-labelledby": "lq-move-h" },
+       ui.h("h2", { id: "lq-move-h" }, move.id === "starter" ? "Your next move: one month of bills in cash" : `Your next move: ${d.targetMonths} months of bills in cash`),
+       ui.h("p", {}, move.id === "starter"
+         ? `${billMoney(move.gap)} more in cash gets you to one month of the bills you have to pay (${billMoney(essential)}${d.waits ? ", by our guesses of them" : ""}).${when}`
+         : `${billMoney(move.gap)} more in cash gets you to ${d.targetMonths} months of the bills you have to pay (${billMoney(d.target)}${d.waits ? ", by our guesses of them" : ""}).${when}`),
+-      efGoal ? ui.h("div", { class: "notice info", style: { marginTop: "10px" } },
+-        ui.h("p", { style: { margin: 0 } }, `The money in ${joinAnd((efGoal.fundedBy ?? []).map((id) => d.accounts.find((a) => a.id === id)?.name).filter(Boolean))} is kept for ${goalWords}, so it is not counted in the months above. If you keep that money for emergencies, count it here too.`),
+-        ui.h("div", { style: { marginTop: "8px" } }, ui.button("Yes, count it as my emergency fund", () => {
+-          pending = { step: move.id, goalId: efGoal.id, text: `Done: ${goalOwn} money now counts as your emergency fund.` };
+-          store.update((p) => { const g = (p.goals ?? []).find((y) => y.id === efGoal.id); if (g) g.isEmergencyFund = true; });
+-        }, { class: "secondary" }), ui.h("span", { class: "small", style: { marginLeft: "10px" } }, "If not, leave it as it is."))) : null,
++      // (while the fund card waits on our guesses it has no verdict to sit beside, so the question stays here, as before)
++      calm && d.target ? goalQuestion() : null,
+       form);
+   }
+ 
+@@ -231,13 +242,16 @@ export function render(root, ctx) {
+         : `Your usable cash covers ${monthsOf(d.runwayMonths)} of the bills you have to pay; the plan aims for ${d.targetMonths}. ${fmt.money(d.gap, cur)} more in savings gets you there.`),
+       // stage 2 (spec 8.2): a range said in months only from measured spreads, or the one guess that decides it; one quiet line
+       stage2 ? ui.h("p", { class: "small muted", "data-decides": "cushion" }, `${stage2.text} `, ui.h("a", { href: stage2.href, class: "lq-link" }, `${stage2.ask} \u203a`)) : null,
++      goalQuestion(),
+       d.taxOwed > 0.5 ? ui.h("p", { class: "small" }, `${fmt.money(d.taxOwed, cur)} of your cash is this year's federal tax on what you have earned so far, not paid yet, so it is left out of your emergency fund. `, ui.h("a", { href: "#/taxes/estimated" }, d.tax?.overdue && !d.tax.paidTyped ? `No payments typed yet: type what you paid (if none, ${fmt.money(d.tax.overdue.amount, cur)} is past due)` : d.tax?.overdue ? `${fmt.money(d.tax.overdue.amount, cur)} is past due: pay it now` : d.tax?.nextDue ? `Next payment: ${fmt.money(d.tax.nextDue.amount, cur)} by ${fmt.date(d.tax.nextDue.due)}` : "Estimated payments"), ".") : null,
+       targetNote(),
+     ));
+   }
+   if (moveCard) root.append(moveCard);
+   root.append(ui.card(null, ui.row(
+-    ui.stat("Usable today", fmt.money(d.now, cur), [TIERS.now.desc, d.earmarked ? `${fmt.money(d.earmarked, cur)} more is set aside for goals` : null, d.taxOwed > 0.5 ? `${fmt.money(d.taxOwed, cur)} more is this year's tax, not paid yet` : null].filter(Boolean).join("; ")),
++    ui.stat("Usable today", fmt.money(d.now, cur), [TIERS.now.desc, d.earmarked ? `${fmt.money(d.earmarked, cur)} more is set aside for goals` : null, d.taxOwed > 0.5 ? `${fmt.money(d.taxOwed, cur)} more is this year's tax, not paid yet` : null,
++      // the parts add up to every cash, checking and savings account (nowAll = now + earmarked + taxOwed), the Balance sheet's total
++      Math.abs(d.nowAll - d.now) >= 0.5 ? `${fmt.money(d.nowAll, cur)} in all` : null].filter(Boolean).join("; ")),
+     d.oneOffs > 0 ? ui.stat("After one-time costs", fmt.money(d.nowAfterOneOffs, cur), `${fmt.money(d.oneOffs, cur)} of one-time costs are coming up${d.runwayAfterOneOffs !== null ? `: ${monthsOf(d.runwayAfterOneOffs)} of the bills you have to pay after them` : ""}`) : null,
+     // (the months and the target are said once, in the card above: p3-liq-first-view took their two tiles out)
+     ui.stat(TIERS.week.label, fmt.money(d.week, cur), TIERS.week.desc),
+@@ -266,6 +280,8 @@ export function render(root, ctx) {
+   }
+   if (groups.length) root.append(part(ctx, { id: "where", kind: "item", title: "Where the money is", card: true, body: groups }));
+   root.append(ui.h("p", { class: "muted small" }, "Balances come from the accounts on ", ui.h("a", { href: "#/balance/net-worth", class: "lq-link" }, "Net worth"), "."), ui.row(ui.h("a", { href: "#/balance/update", class: "btn secondary" }, "Update my balances")));
++  // one way on (j93): what a lost job would do to this cushion
++  root.append(links(ctx, [{ href: "#/scenarios/stress-tests", ask: "What if I lost my job?", says: "Stress tests" }]));
+   // scoped style for the fund headline row and the move's balance boxes
+   root.append(ui.h("style", {}, ".fund-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 6px; } .fund-head .pill { margin-top: 6px; } .lq-links { display: flex; flex-direction: column; } .lq-link { display: inline-flex; align-items: center; min-height: 44px; } .lq-row { display: block; margin-top: 8px; } .lq-name { display: block; font-weight: 600; margin-bottom: 4px; } [data-aim] [data-choice='aim'] .chip { min-width: 56px; justify-content: center; }"));
+ }
+diff --git a/modules/balance/net-worth/README.md b/modules/balance/net-worth/README.md
+index 4925fbc..a119084 100644
+--- a/modules/balance/net-worth/README.md
++++ b/modules/balance/net-worth/README.md
+@@ -681,3 +681,14 @@ cent, over every pairing of balance, rate and share tried; Edit saved untouched;
+ HSA; "Whose account" hidden while a trust is named and given back when it is cleared; the trust on its own line). The
+ writers' tests are in balance/accounts, balance/update and transactions/import; the invariance test is
+ tests/worked-balance-invariance.test.mjs.
++
++## One cash figure said one way (batch uz, track z3, 2026-11-26; p3-cash-figures-differ, p3-nw-first-action, j60 item 7)
++- `cashLine()` (same fields) says after the months the same clauses as Emergency fund's "Usable today" tile, all from
++  balance/liquidity `compute()`: "$X more is set aside for goals" (`earmarked`), "$X more is this year's tax, not paid yet"
++  (`taxOwed`, when over $0.50), "$X in all" (`nowAll`, when it differs from `now`). The parts add up: `nowAll = now +
++  earmarked + taxOwed`, the cash total the Balance sheet shows. Family: "covers 0.9 months of the bills you have to pay;
++  $11,500 more is set aside for goals; $15,700 in all".
++- The "2 more numbers" fold says what it holds: "cash and invested".
++- Empty page: h1 "No accounts yet", "Net worth is what you own minus what you owe; add each account with today's balance and
++  this page tracks it over time." and "Start with the big ones; you can add the rest later." (34 words; the kinds are the
++  add form's own choices just below).
+diff --git a/modules/balance/net-worth/module.test.mjs b/modules/balance/net-worth/module.test.mjs
+index dff8bcd..25ab757 100644
+--- a/modules/balance/net-worth/module.test.mjs
++++ b/modules/balance/net-worth/module.test.mjs
+@@ -2388,3 +2388,25 @@ test("the numbers drawn: Save today's totals leaves the row as it was, and a pla
+   P.draw();
+   assert.equal(P.part("totals").hasAttribute("open"), false);
+ });
++
++// ---- usability batch uz, track z3 (j60 item 7, p3-nw-first-action, p3-cash-figures-differ) --------------------------------------
++test("uz-z3: the empty page names what is missing in a short card; the fold says what it holds; opening it writes nothing", async () => {
++  const { renderPage, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
++  const { compute: liquidityOf } = await import("../liquidity/compute.js");
++  const e = await renderPage(view.href, emptyPlan(), T, { computeOf });
++  const hero = e.root.all().find((x) => x.tagName === "SECTION" && /hero/.test(String(x.className)));
++  assert.equal(textOf(hero.querySelector("h1")), "No accounts yet");
++  assert.match(textOf(hero), /Net worth is what you own minus what you owe; add each account with today's balance and this page tracks it over time\. Start with the big ones; you can add the rest later\./);
++  assert.ok(textOf(hero).split(/\s+/).filter(Boolean).length <= 40, "under the first card's 40 words");
++  const p = emptyPlan();
++  p.accounts = [{ id: "c", name: "Checking", type: "checking", balance: 4200, asOf: T }, { id: "s", name: "Savings", type: "savings", balance: 11500, asOf: T }];
++  p.expenses = [{ id: "rent", name: "Rent", category: "housing", amount: 2000, period: "monthly", essential: true }];
++  p.goals = [{ id: "g", name: "Trip", target: 20000, fundedBy: ["s"], priority: 1 }];
++  const r = await renderPage(view.href, p, T, { computeOf: { ...computeOf, "balance/liquidity": liquidityOf } });
++  const more = r.root.all().find((x) => x.tagName === "DETAILS" && x.dataset.part === "numbers");
++  assert.match(textOf(more.querySelector("summary")), /^2 more numbers cash and invested/);
++  more.setAttribute("open", ""); more.dispatch?.("toggle");
++  assert.equal(r.saved.length, 0, "opening the fold writes nothing");
++  assert.match(textOf(more), /Cash you can use today/);
++  assert.match(textOf(more), /\$11,500 more is set aside for goals; \$15,700 in all/);
++});
+diff --git a/modules/balance/net-worth/view.js b/modules/balance/net-worth/view.js
+index 3e7dcf2..2ec267b 100644
+--- a/modules/balance/net-worth/view.js
++++ b/modules/balance/net-worth/view.js
+@@ -230,9 +230,9 @@ export function render(root, ctx) {
+   const empty = plan.accounts.length === 0;
+   if (empty) {
+     root.append(ui.h("section", { class: "card accent hero" },
+-      ui.h("h1", {}, "Net worth"),
+-      ui.h("p", { class: "lede" }, "Add each account with its current balance. Net worth is simply what you own minus what you owe, and this page tracks it over time."),
+-      ui.h("p", { class: "muted small" }, "Start with the big ones: checking, savings, retirement accounts, the mortgage, credit cards. You can add the rest later."),
++      ui.h("h1", {}, "No accounts yet"),
++      ui.h("p", { class: "lede" }, "Net worth is what you own minus what you owe; add each account with today's balance and this page tracks it over time."),
++      ui.h("p", { class: "muted small" }, "Start with the big ones; you can add the rest later."),
+     ));
+   } else {
+     // smart guesses C2 (spec 8.1): a guessed balance that is half or more of either side says so, never as settled fact
+@@ -252,7 +252,7 @@ export function render(root, ctx) {
+     const liq = cashLine(ctx, d, fmt, cur);
+     root.append(ui.h("section", { class: "card", dataset: { nwHero: "" } }, worth,
+       ui.h("p", { style: { margin: "12px 0 0" } }, ownOweWords(d, (n) => fmt.money(n, cur))),
+-      ui.h("div", { class: "folds", style: { marginTop: "8px" } }, part(ctx, { id: "numbers", kind: "more", n: 2, noun: "numbers", one: "number", body: () => [ui.row(
++      ui.h("div", { class: "folds", style: { marginTop: "8px" } }, part(ctx, { id: "numbers", kind: "more", n: 2, noun: "numbers", one: "number", says: "cash and invested", body: () => [ui.row(
+         ui.stat(liq.label, liq.value, liq.sub),
+         ui.stat("Invested for later", fmt.money(d.investable, cur), investedLine(d, fmt, cur))),
+         liq.href ? ui.h("a", { href: liq.href, class: "small", style: { display: "inline-flex", alignItems: "center", minHeight: "44px" } }, "How long your cash would last \u203a") : null] }))));
+@@ -1160,5 +1160,9 @@ export function cashLine(ctx, d, fmt, cur) {
+   if (!q || typeof q.now !== "number") return { label: "Cash or easy to sell", value: fmt.money(d.liquid, cur), sub: "cash, checking, savings and investments you could sell", href: null };
+   const months = q.expenses && typeof q.runwayMonths === "number" ? `covers ${monthsNear(q.runwayMonths, q.targetMonths)} of the bills you have to pay` : null;
+   const aside = q.earmarked > 0.5 ? `${fmt.money(q.earmarked, cur)} more is set aside for goals` : null;
+-  return { label: "Cash you can use today", value: fmt.money(q.now, cur), sub: [months, aside].filter(Boolean).join("; ") || "cash, checking, savings", href: "#/balance/liquidity" };
++  // the same clauses as Emergency fund's "Usable today" tile, so the parts add up to every cash account (nowAll = now + earmarked
++  // + taxOwed), the total the Balance sheet shows (p3-cash-figures-differ)
++  const tax = q.taxOwed > 0.5 ? `${fmt.money(q.taxOwed, cur)} more is this year's tax, not paid yet` : null;
++  const all = typeof q.nowAll === "number" && Math.abs(q.nowAll - q.now) >= 0.5 ? `${fmt.money(q.nowAll, cur)} in all` : null;
++  return { label: "Cash you can use today", value: fmt.money(q.now, cur), sub: [months, aside, tax, all].filter(Boolean).join("; ") || "cash, checking, savings", href: "#/balance/liquidity" };
+ }
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 9046aad..1540f26 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -6,8 +6,7 @@
+   "ai/notes": {"checks":{"S19":4},"hero":60},
+   "balance/assets": {"plan":{"boxes":4},"checks":{"S19":1},"hero":50},
+   "balance/liabilities": {"plan":{"figs":24}},
+-  "balance/liquidity": {"plan":{"words":200,"figs":7,"boxes":2},"checks":{"S17":1,"S18":1}},
+-  "balance/net-worth": {"checks":{"S19":1},"hero":50},
++  "balance/liquidity": {"plan":{"words":200,"boxes":2},"checks":{"S18":1}},
+   "balance/update": {"plan":{"boxes":10}},
+   "career/benefits": {"plan":{"words":470,"figs":27},"checks":{"S17":6,"S19":3},"hero":60},
+   "career/equity": {"empty":{"words":120},"checks":{"S17":12}},
+diff --git a/tests/pages-followup-b.test.mjs b/tests/pages-followup-b.test.mjs
+index 1633ca0..dd3704f 100644
+--- a/tests/pages-followup-b.test.mjs
++++ b/tests/pages-followup-b.test.mjs
+@@ -21,8 +21,8 @@ test("liquidity: a goal named Emergency fund is explained without going in a cir
+   const computeOf = await computeOfAll(["overview/next-best-action", "overview/setup"]);
+   const r = await renderPage(URL_OF("balance/liquidity"), p, T, { computeOf });
+   const t = r.text();
+-  assert.match(t, /The money in Ally savings is kept for your "Emergency fund" goal, so it is not counted in the months above\. If you keep that money for emergencies, count it here too\./);
+-  assert.match(t, /Yes, count it as my emergency fund If not, leave it as it is\./);
++  assert.match(t, /The money in Ally savings is kept for your "Emergency fund" goal, so it is not counted here\. Counting it, your cash would cover 3 months\./); // uz-z3: the question moved into the first card, with the months it would give
++  assert.match(t, /Yes, count it as my emergency fund/); // uz-z3: "If not, leave it as it is." is gone (no answer writes nothing)
+   assert.ok(!t.includes("so that money counts as set aside for the goal, not as your emergency fund"));
+   const btn = r.root.all().find((e) => e.tagName === "BUTTON" && /count it as my emergency fund/.test(e.textContent));
+   assert.ok(btn, "the button does not name a goal, so it reads right for any goal name");
+diff --git a/tests/uz-z3-cash-one-figure.test.mjs b/tests/uz-z3-cash-one-figure.test.mjs
+new file mode 100644
+index 0000000..23c0654
+--- /dev/null
++++ b/tests/uz-z3-cash-one-figure.test.mjs
+@@ -0,0 +1,153 @@
++// tests/uz-z3-cash-one-figure.test.mjs -- usability batch uz, track z3 (p3-cash-figures-differ, p3-liquidity-first, j93): one cash
++// figure said one way. Emergency fund's "Usable today" tile and Net worth's "Cash you can use today" (in "2 more numbers") both
++// show balance/liquidity compute().now, and both say how it reaches every cash account (set aside for goals, this year's tax,
++// "in all" = nowAll), so a person holding the Balance sheet can add it up. The goal question sits in the first card with the
++// months it would give (ifCounted, from compute), the pill keeps the plan's own figure, and "More on this" names Stress tests.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import fs from "node:fs";
++import path from "node:path";
++import { fileURLToPath, pathToFileURL } from "node:url";
++import { emptyPlan, migrate } from "../core/schema/migrate.js";
++import { ARCHETYPES } from "../qa/households/lib/catalog.mjs";
++import * as phone from "../qa/fixtures/phone-households.mjs";
++import * as round8 from "../qa/fixtures/round8-households.mjs";
++import * as personas from "../qa/fixtures/setup-personas.mjs";
++import { renderPage } from "../qa/fixtures/fake-dom.mjs";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { renterDebtPlan } from "../qa/fixtures/renter-debt-plan.mjs";
++import { retiredCouplePlan } from "../qa/fixtures/retired-couple-plan.mjs";
++import { compute, ifCounted } from "../modules/balance/liquidity/compute.js";
++import * as fmt from "../core/format.js";
++
++const HERE = fileURLToPath(new URL("..", import.meta.url));
++const T = "2026-11-13";
++const LIQ = new URL("../modules/balance/liquidity/view.js", import.meta.url).href;
++const NW = new URL("../modules/balance/net-worth/view.js", import.meta.url).href;
++const money = (n) => fmt.money(n, "USD");
++
++// a freelancer of one with this year's tax not paid yet (as modules/balance/liquidity/module.test.mjs builds her; invented)
++function freelancer() {
++  const p = emptyPlan();
++  p.household = { people: [{ id: "p-rae", name: "Rae", role: "self", birthDate: "1986-06-15", retirementAge: 65 }], filingStatus: "single", state: "CO" };
++  p.accounts = [{ id: "a-chk", name: "Business checking", type: "checking", balance: 7400, asOf: "2026-11-02", history: [] }, { id: "a-sav", name: "Savings", type: "savings", balance: 9500, asOf: "2026-11-02", history: [] }];
++  p.income = [{ id: "i-fl", name: "Freelance design", type: "business", personId: "p-rae", amount: 6500, period: "monthly", growth: 0, taxable: true }];
++  p.expenses = [{ id: "e-rent", name: "Rent", category: "housing", amount: 1900, period: "monthly", essential: true }, { id: "e-fun", name: "Fun", category: "fun", amount: 700, period: "monthly", essential: false }];
++  p.taxes = { ...(p.taxes ?? {}), estimated: { paid: [2800, 2800, 2800, 0] }, priorYear: { tax: 11200, agi: 70000 } };
++  return p;
++}
++
++// the plans tests/ua-a2-invariance.test.mjs walks, plus the freelancer (tax owed)
++async function plans() {
++  const out = [];
++  const dir = path.join(HERE, "qa", "fixtures");
++  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith("-plan.mjs")).sort()) {
++    const m = await import(pathToFileURL(path.join(dir, f)).href);
++    for (const [name, fn] of Object.entries(m)) if (typeof fn === "function" && /Plan$/.test(name)) out.push({ name: `fixture ${f}:${name}`, plan: fn(T) });
++  }
++  for (const a of ARCHETYPES) out.push({ name: `${a.id}/base`, plan: a.build() });
++  for (const [name, fn] of Object.entries(phone)) if (typeof fn === "function") out.push({ name: `phone ${name}`, plan: fn() });
++  for (const [name, fn] of Object.entries(round8)) if (typeof fn === "function" && /Plan$/.test(name)) out.push({ name: `round8 ${name}`, plan: fn() });
++  for (const n of ["sam", "jordan", "patLee", "ruth"]) out.push({ name: `persona ${n}`, plan: personas.finishSetup(n, personas[n](T), T) });
++  out.push({ name: "empty plan", plan: emptyPlan() });
++  out.push({ name: "freelancer with tax owed", plan: freelancer() });
++  return out.map((x) => ({ ...x, plan: migrate(structuredClone(x.plan)) }));
++}
++const computeOfAll = async (keys) => {
++  const out = {};
++  for (const k of keys) out[k] = (await import(new URL(`../modules/${k}/compute.js`, import.meta.url).href)).compute;
++  return out;
++};
++const statOf = (r, label) => {
++  const s = r.root.all().find((e) => e.className === "stat" && e.childNodes.some((c) => c.className === "stat-label" && c.textContent === label));
++  if (!s) return null;
++  const part = (k) => s.childNodes.find((c) => String(c.className ?? "").split(" ").includes(k))?.textContent.replace(/​/g, "") ?? null;
++  return { value: part("stat-value"), sub: part("stat-sub") };
++};
++// the clauses after the figure, as both pages say them
++function clauses(d) {
++  return [d.earmarked ? `${money(d.earmarked)} more is set aside for goals` : null, d.taxOwed > 0.5 ? `${money(d.taxOwed)} more is this year's tax, not paid yet` : null,
++    Math.abs(d.nowAll - d.now) >= 0.5 ? `${money(d.nowAll)} in all` : null].filter(Boolean);
++}
++
++test("one cash figure: Net worth's fold, liquidity compute().now and Emergency fund's tile agree, with the same clauses that add up to every cash account", async () => {
++  const computeOf = await computeOfAll(["balance/liquidity", "balance/net-worth", "overview/next-best-action", "overview/setup"]);
++  let checked = 0, withAside = 0, withTax = 0;
++  for (const { name, plan } of await plans()) {
++    const d = compute(plan, { today: T });
++    if (!d.accounts.length) continue;
++    // the parts always add up to the total
++    assert.ok(Math.abs(d.now + d.earmarked + d.taxOwed - d.nowAll) < 0.01, `${name}: now + set aside + tax = in all`);
++    const liq = statOf(await renderPage(LIQ, plan, T, { computeOf }), "Usable today");
++    const nw = statOf(await renderPage(NW, plan, T, { computeOf }), "Cash you can use today");
++    assert.ok(liq && nw, `${name}: both figures drawn`);
++    assert.equal(liq.value, money(d.now), `${name}: Emergency fund's tile is compute().now`);
++    assert.equal(nw.value, money(d.now), `${name}: Net worth's fold is compute().now`);
++    const want = clauses(d);
++    assert.equal(liq.sub, ["cash, checking, savings", ...want].join("; "), `${name}: the tile's line`);
++    for (const c of want) assert.ok(nw.sub.includes(c), `${name}: Net worth says "${c}"`);
++    if (want.length) assert.ok(nw.sub.endsWith(want.join("; ")), `${name}: Net worth's clauses in the same order`);
++    else assert.ok(!/in all/.test(nw.sub), `${name}: no "in all" when nothing is left out`);
++    if (d.earmarked) withAside++;
++    if (d.taxOwed > 0.5) withTax++;
++    checked++;
++  }
++  assert.ok(checked > 20 && withAside > 0 && withTax > 0, `${checked} plans, ${withAside} with money set aside, ${withTax} with tax owed`);
++});
++
++test("family: Net worth reads 'covers 0.9 months ...; $11,500 more is set aside for goals; $15,700 in all'", async () => {
++  const computeOf = await computeOfAll(["balance/liquidity", "balance/net-worth"]);
++  const nw = statOf(await renderPage(NW, migrate(familyPlan(T)), T, { computeOf }), "Cash you can use today");
++  assert.deepEqual(nw, { value: "$4,200", sub: "covers 0.9 months of the bills you have to pay; $11,500 more is set aside for goals; $15,700 in all" });
++});
++
++test("ifCounted: family's Emergency fund goal counted gives $15,700, 3.3 months, 'getting there'; the plan is untouched", () => {
++  const p = migrate(familyPlan(T));
++  const before = JSON.stringify(p);
++  const c = ifCounted(p, { today: T }, "g-ef");
++  assert.equal(c.now, 15700); assert.equal(c.added, 11500); assert.equal(c.status, "warn");
++  assert.ok(Math.abs(c.runwayMonths - 3.2926) < 1e-4, String(c.runwayMonths));
++  assert.equal(JSON.stringify(p), before, "pure: the plan is not changed");
++  assert.equal(compute(p, { today: T }).status, "bad", "the plan's own answer stays");
++  // no such goal: the same answer, nothing added
++  const r = migrate(renterDebtPlan(T));
++  const d = compute(r, { today: T }), n = ifCounted(r, { today: T }, "no-such-goal");
++  assert.deepEqual(n, { now: d.now, runwayMonths: d.runwayMonths, status: d.status, added: 0 });
++  // added is the goal's claim, not now less now: with this year's tax binding, the two differ
++  const f = freelancer();
++  f.goals = [{ id: "g-rd", name: "Rainy day", target: 20000, fundedBy: ["a-sav"], priority: 1 }];
++  const fb = compute(f, { today: T }), fc = ifCounted(f, { today: T }, "g-rd");
++  assert.equal(fc.added, fb.earmarked - compute((() => { const x = structuredClone(f); x.goals[0].isEmergencyFund = true; return x; })(), { today: T }).earmarked);
++});
++
++test("family's first card: the goal question before the chips, with '3 months'; the pill stays 'thin'; 'More on this' names Stress tests", async () => {
++  const computeOf = await computeOfAll(["overview/next-best-action", "overview/setup"]);
++  const r = await renderPage(LIQ, migrate(familyPlan(T)), T, { computeOf });
++  const first = r.root.all().find((e) => e.tagName === "SECTION" && /Emergency fund/.test(e.textContent) && /months covered/.test(e.textContent));
++  assert.ok(first, "the fund card");
++  const t = first.textContent;
++  assert.match(t, /0\.9 months covered/);
++  assert.match(t, /The money in Ally savings is kept for your "Emergency fund" goal, so it is not counted here\. Counting it, your cash would cover 3 months\./);
++  assert.ok(t.indexOf("Counting it,") < t.indexOf("Months to aim for:"), "the question comes before the chips");
++  assert.ok(first.all().some((e) => e.tagName === "BUTTON" && e.textContent === "Yes, count it as my emergency fund"));
++  assert.ok(!r.text().includes("If not, leave it as it is"));
++  const pill = first.all().find((e) => /\bpill\b/.test(String(e.className ?? "")));
++  assert.equal(pill.textContent, "thin");
++  // the move card no longer holds the question; its Save stays
++  const move = r.root.all().find((e) => e.tagName === "SECTION" && /Your next move/.test(e.textContent));
++  assert.ok(move && !/kept for your/.test(move.textContent) && /Save the new balance/.test(move.textContent));
++  const links = r.root.all().find((e) => e.dataset?.links !== undefined);
++  assert.ok(links && /What if I lost my job\?/.test(links.textContent) && /Stress tests/.test(links.textContent));
++  assert.ok(!/href="#\/goals\/emergency-fund"/.test(links.outerHTML ?? ""), "never this page's twin");
++});
++
++test("the other states: renterDebt has no goal question; retiredCouple has no question and no move card", async () => {
++  const computeOf = await computeOfAll(["overview/next-best-action", "overview/setup"]);
++  const r = await renderPage(LIQ, migrate(renterDebtPlan(T)), T, { computeOf });
++  assert.match(r.text(), /0\.4 months covered/);
++  assert.ok(!/count it as my emergency fund/.test(r.text()));
++  const o = await renderPage(LIQ, migrate(retiredCouplePlan(T)), T, { computeOf });
++  assert.match(o.text(), /26 months covered/);
++  assert.ok(!/count it as my emergency fund/.test(o.text()) && !/Your next move/.test(o.text()));
++  assert.ok(o.root.all().some((e) => e.tagName === "A" && e.textContent === "Update my balances" && /secondary/.test(e.className)));
++});
+-- 
+2.43.0
+

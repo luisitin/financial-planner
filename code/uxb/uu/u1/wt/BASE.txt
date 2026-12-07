@@ -1,7 +1,0 @@
-worktree: $SP/uxb/uu/u1/wt
-base (a commit on the shared branch): 16abeae
-head when packaged: b612de3
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: e36c-7a19-a3de-2d4c-1d12-97c7-4b07-c9d4-c59e-b253
-  b612de3 Dashboard agrees with the pages it points to (uu-u1)

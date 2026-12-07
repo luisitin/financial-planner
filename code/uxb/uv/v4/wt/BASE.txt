@@ -1,8 +1,0 @@
-worktree: $SP/uxb/uv/v4/wt
-base (a commit on the shared branch): 6bcfe71
-head when packaged: 3839289
-commits above base: 2 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: d6fc-7fb9-9961-2f6c-6922-5469-781c-6265-f7bb-6e7d
-  3839289 Social Security: the claiming test follows the best-ages card; the hero's button leaves once its part is open
-  9872195 Social Security answers every household: best ages in sight, our guess marked

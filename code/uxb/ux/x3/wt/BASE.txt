@@ -1,8 +1,0 @@
-worktree: $SP/uxb/ux/x3/wt
-base (a commit on the shared branch): af7d3f0
-head when packaged: 8337a95
-commits above base: 2 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: db89-6d0f-22ba-9eff-1bf1-8d72-108b-fcba-c60c-7dcf
-  8337a95 Health plan compare: the stored first-view counts come down to what the page draws now
-  678ca8d Health plan compare: the add form starts at four boxes, More on this names its pages

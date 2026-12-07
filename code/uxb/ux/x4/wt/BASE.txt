@@ -1,8 +1,0 @@
-worktree: $SP/uxb/ux/x4/wt
-base (a commit on the shared branch): af7d3f0
-head when packaged: 4d217ac
-commits above base: 2 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: ac59-79ad-3668-5b6b-7091-ad95-70eb-4eeb-2c68-2c18
-  4d217ac Beneficiary audit: retirement accounts apart, the checked date left empty
-  c191351 Digital assets and Legacy goals: the answer first, one filled step

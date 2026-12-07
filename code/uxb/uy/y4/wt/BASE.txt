@@ -1,8 +1,0 @@
-worktree: $SP/uxb/uy/y4/wt
-base (a commit on the shared branch): b3326ba
-head when packaged: 63a39ad
-commits above base: 2 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 1977-5e9b-9539-635a-fe94-0b34-03b0-d9a3-f0e2-a609
-  63a39ad Side income README: the older note no longer says compute() is unchanged
-  08cef05 Side income works its state part as Small business does

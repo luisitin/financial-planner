@@ -1,8 +1,0 @@
-worktree: $SP/uxb/uy/y6/wt
-base (a commit on the shared branch): b3326ba
-head when packaged: 25cff88
-commits above base: 2 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 782f-13f2-e718-f914-ad3e-afec-2b3e-b1a2-d7d4-e657
-  25cff88 Equity compensation: three short kinds a closed list can show
-  0028866 Stock from work asks first; Future pay opens short and leads to life insurance

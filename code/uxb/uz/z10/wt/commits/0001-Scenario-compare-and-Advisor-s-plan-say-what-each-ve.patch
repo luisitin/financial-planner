@@ -1,0 +1,590 @@
+From a9e9390 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 21:11:15 +0000
+Subject: [PATCH 1/2] Scenario compare and Advisor's plan say what each version
+ means
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Usability review 2026-11-26, p12-01, p12-02, p12-03 (Compare), p12-18 (Compare), j3-19, kit j68 (S18), j86 (S17).
+
+- compare/compute.js: verdictWords(name, base, r, { money, planChance, chance }), an addition; nothing existing changes.
+- Compare: one sentence under each version's name (warn notice when the money runs out or the chance falls 15+ points);
+  differences in neutral ink, red only on "runs out in YEAR"; "Saved at retirement" and "Left at the end (average
+  markets)" to the nearest $1,000 in full dollars (was "$1.13M"); a what-if with nothing the plan can take gets
+  "Make this my plan · a test only" with a link to Retirement contributions or Fees; results before "Side by side" on a
+  phone; the empty hero marked data-no-filled "chips"; "More on this" rows say their pages' names.
+- Advisor's plan: the same sentence above the figures; the note is two sentences, the chance explanation (word for word)
+  in a shut "How this is worked out"; "What makes the difference" in neutral ink; "More on this" says page names.
+- Pin updated in place on purpose: modules/scenarios/compare/module.test.mjs "#25 page" (a fee-only version now gets its
+  test-only row).
+- tests/first-view.known.json: compare S17 6 -> 0 and S18 3 -> 0, advisor-plan S17 6 -> 0.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                              |   1 +
+ modules/scenarios/advisor-plan/README.md  |  11 ++
+ modules/scenarios/advisor-plan/view.js    |  25 ++--
+ modules/scenarios/compare/README.md       |  34 +++++
+ modules/scenarios/compare/compute.js      |  36 +++++
+ modules/scenarios/compare/module.test.mjs |  23 ++-
+ modules/scenarios/compare/view.js         |  53 +++++--
+ tests/first-view.known.json               |   3 +-
+ tests/uz-z9-compare-verdict.test.mjs      | 162 ++++++++++++++++++++++
+ 9 files changed, 320 insertions(+), 28 deletions(-)
+ create mode 100644 tests/uz-z9-compare-verdict.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index c0d9906..1795c95 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Scenario compare and Advisor's plan say what each version means (review p12-01, p12-02, p12-03, p12-18, j3-19): each what-if's card now opens with one sentence such as "Retire 3 years earlier: if markets do as well as average the money still lasts, and leaves about $839,000 less at the end; the chance it lasts goes from about 80% to about 35%." (a warning when the money runs out or the chance falls 15 points or more); the differences are plain grey with their sign, red only on "runs out in YEAR"; "Saved at retirement" and "Left at the end (average markets)" read "$1,128,000", not "$1.13M"; "Save $500 more a month" gets a "Make this my plan · a test only" row that says "This one is only a test: nothing in it can be put into your plan from here." with an outlined "Retirement contributions ›"; on a phone the results come before "Side by side"; Advisor's plan opens its result card with "The advisor's plan: ..." and its note is two sentences, the chance explanation in "How this is worked out".
+ - [design:claude-b] Allocation, Rebalance and Stocks by age tell one story (review p6-rebalance-contradict, p6-unknown-class-hidden, j89, j49): on the invented investor household Allocation's International stocks row reads "on track · Aiming for 20% · close enough, but a full rebalance sells about $40,100 · $216,000 held" while a rebalance is due, and Rebalance's trade reads "Sell VTIAX $40,100 Lee's IRA · International stocks · close enough on its own; sold so the buys can be paid for"; both "How this is worked out" parts end "When any kind is marked, Rebalance brings every kind back to what you aim for, so it also trims or tops up a kind that is close enough."; the three pages say "ACME ($90,000) has no kind yet (stocks, bonds and so on), so it is left out of these figures." with an outlined "Pick a kind for ACME ›" to its form on Holdings; each ends with "More on this" (Rebalance and Risk; Allocation and Tax lots and harvesting; Allocation and Rebalance); and Rebalance with no holdings reads "The trades that bring your mix back to its target: sell where it costs no tax, buy with the cash that frees up."
+ - [design:claude-b] Holdings names each holding it cannot count, with the button that fixes it (review p6-unpriced-holding, p6-unknown-class-hidden, p6-holdings-first-view): the invented family with only VTI, 10 shares, reads "VTI has no price yet" / "Type the price of one share (it is on your statement) so it counts." and one notice "VTI has no price yet, so it is not counted." whose "Add VTI's price" opens VTI's form with the cursor in the price box (it read "$0 invested", "0% In stocks" and "its cost stands in for its value" with no cost typed); a holding of no known kind is named with its worth, "ACME ($90,000) has no kind yet (stocks, bonds and so on), so Allocation, Rebalance and Stocks by age leave it out." with "Pick a kind for ACME", and the In stocks tile says "not counting ACME"; adding a holding with no price and nothing paid is refused at the price box; the lede is "8 funds and stocks in 4 accounts." with an outlined "+ Add a holding" in the hero, and the empty page says "The funds and stocks in each investment account. Type them in, or import the file your brokerage exports."
+ - [design:claude-b] Crypto never builds a tax answer on a missing number (review p6-crypto-no-cost, p6-crypto-empty-first-view): a coin added with "What you paid" left blank stays unknown, so 0.5 BTC at $60,000 now reads "Your crypto is worth $30,000" over "100% of your net worth: a large bet. What you paid is not typed yet, so the gain and the tax are not known.", the tax card says "Type what you paid for BTC to see the tax if you sold." and the coin's row has a "What you paid for them, in all" box with "Save what I paid" (green "Saved: you paid $25,000 for BTC."); with costs typed, one "Gained so far" tile; the empty page's first card is 23 words, the fund sentence moves into "Add a coin", "Its symbol, if another" shows only for "Another coin" (five boxes), and More on this says "Holdings". Coins saved earlier with a blank cost were stored at their worth and still read "+$0" until the cost is changed.
+diff --git a/modules/scenarios/advisor-plan/README.md b/modules/scenarios/advisor-plan/README.md
+index d4fe5b5..f6baf4d 100644
+--- a/modules/scenarios/advisor-plan/README.md
++++ b/modules/scenarios/advisor-plan/README.md
+@@ -56,3 +56,14 @@ quote, the firm, the date, their recommendations) waits under the form's "More d
+ when one of them holds something. The person's own figure is the grey hint inside each empty box ("yours: 65"; the box's
+ own "%" or "$" gives the unit). "More on this" asks questions: "What if I change one thing myself?" (Compare what-ifs) and
+ "What does my own plan assume?" (Your assumptions). Tests: `module.test.mjs` "S11", `tests/un-n3-compare-advisor.test.mjs`.
++
++## The verdict in words (usability review 2026-11-26, uz-z9: p12-02, j3-19)
++
++Source: the owner's usability review, p12-02. The result card opens with one sentence from Compare's `verdictWords` (see
++modules/scenarios/compare/README.md "The verdict in words"), named "The advisor's plan" or "<firm>'s plan", with the
++plan's and the advisor's chance as shown; a warn notice when the money runs out or the chance falls 15 points or more.
++"Left at the end (average markets)" is to the nearest $1,000. The note under the figures is two sentences ("The advisor's
++version: .... Today's dollars."); the chance explanation (both of its variants, word for word) is in a shut "How this is
++worked out · 400 pretend futures" part under the list, after one sentence on what "could spend" and "left at the end" mean.
++"What makes the difference" shows its amounts in neutral ink with their sign. "More on this" rows say "Scenario compare"
++and "Assumptions". Tests: `tests/uz-z9-compare-verdict.test.mjs`.
+diff --git a/modules/scenarios/advisor-plan/view.js b/modules/scenarios/advisor-plan/view.js
+index 6306890..e12e985 100644
+--- a/modules/scenarios/advisor-plan/view.js
++++ b/modules/scenarios/advisor-plan/view.js
+@@ -1,10 +1,10 @@
+ // modules/scenarios/advisor-plan/view.js -- DOM only. The advisor's assumptions in one form; then their
+ // plan against yours, which assumption makes the difference, what the fee costs, and their quoted chance
+ // against the one this app gets with the same assumptions. Runs on the PC when connected.
+-import { LEVERS, PATHS, chanceShown } from "../compare/compute.js";
++import { LEVERS, PATHS, chanceShown, verdictWords } from "../compare/compute.js";
+ import { knownChance } from "../../retirement/careful.js";
+ import { ADVISOR_LEVERS, ADVISOR_FIRST } from "./compute.js";
+-import { links } from "../../../core/ui/more.js";
++import { part, links } from "../../../core/ui/more.js";
+ import { needsWords } from "../../../core/words.js";
+ import { needsFirst } from "../../retirement/needs.js";
+ 
+@@ -19,13 +19,16 @@ const STYLE = `
+ .ap-root .ap-eff { list-style: none; margin: 0; padding: 0; }
+ .ap-root .ap-eff li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+ .ap-root .ap-eff li:last-child { border-bottom: 0; }
+-.ap-root .ap-up { color: var(--ok); white-space: nowrap; } .ap-root .ap-down { color: var(--bad); white-space: nowrap; }
++.ap-root .ap-amt { color: var(--text-2); white-space: nowrap; }
++.ap-root .ap-verdict { margin: 0 0 8px; }
++.ap-root .ap-say { margin: 0; }
+ `;
+ 
+ export function render(page, ctx) {
+   const { ui, fmt, plan, store } = ctx;
+   const cur = plan.meta.currency;
+   const money = (n) => fmt.money(Math.round(n / 10) * 10, cur);
++  const thousand = (n) => fmt.money(Math.round(n / 1000) * 1000, cur);   // what is left, to the nearest $1,000 as on Compare (uz-z9)
+   const pct = (x) => `${Math.round(x * 100)}%`;
+   const root = ui.h("div", { class: "ap-root" }, ui.h("style", {}, STYLE));
+   page.append(root);
+@@ -57,17 +60,23 @@ export function render(page, ctx) {
+       const ys = chanceShown(y.chance, null, known), ts = chanceShown(y.chance, t.chance, known);
+       const about = ys.about || ts.about;
+       const row = (label, a, b) => ui.h("li", {}, ui.h("span", {}, label), ui.h("b", {}, a), ui.h("b", {}, b));
+-      host.append(ui.card(d.firm ? `Your plan and ${d.firm}${/s$/i.test(d.firm) ? "'" : "'s"}` : "Your plan and the advisor's", ui.h("ul", { class: "ap-figs" },
++      // the verdict in words first, as on Compare (uz-z9, p12-02); a warning when the money stops lasting or the chance falls a lot
++      const v = verdictWords(d.firm ? `${d.firm}'s plan` : "The advisor's plan", y, t, { money: thousand, planChance: ys, chance: ts });
++      const verdict = v.tone === "bad" ? ui.notice("warn", v.text) : ui.h("p", { class: "ap-verdict" }, v.text);
++      // the chance explained one tap away (uz-z9, p12-02: the note was 47 words)
++      const chanceHow = about ? `Both are tried on the same ${PATHS} pretend futures, so the difference is fair; the chance is rounded to the nearest 5. Open Chance the money lasts for your plan's exact figure; this page then uses it.` : `Your chance is the one from Chance the money lasts; the advisor's goes up or down by how their version did against yours on the same ${PATHS} pretend futures.`;
++      host.append(ui.card(d.firm ? `Your plan and ${d.firm}${/s$/i.test(d.firm) ? "'" : "'s"}` : "Your plan and the advisor's", verdict, ui.h("ul", { class: "ap-figs" },
+         ui.h("li", {}, ui.h("span", {}), ui.h("span", { class: "ap-h" }, "Yours"), ui.h("span", { class: "ap-h" }, "Advisor's")),
+         // the chance first, the straight-line run named as what it is (stress test 2026-11-11, RC-8: "Yes" over "37%")
+         row("Chance it lasts", ys.text, ts.text),
+         row("If markets do as well as average", y.success ? "lasts" : `runs out in ${y.failYear}`, t.success ? "lasts" : `runs out in ${t.failYear}`),
+         row("Could spend a month", money(y.affordableMonthly), money(t.affordableMonthly)),
+         row("Plans to spend a month", money(y.spendingMonthly), money(t.spendingMonthly)),
+-        row("Left at the end", money(y.endReal), money(t.endReal))),
+-        ui.h("p", { class: "muted small" }, `The advisor's version: ${d.described.join("; ")}. Today's dollars. ${about ? `Both are tried on the same ${PATHS} pretend futures, so the difference is fair; the chance is rounded to the nearest 5. Open Chance the money lasts for your plan's exact figure; this page then uses it.` : `Your chance is the one from Chance the money lasts; the advisor's goes up or down by how their version did against yours on the same ${PATHS} pretend futures.`}`)));
++        row("Left at the end (average markets)", thousand(y.endReal), thousand(t.endReal))),
++        ui.h("div", { class: "folds" }, part(ctx, { id: "how", kind: "how", says: `${PATHS} pretend futures`, body: [ui.h("p", { class: "small ap-say" }, "Could spend a month is the most each version could spend a month in retirement and still last. Left at the end is what is left in the last year if markets do as well as average."), ui.h("p", { class: "small ap-say" }, chanceHow)] })),
++        ui.h("p", { class: "muted small" }, `The advisor's version: ${d.described.join("; ")}. Today's dollars.`)));
+       if (d.effects.length) host.append(ui.card("What makes the difference", ui.h("p", { class: "muted small" }, "Each of their assumptions on its own, put into your plan: how much more or less room it leaves a month (what the plan could spend, less what it plans to spend)."),
+-        ui.h("ul", { class: "ap-eff" }, d.effects.map((e) => ui.h("li", {}, ui.h("span", {}, e.text[0].toUpperCase() + e.text.slice(1)), ui.h("span", { class: e.roomMonthly >= 0 ? "ap-up" : "ap-down" }, `${e.roomMonthly >= 0 ? "+" : "−"}${money(Math.abs(e.roomMonthly))} a month`))))));
++        ui.h("ul", { class: "ap-eff" }, d.effects.map((e) => ui.h("li", {}, ui.h("span", {}, e.text[0].toUpperCase() + e.text.slice(1)), ui.h("span", { class: "ap-amt" }, `${e.roomMonthly >= 0 ? "+" : "−"}${money(Math.abs(e.roomMonthly))} a month`))))));
+       if (d.feeCost) host.append(ui.card("What the fee costs", ui.row(ui.stat("Over the plan", money(d.feeCost.endReal), "less left at the end, today's dollars"), ui.stat("A month", money(d.feeCost.affordableMonthly), "less you could spend in retirement")),
+         ui.h("p", { class: "muted small" }, `A fee of ${Math.round(d.fee * 1000) / 10}% a year comes out every year whatever the markets do. Whether the advice is worth it is your call; this is its price.`)));
+       // the gap from the figure shown above, so the card and the table never disagree
+@@ -76,7 +85,7 @@ export function render(page, ctx) {
+     }
+     host.append(formCard(d));
+     // each row the question it answers (un-n3, p12-19)
+-    host.append(links(ctx, [{ href: "#/scenarios/compare", ask: "What if I change one thing myself?" }, { href: "#/system/assumptions", ask: "What does my own plan assume?" }]));
++    host.append(links(ctx, [{ href: "#/scenarios/compare", ask: "What if I change one thing myself?", says: "Scenario compare" }, { href: "#/system/assumptions", ask: "What does my own plan assume?", says: "Assumptions" }]));
+   }
+ 
+   function formCard(d) {
+diff --git a/modules/scenarios/compare/README.md b/modules/scenarios/compare/README.md
+index 29d6cf7..46f366c 100644
+--- a/modules/scenarios/compare/README.md
++++ b/modules/scenarios/compare/README.md
+@@ -160,3 +160,37 @@ Remove goes at once (no pop-up): "Bigger house removed." (and, for a version mad
+   have to go?", and while the chance reads "about", "What is my plan's exact chance?".
+ - The page's name stays "Scenario compare" in the menu (a rename is the owner's).
+ Tests: `tests/un-n3-compare-advisor.test.mjs`.
++
++## The verdict in words (usability review 2026-11-26, uz-z9: p12-01, p12-02, p12-03, p12-18, j3-19)
++
++Source: the owner's usability review, findings p12-01 and p12-02 (the page gave numbers and never what they mean).
++`verdictWords(name, base, r, { money, planChance, chance })` in compute.js (an addition; nothing else changed) gives one
++sentence and a tone from figures the page already shows (`base`, `r`: `results()`; the chances: `chanceShown()`):
++
++| case | sentence | tone |
++|---|---|---|
++| both last, end figures under $500 apart | "<name>: if markets do as well as average the money lasts, as in your plan, and leaves about the same." | plain |
++| both last | "<name>: if markets do as well as average the money still lasts, and leaves about $X less/more at the end." | plain |
++| the plan lasts, the version runs out | "<name>: if markets do as well as average the money runs out in <year>." | bad |
++| the plan runs out, the version lasts | "<name>: if markets do as well as average the money lasts to the end, which your plan does not." | ok |
++| both run out | "<name>: the money still runs out, in <year> instead of <plan's year>." (same year: "..., as in your plan.") | bad |
++
++X = |r.endReal − base.endReal| rounded to the nearest $1,000. When both chances are numbers and differ by 5 points or
++more, "; the chance it lasts goes from <plan> to <version>" goes before the full stop; a fall of 15 points or more makes the
++tone bad even when the money lasts (a plain "still lasts" over a 35% chance would mislead). The invented family's "Retire 3
++years earlier" reads "... leaves about $839,000 less at the end; the chance it lasts goes from about 80% to about 35%."
++
++On the page: the sentence right under each version's name on a phone (class `sc-verdict`; a warn notice when the tone is
++bad), and under the table on a wide screen; never on the plan's own card, a tie, or a version that cannot be worked out.
++- The difference under a figure is neutral ink with its sign (no green or red: more or less is not good or bad on its
++  own); red only on the cell that says "runs out in YEAR".
++- "Saved at retirement" and "Left at the end (average markets)" in full dollars to the nearest $1,000 ("$1,128,000", the
++  difference "−$291,000"), as every other page writes money; "Could spend a month" stays to the nearest $10. The row's
++  name says it is the average-markets figure (j3-19).
++- A what-if with nothing the plan can take (extra saving or a fee alone) gets its "Make this my plan" row anyway, status
++  "a test only": "This one is only a test: nothing in it can be put into your plan from here.", the not-carried sentences,
++  a line on where to change it, and an outlined link to Retirement contributions or Fees. Nothing writes the plan.
++- On a phone the result cards come first, then "Side by side" (the table, wide only), its caption and its how part.
++- No what-if yet: the hero is marked `data-no-filled="chips"` (the chips are its actions; first-view check S18).
++- "More on this" rows say their page's name: "Advisor's plan", "Goal seek" (S17).
++Tests: `tests/uz-z9-compare-verdict.test.mjs`, `module.test.mjs` "uz-z9".
+diff --git a/modules/scenarios/compare/compute.js b/modules/scenarios/compare/compute.js
+index 8cd1474..f5fb718 100644
+--- a/modules/scenarios/compare/compute.js
++++ b/modules/scenarios/compare/compute.js
+@@ -393,3 +393,39 @@ export function choiceHelp(key, value, o = {}) {
+   if (none) return `Your plan: ${label.toLowerCase()}. Many people spend a little less each year as they get older.`;
+   return rate > 0 ? `Each year you spend ${Number((rate * 100).toFixed(1))}% less than the year before, in today's dollars. Health insurance is not eased.` : "You spend the same every year of retirement, raised with prices.";
+ }
++
++// ---- the verdict in words (usability review 2026-11-26, p12-02) ------------------------------------------------------------
++/**
++ * verdictWords(name, base, r, { money, planChance, chance }) -> { text, tone }: one sentence that says what a version means
++ * against the plan, from the figures the page already shows (base: the plan's results(), r: the version's; planChance and
++ * chance: chanceShown()'s { value, text } for the plan and the version). money(n) writes a whole-$1,000 amount; the
++ * difference left at the end is rounded to the nearest $1,000 here.
++ *   both last, |difference| < $500   "<name>: if markets do as well as average the money lasts, as in your plan, and leaves about the same."
++ *   both last                         "<name>: if markets do as well as average the money still lasts, and leaves about $X less|more at the end."
++ *   the plan lasts, the version not   "<name>: if markets do as well as average the money runs out in <year>."            tone "bad"
++ *   the version lasts, the plan not   "<name>: if markets do as well as average the money lasts to the end, which your plan does not."  tone "ok"
++ *   both run out                      "<name>: the money still runs out, in <year> instead of <plan's year>."            tone "bad"
++ *                                     (the same year: "<name>: the money still runs out in <year>, as in your plan.")
++ * When both chances are numbers and differ by 5 points or more, "; the chance it lasts goes from <plan> to <version>" goes
++ * before the full stop; a fall of 15 points or more makes the tone "bad" whatever the average run says.
++ */
++export function verdictWords(name, base, r, { money = (n) => `$${Math.round(n).toLocaleString("en-US")}`, planChance = null, chance = null } = {}) {
++  const avg = "if markets do as well as average the money";
++  let text, tone = "";
++  if (base.success && r.success) {
++    const d = (Number(r.endReal) || 0) - (Number(base.endReal) || 0);
++    text = Math.abs(d) < 500 ? `${name}: ${avg} lasts, as in your plan, and leaves about the same`
++      : `${name}: ${avg} still lasts, and leaves about ${money(Math.round(Math.abs(d) / 1000) * 1000)} ${d < 0 ? "less" : "more"} at the end`;
++  } else if (base.success) { text = `${name}: ${avg} runs out in ${r.failYear}`; tone = "bad"; }
++  else if (r.success) { text = `${name}: ${avg} lasts to the end, which your plan does not`; tone = "ok"; }
++  else {
++    text = r.failYear === base.failYear ? `${name}: the money still runs out in ${r.failYear}, as in your plan` : `${name}: the money still runs out, in ${r.failYear} instead of ${base.failYear}`;
++    tone = "bad";
++  }
++  const a = planChance?.value, b = chance?.value;
++  if (Number.isFinite(a) && Number.isFinite(b) && Math.abs(b - a) >= 0.05 - 1e-9) {
++    text += `; the chance it lasts goes from ${planChance.text} to ${chance.text}`;
++    if (a - b >= 0.15 - 1e-9) tone = "bad";
++  }
++  return { text: `${text}.`, tone };
++}
+diff --git a/modules/scenarios/compare/module.test.mjs b/modules/scenarios/compare/module.test.mjs
+index f343f1f..58c1043 100644
+--- a/modules/scenarios/compare/module.test.mjs
++++ b/modules/scenarios/compare/module.test.mjs
+@@ -397,15 +397,18 @@ test("#25 page: the row is shut and quiet, only on a version the plan can take;
+   p.scenarios = [{ id: "a", name: "Retire at 60", changes: { "retireAge:p-ana": 60, "retireAge:p-bo": 60, spendingMonthly: 5500, fee: 0.01 } }, { id: "b", name: "Pay a 1% advisor fee", changes: { fee: 0.01 } }, { id: "c", name: "As it is", changes: { "retireAge:p-ana": 65 } }];
+   const s = await page25(p);
+   const rows = s.parts(s.narrow());
+-  assert.deepEqual(rows.map((e) => [e.dataset.part, e.dataset.kind, e.hasAttribute("open"), e.querySelector(".fold-title").textContent, e.querySelector(".fold-status").textContent]), [["use-a", "item", false, "Make this my plan", "3 changes"]],
+-    "one row, on the one version with something to carry: a fee alone, or what the plan already has, gets none");
++  // uz-z9 (p12-01): a fee alone now gets its row, saying it is a test only and where fees are set; what the plan already has still gets none
++  assert.deepEqual(rows.map((e) => [e.dataset.part, e.dataset.kind, e.hasAttribute("open"), e.querySelector(".fold-title").textContent, e.querySelector(".fold-status").textContent]), [["use-a", "item", false, "Make this my plan", "3 changes"], ["use-b", "item", false, "Make this my plan", "a test only"]],
++    "a row on the version with something to carry, a test-only row on the fee alone, none on what the plan already has");
++  assert.match(s.textOf(rows[1].querySelector(".fold-body")), /^This one is only a test: nothing in it can be put into your plan from here\. Not carried: fees are set on the Fees page\. To use it for real, change the figure on its own page; .* Fees ›$/);
++  assert.ok(!s.button("Make this my plan", rows[1]), "nothing to make on a test only");
+   const body = s.textOf(rows[0].querySelector(".fold-body"));
+   assert.match(body, /This changes 3 things in your plan: Ana retires at 60; Bo retires at 60; spend \$5,500 a month in retirement\. You can undo it\./);
+   assert.match(body, /Not carried: fees are set on the Fees page\./, "the input-only list is shown (test 3)");
+   assert.ok(s.button("Make this my plan", rows[0]) && /secondary/.test(s.button("Make this my plan", rows[0]).className), "one outlined button");
+   // a wide screen has the same, one row per version, named for it
+   const wide = s.parts().filter((e) => !rows.includes(e) && e.dataset.kind === "item");   // un-n3: the caption's "How this is worked out" part is not a version's row
+-  assert.deepEqual(wide.map((e) => [e.dataset.part, e.querySelector(".fold-title").textContent]), [["usew-a", "Retire at 60"]]);
++  assert.deepEqual(wide.map((e) => [e.dataset.part, e.querySelector(".fold-title").textContent]), [["usew-a", "Retire at 60"], ["usew-b", "Pay a 1% advisor fee"]]);   // uz-z9: the fee's test-only row
+   assert.deepEqual([...structure(s.root, { key: "scenarios/compare" }), ...handWritten(s.root)], [], "the helper's parts, worth a tap, nothing folded that must be seen");
+   assert.equal(s.saved.length, 0, "drawing and reading change nothing");
+ });
+@@ -633,3 +636,17 @@ test("#25 P2: one plain sentence for every choice of the two lists; P6: the firs
+   assert.match(s.textOf(s.root), /Your plan only changes if you tap Make this my plan on one of them\./);
+   assert.ok(!/never changes/.test(s.textOf(s.root)));
+ });
++
++test("uz-z9 verdictWords: one sentence per rule (README 'The verdict in words')", async () => {
++  const { verdictWords } = await import("./compute.js");
++  const L = (endReal) => ({ success: true, failYear: null, endReal }), R = (failYear) => ({ success: false, failYear, endReal: 0 });
++  const k = (n) => `$${n.toLocaleString("en-US")}`;
++  const C = (value) => ({ value, text: `about ${Math.round(value * 100)}%` });
++  assert.deepEqual(verdictWords("V", L(1e6), L(1e6 + 499), { money: k }), { text: "V: if markets do as well as average the money lasts, as in your plan, and leaves about the same.", tone: "" });
++  assert.deepEqual(verdictWords("V", L(1127656), L(836251), { money: k }), { text: "V: if markets do as well as average the money still lasts, and leaves about $291,000 less at the end.", tone: "" });
++  assert.deepEqual(verdictWords("V", L(1), R(2050), { money: k }), { text: "V: if markets do as well as average the money runs out in 2050.", tone: "bad" });
++  assert.deepEqual(verdictWords("V", R(2050), L(1), { money: k }), { text: "V: if markets do as well as average the money lasts to the end, which your plan does not.", tone: "ok" });
++  assert.deepEqual(verdictWords("V", R(2050), R(2047), { money: k }), { text: "V: the money still runs out, in 2047 instead of 2050.", tone: "bad" });
++  assert.deepEqual(verdictWords("V", L(871107), L(31687), { money: k, planChance: C(0.8), chance: C(0.35) }), { text: "V: if markets do as well as average the money still lasts, and leaves about $839,000 less at the end; the chance it lasts goes from about 80% to about 35%.", tone: "bad" });
++  assert.equal(verdictWords("V", L(1e6), L(2e6), { money: k, planChance: C(0.8), chance: C(0.84) }).text.includes("chance"), false);
++});
+diff --git a/modules/scenarios/compare/view.js b/modules/scenarios/compare/view.js
+index afcfd31..e7e190d 100644
+--- a/modules/scenarios/compare/view.js
++++ b/modules/scenarios/compare/view.js
+@@ -1,7 +1,7 @@
+ // modules/scenarios/compare/view.js -- DOM only. Your plan and its copies side by side: a table on wide
+ // screens, one card per scenario on a phone with the difference from the plan; quick starters; one form
+ // to make or change a copy (only the levers you fill in change). Runs on the PC when connected.
+-import { LEVERS, MAX_SCENARIOS, PATHS, chanceShown, carry, askWords, madeWords, backWords, whatIfOnly, makeMyPlan, putBack, answerFor, offers, EASE_CHOICES, STRATEGY_CHOICES, SAME_AS_PLAN, choiceHelp } from "./compute.js";
++import { LEVERS, MAX_SCENARIOS, PATHS, chanceShown, carry, askWords, madeWords, backWords, whatIfOnly, makeMyPlan, putBack, answerFor, offers, EASE_CHOICES, STRATEGY_CHOICES, SAME_AS_PLAN, choiceHelp, NOT_CARRIED, verdictWords } from "./compute.js";
+ import { part, links } from "../../../core/ui/more.js";
+ import { knownChance } from "../../retirement/careful.js";
+ import { needItem, needsWords } from "../../../core/words.js";
+@@ -25,9 +25,11 @@ const STYLE = `
+ .sc-root .sc-figs li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: var(--fs-sm); }
+ .sc-root .sc-figs li:last-child { border-bottom: 0; }
+ .sc-root .sc-figs b { white-space: nowrap; }
+-.sc-root .sc-up { color: var(--ok); } .sc-root .sc-down { color: var(--bad); }
+ .sc-root .sc-say { margin: 0; }
+-.sc-root .sc-d { display: block; font-size: var(--fs-xs); text-align: right; }
++.sc-root .sc-d { display: block; font-size: var(--fs-xs); text-align: right; color: var(--text-2); font-weight: 400; }
++.sc-root .sc-out { color: var(--bad); }
++.sc-root .sc-verdict { margin: 0 0 8px; }
++.sc-root .sc-figs li > span { min-width: 0; }
+ `;
+ 
+ /** The one sentence under the comparison (un-n3, p12-14: it was 55 words above the numbers); the rest is in its
+@@ -49,8 +51,8 @@ export function chanceNote(about) {
+ 
+ /** The "More on this" rows, as questions; the exact chance only while the page shows "about" (W7). */
+ export const MORE_ROWS = (about) => [
+-  { href: "#/scenarios/advisor-plan", ask: "How does an advisor's plan compare with mine?" },
+-  { href: "#/scenarios/goal-seek", ask: "How far would one change have to go?" },
++  { href: "#/scenarios/advisor-plan", ask: "How does an advisor's plan compare with mine?", says: "Advisor's plan" },
++  { href: "#/scenarios/goal-seek", ask: "How far would one change have to go?", says: "Goal seek" },
+   about ? { href: "#/retirement/monte-carlo", ask: "What is my plan's exact chance?", says: "Chance the money lasts works it out" } : null,
+ ].filter(Boolean);
+ 
+@@ -68,8 +70,8 @@ export function render(page, ctx) {
+   const { ui, fmt, plan, store } = ctx;
+   const cur = plan.meta.currency;
+   const money = (n) => fmt.money(Math.round(n / 10) * 10, cur);
+-  const sym = fmt.money(0, cur).replace(/[\d.,\s]/g, "");
+-  const big = (n) => (Math.abs(n) >= 1e6 ? `${n < 0 ? "−" : ""}${sym}${(Math.abs(n) / 1e6).toFixed(2)}M` : money(n));
++  // what is saved and what is left, in full dollars to the nearest $1,000, as every other page writes them (uz-z9, p12-03: it was "$1.13M")
++  const big = (n) => fmt.money(Math.round(n / 1000) * 1000, cur);
+   const root = ui.h("div", { class: "sc-root" }, ui.h("style", {}, STYLE));
+   page.append(root);
+   const flash = pending && typeof pending === "object" && pending.part ? pending : null;
+@@ -108,7 +110,10 @@ export function render(page, ctx) {
+     const made = rec?.madePlan ?? null;
+     const mine = flash?.part === s.id ? flash : null;
+     const c = made ? null : carry(plan, s.changes ?? {}, { today });
+-    if (!made && !c.carried.length && !mine) return null;
++    // a what-if with nothing the plan can take (extra saving, a fee) still gets its row, saying it is a test and where its
++    // figure is set (uz-z9, p12-01: "Make this my plan" was missing with no word why)
++    const testOnly = !made && !c.carried.length && c.not.length > 0;
++    if (!made && !c.carried.length && !mine && !testOnly) return null;
+     const green = mine ? ui.notice("ok", mine.back ? backWords(s.name, mine.back) : madeWords(s.name, mine.made, answerFor(plan, { today }), mine.left ?? 0)) : null;
+     if (green) greens.push(green);
+     const id = `${wide ? "usew" : "use"}-${s.id}`;
+@@ -122,6 +127,14 @@ export function render(page, ctx) {
+         said("Undo puts your plan back as it was. Anything you changed after that day is left as it is, and this version stays here either way.")] });
+     }
+     const n = c.carried.length;
++    if (testOnly && !mine) {
++      const go = [];
++      if (c.not.includes(NOT_CARRIED.saving)) go.push(ui.h("a", { class: "btn secondary small", href: "#/retirement/contributions" }, "Retirement contributions ›"));
++      if (c.not.includes(NOT_CARRIED.fee)) go.push(ui.h("a", { class: "btn secondary small", href: "#/investments/fees" }, "Fees ›"));
++      return part(ctx, { id, kind: "item", title: wide ? s.name : "Make this my plan", says: "a test only", body: [
++        said("This one is only a test: nothing in it can be put into your plan from here."), ...c.not.map((t) => said(t)),
++        said("To use it for real, change the figure on its own page; every page of the app then uses it, and this version stays here to compare."), go.length ? ui.row(...go) : null] });
++    }
+     return part(ctx, { id, kind: "item", title: wide ? s.name : "Make this my plan", says: n === 1 ? "1 change" : n ? `${n} changes` : "", open: !!mine, body: [green,
+       said(askWords(c)), ...c.not.map((t) => said(t)),
+       n ? said("Every page of the app then uses the new figures. This version stays here, with Undo to put your plan back as it was.") : null,
+@@ -142,7 +155,8 @@ export function render(page, ctx) {
+     const full = d.scenarios.length >= MAX_SCENARIOS ? true : null;
+     const starters = ui.h("div", { class: "chips" }, STARTERS(d).map((s) => ui.h("button", { type: "button", class: "chip", disabled: full, onClick: () => { const id = ui.uid(); save((list) => list.push({ id, name: s.name, changes: s.changes, createdAt: fmt.today() }), { to: id, text: `${s.name} added.` }); } }, `+ ${s.name}`)),
+       ui.h("button", { type: "button", class: "chip", disabled: full, onClick: () => openEditor(null, d) }, "+ Make your own"));
+-    if (!d.scenarios.length) host.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Compare what-ifs"),
++    // the chips are this card's actions: no filled button, as the design log chose (2026-11-26 "a short start"; uz-z9, S18)
++    if (!d.scenarios.length) host.append(ui.h("section", { class: "card accent hero", dataset: { noFilled: "chips" } }, ui.h("h1", {}, "Compare what-ifs"),
+       ui.h("p", { class: "lede" }, "Try a change on a copy of your plan and see both side by side. Your plan only changes if you tap Make this my plan on one of them."),
+       starters));
+ 
+@@ -161,19 +175,26 @@ export function render(page, ctx) {
+       ["If markets do as well as average", (r) => (r.success ? "lasts" : `runs out in ${r.failYear}`), null],
+       ["Could spend a month", (r) => money(r.affordableMonthly), (r) => r.affordableMonthly, (x) => `${x > 0 ? "+" : "−"}${money(Math.abs(x))}`],
+       ["Saved at retirement", (r) => big(r.atRetirementReal), (r) => r.atRetirementReal, (x) => `${x > 0 ? "+" : "−"}${big(Math.abs(x))}`],
+-      ["Left at the end", (r) => big(r.endReal), (r) => r.endReal, (x) => `${x > 0 ? "+" : "−"}${big(Math.abs(x))}`],
++      // the average-markets figure, as the row above it (uz-z9, j3-19)
++      ["Left at the end (average markets)", (r) => big(r.endReal), (r) => r.endReal, (x) => `${x > 0 ? "+" : "−"}${big(Math.abs(x))}`],
+     ];
++    // red only where the money no longer lasts (uz-z9, p12-02): the cell that says "runs out in YEAR"
++    const cell = (label, show, r) => (label === "If markets do as well as average" && !r.success ? ui.h("span", { class: "sc-out" }, show(r)) : show(r));
+     if (d.scenarios.length) {
+       // wide: one table
+       const table = ui.h("table", {}, ui.h("thead", {}, ui.h("tr", {}, ui.h("th", {}, ""), cols.map((c) => ui.h("th", {}, c.name)))),
+-        ui.h("tbody", {}, ROWS.map(([label, show]) => ui.h("tr", {}, ui.h("td", {}, label), cols.map((c) => ui.h("td", {}, show(c.r)))))));
++        ui.h("tbody", {}, ROWS.map(([label, show]) => ui.h("tr", {}, ui.h("td", {}, label), cols.map((c) => ui.h("td", {}, cell(label, show, c.r)))))));
+       // a phone: one card each, with the difference from the plan
+       const moved = (c, label, val) => { const diff = val && val(c.r) !== null && val(cols[0].r) !== null ? val(c.r) - val(cols[0].r) : 0; return Math.abs(diff) > (label === "Chance it lasts" ? 0.005 : 5) ? diff : 0; };
+       const tie = (c) => ROWS.every(([label, show, val]) => !moved(c, label, val) && show(c.r) === show(cols[0].r));
+-      const cards = ui.h("div", { class: "sc-cards" }, cols.map((c, i) => ui.h("div", { class: "card sc-card" }, i ? greenFor(c.id) : null, ui.h("h3", {}, c.name), i ? ui.h("p", { class: "sc-what" }, c.described.length ? c.described.join("; ") : "Nothing changed yet.") : ui.h("p", { class: "sc-what" }, "As the plan stands."),
++      // what the version means, in one sentence (uz-z9, p12-02): not on the plan's own card, not on a tie
++      const verdictOf = (c) => verdictWords(c.name, cols[0].r, c.r, { money: big, planChance: cols[0].r.shown, chance: c.r.shown });
++      const verdictEl = (c) => { const v = verdictOf(c); if (v.tone !== "bad") return ui.h("p", { class: "sc-verdict" }, v.text); const n = ui.notice("warn", v.text); n.className += " sc-verdict"; return n; };
++      const cards = ui.h("div", { class: "sc-cards" }, cols.map((c, i) => ui.h("div", { class: "card sc-card" }, i ? greenFor(c.id) : null, ui.h("h3", {}, c.name), i && !tie(c) ? verdictEl(c) : null, i ? ui.h("p", { class: "sc-what" }, c.described.length ? c.described.join("; ") : "Nothing changed yet.") : ui.h("p", { class: "sc-what" }, "As the plan stands."),
+         ui.h("ul", { class: "sc-figs" }, ROWS.map(([label, show, val, delta]) => {
+           const diff = i ? moved(c, label, val) : 0;
+-          return ui.h("li", {}, ui.h("span", {}, label), ui.h("b", {}, show(c.r), diff ? ui.h("span", { class: `sc-d ${diff > 0 ? "sc-up" : "sc-down"}` }, delta(diff)) : null));
++          // the difference in neutral ink with its sign: more or less is not good or bad on its own (uz-z9, p12-02)
++          return ui.h("li", {}, ui.h("span", {}, label), ui.h("b", {}, cell(label, show, c.r), diff ? ui.h("span", { class: "sc-d" }, delta(diff)) : null));
+         })),
+         i && tie(c) ? ui.h("p", { class: "sc-what" }, "The same answers as your plan.") : null,
+         ...(i ? (c.notes ?? []).map((t) => ui.notice("warn", t)) : []),
+@@ -183,11 +204,13 @@ export function render(page, ctx) {
+         ...d.scenarios.filter((s) => !s.results).map((s) => ui.h("div", { class: "card sc-card" }, greenFor(s.id), ui.h("h3", {}, s.name), ui.h("p", { class: "sc-what" }, s.described.length ? s.described.join("; ") : "Nothing changed yet."),
+           ui.notice("warn", needsWords("This version cannot be worked out yet. It needs", s.missing)), ...(s.notes ?? []).map((t) => ui.notice("warn", t)),
+           ui.row(ui.button("Edit", () => openEditor(s, d), { class: "secondary" }), ui.button("Remove", () => { pending = ui.removeWithUndo(store, (p) => { p.scenarios = p.scenarios ?? []; const at = p.scenarios.findIndex((x) => x.id === s.id); if (at >= 0) p.scenarios.splice(at, 1); }, s.name, { text: removedOf(s) }); }, { class: "secondary" })))));
++      // a phone: the results first, then the table's card with its caption and how (uz-z9, p12-18)
++      host.append(ui.h("div", { class: "only-narrow" }, cards));
+       // one sentence under the figures; the rest one tap away (un-n3, p12-14: 55 words above the numbers)
+       const wideGreen = d.scenarios.map((s) => greenFor(s.id)).find(Boolean) ?? null;
+-      host.append(ui.card("Side by side", ui.h("div", { class: "only-wide" }, wideGreen, table, ui.h("p", { class: "muted small" }, d.scenarios.map((s) => `${s.name}: ${s.described.join("; ") || "nothing changed"}`).join(". "))), ui.h("p", { class: "muted small" }, CAPTION),
++      const wideVerdicts = cols.slice(1).filter((c) => !tie(c)).map((c) => { const v = verdictOf(c); return v.tone === "bad" ? ui.notice("warn", v.text) : ui.h("p", { class: "muted small sc-say" }, v.text); });
++      host.append(ui.card("Side by side", ui.h("div", { class: "only-wide" }, wideGreen, table, ...wideVerdicts, ui.h("p", { class: "muted small" }, d.scenarios.map((s) => `${s.name}: ${s.described.join("; ") || "nothing changed"}`).join(". "))), ui.h("p", { class: "muted small" }, CAPTION),
+         ui.h("div", { class: "folds" }, part(ctx, { id: "how", kind: "how", says: HOW_SAYS, body: howWords(about).map((t) => ui.h("p", { class: "small sc-say" }, t)) }))));
+-      host.append(ui.h("div", { class: "only-narrow" }, cards));
+       host.append(ui.h("div", { class: "only-wide" }, ui.card("Change a scenario", ui.row(...d.scenarios.map((s) => ui.button(s.name, () => openEditor(s, d), { class: "secondary" }))),
+         ...d.scenarios.flatMap((s) => (s.notes ?? []).map((t) => ui.notice("warn", `${s.name}: ${t}`))))));
+       const wideParts = d.scenarios.filter((s) => s.results).map((s) => usePart(s, true)).filter(Boolean);
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 9046aad..3738ea6 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -89,8 +89,7 @@
+   "retirement/social-security": {"plan":{"words":190,"figs":18,"boxes":2}},
+   "retirement/withdrawal-order": {"plan":{"words":180,"figs":10}},
+   "retirement/withdrawal-strategy": {"plan":{"words":310,"figs":13},"checks":{"S17":1,"S18":2,"S19":1},"hero":100},
+-  "scenarios/advisor-plan": {"plan":{"boxes":5},"checks":{"S17":6}},
+-  "scenarios/compare": {"checks":{"S17":6,"S18":3}},
++  "scenarios/advisor-plan": {"plan":{"boxes":5}},
+   "scenarios/goal-seek": {"plan":{"words":300,"figs":17},"checks":{"S17":1,"S18":2}},
+   "scenarios/sensitivity": {"plan":{"words":180,"figs":18},"checks":{"S17":1,"S18":2,"S19":3},"hero":60},
+   "scenarios/stress-tests": {"plan":{"words":210,"parts":13},"checks":{"S17":1,"S18":2}},
+diff --git a/tests/uz-z9-compare-verdict.test.mjs b/tests/uz-z9-compare-verdict.test.mjs
+new file mode 100644
+index 0000000..b90b565
+--- /dev/null
++++ b/tests/uz-z9-compare-verdict.test.mjs
+@@ -0,0 +1,162 @@
++// tests/uz-z9-compare-verdict.test.mjs -- usability review 2026-11-26, findings p12-01, p12-02, p12-03, p12-18, j3-19 (and the
++// first-view checks S17, S18): Scenario compare and Advisor's plan say what a version means in one sentence (verdictWords),
++// the differences are neutral ink, money is in full dollars to the nearest $1,000, a what-if with nothing the plan can take
++// says it is a test and where its figure is set, the results come before the "Side by side" card on a phone, and the
++// Advisor's chance note is two sentences with the rest in "How this is worked out". Invented households of qa/ only.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import * as Personas from "../qa/fixtures/setup-personas.mjs";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { retiredCouplePlan } from "../qa/fixtures/retired-couple-plan.mjs";
++import { FakeElement, textOf } from "../qa/fixtures/fake-dom.mjs";
++import * as ui from "../core/ui/dom.js";
++import * as fmt from "../core/format.js";
++import { migrate } from "../core/schema/migrate.js";
++import { compute, verdictWords, chanceShown } from "../modules/scenarios/compare/compute.js";
++import { compute as advisorCompute } from "../modules/scenarios/advisor-plan/compute.js";
++import { render, CAPTION, MORE_ROWS } from "../modules/scenarios/compare/view.js";
++import { render as renderAdvisor } from "../modules/scenarios/advisor-plan/view.js";
++
++const T = "2026-11-26";
++const tick = () => new Promise((r) => setTimeout(r, 0));
++const has = (e, c) => new RegExp(`\\b${c}\\b`).test(e.className ?? "");
++const k = (n) => `$${n.toLocaleString("en-US")}`;
++
++// ---- the rule, one test each -------------------------------------------------------------------------------------------------
++const L = (endReal) => ({ success: true, failYear: null, endReal });
++const R = (failYear) => ({ success: false, failYear, endReal: 0 });
++const C = (value) => ({ value, text: `about ${Math.round(value * 100)}%` });
++
++test("verdictWords: both last, about the same (under $500 apart)", () => {
++  assert.deepEqual(verdictWords("V", L(1000000), L(1000400), { money: k }), { text: "V: if markets do as well as average the money lasts, as in your plan, and leaves about the same.", tone: "" });
++});
++test("verdictWords: both last, less or more at the end, to the nearest $1,000", () => {
++  assert.deepEqual(verdictWords("V", L(1127656), L(836251), { money: k }), { text: "V: if markets do as well as average the money still lasts, and leaves about $291,000 less at the end.", tone: "" });
++  assert.equal(verdictWords("V", L(1127656), L(1186012), { money: k }).text, "V: if markets do as well as average the money still lasts, and leaves about $58,000 more at the end.");
++});
++test("verdictWords: the plan lasts, the version runs out (bad)", () => {
++  assert.deepEqual(verdictWords("V", L(5), R(2051), { money: k }), { text: "V: if markets do as well as average the money runs out in 2051.", tone: "bad" });
++});
++test("verdictWords: the plan runs out, the version lasts (ok)", () => {
++  assert.deepEqual(verdictWords("V", R(2051), L(5), { money: k }), { text: "V: if markets do as well as average the money lasts to the end, which your plan does not.", tone: "ok" });
++});
++test("verdictWords: both run out (bad); the same year says so", () => {
++  assert.deepEqual(verdictWords("V", R(2051), R(2048), { money: k }), { text: "V: the money still runs out, in 2048 instead of 2051.", tone: "bad" });
++  assert.deepEqual(verdictWords("V", R(2051), R(2051), { money: k }), { text: "V: the money still runs out in 2051, as in your plan.", tone: "bad" });
++});
++test("verdictWords: the chance clause from 5 points; a fall of 15 or more is bad even though the money lasts", () => {
++  assert.equal(verdictWords("V", L(1e6), L(9e5), { money: k, planChance: C(0.8), chance: C(0.85) }).text, "V: if markets do as well as average the money still lasts, and leaves about $100,000 less at the end; the chance it lasts goes from about 80% to about 85%.");
++  assert.equal(verdictWords("V", L(1e6), L(9e5), { money: k, planChance: C(0.8), chance: C(0.84) }).text.includes("chance"), false, "under 5 points: no clause");
++  assert.equal(verdictWords("V", L(1e6), L(9e5), { money: k, planChance: C(0.8), chance: C(0.7) }).tone, "", "a 10-point fall: plain ink, with its clause");
++  assert.equal(verdictWords("V", L(1e6), L(9e5), { money: k, planChance: C(0.8), chance: C(0.65) }).tone, "bad", "a 15-point fall: a warning");
++  assert.equal(verdictWords("V", L(1e6), L(9e5), { money: k, planChance: { value: null, text: "-" }, chance: C(0.3) }).text.includes("chance"), false, "no number: no clause");
++});
++
++// ---- the page ---------------------------------------------------------------------------------------------------------------
++async function page(plan0, { draw = render, key = "scenarios/compare" } = {}) {
++  const s = { p: plan0, saved: [] };
++  const [group, id] = key.split("/");
++  s.draw = () => {
++    s.root = new FakeElement("main");
++    draw(s.root, { ui, fmt: { ...fmt, today: () => T }, plan: s.p, route: { group, id, rest: [], query: {} }, module: { group, id },
++      store: { get: () => s.p, update: (fn) => { const d = structuredClone(s.p); fn(d); s.saved.push(d); s.p = d; setTimeout(s.draw, 0); } }, redraw: s.draw,
++      computeRemote: async (_k, params) => (key === "scenarios/compare" ? compute : advisorCompute)(s.p, params) });
++  };
++  s.draw();
++  await tick(); await tick();
++  s.narrow = () => s.root.all().find((e) => has(e, "only-narrow"));
++  return s;
++}
++const HOUSES = {
++  patLee: () => Personas.finishSetup("patLee", Personas.patLee(T), T),
++  family: () => migrate(structuredClone(familyPlan(T))),
++  retiredCouple: () => migrate(retiredCouplePlan()),
++};
++function withStarters(p) {
++  const d = compute(p, { today: T, paths: 0 });
++  const ret = Object.fromEntries(d.adults.map((a) => [`retireAge:${a.id}`, Math.max(40, Number(d.current[`retireAge:${a.id}`]) - 3)]));
++  p.scenarios = [{ id: "r", name: "Retire 3 years earlier", changes: ret }, { id: "s", name: "Save $500 more a month", changes: { extraSavingMonthly: 500 } }];
++  return p;
++}
++const EXPECT = {
++  patLee: ["Retire 3 years earlier: if markets do as well as average the money still lasts, and leaves about $291,000 less at the end.",
++    "Save $500 more a month: if markets do as well as average the money still lasts, and leaves about $58,000 more at the end."],
++  family: ["Retire 3 years earlier: if markets do as well as average the money still lasts, and leaves about $839,000 less at the end; the chance it lasts goes from about 80% to about 35%.",
++    "Save $500 more a month: if markets do as well as average the money still lasts, and leaves about $594,000 more at the end; the chance it lasts goes from about 80% to about 95%."],
++  retiredCouple: [null, null],
++};
++
++for (const who of Object.keys(HOUSES)) test(`Compare, ${who} with the two starters: a verdict under each name, neutral differences, the test-only row, results first`, async () => {
++  const s = await page(withStarters(HOUSES[who]()));
++  const cards = s.narrow().all().filter((e) => has(e, "sc-card"));
++  assert.equal(cards.length, 3);
++  assert.ok(!cards[0].all().some((e) => has(e, "sc-verdict")), "not on the plan's own card");
++  for (const [i, want] of EXPECT[who].entries()) {
++    const card = cards[i + 1];
++    const v = card.all().find((e) => has(e, "sc-verdict"));
++    if (want === null) { assert.equal(v, undefined); assert.match(textOf(card), /The same answers as your plan\./); continue; }
++    assert.equal(v.textContent, want);
++    const h3 = card.all().find((e) => e.tagName === "H3");
++    assert.equal(card.children[card.children.indexOf(h3) + 1], v, "right under the name");
++    assert.equal(has(v, "notice") && has(v, "warn"), who === "family" && i === 0, "a warning only where the chance falls 15 points or more");
++  }
++  assert.ok(!s.root.all().some((e) => has(e, "sc-up") || has(e, "sc-down")), "no green or red differences");
++  const text = textOf(s.root);
++  assert.doesNotMatch(text, /\$\d+(\.\d+)?M\b/, "no '$1.13M'");
++  assert.match(text, /Left at the end \(average markets\)/);
++  // the saving-only what-if: a row saying it is a test, with the way to where saving is set
++  const row = cards[2].all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "use-s");
++  assert.ok(row && !row.hasAttribute("open"));
++  assert.deepEqual([row.querySelector(".fold-title").textContent, row.querySelector(".fold-status").textContent], ["Make this my plan", "a test only"]);
++  const go = row.all().find((e) => e.tagName === "A" && e.getAttribute("href") === "#/retirement/contributions");
++  assert.equal(go?.textContent, "Retirement contributions ›");
++  assert.ok(has(go, "secondary"), "outlined");
++  // on a phone the results come before the "Side by side" card
++  const tops = s.root.all().find((e) => e.children?.includes(s.narrow())).children;
++  const side = tops.findIndex((e) => textOf(e).includes(CAPTION));
++  assert.ok(side > tops.indexOf(s.narrow()), "results first");
++  // opening a part writes nothing
++  row.open = true; row.dispatch?.("toggle");
++  assert.equal(s.saved.length, 0);
++});
++
++test("Compare: patLee's 'Save $500 more a month' at 320 px: the figure and its difference in full dollars, no '$1.2M'", async () => {
++  const s = await page(withStarters(HOUSES.patLee()));
++  const card = s.narrow().all().filter((e) => has(e, "sc-card"))[2];
++  const li = card.all().filter((e) => e.tagName === "LI").find((e) => /Left at the end/.test(textOf(e)));
++  assert.equal(textOf(li.children[0]), "Left at the end (average markets)");
++  assert.match(textOf(li.children[1]), /^\$1,186,000\s*\+\$58,000$/);
++  assert.ok(li.children[1].all().some((e) => has(e, "sc-d")));
++});
++
++test("Compare, no what-if: the hero's chips are its actions (data-no-filled 'chips'); More on this names its pages", async () => {
++  for (const who of Object.keys(HOUSES)) {
++    const s = await page(HOUSES[who]());
++    const hero = s.root.all().find((e) => e.tagName === "SECTION" && has(e, "hero"));
++    assert.equal(hero.dataset.noFilled, "chips", who);
++  }
++  assert.deepEqual(MORE_ROWS(true).map((r) => r.says), ["Advisor's plan", "Goal seek", "Chance the money lasts works it out"]);
++});
++
++test("Advisor's plan, patLee with a 6% stock return: the verdict above the figures, the how part shut, two sentences under them", async () => {
++  const p = HOUSES.patLee();
++  p.advisor = { firm: "", date: "", fee: null, quotedChance: null, notes: "", changes: { returnStocks: 0.06 } };
++  const d = advisorCompute(p, { today: T });
++  const want = verdictWords("The advisor's plan", d.yours, d.theirs, { money: (n) => fmt.money(n, p.meta.currency), planChance: chanceShown(d.yours.chance), chance: chanceShown(d.yours.chance, d.theirs.chance) });
++  assert.equal(want.text, "The advisor's plan: if markets do as well as average the money still lasts, and leaves about $184,000 less at the end.");
++  const s = await page(p, { draw: renderAdvisor, key: "scenarios/advisor-plan" });
++  const figs = s.root.all().find((e) => has(e, "ap-figs"));
++  const card = s.root.all().find((e) => e.children?.includes(figs));
++  const v = card.children.find((e) => textOf(e) === want.text);
++  assert.ok(v, `the verdict: ${want.text}`);
++  assert.ok(card.children.indexOf(v) < card.children.indexOf(figs), "above the list");
++  const how = card.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "how");
++  assert.ok(how && !how.hasAttribute("open"), "shut");
++  assert.match(textOf(how), /pretend futures/);
++  const note = card.children.find((e) => /^The advisor's version: /.test(textOf(e)));
++  assert.match(textOf(note), /^The advisor's version: stocks earn 6% a year\. Today's dollars\.$/);
++  assert.match(textOf(figs), /Left at the end \(average markets\)/);
++  assert.ok(!s.root.all().some((e) => has(e, "ap-up") || has(e, "ap-down")), "the differences in neutral ink");
++  how.open = true; how.dispatch?.("toggle");
++  assert.equal(s.saved.length, 0, "opening the part writes nothing");
++});
+-- 
+2.43.0
+

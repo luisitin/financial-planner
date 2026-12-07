@@ -1,7 +1,0 @@
-worktree: $SP/uxb/uv/v5/wt
-base (a commit on the shared branch): 6bcfe71
-head when packaged: a2735a8
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 41c7-e36e-e64b-09a0-3413-e943-6a49-8801-7ea6-3569
-  a2735a8 Medicare answers first, Pensions says one tap (p8-medicare-first, p8-gate-two-voices, p8-pensions-income-note, p8-pension-add-ok)

@@ -1,6 +1,7 @@
 worktree: $SP/uxb/uz/z4/wt
 base (a commit on the shared branch): 33b8524
-head when packaged: 33b8524
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 41f802c
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 4e44-11f4-32cc-53c2-2fdb-3238-f48e-f591-0120-6c24
+tree: 49c0-f30b-e064-3651-31e4-fb40-3729-9fdf-97b7-011d
+  41f802c Budget (50/30/20): saving apart from the money left over; Sharing costs names Income's bank figure

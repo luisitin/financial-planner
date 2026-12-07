@@ -1,8 +1,0 @@
-worktree: $SP/uxb/ux/x6/wt
-base (a commit on the shared branch): af7d3f0
-head when packaged: 41acd51
-commits above base: 2 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 0f95-4260-ee00-364c-c0af-773e-b983-5c41-95ca-b3e0
-  41acd51 Year by year: the ledger behind one tap when nothing is saved; the next step in the hero
-  e8b90c4 Financial independence: one honest line while the age is worked out, one sentence under the headline
