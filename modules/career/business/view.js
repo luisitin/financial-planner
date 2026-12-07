@@ -50,6 +50,7 @@ export function render(page, ctx) {
 
   // ---------------------------------------------------------------- the answer
   const A = answerFor(d, money);
+  let toEstimated = false;   // the hero's filled button goes to Estimated payments ("More on this" then leaves that row out)
   if (!d.ready) root.append(h("section", { class: "card accent hero" }, h("h1", {}, A.title), h("p", { class: "lede" }, A.line),
     h("p", { class: "muted small" }, "Add it on the Income page as \"Self-employment / business\", or type what customers pay under \"The business\" below."),
     ui.row(h("a", { class: "btn", href: "#/cashflow/income" }, "Add it on Income"))));
@@ -59,6 +60,7 @@ export function render(page, ctx) {
     const synced = d.incomeYearly !== null && Math.abs(d.incomeYearly - d.profit) < 12 && !(d.seExpenses > 0);
     const offer = !synced && d.incomeId && d.singleBusiness && d.typedHere && d.profit > 0;
     const drawn = drawLine(d, money);
+    toEstimated = !offer;
     root.append(h("section", { class: "card accent hero" }, h("h1", {}, A.title), h("p", { class: "lede" }, A.line),
       drawn ? h("p", { class: "bz-say" }, drawn) : null,
       noteAt("hero"),
@@ -74,7 +76,10 @@ export function render(page, ctx) {
           p.whatIfs.selfEmployment = { ...(p.whatIfs.selfEmployment ?? {}), expenses: 0 };
         });
       })) : null,
-      offer ? h("p", { class: "muted small" }, `Income then holds the profit, ${money(d.profit / 12)} a month, so the federal estimate, the Self-employment page, the budget and the retirement plan all count the same business.`) : null));
+      offer ? h("p", { class: "muted small" }, `Income then holds the profit, ${money(d.profit / 12)} a month, so the federal estimate, the Self-employment page, the budget and the retirement plan all count the same business.`) : null,
+      // the way on when there is nothing to put on Income (S18): one filled button, never two; "More on this" then
+      // leaves out the page this button gives
+      toEstimated ? ui.row(h("a", { class: "btn", href: "#/taxes/estimated" }, "See when to pay the tax ›")) : null));
   }
 
   // ---------------------------------------------------------------- alarms and what is worth money (never folded, R9)
@@ -98,7 +103,7 @@ export function render(page, ctx) {
   else if (d.ready) {
     const best = d.plans.find((p) => p.key === d.best);
     root.append(ui.card("Retirement plans for the business", h("ul", { class: "records" }, d.plans.map((p) => h("li", {},
-      h("div", { class: "rec-head" }, h("span", { class: "rec-title" }, p.label), h("span", { class: "rec-value" }, p.late ? "too late now" : `up to ${money(p.room)}`)),
+      h("div", { class: "rec-head" }, h("span", { class: "rec-title" }, p.label), h("span", { class: "rec-value" }, p.late ? `too late for ${d.year}` : `up to ${money(p.room)}`)),
       // a SIMPLE IRA too late for the year says why under "How this is worked out"
       !p.late && p.saved > 0.5 ? h("div", { class: "rec-sub", dataset: { worth: "" } }, `Putting in the most saves about ${money(p.saved)} in tax ${thisYear}.`) : null))),
     best ? h("p", { class: "muted small" }, `${best.label} has the most room here.`) : null));
@@ -282,7 +287,10 @@ export function render(page, ctx) {
         off.length || t.qbi > 0.5 ? h("p", { class: "muted small" }, [off.length ? `${off.join(" and ").replace(/^./, (x) => x.toUpperCase())} come${off.length > 1 ? "" : "s"} off income.` : null, t.qbi > 0.5 ? `The 20% business deduction takes ${money(t.qbi)} off taxable income.` : null, d.qbiLimited ? `Above ${money(d.qbiLine)} of taxable income the 20% deduction can be limited: check it with a tax preparer.` : null].filter(Boolean).join(" ")) : null],
       d.earned >= 0.5 ? [
         head("Retirement plans for the business"),
-        h("ul", { class: "records" }, d.plans.map((p) => h("li", {}, h("div", { class: "rec-head" }, h("span", { class: "rec-title" }, p.label)), h("div", { class: "rec-sub" }, {
+        h("ul", { class: "records" }, d.plans.map((p) => h("li", {}, h("div", { class: "rec-head" }, h("span", { class: "rec-title" }, p.label)),
+          // who puts the money in, in a few words (p5-business-retirement-words); kept here, off the first view
+          h("div", { class: "rec-sub", dataset: { who: p.key } }, { sep: "The business puts the money in.", solo: "You and the business both put in.", simple: "A new one is set up by October 1 for that year." }[p.key]),
+          h("div", { class: "rec-sub" }, {
           sep: "Only the business puts in: 20% of your earnings after half the self-employment tax. Can be opened and filled up to the tax-filing deadline, extensions included.",
           solo: "You put in as the employee (the yearly limit, shared with any 401(k) at a job, more from age 50) and as the business (20%). Often the most room for a one-person business. A new one can still be set up for this year until the April tax-filing deadline.",
           simple: p.late ? `A new SIMPLE IRA must be set up by October 1 to count for that year, so it is too late for ${d.year}; you could open one for ${d.year + 1}. It would allow about ${money(p.room)}.`
@@ -308,9 +316,10 @@ export function render(page, ctx) {
   root.append(h("div", {}, partsCard));
 
   root.append(h("div", {}, links(ctx, [
-    { href: "#/taxes/self-employment", ask: "What is the self-employment tax?" },
-    { href: "#/taxes/estimated", ask: "When do I pay the tax during the year?" },
-    { href: "#/retirement/contributions", ask: "Where do retirement savings go in?" },
-    { href: "#/career/side-income", ask: "How much to set aside from side income?" },
+    // each row a question with its page's name (S17); Estimated payments is the hero's button, not offered twice
+    { href: "#/taxes/self-employment", ask: "What is the self-employment tax?", says: "Self-employment" },
+    toEstimated ? null : { href: "#/taxes/estimated", ask: "When do I pay the tax during the year?", says: "Estimated payments" },
+    { href: "#/retirement/contributions", ask: "Where can I save for retirement?", says: "Retirement contributions" },
+    { href: "#/career/side-income", ask: "How much should I set aside from each payment?", says: "Side income" },
   ])));
 }

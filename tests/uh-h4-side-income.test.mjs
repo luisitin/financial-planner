@@ -123,7 +123,8 @@ test("nothing typed: one sentence of what to do first, no zeros; two chips and o
   const fmt = await import("../core/format.js");
   const page = await livePage(familyPlan(T));
   const hero = page.root.all().find((e) => (e.className ?? "").includes("hero"));
-  assert.equal(page.text(hero), "Side income Say below how your side income comes in, and this page works out how much a month your plan can safely count on.");
+  // the tax to set aside first now (p5-side-income-first-view, uw-w4); still one sentence of what to do first, no zeros
+  assert.equal(page.text(hero), "Set aside about $185 a month for tax from your $600 That is about 31% of each payment, $2,225 a year. Say below how it comes in to see what to count on each month.");
   assert.ok(!/\$0\b/.test(page.text(hero)));
   const card = page.root.all().find((e) => e.tagName === "SECTION" && page.text(e).startsWith("Weekend photography"));
   assert.ok(page.text(card).startsWith(`Weekend photography The Income page counts ${fmt.money(600, "USD")} a month. How does it come in? About the same each month Up and down A usual month`));

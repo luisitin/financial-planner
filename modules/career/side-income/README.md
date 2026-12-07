@@ -145,3 +145,26 @@ Test: `module.test.mjs` ("one record for both halves").
 - Tests: `tests/uh-h4-side-income.test.mjs` (the digests of `compute()` over every invented household as it is, with
   uneven months and with the quick way's months, written from commit 94c4294; `sameEachMonth`; the first view; the quick
   way's Save, line and Undo; chips and the part write nothing), and `module.test.mjs` S11.
+
+## The tax first, and what each page's figure counts (usability review 2026-11-26, p5-side-income-first-view, p5-side-vs-business; uw-w4)
+- With one side income, no month typed and no answer yet, the hero is the tax this page already works out (`d.setAside`,
+  on the Income page's amount; never `onAverage`): "Set aside about {yearly / 12} a month for tax from your {monthly}",
+  then "That is about {rate} of each payment, {yearly} a year. Say below how it comes in to see what to count on each
+  month." The invented family reads "Set aside about $185 a month for tax from your $600"; the freelancer (round 8)
+  "Set aside about $1,611 a month for tax from your $6,500". The tax card's year sentence moved up there (said once);
+  the card keeps its title, its tile, the quarterly sentence and the two links. No new sum: compute() is unchanged.
+  Several side incomes, an average from typed months or no tax keep the old hero; an answer keeps "Count on $X a month."
+- Not ready: "This page works out what your plan can count on each month, and the tax to set aside." and "First add it on
+  Income as "Self-employment / business", with a rough monthly amount." (31 words, S19).
+- "More on this" is `links()` of core/ui/more.js: "How big a cushion do I need?" (Emergency fund) and "What does the
+  business keep after tax?" (Small business).
+- Side income and Small business do not always say the same tax. For the family's $600 a month this page says $2,225 a
+  year and Small business $2,255: the self-employment tax (1,017.33) and the 20% business deduction (1,338.27) agree;
+  the $30 is all in the income-tax part (Small business 1,237.68, this page through taxes/self-employment 1,207.68). For
+  the round 8 freelancer it is $19,087.98 here against $19,330.44 there ($242), traced only to the state part. The
+  highFreelancer, landlordBusiness and stockAndBusiness households agree to the cent. The cause is not settled (whether
+  the child credit or the state's treatment of half the self-employment tax), so neither page quotes the other's figure;
+  "Forms and records" says in one sentence that the Small business page works the same tax in more detail with what is
+  typed there, so its figure can differ a little. One shared figure is later.
+- Tests: tests/uw-w4-side-business.test.mjs (every ARCHETYPES base plan, the qa/fixtures plans and round 8, on
+  2026-11-26 and 2026-12-07).

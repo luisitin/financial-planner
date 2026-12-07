@@ -513,7 +513,7 @@ test("the page opens simple: the answer, the plans for retirement, then quiet ro
   assert.equal(boxesShown(root).length, 0, "no box on the first view");
   assert.deepEqual(filledOf(root).map((b) => a.textOf(b)), ["Use this profit on Income"], "the one filled button");
   // the retirement plans stay in sight (each saving is worth money), the SIMPLE IRA too late on October 30
-  assert.match(t, /Retirement plans for the business/); assert.match(t, /SIMPLE IRA\s*too late now/); assert.match(t, /Putting in the most saves about \$[\d,]+ in tax this year\./);
+  assert.match(t, /Retirement plans for the business/); assert.match(t, /SIMPLE IRA\s*too late for 2026/);   // plain words (p5-business-retirement-words): the year, not "now" assert.match(t, /Putting in the most saves about \$[\d,]+ in tax this year\./);
   // moved, never deleted: the profit, the tax and the plans' rules are in How this is worked out
   const how = a.textOf(partEl(root, "how"));
   for (const re of [/What customers paid\s*\$60,000/, /Home office \(\$5 a square foot\)\s*−\$750/, /Self-employment tax \(Social Security and Medicare\)/, /Only the business puts in: 20% of your earnings/, /Costs a month: \$[\d,]+, what must come in each month to break even\./]) assert.match(how, re);

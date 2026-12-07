@@ -5,7 +5,7 @@
 // comes first (the hero: "Count on $600 a month"); with no month typed, a quick way before the twelve boxes: two chips and
 // one box, "A usual month" (usability review 2026-11-26, p5-side-income-open-12).
 import { compute, MIN_MONTHS, setCountOn, saveMonths, sameEachMonth } from "./compute.js";
-import { part } from "../../../core/ui/more.js";
+import { part, links } from "../../../core/ui/more.js";
 import { THRESHOLDS } from "./data/rules.js";
 
 let pending = null;   // the confirmation shown on the next render: words, or { text, at (a side income's id), undo?, back? }
@@ -45,8 +45,9 @@ export function render(page, ctx) {
 
   if (!d.ready) {
     root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Side income"),
-      ui.h("p", { class: "lede" }, "Money from gigs, freelance work or a small business comes in unevenly. This page works out how much a month your plan can safely count on, the savings buffer that smooths out the rest, and how much of each payment to set aside for tax."),
-      ui.h("p", { class: "muted small" }, "First add it on the Income page as \"Self-employment / business\", with a rough monthly amount."),
+      // a headline and about 25 words (S19): what the page works out, then what to do first
+      ui.h("p", { class: "lede" }, "This page works out what your plan can count on each month, and the tax to set aside."),
+      ui.h("p", { class: "muted small" }, "First add it on Income as \"Self-employment / business\", with a rough monthly amount."),
       ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income" }, "Add it on Income"))));
     rulesCard();
     return;
@@ -55,6 +56,8 @@ export function render(page, ctx) {
   const answered = d.items.filter((it) => it.enough);
   // the answer first (p5-side-income-open-12): the month to plan with in plain words, then one sentence of why
   const one = answered.length === 1 && d.items.length === 1 ? answered[0] : null;
+  // nothing typed, one side income: the hero says the tax to set aside (on the Income page's amount, never an average)
+  const taxFirst = !answered.length && !anySaved && d.items.length === 1 && d.setAside && !d.setAside.onAverage ? d.setAside : null;
   if (answered.length) {
     const total = answered.reduce((t, it) => t + Math.max(0, it.countOn), 0);
     const from = d.items.length < 2 ? "" : answered.length === d.items.length ? " from your side income" : ` from ${answered.map((it) => it.name).join(" and ")}`;
@@ -62,7 +65,13 @@ export function render(page, ctx) {
       ui.h("p", { class: "si-answer" }, total > 0.5 ? `Count on ${money(total)} a month${from}.` : `Do not count on it every month${from}.`),
       ui.h("p", {}, total > 0.5 ? `Pay that jumps around is safer to plan at a low month.${one ? ` At least that came in during ${one.stats.reached} of the ${one.stats.n} months typed.` : ""}`
         : "Pay that jumps around is safer to plan at a low month, and more than 1 month in 4 brought nothing: keep it out of the monthly budget and save what comes.")));
-  } else if (!anySaved) root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Side income"),
+  } else if (!anySaved && taxFirst) root.append(ui.h("section", { class: "card accent hero", dataset: { year: "" } },
+    // the answer the page already has, first (p5-side-income-first-view): the tax to set aside, this page's own figures
+    // (d.setAside, worked on the Income page's amount), then one sentence of what to do first. The tax card's year
+    // sentence moved up here.
+    ui.h("h1", {}, `Set aside about ${money(taxFirst.yearly / 12)} a month for tax from your ${money(d.items[0].monthly)}`),
+    ui.h("p", { class: "lede" }, `That is about ${pct(taxFirst.rate)} of each payment, ${money(taxFirst.yearly)} a year. Say below how it comes in to see what to count on each month.`)));
+  else if (!anySaved) root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Side income"),
     // one sentence of what to do first, never zeros: the way on is in the side income's card below (a2-P8)
     ui.h("p", { class: "lede" }, "Say below how your side income comes in, and this page works out how much a month your plan can safely count on.")));
   for (const n of d.notes) root.append(ui.notice("info", n));
@@ -81,7 +90,8 @@ export function render(page, ctx) {
     // payments page's one answer, said in the sentence below (round 8 review: "$3,514 a quarter to the IRS" sat above
     // "$3,577 by January 15" on one card). The year's tax is one sentence: as a tile it read in three pieces
     // ("$2,225 / This income adds / of tax a year: ...", usability review 2026-11-26)
-    ui.h("p", { dataset: { year: "" } }, `This income adds about ${money(s.yearly)} of tax a year: set aside about ${money(s.yearly / 12)} a month.`),
+    // said in the hero instead while the hero is the tax (p5-side-income-first-view): moved, not twice
+    taxFirst ? null : ui.h("p", { dataset: { year: "" } }, `This income adds about ${money(s.yearly)} of tax a year: set aside about ${money(s.yearly / 12)} a month.`),
     ui.h("p", {}, !e.needed || (!e.nextDue && !e.overdue) ? "Your whole return does not need quarterly payments now: what is already withheld covers enough (the Estimated payments page checks)."
       : e.overdue ? `You need to pay the IRS every quarter, and ${money(e.overdue.amount)} of the payments due since ${longDate(e.overdue.due)} is not marked as paid: pay it now${e.nextDue ? `, then ${money(e.nextDue.amount)} by ${longDate(e.nextDue.due)}` : ""}.`
         : `You need to pay the IRS every quarter: the next payment is ${money(e.nextDue.amount)} by ${longDate(e.nextDue.due)}.`),
@@ -93,7 +103,11 @@ export function render(page, ctx) {
     ui.row(ui.h("a", { class: "btn secondary", href: "#/taxes/estimated" }, "Estimated payments"), ui.h("a", { class: "btn secondary", href: "#/taxes/self-employment" }, "Self-employment tax"))));
   }
   rulesCard();
-  root.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/goals/emergency-fund" }, "Emergency fund"), ui.h("a", { class: "btn secondary", href: "#/career/business" }, "Small business"))));
+  // each row a question with its page's name (S17)
+  root.append(links(ctx, [
+    { href: "#/goals/emergency-fund", ask: "How big a cushion do I need?", says: "Emergency fund" },
+    { href: "#/career/business", ask: "What does the business keep after tax?", says: "Small business" },
+  ]));
 
   function setCount(it, value) {
     pending = value === null ? `${it.name}: the plan counts the full ${money(it.monthly)} a month again.` : `${it.name}: your leftover figure and forecast now count on ${money(value)} a month. The tax pages stay on ${money(it.monthly)}.`;
@@ -207,6 +221,8 @@ export function render(page, ctx) {
         ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, "Card readers and card processors"), ui.h("span", { class: "rec-value" }, "any amount")), ui.h("div", { class: "rec-sub" }, "send a Form 1099-K for card sales of any size.")),
         ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, "Taxed either way"), ui.h("span", { class: "rec-value" }, "all of it")), ui.h("div", { class: "rec-sub" }, `with or without a form, the profit is income; self-employment tax starts once ${Math.round(THRESHOLDS.seBase * 10000) / 100}% of the year's profit reaches ${money(THRESHOLDS.seTax)} (about ${money(THRESHOLDS.seTax / THRESHOLDS.seBase)} of profit).`)),
         ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, "Driving for it"), ui.h("span", { class: "rec-value" }, `${Math.round(r.mileage * 1000) / 10}¢ a mile`)), ui.h("div", { class: "rec-sub" }, `comes off the profit: keep a log of the date, the trip and the miles.${r.mileageSteps.length > 1 && !r.stale ? ` In ${r.year} the rate was ${r.mileageSteps.map((m, i) => `${m.cents}¢ ${i === 0 ? "from January" : `from ${new Date(`${m.from}T12:00:00`).toLocaleDateString("en-US", { month: "long" })}`}`).join(", then ")}.` : ""}`))),
-      ui.h("p", { class: "muted small" }, "Expenses (supplies, a share of the phone, miles) go on the Self-employment page and lower the tax.")] }));
+      ui.h("p", { class: "muted small" }, "Expenses (supplies, a share of the phone, miles) go on the Self-employment page and lower the tax."),
+      // the two pages' tax figures can differ (p5-side-vs-business): each says what it counts; one shared figure is later
+      ui.h("p", { class: "muted small" }, "The Small business page works the same tax in more detail, with the costs, health insurance and credits you type there, so its figure can differ a little.")] }));
   }
 }

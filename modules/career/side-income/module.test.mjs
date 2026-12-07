@@ -311,7 +311,11 @@ test("S11: with no month typed the twelve boxes are one shut row; a Save keeps i
   const tax = page.root.all().find((e) => e.tagName === "SECTION" && page.text(e).startsWith("Tax to set aside"));
   assert.equal(tax.all().filter((e) => (e.className ?? "").split(" ").includes("stat")).length, 1);
   assert.ok(page.text(tax).includes(`${Math.round(d.setAside.rate * 100)}% Set aside from every payment self-employment and federal income tax, on what comes in before expenses`));
-  assert.ok(page.text(tax).includes(`This income adds about ${fmt.money(Math.round(d.setAside.yearly), "USD")} of tax a year: set aside about ${fmt.money(Math.round(d.setAside.yearly / 12), "USD")} a month.`));
+  // the year's tax moved to the hero while nothing is typed (p5-side-income-first-view): its figures are found there
+  const hero = page.root.all().find((e) => (e.className ?? "").includes("hero"));
+  assert.ok(page.text(hero).includes(`Set aside about ${fmt.money(Math.round(d.setAside.yearly / 12), "USD")} a month for tax from your ${fmt.money(600, "USD")}`));
+  assert.ok(page.text(hero).includes(`That is about ${Math.round(d.setAside.rate * 100)}% of each payment, ${fmt.money(Math.round(d.setAside.yearly), "USD")} a year.`));
+  assert.ok(!page.text(tax).includes("This income adds about"), "said once, in the hero");
   assert.ok(!page.text(tax).includes("This income adds $"), "the old tile's three pieces are gone");
   assert.equal(page.text(page.part("forms").querySelector("summary")), `Forms and records ${d.rules.year} rules ›`);
   // two months typed: saved by one update, exactly what saveMonths writes; the row stays open (its Save, then the wait)

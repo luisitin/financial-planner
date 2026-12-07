@@ -399,3 +399,17 @@ Filing jointly nothing changed (2,255.01).
 "Use these" (costs from bank lines) writes at once (no pop-up; the rows above the button show the bank figure beside the typed one); its green line keeps its Undo.
 
 An expense's Remove (e1-P5) goes at once with an Undo; its green line, with the answer after, stands where the row stood. After Use these: "Your expenses are back as they were."
+
+## One way on, pages named, plain words (usability review 2026-11-26, S17, S18, p5-business-retirement-words, p5-side-vs-business; uw-w4)
+- The hero has one filled button. When "Use this profit on Income" is not offered it is a link, "See when to pay the
+  tax ›" (Estimated payments); "More on this" then leaves out the Estimated payments row (never the hero's own way
+  twice) and keeps it otherwise. Each row names its page: "What is the self-employment tax?" (Self-employment), "Where
+  can I save for retirement?" (Retirement contributions), "How much should I set aside from each payment?" (Side income).
+- The SIMPLE IRA after October 1 reads "too late for {year}" (was "too late now"). Under "How this is worked out" each
+  plan first says who puts the money in: SEP-IRA "The business puts the money in.", Solo 401(k) "You and the business
+  both put in.", SIMPLE IRA "A new one is set up by October 1 for that year." (kept off the first view: the words budget).
+- This page and Side income can differ a little on the tax: for the invented family's $600 a month, $2,255 a year here
+  against $2,225 there (the $30 is in the income-tax part; self-employment tax and the 20% deduction agree); for the
+  round 8 freelancer $19,330.44 here against $19,087.98 ($242, traced only to the state part). The cause is not settled,
+  so neither page quotes the other; Side income's "Forms and records" says why the figures can differ. One shared figure
+  is later. Nothing in compute() moved.
