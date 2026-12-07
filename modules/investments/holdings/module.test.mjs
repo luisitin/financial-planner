@@ -65,7 +65,7 @@ test("R22: an added holding is the same record as before the fold, whether More 
 
 test("a holding with no kind yet opens its form with More details (optional) open, so the kind is in view", async () => {
   const p = INV.investmentsPlan();
-  const r = await page(p, { rest: [], query: { edit: "h8" } });   // ACME: "pick a class"
+  const r = await page(p, { rest: [], query: { edit: "h8" } });   // ACME: "kind not known"
   const form = r.root.querySelector("form");
   assert.ok(form.querySelector("details").hasAttribute("open"));
   r.button("Cancel").click();   // (the page keeps the holding open for editing between draws: shut it again)

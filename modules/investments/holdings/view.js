@@ -148,7 +148,7 @@ export function render(root, ctx) {
       editId = null; showId = id;
       store.update((p) => { p.holdings = p.holdings ?? []; if (editing) { const i = p.holdings.findIndex((h) => h.id === editing.id); if (i >= 0) { p.holdings[i] = { ...p.holdings[i], ...clean }; if (!pays) delete p.holdings[i].paysEvery; if (!lab.list.length) delete p.holdings[i].labels; if (follow) { const old = Number(oneLot.shares) || 0; p.holdings[i].lots = (p.holdings[i].lots ?? []).map((l) => l.id === oneLot.id ? { ...l, shares: fewer ? newShares : l.shares, cost: costTo ?? l.cost } : l); } } } else p.holdings.push({ id, lots: [], ...clean }); syncCrypto(p, fmt.today(), editing); });
     }, { submitLabel: editing ? "Save changes" : "Add holding", resetAfter: !editing,
-      // a holding with no kind yet is tapped to pick one ("pick a class"): its box is in view, not folded away
+      // a holding with no kind yet is tapped to pick one (its pill: "kind not known"): its box is in view, not folded away
       moreOpen: editing && classify0(editing) === "unknown" ? true : undefined, onCancel: editing ? () => { editId = null; showId = editing.id; redraw(); } : d.hasData ? () => { showForm = false; drawForm(); } : null });
     labelPicks(ui, f, known);
     return f;
@@ -193,8 +193,9 @@ export function render(root, ctx) {
         onClick: () => { if (editId === h.id) return; editId = h.id; showId = h.id; redraw(); },
         onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } } },
         ui.h("span", { class: "ic" }, ASSET_CLASSES[h.cls].icon || ""),
-        ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, h.symbol, " ", ui.h("span", { class: h.cls === "unknown" ? "pill warn" : "pill" }, h.cls === "unknown" ? "pick a class" : h.clsLabel)), ui.h("div", { class: "d" }, `${h.name ? `${h.name} · ` : ""}${fmt.num(h.shares, 3)} shares${h.priced ? ` at ${money(h.price)}` : ""}${h.costBasis ? ` · paid ${money(h.costBasis)}` : ""}`, ...labelsOf(h).map((l) => ui.h("span", { class: "pill" }, l)))),
-        ui.h("span", { class: "st amount" }, ui.h("div", {}, money(h.value)), h.costBasis > 0 ? ui.h("div", { class: "muted small", style: h.gain < 0 ? { color: "var(--bad)" } : null }, signed(h.gain)) : null));
+        ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, h.symbol, " ", ui.h("span", { class: h.cls === "unknown" ? "pill warn" : "pill" }, h.cls === "unknown" ? "kind not known" : h.clsLabel)), ui.h("div", { class: "d" }, `${h.name ? `${h.name} · ` : ""}${fmt.num(h.shares, 3)} shares${h.priced ? ` at ${money(h.price)}` : ""}${h.costBasis ? ` · paid ${money(h.costBasis)}` : ""}`, ...labelsOf(h).map((l) => ui.h("span", { class: "pill" }, l)))),
+        // a holding typed with its shares only (no price, nothing paid) is worth what was paid, $0: said in words (ur r2)
+        ui.h("span", { class: "st amount" }, !h.priced && !(h.costBasis > 0) ? ui.h("div", { class: "muted small" }, "No price yet") : ui.h("div", {}, money(h.value)), h.costBasis > 0 ? ui.h("div", { class: "muted small", style: h.gain < 0 ? { color: "var(--bad)" } : null }, signed(h.gain)) : null));
       if (h.id === showId) showRow = li;
       return li;
     };
@@ -208,14 +209,14 @@ export function render(root, ctx) {
     if (at < 0) {
       const rows = mine.map(rowOf);
       const k = rowSaid ? mine.findIndex((h) => h.id === rowSaid.id) : -1;
-      parts.push(ui.h("ul", { class: "page-list" }, k >= 0 ? ui.atRow(rows, rowNotice(mine[k]), k + 1) : rows));
+      parts.push(ui.h("ul", { class: "page-list hl-list" }, k >= 0 ? ui.atRow(rows, rowNotice(mine[k]), k + 1) : rows));
       if (k >= 0) rowLine = parts.at(-1).children[k + 1] ?? null;
     }
     else {
       const editing = { ...plan.holdings.find((x) => x.id === editId) };
       editBox = ui.h("div", { style: { margin: "4px 0 16px" } }, ui.h("h2", {}, `Edit: ${editing.symbol}`), holdingForm(editing), ui.h("p", { style: { marginTop: "12px" } }, removeButton(editing)));
-      parts.push(ui.h("ul", { class: "page-list" }, mine.slice(0, at + 1).map(rowOf)), editBox);
-      if (at + 1 < mine.length) parts.push(ui.h("ul", { class: "page-list" }, mine.slice(at + 1).map(rowOf)));
+      parts.push(ui.h("ul", { class: "page-list hl-list" }, mine.slice(0, at + 1).map(rowOf)), editBox);
+      if (at + 1 < mine.length) parts.push(ui.h("ul", { class: "page-list hl-list" }, mine.slice(at + 1).map(rowOf)));
     }
     root.append(ui.card(a.name, ...parts));
   }
@@ -224,6 +225,8 @@ export function render(root, ctx) {
   if (rowSaid && !rowLine) { const n = ui.notice("ok", rowSaid.text); out.append(n); setTimeout(() => n.remove(), 5000); }
   else if (rowLine && !rowLine.querySelector(".notice-action")) setTimeout(() => rowLine.remove(), 5000);
   root.append(importFold(ctx, d));
+  // a long kind or label pill wraps inside its column instead of running over the value at 320 px (ur r2; scoped, no global rule)
+  root.append(ui.h("style", {}, ".hl-list .pill { white-space: normal; max-width: 100%; border-radius: 12px; }"));
   // after an add, a save or a Cancel, bring that row back into view; an edit form puts the cursor in its first box
   const firstBox = editBox?.querySelector("input");
   firstBox?.focus({ preventScroll: true });

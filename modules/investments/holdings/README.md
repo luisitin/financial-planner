@@ -16,7 +16,7 @@ Target-date glide used for a fund named with a year: 90% stocks 25+ years out, g
 - The add form asks five boxes: In which account, Symbol, Shares, Price a share, What you paid in all. Name, Kind of
   investment, Expense ratio and Yield wait under "More details (optional)" (the form kit's fold, `more: true`): what Save
   writes is the same with the fold open or shut (R22; the module test compares the record with 154a597's keys). A holding
-  with no kind yet ("pick a class") opens its form with the fold open, so the box it needs is in view.
+  with no kind yet (its pill says "kind not known") opens its form with the fold open, so the box it needs is in view.
 - "Import a positions file" is one quiet card drawn by `core/ui/more.js` (`part`, kind `own`, `card: true`, status "from
   your brokerage"); its title is pinned in `qa/first-view-lib.mjs` PINNED_TITLES (the opt spec's own words). After an
   import it stays open with its green line at its top, where the thumb is (R17); adding a holding with the form leaves it
@@ -91,3 +91,12 @@ Glide path use the same first step.
   together; a plain line goes after 5 seconds. A holding whose kind is not known adds "What kind of investment is it? Pick
   one so Allocation can count it." with one outlined "Pick its kind", which opens its form (More details open). A line
   whose row a label chip hides is drawn at the top as before. Tests: `tests/um-m4-holdings.test.mjs`.
+
+## Pills that wrap, "No price yet", "kind not known" (usability batch ur, track r2, 2026-12-07)
+- The holdings lists carry the class `hl-list`; a `<style>` the page draws (scoped to that class; base.css untouched) lets
+  the kind pill and the label pills wrap (`white-space: normal; max-width: 100%`), so "Balanced or target-date fund" and
+  "Other (gold, commodities, crypto)" never run over the value at 320 px.
+- A holding with no price and nothing under "What you paid in all" shows a muted "No price yet" where its value would read
+  $0. The headline, the tiles and compute() are unchanged (compute.js is not touched).
+- A holding of unknown kind has the amber pill "kind not known" (it said "pick a class").
+- Tests: `tests/ur-r2-insurance-holdings.test.mjs`.
