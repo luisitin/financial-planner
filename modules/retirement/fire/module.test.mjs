@@ -627,7 +627,9 @@ test("round 8 batch 6 verify: a rental's loan payment that the spending gives ba
 test("review round 1 N3: the waiting line keeps room for '(2 years past the 65 planned)'; nothing under it moves when the answer lands", async () => {
   const { readFileSync } = await import("node:fs");
   const src = readFileSync(new URL("./view.js", import.meta.url), "utf8");
-  assert.match(src, /slot\(ui, "\(2 years past the 65 planned\)"\)/);
+  // (ux/x6, p7-fire-blank: no grey bars; the waiting words stand over a hidden copy of the likely answer, "(2 years past the 65
+  // planned)" included)
+  assert.match(src, /heldWords\(ui, WAIT_WORDS, `Stopping at \$\{age\} \(2 years past the 65 planned\)/);
   // (usability batch uf, track f3, fix P6: holding the waiting height left a blank band under a short answer, and letting the
   // hold go moved the filled button up to 76 px when the answer landed; now nothing is drawn under the sentence while it is
   // worked out: the buttons, the lines under the answer and the quiet rows come with it)
@@ -758,7 +760,8 @@ test("#53 the page: the rule of thumb and the years at each saving rate are two 
   assert.deepEqual(rowsOf(s.root), [["rule", "more", "A quick rule of thumb", "25 times spending", false], ["rates", "more", "Years to independence at each saving rate", "", false], ["how", "how", "How this is worked out", "", false]]);
   assert.equal(everything(s.root).filter((e) => e.dataset?.parts !== undefined).length, 1);
   assert.ok(!everything(s.root).some((e) => e.tagName === "DETAILS" && !e.dataset.part), "no hand-written fold");
-  assert.match(seen(s.root), /A quick rule of thumb 25 times spending › Years to independence at each saving rate › How this is worked out ›$/);
+  // (ux/x6, p7-fire-ages: "More on this" follows the parts, last on the page)
+  assert.match(seen(s.root), /A quick rule of thumb 25 times spending › Years to independence at each saving rate › How this is worked out › More on this How long should the money last\? How long to plan for › What if markets repeat history\? If history repeated ›$/);
   // the rule's figures, moved as they were
   const rule = seen(partOf(s.root, "rule").querySelector(".fold-body"));
   assert.match(rule, /^A quick rule: savings of 25 times what you spend a year pay for life without a paycheck\./);

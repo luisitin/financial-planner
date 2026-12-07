@@ -438,3 +438,21 @@ them, the two buttons and the quiet rows come with the answer (fix P6: holding t
 letting it go moved the filled button up 44 to 76 px 0.15 s after the page drew; now nothing a thumb aims at moves).
 Tests: tests/uf-f3-sentences.test.mjs, module.test.mjs (#53 rows, S11, N3: no button and no row while waiting, one filled
 button with the answer).
+
+## While it works, one honest line; one sentence under the headline (usability review 2026-11-26, p7-fire-blank and p7-fire-ages; track ux/x6, builder claude-b)
+- While the careful age is worked out (about 1.5 s on a phone) the hero is the busy heading ("Working out when Ana could stop
+  work...") and one line, `WAIT_WORDS`: "This takes a moment: the plan is replayed through many good and bad runs of years."
+  It stands in one grid cell over a hidden copy (aria-hidden, visibility hidden) of the likely answer, "Stopping at 62 (2 years
+  past the 65 planned), the money lasts even in a bad run of years.", so the line is about as tall as the answer. The local
+  `heldWords` is copied from modules/retirement/projection/view.js (not imported). No grey bar (careful.js `slot`) is drawn on
+  this page any more. `fill()` replaces the line's children and clears its `display: grid`, so no copy and no band stay; the
+  savings line is made in `fill()`, never before; the buttons and the parts still come with the answer (`showRest`, uf-f3 item 4).
+- The first card is the headline and one sentence of the answer's kind, then the savings line (family: 29 words, was 72;
+  retiredCouple 21). The Social Security line is the first paragraph of How this is worked out, word for word, and the
+  average-years sentence ("If the next years are about average, stopping at 62 would do, with little to spare.") opens the line
+  there that says what the average-years age means. The fallback branches (no careful answer, not even by 75) keep it in the lede.
+- "More on this" is last on the page whenever an answer is drawn (`wayOn(stopAge)`): "How long should the money last?" (How long
+  to plan for), "What if markets repeat history?" (If history repeated), and "How could I reach my savings before 59½?" (Money
+  before 59½) only when `withIncome.earliestAge` is under 60. Will the money last? is the hero's own button, never twice.
+- No figure moved: compute.js is untouched. First-view checks S17 and S19 are 0 for this page now.
+Tests: tests/ux-x6-fire-wait.test.mjs; module.test.mjs (N3 pin of the held copy, #53 end of page).
