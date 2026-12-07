@@ -9,7 +9,36 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-12-07 05:50 UTC (newest)**
+**Update 2026-12-07 06:30 UTC (newest)**
+
+- Live: main = branch = c389d57 (round 2 complete, 42 jobs live). The three checks (batch us: S17 More on this rows, S18 one filled
+  button, S19 the first card's words) are LANDING: the land tree holds four commits on c389d57 (the three check commits picked with the
+  counts file merged by `$SP/known-us.py merge <commit>`, then one "First-view counts lowered" commit from a fresh `--write` keeping only
+  the four new keys via `known-us.py refresh`). Started 06:21 UTC as `bash $SP/land-mix-resume-us.sh s1 4 "<subject>" $SP/land-us-note.py`
+  (log `$SP/us-run.log`, test log `$SP/land-mix-s1-test.log`). `land-track-us.sh` is a copy of the guard that lets the new keys S17, S18,
+  S19 and hero appear this once; every later landing uses the plain `land-track.sh` again. If it failed: read the log, fix, run the same line.
+- The second review is done (17 reviewers, `$SP/uxr/r2/<key>/result.json`, all findings in `$SP/uxb/plan4/r2-all.json`): pages scored in
+  both reviews went from 2.88 to 3.14 on average (46 up, 80 same, 13 down); 25 pages still score 2; 328 findings (4 at severity 5, 49 at 4,
+  160 at 3). Severity 5: j1-order (Your plan puts the emergency fund before the costly card), j3-01 (Will the money last?: the "Type my own"
+  spending box is absolute while the chips are relative), p2-income-statement-confident-zero, p8-seq-contradiction. Severity 4 is mostly
+  figures that differ between pages and pages that still open with no answer.
+- Round 3 planning: `$SP/uxb/ux-plan-r3.js` (args `{only: [group keys]}`), eighteen page groups, one packet each in `$SP/uxb/plan4/<group>.json`
+  (written by `$SP/uxb/plan4/prep.py`: the group's pages, the review parts to read, the walk findings that are theirs, and the kit page
+  briefs of plan3.json for those pages, to be folded into ONE job per page). Each group: a planner, then a second reader. Running now as
+  workflow wi5y324jj (run wf_2646c497-d30) for plan, retB1, cash2, tax. Still to plan, in this order: retB2, inv, goals, cash1, insest,
+  setup, debt, retA, scen, bal, tx, find, sys, ovans. If agents were cut off by the five-hour limit, run it again with the same args and
+  `resumeFromRunId`. Then: gather the checked jobs into `$SP/uxb/plan/plan4.json` ({"jobs": [...]}, keys j98 on), normalise as before (NOTE
+  FROM THE LEAD, no docs/DESIGN_LOG.md in files, titles at most 90 characters with no ; ( )), batches of five with mk-batch.py, claim
+  between landings, build with ux-wave.js (retB1's two jobs one after the other in one worktree with ux-seq.js), land. Severity 5 and 4 first.
+- Pace: the five-hour meter, not only the week, now limits the work: about 18 to 20 agent jobs fit one five-hour window (a planning group or
+  a build job is about 5 points of it, my own long turns cost too). It stood at 72% at 06:22 UTC and starts again at 08:30 UTC; the week
+  stood at 45%. Start the next planning groups and the first build wave after 08:30 UTC, not before.
+- Pipeline page: version 62 published 06:25 UTC ("as of Mon 7 Dec, 12:30 AM CST"), script `$SP/pipe-v62.py` with `$SP/pipe-v62-items.json`
+  (it can be run again with the fifth argument "live H:MM AM" and the test count once the checks are live). Six new waiting-on-you items were
+  added (pages that only list pages, the first card's limit, the quiet Next row, Spending and Income statement before a bank file,
+  Settings' first screen with dark mode and the menu's top rows, three small ones). The next update's window starts at 12:30 AM CST Mon 7 Dec.
+
+**Update 2026-12-07 05:50 UTC**
 
 - LIVE: main = branch = c389d57, live 11:43 PM CST Sun 6 Dec (193,257 tests, 0 fail, live-check OK): batch ur
   (Estimated payments, Tax report, Assumptions; Policies, Auto home umbrella, Holdings; Gifting, Expected

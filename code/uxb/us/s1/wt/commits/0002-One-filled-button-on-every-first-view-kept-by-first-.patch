@@ -1,3 +1,31 @@
+From 22ffef1 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 05:48:49 +0000
+Subject: [PATCH 2/3] One filled button on every first view, kept by first-view
+ check S18 (p10-15)
+
+qa/first-view-lib.mjs oneAction() fails a household's first view with no
+filled button, unless the page marks that state data-no-filled with one of
+the five reasons the design log chose (NO_FILLED: does-not-apply, asking,
+at-the-bank, chips, downloads); a button or marker inside a shut part does
+not count. Run on each household's drawing in measurePage only. 164
+drawings on 65 pages written down in tests/first-view.known.json, to go
+only down.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                    |   1 +
+ docs/CONVENTIONS.md             |   7 ++
+ docs/OPTIONAL.md                |   3 +-
+ qa/first-view-lib.mjs           |  39 +++++++++-
+ qa/first-view-node.mjs          |   2 +-
+ tests/first-view.known.json     | 121 ++++++++++++++++++--------------
+ tests/us-s2-one-action.test.mjs |  56 +++++++++++++++
+ 7 files changed, 171 insertions(+), 58 deletions(-)
+ create mode 100644 tests/us-s2-one-action.test.mjs
+
 diff --git a/CHANGELOG.md b/CHANGELOG.md
 index e932747..5b79a70 100644
 --- a/CHANGELOG.md
@@ -357,3 +385,6 @@ index 0000000..f165b4c
 +  assert.equal((src.match(/oneAction\(/g) ?? []).length, 3, "defined once, named once in its doc comment, called once in take()");
 +  assert.match(src, /r\.households\[who\] = count\(d\.root\);\n\s+add\(who, oneAction\(r\.households\[who\], d\.root\)\);/);
 +});
+-- 
+2.43.0
+

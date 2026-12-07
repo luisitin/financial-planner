@@ -1,4 +1,4 @@
-# Manifest (2026-12-07 05:44 UTC)
+# Manifest (2026-12-07 06:24 UTC)
 
 Shared branch tip when this was made: c389d57; main: c389d57
 
@@ -30,28 +30,34 @@ tree: c9de-c549-4f15-823f-bbc4-d6bd-6275-84c9-fb8a-ca1a
 ### code/uxb/us/s1/wt
 worktree: $SP/uxb/us/s1/wt
 base (a commit on the shared branch): 93592eb
-head when packaged: a395fbf
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 7 (uncommitted.diff, on top, git apply --index)
-tree: a6e0-ee19-dc1e-6fc1-419a-6017-51aa-96ac-6124-344a
+head when packaged: be826a3
+commits above base: 3 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: f051-cb6e-abef-80f3-620d-5798-1ba1-9af8-ef06-72b9
+  be826a3 The first card: a headline and about 25 words, kept by first-view check S19 (p9-hero-density-everywhere)
+  22ffef1 One filled button on every first view, kept by first-view check S18 (p10-15)
   a395fbf More on this: each row a question with its page's name, kept by first-view check S17 (p10-11)
 
 ### code/uxb/us/s2/wt
 worktree: $SP/uxb/us/s2/wt
 base (a commit on the shared branch): 93592eb
-head when packaged: a395fbf
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 7 (uncommitted.diff, on top, git apply --index)
-tree: a6e0-ee19-dc1e-6fc1-419a-6017-51aa-96ac-6124-344a
+head when packaged: be826a3
+commits above base: 3 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: f051-cb6e-abef-80f3-620d-5798-1ba1-9af8-ef06-72b9
+  be826a3 The first card: a headline and about 25 words, kept by first-view check S19 (p9-hero-density-everywhere)
+  22ffef1 One filled button on every first view, kept by first-view check S18 (p10-15)
   a395fbf More on this: each row a question with its page's name, kept by first-view check S17 (p10-11)
 
 ### code/uxb/us/s3/wt
 worktree: $SP/uxb/us/s3/wt
 base (a commit on the shared branch): 93592eb
-head when packaged: a395fbf
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 7 (uncommitted.diff, on top, git apply --index)
-tree: a6e0-ee19-dc1e-6fc1-419a-6017-51aa-96ac-6124-344a
+head when packaged: be826a3
+commits above base: 3 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: f051-cb6e-abef-80f3-620d-5798-1ba1-9af8-ef06-72b9
+  be826a3 The first card: a headline and about 25 words, kept by first-view check S19 (p9-hero-density-everywhere)
+  22ffef1 One filled button on every first view, kept by first-view check S18 (p10-15)
   a395fbf More on this: each row a question with its page's name, kept by first-view check S17 (p10-11)
 
 ### code/w1/build-forms
@@ -114,13 +120,16 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/ud/d1/wt/uncommitted.diff
 - code/uxb/us/s1/wt/BASE.txt
 - code/uxb/us/s1/wt/commits/0001-More-on-this-each-row-a-question-with-its-page-s-nam.patch
-- code/uxb/us/s1/wt/uncommitted.diff
+- code/uxb/us/s1/wt/commits/0002-One-filled-button-on-every-first-view-kept-by-first-.patch
+- code/uxb/us/s1/wt/commits/0003-The-first-card-a-headline-and-about-25-words-kept-by.patch
 - code/uxb/us/s2/wt/BASE.txt
 - code/uxb/us/s2/wt/commits/0001-More-on-this-each-row-a-question-with-its-page-s-nam.patch
-- code/uxb/us/s2/wt/uncommitted.diff
+- code/uxb/us/s2/wt/commits/0002-One-filled-button-on-every-first-view-kept-by-first-.patch
+- code/uxb/us/s2/wt/commits/0003-The-first-card-a-headline-and-about-25-words-kept-by.patch
 - code/uxb/us/s3/wt/BASE.txt
 - code/uxb/us/s3/wt/commits/0001-More-on-this-each-row-a-question-with-its-page-s-nam.patch
-- code/uxb/us/s3/wt/uncommitted.diff
+- code/uxb/us/s3/wt/commits/0002-One-filled-button-on-every-first-view-kept-by-first-.patch
+- code/uxb/us/s3/wt/commits/0003-The-first-card-a-headline-and-about-25-words-kept-by.patch
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
 - code/w1/build-place/BASE.txt
@@ -231,10 +240,12 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/land-ha-note.py
 - sp/land-hb-note.py
 - sp/land-main.sh
+- sp/land-mix-resume-us.sh
 - sp/land-mix-resume.sh
 - sp/land-mix-run.sh
 - sp/land-mix5-note.py
 - sp/land-note-common2.py
+- sp/land-track-us.sh
 - sp/land-track.sh
 - sp/land-ua-note.py
 - sp/land-ub1-note.py
@@ -284,6 +295,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/land-up-note.py
 - sp/land-uq-note.py
 - sp/land-ur-note.py
+- sp/land-us-note.py
 - sp/mg/union-conflict.py
 - sp/opt/c1-smoke.mjs
 - sp/opt/c1.md
@@ -747,7 +759,12 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/us/s1/build.md
 - sp/uxb/us/s1/check.md
 - sp/uxb/us/s1/design-log.md
+- sp/uxb/us/s2/build.md
+- sp/uxb/us/s2/check.md
 - sp/uxb/us/s2/design-log.md
+- sp/uxb/us/s3/build.md
+- sp/uxb/us/s3/check.md
+- sp/uxb/us/s3/design-log.md
 - sp/uxb/ux-fix-batch-2.js
 - sp/uxb/ux-fix-batch-ua.js
 - sp/uxb/ux-fix-batch-ub.js
@@ -773,6 +790,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ux-lean-batch-uq.js
 - sp/uxb/ux-lean-batch-ur.js
 - sp/uxb/ux-lean-batch-us.js
+- sp/uxb/ux-plan-r3.js
 - sp/uxb/ux-review-lean.js
 - sp/uxb/ux-review-r2.js
 - sp/uxb/ux-review-wave-1-wf_9fafe5bd-37b.js
