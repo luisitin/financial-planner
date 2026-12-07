@@ -303,10 +303,11 @@ test("chance: a goal already reached, one with no amount, no date, a passed date
 test("chance: a date typed far ahead (9999) is not walked month by month: 80 years at most, each draw quick (critic M3)", async () => {
   const { CHANCE } = await import("./compute.js");
   assert.equal(CHANCE.farMonths, 960);
-  const t0 = performance.now();
+  const { cpuMs } = await import("../../../qa/fixtures/cpu-ms.mjs");   // processor time: a busy machine does not fail the speed check
+  const t0 = cpuMs();
   const far = await chanceOf([{ target: 10000, saved: 100, monthly: 50, targetDate: "9999-12-31", inflates: true }, { target: 10000, saved: 100, monthly: 50, targetDate: "2999-12-31", inflates: true }]);
   assert.deepEqual(far.goals.map((g) => g.kind), ["too far", "too far"]);
-  assert.ok(performance.now() - t0 < 100, "no 8,000 years of months");
+  assert.ok(cpuMs() - t0 < 100, "no 8,000 years of months");
   // the last month still worked out: 80 years from today, with the later-date search past it
   const edge = await chanceOf([{ target: 900000, monthly: 50, targetDate: "2106-11-15", inflates: true }]);
   assert.equal(edge.goals[0].monthsLeft, 960); assert.equal(edge.goals[0].kind, "run");

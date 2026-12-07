@@ -8,6 +8,7 @@ import { settle, estimate, markGuess, mergeEstimators, pathOf } from "../core/es
 import { estimators as guessEstimators, TABLES } from "../modules/overview/guesses/compute.js";
 import { estimators as setupEstimators } from "../modules/overview/setup/compute.js";
 import { migrate } from "../core/schema/migrate.js";
+import { cpuMs } from "../qa/fixtures/cpu-ms.mjs";   // processor time: a busy machine does not fail a speed check
 import { debtPlan } from "../qa/fixtures/debt-plan.mjs";
 import { familyPlan } from "../qa/fixtures/family-plan.mjs";
 import { heldPlan } from "../qa/fixtures/held-plan.mjs";
@@ -61,12 +62,12 @@ test("settle: the largest qa plan, 40 guesses, six months of transactions, 200 t
   let moved = 0;
   const ms = best(3, () => {
     const q = structuredClone(p);
-    const t0 = performance.now();
+    const t0 = cpuMs();
     for (let i = 0; i < 200; i++) {
       if (q.income?.[0]) q.income[0].amount = (Number(q.income[0].amount) || 1000) + (i % 2 ? 7 : -7);   // an answer changed before each
       moved += settle(q, OPTS).changed.length;
     }
-    return performance.now() - t0;
+    return cpuMs() - t0;
   });
   assert.ok(moved > 0, "the guesses really followed the answers");
   t.diagnostic(`200 settles, ${Object.keys(p.guesses).length} guesses: ${ms.toFixed(0)} ms`);
@@ -76,7 +77,7 @@ test("settle: the largest qa plan, 40 guesses, six months of transactions, 200 t
 test("settle on a plan with no guesses: 10,000 times in under 50 ms", (t) => {
   const p = largest();
   assert.equal(p.guesses, undefined);
-  const ms = best(3, () => { const t0 = performance.now(); for (let i = 0; i < 10000; i++) settle(p, OPTS); return performance.now() - t0; });
+  const ms = best(3, () => { const t0 = cpuMs(); for (let i = 0; i < 10000; i++) settle(p, OPTS); return cpuMs() - t0; });
   t.diagnostic(`10,000 no-guess settles: ${ms.toFixed(1)} ms`);
   assert.ok(ms < 50, `10,000 no-guess settles took ${ms.toFixed(1)} ms`);
 });

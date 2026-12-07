@@ -19,6 +19,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { cpuMs } from "../qa/fixtures/cpu-ms.mjs";   // processor time: a busy machine does not fail the speed check
 
 const ROOT = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 
@@ -156,7 +157,7 @@ function* jsFiles(dir) {
 }
 
 const mine = [], lane = new Map();
-const t0 = Date.now();
+const t0 = cpuMs();
 for (const dir of ["modules", "core"]) {
   for (const rel of jsFiles(dir)) {
     const slips = slipsIn(rel, fs.readFileSync(path.join(ROOT, rel), "utf8"));
@@ -165,7 +166,7 @@ for (const dir of ["modules", "core"]) {
     if (l) lane.set(rel, slips); else for (const s of slips) mine.push({ rel, ...s });
   }
 }
-const scanMs = Date.now() - t0;
+const scanMs = Math.round(cpuMs() - t0);
 
 test("no British spelling or insurance 'cover' noun in the words on screen", () => {
   const msg = mine.slice(0, 40).map((s) => `${s.rel}:${s.line} "${s.text}" -> write: ${s.us}`).join("\n");

@@ -710,9 +710,10 @@ test("verify 5, C: three years of daily lines: what one Income statement render 
     if (iso.endsWith("-14")) p.transactions.push(tx(`x${n++}`, iso, -900, "CHASE CREDIT CRD AUTOPAY", "a-chk", "transfer"));
   }
   const covBy = coverageByAccount(p), yms = [...new Set(p.transactions.map((t) => t.date.slice(0, 7)))];
-  const t0 = performance.now();
+  const { cpuMs } = await import("../../../qa/fixtures/cpu-ms.mjs");   // processor time: a busy machine does not fail the speed check
+  const t0 = cpuMs();
   for (const ym of yms) { monthGaps(p, ym, T, covBy); monthGaps(p, ym, T, covBy); unimportedCardLines(p, ym, { today: T, covBy }); }
-  const ms = performance.now() - t0;
+  const ms = cpuMs() - t0;
   assert.ok(ms < 1500, `${yms.length} months took ${Math.round(ms)} ms`);
 });
 
