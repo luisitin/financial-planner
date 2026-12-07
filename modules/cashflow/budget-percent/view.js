@@ -152,6 +152,8 @@ export function render(page, ctx) {
   const placed = rows[2];
   const leftOver = d.saving.leftover > 0.5;
   const records = ui.h("ul", { class: "records" }, rows.map((b) => {
+    // a few dollars left over (under 1% of the month) get no "Left over 0%" row: the lede already says the amount
+    if (b.key === "unplaced" && b.share !== null && Math.round(b.share * 100) < 1) return null;
     if (b.key === "unplaced") return ui.h("li", { class: "muted bp-left" },
       ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, b.label), ui.h("span", { class: "rec-value" }, b.share === null ? money(b.monthly) : pct(b.share))),
       ui.h("div", { class: "rec-sub" }, `${money(b.monthly)} a month: nothing in your plan says where it goes.`));

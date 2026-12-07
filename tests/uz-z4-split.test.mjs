@@ -207,3 +207,12 @@ test("uz-z4: opening a part on Budget writes nothing", async () => {
   for (const el of r.root.all().filter((e) => e.tagName === "DETAILS")) { el.open = true; el.dispatchEvent?.({ type: "toggle" }); }
   assert.equal(r.saved.length, 0);
 });
+
+test("a few dollars left over (under 1% of the month) get no 'Left over 0%' row; the family's 32% row stays", async () => {
+  const rd = await renderPage(BP, FIX.renterDebt, T);
+  const dd = compute(migrate(structuredClone(FIX.renterDebt)), { today: T });
+  const u = placedSplit(dd).find((b) => b.key === "unplaced");
+  if (u && Math.round(u.share * 100) < 1) assert.ok(!/Left over\s*0%/.test(rd.text()), "no row that says 0%");
+  const fam = await renderPage(BP, FIX.family, T);
+  assert.match(fam.text(), /Left over\s*32%/);
+});
