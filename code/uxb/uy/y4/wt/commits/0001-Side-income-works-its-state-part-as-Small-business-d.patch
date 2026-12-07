@@ -1,7 +1,7 @@
 From 08cef05 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 7 Dec 2026 18:07:21 +0000
-Subject: [PATCH] Side income works its state part as Small business does
+Subject: [PATCH 1/2] Side income works its state part as Small business does
 
 The state's rate is now applied to the profit less half the
 self-employment tax (Schedule 1 (Form 1040) line 15, IRC 164(f)), so the

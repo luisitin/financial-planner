@@ -1,6 +1,6 @@
-# Manifest (2026-12-07 19:48 UTC)
+# Manifest (2026-12-07 20:52 UTC)
 
-Shared branch tip when this was made: 9c485a5; main: 9c485a5
+Shared branch tip when this was made: 0c07ebd; main: 0c07ebd
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
@@ -341,21 +341,22 @@ tree: 0358-859c-3ceb-1e6e-cbb8-6343-1414-ab05-3954-d970
 ### code/uxb/uy/y1/wt
 worktree: $SP/uxb/uy/y1/wt
 base (a commit on the shared branch): b3326ba
-head when packaged: 6bd9e0a
-commits above base: 1 (commits/*.patch, in order, git am -3)
+head when packaged: 7173209
+commits above base: 2 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: b15d-9183-ad0e-b2c1-49f5-5f14-514b-8caf-e487-5c9e
+tree: 787e-cb30-4cdb-611f-7779-34ae-7949-8d46-966f-381e
+  7173209 Goal prioritizer: the list shows the amount the button sets
   6bd9e0a Goals and Goal prioritizer give one answer: on track by one test, "short" only when the money is short
 
 ### code/uxb/uy/y2/wt
 worktree: $SP/uxb/uy/y2/wt
 base (a commit on the shared branch): b3326ba
-head when packaged: ff04206
+head when packaged: 390280c
 commits above base: 2 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
 tree: bac8-e640-a69a-c2a5-550c-c61b-c5c5-d509-b4a1-fd5a
-  ff04206 Education: the monthly that pays for college first, one filled button, More on this
-  548461b House down payment: the owner's first card names the home the income supports; the save-a-month hint is a button
+  390280c Education: the monthly that pays for college first, one filled button, More on this
+  334977d House down payment: the owner's first card names the home the income supports; the save-a-month hint is a button
 
 ### code/uxb/uy/y3/wt
 worktree: $SP/uxb/uy/y3/wt
@@ -369,10 +370,11 @@ tree: 9861-65bd-13b3-96cb-5d15-38cf-bc66-5dba-4e6f-0e3e
 ### code/uxb/uy/y4/wt
 worktree: $SP/uxb/uy/y4/wt
 base (a commit on the shared branch): b3326ba
-head when packaged: 08cef05
-commits above base: 1 (commits/*.patch, in order, git am -3)
+head when packaged: 63a39ad
+commits above base: 2 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 47d5-c1df-fc17-012d-fde3-3484-69fa-63f5-5fdd-080c
+tree: 1977-5e9b-9539-635a-fe94-0b34-03b0-d9a3-f0e2-a609
+  63a39ad Side income README: the older note no longer says compute() is unchanged
   08cef05 Side income works its state part as Small business does
 
 ### code/uxb/uy/y5/wt
@@ -387,11 +389,116 @@ tree: 0efa-015c-a847-dc8c-9421-ed54-d54a-60ba-9a2d-fb32
 ### code/uxb/uy/y6/wt
 worktree: $SP/uxb/uy/y6/wt
 base (a commit on the shared branch): b3326ba
-head when packaged: 0028866
-commits above base: 1 (commits/*.patch, in order, git am -3)
+head when packaged: 25cff88
+commits above base: 2 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: b326-897d-14ec-f429-b01d-cd81-fd8a-d8fe-8fd1-3dc6
+tree: 782f-13f2-e718-f914-ad3e-afec-2b3e-b1a2-d7d4-e657
+  25cff88 Equity compensation: three short kinds a closed list can show
   0028866 Stock from work asks first; Future pay opens short and leads to life insurance
+
+### code/uxb/uz/z1/wt
+worktree: $SP/uxb/uz/z1/wt
+base (a commit on the shared branch): 33b8524
+head when packaged: 33b8524
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 2 (uncommitted.diff, on top, git apply --index)
+tree: 9ccd-dad4-737d-cc53-e955-6f7a-69ff-6181-706f-38aa
+
+### code/uxb/uz/z10/wt
+worktree: $SP/uxb/uz/z10/wt
+base (a commit on the shared branch): 33b8524
+head when packaged: 33b8524
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 4e44-11f4-32cc-53c2-2fdb-3238-f48e-f591-0120-6c24
+
+### code/uxb/uz/z11/wt
+worktree: $SP/uxb/uz/z11/wt
+base (a commit on the shared branch): 33b8524
+head when packaged: 33b8524
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 4e44-11f4-32cc-53c2-2fdb-3238-f48e-f591-0120-6c24
+
+### code/uxb/uz/z12/wt
+worktree: $SP/uxb/uz/z12/wt
+base (a commit on the shared branch): 33b8524
+head when packaged: 33b8524
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 4e44-11f4-32cc-53c2-2fdb-3238-f48e-f591-0120-6c24
+
+### code/uxb/uz/z13/wt
+worktree: $SP/uxb/uz/z13/wt
+base (a commit on the shared branch): 33b8524
+head when packaged: 33b8524
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 4e44-11f4-32cc-53c2-2fdb-3238-f48e-f591-0120-6c24
+
+### code/uxb/uz/z2/wt
+worktree: $SP/uxb/uz/z2/wt
+base (a commit on the shared branch): 33b8524
+head when packaged: 33b8524
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 3 (uncommitted.diff, on top, git apply --index)
+tree: 45b4-8613-921a-8ccb-cfd2-f450-ebaa-1bfd-e3b7-e235
+
+### code/uxb/uz/z3/wt
+worktree: $SP/uxb/uz/z3/wt
+base (a commit on the shared branch): 33b8524
+head when packaged: 33b8524
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 4e44-11f4-32cc-53c2-2fdb-3238-f48e-f591-0120-6c24
+
+### code/uxb/uz/z4/wt
+worktree: $SP/uxb/uz/z4/wt
+base (a commit on the shared branch): 33b8524
+head when packaged: 33b8524
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 4e44-11f4-32cc-53c2-2fdb-3238-f48e-f591-0120-6c24
+
+### code/uxb/uz/z5/wt
+worktree: $SP/uxb/uz/z5/wt
+base (a commit on the shared branch): 33b8524
+head when packaged: 33b8524
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 4e44-11f4-32cc-53c2-2fdb-3238-f48e-f591-0120-6c24
+
+### code/uxb/uz/z6/wt
+worktree: $SP/uxb/uz/z6/wt
+base (a commit on the shared branch): 33b8524
+head when packaged: 33b8524
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 4e44-11f4-32cc-53c2-2fdb-3238-f48e-f591-0120-6c24
+
+### code/uxb/uz/z7/wt
+worktree: $SP/uxb/uz/z7/wt
+base (a commit on the shared branch): 33b8524
+head when packaged: 33b8524
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 4e44-11f4-32cc-53c2-2fdb-3238-f48e-f591-0120-6c24
+
+### code/uxb/uz/z8/wt
+worktree: $SP/uxb/uz/z8/wt
+base (a commit on the shared branch): 33b8524
+head when packaged: 33b8524
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 4e44-11f4-32cc-53c2-2fdb-3238-f48e-f591-0120-6c24
+
+### code/uxb/uz/z9/wt
+worktree: $SP/uxb/uz/z9/wt
+base (a commit on the shared branch): 33b8524
+head when packaged: 33b8524
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 4e44-11f4-32cc-53c2-2fdb-3238-f48e-f591-0120-6c24
 
 ### code/w1/build-forms
 worktree: $SP/w1/build-forms
@@ -540,6 +647,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/ux/x7/wt/commits/0002-Bucket-strategy-the-heading-is-the-answer-one-filled.patch
 - code/uxb/uy/y1/wt/BASE.txt
 - code/uxb/uy/y1/wt/commits/0001-Goals-and-Goal-prioritizer-give-one-answer-on-track-.patch
+- code/uxb/uy/y1/wt/commits/0002-Goal-prioritizer-the-list-shows-the-amount-the-butto.patch
 - code/uxb/uy/y2/wt/BASE.txt
 - code/uxb/uy/y2/wt/commits/0001-House-down-payment-the-owner-s-first-card-names-the-.patch
 - code/uxb/uy/y2/wt/commits/0002-Education-the-monthly-that-pays-for-college-first-on.patch
@@ -547,10 +655,27 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/uy/y3/wt/commits/0001-Irregular-expenses-Cash-flow-forecast-Bills-plain-ro.patch
 - code/uxb/uy/y4/wt/BASE.txt
 - code/uxb/uy/y4/wt/commits/0001-Side-income-works-its-state-part-as-Small-business-d.patch
+- code/uxb/uy/y4/wt/commits/0002-Side-income-README-the-older-note-no-longer-says-com.patch
 - code/uxb/uy/y5/wt/BASE.txt
 - code/uxb/uy/y5/wt/commits/0001-Dividends-Employer-stock-and-Fees-a-short-start-and-.patch
 - code/uxb/uy/y6/wt/BASE.txt
 - code/uxb/uy/y6/wt/commits/0001-Stock-from-work-asks-first-Future-pay-opens-short-an.patch
+- code/uxb/uy/y6/wt/commits/0002-Equity-compensation-three-short-kinds-a-closed-list-.patch
+- code/uxb/uz/z1/wt/BASE.txt
+- code/uxb/uz/z1/wt/uncommitted.diff
+- code/uxb/uz/z10/wt/BASE.txt
+- code/uxb/uz/z11/wt/BASE.txt
+- code/uxb/uz/z12/wt/BASE.txt
+- code/uxb/uz/z13/wt/BASE.txt
+- code/uxb/uz/z2/wt/BASE.txt
+- code/uxb/uz/z2/wt/uncommitted.diff
+- code/uxb/uz/z3/wt/BASE.txt
+- code/uxb/uz/z4/wt/BASE.txt
+- code/uxb/uz/z5/wt/BASE.txt
+- code/uxb/uz/z6/wt/BASE.txt
+- code/uxb/uz/z7/wt/BASE.txt
+- code/uxb/uz/z8/wt/BASE.txt
+- code/uxb/uz/z9/wt/BASE.txt
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
 - code/w1/build-place/BASE.txt
@@ -724,6 +849,8 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/land-uv-note.py
 - sp/land-uw-note.py
 - sp/land-ux-note.py
+- sp/land-uxuy-note.py
+- sp/land-uy-note.py
 - sp/mg/union-conflict.py
 - sp/opt/c1-smoke.mjs
 - sp/opt/c1.md
@@ -1310,6 +1437,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ux-lean-batch-uw.js
 - sp/uxb/ux-lean-batch-ux.js
 - sp/uxb/ux-lean-batch-uy.js
+- sp/uxb/ux-lean-batch-uz.js
 - sp/uxb/ux-plan-r3.js
 - sp/uxb/ux-review-lean.js
 - sp/uxb/ux-review-r2.js
@@ -1345,14 +1473,19 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/uy/y2/check.md
 - sp/uxb/uy/y2/design-log.md
 - sp/uxb/uy/y3/build.md
+- sp/uxb/uy/y3/check.md
 - sp/uxb/uy/y3/design-log.md
 - sp/uxb/uy/y4/build.md
 - sp/uxb/uy/y4/check.md
 - sp/uxb/uy/y4/design-log.md
 - sp/uxb/uy/y5/build.md
+- sp/uxb/uy/y5/check.md
 - sp/uxb/uy/y5/design-log.md
 - sp/uxb/uy/y6/build.md
 - sp/uxb/uy/y6/design-log.md
+- sp/uxb/uz-args.json
+- sp/uxb/uz-claim.txt
+- sp/uxb/uz-tracks.json
 - sp/uxb/wave-read.py
 - sp/uxr/r1/backlog.md
 - sp/uxr/r1/digest-lean.md

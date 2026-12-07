@@ -1,0 +1,65 @@
+From 7173209 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 20:30:32 +0000
+Subject: [PATCH 2/2] Goal prioritizer: the list shows the amount the button
+ sets
+
+The list read $866 a month for the invented family's car while 'Use these amounts' set $867 and
+its green line said $867. The right-hand amounts now go through the same rounding as the write.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ modules/goals/prioritizer/README.md |  2 +-
+ modules/goals/prioritizer/view.js   |  2 +-
+ tests/uy-y1-goals-agree.test.mjs    | 10 ++++++++++
+ 3 files changed, 12 insertions(+), 2 deletions(-)
+
+diff --git a/modules/goals/prioritizer/README.md b/modules/goals/prioritizer/README.md
+index 423b70a..56499a0 100644
+--- a/modules/goals/prioritizer/README.md
++++ b/modules/goals/prioritizer/README.md
+@@ -70,7 +70,7 @@ Test: tests/uf-f3-round2.test.mjs (every invented household and the critic's thr
+   amount in whole dollars rounded UP (867 for 866.27; the 1e-6 keeps a float a hair over a whole dollar on it). It was
+   `Math.round`, which set the invented family's car to $866 against $866.27 needed and its college to $589 against $589.06;
+   Goals then marked both "behind" by cents. The view uses it in three places: the write, `changes` (a row differs when
+-  `monthlyToSet(allocated) !== round(current)`), and the green line's names ("$300 to $867").
++  `monthlyToSet(allocated) !== round(current)`), and the green line's names ("$300 to $867") and the list's right-hand amounts ("$867 a month": what the button will set).
+ - So the amounts set can add up to as much as $1 a goal more than "Left after every goal" allows (that tile is worked out
+   from the unrounded amounts). compute() is unchanged.
+ - "More on this" is the kit's `links()` (core/ui/more.js), last on the page: "Where should what is left go?" (What to do
+diff --git a/modules/goals/prioritizer/view.js b/modules/goals/prioritizer/view.js
+index f42b021..1f4aebe 100644
+--- a/modules/goals/prioritizer/view.js
++++ b/modules/goals/prioritizer/view.js
+@@ -75,7 +75,7 @@ export function render(page, ctx) {
+     return ui.h("li", {}, ui.h("span", { class: "gp-ic" }, r.icon || "🎯"),
+       ui.h("span", { class: "gp-body" }, ui.h("div", { class: "gp-t" }, r.name), ui.h("div", { class: "gp-d" }, `${PRIORITIES[r.priority] ?? ""}${r.needed !== null ? ` · needs ${money(r.needed)} a month` : ""} · gets ${money(r.current)} now`),
+         ui.h("div", { class: "gp-d" }, states.map(([cls, words], i) => [i ? " · " : null, ui.h("span", { class: cls }, words)]))),
+-      ui.h("span", { class: "gp-v" }, money(r.allocated), ui.h("span", {}, "a month")));
++      ui.h("span", { class: "gp-v" }, money(monthlyToSet(r.allocated)), ui.h("span", {}, "a month")));
+   }));
+   root.append(ui.card("Suggested amounts", list,   // (uy/y1: "The amounts we suggest"; the word budget with More on this)
+     // at once (no pop-up: p5-remove-native-confirm); the green line names what changed, and its Undo puts your own amounts
+diff --git a/tests/uy-y1-goals-agree.test.mjs b/tests/uy-y1-goals-agree.test.mjs
+index 73b9466..1d7eb16 100644
+--- a/tests/uy-y1-goals-agree.test.mjs
++++ b/tests/uy-y1-goals-agree.test.mjs
+@@ -166,3 +166,13 @@ test("Goal prioritizer: More on this is two questions with their pages' names, l
+   assert.equal(textOf(last).replace(/\s+/g, " ").trim(), "More on this Where should what is left go? What to do with spare money › What do we spend? Expenses ›");
+   assert.ok(p.root.all().some((e) => e.tagName === "A" && e.getAttribute("href") === "#/goals/goals" && textOf(e) === "Goals" && /secondary/.test(e.className)));
+ });
++
++test("Goal prioritizer's list shows the amount 'Use these amounts' writes (whole dollars, rounded up), never a dollar less", async () => {
++  const T = "2026-12-07";
++  const plan = migrate(familyPlan(T));
++  const d = prioOf(plan, { today: T });
++  const p = await renderPage(VIEW("goals/prioritizer"), plan, T, { computeOf });
++  const shown = p.root.all().filter((e) => e.classList?.contains("gp-v")).map((e) => textOf(e).replace(/​/g, "").replace(/\s*a month$/, "").trim());
++  assert.deepEqual(shown, d.rows.map((r) => money(monthlyToSet(r.allocated))));
++  assert.ok(d.rows.some((r) => monthlyToSet(r.allocated) !== Math.round(r.allocated)), "the family has an amount that rounds down, so this test would catch the old column");
++});
+-- 
+2.43.0
+

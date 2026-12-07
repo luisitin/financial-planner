@@ -9,7 +9,45 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-12-07 19:55 UTC (newest)**
+**Update 2026-12-07 20:55 UTC (newest)**
+
+- Batch uv is LIVE: main moved 2:34 PM CST Mon 7 Dec to 33b8524 (193,474 tests, fail 0; 169 pages opened on the live site).
+  main = branch = 0c07ebd3ddea now (workboard only: the claim of batch uz).
+- Batches ux and uy are LANDING TOGETHER as background job bnapgdf0c (started 20:49 UTC; log `$SP/land-uxuy-run.log`, steps
+  `$SP/land-mix-x1-x3-x4-x5-x6-x7-y1-y2-y3-y4-y5-y6.log`, tests `...-test.log`): 23 commits picked cleanly onto 0c07ebd
+  (x1's worktree 4, x3 2, x4 2, x5 1, x6 2, x7 2, y1 2, y2 2, y3 1, y4 2, y5 1, y6 2). Notes script `$SP/land-uxuy-note.py`
+  (runs `land-ux-note.py`, which also posts `$SP/note-to-a2.txt` to claude-a, then `land-uy-note.py`; dry-run OK). All twelve
+  worktrees passed `cross-test.sh`. If it is cut off after the picks (a landing can take 2 hours and the background limit is
+  2 hours): `cd $SP/land`, check it is clean and 23 commits (plus any fix) ahead of the branch tip, then
+  `RESUME=1 bash $SP/land-track.sh mix x1,x3,x4,x5,x6,x7,y1,y2,y3,y4,y5,y6 $SP/land-uxuy-note.py "<subject>"` in the
+  background; if only the push to main is left (branch moved, main not), `bash $SP/land-main.sh`.
+  My fixes on uy before landing: y1 7173209 (the prioritizer's list shows the amount its button sets), y4 63a39ad (a README
+  line), y6 25cff88 (three short Kind choices on Equity compensation; page names in the notes), y2's two commit messages
+  rewritten without a stray "Prompt: j124" line (334977d, 390280c).
+- Batch uz is CLAIMED and BUILDING on base 33b8524de880, ports 11000 on, script `$SP/uxb/ux-lean-batch-uz.js`: z1 = j136 Set up
+  my plan + Get started; z2 = j137 Pay off debts; z3 = j150 Emergency fund + Net worth; z4 = j127 Budget (50/30/20) + Sharing
+  costs; z5 = j132 Gifting + Expected inheritance; z6 = j139 Money calendar + Contacts; z7 = j141 Annuities; z8 = j142 When to
+  start Social Security + How long to plan for; z9 = j145 Scenario compare + Advisor's plan; z10 = j146 Goal seek (built in
+  z9's worktree, after it); z11 = j151 Rent vs buy + Big purchase planner + Renovation; z12 = j158 What to do with spare
+  money + Needs attention; z13 = j154 Ledger. Two workflows, two lanes each (four builders): w7s8f0q2a (run wf_1c7e31f6-60f,
+  lanes [[z1,z3,z5,z7],[z2,z4,z6,z8]]) and wjy84ghxi (run wf_3e748f5e-81c, lanes [[z9,z10,z13],[z11,z12]]). When they return:
+  read, fix, cross-test, `$SP/land-uz-note.py` (title starts from `$SP/uxb/uz-claim.txt`), land after ux+uy; pass z9 (not z10).
+  j137, j139, j141 each add an import and a call to tests/worked-balance-invariance.test.mjs: keep both sides on a conflict.
+- plan4.json now holds 63 jobs (j98 to j160): planning run D added j150 to j160 (bal, tx, ovans; raw-D.json, notes-D.json).
+  NOT yet in a batch (12): j120, j135, j140, j147, j148 (old, severity 3); j152, j153 (balance, property), j155, j156, j157
+  (transactions), j159 (health score, How am I doing?), j160 (Life timeline). Make them batch va after uz's first jobs return,
+  if the week's budget allows (a job is about 0.55 of a weekly point).
+- For the owner, from planning run D (put on the pipeline page's waiting list at the next refresh): Emergency fund has no
+  filled button for a household whose cushion is covered (the outlined "Update balances on Net worth" was chosen 16 Sep);
+  Account detail with nothing to show: may its empty "Add a balance" form fold; Net worth's top bar reading
+  "Net worth: $287,100"; hide Statement reader from the phone's menu when no computer is connected; dropping the "must pay"
+  pill from Categories' rows.
+- Pipeline page: version 67 (12:36 PM CST). Next refresh about 00:31 UTC Tue 8 Dec (6:31 PM CST Mon), window 12:31 PM to
+  6:31 PM CST: uv's push at 2:34 PM (8 commits + notes 33b8524), claims 9c485a5 (in v67 already), 0c07ebd (2:47 PM), and
+  ux+uy if landed. `$SP/pipe-v67.py` is the model (base commit for the window's log: 9c485a5).
+- Usage at 19:45 UTC: five-hour 18% (resets 23:30 UTC), week 74%. Read it again before launching batch va.
+
+**Update 2026-12-07 19:55 UTC**
 
 - main = branch = 9c485a5f7000 (workboard only: the claim of batch uy; the app itself last changed with uw at 11:32 AM CST).
 - Batch uv's LANDING IS RUNNING AGAIN as background job bf9qkx4wp (log `$SP/land-uv-run2.log`, steps in

@@ -1,7 +1,8 @@
 worktree: $SP/uxb/uy/y1/wt
 base (a commit on the shared branch): b3326ba
-head when packaged: 6bd9e0a
-commits above base: 1 (commits/*.patch, in order, git am -3)
+head when packaged: 7173209
+commits above base: 2 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: b15d-9183-ad0e-b2c1-49f5-5f14-514b-8caf-e487-5c9e
+tree: 787e-cb30-4cdb-611f-7779-34ae-7949-8d46-966f-381e
+  7173209 Goal prioritizer: the list shows the amount the button sets
   6bd9e0a Goals and Goal prioritizer give one answer: on track by one test, "short" only when the money is short

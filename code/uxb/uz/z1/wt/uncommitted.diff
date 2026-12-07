@@ -1,0 +1,320 @@
+diff --git a/modules/overview/setup/compute.js b/modules/overview/setup/compute.js
+index 25247b2..a1889d5 100644
+--- a/modules/overview/setup/compute.js
++++ b/modules/overview/setup/compute.js
+@@ -16,7 +16,7 @@ import { educationTarget } from "../../goals/education/compute.js";
+ import { compute as computeLiquidity, TIERS } from "../../balance/liquidity/compute.js";
+ import { compute as computeLiabilities, loanMonths } from "../../balance/liabilities/compute.js";
+ import { compute as computeNext, HIGH_RATE, MODERATE_RATE, cushionLater } from "../next-best-action/compute.js";
+-import { compute as computeProjection, retirementKnown, ssOnIncome, savingsUnknown, workStopYear, runsPastWork } from "../../retirement/projection/compute.js";
++import { compute as computeProjection, retirementKnown, ssOnIncome, savingsUnknown, workStopYear, runsPastWork, startSaving, startWords } from "../../retirement/projection/compute.js";
+ import { compute as computeSocialSecurity, estimateBenefit, claimFactor, fullRetirementAge, LAST_AWI_YEAR } from "../../retirement/social-security/compute.js";
+ import { WAGE_INDICES } from "../../retirement/social-security/data/ssa.js";
+ import { STATE_NAMES, NO_WAGE_TAX, FLAT } from "../../taxes/state/compute.js";
+@@ -3294,3 +3294,54 @@ export function compute(plan, params = {}) {
+     standing: params.screen === "done" && today ? standing(plan, { today }) : null,
+   };
+ }
++
++/**
++ * restMinutes(total) -> about how long the rest of the path takes, in whole fives, never under 5: two minutes for each step
++ * after the questions (the first answer screen's own rule, moved here so it can be tested; uz-z1, p1-time-promises).
++ */
++export function restMinutes(total) {
++  return Math.max(5, Math.round((2 * Math.max(1, (Number(total) || 0) - 1)) / 5) * 5);
++}
++
++/**
++ * retireStartLine(plan, { today, money }) -> the sentence Will the money last? says when nothing is saved for retirement, or
++ * null (uz-z1, j1-retire): "At 24 that is common. $100 a month from now would be about $94,600 at 65 in today's dollars."
++ * The figure and the words are the projection's own (retirement/projection compute.js startSaving and startWords); only the
++ * four inputs are worked out here the way that page's startBlock() does (a view cannot be imported by compute). Null unless
++ * savingsUnknown() says the savings are not known.
++ */
++export function retireStartLine(plan, { today = null, money = null } = {}) {
++  let d = null;
++  try { d = computeProjection(plan, { today }); } catch { d = null; }
++  if (!savingsUnknown(d)) return null;
++  const I = d.inputs ?? {}, people = d.people ?? [];
++  const first = d.retireBy && !d.retireBy.nobody ? people.find((p) => p.id === d.retireBy.id) ?? people[0] : people[0];
++  const ageNow = (I.startYear ?? 0) - (first?.birthYear ?? 0), stopAge = first?.retireAge ?? 65;
++  const years = (first?.birthYear ?? 0) + stopAge - (I.startYear ?? 0);
++  const value = startSaving({ monthly: 100, years, stocks: I.returns?.stocks, bonds: I.returns?.bonds, inflation: I.rates?.inflation, share: I.rates?.stocksNow });
++  return startWords({ age: ageNow, stopAge, monthly: 100, value, ...(typeof money === "function" ? { money } : {}) });
++}
++
++/**
++ * ownMostly(plan, assets) -> { words: "your car" | "your home", amount } when one car or one home on file is more than half
++ * of what is owned (assets), else null (uz-z1, j1-reveal: "You own $8,300 and owe $2,500." was mostly a $6,000 car).
++ */
++export function ownMostly(plan, assets) {
++  const total = Number(assets) || 0;
++  if (!(total > 0)) return null;
++  const big = L(plan, "accounts").filter((a) => (a?.type === "vehicle" || a?.type === "property") && (Number(a.balance) || 0) > total / 2);
++  return big.length === 1 ? { words: big[0].type === "vehicle" ? "your car" : "your home", amount: Number(big[0].balance) || 0 } : null;
++}
++
++/**
++ * welcomeKind(plan) -> which welcome "Set up my plan" opens on (uz-z1, p1-setup-returning): "finished" (the questions were
++ * finished), "resume" (started, stopped at a question), "has-data" (not started, but accounts, income or expenses are on
++ * file: the questions begin from them), else "new". (People alone do not count: every plan has a "Me".)
++ */
++export function welcomeKind(plan) {
++  const p = progress(plan);
++  if (p.finished) return "finished";
++  if (p.started && p.at && p.at !== "welcome" && p.at !== "done") return "resume";
++  const any = ["accounts", "income", "expenses"].some((k) => L(plan, k).length > 0);
++  return !p.started && any ? "has-data" : "new";
++}
+diff --git a/modules/overview/setup/view.js b/modules/overview/setup/view.js
+index d12e323..e690c0d 100644
+--- a/modules/overview/setup/view.js
++++ b/modules/overview/setup/view.js
+@@ -15,7 +15,7 @@ import {
+   applyLeftOver, solveSpend, leftOverGuess, yearSavingWords, leftMarker, leftReading, spendAnswered, leftFromWords, spareLabel, leftGoalsWords,
+   WORK_PLAN, workPlanAcct, workPlanLine, workPlanAdded, goalFundChoices, cushionHave, monthsWords, cushionHeldWords, cushionHeldAsk, IRA_KINDS, iraKindHelp,
+   retireGuessAsk, retireTileWords, retireTileAdd, retireKindsFor, ssGettingHelp, ssBlankGuess, fullAgeWords, goalAmountHelp, eduChildren, GOAL_FUNDS_HELP, goalWords, startAsk,
+-  payGuesses, payStateLeftOut, payForAge, PAY_GUESS_STORED, rateIsGuess,
++  payGuesses, payStateLeftOut, payForAge, PAY_GUESS_STORED, rateIsGuess, restMinutes, retireStartLine, ownMostly, welcomeKind,
+ } from "./compute.js";
+ import { overTarget, monthsNear } from "../../../core/words.js";
+ import { typoCheck } from "../../../core/math/estimate.js";
+@@ -162,6 +162,11 @@ select.su-in { font-size: var(--fs-md); }
+ .su-money { position: relative; }
+ .su-money > span { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-2); font-size: var(--fs-lg); pointer-events: none; }
+ .su-money > input { padding-left: 32px; font-variant-numeric: tabular-nums; }
++.su-root .su-money > .su-tag { display: none; left: auto; right: 14px; font-size: var(--fs-sm); font-style: italic; }
++.su-root .su-money > input:placeholder-shown:not([placeholder=""]):not([data-own]) { padding-right: 5.5em; }
++.su-root .su-money > input:placeholder-shown:not([placeholder=""]):not([data-own]) + .su-tag { display: block; }
++.su-root .su-row .su-money > input:placeholder-shown:not([placeholder=""]) { padding-right: 14px; }
++.su-root .su-row .su-money > input:placeholder-shown:not([placeholder=""]) + .su-tag { display: none; }
+ .su-year > input { max-width: 9em; font-variant-numeric: tabular-nums; }
+ .su-pct { position: relative; }
+ .su-pct > span { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--text-2); font-size: var(--fs-lg); pointer-events: none; }
+@@ -269,6 +274,7 @@ select.su-in { font-size: var(--fs-md); }
+    column when the tiles are two by two */
+ .su-root .su-stand.su-stand-add { margin-bottom: 0; }
+ .su-root .su-add-wrap { margin: 0 0 18px; }
++.su-root .su-done-head .su-move { display: inline-flex; align-items: center; min-height: 44px; margin-top: 2px; font-weight: 600; color: var(--accent-ink); overflow-wrap: anywhere; }
+ .su-root .su-add-wrap .su-add { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; font-weight: 600; font-size: var(--fs-sm); }
+ .su-h2 { font-size: var(--fs-lg); margin: 0 0 12px; }
+ /* the first answer screen's rows, drawn like the Dashboard's (ub-b1, j1-reveal-layout) */
+@@ -447,6 +453,30 @@ export function ssQuietWords(est, fra, money, { works = true } = {}) {
+   if (!(est > 0) || !fra) return works ? "We'll estimate it from your pay" : "We'll estimate it";
+   return `We'll estimate it: about ${money(est)} a month from ${fra.years}${fra.months ? ` and ${fra.months} months` : ""}`;
+ }
++/**
++ * doneHead(st, { underWay, who, any, known, cushionOpen, spendTyped }) -> { head, line, move } for the first answer screen
++ * (uz-z1, j1-nowhere-verdict). The verdict is the Dashboard's own sentence, calmHeadline(st.headline, { underWay }) with the
++ * Dashboard's underWay, so both pages say one thing; the first move is standing().moves[0] (Next best action's order), never
++ * one of this screen's own. A verdict of 12 words or fewer is the heading once two or more rows are known; a longer one, or
++ * one with fewer rows known, is the line under "Here is where you stand". The three lines that are not verdicts ("A few more
++ * answers will fill this in. Each row says what it needs." and the two "Add your savings" ones) stay as they were.
++ * `move` is { title, href, words } or null; `line` null means the move link is the line. Pure.
++ */
++export const DONE_FILLER = "A few more answers will fill this in.";
++export const DONE_ROUGH = "Rough is fine: you can change any of these.";
++export function doneHead(st, { underWay = false, who = "", any = true, known = 0, cushionOpen = false, spendTyped = false } = {}) {
++  const m0 = st?.moves?.[0];
++  const move = m0 && m0.title && m0.href ? { title: m0.title, href: m0.href, words: `First move: ${m0.title}` } : null;
++  const stand = known >= 2 ? `Here is where you stand${who}.` : `You're set up${who}. A few more answers fill this in.`;
++  const calm = () => calmHeadline(st?.headline, { underWay });
++  if (!any) return { head: "You're set up. The numbers come next.", line: spendTyped ? "A few more answers will fill this in. Each row says what it needs." : cushionOpen && /emergency fund/i.test(st?.headline ?? "") ? (st.spare !== null && st.spare >= 0 ? "Your month works. Add your savings to see your emergency fund." : "Add your savings to see your emergency fund.") : calm(), move };
++  if (cushionOpen && /emergency fund/i.test(st?.headline ?? "")) return { head: stand, line: st.spare !== null && st.spare >= 0 ? "Your month works. Add your savings to see your emergency fund." : "Add your savings to see your emergency fund.", move };
++  const verdict = !st?.headline || st.headline === DONE_FILLER ? null : String(calm() ?? "").trim() || null;
++  if (!verdict) return { head: stand, line: DONE_ROUGH, move };
++  const short = verdict.split(/\s+/).filter(Boolean).length <= 12;
++  if (known >= 2 && short) return { head: verdict, line: move ? null : DONE_ROUGH, move };
++  return { head: stand, line: verdict, move };
++}
+ /** The card's "What you pay a month": "Type my own" is on when a payment is in the box (a figure or a slip), else "The minimum". Pure. */
+ export const cardOwnStart = (x) => (typeof x?.payOwn === "boolean" ? x.payOwn : String(x?.payment ?? "").trim() !== "");
+ /** A rate box's text that cannot be read as typed ("2o", "1.2.5"); a trailing % is fine. Pure (b1-P6: "2o" became 2% unseen). */
+@@ -835,7 +865,9 @@ export function render(page, ctx) {
+       try { input.setSelectionRange(p, p); } catch { /* not focused */ }
+       onValue(input.value);
+     });
+-    return ui.h("div", { class: "su-mbox" }, ui.h("div", { class: "su-money" }, ui.h("span", { "aria-hidden": "true" }, symbol), input), bad);
++    // "our guess" at the box's right edge, shown by STYLE only while the box is empty and holds our figure in grey; never in
++    // the narrow boxes of a .su-row, whose total line says it (uz-z1, j1-guess). The box's label already says it to a screen reader
++    return ui.h("div", { class: "su-mbox" }, ui.h("div", { class: "su-money" }, ui.h("span", { "aria-hidden": "true" }, symbol), input, ui.h("span", { class: "su-tag", "aria-hidden": "true" }, "our guess")), bad);
+   };
+   // `typo`: a letter is kept as typed and said in red, as in a money box, and Continue stops on it (b1-P6: "2o" became 2%)
+   const pctIn = (value, onValue, label, placeholder, { typo = false } = {}) => {
+@@ -999,15 +1031,19 @@ export function render(page, ctx) {
+         add(card, ui.h("div", { class: "su-end" }, ui.h("button", { type: "button", onClick: () => go("done") }, "See where I stand"), ui.h("button", { type: "button", class: "secondary", onClick: () => go("you") }, "Go through every question again")));
+         return;
+       }
+-      head("🌱", firstName ? `Let's build your plan, ${firstName}` : "Let's build your plan", "A few easy questions, one at a time. At the end you'll see your money on one page.");
+-      add(card, ui.h("ul", { class: "su-list" }, [["🗂️", "See what you own and owe", "Every account and debt in one place"], ["📅", "Know what's left each month", "After tax, bills and saving"], ["✅", "Get your first three moves", "In the order that helps most"]]
++      // a plan that already holds accounts, pay or bills, its questions never started: said, and no promises of a fresh start
++      // (uz-z1, p1-setup-returning); the button does what "Let's go" does
++      const hasData = welcomeKind(plan) === "has-data";
++      if (hasData) head("🌱", firstName ? `Your plan already has a start, ${firstName}` : "Your plan already has a start", "The questions begin from what is in it, so you only fill the gaps. Nothing is added twice.");
++      else head("🌱", firstName ? `Let's build your plan, ${firstName}` : "Let's build your plan", "A few easy questions, one at a time. At the end you'll see your money on one page.");
++      if (!hasData) add(card, ui.h("ul", { class: "su-list" }, [["🗂️", "See what you own and owe", "Every account and debt in one place"], ["📅", "Know what's left each month", "After tax, bills and saving"], ["✅", "Get your first three moves", "In the order that helps most"]]
+         .map(([i, b, m]) => ui.h("li", {}, ui.h("span", { class: "su-li", "aria-hidden": "true" }, i), ui.h("div", {}, ui.h("b", {}, b), ui.h("span", { class: "m" }, m))))));
+       add(card, ui.h("ul", { class: "su-ticks" }, ui.h("li", {}, "About 5 minutes"), ui.h("li", {}, "Rough numbers are fine"), ui.h("li", {}, "Stop any time, pick up later")));
+       if (ctx.view.build && store.backend() !== "server" && !store.sandbox()) add(card, ui.h("div", { class: "notice info" }, "This device is not connected to your PC, so what you save stays on this device only. To keep one plan on your phone and your PC, ", ui.h("a", { href: "#/system/settings" }, "connect them in Settings"), "."));
+       const resume = prog.started && prog.at && prog.at !== "welcome" && prog.at !== "done";
+       const btns = ui.h("div", { class: "su-end" });
+       if (resume) add(btns, ui.h("button", { type: "button", onClick: () => go(prog.at) }, `Pick up at question ${SCREENS.find((s) => s.id === prog.at)?.q ?? 1} of ${QUESTIONS}`), ui.h("button", { type: "button", class: "secondary", onClick: () => go("you") }, "Start from the first question"));
+-      else add(btns, ui.h("button", { type: "button", onClick: () => { if (wouldChange(plan, (d) => atScreen(d, "you", today))) store.update((d) => atScreen(d, "you", today)); go("you"); } }, "Let's go"));
++      else add(btns, ui.h("button", { type: "button", onClick: () => { if (wouldChange(plan, (d) => atScreen(d, "you", today))) store.update((d) => atScreen(d, "you", today)); go("you"); } }, hasData ? "Go through the questions" : "Let's go"));
+       add(card, btns);
+     },
+ 
+@@ -1115,7 +1151,8 @@ export function render(page, ctx) {
+               if (moneyTypo(x.amount)) { live.textContent = ""; if (whyEl) whyEl.hidden = true; return; }
+               live.classList.toggle("su-warn", n > 0 && !x.period);
+               live.textContent = n > 0 && !x.period ? "Tap how often it comes." : n > 0 ? (x.period === "annual" ? `That's about ${money(perYear(n, x.period) / 12)} a month.${x.autoYear ? " Not a year's pay? Tap how often it comes." : ""}` : `That's about ${money(perYear(n, x.period))} a year.`)
+-                : blank && gv && PAY_GUESS_STORED ? (x.period && x.period !== "annual" ? `That's about ${money(gv)} a year.` : `That's about ${money(gv / 12)} a month.`) : "";
++                // (no How often tapped: said as words, no chip turns itself on under the thumb; uz-z1, j1-chips)
++                : blank && gv && PAY_GUESS_STORED ? (x.period && x.period !== "annual" ? `That's about ${money(gv)} a year.` : !x.period ? `Our guess is a year's pay: about ${money(gv / 12)} a month.` : `That's about ${money(gv / 12)} a month.`) : "";
+             };
+             const label0 = named(p, by === "self" ? "what the work brings in" : bank ? "what reaches the bank" : "pay before tax") ?? (by === "self" ? "What your work brings in, before tax" : bank ? "What reaches your bank" : "Pay before tax");
+             // (typed $12,000 or more with no How often: "A year" goes on by itself, and off again if the figure drops; j1-howoften-drop)
+@@ -1425,12 +1462,17 @@ export function render(page, ctx) {
+         const shares = {};
+         const nameOf = (id) => { const x = ad.find((a) => a.id === id); return x ? (x.name === "Me" ? "You" : x.name) : ""; };
+         const hintFor = (a, id) => (tapQ && !v.joint && a.retire[id] > 0 ? "Is it yours alone or both of yours? Answer just below this box." : "");
++        // a why-line said word for word by a box above is not printed again (Checking says it, Savings does not; uz-z1, j1-guess)
++        const saidWhy = new Set();
+         for (const b of greys) {
+           const blank = b.blank(args), g = blank ? guessFor(b.key(args), b.path(), args) : null;
+           const shown = g ? (b.year ? String(g.value) : b.pct ? shownPct(g.value) : shownMoney(g.value)) : "";
+           b.input.placeholder = shown;
+           b.input.setAttribute("aria-label", `${b.label}${shown ? `, leave blank to use our guess of ${b.year ? shown : `about ${b.pct ? `${shown}%` : `${symbol}${shown}`}`}` : ""}`);
+-          b.sub.textContent = shown ? [b.year ? `Our guess: ${shown}. ${g.why}` : `Our guess: ${whyText(g.why)}.`, b.help].filter(Boolean).join(" ") : b.help ?? "";
++          const whyLine = shown ? (b.year ? `Our guess: ${shown}. ${g.why}` : `Our guess: ${whyText(g.why)}.`) : null;
++          const again = !!whyLine && !b.year && saidWhy.has(whyLine);
++          if (whyLine) saidWhy.add(whyLine);
++          b.sub.textContent = shown ? [again ? null : whyLine, b.help].filter(Boolean).join(" ") : b.help ?? "";
+           // a year we cannot use is said under the box, and holds Continue once (check)
+           if (b.year) { const yw = yearWords(v.bought, yearLeft); if (yw) b.sub.textContent = yw; b.sub.dataset.words = yw ?? ""; }
+           if (g?.ask && b.retire) ask = g.ask;
+@@ -1570,10 +1612,15 @@ export function render(page, ctx) {
+         const r = reflect(p2, "have-amounts");
+         if (!r) return null;
+         // nothing invested: "in the bank", not "saved and invested" (j1-words 4)
+-        const mine = (p2.accounts ?? []).filter((a) => String(a?.id ?? "").startsWith("setup-have-"));
++        // (over the accounts reflect() counts: a car or a home is not money saved, and is said as counted in what you own; uz-z1)
++        const ids = (a) => String(a?.id ?? "");
++        const mine = (p2.accounts ?? []).filter((a) => (ids(a).startsWith("setup-have-") || ids(a).startsWith("setup-workplan-")) && a.type !== "property" && a.type !== "vehicle");
+         const where = mine.length && mine.every((a) => ["checking", "savings", "cash"].includes(a.type)) ? "in the bank" : "saved and invested in all";
+-        if (!r.guessed) return `Got it: ${money(r.total)} ${where}.`;
+-        return `Got it: about ${money(about(r.total))} ${where}. ${r.guessed === r.of ? (r.of === 1 ? "It is our guess" : r.of === 2 ? "Both are our guesses" : `All ${r.of} are our guesses`) : `${r.guessed} of the ${r.of} are our guesses`} for now.`;
++        const things = (p2.accounts ?? []).filter((a) => ids(a).startsWith("setup-have-") && (a.type === "property" || a.type === "vehicle") && Number(a.balance) > 0);
++        const home = things.some((a) => a.type === "property"), car = things.some((a) => a.type === "vehicle");
++        const also = home || car ? ` ${home && car ? "Your home and car are" : home ? "Your home is" : "Your car is"} counted in what you own.` : "";
++        if (!r.guessed) return `Got it: ${money(r.total)} ${where}.${also}`;
++        return `Got it: about ${money(about(r.total))} ${where}. ${r.guessed === r.of ? (r.of === 1 ? "It is our guess" : r.of === 2 ? "Both are our guesses" : `All ${r.of} are our guesses`) : `${r.guessed} of the ${r.of} are our guesses`} for now.${also}`;
+       };
+       // a slip in the dollars box ("5" meant as 5% of pay), or a year we cannot use, holds Continue once, as the spending screen does
+       const check = () => { for (const t of card.querySelectorAll("[data-words]")) if (t.dataset.words) return t.dataset.words; return null; };
+@@ -1638,6 +1685,10 @@ export function render(page, ctx) {
+         let tapBuilt = false, yearLeft = false;
+         // the mortgage: is the tax and insurance inside the typed payment? asked once, under the payment (2026-11-07, lane 1 item 3)
+         const escWrap = o.key === "mortgage" && guessing ? ui.h("div", { hidden: true }) : null;
++        // a card with neither Yes nor No tapped and nothing typed: Continue counts a typical balance (applyOweGuessed), so the
++        // question says so, quietly, while our guess exists (uz-z1, j1-chips); words only, nothing turns itself on
++        const cardLine = o.key === "credit" ? ui.h("p", { class: "su-sub", hidden: true }, "Tap one, or leave it: we count a typical balance, our guess.") : null;
++        let cardTapped = false;
+         const drawEsc = () => {
+           if (!escWrap) return;
+           delete boxes.escrowAmount;
+@@ -1648,6 +1699,11 @@ export function render(page, ctx) {
+         };
+         const refresh = () => {
+           const args = oweArgs(plan, x, o.key, { askHome, today });
++          if (cardLine) {
++            const blankCard = !cardTapped && !x.paidInFull && [x.owed, x.payment, x.rate].every((t) => String(t ?? "").trim() === "");
++            let gOwed = null; if (blankCard && guessing) { try { gOwed = ctx.guess(keyOf.owed, { path: pathOf.owed, args }); } catch { gOwed = null; } }
++            cardLine.hidden = !(blankCard && gOwed && gOwed.value !== null && gOwed.value !== undefined);
++          }
+           // asked once a payment is typed, and kept while it has an answer; left untapped it is "Not sure", drawn chosen, as the
+           // screen promises (ub-b1, j2-F39: untapped counted as "No" and the payoff moved eight years)
+           if (escWrap) {
+@@ -1756,8 +1812,8 @@ export function render(page, ctx) {
+         };
+         draw();
+         add(card, group(`${o.icon} ${o.label}`,
+-          o.key === "credit" ? fieldset("Do you pay the whole bill every month?", seg([{ value: "yes", label: "Yes" }, { value: "no", label: "No, I carry a balance" }], x.paidInFull ? "yes" : x.owed !== "" || x.payment !== "" ? "no" : null, (val) => { x.paidInFull = val === "yes"; draw(); }, "Do you pay the whole card bill every month?")) : null,
+-          body));
++          o.key === "credit" ? fieldset("Do you pay the whole bill every month?", seg([{ value: "yes", label: "Yes" }, { value: "no", label: "No, I carry a balance" }], x.paidInFull ? "yes" : x.owed !== "" || x.payment !== "" ? "no" : null, (val) => { x.paidInFull = val === "yes"; cardTapped = true; draw(); }, "Do you pay the whole card bill every month?")) : null,
++          cardLine, body));
+       }
+       firstGroup();
+       const words = (p2) => {
+@@ -1982,6 +2038,8 @@ export function render(page, ctx) {
+         if (totalInput) {
+           const t = Math.round(typedSum + rows.reduce((x, s) => x + (grey[s.key] ?? 0), 0));
+           totalInput.placeholder = t > 0 ? groupDigits(String(t)) : "";
++          // the grey total is only the groups typed below, none of it ours: no "our guess" tag in the box (uz-z1)
++          if (rows.some((s) => !typedOf(s) && args.rows?.[s.key] !== 0 && (grey[s.key] ?? 0) > 0)) totalInput.removeAttribute("data-own"); else totalInput.setAttribute("data-own", "");
+           totalInput.setAttribute("aria-label", `${sumLabel}${t > 0 ? `, leave blank to use our guess of about ${symbol}${groupDigits(String(t))}` : ""}`);
+         }
+         totalEl.textContent = money(own + ours + base.existing + base.loanPayments);
+@@ -2333,9 +2391,11 @@ export function render(page, ctx) {
+     // half or more of one side is our guesses: the figure, said as partly ours, calm (never "a solid base" on guesses)
+     // (each open tile's "Needs ..." is standing().tileWhy: what is really missing, the same reason the Dashboard can read; C5 B9)
+     const why = st.tileWhy ?? {};
++    const mostly = st.netWorth !== null && st.netWorth >= 0 && !st.netWorthGuessed ? ownMostly(plan, st.assets) : null;
+     const nwFig = st.netWorth === null ? fig("open", "What you own, minus what you owe", "Not yet", why.netWorth ?? "Needs what you have and what you owe.", "Add them ›", setupHref("have"))
+       : st.netWorthGuessed ? fig("calm", "What you own, minus what you owe", st.netWorth, `Partly our guesses. You own about ${money(about(st.assets))} and owe about ${money(about(st.liabilities))}.`, "● Our guesses for now")
+-      : st.netWorth >= 0 ? fig("ok", "What you own, minus what you owe", st.netWorth, `You own ${money(st.assets)} and owe ${money(st.liabilities)}.`, "● A solid base")
++      // mostly a car or a home: said, so the figure is not read as money to hand (uz-z1, j1-reveal; dot and figure unchanged)
++      : st.netWorth >= 0 ? fig("ok", "What you own, minus what you owe", st.netWorth, `You own ${money(st.assets)} and owe ${money(st.liabilities)}.${mostly ? ` ${mostly.words.charAt(0).toUpperCase()}${mostly.words.slice(1)} is ${money(mostly.amount)} of it.` : ""}`, "● A solid base")
+         : st.homeMissing ? fig("calm", "What you own, minus what you owe", st.netWorth, "Your home's value is not in yet, so only the mortgage counts.", "Add your home ›", setupHref("owe-amounts"))
+           : fig("calm", "What you own, minus what you owe", st.netWorth, "Common while loans or cards are being paid off. It grows as you pay them down.", "● Grows as the loans shrink");
+     const spareOne = hasSpend !== hasPay;
+@@ -2372,9 +2432,13 @@ export function render(page, ctx) {
+     // (j-first-renter/x-1); no retirement savings on file: the link opens "What do you have?", where Retirement is ticked (x-2)
+     // (an answer that stands without the Social Security not in yet, standing().withoutSs: the tile gives it, as the Dashboard and
+     // Will the money last? do, and names whose Social Security it leaves out; z1, overview/setup lastsWithoutSs)
++    const startLine = st.retireSavingsUnknown ? retireStartLine(plan, { today, money }) : null;
+     const retireFig = !st.retire && st.retirementKnown ? fig("open", "Retirement", "Not worked out yet", why.retire ?? "Needs what you spend each month.", "Add it ›", setupHref(st.tileAt?.retire ?? "spend"))
+       : !st.retire ? fig("open", "Retirement", "Not worked out yet", why.retire ?? (st.retirementMissing ? `Needs ${st.retirementMissing}.` : "Needs your Social Security."), "Add it ›", setupHref("ages"))
+       // no retirement savings on file: "not known yet", never "Short at 65" while Will the money last? says it does not know
++      // ...said with what starting would do, in Will the money last?'s own words (startSaving, startWords): a grey dot, not a
++      // hollow one; the row still counts as open for the heading (uz-z1, j1-retire). With no sentence, the row as it was
++      : st.retireSavingsUnknown && startLine ? { ...fig("calm", "Retirement", "Add savings ›", `Nothing saved for retirement yet. ${startLine}`, "Add savings ›", setupHref("have")), stillOpen: true, act: true }
+       : st.retireSavingsUnknown ? fig("open", "Retirement", "Not known yet", "Needs your retirement savings.", "Add them ›", setupHref("have"))
+       // its spending is mostly our guesses: the verdict word, calm, never "Short at 65" in amber on guesses alone
+       : st.retireGuessed ? fig("calm", "Retirement", st.retire.verdict === "on track" ? "On track" : st.retire.verdict === "tight" ? "Tight" : "Needs a look", retireTileWords(st), "● Our guesses for now", retireGuessAsk(st).href ?? setupHref(retireGuessAsk(st).id))
+@@ -2388,18 +2452,19 @@ export function render(page, ctx) {
+     // the link's whole name: the arrow is drawn, not read (hb1 fix M2)
+     const ssAdd = retireTileAdd(st, plan);
+     const figs = [nwFig, spareFig, cushionFig, retireFig];
+-    const known = figs.filter((f) => !f.open).length;
++    // (the Retirement row with what starting would do still counts as open here, so no heading moves; uz-z1)
++    const known = figs.filter((f) => !f.open && !f.stillOpen).length;
+     const who = firstName ? `, ${firstName}` : "";
+-    const headWords = !any ? "You're set up. The numbers come next." : known >= 2 ? `Here is where you stand${who}.` : `You're set up${who}. A few more answers fill this in.`;
+-    // the sentence under it only when it says something with a number or a way on; a worry with no figure stays off the heading
+-    // (the row carries its figure). "Rough is fine" otherwise
+-    const said = !any && spendTyped ? "A few more answers will fill this in. Each row says what it needs." : cushionOpen && /emergency fund/i.test(st.headline ?? "") ? (st.spare !== null && st.spare >= 0 ? "Your month works. Add your savings to see your emergency fund." : "Add your savings to see your emergency fund.") : calmHeadline(st.headline, { underWay: !ps.complete });
+-    swap(headHost, ui.h("h1", { class: "su-q", id: "su-q", tabindex: "-1" }, headWords), ui.h("p", {}, /\d/.test(said ?? "") || /^Add your savings/.test(said ?? "") || !any ? said : "Rough is fine: you can change any of these."));
++    // the heading is the answer: the Dashboard's own sentence (calmHeadline, the Dashboard's underWay), then the first move from
++    // standing().moves, as one quiet link; the filled button stays the path's Next (doneHead; uz-z1, j1-nowhere-verdict)
++    const dh = doneHead(st, { underWay: !!ps && ps.started && !ps.complete && !!ps.next, who, any, known, cushionOpen, spendTyped });
++    swap(headHost, ui.h("h1", { class: "su-q", id: "su-q", tabindex: "-1" }, dh.head), dh.line ? ui.h("p", {}, dh.line) : null,
++      dh.move ? ui.h("a", { class: "su-move", href: dh.move.href }, dh.move.words, ui.h("span", { "aria-hidden": "true" }, "\u00a0›")) : null);
+     add(card, ui.h("ul", { class: "su-rows", "aria-label": "Where you stand" }, figs.map((f) => ui.h("li", {},
+       ui.h(f.href ? "a" : "div", { class: "su-rw", href: f.href ?? null },
+         ui.h("span", { class: `su-dot ${f.cls}`, "aria-hidden": "true" }),
+         ui.h("span", { class: "su-k" }, f.label, f.line ? ui.h("span", { class: "su-s" }, f.line, f.extra ?? null) : null),
+-        ui.h("span", { class: `su-v${f.open ? " open" : ""}` }, f.shown))))));
++        ui.h("span", { class: `su-v${f.open || f.act ? " open" : ""}` }, f.shown))))));
+     const anyGuess = figs.some((f) => f.guess);
+     if (anyGuess) add(card, ui.h("p", { class: "su-guessnote" }, "Some of these are our guesses for now: type yours to make them yours."));
+     // the quiet ways to mend an answer, right under the rows: Social Security not in yet (hb1), the state left blank (j2-F12)
+@@ -2410,7 +2475,7 @@ export function render(page, ctx) {
+     // $380 and -$10,085 where the next screens say $384 and -$10,200; follow-up B4)
+     // what's next: the filled Next right under the answers, then the rest of the path folded into one quiet row (j1-reveal-layout)
+     const rest = ps.parts.slice(1);
+-    const minutes = Math.max(5, Math.round((2 * Math.max(1, ps.total - 1)) / 5) * 5);
++    const minutes = restMinutes(ps.total);
+     if (ps.complete) add(card, ui.h("div", { class: "su-end" }, ui.h("a", { class: "btn", href: ps.planHref }, "Back to your plan ›"), ui.h("button", { type: "button", class: "secondary", onClick: () => go("welcome") }, "Change an answer")));
+     else {
+       const left = rest.filter((x) => !x.passed).length;
