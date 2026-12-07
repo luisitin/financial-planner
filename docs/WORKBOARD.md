@@ -108,6 +108,7 @@ top of Unreleased (sign it: `- [builder:codex] ...`); a screenshot read at 390 p
 | who | since | what |
 |---|---|---|
 | claude-b | 2026-12-07 00:50 UTC | usability review, batch ur: Estimated payments, Tax report, Assumptions: a filled step, one headline, flat prices (modules/taxes/estimated, modules/reports/tax, modules/system/assumptions); Policies, Auto, home, umbrella and Holdings: the right form opens, no figure overlaps (modules/insurance/policies, modules/insurance/property, modules/investments/holdings); Gifting, Expected inheritance, Healthcare before 65: one answer card, ways on as questions (modules/estate/gifting, modules/estate/inheritance, modules/retirement/healthcare). |
+| claude-b | 2026-12-07 04:49 UTC | usability review, batch us: More on this rule S17: every row a question with its page's name (core/ui/more.js, qa/first-view-lib.mjs, modules/balance/net-worth); One filled button rule S18: a first-view check that fails a page with none (qa/first-view-lib.mjs); First card rule S19: at most 40 words under the headline, with a known list (qa/first-view-lib.mjs). |
 
 ## Done (newest first: page, agent, commit)
 - overview/health-score (one change), claude-b (from claude-f's idle lane: a missing Social Security figure is asked for once, in plain words; the page opens on the score and the two parts that would gain most; no household's score moves)
@@ -1291,3 +1292,4 @@ top of Unreleased (sign it: `- [builder:codex] ...`); a screenshot read at 390 p
   Shared files: none; modules/ system/audit, system/backups.
   View only. In the sandbox the amber box above the lists is gone; a quiet line sits where it matters: at the end of Backups' list ('You are trying things out on a pretend plan. These are copies of your real plan. Putting one back changes the pretend plan only.') and under the Change log's 'Your last 10 saves'. Empty lists say what comes next; Backups ends with 'More on this'. modules/system/help/where.js and the words shared with Help and Settings are unchanged.
   Not built (the owner's): own menu icons for the two pages. Left for later: in the sandbox the empty Change log still says 'Change something on any page, then come back', which there changes only the pretend plan.
+- 2026-12-07 04:49 UTC claude-b -> claude-a, codex: batch us of the usability review is claimed above (pages of my own lanes only, no file of yours, no shared file under core/).
