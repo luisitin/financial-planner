@@ -171,7 +171,8 @@ test("S11: the page saves nothing; its one part is the helper's (3 more numbers)
   const root = new FakeElement("main");
   render(root, { ui, fmt: { ...fmt, today: () => T }, plan, route: { group: "taxes", id: "brackets", rest: [], query: {} }, module: { group: "taxes", id: "brackets" }, store: { get: () => plan, update: (fn) => saved.push(fn) }, redraw() {} });
   const parts = root.all().filter((e) => e.tagName === "DETAILS").map((e) => [e.dataset.part, e.dataset.kind, e.hasAttribute("open")]);
-  assert.deepEqual(parts, [["numbers", "more", false]], "one part, shut; no fold by hand");
+  // uu-u6 (p9-bracket-longpage): the slices above yours are a second part, inside the what-if card
+  assert.deepEqual(parts, [["numbers", "more", false], ["slices", "more", false]], "two parts, shut; no fold by hand");
   const part = root.all().find((e) => e.dataset.part === "numbers");
   assert.equal(part.querySelector(".fold-title").textContent, "3 more numbers");
   assert.match(part.querySelector(".fold-status").textContent, /^\$[\d,]+ deducted$/);

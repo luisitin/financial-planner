@@ -109,7 +109,8 @@ test("Bracket explorer: headline, one sentence, two tiles; the slices and the li
   const d = B.compute(p, { today: T, extra: 10000 });
   const hero = root.all().find((e) => /\bhero\b/.test(e.className ?? ""));
   const lede = hero.all().find((e) => /\blede\b/.test(e.className ?? ""));
-  assert.equal(textOf(lede), B.nextLine(d, (n) => `$${Math.round(n).toLocaleString("en-US")}`));
+  // uu-u6 (p9-bracket-23): the page draws the sentence with its reason beside the cents
+  assert.equal(textOf(lede), B.nextLine(d, (n) => `$${Math.round(n).toLocaleString("en-US")}`, { why: true }));
   const part = root.all().find((e) => e.dataset?.part === "numbers");
   const outside = root.all().filter((e) => /\bstat\b/.test(e.className ?? "") && !/stat-/.test(e.className ?? "") && !part.all().includes(e));
   // two tiles before the what-if, three in it

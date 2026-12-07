@@ -1,7 +1,8 @@
-// modules/taxes/brackets/view.js -- DOM only. Your bracket and the room left in it first,
-// then what more income would cost, then the whole ladder with your part of each rung filled.
+// modules/taxes/brackets/view.js -- DOM only. Your bracket, why the next dollar costs what it does and the room left in
+// it first, then the whole ladder with your part of each rung filled, then what more income would cost (the slices above
+// yours one tap away), then "More on this".
 import { compute, nextLine } from "./compute.js";
-import { parts } from "../../../core/ui/more.js";
+import { parts, part, links } from "../../../core/ui/more.js";
 import { ratePct } from "../federal/compute.js";
 import { statusLabel } from "../../../core/math/tax.js";
 
@@ -15,10 +16,12 @@ export function render(root, ctx) {
   root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, d.hasIncome ? `${d.whose ? `${d.whose} is` : "You are"} in the ${fmt.pct(d.bracketRate, 0)} bracket` : "Which bracket are you in?"),
     // one sentence on what the next dollars cost (nextLine); the rest one tap away under "3 more numbers" (p9-brackets-length)
-    ui.h("p", { class: "lede" }, d.hasIncome ? nextLine(d, money)
+    // the reason beside the cents when they are not the bracket rate (p9-bracket-23)
+    ui.h("p", { class: "lede" }, d.hasIncome ? nextLine(d, money, { why: true })
       : "Brackets are steps: each slice of income pays its own rate, so moving up a bracket never costs you money on the dollars below it. Add what you earn first, then this page shows where you stand."),
     // nothing earned on file: one way on, not a "$0 extra tax" answer (stress test T3)
-    d.hasIncome ? null : ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income" }, "Add your income")),
+    // with income, the one filled step is the year's whole tax (kit j67); the what-if chips below stay a tint
+    d.hasIncome ? ui.row(ui.h("a", { class: "btn", href: "#/taxes/federal" }, "See my tax for the year ›")) : ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income" }, "Add your income")),
   ));
   const pays = d.whose ? "the two of you pay" : "you pay";
   const overall = d.totalTax < -0.5 ? `the credits are more than the tax, so ${pays} no federal income tax and about ${money(-d.totalTax)} of credits come back`
@@ -43,6 +46,14 @@ export function render(root, ctx) {
       ui.h("div", { class: "rec-sub" }, `${money(x.taxableIncome)} taxable${Number.isFinite(x.roomInBracket) ? `, ${money(x.roomInBracket)} of room in the bracket` : ""}; ${money(x.totalTax)} of tax`)))),
     ui.h("p", { class: "muted small" }, `More income below is added to ${d.whose}'s return. The overall rate above is for both returns together.`),
   ));
+  root.append(ui.card(`The ${d.year} brackets`,
+    ui.h("p", { class: "muted small" }, "Taxable income only, after deductions and not counting long-term gains. The bar shows how much of each bracket you fill."),
+    ui.h("ul", { class: "records" }, d.ladder.map((l) => ui.h("li", { style: l.current && d.hasIncome ? { background: "var(--accent-soft)", borderRadius: "8px" } : null },
+      ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `${fmt.pct(l.rate, 0)}`, l.current && d.hasIncome ? ui.h("span", { class: "pill accent" }, "you are here") : null), ui.h("span", { class: "rec-value" }, Number.isFinite(l.to) ? `${money(l.from)} to ${money(l.to)}` : `over ${money(l.from)}`)),
+      ui.h("div", { class: "rec-sub" }, l.filled > 0 ? `${money(l.filled)} of yours: ${money(l.tax)} of tax` : "none of yours"),
+      l.width ? ui.h("div", { class: "progress", style: { margin: "6px 0 0" } }, ui.h("span", { style: { width: `${Math.round(Math.min(1, l.filled / l.width) * 100)}%` } })) : null))),
+    d.isIndexed ? ui.h("p", { class: "muted small" }, `No official ${d.year} table yet: the last one, inflated.`) : null,
+  ));
   // what more income would cost: a change redraws only the answer under the chips and the box, so the tap that left the
   // box still lands (a whole-page redraw on change swallowed it, stress test x-3) and the focus stays where it was
   const amounts = [5000, 10000, 25000, 50000, 100000];
@@ -53,24 +64,27 @@ export function render(root, ctx) {
       ui.stat("Extra tax", money(e.extra.tax), `on ${money(e.extra.amount)} more`),
       ui.stat("Rate on it", fmt.pct(e.extra.rate, 1), e.extra.bracketRate !== e.bracketRate ? `ends in the ${fmt.pct(e.extra.bracketRate, 0)} bracket` : `stays in the ${fmt.pct(e.bracketRate, 0)} bracket`),
       ui.stat("You keep", money(e.extra.keep), "before state tax"),
-    ) : null,
-    e.above.length ? ui.h("ul", { class: "records" }, e.above.map((s) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, Number.isFinite(s.amount) ? `The next ${money(s.amount)}` : "Everything above that"), ui.h("span", { class: "rec-value" }, `at ${fmt.pct(s.rate, 0)}`)), Number.isFinite(s.tax) ? ui.h("div", { class: "rec-sub" }, `${money(s.tax)} of tax on that slice`) : null))) : null].filter(Boolean);
+    ) : null].filter(Boolean);
     if (answer.replaceChildren) answer.replaceChildren(...kids); else answer.append(...kids);
   };
-  const chips = ui.h("div", { class: "chips" }, amounts.map((a) => ui.h("button", { type: "button", class: `chip${a === extra ? " on" : ""}`, "data-amount": a, "aria-pressed": a === extra ? "true" : "false", onClick: () => { extra = a; custom.value = a; mark(); drawAnswer(); } }, `+${fmt.money(a, cur)}`)));
+  // the box shows the amount with commas ("10,000"), as the chips write it; blank reads as nothing extra
+  // (a text-only stand-in in the module tests hands back one node: it is both)
+  const made = ui.moneyBox({ name: "extra", value: extra, min: 0, max: 1e8, label: "Extra income" });
+  const box = made?.box ?? made, custom = made?.input ?? made;
+  const chips = ui.h("div", { class: "chips" }, amounts.map((a) => ui.h("button", { type: "button", class: `chip${a === extra ? " on" : ""}`, "data-amount": a, "aria-pressed": a === extra ? "true" : "false", onClick: () => { extra = a; custom.value = Number(a).toLocaleString("en-US"); mark(); drawAnswer(); } }, `+${fmt.money(a, cur)}`)));
   const mark = () => chips.querySelectorAll(".chip").forEach((c) => { const on = Number(c.dataset.amount) === extra; c.classList.toggle("on", on); c.setAttribute("aria-pressed", on ? "true" : "false"); });
-  const custom = ui.input({ type: "number", value: extra, min: 0, max: 100000000, step: "1000", inputmode: "numeric", "aria-label": "Extra income", onChange: (e) => { extra = Math.min(1e8, Math.max(0, Number(e.target.value) || 0)); mark(); drawAnswer(); } });
+  custom.addEventListener?.("change", () => { extra = Math.min(1e8, Math.max(0, ui.moneyValue?.(custom) ?? 0)); mark(); drawAnswer(); });
   drawAnswer();
+  // the slices above yours, one quiet part built once from d.above (it does not depend on the amount), so a chip tap never
+  // shuts it; the ladder above already shows the same rates (p9-bracket-longpage)
+  const slices = d.above.length ? part(ctx, { id: "slices", kind: "more", n: d.above.length, noun: "rates above yours", one: "rate above yours", body: () =>
+    ui.h("ul", { class: "records" }, d.above.map((s) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, Number.isFinite(s.amount) ? `The next ${money(s.amount)}` : "Everything above that"), ui.h("span", { class: "rec-value" }, `at ${fmt.pct(s.rate, 0)}`)), Number.isFinite(s.tax) ? ui.h("div", { class: "rec-sub" }, `${money(s.tax)} of tax on that slice`) : null))) }) : null;
   if (d.hasIncome) root.append(ui.card("What more income would cost",
-    ui.h("p", { class: "muted small" }, "A raise, a bonus, a Roth conversion, an IRA withdrawal: the tax on just the extra, bracket by bracket (plus any Social Security or gains it makes taxable)."),
-    chips, ui.h("div", { class: "form" }, ui.field("Or an amount", custom)), answer,
+    ui.h("p", { class: "muted small" }, "A raise, a bonus, moving money into a Roth account, an IRA withdrawal: the tax on just the extra, bracket by bracket (plus any Social Security or gains it makes taxable)."),
+    chips, ui.h("div", { class: "form" }, ui.field("Or an amount", box)), answer, slices,
   ));
-  root.append(ui.card(`The ${d.year} brackets`,
-    ui.h("p", { class: "muted small" }, "Taxable income only, after deductions and not counting long-term gains. The bar shows how much of each bracket you fill."),
-    ui.h("ul", { class: "records" }, d.ladder.map((l) => ui.h("li", { style: l.current && d.hasIncome ? { background: "var(--accent-soft)", borderRadius: "8px" } : null },
-      ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `${fmt.pct(l.rate, 0)}`, l.current && d.hasIncome ? ui.h("span", { class: "pill accent" }, "you are here") : null), ui.h("span", { class: "rec-value" }, Number.isFinite(l.to) ? `${money(l.from)} to ${money(l.to)}` : `over ${money(l.from)}`)),
-      ui.h("div", { class: "rec-sub" }, l.filled > 0 ? `${money(l.filled)} of yours: ${money(l.tax)} of tax` : "none of yours"),
-      l.width ? ui.h("div", { class: "progress", style: { margin: "6px 0 0" } }, ui.h("span", { style: { width: `${Math.round(Math.min(1, l.filled / l.width) * 100)}%` } })) : null))),
-    d.isIndexed ? ui.h("p", { class: "muted small" }, `No official ${d.year} table yet: the last one, inflated.`) : null,
-  ));
+  if (d.hasIncome) root.append(ui.h("div", {}, links(ctx, [
+    { href: "#/taxes/withholding", ask: "Is enough tax taken from my pay?", says: "Withholding check" },
+    { href: "#/taxes/capital-gains", ask: "What would selling shares cost?", says: "Capital gains" },
+  ])));
 }

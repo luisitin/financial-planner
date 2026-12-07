@@ -92,3 +92,25 @@ credits cover the tax). Bracket, Next dollar and Deductions, the separate-return
 inside its bracket: overall you pay 9.3%." and the gains note sit in the shut part "3 more numbers" (core/ui/more.js, status
 "$33,538 deducted"). The what-if, the slices and the bracket list keep every figure; the chips still save nothing. Tests: "S11" in
 module.test.mjs, `tests/un-n1-tax-pages.test.mjs`.
+
+## The reason beside the cents, the ladder first (usability batch uu, track u6, 2026-11-26)
+Review p9-bracket-23, p9-bracket-longpage, p9-cg-whatif-layout (its Bracket explorer part); kit j67, j97.
+- **The reason beside the cents.** `nextLine(d, money, { why: true })` puts `whyWords(d)` right after "in federal tax", only when
+  `Math.round(marginal * 100)` differs from `Math.round(bracketRate * 100)`. The cases are the "3 more numbers" Next dollar
+  tile's own: more and the child care credit moves it "(22% plus a smaller child care credit)"; more otherwise "(10% plus the
+  Social Security or gains it pulls into tax)"; less and the credit moves it "(less than 22%: the child care credit covers
+  part)", at no cents "(the child care credit covers it)" when it alone covers the tax, else "(the credits cover it)"; less with
+  a business deduction "(less than 12%: the business deduction grows too)"; any other case says nothing. Without the option the
+  sentence is byte for byte the earlier one (tests/un-n1-tax-pages.test.mjs). The invented family: "$124,733 of taxable income
+  in 2026. The next dollar costs about 23 cents in federal tax (22% plus a smaller child care credit); the 24% rate starts
+  $86,667 further up."
+- **One filled step.** With income the hero ends in "See my tax for the year ›" (Federal estimate); the chips stay a tint.
+- **The ladder first.** "The 2026 brackets" (with "you are here") comes right after the tiles; the what-if follows it. The
+  slices above yours ("The next $86,667 at 22%", from `d.above`, which does not depend on the amount) moved out of the answer
+  into one part of core/ui/more.js inside the what-if card, "N more rates above yours", built once, so a chip tap never shuts
+  it. The help says "moving money into a Roth account" in place of "a Roth conversion".
+- **The amount box** is the kit's money box ("$" in front, "10,000" with its comma); a chip writes "25,000"; a blank box is 0.
+  A change still redraws only the answer (stress test x-3).
+- **More on this** (with income): "Is enough tax taken from my pay?" (Withholding check) and "What would selling shares cost?"
+  (Capital gains).
+Tests: tests/uu-u6-brackets-projection.test.mjs.

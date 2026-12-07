@@ -76,13 +76,34 @@ export function compute(plan, params = {}) {
  * the next rate starts. `money` formats. About 25 words. Pure; null without income.
  *   "$100,800 of taxable income in 2026. The next dollar costs about 22 cents in federal tax; the 24% rate starts $86,667 further up."
  */
-export function nextLine(d, money) {
+export function nextLine(d, money, { why = false } = {}) {
   if (!d?.hasIncome) return null;
   const c = Math.round((Number(d.marginal) || 0) * 100);
-  const cost = c <= 0 ? "costs no federal tax" : `costs about ${c} cent${c === 1 ? "" : "s"} in federal tax`;
+  const cost = (c <= 0 ? "costs no federal tax" : `costs about ${c} cent${c === 1 ? "" : "s"} in federal tax`) + (why ? whyWords(d) : "");
   const whose = d.whose ? `On ${d.whose}'s return, ` : "";
   const income = `${whose}${money(d.ordinaryTaxable)} of taxable income in ${d.year}.`;
   return Number.isFinite(d.roomInBracket)
     ? `${income} The next dollar ${cost}; the ${Math.round(d.nextRate * 100)}% rate starts ${money(d.roomInBracket)} further up.`
     : `${income} You are in the top bracket: the next dollar ${cost}.`;
+}
+
+/**
+ * Why the next dollar is not the bracket rate (usability review p9-bracket-23, 2026-11-26), in the cases the "3 more numbers"
+ * tile names: "" when the cents and the bracket round to the same whole percent, or no case says why. Pure. nextLine puts it
+ * right after "in federal tax" when asked ({ why: true }).
+ *   more, the child care credit moves it:  " (22% plus a smaller child care credit)"
+ *   more, otherwise:                      " (12% plus the Social Security or gains it pulls into tax)"
+ *   less, the child care credit moves it: " (less than 22%: the child care credit covers part)"
+ *   none, the child care credit moves it: " (the child care credit covers it)" or, with other credits, " (the credits cover it)"
+ *   less, a business deduction:           " (less than 12%: the business deduction grows too)"
+ */
+export function whyWords(d) {
+  const m = Math.round((Number(d?.marginal) || 0) * 100), b = Math.round((Number(d?.bracketRate) || 0) * 100);
+  if (m === b) return "";
+  if (m > b) return d.careMoves ? ` (${b}% plus a smaller child care credit)` : ` (${b}% plus the Social Security or gains it pulls into tax)`;
+  // at no cents the tile's own case: the credit covers the tax on more pay, all of it (careCoversTax) or with the others
+  if (d.careMoves && m <= 0) return d.careCoversTax ? " (the child care credit covers it)" : " (the credits cover it)";
+  if (d.careMoves) return ` (less than ${b}%: the child care credit covers part)`;
+  if ((Number(d.businessDeduction) || 0) > 0.5) return ` (less than ${b}%: the business deduction grows too)`;
+  return "";
 }
