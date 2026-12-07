@@ -72,7 +72,6 @@
   "property/vehicles": {"plan":{"figs":27},"checks":{"S17":2,"S18":1,"S19":3},"hero":50},
   "reports/export": {"checks":{"S18":3,"S19":1},"hero":60},
   "retirement/buckets": {"plan":{"words":210,"figs":12},"checks":{"S17":2,"S18":2}},
-  "retirement/cash-flow": {"checks":{"S18":2}},
   "retirement/claiming": {"checks":{"S17":6,"S18":1}},
   "retirement/contributions": {"checks":{"S19":1},"hero":50},
   "retirement/early-access": {"checks":{"S17":2,"S18":3,"S19":1},"hero":50},

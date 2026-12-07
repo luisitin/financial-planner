@@ -230,3 +230,19 @@ The page opened with three dollar totals and then about 37 run-on rows (4,793 px
 No figure moved: the y2 invariance (module.test.mjs) and tests/year-change-invariance.test.mjs still meet their stored digests,
 with the changed words put back by tests/uh-h3-words-back.mjs. Asked for but not built: the fold's title "All years" (the
 first-view check allows only the vocabulary's "N more years"; qa/ is outside this track).
+
+## Nothing saved: the ledger behind a tap; the next step in the hero (usability review 2026-11-26, p7-cf-empty, p7-cf-intro, p7-cf-nextlink; track ux/x6, builder claude-b)
+- Under "we can't say yet" (`d.unknown`: renterDebt, persona sam) the hero is unchanged (the unknown sentence and its one filled
+  "Add what you own ›"), "Change the view" stays first, and the ledger, exactly as before, is one shut part of core/ui/more.js:
+  kind how, "How this is worked out", status "N years" (every year the ledger covers, the collapsed tail included; 31 for
+  renterDebt). Its body is built at once and opens with `UNKNOWN_LEDGER`: "Nothing is saved yet, so each year below counts only
+  what comes in against what you plan to spend." Inside it every year is drawn (no inner "N more years" part: a part inside a
+  part). It opens itself for a year with a change mark, the open year, a green line or the line of changes in years not listed
+  (docs/OPTIONAL.md R9).
+- The answer known: the hero gains one filled button, `ORDER_BUTTON` "Which account pays first? ›" (Withdrawal order), the step
+  the caption's withdrawal order leads to. First-view check S18 is 0 for this page now.
+- `TAP_WORDS`: "Tap a year to see more, or to change it: spend more or less, or add money in or a cost that happens once."
+- "More on this" (`WAY_ON`) last on the page whenever the page draws: "What if markets repeat history?" (If history repeated)
+  and "Will the money last?".
+- No figure moved (compute.js untouched). The older digests of the drawn page are met through tests/ux-x6-words-back.mjs,
+  chained before tests/uh-h3-words-back.mjs. Tests: tests/ux-x6-cash-flow.test.mjs, module.test.mjs (tap line pins).

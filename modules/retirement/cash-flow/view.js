@@ -8,7 +8,7 @@ import { needItem } from "../../../core/words.js";
 import { compute, yearChanges, yearMarks, yearOffers, yearChange, yearFacts, lessRoom, removeYearChange } from "./compute.js";
 import { saveHappening, nextId, check as checkHappening, lineWords, drawSets, AMOUNT_CEILING, MONTHLY_CEILING } from "../happenings.js";
 import { answerOf, answerChangeWords } from "../levers.js";
-import { part, parts } from "../../../core/ui/more.js";
+import { part, parts, links } from "../../../core/ui/more.js";
 /** The page's own question inside the "we can't say yet" sentence (projection unknownWords). */
 export const UNKNOWN_WHAT = "whether the money lasts";
 /**
@@ -179,8 +179,19 @@ export function viewStatus({ real = true, from = "retirement" } = {}) {
   return from === "all" ? "every year" : "";
 }
 
-/** "Tap a year to change it.": its own line first in the ledger (critic of item 32, P2), with a chevron on each phone record. */
-export const TAP_WORDS = "Tap a year to change it.";
+/** How to change a year: its own line first in the ledger (critic of item 32, P2), with a chevron on each phone record. It says
+ * what a tap shows and what it can change, in the chips' own words (usability review 2026-11-26, p7-cf-intro: "Tap a year to change
+ * it." said neither). */
+export const TAP_WORDS = "Tap a year to see more, or to change it: spend more or less, or add money in or a cost that happens once.";
+/** The hero's one filled button once the answer is known: the step the caption's withdrawal order leads to (p7-cf-nextlink). */
+export const ORDER_BUTTON = "Which account pays first? ›";
+/** Under "we can't say yet" the ledger is one shut part (p7-cf-empty); its first line says what the years count. */
+export const UNKNOWN_LEDGER = "Nothing is saved yet, so each year below counts only what comes in against what you plan to spend.";
+/** "More on this", last on the page (p7-cf-nextlink). */
+export const WAY_ON = Object.freeze([
+  { href: "#/retirement/historical", ask: "What if markets repeat history?", says: "If history repeated" },
+  { href: "#/retirement/projection", ask: "Will the money last?" },
+]);
 
 // the plan's own withdrawal order, not a fixed one (stress test 2026-11-11: the key named one order whatever Withdrawal order chose)
 // the same names as Which account to draw from first: taxable, pre-tax, Roth (review of the cash-flow key)
@@ -219,7 +230,9 @@ export function render(root, ctx) {
     // the answer in words from the page's own figures (usability review 2026-11-26, p7-cashflow-wall); nothing saved for
     // retirement and nothing going in: the projection's own "we can't say yet" (whole-app sweep x3), and no totals beside it
     ui.h("p", { class: "lede" }, headWords(d, money)),
-    d.unknown ? ui.row(ui.h("a", { class: "btn", href: "#/balance/net-worth" }, "Add what you own ›")) : null,
+    d.unknown ? ui.row(ui.h("a", { class: "btn", href: "#/balance/net-worth" }, "Add what you own ›"))
+      // the answer known: the next step, which account pays first (usability review 2026-11-26, p7-cf-nextlink, first-view S18)
+      : ui.row(ui.h("a", { class: "btn", href: "#/retirement/withdrawal-order" }, ORDER_BUTTON)),
   ));
   const rowsAll = state.from === "all" ? d.rows : d.rows.filter((r) => r.retired);
   // the two choices behind one quiet row (p7-cashflow-wall); a choice keeps the row open on the drawing it causes
@@ -418,7 +431,8 @@ export function render(root, ctx) {
   // green line and a year the money does not cover (red) stay in sight, in their place (docs/OPTIONAL.md R9)
   const keepIt = (r) => !!marks[r.year] || state.open === r.year || noticeYear === r.year || (!!r.shortfall && !d.unknown);
   const firstRows = rows.filter((r, i) => i < FIRST_YEARS || keepIt(r));
-  const restRows = firstRows.length + 3 > rows.length ? [] : rows.filter((r) => !firstRows.includes(r));
+  // under "we can't say yet" the whole ledger is one shut part: every year in it, no part inside the part (p7-cf-empty)
+  const restRows = d.unknown || firstRows.length + 3 > rows.length ? [] : rows.filter((r) => !firstRows.includes(r));
   const shownRows = restRows.length ? firstRows : rows;
   const tailLi = tailRow ? ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: `rec-title${bad}` }, `${tailRow.first} to ${tailRow.last}`), ui.h("span", { class: `rec-value${bad}` }, d.unknown ? LEFT_UNKNOWN_RECORD : `${money(0)} left`)), ui.h("div", { class: `rec-sub${bad}` }, shortWords(money(tailRow.short), { unknown: !!d.unknown, every: true }))) : null;
   const records = ui.h("div", { class: "only-narrow cf-narrow" },
@@ -430,7 +444,7 @@ export function render(root, ctx) {
   page.append(parts(ctx, { id: "view", kind: "item", title: VIEW_TITLE, says: viewStatus(state), open: viewOpen || byFilter || null,
     body: [ui.h("p", { class: "muted small" }, VIEW_HELP),
       ui.h("form", { class: "form", onSubmit: (e) => e?.preventDefault?.() }, ui.field("Show amounts in", realSel), ui.field("Years", fromSel))] }));
-  page.append(ui.card(null,
+  const ledger = [
     // a green line whose year has no row now (the money runs out before it): at the top of the ledger
     notice,
     // how to change a year, first in the ledger (critic of item 32, P2); a chevron on each phone record says it too
@@ -444,5 +458,16 @@ export function render(root, ctx) {
     // the whole plan's totals, which the headline said before p7-cashflow-wall, under the years and only when the page can
     // answer (critic P2)
     d.unknown ? null : ui.h("p", { class: "muted small cf-totals", style: { margin: "12px 0 0" } }, totalsWords(d, money)),
-  ));
+  ];
+  if (!d.unknown) page.append(ui.card(null, ...ledger));
+  else {
+    // (usability review 2026-11-26, p7-cf-empty: under "we can't say yet" a ledger of years "of spending not covered" followed the
+    // sentence) the ledger, as it was, inside one shut part with every year it covers in its status; built at once. It opens for a
+    // year with a change, the open year, a green line or the line of changes in years not listed (docs/OPTIONAL.md R9)
+    const inSight = rows.some((r) => keepIt(r)) || !!notice || noticeYear !== null || !!hiddenLine;
+    page.append(parts(ctx, { id: "ledger", kind: "how", says: `${rowsAll.length} years`, open: inSight || null,
+      body: [ui.h("p", { class: "muted small cf-unknown" }, UNKNOWN_LEDGER), ...ledger.filter(Boolean)] }));
+  }
+  // the way on, last on the page (p7-cf-nextlink)
+  page.append(links(ctx, WAY_ON.map((r) => ({ ...r }))));
 }

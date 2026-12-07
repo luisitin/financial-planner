@@ -146,7 +146,8 @@ test("change this year: the figures move as the engine counts each kind (today's
 test("change this year: tap a year, Spend more, Save: the plan holds that happening, the row says it, the green line names the new answer, Undo takes it out", async () => {
   const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
   const s = await yearPage(familyPlan(TY));
-  assert.match(s.text(), /Years from retirement on every year Tap a year to change it\. /, "how to change a year: first in the ledger, its own line");
+  // (ux/x6, p7-cf-intro: the line says what a tap shows and changes)
+  assert.match(s.text(), /Years from retirement on every year Tap a year to see more, or to change it: spend more or less, or add money in or a cost that happens once\. /, "how to change a year: first in the ledger, its own line");
   assert.match(s.text(), /Left: savings at year end\. Money comes out of cash first/);
   const btn = s.row(2060).querySelector(".cf-row");
   assert.equal(btn.getAttribute("aria-expanded"), "false");
@@ -365,7 +366,7 @@ test("change this year: the words of the green line, one sentence per case, and 
   assert.equal(hiddenSaid("A new roof in 2040: $40,000 out of savings"), "Your changes in years not listed here: A new roof in 2040: $40,000 out of savings.");
   assert.equal(hiddenSaid("A new roof in 2040: $40,000 out of savings", { byFilter: true }), "Your changes in years not listed here: A new roof in 2040: $40,000 out of savings. Choose every year under Years to see it.");
   assert.equal(hiddenSaid("x; y", { byFilter: true, many: true }), "Your changes in years not listed here: x; y. Choose every year under Years to see them.");
-  assert.equal(TAP_WORDS, "Tap a year to change it.");
+  assert.equal(TAP_WORDS, "Tap a year to see more, or to change it: spend more or less, or add money in or a cost that happens once.");   // (ux/x6, p7-cf-intro)
   assert.deepEqual(Object.values(CHIP), ["Spend more", "Spend less", "Money coming in once", "A big cost once"]);
 });
 
@@ -480,7 +481,8 @@ test("critic F4 and F5: money in says where it goes; a change in a year with no 
   // before retirement, with Years from retirement on: the line names it and the way to see it
   const p = familyPlan(TY); p.retirement.happenings = [{ id: "h1", kind: "out", year: 2040, name: "A new roof", amount: 40000 }];
   const h = await yearPage(p);
-  assert.match(h.text(), /Tap a year to change it\. Your changes in years not listed here: A new roof in 2040: \$40,000 out of savings\. Choose every year under Years to see it\. /);
+  // (ux/x6, p7-cf-intro: the tap line in its new words)
+  assert.match(h.text(), /Tap a year to see more, or to change it: spend more or less, or add money in or a cost that happens once\. Your changes in years not listed here: A new roof in 2040: \$40,000 out of savings\. Choose every year under Years to see it\. /);
   const years = h.root.all().find((e) => e.tagName === "SELECT" && e.getAttribute("aria-label") === "Years");
   years.value = "all"; years.dispatch("change");
   h.draw();
@@ -567,7 +569,8 @@ test("y2 (b) nothing saved (Riley): a year with nothing left reads Left: not kno
   // (uh/h3, p7-cashflow-wall: the record's second line is "Spending $X · From savings $Y", the $0 pieces left out)
   assert.match(s.text(y), /^2067 · age 65 Left: not known yet Spending \$[\d,]+( · From savings \$[\d,]+)? \$[\d,]+ of spending not covered this year$/);
   // the folded run of years: "Left: not known yet" and what is not covered, with no "nothing left" under it
-  const tail = s.root.all().filter((e) => e.tagName === "LI").at(-1);
+  // (ux/x6, p7-cf-nextlink: "More on this" is last on the page now; the folded run is the last year record's list item)
+  const tail = s.root.all().filter((e) => e.tagName === "LI" && e.parentNode?.className === "records").at(-1);
   assert.match(s.text(tail), /^2068 to 2097 Left: not known yet about \$[\d,]+ of spending a year not covered$/);
   // the table (a wider screen): the Left cell of 2067 is "not known yet" under the column's heading, and the line under it has no
   // "nothing left"
@@ -632,7 +635,9 @@ test("y2 (b) invariance: the figures for every household, and the words wherever
     const s = await yearPage(plan, { route: { rest: [], query: {}, name } });
     // (uh/h3, p7-cashflow-wall: the headline, the phone records and two folds read in new words; tests/uh-h3-words-back.mjs puts them back)
     const { h3PageBack } = await import("../../../tests/uh-h3-words-back.mjs");
-    const words = safe(() => { s.draw(); return h3PageBack(s.root, s.now, TY); });
+    // (ux/x6, p7-cf-*: the hero's button, "More on this", the tap line and the unknown ledger's part; tests/ux-x6-words-back.mjs)
+    const { x6Back } = await import("../../../tests/ux-x6-words-back.mjs");
+    const words = safe(() => { s.draw(); x6Back(s.root); return h3PageBack(s.root, s.now, TY); });
     now[name] = { figures: await y2Digest([real, nominal]), words: await y2Digest(words), unknown: !!real?.unknown, ready: real?.ready !== false };
   }
   if (process.env.PRINT_Y2) { fs.writeFileSync(file, `${JSON.stringify({ note: "digests at 398a01e (y2 leftovers); PRINT_Y2=1 writes them again: only on that code", plans: now }, null, 1)}\n`); return; }
