@@ -89,6 +89,10 @@ process.on("uncaughtException", late);
 // page's sums 30 ms later). While a page draws, its short timers (600 ms or less, and the ones they set) are kept in
 // `timers`, and the drawing is counted once they have all run, at most SETTLE_MS later. A longer one (a green line
 // taken away after 4 s) is the page's own business and not waited for.
+// SETTLE_MS is counted in this process's own processor time, not on the wall clock: on a machine busy with other work a
+// page still working out a figure (Will the money last?'s bad-run answer) was counted half drawn and failed a rule it
+// passes on a quiet one ("What this answer rests on holds 0 figures", seen in three checkers' runs). SETTLE_WALL_MS is
+// the wall-clock stop for a page that never comes to rest.
 const realSetTimeout = globalThis.setTimeout, realClearTimeout = globalThis.clearTimeout;
 let timers = null;
 const owner = new Map();
@@ -100,7 +104,8 @@ globalThis.setTimeout = function (fn, ms = 0, ...a) {
   return id;
 };
 globalThis.clearTimeout = function (id) { owner.get(id)?.delete(id); owner.delete(id); return realClearTimeout(id); };
-export const SETTLE_MS = 3000;
+export const SETTLE_MS = 3000, SETTLE_WALL_MS = 20000;
+const cpuMs = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; };
 const tick = (ms = 0) => new Promise((r) => realSetTimeout(r, ms));
 const AI_DEFAULTS = { provider: "ollama", host: "127.0.0.1", port: 11434, model: "", baseUrl: "", apiKey: "", source: "defaults" };
 
@@ -153,11 +158,11 @@ export async function draw(key, who, { query = {}, boxes = false } = {}) {
   const mine = (timers = new Set());
   try {
     await m.render(root, ctx);
-    const until = performance.now() + SETTLE_MS;
+    const until = cpuMs() + SETTLE_MS, wallUntil = performance.now() + SETTLE_WALL_MS;
     for (let i = 0; ; i++) {
       if (waits.size) await Promise.allSettled([...waits]);
       if (!waits.size && !mine.size && i >= 1) break;   // one turn of the event loop has run every promise the draw started
-      if (performance.now() > until) { unsettled = true; break; }
+      if (cpuMs() > until || performance.now() > wallUntil) { unsettled = true; break; }
       await tick(mine.size ? 2 : 0);
     }
   } catch (e) { error = String(e?.message ?? e).slice(0, 160); }
@@ -444,7 +449,7 @@ export async function measurePage(key, { moved = [] } = {}) {
   let adopted = adoptedSource(key);
   const take = (who, d) => {
     if (d.late.length) r.late.push(...d.late.map((x) => `${who}: ${x}`));
-    if (d.unsettled) r.notes.push(`${who}: still drawing ${SETTLE_MS / 1000} s after the first paint (counted as it stood then)`);
+    if (d.unsettled) r.notes.push(`${who}: still drawing after ${SETTLE_MS / 1000} s of work (counted as it stood then)`);
     if (d.error) { r.households[who] = { error: d.error }; return; }
     r.households[who] = count(d.root);
     if (all(d.root, (e) => e.dataset?.part !== undefined).length) adopted = true;
