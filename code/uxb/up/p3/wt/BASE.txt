@@ -1,6 +1,7 @@
 worktree: $SP/uxb/up/p3/wt
 base (a commit on the shared branch): ef68759
-head when packaged: ef68759
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 97ded2d
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: fe4f-a5b5-df14-d362-d6f2-6e2f-46dc-9d48-fc1f-f431
+tree: 383f-fea6-a331-abda-e57d-39b9-ec64-5d81-21af-cae1
+  97ded2d Retirement contributions: the first card says what the plan has (p7-contributions-ask)

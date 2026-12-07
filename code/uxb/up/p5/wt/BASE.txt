@@ -1,6 +1,7 @@
 worktree: $SP/uxb/up/p5/wt
 base (a commit on the shared branch): ef68759
-head when packaged: ef68759
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: aad3b06
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: fe4f-a5b5-df14-d362-d6f2-6e2f-46dc-9d48-fc1f-f431
+tree: 8dca-ae7e-9e86-7842-75fc-95cd-01d7-ebf3-88d9-a9ac
+  aad3b06 Performance: one answer, each account once, plain return words, a way on

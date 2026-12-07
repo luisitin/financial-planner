@@ -9,7 +9,26 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-12-07 02:05 UTC (newest)**
+**Update 2026-12-07 02:55 UTC (newest)**
+
+- LIVE: main = branch = fdfeca5, live 08:49 PM CST Sun 6 Dec (193,114 tests, 0 fail, first run, live-check OK
+  169 pages): batch uo, the last five jobs of the first plan (Social Security; HSA and FSA; Estate documents,
+  Beneficiary audit, Legacy goals; Check a statement, Statement reader; Asset location, Dividends) plus the
+  first-view harness's processor-time settle limit. ALL THIRTY JOBS OF THE FIRST PLAN ARE LIVE. uo's worktrees are
+  removed. No landing is running.
+- up (p1..p5) BUILDING as workflow wbxhpnwbb since 01:42 UTC. When it returns: wave-read.py, fix small findings,
+  lower first-view counts per page with `node qa/first-view-node.mjs <pages> --write` in each worktree (commit
+  "First-view counts lowered to what the pages now show"), notes script from $SP/land-uo-note.py as a model
+  (title_starts in $SP/uxb/up-claim.txt), land with land-mix-run.sh, and start uq, then ur.
+  If two jobs wired a words-back helper into the same line of an invariance test, the pick sticks: resolve by
+  hand in $SP/land (keep both), `git cherry-pick --continue`, pick the rest with `bash $SP/pick2.sh <commits>`,
+  then `bash $SP/land-mix-resume.sh <tracks> <commits> "<subject>" <note.py>`.
+- Usage at 02:49 UTC: five_hour 83% (resets 03:30 UTC), seven_day 34%. Do not start a second workflow before
+  03:30 UTC. The week rises about 2 points an hour with one build wave and landings.
+- Next after round 2's pages: briefs for the kit-wide pieces (see the 00:10 block), one at a time; then a second
+  whole-app review on a phone.
+
+**Update 2026-12-07 02:05 UTC**
 
 - LIVE: main = branch = 5ea7c76, live 07:57 PM CST Sun 6 Dec (193,078 tests, 0 fail, passed on the first run,
   live-check OK 169 pages): batch un, five jobs on nine pages (Tax, year by year, Bracket explorer; Categorize,

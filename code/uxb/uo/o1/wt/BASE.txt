@@ -1,9 +1,0 @@
-worktree: $SP/uxb/uo/o1/wt
-base (a commit on the shared branch): 430c94a
-head when packaged: ac29d39
-commits above base: 3 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 493d-bce8-a2f4-59c4-9c3d-adc8-ed5c-a728-6522-bab3
-  ac29d39 First-view counts lowered to what the pages now show
-  c6d300f First-view check: a page gets 3 s of its own work to come to rest
-  6e5a280 Social Security opens on its answer and one line (p8-ss-editor-first-view, p8-empty-wordy-hero)

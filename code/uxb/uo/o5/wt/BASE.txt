@@ -1,8 +1,0 @@
-worktree: $SP/uxb/uo/o5/wt
-base (a commit on the shared branch): 430c94a
-head when packaged: 00688e8
-commits above base: 2 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: ae99-5168-9417-90d8-9030-2010-146c-b5a2-3b0c-dbb3
-  00688e8 Dividends: the two amounts for the Federal estimate's boxes, named as they read there, with one button to them
-  896ec0e Asset location: a headline and one sentence, kinds keep their names, no ideal mix for holdings with no kind

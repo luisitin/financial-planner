@@ -1,3 +1,31 @@
+From fa82091 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 02:04:39 +0000
+Subject: [PATCH] Financial statements and Annual review pack lead with the
+ answer
+
+Usability review 2026-11-26 (p12-04, p12-08, p12-17, p12-18). Both reports open with one card
+before the sheet: a headline from the sheet's own compute, a short version, then the one filled
+Print (the kit's own print row removed on these two pages; report-kit.js unchanged). The
+statements say debts in words, not brackets, and name each statement in plain words; their gate
+has one verb button. The review leaves empty sections out and names them once, keeps the bank
+files' caveats on screen, and its year chips redraw instead of saving the plan.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                  |   1 +
+ modules/reports/annual-review/README.md       |  22 ++
+ modules/reports/annual-review/module.test.mjs |  27 ++
+ modules/reports/annual-review/view.js         |  99 ++++++-
+ modules/reports/statements/README.md          |  21 +-
+ modules/reports/statements/module.test.mjs    |  14 +
+ modules/reports/statements/view.js            | 115 ++++++---
+ .../up-p1-reports-statements-review.test.mjs  | 244 ++++++++++++++++++
+ 8 files changed, 494 insertions(+), 49 deletions(-)
+ create mode 100644 tests/up-p1-reports-statements-review.test.mjs
+
 diff --git a/CHANGELOG.md b/CHANGELOG.md
 index fc2387a..1330ac1 100644
 --- a/CHANGELOG.md
@@ -448,28 +476,6 @@ index 849ce4e..134ec65 100644
 +    sheet.append(ui.h("p", { class: "rp-foot" }, `Prepared with Financial Planner on ${longDate(d.today)} from the balances and amounts in the plan. Money owed and money going out are taken off the totals above them.`));
    });
  }
-diff --git a/probe3.tmp.mjs b/probe3.tmp.mjs
-new file mode 100644
-index 0000000..2600f7a
---- /dev/null
-+++ b/probe3.tmp.mjs
-@@ -0,0 +1,16 @@
-+import { migrate, emptyPlan } from "./core/schema/migrate.js";
-+import { familyPlan } from "./qa/fixtures/family-plan.mjs";
-+import { renterDebtPlan } from "./qa/fixtures/renter-debt-plan.mjs";
-+import { retiredCouplePlan } from "./qa/fixtures/retired-couple-plan.mjs";
-+import { cardGapPlan } from "./qa/fixtures/card-gap-plan.mjs";
-+const L = await import("./qa/first-view-lib.mjs");
-+const app = await L.loadApp();
-+app.plans.cg = migrate(cardGapPlan("2026-11-02"));
-+const textOf = (el) => (el.data !== undefined && !el.tagName ? el.data : el.tagName === "STYLE" ? "" : (el.childNodes ?? []).map(textOf).join(" ")).replace(/\s+/g, " ").trim();
-+for (const key of ["reports/statements", "reports/annual-review"]) for (const who of ["family", "renterDebt", "retiredCouple", "empty", "cg"]) {
-+  const d = await L.draw(key, who);
-+  if (d.error) { console.log(key, who, "ERR", d.error); continue; }
-+  const all = d.root.all();
-+  console.log("\n==", key, who, "filled:", all.filter((n) => L.isFilled(n)).map(textOf));
-+  console.log(textOf(d.root).slice(0, 1400));
-+}
 diff --git a/tests/up-p1-reports-statements-review.test.mjs b/tests/up-p1-reports-statements-review.test.mjs
 new file mode 100644
 index 0000000..ff278b2
@@ -720,3 +726,6 @@ index 0000000..ff278b2
 +  // put the page's year back for the next drawing in this process
 +  r.all.find((e) => e.tagName === "BUTTON" && textOf(e) === "2026 so far").click();
 +});
+-- 
+2.43.0
+

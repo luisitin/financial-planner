@@ -1,0 +1,738 @@
+From 3bd7347 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 02:11:13 +0000
+Subject: [PATCH] AI pages: the helper's state in one true line, Try again
+ filled only when it helps
+
+Ask the plan, Plan critic and Explain a page read the helper's state from
+aiHealth and say it with downWords (modules/ai/health.js, new exports
+helperHere, downWords, techLines): a phone with no computer reads "This
+device has no AI helper set up." with the plan's own answers filled; a saved
+computer not reached or a silent helper gets a filled "Try again"; the how-to
+is folded under "How to switch it on". Finding p11-assistant-down.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                         |   1 +
+ modules/ai/assistant/README.md       |  12 ++-
+ modules/ai/assistant/module.test.mjs |  80 ++++++++++++++++-
+ modules/ai/assistant/view.js         |  39 +++++----
+ modules/ai/critic/README.md          |  13 ++-
+ modules/ai/critic/module.test.mjs    |  34 ++++++++
+ modules/ai/critic/view.js            |  35 +++++---
+ modules/ai/explain/README.md         |  14 +--
+ modules/ai/explain/module.test.mjs   |  35 ++++++++
+ modules/ai/explain/view.js           |  42 +++++----
+ modules/ai/health.js                 |  43 ++++++++++
+ tests/up-p4-ai-down-words.test.mjs   | 123 +++++++++++++++++++++++++++
+ 12 files changed, 409 insertions(+), 62 deletions(-)
+ create mode 100644 tests/up-p4-ai-down-words.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index fc2387a..364c506 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Ask the plan, Plan critic and Explain a page say the AI helper's state in one true line: on a phone with no computer, Ask the plan opens on a grey "This device has no AI helper set up." with the filled "See your plan's own answers" and a shut "How to switch it on" (in place of the amber "open Ollama" box); a saved computer that cannot be reached reads "Your computer cannot be reached right now, and the AI helper works through it." and a helper that is set up but silent "The AI helper on your computer is not answering right now.", both with a filled "Try again" ("Checked again just now." after a tap that still finds it down); Plan critic and Explain a page show the same line after their button, with their own-answer buttons, "Open Settings" only when Settings can fix it, and the how-to folded.
+ - [design:claude-b] Pensions says whether a pension is counted once or twice: the retired couple reads "Already counted from the Income page: Sam's pension ($1,500 a month). To see its choices, tap Fill in Sam's pension, then Add pension: it is still counted once." with an outlined "Fill in Sam's pension" that fills the form; after Add pension the line under the new pension's title reads "Sam's pension added: $1,500 a month from 69. It stands in for Sam's pension on the Income page, so the plan counts this pension once." with an Undo, and a different one for Sam reads "County plan added: ... The plan now counts two pensions for Sam ...: $39,600 a year together. If they are one pension, tap Edit and give this one the same name, Sam's pension.", with an amber line by the total while both are counted.
+ - [design:claude-b] Chance the money lasts, If history repeated and How much to take out open on their title and answer: for the invented retired couple "100 of 100 ... Strong: the money lasted in every pretend future. That is a good sign, not a promise." then one calm row "Sam's Social Security is not counted yet. The money lasts even without it. Add it › Sam won't get it" (amber "... so this page looks worse than it is." only where the answer could get better; "Sam won't get it" saves with Undo), in place of the card above the title with its filled "Add Social Security"; the shut parts read "careful: 9 in 10" and "a file you can save"; How much to take out says "You plan $2,780 a month. The money could bear up to about $6,500 a month even in a bad run of years (only 1 in 10 is worse): the most, not a target.", and on a phone each way reads name with "yours", then the amount, then its words.
+ - [design:claude-b] What matters most names its big figure and keeps the colours honest: for the invented Pat and Lee "If markets do as well as average, the most it can pay and still last is about $6,220 a month. That is a limit, not a target; you plan $2,550." (below the plan it is an amber warning that says when the money runs out; a tie names both numbers), the bars are grey and blue with "less · at 62: $5,210" and "more · at 70: $6,530" at the ends, and a plan without the basics shows the checklist "This page needs 3 things first" with one button, "Add the people in your home ›".
+diff --git a/modules/ai/assistant/README.md b/modules/ai/assistant/README.md
+index 8544efd..9fdfea5 100644
+--- a/modules/ai/assistant/README.md
++++ b/modules/ai/assistant/README.md
+@@ -173,12 +173,18 @@ words; the Settings row names the two pages it changes.
+ The first view is unchanged: the hero, four suggestions, the question box and the one filled Send. One tap away, drawn by
+ `core/ui/more.js` (no hand-written `<details>`): after the first question the suggestions fold behind "Suggestions" (kind
+ `item`; the owner's choice, design log 2026-09-15 round 7, though it holds fewer than R14's forty words: the check's one
+-finding on this page, pinned in the S7 line of the card test), and, when the helper is down, "Show details" (kind `tech`):
+-what it said, which helper, which model and where it is set, four rows.
++finding on this page, pinned in the S7 line of the card test), and, when the helper is down, "How to switch it on" (kind
++`item`, p11-assistant-down, 2026-11-26): what to do in one paragraph, then what it said, which helper, which model and where
++it is set (`techLines()` in `modules/ai/health.js`; the rows "Show details" held before).
+ 
+ ## Edge cases
+ A plan whose stored data the card cannot read (a malformed list of things that will happen) draws the chat without the card, never a broken page.
+-When the AI helper is off, has no model, lacks the model it is set to use, or does not answer (`aiHealth()` in `modules/ai/health.js` on opening, the same check as Settings and the Dashboard tile), the page says so in one plain line worded for the service in use ("The AI helper on your PC is not answering right now. On the PC, open Ollama and leave it running, then try again."; "The AI service at ... is not answering" for another service; "turned off on the PC that runs the app" when only the PC's settings file can switch it on, with no "AI settings" button then), hides the suggestions and the question box, and offers a filled "See your plan's own answers" (overview/quick) and an outlined "Try again" (or "AI settings" when Settings can switch it on). When the helper is up and only one answer fails, the question goes back into the box with a plain error instead. The technical reason is only under "Show details"; before (2026-11-01), every suggestion tapped answered "The assistant did not answer: Failed to fetch". Long chats are not trimmed yet. With the helper off no question is sent, so no change card can appear.
++When the AI helper is off, has no model, lacks the model it is set to use, or does not answer (`aiHealth()` in `modules/ai/health.js` on opening, the same check as Settings and the Dashboard tile), the page says so in one true line for the state this device is in (`downWords()` in `modules/ai/health.js`, p11-assistant-down, 2026-11-26), hides the suggestions and the question box, and shuts the how-to under "How to switch it on":
++  - a phone with no computer and nothing chosen in Settings (`helperHere()` is false: the rule of `core/ai.js` `models()`): a grey "This device has no AI helper set up.", a filled "See your plan's own answers" (overview/quick), and inside the fold "The AI helper runs on your own computer, next to the app. Start the app there with its AI helper, then connect this device to it in Settings, under Advanced at the bottom." No "Try again": it cannot help. (These pages are not in the menu then; a saved link reaches them, so the page says it itself.)
++  - a computer saved on this device that cannot be reached (`ctx.api.base()` is not "" and `ctx.live.pc` is false): an amber "Your computer cannot be reached right now, and the AI helper works through it.", a filled "Try again" and an outlined "See your plan's own answers".
++  - a helper set up but not answering, with no model, or without the chosen model: Settings' own line ("The AI helper on your computer is not answering right now."; "The AI service at ... is not answering" for another service), a filled "Try again", an outlined "See your plan's own answers", and Settings' to-do in the fold ("On your computer, open Ollama and leave it running, then try again.").
++  - turned off: a grey "The AI helper is turned off in Settings." with the filled "See your plan's own answers" and an outlined "AI settings" (the fold: "Switch it on in Settings: Advanced, at the bottom, then AI assistant."), or "turned off on the computer that runs the app (its settings file)" with no "AI settings" button.
++  Every how-to ends "Everything else in the app works without it." A "Try again" that finds the helper still down adds "Checked again just now." under the buttons; one that finds it answering brings the box and the suggestions back. The helper going down during a question draws the same. When the helper is up and only one answer fails, the question goes back into the box with a plain error instead. Before (2026-11-01), every suggestion tapped answered "The assistant did not answer: Failed to fetch"; before 2026-11-26, a phone with no computer read "open Ollama" in a three-sentence amber box. Long chats are not trimmed yet. With the helper off no question is sent, so no change card can appear.
+ 
+ ## Our guesses (C5 hand-off H4, 2026-11-13)
+ A balance or a goal's amount the plan filled in where a box was left empty (`isGuess` on `accounts[<id>].balance` and
+diff --git a/modules/ai/assistant/module.test.mjs b/modules/ai/assistant/module.test.mjs
+index bd83eee..d225888 100644
+--- a/modules/ai/assistant/module.test.mjs
++++ b/modules/ai/assistant/module.test.mjs
+@@ -330,7 +330,7 @@ test("#39 the model is told the levers and the one line, and no figure of the pl
+ });
+ 
+ // ---- the page: a pretend model reply, never a network call
+-async function page(plan0, { reply = "", off = false } = {}) {
++async function page(plan0, { reply = "", off = false, ai: aiOf = null, extra = {} } = {}) {   // aiOf, extra: the helper-down states (p11-assistant-down)
+   const { FakeElement, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
+   const ui = await import("../../../core/ui/dom.js");
+   const fmt = await import("../../../core/format.js");
+@@ -342,13 +342,14 @@ async function page(plan0, { reply = "", off = false } = {}) {
+     models: async () => ["test-helper"],
+     chat: async (messages) => { s.sent.push(messages); return { content: typeof reply === "function" ? reply(messages) : reply }; },
+   };
++  if (aiOf) Object.assign(ai, aiOf(s));
+   let later = null;
+   const soon = () => { clearTimeout(later); later = setTimeout(() => s.draw(), 0); };   // the shell's redraw after a save
+   s.draw = () => {
+     s.draws++;
+     s.root = new FakeElement("main");
+     render(s.root, { ui, fmt: { ...fmt, today: () => T }, plan: s.p, route, module: { group: "ai", id: "assistant" }, modules: new Map(), derived: compute(s.p), ai,
+-      store: { get: () => s.p, update: (fn) => { const d = structuredClone(s.p); fn(d); s.saved.push(d); s.p = d; soon(); } }, redraw: soon });
++      store: { get: () => s.p, update: (fn) => { const d = structuredClone(s.p); fn(d); s.saved.push(d); s.p = d; soon(); } }, redraw: soon, ...extra });
+   };
+   s.draw();
+   s.settle = async () => { for (let i = 0; i < 4; i++) await new Promise((r) => setTimeout(r, 0)); };
+@@ -359,6 +360,81 @@ async function page(plan0, { reply = "", off = false } = {}) {
+   s.ask = async (q) => { s.root.all().find((e) => e.tagName === "TEXTAREA").value = q; s.button("Send").click(); await s.settle(); };
+   return s;
+ }
++// ---- the helper down (p11-assistant-down): one true line for each state, one filled button, "How to switch it on" shut
++const NONE = "No AI helper is set up on this device.";
++const downAi = (settings, models = async () => { throw new Error(NONE); }) => () => ({ settings: async () => ({ provider: "ollama", model: "", baseUrl: "", ...settings }), models });
++const STATES = {
++  a: { ai: downAi({ source: "defaults" }), extra: {}, line: "This device has no AI helper set up.", kind: "info", filled: "See your plan's own answers", outlined: [] },
++  b: { ai: downAi({ source: "defaults" }), extra: { live: { pc: false }, view: { build: false }, api: { base: () => "http://computer.example.test:8787" } }, line: "Your computer cannot be reached right now, and the AI helper works through it.", kind: "warn", filled: "Try again", outlined: ["See your plan's own answers"] },
++  c: { ai: downAi({ source: "device" }, async () => { throw new Error("Failed to fetch"); }), extra: {}, line: "The AI helper on your computer is not answering right now.", kind: "warn", filled: "Try again", outlined: ["See your plan's own answers"], how: "On your computer, open Ollama and leave it running, then try again. Everything else in the app works without it." },
++  "c on a computer": { ai: downAi({ source: "defaults" }, async () => { throw new Error("connect refused"); }), extra: { live: { pc: true }, api: { base: () => "" } }, line: "The AI helper on your computer is not answering right now.", kind: "warn", filled: "Try again", outlined: ["See your plan's own answers"] },
++  "c no model": { ai: downAi({ source: "device", model: "helper-b" }, async () => ["helper-c"]), extra: {}, line: 'The AI helper on your computer cannot find the model "helper-b".', kind: "warn", filled: "Try again", outlined: ["See your plan's own answers"] },
++  d: { ai: downAi({ provider: "none", source: "device" }), extra: {}, line: "The AI helper is turned off in Settings.", kind: "info", filled: "See your plan's own answers", outlined: ["AI settings"], how: "Switch it on in Settings: Advanced, at the bottom, then AI assistant. Everything else in the app works without it." },
++  "d on the computer": { ai: downAi({ provider: "none", source: "properties" }), extra: {}, line: "The AI helper is turned off on the computer that runs the app (its settings file).", kind: "info", filled: "See your plan's own answers", outlined: [] },
++};
++const filledOf = (s) => s.root.all().filter((e) => (e.tagName === "BUTTON" || /\bbtn\b/.test(e.className)) && !/secondary|chip/.test(e.className) && !s.hidden(e));
++const outlinedOf = (s) => s.root.all().filter((e) => /\bsecondary\b/.test(e.className) && !s.hidden(e)).map((e) => e.textContent);
++
++test("p11-assistant-down: each state the helper can be in says its own line, with one filled button and the how-to shut", async () => {
++  for (const [name, st] of Object.entries(STATES)) {
++    const s = await page(family(), { ai: st.ai, extra: st.extra, reply: SAY });
++    s.hidden = (e) => { for (let x = e; x; x = x.parentNode) if (x.style?.display === "none") return true; return false; };
++    const notes = s.root.all().filter((e) => /\bnotice\b/.test(e.className));
++    assert.equal(notes.length, 1, `${name}: one notice`);
++    assert.equal(s.textOf(notes[0]).trim(), st.line, `${name}: the line alone`);
++    assert.ok(notes[0].classList.contains(st.kind), `${name}: ${st.kind}`);
++    assert.deepEqual(filledOf(s).map((e) => e.textContent), [st.filled], `${name}: one filled button`);
++    assert.deepEqual(outlinedOf(s), st.outlined, `${name}: outlined`);
++    const parts = s.root.all().filter((e) => e.dataset?.part !== undefined);
++    assert.deepEqual(parts.map((e) => e.dataset.part), ["switch-on"], `${name}: one part`);
++    assert.equal(s.textOf(parts[0].querySelector(".fold-title")), "How to switch it on");
++    assert.ok(!parts[0].open, `${name}: shut`);
++    const rows = parts[0].all().filter((e) => e.tagName === "LI").map((e) => e.textContent);
++    assert.ok(rows.length >= 3 && rows.every((r) => /^(What it said|Which helper|Model|Set in): /.test(r)), `${name}: the technical rows`);
++    if (st.how) assert.equal(parts[0].all().find((e) => e.tagName === "P").textContent, st.how);
++    if (name === "a") assert.ok(rows.includes("Which helper: none set up on this device"));
++    assert.ok(!/Show details|\bPC\b/.test(s.textOf(s.root)), `${name}: no old fold, no PC`);
++    assert.equal(s.button("Send").disabled, true);
++    assert.equal(s.sent.length, 0, `${name}: nothing is sent`);
++    // opening the how-to writes nothing
++    parts[0].open = true; parts[0].dispatch?.("toggle"); await s.settle();
++    assert.equal(s.saved.length, 0, `${name}: nothing written`);
++  }
++});
++
++test("p11-assistant-down (e): the helper answers: no notice, no part, the suggestions and the box as before", async () => {
++  const s = await page(family(), { reply: "Fine." });
++  assert.equal(s.root.all().filter((e) => /\bnotice\b/.test(e.className)).length, 0);
++  assert.equal(s.root.all().filter((e) => e.dataset?.part !== undefined).length, 0);
++  assert.equal(s.button("Send").disabled, false);
++  assert.ok(s.textOf(s.root).includes("Try one of these, or type your own:"));
++});
++
++test("p11-assistant-down: Try again says it looked when the helper is still down, and brings the box back when it answers", async () => {
++  let up = false;
++  const s = await page(family(), { ai: () => ({ settings: async () => ({ provider: "ollama", model: "", source: "device" }), models: async () => { if (up) return ["helper-c"]; throw new Error("Failed to fetch"); } }), reply: "Fine." });
++  assert.ok(!s.textOf(s.root).includes("Checked again just now."));
++  s.button("Try again").click(); await s.settle();
++  assert.ok(s.textOf(s.root).includes("Checked again just now."));
++  assert.equal(s.button("Send").disabled, true);
++  up = true;
++  s.button("Try again").click(); await s.settle();
++  assert.equal(s.root.all().filter((e) => /\bnotice\b/.test(e.className)).length, 0);
++  assert.equal(s.button("Send").disabled, false);
++  await s.ask("What should I do first?");
++  assert.equal(s.sent.length, 1);
++});
++
++test("p11-assistant-down: the helper going down during a question draws the same", async () => {
++  let up = true;
++  const s = await page(family(), { ai: (st) => ({ settings: async () => ({ provider: "ollama", model: "", source: "device" }), models: async () => { if (up) return ["helper-c"]; throw new Error("Failed to fetch"); }, chat: async () => { up = false; throw new Error("Failed to fetch"); } }) });
++  await s.ask("What should I do first?");
++  const notes = s.root.all().filter((e) => /\bnotice\b/.test(e.className));
++  assert.deepEqual(notes.map((e) => s.textOf(e).trim()), ["The AI helper on your computer is not answering right now."]);
++  assert.ok(s.button("Try again") && !/secondary/.test(s.button("Try again").className));
++  assert.ok(s.root.all().some((e) => e.dataset?.part === "switch-on"));
++});
++
+ const SAY = 'Spending $6,000 a month in retirement is one thing you can try.\n\nCHANGE: {"lever": "spendingMonthly", "value": 6000}';
+ 
+ test("#39 test 5: with the helper off there is no card and nothing is asked; a reply that names no change shows no card", async () => {
+diff --git a/modules/ai/assistant/view.js b/modules/ai/assistant/view.js
+index 7641bc1..8fa6cef 100644
+--- a/modules/ai/assistant/view.js
++++ b/modules/ai/assistant/view.js
+@@ -6,7 +6,7 @@
+ // said in one quiet line with its next step and no buttons.
+ import { systemFor, pagesContext, changesContext, readReply, propose, applyProposal, answerFor, doneWords, TRUST_WORDS, UNDONE_WORDS, PAGES, WHERE, LATER_WORDS } from "./compute.js";
+ import { tone } from "./tone.js";
+-import { aiHealth, healthWords } from "../health.js";
++import { aiHealth, downWords, helperHere, techLines } from "../health.js";
+ import { part } from "../../../core/ui/more.js";
+ 
+ const EXAMPLES = ["What should I do first?", "Is my emergency fund big enough?", "Which page shows what I spend?", "How do I add my mortgage?"];
+@@ -34,18 +34,9 @@ function formatAnswer(text) {
+  * (the shell hands the page a new route object then; a redraw keeps the same one). Never stored, never in the plan.
+  */
+ let chat = null;
+-const chatFor = (route) => (chat && chat.route === route ? chat : (chat = { route, history: [], items: [], health: null, why: null, busy: false, top: null, show: null, view: null, ctx: null }));
++const chatFor = (route) => (chat && chat.route === route ? chat : (chat = { route, history: [], items: [], health: null, why: null, rechecked: false, busy: false, top: null, show: null, view: null, ctx: null }));
+ const later = (fn) => (typeof requestAnimationFrame === "function" ? requestAnimationFrame(fn) : setTimeout(fn, 0));
+ 
+-/** The technical part of "Show details" when the helper is down: what it said, which helper, which model, set where. */
+-function techRows(ui, h, why) {
+-  const helper = h.provider === "openai" ? "another AI service" : h.provider === "none" ? "none: it is turned off" : "Ollama, on your computer";
+-  const where = h.source === "properties" ? "the settings file on the computer that runs the app" : h.source === "device" ? "Settings, on this device" : "nothing yet: the usual settings";
+-  const li = (label, text) => ui.h("li", {}, `${label}: ${text}`);
+-  return ui.h("ul", { class: "muted small", style: { margin: "0", paddingLeft: "18px", overflowWrap: "anywhere" } },
+-    li("What it said", why), li("Which helper", helper), li("Model", h.model || "none chosen yet"), li("Set in", where));
+-}
+-
+ export function render(root, ctx) {
+   const { ui } = ctx;
+   const s = chatFor(ctx.route);
+@@ -133,8 +124,9 @@ export function render(root, ctx) {
+   };
+   const setStatus = (kind, text) => { statusHost.innerHTML = ""; if (text) statusHost.append(ui.notice(kind, text)); };
+   const sending = (on) => { sendBtn.disabled = on || down; sendBtn.textContent = on ? "Thinking..." : "Send"; };
+-  // When the AI helper is off or not answering, say so in plain words once, offer the plan's own answers, and keep the
+-  // question buttons from failing one by one (they used to answer "did not answer: Failed to fetch").
++  // When the AI helper is off or not answering, say so in one true line for this device's state, offer the plan's own
++  // answers, and keep the question buttons from failing one by one (they used to answer "did not answer: Failed to fetch").
++  // "Try again" is filled only when it can help; the how-to and the technical rows are one tap away (p11-assistant-down).
+   let down = false;
+   // h: aiHealth's answer (modules/ai/health.js), or null when the helper answers
+   const setDown = (h, detail) => {
+@@ -143,14 +135,21 @@ export function render(root, ctx) {
+     // nothing to tap that cannot work: the suggestions and the question box step aside while the helper is down
+     for (const el of [chipsFold, askForm, sendRow]) el.style.display = down ? "none" : "";   // .form and .row set their own display, so not [hidden]
+     if (!down) { setStatus(null, ""); return; }
+-    const w = healthWords(h), why = detail ?? h.detail;
++    // what this device has: a computer answering, the build view, a computer saved here (the page reads all three through ctx)
++    const pc = !!ctx.live?.pc, build = !!ctx.view?.build, away = !pc && !!ctx.api?.base?.();
++    const here = helperHere(h, { pc, build }), w = downWords(h, { pc, build, away });
++    const own = (cls) => ui.h("a", { class: cls, href: "#/overview/quick" }, "See your plan's own answers");
+     statusHost.innerHTML = "";
+-    statusHost.append(ui.notice("warn", `${w.why} ${w.todo} Everything else in the app works without it, and your plan's own answers are one tap away.`),
+-      ui.row(ui.h("a", { class: "btn", href: "#/overview/quick" }, "See your plan's own answers"),
+-        h.st === "off" && w.settingsHelp ? ui.h("a", { class: "btn secondary", href: "#/system/settings" }, "AI settings") : h.st === "off" ? null : ui.button("Try again", () => check(), { class: "secondary" })));
+-    if (why) statusHost.append(part(ctx, { id: "why", kind: "tech", body: techRows(ui, h, why) }));
++    statusHost.append(...[ui.notice((!here && !away) || h.st === "off" ? "info" : "warn", w.line),
++      w.again ? ui.row(ui.button("Try again", () => check(true)), own("btn secondary"))
++        : ui.row(own("btn"), w.settings ? ui.h("a", { class: "btn secondary", href: "#/system/settings" }, "AI settings") : null),
++      s.rechecked ? ui.h("p", { class: "muted small", style: { margin: "4px 0 0" } }, "Checked again just now.") : null,
++      part(ctx, { id: "switch-on", kind: "item", title: "How to switch it on", body: [
++        ui.h("p", { style: { margin: 0 } }, w.how),
++        ui.h("ul", { class: "muted small", style: { margin: "0", paddingLeft: "18px", overflowWrap: "anywhere" } }, techLines(h, detail ?? h.detail, { here }).map((t) => ui.h("li", {}, t)))] })].filter(Boolean));
+   };
+-  const check = () => { setStatus("info", "Checking the AI helper..."); return aiHealth(ctx.ai).then((h) => { s.health = h; s.why = null; setDown(h.st === "on" ? null : h); }); };
++  // again: the person tapped "Try again"; when the helper is still down the page says it looked
++  const check = (again = false) => { setStatus("info", "Checking the AI helper..."); return aiHealth(ctx.ai).then((h) => { s.health = h; s.why = null; s.rechecked = again && h.st !== "on"; setDown(h.st === "on" ? null : h); }); };
+ 
+   async function send(question) {
+     const v = s.view;
+@@ -171,7 +170,7 @@ export function render(root, ctx) {
+       const h = await aiHealth(s.ctx.ai);
+       const w = s.view;
+       w.sending(false);
+-      if (h.st !== "on") { s.health = h; s.why = e?.message ?? null; w.setDown(h, e?.message); return; }
++      if (h.st !== "on") { s.health = h; s.why = e?.message ?? null; s.rechecked = false; w.setDown(h, e?.message); return; }
+       w.box.value = q;
+       if (s.items.at(-1)?.role === "user") { s.items.pop(); w.dropLastUser(); }   // the question goes back to the box, not twice in the chat
+       w.setStatus("error", `The AI helper did not answer this one (${e?.message ?? "no reason given"}). Your question is back in the box: send it again, or try a shorter one.`);
+diff --git a/modules/ai/critic/README.md b/modules/ai/critic/README.md
+index 61243a7..99a9260 100644
+--- a/modules/ai/critic/README.md
++++ b/modules/ai/critic/README.md
+@@ -123,15 +123,22 @@ No money math: every figure the AI reads was worked out by another page.
+ 
+ ## Edge cases
+ - No adult in the household: a hero pointing to People.
+-- The AI helper off, running with no model, or not answering: a different plain notice for each, with Settings (and,
+-  when it is off or not answering, the Plan health score and Next best action pages, which check the plan without it).
++- The AI helper off, running with no model, without the model it is set to use, or not answering (`aiHealth()` from
++  `modules/ai/health.js`, checked on the tap; it sees a missing model, which `ai.status()` did not): one notice with one
++  true line for the state this device is in (`downWords()`, the same words as Ask the plan: "This device has no AI
++  helper set up." on a phone with no computer; "Your computer cannot be reached right now, and the AI helper works
++  through it." when a saved computer does not answer; Settings' own line otherwise), the outlined "Open Plan health
++  score" and "Open <the spare-money page's registry title>", an outlined "Open Settings" only when Settings on this
++  device can fix it, and the how-to folded under "How to switch it on" (p11-assistant-down, 2026-11-26). Grey for a
++  phone with no helper and for turned off, amber otherwise. `message()` is exported for the tests; its "unreadable"
++  branch reads the module's `result`.
+ - The AI did not answer (an error): a plain sentence, Open Settings, and the technical text cut to 200 characters
+   behind "Show details" (the owner's choice for errors, design log 2026-09-15); the raw error goes to the console.
+ - An answer with no readable list: "came back jumbled"; an earlier list stays on screen.
+ - An empty list: "The AI found nothing to flag", in green, with the reminder that the health score checks the same.
+ - A point naming a page that does not exist or is turned off: kept, without a button.
+ - Two people with the same name, an unnamed person, a dependent of 18 or more, an empty entry in People: see above.
+-- A provider other than the PC (Settings): the same fact sheet goes there; the fold's note says so.
++- A provider other than your computer (Settings): the same fact sheet goes there; the fold's note says so.
+ 
+ ## Not hidden (known)
+ - Goal names other than the names the plan knows in them (a place, a company, someone outside the household whom
+diff --git a/modules/ai/critic/module.test.mjs b/modules/ai/critic/module.test.mjs
+index fbad354..c56e53a 100644
+--- a/modules/ai/critic/module.test.mjs
++++ b/modules/ai/critic/module.test.mjs
+@@ -310,3 +310,37 @@ test("ready once an adult is in the household", () => {
+   assert.deepEqual(compute(emptyPlan()), { ready: false, people: 0, adults: 0 });
+   assert.deepEqual(compute(familyPlan(TODAY)), { ready: true, people: 3, adults: 2 });
+ });
++
++// ---- the helper down (p11-assistant-down): message() for each kind, with its buttons
++test("p11-assistant-down: the critic's notice says one true line, its own-answer buttons, Settings only when it helps, the how-to folded", async () => {
++  const { textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
++  const ui = await import("../../../core/ui/dom.js");
++  const { message } = await import("./view.js");
++  const NBA = "What to do with spare money";
++  const own = ["Open Plan health score", `Open ${NBA}`];
++  const none = { st: "unreachable", provider: "ollama", source: "defaults", detail: "No AI helper is set up on this device." };
++  const cases = [
++    ["a phone with no computer", { kind: "unreachable", h: none, where: { pc: false, build: false, away: false } }, "info", "This device has no AI helper set up.", own],
++    ["a computer saved, not reached", { kind: "unreachable", h: none, where: { pc: false, build: false, away: true } }, "warn", "Your computer cannot be reached right now, and the AI helper works through it.", own],
++    ["set up, not answering", { kind: "unreachable", h: { ...none, source: "device" }, where: {} }, "warn", "The AI helper on your computer is not answering right now.", own],
++    ["another service, not answering", { kind: "unreachable", h: { st: "unreachable", provider: "openai", source: "device" }, where: {} }, "warn", "The AI service is not answering right now.", [...own, "Open Settings"]],
++    ["no model", { kind: "no models", h: { st: "no models", provider: "ollama", source: "device" }, where: { pc: true } }, "warn", "The AI helper on your computer has no model to answer with yet.", own],
++    ["model missing", { kind: "model missing", h: { st: "model missing", provider: "ollama", source: "device", model: "helper-b" }, where: { pc: true } }, "warn", 'The AI helper on your computer cannot find the model "helper-b".', own],
++    ["off here", { kind: "off", h: { st: "off", provider: "none", source: "device" }, where: {} }, "info", "The AI helper is turned off in Settings.", [...own, "Open Settings"]],
++    ["off on the computer", { kind: "off", h: { st: "off", provider: "none", source: "properties" }, where: { pc: true } }, "info", "The AI helper is turned off on the computer that runs the app (its settings file).", own],
++  ];
++  for (const [name, m, kind, line, buttons] of cases) {
++    const el = message(ui, m, NBA);
++    assert.ok(el.classList.contains(kind), `${name}: ${kind}`);
++    assert.equal(textOf(el.children[0]), line, name);
++    assert.deepEqual(el.all().filter((e) => e.tagName === "A").map((e) => e.textContent), buttons, name);
++    assert.ok(el.all().filter((e) => e.tagName === "A").every((e) => /secondary/.test(e.className)), `${name}: all outlined`);
++    const fold = el.all().find((e) => e.tagName === "DETAILS");
++    assert.equal(textOf(fold.children[0]), "How to switch it on");
++    assert.match(textOf(fold.children[1]), /Everything else in the app works without it\.$/);
++    assert.ok(!/\bPC\b/.test(textOf(el)), name);
++  }
++  // the other kinds keep their words; "unreadable" reads the module's list from before (none in this test)
++  assert.match(textOf(message(ui, { kind: "unreadable" })), /^The AI's answer came back jumbled, so there is nothing to show\./);
++  assert.match(textOf(message(ui, { kind: "error", detail: "x" })), /^The AI helper did not answer this time\./);
++});
+diff --git a/modules/ai/critic/view.js b/modules/ai/critic/view.js
+index 302fe3b..1084c04 100644
+--- a/modules/ai/critic/view.js
++++ b/modules/ai/critic/view.js
+@@ -6,13 +6,14 @@
+ // that is no longer on screen (the shell's #content is shared by every page) never redraws.
+ import { compute, factSheet, allowedPages, buildPrompt, readAnswer, LEVELS } from "./compute.js";
+ import { nameIn } from "../../../core/words.js";
++import { aiHealth, downWords, helperHere } from "../health.js";
+ 
+ // who a stand-in is, in the sentence: the unnamed first adult ("Me" from Get started) is "you", the unnamed partner "your
+ // spouse", a typed name as typed (round 7, 2026-11-06)
+ const said = (n) => (n.kind === "person" && String(n.name ?? "").trim() ? nameIn(n.name) : n.name);
+ 
+ let result = null;    // { at (the plan's updatedAt when asked), points, model } kept while the app is open
+-let pending = null;   // { kind: "off" | "no models" | "unreachable" | "error" | "unreadable", detail } for the next render
++let pending = null;   // { kind: "off" | "no models" | "model missing" | "unreachable" | "error" | "unreadable", detail, h, where } for the next render
+ let inflight = null;  // the question being asked, if any
+ let phase = "";       // "checking" | "reading" while asking
+ let shown = 0;        // counts renders and leaves: a render is on screen while `shown` is still its own number
+@@ -97,9 +98,10 @@ export function render(page, ctx) {
+     pending = null; status.replaceChildren();
+     phase = "checking"; setButton();
+     inflight = (async () => {
+-      let st = "unreachable";
+-      try { st = String(await ai.status()); } catch { /* not answering */ }
+-      if (!st.startsWith("on")) { pending = { kind: st === "off" || st === "no models" ? st : "unreachable" }; return; }
++      // the same check as Ask the plan and Settings (modules/ai/health.js): it also sees a chosen model that is not there
++      let h = { st: "unreachable", provider: "ollama" };
++      try { h = await aiHealth(ai); } catch { /* not answering */ }
++      if (h.st !== "on") { pending = { kind: h.st, h, where: placeOf(ctx) }; return; }
+       phase = "reading"; setButton();
+       try {
+         const s = getSheet();
+@@ -133,15 +135,26 @@ export function render(page, ctx) {
+   return leave;
+ }
+ 
+-/** The notice for a question that got no list back, in plain words, with the buttons that help. */
+-function message(ui, m, nbaTitle = "What to do with spare money") {
++/** What this device has, read through ctx: a computer answering, the build view, a computer saved here that is not answering. */
++const placeOf = (ctx) => { const pc = !!ctx?.live?.pc; return { pc, build: !!ctx?.view?.build, away: !pc && !!ctx?.api?.base?.() }; };
++const downKinds = ["off", "no models", "model missing", "unreachable"];
++
++/**
++ * The notice for a question that got no list back, in plain words, with the buttons that help. Exported for the tests.
++ * The helper down (m.h from aiHealth, m.where from placeOf): one true line, the plan's own answers, Settings only when it can
++ * fix it, and the how-to folded (p11-assistant-down). "unreadable" reads the module's `result` (the list from before).
++ */
++export function message(ui, m, nbaTitle = "What to do with spare money") {
+   const btn = (href, label) => ui.h("a", { class: "btn secondary small", href }, label);
+   const settings = btn("#/system/settings", "Open Settings");
+-  const without = [settings, btn("#/overview/health-score", "Open Plan health score"), btn("#/overview/next-best-action", `Open ${nbaTitle}`)];
+-  const box = (kind, text, buttons, extra) => ui.h("div", { class: `notice ${kind}` }, ui.h("p", {}, text), buttons ? ui.row(...buttons) : null, extra ?? null);
+-  if (m.kind === "off") return box("warn", `The AI helper is turned off. Turn it on in Settings, then come back. Until then, the Plan health score and ${nbaTitle} pages check your plan without it.`, without);
+-  if (m.kind === "no models") return box("warn", "The AI helper is running but has no AI model to use yet. One has to be downloaded on your computer first. In Settings, 'Show available models' tells you when it is there.", [settings]);
+-  if (m.kind === "unreachable") return box("warn", "The AI helper did not answer. If it runs on your computer, check that your computer is on and the helper is running. Settings shows how it is set up.", without);
++  const own = [btn("#/overview/health-score", "Open Plan health score"), btn("#/overview/next-best-action", `Open ${nbaTitle}`)];
++  const box = (kind, text, buttons, extra) => ui.h("div", { class: `notice ${kind}` }, ui.h("p", {}, text), buttons ? ui.row(...buttons.filter(Boolean)) : null, extra ?? null);
++  if (downKinds.includes(m.kind)) {
++    const h = m.h ?? { st: m.kind, provider: "ollama" }, where = m.where ?? {};
++    const w = downWords(h, where), quiet = h.st === "off" || (!helperHere(h, where) && !where.away);   // information is quiet (2026-11-26)
++    return box(quiet ? "info" : "warn", w.line, [...own, w.settings ? settings : null],
++      ui.h("details", { class: "notice-details" }, ui.h("summary", {}, "How to switch it on"), ui.h("p", {}, w.how)));
++  }
+   if (m.kind === "unreadable") return box("info", result
+     ? "The AI's answer came back jumbled this time, so the list below is still the one from before. Ask again. If it keeps happening, a bigger AI model (chosen in Settings) usually does better."
+     : "The AI's answer came back jumbled, so there is nothing to show. Ask again. If it keeps happening, a bigger AI model (chosen in Settings) usually does better.");
+diff --git a/modules/ai/explain/README.md b/modules/ai/explain/README.md
+index 3c86d4b..b50c134 100644
+--- a/modules/ai/explain/README.md
++++ b/modules/ai/explain/README.md
+@@ -152,10 +152,14 @@ moved (or `null`, or `true`), `dayless(text)`, `sheetFor(plan, run, { today })`
+   it; a blank line ends a paragraph; `**bold**` and `*italic*` are shown as such; a `#` heading reads as a line of
+   its own; built from text nodes, never HTML. Then a button to the page, and the AI model's name folded under "For
+   whoever set up the AI". If the plan changes after the answer, a notice says so.
+-- **The notices** (each says what to do next): turned off on the PC itself (the PC's settings win over this device's,
+-  so Settings here cannot turn it on: whoever set up the PC can) or on this device (Settings, then "AI assistant");
+-  no AI model yet (whoever set up the PC downloads one; "Show available models" checks); not responding (the PC on
+-  and awake, Ollama open on it); a problem while answering (try again in a minute, a shorter question can help, the
++- **The notices** (each says what to do next): the helper down, checked on the tap with `aiHealth()` from
++  `modules/ai/health.js` (turned off here or on your computer itself, no model, the chosen model missing, not
++  answering): one true line for the state this device is in (`downWords()`, the same words as Ask the plan: "This
++  device has no AI helper set up." on a phone with no computer; "Your computer cannot be reached right now, and the AI
++  helper works through it." when a saved computer does not answer; Settings' own line otherwise), the outlined
++  "Open “<picked page>”", an outlined "Open Settings" only when Settings on this device can fix it, and the how-to
++  folded under "How to switch it on" (p11-assistant-down, 2026-11-26; `message()` is exported for the tests and reads
++  no module state); a problem while answering (try again in a minute, a shorter question can help, the
+   reason folded under "Show details" for whoever set up the AI); an empty answer (tap Explain again; the model may
+   be too small for the page).
+ 
+@@ -174,7 +178,7 @@ never appear).
+ 
+ ## Edge cases
+ - Empty plan: "Nothing to explain yet" with a button to add the people.
+-- AI turned off (on the PC itself or on this device), no model downloaded, not answering, a problem while answering
++- AI turned off (on your computer itself or on this device), no model downloaded, not answering, a problem while answering
+   (details folded for whoever set it up), an empty answer: a plain notice each, with Settings and the page's own
+   button where they help.
+ - A page with no numbers yet, or one that says it is not ready ("Open it and fill it in first"), or whose compute
+diff --git a/modules/ai/explain/module.test.mjs b/modules/ai/explain/module.test.mjs
+index 3e5cded..f6d7b57 100644
+--- a/modules/ai/explain/module.test.mjs
++++ b/modules/ai/explain/module.test.mjs
+@@ -532,3 +532,38 @@ test("a comment on a transaction (who wrote it, the day, its words) never reache
+     assert.deepEqual(a.lines, b.lines, `${key}: the lines are the same as with no comment`);
+   }
+ });
++
++// ---- the helper down (p11-assistant-down): message() for each kind, with its buttons
++test("p11-assistant-down: Explain's notice says one true line, the picked page, Settings only when it helps, the how-to folded", async () => {
++  const { textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
++  const ui = await import("../../../core/ui/dom.js");
++  const { message } = await import("./view.js");
++  const chosen = { key: "balance/net-worth", title: "What you own and owe" };
++  const open = `Open “${chosen.title}”`;
++  const none = { st: "unreachable", provider: "ollama", source: "defaults", detail: "No AI helper is set up on this device." };
++  const cases = [
++    ["a phone with no computer", { kind: "unreachable", h: none, where: { pc: false, build: false, away: false } }, "info", "This device has no AI helper set up.", [open]],
++    ["a computer saved, not reached", { kind: "unreachable", h: none, where: { away: true } }, "warn", "Your computer cannot be reached right now, and the AI helper works through it.", [open]],
++    ["set up, not answering", { kind: "unreachable", h: { ...none, source: "device" }, where: {} }, "warn", "The AI helper on your computer is not answering right now.", [open]],
++    ["no model", { kind: "no models", h: { st: "no models", provider: "openai", source: "device" }, where: {} }, "warn", "The AI service lists no models.", [open, "Open Settings"]],
++    ["model missing", { kind: "model missing", h: { st: "model missing", provider: "ollama", source: "device", model: "helper-b" }, where: { pc: true } }, "warn", 'The AI helper on your computer cannot find the model "helper-b".', [open]],
++    ["off here", { kind: "off", h: { st: "off", provider: "none", source: "defaults" }, where: {} }, "info", "The AI helper is turned off in Settings.", [open, "Open Settings"]],
++    ["off on the computer", { kind: "off", h: { st: "off", provider: "none", source: "properties" }, where: { pc: true } }, "info", "The AI helper is turned off on the computer that runs the app (its settings file).", [open]],
++  ];
++  for (const [name, m, kind, line, buttons] of cases) {
++    const el = message(ui, m, chosen);
++    assert.ok(el.classList.contains(kind), `${name}: ${kind}`);
++    assert.equal(textOf(el.children[0]), line, name);
++    assert.deepEqual(el.all().filter((e) => e.tagName === "A").map((e) => e.textContent), buttons, name);
++    assert.ok(el.all().filter((e) => e.tagName === "A").every((e) => /secondary/.test(e.className)), `${name}: all outlined`);
++    const fold = el.all().find((e) => e.tagName === "DETAILS");
++    assert.equal(textOf(fold.children[0]), "How to switch it on");
++    assert.match(textOf(fold.children[1]), /Everything else in the app works without it\.$/);
++    assert.ok(!/\bPC\b|Ollama/.test(textOf(el.children[0])), name);
++  }
++  assert.match(textOf(message(ui, { kind: "off", h: { st: "off", provider: "none", source: "device" }, where: {} }, chosen).all().find((e) => e.tagName === "DETAILS")), /Switch it on in Settings: Advanced, at the bottom, then AI assistant\./);
++  // the other kinds keep their words
++  assert.match(textOf(message(ui, { kind: "empty" }, chosen)), /^This page has no numbers to explain yet\./);
++  assert.match(textOf(message(ui, { kind: "blank" }, chosen)), /^The AI sent back no answer/);
++  assert.equal(message(ui, { kind: "blank" }, chosen).all().filter((e) => e.tagName === "A").length, 0);
++});
+diff --git a/modules/ai/explain/view.js b/modules/ai/explain/view.js
+index bd9cffa..db41c4c 100644
+--- a/modules/ai/explain/view.js
++++ b/modules/ai/explain/view.js
+@@ -7,6 +7,7 @@
+ import { compute, explainable, sheetFor, buildMessages, readAnswer } from "./compute.js";
+ import { nameIn } from "../../../core/words.js";
+ import { tone } from "../assistant/tone.js";
++import { aiHealth, downWords, helperHere } from "../health.js";
+ 
+ // who a stand-in is, in the sentence: the unnamed first adult ("Me" from Get started) is "you", the unnamed partner "your
+ // spouse", a typed name as typed (round 7, 2026-11-06)
+@@ -16,7 +17,7 @@ let picked = null;    // the page chosen ("group/id")
+ let lastRoute = null; // the address seen last time: each arrival is a new route object and picks its page again
+ let question = "";    // kept while the app is open
+ let result = null;    // { key, at, text, model, question }
+-let pending = null;   // { kind: "off" | "no models" | "unreachable" | "error" | "blank" | "empty" | "page", detail, source }
++let pending = null;   // { kind: "off" | "no models" | "model missing" | "unreachable" | "error" | "blank" | "empty" | "page", detail, h, where }
+ let inflight = null;
+ let phase = "";       // "checking" | "reading"
+ let shown = 0;
+@@ -124,15 +125,11 @@ export function render(page, ctx) {
+     phase = "checking"; setButton();
+     const asked = chosen, q = question.trim();
+     inflight = (async () => {
+-      let st = "unreachable";
+-      try { st = String(await ai.status()); } catch { /* not answering */ }
+-      if (!st.startsWith("on")) {
+-        // turned off on the PC itself (its settings win over this device's) or here: the way back on differs
+-        let source = "";
+-        if (st === "off") try { source = (await ai.settings()).source; } catch { /* the general words */ }
+-        pending = { kind: st === "off" || st === "no models" ? st : "unreachable", source };
+-        return;
+-      }
++      // the same check as Ask the plan and Settings (modules/ai/health.js): it carries where the helper was turned off
++      // (on the computer itself or here) and sees a chosen model that is not there
++      let h = { st: "unreachable", provider: "ollama" };
++      try { h = await aiHealth(ai); } catch { /* not answering */ }
++      if (h.st !== "on") { pending = { kind: h.st, h, where: placeOf(ctx) }; return; }
+       phase = "reading"; setButton();
+       await new Promise((r) => setTimeout(r, 0));   // let "Reading…" show before a heavy page's numbers are worked out
+       const s = getSheet();
+@@ -215,17 +212,26 @@ export function answerBlocks(ui, text) {
+   return out;
+ }
+ 
+-/** The notice when there is no answer, in plain words, with the buttons that help. */
+-function message(ui, m, chosen) {
++/** What this device has, read through ctx: a computer answering, the build view, a computer saved here that is not answering. */
++const placeOf = (ctx) => { const pc = !!ctx?.live?.pc; return { pc, build: !!ctx?.view?.build, away: !pc && !!ctx?.api?.base?.() }; };
++const downKinds = ["off", "no models", "model missing", "unreachable"];
++
++/**
++ * The notice when there is no answer, in plain words, with the buttons that help. Exported for the tests.
++ * The helper down (m.h from aiHealth, m.where from placeOf): one true line, the picked page, Settings only when it can fix
++ * it, and the how-to folded (p11-assistant-down). It reads no module state.
++ */
++export function message(ui, m, chosen) {
+   const btn = (href, label) => ui.h("a", { class: "btn secondary small", href }, label);
+   const settings = btn("#/system/settings", "Open Settings");
+   const open = chosen ? btn(`#/${chosen.key}`, `Open “${chosen.title}”`) : null;
+-  const box = (kind, text, buttons, extra) => ui.h("div", { class: `notice ${kind}` }, ui.h("p", {}, text), buttons?.length ? ui.row(...buttons.filter(Boolean)) : null, extra ?? null);
+-  // the PC's own settings win over this device's (core/ai.js settings()), so Settings here cannot turn it back on
+-  if (m.kind === "off" && m.source === "properties") return box("warn", "The AI helper was turned off on your computer itself, so Settings in this app cannot turn it on. Whoever set up your computer can switch it back on there. The page itself still shows all its numbers without it.", [open]);
+-  if (m.kind === "off") return box("warn", "The AI helper is turned off. To turn it on, open Settings, then “AI assistant” at the bottom. The page itself still shows all its numbers without it.", [settings, open]);
+-  if (m.kind === "no models") return box("warn", "The AI helper is set up but has no AI model yet (the part that writes the answers). Whoever set up your computer needs to download one there. To check later: Settings, then “AI assistant”, then “Show available models”.", [settings]);
+-  if (m.kind === "unreachable") return box("warn", "The AI helper did not respond. If it runs on your computer, check that your computer is on and awake and that Ollama (the AI program) is open on it. Settings, under “AI assistant”, shows how it is set up.", [settings, open]);
++  const box = (kind, text, buttons, extra) => ui.h("div", { class: `notice ${kind}` }, ui.h("p", {}, text), buttons?.filter(Boolean).length ? ui.row(...buttons.filter(Boolean)) : null, extra ?? null);
++  if (downKinds.includes(m.kind)) {
++    const h = m.h ?? { st: m.kind, provider: "ollama" }, where = m.where ?? {};
++    const w = downWords(h, where), quiet = h.st === "off" || (!helperHere(h, where) && !where.away);   // information is quiet (2026-11-26)
++    return box(quiet ? "info" : "warn", w.line, [open, w.settings ? settings : null],
++      ui.h("details", { class: "notice-details" }, ui.h("summary", {}, "How to switch it on"), ui.h("p", {}, w.how)));
++  }
+   if (m.kind === "empty") return box("info", "This page has no numbers to explain yet. Open it and fill it in first, then come back.", [open]);
+   if (m.kind === "page") return box("error", "This page could not work out its numbers just now, so there is nothing to send. Open the page to see what it says.", [open]);
+   if (m.kind === "blank") return box("info", "The AI sent back no answer, or stopped before it finished one. Tap the Explain button to try again. If it keeps happening, the AI model may be too small for this page; whoever set up the AI can choose a bigger one.");
+diff --git a/modules/ai/health.js b/modules/ai/health.js
+index f8ea57d..d8f8355 100644
+--- a/modules/ai/health.js
++++ b/modules/ai/health.js
+@@ -40,3 +40,46 @@ export function healthWords(h) {
+     ? { why: `${where} is not answering right now.`, todo: "Check its address and key in Settings, then try again.", settingsHelp: true }
+     : { why: `${where} is not answering right now.`, todo: "On your computer, open Ollama and leave it running, then try again.", settingsHelp: false };
+ }
++
++// ---- When the helper is down: one true line for the state this device is in (p11-assistant-down, 2026-11-26).
++// Ask the plan, Plan critic and Explain a page say it the same way. aiHealth, healthWord and healthWords above are unchanged.
++
++/**
++ * helperHere(h, { pc, build }) -> false when this device has no AI helper set up at all.
++ * The rule copies core/ai.js models(): with no computer answering (the store is not on the server), outside the build view
++ * and with no provider saved in this device's Settings, models() throws "No AI helper is set up on this device." without
++ * asking anything. aiHealth then reads { st: "unreachable", source: "defaults" }. If that rule in core/ai.js changes, this
++ * must change with it (tests/ai-down-words.test.mjs names it).
++ */
++export function helperHere(h, { pc = false, build = false } = {}) {
++  return !(h?.st === "unreachable" && !pc && !build && h?.source === "defaults");
++}
++
++const ELSE = " Everything else in the app works without it.";
++
++/**
++ * downWords(h, { pc, build, away }) -> { line, how, again, settings }
++ * line: the one sentence the page shows. how: what to do, for the folded "How to switch it on". again: whether "Try again"
++ * can help (filled then). settings: whether Settings on this device can fix it. `away`: a computer is saved on this device
++ * (or served the page) but does not answer.
++ */
++export function downWords(h, { pc = false, build = false, away = false } = {}) {
++  if (!helperHere(h, { pc, build })) return away
++    ? { line: "Your computer cannot be reached right now, and the AI helper works through it.", how: `Check that your computer is on with the app running, and that this device is on the same Wi-Fi, then try again.${ELSE}`, again: true, settings: false }
++    : { line: "This device has no AI helper set up.", how: `The AI helper runs on your own computer, next to the app. Start the app there with its AI helper, then connect this device to it in Settings, under Advanced at the bottom.${ELSE}`, again: false, settings: false };
++  const w = healthWords(h);
++  const how = h.st === "off" && h.source !== "properties" && !build
++    ? `Switch it on in Settings: Advanced, at the bottom, then AI assistant.${ELSE}`
++    : `${w.todo}${ELSE}`;
++  return { line: w.why, how, again: h.st !== "off", settings: w.settingsHelp };
++}
++
++/**
++ * techLines(h, why, { here }) -> the technical rows under the how-to: what it said, which helper, which model, set where.
++ * "What it said" is left out when there is nothing it said (turned off, no model).
++ */
++export function techLines(h, why, { here = true } = {}) {
++  const helper = !here ? "none set up on this device" : h.provider === "openai" ? "another AI service" : h.provider === "none" ? "none: it is turned off" : "Ollama, on your computer";
++  const where = h.source === "properties" ? "the settings file on the computer that runs the app" : h.source === "device" ? "Settings, on this device" : "nothing yet: the usual settings";
++  return [why ? `What it said: ${why}` : null, `Which helper: ${helper}`, `Model: ${h.model || "none chosen yet"}`, `Set in: ${where}`].filter(Boolean);
++}
+diff --git a/tests/up-p4-ai-down-words.test.mjs b/tests/up-p4-ai-down-words.test.mjs
+new file mode 100644
+index 0000000..5748b16
+--- /dev/null
++++ b/tests/up-p4-ai-down-words.test.mjs
+@@ -0,0 +1,123 @@
++// tests/up-p4-ai-down-words.test.mjs -- modules/ai/health.js when the AI helper is down (p11-assistant-down): helperHere,
++// downWords and techLines in every branch, and the three old exports (aiHealth, healthWord, healthWords) returning exactly
++// what they returned before, for every state and provider (Settings, the Dashboard and Categorize read them).
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import fs from "node:fs";
++import { aiHealth, healthWord, healthWords, helperHere, downWords, techLines } from "../modules/ai/health.js";
++
++const ELSE = " Everything else in the app works without it.";
++const NONE = "No AI helper is set up on this device.";
++const A = { st: "unreachable", provider: "ollama", source: "defaults", detail: NONE };   // state (a): a phone with no computer
++
++test("helperHere copies the rule in core/ai.js models(): no computer, not the build view, nothing chosen on this device", () => {
++  // the rule it mirrors, as core/ai.js says it today: if it changes there, helperHere must change with it
++  const src = fs.readFileSync(new URL("../core/ai.js", import.meta.url), "utf8");
++  assert.ok(src.includes(`if (!view.build && !conn.load().ai?.provider) throw new Error("${NONE}");`), "core/ai.js models() rule moved: update helperHere");
++  assert.ok(src.includes(`source: cfg.provider ? "properties" : (local.provider ? "device" : "defaults")`));
++  assert.equal(helperHere(A), false);
++  assert.equal(helperHere(A, { pc: true }), true, "a computer answers: the helper is there, only not answering");
++  assert.equal(helperHere(A, { build: true }), true, "the build view asks the helper itself");
++  assert.equal(helperHere({ ...A, source: "device" }), true);
++  assert.equal(helperHere({ ...A, source: "properties" }), true);
++  assert.equal(helperHere({ st: "unreachable", provider: "ollama" }), true, "no source: true");
++  for (const st of ["on", "off", "no models", "model missing"]) assert.equal(helperHere({ ...A, st }), true, st);
++});
++
++test("downWords (a): this device has no helper; nothing to try again, nothing Settings can switch", () => {
++  assert.deepEqual(downWords(A), {
++    line: "This device has no AI helper set up.",
++    how: `The AI helper runs on your own computer, next to the app. Start the app there with its AI helper, then connect this device to it in Settings, under Advanced at the bottom.${ELSE}`,
++    again: false, settings: false });
++});
++
++test("downWords (b): a computer is saved here but cannot be reached; try again helps", () => {
++  assert.deepEqual(downWords(A, { away: true }), {
++    line: "Your computer cannot be reached right now, and the AI helper works through it.",
++    how: `Check that your computer is on with the app running, and that this device is on the same Wi-Fi, then try again.${ELSE}`,
++    again: true, settings: false });
++  // away only matters when the helper is not here
++  assert.equal(downWords({ ...A, source: "device" }, { away: true }).line, "The AI helper on your computer is not answering right now.");
++});
++
++test("downWords (c): a helper is set up but does not answer: healthWords' line and to-do", () => {
++  const c = { ...A, source: "device" };
++  assert.deepEqual(downWords(c), { line: "The AI helper on your computer is not answering right now.", how: `On your computer, open Ollama and leave it running, then try again.${ELSE}`, again: true, settings: false });
++  assert.deepEqual(downWords(A, { pc: true }), downWords(c));
++  assert.deepEqual(downWords(A, { build: true }), downWords(c));
++  const other = { st: "unreachable", provider: "openai", source: "device", baseUrl: "https://ai.example.test/v1" };
++  assert.deepEqual(downWords(other), { line: "The AI service at ai.example.test is not answering right now.", how: `Check its address and key in Settings, then try again.${ELSE}`, again: true, settings: true });
++  const nm = { st: "no models", provider: "ollama", source: "device" };
++  assert.equal(downWords(nm).line, healthWords(nm).why);
++  assert.equal(downWords(nm).how, `${healthWords(nm).todo}${ELSE}`);
++  assert.equal(downWords(nm).again, true);
++  const mm = { st: "model missing", provider: "openai", source: "device", model: "helper-b" };
++  assert.deepEqual(downWords(mm), { line: 'The AI service has no model called "helper-b".', how: `Pick one it has in Settings, then try again.${ELSE}`, again: true, settings: true });
++});
++
++test("downWords (d): turned off: here the path through Advanced, on the computer whoever looks after it; never try again", () => {
++  for (const source of ["device", "defaults"]) {
++    assert.deepEqual(downWords({ st: "off", provider: "none", source }), { line: "The AI helper is turned off in Settings.", how: `Switch it on in Settings: Advanced, at the bottom, then AI assistant.${ELSE}`, again: false, settings: true }, source);
++  }
++  // the build view shows Settings' AI part without Advanced: healthWords' own to-do
++  assert.deepEqual(downWords({ st: "off", provider: "none", source: "device" }, { build: true }), { line: "The AI helper is turned off in Settings.", how: `Switch it on under Settings > AI assistant.${ELSE}`, again: false, settings: true });
++  assert.deepEqual(downWords({ st: "off", provider: "none", source: "properties" }), {
++    line: "The AI helper is turned off on the computer that runs the app (its settings file).",
++    how: `Whoever looks after your computer can switch it on there.${ELSE}`, again: false, settings: false });
++});
++
++test("downWords and techLines never say PC and name no model of their own", () => {
++  const all = [];
++  for (const st of ["off", "unreachable", "no models", "model missing"]) for (const provider of ["ollama", "openai", "none"]) for (const source of ["properties", "device", "defaults", undefined])
++    for (const o of [{}, { pc: true }, { build: true }, { away: true }]) {
++      const h = { st, provider, source, model: "" };
++      const w = downWords(h, o);
++      all.push(w.line, w.how, ...techLines(h, "x", { here: helperHere(h, o) }));
++    }
++  for (const t of all) assert.ok(!/\bPCs?\b/.test(t), t);
++});
++
++test("techLines: the four rows 'Show details' drew, word for word; 'none set up on this device' when there is none", () => {
++  assert.deepEqual(techLines(A, NONE), [`What it said: ${NONE}`, "Which helper: Ollama, on your computer", "Model: none chosen yet", "Set in: nothing yet: the usual settings"]);
++  assert.deepEqual(techLines(A, NONE, { here: false }), [`What it said: ${NONE}`, "Which helper: none set up on this device", "Model: none chosen yet", "Set in: nothing yet: the usual settings"]);
++  assert.deepEqual(techLines({ provider: "openai", source: "device", model: "helper-b" }, "Failed to fetch"), ["What it said: Failed to fetch", "Which helper: another AI service", "Model: helper-b", "Set in: Settings, on this device"]);
++  assert.deepEqual(techLines({ provider: "none", source: "properties" }, "off"), ["What it said: off", "Which helper: none: it is turned off", "Model: none chosen yet", "Set in: the settings file on the computer that runs the app"]);
++  assert.deepEqual(techLines({ provider: "none", source: "device" }, undefined), ["Which helper: none: it is turned off", "Model: none chosen yet", "Set in: Settings, on this device"], "nothing it said: that row is left out");
++});
++
++test("the old exports are unchanged: healthWord and healthWords for every state and provider", () => {
++  const word = { on: "Working", off: "Off", "no models": "No model yet", "model missing": "Model missing", unreachable: "Not answering" };
++  for (const [st, w] of Object.entries(word)) assert.equal(healthWord({ st }), w);
++  assert.equal(healthWord({ st: "anything else" }), "Not answering");
++  const at = "https://ai.example.test/v1";
++  const cases = [
++    [{ st: "off", provider: "none", source: "properties" }, { why: "The AI helper is turned off on the computer that runs the app (its settings file).", todo: "Whoever looks after your computer can switch it on there.", settingsHelp: false }],
++    [{ st: "off", provider: "none", source: "device" }, { why: "The AI helper is turned off in Settings.", todo: "Switch it on under Settings > AI assistant.", settingsHelp: true }],
++    [{ st: "off", provider: "none", source: "defaults" }, { why: "The AI helper is turned off in Settings.", todo: "Switch it on under Settings > AI assistant.", settingsHelp: true }],
++    [{ st: "no models", provider: "openai", baseUrl: at }, { why: "The AI service at ai.example.test lists no models.", todo: "Check its address and key in Settings, then try again.", settingsHelp: true }],
++    [{ st: "no models", provider: "openai" }, { why: "The AI service lists no models.", todo: "Check its address and key in Settings, then try again.", settingsHelp: true }],
++    [{ st: "no models", provider: "ollama" }, { why: "The AI helper on your computer has no model to answer with yet.", todo: healthWords({ st: "no models", provider: "none" }).todo, settingsHelp: false }],
++    [{ st: "model missing", provider: "openai", model: "helper-b" }, { why: 'The AI service has no model called "helper-b".', todo: "Pick one it has in Settings, then try again.", settingsHelp: true }],
++    [{ st: "model missing", provider: "ollama", model: "helper-b" }, { why: 'The AI helper on your computer cannot find the model "helper-b".', todo: "On your computer, install it (ollama pull helper-b) or choose an installed one, then try again.", settingsHelp: false }],
++    [{ st: "unreachable", provider: "openai", baseUrl: at }, { why: "The AI service at ai.example.test is not answering right now.", todo: "Check its address and key in Settings, then try again.", settingsHelp: true }],
++    [{ st: "unreachable", provider: "ollama" }, { why: "The AI helper on your computer is not answering right now.", todo: "On your computer, open Ollama and leave it running, then try again.", settingsHelp: false }],
++    [{ st: "unreachable", provider: "none" }, { why: "The AI helper on your computer is not answering right now.", todo: "On your computer, open Ollama and leave it running, then try again.", settingsHelp: false }],
++    [{ st: "on", provider: "ollama" }, { why: "The AI helper on your computer is not answering right now.", todo: "On your computer, open Ollama and leave it running, then try again.", settingsHelp: false }],
++    [{ st: "on", provider: "openai" }, { why: "The AI service is not answering right now.", todo: "Check its address and key in Settings, then try again.", settingsHelp: true }],
++  ];
++  for (const [h, w] of cases) assert.deepEqual(healthWords(h), w, JSON.stringify(h));
++  // the ollama "no models" to-do names the install step as before (its example model is the file's own, not repeated here)
++  assert.match(healthWords({ st: "no models", provider: "ollama" }).todo, /^On your computer, install one in Ollama \(for example: ollama pull .+\), then try again\.$/);
++});
++
++test("the old exports are unchanged: aiHealth for every answer the helper can give", async () => {
++  const s = (o) => async () => ({ provider: "ollama", model: "", source: "device", baseUrl: "", ...o });
++  assert.deepEqual(await aiHealth({ settings: async () => { throw new Error("gone"); } }), { st: "unreachable", provider: "ollama", detail: "gone" });
++  assert.deepEqual(await aiHealth({ settings: s({ provider: "none" }), models: async () => ["x"] }), { provider: "none", model: "", source: "device", baseUrl: "", st: "off" });
++  assert.deepEqual(await aiHealth({ settings: s({ source: "defaults" }), models: async () => { throw new Error(NONE); } }), { provider: "ollama", model: "", source: "defaults", baseUrl: "", st: "unreachable", detail: NONE });
++  assert.deepEqual(await aiHealth({ settings: s({}), models: async () => [] }), { provider: "ollama", model: "", source: "device", baseUrl: "", st: "no models" });
++  const many = ["a:1", "b:1", "c:1", "d:1", "e:1", "f:1", "g:1"];
++  assert.deepEqual(await aiHealth({ settings: s({ model: "z" }), models: async () => many }), { provider: "ollama", model: "z", source: "device", baseUrl: "", st: "model missing", detail: "Installed: a:1, b:1, c:1, d:1, e:1, f:1...." });   // four dots, as it always was
++  assert.deepEqual(await aiHealth({ settings: s({ model: "b" }), models: async () => many }), { provider: "ollama", model: "b", source: "device", baseUrl: "", st: "on" });
++  assert.deepEqual(await aiHealth({ settings: s({}), models: async () => many }), { provider: "ollama", model: "a:1", source: "device", baseUrl: "", st: "on" });
++});
+-- 
+2.43.0
+

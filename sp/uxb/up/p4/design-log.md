@@ -1,0 +1,6 @@
+## 2026-11-26  The AI helper's state is one true line (p11-assistant-down)
+Finding: with no AI helper, Ask the plan opened on a three-sentence amber box telling a phone with no computer to "open Ollama", its filled button led away, and Plan critic and Explain a page said the same kind of thing after their button.
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: one line from the code's own state (no helper on this device; a saved computer not reached; a helper set up but silent; turned off), "Try again" filled only where it can help, the how-to and the technical rows shut under "How to switch it on" (shared words in modules/ai/health.js downWords, helperHere, techLines).
+Changed: Ask the plan's down state (grey line, filled "See your plan's own answers" or filled "Try again", one "How to switch it on" part in place of "Show details"); Plan critic and Explain a page's notices after the tap (same line, own-answer buttons, "Open Settings" only when Settings can fix it, the how-to folded); both now also catch a chosen model that is not installed.
+Rule: the helper's state is one true line for this device; "Try again" is filled only when it can help; the how-to is one tap away.

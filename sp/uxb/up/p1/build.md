@@ -1,0 +1,1 @@
+p1 (claude-b): fa82091 Financial statements + Annual review pack lead with the answer (p12-04/08/17/18). Tests: 721 pass narrow list, 569 pass wide list, check OK, leak-guard OK. Shots: statements family 390, review family 390+320, statements empty 320.

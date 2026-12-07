@@ -1,6 +1,6 @@
-# Manifest (2026-12-07 01:59 UTC)
+# Manifest (2026-12-07 02:50 UTC)
 
-Shared branch tip when this was made: 5ea7c76; main: 5ea7c76
+Shared branch tip when this was made: fdfeca5; main: fdfeca5
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
@@ -27,65 +27,14 @@ tree: c9de-c549-4f15-823f-bbc4-d6bd-6275-84c9-fb8a-ca1a
   fa9b6dd A guess the page itself moved in a save is said on that page
   eae7817 The way on leads to the next page of the topic, then back to the plan by name
 
-### code/uxb/uo/o1/wt
-worktree: $SP/uxb/uo/o1/wt
-base (a commit on the shared branch): 430c94a
-head when packaged: ac29d39
-commits above base: 3 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 493d-bce8-a2f4-59c4-9c3d-adc8-ed5c-a728-6522-bab3
-  ac29d39 First-view counts lowered to what the pages now show
-  c6d300f First-view check: a page gets 3 s of its own work to come to rest
-  6e5a280 Social Security opens on its answer and one line (p8-ss-editor-first-view, p8-empty-wordy-hero)
-
-### code/uxb/uo/o2/wt
-worktree: $SP/uxb/uo/o2/wt
-base (a commit on the shared branch): 430c94a
-head when packaged: a0fb24d
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 866a-f695-454f-0a34-e89b-644c-85cd-661c-07bc-1ecc
-  a0fb24d HSA and FSA: one question first by chips, Save in sight (p9-hsa-form-first)
-
-### code/uxb/uo/o3/wt
-worktree: $SP/uxb/uo/o3/wt
-base (a commit on the shared branch): 430c94a
-head when packaged: 93ca13f
-commits above base: 3 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 8c82-e692-565c-75a6-c89d-f335-56dd-177f-2d1d-6242
-  93ca13f First-view counts lowered to what the pages now show
-  405d4db Estate papers named as people say them; estate pages end with questions (p10-12, p10-11, p10-05)
-  a4e4334 Beneficiary audit says each row's mark in words (p10-12, p10-16)
-
-### code/uxb/uo/o4/wt
-worktree: $SP/uxb/uo/o4/wt
-base (a commit on the shared branch): 430c94a
-head when packaged: 381ab53
-commits above base: 3 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 3118-25b0-28cf-1cd5-3d57-e64e-abe2-6918-701b-3b32
-  381ab53 First-view counts lowered to what the pages now show
-  b7d3275 Statement reader: without the computer, one line and Import a bank file; fits 320 px
-  8af289e Check a statement: one sentence, below zero by a minus or a folded tick, the answer first
-
-### code/uxb/uo/o5/wt
-worktree: $SP/uxb/uo/o5/wt
-base (a commit on the shared branch): 430c94a
-head when packaged: 00688e8
-commits above base: 2 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: ae99-5168-9417-90d8-9030-2010-146c-b5a2-3b0c-dbb3
-  00688e8 Dividends: the two amounts for the Federal estimate's boxes, named as they read there, with one button to them
-  896ec0e Asset location: a headline and one sentence, kinds keep their names, no ideal mix for holdings with no kind
-
 ### code/uxb/up/p1/wt
 worktree: $SP/uxb/up/p1/wt
 base (a commit on the shared branch): ef68759
-head when packaged: ef68759
-commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 9 (uncommitted.diff, on top, git apply --index)
-tree: 4b99-091a-34e9-2bcf-2270-fa9e-2741-36e3-7474-b332
+head when packaged: fa82091
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: c94f-1e8c-96ee-10a5-eeaa-9952-91d2-4d50-253f-7159
+  fa82091 Financial statements and Annual review pack lead with the answer
 
 ### code/uxb/up/p2/wt
 worktree: $SP/uxb/up/p2/wt
@@ -99,26 +48,29 @@ tree: 7c11-30d1-976a-5f4b-be29-7279-470c-aa2f-488c-8c28
 ### code/uxb/up/p3/wt
 worktree: $SP/uxb/up/p3/wt
 base (a commit on the shared branch): ef68759
-head when packaged: ef68759
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 97ded2d
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: fe4f-a5b5-df14-d362-d6f2-6e2f-46dc-9d48-fc1f-f431
+tree: 383f-fea6-a331-abda-e57d-39b9-ec64-5d81-21af-cae1
+  97ded2d Retirement contributions: the first card says what the plan has (p7-contributions-ask)
 
 ### code/uxb/up/p4/wt
 worktree: $SP/uxb/up/p4/wt
 base (a commit on the shared branch): ef68759
-head when packaged: ef68759
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 3bd7347
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: fe4f-a5b5-df14-d362-d6f2-6e2f-46dc-9d48-fc1f-f431
+tree: b0c0-a8de-f521-91b7-300a-1d13-399a-68ad-c838-b579
+  3bd7347 AI pages: the helper's state in one true line, Try again filled only when it helps
 
 ### code/uxb/up/p5/wt
 worktree: $SP/uxb/up/p5/wt
 base (a commit on the shared branch): ef68759
-head when packaged: ef68759
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: aad3b06
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: fe4f-a5b5-df14-d362-d6f2-6e2f-46dc-9d48-fc1f-f431
+tree: 8dca-ae7e-9e86-7842-75fc-95cd-01d7-ebf3-88d9-a9ac
+  aad3b06 Performance: one answer, each account once, plain return words, a way on
 
 ### code/uxb/uq/q1/wt
 worktree: $SP/uxb/uq/q1/wt
@@ -234,30 +186,16 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/ud/d1/wt/commits/0004-One-short-step-name-twin-page-names-told-apart-a-wha.patch
 - code/uxb/ud/d1/wt/commits/0005-Invariance-of-track-ud-d1-against-c4e226f.patch
 - code/uxb/ud/d1/wt/uncommitted.diff
-- code/uxb/uo/o1/wt/BASE.txt
-- code/uxb/uo/o1/wt/commits/0001-Social-Security-opens-on-its-answer-and-one-line-p8-.patch
-- code/uxb/uo/o1/wt/commits/0002-First-view-check-a-page-gets-3-s-of-its-own-work-to-.patch
-- code/uxb/uo/o1/wt/commits/0003-First-view-counts-lowered-to-what-the-pages-now-show.patch
-- code/uxb/uo/o2/wt/BASE.txt
-- code/uxb/uo/o2/wt/commits/0001-HSA-and-FSA-one-question-first-by-chips-Save-in-sigh.patch
-- code/uxb/uo/o3/wt/BASE.txt
-- code/uxb/uo/o3/wt/commits/0001-Beneficiary-audit-says-each-row-s-mark-in-words-p10-.patch
-- code/uxb/uo/o3/wt/commits/0002-Estate-papers-named-as-people-say-them-estate-pages-.patch
-- code/uxb/uo/o3/wt/commits/0003-First-view-counts-lowered-to-what-the-pages-now-show.patch
-- code/uxb/uo/o4/wt/BASE.txt
-- code/uxb/uo/o4/wt/commits/0001-Check-a-statement-one-sentence-below-zero-by-a-minus.patch
-- code/uxb/uo/o4/wt/commits/0002-Statement-reader-without-the-computer-one-line-and-I.patch
-- code/uxb/uo/o4/wt/commits/0003-First-view-counts-lowered-to-what-the-pages-now-show.patch
-- code/uxb/uo/o5/wt/BASE.txt
-- code/uxb/uo/o5/wt/commits/0001-Asset-location-a-headline-and-one-sentence-kinds-kee.patch
-- code/uxb/uo/o5/wt/commits/0002-Dividends-the-two-amounts-for-the-Federal-estimate-s.patch
 - code/uxb/up/p1/wt/BASE.txt
-- code/uxb/up/p1/wt/uncommitted.diff
+- code/uxb/up/p1/wt/commits/0001-Financial-statements-and-Annual-review-pack-lead-wit.patch
 - code/uxb/up/p2/wt/BASE.txt
 - code/uxb/up/p2/wt/commits/0001-Contribution-limits-no-room-said-without-pay-plain-a.patch
 - code/uxb/up/p3/wt/BASE.txt
+- code/uxb/up/p3/wt/commits/0001-Retirement-contributions-the-first-card-says-what-th.patch
 - code/uxb/up/p4/wt/BASE.txt
+- code/uxb/up/p4/wt/commits/0001-AI-pages-the-helper-s-state-in-one-true-line-Try-aga.patch
 - code/uxb/up/p5/wt/BASE.txt
+- code/uxb/up/p5/wt/commits/0001-Performance-one-answer-each-account-once-plain-retur.patch
 - code/uxb/uq/q1/wt/BASE.txt
 - code/uxb/uq/q2/wt/BASE.txt
 - code/uxb/uq/q3/wt/BASE.txt
@@ -843,8 +781,17 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/up-args.json
 - sp/uxb/up-claim.txt
 - sp/uxb/up-tracks.json
+- sp/uxb/up/p1/build.md
+- sp/uxb/up/p1/design-log.md
 - sp/uxb/up/p2/build.md
+- sp/uxb/up/p2/check.md
 - sp/uxb/up/p2/design-log.md
+- sp/uxb/up/p3/build.md
+- sp/uxb/up/p3/design-log.md
+- sp/uxb/up/p4/build.md
+- sp/uxb/up/p4/design-log.md
+- sp/uxb/up/p5/build.md
+- sp/uxb/up/p5/design-log.md
 - sp/uxb/uq-args.json
 - sp/uxb/uq-claim.txt
 - sp/uxb/uq-tracks.json

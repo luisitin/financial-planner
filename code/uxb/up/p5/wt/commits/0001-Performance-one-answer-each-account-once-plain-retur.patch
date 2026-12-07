@@ -1,0 +1,541 @@
+From aad3b06 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 02:48:52 +0000
+Subject: [PATCH] Performance: one answer, each account once, plain return
+ words, a way on
+
+The hero is the title and one growth sentence; the plan's figure and the
+index mix to compare with are tiles; the Growth tile, the single-account
+card and "Reading the two numbers" are gone; the stretches between saved
+balances are a shut "N more stretches" row; "How this is worked out"
+explains both returns in plain words naming only the tiles shown; a short
+stretch is said in plain words; "More on this" leads to Fees, Allocation
+and Backtest. Before any figure: one sentence and one filled button, to
+Net worth's add form when there is no investment account.
+
+Findings p6-perf-headline, p6-jargon, p6-empty-hops, p6-hero-walls.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                  |   1 +
+ modules/investments/performance/README.md     |  58 +++++-
+ .../investments/performance/module.test.mjs   |  15 +-
+ modules/investments/performance/view.js       |  63 ++++---
+ modules/investments/performance/words.js      |  62 +++++++
+ tests/up-p5-performance-one-answer.test.mjs   | 168 ++++++++++++++++++
+ 6 files changed, 333 insertions(+), 34 deletions(-)
+ create mode 100644 tests/up-p5-performance-one-answer.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index fc2387a..40f52fe 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Performance gives one answer and says each thing once: for the invented investor household the hero reads "Brokerage: +15.0% a year" and "Only Brokerage is measured: it holds 16% of your investments; your other 3 accounts need one more saved balance. From 9/16/2025 to 9/16/2026: $120,000 grew to $151,000 with $11,992 added.", the tiles are "Brokerage earned" and "Plan counts on 6.1% a year, for a mix of stocks and bonds" (with a figure, "A plain mix made ... 70% stocks and 30% bonds in index funds"), the Brokerage card and "Reading the two numbers" are gone (the stretches between saved balances are the shut row "2 more stretches"; the two returns are explained in plain words in "How this is worked out"; two or more measured accounts get one "Each account" card), "More on this" leads to Fees, Allocation and Backtest, and before any figure the page says one sentence with one filled button: "This page needs at least two saved balances of an account. Save today's totals on Net worth now, and again next month." with "Save today's totals on Net worth ›", or with no investment account "Add an investment account ›" straight to the add form.
+ - [design:claude-b] Pensions says whether a pension is counted once or twice: the retired couple reads "Already counted from the Income page: Sam's pension ($1,500 a month). To see its choices, tap Fill in Sam's pension, then Add pension: it is still counted once." with an outlined "Fill in Sam's pension" that fills the form; after Add pension the line under the new pension's title reads "Sam's pension added: $1,500 a month from 69. It stands in for Sam's pension on the Income page, so the plan counts this pension once." with an Undo, and a different one for Sam reads "County plan added: ... The plan now counts two pensions for Sam ...: $39,600 a year together. If they are one pension, tap Edit and give this one the same name, Sam's pension.", with an amber line by the total while both are counted.
+ - [design:claude-b] Chance the money lasts, If history repeated and How much to take out open on their title and answer: for the invented retired couple "100 of 100 ... Strong: the money lasted in every pretend future. That is a good sign, not a promise." then one calm row "Sam's Social Security is not counted yet. The money lasts even without it. Add it › Sam won't get it" (amber "... so this page looks worse than it is." only where the answer could get better; "Sam won't get it" saves with Undo), in place of the card above the title with its filled "Add Social Security"; the shut parts read "careful: 9 in 10" and "a file you can save"; How much to take out says "You plan $2,780 a month. The money could bear up to about $6,500 a month even in a bad run of years (only 1 in 10 is worse): the most, not a target.", and on a phone each way reads name with "yours", then the amount, then its words.
+ - [design:claude-b] What matters most names its big figure and keeps the colours honest: for the invented Pat and Lee "If markets do as well as average, the most it can pay and still last is about $6,220 a month. That is a limit, not a target; you plan $2,550." (below the plan it is an amber warning that says when the money runs out; a tie names both numbers), the bars are grey and blue with "less · at 62: $5,210" and "more · at 70: $6,530" at the ends, and a plan without the basics shows the checklist "This page needs 3 things first" with one button, "Add the people in your home ›".
+diff --git a/modules/investments/performance/README.md b/modules/investments/performance/README.md
+index 8d96dae..a6ee511 100644
+--- a/modules/investments/performance/README.md
++++ b/modules/investments/performance/README.md
+@@ -31,16 +31,17 @@ person's own tap on it is kept for 90 days. The page saves nothing (S11 in `modu
+ 
+ ## Periods, your own benchmark, the gain on each holding (2026-11-15, gap list next 60, item 48)
+ 
+-**What a person sees.** The first view is the page as before (hero, tiles, each account, "Reading the two numbers"),
+-except that "How this is worked out" is now the last row of ONE parts card right under the tiles, with three new quiet
+-rows above it, all shut (`core/ui/more.js`, the helper's order more, own, own, how):
++**What a person sees** (as of usability batch up/p5, below). The hero (the answer and one sentence), at most four tiles,
++then ONE parts card right under the tiles, all rows shut (`core/ui/more.js`, the helper's order more, more, own, own, how),
++then "Each account" when two or more accounts are measured, then "More on this":
+ 
+ | row | kind | status | inside |
+ |---|---|---|---|
+ | "Gain on each holding since you bought it" (pinned title, `qa/first-view-lib.mjs`; was "Which holdings drove it", which read as what drove the stretch measured: critic P2) | `more` | "5 holdings" | each holding's gain since bought, best first, worst last; also on the page before any saved point (the one real figure it has then); not drawn until a holding has a price and a cost (a row with only a hint in it was left out: critic P6) |
++| "N more stretches" (id `stretches`; "2 more stretches") | `more` | | "Each stretch runs from one saved balance to the next." then each stretch between two saved balances (dates, rate; start to end, with the money added); grouped under each account's name when several are measured; drawn only when a measured account has two or more stretches (one stretch is the span the hero says) |
+ | "Pick the period" | `own` | "every saved point", "1 year", "your own dates" | chips: This year so far, 1 year, 3 years, 5 years, Since the first saved point (on by default), My own dates (two date boxes) |
+ | "Compare with" | `own` | "plan's 70% stocks" / "set by you" | chips: Your plan's mix, 40%, 60%, 80% stocks, All stocks, Yours, Type my own (stocks, bonds, cash) |
+-| "How this is worked out" | `how` | | as before |
++| "How this is worked out" | `how` | | the two returns in plain words, then their names (below) |
+ 
+ **Pick the period** changes only what this page measures, for this visit: the chosen stretch lives in the view's module
+ memory (never in the plan, never on the phone; a reload goes back to every saved point, Back keeps it). A pick redraws
+@@ -81,9 +82,10 @@ percents gave 99, refused: critic M4), and take a tenth. The green line after Un
+ (`ui.reveal`), so the shell never repeats it at the bottom of the screen (critic P5);
+ the plan's chip removes the field ("Saved. You compare with your plan's mix again: 70% stocks and 30% bonds, ...");
+ Undo says "Back to comparing with 70% stocks and 30% bonds, as before.". The three boxes must come to 100 ("These add up
+-to 90%. Make them come to 100%."). A ready-made chip equal to the plan's share is not drawn twice. The hero's clause, one
+-per case: none / "a plain 70/30 index mix made ..." (as before, `benchmarkOver` untouched) / "your own mix of 80% stocks
+-and 20% bonds made ...".
++to 90%. Make them come to 100%."). A ready-made chip equal to the plan's share is not drawn twice. The figure to compare
++with is a tile (up/p5; it was a clause of the lede, `heroClause`, kept exported and tested but no longer drawn): "A plain
++mix made +7.1% / a year over 2022-2025: 70% stocks and 30% bonds in index funds" / "Your own mix made ... / a year over
++2022-2025: 80% stocks and 20% bonds" (`benchTile`), none without a figure.
+ 
+ **Gain on each holding since you bought it** reads Holdings (`drivers()`): each holding with a price and a cost; the others are named in
+ one line ("Left out: X (no price typed in), Y (no cost typed in)."). Above ten holdings the best five and the worst five
+@@ -135,3 +137,45 @@ saved balance.") with "Save today's totals on Net worth" inside it, and the noti
+ drawn (`ONE_BALANCE`). The first tile names what it measures ("Brokerage earned", `earnedLabel`), "You earned" stands
+ beside it only when the two differ by a point or more (`showOwn`), and the button, when it stands alone, keeps a gap to
+ the card below. Test: tests/uf-f3-round2.test.mjs (every invented household).
++
++## One answer, each account once, plain return words, a way on (2026-12-07, usability batch up/p5)
++Findings p6-perf-headline, p6-jargon, p6-empty-hops, p6-hero-walls. Every sentence is in `words.js`, one per case, each
++read by `tests/up-p5-performance-one-answer.test.mjs`; compute.js is unchanged.
++
++**Not ready** (no account with two saved balances): the title, one sentence and one filled button; compute's notes are not
++drawn. No investment account (`hasAccounts` false): "Add the account you invest in, then save its balance now and again
++later: this page shows how it grew." with "Add an investment account ›" to `#/balance/net-worth?add=investment` (the
++address `holdings/first.js` uses). Accounts, none with two saved balances: "This page needs at least two saved balances of
++an account. Save today's totals on Net worth now, and again next month." with "Save today's totals on Net worth ›"
++(`firstStep`). "Gain on each holding since you bought it" stays under it when a holding has a price and a cost.
++
++**The hero** is the title (unchanged: `heroTitle`, the measured part named) and the lede: `heroPart` when only some are
++measured, then one growth sentence (`growthSentence`), one per case:
++- "From 9/16/2025 to 9/16/2026: $120,000 grew to $151,000 with $11,992 added."
++- nothing added (within half a dollar): "... grew to $151,000, with nothing added."; money taken out: "... with $5,000 taken out."
++- end below start: "$120,000 fell to $110,000 ..." with the same endings.
++- the money in or out turns the change the other way from what the investments did (end at or above start with a loss,
++  or below start with a gain): ", so the investments themselves made −$6,992." is kept, so the lede never says "grew"
++  beside a falling title.
++The plan's assumption and the figure to compare with left the lede for tiles (a fact is said once).
++
++**Tiles**, at most four: "<Brokerage> earned" (`earnedLabel`), "You earned" only a point or more apart (`showOwn`), "Plan
++counts on 6.1% / a year, for a mix of stocks and bonds" (`PLAN_TILE`), and with a figure "A plain mix made" / "Your own mix
++made" (`benchTile`). The "Growth" tile is gone: the lede says it.
++
++**Each account once.** With one measured account there is no account card (it repeated the tiles). With two or more, one
++card "Each account", a record each: name, its yearly rate, and "$X to $Y, $Z added, 9/16/2025 to 9/16/2026" with "; you
++earned +A%" only when a point or more apart (`accountSub`). The stretches between saved balances are the shut row "N more
++stretches" (above).
++
++**"Reading the two numbers"** is gone; its ideas are in "How this is worked out" (`howWords`), plain first, the term after,
++with the labels the page shows: what the funds did (time-weighted return, Modified Dietz, "a standard shortcut"), "You
++earned" (money-weighted return, internal rate of return; when that tile is not shown, a sentence says it appears only a
++point or more apart), where deposits come from, and that a balance saved every month or quarter makes the figures better.
++
++**A short stretch** (a measured account with under half a year): the notice "Less than half a year between saved
++balances: the yearly figures are worked out from a short time and jump around. They settle with time." (`SHORT_STRETCH`);
++compute's own note (`SHORT_NOTE`) is left out, as `ONE_BALANCE` is.
++
++**The way on** (ready page only): "More on this" (`links`, `WAY_ON`): Fees, Allocation, Backtest. Not Dividends: the
++shell's own next row goes there.
+diff --git a/modules/investments/performance/module.test.mjs b/modules/investments/performance/module.test.mjs
+index c8c4918..f7a22c4 100644
+--- a/modules/investments/performance/module.test.mjs
++++ b/modules/investments/performance/module.test.mjs
+@@ -38,7 +38,8 @@ test("S11: picking a period saves nothing and keeps its row open; How this is wo
+   const states = (r) => r.all().filter((e) => e.tagName === "DETAILS").map((e) => [e.dataset.part, e.dataset.kind, e.hasAttribute("open")]);
+   root = draw();
+   const b = draw();
+-  assert.deepEqual(states(root), [["drivers", "more", false], ["period", "own", false], ["compare", "own", false], ["how", "how", false]], "four parts, in the helper's order, shut on the first view");
++  // (up/p5: the stretches between saved balances moved from an account card into a "more" row of their own)
++  assert.deepEqual(states(root), [["drivers", "more", false], ["stretches", "more", false], ["period", "own", false], ["compare", "own", false], ["how", "how", false]], "five parts, in the helper's order, shut on the first view");
+   assert.deepEqual(states(b), states(root), "drawn again, nothing opens or shuts");
+   const how = root.all().find((e) => e.dataset.part === "how");
+   assert.equal(how.querySelector(".fold-title").textContent, "How this is worked out", "the title is unchanged");
+@@ -46,6 +47,7 @@ test("S11: picking a period saves nothing and keeps its row open; How this is wo
+   // a chip: the page measures the stretch, "Pick the period" stays open, nothing else opens, nothing is saved
+   const chip = (r, part, label) => r.all().find((e) => e.dataset.part === part).querySelectorAll("button").find((x) => x.textContent === label);
+   chip(root, "period", "This year so far").click();
++  // (up/p5: this year so far is one stretch, the span the hero says: no stretches row)
+   assert.deepEqual(states(root), [["drivers", "more", false], ["period", "own", true], ["compare", "own", false], ["how", "how", false]]);
+   assert.equal(_test.period, "ytd");
+   assert.match(textOf(root.all().find((e) => e.dataset.part === "period")), /From 3\/16\/2026 to 9\/16\/2026: your first saved point this year and the one nearest to today\./);
+@@ -349,6 +351,9 @@ test("a stray entry in a holding's purchases never breaks the page, and a purcha
+   assert.equal(f.since, null); assert.equal(f.yearly, null); assert.equal(W.sinceWords(f), "");
+ });
+ 
++/** A tile's whole text (value, label, sub), found by its label. */
++const tile = (root, label) => { const s = root.querySelectorAll(".stat").find((x) => x.querySelector(".stat-label")?.textContent === label); return s ? s.querySelectorAll("div").map((x) => x.textContent).join("") : ""; };
++
+ /** The page as the shell runs it: a store that keeps each update, and the redraw after it (the shell's comes 50 ms later, after the tap's own code). */
+ async function harness(plan, today = T) {
+   const { FakeElement } = await import("../../../qa/fixtures/fake-dom.mjs");
+@@ -390,13 +395,15 @@ test("the page: Gain on each holding since you bought it also before any saved p
+   assert.equal(JSON.stringify({ ...h.plan, investments: null, meta: null }), JSON.stringify({ ...JSON.parse(before), investments: null, meta: null }));
+   // the shell's redraw: the row open, the green line naming the new answer, with Undo; only that row opened (R17)
+   h.draw();
+-  assert.deepEqual(h.root.querySelectorAll("details").map((x) => [x.dataset.part, x.hasAttribute("open")]), [["period", false], ["compare", true], ["how", false]], "no holdings: no gain on each holding");
++  assert.deepEqual(h.root.querySelectorAll("details").map((x) => [x.dataset.part, x.hasAttribute("open")]), [["stretches", false], ["period", false], ["compare", true], ["how", false]], "no holdings: no gain on each holding");   // (up/p5: the stretches row)
+   const ok = h.partOf("compare").querySelector(".notice.ok");
+   const want = W.compareSaved(benchmarkMix(h.plan), compute(h.plan, { today: T }).benchmark);
+   assert.match(want, /^Saved\. You now compare with 80% stocks and 20% bonds, which made \+\d+\.\d% a year over 2022-2025\.$/);
+   assert.ok(textOf(ok).startsWith(want), textOf(ok));
+   assert.equal(h.partOf("compare").querySelector(".fold-status").textContent, "set by you");
+-  assert.match(h.root.querySelector(".lede").textContent, /your own mix of 80% stocks and 20% bonds made \+\d+\.\d% a year over 2022-2025\.$/);
++  // (up/p5: the figure to compare with is a tile now, not a clause of the lede)
++  assert.match(tile(h.root, "Your own mix made"), /^\+\d+\.\d%Your own mix madea year over 2022-2025: 80% stocks and 20% bonds$/);
++  assert.doesNotMatch(h.root.querySelector(".lede").textContent, /mix/);
+   assert.deepEqual(h.partOf("compare").querySelectorAll(".chip").filter((x) => x.getAttribute("aria-pressed") === "true").map((x) => x.textContent), ["80% stocks"]);
+   // Undo: the one change taken back, and the next draw says so in the open row
+   ok.querySelectorAll("button").find((x) => x.textContent === "Undo").click();
+@@ -405,7 +412,7 @@ test("the page: Gain on each holding since you bought it also before any saved p
+   h.draw();
+   assert.equal(h.partOf("compare").hasAttribute("open"), true);
+   assert.equal(textOf(h.partOf("compare").querySelector(".notice.ok")), "Back to comparing with 70% stocks and 30% bonds, as before.");
+-  assert.match(h.root.querySelector(".lede").textContent, /a plain 70\/30 index mix made/);
++  assert.match(tile(h.root, "A plain mix made"), /a year over 2022-2025: 70% stocks and 30% bonds in index funds$/);   // (up/p5: a tile, not the lede)
+   // Type my own: three boxes that must come to 100
+   h.chip("compare", "Type my own").click();
+   const form = h.partOf("compare").querySelector("form");
+diff --git a/modules/investments/performance/view.js b/modules/investments/performance/view.js
+index d0b5920..09280ec 100644
+--- a/modules/investments/performance/view.js
++++ b/modules/investments/performance/view.js
+@@ -1,11 +1,11 @@
+-// modules/investments/performance/view.js -- DOM only. The true return first, then each
+-// account with its two returns and the periods between balance points. Four quiet rows under the tiles, one card, all
++// modules/investments/performance/view.js -- DOM only. The answer and one sentence first, then at most four tiles, then
++// the quiet rows; each account once ("Each account" only with two or more measured), and the way on. Quiet rows, one card, all
+ // shut (core/ui/more.js; docs/OPTIONAL.md): "Gain on each holding since you bought it" (once a cost is typed), "Pick the period"
+-// (a shorter stretch or your own dates, for this visit only: nothing is saved), "Compare with" (the plan's index mix or
+-// your own, kept in the plan with a green line and Undo) and "How this is worked out" (Settings' "Show how answers are
++// (a shorter stretch or your own dates, for this visit only: nothing is saved), "N more stretches" (between saved balances), "Compare with"
++// (the plan's index mix or your own, kept in the plan with a green line and Undo) and "How this is worked out" (Settings' "Show how answers are
+ // worked out" opens it). Gap list, next 60, item 48.
+ import { compute, PERIODS, COMPARE_PRESETS } from "./compute.js";
+-import { part, parts } from "../../../core/ui/more.js";
++import { parts, links } from "../../../core/ui/more.js";
+ import * as W from "./words.js";
+ 
+ let period = null;    // the stretch picked on this visit: a PERIODS key or { from, to }; never saved, never on the phone
+@@ -27,7 +27,10 @@ export function render(root, ctx) {
+   const again = () => (typeof ctx.redraw === "function" ? ctx.redraw() : (root.replaceChildren?.(), render(root, ctx)));
+   const drivers = driversPart(ctx, d, cur, said);
+   if (!d.ready) {
+-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "How your investments have done"), ui.h("p", { class: "lede" }, "How much your investments grew each year, leaving out the money you added (the figure to compare with an index fund), and what you earned counting when your money went in. Both come from the balances you save on the Net worth page."), ui.h("ul", {}, d.notes.map((n) => ui.h("li", {}, n))), ui.row(ui.h("a", { class: "btn", href: "#/balance/net-worth" }, d.notes.some((n) => /No investment accounts/.test(n)) ? "Add an investment account" : "Save today's totals on Net worth"))));
++    // one sentence and one filled button, by what is missing (design log 2026-11-26 "Investment pages: the first step by
++    // what is missing"); compute's notes are not drawn here: the sentence says them
++    const step = W.firstStep(d);
++    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "How your investments have done"), ui.h("p", { class: "lede" }, step.text), ui.row(ui.h("a", { class: "btn", href: step.href }, step.label))));
+     // the holdings' own gains need no saved points: the one real figure this page can give before they exist
+     root.append(ui.h("div", {}, parts(ctx, drivers)));
+     return;
+@@ -39,39 +42,53 @@ export function render(root, ctx) {
+   // notice under it (uf-f3 fix P13); with every account measured, the notice and button stand as before
+   const oneNote = d.notes.some((n) => W.ONE_BALANCE.test(n));
+   const inHero = !!measured && oneNote;
++  const ready = d.accounts.filter((a) => a.ready);
+   const saveTotals = () => ui.row(ui.h("a", { class: "btn secondary", href: "#/balance/net-worth" }, "Save today's totals on Net worth"));
++  // the answer and one sentence: what grew to what (the plan's figure and the one to compare with are tiles, said once)
+   root.append(ui.h("section", { class: "card accent hero" },
+     ui.h("h1", {}, W.heroTitle(measured, o.twrAnnual, o.years < 0.9)),
+-    ui.h("p", { class: "lede" }, `${W.heroPart(measured, inHero ? d.accounts.length - d.accounts.filter((a) => a.ready).length : 0)}From ${fmt.date(o.from)} to ${fmt.date(o.to)}: ${money(o.start)} grew to ${money(o.end)} with ${money(o.deposits)} added, so the investments themselves made ${signed(o.gain)}. The plan assumes ${fmt.pct(d.expected, 1)} a year${W.heroClause(d.stockShare, d.compare.mix, d.benchmark)}.`),
++    ui.h("p", { class: "lede" }, `${W.heroPart(measured, inHero ? d.accounts.length - ready.length : 0)}${W.growthSentence(o, cur)}`),
+     inHero ? saveTotals() : null,
+   ));
+-  for (const n of d.notes) if (!(inHero && W.ONE_BALANCE.test(n))) root.append(ui.notice("info", n));
++  for (const n of d.notes) if (!(inHero && W.ONE_BALANCE.test(n)) && !W.SHORT_NOTE.test(n)) root.append(ui.notice("info", n));
++  if (ready.some((a) => a.years < 0.5)) root.append(ui.notice("info", W.SHORT_STRETCH));
+   // a note about accounts left out says what to do: a button to Net worth, where balances are saved (in a row of its own,
+   // with the card gap under it: it touched the card below)
+   if (oneNote && !inHero) root.append(ui.h("div", { style: { marginBottom: "1em" } }, saveTotals()));
++  const bench = W.benchTile(d.compare.mix, d.benchmark);
+   root.append(ui.card(null, ui.row(
+     ui.stat(W.earnedLabel(measured), pc(o.twrAnnual), "a year, leaving out what you added"),
+     W.showOwn(o) ? ui.stat("You earned", pc(o.mwr), "a year, counting when your money went in") : null,
+-    ui.stat("Growth", signed(o.gain), `on ${money(o.start)} plus ${money(o.deposits)} added`),
+-    ui.stat("Plan assumes", fmt.pct(d.expected, 1), "blended stocks and bonds"),
++    ui.stat(W.PLAN_TILE.label, fmt.pct(d.expected, 1), W.PLAN_TILE.sub),
++    bench ? ui.stat(bench.label, bench.value, bench.sub) : null,
+   )));
+   root.append(ui.h("div", {}, parts(ctx,
+     drivers,
++    stretchesPart(ctx, ready, cur),
+     periodPart(ctx, d, said, again),
+     comparePart(ctx, d, said),
+-    { id: "how", kind: "how",
+-      body: ui.h("p", { class: "muted small" }, "\"Investments earned\" is the time-weighted return: money added between two saved balances is counted as arriving halfway through (the Modified Dietz method) and the periods are chained together. \"You earned\" is the money-weighted return: the yearly rate that makes every deposit, with its real date, grow to the end value (the internal rate of return). Deposits come from the account's own records when it has them, else from the Retirement contributions page.") })));
+-  for (const a of d.accounts.filter((x) => x.ready)) root.append(ui.card(a.name,
+-    ui.row(ui.stat("The investments", pc(a.twrAnnual), `a year over ${a.years.toFixed(1)} years`), ui.stat("What you earned", pc(a.mwr), "a year, counting when money went in"), ui.stat("Added", money(a.deposits), `${fmt.date(a.from)} to ${fmt.date(a.to)}`)),
+-    ui.h("ul", { class: "records" }, a.periods.map((p) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `${fmt.date(p.from)} to ${fmt.date(p.to)}`), ui.h("span", { class: "rec-value" }, pc(p.rate))), ui.h("div", { class: "rec-sub" }, `${money(p.start)} to ${money(p.end)}${Math.abs(p.flow) > 0.5 ? ` with ${signed(p.flow)} added` : ""}`)))),
+-  ));
+-  root.append(ui.card("Reading the two numbers",
+-    ui.h("ul", { class: "records" }, [
+-      ["\"Investments earned\" is the funds' report card", "It leaves out how much you had invested when. Compare it with an index fund's return for the same stretch; if yours is lower every year, the fees or the picks are the reason."],
+-      ["\"You earned\" is your own report card", "Big deposits before a good run raise it, before a bad run lower it. Over a long stretch the two come together; over a short one they can differ a lot, and neither is wrong."],
+-      ["More points, better numbers", "A balance saved every month or quarter on the Net worth page turns this into a real record."],
+-    ].map(([t, s]) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, t)), ui.h("div", { class: "rec-sub" }, s)))),
+-  ));
++    { id: "how", kind: "how", body: ui.h("p", { class: "muted small" }, W.howWords(W.earnedLabel(measured), W.showOwn(o))) })));
++  // each account once: with one measured, the hero and the tiles are its figures; with two or more, one record each
++  if (ready.length > 1) root.append(ui.card(W.EACH_TITLE,
++    ui.h("ul", { class: "records" }, ready.map((a) => ui.h("li", {},
++      ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, a.name), ui.h("span", { class: "rec-value" }, `${pc(a.twrAnnual)} a year`)),
++      ui.h("div", { class: "rec-sub" }, W.accountSub(a, cur)))))));
++  // the way on through the topic (design log 2026-11-26 "The way on leads through the topic")
++  root.append(links(ctx, W.WAY_ON));
++}
++
++/** "N more stretches": each stretch between two saved balances, drawn only when an account has two or more (one stretch is
++ *  the whole span the hero already says); with several accounts, grouped under each name. */
++function stretchesPart(ctx, ready, cur) {
++  const { ui, fmt } = ctx;
++  const many = ready.filter((a) => (a.periods?.length ?? 0) >= 2);
++  if (!many.length) return null;
++  const n = many.reduce((s, a) => s + a.periods.length, 0);
++  const list = (a) => ui.h("ul", { class: "records" }, a.periods.map((p) => ui.h("li", {},
++    ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `${fmt.date(p.from)} to ${fmt.date(p.to)}`), ui.h("span", { class: "rec-value" }, W.pc(p.rate))),
++    ui.h("div", { class: "rec-sub" }, W.stretchSub(p, cur)))));
++  return { id: "stretches", kind: "more", n, noun: "stretches", one: "stretch",
++    body: [ui.h("p", { class: "muted small" }, W.STRETCHES_INTRO), ...(ready.length > 1 ? many.map((a) => [ui.h("h3", {}, a.name), list(a)]) : [list(many[0])])] };
+ }
+ 
+ /** The green line after an Undo, brought wholly into view once drawn: half under the top bar, the shell would repeat it
+diff --git a/modules/investments/performance/words.js b/modules/investments/performance/words.js
+index 8884394..fc789c2 100644
+--- a/modules/investments/performance/words.js
++++ b/modules/investments/performance/words.js
+@@ -126,6 +126,68 @@ export const earnedLabel = (part) => (!part ? "Investments earned" : part.names.
+ /** "You earned" is shown beside it only when it differs by a point or more (fix P13: +15.0% beside +15.1%). */
+ export const showOwn = (o) => o?.mwr !== null && o?.mwr !== undefined && Math.abs(o.mwr - o.twrAnnual) >= 0.01;
+ 
++// ---------------------------------------------------------------- one answer, each account once (usability batch up, p5)
++/** The first step with no investment account yet: one sentence and the filled button (holdings/first.js's address). */
++export const NO_ACCOUNT = "Add the account you invest in, then save its balance now and again later: this page shows how it grew.";
++export const NO_ACCOUNT_ACT = { label: "Add an investment account ›", href: "#/balance/net-worth?add=investment" };
++/** The first step with accounts but none with two saved balances (compute's rule: two of any one account). */
++export const ONE_POINT = "This page needs at least two saved balances of an account. Save today's totals on Net worth now, and again next month.";
++export const ONE_POINT_ACT = { label: "Save today's totals on Net worth ›", href: "#/balance/net-worth" };
++/** The not-ready page's sentence and button, one per case (compute's hasAccounts). */
++export const firstStep = (d) => (d?.hasAccounts ? { text: ONE_POINT, ...ONE_POINT_ACT } : { text: NO_ACCOUNT, ...NO_ACCOUNT_ACT });
++
++/** " with $11,992 added" / ", with nothing added" / " with $5,000 taken out": the money that went in or came out. */
++export function flowWords(deposits, cur) {
++  if (Math.abs(deposits) <= 0.5) return ", with nothing added";
++  return deposits < 0 ? ` with ${money(-deposits, cur)} taken out` : ` with ${money(deposits, cur)} added`;
++}
++/**
++ * The hero's growth sentence, one per case: "From 9/16/2025 to 9/16/2026: $120,000 grew to $151,000 with $11,992 added."
++ * ("fell to" when the end is below the start). When the money added or taken out turns the change the other way from what
++ * the investments themselves did (more added than a loss, or a gain under a withdrawal), the gain is said too, so the lede
++ * never says "grew" beside a falling title: "..., so the investments themselves made −$2,000."
++ */
++export function growthSentence(o, cur) {
++  const fell = o.end < o.start;
++  const gain = fell !== (o.gain < 0) ? `, so the investments themselves made ${signed(o.gain, cur)}` : "";
++  return `From ${date(o.from)} to ${date(o.to)}: ${money(o.start, cur)} ${fell ? "fell" : "grew"} to ${money(o.end, cur)}${flowWords(o.deposits, cur)}${gain}.`;
++}
++/** The tile of the plan's own assumption. */
++export const PLAN_TILE = { label: "Plan counts on", sub: "a year, for a mix of stocks and bonds" };
++/** The tile of the figure to set beside yours, or null with none: { label, value, sub }. */
++export function benchTile(mix, benchmark) {
++  if (!benchmark) return null;
++  const own = mix?.source === "own";
++  return { label: own ? "Your own mix made" : "A plain mix made", value: pc(benchmark.annual), sub: `a year over ${span(benchmark)}: ${mixWords(mix)}${own ? "" : " in index funds"}` };
++}
++/** One measured account's line in "Each account": "$120,000 to $151,000, $11,992 added, 9/16/2025 to 9/16/2026". */
++export function accountSub(a, cur) {
++  const flow = Math.abs(a.deposits) <= 0.5 ? "nothing added" : a.deposits < 0 ? `${money(-a.deposits, cur)} taken out` : `${money(a.deposits, cur)} added`;
++  const own = a.mwr !== null && a.mwr !== undefined && Math.abs(a.mwr - a.twrAnnual) >= 0.01 ? `; you earned ${pc(a.mwr)}` : "";
++  return `${money(a.start, cur)} to ${money(a.end, cur)}, ${flow}, ${date(a.from)} to ${date(a.to)}${own}`;
++}
++/** The card that lists each measured account once, when two or more are measured. */
++export const EACH_TITLE = "Each account";
++/** The first line inside "N more stretches". */
++export const STRETCHES_INTRO = "Each stretch runs from one saved balance to the next.";
++/** A stretch's second line: "$120,000 to $135,000 with +$6,000 added". */
++export const stretchSub = (p, cur) => `${money(p.start, cur)} to ${money(p.end, cur)}${Math.abs(p.flow) > 0.5 ? ` with ${signed(p.flow, cur)} added` : ""}`;
++/** compute's own note about a short stretch (said by the page in plain words instead, SHORT_STRETCH). */
++export const SHORT_NOTE = /^Less than half a year of points/;
++export const SHORT_STRETCH = "Less than half a year between saved balances: the yearly figures are worked out from a short time and jump around. They settle with time.";
++/** "How this is worked out": plain first, the term after, with the labels the page shows ("You earned" only when drawn). */
++export function howWords(label, own) {
++  const twr = `"${label}" is what the funds themselves did, leaving out when you added money: the figure to set beside an index fund (a fund that holds a whole market list, such as the S&P 500). This is called the time-weighted return; money added between two saved balances counts as arriving halfway (the Modified Dietz method, a standard shortcut), and the stretches are chained together.`;
++  const mwr = own ? " \"You earned\" counts when your money went in: the one yearly rate that grows each deposit from its date to today's value (the money-weighted return, or internal rate of return). Deposits just before a good run raise it; over a long stretch the two come together." : " What you earned counting when your money went in (the money-weighted return, or internal rate of return) is shown beside it only when the two are a point or more apart.";
++  return `${twr}${mwr} Deposits come from the account's own records when it has them, else from the Retirement contributions page. A balance saved every month or quarter on Net worth makes ${own ? "both" : "it"} better.`;
++}
++/** The way on from a ready page: the topic's next questions (Dividends is the shell's own next row). */
++export const WAY_ON = [
++  { href: "#/investments/fees", ask: "What do your funds cost each year?", says: "Fees" },
++  { href: "#/investments/allocation", ask: "Is your mix of stocks and bonds right?", says: "Allocation" },
++  { href: "#/investments/backtest", ask: "What would your mix have done in past markets?", says: "Backtest" },
++];
++
+ // ---------------------------------------------------------------- Gain on each holding since you bought it
+ /** The row's title: what it lists, so it is never read as what drove the stretch the page measures (critic P2). */
+ export const DRIVERS_TITLE = "Gain on each holding since you bought it";
+diff --git a/tests/up-p5-performance-one-answer.test.mjs b/tests/up-p5-performance-one-answer.test.mjs
+new file mode 100644
+index 0000000..74b7869
+--- /dev/null
++++ b/tests/up-p5-performance-one-answer.test.mjs
+@@ -0,0 +1,168 @@
++// tests/up-p5-performance-one-answer.test.mjs -- Performance (usability batch up, p5; findings p6-perf-headline, p6-jargon,
++// p6-empty-hops, p6-hero-walls): the answer and one sentence, at most four tiles, each account once, the stretches in a
++// quiet row, plain return words in "How this is worked out", one sentence and one filled button before any figure, and the
++// way on through the topic. Invented households only (qa/).
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { renderPage, textOf } from "../qa/fixtures/fake-dom.mjs";
++import { emptyPlan, migrate } from "../core/schema/migrate.js";
++import { investmentsPlan } from "../qa/fixtures/investments-plan.mjs";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { renterDebtPlan } from "../qa/fixtures/renter-debt-plan.mjs";
++import { retiredCouplePlan } from "../qa/fixtures/retired-couple-plan.mjs";
++import { compute } from "../modules/investments/performance/compute.js";
++import * as W from "../modules/investments/performance/words.js";
++import { firstAct } from "../modules/investments/holdings/first.js";
++
++const T = "2026-11-13";
++const VIEW = new URL("../modules/investments/performance/view.js", import.meta.url).href;
++const draw = async (plan, today = T) => { (await import(VIEW))._test.reset(); return renderPage(VIEW, migrate(structuredClone(plan)), today); };
++const hero = (r) => r.root.all().find((e) => /\bhero\b/.test(e.className || ""));
++const lede = (r) => textOf(r.root.all().find((e) => /\blede\b/.test(e.className || "")));
++const filled = (r) => r.root.all().filter((e) => e.tagName === "A" && /(^| )btn( |$)/.test(e.className || "") && !/secondary/.test(e.className)).map((e) => [textOf(e), e.getAttribute("href")]);
++const statLabels = (r) => r.root.all().filter((e) => /(^| )stat-label( |$)/.test(e.className || "")).map((e) => textOf(e));
++const cardTitles = (r) => r.root.all().filter((e) => e.tagName === "H2").map((e) => textOf(e));
++const partsOf = (r) => r.root.all().filter((e) => e.tagName === "DETAILS").map((e) => [e.dataset.part, textOf(e.querySelector(".fold-title")), e.hasAttribute("open")]);
++
++function pointsPlan(accounts) {
++  const p = migrate(emptyPlan());
++  for (const [id, name, pts] of accounts) p.accounts.push({ id, name, type: "brokerage", balance: pts.at(-1)[1], history: pts.map(([date, balance]) => ({ date, balance })) });
++  return p;
++}
++
++test("the words, one per case", () => {
++  const o = { from: "2025-09-16", to: "2026-09-16", start: 120000, end: 151000, deposits: 11992, gain: 19008 };
++  assert.equal(W.growthSentence(o, "USD"), "From 9/16/2025 to 9/16/2026: $120,000 grew to $151,000 with $11,992 added.");
++  assert.equal(W.growthSentence({ ...o, deposits: 0.3, gain: 30999.7 }, "USD"), "From 9/16/2025 to 9/16/2026: $120,000 grew to $151,000, with nothing added.");
++  assert.equal(W.growthSentence({ ...o, deposits: -5000, gain: 36000 }, "USD"), "From 9/16/2025 to 9/16/2026: $120,000 grew to $151,000 with $5,000 taken out.");
++  assert.equal(W.growthSentence({ ...o, end: 110000, deposits: 0, gain: -10000 }, "USD"), "From 9/16/2025 to 9/16/2026: $120,000 fell to $110,000, with nothing added.");
++  assert.equal(W.growthSentence({ ...o, end: 110000, deposits: 5000, gain: -15000 }, "USD"), "From 9/16/2025 to 9/16/2026: $120,000 fell to $110,000 with $5,000 added.");
++  // the money added covered a loss: the lede says what the investments did, so it never says "grew" beside a falling title
++  assert.equal(W.growthSentence({ ...o, end: 125000, deposits: 12000, gain: -7000 }, "USD"), "From 9/16/2025 to 9/16/2026: $120,000 grew to $125,000 with $12,000 added, so the investments themselves made −$7,000.");
++  // money taken out hid a gain: the same, the other way
++  assert.equal(W.growthSentence({ ...o, end: 110000, deposits: -15000, gain: 5000 }, "USD"), "From 9/16/2025 to 9/16/2026: $120,000 fell to $110,000 with $15,000 taken out, so the investments themselves made +$5,000.");
++  assert.equal(W.flowWords(11992, "USD"), " with $11,992 added");
++  // the first step, one per case; the address and label of holdings/first.js for no account
++  assert.deepEqual(W.firstStep({ hasAccounts: false }), { text: "Add the account you invest in, then save its balance now and again later: this page shows how it grew.", label: "Add an investment account ›", href: "#/balance/net-worth?add=investment" });
++  assert.deepEqual(W.firstStep({ hasAccounts: true }), { text: "This page needs at least two saved balances of an account. Save today's totals on Net worth now, and again next month.", label: "Save today's totals on Net worth ›", href: "#/balance/net-worth" });
++  assert.deepEqual({ label: W.NO_ACCOUNT_ACT.label, href: W.NO_ACCOUNT_ACT.href }, firstAct(migrate(emptyPlan())));
++  // the tiles
++  assert.deepEqual(W.PLAN_TILE, { label: "Plan counts on", sub: "a year, for a mix of stocks and bonds" });
++  const b = { years: 4, from: 2022, to: 2025, annual: 0.0712 };
++  assert.equal(W.benchTile({ stocks: 0.7, bonds: 0.3, bills: 0, source: "plan" }, null), null);
++  assert.deepEqual(W.benchTile({ stocks: 0.7, bonds: 0.3, bills: 0, source: "plan" }, b), { label: "A plain mix made", value: "+7.1%", sub: "a year over 2022-2025: 70% stocks and 30% bonds in index funds" });
++  assert.deepEqual(W.benchTile({ stocks: 0.8, bonds: 0.2, bills: 0, source: "own" }, b), { label: "Your own mix made", value: "+7.1%", sub: "a year over 2022-2025: 80% stocks and 20% bonds" });
++  // each account once
++  const a = { start: 100000, end: 121000, deposits: 0, from: "2021-10-31", to: "2024-04-30", twrAnnual: 0.08, mwr: 0.081 };
++  assert.equal(W.accountSub(a, "USD"), "$100,000 to $121,000, nothing added, 10/31/2021 to 4/30/2024");
++  assert.equal(W.accountSub({ ...a, deposits: 6000, mwr: 0.1 }, "USD"), "$100,000 to $121,000, $6,000 added, 10/31/2021 to 4/30/2024; you earned +10.0%");
++  assert.equal(W.accountSub({ ...a, deposits: -6000 }, "USD"), "$100,000 to $121,000, $6,000 taken out, 10/31/2021 to 4/30/2024");
++  assert.equal(W.EACH_TITLE, "Each account");
++  assert.equal(W.STRETCHES_INTRO, "Each stretch runs from one saved balance to the next.");
++  assert.equal(W.stretchSub({ start: 120000, end: 132000, flow: 5947 }, "USD"), "$120,000 to $132,000 with +$5,947 added");
++  assert.equal(W.stretchSub({ start: 120000, end: 132000, flow: 0 }, "USD"), "$120,000 to $132,000");
++  // the short stretch, in plain words; compute's note is the one the page leaves out
++  assert.equal(W.SHORT_STRETCH, "Less than half a year between saved balances: the yearly figures are worked out from a short time and jump around. They settle with time.");
++  assert.ok(W.SHORT_NOTE.test("Less than half a year of points: the yearly figures are extrapolated and jumpy. They settle down with time."));
++  // How this is worked out: plain first, the term after, with the labels the page shows
++  const both = W.howWords("Investments earned", true), one = W.howWords("Brokerage earned", false);
++  assert.match(both, /^"Investments earned" is what the funds themselves did, leaving out when you added money: the figure to set beside an index fund \(a fund that holds a whole market list, such as the S&P 500\)\. This is called the time-weighted return;/);
++  assert.match(both, /"You earned" counts when your money went in: .*\(the money-weighted return, or internal rate of return\)\./);
++  assert.match(both, /Modified Dietz/); assert.match(both, /makes both better\.$/);
++  assert.match(one, /^"Brokerage earned" is what/);
++  assert.doesNotMatch(one, /"You earned"/, "no label the page does not show");
++  assert.match(one, /internal rate of return/); assert.match(one, /makes it better\.$/);
++  for (const s of [both, one]) assert.match(s, /Deposits come from the account's own records when it has them, else from the Retirement contributions page\./);
++  assert.deepEqual(W.WAY_ON.map((x) => [x.href, x.ask, x.says]), [
++    ["#/investments/fees", "What do your funds cost each year?", "Fees"],
++    ["#/investments/allocation", "Is your mix of stocks and bonds right?", "Allocation"],
++    ["#/investments/backtest", "What would your mix have done in past markets?", "Backtest"]]);
++});
++
++test("the invented investor household: the answer and one sentence, three tiles, the stretches in a shut row, no account card", async () => {
++  const r = await draw(investmentsPlan());
++  assert.equal(textOf(r.root.querySelector("h1")), "Brokerage: +15.0% a year");
++  assert.equal(lede(r), "Only Brokerage is measured: it holds 16% of your investments; your other 3 accounts need one more saved balance. From 9/16/2025 to 9/16/2026: $120,000 grew to $151,000 with $11,992 added.");
++  assert.deepEqual(statLabels(r), ["Brokerage earned", "Plan counts on"], "'You earned' is a tenth of a point away; no figure to compare with yet");
++  const text = r.text();
++  assert.doesNotMatch(text, /Reading the two numbers|Plan assumes|Growth/);
++  assert.ok(!cardTitles(r).includes("Brokerage"), "the account is said once");
++  assert.ok(!cardTitles(r).includes("Each account"));
++  assert.deepEqual(partsOf(r).map((x) => x.slice(0, 2)), [["drivers", W.DRIVERS_TITLE], ["stretches", "2 more stretches"], ["period", "Pick the period"], ["compare", "Compare with"], ["how", "How this is worked out"]]);
++  assert.ok(partsOf(r).every((x) => !x[2]), "all shut on the first view");
++  const st = r.root.all().find((e) => e.dataset?.part === "stretches");
++  assert.match(textOf(st), /Each stretch runs from one saved balance to the next\. 9\/16\/2025 to 3\/16\/2026\s*\+4\.9%\s*\$120,000 to \$132,000 with \+\$5,947 added/);
++  // the way on, at the foot
++  assert.deepEqual(cardTitles(r).at(-1), "More on this");
++  assert.match(text, /What do your funds cost each year\?.*Is your mix of stocks and bonds right\?.*What would your mix have done in past markets\?/);
++  assert.equal(filled(r).length, 0, "the hero's button is outlined, as the design log has it");
++});
++
++test("opening the stretches row writes nothing to the plan", async () => {
++  const p = migrate(investmentsPlan()), was = JSON.stringify(p);
++  const r = await draw(p);
++  const st = r.root.all().find((e) => e.dataset?.part === "stretches");
++  st.setAttribute("open", ""); st.dispatch?.("toggle");
++  assert.equal(JSON.stringify(p), was);
++});
++
++test("five years of one account with a figure to compare: the tile says it, the lede does not; one stretch is no row", async () => {
++  const FIVE = [["2021-10-31", 100000], ["2022-04-30", 90000], ["2022-10-31", 95000], ["2023-04-30", 104000], ["2023-10-31", 110000], ["2024-04-30", 121000],
++    ["2024-10-31", 130000], ["2025-04-30", 126000], ["2025-10-31", 140000], ["2026-04-30", 150000], ["2026-10-31", 160000]];
++  const r = await draw(pointsPlan([["b", "Brokerage", FIVE]]));
++  assert.equal(lede(r), "From 10/31/2021 to 10/31/2026: $100,000 grew to $160,000, with nothing added.");
++  assert.deepEqual(statLabels(r), ["Investments earned", "Plan counts on", "A plain mix made"]);
++  const d = compute(pointsPlan([["b", "Brokerage", FIVE]]), { today: T, parts: true });
++  const tile = r.root.all().find((e) => /(^| )stat( |$)/.test(e.className || "") && textOf(e).includes("A plain mix made"));
++  assert.equal(textOf(tile.querySelector(".stat-value")), W.pc(d.benchmark.annual));
++  assert.equal(textOf(tile.querySelector(".stat-sub")), "a year over 2022-2025: 70% stocks and 30% bonds in index funds");
++  assert.equal(partsOf(r).find((x) => x[0] === "stretches")[1], "10 more stretches");
++  const one = await draw(pointsPlan([["b", "Brokerage", [["2025-10-31", 100000], ["2026-10-31", 110000]]]]));
++  assert.ok(!partsOf(one).some((x) => x[0] === "stretches"), "one stretch is the span the hero says");
++});
++
++test("two measured accounts: one 'Each account' card, one record each; the stretches grouped by account", async () => {
++  const r = await draw(pointsPlan([
++    ["b", "Brokerage", [["2025-04-30", 100000], ["2025-10-31", 104000], ["2026-04-30", 110000]]],
++    ["r", "Roth IRA", [["2025-04-30", 20000], ["2026-04-30", 22000]]]]));
++  assert.equal(cardTitles(r).filter((t) => t === "Each account").length, 1);
++  const card = r.root.all().find((e) => e.tagName === "H2" && textOf(e) === "Each account").parentNode;
++  const recs = card.querySelectorAll("li").map((li) => textOf(li));
++  assert.equal(recs.length, 2);
++  assert.match(recs[0], /^Brokerage\s*\+10\.0% a year\s*\$100,000 to \$110,000, nothing added, 4\/30\/2025 to 4\/30\/2026$/);
++  assert.match(recs[1], /^Roth IRA\s*\+10\.0% a year\s*\$20,000 to \$22,000, nothing added, 4\/30\/2025 to 4\/30\/2026$/);
++  const st = r.root.all().find((e) => e.dataset?.part === "stretches");
++  assert.equal(textOf(st.querySelector(".fold-title")), "2 more stretches");
++  assert.deepEqual(st.querySelectorAll("h3").map((e) => textOf(e)), ["Brokerage"], "Roth IRA's one stretch is its whole span, said in its record");
++});
++
++test("money added covered a loss: the lede keeps what the investments themselves made", async () => {
++  const p = pointsPlan([["b", "Brokerage", [["2025-04-30", 100000], ["2026-04-30", 105000]]]]);
++  p.retirement.contributions = [{ id: "c", accountId: "b", amount: 12000, period: "annual" }];
++  const d = compute(p, { today: T });
++  assert.ok(d.overall.gain < 0 && d.overall.end > d.overall.start, JSON.stringify(d.overall));
++  const r = await draw(p);
++  assert.match(textOf(r.root.querySelector("h1")), /^−/);
++  assert.match(lede(r), /^From 4\/30\/2025 to 4\/30\/2026: \$100,000 grew to \$105,000 with \$11,992 added, so the investments themselves made −\$6,992\.$/);   // the yearly $12,000 prorated by days
++});
++
++test("a short stretch: the plain notice, once, and not compute's own words", async () => {
++  const r = await draw(pointsPlan([["b", "Brokerage", [["2026-06-30", 100000], ["2026-09-30", 103000]]]]));
++  const notes = r.root.all().filter((e) => /(^| )notice( |$)/.test(e.className || "")).map((e) => textOf(e));
++  assert.deepEqual(notes.filter((n) => /half a year/.test(n)), [W.SHORT_STRETCH]);
++});
++
++test("not ready: one sentence and one filled button, no list, no way on", async () => {
++  for (const [name, plan] of [["family", familyPlan(T)], ["renter-debt", renterDebtPlan()], ["retired couple", retiredCouplePlan(T)]]) {
++    const r = await draw(plan);
++    assert.equal(compute(migrate(structuredClone(plan)), { today: T }).ready, false, name);
++    assert.equal(textOf(r.root.querySelector("h1")), "How your investments have done", name);
++    assert.equal(lede(r), W.ONE_POINT, name);
++    assert.deepEqual(filled(r), [["Save today's totals on Net worth ›", "#/balance/net-worth"]], name);
++    assert.equal(hero(r).querySelectorAll("ul").length, 0, `${name}: no bullet list`);
++    assert.ok(!cardTitles(r).includes("More on this"), name);
++  }
++  const e = await draw(emptyPlan());
++  assert.equal(lede(e), W.NO_ACCOUNT);
++  assert.deepEqual(filled(e), [["Add an investment account ›", "#/balance/net-worth?add=investment"]]);
++});
+-- 
+2.43.0
+
