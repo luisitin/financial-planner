@@ -160,3 +160,37 @@ Remove goes at once (no pop-up): "Bigger house removed." (and, for a version mad
   have to go?", and while the chance reads "about", "What is my plan's exact chance?".
 - The page's name stays "Scenario compare" in the menu (a rename is the owner's).
 Tests: `tests/un-n3-compare-advisor.test.mjs`.
+
+## The verdict in words (usability review 2026-11-26, uz-z9: p12-01, p12-02, p12-03, p12-18, j3-19)
+
+Source: the owner's usability review, findings p12-01 and p12-02 (the page gave numbers and never what they mean).
+`verdictWords(name, base, r, { money, planChance, chance })` in compute.js (an addition; nothing else changed) gives one
+sentence and a tone from figures the page already shows (`base`, `r`: `results()`; the chances: `chanceShown()`):
+
+| case | sentence | tone |
+|---|---|---|
+| both last, end figures under $500 apart | "<name>: if markets do as well as average the money lasts, as in your plan, and leaves about the same." | plain |
+| both last | "<name>: if markets do as well as average the money still lasts, and leaves about $X less/more at the end." | plain |
+| the plan lasts, the version runs out | "<name>: if markets do as well as average the money runs out in <year>." | bad |
+| the plan runs out, the version lasts | "<name>: if markets do as well as average the money lasts to the end, which your plan does not." | ok |
+| both run out | "<name>: the money still runs out, in <year> instead of <plan's year>." (same year: "..., as in your plan.") | bad |
+
+X = |r.endReal − base.endReal| rounded to the nearest $1,000. When both chances are numbers and differ by 5 points or
+more, "; the chance it lasts goes from <plan> to <version>" goes before the full stop; a fall of 15 points or more makes the
+tone bad even when the money lasts (a plain "still lasts" over a 35% chance would mislead). The invented family's "Retire 3
+years earlier" reads "... leaves about $839,000 less at the end; the chance it lasts goes from about 80% to about 35%."
+
+On the page: the sentence right under each version's name on a phone (class `sc-verdict`; a warn notice when the tone is
+bad), and under the table on a wide screen; never on the plan's own card, a tie, or a version that cannot be worked out.
+- The difference under a figure is neutral ink with its sign (no green or red: more or less is not good or bad on its
+  own); red only on the cell that says "runs out in YEAR".
+- "Saved at retirement" and "Left at the end (average markets)" in full dollars to the nearest $1,000 ("$1,128,000", the
+  difference "−$291,000"), as every other page writes money; "Could spend a month" stays to the nearest $10. The row's
+  name says it is the average-markets figure (j3-19).
+- A what-if with nothing the plan can take (extra saving or a fee alone) gets its "Make this my plan" row anyway, status
+  "a test only": "This one is only a test: nothing in it can be put into your plan from here.", the not-carried sentences,
+  a line on where to change it, and an outlined link to Retirement contributions or Fees. Nothing writes the plan.
+- On a phone the result cards come first, then "Side by side" (the table, wide only), its caption and its how part.
+- No what-if yet: the hero is marked `data-no-filled="chips"` (the chips are its actions; first-view check S18).
+- "More on this" rows say their page's name: "Advisor's plan", "Goal seek" (S17).
+Tests: `tests/uz-z9-compare-verdict.test.mjs`, `module.test.mjs` "uz-z9".

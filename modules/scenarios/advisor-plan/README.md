@@ -56,3 +56,14 @@ quote, the firm, the date, their recommendations) waits under the form's "More d
 when one of them holds something. The person's own figure is the grey hint inside each empty box ("yours: 65"; the box's
 own "%" or "$" gives the unit). "More on this" asks questions: "What if I change one thing myself?" (Compare what-ifs) and
 "What does my own plan assume?" (Your assumptions). Tests: `module.test.mjs` "S11", `tests/un-n3-compare-advisor.test.mjs`.
+
+## The verdict in words (usability review 2026-11-26, uz-z9: p12-02, j3-19)
+
+Source: the owner's usability review, p12-02. The result card opens with one sentence from Compare's `verdictWords` (see
+modules/scenarios/compare/README.md "The verdict in words"), named "The advisor's plan" or "<firm>'s plan", with the
+plan's and the advisor's chance as shown; a warn notice when the money runs out or the chance falls 15 points or more.
+"Left at the end (average markets)" is to the nearest $1,000. The note under the figures is two sentences ("The advisor's
+version: .... Today's dollars."); the chance explanation (both of its variants, word for word) is in a shut "How this is
+worked out · 400 pretend futures" part under the list, after one sentence on what "could spend" and "left at the end" mean.
+"What makes the difference" shows its amounts in neutral ink with their sign. "More on this" rows say "Scenario compare"
+and "Assumptions". Tests: `tests/uz-z9-compare-verdict.test.mjs`.

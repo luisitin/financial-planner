@@ -1,7 +1,7 @@
 // modules/scenarios/compare/view.js -- DOM only. Your plan and its copies side by side: a table on wide
 // screens, one card per scenario on a phone with the difference from the plan; quick starters; one form
 // to make or change a copy (only the levers you fill in change). Runs on the PC when connected.
-import { LEVERS, MAX_SCENARIOS, PATHS, chanceShown, carry, askWords, madeWords, backWords, whatIfOnly, makeMyPlan, putBack, answerFor, offers, EASE_CHOICES, STRATEGY_CHOICES, SAME_AS_PLAN, choiceHelp } from "./compute.js";
+import { LEVERS, MAX_SCENARIOS, PATHS, chanceShown, carry, askWords, madeWords, backWords, whatIfOnly, makeMyPlan, putBack, answerFor, offers, EASE_CHOICES, STRATEGY_CHOICES, SAME_AS_PLAN, choiceHelp, NOT_CARRIED, verdictWords } from "./compute.js";
 import { part, links } from "../../../core/ui/more.js";
 import { knownChance } from "../../retirement/careful.js";
 import { needItem, needsWords } from "../../../core/words.js";
@@ -25,9 +25,11 @@ const STYLE = `
 .sc-root .sc-figs li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: var(--fs-sm); }
 .sc-root .sc-figs li:last-child { border-bottom: 0; }
 .sc-root .sc-figs b { white-space: nowrap; }
-.sc-root .sc-up { color: var(--ok); } .sc-root .sc-down { color: var(--bad); }
 .sc-root .sc-say { margin: 0; }
-.sc-root .sc-d { display: block; font-size: var(--fs-xs); text-align: right; }
+.sc-root .sc-d { display: block; font-size: var(--fs-xs); text-align: right; color: var(--text-2); font-weight: 400; }
+.sc-root .sc-out { color: var(--bad); }
+.sc-root .sc-verdict { margin: 0 0 8px; }
+.sc-root .sc-figs li > span { min-width: 0; }
 `;
 
 /** The one sentence under the comparison (un-n3, p12-14: it was 55 words above the numbers); the rest is in its
@@ -49,8 +51,8 @@ export function chanceNote(about) {
 
 /** The "More on this" rows, as questions; the exact chance only while the page shows "about" (W7). */
 export const MORE_ROWS = (about) => [
-  { href: "#/scenarios/advisor-plan", ask: "How does an advisor's plan compare with mine?" },
-  { href: "#/scenarios/goal-seek", ask: "How far would one change have to go?" },
+  { href: "#/scenarios/advisor-plan", ask: "How does an advisor's plan compare with mine?", says: "Advisor's plan" },
+  { href: "#/scenarios/goal-seek", ask: "How far would one change have to go?", says: "Goal seek" },
   about ? { href: "#/retirement/monte-carlo", ask: "What is my plan's exact chance?", says: "Chance the money lasts works it out" } : null,
 ].filter(Boolean);
 
@@ -68,8 +70,8 @@ export function render(page, ctx) {
   const { ui, fmt, plan, store } = ctx;
   const cur = plan.meta.currency;
   const money = (n) => fmt.money(Math.round(n / 10) * 10, cur);
-  const sym = fmt.money(0, cur).replace(/[\d.,\s]/g, "");
-  const big = (n) => (Math.abs(n) >= 1e6 ? `${n < 0 ? "−" : ""}${sym}${(Math.abs(n) / 1e6).toFixed(2)}M` : money(n));
+  // what is saved and what is left, in full dollars to the nearest $1,000, as every other page writes them (uz-z9, p12-03: it was "$1.13M")
+  const big = (n) => fmt.money(Math.round(n / 1000) * 1000, cur);
   const root = ui.h("div", { class: "sc-root" }, ui.h("style", {}, STYLE));
   page.append(root);
   const flash = pending && typeof pending === "object" && pending.part ? pending : null;
@@ -108,7 +110,10 @@ export function render(page, ctx) {
     const made = rec?.madePlan ?? null;
     const mine = flash?.part === s.id ? flash : null;
     const c = made ? null : carry(plan, s.changes ?? {}, { today });
-    if (!made && !c.carried.length && !mine) return null;
+    // a what-if with nothing the plan can take (extra saving, a fee) still gets its row, saying it is a test and where its
+    // figure is set (uz-z9, p12-01: "Make this my plan" was missing with no word why)
+    const testOnly = !made && !c.carried.length && c.not.length > 0;
+    if (!made && !c.carried.length && !mine && !testOnly) return null;
     const green = mine ? ui.notice("ok", mine.back ? backWords(s.name, mine.back) : madeWords(s.name, mine.made, answerFor(plan, { today }), mine.left ?? 0)) : null;
     if (green) greens.push(green);
     const id = `${wide ? "usew" : "use"}-${s.id}`;
@@ -122,6 +127,14 @@ export function render(page, ctx) {
         said("Undo puts your plan back as it was. Anything you changed after that day is left as it is, and this version stays here either way.")] });
     }
     const n = c.carried.length;
+    if (testOnly && !mine) {
+      const go = [];
+      if (c.not.includes(NOT_CARRIED.saving)) go.push(ui.h("a", { class: "btn secondary small", href: "#/retirement/contributions" }, "Retirement contributions ›"));
+      if (c.not.includes(NOT_CARRIED.fee)) go.push(ui.h("a", { class: "btn secondary small", href: "#/investments/fees" }, "Fees ›"));
+      return part(ctx, { id, kind: "item", title: wide ? s.name : "Make this my plan", says: "a test only", body: [
+        said("This one is only a test: nothing in it can be put into your plan from here."), ...c.not.map((t) => said(t)),
+        said("To use it for real, change the figure on its own page; every page of the app then uses it, and this version stays here to compare."), go.length ? ui.row(...go) : null] });
+    }
     return part(ctx, { id, kind: "item", title: wide ? s.name : "Make this my plan", says: n === 1 ? "1 change" : n ? `${n} changes` : "", open: !!mine, body: [green,
       said(askWords(c)), ...c.not.map((t) => said(t)),
       n ? said("Every page of the app then uses the new figures. This version stays here, with Undo to put your plan back as it was.") : null,
@@ -142,7 +155,8 @@ export function render(page, ctx) {
     const full = d.scenarios.length >= MAX_SCENARIOS ? true : null;
     const starters = ui.h("div", { class: "chips" }, STARTERS(d).map((s) => ui.h("button", { type: "button", class: "chip", disabled: full, onClick: () => { const id = ui.uid(); save((list) => list.push({ id, name: s.name, changes: s.changes, createdAt: fmt.today() }), { to: id, text: `${s.name} added.` }); } }, `+ ${s.name}`)),
       ui.h("button", { type: "button", class: "chip", disabled: full, onClick: () => openEditor(null, d) }, "+ Make your own"));
-    if (!d.scenarios.length) host.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Compare what-ifs"),
+    // the chips are this card's actions: no filled button, as the design log chose (2026-11-26 "a short start"; uz-z9, S18)
+    if (!d.scenarios.length) host.append(ui.h("section", { class: "card accent hero", dataset: { noFilled: "chips" } }, ui.h("h1", {}, "Compare what-ifs"),
       ui.h("p", { class: "lede" }, "Try a change on a copy of your plan and see both side by side. Your plan only changes if you tap Make this my plan on one of them."),
       starters));
 
@@ -161,19 +175,26 @@ export function render(page, ctx) {
       ["If markets do as well as average", (r) => (r.success ? "lasts" : `runs out in ${r.failYear}`), null],
       ["Could spend a month", (r) => money(r.affordableMonthly), (r) => r.affordableMonthly, (x) => `${x > 0 ? "+" : "−"}${money(Math.abs(x))}`],
       ["Saved at retirement", (r) => big(r.atRetirementReal), (r) => r.atRetirementReal, (x) => `${x > 0 ? "+" : "−"}${big(Math.abs(x))}`],
-      ["Left at the end", (r) => big(r.endReal), (r) => r.endReal, (x) => `${x > 0 ? "+" : "−"}${big(Math.abs(x))}`],
+      // the average-markets figure, as the row above it (uz-z9, j3-19)
+      ["Left at the end (average markets)", (r) => big(r.endReal), (r) => r.endReal, (x) => `${x > 0 ? "+" : "−"}${big(Math.abs(x))}`],
     ];
+    // red only where the money no longer lasts (uz-z9, p12-02): the cell that says "runs out in YEAR"
+    const cell = (label, show, r) => (label === "If markets do as well as average" && !r.success ? ui.h("span", { class: "sc-out" }, show(r)) : show(r));
     if (d.scenarios.length) {
       // wide: one table
       const table = ui.h("table", {}, ui.h("thead", {}, ui.h("tr", {}, ui.h("th", {}, ""), cols.map((c) => ui.h("th", {}, c.name)))),
-        ui.h("tbody", {}, ROWS.map(([label, show]) => ui.h("tr", {}, ui.h("td", {}, label), cols.map((c) => ui.h("td", {}, show(c.r)))))));
+        ui.h("tbody", {}, ROWS.map(([label, show]) => ui.h("tr", {}, ui.h("td", {}, label), cols.map((c) => ui.h("td", {}, cell(label, show, c.r)))))));
       // a phone: one card each, with the difference from the plan
       const moved = (c, label, val) => { const diff = val && val(c.r) !== null && val(cols[0].r) !== null ? val(c.r) - val(cols[0].r) : 0; return Math.abs(diff) > (label === "Chance it lasts" ? 0.005 : 5) ? diff : 0; };
       const tie = (c) => ROWS.every(([label, show, val]) => !moved(c, label, val) && show(c.r) === show(cols[0].r));
-      const cards = ui.h("div", { class: "sc-cards" }, cols.map((c, i) => ui.h("div", { class: "card sc-card" }, i ? greenFor(c.id) : null, ui.h("h3", {}, c.name), i ? ui.h("p", { class: "sc-what" }, c.described.length ? c.described.join("; ") : "Nothing changed yet.") : ui.h("p", { class: "sc-what" }, "As the plan stands."),
+      // what the version means, in one sentence (uz-z9, p12-02): not on the plan's own card, not on a tie
+      const verdictOf = (c) => verdictWords(c.name, cols[0].r, c.r, { money: big, planChance: cols[0].r.shown, chance: c.r.shown });
+      const verdictEl = (c) => { const v = verdictOf(c); if (v.tone !== "bad") return ui.h("p", { class: "sc-verdict" }, v.text); const n = ui.notice("warn", v.text); n.className += " sc-verdict"; return n; };
+      const cards = ui.h("div", { class: "sc-cards" }, cols.map((c, i) => ui.h("div", { class: "card sc-card" }, i ? greenFor(c.id) : null, ui.h("h3", {}, c.name), i && !tie(c) ? verdictEl(c) : null, i ? ui.h("p", { class: "sc-what" }, c.described.length ? c.described.join("; ") : "Nothing changed yet.") : ui.h("p", { class: "sc-what" }, "As the plan stands."),
         ui.h("ul", { class: "sc-figs" }, ROWS.map(([label, show, val, delta]) => {
           const diff = i ? moved(c, label, val) : 0;
-          return ui.h("li", {}, ui.h("span", {}, label), ui.h("b", {}, show(c.r), diff ? ui.h("span", { class: `sc-d ${diff > 0 ? "sc-up" : "sc-down"}` }, delta(diff)) : null));
+          // the difference in neutral ink with its sign: more or less is not good or bad on its own (uz-z9, p12-02)
+          return ui.h("li", {}, ui.h("span", {}, label), ui.h("b", {}, cell(label, show, c.r), diff ? ui.h("span", { class: "sc-d" }, delta(diff)) : null));
         })),
         i && tie(c) ? ui.h("p", { class: "sc-what" }, "The same answers as your plan.") : null,
         ...(i ? (c.notes ?? []).map((t) => ui.notice("warn", t)) : []),
@@ -183,11 +204,13 @@ export function render(page, ctx) {
         ...d.scenarios.filter((s) => !s.results).map((s) => ui.h("div", { class: "card sc-card" }, greenFor(s.id), ui.h("h3", {}, s.name), ui.h("p", { class: "sc-what" }, s.described.length ? s.described.join("; ") : "Nothing changed yet."),
           ui.notice("warn", needsWords("This version cannot be worked out yet. It needs", s.missing)), ...(s.notes ?? []).map((t) => ui.notice("warn", t)),
           ui.row(ui.button("Edit", () => openEditor(s, d), { class: "secondary" }), ui.button("Remove", () => { pending = ui.removeWithUndo(store, (p) => { p.scenarios = p.scenarios ?? []; const at = p.scenarios.findIndex((x) => x.id === s.id); if (at >= 0) p.scenarios.splice(at, 1); }, s.name, { text: removedOf(s) }); }, { class: "secondary" })))));
+      // a phone: the results first, then the table's card with its caption and how (uz-z9, p12-18)
+      host.append(ui.h("div", { class: "only-narrow" }, cards));
       // one sentence under the figures; the rest one tap away (un-n3, p12-14: 55 words above the numbers)
       const wideGreen = d.scenarios.map((s) => greenFor(s.id)).find(Boolean) ?? null;
-      host.append(ui.card("Side by side", ui.h("div", { class: "only-wide" }, wideGreen, table, ui.h("p", { class: "muted small" }, d.scenarios.map((s) => `${s.name}: ${s.described.join("; ") || "nothing changed"}`).join(". "))), ui.h("p", { class: "muted small" }, CAPTION),
+      const wideVerdicts = cols.slice(1).filter((c) => !tie(c)).map((c) => { const v = verdictOf(c); return v.tone === "bad" ? ui.notice("warn", v.text) : ui.h("p", { class: "muted small sc-say" }, v.text); });
+      host.append(ui.card("Side by side", ui.h("div", { class: "only-wide" }, wideGreen, table, ...wideVerdicts, ui.h("p", { class: "muted small" }, d.scenarios.map((s) => `${s.name}: ${s.described.join("; ") || "nothing changed"}`).join(". "))), ui.h("p", { class: "muted small" }, CAPTION),
         ui.h("div", { class: "folds" }, part(ctx, { id: "how", kind: "how", says: HOW_SAYS, body: howWords(about).map((t) => ui.h("p", { class: "small sc-say" }, t)) }))));
-      host.append(ui.h("div", { class: "only-narrow" }, cards));
       host.append(ui.h("div", { class: "only-wide" }, ui.card("Change a scenario", ui.row(...d.scenarios.map((s) => ui.button(s.name, () => openEditor(s, d), { class: "secondary" }))),
         ...d.scenarios.flatMap((s) => (s.notes ?? []).map((t) => ui.notice("warn", `${s.name}: ${t}`))))));
       const wideParts = d.scenarios.filter((s) => s.results).map((s) => usePart(s, true)).filter(Boolean);

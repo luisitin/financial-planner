@@ -1,10 +1,10 @@
 // modules/scenarios/advisor-plan/view.js -- DOM only. The advisor's assumptions in one form; then their
 // plan against yours, which assumption makes the difference, what the fee costs, and their quoted chance
 // against the one this app gets with the same assumptions. Runs on the PC when connected.
-import { LEVERS, PATHS, chanceShown } from "../compare/compute.js";
+import { LEVERS, PATHS, chanceShown, verdictWords } from "../compare/compute.js";
 import { knownChance } from "../../retirement/careful.js";
 import { ADVISOR_LEVERS, ADVISOR_FIRST } from "./compute.js";
-import { links } from "../../../core/ui/more.js";
+import { part, links } from "../../../core/ui/more.js";
 import { needsWords } from "../../../core/words.js";
 import { needsFirst } from "../../retirement/needs.js";
 
@@ -19,13 +19,16 @@ const STYLE = `
 .ap-root .ap-eff { list-style: none; margin: 0; padding: 0; }
 .ap-root .ap-eff li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
 .ap-root .ap-eff li:last-child { border-bottom: 0; }
-.ap-root .ap-up { color: var(--ok); white-space: nowrap; } .ap-root .ap-down { color: var(--bad); white-space: nowrap; }
+.ap-root .ap-amt { color: var(--text-2); white-space: nowrap; }
+.ap-root .ap-verdict { margin: 0 0 8px; }
+.ap-root .ap-say { margin: 0; }
 `;
 
 export function render(page, ctx) {
   const { ui, fmt, plan, store } = ctx;
   const cur = plan.meta.currency;
   const money = (n) => fmt.money(Math.round(n / 10) * 10, cur);
+  const thousand = (n) => fmt.money(Math.round(n / 1000) * 1000, cur);   // what is left, to the nearest $1,000 as on Compare (uz-z9)
   const pct = (x) => `${Math.round(x * 100)}%`;
   const root = ui.h("div", { class: "ap-root" }, ui.h("style", {}, STYLE));
   page.append(root);
@@ -57,17 +60,23 @@ export function render(page, ctx) {
       const ys = chanceShown(y.chance, null, known), ts = chanceShown(y.chance, t.chance, known);
       const about = ys.about || ts.about;
       const row = (label, a, b) => ui.h("li", {}, ui.h("span", {}, label), ui.h("b", {}, a), ui.h("b", {}, b));
-      host.append(ui.card(d.firm ? `Your plan and ${d.firm}${/s$/i.test(d.firm) ? "'" : "'s"}` : "Your plan and the advisor's", ui.h("ul", { class: "ap-figs" },
+      // the verdict in words first, as on Compare (uz-z9, p12-02); a warning when the money stops lasting or the chance falls a lot
+      const v = verdictWords(d.firm ? `${d.firm}'s plan` : "The advisor's plan", y, t, { money: thousand, planChance: ys, chance: ts });
+      const verdict = v.tone === "bad" ? ui.notice("warn", v.text) : ui.h("p", { class: "ap-verdict" }, v.text);
+      // the chance explained one tap away (uz-z9, p12-02: the note was 47 words)
+      const chanceHow = about ? `Both are tried on the same ${PATHS} pretend futures, so the difference is fair; the chance is rounded to the nearest 5. Open Chance the money lasts for your plan's exact figure; this page then uses it.` : `Your chance is the one from Chance the money lasts; the advisor's goes up or down by how their version did against yours on the same ${PATHS} pretend futures.`;
+      host.append(ui.card(d.firm ? `Your plan and ${d.firm}${/s$/i.test(d.firm) ? "'" : "'s"}` : "Your plan and the advisor's", verdict, ui.h("ul", { class: "ap-figs" },
         ui.h("li", {}, ui.h("span", {}), ui.h("span", { class: "ap-h" }, "Yours"), ui.h("span", { class: "ap-h" }, "Advisor's")),
         // the chance first, the straight-line run named as what it is (stress test 2026-11-11, RC-8: "Yes" over "37%")
         row("Chance it lasts", ys.text, ts.text),
         row("If markets do as well as average", y.success ? "lasts" : `runs out in ${y.failYear}`, t.success ? "lasts" : `runs out in ${t.failYear}`),
         row("Could spend a month", money(y.affordableMonthly), money(t.affordableMonthly)),
         row("Plans to spend a month", money(y.spendingMonthly), money(t.spendingMonthly)),
-        row("Left at the end", money(y.endReal), money(t.endReal))),
-        ui.h("p", { class: "muted small" }, `The advisor's version: ${d.described.join("; ")}. Today's dollars. ${about ? `Both are tried on the same ${PATHS} pretend futures, so the difference is fair; the chance is rounded to the nearest 5. Open Chance the money lasts for your plan's exact figure; this page then uses it.` : `Your chance is the one from Chance the money lasts; the advisor's goes up or down by how their version did against yours on the same ${PATHS} pretend futures.`}`)));
+        row("Left at the end (average markets)", thousand(y.endReal), thousand(t.endReal))),
+        ui.h("div", { class: "folds" }, part(ctx, { id: "how", kind: "how", says: `${PATHS} pretend futures`, body: [ui.h("p", { class: "small ap-say" }, "Could spend a month is the most each version could spend a month in retirement and still last. Left at the end is what is left in the last year if markets do as well as average."), ui.h("p", { class: "small ap-say" }, chanceHow)] })),
+        ui.h("p", { class: "muted small" }, `The advisor's version: ${d.described.join("; ")}. Today's dollars.`)));
       if (d.effects.length) host.append(ui.card("What makes the difference", ui.h("p", { class: "muted small" }, "Each of their assumptions on its own, put into your plan: how much more or less room it leaves a month (what the plan could spend, less what it plans to spend)."),
-        ui.h("ul", { class: "ap-eff" }, d.effects.map((e) => ui.h("li", {}, ui.h("span", {}, e.text[0].toUpperCase() + e.text.slice(1)), ui.h("span", { class: e.roomMonthly >= 0 ? "ap-up" : "ap-down" }, `${e.roomMonthly >= 0 ? "+" : "−"}${money(Math.abs(e.roomMonthly))} a month`))))));
+        ui.h("ul", { class: "ap-eff" }, d.effects.map((e) => ui.h("li", {}, ui.h("span", {}, e.text[0].toUpperCase() + e.text.slice(1)), ui.h("span", { class: "ap-amt" }, `${e.roomMonthly >= 0 ? "+" : "−"}${money(Math.abs(e.roomMonthly))} a month`))))));
       if (d.feeCost) host.append(ui.card("What the fee costs", ui.row(ui.stat("Over the plan", money(d.feeCost.endReal), "less left at the end, today's dollars"), ui.stat("A month", money(d.feeCost.affordableMonthly), "less you could spend in retirement")),
         ui.h("p", { class: "muted small" }, `A fee of ${Math.round(d.fee * 1000) / 10}% a year comes out every year whatever the markets do. Whether the advice is worth it is your call; this is its price.`)));
       // the gap from the figure shown above, so the card and the table never disagree
@@ -76,7 +85,7 @@ export function render(page, ctx) {
     }
     host.append(formCard(d));
     // each row the question it answers (un-n3, p12-19)
-    host.append(links(ctx, [{ href: "#/scenarios/compare", ask: "What if I change one thing myself?" }, { href: "#/system/assumptions", ask: "What does my own plan assume?" }]));
+    host.append(links(ctx, [{ href: "#/scenarios/compare", ask: "What if I change one thing myself?", says: "Scenario compare" }, { href: "#/system/assumptions", ask: "What does my own plan assume?", says: "Assumptions" }]));
   }
 
   function formCard(d) {

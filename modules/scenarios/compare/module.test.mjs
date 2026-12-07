@@ -397,15 +397,18 @@ test("#25 page: the row is shut and quiet, only on a version the plan can take; 
   p.scenarios = [{ id: "a", name: "Retire at 60", changes: { "retireAge:p-ana": 60, "retireAge:p-bo": 60, spendingMonthly: 5500, fee: 0.01 } }, { id: "b", name: "Pay a 1% advisor fee", changes: { fee: 0.01 } }, { id: "c", name: "As it is", changes: { "retireAge:p-ana": 65 } }];
   const s = await page25(p);
   const rows = s.parts(s.narrow());
-  assert.deepEqual(rows.map((e) => [e.dataset.part, e.dataset.kind, e.hasAttribute("open"), e.querySelector(".fold-title").textContent, e.querySelector(".fold-status").textContent]), [["use-a", "item", false, "Make this my plan", "3 changes"]],
-    "one row, on the one version with something to carry: a fee alone, or what the plan already has, gets none");
+  // uz-z9 (p12-01): a fee alone now gets its row, saying it is a test only and where fees are set; what the plan already has still gets none
+  assert.deepEqual(rows.map((e) => [e.dataset.part, e.dataset.kind, e.hasAttribute("open"), e.querySelector(".fold-title").textContent, e.querySelector(".fold-status").textContent]), [["use-a", "item", false, "Make this my plan", "3 changes"], ["use-b", "item", false, "Make this my plan", "a test only"]],
+    "a row on the version with something to carry, a test-only row on the fee alone, none on what the plan already has");
+  assert.match(s.textOf(rows[1].querySelector(".fold-body")), /^This one is only a test: nothing in it can be put into your plan from here\. Not carried: fees are set on the Fees page\. To use it for real, change the figure on its own page; .* Fees ›$/);
+  assert.ok(!s.button("Make this my plan", rows[1]), "nothing to make on a test only");
   const body = s.textOf(rows[0].querySelector(".fold-body"));
   assert.match(body, /This changes 3 things in your plan: Ana retires at 60; Bo retires at 60; spend \$5,500 a month in retirement\. You can undo it\./);
   assert.match(body, /Not carried: fees are set on the Fees page\./, "the input-only list is shown (test 3)");
   assert.ok(s.button("Make this my plan", rows[0]) && /secondary/.test(s.button("Make this my plan", rows[0]).className), "one outlined button");
   // a wide screen has the same, one row per version, named for it
   const wide = s.parts().filter((e) => !rows.includes(e) && e.dataset.kind === "item");   // un-n3: the caption's "How this is worked out" part is not a version's row
-  assert.deepEqual(wide.map((e) => [e.dataset.part, e.querySelector(".fold-title").textContent]), [["usew-a", "Retire at 60"]]);
+  assert.deepEqual(wide.map((e) => [e.dataset.part, e.querySelector(".fold-title").textContent]), [["usew-a", "Retire at 60"], ["usew-b", "Pay a 1% advisor fee"]]);   // uz-z9: the fee's test-only row
   assert.deepEqual([...structure(s.root, { key: "scenarios/compare" }), ...handWritten(s.root)], [], "the helper's parts, worth a tap, nothing folded that must be seen");
   assert.equal(s.saved.length, 0, "drawing and reading change nothing");
 });
@@ -632,4 +635,18 @@ test("#25 P2: one plain sentence for every choice of the two lists; P6: the firs
   const s = await page25(fresh);
   assert.match(s.textOf(s.root), /Your plan only changes if you tap Make this my plan on one of them\./);
   assert.ok(!/never changes/.test(s.textOf(s.root)));
+});
+
+test("uz-z9 verdictWords: one sentence per rule (README 'The verdict in words')", async () => {
+  const { verdictWords } = await import("./compute.js");
+  const L = (endReal) => ({ success: true, failYear: null, endReal }), R = (failYear) => ({ success: false, failYear, endReal: 0 });
+  const k = (n) => `$${n.toLocaleString("en-US")}`;
+  const C = (value) => ({ value, text: `about ${Math.round(value * 100)}%` });
+  assert.deepEqual(verdictWords("V", L(1e6), L(1e6 + 499), { money: k }), { text: "V: if markets do as well as average the money lasts, as in your plan, and leaves about the same.", tone: "" });
+  assert.deepEqual(verdictWords("V", L(1127656), L(836251), { money: k }), { text: "V: if markets do as well as average the money still lasts, and leaves about $291,000 less at the end.", tone: "" });
+  assert.deepEqual(verdictWords("V", L(1), R(2050), { money: k }), { text: "V: if markets do as well as average the money runs out in 2050.", tone: "bad" });
+  assert.deepEqual(verdictWords("V", R(2050), L(1), { money: k }), { text: "V: if markets do as well as average the money lasts to the end, which your plan does not.", tone: "ok" });
+  assert.deepEqual(verdictWords("V", R(2050), R(2047), { money: k }), { text: "V: the money still runs out, in 2047 instead of 2050.", tone: "bad" });
+  assert.deepEqual(verdictWords("V", L(871107), L(31687), { money: k, planChance: C(0.8), chance: C(0.35) }), { text: "V: if markets do as well as average the money still lasts, and leaves about $839,000 less at the end; the chance it lasts goes from about 80% to about 35%.", tone: "bad" });
+  assert.equal(verdictWords("V", L(1e6), L(2e6), { money: k, planChance: C(0.8), chance: C(0.84) }).text.includes("chance"), false);
 });

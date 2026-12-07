@@ -393,3 +393,39 @@ export function choiceHelp(key, value, o = {}) {
   if (none) return `Your plan: ${label.toLowerCase()}. Many people spend a little less each year as they get older.`;
   return rate > 0 ? `Each year you spend ${Number((rate * 100).toFixed(1))}% less than the year before, in today's dollars. Health insurance is not eased.` : "You spend the same every year of retirement, raised with prices.";
 }
+
+// ---- the verdict in words (usability review 2026-11-26, p12-02) ------------------------------------------------------------
+/**
+ * verdictWords(name, base, r, { money, planChance, chance }) -> { text, tone }: one sentence that says what a version means
+ * against the plan, from the figures the page already shows (base: the plan's results(), r: the version's; planChance and
+ * chance: chanceShown()'s { value, text } for the plan and the version). money(n) writes a whole-$1,000 amount; the
+ * difference left at the end is rounded to the nearest $1,000 here.
+ *   both last, |difference| < $500   "<name>: if markets do as well as average the money lasts, as in your plan, and leaves about the same."
+ *   both last                         "<name>: if markets do as well as average the money still lasts, and leaves about $X less|more at the end."
+ *   the plan lasts, the version not   "<name>: if markets do as well as average the money runs out in <year>."            tone "bad"
+ *   the version lasts, the plan not   "<name>: if markets do as well as average the money lasts to the end, which your plan does not."  tone "ok"
+ *   both run out                      "<name>: the money still runs out, in <year> instead of <plan's year>."            tone "bad"
+ *                                     (the same year: "<name>: the money still runs out in <year>, as in your plan.")
+ * When both chances are numbers and differ by 5 points or more, "; the chance it lasts goes from <plan> to <version>" goes
+ * before the full stop; a fall of 15 points or more makes the tone "bad" whatever the average run says.
+ */
+export function verdictWords(name, base, r, { money = (n) => `$${Math.round(n).toLocaleString("en-US")}`, planChance = null, chance = null } = {}) {
+  const avg = "if markets do as well as average the money";
+  let text, tone = "";
+  if (base.success && r.success) {
+    const d = (Number(r.endReal) || 0) - (Number(base.endReal) || 0);
+    text = Math.abs(d) < 500 ? `${name}: ${avg} lasts, as in your plan, and leaves about the same`
+      : `${name}: ${avg} still lasts, and leaves about ${money(Math.round(Math.abs(d) / 1000) * 1000)} ${d < 0 ? "less" : "more"} at the end`;
+  } else if (base.success) { text = `${name}: ${avg} runs out in ${r.failYear}`; tone = "bad"; }
+  else if (r.success) { text = `${name}: ${avg} lasts to the end, which your plan does not`; tone = "ok"; }
+  else {
+    text = r.failYear === base.failYear ? `${name}: the money still runs out in ${r.failYear}, as in your plan` : `${name}: the money still runs out, in ${r.failYear} instead of ${base.failYear}`;
+    tone = "bad";
+  }
+  const a = planChance?.value, b = chance?.value;
+  if (Number.isFinite(a) && Number.isFinite(b) && Math.abs(b - a) >= 0.05 - 1e-9) {
+    text += `; the chance it lasts goes from ${planChance.text} to ${chance.text}`;
+    if (a - b >= 0.15 - 1e-9) tone = "bad";
+  }
+  return { text: `${text}.`, tone };
+}
