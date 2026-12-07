@@ -35,3 +35,21 @@ Remove goes at once (no pop-up): "Email account removed." with one Undo.
 
 ## Form first (usability batch um, track m5, 2026-11-26; p10-10, p10-15)
 Nothing sits between the heading and the form: the add form asks What kind and Which one, then the filled Add; How someone could get in (a new one is "No plan yet"), Who and "Notes (never a password)" wait under "More details (optional)" (`moreHeld: false` for a new one). The chosen kind's tip is the help line under What kind and follows the choice (none for Other). The three steps ("Three things to do first") are a shut part under the form (id `start`, kind "item"), word for word. Tests: `tests/um-m5-estate-forms.test.mjs`; `module.test.mjs` "simple first" and "opening Three things to do first writes nothing".
+
+## The answer first (usability review 2026-11-26, job ux-x4: p10-01, p10-06, S17)
+With accounts listed, the page opens on a hero whose heading is the answer, one line and one filled step (`firstStep(d)` in
+view.js, pure, from compute's `items[].planned`, `count` and `missing`); the two tiles ("0 of 1 Accounts with a plan" beside
+"2 Still to plan", which counted an email with no plan both as an account and as still to plan) are gone.
+- Heading: one account with no plan, "Nobody could get into <name> yet" (the name typed, else the kind); two or more,
+  "Nobody could get into <n> of your <count> accounts yet"; none, but a key kind (`missing`) with no account on the list at
+  all, "Someone could get into every account here"; none and nothing missing, "Someone you trust could get into every key account".
+- Line: key kinds in `missing` with no account listed, "Also worth adding: password manager." (lower case, "a, b and c");
+  else, with an account with no plan, "Tap one to say how someone could get in: a password manager, a legacy contact or a
+  note in a safe place."; else "Check them again when you change a password manager or a phone."
+- Step: "Plan the way in: <first account with no plan>" opens that row's form in place, as a tap on the row does (writes
+  nothing); else "Add your <kind>" opens the add form with that kind chosen; else a filled "Are the will and letter
+  written? ›" to Estate documents, whose row then leaves "More on this".
+- Each row's mark is words in the app's pill: "has a plan" (green) or "no plan yet" (amber), never "✓" / "to do".
+- "More on this", row 3: "If something happens to us" (the page's menu name; was "One packet to print").
+The empty page (the hero, then What kind) is unchanged (design log 2026-11-26, "Digital assets opens on the form").
+Tests: tests/ux-x4-estate.test.mjs; module.test.mjs (More on this).

@@ -13,11 +13,35 @@ const STYLE = `
 .dg-root .dg-body { flex: 1; min-width: 0; }
 .dg-root .dg-t { font-weight: 600; }
 .dg-root .dg-d { color: var(--text-2); font-size: var(--fs-sm); }
-.dg-root .dg-st { flex: none; font-size: var(--fs-sm); }
-.dg-root .dg-st.ok { color: var(--ok); } .dg-root .dg-st.no { color: var(--warn); }
+.dg-root .dg-st { flex: none; align-self: center; }
+.dg-root .dg-st .pill { margin-left: 0; }
 .dg-root .dg-steps { margin: 4px 0 0; padding-left: 20px; }
 .dg-root .dg-steps li { margin: 6px 0; }
 `;
+
+/** An account's name as the list shows it. */
+const nameOf = (x) => x.name || x.kindLabel;
+const lower = (k) => KINDS[k].label.toLowerCase();
+const listed = (l) => (l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} and ${l[l.length - 1]}`);
+/**
+ * firstStep(d) -> { headline, lede, step: "plan" | "add" | "papers", first?, kind? } for a page with accounts (d from compute):
+ * the hero's heading (who nobody could get into), its line (the key kinds not listed at all, else what to do) and the one
+ * filled step. Pure; null when nothing is listed (the empty page keeps its own hero and the form).
+ */
+export function firstStep(d) {
+  if (!d?.count) return null;
+  const unplanned = d.items.filter((x) => !x.planned);
+  const absent = d.missing.filter((k) => !d.items.some((x) => x.kind === k));
+  const headline = unplanned.length === 1 ? `Nobody could get into ${nameOf(unplanned[0])} yet`
+    : unplanned.length > 1 ? `Nobody could get into ${unplanned.length} of your ${d.count} accounts yet`
+      : absent.length ? "Someone could get into every account here" : "Someone you trust could get into every key account";
+  const lede = absent.length ? `Also worth adding: ${listed(absent.map(lower))}.`
+    : unplanned.length ? "Tap one to say how someone could get in: a password manager, a legacy contact or a note in a safe place."
+      : "Check them again when you change a password manager or a phone.";
+  if (unplanned.length) return { headline, lede, step: "plan", first: unplanned[0] };
+  if (absent.length) return { headline, lede, step: "add", kind: absent[0] };
+  return { headline, lede, step: "papers" };
+}
 
 export function render(page, ctx) {
   const { ui, plan, store } = ctx;
@@ -29,23 +53,33 @@ export function render(page, ctx) {
   // a removal carries its Undo and stays until the next change (p10-02); other lines go after 4 seconds
   if (pending) { const said = pending; pending = null; const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said); out.append(n); if (!said.notice) setTimeout(() => n.remove(), 4000); }
 
+  // with accounts (usability review 2026-11-26, p10-01, p10-06): the answer first, in a hero whose heading says who could not
+  // be reached, then one filled step (the first account with no plan, else a key kind not listed yet, else the papers)
+  const fs = firstStep(d);
   if (!d.count) root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, "Your digital life"),
     ui.h("p", { class: "lede" }, "If something happened to you, could someone you trust get into your email, photos, password manager or crypto?"),
     ui.h("p", { class: "muted small" }, "Never type a password here: only where it is kept and who can get to it.")));
-  else root.append(ui.card(null, ui.row(ui.stat("Accounts with a plan", `${d.planned} of ${d.count}`, "someone could get in"), ui.stat("Still to plan", String(d.missing.length), d.missing.length ? d.missing.map((k) => KINDS[k].label.toLowerCase()).join(", ") : "the key accounts are covered"))));
+  else root.append(ui.h("section", { class: "card accent hero" },
+    ui.h("h1", {}, fs.headline), ui.h("p", { class: "lede" }, fs.lede),
+    ui.row(fs.step === "plan" ? ui.button(`Plan the way in: ${nameOf(fs.first)}`, () => openRow(fs.first))
+      : fs.step === "add" ? ui.button(`Add your ${KINDS[fs.kind].label.toLowerCase()}`, () => { editing = null; drawForm(true, fs.kind); formHost.scrollIntoView({ behavior: "smooth", block: "start" }); })
+        : ui.h("a", { class: "btn", href: "#/estate/documents" }, "Are the will and letter written? ›"))));
   for (const w of d.warnings) root.append(ui.notice("warn", w));
 
-  if (d.count) root.append(ui.card("Your accounts", ui.h("p", { class: "muted small" }, "Tap one to change it."), ui.h("ul", { class: "dg-list" }, [...d.items].sort((a, b) => Number(a.planned) - Number(b.planned)).map((x) => ui.h("li", { role: "button", tabindex: "0", onClick: () => { editing = (plan.estate.digital ?? []).find((y) => y.id === x.id); drawForm(true); formHost.scrollIntoView({ behavior: "smooth", block: "start" }); }, onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } } },
+  // opening a row's form writes nothing; the row and the hero's step open it the same way
+  const openRow = (x) => { editing = (plan.estate.digital ?? []).find((y) => y.id === x.id); drawForm(true); formHost.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  // each row's mark in words, in the app's pill (as Beneficiary audit's): "has a plan" or "no plan yet"
+  if (d.count) root.append(ui.card("Your accounts", ui.h("p", { class: "muted small" }, "Tap one to change it."), ui.h("ul", { class: "dg-list" }, [...d.items].sort((a, b) => Number(a.planned) - Number(b.planned)).map((x) => ui.h("li", { role: "button", tabindex: "0", "aria-label": `${nameOf(x)}: ${x.planned ? "has a plan" : "no plan yet"}`, onClick: () => openRow(x), onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } } },
     ui.h("span", { class: "dg-ic" }, x.icon),
-    ui.h("span", { class: "dg-body" }, ui.h("div", { class: "dg-t" }, x.name || x.kindLabel), ui.h("div", { class: "dg-d" }, `${x.accessLabel}${x.contact ? ` · ${x.contact}` : ""}`)),
-    ui.h("span", { class: `dg-st ${x.planned ? "ok" : "no"}` }, x.planned ? "✓" : "to do"))))));
+    ui.h("span", { class: "dg-body" }, ui.h("div", { class: "dg-t" }, nameOf(x)), ui.h("div", { class: "dg-d" }, `${x.accessLabel}${x.contact ? ` · ${x.contact}` : ""}`)),
+    ui.h("span", { class: "dg-st" }, ui.h("span", { class: x.planned ? "pill ok" : "pill warn" }, x.planned ? "has a plan" : "no plan yet")))))));
 
   const formHost = ui.h("div");
-  const drawForm = (open = !d.count) => {
+  const drawForm = (open = !d.count, kind = null) => {
     formHost.innerHTML = "";
     if (!open && !editing) { formHost.append(ui.button("+ Add another account", () => drawForm(true), { class: "secondary" })); return; }
-    const values = editing ? { ...editing } : { kind: d.missing[0] ?? "email", access: "none" };
+    const values = editing ? { ...editing } : { kind: kind ?? d.missing[0] ?? "email", access: "none" };
     // the form first (um m5, p10-10): what kind and which one, then the filled Add; how someone could get in, who and the
     // notes wait under "More details (optional)". The chosen kind's tip is the help under What kind, and follows the choice.
     const form = ui.form([
@@ -90,9 +124,10 @@ export function render(page, ctx) {
     ui.h("p", {}, "The key ones are your email (it resets every other password) and the password manager; crypto too when Net worth holds any, because without the recovery phrase it is lost for good."),
     ui.h("ul", { class: "dg-steps" }, Object.values(KINDS).filter((k) => k.tip).map((k) => ui.h("li", {}, ui.h("b", {}, `${k.label}: `), k.tip))),
   ] }));
+  // the papers' row leaves when the hero's filled step already goes there (every account planned, nothing key missing)
   root.append(links(ctx, [
-    { href: "#/estate/documents", ask: "Are the will and the letter of instruction written?", says: "Estate documents" },
+    fs?.step === "papers" ? null : { href: "#/estate/documents", ask: "Are the will and the letter of instruction written?", says: "Estate documents" },
     { href: "#/estate/beneficiaries", ask: "Who gets each account?", says: "Beneficiary audit" },
-    { href: "#/reports/if-something-happens", ask: "What would your family need if something happened to you?", says: "One packet to print" },
-  ]));
+    { href: "#/reports/if-something-happens", ask: "What would your family need if something happened to you?", says: "If something happens to us" },
+  ].filter(Boolean)));
 }

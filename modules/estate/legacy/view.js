@@ -35,8 +35,6 @@ const STYLE = `
 .lg-root .lg-t { font-weight: 600; }
 .lg-root .lg-d { color: var(--text-2); font-size: var(--fs-sm); }
 .lg-root .lg-v { flex: none; white-space: nowrap; }
-.lg-root .lg-verdict { font-weight: 650; margin: 6px 0; }
-.lg-root .lg-verdict.ok { color: var(--ok); } .lg-root .lg-verdict.bad { color: var(--warn); }
 .lg-root .lg-levers { list-style: none; margin: 0; padding: 0; }
 .lg-root .lg-levers li { padding: 10px 0; border-bottom: 1px solid var(--line); }
 .lg-root .lg-levers li:last-child { border-bottom: 0; }
@@ -112,6 +110,25 @@ function whoBody(ctx, money) {
   return holder;
 }
 
+/** The second tile's line: what the home covers, or that it is in today's dollars. */
+export function keepCaption(d, money) {
+  if (d.target === 0 && d.total > 0) return "the home covers it";
+  return d.includeHome && d.home ? `after ${money(d.home)} from the home` : "in today's dollars";
+}
+/**
+ * heroOf(d, money) -> { headline, lede, levers, room, button, href } for a page with bequests (d from compute): the heading is
+ * verdictWords' sentence word for word (not known yet and not ready: the question, with the reason as the line), the changes
+ * to list when short or running out, the room to spend when it leaves enough, and the one filled step. Pure.
+ */
+export function heroOf(d, money) {
+  if (!d.ready) return { headline: "Does your plan leave it?", lede: needsWords("To check it against your plan, it needs", d.missing), levers: false, room: "", button: "Will the money last? ›", href: "#/retirement/projection" };
+  const v = verdictWords(d, money);
+  if (v.unknown) return { headline: "Does your plan leave it?", lede: v.text, levers: false, room: "", button: "Add what you own ›", href: "#/balance/net-worth" };
+  const room = d.meets ? d.levers?.find((l) => l.id === "spending" && l.status === "room") : null;
+  if (d.meets) return { headline: v.text, lede: "", levers: false, room: room ? roomWords(room.sentence) : "", button: "Write down who gets what ›", href: "#/estate/will-worksheet" };
+  return { headline: v.text, lede: "", levers: !!d.levers, room: "", button: "What would close the gap? ›", href: "#/scenarios/goal-seek" };
+}
+
 export function render(page, ctx) {
   const { ui, fmt, plan, store } = ctx;
   const cur = plan.meta.currency;
@@ -131,27 +148,28 @@ export function render(page, ctx) {
     let editing = null;
     // who would get what today (gap list, next 60, item 15): drawn as one quiet row above More on this when there is something to picture
     const who = picture(ctx, whoseNow(ctx));
+    // the answer first (usability review 2026-11-26, p10-11): the hero's heading is the verdict itself, word for word, with one
+    // filled step; the two tiles follow it. Empty: one short sentence and the planning-goal line (S19, at most 40 words)
     if (!d.bequests.length) host.append(ui.h("section", { class: "card accent hero" },
       ui.h("h1", {}, "What you want to leave"),
-      ui.h("p", { class: "lede" }, "Money for the children, a grandchild's education, a cause you care about. Write down what you would like to leave and to whom, in today's dollars, and the plan will aim to still have it at the end."),
+      ui.h("p", { class: "lede" }, "Write down what you would like to leave and to whom, and the plan will aim to still have it at the end."),
       // the will and the forms pass it on: with the row to point to, the line says where to see what passes today (fewer words)
-      ui.h("p", { class: "muted small" }, who?.ready ? "A planning goal, not a will: Who gets what, below, shows what passes today." : "This is a planning goal, not a will: the will (or the beneficiary forms) is what actually passes it on.")));
+      ui.h("p", { class: "muted small" }, who?.ready ? "A planning goal, not a will: Who gets what, below, shows what passes today." : "A planning goal, not a will: the will or beneficiary forms pass it on.")));
     else {
+      const h = heroOf(d, money);
+      host.append(ui.h("section", { class: "card accent hero" },
+        ui.h("h1", {}, h.headline),
+        h.lede ? ui.h("p", { class: "lede" }, h.lede) : null,
+        // simple first (owner, 2026-11-12 and 2026-11-13; fix round 2): the first three changes, in Goal seek's order (what is worth
+        // money and what gets there on its own first), the rest one quiet tap away (nothing saved for retirement on file: Will the
+        // money last? and Goal seek can't say either, so no changes are listed and the way on is what you own; z2, 2026-11-16)
+        ...(h.levers ? leverList(ctx, listedLevers(d.levers)) : []),
+        h.room ? ui.h("p", { class: "lg-d" }, h.room) : null,
+        ui.row(ui.h("a", { class: "btn", href: h.href }, h.button))));
       host.append(ui.card(null, ui.row(
         ui.stat("You want to leave", money(d.total), [d.people ? `${money(d.people)} to people` : null, d.charity ? `${money(d.charity)} to causes` : null].filter(Boolean).join(", ")),
-        ui.stat("The plan should keep", money(d.target), d.includeHome && d.home ? `in savings, after ${money(d.home)} from the home` : "in savings, in today's dollars"),
+        ui.stat("Left to keep in savings", money(d.target), keepCaption(d, money)),
       )));
-      if (d.ready) {
-        const verdict = verdictWords(d, money);
-        host.append(ui.card("Does the plan leave it?", ui.h("p", { class: verdict.tone ? `lg-verdict ${verdict.tone}` : "lg-verdict" }, verdict.text),
-          // simple first (owner, 2026-11-12 and 2026-11-13; fix round 2): the first three changes, in Goal seek's order (what is worth
-          // money and what gets there on its own first), the rest one quiet tap away
-          // (nothing saved for retirement on file: Will the money last? and Goal seek can't say either, so no changes are listed and
-          // the way on is what you own, as on those pages; z2, 2026-11-16)
-          ...(d.levers && !d.meets && !verdict.unknown ? leverList(ctx, listedLevers(d.levers)) : []),
-          d.levers && d.meets && d.levers.find((l) => l.id === "spending" && l.status === "room") ? ui.h("p", { class: "lg-d" }, roomWords(d.levers.find((l) => l.id === "spending").sentence)) : null,
-          ui.row(verdict.unknown ? ui.h("a", { class: "btn secondary", href: "#/balance/net-worth" }, "Add what you own ›") : ui.h("a", { class: "btn secondary", href: "#/scenarios/goal-seek" }, "Goal seek"))));
-      } else host.append(ui.card(null, ui.h("p", { class: "muted" }, needsWords("To check it against your plan, it needs", d.missing))));
       const list = ui.h("ul", { class: "lg-list" }, d.bequests.map((b) => ui.h("li", { role: "button", tabindex: "0", onClick: () => { editing = (plan.estate.legacy.bequests ?? []).find((y) => y.id === b.id); drawForm(true); formHost.scrollIntoView({ behavior: "smooth", block: "start" }); }, onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } } },
         ui.h("div", { class: "lg-body" }, ui.h("div", { class: "lg-t" }, b.to || "Someone"), ui.h("div", { class: "lg-d" }, [b.kindLabel, b.notes].filter(Boolean).join(" · "))),
         ui.h("div", { class: "lg-v" }, money(b.amount)))));
@@ -163,7 +181,7 @@ export function render(page, ctx) {
       formHost.innerHTML = "";
       if (!open && !editing) { formHost.append(ui.button("+ Add someone", () => drawForm(true), { class: "secondary" })); return; }
       const fm = ui.form([
-        { key: "to", label: "To whom", type: "text", required: true, placeholder: "e.g. Cy, or a food bank" },
+        { key: "to", label: "To whom", type: "text", required: true, placeholder: "e.g. Cy, a grandchild's education, or a food bank" },
         { key: "kind", label: "Who", type: "select", options: Object.entries(KINDS).map(([value, label]) => ({ value, label })) },
         { key: "amount", label: "Amount, in today's dollars", type: "money", required: true, min: 1, max: 1e9 },
         { key: "notes", label: "Notes", type: "text", placeholder: "e.g. for a first home", more: true },
@@ -205,10 +223,12 @@ export function render(page, ctx) {
     // the way on as the questions the pages answer, each with the page's name (usability review 2026-11-26, p10-11); the will
     // is what passes it on: the choices to write down before seeing a lawyer (gap design #14). Not on a plan with nothing on
     // it yet (no one listed, nothing to picture): there the first view is the intro and the form, nothing else to read first
+    // (the lawyer's row leaves when the hero's filled step already goes there: the plan leaves enough)
+    const lawyerFirst = d.bequests.length > 0 && d.ready && !d.unknown && d.meets;
     if (d.bequests.length || who?.ready) host.append(links(ctx, [
       { href: "#/estate/estate-tax", ask: "Would the estate or a state tax it?", says: "Estate tax" },
       { href: "#/estate/gifting", ask: "Could you give some of it now, while you are alive?", says: "Gifting" },
-      { href: "#/estate/will-worksheet", ask: "What should you write down before seeing a lawyer?", says: "Choices to take to a lawyer" },
-    ]));
+      lawyerFirst ? null : { href: "#/estate/will-worksheet", ask: "What should you write down before seeing a lawyer?", says: "Choices to take to a lawyer" },
+    ].filter(Boolean)));
   }
 }

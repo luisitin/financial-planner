@@ -217,3 +217,25 @@ The page ends with the shared "More on this" card (`links()` of core/ui/more.js)
 you write down before seeing a lawyer? Choices to take to a lawyer" (were the bare buttons "Estate tax", "Give some now",
 "Choices for a lawyer"). Not drawn on a plan with nothing on it yet (no one listed and nothing for Who gets what), where the
 first view is the intro and the form (the empty plan's 100-word budget). Test: tests/uo-o3-estate.test.mjs.
+
+## The answer first (usability review 2026-11-26, job ux-x4: p10-11, j52)
+With someone listed, the first card is a hero whose heading is the answer (`heroOf(d, money)` in view.js, pure, from
+compute's `ready`, `missing`, `unknown`, `meets`, `success`, `endReal`, `endYear`, `gap` and `levers`):
+- Ready: the heading is `verdictWords(d, money).text` word for word ("Your plan leaves about $871,000 in 2085: enough.",
+  "... $G short.", "As it stands the money runs out before the end of the plan, before any legacy."), with no colour (the
+  old `.lg-verdict ok/bad` went with its card). Short or running out: the first three changes (`leverList`) and "N more
+  changes" in the hero, and a filled "What would close the gap? ›" to Goal seek (the page keeps its menu name; only this
+  button's words say what it does). Enough: the room-to-spend sentence (`roomWords`) and a filled "Write down who gets
+  what ›" to Choices to take to a lawyer, whose row then leaves "More on this".
+- Not known yet (`unknown`): heading "Does your plan leave it?", the shared sentence (`unknownWords`) as the line, "Add what
+  you own ›" now filled.
+- Not ready: heading "Does your plan leave it?", the `needsWords` sentence, a filled "Will the money last? ›".
+Then the tiles: "You want to leave" (unchanged) and "Left to keep in savings" (`target`; caption from `keepCaption`: "after
+$380,000 from the home" when the home counts and some is left to keep, "the home covers it" when `target` is 0, else "in
+today's dollars"). The card "Does the plan leave it?" is gone (its question is the heading).
+Empty: "Write down what you would like to leave and to whom, and the plan will aim to still have it at the end." and "A
+planning goal, not a will: Who gets what, below, shows what passes today." (or "... the will or beneficiary forms pass it
+on." with no row to point to): at most 40 words in every household (was over 40 in four). The examples moved into the "To
+whom" box: "e.g. Cy, a grandchild's education, or a food bank". Not taken from the review: "Find the most I can leave" for
+Goal seek (it finds the change that reaches a goal, not the most to leave) and the disclaimer moved into "Who gets what"
+(that row is drawn only when the plan can be pictured). Tests: tests/ux-x4-estate.test.mjs; module.test.mjs.

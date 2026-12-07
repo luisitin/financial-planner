@@ -76,7 +76,7 @@ test("simple first (fix round 2): three changes first, the rest folded; the add 
   const { shown, more } = firstLevers(d.levers.filter((l) => !l.info && l.status !== "same"));
   assert.deepEqual(listed.map((l) => l.id), [...shown, ...more].slice(0, 5).map((l) => l.id));
   const r = await renderPage(new URL("./view.js?simple-first", import.meta.url), p, TODAY, { computeRemote: { "estate/legacy": compute } });
-  const leave = r.root.querySelectorAll("section").find((x) => /Does the plan leave it\?/.test(x.textContent));
+  const leave = r.root.querySelectorAll("section").find((x) => /\bhero\b/.test(x.className));   // (ux-x4, p10-11: the changes sit in the hero, under the verdict)
   // gap next-60 #15 drew the fold through core/ui/more.js: the part "changes" ("N more changes"), never a <details> by hand
   const rest = leave.querySelectorAll("details").find((x) => x.dataset?.part === "changes");
   const inRest = rest ? rest.querySelectorAll("li") : [];
@@ -457,7 +457,7 @@ test("the page: \"Who gets what\" is one shut row just above More on this; its l
   assert.match(textOf(bare.root), /A planning goal, not a will: Who gets what, below, shows what passes today\./);
   const empty = await draw(emptyPlan());
   assert.equal(partOf(empty.root, "who"), null);
-  assert.match(textOf(empty.root), /This is a planning goal, not a will: the will \(or the beneficiary forms\) is what actually passes it on\./);
+  assert.match(textOf(empty.root), /A planning goal, not a will: the will or beneficiary forms pass it on\./);   // (ux-x4, j52: the first card in 40 words)
 });
 
 test("the page: a chip pictures another case in place and saves nothing; the choice survives a redraw", async () => {
@@ -662,17 +662,19 @@ test("z2 (b): the page for Riley and Sam says the shared sentence, lists no chan
     assert.doesNotMatch(t, /runs out|money does not last/i, "never that the money runs out");
     assert.equal(r.root.querySelectorAll(".lg-levers").length, 0, "no list of changes");
     assert.equal(partOf(r.root, "changes"), null, "and no fold of more changes");
-    const card = r.root.all().find((e) => e.tagName === "SECTION" && /Does the plan leave it\?/.test(textOf(e)));
-    const verdict = card.querySelector(".lg-verdict");
-    assert.equal(verdict.className, "lg-verdict", "not in amber: it is not bad news, it is not known");
+    // (ux-x4, p10-11: the question is the hero's heading, the shared sentence its line, no colour; the way on is now filled)
+    const card = r.root.all().find((e) => e.tagName === "SECTION" && /\bhero\b/.test(e.className));
+    assert.equal(textOf(card.querySelector("h1")), "Does your plan leave it?");
+    assert.match(textOf(card.querySelector(".lede")), sentence);
+    assert.equal(r.root.querySelectorAll(".lg-verdict").length, 0, "no tone class: it is not bad news, it is not known");
     const links = card.all().filter((e) => e.tagName === "A");
-    assert.deepEqual(links.map((a) => [textOf(a).trim(), a.getAttribute("href"), a.className]), [["Add what you own ›", "#/balance/net-worth", "btn secondary"]]);
-    assert.equal(r.root.all().filter((e) => L.isFilled(e) && !L.unseen(e)).length, 0, "no filled button");
+    assert.deepEqual(links.map((a) => [textOf(a).trim(), a.getAttribute("href"), a.className]), [["Add what you own ›", "#/balance/net-worth", "btn"]]);
+    assert.equal(r.root.all().filter((e) => L.isFilled(e) && !L.unseen(e)).length, 1, "one filled button");
   }
   const one = await riley(); one.accounts.find((a) => a.type === "401k").balance = 1;
   const t1 = textOf((await draw(one)).root).replace(/\s+/g, " ");
   assert.match(t1, /As it stands the money runs out before the end of the plan, before any legacy\./);
-  assert.match(t1, /Goal seek/);
+  assert.match(t1, /What would close the gap\? ›/);   // (ux-x4, p10-11: the button says what Goal seek does)
 });
 
 // ---------------------------------------------------------------- z2 invariance (2026-11-16)

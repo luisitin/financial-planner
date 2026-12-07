@@ -92,7 +92,7 @@ test("simple first: the three steps one tap away under the form; the rest, what 
 test("More on this: the deeper pages as questions, with the family packet", () => {
   const card = all(draw(emptyPlan())).find((e) => e.tagName === "SECTION" && e.dataset.links !== undefined);
   assert.deepEqual(all(card).filter((e) => e.tagName === "A").map((x) => x.getAttribute("href")), ["#/estate/documents", "#/estate/beneficiaries", "#/reports/if-something-happens"]);
-  assert.match(textOf(card), /What would your family need if something happened to you\? One packet to print/);
+  assert.match(textOf(card), /What would your family need if something happened to you\? If something happens to us/);   // (ux-x4, S17: the page's menu name)
 });
 
 test("opening Three things to do first writes nothing to the plan", () => {
