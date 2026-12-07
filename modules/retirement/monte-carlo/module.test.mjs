@@ -370,6 +370,9 @@ const titleOf = (d) => d.querySelector(".fold-title").textContent;
 const statusOf = (d) => d.querySelector(".fold-status")?.textContent ?? "";
 const rowsOf = (root) => partsOf(root).map((p) => [p.dataset.part, p.dataset.kind, titleOf(p), statusOf(p), opened(p)]);
 /** The words a person sees without opening anything: a shut part shows only its summary. */
+// uv-v1 (j3-15, S18): the hero now says the plan tested under the answer and ends with one filled button; the tests below
+// that read the hero's own words take both out (bare), and the first-view test pins them
+const bare = (t) => t.replace(/ Your plan as it is: [^.]*\.(?= )/, "").replace(/ (Try another age to stop|What would change the chance\?) ›$/, "");
 function seen(el) {
   const walk = (n) => (n.data !== undefined ? n.data : n.hidden ? "" : n.tagName === "DETAILS" && !opened(n) ? walk(n.childNodes.find((c) => c.tagName === "SUMMARY") ?? { data: "" }) : n.childNodes.map(walk).join(" "));
   return walk(el).replace(/​/g, "").replace(/\s+/g, " ").trim();
@@ -407,7 +410,10 @@ test("simple first: the first view is the answer and one card of three quiet row
   const a = view.answerFor(d, { good: 0.85, ok: 0.7 });
   // the how row says it holds the file (n1 fix P3: "How this is done" gave no hint of one)
   // ul-l2 (p8-monte-carlo-bare): the sentence under 100 of 100, and the two statuses in plain words, on purpose
-  assert.equal(t, `Chance the money lasts ${a.value} ${a.label} ${a.lede} ${view.PROMISE} 8 more numbers › How the pretend futures end › Set my own numbers careful: 9 in 10 › How this is done a file you can save ›`);
+  // uv-v1 (j3-15, S18, S17): the plan tested under the answer, one filled button, and More on this last
+  const tested = seen(everything(s.root).find((e) => e.dataset?.tested !== undefined));
+  assert.match(tested, /^Your plan as it is: .* about \$[\d,]+ a month of spending\.$/);
+  assert.equal(t, `Chance the money lasts ${a.value} ${a.label} ${tested} ${a.lede} ${view.PROMISE} Try another age to stop › 8 more numbers › How the pretend futures end › Set my own numbers careful: 9 in 10 › How this is done a file you can save › More on this What if history repeated? If history repeated › Which number changes the answer most? What matters most ›`);
   assert.deepEqual(rowsOf(s.root), [["numbers", "more", "8 more numbers", "", false], ["endings", "more", "How the pretend futures end", "", false], ["careful", "own", "Set my own numbers", "careful: 9 in 10", false], ["how", "how", "How this is done", view.FILE_SAYS, false]]);
   assert.equal(view.FILE_SAYS, "a file you can save");   // ul-l2: was "with a spreadsheet"
   assert.equal(everything(s.root).filter((e) => e.dataset?.parts !== undefined).length, 1, "the parts are rows of one card");
@@ -1026,7 +1032,7 @@ test("#35 the page: try a way (nothing saved), keep it (at once, one field, the 
     assert.equal(s.runs.at(-1).params.draw, "history");
     assert.ok(opened(part()), "Set my own numbers stays open");
     assert.deepEqual(rowsOf(s.root).map((r) => r[4]), [false, false, true, false]);
-    const hero = seen(s.root).split(" 8 more numbers")[0];
+    const hero = bare(seen(s.root).split(" 8 more numbers")[0]);   // uv-v1: the tested line and the button out
     assert.ok(hero.includes(`${view.answerFor({ successRate: R.history, endYear: 2085 }).value} pretend futures where the money lasts to 2085`), hero);
     assert.ok(hero.endsWith(`Trying years picked from history: this page only, nothing saved. ${view.TRY_NORMAL} Back to the usual way`), hero);
     assert.equal(chipOf(s.root, view.chipWords("history", R.history)).getAttribute("aria-pressed"), "true");
@@ -1050,7 +1056,7 @@ test("#35 the page: try a way (nothing saved), keep it (at once, one field, the 
     const ok = everything(part()).filter((e) => e.className === "notice ok");
     assert.equal(ok.length, 1);
     assert.ok(ok[0].textContent.startsWith(view.keptWords("history", R.history)), ok[0].textContent);
-    assert.ok(seen(s.root).split(" 8 more numbers")[0].endsWith("Drawn with years picked from history, as you chose."));
+    assert.ok(bare(seen(s.root).split(" 8 more numbers")[0]).endsWith("Drawn with years picked from history, as you chose."));   // uv-v1: bare
     assert.ok(!keep(), "kept: no Keep button");
     // the next visit opens drawn that way, asked for by the page (compute never reads the field)
     const next = await page(s.plan());
@@ -1123,7 +1129,7 @@ test("q1 fix P1, P6: a way tried: the hero drops the advice, says a different an
   for (const keptWay of ["usual", "history"]) {
     const p0 = familyPlan(T35); if (keptWay !== "usual") p0.assumptions.chanceDraw = keptWay;
     const s = await page(p0, { query: { show: "careful" } });
-    const hero = () => seen(s.root).split(" 8 more numbers")[0];
+    const hero = () => bare(seen(s.root).split(" 8 more numbers")[0]);   // uv-v1: the tested line and the button out
     const backBtn = () => everything(s.root).find((e) => e.tagName === "BUTTON" && e.textContent.startsWith("Back to ")) ?? null;
     const chip = (start) => everything(s.root).find((e) => e.tagName === "BUTTON" && e.className.includes("chip") && e.textContent.startsWith(start));
     try {
@@ -1307,4 +1313,21 @@ test("#37 the page: in How the pretend futures end, the heading, the sentence, a
   const nb = partOf(n.root, "endings");
   if (nb) assert.ok(!seen(nb.querySelector(".fold-body")).includes("Money and the odds of living"));
   assert.equal(s.saved.length, 0, "reading changes nothing in the plan");
+});
+
+// uv-v1 (j3-15): the plan the chance is for, one test per case of testedWords (R5), and the button by who still works
+test("uv-v1: testedWords says who stops at what age and the monthly spending; '(our guess)' when the age is not typed", async () => {
+  const { testedWords, nextOf } = await import("./view.js");
+  const m = (n) => `$${n.toLocaleString("en-US")}`;
+  const two = { nobody: false, people: [{}, {}], tail: " if Ana stops at 65 and Bo at 62", guessed: false };
+  assert.equal(testedWords(two, 7000, m).text, "Your plan as it is: Ana stops at 65 and Bo at 62, and about $7,000 a month of spending.");
+  const one = { nobody: false, people: [{}], tail: " if you stop at 65", guessed: false };
+  assert.equal(testedWords(one, 4000, m).text, "Your plan as it is: you stop at 65 and about $4,000 a month of spending.");
+  const guessed = testedWords({ ...one, guessed: true }, 4000, m);
+  assert.equal(guessed.text, "Your plan as it is: you stop at 65 (our guess) and about $4,000 a month of spending.");
+  assert.deepEqual([guessed.before, guessed.after, guessed.guessed], ["Your plan as it is: you stop at 65", " and about $4,000 a month of spending.", true]);
+  const none = { nobody: true, people: [], tail: "", guessed: false };
+  assert.equal(testedWords(none, 2780, m).text, "Your plan as it is: about $2,780 a month of spending.");
+  assert.deepEqual(nextOf(one), { href: "#/retirement/projection", label: "Try another age to stop ›" });
+  assert.deepEqual(nextOf(none), { href: "#/scenarios/sensitivity", label: "What would change the chance? ›" });
 });

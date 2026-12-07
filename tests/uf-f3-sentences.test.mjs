@@ -72,7 +72,8 @@ test("Order of returns: the first sentence matches the page's own runs, ages inc
 
 test("Order of returns: the households the reviewer and the critic used", async () => {
   const say = async (n) => lede((await renderPage(url("retirement/sequence-risk"), ALL.find((x) => x.name === n).plan, T)).root);
-  assert.match(await say("fixture retired-couple-plan.mjs:retiredCouplePlan"), /^Your savings last whichever order the years come in\. For you, the bad years first do not lower where you end up: about \$980,000, against about \$899,000 in the order they really came\./);
+  // uv-v1 (p8-seq-contradiction): notWorse compares the low points, never "do not lower" beside the higher ending
+  assert.equal(await say("fixture retired-couple-plan.mjs:retiredCouplePlan"), "Your savings last in every order of the years. With the bad years first they fall to about $297,000 at their lowest, against about $532,000 in the order they really came, then recover.");
   assert.match(await say("persona patLee"), /^Your savings last whichever order the years come in, and the order hardly changes where you end up: about \$1\.2 million either way\.$/);
   assert.equal(await say("09-near-retirement/base"), "With the bad years first, your savings run out at 77; in the order they really came, at 87; with the good years first, about $3.8 million is left. Bad years early, while you take money out, hurt most.");
   assert.match(await say("01-single-adult/base"), /^Your savings run out at about 66 whichever order the good and bad years come in\. The order is not what decides it/);

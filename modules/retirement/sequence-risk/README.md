@@ -86,3 +86,26 @@ Amounts in the sentence are rounded (`roundedMoney`: "$1.8 million", "$980,000")
 The years, averages and the four runs are one quiet tap away under "How this is worked out" (status "4 runs").
 Tests: tests/uf-f3-sentences.test.mjs (every invented household: the ages said are the runs' own, every run that runs out
 is said, "hurt" only when bad years first rank lowest), module.test.mjs S11.
+
+## The low point, the lesson in the runs, one next step (usability batch uv, track v1, 2026-11-26)
+p8-seq-contradiction: the retired couple read "the bad years first do not lower where you end up: about $980,000, against
+about $899,000", which a layperson takes as "bad years help". compute() is unchanged (worst-first ends $980,116 but falls to
+$297,011 at its lowest; as it happened ends $898,517, lowest $532,442). `orderSays` keeps its five keys and `text`, and adds
+`hurt` and `why`:
+- `notWorse`, case a (the bad years first fall lower on the way, by the rounded figures shown): "Your savings last in every
+  order of the years. With the bad years first they fall to about $297,000 at their lowest, against about $532,000 in the
+  order they really came, then recover." (the retired couple, 33 words). Case b (the low points round the same): "Your
+  savings last in every order of the years: they end between about $X and $Y whichever comes first." It never says "do not
+  lower" beside an ending.
+- `hurt`: the bad years first rank lowest of the three by `rankOf` (only `someOut` and `matters` can be true).
+- `why`: the general lesson, said as general, moved out of the first card and drawn as the first line of "How this is worked
+  out": `matters` "Bad years early, while you take money out, hurt more than the same years later." (left `text`; the family's
+  first card is 35 words); `notWorse` "Ending higher with the bad years first can happen when little comes out of savings each
+  year; what matters then is how low the savings fall on the way." (left `text`); `small`, `sameOut`, `someOut`: none
+  (`someOut` keeps its last sentence: it is the household's own ranking).
+The hero ends with one filled button, `nextOf(said)`, chosen by `hurt`, never by the words: "Plan a cash buffer ›"
+(`#/retirement/buckets`) when hurt, else "Will the money last? ›" (`#/retirement/projection`). "More on this" is last, from
+`MORE` less the row the button leads to: "Would a cash buffer help?" (Bucket strategy), "What if history repeated?" (If
+history repeated), "Will the money last?". The not-ready and nothing-saved states are unchanged. Tests:
+`tests/uv-v1-order-and-chance.test.mjs` (every invented household), module.test.mjs (each case of `orderSays`, the lesson in the
+part, opening it writes nothing), `tests/uf-f3-sentences.test.mjs` (the retired couple's sentence, updated).

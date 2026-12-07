@@ -484,3 +484,18 @@ never moves when the answer arrives. Tests: `tests/ul-l2-ss-row.test.mjs`.
 Here the tone is `best` at 100 of 100, else `worse`. Under "100 of 100" one more sentence, `PROMISE`: "That is a good sign, not
 a promise." (p8-monte-carlo-bare). The shut parts' statuses say plain words: Set my own numbers "careful: 9 in 10" (`carefulSays`,
 was the bare "9 in 10"), How this is done "a file you can save" (`FILE_SAYS`, was "with a spreadsheet"). The part titles stay.
+
+## The plan it tested, one next step (usability batch uv, track v1, 2026-11-26)
+j3-15: the page never said which plan it tested. Under the answer tile, before the sentence, one small line,
+`testedWords(stop, monthly, money)` (view.js, pure): someone still working, "Your plan as it is: Ana stops at 65 and Bo at 62,
+and about $7,000 a month of spending." (the family); nobody working, "Your plan as it is: about $2,780 a month of spending.";
+an age the plan guessed (not typed) is followed by the muted "(our guess)", drawn as Will the money last? draws it. The
+figures are Will the money last?'s own: the ages are `stopWho` of the projection's `buildInputs(plan).inputs.people` (built
+once per draw, with the same typed-age rule), the spending `monthShown(d.spendingYearly)` of this page's own compute answer,
+which is the projection's figure (tests pin that both pages say the same). Not drawn while the page cannot answer.
+After the Social Security row and the lines of a way being tried, inside the answer, one filled button, `nextOf(stop)`: "Try
+another age to stop ›" to Will the money last? (it tries stop ages without saving) while someone works, else "What would
+change the chance? ›" to What matters most. "Back to the usual way" stays outlined; the Social Security row is unchanged.
+"More on this" is last: "What if history repeated?" (If history repeated) and the row the button does not lead to: "Which
+number changes the answer most?" (What matters most) or "What if I/we stop at a different age?" (Will the money last?).
+Tests: `tests/uv-v1-order-and-chance.test.mjs`, module.test.mjs ("uv-v1: testedWords ...", and the first-view text test).

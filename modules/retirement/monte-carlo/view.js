@@ -9,11 +9,11 @@
 // pretend futures end.
 import { needsFirst, unknownBody } from "../needs.js";
 import { rememberChance, chanceKey, whenCareful, monthlyOf, slot, busyWords, carefulChanceOf, badRunNote, inWords, linesOf, verdictOf, perHundred, CAREFUL_CHANCE, CAREFUL_CHOICES, GOOD_CHANCE, OK_CHANCE } from "../careful.js";
-import { buildInputs, healthAdded, unknownWords } from "../projection/compute.js";
+import { buildInputs, healthAdded, unknownWords, stopWho, monthShown } from "../projection/compute.js";
 import { bandChart } from "../charts.js";
 import { ssLine } from "../ss-notice.js";
 import { needsWords, nameIn, namesIn, nameOf, verbFor } from "../../../core/words.js";
-import { parts, choice } from "../../../core/ui/more.js";
+import { parts, choice, links } from "../../../core/ui/more.js";
 import { runsCsv, DRAWS, drawOf, HISTORY } from "./compute.js";
 /** The page's own question inside the "we can't say yet" sentence (projection unknownWords). */
 export const UNKNOWN_WHAT = "the chance the money lasts";
@@ -62,6 +62,25 @@ export function answerFor(d, lines = { good: GOOD_CHANCE, ok: OK_CHANCE }, { try
   return { key, value, label, lede };
 }
 
+/**
+ * testedWords(stop, monthly, money) -> { text, before, after, guessed } (uv-v1, j3-15): the plan the chance is for, said under the
+ * answer. stop is stopWho() from the projection's own people, monthly monthShown() of the same yearly spending Will the money
+ * last? builds. Working: "Your plan as it is: Ana stops at 65 and Bo at 62, and about $7,000 a month of spending."; nobody
+ * working: "Your plan as it is: about $2,780 a month of spending.". guessed: the stop age is the plan's own, not typed; the view
+ * then draws the muted "(our guess)" between before and after (text holds it too, as words).
+ */
+export function testedWords(stop, monthly, money) {
+  const spend = `about ${money(monthly)} a month of spending.`;
+  if (!stop || stop.nobody) { const text = `Your plan as it is: ${spend}`; return { text, before: text, after: "", guessed: false }; }
+  const who = String(stop.tail ?? "").replace(/^ if /, "");
+  const before = `Your plan as it is: ${who}`;
+  const after = `${(stop.people?.length ?? 0) > 1 ? "," : ""} and ${spend}`;
+  const guessed = !!stop.guessed;
+  return { text: `${before}${guessed ? " (our guess)" : ""}${after}`, before, after, guessed };
+}
+/** The one filled button under the answer (uv-v1): a stop age to try while someone works, else what would change the chance. */
+export const nextOf = (stop) => (stop && !stop.nobody ? { href: "#/retirement/projection", label: "Try another age to stop ›" } : { href: "#/scenarios/sensitivity", label: "What would change the chance? ›" });
+
 export function render(root, ctx) {
   const { ui, fmt, plan } = ctx;
   // no Social Security in the plan: one row under the answer, drawn with it (ss-notice.js ssLine; ul-l2, p8-projection-top-
@@ -108,7 +127,13 @@ export function render(root, ctx) {
     const a = answerFor(d, lines, { trying });
     last = { key: sentFor, successRate: d.successRate };
     const note = wayNote(way, kept);
-    answer.append(ui.stat(a.label, a.value), ui.h("p", {}, a.lede));
+    // the plan this chance is for (uv-v1, j3-15): who stops at what age and the spending, the projection's own figures
+    const b = (() => { try { return buildInputs(plan, { today: fmt.today() }); } catch { return null; } })();
+    const typed = (id) => Number((plan.household?.people ?? []).find((p) => p.id === id)?.retirementAge) > 0;
+    const stop = b?.inputs ? stopWho(b.inputs.people, b.inputs.startYear, typed) : { nobody: true, people: [], tail: "", guessed: false };
+    const t = testedWords(stop, monthShown(d.spendingYearly), money);
+    const guess = t.guessed ? [" ", ui.h("span", { class: "muted", dataset: { guess: "" }, style: { fontSize: "var(--fs-md)", fontWeight: "400" } }, "(our guess)")] : [];
+    answer.append(ui.stat(a.label, a.value), ui.h("p", { class: "small", dataset: { tested: "" } }, ...(t.guessed ? [t.before, ...guess, t.after] : [t.text])), ui.h("p", {}, a.lede));
     // every pretend future lasted: a good sign, not a promise (ul-l2, p8-monte-carlo-bare: "100 of 100" stood alone)
     if (a.key === "every") answer.append(ui.h("p", { class: "small", dataset: { promise: "" } }, PROMISE));
     // the row under the answer: amber "looks worse" only while the chance could get better; at 100 of 100 it is calm
@@ -117,8 +142,19 @@ export function render(root, ctx) {
     // while a way is only tried (q1 fix P1, P6): why the answer moved, and the way back to the way the plan keeps, here too
     if (note) answer.append(ui.h("p", { class: "muted small" }, trying ? `${note} ${TRY_NORMAL}` : note));
     if (trying) answer.append(ui.row(ui.button(backToWords(kept), () => tryWay(ctx, kept, kept), { class: "secondary small" })));
+    // the one filled button, inside the answer holder (uv-v1): the next step, never inside a shut part
+    const next = nextOf(stop);
+    answer.append(ui.row(ui.h("a", { class: "btn", href: next.href }, next.label)));
     const draws = { way, kept, key: sentFor, again };
     host.append(ui.h("div", {}, parts(ctx, numbersPart(ctx, d, lines, money), endingsPart(ctx, d, money), carefulPart(ctx, lines, said, money, draws), howPart(ctx, lines, d, way))));
+    // "More on this" last, never a second way to where the filled button leads
+    const adults = (plan.household?.people ?? []).filter((p) => p.role !== "dependent").length;
+    host.append(ui.h("div", {}, links(ctx, [
+      { href: "#/retirement/historical", ask: "What if history repeated?", says: "If history repeated" },
+      next.href === "#/scenarios/sensitivity"
+        ? { href: "#/retirement/projection", ask: adults > 1 ? "What if we stop at a different age?" : "What if I stop at a different age?", says: "Will the money last?" }
+        : { href: "#/scenarios/sensitivity", ask: "Which number changes the answer most?", says: "What matters most" },
+    ])));
   }).catch((e) => { answer.replaceChildren(); host.append(ui.notice("error", `Could not run it: ${e.message}`)); });
 }
 
