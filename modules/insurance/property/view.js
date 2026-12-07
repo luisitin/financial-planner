@@ -2,6 +2,7 @@
 // in the way, then the checks one by one (the home's rebuild cost, the car limits, an umbrella, the
 // deductibles), and the policy terms the Policies form does not ask.
 import { compute } from "./compute.js";
+import { compute as computePolicies } from "../policies/compute.js";
 import { links } from "../../../core/ui/more.js";
 
 let pending = null;   // the confirmation shown on the next render
@@ -46,7 +47,12 @@ export function render(page, ctx) {
   const linkFor = (c) => (c.id.startsWith("home-") ? "Add the home policy" : c.id.startsWith("rental-") ? (c.query?.edit ? "Change its kind on Policies" : "Add the landlord policy")
     : c.id === "renters" ? "Add the renters policy" : c.id === "auto" ? (d.auto ? "Add the car's liability limit" : "Add the car policy")
     : c.id === "deductibles" ? "See your cash" : "Open Policies");
-  const hrefOf = (c) => `#/${c.go.join("/")}${c.query ? `?${new URLSearchParams(c.query)}` : ""}`;
+  // each "Add the ... policy" opens Policies' add form on that kind (?add=home, landlord, auto), and the car's limit opens the
+  // one car policy's form (?edit=<id>; with two or more cars on file it stays plain); a check's own query wins (ur r2)
+  const cars = computePolicies(plan, { today: fmt.today() }).items.filter((x) => !x.ended && x.kind === "auto");
+  const queryOf = (c) => (c.query ? c.query : c.id.startsWith("home-") || c.id === "renters" ? { add: "home" } : c.id.startsWith("rental-") ? { add: "landlord" }
+    : c.id === "auto" ? (!d.auto ? { add: "auto" } : cars.length === 1 ? { edit: cars[0].id } : null) : null);
+  const hrefOf = (c) => { const q = c.go.join("/") === "insurance/policies" ? queryOf(c) : c.query; return `#/${c.go.join("/")}${q ? `?${new URLSearchParams(q)}` : ""}`; };
   const titleOf = (c) => (suggestion(c) ? `Worth adding: ${c.title.charAt(0).toLowerCase()}${c.title.slice(1)}` : c.title);
   const dot = (c) => {
     const tone = suggestion(c) || c.ok === null ? "" : c.ok ? "ok" : "warn";
@@ -83,7 +89,10 @@ export function render(page, ctx) {
   const editable = (plan.insurance?.policies ?? []).filter((x) => TERMS[x.kind]);
   if (editable.length) {
     const missing = editable.filter((x) => (x.kind === "home" || x.kind === "landlord") && !(Number(x.rebuildCost) > 0 && Number(x.liability) > 0)).length;
-    const fold = ui.h("details", { class: "card fold fold-card" }, ui.h("summary", {}, ui.h("h2", {}, "Policy terms"), ui.h("span", { class: "fold-status" }, missing ? "rebuild cost or liability missing" : "all entered"), ui.h("span", { class: "fold-chev" }, "›")));
+    // "all entered" only when every box below holds a figure (a deductible of 0 is a figure); a blank deductible says so (ur r2)
+    const blankDeductible = editable.some((x) => x.deductible == null || x.deductible === "" || !Number.isFinite(Number(x.deductible)));
+    const termsStatus = missing ? "rebuild cost or liability missing" : blankDeductible ? "deductible blank" : "all entered";
+    const fold = ui.h("details", { class: "card fold fold-card" }, ui.h("summary", {}, ui.h("h2", {}, "Policy terms"), ui.h("span", { class: "fold-status" }, termsStatus), ui.h("span", { class: "fold-chev" }, "›")));
     for (const x of editable) {
       fold.append(ui.h("h3", { style: { margin: "12px 0 4px" } }, x.name), ui.form(TERMS[x.kind], Object.fromEntries(TERMS[x.kind].map((f) => [f.key, x[f.key] ?? null])), (v) => {
         pending = `${x.name} saved.`;

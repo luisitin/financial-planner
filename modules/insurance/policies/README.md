@@ -98,3 +98,13 @@ for" with two bare names). The empty page, the add form and the list are unchang
 tests/wording.test.mjs.)
 - `COVER_KINDS`, `coverSummary(byPerson) -> { kinds: [{ key, label, monthly, rows: [{ personId, name, amount }] }], sentence }`
   (additions; `byPerson` as before). Tests: `tests/um-m2-insurance.test.mjs`; S11 in `module.test.mjs`.
+
+## A link that names a kind (usability batch ur, track r2, 2026-12-07)
+- `#/insurance/policies?add=<kind>` (a key of `KINDS`; Auto, home, umbrella's "Add the home policy", "Add the renters
+  policy", "Add the landlord policy" and "Add the car policy" carry `home`, `landlord` or `auto`) opens the add form on that
+  kind, once per address (module variable `addOpened`, beside `opened` for `?edit`), and brings it into view. A kind with a
+  chip has that chip tinted; one without (landlord, umbrella, whole, long-term care, other) shows the "Other kinds" list with
+  it picked. It writes nothing; an unknown value is ignored; `?edit` wins when both are there; after the save the form does
+  not open again at the same address.
+- `addKindOf(query)` (compute.js, pure, added) -> that `KINDS` key or null (own keys only, so "constructor" is null).
+- Tests: `tests/ur-r2-insurance-holdings.test.mjs`.

@@ -87,3 +87,13 @@
 - The page ends with "More on this" (core/ui/more.js `links`): "What policies do you have?" Policies, "What could a lawsuit
   reach?" Net worth. `module.test.mjs` has the S11 test; `tests/um-m2-insurance.test.mjs` pins the words. The page's entry in
   `tests/first-view.known.json` is gone: 158 words with a plan and 88 empty, both within the budget.
+
+## Links that open the right form; "deductible blank" (usability batch ur, track r2, 2026-12-07)
+- The words of every link stay as they were; where they lead now carries the kind: every `home-` check and `renters` go to
+  `#/insurance/policies?add=home`, a `rental-` check without its own query to `?add=landlord`, `auto` with no car policy to
+  `?add=auto`; "Add the car's liability limit" goes to `?edit=<id>` of the one car policy Policies' compute counts as
+  current (not ended), and stays plain with two or more. A check's own `query` (`{ edit }`, "Change its kind on Policies")
+  wins. The first gap's filled button carries the same address. compute.js and its checks are unchanged.
+- "Policy terms" status: "rebuild cost or liability missing" first (as before), else "deductible blank" when any policy in
+  the fold has no deductible (0 counts as a figure), else "all entered".
+- Tests: `tests/ur-r2-insurance-holdings.test.mjs`.

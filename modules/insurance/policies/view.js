@@ -1,6 +1,6 @@
 // modules/insurance/policies/view.js -- DOM only. What the policies cost and cover up top, then one
 // tappable list grouped by what each protects, one form to add or edit.
-import { compute, KINDS, GROUPS, HOME_KINDS, namesHome, coverSummary } from "./compute.js";
+import { compute, KINDS, GROUPS, HOME_KINDS, namesHome, coverSummary, addKindOf } from "./compute.js";
 import { links } from "../../../core/ui/more.js";
 import { PERIOD_OPTIONS } from "../../../core/math/periods.js";
 import { isYou } from "../../../core/words.js";
@@ -15,6 +15,7 @@ const STYLE = `
 
 let pending = null;   // the confirmation shown on the next render (the shell re-renders after store.update)
 let opened = null;    // the policy a link opened for editing (#/insurance/policies?edit=<id>), opened once (review 2026-11-06, UX 11)
+let addOpened = null; // the kind a link opened the add form on (#/insurance/policies?add=auto), opened once per address (ur r2)
 
 // three boxes first, in the order a person thinks of a policy: what kind, who, what it pays if the worst happens; everything
 // else under "More details (optional)", the name too (left empty it is "<kind> for <person>"; review 2026-11-26, p10-01:
@@ -61,6 +62,7 @@ export function render(root, ctx) {
   const people = plan.household?.people ?? [];
   const homes = (plan.accounts ?? []).filter((a) => a.type === "property");
   let editing = null;
+  let startKind = null;   // the kind the add form starts on when a link asked for one (?add=<kind>); else Life
 
   if (d.count === 0) {
     root.append(ui.h("section", { class: "card accent hero" },
@@ -92,7 +94,7 @@ export function render(root, ctx) {
   const drawForm = () => {
     formHost.innerHTML = "";
     if (!showForm && !editing) { formHost.append(ui.button("+ Add another policy", () => { showForm = true; drawForm(); }, { class: "secondary" })); return; }
-    const values = editing ? { ...editing } : { kind: "term", period: "monthly", personId: people.find((p) => p.role === "self")?.id ?? "" };
+    const values = editing ? { ...editing } : { kind: startKind ?? "term", period: "monthly", personId: people.find((p) => p.role === "self")?.id ?? "" };
     // "Which home" starts on the one home a home or landlord policy's name names ("Condo landlord policy": Condo), until one is picked (UX 11)
     if (editing && HOME_KINDS.includes(editing.kind) && !editing.accountId) { const named = homes.filter((a) => namesHome(editing, a.name)); if (named.length === 1) values.accountId = named[0].id; }
     formHost.append(ui.h("div", {},
@@ -115,14 +117,15 @@ export function render(root, ctx) {
           if (editing) { const i = p.insurance.policies.findIndex((x) => x.id === editing.id); if (i >= 0) p.insurance.policies[i] = put(p.insurance.policies[i]); }
           else p.insurance.policies.push(put({ id: ui.uid() }));
         });
-        editing = null;
-      }, { moreHeld: editing ? undefined : false, submitLabel: editing ? "Save changes" : "Add this policy", resetAfter: !editing, onCancel: (editing || d.count > 0) ? () => { editing = null; showForm = false; drawForm(); } : null });
+        editing = null; startKind = null;
+      }, { moreHeld: editing ? undefined : false, submitLabel: editing ? "Save changes" : "Add this policy", resetAfter: !editing, onCancel: (editing || d.count > 0) ? () => { editing = null; startKind = null; showForm = false; drawForm(); } : null });
         // "Which home" shows only for a home or landlord policy; the third box is worded for the kind and needed only for
         // life, disability and care; the kind is picked with chips, the full list only after "Other" (c3 fixes P3, P10)
         const kind = f.querySelector('[name="kind"]'), which = f.querySelector('[name="accountId"]')?.closest("label");
         const kindLab = kind?.closest("label"), pays = f.querySelector('[name="benefit"]'), paysLab = pays?.closest("label")?.querySelector(".field-label");
         const landlordLine = ui.h("p", { class: "muted small", style: { margin: "4px 0 0" } }, "A home you rent to others needs a landlord policy, not a homeowners one.");
-        let showList = !!editing && !KIND_CHIPS.some(([k]) => k === editing.kind);
+        // a kind with no chip (an old policy's, or one a link asked for: landlord, umbrella) starts with the full list shown
+        let showList = !KIND_CHIPS.some(([k]) => k === values.kind);
         const chipFor = ([k, label]) => ui.h("button", { type: "button", class: "chip", "data-kind": k, onClick: () => { if (kind) kind.value = k; showList = false; show(); } }, label);
         const chips = ui.h("div", { class: "chips", role: "group", "aria-label": "What kind of insurance?" }, ...KIND_CHIPS.map(chipFor),
           ui.h("button", { type: "button", class: "chip", "data-kind": "other", onClick: () => { showList = true; show(); kind?.focus?.(); } }, "Other"));
@@ -152,6 +155,11 @@ export function render(root, ctx) {
   let jump = false;
   if (!want) opened = null;
   else if (want !== opened) { const x = (plan.insurance?.policies ?? []).find((y) => y.id === want); if (x) { editing = x; showForm = true; jump = true; } opened = want; }
+  // a link to add one kind (Auto, home, umbrella's "Add the car policy": ?add=auto) opens the add form on that kind, once per
+  // address, writing nothing; ?edit wins when both are there; an unknown kind is ignored (ur r2)
+  const wantKind = addKindOf(ctx.route?.query);
+  if (!wantKind) addOpened = null;
+  else if (wantKind !== addOpened) { if (!editing) { startKind = wantKind; showForm = true; jump = true; } addOpened = wantKind; }
   drawForm();
   if (jump) setTimeout(() => formHost.scrollIntoView({ block: "start" }), 0);
 

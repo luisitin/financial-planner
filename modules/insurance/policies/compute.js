@@ -21,6 +21,12 @@ export const KINDS = {
   other:      { label: "Other", icon: "📄", benefit: "Benefit", group: "other" },
 };
 export const GROUPS = { life: "Life", income: "Income if you cannot work", care: "Care", health: "Health", property: "Home, car and liability", other: "Other" };
+/** addKindOf(query) -> the kind a link asks the add form to start on (#/insurance/policies?add=auto: a KINDS key), or null for
+ * none or an unknown one ("constructor" too: own keys only). Auto, home, umbrella's "Add the car policy" carries it (ur r2). */
+export function addKindOf(query) {
+  const k = query?.add;
+  return typeof k === "string" && Object.prototype.hasOwnProperty.call(KINDS, k) ? k : null;
+}
 /** The kinds that insure a home's building: a homeowners, condo or renters policy, and a landlord policy for a home rented out. */
 export const HOME_KINDS = ["home", "landlord"];
 
