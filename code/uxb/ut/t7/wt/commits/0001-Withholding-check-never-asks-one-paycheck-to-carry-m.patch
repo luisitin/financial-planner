@@ -1,0 +1,774 @@
+From 7a2722a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 08:53:36 +0000
+Subject: [PATCH 1/2] Withholding check never asks one paycheck to carry more
+ than half its take-home, and asks before it speaks of paychecks
+
+Over half of the earner's take-home per paycheck (compute: CATCH_UP_SHARE 0.5, paycheckShare) the headline is the April
+bill in the Federal estimate's words, the extra moves to January, and a quiet link to Estimated payments stands beside it.
+Where Estimated payments asks (asksFirst) the page asks the same question with the same chips and Undo; after "No, none"
+or for self-employment income the headline says who pays. "Federal tax withheld so far this year" sits in What a paycheck
+withholds, which opens on its own when it is the page's task. More on this rows name their pages; the first card's
+worked-out line is one sentence (p9-wh-headline, p9-wh-hidden-input, p9-wh-wrong-audience, p9-est-vs-owe, j47 item 4,
+j76 item 4).
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                              |   1 +
+ modules/taxes/withholding/README.md       |  62 +++++-
+ modules/taxes/withholding/compute.js      |  30 ++-
+ modules/taxes/withholding/module.test.mjs |   5 +-
+ modules/taxes/withholding/view.js         | 118 +++++++++--
+ tests/c11-invariance.test.mjs             |   3 +-
+ tests/guess-estimates.test.mjs            |   3 +-
+ tests/ug-g2-withholding-hero.test.mjs     |  20 +-
+ tests/ut-t7-withholding-answer.test.mjs   | 239 ++++++++++++++++++++++
+ tests/ut-t7-words-back.mjs                |  13 ++
+ 10 files changed, 458 insertions(+), 36 deletions(-)
+ create mode 100644 tests/ut-t7-withholding-answer.test.mjs
+ create mode 100644 tests/ut-t7-words-back.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index a572059..1a211de 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Withholding check never asks one paycheck to carry more than half its take-home: for the invented family it now reads "You would owe about $5,253 in April (our estimate)" over "That would be $1,752 more from each of Ana's three paychecks left, over half of each." and "From January, ask for about $203 more a paycheck; pay this year's bill when you file.", with a quiet "Paying in April can bring a small charge: see Estimated payments ›"; the retired couple is asked "Has any tax been taken out of your income this year?" with the chips Yes, I'll type it and No, none (Undo), a freelancer reads "Tax on self-employment income is paid by you, not by an employer", What a paycheck withholds holds "Federal tax withheld so far this year" and opens on its own when it is the page's task, and More on this names Paycheck and Estimated payments.
+ - [builder:claude-b] The first-view check holds every page to a new rule, S19 (review findings p9-hero-density-everywhere, p6-hero-walls, p10-05, p5-hero-long, p7-hero-longtext, p10-16): a page's first card says at most 40 words under its headline before its first button, tile, list or part, aiming at the owner's "about 25 words"; 56 pages over it today (140 drawings, worst "How much to take out" at 96 words) are written down in tests/first-view.known.json as "hero", to go only down.
+ - [builder:claude-b] The first-view check holds every page to a new rule, S18 (review finding p10-15): each household's first view shows at least one filled button, the page's next step (its open form's Add or Save, else a link drawn as a button), unless the page marks that state data-no-filled with one of five reasons the design log chose (qa/first-view-lib.mjs NO_FILLED: does-not-apply, asking, at-the-bank, chips, downloads); 65 pages that have none in some household are written down in tests/first-view.known.json (164 drawings) to go down page by page.
+ - [builder:claude-b] The first-view check holds every page to a new rule, S17 (docs/OPTIONAL.md R33): each row of "More on this" is a question with the page it leads to named under it as the menu shows it ("What do my debts cost?" over "Debts", or "<answer> · <name>"), never the page itself and never a page outside the menu; a "More on this" or "Next" card drawn by hand counts, and so does an answer page with nowhere to go next. links() now refuses a row that is not a question or that leads to its own page. Net worth's four rows name their pages and its last reads "Can I print it all on one page?" over "Balance sheet"; 288 counts on 76 pages are written down in tests/first-view.known.json to go down page by page.
+diff --git a/modules/taxes/withholding/README.md b/modules/taxes/withholding/README.md
+index b4206a7..6f1359d 100644
+--- a/modules/taxes/withholding/README.md
++++ b/modules/taxes/withholding/README.md
+@@ -4,7 +4,7 @@
+ **Purpose:** Whether your paychecks are taking out enough federal tax: the refund or bill in April, and the W-4 change that fixes it.
+ 
+ ## Inputs
+-`taxes.withholding` (`{ self: { perPaycheck, period }, partner: { perPaycheck, period } }`), `taxes.thisYear.withheld` (so far this year, typed on the Federal estimate page; `withheldTyped` true when it was saved with a figure, so a typed 0 counts as typed), `taxes.estimated.paid`, `taxes.priorYear`, everything the Federal estimate reads.
++`taxes.withholding` (`{ self: { perPaycheck, period }, partner: { perPaycheck, period } }`), `taxes.thisYear.withheld` (so far this year, typed on the Federal estimate page or in this page's paycheck boxes since ut/t7; `withheldTyped` true when it was saved with a figure, so a typed 0 counts as typed), `taxes.estimated.paid`, `taxes.priorYear`, everything the Federal estimate reads.
+ 
+ ## Outputs
+ `withholding` (`projectedWithholding`: so far + per paycheck x paychecks left; the whole year at the per-paycheck rate when "so far" is blank; per person), `totalTax`, `balance` (+ owe, - refund), `verdict` (about right / owe / refund / unknown), `harbour` (`safeHarbour`), `penaltyRisk`, `suggestion` (add X per paycheck on W-4 Step 4(c); or the Step 3 / 4(b) amount that ends a big refund). With an amount so far but no paycheck figure and a bill ahead, it says the paycheck figure is missing ("No paycheck figure is typed yet...") and points to the paycheck form or, for pay with no tax taken, Estimated payments; until 2026-10-31 it said "Nothing is withheld from a paycheck", which the person never said (found by the step-by-step guides' third review).
+@@ -327,3 +327,63 @@ it gives no April figure. Formulas and hand-worked figures: `modules/taxes/feder
+ 
+ A year with nothing withheld reads "nothing withheld yet" (and on a return of its own, "nothing withheld from ... pay
+ yet"), never "$0 withheld over the year".
++
++## Never more than half a paycheck, and the question first (usability review 2026-12-07, batch ut/t7)
++Findings p9-wh-headline, p9-wh-hidden-input, p9-wh-wrong-audience, the Withholding part of p9-est-vs-owe, kit j47 item 4 and
++j76 item 4. The invented family read "Ask Ana's work to take out $5,254 more per paycheck / One paycheck is left this year."
++on 2026-12-07: the whole April bill on one paycheck that takes home about $2,888.
++
++**Formula** (compute.js, additions only: `CATCH_UP_SHARE`, `paycheckShare`):
++- `paycheckShare(plan, who, extra, { today })` -> `{ net, share }` | null. `net` is the earner's take-home per paycheck on
++  the Paycheck page (`cashflow/paycheck` compute, `people[i].net`, matched on `personId`, then on `key`);
++  `share = extra / net`. null when the earner has no paycheck there (a pension, or a plan the Paycheck page cannot read) or
++  `net` is under 1. Family on 2026-11-13: Ana's net 2,887.74 every two weeks; extra 1,752 (`estimate.suggestion.perPaycheck`
++  = ceil(5,253.01 / 3)); share 0.61.
++- The page's case **tooBig**: one return, an add, and `share > CATCH_UP_SHARE` (0.5). The headline is then the April bill,
++  the Federal estimate's own words and figure (`estimate.balance`, which `taxAnswer` gives the Federal estimate): "You would
++  owe about $5,253 in April (our estimate)"; under it "That would be $1,752 more from each of Ana's three paychecks left,
++  over half of each." (one left: "That would take all $5,253 from Ana's one paycheck left, more than half of it.") and
++  "From January, ask for about $203 more a paycheck; pay this year's bill when you file." (`suggestion.january`; with no
++  January figure, "Pay this year's bill when you file."). Under the buttons one quiet link, "Paying in April can bring a small
++  charge: see Estimated payments ›". "Get a new W-4 form ›" stays the filled button and "Print what to write" outlined; Make
++  this exact says "To cover 2027, put about $203 in Step 4(c), "extra withholding", from January."
++- At most half (or no paycheck to measure, as a pension) the words are as before, the headline included: "Ask Ana's work to
++  take out $X more per paycheck", X being `suggestion.perPaycheck`, rounded up so the extra clears the bill; Step 4(c) in
++  Make this exact and on the print sheet say the same figure.
++
++**Builder's choices.** One half: more than half of a paycheck's take-home is too much to ask of one paycheck (rent and food
++come out of the same pay); paying the rest at filing time costs at most a small underpayment charge, which the quiet link
++explains. The owner may tune `CATCH_UP_SHARE`. The print sheet (`w4Sheet`, unchanged) still writes this year's Step 4(c)
++figure for a person who chooses to catch up from pay anyway.
++
++**The question first.** When Estimated payments' `asksFirst` holds (nothing withheld or paid typed, nothing seen from pay,
++no self-employment tax: the retired couple), the first card is the Federal estimate's question: `ASK` ("Has any tax been
++taken out of your income this year?"), `ASK_LEDE`, the chips "Yes, I'll type it" (opens What a paycheck withholds in place,
++the cursor in "Federal tax withheld so far this year" when there are no wages; writes nothing) and "No, none" (saves
++`taxes.thisYear.withheld` 0 with `withheldTyped` true, as Estimated payments does; the green line "Saved: nothing withheld
++this year." with Undo), and the Tax for the year tile; no filled button (`data-no-filled="asking"`), no paycheck notice.
++
++**No tax taken from pay** (income, nothing seen from pay, no wages, not asking): after "No, none", "No tax is taken out of
++your income, so you pay it yourself" with "You said no tax was taken out. Change"; self-employment income not said
++(the freelancer), "Tax on self-employment income is paid by you, not by an employer" (never "no tax is taken out" for a
++person who has not said so). Both: "About $1,839 of federal tax for 2026 is still to pay if nothing else is taken out:
++Estimated payments says how much is due now and when." (`estimate.balance`), and the filled "Work out the payments ›".
++
++**What a paycheck withholds** holds "Federal tax withheld so far this year" (the Federal estimate's own box, saved as its
++figures part saves it, `withheld: v ?? 0`, `withheldTyped: v !== null`, in the same update as the paycheck figures: a save
++here changes the Federal estimate's answer). Its line reads "From the latest pay stub. Leave "withheld so far" blank and the
++page counts the whole year at this rate." It opens on its own while the plan has wages, nothing typed and nothing worked
++out from pay; the hero's button is then outlined, so its Save is the one filled button. The compute note now ends "... under
++What a paycheck withholds.".
++
++**First card, nothing to change** (j47 item 4): "Our estimate from your pay (Riley about $96 a paycheck): type the "Federal
++income tax" figure from a pay stub under What a paycheck withholds to make it exact." (renterDebt: 39 words, was 42). Under
++Make this exact the line is as before.
++
++**More on this** (j76 item 4, S17): "What does one paycheck take out?" over "Paycheck"; "What if no tax comes out of my pay?"
++over "Estimated payments".
++
++Tests: `tests/ut-t7-withholding-answer.test.mjs` (every state's words, tooBig on both clocks, the fits case,
++`paycheckShare`'s cases, the April dollars against `taxAnswer` and the Federal estimate's headline, the chips and Undo, the
++new box and the Federal estimate reading it, one filled button or the asking mark, S17, the first card at most 40 words).
++
+diff --git a/modules/taxes/withholding/compute.js b/modules/taxes/withholding/compute.js
+index e0bda46..f4435c8 100644
+--- a/modules/taxes/withholding/compute.js
++++ b/modules/taxes/withholding/compute.js
+@@ -405,7 +405,7 @@ export function compute(plan, params = {}) {
+   // a retiree living on IRA withdrawals read "No income on file" beside 6,953 of tax)
+   const hasIncome = yt.known.hasIncome;
+   if (!hasIncome) notes.push("No income on file yet: add it on the Income page or type it on the Federal estimate page.");
+-  if (!wh.hasSetup && hasIncome) notes.push("Type the federal tax taken from one paycheck (the \"Federal income tax\" line on the stub) below, and what has been withheld so far this year on the Federal estimate page.");
++  if (!wh.hasSetup && hasIncome) notes.push("Type the federal tax taken from one paycheck (the \"Federal income tax\" line on the stub) under What a paycheck withholds.");
+   // the best answer the plan has: the typed figures, else withholding estimated from pay (`estimate`); `balance` and `verdict`
+   // above stay on the typed figures only (the answer key checks them), the page leads with `estimate`
+   const est = withholdingEstimate(plan, params, yt.known);
+@@ -474,6 +474,34 @@ export function taxAnswer(plan, params = {}) {
+     ...(d.estimate.stock > 0 ? { stock: d.estimate.stock } : {}) };
+ }
+ 
++/**
++ * The most of one paycheck's take-home the page asks a person to give up to catch up this year's bill (usability review
++ * 2026-12-07, p9-wh-headline: the family was told to ask for $5,254 more on one paycheck that takes home about $2,888).
++ * Over this share, the page says the April bill instead and moves the extra to January. A judgement, for the owner to tune
++ * (README, Builder's choices).
++ */
++export const CATCH_UP_SHARE = 0.5;
++
++/**
++ * paycheckShare(plan, who, extra, params) -> { net, share } | null: what `extra` more withheld per paycheck is of the earner's
++ * take-home per paycheck. `who` is an earner as withholdingEstimate lists them ({ key, personId, name }); `net` is that
++ * earner's take-home per paycheck on the Paycheck page (computePaycheck: matched on personId, then on key).
++ *   share = extra / net
++ * null when the earner has no paycheck there (a pension, or a plan the Paycheck page cannot read) or net is under 1.
++ */
++export function paycheckShare(plan, who, extra, params = {}) {
++  if (!who) return null;
++  let pc = null;
++  try { pc = computePaycheck(plan, params); } catch { pc = null; }
++  if (!pc?.ready) return null;
++  const people = pc.people ?? [];
++  const p = (who.personId !== null && who.personId !== undefined ? people.find((x) => x.id === who.personId) : null)
++    ?? (who.key ? people.find((x) => x.key === who.key) : null);
++  const net = Number(p?.net);
++  if (!p || !(net >= 1)) return null;
++  return { net, share: (Number(extra) || 0) / net };
++}
++
+ /** The IRS page for Form W-4 (the form and its instructions). */
+ export const W4_URL = "https://www.irs.gov/forms-pubs/about-form-w-4";
+ /** The IRS page for Form W-4P, the same form for a pension or an annuity paid in installments. */
+diff --git a/modules/taxes/withholding/module.test.mjs b/modules/taxes/withholding/module.test.mjs
+index ec7c231..51c5746 100644
+--- a/modules/taxes/withholding/module.test.mjs
++++ b/modules/taxes/withholding/module.test.mjs
+@@ -723,7 +723,8 @@ test("gap #30 / opt C12: the answer, its sentence and one filled button first; P
+   const s = page30(famOf(T13));
+   const t = seen30(s.root);
+   // (ug-g2, p9-withholding-hero-wall: the thing to do as the headline, the year's figures in the first card, the rest under Make this exact)
+-  assert.match(t, /^Ask Ana's work to take out \$[\d,]+ more per paycheck Three paychecks are left this year\. In January, lower it to about \$[\d,]+ a paycheck\. /);
++  // (ut-t7, p9-wh-headline: over half of each paycheck to ask for, so the April bill and January's ask)
++  assert.match(t, /^You would owe about \$[\d,]+ in April \(our estimate\) That would be \$[\d,]+ more from each of Ana's three paychecks left, over half of each\. From January, ask for about \$[\d,]+ more a paycheck; pay this year's bill when you file\. /);
+   assert.deepEqual(filled30(s.root).map((e) => e.textContent.trim()), ["Get a new W-4 form ›"]);
+   const pr = button30(s.root, "Print what to write");
+   assert.ok(pr && /\bsecondary\b/.test(pr.className), "an outlined button");
+@@ -758,7 +759,7 @@ test("S11: after a save only the saved part changes: What a paycheck withholds a
+   const before = openOf(s.root);
+   // (ug-g2: the headline is the thing to do; the green line still names the April answer)
+   assert.deepEqual(before, { exact: false, paycheck: false, how: false });
+-  const head = seen30(s.root).match(/^Ask Ana's work to take out \$[\d,]+ more per paycheck/)[0];
++  const head = seen30(s.root).match(/^You would owe about \$[\d,]+ in April \(our estimate\)/)[0]; // (ut-t7: the April headline)
+   const f = part30(s.root, "paycheck").querySelector("form");
+   f.querySelector('[name="selfPer"]').value = "900";
+   f.querySelector('[name="partnerPer"]').value = "700";
+diff --git a/modules/taxes/withholding/view.js b/modules/taxes/withholding/view.js
+index eed46db..776da1a 100644
+--- a/modules/taxes/withholding/view.js
++++ b/modules/taxes/withholding/view.js
+@@ -3,7 +3,10 @@
+ // paycheck"), at most two short lines, the form button and "Print what to write" (a sheet of what to write on the form, line
+ // by line), then the year's tax, what is taken out by December and what is left in April as figures. The form's name and
+ // steps, how the estimate is worked out and the pay stub boxes are quiet rows one tap away.
+-import { compute, step3Words, addJanuaryWords, firstMove, w4Changes, w4Sheet, formFor } from "./compute.js";
++import { compute, step3Words, addJanuaryWords, firstMove, w4Changes, w4Sheet, formFor, paycheckShare, CATCH_UP_SHARE } from "./compute.js";
++import { compute as computeEstimated, asksFirst } from "../estimated/compute.js";
++import { ASK } from "../estimated/view.js";
++import { ASK_LEDE } from "../federal/view.js";
+ import { ratePct } from "../federal/compute.js";
+ import { PERIOD_OPTIONS } from "../../../core/math/periods.js";
+ import { isYou, nameIn, NameIn, nameOf, NameOf, verbFor } from "../../../core/words.js";
+@@ -187,12 +190,26 @@ export function render(root, ctx) {
+   const pen = rets ? (firstRet ? penFor(firstRet) : false) : penFor(null);
+   const mv = unsplit ? null : firstMove({ hasIncome: d.hasIncome, guessed, verdict: v, suggestion: sg, returns: rets, noPay: est.from === "none", tax: d.totalTax, pension: pen });
+   let partsEl = null;
+-  const toStub = () => {
++  const toStub = (box = null) => {
+     const fold = partsEl?.querySelector?.('[data-part="paycheck"]');
+     if (!fold) return;
+-    fold.open = true; fold.scrollIntoView({ block: "start", behavior: "smooth" }); fold.querySelector("input")?.focus({ preventScroll: true });
++    fold.open = true; fold.scrollIntoView({ block: "start", behavior: "smooth" });
++    ((box ? fold.querySelector(`[name="${box}"]`) : null) ?? fold.querySelector("input"))?.focus({ preventScroll: true });
+   };
+-  const stubBtn = (cls) => ui.h("button", { type: "button", class: cls, onClick: toStub }, "Type your pay stub figure");
++  const stubBtn = (cls) => ui.h("button", { type: "button", class: cls, onClick: () => toStub() }, "Type your pay stub figure");
++  // usability review 2026-12-07 (p9-wh-wrong-audience): nothing known about tax taken out of a pension, an IRA withdrawal or
++  // pay, and nothing said: the page asks the Federal estimate's and Estimated payments' one question first, as chips, on
++  // the same condition (asksFirst; design log 2026-11-26 "Ask before saying behind")
++  let asking = false;
++  if (d.hasIncome) { try { asking = asksFirst(plan, computeEstimated(plan, { today })); } catch { asking = false; } }
++  const ty = plan.taxes?.thisYear ?? {};
++  const noPayTax = d.hasIncome && !asking && est.from === "none" && !(d.wages >= 1);
++  // the person said none ("No, none" here or on Estimated payments, or 0 typed as withheld so far)
++  const saidNone = noPayTax && ty.withheldTyped === true && !(Number(ty.withheld) > 0);
++  const selfOnly = noPayTax && !saidNone && d.seOwn >= 1;
++  // the paycheck boxes are the page's one task: pay on file, nothing typed, nothing worked out from it (design log
++  // 2026-11-26 "Estimated payments says where to pay": the hero's step yields the filled look to the form open for it)
++  const stubTask = d.hasIncome && !asking && est.from === "none" && d.wages >= 1 && !d.withholding.hasSetup && ty.withheldTyped !== true && !(Number(ty.withheld) > 0);
+   // gap #30: what to write on the form, line by line, drawn under the answer and printed in place ("Print what to write")
+   const sheetHost = ui.h("div");
+   const drawSheet = (print) => {
+@@ -206,8 +223,8 @@ export function render(root, ctx) {
+   };
+   const printBtn = changes.length ? ui.h("button", { type: "button", class: "btn secondary", onClick: () => { sheetFor = ctx.route ?? true; drawSheet(true); } }, "Print what to write") : null;
+   const moveRow = !mv ? (printBtn ? ui.row(printBtn) : null)
+-    : mv.kind === "stub" ? ui.row(stubBtn("btn"), printBtn)
+-    : ui.row(ui.h("a", { class: "btn", href: mv.href, ...(mv.kind === "w4" ? { target: "_blank", rel: "noopener" } : {}) }, `${mv.label} ›`), printBtn);
++    : mv.kind === "stub" ? ui.row(stubBtn(stubTask ? "btn secondary" : "btn"), printBtn)
++    : ui.row(ui.h("a", { class: stubTask ? "btn secondary" : "btn", href: mv.href, ...(mv.kind === "w4" ? { target: "_blank", rel: "noopener" } : {}) }, `${mv.label} ›`), printBtn);
+   const moveNote = mv?.kind === "w4" ? ui.h("p", { class: "muted small" }, pen
+     ? `The W-4P button opens the form on the IRS site: fill in the amount ${rets ? "for that return, under Each return below" : "above"}, send it to whoever pays the pension, and the change starts with the next payment.`
+     : `The W-4 button opens the form on the IRS site: fill in the amount ${rets ? "for that return, under Each return below" : "above"}, hand it to whoever runs payroll at work, and the change starts with the next paycheck.`) : null;
+@@ -222,16 +239,35 @@ export function render(root, ctx) {
+   const pay = pen ? "payment" : "paycheck";
+   const isAdd = !!one && v === "owe" && one.kind === "add";
+   const isCut = !!one && v === "refund" && one.kind === "cut" && (one.takeHome ?? one.perPaycheck) >= 1;
++  // usability review 2026-12-07 (p9-wh-headline): an extra over CATCH_UP_SHARE of the paycheck's take-home is too much to
++  // ask of the paychecks left; the page then says the April bill and moves the extra to January (tooBig)
++  const earner = (guessed && sg?.name ? est.people.find((x) => x.name === sg.name) : null) ?? changes[0]?.who ?? null;
++  const shareOf = isAdd && !pen && earner ? paycheckShare(plan, earner, one.perPaycheck, { today }) : null;
++  const tooBig = !!shareOf && shareOf.share > CATCH_UP_SHARE;
++  // a year-round extra close to this year's (addJanuary null) is the same figure for January
++  const janBig = tooBig ? (one.january ?? one.perPaycheck) : null;
+   const COUNT = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
+   const leftLine = (n) => (n === 1 ? `One ${pay} is left this year.` : `${COUNT[n] ?? n} ${pay}s are left this year.`);
+-  const head = isAdd ? `Ask ${nameOf(nm(oneName))} ${pen ? "pension payer" : "work"} to take out ${money(one.perPaycheck)} more per ${pay}`
++  const count = (n) => String(COUNT[n] ?? n).toLowerCase();
++  const head = asking ? ASK
++    : tooBig ? `You would owe about ${money(bal)} in April${ours}`
++    : saidNone ? "No tax is taken out of your income, so you pay it yourself"
++    : selfOnly ? "Tax on self-employment income is paid by you, not by an employer"
++    : isAdd ? `Ask ${nameOf(nm(oneName))} ${pen ? "pension payer" : "work"} to take out ${money(one.perPaycheck)} more per ${pay}`
+     : isCut ? `${NameIn(nm(oneName))} could ${pen ? "get" : "take home"} about ${money(one.takeHome ?? one.perPaycheck)} more per ${pay}`
+     : answerHead;
+   // January: a form stays until it is changed (addJanuary, step3Words); the exact figure and the form's step are under Make this exact
+   const janLine = isAdd ? (one.january === null || one.january === undefined ? null
+       : one.january >= 1 ? `In January, ${one.january < one.perPaycheck ? "lower" : "raise"} it to about ${money(one.january)} a ${pay}.` : "In January, take the extra off again.")
+     : isCut ? (one.one ? "The same change does for next year too." : "In January, change the form again: it stays until you change it.") : null;
+-  const lines = !d.hasIncome ? ["Add what you earn first, then this page checks whether your paychecks take out enough tax for the year."]
++  const tooBigLines = !tooBig ? null : [
++    one.paychecks === 1 ? `That would take all ${money(bal)} from ${nameOf(nm(oneName))} one paycheck left, more than half of it.`
++      : `That would be ${money(one.perPaycheck)} more from each of ${nameOf(nm(oneName))} ${count(one.paychecks)} paychecks left, over half of each.`,
++    janBig >= 1 ? `From January, ask for about ${money(janBig)} more a paycheck; pay this year's bill when you file.` : "Pay this year's bill when you file."];
++  const lines = asking ? [ASK_LEDE]
++    : tooBig ? tooBigLines
++    : saidNone || selfOnly ? [`About ${money(est.balance)} of federal tax for ${d.year} is still to pay if nothing else is taken out: Estimated payments says how much is due now and when.`]
++    : !d.hasIncome ? ["Add what you earn first, then this page checks whether your paychecks take out enough tax for the year."]
+     : unsplit ? ["We can't yet say what each of you owes or gets back in April: some pay on the Income page names neither of you, so whose paychecks pay whose tax is not known."]
+     : rets && pt ? [`${d.year}: you each file your own return, and each one's tax is paid from their own paychecks, so one's refund cannot pay the other's bill.${owing.length && getting.length ? " Each return's change is below." : ""}`]
+     : rets ? [`${d.year}: filing separately, each of you pays the tax on your own return from your own withholding, and one return's refund cannot pay the other's bill.${owing.length && getting.length ? " Each return's change is below." : ""}`]
+@@ -256,25 +292,52 @@ export function render(root, ctx) {
+   // "Make this exact": how the estimate is worked out (compute-time estimates, smart guesses C8, spec 8.4), the form's name in
+   // plain words with its step, what the form button does, and the pay stub box's way in while the answer is an estimate
+   const formWords = !(isAdd || isCut) ? null
++    : tooBig ? `The form your work uses to set this is called a W-4. ${janBig >= 1 ? `To cover ${d.year + 1}, put about ${money(janBig)} in Step 4(c), "extra withholding", from January.` : `For ${d.year + 1}, leave Step 4(c), "extra withholding", without the extra.`}`
+     : `The form ${pen ? "a pension payer" : "your work"} uses to set this is called a ${pen ? "W-4P" : "W-4"}. ${isAdd
+       ? `On a new one, the extra goes in Step 4(c), "extra withholding": ${money(one.perPaycheck)} for ${one.paychecks === 1 ? `the one ${pay} left` : `the ${one.paychecks} ${pay}s left`} this year.${one.january === null || one.january === undefined ? "" : ` ${addJanuaryWords(one.january, d.year, money, pen)}`}`
+       : guessed ? w4({ ...one, name: oneName }, d.creditsBack, pen).trim() : typedChange}`;
++  // the worked-out line: in the first card (nothing to change, j47 item 4) as one short sentence; under Make this exact as before
++  const perPay = estNames.map((p) => `${nameIn(nm(p.name))} about ${money(p.perPaycheck)} a paycheck`).join(", ");
++  const inCard = !(formWords || rets);
++  const guessedLine = est.from === "mixed" && estNames.length === 1
++    ? `${NameOf(nm(estNames[0].name))} withholding is our estimate, worked out from pay the way payroll does (${perPay}). Type the "Federal income tax" figure from a pay stub under What a paycheck withholds to make it exact.`
++    : inCard ? `Our estimate from your pay (${perPay}): type the "Federal income tax" figure from a pay stub under What a paycheck withholds to make it exact.`
++    : `Worked out from pay the way payroll does (${perPay}). Type the "Federal income tax" figure from a pay stub under What a paycheck withholds to make it exact.`;
+   const exactBody = [
+-    guessed ? ui.h("p", { class: "muted small", dataset: { estimate: "withheld" } }, `${est.from === "mixed" && estNames.length === 1 ? `${NameOf(nm(estNames[0].name))} withholding is our estimate, worked out` : "Worked out"} from pay the way payroll does (${estNames.map((p) => `${nameIn(nm(p.name))} about ${money(p.perPaycheck)} a paycheck`).join(", ")}). Type the "Federal income tax" figure from a pay stub under What a paycheck withholds to make it exact.`) : null,
++    guessed ? ui.h("p", { class: "muted small", dataset: { estimate: "withheld" } }, guessedLine) : null,
+     formWords ? ui.h("p", { class: "small" }, formWords) : null,
+     moveNote,
+     mv?.also === "stub" ? ui.row(stubBtn("btn secondary")) : null,
+   ].filter(Boolean);
+   // with no change to make (about right, nothing typed) the few words stay in the first card, as before: a part is worth a tap
+   const exactPart = !!(formWords || rets) && exactBody.length > 0;
+-  root.append(ui.h("section", { class: "card accent hero" },
++  // the question's chips (estimated/view.js): "Yes" opens the paycheck boxes in place and writes nothing; "No, none" saves
++  // withheld 0 as typed, with Undo in the green line
++  const none = () => {
++    const was = plan.taxes?.thisYear ? structuredClone(plan.taxes.thisYear) : null;
++    pending = { part: "withheld", plain: true, said: "Saved: nothing withheld this year.", before: ASK, undo: { was } };
++    store.update((p) => { p.taxes = p.taxes ?? {}; p.taxes.thisYear = { ...(p.taxes.thisYear ?? {}), withheld: 0, withheldTyped: true }; });
++  };
++  const changeNone = () => {
++    pending = { part: "withheld", plain: true, said: "Taken back: the page asks again whether tax was taken out.", before: answerHead };
++    store.update((p) => { const t = p.taxes?.thisYear; if (t) { delete t.withheld; delete t.withheldTyped; } });
++  };
++  const chips = asking ? ui.h("div", { class: "chips", role: "group", "aria-label": ASK },
++    ui.h("button", { type: "button", class: "chip", onClick: () => toStub(d.wages >= 1 ? null : "withheld") }, "Yes, I'll type it"),
++    ui.h("button", { type: "button", class: "chip", onClick: none }, "No, none")) : null;
++  // paying in April instead of from pay can bring a small charge: the way to Estimated payments stays beside those words
++  const aprilLink = tooBig ? ui.h("a", { class: "small", href: "#/taxes/estimated", style: { display: "inline-flex", alignItems: "center", minHeight: "44px" } }, "Paying in April can bring a small charge: see Estimated payments ›") : null;
++  root.append(ui.h("section", { class: "card accent hero", ...(asking ? { dataset: { noFilled: "asking" } } : {}) },
+     ui.h("h1", {}, head),
+     lines.filter(Boolean).map((t) => ui.h("p", { class: "lede" }, t)),
+-    exactPart ? null : exactBody,
++    saidNone ? ui.h("p", { class: "muted small" }, "You said no tax was taken out. ", ui.button("Change", changeNone, { class: "secondary small" })) : null,
++    chips,
++    exactPart || asking ? null : exactBody,
+     // nothing earned on file: one button, instead of "$0 Tax for the year" (stress test T3, A8)
+     !d.hasIncome ? ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income" }, "Add your income")) : null,
+     d.penaltyRisk && !guessed && !rets ? ui.h("p", { class: "muted small" }, `Underpayment penalty risk: the safe amount is ${money(d.harbour.required)} (${d.harbour.label}) and the ${pen ? "payments" : "paychecks"} reach ${money(d.withholding.projected + d.estimatedPaid)}.`) : null,
+-    unsplit && d.hasIncome ? ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income?from=withholding" }, "Say whose pay is whose ›")) : d.hasIncome ? moveRow : null,
++    unsplit && d.hasIncome ? ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income?from=withholding" }, "Say whose pay is whose ›")) : d.hasIncome && !asking ? moveRow : null,
++    aprilLink,
+     // the figures under the way to do it, so the button stays on a 320 px screen
+     heroStats.length ? ui.h("div", { class: "row", style: { marginTop: "12px" } }, heroStats) : null,
+   ));
+@@ -283,7 +346,9 @@ export function render(root, ctx) {
+     ui.h("p", { class: "muted small" }, `${pt ? "" : `Your tax for the year in all: ${taxWords}.`}${rets.some((x) => x.paid >= 0.5) ? " Payments made for the year go to the return that owes first: you choose how to split them between your returns (IRS Publication 505)." : ""}${est.detail?.soFarTyped && est.detail.soFar > 0 && est.from !== "paycheck" ? " The withholding so far is one figure for the two of you, so each return's share of it goes by what each paycheck takes out: about." : ""}`)));
+   root.append(sheetHost);
+   if (changes.length && sheetFor !== null && sheetFor === (ctx.route ?? true)) drawSheet(false);
+-  for (const n of d.notes) if ((!guessed || !/^Type the federal tax/.test(n)) && (d.hasIncome || !/^No income on file/.test(n))) root.append(ui.notice("info", n));
++  // the paycheck note is for pay: not while the page asks, nor for income no employer takes tax from
++  const quietNote = guessed || asking || saidNone || selfOnly;
++  for (const n of d.notes) if ((!quietNote || !/^Type the federal tax/.test(n)) && (d.hasIncome || !/^No income on file/.test(n))) root.append(ui.notice("info", n));
+ 
+   // ---- the optional parts: the four figures, the paycheck boxes (a guide step opens them by their title), how the W-4 works
+   // partners: no tile adds the two returns' tax up (j2-F35); unsplit, no April tiles at all
+@@ -311,22 +376,28 @@ export function render(root, ctx) {
+       { key: "partnerPer", label: perLabel(partner.name), type: "money", min: 0 },
+       { key: "partnerPeriod", label: periodLabel(partner.name), type: "select", options: PERIOD_OPTIONS.filter((o) => ["weekly", "biweekly", "semimonthly", "monthly"].includes(o.value)) },
+     ] : []),
++    // the Federal estimate's own box (federal/view.js figuresPart), saved the same way: a save here changes that page's answer
++    { key: "withheld", label: "Federal tax withheld so far this year", type: "money", min: 0, help: "from pay stubs, and from a pension or IRA (Form 1099-R box 4)" },
+   ];
+   // how often each is paid starts on the pay period of their salary on Income (it was always "every two weeks")
+   const PAYS = ["weekly", "biweekly", "semimonthly", "monthly"];
+   const payOf = (person) => (plan.income ?? []).find((x) => x.personId === person?.id && x.type === "salary" && PAYS.includes(x.period))?.period ?? "biweekly";
+-  const values = { selfPer: w.self?.perPaycheck || null, selfPeriod: w.self?.period ?? payOf(adults.find((p) => p.role === "self") ?? adults[0]), partnerPer: w.partner?.perPaycheck || null, partnerPeriod: w.partner?.period ?? payOf(partner) };
++  const values = { selfPer: w.self?.perPaycheck || null, selfPeriod: w.self?.period ?? payOf(adults.find((p) => p.role === "self") ?? adults[0]), partnerPer: w.partner?.perPaycheck || null, partnerPeriod: w.partner?.period ?? payOf(partner),
++    withheld: ty.withheldTyped === true ? (ty.withheld ?? 0) : ty.withheld || null };
+   const form = ui.form(FIELDS, values, (vv) => {
+     pending = { part: "paycheck", said: "Paycheck figures saved.", before: answerHead };
+-    store.update((p) => { p.taxes.withholding = { ...(p.taxes.withholding ?? {}), self: { perPaycheck: vv.selfPer ?? 0, period: vv.selfPeriod }, partner: partner ? { perPaycheck: vv.partnerPer ?? 0, period: vv.partnerPeriod } : undefined }; });
++    store.update((p) => {
++      p.taxes.withholding = { ...(p.taxes.withholding ?? {}), self: { perPaycheck: vv.selfPer ?? 0, period: vv.selfPeriod }, partner: partner ? { perPaycheck: vv.partnerPer ?? 0, period: vv.partnerPeriod } : undefined };
++      p.taxes.thisYear = { ...(p.taxes.thisYear ?? {}), withheld: vv.withheld ?? 0, withheldTyped: vv.withheld !== null && vv.withheld !== undefined };
++    });
+   }, { submitLabel: "Save" });
+   const typedN = d.withholding.people.length;
+   root.append(partsEl = parts(ctx,
+     tiles.length >= 2 && { id: "numbers", kind: "more", n: tiles.length, noun: "numbers", one: "number", body: () => ui.row(tiles) },
+     // an "own" part with its own title (the page has two): the pay stub figure is how a person makes the answer theirs
+     exactPart && { id: "exact", kind: "own", title: "Make this exact", body: exactBody },
+-    { id: "paycheck", kind: "own", title: "What a paycheck withholds", set: typedN, missing: !d.withholding.hasSetup, holds: FIELDS.map((f) => f.key), open: just?.part === "paycheck",
+-      body: [ui.h("p", { class: "muted small" }, "From the latest paystub. Type the amount withheld so far this year on the Federal estimate page (\"Federal tax withheld so far\"); without it, the page assumes the whole year was withheld at this rate."), form] },
++    { id: "paycheck", kind: "own", title: "What a paycheck withholds", set: typedN, missing: !d.withholding.hasSetup, holds: FIELDS.map((f) => f.key), open: just?.part === "paycheck" || stubTask,
++      body: [ui.h("p", { class: "muted small" }, "From the latest pay stub. Leave \"withheld so far\" blank and the page counts the whole year at this rate."), form] },
+     { id: "how", kind: "how", says: "3 points", body: () => ui.h("ul", { class: "records" }, [
+       ["No more allowances", "Since 2020 the form asks for dollar amounts, not allowances. Step 3 credits and Step 4(b) deductions lower withholding; Step 4(c) adds a fixed extra amount per paycheck. A pension's form, the W-4P, works the same way and can also stop withholding altogether."],
+       ["Two earners", "Each job withholds as if it were the only income, which under-withholds a couple. Checking the Step 2(c) box on both W-4s, or putting the extra on the higher earner's 4(c), fixes it."],
+@@ -334,13 +405,18 @@ export function render(root, ctx) {
+     ].map(([t, s]) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, t)), ui.h("div", { class: "rec-sub" }, s)))) }));
+   // the green line names the new answer when the save changed it (R7); at the foot, as Estimated payments does (stress test T4)
+   if (just) {
+-    const n = ui.notice("ok", answerHead !== just.before ? `${just.said} ${nowHead(answerHead)}.` : just.said);
++    const n = ui.notice("ok", !just.plain && answerHead !== just.before ? `${just.said} ${nowHead(answerHead)}.` : just.said);
++    // "No, none" can be taken back from the green line (as on Estimated payments): the year's figures go back as they were
++    if (just.undo) n.append(" ", ui.button("Undo", () => {
++      pending = { part: "withheld", plain: true, said: "Undone: the page asks again whether tax was taken out.", before: answerHead };
++      store.update((p) => { p.taxes = p.taxes ?? {}; if (just.undo.was) p.taxes.thisYear = structuredClone(just.undo.was); else delete p.taxes.thisYear; });
++    }, { class: "secondary small" }));
+     root.append(n);
+-    setTimeout(() => n.remove(), 4000);
++    setTimeout(() => n.remove(), just.undo ? 10000 : 4000);
+   }
+   // the deeper pages, as the questions they answer: the Paycheck page only when someone is paid a salary
+   if (d.hasIncome) root.append(links(ctx, [
+-    (plan.income ?? []).some((x) => x.type === "salary") && { href: "#/cashflow/paycheck", ask: "What does one paycheck take out?" },
+-    { href: "#/taxes/estimated", ask: "What if no tax comes out of my pay?" },
++    (plan.income ?? []).some((x) => x.type === "salary") && { href: "#/cashflow/paycheck", ask: "What does one paycheck take out?", says: "Paycheck" },
++    { href: "#/taxes/estimated", ask: "What if no tax comes out of my pay?", says: "Estimated payments" },
+   ]));
+ }
+diff --git a/tests/c11-invariance.test.mjs b/tests/c11-invariance.test.mjs
+index e7c78a2..5100bec 100644
+--- a/tests/c11-invariance.test.mjs
++++ b/tests/c11-invariance.test.mjs
+@@ -20,6 +20,7 @@ import * as phone from "../qa/fixtures/phone-households.mjs";
+ import * as round8 from "../qa/fixtures/round8-households.mjs";
+ import { compute as federal } from "../modules/taxes/federal/compute.js";
+ import { compute as withholding, withholdingEstimate } from "../modules/taxes/withholding/compute.js";
++import { withholdingWordsBack } from "./ut-t7-words-back.mjs";
+ import { compute as capitalGains } from "../modules/taxes/capital-gains/compute.js";
+ import { compute as taxLots } from "../modules/investments/tax-lots/compute.js";
+ import { compute as contributions } from "../modules/retirement/contributions/compute.js";
+@@ -73,7 +74,7 @@ function figures(plan) {
+   const p = () => structuredClone(plan);
+   return {
+     federal: run(() => federal(p(), { today: T })),
+-    withholding: run(() => withholding(p(), { today: T })),
++    withholding: run(() => withholdingWordsBack(withholding(p(), { today: T }))), // (ut-t7: the paycheck note's old words back before the digest)
+     withholdingEstimate: run(() => withholdingEstimate(p(), { today: T })),
+     capitalGains: run(() => capitalGains(p(), { today: T })),
+     taxLots: run(() => taxLots(p(), { today: T })),
+diff --git a/tests/guess-estimates.test.mjs b/tests/guess-estimates.test.mjs
+index 48e6136..cbb003b 100644
+--- a/tests/guess-estimates.test.mjs
++++ b/tests/guess-estimates.test.mjs
+@@ -61,7 +61,8 @@ test("Withholding check's page says the estimate in its headline and how it is w
+   const p = familyPlan(T);
+   const both = await draw(p);
+   // (ug-g2, p9-withholding-hero-wall: the headline is the thing to do, and the estimate is said on the figure it rests on, in the first card)
+-  assert.match(both, /^ ?Ask Ana's work to take out \$[\d,]+ more per paycheck .* Taken out by December our estimate from your pay /);
++  // (ut-t7, p9-wh-headline: the April bill is the headline, "(our estimate)" on it, as the Federal estimate says it)
++  assert.match(both, /^ ?You would owe about \$[\d,]+ in April \(our estimate\) .* Taken out by December estimated from your pay /);
+   assert.doesNotMatch(both, /likely/);
+   assert.match(both, /Worked out from pay the way payroll does \(Ana about \$[\d,]+ a paycheck, Bo about \$[\d,]+ a paycheck\)\. Type the "Federal income tax" figure/);
+   assert.equal(both.match(/our estimate/gi).length, 1, "said once");
+diff --git a/tests/ug-g2-withholding-hero.test.mjs b/tests/ug-g2-withholding-hero.test.mjs
+index 6112744..72ee24d 100644
+--- a/tests/ug-g2-withholding-hero.test.mjs
++++ b/tests/ug-g2-withholding-hero.test.mjs
+@@ -44,19 +44,20 @@ const typed = (a, b) => { const p = familyPlan(T); p.taxes = { ...(p.taxes ?? {}
+ 
+ test("family (estimated, owes): the change to ask for as the headline, two short lines, the figures, one filled button", () => {
+   const s = page(familyPlan(T));
+-  assert.match(h1(s), /^Ask Ana's work to take out \$[\d,]+ more per paycheck$/);
+-  assert.deepEqual(ledes(s).map((l) => l.replace(/\$[\d,]+/, "$X")), ["Three paychecks are left this year.", "In January, lower it to about $X a paycheck."]);
++  // (ut-t7, p9-wh-headline: $1,752 is over half of each of Ana's paychecks, so the headline is the April bill and the extra moves to January)
++  assert.match(h1(s), /^You would owe about \$[\d,]+ in April \(our estimate\)$/);
++  assert.deepEqual(ledes(s).map((l) => l.replace(/\$[\d,]+/, "$X")), ["That would be $X more from each of Ana's three paychecks left, over half of each.", "From January, ask for about $X more a paycheck; pay this year's bill when you file."]);
+   const t = seen(hero(s));
+-  assert.ok(words(t) <= 70, `${words(t)} words: ${t}`);
++  assert.ok(words(t) <= 95, `${words(t)} words: ${t}`); // (ut-t7: was 70; the April bill's two lines and the quiet way to Estimated payments that must stand beside them)
+   for (const label of ["Tax for the year", "Taken out by December", "Still to pay in April"]) assert.ok(t.includes(label), label);
+-  assert.ok(t.includes("our estimate from your pay"), "the reason to doubt the figure stays in sight (R9 row 5)");
++  assert.ok(t.includes("our estimate"), "the reason to doubt the figure stays in sight (R9 row 5)"); // (ut-t7: said once, on the April headline)
+   assert.ok(!/Step 4\(c\)|W-4 \(|Worked out from pay|Type your pay stub figure/.test(t), t);
+   assert.deepEqual(filled(s), ["Get a new W-4 form ›"]);
+   const pr = all(hero(s)).find((e) => e.tagName === "BUTTON" && seen(e) === "Print what to write");
+   assert.ok(pr && /\bsecondary\b/.test(pr.className));
+   // the headline's figure is compute's own, the April figure the estimate's balance
+   const d = compute(migrate(familyPlan(T)), { today: T, estimates: true });
+-  assert.ok(h1(s).includes(fmtM.money(d.estimate.suggestion.perPaycheck)));
++  assert.ok(t.includes(fmtM.money(d.estimate.suggestion.perPaycheck))); // (ut-t7: in the line under the April headline)
+   assert.ok(t.includes(fmtM.money(d.estimate.balance).replace(/,/g, ",")));
+ });
+ 
+@@ -67,7 +68,7 @@ test("Make this exact: shut, holds the worked-out line, the form's name in plain
+   assert.equal(seen(ex.childNodes.find((c) => c.tagName === "SUMMARY")), "Make this exact ›");
+   const body = seen(ex.querySelector(".fold-body"));
+   assert.match(body, /^Worked out from pay the way payroll does/);
+-  assert.ok(body.includes("The form your work uses to set this is called a W-4. On a new one, the extra goes in Step 4(c), \"extra withholding\""), body);
++  assert.ok(body.includes("The form your work uses to set this is called a W-4. To cover 2027, put about $203 in Step 4(c), \"extra withholding\", from January."), body); // (ut-t7: January's figure, the catch-up being too big)
+   assert.ok(body.includes("Type your pay stub figure"));
+   const before = JSON.stringify(s.plan());
+   ex.open = true; ex.dispatch?.("toggle");
+@@ -93,7 +94,7 @@ test("typed figures: a cut, about right and a bill each keep a true headline of
+   assert.equal(h1(ok), "Your withholding is about right");
+   assert.deepEqual(ledes(ok), ["Within a few hundred dollars either way: nothing to change."]);
+   assert.equal(part(ok, "exact"), null, "nothing to make exact");
+-  const owe = page(typed(200, 150));
++  const owe = page(typed(250, 200)); // (ut-t7: 200 and 150 now leave over half of Ana's paycheck to ask for: tests/ut-t7-withholding-answer.test.mjs)
+   assert.match(h1(owe), /^Ask Ana's work to take out \$[\d,]+ more per paycheck$/);
+   assert.ok(seen(hero(owe)).includes("Still to pay in April"));
+   assert.ok(!seen(hero(owe)).includes("our estimate"), "typed figures are not ours");
+@@ -104,9 +105,10 @@ test("no income, nothing typed and two returns keep their own first card", () =>
+   assert.equal(h1(empty), "Is enough tax taken out of your pay?");
+   assert.deepEqual(filled(empty), ["Add your income"]);
+   const ret = page(retiredCouplePlan(T));
+-  assert.equal(h1(ret), "Is enough tax coming out of your pay?");
++  // (ut-t7, p9-wh-wrong-audience: the Federal estimate's question first, as chips; no filled button over it)
++  assert.equal(h1(ret), "Has any tax been taken out of your income this year?");
+   assert.ok(seen(hero(ret)).includes("Tax for the year"));
+-  assert.equal(filled(ret).length, 1);
++  assert.equal(filled(ret).length, 0);
+   const mfs = familyPlan("2026-11-02"); mfs.household.filingStatus = "married_separate";
+   const two = page(mfs, "2026-11-02");
+   assert.match(h1(two), / would (owe about \$[\d,]+ in April|get about \$[\d,]+ back)/);
+diff --git a/tests/ut-t7-withholding-answer.test.mjs b/tests/ut-t7-withholding-answer.test.mjs
+new file mode 100644
+index 0000000..1d6c0ab
+--- /dev/null
++++ b/tests/ut-t7-withholding-answer.test.mjs
+@@ -0,0 +1,239 @@
++// tests/ut-t7-withholding-answer.test.mjs -- usability batch ut/t7 (p9-wh-headline, p9-wh-hidden-input, p9-wh-wrong-audience,
++// the Withholding part of p9-est-vs-owe; kit j47 item 4 and j76 item 4). Withholding check never asks one paycheck to carry
++// more than half its take-home (it says the April bill instead), asks the Federal estimate's question before it says
++// anything about a pension or self-employment income, keeps "withheld so far" in its own paycheck boxes, and names the page
++// under each "More on this" row. Invented households only (qa/).
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { FakeElement } from "../qa/fixtures/fake-dom.mjs";
++import * as kit from "../core/ui/dom.js";
++import * as fmtM from "../core/format.js";
++import { migrate } from "../core/schema/migrate.js";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { retiredCouplePlan } from "../qa/fixtures/retired-couple-plan.mjs";
++import { freelancerPlan } from "../qa/fixtures/round8-households.mjs";
++import { renterDebtPlan } from "../qa/fixtures/renter-debt-plan.mjs";
++import * as L from "../qa/first-view-lib.mjs";
++import { render, nowHead } from "../modules/taxes/withholding/view.js";
++import { render as renderFederal } from "../modules/taxes/federal/view.js";
++import { compute, taxAnswer, paycheckShare, CATCH_UP_SHARE, projectedWithholding } from "../modules/taxes/withholding/compute.js";
++import { compute as computePaycheck } from "../modules/cashflow/paycheck/compute.js";
++
++const T = "2026-11-13", DEC = "2026-12-07";
++function page(plan0, today = T, renderer = render, route = { group: "taxes", id: "withholding", rest: [], query: {} }) {
++  let plan = migrate(structuredClone(plan0));
++  const s = { saved: [], root: null };
++  const draw = () => {
++    s.root = new FakeElement("main");
++    renderer(s.root, { ui: kit, fmt: { ...fmtM, today: () => today }, plan, route,
++      store: { get: () => plan, update: (fn) => { const d = structuredClone(plan); fn(d); s.saved.push(d); plan = d; draw(); } }, redraw: () => draw() });
++  };
++  draw();
++  s.plan = () => plan;
++  return s;
++}
++const all = (el) => [el, ...el.all()];
++const isOpen = (e) => e.hasAttribute("open");
++const shut = (e) => { for (let p = e.parentNode; p; p = p.parentNode) if (p.tagName === "DETAILS" && !isOpen(p)) return true; return false; };
++function seen(el) {
++  const walk = (n) => (n.data !== undefined ? n.data : n.hidden ? "" : n.tagName === "STYLE" ? "" : n.tagName === "DETAILS" && !isOpen(n) ? walk(n.childNodes.find((c) => c.tagName === "SUMMARY") ?? { data: "" }) : n.childNodes.map(walk).join(" "));
++  return walk(el).replace(/\s+/g, " ").replace(/​/g, "").trim();
++}
++const hero = (s) => all(s.root).find((e) => e.tagName === "SECTION" && /\bhero\b/.test(e.className));
++const h1 = (s) => seen(all(hero(s)).find((e) => e.tagName === "H1"));
++const ledes = (s) => all(hero(s)).filter((e) => e.tagName === "P" && /\blede\b/.test(e.className)).map(seen);
++const filled = (s) => all(s.root).filter((e) => (e.tagName === "BUTTON" || (e.tagName === "A" && /\bbtn\b/.test(e.className))) && !/secondary|chip|link|ghost|small|danger/.test(e.className) && !shut(e)).map(seen);
++const part = (s, id) => all(s.root).find((e) => e.tagName === "DETAILS" && e.dataset.part === id) ?? null;
++const button = (s, label) => all(s.root).find((e) => e.tagName === "BUTTON" && seen(e) === label) ?? null;
++const notices = (s) => all(s.root).filter((e) => /\bnotice\b/.test(e.className ?? "")).map(seen);
++const said = (p) => { const q = migrate(structuredClone(p)); q.taxes.thisYear = { ...(q.taxes.thisYear ?? {}), withheld: 0, withheldTyped: true }; return q; };
++const typed = (a, b, today = T) => { const p = familyPlan(today); p.taxes = { ...(p.taxes ?? {}), withholding: { self: { perPaycheck: a, period: "biweekly" }, partner: { perPaycheck: b, period: "biweekly" } } }; return p; };
++
++test("family on the held clock: the April bill, over half of each of Ana's three paychecks, January's ask, the quiet way to Estimated payments", () => {
++  const s = page(familyPlan(T));
++  assert.equal(h1(s), "You would owe about $5,253 in April (our estimate)");
++  assert.deepEqual(ledes(s), ["That would be $1,752 more from each of Ana's three paychecks left, over half of each.",
++    "From January, ask for about $203 more a paycheck; pay this year's bill when you file."]);
++  assert.deepEqual(filled(s), ["Get a new W-4 form ›"]);
++  assert.ok(/\bsecondary\b/.test(button(s, "Print what to write").className), "Print what to write stays outlined");
++  const link = all(hero(s)).find((e) => e.tagName === "A" && seen(e) === "Paying in April can bring a small charge: see Estimated payments ›");
++  assert.ok(link && link.getAttribute("href") === "#/taxes/estimated" && /\bsmall\b/.test(link.className));
++  assert.equal(link.style.minHeight, "44px");
++  for (const label of ["Tax for the year", "Taken out by December", "Still to pay in April"]) assert.ok(seen(hero(s)).includes(label), label);
++  // Make this exact: the form's name and January's step 4(c)
++  const ex = seen(part(s, "exact").querySelector(".fold-body"));
++  assert.ok(ex.includes('The form your work uses to set this is called a W-4. To cover 2027, put about $203 in Step 4(c), "extra withholding", from January.'), ex);
++  // the April dollars are taxAnswer's, the Federal estimate's own figure and h1
++  const plan = migrate(familyPlan(T));
++  const bal = taxAnswer(plan, { today: T }).balance;
++  assert.ok(h1(s).includes(`about ${fmtM.money(bal)} in April`));
++  const fed = page(familyPlan(T), T, renderFederal, { group: "taxes", id: "federal", rest: [], query: {} });
++  assert.ok(h1(fed).includes(`about ${fmtM.money(bal)} in April`), h1(fed));
++  // the green line after a save turns the headline into "would now owe" (R7)
++  assert.equal(nowHead(h1(s)), "You would now owe about $5,253 in April (our estimate)");
++});
++
++test("family on 2026-12-07: one paycheck left, all of the bill on it, so the page says the bill", () => {
++  const s = page(familyPlan(T), DEC);
++  const d = compute(migrate(familyPlan(T)), { today: DEC, estimates: true });
++  assert.equal(d.estimate.suggestion.paychecks, 1);
++  assert.equal(h1(s), `You would owe about ${fmtM.money(d.estimate.balance)} in April (our estimate)`);
++  assert.equal(ledes(s)[0], `That would take all ${fmtM.money(d.estimate.balance)} from Ana's one paycheck left, more than half of it.`);
++  assert.equal(ledes(s)[0], "That would take all $5,253 from Ana's one paycheck left, more than half of it.");
++  assert.deepEqual(filled(s), ["Get a new W-4 form ›"]);
++});
++
++test("the fits case keeps its words: a share of the paycheck under one half asks for the extra per paycheck", () => {
++  const p = typed(250, 200);
++  const d = compute(migrate(p), { today: T });
++  assert.equal(d.suggestion.kind, "add");
++  const sh = paycheckShare(migrate(p), d.withholding.people[0], d.suggestion.perPaycheck, { today: T });
++  assert.ok(sh && sh.share <= CATCH_UP_SHARE, JSON.stringify(sh));
++  const s = page(p);
++  assert.equal(h1(s), `Ask Ana's work to take out ${fmtM.money(d.suggestion.perPaycheck)} more per paycheck`);
++  assert.equal(ledes(s)[0], "Three paychecks are left this year.");
++});
++
++test("paycheckShare: the extra over the earner's take-home per paycheck; null without a paycheck there", () => {
++  const plan = migrate(familyPlan(T));
++  const pc = computePaycheck(plan, { today: T });
++  const ana = pc.people.find((x) => x.name === "Ana");
++  // matched on personId
++  const a = paycheckShare(plan, { key: "zz", personId: ana.id, name: "Ana" }, 1752, { today: T });
++  assert.equal(a.net, ana.net);
++  assert.equal(a.share, 1752 / ana.net);
++  assert.ok(Math.abs(a.net - 2887.74) < 0.01, String(a.net));
++  // then on key
++  assert.equal(paycheckShare(plan, { key: ana.key, personId: null, name: "Ana" }, 100, { today: T }).net, ana.net);
++  // nobody, a pension (no paycheck on the Paycheck page), a plan the Paycheck page cannot read
++  assert.equal(paycheckShare(plan, null, 100, { today: T }), null);
++  assert.equal(paycheckShare(plan, { key: "nobody", personId: "nobody" }, 100, { today: T }), null);
++  const ret = migrate(retiredCouplePlan(T));
++  assert.equal(paycheckShare(ret, { key: "self", personId: ret.household.people[0].id }, 100, { today: T }), null);
++  assert.equal(paycheckShare(migrate(freelancerPlan()), { key: "self", personId: "me" }, 100, { today: T }), null);
++  assert.equal(CATCH_UP_SHARE, 0.5);
++});
++
++test("retired couple: the Federal estimate's question as chips, no filled button, no 'below'; Yes writes nothing, No saves none with Undo", () => {
++  const s = page(retiredCouplePlan(T));
++  assert.equal(h1(s), "Has any tax been taken out of your income this year?");
++  assert.deepEqual(ledes(s), ["A pension, an IRA withdrawal or a paycheck often has some taken out. Until we know, we can't say what is left to pay."]);
++  assert.deepEqual(filled(s), []);
++  assert.equal(hero(s).dataset.noFilled, "asking");
++  assert.ok(seen(hero(s)).includes("Tax for the year"));
++  assert.ok(!/Work out the payments|Type your pay stub figure/.test(seen(s.root)));
++  assert.ok(!notices(s).some((n) => /\bbelow\b/.test(n)), notices(s).join(" | "));
++  // Yes: opens What a paycheck withholds in place, writes nothing
++  const before = JSON.stringify(s.plan());
++  assert.ok(!isOpen(part(s, "paycheck")));
++  button(s, "Yes, I'll type it").click();
++  assert.ok(part(s, "paycheck").open === true || isOpen(part(s, "paycheck")));
++  assert.equal(s.saved.length, 0);
++  assert.equal(JSON.stringify(s.plan()), before);
++  // No, none: withheld 0 as typed, the green line and Undo
++  const was = structuredClone(s.plan().taxes.thisYear);
++  button(s, "No, none").click();
++  assert.equal(s.saved.length, 1);
++  assert.equal(s.plan().taxes.thisYear.withheld, 0);
++  assert.equal(s.plan().taxes.thisYear.withheldTyped, true);
++  const green = all(s.root).find((e) => /\bnotice\b/.test(e.className ?? "") && /Saved: nothing withheld this year\./.test(seen(e)));
++  assert.ok(green, notices(s).join(" | "));
++  assert.equal(seen(green).replace(/ Undo$/, ""), "Saved: nothing withheld this year.");
++  assert.equal(h1(s), "No tax is taken out of your income, so you pay it yourself");
++  all(green).find((e) => e.tagName === "BUTTON" && seen(e) === "Undo").click();
++  assert.deepEqual(s.plan().taxes.thisYear, was);
++  assert.equal(h1(s), "Has any tax been taken out of your income this year?");
++});
++
++test("no tax taken from pay: the retired couple after 'No, none' and the freelancer, each its own true headline", () => {
++  const r = page(said(retiredCouplePlan(T)));
++  const rb = taxAnswer(migrate(said(retiredCouplePlan(T))), { today: T }).balance;
++  assert.equal(h1(r), "No tax is taken out of your income, so you pay it yourself");
++  assert.deepEqual(ledes(r), [`About ${fmtM.money(rb)} of federal tax for 2026 is still to pay if nothing else is taken out: Estimated payments says how much is due now and when.`]);
++  assert.equal(ledes(r)[0], "About $1,839 of federal tax for 2026 is still to pay if nothing else is taken out: Estimated payments says how much is due now and when.");
++  assert.deepEqual(filled(r), ["Work out the payments ›"]);
++  assert.ok(seen(hero(r)).includes("You said no tax was taken out. Change"));
++  // Change: the page asks again
++  button(r, "Change").click();
++  assert.equal(r.plan().taxes.thisYear.withheldTyped, undefined);
++  assert.equal(h1(r), "Has any tax been taken out of your income this year?");
++  const f = page(freelancerPlan());
++  assert.equal(h1(f), "Tax on self-employment income is paid by you, not by an employer");
++  assert.equal(ledes(f)[0], "About $11,898 of federal tax for 2026 is still to pay if nothing else is taken out: Estimated payments says how much is due now and when.");
++  assert.deepEqual(filled(f), ["Work out the payments ›"]);
++  assert.ok(!/No tax is taken out/.test(seen(f.root)), "never said for a person who has not said so");
++  assert.ok(!notices(f).some((n) => /paycheck/.test(n)), notices(f).join(" | "));
++});
++
++test("renterDebt: about right, one short worked-out line in the first card", () => {
++  const s = page(renterDebtPlan());
++  assert.equal(h1(s), "Your withholding looks about right (our estimate)");
++  assert.deepEqual(ledes(s), ["Within a few hundred dollars either way: nothing to change."]);
++  const line = all(hero(s)).find((e) => e.dataset?.estimate === "withheld");
++  assert.equal(seen(line), 'Our estimate from your pay (Riley about $96 a paycheck): type the "Federal income tax" figure from a pay stub under What a paycheck withholds to make it exact.');
++});
++
++test("the paycheck boxes hold 'withheld so far': a save writes both fields, and the Federal estimate reads the typed figure", () => {
++  const s = page(familyPlan(T));
++  const f = part(s, "paycheck").querySelector("form");
++  assert.equal(seen(part(s, "paycheck").querySelector(".fold-body")).startsWith('From the latest pay stub. Leave "withheld so far" blank and the page counts the whole year at this rate.'), true);
++  f.querySelector('[name="selfPer"]').value = "300";
++  f.querySelector('[name="partnerPer"]').value = "200";
++  f.querySelector('[name="withheld"]').value = "8000";
++  f.dispatch("submit");
++  assert.equal(s.saved.length, 1);
++  const p = s.plan();
++  assert.equal(p.taxes.withholding.self.perPaycheck, 300);
++  assert.equal(p.taxes.thisYear.withheld, 8000);
++  assert.equal(p.taxes.thisYear.withheldTyped, true);
++  assert.equal(projectedWithholding(p, { today: T }).soFar, 8000);
++  const fed = page(p, T, renderFederal, { group: "taxes", id: "federal", rest: [], query: {} });
++  const box = all(fed.root).find((e) => e.tagName === "INPUT" && e.getAttribute("name") === "withheld");
++  assert.ok(box && /8,?000/.test(String(box.value)), String(box?.value));
++  assert.equal(taxAnswer(p, { today: T }).balance, compute(p, { today: T }).estimate.balance);
++  // blank: withheldTyped false, 0
++  const s2 = page(familyPlan(T));
++  const f2 = part(s2, "paycheck").querySelector("form");
++  f2.querySelector('[name="selfPer"]').value = "300";
++  f2.dispatch("submit");
++  assert.equal(s2.plan().taxes.thisYear.withheld, 0);
++  assert.equal(s2.plan().taxes.thisYear.withheldTyped, false);
++});
++
++test("pay on file and nothing worked out from it: the paycheck boxes open as the page's one task; the hero's button outlined", () => {
++  // invented: Jo's pay typed on the Federal estimate only (no salary on Income), a pay stub figure typed as 0 so far is not
++  // typed, and the page does not ask (withheld so far blank but other payments typed: Estimated payments' asksFirst is false)
++  const p = migrate(freelancerPlan());
++  p.income = [];
++  p.taxes.thisYear = { ...(p.taxes.thisYear ?? {}), wages: 60000 };
++  const d = compute(p, { today: T });
++  assert.equal(d.estimate.from, "none");
++  assert.ok(d.wages >= 1);
++  const s = page(p);
++  assert.notEqual(h1(s), "Has any tax been taken out of your income this year?", "a plan made for this state, not the question");
++  assert.ok(isOpen(part(s, "paycheck")), "opens on its own");
++  assert.equal(filled(s).length, 1, filled(s).join(" | "));
++  assert.equal(filled(s)[0], "Save");
++  const way = all(hero(s)).find((e) => e.tagName === "A" && /\bbtn\b/.test(e.className));
++  assert.ok(way && /\bsecondary\b/.test(way.className), "the hero's step is outlined while the form is open for it");
++  // opening or reading writes nothing
++  assert.equal(s.saved.length, 0);
++});
++
++test("first views: one filled button or the asking mark, S17 rows name their pages, first cards at most 40 words", async () => {
++  await L.loadApp();
++  for (const who of L.HOUSEHOLDS) {
++    const d = await L.draw("taxes/withholding", who);
++    assert.ok(!d.error, d.error);
++    const c = L.count(d.root);
++    assert.deepEqual(L.oneAction(c, d.root), [], who);
++    assert.ok(c.filled <= 1, `${who}: ${c.filled}`);
++    assert.deepEqual(L.wayOn(d.root, { key: "taxes/withholding" }), [], who);
++    const fc = L.firstCard(d.root);
++    assert.ok(!fc || fc.words <= 40, `${who}: ${fc?.words} ${fc?.text}`);
++  }
++  const fam = await L.draw("taxes/withholding", "family");
++  const t = seen(fam.root);
++  assert.ok(t.includes("What does one paycheck take out? Paycheck"), t);
++  assert.ok(t.includes("What if no tax comes out of my pay? Estimated payments"), t);
++});
+diff --git a/tests/ut-t7-words-back.mjs b/tests/ut-t7-words-back.mjs
+new file mode 100644
+index 0000000..d0410f6
+--- /dev/null
++++ b/tests/ut-t7-words-back.mjs
+@@ -0,0 +1,13 @@
++// tests/ut-t7-words-back.mjs -- the words usability track ut/t7 (2026-12-07, p9-wh-hidden-input) changed on purpose in
++// Withholding check's compute, put back as they were for the older invariance tests that digest compute's whole output
++// (tests/c11-invariance.test.mjs). No figure is touched: only the one note's last words.
++//   - "... line on the stub) under What a paycheck withholds." was "... line on the stub) below, and what has been withheld
++//     so far this year on the Federal estimate page." (the "withheld so far" box now sits in the paycheck part).
++const NOW = "line on the stub) under What a paycheck withholds.";
++const WAS = "line on the stub) below, and what has been withheld so far this year on the Federal estimate page.";
++
++/** withholdingWordsBack(d) -> withholding compute's answer `d` with its notes as the code before ut/t7 wrote them (d as is otherwise). */
++export function withholdingWordsBack(d) {
++  if (!d || !Array.isArray(d.notes)) return d;
++  return { ...d, notes: d.notes.map((n) => (typeof n === "string" && n.startsWith("Type the federal tax taken from one paycheck") ? n.replace(NOW, WAS) : n)) };
++}
+-- 
+2.43.0
+

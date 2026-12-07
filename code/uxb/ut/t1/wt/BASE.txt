@@ -1,6 +1,9 @@
 worktree: $SP/uxb/ut/t1/wt
 base (a commit on the shared branch): 16abeae
-head when packaged: 16abeae
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: bab16d1
+commits above base: 3 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 7636-48c0-64e1-4eb7-c1cc-6c8c-9824-94ef-6a6d-0b6a
+tree: a9a5-6afe-e372-1a18-1f9e-e7e4-0cf9-9102-d4b3-6a06
+  bab16d1 Tests: each words-back import keeps its own comment (worked-balance digest test)
+  be09cf2 Our guesses and Step-by-step guides: the headline is the answer, one clear next step
+  7602a41 Your plan agrees with the rest of the app: one order, dates that say what they count, guesses said truly

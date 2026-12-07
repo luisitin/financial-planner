@@ -1,0 +1,351 @@
+From 465e235 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 08:49:05 +0000
+Subject: [PATCH 1/2] Income statement: no figure for an empty page, one
+ sentence, the split in The figures
+
+With no bank file the page never states a planned figure for a side with
+nothing typed (p2-income-statement-confident-zero): income without expenses
+asks "Add what you spend to see what you keep." with a filled "Type what
+you spend"; spending without income and a blank plan ask likewise. With both
+typed, "Your plan keeps about $X a month." is followed by one sentence and
+the split (comes in, tax, spending, saving, other lines, left over) is the
+shut part "The figures". compute.js untouched; the headline is pinned to
+Next best action's month and to Budget's start from Expenses.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                  |   1 +
+ modules/cashflow/income-statement/README.md   |  40 ++++--
+ .../cashflow/income-statement/module.test.mjs |  19 +++
+ modules/cashflow/income-statement/view.js     |  55 +++++----
+ tests/first-view.known.json                   |   1 -
+ tests/ue-e2-fix-empty.test.mjs                |   3 +-
+ tests/ut-t5-income-statement-states.test.mjs  | 116 ++++++++++++++++++
+ 7 files changed, 204 insertions(+), 31 deletions(-)
+ create mode 100644 tests/ut-t5-income-statement-states.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index a572059..55eefaa 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Income statement with no bank file never states a figure for a page left empty (review finding p2-income-statement-confident-zero): with income typed and nothing on Expenses it reads "Add what you spend to see what you keep." over "$6,500 a month comes in before tax, from your Income page; nothing is on your Expenses page yet." with a filled "Type what you spend" (no more "$0 goes out"), the mirror for spending with no income, and "Add what comes in and what you spend to see what you keep." on a blank plan; with both typed, "Your plan keeps about $3,884 a month." is followed by one sentence ("That is $14,250 a month before tax, less tax, spending and saving, from the Income and Expenses pages.") and the split is one tap away in "The figures" ($3,884 left over: comes in, tax, spending, saving, left over), the same figure as the Dashboard and Budget.
+ - [builder:claude-b] The first-view check holds every page to a new rule, S19 (review findings p9-hero-density-everywhere, p6-hero-walls, p10-05, p5-hero-long, p7-hero-longtext, p10-16): a page's first card says at most 40 words under its headline before its first button, tile, list or part, aiming at the owner's "about 25 words"; 56 pages over it today (140 drawings, worst "How much to take out" at 96 words) are written down in tests/first-view.known.json as "hero", to go only down.
+ - [builder:claude-b] The first-view check holds every page to a new rule, S18 (review finding p10-15): each household's first view shows at least one filled button, the page's next step (its open form's Add or Save, else a link drawn as a button), unless the page marks that state data-no-filled with one of five reasons the design log chose (qa/first-view-lib.mjs NO_FILLED: does-not-apply, asking, at-the-bank, chips, downloads); 65 pages that have none in some household are written down in tests/first-view.known.json (164 drawings) to go down page by page.
+ - [builder:claude-b] The first-view check holds every page to a new rule, S17 (docs/OPTIONAL.md R33): each row of "More on this" is a question with the page it leads to named under it as the menu shows it ("What do my debts cost?" over "Debts", or "<answer> · <name>"), never the page itself and never a page outside the menu; a "More on this" or "Next" card drawn by hand counts, and so does an answer page with nowhere to go next. links() now refuses a row that is not a question or that leads to its own page. Net worth's four rows name their pages and its last reads "Can I print it all on one page?" over "Balance sheet"; 288 counts on 76 pages are written down in tests/first-view.known.json to go down page by page.
+diff --git a/modules/cashflow/income-statement/README.md b/modules/cashflow/income-statement/README.md
+index 227cc5a..b0b0c9c 100644
+--- a/modules/cashflow/income-statement/README.md
++++ b/modules/cashflow/income-statement/README.md
+@@ -16,7 +16,7 @@ Plan sections read (`needs`): `transactions`, `categories`, `income`, `expenses`
+ - Net = in - out; rate = net / in when in > 0.
+ - `complete` = the month is before the month of `today`; averages use complete months only so the current month does not drag them down.
+ - Plan versus real, money in (2026-11-01, round 2 of the owner's experience list): the bank sees pay after tax, so the plan's money in is compared at take-home, `takeHomeIn` = `cashflow/paycheck` `takeHome().monthly` (each salary at its earner's take-home share, other income as typed). `inGap` = average money in over complete months - `takeHomeIn`; `inShort` when it is below by more than `IN_BAND` = 10% of `takeHomeIn` (and $50). The band is my choice: pay every two weeks puts two paychecks in most months, 12/13 of the average month (7.7% below), so a tighter band would call ordinary months short. Before, the page compared pay before tax with deposits, showed the sample family "Income page says $14,250 a month; the bank shows $10,318" in red and said "Fix whichever is wrong", which invited typing take-home pay over the salary and breaking tax and retirement everywhere.
+-- The plan's sentence in the empty state uses Next best action's own figures, so it adds up: "$14,250 a month comes in before tax; about $2,385 goes to tax, $5,426 to spending and $2,268 to saving, so about $4,170 a month is left" (tax = `federalTax + payrollTax`, saving = `retirementSaving + goalSaving`, left = `spare.monthly`, the Dashboard's figure). It names the tax rather than an "after tax" amount ($11,865), which sat next to the Income page's take-home ($11,398, which also takes out the 401(k) and health cover) as a second figure for the same thing. The Paycheck page's take-home is kept for Plan versus real, where it meets the bank's deposits. `planned.net` (before tax) stays in the output for the reports that read it.
++- The plan's month in the empty state (no bank file) is Next best action's own, so it adds up: `spare.monthly` = gross - business costs - tax - spending - saving - extra on debts - held - other costs (tax = `federalTax + payrollTax + stateTax`, saving = `retirementSaving + goalSaving`, other costs = `careLost + rentCosts + rentLoan`, each missing field read as 0; the Dashboard's figure, which Budget's start from Expenses also quotes). The view only regroups those figures; see "No figure for a side with nothing typed" below. It names the tax rather than an "after tax" amount ($11,865), which sat next to the Income page's take-home ($11,398, which also takes out the 401(k) and health cover) as a second figure for the same thing. The Paycheck page's take-home is kept for Plan versus real, where it meets the bank's deposits. `planned.net` (before tax) stays in the output for the reports that read it.
+ 
+ ## Bank versus plan (round 4, 2026-11-02): `bankVsPlan`
+ What the bank files show going out, on average over the whole months they cover (the last 6 at most, at least 2: a month
+@@ -115,13 +115,13 @@ No transactions: empty state, plus the planned figures if entered. Months with o
+ ## Tests
+ `module.test.mjs`: empty and planned, month rows and completeness, uncategorised money in as income, totals/averages, category lists, the `months` cap; money in compared at take-home (exact, 8% below, 20% below). The card stand-in on the sample family (October out $4,843.32 + $2,610.30, the year's four payments, the typical month over September and October only, bank versus plan over and the Dashboard's headline) and on a small plan where it goes once the card has lines (out $2,140 -> $1,590) (2026-11-02). Re-check: finding 5 (rule 6: August to October, $7,298.34 out, the same as bank versus plan, July left out as "your files start on 7/31"), finding 4 (quarterly savings and no card: bank versus plan and the typical month over 3 months, $4,617.99), and the typical month's card part on plan3 ($2,795.43 of $8,090.33). Re-check 4: money 1 (one file a month: 3 months, $4,205.78, bank versus plan -$1,220.55), money 2 (a Discover savings transfer: the typical month stays $8,090.33), money 4 (a payment for one of two Chase cards: no typical month, each month's sentence, no bank check), pages 1 (the next move and Needs attention are the Visa file, before and after every Add) and pages 4 ("Visa card (July), before its file starts on 8/1").
+ 
+-## The planned sentence adds up (review 2026-11-02)
+-Before a bank file is imported, the sentence from the Income and Expenses pages names every line Next best action takes
+-off the month: business costs, tax (federal, Social Security and Medicare, and the state's), spending, saving, the extra on
+-debts, and side income above what you count on (after its tax) "kept as a bonus to save when it comes", each only when it
+-is $1 or more, so pay before tax minus the lines is the "left" or "short" figure. Before, state tax and the part held back
+-were missing: a freelancer read "$7,100 comes in; $1,488 to tax and $4,180 to spending, so $770 is short" (those lines
+-leave +$1,432).
++## The planned split adds up (review 2026-11-02; one sentence since ut/t5, 2026-11-26)
++Before a bank file is imported, the plan's month names every line Next best action takes off it: business costs, tax
++(federal, Social Security and Medicare, and the state's), spending, saving, the extra on debts, side income above what you
++count on (after its tax) held back, and other costs (care, rental costs and loan), each only when it is $1 or more, so pay
++before tax minus the lines is the "left over" or "short" figure. Before, state tax and the part held back were missing: a
++freelancer read "$7,100 comes in; $1,488 to tax and $4,180 to spending, so $770 is short" (those lines leave +$1,432).
++Since ut/t5 the lines are rows of the shut part "The figures", not one long sentence (see below).
+ 
+ ## Ideas / not yet
+ - Yearly view and year-over-year; export to CSV; budget lines next to actuals (phase 4).
+@@ -174,3 +174,27 @@ View only; compute.js untouched (tests/ue-e2-invariance.test.mjs).
+   filled "See it on Expenses" and the bank file the outlined second way; a blank plan: "Type what comes in" (filled).
+ - Words (e2-P11): spending with no kind is "Not sorted yet" in "Where it went" (it was "Uncategorized"), and rows count
+   "payments" ("12 payments in and out"), not "transactions".
++
++## No figure for a side with nothing typed (usability batch ut, track t5: p2-income-statement-confident-zero, 2026-11-26)
++View only; compute.js untouched (compute's `planned.in` / `.out` still read 0 for an empty page, for the pages that read them).
++The page never states a planned figure for a side with nothing typed: before, a freelancer with income and no expenses read
++"$6,500 a month comes in before tax and $0 goes out". With no bank file (`d.hasData` false) the states are decided from
++`planned.in < 0.5` / `planned.out < 0.5`, never from Next best action alone:
++- A. Nothing typed: "Add what comes in and what you spend to see what you keep." / "Then this page shows what is left each
++  month, and a file from your bank shows what really happened." Filled "Type what comes in" (#/cashflow/income).
++- B. Income only: "Add what you spend to see what you keep." / "$6,500 a month comes in before tax, from your Income page;
++  nothing is on your Expenses page yet." Filled "Type what you spend" (#/cashflow/expenses).
++- C. Spending only: "Add what comes in to see what you keep." / "$X a month goes out, from your Expenses page; nothing is on
++  your Income page yet." Filled "Type what comes in".
++- D'. Both typed, Next best action absent or not ready: "Income statement" / "From the Income and Expenses pages: $X a month
++  comes in before tax and $Y goes out.", the muted bank line, filled "See it on Expenses".
++- D. Both typed and Next best action ready: `keepWords` ("Your plan keeps about $3,884 a month.") and one sentence: "That is
++  $14,250 a month before tax, less tax, spending and saving, from the Income and Expenses pages." The list names the parts
++  of $1 or more in the order business costs, tax, spending, saving, extra on debts, other costs, at most three, then "and
++  more" (the side income held back is only in the rows). Then the muted bank line, filled "See it on Expenses". Under the
++  hero, one card with the shut part "The figures" (status "$3,884 left over" / "$296 short"): rows "Comes in before tax",
++  "Business costs", "Tax", "Spending", "Saving", "Extra on debts", "Side income held back", "Other costs" (each but
++  spending only when $1 or more) and "Left over" / "Short", which shows keepWords' own rounded figure (the rows are rounded,
++  so they can differ from it by a dollar or two).
++Every state draws "Import a bank file" outlined. Tests: tests/ut-t5-income-statement-states.test.mjs (pins the headline to
++Next best action's `spare.monthly` and to Budget's "about $X is left each month" for the family, renter and retired couple).
+diff --git a/modules/cashflow/income-statement/module.test.mjs b/modules/cashflow/income-statement/module.test.mjs
+index 607b848..3bb833f 100644
+--- a/modules/cashflow/income-statement/module.test.mjs
++++ b/modules/cashflow/income-statement/module.test.mjs
+@@ -386,3 +386,22 @@ test("S11: the page saves nothing: opening The figures writes no plan, and a sec
+   assert.equal(r2.saved.length, 0);
+   assert.deepEqual(Object.keys(states(r2.root)), ["figures"]);
+ });
++
++// ut/t5 (p2-income-statement-confident-zero): with no bank file and both pages typed, the plan's split is the part "The
++// figures" too; opening it writes nothing and a second draw keeps it.
++test("S11, no bank file: opening the plan's The figures writes no plan", async () => {
++  const { renderPage } = await import("../../../qa/fixtures/fake-dom.mjs");
++  const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
++  const { compute: nba } = await import("../../overview/next-best-action/compute.js");
++  const view = new URL("./view.js", import.meta.url).href, T = "2026-11-16";
++  const plan = familyPlan(T); plan.transactions = [];
++  const opts = { computeOf: { "overview/next-best-action": nba } };
++  const r = await renderPage(view, plan, T, opts);
++  const det = r.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "figures");
++  assert.ok(det && !det.hasAttribute("open"), "shut at first");
++  det.querySelector("summary").dispatch("click");
++  assert.equal(r.saved.length, 0, "no save");
++  const r2 = await renderPage(view, plan, T, opts);
++  assert.equal(r2.saved.length, 0);
++  assert.ok(r2.root.all().some((e) => e.tagName === "DETAILS" && e.dataset.part === "figures"));
++});
+diff --git a/modules/cashflow/income-statement/view.js b/modules/cashflow/income-statement/view.js
+index f7ad1a7..50929a5 100644
+--- a/modules/cashflow/income-statement/view.js
++++ b/modules/cashflow/income-statement/view.js
+@@ -10,31 +10,44 @@ export function render(root, ctx) {
+   const d = compute(plan, { months: 12, today: fmt.today() });
+   // what the plan keeps each month is the figure the Dashboard shows (after tax, spending and saving), never pay before tax minus spending
+   const nba = d.planned ? ctx.computeOf?.("overview/next-best-action", { today: fmt.today() }) : null;
+-  // one sentence that adds up: in - tax - spending - saving = left (all Next best action's own figures, the Dashboard's). It names
+-  // the tax rather than an "after tax" amount, which would sit next to the Income page's take-home (that one also takes out the
+-  // 401(k) and health cover) and read as a second figure for the same thing. Every line Next best action takes off the month is
+-  // named (review 2026-11-02: state tax, business costs, the extra on debts and the side income held back were missing, so the
+-  // words did not add up to the figure, and with "count on" the sign flipped).
+-  const plannedLine = () => {
+-    if (!nba?.ready) return `From the Income and Expenses pages: ${fmt.money(d.planned.in, cur)} a month comes in before tax and ${fmt.money(d.planned.out, cur)} goes out.`;
+-    const s = nba.spare, tax = s.federalTax + s.payrollTax + (s.stateTax ?? 0), saving = s.retirementSaving + s.goalSaving;
+-    const parts = [(s.businessCosts ?? 0) >= 1 ? [s.businessCosts, "business costs"] : null, tax >= 1 ? [tax, "tax"] : null, [s.spending, "spending"], saving >= 1 ? [saving, "saving"] : null,
+-      (s.debtExtra ?? 0) >= 1 ? [s.debtExtra, "extra on debts"] : null].filter(Boolean).map(([v, w], i) => `${fmt.money(v, cur)}${i ? "" : " goes"} to ${w}`);
+-    const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0];
+-    const held = (s.held ?? 0) >= 1 ? `, and ${fmt.money(s.held, cur)} of side income above what you count on (after its tax) is kept as a bonus to save when it comes` : "";
+-    return `From the Income and Expenses pages: ${fmt.money(s.gross, cur)} a month comes in before tax; about ${list}${held}, so about ${fmt.money(Math.abs(s.monthly), cur)} a month is ${s.monthly >= 0 ? "left" : "short"}.`;
++  // Next best action's month (the Dashboard's), regrouped: in before tax, less tax, spending, saving and the rest = left. Tax and
++  // saving are added as before (federal + payroll + state; retirement + goals); every other line it takes off the month is a
++  // row of its own (review 2026-11-02: state tax, business costs, the extra on debts and the side income held back were
++  // missing, so the words did not add up). No new money math: compute's and Next best action's figures only.
++  const spareRows = (s) => {
++    const tax = s.federalTax + s.payrollTax + (s.stateTax ?? 0), saving = s.retirementSaving + s.goalSaving;
++    const other = (s.careLost ?? 0) + (s.rentCosts ?? 0) + (s.rentLoan ?? 0);
++    return [[s.businessCosts ?? 0, "Business costs", "business costs"], [tax, "Tax", "tax"], [s.spending, "Spending", "spending"], [saving, "Saving", "saving"],
++      [s.debtExtra ?? 0, "Extra on debts", "extra on debts"], [s.held ?? 0, "Side income held back", null], [other, "Other costs", "other costs"]]
++      .filter(([v, , w], i) => v >= 1 || (i === 2 && w));
+   };
+ 
+   if (!d.hasData) {
+     // no bank file: what the plan keeps answers first (e2-P12), the Dashboard's figure; the plan's own pages are the filled
+-    // way, the bank file the outlined second (p2-empty-states-bank-first)
+-    const keep = nba?.ready ? nba.spare.monthly : null;
+-    root.append(ui.h("section", { class: "card accent hero" },
+-      ui.h("h1", {}, keep === null ? "Income statement" : keepWords(keep, (n) => fmt.money(n, cur))),
+-      ui.h("p", { class: "lede" }, d.planned ? plannedLine() : "What came in, what went out and what you kept, month by month. Type what comes in and what you spend, or bring in a file from your bank."),
+-      d.planned ? ui.h("p", { class: "muted small" }, "Bring in a file from your bank to see what really happened, month by month.") : null,
+-      ui.row(ui.h("a", { class: "btn", href: d.planned ? "#/cashflow/expenses" : "#/cashflow/income" }, d.planned ? "See it on Expenses" : "Type what comes in"), ui.h("a", { class: "btn secondary", href: "#/transactions/import" }, "Import a bank file")),
+-    ));
++    // way, the bank file the outlined second (p2-empty-states-bank-first). A side with nothing typed never gets a figure
++    // (p2-income-statement-confident-zero: "$0 goes out" stated what nobody typed): the page asks for it instead.
++    const money = (n) => fmt.money(n, cur);
++    const hasIn = !!d.planned && d.planned.in >= 0.5, hasOut = !!d.planned && d.planned.out >= 0.5;
++    const ready = hasIn && hasOut && !!nba?.ready;
++    const keep = ready ? nba.spare.monthly : null;
++    const bank = ui.h("a", { class: "btn secondary", href: "#/transactions/import" }, "Import a bank file");
++    const hero = (head, lede, filled, more) => root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, head), ui.h("p", { class: "lede" }, lede), more ?? null, ui.row(filled, bank)));
++    const typeIn = () => ui.h("a", { class: "btn", href: "#/cashflow/income" }, "Type what comes in");
++    const muted = () => ui.h("p", { class: "muted small" }, "Bring in a file from your bank to see what really happened, month by month.");
++    const seeExp = () => ui.h("a", { class: "btn", href: "#/cashflow/expenses" }, "See it on Expenses");
++    if (!hasIn && !hasOut) return hero("Add what comes in and what you spend to see what you keep.", "Then this page shows what is left each month, and a file from your bank shows what really happened.", typeIn());
++    if (!hasOut) return hero("Add what you spend to see what you keep.", `${money(d.planned.in)} a month comes in before tax, from your Income page; nothing is on your Expenses page yet.`, ui.h("a", { class: "btn", href: "#/cashflow/expenses" }, "Type what you spend"));
++    if (!hasIn) return hero("Add what comes in to see what you keep.", `${money(d.planned.out)} a month goes out, from your Expenses page; nothing is on your Income page yet.`, typeIn());
++    if (keep === null) return hero("Income statement", `From the Income and Expenses pages: ${money(d.planned.in)} a month comes in before tax and ${money(d.planned.out)} goes out.`, seeExp(), muted());
++    // both typed and the month worked out: the headline is the Dashboard's figure, one sentence, the split one tap away
++    const s = nba.spare, rows = spareRows(s);
++    const names = rows.map((r) => r[2]).filter(Boolean);
++    const said = names.length > 3 ? [...names.slice(0, 3), "more"] : names;
++    const less = said.length > 1 ? `${said.slice(0, -1).join(", ")} and ${said[said.length - 1]}` : said[0];
++    hero(keepWords(keep, money), `That is ${money(s.gross)} a month before tax, less ${less}, from the Income and Expenses pages.`, seeExp(), muted());
++    const left = Math.round(keep), row = (t, v, strong) => ui.h("li", {}, ui.h("span", { class: "body" }, ui.h("div", { class: strong ? "t" : null }, t)), ui.h("span", { class: "st", style: strong ? { fontWeight: "600" } : null }, money(v)));
++    root.append(ui.h("div", { class: "card" }, part(ctx, { id: "figures", kind: "figures", says: left >= 0 ? `${money(left)} left over` : `${money(-left)} short`,
++      body: () => ui.h("ul", { class: "page-list" }, row("Comes in before tax", s.gross), rows.map(([v, t]) => row(t, v)), row(left >= 0 ? "Left over" : "Short", Math.abs(left), true)) })));
+     return;
+   }
+   const latest = d.rows[0];
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 797e817..c2fd7b1 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -21,7 +21,6 @@
+   "cashflow/expenses": {"plan":{"figs":24},"checks":{"S18":2}},
+   "cashflow/forecast": {"plan":{"figs":26},"checks":{"S17":1,"S18":3,"S19":1},"hero":50},
+   "cashflow/income": {"plan":{"figs":21},"checks":{"S18":3,"S19":1},"hero":60},
+-  "cashflow/income-statement": {"checks":{"S19":3},"hero":50},
+   "cashflow/paycheck": {"plan":{"figs":21},"checks":{"S17":6,"S18":2,"S19":2},"hero":50},
+   "cashflow/recurring": {"checks":{"S17":9,"S18":3}},
+   "cashflow/shared-costs": {"checks":{"S18":2}},
+diff --git a/tests/ue-e2-fix-empty.test.mjs b/tests/ue-e2-fix-empty.test.mjs
+index 949afc1..c23b7fd 100644
+--- a/tests/ue-e2-fix-empty.test.mjs
++++ b/tests/ue-e2-fix-empty.test.mjs
+@@ -34,7 +34,8 @@ test("Income statement (e2-P12): no bank file: what the plan keeps (the Dashboar
+   assert.equal(keepWords(-296, money), "Your plan is about $296 short a month.");
+   const p = familyPlan(T); p.transactions = [];
+   const r = await renderPage(url("income-statement"), p, T, { computeOf: { "overview/next-best-action": nba } });
+-  assert.match(textOf(heroOf(r.root)), /^Your plan (keeps about \$[\d,]+ a month|is about \$[\d,]+ short a month)\. From the Income and Expenses pages: /);
++  // the lede is one sentence since ut/t5 (p2-income-statement-confident-zero); the split is in "The figures"
++  assert.match(textOf(heroOf(r.root)), /^Your plan (keeps about \$[\d,]+ a month|is about \$[\d,]+ short a month)\. That is \$[\d,]+ a month before tax/);
+   assert.deepEqual(ways(r.root), [["See it on Expenses", "filled", "#/cashflow/expenses"], ["Import a bank file", "outlined", "#/transactions/import"]]);
+   const blank = await renderPage(url("income-statement"), emptyPlan(), T);
+   assert.deepEqual(ways(blank.root).map((w) => w.slice(0, 2)), [["Type what comes in", "filled"], ["Import a bank file", "outlined"]]);
+diff --git a/tests/ut-t5-income-statement-states.test.mjs b/tests/ut-t5-income-statement-states.test.mjs
+new file mode 100644
+index 0000000..e75e236
+--- /dev/null
++++ b/tests/ut-t5-income-statement-states.test.mjs
+@@ -0,0 +1,116 @@
++// tests/ut-t5-income-statement-states.test.mjs -- usability batch ut, track t5 (p2-income-statement-confident-zero): with no
++// bank file, Income statement never states a planned figure for a side with nothing typed ("$0 goes out"), asks for that side
++// with one filled button, and with both sides typed says the Dashboard's month in one sentence, the split in "The figures".
++// The headline, Next best action's spare.monthly and Budget's "about $X is left each month" are pinned together.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { renderPage, textOf } from "../qa/fixtures/fake-dom.mjs";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { renterDebtPlan } from "../qa/fixtures/renter-debt-plan.mjs";
++import { retiredCouplePlan } from "../qa/fixtures/retired-couple-plan.mjs";
++import { freelancerPlan } from "../qa/fixtures/round8-households.mjs";
++import { emptyPlan } from "../core/schema/migrate.js";
++import { compute as nba } from "../modules/overview/next-best-action/compute.js";
++import { firstCard } from "../qa/first-view-lib.mjs";
++
++const T = "2026-11-16";
++const url = (g, id) => new URL(`../modules/${g}/${id}/view.js`, import.meta.url).href;
++const IS = url("cashflow", "income-statement");
++const heroOf = (root) => root.all().find((e) => e.tagName === "SECTION" && e.className.includes("hero"));
++const h1Of = (root) => textOf(heroOf(root).children.find((c) => c.tagName === "H1"));
++const ways = (root) => root.all().filter((e) => e.tagName === "A" && /\bbtn\b/.test(e.className || "")).map((e) => [textOf(e), /secondary/.test(e.className) ? "outlined" : "filled", e.getAttribute("href")]);
++const num = (s) => Number(String(s).replace(/[^\d.]/g, ""));
++const draw = (p, computeOf = { "overview/next-best-action": nba }) => { p.transactions = []; return renderPage(IS, p, T, { computeOf }); };
++/** The figures part's rows: [label, value]. */
++const rowsOf = (root) => {
++  const det = root.all().find((e) => e.tagName === "DETAILS" && e.dataset?.part === "figures");
++  assert.ok(det, "a 'The figures' part");
++  return det.all().filter((e) => e.tagName === "LI").map((li) => [textOf(li.all().find((e) => e.className === "body")), num(textOf(li.all().find((e) => e.className === "st")))]);
++};
++/** Comes in, less every row before the last, is the last row within $3 (each row is rounded). */
++const addsUp = (rows) => {
++  const [[inLabel, gross], ...rest] = rows, [lastLabel, last] = rest.pop();
++  assert.equal(inLabel, "Comes in before tax");
++  assert.match(lastLabel, /^(Left over|Short)$/);
++  const left = gross - rest.reduce((a, [, v]) => a + v, 0);
++  assert.ok(Math.abs((lastLabel === "Short" ? -last : last) - left) <= 3, `${JSON.stringify(rows)} adds to ${left}`);
++};
++
++test("(a) income typed, nothing on Expenses (freelancer): no $0, asks for spending, 'Type what you spend' filled", async () => {
++  const r = await draw(freelancerPlan());
++  const hero = textOf(heroOf(r.root));
++  assert.ok(!/\$0\b/.test(hero), hero);
++  assert.equal(h1Of(r.root), "Add what you spend to see what you keep.");
++  assert.match(hero, /^Add what you spend to see what you keep\. \$[\d,]+ a month comes in before tax, from your Income page; nothing is on your Expenses page yet\./);
++  assert.deepEqual(ways(r.root), [["Type what you spend", "filled", "#/cashflow/expenses"], ["Import a bank file", "outlined", "#/transactions/import"]]);
++  assert.ok(!r.root.all().some((e) => e.tagName === "DETAILS"), "no part");
++});
++
++test("(b) spending typed, no income: no $0, asks for income", async () => {
++  const p = familyPlan(T); p.income = [];
++  const r = await draw(p);
++  const hero = textOf(heroOf(r.root));
++  assert.ok(!/\$0\b/.test(hero), hero);
++  assert.equal(h1Of(r.root), "Add what comes in to see what you keep.");
++  assert.match(hero, /\$[\d,]+ a month goes out, from your Expenses page; nothing is on your Income page yet\./);
++  assert.deepEqual(ways(r.root), [["Type what comes in", "filled", "#/cashflow/income"], ["Import a bank file", "outlined", "#/transactions/import"]]);
++});
++
++test("(c) the empty plan: what to add first, 'Type what comes in' filled", async () => {
++  const r = await draw(emptyPlan());
++  assert.equal(h1Of(r.root), "Add what comes in and what you spend to see what you keep.");
++  assert.ok(!/\$/.test(textOf(heroOf(r.root))));
++  assert.deepEqual(ways(r.root).map((w) => w.slice(0, 2)), [["Type what comes in", "filled"], ["Import a bank file", "outlined"]]);
++});
++
++test("(d') both typed, Next best action not there: both typed figures, the page's name, no part", async () => {
++  const r = await draw(familyPlan(T), {});
++  assert.equal(h1Of(r.root), "Income statement");
++  assert.match(textOf(heroOf(r.root)), /From the Income and Expenses pages: \$[\d,]+ a month comes in before tax and \$[\d,]+ goes out\./);
++  assert.ok(!/\$0\b/.test(textOf(heroOf(r.root))));
++  assert.ok(!r.root.all().some((e) => e.tagName === "DETAILS"));
++});
++
++for (const [name, make] of [["family", () => familyPlan(T)], ["renterDebt", renterDebtPlan], ["retiredCouple", retiredCouplePlan]]) {
++  test(`(d, f) ${name}: headline = Next best action's month = Budget's 'left each month'; the rows add up; first card at most 40 words, one filled`, async () => {
++    const p = make(); p.transactions = [];
++    const spare = nba(structuredClone(p), { today: T }).spare;
++    const r = await draw(structuredClone(p));
++    const m = h1Of(r.root).match(/^Your plan keeps about \$([\d,]+) a month\.$/);
++    assert.ok(m, h1Of(r.root));
++    assert.equal(num(m[1]), Math.round(spare.monthly));
++    const b = await renderPage(url("cashflow", "budget"), structuredClone(p), T, { computeOf: { "overview/next-best-action": nba } });
++    const bm = b.text().match(/about \$([\d,]+) is left each month/);
++    assert.ok(bm, "Budget's start from Expenses says the month");
++    assert.equal(num(bm[1]), num(m[1]));
++    assert.match(textOf(heroOf(r.root)), /\. That is \$[\d,]+ a month before tax, less [a-z ,]+, from the Income and Expenses pages\./);
++    const rows = rowsOf(r.root);
++    addsUp(rows);
++    assert.equal(rows[rows.length - 1][1], Math.round(spare.monthly));
++    const fc = firstCard(r.root);
++    assert.ok(fc.words <= 40, `${fc.words} words`);
++    assert.equal(ways(r.root).filter((w) => w[1] === "filled").length, 1);
++    assert.deepEqual(ways(r.root), [["See it on Expenses", "filled", "#/cashflow/expenses"], ["Import a bank file", "outlined", "#/transactions/import"]]);
++  });
++}
++
++test("(e) other costs Next best action takes off (rentCosts) get a row, and the rows still add up", async () => {
++  const s = { gross: 5000, federalTax: 400, payrollTax: 380, stateTax: 120, spending: 2500, retirementSaving: 300, goalSaving: 100, rentCosts: 300, careLost: 0 };
++  s.monthly = s.gross - 900 - 2500 - 400 - 300;
++  const r = await draw(familyPlan(T), { "overview/next-best-action": () => ({ ready: true, spare: s }) });
++  const rows = rowsOf(r.root);
++  assert.deepEqual(rows.find(([t]) => t === "Other costs"), ["Other costs", 300]);
++  addsUp(rows);
++  assert.match(textOf(heroOf(r.root)), /less tax, spending, saving and more, from/);
++  assert.ok(firstCard(r.root).words <= 40);
++});
++
++test("a short month: 'Short' row and the part says '$X short'", async () => {
++  const s = { gross: 3000, federalTax: 200, payrollTax: 230, spending: 2800, retirementSaving: 0, goalSaving: 66, monthly: -296 };
++  const r = await draw(familyPlan(T), { "overview/next-best-action": () => ({ ready: true, spare: s }) });
++  assert.equal(h1Of(r.root), "Your plan is about $296 short a month.");
++  const rows = rowsOf(r.root);
++  assert.deepEqual(rows[rows.length - 1], ["Short", 296]);
++  addsUp(rows);
++  assert.ok(r.text().includes("$296 short"));
++});
+-- 
+2.43.0
+

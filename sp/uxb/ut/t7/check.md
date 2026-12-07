@@ -1,0 +1,2 @@
+# Check of 7a2722a (ut/t7 withholding)
+Finding closed in the real app (family 2026-12-07, retired couple asking and after "No, none", freelancer). Tests pass: 709/0 focused, 219/0 invariance+first-view, 11 reader modules 0 fail, check OK, leak-guard OK, first-view-node passes. Trailers right, one CHANGELOG line, no digest rewritten (words-back helper). Open: print sheet still writes Step 4(c) $5,254 for the one paycheck left (w4Sheet unchanged by brief); ug-g2 first-card word cap loosened 70 to 95 with comment. 320 px and dark not re-shot by me.

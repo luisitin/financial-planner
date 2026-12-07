@@ -1,0 +1,466 @@
+From 8809f19 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 09:38:12 +0000
+Subject: [PATCH 1/2] Will the money last?: typed spending is a total, "Lee at
+ 62 too", a wait that names its question
+
+The "Type my own" box under "Spend each month" is labelled "Total a month, not the extra"; a try
+says "Trying: spending $800 a month, $1,750 less than now." and a total under half of today's gets
+one quiet "Meant $800 more? Try $3,350" (the figure typed is still the one tried). After a tap on
+Pat's age, "Lee at 62 too" stands beside the unchanged "Both in the same year". The waiting headline
+reads "Checking whether the money lasts if Pat and Lee stop at 65"; a try's line "Checking this try
+against bad years.". The tries' chips are at least 44 px wide.
+Findings: j3-01, j3-02, j3-03, p8-proj-checking, p8-small-targets.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                  |   1 +
+ modules/retirement/projection/README.md       |  23 +++
+ modules/retirement/projection/compute.js      |  33 ++++
+ modules/retirement/projection/module.test.mjs |   3 +-
+ modules/retirement/projection/view.js         |  38 +++--
+ tests/levers-before.test.mjs                  |   4 +-
+ tests/uc-c1-money-lasts.test.mjs              |   9 +-
+ tests/ut-t3-money-lasts-tries.test.mjs        | 156 ++++++++++++++++++
+ 8 files changed, 249 insertions(+), 18 deletions(-)
+ create mode 100644 tests/ut-t3-money-lasts-tries.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index a572059..60f6313 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Will the money last?'s tries: "Type my own" under "Spend each month" is labelled "Total a month, not the extra" and the try reads "Trying: spending $800 a month, $1,750 less than now.", with one quiet "Meant $800 more? Try $3,350" under the answer for a total under half of today's; after tapping 62 for Pat a quiet "Lee at 62 too" stands beside "Both in the same year" (unchanged) and gives "Pat stops in 2027 (62), Lee in 2029 (62)."; the wait reads "Checking whether the money lasts if Pat and Lee stop at 65" (a try's live line "Checking this try against bad years."), and the tries' chips are 44 px wide.
+ - [builder:claude-b] The first-view check holds every page to a new rule, S19 (review findings p9-hero-density-everywhere, p6-hero-walls, p10-05, p5-hero-long, p7-hero-longtext, p10-16): a page's first card says at most 40 words under its headline before its first button, tile, list or part, aiming at the owner's "about 25 words"; 56 pages over it today (140 drawings, worst "How much to take out" at 96 words) are written down in tests/first-view.known.json as "hero", to go only down.
+ - [builder:claude-b] The first-view check holds every page to a new rule, S18 (review finding p10-15): each household's first view shows at least one filled button, the page's next step (its open form's Add or Save, else a link drawn as a button), unless the page marks that state data-no-filled with one of five reasons the design log chose (qa/first-view-lib.mjs NO_FILLED: does-not-apply, asking, at-the-bank, chips, downloads); 65 pages that have none in some household are written down in tests/first-view.known.json (164 drawings) to go down page by page.
+ - [builder:claude-b] The first-view check holds every page to a new rule, S17 (docs/OPTIONAL.md R33): each row of "More on this" is a question with the page it leads to named under it as the menu shows it ("What do my debts cost?" over "Debts", or "<answer> · <name>"), never the page itself and never a page outside the menu; a "More on this" or "Next" card drawn by hand counts, and so does an answer page with nowhere to go next. links() now refuses a row that is not a question or that leads to its own page. Net worth's four rows name their pages and its last reads "Can I print it all on one page?" over "Balance sheet"; 288 counts on 76 pages are written down in tests/first-view.known.json to go down page by page.
+diff --git a/modules/retirement/projection/README.md b/modules/retirement/projection/README.md
+index 5eef69d..8431de1 100644
+--- a/modules/retirement/projection/README.md
++++ b/modules/retirement/projection/README.md
+@@ -52,6 +52,29 @@ commit 0ab3d75 for every invented household):
+    the line says both in one row);
+    its chips are "As today" (or "$3,000 (now)" for a typed figure), "+$500", "+$1,000" and "Type my own" (an empty box with
+    today's figure grey). The app's own presets stay readable with amounts hidden (`data-not-money`, core/look.js).
++
++**The tries after the usability review (track ut/t3, findings j3-01, j3-02, j3-03, p8-proj-checking, p8-small-targets)**
++- *The typed box is a total.* "Type my own" under "Spend each month" opens a box labelled "Total a month, not the extra" (today's
++  figure grey, blank). The "Trying:" line says the total and how far it is from now (`spendTryWords`): "Trying: spending $800 a
++  month, $1,750 less than now. Nothing is saved unless you keep it." The figure is before health insurance, as the settings box's
++  is; the words never say it includes everything. Keep's green line is unchanged ("Saved: spending in retirement $3,050 a month.").
++- *"Meant $800 more?"* A total typed under half of today's may have been meant as an extra (Pat typed 800 for "$800 more"): one
++  quiet button under the live line, "Meant $800 more? Try $3,350" (`meantMore`). It tries today's figure plus the one typed,
++  saves nothing, and is gone once taken. The figure typed is still the one tried: a real cut to $800 is tested as typed.
++- *"Lee at 62 too".* After a tap on Pat's age in the different-years reading, a quiet "Lee at 62 too" stands after "Both in the
++  same year" (which is unchanged: it lines Lee up by the calendar year, so Lee gets 60). It sets Lee's tried age to Pat's ("Pat
++  stops in 2027 (62), Lee in 2029 (62).", "Keep Pat 62, Lee 62"); drawn only when that age is still ahead for Lee, Lee is not at it
++  already, and the toggle would give another age. Nothing is saved.
++- *The wait names the question* (`checkingWords`): the page's headline while the bad-run check runs reads "Checking whether the
++  money lasts if Pat and Lee stop at 65" (nobody working: "... to the end"), a try's "... if Pat stops at 62 and Lee at 65", and the
++  live line under the row "Checking this try against bad years." No verdict is shown before it is known (HC-2 stands); aria-busy,
++  the muted colour and the held heights are as before. No working ahead of the chips (careful.js has no way to stop a run).
++- The tries' chips are at least 44 px wide (`.pj-tries .chip`, scoped in the page's style).
++
++Formulas: `spendTryWords(tried, base, money)`: difference = round(tried) − round(base), the two figures as shown; "more" above 0,
++"less" below, "the same as now" at 0. `meantMore(tried, base, ceiling = 100000)`: base + tried when 0 < tried < base / 2 and base +
++tried ≤ ceiling (the page passes its spending ceiling, $100,000 a month), else null. `checkingWords(stop)`: "Checking whether the
++money lasts" + `stopWho`'s tail, or "... to the end" when nobody works. Tests: tests/ut-t3-money-lasts-tries.test.mjs.
+ Then the card "What this answer rests on" (its line is `restsStatus`: "2 not counted", the tags' own word, else "2 we guessed",
+ "our guess", "6 numbers": one count, never over 20 characters), the parts ("4 more numbers": the average-markets answer "If
+ markets do as well as average, it could pay about $6,200 a month ($74,600 a year).", the chance at the plan's figure and the four
+diff --git a/modules/retirement/projection/compute.js b/modules/retirement/projection/compute.js
+index 83ca373..79028a4 100644
+--- a/modules/retirement/projection/compute.js
++++ b/modules/retirement/projection/compute.js
+@@ -1996,3 +1996,36 @@ export function stopChips(now, ageNow) {
+   if (list.length < 3 && Number.isFinite(now)) list = [...new Set([...list, now + 1, now + 2, now + 3])].filter((a) => a > ageNow && a <= 80).sort((x, y) => x - y).slice(0, 4);
+   return list.map((a) => ({ value: a, label: a === now ? `${a} (now)` : String(a) }));
+ }
++
++/**
++ * The waiting headline while a plan (or a try) is checked against bad years (review j3-03, p8-proj-checking): it names the
++ * question and the ages it is about, with no dots (Goal seek's rule, p12-01). `stop` is stopWho(). "Checking whether the money
++ * lasts if Pat and Lee stop at 65"; nobody working: "Checking whether the money lasts to the end".
++ */
++export function checkingWords(stop) {
++  if (!stop || stop.nobody || !stop.tail) return "Checking whether the money lasts to the end";
++  return `Checking whether the money lasts${stop.tail}`;
++}
++
++/**
++ * The spending part of a try's "Trying:" line (review j3-01): the total a month tried, and how far it is from now, on the two
++ * figures as shown (Math.round of each). "spending $800 a month, $1,750 less than now"; "spending $3,050 a month, $500 more
++ * than now"; "spending $2,550 a month, the same as now". The figure is before health insurance, as the box's own is.
++ */
++export function spendTryWords(tried, base, money) {
++  const t = Math.round(Number(tried) || 0), b = Math.round(Number(base) || 0), diff = t - b;
++  const tail = diff === 0 ? "the same as now" : `${money(Math.abs(diff))} ${diff > 0 ? "more" : "less"} than now`;
++  return `spending ${money(t)} a month, ${tail}`;
++}
++
++/**
++ * A total typed far under today's that may have been meant as an extra (review j3-01: "+$500" chips beside a box that takes the
++ * total; Pat typed 800 meaning $800 more). base + tried when 0 < tried < base / 2 and base + tried is at most the ceiling, else
++ * null. Only an offer: the figure typed is still the one tried.
++ */
++export function meantMore(tried, base, ceiling = 100000) {
++  const t = Number(tried), b = Number(base);
++  if (!Number.isFinite(t) || !Number.isFinite(b)) return null;
++  if (!(t > 0 && t < b / 2)) return null;
++  return b + t <= ceiling ? b + t : null;
++}
+diff --git a/modules/retirement/projection/module.test.mjs b/modules/retirement/projection/module.test.mjs
+index edbb7f8..52fb06c 100644
+--- a/modules/retirement/projection/module.test.mjs
++++ b/modules/retirement/projection/module.test.mjs
+@@ -1766,7 +1766,8 @@ async function sfDraw(plan, { route = { rest: [], query: {} } } = {}) {
+   // the headline, the bad-run line and (under a short answer) the card's rows are worked out after the first paint
+   for (let i = 0; i < 200; i++) {
+     const h1 = r.root.all().find((e) => e.tagName === "H1")?.textContent ?? "";
+-    if (!/Checking your plan/.test(h1) && !r.root.all().some((e) => e.getAttribute("aria-busy") === "true" && e.closest(".hero"))) break;
++    // (the waiting words name the question since ut/t3, j3-03: "Checking whether the money lasts ...")
++    if (!/^Checking/.test(h1) && !r.root.all().some((e) => e.getAttribute("aria-busy") === "true" && e.closest(".hero"))) break;
+     await sleepSF(50);
+   }
+   return r;
+diff --git a/modules/retirement/projection/view.js b/modules/retirement/projection/view.js
+index 16c98a4..1e6f28d 100644
+--- a/modules/retirement/projection/view.js
++++ b/modules/retirement/projection/view.js
+@@ -5,7 +5,7 @@
+ import { part, parts, rest, choice, links } from "../../../core/ui/more.js";
+ import { listOf as happeningsOf, effects as happeningEffects, lineWords, effectSay, noteWords, howWords, check as checkHappening, saveHappening, removeHappening, nextId, homeFacts, datedGoals, whoWords, clean as cleanHappening, AMOUNT_CEILING, MONTHLY_CEILING, MOVE_FROM, MOVE_INTO, MOVE_BUCKET, moveTail, wantsBrackets, moveHolds } from "../happenings.js";
+ import { buildInputs, compute, earlyNote, earlyTaxWords, savingsUnknown, nothingSaved, unknownWords, healthAdded, healthSummary, incomeWords, onJobWords, spouseWords, saveSpendingFigure, spendingLoanWords, middleWords, SPEND_RULES, easeWords, easeSaveWords, easeAgeCheck, EASE_CHIPS,
+-  roundShown, monthShown, stopWho, headWords, spendWords as spendSay, badRunWords, BAD_RUN_WAIT, healthOnceWords, planToWords, startSaving, startWords, START_CHIPS, stopChips } from "./compute.js";
++  roundShown, monthShown, stopWho, headWords, spendWords as spendSay, badRunWords, BAD_RUN_WAIT, healthOnceWords, planToWords, startSaving, startWords, START_CHIPS, stopChips, checkingWords, spendTryWords, meantMore } from "./compute.js";
+ import { twoDates } from "../../debt/payoff/compute.js";
+ import { STRATEGIES, EASE_MAX } from "../../../core/math/retirement.js";
+ import { lineChart } from "../charts.js";
+@@ -148,7 +148,7 @@ export function render(root, ctx) {
+   // action on the screen, "Add it" or "Save"; critic of gap design #1, F5)
+   // (an inline link is 44 px tall and at least 44 px wide: "Ages ›" alone was 40 px wide; the padding is taken back by the margin,
+   // so the words do not move; z1 fix round, critic P5)
+-  root.append(ui.h("style", {}, ".pj-link { display: inline; padding: 14px 4px; margin: -14px -4px; } [data-part=\"happenings\"] .chip.on, .pj-tries .chip.on, .pj-start .chip.on, .pj-settings .chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--text); } [data-part=\"happenings\"] .chip.on::before, .pj-tries .chip.on::before, .pj-start .chip.on::before, .pj-settings .chip.on::before { content: \"\\2713\\00a0\"; color: var(--accent-ink); } .pj-tries { margin-top: 8px; } .pj-also { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; margin: 0; } .pj-tries .field { margin-bottom: 4px; } .pj-real h1 .muted, .pj-trybox h1 .muted { white-space: nowrap; } .pj-chart { margin: 8px 0; } .pj-chart-cap { margin: 0 0 2px; } button.pj-quiet { background: none; border: 0; color: var(--accent-ink); font-weight: 400; padding: 0; min-height: 44px; vertical-align: middle; text-decoration: none; text-align: left; } .pj-ss { margin-top: 12px; } .pj-ss .pj-ss-links { display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 16px; max-width: 100%; vertical-align: middle; } .pj-ss .pj-ss-links > * { white-space: nowrap; } .pj-ss button.pj-ss-wont { color: var(--muted); } .pj-result { margin: 4px 0; } .pj-result-box { margin-bottom: 8px; }"));
++  root.append(ui.h("style", {}, ".pj-link { display: inline; padding: 14px 4px; margin: -14px -4px; } [data-part=\"happenings\"] .chip.on, .pj-tries .chip.on, .pj-start .chip.on, .pj-settings .chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--text); } [data-part=\"happenings\"] .chip.on::before, .pj-tries .chip.on::before, .pj-start .chip.on::before, .pj-settings .chip.on::before { content: \"\\2713\\00a0\"; color: var(--accent-ink); } .pj-tries { margin-top: 8px; } .pj-tries .chip { min-width: 44px; } .pj-reading .pj-two { display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 16px; max-width: 100%; vertical-align: middle; } .pj-two > * { white-space: nowrap; } .pj-also { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; margin: 0; } .pj-tries .field { margin-bottom: 4px; } .pj-real h1 .muted, .pj-trybox h1 .muted { white-space: nowrap; } .pj-chart { margin: 8px 0; } .pj-chart-cap { margin: 0 0 2px; } button.pj-quiet { background: none; border: 0; color: var(--accent-ink); font-weight: 400; padding: 0; min-height: 44px; vertical-align: middle; text-decoration: none; text-align: left; } .pj-ss { margin-top: 12px; } .pj-ss .pj-ss-links { display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 16px; max-width: 100%; vertical-align: middle; } .pj-ss .pj-ss-links > * { white-space: nowrap; } .pj-ss button.pj-ss-wont { color: var(--muted); } .pj-result { margin: 4px 0; } .pj-result-box { margin-bottom: 8px; }"));
+   const money = (n) => fmt.money(n, cur);
+   // taps let go just after one that scrolled the page (B4): the second of a double tap lands on whatever slid under the finger
+   // (the press too: it would move the focus to the link under the finger)
+@@ -292,7 +292,7 @@ export function render(root, ctx) {
+   const guessMark = () => (stop.guessed && !unknownYet ? [" ", ui.h("span", { class: "muted", dataset: { guess: "" }, style: { fontSize: "var(--fs-md)", fontWeight: "400" } }, "(our guess)")] : []);
+   const setHead = (el, core) => el.replaceChildren(headWords(core, d, stop), ...guessMark());
+   const headline = waiting
+-    ? ui.h("h1", { "aria-busy": "true", style: { minHeight: "2.5em", color: "var(--muted)" } }, "Checking your plan against bad years...")
++    ? ui.h("h1", { "aria-busy": "true", style: { minHeight: "2.5em", color: "var(--muted)" } }, checkingWords(stop))   // names what is checked, with its ages (j3-03)
+     : ui.h("h1", {}, headWords(canTurn ? finalHead(known) : averageHead, d, stop), ...guessMark());
+   // what waits for the headline's own words while they are being checked (the "Before your change" line, review 2026-11-12, F5)
+   const onHead = [];
+@@ -722,6 +722,9 @@ function triesArea(ctx, d, { money, moneyR, stop, spendNow, realBox, tryBox, rea
+     if (spendMoved()) parts.push(`spending in retirement ${money(trial.spend)} a month`);
+     return parts;
+   };
++  // the "Trying:" line: as keepWords, with the spending said as a total and how far it is from now (j3-01: 800 typed meaning
++  // "$800 more" read as a try of $800 a month with nothing to say so)
++  const tryWords = () => { const parts = keepWords(); if (spendMoved()) parts[parts.length - 1] = spendTryWords(trial.spend, base, money); return parts; };
+   // the button names everything it writes (P2, G4): "Keep 62" for one adult, "Keep Pat 62, Lee 60", "Keep $3,050 a month"
+   const keepLabel = () => {
+     const parts = movedPeople().map((w) => (stop.people.length > 1 || (d.people?.length ?? 1) > 1 ? `${NameIn(w.name)} ${trial.ages[w.id]}` : String(trial.ages[w.id])));
+@@ -769,11 +772,11 @@ function triesArea(ctx, d, { money, moneyR, stop, spendNow, realBox, tryBox, rea
+     if (steadyT) {
+       // the same chance check as the page's own headline, with the same waiting words (P1)
+       head.setAttribute?.("aria-busy", "true"); head.style.color = "var(--muted)";
+-      head.append("Checking your plan against bad years...");
++      head.append(checkingWords(st));   // the try's own ages (j3-03)
+       // (in words while it is worked out, never a sentence with a hole: N1)
+       lede.style.display = "grid"; lede.dataset.waiting = "";
+       lede.append(...heldWords(ui, `${sp} ${BAD_RUN_WAIT}`, `${sp} ${dt.verdict === "on track" ? badRunWords(Math.max(10, planned * 2), money) : badRunWords(Math.max(10, planned - 990), money, planned)}`));
+-      line?.replaceChildren("Working out what this try does...");
++      line?.replaceChildren("Checking this try against bad years.");
+       let inputs = null;
+       try { inputs = buildInputs(copy, { today }).inputs ?? null; } catch { inputs = null; }
+       whenWorked(ctx, lede, { key: keyOf(["careful", today, 0, inputs]), steps: () => (inputs ? carefulSettled(copy, (q) => buildInputs(q, { today }).inputs ?? null, { legacy: 0, chance: CAREFUL_CHANCE }) : null) },
+@@ -794,7 +797,7 @@ function triesArea(ctx, d, { money, moneyR, stop, spendNow, realBox, tryBox, rea
+     }
+     const hs = healthOnceWords(dt.health, money);
+     tryBox.replaceChildren(...[
+-      ui.h("p", { class: "small", dataset: { trying: "" } }, ui.h("strong", {}, "Trying: "), `${keepWords().join("; ")}. Nothing is saved unless you keep it.`),
++      ui.h("p", { class: "small", dataset: { trying: "" } }, ui.h("strong", {}, "Trying: "), `${tryWords().join("; ")}. Nothing is saved unless you keep it.`),
+       head,
+       lede,
+     ]);
+@@ -822,15 +825,20 @@ function triesArea(ctx, d, { money, moneyR, stop, spendNow, realBox, tryBox, rea
+   const refocus = (sel) => { const el = sel ? area.querySelector?.(sel) : null; el?.focus?.(); };
+   const pressedIn = (id) => `[data-choice="${id}"] [aria-pressed="true"]`;
+   const plainChips = (node, labels) => { for (const b of node.querySelectorAll?.("button") ?? []) if (labels.includes(b.textContent)) b.setAttribute("data-not-money", ""); return node; };
+-  const resultBlock = () => {
++  const resultBlock = (where) => {
+     resultLine = ui.h("p", { class: "pj-result", "aria-live": "polite" });
+-    return ui.h("div", { class: "pj-result-box" }, resultLine,
++    // a total far under today's may have been meant as an extra (j3-01): one quiet offer of the "more" reading; the figure typed
++    // is still the one tried, and nothing is saved
++    const more = where === "spend" && spendMoved() ? meantMore(trial.spend, base, SPEND_MONTHLY_CEILING) : null;
++    const meant = more === null ? null : ui.h("button", { type: "button", class: "secondary pj-quiet", dataset: { meantMore: "" }, style: { display: "block" },
++      onClick: () => { const x = t(); x.last = "spend"; x.spend = more; draw(pressedIn("spend-month")); drawTry(); } }, `Meant ${money(trial.spend)} more? Try ${money(more)}`);
++    return ui.h("div", { class: "pj-result-box" }, resultLine, meant,
+       ui.h("div", { class: "row pj-keep" }, ui.h("button", { type: "button", class: "btn secondary", onClick: keep }, keepLabel()), ui.h("button", { type: "button", class: "btn secondary", onClick: letGo }, "Back to my plan")));
+   };
+   const draw = (focus = null) => {
+     const rows = [], alsoTry = [];
+     resultLine = null;
+-    const after = (where) => (changed() && (trial.last ?? "lead") === where ? resultBlock() : null);
++    const after = (where) => (changed() && (trial.last ?? "lead") === where ? resultBlock(where) : null);
+     const put = (where) => { const r = after(where); if (r) rows.push(r); };
+     if (lead) {
+       const presets = stopChips(lead.age, ageNow(leadP));
+@@ -877,8 +885,16 @@ function triesArea(ctx, d, { money, moneyR, stop, spendNow, realBox, tryBox, rea
+               if (x.split) { delete x.ages[partner.id]; x.partnerOpen = true; } else { align(x); x.partnerOpen = false; }
+               draw("[data-split]"); drawTry();
+             } }, split() ? "Both in the same year" : "Different years");
++          // "Lee at 62 too" beside the toggle (j3-02): the toggle lines Lee up by the calendar year, so Lee got 60 when Pat wanted
++          // "both at 62"; this one sets the same age. Only where the toggle would give another age, and the age is open to Lee
++          const la = ageOf(lead), yearAge = partner && partP ? Math.max(ageNow(partP) + 1, leadP.birthYear + la - partP.birthYear) : la;
++          const same = split() && agesMoved() && la >= ageNow(partP) + 1 && ageOf(partner) !== la && yearAge !== la
++            ? ui.h("button", { type: "button", class: "secondary pj-quiet", dataset: { same: "" },
++              onClick: () => { const x = t(); setAge(x, partner, ageOf(lead)); x.partnerOpen = true; x.last = "lead"; draw("[data-split]"); drawTry(); } }, `${NameIn(partner.name)} at ${la} too`)
++            : null;
+           const r = reading();
+-          rows.push(ui.h("p", { class: "small muted pj-reading" }, r ? `${r} ` : null, toggle));
++          // (the two quiet links keep 16 px between them, and wrap whole: "Buttons keep room from their neighbours", 2026-11-26)
++          rows.push(ui.h("p", { class: "small muted pj-reading" }, r ? `${r} ` : null, same ? ui.h("span", { class: "pj-two" }, toggle, " ", same) : toggle));
+         }
+       }
+     }
+@@ -888,7 +904,7 @@ function triesArea(ctx, d, { money, moneyR, stop, spendNow, realBox, tryBox, rea
+       const v = trial?.spend ?? base;
+       const ch = choice(ctx, { id: "spend-month", label: "Spend each month", value: v,
+         presets: [{ value: base, label: fromToday ? "As today" : `${money(base)} (now)` }, { value: base + 500, label: "+$500" }, { value: base + 1000, label: "+$1,000" }],
+-        own: { type: "money", label: "Spend each month", min: 0, max: SPEND_MONTHLY_CEILING, blank: true, placeholder: Math.round(base).toLocaleString("en-US") },
++        own: { type: "money", label: "Total a month, not the extra", min: 0, max: SPEND_MONTHLY_CEILING, blank: true, placeholder: Math.round(base).toLocaleString("en-US") },
+         onPick: (val) => { const x = t(); x.last = "spend"; x.spend = Math.round(val) === base ? null : val; draw(pressedIn("spend-month")); drawTry(); } });
+       rows.push(ui.h("div", { class: "field", dataset: { spendTry: "" } }, ui.h("span", { class: "field-label" }, "Spend each month"), plainChips(ch, ["+$500", "+$1,000"])));
+     } else {
+diff --git a/tests/levers-before.test.mjs b/tests/levers-before.test.mjs
+index b875093..67b09c5 100644
+--- a/tests/levers-before.test.mjs
++++ b/tests/levers-before.test.mjs
+@@ -27,8 +27,8 @@ async function settled(r, { head = false } = {}) {
+   // the card's rows (and, with `head`, the headline's own words) are worked out after the first paint
+   for (let i = 0; i < 200; i++) {
+     const busy = r.root.querySelector(".lv-rows")?.getAttribute("aria-busy");
+-    const checking = head && /Checking your plan/.test(r.root.all().find((e) => e.tagName === "H1")?.textContent ?? "");
+-    if (!busy && !checking) return;
++    const checking = head && /^Checking/.test(r.root.all().find((e) => e.tagName === "H1")?.textContent ?? "");
++    if (!busy && !checking) return;   // (the waiting words name the question since ut/t3, j3-03)
+     await sleep(50);
+   }
+ }
+diff --git a/tests/uc-c1-money-lasts.test.mjs b/tests/uc-c1-money-lasts.test.mjs
+index 24d0bf2..8fb92cf 100644
+--- a/tests/uc-c1-money-lasts.test.mjs
++++ b/tests/uc-c1-money-lasts.test.mjs
+@@ -21,7 +21,8 @@ async function draw(plan, route = { rest: [], query: {} }) {
+   fullSelectors();   // ".pj-tries .notice", as a browser reads it
+   const { compute: nba } = await import("../modules/overview/next-best-action/compute.js");
+   const r = await renderPage(VIEW, plan, T, { route, computeOf: { "overview/next-best-action": nba } });
+-  for (let i = 0; i < 200; i++) { const h1 = r.root.all().find((e) => e.tagName === "H1")?.textContent ?? ""; if (!/Checking your plan/.test(h1) && !r.root.all().some((e) => e.getAttribute("aria-busy") === "true" && e.closest(".hero"))) break; await sleep(50); }
++  // (the waiting headline names what it checks since ut/t3, j3-03: "Checking whether the money lasts if ...")
++  for (let i = 0; i < 200; i++) { const h1 = r.root.all().find((e) => e.tagName === "H1")?.textContent ?? ""; if (!/^Checking/.test(h1) && !r.root.all().some((e) => e.getAttribute("aria-busy") === "true" && e.closest(".hero"))) break; await sleep(50); }
+   return r;
+ }
+ const button = (root, text, within = null) => (within ?? root).all().find((e) => e.tagName === "BUTTON" && e.textContent === text);
+@@ -145,7 +146,7 @@ async function settled(r) {
+   for (let i = 0; i < 200; i++) {
+     const h = r.root.querySelector(".pj-trybox h1");
+     const busy = r.root.all().some((e) => e.getAttribute?.("aria-busy") === "true" && (e.closest?.(".pj-trybox") || e.closest?.(".pj-tries")));
+-    if ((!h || !/Checking your plan/.test(h.textContent)) && !busy) return r;
++    if ((!h || !/^Checking/.test(h.textContent)) && !busy) return r;   // the waiting words name the question since ut/t3 (j3-03)
+     await sleep(50);
+   }
+   return r;
+@@ -166,7 +167,7 @@ test("(3) Pat and Lee stop in different years: 'Pat 62' moves only Pat, the answ
+   assert.equal(tryBox.hidden, false); assert.equal(r.root.querySelector(".pj-real").hidden, true);
+   assert.match(tryBox.textContent, /^Trying: Pat stops at 62\. Nothing is saved unless you keep it\./);
+   assert.match(tryBox.querySelector("h1").textContent, / if Pat stops at 62 and Lee at 65$/);
+-  assert.match(readingOf(r).textContent, /^Pat stops in 2027 \(62\), Lee in 2032 \(65\)\. Both in the same year$/);
++  assert.match(readingOf(r).textContent, /^Pat stops in 2027 \(62\), Lee in 2032 \(65\)\. Both in the same year Lee at 62 too$/);   // "Lee at 62 too" beside the toggle since ut/t3 (j3-02)
+   assert.equal(keepButton(r.root).textContent, "Keep Pat 62");
+   button(r.root, "Back to my plan").click();
+   assert.equal(r.root.querySelector(".pj-trybox").hidden, true); assert.equal(r.root.querySelector(".pj-real").hidden, false);
+@@ -288,7 +289,7 @@ test("(4) spending: one quiet tap away for a couple; '+$500' tries $3,050 a mont
+   assert.equal(own.getAttribute("placeholder"), "2,550");
+   await tap(r, "+$500", "spend-month");
+   assert.equal(r.saved.length, 0);
+-  assert.match(r.root.querySelector(".pj-trybox").textContent, /^Trying: spending in retirement \$3,050 a month\./);
++  assert.match(r.root.querySelector(".pj-trybox").textContent, /^Trying: spending \$3,050 a month, \$500 more than now\./);   // the try says the total and its difference since ut/t3 (j3-01)
+   assert.match(r.root.querySelector(".pj-trybox").textContent, /You plan to spend about \$3,050 a month\./);
+   assert.doesNotMatch(r.root.querySelector(".pj-tries").textContent, /stops in 20\d\d/, "no ages line on a spending-only try (P14)");
+   keepButton(r.root).click();
+diff --git a/tests/ut-t3-money-lasts-tries.test.mjs b/tests/ut-t3-money-lasts-tries.test.mjs
+new file mode 100644
+index 0000000..c2e9c9f
+--- /dev/null
++++ b/tests/ut-t3-money-lasts-tries.test.mjs
+@@ -0,0 +1,156 @@
++// tests/ut-t3-money-lasts-tries.test.mjs -- Will the money last?, the tries after the usability review (track ut/t3): the typed
++// spending box says it takes a total and the try says how far it is from now, with one quiet "Meant $800 more?" offer (j3-01);
++// "Lee at 62 too" beside the unchanged "Both in the same year" (j3-02); the waiting headline names what it checks (j3-03,
++// p8-proj-checking). The figures are pinned unchanged by tests/uc-c1-invariance.test.mjs.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { checkingWords, spendTryWords, meantMore, stopWho } from "../modules/retirement/projection/compute.js";
++import { migrate } from "../core/schema/migrate.js";
++import * as personas from "../qa/fixtures/setup-personas.mjs";
++
++const T = "2026-11-26";
++const money = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
++const VIEW = new URL("../modules/retirement/projection/view.js", import.meta.url).href;
++const household = (n) => migrate(personas.finishSetup(n, personas[n](T), T));
++const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
++const busyIn = (r, sel) => r.root.all().some((e) => e.getAttribute?.("aria-busy") === "true" && sel.some((s) => e.closest?.(s)));
++async function draw(plan) {
++  const { renderPage, fullSelectors } = await import("../qa/fixtures/fake-dom.mjs");
++  fullSelectors();
++  const { compute: nba } = await import("../modules/overview/next-best-action/compute.js");
++  const r = await renderPage(VIEW, plan, T, { route: { rest: [], query: {} }, computeOf: { "overview/next-best-action": nba } });
++  for (let i = 0; i < 200 && busyIn(r, [".hero"]); i++) await sleep(50);
++  return r;
++}
++async function settled(r) {
++  for (let i = 0; i < 200; i++) {
++    const h = r.root.querySelector(".pj-trybox h1");
++    if ((!h || !/^Checking/.test(h.textContent)) && !busyIn(r, [".pj-trybox", ".pj-tries"])) return r;
++    await sleep(50);
++  }
++  return r;
++}
++const button = (root, text, within = null) => (within ?? root).all().find((e) => e.tagName === "BUTTON" && e.textContent === text);
++const chipsOf = (root, id) => root.all().find((e) => e.dataset?.choice === id);
++const tap = async (r, text, id) => { button(r.root, text, id ? chipsOf(r.root, id) : null).click(); return settled(r); };
++const readingOf = (r) => r.root.querySelectorAll(".pj-reading").find((e) => e.querySelector("[data-split]"));
++const keepButton = (root) => root.all().find((e) => e.tagName === "BUTTON" && /^Keep /.test(e.textContent));
++const sameYear = () => { const p = household("patLee"); p.household.people.find((x) => x.name === "Lee").birthDate = "1965-08-15"; return p; };
++
++// ---- the words, pure ---------------------------------------------------------------------------------------------------------
++test("checkingWords: the question and its ages, no dots", () => {
++  const one = stopWho([{ id: "a", name: "Sam", birthYear: 1965, retireAge: 65 }], 2026);
++  const same = stopWho([{ id: "a", name: "Pat", birthYear: 1965, retireAge: 65 }, { id: "b", name: "Lee", birthYear: 1967, retireAge: 65 }], 2026);
++  const diff = stopWho([{ id: "a", name: "Pat", birthYear: 1965, retireAge: 62 }, { id: "b", name: "Lee", birthYear: 1967, retireAge: 65 }], 2026);
++  const nobody = stopWho([{ id: "a", name: "Ruth", birthYear: 1954, retireAge: 72 }], 2026);
++  assert.equal(checkingWords(one), "Checking whether the money lasts if you stop at 65");
++  assert.equal(checkingWords(same), "Checking whether the money lasts if Pat and Lee stop at 65");
++  assert.equal(checkingWords(diff), "Checking whether the money lasts if Pat stops at 62 and Lee at 65");
++  assert.equal(checkingWords(nobody), "Checking whether the money lasts to the end");
++  for (const s of [one, same, diff, nobody]) assert.doesNotMatch(checkingWords(s), /\.\.\.|…/);
++});
++
++test("spendTryWords: the total tried and its difference from now, on the figures as shown", () => {
++  assert.equal(spendTryWords(800, 2550, money), "spending $800 a month, $1,750 less than now");
++  assert.equal(spendTryWords(3050, 2550, money), "spending $3,050 a month, $500 more than now");
++  assert.equal(spendTryWords(2550, 2550, money), "spending $2,550 a month, the same as now");
++  assert.equal(spendTryWords(2550.4, 2549.6, money), "spending $2,550 a month, the same as now", "rounded first, as shown");
++});
++
++test("meantMore: base + tried when tried is above 0 and under half of base, and the sum is within the ceiling", () => {
++  assert.equal(meantMore(800, 2550), 3350);
++  assert.equal(meantMore(0, 2550), null);
++  assert.equal(meantMore(1275, 2550), null, "half of base is not under half");
++  assert.equal(meantMore(1274, 2550), 3824, "base / 2 - 1");
++  assert.equal(meantMore(40000, 90000, 100000), null, "over the ceiling");
++  assert.equal(meantMore(10000, 90000, 100000), 100000, "at the ceiling");
++  assert.equal(meantMore(-5, 2550), null);
++});
++
++// ---- the page --------------------------------------------------------------------------------------------------------------
++test("j3-03 the waiting headline names the ages; a try's live line says it is checked against bad years", async () => {
++  const { renderPage, fullSelectors } = await import("../qa/fixtures/fake-dom.mjs");
++  fullSelectors();
++  const { compute: nba } = await import("../modules/overview/next-best-action/compute.js");
++  const r = await renderPage(VIEW, household("patLee"), T, { route: { rest: [], query: {} }, computeOf: { "overview/next-best-action": nba } });
++  const h1 = r.root.all().find((e) => e.tagName === "H1");
++  assert.equal(h1.getAttribute("aria-busy"), "true", "first open: not yet known");
++  assert.equal(h1.textContent, "Checking whether the money lasts if Pat and Lee stop at 65");
++  for (let i = 0; i < 200 && busyIn(r, [".hero"]); i++) await sleep(50);
++  button(r.root, "67", chipsOf(r.root, "stop-at")).click();
++  const head = r.root.querySelector(".pj-trybox h1");
++  assert.equal(head.getAttribute("aria-busy"), "true");
++  assert.equal(head.textContent, "Checking whether the money lasts if Pat stops at 67 and Lee at 65");
++  assert.equal(r.root.querySelector(".pj-result").textContent, "Checking this try against bad years.");
++  await settled(r);
++  assert.doesNotMatch(r.root.querySelector(".pj-trybox h1").textContent, /^Checking/);
++});
++
++test("j3-01 Pat and Lee type 800: the box says it is a total, the try says $1,750 less than now, 'Meant $800 more? Try $3,350' tries $3,350; nothing saved", async () => {
++  const r = await draw(household("patLee"));
++  r.root.all().find((e) => e.dataset?.spendOpen !== undefined).click();
++  const spend = chipsOf(r.root, "spend-month");
++  assert.equal(r.root.all().find((e) => e.dataset?.spendTry !== undefined).querySelector(".field-label").textContent, "Spend each month");
++  button(r.root, "Type my own", spend).click();
++  const own = spend.all().find((e) => e.tagName === "INPUT");
++  assert.match(own.closest("label").textContent, /^Total a month, not the extra/);
++  own.value = "800";
++  own.dispatch("change");
++  await settled(r);
++  const box = r.root.querySelector(".pj-trybox");
++  assert.match(box.textContent, /^Trying: spending \$800 a month, \$1,750 less than now\. Nothing is saved unless you keep it\./);
++  assert.match(box.textContent, /You plan to spend about \$800 a month/, "the total typed is the one tried");
++  const meant = r.root.all().find((e) => e.dataset?.meantMore !== undefined);
++  assert.equal(meant?.textContent, "Meant $800 more? Try $3,350");
++  assert.ok(meant.closest(".pj-result-box"), "under the live line");
++  assert.equal(r.saved.length, 0);
++  meant.click(); await settled(r);
++  assert.match(r.root.querySelector(".pj-trybox").textContent, /^Trying: spending \$3,350 a month, \$800 more than now\./);
++  assert.match(r.root.querySelector(".pj-trybox").textContent, /You plan to spend about \$3,350 a month/);
++  assert.equal(r.root.all().find((e) => e.dataset?.meantMore !== undefined), undefined, "the offer is gone once taken");
++  assert.equal(keepButton(r.root).textContent, "Keep $3,350 a month");
++  assert.equal(r.saved.length, 0, "trying saves nothing");
++});
++
++test("j3-01 a chip's try has no 'Meant ... more?' offer", async () => {
++  const r = await draw(household("patLee"));
++  r.root.all().find((e) => e.dataset?.spendOpen !== undefined).click();
++  await tap(r, "+$500", "spend-month");
++  assert.equal(r.root.all().find((e) => e.dataset?.meantMore !== undefined), undefined);
++});
++
++test("j3-02 Pat and Lee: 62, then 'Lee at 62 too' tries Lee at 62; 'Both in the same year' is still there and still gives Lee 60", async () => {
++  const r = await draw(household("patLee"));
++  await tap(r, "62", "stop-at");
++  assert.match(readingOf(r).textContent, /^Pat stops in 2027 \(62\), Lee in 2032 \(65\)\. Both in the same year Lee at 62 too$/);
++  assert.equal(r.root.querySelector("[data-split]").getAttribute("aria-pressed"), "true");
++  await tap(r, "Lee at 62 too");
++  assert.equal(chipsOf(r.root, "stop-partner").querySelector('[aria-pressed="true"]').textContent, "62");
++  assert.match(readingOf(r).textContent, /^Pat stops in 2027 \(62\), Lee in 2029 \(62\)\. Both in the same year$/, "the button is gone once the ages are equal");
++  assert.match(r.root.querySelector(".pj-trybox h1").textContent, / if Pat and Lee stop at 62$/);
++  assert.equal(keepButton(r.root).textContent, "Keep Pat 62, Lee 62");
++  assert.equal(r.saved.length, 0, "the button saves nothing");
++  keepButton(r.root).click();
++  assert.deepEqual(r.saved[0].household.people.map((p) => [p.name, p.retirementAge]), [["Pat", 62], ["Lee", 62]]);
++  // the toggle as it was: the same calendar year
++  const r2 = await draw(household("patLee"));
++  await tap(r2, "62", "stop-at");
++  await tap(r2, "Both in the same year");
++  assert.match(readingOf(r2).textContent, /^Both stop in 2027 \(Pat 62, Lee 60\)\. Different years$/);
++  assert.equal(button(r2.root, "Lee at 62 too"), undefined);
++  assert.equal(r2.saved.length, 0);
++});
++
++test("j3-02 the same year: no 'Lee at ... too' button; the reading and 'Different years' as before", async () => {
++  const r = await draw(sameYear());
++  assert.match(readingOf(r).textContent, /^Lee stops the same year\. Different years$/);
++  await tap(r, "62", "stop-at");
++  assert.match(readingOf(r).textContent, /^Both stop in 2027 \(Pat 62, Lee 62\)\. Different years$/);
++  assert.equal(r.root.all().find((e) => e.dataset?.same !== undefined), undefined);
++});
++
++test("the chips of the tries are at least 44 px wide (p8-small-targets)", async () => {
++  const { readFile } = await import("node:fs/promises");
++  const src = await readFile(new URL(VIEW), "utf8");
++  assert.match(src, /\.pj-tries \.chip \{ min-width: 44px; \}/);
++});
+-- 
+2.43.0
+

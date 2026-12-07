@@ -1,0 +1,366 @@
+From be09cf2 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 10:14:20 +0000
+Subject: [PATCH 2/3] Our guesses and Step-by-step guides: the headline is the
+ answer, one clear next step
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Our guesses for you says what is left in its headline ("3 to look over", "All looked over", "Nothing guessed yet",
+"Nothing to look over"). With nothing guessed it no longer says "Every figure in your plan is one you typed.": it says
+"Every figure you were asked for is one you typed." and, while the tax the paychecks take out is worked out from pay
+(plan/words.js taxFromPay, the function Your plan reads), "The tax your paychecks take out is worked out from your pay
+until you type it." with a filled "Type it on Federal estimate ›"; else "Back to the Dashboard" is the filled one. The
+guides list carries the path's next step under its lede as its one filled button, in the words its own page draws
+(nextWay, shared with one guide's header). S18 known counts for both pages are gone.
+
+Findings: p1-guesses-contradict, S18, kit j63 item 7
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                       |  1 +
+ modules/overview/guesses/README.md | 12 +++++
+ modules/overview/guesses/view.js   | 54 ++++++++++++-------
+ modules/overview/guide/README.md   |  6 ++-
+ modules/overview/guide/view.js     | 34 ++++++++++--
+ tests/first-view.known.json        |  3 +-
+ tests/ut-t2-guesses-guide.test.mjs | 86 ++++++++++++++++++++++++++++++
+ 7 files changed, 169 insertions(+), 27 deletions(-)
+ create mode 100644 tests/ut-t2-guesses-guide.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index caef33a..6283c3b 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Our guesses for you and Step-by-step guides each end in one clear next step (review p1-guesses-contradict, S18, kit j63 item 7): Our guesses' headline is the answer ("3 to look over", "All looked over", "Nothing guessed yet"), and for the invented family it reads "Nothing to look over / Every figure you were asked for is one you typed. The tax your paychecks take out is worked out from your pay until you type it." with a filled "Type it on Federal estimate ›" and an outlined "Back to the Dashboard" (it said "Every figure in your plan is one you typed." while Your plan tagged the tax as estimated; a retired couple with no paycheck reads only the first sentence over a filled "Back to the Dashboard"); the guides list carries the path's next step as its filled button under the lede ("Continue your plan: Your month ›", "Set up my plan ›" on an empty plan, "See your plan ›" once done), and its lede is "Each guide takes you through a few pages in order. Stop any time; it remembers where you were."
+ - [design:claude-b] Your plan agrees with the rest of the app (review j1-order, p1-guesses-contradict, j1-third, p1-plan-long, p1-time-promises): "What to do next" keeps What to do with spare money's order, acts first and guides after, so the invented Riley-like renter with a 22% card reads "1 Pay down the cards first / Visa card about 22% a year. Put $840 a month on it and it is gone by about February 2027.", "2 Ask if your employer adds money when you save for retirement", "3 Build your emergency fund to 6 months" (it put the fund first); "In short" says what its date counts ("debt-free by October 2031 at what you pay now"), the tax as a bill ("about $5,253 of tax to pay in April") and, with nothing on Our guesses for you, "The tax is estimated from your pay." in place of "Some of this rests on our guesses." ("Make it fit you better" then says "The tax your paychecks take out is worked out from your pay until you type it." with "Type it on Federal estimate ›", no "See our guesses", and a retiree with no paycheck has no "(our guess)" on the tax); with the questions done the headline is the Dashboard's sentence ("Your month works. Your emergency fund is thin.", never "You're in good shape." over a red or amber row: "This year's tax needs a look first.") over the bar and a small "Your plan so far · step 2 of 8"; Get started calls the person using the app "you", never by their own name; the empty page says "Your plan starts with a few easy questions" / "About five minutes for those, about 20 for your whole plan. Stop any time."; the answer groups under "Right now" fold with "2 answers" unless they hold an amber, red or missing answer (the Riley-like page is about 2,330 px at 320 px; the invented family's groups all hold an amber or red answer, so its page stays about 2,670 px: the gain is for calmer households).
+ - [builder:claude-b] The first-view check holds every page to a new rule, S19 (review findings p9-hero-density-everywhere, p6-hero-walls, p10-05, p5-hero-long, p7-hero-longtext, p10-16): a page's first card says at most 40 words under its headline before its first button, tile, list or part, aiming at the owner's "about 25 words"; 56 pages over it today (140 drawings, worst "How much to take out" at 96 words) are written down in tests/first-view.known.json as "hero", to go only down.
+ - [builder:claude-b] The first-view check holds every page to a new rule, S18 (review finding p10-15): each household's first view shows at least one filled button, the page's next step (its open form's Add or Save, else a link drawn as a button), unless the page marks that state data-no-filled with one of five reasons the design log chose (qa/first-view-lib.mjs NO_FILLED: does-not-apply, asking, at-the-bank, chips, downloads); 65 pages that have none in some household are written down in tests/first-view.known.json (164 drawings) to go down page by page.
+diff --git a/modules/overview/guesses/README.md b/modules/overview/guesses/README.md
+index 1f335a0..a6e01b0 100644
+--- a/modules/overview/guesses/README.md
++++ b/modules/overview/guesses/README.md
+@@ -41,6 +41,18 @@ field counts as a guess only while it still equals `v` (`same()`, per unit: rate
+   "Sharper if you tell us".
+ 
+ ## The page (view.js)
++**The headline is the answer (ut/t2, 2026-11-26, p1-guesses-contradict; `tests/ut-t2-guesses-guide.test.mjs`).** The h1 says
++what is left: "3 to look over", or after "These look fine" "Looked over on Nov 26. 2 figures are still our guesses."; after
++the last one is kept this visit "All looked over" (the card below keeps the kept lines and a filled "Back to the Dashboard");
++an empty plan "Nothing guessed yet" (its card keeps the lines, the filled "Get started" and the outlined Dashboard); a plan
++with nothing guessed "Nothing to look over", all in the hero (no second card): "Every figure you were asked for is one you
++typed." and, while `taxFromPay(plan, { today })` (overview/plan/words.js, the same function Your plan's "The tax is estimated
++from your pay." reads) is true, "The tax your paychecks take out is worked out from your pay until you type it." with the
++filled "Type it on Federal estimate ›" (#/taxes/federal) and the outlined "Back to the Dashboard"; without it (a retiree with
++no paycheck) "Back to the Dashboard" is the filled one. With a fill card or skipped figures and no guesses left the hero stays
++"Our guesses for you" with its lede: "Nothing to look over" would say the opposite of the card. It never says "Every figure in
++your plan is one you typed": the tax is worked out for the person until typed.
++
+ Hero; one notice from the last save (kept in a module-level `pending`); "Is this the same loan?" (below) when there is
+ one; "Matters most" (the first four big guesses, or every frozen and stale one when there are more; when one is frozen,
+ or an older payment is stale (below), it leads and the card is titled "Type these first"); then a fold with the rest:
+diff --git a/modules/overview/guesses/view.js b/modules/overview/guesses/view.js
+index d134bf5..07be059 100644
+--- a/modules/overview/guesses/view.js
++++ b/modules/overview/guesses/view.js
+@@ -7,6 +7,7 @@ import { compute, useNewGuesses, keepOldGuesses, lookedOver, sameLoan, twoLoans,
+ import { mergeEstimators, saveField, confirmGuess } from "../../../core/estimate/index.js";
+ import { rankGuesses, rankWords, figuresKey } from "./rank.js";
+ import { part } from "../../../core/ui/more.js";
++import { taxFromPay } from "../plan/words.js";
+ 
+ const STYLE = `
+ .gs-root input::placeholder { color: var(--muted); opacity: 1; }
+@@ -351,15 +352,32 @@ export function render(page, ctx) {
+   const lookedLine = (n) => d.lookedAt ? `Looked over on ${new Date(`${String(d.lookedAt).slice(0, 10)}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })}. ${n === 1 ? "1 figure is" : `${n} figures are`} still our guesses.` : `${n} to look over`;
+   visit.hadBig ??= d.big.length > 0;
+ 
+-  root.append(ui.h("section", { class: "card accent hero" },
+-    ui.h("h1", {}, "Our guesses for you"),
+-    ui.h("p", { class: "lede" }, d.count && d.bank.length === d.count
+-      ? "Your spending rows are read from your bank files and follow them as new ones come in. Type your own figure to keep one as it is."
+-      : d.count
+-      ? "We filled in what you skipped with typical figures, so your plan works before you know every number. The first few change your answers the most. Type the real figure when you have it."
+-      : "When you leave a box empty, we fill in a typical figure so your plan still works. Every figure we fill in shows up here."),
+-    // how much is left, counting down in view (F1)
+-    left || visit.done.size ? ui.h("p", { class: "lede", style: { fontWeight: "600", marginTop: "8px" } }, left ? lookedLine(left) : "All looked over") : null));
++  // the headline is the answer (ut/t2, p1-guesses-contradict): "3 to look over", "Looked over on Nov 26. 2 figures are still
++  // our guesses.", "All looked over", "Nothing to look over" or "Nothing guessed yet". With a fill card or skipped figures and no
++  // guesses left, the hero stays "Our guesses for you": "Nothing to look over" would say the opposite of the card below it.
++  const fill = d.offers.fill ?? [], skipped = d.offers.skipped ?? [];
++  const allLooked = !left && visit.done.size > 0;
++  const nothing = !d.count && !allLooked && !fill.length && !skipped.length;
++  const head = left ? lookedLine(left) : allLooked ? "All looked over" : nothing ? (d.planEmpty ? "Nothing guessed yet" : "Nothing to look over") : "Our guesses for you";
++  if (nothing && !d.planEmpty) {
++    // nothing guessed: the one figure still worked out for the person is the tax the paychecks take out (Your plan's "The tax
++    // is estimated from your pay.", the same taxFromPay), so it is named, with the way to type it; else the way back is filled
++    let fromPay = false; try { fromPay = taxFromPay(plan, { today }); } catch { fromPay = false; }
++    root.append(ui.h("section", { class: "card accent hero" },
++      ui.h("h1", {}, head),
++      ui.h("p", { class: "lede" }, fromPay ? "Every figure you were asked for is one you typed. The tax your paychecks take out is worked out from your pay until you type it." : "Every figure you were asked for is one you typed."),
++      ui.h("div", { class: "row" },
++        fromPay ? ui.h("a", { class: "btn", href: "#/taxes/federal" }, "Type it on Federal estimate ›") : null,
++        ui.h("a", { class: fromPay ? "btn secondary" : "btn", href: "#/overview/dashboard" }, "Back to the Dashboard"))));
++  } else {
++    root.append(ui.h("section", { class: "card accent hero" },
++      ui.h("h1", {}, head),
++      ui.h("p", { class: "lede" }, d.count && d.bank.length === d.count
++        ? "Your spending rows are read from your bank files and follow them as new ones come in. Type your own figure to keep one as it is."
++        : d.count
++        ? "We filled in what you skipped with typical figures, so your plan works before you know every number. The first few change your answers the most. Type the real figure when you have it."
++        : "When you leave a box empty, we fill in a typical figure so your plan still works. Every figure we fill in shows up here.")));
++  }
+   if (pending) { root.append(sayNotice(ctx, pending, say)); ctx.announce?.(pending.text); pending = null; }
+ 
+   // "Is this the same loan?" (C2 review D2): a debt or home Get started guessed beside one of its kind added later;
+@@ -379,7 +397,6 @@ export function render(page, ctx) {
+ 
+   // "Fill in what you skipped" (spec 11.4, C7): blanks a plan made before the guesses has, with our guess for each; after "Not
+   // now" they stay here, folded, so the page never says there is nothing to look over while they wait (UX review 7)
+-  const fill = d.offers.fill ?? [], skipped = d.offers.skipped ?? [];
+   if (fill.length) root.append(fillCard(ctx, fill, { reg, today, say }));
+   else if (skipped.length) {
+     const what = listWords(skipped.map((x) => (x.case === "debt" ? `your ${x.name.toLowerCase()}` : "your spending")));
+@@ -423,21 +440,20 @@ export function render(page, ctx) {
+     // the last row kept or typed this visit: the lines stay, and the page says it is all looked over (attack2: it said
+     // "every figure is one you typed" about guesses just kept, and jumped to the top)
+     const lines = [...visit.done.values()].sort((a, b) => a.at - b.at).map((x) => holdHeight(ui.h("li", { class: "gs-done", "data-gs-path": x.path }, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `\u2713 ${x.line}`))), x.h, x.t ?? 0));
+-    root.append(ui.card("All looked over", ui.h("ul", { class: "records" }, ...lines),
+-      ui.h("div", { class: "row" }, ui.h("a", { class: "btn secondary", href: "#/overview/dashboard" }, "Back to the Dashboard"))));
++    // (the headline says "All looked over" now: the card keeps the lines, and the way back is the one filled button)
++    root.append(ui.card(null, ui.h("ul", { class: "records" }, ...lines),
++      ui.h("div", { class: "row" }, ui.h("a", { class: "btn", href: "#/overview/dashboard" }, "Back to the Dashboard"))));
+     root.append(sourcesFold());
+     return;
+   }
+   if (!d.count) {
+     // (with the fill card above, it is the page: "every figure is one you typed" would say the opposite of it)
+     if (fill.length || skipped.length) { root.append(sourcesFold()); return; }
+-    root.append(d.planEmpty
+-      ? ui.card("Nothing to look over yet",
+-        ui.h("p", {}, "Answer the questions in Set up my plan. Any box you leave empty gets a figure typical for a household like yours, and it shows up here so you can check it or type the real one."),
+-        ui.h("div", { class: "row" }, ui.h("a", { class: "btn", href: "#/overview/setup" }, "Get started"), ui.h("a", { class: "btn secondary", href: "#/overview/dashboard" }, "Back to the Dashboard")))
+-      : ui.card("Nothing to look over",
+-        ui.h("p", {}, "Every figure in your plan is one you typed. If you leave a box empty later, the figure we fill in shows up here."),
+-        ui.h("div", { class: "row" }, ui.h("a", { class: "btn secondary", href: "#/overview/dashboard" }, "Back to the Dashboard"))));
++    // (the headline says "Nothing guessed yet" or "Nothing to look over": the empty plan's card keeps its lines and buttons;
++    // with a plan, the hero is the whole answer)
++    if (d.planEmpty) root.append(ui.card(null,
++      ui.h("p", {}, "Answer the questions in Set up my plan. Any box you leave empty gets a figure typical for a household like yours, and it shows up here so you can check it or type the real one."),
++      ui.h("div", { class: "row" }, ui.h("a", { class: "btn", href: "#/overview/setup" }, "Get started"), ui.h("a", { class: "btn secondary", href: "#/overview/dashboard" }, "Back to the Dashboard"))));
+     root.append(sourcesFold());
+     return;
+   }
+diff --git a/modules/overview/guide/README.md b/modules/overview/guide/README.md
+index ba4025e..b0709ff 100644
+--- a/modules/overview/guide/README.md
++++ b/modules/overview/guide/README.md
+@@ -9,7 +9,11 @@ guiding. Guides run **on the real pages that already exist**: no form is rebuilt
+ page it sends you to, and someone who learnt a page in a guide finds the same page from the menu later.
+ 
+ ## Addresses
+-- `#/overview/guide`: the seven guides, with where each stands. `?more=1` (from Get started's "More guides") puts
++- `#/overview/guide`: the seven guides, with where each stands, and under the lede the path's next step as the page's one
++  filled button (ut/t2, kit j63 item 7): the same words, address and tap as the path's own page (`nextWay` in view.js, used by
++  both): "Continue your plan: Your month ›" for the invented family (the Dashboard's own button), "Set up my plan ›" on an
++  empty plan (`firstStep`), and "See your plan ›" to Your plan once every step is done. The frame's `sameWay` hides its quiet
++  row when it goes to the same address. `?more=1` (from Get started's "More guides") puts
+   taxes and protecting your family first.
+ - `#/overview/guide/<id>`: one guide: what you get, how long, what to have ready, the steps, "Do step N", and once every
+   numbered step is done a finish card.
+diff --git a/modules/overview/guide/view.js b/modules/overview/guide/view.js
+index c79bd43..7391870 100644
+--- a/modules/overview/guide/view.js
++++ b/modules/overview/guide/view.js
+@@ -22,6 +22,7 @@ const STYLE = `
+ .gd-root .steps .st { flex: none; font-size: var(--fs-sm); color: var(--text-2); white-space: nowrap; padding-left: 6px; }
+ .gd-root h3.gd-extra { font-size: var(--fs); font-weight: 650; margin: 16px 0 2px; }
+ .gd-root .gd-extra-sub { color: var(--text-2); font-size: var(--fs-sm); margin: 0 0 4px; }
++.gd-root .gd-path { margin: 10px 0 4px; }
+ .gd-root .steps-cta { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+ .gd-root .gd-textbtn { background: none; border: 0; color: var(--accent-ink); padding: 0 2px; min-height: 44px; font-weight: 600; }
+ .gd-root .gd-done { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--ok-soft); color: var(--ok); border: 1px solid var(--ok); font-weight: 700; margin-bottom: 8px; }
+@@ -54,6 +55,23 @@ function rowLink(ui, href, icon, title, line, status, onClick) {
+     ui.h("span", { class: "gd-chev", "aria-hidden": "true" }, "›")));
+ }
+ 
++/**
++ * The guide's next step as its one filled button (renderOne's header; the list's for the path, ut/t2): words, address and what a
++ * tap does. The path's next step is the questions: the same button the Dashboard, Your plan and Get started show (question N of 7,
++ * the first missing basic, or "Set up my plan"), never "Do step 1: The questions" beside them (attack on review N5). Null when
++ * the guide is complete or has no next step. A tap follows the guide (startGuide); nothing is written on drawing.
++ */
++function nextWay(ctx, s, id, today) {
++  if (!s || s.complete || !s.next) return null;
++  let fs = null; try { fs = id === PATH_ID && s.next?.key === "answers" ? firstStep(ctx.plan) : null; } catch { fs = null; }
++  return {
++    fs,
++    href: fs?.href ?? s.next.href,
++    label: fs ? `${fs.label} ›` : id === PATH_ID ? `Continue your plan: ${s.next.name} ›` : `Do step ${s.next.index}: ${s.next.short}`,
++    onClick: () => change(ctx, (q) => startGuide(q, id, today)),
++  };
++}
++
+ function renderList(wrap, ctx) {
+   const { ui, route } = ctx;
+   const d = compute(ctx.plan, { off: offKeys(ctx), today: ctx.fmt.today() });
+@@ -63,9 +81,16 @@ function renderList(wrap, ctx) {
+   const lifeFirst = more && usable(ctx, "household/life-events");
+   // from Get started's "More guides: taxes, protecting your family, a baby or a move": those three first
+   if (more) list = [...list.filter((j) => ["taxes", "protect"].includes(j.id)), ...(lifeFirst ? [lifeRow] : []), ...list.filter((j) => !["taxes", "protect"].includes(j.id))];
++  // the path's next step as the list's one filled button (kit j63 item 7): the words and address its own page draws (nextWay);
++  // once every step is done, Your plan
++  const path = d.journeys.find((j) => j.id === PATH_ID);
++  const way = nextWay(ctx, path, PATH_ID, ctx.fmt.today());
++  const pathBtn = way ? ui.h("div", { class: "steps-cta gd-path" }, ui.h("a", { href: way.href, class: "btn", onClick: () => way.onClick() }, way.label))
++    : path?.complete ? ui.h("div", { class: "steps-cta gd-path" }, ui.h("a", { href: "#/overview/plan", class: "btn" }, "See your plan ›")) : null;
+   wrap.append(ui.h("section", { class: "card" },
+     ui.h("h1", {}, "Step-by-step guides"),
+-    ui.h("p", { class: "gd-lede" }, "Each guide takes you through a few pages in order, one at a time. Stop any time; it remembers where you were."),
++    ui.h("p", { class: "gd-lede" }, "Each guide takes you through a few pages in order. Stop any time; it remembers where you were."),
++    pathBtn,
+     ui.h("ul", { class: "page-list" }, list.map((s) => rowLink(ui, s.guideHref, s.icon, s.title, s.line, s === lifeRow ? null : statusLine(s))))));
+   const others = [
+     usable(ctx, "household/life-events") && !lifeFirst ? ["#/household/life-events", "👪", "Something big is happening", "Marriage, a baby, a new job, a move, an inheritance or a divorce, step by step."] : null,
+@@ -86,14 +111,13 @@ function renderOne(wrap, ctx, id) {
+   const s = d.detail;
+   const active = ctx.plan.guide?.active === id;
+   const follow = () => change(ctx, (q) => startGuide(q, id, today));
++  const way = nextWay(ctx, s, id, today), fs = way?.fs ?? null;
+   if (pending?.id === id) { const n = ui.notice("ok", pending.text); n.setAttribute("role", "status"); wrap.append(n); }
+   pending = null;
+ 
+   // header
+   const pct = s.total ? Math.round(100 * s.doneCount / s.total) : 0;
+-  // the path's next step is the questions: the same button the Dashboard, Your plan and Get started show (question N of 7,
+-  // the first missing basic, or "Set up my plan"), never "Do step 1: The questions" beside them (attack on review N5)
+-  let fs = null; try { fs = id === PATH_ID && !s.complete && s.next?.key === "answers" ? firstStep(ctx.plan) : null; } catch { fs = null; }
++  // (the path's next step is the questions: nextWay gives the Dashboard's own button for them)
+   wrap.append(ui.h("section", { class: "card" },
+     ui.h("div", { class: "gd-kicker" }, id === PATH_ID ? "Your plan" : "Step-by-step guide"),
+     ui.h("h1", {}, s.title),
+@@ -105,7 +129,7 @@ function renderOne(wrap, ctx, id) {
+     ui.h("div", { class: "progress", "aria-hidden": "true" }, ui.h("span", { style: { width: `${Math.max(pct ? 2 : 0, pct)}%` } })),
+     // the one filled button on the first screen, right under the progress (stress test 2026-11-11, OP-7 and A2: below the whole
+     // list it was off the first screen on five guides); "Do something else" stays outlined under the list
+-    !s.complete && s.next ? ui.h("div", { class: "steps-cta" }, ui.h("a", { href: fs?.href ?? s.next.href, class: "btn", onClick: () => follow() }, fs ? `${fs.label} ›` : id === PATH_ID ? `Continue your plan: ${s.next.name} ›` : `Do step ${s.next.index}: ${s.next.short}`)) : null));
++    way ? ui.h("div", { class: "steps-cta" }, ui.h("a", { href: way.href, class: "btn", onClick: () => way.onClick() }, way.label)) : null));
+ 
+   // the steps
+   const STATE_WORDS = { done: "Done.", none: "Does not apply.", later: "Skipped for now.", todo: "" };
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 797e817..fe499e8 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -68,8 +68,7 @@
+   "overview/alerts": {"plan":{"words":270},"checks":{"S18":3}},
+   "overview/benchmarks": {"plan":{"words":210,"figs":15},"checks":{"S17":1,"S18":3}},
+   "overview/dashboard": {"plan":{"words":150,"figs":10}},
+-  "overview/guesses": {"checks":{"S18":3}},
+-  "overview/guide": {"plan":{"words":310},"empty":{"words":240},"checks":{"S18":4}},
++  "overview/guide": {"plan":{"words":310},"empty":{"words":240}},
+   "overview/health-score": {"checks":{"S17":1,"S18":2}},
+   "overview/next-best-action": {"checks":{"S17":1,"S18":1}},
+   "overview/pages": {"empty":{"words":3970,"figs":4},"checks":{"S18":4}},
+diff --git a/tests/ut-t2-guesses-guide.test.mjs b/tests/ut-t2-guesses-guide.test.mjs
+new file mode 100644
+index 0000000..4d14147
+--- /dev/null
++++ b/tests/ut-t2-guesses-guide.test.mjs
+@@ -0,0 +1,86 @@
++// tests/ut-t2-guesses-guide.test.mjs -- usability batch ut, track t2 (owner's review 2026-11-26: p1-guesses-contradict, the
++// part on Our guesses for you; S18 and kit j63 item 7 on Step-by-step guides). Our guesses' headline is the answer ("Nothing to
++// look over", "3 to look over"), and with nothing guessed it names the one figure still worked out for the person, the tax the
++// paychecks take out (plan/words.js taxFromPay, the same function Your plan reads), with the way to type it. The guides list
++// carries the path's next step as its one filled button, in the words and to the address the path's own page draws.
++// Invented households only (qa/).
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { draw, HOUSEHOLDS, PLAN_HOUSEHOLDS, isFilled, firstCard, planOf, TODAY } from "../qa/first-view-lib.mjs";
++import { taxFromPay } from "../modules/overview/plan/words.js";
++import { compute as planCompute } from "../modules/overview/plan/compute.js";
++
++const txt = (e) => String(e?.textContent ?? "").replace(/\s+/g, " ").trim();
++const filled = (root) => root.all().filter(isFilled);
++const h1Of = (root) => txt(root.all().find((e) => e.tagName === "H1"));
++const TAX = "The tax your paychecks take out is worked out from your pay until you type it.";
++
++const WANT = {
++  "overview/guesses": {
++    family: ["Type it on Federal estimate ›", "#/taxes/federal"],
++    renterDebt: ["Type it on Federal estimate ›", "#/taxes/federal"],
++    retiredCouple: ["Back to the Dashboard", "#/overview/dashboard"],
++    empty: ["Get started", "#/overview/setup"],
++  },
++  "overview/guide": {
++    family: ["Continue your plan: Your month ›", "#/cashflow/expenses?guide=plan&step=month"],
++    renterDebt: ["Continue your plan: Your month ›", "#/cashflow/expenses?guide=plan&step=month"],
++    retiredCouple: ["Continue your plan: Set your first goal ›", "#/goals/goals"],
++    empty: ["Set up my plan ›", "#/overview/setup"],
++  },
++};
++
++test("(a) every household: exactly one filled button on each page's first view, with its words and address; nothing written", async () => {
++  for (const key of Object.keys(WANT)) for (const who of HOUSEHOLDS) {
++    const { root, error, calls } = await draw(key, who);
++    assert.equal(error, null, `${key} ${who}`);
++    const f = filled(root);
++    assert.equal(f.length, 1, `${key} ${who}: ${f.map(txt).join(" | ")}`);
++    assert.deepEqual([txt(f[0]), f[0].getAttribute("href")], WANT[key][who], `${key} ${who}`);
++    assert.equal(calls.update, 0, `${key} ${who}: opening writes nothing`);
++  }
++});
++
++test("(b) Our guesses: the headline is the answer; the family is told the tax is worked out from pay, the retired couple is not", async () => {
++  const fam = (await draw("overview/guesses", "family")).root;
++  assert.equal(h1Of(fam), "Nothing to look over");
++  assert.ok(txt(fam).includes(TAX));
++  assert.ok(txt(fam).includes("Every figure you were asked for is one you typed."));
++  const fc = firstCard(fam);
++  assert.equal(fc.heading, "Nothing to look over");
++  assert.ok(fc.words <= 40, `${fc.words} words under the headline`);
++  // no second card saying the same
++  assert.equal(fam.all().filter((e) => e.tagName === "H2" && /^Nothing to look over/.test(txt(e))).length, 0);
++  const sec = fam.all().filter((e) => e.tagName === "A" && txt(e) === "Back to the Dashboard");
++  assert.equal(sec.length, 1);
++  assert.match(sec[0].getAttribute("class"), /\bsecondary\b/);
++
++  const ret = (await draw("overview/guesses", "retiredCouple")).root;
++  assert.equal(h1Of(ret), "Nothing to look over");
++  assert.ok(!txt(ret).includes(TAX));
++  assert.ok(!/Federal estimate/.test(txt(ret)));
++
++  const emp = (await draw("overview/guesses", "empty")).root;
++  assert.equal(h1Of(emp), "Nothing guessed yet");
++  assert.ok(!emp.all().some((e) => /^H[23]$/.test(e.tagName) && txt(e) === "Nothing to look over yet"), "the card does not repeat the headline");
++});
++
++test("(c) Our guesses and Your plan agree on the tax worked out from pay, and never say every figure was typed", async () => {
++  for (const who of PLAN_HOUSEHOLDS) {
++    const plan = planOf(who);
++    const rows = planCompute(plan, { today: TODAY });
++    const flagged = JSON.stringify(rows).includes('"fromPay":true');
++    assert.equal(taxFromPay(plan, { today: TODAY }), flagged, `${who}: Your plan's tax row and taxFromPay`);
++    const root = (await draw("overview/guesses", who)).root;
++    assert.equal(txt(root).includes(TAX), flagged, who);
++    assert.ok(!/Every figure in your plan is one you typed/.test(txt(root)), who);
++  }
++});
++
++test("(d) the guides list's filled button goes where the Dashboard's next step goes (family)", async () => {
++  const g = filled((await draw("overview/guide", "family")).root)[0];
++  const db = (await draw("overview/dashboard", "family")).root;
++  const go = db.all().find((e) => e.tagName === "A" && /\bdb-go\b/.test(e.getAttribute("class") ?? ""));
++  assert.ok(go, "the Dashboard draws db-go");
++  assert.equal(g.getAttribute("href"), go.getAttribute("href"));
++});
+-- 
+2.43.0
+

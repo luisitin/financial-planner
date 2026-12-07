@@ -9,7 +9,39 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-12-07 07:05 UTC (newest)**
+**Update 2026-12-07 11:45 UTC (newest)**
+
+- Batch ut is BUILT, CHECKED and LANDING (workflow wy0dnr15k done, all eight jobs; land tree `$SP/land` holds ten commits on 8adb8a7acb2c;
+  log `$SP/ut-run.log`, started 11:42 UTC, background task bf6c1m8qo). Notes script `$SP/land-ut-note.py` (it uses
+  `$SP/land-note-common3.py`: like common2 plus `rng=` so a chained job lists only its own files). Success is "END main=<hash>" and
+  "# fail 0" in the log with both refs equal. If the session died mid-landing: look at the log's tail, and resume with
+  `bash $SP/land-mix-resume.sh ut:t1,ut:t3,ut:t5,ut:t7,ut:t8 10 "<subject>" $SP/land-ut-note.py`.
+  Two commits of mine sit on top of the jobs' own: 099766f (Withholding check's print sheet puts January's figure in Step 4(c) in the
+  too-big case, as the headline asks) and bab16d1 (a comment tidy in tests/worked-balance-invariance.test.mjs).
+  Left open by ut, for a later job: Will the money last? still counts S17 2 ("What if history repeated?" has no page name; the family's
+  first view is at 158 of 160 words); Estimated payments and the Federal estimate still differ for an IRA hold-back household and for two
+  separate returns; Withholding check keeps paycheck words for a plan with income but no wages.
+- Batch uu: five jobs BUILDING since 11:03 UTC (workflow wepv58qem, run wf_259effb6-260, ux-wave.js keys u1, u2, u3, u5, u6, base
+  16abeaed5ef4). u4 (j107 Monthly check-in and Update my balances) is HELD BACK: it edits tests/worked-balance-invariance.test.mjs, which
+  ut/t1 also changed, so move its worktree to the tip after ut lands (`git -C $SP/uxb/uu/u4/wt checkout --detach <new tip>`, and say the
+  new base in its run) and build it with the next wave. Landing uu: `bash $SP/land-mix-run.sh uu:u1,uu:u2,uu:u3,uu:u5,uu:u6 <commits>
+  "<subject>" <note.py>` (plain tracks, no chains; write the notes script on the model of land-ut-note.py).
+- Round 3 plan: `$SP/uxb/plan/plan4.json` now holds 32 jobs, j98 to j129 (second planning run wt9qe6i0n added j112 to j129 for retB2, inv,
+  goals, cash1; raw output `$SP/uxb/plan4/raw-B.json`, owner items `$SP/uxb/plan4/notes-B.json`). Next batches from j112 on, severity 5
+  and 4 first: j112 Order of returns + Chance the money lasts (5), j113 Roth conversions, j114 Withdrawal order, j115 Social Security,
+  j116 Medicare and IRMAA + Pensions, j117 Allocation + Rebalance + Stocks by age, j118 Holdings, j119 Crypto, j122 Goals + Goal
+  prioritizer, j123 Side income + Small business, j126 Paycheck + Income, j127 Budget 50/30/20 + Sharing costs, j128 Expenses (all 4);
+  then the severity 3 jobs j120, j121, j124, j125, j129. Make them with mk-batch2.py on the tip after ut has landed (letters uv, uw;
+  ports 10600 on), claim between landings.
+- Not planned yet: insest, setup, debt, retA, scen (next), bal, tx, find, sys, ovans (only if budget remains):
+  `Workflow({scriptPath: "$SP/uxb/ux-plan-r3.js", args: {only: [...]}})` then `python3 $SP/uxb/plan4/add.py <output> C`.
+- Meters at 11:01 UTC: five-hour 46% (resets 13:30 UTC), week 54%. Measured: the eight jobs of ut plus two planning runs moved the week
+  from 47% to 54%, so a job costs well under one weekly point; the earlier estimate was too gloomy. Room for about 100 more jobs before
+  96%: all of j112 to j129 and the remaining planning fit.
+- Pipeline page: still version 64. The routine fires about 12:31 UTC; the next version's window starts 1:05 AM CST Mon 7 Dec and holds the
+  claim 8adb8a7 (behind the scenes) plus the ut landing if it is in by then.
+
+**Update 2026-12-07 07:05 UTC**
 
 - The three checks are LIVE: 16abeaed5ef4 at 12:57 AM CST (193,276 tests, live-check OK on 169 pages). main = branch = 8adb8a7acb2c (the
   claim of batches ut and uu, workboard only). The us worktree is removed; `land-track-us.sh` is not to be used again.

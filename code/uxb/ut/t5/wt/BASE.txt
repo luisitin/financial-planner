@@ -1,6 +1,8 @@
 worktree: $SP/uxb/ut/t5/wt
 base (a commit on the shared branch): 16abeae
-head when packaged: 16abeae
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: efb8d2c
+commits above base: 2 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 7636-48c0-64e1-4eb7-c1cc-6c8c-9824-94ef-6a6d-0b6a
+tree: beab-ec5d-93cc-0d81-2f86-308a-24bd-cba8-2f32-3bb9
+  efb8d2c Where the money goes: say when the check-in's month is not in the file, offer the fuller month
+  465e235 Income statement: no figure for an empty page, one sentence, the split in The figures

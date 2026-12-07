@@ -1,0 +1,1 @@
+t5 notes: view-only change in income-statement no-bank branch (states A/B/C/D'/D). Tests ut-t5-income-statement-states. first-view entry removed by --write (all counts 0). Shots fam390/fam320/free390/fam390dark: no overflow.

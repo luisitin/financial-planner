@@ -1,4 +1,4 @@
-# Manifest (2026-12-07 07:04 UTC)
+# Manifest (2026-12-07 11:12 UTC)
 
 Shared branch tip when this was made: 8adb8a7; main: 8adb8a7
 
@@ -30,66 +30,83 @@ tree: c9de-c549-4f15-823f-bbc4-d6bd-6275-84c9-fb8a-ca1a
 ### code/uxb/ut/t1/wt
 worktree: $SP/uxb/ut/t1/wt
 base (a commit on the shared branch): 16abeae
-head when packaged: 16abeae
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: bab16d1
+commits above base: 3 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 7636-48c0-64e1-4eb7-c1cc-6c8c-9824-94ef-6a6d-0b6a
+tree: a9a5-6afe-e372-1a18-1f9e-e7e4-0cf9-9102-d4b3-6a06
+  bab16d1 Tests: each words-back import keeps its own comment (worked-balance digest test)
+  be09cf2 Our guesses and Step-by-step guides: the headline is the answer, one clear next step
+  7602a41 Your plan agrees with the rest of the app: one order, dates that say what they count, guesses said truly
 
 ### code/uxb/ut/t2/wt
 worktree: $SP/uxb/ut/t2/wt
 base (a commit on the shared branch): 16abeae
-head when packaged: 16abeae
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: bab16d1
+commits above base: 3 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 7636-48c0-64e1-4eb7-c1cc-6c8c-9824-94ef-6a6d-0b6a
+tree: a9a5-6afe-e372-1a18-1f9e-e7e4-0cf9-9102-d4b3-6a06
+  bab16d1 Tests: each words-back import keeps its own comment (worked-balance digest test)
+  be09cf2 Our guesses and Step-by-step guides: the headline is the answer, one clear next step
+  7602a41 Your plan agrees with the rest of the app: one order, dates that say what they count, guesses said truly
 
 ### code/uxb/ut/t3/wt
 worktree: $SP/uxb/ut/t3/wt
 base (a commit on the shared branch): 16abeae
-head when packaged: 16abeae
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: afceb29
+commits above base: 2 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 7636-48c0-64e1-4eb7-c1cc-6c8c-9824-94ef-6a6d-0b6a
+tree: 0e3b-476a-0a27-c3cd-f9ef-cbd5-ce42-165f-5927-5783
+  afceb29 Will the money last?: More on this names its pages, health insurance "comes on top", a dip says how low, two yardsticks
+  8809f19 Will the money last?: typed spending is a total, "Lee at 62 too", a wait that names its question
 
 ### code/uxb/ut/t4/wt
 worktree: $SP/uxb/ut/t4/wt
 base (a commit on the shared branch): 16abeae
-head when packaged: 16abeae
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: afceb29
+commits above base: 2 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 7636-48c0-64e1-4eb7-c1cc-6c8c-9824-94ef-6a6d-0b6a
+tree: 0e3b-476a-0a27-c3cd-f9ef-cbd5-ce42-165f-5927-5783
+  afceb29 Will the money last?: More on this names its pages, health insurance "comes on top", a dip says how low, two yardsticks
+  8809f19 Will the money last?: typed spending is a total, "Lee at 62 too", a wait that names its question
 
 ### code/uxb/ut/t5/wt
 worktree: $SP/uxb/ut/t5/wt
 base (a commit on the shared branch): 16abeae
-head when packaged: 16abeae
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: efb8d2c
+commits above base: 2 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 7636-48c0-64e1-4eb7-c1cc-6c8c-9824-94ef-6a6d-0b6a
+tree: beab-ec5d-93cc-0d81-2f86-308a-24bd-cba8-2f32-3bb9
+  efb8d2c Where the money goes: say when the check-in's month is not in the file, offer the fuller month
+  465e235 Income statement: no figure for an empty page, one sentence, the split in The figures
 
 ### code/uxb/ut/t6/wt
 worktree: $SP/uxb/ut/t6/wt
 base (a commit on the shared branch): 16abeae
-head when packaged: 16abeae
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: efb8d2c
+commits above base: 2 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 7636-48c0-64e1-4eb7-c1cc-6c8c-9824-94ef-6a6d-0b6a
+tree: beab-ec5d-93cc-0d81-2f86-308a-24bd-cba8-2f32-3bb9
+  efb8d2c Where the money goes: say when the check-in's month is not in the file, offer the fuller month
+  465e235 Income statement: no figure for an empty page, one sentence, the split in The figures
 
 ### code/uxb/ut/t7/wt
 worktree: $SP/uxb/ut/t7/wt
 base (a commit on the shared branch): 16abeae
-head when packaged: 16abeae
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 099766f
+commits above base: 2 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 7636-48c0-64e1-4eb7-c1cc-6c8c-9824-94ef-6a6d-0b6a
+tree: bc67-911e-41ae-60ca-75e5-0cc4-c5d3-29ce-567e-93ef
+  099766f Withholding check: the print sheet asks what the headline asks
+  7a2722a Withholding check never asks one paycheck to carry more than half its take-home, and asks before it speaks of paychecks
 
 ### code/uxb/ut/t8/wt
 worktree: $SP/uxb/ut/t8/wt
 base (a commit on the shared branch): 16abeae
-head when packaged: 16abeae
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 7078a3b
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 7636-48c0-64e1-4eb7-c1cc-6c8c-9824-94ef-6a6d-0b6a
+tree: 06b6-4b83-6fcc-752f-99a4-eccb-323a-5cb1-636e-2020
+  7078a3b Estimated payments and the Federal estimate say one figure for April (p9-est-vs-owe)
 
 ### code/uxb/uu/u1/wt
 worktree: $SP/uxb/uu/u1/wt
@@ -110,10 +127,11 @@ tree: 7636-48c0-64e1-4eb7-c1cc-6c8c-9824-94ef-6a6d-0b6a
 ### code/uxb/uu/u3/wt
 worktree: $SP/uxb/uu/u3/wt
 base (a commit on the shared branch): 16abeae
-head when packaged: 16abeae
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 8b228b0
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 7636-48c0-64e1-4eb7-c1cc-6c8c-9824-94ef-6a6d-0b6a
+tree: a048-d033-3a1a-e174-409a-0589-ffa1-6cbc-7429-0731
+  8b228b0 Budget: the check-in's month, one heading in every state, a blank kind of spending
 
 ### code/uxb/uu/u4/wt
 worktree: $SP/uxb/uu/u4/wt
@@ -128,16 +146,16 @@ worktree: $SP/uxb/uu/u5/wt
 base (a commit on the shared branch): 16abeae
 head when packaged: 16abeae
 commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 7636-48c0-64e1-4eb7-c1cc-6c8c-9824-94ef-6a6d-0b6a
+files with unsaved edits: 11 (uncommitted.diff, on top, git apply --index)
+tree: 6638-3268-e9ec-8d5e-595e-f693-88e0-b743-6c67-755d
 
 ### code/uxb/uu/u6/wt
 worktree: $SP/uxb/uu/u6/wt
 base (a commit on the shared branch): 16abeae
 head when packaged: 16abeae
 commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 7636-48c0-64e1-4eb7-c1cc-6c8c-9824-94ef-6a6d-0b6a
+files with unsaved edits: 1 (uncommitted.diff, on top, git apply --index)
+tree: 26d5-be80-5c89-3bd2-3c03-7df1-4e86-d24d-057b-39b6
 
 ### code/w1/build-forms
 worktree: $SP/w1/build-forms
@@ -198,19 +216,39 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/ud/d1/wt/commits/0005-Invariance-of-track-ud-d1-against-c4e226f.patch
 - code/uxb/ud/d1/wt/uncommitted.diff
 - code/uxb/ut/t1/wt/BASE.txt
+- code/uxb/ut/t1/wt/commits/0001-Your-plan-agrees-with-the-rest-of-the-app-one-order-.patch
+- code/uxb/ut/t1/wt/commits/0002-Our-guesses-and-Step-by-step-guides-the-headline-is-.patch
+- code/uxb/ut/t1/wt/commits/0003-Tests-each-words-back-import-keeps-its-own-comment-w.patch
 - code/uxb/ut/t2/wt/BASE.txt
+- code/uxb/ut/t2/wt/commits/0001-Your-plan-agrees-with-the-rest-of-the-app-one-order-.patch
+- code/uxb/ut/t2/wt/commits/0002-Our-guesses-and-Step-by-step-guides-the-headline-is-.patch
+- code/uxb/ut/t2/wt/commits/0003-Tests-each-words-back-import-keeps-its-own-comment-w.patch
 - code/uxb/ut/t3/wt/BASE.txt
+- code/uxb/ut/t3/wt/commits/0001-Will-the-money-last-typed-spending-is-a-total-Lee-at.patch
+- code/uxb/ut/t3/wt/commits/0002-Will-the-money-last-More-on-this-names-its-pages-hea.patch
 - code/uxb/ut/t4/wt/BASE.txt
+- code/uxb/ut/t4/wt/commits/0001-Will-the-money-last-typed-spending-is-a-total-Lee-at.patch
+- code/uxb/ut/t4/wt/commits/0002-Will-the-money-last-More-on-this-names-its-pages-hea.patch
 - code/uxb/ut/t5/wt/BASE.txt
+- code/uxb/ut/t5/wt/commits/0001-Income-statement-no-figure-for-an-empty-page-one-sen.patch
+- code/uxb/ut/t5/wt/commits/0002-Where-the-money-goes-say-when-the-check-in-s-month-i.patch
 - code/uxb/ut/t6/wt/BASE.txt
+- code/uxb/ut/t6/wt/commits/0001-Income-statement-no-figure-for-an-empty-page-one-sen.patch
+- code/uxb/ut/t6/wt/commits/0002-Where-the-money-goes-say-when-the-check-in-s-month-i.patch
 - code/uxb/ut/t7/wt/BASE.txt
+- code/uxb/ut/t7/wt/commits/0001-Withholding-check-never-asks-one-paycheck-to-carry-m.patch
+- code/uxb/ut/t7/wt/commits/0002-Withholding-check-the-print-sheet-asks-what-the-head.patch
 - code/uxb/ut/t8/wt/BASE.txt
+- code/uxb/ut/t8/wt/commits/0001-Estimated-payments-and-the-Federal-estimate-say-one-.patch
 - code/uxb/uu/u1/wt/BASE.txt
 - code/uxb/uu/u2/wt/BASE.txt
 - code/uxb/uu/u3/wt/BASE.txt
+- code/uxb/uu/u3/wt/commits/0001-Budget-the-check-in-s-month-one-heading-in-every-sta.patch
 - code/uxb/uu/u4/wt/BASE.txt
 - code/uxb/uu/u5/wt/BASE.txt
+- code/uxb/uu/u5/wt/uncommitted.diff
 - code/uxb/uu/u6/wt/BASE.txt
+- code/uxb/uu/u6/wt/uncommitted.diff
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
 - code/w1/build-place/BASE.txt
@@ -326,6 +364,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/land-mix-run.sh
 - sp/land-mix5-note.py
 - sp/land-note-common2.py
+- sp/land-note-common3.py
 - sp/land-track-us.sh
 - sp/land-track.sh
 - sp/land-ua-note.py
@@ -377,6 +416,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/land-uq-note.py
 - sp/land-ur-note.py
 - sp/land-us-note.py
+- sp/land-ut-note.py
 - sp/mg/union-conflict.py
 - sp/opt/c1-smoke.mjs
 - sp/opt/c1.md
@@ -850,9 +890,33 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ut-args.json
 - sp/uxb/ut-claim.txt
 - sp/uxb/ut-tracks.json
+- sp/uxb/ut/t1/build.md
+- sp/uxb/ut/t1/check.md
+- sp/uxb/ut/t1/design-log.md
+- sp/uxb/ut/t2/build.md
+- sp/uxb/ut/t2/check.md
+- sp/uxb/ut/t2/design-log.md
+- sp/uxb/ut/t3/check.md
+- sp/uxb/ut/t3/design-log.md
+- sp/uxb/ut/t4/build.md
+- sp/uxb/ut/t4/check.md
+- sp/uxb/ut/t4/design-log.md
+- sp/uxb/ut/t5/build.md
+- sp/uxb/ut/t5/check.md
+- sp/uxb/ut/t5/design-log.md
+- sp/uxb/ut/t6/build.md
+- sp/uxb/ut/t6/design-log.md
+- sp/uxb/ut/t7/build.md
+- sp/uxb/ut/t7/check.md
+- sp/uxb/ut/t7/design-log.md
+- sp/uxb/ut/t8/build.md
+- sp/uxb/ut/t8/check.md
+- sp/uxb/ut/t8/design-log.md
 - sp/uxb/uu-args.json
 - sp/uxb/uu-claim.txt
 - sp/uxb/uu-tracks.json
+- sp/uxb/uu/u3/build.md
+- sp/uxb/uu/u3/design-log.md
 - sp/uxb/ux-fix-batch-2.js
 - sp/uxb/ux-fix-batch-ua.js
 - sp/uxb/ux-fix-batch-ub.js
