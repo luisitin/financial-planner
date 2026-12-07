@@ -20,7 +20,7 @@
   "debt/mortgage": {"plan":{"boxes":2}},
   "debt/refinance": {"plan":{"boxes":4}},
   "estate/digital": {"empty":{"words":130}},
-  "estate/documents": {"plan":{"words":370},"empty":{"words":280}},
+  "estate/documents": {"plan":{"words":370},"empty":{"words":270}},
   "estate/inheritance": {"empty":{"words":110}},
   "estate/legacy": {"plan":{"boxes":3}},
   "goals/education": {"plan":{"words":180,"figs":14},"empty":{"figs":3}},
