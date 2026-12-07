@@ -310,3 +310,37 @@ test("ready once an adult is in the household", () => {
   assert.deepEqual(compute(emptyPlan()), { ready: false, people: 0, adults: 0 });
   assert.deepEqual(compute(familyPlan(TODAY)), { ready: true, people: 3, adults: 2 });
 });
+
+// ---- the helper down (p11-assistant-down): message() for each kind, with its buttons
+test("p11-assistant-down: the critic's notice says one true line, its own-answer buttons, Settings only when it helps, the how-to folded", async () => {
+  const { textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const ui = await import("../../../core/ui/dom.js");
+  const { message } = await import("./view.js");
+  const NBA = "What to do with spare money";
+  const own = ["Open Plan health score", `Open ${NBA}`];
+  const none = { st: "unreachable", provider: "ollama", source: "defaults", detail: "No AI helper is set up on this device." };
+  const cases = [
+    ["a phone with no computer", { kind: "unreachable", h: none, where: { pc: false, build: false, away: false } }, "info", "This device has no AI helper set up.", own],
+    ["a computer saved, not reached", { kind: "unreachable", h: none, where: { pc: false, build: false, away: true } }, "warn", "Your computer cannot be reached right now, and the AI helper works through it.", own],
+    ["set up, not answering", { kind: "unreachable", h: { ...none, source: "device" }, where: {} }, "warn", "The AI helper on your computer is not answering right now.", own],
+    ["another service, not answering", { kind: "unreachable", h: { st: "unreachable", provider: "openai", source: "device" }, where: {} }, "warn", "The AI service is not answering right now.", [...own, "Open Settings"]],
+    ["no model", { kind: "no models", h: { st: "no models", provider: "ollama", source: "device" }, where: { pc: true } }, "warn", "The AI helper on your computer has no model to answer with yet.", own],
+    ["model missing", { kind: "model missing", h: { st: "model missing", provider: "ollama", source: "device", model: "helper-b" }, where: { pc: true } }, "warn", 'The AI helper on your computer cannot find the model "helper-b".', own],
+    ["off here", { kind: "off", h: { st: "off", provider: "none", source: "device" }, where: {} }, "info", "The AI helper is turned off in Settings.", [...own, "Open Settings"]],
+    ["off on the computer", { kind: "off", h: { st: "off", provider: "none", source: "properties" }, where: { pc: true } }, "info", "The AI helper is turned off on the computer that runs the app (its settings file).", own],
+  ];
+  for (const [name, m, kind, line, buttons] of cases) {
+    const el = message(ui, m, NBA);
+    assert.ok(el.classList.contains(kind), `${name}: ${kind}`);
+    assert.equal(textOf(el.children[0]), line, name);
+    assert.deepEqual(el.all().filter((e) => e.tagName === "A").map((e) => e.textContent), buttons, name);
+    assert.ok(el.all().filter((e) => e.tagName === "A").every((e) => /secondary/.test(e.className)), `${name}: all outlined`);
+    const fold = el.all().find((e) => e.tagName === "DETAILS");
+    assert.equal(textOf(fold.children[0]), "How to switch it on");
+    assert.match(textOf(fold.children[1]), /Everything else in the app works without it\.$/);
+    assert.ok(!/\bPC\b/.test(textOf(el)), name);
+  }
+  // the other kinds keep their words; "unreadable" reads the module's list from before (none in this test)
+  assert.match(textOf(message(ui, { kind: "unreadable" })), /^The AI's answer came back jumbled, so there is nothing to show\./);
+  assert.match(textOf(message(ui, { kind: "error", detail: "x" })), /^The AI helper did not answer this time\./);
+});

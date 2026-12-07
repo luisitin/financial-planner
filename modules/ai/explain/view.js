@@ -7,6 +7,7 @@
 import { compute, explainable, sheetFor, buildMessages, readAnswer } from "./compute.js";
 import { nameIn } from "../../../core/words.js";
 import { tone } from "../assistant/tone.js";
+import { aiHealth, downWords, helperHere } from "../health.js";
 
 // who a stand-in is, in the sentence: the unnamed first adult ("Me" from Get started) is "you", the unnamed partner "your
 // spouse", a typed name as typed (round 7, 2026-11-06)
@@ -16,7 +17,7 @@ let picked = null;    // the page chosen ("group/id")
 let lastRoute = null; // the address seen last time: each arrival is a new route object and picks its page again
 let question = "";    // kept while the app is open
 let result = null;    // { key, at, text, model, question }
-let pending = null;   // { kind: "off" | "no models" | "unreachable" | "error" | "blank" | "empty" | "page", detail, source }
+let pending = null;   // { kind: "off" | "no models" | "model missing" | "unreachable" | "error" | "blank" | "empty" | "page", detail, h, where }
 let inflight = null;
 let phase = "";       // "checking" | "reading"
 let shown = 0;
@@ -124,15 +125,11 @@ export function render(page, ctx) {
     phase = "checking"; setButton();
     const asked = chosen, q = question.trim();
     inflight = (async () => {
-      let st = "unreachable";
-      try { st = String(await ai.status()); } catch { /* not answering */ }
-      if (!st.startsWith("on")) {
-        // turned off on the PC itself (its settings win over this device's) or here: the way back on differs
-        let source = "";
-        if (st === "off") try { source = (await ai.settings()).source; } catch { /* the general words */ }
-        pending = { kind: st === "off" || st === "no models" ? st : "unreachable", source };
-        return;
-      }
+      // the same check as Ask the plan and Settings (modules/ai/health.js): it carries where the helper was turned off
+      // (on the computer itself or here) and sees a chosen model that is not there
+      let h = { st: "unreachable", provider: "ollama" };
+      try { h = await aiHealth(ai); } catch { /* not answering */ }
+      if (h.st !== "on") { pending = { kind: h.st, h, where: placeOf(ctx) }; return; }
       phase = "reading"; setButton();
       await new Promise((r) => setTimeout(r, 0));   // let "Reading…" show before a heavy page's numbers are worked out
       const s = getSheet();
@@ -215,17 +212,26 @@ export function answerBlocks(ui, text) {
   return out;
 }
 
-/** The notice when there is no answer, in plain words, with the buttons that help. */
-function message(ui, m, chosen) {
+/** What this device has, read through ctx: a computer answering, the build view, a computer saved here that is not answering. */
+const placeOf = (ctx) => { const pc = !!ctx?.live?.pc; return { pc, build: !!ctx?.view?.build, away: !pc && !!ctx?.api?.base?.() }; };
+const downKinds = ["off", "no models", "model missing", "unreachable"];
+
+/**
+ * The notice when there is no answer, in plain words, with the buttons that help. Exported for the tests.
+ * The helper down (m.h from aiHealth, m.where from placeOf): one true line, the picked page, Settings only when it can fix
+ * it, and the how-to folded (p11-assistant-down). It reads no module state.
+ */
+export function message(ui, m, chosen) {
   const btn = (href, label) => ui.h("a", { class: "btn secondary small", href }, label);
   const settings = btn("#/system/settings", "Open Settings");
   const open = chosen ? btn(`#/${chosen.key}`, `Open “${chosen.title}”`) : null;
-  const box = (kind, text, buttons, extra) => ui.h("div", { class: `notice ${kind}` }, ui.h("p", {}, text), buttons?.length ? ui.row(...buttons.filter(Boolean)) : null, extra ?? null);
-  // the PC's own settings win over this device's (core/ai.js settings()), so Settings here cannot turn it back on
-  if (m.kind === "off" && m.source === "properties") return box("warn", "The AI helper was turned off on your computer itself, so Settings in this app cannot turn it on. Whoever set up your computer can switch it back on there. The page itself still shows all its numbers without it.", [open]);
-  if (m.kind === "off") return box("warn", "The AI helper is turned off. To turn it on, open Settings, then “AI assistant” at the bottom. The page itself still shows all its numbers without it.", [settings, open]);
-  if (m.kind === "no models") return box("warn", "The AI helper is set up but has no AI model yet (the part that writes the answers). Whoever set up your computer needs to download one there. To check later: Settings, then “AI assistant”, then “Show available models”.", [settings]);
-  if (m.kind === "unreachable") return box("warn", "The AI helper did not respond. If it runs on your computer, check that your computer is on and awake and that Ollama (the AI program) is open on it. Settings, under “AI assistant”, shows how it is set up.", [settings, open]);
+  const box = (kind, text, buttons, extra) => ui.h("div", { class: `notice ${kind}` }, ui.h("p", {}, text), buttons?.filter(Boolean).length ? ui.row(...buttons.filter(Boolean)) : null, extra ?? null);
+  if (downKinds.includes(m.kind)) {
+    const h = m.h ?? { st: m.kind, provider: "ollama" }, where = m.where ?? {};
+    const w = downWords(h, where), quiet = h.st === "off" || (!helperHere(h, where) && !where.away);   // information is quiet (2026-11-26)
+    return box(quiet ? "info" : "warn", w.line, [open, w.settings ? settings : null],
+      ui.h("details", { class: "notice-details" }, ui.h("summary", {}, "How to switch it on"), ui.h("p", {}, w.how)));
+  }
   if (m.kind === "empty") return box("info", "This page has no numbers to explain yet. Open it and fill it in first, then come back.", [open]);
   if (m.kind === "page") return box("error", "This page could not work out its numbers just now, so there is nothing to send. Open the page to see what it says.", [open]);
   if (m.kind === "blank") return box("info", "The AI sent back no answer, or stopped before it finished one. Tap the Explain button to try again. If it keeps happening, the AI model may be too small for this page; whoever set up the AI can choose a bigger one.");

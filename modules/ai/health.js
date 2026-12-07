@@ -40,3 +40,46 @@ export function healthWords(h) {
     ? { why: `${where} is not answering right now.`, todo: "Check its address and key in Settings, then try again.", settingsHelp: true }
     : { why: `${where} is not answering right now.`, todo: "On your computer, open Ollama and leave it running, then try again.", settingsHelp: false };
 }
+
+// ---- When the helper is down: one true line for the state this device is in (p11-assistant-down, 2026-11-26).
+// Ask the plan, Plan critic and Explain a page say it the same way. aiHealth, healthWord and healthWords above are unchanged.
+
+/**
+ * helperHere(h, { pc, build }) -> false when this device has no AI helper set up at all.
+ * The rule copies core/ai.js models(): with no computer answering (the store is not on the server), outside the build view
+ * and with no provider saved in this device's Settings, models() throws "No AI helper is set up on this device." without
+ * asking anything. aiHealth then reads { st: "unreachable", source: "defaults" }. If that rule in core/ai.js changes, this
+ * must change with it (tests/ai-down-words.test.mjs names it).
+ */
+export function helperHere(h, { pc = false, build = false } = {}) {
+  return !(h?.st === "unreachable" && !pc && !build && h?.source === "defaults");
+}
+
+const ELSE = " Everything else in the app works without it.";
+
+/**
+ * downWords(h, { pc, build, away }) -> { line, how, again, settings }
+ * line: the one sentence the page shows. how: what to do, for the folded "How to switch it on". again: whether "Try again"
+ * can help (filled then). settings: whether Settings on this device can fix it. `away`: a computer is saved on this device
+ * (or served the page) but does not answer.
+ */
+export function downWords(h, { pc = false, build = false, away = false } = {}) {
+  if (!helperHere(h, { pc, build })) return away
+    ? { line: "Your computer cannot be reached right now, and the AI helper works through it.", how: `Check that your computer is on with the app running, and that this device is on the same Wi-Fi, then try again.${ELSE}`, again: true, settings: false }
+    : { line: "This device has no AI helper set up.", how: `The AI helper runs on your own computer, next to the app. Start the app there with its AI helper, then connect this device to it in Settings, under Advanced at the bottom.${ELSE}`, again: false, settings: false };
+  const w = healthWords(h);
+  const how = h.st === "off" && h.source !== "properties" && !build
+    ? `Switch it on in Settings: Advanced, at the bottom, then AI assistant.${ELSE}`
+    : `${w.todo}${ELSE}`;
+  return { line: w.why, how, again: h.st !== "off", settings: w.settingsHelp };
+}
+
+/**
+ * techLines(h, why, { here }) -> the technical rows under the how-to: what it said, which helper, which model, set where.
+ * "What it said" is left out when there is nothing it said (turned off, no model).
+ */
+export function techLines(h, why, { here = true } = {}) {
+  const helper = !here ? "none set up on this device" : h.provider === "openai" ? "another AI service" : h.provider === "none" ? "none: it is turned off" : "Ollama, on your computer";
+  const where = h.source === "properties" ? "the settings file on the computer that runs the app" : h.source === "device" ? "Settings, on this device" : "nothing yet: the usual settings";
+  return [why ? `What it said: ${why}` : null, `Which helper: ${helper}`, `Model: ${h.model || "none chosen yet"}`, `Set in: ${where}`].filter(Boolean);
+}

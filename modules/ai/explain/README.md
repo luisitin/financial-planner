@@ -152,10 +152,14 @@ moved (or `null`, or `true`), `dayless(text)`, `sheetFor(plan, run, { today })` 
   it; a blank line ends a paragraph; `**bold**` and `*italic*` are shown as such; a `#` heading reads as a line of
   its own; built from text nodes, never HTML. Then a button to the page, and the AI model's name folded under "For
   whoever set up the AI". If the plan changes after the answer, a notice says so.
-- **The notices** (each says what to do next): turned off on the PC itself (the PC's settings win over this device's,
-  so Settings here cannot turn it on: whoever set up the PC can) or on this device (Settings, then "AI assistant");
-  no AI model yet (whoever set up the PC downloads one; "Show available models" checks); not responding (the PC on
-  and awake, Ollama open on it); a problem while answering (try again in a minute, a shorter question can help, the
+- **The notices** (each says what to do next): the helper down, checked on the tap with `aiHealth()` from
+  `modules/ai/health.js` (turned off here or on your computer itself, no model, the chosen model missing, not
+  answering): one true line for the state this device is in (`downWords()`, the same words as Ask the plan: "This
+  device has no AI helper set up." on a phone with no computer; "Your computer cannot be reached right now, and the AI
+  helper works through it." when a saved computer does not answer; Settings' own line otherwise), the outlined
+  "Open “<picked page>”", an outlined "Open Settings" only when Settings on this device can fix it, and the how-to
+  folded under "How to switch it on" (p11-assistant-down, 2026-11-26; `message()` is exported for the tests and reads
+  no module state); a problem while answering (try again in a minute, a shorter question can help, the
   reason folded under "Show details" for whoever set up the AI); an empty answer (tap Explain again; the model may
   be too small for the page).
 
@@ -174,7 +178,7 @@ never appear).
 
 ## Edge cases
 - Empty plan: "Nothing to explain yet" with a button to add the people.
-- AI turned off (on the PC itself or on this device), no model downloaded, not answering, a problem while answering
+- AI turned off (on your computer itself or on this device), no model downloaded, not answering, a problem while answering
   (details folded for whoever set it up), an empty answer: a plain notice each, with Settings and the page's own
   button where they help.
 - A page with no numbers yet, or one that says it is not ready ("Open it and fill it in first"), or whose compute

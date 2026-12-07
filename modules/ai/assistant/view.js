@@ -6,7 +6,7 @@
 // said in one quiet line with its next step and no buttons.
 import { systemFor, pagesContext, changesContext, readReply, propose, applyProposal, answerFor, doneWords, TRUST_WORDS, UNDONE_WORDS, PAGES, WHERE, LATER_WORDS } from "./compute.js";
 import { tone } from "./tone.js";
-import { aiHealth, healthWords } from "../health.js";
+import { aiHealth, downWords, helperHere, techLines } from "../health.js";
 import { part } from "../../../core/ui/more.js";
 
 const EXAMPLES = ["What should I do first?", "Is my emergency fund big enough?", "Which page shows what I spend?", "How do I add my mortgage?"];
@@ -34,17 +34,8 @@ function formatAnswer(text) {
  * (the shell hands the page a new route object then; a redraw keeps the same one). Never stored, never in the plan.
  */
 let chat = null;
-const chatFor = (route) => (chat && chat.route === route ? chat : (chat = { route, history: [], items: [], health: null, why: null, busy: false, top: null, show: null, view: null, ctx: null }));
+const chatFor = (route) => (chat && chat.route === route ? chat : (chat = { route, history: [], items: [], health: null, why: null, rechecked: false, busy: false, top: null, show: null, view: null, ctx: null }));
 const later = (fn) => (typeof requestAnimationFrame === "function" ? requestAnimationFrame(fn) : setTimeout(fn, 0));
-
-/** The technical part of "Show details" when the helper is down: what it said, which helper, which model, set where. */
-function techRows(ui, h, why) {
-  const helper = h.provider === "openai" ? "another AI service" : h.provider === "none" ? "none: it is turned off" : "Ollama, on your computer";
-  const where = h.source === "properties" ? "the settings file on the computer that runs the app" : h.source === "device" ? "Settings, on this device" : "nothing yet: the usual settings";
-  const li = (label, text) => ui.h("li", {}, `${label}: ${text}`);
-  return ui.h("ul", { class: "muted small", style: { margin: "0", paddingLeft: "18px", overflowWrap: "anywhere" } },
-    li("What it said", why), li("Which helper", helper), li("Model", h.model || "none chosen yet"), li("Set in", where));
-}
 
 export function render(root, ctx) {
   const { ui } = ctx;
@@ -133,8 +124,9 @@ export function render(root, ctx) {
   };
   const setStatus = (kind, text) => { statusHost.innerHTML = ""; if (text) statusHost.append(ui.notice(kind, text)); };
   const sending = (on) => { sendBtn.disabled = on || down; sendBtn.textContent = on ? "Thinking..." : "Send"; };
-  // When the AI helper is off or not answering, say so in plain words once, offer the plan's own answers, and keep the
-  // question buttons from failing one by one (they used to answer "did not answer: Failed to fetch").
+  // When the AI helper is off or not answering, say so in one true line for this device's state, offer the plan's own
+  // answers, and keep the question buttons from failing one by one (they used to answer "did not answer: Failed to fetch").
+  // "Try again" is filled only when it can help; the how-to and the technical rows are one tap away (p11-assistant-down).
   let down = false;
   // h: aiHealth's answer (modules/ai/health.js), or null when the helper answers
   const setDown = (h, detail) => {
@@ -143,14 +135,21 @@ export function render(root, ctx) {
     // nothing to tap that cannot work: the suggestions and the question box step aside while the helper is down
     for (const el of [chipsFold, askForm, sendRow]) el.style.display = down ? "none" : "";   // .form and .row set their own display, so not [hidden]
     if (!down) { setStatus(null, ""); return; }
-    const w = healthWords(h), why = detail ?? h.detail;
+    // what this device has: a computer answering, the build view, a computer saved here (the page reads all three through ctx)
+    const pc = !!ctx.live?.pc, build = !!ctx.view?.build, away = !pc && !!ctx.api?.base?.();
+    const here = helperHere(h, { pc, build }), w = downWords(h, { pc, build, away });
+    const own = (cls) => ui.h("a", { class: cls, href: "#/overview/quick" }, "See your plan's own answers");
     statusHost.innerHTML = "";
-    statusHost.append(ui.notice("warn", `${w.why} ${w.todo} Everything else in the app works without it, and your plan's own answers are one tap away.`),
-      ui.row(ui.h("a", { class: "btn", href: "#/overview/quick" }, "See your plan's own answers"),
-        h.st === "off" && w.settingsHelp ? ui.h("a", { class: "btn secondary", href: "#/system/settings" }, "AI settings") : h.st === "off" ? null : ui.button("Try again", () => check(), { class: "secondary" })));
-    if (why) statusHost.append(part(ctx, { id: "why", kind: "tech", body: techRows(ui, h, why) }));
+    statusHost.append(...[ui.notice((!here && !away) || h.st === "off" ? "info" : "warn", w.line),
+      w.again ? ui.row(ui.button("Try again", () => check(true)), own("btn secondary"))
+        : ui.row(own("btn"), w.settings ? ui.h("a", { class: "btn secondary", href: "#/system/settings" }, "AI settings") : null),
+      s.rechecked ? ui.h("p", { class: "muted small", style: { margin: "4px 0 0" } }, "Checked again just now.") : null,
+      part(ctx, { id: "switch-on", kind: "item", title: "How to switch it on", body: [
+        ui.h("p", { style: { margin: 0 } }, w.how),
+        ui.h("ul", { class: "muted small", style: { margin: "0", paddingLeft: "18px", overflowWrap: "anywhere" } }, techLines(h, detail ?? h.detail, { here }).map((t) => ui.h("li", {}, t)))] })].filter(Boolean));
   };
-  const check = () => { setStatus("info", "Checking the AI helper..."); return aiHealth(ctx.ai).then((h) => { s.health = h; s.why = null; setDown(h.st === "on" ? null : h); }); };
+  // again: the person tapped "Try again"; when the helper is still down the page says it looked
+  const check = (again = false) => { setStatus("info", "Checking the AI helper..."); return aiHealth(ctx.ai).then((h) => { s.health = h; s.why = null; s.rechecked = again && h.st !== "on"; setDown(h.st === "on" ? null : h); }); };
 
   async function send(question) {
     const v = s.view;
@@ -171,7 +170,7 @@ export function render(root, ctx) {
       const h = await aiHealth(s.ctx.ai);
       const w = s.view;
       w.sending(false);
-      if (h.st !== "on") { s.health = h; s.why = e?.message ?? null; w.setDown(h, e?.message); return; }
+      if (h.st !== "on") { s.health = h; s.why = e?.message ?? null; s.rechecked = false; w.setDown(h, e?.message); return; }
       w.box.value = q;
       if (s.items.at(-1)?.role === "user") { s.items.pop(); w.dropLastUser(); }   // the question goes back to the box, not twice in the chat
       w.setStatus("error", `The AI helper did not answer this one (${e?.message ?? "no reason given"}). Your question is back in the box: send it again, or try a shorter one.`);

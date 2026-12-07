@@ -6,13 +6,14 @@
 // that is no longer on screen (the shell's #content is shared by every page) never redraws.
 import { compute, factSheet, allowedPages, buildPrompt, readAnswer, LEVELS } from "./compute.js";
 import { nameIn } from "../../../core/words.js";
+import { aiHealth, downWords, helperHere } from "../health.js";
 
 // who a stand-in is, in the sentence: the unnamed first adult ("Me" from Get started) is "you", the unnamed partner "your
 // spouse", a typed name as typed (round 7, 2026-11-06)
 const said = (n) => (n.kind === "person" && String(n.name ?? "").trim() ? nameIn(n.name) : n.name);
 
 let result = null;    // { at (the plan's updatedAt when asked), points, model } kept while the app is open
-let pending = null;   // { kind: "off" | "no models" | "unreachable" | "error" | "unreadable", detail } for the next render
+let pending = null;   // { kind: "off" | "no models" | "model missing" | "unreachable" | "error" | "unreadable", detail, h, where } for the next render
 let inflight = null;  // the question being asked, if any
 let phase = "";       // "checking" | "reading" while asking
 let shown = 0;        // counts renders and leaves: a render is on screen while `shown` is still its own number
@@ -97,9 +98,10 @@ export function render(page, ctx) {
     pending = null; status.replaceChildren();
     phase = "checking"; setButton();
     inflight = (async () => {
-      let st = "unreachable";
-      try { st = String(await ai.status()); } catch { /* not answering */ }
-      if (!st.startsWith("on")) { pending = { kind: st === "off" || st === "no models" ? st : "unreachable" }; return; }
+      // the same check as Ask the plan and Settings (modules/ai/health.js): it also sees a chosen model that is not there
+      let h = { st: "unreachable", provider: "ollama" };
+      try { h = await aiHealth(ai); } catch { /* not answering */ }
+      if (h.st !== "on") { pending = { kind: h.st, h, where: placeOf(ctx) }; return; }
       phase = "reading"; setButton();
       try {
         const s = getSheet();
@@ -133,15 +135,26 @@ export function render(page, ctx) {
   return leave;
 }
 
-/** The notice for a question that got no list back, in plain words, with the buttons that help. */
-function message(ui, m, nbaTitle = "What to do with spare money") {
+/** What this device has, read through ctx: a computer answering, the build view, a computer saved here that is not answering. */
+const placeOf = (ctx) => { const pc = !!ctx?.live?.pc; return { pc, build: !!ctx?.view?.build, away: !pc && !!ctx?.api?.base?.() }; };
+const downKinds = ["off", "no models", "model missing", "unreachable"];
+
+/**
+ * The notice for a question that got no list back, in plain words, with the buttons that help. Exported for the tests.
+ * The helper down (m.h from aiHealth, m.where from placeOf): one true line, the plan's own answers, Settings only when it can
+ * fix it, and the how-to folded (p11-assistant-down). "unreadable" reads the module's `result` (the list from before).
+ */
+export function message(ui, m, nbaTitle = "What to do with spare money") {
   const btn = (href, label) => ui.h("a", { class: "btn secondary small", href }, label);
   const settings = btn("#/system/settings", "Open Settings");
-  const without = [settings, btn("#/overview/health-score", "Open Plan health score"), btn("#/overview/next-best-action", `Open ${nbaTitle}`)];
-  const box = (kind, text, buttons, extra) => ui.h("div", { class: `notice ${kind}` }, ui.h("p", {}, text), buttons ? ui.row(...buttons) : null, extra ?? null);
-  if (m.kind === "off") return box("warn", `The AI helper is turned off. Turn it on in Settings, then come back. Until then, the Plan health score and ${nbaTitle} pages check your plan without it.`, without);
-  if (m.kind === "no models") return box("warn", "The AI helper is running but has no AI model to use yet. One has to be downloaded on your computer first. In Settings, 'Show available models' tells you when it is there.", [settings]);
-  if (m.kind === "unreachable") return box("warn", "The AI helper did not answer. If it runs on your computer, check that your computer is on and the helper is running. Settings shows how it is set up.", without);
+  const own = [btn("#/overview/health-score", "Open Plan health score"), btn("#/overview/next-best-action", `Open ${nbaTitle}`)];
+  const box = (kind, text, buttons, extra) => ui.h("div", { class: `notice ${kind}` }, ui.h("p", {}, text), buttons ? ui.row(...buttons.filter(Boolean)) : null, extra ?? null);
+  if (downKinds.includes(m.kind)) {
+    const h = m.h ?? { st: m.kind, provider: "ollama" }, where = m.where ?? {};
+    const w = downWords(h, where), quiet = h.st === "off" || (!helperHere(h, where) && !where.away);   // information is quiet (2026-11-26)
+    return box(quiet ? "info" : "warn", w.line, [...own, w.settings ? settings : null],
+      ui.h("details", { class: "notice-details" }, ui.h("summary", {}, "How to switch it on"), ui.h("p", {}, w.how)));
+  }
   if (m.kind === "unreadable") return box("info", result
     ? "The AI's answer came back jumbled this time, so the list below is still the one from before. Ask again. If it keeps happening, a bigger AI model (chosen in Settings) usually does better."
     : "The AI's answer came back jumbled, so there is nothing to show. Ask again. If it keeps happening, a bigger AI model (chosen in Settings) usually does better.");

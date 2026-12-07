@@ -123,15 +123,22 @@ No money math: every figure the AI reads was worked out by another page.
 
 ## Edge cases
 - No adult in the household: a hero pointing to People.
-- The AI helper off, running with no model, or not answering: a different plain notice for each, with Settings (and,
-  when it is off or not answering, the Plan health score and Next best action pages, which check the plan without it).
+- The AI helper off, running with no model, without the model it is set to use, or not answering (`aiHealth()` from
+  `modules/ai/health.js`, checked on the tap; it sees a missing model, which `ai.status()` did not): one notice with one
+  true line for the state this device is in (`downWords()`, the same words as Ask the plan: "This device has no AI
+  helper set up." on a phone with no computer; "Your computer cannot be reached right now, and the AI helper works
+  through it." when a saved computer does not answer; Settings' own line otherwise), the outlined "Open Plan health
+  score" and "Open <the spare-money page's registry title>", an outlined "Open Settings" only when Settings on this
+  device can fix it, and the how-to folded under "How to switch it on" (p11-assistant-down, 2026-11-26). Grey for a
+  phone with no helper and for turned off, amber otherwise. `message()` is exported for the tests; its "unreadable"
+  branch reads the module's `result`.
 - The AI did not answer (an error): a plain sentence, Open Settings, and the technical text cut to 200 characters
   behind "Show details" (the owner's choice for errors, design log 2026-09-15); the raw error goes to the console.
 - An answer with no readable list: "came back jumbled"; an earlier list stays on screen.
 - An empty list: "The AI found nothing to flag", in green, with the reminder that the health score checks the same.
 - A point naming a page that does not exist or is turned off: kept, without a button.
 - Two people with the same name, an unnamed person, a dependent of 18 or more, an empty entry in People: see above.
-- A provider other than the PC (Settings): the same fact sheet goes there; the fold's note says so.
+- A provider other than your computer (Settings): the same fact sheet goes there; the fold's note says so.
 
 ## Not hidden (known)
 - Goal names other than the names the plan knows in them (a place, a company, someone outside the household whom

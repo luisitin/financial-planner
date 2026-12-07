@@ -330,7 +330,7 @@ test("#39 the model is told the levers and the one line, and no figure of the pl
 });
 
 // ---- the page: a pretend model reply, never a network call
-async function page(plan0, { reply = "", off = false } = {}) {
+async function page(plan0, { reply = "", off = false, ai: aiOf = null, extra = {} } = {}) {   // aiOf, extra: the helper-down states (p11-assistant-down)
   const { FakeElement, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
   const ui = await import("../../../core/ui/dom.js");
   const fmt = await import("../../../core/format.js");
@@ -342,13 +342,14 @@ async function page(plan0, { reply = "", off = false } = {}) {
     models: async () => ["test-helper"],
     chat: async (messages) => { s.sent.push(messages); return { content: typeof reply === "function" ? reply(messages) : reply }; },
   };
+  if (aiOf) Object.assign(ai, aiOf(s));
   let later = null;
   const soon = () => { clearTimeout(later); later = setTimeout(() => s.draw(), 0); };   // the shell's redraw after a save
   s.draw = () => {
     s.draws++;
     s.root = new FakeElement("main");
     render(s.root, { ui, fmt: { ...fmt, today: () => T }, plan: s.p, route, module: { group: "ai", id: "assistant" }, modules: new Map(), derived: compute(s.p), ai,
-      store: { get: () => s.p, update: (fn) => { const d = structuredClone(s.p); fn(d); s.saved.push(d); s.p = d; soon(); } }, redraw: soon });
+      store: { get: () => s.p, update: (fn) => { const d = structuredClone(s.p); fn(d); s.saved.push(d); s.p = d; soon(); } }, redraw: soon, ...extra });
   };
   s.draw();
   s.settle = async () => { for (let i = 0; i < 4; i++) await new Promise((r) => setTimeout(r, 0)); };
@@ -359,6 +360,81 @@ async function page(plan0, { reply = "", off = false } = {}) {
   s.ask = async (q) => { s.root.all().find((e) => e.tagName === "TEXTAREA").value = q; s.button("Send").click(); await s.settle(); };
   return s;
 }
+// ---- the helper down (p11-assistant-down): one true line for each state, one filled button, "How to switch it on" shut
+const NONE = "No AI helper is set up on this device.";
+const downAi = (settings, models = async () => { throw new Error(NONE); }) => () => ({ settings: async () => ({ provider: "ollama", model: "", baseUrl: "", ...settings }), models });
+const STATES = {
+  a: { ai: downAi({ source: "defaults" }), extra: {}, line: "This device has no AI helper set up.", kind: "info", filled: "See your plan's own answers", outlined: [] },
+  b: { ai: downAi({ source: "defaults" }), extra: { live: { pc: false }, view: { build: false }, api: { base: () => "http://computer.example.test:8787" } }, line: "Your computer cannot be reached right now, and the AI helper works through it.", kind: "warn", filled: "Try again", outlined: ["See your plan's own answers"] },
+  c: { ai: downAi({ source: "device" }, async () => { throw new Error("Failed to fetch"); }), extra: {}, line: "The AI helper on your computer is not answering right now.", kind: "warn", filled: "Try again", outlined: ["See your plan's own answers"], how: "On your computer, open Ollama and leave it running, then try again. Everything else in the app works without it." },
+  "c on a computer": { ai: downAi({ source: "defaults" }, async () => { throw new Error("connect refused"); }), extra: { live: { pc: true }, api: { base: () => "" } }, line: "The AI helper on your computer is not answering right now.", kind: "warn", filled: "Try again", outlined: ["See your plan's own answers"] },
+  "c no model": { ai: downAi({ source: "device", model: "helper-b" }, async () => ["helper-c"]), extra: {}, line: 'The AI helper on your computer cannot find the model "helper-b".', kind: "warn", filled: "Try again", outlined: ["See your plan's own answers"] },
+  d: { ai: downAi({ provider: "none", source: "device" }), extra: {}, line: "The AI helper is turned off in Settings.", kind: "info", filled: "See your plan's own answers", outlined: ["AI settings"], how: "Switch it on in Settings: Advanced, at the bottom, then AI assistant. Everything else in the app works without it." },
+  "d on the computer": { ai: downAi({ provider: "none", source: "properties" }), extra: {}, line: "The AI helper is turned off on the computer that runs the app (its settings file).", kind: "info", filled: "See your plan's own answers", outlined: [] },
+};
+const filledOf = (s) => s.root.all().filter((e) => (e.tagName === "BUTTON" || /\bbtn\b/.test(e.className)) && !/secondary|chip/.test(e.className) && !s.hidden(e));
+const outlinedOf = (s) => s.root.all().filter((e) => /\bsecondary\b/.test(e.className) && !s.hidden(e)).map((e) => e.textContent);
+
+test("p11-assistant-down: each state the helper can be in says its own line, with one filled button and the how-to shut", async () => {
+  for (const [name, st] of Object.entries(STATES)) {
+    const s = await page(family(), { ai: st.ai, extra: st.extra, reply: SAY });
+    s.hidden = (e) => { for (let x = e; x; x = x.parentNode) if (x.style?.display === "none") return true; return false; };
+    const notes = s.root.all().filter((e) => /\bnotice\b/.test(e.className));
+    assert.equal(notes.length, 1, `${name}: one notice`);
+    assert.equal(s.textOf(notes[0]).trim(), st.line, `${name}: the line alone`);
+    assert.ok(notes[0].classList.contains(st.kind), `${name}: ${st.kind}`);
+    assert.deepEqual(filledOf(s).map((e) => e.textContent), [st.filled], `${name}: one filled button`);
+    assert.deepEqual(outlinedOf(s), st.outlined, `${name}: outlined`);
+    const parts = s.root.all().filter((e) => e.dataset?.part !== undefined);
+    assert.deepEqual(parts.map((e) => e.dataset.part), ["switch-on"], `${name}: one part`);
+    assert.equal(s.textOf(parts[0].querySelector(".fold-title")), "How to switch it on");
+    assert.ok(!parts[0].open, `${name}: shut`);
+    const rows = parts[0].all().filter((e) => e.tagName === "LI").map((e) => e.textContent);
+    assert.ok(rows.length >= 3 && rows.every((r) => /^(What it said|Which helper|Model|Set in): /.test(r)), `${name}: the technical rows`);
+    if (st.how) assert.equal(parts[0].all().find((e) => e.tagName === "P").textContent, st.how);
+    if (name === "a") assert.ok(rows.includes("Which helper: none set up on this device"));
+    assert.ok(!/Show details|\bPC\b/.test(s.textOf(s.root)), `${name}: no old fold, no PC`);
+    assert.equal(s.button("Send").disabled, true);
+    assert.equal(s.sent.length, 0, `${name}: nothing is sent`);
+    // opening the how-to writes nothing
+    parts[0].open = true; parts[0].dispatch?.("toggle"); await s.settle();
+    assert.equal(s.saved.length, 0, `${name}: nothing written`);
+  }
+});
+
+test("p11-assistant-down (e): the helper answers: no notice, no part, the suggestions and the box as before", async () => {
+  const s = await page(family(), { reply: "Fine." });
+  assert.equal(s.root.all().filter((e) => /\bnotice\b/.test(e.className)).length, 0);
+  assert.equal(s.root.all().filter((e) => e.dataset?.part !== undefined).length, 0);
+  assert.equal(s.button("Send").disabled, false);
+  assert.ok(s.textOf(s.root).includes("Try one of these, or type your own:"));
+});
+
+test("p11-assistant-down: Try again says it looked when the helper is still down, and brings the box back when it answers", async () => {
+  let up = false;
+  const s = await page(family(), { ai: () => ({ settings: async () => ({ provider: "ollama", model: "", source: "device" }), models: async () => { if (up) return ["helper-c"]; throw new Error("Failed to fetch"); } }), reply: "Fine." });
+  assert.ok(!s.textOf(s.root).includes("Checked again just now."));
+  s.button("Try again").click(); await s.settle();
+  assert.ok(s.textOf(s.root).includes("Checked again just now."));
+  assert.equal(s.button("Send").disabled, true);
+  up = true;
+  s.button("Try again").click(); await s.settle();
+  assert.equal(s.root.all().filter((e) => /\bnotice\b/.test(e.className)).length, 0);
+  assert.equal(s.button("Send").disabled, false);
+  await s.ask("What should I do first?");
+  assert.equal(s.sent.length, 1);
+});
+
+test("p11-assistant-down: the helper going down during a question draws the same", async () => {
+  let up = true;
+  const s = await page(family(), { ai: (st) => ({ settings: async () => ({ provider: "ollama", model: "", source: "device" }), models: async () => { if (up) return ["helper-c"]; throw new Error("Failed to fetch"); }, chat: async () => { up = false; throw new Error("Failed to fetch"); } }) });
+  await s.ask("What should I do first?");
+  const notes = s.root.all().filter((e) => /\bnotice\b/.test(e.className));
+  assert.deepEqual(notes.map((e) => s.textOf(e).trim()), ["The AI helper on your computer is not answering right now."]);
+  assert.ok(s.button("Try again") && !/secondary/.test(s.button("Try again").className));
+  assert.ok(s.root.all().some((e) => e.dataset?.part === "switch-on"));
+});
+
 const SAY = 'Spending $6,000 a month in retirement is one thing you can try.\n\nCHANGE: {"lever": "spendingMonthly", "value": 6000}';
 
 test("#39 test 5: with the helper off there is no card and nothing is asked; a reply that names no change shows no card", async () => {
