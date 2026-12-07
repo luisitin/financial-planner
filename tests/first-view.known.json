@@ -87,7 +87,7 @@
   "retirement/projection": {"checks":{"S17":2}},
   "retirement/rmd": {"checks":{"S17":1,"S18":3,"S19":2},"hero":60},
   "retirement/roth-conversions": {"plan":{"words":230,"figs":19},"checks":{"S18":2}},
-  "retirement/social-security": {"plan":{"words":190,"figs":19,"boxes":2},"checks":{"S17":2,"S18":1,"S19":1},"hero":60},
+  "retirement/social-security": {"plan":{"words":190,"figs":18,"boxes":2}},
   "retirement/withdrawal-order": {"plan":{"words":180,"figs":10}},
   "retirement/withdrawal-strategy": {"plan":{"words":310,"figs":13},"checks":{"S17":1,"S18":2,"S19":1},"hero":100},
   "scenarios/advisor-plan": {"plan":{"boxes":5},"checks":{"S17":6}},

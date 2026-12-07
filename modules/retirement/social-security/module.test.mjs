@@ -1334,7 +1334,8 @@ test("ua a2 item 10: the hero leads with typing the statement's monthly figure; 
   const r = await renderPage(VIEW, none, T27);
   const hero = r.root.all().find((e) => e.classList.contains("hero"));
   assert.equal(t(hero.querySelector(".lede")), "Type the monthly amount your Social Security statement shows at full retirement age, and pick the age you plan to start.");
-  assert.equal(t(hero.querySelector(".small")), "No statement? Sign in at ssa.gov to see it. To have it worked out from your earnings instead, open \"More details (optional)\" and paste your earnings record. Nothing is sent anywhere.");
+  // j59 (usability review, kit S19): the muted line shortened; "Nothing is sent anywhere" is under How this is worked out
+  assert.equal(t(hero.querySelector(".small")), "No statement? Sign in at ssa.gov to see it, or paste your earnings under More details (optional).");
   assert.doesNotMatch(t(hero), /Paste the earnings table/);
   assert.deepEqual(labels(r.root), ["Monthly benefit at full retirement age", "Claim at age"], "the amount first, the age second, nothing else in sight");
   const fold = foldOf(r.root);

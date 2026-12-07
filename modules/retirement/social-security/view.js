@@ -1,7 +1,9 @@
 // modules/retirement/social-security/view.js -- DOM only. Per adult: paste the ssa.gov earnings
 // record (or type the statement's figure), pick a claiming age, see the monthly benefit at
 // each age. Saved with a green line; the projection picks it up.
-import { compute, readRecord, saveFigures, survivorWords, spousalWords, heroTopUpWords, ageWords as ageSaid } from "./compute.js";
+import { compute, readRecord, saveFigures, survivorWords, spousalWords, heroTopUpWords, ageWords as ageSaid, claimAgeGuessed, ladderOf } from "./compute.js";
+import { roundShown } from "../projection/compute.js";
+import { perMonth } from "../../../core/math/periods.js";
 import { ssMissingFor, possessive } from "../../overview/setup/compute.js";
 import { nameIn, NameIn, nameOf, NameOf, verbFor } from "../../../core/words.js";
 import { links, part, parts } from "../../../core/ui/more.js";
@@ -66,19 +68,57 @@ export function render(root, ctx) {
 
   // with a figure on file: the headline and one line, each person's monthly amount and starting age (usability review
   // 2026-11-26, p8-ss-editor-first-view: a seven-line paragraph); "in today's dollars" and "nothing is sent" moved to "How
-  // this is worked out", the top-up and the survivor sentences to a shut row under the people
-  root.append(ui.h("section", { class: "card accent hero" },
-    ui.h("h1", {}, d.hasData ? `${fmt.money(d.householdYearly, cur)} a year from Social Security` : "Social Security"),
+  // this is worked out", the top-up and the survivor sentences to a shut row under the people. The yearly figure is
+  // rounded as the projection shows money (to $100 under $100,000), "About" when that changed it (j3-10: to the dollar)
+  const shownYear = roundShown(d.householdYearly);
+  // no figure on this page, but someone paid by a Social Security line on Income (p8-ss-first-view: the retired couple
+  // opened on "Social Security" and how to type a statement): the headline is what arrives, and the step left is the
+  // adult not set yet, with a filled button that opens their part at the amount box (it writes nothing)
+  const isNone = (p) => plan.guide?.setup?.ss?.[p.id] === "none";
+  const paid = d.hasData ? [] : d.people.filter((p) => p.claimed && p.paidLine);
+  const toSet = paid.length ? d.people.find((p) => p.source === "none" && !p.claimed && !isNone(p)) ?? null : null;
+  const toSetOpen = !!toSet && (d.people[0]?.id === toSet.id || openFor === toSet.id);   // its own Save is then in sight
+  const paidSays = (p) => (p.paidLine.period === "annual" ? `${money(p.paidLine.amount)} a year` : `${money(p.paidLine.period === "monthly" ? p.paidLine.amount : perMonth(p.paidLine.amount, p.paidLine.period))} a month`);
+  const partsBy = {}, amountBy = {};   // filled in as the people's parts are drawn: the hero's button opens one
+  const openToSet = () => {
+    const el = partsBy[toSet.id]; if (!el) return;
+    el.open = true; el.setAttribute?.("open", "");
+    el.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    amountBy[toSet.id]?.focus?.({ preventScroll: true });
+  };
+  const toSetLine = toSet ? (() => {
+    const whose = nameOf(toSet.name);
+    return `${whose === "your" ? "Yours" : NameOf(toSet.name)} is not set yet: type the amount from ${whose} statement, or say ${nameIn(toSet.name)} won't get it.`;
+  })() : "Nothing to decide here: the plan counts it.";
+  const heroH1 = d.hasData ? `${shownYear !== Math.round(d.householdYearly) ? "About " : ""}${money(shownYear)} a year from Social Security`
+    : paid.length === 1 ? `${NameIn(paid[0].name)} ${verbFor(paid[0].name, "gets", "get")} ${paidSays(paid[0])} from Social Security`
+    : paid.length >= 2 ? `${NameIn(paid[0].name)} and ${nameIn(paid[1].name)} already get Social Security`
+    : "Social Security";
+  root.append(ui.h("section", { class: "card accent hero", ...(paid.length && !toSet ? { dataset: { noFilled: "does-not-apply" } } : {}) },
+    ui.h("h1", {}, heroH1),
     ui.h("p", { class: "lede" }, d.hasData ? heroLine(d, money)
+      : paid.length ? toSetLine
       // nobody on file yet: what the page is for, and the card under it says the one step (a2-P10: the hero told the person to
       // type into a box the page does not show until the adults are added)
       : !d.people.length ? "What Social Security will pay each adult in your home, and from what age."
       : "Type the monthly amount your Social Security statement shows at full retirement age, and pick the age you plan to start."),
     // the simplest way first (usability review 2026-11-26: the hero led with pasting the ssa.gov earnings table); the record
-    // is one tap away under the form's "More details (optional)"
-    !d.people.length || d.hasData ? null : ui.h("p", { class: "muted small" }, "No statement? Sign in at ssa.gov to see it. To have it worked out from your earnings instead, open \"More details (optional)\" and paste your earnings record. Nothing is sent anywhere."),
+    // is one tap away under the form's "More details (optional)"; "Nothing is sent anywhere" is under How this is worked out (j59)
+    !d.people.length || d.hasData || paid.length ? null : ui.h("p", { class: "muted small" }, "No statement? Sign in at ssa.gov to see it, or paste your earnings under More details (optional)."),
+    toSet && !toSetOpen ? ui.row(ui.button(`Add ${nameOf(toSet.name)} Social Security`, openToSet, { dataset: { addSs: toSet.id } })) : null,
   ));
   root.append(out);
+  // the best ages to start, worked out on When to start Social Security (gap design #7), in sight right under the hero
+  // (j3-10: the answer the couple came for was the page's last row); claiming's own words, never re-worked here. It names
+  // money the household gets by choosing the ages, a hint worth money (R9 item 6): data-worth, never in a shut part
+  const cl = d.people.length ? ctx.computeOf?.("retirement/claiming", { today: fmt.today() }) : null;
+  const cw = cl ? claimingWords(cl, money) : null;
+  if (cw?.link) {
+    const said = `${d.people.length === 1 ? "Best age to start" : "Best ages to start"}: ${/^(The|At) /.test(cw.link) ? cw.link[0].toLowerCase() + cw.link.slice(1) : cw.link}.`;
+    root.append(ui.h("section", { class: "card", dataset: { bestAges: "", ...(/\$\d/.test(cw.link) ? { worth: "claiming" } : {}) } },
+      ui.h("p", {}, said),
+      ui.row(ui.h("a", { class: "btn secondary", href: "#/retirement/claiming" }, "When to start Social Security ›"))));
+  }
   // the way on is a 44 px button, not a word inside a sentence (stress test 2026-11-11, R-A9)
   if (!d.people.length) { root.append(ui.card(null, ui.h("p", {}, "First add the adults in your home, with their birth dates."), ui.row(ui.h("a", { class: "btn", href: "#/household/people" }, "Add the people in your home ›")))); return; }
 
@@ -236,6 +276,7 @@ export function render(root, ctx) {
     const est = p.estimate;
     // a part per person (core/ui/more.js, kind "item": named for the person), a card of its own as before. The first is open
     // by default and stays open; the one just saved opens too and no other part moves (design log 2026-09-16, pass 4; R17)
+    amountBy[p.id] = typedIn;
     root.append(part(ctx, { id: `person-${p.id}`, kind: "item", card: true, title: `${p.name}${p.age !== null ? `, ${p.age}` : ""}`, says: status, missing: unset,
       open: idx === 0 || openFor === p.id ? true : undefined,
       body: (() => {
@@ -246,7 +287,8 @@ export function render(root, ctx) {
             // while an earnings record is on file the plan works the amount out from it, and a typed one is not counted: said at
             // the box (a2-P1: 3000 typed here was ignored without a word, the row still reading the record's figure)
             simple ? ui.field("Monthly benefit at full retirement age", typedIn, (p.record ?? []).length ? recordWords(fmt.money(p.monthly, cur), ageWords(p.claimAge)) : "the figure on your Social Security statement") : null,
-            p.claimed || old70 ? null : ui.field("Claim at age", claimSel, p.ageNow !== null && p.ageNow > 62 ? `From now to 70; each year of waiting adds about 8%` : "62 is the earliest, 70 the latest; each year of waiting adds about 6-8%"),
+            // with the list of ages in sight above, what waiting adds is not said again (j3-10: the first view's words)
+            p.claimed || old70 ? null : ui.field("Claim at age", claimSel, p.ageNow !== null && p.ageNow > 62 ? `From now to 70; each year of waiting adds about 8%` : p.options.length && p.source !== "none" ? "62 is the earliest, 70 the latest" : "62 is the earliest, 70 the latest; each year of waiting adds about 6-8%"),
             simple ? null : recordField,
             simple ? null : ui.field(`What ${who} ${gets} a month now`, typedIn, "before Medicare is taken out, as on the yearly benefit letter"),
             simple ? null : futureField,
@@ -299,13 +341,16 @@ export function render(root, ctx) {
           // past 62, not yet claimed: the question that is left, answered (claim now or at 70)
           w ? ui.h("p", { class: "si-say" }, `Claim now (${ageWords(w.nowAge)}): about ${fmt.money(w.nowMonthly, cur)} a month. Wait until 70 (${new Date(`${w.at70}-15T12:00:00`).toLocaleDateString("en-US", { month: "long", year: "numeric" })}): about ${fmt.money(w.at70Monthly, cur)} a month. Waiting pays back if ${who} ${verbFor(p.name, "lives", "live")} past about ${Math.round(w.breakEven)}.`) : null,
           p.pastClaimAge ? ui.notice("warn", `The plan has ${who} claiming at ${ageWords(p.claimAge)}, which has passed. Pick an age from now to 70, or say ${who} already ${gets} it on the Income page.`) : null,
-          p.options.length && (p.source !== "none") ? ui.h("ul", { class: "records" }, p.options.map((o) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `Claim at ${ageWords(o.claimAge)}${Math.abs(o.claimAge - p.claimAge) < 0.01 ? " (chosen)" : ""}`), ui.h("span", { class: "rec-value" }, `${fmt.money(o.monthly, cur)} a month`)), ui.h("div", { class: "rec-sub" }, `${Math.round(o.factor * 100)}% of the full-age amount`)))) : null,
+          // the age the page values is marked as what it is: one in the plan, or our guess with none saved (j3-11: "(chosen)"
+          // though nobody chose it); an age the box offers that is not on the list (65, 66) is added in its place (ladderOf)
+          p.options.length && (p.source !== "none") ? ui.h("ul", { class: "records" }, ladderOf(p).map((o) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `Claim at ${ageWords(o.claimAge)}${Math.abs(o.claimAge - p.claimAge) < 0.01 ? (claimAgeGuessed(plan, p.id) ? " (our guess)" : " (in your plan)") : ""}`), ui.h("span", { class: "rec-value" }, `${fmt.money(o.monthly, cur)} a month`)), ui.h("div", { class: "rec-sub" }, `${Math.round(o.factor * 100)}% of the full-age amount`)))) : null,
           ...couplePart,
           est ? ui.h("p", { class: "muted small" }, `From the record: ${est.yearsInRecord} years${est.projectedYears ? ` (${est.projectedYears} assumed)` : ""}, ${est.credits} of 40 credits${est.eligible ? "" : ": not yet eligible"}; average indexed monthly earnings ${fmt.money(est.aime, cur)}; full-age benefit ${fmt.money(est.pia, cur)} a month.`) : null,
           ...form,
         ];
       })(),
     }));
+    partsBy[p.id] = root.lastElementChild ?? root.childNodes?.at?.(-1) ?? null;   // the part just drawn: the hero's button opens it
   });
   // a couple: what is left if one dies, and a spouse's top-up inside the yearly figure: a shut row under the people, no
   // longer sentences in the hero (p8-ss-editor-first-view). The status names no state, only what it holds
@@ -321,14 +366,9 @@ export function render(root, ctx) {
     ui.h("p", { class: "small" }, `Three things are worked out on this page only, and the plan's totals leave them out. Divorced: after a marriage of 10 years or more, someone who has not married again can get up to half of what their ex gets at full retirement age, less their own full amount, once both are 62; it is cut for starting before your own full retirement age, and if the ex has not started theirs it waits until two years after the divorce. Still working: before full retirement age, Social Security holds back $1 for every $2 of pay over ${limitsWords(EARNINGS_TEST_BY_YEAR, money)}; in the year you reach it, $1 for every $3 over ${limitsWords(EARNINGS_TEST_HIGHER_BY_YEAR, money)}, counting only the months before; later years use the newest limit, and your pay is taken as even through the year. What is held back raises the monthly amount from full retirement age. Children: each child under 18 (19 if still in high school) can get up to half your full amount, and all of them together no more than the family limit less your own full amount; a parent caring for them may share that limit.`),
     ui.h("p", { class: "muted small" }, "Tables from the Social Security Administration via ssa.tools."),
   ] })));
-  // "More on this": the best ages to start, worked out on When to start Social Security (gap design #7), with the answer under
-  // the question; no row while there is no age to choose. The answer names money the household gets by choosing the ages, a
-  // hint worth money (R9 item 6), so its row carries data-worth (the check holds it out of every shut part, S5)
-  const cl = ctx.computeOf?.("retirement/claiming", { today: fmt.today() });
-  const cw = cl ? claimingWords(cl, (n) => fmt.money(n, cur)) : null;
-  const more = cw?.link ? links(ctx, [{ href: "#/retirement/claiming", ask: cw.ask, says: cw.link }]) : null;
-  if (more) {
-    if (/\$\d/.test(cw.link)) for (const li of more.querySelectorAll?.("li") ?? []) li.dataset.worth = "claiming";
-    root.append(more);
-  }
+  // "More on this": the questions that follow (gap design #7); the best ages to start moved to the card under the hero (j3-10)
+  root.append(links(ctx, [
+    { href: "#/retirement/projection", ask: "Will the money last?" },
+    { href: "#/retirement/pensions", ask: "Is there a pension too?", says: "Pensions" },
+  ]));
 }

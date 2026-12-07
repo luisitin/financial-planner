@@ -534,3 +534,30 @@ export function pairYears(people, ages = {}, { married = true, years = null } = 
   const alone = (id, k, d) => aloneWith(id, k, other[id] ? widow[other[id]][Math.min(d, K)] : 0);
   return { years: K, ids: pair.map((p) => p.id), own, topUp, widow, alone, aloneWith, other };
 }
+
+/**
+ * claimAgeGuessed(plan, personId) -> true when the claim age the page values is the plan's guess, not one the person gave:
+ * no claim age above 0 on file (compute then takes the full retirement age, or 70 from 70 on), or the one Get started wrote
+ * for a retired person (`guide.setup.ssClaimWrote`, the same test as compute's own `claimOurs`). The ladder marks the age
+ * "(our guess)" then, else "(in your plan)" (usability review 2026-11-26, j3-11: "(chosen)" though nobody chose it).
+ */
+export function claimAgeGuessed(plan, personId) {
+  const s = plan?.retirement?.socialSecurity?.[personId] ?? {};
+  const v = Number(s.claimAge);
+  if (!(v > 0)) return true;
+  const wrote = plan?.guide?.setup?.ssClaimWrote?.[personId];
+  return wrote !== undefined && v === Number(wrote);
+}
+
+/**
+ * ladderOf(p) -> the rows of a person's "Claim at" list: compute's `options`, and, for someone not yet paid whose claim age
+ * (`claimAge`) is not among them (a saved 65 or 66, which the age box offers), that age too, in age order, with compute's
+ * own figures for it ({ claimAge, monthly, factor: monthly / pia }): no new math (j3-11: a picked 65 was marked nowhere).
+ * A claim age already gone by (`pastClaimAge`) is not added: it is no longer a choice, and the page says so above the list.
+ */
+export function ladderOf(p) {
+  const opts = p?.options ?? [];
+  if (!p || p.claimed || p.pastClaimAge || !(p.claimAge > 0) || opts.some((o) => Math.abs(o.claimAge - p.claimAge) < 0.01)) return opts;
+  const row = { claimAge: p.claimAge, monthly: p.monthly, factor: p.pia > 0 ? p.monthly / p.pia : 0 };
+  return [...opts, row].sort((a, b) => a.claimAge - b.claimAge);
+}

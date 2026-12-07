@@ -470,3 +470,33 @@ has died) is not worked out. The limits are a table in code, not an input: see t
 - "Future earnings" choices are `FUTURE_LABELS`: "Same pay until I retire" and "No more pay from now" (were "keep earning
   about the same until I retire", cut off in the select at 390 px). Values unchanged ("same", "none").
 - No arithmetic changed; the form's boxes, names and Save are as they were. Test: tests/uo-o1-ss-first-view.test.mjs.
+
+## An answer for every household, the best ages in sight (usability review 2026-11-26, j3-10, j3-11, p8-ss-first-view)
+- The hero has four states. (1) A figure on file: the yearly figure, rounded as the projection shows money (`roundShown`
+  from `../projection/compute.js`, to $100 under $100,000), with "About" only when rounding changed it ("About $58,700 a
+  year from Social Security" for Pat and Lee's $58,656; the family's $66,600 reads as before), over `heroLine`.
+  `compute()`'s `householdYearly` is unchanged. (2) No figure on this page but someone paid by a Social Security line on
+  Income: "Ruth gets $2,100 a month from Social Security" (a yearly line is said "a year"; two people paid: "Ruth and Sam
+  already get Social Security"); with an adult not set yet (no figure, not paid, not "won't get it") the line under it is
+  "Sam's is not set yet: type the amount from Sam's statement, or say Sam won't get it." over a filled "Add Sam's Social
+  Security" that opens Sam's part (`details.open = true`, as a tap) and puts the cursor in its amount box: it writes
+  nothing. When that adult's part is the open first one, its own Save is the one filled button and the hero draws none.
+  Nobody left to set: "Nothing to decide here: the plan counts it." and the hero is marked `data-no-filled="does-not-apply"`.
+  (3) People but no figure and nobody paid: "Social Security" and the typing line as before, the muted line now "No
+  statement? Sign in at ssa.gov to see it, or paste your earnings under More details (optional)." (kit j59; "Nothing is sent
+  anywhere" is under How this is worked out). (4) Nobody on file: as before.
+- The best ages to start: a plain card right under the hero (not in it: the hero is the answer and one line per person),
+  "Best ages to start: Ana at 62, Bo at 70: about $73,000 more over your lives." in When to start Social Security's own
+  words (`words(...).link` of `../claiming/compute.js`, never re-worked here; "the ages in your plan already pay the most"
+  with the first letter lower-cased; "Best age to start" for one adult), with an outlined "When to start Social Security ›".
+  The card carries `data-worth="claiming"` when it names money (R9 item 6: never in a shut part). Drawn only when the
+  claiming page has an answer (`link`).
+- "More on this" no longer holds the claiming row (never twice): "Will the money last?" (the projection's own name) and
+  "Is there a pension too?" over "Pensions".
+- The ladder of claiming ages marks the age the plan values "(in your plan)" when one is saved, "(our guess)" when none is
+  saved or the one saved is the age Get started wrote (`claimAgeGuessed(plan, personId)`, the test compute's `claimOurs`
+  uses); it said "(chosen)" though nobody chose it. Its rows are `ladderOf(p)`: compute's `options`, plus the age valued
+  when the list does not hold it (a saved 65 or 66, which the age box offers), with compute's own `monthly` and
+  `monthly / pia`, in age order; not for someone already paid, nor for a claim age gone by. No new math.
+- With the ladder in sight, the "Claim at age" help is "62 is the earliest, 70 the latest" (what waiting adds is the ladder
+  itself); kept whole where no ladder is drawn. Tests: tests/uv-v4-ss-answer.test.mjs.
