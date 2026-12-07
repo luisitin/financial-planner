@@ -70,8 +70,8 @@ test("a chip is a choice, not a save: it tints, changes the help, and writes not
   chip(s.root, "Yes, a family").click();
   assert.equal(helpOf(s.root), `The most for ${year} is ${money(L.family.limit)} for a family, with the employer's money.`);
   assert.equal(s.saved.length, 0);
-  // the headline is still the one for no answer
-  assert.match(s.root.textContent, /^An HSA can cut your tax three ways/);
+  // the headline is still the one for no answer (uu-u5: HSA spelled out, p9-hsa-title)
+  assert.match(s.root.textContent, /^A health savings account \(HSA\) can cut your tax three ways/);
 });
 
 test("55 or over: the extra amount said in plain words; at the limit and over it the help says so", () => {

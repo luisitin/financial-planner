@@ -243,7 +243,8 @@ test("pages read right: a page name keeps its capitals and one stop; a sentence 
   // (the rental line shows only for a plan with a rental since the c3 fix round: one is added here)
   const withRental = familyPlan(T); withRental.property = [...(withRental.property ?? []), { id: "r-c3", kind: "rental", name: "Condo" }];
   const gains = await pageText(new URL("../modules/taxes/capital-gains/view.js", import.meta.url), withRental, T);
-  assert.match(gains, /calls it "cost basis"\)\. Selling a home you rented out\?/, "a period ends the sentence before \"Selling a home\"");
+  // uu-u5 (p9-cg-question): the Cost help no longer repeats its label, so its sentence ends at "cost basis". with no bracket
+  assert.match(gains, /calls it "cost basis"\. Selling a home you rented out\?/, "a period ends the sentence before \"Selling a home\"");
 });
 
 test("the new rules flag the phrase-for-noun slips and leave the right uses alone", () => {

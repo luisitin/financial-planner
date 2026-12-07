@@ -3,7 +3,7 @@
 // then what one more sale would cost.
 import { compute } from "./compute.js";
 import { withA } from "../../../core/words.js";
-import { part } from "../../../core/ui/more.js";
+import { part, links } from "../../../core/ui/more.js";
 import { rentalsOf } from "../../property/rental/running.js";
 
 // the green line for the next draw (pure words from the plan as saved, so its tax is the headline's): { kind: "add" | "save",
@@ -54,7 +54,7 @@ export function render(root, ctx) {
   const FIELDS = [
     { key: "name", label: "What you sold", type: "text", required: true, placeholder: "e.g. 100 shares of VTI" },
     { key: "proceeds", label: "Sold for", type: "money", required: true, min: 0, max: 1e10 },
-    { key: "basis", label: "Cost (what you paid)", type: "money", required: true, min: 0, max: 1e10, help: `what you paid, fees included (the broker's statement calls it "cost basis").${rentalsOf(plan).length ? " Selling a home you rented out? Its cost is what you paid plus improvements, minus the depreciation you took or could have taken (Rental analysis shows it so far). The part of the gain that comes from depreciation is taxed at up to 25%." : ""}` },
+    { key: "basis", label: "Cost (what you paid)", type: "money", required: true, min: 0, max: 1e10, help: `fees included; the broker's statement calls it "cost basis".${rentalsOf(plan).length ? " Selling a home you rented out? Its cost is what you paid plus improvements, minus the depreciation you took or could have taken (Rental analysis shows it so far). The part of the gain that comes from depreciation is taxed at up to 25%." : ""}` },
     { key: "held", label: "How long you held it", type: "select", options: [{ value: "long", label: "more than a year (long-term)" }, { value: "short", label: "a year or less (short-term)" }] },
   ];
   // no sale yet: a question, the one figure the page already works out, and the sale form open under it; the four tiles and
@@ -63,12 +63,12 @@ export function render(root, ctx) {
   const rates = ui.h("p", { class: "muted small" }, `Your ${d.year} rates: 0% while taxable income stays under ${money(d.thresholds.zero)}, 15% up to ${money(d.thresholds.fifteen)}, and 20% above that. Above ${money(d.thresholds.surtax)} of income (the amount for your filing status), investment income pays an extra 3.8%. Losses come off gains the way Schedule D, the form that lists sales, does it.`);
   if (asking) root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, "Selling something this year?"),
-    ui.h("p", { class: "lede" }, d.zeroRoom > 0 ? `You could sell up to ${money(d.zeroRoom)} of gain at 0% tax this year.` : "Your income already uses up the 0% rate, so a gain this year pays 15% or more.")));
+    ui.h("p", { class: "lede" }, d.zeroRoom > 0 ? `You could sell up to ${money(d.zeroRoom)} of gain on things held over a year and pay no tax on it.` : "Your income already fills the tax-free room, so a gain this year pays 15% or more.")));
   else root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, d.hasSales ? d.taxOnGains > 0 ? `Your sales add about ${money(d.taxOnGains)} of tax in ${d.year}` : d.gains.netLoss < 0 ? `Your sales take about ${money(d.lossSaves)} off your ${d.year} tax` : `Your sales add no tax in ${d.year}` : "Tax on what you sell"),
     // one idea of about 25 words; the rates wait in "How this is worked out" (review 2026-11-26, p9-hero-density-everywhere)
     ui.h("p", { class: "lede" }, d.hasSales
-      ? `${leadOf(d, money)}. ${d.zeroRoom > 0 ? `${money(d.zeroRoom)} more long-term gain would still pay 0%.` : "More long-term gain pays 15% or more."}`
+      ? `${leadOf(d, money)}. ${d.zeroRoom > 0 ? `${money(d.zeroRoom)} more gain on things held over a year would still be tax-free.` : "More long-term gain pays 15% or more."}`
       : "Add what you earn first, then this page works out the tax on what you sell."),
     // nothing earned on file and no sale: one way on instead of $0 tiles (stress test T3)
     !d.hasIncome && !d.hasSales ? ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income" }, "Add your income")) : null,
@@ -109,26 +109,29 @@ export function render(root, ctx) {
   )));
   // what one more sale would cost: a change redraws only the answer, so the tap that leaves the Gain box still lands on the
   // chip or the list it was aimed at (a whole-page redraw on change swallowed it, stress test x-3)
-  const answer = ui.h("div", { "aria-live": "polite" });
+  // a gap under the boxes so the tiles do not touch the select (p9-cg-whatif-layout), on this page only
+  const answer = ui.h("div", { "aria-live": "polite", style: { marginTop: "12px" } });
   const drawAnswer = () => {
     const e = compute(plan, { today: fmt.today(), extra: what }).extra;
     const kids = e ? [ui.row(ui.stat("Extra tax", money(Math.max(0, e.tax)), `on ${withA(money(e.amount))} ${e.held}-term gain`), ui.stat("Rate on it", fmt.pct(Math.max(0, e.rate), 1), e.held === "long" ? "0, 15, 20% and the extra 3.8%, as it stacks" : "your regular rates"), ui.stat("You keep", money(e.amount - Math.max(0, e.tax)), "of the gain, before state tax"))] : [];
     if (answer.replaceChildren) answer.replaceChildren(...kids); else answer.append(...kids);
   };
   const mark = () => chips.querySelectorAll(".chip").forEach((c) => { const on = Number(c.dataset.amount) === what.amount; c.classList.toggle("on", on); c.setAttribute("aria-pressed", on ? "true" : "false"); });
-  const chips = ui.h("div", { class: "chips" }, [5000, 10000, 25000, 50000].map((a) => ui.h("button", { type: "button", class: `chip${a === what.amount ? " on" : ""}`, "data-amount": a, "aria-pressed": a === what.amount ? "true" : "false", onClick: () => { what = { ...what, amount: a }; amt.value = a; mark(); drawAnswer(); } }, `+${money(a)}`)));
+  const chips = ui.h("div", { class: "chips" }, [5000, 10000, 25000, 50000].map((a) => ui.h("button", { type: "button", class: `chip${a === what.amount ? " on" : ""}`, dataset: { amount: String(a) }, "aria-pressed": a === what.amount ? "true" : "false", onClick: () => { what = { ...what, amount: a }; amt.value = Number(a).toLocaleString("en-US"); mark(); drawAnswer(); } }, `+${money(a)}`)));
   const heldSel = ui.select([{ value: "long", label: "held more than a year" }, { value: "short", label: "held a year or less" }], what.held, { "aria-label": "Holding period", onChange: (e) => { what = { ...what, held: e.target.value }; drawAnswer(); } });
-  const amt = ui.input({ type: "number", value: what.amount, min: 0, max: 100000000, step: "1000", inputmode: "numeric", "aria-label": "Gain", onChange: (e) => { what = { ...what, amount: Math.min(1e8, Math.max(0, Number(e.target.value) || 0)) }; mark(); drawAnswer(); } });
+  // a money box ("$10,000", p9-cg-whatif-layout); blank counts as 0. A change redraws only the answer (stress test x-3)
+  const { box: amtBox, input: amt } = ui.moneyBox({ name: "gain", value: what.amount, min: 0, max: 100000000, label: "Gain" });
+  amt.addEventListener("change", () => { what = { ...what, amount: Math.min(1e8, Math.max(0, ui.moneyValue(amt) ?? 0)) }; mark(); drawAnswer(); });
   drawAnswer();
   if (d.hasSales) root.append(ui.card("If you sold one more thing",
     ui.h("p", { class: "muted small" }, "The gain on it (sale price less cost), on top of everything else this year."),
-    chips, ui.h("div", { class: "form" }, ui.field("Gain", amt), ui.field("Holding period", heldSel)), answer,
+    chips, ui.h("div", { class: "form" }, ui.field("Gain", amtBox), ui.field("Holding period", heldSel)), answer,
   ));
   // no sale yet: the same calculator one quiet tap away, so a sale can be tried without adding it to the plan (c3 fix P8:
   // "Add sale" was the only way to see what selling would cost, and it changes the Federal estimate)
   else if (asking) root.append(ui.h("div", { class: "card" }, part(ctx, { id: "try", kind: "item", title: "Try a sale first", body: () => [
     ui.h("p", { class: "muted small" }, "The gain on it (sale price less cost), on top of everything else this year. Nothing is saved."),
-    chips, ui.h("div", { class: "form" }, ui.field("Gain", amt), ui.field("Holding period", heldSel)), answer] })));
+    chips, ui.h("div", { class: "form" }, ui.field("Gain", amtBox), ui.field("Holding period", heldSel)), answer] })));
   // the sales
   const formHost = ui.h("div");
   // nothing earned on file and no sale: the hero's "Add your income" is the page's one filled button, and the empty sale form waits
@@ -177,4 +180,12 @@ export function render(root, ctx) {
       ["Losses offset gains, then $3,000 of income", "Short and long losses first cancel gains of their own kind, then each other; a net loss takes up to $3,000 a year off your other income and the rest carries forward for as long as it takes."],
       ["An extra 3.8% tax on investment income", "Once income passes $200,000 ($250,000 filing jointly), investment income pays an extra 3.8%. That threshold is not indexed."],
     ].map(([t, s]) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, t)), ui.h("div", { class: "rec-sub" }, s))))] }));
+  // "More on this", last (j76: the page had no way on)
+  if (d.hasIncome || d.hasSales) {
+    const more = links(ctx, [
+      { href: "#/investments/tax-lots", ask: "Which shares should I sell first?", says: "Tax lots and harvesting" },
+      { href: "#/taxes/federal", ask: "What will I owe in April?", says: "Federal estimate" },
+    ]);
+    if (more) root.append(more);
+  }
 }

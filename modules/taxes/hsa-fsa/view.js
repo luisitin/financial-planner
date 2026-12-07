@@ -55,9 +55,15 @@ export function answerFor(d, money, { roomSaves = 0, hasAccount = false, figures
   if (hasAccount && roomSaves >= 1) return { key: "startHsa",
     title: `You could put up to ${money(H.room)} in your HSA this year and save about ${money(roomSaves)} of tax`,
     lede: "That needs a high-deductible health plan this year. Type what goes in below." };
+  // nothing in yet and no HSA on Net worth, but the room would save tax (p9-hsa-title): the headline is their own figure.
+  // roomSaving counts the money as going in from pay, so it is said only to someone covered who has pay on file (a plan with
+  // no pay, such as the empty plan, gets the lesson below, not a payroll-tax saving on pay it does not have)
+  if (!hasAccount && roomSaves >= 1 && !(H.total > 0) && H.people.some((p) => p.eligible && p.pay > 0)) return { key: "startSaves",
+    title: `A health savings account (HSA) could save you about ${money(roomSaves)} of tax this year`,
+    lede: `That is with ${money(H.room)} put in for ${d.limitsYear}, the most for ${H.coverage === "family" ? "a family" : "one person"}, through a health plan that allows an HSA.` };
   return { key: "start",
-    title: "An HSA can cut your tax three ways",
-    lede: `With a high-deductible health plan you can put up to ${money(H.limit)} in ${d.limitsYear} into a health savings account: no tax going in, while it grows, or when it pays medical bills. Type what goes in below.` };
+    title: "A health savings account (HSA) can cut your tax three ways",
+    lede: `With a high-deductible health plan, up to ${money(H.limit)} can go in for ${d.limitsYear}: no tax going in, while it grows, or when it pays medical bills.` };
 }
 
 export function render(page, ctx) {
@@ -84,7 +90,8 @@ export function render(page, ctx) {
   page.append(root);
 
   // 1. the answer, 2. the confirmation of the last save, 3. the alarms and the FSA deadline (never folded, R9)
-  root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, ans.title), ui.h("p", { class: "lede" }, ans.lede)));
+  // on Medicare nothing can go in, so the first view has no filled button on purpose (S18: the page does not apply)
+  root.append(ui.h("section", { class: "card accent hero", dataset: ans.key === "medicare" ? { noFilled: "does-not-apply" } : null }, ui.h("h1", {}, ans.title), ui.h("p", { class: "lede" }, ans.lede)));
   const said = pending; pending = null;
   const green = said ? said.say(d, ans) : null;
   // the form's Save carries its Undo (uo-o2) and stays until the next draw; the receipts' lines stand in their own part
@@ -148,8 +155,8 @@ export function render(page, ctx) {
     { key: "contribution", label: "What you put in this year", type: "money", min: 0, help: " " },
     adults.length > 1 ? { key: "coveredId", label: "Who the plan covers", type: "select", more: true, options: adults.map((p) => ({ value: p.id, label: p.name })), help: "with a plan for one person only this person can have an HSA" } : null,
     { key: "employer", label: "Employer puts in", type: "money", min: 0, more: true, help: "counts against the same limit" },
-    { key: "fsa", label: adults.length > 1 ? `${NameOf(meAdult?.name)} FSA election this year` : "FSA election this year", type: "money", min: 0, more: true, help: "leave blank if you have no FSA" },
-    adults.length > 1 ? { key: "fsaPartner", label: `${NameOf(partnerName)} FSA election this year`, type: "money", min: 0, more: true, help: "through their own employer; each person can put in up to the limit" } : null,
+    { key: "fsa", label: adults.length > 1 ? `${NameOf(meAdult?.name)} flexible spending account (FSA) this year` : "Flexible spending account (FSA) this year", type: "money", min: 0, more: true, help: "leave blank if you have no FSA" },
+    adults.length > 1 ? { key: "fsaPartner", label: `${NameOf(partnerName)} flexible spending account (FSA) this year`, type: "money", min: 0, more: true, help: "through their own employer; each person can put in up to the limit" } : null,
     { key: "fsaSpent", label: "FSA spent so far", type: "money", min: 0, more: true },
   ].filter(Boolean);
   const coveredNow = H.coveredId ?? adults.find((p) => p.role === "self")?.id ?? adults[0]?.id ?? "";
@@ -335,9 +342,9 @@ export function render(page, ctx) {
   const card = parts(ctx, numbersPart, figuresPart, receiptsPart, howPart);
   if (card) root.append(card);
   const more = links(ctx, [
-    { href: "#/insurance/health", ask: "Which health plan costs least, with or without an HSA?" },
-    { href: "#/investments/limits", ask: "How much more can go into each account this year?" },
-    { href: "#/taxes/federal", ask: "What would I owe in April?" },
+    { href: "#/insurance/health", ask: "Which health plan costs least, with or without an HSA?", says: "Health plan compare" },
+    { href: "#/investments/limits", ask: "How much more can go into each account this year?", says: "Contribution limits" },
+    { href: "#/taxes/federal", ask: "What would I owe in April?", says: "Federal estimate" },
   ]);
   if (more) root.append(more);
 }

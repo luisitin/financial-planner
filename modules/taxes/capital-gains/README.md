@@ -114,3 +114,16 @@ only for a plan with a rental.
   the tiles say "the extra 3.8% included" and "0, 15, 20% and the extra 3.8%".
 - Pure helpers in `view.js` (additions): `taxWords(d, money)`, `saleWords(row, money)`, `savedLine(d, { kind, id, first }, money)`.
 - No figure changed (compute.js untouched). Tests: `tests/uk-k4-capital-gains.test.mjs`.
+
+## Plain rates, a money box and a way on (usability batch uu, track u5, 2026-11-26; p9-cg-question, p9-cg-whatif-layout, j76 item 5)
+- The 0% rate in plain words, the figure and its place unchanged: before any sale "You could sell up to $78,180 of gain on things
+  held over a year and pay no tax on it." (retired couple) or "Your income already fills the tax-free room, so a gain this year pays
+  15% or more." (the invented family); with sales "$X more gain on things held over a year would still be tax-free."
+- The Cost help no longer repeats its label: "fees included; the broker's statement calls it "cost basis"." (the rental sentence
+  after it stays).
+- The what-if amount is `ui.moneyBox` ("$10,000"; blank counts as 0); a chip writes "25,000" into it. A change still sets the
+  what-if, marks the chips and redraws only the answer (x-3). The chips carry `dataset.amount`. The answer stands 12px under the
+  boxes (inline style on this page only).
+- "More on this", last, when there is income or a sale: "Which shares should I sell first?" (Tax lots and harvesting) and "What will
+  I owe in April?" (Federal estimate).
+- Tests: `tests/uu-u5-hsa-gains.test.mjs`; the two ledes in `tests/uc-c3-empty-pages.test.mjs`.

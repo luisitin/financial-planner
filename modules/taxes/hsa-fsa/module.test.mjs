@@ -421,7 +421,11 @@ test("simple first (R3 to R5): one written sentence per case, the headline sayin
     [ada(), "roomNoSaving", "You have $3,400 of room left in your HSA this year", "At this income it saves no tax now, but it grows untaxed for medical bills."],
     [kaiHsa(4400), "full", "Your HSA is full for 2026 and saves you about $1,305 of tax", "$4,400 goes in, the most allowed this year."],
     [kaiHsa(0), "startHsa", "You could put up to $4,400 in your HSA this year and save about $1,305 of tax", "That needs a high-deductible health plan this year. Type what goes in below."],
-    [emptyPlan(), "start", "An HSA can cut your tax three ways", "With a high-deductible health plan you can put up to $4,400 in 2026 into a health savings account: no tax going in, while it grows, or when it pays medical bills. Type what goes in below."],
+    // nothing in, no HSA on Net worth, tax to save: the headline is the room's saving (uu-u5, p9-hsa-title)
+    [kai(95000, { kai: { k401: 0, hsa: 0 } }), "startSaves", "A health savings account (HSA) could save you about $1,305 of tax this year", "That is with $4,400 put in for 2026, the most for one person, through a health plan that allows an HSA."],
+    [(() => { const p = kai(95000, { kai: { k401: 0, hsa: 0 } }); p.taxes.hsa = { ...(p.taxes.hsa ?? {}), coverage: "family" }; return p; })(), "startSaves", "A health savings account (HSA) could save you about $2,594 of tax this year", "That is with $8,750 put in for 2026, the most for a family, through a health plan that allows an HSA."],
+    // no income, so no tax to save: the lesson, HSA spelled out, the form open under it (uu-u5)
+    [emptyPlan(), "start", "A health savings account (HSA) can cut your tax three ways", "With a high-deductible health plan, up to $4,400 can go in for 2026: no tax going in, while it grows, or when it pays medical bills."],
   ];
   for (const [plan, key, title, lede] of cases) assert.deepEqual(said(plan), { key, title, lede }, key);
   // the room's saving is the return worked again: 1,400 x (22% + 7.65%) = 415.10

@@ -147,3 +147,18 @@ employer's money and the FSA boxes wait under "More details (optional)". Save is
 - **After Save** the answer leads, the green line names it when it changed ("Saved. You are putting $250 more in your HSA than the 2026
   limit allows.") with an Undo (`ui.undoable`; "Your figures are back as they were."), and the part just saved stays open with "set by
   you" (docs/OPTIONAL.md R17; folding it after a save is the owner's call, parked). Tests: `tests/uo-o2-hsa-first.test.mjs`.
+
+## The saving in dollars first (usability batch uu, track u5, 2026-11-26; p9-hsa-title, j67 item 4, j76 item 2)
+- New case `startSaves` of `answerFor`, after `startHsa`: nothing in yet (`H.total` 0), no HSA account on Net worth, someone covered
+  with pay on file (`H.people[].eligible && pay > 0`), and `roomSaving(...).saves` of $1 or more. Headline "A health savings account
+  (HSA) could save you about $1,365 of tax this year" (the invented family; renterDebt $865), under it "That is with $4,400 put in for
+  2026, the most for one person, through a health plan that allows an HSA." ("a family" for family cover). Both figures are compute's
+  (`roomSaving`, `H.room`); the view adds no math. The pay condition is there because `roomSaving` counts the money as coming from pay
+  (payroll tax included): a plan with no pay on file (the empty plan) would otherwise read a payroll-tax saving it cannot have.
+- `start` (the empty plan, or no tax to save): "A health savings account (HSA) can cut your tax three ways" over "With a
+  high-deductible health plan, up to $4,400 can go in for 2026: no tax going in, while it grows, or when it pays medical bills."
+  ("Type what goes in below." is gone: the form is open right under it).
+- The FSA boxes under "More details (optional)" read "Flexible spending account (FSA) this year" ("Your ..." / "Bo's ..." with two adults).
+- On Medicare all year the hero carries `data-no-filled="does-not-apply"` (first-view check S18): nothing can go in, so no Save.
+- "More on this" rows name their pages under the question: Health plan compare, Contribution limits, Federal estimate (S17).
+- Tests: module.test.mjs "simple first (R3 to R5)" (`startSaves` one person and family, `start`), `tests/uu-u5-hsa-gains.test.mjs`.
