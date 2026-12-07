@@ -53,6 +53,14 @@ safe amount after last year's figures change it, else just "Payments saved." (R7
 3. With no estimates needed the payments card is not drawn (it listed four $0 rows); the boxes stay in "What you paid".
 4. The part's status says the person's state in plain words ("not set yet") where the opt plan wrote "not entered" (R26).
 
+## Where to pay, from the first card (ur-r1, 2026-12-07)
+One return paying its quarters itself (the head "$X behind: pay it now" or "$X due by <date>"; not the pay route, the IRA
+hold-back, two returns, the partners' case or the question) gets a link out, "Pay on irs.gov ›", to
+https://www.irs.gov/payments (the address the payments card names; new tab, `rel="noopener"`; it writes nothing). It is
+the filled button, since the first view had none (choice 1 below). When a quarter is behind and no payment is typed,
+"What you paid" opens with its filled "Save payments" (`askPaid`, now worked out before the hero), so the link is outlined
+then, as it is just after a payments save: the first view keeps one filled button. "All four payments ... are in" has no link.
+
 ## Inputs
 `taxes.estimated.paid` (four amounts, edited here), `taxes.priorYear` (`{ tax, agi }`, edited here), the projected withholding (Withholding check), everything the Federal estimate reads.
 No new plan field for what paying late costs (gap #15): it is worked from these.

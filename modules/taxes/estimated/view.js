@@ -10,6 +10,8 @@ let pending = null;
 
 /** The question asked while no withheld or paid figure is typed (p9-overdue-on-nothing). */
 export const ASK = "Has any tax been taken out of your income this year?";
+// the IRS's own payment page, the address the payments card already names (Direct Pay is free)
+const PAY_URL = "https://www.irs.gov/payments";
 const about = (n, money) => (n < 1 ? "less than $1" : `about ${money(n)}`);
 const pctOf = (r) => `${Number((r * 100).toPrecision(6))}%`;
 const QUARTER_WORDS = ["January to March", "April to June", "July to September", "October to December"];
@@ -167,6 +169,13 @@ export function render(root, ctx) {
     pending = { part: "withheld", plain: true, said: "Taken back: the page asks again whether tax was taken out.", before: head, safe: null };
     store.update((p) => { const t = p.taxes?.thisYear; if (t) { delete t.withheld; delete t.withheldTyped; } });
   };
+  // the schedule the payments card and the boxes use (the one return that needs payments, else the household's), and whether
+  // "What you paid" opens on its own (a quarter behind and no payment typed: its "Save payments" is then the filled button)
+  const Q = needing.length === 1 ? S : d;
+  const askPaid = Q.needsEstimates && Q.behind > 0 && !d.paidTyped && !viaPay && !hb && !asking;
+  // one return paying the quarters itself ("behind: pay it now" or "due by"): where to pay, as a link out to the IRS's own
+  // payment page (ur-r1, 2026-12-07; it writes nothing); outlined while "Save payments" is the filled button below
+  const payLink = !rets && !hb && !unsplit && !viaPay && !asking && d.hasIncome && d.needsEstimates && (d.behind > 0 || !!d.nextDue);
   if (!asking) root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, head),
     saidNone ? ui.h("p", { class: "muted small" }, "You said no tax was taken out. ", ui.button("Change", changeNone, { class: "secondary small" })) : null,
@@ -188,6 +197,7 @@ export function render(root, ctx) {
     // the pay route is the one the page recommends: its button is the filled one; paying the quarters is the line above
     !rets && !unsplit && viaPay ? ui.row(ui.h("a", { class: "btn", href: "#/taxes/withholding" }, "Work out the W-4 change")) : null,
     !rets && !hb && !unsplit && d.penaltyRisk && !viaPay ? ui.h("p", { class: "muted small" }, d.overdue ? `You are behind starting with the ${d.overdue.label} (due ${fmt.date(d.overdue.due)}).` : `The ${d.lateQuarter.label}'s payment came after its due date (${fmt.date(d.lateQuarter.due)}), so a small charge, like interest, ran until it was paid.`) : null,
+    payLink ? ui.row(ui.h("a", { class: askPaid || just?.part === "paid" ? "btn secondary" : "btn", href: PAY_URL, target: "_blank", rel: "noopener" }, "Pay on irs.gov ›")) : null,
     // nothing earned on file: one button, no $0 tiles (stress test T3)
     !d.hasIncome && !rets && !hb ? ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income" }, "Add your income")) : null,
   ));
@@ -200,7 +210,6 @@ export function render(root, ctx) {
   // the payments: the next one's row on the first view (with any that is behind or due now: a deadline is never folded),
   // the others under "3 more payments" (rest()); paying through withholding instead, a past quarter is not "behind": it is
   // covered once the withholding is raised
-  const Q = needing.length === 1 ? S : d;
   // a quarter covered after its due date says so (critic F1): the charge ran from that date (lateCosts); paying through pay or
   // a withdrawal instead, the extra counts as paid evenly through the year, the earlier quarters included (IRC 6654(g))
   const badge = (q, s = q.status) => s === "paid" ? (q.late && !viaPay && !hb ? ui.h("span", { class: "pill" }, "paid late") : ui.h("span", { class: "pill ok" }, "paid")) : s === "short" ? (viaPay || hb ? ui.h("span", { class: "pill" }, "not paid") : ui.h("span", { class: "pill warn" }, "behind")) : s === "due" ? ui.h("span", { class: "pill accent" }, "due now") : s === "upcoming" ? ui.h("span", { class: "pill" }, "upcoming") : null;
@@ -227,7 +236,6 @@ export function render(root, ctx) {
     pending = { part: "paid", said: "Payments saved.", before: head, safe: Q.harbour?.required ?? null };
     store.update((p) => { p.taxes.estimated = { ...(p.taxes.estimated ?? {}), paid: [0, 1, 2, 3].map((i) => v[`q${i}`] ?? 0), typedAt: fmt.today() }; });
   }, { submitLabel: "Save payments" });
-  const askPaid = Q.needsEstimates && Q.behind > 0 && !d.paidTyped && !viaPay && !hb && !asking;
 
   const pr = plan.taxes?.priorYear ?? {};
   // the 110% line is half for a married person filing separately (IRC 6654(d)(1)(C); safeHarbour already works it so)
