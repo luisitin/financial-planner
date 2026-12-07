@@ -1,15 +1,28 @@
 // modules/retirement/early-access/view.js -- DOM only. Money before 59½ (gap design #38, 2026-11-14).
 // The answer first: what the plan takes out of a 401(k) or IRA before 59½ and what the extra 10% tax on it comes to, one
-// sentence per case (compute answerWords). Then three ways around it as three rows, each saying where this household stands.
+// sentence per case (compute answerWords; an empty 401(k) on file: emptyWords). Then three ways around it as three rows, each
+// saying where this household stands (when nothing comes out early: inside "How this is worked out").
 // One tap away: "Set my own numbers" counts equal yearly payments in the plan (chips; each tap saves and says the new answer),
 // and "How this is worked out" has the years, the sums and the sources.
 import { part, parts, choice, links } from "../../../core/ui/more.js";
 import { needButtons } from "../needs.js";
-import { compute, answerWords, at55Words, equalWords, ruleWords, methodWords, yearlyCheckWords, notOfferedWords, tooSoonWords, savedWords, setSepp, clearSepp, RATE_CHIPS, METHOD_CHIPS, SEPP_RATE_MAX } from "./compute.js";
-import { NameIn, isYou, nameIn, verbFor } from "../../../core/words.js";
+import { compute, answerWords, at55Words, equalWords, ruleWords, methodWords, yearlyCheckWords, notOfferedWords, tooSoonWords, savedWords, setSepp, clearSepp, emptyPretax, acctWords, cap, RATE_CHIPS, METHOD_CHIPS, SEPP_RATE_MAX } from "./compute.js";
+import { NameIn, isYou, nameIn, nameOf, verbFor } from "../../../core/words.js";
 
 // The shell draws the page again after store.update, so what a save has to say waits here for that drawing.
 let pending = null;   // { part, at (the box just tapped: the green line goes right under it), before: { tax } }
+
+/** The "none" words when a 401(k) or IRA is on file with nothing in it (compute emptyPretax; usability review p7-early-empty:
+ * "No 401(k) or traditional IRA is on file" denied the renter's Work 401(k) at $0). Null when there is no such account. */
+export function emptyWords(empty) {
+  if (!empty?.length) return null;
+  const one = empty.length === 1 ? empty[0] : null;
+  const whose = (a) => (a.ownerFirst ? acctWords(a.name) : /(^(my|our|your)\b|'s\b|’s\b)/i.test(a.name) ? a.name : `${nameOf(a.ownerName)} ${a.name}`);
+  const names = empty.map((a) => a.name);
+  const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return { head: `Nothing in ${one ? whose(one) : "your 401(k) or IRA"} yet`,
+    lede: `${cap(list)} ${one ? "is" : "are"} on file with nothing in ${one ? "it" : "them"}, so nothing would owe the extra 10% tax before 59½ yet.` };
+}
 
 export function render(root, ctx) {
   const { ui, fmt, plan, store } = ctx;
@@ -18,30 +31,43 @@ export function render(root, ctx) {
   const today = fmt.today();
   const d = compute(plan, { today });
   const money = (n) => fmt.money(Math.round(n), cur);
-  const w = answerWords(d, money);
+  const empty = d.kind === "none" ? emptyWords(emptyPretax(plan)) : null;
+  const w = empty ? { ...empty, also: [] } : answerWords(d, money);
   const said = pending; pending = null;
 
   // ---- the answer ---------------------------------------------------------------------------------------------------------
   const canSet = d.accounts.length > 0 && d.people.length > 0;
-  const hero = h("section", { class: "card accent hero" }, h("h1", {}, w.head), h("p", { class: "lede" }, w.lede),
+  // a page that does not apply (nothing comes out early, nothing on file, everyone past 59½) says so with one quiet way and
+  // no filled button (design log 2026-11-26 "Empty debt pages: one way, in plain words"); equal payments counted draw one
+  const quiet = (d.kind === "after" || d.kind === "none" || d.kind === "past") && !d.sepp;
+  const hero = h("section", { class: "card accent hero", dataset: quiet ? { noFilled: "does-not-apply" } : null }, h("h1", {}, w.head), h("p", { class: "lede" }, w.lede),
     w.also.length ? h("p", { class: "small" }, w.also.join(" ")) : null);
   if (d.kind === "unknown") hero.append(needButtons(ui, d.missing) ?? ui.row(h("a", { class: "btn", href: "#/retirement/projection" }, "Will the money last? ›")));
-  else if (d.kind === "none") hero.append(ui.row(h("a", { class: "btn secondary", href: "#/balance/net-worth" }, "Add it on Net worth ›")));
+  else if (d.kind === "none") hero.append(ui.row(h("a", { class: "btn secondary", href: "#/balance/net-worth" }, empty ? "Update it on Net worth ›" : "Add it on Net worth ›")));
   // the one filled button: the way this page itself can take the 10% away, opened where it is; once equal payments are
   // counted, the way on is the page whose answer they changed
   else if (d.kind === "charged" || d.sepp) hero.append(ui.row(
     d.sepp ? h("a", { class: "btn", href: "#/retirement/projection" }, "See Will the money last? ›") : canSet ? h("a", { class: "btn", href: "#/retirement/early-access?show=equal" }, "Count equal payments") : null,
     d.kind === "charged" ? h("a", { class: "btn secondary", href: "#/household/people" }, "Change when work stops ›") : null));
   root.append(hero);
-  if (d.kind === "unknown" || d.kind === "none" || (d.kind === "past" && !d.sepp)) return;
+  // ---- More on this: every state with an answer ends here (usability review p7-early-end); nothing to move to a Roth in "none"
+  const more = () => h("div", {}, links(ctx, [
+    { href: "#/retirement/projection", ask: "Will the money last?" },
+    { href: "#/retirement/withdrawal-order", ask: "Which account should pay first?", says: "Withdrawal order" },
+    d.kind === "none" ? null : { href: "#/retirement/roth-conversions", ask: "What would moving money to a Roth do?", says: "Roth conversions" }]));
+  if (d.kind === "unknown") return;
+  if (d.kind === "none" || (d.kind === "past" && !d.sepp)) { root.append(more()); return; }
 
   // ---- three ways around it -----------------------------------------------------------------------------------------------
+  // in "after" nothing comes out early: the three ways are not in sight but the first lines of How this is worked out
+  // (usability review p7-early-ways: "Nothing comes out before 59½" sat over a card of three ways)
   const way = (title, sub) => h("li", {}, h("div", { class: "rec-head" }, h("span", { class: "rec-title" }, title)), h("div", { class: "rec-sub" }, sub));
-  root.append(ui.card(d.kind === "charged" ? "Three ways around it" : "Three ways to take money out early",
-    h("ul", { class: "records" },
-      way("Leave your job in or after the year you turn 55", at55Words(d, money)),
-      way("Move some to a Roth account each year", "You pay income tax on what you move. Five years later that amount comes out with no extra tax. The plan does not count this yet."),
-      way("Equal yearly payments from one account", equalWords(d, money)))));
+  const ways = () => h("ul", { class: "records" },
+    way("Leave your job in or after the year you turn 55", at55Words(d, money)),
+    way("Move some to a Roth account each year", "You pay income tax on what you move. Five years later that amount comes out with no extra tax. The plan does not count this yet."),
+    way("Equal yearly payments from one account", equalWords(d, money)));
+  const after = d.kind === "after";
+  if (!after) root.append(ui.card(d.kind === "charged" ? "Three ways around it" : "Three ways to take money out early", ways()));
 
   // ---- Set my own numbers: equal yearly payments, counted in the plan -------------------------------------------------------
   const field = (label, node, help) => h("div", { class: "field", dataset: { noKeep: "" } }, h("span", { class: "field-label" }, label), node, help ? h("small", { class: "help" }, help) : null);
@@ -62,9 +88,12 @@ export function render(root, ctx) {
   const yearLabel = (y) => (y === d.year ? `This year, ${y}`
     : acct?.type === "401k" && y === acct.firstStart && y !== stopYear ? `When ${nameIn(acct.ownerName)} ${verbFor(acct.ownerName, "stops", "stop")} work, ${y}`
     : y === stopYear ? `When work stops, ${y}` : `In ${y}, the last year before 59½`);
+  const noneCanPay = () => notOfferedWords(d) ?? "They need a 401(k) or IRA whose owner is under 59½, and none is on file.";
+  // in "after" with no account that can pay them, the part is not drawn: its one sentence joins How this is worked out
+  const equalGone = after && !canSet && !d.sepp;
   const equalBody = () => {
     const out = [d.sepp ? null : h("p", { class: "small" }, "A set amount comes out of one 401(k) or IRA every year. It is taxed as income, with no extra 10%. A 401(k) can pay them only once its owner has left the job it comes with. A tax preparer knows these as 72(t) payments, after the tax code's section.")];
-    if (!acctChips.length) { out.push(h("p", { class: "small" }, notOfferedWords(d) ?? "They need a 401(k) or IRA whose owner is under 59½, and none is on file.")); return out; }
+    if (!acctChips.length) { out.push(h("p", { class: "small" }, noneCanPay())); return out; }
     out.push(field("Which account pays them", choice(ctx, { id: "equalAccount", label: "Which account pays them", value: d.sepp?.accountId ?? "none",
       presets: [{ value: "none", label: "Not counted" }, ...acctChips.map((a) => ({ value: a.id, label: `${a.name}, ${money(a.balance)}` }))],
       onPick: (v) => save("equalAccount", (p) => { if (v === "none") clearSepp(p); else { const a = d.accounts.find((x) => x.id === v); setSepp(p, { ...(cur0 ?? { method: "amortization", rate: RATE_CHIPS[2].value }), accountId: v, startYear: cur0 && fits(a, cur0.startYear) ? cur0.startYear : startFor(a), yearly: null }); } }) }),
@@ -104,6 +133,9 @@ export function render(root, ctx) {
       !(r.charged > 0.5) && !(r.spared > 0.5) && !(r.sepp > 0.5) ? "nothing from a 401(k) or IRA" : null].filter(Boolean).join("; ")));
   const who = d.people.map((p) => `${NameIn(p.name)} ${isYou(p.name) ? "reach" : "reaches"} 59½ in ${p.halfWords ?? p.half.year}`).join("; ");
   const howBody = () => [
+    after ? h("p", { class: "small" }, "If you ever stop work before 59½, three ways avoid the extra 10%:") : null,
+    after ? ways() : null,
+    equalGone ? h("p", { class: "small" }, noneCanPay()) : null,
     h("p", { class: "small" }, "Money taken out of a 401(k) or traditional IRA before its owner is 59½ is taxed as income and owes an extra 10% on top. The plan adds that 10% to the year's tax, so every page that runs your plan counts it."),
     who ? h("p", { class: "small" }, `${who}. In that year, only the part of the year before it counts.`) : null,
     h("p", { class: "small" }, "The plan spends cash first, then accounts in your chosen order. Of what comes out of 401(k)s and IRAs, each person's share is what they own of them. A required withdrawal and equal payments never owe the 10%."),
@@ -114,12 +146,8 @@ export function render(root, ctx) {
     h("p", { class: "muted small" }, "Rules: the tax code's section 72(t), IRS Notice 2022-6 and the IRS pages on early withdrawals and on equal payments; life tables from IRS Publication 590-B (2025). Read at irs.gov on November 14, 2026."),
   ];
   root.append(h("div", {}, parts(ctx,
-    { id: "equal", kind: "own", set: d.sepp ? true : 0, missing: !d.sepp && canSet, fix: (d.sepp?.yearlyHigh ? 1 : 0) + (d.sepp?.tooSoon ? 1 : 0), says: !canSet && !d.sepp ? "no account" : "", holds: ["equalAccount", "equalYear", "equalMethod", "equalRate", "equalYearly"], open: said?.part === "equal", body: equalBody },
+    equalGone ? null : { id: "equal", kind: "own", set: d.sepp ? true : 0, missing: !d.sepp && canSet, fix: (d.sepp?.yearlyHigh ? 1 : 0) + (d.sepp?.tooSoon ? 1 : 0), says: !canSet && !d.sepp ? "none can pay them" : "", holds: ["equalAccount", "equalYear", "equalMethod", "equalRate", "equalYearly"], open: said?.part === "equal", body: equalBody },
     { id: "how", kind: "how", says: d.years.length ? `${d.years.length} ${d.years.length === 1 ? "year" : "years"}` : "", body: howBody })));
 
-  // ---- More on this -------------------------------------------------------------------------------------------------------
-  root.append(h("div", {}, links(ctx, [
-    { href: "#/retirement/projection", ask: "Will the money last?" },
-    { href: "#/retirement/withdrawal-order", ask: "Which account should pay first?" },
-    { href: "#/retirement/roth-conversions", ask: "What would moving money to a Roth do?" }])));
+  root.append(more());
 }

@@ -242,7 +242,8 @@ test("answerWords: after, past, none and not known yet", () => {
   assert.equal(none.kind, "none"); assert.equal(answerWords(none).lede, "No 401(k) or traditional IRA is on file, so there is nothing that would owe the extra 10% tax before 59½.");
   const empty = compute(migrate(emptyPlan()), { today: T });
   assert.equal(empty.kind, "unknown"); assert.ok(empty.missing.length > 0);
-  assert.match(answerWords(empty).lede, /^Taking money out of a 401\(k\) or IRA before 59½ usually costs an extra 10% in tax\./);
+  // the empty plan's first card made shorter (usability review p7-early-end, ux-x7): one sentence, joined by a semicolon
+  assert.match(answerWords(empty).lede, /^Taking money out of a 401\(k\) or IRA before 59½ usually costs an extra 10% in tax; this page shows what that would cost you and how to avoid it\.$/);
 });
 test("the three rows: where this household stands on each way", () => {
   const d = compute(early(52), { today: T });

@@ -164,12 +164,12 @@ Kind: answer. First view: the headline and one sentence for the case (`answerWor
 401(k) or IRA, a card of three rows (the ways around it, each with where this household stands), then two shut rows, then
 "More on this". One filled button at most: "Count equal payments" (when the 10% is charged and no payments are set; it
 lands on the part by `?show=equal`), or, once payments are counted, "See Will the money last? ›" (the page whose answer
-they changed). The households with nothing to take out early (`unknown`, `none`, `past`) see the
-sentence and nothing else.
+they changed). The households with nothing to take out early (`none`, `past`) see the sentence, their one quiet way
+and "More on this"; `unknown` sees the sentence and what the plan needs first.
 
 | part | kind and title | holds | status |
 |---|---|---|---|
-| `equal` | own, "Set my own numbers" | equal yearly payments: which account (chips; "Not counted" first), then the first year, how the amount is set ("Same each year" / "Recalculated each year"), the interest rate (3%, 4%, 5%, "Type my own"), the amount already taken for a series that began before this year, and "Stop counting them" | "not set yet", "set by you", "no account" |
+| `equal` | own, "Set my own numbers" | equal yearly payments: which account (chips; "Not counted" first), then the first year, how the amount is set ("Same each year" / "Recalculated each year"), the interest rate (3%, 4%, 5%, "Type my own"), the amount already taken for a series that began before this year, and "Stop counting them" | "not set yet", "set by you", "none can pay them" |
 | `how` | how, "How this is worked out" | the rule, when each person reaches 59½, the years with what came out and the 10% on it, what is not counted, the sources | "8 years" |
 
 Every chip saves at once and says the new answer in a green line right under the box just tapped, with a link on to Will
@@ -180,7 +180,7 @@ the part: on a 320 px phone that was above the screen, so the shell said it a se
 chips. Review fix, 2026-11-14.)
 
 "More on this": "Will the money last?", "Which account should pay first?" (Withdrawal order), "What would moving money to a
-Roth do?" (Roth conversions).
+Roth do?" (Roth conversions). Every state with an answer ends on it; `none` has no Roth row (nothing to move).
 
 On Will the money last?: when the run charges the 10%, one line under the answer says so with its link ("This plan takes
 money out of a 401(k) or IRA before 59½, which costs about $41,131 of extra tax. Ways around it ›"): a hint worth money, so
@@ -274,3 +274,21 @@ While the plan lacks a person, an account or a spending figure, the page shows t
 "Add what you'll spend ›"), and the checklist "Who lives here", "What you own", "What you spend" with the done lines
 ticked and the others links (the first one highlighted; with one thing left no checklist, only "2 of 3 done" and its
 button: c3 fix P15). The old list of what is missing is not drawn beside it.
+
+## When the page does not apply (usability review 2026-11-26, ux-x7: p7-early-empty, p7-early-ways, p7-early-end)
+- **An empty 401(k) or IRA is not denied.** `emptyPretax(plan)` (compute.js, an addition: compute() is untouched) lists
+  every 401(k) or traditional IRA on file whose `countedBalance` is not above 0, the accounts compute's pre-tax filter
+  leaves out, read the same way. In kind `none` with one or more, the hero reads "Nothing in your Work 401(k) yet" / "Work
+  401(k) is on file with nothing in it, so nothing would owe the extra 10% tax before 59½ yet." (the renter fixture) with
+  the outlined "Update it on Net worth ›" (`emptyWords` in view.js; several: "Nothing in your 401(k) or IRA yet"). With no
+  such account at all the old words stand: they are true.
+- **No filled button where nothing applies.** Kinds `after`, `none` and `past` mark the hero `data-no-filled=
+  "does-not-apply"` (qa/first-view-lib.mjs NO_FILLED) when it draws no filled button; with equal payments counted it draws
+  "See Will the money last? ›" filled and is not marked.
+- **`after`: the three ways one tap away.** Nothing comes out early, so the card of three ways is not in sight: the same
+  three rows open "How this is worked out" under "If you ever stop work before 59½, three ways avoid the extra 10%:". With
+  no account that can pay equal payments (the family: both 401(k)s' owners work past 59½) "Set my own numbers" is not
+  drawn and its one sentence (`notOfferedWords`, or the fallback) joins the How part.
+- The empty plan's sentence: "Taking money out of a 401(k) or IRA before 59½ usually costs an extra 10% in tax; this page
+  shows what that would cost you and how to avoid it." (30 words; the first card 36).
+Tests: `tests/ux-x7-early.test.mjs`.

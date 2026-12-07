@@ -175,6 +175,21 @@ export function compute(plan, params = {}) {
   return { kind, ...base, without, suggest };
 }
 
+/**
+ * emptyPretax(plan) -> [{ id, name, type, ownerName, ownerFirst }]: every 401(k) or traditional IRA on file (RMD_ACCOUNT_TYPES)
+ * with nothing counted in it (countedBalance not above 0), the accounts compute()'s pre-tax filter leaves out. `ownerFirst`:
+ * its owner is the plan's first adult (the "you" of the page), as compute() reads an account with no owner. With one or more,
+ * the page's "none" words say the account is there and empty instead of denying it (usability review p7-early-empty).
+ */
+export function emptyPretax(plan) {
+  const adults = (plan?.household?.people ?? []).filter((p) => p.role !== "dependent" && p.birthDate);
+  const firstAdult = adults.find((p) => p.role === "self") ?? adults[0];
+  return (plan?.accounts ?? []).filter((a) => RMD_ACCOUNT_TYPES.includes(a.type) && !(countedBalance(a) > 0)).map((a) => {
+    const o = adults.find((p) => p.id === a.ownerId) ?? firstAdult;
+    return { id: a.id, name: a.name || "Account", type: a.type, ownerName: o?.name ?? null, ownerFirst: !o || o === firstAdult };
+  });
+}
+
 // ---- the words (docs/OPTIONAL.md R5: one written sentence per case, each with a test) ---------------------------------------
 const reach = (d) => {
   const last = d.people.filter((p) => p.half.year === d.lastHalf);
@@ -195,7 +210,7 @@ const freeWhy = (d) => (d.spared > 0.5 && d.seppPaid > 0.5 ? "part comes as equa
  */
 export function answerWords(d, money = usd) {
   switch (d.kind) {
-    case "unknown": return { head: "Money before 59½", lede: "Taking money out of a 401(k) or IRA before 59½ usually costs an extra 10% in tax. Once your plan can run, this page says what that comes to for you and how to avoid it.", also: [] };
+    case "unknown": return { head: "Money before 59½", lede: "Taking money out of a 401(k) or IRA before 59½ usually costs an extra 10% in tax; this page shows what that would cost you and how to avoid it.", also: [] };
     case "none": return { head: "Nothing to take out early", lede: "No 401(k) or traditional IRA is on file, so there is nothing that would owe the extra 10% tax before 59½.", also: ["If you have one, add it on Net worth."] };
     case "past": return { head: "No extra tax: past 59½", lede: "Everyone here who owns a 401(k) or IRA is past 59½, so money comes out of them with no extra 10% tax.", also: [] };
     case "after": return { head: "Nothing comes out before 59½", lede: `${stopLead(d)}, after 59½, and the plan takes nothing from ${d.kinds} before then. No extra 10% tax.`, also: [] };

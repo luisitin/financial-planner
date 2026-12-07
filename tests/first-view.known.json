@@ -74,7 +74,6 @@
   "retirement/buckets": {"plan":{"words":210,"figs":12},"checks":{"S17":2,"S18":2}},
   "retirement/claiming": {"checks":{"S17":6,"S18":1}},
   "retirement/contributions": {"checks":{"S19":1},"hero":50},
-  "retirement/early-access": {"checks":{"S17":2,"S18":3,"S19":1},"hero":50},
   "retirement/historical": {"checks":{"S17":1,"S18":2}},
   "retirement/longevity": {"plan":{"boxes":2},"checks":{"S17":1,"S19":4},"hero":60},
   "retirement/medicare": {"plan":{"words":380,"figs":21},"empty":{"figs":2}},
