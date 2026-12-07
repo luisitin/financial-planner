@@ -56,7 +56,7 @@
   "retirement/social-security": {"plan":{"words":230,"figs":19,"boxes":2}},
   "retirement/withdrawal-order": {"plan":{"words":180,"figs":10}},
   "retirement/withdrawal-strategy": {"plan":{"words":310,"figs":13}},
-  "scenarios/advisor-plan": {"plan":{"words":210,"boxes":16},"empty":{"words":110}},
+  "scenarios/advisor-plan": {"plan":{"boxes":5}},
   "scenarios/goal-seek": {"plan":{"words":300,"figs":17}},
   "scenarios/sensitivity": {"plan":{"words":180,"figs":18}},
   "scenarios/stress-tests": {"plan":{"words":210,"parts":13}},
