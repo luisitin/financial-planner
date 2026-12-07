@@ -60,7 +60,7 @@
   "scenarios/goal-seek": {"plan":{"words":300,"figs":17}},
   "scenarios/sensitivity": {"plan":{"words":180,"figs":18}},
   "scenarios/stress-tests": {"plan":{"words":210,"parts":13}},
-  "system/assumptions": {"plan":{"words":240,"figs":26,"boxes":4},"empty":{"words":240,"figs":26,"tiles":2}},
+  "system/assumptions": {"plan":{"words":210,"figs":26,"boxes":4},"empty":{"words":210,"figs":26}},
   "system/diagnostics": {"empty":{"words":210}},
   "system/help": {"empty":{"words":190}},
   "system/settings": {"plan":{"words":220},"empty":{"words":200},"checks":{"S5":4}},
