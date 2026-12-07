@@ -60,3 +60,18 @@ how the strategy works. The years setting is the part "Set my own numbers" (stat
 helper instead of a hand-written fold. The title "10 years of withdrawals" the review asked for is not in the first-view
 check's vocabulary (qa/first-view-lib.mjs S4), so the part keeps the fixed title and its status says what it holds.
 Tests: `module.test.mjs` (answerOf, S11), `tests/uh-h2-buckets.test.mjs`.
+
+## The heading is the answer (usability review 2026-11-26, ux-x7: p7-buckets-title)
+The hero's headline was the page's name, "Three buckets". Now it is the answer (`headWords` in view.js, from `answerOf`):
+buckets and small "Keep about $381,900 in cash and bonds" (the family; `a.need`, cash plus bonds), nothing "You need
+nothing in cash or bonds for now", short "Your savings fall short of 10 years of withdrawals", none "No retirement years
+to plan for yet". The sentence under it is `answerWords`, word for word. `TITLE` still heads the not-ready and "can't say
+yet" heroes. The next step is a filled "Which account pays first? ›" to Withdrawal order (kind `none` keeps "Will the
+money last? ›"), the same words as Year by year's button. "Set my own numbers" says "10 years put aside" (1: "1 year put
+aside"; at most 18 characters at the boxes' maxima 5 and 20; "set aside" would read as the person's state to the first-
+view check S3); the split into cash and bonds stays in the part. "Keeping them full" left the page's sight: its three
+lines (`KEEP_FULL`) close "How this is worked out" under "Keeping them full:". "More on this" is the shared helper: "What
+if bad years come first?" (Order of returns) and "What if markets repeat history?" (If history repeated); Withdrawal
+order is the hero's button, never twice. The bar card's title is "When you retire (2055)" in every case: its savings
+figure is the three buckets' sum, and dropping it keeps the first view at 12 figures with the headline's one.
+Tests: `tests/ux-x7-buckets.test.mjs`, `tests/uh-h2-buckets.test.mjs`.

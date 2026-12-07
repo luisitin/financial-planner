@@ -1,9 +1,10 @@
 // modules/retirement/buckets/view.js -- DOM only. The answer first (how much to keep in cash and in bonds, or that the plan
-// needs almost none), the three buckets as one bar and three lines, the stock share they leave against the plan's, how to
-// refill them; the withdrawals, the years in each bucket and how it works in quiet parts (core/ui/more.js).
+// needs almost none) as the headline and one sentence, with one step (which account pays first), the three buckets as one
+// bar and three lines, the stock share they leave against the plan's; the years in each bucket, the withdrawals, how it
+// works and how to refill them in quiet parts (core/ui/more.js); then "More on this".
 import { needsFirst, unknownHero } from "../needs.js";
 import { retirementUnknown, unknownWords } from "../projection/compute.js";
-import { parts } from "../../../core/ui/more.js";
+import { parts, links } from "../../../core/ui/more.js";
 import { compute, answerOf, DEFAULTS } from "./compute.js";
 import { needsWords } from "../../../core/words.js";
 
@@ -64,6 +65,30 @@ export function answerWords(d, money) {
   }
 }
 
+/**
+ * headWords(d, money) -> the hero's headline: the answer itself (usability review p7-buckets-title: the heading was the page's
+ * name). `a.need` is answerOf's cash plus bonds. TITLE still heads the not-ready and "can't say yet" heroes.
+ */
+export function headWords(d, money) {
+  const a = answerOf(d);
+  switch (a.kind) {
+    case "buckets": case "small": return `Keep about ${money(a.need)} in cash and bonds`;
+    case "nothing": return "You need nothing in cash or bonds for now";
+    case "short": return `Your savings fall short of ${a.years} years of withdrawals`;
+    case "none": return "No retirement years to plan for yet";
+    default: return TITLE;
+  }
+}
+/** The "Set my own numbers" status: the years put aside in all ("10 years put aside"; at most 18 characters at the maxima of
+ * 5 and 20). Not "set aside": the first-view check S3 reads "set" as the person's state, which statusOf alone spells. */
+export const yearsSetWords = (d) => { const n = d.cashYears + d.bondYears; return `${n} ${n === 1 ? "year" : "years"} put aside`; };
+/** How to keep the buckets full: the last lines of "How this is worked out". */
+export const KEEP_FULL = [
+  "Once a year, spend from cash. After a year when stocks rose, refill the cash (and the bonds) by selling stocks.",
+  "After a year when stocks fell, refill the cash from bonds instead, and leave stocks alone to recover.",
+  "Inside retirement accounts, buckets are just labels: sell and buy within the account without tax.",
+];
+
 /** The line under the bar: the stock share the buckets leave, beside the plan's own, and why they differ. */
 export function shareWords(d, pct) {
   const kind = answerOf(d).kind;
@@ -101,14 +126,16 @@ export function render(page, ctx) {
   if (unknown) { root.append(unknownHero(ui, unknownWords(unknown, UNKNOWN_WHAT), { title: TITLE })); return; }
 
   const a = answerOf(d);
-  root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, TITLE), ui.h("p", { class: "lede" }, answerWords(d, money)),
-    a.kind === "none" ? ui.row(ui.h("a", { class: "btn", href: "#/retirement/projection" }, "Will the money last? ›")) : null));
+  // the headline is the answer; the next step is which account the withdrawals come from (the same words as Year by year's)
+  root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, headWords(d, money)), ui.h("p", { class: "lede" }, answerWords(d, money)),
+    ui.row(a.kind === "none" ? ui.h("a", { class: "btn", href: "#/retirement/projection" }, "Will the money last? ›") : ui.h("a", { class: "btn", href: "#/retirement/withdrawal-order" }, "Which account pays first? ›"))));
   // the short savings and the missing retirement years are the answer itself: their warnings are not said twice
   if (a.kind !== "short" && a.kind !== "none") for (const w of d.warnings) root.append(ui.notice("warn", w));
 
   if (a.kind !== "none") {
     const colors = { cash: "bk-cash", bonds: "bk-bonds", stocks: "bk-stocks" };
-    root.append(ui.card(isZero(d.savings) ? `When you retire (${d.retireYear})` : `When you retire (${d.retireYear}): ${money(d.savings)}`,
+    // (the savings are the three buckets' sum: the title no longer says them, so the headline's figure adds none to the first view)
+    root.append(ui.card(`When you retire (${d.retireYear})`,
       ui.h("div", { class: "bk-bar", role: "img", "aria-label": d.buckets.map((b) => `${b.key} ${pct(b.share)}`).join(", ") }, d.buckets.filter((b) => b.share > 0).map((b) => ui.h("span", { class: colors[b.key], style: { width: `${b.share * 100}%` } }))),
       ui.h("ul", { class: "bk-list" }, d.buckets.map((b) => ui.h("li", {},
         ui.h("span", { class: `bk-dot ${colors[b.key]}` }),
@@ -125,7 +152,7 @@ export function render(page, ctx) {
   // the withdrawals the buckets are sized from are how the answer is worked out: the years with money first, one line for the
   // years that need nothing (no row of $0); the title is the vocabulary's (docs/OPTIONAL.md), the status says what it holds
   root.append(ui.h("div", {}, parts(ctx,
-    { id: "years", kind: "own", set, says: `${d.cashYears} in cash, ${d.bondYears} bonds`, holds: ["cashYears", "bondYears"], body: () => [
+    { id: "years", kind: "own", set, says: yearsSetWords(d), holds: ["cashYears", "bondYears"], body: () => [
       ui.h("p", { class: "bk-d" }, YEARS_HELP),
       ui.form([
         { key: "cashYears", label: "Years of withdrawals in cash", type: "number", min: 1, max: 5, step: "1", help: `leave blank for ${DEFAULTS.cashYears}` },
@@ -139,11 +166,13 @@ export function render(page, ctx) {
       shown.length ? ui.h("ul", { class: "bk-list" }, shown.map((x) => ui.h("li", {}, ui.h("span", { class: `bk-dot ${x.i < d.cashYears ? "bk-cash" : "bk-bonds"}` }), ui.h("span", { class: "bk-body" }, `${x.year}`, ui.h("div", { class: "bk-d" }, `age ${x.age}`)), ui.h("span", { class: "bk-v" }, money(x.draw))))) : null,
       zeroYearsWords(a) ? ui.h("p", { class: "bk-d" }, zeroYearsWords(a)) : null,
       ui.h("p", {}, HOW),
+      // how to keep them full: one tap away, not a card in sight (usability review p7-buckets-title)
+      ui.h("p", {}, "Keeping them full:"),
+      ui.h("ul", { class: "bk-keep" }, KEEP_FULL.map((t) => ui.h("li", {}, t))),
     ] })));
 
-  root.append(ui.card("Keeping them full", ui.h("ul", {},
-    ui.h("li", {}, "Once a year, spend from cash. After a year when stocks rose, refill the cash (and the bonds) by selling stocks."),
-    ui.h("li", {}, "After a year when stocks fell, refill the cash from bonds instead, and leave stocks alone to recover."),
-    ui.h("li", {}, "Inside retirement accounts, buckets are just labels: sell and buy within the account without tax."))));
-  root.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/retirement/sequence-risk" }, "Order of returns"), ui.h("a", { class: "btn secondary", href: "#/retirement/withdrawal-order" }, "Withdrawal order"))));
+  // Withdrawal order is the hero's button: never twice
+  root.append(ui.h("div", {}, links(ctx, [
+    { href: "#/retirement/sequence-risk", ask: "What if bad years come first?", says: "Order of returns" },
+    { href: "#/retirement/historical", ask: "What if markets repeat history?", says: "If history repeated" }])));
 }

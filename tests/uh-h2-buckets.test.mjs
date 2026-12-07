@@ -81,7 +81,8 @@ test("the family: how much in cash and in bonds is the first line; the ten withd
   assert.ok(draws && !draws.hasAttribute("open"), "the withdrawals start shut");
   assert.equal(textOf(draws.querySelector(".fold-title")), "How this is worked out");
   assert.equal(textOf(draws.querySelector(".fold-status")), "10 years need money");
-  assert.equal(draws.querySelectorAll("li").length, 10, "ten years, each with money");
+  // the part also holds three "Keeping them full" lines now (p7-buckets-title, ux-x7): the withdrawal rows are .bk-list's
+  assert.equal(draws.querySelectorAll(".bk-list li").length, 10, "ten years, each with money");
   assert.ok(!r.text.includes("The withdrawals it covers"));
   assert.equal(r.calls.update, 0, "drawing writes nothing");
 });
@@ -93,7 +94,8 @@ test("Pat and Lee: income covers the first years, so the page says so; no '$0' a
   assert.match(r.text, /none needed/, "a zero bucket said in words");
   const draws = r.parts.find((e) => e.dataset.part === "how");
   assert.equal(textOf(draws.querySelector(".fold-status")), "2 years need money");
-  assert.equal(draws.querySelectorAll("li").length, 2);
+  // the part also holds three "Keeping them full" lines now (p7-buckets-title, ux-x7): the withdrawal rows are .bk-list's
+  assert.equal(draws.querySelectorAll(".bk-list li").length, 2);
   assert.match(textOf(draws), /The other 8 years need nothing from savings: what comes in covers the spending\./);
   assert.ok(!r.text.includes("When you retire (2030): $0"));
 });
@@ -117,7 +119,8 @@ test("opening and shutting the parts writes nothing to the plan; the years part 
   assert.equal(r.calls.update, 0);
   const years = r.parts.find((e) => e.dataset.part === "years");
   assert.equal(textOf(years.querySelector(".fold-title")), "Set my own numbers");
-  assert.equal(textOf(years.querySelector(".fold-status")), "2 in cash, 8 bonds");
+  // p7-buckets-title (ux-x7): the status says the years put aside in all, in words; the split stays inside the part
+  assert.equal(textOf(years.querySelector(".fold-status")), "10 years put aside");
 });
 
 test("no figure moved: compute() is what it was, answerOf only reads it", () => {
