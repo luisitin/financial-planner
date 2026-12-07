@@ -98,3 +98,15 @@ is a true 0% period, while a store's "no interest if paid in full" offer charges
 
 ## Touch and input stress test (2026-11-11, claude-g)
 - "Price" is required (1 or more): Compare with it empty did nothing at all (x-2).
+
+## The boxes first (batch uz, track z11, 2026-12-07; usability review p3-purchase-example, j57, j80)
+- The empty hero reads "A big purchase" / "Save up, pay over time or pay now: here is what each costs and does to your other
+  goals." / "Until you say what you want to buy, it shows a $3,000 example." (30 words; it was 45, first-view S19). "A sofa, a
+  laptop, a ring" is the "What it is" box's placeholder now ("e.g. a sofa, a laptop, a ring").
+- While no price is saved "The figures" is drawn right under the hero, so the boxes and the one filled "Compare" are on the
+  first screen (docs/OPTIONAL.md R8), and the ways' card reads "Three ways to buy the example" (the example marked in sight,
+  R9); with a price it is "Three ways to buy it" and "The figures" folds under the ways as before. "Save up" with no date
+  reads "pick a date" (it was a bare "—").
+- "More on this": "Which goals would wait?" (Goals) and "Which goal comes first?" (Goal prioritizer), each naming its page (S17).
+- Tests: `tests/uz-z11-whatif.test.mjs`.
+

@@ -126,3 +126,17 @@ Itemized interest is still valued at the top rate for the property-goals answer 
 "In today's dollars" is kept for prices taken out (Projection's "today's money"); here the figure counts what cash would have
 earned, and says so: "about $4,357 more than cash, counting what cash earns" (and the note under: "That allows for the 6.1% a year your cash could earn meanwhile"). With no home: "Add your
 home on Net worth (type: A home or land) ...", Net worth's own type name. No figure changed.
+
+## The boxes first (batch uz, track z11, 2026-12-07; usability review p3-purchase-example, j57, j80)
+- The empty hero reads "A home project" / "Most projects add less to a home's price than they cost; this page weighs that and
+  the cheapest way to pay." / "Showing a $30,000 kitchen refresh (...) until you choose your own project below." (39 words; it
+  was 52, first-view S19).
+- While no cost is saved "The figures" is drawn right under the hero (docs/OPTIONAL.md R8) and the tiles card is titled "For
+  the example" (R9); with a cost it has no title and "The figures" folds under the ways as before.
+- A shut "How this is worked out" (`part`, kind "how", status "N% recovered") follows "Ways to pay": that some projects add
+  more than they cost and the rest is the pleasure of living with them; "The value added is the cost times the share a
+  project of this kind usually recovers (N% for <project>)."; and the line "Each way to pay is set against paying cash. That
+  allows for the N% a year your cash could earn meanwhile, ..." moved there from under the ways. Opening it writes nothing.
+- "More on this" rows name their pages ("Emergency fund", "Mortgage"; S17).
+- Tests: `tests/uz-z11-whatif.test.mjs`; `module.test.mjs` C9 tests count the "how" part among the parts (shut).
+

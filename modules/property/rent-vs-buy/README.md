@@ -24,9 +24,9 @@
 An empty **Home price**, **Rent for a similar home**, **Mortgage rate**, **Property tax** or **Home insurance** box shows our
 guess in gray with one line under it ("Our guess: typical rent before utilities in Ohio."). The answer counts it while the
 box stays empty, on this page only; an empty box saves `null`, never the figure, and no `plan.guesses` entry is made; opening
-the page writes nothing. While nothing is saved the card at the top says the answer is an example, first ("An example: a
-typical Ohio home of $250,000, 20% down, against renting a similar one for ..."; "Put in yours below: an empty box counts the
-gray figure."), the answer reads "Example: renting ahead by", and the even-rent sentence says "this rent" for our typical rent
+the page writes nothing. While nothing is saved the card at the top says the answer is an example, first ("In this example,
+renting comes out ahead by about ..." over "A typical Ohio home of $250,000 with 20% down, against renting a similar one for
+..."; "Put in yours below: an empty box counts the gray figure."; batch uz, track z11 below), and the even-rent sentence says "this rent" for our typical rent
 ("your rent" only for a rent typed here or on Expenses; critic e9 P1, 2026-11-14: the empty plan read "Renting ahead by
 $101,610" as if it were about the person). Once saved the card names the guesses still in use ("Our guesses for now: the price, the rent, the rate, property tax and
 insurance.", House down payment's `guessedWords`); "The figures" says "5 we guessed" while shut. Without `params.previews`
@@ -51,16 +51,16 @@ Choices made here:
   (optional)" (docs/OPTIONAL.md R21); the line at the top names the gray tax and insurance figures folded there.
 
 ## The page, simple first (2026-11-14)
-First view: the card with the comparison sentence (and the gray-figure line while nothing is saved, the guesses line after), the answer after the
-years, the chart, the first year a month, then "The figures" (a part: open with its five boxes until saved, then shut with
+First view (batch uz, track z11, below): the answer as the headline with the home in one sentence (and the gray-figure line while nothing is saved, the guesses line after), then, while nothing is saved, "The figures"; the two figures after the
+years, the chart, the first year a month, then, once saved, "The figures" (a part: open with its five boxes until saved, then shut with
 "$400,000, $2,200 rent" or "5 we guessed" as its status; after "Compare" it stays open, R17), then "More on this" (`links()`:
 "How much home can we afford?", "What is left on our mortgage?"). No hand-written `<details>` remain.
 
 ## Edge cases
 - Dollars of each year (both sides alike, so the comparison holds without inflation adjustment).
-- Help lines start as sentences ("Left empty, we use your plan's own mix, less tax along the way."; critic e9 P8). To fit the
-  first-view count with the example words, the sentence under the answer says the same in fewer words ("If the home were sold
-  that year: the buyer has its value less selling costs and the loan, plus investments; the renter, the investments.").
+- Help lines start as sentences ("Left empty, we use your plan's own mix, less tax along the way."; critic e9 P8). What
+  each household holds at the end is the two tiles' own lines now ("the home sold, less the loan, plus investments"; "and
+  invest the difference"), so the old "If the home were sold that year: ..." sentence went (batch uz, track z11).
 - Mortgage insurance under 20% down, capital gains on the sale (usually excluded up to $250,000 / $500,000) and moving costs are not modelled.
 
 ## Share these figures (gap list, next 60, item 33; 2026-11-16)
@@ -127,3 +127,25 @@ design log's rule: nearest $100 under $100,000, $1,000 above): "$60,000 / buyer 
 buyer $145,957, ..."). "Ahead by" is the difference of the two rounded parts, so the three figures shown add up (e3-P7: a
 lead rounded on its own read "$104,000" over "buyer $187,000, renter $292,000"). The line under says "Not adjusted for
 rising prices. Rounded." compute and the chart keep exact figures.
+
+## The answer first (batch uz, track z11, 2026-12-07; usability review p3-rvb-hero, j57, j80)
+- The first card's headline is the answer: "In this example, renting comes out ahead by about $105,000 after 10 years" while
+  nothing is saved (the invented family), "Renting comes out ahead by ..." once saved or while a shared link shows, "Renting
+  and buying come out about even after N years" when the lead rounds to $0. The lead is |roundShown(buyer) -
+  roundShown(renter)| and who leads is the sign of that same rounded difference, never `atEnd.winner`, so the headline cannot
+  disagree with the two tiles under it (`shareWords()` still uses `atEnd.ahead`, unchanged). Under it one sentence: "A typical
+  Texas home of $320,000 with 20% down, against renting a similar one for $1,350 a month." (example; the state from
+  `placeOf`, "U.S." with none) or "A $320,000 home with 20% down, against $2,200 rent a month." (saved), then the gray-figure
+  or guesses line as before (R9 #5, never folded).
+- "After N years": two tiles, "If you buy" (line "the home sold, less the loan, plus investments") and "If you rent" (line
+  "and invest the difference"), each rounded by `roundShown`; the headline says the lead, the tiles the two wealths (the
+  2026-11-26 rule against a tile saying its answer twice). The tile "Buying pulls ahead" went: one line says "Buying pulls
+  ahead after N years, if you stay that long." or "Buying does not catch up within 40 years.". The even-rent verdict is word
+  for word as before. The small line: "The renter invests what buying costs up front ($X) and each year, at Y% a year. Not
+  adjusted for rising prices. Rounded."
+- While nothing is saved (or a shared link shows) "The figures" is drawn right under the first card, so the five boxes and the
+  one filled "Compare" are on the first screen (docs/OPTIONAL.md R8); once saved it sits under "The first year, a month",
+  shut, open after Compare (R17). The page redraws from the top, so after Compare the answer is what the person sees.
+- "More on this" rows name their pages ("House down payment", "Mortgage"; first-view S17).
+- Tests: `tests/uz-z11-whatif.test.mjs`; `module.test.mjs` "ua a2 item 9" now pins the line and that no tile repeats it.
+

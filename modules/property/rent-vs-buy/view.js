@@ -94,40 +94,23 @@ export function render(page, ctx) {
   const example = !saved && shown.has("price");
   // a rent from a shared link is the sender's: "this rent", never "your rent" (a rent the link leaves out is this phone's own)
   const theirRent = !(sv.live && sv.read.figures.rentMonthly != null) && (!shown.has("rentMonthly") || g.rentMonthly?.basis === "yours");
-  const home = example ? `An example: a typical ${where === "the U.S." ? "U.S." : where} home of ${money(x.price)}, ${Math.round(x.downShare * 100)}% down` : `A ${money(x.price)} home with ${Math.round(x.downShare * 100)}% down`;
-
-  root.append(ui.h("section", { class: saved ? "card" : "card accent hero" },
-    saved ? null : ui.h("h1", {}, "Rent or buy?"),
-    ui.h("p", { class: saved ? "" : "lede" }, `${home}, against renting a similar one for ${money(x.rentMonthly)} a month and investing what buying would have cost up front (${money(d.upfront)}) and each year at ${(x.investReturn * 100).toFixed(1)}%.`),
-    saved ? null : ui.h("p", { class: "muted small" }, shown.size ? "Put in yours below: an empty box counts the gray figure." : "These are example figures: change them below to the home and the rent you are weighing."),
-    // which figures are our guesses: said beside the answer, never folded away (docs/OPTIONAL.md R9 #5); while nothing is saved
-    // the sentence above says the gray figures count, so the line waits for the save
-    shown.size && saved ? ui.h("p", { class: "muted small" }, guessedWords([...shown])) : null));
-
+  const down = Math.round(x.downShare * 100);
+  // the home in one sentence (usability review 2026-12, p3-rvb-hero): what is being weighed; how the renter invests is said
+  // under the two figures, not here
+  const home = example ? `A typical ${where === "the U.S." ? "U.S." : where} home of ${money(x.price)} with ${down}% down, against renting a similar one for ${money(x.rentMonthly)} a month.`
+    : `A ${money(x.price)} home with ${down}% down, against ${money(x.rentMonthly)} rent a month.`;
   const e = d.atEnd;
-  root.append(ui.card(`After ${e.year} years`, ui.row(
-    ui.stat(`${example ? "Example: " : ""}${e.winner === "buy" ? (example ? "buying" : "Buying") : example ? "renting" : "Renting"} ahead by`, money(Math.abs(roundShown(e.buyerWealth) - roundShown(e.renterWealth))), `buyer ${money(roundShown(e.buyerWealth))}, renter ${money(roundShown(e.renterWealth))}`),
-    // figures years out are rounded by the projection's rule (p3-proj-precision): "$104,290" read as a promise; the lead is the
-    // difference of the two rounded parts, so the three figures shown add up (e3-P7: $292,000 less $187,000 read "$104,000")
-    // said once: "not in 40 years / Buying pulls ahead / renting stays cheaper" said it twice (usability review 2026-11-26)
-    ui.stat("Buying pulls ahead", d.breakevenYear ? `after ${d.breakevenYear} year${d.breakevenYear === 1 ? "" : "s"}` : "not in 40 years", d.breakevenYear ? "if you stay that long" : null),
-  ), ui.h("p", { class: "rb-verdict" }, d.rentEven !== null ? `Over ${e.year} years the two come out even at a rent of about ${money(d.rentEven)} a month: ${theirRent ? "your" : "this"} rent is ${x.rentMonthly > d.rentEven ? "higher, so buying wins" : "lower, so renting wins"}.` : ""),
-  ui.h("p", { class: "muted small" }, "If the home were sold that year: the buyer has its value less selling costs and the loan, plus investments; the renter, the investments. Not adjusted for rising prices. Rounded.")));
-
-  // both households' money, 40 years
-  const long = simulate(x, 40).rows;
-  root.append(ui.card("Year by year", ui.h("div", { class: "rb-key" }, ui.h("span", {}, ui.h("i", { style: { borderColor: "var(--accent)" } }), "buy"), ui.h("span", {}, ui.h("i", { style: { borderColor: "var(--muted)" } }), "rent and invest")),
-    lineChart({ years: long.map((r) => r.year), series: [{ values: long.map((r) => r.renterWealth), color: "var(--muted)", width: 2 }, { values: long.map((r) => r.buyerWealth), color: "var(--accent)" }], marks: d.breakevenYear ? [{ year: d.breakevenYear, label: "even" }] : [], height: 180, label: "Money if sold, buying against renting, by year" })));
-
-  // the first year, a month
-  const r1 = d.rows[0];
-  root.append(ui.card("The first year, a month", ui.h("ul", { class: "rb-list" },
-    ui.h("li", {}, ui.h("span", {}, "Mortgage (interest and principal)"), ui.h("b", {}, money(d.monthlyPI))),
-    ui.h("li", {}, ui.h("span", {}, "Property tax, insurance, upkeep" + (x.hoaMonthly ? ", HOA" : "")), ui.h("b", {}, money((r1.propertyTax + r1.insurance + r1.upkeep + r1.hoa) / 12))),
-    x.itemize ? ui.h("li", {}, ui.h("span", {}, "Less the tax saved by itemizing"), ui.h("b", {}, `−${money(r1.taxSaving / 12)}`)) : null,
-    ui.h("li", {}, ui.h("span", {}, ui.h("b", {}, "Buying")), ui.h("b", {}, money(d.firstYear.buyMonthly))),
-    ui.h("li", {}, ui.h("span", {}, ui.h("b", {}, "Renting")), ui.h("b", {}, money(d.firstYear.rentMonthly)))),
-    ui.h("p", { class: "muted small" }, `Of the mortgage, about ${money(r1.principal / 12)} a month is principal: it is not a cost, it builds the share of the home you own.`)));
+  // figures years out are rounded by the projection's rule (p3-proj-precision): "$104,290" read as a promise; the lead is the
+  // difference of the two rounded parts, so the three figures shown add up (e3-P7: $292,000 less $187,000 read "$104,000"),
+  // and who leads is the sign of that same difference, so the headline never disagrees with the two figures under it
+  const buyerShown = roundShown(e.buyerWealth), renterShown = roundShown(e.renterWealth);
+  const lead = Math.abs(buyerShown - renterShown);
+  const yearsWords = `${e.year} year${e.year === 1 ? "" : "s"}`;
+  const who = buyerShown > renterShown ? "buying" : "renting";
+  const answer = Math.round(lead / 10) === 0 ? `renting and buying come out about even after ${yearsWords}` : `${who} comes out ahead by about ${money(lead)} after ${yearsWords}`;
+  // nothing saved: the whole answer is an example until the person puts in theirs, and the headline says so first (critic e9 P1:
+  // an empty plan read "Renting ahead by $101,610" as if it were about them; the muted line below says "example figures" too)
+  const headline = saved ? `${answer[0].toUpperCase()}${answer.slice(1)}` : `In this example, ${answer}`;
 
   // The figures: the five boxes most people change, then "More details (optional)". A box with our guess is empty with the
   // gray figure; a folded box with no guess is empty and its help says what an empty box counts (no example sits in a box)
@@ -176,9 +159,49 @@ export function render(page, ctx) {
   // asks first (open until the page has an answer of the person's own; a link's figures are not, so the part is open while
   // one shows and the visitor sees where to change them: critic P5), then folds under the answer (docs/OPTIONAL.md R8)
   // under the form, "Share these figures" (only when a figure is typed): a link with this page's own figures and nothing else
-  root.append(ui.h("div", {}, parts(ctx, { id: "figures", kind: "figures", says: `${money(x.price)}, ${money(x.rentMonthly)} rent`, guess: shown.size, open: !saved || keepOpen || sv.live, holds: boxes.map((f) => f.key), body: [form, ...shareBlock(ctx, SHARE_SPEC, s)] })));
+  const figures = ui.h("div", {}, parts(ctx, { id: "figures", kind: "figures", says: `${money(x.price)}, ${money(x.rentMonthly)} rent`, guess: shown.size, open: !saved || keepOpen || sv.live, holds: boxes.map((f) => f.key), body: [form, ...shareBlock(ctx, SHARE_SPEC, s)] }));
+  // while nothing is saved (or a link shows) the boxes and the one filled button sit right under the answer, on the first
+  // screen (docs/OPTIONAL.md R8: a what-if page asks first); once saved they fold where they were, under the details
+  const asksFirst = !saved || sv.live;
+
+  // the first card is the answer (usability review 2026-12, p3-rvb-hero): who comes out ahead and by how much, then the home
+  root.append(ui.h("section", { class: saved ? "card" : "card accent hero" },
+    ui.h("h1", {}, headline),
+    ui.h("p", { class: saved ? "" : "lede" }, home),
+    saved ? null : ui.h("p", { class: "muted small" }, shown.size ? "Put in yours below: an empty box counts the gray figure." : "These are example figures: change them below to the home and the rent you are weighing."),
+    // which figures are our guesses: said beside the answer, never folded away (docs/OPTIONAL.md R9 #5); while nothing is saved
+    // the sentence above says the gray figures count, so the line waits for the save
+    shown.size && saved ? ui.h("p", { class: "muted small" }, guessedWords([...shown])) : null));
+  if (asksFirst) root.append(figures);
+
+  // the two figures the lead is the difference of; the year buying pulls ahead said once, as a line (a tile "not in 40 years"
+  // beside them read as a third answer: usability review 2026-11-26, then p3-rvb-hero)
+  root.append(ui.card(`After ${yearsWords}`, ui.row(
+    ui.stat("If you buy", money(buyerShown), "the home sold, less the loan, plus investments"),
+    ui.stat("If you rent", money(renterShown), "and invest the difference"),
+  ), ui.h("p", {}, d.breakevenYear ? `Buying pulls ahead after ${d.breakevenYear} year${d.breakevenYear === 1 ? "" : "s"}, if you stay that long.` : "Buying does not catch up within 40 years."),
+  ui.h("p", { class: "rb-verdict" }, d.rentEven !== null ? `Over ${e.year} years the two come out even at a rent of about ${money(d.rentEven)} a month: ${theirRent ? "your" : "this"} rent is ${x.rentMonthly > d.rentEven ? "higher, so buying wins" : "lower, so renting wins"}.` : ""),
+  // (the old "If the home were sold that year: the buyer has ..." is the two tiles' own lines now)
+  ui.h("p", { class: "muted small" }, `The renter invests what buying costs up front (${money(d.upfront)}) and each year, at ${(x.investReturn * 100).toFixed(1)}% a year. Not adjusted for rising prices. Rounded.`)));
+
+  // both households' money, 40 years
+  const long = simulate(x, 40).rows;
+  root.append(ui.card("Year by year", ui.h("div", { class: "rb-key" }, ui.h("span", {}, ui.h("i", { style: { borderColor: "var(--accent)" } }), "buy"), ui.h("span", {}, ui.h("i", { style: { borderColor: "var(--muted)" } }), "rent and invest")),
+    lineChart({ years: long.map((r) => r.year), series: [{ values: long.map((r) => r.renterWealth), color: "var(--muted)", width: 2 }, { values: long.map((r) => r.buyerWealth), color: "var(--accent)" }], marks: d.breakevenYear ? [{ year: d.breakevenYear, label: "even" }] : [], height: 180, label: "Money if sold, buying against renting, by year" })));
+
+  // the first year, a month
+  const r1 = d.rows[0];
+  root.append(ui.card("The first year, a month", ui.h("ul", { class: "rb-list" },
+    ui.h("li", {}, ui.h("span", {}, "Mortgage (interest and principal)"), ui.h("b", {}, money(d.monthlyPI))),
+    ui.h("li", {}, ui.h("span", {}, "Property tax, insurance, upkeep" + (x.hoaMonthly ? ", HOA" : "")), ui.h("b", {}, money((r1.propertyTax + r1.insurance + r1.upkeep + r1.hoa) / 12))),
+    x.itemize ? ui.h("li", {}, ui.h("span", {}, "Less the tax saved by itemizing"), ui.h("b", {}, `−${money(r1.taxSaving / 12)}`)) : null,
+    ui.h("li", {}, ui.h("span", {}, ui.h("b", {}, "Buying")), ui.h("b", {}, money(d.firstYear.buyMonthly))),
+    ui.h("li", {}, ui.h("span", {}, ui.h("b", {}, "Renting")), ui.h("b", {}, money(d.firstYear.rentMonthly)))),
+    ui.h("p", { class: "muted small" }, `Of the mortgage, about ${money(r1.principal / 12)} a month is principal: it is not a cost, it builds the share of the home you own.`)));
+
+  if (!asksFirst) root.append(figures);
   root.append(ui.h("div", {}, links(ctx, [
-    { href: "#/goals/house", ask: "How much home can we afford?" },
-    { href: "#/debt/mortgage", ask: "What is left on our mortgage?" },
+    { href: "#/goals/house", ask: "How much home can we afford?", says: "House down payment" },
+    { href: "#/debt/mortgage", ask: "What is left on our mortgage?", says: "Mortgage" },
   ])));
 }

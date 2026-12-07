@@ -46,7 +46,9 @@ test("p3-purchase-empty-wrong: an empty plan gets no $0 left over and no green F
   assert.equal(P.root.querySelectorAll(".pu-ok").length, 0);
   // (e3-P13) the price is not a lone tile in a card of its own: it heads the card of the ways
   const cards = P.root.all().filter((e) => e.tagName === "SECTION" && e.classList.contains("card") && !e.classList.contains("hero"));
-  assert.match(textOf(cards[0]), /^Three ways to buy it \$3,​?000 Price/);
+  // (uz z11 p3-purchase-example: the boxes come first while nothing is typed; the ways' title says they are the example's)
+  const ways = cards.find((c) => /^Three ways to buy/.test(textOf(c)));
+  assert.match(textOf(ways), /^Three ways to buy the example \$3,​?000 Price/);
 });
 
 test("e3-P4: a plan with accounts but no cash account (a home and its loan, a retirement account) is not told about its cash", () => {
@@ -270,7 +272,9 @@ test("p3-proj-precision, p3-todays-dollars-two-meanings: Rent or buy rounds the 
   assert.match(t, /Not adjusted for rising prices\. Rounded\./);   // (e3-P13: plainer than "In the dollars of that year, rounded.")
   assert.doesNotMatch(t, /not adjusted for inflation/);
   const m = (n) => `$${(Math.round(roundShown(n) / 10) * 10).toLocaleString("en-US")}`;
-  assert.ok(t.includes(`buyer ${m(e.buyerWealth)}, renter ${m(e.renterWealth)}`), t.slice(0, 600));
+  // (uz z11 p3-rvb-hero: the two rounded figures are the two tiles now, "If you buy" and "If you rent")
+  const tile = (label) => textOf(P.root.all().find((x) => (x.className ?? "").split(" ").includes("stat") && textOf(x).includes(label))).split("\u200b").join("");
+  assert.ok(tile("If you buy").startsWith(m(e.buyerWealth)) && tile("If you rent").startsWith(m(e.renterWealth)), t.slice(0, 600));
   // (e3-P7) the lead is the difference of the two rounded parts: the three figures shown add up
   const lead = Math.abs(roundShown(e.buyerWealth) - roundShown(e.renterWealth));
   const plain = t.split("\u200b").join("");

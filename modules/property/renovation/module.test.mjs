@@ -172,6 +172,7 @@ async function drawRenovation(plan0, { guess = true } = {}) {
   return { root, saved, textOf, plan: p };
 }
 const boxOf = (root, name) => root.querySelector(`[name="${name}"]`);
+// (uz z11 p3-purchase-example: "How this is worked out" is a shut part of its own; it never opens on a save)
 const openParts = (root) => Object.fromEntries(root.querySelectorAll("details").filter((x) => x.dataset.part).map((x) => [x.dataset.part, x.hasAttribute("open")]));
 const outsideShut = (el) => { for (let a = el.parentNode; a; a = a.parentNode) if (a.tagName === "DETAILS" && !a.hasAttribute("open")) return false; return true; };
 
@@ -190,7 +191,7 @@ test("C9 the page: empty rate boxes show our gray figures, the ways to pay count
   assert.match(t, /Left empty, we count 5 years\./);
   const line = root.querySelectorAll("div").find((x) => /^11\.9% \(our guess\) over 5 years/.test(textOf(x)));
   assert.ok(line && outsideShut(line), "the way to pay says its rate is our guess, outside any fold (R9 #5)");
-  assert.deepEqual(openParts(root), { figures: true }, "asks first: The figures is open until the page has a project");
+  assert.deepEqual(openParts(root), { figures: true, how: false }, "asks first: The figures is open until the page has a project");
 });
 test("C9 S11 (R17): Compare with the rate boxes left empty saves no guess, and only The figures stays open", async () => {
   const a = await drawRenovation(familyPlan(T14));
@@ -202,11 +203,11 @@ test("C9 S11 (R17): Compare with the rate boxes left empty saves no guess, and o
   assert.deepEqual(["helocRate", "helocYears", "refiRate", "refiYears", "refiCosts", "loanRate", "loanYears"].map((k) => w[k]), [null, null, null, null, null, null, null], "an empty box saves nothing: our figure is never written");
   assert.equal(a.saved[0].guesses, undefined, "no guess entry either");
   const b = await drawRenovation(a.saved[0]);
-  assert.deepEqual(openParts(b.root), { figures: true }, "the part just saved stays open, no other moves");
+  assert.deepEqual(openParts(b.root), { figures: true, how: false }, "the part just saved stays open, no other moves");
   assert.match(b.textOf(b.root), /Saved\. The cheapest way to pay: [a-z-]+/);
   assert.equal(boxOf(b.root, "loanRate").getAttribute("placeholder"), "11.9", "reopened: still empty and gray");
   const c = await drawRenovation(a.saved[0]);
-  assert.deepEqual(openParts(c.root), { figures: false }, "the next visit opens on the answer, the figures folded");
+  assert.deepEqual(openParts(c.root), { figures: false, how: false }, "the next visit opens on the answer, the figures folded");
   assert.match(c.textOf(c.root), /11\.9% \(our guess\) over 5 years/, "folded, the ways to pay still say the rate is our guess");
   boxOf(c.root, "loanRate").value = "9.5";
   boxOf(c.root, "loanRate").closest("form").dispatch("submit");

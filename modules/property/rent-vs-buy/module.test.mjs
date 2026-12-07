@@ -142,7 +142,8 @@ test("C9 the page: gray figures in the empty boxes, the answer and the line coun
   assert.deepEqual(["price", "rentMonthly", "rate", "taxRate", "insuranceRate"].map((k) => boxOf(root, k).getAttribute("placeholder")), ["250,000", "950", "6.5", "1.22", "0.46"]);
   assert.equal(boxOf(root, "sellCosts").getAttribute("placeholder"), "", "no example in a box");
   const t = textOf(root);
-  assert.match(t, /An example: a typical Ohio home of \$250,000, 20% down, against renting a similar one for \$950 a month/);
+  // (uz z11 p3-rvb-hero: the home in one sentence under the answer)
+  assert.match(t, /A typical Ohio home of \$250,000 with 20% down, against renting a similar one for \$950 a month\./);
   assert.match(t, /Put in yours below: an empty box counts the gray figure\./);
   assert.doesNotMatch(t, /Our guesses for now/, "while nothing is saved the sentence above says it");
   const p = renterDebtPlan(); p.whatIfs = { ...(p.whatIfs ?? {}), rentVsBuy: { downShare: 0.2, years: 10 } };
@@ -176,20 +177,21 @@ test("C9 (critic e9 P1) with nothing of the person's own, the answer says it is 
   const { root, textOf } = await drawRvb(migrate(emptyPlan()));
   const t = textOf(root).replace(/\u200b/g, "").replace(/\s+/g, " ");
   const lede = textOf(root.querySelector(".lede"));
-  assert.match(lede, /^An example: a typical U\.S\. home of \$370,000, 20% down, against renting a similar one for \$1,400 a month/);
-  assert.match(t, /Example: (renting|buying) ahead by/);
+  // (uz z11 p3-rvb-hero: the headline says it is an example and names the answer; the home is one sentence under it)
+  assert.match(lede, /^A typical U\.S\. home of \$370,000 with 20% down, against renting a similar one for \$1,400 a month\./);
+  assert.match(t, /In this example, (renting|buying) comes out ahead by about/);
   assert.match(t, /this rent is (lower|higher)/, "our typical rent is not \"your rent\"");
   assert.doesNotMatch(t, /your rent is/);
   // Riley's rent is his own (Expenses): "your rent", the home still an example
   const r = await drawRvb(renterDebtPlan());
   const rt = r.textOf(r.root).replace(/\u200b/g, "").replace(/\s+/g, " ");
-  assert.match(rt, /Example: (renting|buying) ahead by/);
+  assert.match(rt, /In this example, (renting|buying) comes out ahead by about/);   // (uz z11: the headline's words)
   assert.match(rt, /your rent is (lower|higher)/);
   // once saved, the answer is theirs: no "Example"
   const p = renterDebtPlan(); p.whatIfs = { rentVsBuy: { price: 240000, rentMonthly: 1100, downShare: 0.1, years: 8 } };
   const s2 = await drawRvb(p);
   const st = s2.textOf(s2.root).replace(/\u200b/g, "").replace(/\s+/g, " ");
-  assert.match(st, /(Renting|Buying) ahead by/);
+  assert.match(st, /(Renting|Buying) comes out ahead by about/);   // (uz z11: the headline's words)
   assert.doesNotMatch(st, /Example|An example/);
 });
 test("C9 (critic e9 P2, P8) a figure nobody typed says where it comes from; help lines start as sentences", async () => {
@@ -355,7 +357,8 @@ test("share (critic F1): Keep keeps the figures the link carried and nothing els
   // the visit counts this phone's own 7% (in its box, black), and says the rest are this phone's own and our guesses
   assert.equal(a.root.querySelector('[name="rate"]').value, "7");
   assert.match(a.textOf(a.banner()), /The link filled in 2 figures on this page\. The rest are your own figures and our guesses\./);
-  const ahead = (p) => p.text().replace(/​/g, "").match(/After \d+ years\s*\$[\d,]+\s*(?:Buying|Renting) ahead by/)?.[0];
+  // (uz z11 p3-rvb-hero: the lead is read from the headline now)
+  const ahead = (p) => p.text().replace(/​/g, "").match(/(?:Buying|Renting) comes out ahead by about \$[\d,]+ after \d+ years?/)?.[0];
   const seen = ahead(a);
   assert.ok(seen, "the answer is on the page");
   a.button("Keep these").click();
@@ -401,16 +404,18 @@ test("share invariance: with no link the page is as before for every invented ho
   }
 });
 
-test("ua a2 item 9: the tile 'Buying pulls ahead' says its answer once: no line under it that repeats it", async () => {
+// (uz z11 p3-rvb-hero: the tile "Buying pulls ahead" went; its answer is one line under the two figures, said once)
+test("ua a2 item 9: when buying pulls ahead is said once, as a line: no tile repeats it", async () => {
   const seen = { never: 0, after: 0 };
   for (const plan of [familyPlan(T13), renterDebtPlan(), retiredCouplePlan(T13), emptyPlan(), withInputs({ rentMonthly: 4000 })]) {
     const { root, textOf } = await drawRvb(plan);
-    const tile = root.all().find((e) => (e.className ?? "").split(" ").includes("stat") && textOf(e).includes("Buying pulls ahead"));
-    if (!tile) continue;
-    const t = textOf(tile).replace(/\s+/g, " ").trim();
+    const tiles = root.all().filter((e) => (e.className ?? "").split(" ").includes("stat")).map((e) => textOf(e));
+    assert.ok(!tiles.some((t) => /pulls ahead|catch up/.test(t)), "no tile says it");
+    const t = textOf(root).replace(/\s+/g, " ");
+    const lines = t.match(/Buying pulls ahead after \d+ years?, if you stay that long\.|Buying does not catch up within 40 years\./g) ?? [];
+    assert.equal(lines.length, 1, "said once");
     assert.doesNotMatch(t, /renting stays cheaper/, "the old line said the value again");
-    if (/not in 40 years/.test(t)) { seen.never++; assert.equal(t, "not in 40 years Buying pulls ahead"); }
-    else { seen.after++; assert.match(t, /^after \d+ years? Buying pulls ahead if you stay that long$/); }
+    if (/does not catch up/.test(lines[0])) seen.never++; else seen.after++;
   }
   assert.ok(seen.never > 0 && seen.after > 0, `both cases drawn: ${JSON.stringify(seen)}`);
 });
