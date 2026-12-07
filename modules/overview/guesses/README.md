@@ -41,6 +41,18 @@ field counts as a guess only while it still equals `v` (`same()`, per unit: rate
   "Sharper if you tell us".
 
 ## The page (view.js)
+**The headline is the answer (ut/t2, 2026-11-26, p1-guesses-contradict; `tests/ut-t2-guesses-guide.test.mjs`).** The h1 says
+what is left: "3 to look over", or after "These look fine" "Looked over on Nov 26. 2 figures are still our guesses."; after
+the last one is kept this visit "All looked over" (the card below keeps the kept lines and a filled "Back to the Dashboard");
+an empty plan "Nothing guessed yet" (its card keeps the lines, the filled "Get started" and the outlined Dashboard); a plan
+with nothing guessed "Nothing to look over", all in the hero (no second card): "Every figure you were asked for is one you
+typed." and, while `taxFromPay(plan, { today })` (overview/plan/words.js, the same function Your plan's "The tax is estimated
+from your pay." reads) is true, "The tax your paychecks take out is worked out from your pay until you type it." with the
+filled "Type it on Federal estimate ›" (#/taxes/federal) and the outlined "Back to the Dashboard"; without it (a retiree with
+no paycheck) "Back to the Dashboard" is the filled one. With a fill card or skipped figures and no guesses left the hero stays
+"Our guesses for you" with its lede: "Nothing to look over" would say the opposite of the card. It never says "Every figure in
+your plan is one you typed": the tax is worked out for the person until typed.
+
 Hero; one notice from the last save (kept in a module-level `pending`); "Is this the same loan?" (below) when there is
 one; "Matters most" (the first four big guesses, or every frozen and stale one when there are more; when one is frozen,
 or an older payment is stale (below), it leads and the card is titled "Type these first"); then a fold with the rest:

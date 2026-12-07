@@ -22,6 +22,7 @@ const STYLE = `
 .gd-root .steps .st { flex: none; font-size: var(--fs-sm); color: var(--text-2); white-space: nowrap; padding-left: 6px; }
 .gd-root h3.gd-extra { font-size: var(--fs); font-weight: 650; margin: 16px 0 2px; }
 .gd-root .gd-extra-sub { color: var(--text-2); font-size: var(--fs-sm); margin: 0 0 4px; }
+.gd-root .gd-path { margin: 10px 0 4px; }
 .gd-root .steps-cta { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .gd-root .gd-textbtn { background: none; border: 0; color: var(--accent-ink); padding: 0 2px; min-height: 44px; font-weight: 600; }
 .gd-root .gd-done { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--ok-soft); color: var(--ok); border: 1px solid var(--ok); font-weight: 700; margin-bottom: 8px; }
@@ -54,6 +55,23 @@ function rowLink(ui, href, icon, title, line, status, onClick) {
     ui.h("span", { class: "gd-chev", "aria-hidden": "true" }, "›")));
 }
 
+/**
+ * The guide's next step as its one filled button (renderOne's header; the list's for the path, ut/t2): words, address and what a
+ * tap does. The path's next step is the questions: the same button the Dashboard, Your plan and Get started show (question N of 7,
+ * the first missing basic, or "Set up my plan"), never "Do step 1: The questions" beside them (attack on review N5). Null when
+ * the guide is complete or has no next step. A tap follows the guide (startGuide); nothing is written on drawing.
+ */
+function nextWay(ctx, s, id, today) {
+  if (!s || s.complete || !s.next) return null;
+  let fs = null; try { fs = id === PATH_ID && s.next?.key === "answers" ? firstStep(ctx.plan) : null; } catch { fs = null; }
+  return {
+    fs,
+    href: fs?.href ?? s.next.href,
+    label: fs ? `${fs.label} ›` : id === PATH_ID ? `Continue your plan: ${s.next.name} ›` : `Do step ${s.next.index}: ${s.next.short}`,
+    onClick: () => change(ctx, (q) => startGuide(q, id, today)),
+  };
+}
+
 function renderList(wrap, ctx) {
   const { ui, route } = ctx;
   const d = compute(ctx.plan, { off: offKeys(ctx), today: ctx.fmt.today() });
@@ -63,9 +81,16 @@ function renderList(wrap, ctx) {
   const lifeFirst = more && usable(ctx, "household/life-events");
   // from Get started's "More guides: taxes, protecting your family, a baby or a move": those three first
   if (more) list = [...list.filter((j) => ["taxes", "protect"].includes(j.id)), ...(lifeFirst ? [lifeRow] : []), ...list.filter((j) => !["taxes", "protect"].includes(j.id))];
+  // the path's next step as the list's one filled button (kit j63 item 7): the words and address its own page draws (nextWay);
+  // once every step is done, Your plan
+  const path = d.journeys.find((j) => j.id === PATH_ID);
+  const way = nextWay(ctx, path, PATH_ID, ctx.fmt.today());
+  const pathBtn = way ? ui.h("div", { class: "steps-cta gd-path" }, ui.h("a", { href: way.href, class: "btn", onClick: () => way.onClick() }, way.label))
+    : path?.complete ? ui.h("div", { class: "steps-cta gd-path" }, ui.h("a", { href: "#/overview/plan", class: "btn" }, "See your plan ›")) : null;
   wrap.append(ui.h("section", { class: "card" },
     ui.h("h1", {}, "Step-by-step guides"),
-    ui.h("p", { class: "gd-lede" }, "Each guide takes you through a few pages in order, one at a time. Stop any time; it remembers where you were."),
+    ui.h("p", { class: "gd-lede" }, "Each guide takes you through a few pages in order. Stop any time; it remembers where you were."),
+    pathBtn,
     ui.h("ul", { class: "page-list" }, list.map((s) => rowLink(ui, s.guideHref, s.icon, s.title, s.line, s === lifeRow ? null : statusLine(s))))));
   const others = [
     usable(ctx, "household/life-events") && !lifeFirst ? ["#/household/life-events", "👪", "Something big is happening", "Marriage, a baby, a new job, a move, an inheritance or a divorce, step by step."] : null,
@@ -86,14 +111,13 @@ function renderOne(wrap, ctx, id) {
   const s = d.detail;
   const active = ctx.plan.guide?.active === id;
   const follow = () => change(ctx, (q) => startGuide(q, id, today));
+  const way = nextWay(ctx, s, id, today), fs = way?.fs ?? null;
   if (pending?.id === id) { const n = ui.notice("ok", pending.text); n.setAttribute("role", "status"); wrap.append(n); }
   pending = null;
 
   // header
   const pct = s.total ? Math.round(100 * s.doneCount / s.total) : 0;
-  // the path's next step is the questions: the same button the Dashboard, Your plan and Get started show (question N of 7,
-  // the first missing basic, or "Set up my plan"), never "Do step 1: The questions" beside them (attack on review N5)
-  let fs = null; try { fs = id === PATH_ID && !s.complete && s.next?.key === "answers" ? firstStep(ctx.plan) : null; } catch { fs = null; }
+  // (the path's next step is the questions: nextWay gives the Dashboard's own button for them)
   wrap.append(ui.h("section", { class: "card" },
     ui.h("div", { class: "gd-kicker" }, id === PATH_ID ? "Your plan" : "Step-by-step guide"),
     ui.h("h1", {}, s.title),
@@ -105,7 +129,7 @@ function renderOne(wrap, ctx, id) {
     ui.h("div", { class: "progress", "aria-hidden": "true" }, ui.h("span", { style: { width: `${Math.max(pct ? 2 : 0, pct)}%` } })),
     // the one filled button on the first screen, right under the progress (stress test 2026-11-11, OP-7 and A2: below the whole
     // list it was off the first screen on five guides); "Do something else" stays outlined under the list
-    !s.complete && s.next ? ui.h("div", { class: "steps-cta" }, ui.h("a", { href: fs?.href ?? s.next.href, class: "btn", onClick: () => follow() }, fs ? `${fs.label} ›` : id === PATH_ID ? `Continue your plan: ${s.next.name} ›` : `Do step ${s.next.index}: ${s.next.short}`)) : null));
+    way ? ui.h("div", { class: "steps-cta" }, ui.h("a", { href: way.href, class: "btn", onClick: () => way.onClick() }, way.label)) : null));
 
   // the steps
   const STATE_WORDS = { done: "Done.", none: "Does not apply.", later: "Skipped for now.", todo: "" };

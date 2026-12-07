@@ -9,7 +9,11 @@ guiding. Guides run **on the real pages that already exist**: no form is rebuilt
 page it sends you to, and someone who learnt a page in a guide finds the same page from the menu later.
 
 ## Addresses
-- `#/overview/guide`: the seven guides, with where each stands. `?more=1` (from Get started's "More guides") puts
+- `#/overview/guide`: the seven guides, with where each stands, and under the lede the path's next step as the page's one
+  filled button (ut/t2, kit j63 item 7): the same words, address and tap as the path's own page (`nextWay` in view.js, used by
+  both): "Continue your plan: Your month ›" for the invented family (the Dashboard's own button), "Set up my plan ›" on an
+  empty plan (`firstStep`), and "See your plan ›" to Your plan once every step is done. The frame's `sameWay` hides its quiet
+  row when it goes to the same address. `?more=1` (from Get started's "More guides") puts
   taxes and protecting your family first.
 - `#/overview/guide/<id>`: one guide: what you get, how long, what to have ready, the steps, "Do step N", and once every
   numbered step is done a finish card.

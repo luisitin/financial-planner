@@ -7,6 +7,7 @@ import { compute, useNewGuesses, keepOldGuesses, lookedOver, sameLoan, twoLoans,
 import { mergeEstimators, saveField, confirmGuess } from "../../../core/estimate/index.js";
 import { rankGuesses, rankWords, figuresKey } from "./rank.js";
 import { part } from "../../../core/ui/more.js";
+import { taxFromPay } from "../plan/words.js";
 
 const STYLE = `
 .gs-root input::placeholder { color: var(--muted); opacity: 1; }
@@ -351,15 +352,32 @@ export function render(page, ctx) {
   const lookedLine = (n) => d.lookedAt ? `Looked over on ${new Date(`${String(d.lookedAt).slice(0, 10)}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })}. ${n === 1 ? "1 figure is" : `${n} figures are`} still our guesses.` : `${n} to look over`;
   visit.hadBig ??= d.big.length > 0;
 
-  root.append(ui.h("section", { class: "card accent hero" },
-    ui.h("h1", {}, "Our guesses for you"),
-    ui.h("p", { class: "lede" }, d.count && d.bank.length === d.count
-      ? "Your spending rows are read from your bank files and follow them as new ones come in. Type your own figure to keep one as it is."
-      : d.count
-      ? "We filled in what you skipped with typical figures, so your plan works before you know every number. The first few change your answers the most. Type the real figure when you have it."
-      : "When you leave a box empty, we fill in a typical figure so your plan still works. Every figure we fill in shows up here."),
-    // how much is left, counting down in view (F1)
-    left || visit.done.size ? ui.h("p", { class: "lede", style: { fontWeight: "600", marginTop: "8px" } }, left ? lookedLine(left) : "All looked over") : null));
+  // the headline is the answer (ut/t2, p1-guesses-contradict): "3 to look over", "Looked over on Nov 26. 2 figures are still
+  // our guesses.", "All looked over", "Nothing to look over" or "Nothing guessed yet". With a fill card or skipped figures and no
+  // guesses left, the hero stays "Our guesses for you": "Nothing to look over" would say the opposite of the card below it.
+  const fill = d.offers.fill ?? [], skipped = d.offers.skipped ?? [];
+  const allLooked = !left && visit.done.size > 0;
+  const nothing = !d.count && !allLooked && !fill.length && !skipped.length;
+  const head = left ? lookedLine(left) : allLooked ? "All looked over" : nothing ? (d.planEmpty ? "Nothing guessed yet" : "Nothing to look over") : "Our guesses for you";
+  if (nothing && !d.planEmpty) {
+    // nothing guessed: the one figure still worked out for the person is the tax the paychecks take out (Your plan's "The tax
+    // is estimated from your pay.", the same taxFromPay), so it is named, with the way to type it; else the way back is filled
+    let fromPay = false; try { fromPay = taxFromPay(plan, { today }); } catch { fromPay = false; }
+    root.append(ui.h("section", { class: "card accent hero" },
+      ui.h("h1", {}, head),
+      ui.h("p", { class: "lede" }, fromPay ? "Every figure you were asked for is one you typed. The tax your paychecks take out is worked out from your pay until you type it." : "Every figure you were asked for is one you typed."),
+      ui.h("div", { class: "row" },
+        fromPay ? ui.h("a", { class: "btn", href: "#/taxes/federal" }, "Type it on Federal estimate ›") : null,
+        ui.h("a", { class: fromPay ? "btn secondary" : "btn", href: "#/overview/dashboard" }, "Back to the Dashboard"))));
+  } else {
+    root.append(ui.h("section", { class: "card accent hero" },
+      ui.h("h1", {}, head),
+      ui.h("p", { class: "lede" }, d.count && d.bank.length === d.count
+        ? "Your spending rows are read from your bank files and follow them as new ones come in. Type your own figure to keep one as it is."
+        : d.count
+        ? "We filled in what you skipped with typical figures, so your plan works before you know every number. The first few change your answers the most. Type the real figure when you have it."
+        : "When you leave a box empty, we fill in a typical figure so your plan still works. Every figure we fill in shows up here.")));
+  }
   if (pending) { root.append(sayNotice(ctx, pending, say)); ctx.announce?.(pending.text); pending = null; }
 
   // "Is this the same loan?" (C2 review D2): a debt or home Get started guessed beside one of its kind added later;
@@ -379,7 +397,6 @@ export function render(page, ctx) {
 
   // "Fill in what you skipped" (spec 11.4, C7): blanks a plan made before the guesses has, with our guess for each; after "Not
   // now" they stay here, folded, so the page never says there is nothing to look over while they wait (UX review 7)
-  const fill = d.offers.fill ?? [], skipped = d.offers.skipped ?? [];
   if (fill.length) root.append(fillCard(ctx, fill, { reg, today, say }));
   else if (skipped.length) {
     const what = listWords(skipped.map((x) => (x.case === "debt" ? `your ${x.name.toLowerCase()}` : "your spending")));
@@ -423,21 +440,20 @@ export function render(page, ctx) {
     // the last row kept or typed this visit: the lines stay, and the page says it is all looked over (attack2: it said
     // "every figure is one you typed" about guesses just kept, and jumped to the top)
     const lines = [...visit.done.values()].sort((a, b) => a.at - b.at).map((x) => holdHeight(ui.h("li", { class: "gs-done", "data-gs-path": x.path }, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `\u2713 ${x.line}`))), x.h, x.t ?? 0));
-    root.append(ui.card("All looked over", ui.h("ul", { class: "records" }, ...lines),
-      ui.h("div", { class: "row" }, ui.h("a", { class: "btn secondary", href: "#/overview/dashboard" }, "Back to the Dashboard"))));
+    // (the headline says "All looked over" now: the card keeps the lines, and the way back is the one filled button)
+    root.append(ui.card(null, ui.h("ul", { class: "records" }, ...lines),
+      ui.h("div", { class: "row" }, ui.h("a", { class: "btn", href: "#/overview/dashboard" }, "Back to the Dashboard"))));
     root.append(sourcesFold());
     return;
   }
   if (!d.count) {
     // (with the fill card above, it is the page: "every figure is one you typed" would say the opposite of it)
     if (fill.length || skipped.length) { root.append(sourcesFold()); return; }
-    root.append(d.planEmpty
-      ? ui.card("Nothing to look over yet",
-        ui.h("p", {}, "Answer the questions in Set up my plan. Any box you leave empty gets a figure typical for a household like yours, and it shows up here so you can check it or type the real one."),
-        ui.h("div", { class: "row" }, ui.h("a", { class: "btn", href: "#/overview/setup" }, "Get started"), ui.h("a", { class: "btn secondary", href: "#/overview/dashboard" }, "Back to the Dashboard")))
-      : ui.card("Nothing to look over",
-        ui.h("p", {}, "Every figure in your plan is one you typed. If you leave a box empty later, the figure we fill in shows up here."),
-        ui.h("div", { class: "row" }, ui.h("a", { class: "btn secondary", href: "#/overview/dashboard" }, "Back to the Dashboard"))));
+    // (the headline says "Nothing guessed yet" or "Nothing to look over": the empty plan's card keeps its lines and buttons;
+    // with a plan, the hero is the whole answer)
+    if (d.planEmpty) root.append(ui.card(null,
+      ui.h("p", {}, "Answer the questions in Set up my plan. Any box you leave empty gets a figure typical for a household like yours, and it shows up here so you can check it or type the real one."),
+      ui.h("div", { class: "row" }, ui.h("a", { class: "btn", href: "#/overview/setup" }, "Get started"), ui.h("a", { class: "btn secondary", href: "#/overview/dashboard" }, "Back to the Dashboard"))));
     root.append(sourcesFold());
     return;
   }
