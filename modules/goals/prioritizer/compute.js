@@ -45,3 +45,10 @@ export function compute(plan, params = {}) {
   const allocatedTotal = rows.reduce((t, r) => t + r.allocated, 0);
   return { ready: true, available, fromPlan, override, rows, neededTotal, allocatedTotal, leftover: Math.max(0, available - allocatedTotal), short: Math.max(0, neededTotal - available), count: rows.length, ...(pastDue.length ? { pastDue } : {}) };
 }
+
+/**
+ * monthlyToSet(x) -> the whole-dollar amount "Use these amounts" writes for a suggested x a month: rounded UP (867 for 866.27),
+ * so the amount set never falls under what the goal needs and Goals calls it on track; 0 for nothing (uy/y1,
+ * p5-goals-on-track-contradiction: Math.round wrote 866 and the goal turned "behind" by cents).
+ */
+export const monthlyToSet = (x) => (x > 0 ? Math.ceil(x - 1e-6) : 0);

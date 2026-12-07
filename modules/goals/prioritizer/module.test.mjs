@@ -91,3 +91,26 @@ test("S11: after a save only the saved part changes: How much for goals opens wi
   P.draw();
   assert.deepEqual(parts(), [["amount", false], ["how", false]], "the next draw: shut, as the page draws it");
 });
+
+// ---- uy/y1: "Use these amounts" sets whole dollars rounded up (p5-goals-on-track-contradiction) ----------------------------
+import { monthlyToSet } from "./compute.js";
+import { answerOf } from "./view.js";
+import { goalsBehind } from "../../overview/alerts/compute.js";
+import { compute as computeNext } from "../../overview/next-best-action/compute.js";
+import { migrate } from "../../../core/schema/migrate.js";
+test("monthlyToSet: whole dollars, rounded up; nothing for nothing", () => {
+  assert.equal(monthlyToSet(866.27), 867);
+  assert.equal(monthlyToSet(589.06), 590);
+  assert.equal(monthlyToSet(400), 400);
+  assert.equal(monthlyToSet(400.0000001), 400, "a float a hair over a whole dollar stays on it");
+  assert.equal(monthlyToSet(0), 0); assert.equal(monthlyToSet(-5), 0); assert.equal(monthlyToSet(NaN), 0);
+});
+test("the family at 2026-12-07: the amounts set make every goal on track, nothing behind, and the answer says so", () => {
+  const T = "2026-12-07";
+  const p = migrate(familyPlan(T));
+  for (const r of compute(p, { today: T }).rows) p.goals.find((g) => g.id === r.id).monthly = monthlyToSet(r.allocated);
+  const g = computeGoals(p, { today: T });
+  assert.deepEqual(g.goals.map((x) => x.status), ["on track", "on track", "on track", "on track"]);
+  assert.deepEqual(goalsBehind(g, { nba: computeNext(p, { today: T }), today: T }).behind, []);
+  assert.equal(answerOf(compute(p, { today: T })).title, "Your goals are on track");
+});

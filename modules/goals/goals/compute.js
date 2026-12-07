@@ -454,3 +454,42 @@ export function goalsAnswer(d, gb, { money = (n) => moneyText(n), date = (s) => 
   }
   return { tone, text: [...lead, ...more].join(" "), lead: lead.join(" "), more: more.join(" "), short };
 }
+
+/**
+ * nearlyThere(g) -> true for a compute() row that is "behind" only by rounding: something goes in, and it is under 50 cents a
+ * month short of what the goal needs (the same 50 cents goalsAnswer's lead uses through goalsBehind's need). The page draws
+ * such a goal as on track (uy/y1, p5-goals-on-track-contradiction); compute() keeps its status.
+ */
+export const nearlyThere = (g) => g?.status === "behind" && Number(g.monthly) > 0 && (Number(g.neededMonthly) || 0) - Number(g.monthly) < 0.5;
+
+/**
+ * goalsRoom(gb, prio) -> null | { fits, extra, left, available, own } -- whether the money for goals covers what the goals
+ * behind need on top of what goes in now (uy/y1, p5-goals-short-vs-room). `gb` is overview/alerts goalsBehind(); `prio` is
+ * goals/prioritizer compute(). fits = prio.short < 0.5 (every dated goal, those waiting their turn included, gets what it
+ * needs); extra = gb.need; left = prio.leftover; available = prio.available; own = the person typed the amount for goals.
+ * null when nothing is short (gb.need < 0.5), when the prioritizer has no figure, or when its money is neither the plan's
+ * pay (fromPlan) nor set by the person.
+ */
+export function goalsRoom(gb, prio) {
+  const need = Number(gb?.need) || 0;
+  if (need < 0.5 || !prio?.ready) return null;
+  if ((prio.fromPlan ?? null) === null && (prio.override ?? null) === null) return null;
+  return { fits: (Number(prio.short) || 0) < 0.5, extra: need, left: Number(prio.leftover) || 0, available: Number(prio.available) || 0, own: prio.override !== null && prio.override !== undefined };
+}
+
+/**
+ * roomWords(gb, room, rows, money) -> { lead, line } -- the first card's words when goalsRoom fits: the goals behind need more
+ * than goes in now, and the plan has room for it; the line says what is left after every goal (left out under 50 cents, never
+ * "$0 is still left"). `rows` are compute()'s goals.
+ */
+export function roomWords(gb, room, rows = [], money = (n) => moneyText(n)) {
+  const behind = gb?.behind ?? [];
+  const all = rows.length;
+  const tail = `about ${money(gb?.need ?? 0)} a month more than goes in now, and your plan has room for it.`;
+  const lead = behind.length === 1 ? `${behind[0].name || "This goal"} needs ${tail}`
+    : `${behind.length === all ? "Your goals" : `${behind.length} of your ${all} goals`} need ${tail}`;
+  const left = Number(room?.left) || 0;
+  const line = left < 0.5 ? "" : room?.own ? `Of the ${money(room.available)} a month you set for goals, about ${money(left)} is still left after every goal.`
+    : `After every goal gets what it needs, about ${money(left)} a month is still left.`;
+  return { lead, line };
+}

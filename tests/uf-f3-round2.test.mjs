@@ -22,7 +22,7 @@ import { answerWords } from "../modules/investments/rebalance/view.js";
 import * as fmt from "../core/format.js";
 import { FakeElement } from "../qa/fixtures/fake-dom.mjs";
 import * as ui from "../core/ui/dom.js";
-import { compute as prioOf } from "../modules/goals/prioritizer/compute.js";
+import { compute as prioOf, monthlyToSet } from "../modules/goals/prioritizer/compute.js";
 import { answerOf, rowStates } from "../modules/goals/prioritizer/view.js";
 import { familyPlan } from "../qa/fixtures/family-plan.mjs";
 
@@ -178,7 +178,7 @@ test("Goal prioritizer: the answer and every row are true to compute, for every 
     sayTrue(name, d, a);
     // the one filled button is in the answer when the amounts differ from the goals' own (uf-f3 fix P7)
     const hero = r.root.all().find((e) => /\bhero\b/.test(e.className || ""));
-    const changes = d.rows.filter((x) => Math.round(x.allocated) !== Math.round(x.current)).length;
+    const changes = d.rows.filter((x) => monthlyToSet(x.allocated) !== Math.round(x.current)).length;   // uy/y1: the page sets whole dollars rounded up
     assert.equal(/Use these amounts/.test(textOf(hero)), changes > 0, name);
     // no row says "on time" in green while it gets less than it needs today without saying "behind today" first
     for (const x of d.rows) {

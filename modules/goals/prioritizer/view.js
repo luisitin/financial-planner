@@ -1,9 +1,9 @@
 // modules/goals/prioritizer/view.js -- DOM only. The money for goals each month, shared out by priority
 // and date: what each goal gets against what it needs and gets now, which arrive on time and how late the
 // rest would be; one button to use these amounts on the Goals page.
-import { compute } from "./compute.js";
+import { compute, monthlyToSet } from "./compute.js";
 import { PRIORITIES } from "../goals/compute.js";
-import { parts } from "../../../core/ui/more.js";
+import { parts, links } from "../../../core/ui/more.js";
 
 let pending = null;   // the confirmation shown on the next render
 let savedAmount = false;   // "How much for goals" was just saved: it opens with its green line (R17)
@@ -53,13 +53,14 @@ export function render(page, ctx) {
   }
   const said0 = answerOf(d, money);
   // the one filled button stands in the answer, under the move it makes (uf-f3 fix P7: it sat below the first screen)
-  const changes = d.rows.filter((r) => Math.round(r.allocated) !== Math.round(r.current));
+  // (uy/y1: the amount set is rounded up to a whole dollar, so it never falls cents under what the goal needs)
+  const changes = d.rows.filter((r) => monthlyToSet(r.allocated) !== Math.round(r.current));
   const useRow = changes.length ? ui.h("div", {}, usedNote, ui.row(ui.button("Use these amounts", () => {
-    const names = changes.slice(0, 3).map((r) => `${r.name} ${money(r.current)} to ${money(r.allocated)}`).join(", ") + (changes.length > 3 ? `, and ${changes.length - 3} more` : "");
+    const names = changes.slice(0, 3).map((r) => `${r.name} ${money(r.current)} to ${money(monthlyToSet(r.allocated))}`).join(", ") + (changes.length > 3 ? `, and ${changes.length - 3} more` : "");
     // one change the kit's Undo takes back exactly (a blank amount comes back blank, not $0)
     const said = { used: true, text: `Monthly amounts set on ${changes.length} goal${changes.length === 1 ? "" : "s"}: ${names}.`, undo: null };
     pending = said;
-    said.undo = ui.undoable(store, (p) => { for (const r of d.rows) { const g = (p.goals ?? []).find((y) => y.id === r.id); if (g) g.monthly = Math.round(r.allocated); } });
+    said.undo = ui.undoable(store, (p) => { for (const r of d.rows) { const g = (p.goals ?? []).find((y) => y.id === r.id); if (g) g.monthly = monthlyToSet(r.allocated); } });
   }))) : null;
   root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, said0.title), ui.h("p", { class: "lede" }, said0.lede), useRow));
   const one = d.rows.filter((r) => !r.noDate).length === 1;
@@ -76,7 +77,7 @@ export function render(page, ctx) {
         ui.h("div", { class: "gp-d" }, states.map(([cls, words], i) => [i ? " · " : null, ui.h("span", { class: cls }, words)]))),
       ui.h("span", { class: "gp-v" }, money(r.allocated), ui.h("span", {}, "a month")));
   }));
-  root.append(ui.card("The amounts we suggest", list,
+  root.append(ui.card("Suggested amounts", list,   // (uy/y1: "The amounts we suggest"; the word budget with More on this)
     // at once (no pop-up: p5-remove-native-confirm); the green line names what changed, and its Undo puts your own amounts
     // back (x-4: one tap rewrote every goal's "Putting in each month" with no way back); once they match, a sentence instead
     // of the button
@@ -105,7 +106,11 @@ export function render(page, ctx) {
     f?.querySelector?.('[type="submit"]')?.classList?.add("secondary");
     return f;
   }
-  root.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/overview/next-best-action" }, nbaTitle), ui.h("a", { class: "btn secondary", href: "#/cashflow/expenses" }, "Expenses"))));
+  // each row a question with its page's menu name (S17, kit j92)
+  root.append(links(ctx, [
+    { href: "#/overview/next-best-action", ask: "Where should what is left go?", says: nbaTitle },
+    { href: "#/cashflow/expenses", ask: "What do we spend?", says: ctx.modules?.get?.("cashflow/expenses")?.title ?? "Expenses" },
+  ]));
 }
 
 /**

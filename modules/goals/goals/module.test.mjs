@@ -736,3 +736,57 @@ test("F-024 page: the invented family's goals each have a bar with its words, th
   const done = t.root.all().find((e) => e.tagName === "SVG" && e.getAttribute("aria-label") === `${p.goals[0].name}: reached`);
   assert.equal(done.all().filter((e) => e.tagName === "RECT").at(-1).getAttribute("fill"), "var(--ok)");
 });
+
+// ---- uy/y1: one answer with Goal prioritizer (p5-goals-on-track-contradiction, p5-goals-short-vs-room) ----------------------
+import { nearlyThere, goalsRoom, roomWords } from "./compute.js";
+import { money as moneyY1 } from "../../../core/format.js";
+import { renderPage } from "../../../qa/fixtures/fake-dom.mjs";
+test("nearlyThere: behind by under 50 cents with something going in; never with nothing going in or a real gap", () => {
+  assert.equal(nearlyThere({ status: "behind", monthly: 866, neededMonthly: 866.27 }), true);
+  assert.equal(nearlyThere({ status: "behind", monthly: 866, neededMonthly: 866.5 }), false);
+  assert.equal(nearlyThere({ status: "behind", monthly: 0, neededMonthly: 0.2 }), false);
+  assert.equal(nearlyThere({ status: "on track", monthly: 900, neededMonthly: 866 }), false);
+  assert.equal(nearlyThere(null), false);
+});
+const prio = (o) => ({ ready: true, fromPlan: 4834, override: null, available: 4834, leftover: 1239, short: 0, ...o });
+test("goalsRoom: null when nothing is short, with no figure, or no pay and no amount of your own", () => {
+  assert.equal(goalsRoom({ need: 0.33 }, prio()), null);
+  assert.equal(goalsRoom({ need: 1897 }, null), null);
+  assert.equal(goalsRoom({ need: 1897 }, prio({ ready: false })), null);
+  assert.equal(goalsRoom({ need: 1897 }, prio({ fromPlan: null })), null);
+});
+test("goalsRoom: fits while the prioritizer is not short; the figures are goalsBehind's need and its left-over", () => {
+  assert.deepEqual(goalsRoom({ need: 1897 }, prio()), { fits: true, extra: 1897, left: 1239, available: 4834, own: false });
+  assert.equal(goalsRoom({ need: 1897 }, prio({ short: 120, leftover: 0 })).fits, false);
+  assert.deepEqual(goalsRoom({ need: 1897 }, prio({ fromPlan: null, override: 3000, available: 3000 })), { fits: true, extra: 1897, left: 1239, available: 3000, own: true });
+});
+test("roomWords: some goals, every goal, one goal, your own amount, nothing left", () => {
+  const m = (n) => moneyY1(n);
+  const three = [{ name: "A" }, { name: "B" }, { name: "C" }];
+  const room = { fits: true, left: 1238.75, available: 4834.22, own: false };
+  const some = roomWords({ need: 1896.94, behind: three }, room, [...three, { name: "D" }], m);
+  assert.equal(some.lead, "3 of your 4 goals need about $1,897 a month more than goes in now, and your plan has room for it.");
+  assert.equal(some.line, "After every goal gets what it needs, about $1,239 a month is still left.");
+  assert.equal(roomWords({ need: 500, behind: three }, room, three, m).lead, "Your goals need about $500 a month more than goes in now, and your plan has room for it.");
+  assert.equal(roomWords({ need: 500, behind: [{ name: "Car" }] }, room, three, m).lead, "Car needs about $500 a month more than goes in now, and your plan has room for it.");
+  assert.equal(roomWords({ need: 500, behind: three }, { ...room, own: true }, three, m).line, "Of the $4,834 a month you set for goals, about $1,239 is still left after every goal.");
+  assert.equal(roomWords({ need: 500, behind: three }, { ...room, left: 0.2 }, three, m).line, "");
+});
+test("the page: a goal set to its need rounded down shows on track under the on-track sentence, with no 'you put in'", async () => {
+  const T = "2026-11-26";
+  const p = emptyPlan();
+  p.goals = [{ id: "c", name: "Car", target: 25000, saved: 3500, targetDate: "2029-03-01", priority: 2, fundedBy: [], monthly: 0, rate: 0, inflates: true }];
+  // the first amount from $25,000 up whose need a month rounds down
+  while (!(Math.round(compute(p, { today: T }).goals[0].neededMonthly) < compute(p, { today: T }).goals[0].neededMonthly)) p.goals[0].target += 10;
+  const need = compute(p, { today: T }).goals[0].neededMonthly;
+  assert.ok(Math.round(need) < need, "this need rounds down");
+  p.goals[0].monthly = Math.round(need);
+  assert.equal(compute(p, { today: T }).goals[0].status, "behind", "compute keeps its status");
+  const pg = await renderPage(new URL("./view.js", import.meta.url).href, p, T);
+  const ans = pg.root.all().find((e) => /\bgoals-answer\b/.test(e.className || ""));
+  assert.match(ans.textContent, /^Car is on track/);
+  const pills = pg.root.all().filter((e) => e.tagName === "SPAN" && /\bpill\b/.test(e.className || "")).map((e) => e.textContent);
+  assert.deepEqual(pills, ["on track"]);
+  assert.doesNotMatch(pg.text(), /; you put in/);
+  assert.equal(pg.saved.length, 0);
+});

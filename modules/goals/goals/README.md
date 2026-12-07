@@ -280,3 +280,42 @@ With the last goal removed, its green line has a 16 px gap before "Add a goal" (
   "add a date to see what it needs a month". Under the bar, quiet: "about $26,700 by then with rising prices · in Ally
   savings". The cost link and "Edit ›" stay; the whole row still opens its form.
 - Tests: `tests/um-m1-goals-answer.test.mjs`.
+
+## One answer with Goal prioritizer (usability batch uy, track y1, 2026-11-26; p5-goals-on-track-contradiction, p5-goals-short-vs-room, p5-goals-first-view, p5-goal-add-errors; kit j48, j70)
+Checked with the invented family, `familyPlan("2026-12-07")`.
+- **On track, one test.** `nearlyThere(g) = g.status === "behind" && monthly > 0 && neededMonthly - monthly < 0.5`
+  (compute.js, pure): a goal under 50 cents a month short, the same 50 cents goalsAnswer's lead already uses through
+  goalsBehind's need. The page draws such a goal's pill as green "on track" and its line as "needs $X a month" alone, so no
+  amber "behind" stands under "Every goal is on track". compute() keeps its status (the Dashboard, Your plan and the stored
+  digests read it). The cause was rounding, not rising prices: Goal prioritizer's "Use these amounts" wrote `Math.round`
+  ($866 for $866.27); it now rounds up (goals/prioritizer README, `monthlyToSet`).
+- **Short, or room for it.** `goalsRoom(gb, prio)` (compute.js, pure) -> null or `{ fits, extra, left, available, own }`:
+  null when gb.need < 0.5, prio is missing or not ready, or prio.fromPlan and prio.override are both null (no pay and no
+  amount of your own); fits = prio.short < 0.5 (Goal prioritizer's money covers every dated goal, those waiting their turn
+  included); extra = gb.need (goalsBehind, the Dashboard's rule); left = prio.leftover; available = prio.available; own =
+  an amount set by the person. `roomWords(gb, room, rows, money)` -> { lead, line }: "3 of your 4 goals need about $1,897 a
+  month more than goes in now, and your plan has room for it." ("Your goals need ..." when every goal is behind; one goal:
+  "Car needs ..."), and "After every goal gets what it needs, about $1,239 a month is still left." (own amount: "Of the
+  $X a month you set for goals, about $Y is still left after every goal."; under 50 cents the line is left out). The
+  family's two figures count different money: $1,897 is what the three goals behind need on top of what goes in now
+  (Japan trip waits its turn); the prioritizer's $4,834 holds the spare $3,884 plus the $950 already going to goals, and
+  1,897 + 749 (Japan) + 1,239 is about the spare. The page reads the prioritizer through its memo
+  (`of("goals/prioritizer")`).
+- **Which rule.** The design log's "Goals opens with its answer" logs "You are about $1,897 a month short ..." by the
+  Dashboard's rule and says a goals page uses the rule other pages use for the same answer; "Goals and dots tell the
+  truth" ("behind only when the left-over cannot cover it") is about Your plan. So the room sentence is said only where
+  the money covers it (tone neither amber nor green), and the logged sentence, "To close the gap, ..." and the link words
+  stay word for word everywhere else, including a plan with no pay.
+- **One case still differs.** Your plan's goals row (overview/plan, spare against goalsBehind's need) leaves out goals
+  waiting their turn; where only those push past the money, Your plan says the left-over covers it while Goals keeps
+  "short". The Dashboard (overview/alerts goalsBehind) still counts a goal typed by hand a few cents short as behind.
+- **One filled button.** The way to Goal prioritizer is a filled `a.btn` under the answer: "See which goal to fund first
+  on Goal prioritizer ›" while goals are behind, "See which goal comes first ›" when none is and one is open; when every goal
+  is reached, "See What to do with spare money ›" (#/overview/next-best-action, its menu title). "+ Add another goal" stays
+  outlined; an empty list keeps its form open.
+- **Words.** The date box's help is "Add a date to see what to put in each month." (it invited "leave blank"). The empty
+  page's first card is 37 words: "A goal is an amount by a date. The plan tells you what to put aside each month and
+  whether you are on track." and "A good first goal: an emergency fund of three to six months of must-pay bills."; the
+  examples moved into the help of the name box ("An emergency fund, a home, a car, a trip or college.").
+Tests: module.test.mjs (nearlyThere, goalsRoom, roomWords, the page with an amount rounded down),
+tests/uy-y1-goals-agree.test.mjs (every invented household at 2026-11-26 and 2026-12-07; "Use these amounts" then Goals).

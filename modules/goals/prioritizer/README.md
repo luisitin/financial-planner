@@ -58,9 +58,23 @@ what the amounts below would do, and the one filled button, "Use these amounts",
 Each row says what is true today first, in amber when the goal gets less than it needs now ("behind today"), then what
 the amount on the right does ("on time with this amount (6/30/2027)" in green; "2 years late with this amount" in amber;
 "nothing left for it" in red) (`rowStates`). The tiles read "You can put toward goals" and "Left after every goal" (or
-"Short of what they need", "... it needs" for one goal). The card is "The amounts we suggest", with a "Goals" link; "Use
+"Short of what they need", "... it needs" for one goal). The card is "Suggested amounts" (it was "The amounts we suggest", until batch uy), with a "Goals" link; "Use
 these amounts" acts at once with the kit's green line and Undo, as batch ue made it. Two quiet rows follow
 (core/ui/more.js): "Set my own numbers", the money-for-goals box with an outlined Save (it opens with "Saved. <the
 answer>." after its Save), and "How this is worked out": must-haves first, then wants, then nice-to-haves, the nearest
 date first within each (fix P11: it was filed under "Set my own numbers", and its Save was a second filled button).
 Test: tests/uf-f3-round2.test.mjs (every invented household and the critic's three cases), module.test.mjs S11.
+
+## One rounding, and More on this as questions (usability batch uy, track y1, 2026-11-26; p5-goals-on-track-contradiction, kit j92)
+- `monthlyToSet(x) = x > 0 ? ceil(x - 1e-6) : 0` (compute.js, pure): "Use these amounts" writes each goal's suggested
+  amount in whole dollars rounded UP (867 for 866.27; the 1e-6 keeps a float a hair over a whole dollar on it). It was
+  `Math.round`, which set the invented family's car to $866 against $866.27 needed and its college to $589 against $589.06;
+  Goals then marked both "behind" by cents. The view uses it in three places: the write, `changes` (a row differs when
+  `monthlyToSet(allocated) !== round(current)`), and the green line's names ("$300 to $867").
+- So the amounts set can add up to as much as $1 a goal more than "Left after every goal" allows (that tile is worked out
+  from the unrounded amounts). compute() is unchanged.
+- "More on this" is the kit's `links()` (core/ui/more.js), last on the page: "Where should what is left go?" (What to do
+  with spare money) and "What do we spend?" (Expenses), each with its page's menu title. The outlined "Goals" button stays
+  under the suggested amounts: it is the way back after "Use these amounts". The card's title became "Suggested amounts" to
+  keep the first view at the answer page's 160 words.
+Tests: module.test.mjs (monthlyToSet; the family at 2026-12-07 all on track after it), tests/uy-y1-goals-agree.test.mjs.

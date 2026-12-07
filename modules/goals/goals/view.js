@@ -1,6 +1,6 @@
 // modules/goals/goals/view.js -- DOM only. Totals, a tappable list of goals with progress
 // bars, one form to add or edit.
-import { compute, PRIORITIES, GOAL_ICONS, plannerFor, plannerFigure, plannerDiffers, chances, chanceWords, chanceStatus, CHANCE, goalsAnswer } from "./compute.js";
+import { compute, PRIORITIES, GOAL_ICONS, plannerFor, plannerFigure, plannerDiffers, chances, chanceWords, chanceStatus, CHANCE, goalsAnswer, nearlyThere, goalsRoom, roomWords } from "./compute.js";
 import { goalsBehind } from "../../overview/alerts/compute.js";
 import { monthOnly, onceWords } from "../../overview/timeline/compute.js";
 import { isGuess } from "../../../core/estimate/index.js";
@@ -20,9 +20,9 @@ const pct = (x) => (Number.isFinite(Number(x)) && x !== null && x !== "" ? `${Nu
 // for a choice that is not the list's first, so a new goal's form would otherwise open long.
 const IMPORTANCE = [2, 1, 3].map((k) => ({ value: String(k), label: PRIORITIES[k] }));
 const FIELDS = (accounts) => [
-  { key: "name", label: "What are you saving for", type: "text", required: true, placeholder: "e.g. Emergency fund" },
+  { key: "name", label: "What are you saving for", type: "text", required: true, placeholder: "e.g. Emergency fund", help: "An emergency fund, a home, a car, a trip or college." },
   { key: "target", label: "Amount needed", type: "money", required: true, min: 0, help: "in today's dollars" },
-  { key: "targetDate", label: "By when", type: "date", help: "leave blank if there is no deadline" },
+  { key: "targetDate", label: "By when", type: "date", help: "Add a date to see what to put in each month." },
   { key: "icon", label: "Icon", type: "select", options: GOAL_ICONS, more: true },
   { key: "priority", label: "How important", type: "select", options: IMPORTANCE, more: true },
   { key: "saved", label: "Already set aside", type: "money", min: 0, help: "cash you have earmarked, if it is not in an account below", more: true },
@@ -84,8 +84,9 @@ export function render(root, ctx) {
   if (d.count === 0) {
     root.append(ui.h("section", { class: "card accent hero" },
       ui.h("h1", {}, "What are you saving for?"),
-      ui.h("p", { class: "lede" }, "A goal is an amount by a date: an emergency fund, a house down payment, a car, a trip, college. The plan tells you what to put aside each month to get there and whether you are on track."),
-      ui.h("p", { class: "muted small" }, "A good first goal is an emergency fund: three to six months of the bills you must pay."),
+      // (uy/y1, S19: about 25 words; the examples moved into the help of the name box below)
+      ui.h("p", { class: "lede" }, "A goal is an amount by a date. The plan tells you what to put aside each month and whether you are on track."),
+      ui.h("p", { class: "muted small" }, "A good first goal: an emergency fund of three to six months of must-pay bills."),
     ));
   } else {
     // the answer first (um/m1, p5-goals-no-answer): one sentence on how far short of all the goals the monthly saving is, by
@@ -98,13 +99,25 @@ export function render(root, ctx) {
     const savedTile = ui.stat("Saved so far", fmt.money(d.totalFunded, cur), `of ${fmt.money(d.totalTarget, cur)} in total`);
     const savedBar = d.totalTarget > 0 ? progress(d.totalFunded / d.totalTarget, { label: `All goals together: ${progressWords(d.totalFunded / d.totalTarget)}` }) : null;
     if (savedBar) savedTile.append(ui.h("div", { style: { marginTop: "8px" } }, savedBar));
+    // short by the Dashboard's rule; but when Goal prioritizer's money covers every dated goal, the plan has room for it, and
+    // "short" is not said (uy/y1, p5-goals-short-vs-room: README "Short, or room for it")
+    const gap = !!(gbTop.behind.length && ans.short >= 0.5);
+    const room = gap ? goalsRoom(gbTop, of("goals/prioritizer")) : null;
+    const rw = room?.fits ? roomWords(gbTop, room, d.goals, money) : null;
+    const lead = rw ? rw.lead : ans.lead;
+    // the one filled button with the answer (S18, kit j70): the prioritizer while a goal is open, What to do with spare money
+    // once every goal is reached
+    const nbaTitle = ctx.modules?.get?.("overview/next-best-action")?.title ?? "What to do with spare money";
+    const go = gap ? ui.h("a", { class: "btn", href: "#/goals/prioritizer" }, "See which goal to fund first on Goal prioritizer ›")
+      : d.goals.every((g) => g.status === "done") ? ui.h("a", { class: "btn", href: "#/overview/next-best-action" }, `See ${nbaTitle} ›`)
+      : ui.h("a", { class: "btn", href: "#/goals/prioritizer" }, "See which goal comes first ›");
     root.append(ui.card(null,
       // the answer in one sentence; what it leaves out (a goal past its date, waiting its turn, with no date) in plain words under it
-      (ans.lead || ans.more) ? ui.h("p", { class: "goals-answer", "data-tone": ans.tone, style: { margin: "0 0 6px", fontSize: "var(--fs-md)", fontWeight: 600, lineHeight: 1.4 } }, ans.lead || ans.more) : null,
+      (lead || ans.more) ? ui.h("p", { class: "goals-answer", "data-tone": rw ? "" : ans.tone, style: { margin: "0 0 6px", fontSize: "var(--fs-md)", fontWeight: 600, lineHeight: 1.4 } }, lead || ans.more) : null,
       // what to do, and the page that helps, by its screen name (reviewer: never "takes Prioritizer")
-      gbTop.behind.length && ans.short >= 0.5 ? ui.h("p", { class: "muted small", style: { margin: "0 0 8px" } }, "To close the gap, put more in, give a goal a later date or lower its amount. ",
-        ui.h("a", { href: "#/goals/prioritizer", style: { display: "inline-flex", alignItems: "center", minHeight: "44px" } }, "See which goal to fund first on Goal prioritizer ›")) : null,
-      ans.lead && ans.more ? ui.h("p", { class: "goals-answer-more", style: { margin: "0 0 8px", fontSize: "var(--fs-sm)", color: "var(--text-2)" } }, ans.more) : null,
+      gap && (!rw || rw.line) ? ui.h("p", { class: "muted small", style: { margin: "0 0 8px" } }, rw ? rw.line : "To close the gap, put more in, give a goal a later date or lower its amount.") : null,
+      ui.h("div", { class: "row", style: { margin: "0 0 8px" } }, go),
+      lead && ans.more ? ui.h("p", { class: "goals-answer-more", style: { margin: "0 0 8px", fontSize: "var(--fs-sm)", color: "var(--text-2)" } }, ans.more) : null,
       // (nothing saved yet: no "$0" tile; each row says "$0 of ...")
       d.totalTarget > 0 && d.totalFunded > 0 ? ui.row(savedTile) : null,
     ));
@@ -179,7 +192,8 @@ export function render(root, ctx) {
     // an amount that is our guess (Get started's home or education goal left blank, C5): said, gray, and never amber, as the other
     // pages mark theirs; a goal with no amount asks for one, calmly (P7: our own blank never turns anything amber; hand-off N2, H6)
     const ours = (g) => typeof g.id === "string" && isGuess(plan, `goals[${g.id}].target`);
-    const pill = (g) => waiting.has(g.id) ? ["", "starts later"] : fromCash.has(g.id) ? ["", "from savings"] : ours(g) && (g.status === "behind" || g.status === "past due") ? ["", g.status === "behind" ? "behind" : "date passed"] : ({ done: ["ok", "reached"], "on track": ["ok", "on track"], behind: ["warn", "behind"], "past due": ["warn", "date passed"], "no date": ["", "no date"], "no amount": ["", "add an amount"] })[g.status] ?? ["", g.status];
+    // a goal under 50 cents a month short (a rounded amount) is on track here, as the sentence above says (uy/y1)
+    const pill = (g) => nearlyThere(g) && !waiting.has(g.id) && !fromCash.has(g.id) && !ours(g) ? ["ok", "on track"] : waiting.has(g.id) ? ["", "starts later"] : fromCash.has(g.id) ? ["", "from savings"] : ours(g) && (g.status === "behind" || g.status === "past due") ? ["", g.status === "behind" ? "behind" : "date passed"] : ({ done: ["ok", "reached"], "on track": ["ok", "on track"], behind: ["warn", "behind"], "past due": ["warn", "date passed"], "no date": ["", "no date"], "no amount": ["", "add an amount"] })[g.status] ?? ["", g.status];
     // a row is two short lines (um/m1, p5-goals-row-dense): what is saved of what by when, then what it needs against what
     // goes in ("needs $1,993 a month; you put in $200", F2); a guessed amount says so first, the account sits under the bar
     const lines = (g) => {
@@ -191,7 +205,7 @@ export function render(root, ctx) {
       let two = null;
       if (waiting.has(g.id) && turn) two = turn;
       else if (fromCash.has(g.id)) two = "paid from savings when it is due";
-      else if (g.status === "behind" || g.status === "on track") two = `needs ${fmt.money(g.neededMonthly, cur)} a month${g.status === "behind" && g.monthly > 0 ? `; you put in ${fmt.money(g.monthly, cur)}` : ""}`;
+      else if (g.status === "behind" || g.status === "on track") two = `needs ${fmt.money(g.neededMonthly, cur)} a month${g.status === "behind" && g.monthly > 0 && !nearlyThere(g) ? `; you put in ${fmt.money(g.monthly, cur)}` : ""}`;
       // a date that has passed: what is left is due now, not a month's saving (round 8 item 18)
       else if (g.status === "past due" && g.dueNow > 0 && !lateFigure(g)) two = `due now: ${fmt.money(g.dueNow, cur)}`;
       // no date: what to add, never "$0 a month" (p5-goals-no-answer)
