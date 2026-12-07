@@ -43,3 +43,15 @@ Only one paper's form is open at a time: opening another row, by its name or by 
 - The guardian's form asks "Who would raise the children?" first; the answer is kept in the paper's `notes` (N14).
 - A guardian typed but not in a signed will yet is said as chosen: the warning reads "You chose who would raise Cy (Aunt Kay). Until a signed will names them, a court would still choose...", the row reads "Chosen: ...", the button "Put the guardian in your will". Needs attention says the same. Choice made without the owner: a name alone does not count as done, since only a signed will does.
 - For a few hours (6a29d2a, on main) the name was typed into Notes. A guardian with no `who` and a one-line note of up to four words fills the "Who would raise the children?" box from it; it counts as chosen only once Save stores it in `who`. Choice made without the owner: no migration, since an old note cannot be told from a name for sure.
+
+## Usability review 2026-11-26 (uo-o3: p10-05, p10-11, p10-12)
+- Papers are named as people say them: `paperName(item, single)` in compute.js gives "Your will" for one adult (or nobody on
+  file, or an adult left unnamed, "You"/"Me") and "Ruth's will" for each of a couple; household papers keep their names.
+  `paperGroups(d)` heads the list "Your papers" (one adult) or "For each of you" (a couple), "For the household" (only the
+  guardian, with a child under 18) and "Worth having". `adultCount(d)` counts the adults the list is drawn for. Additions
+  only: `label`, `personName` and `nextPaper()`'s words are as they were.
+- The intro is two short sentences ("Tap the square beside a paper to mark it signed..." unchanged); the rest is one shut
+  part of core/ui/more.js, "More about these papers" (kind "item", status "one lawyer visit"), at the intro's own size. A
+  visit that opened it keeps it open across the redraw after a tick or a Save (test "S11"); opening it writes nothing.
+- "More on this" is the shared `links()` card: "Who is named on each account and policy? Beneficiary audit" and "Who could
+  get into your online accounts and photos? Digital assets". Tests: module.test.mjs "S11", tests/uo-o3-estate.test.mjs.

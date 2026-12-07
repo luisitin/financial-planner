@@ -86,3 +86,34 @@ test("attack on N14: a guardian typed but not yet in a signed will is said as ch
   const a = alertsOf(p, { today: "2026-11-11" }).alerts.find((x) => x.id === "guardian-chosen");
   assert.ok(a && !/No one is named/.test(a.title), a?.title);
 });
+
+// ---- the page drawn (usability review 2026-11-26, uo-o3: p10-05, p10-11, p10-12)
+const { FakeElement, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
+const uiKit = await import("../../../core/ui/dom.js");
+const fmtKit = await import("../../../core/format.js");
+const { migrate } = await import("../../../core/schema/migrate.js");
+const { render } = await import("./view.js");
+function drawPage(plan0) {
+  const route = { group: "estate", id: "documents", rest: [], query: {} };
+  const s = { saved: [], root: null, plan: migrate(structuredClone(plan0)) };
+  const go = () => { s.root = new FakeElement("main"); render(s.root, { ui: uiKit, fmt: { ...fmtKit, today: () => TODAY }, plan: s.plan, route, module: { group: "estate", id: "documents" },
+    store: { get: () => s.plan, update: (fn) => { const d = structuredClone(s.plan); fn(d); s.saved.push(d); s.plan = d; go(); } } }); };
+  go();
+  return s;
+}
+const everyEl = (el) => [el, ...el.all()];
+const partOf = (root, id) => everyEl(root).find((e) => e.tagName === "DETAILS" && e.dataset.part === id);
+
+test("S11: after a tick only the paper ticked changes: the intro's open part stays open, and opening it writes nothing", () => {
+  const s = drawPage(familyPlan(TODAY));
+  const about = partOf(s.root, "about");
+  assert.ok(about && !about.hasAttribute("open"), "the rest of the intro starts shut");
+  about.setAttribute("open", ""); about.dispatch("toggle");
+  assert.equal(s.saved.length, 0, "opening the part writes nothing");
+  const tick = everyEl(s.root).find((e) => e.tagName === "BUTTON" && e.getAttribute("aria-label") === "Mark Ana's will signed");
+  assert.ok(tick, "the square has a spoken name with the paper's own name");
+  tick.click();
+  assert.equal(s.saved.length, 1);
+  assert.ok(partOf(s.root, "about")?.hasAttribute("open"), "still open after the redraw");
+  assert.match(textOf(s.root), /Ana's will marked signed\./);
+});

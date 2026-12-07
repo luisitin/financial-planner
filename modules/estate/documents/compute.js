@@ -3,7 +3,7 @@
 // household (a guardian for children under 18, a trust), each one's status, and the reasons to look at
 // a signed one again: it is old, or a child was born or someone joined the household after it was signed.
 import { ageOn } from "../../../core/math/dates.js";
-import { nameIn, verbFor } from "../../../core/words.js";
+import { nameIn, NameOf, verbFor } from "../../../core/words.js";
 
 /** The documents, who needs each, and what it does, in plain words. */
 export const KINDS = {
@@ -63,6 +63,38 @@ export function compute(plan, params = {}) {
     ? `You chose who would raise ${kids}. Until a signed will names them, a court would still choose who raises ${them} if both parents died.`
     : `No guardian is named for ${kids}. If both parents died, a court would choose who raises ${them}.`);
   return { items, required: required.length, done, share: required.length ? done / required.length : 0, minors: minors.map((m) => m.name), warnings };
+}
+
+/**
+ * A paper's name as people say it (usability review 2026-11-26, p10-12: rows read "Will: You"). A paper each adult needs
+ * reads "Your will" when one adult (or nobody yet) is on file, "Ruth's will" for each of a couple ("Your will" for an adult
+ * left unnamed, "You" or "Me"); a household paper keeps its own name ("Guardian for the children"). Pure; words only.
+ * @param {object} x an item of compute()
+ * @param {boolean} single true when the plan has at most one adult (`adultCount(d) <= 1`)
+ */
+export function paperName(x, single) {
+  if (KINDS[x?.kind]?.per !== "adult") return x?.label ?? "";
+  const l = String(x.label ?? "");
+  const lower = /^[A-Z][A-Z]/.test(l) ? l : l.charAt(0).toLowerCase() + l.slice(1);   // "HIPAA release" keeps its capitals
+  return `${single ? "Your" : NameOf(x.personName)} ${lower}`;
+}
+/** The same name inside a sentence ("Mark your will signed"). */
+export const paperNameIn = (x, single) => { const n = paperName(x, single); return n.startsWith("Your ") ? `y${n.slice(1)}` : n; };
+/** How many adults the list is drawn for (one set of per-adult papers each; nobody on file counts as one). */
+export const adultCount = (d) => (d?.items ?? []).filter((x) => x.kind === "will").length;
+/**
+ * The headings of the list, by whose papers they are: "Your papers" (one adult) or "For each of you" (a couple), "For the
+ * household" (only what is the household's own: the guardian), "Worth having" (the optional ones). Each group keeps the
+ * list's order; an empty group is left out. Pure.
+ * @returns {[string, object[]][]}
+ */
+export function paperGroups(d) {
+  const items = d?.items ?? [], single = adultCount(d) <= 1;
+  return [
+    [single ? "Your papers" : "For each of you", items.filter((x) => !x.optional && KINDS[x.kind]?.per === "adult")],
+    ["For the household", items.filter((x) => !x.optional && KINDS[x.kind]?.per !== "adult")],
+    ["Worth having", items.filter((x) => x.optional)],
+  ].filter(([, list]) => list.length);
 }
 
 /**

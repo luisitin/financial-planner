@@ -4,7 +4,7 @@
 // account forms, the other owner and the will's wishes, with what no one is named for as its own bar. Nothing there is saved.
 import { KINDS, listedLevers, roomWords, verdictWords, whoGetsWhat, WHO_TITLE, UNNAMED, NOT_ADVICE, GAP_LINKS, ledeWords, detailWords, unnamedWords, gapWords, keptWords, debtWords, ruleWords, goalsWords } from "./compute.js";
 import { needsWords } from "../../../core/words.js";
-import { part, parts } from "../../../core/ui/more.js";
+import { part, parts, links } from "../../../core/ui/more.js";
 
 let pending = null;   // the confirmation shown on the next render
 let homeSaid = null;  // the home tick box's confirmation, drawn under the box on the next render
@@ -202,8 +202,13 @@ export function render(page, ctx) {
     }
     // one quiet row (gap list, next 60, item 15): who would get what today, one tap away; none while there is nothing to picture
     if (who?.ready) host.append(parts(ctx, { id: "who", kind: "more", title: WHO_TITLE, says: who.status, body: () => whoBody(ctx, money) }));
-    host.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/estate/estate-tax" }, "Estate tax"), ui.h("a", { class: "btn secondary", href: "#/estate/gifting" }, "Give some now"),
-      // the will is what passes it on: the choices to write down before seeing a lawyer (gap design #14)
-      ui.h("a", { class: "btn secondary", href: "#/estate/will-worksheet" }, "Choices for a lawyer"))));
+    // the way on as the questions the pages answer, each with the page's name (usability review 2026-11-26, p10-11); the will
+    // is what passes it on: the choices to write down before seeing a lawyer (gap design #14). Not on a plan with nothing on
+    // it yet (no one listed, nothing to picture): there the first view is the intro and the form, nothing else to read first
+    if (d.bequests.length || who?.ready) host.append(links(ctx, [
+      { href: "#/estate/estate-tax", ask: "Would the estate or a state tax it?", says: "Estate tax" },
+      { href: "#/estate/gifting", ask: "Could you give some of it now, while you are alive?", says: "Gifting" },
+      { href: "#/estate/will-worksheet", ask: "What should you write down before seeing a lawyer?", says: "Choices to take to a lawyer" },
+    ]));
   }
 }

@@ -210,3 +210,10 @@ step on one page would make it read two ways.
 
 ## Remove with Undo (usability batch ue, track e1, 2026-11-26)
 Remove goes at once (no pop-up): "Cy removed." with one Undo.
+
+## Usability review 2026-11-26 (uo-o3: p10-11)
+The page ends with the shared "More on this" card (`links()` of core/ui/more.js), each row the question and the page's name:
+"Would the estate or a state tax it? Estate tax", "Could you give some of it now, while you are alive? Gifting", "What should
+you write down before seeing a lawyer? Choices to take to a lawyer" (were the bare buttons "Estate tax", "Give some now",
+"Choices for a lawyer"). Not drawn on a plan with nothing on it yet (no one listed and nothing for Who gets what), where the
+first view is the intro and the form (the empty plan's 100-word budget). Test: tests/uo-o3-estate.test.mjs.

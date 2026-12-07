@@ -1,10 +1,12 @@
 // modules/estate/documents/view.js -- DOM only. How many of the essential papers are signed, then one
 // row per paper (per person where each adult needs their own), tap to mark it and say where it is kept.
-import { compute, nextPaper, KINDS, STATUS, REVIEW_YEARS } from "./compute.js";
+import { compute, nextPaper, paperName, paperNameIn, paperGroups, adultCount, KINDS, STATUS, REVIEW_YEARS } from "./compute.js";
+import { part, links } from "../../../core/ui/more.js";
 
 let pending = null;   // the confirmation shown on the next render
 let openKey = null;   // the row being edited, kept across the re-render that follows a save
 let heroRoute = null; // the visit that opened on the intro keeps it, so the first tick does not pull the list up under the thumb
+let aboutRoute = null; // the visit that opened "More about these papers": it stays open across the redraw after a tick (S11)
 let tickWords = null; // a tick's confirmation: drawn at the foot of the page so nothing above the thumb moves
 // For a few hours (6a29d2a) the guardian's name was typed into Notes under "Who would raise the children?". A one-line note
 // of a few words, on a guardian with no `who`, fills the box so the name is not typed again; nothing counts as chosen until
@@ -43,27 +45,31 @@ export function render(page, ctx) {
   if (d.done === 0) heroRoute = ctx.route;
   if (d.done === 0 || heroRoute === ctx.route) root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, "The papers that protect your family"),
-    ui.h("p", { class: "lede" }, "A will, powers of attorney and a few health papers decide who looks after your children, your money and your medical care if you cannot. Most families put them off; together they usually take one visit to a lawyer, or an online service for simple cases."),
+    // two short sentences on the first view; the rest one quiet tap away, at the intro's own size (usability review
+    // 2026-11-26, p10-05; the rule of p13-hero-size: a fold here saves four lines at 390 px)
+    ui.h("p", { class: "lede" }, "A will and a few signed papers decide who looks after your children, your money and your health if you cannot."),
     ui.h("p", { class: "muted small" }, "Tap the square beside a paper to mark it signed; tap its name to note where the original is kept."),
+    about(ctx),
     d.warnings.length ? null : go));
   else root.append(ui.card(null, ui.row(ui.stat("Signed", `${d.done} of ${d.required}`, d.done === d.required ? "all the essentials" : "essential papers"), ui.stat("To look at again", String(d.items.filter((x) => x.stale).length), `older than ${REVIEW_YEARS} years, or the family has grown since`)), d.warnings.length ? null : go));
   // a warning (no guardian) carries the button itself, right under what it says
   d.warnings.forEach((w, i) => { const n = ui.notice("warn", w); if (!i && go) n.append(go); root.append(n); });
 
-  const groups = [["For each of you", d.items.filter((x) => !x.optional && x.personId)], ["For the household", d.items.filter((x) => !x.optional && !x.personId)], ["Worth having", d.items.filter((x) => x.optional)]];
-  for (const [title, list] of groups) {
-    if (!list.length) continue;
+  // by whose papers they are (p10-12): "Your papers" for one adult (or nobody on file yet), "For each of you" for a couple;
+  // "For the household" holds only the household's own (the guardian)
+  const single = adultCount(d) <= 1;
+  for (const [title, list] of paperGroups(d)) {
     const ul = ui.h("ul", { class: "ed-list" });
     const seen = new Set();
     for (const x of list) {
       const first = !seen.has(x.kind); seen.add(x.kind);
       const li = ui.h("li");
       const draw = () => {
-        const name = x.personName ? `${x.label}: ${x.personName}` : x.label;
+        const name = paperName(x, single), nameIn = paperNameIn(x, single);   // "Your will", "Ruth's will" (p10-12)
         const signed = x.status === "done";
         // the square is its own 44 px button: one tap marks the paper signed (today), another tap takes it back; it
         // looked like a tick box but opened a form set to "Not yet" (stress test IE-6)
-        const tick = ui.h("button", { type: "button", class: "ed-tick", "aria-pressed": signed ? "true" : "false", "aria-label": signed ? `${name}: signed. Tap to mark it not signed` : `Mark ${name} signed`, onClick: () => {
+        const tick = ui.h("button", { type: "button", class: "ed-tick", "aria-pressed": signed ? "true" : "false", "aria-label": signed ? `${name}: signed. Tap to mark it not signed` : `Mark ${nameIn} signed`, onClick: () => {
           const on = !signed;
           tickWords = on ? `${name} marked signed. Tap its name to note where the original is kept.` : `${name} marked not signed.`;
           store.update((p) => {
@@ -93,7 +99,7 @@ export function render(page, ctx) {
           { key: "where", label: "Where the original is kept", type: "text", placeholder: "e.g. fire safe at home; the lawyer's office" },
           notesField,
         ], { status: x.status, updatedAt: x.updatedAt, where: x.where, notes: x.notes, ...(guardian ? { who: x.who || oldWho(x) } : {}) }, (v) => {
-          pending = `${x.label} saved.`;
+          pending = `${name} saved.`;
           openKey = null;
           store.update((p) => {
             p.estate = p.estate ?? { documents: [], beneficiaries: [] }; p.estate.documents = p.estate.documents ?? [];
@@ -112,7 +118,20 @@ export function render(page, ctx) {
     }
     root.append(ui.card(title, ul));
   }
-  root.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/estate/beneficiaries" }, "Beneficiaries"), ui.h("a", { class: "btn secondary", href: "#/estate/digital" }, "Digital assets"))));
+  // the way on as the questions the pages answer, each with the page's name (p10-11)
+  root.append(links(ctx, [
+    { href: "#/estate/beneficiaries", ask: "Who is named on each account and policy?", says: "Beneficiary audit" },
+    { href: "#/estate/digital", ask: "Who could get into your online accounts and photos?", says: "Digital assets" },
+  ]));
   if (tickWords) { root.append(ui.notice("ok", tickWords)); tickWords = null; }
   root.append(ui.h("p", { class: "muted small" }, `What each paper is called and how it is signed differs by state. This list is a reminder, not legal advice: ${Object.keys(KINDS).length} papers most estate lawyers start from.`));
+}
+
+/** The rest of the intro, one quiet tap away at the intro's own size (p10-05). A visit that opened it keeps it open across
+ * the redraw after a tick or a Save, so nothing above the thumb moves (S11); opening or shutting it writes nothing. */
+function about(ctx) {
+  const ui = ctx.ui;
+  const el = part(ctx, { id: "about", kind: "item", title: "More about these papers", says: "one lawyer visit", open: aboutRoute === ctx.route || undefined, body: [ui.h("p", { class: "lede" }, "The will says who gets what you own and who carries it out. The powers of attorney let someone you trust pay your bills and make medical choices when you cannot; the living will says what care you want. Most families put them off. Together they usually take one visit to a lawyer, or an online service for simple cases.")] });
+  el.addEventListener?.("toggle", () => { const on = typeof el.open === "boolean" ? el.open : el.hasAttribute?.("open"); aboutRoute = on ? ctx.route : null; });
+  return el;
 }
